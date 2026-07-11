@@ -9,6 +9,7 @@
  */
 
 #include "ccu_launch.h"
+#include "adapter_rts_common.h"
 #include "ccu_res.h"
 
 #include <vector>
@@ -70,22 +71,46 @@ CcuResult HcommCcuInsCreate(const void *resDesc, uint32_t descNum, CcuInsHandle 
  * @return HcclResult 返回HcclResult类型的结果
  * @note 资源不足时返回HCCL_E_UNAVIL，其余非HCCL_SUCCESS结果属于错误
  */
-CcuResult HcommCcuInsDestroy(CcuInsHandle insHandle)
+CcuResult HcommCcuInsDestroy(CcuInsHandle insHandle, int32_t curDeviceLogicId)
 {
-    const uint32_t devLogicId = HcclGetThreadDeviceId();
-    CCU_CHK_RET(hcomm::CcuInstanceMgr::GetInstance(devLogicId).Destroy(insHandle));
+    // 获取当前线程的 DeviceId（线程变量）
+    const int32_t threadDevId = HcclGetThreadDeviceId();
+    HCCL_INFO("[%s] curDeviceLogicId[%d], threadDevId[%d]", __func__, curDeviceLogicId, threadDevId);
 
-    return CcuResult::CCU_SUCCESS;
+    // 先切换为目标 curDeviceLogicId
+    bool isDiffDevId = false;
+    if (curDeviceLogicId != threadDevId) {
+        CCU_CHK_RET(hrtSetDevice(curDeviceLogicId));
+        isDiffDevId = true;
+    }
+
+    // 销毁 CcuInstance
+    CcuResult ret = hcomm::CcuInstanceMgr::GetInstance(curDeviceLogicId).Destroy(insHandle);
+    if (ret != CCU_SUCCESS) {
+        HCCL_ERROR("[%s] Destroy CcuInstance failed, ret[%d]", __func__, ret);
+    }
+
+    /// 切换回原来的 DeviceId
+    if (isDiffDevId) {
+        CCU_CHK_RET(hrtSetDevice(threadDevId));
+    }
+    return ret;
 }
 
 CcuResult HcommCcuKernelRegisterStart(CcuInsHandle insHandle)
 {
-    // todo: 需要考虑怎么拦截start调用之前没有end
     const uint32_t devLogicId = HcclGetThreadDeviceId();
     auto *ccuIns = hcomm::CcuInstanceMgr::GetInstance(devLogicId).Get(insHandle);
     CCU_CHK_PTR_NULL(ccuIns);
 
-    CCU_CHK_RET(ccuIns->Reset());
+    CCU_CHK_RET(ccuIns->BeginRegister());
+
+    CcuResult ret = ccuIns->Reset();
+    if (ret != CcuResult::CCU_SUCCESS) {
+        (void)ccuIns->EndRegister();
+        HCCL_ERROR("[%s] failed, Reset failed[%d], rollback register state.", __func__, ret);
+        return ret;
+    }
     return CcuResult::CCU_SUCCESS;
 }
 
@@ -110,6 +135,8 @@ CcuResult HcommCcuKernelRegister(CcuInsHandle insHandle, uint32_t dieId,
     auto *ccuIns = hcomm::CcuInstanceMgr::GetInstance(devLogicId).Get(insHandle);
     CCU_CHK_PTR_NULL(ccuIns);
 
+    CCU_CHK_RET(ccuIns->CheckRegistering());
+
     auto *resPack = ccuIns->GetResPack();
     CCU_CHK_PTR_NULL(resPack);
 
@@ -129,10 +156,11 @@ CcuResult HcommCcuKernelRegister(CcuInsHandle insHandle, uint32_t dieId,
 
 CcuResult HcommCcuKernelRegisterEnd(CcuInsHandle insHandle)
 {
-    // todo: 需要拦截是否start
     const uint32_t devLogicId = HcclGetThreadDeviceId();
     auto *ccuIns = hcomm::CcuInstanceMgr::GetInstance(devLogicId).Get(insHandle);
     CCU_CHK_PTR_NULL(ccuIns);
+
+    CCU_CHK_RET(ccuIns->EndRegister());
     const auto &newKernels = ccuIns->GetUntranslatedKernels();
 
     auto &kernelMgr = hcomm::CcuKernelMgr::GetInstance(devLogicId);
@@ -287,13 +315,9 @@ CcuResult HcommCcuKernelLaunch(ThreadHandle threadHandle,
 {
     const auto &startus = TIME_NOW();
 
-    CHK_PRT_RET(threadHandle == 0,
-        HCCL_ERROR("[%s] failed, thread handle is empty.", __func__),
-        CcuResult::CCU_E_PARA);
-
-    CHK_PRT_RET(kernelHandle == 0,
-        HCCL_ERROR("[%s] failed, kernel handle is empty.", __func__),
-        CcuResult::CCU_E_PARA);
+    CHK_PRT_RET(threadHandle == 0, HCCL_ERROR("[%s] failed, thread handle is empty.", __func__), CcuResult::CCU_E_PARA);
+    CHK_PRT_RET(kernelHandle == 0, HCCL_ERROR("[%s] failed, kernel handle is empty.", __func__), CcuResult::CCU_E_PARA);
+    CHK_PRT_RET(argNum > 0 && taskArgs == nullptr, HCCL_ERROR("[%s] failed, taskArgs is nullptr while argNum[%u] > 0.", __func__, argNum), CcuResult::CCU_E_PTR);
 
     const auto *rtsThread = reinterpret_cast<hccl::Thread *>(threadHandle);
     const auto *threadStream = rtsThread->GetStream();

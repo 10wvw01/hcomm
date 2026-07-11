@@ -47,6 +47,15 @@ protected:
     }
 };
 
+TEST_F(SymmetricMemoryTest, ut_SymmetricMemoryCtor_When_UrmaMode_Expect_NoVaAllocator)
+{
+    SymmetricMemory urmaMemory(0, 2, 0, SymmetricMemoryMode::URMA);
+    EXPECT_EQ(urmaMemory.vaAllocator_, nullptr);
+
+    SymmetricMemory hccsMemory(0, 2, 4096, SymmetricMemoryMode::HCCS);
+    EXPECT_NE(hccsMemory.vaAllocator_, nullptr);
+}
+
 class SimpleVaAllocatorTest : public testing::Test {
 protected:
     static void SetUpTestCase()
@@ -457,7 +466,7 @@ TEST_F(SymmetricMemoryTest, ut_Init_When_Normal_Expect_ReturnHCCL_SUCCESS)
         .will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&SymmetricMemoryAgent::ExchangeInfo)
         .stubs()
-        .with(any(), any(), any())
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_SUCCESS));
     
     SymmetricMemory symmetricMemory(0, 2, TWO_M, symmetricMemoryAgent_);
@@ -618,7 +627,7 @@ TEST_F(SymmetricMemoryTest, ut_AllocSymmetricMem_When_Normal_Expect_ReturnNonNul
         .will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&SymmetricMemory::RegisterSymmetricMem)
         .stubs()
-        .with(any(), any(), outBoundP(&mockDevWin, sizeof(mockDevWin)))
+        .with(mockcpp::any(), mockcpp::any(), outBoundP(&mockDevWin, sizeof(mockDevWin)))
         .will(returnValue(HCCL_SUCCESS));
     std::vector<RankInfo> rankInfoList(2);
     HcclIpAddress localVnicIp;
@@ -667,7 +676,7 @@ TEST_F(SymmetricMemoryTest, ut_AddSymmetricWindow_When_Normal_Expect_ReturnHCCL_
 {  
     MOCKER_CPP(&SymmetricMemory::DeregisterSymmetricMem)
         .stubs()
-        .with(any())
+        .with(mockcpp::any())
         .will(returnValue(HCCL_SUCCESS));
     std::vector<RankInfo> rankInfoList(2);
     HcclIpAddress localVnicIp;
@@ -683,7 +692,7 @@ TEST_F(SymmetricMemoryTest, ut_DeleteSymmetricWindow_When_Normal_Expect_ReturnHC
 {  
     MOCKER_CPP(&SymmetricMemory::DeregisterSymmetricMem)
         .stubs()
-        .with(any())
+        .with(mockcpp::any())
         .will(returnValue(HCCL_SUCCESS));
     std::vector<RankInfo> rankInfoList(2);
     HcclIpAddress localVnicIp;
@@ -702,7 +711,7 @@ TEST_F(SymmetricMemoryTest, ut_DeleteSymmetricWindow_When_Normal_Expect_ReturnHC
         .will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&SymmetricMemory::RegisterSymmetricMem)
         .stubs()
-        .with(any(), any(), outBoundP(&mockDevWin, sizeof(mockDevWin)))
+        .with(mockcpp::any(), mockcpp::any(), outBoundP(&mockDevWin, sizeof(mockDevWin)))
         .will(returnValue(HCCL_SUCCESS));
     void* devWin = symmetricMemory.AllocSymmetricMem(1048576); // 1MB
     ret = symmetricMemory.DeleteSymmetricWindow(devWin);
@@ -718,7 +727,7 @@ TEST_F(SymmetricMemoryTest, ut_FreeSymmetricMem_When_Normal_Expect_ReturnNonNull
         .will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&SymmetricMemory::RegisterSymmetricMem)
         .stubs()
-        .with(any(), any(), outBoundP(&mockDevWin, sizeof(mockDevWin)))
+        .with(mockcpp::any(), mockcpp::any(), outBoundP(&mockDevWin, sizeof(mockDevWin)))
         .will(returnValue(HCCL_SUCCESS));
     std::vector<RankInfo> rankInfoList(2);
     HcclIpAddress localVnicIp;
@@ -734,7 +743,7 @@ TEST_F(SymmetricMemoryTest, ut_FindSymmetricWindow_When_Normal_Expect_ReturnHCCL
 {  
     MOCKER_CPP(&SymmetricMemory::DeregisterSymmetricMem)
         .stubs()
-        .with(any())
+        .with(mockcpp::any())
         .will(returnValue(HCCL_SUCCESS));
     std::vector<RankInfo> rankInfoList(2);
     HcclIpAddress localVnicIp;
@@ -757,7 +766,7 @@ TEST_F(SymmetricMemoryTest, ut_FindSymmetricWindow_When_PtrNotInAnyWindow_Expect
 {  
     MOCKER_CPP(&SymmetricMemory::DeregisterSymmetricMem)
         .stubs()
-        .with(any())
+        .with(mockcpp::any())
         .will(returnValue(HCCL_SUCCESS));
     std::vector<RankInfo> rankInfoList(2);
     HcclIpAddress localVnicIp;
@@ -776,7 +785,7 @@ TEST_F(SymmetricMemoryTest, ut_FindSymmetricWindow_When_PtrBeforeFirstWindow_Exp
 {  
     MOCKER_CPP(&SymmetricMemory::DeregisterSymmetricMem)
         .stubs()
-        .with(any())
+        .with(mockcpp::any())
         .will(returnValue(HCCL_SUCCESS));
     std::vector<RankInfo> rankInfoList(2);
     HcclIpAddress localVnicIp;
@@ -812,15 +821,15 @@ TEST_F(SymmetricMemoryTest, ut_RegisterSymmetricMem_When_Normal_Expect_ReturnHCC
     void* handle = reinterpret_cast<void*>(0x3000000);
     MOCKER_CPP(aclrtMemGetAddressRange)
         .stubs()
-        .with(any(), outBoundP(&ptr, sizeof(ptr)), outBoundP(&bsize, sizeof(bsize)))
+        .with(mockcpp::any(), outBoundP(&ptr, sizeof(ptr)), outBoundP(&bsize, sizeof(bsize)))
         .will(returnValue(ACL_SUCCESS));
     MOCKER_CPP(aclrtReserveMemAddressNoUCMemory)
         .stubs()
-        .with(outBoundP(&heapBase_, sizeof(heapBase_)), any(), any(), any(), any())
+        .with(outBoundP(&heapBase_, sizeof(heapBase_)), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(ACL_SUCCESS));
     MOCKER_CPP(aclrtMemRetainAllocationHandle)
         .stubs()
-        .with(any(), outBoundP(&handle, sizeof(handle)))
+        .with(mockcpp::any(), outBoundP(&handle, sizeof(handle)))
         .will(returnValue(ACL_SUCCESS));
     MOCKER_CPP(hrtMalloc)
         .stubs()
@@ -836,11 +845,11 @@ TEST_F(SymmetricMemoryTest, ut_RegisterSymmetricMem_When_Normal_Expect_ReturnHCC
     int32_t remoteShareablePids[2] = {0,1};
     MOCKER_CPP(&SymmetricMemoryAgent::ExchangeInfo)
         .expects(once())
-        .with(any(), outBoundP((void*)remoteShareablePids, sizeof(remoteShareablePids)), eq((u64)sizeof(int32_t)))
+        .with(mockcpp::any(), outBoundP((void*)remoteShareablePids, sizeof(remoteShareablePids)), eq((u64)sizeof(int32_t)))
         .will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&SymmetricMemoryAgent::ExchangeInfo)
         .expects(once())
-        .with(any(), outBoundP((void*)remoteShareableInfos, sizeof(remoteShareableInfos)), eq((u64)sizeof(ShareableInfo)))
+        .with(mockcpp::any(), outBoundP((void*)remoteShareableInfos, sizeof(remoteShareableInfos)), eq((u64)sizeof(ShareableInfo)))
         .will(returnValue(HCCL_SUCCESS));
     HcclResult ret = symmetricMemory.RegisterSymmetricMem(ptr, TWO_M, &win);
     EXPECT_EQ(ret, HCCL_SUCCESS);
@@ -863,16 +872,16 @@ TEST_F(SymmetricMemoryTest, ut_RegisterSymmetricMem_When_ParaError_Expect_Return
     void* handle = reinterpret_cast<void*>(0x3000000);
     MOCKER_CPP(aclrtReserveMemAddressNoUCMemory)
         .stubs()
-        .with(outBoundP(&heapBase_, sizeof(heapBase_)), any(), any(), any(), any())
+        .with(outBoundP(&heapBase_, sizeof(heapBase_)), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(ACL_SUCCESS));
     MOCKER_CPP(aclrtMemRetainAllocationHandle)
         .stubs()
-        .with(any(), outBoundP(&handle, sizeof(handle)))
+        .with(mockcpp::any(), outBoundP(&handle, sizeof(handle)))
         .will(returnValue(ACL_SUCCESS));
     int32_t remoteShareablePids[2] = {0,1};
     MOCKER_CPP(&SymmetricMemoryAgent::ExchangeInfo)
         .expects(once())
-        .with(any(), outBoundP((void*)remoteShareablePids, sizeof(remoteShareablePids)), eq((u64)sizeof(int32_t)))
+        .with(mockcpp::any(), outBoundP((void*)remoteShareablePids, sizeof(remoteShareablePids)), eq((u64)sizeof(int32_t)))
         .will(returnValue(HCCL_SUCCESS));
     HcclResult ret = HCCL_SUCCESS;
     ret = symmetricMemory.RegisterSymmetricMem(nullptr, TWO_M, &win);
@@ -881,19 +890,19 @@ TEST_F(SymmetricMemoryTest, ut_RegisterSymmetricMem_When_ParaError_Expect_Return
     EXPECT_EQ(ret, HCCL_E_PARA);
     MOCKER_CPP(aclrtMemGetAddressRange)
         .stubs()
-        .with(eq(ptr+1), any(), any())
+        .with(eq(ptr+1), mockcpp::any(), mockcpp::any())
         .will(returnValue(ACL_SUCCESS));
     ret = symmetricMemory.RegisterSymmetricMem(ptr+1, TWO_M, &win);
     EXPECT_EQ(ret, HCCL_E_PTR);
     MOCKER_CPP(aclrtMemGetAddressRange)
         .stubs()
-        .with(eq(ptr+2), any(), any())
+        .with(eq(ptr+2), mockcpp::any(), mockcpp::any())
         .will(returnValue(ACL_ERROR_INTERNAL_ERROR));
     ret = symmetricMemory.RegisterSymmetricMem(ptr+2, TWO_M, &win);
     EXPECT_EQ(ret, HCCL_E_PARA);
     MOCKER_CPP(aclrtMemGetAddressRange)
         .stubs()
-        .with(eq(ptr+3), outBoundP(&ptr, sizeof(ptr)), any())
+        .with(eq(ptr+3), outBoundP(&ptr, sizeof(ptr)), mockcpp::any())
         .will(returnValue(ACL_SUCCESS));
     ret = symmetricMemory.RegisterSymmetricMem(ptr+3, TWO_M, &win);
     size_t asize = TWO_M - 1;
@@ -929,15 +938,15 @@ TEST_F(SymmetricMemoryTest, ut_RegisterSymmetricMem_When_TwoRegister_Expect_Retu
     void* handle = reinterpret_cast<void*>(0x3000000);
     MOCKER_CPP(aclrtMemGetAddressRange)
         .stubs()
-        .with(any(), outBoundP(&ptr, sizeof(ptr)), outBoundP(&bsize, sizeof(bsize)))
+        .with(mockcpp::any(), outBoundP(&ptr, sizeof(ptr)), outBoundP(&bsize, sizeof(bsize)))
         .will(returnValue(ACL_SUCCESS));
     MOCKER_CPP(aclrtReserveMemAddressNoUCMemory)
         .stubs()
-        .with(outBoundP(&heapBase_, sizeof(heapBase_)), any(), any(), any(), any())
+        .with(outBoundP(&heapBase_, sizeof(heapBase_)), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(ACL_SUCCESS));
     MOCKER_CPP(aclrtMemRetainAllocationHandle)
         .stubs()
-        .with(any(), outBoundP(&handle, sizeof(handle)))
+        .with(mockcpp::any(), outBoundP(&handle, sizeof(handle)))
         .will(returnValue(ACL_SUCCESS));
     MOCKER_CPP(hrtMalloc)
         .stubs()
@@ -953,11 +962,11 @@ TEST_F(SymmetricMemoryTest, ut_RegisterSymmetricMem_When_TwoRegister_Expect_Retu
     int32_t remoteShareablePids[2] = {0,1};
     MOCKER_CPP(&SymmetricMemoryAgent::ExchangeInfo)
         .expects(once())
-        .with(any(), outBoundP((void*)remoteShareablePids, sizeof(remoteShareablePids)), eq((u64)sizeof(int32_t)))
+        .with(mockcpp::any(), outBoundP((void*)remoteShareablePids, sizeof(remoteShareablePids)), eq((u64)sizeof(int32_t)))
         .will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&SymmetricMemoryAgent::ExchangeInfo)
         .stubs()
-        .with(any(), outBoundP((void*)remoteShareableInfos, sizeof(remoteShareableInfos)), eq((u64)sizeof(ShareableInfo)))
+        .with(mockcpp::any(), outBoundP((void*)remoteShareableInfos, sizeof(remoteShareableInfos)), eq((u64)sizeof(ShareableInfo)))
         .will(returnValue(HCCL_SUCCESS));
     HcclResult ret = HCCL_SUCCESS;
     ret = symmetricMemory.RegisterSymmetricMem(ptr, TWO_M, &win);
@@ -983,15 +992,15 @@ TEST_F(SymmetricMemoryTest, ut_RegisterSymmetricMem_When_Offset_Is_Failed_Expect
     void* handle = reinterpret_cast<void*>(0x3000000);
     MOCKER_CPP(aclrtMemGetAddressRange)
         .stubs()
-        .with(any(), outBoundP(&ptr, sizeof(ptr)), outBoundP(&bsize, sizeof(bsize)))
+        .with(mockcpp::any(), outBoundP(&ptr, sizeof(ptr)), outBoundP(&bsize, sizeof(bsize)))
         .will(returnValue(ACL_SUCCESS));
     MOCKER_CPP(aclrtReserveMemAddressNoUCMemory)
         .stubs()
-        .with(outBoundP(&heapBase_, sizeof(heapBase_)), any(), any(), any(), any())
+        .with(outBoundP(&heapBase_, sizeof(heapBase_)), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(ACL_SUCCESS));
     MOCKER_CPP(aclrtMemRetainAllocationHandle)
         .stubs()
-        .with(any(), outBoundP(&handle, sizeof(handle)))
+        .with(mockcpp::any(), outBoundP(&handle, sizeof(handle)))
         .will(returnValue(ACL_SUCCESS));
     MOCKER_CPP(hrtMalloc)
         .stubs()
@@ -1007,11 +1016,11 @@ TEST_F(SymmetricMemoryTest, ut_RegisterSymmetricMem_When_Offset_Is_Failed_Expect
     int32_t remoteShareablePids[2] = {0,1};
     MOCKER_CPP(&SymmetricMemoryAgent::ExchangeInfo)
         .expects(once())
-        .with(any(), outBoundP((void*)remoteShareablePids, sizeof(remoteShareablePids)), eq((u64)sizeof(int32_t)))
+        .with(mockcpp::any(), outBoundP((void*)remoteShareablePids, sizeof(remoteShareablePids)), eq((u64)sizeof(int32_t)))
         .will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&SymmetricMemoryAgent::ExchangeInfo)
         .expects(once())
-        .with(any(), outBoundP((void*)remoteShareableInfos, sizeof(remoteShareableInfos)), eq((u64)sizeof(ShareableInfo)))
+        .with(mockcpp::any(), outBoundP((void*)remoteShareableInfos, sizeof(remoteShareableInfos)), eq((u64)sizeof(ShareableInfo)))
         .will(returnValue(HCCL_SUCCESS));
     HcclResult ret = symmetricMemory.RegisterSymmetricMem(ptr, TWO_M, &win);
     EXPECT_EQ(ret, HCCL_E_INTERNAL);
@@ -1034,15 +1043,15 @@ TEST_F(SymmetricMemoryTest, ut_RegisterSymmetricMem_When_MapFailed_Expect_Return
     void* handle = reinterpret_cast<void*>(0x3000000);
     MOCKER_CPP(aclrtMemGetAddressRange)
         .stubs()
-        .with(any(), outBoundP(&ptr, sizeof(ptr)), outBoundP(&bsize, sizeof(bsize)))
+        .with(mockcpp::any(), outBoundP(&ptr, sizeof(ptr)), outBoundP(&bsize, sizeof(bsize)))
         .will(returnValue(ACL_SUCCESS));
     MOCKER_CPP(aclrtReserveMemAddressNoUCMemory)
         .stubs()
-        .with(outBoundP(&heapBase_, sizeof(heapBase_)), any(), any(), any(), any())
+        .with(outBoundP(&heapBase_, sizeof(heapBase_)), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(ACL_SUCCESS));
     MOCKER_CPP(aclrtMemRetainAllocationHandle)
         .stubs()
-        .with(any(), outBoundP(&handle, sizeof(handle)))
+        .with(mockcpp::any(), outBoundP(&handle, sizeof(handle)))
         .will(returnValue(ACL_SUCCESS));
     MOCKER_CPP(hrtMalloc)
         .stubs()
@@ -1058,11 +1067,11 @@ TEST_F(SymmetricMemoryTest, ut_RegisterSymmetricMem_When_MapFailed_Expect_Return
     int32_t remoteShareablePids[2] = {0,1};
     MOCKER_CPP(&SymmetricMemoryAgent::ExchangeInfo)
         .expects(once())
-        .with(any(), outBoundP((void*)remoteShareablePids, sizeof(remoteShareablePids)), eq((u64)sizeof(int32_t)))
+        .with(mockcpp::any(), outBoundP((void*)remoteShareablePids, sizeof(remoteShareablePids)), eq((u64)sizeof(int32_t)))
         .will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&SymmetricMemoryAgent::ExchangeInfo)
         .expects(once())
-        .with(any(), outBoundP((void*)remoteShareableInfos, sizeof(remoteShareableInfos)), eq((u64)sizeof(ShareableInfo)))
+        .with(mockcpp::any(), outBoundP((void*)remoteShareableInfos, sizeof(remoteShareableInfos)), eq((u64)sizeof(ShareableInfo)))
         .will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(aclrtMapMem)
         .stubs()
@@ -1088,15 +1097,15 @@ TEST_F(SymmetricMemoryTest, ut_RegisterSymmetricMem_When_AddSymmetricWindowFaile
     void* handle = reinterpret_cast<void*>(0x3000000);
     MOCKER_CPP(aclrtMemGetAddressRange)
         .stubs()
-        .with(any(), outBoundP(&ptr, sizeof(ptr)), outBoundP(&bsize, sizeof(bsize)))
+        .with(mockcpp::any(), outBoundP(&ptr, sizeof(ptr)), outBoundP(&bsize, sizeof(bsize)))
         .will(returnValue(ACL_SUCCESS));
     MOCKER_CPP(aclrtReserveMemAddressNoUCMemory)
         .stubs()
-        .with(outBoundP(&heapBase_, sizeof(heapBase_)), any(), any(), any(), any())
+        .with(outBoundP(&heapBase_, sizeof(heapBase_)), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(ACL_SUCCESS));
     MOCKER_CPP(aclrtMemRetainAllocationHandle)
         .stubs()
-        .with(any(), outBoundP(&handle, sizeof(handle)))
+        .with(mockcpp::any(), outBoundP(&handle, sizeof(handle)))
         .will(returnValue(ACL_SUCCESS));
     MOCKER_CPP(hrtMalloc)
         .stubs()
@@ -1109,11 +1118,11 @@ TEST_F(SymmetricMemoryTest, ut_RegisterSymmetricMem_When_AddSymmetricWindowFaile
     int32_t remoteShareablePids[2] = {0,1};
     MOCKER_CPP(&SymmetricMemoryAgent::ExchangeInfo)
         .expects(once())
-        .with(any(), outBoundP((void*)remoteShareablePids, sizeof(remoteShareablePids)), eq((u64)sizeof(int32_t)))
+        .with(mockcpp::any(), outBoundP((void*)remoteShareablePids, sizeof(remoteShareablePids)), eq((u64)sizeof(int32_t)))
         .will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&SymmetricMemoryAgent::ExchangeInfo)
         .expects(once())
-        .with(any(), outBoundP((void*)remoteShareableInfos, sizeof(remoteShareableInfos)), eq((u64)sizeof(ShareableInfo)))
+        .with(mockcpp::any(), outBoundP((void*)remoteShareableInfos, sizeof(remoteShareableInfos)), eq((u64)sizeof(ShareableInfo)))
         .will(returnValue(HCCL_SUCCESS));
     HcclResult ret = symmetricMemory.RegisterSymmetricMem(ptr, TWO_M, &win);
     EXPECT_EQ(ret, HCCL_E_OOM);
@@ -1122,6 +1131,14 @@ TEST_F(SymmetricMemoryTest, ut_RegisterSymmetricMem_When_AddSymmetricWindowFaile
 HcclResult stub_hrtMalloc(void **devPtr, u64 size, bool Level2Address)
 {
     *devPtr = (void*)0x4000000;
+    return HCCL_SUCCESS;
+}
+
+HcclResult stub_hrtMallocUrma(void **devPtr, u64 size, bool Level2Address)
+{
+    static uintptr_t devAddr = 0x5000000;
+    *devPtr = reinterpret_cast<void*>(devAddr);
+    devAddr += 0x1000;
     return HCCL_SUCCESS;
 }
 
@@ -1142,15 +1159,15 @@ TEST_F(SymmetricMemoryTest, ut_DeRegisterSymmetricMem_When_Normal_Expect_ReturnH
     void* handle = reinterpret_cast<void*>(0x3000000);
     MOCKER_CPP(aclrtMemGetAddressRange)
         .stubs()
-        .with(any(), outBoundP(&ptr, sizeof(ptr)), outBoundP(&bsize, sizeof(bsize)))
+        .with(mockcpp::any(), outBoundP(&ptr, sizeof(ptr)), outBoundP(&bsize, sizeof(bsize)))
         .will(returnValue(ACL_SUCCESS));
     MOCKER_CPP(aclrtReserveMemAddressNoUCMemory)
         .stubs()
-        .with(outBoundP(&heapBase_, sizeof(heapBase_)), any(), any(), any(), any())
+        .with(outBoundP(&heapBase_, sizeof(heapBase_)), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(ACL_SUCCESS));
     MOCKER_CPP(aclrtMemRetainAllocationHandle)
         .stubs()
-        .with(any(), outBoundP(&handle, sizeof(handle)))
+        .with(mockcpp::any(), outBoundP(&handle, sizeof(handle)))
         .will(returnValue(ACL_SUCCESS));
     MOCKER_CPP(hrtMalloc)
         .stubs()
@@ -1169,11 +1186,11 @@ TEST_F(SymmetricMemoryTest, ut_DeRegisterSymmetricMem_When_Normal_Expect_ReturnH
     int32_t remoteShareablePids[2] = {0,1};
     MOCKER_CPP(&SymmetricMemoryAgent::ExchangeInfo)
         .expects(once())
-        .with(any(), outBoundP((void*)remoteShareablePids, sizeof(remoteShareablePids)), eq((u64)sizeof(int32_t)))
+        .with(mockcpp::any(), outBoundP((void*)remoteShareablePids, sizeof(remoteShareablePids)), eq((u64)sizeof(int32_t)))
         .will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&SymmetricMemoryAgent::ExchangeInfo)
         .expects(once())
-        .with(any(), outBoundP((void*)remoteShareableInfos, sizeof(remoteShareableInfos)), eq((u64)sizeof(ShareableInfo)))
+        .with(mockcpp::any(), outBoundP((void*)remoteShareableInfos, sizeof(remoteShareableInfos)), eq((u64)sizeof(ShareableInfo)))
         .will(returnValue(HCCL_SUCCESS));
     HcclResult ret = HCCL_SUCCESS;
     ret = symmetricMemory.RegisterSymmetricMem(ptr, TWO_M, &win);
@@ -1200,15 +1217,15 @@ TEST_F(SymmetricMemoryTest, ut_DeRegisterSymmetricMem_When_FreePhysical_Is_Faile
     void* handle = reinterpret_cast<void*>(0x3000000);
     MOCKER_CPP(aclrtMemGetAddressRange)
         .stubs()
-        .with(any(), outBoundP(&ptr, sizeof(ptr)), outBoundP(&bsize, sizeof(bsize)))
+        .with(mockcpp::any(), outBoundP(&ptr, sizeof(ptr)), outBoundP(&bsize, sizeof(bsize)))
         .will(returnValue(ACL_SUCCESS));
     MOCKER_CPP(aclrtReserveMemAddressNoUCMemory)
         .stubs()
-        .with(outBoundP(&heapBase_, sizeof(heapBase_)), any(), any(), any(), any())
+        .with(outBoundP(&heapBase_, sizeof(heapBase_)), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(ACL_SUCCESS));
     MOCKER_CPP(aclrtMemRetainAllocationHandle)
         .stubs()
-        .with(any(), outBoundP(&handle, sizeof(handle)))
+        .with(mockcpp::any(), outBoundP(&handle, sizeof(handle)))
         .will(returnValue(ACL_SUCCESS));
     MOCKER_CPP(hrtMalloc)
         .stubs()
@@ -1227,11 +1244,11 @@ TEST_F(SymmetricMemoryTest, ut_DeRegisterSymmetricMem_When_FreePhysical_Is_Faile
     int32_t remoteShareablePids[2] = {0,1};
     MOCKER_CPP(&SymmetricMemoryAgent::ExchangeInfo)
         .expects(once())
-        .with(any(), outBoundP((void*)remoteShareablePids, sizeof(remoteShareablePids)), eq((u64)sizeof(int32_t)))
+        .with(mockcpp::any(), outBoundP((void*)remoteShareablePids, sizeof(remoteShareablePids)), eq((u64)sizeof(int32_t)))
         .will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&SymmetricMemoryAgent::ExchangeInfo)
         .expects(once())
-        .with(any(), outBoundP((void*)remoteShareableInfos, sizeof(remoteShareableInfos)), eq((u64)sizeof(ShareableInfo)))
+        .with(mockcpp::any(), outBoundP((void*)remoteShareableInfos, sizeof(remoteShareableInfos)), eq((u64)sizeof(ShareableInfo)))
         .will(returnValue(HCCL_SUCCESS));
     HcclResult ret = HCCL_SUCCESS;
     ret = symmetricMemory.RegisterSymmetricMem(ptr, TWO_M, &win);
@@ -1242,4 +1259,249 @@ TEST_F(SymmetricMemoryTest, ut_DeRegisterSymmetricMem_When_FreePhysical_Is_Faile
         .will(returnValue(1));
     ret = symmetricMemory.DeregisterSymmetricMem(win);
     EXPECT_EQ(ret, HCCL_E_DRV);
+}
+
+TEST_F(SymmetricMemoryTest, ut_RegisterUrmaSymmetricMem_When_RepeatRegister_Expect_ReuseSameWin)
+{
+    MOCKER_CPP(hrtMalloc)
+        .stubs()
+        .will(invoke(stub_hrtMallocUrma));
+    MOCKER_CPP(hrtMemSyncCopy)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(hrtFree)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+
+    SymmetricMemory symmetricMemory(0, 2, 0, SymmetricMemoryMode::URMA);
+    void* ptr = reinterpret_cast<void*>(0x1000000);
+    void* firstWin = nullptr;
+    void* secondWin = nullptr;
+
+    HcclResult ret = symmetricMemory.RegisterUrmaSymmetricMem(ptr, 0x2000, &firstWin);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_NE(firstWin, nullptr);
+    EXPECT_EQ(symmetricMemory.sortedWindows_.size(), 1U);
+
+    ret = symmetricMemory.RegisterUrmaSymmetricMem(ptr, 0x2000, &secondWin);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(secondWin, firstWin);
+    EXPECT_EQ(symmetricMemory.sortedWindows_.size(), 1U);
+    EXPECT_EQ(symmetricMemory.windowMap_.size(), 1U);
+    EXPECT_EQ(symmetricMemory.remoteMemMap_.size(), 1U);
+
+    ret = symmetricMemory.DeregisterUrmaSymmetricMem(firstWin);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    ret = symmetricMemory.DeregisterUrmaSymmetricMem(firstWin);
+    EXPECT_EQ(ret, HCCL_E_NOT_FOUND);
+}
+
+TEST_F(SymmetricMemoryTest, ut_DeregisterUrmaSymmetricMem_When_SingleRankRepeatDeregister_Expect_NotFound)
+{
+    MOCKER_CPP(hrtMalloc)
+        .stubs()
+        .will(invoke(stub_hrtMallocUrma));
+    MOCKER_CPP(hrtFree)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+
+    SymmetricMemory symmetricMemory(0, 1, 0, SymmetricMemoryMode::URMA);
+    void* win = nullptr;
+    void* ptr = reinterpret_cast<void*>(0x18000000);
+
+    HcclResult ret = symmetricMemory.RegisterUrmaSymmetricMem(ptr, 0x2000, &win);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_NE(win, nullptr);
+    EXPECT_EQ(symmetricMemory.singleRankUrmaWindows_.size(), 1U);
+
+    ret = symmetricMemory.DeregisterUrmaSymmetricMem(win);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_TRUE(symmetricMemory.singleRankUrmaWindows_.empty());
+
+    ret = symmetricMemory.DeregisterUrmaSymmetricMem(win);
+    EXPECT_EQ(ret, HCCL_E_NOT_FOUND);
+}
+
+TEST_F(SymmetricMemoryTest, ut_RegisterUrmaSymmetricMem_When_SubsetRegister_Expect_ReuseParentWin)
+{
+    MOCKER_CPP(hrtMalloc)
+        .stubs()
+        .will(invoke(stub_hrtMallocUrma));
+    MOCKER_CPP(hrtMemSyncCopy)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(hrtFree)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+
+    SymmetricMemory symmetricMemory(0, 2, 0, SymmetricMemoryMode::URMA);
+    void* parentPtr = reinterpret_cast<void*>(0x2000000);
+    void* subsetPtr = reinterpret_cast<void*>(0x2000800);
+    void* parentWin = nullptr;
+    void* subsetWin = nullptr;
+
+    HcclResult ret = symmetricMemory.RegisterUrmaSymmetricMem(parentPtr, 0x4000, &parentWin);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    ret = symmetricMemory.RegisterUrmaSymmetricMem(subsetPtr, 0x1000, &subsetWin);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(subsetWin, parentWin);
+    EXPECT_EQ(symmetricMemory.sortedWindows_.size(), 1U);
+    EXPECT_EQ(symmetricMemory.windowMap_.size(), 1U);
+    EXPECT_EQ(symmetricMemory.remoteMemMap_.size(), 1U);
+
+    void* foundWin = nullptr;
+    u64 offset = 0;
+    ret = symmetricMemory.FindUrmaSymmetricWindow(subsetPtr, 0x1000, &foundWin, &offset);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(foundWin, parentWin);
+    EXPECT_EQ(offset, 0x800U);
+
+    ret = symmetricMemory.DeregisterUrmaSymmetricMem(parentWin);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(SymmetricMemoryTest, ut_RegisterUrmaSymmetricMem_When_PartialOverlap_Expect_RegisterIndependently)
+{
+    MOCKER_CPP(hrtMalloc)
+        .stubs()
+        .will(invoke(stub_hrtMallocUrma));
+    MOCKER_CPP(hrtMemSyncCopy)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(hrtFree)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+
+    SymmetricMemory symmetricMemory(0, 2, 0, SymmetricMemoryMode::URMA);
+    void* firstPtr = reinterpret_cast<void*>(0x3000000);
+    void* overlapPtr = reinterpret_cast<void*>(0x3001000);
+    void* firstWin = nullptr;
+    void* overlapWin = nullptr;
+
+    HcclResult ret = symmetricMemory.RegisterUrmaSymmetricMem(firstPtr, 0x3000, &firstWin);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    ret = symmetricMemory.RegisterUrmaSymmetricMem(overlapPtr, 0x3000, &overlapWin);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_NE(overlapWin, nullptr);
+    EXPECT_NE(overlapWin, firstWin);
+    EXPECT_EQ(symmetricMemory.sortedWindows_.size(), 2U);
+    EXPECT_EQ(symmetricMemory.windowMap_.size(), 2U);
+    EXPECT_EQ(symmetricMemory.remoteMemMap_.size(), 2U);
+    EXPECT_EQ(symmetricMemory.sortedWindows_[0]->userVa, firstPtr);
+    EXPECT_EQ(symmetricMemory.sortedWindows_[0]->userSize, 0x3000U);
+    EXPECT_EQ(symmetricMemory.sortedWindows_[1]->userVa, overlapPtr);
+    EXPECT_EQ(symmetricMemory.sortedWindows_[1]->userSize, 0x3000U);
+
+    ret = symmetricMemory.DeregisterUrmaSymmetricMem(firstWin);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    ret = symmetricMemory.DeregisterUrmaSymmetricMem(overlapWin);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(SymmetricMemoryTest, ut_TryReuseRegisteredUrmaWindow_When_ExactOrSubset_Expect_Reused)
+{
+    MOCKER_CPP(hrtMalloc)
+        .stubs()
+        .will(invoke(stub_hrtMallocUrma));
+    MOCKER_CPP(hrtMemSyncCopy)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(hrtFree)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+
+    SymmetricMemory symmetricMemory(0, 2, 0, SymmetricMemoryMode::URMA);
+    void* parentPtr = reinterpret_cast<void*>(0x4000000);
+    void* parentWin = nullptr;
+    HcclResult ret = symmetricMemory.RegisterUrmaSymmetricMem(parentPtr, 0x4000, &parentWin);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    bool reused = false;
+    void* reusedWin = nullptr;
+    ret = symmetricMemory.TryReuseRegisteredUrmaWindow(parentPtr, 0x4000, &reusedWin, reused);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_TRUE(reused);
+    EXPECT_EQ(reusedWin, parentWin);
+
+    reused = false;
+    reusedWin = nullptr;
+    void* subsetPtr = reinterpret_cast<void*>(0x4001000);
+    ret = symmetricMemory.TryReuseRegisteredUrmaWindow(subsetPtr, 0x1000, &reusedWin, reused);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_TRUE(reused);
+    EXPECT_EQ(reusedWin, parentWin);
+
+    reused = false;
+    reusedWin = nullptr;
+    void* overlapPtr = reinterpret_cast<void*>(0x4003000);
+    ret = symmetricMemory.TryReuseRegisteredUrmaWindow(overlapPtr, 0x3000, &reusedWin, reused);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_FALSE(reused);
+    EXPECT_EQ(reusedWin, nullptr);
+
+    ret = symmetricMemory.DeregisterUrmaSymmetricMem(parentWin);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(SymmetricMemoryTest, ut_UpdateRemoteMemByTag_When_TagMatched_Expect_UpdateAndMatched)
+{
+    MOCKER_CPP(hrtMalloc)
+        .stubs()
+        .will(invoke(stub_hrtMallocUrma));
+    MOCKER_CPP(hrtMemSyncCopy)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(hrtFree)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+
+    SymmetricMemory symmetricMemory(0, 2, 0, SymmetricMemoryMode::URMA);
+    void* ptr = reinterpret_cast<void*>(0x5000000);
+    void* win = nullptr;
+    constexpr size_t winSize = 0x2000;
+    HcclResult ret = symmetricMemory.RegisterUrmaSymmetricMem(ptr, winSize, &win);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    SymmetricMemoryResource resource;
+    resource.memHandle = reinterpret_cast<void*>(0x5100000);
+    resource.memTag = std::string(HCCL_SYMMETRIC_MEMORY_TAG_PREFIX) + "ut_addr_" +
+        std::to_string(reinterpret_cast<uintptr_t>(ptr)) + "_size_" + std::to_string(winSize);
+    ret = symmetricMemory.SetRegisteredMemoryResource(win, resource);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    std::unordered_map<void*, bool> matchedResources;
+    matchedResources.emplace(win, false);
+    std::unordered_map<std::string, std::vector<void*>> tagIndex;
+    symmetricMemory.BuildRemoteMemTagIndex(tagIndex);
+    std::vector<void*> dirtyResources;
+    CommMem remoteMem {};
+    remoteMem.type = COMM_MEM_TYPE_DEVICE;
+    remoteMem.addr = reinterpret_cast<void*>(0x5200000);
+    remoteMem.size = winSize;
+    ret = symmetricMemory.UpdateRemoteMemByTag(1, remoteMem, resource.memTag.c_str(), tagIndex,
+        matchedResources, dirtyResources);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_TRUE(matchedResources[win]);
+    ASSERT_EQ(dirtyResources.size(), 1U);
+    EXPECT_EQ(dirtyResources[0], win);
+
+    ret = symmetricMemory.UpdateRemoteMemByTag(1, remoteMem, resource.memTag.c_str(), tagIndex,
+        matchedResources, dirtyResources);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    ASSERT_EQ(dirtyResources.size(), 1U);
+
+    ret = symmetricMemory.SyncDirtyRemoteMems(dirtyResources);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    ret = symmetricMemory.CheckAllRemoteMemMatched(1, matchedResources);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    auto remoteMemIt = symmetricMemory.remoteMemMap_.find(win);
+    ASSERT_NE(remoteMemIt, symmetricMemory.remoteMemMap_.end());
+    ASSERT_EQ(remoteMemIt->second.size(), 2U);
+    EXPECT_EQ(remoteMemIt->second[1].addr, remoteMem.addr);
+    EXPECT_EQ(remoteMemIt->second[1].size, remoteMem.size);
+
+    ret = symmetricMemory.DeregisterUrmaSymmetricMem(win);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
 }

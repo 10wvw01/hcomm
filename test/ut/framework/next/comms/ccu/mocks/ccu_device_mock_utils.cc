@@ -107,7 +107,7 @@ void MockCcuNetworkDeviceDefault(int32_t devPhyId)
     unsigned int eidNum = fakeEidNum;
     MOCKER(RaGetDevEidInfoNum)
         .stubs()
-        .with(any(), outBoundP(&eidNum))
+        .with(mockcpp::any(), outBoundP(&eidNum))
         .will(returnValue(0));
 
     MOCKER(RaGetDevEidInfoList)
@@ -119,6 +119,9 @@ void MockCcuNetworkDeviceDefault(int32_t devPhyId)
 
     MOCKER_CPP(&Hccl::RdmaHandleManager::GetByIp).stubs()
         .will(returnValue((void*)0x12345678)); // 大部分场景ctxHandle非空即可
+
+    MOCKER_CPP(&Hccl::RdmaHandleManager::IsHandleValid).stubs()
+        .will(returnValue(true));
 
     std::pair<Hccl::TokenIdHandle, uint32_t> fakeTokenInfo = std::make_pair(0x12345678, 1);
     MOCKER_CPP(&Hccl::RdmaHandleManager::GetTokenIdInfo).stubs()

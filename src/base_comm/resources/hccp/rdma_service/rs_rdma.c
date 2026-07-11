@@ -486,15 +486,36 @@ STATIC int RsMrInfoSync(struct RsMrCb *mrCb)
     return 0;
 }
 
-STATIC int RsMrPreReg(unsigned int phyId, struct RsQpCb *qpCb, struct RsMrCb *mrCb,
-    struct RdmaMrRegInfo *mrRegInfo)
+STATIC int RsMrPrepareRoceSign(unsigned int phyId, struct RsRdevCb *devCb, struct roce_process_sign *roceSign)
 {
-    struct roce_process_sign roceSign;
-    int ret;
+    unsigned int tmpPhyId = phyId;
     unsigned int chipId;
-    char *addr = mrRegInfo->addr;
+    int ret;
+
+    // reg mr with backup phyId
+    if (devCb->backupInfo.backupFlag) {
+        tmpPhyId = devCb->backupInfo.rdevInfo.phyId;
+        ret = DlDrvGetLocalDevIdByHostDevId(tmpPhyId, &chipId);
+    } else {
+        ret = rsGetLocalDevIDByHostDevID(tmpPhyId, &chipId);
+    }
+    CHK_PRT_RETURN(ret != 0, hccp_err("get chipId failed, ret %d, phyid[%u] backupFlag[%d]",
+        ret, tmpPhyId, devCb->backupInfo.backupFlag), -EACCES);
+    roceSign->tgid = devCb->rsCb->pRsSign.tgid;
+    roceSign->devid = chipId;
+    roceSign->vfid = 0;
+    ret = strcpy_s(roceSign->sign, PROCESS_RS_SIGN_LENGTH, devCb->rsCb->pRsSign.sign);
+    CHK_PRT_RETURN(ret != 0, hccp_err("Invalid pid sign, ret(%d)", ret), -ESAFEFUNC);
+    return 0;
+}
+
+STATIC int RsMrPreReg(unsigned int phyId, struct RsQpCb *qpCb, struct RsMrCb *mrCb, struct RdmaMrRegInfo *mrRegInfo)
+{
     unsigned long long len = mrRegInfo->len;
+    struct roce_process_sign roceSign = {0};
     int access = mrRegInfo->access;
+    char *addr = mrRegInfo->addr;
+    int ret;
 
     if (qpCb->rdevCb->rsCb->hccpMode == NETWORK_PEER_ONLINE || qpCb->rdevCb->rsCb->hccpMode == NETWORK_ONLINE ||
         qpCb->isExp == RS_NOT_EXP) {
@@ -502,17 +523,8 @@ STATIC int RsMrPreReg(unsigned int phyId, struct RsQpCb *qpCb, struct RsMrCb *mr
         CHK_PRT_RETURN(mrCb->ibMr == NULL, hccp_err("rs_drv_mr_reg addr is NULL len[%lld] failed ",
             len), -EACCES);
     } else {
-        // reg mr with backup phyId
-        if (qpCb->rdevCb->backupInfo.backupFlag) {
-            phyId = qpCb->rdevCb->backupInfo.rdevInfo.phyId;
-        }
-        ret = rsGetLocalDevIDByHostDevID(phyId, &chipId);
-        CHK_PRT_RETURN(ret, hccp_err("rsGetLocalDevIDByHostDevID failed, ret %d, phyid[%u]", ret, phyId), -EACCES);
-        roceSign.tgid = qpCb->rdevCb->rsCb->pRsSign.tgid;
-        roceSign.devid = chipId;
-        roceSign.vfid = 0;
-        ret = strcpy_s(roceSign.sign, PROCESS_RS_SIGN_LENGTH, qpCb->rdevCb->rsCb->pRsSign.sign);
-        CHK_PRT_RETURN(ret, hccp_err("Invalid pid sign, ret(%d)", ret), -ESAFEFUNC);
+        ret = RsMrPrepareRoceSign(phyId, qpCb->rdevCb, &roceSign);
+        CHK_PRT_RETURN(ret != 0, hccp_err("RsMrPrepareRoceSign failed, ret(%d)", ret), ret);
         mrCb->ibMr = RsDrvExpMrReg(qpCb->ibPd, addr, len, access, roceSign);
         CHK_PRT_RETURN(mrCb->ibMr == NULL, hccp_err("rs_drv_exp_mr_reg addr is NULL len[%lld] failed ",
             len), -EACCES);
@@ -738,30 +750,20 @@ mem_reg_err:
 }
 
 STATIC int RsInitTypicalMrCb(unsigned int phyId, struct RdmaMrRegInfo *mrRegInfo, struct RsRdevCb *devCb,
-                                 struct RsMrCb *mrCb)
+    struct RsMrCb *mrCb)
 {
     unsigned long long len = mrRegInfo->len;
+    struct roce_process_sign roceSign = {0};
     char *addr = (char *)mrRegInfo->addr;
     int access = mrRegInfo->access;
-    struct roce_process_sign roceSign;
-    unsigned int chipId;
     int ret;
 
     if (devCb->rsCb->hccpMode == NETWORK_PEER_ONLINE || devCb->rsCb->hccpMode == NETWORK_ONLINE) {
         mrCb->ibMr = RsDrvMrReg(devCb->ibPd, addr, len, access);
         CHK_PRT_RETURN(mrCb->ibMr == NULL, hccp_err("rs_drv_mr_reg addr is NULL len[%lld] failed", len), -EACCES);
     } else {
-        // reg mr with backup phyId
-        if (devCb->backupInfo.backupFlag) {
-            phyId = devCb->backupInfo.rdevInfo.phyId;
-        }
-        ret = rsGetLocalDevIDByHostDevID(phyId, &chipId);
-        CHK_PRT_RETURN(ret, hccp_err("rsGetLocalDevIDByHostDevID failed, ret %d, phyid[%u]", ret, phyId), -EACCES);
-        roceSign.tgid = devCb->rsCb->pRsSign.tgid;
-        roceSign.devid = chipId;
-        roceSign.vfid = 0;
-        ret = strcpy_s(roceSign.sign, PROCESS_RS_SIGN_LENGTH, devCb->rsCb->pRsSign.sign);
-        CHK_PRT_RETURN(ret, hccp_err("Invalid pid sign, ret(%d)", ret), -ESAFEFUNC);
+        ret = RsMrPrepareRoceSign(phyId, devCb, &roceSign);
+        CHK_PRT_RETURN(ret != 0, hccp_err("RsMrPrepareRoceSign failed, ret(%d)", ret), ret);
         mrCb->ibMr = RsDrvExpMrReg(devCb->ibPd, addr, len, access, roceSign);
         CHK_PRT_RETURN(mrCb->ibMr == NULL, hccp_err("rs_drv_exp_mr_reg addr is NULL len[%lld] failed", len), -EACCES);
     }
@@ -2392,11 +2394,38 @@ STATIC void RsTypicalQpModifyInfoRelated(struct RsQpCb *qpCb, struct TypicalQp *
     (void)memcpy_s(qpCb->qpInfoRem.gid.raw, HCCP_GID_RAW_LEN, remoteQpInfo->gid, HCCP_GID_RAW_LEN);
 }
 
-RS_ATTRI_VISI_DEF int RsTypicalQpModify(unsigned int phyId, unsigned int rdevIndex,
-    struct TypicalQp localQpInfo, struct TypicalQp remoteQpInfo, unsigned int *udpSport)
+STATIC int RsTypicalQueryQpAttr(struct RsQpCb *qpCb, struct TypicalQpAttr *qpAttr)
 {
     unsigned int qpAttrMask = HNS_ROCE_AI_QPC_UDPSPN;
-    struct hns_roce_qpc_attr_val qpAttrVal = { 0 };
+    struct hns_roce_qpc_attr_val qpAttrVal = {0};
+    struct ibv_qp_init_attr initAttr = {0};
+    struct ibv_qp_attr ibvQpAttr = {0};
+    int ret = 0;
+
+    (void)qpAttrMask;
+    (void)qpAttrVal;
+#ifdef CUSTOM_INTERFACE
+    if (RsIsCustomInterfaceSupported()) {
+        ret = RsRoceQueryQpc(qpCb->ibQp, &qpAttrVal, qpAttrMask);
+        if (ret != 0) {
+            hccp_warn("qpn:%d query qpc unsuccessful, ret %d", qpCb->qpInfoLo.qpn, ret);
+        } else {
+            qpCb->udpSport = qpAttrVal.udp_sport;
+        }
+    }
+#endif
+
+    ret = RsIbvQueryQp(qpCb->ibQp, &ibvQpAttr, IBV_QP_PATH_MTU, &initAttr);
+    CHK_PRT_RETURN(ret, hccp_err("RsIbvQueryQp failed, ret:%d errno:%d", ret, errno), -EOPENSRC);
+
+    qpAttr->udpSport = qpCb->udpSport;
+    qpAttr->pathMtu = (int)ibvQpAttr.path_mtu;
+    return 0;
+}
+
+RS_ATTRI_VISI_DEF int RsTypicalQpModify(unsigned int phyId, unsigned int rdevIndex,
+    struct TypicalQp localQpInfo, struct TypicalQp remoteQpInfo, struct TypicalQpAttr *qpAttr)
+{
     struct ibv_qp_init_attr initAttr = { 0 };
     struct ibv_qp_attr attr = { 0 };
     struct RsQpCb *qpCb = NULL;
@@ -2425,17 +2454,9 @@ RS_ATTRI_VISI_DEF int RsTypicalQpModify(unsigned int phyId, unsigned int rdevInd
     CHK_PRT_RETURN(ret != 0, hccp_err("[modify]local_qpn:%u remote_qpn:%u modify to rts failed, ret %d",
         localQpInfo.qpn, remoteQpInfo.qpn, ret), ret);
 
-#ifdef CUSTOM_INTERFACE
-    if (RsIsCustomInterfaceSupported()) {
-        ret = RsRoceQueryQpc(qpCb->ibQp, &qpAttrVal, qpAttrMask);
-        if (ret != 0) {
-            hccp_warn("qpn:%d query qpc unsuccessful, ret %d", localQpInfo.qpn, ret);
-        } else {
-            qpCb->udpSport = qpAttrVal.udp_sport;
-        }
-    }
-#endif
-    *udpSport = qpCb->udpSport;
+    ret = RsTypicalQueryQpAttr(qpCb, qpAttr);
+    CHK_PRT_RETURN(ret != 0, hccp_err("RsTypicalQueryQpAttr failed, ret %d local_qpn:%u", ret, localQpInfo.qpn), ret);
+
     RsTypicalQpModifyInfoRelated(qpCb, &localQpInfo, &remoteQpInfo);
 
     hccp_info("local_qpn:%u remote_qpn:%u modify succ, udpSport:%u",

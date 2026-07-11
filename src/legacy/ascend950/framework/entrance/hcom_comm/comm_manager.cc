@@ -500,6 +500,18 @@ HcclResult HcomDestroyV2(void)
 {
     HcclCommInfoV2 &hcomCommInfoV2 = GetCommInfoV2();
     if (hcomCommInfoV2.pComm != nullptr) {
+        bool isSetDeviceByHcomm = false;
+        if (hcomCommInfoV2.devId != HOST_DEVICE_ID) {
+            s32 logicDevId = 0;
+            aclError ret = aclrtGetDevice(&logicDevId);
+            if (ret == ACL_ERROR_RT_CONTEXT_NULL) {
+                // 若当前线程获取不到context，则由hccl进行setDevice，并在通信域析构完成后resetDevice
+                HrtSetDevice(hcomCommInfoV2.devId);
+                isSetDeviceByHcomm = true;
+            } else if (ret != ACL_SUCCESS) {
+                HCCL_ERROR("[HcomDestroyV2] get device failed, ret[%d]", ret);
+            }
+        }
         // 通信域销毁，更新ccu使用情况
         hcomCommInfoV2.ccuStatus.RemoveCommId(hcomCommInfoV2.pComm->GetId());
         hcomCommInfoV2.pComm = nullptr;
@@ -510,6 +522,9 @@ HcclResult HcomDestroyV2(void)
             hcomCommInfoV2.ccuStatus.RemoveCommId(iterGroup.first);
         }
         hcomCommInfoV2.hcclGroupMap.clear();
+        if (isSetDeviceByHcomm) {
+            HrtResetDevice(hcomCommInfoV2.devId);
+        }
     }
     return HCCL_SUCCESS;
 }
@@ -643,6 +658,7 @@ HcclResult HcomInitByStringV2(const char *rankTableM, const char *identify)
 
     hcomCommInfoV2.pComm->RegisterAcceStateCallBack(CommunicatorCallback());
     s32 logicDevId = HrtGetDevice();
+    hcomCommInfoV2.devId = logicDevId;
     CHK_RET(CommManager::GetInstance(logicDevId).SetCommAcceleratorV2(hcomCommInfoV2.pComm.get(), 0)); // 全局通信域创建，设置默认accelerator
 
     res = hcomCommInfoV2.pComm->GetRankSize(&commParams.rankSize);
@@ -770,7 +786,7 @@ HcclResult HcomGetCcuTaskInfo(const std::string &group, void *tilingData, void *
     CHK_PRT_RET(group.empty(), HCCL_ERROR("[HcomGetCcuTaskInfo] group is null"), HCCL_E_PARA);
 
     /* 接口交互信息日志 */
-    HCCL_RUN_INFO("Entry-HcomDestroyGroup:group[%s]", group.c_str());
+    HCCL_RUN_INFO("HcomGetCcuTaskInfo:group[%s]", group.c_str());
 
     HcclCommInfoV2 &hcomCommInfoV2 = GetCommInfoV2();
 
@@ -778,7 +794,7 @@ HcclResult HcomGetCcuTaskInfo(const std::string &group, void *tilingData, void *
     auto iter = hcomCommInfoV2.hcclGroupMap.find(group);
     if (iter == hcomCommInfoV2.hcclGroupMap.end()) {
         HCCL_ERROR(
-            "[Destroy][Group]errNo[0x%016llx] group[%s] is not exist", HCOM_ERROR_CODE(HCCL_E_PARA), group.c_str());
+             "[HcomGetCcuTaskInfo]errNo[0x%016llx] group[%s] is not exist", HCOM_ERROR_CODE(HCCL_E_PARA), group.c_str());
         return HCCL_E_PARA;
     }
     HcclGroupParamsV2 &groupParam = iter->second;
@@ -790,6 +806,6 @@ HcclResult HcomGetCcuTaskInfo(const std::string &group, void *tilingData, void *
         return HCCL_E_INTERNAL;
     }
 
-    HCCL_RUN_INFO("HcomDestroyGroup success group[%s]", group.c_str());
+    HCCL_RUN_INFO("HcomGetCcuTaskInfo success group[%s]", group.c_str());
     return HCCL_SUCCESS;
 }

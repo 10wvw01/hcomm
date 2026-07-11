@@ -15,6 +15,14 @@
 #include "dlhal_function.h"
 #include "hcclCommTaskException.h"
 #include "hcom_common.h"
+#include "symmetric_memory/symmetric_memory.h"
+#include "env_config.h"
+
+#include <cstdint>
+#include <exception>
+#include "group_schedule_mgr.h"
+#include "launch_aicpu.h"
+#include "launch_device.h"
 
 constexpr uint32_t MULTIPLE = 4;               // 用于A5判断TC是否为4的倍数
 constexpr uint32_t TC_MAX = 255;               // TC的最大值（不区分芯片类型）
@@ -23,10 +31,16 @@ constexpr uint32_t TC_DEFAULT = 0xFFFFFFFFu;   // TC的默认值（不区分芯�
 constexpr uint32_t SL_DEFAULT = 0xFFFFFFFFu;   // SL的默认值（不区分芯片类型）
 
 namespace hccl {
+void SymmetricMemoryDeleter::operator()(SymmetricMemory *ptr) const
+{
+    delete ptr;
+}
+
 CollComm::CollComm(void * comm, uint32_t rankId, const std::string &commName, const ManagerCallbacks& callbacks,
                    CollCommInitMode initMode)
     : comm_(comm), rankId_(rankId), commId_ (commName), callbacks_(callbacks), initMode_(initMode)
 {
+    groupScheduleMgr = std::make_shared<GroupScheduleMgr>();
 }
 
 CollComm::~CollComm()
@@ -35,6 +49,14 @@ CollComm::~CollComm()
         return;
     }
 
+    // 先注销TaskException，再销毁通信域资源，防止通信域资源销毁后rts回调TaskException
+    hcomm::TaskExceptionHost* handler = hcomm::TaskExceptionHost::GetInstance(deviceLogicId_);
+    if (handler != nullptr) {
+        (void)handler->UnRegister(reinterpret_cast<u64>(this));
+    }
+
+    CHK_PRT(HcclBinaryUnLoad());
+    
     // fullMode collComm正常析构，rankgraph_在fullMode下是自己new的，需要释放
     if (rankgraph_ != nullptr) {
         delete rankgraph_;
@@ -47,10 +69,6 @@ CollComm::~CollComm()
         // 析构属于最终阶段，不再存储数据，直接上报
         DECTOR_TRY_CATCH("CollComm", hcclCommDfx_->ReportAllTasks(false));
     }
-    for (auto streamId : aicpuStreamIds_) {
-        hcomm::TaskExceptionHostManager::UnregisterGetAicpuTaskExceptionCallBack(streamId, deviceLogicId_);
-    }
-    aicpuStreamIds_.clear();
     (void)DestroyAicpuComm();
 }
 
@@ -78,29 +96,31 @@ HcclResult CollComm::ValidateConfig(const HcclCommConfig *config)
 
 HcclResult CollComm::ApplyUserCommConfig(HcclCommConfig *config, uint32_t &opExpansionMode)
 {
-    if (config) {
-        opExpansionMode = config->hcclOpExpansionMode;
-        u32 tc = config->hcclRdmaTrafficClass;
-        CHK_PRT_RET((tc != TC_DEFAULT) && (tc > TC_MAX || (tc % MULTIPLE != 0)),
-            HCCL_ERROR("[InitCollComm]errNo[0x%016llx] invalid hcclRdmaTrafficClass[%u], must be 0xFFFFFFFF or in [0,255] and a multiple of 4",
-                HCCL_ERROR_CODE(HCCL_E_PARA), tc),
-            HCCL_E_PARA);
-        CHK_RET(config_.SetConfigTrafficClass(tc));
-
-        u32 sl = config->hcclRdmaServiceLevel;
-        CHK_PRT_RET((sl != SL_DEFAULT) && (sl > SL_MAX),
-            HCCL_ERROR("[InitCollComm]errNo[0x%016llx] invalid hcclRdmaServiceLevel[%u], must be 0xFFFFFFFF or in [0,7]",
-                HCCL_ERROR_CODE(HCCL_E_PARA), sl),
-            HCCL_E_PARA);
-        CHK_RET(config_.SetConfigServiceLevel(sl));
-
-        u32 qos = config->hcclQos;
-        CHK_PRT_RET((qos != 0xFFFFFFFFu) && (qos > 7u),
-            HCCL_ERROR("[InitCollComm]errNo[0x%016llx] invalid hcclQos[%u], must be 0xFFFFFFFF or in [0,7]",
-                HCCL_ERROR_CODE(HCCL_E_PARA), qos),
-            HCCL_E_PARA);
-        CHK_RET(config_.SetConfigHcclQos(qos));
+    if (!config) {
+        return HCCL_SUCCESS;
     }
+
+    opExpansionMode = config->hcclOpExpansionMode;
+    u32 tc = config->hcclRdmaTrafficClass;
+    CHK_PRT_RET((tc != TC_DEFAULT) && (tc > TC_MAX || (tc % MULTIPLE != 0)),
+        HCCL_ERROR("[InitCollComm]errNo[0x%016llx] invalid hcclRdmaTrafficClass[%u], must be 0xFFFFFFFF or in [0,255] and a multiple of 4",
+            HCCL_ERROR_CODE(HCCL_E_PARA), tc),
+        HCCL_E_PARA);
+    CHK_RET(config_.SetConfigTrafficClass(tc));
+
+    u32 sl = config->hcclRdmaServiceLevel;
+    CHK_PRT_RET((sl != SL_DEFAULT) && (sl > SL_MAX),
+        HCCL_ERROR("[InitCollComm]errNo[0x%016llx] invalid hcclRdmaServiceLevel[%u], must be 0xFFFFFFFF or in [0,7]",
+            HCCL_ERROR_CODE(HCCL_E_PARA), sl),
+        HCCL_E_PARA);
+    CHK_RET(config_.SetConfigServiceLevel(sl));
+
+    u32 qos = config->hcclQos;
+    CHK_PRT_RET((qos != 0xFFFFFFFFu) && (qos > 7u),
+        HCCL_ERROR("[InitCollComm]errNo[0x%016llx] invalid hcclQos[%u], must be 0xFFFFFFFF or in [0,7]",
+            HCCL_ERROR_CODE(HCCL_E_PARA), qos),
+        HCCL_E_PARA);
+    CHK_RET(config_.SetConfigHcclQos(qos));
     return HCCL_SUCCESS;
 }
 
@@ -135,6 +155,8 @@ HcclResult CollComm::InitSimpleMode(void* rankGraph, aclrtBinHandle binHandle, H
     uint32_t opExpansionMode = (config != nullptr) ? config->hcclOpExpansionMode : 0;
     CHK_RET(ValidateConfig(config));
     CHK_RET(myRank_->Init(cclBuffer, opExpansionMode, rankNum));
+
+    commStatus_ = HcclCommStatus::HCCL_COMM_STATUS_READY;
 
     EXCEPTION_HANDLE_END
     return HCCL_SUCCESS;
@@ -173,6 +195,7 @@ HcclResult CollComm::InitFullMode(void* rankGraph, aclrtBinHandle binHandle, Hcc
         return HCCL_E_PTR);
     CHK_RET(myRank_->Init(cclBuffer, opExpansionMode, rankNum));
     CHK_RET(hrtGetDevice(&deviceLogicId_));
+    CHK_RET(InitSymmetricMemory(config));
 
     CHK_RET(InitHDCommunicate());
 
@@ -186,6 +209,160 @@ HcclResult CollComm::InitFullMode(void* rankGraph, aclrtBinHandle binHandle, Hcc
 
     EXCEPTION_HANDLE_END
     return HCCL_SUCCESS;
+}
+
+HcclResult CollComm::InitSymmetricMemory(HcclCommConfig *config)
+{
+    (void)config;
+    uint32_t rankSize = GetRankSize();
+    HCCL_RUN_INFO("[CollComm][InitSymmetricMemory] commId[%s], rank[%u], rankSize[%u].",
+        commId_.c_str(), rankId_, rankSize);
+
+    EXCEPTION_CATCH(symmetricMemory_.reset(new SymmetricMemory(rankId_, rankSize, 0, SymmetricMemoryMode::URMA)),
+        return HCCL_E_PTR);
+    CHK_SMART_PTR_NULL(symmetricMemory_);
+    return HCCL_SUCCESS;
+}
+
+HcclResult CollComm::RegisterSymmetricMemoryResource(void* ptr, size_t size, SymmetricMemoryResource &resource)
+{
+    CHK_PTR_NULL(ptr);
+    CHK_PRT_RET(size == 0,
+        HCCL_ERROR("[CollComm][RegisterSymmetricMemoryResource] invalid symmetric memory size 0."), HCCL_E_PARA);
+    CHK_SMART_PTR_NULL(myRank_);
+
+    CommMems* commMems = myRank_->GetCommMems();
+    CHK_PTR_NULL(commMems);
+
+    CommMem commMem{};
+    commMem.type = COMM_MEM_TYPE_DEVICE;
+    commMem.addr = ptr;
+    commMem.size = static_cast<uint64_t>(size);
+    resource.memTag = std::string(HCCL_SYMMETRIC_MEMORY_TAG_PREFIX) + commId_ + "_addr_" +
+        std::to_string(reinterpret_cast<uintptr_t>(ptr)) + "_size_" + std::to_string(size);
+    HcclResult ret = commMems->CommRegMem(resource.memTag, commMem, &resource.memHandle);
+    CHK_PRT_RET(ret != HCCL_SUCCESS,
+        HCCL_ERROR("[CollComm][RegisterSymmetricMemoryResource] CommRegMem failed, tag[%s], ptr[%p], "
+            "size[%zu], ret[%d].", resource.memTag.c_str(), ptr, size, ret), ret);
+
+    HCCL_RUN_INFO("[CollComm][RegisterSymmetricMemoryResource] register symmetric memory success, group[%s], "
+        "tag[%s], ptr[%p], size[%zu], memHandle[%p].", commId_.c_str(), resource.memTag.c_str(), ptr, size,
+        resource.memHandle);
+    return HCCL_SUCCESS;
+}
+
+void CollComm::UnregisterSymmetricMemoryResource(const SymmetricMemoryResource &resource)
+{
+    if (resource.memHandle == nullptr || resource.memTag.empty()) {
+        HCCL_WARNING("[CollComm][UnregisterSymmetricMemoryResource] invalid resource, tag[%s], memHandle[%p].",
+            resource.memTag.c_str(), resource.memHandle);
+        return;
+    }
+    if (myRank_ == nullptr) {
+        HCCL_WARNING("[CollComm][UnregisterSymmetricMemoryResource] myRank is null, skip CommUnregMem, "
+            "tag[%s], memHandle[%p].", resource.memTag.c_str(), resource.memHandle);
+        return;
+    }
+    CommMems* commMems = myRank_->GetCommMems();
+    if (commMems == nullptr) {
+        HCCL_WARNING("[CollComm][UnregisterSymmetricMemoryResource] commMems is null, skip CommUnregMem, "
+            "tag[%s], memHandle[%p].", resource.memTag.c_str(), resource.memHandle);
+        return;
+    }
+    HcclResult ret = commMems->CommUnregMem(resource.memTag, resource.memHandle);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_WARNING("[CollComm][UnregisterSymmetricMemoryResource] CommUnregMem failed, tag[%s], "
+            "memHandle[%p], ret[%d].", resource.memTag.c_str(), resource.memHandle, ret);
+        return;
+    }
+    HCCL_INFO("[CollComm][UnregisterSymmetricMemoryResource] unregister symmetric memory success, "
+        "tag[%s], memHandle[%p].", resource.memTag.c_str(), resource.memHandle);
+}
+
+HcclResult CollComm::RegisterWindow(void* ptr, size_t size, HcclCommSymWindow *winHandle)
+{
+    CHK_SMART_PTR_NULL(symmetricMemory_);
+    return symmetricMemory_->RegisterUrmaSymmetricMem(ptr, size, winHandle);
+}
+
+HcclResult CollComm::DeregisterWindow(HcclCommSymWindow winHandle)
+{
+    CHK_SMART_PTR_NULL(symmetricMemory_);
+    SymmetricMemoryResource resource;
+    HcclResult getResourceRet = symmetricMemory_->GetRegisteredMemoryResource(winHandle, resource);
+    CHK_PRT_RET(getResourceRet != HCCL_SUCCESS && getResourceRet != HCCL_E_NOT_FOUND,
+        HCCL_ERROR("[CollComm][DeregisterWindow] get registered symmetric memory resource failed, "
+            "winHandle[%p], ret[%d].", winHandle, getResourceRet), getResourceRet);
+
+    HcclResult ret = symmetricMemory_->DeregisterUrmaSymmetricMem(winHandle);
+    if (ret == HCCL_SUCCESS && getResourceRet == HCCL_SUCCESS) {
+        UnregisterSymmetricMemoryResource(resource);
+    }
+    return ret;
+}
+
+HcclResult CollComm::GetCommSymWin(void* ptr, size_t size, HcclCommSymWindow *winHandle, size_t *offset)
+{
+    CHK_SMART_PTR_NULL(symmetricMemory_);
+    return symmetricMemory_->FindUrmaSymmetricWindow(ptr, size, winHandle, reinterpret_cast<u64*>(offset));
+}
+
+HcclResult CollComm::RegisterPendingSymmetricMemHandles(std::vector<HcclMemHandle> &memHandles)
+{
+    memHandles.clear();
+    if (symmetricMemory_ == nullptr) {
+        return HCCL_SUCCESS;
+    }
+
+    std::vector<SymmetricMemoryRegisterInfo> registerInfos;
+    // HcclCommSymWinRegister只记录窗口，真正CommRegMem延迟到ChannelAcquire阶段执行。
+    CHK_RET(symmetricMemory_->GetPendingRegisterInfos(registerInfos));
+    if (registerInfos.empty()) {
+        return HCCL_SUCCESS;
+    }
+
+    std::vector<std::pair<void*, SymmetricMemoryResource>> registeredResources;
+    for (const SymmetricMemoryRegisterInfo &registerInfo : registerInfos) {
+        SymmetricMemoryResource resource;
+        HcclResult ret = RegisterSymmetricMemoryResource(registerInfo.userVa, registerInfo.userSize, resource);
+        if (ret != HCCL_SUCCESS) {
+            HCCL_ERROR("[CollComm][RegisterPendingSymmetricMemHandles] register symmetric memory failed, "
+                "win[%p], userVa[%p], size[%zu], ret[%d].", registerInfo.devWin, registerInfo.userVa,
+                registerInfo.userSize, ret);
+            for (const auto &registeredResource : registeredResources) {
+                symmetricMemory_->RemoveRegisteredMemoryResource(registeredResource.first);
+                UnregisterSymmetricMemoryResource(registeredResource.second);
+            }
+            return ret;
+        }
+
+        ret = symmetricMemory_->SetRegisteredMemoryResource(registerInfo.devWin, resource);
+        if (ret != HCCL_SUCCESS) {
+            HCCL_ERROR("[CollComm][RegisterPendingSymmetricMemHandles] save symmetric memory resource failed, "
+                "win[%p], userVa[%p], size[%zu], ret[%d].", registerInfo.devWin, registerInfo.userVa,
+                registerInfo.userSize, ret);
+            UnregisterSymmetricMemoryResource(resource);
+            for (const auto &registeredResource : registeredResources) {
+                symmetricMemory_->RemoveRegisteredMemoryResource(registeredResource.first);
+                UnregisterSymmetricMemoryResource(registeredResource.second);
+            }
+            return ret;
+        }
+        registeredResources.emplace_back(registerInfo.devWin, resource);
+        // 仅返回本次新注册的memHandle，避免普通URMA重复携带历史对称内存句柄。
+        memHandles.emplace_back(static_cast<HcclMemHandle>(resource.memHandle));
+    }
+
+    return HCCL_SUCCESS;
+}
+
+HcclResult CollComm::UpdateSymmetricRemoteMem(uint32_t remoteRank, const CommMem *remoteMems, char **memTags,
+    uint32_t memNum)
+{
+    if (symmetricMemory_ == nullptr) {
+        return HCCL_SUCCESS;
+    }
+    return symmetricMemory_->UpdateRemoteMem(remoteRank, remoteMems, memTags, memNum);
 }
 
 HcclResult CollComm::InitKfcAndRegisterCollComm()
@@ -231,6 +408,14 @@ HcclResult CollComm::DestroyAicpuComm()
 uint32_t CollComm::GetMyRankId() const
 {
     return rankId_;
+}
+
+HcclResult CollComm::GetParentRankId(u32& parentRankId)
+{
+    Hccl::HcclCommunicator* comV2 = static_cast<Hccl::HcclCommunicator*>(comm_);
+    CHK_PTR_NULL(comV2);
+    parentRankId = comV2->GetRankInParentComm();
+    return HCCL_SUCCESS;
 }
 
 HcclResult CollComm::InitHDCommunicate()
@@ -329,20 +514,10 @@ HcclResult CollComm::Resume()
 
 HcclResult CollComm::InitTaskExceptionHandler()
 {
-    hcomm::TaskExceptionHost* handler = hcomm::TaskExceptionHostManager::GetHandler(static_cast<size_t>(deviceLogicId_));
+    hcomm::TaskExceptionHost* handler = hcomm::TaskExceptionHost::GetInstance(deviceLogicId_);
     CHK_PTR_NULL(handler);
-    CHK_RET(handler->Register());
+    CHK_RET(handler->Register(reinterpret_cast<u64>(this)));
     return HCCL_SUCCESS;
-}
-
-void CollComm::RegisterAicpuTaskExceptionCallback(u32 streamId)
-{
-    HCCL_INFO("[%s] start, commId[%s], streamId[%u]", __func__, commId_.c_str(), streamId);
-    auto getAicpuTaskExceptionCallBack = [this]() {return this->GetAicpuTaskException();};
-    hcomm::TaskExceptionHostManager::RegisterGetAicpuTaskExceptionCallBack(streamId, deviceLogicId_,
-        getAicpuTaskExceptionCallBack);
-    aicpuStreamIds_.insert(static_cast<s32>(streamId));
-    return ;
 }
 
 Hccl::ErrorMessageReport CollComm::GetAicpuTaskException()
@@ -372,6 +547,46 @@ HcclResult CollComm::GetRankIpPortMap()
     CHK_PTR_NULL(rankIpPortMap_);
     // rankIpPortMap_ 在单卡多进程场景下，用于保证端口不冲突
     // 该映射表记录了：Rank ID -> (IP地址 -> 已占用的端口号)
+    return HCCL_SUCCESS;
+}
+
+HcclResult CollComm::GetHcclBinHandle(aclrtBinHandle &binHcclHandle)
+{
+    std::lock_guard<std::mutex> lock(binHcclmutex_);
+    HCCL_DEBUG("[%s] GetHcclBinHandle", __func__);
+    if (binHcclHandle_ == nullptr) {
+        std::string hcclJsonPath;
+        CHK_RET(GetKernelFilePath(hcclJsonPath));
+        hcclJsonPath += "libscatter_aicpu_kernel.json";
+        HcclResult ret
+            = LoadBinaryFromFile(hcclJsonPath.c_str(), ACL_RT_BINARY_LOAD_OPT_CPU_KERNEL_MODE, 0, binHcclHandle_);
+        CHK_PRT_RET(ret != HCCL_SUCCESS,
+            HCCL_ERROR("[%s]errNo[0x%016llx]load aicpu file fail, path[%s] optionType[%u] cpuKernelMode[%u].", __func__,
+                ret, hcclJsonPath.c_str(), ACL_RT_BINARY_LOAD_OPT_CPU_KERNEL_MODE, 0),
+            ret);
+
+        HCCL_INFO("[%s]load aicpu file success, path[%s] optionType[%u] cpuKernelMode[%u].", __func__,
+            hcclJsonPath.c_str(), ACL_RT_BINARY_LOAD_OPT_CPU_KERNEL_MODE, 0);
+    }
+    binHcclHandle = binHcclHandle_;
+    return HCCL_SUCCESS;
+}
+
+HcclResult CollComm::HcclBinaryUnLoad()
+{
+    std::lock_guard<std::mutex> lock(binHcclmutex_);
+    if (binHcclHandle_ == nullptr) {
+        HCCL_RUN_WARNING("[%s] binHcclHandle is nullptr", __func__);
+        return HCCL_SUCCESS;
+    }
+
+    HCCL_DEBUG("[%s]aclrtBinaryUnLoad binHcclHandle", __func__);
+    aclError ret = aclrtBinaryUnLoad(binHcclHandle_);
+    binHcclHandle_ = nullptr;
+    if (ret != 0) {
+        HCCL_RUN_WARNING("[%s]aclrtBinaryUnLoad failed, aclRet[%d]", __func__, ret);
+        return HCCL_E_INTERNAL;
+    }
     return HCCL_SUCCESS;
 }
 

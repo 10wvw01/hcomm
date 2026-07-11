@@ -202,7 +202,6 @@ public:
         const std::vector<RankInfo> &rankInfoList,
         RankId userRank,
         const std::string &identifier,
-        const std::string &commName,
         s32 deviceLogicId,
         NICDeployment nicDeployment,
         bool isHaveCpuRank,
@@ -228,7 +227,7 @@ public:
     HcclResult GetRemoteRankList(OpCommTransport &opTransportResponse, std::vector<u32> &rankList,
         TransportType transportType);
     HcclResult GetIncreRemoteRankList(OpCommTransport &opTransportReq,
-        OpCommTransport &opTransportResponse, std::vector<u32> &rankList, TransportType transportType);
+        std::vector<u32> &rankList, TransportType transportType);
     HcclResult AddremoteUserRankToList(TransportRequest &transportRequest, std::vector<u32> &rankList,
         TransportType transportType);
     TransportManager(TransportManager const&) = delete;                 // Copy construct
@@ -269,9 +268,9 @@ private:
         const IndOpMem &indOpMem = IndOpMem(), bool isIndOp = false,
 		const HcclCMDType &opType = HcclCMDType::HCCL_CMD_INVALID, bool isNpuDirectRoce = false);
     HcclResult GetTransportType(const u32 dstRank, bool isUsedRdma, TransportType &transportType);
-    void SetTransportParam(TransportPara &para, MachinePara &machinePara);
-    HcclResult TransportInit(const u32 dstRank, MachinePara &machinePara,
-        std::shared_ptr<Transport> &link, bool useOneDoorbell, bool isUsedRdma, TransportType type);
+    void SetTransportParam(TransportPara &para);
+    HcclResult TransportInit(MachinePara &machinePara,
+        std::shared_ptr<Transport> &link, bool useOneDoorbell, TransportType type);
     HcclResult AllocSliceMem(DeviceMem &inputMem,  DeviceMem &outputMem, u32 remoteUserRank);
     HcclResult CreateLink(const std::string &tag, const ErrContextPub &error_context, const MachineType machineType,
         const std::string &serverId, const u32 remoteRank, const bool supportDataReceivedAck, const LinkMode linkMode,
@@ -287,12 +286,12 @@ private:
     HcclResult ExceptionHandle(const std::string &tag, OpCommTransport &opTransportResponse);
     HcclResult createSubCommLinkThreads(const std::string &tag, const TransportIOMem &transMem,
         struct SubCommLinkPara &subCommLinkPara, bool isAicpuModeEn, bool isBackup, u32 subCommIndex,
-        bool isCapture = false, const HcclCMDType &opType = HcclCMDType::HCCL_CMD_INVALID, bool isIndOp = false);
+        bool isCapture = false, const HcclCMDType &opType = HcclCMDType::HCCL_CMD_INVALID, bool isIndOp = false, bool isNpuDirectRoce = false);
     HcclResult waitSubCommLinkThreadsComplete(struct SubCommLinkPara &subCommLinkPara);
     HcclResult checkSubCommLinkThreadsStatus(const std::string &tag, struct SubCommLinkPara &subCommLinkPara, bool isBackup);
     HcclResult AllocSubCommLinks(const std::string &tag, const TransportIOMem &transMem,
         struct SingleSubCommTransport &singleSubCommTransport, bool isAicpuModeEn, bool isBackup, u32 subCommIndex,
-        bool isCapture = false, const HcclCMDType &opType = HcclCMDType::HCCL_CMD_INVALID, bool isIndOp = false);
+        bool isCapture = false, const HcclCMDType &opType = HcclCMDType::HCCL_CMD_INVALID, bool isIndOp = false, bool isNpuDirectRoce = false);
     HcclResult IsInterServer(const u32 dstRank, bool& isInterServer);
     HcclResult PrintErrorInfo(NicType nicType);
     uint32_t GetConnectMode(RankId remoteRank);
@@ -317,8 +316,7 @@ private:
     const std::unique_ptr<NotifyPool> &notifyPool_;
     const std::vector<RankInfo> &rankInfoList_;
     RankId userRank_;
-    std::string identifier_; // udi + commName, udi用户未定义时与commName一致
-    std::string commName_; // 通信域名称，用于建链tag拼接
+    std::string identifier_;
     s32 deviceLogicId_;
     NICDeployment nicDeployment_;
     bool isHaveCpuRank_{ false };

@@ -40,18 +40,17 @@ int32_t：接口成功返回0，其他失败。
 
 ```c
 // 申请通信线程资源
-CommEngine engine = CommEngine::COMM_ENGINE_CPU_TS; // Atlas A3 训练系列产品/Atlas A3 推理系列产品使用
 CommEngine engine = CommEngine::COMM_ENGINE_AICPU_TS; // Ascend 950PR/Ascend 950DT使用
 uint32_t threadNum = 1;
 uint32_t notifyNumPerThread = 1;
 ThreadHandle thread;
-HcclThreadAcquire(engine, threadNum, notifyNumPerThread, &thread);
+HcclComm comm;
+HcclThreadAcquire(comm, engine, threadNum, notifyNumPerThread, &thread);
 
 // 申请通信通道资源
 uint32_t channelNum = 1;
 HcclChannelDesc channelDesc;
 HcclChannelDescInit(&channelDesc, channelNum);
-HcclComm comm;
 ChannelHandle channel;
 HcclChannelAcquire(comm, engine, &channelDesc, channelNum, &channel);
 
@@ -77,7 +76,7 @@ HcommReadOnThread(thread, channel, localBuffer, remoteBuffer, len);
 以Host RoCE H2D场景为例。
 Client端为写发起端，提供Host源内存；Server端为写入目标端，提供Device目的内存。
 
-#### Server 端
+#### Server端
 
 ```c
 // 申请Server端Endpoint资源
@@ -125,7 +124,7 @@ ChannelHandle serverChannel = 0;
 result = HcommChannelCreate(serverEndpointHandle, COMM_ENGINE_CPU, &serverChannelDesc, 1, &serverChannel);
 ```
 
-#### Client 端
+#### Client端
 
 ```c
 // 申请Client端Endpoint资源

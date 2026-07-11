@@ -411,7 +411,7 @@ namespace hccl
     {
         CHK_RET(InitCommParams(params));
         CHK_RET(attrCollector_.Init(params, rankList, groupCommonData, commConfig_.GetConfigHcclAlgoMap()));
-        CHK_RET(InitRankInfoSubGroup(rankList, groupCommonData));
+        CHK_RET(InitRankInfoSubGroup(groupCommonData));
         CHK_RET(InitDebugSubGroup());
         CHK_RET(InitNotifyManager());
         CHK_RET(InitDispatcher());
@@ -822,10 +822,6 @@ namespace hccl
         commPortConfig_ = params.commPortConfig;
         cclBuffName_ = params.cclBuffName;
         isShareComm_ = !cclBuffName_.empty();
-        commName_ = identifier_;
-        if (!commConfig_.GetConfigUdi().empty()) {    // 如果配置了udi，更新commName_
-            commName_ = commConfig_.GetConfigGroupName();
-        }
 
         HCCL_DEBUG(
             " userRank_: %u realUserRank_: %u userRankSize_: %u deviceLogicId_: %u deviceType_: %u commWorkMode_: %u.",
@@ -998,7 +994,6 @@ namespace hccl
 
     HcclResult HcclCommunicator::ClearResMap(const std::string &tag, bool &findTag, bool aclGraphDestroyCbk)
     {
-        findTag = false;
         auto resIter = resMap_.find(tag);
         if (resIter != resMap_.end()) {
             findTag = true;
@@ -1012,6 +1007,7 @@ namespace hccl
 
     HcclResult HcclCommunicator::ClearAclgraphHostLinks(const std::unordered_set<std::string> &tags)
     {
+        std::lock_guard<std::mutex> lock(commResMutex_);
         for (const auto &tag : tags) {
             auto it = tagsRequiringHostCleanup_.find(tag);
             if (it == tagsRequiringHostCleanup_.end()) {
@@ -1040,6 +1036,8 @@ namespace hccl
                 }
                 rankIt.second.erase(tagIt);
             }
+            ibverbsLocalNotify_.erase(tag);
+            ibverbsRemoteNotify_.erase(tag);
             tagsRequiringHostCleanup_.erase(it);
         }
         return HCCL_SUCCESS;
@@ -1047,6 +1045,7 @@ namespace hccl
 
     HcclResult HcclCommunicator::ClearOpResource(const std::string &tag, bool aclGraphDestroyCbk)
     {
+        std::lock_guard<std::mutex> lock(commResMutex_);
         bool findTag = false;
         CHK_RET(ClearResMap(tag, findTag, aclGraphDestroyCbk));
         CHK_RET(ClearResMap(tag + "_host", findTag, aclGraphDestroyCbk));
@@ -2656,8 +2655,10 @@ namespace hccl
     HcclResult HcclCommunicator::AllGather(const std::string &tag, void *inputPtr, void *outputPtr, u64 inputCount,
                                            HcclDataType dataType, HcclRtStream stream, HcomCollOpInfo *opInfo)
     {
+        bool isCapture = StreamIsCapture(stream);
+
         bool aicpuUnfoldMode = false;
-        if (EnableAicpuUnfold() && (userRankSize_ != 1)) {
+        if (EnableAicpuUnfold(isCapture) && (userRankSize_ != 1)) {
             aicpuUnfoldMode = true;
         }
 
@@ -2666,8 +2667,6 @@ namespace hccl
                        HCCL_ERROR_CODE(HCCL_E_UNAVAIL));
             return HCCL_E_UNAVAIL;
         }
-
-        bool isCapture = StreamIsCapture(stream);
 
         Stream streamObj(stream);
         CHK_RET(callbackTask_->CallbackRegStream(stream));
@@ -2835,12 +2834,12 @@ namespace hccl
             return HCCL_E_UNAVAIL;
         }
 
+        bool isCapture = StreamIsCapture(stream);
+
         bool aicpuUnfoldMode = false;
-        if (EnableAicpuUnfold() && (userRankSize_ != 1)) {
+        if (EnableAicpuUnfold(isCapture) && (userRankSize_ != 1)) {
             aicpuUnfoldMode = true;
         }
-
-        bool isCapture = StreamIsCapture(stream);
 
         Stream streamObj(stream);
         CHK_RET(callbackTask_->CallbackRegStream(stream));
@@ -3193,7 +3192,7 @@ namespace hccl
         opParam.All2AllDataDes.rdispls = const_cast<void *>(rdispls);
         opParam.stream = streamObj;
         opParam.opType = HcclCMDType::HCCL_CMD_ALLTOALLV;
-        opParam.aicpuUnfoldMode = EnableAicpuUnfold();
+        opParam.aicpuUnfoldMode = EnableAicpuUnfold(isCapture);
         opParam.aicpuCacheEnable = GetExternalInputAicpuCacheEnable();
         opParam.isCapture = isCapture;
 
@@ -3254,7 +3253,7 @@ namespace hccl
         opParam.All2AllDataDes.rdispls = const_cast<void *>(rdispls);
         opParam.stream = streamObj;
         opParam.opType = HcclCMDType::HCCL_CMD_ALLTOALLV;
-        opParam.aicpuUnfoldMode = EnableAicpuUnfold();
+        opParam.aicpuUnfoldMode = EnableAicpuUnfold(isCapture);
         opParam.aicpuCacheEnable = GetExternalInputAicpuCacheEnable();
         opParam.isCapture = isCapture;
 
@@ -3313,7 +3312,7 @@ namespace hccl
         opParam.All2AllDataDes.sendCountMatrix = const_cast<void *>(sendCountMatrix);
         opParam.stream = streamObj;
         opParam.opType = HcclCMDType::HCCL_CMD_ALLTOALLVC;
-        opParam.aicpuUnfoldMode = EnableAicpuUnfold();
+        opParam.aicpuUnfoldMode = EnableAicpuUnfold(isCapture);
         opParam.aicpuCacheEnable = GetExternalInputAicpuCacheEnable();
         opParam.isCapture = isCapture;
 
@@ -3370,7 +3369,7 @@ namespace hccl
         opParam.All2AllDataDes.sendCountMatrix = const_cast<void *>(sendCountMatrix);
         opParam.stream = streamObj;
         opParam.opType = HcclCMDType::HCCL_CMD_ALLTOALLVC;
-        opParam.aicpuUnfoldMode = EnableAicpuUnfold();
+        opParam.aicpuUnfoldMode = EnableAicpuUnfold(isCapture);
         opParam.aicpuCacheEnable = GetExternalInputAicpuCacheEnable();
         opParam.isCapture = isCapture;
 
@@ -3425,7 +3424,7 @@ namespace hccl
         opParam.aicpuUnfoldMode = false;
         opParam.aicpuCacheEnable = 0;
         opParam.isCapture = isCapture;
-        if (EnableAicpuUnfold()) {
+        if (EnableAicpuUnfold(isCapture)) {
             opParam.aicpuUnfoldMode = true;
             opParam.aicpuCacheEnable = GetExternalInputAicpuCacheEnable();
         }
@@ -4250,7 +4249,7 @@ namespace hccl
         CHK_PRT_RET(mode == HcclWorkflowMode::HCCL_WORKFLOW_MODE_RESERVED, HCCL_ERROR("Invalid Workflow Mode[%d]", mode), HCCL_E_INTERNAL);
 
         // h to d
-        CHK_RET(SetInfoToDevice(opParam, preMetaInfo, mode, preProcessStream));
+        CHK_RET(SetInfoToDevice(preMetaInfo, preProcessStream));
         // opParam准备
         CHK_RET(alltoAllOperator->PreparePreOpParam(preProcessOpParam, preMetaInfo, preProcessStream));
 
@@ -4265,7 +4264,7 @@ namespace hccl
         // d to h
         HostMem hostCollectBuffer = HostMem::alloc(preMetaInfo->outputSize);
         CHK_PTR_NULL(hostCollectBuffer.ptr());
-        CHK_RET(GetInfoFromDevice(opParam, preMetaInfo, mode, preProcessStream, hostCollectBuffer));
+        CHK_RET(GetInfoFromDevice(preMetaInfo, mode, hostCollectBuffer));
 
         hostCollectBuffer_ = hostCollectBuffer;
         alltoAllOperator->SetPreProcessResult(std::move(hostCollectBuffer));
@@ -4340,9 +4339,6 @@ namespace hccl
         CHK_RET(RegisterDfxInfo(opParam, algType, resMap_[newTag].slaveStreams, selectAivAlg));
         // 头计数
         CHK_RET(StarsCounter(dispatcher_, opParam.stream, HEAD, opParam.aicpuUnfoldMode, retryEnable_, selectAivAlg));
-        if (aivClearEnable_) {
-            CHK_RET(ClearAivSyncBuf(cacheInfo.buffersOut, cacheInfo.resourceArgs, cacheInfo.topoArgs, cacheInfo.algArgs));
-        }
         u64 dataSize = (opParam.opType == HcclCMDType::HCCL_CMD_ALLTOALL ?
             opParam.All2AllDataDes.sendCount * SIZE_TABLE[opParam.All2AllDataDes.sendType] : 0);
         if (opType == HcclCMDType::HCCL_CMD_REDUCE_SCATTER_V || opType == HcclCMDType::HCCL_CMD_ALLGATHER_V ||
@@ -4476,6 +4472,7 @@ namespace hccl
             CHK_RET(algOperator->SetAivClearEnable(aivClearEnable_));
         }
 
+        std::unique_lock<std::mutex> lock(commResMutex_);
         ResourceLimit limit;
         limit.ifLimit = true;
         limit.aivCoreLimit = aivCoreLimit;
@@ -4659,6 +4656,7 @@ namespace hccl
             CHK_RET(newalgOperator->SelectAlg(opParam.tag, opParam, limit, algName, algDesc, tempTag));
             CHK_RET(newalgOperator->Orchestrate(algName, opParam, resMap_[newTag]));
         }
+        lock.unlock();
         // 尾计数
         CHK_RET(StarsCounter(dispatcher_, opParam.stream, TAIL, opParam.aicpuUnfoldMode, retryEnable_, selectAivAlg));
         CHK_RET(UnRegisterDfxInfo(opParam, resMap_[newTag].slaveStreams));
@@ -4821,6 +4819,7 @@ namespace hccl
             CHK_RET(IsSupportAIVNormalQP(devicePhyId_, opParam.supportRoceDirect));
         }
 
+        std::unique_lock<std::mutex> lock(commResMutex_);
         ResourceLimit limit;
         limit.ifLimit = true;
         limit.aivCoreLimit = aivCoreLimit;
@@ -5014,6 +5013,7 @@ namespace hccl
                 CHK_RET(GetCacheMap(algOperator, opParam, algType, selectAivAlg, newTag));
             }
         }
+        lock.unlock();
         // 尾计数
         CHK_RET(StarsCounter(dispatcher_, opParam.stream, TAIL, opParam.aicpuUnfoldMode, retryEnable_, selectAivAlg));
         CHK_RET(UnRegisterDfxInfo(opParam, algRes.slaveStreams));
@@ -5121,8 +5121,8 @@ namespace hccl
 
     HcclResult HcclCommunicator::CaptureSlaveStreams(rtStream_t mainStream, vector<Stream> &slaveStreams)
     {
-        if ((deviceType_ != DevType::DEV_TYPE_910_93) && (deviceType_ != DevType::DEV_TYPE_310P3)) {
-            HCCL_INFO("[HcclCommunicator][%s]Only 310P3 or A3 device in host expand mode need to capture slave streams.", __func__);
+        if ((deviceType_ != DevType::DEV_TYPE_910_93) && (deviceType_ != DevType::DEV_TYPE_310P3) && (deviceType_ != DevType::DEV_TYPE_910B || GetExternalInputHcclEnableFfts())) {
+            HCCL_INFO("[HcclCommunicator][%s]Only 310P3 or A2 or A3 device in host expand mode need to capture slave streams.", __func__);
             return HCCL_SUCCESS;
         }
         aclmdlRI rtModel = nullptr;
@@ -5363,7 +5363,7 @@ namespace hccl
             "tag[%s], curRankId[%u] rankNum[%u]", __func__, newTag.c_str(), aiRMAInfoPtr->curRankId,
             aiRMAInfoPtr->rankNum), HCCL_E_INTERNAL);
         
-        CHK_RET(GetAivQPInfoV2(tmpLinks, newTag, meshAggregationRankSize_));
+        CHK_RET(GetAivQPInfoV2(tmpLinks, newTag));
         u32 tmpQueueSize = aiRMAInfoPtr->rankNum * aiRMAInfoPtr->qpNum;
         u32 tmpMemSize = aiRMAInfoPtr->rankNum;
         u32 tmpMemDetailSize = aiRMAInfoPtr->rankNum * AiMemMaxNum;
@@ -5843,13 +5843,13 @@ namespace hccl
         DeviceMem localNotifyListMem;
         CHK_RET(CopyVectorToDeviceMem(len, localNotifyListMem, signalInfos));
         linkRoce->localNotifyList = reinterpret_cast<u64>(localNotifyListMem.ptr());
-        ibverbsLocalNotify_.emplace_back(std::move(localNotifyListMem));
+        ibverbsLocalNotify_[tagRemoteRes.tagRemoteResPtr->tag].emplace_back(std::move(localNotifyListMem));
 
         len = notifyAddrKey.size() * sizeof(AddrKey);
         DeviceMem remoteNotifyListMem;
         CHK_RET(CopyVectorToDeviceMem(len, remoteNotifyListMem, notifyAddrKey));
         linkRoce->remoteNotifyList = reinterpret_cast<u64>(remoteNotifyListMem.ptr());
-        ibverbsRemoteNotify_.emplace_back(std::move(remoteNotifyListMem));
+        ibverbsRemoteNotify_[tagRemoteRes.tagRemoteResPtr->tag].emplace_back(std::move(remoteNotifyListMem));
 
         HCCL_DEBUG("[%s] finish set localnotify & remotenotify info, notifyNum[%llu], linkNotifyNum[%llu]",
                    __func__, notifyNum, signalInfos.size());
@@ -6313,8 +6313,8 @@ namespace hccl
         // 记录主流相关信息, 给profiling和task exception使用
         HCCL_PROFILER_ADD_STREAM_BY_STREAMID(param.stream.id(), param.tag, 0, algType);
         if (((GetWorkflowMode() == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE) &&
-             hccl::ProfilingManagerPub::GetAdditionInfoState() &&
-             hccl::ProfilingManagerPub::GetTaskApiState()) &&
+             !hccl::ProfilingManagerPub::GetAdditionInfoState() &&
+             !hccl::ProfilingManagerPub::GetTaskApiState()) &&
              !param.isCapture) {
             return HCCL_SUCCESS;
         }
@@ -6335,7 +6335,7 @@ namespace hccl
         hcclMc2Info_.reserve = 0;
         const uint32_t ONCE_REPORT_STREAM_NUM_MAX = 8;
         for (uint32_t streamIndex = 0, reportId = 0; streamIndex < aicpuStreams.size(); streamIndex++) {
-            HCCL_INFO("streamIndex:%u, reportId:%u, streamId:%d", streamIndex, reportId, aicpuStreams[streamIndex].id());
+            HCCL_INFO("streamIndex:%u, reportId:%u, streamId:%d, ", streamIndex, reportId, aicpuStreams[streamIndex].id());
             hcclMc2Info_.commStreamIds[reportId++] = aicpuStreams[streamIndex].id();
             if (reportId == ONCE_REPORT_STREAM_NUM_MAX) {
                 hcclMc2Info_.commStreamSize = reportId;
@@ -6777,7 +6777,7 @@ namespace hccl
             // 获取当前rdma相连的所有对端rankList
             std::vector<u32> rankList;
             CHK_RET(transportManager_->GetIncreRemoteRankList(resRequest.opTransport,
-                                                              algResResponse.opTransportResponse, rankList, TransportType::TRANS_TYPE_IBV_EXP));
+                                                              rankList, TransportType::TRANS_TYPE_IBV_EXP));
             std::string rankListStr = "";
             for (auto remoteRank : rankList)
             {
@@ -6966,6 +6966,9 @@ namespace hccl
         string algName, newTag;
         OpParam &opParam = *static_cast<OpParam *>(param);
         CHK_RET(GetAlgInfo(algConfig, opParam.tag, opParam.opType, algName, newTag));
+        if (algName == "RunAlltoAllAivDirect") {
+            opParam.isNpuDirectRoce = true;
+        }
         CHK_RET(CreateAndGetAiCpuNotifyWithNotifyRes(combinOparaPtr->signalInfo.aicpuNotify));
         HCCL_INFO("Create aicpu notify %p.", localAiCpuNotifyRes_[0]->ptr());
 
@@ -8390,7 +8393,7 @@ namespace hccl
     }
 
     HcclResult HcclCommunicator::GetAllReduceScratchSize(
-        const u32 count, const HcclDataType dataType, u64 &scratchSize) const
+        const u64 count, const HcclDataType dataType, u64 &scratchSize) const
     {
         CHK_SMART_PTR_NULL(implAlg_);
         return implAlg_->GetAllReduceScratchSize(count, dataType, scratchSize);
@@ -9115,7 +9118,7 @@ namespace hccl
 
     HcclResult HcclCommunicator::GetTopoType(uint32_t netLayer, uint32_t topoInstId, CommTopo *topoType)
     {
-        return rankGraph_.GetTopoType(netLayer, topoInstId, topoType);
+        return rankGraph_.GetTopoType(netLayer, topoType);
     }
 
     HcclResult HcclCommunicator::GetRanksByTopoInst(uint32_t netLayer, uint32_t topoInstId, uint32_t **ranks, uint32_t *rankNum)
@@ -9368,9 +9371,15 @@ namespace hccl
         return symmetricMemory_->FindSymmetricWindow(ptr, size, winHandle, reinterpret_cast<u64*>(offset));
     }
 
-    bool HcclCommunicator::EnableAicpuUnfold()
+    bool HcclCommunicator::EnableAicpuUnfold(bool isCapture)
     {
         if (deviceType_ != DevType::DEV_TYPE_910_93 && deviceType_ != DevType::DEV_TYPE_910B) {
+            return false;
+        }
+        // 910B在acl graph场景(isCapture)不启用aicpu展开
+        if (deviceType_ == DevType::DEV_TYPE_910B && isCapture) {
+            HCCL_INFO("[%s] deviceType[%d] isCapture[1], aicpuUnfoldConfig[%u] 910B does not support aicpuUnfold in acl graph mode",
+                __func__, deviceType_, GetAicpuUnfoldConfig());
             return false;
         }
         HCCL_INFO("[%s] aicpuUnfoldConfig[%u]", __func__, GetAicpuUnfoldConfig());

@@ -34,21 +34,55 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine, const HcclChanne
 
 ## 约束说明
 
-当前CommEngine配置为CCU时，不支持外部配置NotifyNum，默认分配8个CCU Notify。
+1. 当前CommEngine配置为CCU时，不支持外部配置NotifyNum，默认分配8个CCU Notify。
 
-当前CommEngine配置为CCU时，不支持交换额外自定义内存，仅支持交换通信域的HcclBuffer。
+2. 当前CommEngine配置为CCU时，不支持交换额外自定义内存，仅支持交换通信域的HcclBuffer。
+
+3. 当前各CommEngine支持的通信协议与芯片型号有关，具体如下：
+
+  针对Ascend 950PR/Ascend 950DT，各通信引擎支持的通信协议如下：
+
+  - COMM_ENGINE_CPU
+    - COMM_PROTOCOL_ROCE
+  - COMM_ENGINE_AICPU_TS
+    - COMM_PROTOCOL_UBOE
+    - COMM_PROTOCOL_UBC_CTP
+    - COMM_PROTOCOL_UBC_TP
+    - COMM_PROTOCOL_ROCE
+  - COMM_ENGINE_AIV
+    - COMM_PROTOCOL_UBC_CTP
+    - COMM_PROTOCOL_UBC_TP
+    - COMM_PROTOCOL_UB_MEM
+    - COMM_PROTOCOL_ROCE
+  - COMM_ENGINE_CCU
+    - COMM_PROTOCOL_UBC_CTP
+    - COMM_PROTOCOL_UBC_TP
+
+  针对Atlas A3 训练系列产品/Atlas A3 推理系列产品，各通信引擎支持的通信协议如下：
+
+  - COMM_ENGINE_AICPU_TS
+    - COMM_PROTOCOL_ROCE
+    - COMM_PROTOCOL_HCCS
+    - COMM_PROTOCOL_HCCS_ONLY
+
+  针对Atlas A2 训练系列产品/Atlas A2 推理系列产品，各通信引擎支持的通信协议如下：
+
+  - COMM_ENGINE_CPU_TS
+    - COMM_PROTOCOL_ROCE
+    - COMM_PROTOCOL_HCCS
+    - COMM_PROTOCOL_HCCS_ONLY
 
 ## 调用示例
 
 以批量通信通道为例：
 
 ```c
-// 1. 调用 HcclRankGraphGetLinks 获取链路信息
+// 1. 调用HcclRankGraphGetLinks获取链路信息
 CommLink *linkList = nullptr;
 uint32_t listSize;
 CHK_RET(HcclRankGraphGetLinks(comm, netLayer, myRank, rank, &linkList, &listSize));
 
-// 2. 遍历每个 CommLink，填充 HcclChannelDesc
+// 2. 遍历每个CommLink，填充HcclChannelDesc
 uint32_t channelNum = listSize;
 std::vector<HcclChannelDesc> channelDescVec(channelNum);
 for (uint32_t idx = 0; idx < listSize; idx++) {
@@ -58,7 +92,7 @@ for (uint32_t idx = 0; idx < listSize; idx++) {
 
   CommLink link = linkList[idx];
 
-  //  核心映射：从 CommLink 提取 Endpoint 信息
+  //  核心映射：从CommLink提取Endpoint信息
   channelDesc.localEndpoint.protocol = link.srcEndpointDesc.protocol;
   channelDesc.localEndpoint.commAddr = link.srcEndpointDesc.commAddr;
   channelDesc.localEndpoint.loc    = link.srcEndpointDesc.loc;
@@ -66,12 +100,12 @@ for (uint32_t idx = 0; idx < listSize; idx++) {
   channelDesc.remoteEndpoint.commAddr = link.dstEndpointDesc.commAddr;
   channelDesc.remoteEndpoint.loc   = link.dstEndpointDesc.loc;
   channelDesc.channelProtocol     = link.linkAttr.linkProtocol;
-  channelDesc.notifyNum = NORMAL_NOTIFY_NUM;
+  channelDesc.notifyNum = 8; // 由用户按需指定Notify数量
 
   channelDescVec[idx] = channelDesc;
 }
 
-// 3. 批量创建 Channel
+// 3. 批量创建Channel
 HcclComm comm;
 CommEngine engine = CommEngine::COMM_ENGINE_CPU_TS;
 std::vector<ChannelHandle> channels(channelNum);

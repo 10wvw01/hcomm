@@ -139,9 +139,10 @@ struct UIDContext {
     uint32_t    netLayer{0};
     uint32_t    rankId{0};
     uint32_t    localId{0}; // 用来netLayer=0的时候排序使用
+    std::string netInstId{}; // 用来netLayer>1的时候排序使用
     UIDContext() {}
-    UIDContext(ClusterUIDType &uid, uint32_t netLayer, uint32_t rankId, uint32_t localId)
-        : uid(uid), netLayer(netLayer), rankId(rankId), localId(localId)
+    UIDContext(ClusterUIDType &uid, uint32_t netLayer, uint32_t rankId, uint32_t localId, std::string netInstId)
+        : uid(uid), netLayer(netLayer), rankId(rankId), localId(localId), netInstId(netInstId)
     {}
 };
 
@@ -158,7 +159,7 @@ class ClusterMonitor {
 public:
     HcclResult RegisterToClusterMonitor(HcclComm comm);
     HcclResult UnRegisterToClusterMonitor(hccl::CollComm* collComm);
-    ClusterUIDType FormatUID(ClusterUIDCxt ctxt);
+    ClusterUIDType FormatUID(ClusterUIDCxt cxt);
     std::string GetUID(const ClusterUIDType &uid) const;
     std::string FormatConnTag(HcommSocketRole role, std::pair<ClusterUIDType, ClusterUIDType> uidPair);
     HcclResult InsertClusterMonitorCxt(HcclComm comm, UIDContext remoteCtx, std::map<ClusterUIDType, ClusterMonitorSocketCtx> &needConnectRank);
@@ -189,7 +190,7 @@ private:
     
     HcclResult CreateTransportHandle(ClusterMonitorSocketCtx &info);
 
-    void CreateLinkWithRemotePonit(std::string group, ClusterUIDType rem, ClusterMonitorSocketCtx needConnectRank);
+    void CreateLinkWithRemotePonit(std::string commId, ClusterUIDType rem, ClusterMonitorSocketCtx needConnectRank);
     
     struct FrameStatus { // 专门用来给frame设置对应的状态
         ClusterMonitorStatus status = ClusterMonitorStatus::CLUSTER_MONITOR_OK;

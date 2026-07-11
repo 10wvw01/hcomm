@@ -33,11 +33,11 @@ public:
         s32 memNum = 0;
     };
     AicpuTsHccsChannel(EndpointHandle endpointHandle, const HcommChannelDesc &channelDesc);
-    virtual ~AicpuTsHccsChannel();
+    ~AicpuTsHccsChannel() override;
 
     HcclResult Init() override;
     HcclResult GetNotifyNum(uint32_t *notifyNum) const override;
-    HcclResult GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char **memTags) override;
+    HcclResult GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos) override;
     ChannelStatus GetStatus() override;
 
     std::shared_ptr<hccl::Transport> GetTransport() {return transport_;}
@@ -84,7 +84,6 @@ private:
     uint32_t                                                    notifyNum_{0};
     AicpuTsHccsEndpoint                                         *localEpPtr_{nullptr};
     uint32_t                                                    serverPort_{AICPU_CHANNEL_DEFAULT_PORT};
-    uint32_t                                                    socketTagIdx_;
     bool                                                        serverInited_{false};
     // --------------------- 具体成员 ---------------------
     std::shared_ptr<hccl::HcclSocket>                           socket_{nullptr};
@@ -97,7 +96,7 @@ private:
     std::shared_ptr<hccl::Transport>                            transport_{nullptr};
 
     // for get mem temp
-    std::vector<HcclMem>                                        remoteIpcRmaBufferVec_;
+    std::vector<CommMem>                                        remoteIpcRmaBufferVec_;
     std::vector<HcclMemEx>                                      localIpcRmaBufferVecEx_;
     std::vector<HcclMemEx>                                      remoteIpcRmaBufferVecEx_;
 };

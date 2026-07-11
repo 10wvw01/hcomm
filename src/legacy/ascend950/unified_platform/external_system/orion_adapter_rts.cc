@@ -418,7 +418,7 @@ void *HrtMalloc(u64 size, aclrtMemType_t memType)
                 ret, size, memType, devPtr);
     if (ret == ACL_ERROR_RT_MEMORY_ALLOCATION) {
         RPT_INPUT_ERR(true, "EI0007", std::vector<std::string>({"resource_type", "resource_info"}),
-                            std::vector<std::string>({"DeviceMemory", std::string("aclrtMallocWithCfg, size:") + std::to_string(size) + " Byte"}));
+                            std::vector<std::string>({"DeviceMemory", std::string("aclrtMallocWithCfg, size:") + std::to_string(size) + " bytes"}));
         string msg = StringFormat("[Malloc][Mem]errNo[0x%016llx] aclrtMallocWithCfg failed, "
                    "Reason: out of memory, return[%d], para: devPtrAddr[%p], size[%llu]",
                    HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, devPtr, size);
@@ -426,7 +426,7 @@ void *HrtMalloc(u64 size, aclrtMemType_t memType)
     }
     if (ret != ACL_SUCCESS) {
         RPT_INPUT_ERR(true, "EI0007", std::vector<std::string>({"resource_type", "resource_info"}),
-                            std::vector<std::string>({"DeviceMemory", std::string("aclrtMallocWithCfg, size:") + std::to_string(size)+ " Byte"}));
+                            std::vector<std::string>({"DeviceMemory", std::string("aclrtMallocWithCfg, size:") + std::to_string(size)+ " bytes"}));
         string msg = StringFormat("[Malloc][Mem]errNo[0x%016llx] aclrtMallocWithCfg failed, "
                    "return[%d], para: devPtrAddr[%p], size[%llu]",
                    HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, devPtr, size);
@@ -652,7 +652,7 @@ void *HrtMallocHost(u64 size)
                 ret, hostPtr, size);
     if (ret != ACL_SUCCESS) {
         RPT_INPUT_ERR(true, "EI0007", std::vector<std::string>({"resource_type", "resource_info"}),
-                            std::vector<std::string>({"HostMemory", std::string("aclrtMallocHostWithCfg, size:") + std::to_string(size)+ " Byte"}));
+                            std::vector<std::string>({"HostMemory", std::string("aclrtMallocHostWithCfg, size:") + std::to_string(size)+ " bytes"}));
         string msg = StringFormat("[Malloc][Host]errNo[0x%016llx] rt malloc host fail. return[%d], "
                                 "para: size[%llu].",
                                 HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, size);
@@ -1032,8 +1032,18 @@ void HrtCcuLaunch(rtCcuTaskInfo_t &taskInfo, aclrtStream const streamPtr)
     HCCL_INFO("[HrtCcuLaunch] taskInfo[%p], streamPtr[%p].", &taskInfo, streamPtr);
     auto ret = rtCCULaunch(&taskInfo, streamPtr);
     if (ret != RT_ERROR_NONE) {
-        string msg = StringFormat("Call rtCCULaunch failed. return[%d], taskInfo[%p], streamPtr[%p].", 
-                                ret, &taskInfo, streamPtr);
+        std::string msg;
+        if (ret == ACL_ERROR_RT_STREAM_TASK_FULL) {
+            // task 队列满
+            msg = StringFormat("[%s] rtCCULaunch failed because the task queue on the stream is full. "
+                    "ret[%d], param: taskInfo[%p], streamPtr[%p]. "
+                    "Possible causes: 1) too many tasks have been submitted to the stream; "
+                    "2) the HCCL buffer is configured too small.",
+                    __func__, ret, &taskInfo, streamPtr);
+        } else {
+            msg = StringFormat("Call rtCCULaunch failed. return[%d], taskInfo[%p], streamPtr[%p].",
+                    ret, &taskInfo, streamPtr);
+        }
         THROW<RuntimeApiException>(msg);
     }
 }
@@ -1232,7 +1242,7 @@ HcclResult HrtEnableP2P(u32 deviceLogicId, u32 devicePhyId)
 {
     rtError_t ret = rtEnableP2P(deviceLogicId, devicePhyId, 0);
 
-    HCCL_INFO("rt enableP2P deviceLogicId[%u] and devicePhyId[%u] fail[%d]", deviceLogicId, devicePhyId, ret);
+    HCCL_INFO("rt enableP2P deviceLogicId[%u] and devicePhyId[%u] ret[%d]", deviceLogicId, devicePhyId, ret);
 
     CHK_PRT_RET(ret != RT_ERROR_NONE, HCCL_ERROR("[Enable][P2P]errNo[0x%016llx] rt enableP2P deviceLogicId[%u] and "\
         "devicePhyId[%u] fail[%d]", HCCL_ERROR_CODE(HCCL_E_RUNTIME), deviceLogicId, devicePhyId, ret), HCCL_E_RUNTIME);
@@ -1244,7 +1254,7 @@ HcclResult HrtDisableP2P(u32 deviceLogicId, u32 devicePhyId)
 {
     rtError_t ret = rtDisableP2P(deviceLogicId, devicePhyId);
 
-    HCCL_INFO("rt disableP2P deviceLogicId[%u] and devicePhyId[%u] fail[%d]", deviceLogicId, devicePhyId, ret);
+    HCCL_INFO("rt disableP2P deviceLogicId[%u] and devicePhyId[%u] ret[%d]", deviceLogicId, devicePhyId, ret);
 
     CHK_PRT_RET(ret != RT_ERROR_NONE, HCCL_ERROR("[Disable][P2P]errNo[0x%016llx] rt disableP2P deviceLogicId[%u] and "\
         "devicePhyId[%u] fail[%d]", HCCL_ERROR_CODE(HCCL_E_RUNTIME), deviceLogicId, devicePhyId, ret), HCCL_E_RUNTIME);
@@ -1255,7 +1265,7 @@ HcclResult HrtGetP2PStatus(u32 deviceLogicId, u32 devicePhyId, uint32_t *status)
 {
     rtError_t ret = rtGetP2PStatus(deviceLogicId, devicePhyId, status);
 
-    HCCL_DEBUG("rt getp2pstatus deviceLogicId[%u] and devicePhyId[%u] fail[%d], status[%u]",
+    HCCL_DEBUG("rt getp2pstatus deviceLogicId[%u] and devicePhyId[%u] ret[%d], status[%u]",
         deviceLogicId, devicePhyId, ret, *status);
     CHK_PRT_RET(ret != RT_ERROR_NONE, HCCL_ERROR("[Get][P2PStatus]errNo[0x%016llx]Call rtGetP2PStatus failed, "
             "ret[%d], deviceLogicId[%u], devicePhyId[%u]",

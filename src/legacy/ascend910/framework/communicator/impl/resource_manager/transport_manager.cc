@@ -27,7 +27,6 @@ TransportManager::TransportManager(CCLBufferManager &cclBufferManager,
                                    const std::vector<RankInfo> &rankInfoList,
                                    RankId userRank,
                                    const std::string &identifier,
-                                   const std::string &commName,
                                    s32 deviceLogicId,
                                    NICDeployment nicDeployment,
                                    bool isHaveCpuRank,
@@ -41,7 +40,7 @@ TransportManager::TransportManager(CCLBufferManager &cclBufferManager,
                                    const HcclIpAddress &localVnicIp,
                                    std::map<HcclIpAddress, HcclNetDevCtx> &netDevCtxMap)
     : cclBufferManager_(cclBufferManager), socketManager_(socketManager), dispatcher_(dispatcher),
-    notifyPool_(notifyPool), rankInfoList_(rankInfoList), userRank_(userRank), identifier_(identifier), commName_(commName),
+    notifyPool_(notifyPool), rankInfoList_(rankInfoList), userRank_(userRank), identifier_(identifier),
     deviceLogicId_(deviceLogicId), nicDeployment_(nicDeployment), isHaveCpuRank_(isHaveCpuRank),
     isUseRankPort_(isUseRankPort), isUsedRdmaLevel0_(isUsedRdmaLevel0), nicRanksPort_(nicRanksPort),
     vnicRanksPort_(vnicRanksPort), useSuperPodMode_(useSuperPodMode), devIpAddr_(devIpAddr), hostIp_(hostIp),
@@ -159,7 +158,7 @@ HcclResult TransportManager::GetRemoteRankList(OpCommTransport &opTransportRespo
 
 HcclResult TransportManager::createSubCommLinkThreads(const std::string &tag, const TransportIOMem &transMem,
     struct SubCommLinkPara &subCommLinkPara, bool isAicpuModeEn, bool isBackup, u32 subCommIndex, bool isCapture,
-    const HcclCMDType &opType, bool isIndOp)
+    const HcclCMDType &opType, bool isIndOp, bool isNpuDirectRoce)
 {
     u32 num = subCommLinkPara.remoteRankIdNum;
     struct SingleSubCommTransport &singleSubCommTransport = subCommLinkPara.singleSubCommTransport;
@@ -183,7 +182,7 @@ HcclResult TransportManager::createSubCommLinkThreads(const std::string &tag, co
         DeviceMem expMem;
         GetIOMem(transMem, transportRequest.inputMemType, transportRequest.outputMemType,
             inputMem, outputMem, expMem);
-        HCCL_DEBUG("transportRequest.inputMemType[%d] transportRequest.outputMemType[%d], isBackup[%d]",
+        HCCL_INFO("transportRequest.inputMemType[%d] transportRequest.outputMemType[%d], isBackup[%d]",
             transportRequest.inputMemType, transportRequest.outputMemType, isBackup);
                 
         if (opType == HcclCMDType::HCCL_CMD_BATCH_SEND_RECV && isGroupMode_) { // Group 批量send/recv，切分cclbuffer
@@ -222,7 +221,7 @@ HcclResult TransportManager::createSubCommLinkThreads(const std::string &tag, co
                 connectSockets, inputMem, outputMem, transportRequest.isUsedRdma, 
                 std::ref(link), isAicpuModeEn, std::ref(subCommLinkPara.linkResult[i]), netDevCtx,
                 transportRequest.notifyNum, chooseBackup, isCapture, expMem, transportRequest.linkType,
-                isIndOp, indOpMem, opType, false));
+                isIndOp, indOpMem, opType, isNpuDirectRoce));
         CHK_SMART_PTR_NULL(subCommLinkPara.linkThreads[i]); // 异常时其他线程待处理
         singleSubCommTransport.status[index] = TransportStatus::READY; // 建链后 transport设置为ready状态
     }
@@ -284,7 +283,7 @@ HcclResult TransportManager::checkSubCommLinkThreadsStatus(const std::string &ta
 
 HcclResult TransportManager::AllocSubCommLinks(const std::string &tag, const TransportIOMem &transMem,
     struct SingleSubCommTransport &singleSubCommTransport, bool isAicpuModeEn, bool isBackup, u32 subCommIndex,
-    bool isCapture, const HcclCMDType &opType, bool isIndOp)
+    bool isCapture, const HcclCMDType &opType, bool isIndOp, bool isNpuDirectRoce)
 {
     const u32 offset = 8;
     std::vector<std::pair<u32, u32>> remoteRankMap;
@@ -353,9 +352,9 @@ HcclResult TransportManager::AllocSubCommLinks(const std::string &tag, const Tra
         }
 
         CHK_RET(createSubCommLinkThreads(tag, transMem, nextSubCommLinkPara, isAicpuModeEn, isBackup, subCommIndex,
-            isCapture, opType, isIndOp));
+            isCapture, opType, isIndOp, isNpuDirectRoce));
         CHK_RET(createSubCommLinkThreads(tag, transMem, prevSubCommLinkPara, isAicpuModeEn, isBackup, subCommIndex,
-            isCapture, opType, isIndOp));
+            isCapture, opType, isIndOp, isNpuDirectRoce));
         CHK_RET(waitSubCommLinkThreadsComplete(nextSubCommLinkPara));
         CHK_RET(waitSubCommLinkThreadsComplete(prevSubCommLinkPara));
         CHK_RET(checkSubCommLinkThreadsStatus(tag, nextSubCommLinkPara, isBackup));
@@ -407,7 +406,7 @@ HcclResult TransportManager::CreateBatchSendRecvLinks(const std::string &tag, co
         DeviceMem outputMem;
         DeviceMem expMem;
         GetIOMem(transMem, transportRequest.inputMemType, transportRequest.outputMemType, inputMem, outputMem, expMem);
-        HCCL_DEBUG("[CreateBatchSendRecvLinks]transportRequest.inputMemType[%d] transportRequest.outputMemType[%d], isBackup[%d]",
+        HCCL_INFO("[CreateBatchSendRecvLinks]transportRequest.inputMemType[%d] transportRequest.outputMemType[%d], isBackup[%d]",
             transportRequest.inputMemType, transportRequest.outputMemType, isBackup);
 
         if (isGroupMode_) { // Group 批量send/recv，切分cclbuffer
@@ -425,7 +424,7 @@ HcclResult TransportManager::CreateBatchSendRecvLinks(const std::string &tag, co
         IndOpMem indOpMem;
         if (isIndOp) {
             indOpMem = transMem.indOpMem;
-            HCCL_DEBUG("[CreateBatchSendRecvLinks]transportRequest indOpMem, userHostMem size[%llu], userDeviceMem size[%llu]",
+            HCCL_INFO("[CreateBatchSendRecvLinks]transportRequest indOpMem, userHostMem size[%llu], userDeviceMem size[%llu]",
                 indOpMem.userHostMem.size(), indOpMem.userDeviceMem.size());
         }
 
@@ -679,7 +678,7 @@ HcclResult TransportManager::Alloc(const std::string &tag, const TransportIOMem 
                         tag, transMem, singleSubCommTransport, isAicpuModeEn, isBackup, subCommIndex, isCapture, opType, isIndOp));
                 } else {
                     CHK_RET(AllocSubCommLinks(tag, transMem, singleSubCommTransport, isAicpuModeEn, isBackup, subCommIndex,
-                        isCapture, opType, isIndOp));
+                        isCapture, opType, isIndOp, isNpuDirectRoce));
                 }
                 continue;
             }
@@ -726,7 +725,7 @@ HcclResult TransportManager::Alloc(const std::string &tag, const TransportIOMem 
                     DeviceMem inputMem;
                     DeviceMem outputMem;
                     DeviceMem expMem;
-                    HCCL_DEBUG("transportRequest.inputMemType[%d] transportRequest.outputMemType[%d], isBackup[%d]",
+                    HCCL_INFO("transportRequest.inputMemType[%d] transportRequest.outputMemType[%d], isBackup[%d]",
                         transportRequest.inputMemType, transportRequest.outputMemType, isBackup);
                     GetIOMem(transMem, transportRequest.inputMemType, transportRequest.outputMemType,
                         inputMem, outputMem, expMem);
@@ -830,7 +829,7 @@ HcclResult TransportManager::Alloc(const std::string &tag, const TransportIOMem 
 }
 
 HcclResult TransportManager::GetIncreRemoteRankList(OpCommTransport &opTransportReq,
-    OpCommTransport &opTransportResponse, std::vector<u32> &rankList, TransportType transportType)
+    std::vector<u32> &rankList, TransportType transportType)
 {
     for (u32 levelIndex = 0; levelIndex < opTransportReq.size(); levelIndex++) {
         for (u32 ringIndex = 0; ringIndex < opTransportReq[levelIndex].size(); ringIndex++) {
@@ -904,6 +903,8 @@ HcclResult TransportManager::IncreAlloc(const std::string &tag, const TransportI
                     DeviceMem expMem;
                     GetIOMem(transMem, transportRequest.inputMemType, transportRequest.outputMemType,
                         inputMem, outputMem, expMem);
+                    HCCL_INFO("[IncreAlloc] transportRequest.inputMemType[%d] transportRequest.outputMemType[%d], isBackup[%d]",
+ 	                        transportRequest.inputMemType, transportRequest.outputMemType, isBackup);
 
                     if (opType == HcclCMDType::HCCL_CMD_BATCH_SEND_RECV && isGroupMode_) {// Group 批量send/recv，切分cclbuffer
                         CHK_RET(AllocSliceMem(inputMem, outputMem, transportRequest.remoteUserRank));
@@ -988,7 +989,7 @@ bool TransportManager::IsHccsTransport(u32 remoteRank, TransportLinkType linkTyp
 HcclResult TransportManager::ConstructTransTag(const std::string& tag, std::string& transTag, bool isInterRdma,
     u32 subCommIndex, bool isHccs)
 {
-    transTag = (Is310PDevice() || isHaveCpuRank_) ? tag : commName_ + "_res_optimize_" + std::to_string(subCommIndex);
+    transTag = (Is310PDevice() || isHaveCpuRank_) ? tag : identifier_ + "_res_optimize_" + std::to_string(subCommIndex);
     if (isInterRdma) {
         transTag += "_Inter_";
     } else {
@@ -1056,8 +1057,11 @@ u32 TransportManager::GetHostPort(s32 devicePhyId)
 
 u32 TransportManager::GetRemoteNicPort(s32 devicePhyId, u32 dstUserRank, bool isInterRdma)
 {
+    DevType devType = DevType::DEV_TYPE_COUNT;
+    CHK_RET(hrtGetDeviceType(devType));
     if ((nicDeployment_ == NICDeployment::NIC_DEPLOYMENT_HOST) &&
-        !(dstUserRank < nicRanksPort_.size() && nicRanksPort_[dstUserRank] != HCCL_INVALID_PORT)) {
+        !(dstUserRank < nicRanksPort_.size() && nicRanksPort_[dstUserRank] != HCCL_INVALID_PORT &&
+          devType == DevType::DEV_TYPE_910B)) {
         return GetHostPort(devicePhyId);
     }
     // isUseRankPort_在ranksPort初始化时一同配置：1. 异构场景 2. 开启device侧端口配置
@@ -1085,12 +1089,12 @@ uint32_t TransportManager::GetConnectMode(RankId remoteRank)
 HcclResult TransportManager::GetTransNewTag(const std::string &tag, std::string &newTag, RankId remoteRank,
     bool &isInterRdma, u32 subCommIndex, TransportLinkType linkType, HcclRankLinkInfo remoteLink, uint32_t mode)
 {
-    if (mode) {
+    if (mode != 0) {
         if (userRank_ < remoteRank) {
-            newTag = commName_ + "_" + std::to_string(userRank_) + "_" + std::to_string(remoteRank) + "_" +
+            newTag = identifier_ + "_" + std::to_string(userRank_) + "_" + std::to_string(remoteRank) + "_" +
                 devIpAddr_[0].GetReadableIP() + "_" + remoteLink.ip.GetReadableIP();
         } else {
-            newTag = commName_ + "_" + std::to_string(remoteRank) + "_" + std::to_string(userRank_) + "_" +
+            newTag = identifier_ + "_" + std::to_string(remoteRank) + "_" + std::to_string(userRank_) + "_" +
                 remoteLink.ip.GetReadableIP() + "_" + devIpAddr_[0].GetReadableIP();
         }
     } else {
@@ -1340,7 +1344,7 @@ HcclResult TransportManager::CreateLink(const std::string &tag, const ErrContext
                 machinePara.queueDepthAttr.sqDepth = SEND_QP_DEPTH_FOR_BSR;
             }
         }
-        ret = TransportInit(remoteRank, machinePara, link, enableUseOneDoorbell, isUsedRdma, type);
+        ret = TransportInit(machinePara, link, enableUseOneDoorbell, type);
         retOut = ret;
         CHK_PRT_BREAK(ret != HCCL_SUCCESS, HCCL_ERROR("[%s]errNo[0x%016llx]TransportInit error.", __func__, HCCL_ERROR_CODE(ret)),);
     } while(0);
@@ -1530,7 +1534,7 @@ HcclResult TransportManager::GetTransportType(const u32 dstRank, bool isUsedRdma
     return HCCL_SUCCESS;
 }
 
-void TransportManager::SetTransportParam(TransportPara &para, MachinePara &machinePara)
+void TransportManager::SetTransportParam(TransportPara &para)
 {
     std::chrono::milliseconds kdefaultTimeout = std::chrono::seconds(
         GetExternalInputHcclLinkTimeOut());
@@ -1538,12 +1542,12 @@ void TransportManager::SetTransportParam(TransportPara &para, MachinePara &machi
     para.virtualFlag = false;
 }
 
-HcclResult TransportManager::TransportInit(const u32 dstRank, MachinePara &machinePara,
-    std::shared_ptr<Transport> &link, bool useOneDoorbell, bool isUsedRdma, TransportType type)
+HcclResult TransportManager::TransportInit(MachinePara &machinePara,
+    std::shared_ptr<Transport> &link, bool useOneDoorbell, TransportType type)
 {
     // 实例化TransportBase
     TransportPara para{};
-    SetTransportParam(para, machinePara);
+    SetTransportParam(para);
 
     if (type == TransportType::TRANS_TYPE_P2P) {
         link.reset(new (std::nothrow) Transport(type, para, dispatcher_, notifyPool_, machinePara));

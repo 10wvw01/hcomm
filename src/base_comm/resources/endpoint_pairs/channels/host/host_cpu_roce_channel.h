@@ -39,8 +39,7 @@ public:
 
     HcclResult Init() override;
     HcclResult GetNotifyNum(uint32_t *notifyNum) const override;
-    HcclResult GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char** memTags) override;
-    HcclResult GetUserRemoteMem(CommMem **remoteMem, char ***memTag, uint32_t *memNum) override;
+    HcclResult GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos) override;
     ChannelStatus GetStatus() override;
     HcclResult GetStatus(ChannelStatus &status);
     HcclResult ProcessStatus();
@@ -53,7 +52,7 @@ public:
     HcclResult NotifyRecord(const uint32_t remoteNotifyIdx) override;
     HcclResult NotifyWait(const uint32_t localNotifyIdx, const uint32_t timeout) override;
     HcclResult WriteWithNotify(void *dst, const void *src, const uint64_t len, uint32_t remoteNotifyIdx) override;
-    HcclResult Write(void *dst, const void *src, uint64_t len) override;
+    HcclResult Write(void *dst, const void *src, const uint64_t len) override;
     HcclResult Read(void *dst, const void *src, uint64_t len) override;
     HcclResult ChannelFence() override;
     HcclResult GetHcclBuffer(void*& addr, uint64_t& size);
@@ -61,8 +60,8 @@ public:
 private:
     HcclResult WaitForFenceCompletion();
 
-    virtual HcclResult Clean() override;
-    virtual HcclResult Resume() override;
+    HcclResult Clean() override;
+    HcclResult Resume() override;
     HcclResult ExchangeCapability();
     HcclResult ExchangeDataHybird();
     HcclResult GetRemoteAddrHybird(hccl::MemType memType, u8 *&data, u64 &size);
@@ -112,7 +111,7 @@ private:
     HcclResult PrepareWriteWrResource(const void *dst, const void *src, const uint64_t len, const uint32_t remoteNotifyIdx,
                                       struct ibv_send_wr &writeWithNotifyWr, Hccl::TaskParam &taskParam) const;
 
-    HcclResult PostRdmaOp(const char *caller, ibv_wr_opcode opcode, void *localAddr, const void *remoteAddr, uint64_t len);
+    HcclResult PostRdmaOp(const char *caller, ibv_wr_opcode opcode, void *localAddr, const void *remoteAddr, const uint64_t len);
     void BuildRdmaWr(const char *caller, ibv_wr_opcode opcode, void *localAddr, const void *remoteAddr, uint64_t len,
                      size_t localIdx, size_t rmtIdx, struct ibv_send_wr &wr, struct ibv_sge &sg) const;
     HcclResult PostAndCheckSend(struct ibv_qp *qp, const uint32_t qpIdx, const char *caller, struct ibv_send_wr &wr);
@@ -149,17 +148,15 @@ private:
     std::vector<uint32_t> remoteDpuNotifyIds_;
     std::vector<std::unique_ptr<Hccl::RemoteRdmaRmaBuffer>> rmtRmaBuffers_{};
     std::vector<ExchangeRdmaConnDto> rmtConnDtos_;
-    std::vector<std::unique_ptr<HcclMem>> remoteMems{};
     std::vector<int> wqeNums_;
     bool fenceFlag_{false};
     std::mutex      remoteMemsMutex_; // 远端内存列表互斥锁
-    std::unique_ptr<HcclMem[]> remoteMemsPtr_;
 
-    // GetUserRemoteMem 缓存
-    bool userRemoteMemCacheValid_{false};
+    // GetRemoteMems 缓存
+    bool cacheValid_{false};
     std::vector<CommMem> userRemoteMems_;
-    std::vector<std::string> tagCopies_;
-    std::vector<char*> tagPointers_;
+    std::vector<std::string> memInfoCopies_;
+    std::vector<char*> memInfoPointers_;
 
     uint64_t maxMsgSize_{0};
     uint32_t lbMax_{0};             // 多QP负载均衡

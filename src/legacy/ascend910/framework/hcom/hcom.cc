@@ -171,7 +171,6 @@ HcclResult HcomInitByString(const char *rankTableM, const char *identify, WorkMo
 
     HCCLV2_FUNC_RUN(
         [&]() -> HcclResult {
-            CheckCcuMc2CompatMode();
             CHK_RET(HcomInitByStringV2(rankTableM, identify));
             s32 myRank = std::atoi(identify);
             Hccl::RankId rank = static_cast<Hccl::RankId>(myRank);
@@ -1371,7 +1370,7 @@ HcclResult HcclCommGraphGetWorkspaceSubStreamNum(u64 count, HcclDataType dataTyp
     return hcclComm->GetWorkspaceSubStreamNum(count, dataType, op, algName, streamNum, dataSize, ifAiv, opType);
 }
 
-HcclResult HcclCommGraphGetAllReduceScratchSize(s64 opBaseHcom, const u32 count, const HcclDataType dataType,
+HcclResult HcclCommGraphGetAllReduceScratchSize(s64 opBaseHcom, const u64 count, const HcclDataType dataType,
     u64 &outScratchSize)
 {
     hccl::hcclComm* hcclComm = reinterpret_cast<hccl::hcclComm*>(opBaseHcom);
@@ -1934,6 +1933,8 @@ HcclResult HcomGetWorkspaceSubStreamNum(const char *group, u64 &streamNum, u64 d
         HCCL_ERROR("[HcomGetWorkspaceSubStreamNum] HcclSelectAlg failed, ret[%d], optype[%d], count[%llu],"
             "dataType[%d], reduceOp[%d]", ret, optype, count, dataType, reduceOp), ret);
     CHK_RET(hcclComm->GetWorkspaceSubStreamNum(count, dataType, reduceOp, algName, streamNum, dataSize, ifAiv, optype));
+    HCCL_INFO("[%s] get streamNum[%llu] for optype[%d], algName[%s], count[%llu], dataType[%d], reduceOp[%d], ifAiv[%d]",
+ 	             __func__, streamNum, optype, algName.c_str(), count, dataType, reduceOp, ifAiv);
     return HCCL_SUCCESS;
 }
 
@@ -1999,7 +2000,7 @@ HcclResult HcomGetAlltoAllvcStagedWorkSpaceMemSize(const char *group,
     return HCCL_SUCCESS;
 }
 
-HcclResult HcomGetAllReduceScratchSize(const char *group, const u32 count, const HcclDataType dataType,
+HcclResult HcomGetAllReduceScratchSize(const char *group, const u64 count, const HcclDataType dataType,
     u64 &outScratchSize)
 {
     std::shared_ptr<hccl::hcclComm> hcclComm;

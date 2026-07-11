@@ -13,6 +13,7 @@
 #include "sal_pub.h"
 #include "stream_lite.h"
 #include "task_info.h"
+#include "comm_engine_utils.h"
 #include "aicpu_launch_manager.h"
 #include "profiling_handler_lite.h"
 #include "aicpu_indop_env.h"
@@ -48,7 +49,7 @@ HcclResult CreateThread(CommEngine engine, StreamType streamType,
     out_thread = nullptr;  // 初始化出参
  
     if (engine == COMM_ENGINE_CPU_TS || engine == COMM_ENGINE_CPU
-        || engine == COMM_ENGINE_CCU) {
+        || engine == COMM_ENGINE_CCU || engine == COMM_ENGINE_AIV) {
         EXCEPTION_CATCH(out_thread = make_shared<CpuTsThread>(streamType, notifyNum, loadType), return HCCL_E_PTR);
     } else if (engine == COMM_ENGINE_AICPU_TS || engine == COMM_ENGINE_AICPU) {
         EXCEPTION_CATCH(out_thread = make_shared<AicpuTsThread>(streamType, notifyNum, loadType), return HCCL_E_PTR);
@@ -68,7 +69,7 @@ HcclResult CommHostEngineToNotifyLoadType(CommEngine engine, NotifyLoadType &typ
             type =  NotifyLoadType::HOST_NOTIFY;
             break;
         default:
-            HCCL_ERROR("[ThreadMgr] Unsupported comm engine type: %d", engine);
+            HCCL_ERROR("[ThreadMgr] Unsupported comm engine type: %s", GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str());
             return HCCL_E_PARA;
     }
     return HCCL_SUCCESS;
@@ -87,7 +88,7 @@ HcclResult CommEngineToNotifyLoadType(CommEngine engine, NotifyLoadType &type)
             type =  NotifyLoadType::DEVICE_NOTIFY;
             break;
         default:
-            HCCL_ERROR("[ThreadMgr] Unknown comm engine type: %d", engine);
+            HCCL_ERROR("[ThreadMgr] Unknown comm engine type: %s", GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str());
             return HCCL_E_PARA;
     }
     return HCCL_SUCCESS;
@@ -108,9 +109,55 @@ HcclResult CommEngineToStreamType(CommEngine engine, StreamType &type)
         // 暂不支持AIV
         case COMM_ENGINE_AIV:
         default:
-            HCCL_ERROR("[ThreadMgr] Unknown comm engine type: %d", engine);
+            HCCL_ERROR("[ThreadMgr] Unknown comm engine type: %s", GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str());
             return HCCL_E_PARA;
     }
+    return HCCL_SUCCESS;
+}
+
+struct EnumPairHash {
+    template <class T1, class T2>
+    std::size_t operator()(const std::pair<T1, T2> &p) const
+    {
+        const std::size_t h1 = std::hash<T1>{}(p.first);
+        const std::size_t h2 = std::hash<T2>{}(p.second);
+        return h1 ^ (h2 << 1);
+    }
+};
+
+const std::unordered_map<std::pair<CommEngine, ThreadType>, NotifyLoadType, EnumPairHash> NOTIFY_TYPE_CONVERT = {
+    {{COMM_ENGINE_CPU, THREAD_TYPE_TS}, NotifyLoadType::HOST_NOTIFY},
+    {{COMM_ENGINE_CCU, THREAD_TYPE_TS}, NotifyLoadType::HOST_NOTIFY},
+    {{COMM_ENGINE_AIV, THREAD_TYPE_TS}, NotifyLoadType::HOST_NOTIFY},
+    {{COMM_ENGINE_AICPU, THREAD_TYPE_TS}, NotifyLoadType::DEVICE_NOTIFY},
+};
+
+const std::unordered_map<std::pair<CommEngine, ThreadType>, StreamType, EnumPairHash> STREAM_TYPE_CONVERT = {
+    {{COMM_ENGINE_CPU, THREAD_TYPE_TS}, StreamType::STREAM_TYPE_ONLINE},
+    {{COMM_ENGINE_CCU, THREAD_TYPE_TS}, StreamType::STREAM_TYPE_ONLINE},
+    {{COMM_ENGINE_AIV, THREAD_TYPE_TS}, StreamType::STREAM_TYPE_ONLINE},
+    {{COMM_ENGINE_AICPU, THREAD_TYPE_TS}, StreamType::STREAM_TYPE_DEVICE},
+};
+
+HcclResult GetNotifyLoadType(CommEngine engine, ThreadType threadType, NotifyLoadType &type)
+{
+    auto iter = NOTIFY_TYPE_CONVERT.find(std::make_pair(engine, threadType));
+    if (iter == NOTIFY_TYPE_CONVERT.end()) {
+        HCCL_ERROR("[GetNotifyLoadType] not support comm engine type: %d, thread type: %d", engine, threadType);
+        return HCCL_E_PARA;
+    }
+    type = iter->second;
+    return HCCL_SUCCESS;
+}
+
+HcclResult GetStreamType(CommEngine engine, ThreadType threadType, StreamType &type)
+{
+    auto iter = STREAM_TYPE_CONVERT.find(std::make_pair(engine, threadType));
+    if (iter == STREAM_TYPE_CONVERT.end()) {
+        HCCL_ERROR("[GetStreamType] not support comm engine type: %d, thread type: %d", engine, threadType);
+        return HCCL_E_PARA;
+    }
+    type = iter->second;
     return HCCL_SUCCESS;
 }
 
@@ -157,9 +204,9 @@ HcclResult SaveThreads(const vector<shared_ptr<Thread>> &newThreads) {
 HcclResult CreateAndInitThreads(const ThreadCreateParams& params,
     vector<shared_ptr<Thread>>& outThreads) 
 {
-    HCCL_INFO("[%s] Creating threads with params: engine[%d], threadNum[%u], "
+    HCCL_INFO("[%s] Creating threads with params: engine[%s], threadNum[%u], "
               "notifyNumPerThread[%u], notifyLoadType[%u], streamType[%u]",
-              __func__, params.engine, params.threadNum, params.notifyNumPerThread,
+              __func__, GetEnumToString(GetCommEngineStatusStrMap(), params.engine).c_str(), params.threadNum, params.notifyNumPerThread,
               static_cast<int32_t>(params.notifyLoadType), 
               static_cast<int32_t>(params.streamType));
     outThreads.reserve(params.threadNum);
@@ -219,22 +266,22 @@ HcclResult StoreThreadHandles(vector<shared_ptr<Thread>>& newThreads,
             newThreads, aicpuHandle, binHandle);
 
         CHK_PRT_RET(ret != HCCL_SUCCESS,
-            HCCL_ERROR("[StoreThreadHandles] AiCpuKernelLaunch failed, engine[%d], return[%d].", 
-                      engine, ret), ret);
+            HCCL_ERROR("[StoreThreadHandles] AiCpuKernelLaunch failed, engine[%s], return[%d].", 
+                      GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), ret), ret);
 
         // 保存并映射AICPU线程句柄
         for (size_t i = 0; i < newThreads.size(); ++i) {
             threads[i] = aicpuHandle[i];
             ThreadHandle hostHandle = reinterpret_cast<ThreadHandle>(newThreads[i].get());
             CHK_RET(FillThreadD2HMap(&aicpuHandle[i], &hostHandle, 1));
-            HCCL_INFO("[StoreThreadHandles] AICPU engine[%d] threadArray[%zu] = [%lu]", 
-                      engine, i, threads[i]);
+            HCCL_INFO("[StoreThreadHandles] AICPU engine[%s] threadArray[%zu] = [%lu]", 
+                      GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), i, threads[i]);
         }
     } else {
         for (size_t i = 0; i < newThreads.size(); ++i) {
             threads[i] = reinterpret_cast<ThreadHandle>(newThreads[i].get());
-            HCCL_INFO("[StoreThreadHandles] Host engine[%d] threadArray[%zu] = [%lu]", 
-                      engine, i, threads[i]);
+            HCCL_INFO("[StoreThreadHandles] Host engine[%s] threadArray[%zu] = [%lu]", 
+                      GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), i, threads[i]);
         }
     }
     return HCCL_SUCCESS;
@@ -310,8 +357,8 @@ HcclResult FreeThreads(const ThreadHandle *threads, uint32_t threadNum, aclrtBin
 HcclResult Thread::AddThreadHandleToMap(CommEngine commEngine, ThreadHandle threadHandle)
 {
     if (threadHandleMap_.find(commEngine) != threadHandleMap_.end() && threadHandleMap_[commEngine] != threadHandle) {
-        HCCL_ERROR("[Thread][%s]Mapping already exists:commEngine[%d], threadHandle[%lu], new threadHandle[%lu]",
-                   __func__, threadHandleMap_[commEngine], threadHandle);
+        HCCL_ERROR("[Thread][%s]Mapping already exists:commEngine[%s], threadHandle[%lu], new threadHandle[%lu]",
+                   __func__, GetEnumToString(GetCommEngineStatusStrMap(), commEngine).c_str(), threadHandleMap_[commEngine], threadHandle);
     }
 
     threadHandleMap_[commEngine] = threadHandle;

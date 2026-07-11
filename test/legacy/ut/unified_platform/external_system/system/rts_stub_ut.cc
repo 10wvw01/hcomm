@@ -157,6 +157,11 @@ aclError aclrtResetDevice(int32_t deviceId)
     return ACL_SUCCESS;
 }
 
+aclError aclrtRegDeviceStateCallback(const char *regName, aclrtDeviceStateCallback callback, void *args)
+{
+    return ACL_SUCCESS;
+}
+
 rtError_t rtGetDeviceCount(int32_t *count)
 {
     return RT_ERROR_NONE;
@@ -588,6 +593,11 @@ aclError aclrtBinaryUnLoad(aclrtBinHandle binHandle)
 aclError aclrtMemP2PMap(void *devPtr, size_t size, int32_t dstDevId, uint64_t flags)
 {
 	return ACL_SUCCESS;
+}
+
+aclError aclrtGetLogicDevIdByUserDevId(const int32_t userDevid, int32_t *const logicDevId)
+{
+    return ACL_SUCCESS;
 }
 
 aclError aclrtCacheLastTaskExtendInfo(const char *tag, size_t tagLen)

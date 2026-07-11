@@ -59,7 +59,7 @@ public:
         const HcclChannelDesc* channelDescs, uint32_t channelNum, ChannelHandle *channels);
     
     HcclResult ChannelGetHcclBuffer(ChannelHandle channel, void **buffer, uint64_t *size);
-    HcclResult ChannelGetRemoteMem(ChannelHandle channel, CommMem **remoteMem, char ***memTag, uint32_t *memNum);
+    HcclResult ChannelGetRemoteMems(ChannelHandle channel, uint32_t *memNum, CommMem **remoteMems, char ***memTags);
 
     // Ns recovery
     void SetKfcControlTransfer(std::shared_ptr<HDCommunicate> kfcControlTransferH2D, 
@@ -96,6 +96,7 @@ private:
 
     aclrtBinHandle binHandle_{nullptr};
     uint32_t rankId_{};
+    int32_t devLogicId_{};
     CommConfig config_{};
 
     // 当前通信域初始化没有处理CommConfig，暂时只使用展开模式

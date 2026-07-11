@@ -14,7 +14,7 @@
 
 // Orion
 #include "aiv_urma_transport.h"
-#include "pub_inc/buffer_key.h"
+#include "buffer_key.h"
 #include "resource/notify/ub_local_notify.h"
 #include "resource/socket/socket.h"
 #include "socket_mgr.h"
@@ -29,11 +29,10 @@ public:
     HcclResult Init() override;
     ChannelStatus GetStatus() override;
 
-    virtual HcclResult Clean() override;
-    virtual HcclResult Resume() override;
-    virtual HcclResult GetNotifyNum(uint32_t *notifyNum) const override;
-    virtual HcclResult GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char **memTags) override;
-    virtual HcclResult GetUserRemoteMem(CommMem **remoteMem, char ***memTag, uint32_t *memNum) override;
+    HcclResult Clean() override;
+    HcclResult Resume() override;
+    HcclResult GetNotifyNum(uint32_t *notifyNum) const override;
+    HcclResult GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos) override;
     HcclResult BuildChannelEntityToDevice(void **devChannelPtr);
 
     HcclResult NotifyRecord(const uint32_t remoteNotifyIdx) override;

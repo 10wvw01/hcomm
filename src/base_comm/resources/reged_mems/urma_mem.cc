@@ -85,8 +85,12 @@ HcclResult UbRegedMemMgr::MemoryExport(const EndpointDesc endpointDesc, void *me
 {
     HCCL_INFO("[%s] Begin", __FUNCTION__);
 
-    // 获取序列化信息
-    Hccl::LocalUbRmaBuffer *localUbRmaBuffer = reinterpret_cast<Hccl::LocalUbRmaBuffer *>(memHandle);
+    CHK_PTR_NULL(memHandle);
+    CHK_PTR_NULL(memDesc);
+    CHK_PTR_NULL(memDescLen);
+
+    Hccl::LocalUbRmaBuffer *localUbRmaBuffer = nullptr;
+    CHK_RET(ValidateMemExportHandle(memHandle, allRegisteredBuffers_, localUbRmaBuffer));
     
     // 获取序列化信息
     CHK_RET(GetMemDesc(endpointDesc, localUbRmaBuffer));
@@ -102,6 +106,7 @@ HcclResult UbRegedMemMgr::GetParamsFromMemDesc(const void *memDesc, uint32_t des
 {
     const char *description = static_cast<const char *>(memDesc);
 
+    CHK_PRT_RET(descLen < sizeof(EndpointDesc), HCCL_ERROR("[%s] descLen[%u] is too small", __func__, descLen), HCCL_E_PARA);
     // 从memDesc末尾提取EndpointDesc
     if (memcpy_s(&endpointDesc, sizeof(EndpointDesc), description + descLen - sizeof(EndpointDesc), sizeof(EndpointDesc)) != EOK) {
         HCCL_ERROR("[UbRegedMemMgr][GetParamsFromMemDesc] [%s] endpointDesc copy error. aim size:[%llu]", __func__, sizeof(EndpointDesc));
@@ -120,7 +125,6 @@ HcclResult UbRegedMemMgr::GetParamsFromMemDesc(const void *memDesc, uint32_t des
 HcclResult UbRegedMemMgr::MemoryImport(const void *memDesc, uint32_t descLen, HcommMem *outMem)
 {
     HCCL_INFO("[%s] Begin", __FUNCTION__);
-
     EndpointDesc endpointDesc;
     Hccl::ExchangeUbBufferDto dto;
     CHK_RET(GetParamsFromMemDesc(memDesc, descLen, endpointDesc, dto));
@@ -190,16 +194,7 @@ HcclResult UbRegedMemMgr::MemoryUnimport(const void *memDesc, uint32_t descLen)
 HcclResult UbRegedMemMgr::GetAllMemHandles(void **memHandles, uint32_t *memHandleNum)
 {
     HCCL_INFO("[%s] Begin", __FUNCTION__);
-    CHK_PTR_NULL(memHandleNum);
-
-    uint32_t bufferCount = static_cast<uint32_t>(allRegisteredBuffers_.size());
-    *memHandleNum = bufferCount;
-
-    HCCL_INFO("[UbRegedMemMgr][[GetAllMemHandles] memHandleNum is [%d]", bufferCount);
-
-    *memHandles = (bufferCount == 0) ? nullptr : reinterpret_cast<void *>(allRegisteredBuffers_.data());
-
-    return HCCL_SUCCESS;
+    return GetAllMemHandlesImpl(allRegisteredBuffers_, activeHandles_, memHandles, memHandleNum, "UbRegedMemMgr");
 }
 
 }

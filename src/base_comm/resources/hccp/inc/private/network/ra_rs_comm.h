@@ -302,6 +302,11 @@ struct RaRsDevInfo {
     unsigned int devIndex;
 };
 
+struct TypicalQpAttr {
+    unsigned int udpSport;
+    int pathMtu;
+};
+
 enum {
     THREAD_HALT  = 0,
     THREAD_RUNNING  = 1,
@@ -333,6 +338,7 @@ enum {
 #define HDC_TRY_TIME 200
 #define HDC_USLEEP_TIME 20000
 #define THREAD_SLEEP_TIME 100 /* 100us */
+#define MAX_POOL_QUEUE_SIZE_V1 512U
 #define MAX_POOL_QUEUE_SIZE 2048U
 #define MAX_POOL_THREAD_NUM 2U
 #define RA_POOL_THREAD_NUM 1U

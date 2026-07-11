@@ -166,13 +166,13 @@ TEST_F(CcuTaskExceptionTest, GetCcuCKEValue_Normal) {
     // 模拟hrtGetDevicePhyIdByIndex
     MOCKER(hrtGetDevicePhyIdByIndex)
         .stubs()
-        .with(any(), any())
+        .with(mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_SUCCESS));
 
     // 模拟HccpRaCustomChannel
     MOCKER(HccpRaCustomChannel)
         .stubs()
-        .with(any(), any(), any(), any())
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_SUCCESS));
 
     uint16_t result = CcuTaskException::GetCcuCKEValue(0, 0, 0);
@@ -182,7 +182,7 @@ TEST_F(CcuTaskExceptionTest, GetCcuCKEValue_Normal) {
 TEST_F(CcuTaskExceptionTest, GetCcuCKEValue_GetDevicePhyIdFail) {
     MOCKER(hrtGetDevicePhyIdByIndex)
         .stubs()
-        .with(any(), any())
+        .with(mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_E_PARA));
 
     uint16_t result = CcuTaskException::GetCcuCKEValue(0, 0, 0);
@@ -192,11 +192,11 @@ TEST_F(CcuTaskExceptionTest, GetCcuCKEValue_GetDevicePhyIdFail) {
 TEST_F(CcuTaskExceptionTest, GetCcuCKEValue_CustomChannelFail) {
     MOCKER(hrtGetDevicePhyIdByIndex)
         .stubs()
-        .with(any(), any())
+        .with(mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_SUCCESS));
     MOCKER(HccpRaCustomChannel)
         .stubs()
-        .with(any(), any(), any(), any())
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_E_PARA));
 
     uint16_t result = CcuTaskException::GetCcuCKEValue(0, 0, 0);
@@ -206,11 +206,11 @@ TEST_F(CcuTaskExceptionTest, GetCcuCKEValue_CustomChannelFail) {
 TEST_F(CcuTaskExceptionTest, GetMissContectF) {
     MOCKER(hrtGetDevicePhyIdByIndex)
         .stubs()
-        .with(any(), any())
+        .with(mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_SUCCESS));
     MOCKER(HccpRaCustomChannel)
         .stubs()
-        .with(any(), any(), any(), any())
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_SUCCESS));
 
     CcuMissionContext result = CcuTaskException::GetCcuMissionContext(0, 0, 0);
@@ -220,7 +220,7 @@ TEST_F(CcuTaskExceptionTest, GetMissContectF) {
 TEST_F(CcuTaskExceptionTest, GetDevidFail) {
     MOCKER(hrtGetDevicePhyIdByIndex)
         .stubs()
-        .with(any(), any())
+        .with(mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_E_PARA));
 
     CcuMissionContext result = CcuTaskException::GetCcuMissionContext(0, 0, 0);
@@ -230,11 +230,11 @@ TEST_F(CcuTaskExceptionTest, GetDevidFail) {
 TEST_F(CcuTaskExceptionTest, GetMissContectFail) {
     MOCKER(hrtGetDevicePhyIdByIndex)
         .stubs()
-        .with(any(), any())
+        .with(mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_SUCCESS));
     MOCKER(HccpRaCustomChannel)
         .stubs()
-        .with(any(), any(), any(), any())
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_E_PARA));
 
     CcuMissionContext result = CcuTaskException::GetCcuMissionContext(0, 0, 0);
@@ -245,11 +245,11 @@ constexpr uint64_t INVALID_U64_VAL = 18446744073709551615ULL;
 TEST_F(CcuTaskExceptionTest, GetCcuGSAValue) {
     MOCKER(hrtGetDevicePhyIdByIndex)
         .stubs()
-        .with(any(), any())
+        .with(mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_SUCCESS));
     MOCKER(HccpRaCustomChannel)
         .stubs()
-        .with(any(), any(), any(), any())
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_SUCCESS));
 
     uint64_t result = CcuTaskException::GetCcuGSAValue(0, 0, 0);
@@ -259,7 +259,7 @@ TEST_F(CcuTaskExceptionTest, GetCcuGSAValue) {
 TEST_F(CcuTaskExceptionTest, GetCcuGSAValuegetdevidfailed) {
     MOCKER(hrtGetDevicePhyIdByIndex)
         .stubs()
-        .with(any(), any())
+        .with(mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_E_PARA));
 
     uint64_t result = CcuTaskException::GetCcuGSAValue(0, 0, 0);
@@ -269,11 +269,11 @@ TEST_F(CcuTaskExceptionTest, GetCcuGSAValuegetdevidfailed) {
 TEST_F(CcuTaskExceptionTest, GetCcuGSAValuechannelfail) {
     MOCKER(hrtGetDevicePhyIdByIndex)
         .stubs()
-        .with(any(), any())
+        .with(mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_SUCCESS));
     MOCKER(HccpRaCustomChannel)
         .stubs()
-        .with(any(), any(), any(), any())
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_E_PARA));
 
     uint64_t result = CcuTaskException::GetCcuGSAValue(0, 0, 0);
@@ -283,11 +283,11 @@ TEST_F(CcuTaskExceptionTest, GetCcuGSAValuechannelfail) {
 TEST_F(CcuTaskExceptionTest, GetCcuXnValue) {
     MOCKER(hrtGetDevicePhyIdByIndex)
         .stubs()
-        .with(any(), any())
+        .with(mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_SUCCESS));
     MOCKER(HccpRaCustomChannel)
         .stubs()
-        .with(any(), any(), any(), any())
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_SUCCESS));
 
     uint64_t result = CcuTaskException::GetCcuXnValue(0, 0, 0);
@@ -297,7 +297,7 @@ TEST_F(CcuTaskExceptionTest, GetCcuXnValue) {
 TEST_F(CcuTaskExceptionTest, GetCcuXnValuedevidfailed) {
     MOCKER(hrtGetDevicePhyIdByIndex)
         .stubs()
-        .with(any(), any())
+        .with(mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_E_PARA));
 
     uint64_t result = CcuTaskException::GetCcuXnValue(0, 0, 0);
@@ -307,11 +307,11 @@ TEST_F(CcuTaskExceptionTest, GetCcuXnValuedevidfailed) {
 TEST_F(CcuTaskExceptionTest, GetCcuXnValuechannelfail) {
     MOCKER(hrtGetDevicePhyIdByIndex)
         .stubs()
-        .with(any(), any())
+        .with(mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_SUCCESS));
     MOCKER(HccpRaCustomChannel)
         .stubs()
-        .with(any(), any(), any(), any())
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_E_PARA));
 
     uint64_t result = CcuTaskException::GetCcuXnValue(0, 0, 0);
@@ -344,11 +344,11 @@ TEST_F(CcuTaskExceptionTest, GetCcuErrorMsgMission) {
 TEST_F(CcuTaskExceptionTest, GetCcuLoopContext_Normal) {
     MOCKER(hrtGetDevicePhyIdByIndex)
         .stubs()
-        .with(any(), any())
+        .with(mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_SUCCESS));
     MOCKER(HccpRaCustomChannel)
         .stubs()
-        .with(any(), any(), any(), any())
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_SUCCESS));
 
     CcuLoopContext result = CcuTaskException::GetCcuLoopContext(0, 0, 0);
@@ -358,7 +358,7 @@ TEST_F(CcuTaskExceptionTest, GetCcuLoopContext_Normal) {
 TEST_F(CcuTaskExceptionTest, GetCcuLoopContext_GetDevicePhyIdFail) {
     MOCKER(hrtGetDevicePhyIdByIndex)
         .stubs()
-        .with(any(), any())
+        .with(mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_E_PARA));
     CcuLoopContext result = CcuTaskException::GetCcuLoopContext(0, 0, 0);
     EXPECT_EQ(result.part0.value, 0u);
@@ -1235,7 +1235,7 @@ TEST_F(CcuTaskExceptionTest, GetGroupRankInfo_WithValidComm) {
 TEST_F(CcuTaskExceptionTest, TaskExceptionHost_Process_ExceptionInfo_Nullptr)
 {
     rtExceptionInfo_t* exceptionInfo = nullptr;
-    EXPECT_NO_THROW(hcomm::TaskExceptionHost::Process(exceptionInfo));
+    EXPECT_NO_THROW(hcomm::TaskExceptionHost::GetInstance(0)->ProcessCallback(exceptionInfo));
 }
 
 TEST_F(CcuTaskExceptionTest, TaskExceptionHost_Process_FindTaskInfo_NotFound_DeviceId)
@@ -1248,7 +1248,7 @@ TEST_F(CcuTaskExceptionTest, TaskExceptionHost_Process_FindTaskInfo_NotFound_Dev
     exceptionInfo.deviceid = 0;
     exceptionInfo.streamid = 0;
     exceptionInfo.taskid = 0;
-    EXPECT_NO_THROW(hcomm::TaskExceptionHost::Process(&exceptionInfo));
+    EXPECT_NO_THROW(hcomm::TaskExceptionHost::GetInstance(0)->Process(&exceptionInfo));
 }
 
 TEST_F(CcuTaskExceptionTest, TaskExceptionHost_Process_FindTaskInfo_NotFound_StreamId)
@@ -1261,7 +1261,7 @@ TEST_F(CcuTaskExceptionTest, TaskExceptionHost_Process_FindTaskInfo_NotFound_Str
     exceptionInfo.deviceid = 0;
     exceptionInfo.streamid = 1;
     exceptionInfo.taskid = 0;
-    EXPECT_NO_THROW(hcomm::TaskExceptionHost::Process(&exceptionInfo));
+    EXPECT_NO_THROW(hcomm::TaskExceptionHost::GetInstance(0)->Process(&exceptionInfo));
 
     globalMirrorTasks.DestroyQueue(0, 0);
 }
@@ -1275,14 +1275,14 @@ TEST_F(CcuTaskExceptionTest, TaskExceptionHost_Process_FindTaskInfo_NotFound_Tas
     taskParam.taskType = Hccl::TaskParamType::TASK_NOTIFY_WAIT;
     shared_ptr<Hccl::DfxOpInfo> dfxOpInfo = make_shared<Hccl::DfxOpInfo>();
     dfxOpInfo->isIndop_ = true;
-    shared_ptr<Hccl::TaskInfo> taskInfo = make_shared<Hccl::TaskInfo>(0, 1, 0, taskParam, dfxOpInfo);
-    globalMirrorTasks.GetQueue(0, 0)->Append(taskInfo);
+    auto taskInfo = make_unique<Hccl::TaskInfo>(0, 1, 0, taskParam, dfxOpInfo);
+    globalMirrorTasks.GetQueue(0, 0)->Append(std::move(taskInfo));
 
     rtExceptionInfo_t exceptionInfo{};
     exceptionInfo.deviceid = 0;
     exceptionInfo.streamid = 0;
     exceptionInfo.taskid = 0;
-    EXPECT_NO_THROW(hcomm::TaskExceptionHost::Process(&exceptionInfo));
+    EXPECT_NO_THROW(hcomm::TaskExceptionHost::GetInstance(0)->Process(&exceptionInfo));
 
     globalMirrorTasks.DestroyQueue(0, 0);
 }
@@ -1294,14 +1294,14 @@ TEST_F(CcuTaskExceptionTest, TaskExceptionHost_Process_FindTaskInfo_Success_DfxO
 
     Hccl::TaskParam taskParam{};
     taskParam.taskType = Hccl::TaskParamType::TASK_NOTIFY_WAIT;
-    shared_ptr<Hccl::TaskInfo> taskInfo = make_shared<Hccl::TaskInfo>(0, 0, 0, taskParam, nullptr);
-    globalMirrorTasks.GetQueue(0, 0)->Append(taskInfo);
+    auto taskInfo = make_unique<Hccl::TaskInfo>(0, 0, 0, taskParam, nullptr);
+    globalMirrorTasks.GetQueue(0, 0)->Append(std::move(taskInfo));
 
     rtExceptionInfo_t exceptionInfo{};
     exceptionInfo.deviceid = 0;
     exceptionInfo.streamid = 0;
     exceptionInfo.taskid = 0;
-    EXPECT_NO_THROW(hcomm::TaskExceptionHost::Process(&exceptionInfo));
+    EXPECT_NO_THROW(hcomm::TaskExceptionHost::GetInstance(0)->Process(&exceptionInfo));
 
     globalMirrorTasks.DestroyQueue(0, 0);
 }
@@ -1315,14 +1315,14 @@ TEST_F(CcuTaskExceptionTest, TaskExceptionHost_Process_FindTaskInfo_Success_IsIn
     taskParam.taskType = Hccl::TaskParamType::TASK_NOTIFY_WAIT;
     shared_ptr<Hccl::DfxOpInfo> dfxOpInfo = make_shared<Hccl::DfxOpInfo>();
     dfxOpInfo->isIndop_ = false;
-    shared_ptr<Hccl::TaskInfo> taskInfo = make_shared<Hccl::TaskInfo>(0, 0, 0, taskParam, dfxOpInfo);
-    globalMirrorTasks.GetQueue(0, 0)->Append(taskInfo);
+    auto taskInfo = make_unique<Hccl::TaskInfo>(0, 0, 0, taskParam, dfxOpInfo);
+    globalMirrorTasks.GetQueue(0, 0)->Append(std::move(taskInfo));
 
     rtExceptionInfo_t exceptionInfo{};
     exceptionInfo.deviceid = 0;
     exceptionInfo.streamid = 0;
     exceptionInfo.taskid = 0;
-    EXPECT_NO_THROW(hcomm::TaskExceptionHost::Process(&exceptionInfo));
+    EXPECT_NO_THROW(hcomm::TaskExceptionHost::GetInstance(0)->Process(&exceptionInfo));
 
     globalMirrorTasks.DestroyQueue(0, 0);
 }
@@ -1336,14 +1336,14 @@ TEST_F(CcuTaskExceptionTest, TaskExceptionHost_Process_FindTaskInfo_Success_Task
     taskParam.taskType = Hccl::TaskParamType::TASK_CCU;
     shared_ptr<Hccl::DfxOpInfo> dfxOpInfo = make_shared<Hccl::DfxOpInfo>();
     dfxOpInfo->isIndop_ = true;
-    shared_ptr<Hccl::TaskInfo> taskInfo = make_shared<Hccl::TaskInfo>(0, 0, 0, taskParam, dfxOpInfo);
-    globalMirrorTasks.GetQueue(0, 0)->Append(taskInfo);
+    auto taskInfo = make_unique<Hccl::TaskInfo>(0, 0, 0, taskParam, dfxOpInfo);
+    globalMirrorTasks.GetQueue(0, 0)->Append(std::move(taskInfo));
 
     rtExceptionInfo_t exceptionInfo{};
     exceptionInfo.deviceid = 0;
     exceptionInfo.streamid = 0;
     exceptionInfo.taskid = 0;
-    EXPECT_NO_THROW(hcomm::TaskExceptionHost::Process(&exceptionInfo));
+    EXPECT_NO_THROW(hcomm::TaskExceptionHost::GetInstance(0)->Process(&exceptionInfo));
 
     globalMirrorTasks.DestroyQueue(0, 0);
 }
@@ -1357,21 +1357,21 @@ TEST_F(CcuTaskExceptionTest, TaskExceptionHost_Process_FindTaskInfo_Success_Task
     taskParam.taskType = Hccl::TaskParamType::TASK_NOTIFY_WAIT;
     shared_ptr<Hccl::DfxOpInfo> dfxOpInfo = make_shared<Hccl::DfxOpInfo>();
     dfxOpInfo->isIndop_ = true;
-    shared_ptr<Hccl::TaskInfo> taskInfo = make_shared<Hccl::TaskInfo>(0, 0, 0, taskParam, dfxOpInfo);
-    globalMirrorTasks.GetQueue(0, 0)->Append(taskInfo);
+    auto taskInfo = make_unique<Hccl::TaskInfo>(0, 0, 0, taskParam, dfxOpInfo);
+    globalMirrorTasks.GetQueue(0, 0)->Append(std::move(taskInfo));
 
     rtExceptionInfo_t exceptionInfo{};
     exceptionInfo.deviceid = 0;
     exceptionInfo.streamid = 0;
     exceptionInfo.taskid = 0;
-    EXPECT_NO_THROW(hcomm::TaskExceptionHost::Process(&exceptionInfo));
+    EXPECT_NO_THROW(hcomm::TaskExceptionHost::GetInstance(0)->Process(&exceptionInfo));
 
     globalMirrorTasks.DestroyQueue(0, 0);
 }
 
 TEST_F(CcuTaskExceptionTest, TaskExceptionHost_PrintTaskContextInfo_Queue_Nullptr)
 {
-    EXPECT_NO_THROW(hcomm::TaskExceptionHost::PrintTaskContextInfo(0, 0, 0));
+    EXPECT_NO_THROW(hcomm::TaskExceptionHost::GetInstance(0)->PrintTaskContextInfo(0, 0, 0));
 }
 
 TEST_F(CcuTaskExceptionTest, TaskExceptionHost_PrintTaskContextInfo_Task_Not_Found)
@@ -1383,10 +1383,10 @@ TEST_F(CcuTaskExceptionTest, TaskExceptionHost_PrintTaskContextInfo_Task_Not_Fou
     taskParam.taskType = Hccl::TaskParamType::TASK_NOTIFY_WAIT;
     shared_ptr<Hccl::DfxOpInfo> dfxOpInfo = make_shared<Hccl::DfxOpInfo>();
     dfxOpInfo->isIndop_ = true;
-    shared_ptr<Hccl::TaskInfo> taskInfo = make_shared<Hccl::TaskInfo>(0, 0, 0, taskParam, dfxOpInfo);
-    globalMirrorTasks.GetQueue(0, 0)->Append(taskInfo);
+    auto taskInfo = make_unique<Hccl::TaskInfo>(0, 0, 0, taskParam, dfxOpInfo);
+    globalMirrorTasks.GetQueue(0, 0)->Append(std::move(taskInfo));
 
-    EXPECT_NO_THROW(hcomm::TaskExceptionHost::PrintTaskContextInfo(0, 0, 0));
+    EXPECT_NO_THROW(hcomm::TaskExceptionHost::GetInstance(0)->PrintTaskContextInfo(0, 0, 0));
 
     globalMirrorTasks.DestroyQueue(0, 0);
 }
@@ -1401,11 +1401,11 @@ TEST_F(CcuTaskExceptionTest, TaskExceptionHost_PrintTaskContextInfo_TaskId_Great
         taskParam.taskType = Hccl::TaskParamType::TASK_NOTIFY_WAIT;
         shared_ptr<Hccl::DfxOpInfo> dfxOpInfo = make_shared<Hccl::DfxOpInfo>();
         dfxOpInfo->isIndop_ = true;
-        shared_ptr<Hccl::TaskInfo> taskInfo = make_shared<Hccl::TaskInfo>(0, i + 10, 0, taskParam, dfxOpInfo);
-        globalMirrorTasks.GetQueue(0, 0)->Append(taskInfo);
+        auto taskInfo = make_unique<Hccl::TaskInfo>(0, i + 10, 0, taskParam, dfxOpInfo);
+        globalMirrorTasks.GetQueue(0, 0)->Append(std::move(taskInfo));
     }
 
-    EXPECT_NO_THROW(hcomm::TaskExceptionHost::PrintTaskContextInfo(0, 0, 5));
+    EXPECT_NO_THROW(hcomm::TaskExceptionHost::GetInstance(0)->PrintTaskContextInfo(0, 0, 5));
 
     globalMirrorTasks.DestroyQueue(0, 0);
 }
@@ -1420,11 +1420,11 @@ TEST_F(CcuTaskExceptionTest, TaskExceptionHost_PrintTaskContextInfo_Success)
         taskParam.taskType = Hccl::TaskParamType::TASK_NOTIFY_WAIT;
         shared_ptr<Hccl::DfxOpInfo> dfxOpInfo = make_shared<Hccl::DfxOpInfo>();
         dfxOpInfo->isIndop_ = true;
-        shared_ptr<Hccl::TaskInfo> taskInfo = make_shared<Hccl::TaskInfo>(0, i, 0, taskParam, dfxOpInfo);
-        globalMirrorTasks.GetQueue(0, 0)->Append(taskInfo);
+        auto taskInfo = make_unique<Hccl::TaskInfo>(0, i, 0, taskParam, dfxOpInfo);
+        globalMirrorTasks.GetQueue(0, 0)->Append(std::move(taskInfo));
     }
 
-    EXPECT_NO_THROW(hcomm::TaskExceptionHost::PrintTaskContextInfo(0, 0, 4));
+    EXPECT_NO_THROW(hcomm::TaskExceptionHost::GetInstance(0)->PrintTaskContextInfo(0, 0, 4));
 
     globalMirrorTasks.DestroyQueue(0, 0);
 }

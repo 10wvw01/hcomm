@@ -27,7 +27,7 @@ class AicpuTsHccsEndpoint : public Endpoint {
 public:
     explicit AicpuTsHccsEndpoint(const EndpointDesc &endpointDesc);
 
-    ~AicpuTsHccsEndpoint();
+    ~AicpuTsHccsEndpoint() override;
 
     HcclResult Init() override;
     HcclResult ServerSocketListen(const uint32_t port) override;
@@ -44,7 +44,7 @@ public:
     HcclResult MemoryDisableP2P(const EndpointDesc &remoteEndpointDesc);
     HcclResult MemoryOpenRemoteIpc();
     HcclResult MemoryCloseRemoteIpc();
-    HcclResult GetRemoteIpcRmaBuffer(std::vector<HcclMem> &remoteIpcRmaBufferVec);
+    HcclResult GetRemoteIpcRmaBuffer(std::vector<CommMem> &remoteIpcRmaBufferVec);
     HcclResult GetRemoteIpcRmaBufferEx(std::vector<HcclMemEx> &remoteIpcRmaBufferVecEx);
     HcclResult GetLocalIpcRmaBufferEx(std::vector<HcclMemEx> &localIpcRmaBufferVecEx);
 

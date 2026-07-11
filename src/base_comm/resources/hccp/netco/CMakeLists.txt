@@ -95,7 +95,7 @@ target_compile_options(net_co PRIVATE
 	-fno-common
 	-fno-strict-aliasing
 	-pipe
-	-O3
+	-g
 	-fstack-protector-strong
 	$<$<CONFIG:Debug>:-g>
 )

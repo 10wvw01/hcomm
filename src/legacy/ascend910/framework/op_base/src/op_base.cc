@@ -76,8 +76,7 @@ HcclResult CallMsprofReportHostApi(hccl::hcclComm* hcclComm, HcclCMDType cmdType
 
         u32 numBlocks = 0;
         hcclComm->GetNumBlocks(numBlocks);
-
-        uint64_t groupName = hrtMsprofGetHashId(hcclComm->GetIdentifier().c_str(), hcclComm->GetIdentifier().length());
+        uint64_t groupName = hrtMsprofGetHashId(hcclComm->GetIdentifier().c_str(), hcclComm->GetIdentifier().length());	 
         HCCL_INFO("[%s] groupName[%llu], groupNameStr[%s]", __func__, groupName, hcclComm->GetIdentifier().c_str());
         CHK_RET_AND_PRINT_IDE(ProfilingManagerPub::CallMsprofReportHostApi(cmdType, beginTime, count, dataType, algType,
             groupName, numBlocks), tag.c_str());
@@ -382,7 +381,6 @@ HcclResult HcclCommInitAll(uint32_t ndev, int32_t *devices, HcclComm *comms)
 
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
     HCCLV2_FUNC_RUN([&]() -> HcclResult {
-        CheckCcuMc2CompatMode();
         CHK_RET(HcclCommInitAllV2(ndev, devices, comms));
         CHK_RET(HcclCollCommInitAll(ndev, devices, comms));
         return HCCL_SUCCESS;
@@ -494,32 +492,6 @@ HcclResult CheckOpBasedHcom(HcclOpInfoCtx &opBaseHcom, const uint32_t rank, cons
                 commIdentifier.c_str()),
         HCCL_E_PARA);
     return HCCL_SUCCESS;
-}
-
-void CheckCcuMc2CompatMode()
-{
-    // 临时方案，处理HCCL与HCOMM前向兼容CCU算子
-    // 配置HCCL_CCU_CUSTOM_OP_MODE为1时，指示HCCL选择开源CCU流程
-    // 其他值时走用户配置，不处理
-    static std::once_flag s_init_flag;
-    std::call_once(s_init_flag, []() {
-        const char *opModeEnv = getenv("HCCL_CCU_CUSTOM_OP_MODE");
-        if (opModeEnv != nullptr) { // 用户已配置则不处理
-            HCCL_RUN_WARNING("[Opbase][CheckCcuMc2CompatMode] "
-                "HCCL_CCU_CUSTOM_OP_MODE already set to %s", opModeEnv);
-            return;
-        }
-
-        int ret = setenv("HCCL_CCU_CUSTOM_OP_MODE", "1", 1);
-        if (ret != 0) {
-            HCCL_RUN_WARNING("[Opbase][CheckCcuMc2CompatMode] "
-                "Failed to set HCCL_CCU_CUSTOM_OP_MODE. errno=%d", errno);
-            return;
-        }
-
-        HCCL_RUN_INFO("[Opbase][CheckCcuMc2CompatMode] "
-            "HCCL_CCU_CUSTOM_OP_MODE defaulted to 1.");
-    });
 }
 
 HcclResult HcclCommInitCollComm(uint32_t rank, void **commV2, HcclCommConfig *config, HcclComm *comm)
@@ -732,13 +704,12 @@ HcclResult HcclCommInitClusterInfoWrapper(struct hcclAsyncJob* job_){
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
     HCCLV2_FUNC_RUN(
     [&]() -> HcclResult {
-        CheckCcuMc2CompatMode();
         void *commV2 = nullptr;
         CHK_RET(HcclCommInitClusterInfoV2(clusterInfo, rank, &commV2));
         constexpr HcclCommConfig *config = nullptr; // 未配置为默认加速模式
         HcclResult ret = HcclCommInitCollComm(rank, &commV2, config, comm);
         if (ret != HCCL_SUCCESS) {
-            HCCL_ERROR("[HcclCommInitCollComm]HcclCommInitCollComm faild.Destroy comv2");
+            HCCL_ERROR("[HcclCommInitCollComm]HcclCommInitCollComm failed.Destroy comv2");
             CHK_RET(HcclCommDestroyV2(commV2));
             commV2 = nullptr;
             *comm = nullptr;
@@ -802,13 +773,12 @@ HcclResult HcclCommInitClusterInfo(const char *clusterInfo, uint32_t rank, HcclC
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
     HCCLV2_FUNC_RUN(
         [&]() -> HcclResult {
-            CheckCcuMc2CompatMode();
             void *commV2 = nullptr;
             CHK_RET(HcclCommInitClusterInfoV2(clusterInfo, rank, &commV2));
             constexpr HcclCommConfig *config = nullptr; // 未配置为默认加速模式
             HcclResult ret = HcclCommInitCollComm(rank, &commV2, config, comm);
             if (ret != HCCL_SUCCESS) {
-                HCCL_ERROR("[HcclCommInitCollComm]HcclCommInitCollComm faild.Destroy comv2");
+                HCCL_ERROR("[HcclCommInitCollComm]HcclCommInitCollComm failed.Destroy comv2");
                 CHK_RET(HcclCommDestroyV2(commV2));
                 commV2 = nullptr;
                 *comm = nullptr;
@@ -864,7 +834,6 @@ HcclResult HcclCommInitClusterInfoMemConfig(const char *rankTableString, uint32_
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
     HCCLV2_FUNC_RUN(
         [&]() -> HcclResult {
-            CheckCcuMc2CompatMode();
             void *commV2 = nullptr;
             CHK_RET(HcclCommInitClusterInfoMemConfigV2(rankTableString, rank, config, &commV2));
             HcclResult ret = HcclCommInitCollComm(rank, &commV2, config, comm);
@@ -962,7 +931,6 @@ HcclResult HcclCommInitClusterInfoConfigWrapper(struct hcclAsyncJob* job_){
     CHK_PTR_NULL(socNamePtr);
     HCCLV2_FUNC_RUN(
         [&]() -> HcclResult {
-            CheckCcuMc2CompatMode();
             void *commV2 = nullptr;
             CHK_RET(HcclCommInitClusterInfoConfigV2(clusterInfo, rank, config, &commV2));
             HcclResult ret = HcclCommInitCollComm(rank, &commV2, config, comm);
@@ -1047,12 +1015,11 @@ HcclResult HcclCommInitClusterInfoConfig(const char *clusterInfo, uint32_t rank,
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
     HCCLV2_FUNC_RUN(
         [&]() -> HcclResult {
-            CheckCcuMc2CompatMode();
             void *commV2 = nullptr;
             CHK_RET(HcclCommInitClusterInfoConfigV2(clusterInfo, rank, config, &commV2));
             HcclResult ret = HcclCommInitCollComm(rank, &commV2, config, comm);
             if (ret != HCCL_SUCCESS) {
-                HCCL_ERROR("[HcclCommInitCollComm]HcclCommInitCollComm faild.Destroy comv2");
+                HCCL_ERROR("[HcclCommInitCollComm]HcclCommInitCollComm failed.Destroy comv2");
                 CHK_RET(HcclCommDestroyV2(commV2));
                 commV2 = nullptr;
                 *comm = nullptr;
@@ -1288,7 +1255,6 @@ HcclResult HcclCreateSubCommConfig(HcclComm *comm, uint32_t rankNum, uint32_t *r
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
     HCCLV2_FUNC_RUN(
         [&]() -> HcclResult {
-            CheckCcuMc2CompatMode();
             hccl::hcclComm* hcclComm = static_cast<hccl::hcclComm *>(*comm);
             CHK_PTR_NULL(hcclComm);
             void* commV2 = hcclComm->GetCommunicatorV2();
@@ -1834,14 +1800,13 @@ HcclResult HcclCommInitRootInfoInner(uint32_t nRanks, const HcclRootInfo *rootIn
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
     HCCLV2_FUNC_RUN(
         [&]() -> HcclResult {
-            CheckCcuMc2CompatMode();
             void *commV2 = nullptr;
             std::string fooidentifier;
             CHK_RET(HcclCommInitRootInfoV2(nRanks, rootInfo, rank, &commV2, fooidentifier));
             constexpr HcclCommConfig *config = nullptr; // 未配置为默认加速模式
             HcclResult ret = HcclCommInitCollComm(rank, &commV2, config, comm);
             if (ret != HCCL_SUCCESS) {
-                HCCL_ERROR("[HcclCommInitCollComm]HcclCommInitCollComm faild.Destroy comv2");
+                HCCL_ERROR("[HcclCommInitCollComm]HcclCommInitCollComm failed.Destroy comv2");
                 CHK_RET(HcclCommDestroyV2(commV2));
                 commV2 = nullptr;
                 *comm = nullptr;
@@ -1960,12 +1925,11 @@ HcclResult HcclCommInitRootInfoConfigInner(uint32_t nRanks, const HcclRootInfo *
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
     HCCLV2_FUNC_RUN(
         [&]() -> HcclResult {
-            CheckCcuMc2CompatMode();
             void *commV2 = nullptr;
             CHK_RET(HcclCommInitRootInfoConfigV2(nRanks, rootInfo, rank, config, &commV2));
             HcclResult ret = HcclCommInitCollComm(rank, &commV2, const_cast<HcclCommConfig *>(config), comm);
             if (ret != HCCL_SUCCESS) {
-                HCCL_ERROR("[HcclCommInitCollComm]HcclCommInitCollComm faild.Destroy comv2");
+                HCCL_ERROR("[HcclCommInitCollComm]HcclCommInitCollComm failed.Destroy comv2");
                 CHK_RET(HcclCommDestroyV2(commV2));
                 commV2 = nullptr;
                 *comm = nullptr;
@@ -3421,21 +3385,19 @@ static HcclConfigTypeOpExpansionMode OpExpansionModeValueToModeEnum(const uint32
     constexpr uint32_t ccuMsMode = 5;
     constexpr uint32_t ccuSchedMode = 6;
     constexpr uint32_t aicpuMode = 7;
-    constexpr uint32_t opExpansionModeCcuSched = 5;
-    constexpr uint32_t opExpansionModeCcuMs = 4;
 
     switch(value) {
         case defaultMode:
-            return static_cast<HcclConfigTypeOpExpansionMode>(opExpansionModeCcuSched);
+            return HcclOpExpansionMode::HCCL_OP_EXPANSION_MODE_CCU_SCHED;
         case hostTsMode:
             return HcclOpExpansionMode::HCCL_OP_EXPANSION_MODE_HOST_TS;
         case aicpuTsMode:
         case aicpuMode:
             return HcclOpExpansionMode::HCCL_OP_EXPANSION_MODE_AI_CPU;
         case ccuMsMode:
-            return static_cast<HcclConfigTypeOpExpansionMode>(opExpansionModeCcuMs);
+            return HcclOpExpansionMode::HCCL_OP_EXPANSION_MODE_CCU_MS;
         case ccuSchedMode:
-            return static_cast<HcclConfigTypeOpExpansionMode>(opExpansionModeCcuSched);
+            return HcclOpExpansionMode::HCCL_OP_EXPANSION_MODE_CCU_SCHED;
         case aivMode:
             return HcclOpExpansionMode::HCCL_OP_EXPANSION_MODE_AIV;
         case aivOnlyMode:
@@ -4868,10 +4830,8 @@ int32_t HcclTaskRegister(HcclComm comm, const char *msgTag, Callback cb)
             HCCL_ERROR_CODE(ret)), ret);
     } else {
         std::string commId = hcclComm->GetIdentifier();
-        if (g_taskServiceMap.find(commId) == g_taskServiceMap.end()) {
-            return HCCL_E_NOT_FOUND;
-        }
-        ret =  g_taskServiceMap[commId]->TaskRegister(msgTag, cb);
+        CHK_RET(HcclCheckTaskServiceExist(commId, g_hcclDeviceId));
+        ret = g_taskServiceMap[commId][g_hcclDeviceId]->TaskRegister(msgTag, cb);
         CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[HcclTaskRegister] TaskRegister failed, ret[0x%016llx]",
             HCCL_ERROR_CODE(ret)), ret);
         return HCCL_SUCCESS;
@@ -4906,10 +4866,8 @@ int32_t HcclTaskUnRegister(HcclComm comm,  const char *msgTag)
         return HcclTaskUnRegisterV2(commV2, msgTag);
     } else {
         std::string commId = hcclComm->GetIdentifier();
-        if (g_taskServiceMap.find(commId) == g_taskServiceMap.end()) {
-            return HCCL_E_NOT_FOUND;
-        }
-        return g_taskServiceMap[commId]->TaskUnRegister(msgTag);
+        CHK_RET(HcclCheckTaskServiceExist(commId, g_hcclDeviceId));
+        return g_taskServiceMap[commId][g_hcclDeviceId]->TaskUnRegister(msgTag);
     }
 #endif
     return HCCL_E_NOT_SUPPORT;
@@ -4957,6 +4915,39 @@ HcclResult HcclCommSuspend(HcclComm comm)
     return HCCL_SUCCESS;
 }
 
+static std::unordered_map<std::string, pair<HcclCommStateCallback, void*>> g_resumeCallBack;
+static std::mutex g_callBackMtx; // 保护 g_resumeCallBack
+HcclResult HcclCommRegCommStateCallback(const char *regName, HcclCommStateCallback cb, void *args)
+{
+    CHK_PTR_NULL(regName);
+    CHK_PTR_NULL(cb);
+    CHK_PTR_NULL(args);
+
+    constexpr uint32_t MAX_REG_NAME_LEN = 160;
+    const uint32_t nameLen = strlen(regName);
+    CHK_PRT_RET((nameLen == 0 || nameLen >= MAX_REG_NAME_LEN),
+        HCCL_ERROR("[%s]Invalid regName, valid length is (0, %u)", __func__, MAX_REG_NAME_LEN), HCCL_E_PARA);
+    {
+        std::lock_guard<std::mutex> lock(g_callBackMtx);
+        g_resumeCallBack[regName] = std::make_pair(cb, args);
+    }
+    HCCL_RUN_INFO("[%s]Register commStateCallBack success, regName[%s], args[%p].", __func__, regName, args);
+    return HCCL_SUCCESS;
+}
+
+#if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
+HcclResult HcclCommResumePostCallback(HcclComm comm) {
+    std::lock_guard<std::mutex> lock(g_callBackMtx);
+    for(const auto& [regName, cbPair] : g_resumeCallBack) {
+        HcclCommStateCallback cb = cbPair.first;
+        void* args = cbPair.second;
+        CHK_RET(cb(comm, HcclCommStatePhase::HCCL_COMM_STATE_PHASE_RESUME_POST, args));
+        HCCL_RUN_INFO("[%s]COMM_STATE_RESUME_POST, regName[%s], args[%p] callback success.", __func__, regName, args);
+    }
+    return HCCL_SUCCESS;
+}
+#endif
+
 HcclResult HcclCommResume(HcclComm comm)
 {
     // 入参校验
@@ -4969,6 +4960,7 @@ HcclResult HcclCommResume(HcclComm comm)
         CHK_RET(HcclCommResumeV2(commV2));
 
         CHK_RET(hcclComm->Resume());
+        CHK_RET(HcclCommResumePostCallback(comm));
 
         return HCCL_SUCCESS;
     }());
@@ -5283,7 +5275,17 @@ HcclResult HcclCommSymWinRegister(HcclComm comm, void* addr, uint64_t size, Hccl
     CHK_PRT_RET(size == 0, HCCL_ERROR("[%s] size is 0, please check size value", __func__), HCCL_E_PARA);
     if (flag == HCCL_COMM_SYM_WINDOW_FLAG_COLL_SYMMETRIC) {
         hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);
-        CHK_RET(hcclComm->RegisterWindow(addr, size, winHandle));
+#if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
+        if (hcclComm->IsCommunicatorV2()) {
+            hccl::CollComm *collComm = hcclComm->GetCollComm();
+            CHK_PTR_NULL(collComm);
+            CHK_RET(collComm->RegisterWindow(addr, size, winHandle));
+        } else {
+#endif
+            CHK_RET(hcclComm->RegisterWindow(addr, size, winHandle));
+#if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
+        }
+#endif
         HCCL_RUN_INFO("[%s]WindowRegister mem success, group[%s], handle ptr[%p], size[%llu]", __func__,
             hcclComm->GetIdentifier().c_str(), *winHandle, size);
         {
@@ -5314,7 +5316,17 @@ HcclResult HcclCommSymWinDeregister(HcclCommSymWindow winHandle)
     comm = it->second;
     CHK_PTR_NULL(comm);
     hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);
-    CHK_RET(hcclComm->DeregisterWindow(winHandle));
+#if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
+    if (hcclComm->IsCommunicatorV2()) {
+        hccl::CollComm *collComm = hcclComm->GetCollComm();
+        CHK_PTR_NULL(collComm);
+        CHK_RET(collComm->DeregisterWindow(winHandle));
+    } else {
+#endif
+        CHK_RET(hcclComm->DeregisterWindow(winHandle));
+#if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
+    }
+#endif
     winHandle2comm.erase(it);
     HCCL_RUN_INFO("[%s]WindowDeregister mem success, group[%s]", __func__, hcclComm->GetIdentifier().c_str());
     return HCCL_SUCCESS;
@@ -5330,7 +5342,17 @@ HcclResult HcclCommSymWinGet(HcclComm comm, void *ptr, size_t size, HcclCommSymW
     CHK_PRT_RET(size == 0, HCCL_ERROR("[%s] size is 0, please check size value", __func__), HCCL_E_PARA);
 
     hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);
-    CHK_RET(hcclComm->GetCommSymWin(ptr, size, winHandle, offset));
+#if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
+    if (hcclComm->IsCommunicatorV2()) {
+        hccl::CollComm *collComm = hcclComm->GetCollComm();
+        CHK_PTR_NULL(collComm);
+        CHK_RET(collComm->GetCommSymWin(ptr, size, winHandle, offset));
+    } else {
+#endif
+        CHK_RET(hcclComm->GetCommSymWin(ptr, size, winHandle, offset));
+#if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
+    }
+#endif
     HCCL_RUN_INFO("[%s]GetCommSymWin success, group[%s], handle ptr[%p], offset[%llu], size[%llu]", __func__,
         hcclComm->GetIdentifier().c_str(), *winHandle, *offset, size);
     return HCCL_SUCCESS;

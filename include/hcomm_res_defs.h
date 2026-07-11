@@ -24,8 +24,11 @@ extern "C" {
 static const uint32_t COMM_ADDR_EID_LEN = 16U;
 static const uint32_t HCOMM_CHANNEL_MAGIC_WORD = 0x0fcf0f0fU;
 static const uint32_t HCOMM_CHANNEL_VERSION_ONE = 1U;
-/** ABI v2：在 union 之后增加与协议解耦的通信域 qos（uint32_t）等布局变更 */
-static const uint32_t HCOMM_CHANNEL_VERSION = 2u;
+/** ABI v3：相比 v1 增加 uint32_t qos 与 const char *channelName（channel 业务匹配标识） */
+static const uint32_t HCOMM_CHANNEL_VERSION = 3U;
+
+// channelName标识最大长度（字节）
+static const uint32_t HCOMM_CHANNEL_NAME_MAX_LEN = 191U;
 
 typedef int32_t HcommResult;
 
@@ -54,6 +57,55 @@ typedef uint64_t ChannelHandle;
  */
 typedef uint64_t ThreadHandle;
 #endif
+
+/**
+ * @brief 线程类型枚举
+ */
+typedef enum {
+    THREAD_TYPE_INVALID = -1,
+    THREAD_TYPE_TS = 0,
+} ThreadType;
+
+static const uint32_t HCOMM_THREAD_CONFIG_MAGIC_WORD = 0x0f0f0f2f;
+static const uint32_t HCOMM_THREAD_CONFIG_VERSION = 1;
+
+typedef struct {
+    uint32_t version;
+    uint32_t magicWord;
+    uint32_t size;
+    uint32_t reserved;
+} CommAbiHeader;
+
+typedef struct {
+    CommAbiHeader header;
+    uint16_t notifyNumPerThread;
+    uint8_t reserved[14];
+} ThreadConfig;
+
+static inline HcommResult ThreadConfigInit(ThreadConfig *config, uint32_t num)
+{
+    const HcommResult nullPointerErr = (HcommResult)2; // 对齐HCCL_E_PTR
+    const HcommResult internalErr = (HcommResult)4; // 对齐HCCL_E_INTERNAL
+
+    if (config == NULL) {
+        return nullPointerErr;
+    }
+
+    for (uint32_t idx = 0; idx < num; ++idx) {
+        errno_t memRet = memset_s(config, sizeof(ThreadConfig), 0, sizeof(ThreadConfig));
+        if (memRet != EOK) {
+            return internalErr;
+        }
+        config->header.version = HCOMM_THREAD_CONFIG_VERSION;
+        config->header.magicWord = HCOMM_THREAD_CONFIG_MAGIC_WORD;
+        config->header.size = sizeof(ThreadConfig);
+        config->header.reserved = 0;
+        config->notifyNumPerThread = 0;
+        ++config;
+    }
+
+    return 0;
+}
 
 /**
  * @brief 通信引擎类型枚举
@@ -171,16 +223,6 @@ typedef struct {
 } CommMem;
 
 /**
- * @brief 兼容Abi字段结构体
- */
-typedef struct {
-    uint32_t version;
-    uint32_t magicWord;
-    uint32_t size;
-    uint32_t reserved;
-} CommAbiHeader;
-
-/**
  * @brief 套接字角色
  */
 typedef enum {
@@ -193,7 +235,7 @@ typedef enum {
  * @brief 通道描述参数
  * @note 结构体末尾扩展需要自增版本号，并补充兼容处理逻辑。
  *       ABI v1：HCOMM_CHANNEL_VERSION_ONE，无 union 之后的 qos 字段，见 HCOMM_CHANNEL_DESC_ABI_V1_SIZE。
- *       ABI v2：HCOMM_CHANNEL_VERSION，在 union 之后增加 uint32_t qos（通信域 QoS，与协议解耦）。
+ *       ABI v3：HCOMM_CHANNEL_VERSION，相比 v1 增加 uint32_t qos 与 const char *channelName（channel 业务匹配标识）。
  */
 typedef struct {
     CommAbiHeader header;            ///< ABI头部，包含版本等信息
@@ -223,6 +265,7 @@ typedef struct {
         } ubAttr;
     };
     uint32_t qos;             ///< 通信域QoS 与协议解耦
+    const char *channelName;  ///< channel业务匹配标识，两端需相同；NULL表示匿名channel
 } HcommChannelDesc;
 
 /** v1 描述符在内存中的长度（不含 union 之后的 trailing qos），用于兼容校验 */
@@ -286,6 +329,7 @@ static inline HcommResult HcommChannelDescInit(HcommChannelDesc *channelDesc, ui
         channelDesc->socket = NULL;
         channelDesc->role = HCOMM_SOCKET_ROLE_RESERVED;
         channelDesc->port = 0;
+        channelDesc->channelName = NULL;
         if (EndpointDescInit(&channelDesc->remoteEndpoint, 1) != 0) {
             return hcommEInternal;
         }

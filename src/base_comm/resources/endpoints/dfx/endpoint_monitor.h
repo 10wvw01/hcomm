@@ -29,7 +29,7 @@ public:
     EndpointMonitor &operator=(EndpointMonitor &&) = delete;
     ~EndpointMonitor();
 
-    static EndpointMonitor &GetInstance(s32 deviceId);
+    static EndpointMonitor &GetInstance(s32 deviceLogicId);
     HcclResult RegisterToEndpointMonitor(s32 deviceId, EndpointHandle epHandle);
     HcclResult UnRegisterToEndpointMonitor();  
     void RemoveEpHandleFromEndpointMonitor(EndpointHandle epHandle);
@@ -42,7 +42,7 @@ private:
     void ProcessUbAsyncEvents();
     void PrintUbAsyncEventsContext(u32 devPhyId, const struct AsyncEvent &event);
 
-    static constexpr u32 MONITOR_INTERVAL = 50;     
+    static constexpr u32 MONITOR_INTERVAL = 1000;     
     std::unique_ptr<std::thread> endpointMonitorThread_;
 
     std::atomic<bool> initialized_{false};

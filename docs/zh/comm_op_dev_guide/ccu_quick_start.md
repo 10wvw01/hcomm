@@ -68,7 +68,7 @@ make test
 
 ## 结果解析
 
-所有节点的输入数据初始化为该节点的 DeviceId。运行成功后，终端将输出类似以下的日志信息（以 2 卡运行为例）：
+所有节点的输入数据初始化为该节点的DeviceId。运行成功后，终端将输出类似以下的日志信息（以2卡运行为例）：
 
 ```text
 Found 2 NPU device(s) available
@@ -139,8 +139,11 @@ rankId: 1, output: [ 0 1 ]
     
     // 注册kernel
     CcuKernelHandle kernelHandle;
-    CcuResult regRet = HcommCcuKernelRegister(insHandle, kernelInfo.kernelFuncName, reinterpret_cast<void*>(kernelInfo.kernelFunc),
-                                              kernelInfo.kernelArg, &kernelHandle);
+    constexpr uint32_t dieId = 0;
+    constexpr uint32_t kernelArgNum = 1;
+    const void *kernelArgsArr[] = { kernelInfo.kernelArg }; // 按HcommCcuKernelRegister签名构造入参指针数组
+    CcuResult regRet = HcommCcuKernelRegister(insHandle, dieId, kernelInfo.kernelFuncName, reinterpret_cast<void*>(kernelInfo.kernelFunc),
+                                              kernelArgsArr, kernelArgNum, &kernelHandle);
     
     resCtxHost.ccuKernels[0] = kernelHandle;
     CcuResult regEndRet = HcommCcuKernelRegisterEnd(insHandle);

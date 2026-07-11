@@ -118,6 +118,8 @@ public:
 
     bool GetOpAiCpuTSFeatureFlag() const;
 
+    bool GetOpAivFeatureFlag() const;
+
     bool GetOpCcuFeatureFlag() const;
 
     bool GetCommAiCpuTSFeatureFlag() const;
@@ -304,6 +306,8 @@ public:
 
     bool IsOpUsingCcuMs() const; // 算子粒度
     bool IsOpUsingCcuSched() const; // 算子粒度
+    bool IsOpUsingAiv() const;  // 算子粒度
+    bool IsOpUsingAivOnly() const;   // 算子粒度
     bool IsCommUsingCcuMs() const; // 通信域粒度
     bool IsCommUsingCcuSched() const; // 通信域粒度
     void RegisterAcceStateCallBack(std::function<HcclResult(const std::string &commId, bool isUsingCcuMs, bool isUsingCcuSched)> inCallback);
@@ -397,6 +401,13 @@ public:
      
     HcclResult GetRankIpPortMap(RankIpPortMapPtr& rankIpPortMap);
     HcclResult SetRankIpPortMap(const RankIpPortMapPtr& rankIpPortMap);
+    struct DpuKernelLaunchParam {
+        u64         memorySize;
+        void       *shareHBM;
+        void       *hostMem;
+        int32_t     deviceId;
+        std::string commId;
+    };
 
 private:
     std::string                                id;
@@ -483,8 +494,10 @@ private:
     std::shared_ptr<DevBuffer> barrierOutMemory;
     std::unordered_map<std::string, std::shared_ptr<DevBuffer>> tagWorkspaceMap_;
     bool isFirstBarrier = true;
+    DpuKernelLaunchParam hostArgs;
     // Dpu Kernel Launch 申请的共享内存
     void* hostShareBuf{nullptr};
+    void* originVa_{nullptr};
     void* va_{nullptr};
     void* accessVA_{nullptr};
     int64_t connectType_{0};
@@ -568,12 +581,12 @@ private:
     HcclResult Init(const CommParams &commParams, std::unique_ptr<RankGraph> &inputRankGraph, DevId inputDevLogicId);
     HcclResult Init(const CommParams &commParams, std::unique_ptr<RankGraph> &inputRankGraph,
                     HcclCommConfig &subConfig, DevId inputDevLogicId);
-    void       InitCommResource(const CommParams &commParams);
+    HcclResult InitCommResource(const CommParams &commParams);
 
     void WaitReady() const;
 
     void InitMirrorTaskManager();
-    void InitProfilingReporter();
+    HcclResult InitProfilingReporter();
     void UpdateProfStat();
     void InitTaskExceptionHandler() const;
 
@@ -597,7 +610,7 @@ private:
     HcclResult ReLoadOpbasedOp();
     HcclResult ReLoadOffloadOp();
 
-    void TryInitCcuFeature(); // 根据通信域加速模式和rank信息，选择打开ccu功能，依赖hdc通道
+    void TryInitCcuFeature() const; // 根据通信域加速模式和rank信息，选择打开ccu功能，依赖hdc通道
 
     template<typename BufferType>
     static std::shared_ptr<BufferType> BarrierAllocBuffer(std::size_t size);

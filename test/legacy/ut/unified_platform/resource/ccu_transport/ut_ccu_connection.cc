@@ -61,7 +61,7 @@ protected:
 
 pair<unique_ptr<CcuConnection>, vector<unique_ptr<CcuJetty>>> MockMakeCcuConnection(TpProtocol tpProtocol)
 {
-    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(any()).will(returnValue(static_cast<s32>(MAX_MODULE_DEVICE_NUM - 1)));
+    MOCKER(HrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any()).will(returnValue(static_cast<s32>(MAX_MODULE_DEVICE_NUM - 1)));
     
     HcclResult OkResult = HcclResult::HCCL_SUCCESS;
     HcclResult AgainResult = HcclResult::HCCL_E_AGAIN;
@@ -373,46 +373,4 @@ TEST_F(CcuConnectionTest, Ut_Clean_When_InterfaceOk_Expect_Return_Ok)
     EXPECT_EQ(connection->GetStatus(), CcuConnStatus::CONNECTED);
 
     EXPECT_NO_THROW(connection->Clean());
-}
-
-TEST_F(CcuConnectionTest, Ut_Serialize_DtoJettyKeyContainsLocEid)
-{
-    auto resPair = MockMakeCcuConnection(TpProtocol::CTP);
-    auto connection = resPair.first.get();
-
-    EXPECT_EQ(connection->GetStatus(), CcuConnStatus::INIT);
-    EXPECT_EQ(connection->GetStatus(), CcuConnStatus::INIT);
-    EXPECT_EQ(connection->GetStatus(), CcuConnStatus::EXCHANGEABLE);
-
-    std::vector<char> dtoData;
-    connection->Serialize(dtoData);
-    connection->Deserialize(dtoData);
-
-    for (uint32_t i = 0; i < connection->jettyNum; ++i) {
-        const auto &rmtJettyInfo = connection->importJettyCtxs[i].inParam;
-        if (rmtJettyInfo.keyLen >= URMA_EID_LEN) {
-            EXPECT_EQ(memcmp(rmtJettyInfo.key, connection->locAddr_.GetEid().raw, URMA_EID_LEN), 0);
-        }
-    }
-}
-
-TEST_F(CcuConnectionTest, Ut_StartImportJettyRequest_PatchesRmtEidIntoKey)
-{
-    auto resPair = MockMakeCcuConnection(TpProtocol::CTP);
-    auto connection = resPair.first.get();
-
-    EXPECT_EQ(connection->GetStatus(), CcuConnStatus::INIT);
-    EXPECT_EQ(connection->GetStatus(), CcuConnStatus::INIT);
-    EXPECT_EQ(connection->GetStatus(), CcuConnStatus::EXCHANGEABLE);
-    connection->importJettyCtxs.resize(connection->jettyNum);
-    for (uint32_t i = 0; i < connection->jettyNum; ++i) {
-        connection->importJettyCtxs[i].inParam.keyLen = URMA_EID_LEN;
-        (void)memset_s(connection->importJettyCtxs[i].remoteQpKey, sizeof(connection->importJettyCtxs[i].remoteQpKey),
-            0, sizeof(connection->importJettyCtxs[i].remoteQpKey));
-    }
-
-    MOCKER(RaUbTpImportJettyAsync).stubs().will(returnValue(static_cast<RequestHandle>(0x1)));
-    RequestHandle reqHandle = 0;
-    EXPECT_EQ(connection->StartImportJettyRequest(0, reqHandle), HcclResult::HCCL_SUCCESS);
-    EXPECT_EQ(memcmp(connection->importJettyCtxs[0].remoteQpKey, connection->rmtAddr_.GetEid().raw, URMA_EID_LEN), 0);
 }

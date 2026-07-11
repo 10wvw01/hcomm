@@ -22,6 +22,7 @@
 #include "ccu_log.h"
 #include "dlprof_function.h"
 #include "config_log.h"
+#include "comm_engine_utils.h"
 
 using namespace hcomm;
 
@@ -82,26 +83,6 @@ inline std::string GetCommProtocolEnumStr(CommProtocol protocol)
     }
 }
 
-const std::unordered_map<CommEngine, std::string> HCOM_COMM_ENGINE_STR_MAP = {
-    {COMM_ENGINE_RESERVED, "RESERVED"},
-    {COMM_ENGINE_CPU, "CPU"},
-    {COMM_ENGINE_CPU_TS, "CPU_TS"},
-    {COMM_ENGINE_AICPU, "AICPU"},
-    {COMM_ENGINE_AICPU_TS, "AICPU_TS"},
-    {COMM_ENGINE_AIV, "AIV"},
-    {COMM_ENGINE_CCU, "CCU"}
-};
-
-inline std::string GetCommEngineEnumStr(CommEngine engine)
-{
-    auto iter = HCOM_COMM_ENGINE_STR_MAP.find(engine);
-    if (iter == HCOM_COMM_ENGINE_STR_MAP.end()) {
-        return "CommEngine(" + std::to_string(engine) + ")";
-    } else {
-        return iter->second;
-    }
-}
-
 } // namespace MyRankUtils
 
 namespace hccl {
@@ -122,12 +103,12 @@ MyRank::MyRank(aclrtBinHandle binHandle, uint32_t rankId, const CommConfig &conf
 
 MyRank::~MyRank()
 {
-    HCCL_INFO("[MyRank][~MyRank] MyRank deinit");
+    HCCL_INFO("[MyRank][~MyRank] MyRank deinit, rankId_[%u], devLogicId_[%d]", rankId_, devLogicId_);
     // 析构有时序要求
     rankPairMgr_ = nullptr; // 内部会销毁channel，可能需要返还endpoint与ccu资源
     endpointMgr_ = nullptr; // 内部会销毁endpoint，可能需要返回ccu资源
     if (ccuInsHandle_ != 0) {  // 内部清理CCU资源，关闭CCU通道
-        (void)HcommCcuInsDestroy(ccuInsHandle_);
+        (void)HcommCcuInsDestroy(ccuInsHandle_, devLogicId_);
         ccuInsHandle_ = 0;
     }
 
@@ -155,8 +136,8 @@ constexpr uint32_t CCU_MS_MODE = 5;
 constexpr uint32_t CCU_SCHED_MODE = 6;
 inline CcuInstanceType OpExpansionModeToCcuInstanceType(uint32_t opExpansionMode)
 {
-    if (opExpansionMode == DEFAULT_MODE ||
-        opExpansionMode == CCU_SCHED_MODE) {
+    // 仅作数据类型转换，不做逻辑处理
+    if (opExpansionMode == CCU_SCHED_MODE) {
         return CcuInstanceType::CCU_SCHED;
     }
 
@@ -244,7 +225,8 @@ HcclResult MyRank::GetDevicePortInternal(uint32_t rank, uint32_t *devPort, Endpo
 HcclResult MyRank::Init(HcclMem cclBuffer, const uint32_t opExpansionMode, uint32_t rankNum)
 {
     // EXCEPTION_HANDLE_BEGIN
-     // ns recovery processor初始化
+    CHK_RET(hrtGetDevice(&devLogicId_));
+    // ns recovery processor初始化
     EXCEPTION_CATCH(nsRecoveryProcessor_ = std::make_unique<NsRecoveryProcessor>(), return HCCL_E_PTR);
     
     // 创建通信内存管理器
@@ -266,8 +248,7 @@ HcclResult MyRank::Init(HcclMem cclBuffer, const uint32_t opExpansionMode, uint3
     }
 
     // 仅自定义算子ccu流程初始化资源
-    const char *opModeEnv = getenv("HCCL_CCU_CUSTOM_OP_MODE");
-    if ((opModeEnv != nullptr && strcmp(opModeEnv, "1") == 0) && ccuInsHandle_ == 0 && rankNum != 1 &&
+    if (ccuInsHandle_ == 0 && rankNum != 1 &&
         (opExpansionMode_ == CCU_MS_MODE || opExpansionMode_ == CCU_SCHED_MODE)) {
         const uint32_t originOpExpansionMode = opExpansionMode_; // 记录原始加速模式，避免中间执行修改后丢失
         auto ret = TryInitCcuInstance();
@@ -338,6 +319,12 @@ HcclResult MyRank::GetEndpointPairFromChannel(const HcclChannelDesc &channelDesc
     return HCCL_SUCCESS;
 }
 
+inline std::string AddProtocolToSocketTag(const std::string &socketTag, const HcclChannelDesc* channelDesc)
+{
+    std::string newSocketTag = socketTag + "_protocol_" + std::to_string(channelDesc->channelProtocol);
+ 	return newSocketTag;
+}
+
 HcclResult MyRank::BatchServerInitForChannels(const HcclChannelDesc* channelDescs, uint32_t channelNum,
     const std::string &socketTag, ReuseSocketIdxMap &reuseSocketIdxMap)
 {
@@ -363,7 +350,8 @@ HcclResult MyRank::BatchServerInitForChannels(const HcclChannelDesc* channelDesc
         rankGraph_->GetDeviceId(rankId_, &devicePhyId);
         rankGraph_->GetDeviceId(remoteRank, &remoteDevicePhyId);
 
-        auto ret = endpointPair->ServerInit(rankId_, remoteRank, socketTag, reuseIdx, devicePhyId, remoteDevicePhyId);
+        const std::string socketTagAddProto = AddProtocolToSocketTag(socketTag, &channelDescs[i]);
+        auto ret = endpointPair->ServerInit(rankId_, remoteRank, socketTagAddProto, reuseIdx, devicePhyId, remoteDevicePhyId);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
             HCCL_ERROR("[%s] ServerInitFailed, channelIndex[%u], remoteRank[%u], protocol[%d] reuseIdx[%u]",
                 __func__, i, remoteRank, channelDescs[i].localEndpoint.protocol, reuseIdx),
@@ -397,10 +385,11 @@ HcclResult MyRank::BatchGetSocketsForChannels(const HcclChannelDesc* channelDesc
         HCCL_INFO("[MyRank][BatchCreateSockets] rankId_[%u] devicePhyId[%u]", rankId_, devicePhyId);
         HCCL_INFO("[MyRank][BatchCreateSockets] rankId_[%u] devicePhyId[%u]", remoteRank, remoteDevicePhyId);
         Hccl::Socket* socket = nullptr;
-        auto ret = endpointPair->GetConnectedSocket(rankId_, remoteRank, socketTag, reuseIdx, listenPort, socket, devicePhyId, remoteDevicePhyId);
+        const std::string socketTagAddProto = AddProtocolToSocketTag(socketTag, &channelDescs[i]);
+        auto ret = endpointPair->GetConnectedSocket(rankId_, remoteRank, socketTagAddProto, reuseIdx, listenPort, socket, devicePhyId, remoteDevicePhyId);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
             HCCL_ERROR("[%s] failed to get socket, channelIndex[%u], remoteRank[%u], protocol[%d], reuseIdx[%u], tag[%s]",
-                __func__, i, remoteRank, channelDescs[i].localEndpoint.protocol, reuseIdx, socketTag.c_str()),
+                __func__, i, remoteRank, channelDescs[i].localEndpoint.protocol, reuseIdx, socketTagAddProto.c_str()),
             ret);
         CHK_PTR_NULL(socket);
 
@@ -485,8 +474,8 @@ HcclResult MyRank::BatchCreateChannels(CommEngine engine, const HcclChannelDesc*
         const EndpointDesc &remoteEndpointDesc = channelDescs[i].remoteEndpoint;
         uint32_t remoteRank = channelDescs[i].remoteRank;
 
-        HCCL_INFO("[%s][%u/%u] remoteRank[%u] localProtocol[%d] remoteProtocol[%d] engine[%d]",
-            __func__, i + 1, channelNum, remoteRank, localEndpointDesc.protocol, remoteEndpointDesc.protocol, engine
+        HCCL_INFO("[%s][%u/%u] remoteRank[%u] localProtocol[%d] remoteProtocol[%d] engine[%s]",
+            __func__, i + 1, channelNum, remoteRank, localEndpointDesc.protocol, remoteEndpointDesc.protocol, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str()
         );
 
         EndpointHandle epHandle = nullptr;
@@ -548,13 +537,12 @@ HcclResult MyRank::BatchCreateChannels(CommEngine engine, const HcclChannelDesc*
         }
 
         u32& reuseIdx = reuseChannelIdxMap[rankPair][engine][endpointPair];
-        bool isNewChannel = endpointPair->IsChannelNotExist(engine, reuseIdx);
-
         u32 idx = reuseIdx;
         /* hostNIC -- DeviceNic（transport不复用link/Channel） */
         if (localEndpointDesc.loc.locType != remoteEndpointDesc.loc.locType) {
             idx = UNREUSE_CHANNEL_IDX;
         }
+        bool isNewChannel = (endpointPair->IsChannelNotExist(engine, reuseIdx) || (idx == UNREUSE_CHANNEL_IDX));
 
         // CreateChannel 返回 HCCL_E_UNAVAIL 表示资源不足创建失败
         ret = endpointPair->CreateChannel(epHandle, engine, idx, &hcommDescs[i], channelHandles + i);
@@ -565,8 +553,8 @@ HcclResult MyRank::BatchCreateChannels(CommEngine engine, const HcclChannelDesc*
         }
         if (ret == HCCL_E_UNAVAIL) {
             // 申请channel因资源不足失败，清理已申请的channel
-            HCCL_RUN_WARNING("[%s] create channel failed, channelIndex[%u], remoteRank[%u], engine[%d], reuseIdx[%u], need clean new channels",
-                __func__, i + 1, remoteRank, engine, reuseIdx);
+            HCCL_RUN_WARNING("[%s] create channel failed, channelIndex[%u], remoteRank[%u], engine[%s], reuseIdx[%u], need clean new channels",
+                __func__, i + 1, remoteRank, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), reuseIdx);
             isAllSuccess = false;
             break;
         }
@@ -576,8 +564,8 @@ HcclResult MyRank::BatchCreateChannels(CommEngine engine, const HcclChannelDesc*
         }
 
         CHK_PRT_RET(ret != HCCL_SUCCESS,
-            HCCL_ERROR("[%s] failed to create channel, channelIndex[%u], remoteRank[%u], engine[%d], reuseIndex[%u]",
-                __func__, i + 1, remoteRank, engine, reuseIdx),
+            HCCL_ERROR("[%s] failed to create channel, channelIndex[%u], remoteRank[%u], engine[%s], reuseIndex[%u]",
+                __func__, i + 1, remoteRank, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), reuseIdx),
             ret);
         if (idx != UNREUSE_CHANNEL_IDX) {
             reuseIdx++;
@@ -589,7 +577,7 @@ HcclResult MyRank::BatchCreateChannels(CommEngine engine, const HcclChannelDesc*
 
     // 如果申请失败，清理endpoint pair中记录的channel handle
     if (!isAllSuccess) {
-        HCCL_RUN_WARNING("[%s] create channel failed, destroy new channels num[%u], engine[%d]", __func__, newChannels_.size(), engine);
+        HCCL_RUN_WARNING("[%s] create channel failed, destroy new channels num[%u], engine[%s]", __func__, newChannels_.size(), GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str());
         CHK_RET(DestroyNewChannels(engine, channelDescs));
         return HCCL_E_UNAVAIL;
     }
@@ -705,7 +693,7 @@ HcclResult MyRank::CreateChannels(CommEngine engine, const std::string &commTag,
     CHK_PTR_NULL(channelHandles);
     CHK_PRT_RET(channelNum == 0, HCCL_ERROR("[%s] invalid param: channelNum is zero", __func__), HCCL_E_PARA);
 
-    HCCL_INFO("[CreateChannels][Enter] engine[%d] commTag[%s] channelNum[%u] rankId[%u]", engine, commTag.c_str(), channelNum, rankId_);
+    HCCL_INFO("[CreateChannels][Enter] engine[%s] commTag[%s] channelNum[%u] rankId[%u]", GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), commTag.c_str(), channelNum, rankId_);
 
     // 参数检查
     CHK_RET(CheckChannelParam(engine, channelDescs, channelNum));
@@ -724,17 +712,34 @@ HcclResult MyRank::CreateChannels(CommEngine engine, const std::string &commTag,
     auto start = std::chrono::steady_clock::now();
     std::string socketTag = commTag + "_engine_" + std::to_string(engine);
     CHK_RET(BatchCreateSockets(channelDescs, channelNum, socketTag, hcommDescs));
+    auto endSockets = std::chrono::steady_clock::now();
+    auto durationSockets = std::chrono::duration_cast<std::chrono::microseconds>(endSockets - start).count();
     CHK_RET_UNAVAIL(BatchCreateChannels(engine, channelDescs, channelNum, hcommDescs, hostChannelHandleList));
+    auto endCreate = std::chrono::steady_clock::now();
+    auto durationCreate = std::chrono::duration_cast<std::chrono::microseconds>(endCreate - endSockets).count();
 
     if (!newChannels_.empty()) {
         CHK_RET(BatchConnectChannels(channelDescs, hostChannelHandleList, channelNum));
         auto end = std::chrono::steady_clock::now();
+        auto durationConnect = std::chrono::duration_cast<std::chrono::microseconds>(end - endCreate).count();
         auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
-        HCCL_RUN_INFO("[MyRank][CreateChannels] CreateChannels Time Elapsed [%llu]us, channelNum [%u]", duration, channelNum);
+        HCCL_RUN_INFO("[MyRank][CreateChannels] CreateChannels Time Elapsed [%llu]us, channelNum [%u], "
+            "(BatchCreateSockets[%llu]us, BatchCreateChannels[%llu]us, BatchConnectChannels[%llu]us)",
+            duration, channelNum, durationSockets, durationCreate, durationConnect);
     }
 
     // 借用hcommDescs.socket，完成一致性校验必要的数据交换
-    CHK_RET(exchangeInfoMgr_.BatchExchangeAndCheckConsistency(channelDescs, hcommDescs, channelNum, collCommConfigConsistency_, commTag));
+    DevType devType;
+    CHK_RET(hrtGetDeviceType(devType));
+    if (devType != DevType::DEV_TYPE_910B) {
+        auto startConsistency = std::chrono::steady_clock::now();
+        CHK_RET(exchangeInfoMgr_.BatchExchangeAndCheckConsistency(channelDescs, hcommDescs, channelNum,
+            collCommConfigConsistency_, commTag));
+        auto endConsistency = std::chrono::steady_clock::now();
+        auto durationConsistency = std::chrono::duration_cast<std::chrono::microseconds>(endConsistency - startConsistency).count();
+        HCCL_RUN_INFO("[MyRank][CreateChannels] BatchExchangeAndCheckConsistency Time Elapsed [%llu]us, channelNum [%u]",
+            durationConsistency, channelNum);
+    }
     // 添加初始化时进行填表
     for (u32 i = 0; i < channelNum; ++i) {
         u32 remoteRank = channelDescs[i].remoteRank;
@@ -747,17 +752,18 @@ HcclResult MyRank::CreateChannels(CommEngine engine, const std::string &commTag,
                 std::to_string(reinterpret_cast<uint64_t>(hostChannelHandleList[i])).c_str(), commTag.c_str(),
                 MyRankUtils::GetCommProtocolEnumStr(channelDescs[i].localEndpoint.protocol).c_str(), rankId_,
                 channelDescs[i].localEndpoint.loc.device.devPhyId, remoteRank,
-                channelDescs[i].remoteEndpoint.loc.device.devPhyId, MyRankUtils::GetCommEngineEnumStr(engine).c_str());
+                channelDescs[i].remoteEndpoint.loc.device.devPhyId, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str());
         } else {
             HCCL_CONFIG_DEBUG(HCCL_RES, "create channel info:channel handle[%s] comm tag[%s] protocol[%s]"
-                " local rank[%u]  remote rank[%u]  engine[%s]",
+                " local rank[%u] remote rank[%u] engine[%s]",
                 std::to_string(reinterpret_cast<uint64_t>(hostChannelHandleList[i])).c_str(), commTag.c_str(),
                 MyRankUtils::GetCommProtocolEnumStr(channelDescs[i].localEndpoint.protocol).c_str(), rankId_,
-                remoteRank, MyRankUtils::GetCommEngineEnumStr(engine).c_str());
+                remoteRank, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str());
         }
     }
 
     if (engine == COMM_ENGINE_AICPU || engine == COMM_ENGINE_AICPU_TS) {
+        auto startKernelLaunch = std::chrono::steady_clock::now();
         // 新增：添加 kernelLaunchAicpuCommInit 调用
         if (!callbacks_.getAicpuCommState()) {
             HCCL_INFO("MyRank::%s kernelLaunchAicpuCommInit start.", __func__);
@@ -772,6 +778,10 @@ HcclResult MyRank::CreateChannels(CommEngine engine, const std::string &commTag,
         // ns recovery
         nsRecoveryProcessor_->AddNsRecoveryData(engine, channelHandles, hostChannelHandleList, channelNum, commTag);
 
+        auto endKernelLaunch = std::chrono::steady_clock::now();
+        auto durationKernelLaunch = std::chrono::duration_cast<std::chrono::microseconds>(endKernelLaunch - startKernelLaunch).count();
+        HCCL_RUN_INFO("[MyRank][CreateChannels] ChannelKernelLaunchForComm Time Elapsed [%llu]us, channelNum [%u]",
+            durationKernelLaunch, channelNum);
         return HCCL_SUCCESS;
     }
 
@@ -782,7 +792,7 @@ HcclResult MyRank::CreateChannels(CommEngine engine, const std::string &commTag,
         return HCCL_SUCCESS;
     }
 
-    HCCL_ERROR("[MyRank][%s] unsupported comm engine[%d].", __func__, engine);
+    HCCL_ERROR("[MyRank][%s] unsupported comm engine[%s].", __func__, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str());
     return HCCL_E_NOT_SUPPORT;
 }
 
@@ -791,43 +801,47 @@ HcclResult MyRank::ChannelGetHcclBuffer(ChannelHandle channel, void **buffer, ui
     CHK_PTR_NULL(buffer);
     CHK_PTR_NULL(size);
 
-    u32 memNum = 0;  // 接收内存块数量
-    /* 实现获取buffer Num的接口，此处Size为500的vector暂存 */
-    // 临时方案，暂时写死大小，后续需定下正式修改方案整改
-    constexpr size_t  DEFAULT_BUFFER_VECTOR_SIZE = 500;
-    std::vector<CommMem *> remoteMemList(DEFAULT_BUFFER_VECTOR_SIZE);
-    std::vector<char *> memTags(DEFAULT_BUFFER_VECTOR_SIZE);
-    CHK_RET(static_cast<HcclResult>(HcommChannelGetRemoteMem(channel, remoteMemList.data(), &memNum, memTags.data())));
-
-    for (u32 i = 0; i < memNum; i++) {
-        HCCL_INFO("%s memNum[%u] memTags[%s] size[%llu]", __func__, memNum, memTags[i], *size);
-        if (strcmp(memTags[i], "HcclBuffer") == 0) {
-            *buffer = remoteMemList[i]->addr;
-            *size = remoteMemList[i]->size;
-            HCCL_INFO("[%s] Found Hccl buffer memNum is %u at index %u: addr=%p, size=%llu",
-                __func__,
-                memNum,
-                i,
-                remoteMemList[i]->addr,
-                remoteMemList[i]->size);
-            break;  // 找到后立即退出循环
+    u32 memNum = 0;
+    CommMem* remoteMem = nullptr;
+    char** memTags = nullptr;
+    CHK_RET(static_cast<HcclResult>(HcommChannelGetRemoteMems(channel, &memNum, &remoteMem, &memTags)));
+    if (memNum > 0) {
+        CHK_PTR_NULL(remoteMem);
+        // AicpuTsHccsChannel不使用memTag，返回为空，默认索引0为cclBuffer
+        if (memTags == nullptr) {
+            *buffer = remoteMem[0].addr;
+            *size = remoteMem[0].size;
+            HCCL_INFO("[%s] Found HcclBuffer : addr=%p, size=%llu", __func__, *buffer, *size);
+            return HCCL_SUCCESS;
+        }
+        for (u32 i = 0; i < memNum; ++i) {
+            std::string tag = memTags[i];
+            if (tag == "HcclBuffer") {
+                *buffer = remoteMem[i].addr;
+                *size = remoteMem[i].size;
+                HCCL_INFO("[%s] Found HcclBuffer : addr=%p, size=%llu", __func__, *buffer, *size);
+                return HCCL_SUCCESS;
+            }
+            HCCL_INFO("[%s] Found %s : addr=%p, size=%llu", __func__, memTags[i],
+                remoteMem[i].addr, remoteMem[i].size);
         }
     }
-    return HCCL_SUCCESS;
+    HCCL_ERROR("[%s] HcclBuffer not found.", __func__);
+    return HCCL_E_INTERNAL;
 }
 
-HcclResult MyRank::ChannelGetRemoteMem(ChannelHandle channel, CommMem **remoteMem, char ***memTag, uint32_t *memNum)
+HcclResult MyRank::ChannelGetRemoteMems(ChannelHandle channel, uint32_t *memNum, CommMem **remoteMems, char ***memTags)
 {
-    CHK_PTR_NULL(remoteMem);
-    CHK_PTR_NULL(memTag);
+    CHK_PTR_NULL(remoteMems);
+    CHK_PTR_NULL(memTags);
     CHK_PTR_NULL(memNum);
-
-    CHK_RET(ChannelProcess::ChannelGetUserRemoteMem(channel, remoteMem, memTag, memNum));
+    CHK_RET(static_cast<HcclResult>(HcommChannelGetRemoteMems(channel, memNum, remoteMems, memTags)));
     // 添加空指针检查，防止返回的指针为空
     if (*memNum > 0) {
-        CHK_PTR_NULL(*remoteMem);
-        CHK_PTR_NULL(*memTag);
+        CHK_PTR_NULL(*remoteMems);
+        CHK_PTR_NULL(*memTags);
     }
+    HCCL_INFO("[%s] success. memNum[%u]", __func__, *memNum);
     return HCCL_SUCCESS;
 }
 

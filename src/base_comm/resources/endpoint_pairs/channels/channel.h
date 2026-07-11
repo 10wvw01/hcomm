@@ -95,9 +95,8 @@ public:
     // ------------------ 控制面接口 ------------------
     virtual HcclResult Init() = 0;
     virtual HcclResult GetNotifyNum(uint32_t *notifyNum) const = 0;
-    virtual HcclResult GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char **memTags) = 0;
+    virtual HcclResult GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos) = 0;
     virtual ChannelStatus GetStatus() = 0;
-    virtual HcclResult GetUserRemoteMem(CommMem **remoteMem, char ***memTag, uint32_t *memNum);
     virtual HcclResult UpdateMemInfo(HcommMemHandle *memHandles, uint32_t memHandleNum);
 
     virtual HcclResult Clean()        = 0;
@@ -118,10 +117,10 @@ public:
     static ChannelStatus TransportStatusToChannelStatus(Hccl::TransportStatus ts);
 
     // ------------------ 工厂 ------------------
-    static HcclResult CreateChannel(EndpointHandle endpointHandle, 
-                                    CommEngine engine, 
+    static HcclResult CreateChannel(EndpointHandle endpointHandle,
+                                    CommEngine engine,
                                     HcommChannelDesc channelDesc,
-                                    std::shared_ptr<Channel>& out);
+                                    std::shared_ptr<Channel>& channelPtr);
 
 protected:
     void ReleasePtrArrayDevMems();

@@ -37,8 +37,8 @@ public:
 
     CcuResult Translate(const std::vector<CcuKernelHandle> &kernelHandles);
 
-    CcuKernel *GetKernel(CcuKernelHandle kernelHandle);
-    CcuResult UnRegister(CcuKernelHandle kernelHandle);
+    CcuKernel *GetKernel(const CcuKernelHandle kernelHandle);
+    CcuResult UnRegister(const CcuKernelHandle kernelHandle);
 
     CcuKernel *GetCurrentKernel();
 
@@ -69,6 +69,7 @@ private:
     bool initializedFlag_{false};
     int32_t devLogicId_{-1};
     std::mutex kernelMapMutex_{};
+    std::mutex translateMutex_{};
     CcuKernelHandle kernelId_ = 0;
     std::unordered_map<CcuKernelHandle, std::unique_ptr<CcuKernel>> kernelMap_{};
     void *instructionLoadDevMem_{nullptr};

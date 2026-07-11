@@ -88,7 +88,6 @@ set(CMAKE_JOB_POOL_LINK "${JOBS}")
 if(ENABLE_TEST)
     enable_testing()
     include(cmake/config.cmake)
-    include(cmake/function.cmake)
     include(cmake/intf_pub_gccnative.cmake)
     # 三方件
     include(cmake/third_party/mockcpp.cmake)
@@ -172,6 +171,7 @@ elseif(BUILD_OPEN_PROJECT)
         include/hccl/hccl_ccu_res.h
         include/hccl/hccl_res.h
         include/hccl/hccl_sym_win.h
+        include/hccl/hccl_launch.h
     )
 
     set(HCOMM_HEAD
