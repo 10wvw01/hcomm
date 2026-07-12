@@ -522,12 +522,15 @@ TEST_F(UbMemTransportTest, UbMemTransport_read_write_read_reduce_write_reduce)
  
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, callback);
 
-	EXPECT_THROW(transport.Read(locSlice, rmtSlice, stream), NotSupportException);
-	EXPECT_THROW(transport.Write(locSlice, rmtSlice, stream), NotSupportException);
+    EXPECT_THROW(transport.Read(locSlice, rmtSlice, stream), NotSupportException);
+    EXPECT_THROW(transport.Write(locSlice, rmtSlice, stream), NotSupportException);
+
+    MOCKER(HrtUbDirectSend).stubs().with(mockcpp::any(), mockcpp::any());
+    MOCKER(HrtUbDbSend).stubs().with(mockcpp::any(), mockcpp::any());
 
     ReduceIn reduceIn(DataType::INT8, ReduceOp::MAX);
-	EXPECT_THROW(transport.ReadReduce(locSlice, rmtSlice, reduceIn, stream), NotSupportException);
-	EXPECT_THROW(transport.WriteReduce(locSlice, rmtSlice, reduceIn, stream), NotSupportException);
+    EXPECT_NO_THROW(transport.ReadReduce(locSlice, rmtSlice, reduceIn, stream));
+    EXPECT_NO_THROW(transport.WriteReduce(locSlice, rmtSlice, reduceIn, stream));
 }
 
 TEST_F(UbMemTransportTest, UbMemTransport_post_wait)
