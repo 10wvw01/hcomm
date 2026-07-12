@@ -39,7 +39,7 @@
 
 #### 模块设计
 
-![模块架构图](figures/0001-architecture_diagram.svg)
+![模块架构图](figures/0001-topology-based-ccl-monitor-architecture.svg)
 
 网络监控应先进行拓扑发现，之后支持反复地网络探测。
 
@@ -299,7 +299,7 @@ python3 ./dispatcher/exec_realtime_cmd.py -l './bin/rpc_host'
 > │   ├── 0001-topology-based-ccl-monitor.md
 > │   ├── 用户运行v1.0.md
 > │   ├── 系统环境v1.0.md
-> │   └── figures/0001-architecture_diagram.svg
+> │   └── figures/0001-topology-based-ccl-monitor-architecture.svg
 > └── install.sh                       # 项目安装入口
 > ```
 
