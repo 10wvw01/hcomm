@@ -39,3 +39,5 @@ AGENTS.md
 # Logs
 logs/
 *.log
+log/
+oat_reports/
