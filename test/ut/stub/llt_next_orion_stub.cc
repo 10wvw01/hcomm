@@ -267,18 +267,18 @@ std::string DevBuffer::Describe() const
     return "";
 }
 
-LocalUbRmaBuffer::LocalUbRmaBuffer(std::shared_ptr<Buffer> buf) : LocalUbRmaBufferBase(buf)
+LocalUbRmaBuffer::LocalUbRmaBuffer(std::shared_ptr<Buffer> buf) : LocalRmaBuffer(buf, RmaType::UB)
 {
 }
 
 LocalUbRmaBuffer::LocalUbRmaBuffer(std::shared_ptr<Buffer> buf, RdmaHandle rdmaHandle)
-    : LocalUbRmaBufferBase(buf)
+    : LocalRmaBuffer(buf, RmaType::UB)
 {
 }
 
 LocalUbRmaBuffer::LocalUbRmaBuffer(std::shared_ptr<Buffer> buf, RdmaHandle rdmaHandle,
     const LocalUbRmaBuffer &parent)
-    : LocalUbRmaBufferBase(buf, true),
+    : LocalRmaBuffer(buf, RmaType::UB, true),
       rdmaHandle(rdmaHandle),
       tokenValue(parent.tokenValue),
       tokenId(parent.tokenId),
@@ -319,40 +319,6 @@ TokenIdHandle LocalUbRmaBuffer::GetTokenIdHandle() const
 u32 GetUbToken()
 {
     return 0;
-}
-
-LocalUbAggregatedRmaBuffer::LocalUbAggregatedRmaBuffer(
-    std::shared_ptr<Buffer> buf, const std::vector<RdmaHandle> &handles)
-    : LocalUbRmaBufferBase(buf)
-{
-}
-
-LocalUbAggregatedRmaBuffer::LocalUbAggregatedRmaBuffer(
-    std::shared_ptr<Buffer> buf, const std::vector<RdmaHandle> &handles,
-    const LocalUbAggregatedRmaBuffer &parent)
-    : LocalUbRmaBufferBase(buf, true)
-{
-    portCtxs_ = parent.portCtxs_;
-}
-
-
-LocalUbAggregatedRmaBuffer::~LocalUbAggregatedRmaBuffer()
-{
-}
-
-std::string LocalUbAggregatedRmaBuffer::Describe() const
-{
-    return "";
-}
-
-std::unique_ptr<Serializable> LocalUbAggregatedRmaBuffer::GetExchangeDto()
-{
-    return nullptr;
-}
-
-std::vector<u64> LocalUbAggregatedRmaBuffer::GetAllTargetSeg() const
-{
-    return {};
 }
 
 void SaluSleep(uint32_t usec)
@@ -897,12 +863,12 @@ void HrtRaSocketWhiteListAdd(void *, std::vector<Hccl::RaSocketWhitelist, std::a
 // {
 
 // }
-RemoteUbRmaBuffer::RemoteUbRmaBuffer(RdmaHandle rdmaHandle) : RemoteUbRmaBufferBase(), rdmaHandle(rdmaHandle)
+RemoteUbRmaBuffer::RemoteUbRmaBuffer(RdmaHandle rdmaHandle) : RemoteRmaBuffer(RmaType::UB), rdmaHandle(rdmaHandle)
 {
 }
 
 RemoteUbRmaBuffer::RemoteUbRmaBuffer(uintptr_t addr, u64 size, u32 tokenId, u32 tokenValue, HcclMemType memType,
- 	    const std::string &memInfo) : RemoteUbRmaBufferBase()
+ 	    const std::string &memInfo) : RemoteRmaBuffer(RmaType::UB)
 {
     this->addr = addr;
     this->size = size;
@@ -911,44 +877,9 @@ RemoteUbRmaBuffer::RemoteUbRmaBuffer(uintptr_t addr, u64 size, u32 tokenId, u32 
 }
 
 RemoteUbRmaBuffer::RemoteUbRmaBuffer(RdmaHandle rdmaHandle1, const Serializable &rmtDto)
-    : RemoteUbRmaBufferBase(),
+    : RemoteRmaBuffer(RmaType::UB),
       rdmaHandle(rdmaHandle1)
 { // 从 DTO 取得数据，然后生成 memHandle
-}
-
-RemoteUbAggregatedRmaBuffer::RemoteUbAggregatedRmaBuffer(const std::vector<RdmaHandle> &handles)
-    : RemoteUbRmaBufferBase()
-{
-    for (const auto &handle : handles) {
-        PortAggregationContext ctx;
-        ctx.rdmaHandle = handle;
-        portCtxs_.push_back(ctx);
-    }
-}
-
-RemoteUbAggregatedRmaBuffer::RemoteUbAggregatedRmaBuffer(
-    const std::vector<RdmaHandle> &handles, const Serializable &rmtDto)
-    : RemoteUbRmaBufferBase()
-{
-    for (const auto &handle : handles) {
-        PortAggregationContext ctx;
-        ctx.rdmaHandle = handle;
-        portCtxs_.push_back(ctx);
-    }
-}
-
-RemoteUbAggregatedRmaBuffer::~RemoteUbAggregatedRmaBuffer()
-{
-}
-
-std::string RemoteUbAggregatedRmaBuffer::Describe() const
-{
-    return "";
-}
-
-std::vector<u64> RemoteUbAggregatedRmaBuffer::GetAllTargetSeg() const
-{
-    return {};
 }
 
 RemoteIpcRmaBuffer::RemoteIpcRmaBuffer() : RemoteRmaBuffer(RmaType::IPC), isOpened(true)
@@ -1479,7 +1410,7 @@ HcclResult HrtRaDestroyQpWithCq(const QpInfo &info, bool isHdcMode)
 }
 
 LocalUbRmaBuffer::LocalUbRmaBuffer(std::shared_ptr<Buffer> buf, void *netDevice, bool flag)
-    : LocalUbRmaBufferBase(buf, RmaType::UB)
+    : LocalRmaBuffer(buf, RmaType::UB)
 {
 }
 

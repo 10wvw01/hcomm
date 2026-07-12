@@ -384,6 +384,7 @@ HcclResult HostCpuUboeChannel::ConnVecUnpackProc(Hccl::BinaryStream &binaryStrea
 
 HcclResult HostCpuUboeChannel::ImportJetty()
 {
+    CHK_PTR_NULL(connection_);
     CHK_RET(connection_->ImportJetty(rmtConnDto_));
     HCCL_INFO("[HostCpuUboeChannel::IsResReady] all connections resources connected.");
     return HCCL_SUCCESS;

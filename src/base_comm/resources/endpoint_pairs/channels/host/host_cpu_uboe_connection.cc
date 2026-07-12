@@ -84,6 +84,10 @@ HcclResult HostCpuUboeConnection::CreateJetty()
 
     // 创建Jetty
     repJetty_ = HrtRaUbCreateJetty(rdmaHandle_, req);
+    if (repJetty_.handle == 0) {
+        HCCL_ERROR("[HostCpuUboeConnection][CreateJetty] HrtRaUbCreateJetty failed, jetty handle is 0.");
+        return HCCL_E_INTERNAL;
+    }
     keySize_      = repJetty_.keySize;
     jettyHandle_ = repJetty_.handle;
     jettyVa_ = repJetty_.jettyVa;
