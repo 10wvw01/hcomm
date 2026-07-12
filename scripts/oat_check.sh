@@ -48,11 +48,10 @@ if [ -z "$_PYTHON" ]; then
 fi
 
 # ---------------------------------------------------------------------------
-# 1. Ensure oat-py is installed or available as an oat executable
+# 1. Ensure oat-py is installed
 # ---------------------------------------------------------------------------
-_OAT_BIN=$(command -v oat 2>/dev/null || true)
 _OAT_OK=$("$_PYTHON" -c "import importlib.util; print('ok' if importlib.util.find_spec('oat') else 'missing')" 2>/dev/null || echo "missing")
-if [ "$_OAT_OK" != "ok" ] && [ -z "$_OAT_BIN" ]; then
+if [ "$_OAT_OK" != "ok" ]; then
     echo "[OAT] oat-py not found. Installing oat-py>=1.0.1 ..."
     "$_PYTHON" -m pip install --quiet "oat-py>=1.0.1"
     _OAT_OK=$("$_PYTHON" -c "import importlib.util; print('ok' if importlib.util.find_spec('oat') else 'missing')" 2>/dev/null || echo "missing")
@@ -139,11 +138,7 @@ done
 # ---------------------------------------------------------------------------
 # 5. Build oat command — use OAT.xml if present in repo root
 # ---------------------------------------------------------------------------
-if [ -n "$_OAT_BIN" ]; then
-    _OAT_CMD="$_OAT_BIN -mode s -s $REPO_ROOT -r $OAT_REPORT_DIR -n $REPO_NAME -w 1 -f $FILE_LIST"
-else
-    _OAT_CMD="$_PYTHON -m oat -mode s -s $REPO_ROOT -r $OAT_REPORT_DIR -n $REPO_NAME -w 1 -f $FILE_LIST"
-fi
+_OAT_CMD="$_PYTHON -m oat -mode s -s $REPO_ROOT -r $OAT_REPORT_DIR -n $REPO_NAME -w 1 -f $FILE_LIST"
 
 _OAT_XML="$REPO_ROOT/OAT.xml"
 if [ -f "$_OAT_XML" ]; then
@@ -199,10 +194,7 @@ _extract_section() {
             }
             print
         }
-    ' "$_file" | awk '
-        /^[[:space:]]*$/ { if (!blank) print; blank=1; next }
-        { blank=0; print }
-    ' | awk '
+    ' "$_file" | sed '/^[[:space:]]*$/{ N; /^\n$/d }' | awk '
         { lines[NR]=$0 } END { while(NR>0 && lines[NR]~/^[[:space:]]*$/) NR--; for(i=1;i<=NR;i++) print lines[i] }
     '
 }
