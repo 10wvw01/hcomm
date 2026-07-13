@@ -37,10 +37,13 @@ public:
     CcuResult BeginRegister();
     CcuResult CheckRegistering() const;
     CcuResult EndRegister();
+    CcuResult IncreaseBindRef();
+    uint32_t DecreaseBindRef();
 
 private:
     enum class RegisterState { IDLE, REGISTERING };
     RegisterState registerState_{RegisterState::IDLE};
+    uint32_t bindRefCount_{0};
     CcuInstanceType insType_{CcuInstanceType::CCU_UNUSED};
     int32_t devLogicId_{INT32_MAX};
     std::shared_ptr<hcomm::CcuDrvHandle> ccuDrvHandle_{};

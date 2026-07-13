@@ -92,7 +92,7 @@ CcuInstance *CcuInstanceMgr::Get(CcuInsHandle insHandle) const
     return it->second.get();
 }
 
-CcuResult CcuInstanceMgr::Destroy(CcuInsHandle insHandle)
+CcuResult CcuInstanceMgr::Retain(CcuInsHandle insHandle)
 {
     std::unique_lock<std::shared_timed_mutex> lock(insMapMutex_);
     auto it = insMap_.find(insHandle);
@@ -102,7 +102,41 @@ CcuResult CcuInstanceMgr::Destroy(CcuInsHandle insHandle)
         return CcuResult::CCU_E_NOT_FOUND;
     }
 
-    insMap_.erase(it);
+    const auto ret = it->second->IncreaseBindRef();
+    if (ret != CcuResult::CCU_SUCCESS) {
+        HCCL_ERROR("[CcuInstanceMgr][%s] handle[%llx] bind ref count overflow.",
+            __func__, insHandle);
+        return ret;
+    }
+
+    HCCL_INFO("[CcuInstanceMgr][%s] retain handle[%llx].", __func__, insHandle);
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuInstanceMgr::Destroy(CcuInsHandle insHandle)
+{
+    std::unique_ptr<CcuInstance> instance;
+    {
+        std::unique_lock<std::shared_timed_mutex> lock(insMapMutex_);
+        auto it = insMap_.find(insHandle);
+        if (it == insMap_.end()) {
+            HCCL_ERROR("[CcuInstanceMgr][%s] handle[%llx] is not existed.",
+                __func__, insHandle);
+            return CcuResult::CCU_E_NOT_FOUND;
+        }
+
+        const auto bindRefCount = it->second->DecreaseBindRef();
+        if (bindRefCount > 0) {
+            HCCL_INFO("[CcuInstanceMgr][%s] release handle[%llx], bind ref count[%u].",
+                __func__, insHandle, bindRefCount);
+            return CcuResult::CCU_SUCCESS;
+        }
+
+        instance = std::move(it->second);
+        insMap_.erase(it);
+    }
+
+    HCCL_INFO("[CcuInstanceMgr][%s] destroy handle[%llx].", __func__, insHandle);
     return CcuResult::CCU_SUCCESS;
 }
 
