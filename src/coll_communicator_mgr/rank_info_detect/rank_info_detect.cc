@@ -24,7 +24,7 @@
 #include "env_config/env_config.h"
 #include "root_handle_v2.h"
 #include "bootstrap_ip.h"
-#include "preempt_port_manager.h"
+#include "../../legacy/ascend950/framework/topo/rank_info_detect/preempt_port_manager.h"
 #include "adapter_error_manager_pub.h"
 
 namespace Hccl {

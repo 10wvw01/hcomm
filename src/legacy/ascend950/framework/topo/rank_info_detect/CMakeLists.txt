@@ -1,5 +1,2 @@
-if(TARGET hccl_v2)
-    target_sources(hccl_v2 PRIVATE
-        preempt_port_manager.cc
-    )
-endif()
+# RootInfoDetect sources live under src/coll_communicator_mgr/rank_info_detect.
+# hcomm reuses the PreemptPortManager implementation kept in this legacy directory.

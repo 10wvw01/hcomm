@@ -27,7 +27,7 @@
 #include "topo_addr_info.h"
 #include "adapter_error_manager_pub.h"
 #include "phy_topo_builder.h"
-#include "preempt_port_manager.h"
+#include "../../legacy/ascend950/framework/topo/rank_info_detect/preempt_port_manager.h"
 
 namespace Hccl {
 namespace {

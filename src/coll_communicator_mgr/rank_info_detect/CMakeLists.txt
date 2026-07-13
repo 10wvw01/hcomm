@@ -18,6 +18,10 @@ set(rootinfo_detect_sources
     whitelist.cc
 )
 
+set(rootinfo_detect_legacy_sources
+    ${HCOMM_DIR}/src/legacy/ascend950/framework/topo/rank_info_detect/preempt_port_manager.cc
+)
+
 set(rootinfo_detect_include_dirs
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${HCOMM_DIR}/src/coll_communicator_mgr/rank_graph
@@ -37,6 +41,7 @@ set(rootinfo_detect_include_dirs
 if(TARGET hcomm)
     target_sources(hcomm PRIVATE
         ${rootinfo_detect_sources}
+        ${rootinfo_detect_legacy_sources}
         root_info_detect_provider.cc
     )
     target_include_directories(hcomm PRIVATE ${rootinfo_detect_include_dirs})
