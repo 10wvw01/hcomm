@@ -49,7 +49,7 @@ file(GLOB_RECURSE PLATFORM_SOURCES "${HCCL_CODE_ROOT}/src/legacy/ascend910/platf
 file(GLOB_RECURSE BASE_COMM "${HCCL_CODE_ROOT}/src/base_comm/*.cc")
 file(GLOB_RECURSE COLL_COMMUNICATOR_MGR "${HCCL_CODE_ROOT}/src/coll_communicator_mgr/*.cc")
 list(REMOVE_ITEM COLL_COMMUNICATOR_MGR
-    "${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graphs/rank_graph_builder/detour_service.cc"
+    "${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graph/rank_graph_builder/detour_service.cc"
 )
 
 set(EXCLUDE_FREAMEWORK_DEVICE_REGEX

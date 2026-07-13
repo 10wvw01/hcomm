@@ -115,18 +115,18 @@ set(src_to_test_list
 
 add_executable(hccl_utest_test_next_resource ${src_to_test_list})
 target_include_directories(hccl_utest_test_next_resource PRIVATE
-    ${UT_COMMON_INCLUDE_LIST}
     ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/communicator/group_schedule_mgr/
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graphs/common
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graphs/phy_topo
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graphs/phy_topo_builder
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graphs/rank_graph
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graphs/rank_graph_builder
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graphs/rank_table_info
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graphs/topo_info
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graph/common
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graph/phy_topo
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graph/phy_topo_builder
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graph/rank_graph
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graph/rank_graph_builder
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graph/rank_table_info
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graph/topo_info
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_info_detect
+    ${UT_COMMON_INCLUDE_LIST}
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/topo/rank_info_detect
     ${HCCL_CODE_ROOT}/test/legacy/ut/framework/env_config
     ${CMAKE_CURRENT_SOURCE_DIR}/coll_comms/rank_graphs/common

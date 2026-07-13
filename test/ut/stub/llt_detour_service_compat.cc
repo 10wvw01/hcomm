@@ -9,4 +9,4 @@
  */
 
 #include "../../../src/legacy/ascend950/framework/env_config/env_config.h"
-#include "../../../src/coll_communicator_mgr/rank_graphs/rank_graph_builder/detour_service.cc"
+#include "../../../src/coll_communicator_mgr/rank_graph/rank_graph_builder/detour_service.cc"
