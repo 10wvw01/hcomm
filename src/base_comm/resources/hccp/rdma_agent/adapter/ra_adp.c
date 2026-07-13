@@ -1473,12 +1473,6 @@ STATIC void RaTimeInterval(struct timeval *endTime, struct timeval *startTime, l
 #define OP_TYPE_CFG 0
 #define OP_TYPE_QUERY 1
 
-/*
- * Token bucket 限流 + 日志抑制。
- * opSec->mutex 的 lock/unlock 严格限于本函数内部。
- * 绝不可扩展到 handler（gRaOpHandle[].opHandle）或 RaHdcAsyncSendPkt，
- * 否则会与 connMutex/sendMutex 形成嵌套，引入死锁风险。
- */
 STATIC void RaGetOpRight(struct RaHdcOpSec *opSec, unsigned int opcode, unsigned int asyncReqId, int *right)
 {
     long timeInterval = 0;
@@ -1493,8 +1487,6 @@ STATIC void RaGetOpRight(struct RaHdcOpSec *opSec, unsigned int opcode, unsigned
         return;
     }
 
-    pthread_mutex_lock(&opSec->mutex);
-
     RaTimeInterval(&tCur, &opSec->tLast, &timeInterval);
     opSec->tLast = (timeInterval < 0) ? tCur : opSec->tLast;
     timeInterval = (timeInterval < 0) ? 0 : timeInterval;
@@ -1504,7 +1496,7 @@ STATIC void RaGetOpRight(struct RaHdcOpSec *opSec, unsigned int opcode, unsigned
     if (opSec->tokenNum == 0) {
         *right = HAVE_NOT_OP_RIGHT;
         hccp_err("ra handle have not op right. opcode[%u].", opcode);
-        goto cleanup;
+        return;
     }
 
     exeRight = HAVE_OP_RIGHT;
@@ -1531,9 +1523,6 @@ out:
         (RaIsOpcodeLogSuppressed(opcode) ? 1 : 0);
     opSec->lastOpcode = opcode;
     *right = exeRight;
-
-cleanup:
-    pthread_mutex_unlock(&opSec->mutex);
     return;
 }
 
@@ -1922,7 +1911,6 @@ STATIC int RaHdcServerInit(unsigned int chipId, int hdcType)
 
 void RaHdcInitOpSec(struct RaHdcOpSec *opSec, unsigned long long tokenNum, bool isAsyncOp)
 {
-    pthread_mutex_init(&opSec->mutex, NULL);
     opSec->tokenNum = tokenNum;
     opSec->cfgOpNum = 0;
     opSec->tLast.tv_sec = 0;
@@ -2115,7 +2103,6 @@ STATIC void RaHwHdcDeinit(void)
     } else {
         hccp_warn("hdc_server is NULL, chipId:%u", chipId);
     }
-    pthread_mutex_destroy(&gHdcServer[chipId].opSec.mutex);
     pthread_mutex_destroy(&gHdcInitPara.mutex);
 }
 
