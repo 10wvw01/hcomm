@@ -13,11 +13,7 @@
 #include <stdint.h>
 #include <stddef.h>
 #include <stdbool.h>
-#include <arpa/inet.h>
 #include "hcomm_res_defs.h"
-#include "securec.h"
-
-#include "hcomm_team.h"
  
 #ifdef __cplusplus
 extern "C" {
@@ -33,7 +29,7 @@ typedef void *HcommTeamHandle;
  * @brief 窗口句柄类型（不透明结构）
  */
 typedef void *HcommWindowHandle;
-// 内部实际是ComMem[merberNum], 如果memberId是selfMemberId，则是本地内存，否则是远端内存
+// 内部实际是ComMem[memberNum], 如果memberId是selfMemberId，则是本地内存，否则是远端内存
 
 typedef struct {
     uint32_t signalCount;   // 在创建team的时候，申请一块(signalCount + counterCount + barrierCount) * sizeof(uint64_t) * memberNum的device侧内存
@@ -64,13 +60,6 @@ typedef enum {
     HCOMM_WINDOW_BIND_SYM_WIN = 0,
     HCOMM_WINDOW_BIND_MEM_HANDLE = 1,
 } HcommWindowBindType;
-
-typedef struct {
-    HcommMemHandle mem;
-    const char *memTag;
-    CommMem localMem;
-    uint64_t bytes;
-} HcommMemHandleBindDesc;
 
 typedef struct {
     CommAbiHeader header;
