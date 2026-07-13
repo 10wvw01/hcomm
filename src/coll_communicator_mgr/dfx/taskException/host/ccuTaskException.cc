@@ -235,7 +235,7 @@ static void PrintCcumDfxInfoV2(const void *rawData, std::ostringstream &oss)
         if (hwValid) {
             oss << value;
         } else {
-            oss << "INVALID(hw)";
+            oss << "INVALID(hardware)";
             HCCL_WARNING("[CCU DFX][V2] %s marked invalid by hardware", name);
         }
         oss << ']';

@@ -218,7 +218,7 @@ TEST_F(CcuTaskExceptionDecodeTest, Ut_PrintCcumDfxInfoV1_WhenDeviceTypeIs950_Exp
                                  "TIF_SQE_CNT[14] TIF_CQE_CNT[15] CIF_SQE_CNT[16] CIF_CQE_CNT[17] SQE_DROP_CNT[18] "
                                  "SQE_ADDR_LEN_ERR_DROP_CNT[19] ccumIsEnable[1]";
     EXPECT_EQ(output, expected);
-    EXPECT_EQ(output.find("INVALID(hw)"), std::string::npos);
+    EXPECT_EQ(output.find("INVALID(hardware)"), std::string::npos);
 }
 
 TEST_F(CcuTaskExceptionDecodeTest, Ut_PrintCcumDfxInfoV1_WhenQueryResultNonZero_ExpectStillPrintable)
@@ -270,7 +270,7 @@ TEST_F(CcuTaskExceptionDecodeTest, Ut_PrintCcumDfxInfoV2_WhenDeviceTypeIs910B_Ex
                                  "TIF_SQE_CNT[24] TIF_CQE_CNT[25] CIF_SQE_CNT[26] CIF_CQE_CNT[27] SQE_DROP_CNT[28] "
                                  "SQE_ADDR_LEN_ERR_DROP_CNT[29] ccumIsEnable[1] MCM_DFX[30]";
     EXPECT_EQ(output, expected);
-    EXPECT_EQ(output.find("INVALID(hw)"), std::string::npos);
+    EXPECT_EQ(output.find("INVALID(hardware)"), std::string::npos);
 }
 
 TEST_F(CcuTaskExceptionDecodeTest, Ut_PrintCcumDfxInfoV2_WhenQueryResultNonZero_ExpectStillPrintable)
@@ -405,7 +405,7 @@ TEST_F(CcuTaskExceptionDecodeTest, Ut_PrintCcumDfxInfoV2_WhenFieldInvalid_Expect
 
     const std::string output = FormatPanicLogWithOps(DevType::DEV_TYPE_910B, panicLog);
     EXPECT_NE(output.find("SQE_RECV_CNT[31]"), std::string::npos);
-    EXPECT_NE(output.find("SQE_SEND_CNT[INVALID(hw)]"), std::string::npos);
+    EXPECT_NE(output.find("SQE_SEND_CNT[INVALID(hardware)]"), std::string::npos);
     EXPECT_EQ(output.find("SQE_SEND_CNT[222]"), std::string::npos);
     EXPECT_NE(output.find("MCM_DFX[40]"), std::string::npos);
 }
