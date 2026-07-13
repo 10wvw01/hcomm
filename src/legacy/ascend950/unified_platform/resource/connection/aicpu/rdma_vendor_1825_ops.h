@@ -198,8 +198,6 @@ public:
 
     HcclResult BuildDoorbell(u64 &dbAddr, u64 &dbValue) override
     {
-        HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 Build Doorbell start. ", __func__);
-
         Roce3DbEntry dbEntry;
         dbEntry.dw0.db_value        = 0;
         dbEntry.dw0.bs.r            = 0;
@@ -217,20 +215,18 @@ public:
         dbAddr  = sqContext_->dbHwVa;
         dbValue = dbEntry.dw0.db_value;
 
-        HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 Build Doorbell OK. ", __func__);
+        HCCL_INFO("[Rdma1825Ops::%s] SQ DB ready, qpn[%u], sqHead[%u], dbAddr[0x%llx], dbValue[0x%llx]",
+                   __func__, sqContext_->qpn, sqHead_, dbAddr, dbValue);
         return HCCL_SUCCESS;
     }
 
     HcclResult BuildCqDoorbell(u64 &dbAddr, u64 &dbValue) override
     {
-        HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 Build CqDoorbell start. ", __func__);
-
         if (cqDbFlush_) {
             dbAddr  = cqContext_->dbSwVa;
 
             const uint32_t dbValue32 = Htonl32(cqTail_ & ROCE_CQ_UPDATE_CI_MASK);
             dbValue = dbValue32;
-            HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 Build CqDoorbell dbValue32: %u, dbAddr 0x%llx, dbValue 0x%llx. ", __func__, dbValue32, dbAddr, dbValue);
 
             // Ring Cq Soft DB
             auto ret = memcpy_sp(reinterpret_cast<void *>(dbAddr), sizeof(uint32_t), &dbValue32, sizeof(uint32_t));
@@ -238,15 +234,15 @@ public:
                 THROW<InternalException>(
                     StringFormat("[Rdma1825Ops::%s] write soft Cq DB failed, ret = %d", __func__, ret));
             }
+            HCCL_INFO("[Rdma1825Ops::%s] CQ DB updated, cqTail[%u], dbAddr[0x%llx], dbValue[0x%llx]",
+                       __func__, cqTail_, dbAddr, dbValue);
         } else {
             dbAddr  = 0;
             dbValue = 0;
-            HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 No Need CqDoorbell Now. ", __func__);
         }
 
         cqDbFlush_ = false;
 
-        HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 Build CqDoorbell OK. ", __func__);
         return HCCL_SUCCESS;
     }
 
@@ -261,6 +257,8 @@ protected:
         CHK_RET(FillDataSeg(&wqe, params));
 
         CHK_RET(CommitWqe(&wqe, sizeof(Roce3WqeEntry)));
+        HCCL_INFO("[Rdma1825Ops::%s] WQE committed, qpn[%u], sqHead[%u], loc[0x%llx], rmt[0x%llx], size[%u]",
+                   __func__, sqContext_->qpn, sqHead_, loc.GetAddr(), rmt.GetAddr(), loc.GetSize());
         return HCCL_SUCCESS;
     }
 
@@ -274,6 +272,8 @@ protected:
         CHK_RET(FillDataSeg(&wqe, params));
 
         CHK_RET(CommitWqe(&wqe, sizeof(Roce3WqeEntry)));
+        HCCL_INFO("[Rdma1825Ops::%s] WQE committed, qpn[%u], sqHead[%u], loc[0x%llx], rmt[0x%llx], size[%u]",
+                   __func__, sqContext_->qpn, sqHead_, loc.GetAddr(), rmt.GetAddr(), loc.GetSize());
         return HCCL_SUCCESS;
     }
 
@@ -288,6 +288,10 @@ protected:
         CHK_RET(FillDataSeg(&wqe, params));
 
         CHK_RET(CommitWqe(&wqe, sizeof(Roce3WqeEntry)));
+        HCCL_INFO("[Rdma1825Ops::%s] WQE committed, qpn[%u], sqHead[%u], loc[0x%llx], rmt[0x%llx], size[%u], "
+                   "dataType[%u], reduceOp[%u]",
+                   __func__, sqContext_->qpn, sqHead_, loc.GetAddr(), rmt.GetAddr(), loc.GetSize(),
+                   static_cast<uint32_t>(dataType), static_cast<uint32_t>(reduceOp));
         return HCCL_SUCCESS;
     }
 
@@ -316,9 +320,7 @@ protected:
         while (pollNum < numEntries) {
             ret = PollOne(errList);
             if (ret != CQ_POLL_SUCCESS) {
-                if (ret == CQ_EMPTY) {
-                    HCCL_INFO("[Rdma1825Ops::%s][Poll cq] CQ empty.", __func__);
-                } else {
+                if (ret != CQ_EMPTY && ret != CQ_POLL_ERROR) {
                     HCCL_ERROR("[Rdma1825Ops::%s][Poll cq] Poll CQ error, ret: %d", __func__, ret);
                 }
                 break;
@@ -341,8 +343,6 @@ protected:
 private:
     HcclResult FillCtrlSeg(Roce3WqeEntry *wqe, const Roce3PostSendParams &params) const
     {
-        HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 FillCtrlSeg start", __func__);
-
         // 赋值本wqe的owner
         uint8_t owner       = (sqHead_ & (sqContext_->depth)) == 0 ? 0 : 1;
         wqe->ctrl.owner_sl  = (owner << ROCE_WQE_OWNERBIT_SHIFT) | ROCE_WQE_CTRL_VALUE;
@@ -359,14 +359,11 @@ private:
         // cl
         wqe->ctrl.cl_pi     = Htonl32(ROCE_WQE_CMP_TASK_LEN1 << ROCE_WQE_CMP_TASK_LEN_SHIFT);
 
-        HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 FillCtrlSeg OK", __func__);
         return HCCL_SUCCESS;
     }
 
     HcclResult FillTaskSeg(Roce3WqeEntry *wqe, const Roce3PostSendParams &params) const
     {
-        HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 FillTaskSeg start, loc size[%u], rmt size[%u]", __func__, params.loc.GetSize(), params.rmt.GetSize());
-
         // ----- Task Seg -----
         wqe->task.tskSeg.value      = 0;
         wqe->task.tskSeg.dw0.signal = !!((wqe->ctrl.df_tsl & (1U << ROCE_WQE_CQE_SIGNAL_SHIFT)) > 0);
@@ -382,14 +379,11 @@ private:
         wqe->task.rkey      = Htonl32(params.rmt.GetRkey());
         wqe->task.ulp       = Htonl32(params.loc.GetLkey() & 0xffff);
 
-        HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 FillTaskSeg OK", __func__);
         return HCCL_SUCCESS;
     }
 
     HcclResult FillReduceTaskSeg(Roce3WqeEntry *wqe, const Roce3PostSendParams &params, DataType dataType, ReduceOp reduceOp) const
     {
-        HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 FillReduceTaskSeg start", __func__);
-
         // Hcomm Type -> Roce3 Type
         uint32_t dataTypeIdx = static_cast<uint32_t>(dataType);
         if (dataTypeIdx >= sizeof(Roce3ReduceDataTypeMap) / sizeof(uint32_t)) {
@@ -420,20 +414,16 @@ private:
         // ----- Task Reduce Seg -----
         wqe->task.ulp = Htonl32(mptIndex | reduceOpInfo);
 
-        HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 FillReduceTaskSeg OK", __func__);
         return HCCL_SUCCESS;
     }
 
     HcclResult FillDataSeg(Roce3WqeEntry *wqe, const Roce3PostSendParams &params) const
     {
-        HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 FillDataSeg start, loc size[%u]", __func__, params.loc.GetSize());
-
         // ----- Data Seg -----
         wqe->data.bufAddr   = Htonll64(static_cast<uint64_t>(params.loc.GetAddr()));
         wqe->data.leKey     = Htonl32((params.loc.GetLkey() & (~ROCE_WQE_NEXT_SGE_INVALID)) | ROCE_WQE_NEXT_SGE_INVALID);  // 当前sge就是最后一个
         wqe->data.rLen      = Htonl32(params.loc.GetSize());
 
-        HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 FillDataSeg OK", __func__);
         return HCCL_SUCCESS;
     }
 
@@ -444,21 +434,22 @@ private:
             Roce3CqeEntry *rcqe = NULL;
             rcqe = Roce3GetOneCqe(cqHead_);
             if (rcqe == NULL) {
-                HCCL_INFO("[Rdma1825Ops::%s][Poll cq] CQ Is Empty, return CQ_EMPTY. ", __func__);
                 return CQ_EMPTY;
             }
 
             ++cqHead_;
 
             uint32_t syndrome = static_cast<uint32_t>(rcqe->syndrome);
+            uint32_t ownerIdQpn = static_cast<uint32_t>(rcqe->owner_id_qpn);
             uint32_t cqe_type = (rcqe->op_sr_wqebb >> ROCE_CQE_OPCODE_SHIFT) & ROCE_CQE_OPCODE_MASK;
             // 存在错误
             if (cqe_type == ROCE_CQE_ERR) {
-                const uint32_t ownerIdQpn = rcqe->owner_id_qpn;
                 const uint32_t cqeErrCode = (ownerIdQpn >> 20U) & 0xfU;
-                
-                HCCL_INFO("[Rdma1825Ops::%s][Poll cq] CQE error, syndrome[%u], cqeErrCode[%u], wqeCounter[%u]",
-                    __func__, syndrome, cqeErrCode, static_cast<uint32_t>(rcqe->wqe_counter));
+
+                HCCL_ERROR("[Rdma1825Ops::%s][Poll cq] CQE error, qpn[%u], syndrome[%u], cqeErrCode[%u], "
+                           "wqeCounter[%u]",
+                           __func__, ownerIdQpn & ROCE_CQE_QPN_MASK, syndrome, cqeErrCode,
+                           static_cast<uint32_t>(rcqe->wqe_counter));
 
                 // 后续优化为具体ErrorCode
                 int32_t ERROR_CODE = 1;
@@ -466,7 +457,10 @@ private:
                 return CQ_POLL_ERROR;
             }
 
-            HCCL_INFO("[Rdma1825Ops::%s][Poll cq] CQ Is OK, syndrome[%u], return CQ_POLL_SUCCESS. ", __func__, syndrome);
+            HCCL_INFO("[Rdma1825Ops::%s][Poll cq] CQE completed, cqHead[%u], qpn[%u], syndrome[%u], "
+                       "wqeCounter[%u]",
+                       __func__, cqHead_, ownerIdQpn & ROCE_CQE_QPN_MASK, syndrome,
+                       static_cast<uint32_t>(rcqe->wqe_counter));
             need_poll = false;
         }
 
@@ -493,12 +487,10 @@ private:
         // Cqe Details Parse
         uint32_t opSrWqebb = cqeReadback_.op_sr_wqebb;
         uint32_t ownerIdQpn = cqeReadback_.owner_id_qpn;
-        uint32_t cqeQpn = ownerIdQpn & ROCE_CQE_QPN_MASK;
-        HCCL_INFO("[Rdma1825Ops::%s][Poll cq] CQE qpn[%u], ownerIdQpn[0x%x], consIndex[%u], slot[%u].",
-            __func__, cqeQpn, ownerIdQpn, consIndex, cqeSlot);
         uint32_t cqeType = (opSrWqebb >> ROCE_CQE_OPCODE_SHIFT) & ROCE_CQE_OPCODE_MASK;
         if (cqeType == ROCE_CQE_INVALID) {
-            HCCL_INFO("[Rdma1825Ops::%s][Poll cq] Hcomm RDMA 1825 Get One Invalid CQE. ", __func__);
+            HCCL_INFO("[Rdma1825Ops::%s][Poll cq] CQE invalid, consIndex[%u], slot[%u]", __func__, consIndex,
+                       cqeSlot);
             return NULL;
         }
 
@@ -506,7 +498,9 @@ private:
         uint32_t calHwOwner = static_cast<uint32_t>((consIndex & cqDepthReal) == 0);
         uint32_t curCqeOwner = !((ownerIdQpn & (1U << ROCE_CQE_OWNERBIT_SHIFT)) == 0);
         if ((calHwOwner ^ curCqeOwner) == 0) {
-            HCCL_INFO("[Rdma1825Ops::%s][Poll cq] CQE owner not ready, calHwOwner[%u], curCqeOwner[%u].", __func__, calHwOwner, curCqeOwner);
+            HCCL_INFO("[Rdma1825Ops::%s][Poll cq] CQE owner not ready, consIndex[%u], slot[%u], "
+                       "calHwOwner[%u], curCqeOwner[%u]",
+                       __func__, consIndex, cqeSlot, calHwOwner, curCqeOwner);
             return NULL;
         }
 

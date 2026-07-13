@@ -305,7 +305,7 @@ void RoceTransportLiteImpl::Read(const RmaBufferLite &loc, const Buffer &rmt, co
     // Ring Doorbell
     BuildRdmaDbSendTask(stream, dbAddr, dbValue);
 
-    // 临时Poll Cq
+    // Poll Cq
     std::vector<int32_t> errList = {};
     connVec_[0]->PollCq(1, 5, errList, dbAddr, dbValue);
 }
@@ -338,6 +338,10 @@ void RoceTransportLiteImpl::WriteReduce(const RmaBufferLite &loc, const Buffer &
 
     // Ring Doorbell
     BuildRdmaDbSendTask(stream, dbAddr, dbValue);
+
+    // Poll Cq
+    std::vector<int32_t> errList = {};
+    connVec_[0]->PollCq(1, 5, errList, dbAddr, dbValue);
 }
 
 void RoceTransportLiteImpl::WriteWithNotify(const RmaBufferLite &loc, const Buffer &rmt, const WithNotifyIn &withNotify, const StreamLite &stream)
@@ -353,6 +357,10 @@ void RoceTransportLiteImpl::WriteWithNotify(const RmaBufferLite &loc, const Buff
 
     // Ring Doorbell
     BuildRdmaDbSendTask(stream, dbAddr, dbValue);
+
+    // Poll Cq
+    std::vector<int32_t> errList = {};
+    connVec_[0]->PollCq(2, 5, errList, dbAddr, dbValue);
 }
 
 void RoceTransportLiteImpl::WriteReduceWithNotify(const RmaBufferLite &loc, const Buffer &rmt, const ReduceIn &reduceIn,
@@ -370,6 +378,10 @@ void RoceTransportLiteImpl::WriteReduceWithNotify(const RmaBufferLite &loc, cons
 
     // Ring Doorbell
     BuildRdmaDbSendTask(stream, dbAddr, dbValue);
+
+    // Poll Cq
+    std::vector<int32_t> errList = {};
+    connVec_[0]->PollCq(2, 5, errList, dbAddr, dbValue);
 }
 
 HcclResult RoceTransportLiteImpl::Fence()
@@ -404,12 +416,6 @@ HcclResult RoceTransportLiteImpl::PollCq(int32_t numEntries, int32_t timeOut, st
 
     // Poll numEntries个Cqe, 返回异常的status, 同时返回cq的db
     ret = connVec_[0]->PollCq(numEntries, timeOut, errList, dbAddr, cqDbValue);
-
-    // 如果返回dbAddr为0, 代表本次无需敲cq DB
-    if (dbAddr != 0) {
-        // Ring CQ Doorbell
-        BuildRdmaDbSendTask(stream, dbAddr, cqDbValue);
-    }
 
     return ret;
 }
