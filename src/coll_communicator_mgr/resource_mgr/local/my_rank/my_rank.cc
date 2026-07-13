@@ -85,6 +85,8 @@ inline std::string GetCommProtocolEnumStr(CommProtocol protocol)
 
 } // namespace MyRankUtils
 
+extern uint32_t gGetSocketCallCount;
+
 namespace hccl {
 
 constexpr uint32_t UNREUSE_CHANNEL_IDX = 0xFFFFFFFF;
@@ -618,6 +620,7 @@ HcclResult MyRank::BatchConnectChannels(const HcclChannelDesc* channelDescs, Cha
     std::vector<int32_t> statusVec(channelNum, 0);
     int32_t* statusList = statusVec.data();
     uint32_t retryCount = 0;
+    gGetSocketCallCount = 0;
     while (true) {
         HcclResult ret =  hcomm::ChannelProcess::ChannelGetStatus(channelHandles, channelNum, statusList);
 
@@ -726,6 +729,10 @@ HcclResult MyRank::CreateChannels(CommEngine engine, const std::string &commTag,
         HCCL_RUN_INFO("[MyRank][CreateChannels] CreateChannels Time Elapsed [%llu]us, channelNum [%u], "
             "(BatchCreateSockets[%llu]us, BatchCreateChannels[%llu]us, BatchConnectChannels[%llu]us)",
             duration, channelNum, durationSockets, durationCreate, durationConnect);
+        if (channelNum > 0 && gGetSocketCallCount > 0) {
+            HCCL_RUN_INFO("[MyRank][CreateChannels] avgQueryCount[%u] = totalCalls[%u] / channelNum[%u]",
+                (gGetSocketCallCount - channelNum) / channelNum, gGetSocketCallCount, channelNum);
+        }
     }
 
     // 借用hcommDescs.socket，完成一致性校验必要的数据交换

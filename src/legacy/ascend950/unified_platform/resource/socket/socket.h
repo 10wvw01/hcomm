@@ -16,6 +16,8 @@
 #include "socket_config.h"
 #include "orion_adapter_hccp.h"
 
+extern uint32_t gGetSocketCallCount;
+
 namespace Hccl {
 
 MAKE_ENUM(SocketStatus, INIT, LISTEN_STARTING, LISTENING, CONNECT_STARTING, CONNECTING, SENDING, RECVING, OK, TIMEOUT)
