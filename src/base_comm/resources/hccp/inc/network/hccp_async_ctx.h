@@ -144,7 +144,7 @@ HCCP_ATTRI_VISI_DEF int RaGetTpInfoListAsync(void *ctxHandle, struct GetTpCfg *c
  * @param ctx_handle [IN] ctx handle
  * @param ip [IN] ip array, see struct IpInfo
  * @param eid [IN/OUT] eid array, see union HccpEid
- * @param num [IN/OUT] num of ip and eid array, max num is GET_EID_BY_IP_MAX_NUM
+ * @param num [IN/OUT] num of ip and eid array, max num is HCCP_EID_IP_QUERY_MAX_NUM
  * @param req_handle [OUT] async request handle
  * @see ra_get_async_req_result
  * @see ra_ctx_init
@@ -152,6 +152,22 @@ HCCP_ATTRI_VISI_DEF int RaGetTpInfoListAsync(void *ctxHandle, struct GetTpCfg *c
  * @retval #non-zero Failure
 */
 HCCP_ATTRI_VISI_DEF int RaGetEidByIpAsync(void *ctxHandle, struct IpInfo ip[], union HccpEid eid[],
+    unsigned int *num, void **reqHandle);
+
+/**
+ * @ingroup libudma
+ * @brief get corresponding ip by eid async
+ * @param ctx_handle [IN] ctx handle
+ * @param eid [IN] eid array, see union HccpEid
+ * @param ip [IN/OUT] ip array, see struct IpInfo
+ * @param num [IN/OUT] num of ip and eid array, max num is HCCP_EID_IP_QUERY_MAX_NUM
+ * @param req_handle [OUT] async request handle
+ * @see ra_get_async_req_result
+ * @see ra_ctx_init
+ * @retval #zero Success
+ * @retval #non-zero Failure
+*/
+HCCP_ATTRI_VISI_DEF int RaGetIpByEidAsync(void *ctxHandle, union HccpEid eid[], struct IpInfo ip[],
     unsigned int *num, void **reqHandle);
 
 /**
