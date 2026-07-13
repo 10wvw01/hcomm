@@ -33,6 +33,7 @@
 #define MAX_GROUP_CNT 16
 #define MAX_HCA_COUNT 64
 #define MAX_NAME_LEN 64
+#define MAX_IP_STR_LEN 48
 
 /* ───────── 业务结构 ───────── */
 typedef struct {
@@ -332,9 +333,12 @@ static bool IsNicAffinedToNpu(int npuId, unsigned int nicIdx,
     return false;
 }
 
-/* ─── 轮询匹配 ─── */
+/* ─── 轮询分发全量 NPU 的 RoCE IP ─── */
 
-static int RoundRobinMatch(int phyId, const XmlInfo *info, char *outNicName, size_t outLen)
+static int DispatchIpsRoundRobin(int phyId, const XmlInfo *info,
+                            const bool *nicValid,
+                            const char nicIps[][MAX_IP_STR_LEN],
+                            char *outIp, size_t outLen)
 {
     if (phyId < 0) {
         return -1;
@@ -350,15 +354,18 @@ static int RoundRobinMatch(int phyId, const XmlInfo *info, char *outNicName, siz
     const AffinityGroup *groups = info->groups;
     unsigned int groupCount = info->groupCount;
 
-    char assignment[MAX_NPU_COUNT][MAX_NAME_LEN];
+    char assignment[MAX_NPU_COUNT][MAX_IP_STR_LEN];
     (void)memset_s(assignment, sizeof(assignment), 0, sizeof(assignment));
 
     unsigned int cur = 0;
     for (int npuId = 0; npuId < npuCount; npuId++) {
         for (unsigned int j = cur; j < cur + nicCount; j++) {
             unsigned int nicIdx = j % nicCount;
+            if (!nicValid[nicIdx]) {
+                continue;
+            }
             if (IsNicAffinedToNpu(npuId, nicIdx, groups, groupCount)) {
-                (void)strcpy_s(assignment[npuId], sizeof(assignment[0]), info->nicNames[nicIdx]);
+                (void)strcpy_s(assignment[npuId], sizeof(assignment[0]), nicIps[nicIdx]);
                 cur = (j + 1) % nicCount;
                 break;
             }
@@ -366,7 +373,7 @@ static int RoundRobinMatch(int phyId, const XmlInfo *info, char *outNicName, siz
     }
 
     if (phyId < (int)MAX_NPU_COUNT && assignment[phyId][0] != '\0') {
-        return strcpy_s(outNicName, outLen, assignment[phyId]);
+        return strcpy_s(outIp, outLen, assignment[phyId]);
     }
     return -1;
 }
@@ -436,6 +443,20 @@ static int NameToIp(const char *name, char *ip, size_t ipLen)
     return HcaToIp(name, ip, ipLen);
 }
 
+/* ─── 预解析全部 NIC 的 IP → 调用轮询分发 → 直接出 IP ─── */
+
+static int AllocNpuRoceIp(int npuId, const XmlInfo *info, char *ip, size_t ipLen)
+{
+    char nicIps[MAX_HCA_COUNT][MAX_IP_STR_LEN] = {{0}};
+    bool nicValid[MAX_HCA_COUNT] = {false};
+    for (unsigned int i = 0; i < info->nicCount; i++) {
+        if (NameToIp(info->nicNames[i], nicIps[i], sizeof(nicIps[i])) == 0) {
+            nicValid[i] = true;
+        }
+    }
+    return DispatchIpsRoundRobin(npuId, info, nicValid, nicIps, ip, ipLen);
+}
+
 /* ─── 对外接口 ─── */
 
 int GetRoceIpFromXml(int npuId, char *ip, size_t ipLen)
@@ -451,12 +472,5 @@ int GetRoceIpFromXml(int npuId, char *ip, size_t ipLen)
     if (info.nicCount == 0) {
         return -1;
     }
-    char nicName[MAX_NAME_LEN] = {0};
-    if (RoundRobinMatch(npuId, &info, nicName, sizeof(nicName)) != 0) {
-        return -1;
-    }
-    if (NameToIp(nicName, ip, ipLen) != 0) {
-        return -1;
-    }
-    return 0;
+    return AllocNpuRoceIp(npuId, &info, ip, ipLen);
 }
