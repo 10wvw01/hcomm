@@ -21,6 +21,7 @@
 #include "ccu_instance_mgr.h"
 #undef private
 
+#include "ccu/ccu_res.h"
 #include "hccl/hccl_ccu_res.h"
 
 using namespace hccl;
@@ -81,6 +82,27 @@ TEST_F(HcclCommAssignCcuInsTest,
 
     EXPECT_EQ(ret, HCCL_SUCCESS);
     EXPECT_EQ(myRank_->GetCcuInstance(), insHandle);
+}
+
+TEST_F(HcclCommAssignCcuInsTest,
+    Ut_HcclCommAssignCcuIns_When_AssignSuccessAndCommDestroyed_Expect_DestroyCcuInstanceOnce)
+{
+    constexpr CcuInsHandle insHandle = validInsHandle_;
+    HcclComm comm = BuildComm(true, true, true, 0);
+    std::weak_ptr<MyRank> myRankWeak = myRank_;
+    MockCcuInstanceFound();
+    MOCKER(HcommCcuInsDestroy)
+        .expects(once())
+        .with(insHandle)
+        .will(returnValue(CcuResult::CCU_SUCCESS));
+
+    HcclResult ret = HcclCommAssignCcuIns(comm, insHandle);
+
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(myRank_->GetCcuInstance(), insHandle);
+    myRank_.reset();
+    comm_.reset();
+    EXPECT_TRUE(myRankWeak.expired());
 }
 
 TEST_F(HcclCommAssignCcuInsTest,
@@ -181,17 +203,16 @@ TEST_F(HcclCommAssignCcuInsTest,
 TEST_F(HcclCommAssignCcuInsTest,
     Ut_HcclCommAssignCcuIns_When_InternalExceptionOccurs_Expect_ReturnIsHCCL_E_INTERNAL)
 {
-    constexpr CcuInsHandle oldInsHandle = validInsHandle_;
-    constexpr CcuInsHandle newInsHandle = 200;
-    HcclComm comm = BuildComm(true, true, true, oldInsHandle);
+    constexpr CcuInsHandle insHandle = validInsHandle_;
+    HcclComm comm = BuildComm(true, true, true, 0);
 
     MOCKER_CPP(&CcuInstanceMgr::Get)
-        .stubs()
-        .with(newInsHandle)
+        .expects(once())
+        .with(insHandle)
         .will(throws(std::logic_error("test exception")));
 
-    HcclResult ret = HcclCommAssignCcuIns(comm, newInsHandle);
+    HcclResult ret = HcclCommAssignCcuIns(comm, insHandle);
 
     EXPECT_EQ(ret, HCCL_E_INTERNAL);
-    EXPECT_EQ(myRank_->GetCcuInstance(), oldInsHandle);
+    EXPECT_EQ(myRank_->GetCcuInstance(), 0);
 }
