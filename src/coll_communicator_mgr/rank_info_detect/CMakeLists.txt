@@ -16,7 +16,6 @@ set(rootinfo_detect_sources
     rank_info_dispatcher.cc
     socket_agent.cc
     whitelist.cc
-    preempt_port_manager.cc
 )
 
 set(rootinfo_detect_include_dirs

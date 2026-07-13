@@ -124,8 +124,6 @@ set(orion_list
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/resource/stream/stream.cc
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/resource/task/task.cc
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/interface/rank_graph_interface.cc
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/topo/new_topo_builder/rank_graph/rank_graph.cc
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/topo/new_topo_builder/rank_graph/net_instance.cc
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/topo/virtual_topo.cc
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/env_config/base_config.cc
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/env_config/env_config.cc
