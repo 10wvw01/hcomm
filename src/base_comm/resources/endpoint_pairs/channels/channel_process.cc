@@ -365,35 +365,6 @@ static HcclResult LaunchKernel(const HcclChannelUrmaRes &channelParam, aclrtBinH
     return LaunchKernelDeviceParam(channelParam, binHandle, kernelName);
 }
 
-HcclResult TryFillCtxList(ChannelHandle *hostChannelHandles, u32 listNum,
-    const hccl::DeviceMem &deviceChannelList, void *&outCtxList, bool &isCtxMode)
-{
-    auto *firstCh = reinterpret_cast<Channel *>(hostChannelHandles[0]);
-    CHK_PTR_NULL(firstCh);
-    auto *firstHelper = firstCh->GetAicpuTsHelper();
-    CHK_PTR_NULL(firstHelper);
-    isCtxMode = (firstHelper->GetCtxPtr() != nullptr);
-    if (!isCtxMode) {
-        return HCCL_SUCCESS;
-    }
-    std::vector<void*> ctxVec(listNum);
-    for (u32 i = 0; i < listNum; i++) {
-        auto *ch = reinterpret_cast<Channel *>(hostChannelHandles[i]);
-        CHK_PTR_NULL(ch);
-        auto *helper = ch->GetAicpuTsHelper();
-        ctxVec[i] = helper ? helper->GetCtxPtr() : nullptr;
-    }
-    HcclResult ret = hrtMemSyncCopy(deviceChannelList.ptr(), listNum * sizeof(void *),
-        ctxVec.data(), listNum * sizeof(void *),
-        HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE);
-    if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[TryFillCtxList] hrtMemSyncCopy failed, ret[%d]", ret);
-        return ret;
-    }
-    outCtxList = deviceChannelList.ptr();
-    return HCCL_SUCCESS;
-}
-
 HcclResult ChannelProcess::LaunchChannelKernelCommon(ChannelHandle *channelHandles, ChannelHandle *hostChannelHandles,
     HcommChannelDesc* hcommDesc, uint32_t listNum, const std::string &commTag, aclrtBinHandle binHandle,
     const std::string &kernelName, bool needProfiling)
@@ -464,7 +435,7 @@ HcclResult ChannelProcess::LaunchChannelKernelCommon(ChannelHandle *channelHandl
 
     // ctx模式：检测channel是否预分配了ctx，复用deviceChannelList填ctx指针，跳过D2H
     bool isCtxMode = false;
-    CHK_RET(TryFillCtxList(hostChannelHandles, listNum, deviceChannelList, channelParam.ctxList, isCtxMode));
+    CHK_RET(AicpuTsChannelHelper::TryFillCtxList(hostChannelHandles, listNum, deviceChannelList, channelParam.ctxList, isCtxMode));
 
     // profiling信息
     hccl::DeviceMem remoteRankList = hccl::DeviceMem::alloc(listNum * sizeof(u32));
@@ -594,7 +565,7 @@ HcclResult ChannelProcess::LaunchCommonChannelKernel(ChannelHandle *channelHandl
 
     // ctx模式：检测channel是否预分配了ctx，复用deviceChannelList填ctx指针，跳过D2H
     bool isCtxMode = false;
-    CHK_RET(TryFillCtxList(hostChannelHandles, listNum, deviceChannelList, channelParam.ctxList, isCtxMode));
+    CHK_RET(AicpuTsChannelHelper::TryFillCtxList(hostChannelHandles, listNum, deviceChannelList, channelParam.ctxList, isCtxMode));
 
     CHK_RET(LaunchKernelDeviceParam(channelParam, binHandle, "RunAicpuChannelInitV3"));
 
