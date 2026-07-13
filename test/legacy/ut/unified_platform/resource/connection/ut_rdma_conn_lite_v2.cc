@@ -32,6 +32,7 @@ static std::vector<char> BuildSqUniqueId(const RdmaSqContextLite &sqCtx)
     bs << sqCtx.dbSwVa;
     bs << sqCtx.sl;
     bs << sqCtx.mtuShift;
+    bs << sqCtx.vendorPrivInfo;
     std::vector<char> result;
     bs.Dump(result);
     return result;
@@ -81,6 +82,7 @@ static RdmaSqContextLite MakeDefaultSqContext()
     sq.dbHwVa = 0x30000;
     sq.dbSwVa = 0x70000;
     sq.mtuShift = 3;
+    sq.vendorPrivInfo = 0x7;
     return sq;
 }
 
@@ -176,6 +178,7 @@ TEST_F(RdmaConnLiteV2Test, Ut_When_SqContext_Expect_Valid)
     EXPECT_EQ(connLite.sqContext.dbHwVa, sqCtx_.dbHwVa);
     EXPECT_EQ(connLite.sqContext.dbSwVa, sqCtx_.dbSwVa);
     EXPECT_EQ(connLite.sqContext.mtuShift, sqCtx_.mtuShift);
+    EXPECT_EQ(connLite.sqContext.vendorPrivInfo, sqCtx_.vendorPrivInfo);
 
     std::cout << "End Ut_When_SqContext_Expect_Valid" << std::endl;
 }
@@ -224,6 +227,7 @@ TEST_F(RdmaConnLiteV2Test, Ut_When_LargeValues_Expect_Correct)
     sqMax.dbHwVa = UINT64_MAX;
     sqMax.dbSwVa = UINT64_MAX;
     sqMax.mtuShift = UINT8_MAX;
+    sqMax.vendorPrivInfo = UINT64_MAX;
 
     RdmaCqContextLite cqMax{};
     cqMax.cqn = UINT32_MAX;
