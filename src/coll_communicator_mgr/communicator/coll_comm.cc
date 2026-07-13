@@ -17,10 +17,7 @@
 #include "symmetric_memory/symmetric_memory.h"
 
 #include <cstdint>
-#include <cstdio>
 #include <exception>
-#include <sys/syscall.h>
-#include <unistd.h>
 #include "group_schedule_mgr.h"
 #include "launch_aicpu.h"
 #include "launch_device.h"
@@ -46,11 +43,6 @@ CollComm::CollComm(void * comm, uint32_t rankId, const std::string &commName, co
 
 CollComm::~CollComm()
 {
-    std::printf("CollComm::~ enter tid[%ld] this[%p] comm[%p] rankGraph[%p] rankGraphOwner[%p] myRank[%p] "
-        "fullMode[%d]\n",
-        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), comm_, static_cast<void *>(rankgraph_),
-        static_cast<void *>(rankGraphOwner_.get()), static_cast<void *>(myRank_.get()), IsFullMode());
-    std::fflush(stdout);
     if (!IsFullMode()) { // SimpleMode是简化版collComm，只初始化了myrank、rankgraph未初始化以下资源，不需要析构处理
         return;
     }
@@ -72,26 +64,9 @@ CollComm::~CollComm()
     }
     (void)DestroyAicpuComm();
 
-    std::printf("CollComm::~ reset-myRank-begin tid[%ld] this[%p] rankGraph[%p] myRank[%p]\n",
-        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), static_cast<void *>(rankgraph_),
-        static_cast<void *>(myRank_.get()));
-    std::fflush(stdout);
     myRank_.reset();
-    std::printf("CollComm::~ reset-myRank-end tid[%ld] this[%p] rankGraph[%p] myRank[%p]\n",
-        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), static_cast<void *>(rankgraph_),
-        static_cast<void *>(myRank_.get()));
-    std::fflush(stdout);
-
-    std::printf("CollComm::~ reset-rankGraphOwner-begin tid[%ld] this[%p] rankGraph[%p] owner[%p]\n",
-        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), static_cast<void *>(rankgraph_),
-        static_cast<void *>(rankGraphOwner_.get()));
-    std::fflush(stdout);
     rankgraph_ = nullptr;
     rankGraphOwner_.reset();
-    std::printf("CollComm::~ reset-rankGraphOwner-end tid[%ld] this[%p] rankGraph[%p] owner[%p]\n",
-        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), static_cast<void *>(rankgraph_),
-        static_cast<void *>(rankGraphOwner_.get()));
-    std::fflush(stdout);
 }
 
 HcclResult CollComm::ValidateConfig(const HcclCommConfig *config)
@@ -193,10 +168,6 @@ HcclResult CollComm::InitFullMode(void* rankGraph, aclrtBinHandle binHandle, Hcc
     CHK_RET(DlHalFunction::GetInstance().DlHalFunctionInit());
     rankGraphOwner_ = std::make_unique<RankGraphV2>(rankGraph);
     rankgraph_ = rankGraphOwner_.get();
-    std::printf("CollComm::InitFullMode rankGraphOwner tid[%ld] this[%p] rawRankGraph[%p] rankGraph[%p] owner[%p]\n",
-        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), rankGraph,
-        static_cast<void *>(rankgraph_), static_cast<void *>(rankGraphOwner_.get()));
-    std::fflush(stdout);
     uint32_t rankNum = 0;
     CHK_PTR_NULL(rankgraph_);
     CHK_RET(rankgraph_->GetRankSize(&rankNum));
