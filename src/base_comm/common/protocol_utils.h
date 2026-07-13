@@ -23,8 +23,7 @@ inline const std::unordered_map<CommProtocol, std::string>& GetCommProtocolStrMa
         {COMM_PROTOCOL_ROCE, "ROCE"},         {COMM_PROTOCOL_PCIE, "PCIE"},
         {COMM_PROTOCOL_SIO, "SIO"},           {COMM_PROTOCOL_UBC_CTP, "UBC_CTP"},
         {COMM_PROTOCOL_UBC_TP, "UBC_TP"},     {COMM_PROTOCOL_UB_MEM, "UB_MEM"},
-        {COMM_PROTOCOL_UBOE, "UBOE"},         {COMM_PROTOCOL_HCCS_ONLY, "HCCS_ONLY"},
-        {COMM_PROTOCOL_UBG, "UBG"}
+        {COMM_PROTOCOL_UBOE, "UBOE"},         {COMM_PROTOCOL_HCCS_ONLY, "HCCS_ONLY"}
     };
     return COMM_PROTOCOL_STR_MAP;
 }
