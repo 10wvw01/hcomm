@@ -82,7 +82,7 @@ HcclResult Channel::CreateChannel(
                 uniqueChannelPtr.reset(
                     new (std::nothrow) AicpuTsHccsChannel(endpointHandle, channelDesc));
             } else {
-                HCCL_ERROR("[Channel][%s] invalid protocol for engine %s, protocol=%d",
+                HCCL_ERROR("[Channel][%s] invalid protocol for engine[%s], protocol[%s]",
                     __func__, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), channelDesc.remoteEndpoint.protocol);
                 return HCCL_E_NOT_SUPPORT;
             }
