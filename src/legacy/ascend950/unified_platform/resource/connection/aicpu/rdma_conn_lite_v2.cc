@@ -27,6 +27,7 @@ void RdmaConnLiteV2::ParseSqContext(std::vector<char>& data)
     binaryStream >> sqContext.dbSwVa;
     binaryStream >> sqContext.sl;
     binaryStream >> sqContext.mtuShift;
+    binaryStream >> sqContext.vendorPrivInfo;
 }
 
 void RdmaConnLiteV2::ParseCqContext(std::vector<char>& data)
@@ -68,10 +69,10 @@ std::string RdmaConnLiteV2::Describe()
 {
     return StringFormat(
         "RdmaConnLiteV2[QPN=%u, SQ_VA=0x%llx, WQE_SIZE=%u, SQ_DEPTH=%u, SQ_HEAD_ADDR=0x%llx, SQ_TAIL_ADDR=0x%llx, "
-        "SL=%u, DB_HW_VA=0x%llx, DB_SW_VA=0x%llx, MTU_SHIFT=%u, CQN=%u, CQ_VA=0x%llx, CQE_SIZE=%u, CQ_DEPTH=%u, "
+        "SL=%u, DB_HW_VA=0x%llx, DB_SW_VA=0x%llx, MTU_SHIFT=%u, VENDOR_PRIV_INFO=0x%llx, CQN=%u, CQ_VA=0x%llx, CQE_SIZE=%u, CQ_DEPTH=%u, "
         "CQ_HEAD_ADDR=0x%llx, CQ_TAIL_ADDR=0x%llx, DB_HW_VA=0x%llx, DB_SW_VA=0x%llx]",
         sqContext.qpn, sqContext.sqVa, sqContext.wqeSize, sqContext.depth, sqContext.headAddr, sqContext.tailAddr,
-        sqContext.sl, sqContext.dbHwVa, sqContext.dbSwVa, sqContext.mtuShift,
+        sqContext.sl, sqContext.dbHwVa, sqContext.dbSwVa, sqContext.mtuShift, sqContext.vendorPrivInfo,
         cqContext.cqn, cqContext.cqVa, cqContext.cqeSize, cqContext.cqDepth,
         cqContext.headAddr, cqContext.tailAddr, cqContext.dbHwVa, cqContext.dbSwVa
     );
