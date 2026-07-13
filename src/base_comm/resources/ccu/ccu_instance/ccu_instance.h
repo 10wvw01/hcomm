@@ -32,8 +32,8 @@ public:
     CcuResult Init();
     // 基于资源描述符数组初始化（新接口路径，资源数量由 resDesc 驱动）
     CcuResult InitByResDescs(const CcuResDesc *descs[], uint32_t descNum);
-    // 基于指定 ioDie 上的默认资源初始化（用全部资源创建实例的路径）
-    CcuResult InitByDieIds(const uint32_t dieIds[], uint32_t dieNum);
+    // 用全部资源初始化（不管入参 dieIds/dieNum，直接申请两个 die 的全部资源）
+    CcuResult InitByAllRes();
     CcuResult Reset();
     CcuResPack *GetResPack();
     CcuResult SaveKernel(const CcuKernelHandle kernelHandle);
@@ -44,11 +44,6 @@ public:
     CcuResult EndRegister();
     void AbortRegister();
 
-    // 通信域绑定引用计数：>0 表示已被通信域绑定，由通信域管理实例生命周期
-    void IncBindRef() { bindRefCount_++; }
-    uint32_t DecBindRef() { return (bindRefCount_ > 0) ? --bindRefCount_ : 0; }
-    uint32_t GetBindRef() const { return bindRefCount_; }
-
 private:
     enum class RegisterState { IDLE, REGISTERING, REGISTER_ABORTED };
     RegisterState registerState_{RegisterState::IDLE};
@@ -58,7 +53,6 @@ private:
     std::unique_ptr<CcuResPack> resPack_{};
     std::vector<CcuKernelHandle> kernelHandles_{};
     std::vector<CcuKernelHandle> untranslatedKernelHandles_{};
-    uint32_t bindRefCount_{0}; // 当前绑定了该实例的通信域数量
 };
 
 } // namespace hcomm

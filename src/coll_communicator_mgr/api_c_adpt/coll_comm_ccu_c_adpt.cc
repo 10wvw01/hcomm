@@ -105,15 +105,14 @@ HcclResult HcclCommAssignCcuIns(HcclComm comm, CcuInsHandle insHandle)
     }
 
     const auto devLogicId = collComm->GetDeviceLogicId();
-    // 用 IncBindRef 原子完成存在性校验与绑定计数 +1，避免 Assign 与 Destroy 之间 TOCTOU
-    auto ccuRet = hcomm::CcuInstanceMgr::GetInstance(devLogicId).IncBindRef(insHandle);
-    if (ccuRet != CcuResult::CCU_SUCCESS) {
-        HCCL_ERROR("[%s] failed, commId[%s] ccu instance[%llu] IncBindRef failed[%d].",
-            __func__, commId.c_str(), insHandle, ccuRet);
-        return (ccuRet == CcuResult::CCU_E_NOT_FOUND) ? HcclResult::HCCL_E_NOT_FOUND
-                                                      : HcclResult::HCCL_E_INTERNAL;
+    auto *ccuIns = hcomm::CcuInstanceMgr::GetInstance(devLogicId).Get(insHandle);
+    if (ccuIns == nullptr) {
+        HCCL_ERROR("[%s] failed, commId[%s] ccu instance[%llu] is not found.",
+            __func__, commId.c_str(), insHandle);
+        return HcclResult::HCCL_E_NOT_FOUND;
     }
 
+    // 使用约定：一个 ccuInsHandle 至多绑定给一个通信域，调用方不得为不同通信域绑定相同句柄。
     myRank->SetCcuInstance(insHandle);
     HCCL_INFO("[%s] success, commId[%s] ccu instance[%llu], take time [%lld]us.",
         __func__, commId.c_str(), insHandle, DURATION_US(TIME_NOW() - startut));

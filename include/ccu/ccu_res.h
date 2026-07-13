@@ -72,9 +72,9 @@ extern CcuResult HcommCcuInsCreate(
     const HcommCcuResDescHandle *resDescs, uint32_t resDescNum, CcuInsHandle *ccuInsHandle);
 
 /**
- * @brief 使用指定 ioDie 上的默认资源创建 CCU 实例。
- * @param[in] dieIds ioDie ID 数组。
- * @param[in] dieNum ioDie 数量。
+ * @brief 使用两个 ioDie 上的全部资源创建 CCU 实例。
+ * @param[in] dieIds ioDie ID 数组（保留入参，当前实现忽略，直接申请两个 die 的全部资源）。
+ * @param[in] dieNum ioDie 数量（保留入参，当前实现忽略）。
  * @param[out] ccuInsHandle 创建成功后返回的 CCU 实例句柄，不可为 nullptr。
  * @return CcuResult。
  */
