@@ -66,6 +66,17 @@ static HcclResult HccpRaTlvRequest(const TlvHandle tlvHandle,
     return HcclResult::HCCL_SUCCESS;
 }
 
+static void PrintCcuMissionStatus(int32_t devLogicId)
+{
+    uint16_t status = 0;
+    for (uint8_t dieId = 0; devId < CCU_MAX_IODIE_NUM; devId++) {
+        for (uint8_t missionId = 0; missionId < CCU_MAX_MISSION_NUM; missionId++) {
+            status = Hccl::CcuErrorHandler::GetCcuMissionContext(devLogicId, dieId, missionId).GetStatus();
+            HCCL_RUN_INFO("Init devLogicId_[%d], dieId[%d], missionId[%d], status[%d]", devLogicId_, dieId, missionId, status);
+        }
+    }
+}
+
 CcuResult CcuDrvHandle::Init()
 {
     HCCL_RUN_INFO("[CcuDrvHandle][%s], deviceLogicId: %d", __func__, devLogicId_);
@@ -108,7 +119,7 @@ CcuResult CcuDrvHandle::Init()
      * CCU_CHK_RET(CcuResBatchAllocator::GetInstance(devLogicId_).Init());
      */
     CCU_CHK_RET(CcuKernelMgr::GetInstance(devLogicId_).Init());
-
+    PrintCcuMissionStatus(devLogicId_);
     return CcuResult::CCU_SUCCESS;
 }
 
