@@ -192,6 +192,8 @@ HcclResult ChannelProcess::ChannelGetStatus(const ChannelHandle *channelList, ui
         statusList[i] = status;
     }
     if (readyCount + failCount < listNum) {
+        HCCL_WARNING("[RELAY-DBG][%s] AGAIN, readyCount[%u], failCount[%u], listNum[%u]",
+            __func__, readyCount, failCount, listNum);
         return HCCL_E_AGAIN;
     }
     if (readyCount != listNum) {

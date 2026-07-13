@@ -381,6 +381,9 @@ HcclResult AivUrmaChannel::BuildSocket()
     EXCEPTION_CATCH(socketConfigHolder_ = std::make_unique<Hccl::SocketConfig>(linkData, socketTag, noRankId),
         return HCCL_E_PTR);
     socketConfig_ = socketConfigHolder_.get();
+    HCCL_WARNING("[RELAY-DBG][BuildSocket] devPhyId[%u] tag[%s] role[%d] hccpTag[%s] linkData[%s]",
+        devicePhyId_, socketTag.c_str(), static_cast<int>(socketConfigHolder_->GetRole()),
+        socketConfigHolder_->GetHccpTag().c_str(), linkData.Describe().c_str());
     CHK_RET(SocketMgr::GetInstance(devicePhyId_).GetSocket(*socketConfigHolder_, socket_));
 
     return HCCL_SUCCESS;

@@ -358,8 +358,12 @@ Socket *SocketManager::GetConnectedSocket(const SocketConfig &socketConfig) cons
     HCCL_INFO("[SocketManager::%s] Get connected socket for tag %s.", __func__, socketConfig.tag.c_str());
     auto res = connectedSocketMap.find(socketConfig);
     if (res != connectedSocketMap.end()) {
+        HCCL_WARNING("[RELAY-DBG][GetConnectedSocket] HIT reuse hccpTag[%s] mapSize[%zu]",
+            socketConfig.GetHccpTag().c_str(), connectedSocketMap.size());
         return res->second.get();
     }
+    HCCL_WARNING("[RELAY-DBG][GetConnectedSocket] MISS new hccpTag[%s] mapSize[%zu]",
+        socketConfig.GetHccpTag().c_str(), connectedSocketMap.size());
 
     return nullptr;
 }
