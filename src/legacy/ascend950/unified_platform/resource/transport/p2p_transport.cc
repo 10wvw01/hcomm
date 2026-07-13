@@ -17,8 +17,6 @@
 #include "exchange_ipc_buffer_dto.h"
 #include "user_remote_mem_getter.h"
 
-extern thread_local int64_t gUsefulWorkTimeNs;
-
 namespace Hccl {
 
 P2PTransport::P2PTransport(CommonLocRes &commonLocRes, Attribution &attr, const LinkData &linkData,
@@ -141,7 +139,6 @@ TransportStatus P2PTransport::GetStatus()
         return baseStatus;
     }
 
-    auto usefulStart = std::chrono::steady_clock::now();
     switch (p2pStatus) {
         case P2PStatus::INIT:
             p2pStatus = P2PStatus::SOCKET_OK;
@@ -170,8 +167,6 @@ TransportStatus P2PTransport::GetStatus()
         default:
             break;
     }
-    gUsefulWorkTimeNs += std::chrono::duration_cast<std::chrono::nanoseconds>(
-        std::chrono::steady_clock::now() - usefulStart).count();
     HCCL_INFO("%s, baseStatus=%s, p2pStatus = %s", GetLinkDescInfo().c_str(), baseStatus.Describe().c_str(),
                p2pStatus.Describe().c_str());
     return baseStatus;

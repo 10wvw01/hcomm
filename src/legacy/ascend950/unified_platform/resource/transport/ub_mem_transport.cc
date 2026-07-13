@@ -19,8 +19,6 @@
 #include "exception_util.h"
 #include "env_config/env_config.h"
 
-extern thread_local int64_t gUsefulWorkTimeNs;
-
 namespace Hccl {
 constexpr u32    FINISH_MSG_SIZE             = 128;
 constexpr char_t FINISH_MSG[FINISH_MSG_SIZE] = "Ub Comm Pipe ready!";
@@ -428,10 +426,8 @@ HcclResult UbMemTransport::StatusMachine()
         }
         
         if (socketStatus != Hccl::SocketStatus::OK) {
-	    SaluSllep(ONE_MILLISECOND_OF_USLEEP); // 防止get sockets冲高CtrlCPU
-            return HcclResult::HCCL_SUCCESS; // 操作成功，保持当前状态
+            return HcclResult::HCCL_SUCCESS;
         }
-        auto usefulStart = std::chrono::steady_clock::now();
         switch (ubStatus) {
             case UbStatus::INIT:
                 CHK_RET(HandleInitStatus());
@@ -463,8 +459,6 @@ HcclResult UbMemTransport::StatusMachine()
             default:
                 break;
         }
-        gUsefulWorkTimeNs += std::chrono::duration_cast<std::chrono::nanoseconds>(
-            std::chrono::steady_clock::now() - usefulStart).count();
     );
     return HCCL_SUCCESS;
 }
@@ -567,8 +561,8 @@ HcclResult UbMemTransport::SendDataSize()
 
     cntNotifyDescSize = locCntNotifyRes.desc.size(); // 需要交换的cntNotify数量
 
-    HCCL_INFO("notifyNum=%u, bufferNum=%u, connNum=%u, cntNotifyNum=%u, cntNotifyDescSize=%u",
-              notifyNum, bufferNum, connNum, cntNotifyNum, cntNotifyDescSize);
+    HCCL_INFO("notifyNum=%u, bufferNum=%u, connNum=%u, cntNotifyNum=%u, cntNotifyDescSize=%u, isHost_[%d]",
+              notifyNum, bufferNum, connNum, cntNotifyNum, cntNotifyDescSize, isHost_);
 
     BinaryStream binaryStream;
     HandshakeMsgPack(binaryStream);
@@ -583,7 +577,6 @@ HcclResult UbMemTransport::SendDataSize()
 
     // 发送数据包尺寸
     bool ret = false;
-    HCCL_DEBUG("Starting to send Finish message.size: %d bytes", sizeof(sendSize));
     if (isHost_) {
         ret = socket->Send(&sendSize, sizeof(sendSize));
     } else {
@@ -603,7 +596,7 @@ HcclResult UbMemTransport::RecvDataSize()
 {
     // 接收数据包尺寸
     bool ret = false;
-    HCCL_DEBUG("Starting to recv Finish message.size: %d bytes", sizeof(exchangeDataSize));
+    HCCL_DEBUG("Starting to recv Finish message size[%u] bytes, isHost_[%u]", sizeof(exchangeDataSize), isHost_);
     if (isHost_) {
         ret = socket->Recv(&exchangeDataSize, sizeof(exchangeDataSize));
     } else {
@@ -622,7 +615,7 @@ HcclResult UbMemTransport::RecvDataSize()
 HcclResult UbMemTransport::SendExchangeData()
 {
     bool ret = false;
-    HCCL_DEBUG("Starting to send Finish message.size: %d bytes", sendData.size());
+    HCCL_DEBUG("Starting to send Finish message.size[%u] bytes, isHost_[%u]", sendData.size(), isHost_);
     if (isHost_) {
         ret = socket->Send(sendData.data(), sendData.size());
     } else {
@@ -641,7 +634,7 @@ HcclResult UbMemTransport::RecvExchangeData()
 {
     recvData.resize(exchangeDataSize);
     bool ret = false;
-    HCCL_DEBUG("Starting to recv Finish message.size: %d bytes", recvData.size());
+    HCCL_DEBUG("Starting to recv Finish message.size[%u] bytes, isHost_[%u]", recvData.size(), isHost_);
     if (isHost_) {
         ret = socket->Recv(recvData.data(), recvData.size());
     } else {
@@ -839,10 +832,9 @@ void UbMemTransport::FillRmtRmaBufferVec(RemoteRmaBuffer *rmaBuffer, UbRmtBufTyp
 
 HcclResult UbMemTransport::SendFinish()
 {
-    HCCL_INFO("start send Finish Msg %s [%s]", GetLinkDescInfo().c_str(), FINISH_MSG);
+    HCCL_INFO("start send Finish Msg %s [%s], isHost_[%d]", GetLinkDescInfo().c_str(), FINISH_MSG, isHost_);
     sendFinishMsg = std::vector<char>(FINISH_MSG, FINISH_MSG + FINISH_MSG_SIZE);
     bool ret = false;
-    HCCL_DEBUG("Starting to send Finish message.size: %d bytes", FINISH_MSG_SIZE);
     if (isHost_) {
         ret = socket->Send(sendFinishMsg.data(), FINISH_MSG_SIZE);
     } else {
@@ -860,9 +852,8 @@ HcclResult UbMemTransport::SendFinish()
 HcclResult UbMemTransport::RecvFinish()
 {
     recvFinishMsg.resize(FINISH_MSG_SIZE);
-    HCCL_INFO("start recv Finish Msg %s [%s]", GetLinkDescInfo().c_str(), FINISH_MSG);
+    HCCL_INFO("start recv Finish Msg %s [%s], isHost_[%d]", GetLinkDescInfo().c_str(), FINISH_MSG, isHost_);
     bool ret = false;
-    HCCL_DEBUG("Starting to recv Finish message.size: %d bytes", FINISH_MSG_SIZE);
     if (isHost_) {
         ret = socket->Recv(recvFinishMsg.data(), FINISH_MSG_SIZE);
     } else {

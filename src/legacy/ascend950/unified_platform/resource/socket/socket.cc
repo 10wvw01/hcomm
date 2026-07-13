@@ -14,8 +14,6 @@
 #include "socket_exception.h"
 #include "network_api_exception.h"
 
-uint32_t gGetSocketCallCount = 0;
-
 namespace Hccl {
 
 constexpr u32 MAX_TRANSFER_SIZE         = 20 * 1024 * 1024;
@@ -392,7 +390,6 @@ SocketStatus Socket::GetAsyncStatus()
 
 void Socket::GetOneSocket()
 {
-    gGetSocketCallCount++;
     RaSocketGetParam param(socketHandle, remoteIp, tag, fdHandle);
 
     if (asyncQueryEnabled) {
