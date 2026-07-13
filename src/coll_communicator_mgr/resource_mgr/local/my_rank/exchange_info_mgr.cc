@@ -1,12 +1,12 @@
 /**
- * Copyright (c) 2026 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 #include "exchange_info_mgr.h"
 #include "env_config/env_config.h"
 #include "rank_consistency_checker_v2.h"
@@ -14,6 +14,9 @@
 #include "comm_engine_utils.h"
 
 namespace hccl {
+// 对端交换信息长度的合理性上限，防止异常或恶意长度导致过度分配
+constexpr u32 MAX_EXCHANGE_INFO_LEN = 16 * 1024 * 1024; // 16MB
+
 ExchangeInfoMgr::ExchangeInfoMgr()
 {
 }
@@ -207,6 +210,11 @@ HcclResult ExchangeInfoMgr::ExchangeUserInfoAsync(
     // SERVER先Recv/CLIENT先Send
     for (u32 i = 0; i < sockets.size(); i++) {
         if (roles[i] == HCOMM_SOCKET_ROLE_SERVER) {
+            CHK_PRT_RET(remoteExchangeInfoLens[i] > HCCL_EXCHANGE_INFO_LEN,
+                HCCL_ERROR("[ExchangeUserInfoAsync] remoteExchangeInfoLen[%u] for remoteRank[%u] "
+                           "exceeds max allowed [%u].", remoteExchangeInfoLens[i], remoteRanks[i],
+                           HCCL_EXCHANGE_INFO_LEN),
+                HCCL_E_PARA);
             remoteUserDatas[i].resize(remoteExchangeInfoLens[i], 0);
             sockets[i]->RecvAsync(remoteUserDatas[i].data(), remoteExchangeInfoLens[i]);
         } else {
@@ -225,6 +233,11 @@ HcclResult ExchangeInfoMgr::ExchangeUserInfoAsync(
             collCommConfigConsistency.GetExchangeInfoBuf(exchangeBuf);
             sockets[i]->SendAsync(exchangeBuf.data(), localExchangeInfoLen);
         } else {
+            CHK_PRT_RET(remoteExchangeInfoLens[i] > HCCL_EXCHANGE_INFO_LEN,
+                HCCL_ERROR("[ExchangeUserInfoAsync] remoteExchangeInfoLen[%u] for remoteRank[%u] "
+                           "exceeds max allowed [%u].", remoteExchangeInfoLens[i], remoteRanks[i],
+                           HCCL_EXCHANGE_INFO_LEN),
+                HCCL_E_PARA);
             remoteUserDatas[i].resize(remoteExchangeInfoLens[i], 0);
             sockets[i]->RecvAsync(remoteUserDatas[i].data(), remoteExchangeInfoLens[i]);
         }
