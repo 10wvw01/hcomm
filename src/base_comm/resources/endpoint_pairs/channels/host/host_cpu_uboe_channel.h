@@ -25,8 +25,7 @@ namespace hcomm {
 
 class HostCpuUboeChannel final : public Channel {
 public:
-    
-    MAKE_ENUM(RdmaStatus, INIT, SOCKET_OK, JETTY_CREATED,  DATA_EXCHANGE, JETTY_IMPORTED, CONN_OK)
+    MAKE_ENUM(RdmaStatus, INIT, SOCKET_OK, JETTY_CREATED, DATA_EXCHANGE, JETTY_IMPORTED, CONN_OK)
 
     HostCpuUboeChannel(EndpointHandle endpointHandle, HcommChannelDesc channelDesc);
     ~HostCpuUboeChannel();
@@ -50,6 +49,9 @@ public:
     HcclResult Clean() override;
     HcclResult Resume() override;
 
+    constexpr static uint64_t MAX_READ_SIZE = 1 * 1024 * 1024 * 1024;  // 1G
+    constexpr static uint64_t MAX_WRITE_SIZE = 1 * 1024 * 1024 * 1024; // 1G
+
 private:
     HcclResult ParseInputParam();
     HcclResult StartListen();
@@ -68,13 +70,13 @@ private:
     HcclResult RmtBufferVecUnpackProc(Hccl::BinaryStream &binaryStream);
     HcclResult ConnVecUnpackProc(Hccl::BinaryStream &binaryStream);
 
-   // 数据面write
+    // 数据面write
     HcclResult UrmaPostJettySendWr(urma_opcode_t opcode, void *dst, const void *src, uint64_t len);
     HcclResult GetRemoteSeg(const void *addr, const size_t size, u64 &segs) const;
     HcclResult GetLocSeg(const void *addr, const size_t size, u64 &segs) const;
     HcclResult GetSplitNum(uint64_t len, uint64_t maxJettyWrDataLen, uint64_t &splitNum);
-    HcclResult GetLocalAndRemoteSeg(urma_opcode_t opcode, void *dst, const void *src, uint64_t len,
-        u64 &localSegs, u64 &remoteSegs);
+    HcclResult GetLocalAndRemoteSeg(
+        urma_opcode_t opcode, void *dst, const void *src, uint64_t len, u64 &localSegs, u64 &remoteSegs);
 
     // 入参
     EndpointHandle endpointHandle_;
@@ -83,7 +85,7 @@ private:
     // 状态
     ChannelStatus channelStatus_{ChannelStatus::INIT};
     RdmaStatus rdmaStatus_{RdmaStatus::INIT};
-    
+
     // 转换参数
     EndpointDesc localEpDesc_;
     EndpointDesc remoteEpDesc_;
@@ -92,19 +94,16 @@ private:
 
     std::atomic<bool> fenceFlag{false};
     std::atomic<uint32_t> wqeNum_{0};
-    std::atomic<bool> fenceInProgress_{false}; 
+    std::atomic<bool> fenceInProgress_{false};
 
     RdmaHandle rdmaHandle_{};
     std::unique_ptr<HostCpuUboeConnection> connection_;
     Hccl::ExchangeUbConnDto rmtConnDto_;
-    
-    std::vector<std::shared_ptr<Hccl::LocalRdmaRmaBuffer>> localRmaBuffers_;
+
+    std::vector<std::shared_ptr<Hccl::LocalUbRmaBuffer>> localRmaBuffers_;
     std::vector<std::unique_ptr<Hccl::RemoteUbRmaBuffer>> remoteRmaBuffers_;
 
     uint32_t devicePhyId_{0};
-    // 数据面
-    uint64_t maxWriteSize_{1 * 1024 * 1024};
-    uint64_t maxReadSize_{1 * 1024 * 1024};
     std::mutex fenceMutex_;
 };
 

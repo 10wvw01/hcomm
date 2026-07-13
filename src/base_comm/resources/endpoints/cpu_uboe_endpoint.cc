@@ -10,6 +10,9 @@
 #include <ifaddrs.h>
 #include <vector>
 #include <unistd.h>
+#include <net/if.h>
+#include <algorithm>
+#include <cctype>
 
 #include "endpoint_mgr.h"
 #include "hccl_mem_defs.h"
@@ -28,9 +31,19 @@ using std::exception;
 using std::string;
 
 namespace hcomm {
-constexpr const char *URMA_ADMIN_CMD_ABSOLUTE_PATH = "/usr/local/sbin/urma_admin";
+constexpr const char *URMA_ADMIN_CMD_ABSOLUTE_PATH = "/usr/bin/urma_admin";
 constexpr const char *URMA_ADMIN_CMD_RELATIVE_PATH = "urma_admin";
 constexpr size_t EID_STR_MAX_LEN = 32;
+
+static bool IsValidNetDevName(const std::string &name)
+{
+    if (name.empty() || name.size() >= IFNAMSIZ) {
+        return false;
+    }
+    return std::all_of(name.begin(), name.end(), [](char c) {
+        return std::isalnum(static_cast<unsigned char>(c)) || c == '_' || c == '-' || c == '.';
+    });
+}
 
 CpuUboeEndpoint::CpuUboeEndpoint(const EndpointDesc &endpointDesc) : Endpoint(endpointDesc)
 {
@@ -86,7 +99,7 @@ HcclResult CpuUboeEndpoint::QueryNetDevNameByCommAddr(std::string &name) const
 
     freeifaddrs(ifaddr);
     std::array<char, INET6_ADDRSTRLEN> buffer{};
-    const char *ipStr;
+    const char *ipStr = nullptr;
     if (family == AF_INET) {
         ipStr = inet_ntop(AF_INET, &endpointDesc_.commAddr.addr, buffer.data(), buffer.size());
     } else if (family == AF_INET6) {
@@ -106,11 +119,15 @@ std::string GetUrmaAdminPath()
 
 HcclResult QueryEidByNetDevName(const std::string &netdevName, std::string &eid)
 {
+    if (!IsValidNetDevName(netdevName)) {
+        HCCL_ERROR("[QueryEidByNetDevName] invalid netdevName[%s].", netdevName.c_str());
+        return HCCL_E_PARA;
+    }
     auto urmaPath = GetUrmaAdminPath();
     HCCL_INFO("[QueryEidByNetDevName] urmaPath[%s], netdevName[%s].", urmaPath.c_str(), netdevName.c_str());
 
     // format: 0 hiudma3_p23s6f1 UB eid0 2001:0000:0000:0000:0000:0000:0000:0001 ACTIVE enp23s0f2v1
-    std::string cmdStr = urmaPath + "show | grep " + netdevName + " | head -n 1 | awk '{print $5}'";
+    std::string cmdStr = urmaPath + " show | grep " + netdevName + " | head -n 1 | awk '{print $5}'";
     FILE *pipeFd = popen(cmdStr.c_str(), "r");
     if (pipeFd == nullptr) {
         HCCL_ERROR("[QueryEidByNetDevName] popen failed.");
@@ -127,6 +144,8 @@ HcclResult QueryEidByNetDevName(const std::string &netdevName, std::string &eid)
         return HCCL_E_NOT_FOUND;
     }
     eid.erase(std::remove(eid.begin(), eid.end(), ':'), eid.end());
+    eid.erase(std::remove(eid.begin(), eid.end(), '\n'), eid.end());
+    eid.erase(std::remove(eid.begin(), eid.end(), '\r'), eid.end());
     if (eid.size() < EID_STR_MAX_LEN) {
         HCCL_ERROR("[QueryEidByNetDevName] invalid eid[%s].", eid.c_str());
         return HCCL_E_NOT_FOUND;
@@ -150,7 +169,7 @@ HcclResult EidStringToIpAddress(const std::string &eid, Hccl::IpAddress &ipAddr)
 
 HcclResult CpuUboeEndpoint::GetEidByCommAddr(Hccl::IpAddress &eid) const
 {
-    if (endpointDesc_.commAddr.type != COMM_ADDR_TYPE_IP_V4 || endpointDesc_.commAddr.type != COMM_ADDR_TYPE_IP_V6) {
+    if (endpointDesc_.commAddr.type != COMM_ADDR_TYPE_IP_V4 && endpointDesc_.commAddr.type != COMM_ADDR_TYPE_IP_V6) {
         HCCL_ERROR("[CpuUboeEndpoint::%s] commAddr.type[%d] not support.", __func__, endpointDesc_.commAddr.type);
         return HCCL_E_NOT_SUPPORT;
     }

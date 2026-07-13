@@ -17,6 +17,7 @@
 #include "socket.h"
 #include "urma_api.h"
 #include "dlurma_function.h"
+#include "dlurma_function.h"
 #include "adapter_rts_common.h"
 #include "server_socket_manager.h"
 #include "hccp_peer_manager.h"
@@ -26,21 +27,14 @@
 using namespace hcomm;
 
 namespace {
-void SetupMultiPortEndpointDesc(EndpointDesc &endpointDesc, uint8_t portNum)
+void SetupIpv4EndpointDesc(EndpointDesc &endpointDesc)
 {
     endpointDesc.protocol = COMM_PROTOCOL_UBOE;
-    endpointDesc.commAddr.type = COMM_ADDR_TYPE_MULTI_PORT;
+    endpointDesc.commAddr.type = COMM_ADDR_TYPE_IP_V4;
     endpointDesc.loc.locType = ENDPOINT_LOC_TYPE_HOST;
-    endpointDesc.commAddr.portsAddr.portNum = portNum;
-    endpointDesc.commAddr.portsAddr.family = AF_INET;
-    for (uint8_t i = 0; i < portNum; ++i) {
-        for (uint8_t j = 0; j < COMM_ADDR_EID_LEN; ++j) {
-            endpointDesc.commAddr.portsAddr.eidList[i][j] = static_cast<uint8_t>(i + 1);
-        }
-    }
-    struct in_addr linkAddr4;
-    linkAddr4.s_addr = htonl(INADDR_LOOPBACK);
-    endpointDesc.commAddr.portsAddr.linkAddr.addr = linkAddr4;
+    struct in_addr addr4;
+    addr4.s_addr = htonl(INADDR_LOOPBACK);
+    endpointDesc.commAddr.addr = addr4;
 }
 }
 
@@ -68,8 +62,10 @@ protected:
         RdmaHandle rdmaHandle = (void*)0x1000000;
         MOCKER(&Hccl::RdmaHandleManager::GetByAddr).stubs().will(returnValue(rdmaHandle));
         MOCKER(RaSocketSetWhiteListStatus).stubs().will(returnValue(0));
+        MOCKER(&Hccl::HccpPeerManager::Init).stubs().will(returnValue(HCCL_SUCCESS));
+        MOCKER(&Hccl::RdmaHandleManager::GetEidByHostIpAddr).stubs().will(returnValue(HCCL_SUCCESS));
 
-        SetupMultiPortEndpointDesc(epDesc, 1);
+        SetupIpv4EndpointDesc(epDesc);
         endpoint = std::make_unique<CpuUboeEndpoint>(epDesc);
         endpoint->Init();
         endpointHandle = static_cast<EndpointHandle>(endpoint.get());
@@ -125,16 +121,16 @@ TEST_F(HostCpuUboeChannelTest, Ut_When_BuildBuffer_ExchangeAllMemsFalse_Expect_H
     EXPECT_EQ(impl->Init(), HCCL_E_NOT_SUPPORT);
 }
 
-TEST_F(HostCpuUboeChannelTest, Ut_When_Clean_Expect_HCCL_SUCCESS)
+TEST_F(HostCpuUboeChannelTest, Ut_When_Clean_Expect_HCCL_E_NOT_SUPPORT)
 {
     auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
-    EXPECT_EQ(impl->Clean(), HCCL_SUCCESS);
+    EXPECT_EQ(impl->Clean(), HCCL_E_NOT_SUPPORT);
 }
 
-TEST_F(HostCpuUboeChannelTest, Ut_When_Resume_Expect_HCCL_SUCCESS)
+TEST_F(HostCpuUboeChannelTest, Ut_When_Resume_Expect_HCCL_E_NOT_SUPPORT)
 {
     auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
-    EXPECT_EQ(impl->Resume(), HCCL_SUCCESS);
+    EXPECT_EQ(impl->Resume(), HCCL_E_NOT_SUPPORT);
 }
 
 TEST_F(HostCpuUboeChannelTest, Ut_When_NotifyRecord_Expect_HCCL_E_NOT_SUPPORT)
@@ -143,99 +139,18 @@ TEST_F(HostCpuUboeChannelTest, Ut_When_NotifyRecord_Expect_HCCL_E_NOT_SUPPORT)
     EXPECT_EQ(impl->NotifyRecord(0), HCCL_E_NOT_SUPPORT);
 }
 
+TEST_F(HostCpuUboeChannelTest, Ut_When_NotifyWait_Expect_HCCL_E_NOT_SUPPORT)
+{
+    auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
+    EXPECT_EQ(impl->NotifyWait(0, 1000), HCCL_E_NOT_SUPPORT);
+}
+
 TEST_F(HostCpuUboeChannelTest, Ut_When_WriteWithNotify_Expect_HCCL_E_NOT_SUPPORT)
 {
     auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
     void *dst = reinterpret_cast<void*>(0x2000);
     void *src = reinterpret_cast<void*>(0x1000);
     EXPECT_EQ(impl->WriteWithNotify(dst, src, 64, 0), HCCL_E_NOT_SUPPORT);
-}
-
-TEST_F(HostCpuUboeChannelTest, Ut_When_Read_Expect_HCCL_SUCCESS)
-{
-    MOCKER(HrtUrmaPostJettySendWr).stubs().will(returnValue(HCCL_SUCCESS));
-    std::vector<u64> localSegs = {0x1000};
-    std::vector<u64> remoteSegs = {0x3000};
-    MOCKER_CPP(&HostCpuUboeChannel::GetLocSeg).stubs().with(any(), any(), outBound(localSegs)).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&HostCpuUboeChannel::GetRemoteSeg).stubs().with(any(), any(), outBound(remoteSegs)).will(returnValue(HCCL_SUCCESS));
-    auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
-    impl->portCtxs_.resize(1);
-    impl->portCtxs_[0].rdmaHandle_ = rdmaHandle_;
-    impl->portCtxs_[0].connection_ = std::make_unique<HostCpuUboeConnection>(fakeSocket, rdmaHandle_);
-    impl->rdmaStatus_ = HostCpuUboeChannel::RdmaStatus::CONN_OK;
-    impl->channelStatus_ = ChannelStatus::READY;
-    void *dst = reinterpret_cast<void*>(0x2000);
-    void *src = reinterpret_cast<void*>(0x1000);
-    EXPECT_EQ(impl->Read(dst, src, 64), HCCL_SUCCESS);
-}
-
-TEST_F(HostCpuUboeChannelTest, Ut_When_Write_Expect_HCCL_SUCCESS)
-{
-    MOCKER(HrtUrmaPostJettySendWr).stubs().will(returnValue(HCCL_SUCCESS));
-    std::vector<u64> localSegs = {0x1000};
-    std::vector<u64> remoteSegs = {0x3000};
-    MOCKER_CPP(&HostCpuUboeChannel::GetLocSeg).stubs().with(any(), any(), outBound(localSegs)).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&HostCpuUboeChannel::GetRemoteSeg).stubs().with(any(), any(), outBound(remoteSegs)).will(returnValue(HCCL_SUCCESS));
-    auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
-    impl->portCtxs_.resize(1);
-    impl->portCtxs_[0].rdmaHandle_ = rdmaHandle_;
-    impl->portCtxs_[0].connection_ = std::make_unique<HostCpuUboeConnection>(fakeSocket, rdmaHandle_);
-    impl->rdmaStatus_ = HostCpuUboeChannel::RdmaStatus::CONN_OK;
-    impl->channelStatus_ = ChannelStatus::READY;
-    void *dst = reinterpret_cast<void*>(0x2000);
-    void *src = reinterpret_cast<void*>(0x1000);
-    EXPECT_EQ(impl->Write(dst, src, 64), HCCL_SUCCESS);
-}
-
-TEST_F(HostCpuUboeChannelTest, Ut_When_ChannelFence_Expect_HCCL_SUCCESS)
-{
-    MOCKER(HrtUrmaPollJfc).stubs().will(returnValue(1));
-    auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
-    impl->portCtxs_.resize(1);
-    impl->portCtxs_[0].rdmaHandle_ = rdmaHandle_;
-    impl->portCtxs_[0].connection_ = std::make_unique<HostCpuUboeConnection>(fakeSocket, rdmaHandle_);
-    impl->portCtxs_[0].wqeNum = 1;
-    EXPECT_EQ(impl->ChannelFence(), HCCL_SUCCESS);
-}
-
-TEST_F(HostCpuUboeChannelTest, Ut_When_Read_Then_ChannelFence_Expect_HCCL_SUCCESS)
-{
-    MOCKER(HrtUrmaPostJettySendWr).stubs().will(returnValue(HCCL_SUCCESS));
-    MOCKER(HrtUrmaPollJfc).stubs().will(returnValue(1));
-    std::vector<u64> localSegs = {0x1000};
-    std::vector<u64> remoteSegs = {0x3000};
-    MOCKER_CPP(&HostCpuUboeChannel::GetLocSeg).stubs().with(any(), any(), outBound(localSegs)).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&HostCpuUboeChannel::GetRemoteSeg).stubs().with(any(), any(), outBound(remoteSegs)).will(returnValue(HCCL_SUCCESS));
-    auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
-    impl->portCtxs_.resize(1);
-    impl->portCtxs_[0].rdmaHandle_ = rdmaHandle_;
-    impl->portCtxs_[0].connection_ = std::make_unique<HostCpuUboeConnection>(fakeSocket, rdmaHandle_);
-    impl->rdmaStatus_ = HostCpuUboeChannel::RdmaStatus::CONN_OK;
-    impl->channelStatus_ = ChannelStatus::READY;
-    void *dst = reinterpret_cast<void*>(0x2000);
-    void *src = reinterpret_cast<void*>(0x1000);
-    EXPECT_EQ(impl->Read(dst, src, 64), HCCL_SUCCESS);
-    EXPECT_EQ(impl->ChannelFence(), HCCL_SUCCESS);
-}
-
-TEST_F(HostCpuUboeChannelTest, Ut_When_Write_Then_ChannelFence_Expect_HCCL_SUCCESS)
-{
-    MOCKER(HrtUrmaPostJettySendWr).stubs().will(returnValue(HCCL_SUCCESS));
-    MOCKER(HrtUrmaPollJfc).stubs().will(returnValue(1));
-    std::vector<u64> localSegs = {0x1000};
-    std::vector<u64> remoteSegs = {0x3000};
-    MOCKER_CPP(&HostCpuUboeChannel::GetLocSeg).stubs().with(any(), any(), outBound(localSegs)).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&HostCpuUboeChannel::GetRemoteSeg).stubs().with(any(), any(), outBound(remoteSegs)).will(returnValue(HCCL_SUCCESS));
-    auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
-    impl->portCtxs_.resize(1);
-    impl->portCtxs_[0].rdmaHandle_ = rdmaHandle_;
-    impl->portCtxs_[0].connection_ = std::make_unique<HostCpuUboeConnection>(fakeSocket, rdmaHandle_);
-    impl->rdmaStatus_ = HostCpuUboeChannel::RdmaStatus::CONN_OK;
-    impl->channelStatus_ = ChannelStatus::READY;
-    void *dst = reinterpret_cast<void*>(0x2000);
-    void *src = reinterpret_cast<void*>(0x1000);
-    EXPECT_EQ(impl->Write(dst, src, 64), HCCL_SUCCESS);
-    EXPECT_EQ(impl->ChannelFence(), HCCL_SUCCESS);
 }
 
 TEST_F(HostCpuUboeChannelTest, Ut_When_GetNotifyNum_Expect_HCCL_SUCCESS)
@@ -291,10 +206,46 @@ TEST_F(HostCpuUboeChannelTest, Ut_When_GetSplitNum_ValidLen_Expect_Success)
     EXPECT_EQ(splitNum, 2);
 }
 
+TEST_F(HostCpuUboeChannelTest, Ut_When_GetSplitNum_ExactDivide_Expect_CorrectSplitNum)
+{
+    auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
+    uint64_t splitNum = 0;
+    uint64_t maxLen = 1024;
+    EXPECT_EQ(impl->GetSplitNum(4096, maxLen, splitNum), HCCL_SUCCESS);
+    EXPECT_EQ(splitNum, 4);
+}
+
+TEST_F(HostCpuUboeChannelTest, Ut_When_GetSplitNum_NotExactDivide_Expect_CeilingSplitNum)
+{
+    auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
+    uint64_t splitNum = 0;
+    uint64_t maxLen = 1024;
+    EXPECT_EQ(impl->GetSplitNum(4000, maxLen, splitNum), HCCL_SUCCESS);
+    EXPECT_EQ(splitNum, 4);
+}
+
+TEST_F(HostCpuUboeChannelTest, Ut_When_GetSplitNum_SingleSplit_Expect_1)
+{
+    auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
+    uint64_t splitNum = 0;
+    uint64_t maxLen = 1024;
+    EXPECT_EQ(impl->GetSplitNum(512, maxLen, splitNum), HCCL_SUCCESS);
+    EXPECT_EQ(splitNum, 1);
+}
+
+TEST_F(HostCpuUboeChannelTest, Ut_When_GetSplitNum_LenEqualsMaxLen_Expect_1)
+{
+    auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
+    uint64_t splitNum = 0;
+    uint64_t maxLen = 1024;
+    EXPECT_EQ(impl->GetSplitNum(1024, maxLen, splitNum), HCCL_SUCCESS);
+    EXPECT_EQ(splitNum, 1);
+}
+
 TEST_F(HostCpuUboeChannelTest, Ut_When_GetLocSeg_EmptyBuffers_Expect_HCCL_E_INTERNAL)
 {
     auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
-    std::vector<u64> segs;
+    u64 segs = 0;
     void* addr = reinterpret_cast<void*>(0x1000);
     EXPECT_EQ(impl->GetLocSeg(addr, 1024, segs), HCCL_E_INTERNAL);
 }
@@ -302,7 +253,7 @@ TEST_F(HostCpuUboeChannelTest, Ut_When_GetLocSeg_EmptyBuffers_Expect_HCCL_E_INTE
 TEST_F(HostCpuUboeChannelTest, Ut_When_GetRemoteSeg_EmptyBuffers_Expect_HCCL_E_INTERNAL)
 {
     auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
-    std::vector<u64> segs;
+    u64 segs = 0;
     void* addr = reinterpret_cast<void*>(0x1000);
     EXPECT_EQ(impl->GetRemoteSeg(addr, 1024, segs), HCCL_E_INTERNAL);
 }
@@ -323,9 +274,50 @@ TEST_F(HostCpuUboeChannelTest, Ut_When_CheckSocketStatus_NullSocket_Expect_HCCL_
     EXPECT_EQ(impl->CheckSocketStatus(), HCCL_E_PTR);
 }
 
+TEST_F(HostCpuUboeChannelTest, Ut_When_CheckSocketStatus_SocketOK_Expect_SocketOkState)
+{
+    MOCKER_CPP(&Hccl::Socket::GetStatus).stubs().will(returnValue((Hccl::SocketStatus)Hccl::SocketStatus::OK));
+    auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
+    impl->socket_ = fakeSocket;
+    EXPECT_EQ(impl->CheckSocketStatus(), HCCL_SUCCESS);
+    EXPECT_EQ(impl->rdmaStatus_, HostCpuUboeChannel::RdmaStatus::SOCKET_OK);
+    EXPECT_EQ(impl->channelStatus_, ChannelStatus::SOCKET_OK);
+}
+
+TEST_F(HostCpuUboeChannelTest, Ut_When_CheckSocketStatus_SocketTimeout_Expect_SocketTimeoutState)
+{
+    MOCKER_CPP(&Hccl::Socket::GetStatus).stubs().will(returnValue((Hccl::SocketStatus)Hccl::SocketStatus::TIMEOUT));
+    auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
+    impl->socket_ = fakeSocket;
+    EXPECT_EQ(impl->CheckSocketStatus(), HCCL_SUCCESS);
+    EXPECT_EQ(impl->channelStatus_, ChannelStatus::SOCKET_TIMEOUT);
+}
+
 TEST_F(HostCpuUboeChannelTest, Ut_When_Describe_Expect_NoThrow)
 {
     auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
+    EXPECT_NO_THROW(impl->Describe());
+}
+
+TEST_F(HostCpuUboeChannelTest, Ut_When_Describe_NullSocket_Expect_NoThrow)
+{
+    auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
+    impl->socket_ = nullptr;
+    EXPECT_NO_THROW(impl->Describe());
+}
+
+TEST_F(HostCpuUboeChannelTest, Ut_When_Describe_NullConnection_Expect_NoThrow)
+{
+    auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
+    impl->connection_ = nullptr;
+    EXPECT_NO_THROW(impl->Describe());
+}
+
+TEST_F(HostCpuUboeChannelTest, Ut_When_Describe_NullBuffer_Expect_NoThrow)
+{
+    auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
+    impl->localRmaBuffers_.resize(1);
+    impl->localRmaBuffers_[0] = nullptr;
     EXPECT_NO_THROW(impl->Describe());
 }
 
@@ -335,6 +327,7 @@ TEST_F(HostCpuUboeChannelTest, Ut_When_Init_WithDefaultPort_Expect_Success)
     MOCKER(HcommEndpointStartListen).stubs().will(returnValue(static_cast<HcommResult>(HCCL_SUCCESS)));
     MOCKER(&Hccl::RdmaHandleManager::GetByAddr).stubs().will(returnValue(rdmaHandle_));
     MOCKER(RaSocketSetWhiteListStatus).stubs().will(returnValue(0));
+    MOCKER_CPP(&DlUrmaFunction::DlUrmaFunctionInit).stubs().will(returnValue(HCCL_SUCCESS));
 
     auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
     EXPECT_NO_THROW(impl->Init());
@@ -347,6 +340,7 @@ TEST_F(HostCpuUboeChannelTest, Ut_When_ParseInputParam_NullSocket_Expect_NoThrow
     MOCKER(&Hccl::RdmaHandleManager::GetByAddr).stubs().will(returnValue(rdmaHandle_));
     MOCKER(RaSocketSetWhiteListStatus).stubs().will(returnValue(0));
     MOCKER_CPP(&hcomm::SocketMgr::GetSocket).stubs().with(any(), outBound(fakeSocket)).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&DlUrmaFunction::DlUrmaFunctionInit).stubs().will(returnValue(HCCL_SUCCESS));
 
     auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
     EXPECT_NO_THROW(impl->Init());
@@ -359,6 +353,7 @@ TEST_F(HostCpuUboeChannelTest, Ut_When_Init_WithExchangeAllMems_Expect_NoThrow)
     MOCKER(&Hccl::RdmaHandleManager::GetByAddr).stubs().will(returnValue(rdmaHandle_));
     MOCKER(RaSocketSetWhiteListStatus).stubs().will(returnValue(0));
     MOCKER(HcommMemGetAllMemHandles).stubs().will(returnValue(static_cast<HcommResult>(HCCL_SUCCESS)));
+    MOCKER_CPP(&DlUrmaFunction::DlUrmaFunctionInit).stubs().will(returnValue(HCCL_SUCCESS));
 
     auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
     EXPECT_NO_THROW(impl->Init());
@@ -417,7 +412,9 @@ TEST_F(HostCpuUboeChannelTest, Ut_When_GetStatus_InitState_SocketInit_Expect_E_A
 
 TEST_F(HostCpuUboeChannelTest, Ut_When_GetStatus_SocketOkState_Expect_E_AGAIN)
 {
+    MOCKER_CPP(&HostCpuUboeConnection::CreateJetty).stubs().will(returnValue(HCCL_SUCCESS));
     auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
+    impl->connection_ = std::make_unique<HostCpuUboeConnection>(fakeSocket, rdmaHandle_);
     impl->rdmaStatus_ = HostCpuUboeChannel::RdmaStatus::SOCKET_OK;
     ChannelStatus innerStatus;
     HcclResult ret = impl->GetStatus(innerStatus);
@@ -436,19 +433,6 @@ TEST_F(HostCpuUboeChannelTest, Ut_When_GetStatus_ConnOk_Expect_READY)
     EXPECT_EQ(innerStatus, ChannelStatus::READY);
 }
 
-TEST_F(HostCpuUboeChannelTest, Ut_When_GetStatus_DataExchangeFallThrough_Expect_ReadyAfterImport)
-{
-    MOCKER_CPP(&hcomm::SocketMgr::PutSocket).stubs().will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&HostCpuUboeConnection::ImportJetty).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
-    auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
-    impl->rdmaStatus_ = HostCpuUboeChannel::RdmaStatus::DATA_EXCHANGE;
-    impl->portCtxs_.resize(1);
-    impl->portCtxs_[0].connection_ = std::make_unique<HostCpuUboeConnection>(fakeSocket, rdmaHandle_);
-    ChannelStatus status = impl->GetStatus();
-    EXPECT_EQ(status, ChannelStatus::READY);
-    EXPECT_EQ(impl->rdmaStatus_, HostCpuUboeChannel::RdmaStatus::CONN_OK);
-}
-
 TEST_F(HostCpuUboeChannelTest, Ut_When_GetStatus_JettyImportedFallThrough_Expect_READY)
 {
     MOCKER_CPP(&hcomm::SocketMgr::PutSocket).stubs().will(returnValue(HCCL_SUCCESS));
@@ -461,38 +445,17 @@ TEST_F(HostCpuUboeChannelTest, Ut_When_GetStatus_JettyImportedFallThrough_Expect
     EXPECT_EQ(impl->rdmaStatus_, HostCpuUboeChannel::RdmaStatus::CONN_OK);
 }
 
-TEST_F(HostCpuUboeChannelTest, Ut_When_CheckSocketStatus_SocketOK_Expect_SocketOkState)
-{
-    MOCKER_CPP(&Hccl::Socket::GetStatus).stubs().will(returnValue((Hccl::SocketStatus)Hccl::SocketStatus::OK));
-    auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
-    impl->socket_ = fakeSocket;
-    EXPECT_EQ(impl->CheckSocketStatus(), HCCL_SUCCESS);
-    EXPECT_EQ(impl->rdmaStatus_, HostCpuUboeChannel::RdmaStatus::SOCKET_OK);
-    EXPECT_EQ(impl->channelStatus_, ChannelStatus::SOCKET_OK);
-}
-
-TEST_F(HostCpuUboeChannelTest, Ut_When_CheckSocketStatus_SocketTimeout_Expect_SocketTimeoutState)
-{
-    MOCKER_CPP(&Hccl::Socket::GetStatus).stubs().will(returnValue((Hccl::SocketStatus)Hccl::SocketStatus::TIMEOUT));
-    auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
-    impl->socket_ = fakeSocket;
-    EXPECT_EQ(impl->CheckSocketStatus(), HCCL_SUCCESS);
-    EXPECT_EQ(impl->channelStatus_, ChannelStatus::SOCKET_TIMEOUT);
-}
-
 TEST_F(HostCpuUboeChannelTest, Ut_When_CreateJetty_NullConnection_Expect_HCCL_E_PTR)
 {
     auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
-    impl->portCtxs_.resize(1);
-    impl->portCtxs_[0].connection_ = nullptr;
+    impl->connection_ = nullptr;
     EXPECT_EQ(impl->CreateJetty(), HCCL_E_PTR);
 }
 
 TEST_F(HostCpuUboeChannelTest, Ut_When_ImportJetty_Fail_Expect_Error)
 {
     auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
-    impl->portCtxs_.resize(1);
-    impl->portCtxs_[0].connection_ = std::make_unique<HostCpuUboeConnection>(fakeSocket, rdmaHandle_);
+    impl->connection_ = std::make_unique<HostCpuUboeConnection>(fakeSocket, rdmaHandle_);
     MOCKER_CPP(&HostCpuUboeConnection::ImportJetty).stubs().with(any()).will(returnValue(HCCL_E_INTERNAL));
     EXPECT_EQ(impl->ImportJetty(), HCCL_E_INTERNAL);
 }
@@ -500,8 +463,7 @@ TEST_F(HostCpuUboeChannelTest, Ut_When_ImportJetty_Fail_Expect_Error)
 TEST_F(HostCpuUboeChannelTest, Ut_When_ConnVecPack_NullConnection_Expect_HCCL_E_PTR)
 {
     auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
-    impl->portCtxs_.resize(1);
-    impl->portCtxs_[0].connection_ = nullptr;
+    impl->connection_ = nullptr;
     Hccl::BinaryStream binaryStream;
     EXPECT_EQ(impl->ConnVecPack(binaryStream), HCCL_E_PTR);
 }
@@ -509,26 +471,136 @@ TEST_F(HostCpuUboeChannelTest, Ut_When_ConnVecPack_NullConnection_Expect_HCCL_E_
 TEST_F(HostCpuUboeChannelTest, Ut_When_GetLocalAndRemoteSeg_WriteEmptyBuffers_Expect_HCCL_E_INTERNAL)
 {
     auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
-    std::vector<u64> localSegs, remoteSegs;
+    u64 localSeg = 0, remoteSeg = 0;
     void *dst = reinterpret_cast<void*>(0x2000);
     void *src = reinterpret_cast<void*>(0x1000);
-    EXPECT_EQ(impl->GetLocalAndRemoteSeg(URMA_OPC_WRITE, dst, src, 64, localSegs, remoteSegs), HCCL_E_INTERNAL);
+    EXPECT_EQ(impl->GetLocalAndRemoteSeg(URMA_OPC_WRITE, dst, src, 64, localSeg, remoteSeg), HCCL_E_INTERNAL);
 }
 
 TEST_F(HostCpuUboeChannelTest, Ut_When_GetLocalAndRemoteSeg_ReadEmptyBuffers_Expect_HCCL_E_INTERNAL)
 {
     auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
-    std::vector<u64> localSegs, remoteSegs;
+    u64 localSeg = 0, remoteSeg = 0;
     void *dst = reinterpret_cast<void*>(0x2000);
     void *src = reinterpret_cast<void*>(0x1000);
-    EXPECT_EQ(impl->GetLocalAndRemoteSeg(URMA_OPC_READ, dst, src, 64, localSegs, remoteSegs), HCCL_E_INTERNAL);
+    EXPECT_EQ(impl->GetLocalAndRemoteSeg(URMA_OPC_READ, dst, src, 64, localSeg, remoteSeg), HCCL_E_INTERNAL);
+}
+
+TEST_F(HostCpuUboeChannelTest, Ut_When_GetLocalAndRemoteSeg_InvalidOpcode_Expect_HCCL_E_INTERNAL)
+{
+    auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
+    u64 localSeg = 0, remoteSeg = 0;
+    void *dst = reinterpret_cast<void*>(0x2000);
+    void *src = reinterpret_cast<void*>(0x1000);
+    EXPECT_EQ(impl->GetLocalAndRemoteSeg(URMA_OPC_SEND, dst, src, 64, localSeg, remoteSeg), HCCL_E_INTERNAL);
+}
+
+TEST_F(HostCpuUboeChannelTest, Ut_When_Read_Expect_HCCL_SUCCESS)
+{
+    MOCKER(HrtUrmaPostJettySendWr).stubs().will(returnValue(HCCL_SUCCESS));
+    u64 localSeg = 0x1000;
+    u64 remoteSeg = 0x3000;
+    MOCKER_CPP(&HostCpuUboeChannel::GetLocSeg).stubs().with(any(), any(), outBound(localSeg)).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&HostCpuUboeChannel::GetRemoteSeg).stubs().with(any(), any(), outBound(remoteSeg)).will(returnValue(HCCL_SUCCESS));
+    auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
+    impl->rdmaHandle_ = rdmaHandle_;
+    impl->connection_ = std::make_unique<HostCpuUboeConnection>(fakeSocket, rdmaHandle_);
+    impl->rdmaStatus_ = HostCpuUboeChannel::RdmaStatus::CONN_OK;
+    impl->channelStatus_ = ChannelStatus::READY;
+    void *dst = reinterpret_cast<void*>(0x2000);
+    void *src = reinterpret_cast<void*>(0x1000);
+    EXPECT_EQ(impl->Read(dst, src, 64), HCCL_SUCCESS);
+}
+
+TEST_F(HostCpuUboeChannelTest, Ut_When_Write_Expect_HCCL_SUCCESS)
+{
+    MOCKER(HrtUrmaPostJettySendWr).stubs().will(returnValue(HCCL_SUCCESS));
+    u64 localSeg = 0x1000;
+    u64 remoteSeg = 0x3000;
+    MOCKER_CPP(&HostCpuUboeChannel::GetLocSeg).stubs().with(any(), any(), outBound(localSeg)).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&HostCpuUboeChannel::GetRemoteSeg).stubs().with(any(), any(), outBound(remoteSeg)).will(returnValue(HCCL_SUCCESS));
+    auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
+    impl->rdmaHandle_ = rdmaHandle_;
+    impl->connection_ = std::make_unique<HostCpuUboeConnection>(fakeSocket, rdmaHandle_);
+    impl->rdmaStatus_ = HostCpuUboeChannel::RdmaStatus::CONN_OK;
+    impl->channelStatus_ = ChannelStatus::READY;
+    void *dst = reinterpret_cast<void*>(0x2000);
+    void *src = reinterpret_cast<void*>(0x1000);
+    EXPECT_EQ(impl->Write(dst, src, 64), HCCL_SUCCESS);
+}
+
+TEST_F(HostCpuUboeChannelTest, Ut_When_ChannelFence_NoWqe_Expect_HCCL_SUCCESS)
+{
+    auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
+    impl->rdmaHandle_ = rdmaHandle_;
+    impl->connection_ = std::make_unique<HostCpuUboeConnection>(fakeSocket, rdmaHandle_);
+    impl->wqeNum_.store(0);
+    EXPECT_EQ(impl->ChannelFence(), HCCL_SUCCESS);
+}
+
+TEST_F(HostCpuUboeChannelTest, Ut_When_ChannelFence_WithWqe_Expect_HCCL_SUCCESS)
+{
+    MOCKER(HrtUrmaPollJfc).stubs().will(returnValue(1));
+    auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
+    impl->rdmaHandle_ = rdmaHandle_;
+    impl->connection_ = std::make_unique<HostCpuUboeConnection>(fakeSocket, rdmaHandle_);
+    impl->wqeNum_.store(1);
+    EXPECT_EQ(impl->ChannelFence(), HCCL_SUCCESS);
+    EXPECT_EQ(impl->wqeNum_.load(), 0);
+}
+
+TEST_F(HostCpuUboeChannelTest, Ut_When_ChannelFence_PollFail_Expect_HCCL_E_NETWORK)
+{
+    MOCKER(HrtUrmaPollJfc).stubs().will(returnValue(-1));
+    auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
+    impl->rdmaHandle_ = rdmaHandle_;
+    impl->connection_ = std::make_unique<HostCpuUboeConnection>(fakeSocket, rdmaHandle_);
+    impl->wqeNum_.store(1);
+    EXPECT_EQ(impl->ChannelFence(), HCCL_E_NETWORK);
+}
+
+TEST_F(HostCpuUboeChannelTest, Ut_When_Read_Then_ChannelFence_Expect_HCCL_SUCCESS)
+{
+    MOCKER(HrtUrmaPostJettySendWr).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtUrmaPollJfc).stubs().will(returnValue(1));
+    u64 localSeg = 0x1000;
+    u64 remoteSeg = 0x3000;
+    MOCKER_CPP(&HostCpuUboeChannel::GetLocSeg).stubs().with(any(), any(), outBound(localSeg)).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&HostCpuUboeChannel::GetRemoteSeg).stubs().with(any(), any(), outBound(remoteSeg)).will(returnValue(HCCL_SUCCESS));
+    auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
+    impl->rdmaHandle_ = rdmaHandle_;
+    impl->connection_ = std::make_unique<HostCpuUboeConnection>(fakeSocket, rdmaHandle_);
+    impl->rdmaStatus_ = HostCpuUboeChannel::RdmaStatus::CONN_OK;
+    impl->channelStatus_ = ChannelStatus::READY;
+    void *dst = reinterpret_cast<void*>(0x2000);
+    void *src = reinterpret_cast<void*>(0x1000);
+    EXPECT_EQ(impl->Read(dst, src, 64), HCCL_SUCCESS);
+    EXPECT_EQ(impl->ChannelFence(), HCCL_SUCCESS);
+}
+
+TEST_F(HostCpuUboeChannelTest, Ut_When_Write_Then_ChannelFence_Expect_HCCL_SUCCESS)
+{
+    MOCKER(HrtUrmaPostJettySendWr).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtUrmaPollJfc).stubs().will(returnValue(1));
+    u64 localSeg = 0x1000;
+    u64 remoteSeg = 0x3000;
+    MOCKER_CPP(&HostCpuUboeChannel::GetLocSeg).stubs().with(any(), any(), outBound(localSeg)).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&HostCpuUboeChannel::GetRemoteSeg).stubs().with(any(), any(), outBound(remoteSeg)).will(returnValue(HCCL_SUCCESS));
+    auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
+    impl->rdmaHandle_ = rdmaHandle_;
+    impl->connection_ = std::make_unique<HostCpuUboeConnection>(fakeSocket, rdmaHandle_);
+    impl->rdmaStatus_ = HostCpuUboeChannel::RdmaStatus::CONN_OK;
+    impl->channelStatus_ = ChannelStatus::READY;
+    void *dst = reinterpret_cast<void*>(0x2000);
+    void *src = reinterpret_cast<void*>(0x1000);
+    EXPECT_EQ(impl->Write(dst, src, 64), HCCL_SUCCESS);
+    EXPECT_EQ(impl->ChannelFence(), HCCL_SUCCESS);
 }
 
 TEST_F(HostCpuUboeChannelTest, Ut_When_UrmaPostJettySendWr_EmptyBuffers_Expect_HCCL_E_INTERNAL)
 {
     auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
-    impl->portCtxs_.resize(1);
-    impl->portCtxs_[0].rdmaHandle_ = rdmaHandle_;
+    impl->rdmaHandle_ = rdmaHandle_;
     void *dst = reinterpret_cast<void*>(0x2000);
     void *src = reinterpret_cast<void*>(0x1000);
     EXPECT_EQ(impl->UrmaPostJettySendWr(URMA_OPC_WRITE, dst, src, 64), HCCL_E_INTERNAL);
@@ -537,8 +609,7 @@ TEST_F(HostCpuUboeChannelTest, Ut_When_UrmaPostJettySendWr_EmptyBuffers_Expect_H
 TEST_F(HostCpuUboeChannelTest, Ut_When_UrmaPostJettySendWr_ZeroLen_Expect_HCCL_E_PARA)
 {
     auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
-    impl->portCtxs_.resize(1);
-    impl->portCtxs_[0].rdmaHandle_ = rdmaHandle_;
+    impl->rdmaHandle_ = rdmaHandle_;
     void *dst = reinterpret_cast<void*>(0x2000);
     void *src = reinterpret_cast<void*>(0x1000);
     EXPECT_EQ(impl->UrmaPostJettySendWr(URMA_OPC_WRITE, dst, src, 0), HCCL_E_PARA);
@@ -547,8 +618,7 @@ TEST_F(HostCpuUboeChannelTest, Ut_When_UrmaPostJettySendWr_ZeroLen_Expect_HCCL_E
 TEST_F(HostCpuUboeChannelTest, Ut_When_Write_WithEmptyBuffers_Expect_HCCL_E_INTERNAL)
 {
     auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
-    impl->portCtxs_.resize(1);
-    impl->portCtxs_[0].rdmaHandle_ = rdmaHandle_;
+    impl->rdmaHandle_ = rdmaHandle_;
     void *dst = reinterpret_cast<void*>(0x2000);
     void *src = reinterpret_cast<void*>(0x1000);
     EXPECT_EQ(impl->Write(dst, src, 64), HCCL_E_INTERNAL);
@@ -560,29 +630,6 @@ TEST_F(HostCpuUboeChannelTest, Ut_When_BuildSocket_SocketAlreadyExists_Expect_HC
     auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
     impl->socket_ = fakeSocket;
     EXPECT_EQ(impl->BuildSocket(), HCCL_SUCCESS);
-}
-
-TEST_F(HostCpuUboeChannelTest, Ut_When_Describe_NullSocket_Expect_NoThrow)
-{
-    auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
-    impl->socket_ = nullptr;
-    EXPECT_NO_THROW(impl->Describe());
-}
-
-TEST_F(HostCpuUboeChannelTest, Ut_When_Describe_NullConnection_Expect_NoThrow)
-{
-    auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
-    impl->portCtxs_.resize(1);
-    impl->portCtxs_[0].connection_ = nullptr;
-    EXPECT_NO_THROW(impl->Describe());
-}
-
-TEST_F(HostCpuUboeChannelTest, Ut_When_Describe_NullBuffer_Expect_NoThrow)
-{
-    auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
-    impl->localRmaBuffers_.resize(1);
-    impl->localRmaBuffers_[0] = nullptr;
-    EXPECT_NO_THROW(impl->Describe());
 }
 
 TEST_F(HostCpuUboeChannelTest, Ut_When_StartListen_PortZero_Expect_UsesDefaultPort)
@@ -609,15 +656,12 @@ TEST_F(HostCpuUboeChannelTest, Ut_When_StartListen_Fail_Expect_ErrorPropagation)
     EXPECT_EQ(impl->StartListen(), HCCL_E_NETWORK);
 }
 
-TEST_F(HostCpuUboeChannelTest, Ut_When_ParseInputParam_ValidEndpoint_Expect_PortCtxsPopulated)
+TEST_F(HostCpuUboeChannelTest, Ut_When_ParseInputParam_ValidEndpoint_Expect_RdmaHandleSet)
 {
     MOCKER_CPP(&hcomm::SocketMgr::PutSocket).stubs().will(returnValue(HCCL_SUCCESS));
     auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
     EXPECT_EQ(impl->ParseInputParam(), HCCL_SUCCESS);
-    EXPECT_EQ(impl->portCtxs_.size(), endpoint->GetPortNum());
-    for (size_t i = 0; i < impl->portCtxs_.size(); ++i) {
-        EXPECT_NE(impl->portCtxs_[i].rdmaHandle_, nullptr);
-    }
+    EXPECT_NE(impl->rdmaHandle_, nullptr);
 }
 
 TEST_F(HostCpuUboeChannelTest, Ut_When_ParseInputParam_ExtractsSocket_Expect_SocketSet)
@@ -636,38 +680,13 @@ TEST_F(HostCpuUboeChannelTest, Ut_When_ParseInputParam_ExtractsRemoteEp_Expect_R
     EXPECT_EQ(impl->remoteEpDesc_.protocol, channelDesc.remoteEndpoint.protocol);
 }
 
-TEST_F(HostCpuUboeChannelTest, Ut_When_GetSplitNum_ExactDivide_Expect_CorrectSplitNum)
+TEST_F(HostCpuUboeChannelTest, Ut_When_Init_ClientRole_SkipsStartListen_Expect_NoListen)
 {
+    channelDesc.role = HCOMM_SOCKET_ROLE_CLIENT;
+    MOCKER_CPP(&HostCpuUboeConnection::Init).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&hcomm::SocketMgr::PutSocket).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER(HcommMemGetAllMemHandles).stubs().will(returnValue(static_cast<HcommResult>(HCCL_SUCCESS)));
+    MOCKER_CPP(&DlUrmaFunction::DlUrmaFunctionInit).stubs().will(returnValue(HCCL_SUCCESS));
     auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
-    uint64_t splitNum = 0;
-    uint64_t maxLen = 1024;
-    EXPECT_EQ(impl->GetSplitNum(4096, maxLen, splitNum), HCCL_SUCCESS);
-    EXPECT_EQ(splitNum, 4);
-}
-
-TEST_F(HostCpuUboeChannelTest, Ut_When_GetSplitNum_NotExactDivide_Expect_CeilingSplitNum)
-{
-    auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
-    uint64_t splitNum = 0;
-    uint64_t maxLen = 1024;
-    EXPECT_EQ(impl->GetSplitNum(4000, maxLen, splitNum), HCCL_SUCCESS);
-    EXPECT_EQ(splitNum, 4);
-}
-
-TEST_F(HostCpuUboeChannelTest, Ut_When_GetSplitNum_SingleSplit_Expect_1)
-{
-    auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
-    uint64_t splitNum = 0;
-    uint64_t maxLen = 1024;
-    EXPECT_EQ(impl->GetSplitNum(512, maxLen, splitNum), HCCL_SUCCESS);
-    EXPECT_EQ(splitNum, 1);
-}
-
-TEST_F(HostCpuUboeChannelTest, Ut_When_GetSplitNum_LenEqualsMaxLen_Expect_1)
-{
-    auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
-    uint64_t splitNum = 0;
-    uint64_t maxLen = 1024;
-    EXPECT_EQ(impl->GetSplitNum(1024, maxLen, splitNum), HCCL_SUCCESS);
-    EXPECT_EQ(splitNum, 1);
+    EXPECT_NO_THROW(impl->Init());
 }

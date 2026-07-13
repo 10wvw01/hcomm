@@ -16,6 +16,7 @@
 
 // Orion
 #include "socket.h"
+#include "buffer_key.h"
 #include "socket_mgr.h"
 #include "rma_connection.h"
 #include "ub_mem_transport.h"

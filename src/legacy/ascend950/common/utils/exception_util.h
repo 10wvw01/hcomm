@@ -12,7 +12,6 @@
 #define HCCLV2_EXCEPTION_UTIL_H
 
 #include "../exception/null_ptr_exception.h"
-#include "../exception/hccl_exception.h" 
 #include "log.h"
 #include "string_util.h"
 #include <string>
@@ -27,7 +26,7 @@
 #define DECTOR_TRY_CATCH(classname, expr)                                                                              \
     try {                                                                                                              \
         expr;                                                                                                          \
-    } catch (Hccl::HcclException & e) {                                                                                      \
+    } catch (HcclException & e) {                                                                                      \
         HCCL_ERROR("Exception occurred: %s", e.what());                                                                                          \
     } catch (std::exception & e) {                                                                                     \
         HCCL_ERROR("Exception occurred: %s", e.what());                                                                                          \
@@ -39,7 +38,7 @@
     do {                                                                                                               \
         try {                                                                                                          \
             EXPR;                                                                                                      \
-        } catch (Hccl::HcclException & e) {                                                                                  \
+        } catch (HcclException & e) {                                                                                  \
             THROW<EXCEPTION>(StringFormat("%s, %s", e.what(), MSG.c_str()));                                           \
         } catch (std::exception & e) {                                                                                 \
             THROW<EXCEPTION>(StringFormat("%s, %s", e.what(), MSG.c_str()));                                           \
@@ -52,14 +51,14 @@
     do {                                                                                                               \
         try {                                                                                                          \
             expr;                                                                                                      \
-        } catch (Hccl::HcclException & e) {                                                                                  \
+        } catch (HcclException & e) {                                                                                  \
             HCCL_ERROR("Exception occurred: %s", e.what());                                                            \
             auto backTraces = e.GetBackTraceStrings();                                                                 \
-            std::for_each(backTraces.begin(), backTraces.end(), [](std::string item) {                                      \
+            std::for_each(backTraces.begin(), backTraces.end(), [](string item) {                                      \
                 HCCL_INFO("backTraces item: %s", item.c_str());                                                        \
             });                                                                                                        \
             return e.GetErrorCode();                                                                                   \
-        } catch (std::exception & e) {                                                                                      \
+        } catch (exception & e) {                                                                                      \
             HCCL_ERROR("Exception occurred: %s", e.what());                                                            \
             return HcclResult::HCCL_E_INTERNAL;                                                                        \
         } catch (...) {                                                                                                \
@@ -72,7 +71,7 @@
    do {                                                                                                                \
         try {                                                                                                          \
             EXPR;                                                                                                      \
-        } catch (Hccl::HcclException & e) {                                                                                  \
+        } catch (HcclException & e) {                                                                                  \
             PROCESS;                                                                                                   \
             HCCL_ERROR("%s due to %s", MSG, e.what());                                                                 \
             throw e;                                                                                                   \
@@ -89,13 +88,13 @@
     do {                                                                                                               \
         try {                                                                                                          \
             expr;                                                                                                      \
-        } catch (Hccl::HcclException & e) {                                                                                  \
+        } catch (HcclException & e) {                                                                                  \
             HCCL_ERROR("Exception occurred: %s", e.what());                                                            \
             auto backTraces = e.GetBackTraceStrings();                                                                 \
-            std::for_each(backTraces.begin(), backTraces.end(), [](std::string item) {                                      \
+            std::for_each(backTraces.begin(), backTraces.end(), [](string item) {                                      \
                 HCCL_INFO("backTraces item: %s", item.c_str());                                                        \
             });                                                                                                        \
-        } catch (std::exception & e) {                                                                                      \
+        } catch (exception & e) {                                                                                      \
             HCCL_ERROR("Exception occurred: %s", e.what());                                                            \
         } catch (...) {                                                                                                \
             HCCL_ERROR("Unkown error occurs!");                                                                        \

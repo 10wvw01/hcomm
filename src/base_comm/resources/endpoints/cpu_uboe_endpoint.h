@@ -17,8 +17,7 @@ namespace hcomm {
 
 /**
  * @note 当前阶段负责Host CPU通信引擎 + UBoE协议Endpoint控制面适配。
- *       多PORT ctx保存在Endpoint::ctxHandleList_中，内存管理临时复用UbRegedMemMgr并绑定PORT0 ctx，
- *       后续由UboeRegedMemMgr承接多PORT segment。
+ *       单PORT ctx保存在Endpoint::ctxHandle_中，内存管理复用UbRegedMemMgr并绑定该ctx。
  */
 class CpuUboeEndpoint : public Endpoint {
 public:
