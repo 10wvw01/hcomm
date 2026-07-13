@@ -221,7 +221,7 @@ string TaskInfo::GetIndopBaseInfo() const
         this->streamId_, this->taskId_, this->taskParam_.taskType.Describe().c_str());
 }
 
-string TaskInfo::GetIndopDataInfo() const // zjwtodo
+string TaskInfo::GetIndopDataInfo() const
 {
     if (this->dfxOpInfo_ == nullptr) {
         HCCL_ERROR("[TaskInfo][%s]dfxOpInfo is nullptr, no op info registered, return default value. "
