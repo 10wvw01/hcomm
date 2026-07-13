@@ -10,7 +10,10 @@
 
 #include "rank_graph_builder_bridge.h"
 
+#include <cstdio>
 #include <exception>
+#include <sys/syscall.h>
+#include <unistd.h>
 
 #include "hccl_exception.h"
 #include "log.h"
@@ -21,7 +24,13 @@ namespace {
 
 void DestroyRankGraphImpl(RankGraph *rankGraph)
 {
+    std::printf("DestroyRankGraphImpl begin tid[%ld] rankGraph[%p]\n", static_cast<long>(syscall(SYS_gettid)),
+        static_cast<void *>(rankGraph));
+    std::fflush(stdout);
     delete rankGraph;
+    std::printf("DestroyRankGraphImpl end tid[%ld] rankGraph[%p]\n", static_cast<long>(syscall(SYS_gettid)),
+        static_cast<void *>(rankGraph));
+    std::fflush(stdout);
 }
 
 std::shared_ptr<RankGraph> MakeSharedRankGraph(std::unique_ptr<RankGraph> rankGraph)

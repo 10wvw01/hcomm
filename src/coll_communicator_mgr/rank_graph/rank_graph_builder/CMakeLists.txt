@@ -16,14 +16,14 @@ set(src_list
 )
 
 set(rank_graph_builder_include_dirs
-    ${HCOMM_DIR}/src/coll_communicator_mgr/rank_graphs
-    ${HCOMM_DIR}/src/coll_communicator_mgr/rank_graphs/common
-    ${HCOMM_DIR}/src/coll_communicator_mgr/rank_graphs/phy_topo
-    ${HCOMM_DIR}/src/coll_communicator_mgr/rank_graphs/phy_topo_builder
-    ${HCOMM_DIR}/src/coll_communicator_mgr/rank_graphs/rank_graph
+    ${HCOMM_DIR}/src/coll_communicator_mgr/rank_graph
+    ${HCOMM_DIR}/src/coll_communicator_mgr/rank_graph/common
+    ${HCOMM_DIR}/src/coll_communicator_mgr/rank_graph/phy_topo
+    ${HCOMM_DIR}/src/coll_communicator_mgr/rank_graph/phy_topo_builder
+    ${HCOMM_DIR}/src/coll_communicator_mgr/rank_graph/rank_graph
     ${CMAKE_CURRENT_SOURCE_DIR}
-    ${HCOMM_DIR}/src/coll_communicator_mgr/rank_graphs/rank_table_info
-    ${HCOMM_DIR}/src/coll_communicator_mgr/rank_graphs/topo_info
+    ${HCOMM_DIR}/src/coll_communicator_mgr/rank_graph/rank_table_info
+    ${HCOMM_DIR}/src/coll_communicator_mgr/rank_graph/topo_info
     ${HCOMM_DIR}/src/legacy/ascend950/framework/topo/topo_addr_info/include
 )
 

@@ -1,8 +1,2 @@
-if(TARGET hccl_v2)
-    target_sources(hccl_v2 PRIVATE
-        rank_graph_builder.cc
-        detour_rules.cc
-        detour_service.cc
-        updater_for_64_plus_1.cc
-    )
-endif()
+# V2 rank graph sources live under src/coll_communicator_mgr/rank_graph.
+# hcomm owns the host implementation; hccl_v2 keeps only the bridge used by legacy callers.

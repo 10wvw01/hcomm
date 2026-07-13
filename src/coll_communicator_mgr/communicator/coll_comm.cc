@@ -46,9 +46,10 @@ CollComm::CollComm(void * comm, uint32_t rankId, const std::string &commName, co
 
 CollComm::~CollComm()
 {
-    std::printf("CollComm::~ enter tid[%ld] this[%p] comm[%p] rankGraph[%p] myRank[%p] fullMode[%d]\n",
+    std::printf("CollComm::~ enter tid[%ld] this[%p] comm[%p] rankGraph[%p] rankGraphOwner[%p] myRank[%p] "
+        "fullMode[%d]\n",
         static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), comm_, static_cast<void *>(rankgraph_),
-        static_cast<void *>(myRank_.get()), IsFullMode());
+        static_cast<void *>(rankGraphOwner_.get()), static_cast<void *>(myRank_.get()), IsFullMode());
     std::fflush(stdout);
     if (!IsFullMode()) { // SimpleMode是简化版collComm，只初始化了myrank、rankgraph未初始化以下资源，不需要析构处理
         return;
@@ -192,6 +193,10 @@ HcclResult CollComm::InitFullMode(void* rankGraph, aclrtBinHandle binHandle, Hcc
     CHK_RET(DlHalFunction::GetInstance().DlHalFunctionInit());
     rankGraphOwner_ = std::make_unique<RankGraphV2>(rankGraph);
     rankgraph_ = rankGraphOwner_.get();
+    std::printf("CollComm::InitFullMode rankGraphOwner tid[%ld] this[%p] rawRankGraph[%p] rankGraph[%p] owner[%p]\n",
+        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), rankGraph,
+        static_cast<void *>(rankgraph_), static_cast<void *>(rankGraphOwner_.get()));
+    std::fflush(stdout);
     uint32_t rankNum = 0;
     CHK_PTR_NULL(rankgraph_);
     CHK_RET(rankgraph_->GetRankSize(&rankNum));
