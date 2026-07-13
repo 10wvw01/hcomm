@@ -69,6 +69,11 @@ CcuResult HcommCcuInsCreateDefault(const uint32_t *, uint32_t, CcuInsHandle *)
     return CcuResult::CCU_E_NOT_SUPPORT;
 }
 
+CcuResult HcommCcuInsDestroy(CcuInsHandle)
+{
+    return CcuResult::CCU_E_NOT_SUPPORT;
+}
+
 CcuResult HcommCcuInsQueryResDesc(CcuInsHandle, HcommCcuResDescHandle)
 {
     return CcuResult::CCU_E_NOT_SUPPORT;
@@ -81,7 +86,7 @@ CcuResult HcommCcuInsQueryResDesc(CcuInsHandle, HcommCcuResDescHandle)
  * @return HcclResult 返回HcclResult类型的结果
  * @note 资源不足时返回HCCL_E_UNAVIL，其余非HCCL_SUCCESS结果属于错误
  */
-CcuResult HcommCcuInsDestroy(CcuInsHandle insHandle, int32_t curDeviceLogicId)
+CcuResult HcommCcuInsDestroyLegacy(CcuInsHandle insHandle, int32_t curDeviceLogicId)
 {
     // 获取当前线程的 DeviceId（线程变量）
     const int32_t threadDevId = HcclGetThreadDeviceId();
