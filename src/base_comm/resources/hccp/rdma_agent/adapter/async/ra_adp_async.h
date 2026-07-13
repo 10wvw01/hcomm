@@ -17,23 +17,7 @@
 #include <unistd.h>
 #include "ascend_hal.h"
 
-/* ===== 可扩展控制中心：新增队列类型只需改这里 ===== */
-
-/* 队列类型枚举（RA_QUEUE_TYPE_NUM 自动随枚举增长） */
-enum RaQueueType {
-    RA_QUEUE_SOCKET = 0,   /* Socket 队列 */
-    RA_QUEUE_RDMA = 1,     /* UB/RDMA 队列 */
-    RA_QUEUE_TYPE_NUM,     /* 自动 = 2，新增类型时自动增长 */
-};
-
-/* 每个 pool 的 worker 数（所有 pool 统一） */
-#define RA_WORKER_NUM_PER_POOL 1U
-
-/* ================================================== */
-
 struct RaHdcOpSec {
-    pthread_mutex_t mutex;  /* ONLY locked/unlocked in RaGetOpRight().
-                               NEVER extend to handler or RaHdcAsyncSendPkt. */
     struct timeval tLast;
     unsigned long long tokenNum;
     unsigned int cfgOpNum;
@@ -46,7 +30,7 @@ struct RaHdcAsyncInfo {
     HDC_SESSION hdcSession;
     pthread_mutex_t sendMutex;
     struct RaHdcOpSec opSec;
-    struct RaHdcThreadPool *pools[RA_QUEUE_TYPE_NUM];  /* pool 数组，随枚举自动扩展 */
+    struct RaHdcThreadPool *pool;
 };
 
 extern struct RaHdcAsyncInfo gHdcAsync[RA_MAX_PHY_ID_NUM];

@@ -86,6 +86,7 @@ inline std::string GetCommProtocolEnumStr(CommProtocol protocol)
 } // namespace MyRankUtils
 
 extern thread_local int64_t gUsefulWorkTimeNs;
+extern uint32_t gGetSocketCallCount;
 
 namespace hccl {
 
@@ -619,6 +620,7 @@ HcclResult MyRank::BatchConnectChannels(const HcclChannelDesc* channelDescs, Cha
     std::vector<int32_t> statusVec(channelNum, 0);
     int32_t* statusList = statusVec.data();
     uint32_t retryCount = 0;
+    gGetSocketCallCount = 0;
     bool firstCallDone = false;
     std::chrono::steady_clock::time_point allPollStartTime;
     while (true) {
@@ -680,6 +682,10 @@ HcclResult MyRank::BatchConnectChannels(const HcclChannelDesc* channelDescs, Cha
             nowTime - startTime).count();
         HCCL_INFO("[%s] all channels connected successfully, channelNum[%u], elapsed[%lld]ms, retryCount[%u]",
             __func__, channelNum, elapsed, retryCount);
+        if (channelNum > 0 && gGetSocketCallCount > 0) {
+            HCCL_INFO("[%s] avgQueryCount[%u] = totalCalls[%u] / channelNum[%u]",
+                __func__, (gGetSocketCallCount - channelNum) / channelNum, gGetSocketCallCount, channelNum);
+        }
         break;
     }
     return HCCL_SUCCESS;

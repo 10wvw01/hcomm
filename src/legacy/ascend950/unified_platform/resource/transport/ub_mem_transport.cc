@@ -428,6 +428,7 @@ HcclResult UbMemTransport::StatusMachine()
         }
         
         if (socketStatus != Hccl::SocketStatus::OK) {
+	    SaluSllep(ONE_MILLISECOND_OF_USLEEP); // 防止get sockets冲高CtrlCPU
             return HcclResult::HCCL_SUCCESS; // 操作成功，保持当前状态
         }
         auto usefulStart = std::chrono::steady_clock::now();
