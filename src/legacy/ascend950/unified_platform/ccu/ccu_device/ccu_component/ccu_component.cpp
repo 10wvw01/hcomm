@@ -142,6 +142,9 @@ void CcuComponent::Init()
     CreateLoopChannels();
     ConfigMsIdToken();
 
+    SetTaskKill();
+    SetTaskKillDone();
+
     ifInit = true;
 }
 // 资源清理
