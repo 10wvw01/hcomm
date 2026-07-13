@@ -40,6 +40,33 @@ LocalUbRmaBuffer::LocalUbRmaBuffer(std::shared_ptr<Buffer> buf, RdmaHandle rdmaH
                reqReg.handle, reqReg.keySize);
 }
 
+LocalUbRmaBuffer::LocalUbRmaBuffer(std::shared_ptr<Buffer> buf, RdmaHandle rdmaHandle, UbProtocolType protocolType)
+    : LocalRmaBuffer(buf, RmaType::UB), rdmaHandle(rdmaHandle)
+{
+    if (rdmaHandle == nullptr) {
+        THROW<NullPtrException>("LocalUbRmaBuffer's rdmaHandle is nullptr");
+    }
+    std::pair<u64, u64> alignBuf = BufAlign(buf->GetAddr(), buf->GetSize());
+
+    if (protocolType == UbProtocolType::HOST_UBOE) {
+        tokenValue = GetUbToken();
+        HrtRaUbLocMemRegParam lmemReg{alignBuf.first, alignBuf.second, tokenValue, 0, 0};
+        reqReg     = HrtRaUbLocalMemReg(rdmaHandle, lmemReg);
+    } else {
+        const auto &tokenIdInfoPair = RdmaHandleManager::GetInstance().GetTokenIdInfo(rdmaHandle,
+            BufferKey<uintptr_t, u64>{alignBuf.first, alignBuf.second});
+        tokenIdHandle = tokenIdInfoPair.first;
+        tokenId       = tokenIdInfoPair.second;
+        tokenValue    = GetUbToken();
+        HrtRaUbLocMemRegParam lmemReg{alignBuf.first, alignBuf.second, tokenValue, tokenIdHandle, 1};
+        reqReg     = HrtRaUbLocalMemReg(rdmaHandle, lmemReg);
+    }
+    memcpy_s(key, HRT_UB_MEM_KEY_MAX_LEN, reqReg.key, HRT_UB_MEM_KEY_MAX_LEN);
+
+    HCCL_INFO("[LocalUbRmaBuffer::%s] end, protocolType[%u], rdmaHandle[%p], lmemHandle[0x%llx], reqReg.keySize[%u]",
+              __func__, rdmaHandle, reqReg.handle, reqReg.keySize);
+}
+
 LocalUbRmaBuffer::LocalUbRmaBuffer(std::shared_ptr<Buffer> buf, RdmaHandle rdmaHandle,
     const LocalUbRmaBuffer &parent)
     : LocalRmaBuffer(buf, RmaType::UB, true),

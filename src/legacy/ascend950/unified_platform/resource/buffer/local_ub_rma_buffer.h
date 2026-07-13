@@ -23,11 +23,16 @@
 namespace Hccl {
 
 MAKE_ENUM(UbBufferStatus, INIT, READY, RELEASED);
+enum class UbProtocolType : u8 {
+    DEVICE_UB = 0,
+    HOST_UBOE = 1,
+};
 
 class LocalUbRmaBuffer : public LocalRmaBuffer {
 public:
     LocalUbRmaBuffer(std::shared_ptr<Buffer> buf, RdmaHandle rdmaHandle);
 
+    LocalUbRmaBuffer(std::shared_ptr<Buffer> buf, RdmaHandle rdmaHandle, UbProtocolType protocolType);
     // 别名构造函数：共享父buffer的注册资源
     LocalUbRmaBuffer(std::shared_ptr<Buffer> buf, RdmaHandle rdmaHandle,
         const LocalUbRmaBuffer &parent);

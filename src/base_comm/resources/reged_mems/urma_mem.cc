@@ -26,6 +26,14 @@ UbRegedMemMgr::UbRegedMemMgr()
     localUbRmaBufferMgr_ = std::make_unique<LocalUbRmaBufferMgr>();
 }
 
+UbRegedMemMgr::UbRegedMemMgr(EndpointLocType type, CommProtocol protocol)
+{
+    localUbRmaBufferMgr_ = std::make_unique<LocalUbRmaBufferMgr>();
+    if (type == ENDPOINT_LOC_TYPE_HOST && protocol == COMM_PROTOCOL_UBOE) {
+        protocolType_ = Hccl::UbProtocolType::HOST_UBOE;
+    }
+}
+
 HcclResult UbRegedMemMgr::RegisterMemory(HcommMem mem, const char *memTag, void **memHandle)
 {
     HCCL_INFO("[%s] Begin", __FUNCTION__);
@@ -35,7 +43,10 @@ HcclResult UbRegedMemMgr::RegisterMemory(HcommMem mem, const char *memTag, void 
         [&](auto& bufPtr, auto& parent) {
             return std::make_shared<Hccl::LocalUbRmaBuffer>(bufPtr, rdmaHandle_, *parent);
         },
-        [&](auto& bufPtr) {
+        [&](auto& bufPtr) -> std::shared_ptr<Hccl::LocalUbRmaBuffer> {
+            if (protocolType_ == Hccl::UbProtocolType::HOST_UBOE) {
+                return std::make_shared<Hccl::LocalUbRmaBuffer>(bufPtr, rdmaHandle_, protocolType_);
+            }
             return std::make_shared<Hccl::LocalUbRmaBuffer>(bufPtr, rdmaHandle_);
         });
 }

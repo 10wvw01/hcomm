@@ -31,6 +31,7 @@ public:
     using RemoteUbRmaBufferMgr = hccl::RmaBufferMgr<hccl::BufferKey<uintptr_t, u64>, std::shared_ptr<Hccl::RemoteUbRmaBuffer>>;
  
     UbRegedMemMgr();
+    UbRegedMemMgr(EndpointLocType locType, CommProtocol protocol);
     ~UbRegedMemMgr() = default;
  
     HcclResult RegisterMemory(HcommMem mem, const char *memTag, void **memHandle) override;
@@ -44,6 +45,7 @@ public:
                                         EndpointDesc &endpointDesc, Hccl::ExchangeUbBufferDto &dto);
  
 private:
+    Hccl::UbProtocolType protocolType_{Hccl::UbProtocolType::DEVICE_UB};
     std::unique_ptr<LocalUbRmaBufferMgr> localUbRmaBufferMgr_{};
     std::vector<RegedBufferEntry<Hccl::LocalUbRmaBuffer>> allRegisteredBuffers_;
     std::vector<std::shared_ptr<Hccl::LocalUbRmaBuffer>> activeHandles_;
