@@ -77,7 +77,7 @@ HcclResult ChannelProcess::WithChannelByHandleLocked(ChannelHandle inHandle, Fun
 }
 
 HcclResult ChannelProcess::CreateChannelsLoop(EndpointHandle endpointHandle, CommEngine engine,
-    HcommChannelDesc *channelDescs, uint32_t channelNum, ChannelHandle *outHandles)
+    HcommChannelDesc *channelDescs, uint32_t channelNum, ChannelHandle *outHandles, bool isSharedQueue)
 {
     CHK_PTR_NULL(endpointHandle);
 
@@ -88,6 +88,7 @@ HcclResult ChannelProcess::CreateChannelsLoop(EndpointHandle endpointHandle, Com
         std::shared_ptr<Channel> tmpPtr = nullptr;
         CHK_RET_UNAVAIL(Channel::CreateChannel(endpointHandle, engine, channelDescs[i], tmpPtr));
         CHK_SMART_PTR_NULL(tmpPtr);
+        tmpPtr->SetSharedJetty(isSharedQueue);
 
         ChannelHandle handle = reinterpret_cast<ChannelHandle>(tmpPtr.get());
         outHandles[i] = handle;

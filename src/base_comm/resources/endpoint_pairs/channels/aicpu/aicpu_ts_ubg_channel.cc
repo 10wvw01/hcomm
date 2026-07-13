@@ -13,6 +13,8 @@
 #include "orion_adpt_utils.h"
 #include "hcomm_c_adpt.h"
 #include "exception_handler.h"
+#include "shared_jetty_channel_helper.h"
+#include "endpoint.h"
 
 // Orion
 #include "coll_alg_param.h"
@@ -63,6 +65,17 @@ HcclResult AicpuTsUbgChannel::BuildConnection()
     std::unique_ptr<Hccl::DevUbConnection> ubConn = std::make_unique<Hccl::DevUbUbgConnection>(rdmaHandle_,
         locAddr_, rmtAddr_, opMode, devUsed, Hccl::HrtUbJfcMode::STARS_POLL, locAddr_, rmtAddr_);
     CHK_SMART_PTR_NULL(ubConn);
+
+    // 共享 jetty 模式：复用同 Endpoint 下已创建的 jetty
+    if (IsSharedJetty()) {
+        Endpoint *endpoint = reinterpret_cast<Endpoint *>(endpointHandle_);
+        auto tempFactory = [rdmaHandle = rdmaHandle_, &locAddr = locAddr_, &rmtAddr = rmtAddr_]()
+            -> std::unique_ptr<Hccl::DevUbConnection> {
+            return std::make_unique<Hccl::DevUbUbgConnection>(rdmaHandle, locAddr, rmtAddr,
+                Hccl::OpMode::OPBASE, true, Hccl::HrtUbJfcMode::STARS_POLL, locAddr, rmtAddr);
+        };
+        CHK_RET(hcomm::AcquireSharedJettyForChannel(endpoint, ubConn.get(), tempFactory));
+    }
 
     commonRes_.connVec.clear();
     commonRes_.connVec.emplace_back(ubConn.get());

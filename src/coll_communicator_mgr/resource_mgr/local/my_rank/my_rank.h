@@ -62,6 +62,8 @@ public:
 
     CollCommConfigConsistency &GetCollCommConfigConsistency();
 
+    hcomm::EndpointMgr *GetEndpointMgr() const { return endpointMgr_.get(); }
+
     HcclResult CreateChannels(CommEngine engine, const std::string &commTag, 
         const HcclChannelDesc* channelDescs, uint32_t channelNum, ChannelHandle *channels);
     

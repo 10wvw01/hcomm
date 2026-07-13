@@ -21,6 +21,7 @@
 #include "dlprof_function.h"
 #include "config_log.h"
 #include "comm_engine_utils.h"
+#include "shared_jetty_channel_pool.h"
 
 using namespace hcomm;
 
@@ -104,6 +105,8 @@ MyRank::MyRank(aclrtBinHandle binHandle, uint32_t rankId, const CommConfig &conf
 MyRank::~MyRank()
 {
     HCCL_INFO("[MyRank][~MyRank] MyRank deinit");
+    // 共享 Jetty Channel 不归 rankPairMgr_ 管理，需在 rankPairMgr_ 析构前独立清理
+    (void)SharedJettyChannelPool::GetInstance().DestroyAllByMyRank(this);
     // 析构有时序要求
     rankPairMgr_ = nullptr; // 内部会销毁channel，可能需要返还endpoint与ccu资源
     endpointMgr_ = nullptr; // 内部会销毁endpoint，可能需要返回ccu资源

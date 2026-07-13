@@ -209,7 +209,6 @@ HcclResult UrmaEndpoint::GetAsyncEvents(uint32_t devPhyId, struct AsyncEvent eve
     uint32_t interfaceVersion{0};
 
     int ret;
-    int ddd;
     // 对RaCtxGetAsyncEvents接口的版本检验
     ret = RaGetInterfaceVersion(devPhyId, RA_RS_CTX_GET_ASYNC_EVENTS, &interfaceVersion);
     if (ret != 0) {

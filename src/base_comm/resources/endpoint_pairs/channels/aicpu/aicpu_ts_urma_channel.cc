@@ -13,6 +13,8 @@
 #include "orion_adpt_utils.h"
 #include "hcomm_c_adpt.h"
 #include "config_log.h"
+#include "shared_jetty_channel_helper.h"
+#include "endpoint.h"
 
 // Orion
 #include "adapter_rts_common.h"
@@ -122,6 +124,24 @@ HcclResult AicpuTsUrmaChannel::BuildConnection()
             break;
     }
     CHK_SMART_PTR_NULL(ubConn);
+
+    // 共享 jetty 模式：复用同 Endpoint 下已创建的 jetty
+    if (IsSharedJetty()) {
+        Endpoint *endpoint = reinterpret_cast<Endpoint *>(endpointHandle_);
+        auto tempFactory = [rdmaHandle = rdmaHandle_, &ctxLoc = ctx.locAddr, &ctxRmt = ctx.rmtAddr,
+            qosPre = ctx.qosPre, protocol = ctx.protocol]()
+            -> std::unique_ptr<Hccl::DevUbConnection> {
+            if (protocol == Hccl::LinkProtocol::UB_TP) {
+                return std::make_unique<Hccl::DevUbTpConnection>(rdmaHandle, ctxLoc, ctxRmt,
+                    Hccl::OpMode::OPBASE, true, Hccl::HrtUbJfcMode::STARS_POLL,
+                    Hccl::IpAddress(), Hccl::IpAddress(), qosPre);
+            }
+            return std::make_unique<Hccl::DevUbCtpConnection>(rdmaHandle, ctxLoc, ctxRmt,
+                Hccl::OpMode::OPBASE, true, Hccl::HrtUbJfcMode::STARS_POLL,
+                Hccl::IpAddress(), Hccl::IpAddress(), qosPre);
+        };
+        CHK_RET(hcomm::AcquireSharedJettyForChannel(endpoint, ubConn.get(), tempFactory));
+    }
 
     commonRes_.connVec.clear();
     commonRes_.connVec.emplace_back(ubConn.get());
