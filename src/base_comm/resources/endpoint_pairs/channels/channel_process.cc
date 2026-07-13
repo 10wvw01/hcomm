@@ -597,7 +597,7 @@ HcclResult ChannelProcess::LaunchChannelKernel(ChannelHandle *channelHandles,
     return LaunchCommonChannelKernel(channelHandles, hostChannelHandles, listNum, ch->GetChannelKind(), binHandle);
 }
 
-HcclResult ChannelProcess::PreAllocChannels(ChannelHandle* targetChannels, ChannelHandle* userChannels,
+HcclResult ChannelProcess::PrepareUserChannels(ChannelHandle* targetChannels, ChannelHandle* userChannels,
     HcommChannelDesc *channelDescs, uint32_t channelNum, CommEngine engine)
 {
     CHK_PTR_NULL(targetChannels);
