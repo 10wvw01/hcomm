@@ -84,6 +84,8 @@ HcclResult CcuComponent::Init()
     CHK_RET(CreateResourceManagers());
     CHK_RET(CreateLoopChannels());
     CHK_RET(ConfigMsIdToken());
+    CHK_RET(SetTaskKill());
+    CHK_RET(SetTaskKillDone());
 
     initFlag_ = true;
     return HcclResult::HCCL_SUCCESS;
@@ -1028,7 +1030,7 @@ HcclResult CcuComponent::SetTaskKill()
         return HcclResult::HCCL_E_INTERNAL;
     }
 
-    SetProcess(CcuOpcodeType::CCU_U_OP_SET_TASKKILL);
+    CHK_RET(SetProcess(CcuOpcodeType::CCU_U_OP_SET_TASKKILL));
     status = CcuTaskKillStatus::TASK_KILL;
     HCCL_INFO("[CcuComponent][%s] success, state = %u, devLogicId = %d.", __func__, status, devLogicId_);
     return HcclResult::HCCL_SUCCESS;
