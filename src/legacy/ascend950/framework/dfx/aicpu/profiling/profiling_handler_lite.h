@@ -73,13 +73,13 @@ private:
     bool IsL1fromOffToOn();
 
     
-    void DumpTaskDetails(const MsprofAicpuHcclTaskInfo& taskDetailsInfos, const TaskInfo *taskInfo) const;
+    void DumpTaskDetails(const TaskInfo *taskInfo) const;
     void GetTaskDetailInfos(const TaskInfo *it, MsprofAicpuHcclTaskInfo &taskDetailsInfos) const;
     void FillTaskParamDetails(const TaskInfo *it, MsprofAicpuHcclTaskInfo &taskDetailsInfos) const;
     bool FillBatchReporterData(uint32_t batchId, const MsprofAicpuHcclTaskInfo *taskInfos,
                                MsprofAdditionalInfo &addInfo) const;
     void ReportHcclTaskDetailsLog(const std::vector<TaskInfo *> &taskInfo) const;
-    bool ReportBatchAddInfo(uint32_t batchId, MsprofAicpuHcclTaskInfo *taskInfos,
+    bool ReportBatchAddInfo(uint32_t batchId, const MsprofAicpuHcclTaskInfo *taskInfos,
                             MsprofAdditionalInfo *addInfoVec, uint32_t &addInfoIndx,
                             uint32_t maxBatchNum, bool isLastBatch) const;
 

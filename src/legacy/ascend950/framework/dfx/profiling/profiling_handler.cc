@@ -23,6 +23,7 @@ namespace Hccl {
 #define UNUSED(x) (void)(x)
 
 constexpr uint16_t  CCU_TYPE   = 2;
+constexpr uint32_t  DPU_DEV_ID_MASK = (1U << 12);
 
 ProfilingHandler ProfilingHandler::instance_;
 
@@ -86,10 +87,6 @@ int32_t ProfilingHandler::CommandHandleWrapper(uint32_t rtType, void *data, uint
     return instance_.CommandHandle(rtType, data, len);
 }
 
-void ProfilingHandler::ReportKernel() const
-{
-}
-
 void ProfilingHandler::ReportHostApi(OpType opType, uint64_t beginTime, uint64_t endTime, bool cachedReq, bool isAiCpu)
 {
     uint32_t threadId = SalGetTid();
@@ -139,7 +136,6 @@ void ProfilingHandler::ReportHcclTaskApi(TaskParamType taskType, uint64_t beginT
     }
 }
 
-
 void ProfilingHandler::SetCachedCclTag()
 {
     for (const auto &item : CMD_OP_TYPE_INFO_MAP) {
@@ -151,8 +147,6 @@ void ProfilingHandler::SetCachedCclTag()
         }
     }
 }
-
-
 
 uint32_t ProfilingHandler::GetTaskTypeValue(TaskParamType taskType) const
 {
@@ -230,9 +224,14 @@ void ProfilingHandler::ReportHcclTaskDetailsBatch(const std::vector<TaskInfo*> &
         HCCL_WARNING("[ProfilingHandler::ReportHcclTaskDetailsBatch] taskInfos is empty!");
         return;
     }
-    CHECK_NULLPTR(taskInfos[0]->dfxOpInfo_, "[ProfilingHandler::ReportHcclTaskDetailsBatch] taskInfo.dfxOpInfo_ is nullptr!");
-    CHECK_NULLPTR(taskInfos[0]->dfxOpInfo_->comm_,
-                      "[ProfilingHandler::ReportHcclTaskDetailsBatch] taskInfo.dfxOpInfo_->comm_ is nullptr!");
+    if (taskInfos[0]->dfxOpInfo_ == nullptr) {
+        HCCL_WARNING("[ProfilingHandler::ReportHcclTaskDetailsBatch] taskInfo.dfxOpInfo_ is nullptr, skip!");
+        return;
+    }
+    if (taskInfos[0]->dfxOpInfo_->comm_ == nullptr) {
+        HCCL_WARNING("[ProfilingHandler::ReportHcclTaskDetailsBatch] taskInfo.dfxOpInfo_->comm_ is nullptr, skip!");
+        return;
+    }
     if (enableHcclL1_ == false && !cachedReq) {
         return;
     }
@@ -411,7 +410,7 @@ void ProfilingHandler::FillDpuProfInfo(const TaskInfo &taskInfo, MsprofAdditiona
     dpuProfInfo->transportType     = static_cast<uint32_t>(SimpleTaskType::ROCE);
     dpuProfInfo->aicpu_task_id     = taskInfo.taskParam_.aicpuTaskId;
     dpuProfInfo->npuDevId          = taskInfo.taskParam_.npuDevId;
-    dpuProfInfo->dpuDevId          = (1U << 12);
+    dpuProfInfo->dpuDevId          = DPU_DEV_ID_MASK;
     const auto &taskPara = taskInfo.taskParam_.taskPara;
     dpuProfInfo->linkType          = static_cast<uint16_t>(taskPara.DMA.linkType);
     if (dpuProfInfo->remoteRank == INVALID_VALUE_RANKID) {
@@ -497,7 +496,7 @@ void ProfilingHandler::GetHCCLReportData(const TaskInfo &taskInfo, HCCLReportDat
             hcclReportData.dpuProfInfo.transportType = static_cast<uint32_t>(SimpleTaskType::ROCE);
             hcclReportData.dpuProfInfo.aicpu_task_id = taskInfo.taskParam_.aicpuTaskId;
             hcclReportData.dpuProfInfo.npuDevId = taskInfo.taskParam_.npuDevId;
-            hcclReportData.dpuProfInfo.dpuDevId = (1U << 12);
+            hcclReportData.dpuProfInfo.dpuDevId = DPU_DEV_ID_MASK;
             hcclReportData.dpuProfInfo.linkType = static_cast<uint16_t>(taskPara.DMA.linkType);
             if (hcclReportData.dpuProfInfo.remoteRank == INVALID_VALUE_RANKID) {
                 hcclReportData.dpuProfInfo.transportType = static_cast<uint32_t>(SimpleTaskType::LOCAL);
@@ -776,14 +775,6 @@ void ProfilingHandler::GetCcuGroupInfo(const TaskInfo &taskInfo, const CcuProfil
     ReportAdditionInfo(reporterData);
 }
 
-void ProfilingHandler::DumpCcuGroupInfo(const MsprofCcuGroupInfo &ccuGroupInfo) const
-{
-    if (LIKELY(HcclCheckLogLevel(HCCL_LOG_INFO) == 0)) {
-        return;
-    }
-    // HCCL_INFOs migrated to ReportCcuInfoLog
-}
-
 void ProfilingHandler::GetCcuWaitSignalInfo(const TaskInfo &taskInfo, const CcuProfilingInfo &info) const
 {
     uint64_t timestamp = DlProfFunction::GetInstance().dlMsprofSysCycleTime();
@@ -969,7 +960,7 @@ int32_t ProfilingHandler::CommandHandle(uint32_t rtType, void *data, uint32_t le
         HCCL_ERROR("[ProfilingHandler][CommandHandle] data is nullptr or rtType is invalid, rtType[%u]", rtType);
         return HCCL_E_PARA;
     }
-    rtProfCommandHandle_t *profConfigParam = reinterpret_cast<rtProfCommandHandle_t *>(data);
+    rtProfCommandHandle_t *profConfigParam = static_cast<rtProfCommandHandle_t *>(data);
     auto type = profConfigParam->type;
     auto profconfig = profConfigParam->profSwitch;
     HCCL_RUN_INFO("[Profiling][CommandHandle] CommandHandle's rtType is %u. CommandHandle_switch type[%u], " \
@@ -1273,9 +1264,8 @@ uint64_t ProfilingHandler::GetProfHashId(const char *name, uint32_t len) const
     return DlProfFunction::GetInstance().dlMsprofStr2Id(name, len);
 }
 
-void ProfilingHandler::ReportHcclMC2CommInfoLog(const Stream &kfcStream, Stream &stream,
-                                             const std::vector<Stream *> &aicpuStreams, const std::string &id,
-                                             RankId myRank, u32 rankSize, RankId rankInParentComm) const
+void ProfilingHandler::ReportHcclMC2CommInfoLog(const Stream &stream,
+                                             const std::vector<Stream *> &aicpuStreams) const
 {
     if (LIKELY(HcclCheckLogLevel(HCCL_LOG_INFO) == 0)) {
         return;
@@ -1291,11 +1281,11 @@ void ProfilingHandler::ReportHcclMC2CommInfoLog(const Stream &kfcStream, Stream 
     }
 }
 
-void ProfilingHandler::ReportHcclMC2CommInfo(const Stream &kfcStream, Stream &stream, 
+void ProfilingHandler::ReportHcclMC2CommInfo(const Stream &kfcStream, const Stream &stream, 
                                              const std::vector<Stream *> &aicpuStreams, const std::string &id, 
                                              RankId myRank, u32 rankSize, RankId rankInParentComm)
 {
-    ReportHcclMC2CommInfoLog(kfcStream, stream, aicpuStreams, id, myRank, rankSize, rankInParentComm);
+    ReportHcclMC2CommInfoLog(stream, aicpuStreams);
     ProfilingDeviceCommResInfo hcclMc2Info;
     hcclMc2Info.groupName                    = GetProfHashId(id.c_str(), id.length());
     hcclMc2Info.rankSize                     = rankSize;
@@ -1326,9 +1316,7 @@ void ProfilingHandler::ReportHcclMC2CommInfo(const Stream &kfcStream, Stream &st
     }
 }
 
-void ProfilingHandler::ReportHcclMC2CommInfoLog(const u32 kfcStreamId,
-                            const std::vector<u32> &aicpuStreamsId, const std::string &id,
-                            RankId myRank, u32 rankSize, RankId rankInParentComm) const
+void ProfilingHandler::ReportHcclMC2CommInfoLog(const std::vector<u32> &aicpuStreamsId, const std::string &id) const
 {
     if (LIKELY(HcclCheckLogLevel(HCCL_LOG_INFO) == 0)) {
         return;
@@ -1336,7 +1324,7 @@ void ProfilingHandler::ReportHcclMC2CommInfoLog(const u32 kfcStreamId,
     uint64_t groupName = GetProfHashId(id.c_str(), id.length());
     uint32_t reportId = 0;
     for (uint32_t streamIndex = 0; streamIndex < aicpuStreamsId.size(); streamIndex++) {
-        HCCL_INFO("streamIndex:[%u], reportId:[%d], streamId:[%u] id [%s] hcclMC2Info.groupName:[%lu]", streamIndex,
+        HCCL_INFO("streamIndex:[%u], reportId:[%u], streamId:[%u] id [%s] hcclMC2Info.groupName:[%llu]", streamIndex,
             reportId, aicpuStreamsId[streamIndex], id.c_str(), groupName);
         reportId++;
     }
@@ -1346,7 +1334,7 @@ void ProfilingHandler::ReportHcclMC2CommInfo(const u32 kfcStreamId,
                             const std::vector<u32> &aicpuStreamsId, const std::string &id,
                             RankId myRank, u32 rankSize, RankId rankInParentComm)
 {
-    ReportHcclMC2CommInfoLog(kfcStreamId, aicpuStreamsId, id, myRank, rankSize, rankInParentComm);
+    ReportHcclMC2CommInfoLog(aicpuStreamsId, id);
     ProfilingDeviceCommResInfo hcclMc2Info;
     hcclMc2Info.groupName = GetProfHashId(id.c_str(),id.length());
     hcclMc2Info.rankSize = rankSize;
