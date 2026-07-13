@@ -12,9 +12,10 @@
 #define CCU_DRV_HANDLE_H
 
 #include "ccu_types.h"
+#include "ccu_error_handler.h"
 
 namespace hcomm {
-
+constexpr uint8_t CCU_MAX_MISSION_NUM = 16;
 class CcuDrvHandle {
 public:
     CcuDrvHandle(const int32_t deviceLogicId) : devLogicId_(deviceLogicId) {};

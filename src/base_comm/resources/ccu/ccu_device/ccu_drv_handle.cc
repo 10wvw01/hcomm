@@ -108,7 +108,7 @@ CcuResult CcuDrvHandle::Init()
      * CCU_CHK_RET(CcuResBatchAllocator::GetInstance(devLogicId_).Init());
      */
     CCU_CHK_RET(CcuKernelMgr::GetInstance(devLogicId_).Init());
-
+    PrintCcuMissionStatus(devLogicId_);
     return CcuResult::CCU_SUCCESS;
 }
 
