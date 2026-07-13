@@ -16,6 +16,23 @@
 #include "exception_handler.h"
 #include "ccu_instance_mgr.h"
 
+namespace {
+
+HcclResult ConvertCcuResultToHcclResult(CcuResult ret)
+{
+    switch (ret) {
+        case CcuResult::CCU_SUCCESS:
+            return HcclResult::HCCL_SUCCESS;
+        case CcuResult::CCU_E_NOT_FOUND:
+            return HcclResult::HCCL_E_NOT_FOUND;
+        case CcuResult::CCU_E_INTERNAL:
+        default:
+            return HcclResult::HCCL_E_INTERNAL;
+    }
+}
+
+} // namespace
+
 /**
  * @note 职责：集合通信的通信域CCU管理的C接口的C到C++适配
  */
@@ -93,17 +110,23 @@ HcclResult HcclCommAssignCcuIns(HcclComm comm, CcuInsHandle insHandle)
     auto oldInsHandle = myRank->GetCcuInstance();
     if (oldInsHandle != 0) {
         HCCL_ERROR("[%s] failed, commId[%s] already has ccu instance[%llu], "
-            "new instance[%llu] will not be assigned.",
+            "new instance[%llu] will not be retained or assigned.",
             __func__, commId.c_str(), oldInsHandle, insHandle);
-        return HcclResult::HCCL_E_INTERNAL;
+        return HcclResult::HCCL_E_PARA;
     }
 
     const auto devLogicId = collComm->GetDeviceLogicId();
-    auto *ccuIns = hcomm::CcuInstanceMgr::GetInstance(devLogicId).Get(insHandle);
-    if (ccuIns == nullptr) {
-        HCCL_ERROR("[%s] failed, commId[%s] ccu instance[%llu] is not found.",
-            __func__, commId.c_str(), insHandle);
-        return HcclResult::HCCL_E_NOT_FOUND;
+    if (devLogicId < 0) {
+        HCCL_ERROR("[%s] failed, commId[%s] device logic id[%d] is invalid.",
+            __func__, commId.c_str(), devLogicId);
+        return HcclResult::HCCL_E_INTERNAL;
+    }
+
+    const auto ccuRet = hcomm::CcuInstanceMgr::GetInstance(devLogicId).Retain(insHandle);
+    if (ccuRet != CcuResult::CCU_SUCCESS) {
+        HCCL_ERROR("[%s] failed to retain ccu instance[%llu], commId[%s] device logic id[%d], ret[%d].",
+            __func__, insHandle, commId.c_str(), devLogicId, ccuRet);
+        return ConvertCcuResultToHcclResult(ccuRet);
     }
 
     myRank->SetCcuInstance(insHandle);

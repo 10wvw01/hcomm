@@ -59,7 +59,7 @@ public:
     CcuInsHandle GetCcuInstance() {
         return ccuInsHandle_;
     }
-    void SetCcuInstance(CcuInsHandle ccuInsHandle) {
+    void SetCcuInstance(CcuInsHandle ccuInsHandle) noexcept {
         ccuInsHandle_ = ccuInsHandle;
     }
 

@@ -109,6 +109,16 @@ MyRank::~MyRank()
     rankPairMgr_ = nullptr; // 内部会销毁channel，可能需要返还endpoint与ccu资源
     endpointMgr_ = nullptr; // 内部会销毁endpoint，可能需要返回ccu资源
 
+    const auto ccuInsHandle = ccuInsHandle_;
+    ccuInsHandle_ = 0;
+    if (ccuInsHandle != 0) {
+        const auto ret = HcommCcuInsDestroy(ccuInsHandle);
+        if (ret != CcuResult::CCU_SUCCESS) {
+            HCCL_ERROR("[MyRank][%s] failed to destroy ccu instance[%llu], ret[%d].",
+                __func__, ccuInsHandle, ret);
+        }
+    }
+
     commMems_ = nullptr;
     nsRecoveryProcessor_ = nullptr;
 }

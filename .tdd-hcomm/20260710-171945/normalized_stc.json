@@ -1,0 +1,155 @@
+[
+  {
+    "case_id": "HcclCommAssignCcuIns_test_01",
+    "title": "Ut_HcclCommAssignCcuIns_When_CommHasNoCcuInstance_Expect_ReturnIsHCCL_SUCCESS",
+    "precondition": "构造合法 V2 comm、collComm 和 myRank；在 comm 所属 device 的 CcuInstanceMgr 中准备 bindRefCount=0 的合法实例。",
+    "input": "comm 未绑定 CCU 实例；insHandle 为合法非 0 handle；当前线程已设置为 comm 所属 device。",
+    "steps": "1. 记录实例初始 bindRefCount；2. 调用 HcclCommAssignCcuIns；3. 调用 HcclCommQueryCcuIns；4. 检查 MyRank handle、bindRefCount 和 Destroy 调用情况。",
+    "expected": "返回 HCCL_SUCCESS；Retain 恰好取得一份引用；bindRefCount 从 0 变为 1；MyRank 和 Query 均返回输入 handle；Assign 过程不调用 HcommCcuInsDestroy。",
+    "category": "functional"
+  },
+  {
+    "case_id": "HcclCommAssignCcuIns_test_02",
+    "title": "Ut_HcclCommAssignCcuIns_When_TwoCommsAssignSameInstance_Expect_BindRefCountIsTwo",
+    "precondition": "构造同一 device 上两个合法且未绑定的 V2 comm；在对应 CcuInstanceMgr 中准备 bindRefCount=0 的同一个实例。",
+    "input": "commA 和 commB 均未绑定；两次输入相同的合法 insHandle。",
+    "steps": "1. 对 commA 调用 HcclCommAssignCcuIns；2. 对 commB 调用 HcclCommAssignCcuIns；3. 分别查询两个通信域；4. 检查实例 bindRefCount。",
+    "expected": "两次调用均返回 HCCL_SUCCESS；两个 MyRank 均保存同一 handle；Retain 成功两次；bindRefCount 从 0 变为 2。",
+    "category": "functional"
+  },
+  {
+    "case_id": "HcclCommAssignCcuIns_test_04",
+    "title": "Ut_HcclCommAssignCcuIns_When_LastBoundCommIsDestroyed_Expect_InstanceIsDestroyed",
+    "precondition": "实例仅剩一个已绑定通信域；bindRefCount=1；当前线程设置为目标 device；记录实例析构次数。",
+    "input": "销毁最后一个绑定该实例的通信域。",
+    "steps": "1. 触发最后一个 MyRank 析构；2. 检查 HcommCcuInsDestroy 调用；3. 查询 Manager 中的 handle；4. 检查实例析构次数。",
+    "expected": "HcommCcuInsDestroy 被调用一次；最后一份引用释放后 map 项被删除且实例只析构一次；handle 失效，后续查询返回未找到。",
+    "category": "functional"
+  },
+  {
+    "case_id": "HcclCommAssignCcuIns_test_05",
+    "title": "Ut_HcclCommAssignCcuIns_When_TwoCommsAssignSameInstanceConcurrently_Expect_BindRefCountIsTwo",
+    "precondition": "构造同一 device 上两个未绑定的合法 V2 comm；准备 bindRefCount=0 的同一个实例；使用同步栅栏同时启动两个线程。",
+    "input": "两个线程分别对 commA 和 commB 绑定同一个 insHandle；不并发操作同一个 MyRank。",
+    "steps": "1. 两个线程设置相同目标 device；2. 同时调用 HcclCommAssignCcuIns；3. 等待线程结束；4. 检查返回值、两个 MyRank 和 bindRefCount。",
+    "expected": "两次绑定均成功；两个通信域保存同一 handle；Manager 独占锁避免丢失更新；最终 bindRefCount=2。",
+    "category": "functional"
+  },
+  {
+    "case_id": "HcclCommAssignCcuIns_test_06",
+    "title": "Ut_HcclCommAssignCcuIns_When_TwoBoundCommsAreDestroyedConcurrently_Expect_InstanceIsDestroyedOnce",
+    "precondition": "两个通信域已绑定同一个实例且 bindRefCount=2；使用同步栅栏同时销毁两个不同通信域；记录实例析构次数。",
+    "input": "两个线程分别销毁 commA 和 commB；每个线程均设置相同目标 device。",
+    "steps": "1. 同时触发两个通信域的 MyRank 析构；2. 等待线程结束；3. 检查 Manager map、引用计数处理和实例析构次数。",
+    "expected": "两次 Destroy 在 Manager 锁内串行完成；实例最终从 map 删除且只析构一次；不存在计数丢失、重复析构或残留 map 项。",
+    "category": "functional"
+  },
+  {
+    "case_id": "HcclCommAssignCcuIns_test_08",
+    "title": "Ut_HcclCommAssignCcuIns_When_InsHandleIsZero_Expect_ReturnIsHCCL_E_PARA",
+    "precondition": "构造合法 V2 comm；记录 Retain 和 SetCcuInstance 调用次数。",
+    "input": "comm 合法且未绑定；insHandle 为 0。",
+    "steps": "1. 设置 insHandle=0；2. 调用 HcclCommAssignCcuIns；3. 检查依赖调用和 MyRank 状态。",
+    "expected": "返回 HCCL_E_PARA；不调用 Retain 或 SetCcuInstance；MyRank handle 保持 0。",
+    "category": "functional"
+  },
+  {
+    "case_id": "HcclCommAssignCcuIns_test_12",
+    "title": "Ut_HcclCommAssignCcuIns_When_CommHasDifferentCcuInstance_Expect_ReturnIsHCCL_E_PARA",
+    "precondition": "构造已绑定 oldInsHandle=100 的合法 V2 comm；准备另一个合法 newInsHandle=200；记录 Retain 和 setter 调用次数。",
+    "input": "通信域已绑定 100；入参为 200。",
+    "steps": "1. 调用 HcclCommAssignCcuIns(comm, 200)；2. 查询通信域 handle；3. 检查两个实例的 bindRefCount 和依赖调用。",
+    "expected": "返回 HCCL_E_PARA；通信域仍绑定 100；重绑定检查发生在 Retain 前；不调用 Retain 或 setter；两个实例计数均不变。",
+    "category": "functional"
+  },
+  {
+    "case_id": "HcclCommAssignCcuIns_test_13",
+    "title": "Ut_HcclCommAssignCcuIns_When_CommHasSameCcuInstance_Expect_ReturnIsHCCL_E_PARA",
+    "precondition": "构造已绑定 insHandle=100 的合法 V2 comm；实例 bindRefCount=1；记录 Retain 和 setter 调用次数。",
+    "input": "通信域已绑定 100；入参仍为 100。",
+    "steps": "1. 再次调用 HcclCommAssignCcuIns(comm, 100)；2. 检查通信域 handle、bindRefCount 和依赖调用。",
+    "expected": "返回 HCCL_E_PARA；通信域仍绑定 100；不调用 Retain 或 setter；bindRefCount 保持 1，不泄漏重复引用。",
+    "category": "functional"
+  },
+  {
+    "case_id": "HcclCommAssignCcuIns_test_15",
+    "title": "Ut_HcclCommAssignCcuIns_When_InsHandleNotFoundOnCommDevice_Expect_ReturnIsHCCL_E_NOT_FOUND",
+    "precondition": "构造未绑定的合法 V2 comm；通信域 device 对应 Manager 中不存在输入 handle；记录 setter 调用次数。",
+    "input": "insHandle 为非 0，但不属于 comm 的 device 对应 CcuInstanceMgr。",
+    "steps": "1. 设置线程和通信域 device；2. 调用 HcclCommAssignCcuIns；3. 检查 Retain 返回、MyRank 和 Manager 状态。",
+    "expected": "Retain 返回 CCU_E_NOT_FOUND 并转换为 HCCL_E_NOT_FOUND；不调用 setter；MyRank 保持未绑定；不新增引用；调用前所有权状态不变。",
+    "category": "functional"
+  },
+  {
+    "case_id": "HcclCommAssignCcuIns_test_16",
+    "title": "Ut_HcclCommAssignCcuIns_When_BindRefCountOverflows_Expect_ReturnIsHCCL_E_INTERNAL",
+    "precondition": "通过测试夹具将合法实例的 bindRefCount 置为 UINT32_MAX；构造未绑定的合法 V2 comm；记录 setter 调用次数。",
+    "input": "insHandle 存在于 comm 所属 device 的 Manager；绑定引用计数已达到上限。",
+    "steps": "1. 调用 HcclCommAssignCcuIns；2. 检查返回值、bindRefCount、MyRank 和 setter 调用次数。",
+    "expected": "Retain 返回 CCU_E_INTERNAL 并转换为 HCCL_E_INTERNAL；bindRefCount 保持 UINT32_MAX；MyRank 保持 0；不调用 setter。",
+    "category": "functional"
+  },
+  {
+    "case_id": "HcclCommAssignCcuIns_test_03",
+    "title": "Ut_HcclCommAssignCcuIns_When_OneOfTwoBoundCommsIsDestroyed_Expect_InstanceRemainsValid",
+    "precondition": "commA 和 commB 已成功绑定同一个实例；实例 bindRefCount=2；当前线程设置为目标 device；记录 Channel、Endpoint 和 HcommCcuInsDestroy 的执行顺序。",
+    "input": "先销毁 commA；commB 保持存活。",
+    "steps": "1. 触发 commA 的 MyRank 析构；2. 检查 Channel、Endpoint、handle 清零和 HcommCcuInsDestroy 的执行顺序；3. 检查 Manager 中实例和 bindRefCount；4. 通过 commB 查询 handle。",
+    "expected": "MyRank 先释放 Channel 和 Endpoint，再清空本地 handle 并调用 HcommCcuInsDestroy；bindRefCount 从 2 变为 1；实例仍在 Manager 中且未析构；commB 仍能查询到原 handle。",
+    "category": "abnormal"
+  },
+  {
+    "case_id": "HcclCommAssignCcuIns_test_07",
+    "title": "Ut_HcclCommAssignCcuIns_When_CommIsNull_Expect_ReturnIsHCCL_E_PTR",
+    "precondition": "无需打桩。",
+    "input": "comm 为 null；insHandle 为合法非 0 值。",
+    "steps": "1. 构造 comm=null；2. 调用 HcclCommAssignCcuIns。",
+    "expected": "返回 HCCL_E_PTR；不访问 hcclComm、CollComm、MyRank 或 CcuInstanceMgr；不增加绑定引用。",
+    "category": "abnormal"
+  },
+  {
+    "case_id": "HcclCommAssignCcuIns_test_09",
+    "title": "Ut_HcclCommAssignCcuIns_When_CommIsNotV2_Expect_ReturnIsHCCL_E_NOT_SUPPORT",
+    "precondition": "构造非 V2 comm；记录后续依赖调用次数。",
+    "input": "comm 为非 V2 通信域；insHandle 为合法非 0 值。",
+    "steps": "1. 使 IsCommunicatorV2 返回 false；2. 调用 HcclCommAssignCcuIns；3. 检查后续依赖调用。",
+    "expected": "返回 HCCL_E_NOT_SUPPORT；不访问 CollComm、MyRank 或 CcuInstanceMgr；绑定状态和引用计数不变。",
+    "category": "abnormal"
+  },
+  {
+    "case_id": "HcclCommAssignCcuIns_test_10",
+    "title": "Ut_HcclCommAssignCcuIns_When_CollCommIsNull_Expect_ReturnIsHCCL_E_PTR",
+    "precondition": "构造合法 V2 comm；使 GetCollComm 返回 null；记录 Retain 调用次数。",
+    "input": "comm 为 V2 通信域；collComm 为空；insHandle 合法。",
+    "steps": "1. 调用 HcclCommAssignCcuIns；2. 检查返回值和 Retain 调用次数。",
+    "expected": "返回 HCCL_E_PTR；不访问 MyRank；不调用 Retain；绑定状态和引用计数不变。",
+    "category": "abnormal"
+  },
+  {
+    "case_id": "HcclCommAssignCcuIns_test_11",
+    "title": "Ut_HcclCommAssignCcuIns_When_MyRankIsNull_Expect_ReturnIsHCCL_E_PTR",
+    "precondition": "构造合法 V2 comm 和 collComm；使 GetMyRank 返回 null；记录 Retain 调用次数。",
+    "input": "comm 和 collComm 合法；myRank 为空；insHandle 合法。",
+    "steps": "1. 调用 HcclCommAssignCcuIns；2. 检查返回值和 Retain 调用次数。",
+    "expected": "返回 HCCL_E_PTR；不调用 Retain；通信域状态和引用计数不变。",
+    "category": "abnormal"
+  },
+  {
+    "case_id": "HcclCommAssignCcuIns_test_14",
+    "title": "Ut_HcclCommAssignCcuIns_When_DeviceLogicIdIsInvalid_Expect_ReturnIsHCCL_E_INTERNAL",
+    "precondition": "构造未绑定实例的合法 V2 comm、collComm 和 myRank；使 GetDeviceLogicId 返回负值；记录 Retain 调用次数。",
+    "input": "insHandle 为合法非 0 值；通信域未绑定；deviceLogicId 非法。",
+    "steps": "1. 调用 HcclCommAssignCcuIns；2. 检查返回值、Retain 调用次数和 MyRank 状态。",
+    "expected": "返回 HCCL_E_INTERNAL；不选择备用 Manager；不调用 Retain 或 setter；MyRank handle 和引用计数不变。",
+    "category": "abnormal"
+  },
+  {
+    "case_id": "HcclCommAssignCcuIns_test_17",
+    "title": "Ut_HcclCommAssignCcuIns_When_RetainThrowsException_Expect_ReturnIsHCCL_E_INTERNAL",
+    "precondition": "通过安全的可控测试缝使 Retain 路径抛出未预期异常；构造未绑定的合法 V2 comm；记录 setter 调用次数。",
+    "input": "comm、collComm、myRank 和 insHandle 均合法；异常发生在写入 handle 之前。",
+    "steps": "1. 配置 Retain 异常注入；2. 调用 HcclCommAssignCcuIns；3. 检查返回值、MyRank 和引用计数。",
+    "expected": "异常由 EXCEPTION_HANDLE 转换为 HCCL_E_INTERNAL；不调用 setter；MyRank 不发生部分写入；不得留下额外绑定引用。",
+    "category": "abnormal"
+  }
+]

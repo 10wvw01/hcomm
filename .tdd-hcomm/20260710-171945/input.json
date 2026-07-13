@@ -1,0 +1,20 @@
+{
+  "repo_path": "/home/devcontainers/agent-playground/repos/hcomm_ccu_res_api",
+  "stc_path": "/home/devcontainers/agent-playground/repos/cc/260627-ccu-res-api/UT_HcclCommAssignCcuIns.csv",
+  "interface_name": "HcclCommAssignCcuIns",
+  "source_path": "src/coll_communicator_mgr/api_c_adpt/coll_comm_ccu_c_adpt.cc",
+  "ut_subdir_to_keep": "framework/next",
+  "sd_path": "/home/devcontainers/agent-playground/repos/cc/260627-ccu-res-api/SD_HcclCommAssignCcuIns.md",
+  "ut_path": "test/ut/framework/next/coll_comms/api_c_adpt/ut_coll_comm_ccu_c_adpt.cc",
+  "target_test": "hccl_utest_test_next_resource",
+  "remote_host": "p_ch@1.95.171.223",
+  "remote_repo": "/home/p_ch",
+  "ascend_env": "",
+  "build_command": "docker exec cann-build-pch bash -lc 'cd /root/hcomm && GTEST_FILTER=HcclCommAssignCcuInsTest.* bash build.sh -u -j8'",
+  "allow_source_edits": true,
+  "notes": {
+    "remote_repo_in_container": "/root/hcomm",
+    "remote_container": "cann-build-pch",
+    "artifact_project_dir": "/home/devcontainers/agent-playground/260713-ccu-res-api"
+  }
+}
