@@ -56,7 +56,7 @@ public:
     static HcclResult GetChannelsInfo(const ChannelHandle *channelList, uint32_t listNum,
         CommEngine &engine, std::vector<HcommChannelDesc> &channelDescs,
         std::vector<ChannelStatus> &statusList);
-    static HcclResult PreAllocChannels(ChannelHandle* targetChannels, ChannelHandle* userChannels,
+    static HcclResult PrepareUserChannels(ChannelHandle* targetChannels, ChannelHandle* userChannels,
         HcommChannelDesc *channelDescs, uint32_t channelNum, CommEngine engine);
     static HcclResult ChannelGetStatus(const ChannelHandle *channelList, uint32_t listNum, int32_t *statusList);
     static HcclResult ChannelKernelLaunchForComm(ChannelHandle *channelHandles, ChannelHandle *hostChannelHandles,

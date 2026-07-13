@@ -671,7 +671,7 @@ HcommResult HcommChannelCreate(EndpointHandle endpointHandle, CommEngine engine,
 
     CHK_RET(ChannelProcess::CreateChannelsLoop(endpointHandle, engine, channelDescFinals.data(), channelNum,
         targetChannels));
-    CHK_RET(ChannelProcess::PreAllocChannels(targetChannels, channels, channelDescFinals.data(), channelNum, engine));
+    CHK_RET(ChannelProcess::PrepareUserChannels(targetChannels, channels, channelDescFinals.data(), channelNum, engine));
    
     return HCCL_SUCCESS;
 }
