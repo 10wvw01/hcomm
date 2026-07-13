@@ -683,6 +683,7 @@ struct QpAttr {
     unsigned int gidIdx;
     unsigned char gid[HCCP_GID_RAW_LEN];
     int pathMtu;
+    uint8_t dbCos;
 };
 
 struct LoopbackQpPair {

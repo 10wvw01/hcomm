@@ -123,6 +123,7 @@ static std::vector<char> BuildSqUniqueId(const RdmaSqContextLite &sqCtx)
     bs << sqCtx.dbSwVa;
     bs << sqCtx.sl;
     bs << sqCtx.mtuShift;
+    bs << sqCtx.dbCos;
     std::vector<char> result;
     bs.Dump(result);
     return result;
@@ -174,6 +175,7 @@ static std::vector<char> BuildConnUniqueIds(u32 connNum)
         sq.dbHwVa = 0x30000;
         sq.dbSwVa = 0x70000;
         sq.mtuShift = 3;
+        sq.dbCos = 0x7;
 
         RdmaCqContextLite cq{};
         cq.cqn = 2 + i;

@@ -305,16 +305,18 @@ HcclResult DevRdmaConnectionV2::BuildSqContext(SqContext* context)
     if (dmaMode_ == QBUF_DMA_MODE_INDEP_UB) {
         context->contextInfo.roceSq.dbSwVa = reinterpret_cast<uint64_t >(ndaQpInfo_.sqInfo.dbrPiVa.iovBase);
         context->contextInfo.roceSq.mtuShift = static_cast<uint8_t>(mtuShift);
+        context->contextInfo.roceSq.dbCos = localQpAttr.dbCos;
     }
 
     HCCL_INFO(
         "[DevRdmaConnectionV2][%s] type=%u, QPN=%u, SQ_VA=0x%llx, WQE_SIZE=%u, "
         "SQ_DEPTH=%u, SQ_HEAD_ADDR=0x%llx, SQ_TAIL_ADDR=0x%llx, "
-        "SL=%u, DB_HW_VA=0x%llx, DB_SW_VA=0x%llx, MTU_SHIFT=%u", __func__, context->type,
+        "SL=%u, DB_HW_VA=0x%llx, DB_SW_VA=0x%llx, MTU_SHIFT=%u, DB_COS=%u", __func__, context->type,
         context->contextInfo.roceSq.qpn, context->contextInfo.roceSq.sqVa, context->contextInfo.roceSq.wqeSize,
         context->contextInfo.roceSq.depth, context->contextInfo.roceSq.headAddr, context->contextInfo.roceSq.tailAddr,
         context->contextInfo.roceSq.sl, context->contextInfo.roceSq.dbHwVa,
-        context->contextInfo.roceSq.dbSwVa, context->contextInfo.roceSq.mtuShift
+        context->contextInfo.roceSq.dbSwVa, context->contextInfo.roceSq.mtuShift,
+        context->contextInfo.roceSq.dbCos
     );
     return HCCL_SUCCESS;
 }
@@ -380,6 +382,7 @@ std::vector<char> DevRdmaConnectionV2::GetSqUniqueId() const
     binaryStream << reinterpret_cast<uint64_t >(ndaQpInfo_.sqInfo.dbrPiVa.iovBase);
     binaryStream << static_cast<uint8_t>(qpInfo_.serviceLevel);
     binaryStream << static_cast<uint8_t>(mtuShift);
+    binaryStream << localQpAttr.dbCos;
 
     std::vector<char> result;
     binaryStream.Dump(result);
