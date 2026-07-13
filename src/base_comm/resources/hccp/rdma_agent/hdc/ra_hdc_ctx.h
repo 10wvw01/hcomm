@@ -91,13 +91,13 @@ union OpGetEidByIpData {
     struct {
         unsigned int phyId;
         unsigned int devIndex;
-        struct IpInfo ip[GET_EID_BY_IP_MAX_NUM];
+        struct IpInfo ip[HCCP_EID_IP_QUERY_MAX_NUM];
         unsigned int num;
         unsigned int rsvd[RA_RSVD_NUM_4];
     } txData;
 
     struct {
-        union HccpEid eid[GET_EID_BY_IP_MAX_NUM];
+        union HccpEid eid[HCCP_EID_IP_QUERY_MAX_NUM];
         unsigned int num;
         unsigned int rsvd[RA_RSVD_NUM_4];
     } rxData;
