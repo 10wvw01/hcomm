@@ -20,6 +20,36 @@ using namespace hcomm;
 aclrtBinHandle AicpuTsChannelHelper::g_BinHandle = nullptr;
 std::mutex AicpuTsChannelHelper::g_BinHandleMtx;
 
+
+HcclResult AicpuTsChannelHelper::TryFillCtxList(ChannelHandle *hostChannelHandles, uint32_t listNum,
+    const hccl::DeviceMem &deviceChannelList, void *&outCtxList, bool &isCtxMode)
+{
+    auto *firstCh = reinterpret_cast<Channel *>(hostChannelHandles[0]);
+    CHK_PTR_NULL(firstCh);
+    auto *firstHelper = firstCh->GetAicpuTsHelper();
+    CHK_PTR_NULL(firstHelper);
+    isCtxMode = (firstHelper->GetCtxPtr() != nullptr);
+    if (!isCtxMode) {
+        return HCCL_SUCCESS;
+    }
+    std::vector<void*> ctxVec(listNum);
+    for (uint32_t i = 0; i < listNum; i++) {
+        auto *ch = reinterpret_cast<Channel *>(hostChannelHandles[i]);
+        CHK_PTR_NULL(ch);
+        auto *helper = ch->GetAicpuTsHelper();
+        ctxVec[i] = helper ? helper->GetCtxPtr() : nullptr;
+    }
+    HcclResult ret = hrtMemSyncCopy(deviceChannelList.ptr(), listNum * sizeof(void *),
+        ctxVec.data(), listNum * sizeof(void *),
+        HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[TryFillCtxList] hrtMemSyncCopy failed, ret[%d]", ret);
+        return ret;
+    }
+    outCtxList = deviceChannelList.ptr();
+    return HCCL_SUCCESS;
+}
+
 HcclResult AicpuTsChannelHelper::EnsureKernelBinLoaded(CommEngine engine)
 {
     if (engine != COMM_ENGINE_AICPU && engine != COMM_ENGINE_AICPU_TS) {

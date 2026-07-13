@@ -61,6 +61,9 @@ public:
         return g_BinHandle;
     }
 
+    static HcclResult TryFillCtxList(ChannelHandle *hostChannelHandles, uint32_t listNum,
+        const hccl::DeviceMem &deviceChannelList, void *&outCtxList, bool &isCtxMode);
+
 private:
     static HcclResult LaunchKernel(const ChannelHandle *channelList, uint32_t listNum, CommEngine engine,
         const HcommChannelDesc *channelDescs, aclrtBinHandle binHandle);
