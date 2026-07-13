@@ -12,6 +12,7 @@
 #define CCU_DRV_HANDLE_H
 
 #include "ccu_types.h"
+#include "ccu_error_handler.h"
 
 namespace hcomm {
 

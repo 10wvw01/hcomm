@@ -141,7 +141,10 @@ void CcuComponent::Init()
     CreateResourceManagers();
     CreateLoopChannels();
     ConfigMsIdToken();
-
+    PrintCcuMissionStatus(devLogicId);
+    SetTaskKill();
+    SetTaskKillDone();
+    PrintCcuMissionStatus(devLogicId);
     ifInit = true;
 }
 // 资源清理
@@ -980,9 +983,23 @@ void CcuComponent::SetProcess(CcuOpcodeType opCode) const
     }
 }
 
+void PrintCcuMissionStatus(int32_t devLogicId)
+{
+    uint16_t status = 0;
+    for (uint8_t dieId = 0; dieId < CCU_MAX_IODIE_NUM; dieId++) {
+        std::string missionStatus;
+        for (uint8_t missionId = 0; missionId < CCU_MAX_MISSION_NUM; missionId++) {
+            status = Hccl::CcuErrorHandler::GetCcuMissionContext(devLogicId, dieId, missionId).GetStatus();
+            missionStatus = "missionId[" + std::to_string(missionId) + "]=status[" + std::to_string(status) + "]";
+        }
+        HCCL_RUN_INFO("Init devLogicId[%d], dieId[%d], content[%s]", devLogicId, dieId, missionStatus.c_str());
+    }
+}
+
+
 HcclResult CcuComponent::SetTaskKill()
 {
-    std::lock_guard<std::mutex> _lock(innerMutex);
+    std::lock_guard<std::mutex> _lock(taskKillMutex_);
 
     if (status == CcuTaskKillStatus::INVALID) {
         status = CcuTaskKillStatus::INIT;
@@ -1007,7 +1024,7 @@ HcclResult CcuComponent::SetTaskKill()
 
 HcclResult CcuComponent::SetTaskKillDone()
 {
-    std::lock_guard<std::mutex> _lock(innerMutex);
+    std::lock_guard<std::mutex> _lock(taskKillMutex_);
 
     if (status == CcuTaskKillStatus::INVALID) {
         HCCL_ERROR("[CcuComponent][%s] failed, cannot be invoked in the current state, "
