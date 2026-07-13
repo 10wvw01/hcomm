@@ -163,7 +163,6 @@ HcclResult ExchangeInfoMgr::ExchangeUserInfo(
         sockets[i]->Send(sendData, len);
         sockets[i]->Recv(recvData + i * len, len);
     }
-
     // 交换info数据（长度可能不同，需逐个收发）
     std::vector<std::vector<u8>> remoteUserDatas(sockets.size());
     for (u32 i = 0; i < sockets.size(); i++) {
@@ -207,6 +206,11 @@ HcclResult ExchangeInfoMgr::ExchangeUserInfoAsync(
     // SERVER先Recv/CLIENT先Send
     for (u32 i = 0; i < sockets.size(); i++) {
         if (roles[i] == HCOMM_SOCKET_ROLE_SERVER) {
+            CHK_PRT_RET(remoteExchangeInfoLens[i] > HCCL_EXCHANGE_INFO_LEN,
+                HCCL_ERROR("[ExchangeUserInfoAsync] remoteExchangeInfoLen[%u] for remoteRank[%u] "
+                           "exceeds max allowed [%u].", remoteExchangeInfoLens[i], remoteRanks[i],
+                           HCCL_EXCHANGE_INFO_LEN),
+                HCCL_E_PARA);
             remoteUserDatas[i].resize(remoteExchangeInfoLens[i], 0);
             sockets[i]->RecvAsync(remoteUserDatas[i].data(), remoteExchangeInfoLens[i]);
         } else {
@@ -225,6 +229,11 @@ HcclResult ExchangeInfoMgr::ExchangeUserInfoAsync(
             collCommConfigConsistency.GetExchangeInfoBuf(exchangeBuf);
             sockets[i]->SendAsync(exchangeBuf.data(), localExchangeInfoLen);
         } else {
+            CHK_PRT_RET(remoteExchangeInfoLens[i] > HCCL_EXCHANGE_INFO_LEN,
+                HCCL_ERROR("[ExchangeUserInfoAsync] remoteExchangeInfoLen[%u] for remoteRank[%u] "
+                           "exceeds max allowed [%u].", remoteExchangeInfoLens[i], remoteRanks[i],
+                           HCCL_EXCHANGE_INFO_LEN),
+                HCCL_E_PARA);
             remoteUserDatas[i].resize(remoteExchangeInfoLens[i], 0);
             sockets[i]->RecvAsync(remoteUserDatas[i].data(), remoteExchangeInfoLens[i]);
         }
