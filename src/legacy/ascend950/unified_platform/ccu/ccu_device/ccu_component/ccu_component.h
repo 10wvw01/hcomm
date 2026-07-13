@@ -61,8 +61,8 @@ public:
     HcclResult ReleaseXn(const uint8_t dieId, const vector<ResInfo> &xnInfos);
 
     HcclResult CleanDieCkes(const uint8_t dieId) const;
-    HcclResult SetTaskKill();
-    HcclResult SetTaskKillDone();
+    HcclResult SetTaskKill(bool isNeedLock = true);
+    HcclResult SetTaskKillDone(bool isNeedLock = true);
     HcclResult CleanTaskKillState() const;
 
     const std::array<bool, MAX_CCU_IODIE_NUM> &GetDieEnableFlags() const;
