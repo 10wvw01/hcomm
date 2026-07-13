@@ -84,8 +84,9 @@ static HcclResult LaunchNotifyWaitToThread(
 }
 
 static HcclResult LaunchP2pExec(HcclComm comm, aclrtStream unfoldStream, const HcclKernelFuncInfo *funcInfo, const void *funcArgs,
-    uint32_t argSize, ThreadHandle sendRecvThread)
+    uint32_t argSize, ThreadHandle sendRecvThread, bool isReportKernel=false)
 {
+    uint64_t beginTime = HcommGetProfilingSysCycleTime();
     aclrtFuncHandle funcHandle;
     aclrtArgsHandle argsHandle;
     // 1. 获取 function handle
@@ -135,6 +136,16 @@ static HcclResult LaunchP2pExec(HcclComm comm, aclrtStream unfoldStream, const H
     ret = aclrtLaunchKernelWithConfig(funcHandle, numBlocks, unfoldStream, &cfg, argsHandle, nullptr);
     CHK_PRT_RET(ret != ACL_SUCCESS, HCCL_ERROR("[aclrtLaunchKernelWithConfig]errNo[0x%016llx] launch kernel failed, "
             "kernelName:%s", ret, funcInfo->kernelFuncName), HCCL_E_RUNTIME);
+    
+    if (isReportKernel) {
+        std::string kernelNameCStr(funcInfo->kernelFuncName);
+        HcclResult ret = HcclReportAicpuKernel(comm, beginTime, kernelNameCStr.data()); // AicpuKernel report end
+        if (ret != HCCL_SUCCESS) {
+            HCCL_ERROR("[LaunchGroupP2pExec] HcclReportAicpuKernel failed, beginTime %lu, kernelName %s, ret %d ",
+                beginTime, kernelNameCStr.c_str(), ret);
+            return ret;
+        }
+    }
 
     return HCCL_SUCCESS;
 }
@@ -155,14 +166,7 @@ static HcclResult LaunchGroupP2pExec(HcclComm comm, aclrtStream unfoldStream, co
         }
     }
     uint64_t beginTime = HcommGetProfilingSysCycleTime();
-    CHK_RET(LaunchP2pExec(comm, unfoldStream, funcInfo, funcArgs, argSize, sendRecvThread));
-    std::string kernelNameCStr(funcInfo->kernelFuncName);
-    HcclResult ret = HcclReportAicpuKernel(comm, beginTime, kernelNameCStr.data()); // AicpuKernel report end
-    if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[LaunchGroupP2pExec] HcclReportAicpuKernel failed, beginTime %lu, kernelName %s, ret %d ",
-            beginTime, kernelNameCStr.c_str(), ret);
-        return ret;
-    }
+    CHK_RET(LaunchP2pExec(comm, unfoldStream, funcInfo, funcArgs, argSize, sendRecvThread, true));
     CHK_RET(HcclProfilingReportOp(comm, beginTime));
     return HCCL_SUCCESS;
 }
