@@ -84,6 +84,8 @@ HcclResult CcuComponent::Init()
     CHK_RET(CreateResourceManagers());
     CHK_RET(CreateLoopChannels());
     CHK_RET(ConfigMsIdToken());
+    CHK_RET(SetTaskKill(false));
+    CHK_RET(SetTaskKillDone(false));
 
     initFlag_ = true;
     return HcclResult::HCCL_SUCCESS;
@@ -1009,9 +1011,12 @@ HcclResult CcuComponent::CleanTaskKillState() const
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuComponent::SetTaskKill()
+HcclResult CcuComponent::SetTaskKill(bool isNeedLock)
 {
-    std::lock_guard<std::mutex> _lock(innerMutex_);// 加锁，确保线程安全
+    if (isNeedLock) {
+        std::lock_guard<std::mutex> _lock(innerMutex_);// 加锁，确保线程安全
+    }
+    
     // 初始化状态下，设置任务kill状态
     if (status == CcuTaskKillStatus::INVALID) {
         status = CcuTaskKillStatus::INIT;
@@ -1028,15 +1033,17 @@ HcclResult CcuComponent::SetTaskKill()
         return HcclResult::HCCL_E_INTERNAL;
     }
 
-    SetProcess(CcuOpcodeType::CCU_U_OP_SET_TASKKILL);
+    CHK_RET(SetProcess(CcuOpcodeType::CCU_U_OP_SET_TASKKILL));
     status = CcuTaskKillStatus::TASK_KILL;
     HCCL_INFO("[CcuComponent][%s] success, state = %u, devLogicId = %d.", __func__, status, devLogicId_);
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuComponent::SetTaskKillDone()
+HcclResult CcuComponent::SetTaskKillDone(bool isNeedLock)
 {
-    std::lock_guard<std::mutex> _lock(innerMutex_);
+    if (isNeedLock) {
+        std::lock_guard<std::mutex> _lock(innerMutex_);// 加锁，确保线程安全
+    }
     if (status == CcuTaskKillStatus::INVALID) {
         HCCL_ERROR("[CcuComponent][%s] failed, cannot be invoked in the current state, "
             "state = %u, devLogicId = %d.", __func__, status, devLogicId_);
