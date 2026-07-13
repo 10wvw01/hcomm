@@ -123,6 +123,49 @@ CcuResult CcuGetDieEnableInfo(int32_t deviceLogicId, uint8_t dieId, bool &enable
     return CcuResult::CCU_SUCCESS;
 }
 
+// 查询指定 die 上各资源类型的总量，委托给 CcuDevMgrImp::GetXXXNum
+CcuResult CcuGetLoopEngineNum(int32_t deviceLogicId, uint8_t dieId, uint32_t &num)
+{
+    CCU_CHK_RET(CcuDevMgrImp::GetLoopEngineNum(deviceLogicId, dieId, num));
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuGetMsNum(int32_t deviceLogicId, uint8_t dieId, uint32_t &num)
+{
+    CCU_CHK_RET(CcuDevMgrImp::GetMsNum(deviceLogicId, dieId, num));
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuGetCkeNum(int32_t deviceLogicId, uint8_t dieId, uint32_t &num)
+{
+    CCU_CHK_RET(CcuDevMgrImp::GetCkeNum(deviceLogicId, dieId, num));
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuGetXnNum(int32_t deviceLogicId, uint8_t dieId, uint32_t &num)
+{
+    CCU_CHK_RET(CcuDevMgrImp::GetXnNum(deviceLogicId, dieId, num));
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuGetGsaNum(int32_t deviceLogicId, uint8_t dieId, uint32_t &num)
+{
+    CCU_CHK_RET(CcuDevMgrImp::GetGsaNum(deviceLogicId, dieId, num));
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuGetInstructionNum(int32_t deviceLogicId, uint8_t dieId, uint32_t &num)
+{
+    CCU_CHK_RET(CcuDevMgrImp::GetInstructionNum(deviceLogicId, dieId, num));
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuGetMissionNum(int32_t deviceLogicId, uint8_t dieId, uint32_t &num)
+{
+    CCU_CHK_RET(CcuDevMgrImp::GetMissionNum(deviceLogicId, dieId, num));
+    return CcuResult::CCU_SUCCESS;
+}
+
 constexpr u32 CCU_MS_DEFAULT_BLOCK_LOOP_ENGINE_REQ = 8 * 8 * 2;
 constexpr u32 CCU_MS_DEFAULT_BLOCK_MS_REQ = 64 * 8 * 2;
 constexpr u32 CCU_MS_DEFAULT_CKE_REQ = 32;
@@ -509,6 +552,62 @@ HcclResult CcuDevMgrImp::GetInstructionNum(const int32_t deviceLogicId, const ui
     HcclResult ret;
     EXCEPTION_HANDLE_BEGIN
     ret = Hccl::CcuResSpecifications::GetInstance(deviceLogicId).GetInstructionNum(dieId, instrNum);
+    EXCEPTION_HANDLE_END
+    return ret;
+}
+
+HcclResult CcuDevMgrImp::GetLoopEngineNum(const int32_t deviceLogicId, const uint8_t dieId,
+    uint32_t &loopNum)
+{
+    HcclResult ret;
+    EXCEPTION_HANDLE_BEGIN
+    ret = Hccl::CcuResSpecifications::GetInstance(deviceLogicId).GetLoopEngineNum(dieId, loopNum);
+    EXCEPTION_HANDLE_END
+    return ret;
+}
+
+HcclResult CcuDevMgrImp::GetMsNum(const int32_t deviceLogicId, const uint8_t dieId, uint32_t &msNum)
+{
+    HcclResult ret;
+    EXCEPTION_HANDLE_BEGIN
+    ret = Hccl::CcuResSpecifications::GetInstance(deviceLogicId).GetMsNum(dieId, msNum);
+    EXCEPTION_HANDLE_END
+    return ret;
+}
+
+HcclResult CcuDevMgrImp::GetCkeNum(const int32_t deviceLogicId, const uint8_t dieId, uint32_t &ckeNum)
+{
+    HcclResult ret;
+    EXCEPTION_HANDLE_BEGIN
+    ret = Hccl::CcuResSpecifications::GetInstance(deviceLogicId).GetCkeNum(dieId, ckeNum);
+    EXCEPTION_HANDLE_END
+    return ret;
+}
+
+HcclResult CcuDevMgrImp::GetXnNum(const int32_t deviceLogicId, const uint8_t dieId, uint32_t &xnNum)
+{
+    HcclResult ret;
+    EXCEPTION_HANDLE_BEGIN
+    ret = Hccl::CcuResSpecifications::GetInstance(deviceLogicId).GetXnNum(dieId, xnNum);
+    EXCEPTION_HANDLE_END
+    return ret;
+}
+
+HcclResult CcuDevMgrImp::GetGsaNum(const int32_t deviceLogicId, const uint8_t dieId, uint32_t &gsaNum)
+{
+    HcclResult ret;
+    EXCEPTION_HANDLE_BEGIN
+    ret = Hccl::CcuResSpecifications::GetInstance(deviceLogicId).GetGsaNum(dieId, gsaNum);
+    EXCEPTION_HANDLE_END
+    return ret;
+}
+
+HcclResult CcuDevMgrImp::GetMissionNum(const int32_t deviceLogicId, const uint8_t dieId,
+    uint32_t &missionNum)
+{
+    HcclResult ret;
+    EXCEPTION_HANDLE_BEGIN
+    ret = Hccl::CcuResSpecifications::GetInstance(deviceLogicId).GetMissionNum(dieId, missionNum);
     EXCEPTION_HANDLE_END
     return ret;
 }

@@ -109,8 +109,7 @@ MyRank::~MyRank()
     rankPairMgr_ = nullptr; // 内部会销毁channel，可能需要返还endpoint与ccu资源
     endpointMgr_ = nullptr; // 内部会销毁endpoint，可能需要返回ccu资源
     if (ccuInsHandle_ != 0) {
-        // 通信域析构时解绑对 CCU 实例的引用，最后一个解绑者真正销毁实例
-        (void)HcommCcuInsReleaseBinding(ccuInsHandle_);
+        (void)HcommCcuInsDestroy(ccuInsHandle_);
         ccuInsHandle_ = 0;
     }
 

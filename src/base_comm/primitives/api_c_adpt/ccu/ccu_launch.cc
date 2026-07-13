@@ -70,7 +70,6 @@ CcuResult HcommCcuInsCreateLegacy(const void *resDesc, uint32_t descNum, CcuInsH
 CcuResult HcommCcuInsCreate(
     const HcommCcuResDescHandle *resDescs, uint32_t resDescNum, CcuInsHandle *ccuInsHandle)
 {
-    // 入参校验参考 HcommCcuInsCreateLegacy
     CCU_CHK_PTR_NULL(resDescs);
     CCU_CHK_PTR_NULL(ccuInsHandle);
     if (resDescNum == 0 || resDescNum > hcomm::CCU_MAX_IODIE_NUM) {
@@ -106,21 +105,13 @@ CcuResult HcommCcuInsCreate(
 CcuResult HcommCcuInsCreateDefault(
     const uint32_t *dieIds, uint32_t dieNum, CcuInsHandle *ccuInsHandle)
 {
-    CCU_CHK_PTR_NULL(dieIds);
+    (void)dieIds;
+    (void)dieNum;
+    // 不管入参 dieIds/dieNum，直接申请两个 die 的全部资源
     CCU_CHK_PTR_NULL(ccuInsHandle);
-    if (dieNum == 0 || dieNum > hcomm::CCU_MAX_IODIE_NUM) {
-        HCCL_ERROR("[%s] failed, dieNum[%u] is invalid, should be in (0, %u].",
-            __func__, dieNum, hcomm::CCU_MAX_IODIE_NUM);
-        return CcuResult::CCU_E_PARA;
-    }
-    // 若入参为 2 个 dieIds，里面的 dieId 不能重复
-    if (dieNum == 2 && dieIds[0] == dieIds[1]) {
-        HCCL_ERROR("[%s] failed, dieId[%u] duplicated in dieIds.", __func__, dieIds[0]);
-        return CcuResult::CCU_E_PARA;
-    }
 
     const uint32_t devLogicId = HcclGetThreadDeviceId();
-    CCU_CHK_RET(hcomm::CcuInstanceMgr::GetInstance(devLogicId).CreateByDieIds(dieIds, dieNum, *ccuInsHandle));
+    CCU_CHK_RET(hcomm::CcuInstanceMgr::GetInstance(devLogicId).CreateByAllRes(*ccuInsHandle));
     return CcuResult::CCU_SUCCESS;
 }
 
@@ -196,17 +187,7 @@ CcuResult HcommCcuInsQueryResDesc(CcuInsHandle ccuInsHandle, HcommCcuResDescHand
 CcuResult HcommCcuInsDestroy(CcuInsHandle insHandle)
 {
     const uint32_t devLogicId = HcclGetThreadDeviceId();
-    auto ret = hcomm::CcuInstanceMgr::GetInstance(devLogicId).Destroy(insHandle);
-    if (ret != CcuResult::CCU_SUCCESS) {
-        HCCL_ERROR("[%s] failed, insHandle[%llu] ret[%d].", __func__, insHandle, ret);
-    }
-    return ret;
-}
-
-CcuResult HcommCcuInsReleaseBinding(CcuInsHandle insHandle)
-{
-    const uint32_t devLogicId = HcclGetThreadDeviceId();
-    CCU_CHK_RET(hcomm::CcuInstanceMgr::GetInstance(devLogicId).ReleaseBinding(insHandle));
+    CCU_CHK_RET(hcomm::CcuInstanceMgr::GetInstance(devLogicId).Destroy(insHandle));
 
     return CcuResult::CCU_SUCCESS;
 }

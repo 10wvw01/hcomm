@@ -108,6 +108,23 @@ CcuResult CcuDeinitFeature(const int32_t devLogicId);
 CcuResult CcuGetDieEnableInfo(int32_t deviceLogicId, uint8_t dieId, bool &enableFlag);
 
 /**
+ * @brief 查询指定 ioDie 上各类资源总量
+ *
+ * @param deviceLogicId 设备逻辑ID
+ * @param dieId ioDie ID
+ * @param num 出参，返回该 die 上对应资源类型的总量
+ * @return CcuResult
+ * @note dieId 越界或 die 未启用时返回错误
+ */
+CcuResult CcuGetLoopEngineNum(int32_t deviceLogicId, uint8_t dieId, uint32_t &num);
+CcuResult CcuGetMsNum(int32_t deviceLogicId, uint8_t dieId, uint32_t &num);
+CcuResult CcuGetCkeNum(int32_t deviceLogicId, uint8_t dieId, uint32_t &num);
+CcuResult CcuGetXnNum(int32_t deviceLogicId, uint8_t dieId, uint32_t &num);
+CcuResult CcuGetGsaNum(int32_t deviceLogicId, uint8_t dieId, uint32_t &num);
+CcuResult CcuGetInstructionNum(int32_t deviceLogicId, uint8_t dieId, uint32_t &num);
+CcuResult CcuGetMissionNum(int32_t deviceLogicId, uint8_t dieId, uint32_t &num);
+
+/**
  * @brief 按加速引擎模式申请批量资源
  *
  * @param deviceLogicId 设备逻辑ID

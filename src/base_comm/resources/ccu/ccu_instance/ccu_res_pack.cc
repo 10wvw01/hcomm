@@ -61,7 +61,7 @@ CcuResult CcuResPack::Reset()
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult CcuResPack::InitByResDescs(const CcuResDesc *descs[], uint32_t descNum)
+CcuResult CcuResPack::InitByResDescs(const CcuResDesc *desc s[], uint32_t descNum)
 {
     devLogicId_ = HcclGetThreadDeviceId();
 
