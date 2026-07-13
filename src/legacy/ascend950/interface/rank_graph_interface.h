@@ -21,7 +21,7 @@ namespace Hccl {
     public:
         IRankGraph(void *rankGraphPtr) : rankGraphPtr_(rankGraphPtr) {}
 
-        virtual ~IRankGraph() = default;
+        virtual ~IRankGraph();
 
         HcclResult GetRankId(uint32_t *rank);
         HcclResult GetRankSize(uint32_t *rankSize);

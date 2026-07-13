@@ -22,6 +22,10 @@
 #include "config_log.h"
 #include "comm_engine_utils.h"
 
+#include <cstdio>
+#include <sys/syscall.h>
+#include <unistd.h>
+
 using namespace hcomm;
 
 namespace MyRankUtils {
@@ -103,6 +107,9 @@ MyRank::MyRank(aclrtBinHandle binHandle, uint32_t rankId, const CommConfig &conf
 
 MyRank::~MyRank()
 {
+    std::printf("~MyRank tid[%ld] ptr[%p] rankGraph[%p]\n", static_cast<long>(syscall(SYS_gettid)),
+        static_cast<void *>(this), static_cast<void *>(rankGraph_));
+    std::fflush(stdout);
     HCCL_INFO("[MyRank][~MyRank] MyRank deinit, rankId_[%u], devLogicId_[%d]", rankId_, devLogicId_);
     // 析构有时序要求
     rankPairMgr_ = nullptr; // 内部会销毁channel，可能需要返还endpoint与ccu资源
@@ -925,4 +932,3 @@ CollCommConfigConsistency &MyRank::GetCollCommConfigConsistency()
 }
 
 } // namespace hccl
-
