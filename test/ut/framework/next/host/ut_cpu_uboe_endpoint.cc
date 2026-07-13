@@ -66,7 +66,7 @@ void SetupIpv6EndpointDesc(EndpointDesc &endpointDesc)
     struct in6_addr addr6 = IN6ADDR_LOOPBACK_INIT;
     endpointDesc.commAddr.addr6 = addr6;
 }
-}
+} // namespace
 
 class CpuUboeEndpointTest : public testing::Test {
 protected:
@@ -85,12 +85,12 @@ protected:
         std::cout << "A Test case in CpuUboeEndpointTest SetUP" << std::endl;
         rdmaHandle = (void *)0x1000000;
 
-        MOCKER(hrtGetDevice).stubs().will(returnValue(HCCL_SUCCESS));
-        MOCKER(hrtGetDevicePhyIdByIndex).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
-        MOCKER(&Hccl::RdmaHandleManager::GetByAddr).stubs().will(returnValue(rdmaHandle));
-        MOCKER(RaSocketSetWhiteListStatus).stubs().will(returnValue(0));
-        MOCKER(&Hccl::HccpPeerManager::Init).stubs().will(returnValue(HCCL_SUCCESS));
-        MOCKER(&Hccl::RdmaHandleManager::GetEidByHostIpAddr).stubs().will(returnValue(HCCL_SUCCESS));
+        MOCKER(hrtGetDevice).defaults().will(returnValue(HCCL_SUCCESS));
+        MOCKER(hrtGetDevicePhyIdByIndex).defaults().with(any(), any()).will(returnValue(HCCL_SUCCESS));
+        MOCKER(&Hccl::RdmaHandleManager::GetByAddr).defaults().will(returnValue(rdmaHandle));
+        MOCKER(RaSocketSetWhiteListStatus).defaults().will(returnValue(0));
+        MOCKER(&Hccl::HccpPeerManager::Init).defaults().will(returnValue(HCCL_SUCCESS));
+        MOCKER(&Hccl::RdmaHandleManager::GetEidByHostIpAddr).defaults().will(returnValue(HCCL_SUCCESS));
     }
 
     virtual void TearDown()
@@ -164,7 +164,8 @@ TEST_F(CpuUboeEndpointTest, Ut_When_Init_GetEidByHostIpAddrFail_QueryNetDevFail_
 TEST_F(CpuUboeEndpointTest, Ut_When_Init_RdmaHandleNull_Expect_HCCL_E_PTR)
 {
     SetupIpv4EndpointDesc(endpointDesc);
-    MOCKER(&Hccl::RdmaHandleManager::GetByAddr).stubs().will(returnValue(nullptr));
+    RdmaHandle rdmaHandle{nullptr};
+    MOCKER(&Hccl::RdmaHandleManager::GetByAddr).stubs().will(returnValue(rdmaHandle));
     auto endpoint = std::make_unique<CpuUboeEndpoint>(endpointDesc);
     EXPECT_EQ(endpoint->Init(), HCCL_E_PTR);
 }
@@ -195,7 +196,7 @@ TEST_F(CpuUboeEndpointTest, Ut_When_ServerSocketGetListenPort_FirstTime_Expect_H
     uint32_t requestPort = 50000;
     MOCKER_CPP(&hcomm::ServerSocketManager::ServerSocketStartListen)
         .stubs()
-        .with(any(), any(), any(), outBound(requestPort))
+        .with(any(), any(), any(), outBoundP(&requestPort))
         .will(returnValue(HCCL_SUCCESS));
     uint32_t port = 0;
     EXPECT_EQ(endpoint->ServerSocketGetListenPort(&port), HCCL_SUCCESS);
@@ -210,7 +211,7 @@ TEST_F(CpuUboeEndpointTest, Ut_When_ServerSocketGetListenPort_AlreadyListening_E
     uint32_t requestPort = 50000;
     MOCKER_CPP(&hcomm::ServerSocketManager::ServerSocketStartListen)
         .stubs()
-        .with(any(), any(), any(), outBound(requestPort))
+        .with(any(), any(), any(), outBoundP(&requestPort))
         .will(returnValue(HCCL_SUCCESS));
     uint32_t port1 = 0;
     EXPECT_EQ(endpoint->ServerSocketGetListenPort(&port1), HCCL_SUCCESS);
@@ -228,7 +229,7 @@ TEST_F(CpuUboeEndpointTest, Ut_When_ServerSocketGetListenPort_InvalidPort_Expect
     uint32_t requestPort = 0;
     MOCKER_CPP(&hcomm::ServerSocketManager::ServerSocketStartListen)
         .stubs()
-        .with(any(), any(), any(), outBound(requestPort))
+        .with(any(), any(), any(), outBoundP(&requestPort))
         .will(returnValue(HCCL_SUCCESS));
     uint32_t port = 0;
     EXPECT_EQ(endpoint->ServerSocketGetListenPort(&port), HCCL_E_NETWORK);
@@ -242,7 +243,7 @@ TEST_F(CpuUboeEndpointTest, Ut_When_Destructor_WithDynamicPort_Expect_StopListen
     uint32_t requestPort = 50000;
     MOCKER_CPP(&hcomm::ServerSocketManager::ServerSocketStartListen)
         .stubs()
-        .with(any(), any(), any(), outBound(requestPort))
+        .with(any(), any(), any(), outBoundP(&requestPort))
         .will(returnValue(HCCL_SUCCESS));
     uint32_t port = 0;
     EXPECT_EQ(endpoint->ServerSocketGetListenPort(&port), HCCL_SUCCESS);
@@ -431,7 +432,7 @@ TEST_F(CpuUboeEndpointTest, Ut_When_DynamicPort_InvalidPort_Expect_HCCL_E_NETWOR
     uint32_t requestPort = Hccl::HCCL_INVALID_PORT;
     MOCKER_CPP(&hcomm::ServerSocketManager::ServerSocketStartListen)
         .stubs()
-        .with(any(), any(), any(), outBound(requestPort))
+        .with(any(), any(), any(), outBoundP(&requestPort))
         .will(returnValue(HCCL_SUCCESS));
     uint32_t port = 0;
     EXPECT_EQ(endpoint->ServerSocketGetListenPort(&port), HCCL_E_NETWORK);

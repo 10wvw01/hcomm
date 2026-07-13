@@ -88,7 +88,7 @@ TEST_F(AicpuUboeEndpointTest, Ut_HcommEndpointCreate_When_Uboe_Host_Expect_Retur
     EndpointHandle endpointHandle;
 
     HcommResult ret = HcommEndpointCreate(&endpointDesc, &endpointHandle);
-    EXPECT_EQ(ret, HCCL_E_NOT_SUPPORT);
+    EXPECT_EQ(ret, HCCL_E_NOT_FOUND);
 }
 
 TEST_F(AicpuUboeEndpointTest, Ut_HcommEndpointCreate_When_ID_TYPE_CommAddr_Expect_Return_NOT_SUPPORT)

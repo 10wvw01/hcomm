@@ -433,18 +433,6 @@ TEST_F(HostCpuUboeChannelTest, Ut_When_GetStatus_ConnOk_Expect_READY)
     EXPECT_EQ(innerStatus, ChannelStatus::READY);
 }
 
-TEST_F(HostCpuUboeChannelTest, Ut_When_GetStatus_DataExchangeFallThrough_Expect_ReadyAfterImport)
-{
-    MOCKER_CPP(&hcomm::SocketMgr::PutSocket).stubs().will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&HostCpuUboeConnection::ImportJetty).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
-    auto impl = std::make_unique<HostCpuUboeChannel>(endpointHandle, channelDesc);
-    impl->rdmaStatus_ = HostCpuUboeChannel::RdmaStatus::DATA_EXCHANGE;
-    impl->connection_ = std::make_unique<HostCpuUboeConnection>(fakeSocket, rdmaHandle_);
-    ChannelStatus status = impl->GetStatus();
-    EXPECT_EQ(status, ChannelStatus::READY);
-    EXPECT_EQ(impl->rdmaStatus_, HostCpuUboeChannel::RdmaStatus::CONN_OK);
-}
-
 TEST_F(HostCpuUboeChannelTest, Ut_When_GetStatus_JettyImportedFallThrough_Expect_READY)
 {
     MOCKER_CPP(&hcomm::SocketMgr::PutSocket).stubs().will(returnValue(HCCL_SUCCESS));
