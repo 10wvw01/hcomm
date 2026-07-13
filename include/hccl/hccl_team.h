@@ -88,7 +88,8 @@ extern HcclResult HcclTeamDestroy(HcommTeamHandle team) HCOMM_WEAK_SYMBOL;
  * @see HcclTeamWindowDeregister()
  */
 // 要保证所有team上的rank都调用, 只能给put接口用
-extern HcclResult HcclTeamWindowRegister(HcclComm comm, HcommTeamHandle team,
+// HcclTeamWindowRegister生成的windows必须要调用HcclTeamChannelsCreate之后才能生效，如果只创建不调用无法使用该windows
+extern HcclResult HcclTeamWindowRegister(HcclComm comm, HcommTeamHandle team, const uint32_t commMemNum,
                                     const CommMem* localMem, HcommWindowHandle *window) HCOMM_WEAK_SYMBOL;
 
 /**
@@ -114,7 +115,7 @@ extern HcclResult HcclTeamWindowDeregister(HcommTeamHandle team, HcommWindowHand
 extern HcclResult HcclTeamChannelsCreate(HcclComm comm, HcommTeamHandle team,
                                          const HcclTeamCreateChannelDesc *desc) HCOMM_WEAK_SYMBOL;
 
-                                         /**
+/**
  * @brief Destroy channels for a team for HCCL communication.
  *
  * @param   team A pointer identifying the team handle.

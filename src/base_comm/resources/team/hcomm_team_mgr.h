@@ -24,10 +24,11 @@ typedef struct {
 
 typedef struct {
     HcommWindow window; // 内部实际是ComMem[merberNum], 如果memberId是selfMemberId，则是本地内存，否则是远端内存
-    CommMem     shadowMems; // 申请一块(signalCount + counterCount + barrierCount) * sizeof(uint64_t) * memberNum的device侧内存
+    CommMem     shadowMem; // 申请一块(signalCount + counterCount + barrierCount) * sizeof(uint64_t) * memberNum的device侧内存
     uint32_t signalCount;   // 在创建team的时候，申请一块(signalCount + counterCount + barrierCount) * sizeof(uint64_t) * memberNum的device侧内存
     uint32_t counterCount;
     uint32_t barrierCount;
+    uint64_t workspaceSize; // (signalCount + counterCount + barrierCount) * sizeof(uint64_t) * memberNum
     uint64_t reserved[6];
 } HcommTeamWorkSpace;
 
