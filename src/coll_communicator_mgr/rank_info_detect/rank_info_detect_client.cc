@@ -360,7 +360,8 @@ HcclResult RankInfoDetectClient::ProbeHostRoceAddr(const IpAddress &hostAddr) co
 
 void RankInfoDetectClient::SelectLocalHostBackupAddr(nlohmann::json &localDevInfoJson)
 {
-    if (localDevInfoJson.empty() || !localDevInfoJson.contains("level_list")) {
+    if (localDevInfoJson.empty() || !localDevInfoJson.contains("level_list") ||
+        !localDevInfoJson["level_list"].is_array()) {
         return;
     }
     for (auto &levelJson : localDevInfoJson["level_list"]) {
@@ -368,59 +369,65 @@ void RankInfoDetectClient::SelectLocalHostBackupAddr(nlohmann::json &localDevInf
             continue;
         }
         for (auto &addrJson : levelJson["rank_addr_list"]) {
-            if (!HasHostBackupAddr(addrJson)) {
-                continue;
+            if (HasHostBackupAddr(addrJson)) {
+                SelectAvailableHostAddr(addrJson);
             }
-            const std::vector<IpAddress> candidates = BuildHostAddrCandidates(addrJson);
-            HCCL_INFO("[RankInfoDetectClient::%s] devPhyId[%u], rankId[%u], primaryAddr[%s], "
-                      "backupAddrSize[%u], candidateSize[%u].",
-                __func__, devPhyId_, rankId_, candidates.front().Describe().c_str(),
-                static_cast<u32>(candidates.size() - 1), static_cast<u32>(candidates.size()));
-
-            HcclResult lastRet = HCCL_E_INTERNAL;
-            std::string primaryFailReason;
-            bool selected = false;
-            for (size_t idx = 0; idx < candidates.size(); ++idx) {
-                const HcclResult ret = ProbeHostRoceAddr(candidates[idx]);
-                if (ret == HCCL_SUCCESS) {
-                    const std::string oldAddr = addrJson[ADDR_FIELD].get<std::string>();
-                    addrJson[ADDR_FIELD] = candidates[idx].GetIpStr();
-                    HCCL_RUN_INFO("[RankInfoDetectClient::%s] select host addr success, devPhyId[%u], rankId[%u], "
-                                  "selectedNicRole[%s], selectedHostAddr[%s], candidateIndex[%u], tryCount[%u].",
-                        __func__, devPhyId_, rankId_, idx == 0 ? "primary" : "backup",
-                        candidates[idx].Describe().c_str(), static_cast<u32>(idx), static_cast<u32>(idx + 1));
-                    if (idx != 0) {
-                        HCCL_RUN_INFO("[RankInfoDetectClient::%s] select backup host addr, devPhyId[%u], "
-                                      "primaryAddr[%s], selectedHostAddr[%s], primaryFailReason[%s].",
-                            __func__, devPhyId_, candidates.front().Describe().c_str(),
-                            candidates[idx].Describe().c_str(), primaryFailReason.c_str());
-                    }
-                    HCCL_INFO("[RankInfoDetectClient::%s] rewrite ranktable addr, oldAddr[%s], "
-                              "selectedHostAddr[%s].",
-                        __func__, oldAddr.c_str(), candidates[idx].Describe().c_str());
-                    selected = true;
-                    break;
-                }
-                if (idx == 0) {
-                    primaryFailReason = StringFormat("ret[%d]", ret);
-                }
-                lastRet = ret;
-                HCCL_ERROR("[RankInfoDetectClient::%s] host addr probe failed, devPhyId[%u], rankId[%u], "
-                           "candidateAddr[%s], candidateIndex[%u], ret[%d].",
-                    __func__, devPhyId_, rankId_, candidates[idx].Describe().c_str(), static_cast<u32>(idx), ret);
-                if (ret == HCCL_E_PARA || ret == HCCL_E_PTR) {
-                    THROW<InvalidParamsException>(
-                        StringFormat("[RankInfoDetectClient::%s] fixed endpoint parameters invalid, ret[%d].",
-                            __func__, ret));
-                }
-            }
-            CHK_PRT_THROW(!selected,
-                HCCL_ERROR("[RankInfoDetectClient::%s] all host addr candidates are unavailable, devPhyId[%u], "
-                           "rankId[%u], lastRet[%d].",
-                    __func__, devPhyId_, rankId_, lastRet),
-                InternalException, "all host addr candidates are unavailable");
         }
     }
+}
+
+void RankInfoDetectClient::SelectAvailableHostAddr(nlohmann::json &addrJson)
+{
+    const std::vector<IpAddress> candidates = BuildHostAddrCandidates(addrJson);
+    HCCL_INFO("[RankInfoDetectClient::%s] devPhyId[%u], rankId[%u], primaryAddr[%s], backupAddrSize[%zu], "
+              "candidateSize[%zu].",
+        __func__, devPhyId_, rankId_, candidates.front().Describe().c_str(), candidates.size() - 1,
+        candidates.size());
+
+    HcclResult lastRet = HCCL_E_INTERNAL;
+    std::string primaryFailReason;
+    for (std::size_t idx = 0; idx < candidates.size(); ++idx) {
+        const HcclResult ret = ProbeHostRoceAddr(candidates[idx]);
+        if (ret == HCCL_SUCCESS) {
+            UpdateSelectedHostAddr(addrJson, candidates, idx, primaryFailReason);
+            return;
+        }
+        if (idx == 0) {
+            primaryFailReason = StringFormat("ret[%d]", ret);
+        }
+        lastRet = ret;
+        HCCL_ERROR("[RankInfoDetectClient::%s] host addr probe failed, devPhyId[%u], rankId[%u], "
+                   "candidateAddr[%s], candidateIndex[%zu], ret[%d].",
+            __func__, devPhyId_, rankId_, candidates[idx].Describe().c_str(), idx, ret);
+        if (ret == HCCL_E_PARA || ret == HCCL_E_PTR) {
+            THROW<InvalidParamsException>(StringFormat(
+                "[RankInfoDetectClient::%s] fixed endpoint parameters invalid, ret[%d].", __func__, ret));
+        }
+    }
+    HCCL_ERROR("[RankInfoDetectClient::%s] all host addr candidates are unavailable, devPhyId[%u], rankId[%u], "
+               "lastRet[%d].",
+        __func__, devPhyId_, rankId_, lastRet);
+    THROW<InternalException>("all host addr candidates are unavailable");
+}
+
+void RankInfoDetectClient::UpdateSelectedHostAddr(nlohmann::json &addrJson,
+    const std::vector<IpAddress> &candidates, std::size_t selectedIndex,
+    const std::string &primaryFailReason) const
+{
+    const std::string oldAddr = addrJson[ADDR_FIELD].get<std::string>();
+    addrJson[ADDR_FIELD] = candidates[selectedIndex].GetIpStr();
+    HCCL_RUN_INFO("[RankInfoDetectClient::%s] select host addr success, devPhyId[%u], rankId[%u], "
+                  "selectedNicRole[%s], selectedHostAddr[%s], candidateIndex[%zu], tryCount[%zu].",
+        __func__, devPhyId_, rankId_, selectedIndex == 0 ? "primary" : "backup",
+        candidates[selectedIndex].Describe().c_str(), selectedIndex, selectedIndex + 1);
+    if (selectedIndex != 0) {
+        HCCL_RUN_INFO("[RankInfoDetectClient::%s] select backup host addr, devPhyId[%u], primaryAddr[%s], "
+                      "selectedHostAddr[%s], primaryFailReason[%s].",
+            __func__, devPhyId_, candidates.front().Describe().c_str(),
+            candidates[selectedIndex].Describe().c_str(), primaryFailReason.c_str());
+    }
+    HCCL_INFO("[RankInfoDetectClient::%s] rewrite ranktable addr, oldAddr[%s], selectedHostAddr[%s].",
+        __func__, oldAddr.c_str(), candidates[selectedIndex].Describe().c_str());
 }
 
 void RankInfoDetectClient::GetLocalDevInfoJson(const nlohmann::json &parseJson, nlohmann::json &localDevInfoJson)
