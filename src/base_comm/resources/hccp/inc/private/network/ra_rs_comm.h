@@ -139,6 +139,7 @@ enum OpType {
     RA_RS_QP_DESTROY_WITHOUT_CQ = 116,
     RA_RS_GET_LITE_QP_ATTR = 117,
     RA_RS_GET_NET_API_VERSION = 118,
+    RA_RS_GET_IP_BY_EID = 119,
     RA_RS_EXTER_OP_MAX_NUM,
 
     // 上面opcode是对部opcode,下面是内部opcode
