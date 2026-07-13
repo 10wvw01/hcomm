@@ -23,6 +23,25 @@ namespace Hccl {
 
 void RankTableInfo::Check()
 {
+    HCCL_INFO("[RankTableInfo::%s] start checking rankTable, version[%s], rankCount[%u], ranks size[%u]",
+              __func__, version.c_str(), rankCount, ranks.size());
+
+    CheckVersionAndRankCount();
+
+    std::unordered_set<u32> rankIdSet;
+    std::unordered_set<u32> localIdSet;
+    u32 recordedReplaceLocalId{UNDEFIEND_LOCAL_ID};
+    CheckRankIds(rankIdSet, localIdSet, recordedReplaceLocalId);
+    CheckRankIdContinuity(rankIdSet);
+    CheckRankAddrConsistency();
+    CheckReplacedLocalId(localIdSet, recordedReplaceLocalId);
+
+    HCCL_INFO("[RankTableInfo::%s] rankTable check success, version[%s], rankCount[%u]",
+              __func__, version.c_str(), rankCount);
+}
+
+void RankTableInfo::CheckVersionAndRankCount() const
+{
     if (version != "2.0") {
         HCCL_ERROR("[RankTableInfo::%s] failed with version [%s] is not \"2.0\".", __func__ , version.c_str());
         RPT_INPUT_ERR(true, "EI0014", std::vector<std::string>({"value", "variable", "expect"}),
@@ -32,6 +51,8 @@ void RankTableInfo::Check()
     }
 
     if (rankCount > MAX_RANKCOUNT) {
+        HCCL_ERROR("[RankTableInfo::%s] failed with rankCount [%u] exceeds maximum limit of [%u].",
+                   __func__, rankCount, MAX_RANKCOUNT);
         RPT_INPUT_ERR(true, "EI0014", std::vector<std::string>({"value", "variable", "expect"}),
                             std::vector<std::string>({std::to_string(rankCount), "rankCount", "lower than " + std::to_string(MAX_RANKCOUNT)}));
         THROW<InvalidParamsException>(StringFormat(
@@ -40,6 +61,7 @@ void RankTableInfo::Check()
     }
 
     if (rankCount == 0) {
+        HCCL_ERROR("[RankTableInfo::%s] failed with rankCount is 0.", __func__);
         RPT_INPUT_ERR(true, "EI0014", std::vector<std::string>({"value", "variable", "expect"}),
                             std::vector<std::string>({std::to_string(rankCount), "rankCount", "should not be 0"}));
         THROW<InvalidParamsException>(StringFormat(
@@ -47,18 +69,23 @@ void RankTableInfo::Check()
     }
 
     if (rankCount != ranks.size()) {
+        HCCL_ERROR("[RankTableInfo::%s] failed with rankCount [%u] is not equal to rank_list size [%u].",
+                   __func__, rankCount, ranks.size());
         RPT_INPUT_ERR(true, "EI0014", std::vector<std::string>({"value", "variable", "expect"}),
                             std::vector<std::string>({std::to_string(rankCount), "rankCount","rankCount is equal to rankSize[" + std::to_string(ranks.size()) + "]"}));
         THROW<InvalidParamsException>(StringFormat("[RankTableInfo::%s] failed with rankCount is not equal "
                                                    "to rank_list size. version[%s], rankCount[%u], ranks.size[%u]",
                                                    __func__, version.c_str(), rankCount, ranks.size()));
     }
+}
 
-    std::unordered_set<u32> rankIdSet;
-    std::unordered_set<u32> localIdSet;
-    u32 recordedReplaceLocalId{UNDEFIEND_LOCAL_ID};
-    for (auto &rank : ranks) {
+void RankTableInfo::CheckRankIds(std::unordered_set<u32> &rankIdSet, std::unordered_set<u32> &localIdSet,
+                                 u32 &recordedReplaceLocalId) const
+{
+    for (const auto &rank : ranks) {
         if (static_cast<u32>(rank.rankId) >= rankCount) {
+            HCCL_ERROR("[RankTableInfo::%s] rank_id [%d] is out of range [0, %u).",
+                       __func__, rank.rankId, rankCount);
             RPT_INPUT_ERR(true, "EI0014", std::vector<std::string>({"value", "variable", "expect"}),
                             std::vector<std::string>({std::to_string(rank.rankId), "rankId", "[0," + std::to_string(rankCount) + ")"}));
             THROW<InvalidParamsException>(StringFormat("[Parse][ClusterInfo][RankTableInfo::%s] failed with rank_id is "
@@ -66,6 +93,7 @@ void RankTableInfo::Check()
                                                        __func__, version.c_str(), rankCount, rank.rankId));
         }
         if (rankIdSet.count(rank.rankId) > 0) {
+            HCCL_ERROR("[RankTableInfo::%s] rank_id [%d] is repeat.", __func__, rank.rankId);
             RPT_INPUT_ERR(true, "EI0014", std::vector<std::string>({"value", "variable", "expect"}),
                             std::vector<std::string>({std::to_string(rank.rankId), "rankId", "rank_id is not repeat."}));
             THROW<InvalidParamsException>(StringFormat("[Parse][ClusterInfo][RankTableInfo::%s] failed with rank_id is "
@@ -75,6 +103,8 @@ void RankTableInfo::Check()
         rankIdSet.insert(rank.rankId);
 
         if (rank.localId != BACKUP_LOCAL_ID && rank.localId != rank.replacedLocalId) {
+            HCCL_ERROR("[RankTableInfo::Check] replacedLocalId [%u] is not equal to localId [%u].",
+                       rank.replacedLocalId, rank.localId);
             RPT_INPUT_ERR(true, "EI0014", std::vector<std::string>({"value", "variable", "expect"}),
                             std::vector<std::string>({std::to_string(rank.replacedLocalId), "replacedLocalId", 
                                 "replacedLocalId equal to locaId[" + std::to_string(rank.localId) + "]"}));
@@ -83,7 +113,12 @@ void RankTableInfo::Check()
         } else if (rank.localId == BACKUP_LOCAL_ID) {
             if (recordedReplaceLocalId == UNDEFIEND_LOCAL_ID) {
                 recordedReplaceLocalId = rank.replacedLocalId;
+                HCCL_DEBUG("[RankTableInfo::Check] recorded replacedLocalId [%u] for backup rank [%d].",
+                           recordedReplaceLocalId, rank.rankId);
             } else {
+                HCCL_ERROR("[RankTableInfo::Check] multiple replaced rank is configured, "
+                           "existing replacedLocalId [%u], new rankId [%d].",
+                           recordedReplaceLocalId, rank.rankId);
                 RPT_INPUT_ERR(true, "EI0014", std::vector<std::string>({"value", "variable", "expect"}),
                             std::vector<std::string>({"NA", "NA", "multiple replaced rank is configured."}));
                 THROW<InvalidParamsException>(StringFormat("[Parse][ClusterInfo][RankTableInfo::Check] "
@@ -93,9 +128,14 @@ void RankTableInfo::Check()
             localIdSet.emplace(rank.localId);
         }
     }
+}
 
+void RankTableInfo::CheckRankIdContinuity(const std::unordered_set<u32> &rankIdSet) const
+{
     for (u32 rankRange = 0; rankRange < rankCount; rankRange++) {
         if (rankIdSet.find(rankRange) == rankIdSet.end()) {
+            HCCL_ERROR("[RankTableInfo::%s] rank_id [%u] is missing, rank_id should be continuous from 0 to %u.",
+                       __func__, rankRange, rankCount - 1);
             RPT_INPUT_ERR(true, "EI0014", std::vector<std::string>({"value", "variable", "expect"}),
                             std::vector<std::string>({std::to_string(rankRange),"rankId", "rank_id is continuous."}));
             THROW<InvalidParamsException>(StringFormat("[Parse][ClusterInfo][RankTableInfo::%s] failed with rank_id is "
@@ -103,15 +143,32 @@ void RankTableInfo::Check()
                                                            __func__, version.c_str(), rankCount, rankRange));
         }
     }
+}
 
+void RankTableInfo::CheckRankAddrConsistency() const
+{
+    // verifyRankAddr[netLayer][netInstId] = rankAddrs.size()
+    // All ranks sharing the same (netLayer, netInstId) must report the same rankAddrs size.
+    HCCL_DEBUG("[RankTableInfo::%s] start checking rankAddrs size consistency across ranks.", __func__);
     std::vector<std::unordered_map<std::string, u32>> verifyRankAddr;
-    for (auto &rank : ranks) {
-        for (auto &levelInfo : rank.rankLevelInfos) {
-            InsertToRank(levelInfo.netInstId, levelInfo.rankAddrs.size(), verifyRankAddr, levelInfo.netLayer);
+    for (const auto &rank : ranks) {
+        for (const auto &levelInfo : rank.rankLevelInfos) {
+            if (verifyRankAddr.size() <= levelInfo.netLayer) {
+                verifyRankAddr.resize(levelInfo.netLayer + 1);
+            }
+            CheckAndInsert(levelInfo.netInstId, static_cast<u32>(levelInfo.rankAddrs.size()),
+                           verifyRankAddr[levelInfo.netLayer]);
         }
     }
+    HCCL_DEBUG("[RankTableInfo::%s] rankAddrs size consistency check passed.", __func__);
+}
 
-    if(localIdSet.find(recordedReplaceLocalId) != localIdSet.end()) {
+void RankTableInfo::CheckReplacedLocalId(const std::unordered_set<u32> &localIdSet,
+                                         u32 recordedReplaceLocalId) const
+{
+    if (localIdSet.find(recordedReplaceLocalId) != localIdSet.end()) {
+        HCCL_ERROR("[RankTableInfo::%s] replacedLocalId [%u] conflicts with an existing localId.",
+                   __func__, recordedReplaceLocalId);
         RPT_INPUT_ERR(true, "EI0014", std::vector<std::string>({"value", "variable", "expect"}),
                             std::vector<std::string>({std::to_string(recordedReplaceLocalId), "recordedReplacedLocalId",
                                  "failed with configuring same local_id with replaced one simutaneously."}));
@@ -123,6 +180,8 @@ void RankTableInfo::Check()
 
 void RankTableInfo::Deserialize(const nlohmann::json &rankTableInfoJson, bool isCheck)
 {
+    HCCL_INFO("[RankTableInfo::%s] start deserializing rankTable, isCheck[%d].", __func__, static_cast<int>(isCheck));
+
     std::string msgVersion   = "error occurs when parser object of propName \"version\"";
     TRY_CATCH_THROW(InvalidParamsException, msgVersion, version = GetJsonProperty(rankTableInfoJson, "version"););
     std::string msgStatus    = "error occurs when parser object of propName \"status\"";
@@ -135,6 +194,7 @@ void RankTableInfo::Deserialize(const nlohmann::json &rankTableInfoJson, bool is
     } else if (detourStr == "false" || detourStr == "") {
         detour = false;
     } else {
+        HCCL_ERROR("[RankTableInfo::%s] invalid detour value [%s].", __func__, detourStr.c_str());
         THROW<InvalidParamsException>(StringFormat("Invalid detour value [%s]", detourStr.c_str()));
     }
 
@@ -151,6 +211,9 @@ void RankTableInfo::Deserialize(const nlohmann::json &rankTableInfoJson, bool is
         ranks.emplace_back(rankInfo);
     }
    
+    HCCL_INFO("[RankTableInfo::%s] deserialize success, version[%s], rankCount[%u], ranks size[%u], detour[%d].",
+              __func__, version.c_str(), rankCount, ranks.size(), static_cast<int>(detour));
+
     // check
     if (isCheck) {
         Check();
@@ -160,22 +223,20 @@ void RankTableInfo::Deserialize(const nlohmann::json &rankTableInfoJson, bool is
 void RankTableInfo::CheckAndInsert(const std::string &levelId, u32 rankAddrSize,
                                    std::unordered_map<std::string, u32> &idRankSizeMap) const
 {
-    if (idRankSizeMap.find(levelId) != idRankSizeMap.end() && idRankSizeMap[levelId] != rankAddrSize) {
+    auto it = idRankSizeMap.find(levelId);
+    if (it != idRankSizeMap.end() && it->second != rankAddrSize) {
+        HCCL_ERROR("[RankTableInfo::%s] failed with the size of rank_addrs with the same id is different. "
+                   "levelId[%s], rankAddrSize[%u], existingSize[%u]",
+                   __func__, levelId.c_str(), rankAddrSize, it->second);
+        RPT_INPUT_ERR(true, "EI0014", std::vector<std::string>({"value", "variable", "expect"}),
+                            std::vector<std::string>({std::to_string(rankAddrSize), "rankAddrSize",
+                                std::to_string(it->second)}));
         THROW<InvalidParamsException>(StringFormat("[RankTableInfo::%s] failed with the size of "
                                                    "rank_addrs with the same id is different. leveId[%s],"
                                                    "rankAddrSize[%u]",
                                                    __func__, levelId.c_str(), rankAddrSize));
     }
     idRankSizeMap[levelId] = rankAddrSize;
-}
-
-void RankTableInfo::InsertToRank(const std::string &levelId, u32 rankAddrSize,
-                                 std::vector<std::unordered_map<std::string, u32>> &rankLists, u32 levelNum) const
-{
-    if (rankLists.size() <= levelNum) {
-        rankLists.resize(levelNum + 1);
-    }
-    CheckAndInsert(levelId, rankAddrSize, rankLists[levelNum]);
 }
 
 std::string RankTableInfo::Describe() const

@@ -14,6 +14,7 @@
 #include <vector>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <climits>
 #include "nlohmann/json.hpp"
 #include "new_rank_info.h"
@@ -24,7 +25,7 @@ constexpr unsigned int MAX_RANKCOUNT = 65536;
 constexpr u32 UNDEFIEND_LOCAL_ID = UINT_MAX;
 class RankTableInfo{
 public:
-    RankTableInfo(){};
+    RankTableInfo(){}};
     RankTableInfo(BinaryStream& binaryStream);
     std::string                version;
     u32                        rankCount{0};
@@ -40,10 +41,14 @@ public:
     std::unordered_map<u32, std::unordered_map<IpAddress, u32>> GetRankDeviceListenPortMap();
 
 private:
+    void CheckVersionAndRankCount() const;
+    void CheckRankIds(std::unordered_set<u32>& rankIdSet, std::unordered_set<u32>& localIdSet,
+                      u32& recordedReplaceLocalId) const;
+    void CheckRankIdContinuity(const std::unordered_set<u32>& rankIdSet) const;
+    void CheckRankAddrConsistency() const;
+    void CheckReplacedLocalId(const std::unordered_set<u32>& localIdSet, u32 recordedReplaceLocalId) const;
     void CheckAndInsert(const std::string& levelId, u32 rankAddrSize,
                         std::unordered_map<std::string, u32>& idRankSizeMap) const;
-    void InsertToRank(const std::string& levelId, u32 rankAddrSize,
-                        std::vector<std::unordered_map<std::string, u32>>& rankLists, u32 levelNum) const;
 };
 
 } // namespace Hccl
