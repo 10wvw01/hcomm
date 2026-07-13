@@ -109,11 +109,19 @@ extern HcclResult HcclTeamWindowDeregister(HcommTeamHandle team, HcommWindowHand
  * @return  HcclResult
  * @see HcclTeamChannelsDestroy()
  */
-/* 按 team.worldRankIds[] 顺序建立到每个 peer 的 channel，mem 走 HCOMM MemReg/Exchange */
+/* 按 team中的member顺序建立到每个 peer 的 channel，mem 走 HCOMM MemReg/Exchange */
 // HcclTeamCreateChannels里处理symm, 需要注意channel的销毁与该接口间的时序关系
 extern HcclResult HcclTeamChannelsCreate(HcclComm comm, HcommTeamHandle team,
                                          const HcclTeamCreateChannelDesc *desc) HCOMM_WEAK_SYMBOL;
 
+                                         /**
+ * @brief Destroy channels for a team for HCCL communication.
+ *
+ * @param   team A pointer identifying the team handle.
+ * @return  HcclResult
+ * @see HcclTeamChannelsCreate()
+ */
+extern HcclResult HcclTeamChannelsDestroy(HcommTeamHandle team) HCOMM_WEAK_SYMBOL;
 #ifdef __cplusplus
 }
 #endif // __cplusplus

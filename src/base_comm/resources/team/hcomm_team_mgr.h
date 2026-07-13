@@ -17,13 +17,14 @@
 namespace hcomm {
 typedef struct {
     CommAbiHeader header;
-    uint32_t memsNum;
+    uint64_t memsNum;
     CommMem *mems; // 长度是memberNum
     uint64_t reserved[6];
 } HcommWindow;
 
 typedef struct {
     HcommWindow window; // 内部实际是ComMem[merberNum], 如果memberId是selfMemberId，则是本地内存，否则是远端内存
+    CommMem     shadowMems; // 申请一块(signalCount + counterCount + barrierCount) * sizeof(uint64_t) * memberNum的device侧内存
     uint32_t signalCount;   // 在创建team的时候，申请一块(signalCount + counterCount + barrierCount) * sizeof(uint64_t) * memberNum的device侧内存
     uint32_t counterCount;
     uint32_t barrierCount;
@@ -33,7 +34,7 @@ typedef struct {
 typedef struct {
     CommAbiHeader header;
     CommEngine engine;             /* COMM_ENGINE_AICPU_TS / CCU 等 */
-    uint32_t teamMemberNums;
+    uint32_t memberNum;
     uint32_t selfMemberId;
     uint64_t **channels;            // 2维数组，第一维长度是teamMemberNums，第二维长度是每个成员的channel数量channelNumPerMember
     uint64_t *channelNumPerMember;   //长度为memberNum，表示每个成员的channel数量

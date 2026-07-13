@@ -50,6 +50,7 @@ typedef struct {
 
 typedef struct {
     CommAbiHeader header;
+    uint32_t memberNum; // [0, memberNum)
     uint64_t *channelNumPerMember;   //长度为memberNum，表示每个成员的channel数量
     uint64_t **channelsByMemberId;
     uint64_t flags;
@@ -65,7 +66,7 @@ typedef struct {
     CommAbiHeader header;
     HcommWindowBindType bindType;
     CommMem *mems; // 下标是成员id，长度是memberNum，如果是selfMemberId，则是本地内存，否则是远端内存
-    uint64_t memNum;
+    uint64_t memberNum;
     uint64_t flags;
     uint64_t reserved[6];
 } HcommTeamBindWindowDesc;
@@ -79,7 +80,7 @@ typedef struct {
 
 /* ===== team 生命周期 ===== */
 HcommResult HcommTeamCreate(HcommTeamHandle worldTeam, const HcommTeamCreateDesc *desc, HcommTeamHandle *team,
-    uint64_t *HcommTeamWorkSpaceSize); // 有部分内存是需要基于channel通道交换的，不能直接在HcommTeam里创建
+    uint64_t *outWorkSpaceSize); // 有部分内存是需要基于channel通道交换的，不能直接在HcommTeam里创建
     // HcommTeamWorkSpaceSize的大小是(signalCount + counterCount + barrierCount) * sizeof(uint64_t) * memberNum
 HcommResult HcommTeamDestroy(HcommTeamHandle team);
 
