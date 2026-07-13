@@ -323,7 +323,6 @@ static CcuResult AllocInstrRes(std::unique_ptr<CcuKernel> &kernel, const int32_t
 CcuResult CcuKernelMgr::PrepareConstValueResources()
 {
     // insGenerator统计rep中常量，并填写当前kernel的常量表，当前只有A6有对应处理，A5没有常量处理需求
-    // todo：相关空指针校验检查
     CCU_CHK_PTR_NULL(currKernel_);
     const auto &repVec = currKernel_->GetRepSequence();
 
