@@ -218,8 +218,8 @@ target_sources(hccl_v2_utest
         ${HCCL_V2_CODE_ROOT}/framework/topo/new_topo_builder/topo_info/peer_info.cc
         ${HCCL_V2_CODE_ROOT}/framework/topo/new_topo_builder/topo_info/topo_info.cc
         
-        ${HCCL_V2_CODE_ROOT}/framework/topo/new_topo_builder/rank_graph/rank_graph.cc
-        ${HCCL_V2_CODE_ROOT}/framework/topo/new_topo_builder/rank_graph/net_instance.cc
+        ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graph/rank_graph/rank_graph.cc
+        ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graph/rank_graph/net_instance.cc
         ${HCCL_V2_CODE_ROOT}/framework/topo/new_topo_builder/rank_graph_builder/rank_graph_builder.cc
         ${HCCL_V2_CODE_ROOT}/framework/topo/new_topo_builder/rank_graph_builder/detour_service.cc
         ${HCCL_V2_CODE_ROOT}/framework/topo/new_topo_builder/rank_graph_builder/updater_for_64_plus_1.cc
