@@ -14,6 +14,7 @@
 #include <thread>
 #include <chrono>
 #include <atomic>
+#include "dpu_kernel_entrance.h"
 
 namespace Hccl {
 constexpr uint32_t CTRL_HDR_FLAG_LENGTH    = 1;
@@ -25,7 +26,6 @@ constexpr uint32_t CTRL_HDR_DEFAULT_DATA_LEN  = 512;
 constexpr uint8_t  TASK_UNSET              = 0;
 constexpr uint8_t  TASK_OK                 = 1;
 constexpr uint8_t  TASK_TERMINATE          = 2;
-constexpr uint8_t  TASK_TERMINATE_RESPONSE = 3;
 constexpr uint8_t  MEMORY_DEVIDE           = 2;
 
 TaskService::TaskService(void *deviceMem, int32_t deviceMemSize, void *hostMem, int32_t hostMemSize)
