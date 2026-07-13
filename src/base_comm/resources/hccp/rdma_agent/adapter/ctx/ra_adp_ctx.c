@@ -156,7 +156,7 @@ int RaRsGetEidByIp(char *inBuf, char *outBuf, int *outLen, int *opResult, int rc
     struct RaRsDevInfo devInfo = {0};
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpGetEidByIpData), sizeof(struct MsgHead), rcvBufLen, opResult);
-    HCCP_CHECK_PARAM_LEN_RET_HOST(opData->txData.num, 0, GET_EID_BY_IP_MAX_NUM, opResult);
+    HCCP_CHECK_PARAM_LEN_RET_HOST(opData->txData.num, 0, HCCP_EID_IP_QUERY_MAX_NUM, opResult);
 
     opDataOut->rxData.num = opData->txData.num;
     RaRsSetDevInfo(&devInfo, opData->txData.phyId, opData->txData.devIndex);
