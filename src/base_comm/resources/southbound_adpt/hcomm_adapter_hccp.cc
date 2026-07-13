@@ -184,7 +184,14 @@ HcclResult HccpUbCreateJetty(const CtxHandle ctxHandle, const HrtRaUbCreateJetty
     // jfs_flag 的 error_suspend 设置为 1，
     attr.ub.jfsFlag.bs.errorSuspend = 1;
 
-    attr.ub.extMode.sqebbNum = in.sqDepth;
+    if (in.jettyMode == HrtJettyMode::CCU_TA_CACHE) {
+        attr.ub.tokenValue                   = in.tokenValue;
+        attr.ub.taCacheMode.lockFlag      = true;
+        attr.ub.taCacheMode.sqeBufIdx     = in.sqeBufIndex;
+    } else {
+        attr.ub.extMode.sqebbNum = in.sqDepth;
+    }
+
     if (in.jettyMode == HrtJettyMode::HOST_OFFLOAD) {
         attr.ub.extMode.piType = 1;
     } else if (in.jettyMode == HrtJettyMode::CCU_CCUM_CACHE) {
@@ -202,10 +209,12 @@ HcclResult HccpUbCreateJetty(const CtxHandle ctxHandle, const HrtRaUbCreateJetty
     HCCL_INFO("Create jetty, input params: attr.ub.jettyId[%u], attr.rqDepth[%u], "
         "attr.sqDepth[%u], attr.transportMode[%d], attr.ub.mode[%d], "
         "attr.ub.extMode.sqebbNum[%u], attr.ub.extMode.sq.buffVa[%llx], "
-        "attr.ub.extMode.sq.buffSize[%u], attr.ub.extMode.piType[%u], attr.ub.priority[%u], timeout[%u].",
+        "attr.ub.extMode.sq.buffSize[%u], attr.ub.extMode.piType[%u], "
+        "attr.ub.priority[%u], timeout[%u], attr.ub.taCacheMode.sqeBufIdx[%u].",
         attr.ub.jettyId, attr.rqDepth, attr.sqDepth, attr.transportMode,
         attr.ub.mode, attr.ub.extMode.sqebbNum, attr.ub.extMode.sq.buffVa,
-        attr.ub.extMode.sq.buffSize, attr.ub.extMode.piType, attr.ub.priority, attr.ub.errTimeout);
+        attr.ub.extMode.sq.buffSize, attr.ub.extMode.piType,
+        attr.ub.priority, attr.ub.errTimeout, attr.ub.taCacheMode.sqeBufIdx);
 
     struct QpCreateInfo info {};
     void *qpHandle = nullptr;
@@ -271,28 +280,37 @@ HcclResult HccpUbCreateJettyAsync(const CtxHandle ctxhandle, const HrtRaUbCreate
     // jfs_flag 的 error_suspend 设置为 1，
     attr.ub.jfsFlag.bs.errorSuspend = 1;
 
-    attr.ub.extMode.sqebbNum = in.sqDepth;
+    if (in.jettyMode == HrtJettyMode::CCU_TA_CACHE) {
+        attr.ub.tokenValue            = in.tokenValue;
+        attr.ub.taCacheMode.lockFlag  = true;
+        attr.ub.taCacheMode.sqeBufIdx = in.sqeBufIndex;
+    } else {
+        attr.ub.extMode.sqebbNum = in.sqDepth;
+    }
+
     if (in.jettyMode == HrtJettyMode::HOST_OFFLOAD) {
         attr.ub.extMode.piType = 1;
     } else if (in.jettyMode == HrtJettyMode::CCU_CCUM_CACHE) {
-        attr.ub.tokenValue                   = in.tokenValue;
+        attr.ub.tokenValue                 = in.tokenValue;
         attr.ub.extMode.cstmFlag.bs.sqCstm = 1;
-        attr.ub.extMode.sq.buffSize         = in.sqBufSize;
-        attr.ub.extMode.sq.buffVa           = in.sqBufVa;
+        attr.ub.extMode.sq.buffSize        = in.sqBufSize;
+        attr.ub.extMode.sq.buffVa          = in.sqBufVa;
     } else if (in.jettyMode == HrtJettyMode::DEV_USED) {
         attr.ub.extMode.cstmFlag.bs.sqCstm = 1;
-        attr.ub.extMode.sq.buffSize         = in.sqBufSize;
-        attr.ub.extMode.sq.buffVa           = in.sqBufVa;
+        attr.ub.extMode.sq.buffSize        = in.sqBufSize;
+        attr.ub.extMode.sq.buffVa          = in.sqBufVa;
     }
 
     // 其他Mode暂时不需要额外更新特定字段
     HCCL_INFO("Create jetty, input params: attr.ub.jettyId[%u], attr.rqDepth[%u], "
               "attr.sqDepth[%u], attr.transportMode[%d], attr.ub.mode[%d], "
               "attr.ub.extMode.sqebbNum[%u], attr.ub.extMode.sq.buffVa[%llx], "
-              "attr.ub.extMode.sq.buffSize[%u], attr.ub.extMode.piType[%u], attr.ub.priority[%u], timeout[%u].",
+              "attr.ub.extMode.sq.buffSize[%u], attr.ub.extMode.piType[%u], "
+              "attr.ub.priority[%u], timeout[%u], attr.ub.taCacheMode.sqeBufIdx[%u].",
               attr.ub.jettyId, attr.rqDepth, attr.sqDepth, attr.transportMode, attr.ub.mode,
               attr.ub.extMode.sqebbNum, attr.ub.extMode.sq.buffVa, attr.ub.extMode.sq.buffSize,
-              attr.ub.extMode.piType, attr.ub.priority, attr.ub.errTimeout);
+              attr.ub.extMode.piType, attr.ub.priority, attr.ub.errTimeout,
+              attr.ub.taCacheMode.sqeBufIdx);
 
     void *raReqHandle = nullptr;
     out.resize(sizeof(QpCreateInfo));
@@ -352,7 +370,7 @@ static HcclResult ImportJetty(const CtxHandle ctxHandle, u8 *key,
         HCCL_ERROR("[%s] failed, ctxHandle[%p] loc tp handle[%llx] "
             "rmt tp handle[%llx] loc tag[%llu] loc psn[%u] rmt psn[%u]"
             "protocol[%s].", __func__, ctxHandle, cfg.tpHandle, cfg.peerTpHandle,
-            cfg.tag, cfg.txPsn, cfg.rxPsn);
+            cfg.tag, cfg.txPsn, cfg.rxPsn, protocol.Describe().c_str());
         return HcclResult::HCCL_E_NETWORK;
     }
 
