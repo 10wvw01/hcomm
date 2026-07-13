@@ -85,7 +85,7 @@ static std::atomic<u32> g_commNum(0);     // 一个进程内创建的通信域�
 template<typename T1, typename T2> 
 constexpr T1 AlignUp(T1 addr, T2 alignment)
 {
-    return (T1)(((uintptr_t)addr + (uintptr_t)alignment - 1) & ~((uintptr_t)alignment - 1));
+    return static_cast<T1>((static_cast<uintptr_t>(addr) + static_cast<uintptr_t>(alignment) - 1) & ~(static_cast<uintptr_t>(alignment) - 1));
 }
 
 // 支持零拷贝算子的白名单
