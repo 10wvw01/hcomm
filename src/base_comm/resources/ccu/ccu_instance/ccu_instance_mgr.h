@@ -30,6 +30,7 @@ public:
 
     CcuResult Create(CcuInstanceType insType, CcuInsHandle &insHandle);
     CcuInstance *Get(CcuInsHandle insHandle) const;
+    CcuResult Retain(CcuInsHandle insHandle);
     CcuResult Destroy(CcuInsHandle insHandle);
     CcuResDescMgr &GetResDescMgr();
 

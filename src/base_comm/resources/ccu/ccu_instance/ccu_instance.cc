@@ -10,6 +10,8 @@
 
 #include "ccu_instance.h"
 
+#include <limits>
+
 #include "log.h"
 #include "ccu_log.h"
 
@@ -122,6 +124,24 @@ CcuResult CcuInstance::EndRegister()
     }
     registerState_ = RegisterState::IDLE;
     return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuInstance::IncreaseBindRef()
+{
+    if (bindRefCount_ == std::numeric_limits<uint32_t>::max()) {
+        return CcuResult::CCU_E_INTERNAL;
+    }
+
+    ++bindRefCount_;
+    return CcuResult::CCU_SUCCESS;
+}
+
+uint32_t CcuInstance::DecreaseBindRef()
+{
+    if (bindRefCount_ > 0) {
+        --bindRefCount_;
+    }
+    return bindRefCount_;
 }
 
 } // namespace hcomm
