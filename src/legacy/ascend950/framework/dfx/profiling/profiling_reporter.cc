@@ -13,10 +13,12 @@
 #include "comm_engine_utils.h"
 
 namespace Hccl {
+constexpr size_t TASK_INFO_BATCH_RESERVE_SIZE = 128;
 std::array<ProfilingReporter::lastPosesMap, MAX_MODULE_DEVICE_NUM> ProfilingReporter::allLastPoses_{};
 ProfilingReporter::ProfilingReporter(MirrorTaskManager *mirrorTaskMgr, ProfilingHandler* profilingHandler) 
     : mirrorTaskMgr_(mirrorTaskMgr), profilingHandler_(profilingHandler)
 {
+    taskInfoBatch_.reserve(TASK_INFO_BATCH_RESERVE_SIZE);
 }
 
 ProfilingReporter::~ProfilingReporter()
@@ -42,9 +44,7 @@ HcclResult ProfilingReporter::Init()
     return HCCL_SUCCESS;
 }
 
-
-
-void ProfilingReporter::SetCurrDfxOpInfo(std::shared_ptr<DfxOpInfo> dfxOpInfo)
+void ProfilingReporter::SetCurrDfxOpInfo(std::shared_ptr<DfxOpInfo> dfxOpInfo) const
 {
     HCCL_INFO("[ProfilingReporter][SetCurrDfxOpInfo] L1State[%d] L0State[%d]", profilingHandler_->GetHcclL1State(), profilingHandler_->GetHcclL0State());
     if (profilingHandler_->GetHcclL1State() || profilingHandler_->GetHcclL0State()) {  //这两个值只有profiling使用 如果没开就不进行hash
@@ -144,8 +144,7 @@ void ProfilingReporter::ReportAllTasks(bool cachedReq)
     std::lock_guard<std::mutex> lock(mirrorTaskMgr_->GetTaskMutex());
     ReportAllTasksLog();
     auto& curLastPoses = allLastPoses_[deviceLogicId_];
-    std::vector<TaskInfo*> taskInfoBatch;
-    taskInfoBatch.reserve(8192);
+    taskInfoBatch_.clear();
     for (auto it = mirrorTaskMgr_->Begin(); it != mirrorTaskMgr_->End(); ++it) {
         u32  streamId     = it->first;
         Queue<std::unique_ptr<TaskInfo>> *currQueue = it->second.queue;
@@ -161,7 +160,7 @@ void ProfilingReporter::ReportAllTasks(bool cachedReq)
             TaskInfo *task = (*currQueue->Begin())->get();
             profilingHandler_->ReportHcclTaskApi(task->taskParam_.taskType, task->taskParam_.beginTime,
                                                  task->taskParam_.endTime, task->isMaster_, cachedReq, true);
-            taskInfoBatch.emplace_back(task);
+            taskInfoBatch_.emplace_back(task);
             curLastPoses[streamId] = currQueue->Begin();
         }
         
@@ -172,12 +171,12 @@ void ProfilingReporter::ReportAllTasks(bool cachedReq)
             TaskInfo *task = (*iter)->get();
             profilingHandler_->ReportHcclTaskApi(task->taskParam_.taskType, task->taskParam_.beginTime,
                                                  task->taskParam_.endTime, task->isMaster_, cachedReq, true);
-            taskInfoBatch.emplace_back(task);
+            taskInfoBatch_.emplace_back(task);
         }
         curLastPoses[streamId] = endPos;
     }
-    if (!taskInfoBatch.empty()) {
-        profilingHandler_->ReportHcclTaskDetailsBatch(taskInfoBatch, cachedReq);
+    if (!taskInfoBatch_.empty()) {
+        profilingHandler_->ReportHcclTaskDetailsBatch(taskInfoBatch_, cachedReq);
     }
 }
 
@@ -202,7 +201,8 @@ void ProfilingReporter::UpdateProfStat(void)
     }
 }
 
-void ProfilingReporter::CallReportMc2CommInfo(const Stream &kfcStream, Stream &stream, const std::vector<Stream *> &aicpuStreams,
+void ProfilingReporter::CallReportMc2CommInfo(const Stream &kfcStream, const Stream &stream,
+                                   const std::vector<Stream *> &aicpuStreams,
                                    const std::string &id, RankId myRank, u32 rankSize, RankId rankInParentComm) const
 {
     profilingHandler_->ReportHcclMC2CommInfo(kfcStream, stream, aicpuStreams, id, myRank, rankSize, rankInParentComm);

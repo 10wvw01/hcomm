@@ -145,7 +145,7 @@ void ProfilingHandlerLite::ReportHcclTaskDetailsLog(const std::vector<TaskInfo *
         return;
     }
     for (std::vector<Hccl::TaskInfo *>::size_type i = 0; i < taskInfo.size(); i++) {
-        DumpTaskDetails(MsprofAicpuHcclTaskInfo{}, taskInfo[i]);
+        DumpTaskDetails(taskInfo[i]);
     }
 }
 
@@ -165,7 +165,7 @@ bool ProfilingHandlerLite::FillBatchReporterData(uint32_t batchId, const MsprofA
     return true;
 }
 
-bool ProfilingHandlerLite::ReportBatchAddInfo(uint32_t batchId, MsprofAicpuHcclTaskInfo *taskInfos,
+bool ProfilingHandlerLite::ReportBatchAddInfo(uint32_t batchId, const MsprofAicpuHcclTaskInfo *taskInfos,
     MsprofAdditionalInfo *addInfoVec, uint32_t &addInfoIndx, uint32_t maxBatchNum, bool isLastBatch) const
 {
     if (!FillBatchReporterData(batchId, taskInfos, addInfoVec[addInfoIndx])) { return false; }
@@ -280,7 +280,7 @@ void ProfilingHandlerLite::GetTaskDetailInfos(const TaskInfo *it, MsprofAicpuHcc
     taskDetailsInfos.workFlowMode      = static_cast<uint32_t>(HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE);
 }
 
-void ProfilingHandlerLite::DumpTaskDetails(const MsprofAicpuHcclTaskInfo &taskDetailsInfos, const TaskInfo *taskInfo) const
+void ProfilingHandlerLite::DumpTaskDetails(const TaskInfo *taskInfo) const
 {
     HCCL_INFO("[ProfilingHandlerLite] DumpTaskDetails %s", taskInfo->Describe().c_str());
 }

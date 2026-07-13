@@ -106,12 +106,12 @@ MyRank::MyRank(aclrtBinHandle binHandle, uint32_t rankId, const CommConfig &conf
 
 MyRank::~MyRank()
 {
-    HCCL_INFO("[MyRank][~MyRank] MyRank deinit");
+    HCCL_INFO("[MyRank][~MyRank] MyRank deinit, rankId_[%u], devLogicId_[%d]", rankId_, devLogicId_);
     // 析构有时序要求
     rankPairMgr_ = nullptr; // 内部会销毁channel，可能需要返还endpoint与ccu资源
     endpointMgr_ = nullptr; // 内部会销毁endpoint，可能需要返回ccu资源
     if (ccuInsHandle_ != 0) {  // 内部清理CCU资源，关闭CCU通道
-        (void)HcommCcuInsDestroy(ccuInsHandle_);
+        (void)HcommCcuInsDestroy(ccuInsHandle_, devLogicId_);
         ccuInsHandle_ = 0;
     }
 
@@ -228,7 +228,8 @@ HcclResult MyRank::GetDevicePortInternal(uint32_t rank, uint32_t *devPort, Endpo
 HcclResult MyRank::Init(HcclMem cclBuffer, const uint32_t opExpansionMode, uint32_t rankNum)
 {
     // EXCEPTION_HANDLE_BEGIN
-     // ns recovery processor初始化
+    CHK_RET(hrtGetDevice(&devLogicId_));
+    // ns recovery processor初始化
     EXCEPTION_CATCH(nsRecoveryProcessor_ = std::make_unique<NsRecoveryProcessor>(), return HCCL_E_PTR);
     
     // 创建通信内存管理器
@@ -734,21 +735,33 @@ HcclResult MyRank::CreateChannels(CommEngine engine, const std::string &commTag,
     auto start = std::chrono::steady_clock::now();
     std::string socketTag = commTag + "_engine_" + std::to_string(engine);
     CHK_RET(BatchCreateSockets(channelDescs, channelNum, socketTag, hcommDescs));
+    auto endSockets = std::chrono::steady_clock::now();
+    auto durationSockets = std::chrono::duration_cast<std::chrono::microseconds>(endSockets - start).count();
     CHK_RET_UNAVAIL(BatchCreateChannels(engine, channelDescs, channelNum, hcommDescs, hostChannelHandleList));
+    auto endCreate = std::chrono::steady_clock::now();
+    auto durationCreate = std::chrono::duration_cast<std::chrono::microseconds>(endCreate - endSockets).count();
 
     if (!newChannels_.empty()) {
         CHK_RET(BatchConnectChannels(channelDescs, hostChannelHandleList, channelNum));
         auto end = std::chrono::steady_clock::now();
+        auto durationConnect = std::chrono::duration_cast<std::chrono::microseconds>(end - endCreate).count();
         auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
-        HCCL_RUN_INFO("[MyRank][CreateChannels] CreateChannels Time Elapsed [%llu]us, channelNum [%u]", duration, channelNum);
+        HCCL_RUN_INFO("[MyRank][CreateChannels] CreateChannels Time Elapsed [%llu]us, channelNum [%u], "
+            "(BatchCreateSockets[%llu]us, BatchCreateChannels[%llu]us, BatchConnectChannels[%llu]us)",
+            duration, channelNum, durationSockets, durationCreate, durationConnect);
     }
 
     // 借用hcommDescs.socket，完成一致性校验必要的数据交换
     DevType devType;
     CHK_RET(hrtGetDeviceType(devType));
     if (devType != DevType::DEV_TYPE_910B) {
+        auto startConsistency = std::chrono::steady_clock::now();
         CHK_RET(exchangeInfoMgr_.BatchExchangeAndCheckConsistency(channelDescs, hcommDescs, channelNum,
             collCommConfigConsistency_, commTag));
+        auto endConsistency = std::chrono::steady_clock::now();
+        auto durationConsistency = std::chrono::duration_cast<std::chrono::microseconds>(endConsistency - startConsistency).count();
+        HCCL_RUN_INFO("[MyRank][CreateChannels] BatchExchangeAndCheckConsistency Time Elapsed [%llu]us, channelNum [%u]",
+            durationConsistency, channelNum);
     }
     // 添加初始化时进行填表
     for (u32 i = 0; i < channelNum; ++i) {
@@ -773,6 +786,7 @@ HcclResult MyRank::CreateChannels(CommEngine engine, const std::string &commTag,
     }
 
     if (engine == COMM_ENGINE_AICPU || engine == COMM_ENGINE_AICPU_TS) {
+        auto startKernelLaunch = std::chrono::steady_clock::now();
         // 新增：添加 kernelLaunchAicpuCommInit 调用
         if (!callbacks_.getAicpuCommState()) {
             HCCL_INFO("MyRank::%s kernelLaunchAicpuCommInit start.", __func__);
@@ -787,6 +801,10 @@ HcclResult MyRank::CreateChannels(CommEngine engine, const std::string &commTag,
         // ns recovery
         nsRecoveryProcessor_->AddNsRecoveryData(engine, channelHandles, hostChannelHandleList, channelNum, commTag);
 
+        auto endKernelLaunch = std::chrono::steady_clock::now();
+        auto durationKernelLaunch = std::chrono::duration_cast<std::chrono::microseconds>(endKernelLaunch - startKernelLaunch).count();
+        HCCL_RUN_INFO("[MyRank][CreateChannels] ChannelKernelLaunchForComm Time Elapsed [%llu]us, channelNum [%u]",
+            durationKernelLaunch, channelNum);
         return HCCL_SUCCESS;
     }
 
