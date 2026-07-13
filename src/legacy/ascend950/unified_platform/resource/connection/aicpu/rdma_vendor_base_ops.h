@@ -286,12 +286,12 @@ protected:
         // 更新Sq PI指针
         uint32_t sqHeadNum = Htonl32(sqHead_);
 
-        HCCL_INFO("[RdmaBaseOps][Wqe Write] write soft PI, sqHead host[%u], headAddr[0x%llx]", 
-                sqHead_, static_cast<unsigned long long>(sqContext_->headAddr));
+        HCCL_INFO("[RdmaBaseOps][Wqe Write] write soft PI, sqHead host[%u], dbSwVa[0x%llx]", 
+                sqHead_, static_cast<unsigned long long>(sqContext_->dbSwVa));
 
-        auto status = memcpy_sp(reinterpret_cast<void *>(sqContext_->headAddr), sizeof(uint32_t), &sqHeadNum, sizeof(uint32_t));
+        auto status = memcpy_sp(reinterpret_cast<void *>(sqContext_->dbSwVa), sizeof(uint32_t), &sqHeadNum, sizeof(uint32_t));
         if (UNLIKELY(status != 0)) {
-            THROW<InternalException>(StringFormat("[RdmaBaseOps::%s] write head failed, ret = %d", __func__, status));
+            THROW<InternalException>(StringFormat("[RdmaBaseOps::%s] Ring Sw DB failed, ret = %d", __func__, status));
         }
         return HCCL_SUCCESS;
     }

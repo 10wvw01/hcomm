@@ -226,7 +226,7 @@ public:
         HCCL_INFO("[Rdma1825Ops::%s] Hcomm RDMA 1825 Build CqDoorbell start. ", __func__);
 
         if (cqDbFlush_) {
-            dbAddr  = cqContext_->dbVa;
+            dbAddr  = cqContext_->dbSwVa;
 
             const uint32_t dbValue32 = Htonl32(cqTail_ & ROCE_CQ_UPDATE_CI_MASK);
             dbValue = dbValue32;
