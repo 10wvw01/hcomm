@@ -142,6 +142,9 @@ void CcuComponent::Init()
     CreateLoopChannels();
     ConfigMsIdToken();
 
+    SetTaskKill();
+    SetTaskKillDone();
+
     ifInit = true;
 }
 // 资源清理
@@ -982,7 +985,7 @@ void CcuComponent::SetProcess(CcuOpcodeType opCode) const
 
 HcclResult CcuComponent::SetTaskKill()
 {
-    std::lock_guard<std::mutex> _lock(innerMutex);
+    std::lock_guard<std::mutex> _lock(taskKillMutex_);
 
     if (status == CcuTaskKillStatus::INVALID) {
         status = CcuTaskKillStatus::INIT;
@@ -1007,7 +1010,7 @@ HcclResult CcuComponent::SetTaskKill()
 
 HcclResult CcuComponent::SetTaskKillDone()
 {
-    std::lock_guard<std::mutex> _lock(innerMutex);
+    std::lock_guard<std::mutex> _lock(taskKillMutex_);
 
     if (status == CcuTaskKillStatus::INVALID) {
         HCCL_ERROR("[CcuComponent][%s] failed, cannot be invoked in the current state, "

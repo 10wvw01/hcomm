@@ -102,6 +102,7 @@ private:
 
 private:
     std::mutex innerMutex_;
+    std::mutex taskKillMutex_;
     static constexpr uint32_t INVALID_DEV_ID = 0xFFFFFFFF;
     bool initFlag_{false};
     int32_t devLogicId_{static_cast<int32_t>(INVALID_DEV_ID)};
