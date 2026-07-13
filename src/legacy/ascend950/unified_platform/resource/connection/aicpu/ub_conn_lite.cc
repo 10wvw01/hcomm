@@ -645,10 +645,10 @@ std::string UbConnLiteParam::Describe() const
 {
      return StringFormat("UbConnLiteParam[dieId=%u, funcId=%u, jettyId=%u, dbAddr=0x%llx, sqVa=0x%llx, sqDepth=%u, "
                         "jfcPollMode=%u, tpn=%u, dwqeCacheLocked=%d, sqCiAddr=0x%llx, rmtEid=%s, localEid=%s, "
-                        "maxReadSize=%u, maxWriteSize=%u], jettyHandle=%llu",
-                        dieId, funcId, jettyId, dbAddr, sqVa, sqDepth, jfcPollMode, tpn, dwqeCacheLocked, sqCiAddr,
-                        Bytes2hex(rmtEid.raw, sizeof(rmtEid.raw)).c_str(), Bytes2hex(locEid.raw, sizeof(locEid.raw)).c_str(),
-                        maxReadSize, maxWriteSize), jettyHandle;
+                         "maxReadSize=%u, maxWriteSize=%u, jettyHandle=%llu]",
+                         dieId, funcId, jettyId, dbAddr, sqVa, sqDepth, jfcPollMode, tpn, dwqeCacheLocked, sqCiAddr,
+                         Bytes2hex(rmtEid.raw, sizeof(rmtEid.raw)).c_str(), Bytes2hex(locEid.raw, sizeof(locEid.raw)).c_str(),
+                         maxReadSize, maxWriteSize, jettyHandle;
 }
 
 UbConnLiteParam::UbConnLiteParam(std::vector<char> &uniqueId)
