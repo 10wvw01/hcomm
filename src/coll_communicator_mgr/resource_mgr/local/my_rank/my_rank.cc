@@ -108,7 +108,7 @@ MyRank::~MyRank()
     // 析构有时序要求
     rankPairMgr_ = nullptr; // 内部会销毁channel，可能需要返还endpoint与ccu资源
     endpointMgr_ = nullptr; // 内部会销毁endpoint，可能需要返回ccu资源
-    if (ccuInsHandle_ != 0) {
+    if (ccuInsHandle_ != 0) {  // 内部清理CCU资源，关闭CCU通道
         (void)HcommCcuInsDestroy(ccuInsHandle_);
         ccuInsHandle_ = 0;
     }
@@ -157,6 +157,8 @@ HcclResult MyRank::TryInitCcuInstance()
         ccuInsHandle_ = 0;
         return HcclResult::HCCL_SUCCESS;
     }
+
+    // TODO: 改成只拉起ccu驱动
 
     // ccu驱动未启动时，不能查询die，当前传递默认dieId，触发可用die资源申请
     CcuResDesc resDesc{};
@@ -246,7 +248,19 @@ HcclResult MyRank::Init(HcclMem cclBuffer, const uint32_t opExpansionMode, uint3
         HCCL_RUN_INFO("[MyRank][%s] set op expansion mode by env[%s].",
             __func__, accelerator.Describe().c_str());
         opExpansionMode_ = static_cast<uint32_t>(accelerator);
-    }
+    }	 
+
+    // 仅自定义算子ccu流程初始化资源 
+    if (ccuInsHandle_ == 0 && rankNum != 1 && 
+        (opExpansionMode_ == CCU_MS_MODE || opExpansionMode_ == CCU_SCHED_MODE)) { 
+        const uint32_t originOpExpansionMode = opExpansionMode_; // 记录原始加速模式，避免中间执行修改后丢失 
+        auto ret = TryInitCcuInstance(); 
+        if (ret != HcclResult::HCCL_SUCCESS) { // 申请成功与回退成功都属于成功，其他均非预期 
+            HCCL_ERROR("[MyRank][%s] failed to init ccu instance, op expansion mode[%u].", 
+                __func__, originOpExpansionMode); 
+            return ret; 
+        } 
+    } 
 
     // 创建端点管理器
     EXCEPTION_CATCH(endpointMgr_ = std::make_unique<hcomm::EndpointMgr>(), return HCCL_E_PTR);
