@@ -54,6 +54,12 @@ CollComm::~CollComm()
     }
 
     CHK_PRT(HcclBinaryUnLoad());
+
+    // fullMode collComm正常析构，rankgraph_在fullMode下是自己new的，需要释放 
+     if (rankgraph_ != nullptr) { 
+         delete rankgraph_; 
+         rankgraph_ = nullptr; 
+     }
     
     CollCommMgr::GetInstance()->UnRegisteCollComm(this); 
     HCCL_INFO("[CollComm][~CollComm] collComm deinit");
@@ -63,9 +69,6 @@ CollComm::~CollComm()
         DECTOR_TRY_CATCH("CollComm", hcclCommDfx_->ReportAllTasks(false));
     }
     (void)DestroyAicpuComm();
-    myRank_.reset();
-    rankgraph_ = nullptr;
-    rankGraphOwner_.reset();
 }
 
 HcclResult CollComm::ValidateConfig(const HcclCommConfig *config)
@@ -165,8 +168,7 @@ HcclResult CollComm::InitFullMode(void* rankGraph, aclrtBinHandle binHandle, Hcc
     EXCEPTION_HANDLE_BEGIN
 
     CHK_RET(DlHalFunction::GetInstance().DlHalFunctionInit());
-    rankGraphOwner_ = std::make_unique<RankGraphV2>(rankGraph);
-    rankgraph_ = rankGraphOwner_.get();
+    rankgraph_ = new (std::nothrow) RankGraphV2(rankGraph);
     uint32_t rankNum = 0;
     CHK_PTR_NULL(rankgraph_);
     CHK_RET(rankgraph_->GetRankSize(&rankNum));
