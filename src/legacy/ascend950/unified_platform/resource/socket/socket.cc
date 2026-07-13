@@ -14,6 +14,8 @@
 #include "socket_exception.h"
 #include "network_api_exception.h"
 
+uint32_t gGetSocketCallCount = 0;
+
 namespace Hccl {
 
 constexpr u32 MAX_TRANSFER_SIZE         = 20 * 1024 * 1024;
@@ -84,6 +86,8 @@ SocketStatus Socket::GetStatus(u32 timeout)
         HCCL_INFO("socketinfo.tag=%s status is OK, role=%s", tag.c_str(), role.Describe().c_str());
         return SocketStatus::OK;
     }
+
+    gGetSocketCallCount++;
 
     RaSocketGetParam param(socketHandle, remoteIp, tag, fdHandle);
     RaSocketFdHandleParam result(nullptr, 0);
@@ -390,6 +394,7 @@ SocketStatus Socket::GetAsyncStatus()
 
 void Socket::GetOneSocket()
 {
+    gGetSocketCallCount++;
     RaSocketGetParam param(socketHandle, remoteIp, tag, fdHandle);
 
     if (asyncQueryEnabled) {
