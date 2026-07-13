@@ -94,7 +94,7 @@ HcclResult HcclCommAssignCcuIns(HcclComm comm, CcuInsHandle insHandle)
         HCCL_ERROR("[%s] failed, commId[%s] already has ccu instance[%llu], "
             "new instance[%llu] will not be assigned.",
             __func__, commId.c_str(), oldInsHandle, insHandle);
-        return HcclResult::HCCL_E_INTERNAL;
+        return HcclResult::HCCL_E_PARA;
     }
 
     const auto devLogicId = collComm->GetDeviceLogicId();
