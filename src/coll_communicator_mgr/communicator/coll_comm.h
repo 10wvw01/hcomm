@@ -153,6 +153,7 @@ private:
     uint32_t index_{0};
 
     RankGraph* rankgraph_{nullptr};
+    std::unique_ptr<RankGraph> rankGraphOwner_{nullptr};
     std::unique_ptr<CommEngineResMgr> commEngineResMgr_{nullptr};
     std::unique_ptr<ContextManager>  contextMgr_{nullptr};
     std::unique_ptr<CommMemMgr> commMemMgr_{nullptr};

@@ -62,20 +62,6 @@ CollComm::~CollComm()
 
     CHK_PRT(HcclBinaryUnLoad());
 
-    // fullMode collComm正常析构，rankgraph_在fullMode下是自己new的，需要释放 
-     if (rankgraph_ != nullptr) { 
-         std::printf("CollComm::~ delete-rankGraph-begin tid[%ld] this[%p] rankGraph[%p] myRank[%p]\n",
-             static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), static_cast<void *>(rankgraph_),
-             static_cast<void *>(myRank_.get()));
-         std::fflush(stdout);
-         delete rankgraph_; 
-         std::printf("CollComm::~ delete-rankGraph-end tid[%ld] this[%p] rankGraph[%p] myRank[%p]\n",
-             static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), static_cast<void *>(rankgraph_),
-             static_cast<void *>(myRank_.get()));
-         std::fflush(stdout);
-         rankgraph_ = nullptr; 
-     }
-    
     CollCommMgr::GetInstance()->UnRegisteCollComm(this); 
     HCCL_INFO("[CollComm][~CollComm] collComm deinit");
     // dpu的兜底上报 - 异常退出时捕获异常避免二次崩溃
@@ -84,6 +70,27 @@ CollComm::~CollComm()
         DECTOR_TRY_CATCH("CollComm", hcclCommDfx_->ReportAllTasks(false));
     }
     (void)DestroyAicpuComm();
+
+    std::printf("CollComm::~ reset-myRank-begin tid[%ld] this[%p] rankGraph[%p] myRank[%p]\n",
+        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), static_cast<void *>(rankgraph_),
+        static_cast<void *>(myRank_.get()));
+    std::fflush(stdout);
+    myRank_.reset();
+    std::printf("CollComm::~ reset-myRank-end tid[%ld] this[%p] rankGraph[%p] myRank[%p]\n",
+        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), static_cast<void *>(rankgraph_),
+        static_cast<void *>(myRank_.get()));
+    std::fflush(stdout);
+
+    std::printf("CollComm::~ reset-rankGraphOwner-begin tid[%ld] this[%p] rankGraph[%p] owner[%p]\n",
+        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), static_cast<void *>(rankgraph_),
+        static_cast<void *>(rankGraphOwner_.get()));
+    std::fflush(stdout);
+    rankgraph_ = nullptr;
+    rankGraphOwner_.reset();
+    std::printf("CollComm::~ reset-rankGraphOwner-end tid[%ld] this[%p] rankGraph[%p] owner[%p]\n",
+        static_cast<long>(syscall(SYS_gettid)), static_cast<void *>(this), static_cast<void *>(rankgraph_),
+        static_cast<void *>(rankGraphOwner_.get()));
+    std::fflush(stdout);
 }
 
 HcclResult CollComm::ValidateConfig(const HcclCommConfig *config)
@@ -183,7 +190,8 @@ HcclResult CollComm::InitFullMode(void* rankGraph, aclrtBinHandle binHandle, Hcc
     EXCEPTION_HANDLE_BEGIN
 
     CHK_RET(DlHalFunction::GetInstance().DlHalFunctionInit());
-    rankgraph_ = new (std::nothrow) RankGraphV2(rankGraph);
+    rankGraphOwner_ = std::make_unique<RankGraphV2>(rankGraph);
+    rankgraph_ = rankGraphOwner_.get();
     uint32_t rankNum = 0;
     CHK_PTR_NULL(rankgraph_);
     CHK_RET(rankgraph_->GetRankSize(&rankNum));
