@@ -143,6 +143,7 @@ HcclResult CommunicatorImpl::InitCommResource(const CommParams &commParams)
     InitCcuSuperFastLoad();
     InitNotifyManager();
     InitStreamManager();
+    HCCL_ERROR("TEST CommunicatorImpl::InitCommResource InitPreResource start");
     InitPreResource();
     InitSocketManager();
     InitRmaConnManager();
@@ -1516,6 +1517,7 @@ void CommunicatorImpl::InitPreResource()
     // PCIE链路的两端实现enableP2P
     auto links = GetFullMeshLinks();
     for (auto link : links) {
+        HCCL_ERROR("TEST CommunicatorImpl::InitPreResource LinkProtocol[%d]", link.GetLinkProtocol());
         if (link.GetLinkProtocol() == LinkProtocol::PCIE) {
             DeviceId remotePhyId = link.GetRemoteDeviceId();
             enableP2PDevices_.push_back(remotePhyId);
