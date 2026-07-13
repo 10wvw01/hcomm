@@ -16,10 +16,7 @@ set(rootinfo_detect_sources
     rank_info_dispatcher.cc
     socket_agent.cc
     whitelist.cc
-)
-
-set(rootinfo_detect_legacy_sources
-    ${HCOMM_DIR}/src/legacy/ascend950/framework/topo/rank_info_detect/preempt_port_manager.cc
+    preempt_port_manager.cc
 )
 
 set(rootinfo_detect_include_dirs
@@ -41,7 +38,6 @@ set(rootinfo_detect_include_dirs
 if(TARGET hcomm)
     target_sources(hcomm PRIVATE
         ${rootinfo_detect_sources}
-        ${rootinfo_detect_legacy_sources}
         root_info_detect_provider.cc
     )
     target_include_directories(hcomm PRIVATE ${rootinfo_detect_include_dirs})

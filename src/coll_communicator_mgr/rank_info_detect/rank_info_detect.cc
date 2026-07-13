@@ -24,7 +24,7 @@
 #include "env_config/env_config.h"
 #include "root_handle_v2.h"
 #include "bootstrap_ip.h"
-#include "../../legacy/ascend950/framework/topo/rank_info_detect/preempt_port_manager.h"
+#include "preempt_port_manager.h"
 #include "adapter_error_manager_pub.h"
 
 namespace Hccl {
@@ -33,7 +33,7 @@ constexpr u32 HOST_CONTROL_BASE_PORT = 60000;  // 控制面起始port
 constexpr u32 HCCL_WHITELIST_ON = 1;
 constexpr u32 HOST_SOCKET_CONN_LIMIT = 8;  // HCCL_AISERVER_DEVICE_NUM (8)
 
-UniversalConcurrentMap<u32, volatile u32> RankInfoDetect::g_detectServerStatus_;
+UniversalConcurrentMap<u32, u32> RankInfoDetect::g_detectServerStatus_;
 
 RankInfoDetect::RankInfoDetect()
 {
@@ -194,7 +194,7 @@ void RankInfoDetect::SetupRankInfoDetectService(shared_ptr<Socket> serverSocket,
     HCCL_INFO("[RankInfoDetect::%s] listen port[%u].", __func__, hostPort);
 
     g_detectServerStatus_.EmplaceAndUpdate(
-        hostPort, [](volatile u32 &status) { status = RANKINFO_DETECT_SERVER_STATUS_RUNING; });
+        hostPort, [](u32 &status) { status = RANKINFO_DETECT_SERVER_STATUS_RUNING; });
 
     HrtSetDevice(devLogicId);
     std::shared_ptr<RankInfoDetectService> rankInfoDetectService = make_shared<RankInfoDetectService>(devPhyId, serverSocket, identifier, wlistInfo);
@@ -204,15 +204,15 @@ void RankInfoDetect::SetupRankInfoDetectService(shared_ptr<Socket> serverSocket,
 
     // 若有异常则设置error状态退出
     if(hasException == true) {
-        g_detectServerStatus_.EmplaceAndUpdate(hostPort, 
-            [](volatile u32 &status) { status = RANKINFO_DETECT_SERVER_STATUS_ERROR; });
+        g_detectServerStatus_.EmplaceAndUpdate(hostPort,
+            [](u32 &status) { status = RANKINFO_DETECT_SERVER_STATUS_ERROR; });
         HCCL_ERROR("[RankInfoDetect::%s] end, status error.", __func__);
         return;
     }
 
     // 正常结束则设置为idle状态
     g_detectServerStatus_.EmplaceAndUpdate(
-        hostPort, [](volatile u32 &status) { status = RANKINFO_DETECT_SERVER_STATUS_IDLE; });
+        hostPort, [](u32 &status) { status = RANKINFO_DETECT_SERVER_STATUS_IDLE; });
 
     HCCL_INFO("[RankInfoDetect::%s] end, status idle.", __func__);
 
@@ -223,8 +223,8 @@ void RankInfoDetect::SetupRankInfoDetectService(shared_ptr<Socket> serverSocket,
 
     // 若有异常则设置error状态退出
     if(hasException == true) {
-        g_detectServerStatus_.EmplaceAndUpdate(hostPort, 
-            [](volatile u32 &status) { status = RANKINFO_DETECT_SERVER_STATUS_ERROR; });
+        g_detectServerStatus_.EmplaceAndUpdate(hostPort,
+            [](u32 &status) { status = RANKINFO_DETECT_SERVER_STATUS_ERROR; });
         HCCL_ERROR("[RankInfoDetect::%s] Destroy end, status error.", __func__);
         return;
     }
@@ -337,7 +337,4 @@ void RankInfoDetect::WaitComplete(u32 listenPort, u32 listenStatus) const
     };
 }
 
-RankInfoDetect::~RankInfoDetect()
-{
-}
 }  // namespace Hccl
