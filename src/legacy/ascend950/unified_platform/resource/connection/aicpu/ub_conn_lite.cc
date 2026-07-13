@@ -648,7 +648,7 @@ std::string UbConnLiteParam::Describe() const
                          "maxReadSize=%u, maxWriteSize=%u, jettyHandle=%llu]",
                          dieId, funcId, jettyId, dbAddr, sqVa, sqDepth, jfcPollMode, tpn, dwqeCacheLocked, sqCiAddr,
                          Bytes2hex(rmtEid.raw, sizeof(rmtEid.raw)).c_str(), Bytes2hex(locEid.raw, sizeof(locEid.raw)).c_str(),
-                         maxReadSize, maxWriteSize, jettyHandle;
+                         maxReadSize, maxWriteSize, jettyHandle);
 }
 
 UbConnLiteParam::UbConnLiteParam(std::vector<char> &uniqueId)
