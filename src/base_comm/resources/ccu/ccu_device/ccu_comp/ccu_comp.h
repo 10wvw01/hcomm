@@ -66,8 +66,8 @@ public:
     HcclResult CleanTaskKillState() const;
     HcclResult CleanDieCkes(const uint8_t dieId) const;
     HcclResult CcuCleanTaskKillState(const int32_t deviceLogicId);
-    HcclResult SetTaskKillDone();
-    HcclResult SetTaskKill();
+    HcclResult SetTaskKillDone(bool isNeedLock = true);
+    HcclResult SetTaskKill(bool isNeedLock = true);
 
 private:
     explicit CcuComponent() = default;
