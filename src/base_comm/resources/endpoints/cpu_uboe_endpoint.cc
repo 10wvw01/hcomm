@@ -31,7 +31,7 @@ using std::exception;
 using std::string;
 
 namespace hcomm {
-constexpr const char *URMA_ADMIN_CMD_ABSOLUTE_PATH = "/usr/local/sbin/urma_admin";
+constexpr const char *URMA_ADMIN_CMD_ABSOLUTE_PATH = "/usr/bin/urma_admin";
 constexpr const char *URMA_ADMIN_CMD_RELATIVE_PATH = "urma_admin";
 constexpr size_t EID_STR_MAX_LEN = 32;
 
@@ -127,7 +127,7 @@ HcclResult QueryEidByNetDevName(const std::string &netdevName, std::string &eid)
     HCCL_INFO("[QueryEidByNetDevName] urmaPath[%s], netdevName[%s].", urmaPath.c_str(), netdevName.c_str());
 
     // format: 0 hiudma3_p23s6f1 UB eid0 2001:0000:0000:0000:0000:0000:0000:0001 ACTIVE enp23s0f2v1
-    std::string cmdStr = urmaPath + "show | grep " + netdevName + " | head -n 1 | awk '{print $5}'";
+    std::string cmdStr = urmaPath + " show | grep " + netdevName + " | head -n 1 | awk '{print $5}'";
     FILE *pipeFd = popen(cmdStr.c_str(), "r");
     if (pipeFd == nullptr) {
         HCCL_ERROR("[QueryEidByNetDevName] popen failed.");

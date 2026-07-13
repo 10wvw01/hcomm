@@ -22,6 +22,8 @@ namespace hcomm {
 constexpr u32 FENCE_TIMEOUT_MS = 30 * 1000; // 定义最大等待30秒
 constexpr u32 CONN_NUM = 1;
 constexpr u64 MAX_EXCHANGE_DATA_LEN = 2ULL * 1024 * 1024; // 交换数据限制2MB
+constexpr int MAX_CQE_PER_POLL = 16;
+
 HostCpuUboeChannel::HostCpuUboeChannel(EndpointHandle endpointHandle, HcommChannelDesc channelDesc)
     : endpointHandle_(endpointHandle),
       channelDesc_(channelDesc)
@@ -435,7 +437,6 @@ HcclResult HostCpuUboeChannel::GetLocSeg(const void *addr, const size_t size, u6
     }
     return HCCL_SUCCESS;
 }
-
  
 HcclResult HostCpuUboeChannel::GetRemoteSeg(const void *addr, const size_t size, u64 &segs) const
 {
@@ -496,7 +497,7 @@ HcclResult HostCpuUboeChannel::UrmaPostJettySendWr(urma_opcode_t opcode, void *d
 {
     // 获取切片数量
     uint64_t splitNum = 0;
-    uint64_t maxJettyWrDataLen = (opcode == URMA_OPC_WRITE) ? maxWriteSize_ : maxReadSize_;
+    uint64_t maxJettyWrDataLen = (opcode == URMA_OPC_WRITE) ? MAX_WRITE_SIZE : MAX_READ_SIZE;
     CHK_RET(GetSplitNum(len, maxJettyWrDataLen, splitNum));
 
     // 获取所有 port 的 segment
@@ -509,7 +510,6 @@ HcclResult HostCpuUboeChannel::UrmaPostJettySendWr(urma_opcode_t opcode, void *d
     std::vector<urma_sge_t> srcSges(splitNum);
     std::vector<urma_sge_t> dstSges(splitNum);
     for (uint64_t i = 0; i < splitNum; i++) {
- 
         urma_jfs_wr_t *current = &wrList[i];
         current->opcode = opcode;
         current->flag.bs.place_order = 0;
@@ -562,10 +562,9 @@ HcclResult HostCpuUboeChannel::Write(void *dst, const void *src, uint64_t len)
     CHK_RET(UrmaPostJettySendWr(URMA_OPC_WRITE, dst, src, len));
     return HCCL_SUCCESS;
 }
-constexpr int MAX_CQE_PER_POLL = 16;
+
 HcclResult HostCpuUboeChannel::ChannelFence()
 {
-
     std::lock_guard<std::mutex> lock(fenceMutex_);
     auto timeout = std::chrono::milliseconds(FENCE_TIMEOUT_MS);
     auto startTime = std::chrono::steady_clock::now();
