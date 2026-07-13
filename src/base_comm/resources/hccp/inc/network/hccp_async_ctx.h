@@ -144,7 +144,7 @@ HCCP_ATTRI_VISI_DEF int RaGetTpInfoListAsync(void *ctxHandle, struct GetTpCfg *c
  * @param ctx_handle [IN] ctx handle
  * @param ip [IN] ip array, see struct IpInfo
  * @param eid [IN/OUT] eid array, see union HccpEid
- * @param num [IN/OUT] num of ip and eid array, max num is GET_EID_BY_IP_MAX_NUM
+ * @param num [IN/OUT] num of ip and eid array, max num is HCCP_EID_IP_QUERY_MAX_NUM
  * @param req_handle [OUT] async request handle
  * @see ra_get_async_req_result
  * @see ra_ctx_init
