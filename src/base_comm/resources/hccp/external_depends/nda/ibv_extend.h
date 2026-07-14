@@ -187,10 +187,16 @@ struct queue_info {
 /* QP输出参数 */
 struct ibv_qp_extend {
     struct ibv_qp *qp;
-    struct queue_info sq_info; /* 发送队列的buffer */
-    struct queue_info rq_info; /* 接收队列的buffer */
-
-    uint64_t resv[32];           /* 扩展专用 */
+    struct queue_info sq_info;
+    struct queue_info rq_info;
+    uint64_t resv[31];
+    union {
+        struct {
+            uint8_t db_cos; /* modify_qp时由驱动刷新db_cos*/
+            uint8_t resv[7];
+        } vendor1;
+        uint64_t value;
+    } vendor_priv_info;
 };
 
 /* CQ输出参数 */

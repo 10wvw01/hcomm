@@ -683,7 +683,7 @@ struct QpAttr {
     unsigned int gidIdx;
     unsigned char gid[HCCP_GID_RAW_LEN];
     int pathMtu;
-    uint64_t vendorPrivInfo;
+    uint64_t vendorPrivInfo; // ibv_extend_qp->vendor_priv_info.value
 };
 
 struct LoopbackQpPair {
