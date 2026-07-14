@@ -37,6 +37,7 @@
 #include "ra_hdc_async_ctx.h"
 #include "ra_adp_ctx.h"
 #include "ra_adp_async.h"
+#include "ra_adp_create_channels.h"
 #include "ra_adp.h"
 
 struct RaHdcServer gHdcServer[RA_MAX_PHY_ID_NUM] = {0};
@@ -1575,6 +1576,7 @@ struct RaOpHandle gRaOpHandle[] = {
     {RA_RS_SEND_NORMAL_WRLIST, RaRsSendNormalWrlist, sizeof(union OpSendNormalWrlistData)},
     {RA_RS_SET_TSQP_DEPTH, RaRsSetTsqpDepth, sizeof(union OpSetTsqpDepthData)},
     {RA_RS_GET_TSQP_DEPTH, RaRsGetTsqpDepth, sizeof(union OpGetTsqpDepthData)},
+    {RA_RS_CREATE_CHANNELS_TASK, RaRsCreateChannelsTask, sizeof(union OpCreateChannelsTaskData)},
     {RA_RS_HDC_SESSION_CLOSE, RaRsCloseHdcSession, sizeof(union OpSocketRecvData)},
     {RA_RS_GET_VNIC_IP, RaRsGetVnicIp, sizeof(union OpGetVnicIpData)},
     {RA_RS_GET_VNIC_IP_INFOS_V1, RaRsGetVnicIpInfosV1, sizeof(union OpGetVnicIpInfosDataV1)},
@@ -1702,8 +1704,12 @@ int RaHandle(struct RaHdcOpSec *opSec, char *recvBuf, int rcvBufLen, char **send
     CHK_PRT_RETURN(paramCheckRet != 0 || ret != 0, hccp_err("ra param check failed. param check ret:[%d]"
         "function call ret:[%d]", paramCheckRet, ret), ret);
 
-    RaGetOpRight(opSec, recvMsgHead->opcode, recvMsgHead->asyncReqId, &opRight);
-    CHK_PRT_RETURN(opRight != HAVE_OP_RIGHT, ret = OpMsgErr(sendBuf, recvMsgHead, sndBufLen, opRight), ret);
+    /* CreateChannels 整体下沉 task 豁免令牌桶: 单 task 一次下发全部建链, 不应与数据面争抢 token
+     * (设计 Q3.1: 不经 FIFO worker/令牌桶)。其余 opcode 仍走令牌桶限流。 */
+    if (recvMsgHead->opcode != RA_RS_CREATE_CHANNELS_TASK) {
+        RaGetOpRight(opSec, recvMsgHead->opcode, recvMsgHead->asyncReqId, &opRight);
+        CHK_PRT_RETURN(opRight != HAVE_OP_RIGHT, ret = OpMsgErr(sendBuf, recvMsgHead, sndBufLen, opRight), ret);
+    }
 
     *sendBuf = (char *)calloc(sizeof(char), recvMsgHead->msgDataLen + sizeof(struct MsgHead));
     CHK_PRT_RETURN(*sendBuf == NULL, hccp_err("calloc failed."), -ENOMEM);

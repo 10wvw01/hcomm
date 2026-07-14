@@ -588,6 +588,17 @@ RequestHandle RaSocketListenOneStopAsync(RaSocketListenParam &in);
 RequestHandle HrtRaSocketSendAsync(const FdHandle fdHandle, const void *data, u32 size, unsigned long long &sentSize);
 RequestHandle HrtRaSocketRecvAsync(const FdHandle fdHandle, void *data, u32 size, unsigned long long &recvSize);
 
+/* CreateChannels 整体下沉: 一次 HDC 下发建链 task, 描述符走共享 buffer。返回 reqHandle 供 HrtRaGetAsyncReqResult 轮询。 */
+struct HrtRaCreateChannelsTaskParam {
+    u32 phyId;
+    u32 channelNum;
+    u64 descBufHandle;
+    u32 descLen;
+    u64 resultBufHandle;
+    u32 resultLen;
+};
+RequestHandle HrtRaCreateChannelsTaskAsync(const HrtRaCreateChannelsTaskParam &in);
+
 RequestHandle RaUbLocalMemRegAsync(RdmaHandle handle, const HrtRaUbLocMemRegParam &in,
     vector<char_t> &out, void* &lmemHandle);
 RequestHandle RaUbLocalMemUnregAsync(RdmaHandle rdmaHandle, LocMemHandle lmemHandle);

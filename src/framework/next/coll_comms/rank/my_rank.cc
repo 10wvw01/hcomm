@@ -21,6 +21,11 @@
 #include "dlprof_function.h"
 #include "config_log.h"
 #include "comm_config_pub.h"
+#include "create_channels_sink_desc.h"
+#include "rdma_handle_manager.h"
+#include "adapter_rts.h"
+#include <thread>
+#include <algorithm>
 
 using namespace hcomm;
 
@@ -682,6 +687,243 @@ HcclResult MyRank::ConfigSqDepthByExpansionMode(CommEngine engine, HcommChannelD
     return HCCL_SUCCESS;
 }
 
+HcclResult MyRank::CreateChannelsSink(CommEngine engine, const std::string &commTag,
+    const HcclChannelDesc* channelDescs, uint32_t channelNum,
+    const std::vector<HcommChannelDesc> &hcommDescs, bool realMode)
+{
+    uint32_t devicePhyId = 0;
+    CHK_RET(rankGraph_->GetDeviceId(rankId_, &devicePhyId));
+
+    // 1) 组装 host 描述符(task 级 + per-channel + exchange 载荷), 布局与 device 镜像一致。
+    uint32_t chanDescOff = sizeof(RaCreateChannelsTaskDescHost);
+    uint32_t exchangeLen = collCommConfigConsistency_.GetExchangeInfoLen();
+    uint32_t exchangeOff = chanDescOff + sizeof(RaCreateChannelsChanDescHost) * channelNum;
+    exchangeOff = (exchangeOff + 3U) & ~3U;   // 4 字节对齐
+    uint32_t totalLen = exchangeOff + exchangeLen;
+    std::vector<uint8_t> hostBuf(totalLen, 0);
+
+    auto *desc = reinterpret_cast<RaCreateChannelsTaskDescHost *>(hostBuf.data());
+    desc->magic = RA_CC_TASK_MAGIC_HOST;
+    desc->version = RA_CC_TASK_VERSION_HOST;
+    desc->phyId = devicePhyId;
+    // 从 endpoint ctx 句柄取 ctxHandle(device VA), device 侧 deref RaCtxHandle 取 devIndex 用于 tp/jetty 原语。
+    // 取 channel[0] 所在 endpoint 的 ctx 句柄(同一通信域通常共享 endpoint)。
+    {
+        EndpointHandle epHandle = nullptr;
+        HcclResult epRet = endpointMgr_->Get(channelDescs[0].localEndpoint, epHandle);
+        if (epRet == HCCL_SUCCESS && epHandle != nullptr) {
+            auto *ep = static_cast<hcomm::Endpoint *>(epHandle);
+            desc->ctxHandle = reinterpret_cast<uint64_t>(ep->GetRdmaHandle());
+        } else {
+            HCCL_WARNING("[CreateChannelsSink] get endpoint failed ret[%d], ctxHandle=0 (tp/jetty real mode disabled)",
+                epRet);
+            desc->ctxHandle = 0;
+        }
+    }
+    desc->localRank = rankId_;
+    desc->engine = static_cast<uint32_t>(engine);
+    desc->channelNum = channelNum;
+    desc->linkTimeoutSec = static_cast<uint32_t>(Hccl::EnvConfig::GetInstance().GetSocketConfig().GetLinkTimeOut());
+    desc->opExpansionMode = opExpansionMode_;
+    desc->rdmaMultiQpThreshold = Hccl::EnvConfig::GetInstance().GetRdmaConfig().GetRdmaMultiQpThreshold();
+    // per-endpoint jetty 资源: jfc 句柄 + token 句柄/值(复用 endpoint 的 rdmaHandle = desc->ctxHandle)。
+    // device 侧 deref RaCqHandle/RaTokenIdHandle.addr 取 index, 供 ctxQpCreate 使用。
+    {
+        Hccl::RdmaHandle rdmaHandle = reinterpret_cast<Hccl::RdmaHandle>(desc->ctxHandle);
+        if (rdmaHandle != nullptr) {
+            Hccl::CqCreateInfo cqInfo{0};
+            // aicpu/UB device 路径默认 STARS_POLL(对齐 DevUbConnection 默认 jfcMode)
+            desc->jfcHandle = static_cast<uint64_t>(
+                Hccl::RdmaHandleManager::GetInstance().GetJfcHandle(rdmaHandle, cqInfo, Hccl::HrtUbJfcMode::STARS_POLL));
+            auto tokenInfo = Hccl::RdmaHandleManager::GetInstance().GetTokenIdInfo(rdmaHandle);
+            desc->tokenIdHandle = static_cast<uint64_t>(tokenInfo.first);
+            desc->tokenValue = tokenInfo.second;
+        } else {
+            desc->jfcHandle = 0;
+            desc->tokenIdHandle = 0;
+            desc->tokenValue = 0;
+        }
+    }
+    std::string socketTag = commTag + "_engine_" + std::to_string(static_cast<uint32_t>(engine));
+    uint32_t tagCopyLen = std::min(socketTag.size(), sizeof(desc->socketTag) - 1);
+    CHK_SAFETY_FUNC_RET(memcpy_s(desc->socketTag, sizeof(desc->socketTag), socketTag.c_str(), tagCopyLen));
+    desc->localExchangeInfoLen = exchangeLen;
+    desc->localExchangeInfoOffset = exchangeOff;
+    desc->chanDescOffset = chanDescOff;
+    desc->realMode = realMode ? 1 : 0;
+
+    auto *chans = reinterpret_cast<RaCreateChannelsChanDescHost *>(hostBuf.data() + chanDescOff);
+    for (uint32_t i = 0; i < channelNum; i++) {
+        const EndpointDesc &localEp = channelDescs[i].localEndpoint;
+        const EndpointDesc &remoteEp = channelDescs[i].remoteEndpoint;
+        chans[i].remoteRank = channelDescs[i].remoteRank;
+        chans[i].role = static_cast<uint32_t>(hcommDescs[i].role);
+        chans[i].protocol = static_cast<uint32_t>(channelDescs[i].channelProtocol);
+        chans[i].locType = static_cast<uint32_t>(localEp.loc.locType);
+        // 本端/对端位置信息(仅 DEVICE 时 device union 有效)
+        if (localEp.loc.locType == ENDPOINT_LOC_TYPE_DEVICE) {
+            chans[i].localDevPhyId = localEp.loc.device.devPhyId;
+            chans[i].localSuperDevId = localEp.loc.device.superDevId;
+            chans[i].localServerIdx = localEp.loc.device.serverIdx;
+            chans[i].localSuperPodIdx = localEp.loc.device.superPodIdx;
+        }
+        if (remoteEp.loc.locType == ENDPOINT_LOC_TYPE_DEVICE) {
+            chans[i].remoteDevPhyId = remoteEp.loc.device.devPhyId;
+            chans[i].remoteDevicePhyId = remoteEp.loc.device.devPhyId;
+            chans[i].remoteSuperDevId = remoteEp.loc.device.superDevId;
+            chans[i].remoteServerIdx = remoteEp.loc.device.serverIdx;
+            chans[i].remoteSuperPodIdx = remoteEp.loc.device.superPodIdx;
+        }
+        // 本端/对端通信地址(raws 36B 整块拷贝; IPv4 额外提取 s_addr)
+        chans[i].localAddrType = static_cast<uint32_t>(localEp.commAddr.type);
+        CHK_SAFETY_FUNC_RET(memcpy_s(chans[i].localAddrRaw, sizeof(chans[i].localAddrRaw),
+            localEp.commAddr.raws, sizeof(localEp.commAddr.raws)));
+        chans[i].remoteAddrType = static_cast<uint32_t>(remoteEp.commAddr.type);
+        CHK_SAFETY_FUNC_RET(memcpy_s(chans[i].remoteAddrRaw, sizeof(chans[i].remoteAddrRaw),
+            remoteEp.commAddr.raws, sizeof(remoteEp.commAddr.raws)));
+        if (localEp.commAddr.type == COMM_ADDR_TYPE_IP_V4) {
+            chans[i].localIpv4Addr = localEp.commAddr.addr.s_addr;
+        }
+        if (remoteEp.commAddr.type == COMM_ADDR_TYPE_IP_V4) {
+            chans[i].remoteIpv4Addr = remoteEp.commAddr.addr.s_addr;
+        }
+        // channel 属性
+        chans[i].notifyNum = channelDescs[i].notifyNum;
+        chans[i].memHandleNum = channelDescs[i].memHandleNum;
+        chans[i].memHandles = 0;   // TODO: device VA of memHandles(shadow 不用)
+        chans[i].exchangeAllMems = hcommDescs[i].exchangeAllMems ? 1 : 0;
+        chans[i].listenPort = hcommDescs[i].port;
+        chans[i].reuseIdx = 0;     // shadow 不跟踪复用
+        chans[i].isNewChannel = 1;
+        // 协议属性(按协议取 union)
+        chans[i].ubAttrSqDepth = hcommDescs[i].ubAttr.sqDepth;
+        chans[i].roceQueueNum = hcommDescs[i].roceAttr.queueNum;
+        chans[i].roceRetryCnt = hcommDescs[i].roceAttr.retryCnt;
+        chans[i].roceRetryInterval = hcommDescs[i].roceAttr.retryInterval;
+        chans[i].roceTc = hcommDescs[i].roceAttr.tc;
+        chans[i].roceSl = hcommDescs[i].roceAttr.sl;
+        chans[i].roceQpThreshold = hcommDescs[i].roceAttr.qpThreshold;
+        chans[i].qos = hcommDescs[i].qos;
+        // GetTpInfo/GetTpAttr 入参: CommProtocol → TpProtocol(CTP=0/TP=1/UBOE=2)映射。
+        // sink 的 tp/jetty 路径仅针对 UBC_TP/UBC_CTP/UBOE(AICPU jetty, 由 DevUbTp/Ctp/UboeConnection 定);
+        // UB_MEM(6) 走 AIV 的 AivUbMemTransport(纯 socket+mem-info, 无 jetty/tp), 不经此 tp/jetty 路径, 此处兜底 UBOE。
+        auto tpProtoOf = [](uint32_t proto) -> uint32_t {
+            switch (proto) {
+                case 4:  return 0;  // UBC_CTP → CTP
+                case 5:  return 1;  // UBC_TP  → TP
+                case 7:  return 2;  // UBOE    → UBOE
+                case 6:  return 2;  // UB_MEM  → 兜底 UBOE(实际不走 jetty 路径)
+                default: return 0;
+            }
+        };
+        chans[i].tpProtocol = tpProtoOf(static_cast<uint32_t>(channelDescs[i].channelProtocol));
+        chans[i].tpQos = hcommDescs[i].qos;
+        chans[i].tpAttrBitmap = 0;
+        chans[i].needSetTpAttr = 0;
+    }
+    if (exchangeLen > 0) {
+        std::vector<u8> exBuf;
+        CHK_RET(collCommConfigConsistency_.GetExchangeInfoBuf(exBuf));
+        CHK_SAFETY_FUNC_RET(memcpy_s(hostBuf.data() + exchangeOff, exchangeLen, exBuf.data(), exBuf.size()));
+    }
+
+    // 2) 申请 device 内存并 H2D 拷贝描述符; 另申请结果 buffer。
+    void *devDesc = nullptr;
+    CHK_RET(hrtMalloc(&devDesc, totalLen));
+    void *devResult = nullptr;
+    uint32_t resultLen = sizeof(RaCreateChannelsTaskResultHost) +
+        sizeof(RaCreateChannelsChanResultHost) * channelNum +
+        exchangeLen * channelNum;   /* 各链 remoteExchangeInfo 数据区 */
+    CHK_RET(hrtMalloc(&devResult, resultLen));
+    HcclResult finalRet = HCCL_SUCCESS;
+    do {
+        HcclResult mRet = hrtMemcpy(devDesc, totalLen, hostBuf.data(), totalLen,
+            HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE);
+        if (mRet != HCCL_SUCCESS) {
+            HCCL_ERROR("[CreateChannelsSink] hrtMemcpy H2D desc failed, ret[%d].", mRet);
+            finalRet = HCCL_E_INTERNAL;
+            break;
+        }
+
+        // 3) 下发 task(HrtRaCreateChannelsTaskAsync 失败时抛异常, 捕获后不中断原建链路径)。
+        Hccl::HrtRaCreateChannelsTaskParam param;
+        param.phyId = devicePhyId;
+        param.channelNum = channelNum;
+        param.descBufHandle = reinterpret_cast<uint64_t>(devDesc);
+        param.descLen = totalLen;
+        param.resultBufHandle = reinterpret_cast<uint64_t>(devResult);
+        param.resultLen = resultLen;
+
+        try {
+            Hccl::RequestHandle reqHandle = Hccl::HrtRaCreateChannelsTaskAsync(param);
+            // 4) 轮询完成(复用 HrtRaGetAsyncReqResult; COMPLETED 时其内部释放 reqHandle)。
+            auto deadline = std::chrono::steady_clock::now() +
+                std::chrono::seconds(static_cast<long long>(desc->linkTimeoutSec));
+            Hccl::ReqHandleResult rst = Hccl::ReqHandleResult::NOT_COMPLETED;
+            while (std::chrono::steady_clock::now() < deadline) {
+                rst = Hccl::HrtRaGetAsyncReqResult(reqHandle);
+                if (rst != Hccl::ReqHandleResult::NOT_COMPLETED) {
+                    break;
+                }
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            }
+            // 5) D2H 取结果(header + per-channel)。
+            std::vector<uint8_t> resBuf(resultLen, 0);
+            mRet = hrtMemcpy(resBuf.data(), resultLen, devResult, resultLen,
+                HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_DEVICE_TO_HOST);
+            if (mRet != HCCL_SUCCESS) {
+                HCCL_WARNING("[CreateChannelsSink] hrtMemcpy D2H result failed, ret[%d].", mRet);
+            } else {
+                auto *resultHost = reinterpret_cast<RaCreateChannelsTaskResultHost *>(resBuf.data());
+                if (resultHost->magic != RA_CC_TASK_MAGIC_HOST) {
+                    HCCL_WARNING("[CreateChannelsSink] result magic mismatch[0x%x], device did not write back.",
+                        resultHost->magic);
+                } else {
+                    auto *chanRes = reinterpret_cast<RaCreateChannelsChanResultHost *>(resBuf.data() +
+                        sizeof(RaCreateChannelsTaskResultHost));
+                    uint32_t readyCnt = 0;
+                    for (uint32_t i = 0; i < channelNum; i++) {
+                        if (chanRes[i].retStatus == 0) {
+                            readyCnt++;
+                        }
+                        /* ApplyTaskResult: 把 device 收到的 remoteExchangeInfo 存回 collCommConfigConsistency_。 */
+                        if (chanRes[i].remoteExchangeInfoLen > 0 && chanRes[i].remoteExchangeInfoOffset > 0 &&
+                            chanRes[i].remoteExchangeInfoOffset + chanRes[i].remoteExchangeInfoLen <= resultLen) {
+                            std::vector<u8> remoteData(
+                                resBuf.data() + chanRes[i].remoteExchangeInfoOffset,
+                                resBuf.data() + chanRes[i].remoteExchangeInfoOffset + chanRes[i].remoteExchangeInfoLen);
+                            HcclResult sRet = collCommConfigConsistency_.StoreRemoteExchangeInfo(
+                                channelDescs[i].remoteRank, remoteData);
+                            if (sRet != HCCL_SUCCESS) {
+                                HCCL_WARNING("[CreateChannelsSink] StoreRemoteExchangeInfo chan[%u] rank[%u] failed ret[%d].",
+                                    i, channelDescs[i].remoteRank, sRet);
+                            }
+                        }
+                    }
+                    HCCL_RUN_INFO("[CreateChannelsSink] sink task done: taskRet[%u] channelNum[%u] ready[%u] "
+                        "rst[%d] phaseUs[sockets=%llu channels=%llu connect=%llu exchange=%llu].",
+                        resultHost->taskRet, resultHost->channelNum, readyCnt, static_cast<int>(rst),
+                        static_cast<unsigned long long>(resultHost->phaseTimingUs[0]),
+                        static_cast<unsigned long long>(resultHost->phaseTimingUs[1]),
+                        static_cast<unsigned long long>(resultHost->phaseTimingUs[2]),
+                        static_cast<unsigned long long>(resultHost->phaseTimingUs[3]));
+                }
+            }
+            if (rst != Hccl::ReqHandleResult::COMPLETED) {
+                HCCL_WARNING("[CreateChannelsSink] async not completed, rst[%d].", static_cast<int>(rst));
+            }
+        } catch (const std::exception &e) {
+            HCCL_WARNING("[CreateChannelsSink] sink task exception: %s.", e.what());
+            finalRet = HCCL_E_INTERNAL;
+        }
+    } while (false);
+
+    // 6) 释放 device 内存。
+    (void)hrtFree(devDesc);
+    (void)hrtFree(devResult);
+    return finalRet;
+}
+
 HcclResult MyRank::CreateChannels(CommEngine engine, const std::string &commTag,
         const HcclChannelDesc* channelDescs, uint32_t channelNum, ChannelHandle *channelHandles)
 {
@@ -703,6 +945,27 @@ HcclResult MyRank::CreateChannels(CommEngine engine, const std::string &commTag,
         hcommDescs[i] = MyRankUtils::ChannelDescHccl2Hcomm(channelDescs[i], config_);
         hcommDescs[i].roceAttr.qpThreshold = rdmaConfig.GetRdmaMultiQpThreshold();
         CHK_RET(ConfigSqDepthByExpansionMode(engine, hcommDescs[i]));
+    }
+
+    // CreateChannels 整体下沉:
+    //   HCCL_CREATE_CHANNELS_SINK_ENABLE : shadow 模式, device 桩 + round-trip 联调, 不替代原路径。
+    //   HCCL_CREATE_CHANNELS_SINK_REAL   : real 模式, device 跑真实 rs 原语, 跳过原 host 建链路径
+    //                                       (上机测试用; device 当前 socket 阶段真实, tp/jetty 仍桩, 需上机迭代)。
+    // 见设计文档 notebook/CreateChannels_下沉方案.md。
+    const char *realEnv = getenv("HCCL_CREATE_CHANNELS_SINK_REAL");
+    bool sinkReal = (realEnv != nullptr) && (std::string(realEnv) != "0");
+    const char *shadowEnv = getenv("HCCL_CREATE_CHANNELS_SINK_ENABLE");
+    bool sinkShadow = (shadowEnv != nullptr) && (std::string(shadowEnv) != "0");
+    if (sinkReal || sinkShadow) {
+        CHK_RET(CreateChannelsSink(engine, commTag, channelDescs, channelNum, hcommDescs, sinkReal));
+        if (sinkReal) {
+            // real 模式: device 完成建链(socket/tp/jetty/exchange 真实原语), 但 host ApplyTaskResult 的
+            // channelHandle 构造(device jetty → host Channel 对象)未实现, 下游 channelHandle 未填充。
+            // 仅供 device 建链联调/per-phase 计时, 预期下游使用 channelHandle 会失败。上机补 channelHandle 构造后可用。
+            HCCL_WARNING("[CreateChannels] SINK_REAL: device 建链完成, host channelHandle 构造 TODO, "
+                "下游 channelHandle 未填充(仅供 device 建链联调)。");
+            return HCCL_SUCCESS;   // real 模式: device 接管, 跳过原 host 建链
+        }
     }
 
     auto start = std::chrono::steady_clock::now();

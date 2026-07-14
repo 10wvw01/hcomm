@@ -47,6 +47,8 @@ struct RaAsyncOpHandle gRaAsyncOpHandle[] = {
     {RA_RS_SOCKET_LISTEN_STOP, SOCKET_OP, NULL, sizeof(union OpSocketListenData)},
     {RA_RS_SOCKET_CONN, SOCKET_OP, NULL, sizeof(union OpSocketConnectData)},
     {RA_RS_SOCKET_CLOSE, SOCKET_OP, RaHdcAsyncHandleSocketBatchClose, sizeof(union OpSocketCloseData)},
+    {RA_RS_CREATE_CHANNELS_TASK, SOCKET_OP, RaHdcAsyncHandleCreateChannelsTask,
+        sizeof(union OpCreateChannelsTaskData)},
     {RA_RS_HDC_SESSION_CLOSE, OTHERS, NULL, sizeof(union OpHdcCloseData)},
 };
 

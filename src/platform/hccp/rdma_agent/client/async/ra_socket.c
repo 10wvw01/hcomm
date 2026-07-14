@@ -197,3 +197,33 @@ HCCP_ATTRI_VISI_DEF int RaSocketRecvAsync(const void *fdHandle, void *data, unsi
     ret = RaHdcSocketRecvAsync((const struct SocketHdcInfo *)fdHandle, data, size, receivedSize, reqHandle);
     return ConverReturnCode(SOCKET_OP, ret);
 }
+
+HCCP_ATTRI_VISI_DEF int RaCreateChannelsTaskAsync(unsigned int phyId, unsigned int channelNum,
+    unsigned long long descBufHandle, unsigned int descLen, unsigned long long resultBufHandle,
+    unsigned int resultLen, void **reqHandle)
+{
+    union OpCreateChannelsTaskData taskData = {0};
+    int ret = 0;
+
+    CHK_PRT_RETURN(reqHandle == NULL,
+        hccp_err("[create_channels_task][ra_socket]req_handle is NULL, phyId(%u)", phyId),
+        ConverReturnCode(SOCKET_OP, -EINVAL));
+    CHK_PRT_RETURN(phyId >= RA_MAX_PHY_ID_NUM,
+        hccp_err("[create_channels_task][ra_socket]phyId[%u] invalid, must in range of [0, %u)", phyId,
+            RA_MAX_PHY_ID_NUM), ConverReturnCode(SOCKET_OP, -EINVAL));
+    CHK_PRT_RETURN(channelNum == 0 || descBufHandle == 0 || descLen == 0,
+        hccp_err("[create_channels_task][ra_socket]invalid param: channelNum[%u] descHandle[%llu] descLen[%u]",
+            channelNum, descBufHandle, descLen), ConverReturnCode(SOCKET_OP, -EINVAL));
+
+    taskData.txData.phyId = phyId;
+    taskData.txData.channelNum = channelNum;
+    taskData.txData.descBufHandle = descBufHandle;
+    taskData.txData.descLen = descLen;
+    taskData.txData.resultBufHandle = resultBufHandle;
+    taskData.txData.resultLen = resultLen;
+
+    hccp_run_info("[create_channels_task][ra_socket] phyId[%u] channelNum[%u] descLen[%u]", phyId, channelNum,
+        descLen);
+    ret = RaHdcCreateChannelsTaskAsync(phyId, &taskData, reqHandle);
+    return ConverReturnCode(SOCKET_OP, ret);
+}

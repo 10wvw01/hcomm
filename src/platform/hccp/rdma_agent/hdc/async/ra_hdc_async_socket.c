@@ -413,3 +413,41 @@ void RaHdcAsyncHandleSocketBatchClose(struct RaRequestHandle *reqHandle)
     }
     return;
 }
+int RaHdcCreateChannelsTaskAsync(unsigned int phyId, union OpCreateChannelsTaskData *taskData,
+    void **reqHandle)
+{
+    struct RaRequestHandle *reqHandleTmp = NULL;
+    int ret = 0;
+
+    CHK_PRT_RETURN(taskData == NULL || reqHandle == NULL,
+        hccp_err("[create_channels_task][ra_hdc_socket]taskData or req_handle is NULL, phyId(%u)", phyId),
+        -EINVAL);
+
+    reqHandleTmp = (struct RaRequestHandle *)calloc(1, sizeof(struct RaRequestHandle));
+    CHK_PRT_RETURN(reqHandleTmp == NULL,
+        hccp_err("[create_channels_task][ra_hdc_socket]calloc RaRequestHandle failed, phyId(%u)", phyId),
+        -ENOMEM);
+    /* 无 privData: 结果由 device handler 直接写回共享 resultBufHandle, HDC 响应只带回 taskRet。 */
+    reqHandleTmp->privData = NULL;
+
+    ret = RaHdcSendMsgAsync(RA_RS_CREATE_CHANNELS_TASK, phyId, (char *)taskData,
+        sizeof(union OpCreateChannelsTaskData), reqHandleTmp);
+    if (ret != 0) {
+        hccp_err("[create_channels_task][ra_hdc_socket]hdc async send failed ret(%d) phyId(%u)", ret, phyId);
+        free(reqHandleTmp);
+        reqHandleTmp = NULL;
+        return ret;
+    }
+    *reqHandle = (void *)reqHandleTmp;
+    return 0;
+}
+
+void RaHdcAsyncHandleCreateChannelsTask(struct RaRequestHandle *reqHandle)
+{
+    union OpCreateChannelsTaskData *asyncData = NULL;
+
+    asyncData = (union OpCreateChannelsTaskData *)reqHandle->recvBuf;
+    /* device 桩回 taskRet=0; 真实结果(含 per-channel 状态)在共享 resultBufHandle 里, host 自取。 */
+    reqHandle->opRet = (int)(asyncData->rxData.taskRet);
+    return;
+}

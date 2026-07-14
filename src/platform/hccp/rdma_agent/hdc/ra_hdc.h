@@ -148,6 +148,23 @@ union OpGetHccnCfgData {
     } rxData;
 };
 
+/* CreateChannels 整体下沉: HDC 内联控制消息(固定大小)。真正描述符走共享 buffer, 见 ra_adp_create_channels.h。 */
+union OpCreateChannelsTaskData {
+    struct {
+        unsigned int phyId;
+        unsigned int channelNum;
+        unsigned long long descBufHandle;   /* 共享 buffer 的 device 句柄/VA */
+        unsigned int descLen;
+        unsigned long long resultBufHandle; /* 结果 buffer 句柄/VA */
+        unsigned int resultLen;
+        unsigned int reserved[4];
+    } txData;
+    struct {
+        unsigned int taskRet;
+        unsigned int reserved[4];
+    } rxData;
+};
+
 union OpHdcCloseData {
     struct {
         unsigned int phyId;

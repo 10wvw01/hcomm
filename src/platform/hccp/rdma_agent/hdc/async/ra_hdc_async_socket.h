@@ -47,4 +47,9 @@ int RaHdcSocketBatchConnectAsync(unsigned int phyId, struct SocketConnectInfoT c
 int RaHdcSocketBatchCloseAsync(unsigned int phyId, struct SocketCloseInfoT conn[], unsigned int num,
     void **reqHandle);
 void RaHdcAsyncHandleSocketBatchClose(struct RaRequestHandle *reqHandle);
+
+/* CreateChannels 整体下沉 task: 下发内联控制消息(描述符走共享 buffer), 返回 reqHandle 供 host 轮询。 */
+int RaHdcCreateChannelsTaskAsync(unsigned int phyId, union OpCreateChannelsTaskData *taskData,
+    void **reqHandle);
+void RaHdcAsyncHandleCreateChannelsTask(struct RaRequestHandle *reqHandle);
 #endif // RA_ASYNC_SOCKET_H

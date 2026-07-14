@@ -15,6 +15,7 @@ set(ra_adp_list
     ra_adp.c
     ra_adp_ping.c
     ra_adp_socket.c
+    ra_adp_create_channels.c
     ${BASIC_PATH}/rdma_agent/adapter/async/ra_adp_pool.c
     ${BASIC_PATH}/rdma_agent/adapter/async/ra_adp_async.c
     ${BASIC_PATH}/rdma_agent/adapter/ctx/ra_adp_ctx.c

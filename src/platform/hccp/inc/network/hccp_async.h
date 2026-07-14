@@ -116,6 +116,25 @@ HCCP_ATTRI_VISI_DEF int RaSocketSendAsync(const void *fdHandle, const void *data
 HCCP_ATTRI_VISI_DEF int RaSocketRecvAsync(const void *fdHandle, void *data, unsigned long long size,
     unsigned long long *receivedSize, void **reqHandle);
 
+/**
+ * @ingroup libsocket
+ * @brief CreateChannels 整体下沉: 一次 HDC 下发建链 task, 描述符走共享 buffer。
+ *        device 侧跑完建链状态机后把结果写回 resultBufHandle, host 轮询 reqHandle 完成后自取。
+ * @param phy_id [IN] device phyId
+ * @param channel_num [IN] channel 数量
+ * @param desc_buf_handle [IN] 共享 buffer(device 可见)句柄/VA, 内含 RaCreateChannelsTaskDesc + per-channel desc + exchange 载荷
+ * @param desc_len [IN] 共享 buffer 长度
+ * @param result_buf_handle [IN] 结果 buffer 句柄/VA
+ * @param result_len [IN] 结果 buffer 长度
+ * @param req_handle [OUT] async request handle
+ * @see ra_get_async_req_result
+ * @retval #zero Success(下发成功, 完成后查 result buffer)
+ * @retval #non-zero Failure
+*/
+HCCP_ATTRI_VISI_DEF int RaCreateChannelsTaskAsync(unsigned int phyId, unsigned int channelNum,
+    unsigned long long descBufHandle, unsigned int descLen, unsigned long long resultBufHandle,
+    unsigned int resultLen, void **reqHandle);
+
 #ifdef __cplusplus
 }
 #endif

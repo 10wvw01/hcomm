@@ -84,6 +84,10 @@ private:
     HcclResult BatchCreateChannels(CommEngine engine, const HcclChannelDesc* channelDescs, uint32_t channelNum,
         std::vector<HcommChannelDesc> &hcommDescs, ChannelHandle *channelHandles);
     HcclResult BatchConnectChannels(const HcclChannelDesc* channelDescs, ChannelHandle *channelHandles, uint32_t channelNum);
+    /* CreateChannels 整体下沉 shadow 路径: 组装描述符→device 内存→下发 task→轮询→回填。
+       env HCCL_CREATE_CHANNELS_SINK_ENABLE 开启; 当前 device 为桩, 仅做 round-trip 联调, 不替代原建链。 */
+    HcclResult CreateChannelsSink(CommEngine engine, const std::string &commTag, const HcclChannelDesc* channelDescs,
+        uint32_t channelNum, const std::vector<HcommChannelDesc> &hcommDescs, bool realMode);
     HcclResult CheckChannelParam(CommEngine engine, const HcclChannelDesc* channelDesc, uint32_t channelNum) const;
     HcclResult QueryListenPort(uint32_t localRank, uint32_t remoteRank, const EndpointDesc &localEndpointDesc, 
         const EndpointDesc &remoteEndpointDesc, uint32_t &listenPort, HcommChannelDesc &hcommDesc);

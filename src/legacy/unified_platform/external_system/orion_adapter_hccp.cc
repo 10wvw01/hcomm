@@ -2098,6 +2098,21 @@ RequestHandle HrtRaSocketSendAsync(const FdHandle fdHandle, const void *data, u3
     return reinterpret_cast<RequestHandle>(raReqHandle);
 }
 
+RequestHandle HrtRaCreateChannelsTaskAsync(const HrtRaCreateChannelsTaskParam &in)
+{
+    HCCL_INFO("[HrtRaCreateChannelsTaskAsync] phyId=%u, channelNum=%u, descLen=%u", in.phyId, in.channelNum,
+        in.descLen);
+    void *raReqHandle = nullptr;
+    s32 ret = RaCreateChannelsTaskAsync(in.phyId, in.channelNum, in.descBufHandle, in.descLen,
+        in.resultBufHandle, in.resultLen, &raReqHandle);
+    if (ret != 0 || !raReqHandle) {
+        MACRO_THROW(NetworkApiException, StringFormat("[%s] failed, call interface error[%d], raReqHandle[%p], "
+            "phyId[%u], channelNum[%u], descLen[%u].",
+            __func__, ret, raReqHandle, in.phyId, in.channelNum, in.descLen));
+    }
+    return reinterpret_cast<RequestHandle>(raReqHandle);
+}
+
 RequestHandle HrtRaSocketRecvAsync(const FdHandle fdHandle, void *data, u32 size,
     unsigned long long &recvSize)
 {

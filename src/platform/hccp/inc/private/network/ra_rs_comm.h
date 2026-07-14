@@ -132,6 +132,7 @@ enum OpType {
     RA_RS_CTX_GET_ASYNC_EVENTS = 109,
     RA_RS_TLV_INIT = 110,
     RA_RS_CTX_GET_UB_CONTEXT = 111,
+    RA_RS_CREATE_CHANNELS_TASK = 112,   /* CreateChannels 整体下沉: 一次 HDC 下发建链 task, 描述符走共享 buffer */
     RA_RS_EXTER_OP_MAX_NUM,
 
     // 上面opcode是对部opcode,下面是内部opcode
