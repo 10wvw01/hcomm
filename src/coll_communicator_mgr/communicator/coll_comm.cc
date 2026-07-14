@@ -28,6 +28,21 @@ constexpr uint32_t SL_MAX = 7u;                // sl范围的最大值，sl即se
 constexpr uint32_t TC_DEFAULT = 0xFFFFFFFFu;   // TC的默认值（不区分芯片类型）
 constexpr uint32_t SL_DEFAULT = 0xFFFFFFFFu;   // SL的默认值（不区分芯片类型）
 
+static HcclResult GetHcclCommConfigVersion(const HcclCommConfig *config, uint32_t &version)
+{
+    CHK_PTR_NULL(config);
+
+    typedef struct {
+        size_t size;
+        uint32_t magicWord;
+        uint32_t version;
+        uint64_t reserved;
+    } configInfo_t;
+    configInfo_t *info = (configInfo_t *)config;
+    version = info->version;
+    return HCCL_SUCCESS;
+}
+
 namespace hccl {
 void SymmetricMemoryDeleter::operator()(SymmetricMemory *ptr) const
 {
@@ -113,8 +128,16 @@ HcclResult CollComm::ApplyUserCommConfig(HcclCommConfig *config, uint32_t &opExp
         HCCL_E_PARA);
     CHK_RET(config_.SetConfigServiceLevel(sl));
 
+    // hcclQos 自 CommConfig version 10 起引入；低版本按未配置处理
+    uint32_t configVersion = 0U;
+    CHK_RET(GetHcclCommConfigVersion(config, configVersion));
+    if (configVersion < HCCL_COMM_CONFIG_VERSION) {
+        CHK_RET(config_.SetConfigHcclQos(HCCL_COMM_QOS_CONFIG_NOT_SET));
+        return HCCL_SUCCESS;
+    }
+
     u32 qos = config->hcclQos;
-    CHK_PRT_RET((qos != 0xFFFFFFFFu) && (qos > 7u),
+    CHK_PRT_RET((qos != HCCL_COMM_QOS_CONFIG_NOT_SET) && (qos > 7u),
         HCCL_ERROR("[InitCollComm]errNo[0x%016llx] invalid hcclQos[%u], must be 0xFFFFFFFF or in [0,7]",
             HCCL_ERROR_CODE(HCCL_E_PARA), qos),
         HCCL_E_PARA);
