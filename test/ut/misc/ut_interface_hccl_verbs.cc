@@ -23,6 +23,8 @@
 #include "typical_qp_manager.h"
 #include "typical_mr_manager.h"
 #include "rdma_resource_manager.h"
+#include "dlra_function.h"
+#include "hccl_dl.h"
 #include "interface_hccl.h"
 #include "adapter_hccp.h"
 #include "adapter_rts_common.h"
@@ -86,6 +88,26 @@ static HcclResult stub_GetCqDepth_success(TypicalQpManager* self, uint32_t cqn, 
 static HcclResult stub_GetCqHandle_success(TypicalQpManager* self, uint32_t cqn, void*& cqHandle)
 {
     cqHandle = reinterpret_cast<void*>(0xDEAD0000 + cqn);
+    return HCCL_SUCCESS;
+}
+
+/* ===== Stub for hrtRaQpCreateWithCQWithAttrs (free function) ===== */
+static HcclResult stub_hrtRaQpCreateWithCQWithAttrs_success(RdmaHandle rdmaHandle, struct QpExtAttrs *attrs,
+    void *sendCqHandle, void *recvCqHandle, QpHandle &qpHandle)
+{
+    qpHandle = reinterpret_cast<QpHandle>(0xCAFE0000);
+    return HCCL_SUCCESS;
+}
+
+/* ===== Stub for hrtRaGetQpAttr (free function) ===== */
+static HcclResult stub_hrtRaGetQpAttr_success(QpHandle qpHandle, struct QpAttr *attr)
+{
+    attr->qpn = 200;
+    attr->gidIdx = 2;
+    attr->psn = 0xBEEFBEEF;
+    for (unsigned int i = 0; i < HCCP_GID_RAW_LEN; i++) {
+        attr->gid[i] = static_cast<unsigned char>(i * 2);
+    }
     return HCCL_SUCCESS;
 }
 
@@ -430,6 +452,7 @@ TEST_F(InterfaceHcclVerbsTest, CreateQPWithCQWithAttr_Success)
 {
     MOCKER(hrtGetDeviceRefresh).stubs().will(invoke(stub_hrtGetDeviceRefresh_success));
     MOCKER_CPP(&TypicalQpManager::ValidateCq).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&TypicalQpManager::GetCqHandle).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(invoke(stub_GetCqHandle_success));
     MOCKER_CPP(&TypicalQpManager::GetCqDepth).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(invoke(stub_GetCqDepth_success));
     MOCKER_CPP(&TypicalQpManager::CreateQpWithCQ).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(invoke(stub_CreateQpWithCQ_success));
     MOCKER_CPP(&RdmaResourceManager::GetResvMemPoolIdByType).stubs().will(returnValue(HCCL_E_INTERNAL));
@@ -461,6 +484,7 @@ TEST_F(InterfaceHcclVerbsTest, CreateQPWithCQWithAttr_CapDefaults)
 {
     MOCKER(hrtGetDeviceRefresh).stubs().will(invoke(stub_hrtGetDeviceRefresh_success));
     MOCKER_CPP(&TypicalQpManager::ValidateCq).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&TypicalQpManager::GetCqHandle).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(invoke(stub_GetCqHandle_success));
     MOCKER_CPP(&TypicalQpManager::GetCqDepth).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(invoke(stub_GetCqDepth_success));
     MOCKER_CPP(&TypicalQpManager::CreateQpWithCQ).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(invoke(stub_CreateQpWithCQ_success));
     MOCKER_CPP(&RdmaResourceManager::GetResvMemPoolIdByType).stubs().will(returnValue(HCCL_E_INTERNAL));
@@ -498,6 +522,47 @@ TEST_F(InterfaceHcclVerbsTest, CreateQPWithCQWithAttr_QPInfoNull)
     AscendCQInfo recvCQ{};
 
     EXPECT_EQ(hcclCreateAscendQPWithCQWithAttr(&sendCQ, &recvCQ, nullptr), HCCL_E_PTR);
+}
+
+TEST_F(InterfaceHcclVerbsTest, CreateQPWithCQWithAttr_FullPath)
+{
+    MOCKER(hrtGetDeviceRefresh).stubs().will(invoke(stub_hrtGetDeviceRefresh_success));
+    MOCKER_CPP(&TypicalQpManager::ValidateCq).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&TypicalQpManager::GetCqHandle).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(invoke(stub_GetCqHandle_success));
+    MOCKER_CPP(&TypicalQpManager::GetCqDepth).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(invoke(stub_GetCqDepth_success));
+    MOCKER_CPP(&RdmaResourceManager::GetResvMemPoolIdByType).stubs().will(returnValue(HCCL_E_INTERNAL));
+    // Do NOT mock CreateQpWithCQ nor hrtRaQpCreateWithCQWithAttrs --
+    // let the real code run to exercise CreateQpWithCQConfig and hrtRaQpCreateWithCQWithAttrs
+    MOCKER_CPP(&RdmaResourceManager::GetRdmaHandle).stubs().with(mockcpp::any(), mockcpp::any()).will(invoke(stub_GetRdmaHandle_success));
+    // Set up the inner function pointer so hrtRaQpCreateWithCQWithAttrs can call it
+    DlRaFunction::GetInstance().dlRaQpCreateWithCQWithAttrs =
+        [](RdmaHandle, struct QpExtAttrs*, void*, void*, QpHandle* qp) -> int {
+            *qp = reinterpret_cast<QpHandle>(0xCAFE0000);
+            return 0;
+        };
+    MOCKER(hrtRaGetQpAttr).stubs().will(invoke(stub_hrtRaGetQpAttr_success));
+
+    AscendCQInfo sendCQ{};
+    sendCQ.cqn = 1;
+    AscendCQInfo recvCQ{};
+    recvCQ.cqn = 2;
+
+    AscendVerbsQPInfo qpInfo{};
+    qpInfo.cap.maxSendWr = 256;
+    qpInfo.cap.maxRecvWr = 256;
+
+    EXPECT_EQ(hcclCreateAscendQPWithCQWithAttr(&sendCQ, &recvCQ, &qpInfo), HCCL_SUCCESS);
+    EXPECT_EQ(qpInfo.qpn, 200u);
+}
+
+TEST_F(InterfaceHcclVerbsTest, DlRaFunctionRdmaInit_Coverage)
+{
+    // Exercise DlRaFunctionRdmaInit to cover the changed dlsym type-cast line
+    void* fakeHandle = reinterpret_cast<void*>(0x1000);
+    DlRaFunction::GetInstance().handle_ = fakeHandle;
+    MOCKER(HcclDlsym).stubs().will(returnValue(reinterpret_cast<void*>(0xBEEF0000)));
+
+    EXPECT_EQ(DlRaFunction::GetInstance().DlRaFunctionRdmaInit(), HCCL_SUCCESS);
 }
 
 TEST_F(InterfaceHcclVerbsTest, CreateQPWithCQWithAttr_ValidateCqFailure)
