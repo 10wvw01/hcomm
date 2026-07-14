@@ -102,6 +102,7 @@ void TcRsServerValidAsyncInit();
 void TcRsEpollEventSslAcceptInHandle();
 void TcRsDrvSslBindFd();
 void tc_rs_socket_fill_wlist_by_phyID();
+void TcRsParseClientWlistEnable();
 void TcRsGetVnicIp();
 void TcRsNotifyCfgSet();
 void TcRsNotifyCfgGet();
