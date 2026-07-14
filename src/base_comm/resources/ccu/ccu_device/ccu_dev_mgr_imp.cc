@@ -57,7 +57,6 @@ inline bool CheckCcuOpenSourceEnable()
     return devType == DevType::DEV_TYPE_960;
 }
 
-// TODO: 封一层HcommCcuInitFeature接口
 CcuResult CcuInitFeature(const int32_t devLogicId, std::shared_ptr<CcuDrvHandle> &ccuDrvHandle)
 {
     if (devLogicId >= static_cast<int32_t>(MAX_MODULE_DEVICE_NUM)) {
