@@ -561,13 +561,10 @@ HcclResult UbMemTransport::SendAll()
     CntNotifyDescPack(binaryStream);
     ConnVecPack(binaryStream);
 
-    binaryStream.Dump(sendData);
-    u32 sendSize = sendData.size();
-
-    sendDataPack_.clear();
-    auto sizeBytes = reinterpret_cast<const char *>(&sendSize);
-    sendDataPack_.insert(sendDataPack_.end(), sizeBytes, sizeBytes + sizeof(sendSize));
-    sendDataPack_.insert(sendDataPack_.end(), sendData.begin(), sendData.end());
+    sendDataPack_.resize(sizeof(u32));
+    binaryStream.Dump(sendDataPack_);
+    u32 dataSize = sendDataPack_.size() - sizeof(u32);
+    CHK_SAFETY_FUNC_RET(memcpy_s(sendDataPack_.data(), sizeof(u32), &dataSize, sizeof(u32)));
 
     bool ret = false;
     if (isHost_) {
