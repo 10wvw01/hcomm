@@ -135,12 +135,24 @@ CcuResult HcommCcuKernelRegister(CcuInsHandle insHandle, uint32_t dieId,
     CCU_CHK_PTR_NULL(resPack);
 
     CcuKernelHandle newHandle{0};
-    CCU_EXCEPTION_HANDLE_BEGIN
-    auto &kernelMgr = hcomm::CcuKernelMgr::GetInstance(devLogicId);
-    CCU_CHK_RET(kernelMgr.Register(*resPack, kernelFuncName,
-        kernelFunc, kernelArgs, argNum, newHandle));
-    CCU_CHK_RET(ccuIns->SaveKernel(newHandle));
-    CCU_EXCEPTION_HANDLE_END
+    CcuResult ret = CcuResult::CCU_SUCCESS;
+    try {
+        auto &kernelMgr = hcomm::CcuKernelMgr::GetInstance(devLogicId);
+        ret = kernelMgr.Register(*resPack, kernelFuncName,
+            kernelFunc, kernelArgs, argNum, newHandle);
+        if (ret == CcuResult::CCU_SUCCESS) {
+            ret = ccuIns->SaveKernel(newHandle);
+        }
+    } catch (...) {
+        ret = HCCL_TO_CCU_RET(hccl::ExceptionHandler::HandleException(__func__));
+    }
+
+    if (ret != CcuResult::CCU_SUCCESS) {
+        ccuIns->AbortRegister();
+        HCCL_ERROR("[%s] failed, register kernel failed[%d], current register round aborted.",
+            __func__, ret);
+        return ret;
+    }
 
     *kernelHandle = newHandle;
     HCCL_INFO("[%s] success, take time [%lld]us.",
