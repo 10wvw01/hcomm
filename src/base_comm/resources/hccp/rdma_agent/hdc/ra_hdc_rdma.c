@@ -217,9 +217,11 @@ out:
 }
 
 int RaHdcQpCreateWithCQWithAttrs(struct RaRdmaHandle *rdmaHandle, struct QpExtAttrs *extAttrs,
-    unsigned int sendCqn, unsigned int recvCqn, void **qpHandle)
+    void *sendCqHandle, void *recvCqHandle, void **qpHandle)
 {
     int flag = (extAttrs->qpAttr.qp_type == IBV_QPT_RC) ? 0 : 1;
+    struct RaTypicalCqHandle *sendCqHdc = (struct RaTypicalCqHandle *)sendCqHandle;
+    struct RaTypicalCqHandle *recvCqHdc = (struct RaTypicalCqHandle *)recvCqHandle;
     union OpQpCreateWithCQWithAttrsData opData = {0};
     unsigned int phyId = rdmaHandle->rdevInfo.phyId;
     struct RaQpHandle *qpHdc = NULL;
@@ -232,8 +234,8 @@ int RaHdcQpCreateWithCQWithAttrs(struct RaRdmaHandle *rdmaHandle, struct QpExtAt
 
     opData.txData.phyId = phyId;
     opData.txData.rdevIndex = rdmaHandle->rdevIndex;
-    opData.txData.sendCqn = sendCqn;
-    opData.txData.recvCqn = recvCqn;
+    opData.txData.sendCqn = sendCqHdc->cqn;
+    opData.txData.recvCqn = recvCqHdc->cqn;
     ret = memcpy_s(&opData.txData.extAttrs, sizeof(struct QpExtAttrs), extAttrs, sizeof(struct QpExtAttrs));
     if (ret) {
         hccp_err("[create][ra_hdc_qp_with_cq_attrs]memcpy_s for ext_attrs failed, ret:%d", ret);
@@ -259,8 +261,8 @@ int RaHdcQpCreateWithCQWithAttrs(struct RaRdmaHandle *rdmaHandle, struct QpExtAt
     cap.max_send_sge = extAttrs->qpAttr.cap.max_send_sge;
     cap.max_recv_sge = extAttrs->qpAttr.cap.max_recv_sge;
     ret = RaHdcLiteQpCreateWithCQ(rdmaHandle, qpHdc, &cap,
-        RaHdcLiteFindTypicalCq(phyId, sendCqn), RaHdcLiteFindTypicalCq(phyId, recvCqn),
-        sendCqn, recvCqn);
+        sendCqHdc->liteCq, recvCqHdc->liteCq,
+        &sendCqHdc->deviceCqAttr, &recvCqHdc->deviceCqAttr);
     if (ret) {
         (void)RaHdcCmdQpDestroyWithoutCQ(qpHdc);
         hccp_err("[create][ra_hdc_qp_with_cq_attrs]ra_hdc_lite_qp_create failed ret(%d) phyId(%u)", ret, phyId);
@@ -437,8 +439,8 @@ int RaHdcTypicalQpCreate(struct RaRdmaHandle *rdmaHandle, int flag, int qpMode, 
 int RaHdcTypicalCqCreate(struct RaRdmaHandle *rdmaHandle, unsigned int cqDepth, unsigned int *cqn,
     void **cqHandle)
 {
-    union OpTypicalCqCreateData cqCreateData = {0};
     unsigned int phyId = rdmaHandle->rdevInfo.phyId;
+    union OpTypicalCqCreateData cqCreateData = {0};
     struct RaTypicalCqHandle *cqHdc = NULL;
     int ret;
 
@@ -458,7 +460,6 @@ int RaHdcTypicalCqCreate(struct RaRdmaHandle *rdmaHandle, unsigned int cqDepth, 
         cqHdc = NULL;
         return ret;
     }
-    hccp_info("RaHdcProcessMsg RA_RS_TYPICAL_CQ_CREATE Done");
 
     *cqn = cqCreateData.rxData.cqn;
 
@@ -470,17 +471,9 @@ int RaHdcTypicalCqCreate(struct RaRdmaHandle *rdmaHandle, unsigned int cqDepth, 
 
     if (rdmaHandle->supportLite != 0) {
         struct rdma_lite_cq *liteCq = NULL;
-        ret = RaHdcLiteCqCreate(rdmaHandle, cqDepth, &cqCreateData, &liteCq);
+        ret = RaHdcLiteCqCreate(rdmaHandle, cqDepth, &cqCreateData, &liteCq, &cqHdc->deviceCqAttr);
         if (ret) {
-            union OpTypicalCqDestroyData  destroyData = {0};
-            hccp_err("[create][ra_hdc_typical_cq]ra_hdc_lite_cq_create failed ret(%d) phyId(%u)", ret, phyId);
-            destroyData.txData.cqn = cqHdc->cqn;
-            destroyData.txData.phyId = cqHdc->phyId;
-            destroyData.txData.rdevIndex = cqHdc->rdevIndex;
-            (void)RaHdcProcessMsg(RA_RS_TYPICAL_CQ_DESTROY, phyId, (char *)&destroyData,
-                sizeof(union OpTypicalCqDestroyData));
-            free(cqHdc);
-            cqHdc = NULL;
+            (void)RaHdcTypicalCqDestroy(rdmaHandle, cqHdc->cqn, cqHdc);
             return ret;
         }
         cqHdc->liteCq = liteCq;
@@ -504,7 +497,6 @@ int RaHdcTypicalCqDestroy(struct RaRdmaHandle *rdmaHandle, unsigned int cqn, voi
     }
 
     if (cqHdc->liteCq != NULL) {
-        RaHdcLiteRemoveTypicalCq(cqHdc->phyId, cqHdc->cqn);
         (void)RaRdmaLiteDestroyCq(cqHdc->liteCq);
         cqHdc->liteCq = NULL;
     }
@@ -1400,7 +1392,7 @@ int RaHdcPollCq(struct RaQpHandle *qpHdc, bool isSendCq, unsigned int numEntries
 int RaHdcPollTypicalCq(struct RaTypicalCqHandle *cqHdc, unsigned int numEntries, void *wc)
 {
     struct rdma_lite_wc_v2 *liteWc = (struct rdma_lite_wc_v2 *)wc;
-    struct rdma_lite_cq *liteCq = RaHdcLiteFindTypicalCq(cqHdc->phyId, cqHdc->cqn);
+    struct rdma_lite_cq *liteCq = cqHdc->liteCq;
     if (liteCq == NULL) {
         hccp_warn("cqn:%u liteCq not found in table", cqHdc->cqn);
         return -ENOTSUPP;
