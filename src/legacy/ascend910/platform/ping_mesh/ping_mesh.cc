@@ -300,7 +300,7 @@ inline void TsdProcessOpenInit(rtNetServiceOpenArgs &openArgs, rtProcExtParam *e
                extParam[0].paramInfo, extParam[0].paramLen, extParam[1].paramInfo, extParam[1].paramLen);
 }
 
-inline void RpingRoceAttrInit(u32 deviceId, HcclIpAddress ipAddr, u32 port, u32 nodeNum, u32 bufferSize, u32 sl, u32 tc,
+inline void RpingRoceAttrInit(u32 deviceId, HcclIpAddress ipAddr, [[maybe_unused]] u32 port, u32 nodeNum, u32 bufferSize, u32 sl, u32 tc,
                               PingInitAttr &initAttr)
 {
     u32 maxWrDepth = nodeNum * WR_DEPTH_MULTIPLE;
@@ -347,7 +347,7 @@ inline void RpingRoceAttrInit(u32 deviceId, HcclIpAddress ipAddr, u32 port, u32 
     initAttr.commInfo.rdma.qosAttr.tc = tc;
 }
 
-inline HcclResult RpingUbAttrInit(u32 deviceId, HcclIpAddress ipAddr, u32 port, u32 nodeNum, u32 bufferSize, u32 sl, u32 tc,
+inline HcclResult RpingUbAttrInit(u32 deviceId, HcclIpAddress ipAddr, [[maybe_unused]] u32 port, u32 nodeNum, u32 bufferSize, u32 sl, u32 tc,
                               PingInitAttr &initAttr, std::map<Eid, uint32_t> eidmap)
 {
     u32 maxWrDepth = nodeNum * WR_DEPTH_MULTIPLE;
@@ -617,8 +617,8 @@ inline void RemoveMapInfo(RpingInput *input, u32 targetNum,
     }
 }
 
-HcclResult PingMesh::RpingSendInitInfo(u32 deviceId, u32 port, HcclIpAddress ipAddr, PingInitInfo initInfo,
-                                       std::shared_ptr<HcclSocket> socket)
+HcclResult PingMesh::RpingSendInitInfo(u32 deviceId, [[maybe_unused]] u32 port, HcclIpAddress ipAddr, PingInitInfo initInfo,
+                                       [[maybe_unused]] std::shared_ptr<HcclSocket> socket)
 {
     // 给当前线程添加名字
     SetThreadName("Hccl_PingMesh");
@@ -1156,7 +1156,7 @@ HcclResult PingMesh::HccnRpingRemoveTarget(u32 deviceId, u32 targetNum, RpingInp
     return HCCL_SUCCESS;
 }
 
-HcclResult PingMesh::HccnRpingGetTarget(u32 deviceId, u32 targetNum, RpingInput *input, int *targetStat)
+HcclResult PingMesh::HccnRpingGetTarget([[maybe_unused]] u32 deviceId, u32 targetNum, RpingInput *input, int *targetStat)
 {
     CHK_PTR_NULL(input);
     CHK_PTR_NULL(targetStat);
