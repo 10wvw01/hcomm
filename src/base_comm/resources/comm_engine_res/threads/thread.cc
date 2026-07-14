@@ -352,6 +352,23 @@ HcclResult FreeThreads(const ThreadHandle *threads, uint32_t threadNum, aclrtBin
     HCCL_INFO("[%s] %u threads freed successfully.", __func__, threadNum);
     return HCCL_SUCCESS;
 }
+
+HcclResult SupplementThreadNotify(ThreadHandle handle, uint32_t notifyNum)
+{
+    shared_ptr<Thread> threadPtr;
+    lock_guard<mutex> lock(g_ThreadMapMtx);
+    auto it = g_ThreadMap.find(handle);
+    CHK_PRT_RET(it == g_ThreadMap.end(),
+        HCCL_ERROR("[%s] thread handle[0x%llx] not found in g_ThreadMap.", __func__, handle), HCCL_E_NOT_FOUND);
+    threadPtr = it->second;
+    if (threadPtr->GetNotifyNum() >= notifyNum) {
+        return HCCL_SUCCESS;
+    }
+    u32 supplementNum = notifyNum - threadPtr->GetNotifyNum();
+    HCCL_INFO("[%s] supplement notify[%u], current[%u], target[%u]",
+        __func__, supplementNum, threadPtr->GetNotifyNum(), notifyNum);
+    return threadPtr->SupplementNotify(supplementNum);
+}
 #endif
 
 HcclResult Thread::AddThreadHandleToMap(CommEngine commEngine, ThreadHandle threadHandle)
