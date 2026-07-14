@@ -14,6 +14,14 @@
 #include "rdma_vendor_base_ops.h"
 namespace Hccl {
 
+union VendorPrivInfo {
+    struct {
+        uint8_t dbCos;     /* modify_qp时由驱动刷新db_cos */
+        uint8_t resv[7];
+    } vendor1;
+    uint64_t value;
+};
+
 // Necessary helper funcs
 constexpr uint32_t BITS_1BYTE = 8;
 constexpr uint32_t BITS_3BYTE = 24;
@@ -180,7 +188,7 @@ public:
         dbEntry.dw0.bs.sgidIndex    = ROCE_INIT_SQ_DB_SGIT_IDX;
         dbEntry.dw0.bs.type         = ROCE_SQ_DOORBELL_TYPE;
         dbEntry.dw0.bs.mtuShift     = sqContext_->mtuShift;
-        dbEntry.dw0.bs.cos          = 0x7;
+        dbEntry.dw0.bs.cos          = reinterpret_cast<VendorPrivInfo*>(&sqContext_->vendorPrivInfo)->vendor1.dbCos;
 
         dbAddr  = sqContext_->dbHwVa;
         dbValue = dbEntry.dw0.db_value;
