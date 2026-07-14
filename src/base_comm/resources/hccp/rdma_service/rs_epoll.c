@@ -631,20 +631,6 @@ void RsDestroyEpoll(struct rs_cb *rsCb)
     return;
 }
 
-STATIC void RsUsleepWaitConn(sem_t* sem, uint32_t timeoutUs)
-{
-    uint32_t sleepUs = 1000; // 每 1000us 查看sem是否为零
-    uint32_t elapsedUs = 0;
-    do {
-        if (sem_trywait(sem) == 0) {
-            return;
-        }
-        usleep(sleepUs);
-        elapsedUs += sleepUs;
-    } while (elapsedUs < timeoutUs);
-    return;
-}
-
 STATIC void RsConnectEpollEventHandle(struct rs_cb *rscb, struct epoll_event *ev)
 {
     struct RsConnectEpollEntry *entry = (struct RsConnectEpollEntry *)ev->data.ptr;
@@ -884,68 +870,101 @@ STATIC void *RsConnectHandle(void *arg)
 {
     struct RsConnInfo *connTmp2 = NULL;
     struct RsConnInfo *connTmp = NULL;
-    bool promoteConnect = false;
+    struct epoll_event events[RS_CONNECT_EPOLL_MAX_EVENTS];
     int ret;
 
-    hccp_info("<SOCKET> thread begin! thread_id:%lu, pid:%d, ppid:%d",
-        pthread_self(), getpid(), getppid());
-    CHK_PRT_RETURN(pthread_detach(pthread_self()), hccp_err("pthread_detach failed! thread_id:%lu, errno:%d",
-        pthread_self(), errno), NULL);
+    hccp_info("<SOCKET> connect thread begin! thread_id:%lu", pthread_self());
+    CHK_PRT_RETURN(pthread_detach(pthread_self()),
+        hccp_err("pthread_detach failed! errno:%d", errno), NULL);
 
     (void)prctl(PR_SET_NAME, (unsigned long)"hccp_connect");
-
-    RsGetCurTime(&gConnectThreadInfo.lastCheckTime);
-    ret = strncpy_s((char *)gConnectThreadInfo.pthreadName, sizeof(gConnectThreadInfo.pthreadName),
-        "connect_pthread", strlen("connect_pthread"));
-    CHK_PRT_RETURN(ret, hccp_err("strncpy_s pthread name failed, ret[%d]", ret), NULL);
     struct rs_cb *rsCb = (struct rs_cb *)arg;
     if (rsCb == NULL) {
         return NULL;
     }
-
     gRsCb = rsCb;
-    sem_init(&rsCb->connectTrigSem, 0, 0);
 
+    RsGetCurTime(&gConnectThreadInfo.lastCheckTime);
+    ret = strncpy_s((char *)gConnectThreadInfo.pthreadName, sizeof(gConnectThreadInfo.pthreadName),
+        "connect_pthread", strlen("connect_pthread"));
     hccp_run_info("pthread[%s] is alive!", gConnectThreadInfo.pthreadName);
-    while (1) {
-        if (rsCb == NULL) {
-            return NULL;
-        }
 
+    while (1) {
         if (rsCb->connFlag == 0) {
             break;
         }
 
-        promoteConnect = false;
-        RsHeartbeatAlivePrint(&gConnectThreadInfo);
+        /* ① 遍历 clientConnList（持 rsCb->mutex） */
         RS_PTHREAD_MUTEX_LOCK(&rsCb->mutex);
         RS_LIST_GET_HEAD_ENTRY(connTmp, connTmp2, &rsCb->connCb.clientConnList, list, struct RsConnInfo);
         for (; (&connTmp->list) != &rsCb->connCb.clientConnList;
-            connTmp = connTmp2, connTmp2 = list_entry(connTmp2->list.next, struct RsConnInfo, list)) {
-            ret = RsSocketConnectAsync(connTmp, rsCb);
-            if (ret != 0 && connTmp->state == RS_CONN_STATE_RESET) {
-                connTmp->state = RS_CONN_STATE_ERR;
-                hccp_err("[client]rs_socket_connect_async failed at RS_CONN_STATE_RESET state, ret:%d, clientIp:%s "
-                    "serverIp:%s server_port:%u tag:%s", ret, connTmp->clientIp.readAddr,
-                    connTmp->serverIp.readAddr, connTmp->port, connTmp->tag);
-                continue;
-            }
-            if ((promoteConnect == false) && (RsGetSocketConnectState(connTmp) == 0)) {
-                promoteConnect = true;
-            }
+             connTmp = connTmp2, connTmp2 = list_entry(connTmp2->list.next, struct RsConnInfo, list)) {
+            RsSocketConnectAsyncUnified(connTmp, rsCb, rsCb->connectEpollFd);
         }
         RS_PTHREAD_MUTEX_ULOCK(&rsCb->mutex);
 
-        if (promoteConnect) {
-            usleep(RS_PROMOTE_CONN_USLEEP_TIME);
-        } else {
-            RsUsleepWaitConn(&rsCb->connectTrigSem, RS_CONN_USLEEP_TIME);
+        /* ② epoll_wait(-1) 等待（不持锁） */
+        int nReady = epoll_wait(rsCb->connectEpollFd, events, RS_CONNECT_EPOLL_MAX_EVENTS, -1);
+        if (nReady < 0) {
+            if (errno == EINTR) {
+                continue;
+            }
+            hccp_err("epoll_wait failed, errno:%d", errno);
+            break;
+        }
+
+        /* ③ 处理事件（持 rsCb->mutex 修改 conn->state） */
+        bool needRescan = false;
+        RS_PTHREAD_MUTEX_LOCK(&rsCb->mutex);
+        for (int i = 0; i < nReady; i++) {
+            if (events[i].data.ptr == NULL) {
+                /* connectEventFd */
+                uint64_t val;
+                (void)read(rsCb->connectEventFd, &val, sizeof(val));
+                if (rsCb->connFlag == 0) {
+                    RS_PTHREAD_MUTEX_ULOCK(&rsCb->mutex);
+                    goto exit;
+                }
+                needRescan = true;
+            } else if (events[i].data.ptr == (void *)1) {
+                /* connectTimerFd */
+                RsConnectTimerFdHandle(rsCb);
+            } else {
+                /* conn fd 事件 */
+                RsConnectEpollEventHandle(rsCb, &events[i]);
+            }
+        }
+        /* 延迟回收：本批所有 fd 事件处理完后统一回收 pendingRecycle 的 entry */
+        RsConnectEpollRecyclePending(rsCb);
+        RS_PTHREAD_MUTEX_ULOCK(&rsCb->mutex);
+
+        /* 先处理完本批所有事件，再检查是否需要回①遍历 */
+        if (needRescan) {
+            continue;
         }
     }
-    sem_destroy(&rsCb->connectTrigSem);
-    rsCb->connFlag = RS_CONN_EXIT_FLAG;
-    hccp_info("<SOCKET> QUIT thread_id:%lu, pid:%d", pthread_self(), getpid());
 
+exit:
+    /* 清理：遍历 connectEntryList 逐个 DEL + free */
+    RS_PTHREAD_MUTEX_LOCK(&rsCb->mutex);
+    struct RsConnectEpollEntry *entry = NULL;
+    struct RsConnectEpollEntry *entry2 = NULL;
+    RS_LIST_GET_HEAD_ENTRY(entry, entry2, &rsCb->connectEntryList, list, struct RsConnectEpollEntry);
+    while ((&entry->list) != &rsCb->connectEntryList) {
+        entry2 = list_entry(entry->list.next, struct RsConnectEpollEntry, list);
+        (void)epoll_ctl(rsCb->connectEpollFd, EPOLL_CTL_DEL, entry->fd, NULL);
+        RsListDel(&entry->list);
+        hccp_info("[connect_epoll] cleanup entry, fd:%d, tag:%s", entry->fd, entry->conn->tag);
+        free(entry);
+        entry = entry2;
+    }
+    RS_PTHREAD_MUTEX_ULOCK(&rsCb->mutex);
+
+    (void)close(rsCb->connectEpollFd);
+    (void)close(rsCb->connectEventFd);
+    (void)close(rsCb->connectTimerFd);
+    rsCb->connFlag = RS_CONN_EXIT_FLAG;
+    hccp_info("<SOCKET> connect thread exit, thread_id:%lu", pthread_self());
     return NULL;
 }
 
