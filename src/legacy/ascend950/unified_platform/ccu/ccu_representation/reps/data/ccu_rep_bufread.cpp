@@ -23,7 +23,7 @@ CcuRepBufRead::CcuRepBufRead(const CcuTransport &transport, Memory src, CcuBuffe
     instrCount = 1;
 }
 
-bool CcuRepBufRead::Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
+bool CcuRepBufRead::Translate(CcuInstr *&instr, uint16_t &instrId, [[maybe_unused]] const TransDep &dep)
 {
     this->instrId = instrId;
     translated    = true;
