@@ -199,6 +199,11 @@ HcclResult AivUbMemTransport::BufferPack(Hccl::BinaryStream &binaryStream, std::
 
 HcclResult AivUbMemTransport::RecvMemInfo()
 {
+    if (UNLIKELY(exchangeDataSize_ == 0 || exchangeDataSize_ > Hccl::MAX_TRANSFER_SIZE)) {
+        HCCL_ERROR("[AivUbMemTransport][%s] exchangeDataSize[%u] is invalid, max size[%u]",
+            __func__, exchangeDataSize_, Hccl::MAX_TRANSFER_SIZE);
+        return HCCL_E_PARA;
+    }
     recvData_.resize(exchangeDataSize_);
     EXCEPTION_HANDLE_BEGIN
     socket_->RecvAsync(reinterpret_cast<u8 *>(&recvData_[0]), recvData_.size());
