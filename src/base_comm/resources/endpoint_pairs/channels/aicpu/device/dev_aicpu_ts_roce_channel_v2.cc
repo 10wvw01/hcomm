@@ -32,7 +32,7 @@ std::string DevAicpuTsRoceChannelV2::Describe() const
 }
 
 HcclResult DevAicpuTsRoceChannelV2::Create(const void *blob, u64 blobBytes,
-    const HcommDeviceInfo &deviceInfo, ChannelHandle &outHandle)
+    [[maybe_unused]] const HcommDeviceInfo &deviceInfo, ChannelHandle &outHandle)
 {
     CHK_PTR_NULL(blob);
     CHK_PRT_RET(blobBytes == 0,
