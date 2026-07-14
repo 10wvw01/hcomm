@@ -16,7 +16,7 @@
 #include <iterator>
 #include <algorithm>
 
-#include "hccl_common.h"
+#include "string_util.h"
 
 #include "ccu_comp.h"
 #include "ccu_res_specs.h"
