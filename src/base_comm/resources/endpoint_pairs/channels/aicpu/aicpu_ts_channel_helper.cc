@@ -29,6 +29,7 @@ HcclResult AicpuTsChannelHelper::TryFillCtxList(ChannelHandle *hostChannelHandle
     auto *firstHelper = firstCh->GetAicpuTsHelper();
     CHK_PTR_NULL(firstHelper);
     isCtxMode = (firstHelper->GetCtxPtr() != nullptr);
+    HCCL_INFO("[%s] isCtxMode[%d].", __func__, isCtxMode);
     if (!isCtxMode) {
         return HCCL_SUCCESS;
     }

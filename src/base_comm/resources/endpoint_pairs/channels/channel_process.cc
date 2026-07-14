@@ -234,7 +234,7 @@ HcclResult ChannelProcess::GetChannelsInfo(const ChannelHandle *channelList, uin
             HCCL_RUN_WARNING("[%s] FAILED, channel idx[%u], status[%d]", __func__, i, statusList[i]);
         }
     }
-    HCCL_INFO("[%s] SUCCESS.", __func__);
+    HCCL_DEBUG("[%s] SUCCESS.", __func__);
     return HCCL_SUCCESS;
 }
 
@@ -604,6 +604,8 @@ HcclResult ChannelProcess::PrepareUserChannels(ChannelHandle* targetChannels, Ch
     CHK_PTR_NULL(userChannels);
     CHK_PRT_RET((channelNum == 0), HCCL_ERROR("[%s]Invalid channelNum, channelNum[%u]", __func__, channelNum), HCCL_E_PARA);
 
+    HCCL_INFO("[%s] engine[%s], channelNum[%u].", __func__,
+        GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), channelNum);
     if (engine == COMM_ENGINE_AICPU || engine == COMM_ENGINE_AICPU_TS) {
         CHK_RET(AicpuTsChannelHelper::PreAllocChannels(targetChannels, userChannels, channelDescs, channelNum));
     } else if (engine == COMM_ENGINE_AIV) {
