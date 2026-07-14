@@ -398,24 +398,29 @@ HcclResult ThreadMgr::HcclThreadAcquireWithStream(CommEngine engine,
 {
     CHK_PTR_NULL(thread);
 
-    if (mainThread_.find(stream) != mainThread_.end()) {
-        if (mainThread_[stream]->GetNotifyNum() < notifyNum) {
-            u32 supplementNotifyNum = notifyNum - mainThread_[stream]->GetNotifyNum();
-            CHK_RET(mainThread_[stream]->SupplementNotify(supplementNotifyNum));
+    std::lock_guard<std::mutex> lock(mainThreadMutex_);
+    auto iter = mainThread_.find(stream);
+    if (iter != mainThread_.end()) {
+        if (iter->second->GetNotifyNum() < notifyNum) {
+            u32 supplementNotifyNum = notifyNum - iter->second->GetNotifyNum();
+            CHK_RET(CheckNotifyNum(engine, 1, supplementNotifyNum));
+            CHK_RET(iter->second->SupplementNotify(supplementNotifyNum));
+            usedNotifyNum_ += supplementNotifyNum;
         }
-        *thread = reinterpret_cast<ThreadHandle>(mainThread_[stream].get());
+        *thread = reinterpret_cast<ThreadHandle>(iter->second.get());
         return HCCL_SUCCESS;
     }
 
     NotifyLoadType notifyLoadType;
     CHK_RET(CommHostEngineToNotifyLoadType(engine, notifyLoadType));
+    CHK_RET(CheckNotifyNum(engine, 1, notifyNum));
     std::shared_ptr<CpuTsThread> handle;
     EXCEPTION_CATCH(handle = std::make_shared<CpuTsThread>(stream, notifyNum, notifyLoadType), return HCCL_E_PTR);
     CHK_RET(handle->Init());
     handle->SetIsMaster(true);
+    usedNotifyNum_ += notifyNum;
 
     // 返回第一个句柄
-    std::lock_guard<std::mutex> lock(mainThreadMutex_);
     mainThread_.emplace(stream, std::move(handle));
     *thread = reinterpret_cast<ThreadHandle>(mainThread_[stream].get());
     std::lock_guard<std::mutex> threadhandleToThreadMtx(threadhandleToThreadMutex_);
