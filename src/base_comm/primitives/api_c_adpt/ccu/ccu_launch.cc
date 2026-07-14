@@ -123,18 +123,18 @@ CcuResult HcommCcuInsQueryResDesc(CcuInsHandle ccuInsHandle, HcommCcuResDescHand
 
     auto &resRepo = resPack->GetCcuResRepo();
     // 把每项对应写入 resDesc（用 ResType 作为 SetResNum 的索引）
-    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, ResType::LOOP, SumResNum(resRepo.blockLoopEngine[dieId])));
-    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, ResType::MS, SumResNum(resRepo.blockMs[dieId])));
-    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, ResType::CKE, SumResNum(resRepo.blockCke[dieId])));
-    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, ResType::XN, SumResNum(resRepo.continuousXn[dieId])));
-    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, ResType::GSA, SumResNum(resRepo.gsa[dieId])));
+    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::LOOP, SumResNum(resRepo.blockLoopEngine[dieId])));
+    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::MS, SumResNum(resRepo.blockMs[dieId])));
+    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::CKE, SumResNum(resRepo.blockCke[dieId])));
+    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::XN, SumResNum(resRepo.continuousXn[dieId])));
+    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::GSA, SumResNum(resRepo.gsa[dieId])));
     if (dieId < resRepo.mission.mission.size()) {
-        CCU_CHK_RET(resDescMgr.SetResNum(resDesc, ResType::MISSION, SumResNum(resRepo.mission.mission[dieId])));
+        CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::MISSION, SumResNum(resRepo.mission.mission[dieId])));
     } else {
-        CCU_CHK_RET(resDescMgr.SetResNum(resDesc, ResType::MISSION, 0));
+        CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::MISSION, 0));
     }
     // INS 当前无对应占用资源项，写 0
-    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, ResType::INS, 0));
+    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::INS, 0));
 
     return CcuResult::CCU_SUCCESS;
 }
