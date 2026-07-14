@@ -9,7 +9,9 @@
 # -----------------------------------------------------------------------------------------------------------
 add_subdirectory(phy_topo)
 add_subdirectory(phy_topo_builder)
-add_subdirectory(rank_graph)
+# The rank_graph and net_instance UTs have been migrated to test/ut/framework/next.
+# Avoid running the duplicated legacy test cases and let coverage be collected from the migrated UT target.
+# add_subdirectory(rank_graph)
 add_subdirectory(rank_graph_builder)
 add_subdirectory(rank_table_info)
 add_subdirectory(topo_info)
