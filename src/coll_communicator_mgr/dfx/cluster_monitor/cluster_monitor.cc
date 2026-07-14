@@ -172,7 +172,12 @@ HcclResult ClusterMonitor::GetSocketDescFromRankInfo(HcclComm comm, uint32_t rem
     }
     // socket建链需要心跳专用的tag，用来区分业务的socket以及心跳的sockt
     std::string tag = FormatConnTag(socketDesc.role, std::make_pair(myRankUID_, remoteUID));
-    errno_t ret = memcpy_s(socketDesc.tag, sizeof(socketDesc.tag), tag.c_str(), tag.size());
+    const size_t tagSizeWithTerminator = tag.size() + 1;
+    CHK_PRT_RET(tagSizeWithTerminator > sizeof(socketDesc.tag),
+        HCCL_ERROR("[%s] socket tag length[%zu] exceeds max length[%zu]", __func__, tagSizeWithTerminator,
+            sizeof(socketDesc.tag)),
+        HCCL_E_PARA);
+    errno_t ret = memcpy_s(socketDesc.tag, sizeof(socketDesc.tag), tag.c_str(), tagSizeWithTerminator);
     CHK_PRT_RET((ret != EOK),
         HCCL_ERROR("[%s] memcpy_s failed, errno:%d, error:%s", __func__, errno, strerror(errno)), HCCL_E_SYSCALL);
     socketDesc.localEndpoint = links[0].srcEndpointDesc;

@@ -755,7 +755,7 @@ TEST_F(ClusterMonitorTest, Ut_InsertClusterMonitorCtx_When_NewConn_Expect_Insert
     socketDesc.remoteEndpoint.commAddr.addr = remoteAddr;
     socketDesc.remoteEndpoint.commAddr.type = CommAddrType::COMM_ADDR_TYPE_IP_V4;
     std::string tag = "test_tag";
-    memcpy_s(socketDesc.tag, sizeof(socketDesc.tag), tag.c_str(), tag.size());
+    memcpy_s(socketDesc.tag, sizeof(socketDesc.tag), tag.c_str(), tag.size() + 1);
 
     ClusterMonitorSocketCtx ctx(socketDesc, true);
     needConnectRank.insert(std::make_pair(remoteUid, ctx));
@@ -825,6 +825,49 @@ static InsertTestCtx CreateHcclCommForInsertTest()
     ctx.hcclCommPtr->collComm_ = std::move(collComm);
 
     return ctx;
+}
+
+static CommLink g_clusterMonitorTestLink;
+
+static HcclResult GetLinksSuccessStub(HcclComm, uint32_t, uint32_t, uint32_t, CommLink **links, uint32_t *linkNum)
+{
+    *links = &g_clusterMonitorTestLink;
+    *linkNum = 1;
+    return HCCL_SUCCESS;
+}
+
+TEST_F(ClusterMonitorTest, Ut_GetSocketDescFromRankInfo_When_NormalInput_Expect_TagEndsWithNull)
+{
+    auto ctx = CreateHcclCommForInsertTest();
+    ASSERT_NE(ctx.hcclCommPtr, nullptr);
+    HcclComm comm = static_cast<HcclComm>(ctx.hcclCommPtr.get());
+
+    std::string myNetInstId = "myInstance";
+    ClusterUIDCxt myUidCtx(myNetInstId, 1);
+    ClusterUIDType myUid = g_monitor.FormatUID(myUidCtx);
+    g_monitor.myRankUID_ = myUid;
+
+    std::string remoteNetInstId = "remoteInstance";
+    ClusterUIDCxt remoteUidCtx(remoteNetInstId, 0);
+    ClusterUIDType remoteUid = g_monitor.FormatUID(remoteUidCtx);
+    SocketDesc socketDesc{};
+
+    ASSERT_EQ(CommLinkInit(&g_clusterMonitorTestLink, 1), HCCL_SUCCESS);
+    g_clusterMonitorTestLink.srcEndpointDesc.loc.locType = EndpointLocType::ENDPOINT_LOC_TYPE_DEVICE;
+    g_clusterMonitorTestLink.dstEndpointDesc.loc.locType = EndpointLocType::ENDPOINT_LOC_TYPE_DEVICE;
+    g_clusterMonitorTestLink.srcEndpointDesc.commAddr.type = CommAddrType::COMM_ADDR_TYPE_IP_V4;
+    g_clusterMonitorTestLink.dstEndpointDesc.commAddr.type = CommAddrType::COMM_ADDR_TYPE_IP_V4;
+    ASSERT_EQ(inet_pton(AF_INET, "127.0.0.1", &g_clusterMonitorTestLink.srcEndpointDesc.commAddr.addr), 1);
+    ASSERT_EQ(inet_pton(AF_INET, "192.168.0.1", &g_clusterMonitorTestLink.dstEndpointDesc.commAddr.addr), 1);
+    MOCKER(HcclRankGraphGetLinks).stubs().will(invoke(GetLinksSuccessStub));
+
+    HcclResult result = g_monitor.GetSocketDescFromRankInfo(comm, 0, 0, remoteUid, socketDesc);
+
+    ASSERT_EQ(result, HCCL_SUCCESS);
+    std::string expectedTag = g_monitor.FormatConnTag(socketDesc.role, std::make_pair(myUid, remoteUid));
+    ASSERT_LT(expectedTag.size(), sizeof(socketDesc.tag));
+    EXPECT_EQ(std::string(socketDesc.tag), expectedTag);
+    EXPECT_EQ(socketDesc.tag[expectedTag.size()], '\0');
 }
 
 TEST_F(ClusterMonitorTest, Ut_InsertClusterMonitorCtx_When_GetLinksFailed_Expect_WarningAndSuccess)
