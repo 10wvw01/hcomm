@@ -28,23 +28,19 @@
 #include "rs_common_inner.h"
 #include "rs_inner.h"
 #include "rs_rdma_inner.h"
-#include "rs_drv_rdma.h"
 #include "rs_nda.h"
 #include "rs_epoll.h"
 #include "rs_tls.h"
 #include "ssl_adp.h"
 #include "rs_socket.h"
 #include "dl_ibverbs_function.h"
-#include "dl_nda_function.h"
 #include "dl_hal_function.h"
 #include "rs_drv_rdma.h"
 #include "file_opt.h"
 #ifdef CONFIG_TLV
-#include "hccp_tlv.h"
 #include "rs_tlv.h"
 #endif
 #include "ra_rs_ctx.h"
-#include "rs_ccu.h"
 #include "rs_ctx.h"
 #include "rs_esched.h"
 #include "dl_net_function.h"
@@ -293,6 +289,7 @@ STATIC int RsInitRscbCfg(struct rs_cb *rscb)
     if (RsIsUdmaSupported() || RsIsRdmaSupported()) {
         ret = RsGetChipProtocol(rscb->chipId, rscb->hccpMode, &rscb->protocol, rscb->logicId);
         CHK_PRT_RETURN(ret != 0, hccp_err("rs_get_chip_protocol failed, ret[%d]", ret), ret);
+        // make sure RsRoceGetApiVersion and RsNetGetApiVersion are valid
         ret = RsCtxApiInit(rscb->hccpMode, rscb->protocol);
         CHK_PRT_RETURN(ret != 0, hccp_err("rs_ctx_api_init failed, ret[%d]", ret), ret);
         ret = RsEschedInit(rscb);

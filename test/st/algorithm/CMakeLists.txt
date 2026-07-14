@@ -65,6 +65,8 @@ set(HCOMM_PUBLIC_INCLUDE_LIST
     ${HCOMM_CODE_ROOT}/pub_inc/hccl
     ${HCOMM_CODE_ROOT}/pkg_inc
     ${HCOMM_CODE_ROOT}/pkg_inc/hccl
+    ${HCOMM_CODE_ROOT}/pkg_inc/legacy
+    ${HCOMM_CODE_ROOT}/pkg_inc/legacy/hccl
     ${HCOMM_DIR}/src/legacy/ascend910/common/error_manager
 )
 
@@ -164,7 +166,7 @@ set(HCOMM_FRAMEWORK_INCLUDE_LIST
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/dfx/taskException
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/dfx/taskException/aicpu
     ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/dfx/taskException/host
-    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/rank_graphs
+    ${HCOMM_CODE_ROOT}/src/coll_communicator_mgr/rank_graph
     ${HCOMM_CODE_FRAMEWORK}/device/framework
     ${HCOMM_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels/slaves
     ${HCOMM_CODE_ROOT}/src/base_comm/resources/endpoint_pairs
