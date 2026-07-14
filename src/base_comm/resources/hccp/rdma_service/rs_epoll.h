@@ -32,6 +32,7 @@
 #define RS_CONN_USLEEP_TIME 200000
 #define RS_PROMOTE_CONN_USLEEP_TIME 5000
 #define RS_EPOLL_EVENT      64
+#define RS_CONNECT_EPOLL_MAX_EVENTS 64  /* connect 线程 epoll 最大事件数 */
 
 int RsEpollConnectHandleInit(struct rs_cb *rscb);
 int RsEpollCtl(int epollfd, int op, int fd, unsigned int state);
