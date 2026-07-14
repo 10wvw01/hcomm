@@ -11,6 +11,8 @@
 #include "roce_transport_lite_impl.h"
 #include "binary_stream.h"
 #include "log.h"
+#include "profiling_handler_lite.h"
+#include "sal.h"
 
 namespace Hccl {
 
@@ -297,13 +299,24 @@ void RoceTransportLiteImpl::Read(const RmaBufferLite &loc, const Buffer &rmt, co
 {
     u64 dbAddr = 0;
     u64 dbValue = 0;
+    // 获取Profiling任务ID
+    auto taskId = stream.GetRtsq()->GetTaskId();
+
+    // 获取本端和远端Buffer切片
+    auto locRmaBufSliceLite = GetRmaBufSlicelite(loc);
+    auto rmtRmaBufSliceLite = GetRmtRmaBufSliceLite(rmt);
 
     // Post Wqe && return dbValue
-    connVec_[0]->Read(
-        GetRmaBufSlicelite(loc), GetRmtRmaBufSliceLite(rmt), dbAddr, dbValue);
+    connVec_[0]->Read(locRmaBufSliceLite, rmtRmaBufSliceLite, dbAddr, dbValue);
 
     // Ring Doorbell
     BuildRdmaDbSendTask(stream, dbAddr, dbValue);
+
+    // 上报Profiling任务
+    ProfilingProcess(
+        reinterpret_cast<const void *>(locRmaBufSliceLite.GetAddr()),
+        reinterpret_cast<const void *>(rmtRmaBufSliceLite.GetAddr()), locRmaBufSliceLite.GetSize(), stream,
+        DmaOp::HCCL_DMA_READ, taskId);
 
     // Poll Cq
     std::vector<int32_t> errList = {};
@@ -314,49 +327,83 @@ void RoceTransportLiteImpl::Write(const RmaBufferLite &loc, const Buffer &rmt, c
 {
     u64 dbAddr = 0;
     u64 dbValue = 0;
+    // 获取Profiling任务ID
+    auto taskId = stream.GetRtsq()->GetTaskId();
+
+    // 获取本端和远端Buffer切片
+    auto locRmaBufSliceLite = GetRmaBufSlicelite(loc);
+    auto rmtRmaBufSliceLite = GetRmtRmaBufSliceLite(rmt);
 
     // Post Wqe && return dbValue
-    connVec_[0]->Write(
-        GetRmaBufSlicelite(loc), GetRmtRmaBufSliceLite(rmt), dbAddr, dbValue);
+    connVec_[0]->Write(locRmaBufSliceLite, rmtRmaBufSliceLite, dbAddr, dbValue);
 
     // Ring Doorbell
     BuildRdmaDbSendTask(stream, dbAddr, dbValue);
 
-    // 临时Poll Cq
-    std::vector<int32_t> errList = {};
-    connVec_[0]->PollCq(1, 5, errList, dbAddr, dbValue);
-}
-
-void RoceTransportLiteImpl::WriteReduce(const RmaBufferLite &loc, const Buffer &rmt, const ReduceIn &reduceIn, const StreamLite &stream)
-{
-    u64 dbAddr = 0;
-    u64 dbValue = 0;
-
-    // Post Wqe && return dbValue
-    connVec_[0]->WriteReduce(
-        GetRmaBufSlicelite(loc), GetRmtRmaBufSliceLite(rmt), reduceIn.dataType, reduceIn.reduceOp, dbAddr, dbValue);
-
-    // Ring Doorbell
-    BuildRdmaDbSendTask(stream, dbAddr, dbValue);
+    // 上报Profiling任务
+    ProfilingProcess(
+        reinterpret_cast<const void *>(locRmaBufSliceLite.GetAddr()),
+        reinterpret_cast<const void *>(rmtRmaBufSliceLite.GetAddr()), locRmaBufSliceLite.GetSize(), stream,
+        DmaOp::HCCL_DMA_WRITE, taskId);
 
     // Poll Cq
     std::vector<int32_t> errList = {};
     connVec_[0]->PollCq(1, 5, errList, dbAddr, dbValue);
 }
 
-void RoceTransportLiteImpl::WriteWithNotify(const RmaBufferLite &loc, const Buffer &rmt, const WithNotifyIn &withNotify, const StreamLite &stream)
+void RoceTransportLiteImpl::WriteReduce(const RmaBufferLite &loc, const Buffer &rmt, const ReduceIn &reduceIn,
+                                        const StreamLite &stream)
+{
+    u64 dbAddr = 0;
+    u64 dbValue = 0;
+    auto taskId = stream.GetRtsq()->GetTaskId();
+
+    auto locRmaBufSliceLite = GetRmaBufSlicelite(loc);
+    auto rmtRmaBufSliceLite = GetRmtRmaBufSliceLite(rmt);
+
+    // Post Wqe && return dbValue
+    connVec_[0]->WriteReduce(
+        locRmaBufSliceLite, rmtRmaBufSliceLite, reduceIn.dataType, reduceIn.reduceOp, dbAddr, dbValue);
+
+    // Ring Doorbell
+    BuildRdmaDbSendTask(stream, dbAddr, dbValue);
+
+    // 上报Profiling任务
+    ReduceProfilingProcess(
+        reinterpret_cast<const void *>(locRmaBufSliceLite.GetAddr()),
+        reinterpret_cast<const void *>(rmtRmaBufSliceLite.GetAddr()), locRmaBufSliceLite.GetSize(), reduceIn, stream,
+        taskId);
+
+    // Poll Cq
+    std::vector<int32_t> errList = {};
+    connVec_[0]->PollCq(1, 5, errList, dbAddr, dbValue);
+}
+
+void RoceTransportLiteImpl::WriteWithNotify(const RmaBufferLite &loc, const Buffer &rmt,
+                                            const WithNotifyIn &withNotify, const StreamLite &stream)
 {
     u64 dbAddr = 0;
     u64 dbValue = 0;
     u32 notifyIdx = withNotify.index_;
+    auto taskId = stream.GetRtsq()->GetTaskId();
+
+    auto locRmaBufSliceLite = GetRmaBufSlicelite(loc);
+    auto rmtRmaBufSliceLite = GetRmtRmaBufSliceLite(rmt);
+    auto locNotifySliceLite = GetNotifySlicelite(notifyIdx);
+    auto rmtNotifySliceLite = GetRmtNotifySliceLite(notifyIdx);
 
     // Post Wqe && return dbValue
-    connVec_[0]->WriteWithNotify(
-        GetRmaBufSlicelite(loc), GetRmtRmaBufSliceLite(rmt),
-        GetNotifySlicelite(notifyIdx), GetRmtNotifySliceLite(notifyIdx), dbAddr, dbValue);
+    connVec_[0]->WriteWithNotify(locRmaBufSliceLite, rmtRmaBufSliceLite, locNotifySliceLite, rmtNotifySliceLite,
+                                 dbAddr, dbValue);
 
     // Ring Doorbell
     BuildRdmaDbSendTask(stream, dbAddr, dbValue);
+
+    // 上报Profiling任务
+    WriteWithNotifyProfilingProcess(
+        reinterpret_cast<const void *>(locRmaBufSliceLite.GetAddr()),
+        reinterpret_cast<const void *>(rmtRmaBufSliceLite.GetAddr()), locRmaBufSliceLite.GetSize(), stream, taskId,
+        rmtNotifySliceLite.GetNotifyId());
 
     // Poll Cq
     std::vector<int32_t> errList = {};
@@ -364,20 +411,30 @@ void RoceTransportLiteImpl::WriteWithNotify(const RmaBufferLite &loc, const Buff
 }
 
 void RoceTransportLiteImpl::WriteReduceWithNotify(const RmaBufferLite &loc, const Buffer &rmt, const ReduceIn &reduceIn,
-                                       const WithNotifyIn &withNotify, const StreamLite &stream)
+                                                   const WithNotifyIn &withNotify, const StreamLite &stream)
 {
     u64 dbAddr = 0;
     u64 dbValue = 0;
     u32 notifyIdx = withNotify.index_;
+    auto taskId = stream.GetRtsq()->GetTaskId();
+
+    auto locRmaBufSliceLite = GetRmaBufSlicelite(loc);
+    auto rmtRmaBufSliceLite = GetRmtRmaBufSliceLite(rmt);
+    auto locNotifySliceLite = GetNotifySlicelite(notifyIdx);
+    auto rmtNotifySliceLite = GetRmtNotifySliceLite(notifyIdx);
 
     // Post Wqe && return dbValue
-    connVec_[0]->WriteReduceWithNotify(
-        GetRmaBufSlicelite(loc), GetRmtRmaBufSliceLite(rmt),
-        GetNotifySlicelite(notifyIdx), GetRmtNotifySliceLite(notifyIdx), 
-        reduceIn.dataType, reduceIn.reduceOp, dbAddr, dbValue);
+    connVec_[0]->WriteReduceWithNotify(locRmaBufSliceLite, rmtRmaBufSliceLite, locNotifySliceLite,
+                                       rmtNotifySliceLite, reduceIn.dataType, reduceIn.reduceOp, dbAddr, dbValue);
 
     // Ring Doorbell
     BuildRdmaDbSendTask(stream, dbAddr, dbValue);
+
+    // 上报Profiling任务
+    WriteReduceWithNotifyProfilingProcess(
+        reinterpret_cast<const void *>(locRmaBufSliceLite.GetAddr()),
+        reinterpret_cast<const void *>(rmtRmaBufSliceLite.GetAddr()), locRmaBufSliceLite.GetSize(), reduceIn, stream,
+        taskId, rmtNotifySliceLite.GetNotifyId());
 
     // Poll Cq
     std::vector<int32_t> errList = {};
@@ -395,20 +452,30 @@ void RoceTransportLiteImpl::Post(u32 index, const StreamLite &stream)
 {
     u64 dbAddr = 0;
     u64 dbValue = 0;
+    auto taskId = stream.GetRtsq()->GetTaskId();
+
+    auto locNotifySliceLite = GetNotifySlicelite(index);
+    auto rmtNotifySliceLite = GetRmtNotifySliceLite(index);
 
     // Post Wqe && return dbValue
-    connVec_[0]->Write(
-        GetNotifySlicelite(index), GetRmtNotifySliceLite(index), dbAddr, dbValue);
+    connVec_[0]->Write(locNotifySliceLite, rmtNotifySliceLite, dbAddr, dbValue);
 
     // Ring Doorbell
     BuildRdmaDbSendTask(stream, dbAddr, dbValue);
 
-    // 临时Poll Cq
+    // 上报Profiling任务
+    NotifyRecordProfilingProcess(
+        reinterpret_cast<const void *>(locNotifySliceLite.GetAddr()),
+        reinterpret_cast<const void *>(rmtNotifySliceLite.GetAddr()), locNotifySliceLite.GetSize(), stream, taskId,
+        rmtNotifySliceLite.GetNotifyId());
+
+    // Poll Cq
     std::vector<int32_t> errList = {};
     connVec_[0]->PollCq(1, 5, errList, dbAddr, dbValue);
 }
 
-HcclResult RoceTransportLiteImpl::PollCq(int32_t numEntries, int32_t timeOut, std::vector<int32_t> &errList, const StreamLite &stream)
+HcclResult RoceTransportLiteImpl::PollCq(
+    int32_t numEntries, int32_t timeOut, std::vector<int32_t> &errList, const StreamLite &stream)
 {
     u64 dbAddr = 0;
     u64 cqDbValue = 0;
@@ -422,8 +489,12 @@ HcclResult RoceTransportLiteImpl::PollCq(int32_t numEntries, int32_t timeOut, st
 
 void RoceTransportLiteImpl::WaitWithTimeout(u32 index, const StreamLite &stream, u32 timeout)
 {
+    auto taskId = stream.GetRtsq()->GetTaskId();
     auto notifyId = localNotifies_[index]->GetId();
     BuildNotifyWaitTask(notifyId, stream, timeout);
+
+    // 上报Profiling任务
+    NotifyWaitProfilingProcess(notifyId, stream, taskId);
 }
 
 // 下发Rtsq sqe, 敲DB
@@ -441,4 +512,202 @@ void RoceTransportLiteImpl::BuildNotifyWaitTask(u32 notifyId, const StreamLite &
     stream.GetRtsq()->LaunchTask();
     HCCL_INFO("[RoceTransportLiteImpl::%s] Rtsq NotifyWait Sqe LaunchTask Immediately. ", __func__);
 }
+
+void RoceTransportLiteImpl::ProfilingProcess(const void *src, const void *dst, u64 size, const StreamLite &stream,
+                                             DmaOp dmaOp, u32 taskId)
+{
+    // 未开启任务上报时直接返回
+    if (!IsReportTask()) {
+        return;
+    }
+
+    // 填充RDMA任务信息
+    TaskParam taskParam{};
+    taskParam.taskType                 = TaskParamType::TASK_RDMA;
+    taskParam.beginTime                = ProfGetCurCpuTimestamp();
+    taskParam.taskPara.DMA.src         = src;
+    taskParam.taskPara.DMA.dst         = dst;
+    taskParam.taskPara.DMA.size        = size;
+    taskParam.taskPara.DMA.notifyID    = INVALID_VALUE_NOTIFYID;
+    taskParam.taskPara.DMA.notifyValue = 0xffffffff;
+    taskParam.taskPara.DMA.linkType    = DfxLinkType::ROCE;
+    taskParam.taskPara.DMA.dmaOp       = dmaOp;
+
+    HCCL_INFO("[RoceTransportLiteImpl::%s][ProfilingTaskParam] sqId[%u], taskId[%u], taskType[%s], "
+              "beginTime[%llu], src[%p], dst[%p], size[%zu], notifyId[%llu], notifyValue[%u], linkType[%s], "
+              "dmaOp[%s]",
+              __func__, stream.GetSqId(), taskId, taskParam.taskType.Describe().c_str(), taskParam.beginTime,
+              taskParam.taskPara.DMA.src, taskParam.taskPara.DMA.dst, taskParam.taskPara.DMA.size,
+              taskParam.taskPara.DMA.notifyID, taskParam.taskPara.DMA.notifyValue,
+              taskParam.taskPara.DMA.linkType.Describe().c_str(), taskParam.taskPara.DMA.dmaOp.Describe().c_str());
+
+    // 保存任务信息
+    newCallback_(stream.GetSqId(), taskId, taskParam, reinterpret_cast<u64>(this));
+}
+
+void RoceTransportLiteImpl::ReduceProfilingProcess(const void *src, const void *dst, u64 size,
+                                                   const ReduceIn &reduceIn, const StreamLite &stream, u32 taskId)
+{
+    // 未开启任务上报时直接返回
+    if (!IsReportTask()) {
+        return;
+    }
+
+    // 填充Reduce任务信息
+    TaskParam taskParam{};
+    taskParam.taskType                       = TaskParamType::TASK_REDUCE_INLINE;
+    taskParam.beginTime                      = ProfGetCurCpuTimestamp();
+    taskParam.taskPara.Reduce.src            = src;
+    taskParam.taskPara.Reduce.dst            = dst;
+    taskParam.taskPara.Reduce.size           = size;
+    taskParam.taskPara.Reduce.notifyID       = INVALID_VALUE_NOTIFYID;
+    taskParam.taskPara.Reduce.notifyValue    = 0xffffffff;
+    taskParam.taskPara.Reduce.linkType       = DfxLinkType::ROCE;
+    taskParam.taskPara.Reduce.reduceOp       = ConvertReduceOpToHcclReduceOp(reduceIn.reduceOp);
+    taskParam.taskPara.Reduce.dataType       = DataTypeToHcclDataType(reduceIn.dataType);
+
+    HCCL_INFO("[RoceTransportLiteImpl::%s][ProfilingTaskParam] sqId[%u], taskId[%u], taskType[%s], "
+              "beginTime[%llu], src[%p], dst[%p], size[%zu], notifyId[%llu], notifyValue[%u], linkType[%s], "
+              "dataType[%d], reduceOp[%d]",
+              __func__, stream.GetSqId(), taskId, taskParam.taskType.Describe().c_str(), taskParam.beginTime,
+              taskParam.taskPara.Reduce.src, taskParam.taskPara.Reduce.dst, taskParam.taskPara.Reduce.size,
+              taskParam.taskPara.Reduce.notifyID, taskParam.taskPara.Reduce.notifyValue,
+              taskParam.taskPara.Reduce.linkType.Describe().c_str(),
+              static_cast<int>(taskParam.taskPara.Reduce.dataType),
+              static_cast<int>(taskParam.taskPara.Reduce.reduceOp));
+
+    // 保存任务信息
+    newCallback_(stream.GetSqId(), taskId, taskParam, reinterpret_cast<u64>(this));
+}
+
+void RoceTransportLiteImpl::WriteWithNotifyProfilingProcess(const void *src, const void *dst, u64 size,
+                                                            const StreamLite &stream, u32 taskId, u64 notifyId)
+{
+    // 未开启任务上报时直接返回
+    if (!IsReportTask()) {
+        return;
+    }
+
+    // 填充WriteWithNotify任务信息
+    TaskParam taskParam{};
+    taskParam.taskType                 = TaskParamType::TASK_WRITE_WITH_NOTIFY;
+    taskParam.beginTime                = ProfGetCurCpuTimestamp();
+    taskParam.taskPara.DMA.src         = src;
+    taskParam.taskPara.DMA.dst         = dst;
+    taskParam.taskPara.DMA.size        = size;
+    taskParam.taskPara.DMA.notifyID    = notifyId;
+    taskParam.taskPara.DMA.notifyValue = 1;
+    taskParam.taskPara.DMA.linkType    = DfxLinkType::ROCE;
+    taskParam.taskPara.DMA.dmaOp       = DmaOp::HCCL_DMA_WRITE;
+
+    HCCL_INFO("[RoceTransportLiteImpl::%s][ProfilingTaskParam] sqId[%u], taskId[%u], taskType[%s], "
+              "beginTime[%llu], src[%p], dst[%p], size[%zu], notifyId[%llu], notifyValue[%u], linkType[%s], "
+              "dmaOp[%s]",
+              __func__, stream.GetSqId(), taskId, taskParam.taskType.Describe().c_str(), taskParam.beginTime,
+              taskParam.taskPara.DMA.src, taskParam.taskPara.DMA.dst, taskParam.taskPara.DMA.size,
+              taskParam.taskPara.DMA.notifyID, taskParam.taskPara.DMA.notifyValue,
+              taskParam.taskPara.DMA.linkType.Describe().c_str(), taskParam.taskPara.DMA.dmaOp.Describe().c_str());
+
+    // 保存任务信息
+    newCallback_(stream.GetSqId(), taskId, taskParam, reinterpret_cast<u64>(this));
+}
+
+void RoceTransportLiteImpl::WriteReduceWithNotifyProfilingProcess(const void *src, const void *dst, u64 size,
+                                                                  const ReduceIn &reduceIn,
+                                                                  const StreamLite &stream, u32 taskId,
+                                                                  u64 notifyId)
+{
+    // 未开启任务上报时直接返回
+    if (!IsReportTask()) {
+        return;
+    }
+
+    // 填充WriteReduceWithNotify任务信息
+    TaskParam taskParam{};
+    taskParam.taskType                       = TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY;
+    taskParam.beginTime                      = ProfGetCurCpuTimestamp();
+    taskParam.taskPara.Reduce.src            = src;
+    taskParam.taskPara.Reduce.dst            = dst;
+    taskParam.taskPara.Reduce.size           = size;
+    taskParam.taskPara.Reduce.notifyID       = notifyId;
+    taskParam.taskPara.Reduce.notifyValue    = 1;
+    taskParam.taskPara.Reduce.linkType       = DfxLinkType::ROCE;
+    taskParam.taskPara.Reduce.reduceOp       = ConvertReduceOpToHcclReduceOp(reduceIn.reduceOp);
+    taskParam.taskPara.Reduce.dataType       = DataTypeToHcclDataType(reduceIn.dataType);
+
+    HCCL_INFO("[RoceTransportLiteImpl::%s][ProfilingTaskParam] sqId[%u], taskId[%u], taskType[%s], "
+              "beginTime[%llu], src[%p], dst[%p], size[%zu], notifyId[%llu], notifyValue[%u], linkType[%s], "
+              "dataType[%d], reduceOp[%d]",
+              __func__, stream.GetSqId(), taskId, taskParam.taskType.Describe().c_str(), taskParam.beginTime,
+              taskParam.taskPara.Reduce.src, taskParam.taskPara.Reduce.dst, taskParam.taskPara.Reduce.size,
+              taskParam.taskPara.Reduce.notifyID, taskParam.taskPara.Reduce.notifyValue,
+              taskParam.taskPara.Reduce.linkType.Describe().c_str(),
+              static_cast<int>(taskParam.taskPara.Reduce.dataType),
+              static_cast<int>(taskParam.taskPara.Reduce.reduceOp));
+
+    // 保存任务信息
+    newCallback_(stream.GetSqId(), taskId, taskParam, reinterpret_cast<u64>(this));
+}
+
+void RoceTransportLiteImpl::NotifyRecordProfilingProcess(const void *src, const void *dst, u64 size,
+                                                         const StreamLite &stream, u32 taskId, u64 notifyId)
+{
+    // 未开启任务上报时直接返回
+    if (!IsReportTask()) {
+        return;
+    }
+
+    // 填充Post任务信息
+    TaskParam taskParam{};
+    taskParam.taskType                 = TaskParamType::TASK_RDMA;
+    taskParam.beginTime                = ProfGetCurCpuTimestamp();
+    taskParam.taskPara.DMA.src         = src;
+    taskParam.taskPara.DMA.dst         = dst;
+    taskParam.taskPara.DMA.size        = size;
+    taskParam.taskPara.DMA.notifyID    = notifyId;
+    taskParam.taskPara.DMA.notifyValue = 1;
+    taskParam.taskPara.DMA.linkType    = DfxLinkType::ROCE;
+    taskParam.taskPara.DMA.dmaOp       = DmaOp::HCCL_DMA_WRITE;
+
+    HCCL_INFO("[RoceTransportLiteImpl::%s][ProfilingTaskParam] sqId[%u], taskId[%u], taskType[%s], "
+              "beginTime[%llu], src[%p], dst[%p], size[%zu], notifyId[%llu], notifyValue[%u], linkType[%s], "
+              "dmaOp[%s]",
+              __func__, stream.GetSqId(), taskId, taskParam.taskType.Describe().c_str(), taskParam.beginTime,
+              taskParam.taskPara.DMA.src, taskParam.taskPara.DMA.dst, taskParam.taskPara.DMA.size,
+              taskParam.taskPara.DMA.notifyID, taskParam.taskPara.DMA.notifyValue,
+              taskParam.taskPara.DMA.linkType.Describe().c_str(), taskParam.taskPara.DMA.dmaOp.Describe().c_str());
+
+    // 保存任务信息
+    newCallback_(stream.GetSqId(), taskId, taskParam, reinterpret_cast<u64>(this));
+}
+
+void RoceTransportLiteImpl::NotifyWaitProfilingProcess(u64 notifyId, const StreamLite &stream, u32 taskId)
+{
+    // 未开启任务上报时直接返回
+    if (!IsReportTask()) {
+        return;
+    }
+
+    // 填充Wait任务信息
+    TaskParam taskParam{};
+    taskParam.taskType                 = TaskParamType::TASK_NOTIFY_WAIT;
+    taskParam.beginTime                = ProfGetCurCpuTimestamp();
+    taskParam.taskPara.Notify.notifyID = notifyId;
+    taskParam.taskPara.Notify.value    = 1;
+
+    HCCL_INFO("[RoceTransportLiteImpl::%s][ProfilingTaskParam] sqId[%u], taskId[%u], taskType[%s], "
+              "beginTime[%llu], notifyId[%llu], notifyValue[%u]",
+              __func__, stream.GetSqId(), taskId, taskParam.taskType.Describe().c_str(), taskParam.beginTime,
+              taskParam.taskPara.Notify.notifyID, taskParam.taskPara.Notify.value);
+
+    // 保存任务信息
+    newCallback_(stream.GetSqId(), taskId, taskParam, reinterpret_cast<u64>(this));
+}
+
+bool RoceTransportLiteImpl::IsReportTask()
+{
+    // TaskException或Profiling开启且Callback已注册时，允许上报
+    return (taskExceptionEnable_ || ProfilingHandlerLite::GetInstance().GetProfL1State()) && newCallback_ != nullptr;
+}
+
 } // namespace Hccl
