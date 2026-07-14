@@ -953,7 +953,7 @@ STATIC int RsAllocClientConnNode(struct RsConnCb *connCb,
         goto out;
     }
     ret = sprintf_s(connInfo->tag + SOCK_CONN_TAG_SIZE, SOCK_CONN_DEV_ID_SIZE, "%u_%u",
-        socketConn->phyId, connCb.wlistEnable);
+        socketConn->phyId, connCb->wlistEnable);
     if (ret < 0) {
         hccp_err("sprintf_s err, ret:%d, phyId:%u", ret, socketConn->phyId);
         goto out;
