@@ -28,7 +28,7 @@ std::mutex g_taskExpDevMemMapMutex;
 extern "C" {
 using namespace Hccl;
 
-uint32_t SetOldA5CommToCommMgr(std::string group, Hccl::CommunicatorImplLite *communicatorImplLite) {
+uint32_t SetOldA5CommToCommMgr([[maybe_unused]] std::string group, [[maybe_unused]] Hccl::CommunicatorImplLite *communicatorImplLite) {
 #ifdef CCL_KERNEL_AICPU
     CollCommAicpuMgr *collCommAicpuMgr = nullptr;
     HcclResult ret = AicpuIndopProcess::AcquireAicpuCommMgr(group, &collCommAicpuMgr);

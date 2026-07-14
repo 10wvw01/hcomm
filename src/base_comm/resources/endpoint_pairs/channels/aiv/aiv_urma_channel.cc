@@ -500,7 +500,7 @@ HcclResult AivUrmaChannel::BuildChannelEntityToDevice(void **devChannelPtr)
     return HCCL_SUCCESS;
 }
 
-HcclResult AivUrmaChannel::GetNotifyNum(uint32_t *notifyNum) const
+HcclResult AivUrmaChannel::GetNotifyNum([[maybe_unused]] uint32_t *notifyNum) const
 {
     HCCL_INFO("AivUrmaChannel GetNotifyNum is not supported.");
     return HCCL_SUCCESS;
@@ -526,32 +526,32 @@ HcclResult AivUrmaChannel::Resume()
     return HCCL_SUCCESS;
 }
 
-HcclResult AivUrmaChannel::NotifyRecord(const uint32_t remoteNotifyIdx)
+HcclResult AivUrmaChannel::NotifyRecord([[maybe_unused]] const uint32_t remoteNotifyIdx)
 {
     HCCL_INFO("[AivUrmaChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
-HcclResult AivUrmaChannel::NotifyWait(const uint32_t localNotifyIdx, const uint32_t timeout)
+HcclResult AivUrmaChannel::NotifyWait([[maybe_unused]] const uint32_t localNotifyIdx, [[maybe_unused]] const uint32_t timeout)
 {
     HCCL_INFO("[AivUrmaChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
-HcclResult AivUrmaChannel::WriteWithNotify(void *dst, const void *src, const uint64_t len,
-    uint32_t remoteNotifyIdx)
+HcclResult AivUrmaChannel::WriteWithNotify([[maybe_unused]] void *dst, [[maybe_unused]] const void *src, [[maybe_unused]] const uint64_t len,
+    [[maybe_unused]] uint32_t remoteNotifyIdx)
 {
     HCCL_INFO("[AivUrmaChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
-HcclResult AivUrmaChannel::Write(void *dst, const void *src, uint64_t len)
+HcclResult AivUrmaChannel::Write([[maybe_unused]] void *dst, [[maybe_unused]] const void *src, [[maybe_unused]] uint64_t len)
 {
     HCCL_INFO("[AivUrmaChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
-HcclResult AivUrmaChannel::Read(void *dst, const void *src, uint64_t len)
+HcclResult AivUrmaChannel::Read([[maybe_unused]] void *dst, [[maybe_unused]] const void *src, [[maybe_unused]] uint64_t len)
 {
     HCCL_INFO("[AivUrmaChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;

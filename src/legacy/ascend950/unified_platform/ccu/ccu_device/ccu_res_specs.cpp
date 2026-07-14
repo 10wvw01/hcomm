@@ -64,7 +64,7 @@ static CcuVersion CheckCcuVersion()
     return CcuVersion::CCU_V1; // CCU驱动未更新前临时使用
 }
 
-static bool CheckDieEnable(const int32_t devLogicId, const uint32_t devPhyId, const uint8_t dieId)
+static bool CheckDieEnable(const int32_t devLogicId, [[maybe_unused]] const uint32_t devPhyId, const uint8_t dieId)
 {
     auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(devLogicId);
     CHECK_NULLPTR(tlvHandle, StringFormat("[%s] tlvHandle is nullptr, devLogicId[%d]", __func__, devLogicId));
@@ -123,7 +123,7 @@ static CcuResSpecInfo ParseOutBuffToResSpecInfo(const CcuVersion ccuVersion, con
     return ccuResSpecInfo;
 }
 
-static CcuResSpecInfo CheckResSpecifications(const int32_t devLogicId, const uint32_t devPhyId,
+static CcuResSpecInfo CheckResSpecifications(const int32_t devLogicId, [[maybe_unused]] const uint32_t devPhyId,
     const uint8_t dieId, const CcuVersion ccuVersion)
 {
     auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(devLogicId);

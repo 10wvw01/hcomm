@@ -289,8 +289,8 @@ int32_t HcommWriteOnThread(ThreadHandle thread, ChannelHandle channel, void *dst
     return HCCL_SUCCESS;
 }
 
-int32_t HcommBatchTransferOnThread(ThreadHandle thread, ChannelHandle channel,
-    const HcommBatchTransferDesc *transferDescs, uint32_t transferDescNum)
+int32_t HcommBatchTransferOnThread([[maybe_unused]] ThreadHandle thread, [[maybe_unused]] ChannelHandle channel,
+    [[maybe_unused]] const HcommBatchTransferDesc *transferDescs, [[maybe_unused]] uint32_t transferDescNum)
 {
 #ifdef ENABLE_EXPERIMENTAL
     bool handled = false;
@@ -913,7 +913,7 @@ int32_t HcommChannelFence(ChannelHandle channel)
     return HcommChannelFenceOnThread(0, channel);
 }
 
-HcclResult HcclDfxRegOpInfo(HcclComm comm, void* hcclDfxOpInfo) // 兼容性接口，后续删除
+HcclResult HcclDfxRegOpInfo([[maybe_unused]] HcclComm comm, [[maybe_unused]] void* hcclDfxOpInfo) // 兼容性接口，后续删除
 {
     HCCL_WARNING("%s not support", __func__);
     return HCCL_SUCCESS;
