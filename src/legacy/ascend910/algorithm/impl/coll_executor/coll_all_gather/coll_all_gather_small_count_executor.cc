@@ -35,7 +35,7 @@ HcclResult CollAllGatherSmallCountExecutor::CalcStreamNum(u32 &streamNum)
     return HCCL_SUCCESS;
 }
 
-bool CollAllGatherSmallCountExecutor::IsSmallData(const u64 size)
+bool CollAllGatherSmallCountExecutor::IsSmallData([[maybe_unused]] const u64 size)
 {
     return true;
 }

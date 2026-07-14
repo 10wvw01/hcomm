@@ -39,8 +39,8 @@ std::shared_ptr<TransportMem> TransportMem::Create(TpType tpType, const std::uni
     return Create(tpType, notifyPool, netDevCtx, dispatcher, attrInfo, false);
 }
 
-std::shared_ptr<TransportMem> TransportMem::Create(TpType tpType, const std::unique_ptr<NotifyPool> &notifyPool,
-    const HcclNetDevCtx &netDevCtx, const HcclDispatcher &dispatcher, AttrInfo &attrInfo, bool aicpuUnfoldMode)
+std::shared_ptr<TransportMem> TransportMem::Create(TpType tpType, [[maybe_unused]] const std::unique_ptr<NotifyPool> &notifyPool,
+    [[maybe_unused]] const HcclNetDevCtx &netDevCtx, [[maybe_unused]] const HcclDispatcher &dispatcher, [[maybe_unused]] AttrInfo &attrInfo, [[maybe_unused]] bool aicpuUnfoldMode)
 {
     std::shared_ptr<TransportMem> transportMemPtr;
 #if !defined(CCL_KERNEL) || defined(CCL_LLT)
@@ -66,7 +66,7 @@ std::shared_ptr<TransportMem> TransportMem::Create(TpType tpType, const std::uni
     return transportMemPtr;
 }
 
-std::shared_ptr<TransportMem> TransportMem::Create(TpType tpType, const HcclQpInfoV2 &qpInfo,
+std::shared_ptr<TransportMem> TransportMem::Create(TpType tpType, [[maybe_unused]] const HcclQpInfoV2 &qpInfo,
     const HcclDispatcher &dispatcher, AttrInfo &attrInfo)
 {
     const std::unique_ptr<NotifyPool> notifyPool = nullptr; // dummy for device ibv transport

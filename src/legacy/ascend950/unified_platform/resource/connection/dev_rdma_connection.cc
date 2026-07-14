@@ -72,7 +72,7 @@ DevRdmaConnection::~DevRdmaConnection()
 }
 
 unique_ptr<BaseTask> DevRdmaConnection::PrepareWrite(const MemoryBuffer &remoteMemBuf, const MemoryBuffer &localMemBuf,
-                                                     const SqeConfig &config)
+                                                     [[maybe_unused]] const SqeConfig &config)
 {
     VerifySizeIsEqual(remoteMemBuf, localMemBuf, "DevRdmaConnection::PrepareWrite");
 
