@@ -31,6 +31,8 @@ extern CcuResult HcommCcuKernelRegister(CcuInsHandle insHandle, uint32_t dieId,
 
 extern CcuResult HcommCcuKernelRegisterEnd(CcuInsHandle insHandle) HCOMM_WEAK_SYMBOL;
 
+extern CcuResult HcommCcuGetTaskArgsNum(CcuKernelHandle kernelHandle, uint32_t *taskArgsNum);
+
 extern CcuResult HcommCcuKernelLaunch(ThreadHandle threadHandle,
     CcuKernelHandle kernelHandle, const void *taskArgs, uint32_t argNum) HCOMM_WEAK_SYMBOL;
 
