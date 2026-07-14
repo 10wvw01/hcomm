@@ -86,7 +86,7 @@ TEST_F(AddressInfoParserTest, Ut_Deserialize_When_Ipv4BackupAddrValid_Expect_Par
             {
                 "addr_type": "IPV4",
                 "addr": "192.168.100.100",
-                "backup_addr": ["192.168.100.101", "192.168.100.102"],
+                "backup_addr": ["192.168.100.101", "192.168.100.101", "192.168.100.100"],
                 "ports": [ "1/1", "1/2" ],
                 "plane_id": "planeB"
             }
@@ -95,9 +95,10 @@ TEST_F(AddressInfoParserTest, Ut_Deserialize_When_Ipv4BackupAddrValid_Expect_Par
     AddressInfo addressInfo;
     addressInfoParser.ParseString(addressInfoString, addressInfo);
 
-    ASSERT_EQ(addressInfo.backupAddrs.size(), 2U);
+    ASSERT_EQ(addressInfo.backupAddrs.size(), 3U);
     EXPECT_EQ(addressInfo.backupAddrs[0], IpAddress("192.168.100.101", AF_INET));
-    EXPECT_EQ(addressInfo.backupAddrs[1], IpAddress("192.168.100.102", AF_INET));
+    EXPECT_EQ(addressInfo.backupAddrs[1], IpAddress("192.168.100.101", AF_INET));
+    EXPECT_EQ(addressInfo.backupAddrs[2], IpAddress("192.168.100.100", AF_INET));
 
     BinaryStream binStream;
     addressInfo.GetBinStream(binStream);
@@ -107,6 +108,29 @@ TEST_F(AddressInfoParserTest, Ut_Deserialize_When_Ipv4BackupAddrValid_Expect_Par
     EXPECT_EQ(addressInfoFromStream.addrType, addressInfo.addrType);
     EXPECT_EQ(addressInfoFromStream.ports, addressInfo.ports);
     EXPECT_EQ(addressInfoFromStream.planeId, addressInfo.planeId);
+}
+
+TEST_F(AddressInfoParserTest, Ut_Deserialize_When_Ipv6BackupAddrValid_Expect_ParseBackupAddrs)
+{
+    DevType devType = DevType::DEV_TYPE_910A;
+    MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
+
+    std::string addressInfoString = R"(
+            {
+                "addr_type": "IPV6",
+                "addr": "2001:db8::1",
+                "backup_addr": ["2001:db8::2", "2001:db8::3"],
+                "ports": ["d2h"],
+                "plane_id": "roce"
+            }
+    )";
+    JsonParser addressInfoParser;
+    AddressInfo addressInfo;
+    addressInfoParser.ParseString(addressInfoString, addressInfo);
+
+    ASSERT_EQ(addressInfo.backupAddrs.size(), 2U);
+    EXPECT_EQ(addressInfo.backupAddrs[0], IpAddress("2001:db8::2", AF_INET6));
+    EXPECT_EQ(addressInfo.backupAddrs[1], IpAddress("2001:db8::3", AF_INET6));
 }
 
 TEST_F(AddressInfoParserTest, Ut_Deserialize_When_EID_Expect_Success) {
@@ -224,6 +248,9 @@ INSTANTIATE_TEST_SUITE_P(
             R"({"addr_type":"IPV4","addr":"192.168.100.100","backup_addr":[101],"ports":["1/1"],"plane_id":"planeB"})"},
         InvalidAddressInfoCase{"InvalidBackupAddr",
             R"({"addr_type":"IPV4","addr":"192.168.100.100","backup_addr":["192.168.100"],"ports":["1/1"],"plane_id":"planeB"})"},
+        InvalidAddressInfoCase{"EidBackupAddrNotSupported",
+            R"({"addr_type":"EID","addr":"000000000000002000100000df001007",)"
+            R"("backup_addr":["000000000000002000100000df001008"],"ports":["0/6"],"plane_id":"plane0"})"},
         InvalidAddressInfoCase{"InvalidPorts",
             R"({"addr_type":"IPV4","addr":"192.168.100.100","ports":["1/1","1/2","1/3","1/4","1/5","1/6","1/7","1/8","1/9","1/10","1/11","1/12","1/13","1/14","1/15","1/16","1/17","1/18"],"plane_id":"planeB"})"}
     ),

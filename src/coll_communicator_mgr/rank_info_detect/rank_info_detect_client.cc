@@ -19,7 +19,7 @@
 #include "host_buffer.h"
 #include "binary_stream.h"
 #include "hccp_peer_manager.h"
-#include "rdma_handle_manager.h"
+#include "hcomm_res.h"
 #include "orion_adapter_hccp.h"
 #include "orion_adapter_rts.h"
 #include "host_socket_handle_manager.h"
@@ -35,8 +35,6 @@ constexpr u32 HOST_CONTROL_PORT_COUNT = 15;
 constexpr const char *BACKUP_ADDR_FIELD = "backup_addr";
 constexpr const char *ADDR_FIELD = "addr";
 constexpr const char *ADDR_TYPE_FIELD = "addr_type";
-constexpr const char *PORTS_FIELD = "ports";
-constexpr const char *HOST_PORT = "d2h";
 
 IpAddress ParseHostAddrByType(const std::string &addrType, const std::string &addr)
 {
@@ -57,12 +55,32 @@ IpAddress ParseHostAddrByType(const std::string &addrType, const std::string &ad
     return IpAddress();
 }
 
+HcclResult FillCommAddr(CommAddr &commAddr, const IpAddress &ipAddr)
+{
+    const s32 family = ipAddr.GetFamily();
+    if (family == AF_INET) {
+        commAddr.type = COMM_ADDR_TYPE_IP_V4;
+        commAddr.addr = ipAddr.GetBinaryAddress().addr;
+        return HCCL_SUCCESS;
+    }
+    if (family == AF_INET6) {
+        commAddr.type = COMM_ADDR_TYPE_IP_V6;
+        commAddr.addr6 = ipAddr.GetBinaryAddress().addr6;
+        return HCCL_SUCCESS;
+    }
+    HCCL_ERROR("[FillCommAddr] invalid commAddrType, hostAddr[%s].", ipAddr.Describe().c_str());
+    return HCCL_E_PARA;
+}
+
 std::vector<IpAddress> BuildHostAddrCandidates(const nlohmann::json &addrJson)
 {
     const std::string addrType = GetJsonProperty(addrJson, ADDR_TYPE_FIELD);
     const std::string primaryAddr = GetJsonProperty(addrJson, ADDR_FIELD);
     std::vector<IpAddress> candidates{ParseHostAddrByType(addrType, primaryAddr)};
 
+    if (!addrJson.contains(BACKUP_ADDR_FIELD)) {
+        return candidates;
+    }
     const auto &backupAddrJson = addrJson.at(BACKUP_ADDR_FIELD);
     if (!backupAddrJson.is_array()) {
         THROW<InvalidParamsException>("[BuildHostAddrCandidates] backup_addr should be an array.");
@@ -76,20 +94,9 @@ std::vector<IpAddress> BuildHostAddrCandidates(const nlohmann::json &addrJson)
     return candidates;
 }
 
-bool HasHostBackupAddr(const nlohmann::json &addrJson)
+bool HasBackupAddr(const nlohmann::json &addrJson)
 {
-    if (!addrJson.contains(BACKUP_ADDR_FIELD) || addrJson.at(BACKUP_ADDR_FIELD).empty()) {
-        return false;
-    }
-    if (!addrJson.contains(PORTS_FIELD) || !addrJson.at(PORTS_FIELD).is_array()) {
-        return false;
-    }
-    for (const auto &port : addrJson.at(PORTS_FIELD)) {
-        if (port.is_string() && port.get<std::string>() == HOST_PORT) {
-            return true;
-        }
-    }
-    return false;
+    return addrJson.contains(BACKUP_ADDR_FIELD) && !addrJson.at(BACKUP_ADDR_FIELD).empty();
 }
 
 std::string GetRootInfoTopoFilePath()
@@ -341,20 +348,29 @@ void RankInfoDetectClient::ConstructRankTable(RankTableInfo &localRankTable)
 
 HcclResult RankInfoDetectClient::ProbeHostRoceAddr(const IpAddress &hostAddr) const
 {
-    IpAddress localIp = hostAddr;
-    RdmaHandle rdmaHandle = nullptr;
-    auto &rdmaHandleMgr = RdmaHandleManager::GetInstance();
-    TRY_CATCH_RETURN(rdmaHandle =
-        rdmaHandleMgr.GetByAddr(devPhyId_, LinkProtoType::RDMA, localIp, PortDeploymentType::HOST_NET));
-    CHK_PRT_RET(rdmaHandle == nullptr,
-        HCCL_ERROR("[RankInfoDetectClient::%s] get host rdma handle failed, devPhyId[%u], rankId[%u], "
-                   "hostAddr[%s].",
-            __func__, devPhyId_, rankId_, hostAddr.Describe().c_str()),
-        HCCL_E_INTERNAL);
+    EndpointDesc endpointDesc{};
+    const HcommResult initRet = EndpointDescInit(&endpointDesc, 1);
+    CHK_PRT_RET(initRet != HCCL_SUCCESS,
+        HCCL_ERROR("[RankInfoDetectClient::%s] EndpointDescInit failed, ret[%d].", __func__, initRet),
+        static_cast<HcclResult>(initRet));
+    endpointDesc.protocol = COMM_PROTOCOL_ROCE;
+    endpointDesc.loc.locType = ENDPOINT_LOC_TYPE_HOST;
+    CHK_RET(FillCommAddr(endpointDesc.commAddr, hostAddr));
 
-    HCCL_INFO("[RankInfoDetectClient::%s] host roce addr available, devPhyId[%u], rankId[%u], hostAddr[%s], "
-              "rdmaHandle[%p].",
-        __func__, devPhyId_, rankId_, hostAddr.Describe().c_str(), rdmaHandle);
+    EndpointHandle endpointHandle = nullptr;
+    const HcclResult ret = static_cast<HcclResult>(HcommEndpointCreate(&endpointDesc, &endpointHandle));
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[RankInfoDetectClient::%s] HcommEndpointCreate failed, hostAddr[%s], ret[%d].",
+            __func__, hostAddr.Describe().c_str(), ret);
+        return ret;
+    }
+    if (endpointHandle != nullptr) {
+        const HcclResult destroyRet = static_cast<HcclResult>(HcommEndpointDestroy(endpointHandle));
+        CHK_PRT_RET(destroyRet != HCCL_SUCCESS,
+            HCCL_ERROR("[RankInfoDetectClient::%s] HcommEndpointDestroy failed, hostAddr[%s], ret[%d].",
+                __func__, hostAddr.Describe().c_str(), destroyRet),
+            destroyRet);
+    }
     return HCCL_SUCCESS;
 }
 
@@ -369,7 +385,7 @@ void RankInfoDetectClient::SelectLocalHostBackupAddr(nlohmann::json &localDevInf
             continue;
         }
         for (auto &addrJson : levelJson["rank_addr_list"]) {
-            if (HasHostBackupAddr(addrJson)) {
+            if (HasBackupAddr(addrJson)) {
                 SelectAvailableHostAddr(addrJson);
             }
         }
@@ -394,6 +410,12 @@ void RankInfoDetectClient::SelectAvailableHostAddr(nlohmann::json &addrJson)
         }
         if (idx == 0) {
             primaryFailReason = StringFormat("ret[%d]", ret);
+            if (ret == HCCL_E_NOT_SUPPORT) {
+                HCCL_WARNING("[RankInfoDetectClient::%s] host addr probe is not supported, keep primary addr, "
+                             "devPhyId[%u], rankId[%u], primaryAddr[%s].",
+                    __func__, devPhyId_, rankId_, candidates.front().Describe().c_str());
+                return;
+            }
         }
         lastRet = ret;
         HCCL_ERROR("[RankInfoDetectClient::%s] host addr probe failed, devPhyId[%u], rankId[%u], "

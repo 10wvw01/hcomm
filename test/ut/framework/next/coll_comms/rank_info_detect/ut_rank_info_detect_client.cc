@@ -16,7 +16,7 @@
 #include "orion_adapter_rts.h"
 #include "invalid_params_exception.h"
 #include "host_socket_handle_manager.h"
-#include "rdma_handle_manager.h"
+#include "hcomm_res.h"
 #include "whitelist.h"
 #include "hccp_peer_manager.h"
 #include "dev_type.h"
@@ -195,6 +195,27 @@ void BuildRankTableForTls(RankTableInfo &rankTable, const std::vector<TlsStatus>
     }
 }
 
+nlohmann::json BuildLocalDevInfoWithBackupAddrs(const std::string &addrType, const std::string &primaryAddr,
+    const nlohmann::json &backupAddrs, const std::string &port = "d2h")
+{
+    nlohmann::json addrJson = {
+        {"addr_type", addrType},
+        {"addr", primaryAddr},
+        {"backup_addr", backupAddrs},
+        {"ports", nlohmann::json::array({port})},
+    };
+    nlohmann::json levelJson;
+    levelJson["rank_addr_list"] = nlohmann::json::array({addrJson});
+    nlohmann::json localDevInfoJson;
+    localDevInfoJson["level_list"] = nlohmann::json::array({levelJson});
+    return localDevInfoJson;
+}
+
+std::string GetSelectedHostAddr(const nlohmann::json &localDevInfoJson)
+{
+    return localDevInfoJson["level_list"][0]["rank_addr_list"][0]["addr"].get<std::string>();
+}
+
 }
 
 TEST_F(RankInfoDetectClientTest, Ut_CheckStatus_When_Normal_Expect_Success)
@@ -293,7 +314,7 @@ TEST_F(RankInfoDetectClientTest, Ut_SelectLocalHostBackupAddr_When_BackupAddrAva
     })");
 
     MOCKER_CPP(&RankInfoDetectClient::ProbeHostRoceAddr)
-        .stubs()
+        .expects(exactly(2))
         .with(mockcpp::any())
         .will(returnValue(HCCL_E_INTERNAL))
         .then(returnValue(HCCL_SUCCESS));
@@ -301,6 +322,95 @@ TEST_F(RankInfoDetectClientTest, Ut_SelectLocalHostBackupAddr_When_BackupAddrAva
     EXPECT_NO_THROW(rankInfoDetectClient_->SelectLocalHostBackupAddr(localDevInfoJson));
     EXPECT_EQ(localDevInfoJson["level_list"][0]["rank_addr_list"][0]["addr"].get<std::string>(),
         "192.168.1.102");
+}
+
+TEST_F(RankInfoDetectClientTest,
+    Ut_SelectLocalHostBackupAddr_When_PrimaryAvailableAndMultipleBackups_Expect_KeepPrimary)
+{
+    nlohmann::json localDevInfoJson = BuildLocalDevInfoWithBackupAddrs("IPV4", "192.168.1.101",
+        nlohmann::json::array({"192.168.1.102", "192.168.1.103"}));
+    MOCKER_CPP(&RankInfoDetectClient::ProbeHostRoceAddr)
+        .expects(exactly(1))
+        .with(mockcpp::any())
+        .will(returnValue(HCCL_SUCCESS));
+
+    EXPECT_NO_THROW(rankInfoDetectClient_->SelectLocalHostBackupAddr(localDevInfoJson));
+    EXPECT_EQ(GetSelectedHostAddr(localDevInfoJson), "192.168.1.101");
+}
+
+TEST_F(RankInfoDetectClientTest,
+    Ut_SelectLocalHostBackupAddr_When_FirstBackupUnavailableAndSecondAvailable_Expect_SelectSecondBackup)
+{
+    nlohmann::json localDevInfoJson = BuildLocalDevInfoWithBackupAddrs("IPV4", "192.168.1.101",
+        nlohmann::json::array({"192.168.1.102", "192.168.1.103"}));
+    MOCKER_CPP(&RankInfoDetectClient::ProbeHostRoceAddr)
+        .expects(exactly(3))
+        .with(mockcpp::any())
+        .will(returnValue(HCCL_E_INTERNAL))
+        .then(returnValue(HCCL_E_INTERNAL))
+        .then(returnValue(HCCL_SUCCESS));
+
+    EXPECT_NO_THROW(rankInfoDetectClient_->SelectLocalHostBackupAddr(localDevInfoJson));
+    EXPECT_EQ(GetSelectedHostAddr(localDevInfoJson), "192.168.1.103");
+}
+
+TEST_F(RankInfoDetectClientTest, Ut_SelectLocalHostBackupAddr_When_BackupAddrEmpty_Expect_KeepPrimary)
+{
+    nlohmann::json localDevInfoJson = BuildLocalDevInfoWithBackupAddrs(
+        "IPV4", "192.168.1.101", nlohmann::json::array());
+
+    EXPECT_NO_THROW(rankInfoDetectClient_->SelectLocalHostBackupAddr(localDevInfoJson));
+    EXPECT_EQ(GetSelectedHostAddr(localDevInfoJson), "192.168.1.101");
+}
+
+TEST_F(RankInfoDetectClientTest, Ut_SelectLocalHostBackupAddr_When_Ipv6PrimaryUnavailable_Expect_SelectIpv6Backup)
+{
+    nlohmann::json localDevInfoJson = BuildLocalDevInfoWithBackupAddrs("IPV6", "2001:db8::1",
+        nlohmann::json::array({"2001:db8::2", "2001:db8::3"}));
+    MOCKER_CPP(&RankInfoDetectClient::ProbeHostRoceAddr)
+        .expects(exactly(2))
+        .with(mockcpp::any())
+        .will(returnValue(HCCL_E_INTERNAL))
+        .then(returnValue(HCCL_SUCCESS));
+
+    EXPECT_NO_THROW(rankInfoDetectClient_->SelectLocalHostBackupAddr(localDevInfoJson));
+    EXPECT_EQ(GetSelectedHostAddr(localDevInfoJson), "2001:db8::2");
+}
+
+TEST_F(RankInfoDetectClientTest, Ut_SelectLocalHostBackupAddr_When_PrimaryAddrInvalid_Expect_Throw)
+{
+    nlohmann::json localDevInfoJson = BuildLocalDevInfoWithBackupAddrs(
+        "IPV4", "192.168.1", nlohmann::json::array({"192.168.1.102"}));
+
+    EXPECT_THROW(rankInfoDetectClient_->SelectLocalHostBackupAddr(localDevInfoJson), InvalidParamsException);
+}
+
+TEST_F(RankInfoDetectClientTest, Ut_SelectLocalHostBackupAddr_When_BackupAddrInvalid_Expect_Throw)
+{
+    nlohmann::json localDevInfoJson = BuildLocalDevInfoWithBackupAddrs(
+        "IPV4", "192.168.1.101", nlohmann::json::array({"192.168.1"}));
+
+    EXPECT_THROW(rankInfoDetectClient_->SelectLocalHostBackupAddr(localDevInfoJson), InvalidParamsException);
+}
+
+TEST_F(RankInfoDetectClientTest, Ut_SelectLocalHostBackupAddr_When_BackupAddrElementNotString_Expect_Throw)
+{
+    nlohmann::json localDevInfoJson = BuildLocalDevInfoWithBackupAddrs(
+        "IPV4", "192.168.1.101", nlohmann::json::array({102}));
+
+    EXPECT_THROW(rankInfoDetectClient_->SelectLocalHostBackupAddr(localDevInfoJson), InvalidParamsException);
+}
+
+TEST_F(RankInfoDetectClientTest, Ut_SelectLocalHostBackupAddr_When_PrimaryProbeParameterError_Expect_Throw)
+{
+    nlohmann::json localDevInfoJson = BuildLocalDevInfoWithBackupAddrs("IPV4", "192.168.1.101",
+        nlohmann::json::array({"192.168.1.102", "192.168.1.103"}));
+    MOCKER_CPP(&RankInfoDetectClient::ProbeHostRoceAddr)
+        .expects(exactly(1))
+        .with(mockcpp::any())
+        .will(returnValue(HCCL_E_PARA));
+
+    EXPECT_THROW(rankInfoDetectClient_->SelectLocalHostBackupAddr(localDevInfoJson), InvalidParamsException);
 }
 
 TEST_F(RankInfoDetectClientTest, Ut_SelectLocalHostBackupAddr_When_NoBackupAddr_Expect_KeepPrimary)
@@ -324,7 +434,7 @@ TEST_F(RankInfoDetectClientTest, Ut_SelectLocalHostBackupAddr_When_NoBackupAddr_
         "192.168.1.101");
 }
 
-TEST_F(RankInfoDetectClientTest, Ut_SelectLocalHostBackupAddr_When_NotHostPort_Expect_IgnoreBackupAddr)
+TEST_F(RankInfoDetectClientTest, Ut_SelectLocalHostBackupAddr_When_DevicePortHasBackupAddr_Expect_SelectBackup)
 {
     nlohmann::json localDevInfoJson = nlohmann::json::parse(R"({
         "level_list": [
@@ -342,10 +452,45 @@ TEST_F(RankInfoDetectClientTest, Ut_SelectLocalHostBackupAddr_When_NotHostPort_E
     })");
 
     MOCKER_CPP(&RankInfoDetectClient::ProbeHostRoceAddr)
-        .stubs()
+        .expects(exactly(2))
         .with(mockcpp::any())
         .will(returnValue(HCCL_E_INTERNAL))
         .then(returnValue(HCCL_SUCCESS));
+
+    EXPECT_NO_THROW(rankInfoDetectClient_->SelectLocalHostBackupAddr(localDevInfoJson));
+    EXPECT_EQ(localDevInfoJson["level_list"][0]["rank_addr_list"][0]["addr"].get<std::string>(),
+        "192.168.1.102");
+}
+
+TEST_F(RankInfoDetectClientTest, Ut_SelectLocalHostBackupAddr_When_ProbeNotSupport_Expect_KeepPrimaryAddr)
+{
+    nlohmann::json localDevInfoJson = nlohmann::json::parse(R"({
+        "rank_id": 0,
+        "device_id": 0,
+        "local_id": 0,
+        "level_list": [
+            {
+                "net_layer": 3,
+                "net_instance_id": "cluster",
+                "net_type": "CLOS",
+                "net_attr": "",
+                "rank_addr_list": [
+                    {
+                        "addr_type": "IPV4",
+                        "addr": "192.168.1.101",
+                        "backup_addr": ["192.168.1.102"],
+                        "ports": ["d2h"],
+                        "plane_id": "roce"
+                    }
+                ]
+            }
+        ]
+    })");
+
+    MOCKER_CPP(&RankInfoDetectClient::ProbeHostRoceAddr)
+        .expects(exactly(1))
+        .with(mockcpp::any())
+        .will(returnValue(HCCL_E_NOT_SUPPORT));
 
     EXPECT_NO_THROW(rankInfoDetectClient_->SelectLocalHostBackupAddr(localDevInfoJson));
     EXPECT_EQ(localDevInfoJson["level_list"][0]["rank_addr_list"][0]["addr"].get<std::string>(),
@@ -361,7 +506,7 @@ TEST_F(RankInfoDetectClientTest, Ut_SelectLocalHostBackupAddr_When_AllCandidates
                     {
                         "addr_type": "IPV4",
                         "addr": "192.168.1.101",
-                        "backup_addr": ["192.168.1.102"],
+                        "backup_addr": ["192.168.1.102", "192.168.1.103"],
                         "ports": ["d2h"]
                     }
                 ]
@@ -370,7 +515,7 @@ TEST_F(RankInfoDetectClientTest, Ut_SelectLocalHostBackupAddr_When_AllCandidates
     })");
 
     MOCKER_CPP(&RankInfoDetectClient::ProbeHostRoceAddr)
-        .stubs()
+        .expects(exactly(3))
         .with(mockcpp::any())
         .will(returnValue(HCCL_E_INTERNAL));
 
@@ -397,21 +542,60 @@ TEST_F(RankInfoDetectClientTest, Ut_SelectLocalHostBackupAddr_When_BackupAddrIsN
     EXPECT_THROW(rankInfoDetectClient_->SelectLocalHostBackupAddr(localDevInfoJson), InvalidParamsException);
 }
 
-TEST_F(RankInfoDetectClientTest, Ut_ProbeHostRoceAddr_When_RdmaHandleCreated_Expect_ReturnSuccess)
+TEST_F(RankInfoDetectClientTest, Ut_ProbeHostRoceAddr_When_EndpointCreated_Expect_DestroyAndReturnSuccess)
 {
-    int handle = 0;
-    MOCKER_CPP(&RdmaHandleManager::GetByAddr)
-        .stubs()
-        .will(returnValue(static_cast<RdmaHandle>(&handle)));
+    int endpoint = 0;
+    EndpointHandle endpointHandle = static_cast<EndpointHandle>(&endpoint);
+    MOCKER(HcommEndpointCreate)
+        .expects(exactly(1))
+        .with(mockcpp::any(), outBoundP(&endpointHandle))
+        .will(returnValue(static_cast<HcommResult>(HCCL_SUCCESS)));
+    MOCKER(HcommEndpointDestroy)
+        .expects(exactly(1))
+        .with(endpointHandle)
+        .will(returnValue(static_cast<HcommResult>(HCCL_SUCCESS)));
 
     EXPECT_EQ(rankInfoDetectClient_->ProbeHostRoceAddr(IpAddress("192.168.1.101", AF_INET)), HCCL_SUCCESS);
 }
 
-TEST_F(RankInfoDetectClientTest, Ut_ProbeHostRoceAddr_When_RdmaHandleIsNull_Expect_ReturnInternal)
+TEST_F(RankInfoDetectClientTest, Ut_ProbeHostRoceAddr_When_EndpointCreateFails_Expect_ReturnError)
 {
-    MOCKER_CPP(&RdmaHandleManager::GetByAddr)
-        .stubs()
-        .will(returnValue(static_cast<RdmaHandle>(nullptr)));
+    MOCKER(HcommEndpointCreate)
+        .expects(exactly(1))
+        .with(mockcpp::any(), mockcpp::any())
+        .will(returnValue(static_cast<HcommResult>(HCCL_E_INTERNAL)));
+
+    EXPECT_EQ(rankInfoDetectClient_->ProbeHostRoceAddr(IpAddress("192.168.1.101", AF_INET)), HCCL_E_INTERNAL);
+}
+
+TEST_F(RankInfoDetectClientTest, Ut_ProbeHostRoceAddr_When_Ipv6EndpointCreated_Expect_ReturnSuccess)
+{
+    int endpoint = 0;
+    EndpointHandle endpointHandle = static_cast<EndpointHandle>(&endpoint);
+    MOCKER(HcommEndpointCreate)
+        .expects(exactly(1))
+        .with(mockcpp::any(), outBoundP(&endpointHandle))
+        .will(returnValue(static_cast<HcommResult>(HCCL_SUCCESS)));
+    MOCKER(HcommEndpointDestroy)
+        .expects(exactly(1))
+        .with(endpointHandle)
+        .will(returnValue(static_cast<HcommResult>(HCCL_SUCCESS)));
+
+    EXPECT_EQ(rankInfoDetectClient_->ProbeHostRoceAddr(IpAddress("2001:db8::1", AF_INET6)), HCCL_SUCCESS);
+}
+
+TEST_F(RankInfoDetectClientTest, Ut_ProbeHostRoceAddr_When_EndpointDestroyFails_Expect_ReturnError)
+{
+    int endpoint = 0;
+    EndpointHandle endpointHandle = static_cast<EndpointHandle>(&endpoint);
+    MOCKER(HcommEndpointCreate)
+        .expects(exactly(1))
+        .with(mockcpp::any(), outBoundP(&endpointHandle))
+        .will(returnValue(static_cast<HcommResult>(HCCL_SUCCESS)));
+    MOCKER(HcommEndpointDestroy)
+        .expects(exactly(1))
+        .with(endpointHandle)
+        .will(returnValue(static_cast<HcommResult>(HCCL_E_INTERNAL)));
 
     EXPECT_EQ(rankInfoDetectClient_->ProbeHostRoceAddr(IpAddress("192.168.1.101", AF_INET)), HCCL_E_INTERNAL);
 }
