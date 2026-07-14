@@ -19,6 +19,10 @@
 - ccache（可选，用于提高增量编译速度）
 - lcov（可选，用于生成UT/ST覆盖率报告）
 
+若仅执行 `bash build.sh --pkg` 编译 host 包，需准备上述基础编译依赖、Python 打包依赖（包含
+`setuptools` 和 `wheel`）以及 CANN Toolkit 开发套件包路径。NPU 驱动、固件和 CANN ops 算子包属于运行态或
+上板验证依赖，单独编译 host 包时可不安装。
+
 ### 安装CANN软件包
 
 1. **安装驱动与固件（运行态依赖）**
