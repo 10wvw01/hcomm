@@ -578,11 +578,9 @@ TEST_F(RtsqA5Test, Ut_LaunchNewTask_WithLoopback_Success)
 {
     RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
     rtsq.pendingSqeCnt = 0;
-    rtsq.sqTail_ = AC_SQE_MAX_CNT - 1;
-    rtsq.sqHead_ = 0;
+    rtsq.sqTail_ = AC_SQE_MAX_CNT - 1; // 255
+    rtsq.sqHead_ = 4;                  // availableSpace = 256 - (255 - 4) = 5 > 3
     rtsq.sqDepth_ = AC_SQE_MAX_CNT;
-
-    MOCKER_CPP(&RtsqA5::QuerySqHead).stubs().will(returnValue(static_cast<u32>(0)));
 
     std::vector<uint8_t> sqeArray(AC_SQE_SIZE * 3, 0);
     u32 sqeCount = 3;
