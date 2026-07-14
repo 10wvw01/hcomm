@@ -1004,6 +1004,71 @@ void CcuKernel::Append(std::shared_ptr<CcuRep::CcuRepBase> rep)
     CcuRep::CcuRepContext::Append(rep);
 }
 
+namespace {
+std::shared_ptr<CcuRep::CcuRepJumpBase> MakeInvertedCondJumpImm(
+    CcuInsGeneraterBase *insGenerator, const std::string &destLabelStr,
+    const CcuRep::Variable &targetVar, const CcuRep::Variable &expectVar,
+    const CcuRep::Variable &variable, uint64_t immediate,
+    CcuConditionType condType, const char *funcName)
+{
+    switch (condType) {
+        case CCU_CONDITION_EQ:
+            return std::make_shared<CcuRep::CcuRepJumpNE>(
+                insGenerator, destLabelStr, targetVar, expectVar, variable, immediate);
+        case CCU_CONDITION_NE:
+            return std::make_shared<CcuRep::CcuRepJumpEQ>(
+                insGenerator, destLabelStr, targetVar, expectVar, variable, immediate);
+        case CCU_CONDITION_LT:
+            return std::make_shared<CcuRep::CcuRepJumpGE>(
+                insGenerator, destLabelStr, targetVar, expectVar, variable, immediate);
+        case CCU_CONDITION_LE:
+            return std::make_shared<CcuRep::CcuRepJumpGT>(
+                insGenerator, destLabelStr, targetVar, expectVar, variable, immediate);
+        case CCU_CONDITION_GT:
+            return std::make_shared<CcuRep::CcuRepJumpLE>(
+                insGenerator, destLabelStr, targetVar, expectVar, variable, immediate);
+        case CCU_CONDITION_GE:
+            return std::make_shared<CcuRep::CcuRepJumpLT>(
+                insGenerator, destLabelStr, targetVar, expectVar, variable, immediate);
+        default:
+            HCCL_ERROR("[%s] unsupported condition type: %d", funcName, condType);
+            return nullptr;
+    }
+}
+
+// 双变量版本：当 (lhsVar OP rhsVar) 为假时跳转到 destLabelStr。
+std::shared_ptr<CcuRep::CcuRepJumpBase> MakeInvertedCondJumpVar(
+    CcuInsGeneraterBase *insGenerator, const std::string &destLabelStr,
+    const CcuRep::Variable &targetVar,
+    const CcuRep::Variable &lhsVar, const CcuRep::Variable &rhsVar,
+    CcuConditionType condType, const char *funcName)
+{
+    switch (condType) {
+        case CCU_CONDITION_EQ:
+            return std::make_shared<CcuRep::CcuRepJumpNE>(
+                insGenerator, destLabelStr, targetVar, lhsVar, rhsVar);
+        case CCU_CONDITION_NE:
+            return std::make_shared<CcuRep::CcuRepJumpEQ>(
+                insGenerator, destLabelStr, targetVar, lhsVar, rhsVar);
+        case CCU_CONDITION_LT:
+            return std::make_shared<CcuRep::CcuRepJumpGE>(
+                insGenerator, destLabelStr, targetVar, lhsVar, rhsVar);
+        case CCU_CONDITION_LE:
+            return std::make_shared<CcuRep::CcuRepJumpGT>(
+                insGenerator, destLabelStr, targetVar, lhsVar, rhsVar);
+        case CCU_CONDITION_GT:
+            return std::make_shared<CcuRep::CcuRepJumpLE>(
+                insGenerator, destLabelStr, targetVar, lhsVar, rhsVar);
+        case CCU_CONDITION_GE:
+            return std::make_shared<CcuRep::CcuRepJumpLT>(
+                insGenerator, destLabelStr, targetVar, lhsVar, rhsVar);
+        default:
+            HCCL_ERROR("[%s] unsupported condition type: %d", funcName, condType);
+            return nullptr;
+    }
+}
+}  // namespace
+
 CcuResult CcuKernel::IfBegin(CcuVariableHandle varHandle, uint64_t immediate,
     CcuConditionType condType, const char *label)
 {
@@ -1025,37 +1090,17 @@ CcuResult CcuKernel::IfBegin(CcuVariableHandle varHandle, uint64_t immediate,
 
     std::string elseLabelStr = labelStr + "_else";
     std::string endLabelStr = labelStr + "_end";
-
     auto elseLabel = std::make_shared<CcuRep::CcuRepJumpLabel>(insGenerator, elseLabelStr);
     auto endLabel = std::make_shared<CcuRep::CcuRepJumpLabel>(insGenerator, endLabelStr);
     auto targetVar = CcuRep::CreateVariable(this);
     auto expectVar = CcuRep::CreateVariable(this);
 
-    // Invert condition: "if <cond>, execute block" means "jump over block when !<cond>"
-    std::shared_ptr<CcuRep::CcuRepJumpBase> jump{nullptr};
-    if (condType == CCU_CONDITION_EQ) {
-        jump = std::make_shared<CcuRep::CcuRepJumpNE>(
-            insGenerator, elseLabelStr, targetVar, expectVar, *variable, immediate);
-    } else if (condType == CCU_CONDITION_NE) {
-        jump = std::make_shared<CcuRep::CcuRepJumpEQ>(
-            insGenerator, elseLabelStr, targetVar, expectVar, *variable, immediate);
-    } else if (condType == CCU_CONDITION_LT) {
-        jump = std::make_shared<CcuRep::CcuRepJumpGE>(
-            insGenerator, elseLabelStr, targetVar, expectVar, *variable, immediate);
-    } else if (condType == CCU_CONDITION_LE) {
-        jump = std::make_shared<CcuRep::CcuRepJumpGT>(
-            insGenerator, elseLabelStr, targetVar, expectVar, *variable, immediate);
-    } else if (condType == CCU_CONDITION_GT) {
-        jump = std::make_shared<CcuRep::CcuRepJumpLE>(
-            insGenerator, elseLabelStr, targetVar, expectVar, *variable, immediate);
-    } else if (condType == CCU_CONDITION_GE) {
-        jump = std::make_shared<CcuRep::CcuRepJumpLT>(
-            insGenerator, elseLabelStr, targetVar, expectVar, *variable, immediate);
-    } else {
-        HCCL_ERROR("[%s] unsupported condition type: %d", __func__, condType);
+    // 反转条件："if <cond>, 执行块" 等价于 "!<cond> 时跳过块"。
+    auto jump = MakeInvertedCondJumpImm(insGenerator, elseLabelStr,
+        targetVar, expectVar, *variable, immediate, condType, __func__);
+    if (jump == nullptr) {
         return CcuResult::CCU_E_PARA;
     }
-
     jump->Reference(elseLabel);
     Append(jump);
 
@@ -1091,35 +1136,15 @@ CcuResult CcuKernel::IfBeginVar(CcuVariableHandle lhsHandle, CcuVariableHandle r
 
     std::string elseLabelStr = labelStr + "_else";
     std::string endLabelStr = labelStr + "_end";
-
     auto elseLabel = std::make_shared<CcuRep::CcuRepJumpLabel>(insGenerator, elseLabelStr);
     auto endLabel = std::make_shared<CcuRep::CcuRepJumpLabel>(insGenerator, endLabelStr);
     auto targetVar = CcuRep::CreateVariable(this);
 
-    std::shared_ptr<CcuRep::CcuRepJumpBase> jump{nullptr};
-    if (condType == CCU_CONDITION_EQ) {
-        jump = std::make_shared<CcuRep::CcuRepJumpNE>(
-            insGenerator, elseLabelStr, targetVar, *lhsVar, *rhsVar);
-    } else if (condType == CCU_CONDITION_NE) {
-        jump = std::make_shared<CcuRep::CcuRepJumpEQ>(
-            insGenerator, elseLabelStr, targetVar, *lhsVar, *rhsVar);
-    } else if (condType == CCU_CONDITION_LT) {
-        jump = std::make_shared<CcuRep::CcuRepJumpGE>(
-            insGenerator, elseLabelStr, targetVar, *lhsVar, *rhsVar);
-    } else if (condType == CCU_CONDITION_LE) {
-        jump = std::make_shared<CcuRep::CcuRepJumpGT>(
-            insGenerator, elseLabelStr, targetVar, *lhsVar, *rhsVar);
-    } else if (condType == CCU_CONDITION_GT) {
-        jump = std::make_shared<CcuRep::CcuRepJumpLE>(
-            insGenerator, elseLabelStr, targetVar, *lhsVar, *rhsVar);
-    } else if (condType == CCU_CONDITION_GE) {
-        jump = std::make_shared<CcuRep::CcuRepJumpLT>(
-            insGenerator, elseLabelStr, targetVar, *lhsVar, *rhsVar);
-    } else {
-        HCCL_ERROR("[%s] unsupported condition type: %d", __func__, condType);
+    auto jump = MakeInvertedCondJumpVar(insGenerator, elseLabelStr,
+        targetVar, *lhsVar, *rhsVar, condType, __func__);
+    if (jump == nullptr) {
         return CcuResult::CCU_E_PARA;
     }
-
     jump->Reference(elseLabel);
     Append(jump);
 
@@ -1210,7 +1235,6 @@ CcuResult CcuKernel::WhileBegin(CcuVariableHandle varHandle, uint64_t immediate,
 
     std::string beginLabelStr = labelStr + "_begin";
     std::string endLabelStr = labelStr + "_end";
-
     auto beginLabel = std::make_shared<CcuRep::CcuRepJumpLabel>(insGenerator, beginLabelStr);
     auto endLabel = std::make_shared<CcuRep::CcuRepJumpLabel>(insGenerator, endLabelStr);
 
@@ -1218,30 +1242,11 @@ CcuResult CcuKernel::WhileBegin(CcuVariableHandle varHandle, uint64_t immediate,
 
     auto targetVar = CcuRep::CreateVariable(this);
     auto expectVar = CcuRep::CreateVariable(this);
-    std::shared_ptr<CcuRep::CcuRepJumpBase> jump{nullptr};
-    if (condType == CCU_CONDITION_EQ) {
-        jump = std::make_shared<CcuRep::CcuRepJumpNE>(
-            insGenerator, endLabelStr, targetVar, expectVar, *variable, immediate);
-    } else if (condType == CCU_CONDITION_NE) {
-        jump = std::make_shared<CcuRep::CcuRepJumpEQ>(
-            insGenerator, endLabelStr, targetVar, expectVar, *variable, immediate);
-    } else if (condType == CCU_CONDITION_LT) {
-        jump = std::make_shared<CcuRep::CcuRepJumpGE>(
-            insGenerator, endLabelStr, targetVar, expectVar, *variable, immediate);
-    } else if (condType == CCU_CONDITION_LE) {
-        jump = std::make_shared<CcuRep::CcuRepJumpGT>(
-            insGenerator, endLabelStr, targetVar, expectVar, *variable, immediate);
-    } else if (condType == CCU_CONDITION_GT) {
-        jump = std::make_shared<CcuRep::CcuRepJumpLE>(
-            insGenerator, endLabelStr, targetVar, expectVar, *variable, immediate);
-    } else if (condType == CCU_CONDITION_GE) {
-        jump = std::make_shared<CcuRep::CcuRepJumpLT>(
-            insGenerator, endLabelStr, targetVar, expectVar, *variable, immediate);
-    } else {
-        HCCL_ERROR("[%s] unsupported condition type: %d", __func__, condType);
+    auto jump = MakeInvertedCondJumpImm(insGenerator, endLabelStr,
+        targetVar, expectVar, *variable, immediate, condType, __func__);
+    if (jump == nullptr) {
         return CcuResult::CCU_E_PARA;
     }
-
     jump->Reference(endLabel);
     Append(jump);
 
@@ -1278,37 +1283,17 @@ CcuResult CcuKernel::WhileBeginVar(CcuVariableHandle lhsHandle, CcuVariableHandl
 
     std::string beginLabelStr = labelStr + "_begin";
     std::string endLabelStr = labelStr + "_end";
-
     auto beginLabel = std::make_shared<CcuRep::CcuRepJumpLabel>(insGenerator, beginLabelStr);
     auto endLabel = std::make_shared<CcuRep::CcuRepJumpLabel>(insGenerator, endLabelStr);
 
     Append(beginLabel);
 
     auto targetVar = CcuRep::CreateVariable(this);
-    std::shared_ptr<CcuRep::CcuRepJumpBase> jump{nullptr};
-    if (condType == CCU_CONDITION_EQ) {
-        jump = std::make_shared<CcuRep::CcuRepJumpNE>(
-            insGenerator, endLabelStr, targetVar, *lhsVar, *rhsVar);
-    } else if (condType == CCU_CONDITION_NE) {
-        jump = std::make_shared<CcuRep::CcuRepJumpEQ>(
-            insGenerator, endLabelStr, targetVar, *lhsVar, *rhsVar);
-    } else if (condType == CCU_CONDITION_LT) {
-        jump = std::make_shared<CcuRep::CcuRepJumpGE>(
-            insGenerator, endLabelStr, targetVar, *lhsVar, *rhsVar);
-    } else if (condType == CCU_CONDITION_LE) {
-        jump = std::make_shared<CcuRep::CcuRepJumpGT>(
-            insGenerator, endLabelStr, targetVar, *lhsVar, *rhsVar);
-    } else if (condType == CCU_CONDITION_GT) {
-        jump = std::make_shared<CcuRep::CcuRepJumpLE>(
-            insGenerator, endLabelStr, targetVar, *lhsVar, *rhsVar);
-    } else if (condType == CCU_CONDITION_GE) {
-        jump = std::make_shared<CcuRep::CcuRepJumpLT>(
-            insGenerator, endLabelStr, targetVar, *lhsVar, *rhsVar);
-    } else {
-        HCCL_ERROR("[%s] unsupported condition type: %d", __func__, condType);
+    auto jump = MakeInvertedCondJumpVar(insGenerator, endLabelStr,
+        targetVar, *lhsVar, *rhsVar, condType, __func__);
+    if (jump == nullptr) {
         return CcuResult::CCU_E_PARA;
     }
-
     jump->Reference(endLabel);
     Append(jump);
 
