@@ -31,6 +31,9 @@ extern CcuResult HcommCcuKernelRegister(CcuInsHandle insHandle, uint32_t dieId,
 
 extern CcuResult HcommCcuKernelRegisterEnd(CcuInsHandle insHandle) HCOMM_WEAK_SYMBOL;
 
+// 取已注册 kernel 注册期间所有 LoadArg 中 argId 的最大值，写入 *sqeArgsNum。
+extern CcuResult HcommCcuArgsNumGet(CcuKernelHandle kernelHandle, uint32_t *sqeArgsNum) HCOMM_WEAK_SYMBOL;
+
 extern CcuResult HcommCcuKernelLaunch(ThreadHandle threadHandle,
     CcuKernelHandle kernelHandle, const void *taskArgs, uint32_t argNum) HCOMM_WEAK_SYMBOL;
 
