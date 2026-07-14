@@ -137,6 +137,8 @@ using QpConfigWithCQInfo = struct QpConfigWithCQInfoDef {
     uint32_t rcq_depth;
     uint32_t sendCqn;
     uint32_t recvCqn;
+    void *sendCqHandle;
+    void *recvCqHandle;
     uint32_t use_resv_mem;
     uint32_t resv_mem_pool_id;
     int sq_sig_all;
@@ -327,7 +329,7 @@ HcclResult hrtRaRecvWrlist(QpHandle handle, struct RecvWrlistData *wr, unsigned 
 
 HcclResult hrtRaQpCreateWithAttrs(RdmaHandle rdmaHandle, struct QpExtAttrs *attrs, QpHandle &qpHandle);
 HcclResult hrtRaQpCreateWithCQWithAttrs(RdmaHandle rdmaHandle, struct QpExtAttrs *attrs,
-    unsigned int sendCqn, unsigned int recvCqn, QpHandle &qpHandle);
+    void *sendCqHandle, void *recvCqHandle, QpHandle &qpHandle);
 HcclResult hrtRaAiQpCreate(u32 phyId, RdmaHandle rdmaHandle, struct QpExtAttrs *attrs,
     struct AiQpInfo *info, QpHandle &qpHandle);
 
