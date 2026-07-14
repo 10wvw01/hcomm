@@ -1009,7 +1009,7 @@ uint16_t CcuInsGeneraterV1::CcuRepLoopGroupBundleInstrCount(CcuRepLoopGroupBundl
     // 每 loop：config 1 条载入 / var 2 条；config bundle 额外 2 条(parallel+offset)；+loopgroup1 +跳过2 +每loop Loop1 +收尾1
     const uint16_t groupOffset = (loopCount - varBasedLoopCount) + (varBasedLoopCount * 2)
         + (bundlePtr->GetLayout() == CcuRepLoopGroupBundle::Layout::Config ? 2 : 0);
-    return groupOffset + 1 + 2 + loopCount + 1;
+    return groupOffset + 1 + 2 + loopCount + 1;  // 跳过2条
 }
 
 }

@@ -30,7 +30,7 @@ namespace {
 
 inline uint32_t RegKey(const RegOperand &op)
 {
-    return (static_cast<uint32_t>(op.type) << 16) | static_cast<uint32_t>(op.regId);
+    return (static_cast<uint32_t>(op.type) << 16) | static_cast<uint32_t>(op.regId);  // 左移16位
 }
 
 inline CcuRep::CcuInstr MakeNop()
@@ -305,10 +305,10 @@ CcuRep::CcuInstrInfo InstructionScheduler::ScheduleO2(const CcuRep::CcuInstrInfo
 
     // List Scheduling
     std::vector<CcuRep::CcuInstr> outVec;
-    outVec.reserve(N + 8);
+    outVec.reserve(N + 8);  // 额外准备8个元素
     // 与 outVec 对齐, 记录每条输出的 body_id (-1 表示不在任何 body 内).
     std::vector<int32_t> outBodyId;
-    outBodyId.reserve(N + 8);
+    outBodyId.reserve(N + 8);  // 额外准备8个元素
     // kept 下标 -> 在 outVec 中的最终位置 (barrier 定位 / mission 修正用).
     std::vector<int32_t> keptToOut(N, -1);
     int64_t cycle = 0;
