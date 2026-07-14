@@ -89,7 +89,6 @@ enum OpType {
     RA_RS_CTX_BATCH_SEND_WR = 66,
     RA_RS_QP_BATCH_MODIFY = 67,
     RA_RS_AI_QP_CREATE = 68,
-    RA_RS_CUSTOM_CHANNEL = 69,
     RA_RS_RDEV_GET_PORT_STATUS = 70,
     RA_RS_PING_INIT = 71,
     RA_RS_PING_ADD = 72,
@@ -138,6 +137,8 @@ enum OpType {
     RA_RS_TYPICAL_CQ_DESTROY = 115,
     RA_RS_QP_DESTROY_WITHOUT_CQ = 116,
     RA_RS_GET_LITE_QP_ATTR = 117,
+    RA_RS_GET_NET_API_VERSION = 118,
+    RA_RS_TLV_REQUEST_V2 = 119,
     RA_RS_EXTER_OP_MAX_NUM,
 
     // 上面opcode是对部opcode,下面是内部opcode
@@ -302,6 +303,11 @@ struct RaRsDevInfo {
     unsigned int devIndex;
 };
 
+struct TypicalQpAttr {
+    unsigned int udpSport;
+    int pathMtu;
+};
+
 enum {
     THREAD_HALT  = 0,
     THREAD_RUNNING  = 1,
@@ -347,6 +353,7 @@ enum {
 #define RA_RS_4K_PAGE_SIZE 0x1000
 #define HCCN_CFG_MSG_DATA_LEN 2048U
 #define MAX_TLV_MSG_DATA_LEN 2048U
+#define MAX_TLV_MSG_DATA_LEN_V2 3072U
 
 #define RA_RS_GET_IFNUM_VERSION 1
 #define RA_RS_WLIST_ADD_V2_VERSION 1
@@ -387,5 +394,19 @@ static inline void RaRsSetDevInfo(struct RaRsDevInfo *devInfo, unsigned int phyI
     devInfo->devIndex = devIndex;
 }
 
-#endif
+static inline bool RaRsHasCapability(unsigned int capability, unsigned int roceVersion, unsigned int netVersion)
+{
+    static struct {
+        unsigned int capability;
+        unsigned int roceVersion;
+        unsigned int netVersion;
+    } capInfoList[] = {
+        {RA_CAP_DRV_SHAREPOOL_NON_PIN, 0, 1},
+    };
 
+    if (capability >= RA_CAP_INVALID) {
+        return false;
+    }
+    return ((roceVersion >= capInfoList[capability].roceVersion) && (netVersion >= capInfoList[capability].netVersion));
+}
+#endif // RA_RS_COMM_H

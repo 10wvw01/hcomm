@@ -14,7 +14,6 @@
 #include <vector>
 
 #include "hccl/hccl_launch.h"
-#include "coll_alg_utils.h"
 #include "acl/acl_rt.h"
 #include "hccl_group.h"
 #include "hccl_res_expt.h"
@@ -88,8 +87,11 @@ static HcclResult LaunchP2pExec(HcclComm comm, aclrtStream unfoldStream, const H
     aclrtFuncHandle funcHandle;
     aclrtArgsHandle argsHandle;
     // 1. 获取 function handle
-    hccl::hcclComm* hcclComm = static_cast<hccl::hcclComm *>(comm);
-    auto binKernelHandle = hcclComm->GetBinHcclHandle();
+    aclrtBinHandle binKernelHandle = nullptr;
+    hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);
+    CollComm *collComm = hcclComm->GetCollComm();
+    CHK_PTR_NULL(collComm);
+    CHK_RET(collComm->GetHcclBinHandle(binKernelHandle));
     aclError ret = aclrtBinaryGetFunction(binKernelHandle, funcInfo->kernelFuncName, &funcHandle);
     CHK_PRT_RET(ret != ACL_SUCCESS,
         HCCL_ERROR("[aclrtBinaryGetFunction]errNo[0x%016llx] get func handle failed, kernelName:%s",
@@ -286,8 +288,8 @@ HcclResult HcclAicpuKernelLaunch(HcclComm comm, const HcclOpDesc *opInfo, const 
     return AicpuKernelLaunchDirect(comm, funcInfo, aicpuThreadHandle, opInfo->p2p.unfoldStream, userStream);
 }
 
-static HcclResult GetStreams(CollComm *collComm, std::vector<HcclP2pTask> &sortedSendQue,
-    std::vector<HcclP2pTask> &sortedRecvQue, aclrtStream &unfoldStream, aclrtStream &usrStream)
+static HcclResult GetStreams(CollComm *collComm, const std::vector<HcclP2pTask> &sortedSendQue,
+    const std::vector<HcclP2pTask> &sortedRecvQue, aclrtStream &unfoldStream, aclrtStream &usrStream)
 {
     if (!sortedSendQue.empty()) {
         unfoldStream = sortedSendQue[0].stream;

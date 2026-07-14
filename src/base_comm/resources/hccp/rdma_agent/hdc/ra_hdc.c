@@ -19,11 +19,10 @@
 #include "securec.h"
 #include "dl_hal_function.h"
 #include "ra.h"
-#include "ra_async.h"
 #include "ra_comm.h"
-#include "ra_rdma_lite.h"
 #include "ra_hdc_lite.h"
 #include "ra_rs_err.h"
+#include "ra_rs_comm.h"
 #include "ra_hdc_async.h"
 
 struct HdcInfo gRaHdc[RA_MAX_PHY_ID_NUM] = {0};
@@ -128,6 +127,7 @@ struct OpcodeInterfaceInfo gRaInterfaceInfoList[] = {
     {RA_RS_TLV_INIT, 0},
     {RA_RS_TLV_DEINIT, 0},
     {RA_RS_TLV_REQUEST, 0},
+    {RA_RS_TLV_REQUEST_V2, 0},
     {RA_RS_GET_TLS_ENABLE, 0},
     {RA_RS_GET_SEC_RANDOM, 0},
     {RA_RS_GET_HCCN_CFG, 0},
@@ -162,7 +162,6 @@ struct OpcodeInterfaceInfo gRaInterfaceInfoList[] = {
     {RA_RS_CTX_QP_BIND, 0},
     {RA_RS_CTX_QP_UNBIND, 0},
     {RA_RS_CTX_BATCH_SEND_WR, 0},
-    {RA_RS_CUSTOM_CHANNEL, 0},
     {RA_RS_CTX_UPDATE_CI, 0},
     {RA_RS_CTX_GET_AUX_INFO, 0},
     {RA_RS_CTX_GET_CR_ERR_INFO_LIST, 0},
@@ -171,6 +170,7 @@ struct OpcodeInterfaceInfo gRaInterfaceInfoList[] = {
     {RA_RS_GET_LITE_CQ_ATTR, 0},
     {RA_RS_QP_CREATE_WITH_CQ_WITH_ATTRS, 0},
     {RA_RS_TYPICAL_CQ_DESTROY, 0},
+    {RA_RS_GET_NET_API_VERSION, 0},
 
     // inner opcode version
     {RA_RS_HDC_SESSION_CLOSE, 0},
@@ -686,6 +686,24 @@ void RaHdcGetAllOpcodeVersion(unsigned int phyId)
     }
 
     return;
+}
+
+bool RaHdcHasCapability(unsigned int phyId, unsigned int capability)
+{
+    unsigned int roceVersion = 0;
+    unsigned int netVersion = 0;
+    bool hasCapability = false;
+
+    // return value is ignored as this function is guaranteed to succeed
+    (void)RaHdcGetInterfaceVersion(phyId, RA_RS_GET_ROCE_API_VERSION, &roceVersion);
+    (void)RaHdcGetInterfaceVersion(phyId, RA_RS_GET_NET_API_VERSION, &netVersion);
+
+    hasCapability = RaRsHasCapability(capability, roceVersion, netVersion);
+    if (!hasCapability) {
+        hccp_run_info("phy_id:%u capability:%u roceVersion:0x%x netVersion:0x%x hasCapability:%d RA_CAP_INVALID:%u",
+            phyId, capability, roceVersion, netVersion, hasCapability, RA_CAP_INVALID);
+    }
+    return hasCapability;
 }
 
 STATIC int RaHdcSendPid(unsigned int phyId, struct ProcessRaSign pRaSign)

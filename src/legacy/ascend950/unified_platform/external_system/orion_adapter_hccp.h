@@ -94,6 +94,7 @@ struct HRaTlvInitConfig  {
 
 void* HrtRaTlvInit(HRaTlvInitConfig &cfg);
 HcclResult HrtRaTlvRequest(void* tlv_handle, u32 tlv_module_type, u32 tlv_ccu_msg_type);
+void HrtRaTlvRequestForCustomChannel(void* tlvHandle, u32 msgType, void *customIn, void *customOut);
 void HrtRaTlvDeInit(void* tlv_handle);
 
 u32 HrtRaGetInterfaceVersion(u32 phyId, u32 interfaceOpcode);
@@ -405,8 +406,8 @@ JfcHandle HrtRaUbCreateJfcUserCtl(RdmaHandle handle, CqCreateInfo& cqInfo);
 
 void HrtRaUbDestroyJfc(RdmaHandle handle, JfcHandle jfcHandle);
 
-MAKE_ENUM(HrtTransportMode, RM, RC)
-MAKE_ENUM(TpProtocol, CTP, TP, UBOE);
+MAKE_ENUM(HrtTransportMode, RM);
+MAKE_ENUM(TpProtocol, CTP, TP, UBOE, UBG);
 
 // STANDARD: URMA标准CreateJetty
 // HOST_OFFLOAD: HOST侧展开下沉算子，需要指定sqeBbNum
@@ -557,8 +558,6 @@ struct HRaInfo {
     {
     }
 };
-
-void HrtRaCustomChannel(const HRaInfo &raInfo, void *customIn, void *customOut);
 
 void RaUbUpdateCi(JettyHandle jettyHandle, u32 ci);
 

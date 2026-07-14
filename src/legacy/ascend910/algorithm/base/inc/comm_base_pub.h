@@ -35,7 +35,7 @@ constexpr u32 MC2_PLANE_MODE_HOST = 0;    // HOST调度RoCE模式
 constexpr u32 MC2_PLANE_MODE_COMBINE = 1;    // 非分层建链模式
 constexpr u32 MC2_PLANE_MODE_HIERARCHY = 2;    // 分层建链模式
 
-constexpr u32 GROUP_MAX_CONCURRENT = 16;
+constexpr u32 GROUP_MAX_CONCURRENT = 8;
 
 class CommBase {
 public:
@@ -66,22 +66,22 @@ public:
         return transportInfo_;
     }
 
-    inline const u32 UserRank() const
+    inline u32 UserRank() const
     {
         return userRank_;
     }
 
-    inline const u32 UserRankSize() const
+    inline u32 UserRankSize() const
     {
         return userRankSize_;
     }
 
-    inline const u32 Rank() const
+    inline u32 Rank() const
     {
         return rank_;
     }
 
-    inline const u32 RankSize() const
+    inline u32 RankSize() const
     {
         return rankSize_;
     }

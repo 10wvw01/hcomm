@@ -16,12 +16,7 @@
 #include "config_log.h"
 #include "config/env_config.h"
 #include "env_config/env_config.h"
-#include "../common/loggers/channel_logger.h"  // 日志记录器
 
-#include "hcom_common.h"
-#include "ccu_kernel.h"
-#include "ccu_kernel_mgr.h"
-#include "rt_external.h"
 #include "coll_comm_mgr.h"
 #include "hcclCommOp.h"
 #include "channel_process.h"
@@ -123,16 +118,17 @@ HcclResult ProcessRoceChannelDesc(const HcclChannelDesc &channelDesc, HcclChanne
     return HCCL_SUCCESS;
 }
 
-HcclResult ProcessUbChannelDesc(const HcclChannelDesc &channelDesc, HcclChannelDesc &channelDescFinal,
-    hccl::hcclComm *hcclComm)
+HcclResult ProcessUbChannelDesc(const HcclChannelDesc &channelDesc, const HcclChannelDesc &channelDescFinal,
+    const hccl::hcclComm *hcclComm)
 {
     (void)channelDescFinal;
     (void)hcclComm;
 
     if (channelDesc.channelProtocol != COMM_PROTOCOL_UBC_CTP &&
         channelDesc.channelProtocol != COMM_PROTOCOL_UBC_TP &&
-        channelDesc.channelProtocol != COMM_PROTOCOL_UBOE) {
-        HCCL_ERROR("[%s] unexpected channelProtocol[%d], expect UBC_CTP/UBC_TP/UBOE", __func__,
+        channelDesc.channelProtocol != COMM_PROTOCOL_UBOE &&
+        channelDesc.channelProtocol != COMM_PROTOCOL_UBG) {
+        HCCL_ERROR("[%s] unexpected channelProtocol[%d], expect UBC_CTP/UBC_TP/UBOE/UBG", __func__,
             static_cast<int>(channelDesc.channelProtocol));
         return HCCL_E_PARA;
     }
@@ -162,6 +158,7 @@ HcclResult ProcessHcclChannelDesc(const HcclChannelDesc &channelDesc, HcclChanne
         case COMM_PROTOCOL_UBC_CTP:
         case COMM_PROTOCOL_UBC_TP:
         case COMM_PROTOCOL_UBOE:
+        case COMM_PROTOCOL_UBG:
             return ProcessUbChannelDesc(channelDesc, channelDescFinal, hcclComm);
         case COMM_PROTOCOL_ROCE:
             return ProcessRoceChannelDesc(channelDesc, channelDescFinal, hcclComm);
@@ -176,6 +173,7 @@ HcclResult ProcessHcclChannelDesc(const HcclChannelDesc &channelDesc, HcclChanne
                     case COMM_PROTOCOL_ROCE:    return "COMM_PROTOCOL_ROCE";
                     case COMM_PROTOCOL_UBC_TP:  return "COMM_PROTOCOL_UBC_TP";
                     case COMM_PROTOCOL_UBOE:    return "COMM_PROTOCOL_UBOE";
+                    case COMM_PROTOCOL_UBG:     return "COMM_PROTOCOL_UBG";
                     case COMM_PROTOCOL_HCCS_ONLY:   return "COMM_PROTOCOL_HCCS_ONLY";
                     default:                    return "UNKNOWN_PROTOCOL";
                 }
@@ -305,7 +303,8 @@ static HcclResult ConvertAivChannelHandlesToDevicePtrs(CommEngine engine, const 
 }
 static bool IsUbUrmaChannelProtocol(CommProtocol protocol)
 {
-    return protocol == COMM_PROTOCOL_UBC_CTP || protocol == COMM_PROTOCOL_UBC_TP || protocol == COMM_PROTOCOL_UBOE;
+    return protocol == COMM_PROTOCOL_UBC_CTP || protocol == COMM_PROTOCOL_UBC_TP || protocol == COMM_PROTOCOL_UBOE
+        || protocol == COMM_PROTOCOL_UBG;
 }
 
 static bool HasUbUrmaChannel(const std::vector<HcclChannelDesc> &channelDescFinals)
@@ -418,6 +417,11 @@ bool CheckCommEngine(const CommEngine engine, const uint32_t opExpansionMode)
     return true;
 }
 
+static bool IsAicpuEngine(CommEngine engine)
+{
+    return engine == COMM_ENGINE_AICPU || engine == COMM_ENGINE_AICPU_TS;
+}
+
 constexpr uint32_t CHANNEL_NUM_MAX = 1024 * 1024;  // channel的默认限制最大为1024 * 1024
 
 HcclResult RegisterToClusterMonitor(HcclComm comm)
@@ -507,7 +511,9 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine,
         }
 
         bool hasSymmetricMemHandles = false;
-        CHK_RET(AppendSymmetricMemHandles(collComm, channelDescFinals, mergedMemHandles, hasSymmetricMemHandles));
+        if (IsAicpuEngine(engine)) {
+            CHK_RET(AppendSymmetricMemHandles(collComm, channelDescFinals, mergedMemHandles, hasSymmetricMemHandles));
+        }
         HCCL_INFO("[HcclChannelAcquire] AppendSymmetricMemHandles done, group[%s], engine[%d], channelNum[%u], "
             "hasSymmetricMemHandles[%d], mergedMemHandleGroups[%zu].",
             commTag.c_str(), engine, channelNum, hasSymmetricMemHandles, mergedMemHandles.size());
@@ -531,7 +537,7 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine,
             }
             HCCL_INFO("[HcclChannelAcquire] group[%s] channelNum[%u] Register DFX callback for CPU channels success", commTag.c_str(), channelNum);
         }
-        if (engine == COMM_ENGINE_AICPU || engine == COMM_ENGINE_AICPU_TS) {
+        if (IsAicpuEngine(engine)) {
             HCCL_INFO("[HcclChannelAcquire] ReportChannelAicpuKernel start");
             HcclCommDfx* hcclCommDfx = collComm->GetHcclCommDfx();
             CHK_PTR_NULL(hcclCommDfx);
@@ -545,7 +551,7 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine,
         hccl::CollComm* collComm = hcclComm->GetCollComm();
         if (collComm != nullptr) {
             hccl::MyRank *myRank = collComm->GetMyRank();
-            if (hcclComm->GetConnectMode() && engine == COMM_ENGINE_CPU && myRank != nullptr) {
+            if (hcclComm->GetConnectMode() != 0 && engine == COMM_ENGINE_CPU && myRank != nullptr) {
                 const std::string &commTag = hcclComm->GetIdentifier();
                 ret = myRank->CreateChannels(engine, commTag, channelDescFinals.data(), channelNum, channels);
             } else {

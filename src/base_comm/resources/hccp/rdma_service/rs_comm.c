@@ -10,6 +10,7 @@
 
 #include "ra_rs_comm.h"
 #include "dl_ibverbs_function.h"
+#include "dl_net_function.h"
 #include "rs.h"
 
 struct OpcodeInterfaceInfo gInterfaceInfoList[] = {
@@ -29,7 +30,7 @@ struct OpcodeInterfaceInfo gInterfaceInfoList[] = {
     {RA_RS_TYPICAL_QP_CREATE, 1},
     {RA_RS_QP_DESTROY, 1},
     {RA_RS_QP_CONNECT, 2},
-    {RA_RS_TYPICAL_QP_MODIFY, 2},
+    {RA_RS_TYPICAL_QP_MODIFY, 3},
     {RA_RS_QP_BATCH_MODIFY, 2},
     {RA_RS_QP_STATUS, 1},
     {RA_RS_QP_INFO, 1},
@@ -90,6 +91,7 @@ struct OpcodeInterfaceInfo gInterfaceInfoList[] = {
     {RA_RS_TLV_INIT, 1},
     {RA_RS_TLV_DEINIT, 1},
     {RA_RS_TLV_REQUEST, 1},
+    {RA_RS_TLV_REQUEST_V2, 1},
 #endif
     {RA_RS_GET_TLS_ENABLE, 1},
     {RA_RS_GET_SEC_RANDOM, 1},
@@ -123,11 +125,11 @@ struct OpcodeInterfaceInfo gInterfaceInfoList[] = {
     {RA_RS_CTX_QP_BIND, 1},
     {RA_RS_CTX_QP_UNBIND, 1},
     {RA_RS_CTX_BATCH_SEND_WR, 1},
-    {RA_RS_CUSTOM_CHANNEL, 1},
     {RA_RS_CTX_UPDATE_CI, 1},
     {RA_RS_CTX_GET_AUX_INFO, 1},
     {RA_RS_CTX_GET_CR_ERR_INFO_LIST, 1},
     {RA_RS_CTX_GET_UB_CONTEXT, 1},
+    {RA_RS_GET_NET_API_VERSION, 0},
 
     // inner opcode version
     {RA_RS_HDC_SESSION_CLOSE, 1},
@@ -148,11 +150,15 @@ RS_ATTRI_VISI_DEF int RsGetInterfaceVersion(unsigned int opcode, unsigned int *v
     CHK_PRT_RETURN(version == NULL, hccp_err("rs_get_interface_version failed! version is null"), -EINVAL);
 
     for (i = 0; i < num; i++) {
-        if (opcode == gInterfaceInfoList[i].opcode && opcode != RA_RS_GET_ROCE_API_VERSION) {
+        if (opcode == gInterfaceInfoList[i].opcode &&
+            opcode != RA_RS_GET_ROCE_API_VERSION && opcode != RA_RS_GET_NET_API_VERSION) {
             interfaceVersion = gInterfaceInfoList[i].version;
             break;
         } else if (opcode == RA_RS_GET_ROCE_API_VERSION) {
             interfaceVersion = RsRoceGetApiVersion();
+            break;
+        } else if (opcode == RA_RS_GET_NET_API_VERSION) {
+            interfaceVersion = RsNetGetApiVersion();
             break;
         }
     }

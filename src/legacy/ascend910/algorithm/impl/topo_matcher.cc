@@ -9,8 +9,6 @@
  */
 
 #include <condition_variable>
-#include "dispatcher.h"
-#include "comm_base_pub.h"
 #include "externalinput_pub.h"
 #include "coll_alg_param.h"
 #include "search_path.h"
@@ -345,7 +343,7 @@ bool TopoMatcher::CheckSdmaWithRohTopo(const std::vector<u32> &nicList, std::vec
     return true;
 }
 
-const u32 TopoMatcher::GetSubCollectiveRank(const std::vector<u32> &vecPara) const
+u32 TopoMatcher::GetSubCollectiveRank(const std::vector<u32> &vecPara) const
 {
     // 在vecPara数据中，查询本user rank，查询到的vec下标就是rank值
     u32 tmpRank = INVALID_VALUE_RANKID;

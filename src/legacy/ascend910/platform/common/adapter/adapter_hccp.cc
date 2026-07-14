@@ -20,13 +20,10 @@
 #include <memory>
 #include <unordered_set>
 
-#include "adapter_error_manager.h"
 #include "network/hccp_common.h"
 #include "externalinput.h"
 #include "dlra_function.h"
 #include "log.h"
-#include "adapter_hal.h"
-#include "workflow_pub.h"
 #include "../host/transport_ibverbs_pub.h"
 #include "config_plf_log.h"
 
@@ -2760,12 +2757,6 @@ HcclResult hrtRaRecvWrlist(QpHandle handle, struct RecvWrlistData *wr, unsigned 
     unsigned int completeNumLocal = 0;
     *completeNum = 0;
     while (true) {
-        if (remainNum < 0) {
-            HCCL_ERROR("[Recv][RaWr]ra wr list Recv async fail. return[%d], remainNum[%u], "\
-                "recvNum[%u].", HCCL_E_ROCE_TRANSFER, remainNum, recvNum);
-            return HCCL_E_ROCE_TRANSFER; // 非-2/-11场景错误，不轮询，直接退出
-        }
-
         if (remainNum == recvNum) {
             break;
         }

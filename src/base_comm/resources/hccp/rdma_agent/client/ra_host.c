@@ -13,7 +13,6 @@
 #include <string.h>
 #include <dlfcn.h>
 #include "securec.h"
-#include "dl_hal_function.h"
 #include "hccp.h"
 #include "ra_client_host.h"
 #include "ra.h"
@@ -728,7 +727,7 @@ HCCP_ATTRI_VISI_DEF int RaSocketBatchClose(struct SocketCloseInfoT conn[], unsig
 {
     struct RaSocketHandle *socketHandle = NULL;
     char localIp[MAX_IP_LEN] = {0};
-    unsigned int phyId;
+    unsigned int phyId = 0;
     unsigned int i;
     int ret;
 
@@ -766,7 +765,7 @@ HCCP_ATTRI_VISI_DEF int RaSocketBatchAbort(struct SocketConnectInfoT conn[], uns
     struct RaSocketHandle *socketHandle = NULL;
     char remoteIp[MAX_IP_LEN] = {0};
     char localIp[MAX_IP_LEN] = {0};
-    unsigned int phyId;
+    unsigned int phyId = 0;
     unsigned int i;
     int ret;
 
@@ -807,7 +806,7 @@ HCCP_ATTRI_VISI_DEF int RaSocketListenStart(struct SocketListenInfoT conn[], uns
 {
     struct RaSocketHandle *socketHandle = NULL;
     char localIp[MAX_IP_LEN] = {0};
-    unsigned int phyId;
+    unsigned int phyId = 0;
     unsigned int i;
     int ret;
 
@@ -843,7 +842,7 @@ HCCP_ATTRI_VISI_DEF int RaSocketListenStop(struct SocketListenInfoT conn[], unsi
 {
     struct RaSocketHandle *socketHandle = NULL;
     char localIp[MAX_IP_LEN] = {0};
-    unsigned int phyId;
+    unsigned int phyId = 0;
     unsigned int i;
     int ret;
 
@@ -883,7 +882,7 @@ HCCP_ATTRI_VISI_DEF int RaGetSockets(unsigned int role, struct SocketInfoT conn[
     char localIp[MAX_IP_LEN] = {0};
     char remoteIp[MAX_IP_LEN] = {0};
     int ret;
-    unsigned int phyId;
+    unsigned int phyId = 0;
 
     CHK_PRT_RETURN(conn == NULL || connectedNum == NULL || num == 0 || num > MAX_SOCKET_NUM,
         hccp_err("[get][ra_socket]conn or connected_num is NULL or num[%u] is zero or num greater than %d", num,
@@ -2155,7 +2154,8 @@ HCCP_ATTRI_VISI_DEF int RaGetQpAttr(void *qpHandle, struct QpAttr *attr)
     }
 
     attr->qpn = raQpHandle->qpn;
-    attr->udpSport = raQpHandle->udpSport;
+    attr->udpSport = raQpHandle->typicalQpAttr.udpSport;
+    attr->pathMtu = raQpHandle->typicalQpAttr.pathMtu;
     attr->psn = raQpHandle->psn;
     attr->gidIdx = raQpHandle->gidIdx;
     (void)memcpy_s(attr->gid, HCCP_GID_RAW_LEN, raQpHandle->rdmaHandle->gid, HCCP_GID_RAW_LEN);

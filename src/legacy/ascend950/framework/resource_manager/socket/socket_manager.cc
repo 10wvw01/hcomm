@@ -12,7 +12,6 @@
 #include <algorithm>
 #include "socket_manager.h"
 #include "socket_handle_manager.h"
-#include "host_socket_handle_manager.h"
 #include "communicator_impl.h"
 #include "null_ptr_exception.h"
 #include "exception_util.h"
@@ -20,7 +19,6 @@
 #include "preempt_port_manager.h"
 #include "timeout_exception.h"
 #include "p2p_enable_manager.h"
-#include "rank_table_info.h"
 #include "phy_topo_builder.h"
 
 namespace Hccl {

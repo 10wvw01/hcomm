@@ -12,6 +12,7 @@
 #include <mockcpp/mockcpp.hpp>
 #include <mockcpp/MockObject.h>
 #include <algorithm>
+#include <chrono>
 #include <future>
 #include <map>
 #include <fstream>
@@ -787,7 +788,6 @@ TEST_F(OpbaseTestV2, HcclAllocComResourceByTilingV2)
     void *stream = static_cast<void *>(&dd);
     void *mc2Tiling = static_cast<void *>(&dd);
     void *commContext = static_cast<void *>(&dd);
-    MOCKER_CPP(&HcclCommunicator::GetCcuMc2ServerNum).stubs().with().will(returnValue(10));
     MOCKER_CPP(&HcclCommunicator::AllocCommResource).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     HcclResult ret = HcclAllocComResourceByTilingV2(comm, stream, mc2Tiling, &commContext);
     EXPECT_EQ(ret, HCCL_SUCCESS);
@@ -806,55 +806,11 @@ TEST_F(OpbaseTestV2, HcclAllocComResourceByTilingV2_With_Log)
     void *stream = static_cast<void *>(&dd);
     void *mc2Tiling = static_cast<void *>(&dd);
     void *commContext = static_cast<void *>(&dd);
-    MOCKER_CPP(&HcclCommunicator::GetCcuMc2ServerNum).stubs().with().will(returnValue(10));
     MOCKER_CPP(&HcclCommunicator::AllocCommResource).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     HcclResult ret = HcclAllocComResourceByTilingV2(comm, stream, mc2Tiling, &commContext);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
     EnvConfig::GetInstance().logCfg.entryLogEnable.value = false;
-}
-
-TEST_F(OpbaseTestV2, Ut_HcclAllocComResourceByTilingV2_When_server_num_exceed_20_Expect_HCCL_E_NOT_SUPPORT)
-{
-    // 前置条件
-    
-
-    Hccl::CommParams commParams;
-    std::shared_ptr<Hccl::HcclCommunicator> hcclComm = std::make_shared<Hccl::HcclCommunicator>(commParams);
-    HcclComm comm = static_cast<HcclComm>(hcclComm.get());
-    int dd = 0;
-    void *stream = static_cast<void *>(&dd);
-    void *mc2Tiling = static_cast<void *>(&dd);
-    void *commContext = static_cast<void *>(&dd);
-    MOCKER_CPP(&HcclCommunicator::GetCcuMc2ServerNum).stubs().with().will(returnValue(21));
-
-    // 执行测试步骤
-    HcclResult ret = HcclAllocComResourceByTilingV2(comm, stream, mc2Tiling, &commContext);
-
-    // 后置验证
-    EXPECT_EQ(ret, HCCL_E_NOT_SUPPORT);
-}
-
-TEST_F(OpbaseTestV2, Ut_HcclAllocComResourceByTilingV2_When_server_num_is_not_exceed_20_Expect_HCCL_SUCCESS)
-{
-    // 前置条件
-    
-
-    Hccl::CommParams commParams;
-    std::shared_ptr<Hccl::HcclCommunicator> hcclComm = std::make_shared<Hccl::HcclCommunicator>(commParams);
-    HcclComm comm = static_cast<HcclComm>(hcclComm.get());
-    int dd = 0;
-    void *stream = static_cast<void *>(&dd);
-    void *mc2Tiling = static_cast<void *>(&dd);
-    void *commContext = static_cast<void *>(&dd);
-    MOCKER_CPP(&HcclCommunicator::GetCcuMc2ServerNum).stubs().with().will(returnValue(10));
-    MOCKER_CPP(&HcclCommunicator::AllocCommResource).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
-
-    // 执行测试步骤
-    HcclResult ret = HcclAllocComResourceByTilingV2(comm, stream, mc2Tiling, &commContext);
-
-    // 后置验证
-    EXPECT_EQ(ret, HCCL_SUCCESS);
 }
 
 TEST_F(OpbaseTestV2, Ut_HcclCommSuspendV2_When_InputComm_Expect_ReturnHCCL_E_NOT_SUPPORT)
@@ -2862,4 +2818,29 @@ TEST_F(OpbaseTestV2, Ut_HcclRankGraphGetEndpointInfoV2_When_Valid_Expect_ReturnH
     ret = HcclRankGraphGetEndpointInfoV2(comm, 0, endPointDesc, ENDPOINT_ATTR_BW_COEFF, infoLen, &bwCoeff);
     EXPECT_EQ(ret, HCCL_SUCCESS);
     delete[] endPointDesc;
+}
+
+TEST_F(OpbaseTestV2, Ut_WaitAllCommReady_When_Timeout_Expect_Return_HCCL_E_TIMEOUT)
+{
+    HcclGroupParamsV2 hcclGroupParamsV2;
+    Hccl::CommParams commParams;
+    std::shared_ptr<Hccl::HcclCommunicator> hcclComm_1 = std::make_shared<Hccl::HcclCommunicator>(commParams);
+    hcclGroupParamsV2.pComm = hcclComm_1;
+    std::map<std::string, HcclGroupParamsV2> hcclGroupMap = {{"hccl_world_group", hcclGroupParamsV2}};
+    CommManager::GetInstance(0).GetCommInfoV2().hcclGroupMap = hcclGroupMap;
+    CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm_1;
+    CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
+
+    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+    MOCKER_CPP(&HcclCommunicator::IsCommReady).stubs().with().will(returnValue(false));
+    MOCKER_CPP(&std::chrono::steady_clock::now)
+        .stubs()
+        .will(returnValue(std::chrono::time_point<std::chrono::steady_clock>(std::chrono::seconds(0))))
+        .then(returnValue(std::chrono::time_point<std::chrono::steady_clock>(std::chrono::seconds(11))));
+
+    HcclResult ret = WaitAllCommReady(0);
+    EXPECT_EQ(ret, HCCL_E_TIMEOUT);
+
+    CommManager::GetInstance(0).GetCommInfoV2().hcclGroupMap.clear();
+    CommManager::GetInstance(0).GetCommInfoV2().pComm = nullptr;
 }
