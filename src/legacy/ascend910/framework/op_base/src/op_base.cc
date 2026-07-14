@@ -3372,14 +3372,14 @@ HcclResult HcclCommDestroy(HcclComm comm)
         ProfilingManagerPub::ClearStoragedProfilingInfo();
     }
 
-    endut = TIME_NOW();
+    HcclUs endut1 = TIME_NOW();
 
     // 删除groupName和UDI的映射
     HCCL_PROFILER_DEL_GROUP_UDI(group);
 
     /* 关键状态记录 */
     HCCL_RUN_INFO("op_base comm destroy complete, take time [%lld]us, group[%s], deviceLogicId[%d].",
-        DURATION_US(endut - startut), group.c_str(), deviceLogicId);
+        DURATION_US(endut1 - startut), group.c_str(), deviceLogicId);
 
     return HCCL_SUCCESS;
 }
