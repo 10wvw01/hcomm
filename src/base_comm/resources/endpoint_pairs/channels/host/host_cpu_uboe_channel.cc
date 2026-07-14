@@ -495,15 +495,12 @@ HcclResult HostCpuUboeChannel::GetLocalAndRemoteSeg(urma_opcode_t opcode, void *
 
 HcclResult HostCpuUboeChannel::UrmaPostJettySendWr(urma_opcode_t opcode, void *dst, const void *src, uint64_t len)
 {
-    // 获取切片数量
     uint64_t splitNum = 0;
     uint64_t maxJettyWrDataLen = (opcode == URMA_OPC_WRITE) ? MAX_WRITE_SIZE : MAX_READ_SIZE;
     CHK_RET(GetSplitNum(len, maxJettyWrDataLen, splitNum));
 
-    // 获取所有 port 的 segment
     u64 localSeg, remoteSeg;
     CHK_RET(GetLocalAndRemoteSeg(opcode, dst, src, len, localSeg, remoteSeg));
-
 
     uint64_t offset = 0;
     std::vector<urma_jfs_wr_t> wrList(splitNum);
@@ -524,7 +521,6 @@ HcclResult HostCpuUboeChannel::UrmaPostJettySendWr(urma_opcode_t opcode, void *d
 
         uint64_t chunkLen = std::min(len - offset, maxJettyWrDataLen);
 
-        // 源 SGE
         urma_sge_t &srclist = srcSges[i];
         current->rw.src.sge = &srclist;
         current->rw.src.sge->addr = reinterpret_cast<uint64_t>(
@@ -535,7 +531,6 @@ HcclResult HostCpuUboeChannel::UrmaPostJettySendWr(urma_opcode_t opcode, void *d
                                         reinterpret_cast<urma_target_seg_t*>(remoteSeg);
         current->rw.src.num_sge = 1;
  
-        // 目的 SGE
         urma_sge_t &dstlist = dstSges[i];
         current->rw.dst.sge = &dstlist;
         current->rw.dst.sge->addr = reinterpret_cast<uint64_t>(
@@ -545,7 +540,6 @@ HcclResult HostCpuUboeChannel::UrmaPostJettySendWr(urma_opcode_t opcode, void *d
                                         reinterpret_cast<urma_target_seg_t*>(remoteSeg) :
                                         reinterpret_cast<urma_target_seg_t*>(localSeg);
         current->rw.dst.num_sge = 1;
- 
 
         offset += chunkLen;
     }
@@ -572,45 +566,45 @@ HcclResult HostCpuUboeChannel::ChannelFence()
 
     while (true) {
         if (wqeNum_.load(std::memory_order_acquire) == 0) {
-            HCCL_INFO("[HostCpuUrmaChannel::%s] channel has no outstanding WQEs, skip.", __func__);
+            HCCL_INFO("[HostCpuUboeChannel::%s] channel has no outstanding WQEs, skip.", __func__);
             break;
         }
   
         auto actualNum = HrtUrmaPollJfc(reinterpret_cast<urma_jfc_t*>(connection_->GetCqVa()), MAX_CQE_PER_POLL, wc.data());
         
         if (actualNum < 0) {
-            HCCL_ERROR("[HostCpuUrmaChannel::%s] urma_poll_jfc failed, actualNum=%d",
+            HCCL_ERROR("[HostCpuUboeChannel::%s] urma_poll_jfc failed, actualNum=%d",
                 __func__, actualNum);
             return HCCL_E_NETWORK;
         }
         uint32_t actualNum32 = static_cast<uint32_t>(actualNum);   
         if (actualNum32 > MAX_CQE_PER_POLL) {
-            HCCL_ERROR("[HostCpuUrmaChannel::%s] polled more completions (%u) than expected (%u).", 
+            HCCL_ERROR("[HostCpuUboeChannel::%s] polled more completions (%u) than expected (%u).", 
                 __func__, actualNum32, MAX_CQE_PER_POLL);
                 return HCCL_E_INTERNAL;
-            } else if (actualNum32 > 0) {
-                for (uint32_t i = 0; i < actualNum32; i++) {
-                    if (wc[i].status != URMA_CR_SUCCESS) {
-                        HCCL_ERROR("[HostCpuUrmaChannel::%s] urma_poll_jfc error, "
-                                   "wc[%u] status:%d", __func__, i, wc[i].status);
-                        return HCCL_E_NETWORK;
-                    }
-                }
-                              
-                uint32_t oldVal = wqeNum_.fetch_sub(actualNum32, std::memory_order_acq_rel);
-                if (oldVal == actualNum32) {
-                    break;
+        } else if (actualNum32 > 0) {
+            for (uint32_t i = 0; i < actualNum32; i++) {
+                if (wc[i].status != URMA_CR_SUCCESS) {
+                    HCCL_ERROR("[HostCpuUboeChannel::%s] urma_poll_jfc error, "
+                        "wc[%u] status:%d", __func__, i, wc[i].status);
+                    return HCCL_E_NETWORK;
                 }
             }
+                              
+            uint32_t oldVal = wqeNum_.fetch_sub(actualNum32, std::memory_order_acq_rel);
+            if (oldVal == actualNum32) {
+                    break;
+            }
+        }
  
         if ((std::chrono::steady_clock::now() - startTime) >= timeout) {
-            HCCL_ERROR("[HostCpuUrmaChannel::%s] poll timeout.", __func__);
+            HCCL_ERROR("[HostCpuUboeChannel::%s] poll timeout.", __func__);
             return HCCL_E_TIMEOUT;
         }
         std::this_thread::yield(); 
     }
 
-    HCCL_INFO("[HostCpuUrmaChannel::%s] fence completed.", __func__);
+    HCCL_INFO("[HostCpuUboeChannel::%s] fence completed.", __func__);
  
     return HCCL_SUCCESS;
 }
