@@ -3,6 +3,11 @@
 
 namespace Hccl {
 
+LocalUbRmaBuffer::LocalUbRmaBuffer(std::shared_ptr<Buffer> buf, RdmaHandle rdmaHandle, UbProtocolType protocolType)
+    : LocalRmaBuffer(buf, RmaType::UB), rdmaHandle(rdmaHandle)
+{
+}
+
 LocalUbRmaBuffer::LocalUbRmaBuffer(std::shared_ptr<Buffer> buf, RdmaHandle rdmaHandle)
     : LocalRmaBuffer(buf, RmaType::UB), rdmaHandle(rdmaHandle)
 {

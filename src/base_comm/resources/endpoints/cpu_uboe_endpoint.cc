@@ -215,7 +215,8 @@ HcclResult CpuUboeEndpoint::Init()
         ctxHandle_);
 
     std::shared_ptr<UbRegedMemMgr> regedMemMgr = nullptr;
-    EXCEPTION_CATCH(regedMemMgr = std::make_shared<UbRegedMemMgr>(), return HCCL_E_PARA);
+    EXCEPTION_CATCH(regedMemMgr = std::make_shared<UbRegedMemMgr>(ENDPOINT_LOC_TYPE_HOST, COMM_PROTOCOL_UBOE),
+                    return HCCL_E_PARA);
     CHK_SMART_PTR_NULL(regedMemMgr);
 
     regedMemMgr->rdmaHandle_ = ctxHandle_;
