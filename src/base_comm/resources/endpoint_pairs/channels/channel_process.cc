@@ -940,29 +940,18 @@ HcclResult ChannelProcess::ChannelUpdateKernelLaunch(ChannelHandle* deviceChanne
 }
 
 HcclResult ChannelProcess::ExchangeFixedData(ChannelHandle handle,
-    const u8 *data, u32 len, bool isSend, bool &out_isSocketOk)
+    const u8 *data, u32 len, bool isSend)
 {
-    out_isSocketOk = false;
-    int32_t deviceId = 0;
-    CHK_RET(hrtGetDevice(&deviceId));
+    return WithChannelByHandleLocked(handle, [data, len, isSend](Channel &channel) -> HcclResult {
+        return channel.ExchangeFixedData(data, len, isSend);
+    });
+}
 
-    std::shared_ptr<Channel> channelPtr = nullptr;
-    {
-        std::lock_guard<std::mutex> lock(g_ChannelMapMtx);
-        DeviceChannelKey key{deviceId, handle};
-        auto itH = g_ChannelD2HMap.find(key);
-        CHK_PRT_RET(itH == g_ChannelD2HMap.end(),
-            HCCL_ERROR("[ExchangeFixedData] handle[0x%llx] not found in D2HMap.", handle),
-            HCCL_E_NOT_FOUND);
-        auto itC = g_ChannelMap.find(itH->second);
-        CHK_PRT_RET(itC == g_ChannelMap.end() || !itC->second,
-            HCCL_ERROR("[ExchangeFixedData] handle[0x%llx] not found in ChannelMap.", handle),
-            HCCL_E_NOT_FOUND);
-        channelPtr = itC->second;
-        HCCL_DEBUG("[ExchangeFixedData] handle[0x%llx] mapped to host handle[0x%llx] successfully.",
-            handle, itH->second);
-    }
-    return channelPtr->ExchangeFixedData(data, len, isSend, out_isSocketOk);
+HcclResult ChannelProcess::CheckAsyncStatus(ChannelHandle handle)
+{
+    return WithChannelByHandleLocked(handle, [](Channel &channel) -> HcclResult {
+        return channel.CheckAsyncStatus();
+    });
 }
 
 }
