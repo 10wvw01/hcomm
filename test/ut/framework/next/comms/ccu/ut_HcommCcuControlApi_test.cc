@@ -246,7 +246,7 @@ TEST_F(HcommCcuControlApiTest, Ut_LoopObjectApi_Expect_Success)
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 }
 
-TEST_F(HcommCcuControlApiTest, Ut_Loop960GroupApi_When_V2_Expect_Success)
+TEST_F(HcommCcuControlApiTest, Ut_LoopV2GroupApi_When_V2_Expect_Success)
 {
     CcuResult ccuRet = CcuResult::CCU_E_RESERVED;
     constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 2;
@@ -278,8 +278,8 @@ TEST_F(HcommCcuControlApiTest, Ut_Loop960GroupApi_When_V2_Expect_Success)
     int32_t dummyArg = 0;
     CcuKernelArg kernelArg = static_cast<CcuKernelArg>(&dummyArg);
     const void *kernelArgs[] = {kernelArg};
-    auto kernelFunc = reinterpret_cast<void *>(Ccu960LoopGroupDemoKernel);
-    char *kernelFuncName = "Ccu960LoopGroupDemoKernel";
+    auto kernelFunc = reinterpret_cast<void *>(CcuV2LoopGroupDemoKernel);
+    char *kernelFuncName = "CcuV2LoopGroupDemoKernel";
     CcuKernelHandle kernelHandle{0};
     constexpr uint32_t fakeDieId = 0;
     constexpr uint32_t kernelArgNum = 1;
@@ -294,7 +294,7 @@ TEST_F(HcommCcuControlApiTest, Ut_Loop960GroupApi_When_V2_Expect_Success)
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 }
 
-TEST_F(HcommCcuControlApiTest, Ut_Loop960GroupApi_When_V1_Expect_Fail)
+TEST_F(HcommCcuControlApiTest, Ut_LoopV2GroupApi_When_V1_Expect_Fail)
 {
     CcuResult ccuRet = CcuResult::CCU_E_RESERVED;
     constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 2;
@@ -326,8 +326,8 @@ TEST_F(HcommCcuControlApiTest, Ut_Loop960GroupApi_When_V1_Expect_Fail)
     int32_t dummyArg = 0;
     CcuKernelArg kernelArg = static_cast<CcuKernelArg>(&dummyArg);
     const void *kernelArgs[] = {kernelArg};
-    auto kernelFunc = reinterpret_cast<void *>(Ccu960LoopGroupDemoKernel);
-    char *kernelFuncName = "Ccu960LoopGroupDemoKernel";
+    auto kernelFunc = reinterpret_cast<void *>(CcuV2LoopGroupDemoKernel);
+    char *kernelFuncName = "CcuV2LoopGroupDemoKernel";
     CcuKernelHandle kernelHandle{0};
     constexpr uint32_t fakeDieId = 0;
     constexpr uint32_t kernelArgNum = 1;
@@ -371,8 +371,8 @@ TEST_F(HcommCcuControlApiTest, Ut_LoopCompatGroupApi_When_V2_Expect_Success)
     int32_t dummyArg = 0;
     CcuKernelArg kernelArg = static_cast<CcuKernelArg>(&dummyArg);
     const void *kernelArgs[] = {kernelArg};
-    auto kernelFunc = reinterpret_cast<void *>(Ccu960CompatLoopGroupDemoKernel);
-    char *kernelFuncName = "Ccu960CompatLoopGroupDemoKernel";
+    auto kernelFunc = reinterpret_cast<void *>(CcuV2CompatLoopGroupDemoKernel);
+    char *kernelFuncName = "CcuV2CompatLoopGroupDemoKernel";
     CcuKernelHandle kernelHandle{0};
     constexpr uint32_t fakeDieId = 0;
     constexpr uint32_t kernelArgNum = 1;
@@ -419,8 +419,8 @@ TEST_F(HcommCcuControlApiTest, Ut_LoopConfigGroupApi_When_V2_Expect_Success)
     int32_t dummyArg = 0;
     CcuKernelArg kernelArg = static_cast<CcuKernelArg>(&dummyArg);
     const void *kernelArgs[] = {kernelArg};
-    auto kernelFunc = reinterpret_cast<void *>(Ccu960ConfigLoopGroupDemoKernel);
-    char *kernelFuncName = "Ccu960ConfigLoopGroupDemoKernel";
+    auto kernelFunc = reinterpret_cast<void *>(CcuV2ConfigLoopGroupDemoKernel);
+    char *kernelFuncName = "CcuV2ConfigLoopGroupDemoKernel";
     CcuKernelHandle kernelHandle{0};
     constexpr uint32_t fakeDieId = 0;
     constexpr uint32_t kernelArgNum = 1;

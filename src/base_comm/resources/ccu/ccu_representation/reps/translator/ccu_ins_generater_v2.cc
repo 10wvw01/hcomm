@@ -1467,7 +1467,7 @@ HcclResult CcuInsGeneraterV2::CcuRepLoopGroupBundleTranslate(CcuKernel* ccuKerne
         if (isConfig) {
             CcuV2::LoadImdToXn(instr++, loop.iterNumVar.Id(), loop.config.iterNum);
             curInstrId++;
-            CcuV2::LoadImdToXn(instr++, loop.gsaOffsetVar.Id(), loop.config.addrOffset);
+            CcuV2::LoadImdToXn(instr++, loop.addrOffsetVar.Id(), loop.config.addrOffset);
             curInstrId++;
         } else if (isCompat) {
             // loopParamVar 布局：iterNum[12:0] gsaOffset[44:13] ctxId[52:45]
@@ -1477,11 +1477,11 @@ HcclResult CcuInsGeneraterV2::CcuRepLoopGroupBundleTranslate(CcuKernel* ccuKerne
             curInstrId++;
             CcuV2::LoadImdToXn(instr++, dep.reserveXnId, 13);
             curInstrId++;
-            CcuV2::SRL(instr++, loop.gsaOffsetVar.Id(), loop.loopParamVar.Id(), dep.reserveXnId);
+            CcuV2::SRL(instr++, loop.addrOffsetVar.Id(), loop.loopParamVar.Id(), dep.reserveXnId);
             curInstrId++;
             CcuV2::LoadImdToXn(instr++, dep.reserveXnId, 0xFFFFFFFFULL);
             curInstrId++;
-            CcuV2::And(instr++, loop.gsaOffsetVar.Id(), loop.gsaOffsetVar.Id(), dep.reserveXnId);
+            CcuV2::And(instr++, loop.addrOffsetVar.Id(), loop.addrOffsetVar.Id(), dep.reserveXnId);
             curInstrId++;
         }
     }
@@ -1550,7 +1550,7 @@ HcclResult CcuInsGeneraterV2::CcuRepLoopGroupBundleTranslate(CcuKernel* ccuKerne
         const auto &block = loop.repLoopBlock;
         CHK_PTR_NULL(block);
         CcuV2::Loop(instr++, block->StartInstrId(), block->StartInstrId() + block->InstrCount() - 1,
-                    loop.iterNumVar.Id(), loop.gsaOffsetVar.Id(), loop.ctxIdVar.Id());
+                    loop.iterNumVar.Id(), loop.addrOffsetVar.Id(), loop.ctxIdVar.Id());
         curInstrId++;
     }
 
@@ -1567,7 +1567,7 @@ uint16_t CcuInsGeneraterV2::CcuRepLoopGroupBundleInstrCount(CcuRepLoopGroupBundl
     }
     const uint16_t loopCount = static_cast<uint16_t>(bundlePtr->GetLoops().size());
     switch (bundlePtr->GetLayout()) {
-        case CcuRepLoopGroupBundle::Layout::Version960:
+        case CcuRepLoopGroupBundle::Layout::VersionV2:
             // 每 loop：1 条 ctxId 载入 + 1 条 Loop；loopgroup1 + 跳过2 + 收尾1
             return loopCount * 2 + 4;
         case CcuRepLoopGroupBundle::Layout::Config:

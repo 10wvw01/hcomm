@@ -63,10 +63,6 @@ extern CcuResult CcuAddressAddVarToAddr(CcuAddressHandle resAddr, CcuAddressHand
 extern CcuResult CcuAddressAddAddrToAddr(CcuAddressHandle resAddr, CcuAddressHandle addrA, CcuAddressHandle addrB);
 extern CcuResult CcuAddressAddAssignVar(CcuAddressHandle addr, CcuVariableHandle var);
 extern CcuResult CcuAddressAddImmToAddr(CcuAddressHandle resAddr, CcuAddressHandle addrA, uint16_t imm);
-extern CcuResult CcuAddressAddVarToVar(CcuAddressHandle resAddr, CcuVariableHandle varA, CcuVariableHandle varB);
-extern CcuResult CcuAddressAddImmToVar(CcuAddressHandle resAddr, CcuVariableHandle varA, uint16_t imm);
-extern CcuResult CcuVariableAddImmToAddr(CcuVariableHandle resVar, CcuAddressHandle addrA, uint16_t imm);
-extern CcuResult CcuVariableAddAddrToAddr(CcuVariableHandle resVar, CcuAddressHandle addrA, CcuAddressHandle addrB);
 
 //参数加载类 相关接口
 extern CcuResult CcuLoadArg(CcuVariableHandle varHandle, uint32_t argId);
@@ -147,14 +143,14 @@ extern CcuResult CcuLoopGroupCreate(CcuLoopGroup *group, uint32_t maxLoopNum,
     const CcuLoopGroupConfig *config);
 extern CcuResult CcuLoopGroupCreateFromVar(CcuLoopGroup *group, uint32_t maxLoopNum,
     CcuVariableHandle parallelVar, CcuVariableHandle offsetVar);
-extern CcuResult CcuLoopGroupCreateFromVar960(CcuLoopGroup *group, uint32_t maxLoopNum,
-    CcuVariableHandle parallelVar, CcuVariableHandle offsetVar, CcuVariableHandle xnOffsetVar);
+extern CcuResult CcuLoopGroupCreateFromVarV2(CcuLoopGroup *group, uint32_t maxLoopNum,
+    CcuVariableHandle parallelVarV2, CcuVariableHandle offsetVarV2, CcuVariableHandle varOffsetVar);
 extern CcuResult CcuLoopGroupAddLoop(CcuLoopGroup group,
     CcuLoop loop, const CcuLoopConfig *config);
 extern CcuResult CcuLoopGroupAddLoopFromVar(CcuLoopGroup group,
     CcuLoop loop, CcuVariableHandle loopParamVar);
-extern CcuResult CcuLoopGroupAddLoopFromVar960(CcuLoopGroup group,
-    CcuLoop loop, CcuVariableHandle iterNumVar, CcuVariableHandle gsaOffsetVar, CcuVariableHandle ctxIdVar);
+extern CcuResult CcuLoopGroupAddLoopFromVarV2(CcuLoopGroup group,
+    CcuLoop loop, CcuVariableHandle iterNumVar, CcuVariableHandle addrOffsetVar, CcuVariableHandle ctxIdVar);
 
 #ifdef __cplusplus
 }

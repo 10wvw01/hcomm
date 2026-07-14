@@ -11,6 +11,7 @@
 #ifndef CCU_LOOP_HPP
 #define CCU_LOOP_HPP
 
+#include <memory>
 #include <vector>
 
 #include "ccu_types.h"
@@ -24,12 +25,6 @@ namespace ccu {
 
 class Loop {
 public:
-    enum class Mode {
-        ConfigBased,
-        VarBased,
-        Var960Based,
-    };
-
     Loop(Variable &loopCfg, const Func &func)
     {
         ComposeLoopBody(func);
@@ -44,14 +39,23 @@ public:
         config_ = loopCfg;
     }
 
-    Loop(Variable &iterNum, Variable &gsaOffset, Variable &ctxId, const Func &func)
+    Loop(Variable &iterNum, Variable &addrOffset, const Func &func)
     {
         ComposeLoopBody(func);
-        mode_ = Mode::Var960Based;
+        mode_ = Mode::VarBasedV2;
         iterNumVar_ = &iterNum;
-        gsaOffsetVar_ = &gsaOffset;
-        ctxIdVar_ = &ctxId;
+        addrOffsetVar_ = &addrOffset;
+        ctxIdVar_ = std::make_shared<Variable>();
     }
+
+private:
+    friend class LoopGroup;
+
+    enum class Mode {
+        ConfigBased,
+        VarBased,
+        VarBasedV2,
+    };
 
     CcuLoop Handle() const
     {
@@ -78,14 +82,14 @@ public:
         return iterNumVar_;
     }
 
-    Variable *GsaOffsetVar() const
+    Variable *AddrOffsetVar() const
     {
-        return gsaOffsetVar_;
+        return addrOffsetVar_;
     }
 
     Variable *CtxIdVar() const
     {
-        return ctxIdVar_;
+        return ctxIdVar_.get();
     }
 
     const CcuLoopConfig *Config() const
@@ -93,7 +97,6 @@ public:
         return &config_;
     }
 
-private:
     void ComposeLoopBody(const Func &func)
     {
         if (func.NumIn() != 0) {
@@ -115,8 +118,8 @@ private:
     Mode mode_{Mode::ConfigBased};
     Variable *loopParamVar_{nullptr};
     Variable *iterNumVar_{nullptr};
-    Variable *gsaOffsetVar_{nullptr};
-    Variable *ctxIdVar_{nullptr};
+    Variable *addrOffsetVar_{nullptr};
+    std::shared_ptr<Variable> ctxIdVar_{nullptr};
     CcuLoopConfig config_{};
 };
 
@@ -133,13 +136,13 @@ public:
         AddLoops(loops);
     }
 
-    LoopGroup(Variable &parallelCfg, Variable &offsetCfg, Variable &xnOffsetCfg,
+    LoopGroup(Variable &parallelCfgV2, Variable &offsetCfgV2, Variable &varOffsetCfg,
               uint32_t maxLoopNum, const std::vector<Loop> &loops)
     {
         CCU_THROW_IF_FAILED(
-            ::CcuLoopGroupCreateFromVar960(&handle_, maxLoopNum,
-                                         parallelCfg.handle, offsetCfg.handle, xnOffsetCfg.handle),
-            "CcuLoopGroupCreateFromVar960 failed");
+            ::CcuLoopGroupCreateFromVarV2(&handle_, maxLoopNum,
+                                         parallelCfgV2.handle, offsetCfgV2.handle, varOffsetCfg.handle),
+            "CcuLoopGroupCreateFromVarV2 failed");
         AddLoops(loops);
     }
 
@@ -153,27 +156,27 @@ public:
         AddLoops(loops);
     }
 
+private:
     CcuLoopGroup Handle() const
     {
         return handle_;
     }
 
-private:
     void AddLoops(const std::vector<Loop> &loops)
     {
         for (const auto &loop : loops) {
-            if (loop.GetMode() == Loop::Mode::Var960Based) {
+            if (loop.GetMode() == Loop::Mode::VarBasedV2) {
                 auto *iterNumVar = loop.IterNumVar();
-                auto *gsaOffsetVar = loop.GsaOffsetVar();
+                auto *addrOffsetVar = loop.AddrOffsetVar();
                 auto *ctxIdVar = loop.CtxIdVar();
-                if (iterNumVar == nullptr || gsaOffsetVar == nullptr || ctxIdVar == nullptr) {
+                if (iterNumVar == nullptr || addrOffsetVar == nullptr || ctxIdVar == nullptr) {
                     throw ::AscendC::ccu::detail::CcuException(CcuResult::CCU_E_PARA,
-                        "ccu::Loop 960 loop has null parameter");
+                        "ccu::Loop V2 loop has null parameter");
                 }
                 CCU_THROW_IF_FAILED(
-                    ::CcuLoopGroupAddLoopFromVar960(handle_, loop.Handle(),
-                        iterNumVar->handle, gsaOffsetVar->handle, ctxIdVar->handle),
-                    "CcuLoopGroupAddLoopFromVar960 failed");
+                    ::CcuLoopGroupAddLoopFromVarV2(handle_, loop.Handle(),
+                        iterNumVar->handle, addrOffsetVar->handle, ctxIdVar->handle),
+                    "CcuLoopGroupAddLoopFromVarV2 failed");
             } else if (loop.IsVarBased()) {
                 auto *loopParamVar = loop.LoopParamVar();
                 if (loopParamVar == nullptr) {

@@ -27,7 +27,7 @@ public:
     enum class Layout {
         Config,      // 结构体 config 构造
         PackedVar,   // 旧打包变量构造（兼容路径）
-        Version960,  // 960 三变量直传
+        VersionV2,  // 960 三变量直传
     };
 
     struct LoopEntry {
@@ -36,7 +36,7 @@ public:
         std::shared_ptr<CcuRepLoopBlock> repLoopBlock;
         Variable loopParamVar;
         Variable iterNumVar;
-        Variable gsaOffsetVar;
+        Variable addrOffsetVar;
         Variable ctxIdVar;
         Layout layout{Layout::Config};
     };
