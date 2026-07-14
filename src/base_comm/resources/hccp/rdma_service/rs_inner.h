@@ -289,6 +289,20 @@ struct RsConnInfo {
     struct RsListHead list;
 };
 
+/* connect 线程 epoll entry：管理阶段性数据（白名单缓冲区、超时时间戳） */
+struct RsConnectEpollEntry {
+    struct RsConnInfo *conn;    /* 正向指向 conn 节点 */
+    int fd;                      /* 注册到 epoll 的 fd */
+    char validBuf[RS_WLIST_VALID_FLAG_SIZE];  /* 白名单 recv 缓冲区 */
+    int  validRecvLen;                          /* 已收字节数 */
+    struct timeval connectStartTime;            /* connect EINPROGRESS 开始时间 */
+    struct timeval sslHandshakeStartTime;       /* SSL 握手开始时间 */
+    struct timeval sendStartTime;               /* send EAGAIN 开始时间 */
+    struct timeval recvStartTime;               /* recv EAGAIN 开始时间 */
+    bool pendingRecycle;                        /* 延迟回收标志 */
+    struct RsListHead list;                     /* 挂入 rs_cb->connectEntryList */
+};
+
 enum ListenFdState {
     LISTEN_FD_STATE_ADDED = 0,
     LISTEN_FD_STATE_DELETED = 1,
@@ -529,6 +543,10 @@ struct rs_cb {
     pthread_mutex_t mutex;
 
     sem_t connectTrigSem;
+    int connectEpollFd;                   /* connect 线程独占的 epoll fd */
+    int connectEventFd;                   /* 替代 connectTrigSem */
+    int connectTimerFd;                   /* 1s 间隔定时器 */
+    struct RsListHead connectEntryList;   /* 所有活跃 entry */
     uint32_t state;
     uint32_t sslEnable;
     SSL_CTX *serverSslCtx;
