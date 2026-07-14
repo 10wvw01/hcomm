@@ -348,4 +348,18 @@ HcclResult CpuTsThread::SupplementNotify(uint32_t notifyNum)
     UpdateUniqueId();
     return HCCL_SUCCESS;
 }
+
+HcclResult CpuTsThread::RollbackSupplementNotify(uint32_t notifyNum)
+{
+    CHK_PRT_RET(notifyNum > notifyNum_,
+        HCCL_ERROR("[%s]rollback notifyNum[%u] exceeds current notifyNum_[%u]", __func__, notifyNum, notifyNum_),
+        HCCL_E_PARA);
+    notifyNum_ -= notifyNum;
+    notifys_.resize(notifyNum_);
+    uniqueIdStr_.clear();
+    if (notifyNum_ > 0) {
+        UpdateUniqueId();
+    }
+    return HCCL_SUCCESS;
+}
 }  // namespace hccl

@@ -29,6 +29,7 @@ public:
     LocalNotify *GetNotify(uint32_t index) const override;
     HcclResult GetNotifyByUniqueId(u32 &notifyNum, std::string &notifyDesc);
     HcclResult SupplementNotify(uint32_t notifyNum) override;
+    HcclResult RollbackSupplementNotify(uint32_t notifyNum) override;
     HcclResult SupplementNotify(u32 notifyNum, const std::string &notifyDesc);
 
     // A3 Stream & A5 Stream

@@ -45,6 +45,7 @@ private:
     HcclResult CheckNotifyNum(CommEngine engine, uint32_t threadNum, uint32_t notifyNumPerThread);
     HcclResult CheckThreadNum(CommEngine engine, uint32_t threadNum, uint32_t notifyNumPerThread);
     HcclResult SupplementNotify(CommEngine engine, std::vector<std::shared_ptr<Thread>> &needSupplementThread);
+    void RollbackSupplementNotify(const std::vector<std::pair<std::shared_ptr<Thread>, u32>> &supplementRecords);
     HcclResult SupplementNotify(CommEngine engine, uint32_t threadNum, ThreadType type, const ThreadConfig *config);
     HcclResult SupplementThread(CommEngine engine, std::vector<std::shared_ptr<Thread>> &newThreads, std::unique_ptr<ThreadHandle[]> &hostHandle);
     HcclResult SupplementThread(CommEngine engine, uint32_t supplementThreadNum, ThreadType type, const ThreadConfig *config);

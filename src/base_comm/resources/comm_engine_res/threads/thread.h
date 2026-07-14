@@ -75,6 +75,11 @@ public:
     virtual uint32_t GetNotifyNum() const = 0;
     virtual LocalNotify *GetNotify(uint32_t index) const = 0;
     virtual HcclResult SupplementNotify(uint32_t notifyNum) = 0;
+    virtual HcclResult RollbackSupplementNotify(uint32_t notifyNum)
+    {
+        (void)notifyNum;
+        return HCCL_E_NOT_SUPPORT;
+    }
 
     // A3 Stream & A5 Stream
     virtual bool IsDeviceA5() const = 0;

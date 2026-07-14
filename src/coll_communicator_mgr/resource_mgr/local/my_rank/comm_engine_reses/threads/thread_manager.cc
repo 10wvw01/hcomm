@@ -100,6 +100,18 @@ HcclResult ThreadMgr::SupplementNotify(CommEngine engine, std::vector<std::share
     return HCCL_SUCCESS;
 }
 
+void ThreadMgr::RollbackSupplementNotify(const std::vector<std::pair<std::shared_ptr<Thread>, u32>> &supplementRecords)
+{
+    for (auto iter = supplementRecords.rbegin(); iter != supplementRecords.rend(); ++iter) {
+        HcclResult ret = iter->first->RollbackSupplementNotify(iter->second);
+        if (ret != HCCL_SUCCESS) {
+            HCCL_ERROR("[ThreadMgr][%s] rollback supplement notify[%u] failed, ret[%d]",
+                __func__, iter->second, ret);
+        }
+        usedNotifyNum_ = (usedNotifyNum_ >= iter->second) ? (usedNotifyNum_ - iter->second) : 0;
+    }
+}
+
 HcclResult ThreadMgr::SupplementNotify(CommEngine engine, uint32_t threadNum, ThreadType type,
     const ThreadConfig *config)
 {
@@ -107,6 +119,7 @@ HcclResult ThreadMgr::SupplementNotify(CommEngine engine, uint32_t threadNum, Th
     CHK_RET(GetNotifyLoadType(engine, type, notifyLoadType));
     std::vector<std::shared_ptr<Thread>> &threads = engineToThreadsMap_[std::make_pair(engine, type)];
     std::vector<std::shared_ptr<Thread>> needSupplementThread;
+    std::vector<std::pair<std::shared_ptr<Thread>, u32>> supplementRecords;
     HcclResult ret = HCCL_E_INTERNAL;
     HCCL_INFO("[ThreadMgr][%s] Hcom[%s] threadNum[%zu] notifyLoadType[%d]",
         __func__, commId_.c_str(), threads.size(), static_cast<int32_t>(notifyLoadType));
@@ -130,10 +143,15 @@ HcclResult ThreadMgr::SupplementNotify(CommEngine engine, uint32_t threadNum, Th
                 return ret;
             }
             needSupplementThread.push_back(threads[i]);
+            supplementRecords.emplace_back(threads[i], supplementNotifyNum);
             usedNotifyNum_ += supplementNotifyNum;
         }
     }
-    CHK_RET(SupplementNotify(engine, needSupplementThread));
+    ret = SupplementNotify(engine, needSupplementThread);
+    if (ret != HCCL_SUCCESS) {
+        RollbackSupplementNotify(supplementRecords);
+        return ret;
+    }
     return HCCL_SUCCESS;
 }
 

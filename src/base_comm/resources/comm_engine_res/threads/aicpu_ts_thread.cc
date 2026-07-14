@@ -11,6 +11,7 @@
 #include "aicpu_ts_thread.h"
 #include "hccl_common.h"
 #include "aicpu/aicpu_hccl_sqcq.h"
+#include "types/dev_type.h"
 #include "device_capacity.h"
 
 namespace hccl {
@@ -449,6 +450,24 @@ HcclResult AicpuTsThread::SupplementNotify(uint32_t notifyNum)
 
     uniqueIdStr_.clear();
     UpdateUniqueId();
+    return HCCL_SUCCESS;
+}
+
+HcclResult AicpuTsThread::RollbackSupplementNotify(uint32_t notifyNum)
+{
+    CHK_PRT_RET(notifyNum > notifyNum_,
+        HCCL_ERROR("[%s]rollback notifyNum[%u] exceeds current notifyNum_[%u]", __func__, notifyNum, notifyNum_),
+        HCCL_E_PARA);
+    u32 targetNotifyNum = notifyNum_ - notifyNum;
+    if (devType_ == DevType::DEV_TYPE_950 && targetNotifyNum > 0 && notifyNum_ > targetNotifyNum) {
+        notifys_[targetNotifyNum - 1] = std::move(notifys_[notifyNum_ - 1]);
+    }
+    notifyNum_ = targetNotifyNum;
+    notifys_.resize(notifyNum_);
+    uniqueIdStr_.clear();
+    if (notifyNum_ > 0) {
+        UpdateUniqueId();
+    }
     return HCCL_SUCCESS;
 }
 
