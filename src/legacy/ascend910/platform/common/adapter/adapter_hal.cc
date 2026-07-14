@@ -123,19 +123,19 @@ HcclResult hrtHalEschedCreateGrp(unsigned int devId, unsigned int grpId, GROUP_T
     return HCCL_SUCCESS;
 }
 
-HcclResult hrtHalEschedCreateGrpEx(unsigned int devId, unsigned int *grpId, unsigned int threadNum, GROUP_TYPE type)
+HcclResult hrtHalEschedCreateGrpEx([[maybe_unused]] unsigned int devId, [[maybe_unused]] unsigned int *grpId, [[maybe_unused]] unsigned int threadNum, [[maybe_unused]] GROUP_TYPE type)
 {
     return HCCL_SUCCESS;
 }
 
-HcclResult hrtHalEschedSubscribeEvent(unsigned int devId, unsigned int grpId, unsigned int threadId,
-    unsigned long long eventBitmap)
+HcclResult hrtHalEschedSubscribeEvent([[maybe_unused]] unsigned int devId, [[maybe_unused]] unsigned int grpId, [[maybe_unused]] unsigned int threadId,
+    [[maybe_unused]] unsigned long long eventBitmap)
 {
     return HCCL_SUCCESS;
 }
 
-HcclResult hrtHalEschedWaitEvent(unsigned int devId, unsigned int grpId, unsigned int threadId, int timeout,
-    struct event_info *event)
+HcclResult hrtHalEschedWaitEvent([[maybe_unused]] unsigned int devId, [[maybe_unused]] unsigned int grpId, [[maybe_unused]] unsigned int threadId, [[maybe_unused]] int timeout,
+    [[maybe_unused]] struct event_info *event)
 {
     return HCCL_SUCCESS;
 }
@@ -160,17 +160,17 @@ HcclResult hrtHalEschedRegisterAckFuncWithGrpid(unsigned int grpid, unsigned int
     return HCCL_SUCCESS;
 }
 
-HcclResult hrtHalDrvOpenIpcNotify(const char *name, struct drvIpcNotifyInfo *notify)
+HcclResult hrtHalDrvOpenIpcNotify([[maybe_unused]] const char *name, [[maybe_unused]] struct drvIpcNotifyInfo *notify)
 {
     return HCCL_SUCCESS;
 }
 
-HcclResult hrtHalDrvCloseIpcNotify(const char *name, struct drvIpcNotifyInfo *notify)
+HcclResult hrtHalDrvCloseIpcNotify([[maybe_unused]] const char *name, [[maybe_unused]] struct drvIpcNotifyInfo *notify)
 {
     return HCCL_SUCCESS;
 }
 
-HcclResult hrtHalDrvIpcNotifyRecord(const char *name)
+HcclResult hrtHalDrvIpcNotifyRecord([[maybe_unused]] const char *name)
 {
     return HCCL_SUCCESS;
 }
@@ -253,8 +253,8 @@ HcclResult hrtHalGrpQuery(GroupQueryCmdType cmd, void *inBuff, unsigned int inLe
     return HCCL_SUCCESS;
 }
 
-HcclResult hrtEschedQueryInfo(unsigned int devId, ESCHED_QUERY_TYPE type, struct esched_input_info *inPut,
-    struct esched_output_info *outPut)
+HcclResult hrtEschedQueryInfo([[maybe_unused]] unsigned int devId, [[maybe_unused]] ESCHED_QUERY_TYPE type, [[maybe_unused]] struct esched_input_info *inPut,
+    [[maybe_unused]] struct esched_output_info *outPut)
 {
     return HCCL_SUCCESS;
 }
@@ -297,7 +297,7 @@ HcclResult hrtHalBindCgroup(BIND_CGROUP_TYPE bindType)
     return HCCL_SUCCESS;
 }
 
-HcclResult hrtDrvDeviceGetPhyIdByIndex(u32 deviceLogicId, u32 &devicePhyId)
+HcclResult hrtDrvDeviceGetPhyIdByIndex([[maybe_unused]] u32 deviceLogicId, [[maybe_unused]] u32 &devicePhyId)
 {
     return HCCL_SUCCESS;
 }
@@ -404,7 +404,7 @@ HcclResult hrtHalMemCtl(int type, void *input, size_t inputSize, void *output, s
     return HCCL_SUCCESS;
 }
 
-HcclResult hrtHalSensorNodeRegister(uint32_t devId, uint64_t *handle)
+HcclResult hrtHalSensorNodeRegister([[maybe_unused]] uint32_t devId, [[maybe_unused]] uint64_t *handle)
 {
 #ifdef CCL_KERNEL
     CHK_PTR_NULL(handle);
@@ -443,7 +443,7 @@ HcclResult hrtHalSensorNodeRegister(uint32_t devId, uint64_t *handle)
 #endif
 }
 
-HcclResult hrtHalSensorNodeUnregister(uint32_t devId, uint64_t handle)
+HcclResult hrtHalSensorNodeUnregister([[maybe_unused]] uint32_t devId, [[maybe_unused]] uint64_t handle)
 {
 #ifdef CCL_KERNEL
     if (DlHalFunction::GetInstance().dlHalSensorNodeUnregister == nullptr) {
@@ -484,7 +484,7 @@ halGeneralEventType_t TranslateEventType(HcclGeneralEventType assertion)
     }
 }
 
-HcclResult hrtHalSensorNodeUpdateState(uint32_t devId, uint64_t handle, int val, HcclGeneralEventType assertion)
+HcclResult hrtHalSensorNodeUpdateState([[maybe_unused]] uint32_t devId, [[maybe_unused]] uint64_t handle, [[maybe_unused]] int val, [[maybe_unused]] HcclGeneralEventType assertion)
 {
 #ifdef CCL_KERNEL
     if (DlHalFunction::GetInstance().dlHalSensorNodeUpdateState == nullptr) {

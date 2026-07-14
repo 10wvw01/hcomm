@@ -44,7 +44,7 @@ CommMems::CommMems(uint64_t bufferSize)
     cclMemInfo_.mem.type = CommMemType::COMM_MEM_TYPE_DEVICE;
 }
 
-HcclResult CommMems::Add(void *addr, uint64_t len)
+HcclResult CommMems::Add([[maybe_unused]] void *addr, [[maybe_unused]] uint64_t len)
 {
     return HCCL_SUCCESS;
 }

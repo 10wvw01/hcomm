@@ -57,7 +57,7 @@ HcclResult CollReduceScatterMeshAivSmallCountExecutor::CalcLevel0CommInfo(Transp
     return HCCL_SUCCESS;
 }
 
-HcclResult CollReduceScatterMeshAivSmallCountExecutor::CalNumBlocks(u32& numBlocks, u32 rankSize, u64 dataSize, HcclCMDType cmdType)
+HcclResult CollReduceScatterMeshAivSmallCountExecutor::CalNumBlocks(u32& numBlocks, u32 rankSize, [[maybe_unused]] u64 dataSize, [[maybe_unused]] HcclCMDType cmdType)
 {
     numBlocks = rankSize; // 默认情况使用rankSize个AIV
 

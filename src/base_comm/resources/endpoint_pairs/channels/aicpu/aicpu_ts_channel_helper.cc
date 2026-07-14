@@ -72,7 +72,7 @@ HcclResult AicpuTsChannelHelper::EnsureKernelBinLoaded(CommEngine engine)
     return HCCL_SUCCESS;
 }
 
-HcclResult AicpuTsChannelHelper::LaunchKernel(const ChannelHandle *channelList, uint32_t listNum, CommEngine engine,
+HcclResult AicpuTsChannelHelper::LaunchKernel(const ChannelHandle *channelList, uint32_t listNum, [[maybe_unused]] CommEngine engine,
     const HcommChannelDesc *channelDescs, aclrtBinHandle binHandle)
 {
     CHK_PTR_NULL(channelList);
@@ -147,7 +147,7 @@ HcclResult AicpuTsChannelHelper::HandleStatus(const ChannelHandle *channelList, 
 }
 
 HcclResult AicpuTsChannelHelper::PreAllocChannels(
-    ChannelHandle *targetChannels, ChannelHandle *userChannels, HcommChannelDesc *channelDescs, uint32_t channelNum)
+    ChannelHandle *targetChannels, ChannelHandle *userChannels, [[maybe_unused]] HcommChannelDesc *channelDescs, uint32_t channelNum)
 {
     CHK_PTR_NULL(targetChannels);
     CHK_PTR_NULL(userChannels);
