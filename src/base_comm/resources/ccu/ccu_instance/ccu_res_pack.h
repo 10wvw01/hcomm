@@ -18,10 +18,9 @@ namespace hcomm {
 
 class CcuResPack{
 public:
-    explicit CcuResPack(CcuInstanceType insType) : insType_(insType) {};
+    explicit CcuResPack() {};
     ~CcuResPack();
 
-    CcuResult Init();
     // 基于资源描述符数组初始化（资源数量由 resDesc 驱动，与 Init 的 insType 路径区分）
     CcuResult InitByResDescs(const CcuResDesc *descs[], uint32_t descNum);
     CcuResult Reset();
@@ -35,7 +34,6 @@ private:
     CcuResPack &operator=(CcuResPack &&that) = delete;
 
     int32_t devLogicId_{0};
-    CcuInstanceType insType_{CcuInstanceType::CCU_UNUSED};
     CcuResHandle resHandle_{nullptr};
     CcuResRepository resRepo_{};
 };

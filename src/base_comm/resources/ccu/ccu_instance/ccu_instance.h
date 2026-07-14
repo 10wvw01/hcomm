@@ -27,9 +27,8 @@ namespace hcomm {
  */
 class CcuInstance {
 public:
-    explicit CcuInstance(CcuInstanceType insType) : insType_(insType) {};
+    explicit CcuInstance(){};
     ~CcuInstance();
-    CcuResult Init();
     // 基于资源描述符数组初始化（新接口路径，资源数量由 resDesc 驱动）
     CcuResult InitByResDescs(const CcuResDesc *descs[], uint32_t descNum);
     // 用全部资源初始化（不管入参 dieIds/dieNum，直接申请两个 die 的全部资源）
@@ -47,7 +46,6 @@ public:
 private:
     enum class RegisterState { IDLE, REGISTERING, REGISTER_ABORTED };
     RegisterState registerState_{RegisterState::IDLE};
-    CcuInstanceType insType_{CcuInstanceType::CCU_UNUSED};
     int32_t devLogicId_{INT32_MAX};
     std::shared_ptr<hcomm::CcuDrvHandle> ccuDrvHandle_{};
     std::unique_ptr<CcuResPack> resPack_{};

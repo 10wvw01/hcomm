@@ -34,35 +34,12 @@ CcuInstance::~CcuInstance()
     }
     kernelHandles_.clear();
 
-    resPack_ = nullptr; // 释放通信域持有CCU资源
+    resPack_ = nullptr; // 释放instance持有的CCU资源
     if (ccuDrvHandle_) {
         ccuDrvHandle_ = nullptr; // 先减少引用计数，再尝试关闭
         (void)CcuDeinitFeature(devLogicId_);
-        // 尝试关闭CCU功能，最后一个通信域调用时会关闭CCU驱动
+        // 尝试关闭CCU功能，最后一个调用时会关闭CCU驱动
     }
-}
-
-CcuResult CcuInstance::Init()
-{
-    if (insType_ >= CcuInstanceType::CCU_UNUSED) {
-        HCCL_ERROR("[CcuInstance][%s] failed, CcuInstanceType[%d] is invalid.",
-            __func__, insType_);
-        return CcuResult::CCU_E_PARA;
-    }
-
-    devLogicId_ = HcclGetThreadDeviceId();
-
-    if (!ccuDrvHandle_) {
-        CCU_CHK_RET(CcuInitFeature(devLogicId_, ccuDrvHandle_));
-    }
-
-    if (!resPack_) {
-        resPack_.reset(new (std::nothrow) CcuResPack(insType_));
-        CCU_CHK_PTR_NULL(resPack_);
-        CCU_CHK_RET(resPack_->Init());
-    }
-
-    return CcuResult::CCU_SUCCESS;
 }
 
 CcuResult CcuInstance::InitByResDescs(const CcuResDesc *descs[], uint32_t descNum)
@@ -80,7 +57,7 @@ CcuResult CcuInstance::InitByResDescs(const CcuResDesc *descs[], uint32_t descNu
     }
 
     if (!resPack_) {
-        resPack_.reset(new (std::nothrow) CcuResPack(insType_));
+        resPack_.reset(new (std::nothrow) CcuResPack());
         CCU_CHK_PTR_NULL(resPack_);
         CCU_CHK_RET(resPack_->InitByResDescs(descs, descNum));
     }
@@ -132,7 +109,7 @@ CcuResult CcuInstance::InitByAllRes()
     }
 
     if (!resPack_) {
-        resPack_.reset(new (std::nothrow) CcuResPack(insType_));
+        resPack_.reset(new (std::nothrow) CcuResPack());
         CCU_CHK_PTR_NULL(resPack_);
         CCU_CHK_RET(resPack_->InitByResDescs(descPtrs.data(), hcomm::CCU_MAX_IODIE_NUM));
     }

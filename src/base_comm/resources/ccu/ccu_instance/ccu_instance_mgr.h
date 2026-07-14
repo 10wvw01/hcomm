@@ -28,7 +28,6 @@ public:
     CcuResult Init();
     CcuResult Deinit();
 
-    CcuResult Create(CcuInstanceType insType, CcuInsHandle &insHandle);
     // 基于资源描述符数组创建实例
     CcuResult CreateByResDescs(const CcuResDesc *descs[], uint32_t descNum, CcuInsHandle &insHandle);
     // 用全部资源创建实例（申请两个 die 的全部资源）

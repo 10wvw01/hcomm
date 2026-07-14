@@ -25,26 +25,6 @@ typedef enum {
     CCU_RESERVED = 255 /**< reserved */
 } CcuInstanceType;
 
-//todo: 注释待修改
-/**
- * @brief 启用CCU特性，初始化CCU平台层
- *
- * @param resDesc CCU资源描述
- * @param descNum CCU资源描述数量
- * @param insHandle CCU实例句柄
- * @return CcuResult 执行结果状态码，CCU_SUCCESS表示成功，其他值表示失败
- */
-extern CcuResult HcommCcuInsCreateLegacy(const void *resDesc, uint32_t descNum, CcuInsHandle *insHandle);
-
-/**
- * @brief 关闭CCU特性，解初始化CCU平台层
- *
- * @param insHandle CCU实例句柄
- * @param curDeviceLogicId 当前设备逻辑ID
- * @return CcuResult 执行结果状态码，CCU_SUCCESS表示成功，其他值表示失败
- */
-extern CcuResult HcommCcuInsDestroyLegacy(CcuInsHandle insHandle, int32_t curDeviceLogicId);
-
 #ifdef __cplusplus
 }
 #endif // __cplusplus

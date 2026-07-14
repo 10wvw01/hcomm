@@ -124,18 +124,6 @@ CcuResult CcuGetGsaNum(int32_t deviceLogicId, uint8_t dieId, uint32_t &num);
 CcuResult CcuGetInstructionNum(int32_t deviceLogicId, uint8_t dieId, uint32_t &num);
 CcuResult CcuGetMissionNum(int32_t deviceLogicId, uint8_t dieId, uint32_t &num);
 
-/**
- * @brief 按加速引擎模式申请批量资源
- *
- * @param deviceLogicId 设备逻辑ID
- * @param ccuEngine CCU通信引擎类型
- * @param resHandle 返回的CCU批量资源句柄
- * @return HcclResult 返回HcclResult类型的结果
- * @note 资源不足时返回HCCL_E_UNAVIL，其余非HCCL_SUCCESS结果属于错误
- */
-CcuResult CcuAllocResHandleByInsType(int32_t deviceLogicId,
-    CcuInstanceType ccuInsType, CcuResHandle &resHandle);
-
 struct CcuResDesc;
 
 /**
