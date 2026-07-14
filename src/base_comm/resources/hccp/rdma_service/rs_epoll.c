@@ -759,7 +759,6 @@ STATIC void RsConnectTimerFdHandle(struct rs_cb *rscb)
     }
 
     RsGetCurTime(&now);
-    RS_PTHREAD_MUTEX_LOCK(&rscb->mutex);
     if (!RsListEmpty(&rscb->connectEntryList)) {
         RS_LIST_GET_HEAD_ENTRY(pos, nxt, &rscb->connectEntryList, list, struct RsConnectEpollEntry);
         for (; (&pos->list) != &rscb->connectEntryList;
@@ -819,7 +818,6 @@ STATIC void RsConnectTimerFdHandle(struct rs_cb *rscb)
             }
         }
     }
-    RS_PTHREAD_MUTEX_ULOCK(&rscb->mutex);
 
     return;
 }
@@ -830,7 +828,6 @@ STATIC void RsConnectEpollRecyclePending(struct rs_cb *rscb)
     struct RsListHead *next = NULL;
     int retClose;
 
-    RS_PTHREAD_MUTEX_LOCK(&rscb->mutex);
     for (node = rscb->connectEntryList.next, next = node->next;
          node != &rscb->connectEntryList;
          node = next, next = node->next) {
@@ -861,7 +858,6 @@ STATIC void RsConnectEpollRecyclePending(struct rs_cb *rscb)
         hccp_info("[connect_epoll] recycle entry, fd:%d", entry->fd);
         free(entry);
     }
-    RS_PTHREAD_MUTEX_ULOCK(&rscb->mutex);
 
     return;
 }
