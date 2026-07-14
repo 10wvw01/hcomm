@@ -16,6 +16,7 @@
 #include <sys/types.h>
 #include <sys/eventfd.h>
 #include <sys/epoll.h>
+#include <sys/timerfd.h>
 #include <sys/syscall.h>
 #include <sys/prctl.h>
 
@@ -713,6 +714,49 @@ STATIC void *RsConnectHandle(void *arg)
     return NULL;
 }
 
+STATIC int RsConnectEpollInit(struct rs_cb *rscb)
+{
+    int ret;
+    struct epoll_event ev = {0};
+
+    /* 创建 connect 线程独占的 epoll fd */
+    rscb->connectEpollFd = epoll_create1(EPOLL_CLOEXEC);
+    CHK_PRT_RETURN(rscb->connectEpollFd < 0,
+        hccp_err("connect epoll_create1 failed, errno:%d", errno), -errno);
+
+    /* 创建 eventfd（替代 connectTrigSem） */
+    rscb->connectEventFd = eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC);
+    CHK_PRT_RETURN(rscb->connectEventFd < 0,
+        hccp_err("connect eventfd failed, errno:%d", errno), -errno);
+    ev.events = EPOLLIN;
+    ev.data.ptr = NULL;   /* 用 NULL 标识 connectEventFd */
+    ret = epoll_ctl(rscb->connectEpollFd, EPOLL_CTL_ADD, rscb->connectEventFd, &ev);
+    CHK_PRT_RETURN(ret < 0,
+        hccp_err("connect eventfd epoll_ctl ADD failed, errno:%d", errno), -errno);
+
+    /* 创建 timerfd（1s 间隔） */
+    rscb->connectTimerFd = timerfd_create(CLOCK_MONOTONIC, TFD_NONBLOCK | TFD_CLOEXEC);
+    CHK_PRT_RETURN(rscb->connectTimerFd < 0,
+        hccp_err("timerfd_create failed, errno:%d", errno), -errno);
+    struct itimerspec ts = {
+        .it_interval = { .tv_sec = 1, .tv_nsec = 0 },
+        .it_value    = { .tv_sec = 1, .tv_nsec = 0 },
+    };
+    ret = timerfd_settime(rscb->connectTimerFd, 0, &ts, NULL);
+    CHK_PRT_RETURN(ret < 0,
+        hccp_err("timerfd_settime failed, errno:%d", errno), -errno);
+    ev.events = EPOLLIN;
+    ev.data.ptr = (void *)1;  /* 用 1 标识 connectTimerFd */
+    ret = epoll_ctl(rscb->connectEpollFd, EPOLL_CTL_ADD, rscb->connectTimerFd, &ev);
+    CHK_PRT_RETURN(ret < 0,
+        hccp_err("timerfd epoll_ctl ADD failed, errno:%d", errno), -errno);
+
+    /* 初始化 connectEntryList */
+    RS_INIT_LIST_HEAD(&rscb->connectEntryList);
+
+    return 0;
+}
+
 int RsEpollConnectHandleInit(struct rs_cb *rscb)
 {
     int ret;
@@ -731,6 +775,9 @@ int RsEpollConnectHandleInit(struct rs_cb *rscb)
         hccp_err("pthread_create failed ! ret:%d, errno:%d", ret, errno);
         return -ESYSFUNC;
     }
+
+    ret = RsConnectEpollInit(rscb);
+    CHK_PRT_RETURN(ret != 0, hccp_err("RsConnectEpollInit failed, ret:%d", ret), ret);
 
     pthread_t tidp;
     rscb->connFlag = 1;
