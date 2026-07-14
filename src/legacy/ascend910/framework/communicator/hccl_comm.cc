@@ -138,7 +138,7 @@ HcclResult hcclComm::init(HcclCommParams &params, const CommConfig &commConfig, 
     }
     void *userCclBufferPtr = commConfig.GetConfigHcclUserCclBufferPtr();
     u64 userCclBuffersize = commConfig.GetConfigHcclUserCclBufferSize();
-    if (userCclBufferPtr != nullptr && userCclBuffersize > HCCL_USER_CCL_BUFFER_SIZE_MIN) {
+    if (userCclBufferPtr != nullptr && userCclBuffersize >= HCCL_USER_CCL_BUFFER_SIZE_MIN) {
         CHK_RET(communicator_->SetUserCclBuffer(userCclBufferPtr, userCclBuffersize));
     }
 
