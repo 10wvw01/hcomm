@@ -101,6 +101,7 @@ TEST_M(RS, TcRsTcpRecvTagInHandle);
 TEST_M(RS, TcRsServerValidAsyncAbnormal);
 TEST_M(RS, TcRsServerValidAsyncAbnormal01);
 TEST_M(RS, TcRsNetApiInitFail);
+TEST_M(RS, TcRsParseClientWlistEnable);
 
 /* pingMesh ut cases */
 TEST_M(RS, TcRsPingHandleInit);

@@ -2953,8 +2953,30 @@ void TcRsParseClientWlistEnable()
 	struct RsConnInfo conn = {0};
 	bool clientWListEnable;
 
+	(void)strcpy(conn.tag + SOCK_CONN_TAG_SIZE, "1_0");
+	clientWListEnable = true;
+	RsParseClientWlistEnable(&conn, &clientWListEnable);
+	EXPECT_EQ(clientWListEnable, false);
+
+	(void)strcpy(conn.tag + SOCK_CONN_TAG_SIZE, "2_1");
+	clientWListEnable = false;
+	RsParseClientWlistEnable(&conn, &clientWListEnable);
+	EXPECT_EQ(clientWListEnable, true);
+
+	(void)strcpy(conn.tag + SOCK_CONN_TAG_SIZE, "3");
+	clientWListEnable = false;
+	RsParseClientWlistEnable(&conn, &clientWListEnable);
+	EXPECT_EQ(clientWListEnable, false);
+	clientWListEnable = true;
+	RsParseClientWlistEnable(&conn, &clientWListEnable);
+	EXPECT_EQ(clientWListEnable, true);
+
 	(void)strcpy(conn.tag + SOCK_CONN_TAG_SIZE, "3_");
 	clientWListEnable = true;
 	RsParseClientWlistEnable(&conn, &clientWListEnable);
 	EXPECT_EQ(clientWListEnable, true);
+	(void)strcpy(conn.tag + SOCK_CONN_TAG_SIZE, "3_");
+	clientWListEnable = false;
+	RsParseClientWlistEnable(&conn, &clientWListEnable);
+	EXPECT_EQ(clientWListEnable, false);
 }
