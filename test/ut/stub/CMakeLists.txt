@@ -157,17 +157,6 @@ target_compile_definitions(hccl_llt PRIVATE
     ENABLE_EXPERIMENTAL
 )
 
-target_include_directories(hccl_llt BEFORE PRIVATE
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graph
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graph/common
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graph/phy_topo
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graph/phy_topo_builder
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graph/rank_graph
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graph/rank_graph_builder
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graph/rank_table_info
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graph/topo_info
-)
-
 #头文件搜索路径
 target_include_directories(hccl_llt  PRIVATE
     ${HCCL_LLT_ROOT}/stub
