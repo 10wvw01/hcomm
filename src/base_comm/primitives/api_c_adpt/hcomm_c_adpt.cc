@@ -66,8 +66,10 @@ void ConvertToLinkStatus(const std::vector<ChannelStatus> &internalStatus,
     for (size_t i = 0; i < internalStatus.size(); i++) {
         switch (internalStatus[i]) {
             case ChannelStatus::FAILED:
-            case ChannelStatus::SOCKET_TIMEOUT:
                 linkStatusList[i] = HCOMM_CHANNEL_STATUS_FAILED;
+                break;
+            case ChannelStatus::SOCKET_TIMEOUT:
+                linkStatusList[i] = HCOMM_CHANNEL_STATUS_TIMEOUT;
                 break;
             case ChannelStatus::READY:
                 linkStatusList[i] = HCOMM_CHANNEL_STATUS_READY;
