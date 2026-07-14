@@ -22,6 +22,7 @@
 #include <unordered_map>
 #include <vector>
 #include "enum_factory.h"
+#include "socket.h"
 
 // Orion
 #include "transport_status.h"
@@ -108,6 +109,8 @@ public:
     virtual HcclResult Serialize(std::shared_ptr<hccl::DeviceMem> &out);
     virtual void AddPtrArrayDevMem(std::shared_ptr<hccl::DeviceMem> ptrArrayMem);
     // ------------------ 数据面接口 ------------------
+    virtual HcclResult ExchangeFixedData(const u8 *data, u32 len, bool isSend, bool &out_isSocketOk);
+
     virtual HcclResult NotifyRecord(const uint32_t remoteNotifyIdx) = 0;
     virtual HcclResult NotifyWait(const uint32_t localNotifyIdx, const uint32_t timeout) = 0;
     virtual HcclResult WriteWithNotify(void *dst, const void *src, const uint64_t len, uint32_t remoteNotifyIdx) = 0;
@@ -127,6 +130,7 @@ public:
 protected:
     void ReleasePtrArrayDevMems();
 
+    HcommChannelDesc channelDesc_{};
     HcommChannelKind channelKind_{HcommChannelKind::INVALID};
     std::vector<std::shared_ptr<hccl::DeviceMem>> ptrArrayDevMems_{};
 };

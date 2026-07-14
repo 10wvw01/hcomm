@@ -268,9 +268,9 @@ HcclResult CopyChannelEntityHeaderToSlab(void *slabPtr, const DeviceChannelEntit
 } // namespace
 
 AivUrmaChannel::AivUrmaChannel(EndpointHandle endpointHandle, const HcommChannelDesc &channelDesc)
-    : endpointHandle_(endpointHandle),
-      channelDesc_(channelDesc)
+    : endpointHandle_(endpointHandle)
 {
+    channelDesc_ = channelDesc;
     channelKind_ = HcommChannelKind::AIV_URMA;
 }
 

@@ -26,9 +26,9 @@ constexpr u32 SERVER_LISTEN_PORT = 60001;
 
 AicpuTsUboeUbgChannelHelper::AicpuTsUboeUbgChannelHelper(EndpointHandle endpointHandle,
     const HcommChannelDesc &channelDesc)
-    : endpointHandle_(endpointHandle),
-      channelDesc_(channelDesc)
+    : endpointHandle_(endpointHandle)
 {
+    channelDesc_ = channelDesc;
 }
 
 AicpuTsUboeUbgChannelHelper::~AicpuTsUboeUbgChannelHelper()

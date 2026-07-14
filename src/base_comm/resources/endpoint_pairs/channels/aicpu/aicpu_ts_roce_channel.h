@@ -81,7 +81,6 @@ private:
     HcclResult SerializeDrainNotifyInfo(HcommRoceChannelRes &res) const;
 
     EndpointHandle endpointHandle_{};
-    HcommChannelDesc channelDesc_{};
 
     EndpointDesc localEp_{};
     EndpointDesc remoteEp_{};

@@ -139,8 +139,10 @@ HcclResult AicpuTsRoceChannel::BuildSocketTagName(std::string &outTag) const
 }
 
 AicpuTsRoceChannel::AicpuTsRoceChannel(EndpointHandle endpointHandle, const HcommChannelDesc &channelDesc)
-    : endpointHandle_(endpointHandle), channelDesc_(channelDesc)
-{}
+    : endpointHandle_(endpointHandle)
+{
+    channelDesc_ = channelDesc;
+}
 
 AicpuTsRoceChannel::~AicpuTsRoceChannel()
 {
