@@ -645,6 +645,241 @@ STATIC void RsUsleepWaitConn(sem_t* sem, uint32_t timeoutUs)
     return;
 }
 
+STATIC void RsConnectEpollEventHandle(struct rs_cb *rscb, struct epoll_event *ev)
+{
+    struct RsConnectEpollEntry *entry = (struct RsConnectEpollEntry *)ev->data.ptr;
+    struct RsConnInfo *conn = NULL;
+    int sockErr = 0;
+    socklen_t errLen = sizeof(sockErr);
+    int recvRet;
+
+    if (entry == NULL || entry == (void *)1) {
+        return;
+    }
+    conn = entry->conn;
+    RS_CHECK_POINTER_NULL_RETURN_VOID(conn);
+
+    if (ev->events & (EPOLLERR | EPOLLHUP)) {
+        hccp_warn("[connect_epoll] epoll err/hup, fd:%d, state:%u, events:0x%x",
+            entry->fd, conn->state, ev->events);
+        entry->pendingRecycle = true;
+        return;
+    }
+
+    switch (conn->state) {
+        case RS_CONN_STATE_INIT:
+            if (!(ev->events & EPOLLOUT)) {
+                return;
+            }
+            if (getsockopt(entry->fd, SOL_SOCKET, SO_ERROR, &sockErr, &errLen) < 0) {
+                hccp_warn("[connect_epoll] getsockopt failed, fd:%d, errno:%d", entry->fd, errno);
+                conn->state = RS_CONN_STATE_ERR;
+                entry->pendingRecycle = true;
+                return;
+            }
+            if (sockErr != 0) {
+                hccp_warn("[connect_epoll] connect async failed, fd:%d, sockErr:%d, clientIp:%s serverIp:%s",
+                    entry->fd, sockErr, conn->clientIp.readAddr, conn->serverIp.readAddr);
+                RsSocketSaveErrInfo(RS_CONN_STATE_INIT, -sockErr, &conn->errInfo);
+                conn->state = RS_CONN_STATE_ERR;
+                entry->pendingRecycle = true;
+                return;
+            }
+            conn->state = RS_CONN_STATE_CONNECTED;
+            (void)RsSocketConnectAsyncUnified(conn, rscb, rscb->connectEpollFd);
+            return;
+
+        case RS_CONN_STATE_SSL_BIND_FD:
+            (void)RsSocketConnectAsyncUnified(conn, rscb, rscb->connectEpollFd);
+            return;
+
+        case RS_CONN_STATE_TIMEOUT:
+            if (!(ev->events & EPOLLOUT)) {
+                return;
+            }
+            conn->state = RS_CONN_STATE_SSL_CONNECTED;
+            (void)RsSocketConnectAsyncUnified(conn, rscb, rscb->connectEpollFd);
+            return;
+
+        case RS_CONN_STATE_TAG_SYNC: {
+            if (!(ev->events & EPOLLIN)) {
+                return;
+            }
+            while (entry->validRecvLen < (int)strlen("a5a5a")) {
+                recvRet = RsSocketRecv(entry->fd, entry->validBuf + entry->validRecvLen,
+                    RS_WLIST_VALID_FLAG_SIZE - entry->validRecvLen);
+                if (recvRet > 0) {
+                    entry->validRecvLen += recvRet;
+                    continue;
+                }
+                if (recvRet == 0) {
+                    hccp_warn("[connect_epoll] whitelist recv peer closed, fd:%d", entry->fd);
+                    entry->pendingRecycle = true;
+                    return;
+                }
+                if (recvRet == -EAGAIN) {
+                    if (errno == EINTR) {
+                        continue;
+                    }
+                    if (entry->recvStartTime.tv_sec == 0) {
+                        RsGetCurTime(&entry->recvStartTime);
+                    }
+                    struct epoll_event modEv = {0};
+                    modEv.events = EPOLLIN | EPOLLET | EPOLLONESHOT;
+                    modEv.data.ptr = entry;
+                    (void)epoll_ctl(rscb->connectEpollFd, EPOLL_CTL_MOD, entry->fd, &modEv);
+                    return;
+                }
+                hccp_warn("[connect_epoll] whitelist recv failed, ret:%d, fd:%d", recvRet, entry->fd);
+                entry->pendingRecycle = true;
+                return;
+            }
+            if (strncmp(entry->validBuf, "a5a5a", strlen("a5a5a")) == 0) {
+                hccp_info("[client]whitelist recv valid, fd:%d, clientIp:%s serverIp:%s",
+                    entry->fd, conn->clientIp.readAddr, conn->serverIp.readAddr);
+                conn->state = RS_CONN_STATE_VALID_SYNC;
+            } else if (strncmp(entry->validBuf, "5a5a5", strlen("5a5a5")) == 0) {
+                hccp_info("[client]whitelist recv invalid, rebuild, fd:%d, clientIp:%s serverIp:%s",
+                    entry->fd, conn->clientIp.readAddr, conn->serverIp.readAddr);
+            } else {
+                hccp_warn("[connect_epoll] whitelist recv unexpected data, fd:%d", entry->fd);
+            }
+            entry->pendingRecycle = true;
+            return;
+        }
+
+        default:
+            hccp_warn("[connect_epoll] unexpected state:%u for epoll event, fd:%d", conn->state, entry->fd);
+            entry->pendingRecycle = true;
+            return;
+    }
+}
+
+STATIC void RsConnectTimerFdHandle(struct rs_cb *rscb)
+{
+    static uint32_t timerTick = 0;
+    uint64_t exp;
+    struct RsConnectEpollEntry *pos = NULL;
+    struct RsConnectEpollEntry *nxt = NULL;
+    struct timeval now;
+    float timeCost = 0.0f;
+
+    while (read(rscb->connectTimerFd, &exp, sizeof(exp)) > 0) {
+    }
+
+    timerTick++;
+    if (timerTick % 60 == 0) {
+        RsHeartbeatAlivePrint(&gConnectThreadInfo);
+    }
+
+    RsGetCurTime(&now);
+    RS_PTHREAD_MUTEX_LOCK(&rscb->mutex);
+    if (!RsListEmpty(&rscb->connectEntryList)) {
+        RS_LIST_GET_HEAD_ENTRY(pos, nxt, &rscb->connectEntryList, list, struct RsConnectEpollEntry);
+        for (; (&pos->list) != &rscb->connectEntryList;
+            pos = nxt, nxt = list_entry(nxt->list.next, struct RsConnectEpollEntry, list)) {
+            struct RsConnInfo *conn = pos->conn;
+            if (conn == NULL) {
+                pos->pendingRecycle = true;
+                continue;
+            }
+            switch (conn->state) {
+                case RS_CONN_STATE_INIT:
+                    HccpTimeInterval(&now, &pos->connectStartTime, &timeCost);
+                    if (timeCost > RS_RECV_TAG_MAX_TIME) {
+                        hccp_warn("[connect_epoll] INIT timeout, fd:%d, timeCost:%fms", pos->fd, timeCost);
+                        RsSocketSaveErrInfo(RS_CONN_STATE_INIT, -ETIMEDOUT, &conn->errInfo);
+                        conn->state = RS_CONN_STATE_ERR;
+                        pos->pendingRecycle = true;
+                    }
+                    break;
+                case RS_CONN_STATE_SSL_BIND_FD:
+                    if (pos->sslHandshakeStartTime.tv_sec == 0) {
+                        RsGetCurTime(&pos->sslHandshakeStartTime);
+                    }
+                    HccpTimeInterval(&now, &pos->sslHandshakeStartTime, &timeCost);
+                    if (timeCost > RS_RECV_TAG_MAX_TIME) {
+                        hccp_warn("[connect_epoll] SSL_BIND_FD timeout, fd:%d, timeCost:%fms", pos->fd, timeCost);
+                        pos->pendingRecycle = true;
+                    }
+                    break;
+                case RS_CONN_STATE_TIMEOUT:
+                    if (pos->sendStartTime.tv_sec == 0) {
+                        RsGetCurTime(&pos->sendStartTime);
+                    }
+                    HccpTimeInterval(&now, &pos->sendStartTime, &timeCost);
+                    if (timeCost > RS_RECV_TAG_MAX_TIME) {
+                        hccp_warn("[connect_epoll] TIMEOUT(send) timeout, fd:%d, timeCost:%fms", pos->fd, timeCost);
+                        pos->pendingRecycle = true;
+                    }
+                    break;
+                case RS_CONN_STATE_TAG_SYNC:
+                    if (pos->recvStartTime.tv_sec == 0) {
+                        RsGetCurTime(&pos->recvStartTime);
+                    }
+                    HccpTimeInterval(&now, &pos->recvStartTime, &timeCost);
+                    if (timeCost > RS_RECV_MAX_TIME) {
+                        hccp_warn("[connect_epoll] TAG_SYNC(recv) timeout, fd:%d, timeCost:%fms", pos->fd, timeCost);
+                        pos->pendingRecycle = true;
+                    }
+                    break;
+                case RS_CONN_STATE_TX_TO_HCCL:
+                case RS_CONN_STATE_VALID_SYNC:
+                case RS_CONN_STATE_ERR:
+                    pos->pendingRecycle = true;
+                    break;
+                default:
+                    break;
+            }
+        }
+    }
+    RS_PTHREAD_MUTEX_ULOCK(&rscb->mutex);
+
+    return;
+}
+
+STATIC void RsConnectEpollRecyclePending(struct rs_cb *rscb)
+{
+    struct RsListHead *node = NULL;
+    struct RsListHead *next = NULL;
+    int retClose;
+
+    RS_PTHREAD_MUTEX_LOCK(&rscb->mutex);
+    for (node = rscb->connectEntryList.next, next = node->next;
+         node != &rscb->connectEntryList;
+         node = next, next = node->next) {
+        struct RsConnectEpollEntry *entry = list_entry(node, struct RsConnectEpollEntry, list);
+        if (!entry->pendingRecycle) {
+            continue;
+        }
+        (void)epoll_ctl(rscb->connectEpollFd, EPOLL_CTL_DEL, entry->fd, NULL);
+        RsListDel(&entry->list);
+        struct RsConnInfo *conn = entry->conn;
+        if (conn != NULL && conn->state != RS_CONN_STATE_ERR &&
+            conn->state != RS_CONN_STATE_TX_TO_HCCL &&
+            conn->state != RS_CONN_STATE_VALID_SYNC) {
+            if (conn->ssl != NULL) {
+                ssl_adp_shutdown(conn->ssl);
+                ssl_adp_free(conn->ssl);
+                conn->ssl = NULL;
+            }
+            if (conn->connfd != RS_FD_INVALID) {
+                RS_CLOSE_RETRY_FOR_EINTR(retClose, conn->connfd);
+            }
+            conn->connfd = RS_FD_INVALID;
+            conn->state = RS_CONN_STATE_RESET;
+            conn->tagSyncTimes = 0;
+            hccp_info("[connect_epoll] recycle rebuild, clientIp:%s serverIp:%s serverPort:%u tag:%s",
+                conn->clientIp.readAddr, conn->serverIp.readAddr, conn->port, conn->tag);
+        }
+        hccp_info("[connect_epoll] recycle entry, fd:%d", entry->fd);
+        free(entry);
+    }
+    RS_PTHREAD_MUTEX_ULOCK(&rscb->mutex);
+
+    return;
+}
+
 STATIC void *RsConnectHandle(void *arg)
 {
     struct RsConnInfo *connTmp2 = NULL;
