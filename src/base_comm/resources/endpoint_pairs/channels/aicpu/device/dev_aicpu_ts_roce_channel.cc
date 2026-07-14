@@ -98,7 +98,7 @@ HcclResult FillIbverbsDataFromRes(const HcommRoceChannelRes *res, TransportDevic
     return HCCL_SUCCESS;
 }
 
-HcclResult OpenDispatcherForTsRoce(const HcommDeviceInfo &deviceInfo, char *commId, size_t commIdLen,
+HcclResult OpenDispatcherForTsRoce(const HcommDeviceInfo &deviceInfo, char *commId, [[maybe_unused]] size_t commIdLen,
     u32 &outDevId, DispatcherCtxPtr &outDctx, HcclDispatcher &outDispatcher)
 {
     outDevId = INVALID_UINT;

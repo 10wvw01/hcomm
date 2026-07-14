@@ -23,7 +23,7 @@ CcuRepBufWrite::CcuRepBufWrite(const CcuTransport &transport, CcuBuffer src, Mem
     instrCount = 1;
 }
 
-bool CcuRepBufWrite::Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
+bool CcuRepBufWrite::Translate(CcuInstr *&instr, uint16_t &instrId, [[maybe_unused]] const TransDep &dep)
 {
     this->instrId = instrId;
     translated    = true;
