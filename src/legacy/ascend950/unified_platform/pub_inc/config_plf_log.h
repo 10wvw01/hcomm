@@ -1,0 +1,41 @@
+/**
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
+#ifndef CONFIG_PLF_LOG_H
+#define CONFIG_PLF_LOG_H
+
+#include "log.h"
+#include "env_config.h"
+
+namespace Hccl {
+constexpr u64 PLF_ALG     = 0x1ULL << 0;   // bit 0 — 预留
+constexpr u64 PLF_TASK    = 0x1ULL << 1;   // bit 1 — TASK 日志
+constexpr u64 PLF_RES     = 0x1ULL << 2;   // bit 2 — 预留
+constexpr u64 PLF_DATA_OP = 0x1ULL << 3;   // bit 3 — DATA_OP 日志
+}
+
+#define PLF_CONFIG_INFO(config, format, ...) do {                                              \
+    if (UNLIKELY(Hccl::EnvConfig::GetInstance().GetPlfDebugConfig().GetConfigValue() & (config))) { \
+        HCCL_RUN_INFO("[%s:%d] [%u] [%s]: " format,                                            \
+            __FILE__, __LINE__, syscall(SYS_gettid), #config, ##__VA_ARGS__);                   \
+    } else if (UNLIKELY(HcclCheckLogLevel(HCCL_LOG_INFO))) {                                    \
+        HCCL_LOG_PRINT(HCCL, HCCL_LOG_INFO, format, ##__VA_ARGS__);                             \
+    }                                                                                           \
+} while(0)
+
+#define PLF_CONFIG_DEBUG(config, format, ...) do {                                             \
+    if (UNLIKELY(Hccl::EnvConfig::GetInstance().GetPlfDebugConfig().GetConfigValue() & (config))) { \
+        HCCL_RUN_INFO("[%s:%d] [%u] [%s]: " format,                                            \
+            __FILE__, __LINE__, syscall(SYS_gettid), #config, ##__VA_ARGS__);                   \
+    } else if (UNLIKELY(HcclCheckLogLevel(HCCL_LOG_DEBUG))) {                                   \
+        HCCL_LOG_PRINT(HCCL, HCCL_LOG_DEBUG, format, ##__VA_ARGS__);                            \
+    }                                                                                           \
+} while(0)
+
+#endif  // CONFIG_PLF_LOG_H
