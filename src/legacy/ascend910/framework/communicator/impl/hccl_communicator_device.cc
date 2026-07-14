@@ -490,6 +490,11 @@ namespace hccl
         return HCCL_E_NOT_SUPPORT;
     }
 
+    HcclResult HcclCommunicator::SetUserCclBuffer(void *userCclBufferPtr, const u64 &userCclBuffersize)
+ 	{
+ 	    return HCCL_E_NOT_SUPPORT;
+ 	}
+
     u32 HcclCommunicator::GetLocalNicPort(NicType nicType)
     {
         return 0;

@@ -144,18 +144,18 @@ HcclResult CommConfig::CheckMagicWord(const CommConfigHandle &config)
 
 HcclResult CommConfig::SetConfigByVersion(const CommConfigHandle &config)
 {
-    if (config.info.version > CommConfigVersion::COMM_CONFIG_VERSION_TEN) {
+    if (config.info.version > CommConfigVersion::COMM_CONFIG_VERSION_ELEVEN) {
         // 传入的config的版本高于当前版本，警告不支持的配置项将被忽略
         HCCL_WARNING("[SetConfigByVersion] The version of provided config[%u] is higher than the current version[%u], "
             "unsupported configuration will be ignored.",
             config.info.version,
-            CommConfigVersion::COMM_CONFIG_VERSION_TEN);
-    } else if (config.info.version < CommConfigVersion::COMM_CONFIG_VERSION_TEN) {
+            CommConfigVersion::COMM_CONFIG_VERSION_ELEVEN);
+    } else if (config.info.version < CommConfigVersion::COMM_CONFIG_VERSION_ELEVEN) {
         // 传入的config的版本低于当前版本，警告高版本支持的配置项将被忽略
         HCCL_WARNING("[SetConfigByVersion] The version of provided config[%u] is lower than the current version[%u], "
             "configurations supported by later versions will be ignored.",
             config.info.version,
-            CommConfigVersion::COMM_CONFIG_VERSION_TEN);
+            CommConfigVersion::COMM_CONFIG_VERSION_ELEVEN);
     }
 
     if (config.info.version >= CommConfigVersion::COMM_CONFIG_VERSION_ONE) {
@@ -269,6 +269,7 @@ HcclResult CommConfig::SetConfigHcclUserCclBuffer(const CommConfigHandle &config
     if (config.hcclUserCclBufferPtr == nullptr &&
         config.hcclUserCclBufferSize == HCCL_COMM_BUFFSIZE_CONFIG_NOT_SET) {
         // 用户未配置userCclBuffer
+        HCCL_INFO("[SetConfigHcclUserCclBuffer] config not set userCclBuffer");
         return HCCL_SUCCESS;
     }
     if (config.hcclUserCclBufferPtr == nullptr) {
@@ -276,13 +277,13 @@ HcclResult CommConfig::SetConfigHcclUserCclBuffer(const CommConfigHandle &config
             "EI0003",
             std::vector<std::string>({"ccl_op", "value", "parameter", "expect"}),
             std::vector<std::string>({"HcclCommInitRootInfoConfig",
-                std::to_string(config.hcclUserCclBufferPtr),
+                "nullptr",
                 "hcclUserCclBufferPtr",
-                "should not be nullptr"}));
+                "non-null pointer"}));
         HCCL_ERROR("[%s][%s] The configuration of hcclUserCclBufferPtr is nullptr",
             LOG_KEYWORDS_TASK_EXEC.c_str(),
             LOG_KEYWORDS_INVALID_ARGUMENT.c_str());
-        return HCCL_E_PARA;
+        return HCCL_E_PTR;
     } else if (config.hcclUserCclBufferSize < HCCL_USER_CCL_BUFFER_SIZE_MIN) {
         RPT_INPUT_ERR(true,
         "EI0003",

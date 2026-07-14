@@ -178,6 +178,61 @@ TEST_F(CommConfigTest, utCommConfig_default_env_config)
     GlobalMockObject::verify();
 }
 
+TEST_F(CommConfigTest, utCommConfig_SetConfigHcclUserCclBuffer)
+{
+    MOCKER(GetExternalInputCCLBuffSize)
+    .stubs()
+    .will(returnValue(static_cast<u64>(200 * HCCL_CCL_COMM_FIXED_CALC_BUFFER_SIZE)));
+
+    CommConfig commConfig("comm_ID");
+
+    EXPECT_EQ(commConfig.GetConfigBufferSize(), 200 * HCCL_CCL_COMM_FIXED_CALC_BUFFER_SIZE);
+
+    HcclCommConfig userConfig;
+    HcclCommConfigInit(&userConfig);
+
+    DeviceMem cclBuffer;
+    u64 bufferSize = 301;
+    HcclResult ret = DeviceMem::alloc(cclBuffer, bufferSize);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    strcpy_s(userConfig.hcclCommName, COMM_NAME_MAX_LENGTH, "Comm1");
+    HcclResult ret = commConfig.Load(&userConfig);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(commConfig.GetConfigHcclUserCclBufferPtr() == nullptr, true);
+    EXPECT_EQ(commConfig.GetConfigHcclUserCclBufferSize(), 0);
+    EXPECT_EQ(commConfig.GetConfigCommName(), "Comm1");
+
+    userConfig.hcclUserCclBufferPtr = nullptr;
+    userConfig.hcclUserCclBufferSize = bufferSize;
+    strcpy_s(userConfig.hcclCommName, COMM_NAME_MAX_LENGTH, "Comm2");
+    HcclResult ret = commConfig.Load(&userConfig);
+    EXPECT_EQ(ret, HCCL_E_PTR);
+    EXPECT_EQ(commConfig.GetConfigHcclUserCclBufferPtr() == nullptr, true);
+    EXPECT_EQ(commConfig.GetConfigHcclUserCclBufferSize(), 0);
+    EXPECT_EQ(commConfig.GetConfigCommName(), "Comm2");
+
+    userConfig.hcclUserCclBufferPtr = cclBuffer.ptr();
+    userConfig.hcclUserCclBufferSize = 1;
+    strcpy_s(userConfig.hcclCommName, COMM_NAME_MAX_LENGTH, "Comm3");
+    HcclResult ret = commConfig.Load(&userConfig);
+    EXPECT_EQ(ret, HCCL_E_PARA);
+    EXPECT_EQ(commConfig.GetConfigHcclUserCclBufferPtr() == nullptr, true);
+    EXPECT_EQ(commConfig.GetConfigHcclUserCclBufferSize(), 0);
+    EXPECT_EQ(commConfig.GetConfigCommName(), "Comm3");
+
+    userConfig.hcclUserCclBufferPtr = cclBuffer.ptr();
+    userConfig.hcclUserCclBufferSize = bufferSize;
+    strcpy_s(userConfig.hcclCommName, COMM_NAME_MAX_LENGTH, "Comm4");
+    HcclResult ret = commConfig.Load(&userConfig);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(commConfig.GetConfigHcclUserCclBufferPtr() != nullptr, true);
+    EXPECT_EQ(commConfig.GetConfigHcclUserCclBufferSize(), bufferSize);
+    EXPECT_EQ(commConfig.GetConfigCommName(), "Comm4");
+
+    GlobalMockObject::verify();
+}
+
 ExternalInput g_externalInput;
 
 TEST_F(CommConfigTest, utCommConfig_op_expansion)

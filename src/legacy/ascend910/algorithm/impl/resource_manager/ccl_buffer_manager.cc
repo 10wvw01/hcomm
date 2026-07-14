@@ -400,7 +400,7 @@ HcclResult CCLBufferManager::SetUserCclBuffer(void *userBuffer, const uint64_t &
     outCCLbufferSize_ = inCCLbufferSize_;
     winExpBufferSize_ = EXP_BUFFER_SIZE;
 
-    cclBuffer_ = DeviceMem::create(userBuffer, userCclBufferSize_);
+    cclBuffer_ = DeviceMem::create(userBuffer, userCclBufferSize_ * HCCL_CCL_COMM_FIXED_CALC_BUFFER_SIZE);
     inCCLbuffer_ = DeviceMem::create(userBuffer, inCCLbufferSize_);
     outCCLbuffer_ = DeviceMem::create(static_cast<u8 *>(userBuffer) + inCCLbufferSize_, outCCLbufferSize_);
     winExpBuffer_ = DeviceMem::create(static_cast<u8 *>(userBuffer) + inCCLbufferSize_ + outCCLbufferSize_,
