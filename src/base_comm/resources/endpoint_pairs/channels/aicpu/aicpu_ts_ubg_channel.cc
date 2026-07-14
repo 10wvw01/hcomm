@@ -157,10 +157,17 @@ HcclResult AicpuTsUbgChannel::Clean()
     connections_.clear();
     commonRes_.connVec.clear();
 
-    // 清理远端交换资源
+    // 清理远端交换资源（rmtBufferVec_/cacheValid_ 等与 GetRemoteMems 并发，需加锁）
     rmtNotifyVec_.clear();
-    rmtBufferVec_.clear();
     locBufferVec_.clear();
+    {
+        std::lock_guard<std::mutex> lock(remoteMemsMutex_);
+        rmtBufferVec_.clear();
+        cacheValid_ = false;
+        remoteUserMems_.clear();
+        memInfoCopies_.clear();
+        memInfoPointers_.clear();
+    }
 
     // 清理本端 notify UB注册（ECC 可能影响地址映射和 key）
     localNotifies_.clear();
@@ -179,12 +186,6 @@ HcclResult AicpuTsUbgChannel::Clean()
     recvDataSize_ = 0;
     bufferNum_ = 0;
     connNum_ = 0;
-
-    // 清理远端内存缓存
-    cacheValid_ = false;
-    remoteUserMems_.clear();
-    memInfoCopies_.clear();
-    memInfoPointers_.clear();
 
     // 重置状态机
     channelStatus = ChannelStatus::INIT;
