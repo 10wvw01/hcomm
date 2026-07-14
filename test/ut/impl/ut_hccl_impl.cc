@@ -5475,6 +5475,65 @@ TEST_F(HcclImplTest, ut_clean_ccl_buffer)
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
 
+TEST_F(HcclImplTest, ut_SetUserCclBuffer)
+{
+    HcclCommParams params;
+    RankTable_t rankTable;
+    TestConstructParam(params, rankTable);
+    std::unique_ptr<HcclCommunicator> implBase(new (std::nothrow) HcclCommunicator());
+
+    MOCKER_CPP(&HcclCommunicator::InitRaResource)
+    .stubs()
+    .with(mockcpp::any())
+    .will(returnValue(HCCL_SUCCESS));
+    HcclResult ret;
+    ret = implBase->Init(params, rankTable);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    DeviceMem cclBuffer;
+    u64 bufferSize = 201;
+    ret = DeviceMem::alloc(cclBuffer, bufferSize);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+
+    void *userBuffer = nullptr;
+    uint64_t size = bufferSize;
+    ret = implBase->SetUserCclBuffer(userBuffer, size);
+    EXPECT_EQ(ret, HCCL_E_PTR);
+
+    userBuffer = cclBuffer.ptr();
+    size = 0;
+    ret = implBase->SetUserCclBuffer(userBuffer, size);
+    EXPECT_EQ(ret, HCCL_E_PARA);
+
+    size = 1;
+    ret = implBase->SetUserCclBuffer(userBuffer, size);
+    EXPECT_EQ(ret, HCCL_E_PARA);
+
+    size = bufferSize;
+    ret = implBase->SetUserCclBuffer(userBuffer, size);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    ret = implBase->SetUserCclBuffer(userBuffer, size);
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
+
+    implBase->cclBufferManager_.isUserCclBuffer_ = false;
+    ret = implBase->SetUserCclBuffer(userBuffer, size);
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
+
+    implBase->cclBufferManager_.cclBuffer_.free();
+    ret = implBase->SetUserCclBuffer(userBuffer, size);
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
+
+    implBase->cclBufferManager_.inCCLbuffer_.free();
+    ret = implBase->SetUserCclBuffer(userBuffer, size);
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
+
+    implBase->cclBufferManager_.outCCLbuffer_.free();
+    ret = implBase->SetUserCclBuffer(userBuffer, size);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
 TEST_F(HcclImplTest,st_AivResume)
 {
     HcclCommParams params;
