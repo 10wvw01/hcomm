@@ -20,5 +20,11 @@ u64 GetDebugConfig()
     return g_debugConfig;
 }
 
+void InitDebugConfigByValue(u64 config)
+{
+    g_debugConfig = config;
+    HCCL_INFO("set debugConfig[0x%llx] by value", g_debugConfig);
+}
+
 #endif
-} // namespace hcomm
+} // namespace Hccl

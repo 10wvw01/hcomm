@@ -9,6 +9,9 @@
  */
 #include "base_config.h"
 #include <fstream>
+#ifndef CCL_KERNEL
+#include "../../common/config_log.h"
+#endif
 #include "log.h"
 
 namespace Hccl {
@@ -277,6 +280,12 @@ void EnvLogConfig::Parse()
                   "rankConsistentState set by %s to [%d]",
         dfsConfig.GetSource(), GetDfsConfig().taskExceptionEnable, dfsConfig.GetSource(),
         GetDfsConfig().clusterHeartBeatEnable, dfsConfig.GetSource(), GetDfsConfig().rankConsistentState);
+
+    debugConfig.Parse();
+#ifndef CCL_KERNEL
+    InitDebugConfigByValue(debugConfig.Get());
+#endif
+    HCCL_RUN_INFO("[HCCL_ENV] HCCL_DEBUG_CONFIG set by %s to [0x%llx]", debugConfig.GetSource(), debugConfig.Get());
 }
 
 bool EnvLogConfig::GetEntryLogEnable() const
