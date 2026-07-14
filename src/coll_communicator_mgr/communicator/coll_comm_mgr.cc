@@ -53,6 +53,7 @@ void CollCommMgr::UnRegisteCollComm(CollComm* collComm)
 
 std::unordered_map<std::string, CollComm*> CollCommMgr::GetAllCollComms()
 {
+    std::lock_guard<std::mutex> lock(mutex_);
     return allCollComms_;
 }
 
