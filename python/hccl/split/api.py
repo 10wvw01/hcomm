@@ -16,6 +16,7 @@ import os
 
 ## group名称最大长度
 MAX_GROUP_NAME_LEN = 127
+MAX_SPLIT_SEGMENT_NUM = 8
 ## The max value of uint32
 MAX_VALUE_UINT32 = 4294967295
 
@@ -39,6 +40,25 @@ def c_array(ctype, values):
     """Create ctypes array from a python array."""
     return (ctype * len(values))(*values)
 
+def check_group(group):
+    """Check group name and return its UTF-8 encoded bytes."""
+    if not isinstance(group, (str)):
+        raise ValueError('group must be a python str')
+
+    group_bytes = group.encode('utf-8')
+    group_len = len(group_bytes)
+    if group_len > MAX_GROUP_NAME_LEN:
+        raise ValueError('group name len[{}] too long, Max len[{}].'.format(group_len, MAX_GROUP_NAME_LEN))
+    if group_len == 0:
+        raise ValueError('group name is empty.')
+    return group_bytes
+
+def check_split_segment_num(segmentNum, name):
+    if segmentNum == 0:
+        raise ValueError('{} length is 0'.format(name))
+    if segmentNum > MAX_SPLIT_SEGMENT_NUM:
+        raise ValueError('{} length[{}] exceeds Max len[{}].'.format(name, segmentNum, MAX_SPLIT_SEGMENT_NUM))
+
 ## 基于梯度的索引id，在集合通信group内设置反向梯度切分策略
 #  @param idxList list类型，梯度的索引id列表；
 #  @param group string类型，group名称，可以为用户自定义group或者"hccl_world_group";
@@ -46,17 +66,9 @@ def c_array(ctype, values):
 #  @see set_split_strategy_by_idx()
 def set_split_strategy_by_idx(idxList, group="hccl_world_group"):
     # 判断入参类型和长度信息是否正确
-    if isinstance(group, (str)):
-        if len(group) > MAX_GROUP_NAME_LEN:
-            raise ValueError('group name len[{}] too long,'.format(len(group))
-                + ' Max len[{}].'.format(MAX_GROUP_NAME_LEN))
-        if len(group) == 0:
-            raise ValueError('group name is empty.')
-    else:
-        raise ValueError('group must be a python str')
+    group_bytes = check_group(group)
     if isinstance(idxList, (list)):
-        if(len(idxList) == 0):
-            raise ValueError('idxList length is 0')
+        check_split_segment_num(len(idxList), 'idxList')
     else:
         raise ValueError('idxList must be a python list')
 
@@ -75,7 +87,7 @@ def set_split_strategy_by_idx(idxList, group="hccl_world_group"):
 
     c_array_idxList = c_array(ctypes.c_uint, idxList)
     c_idx_num = ctypes.c_uint(len(idxList))
-    c_group = c_str(group)
+    c_group = ctypes.c_char_p(group_bytes)
     ret = HCCL_LIB_CTYPES.HcomSetGradFusionByIndex(c_group, c_idx_num, c_array_idxList)
     if ret != 0:
         raise ValueError('split error. ret[{}]'.format(ret))
@@ -88,18 +100,10 @@ def set_split_strategy_by_idx(idxList, group="hccl_world_group"):
 #  @see set_split_strategy_by_size()
 def set_split_strategy_by_size(dataSizeList, group="hccl_world_group"):
     # 判断入参类型和长度信息是否正确
-    if isinstance(group, (str)):
-        if len(group) > MAX_GROUP_NAME_LEN:
-            raise ValueError('group name len[{}] too long,'.format(len(group))
-                + ' Max len[{}].'.format({MAX_GROUP_NAME_LEN}))
-        if len(group) == 0:
-            raise ValueError('group name is empty.')
-    else:
-        raise ValueError('group must be a python str')
+    group_bytes = check_group(group)
 
     if isinstance(dataSizeList, (list)):
-        if len(dataSizeList) == 0:
-            raise ValueError('dataSizeList length is 0')
+        check_split_segment_num(len(dataSizeList), 'dataSizeList')
     else:
         raise ValueError('dataSizeList must be a python list')
 
@@ -116,7 +120,7 @@ def set_split_strategy_by_size(dataSizeList, group="hccl_world_group"):
 
     c_array_sizeList = c_array(ctypes.c_float, dataSizeList)
     c_size_num = ctypes.c_uint(len(dataSizeList))
-    c_group = c_str(group)
+    c_group = ctypes.c_char_p(group_bytes)
     ret = HCCL_LIB_CTYPES.HcomSetGradFusionBySize(c_group, c_size_num, c_array_sizeList)
     if ret != 0:
         raise ValueError('split error, ret[{}]'.format(ret))
