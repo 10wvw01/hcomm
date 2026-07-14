@@ -16,11 +16,11 @@
 #include "ccu_log.h"
 #include "exception_handler.h"
 
-static_assert(CCU_RES_TYPE_COUNT == static_cast<size_t>(ResType::__COUNT__),
-    "CCU_RES_TYPE_COUNT must match ResType::__COUNT__");
+static_assert(CCU_RES_TYPE_COUNT == static_cast<size_t>(Hccl::ResType::__COUNT__),
+    "CCU_RES_TYPE_COUNT must match Hccl::ResType::__COUNT__");
 
 namespace hcomm {
-CcuResult CcuResDesc::SetResNum(ResType resType, uint32_t num)
+CcuResult CcuResDesc::SetResNum(Hccl::ResType resType, uint32_t num)
 {
     if (!IsValidResType(resType)) {
         return CcuResult::CCU_E_PARA;
@@ -30,7 +30,7 @@ CcuResult CcuResDesc::SetResNum(ResType resType, uint32_t num)
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult CcuResDesc::QueryResNum(ResType resType, uint32_t &num) const
+CcuResult CcuResDesc::QueryResNum(Hccl::ResType resType, uint32_t &num) const
 {
     if (!IsValidResType(resType)) {
         return CcuResult::CCU_E_PARA;
@@ -40,14 +40,14 @@ CcuResult CcuResDesc::QueryResNum(ResType resType, uint32_t &num) const
     return CcuResult::CCU_SUCCESS;
 }
 
-bool CcuResDesc::IsValidResType(ResType resType)
+bool CcuResDesc::IsValidResType(Hccl::ResType resType)
 {
-    return resType < ResType::__COUNT__;
+    return resType < Hccl::ResType::__COUNT__;
 }
 
-size_t CcuResDesc::ResTypeIndex(ResType resType)
+size_t CcuResDesc::ResTypeIndex(Hccl::ResType resType)
 {
-    return static_cast<size_t>(static_cast<ResType::Value>(resType));
+    return static_cast<size_t>(static_cast<Hccl::ResType::Value>(resType));
 }
 
 CcuResult CcuResDescMgr::Create(uint32_t dieId, HcommCcuResDescHandle &handle)
