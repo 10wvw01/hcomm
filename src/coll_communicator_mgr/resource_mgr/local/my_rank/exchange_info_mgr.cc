@@ -51,40 +51,20 @@ HcclResult ExchangeInfoMgr::BatchExchangeFixedData(
     auto startTime = std::chrono::steady_clock::now();
     auto timeout = std::chrono::seconds(
         Hccl::EnvConfig::GetInstance().GetSocketConfig().GetLinkTimeOut());
+
+    // 阶段一：先全量发起 async 操作
+    for (size_t i = 0; i < handles.size(); i++) {
+        const u8 *buf = isSend ? dataList.data() : recvDataList[i].data();
+        u32 len = static_cast<u32>(isSend ? dataList.size() : recvDataList[i].size());
+        CHK_RET(hcomm::ChannelProcess::ExchangeFixedData(handles[i], buf, len, isSend));
+    }
+    HCCL_DEBUG("[BatchExchangeFixedData] %s all kicked off.", isSend ? "Send" : "Recv");
+
+    // 阶段二：轮询所有 socket 直到全部完成或超时
     std::vector<bool> done(handles.size(), false);
     uint32_t doneCount = 0;
-
     while (doneCount < handles.size()) {
-        for (size_t i = 0; i < handles.size(); i++) {
-            if (done[i]) {
-                continue;
-            }
-
-            const u8 *buf = nullptr;
-            u32 len = static_cast<u32>(dataList.size());
-            if (isSend) {
-                buf = dataList.data();
-            } else {
-                buf = recvDataList[i].data();
-                len = static_cast<u32>(recvDataList[i].size());
-            }
-
-            bool isSocketOk = false;
-            HcclResult ret = hcomm::ChannelProcess::ExchangeFixedData(
-                handles[i], buf, len, isSend, isSocketOk);
-            if (ret == HCCL_E_TIMEOUT) {
-                HCCL_ERROR("[BatchExchangeFixedData] socket timeout for remoteRank[%u].",
-                    rankIds[i]);
-                return HCCL_E_TIMEOUT;
-            }
-            if (isSocketOk) {
-                done[i] = true;
-                doneCount++;
-            }
-        }
-
-        auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(
-            std::chrono::steady_clock::now() - startTime);
+        auto elapsed = std::chrono::steady_clock::now() - startTime;
         if (elapsed >= timeout) {
             for (size_t i = 0; i < handles.size(); i++) {
                 if (!done[i]) {
@@ -94,7 +74,26 @@ HcclResult ExchangeInfoMgr::BatchExchangeFixedData(
             }
             return HCCL_E_TIMEOUT;
         }
+
+        for (size_t i = 0; i < handles.size(); i++) {
+            if (done[i]) {
+                continue;
+            }
+            HcclResult ret = hcomm::ChannelProcess::CheckAsyncStatus(handles[i]);
+            if (ret == HCCL_E_TIMEOUT) {
+                HCCL_ERROR("[BatchExchangeFixedData] socket timeout for remoteRank[%u].",
+                    rankIds[i]);
+                return HCCL_E_TIMEOUT;
+            }
+            if (ret == HCCL_SUCCESS) {
+                done[i] = true;
+                doneCount++;
+                HCCL_DEBUG("[BatchExchangeFixedData] %s done for handle[%zu], remoteRank[%u].",
+                    isSend ? "Send" : "Recv", i, rankIds[i]);
+            }
+        }
     }
+
     HCCL_INFO("[BatchExchangeFixedData] %s all[%zu] channels done, elapsed[%lld]ms.",
         isSend ? "Send" : "Recv", handles.size(),
         std::chrono::duration_cast<std::chrono::milliseconds>(
