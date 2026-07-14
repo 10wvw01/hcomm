@@ -118,7 +118,7 @@ HcclResult AicpuTsThread::BuildComStreamInfo(const HcclStreamInfo &streamInfo, H
 }
 #endif
 
-HcclResult AicpuTsThread::InitStream(HcclStreamParam &streamParam)
+HcclResult AicpuTsThread::InitStream([[maybe_unused]] HcclStreamParam &streamParam)
 {
 #ifdef CCL_KERNEL_AICPU
     HcclStreamInfo &streamInfo = streamParam.streamInfo;
@@ -216,7 +216,7 @@ void AicpuTsThread::TryLaunchTask() const
 }
 
 // Local Data Plane Functions
-HcclResult AicpuTsThread::LocalNotifyWait(uint32_t notifyId) const
+HcclResult AicpuTsThread::LocalNotifyWait([[maybe_unused]] uint32_t notifyId) const
 {
     HCCL_ERROR("[AicpuTsThread][%s] without timeout not support", __func__);
     return HCCL_E_NOT_SUPPORT;
@@ -236,7 +236,7 @@ HcclResult AicpuTsThread::LocalNotifyRecord(uint32_t notifyId) const
     return HCCL_SUCCESS;
 }
 
-HcclResult AicpuTsThread::LocalNotifyRecord(ThreadHandle dstThread, uint32_t dstNotifyIdx) const
+HcclResult AicpuTsThread::LocalNotifyRecord([[maybe_unused]] ThreadHandle dstThread, [[maybe_unused]] uint32_t dstNotifyIdx) const
 {
     HCCL_ERROR("[AicpuTsThread][%s]not support", __func__);
     return HCCL_E_NOT_SUPPORT;
@@ -401,7 +401,7 @@ HcclResult AicpuTsThread::DeviceInit()
     return HCCL_SUCCESS;
 }
 
-HcclResult AicpuTsThread::GetSqHeadAndTail(uint32_t &sqHead, uint32_t &sqTail)
+HcclResult AicpuTsThread::GetSqHeadAndTail([[maybe_unused]] uint32_t &sqHead, [[maybe_unused]] uint32_t &sqTail)
 {
 #ifdef CCL_KERNEL_AICPU
 

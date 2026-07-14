@@ -26,7 +26,7 @@ CcuRepLocWaitEvent::CcuRepLocWaitEvent(const CompletedEvent &event, uint32_t mas
     instrCount = 1;
 }
 
-bool CcuRepLocWaitEvent::Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
+bool CcuRepLocWaitEvent::Translate(CcuInstr *&instr, uint16_t &instrId, [[maybe_unused]] const TransDep &dep)
 {
     this->instrId = instrId;
     translated    = true;
