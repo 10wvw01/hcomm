@@ -43,6 +43,5 @@ int RsEpollWaitHandle(int eventHandle, struct epoll_event *events, int timeout, 
     unsigned int *eventsNum);
 int RsEpollEventListenInHandle(struct rs_cb *rsCb, int fd);
 int RsEpollEventQpMrInHandle(struct rs_cb *rsCb, int fd);
-int RsSocketCopyConnInfo(struct RsConnInfo *connTmp, struct RsConnInfo *conn);
 int RsWhiteListCheckValid(unsigned int chipId, struct RsConnCb *connCb, struct RsConnInfo *conn);
 #endif // RS_EPOLL_H

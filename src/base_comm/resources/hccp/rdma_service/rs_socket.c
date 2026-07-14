@@ -239,24 +239,6 @@ STATIC int RsServerValidAsync(unsigned int chipId, struct RsConnCb *connCb, stru
     return 0;
 }
 
-int RsSocketCopyConnInfo(struct RsConnInfo *connTmp, struct RsConnInfo *conn)
-{
-    int ret;
-
-    conn->serverIp = connTmp->serverIp;
-    conn->clientIp = connTmp->clientIp;
-    conn->connfd = connTmp->connfd;
-    conn->state = connTmp->state;
-    conn->port = connTmp->port;
-    conn->ssl = connTmp->ssl;
-    ret = memcpy_s(conn->tag, SOCK_CONN_TAG_SIZE + SOCK_CONN_DEV_ID_SIZE, connTmp->tag, sizeof(connTmp->tag));
-    if (ret) {
-        hccp_err("rs_conn_info tag copy failed, ret[%d]", ret);
-    }
-    conn->isGot = false;
-    return ret;
-}
-
 int RsWhiteListCheckValid(unsigned int chipId, struct RsConnCb *connCb, struct RsConnInfo *conn)
 {
     int ret;

@@ -854,3 +854,15 @@ void RsConnCostTime(struct RsConnInfo *conn)
 
     return;
 }
+
+void RsSocketCopyConnInfo(struct RsConnInfo *connTmp, struct RsConnInfo *conn)
+{
+    conn->serverIp = connTmp->serverIp;
+    conn->clientIp = connTmp->clientIp;
+    conn->connfd = connTmp->connfd;
+    conn->state = connTmp->state;
+    conn->port = connTmp->port;
+    conn->ssl = connTmp->ssl;
+    (void)memcpy_s(conn->tag, sizeof(conn->tag), connTmp->tag, sizeof(connTmp->tag));
+    conn->isGot = false;
+}

@@ -105,12 +105,7 @@ int RsWlistCheckConnAdd(struct rs_cb *rsCb, struct RsConnInfo* connTmp)
         goto alloc_err;
     }
 
-    ret = RsSocketCopyConnInfo(connTmp, conn);
-    if (ret) {
-        hccp_err("rs_socket_copy_conn_info failed, ret[%d]", ret);
-        goto out;
-    }
-
+    RsSocketCopyConnInfo(connTmp, conn);
     if (rsCb->sslEnable == RS_SSL_ENABLE) {
         ret = RsEpollCtl(rsCb->connCb.epollfd, EPOLL_CTL_DEL, connTmp->connfd, EPOLLIN);
         if (ret) {
