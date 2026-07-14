@@ -20,7 +20,7 @@ AllReduceNHRV1::~AllReduceNHRV1()
 {
 }
 
-HcclResult AllReduceNHRV1::Prepare(u64 reduceAttrBitMap, HcomCollOpInfo *opInfo)
+HcclResult AllReduceNHRV1::Prepare(u64 reduceAttrBitMap, [[maybe_unused]] HcomCollOpInfo *opInfo)
 {
     reduceAttr_ = reduceAttrBitMap;
     return HCCL_SUCCESS;

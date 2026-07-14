@@ -239,8 +239,8 @@ HcclResult ReduceScatterHalvingDoubling::RunReduceScatter(const u32 rank, const 
     return ret;
 }
 
-HcclResult ReduceScatterHalvingDoubling::GetNslbAdjInfo(const u32 rank, const u32 rankSize,
-                                                        const std::vector<LINK> &links, AdjInfo& nslbAdjInfo)
+HcclResult ReduceScatterHalvingDoubling::GetNslbAdjInfo([[maybe_unused]] const u32 rank, [[maybe_unused]] const u32 rankSize,
+                                                        [[maybe_unused]] const std::vector<LINK> &links, [[maybe_unused]] AdjInfo& nslbAdjInfo)
 {
     return HCCL_SUCCESS;
 }
