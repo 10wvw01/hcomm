@@ -21,7 +21,7 @@ ReduceRecursiveHalvingDoubling::~ReduceRecursiveHalvingDoubling()
 {
 }
 
-HcclResult ReduceRecursiveHalvingDoubling::Prepare(u64 reduceAttrBitMap, HcomCollOpInfo *opInfo)
+HcclResult ReduceRecursiveHalvingDoubling::Prepare(u64 reduceAttrBitMap, [[maybe_unused]] HcomCollOpInfo *opInfo)
 {
     reduceAttr = reduceAttrBitMap;
     return HCCL_SUCCESS;
