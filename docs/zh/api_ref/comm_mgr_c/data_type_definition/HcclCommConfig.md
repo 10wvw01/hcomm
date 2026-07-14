@@ -213,6 +213,15 @@ typedef struct HcclCommConfigDef {
 
 - **hcclExecTimeOut**：不同设备进程在分布式训练或推理过程中存在卡间执行任务不一致的场景（如仅特定进程会保存checkpoint数据），通过该参数可控制设备间执行时同步等待的时间，在该配置时间内各设备进程等待其他设备执行通信同步。单位为s，取值范围和针对不同产品类型的使用约束请参见环境变量[HCCL_EXEC_TIMEOUT](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/hccl_env/HCCL_EXEC_TIMEOUT.md)。
 
+  **配置示例：**
+
+    ```text
+    # 整数秒配置
+    hcclExecTimeOut = 1800
+    # 十毫秒级精度配置
+    hcclExecTimeOut = 0.05
+    ```
+
   **注意事项：**
 
   0xFFFFFFFF被用作优先级判断标识，当配置为0xFFFFFFFF时，此通信域配置无效，会按照优先级取环境变量配置或默认值1836。
