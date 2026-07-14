@@ -109,9 +109,30 @@ MyRank::~MyRank()
     // 析构有时序要求
     rankPairMgr_ = nullptr; // 内部会销毁channel，可能需要返还endpoint与ccu资源
     endpointMgr_ = nullptr; // 内部会销毁endpoint，可能需要返回ccu资源
+
     if (ccuInsHandle_ != 0) {  // 内部清理CCU资源，关闭CCU通道
-        (void)HcommCcuInsDestroy(ccuInsHandle_, devLogicId_);
+        // 获取当前线程的 DeviceId（线程变量）
+        const int32_t threadDevId = HcclGetThreadDeviceId();
+        HCCL_INFO("[%s] curDeviceLogicId[%d], threadDevId[%d]", __func__, devLogicId_, threadDevId);
+        // 先切换为目标 curDeviceLogicId
+        bool isDiffDevId = false;
+        if (devLogicId_ != threadDevId) {
+            CCU_CHK_RET(hrtSetDevice(devLogicId_));
+            isDiffDevId = true;
+        }
+        // 销毁 CcuInstance
+        (void)HcommCcuInsDestroy(ccuInsHandle_);
+        // 切换回原来的 DeviceId
+        if (isDiffDevId) {
+            (void)hrtSetDevice(threadDevId);
+        }
         ccuInsHandle_ = 0;
+    }
+
+    if (ccuDrvHandle_) {
+        ccuDrvHandle_ = nullptr; // 先减少引用计数，再尝试关闭
+        (void)CcuDeinitFeature(devLogicId_);
+        // 尝试关闭CCU功能，最后一个调用时会关闭CCU驱动
     }
 
     commMems_ = nullptr;
@@ -160,16 +181,10 @@ HcclResult MyRank::TryInitCcuInstance()
     }
 
     // 拉起ccu驱动
-    
+    if (!ccuDrvHandle_) {
+        CCU_CHK_RET(CcuInitFeature(devLogicId_, ccuDrvHandle_));
+    }
 
-    // ccu驱动未启动时，不能查询die，当前传递默认dieId，触发可用die资源申请
-    CcuResDesc resDesc{};
-    constexpr uint8_t CCU_ALL_IODIE = 2;
-    resDesc.dieId = CCU_ALL_IODIE;
-    resDesc.insType = ccuInsType;
-    constexpr uint32_t descNum = 1;
-    auto ccuInitRet = HcommCcuInsCreateLegacy(static_cast<void *>(&resDesc),
-        descNum, &ccuInsHandle_);
     // ccu驱动拉起失败，直接回退至aicpu ts
     if (ccuInitRet == CcuResult::CCU_E_DRV_BUSY) {
         opExpansionMode_ = AICPU_TS_MODE;

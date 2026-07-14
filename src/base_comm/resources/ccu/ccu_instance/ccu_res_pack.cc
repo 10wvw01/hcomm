@@ -29,28 +29,6 @@ CcuResPack::~CcuResPack()
     resHandle_ = 0;
 }
 
-CcuResult CcuResPack::Init()
-{
-    devLogicId_ = HcclGetThreadDeviceId();
-    if (insType_ == CcuInstanceType::CCU_UNUSED) {
-        HCCL_ERROR("[CcuResPack][%s] failed, error ccu instance type[%d].",
-            __func__, static_cast<int32_t>(insType_));
-        return CcuResult::CCU_E_PARA;
-    }
-
-    // 根据通信域算子展开模式申请资源
-    // 如果资源不足，返回HCCL_E_UNAVAIL，表示需要回退
-    auto ret = CcuAllocResHandleByInsType(devLogicId_, insType_, resHandle_);
-    if (ret == CcuResult::CCU_E_UNAVAIL) {
-        HCCL_RUN_WARNING("[%s] failed but passed, resource is not enough, "
-            "devLogicId[%d], ccuInsType[%d].", __func__, devLogicId_, insType_);
-        return ret;
-    }
-    CCU_CHK_RET(ret);
-    CCU_CHK_RET(Reset());
-    return CcuResult::CCU_SUCCESS;
-}
-
 CcuResult CcuResPack::Reset()
 {
     if (!resHandle_) {
@@ -61,7 +39,7 @@ CcuResult CcuResPack::Reset()
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult CcuResPack::InitByResDescs(const CcuResDesc *desc s[], uint32_t descNum)
+CcuResult CcuResPack::InitByResDescs(const CcuResDesc *descs[], uint32_t descNum)
 {
     devLogicId_ = HcclGetThreadDeviceId();
 
