@@ -28,6 +28,7 @@ enum HcommChannelLinkStatus : int32_t {
     HCOMM_CHANNEL_STATUS_READY = 0,
     HCOMM_CHANNEL_STATUS_CONNECTING = 1,
     HCOMM_CHANNEL_STATUS_FAILED = 2,
+    HCOMM_CHANNEL_STATUS_TIMEOUT = 3,
 };
 
 struct DeviceChannelKey {
