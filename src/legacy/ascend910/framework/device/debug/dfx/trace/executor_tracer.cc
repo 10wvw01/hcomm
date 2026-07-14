@@ -197,7 +197,7 @@ void ExecutorTracer::KfcCommandHandle(AicpuComContext *const ctx)
 }
 
 // handle switch nic command
-void ExecutorTracer::HandleSwitchNic(AicpuComContext *const ctx)
+void ExecutorTracer::HandleSwitchNic([[maybe_unused]] AicpuComContext *const ctx)
 {
     ReadWriteLockBase &commAicpuMapMutex = AicpuHcclProcess::AicpuGetCommMutex();
     ReadWriteLock rwlock(commAicpuMapMutex);
@@ -231,7 +231,7 @@ void ExecutorTracer::HandleSwitchNic(AicpuComContext *const ctx)
     rwlock.readUnlock();
 }
 
-void ExecutorTracer::HandleResumeChangeLink(AicpuComContext *const ctx) 
+void ExecutorTracer::HandleResumeChangeLink([[maybe_unused]] AicpuComContext *const ctx) 
 {
     ReadWriteLockBase &commAicpuMapMutex = AicpuHcclProcess::AicpuGetCommMutex();
     ReadWriteLock rwlock(commAicpuMapMutex);

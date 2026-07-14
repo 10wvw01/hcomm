@@ -91,7 +91,7 @@ HcclResult ScatterNHR::RunAsync(const u32 rank, const u32 rankSize,
 }
 
 HcclResult ScatterNHR::SdmaRx(LINK &linkLeft, LINK &linkRight, InterServerAlgoStep &stepInfo, 
-    const std::vector<LINK> &links)
+    [[maybe_unused]] const std::vector<LINK> &links)
 {
     if (linkRight != nullptr) {
         CHK_RET(linkRight->TxAck(stream_));
@@ -122,7 +122,7 @@ HcclResult ScatterNHR::SdmaRx(LINK &linkLeft, LINK &linkRight, InterServerAlgoSt
 }
 
 HcclResult ScatterNHR::RdmaTxRx(LINK &linkLeft, LINK &linkRight, InterServerAlgoStep &stepInfo, 
-    const std::vector<LINK> &links)
+    [[maybe_unused]] const std::vector<LINK> &links)
 {
     HcclResult ret = HCCL_SUCCESS;
 

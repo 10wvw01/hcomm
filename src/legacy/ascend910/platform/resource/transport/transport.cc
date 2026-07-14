@@ -25,8 +25,8 @@ Transport::Transport(TransportType type, TransportPara& para,
                      const HcclDispatcher dispatcherPtr,
                      const std::unique_ptr<NotifyPool> &notifyPool,
                      MachinePara &machinePara,
-                     const TransportDeviceP2pData &transDevP2pData,
-                     const TransportDeviceIbverbsData &transDevIbverbsData) : type_(type)
+                     [[maybe_unused]] const TransportDeviceP2pData &transDevP2pData,
+                     [[maybe_unused]] const TransportDeviceIbverbsData &transDevIbverbsData) : type_(type)
 {
     DispatcherPub* dispatcher = reinterpret_cast<DispatcherPub*>(const_cast<HcclDispatcher>(dispatcherPtr));
     if (type == TransportType::TRANS_TYPE_IBV_EXP) {
@@ -664,8 +664,8 @@ HcclResult Transport::GetSpecificNotify(HcclSignalInfo& notifyInfo, bool& isVali
     return pimpl_->GetSpecificNotify(notifyInfo, isValid, notifyName);
 }
 
-HcclResult Transport::HcclBatchRead(const TransportDeviceNormalData &ibvData, struct MemDetails *localMems,
-    struct MemDetails *remoteMems, u32 memNum, u64 &dbInfo)
+HcclResult Transport::HcclBatchRead([[maybe_unused]] const TransportDeviceNormalData &ibvData, [[maybe_unused]] struct MemDetails *localMems,
+    [[maybe_unused]] struct MemDetails *remoteMems, [[maybe_unused]] u32 memNum, [[maybe_unused]] u64 &dbInfo)
 {
 #ifdef CCL_KERNEL
     return TransportDeviceIbverbs::HnsPostSend(ibvData, localMems, remoteMems, memNum, HcclWrOpCode::HCCL_WR_RDMA_READ,
@@ -681,8 +681,8 @@ HcclResult Transport::SetDeviceUnavailable(u32 deviceId)
     return MemNameRepository::GetInstance(deviceId)->SetDeviceUnavailable(true);
 }
 
-HcclResult Transport::HcclBatchWrite(const TransportDeviceNormalData &ibvData,
-    struct MemDetails *localMems, struct MemDetails *remoteMems, u32 memNum, u64 &dbInfo)
+HcclResult Transport::HcclBatchWrite([[maybe_unused]] const TransportDeviceNormalData &ibvData,
+    [[maybe_unused]] struct MemDetails *localMems, [[maybe_unused]] struct MemDetails *remoteMems, [[maybe_unused]] u32 memNum, [[maybe_unused]] u64 &dbInfo)
 {
 #ifdef CCL_KERNEL
     return TransportDeviceIbverbs::HnsPostSend(ibvData, localMems, remoteMems, memNum,
