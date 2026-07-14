@@ -460,6 +460,10 @@ HcclResult ClusterMonitor::SendFrameFromBuffer(ClusterUIDType &dst, ClusterMonit
 HcclResult ClusterMonitor::SendFrame(
     ClusterUIDType &dst, ClusterUIDType &crimer, ClusterUIDType &informer, ClusterMonitorStatus status)
 {
+    if (!uid2SocketRefMap_.has(dst) || uid2SocketRefMap_[dst].socketHandler == nullptr) {
+        HCCL_WARNING("[SendFrame] socket for dst[%s] is invalid or already destroyed", GetUID(dst).c_str());
+        return HCCL_E_INTERNAL;
+    }
     ClusterMonitorFrame cmFrame(myRankUID_, dst, crimer, informer, status);
     if (uid2SocketRefMap_[dst].sendBuffer.size() > 0) {
         HcclResult ret = SendFrameFromBuffer(dst, cmFrame);
@@ -493,10 +497,18 @@ HcclResult ClusterMonitor::RecvFrame(ClusterUIDType rem)
     ClusterMonitorFrame cmFrame;
     u64 compSize = 0;
     u64 expectSize = sizeof(ClusterMonitorFrame);
+    if (!uid2SocketRefMap_.has(rem) || uid2SocketRefMap_[rem].socketHandler == nullptr) {
+        HCCL_WARNING("[RecvFrame] socket for rem[%s] is invalid or already destroyed", GetUID(rem).c_str());
+        return HCCL_E_INTERNAL;
+    }
     // 此处while循环用于最大限度的从socket中读取数据，直到没有数据可读或者发生错误。
     // 因为心跳帧较小，理论上一次recv就能读完。但为了兼容可能存在的粘包情况，增加循环读取的逻辑。
     while (true) {
         compSize = 0;
+        if (!uid2SocketRefMap_.has(rem) || uid2SocketRefMap_[rem].socketHandler == nullptr) {
+            HCCL_WARNING("[RecvFrame] socket for rem[%s] became invalid during recv", GetUID(rem).c_str());
+            return HCCL_E_INTERNAL;
+        }
         HcclResult ret = SocketRecvNb(
             uid2SocketRefMap_[rem].socketHandler, &cmFrame, expectSize, (reinterpret_cast<uint64_t *>(&compSize)));
         if (ret == HCCL_SUCCESS && compSize > 0) {
@@ -548,14 +560,15 @@ void ClusterMonitor::DelErrorSocket()
             GetUID(rem).c_str());
         uid2FrameStatusMap_.erase(rem);
         if (uid2SocketRefMap_.has(rem)) {
-            SocketDestroy(uid2SocketRefMap_[rem].socketHandler);
+            SocketHandle sockHandle = uid2SocketRefMap_[rem].socketHandler;
+            uid2SocketRefMap_[rem].socketHandler = nullptr;
+            (void)SocketDestroy(sockHandle);
             while (uid2SocketRefMap_.erase(rem) != 0) {
             };
         }
     }
     errorSocket_.clear();
 }
-
 
 void ClusterMonitor::SetStatus(ClusterUIDType &crimer, ClusterUIDType &informer,
     ClusterMonitorStatus status, bool needBroadcast)
@@ -805,7 +818,9 @@ HcclResult ClusterMonitor::UnRegisterToClusterMonitor(hccl::CollComm* collComm)
             uid2FrameStatusMap_.erase(rem);
             if (remRank.second) {
                 if (uid2SocketRefMap_.count(rem) == 1) {
-                    CHK_RET(SocketDestroy(uid2SocketRefMap_[rem].socketHandler));
+                    SocketHandle sockHandle = uid2SocketRefMap_[rem].socketHandler;
+                    uid2SocketRefMap_[rem].socketHandler = nullptr;
+                    CHK_RET(SocketDestroy(sockHandle));
                     monitorLinkStatusMap_[rem] = MonitorLinkStatus::MONITOR_LINK_NOT_START;
                 }
                 HCCL_INFO("[%s]commId[%s] socket erase remote:%s", __func__, commId.c_str(), GetUID(rem).c_str());
