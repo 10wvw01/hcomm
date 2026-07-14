@@ -234,8 +234,7 @@ protected:
         return HCCL_SUCCESS;
     }
 
-    virtual int32_t PollCqImpl(int32_t numEntries, std::vector<int32_t> &errList) {
-        (void)numEntries;
+    virtual int32_t PollCqImpl([[maybe_unused]] int32_t numEntries, [[maybe_unused]] std::vector<int32_t> &errList) {
         HCCL_ERROR("[RdmaBaseOps::%s] This Backend Not support PollCq Now.", __func__);
         return HCCL_E_NOT_SUPPORT;
     }

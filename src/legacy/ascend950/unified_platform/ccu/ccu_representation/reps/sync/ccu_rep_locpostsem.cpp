@@ -22,7 +22,7 @@ CcuRepLocPostSem::CcuRepLocPostSem(const MaskSignal &sem, uint16_t mask) : sem(s
     instrCount = 1;
 }
 
-bool CcuRepLocPostSem::Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
+bool CcuRepLocPostSem::Translate(CcuInstr *&instr, uint16_t &instrId, [[maybe_unused]] const TransDep &dep)
 {
     this->instrId = instrId;
     translated    = true;

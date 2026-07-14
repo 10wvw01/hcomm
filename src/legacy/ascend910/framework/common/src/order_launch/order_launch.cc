@@ -252,7 +252,7 @@ HcclResult OrderLaunch::HcomLaunchInOrder(std::string &group, const Stream& kern
  * 2. record notify0 on hostOrderStream - 在order stream上record notify
  * 3. wait notify1 on hostOrderStream - 等待其他算子在order stream上完成
  */
-HcclResult OrderLaunch::LaunchInOrder(std::string &group, const Stream &kernelStream, const Stream &hostOrderStream,
+HcclResult OrderLaunch::LaunchInOrder([[maybe_unused]] std::string &group, const Stream &kernelStream, const Stream &hostOrderStream,
     std::shared_ptr<LocalNotify> notify0, std::shared_ptr<LocalNotify> notify1, u32 timeOut) 
 {
     CHK_SMART_PTR_NULL(notify0);
