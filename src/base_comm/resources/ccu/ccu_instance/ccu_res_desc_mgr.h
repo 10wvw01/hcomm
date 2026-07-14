@@ -19,11 +19,12 @@
 
 #include "ccu_res_defs.h"
 #include "ccu_device_res.h"
-#include "ccu_dev_mgr_imp.h"
 
 constexpr size_t CCU_RES_TYPE_COUNT = 7;
 
 namespace hcomm {
+
+class ResType;
 
 struct CcuResDesc {
     uint32_t dieId{};
