@@ -250,12 +250,14 @@ void RtsqA5::RefreshSqeHeaderTaskField(Rt91095StarsSqeHeader *sqeHeaderPtr)
 // 向芯片RTSQ VA中写入aicpu task cache SQE，并触发芯片执行
 void RtsqA5::LaunchNewTask(uint8_t *sqeArray, uint32_t sqeCount)
 {
-    // 当前有未处理完的SQE，直接下发。
-    if (pendingSqeCnt > 0) {
-        HCCL_WARNING("RtsqA5::%s: pendingSqeCnt[%u] is not 0, call LaunchTask", __func__, pendingSqeCnt);
-        LaunchTask();
-    }
+    // 注意: cache命中时才会调用LaunchNewTask, 此时一定不存在pending SQE
+    CHK_PRT_RET(pendingSqeCnt > 0,
+        HCCL_ERROR("RtsqA5::%s: pendingSqeCnt[%u] is not 0!", __func__, pendingSqeCnt),
+        HCCL_E_INTERNAL);
+
+    // 临时设置pendingSqeCnt, 用于MakeSureAvailableSpace
     pendingSqeCnt = sqeCount;
+
     // 确保 rtsq 有足够空间放pending SQE
     MakeSureAvailableSpace();
 
@@ -269,6 +271,8 @@ void RtsqA5::LaunchNewTask(uint8_t *sqeArray, uint32_t sqeCount)
 
     HCCL_INFO("RtsqA5::%s: END, pendingSqeCnt[%u], streamId_[%u] sqHead_[%u] sqTail_[%u]",
         __func__, pendingSqeCnt, streamId_, sqHead_, sqTail_);
+
+    // 重置pendingSqeCnt
     pendingSqeCnt = 0;
 }
 
