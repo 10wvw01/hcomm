@@ -94,6 +94,8 @@ STATIC int RsServerSendWlistCheckResult(struct RsConnInfo *conn, bool flag, bool
 
     // server ignores sending check result to avoid client state machine inconsistency
     if (!clientWListEnable) {
+        hccp_run_info("wlist check result ignored, connfd[%d] serverIp[%s:%u] clientIp[%s] flag[%d]",
+            conn->connfd, conn->serverIp.readAddr, conn->clientIp.readAddr, flag);
         return 0;
     }
 
