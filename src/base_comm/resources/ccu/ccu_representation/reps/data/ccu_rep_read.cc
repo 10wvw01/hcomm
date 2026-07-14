@@ -35,7 +35,7 @@ CcuRepRead::CcuRepRead(const ChannelHandle channel, LocalAddr loc, RemoteAddr re
     instrCount = 1;
 }
 
-bool CcuRepRead::Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
+bool CcuRepRead::Translate(CcuInstr *&instr, uint16_t &instrId, [[maybe_unused]] const TransDep &dep)
 {
     this->instrId = instrId;
     translated    = true;

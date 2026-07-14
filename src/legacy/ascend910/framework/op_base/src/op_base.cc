@@ -240,8 +240,8 @@ HcclResult HcclGetCommAll(uint32_t ndev, int32_t *devices, HcclComm *comms)
     return HCCL_SUCCESS;
 }
 
-HcclResult GetDeviceCollComm(const s32 rank, HcclCommConfig *config, const s32 logicDeviceId,
-    HcclComm &comm)
+HcclResult GetDeviceCollComm([[maybe_unused]] const s32 rank, [[maybe_unused]] HcclCommConfig *config, [[maybe_unused]] const s32 logicDeviceId,
+    [[maybe_unused]] HcclComm &comm)
 {
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU)) 
     //给当前线程添加名字
@@ -314,7 +314,7 @@ HcclResult HcclGetCollCommAll(uint32_t ndev, int32_t *devices, HcclComm *comms)
     return HCCL_SUCCESS;
 }
 
-HcclResult HcclCollCommInitAll(uint32_t ndev, int32_t *devices, HcclComm *comms)
+HcclResult HcclCollCommInitAll([[maybe_unused]] uint32_t ndev, [[maybe_unused]] int32_t *devices, [[maybe_unused]] HcclComm *comms)
 {
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU)) 
     HcclUs startut = TIME_NOW();
@@ -487,7 +487,7 @@ HcclResult CheckOpBasedHcom(HcclOpInfoCtx &opBaseHcom, const uint32_t rank, cons
     return HCCL_SUCCESS;
 }
 
-HcclResult HcclCommInitCollComm(uint32_t rank, void **commV2, HcclCommConfig *config, HcclComm *comm)
+HcclResult HcclCommInitCollComm([[maybe_unused]] uint32_t rank, void **commV2, [[maybe_unused]] HcclCommConfig *config, [[maybe_unused]] HcclComm *comm)
 {
     CHK_PTR_NULL(*commV2);
     HCCL_INFO("[HcclCommInitCollComm] CollComm init start.");
@@ -3403,8 +3403,8 @@ static HcclConfigTypeOpExpansionMode OpExpansionModeValueToModeEnum(const uint32
 }
 #endif
 
-HcclResult HcclConfigGetInfo(HcclComm comm, HcclConfigType cfgType,
-    uint32_t infoLen, void *info)
+HcclResult HcclConfigGetInfo([[maybe_unused]] HcclComm comm, [[maybe_unused]] HcclConfigType cfgType,
+    [[maybe_unused]] uint32_t infoLen, [[maybe_unused]] void *info)
 {
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
     CHK_PTR_NULL(comm);
@@ -4809,7 +4809,7 @@ HcclResult HcclDeviceRefresh(s32 &deviceLogicId)
 #ifdef __cplusplus
 extern "C" {
 #endif // __cplusplus
-int32_t HcclTaskRegister(HcclComm comm, const char *msgTag, Callback cb)
+int32_t HcclTaskRegister([[maybe_unused]] HcclComm comm, [[maybe_unused]] const char *msgTag, [[maybe_unused]] Callback cb)
 {
     HCCL_INFO("[HcclTaskRegister] start to register task");
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
@@ -4848,7 +4848,7 @@ int32_t HcclTaskRegister(HcclComm comm, const char *msgTag, Callback cb)
     return HCCL_E_NOT_SUPPORT;
 }
 
-int32_t HcclTaskUnRegister(HcclComm comm,  const char *msgTag)
+int32_t HcclTaskUnRegister([[maybe_unused]] HcclComm comm,  [[maybe_unused]] const char *msgTag)
 {
     HCCL_INFO("[HcclTaskUnRegister] start to register task");
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
@@ -5108,7 +5108,7 @@ HcclResult HcclCommWorkingDevNicSet(HcclComm comm, uint32_t *ranks, bool *useBac
     return HCCL_SUCCESS;
 }
 
-HcclResult HcclCommRegister(HcclComm comm, void* addr, uint64_t size, void **handle, uint32_t flag)
+HcclResult HcclCommRegister(HcclComm comm, void* addr, uint64_t size, void **handle, [[maybe_unused]] uint32_t flag)
 {
     // 入参校验
     CHK_PTR_NULL(comm);
