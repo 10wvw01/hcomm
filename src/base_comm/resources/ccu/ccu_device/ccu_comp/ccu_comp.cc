@@ -74,19 +74,19 @@ CcuComponent &CcuComponent::GetInstance(const int32_t deviceLogicId)
 
 void CcuComponent::PrintCcuMissionStatus(int32_t devLogicId) const
 {
-    uint16_t status = 0;
-    for (uint8_t dieId = 0; dieId < CCU_MAX_IODIE_NUM; dieId++) {
-        if (!dieEnableFlags_[dieId]) {
-            HCCL_WARNING("[%s]devLogicId[%d], dieId[%u] is not enable, skip." , __func__, devLogicId, dieId);
-            continue;
-        }
-        std::string missionStatus;
-        for (uint8_t missionId = 0; missionId < CCU_MAX_MISSION_NUM; missionId++) {
-            status = CcuTaskException::GetCcuMissionContext(devLogicId, dieId, missionId).GetStatus();
-            missionStatus += "missionId[" + std::to_string(missionId) + "]=status[" + std::to_string(status) + "]";
-        }
-        HCCL_RUN_INFO("Init devLogicId[%d], dieId[%d], content[%s]", devLogicId, dieId, missionStatus.c_str());
-    }
+    // uint16_t status = 0;
+    // for (uint8_t dieId = 0; dieId < CCU_MAX_IODIE_NUM; dieId++) {
+    //     if (!dieEnableFlags_[dieId]) {
+    //         HCCL_WARNING("[%s]devLogicId[%d], dieId[%u] is not enable, skip." , __func__, devLogicId, dieId);
+    //         continue;
+    //     }
+    //     std::string missionStatus;
+    //     for (uint8_t missionId = 0; missionId < CCU_MAX_MISSION_NUM; missionId++) {
+    //         status = CcuTaskException::GetCcuMissionContext(devLogicId, dieId, missionId).GetStatus();
+    //         missionStatus += "missionId[" + std::to_string(missionId) + "]=status[" + std::to_string(status) + "]";
+    //     }
+    //     HCCL_RUN_INFO("Init devLogicId[%d], dieId[%d], content[%s]", devLogicId, dieId, missionStatus.c_str());
+    // }
 }
 
 HcclResult CcuComponent::Init()
