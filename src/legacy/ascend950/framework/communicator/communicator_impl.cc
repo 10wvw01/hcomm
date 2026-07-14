@@ -2402,6 +2402,16 @@ MirrorTaskManager &CommunicatorImpl::GetMirrorTaskManager() const
 CommunicatorImpl::~CommunicatorImpl()
 {
     HCCL_INFO("[~CommunicatorImpl] start CommunicatorImpl destroy, commId[%s]", id.c_str());
+    (void)DeinitDpuKernel();
+    (void)NotifyAicpuDestroyComm();
+    ccuDrvHandle = nullptr;
+
+    DeInitPreResource();
+    HCCL_RUN_INFO("[~CommunicatorImpl] cclBuffer free, commId[%s] ", id.c_str());
+}
+
+HcclResult CommunicatorImpl::DeinitDpuKernel()
+{
     (void)DestroyDpuKernelResource();
     (void)DestroyDpuTaskexpShmemInDevice();
     (void)DestroyKFCWorkSpaceVA();
@@ -2418,11 +2428,8 @@ CommunicatorImpl::~CommunicatorImpl()
         }
     }
     g_taskExpMemMap.erase(id);
-    (void)NotifyAicpuDestroyComm();
-    ccuDrvHandle = nullptr;
-
-    DeInitPreResource();
-    HCCL_RUN_INFO("[~CommunicatorImpl] cclBuffer free, commId[%s] ", id.c_str());
+    isDpuKernelLaunched = false;
+    return HCCL_SUCCESS;
 }
 
 HcclResult CommunicatorImpl::DestroyDpuKernelResource()
