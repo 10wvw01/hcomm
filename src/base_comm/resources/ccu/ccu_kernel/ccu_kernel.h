@@ -177,10 +177,6 @@ public:
     CcuResult AddressAddAssignVar(CcuAddressHandle addr, CcuVariableHandle var);
     CcuResult AddressAddAssignAddr(CcuAddressHandle addrHandle, CcuAddressHandle otherHandle);
     CcuResult AddressAddImmToAddr(CcuAddressHandle resAddr, CcuAddressHandle addrA, uint16_t imm);
-    CcuResult AddressAddVarToVar(CcuAddressHandle resAddr, CcuVariableHandle varA, CcuVariableHandle varB);
-    CcuResult AddressAddImmToVar(CcuAddressHandle resAddr, CcuVariableHandle varA, uint16_t imm);
-    CcuResult VariableAddImmToAddr(CcuVariableHandle resVar, CcuAddressHandle addrA, uint16_t imm);
-    CcuResult VariableAddAddrToAddr(CcuVariableHandle resVar, CcuAddressHandle addrA, CcuAddressHandle addrB);
 
     // 远端数据传输操作
         
@@ -228,14 +224,14 @@ public:
         const CcuLoopGroupConfig *config);
     CcuResult LoopGroupCreateFromVar(CcuLoopGroup *group, uint32_t maxLoopNum,
         CcuVariableHandle parallelVarHandle, CcuVariableHandle offsetVarHandle);
-    CcuResult LoopGroupCreateFromVar960(CcuLoopGroup *group, uint32_t maxLoopNum,
-        CcuVariableHandle parallelVar, CcuVariableHandle offsetVar, CcuVariableHandle xnOffsetVar);
+    CcuResult LoopGroupCreateFromVarV2(CcuLoopGroup *group, uint32_t maxLoopNum,
+        CcuVariableHandle parallelVarV2, CcuVariableHandle offsetVarV2, CcuVariableHandle varOffsetVar);
     CcuResult LoopGroupAddLoop(CcuLoopGroup group,
         CcuLoop loop, const CcuLoopConfig *config);
     CcuResult LoopGroupAddLoopFromVar(CcuLoopGroup group,
         CcuLoop loop, CcuVariableHandle loopParamVar);
-    CcuResult LoopGroupAddLoopFromVar960(CcuLoopGroup group,
-        CcuLoop loop, CcuVariableHandle iterNumVar, CcuVariableHandle gsaOffsetVar, CcuVariableHandle ctxIdVar);
+    CcuResult LoopGroupAddLoopFromVarV2(CcuLoopGroup group,
+        CcuLoop loop, CcuVariableHandle iterNumVar, CcuVariableHandle addrOffsetVar, CcuVariableHandle ctxIdVar);
 
     CcuResult FuncBlockLookup(const void *funcPtr, uint64_t *outHandle);
     CcuResult FuncBlockBegin(const void *funcPtr, uint64_t *outHandle);
@@ -436,9 +432,9 @@ private:
         bool bodyDefined{false};
     };
 
-    struct Version960LoopRecord {
+    struct VersionV2LoopRecord {
         CcuRep::Variable iterNumVar;
-        CcuRep::Variable gsaOffsetVar;
+        CcuRep::Variable addrOffsetVar;
         CcuRep::Variable ctxIdVar;
     };
 
@@ -451,8 +447,8 @@ private:
         CcuRep::Variable xnOffsetVar;
         std::shared_ptr<CcuRep::CcuRepBase> bundleRep;
         bool isVarBased{false};
-        bool isVersion960{false};
-        std::vector<Version960LoopRecord> version960Loops;
+        bool isVersionV2{false};
+        std::vector<VersionV2LoopRecord> versionV2Loops;
     };
 
     struct FuncDescriptor {

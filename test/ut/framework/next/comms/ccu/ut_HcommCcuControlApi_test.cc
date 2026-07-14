@@ -37,6 +37,7 @@
 #include "ccu_kernel_impl/ccu_func_call_demo.h"
 #include "ccu_kernel_impl/ccu_jump_demo.h"
 #include "ccu_kernel_impl/ccu_reduce_scatter_mesh1d_demo.h"
+#include "ccu_kernel_impl/ccu_reduce_scatter_mesh1d_a6_demo.h"
 #include "ccu_kernel_impl/ccu_groupcopy_demo.h"
 
 #undef protected
@@ -246,7 +247,7 @@ TEST_F(HcommCcuControlApiTest, Ut_LoopObjectApi_Expect_Success)
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 }
 
-TEST_F(HcommCcuControlApiTest, Ut_Loop960GroupApi_When_V2_Expect_Success)
+TEST_F(HcommCcuControlApiTest, Ut_LoopV2GroupApi_When_V2_Expect_Success)
 {
     CcuResult ccuRet = CcuResult::CCU_E_RESERVED;
     constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 2;
@@ -278,8 +279,8 @@ TEST_F(HcommCcuControlApiTest, Ut_Loop960GroupApi_When_V2_Expect_Success)
     int32_t dummyArg = 0;
     CcuKernelArg kernelArg = static_cast<CcuKernelArg>(&dummyArg);
     const void *kernelArgs[] = {kernelArg};
-    auto kernelFunc = reinterpret_cast<void *>(Ccu960LoopGroupDemoKernel);
-    char *kernelFuncName = "Ccu960LoopGroupDemoKernel";
+    auto kernelFunc = reinterpret_cast<void *>(CcuV2LoopGroupDemoKernel);
+    char *kernelFuncName = "CcuV2LoopGroupDemoKernel";
     CcuKernelHandle kernelHandle{0};
     constexpr uint32_t fakeDieId = 0;
     constexpr uint32_t kernelArgNum = 1;
@@ -294,7 +295,7 @@ TEST_F(HcommCcuControlApiTest, Ut_Loop960GroupApi_When_V2_Expect_Success)
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 }
 
-TEST_F(HcommCcuControlApiTest, Ut_Loop960GroupApi_When_V1_Expect_Fail)
+TEST_F(HcommCcuControlApiTest, Ut_LoopV2GroupApi_When_V1_Expect_Fail)
 {
     CcuResult ccuRet = CcuResult::CCU_E_RESERVED;
     constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 2;
@@ -326,8 +327,8 @@ TEST_F(HcommCcuControlApiTest, Ut_Loop960GroupApi_When_V1_Expect_Fail)
     int32_t dummyArg = 0;
     CcuKernelArg kernelArg = static_cast<CcuKernelArg>(&dummyArg);
     const void *kernelArgs[] = {kernelArg};
-    auto kernelFunc = reinterpret_cast<void *>(Ccu960LoopGroupDemoKernel);
-    char *kernelFuncName = "Ccu960LoopGroupDemoKernel";
+    auto kernelFunc = reinterpret_cast<void *>(CcuV2LoopGroupDemoKernel);
+    char *kernelFuncName = "CcuV2LoopGroupDemoKernel";
     CcuKernelHandle kernelHandle{0};
     constexpr uint32_t fakeDieId = 0;
     constexpr uint32_t kernelArgNum = 1;
@@ -371,8 +372,8 @@ TEST_F(HcommCcuControlApiTest, Ut_LoopCompatGroupApi_When_V2_Expect_Success)
     int32_t dummyArg = 0;
     CcuKernelArg kernelArg = static_cast<CcuKernelArg>(&dummyArg);
     const void *kernelArgs[] = {kernelArg};
-    auto kernelFunc = reinterpret_cast<void *>(Ccu960CompatLoopGroupDemoKernel);
-    char *kernelFuncName = "Ccu960CompatLoopGroupDemoKernel";
+    auto kernelFunc = reinterpret_cast<void *>(CcuV2CompatLoopGroupDemoKernel);
+    char *kernelFuncName = "CcuV2CompatLoopGroupDemoKernel";
     CcuKernelHandle kernelHandle{0};
     constexpr uint32_t fakeDieId = 0;
     constexpr uint32_t kernelArgNum = 1;
@@ -419,8 +420,8 @@ TEST_F(HcommCcuControlApiTest, Ut_LoopConfigGroupApi_When_V2_Expect_Success)
     int32_t dummyArg = 0;
     CcuKernelArg kernelArg = static_cast<CcuKernelArg>(&dummyArg);
     const void *kernelArgs[] = {kernelArg};
-    auto kernelFunc = reinterpret_cast<void *>(Ccu960ConfigLoopGroupDemoKernel);
-    char *kernelFuncName = "Ccu960ConfigLoopGroupDemoKernel";
+    auto kernelFunc = reinterpret_cast<void *>(CcuV2ConfigLoopGroupDemoKernel);
+    char *kernelFuncName = "CcuV2ConfigLoopGroupDemoKernel";
     CcuKernelHandle kernelHandle{0};
     constexpr uint32_t fakeDieId = 0;
     constexpr uint32_t kernelArgNum = 1;
@@ -1165,6 +1166,83 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelReduceScatterMesh1d_When_AllFine
     // 清理各种资源，析构有时序要求
     MockChannelDestory(handlePair);
     ccuRet = HcommCcuInsDestroy(insHandle, fakeDeviceLogicId);
+    EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+}
+
+TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelReduceScatterMesh1d_When_V2_Expect_ReturnCcuSUCCESS)
+{
+    HcommResult hcclRet = 0;
+    CcuResult ccuRet = CcuResult::CCU_E_RESERVED;
+    constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 15;
+    MOCKER(HcclGetThreadDeviceId).stubs().will(returnValue(fakeDevId));
+    int32_t fakeDeviceLogicId = static_cast<int32_t>(fakeDevId);
+    MOCKER(hrtGetDevice).stubs()
+        .with(outBoundP(&fakeDeviceLogicId))
+        .will(returnValue(HcclResult::HCCL_SUCCESS));
+    MOCKER(hrtGetDevicePhyIdByIndex).stubs()
+        .with(mockcpp::any(), outBound(static_cast<uint32_t>(fakeDeviceLogicId)), mockcpp::any())
+        .will(returnValue(HcclResult::HCCL_SUCCESS));
+    constexpr hcomm::CcuVersion fakeCcuVersion = hcomm::CcuVersion::CCU_V2;
+    MockCcuNetworkDeviceDefault(fakeDeviceLogicId);
+    EXPECT_EQ(MockCcuResourcesDefault(fakeDeviceLogicId, fakeCcuVersion), HcclResult::HCCL_SUCCESS);
+    MockCcuChannelGetRes();
+    MOCKER(hrtMemcpy).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
+
+    constexpr auto MS_INS_TPYE = CcuInstanceType::CCU_MS;
+
+    CcuResDesc resDesc{};
+    resDesc.dieId = hcomm::CCU_MAX_IODIE_NUM;
+    resDesc.insType = MS_INS_TPYE;
+    constexpr uint32_t descNum = 1;
+    CcuInsHandle insHandle{0};
+    ccuRet = HcommCcuInsCreate(static_cast<void *>(&resDesc), descNum, &insHandle);
+    EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+
+    constexpr auto commEngine = CommEngine::COMM_ENGINE_CCU;
+    constexpr uint32_t srcDevPhyId = fakeDevId;
+    constexpr uint32_t dstDevPhyId = 1;
+    constexpr uint32_t srcIp = 167772383;
+    constexpr uint32_t dstIp = 0x87654321;
+    const auto &handlePair = MockCcuChannelConnect(srcDevPhyId, dstDevPhyId, srcIp, dstIp, commEngine);
+
+    auto demoFunc = CcuReduceScatterMesh1dV2Kernel;
+    ReduceScatterKernelArgV2 demoArg{};
+    demoArg.rankSize       = 2;
+    demoArg.rankId         = 0;
+    demoArg.channelCount   = 1;
+    demoArg.channels[0]    = handlePair.second;
+    demoArg.dataType       = HCCL_DATA_TYPE_FP16;
+    demoArg.outputDataType = HCCL_DATA_TYPE_FP16;
+    demoArg.reduceOp       = HCCL_REDUCE_SUM;
+
+    auto kernelFunc = reinterpret_cast<void *>(demoFunc);
+    auto kernelArg = static_cast<CcuKernelArg>(&demoArg);
+    const void *kernelArgs[] = {kernelArg};
+
+    ccuRet = HcommCcuKernelRegisterStart(insHandle);
+    EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+
+    char *kernelFuncName = "ccu_reduce_scatter_mesh1d_a6_demo";
+    CcuKernelHandle kernelHandle{0};
+    constexpr uint32_t fakeDieId = 0;
+    constexpr uint32_t kernelArgNum = 1;
+    ccuRet = HcommCcuKernelRegister(insHandle, fakeDieId,
+        kernelFuncName, kernelFunc, kernelArgs, kernelArgNum, &kernelHandle);
+    EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+
+    ccuRet = HcommCcuKernelRegisterEnd(insHandle);
+    EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+
+    auto fakeThreadHandle = MockThreadAllocWithStream(commEngine);
+
+    std::vector<uint64_t> taskArgs(15, 0);
+    void *fakeTaskArgs = static_cast<void *>(taskArgs.data());
+    uint32_t fakeArgSize = taskArgs.size();
+    EXPECT_EQ(HcommCcuKernelLaunch(fakeThreadHandle, kernelHandle,
+        fakeTaskArgs, fakeArgSize), CcuResult::CCU_SUCCESS);
+
+    MockChannelDestory(handlePair);
+    ccuRet = HcommCcuInsDestroy(insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 }
 

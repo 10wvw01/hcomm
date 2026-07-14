@@ -468,7 +468,7 @@ HcclResult HccpUbTpImportJettyAsync(const CtxHandle ctxHandle, const HccpUbJetty
         cfg, mode, in.jettyImportCfg.protocol, reqHandle);
 }
 
-HcclResult HccpRaTlvCcuCustomChannel(uint32_t devLogicId, void *customIn, void *customOut)
+HcclResult HccpRaTlvCcuCustomChannel(int32_t devLogicId, void *customIn, void *customOut)
 {
     // 当前复用legacy流程单例，使用devLogicId，后续应整改为物理id
     auto tlvHandle = Hccl::HccpTlvHdcManager::GetInstance().GetTlvHandle(devLogicId);

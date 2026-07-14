@@ -290,42 +290,6 @@ CcuResult CcuAddressAddImmToAddr(CcuAddressHandle resAddr, CcuAddressHandle addr
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult CcuAddressAddVarToVar(CcuAddressHandle resAddr, CcuVariableHandle varA, CcuVariableHandle varB)
-{
-    const uint32_t devLogicId = HcclGetThreadDeviceId();
-    auto kernel = hcomm::CcuKernelMgr::GetInstance(devLogicId).GetCurrentKernel();
-    CCU_CHK_PTR_NULL(kernel);
-    CCU_CHK_RET(kernel->AddressAddVarToVar(resAddr, varA, varB));
-    return CcuResult::CCU_SUCCESS;
-}
-
-CcuResult CcuAddressAddImmToVar(CcuAddressHandle resAddr, CcuVariableHandle varA, uint16_t imm)
-{
-    const uint32_t devLogicId = HcclGetThreadDeviceId();
-    auto kernel = hcomm::CcuKernelMgr::GetInstance(devLogicId).GetCurrentKernel();
-    CCU_CHK_PTR_NULL(kernel);
-    CCU_CHK_RET(kernel->AddressAddImmToVar(resAddr, varA, imm));
-    return CcuResult::CCU_SUCCESS;
-}
-
-CcuResult CcuVariableAddImmToAddr(CcuVariableHandle resVar, CcuAddressHandle addrA, uint16_t imm)
-{
-    const uint32_t devLogicId = HcclGetThreadDeviceId();
-    auto kernel = hcomm::CcuKernelMgr::GetInstance(devLogicId).GetCurrentKernel();
-    CCU_CHK_PTR_NULL(kernel);
-    CCU_CHK_RET(kernel->VariableAddImmToAddr(resVar, addrA, imm));
-    return CcuResult::CCU_SUCCESS;
-}
-
-CcuResult CcuVariableAddAddrToAddr(CcuVariableHandle resVar, CcuAddressHandle addrA, CcuAddressHandle addrB)
-{
-    const uint32_t devLogicId = HcclGetThreadDeviceId();
-    auto kernel = hcomm::CcuKernelMgr::GetInstance(devLogicId).GetCurrentKernel();
-    CCU_CHK_PTR_NULL(kernel);
-    CCU_CHK_RET(kernel->VariableAddAddrToAddr(resVar, addrA, addrB));
-    return CcuResult::CCU_SUCCESS;
-}
-
 //参数加载类 相关接口
 CcuResult CcuLoadArg(CcuVariableHandle varHandle, uint32_t argId)
 {
@@ -783,13 +747,13 @@ CcuResult CcuLoopGroupCreateFromVar(CcuLoopGroup *group, uint32_t maxLoopNum,
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult CcuLoopGroupCreateFromVar960(CcuLoopGroup *group, uint32_t maxLoopNum,
-    CcuVariableHandle parallelVar, CcuVariableHandle offsetVar, CcuVariableHandle xnOffsetVar)
+CcuResult CcuLoopGroupCreateFromVarV2(CcuLoopGroup *group, uint32_t maxLoopNum,
+    CcuVariableHandle parallelVarV2, CcuVariableHandle offsetVarV2, CcuVariableHandle varOffsetVar)
 {
     const uint32_t devLogicId = HcclGetThreadDeviceId();
     auto kernel = hcomm::CcuKernelMgr::GetInstance(devLogicId).GetCurrentKernel();
     CCU_CHK_PTR_NULL(kernel);
-    CCU_CHK_RET(kernel->LoopGroupCreateFromVar960(group, maxLoopNum, parallelVar, offsetVar, xnOffsetVar));
+    CCU_CHK_RET(kernel->LoopGroupCreateFromVarV2(group, maxLoopNum, parallelVarV2, offsetVarV2, varOffsetVar));
     return CcuResult::CCU_SUCCESS;
 }
 
@@ -813,13 +777,13 @@ CcuResult CcuLoopGroupAddLoopFromVar(CcuLoopGroup group,
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult CcuLoopGroupAddLoopFromVar960(CcuLoopGroup group,
-    CcuLoop loop, CcuVariableHandle iterNumVar, CcuVariableHandle gsaOffsetVar, CcuVariableHandle ctxIdVar)
+CcuResult CcuLoopGroupAddLoopFromVarV2(CcuLoopGroup group,
+    CcuLoop loop, CcuVariableHandle iterNumVar, CcuVariableHandle addrOffsetVar, CcuVariableHandle ctxIdVar)
 {
     const uint32_t devLogicId = HcclGetThreadDeviceId();
     auto kernel = hcomm::CcuKernelMgr::GetInstance(devLogicId).GetCurrentKernel();
     CCU_CHK_PTR_NULL(kernel);
-    CCU_CHK_RET(kernel->LoopGroupAddLoopFromVar960(group, loop, iterNumVar, gsaOffsetVar, ctxIdVar));
+    CCU_CHK_RET(kernel->LoopGroupAddLoopFromVarV2(group, loop, iterNumVar, addrOffsetVar, ctxIdVar));
     return CcuResult::CCU_SUCCESS;
 }
 

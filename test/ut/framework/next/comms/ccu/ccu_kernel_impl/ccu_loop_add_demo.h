@@ -86,7 +86,7 @@ CcuResult CcuLoopAddDemoKernel(CcuKernelArg arg)
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult Ccu960LoopGroupDemoKernel(CcuKernelArg arg)
+CcuResult CcuV2LoopGroupDemoKernel(CcuKernelArg arg)
 {
     using namespace ccu;
     (void)arg;
@@ -95,15 +95,13 @@ CcuResult Ccu960LoopGroupDemoKernel(CcuKernelArg arg)
     numA = 3;
     numB = 4;
 
-    Variable iter1{}, gsa1{}, ctx1{}, iter2{}, gsa2{}, ctx2{};
+    Variable iter1{}, gsa1{}, iter2{}, gsa2{};
     Variable parallel{}, offset{}, xnOffset{};
 
     iter1 = 2;
     gsa1 = 0;
-    ctx1 = 1;
     iter2 = 4;
     gsa2 = 4096;
-    ctx2 = 2;
     parallel = 0x0002000100020000ULL;
     offset = 0x1000000100010000ULL;
     xnOffset = 0x0000000300040000ULL;
@@ -115,15 +113,15 @@ CcuResult Ccu960LoopGroupDemoKernel(CcuKernelArg arg)
         r1 = numA + numB;
     });
 
-    Loop loop1(iter1, gsa1, ctx1, body1);
-    Loop loop2(iter2, gsa2, ctx2, body2);
+    Loop loop1(iter1, gsa1, body1);
+    Loop loop2(iter2, gsa2, body2);
 
     LoopGroup group(parallel, offset, xnOffset, /*maxLoopNum=*/2, {loop1, loop2});
 
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult Ccu960CompatLoopGroupDemoKernel(CcuKernelArg arg)
+CcuResult CcuV2CompatLoopGroupDemoKernel(CcuKernelArg arg)
 {
     using namespace ccu;
     (void)arg;
@@ -153,7 +151,7 @@ CcuResult Ccu960CompatLoopGroupDemoKernel(CcuKernelArg arg)
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult Ccu960ConfigLoopGroupDemoKernel(CcuKernelArg arg)
+CcuResult CcuV2ConfigLoopGroupDemoKernel(CcuKernelArg arg)
 {
     using namespace ccu;
     (void)arg;

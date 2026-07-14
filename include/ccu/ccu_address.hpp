@@ -84,18 +84,6 @@ public:
             "Address::operator=(Addr+Imm): CcuAddressAddImmToAddr failed");
     }
 
-    void operator=(detail::CcuArithmeticOperator<Variable, Variable> op) const {
-        CCU_THROW_IF_FAILED(
-            CcuAddressAddVarToVar(this->handle, op.lhs.handle, op.rhs.handle),
-            "Address::operator=(Var+Var): CcuAddressAddVarToVar failed");
-    }
-
-    void operator=(detail::CcuArithmeticOperator<Variable, uint16_t> op) const {
-        CCU_THROW_IF_FAILED(
-            CcuAddressAddImmToVar(this->handle, op.lhs.handle, op.rhs),
-            "Address::operator=(Var+Imm): CcuAddressAddImmToVar failed");
-    }
-
     // addr + addr
     detail::CcuArithmeticOperator<Address, Address> operator+(const Address &that) const {
         return detail::CcuArithmeticOperator<Address, Address>(*this, that,
@@ -138,17 +126,6 @@ private:
 inline detail::CcuArithmeticOperator<Variable, Address> operator+(const Variable &var, const Address &addr) {
     return detail::CcuArithmeticOperator<Variable, Address>(var, addr,
         detail::CcuArithmeticOperatorType::ADDITION);
-}
-
-inline void Variable::operator=(detail::CcuArithmeticOperator<Address, uint16_t> op) const {
-    CCU_THROW_IF_FAILED(
-        CcuVariableAddImmToAddr(this->handle, op.lhs.handle, op.rhs),
-        "Variable::operator=(Addr+Imm): CcuVariableAddImmToAddr failed");
-}
-inline void Variable::operator=(detail::CcuArithmeticOperator<Address, Address> op) const {
-    CCU_THROW_IF_FAILED(
-        CcuVariableAddAddrToAddr(this->handle, op.lhs.handle, op.rhs.handle),
-        "Variable::operator=(Addr+Addr): CcuVariableAddAddrToAddr failed");
 }
 
 } // namespace ccu

@@ -251,9 +251,6 @@ public:
             "Variable::operator^=(Variable): CcuVariableXorVarToVar failed");
     }
 
-    void operator=(detail::CcuArithmeticOperator<Address, uint16_t> op) const;
-    void operator=(detail::CcuArithmeticOperator<Address, Address> op) const;
-
     CondExpr operator==(uint64_t immediate) {
         return CondExpr{this, nullptr, immediate, CCU_CONDITION_EQ, false};
     }

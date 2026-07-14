@@ -1618,56 +1618,6 @@ CcuResult CcuKernel::AddressAddImmToAddr(CcuAddressHandle resAddrHandle, CcuAddr
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult CcuKernel::AddressAddVarToVar(CcuAddressHandle resAddrHandle, CcuVariableHandle varAHandle, CcuVariableHandle varBHandle)
-{
-    CcuRep::Address *resAddr{nullptr};
-    CCU_CHK_RET(GetAddressByHandle(resAddrHandle, &resAddr));
-
-    CcuRep::Variable *varA{nullptr}, *varB{nullptr};
-    CCU_CHK_RET(GetVariableByHandle(varAHandle, &varA));
-    CCU_CHK_RET(GetVariableByHandle(varBHandle, &varB));
-
-    *resAddr = *varA + *varB;
-    return CcuResult::CCU_SUCCESS;
-}
-
-CcuResult CcuKernel::AddressAddImmToVar(CcuAddressHandle resAddrHandle, CcuVariableHandle varAHandle, uint16_t imm)
-{
-    CcuRep::Address *resAddr{nullptr};
-    CCU_CHK_RET(GetAddressByHandle(resAddrHandle, &resAddr));
-
-    CcuRep::Variable *varA{nullptr};
-    CCU_CHK_RET(GetVariableByHandle(varAHandle, &varA));
-
-    *resAddr = *varA + imm;
-    return CcuResult::CCU_SUCCESS;
-}
-
-CcuResult CcuKernel::VariableAddImmToAddr(CcuVariableHandle resVarHandle, CcuAddressHandle addrAHandle, uint16_t imm)
-{
-    CcuRep::Variable *resVar{nullptr};
-    CCU_CHK_RET(GetVariableByHandle(resVarHandle, &resVar));
-
-    CcuRep::Address *addrA{nullptr};
-    CCU_CHK_RET(GetAddressByHandle(addrAHandle, &addrA));
-
-    *resVar = *addrA + imm;
-    return CcuResult::CCU_SUCCESS;
-}
-
-CcuResult CcuKernel::VariableAddAddrToAddr(CcuVariableHandle resVarHandle, CcuAddressHandle addrAHandle, CcuAddressHandle addrBHandle)
-{
-    CcuRep::Variable *resVar{nullptr};
-    CCU_CHK_RET(GetVariableByHandle(resVarHandle, &resVar));
-
-    CcuRep::Address *addrA{nullptr}, *addrB{nullptr};
-    CCU_CHK_RET(GetAddressByHandle(addrAHandle, &addrA));
-    CCU_CHK_RET(GetAddressByHandle(addrBHandle, &addrB));
-
-    *resVar = *addrA + *addrB;
-    return CcuResult::CCU_SUCCESS;
-}
-
 void CcuKernel::Load(const CcuRep::Variable &var)
 {
     auto loadArgRep = std::make_shared<CcuRep::CcuRepLoadArg>(
@@ -2228,24 +2178,24 @@ CcuResult CcuKernel::LoopGroupCreateFromVar(CcuLoopGroup *group, uint32_t maxLoo
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult CcuKernel::LoopGroupCreateFromVar960(CcuLoopGroup *group, uint32_t maxLoopNum,
-    CcuVariableHandle parallelVarHandle, CcuVariableHandle offsetVarHandle, CcuVariableHandle xnOffsetVarHandle)
+CcuResult CcuKernel::LoopGroupCreateFromVarV2(CcuLoopGroup *group, uint32_t maxLoopNum,
+    CcuVariableHandle parallelVarV2Handle, CcuVariableHandle offsetVarV2Handle, CcuVariableHandle varOffsetVarHandle)
 {
     if (ccuVersion_ != CcuVersion::CCU_V2) {
-        HCCL_ERROR("[CcuKernel::LoopGroupCreateFromVar960] only supported on 960 (V2)");
+        HCCL_ERROR("[CcuKernel::LoopGroupCreateFromVarV2] only supported on V2");
         return CcuResult::CCU_E_NOT_SUPPORT;
     }
     if (group == nullptr) {
-        HCCL_ERROR("[CcuKernel::LoopGroupCreateFromVar960] null pointer for group");
+        HCCL_ERROR("[CcuKernel::LoopGroupCreateFromVarV2] null pointer for group");
         return CcuResult::CCU_E_PTR;
     }
     if (loopBodyDepth_ > 0) {
-        HCCL_ERROR("[CcuKernel::LoopGroupCreateFromVar960] cannot create loop group inside a loop body");
+        HCCL_ERROR("[CcuKernel::LoopGroupCreateFromVarV2] cannot create loop group inside a loop body");
         return CcuResult::CCU_E_INTERNAL;
     }
     if (inFuncBody_) {
         funcBodyError_ = true;
-        HCCL_ERROR("[CcuKernel::LoopGroupCreateFromVar960] cannot create loop group inside a func body");
+        HCCL_ERROR("[CcuKernel::LoopGroupCreateFromVarV2] cannot create loop group inside a func body");
         return CcuResult::CCU_E_INTERNAL;
     }
 
@@ -2254,9 +2204,9 @@ CcuResult CcuKernel::LoopGroupCreateFromVar960(CcuLoopGroup *group, uint32_t max
     CcuRep::Variable *parallelVarPtr = nullptr;
     CcuRep::Variable *offsetVarPtr = nullptr;
     CcuRep::Variable *xnOffsetVarPtr = nullptr;
-    CCU_CHK_RET(GetVariableByHandle(parallelVarHandle, &parallelVarPtr));
-    CCU_CHK_RET(GetVariableByHandle(offsetVarHandle, &offsetVarPtr));
-    CCU_CHK_RET(GetVariableByHandle(xnOffsetVarHandle, &xnOffsetVarPtr));
+    CCU_CHK_RET(GetVariableByHandle(parallelVarV2Handle, &parallelVarPtr));
+    CCU_CHK_RET(GetVariableByHandle(offsetVarV2Handle, &offsetVarPtr));
+    CCU_CHK_RET(GetVariableByHandle(varOffsetVarHandle, &xnOffsetVarPtr));
 
     CcuLoopGroup handle = ++loopGroupHandleCounter_;
 
@@ -2265,11 +2215,11 @@ CcuResult CcuKernel::LoopGroupCreateFromVar960(CcuLoopGroup *group, uint32_t max
     desc.offsetVar = CcuRep::Variable(*offsetVarPtr);
     desc.xnOffsetVar = CcuRep::Variable(*xnOffsetVarPtr);
     desc.isVarBased = true;
-    desc.isVersion960 = true;
+    desc.isVersionV2 = true;
 
     auto bundle = std::make_shared<CcuRep::CcuRepLoopGroupBundle>(
         insGenerator, desc.parallelVar, desc.offsetVar);
-    bundle->SetLayout(CcuRep::CcuRepLoopGroupBundle::Layout::Version960);
+    bundle->SetLayout(CcuRep::CcuRepLoopGroupBundle::Layout::VersionV2);
     bundle->SetXnOffsetVar(desc.xnOffsetVar);
     desc.bundleRep = bundle;
     Append(bundle);
@@ -2329,7 +2279,7 @@ CcuResult CcuKernel::LoopGroupAddLoop(CcuLoopGroup group,
     entry.layout = CcuRep::CcuRepLoopGroupBundle::Layout::Config;
     if (ccuVersion_ == CcuVersion::CCU_V2) {
         entry.iterNumVar = CreateVariable();
-        entry.gsaOffsetVar = CreateVariable();
+        entry.addrOffsetVar = CreateVariable();
         entry.ctxIdVar = CreateVariable();
     }
 
@@ -2390,7 +2340,7 @@ CcuResult CcuKernel::LoopGroupAddLoopFromVar(CcuLoopGroup group,
     entry.layout = CcuRep::CcuRepLoopGroupBundle::Layout::PackedVar;
     if (ccuVersion_ == CcuVersion::CCU_V2) {
         entry.iterNumVar = CreateVariable();
-        entry.gsaOffsetVar = CreateVariable();
+        entry.addrOffsetVar = CreateVariable();
         entry.ctxIdVar = CreateVariable();
     }
 
@@ -2400,31 +2350,31 @@ CcuResult CcuKernel::LoopGroupAddLoopFromVar(CcuLoopGroup group,
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult CcuKernel::LoopGroupAddLoopFromVar960(CcuLoopGroup group,
-    CcuLoop loop, CcuVariableHandle iterNumVarHandle, CcuVariableHandle gsaOffsetVarHandle,
+CcuResult CcuKernel::LoopGroupAddLoopFromVarV2(CcuLoopGroup group,
+    CcuLoop loop, CcuVariableHandle iterNumVarHandle, CcuVariableHandle addrOffsetVarHandle,
     CcuVariableHandle ctxIdVarHandle)
 {
     if (ccuVersion_ != CcuVersion::CCU_V2) {
-        HCCL_ERROR("[CcuKernel::LoopGroupAddLoopFromVar960] only supported on 960 (V2)");
+        HCCL_ERROR("[CcuKernel::LoopGroupAddLoopFromVarV2] only supported on V2");
         return CcuResult::CCU_E_NOT_SUPPORT;
     }
 
     auto grpIt = loopGroupMap_.find(group);
     if (grpIt == loopGroupMap_.end()) {
-        HCCL_ERROR("[CcuKernel::LoopGroupAddLoopFromVar960] invalid group handle %lu", group);
+        HCCL_ERROR("[CcuKernel::LoopGroupAddLoopFromVarV2] invalid group handle %lu", group);
         return CcuResult::CCU_E_PARA;
     }
     auto &grpDesc = grpIt->second;
 
     auto loopIt = loopMap_.find(loop);
     if (loopIt == loopMap_.end()) {
-        HCCL_ERROR("[CcuKernel::LoopGroupAddLoopFromVar960] invalid loop handle %lu", loop);
+        HCCL_ERROR("[CcuKernel::LoopGroupAddLoopFromVarV2] invalid loop handle %lu", loop);
         return CcuResult::CCU_E_PARA;
     }
     auto &loopDesc = loopIt->second;
 
     if (!loopDesc.bodyDefined) {
-        HCCL_ERROR("[CcuKernel::LoopGroupAddLoopFromVar960] loop %lu body not defined", loop);
+        HCCL_ERROR("[CcuKernel::LoopGroupAddLoopFromVarV2] loop %lu body not defined", loop);
         return CcuResult::CCU_E_INTERNAL;
     }
 
@@ -2432,35 +2382,35 @@ CcuResult CcuKernel::LoopGroupAddLoopFromVar960(CcuLoopGroup group,
     auto &loopEnginePool = res_.blockExecutor[poolDieId];
     const uint32_t loopIdx = grpDesc.loopCount;
     if (loopIdx >= loopEnginePool.size()) {
-        HCCL_ERROR("[CcuKernel::LoopGroupAddLoopFromVar960] loopEngine pool exhausted "
+        HCCL_ERROR("[CcuKernel::LoopGroupAddLoopFromVarV2] loopEngine pool exhausted "
                    "(pool size %zu, loopIdx %u). Pass a larger maxLoopNum to "
-                   "CcuLoopGroupCreateFromVar960 so the pool can be extended at create time.",
+                   "CcuLoopGroupCreateFromVarV2 so the pool can be extended at create time.",
                    loopEnginePool.size(), loopIdx);
         return CcuResult::CCU_E_PARA;
     }
 
     CcuRep::Variable *iterNumVarPtr = nullptr;
-    CcuRep::Variable *gsaOffsetVarPtr = nullptr;
+    CcuRep::Variable *addrOffsetVarPtr = nullptr;
     CcuRep::Variable *ctxIdVarPtr = nullptr;
     CCU_CHK_RET(GetVariableByHandle(iterNumVarHandle, &iterNumVarPtr));
-    CCU_CHK_RET(GetVariableByHandle(gsaOffsetVarHandle, &gsaOffsetVarPtr));
+    CCU_CHK_RET(GetVariableByHandle(addrOffsetVarHandle, &addrOffsetVarPtr));
     CCU_CHK_RET(GetVariableByHandle(ctxIdVarHandle, &ctxIdVarPtr));
 
     grpDesc.loopCount++;
 
-    Version960LoopRecord record;
+    VersionV2LoopRecord record;
     record.iterNumVar = CcuRep::Variable(*iterNumVarPtr);
-    record.gsaOffsetVar = CcuRep::Variable(*gsaOffsetVarPtr);
+    record.addrOffsetVar = CcuRep::Variable(*addrOffsetVarPtr);
     record.ctxIdVar = CcuRep::Variable(*ctxIdVarPtr);
-    grpDesc.version960Loops.push_back(record);
+    grpDesc.versionV2Loops.push_back(record);
 
     CcuRep::CcuRepLoopGroupBundle::LoopEntry entry;
     entry.executor = loopEnginePool[loopIdx];
     entry.repLoopBlock = loopDesc.repLoopBlock;
     entry.iterNumVar = CcuRep::Variable(*iterNumVarPtr);
-    entry.gsaOffsetVar = CcuRep::Variable(*gsaOffsetVarPtr);
+    entry.addrOffsetVar = CcuRep::Variable(*addrOffsetVarPtr);
     entry.ctxIdVar = CcuRep::Variable(*ctxIdVarPtr);
-    entry.layout = CcuRep::CcuRepLoopGroupBundle::Layout::Version960;
+    entry.layout = CcuRep::CcuRepLoopGroupBundle::Layout::VersionV2;
 
     auto bundle = std::static_pointer_cast<CcuRep::CcuRepLoopGroupBundle>(grpDesc.bundleRep);
     bundle->AddLoop(entry);

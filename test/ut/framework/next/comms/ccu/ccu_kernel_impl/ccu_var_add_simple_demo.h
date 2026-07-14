@@ -82,10 +82,6 @@ CcuResult CcuAddrArithV2DemoKernel(CcuKernelArg arg)
     const uint16_t imm = 0x40;
 
     addrC = addrA + imm;
-    addrC = varA + varB;
-    addrC = varA + imm;
-    varC  = addrA + imm;
-    varC  = addrA + addrB;
     return CcuResult::CCU_SUCCESS;
 }
 CcuResult CcuLocalAddrDemoKernel(CcuKernelArg arg)
