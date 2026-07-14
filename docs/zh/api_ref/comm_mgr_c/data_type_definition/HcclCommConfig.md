@@ -51,7 +51,7 @@ typedef struct HcclCommConfigDef {
 
   下面分别列出不同AI处理器支持的取值及含义，未列出的代表不支持配置。
 
-  - Ascend 950PR/Ascend 950DT：仅支持配置为“1”或不配置，代表开启归约类通信算子的确定性计算，支持通信算子AllReduce、ReduceScatter、Reduce、ReduceScatterV。
+  - Ascend 950PR/Ascend 950DT：不支持此配置，可通过HCCL_DETERMINISTIC环境变量配置全局确定性计算开关。
   - Atlas A3 训练系列产品/Atlas A3 推理系列产品，支持的取值及含义如下：
     - 0（默认值）：代表关闭确定性计算。
     - 1：开启归约类通信算子的确定性计算，支持通信算子AllReduce和ReduceScatter。
@@ -216,7 +216,11 @@ typedef struct HcclCommConfigDef {
 
   0xFFFFFFFF被用作优先级判断标识，当配置为0xFFFFFFFF时，此通信域配置无效，会按照优先级取环境变量配置或默认值1836。
 
-- **hcclAlgo**：用于配置集合通信Server间通信算法以及超节点间通信算法，支持全局配置算法类型与按算子配置算法类型两种配置方式。需注意，HCCL提供自适应算法选择功能，默认会根据产品形态、数据量和Server个数选择合适的算法，一般情况下用户无需手工指定。若通过此参数指定了Server间通信算法，则自适应算法选择功能不再生效。Ascend 950PR/Ascend 910DT不支持此配置。
+- **hcclAlgo**：用于配置集合通信Server间通信算法以及超节点间通信算法，支持全局配置算法类型与按算子配置算法类型两种配置方式。需注意，HCCL提供自适应算法选择功能，默认会根据产品形态、数据量和Server个数选择合适的算法，一般情况下用户无需手工指定。若通过此参数指定了Server间通信算法，则自适应算法选择功能不再生效。
+
+  **注意事项：**
+
+  Ascend 950PR/Ascend 910DT不支持此配置，可通过HCCL_ALGO环境变量配置全局通信算法。
 
   配置方式的参数信息及针对不同产品类型支持的算法类型请参见环境变量[HCCL_ALGO](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/hccl_env/HCCL_ALGO.md)，配置方式如下：
 
