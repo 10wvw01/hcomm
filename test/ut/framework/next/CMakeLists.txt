@@ -93,8 +93,6 @@ set(src_to_test_list
     coll_comms/rank_graphs/phy_topo_builder/ut_phy_topo_builder.cc
     coll_comms/rank_graphs/rank_graph/ut_net_instance.cc
     coll_comms/rank_graphs/rank_graph/ut_rank_graph.cc
-    # Temporarily disabled because the 2x2 cases trigger stack smashing and prevent coverage data from being flushed.
-    # coll_comms/rank_graphs/rank_graph_64_plus_1/ut_rank_graph_64_plus_1.cc
     coll_comms/rank_graphs/rank_graph_builder/ut_detour_service.cc
     coll_comms/rank_graphs/rank_graph_builder/ut_rank_graph_builder.cc
     coll_comms/rank_graphs/rank_graph_builder/ut_updater_for_64_plus_1.cc
