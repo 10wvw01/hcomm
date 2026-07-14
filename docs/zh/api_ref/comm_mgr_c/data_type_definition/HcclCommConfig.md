@@ -38,21 +38,11 @@ typedef struct HcclCommConfigDef {
 
 ## 参数说明
 
-- **hcclBufferSize**：共享数据的缓存区大小，需要配置为整数，取值需大于等于1，单位为MB。
-
-  集合通信中，每个通信域都会占用hcclBufferSize大小的缓存区。若集群中存在较多的通信域，整体缓存占用会增加，可能影响模型数据的正常存储。此种场景下，可通过调小该配置值以降低通信域占用的缓存空间；若业务的模型数据量较小，但通信数据量较大，可适当调大该配置的值以增大通信域占用的缓存空间，以提升数据通信效率。
-
-  大语言模型中的建议配置值如下：
-
-  \(MicrobatchSize \* SequenceLength \* hiddenSize \* sizeof \(DataType\) \)/\(1024\*1024\)，向上取整。
-
-  此配置项一般用于以下场景：
-
-  - 动态shape网络场景。
-  - 开发人员调用集合通信库HCCL的C语言接口进行框架对接的场景。
+- **hcclBufferSize**：共享数据的缓存区大小，需要配置为整数，取值需大于等于1，单位为MB。取值范围和针对不同产品类型的使用约束请参见环境变量[HCCL_BUFFSIZE](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/hccl_env/HCCL_BUFFSIZE.md)。
 
   需要注意：
 
+  - 该配置项优先级高于HCCL_BUFFSIZE环境变量配置。
   - 该配置项申请的内存为HCCL独占，不可与其他业务内存复用。
   - 基于该配置项创建的通信域，会独占“2\*hcclBufferSize”大小的内存，保证多通信域并发算子互不影响。
   - 针对集合通信算子，当数据量超过该配置值时，可能会出现性能下降的情况，建议hcclBufferSize配置值大于数据量。
