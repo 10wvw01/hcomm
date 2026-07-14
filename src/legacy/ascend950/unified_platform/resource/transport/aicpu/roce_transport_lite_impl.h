@@ -51,12 +51,16 @@ public:
     // ========== 错误上报 接口 ==========
     HcclResult PollCq(int32_t numEntries, int32_t timeOut, std::vector<int32_t> &errList, const StreamLite &stream);
 
+    // 设置TaskException开关
+    void SetTaskExceptionEnable(bool flag) { taskExceptionEnable_ = flag; }
+
 private:
     u32 notifyNum_{0};
     u32 bufferNum_{0};
     u32 connNum_{0};
 
     bool fence_{false};
+    bool taskExceptionEnable_{true};
 
     std::vector<std::unique_ptr<NotifyLite>> localNotifies_{};
     std::vector<RmtRmaBufferLite> remoteNotifies_{};
@@ -81,6 +85,21 @@ private:
     // ========== 底层 Task 构造接口(rtsq) ==========
     void BuildRdmaDbSendTask(const StreamLite &stream, u64 remoteAddr, u64 dbValue) const;
     void BuildNotifyWaitTask(u32 notifyId, const StreamLite &stream, u32 timeout) const;
+
+    // ========== Profiling接口 ==========
+    void ProfilingProcess(const void *src, const void *dst, u64 size, const StreamLite &stream, DmaOp dmaOp,
+                          u32 taskId);
+    void ReduceProfilingProcess(const void *src, const void *dst, u64 size, const ReduceIn &reduceIn,
+                                const StreamLite &stream, u32 taskId);
+    void WriteWithNotifyProfilingProcess(const void *src, const void *dst, u64 size, const StreamLite &stream,
+                                         u32 taskId, u64 notifyId);
+    void WriteReduceWithNotifyProfilingProcess(const void *src, const void *dst, u64 size,
+                                               const ReduceIn &reduceIn, const StreamLite &stream, u32 taskId,
+                                               u64 notifyId);
+    void NotifyRecordProfilingProcess(const void *src, const void *dst, u64 size, const StreamLite &stream,
+                                      u32 taskId, u64 notifyId);
+    void NotifyWaitProfilingProcess(u64 notifyId, const StreamLite &stream, u32 taskId);
+    bool IsReportTask();
 };
 
 } // namespace Hccl
