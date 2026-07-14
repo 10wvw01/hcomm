@@ -22,6 +22,9 @@ namespace CcuRep {
 
 uint32_t CcuInsGeneraterV2::GetInstrCount(CcuRepType repType)
 {
+    if (repTypeInstrCount.find(repType) == repTypeInstrCount.end()) {
+        Hccl::THROW<Hccl::CcuApiException>("[%s] Unsupported repType[%d]", __func__, repType);
+    }
     return repTypeInstrCount[repType];
 }
 
@@ -197,13 +200,14 @@ HcclResult CcuInsGeneraterV2::CcuRepRemMemTranslate(CcuKernel* ccuKernel, CcuIns
 HcclResult CcuInsGeneraterV2::CcuRepLocCpyTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepLocCpy* repLocCpy, const TransDep &dep)
 {
     CHK_PTR_NULL(repLocCpy);
-    if (repLocCpy->GetReduceFlag() == 0) {
+    if (repLocCpy->GetReduceFlag() == 0 && repLocCpy->GetUseCcuBuffer() == true) {
         CcuV2::CacheConfig cacheConfig{0x0, 0x0};
         CcuV2::TransLocMemToLocMem(instr++, repLocCpy->GetDstAddrId(), repLocCpy->GetDstTokenId(), 
                                    repLocCpy->GetSrcAddrId(), repLocCpy->GetSrcTokenId(), repLocCpy->GetLenId(),
                                    repLocCpy->GetFirstBufId(), repLocCpy->GetUsedBufNum(),
                                    repLocCpy->GetSemId(), repLocCpy->GetMask(), cacheConfig, cacheConfig);
     } else {
+        // 使用旧接口或带规约场景，都走环回
         CcuV2::TransMemNotifyInfo notify = {};
         CcuV2::TransMemReduceInfo reduce = {};
         CcuV2::TransMemConfig     config = {};
@@ -1140,17 +1144,6 @@ HcclResult CcuInsGeneraterV2::CcuRepLoopCallTranslate(CcuKernel* ccuKernel, CcuI
     return HcclResult::HCCL_SUCCESS;
 }
  
-// HcclResult CcuInsGeneraterV2::CcuRepLoopGroupTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId,
-//     CcuRepLoopGroup* loopGroupPtr, const TransDep &dep, uint32_t loopInsInterv)
-// {
-//     // 这是个非常危险的操作，需要谨慎使用
-//     // 依赖于LoopGroupCall的实现
-//     // LoopGroup所指向的Loop的位置为当前指令Id + 3
-//     CcuV2::LoopGroup(instr++, curInstrId + loopInsInterv, loopGroupPtr->GetParallelParam().Id(),
-//                      loopGroupPtr->GetOffsetParam().Id(), dep.reserveXnId);
-//     return HcclResult::HCCL_SUCCESS;
-// }
- 
 HcclResult CcuInsGeneraterV2::CcuRepSetLoopTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepSetLoop* setLoopPtr)
 {
     (void)curInstrId;
@@ -1475,7 +1468,7 @@ HcclResult CcuInsGeneraterV2::CcuRepLoopGroupBundleTranslate(CcuKernel* ccuKerne
             curInstrId++;
             CcuV2::And(instr++, loop.iterNumVar.Id(), loop.loopParamVar.Id(), dep.reserveXnId);
             curInstrId++;
-            CcuV2::LoadImdToXn(instr++, dep.reserveXnId, 13);
+            CcuV2::LoadImdToXn(instr++, dep.reserveXnId, 13);  // 右移13位
             curInstrId++;
             CcuV2::SRL(instr++, loop.gsaOffsetVar.Id(), loop.loopParamVar.Id(), dep.reserveXnId);
             curInstrId++;
@@ -1534,13 +1527,13 @@ HcclResult CcuInsGeneraterV2::CcuRepLoopGroupBundleTranslate(CcuKernel* ccuKerne
     // LoopGroup：loops 定义在其后第 3 条起（跳过 2 条无条件跳转）
     // xnOffset(Xp)：config/version960 有来源，兼容路径无来源填 0
     const uint16_t xnOffsetId = isCompat ? dep.reserveXnId : bundlePtr->GetXnOffsetVar().Id();
-    CcuV2::LoopGroup(instr++, curInstrId + 3, loopGroupConfigId, bundlePtr->GetOffsetParam().Id(), xnOffsetId);
+    CcuV2::LoopGroup(instr++, curInstrId + 3, loopGroupConfigId, bundlePtr->GetOffsetParam().Id(), xnOffsetId);  // 向后3条为loop入口
     curInstrId++;
 
     // 无条件跳转，跳过后续 loop 定义
     const uint16_t loopCount = static_cast<uint16_t>(loops.size());
     const uint16_t jumpInstrId = curInstrId + 1;
-    const uint16_t targetInstrId = curInstrId + 2 + loopCount;
+    const uint16_t targetInstrId = curInstrId + 2 + loopCount;  // 跳转目的为loop指令后额外2条
     CcuV2::LoadImdToXn(instr++, dep.reserveXnId, GetRelativeInstrId(jumpInstrId, targetInstrId));
     curInstrId++;
     CcuV2::Jump(instr++, dep.reserveXnId, 0, 0, static_cast<int>(ConditionType::DEFAULT));
@@ -1569,14 +1562,14 @@ uint16_t CcuInsGeneraterV2::CcuRepLoopGroupBundleInstrCount(CcuRepLoopGroupBundl
     switch (bundlePtr->GetLayout()) {
         case CcuRepLoopGroupBundle::Layout::Version960:
             // 每 loop：1 条 ctxId 载入 + 1 条 Loop；loopgroup1 + 跳过2 + 收尾1
-            return loopCount * 2 + 4;
+            return loopCount * 2 + 4;  // 每个loop各1条+额外4条
         case CcuRepLoopGroupBundle::Layout::Config:
             // 每 loop：3 条载入(ctxId/iterNum/gsaOffset) + 1 条 Loop；loopgroup 打包3(parallel/offset/xnOffset) + loopgroup1 + 跳过2 + 收尾1
-            return loopCount * 4 + 7;
+            return loopCount * 4 + 7;  // 每个loop各4条+额外7条
         case CcuRepLoopGroupBundle::Layout::PackedVar:
         default:
             // 每 loop：7 条(ctxId1 + 位重排6) + 1 条 Loop；loopgroup 位重排19 + loopgroup1 + 跳过2 + 收尾1
-            return loopCount * 8 + 23;
+            return loopCount * 8 + 23;  // 每个loop各8条+额外23条
     }
 }
 

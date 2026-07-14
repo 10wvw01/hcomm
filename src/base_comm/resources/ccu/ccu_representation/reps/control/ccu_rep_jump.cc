@@ -96,7 +96,7 @@ CcuRepJumpNE::CcuRepJumpNE(CcuInsGeneraterBase* insGenPtr, const std::string &la
 {
     // 仅用于A6翻译
     type       = CcuRepType::JUMP_NE;
-    instrCount = 2;  // 暂直接填充指令数，insGenerator中未记录这种使用方式对应的指令数
+    instrCount = 2;  // 2条指令，暂直接填充指令数，insGenerator中未记录这种使用方式对应的指令数
     comp2Immed = false;
     supportCcuV1 = false;
 }
@@ -146,14 +146,13 @@ CcuRepJumpEQ::CcuRepJumpEQ(CcuInsGeneraterBase* insGenPtr, const std::string &la
     : CcuRepJumpBase(insGenPtr, label, targetInstrId, expectedVar, condition)
 {
     type       = CcuRepType::JUMP_EQ;
-    instrCount = 2; // 暂直接填充指令数，insGenerator中未记录这种使用方式对应的指令数
+    instrCount = 2; // 2条指令，暂直接填充指令数，insGenerator中未记录这种使用方式对应的指令数
     comp2Immed = false;
     supportCcuV1 = false;
 }
 
 bool CcuRepJumpEQ::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
 {
-
     if (instr == nullptr) {
         return false;
     }
@@ -188,7 +187,7 @@ CcuRepJumpLE::CcuRepJumpLE(CcuInsGeneraterBase* insGenPtr, const std::string &la
     : CcuRepJumpBase(insGenPtr, label, targetInstrId, expectedVar, condition)
 {
     type                             = CcuRepType::JUMP_LE;
-    instrCount                       = 2;
+    instrCount                       = 2;  // 2条指令
     comp2Immed                       = false;
     supportCcuV1                     = false;
 }
@@ -199,7 +198,7 @@ CcuRepJumpLE::CcuRepJumpLE(CcuInsGeneraterBase* insGenPtr, const std::string &la
 {
     this->expected = expected;
     type                             = CcuRepType::JUMP_LE;
-    instrCount                       = 3;
+    instrCount                       = 3;  // 3条指令
     comp2Immed                       = true;
     supportCcuV1                     = false;
 }
@@ -238,7 +237,7 @@ CcuRepJumpGE::CcuRepJumpGE(CcuInsGeneraterBase* insGenPtr, const std::string &la
     : CcuRepJumpBase(insGenPtr, label, targetInstrId, expectedVar, condition)
 {
     type                             = CcuRepType::JUMP_GE;
-    instrCount                       = 2;
+    instrCount                       = 2;  // 2条指令
     comp2Immed                       = false;
     supportCcuV1                     = false;
 }
@@ -249,7 +248,7 @@ CcuRepJumpGE::CcuRepJumpGE(CcuInsGeneraterBase* insGenPtr, const std::string &la
 {
     this->expected = expected;
     type                             = CcuRepType::JUMP_GE;
-    instrCount                       = 3;
+    instrCount                       = 3;  // 3条指令
     comp2Immed                       = true;
     supportCcuV1                     = false;
 }
@@ -289,7 +288,7 @@ CcuRepJumpGT::CcuRepJumpGT(CcuInsGeneraterBase* insGenPtr, const std::string &la
     : CcuRepJumpBase(insGenPtr, label, targetInstrId, expectedVar, condition)
 {
     type                             = CcuRepType::JUMP_GT;
-    instrCount                       = 2;
+    instrCount                       = 2;  // 2条指令
     comp2Immed                       = false;
     supportCcuV1                     = false;
 }
@@ -300,7 +299,7 @@ CcuRepJumpGT::CcuRepJumpGT(CcuInsGeneraterBase* insGenPtr, const std::string &la
 {
     this->expected = expected;
     type                             = CcuRepType::JUMP_GT;
-    instrCount                       = 3;
+    instrCount                       = 3;  // 3条指令
     comp2Immed                       = true;
     supportCcuV1                     = false;
 }
@@ -338,7 +337,7 @@ CcuRepJumpLT::CcuRepJumpLT(CcuInsGeneraterBase* insGenPtr, const std::string &la
     : CcuRepJumpBase(insGenPtr, label, targetInstrId, expectedVar, condition)
 {
     type                             = CcuRepType::JUMP_LT;
-    instrCount                       = 2;
+    instrCount                       = 2;  // 2条指令
     comp2Immed                       = false;
     supportCcuV1                     = false;
 }
@@ -349,7 +348,7 @@ CcuRepJumpLT::CcuRepJumpLT(CcuInsGeneraterBase* insGenPtr, const std::string &la
 {
     this->expected = expected;
     type                             = CcuRepType::JUMP_LT;
-    instrCount                       = 3;
+    instrCount                       = 3;  // 3条指令
     comp2Immed                       = true;
     supportCcuV1                     = false;
 }

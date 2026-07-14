@@ -339,60 +339,43 @@ HcclResult CcuUrmaChannel::UpdateMemInfo(HcommMemHandle *memHandles, uint32_t me
 
 HcclResult CcuUrmaChannel::NotifyRecord(const uint32_t remoteNotifyIdx)
 {
-    HCCL_INFO("[CcuUrmaChannel::%s] not supported yet.", __func__);
+    HCCL_ERROR("[CcuUrmaChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult CcuUrmaChannel::NotifyWait(const uint32_t localNotifyIdx, const uint32_t timeout)
 {
-    HCCL_INFO("[CcuUrmaChannel::%s] not supported yet.", __func__);
+    HCCL_ERROR("[CcuUrmaChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult CcuUrmaChannel::WriteWithNotify(void *dst, const void *src, const uint64_t len, uint32_t remoteNotifyIdx)
 {
-    HCCL_INFO("[CcuUrmaChannel::%s] not supported yet.", __func__);
+    HCCL_ERROR("[CcuUrmaChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult CcuUrmaChannel::Write(void *dst, const void *src, uint64_t len)
 {
-    HCCL_INFO("[CcuUrmaChannel::%s] not supported yet.", __func__);
+    HCCL_ERROR("[CcuUrmaChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult CcuUrmaChannel::Read(void *dst, const void *src, uint64_t len)
 {
-    HCCL_INFO("[CcuUrmaChannel::%s] not supported yet.", __func__);
+    HCCL_ERROR("[CcuUrmaChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult CcuUrmaChannel::ChannelFence()
 {
-    HCCL_INFO("[CcuUrmaChannel::%s] not supported yet.", __func__);
+    HCCL_ERROR("[CcuUrmaChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult CcuUrmaChannel::ResUpdate(HcommChannelDesc &channelDesc)
 {
-    return HcclResult::HCCL_SUCCESS;
-    // uint8_t resGroupTagNum = channelDesc.ccuUbAttr.resGroupTagNum;
-    // auto resGroupTag = channelDesc.ccuUbAttr.resGroupTag;
-    // if (resGroupTagNum == 0) {
-    //     return HCCL_SUCCESS;
-    // }
-    // CHK_PRT_RET((resGroupTagNum != 0 && resGroupTag == nullptr),
-    //     HCCL_ERROR("[%s]Invalid resGroupTag, resGroupTag[%p], resGroupTagNum[%u]",
-    //     __func__, resGroupTag, resGroupTagNum), HCCL_E_PARA);
-    // std::vector<std::string> resGroupTags;
-    // for (uint32_t idx = 0; idx < resGroupTagNum; idx++) {
-    //     CHK_PRT_RET((resGroupTag[idx] == nullptr || strlen(resGroupTag[idx]) > HCOMM_RES_TAG_MAX_LEN),
-    //         HCCL_ERROR("[%s]Invalid resGroupTag, resGroupTag[%u][%p], resGroupTagNum[%u], linkData[%s]", __func__,
-    //         idx, resGroupTag[idx], (resGroupTag[idx] == nullptr ? 0 : strlen(resGroupTag[idx])),
-    //         impl_->Describe()), HCCL_E_PARA);
-    //     HCCL_INFO("[%s]resGroupTag[%u][%s]", __func__, idx, resGroupTag[idx]);
-    //     resGroupTags.push_back(std::string(resGroupTag[idx]));
-    // }
-    // return impl_->ResUpdate(resGroupTags);
+    HCCL_ERROR("[CcuUrmaChannel::%s] not supported yet.", __func__);
+    return HCCL_E_NOT_SUPPORT;
 }
 }  // namespace hcomm

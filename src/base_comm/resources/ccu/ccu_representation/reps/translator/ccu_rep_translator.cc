@@ -232,7 +232,6 @@ CcuInstrInfo CcuRepTranslator::Translate(CcuKernel* ccuKernel, const std::vector
     instrInfo.instrVec.resize(defaultInstrCapacity);
     CcuInstr *instr      = instrInfo.instrVec.data();
     uint16_t  curInstrId = startInstrId;
-    // CcuInstr *orion_instr = instr;
 
     BindResource(isFuncBlock);
 

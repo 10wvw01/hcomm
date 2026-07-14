@@ -22,8 +22,7 @@ CcuRepLocCpy::CcuRepLocCpy(CcuInsGeneraterBase* insGenPtr, LocalAddr dst, LocalA
 {
     type       = CcuRepType::LOCAL_CPY;
     instrCount = insGenPtr->GetInstrCount(type);
-    supportCcuV1 = true;
-    supportCcuV2 = false;
+    useCcuBuffer = false;
 }
 
 CcuRepLocCpy::CcuRepLocCpy(CcuInsGeneraterBase* insGenPtr, LocalAddr dst, LocalAddr src, Variable len, uint16_t dataType, uint16_t opType, CompletedEvent sem,
@@ -34,8 +33,7 @@ CcuRepLocCpy::CcuRepLocCpy(CcuInsGeneraterBase* insGenPtr, LocalAddr dst, LocalA
     instrCount = insGenPtr->GetInstrCount(type);
     reduceFlag = 1;
     // A5和A6都走环回
-    supportCcuV1 = true;
-    supportCcuV2 = true;
+    useCcuBuffer = false;
 }
 
 CcuRepLocCpy::CcuRepLocCpy(CcuInsGeneraterBase* insGenPtr, LocalAddr dst, LocalAddr src, Variable len,
@@ -44,21 +42,15 @@ CcuRepLocCpy::CcuRepLocCpy(CcuInsGeneraterBase* insGenPtr, LocalAddr dst, LocalA
 {
     type       = CcuRepType::LOCAL_CPY;
     instrCount = insGenPtr->GetInstrCount(type);
-    supportCcuV1 = false;
-    supportCcuV2 = true;
+    useCcuBuffer = true;
 }
 
 void CcuRepLocCpy::ValidateInsGeneratorForLocCpy()
 {
     CcuInsGeneraterV1* tmpPtrV1 = dynamic_cast<CcuInsGeneraterV1*>(insGenPtr);
-    if (tmpPtrV1 && !supportCcuV1) {
+    if (tmpPtrV1 && useCcuBuffer) {
         // 使用了A6场景的ms中转搬运
-        Hccl::THROW<Hccl::CcuApiException>("Cannot translate CcuRepLocCpy for A5 when supportCcuV1 is false!");
-    }
-    CcuInsGeneraterV2* tmpPtrV2 = dynamic_cast<CcuInsGeneraterV2*>(insGenPtr);
-    if (tmpPtrV2 && !supportCcuV2) {
-        // 使用了A5场景的环回搬运
-        Hccl::THROW<Hccl::CcuApiException>("Cannot translate CcuRepLocCpy for A6 when supportCcuV2 is false!");
+        Hccl::THROW<Hccl::CcuApiException>("Cannot translate CcuRepLocCpy for A5 when useCcuBuffer is true!");
     }
 }
 

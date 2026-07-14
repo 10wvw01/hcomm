@@ -108,10 +108,6 @@ bool CcuRepLoopCall::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t 
         Hccl::THROW<Hccl::CcuApiException>("Reference To Invalid LoopBlock");
     }
 
-    // CHK_RET_THROW(Hccl::CcuApiException,
-    //     Hccl::StringFormat("[CcuRepLoopCall][%s] failed to translate repLoopCall for instrId[%u] ", __func__, instrId),
-    //         insGeneratorPtr_->CcuRepLoopCallTranslate(ccuKernel, instr, instrId, this, dep));
-
     instrId += InstrCount();
 
     return translated;

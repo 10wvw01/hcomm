@@ -228,6 +228,9 @@ HcclResult CcuInsGeneraterV1::CcuRepBufReduceTranslate(CcuKernel* ccuKernel, Ccu
 
 uint32_t CcuInsGeneraterV1::GetInstrCount(CcuRepType repType)
 {
+    if (repTypeInstrCount.find(repType) == repTypeInstrCount.end()) {
+        Hccl::THROW<Hccl::CcuApiException>("[%s] Unsupported repType[%d]", __func__, repType);
+    }
     return repTypeInstrCount[repType];
 }
 
@@ -944,7 +947,7 @@ HcclResult CcuInsGeneraterV1::CcuRepLoopGroupBundleTranslate(CcuKernel* ccuKerne
             LoadImdToXnInstr(instr++, loop.loopParamVar.Id(), lpImm);
             curInstrId++;
         } else {
-            uint64_t ctxImm = static_cast<uint64_t>(loop.executor.Id()) << 45;
+            uint64_t ctxImm = static_cast<uint64_t>(loop.executor.Id()) << 45;  // 左移45位到对应字段然后相加
             LoadImdToXnInstr(instr++, dep.reserveXnId, ctxImm);
             curInstrId++;
             LoadXXInstr(instr++, loop.loopParamVar.Id(), loop.loopParamVar.Id(), dep.reserveXnId);
@@ -965,11 +968,11 @@ HcclResult CcuInsGeneraterV1::CcuRepLoopGroupBundleTranslate(CcuKernel* ccuKerne
         curInstrId++;
     }
 
-    LoopGroupInstr(instr++, curInstrId + 3, bundlePtr->GetParallelVar().Id(), bundlePtr->GetOffsetParam().Id(), 0);
+    LoopGroupInstr(instr++, curInstrId + 3, bundlePtr->GetParallelVar().Id(), bundlePtr->GetOffsetParam().Id(), 0);  // 向后3条为loop指令
     curInstrId++;
 
     uint16_t loopCount = static_cast<uint16_t>(loops.size());
-    uint16_t jumpTargetInstrId = curInstrId + 2 + loopCount + 1;
+    uint16_t jumpTargetInstrId = curInstrId + 2 + loopCount + 1;  // 跳转目标为向后2条+loop指令条数+额外1条
     LoadImdToXnInstr(instr++, dep.reserveXnId, jumpTargetInstrId);
     curInstrId++;
     JumpInstr(instr++, dep.reserveXnId, dep.reserveXnId, 1);
