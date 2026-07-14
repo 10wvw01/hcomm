@@ -40,6 +40,7 @@
 #include "exchange_info_mgr.h"
 
 #include "ccu_types.h"
+#include "ccu_drv_handle.h"
 
 namespace hccl {
 
