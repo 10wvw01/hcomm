@@ -25,7 +25,7 @@ CcuRepBufReduce::CcuRepBufReduce(const std::vector<CcuBuf> &mem, uint16_t count,
     instrCount = 1;
 }
 
-bool CcuRepBufReduce::Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
+bool CcuRepBufReduce::Translate(CcuInstr *&instr, uint16_t &instrId, [[maybe_unused]] const TransDep &dep)
 {
     this->instrId = instrId;
     translated    = true;

@@ -22,7 +22,7 @@ CcuRepRemWaitSem::CcuRepRemWaitSem(const CcuTransport &transport, uint16_t semIn
     instrCount = 1;
 }
 
-bool CcuRepRemWaitSem::Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
+bool CcuRepRemWaitSem::Translate(CcuInstr *&instr, uint16_t &instrId, [[maybe_unused]] const TransDep &dep)
 {
     this->instrId = instrId;
     translated    = true;
