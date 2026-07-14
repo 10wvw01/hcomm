@@ -9,6 +9,7 @@
  */
 #include "hcclCommDfx.h"
 #include "ccu_rep_context_v1.h"
+#include "unified_platform/pub_inc/config_plf_log.h"
 
 namespace hccl {
 
@@ -88,6 +89,9 @@ HcclResult HcclCommDfx::AddTaskInfoCallback(u32 streamId, u32 taskId, const Hccl
     if (handle != INVALID_U64) {
         CHK_RET(GetChannelRemoteRankId(commTag_, handle, remoteRankId));
     }
+
+    PrintTaskLog(streamId, taskId, taskParam, remoteRankId);
+
     if (taskParam.taskType == Hccl::TaskParamType::TASK_CCU && taskParam.ccuDetailInfo != nullptr) {
         rwLock_.readLock();
         auto commIt = channelRemoteRankId_.find(commTag_);
@@ -208,6 +212,51 @@ u32 HcclCommDfx::GetTaskId(u32 streamId)
 
 void HcclCommDfx::SetDpuStreamId(u32 dpuStreamId) {
     dpuStreamId_ = dpuStreamId;
+}
+
+void HcclCommDfx::PrintTaskLog(u32 streamId, u32 taskId,
+    const Hccl::TaskParam &taskParam, u32 remoteRankId) const
+{
+    switch (taskParam.taskType) {
+        case Hccl::TaskParamType::TASK_SDMA:
+        case Hccl::TaskParamType::TASK_RDMA:
+        case Hccl::TaskParamType::TASK_UB:
+        case Hccl::TaskParamType::TASK_UB_INLINE_WRITE:
+        case Hccl::TaskParamType::TASK_WRITE_WITH_NOTIFY:
+            PLF_CONFIG_INFO(PLF_TASK, "[AddTaskInfo] streamId=%u, taskId=%u, taskType=%u, "
+                "remoteRank=%u, src=%p, dst=%p, size=%llu, notifyId=%llu",
+                streamId, taskId, taskParam.taskType, remoteRankId,
+                taskParam.taskPara.DMA.src, taskParam.taskPara.DMA.dst,
+                taskParam.taskPara.DMA.size, taskParam.taskPara.DMA.notifyID);
+            break;
+
+        case Hccl::TaskParamType::TASK_REDUCE_INLINE:
+        case Hccl::TaskParamType::TASK_UB_REDUCE_INLINE:
+        case Hccl::TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY:
+        case Hccl::TaskParamType::TASK_REDUCE_TBE:
+            PLF_CONFIG_INFO(PLF_TASK, "[AddTaskInfo] streamId=%u, taskId=%u, taskType=%u, "
+                "remoteRank=%u, src=%p, dst=%p, size=%llu, notifyId=%llu, "
+                "dataType=%d, reduceOp=%d",
+                streamId, taskId, taskParam.taskType, remoteRankId,
+                taskParam.taskPara.Reduce.src, taskParam.taskPara.Reduce.dst,
+                taskParam.taskPara.Reduce.size, taskParam.taskPara.Reduce.notifyID,
+                taskParam.taskPara.Reduce.dataType, taskParam.taskPara.Reduce.reduceOp);
+            break;
+
+        case Hccl::TaskParamType::TASK_NOTIFY_RECORD:
+        case Hccl::TaskParamType::TASK_NOTIFY_WAIT:
+        case Hccl::TaskParamType::TASK_SEND_NOTIFY:
+            PLF_CONFIG_INFO(PLF_TASK, "[AddTaskInfo] streamId=%u, taskId=%u, taskType=%u, "
+                "remoteRank=%u, notifyId=%llu",
+                streamId, taskId, taskParam.taskType, remoteRankId,
+                taskParam.taskPara.Notify.notifyID);
+            break;
+
+        default:
+            PLF_CONFIG_INFO(PLF_TASK, "[AddTaskInfo] streamId=%u, taskId=%u, taskType=%u, remoteRank=%u",
+                streamId, taskId, taskParam.taskType, remoteRankId);
+            break;
+    }
 }
 
 }

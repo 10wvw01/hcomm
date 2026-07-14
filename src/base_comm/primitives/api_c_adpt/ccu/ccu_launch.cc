@@ -27,7 +27,7 @@
 #include "thread.h"
 
 #include "env_config/env_config.h" // 暂时引用orion的环境变量处理模块
-
+#include "unified_platform/pub_inc/config_plf_log.h"
 
 #include "hcomm_adapter_rts.h"
 
@@ -307,6 +307,9 @@ static HcclResult LaunchCcuTasks(const hcomm::CcuTaskParam &param, const aclrtSt
 CcuResult HcommCcuKernelLaunch(ThreadHandle threadHandle,
     CcuKernelHandle kernelHandle, const void *taskArgs, uint32_t argNum)
 {
+    PLF_CONFIG_INFO(PLF_TASK, "[HcommCcuKernelLaunch] kernelHandle=%llu, queue submitted",
+        static_cast<unsigned long long>(kernelHandle));
+
     const auto &startus = TIME_NOW();
 
     CHK_PRT_RET(threadHandle == 0, HCCL_ERROR("[%s] failed, thread handle is empty.", __func__), CcuResult::CCU_E_PARA);
