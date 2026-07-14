@@ -176,6 +176,7 @@ struct RaTypicalCqHandle {
     struct RaRdmaHandle *rdmaHandle;
     struct RaRdmaOps *rdmaOps;
     struct rdma_lite_cq *liteCq;
+    struct rdma_lite_device_cq_attr deviceCqAttr;
 };
 
 struct RaQpHandle {

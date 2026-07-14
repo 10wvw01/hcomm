@@ -4245,7 +4245,7 @@ int RaTypicalCqDestroy(void *rdevHandle, unsigned int cqn, void *cqHandle)
 }
 
 int RaQpCreateWithCQWithAttrs(void *rdevHandle, struct QpExtAttrs *extAttrs,
-    unsigned int sendCqn, unsigned int recvCqn, void **qpHandle)
+    void *sendCqHandle, void *recvCqHandle, void **qpHandle)
 {
     *qpHandle = (void *)0x1;
     return 0;

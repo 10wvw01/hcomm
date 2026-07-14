@@ -64,7 +64,7 @@ struct RaRdmaOps {
         void **cqHandle);
     int (*raTypicalCqDestroy)(struct RaRdmaHandle *rdmaHandle, unsigned int cqn, void *cqHandle);
     int (*raQpCreateWithCQWithAttrs)(struct RaRdmaHandle *rdmaHandle, struct QpExtAttrs *extAttrs,
-        unsigned int sendCqn, unsigned int recvCqn, void **qpHandle);
+        void *sendCqHandle, void *recvCqHandle, void **qpHandle);
     int (*raLoopbackQpCreate)(struct RaRdmaHandle *rdevHandle, struct LoopbackQpPair *qpPair, void **qpHandle);
     int (*raQpDestroy)(struct RaQpHandle *handle);
     int (*raQpDestroyWithoutCQ)(struct RaQpHandle *handle);
