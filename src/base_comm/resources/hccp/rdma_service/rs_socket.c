@@ -1878,7 +1878,8 @@ RS_ATTRI_VISI_DEF int RsSocketBatchConnect(struct SocketConnectInfo conn[], uint
                 remoteIp.readAddr, serverPort, connInfo->tag, connInfo->state);
         }
     }
-    sem_post(&gRsCb->connectTrigSem);
+    uint64_t eventVal = 1;
+    (void)write(gRsCb->connectEventFd, &eventVal, sizeof(eventVal));
     RsSocketsIpAddrConverter(conn, num);
     return 0;
 
