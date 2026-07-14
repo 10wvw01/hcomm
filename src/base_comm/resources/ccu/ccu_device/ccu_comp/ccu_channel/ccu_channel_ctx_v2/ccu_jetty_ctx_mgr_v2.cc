@@ -165,7 +165,7 @@ HcclResult CcuJettyCtxMgrV2::Config(const uint32_t feId,
         jettyCtxData.emplace_back(BuildJettyCtxData(dieId_, feId, jettyInfos[i], jettyCfgs[i]));
     }
 
-    CHK_RET(ConfigJettyCtxData(dieId_, devPhyId_, startJettyCtxId, jettyCtxData));
+    CHK_RET(ConfigJettyCtxData(devLogicId_, dieId_, devPhyId_, startJettyCtxId, jettyCtxData));
     ctxGroup.configured = true;
     return HcclResult::HCCL_SUCCESS;
 }

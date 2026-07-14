@@ -1956,7 +1956,7 @@ public:
             .stubs()
             .with(mockcpp::any(), mockcpp::any())
             .will(returnValue(HCCL_SUCCESS));
-        MOCKER(HccpRaCustomChannel)
+        MOCKER(HccpRaTlvRequestForCustomChannel)
             .stubs()
             .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
             .will(returnValue(HCCL_SUCCESS));
@@ -2566,8 +2566,8 @@ TEST_F(CcuComponentTest, CleanDieCkes_InvalidDieId) {
 
 TEST_F(CcuComponentTest, CcuComponentTestSetProcess) {
     CcuOpcodeType opCode = CcuOpcodeType::CCU_U_OP_CLEAN_TASKKILL_STATE;
-    // 模拟HccpRaCustomChannel
-    MOCKER(HccpRaCustomChannel)
+    // 模拟HccpRaTlvRequestForCustomChannel
+    MOCKER(HccpRaTlvRequestForCustomChannel)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_SUCCESS));
@@ -2598,7 +2598,7 @@ TEST_F(CcuComponentTest, CleanDiId) {
         .stubs()
         .with(mockcpp::any(),outBound(ckeNum))
         .will(returnValue(HCCL_SUCCESS));
-     MOCKER(HccpRaCustomChannel)
+     MOCKER(HccpRaTlvRequestForCustomChannel)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_SUCCESS));

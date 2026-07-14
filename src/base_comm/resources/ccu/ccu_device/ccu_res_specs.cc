@@ -12,7 +12,7 @@
 
 #include "hccp_ctx.h"
 #include "hccl_common.h"
-
+#include "hcomm_adapter_hccp.h"
 
 namespace hcomm {
 
@@ -29,21 +29,19 @@ CcuResSpecifications &CcuResSpecifications::GetInstance(const int32_t deviceLogi
     return ccuResSpecifications[devLogicId];
 }
 
-static CcuVersion CheckCcuVersion(const uint32_t devPhyId)
+static CcuVersion CheckCcuVersion(int32_t devLogicId)
 {
-    const RaInfo info {NetworkMode::NETWORK_OFFLINE, devPhyId};
     CustomChannelInfoIn  inBuff;
     CustomChannelInfoOut outBuff;
     inBuff.op                    = CcuOpcodeType::CCU_U_OP_GET_VERSION;
     inBuff.offsetStartIdx        = 0;
     inBuff.data.dataInfo.udieIdx = 0; // 查询版本访问任意die均可
  
-    int ret = RaCustomChannel(info,
-        reinterpret_cast<CustomChanInfoIn *>(&inBuff),
-        reinterpret_cast<CustomChanInfoOut *>(&outBuff));
+    auto ret = HccpRaTlvCcuCustomChannel(devLogicId,
+        static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
     if (ret != 0) {
         HCCL_ERROR("[%s] failed to call ccu driver, "
-            "devPhyId[%u]]  op[%s].", __func__, devPhyId, "GET_CCU_VERSION");
+            "devLogicId[%u]]  op[%s].", __func__, devLogicId, "GET_CCU_VERSION");
         return CcuVersion::CCU_INVALID;
     }
     const CcuVersionEnum ccuVersionEnum = outBuff.data.dataInfo.dataArray[0].ccuVersion;
@@ -55,29 +53,28 @@ static CcuVersion CheckCcuVersion(const uint32_t devPhyId)
     const auto &iter = ccuVersionMap.find(static_cast<int>(ccuVersionEnum));
     if (iter == ccuVersionMap.end()) {
         HCCL_ERROR("[CcuResSpecifications][%s] failed, ccu driver version[%d] "
-            "is invalid.", __func__, static_cast<int>(ccuVersionEnum));
+            "is invalid, devLogicId[%d].", __func__,
+            static_cast<int>(ccuVersionEnum), devLogicId);
         return CcuVersion::CCU_INVALID;
     }
 
     return iter->second;
 }
 
-static bool CheckDieEnable(const uint32_t devPhyId, const uint8_t dieId)
+static bool CheckDieEnable(const uint32_t devLogicId, const uint8_t dieId)
 {
-    const RaInfo info{NetworkMode::NETWORK_OFFLINE, devPhyId};
     CustomChannelInfoIn  inBuff{};
     CustomChannelInfoOut outBuff{};
     inBuff.op                    = CcuOpcodeType::CCU_U_OP_GET_DIE_WORKING;
     inBuff.offsetStartIdx        = 0;
     inBuff.data.dataInfo.udieIdx = dieId;
 
-    auto ret = RaCustomChannel(info,
-        reinterpret_cast<CustomChanInfoIn *>(&inBuff),
-        reinterpret_cast<CustomChanInfoOut *>(&outBuff));
-    if (ret != 0) {
-        HCCL_WARNING("[CcuResSpecifications][%s] failed to call ccu driver, "
-            "devPhyId[%u] dieId[%d] op[%s].", __func__, devPhyId, dieId,
-            "GET_DIE_WORKING");
+    auto ret = HccpRaTlvCcuCustomChannel(devLogicId,
+        static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[CcuResSpecifications][%s] failed to call ccu driver, "
+            "devLogicId[%d] dieId[%d] op[%s] ret[%d].",
+            __func__, devLogicId, dieId, "GET_DIE_WORKING", ret);
         return false;
     }
 
@@ -158,24 +155,22 @@ static CcuResSpecInfo ParseOutBuffToResSpecInfo(const CcuVersion ccuVersion, con
     return ccuResSpecInfo;
 }
 
-static HcclResult CheckResSpecifications(const uint32_t devPhyId, const uint8_t dieId,
+static HcclResult CheckResSpecifications(const int32_t devLogicId, const uint8_t dieId,
     const CcuVersion ccuVersion, ServeMode serveMode, CcuResSpecInfo &resSpecs)
 {
-    const RaInfo info{NetworkMode::NETWORK_OFFLINE, devPhyId};
     CustomChannelInfoIn  inBuff{};
     CustomChannelInfoOut outBuff{};
     inBuff.op                    = CcuOpcodeType::CCU_U_OP_GET_BASIC_INFO;
     inBuff.offsetStartIdx        = 0;
     inBuff.data.dataInfo.udieIdx = dieId;
 
-    auto ret = RaCustomChannel(info,
-        reinterpret_cast<CustomChanInfoIn *>(&inBuff),
-        reinterpret_cast<CustomChanInfoOut *>(&outBuff));
-    if (ret != 0) {
+    auto ret = HccpRaTlvCcuCustomChannel(devLogicId,
+        static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
+    if (ret != HCCL_SUCCESS) {
         HCCL_ERROR("[CcuResSpecifications][%s] failed to call ccu driver, "
-            "devPhyId[%u] dieId[%d] op[%s].", __func__, devPhyId, dieId,
-            "GET_BASIC_INFO");
-        return HcclResult::HCCL_E_NETWORK;
+            "devLogicId[%d] dieId[%d] op[%s] ret[%d].",
+            __func__, devLogicId, dieId, "GET_BASIC_INFO", ret);
+        return ret;
     }
     resSpecs = ParseOutBuffToResSpecInfo(ccuVersion, serveMode, outBuff);
     return HcclResult::HCCL_SUCCESS;
@@ -283,13 +278,13 @@ HcclResult CcuResSpecifications::Init()
         return HcclResult::HCCL_E_UNAVAIL;
     }
     for (uint8_t dieId = 0; dieId < CCU_MAX_IODIE_NUM; dieId++) {
-        dieEnableFlags_[dieId] = CheckDieEnable(devPhyId_, dieId);
+        dieEnableFlags_[dieId] = CheckDieEnable(devLogicId_, dieId);
         if (!dieEnableFlags_[dieId]) {
             resSpecs_[dieId] = CcuResSpecInfo{};
             continue;
         }
 
-        CHK_RET(CheckResSpecifications(devPhyId_, dieId, ccuVersion_, serveMode_, resSpecs_[dieId]));
+        CHK_RET(CheckResSpecifications(devLogicId_, dieId, ccuVersion_, serveMode_, resSpecs_[dieId]));
     }
 
     initFlag_ = true;

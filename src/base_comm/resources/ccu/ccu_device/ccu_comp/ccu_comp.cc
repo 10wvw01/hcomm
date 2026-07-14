@@ -632,7 +632,6 @@ HcclResult CcuComponent::ConfigLoopChannel(const uint8_t dieId, const CommAddr &
 HcclResult CcuComponent::ConfigMsIdToken()
 {
     const auto serveMode = CcuResSpecifications::GetInstance(devLogicId_).GetServeMode();
-    const RaInfo info{NetworkMode::NETWORK_OFFLINE, devPhyId_};
     CustomChannelInfoIn  inBuff{};
     CustomChannelInfoOut outBuff{};
     for (uint8_t dieId = 0; dieId < CCU_MAX_IODIE_NUM; dieId++) {
@@ -660,14 +659,13 @@ HcclResult CcuComponent::ConfigMsIdToken()
         inBuff.data.dataInfo.dataArray[0].baseinfo.tokenId    = tokenId;
         inBuff.data.dataInfo.dataArray[0].baseinfo.tokenValue = tokenValue;
 
-        auto ret = RaCustomChannel(info,
-            reinterpret_cast<CustomChanInfoIn *>(&inBuff),
-            reinterpret_cast<CustomChanInfoOut *>(&outBuff));
-        if (ret != 0) {
+        auto ret = HccpRaTlvCcuCustomChannel(devLogicId_,
+        static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
+        if (ret != HCCL_SUCCESS) {
             HCCL_ERROR("[CcuResSpecifications][%s] failed to call ccu driver, "
-                "devPhyId[%u] dieId[%d] op[%s].", __func__, devPhyId_, dieId,
-                "SET_MSID_TOKEN");
-            return HcclResult::HCCL_E_NETWORK;
+                "devLogicId[%d] dieId[%d] op[%s] ret[%d].", __func__, devLogicId_, dieId,
+                "SET_MSID_TOKEN", ret);
+            return ret;
         }
 
         HCCL_INFO("[CcuComponent][%s] config MS ID token success, dieId[%u], msid[%u]",
@@ -918,7 +916,6 @@ HcclResult CcuComponent::SetSplitUnit(uint8_t dieId, uint32_t splitPktUnit) cons
             __func__, dieId, MAX_CCU_IODIE_NUM, devLogicId_),
         HcclResult::HCCL_E_PARA);
 
-    const RaInfo info{NetworkMode::NETWORK_OFFLINE, devPhyId_};
     CustomChannelInfoIn  inBuff{};
     CustomChannelInfoOut outBuff{};
 
@@ -931,8 +928,8 @@ HcclResult CcuComponent::SetSplitUnit(uint8_t dieId, uint32_t splitPktUnit) cons
     inBuff.data.dataInfo.dataArray[0].tifSplitSize.tpSplitSize  = 0x2;    // 0x2:TP模式的拆包size为4KB
     inBuff.data.dataInfo.dataArray[0].tifSplitSize.ctpSplitSize = 0x1;    // 0x1:CTP模式的拆包size为4KB
 
-    auto ret = RaCustomChannel(info,
-        reinterpret_cast<CustomChanInfoIn *>(&inBuff), reinterpret_cast<CustomChanInfoOut *>(&outBuff));
+    auto ret = HccpRaTlvCcuCustomChannel(devLogicId_,
+        static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
     if (ret != 0) {
         HCCL_ERROR("[CcuResSpecifications][%s] failed to call ccu driver, "
             "devPhyId[%u] dieId[%d] op[%s].", __func__, devPhyId_, dieId,
@@ -1008,7 +1005,6 @@ HcclResult CcuComponent::SetTotalCntXnProcess(uint8_t dieId, uint32_t index, uin
             __func__, index, CCU_V2_RESOURCE_TOTAL_CNT_XNS_NUM, devLogicId_),
         HcclResult::HCCL_E_PARA);
 
-    const RaInfo info{NetworkMode::NETWORK_OFFLINE, devPhyId_};
     CustomChannelInfoIn  inBuff{};
     CustomChannelInfoOut outBuff{};
 
@@ -1021,8 +1017,8 @@ HcclResult CcuComponent::SetTotalCntXnProcess(uint8_t dieId, uint32_t index, uin
     inBuff.data.dataInfo.dataArray[0].xnTotalCnt.flagFromAddr = fromId;
     inBuff.data.dataInfo.dataArray[0].xnTotalCnt.flagToAddr   = toId;
     inBuff.data.dataInfo.dataArray[0].xnTotalCnt.totalAddr    = totalId;
-    auto ret = RaCustomChannel(info,
-        reinterpret_cast<CustomChanInfoIn *>(&inBuff), reinterpret_cast<CustomChanInfoOut *>(&outBuff));
+    auto ret = HccpRaTlvCcuCustomChannel(devLogicId_,
+        static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
     if (ret != 0) {
         HCCL_ERROR("[CcuResSpecifications][%s] failed to call ccu driver, "
             "devPhyId[%u] dieId[%d] op[%s].", __func__, devPhyId_, dieId,
@@ -1286,8 +1282,12 @@ HcclResult CcuComponent::SetProcess(CcuOpcodeType opCode) const
         }
         HCCL_INFO("[%s]devLogicId[%d], dieId[%u] start.", __func__, devLogicId_, dieId);
         inBuff.data.dataInfo.udieIdx = dieId;
-        CHK_RET(HccpRaCustomChannel(HrtNetworkMode::HDC, devPhyId_, static_cast<void *>(&inBuff),
-            static_cast<void *>(&outBuff)));
+        auto ret = HccpRaTlvCcuCustomChannel(devLogicId_,
+            static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
+        CHK_PRT_RET(ret != HCCL_SUCCESS,
+            HCCL_ERROR("[%s] failed to call ccu driver, devLogicId[%d] dieId[%u] op[%u] ret[%d].",
+                __func__, devLogicId_, dieId, static_cast<uint32_t>(opCode), ret),
+            ret);
     }
     return HcclResult::HCCL_SUCCESS;
 }
@@ -1397,7 +1397,12 @@ HcclResult CcuComponent::CleanDieCkes(const uint8_t dieId) const
         inBuff.data.dataInfo.dataArraySize = std::min(ckeNum - startIdx, MAX_CKE_DATA_ARRAY_SIZE);
         inBuff.data.dataInfo.dataLen       = sizeof(CcuDataByte8) * inBuff.data.dataInfo.dataArraySize;
         inBuff.offsetStartIdx              = startIdx;
-        CHK_RET(HccpRaCustomChannel(HrtNetworkMode::HDC, devPhyId_, &inBuff, &outBuff));
+        auto ret = HccpRaTlvCcuCustomChannel(devLogicId_,
+            static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
+        CHK_PRT_RET(ret != HCCL_SUCCESS,
+            HCCL_ERROR("[%s] failed to call ccu driver, devLogicId[%d] dieId[%u] op[%s] ret[%d].",
+                __func__, devLogicId_, dieId, "SET_CKE", ret),
+            ret);
     }
 
     return HcclResult::HCCL_SUCCESS;

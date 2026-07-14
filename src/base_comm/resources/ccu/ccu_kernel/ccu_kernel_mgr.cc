@@ -23,6 +23,8 @@
 #include "ccu_rep_block_v1.h"
 #include "ccu_rep_type_v1.h"
 
+#include "hcomm_adapter_hccp.h"
+
 #include "ccu_log.h"
 #include "ccu_kernel_func.h"
 
@@ -737,9 +739,6 @@ HcclResult CcuKernelMgr::LoadInstruction(const CcuRep::CcuInstrInfo &instrInfo, 
     uint32_t devPhyId = 0;
     CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<uint32_t>(devLogicId_), devPhyId));
 
-    const RaInfo info{NetworkMode::NETWORK_OFFLINE, devPhyId};
-    // struct CustomChannelInfoIn  inBuff{};
-    // struct CustomChannelInfoOut outBuff{};
     CustomChannelInfoIn  inBuff{};
     CustomChannelInfoOut outBuff{};
 
@@ -754,14 +753,13 @@ HcclResult CcuKernelMgr::LoadInstruction(const CcuRep::CcuInstrInfo &instrInfo, 
     tmp.insinfo.resourceAddr = reinterpret_cast<uint64_t>(instructionLoadDevMem_);
     (void)memcpy_s(inBuff.data.dataInfo.dataArray, sizeof(CcuDataTypeUnion), &tmp, sizeof(CcuDataTypeUnion));
 
-    auto ret = RaCustomChannel(info,
-        reinterpret_cast<CustomChanInfoIn *>(&inBuff),
-        reinterpret_cast<CustomChanInfoOut *>(&outBuff));
-    if (ret != 0) {
+    auto ret = HccpRaTlvCcuCustomChannel(devLogicId_,
+        static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
+    if (ret != HCCL_SUCCESS) {
         HCCL_ERROR("[CcuResSpecifications][%s] failed to call ccu driver, "
-            "devPhyId[%u] dieId[%d] op[%s].", __func__, devPhyId, dieId,
-            "SET_INSTRUCTION");
-        return HcclResult::HCCL_E_NETWORK;
+            "devLogicId[%d] devPhyId[%u] dieId[%d] op[%s] ret[%d].", __func__, devLogicId_, devPhyId, dieId,
+            "SET_INSTRUCTION", ret);
+        return ret;
     }
 
     return HcclResult::HCCL_SUCCESS;

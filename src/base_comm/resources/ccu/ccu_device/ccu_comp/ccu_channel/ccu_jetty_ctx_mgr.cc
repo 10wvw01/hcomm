@@ -16,6 +16,8 @@
 #include "ccu_wqebb_mgr_v1.h"
 #include "ccu_wqebb_mgr_v2.h"
 
+#include "hcomm_adapter_hccp.h"
+
 namespace hcomm {
 
 CcuJettyCtxMgr::CcuJettyCtxMgr(const int32_t devLogicId, const uint8_t dieId, const uint32_t devPhyId)
@@ -109,11 +111,10 @@ void DumpJettyCtxData(const LocalJettyCtxData &tmp)
         tmp.startWqeBasicBlockIdxLow, tmp.startWqeBasicBlockIdxHigh, tmp.doorbellSendState);
 }
 
-HcclResult ConfigJettyCtxData(const uint8_t dieId, const uint32_t devPhyId,
+HcclResult ConfigJettyCtxData(const int32_t devLogicId, const uint8_t dieId, const uint32_t devPhyId,
     const uint16_t startJettyCtxId, std::vector<LocalJettyCtxData>& jettyCtxData)
 {
     const uint32_t jettyNum = jettyCtxData.size(); // 分配与配置前校验已保证不为0
-    const RaInfo info{NetworkMode::NETWORK_OFFLINE, devPhyId};
     CustomChannelInfoIn  inBuff{};
     CustomChannelInfoOut outBuff{};
 
@@ -138,14 +139,13 @@ HcclResult ConfigJettyCtxData(const uint8_t dieId, const uint32_t devPhyId,
             &jettyCtxData[i], sizeof(struct LocalJettyCtxData));
     }
 
-    auto ret = RaCustomChannel(info,
-        reinterpret_cast<CustomChanInfoIn *>(&inBuff),
-        reinterpret_cast<CustomChanInfoOut *>(&outBuff));
-    if (ret != 0) {
+    auto ret = HccpRaTlvCcuCustomChannel(devLogicId,
+        static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
+    if (ret != HCCL_SUCCESS) {
         HCCL_ERROR("[CcuResSpecifications][%s] failed to call ccu driver, "
-            "devPhyId[%u] dieId[%d] op[%s].", __func__, devPhyId, dieId,
-            "SET_JETTY_CTX");
-        return HcclResult::HCCL_E_NETWORK;
+            "devLogicId[%d] devPhyId[%u] dieId[%d] op[%s] ret[%d].", __func__, devLogicId, devPhyId, dieId,
+            "SET_JETTY_CTX", ret);
+        return ret;
     }
 
     return HcclResult::HCCL_SUCCESS;

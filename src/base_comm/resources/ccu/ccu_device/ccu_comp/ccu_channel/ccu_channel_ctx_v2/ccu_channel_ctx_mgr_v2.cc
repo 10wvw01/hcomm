@@ -183,10 +183,9 @@ static void DumpChannelDataV2(struct ChannelDataV2 &tmp)
         tmp.vtpLow, tmp.vtpHigh, tmp.ioDieId);
 }
 
-static HcclResult ConfigChannelDataV2(const uint32_t devPhyId, const uint8_t dieId,
-    const uint32_t channelId, ChannelDataV2 &channelData)
+static HcclResult ConfigChannelCtxDataV2(int32_t devLogicId, const uint32_t devPhyId,
+    const uint8_t dieId, const uint32_t channelId, ChannelDataV2 &channelData)
 {
-    const RaInfo                info {NetworkMode::NETWORK_OFFLINE, devPhyId};
     CustomChannelInfoIn  inBuff{};
     CustomChannelInfoOut outBuff{};
 
@@ -204,13 +203,14 @@ static HcclResult ConfigChannelDataV2(const uint32_t devPhyId, const uint8_t die
 
     (void)memcpy_s(inBuff.data.dataInfo.dataArray, sizeof(struct ChannelDataV2), &channelData,
                    sizeof(struct ChannelDataV2));
-    int ret = RaCustomChannel(info,
-        reinterpret_cast<CustomChanInfoIn *>(&inBuff),
-        reinterpret_cast<CustomChanInfoOut *>(&outBuff));
+
+    auto ret = HccpRaTlvCcuCustomChannel(devLogicId,
+        static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
     if (ret != 0) {
-        HCCL_WARNING("[ConfigChannelDataV2][%s] failed to call ccu driver, "
-            "devPhyId[%u]]  op[%s].", __func__, devPhyId, "SET_CHANNEL");
-        return HcclResult::HCCL_E_UNAVAIL;
+        HCCL_ERROR("[CcuChannelCtxMgr][%s] failed to call ccu driver, "
+            "devLogicId[%d] devPhyId[%u]  op[%s].", __func__,
+            devLogicId, devPhyId, "SET_CHANNEL");
+        return HcclResult::HCCL_E_NETWORK;
     }
     return HcclResult::HCCL_SUCCESS;
 }
@@ -234,7 +234,7 @@ HcclResult CcuChannelCtxMgrV2::Config(const ChannelCfg &channelCfg)
         ret);
 
     ChannelDataV2 data = BuildChannelDataV2(channelCfg, dieId_);
-    CHK_RET(ConfigChannelDataV2(devPhyId_, dieId_, channelId, data));
+    CHK_RET(ConfigChannelCtxDataV2(devLogicId_, devPhyId_, dieId_, channelId, data));
     return HcclResult::HCCL_SUCCESS;
 }
 
@@ -257,7 +257,7 @@ HcclResult CcuChannelCtxMgrV2::Release(const uint32_t channelId)
     channelResInfos_[channelId] = ChannelResInfo{};
     // V2 验证阶段未启用动态channel，保持重置Channel配置表，避免错误复用
     ChannelDataV2 data = {};
-    CHK_RET(ConfigChannelDataV2(devPhyId_, dieId_, channelId, data));
+    CHK_RET(ConfigChannelCtxDataV2(devLogicId_, devPhyId_, dieId_, channelId, data));
     return HcclResult::HCCL_SUCCESS;
 }
 

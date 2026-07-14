@@ -64,7 +64,7 @@ using TargetJettyHandle = void *;
 using JfcHandle         = void *;
 using TokenIdHandle     = void *;
 
-MAKE_ENUM(HrtTransportMode, RM, RC);
+MAKE_ENUM(HrtTransportMode, RM);
 // STANDARD: URMA标准CreateJetty
 // HOST_OFFLOAD: HOST侧展开下沉算子，需要指定sqeBbNum
 // HOST_OPBASE: Host展开单算子，需要指定sqeBbNum,
@@ -172,7 +172,11 @@ HcclResult HccpUbTpImportJettyAsync(const CtxHandle ctxHandle,
     const HccpUbJettyImportedInParam &in, std::vector<char> &out,
     void *&remQpHandle, RequestHandle &reqHandle);
 
-HcclResult HccpRaCustomChannel(HrtNetworkMode mode, uint32_t phyId, void *customIn, void *customOut);
+// 当前tlv handle通过设备逻辑id获取，后续需要整改成物理id
+HcclResult HccpRaTlvCcuCustomChannel(int32_t devLogicId, void *customIn, void *customOut);
+
+HcclResult HccpRaTlvRequestForCustomChannel(void *tlvHandle, unsigned int msgType, void *customIn, void *customOut);
+
 HcclResult HccpRaGetDevBaseAttr(void *ctxHandle, struct DevBaseAttr *attr);
 
 constexpr u32 GET_UBOE_FLAG_ENABLE_OPCODE = 57;
