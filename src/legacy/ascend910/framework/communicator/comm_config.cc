@@ -232,6 +232,11 @@ HcclResult CommConfig::SetConfigByVersion(const CommConfigHandle &config)
         // 版本大于等于11，支持使用用户传入的ccl buffer
         CHK_RET(SetConfigHcclUserCclBuffer(config));
     }
+
+    if (config.info.version >= CommConfigVersion::COMM_CONFIG_VERSION_ELEVEN) {
+        // 版本大于等于11，支持使用用户传入的ccl buffer
+        CHK_RET(SetConfigHcclUserCclBuffer(config));
+    }
     HCCL_INFO("NSLBDP-VERSION config.info.version = [%u] .", config.info.version);
     return HCCL_SUCCESS;
 }
@@ -276,9 +281,9 @@ HcclResult CommConfig::SetConfigHcclUserCclBuffer(const CommConfigHandle &config
             "EI0003",
             std::vector<std::string>({"ccl_op", "value", "parameter", "expect"}),
             std::vector<std::string>({"HcclCommInitRootInfoConfig",
-                std::to_string(config.hcclUserCclBufferPtr),
+                "nullptr",
                 "hcclUserCclBufferPtr",
-                "should not be nullptr"}));
+                "non-null pointer"}));
         HCCL_ERROR("[%s][%s] The configuration of hcclUserCclBufferPtr is nullptr",
             LOG_KEYWORDS_TASK_EXEC.c_str(),
             LOG_KEYWORDS_INVALID_ARGUMENT.c_str());
@@ -836,6 +841,16 @@ u32 CommConfig::GetConfigHcclQos() const
 u64 CommConfig::GetConfigSymmetricMemoryStride() const
 {
     return symmetricMemoryStride_;
+}
+
+u64 CommConfig::GetConfigHcclUserCclBufferSize() const
+{
+    return hcclUserCclBufferSize_;
+}
+
+void *CommConfig::GetConfigHcclUserCclBufferPtr() const
+{
+    return hcclUserCclBufferPtr_;
 }
 
 u64 CommConfig::GetConfigHcclUserCclBufferSize() const
