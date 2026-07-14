@@ -153,13 +153,28 @@ ChannelStatus AicpuTsUbgChannel::GetStatus()
 
 HcclResult AicpuTsUbgChannel::Clean()
 {
-    // 释放连接（DevUbUbgConnection析构会ReleaseTp + UnimportJetty + DestroyJetty）
-    connections_.clear();
     commonRes_.connVec.clear();
+    connections_.clear();
 
-    // 清理远端交换资源（rmtBufferVec_/cacheValid_ 等与 GetRemoteMems 并发，需加锁）
     rmtNotifyVec_.clear();
     locBufferVec_.clear();
+
+    // 清理本端 notify/buffer UB注册（ECC 可能影响地址映射和 key）
+    localNotifies_.clear();
+    commonRes_.notifyVec.clear();
+    localRmaBuffers_.clear();
+    commonRes_.bufferVec.clear();
+    bufferVecTemp_.clear();
+
+    recvData_.clear();
+    recvFinishMsg_.clear();
+    sendData_.clear();
+    sendFinishMsg_.clear();
+
+    bufferNum_ = 0;
+    connNum_ = 0;
+    recvDataSize_ = 0;
+
     {
         std::lock_guard<std::mutex> lock(remoteMemsMutex_);
         rmtBufferVec_.clear();
@@ -169,25 +184,6 @@ HcclResult AicpuTsUbgChannel::Clean()
         memInfoPointers_.clear();
     }
 
-    // 清理本端 notify UB注册（ECC 可能影响地址映射和 key）
-    localNotifies_.clear();
-    commonRes_.notifyVec.clear();
-
-    // 清理本端 buffer UB注册（ECC 可能影响 HBM 物理页和 key）
-    localRmaBuffers_.clear();
-    commonRes_.bufferVec.clear();
-    bufferVecTemp_.clear();
-
-    // 清理交换数据
-    sendData_.clear();
-    recvData_.clear();
-    sendFinishMsg_.clear();
-    recvFinishMsg_.clear();
-    recvDataSize_ = 0;
-    bufferNum_ = 0;
-    connNum_ = 0;
-
-    // 重置状态机
     channelStatus = ChannelStatus::INIT;
     ubgStatus = UbgStatus::INIT;
 
