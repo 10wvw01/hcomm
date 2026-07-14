@@ -45,109 +45,146 @@ using namespace hccl;
  */
 
 constexpr uint32_t HCCL_CHANNEL_VERSION_ONE = 1;
-constexpr uint32_t MULTIPLE = 4;               // 用于A5判断TC是否为4的倍数
-constexpr uint32_t TC_MAX = 255;               // TC的最大值（不区分芯片类型）
-constexpr uint32_t RETRY_INTERVAL_MIN = 5u;    // retryInterval范围的最小值（不区分芯片类型）
-constexpr uint32_t A5_RETRY_INTERVAL_MAX = 24u;// A5的retryInterval范围的最大值
-constexpr uint32_t RETRY_CNT_MIN = 1u;         // retryCnt范围的最小值（不区分芯片类型）
-constexpr uint32_t RETRY_CNT_MAX = 7u;         // retryCnt范围的最大值（不区分芯片类型）
-constexpr uint32_t SL_MAX = 7u;                // sl范围的最大值，sl即serviceLevel（不区分芯片类型）
-constexpr uint32_t TC_DEFAULT = 0xFFFFFFFFu;   // TC的默认值（不区分芯片类型）
-constexpr uint32_t SL_DEFAULT = 0xFFFFFFFFu;   // SL的默认值（不区分芯片类型）
+constexpr uint32_t MULTIPLE = 4;                // 用于A5判断TC是否为4的倍数
+constexpr uint32_t TC_MAX = 255;                // TC的最大值（不区分芯片类型）
+constexpr uint32_t RETRY_INTERVAL_MIN = 5u;     // retryInterval范围的最小值（不区分芯片类型）
+constexpr uint32_t A5_RETRY_INTERVAL_MAX = 24u; // A5的retryInterval范围的最大值
+constexpr uint32_t RETRY_CNT_MIN = 1u;          // retryCnt范围的最小值（不区分芯片类型）
+constexpr uint32_t RETRY_CNT_MAX = 7u;          // retryCnt范围的最大值（不区分芯片类型）
+constexpr uint32_t SL_MAX = 7u;                 // sl范围的最大值，sl即serviceLevel（不区分芯片类型）
+constexpr uint32_t TC_DEFAULT = 0xFFFFFFFFu;    // TC的默认值（不区分芯片类型）
+constexpr uint32_t SL_DEFAULT = 0xFFFFFFFFu;    // SL的默认值（不区分芯片类型）
 
-static void FillChannelDescFinal(hccl::CommConfig commConfig, const HcclChannelDesc &channelDesc, HcclChannelDesc &channelDescFinal, bool isCommunicatorV2)
+static void FillChannelDescFinal(
+    hccl::CommConfig commConfig, const HcclChannelDesc& channelDesc, HcclChannelDesc& channelDescFinal,
+    bool isCommunicatorV2)
 {
     if (isCommunicatorV2) { // A5
         auto& rdmaConfig = Hccl::EnvConfig::GetInstance().GetRdmaConfig();
-        channelDescFinal.roceAttr.retryCnt = (channelDesc.roceAttr.retryCnt == INVALID_UINT) ? rdmaConfig.GetRdmaRetryCnt() : channelDesc.roceAttr.retryCnt;
-        channelDescFinal.roceAttr.retryInterval = (channelDesc.roceAttr.retryInterval == INVALID_UINT) ? rdmaConfig.GetRdmaTimeOut() : channelDesc.roceAttr.retryInterval;
-        channelDescFinal.roceAttr.tc = (commConfig.GetConfigTrafficClass() == INVALID_UINT) ? rdmaConfig.GetRdmaTrafficClass() : commConfig.GetConfigTrafficClass();
-        channelDescFinal.roceAttr.sl = (commConfig.GetConfigServiceLevel() == INVALID_UINT) ? rdmaConfig.GetRdmaServerLevel() : commConfig.GetConfigServiceLevel();
-        channelDescFinal.roceAttr.queueNum = (channelDesc.roceAttr.queueNum == INVALID_UINT) ? rdmaConfig.GetRdmaQueueNum() : channelDesc.roceAttr.queueNum;
+        channelDescFinal.roceAttr.retryCnt = (channelDesc.roceAttr.retryCnt == INVALID_UINT) ?
+                                                 rdmaConfig.GetRdmaRetryCnt() :
+                                                 channelDesc.roceAttr.retryCnt;
+        channelDescFinal.roceAttr.retryInterval = (channelDesc.roceAttr.retryInterval == INVALID_UINT) ?
+                                                      rdmaConfig.GetRdmaTimeOut() :
+                                                      channelDesc.roceAttr.retryInterval;
+        channelDescFinal.roceAttr.tc = (commConfig.GetConfigTrafficClass() == INVALID_UINT) ?
+                                           rdmaConfig.GetRdmaTrafficClass() :
+                                           commConfig.GetConfigTrafficClass();
+        channelDescFinal.roceAttr.sl = (commConfig.GetConfigServiceLevel() == INVALID_UINT) ?
+                                           rdmaConfig.GetRdmaServerLevel() :
+                                           commConfig.GetConfigServiceLevel();
+        channelDescFinal.roceAttr.queueNum = (channelDesc.roceAttr.queueNum == INVALID_UINT) ?
+                                                 rdmaConfig.GetRdmaQueueNum() :
+                                                 channelDesc.roceAttr.queueNum;
     } else {
-        channelDescFinal.roceAttr.retryCnt = (channelDesc.roceAttr.retryCnt == INVALID_UINT) ? EnvConfig::GetExternalInputRdmaRetryCnt() : channelDesc.roceAttr.retryCnt;
-        channelDescFinal.roceAttr.retryInterval = (channelDesc.roceAttr.retryInterval == INVALID_UINT) ? EnvConfig::GetExternalInputRdmaTimeOut() : channelDesc.roceAttr.retryInterval;
-        channelDescFinal.roceAttr.tc = (channelDesc.roceAttr.tc == 0xFF) ? EnvConfig::GetExternalInputRdmaTrafficClass() : channelDesc.roceAttr.tc;
-        channelDescFinal.roceAttr.sl = (channelDesc.roceAttr.sl == 0xFF) ? EnvConfig::GetExternalInputRdmaServerLevel() : channelDesc.roceAttr.sl;
-        channelDescFinal.roceAttr.queueNum = (channelDesc.roceAttr.queueNum == INVALID_UINT) ? GetExternalInputQpsPerConnection() : channelDesc.roceAttr.queueNum;
+        channelDescFinal.roceAttr.retryCnt = (channelDesc.roceAttr.retryCnt == INVALID_UINT) ?
+                                                 EnvConfig::GetExternalInputRdmaRetryCnt() :
+                                                 channelDesc.roceAttr.retryCnt;
+        channelDescFinal.roceAttr.retryInterval = (channelDesc.roceAttr.retryInterval == INVALID_UINT) ?
+                                                      EnvConfig::GetExternalInputRdmaTimeOut() :
+                                                      channelDesc.roceAttr.retryInterval;
+        channelDescFinal.roceAttr.tc = (channelDesc.roceAttr.tc == 0xFF) ?
+                                           EnvConfig::GetExternalInputRdmaTrafficClass() :
+                                           channelDesc.roceAttr.tc;
+        channelDescFinal.roceAttr.sl = (channelDesc.roceAttr.sl == 0xFF) ?
+                                           EnvConfig::GetExternalInputRdmaServerLevel() :
+                                           channelDesc.roceAttr.sl;
+        channelDescFinal.roceAttr.queueNum = (channelDesc.roceAttr.queueNum == INVALID_UINT) ?
+                                                 GetExternalInputQpsPerConnection() :
+                                                 channelDesc.roceAttr.queueNum;
     }
 }
 
-static HcclResult CheckA5Config(hccl::CommConfig commConfig, const HcclChannelDesc &channelDesc)
+static HcclResult CheckA5Config(hccl::CommConfig commConfig, const HcclChannelDesc& channelDesc)
 {
     u32 tc = commConfig.GetConfigTrafficClass();
-    CHK_PRT_RET((tc != TC_DEFAULT) && (tc > TC_MAX || (tc % MULTIPLE != 0)),
-        HCCL_ERROR("[ProcessRoceChannelDesc]errNo[0x%016llx] invalid hcclRdmaTrafficClass[%u], must be 0xFFFFFFFF or in [0,255] and a multiple of 4",
+    CHK_PRT_RET(
+        (tc != TC_DEFAULT) && (tc > TC_MAX || (tc % MULTIPLE != 0)),
+        HCCL_ERROR(
+            "[ProcessRoceChannelDesc]errNo[0x%016llx] invalid hcclRdmaTrafficClass[%u], must be 0xFFFFFFFF or in "
+            "[0,255] and a multiple of 4",
             HCCL_ERROR_CODE(HCCL_E_PARA), tc),
         HCCL_E_PARA);
 
     u32 sl = commConfig.GetConfigServiceLevel();
-    CHK_PRT_RET((sl != SL_DEFAULT) && (sl > SL_MAX),
-        HCCL_ERROR("[ProcessRoceChannelDesc]errNo[0x%016llx] invalid hcclRdmaServiceLevel[%u], must be 0xFFFFFFFF or in [0,7]",
+    CHK_PRT_RET(
+        (sl != SL_DEFAULT) && (sl > SL_MAX),
+        HCCL_ERROR(
+            "[ProcessRoceChannelDesc]errNo[0x%016llx] invalid hcclRdmaServiceLevel[%u], must be 0xFFFFFFFF or in [0,7]",
             HCCL_ERROR_CODE(HCCL_E_PARA), sl),
         HCCL_E_PARA);
 
     u32 retryInterval = channelDesc.roceAttr.retryInterval;
-    CHK_PRT_RET((retryInterval != INVALID_UINT) && (retryInterval < RETRY_INTERVAL_MIN || retryInterval > A5_RETRY_INTERVAL_MAX),
-        HCCL_ERROR("[ProcessRoceChannelDesc]errNo[0x%016llx] invalid hcclRdmaRetryInterval[%u], must be 0xFFFFFFFF or in [5,24]",
-        HCCL_ERROR_CODE(HCCL_E_PARA), retryInterval),
+    CHK_PRT_RET(
+        (retryInterval != INVALID_UINT)
+            && (retryInterval < RETRY_INTERVAL_MIN || retryInterval > A5_RETRY_INTERVAL_MAX),
+        HCCL_ERROR(
+            "[ProcessRoceChannelDesc]errNo[0x%016llx] invalid hcclRdmaRetryInterval[%u], must be 0xFFFFFFFF or in "
+            "[5,24]",
+            HCCL_ERROR_CODE(HCCL_E_PARA), retryInterval),
         HCCL_E_PARA);
 
     u32 retryCnt = channelDesc.roceAttr.retryCnt;
-    CHK_PRT_RET((retryCnt != INVALID_UINT) && (retryCnt < RETRY_CNT_MIN || retryCnt > RETRY_CNT_MAX),
-        HCCL_ERROR("[ProcessRoceChannelDesc]errNo[0x%016llx] invalid hcclRdmaRetryCnt[%u], must be 0xFFFFFFFF or in [1,7]",
-        HCCL_ERROR_CODE(HCCL_E_PARA), retryCnt),
+    CHK_PRT_RET(
+        (retryCnt != INVALID_UINT) && (retryCnt < RETRY_CNT_MIN || retryCnt > RETRY_CNT_MAX),
+        HCCL_ERROR(
+            "[ProcessRoceChannelDesc]errNo[0x%016llx] invalid hcclRdmaRetryCnt[%u], must be 0xFFFFFFFF or in [1,7]",
+            HCCL_ERROR_CODE(HCCL_E_PARA), retryCnt),
         HCCL_E_PARA);
     return HCCL_SUCCESS;
 }
 
-HcclResult ProcessRoceChannelDesc(const HcclChannelDesc &channelDesc, HcclChannelDesc &channelDescFinal, hccl::hcclComm *hcclComm)
+HcclResult
+ProcessRoceChannelDesc(const HcclChannelDesc& channelDesc, HcclChannelDesc& channelDescFinal, hccl::hcclComm* hcclComm)
 {
     bool isCommunicatorV2 = hcclComm->IsCommunicatorV2();
     hccl::CommConfig commConfig{}; // A5使用
-    if (isCommunicatorV2) { // A5
+    if (isCommunicatorV2) {        // A5
         hccl::CollComm* collComm = hcclComm->GetCollComm();
         CHK_PTR_NULL(collComm);
         commConfig = collComm->GetCommConfig();
         CHK_RET(CheckA5Config(commConfig, channelDesc));
     }
     FillChannelDescFinal(commConfig, channelDesc, channelDescFinal, isCommunicatorV2);
-    HCCL_INFO("[%s]queueNum[%u], retryCnt[%u], retryInterval[%u], tc[%u], sl[%u]", __func__,
+    HCCL_INFO(
+        "[%s]queueNum[%u], retryCnt[%u], retryInterval[%u], tc[%u], sl[%u]", __func__,
         channelDescFinal.roceAttr.queueNum, channelDescFinal.roceAttr.retryCnt, channelDescFinal.roceAttr.retryInterval,
         channelDescFinal.roceAttr.tc, channelDescFinal.roceAttr.sl);
     return HCCL_SUCCESS;
 }
 
-HcclResult ProcessUbChannelDesc(const HcclChannelDesc &channelDesc, const HcclChannelDesc &channelDescFinal,
-    const hccl::hcclComm *hcclComm)
+HcclResult ProcessUbChannelDesc(
+    const HcclChannelDesc& channelDesc, const HcclChannelDesc& channelDescFinal, const hccl::hcclComm* hcclComm)
 {
     (void)channelDescFinal;
     (void)hcclComm;
 
-    if (channelDesc.channelProtocol != COMM_PROTOCOL_UBC_CTP &&
-        channelDesc.channelProtocol != COMM_PROTOCOL_UBC_TP &&
-        channelDesc.channelProtocol != COMM_PROTOCOL_UBOE &&
-        channelDesc.channelProtocol != COMM_PROTOCOL_UBG) {
-        HCCL_ERROR("[%s] unexpected channelProtocol[%d], expect UBC_CTP/UBC_TP/UBOE/UBG", __func__,
+    if (channelDesc.channelProtocol != COMM_PROTOCOL_UBC_CTP && channelDesc.channelProtocol != COMM_PROTOCOL_UBC_TP
+        && channelDesc.channelProtocol != COMM_PROTOCOL_UBOE && channelDesc.channelProtocol != COMM_PROTOCOL_UBG) {
+        HCCL_ERROR(
+            "[%s] unexpected channelProtocol[%d], expect UBC_CTP/UBC_TP/UBOE/UBG", __func__,
             static_cast<int>(channelDesc.channelProtocol));
         return HCCL_E_PARA;
     }
-    HCCL_INFO("[%s] channelProtocol[%d] ub comm-domain qos applied in HcommChannelDesc::qos when converting (HcclChannelDesc has no qos field)",
+    HCCL_INFO(
+        "[%s] channelProtocol[%d] ub comm-domain qos applied in HcommChannelDesc::qos when converting (HcclChannelDesc "
+        "has no qos field)",
         __func__, static_cast<int>(channelDesc.channelProtocol));
     return HCCL_SUCCESS;
 }
 
-HcclResult ProcessHcclChannelDesc(const HcclChannelDesc &channelDesc, HcclChannelDesc &channelDescFinal, hccl::hcclComm *hcclComm)
+HcclResult
+ProcessHcclChannelDesc(const HcclChannelDesc& channelDesc, HcclChannelDesc& channelDescFinal, hccl::hcclComm* hcclComm)
 {
     channelDescFinal.remoteRank = channelDesc.remoteRank;
-    channelDescFinal.channelProtocol   = channelDesc.channelProtocol;
-    channelDescFinal.localEndpoint  = channelDesc.localEndpoint;
-    channelDescFinal.remoteEndpoint  = channelDesc.remoteEndpoint;
-    channelDescFinal.notifyNum  = channelDesc.notifyNum;
-    channelDescFinal.memHandles  = channelDesc.memHandles;
-    channelDescFinal.memHandleNum  = channelDesc.memHandleNum;
+    channelDescFinal.channelProtocol = channelDesc.channelProtocol;
+    channelDescFinal.localEndpoint = channelDesc.localEndpoint;
+    channelDescFinal.remoteEndpoint = channelDesc.remoteEndpoint;
+    channelDescFinal.notifyNum = channelDesc.notifyNum;
+    channelDescFinal.memHandles = channelDesc.memHandles;
+    channelDescFinal.memHandleNum = channelDesc.memHandleNum;
 
-     // 根据协议类型拷贝union中的相应成员
+    // 根据协议类型拷贝union中的相应成员
     switch (channelDesc.channelProtocol) {
         case COMM_PROTOCOL_HCCS:
         case COMM_PROTOCOL_HCCS_ONLY:
@@ -165,97 +202,116 @@ HcclResult ProcessHcclChannelDesc(const HcclChannelDesc &channelDesc, HcclChanne
         default: {
             auto ProtocolToString = [](const CommProtocol proto) -> const char* {
                 switch (proto) {
-                    case COMM_PROTOCOL_HCCS:    return "COMM_PROTOCOL_HCCS";
-                    case COMM_PROTOCOL_PCIE:    return "COMM_PROTOCOL_PCIE";
-                    case COMM_PROTOCOL_SIO:     return "COMM_PROTOCOL_SIO";
-                    case COMM_PROTOCOL_UBC_CTP: return "COMM_PROTOCOL_UBC_CTP";
-                    case COMM_PROTOCOL_UB_MEM:  return "COMM_PROTOCOL_UB_MEM";
-                    case COMM_PROTOCOL_ROCE:    return "COMM_PROTOCOL_ROCE";
-                    case COMM_PROTOCOL_UBC_TP:  return "COMM_PROTOCOL_UBC_TP";
-                    case COMM_PROTOCOL_UBOE:    return "COMM_PROTOCOL_UBOE";
-                    case COMM_PROTOCOL_UBG:     return "COMM_PROTOCOL_UBG";
-                    case COMM_PROTOCOL_HCCS_ONLY:   return "COMM_PROTOCOL_HCCS_ONLY";
-                    default:                    return "UNKNOWN_PROTOCOL";
+                    case COMM_PROTOCOL_HCCS:
+                        return "COMM_PROTOCOL_HCCS";
+                    case COMM_PROTOCOL_PCIE:
+                        return "COMM_PROTOCOL_PCIE";
+                    case COMM_PROTOCOL_SIO:
+                        return "COMM_PROTOCOL_SIO";
+                    case COMM_PROTOCOL_UBC_CTP:
+                        return "COMM_PROTOCOL_UBC_CTP";
+                    case COMM_PROTOCOL_UB_MEM:
+                        return "COMM_PROTOCOL_UB_MEM";
+                    case COMM_PROTOCOL_ROCE:
+                        return "COMM_PROTOCOL_ROCE";
+                    case COMM_PROTOCOL_UBC_TP:
+                        return "COMM_PROTOCOL_UBC_TP";
+                    case COMM_PROTOCOL_UBOE:
+                        return "COMM_PROTOCOL_UBOE";
+                    case COMM_PROTOCOL_UBG:
+                        return "COMM_PROTOCOL_UBG";
+                    case COMM_PROTOCOL_HCCS_ONLY:
+                        return "COMM_PROTOCOL_HCCS_ONLY";
+                    default:
+                        return "UNKNOWN_PROTOCOL";
                 }
             };
-            HCCL_ERROR("[%s] Unsupported protocol[%s] found in HcclChannelDesc.",
-                       __func__, ProtocolToString(channelDesc.channelProtocol));
+            HCCL_ERROR(
+                "[%s] Unsupported protocol[%s] found in HcclChannelDesc.", __func__,
+                ProtocolToString(channelDesc.channelProtocol));
             return HCCL_E_PARA;
         }
     }
     return HCCL_SUCCESS;
 }
 
-HcclResult ProcessHcclResPackReq(const HcclChannelDesc &channelDesc, HcclChannelDesc &channelDescFinal, hccl::hcclComm *hcclComm)
+HcclResult
+ProcessHcclResPackReq(const HcclChannelDesc& channelDesc, HcclChannelDesc& channelDescFinal, hccl::hcclComm* hcclComm)
 {
     if (channelDesc.header.size < channelDescFinal.header.size) {
         // 需要前向兼容HcclChannelDesc，末尾部分字段不支持处理
     } else if (channelDesc.header.size > channelDescFinal.header.size) {
         // 需要后向向兼容HcclChannelDesc，末尾部分字段会被忽略
     }
- 
+
     if (channelDesc.header.magicWord != channelDescFinal.header.magicWord) {
-        HCCL_ERROR("[%s]channelDescFinal.header.magicWord[%u] not equal to channelDesc.header.magicWord[%u]",
-            __func__, channelDescFinal.header.magicWord, channelDesc.header.magicWord);
+        HCCL_ERROR(
+            "[%s]channelDescFinal.header.magicWord[%u] not equal to channelDesc.header.magicWord[%u]", __func__,
+            channelDescFinal.header.magicWord, channelDesc.header.magicWord);
         return HCCL_E_PARA;
     }
- 
-    uint32_t copySize = (channelDescFinal.header.size < channelDesc.header.size ?
-        channelDescFinal.header.size : channelDesc.header.size) - sizeof(CommAbiHeader);
-    CHK_SAFETY_FUNC_RET(memcpy_s(reinterpret_cast<uint8_t *>(&channelDescFinal) + sizeof(CommAbiHeader), copySize,
-        reinterpret_cast<const uint8_t *>(&channelDesc) + sizeof(CommAbiHeader), copySize));
- 
+
+    uint32_t copySize = (channelDescFinal.header.size < channelDesc.header.size ? channelDescFinal.header.size :
+                                                                                  channelDesc.header.size)
+                        - sizeof(CommAbiHeader);
+    CHK_SAFETY_FUNC_RET(memcpy_s(
+        reinterpret_cast<uint8_t*>(&channelDescFinal) + sizeof(CommAbiHeader), copySize,
+        reinterpret_cast<const uint8_t*>(&channelDesc) + sizeof(CommAbiHeader), copySize));
+
     if (channelDesc.header.version >= HCCL_CHANNEL_VERSION_ONE) {
         CHK_RET(ProcessHcclChannelDesc(channelDesc, channelDescFinal, hcclComm));
     }
- 
+
     if (channelDesc.header.version > HCCL_CHANNEL_VERSION) {
         // 传入的版本高于当前版本，警告不支持的配置项将被忽略
-        HCCL_WARNING("The version of provided [%u] is higher than the current version[%u], "
+        HCCL_WARNING(
+            "The version of provided [%u] is higher than the current version[%u], "
             "unsupported configuration will be ignored.",
             channelDesc.header.version, HCCL_CHANNEL_VERSION);
     } else if (channelDesc.header.version < HCCL_CHANNEL_VERSION) {
         // 传入的版本低于当前版本，警告高版本支持的配置项将被忽略
-        HCCL_WARNING("The version of provided [%u] is lower than the current version[%u], "
+        HCCL_WARNING(
+            "The version of provided [%u] is lower than the current version[%u], "
             "configurations supported by later versions will be ignored.",
             channelDesc.header.version, HCCL_CHANNEL_VERSION);
     }
- 
+
     // 如果扩展到version=2后
     // 1) 在底层为新的结构体和版本（version为2）上，会正常执行下面的判断处理逻辑；
     // 2) 在底层为旧的结构体和版本（version为1）上，下面的逻辑没有，version的2 > 1的部分会被忽略掉；
     if (channelDesc.header.version >= 2) {
     }
- 
+
     return HCCL_SUCCESS;
 }
 
-static HcclResult BuildAivDeviceChannelEntity(const HcclChannelDesc &channelDesc, ChannelHandle hostChannel,
-    ChannelHandle &deviceChannel)
+static HcclResult
+BuildAivDeviceChannelEntity(const HcclChannelDesc& channelDesc, ChannelHandle hostChannel, ChannelHandle& deviceChannel)
 {
-    void *channel = nullptr;
+    void* channel = nullptr;
     CHK_RET(hcomm::ChannelProcess::ChannelGet(hostChannel, &channel));
-    hcomm::Channel *baseChannel = static_cast<hcomm::Channel *>(channel);
+    hcomm::Channel* baseChannel = static_cast<hcomm::Channel*>(channel);
     CHK_PTR_NULL(baseChannel);
 
     if (channelDesc.channelProtocol == COMM_PROTOCOL_ROCE) {
-        auto *aicpuTsRoceChannelV2 = dynamic_cast<hcomm::AicpuTsRoceChannelV2 *>(baseChannel);
+        auto* aicpuTsRoceChannelV2 = dynamic_cast<hcomm::AicpuTsRoceChannelV2*>(baseChannel);
         CHK_PTR_NULL(aicpuTsRoceChannelV2);
-        HCCL_INFO("[%s] build AIV direct device channel by AICPU+Host RoCE flow, protocol[%d], "
-            "hostHandle[0x%llx]", __func__, channelDesc.channelProtocol,
-            static_cast<unsigned long long>(hostChannel));
+        HCCL_INFO(
+            "[%s] build AIV direct device channel by AICPU+Host RoCE flow, protocol[%d], "
+            "hostHandle[0x%llx]",
+            __func__, channelDesc.channelProtocol, static_cast<unsigned long long>(hostChannel));
         CHK_RET(aicpuTsRoceChannelV2->BuildAndGetDevChannelEntity(&deviceChannel));
         return HCCL_SUCCESS;
     }
 
-    if (channelDesc.channelProtocol == COMM_PROTOCOL_UBC_CTP ||
-        channelDesc.channelProtocol == COMM_PROTOCOL_UBC_TP) {
-        auto *aivUrmaChannel = dynamic_cast<hcomm::AivUrmaChannel *>(baseChannel);
+    if (channelDesc.channelProtocol == COMM_PROTOCOL_UBC_CTP || channelDesc.channelProtocol == COMM_PROTOCOL_UBC_TP) {
+        auto* aivUrmaChannel = dynamic_cast<hcomm::AivUrmaChannel*>(baseChannel);
         CHK_PTR_NULL(aivUrmaChannel);
-        HCCL_INFO("[%s] build AIV direct device channel by AIV+URMA flow, protocol[%d], "
-            "hostHandle[0x%llx]", __func__, channelDesc.channelProtocol,
-            static_cast<unsigned long long>(hostChannel));
-        void *devChannelEntity = nullptr;
+        HCCL_INFO(
+            "[%s] build AIV direct device channel by AIV+URMA flow, protocol[%d], "
+            "hostHandle[0x%llx]",
+            __func__, channelDesc.channelProtocol, static_cast<unsigned long long>(hostChannel));
+        void* devChannelEntity = nullptr;
         CHK_RET(aivUrmaChannel->BuildChannelEntityToDevice(&devChannelEntity));
         CHK_PTR_NULL(devChannelEntity);
         deviceChannel = static_cast<ChannelHandle>(reinterpret_cast<uintptr_t>(devChannelEntity));
@@ -266,8 +322,8 @@ static HcclResult BuildAivDeviceChannelEntity(const HcclChannelDesc &channelDesc
     return HCCL_E_PARA;
 }
 
-static HcclResult ConvertAivChannelHandlesToDevicePtrs(CommEngine engine, const HcclChannelDesc *channelDescs,
-    uint32_t channelNum, ChannelHandle *channels)
+static HcclResult ConvertAivChannelHandlesToDevicePtrs(
+    CommEngine engine, const HcclChannelDesc* channelDescs, uint32_t channelNum, ChannelHandle* channels)
 {
     if (engine != COMM_ENGINE_AIV) {
         return HCCL_SUCCESS;
@@ -278,22 +334,25 @@ static HcclResult ConvertAivChannelHandlesToDevicePtrs(CommEngine engine, const 
     std::vector<ChannelHandle> mappedDeviceChannels;
     std::vector<ChannelHandle> mappedHostChannels;
     for (uint32_t idx = 0; idx < channelNum; ++idx) {
-        if (channelDescs[idx].channelProtocol != COMM_PROTOCOL_ROCE &&
-            channelDescs[idx].channelProtocol != COMM_PROTOCOL_UBC_CTP &&
-            channelDescs[idx].channelProtocol != COMM_PROTOCOL_UBC_TP) {
+        if (channelDescs[idx].channelProtocol != COMM_PROTOCOL_ROCE
+            && channelDescs[idx].channelProtocol != COMM_PROTOCOL_UBC_CTP
+            && channelDescs[idx].channelProtocol != COMM_PROTOCOL_UBC_TP) {
             continue;
         }
         CHK_RET(BuildAivDeviceChannelEntity(channelDescs[idx], hostChannels[idx], deviceChannels[idx]));
         mappedDeviceChannels.emplace_back(deviceChannels[idx]);
         mappedHostChannels.emplace_back(hostChannels[idx]);
-        HCCL_INFO("[%s] convert AIV channel success, idx[%u], protocol[%d], hostHandle[0x%llx], devEntity[0x%llx]",
-            __func__, idx, channelDescs[idx].channelProtocol, static_cast<unsigned long long>(hostChannels[idx]),
+        HCCL_INFO(
+            "[%s] convert AIV channel success, idx[%u], protocol[%d], hostHandle[0x%llx], devEntity[0x%llx]", __func__,
+            idx, channelDescs[idx].channelProtocol, static_cast<unsigned long long>(hostChannels[idx]),
             static_cast<unsigned long long>(deviceChannels[idx]));
     }
 
     if (!mappedDeviceChannels.empty()) {
-        CHK_RET(hcomm::ChannelProcess::RegisterChannelD2HMap(mappedDeviceChannels.data(), mappedHostChannels.data(),
-            static_cast<uint32_t>(mappedDeviceChannels.size())));
+        CHK_RET(
+            hcomm::ChannelProcess::RegisterChannelD2HMap(
+                mappedDeviceChannels.data(), mappedHostChannels.data(),
+                static_cast<uint32_t>(mappedDeviceChannels.size())));
     }
 
     for (uint32_t idx = 0; idx < channelNum; ++idx) {
@@ -304,12 +363,12 @@ static HcclResult ConvertAivChannelHandlesToDevicePtrs(CommEngine engine, const 
 static bool IsUbUrmaChannelProtocol(CommProtocol protocol)
 {
     return protocol == COMM_PROTOCOL_UBC_CTP || protocol == COMM_PROTOCOL_UBC_TP || protocol == COMM_PROTOCOL_UBOE
-        || protocol == COMM_PROTOCOL_UBG;
+           || protocol == COMM_PROTOCOL_UBG;
 }
 
-static bool HasUbUrmaChannel(const std::vector<HcclChannelDesc> &channelDescFinals)
+static bool HasUbUrmaChannel(const std::vector<HcclChannelDesc>& channelDescFinals)
 {
-    for (const HcclChannelDesc &channelDesc : channelDescFinals) {
+    for (const HcclChannelDesc& channelDesc : channelDescFinals) {
         if (IsUbUrmaChannelProtocol(channelDesc.channelProtocol)) {
             return true;
         }
@@ -317,7 +376,7 @@ static bool HasUbUrmaChannel(const std::vector<HcclChannelDesc> &channelDescFina
     return false;
 }
 
-static void AppendUniqueMemHandle(std::vector<HcclMemHandle> &mergedHandles, HcclMemHandle memHandle)
+static void AppendUniqueMemHandle(std::vector<HcclMemHandle>& mergedHandles, HcclMemHandle memHandle)
 {
     if (memHandle == nullptr) {
         return;
@@ -327,8 +386,9 @@ static void AppendUniqueMemHandle(std::vector<HcclMemHandle> &mergedHandles, Hcc
     }
 }
 
-static HcclResult MergeSymmetricMemHandles(HcclChannelDesc &channelDesc,
-    const std::vector<HcclMemHandle> &symmetricMemHandles, std::vector<HcclMemHandle> &mergedHandles)
+static HcclResult MergeSymmetricMemHandles(
+    HcclChannelDesc& channelDesc, const std::vector<HcclMemHandle>& symmetricMemHandles,
+    std::vector<HcclMemHandle>& mergedHandles)
 {
     if (!IsUbUrmaChannelProtocol(channelDesc.channelProtocol)) {
         return HCCL_SUCCESS;
@@ -342,18 +402,18 @@ static HcclResult MergeSymmetricMemHandles(HcclChannelDesc &channelDesc,
     for (HcclMemHandle memHandle : symmetricMemHandles) {
         AppendUniqueMemHandle(mergedHandles, memHandle);
     }
-    CHK_PRT_RET(mergedHandles.size() > static_cast<size_t>(std::numeric_limits<uint32_t>::max()),
-        HCCL_ERROR("[MergeSymmetricMemHandles] merged memHandleNum[%zu] exceeds uint32 max.",
-            mergedHandles.size()), HCCL_E_PARA);
+    CHK_PRT_RET(
+        mergedHandles.size() > static_cast<size_t>(std::numeric_limits<uint32_t>::max()),
+        HCCL_ERROR("[MergeSymmetricMemHandles] merged memHandleNum[%zu] exceeds uint32 max.", mergedHandles.size()),
+        HCCL_E_PARA);
     channelDesc.memHandles = mergedHandles.data();
     channelDesc.memHandleNum = static_cast<uint32_t>(mergedHandles.size());
     return HCCL_SUCCESS;
 }
 
-static HcclResult AppendSymmetricMemHandles(hccl::CollComm *collComm,
-    std::vector<HcclChannelDesc> &channelDescFinals,
-    std::vector<std::vector<HcclMemHandle>> &mergedMemHandles,
-    bool &hasSymmetricMemHandles)
+static HcclResult AppendSymmetricMemHandles(
+    hccl::CollComm* collComm, std::vector<HcclChannelDesc>& channelDescFinals,
+    std::vector<std::vector<HcclMemHandle>>& mergedMemHandles, bool& hasSymmetricMemHandles)
 {
     CHK_PTR_NULL(collComm);
     hasSymmetricMemHandles = false;
@@ -373,25 +433,27 @@ static HcclResult AppendSymmetricMemHandles(hccl::CollComm *collComm,
     for (size_t idx = 0; idx < channelDescFinals.size(); ++idx) {
         CHK_RET(MergeSymmetricMemHandles(channelDescFinals[idx], symmetricMemHandles, mergedMemHandles[idx]));
     }
-    HCCL_INFO("[AppendSymmetricMemHandles] append symmetric memHandles success, channelNum[%zu], symMemHandleNum[%zu], "
+    HCCL_INFO(
+        "[AppendSymmetricMemHandles] append symmetric memHandles success, channelNum[%zu], symMemHandleNum[%zu], "
         "protocols[UBC_CTP/UBC_TP/UBOE].",
         channelDescFinals.size(), symmetricMemHandles.size());
     return HCCL_SUCCESS;
 }
 
-static HcclResult UpdateSymmetricRemoteMems(hccl::CollComm *collComm, hccl::MyRank *myRank,
-    const std::vector<HcclChannelDesc> &channelDescFinals, const ChannelHandle *channels, uint32_t channelNum)
+static HcclResult UpdateSymmetricRemoteMems(
+    hccl::CollComm* collComm, hccl::MyRank* myRank, const std::vector<HcclChannelDesc>& channelDescFinals,
+    const ChannelHandle* channels, uint32_t channelNum)
 {
     CHK_PTR_NULL(collComm);
     CHK_PTR_NULL(myRank);
     CHK_PTR_NULL(channels);
     for (uint32_t idx = 0; idx < channelNum; ++idx) {
-        const HcclChannelDesc &channelDesc = channelDescFinals[idx];
+        const HcclChannelDesc& channelDesc = channelDescFinals[idx];
         if (!IsUbUrmaChannelProtocol(channelDesc.channelProtocol)) {
             continue;
         }
-        CommMem *remoteMems = nullptr;
-        char **memTags = nullptr;
+        CommMem* remoteMems = nullptr;
+        char** memTags = nullptr;
         uint32_t memNum = 0;
         // CreateChannels完成后，从channel取回交换到的remoteMem/memTag并回填window。
         CHK_RET(myRank->ChannelGetRemoteMems(channels[idx], &memNum, &remoteMems, &memTags));
@@ -409,25 +471,20 @@ bool CheckCommEngine(const CommEngine engine, const uint32_t opExpansionMode)
     constexpr uint32_t CCU_MS_MODE = 5;
     constexpr uint32_t CCU_SCHE_MODE = 6;
     if (engine == CommEngine::COMM_ENGINE_CCU) {
-        return opExpansionMode == DEFAULT_MODE
-            || opExpansionMode == CCU_MS_MODE
-            || opExpansionMode == CCU_SCHE_MODE;
+        return opExpansionMode == DEFAULT_MODE || opExpansionMode == CCU_MS_MODE || opExpansionMode == CCU_SCHE_MODE;
     }
 
     return true;
 }
 
-static bool IsAicpuEngine(CommEngine engine)
-{
-    return engine == COMM_ENGINE_AICPU || engine == COMM_ENGINE_AICPU_TS;
-}
+static bool IsAicpuEngine(CommEngine engine) { return engine == COMM_ENGINE_AICPU || engine == COMM_ENGINE_AICPU_TS; }
 
-constexpr uint32_t CHANNEL_NUM_MAX = 1024 * 1024;  // channel的默认限制最大为1024 * 1024
+constexpr uint32_t CHANNEL_NUM_MAX = 1024 * 1024; // channel的默认限制最大为1024 * 1024
 
 HcclResult RegisterToClusterMonitor(HcclComm comm)
 {
     HCCL_INFO("[%s] START, comm[%p].", __func__, comm);
-    CHK_PRT_RET(comm == nullptr,  HCCL_ERROR("[%s] comm is null", __func__), HCCL_E_PTR);
+    CHK_PRT_RET(comm == nullptr, HCCL_ERROR("[%s] comm is null", __func__), HCCL_E_PTR);
     auto* hcclComm = static_cast<hccl::hcclComm*>(comm);
     CHK_PTR_NULL(hcclComm);
     if (!hcclComm->IsCommunicatorV2()) {
@@ -441,11 +498,11 @@ HcclResult RegisterToClusterMonitor(HcclComm comm)
     return HCCL_SUCCESS;
 }
 
-HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine, 
-    const HcclChannelDesc* channelDescs, uint32_t channelNum, ChannelHandle* channels)
+HcclResult HcclChannelAcquire(
+    HcclComm comm, CommEngine engine, const HcclChannelDesc* channelDescs, uint32_t channelNum, ChannelHandle* channels)
 {
     HcclUs startut = TIME_NOW();
-    u64 beginTime =  Hccl::DlProfFunction::GetInstance().dlMsprofSysCycleTime();
+    u64 beginTime = Hccl::DlProfFunction::GetInstance().dlMsprofSysCycleTime();
     EXCEPTION_HANDLE_BEGIN
 
     // 入参校验
@@ -453,29 +510,36 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine,
     CHK_PTR_NULL(channelDescs);
     CHK_PTR_NULL(channels);
     CHK_PRT_RET(
-        (channelNum == 0 || channelNum > CHANNEL_NUM_MAX), 
-        HCCL_ERROR("[%s]Invalid channelNum, channelNum[%u], max channel num[%u]",
-        __func__, channelNum, CHANNEL_NUM_MAX), HCCL_E_PARA
-    );
- 
+        (channelNum == 0 || channelNum > CHANNEL_NUM_MAX),
+        HCCL_ERROR(
+            "[%s]Invalid channelNum, channelNum[%u], max channel num[%u]", __func__, channelNum, CHANNEL_NUM_MAX),
+        HCCL_E_PARA);
+
     HcclResult ret = HCCL_SUCCESS;
-    hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);
-    HCCL_RUN_INFO("Entry-%s channelNum[%u], engine[%s] group[%s]", __func__, channelNum, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), hcclComm->GetIdentifier().c_str());
+    hccl::hcclComm* hcclComm = static_cast<hccl::hcclComm*>(comm);
+    HCCL_RUN_INFO(
+        "Entry-%s channelNum[%u], engine[%s] group[%s]", __func__, channelNum,
+        GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), hcclComm->GetIdentifier().c_str());
     std::vector<HcclChannelDesc> channelDescFinals;
     std::vector<std::vector<HcclMemHandle>> mergedMemHandles;
     for (uint32_t idx = 0; idx < channelNum; idx++) {
         HcclChannelDesc channelDescFinal;
         HcclChannelDescInit(&channelDescFinal, 1);
         ret = ProcessHcclResPackReq(channelDescs[idx], channelDescFinal, hcclComm);
-        CHK_PRT_RET(ret != HCCL_SUCCESS,
-            HCCL_ERROR("ProcessHcclResPackReq failed. channelDesc idx[%u], group[%s], engine[%s] channelNum[%llu], ret[%d]", idx, hcclComm->GetIdentifier().c_str(), GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), channelNum, ret), ret);
+        CHK_PRT_RET(
+            ret != HCCL_SUCCESS,
+            HCCL_ERROR(
+                "ProcessHcclResPackReq failed. channelDesc idx[%u], group[%s], engine[%s] channelNum[%llu], ret[%d]",
+                idx, hcclComm->GetIdentifier().c_str(), GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(),
+                channelNum, ret),
+            ret);
         channelDescFinals.push_back(channelDescFinal);
     }
- 
-    if (hcclComm->IsCommunicatorV2()) {  // A5
+
+    if (hcclComm->IsCommunicatorV2()) { // A5
         hccl::CollComm* collComm = hcclComm->GetCollComm();
         CHK_PTR_NULL(collComm);
-        const std::string &commTag = hcclComm->GetIdentifier();
+        const std::string& commTag = hcclComm->GetIdentifier();
         hccl::MyRank* myRank = collComm->GetMyRank();
         CHK_PTR_NULL(myRank);
 
@@ -488,22 +552,30 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine,
         char hcommPkgName[] = "hcomm";
         int hcommVersion = 0;
         aclError aclRet = aclsysGetVersionNum(hcommPkgName, &hcommVersion);
-        CHK_PRT_RET(aclRet != ACL_SUCCESS,
-            HCCL_ERROR("[HcclChannelAcquire] aclsysGetVersionNum failed, aclRet[%d].", aclRet), HCCL_E_INTERNAL);
+        CHK_PRT_RET(
+            aclRet != ACL_SUCCESS, HCCL_ERROR("[HcclChannelAcquire] aclsysGetVersionNum failed, aclRet[%d].", aclRet),
+            HCCL_E_INTERNAL);
         std::string curVersion = std::to_string(hcommVersion);
         CHK_RET(RankConsistencyCheckerV2::GetInstance(deviceLogicId).RecordCannVersionV2(curVersion));
- 
+
         const uint32_t opExpansionMode = myRank->GetOpExpansionMode();
         if (!CheckCommEngine(engine, opExpansionMode)) {
-            HCCL_ERROR("[%s] failed, coll comm[%p] group[%s] opExpansionMode[%d] is not supported by CCU engine[%s].", 
-                __func__, hcclComm, hcclComm->GetIdentifier().c_str(), opExpansionMode, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str());
+            HCCL_ERROR(
+                "[%s] failed, coll comm[%p] group[%s] opExpansionMode[%d] is not supported by CCU engine[%s].",
+                __func__, hcclComm, hcclComm->GetIdentifier().c_str(), opExpansionMode,
+                GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str());
             return HcclResult::HCCL_E_PARA;
         }
 
         if (engine != CommEngine::COMM_ENGINE_CPU) { // host dpu场景暂不支持cluster monitor
             ret = RegisterToClusterMonitor(comm);
-            CHK_PRT_RET(ret != HCCL_SUCCESS,
-                HCCL_ERROR("RegisterToClusterMonitor failed. group[%s], engine[%s], channelNum[%llu], ret[%d]", hcclComm->GetIdentifier().c_str(), GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), channelNum, ret), ret);
+            CHK_PRT_RET(
+                ret != HCCL_SUCCESS,
+                HCCL_ERROR(
+                    "RegisterToClusterMonitor failed. group[%s], engine[%s], channelNum[%llu], ret[%d]",
+                    hcclComm->GetIdentifier().c_str(), GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(),
+                    channelNum, ret),
+                ret);
         }
 
         if (!GetDebugConfigInited()) {
@@ -514,14 +586,23 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine,
         if (IsAicpuEngine(engine)) {
             CHK_RET(AppendSymmetricMemHandles(collComm, channelDescFinals, mergedMemHandles, hasSymmetricMemHandles));
         }
-        HCCL_INFO("[HcclChannelAcquire] AppendSymmetricMemHandles done, group[%s], engine[%d], channelNum[%u], "
+        HCCL_INFO(
+            "[HcclChannelAcquire] AppendSymmetricMemHandles done, group[%s], engine[%d], channelNum[%u], "
             "hasSymmetricMemHandles[%d], mergedMemHandleGroups[%zu].",
             commTag.c_str(), engine, channelNum, hasSymmetricMemHandles, mergedMemHandles.size());
         ret = myRank->CreateChannels(engine, commTag, channelDescFinals.data(), channelNum, channels);
-        CHK_PRT_RET((ret == HCCL_E_AGAIN || ret == HCCL_E_UNAVAIL),
-            HCCL_WARNING("CreateChannels group[%s], engine[%s] ret[%d]", commTag.c_str(), GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), ret), ret);
-        CHK_PRT_RET(ret != HCCL_SUCCESS,
-            HCCL_ERROR("CreateChannels failed. group[%s], engine[%s] ret[%d]", commTag.c_str(), GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), ret), ret);
+        CHK_PRT_RET(
+            (ret == HCCL_E_AGAIN || ret == HCCL_E_UNAVAIL),
+            HCCL_WARNING(
+                "CreateChannels group[%s], engine[%s] ret[%d]", commTag.c_str(),
+                GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), ret),
+            ret);
+        CHK_PRT_RET(
+            ret != HCCL_SUCCESS,
+            HCCL_ERROR(
+                "CreateChannels failed. group[%s], engine[%s] ret[%d]", commTag.c_str(),
+                GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), ret),
+            ret);
         if (hasSymmetricMemHandles) {
             CHK_RET(UpdateSymmetricRemoteMems(collComm, myRank, channelDescFinals, channels, channelNum));
         }
@@ -531,11 +612,16 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine,
             auto callback = hcclCommDfx->GetDpuCallback();
             for (uint32_t idx = 0; idx < channelNum; idx++) {
                 int32_t ret = HcommDpuChannelRegisterDfx(channels[idx], callback);
-                CHK_PRT_RET(ret != HCCL_SUCCESS,
-                    HCCL_ERROR("[HcclChannelAcquire] group[%s] Failed to register DFX callback for channel[%u], ret[%d]", commTag.c_str(), idx, ret),
+                CHK_PRT_RET(
+                    ret != HCCL_SUCCESS,
+                    HCCL_ERROR(
+                        "[HcclChannelAcquire] group[%s] Failed to register DFX callback for channel[%u], ret[%d]",
+                        commTag.c_str(), idx, ret),
                     static_cast<HcclResult>(ret));
             }
-            HCCL_INFO("[HcclChannelAcquire] group[%s] channelNum[%u] Register DFX callback for CPU channels success", commTag.c_str(), channelNum);
+            HCCL_INFO(
+                "[HcclChannelAcquire] group[%s] channelNum[%u] Register DFX callback for CPU channels success",
+                commTag.c_str(), channelNum);
         }
         if (IsAicpuEngine(engine)) {
             HCCL_INFO("[HcclChannelAcquire] ReportChannelAicpuKernel start");
@@ -544,42 +630,51 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine,
             std::string kernelName = "RunAicpuIndOpChannelInitV2";
             // 还是kernel的当前无法判断
             ret = hcclCommDfx->ReportKernel(beginTime, commTag, kernelName, SalGetTid(), false);
-            CHK_PRT_RET(ret != HCCL_SUCCESS,
-                HCCL_ERROR("[HcclChannelAcquire] group[%s] Failed to report kernel for kernelName[%s], tid[%d], ret[%d]", commTag.c_str(), kernelName.c_str(), SalGetTid(), ret), ret);
+            CHK_PRT_RET(
+                ret != HCCL_SUCCESS,
+                HCCL_ERROR(
+                    "[HcclChannelAcquire] group[%s] Failed to report kernel for kernelName[%s], tid[%d], ret[%d]",
+                    commTag.c_str(), kernelName.c_str(), SalGetTid(), ret),
+                ret);
         }
     } else {
         hccl::CollComm* collComm = hcclComm->GetCollComm();
         if (collComm != nullptr) {
-            hccl::MyRank *myRank = collComm->GetMyRank();
+            hccl::MyRank* myRank = collComm->GetMyRank();
             if (hcclComm->GetConnectMode() != 0 && engine == COMM_ENGINE_CPU && myRank != nullptr) {
-                const std::string &commTag = hcclComm->GetIdentifier();
+                const std::string& commTag = hcclComm->GetIdentifier();
                 ret = myRank->CreateChannels(engine, commTag, channelDescFinals.data(), channelNum, channels);
             } else {
                 auto& channelMgr = hcclComm->GetIndependentOp().GetChannelManager();
-                ret = channelMgr.ChannelCommCreate(hcclComm->GetIdentifier(), engine,
-                    channelDescFinals.data(), channelNum, channels);
+                ret = channelMgr.ChannelCommCreate(
+                    hcclComm->GetIdentifier(), engine, channelDescFinals.data(), channelNum, channels);
             }
         } else {
             auto& channelMgr = hcclComm->GetIndependentOp().GetChannelManager();
-            ret = channelMgr.ChannelCommCreate(hcclComm->GetIdentifier(), engine,
-                channelDescFinals.data(), channelNum, channels);
+            ret = channelMgr.ChannelCommCreate(
+                hcclComm->GetIdentifier(), engine, channelDescFinals.data(), channelNum, channels);
         }
     }
- 
-    CHK_PRT_RET(ret != HCCL_SUCCESS,
-        HCCL_ERROR("[%s] Failed to acquire channel, group[%s], engine[%s], channelNum[%llu], ret[%d]", __func__, hcclComm->GetIdentifier().c_str(), GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), channelNum, ret), ret);
+
+    CHK_PRT_RET(
+        ret != HCCL_SUCCESS,
+        HCCL_ERROR(
+            "[%s] Failed to acquire channel, group[%s], engine[%s], channelNum[%llu], ret[%d]", __func__,
+            hcclComm->GetIdentifier().c_str(), GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), channelNum,
+            ret),
+        ret);
 
     CHK_RET(ConvertAivChannelHandlesToDevicePtrs(engine, channelDescFinals.data(), channelNum, channels));
- 
-    HCCL_RUN_INFO("[%s] acquire channel success, group[%s], engine[%s], channelNum[%llu], take time [%lld]us.", __func__, hcclComm->GetIdentifier().c_str(), GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), channelNum, DURATION_US(TIME_NOW() - startut));
+
+    HCCL_RUN_INFO(
+        "[%s] acquire channel success, group[%s], engine[%s], channelNum[%llu], take time [%lld]us.", __func__,
+        hcclComm->GetIdentifier().c_str(), GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), channelNum,
+        DURATION_US(TIME_NOW() - startut));
     EXCEPTION_HANDLE_END
     return HCCL_SUCCESS;
 }
 
-HcclResult HcclGroupStart()
-{
-    return HcclLegacyGroupStart();
-}
+HcclResult HcclGroupStart() { return HcclLegacyGroupStart(); }
 
 HcclResult HcclGroupEndV2()
 {
@@ -607,7 +702,7 @@ HcclResult HcclGroupEnd()
     return HcclLegacyGroupEnd();
 }
 
-HcclResult HcclGroupStatusGet(bool *isGroupEnabled)
+HcclResult HcclGroupStatusGet(bool* isGroupEnabled)
 {
     CHK_PTR_NULL(isGroupEnabled);
     *isGroupEnabled = (hcclGroupDepth > 0);

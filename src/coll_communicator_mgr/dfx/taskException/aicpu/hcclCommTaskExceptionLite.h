@@ -21,11 +21,11 @@ namespace hcomm {
 
 class HcclCommTaskExceptionLite : public Hccl::DaemonFunc {
 public:
-    static HcclCommTaskExceptionLite &GetInstance();
+    static HcclCommTaskExceptionLite& GetInstance();
     void Init(u32 devId);
     void Call() override;
     HcclResult PrintAllCommTaskException(); // 打印所有通信域所有流的task信息
-    HcclResult PrintCommTaskException(CollCommAicpu *aicpuComm);
+    HcclResult PrintCommTaskException(CollCommAicpu* aicpuComm);
 
 private:
     HcclCommTaskExceptionLite() = default;
@@ -33,49 +33,51 @@ private:
 
     // 检测流上的异常cqe并进行打印和上报
     HcclResult HandleExceptionCqe();
-    HcclResult GetThreadCqe(hccl::Thread* thread, rtLogicCqReport_t &cqeException, CqeStatus &cqeStatus);
-    HcclResult ProcessCqe(CollCommAicpu *aicpuComm, const rtLogicCqReport_t &exceptionInfo, const CqeStatus &cqeStatus,
-        const std::vector<std::pair<std::string, CollCommAicpuMgr *>> &aicpuCommInfo);
+    HcclResult GetThreadCqe(hccl::Thread* thread, rtLogicCqReport_t& cqeException, CqeStatus& cqeStatus);
+    HcclResult ProcessCqe(
+        CollCommAicpu* aicpuComm, const rtLogicCqReport_t& exceptionInfo, const CqeStatus& cqeStatus,
+        const std::vector<std::pair<std::string, CollCommAicpuMgr*>>& aicpuCommInfo);
 
     // errMsg上报到host
-    HcclResult ReportErrMsg(CollCommAicpu *aicpuComm, const rtLogicCqReport_t &exceptionInfo);
-    HcclResult GenerateErrorMessageReport(CollCommAicpu *aicpuComm, const Hccl::TaskInfo& taskInfo,
-        const rtLogicCqReport_t &exceptionInfo, Hccl::ErrorMessageReport &errMsgInfo);
-    void GenerateTaskErrMsg(const Hccl::TaskInfo& taskInfo, Hccl::ErrorMessageReport &errMsgInfo,
-        const rtLogicCqReport_t &exceptionInfo);
-    void FillNotifyErrMsg(const Hccl::TaskInfo& taskInfo, Hccl::ErrorMessageReport &errMsgInfo);
-    void FillReduceErrMsg(const Hccl::TaskInfo& taskInfo, Hccl::ErrorMessageReport &errMsgInfo,
-        const rtLogicCqReport_t &exceptionInfo);
-    void FillDmaErrMsg(const Hccl::TaskInfo& taskInfo, Hccl::ErrorMessageReport &errMsgInfo,
-        const rtLogicCqReport_t &exceptionInfo);
-    void FillSdmaErrMsg(const Hccl::TaskInfo& taskInfo, Hccl::ErrorMessageReport &errMsgInfo);
-    void FillUbErrMsg(const Hccl::TaskInfo& taskInfo, Hccl::ErrorMessageReport &errMsgInfo,
-        const rtLogicCqReport_t &exceptionInfo);
-    void FillReduceInlineErrMsg(const Hccl::TaskInfo& taskInfo, Hccl::ErrorMessageReport &errMsgInfo);
-    HcclResult SendTaskExceptionByMBox(const u32 notifyId, const u32 tsId, const rtLogicCqReport_t &exceptionInfo);
+    HcclResult ReportErrMsg(CollCommAicpu* aicpuComm, const rtLogicCqReport_t& exceptionInfo);
+    HcclResult GenerateErrorMessageReport(
+        CollCommAicpu* aicpuComm, const Hccl::TaskInfo& taskInfo, const rtLogicCqReport_t& exceptionInfo,
+        Hccl::ErrorMessageReport& errMsgInfo);
+    void GenerateTaskErrMsg(
+        const Hccl::TaskInfo& taskInfo, Hccl::ErrorMessageReport& errMsgInfo, const rtLogicCqReport_t& exceptionInfo);
+    void FillNotifyErrMsg(const Hccl::TaskInfo& taskInfo, Hccl::ErrorMessageReport& errMsgInfo);
+    void FillReduceErrMsg(
+        const Hccl::TaskInfo& taskInfo, Hccl::ErrorMessageReport& errMsgInfo, const rtLogicCqReport_t& exceptionInfo);
+    void FillDmaErrMsg(
+        const Hccl::TaskInfo& taskInfo, Hccl::ErrorMessageReport& errMsgInfo, const rtLogicCqReport_t& exceptionInfo);
+    void FillSdmaErrMsg(const Hccl::TaskInfo& taskInfo, Hccl::ErrorMessageReport& errMsgInfo);
+    void FillUbErrMsg(
+        const Hccl::TaskInfo& taskInfo, Hccl::ErrorMessageReport& errMsgInfo, const rtLogicCqReport_t& exceptionInfo);
+    void FillReduceInlineErrMsg(const Hccl::TaskInfo& taskInfo, Hccl::ErrorMessageReport& errMsgInfo);
+    HcclResult SendTaskExceptionByMBox(const u32 notifyId, const u32 tsId, const rtLogicCqReport_t& exceptionInfo);
     uint16_t SwitchUBCqeErrCodeToTsErrCode(u32 cqeErrCode);
     uint16_t SwitchSdmaCqeErrCodeToTsErrCode(u32 cqeErrCode);
 
     // 打印流上的task信息的方法函数
-    HcclResult PrintTaskExceptionBySqeId(CollCommAicpu *aicpuComm, u32 sqId, u32 sqeId);
-    HcclResult PrintTaskContextInfo(CollCommAicpu *aicpuComm, u32 sqId, u32 taskId);
-    HcclResult CollectTaskContext(CollCommAicpu *aicpuComm, u32 sqId, u32 taskId,
-        std::vector<std::shared_ptr<Hccl::TaskInfo>> &taskContext);
+    HcclResult PrintTaskExceptionBySqeId(CollCommAicpu* aicpuComm, u32 sqId, u32 sqeId);
+    HcclResult PrintTaskContextInfo(CollCommAicpu* aicpuComm, u32 sqId, u32 taskId);
+    HcclResult CollectTaskContext(
+        CollCommAicpu* aicpuComm, u32 sqId, u32 taskId, std::vector<std::shared_ptr<Hccl::TaskInfo>>& taskContext);
     void PrintEid(const Hccl::TaskInfo& taskInfo);
-    std::string GetGroupInfo(CollCommAicpu *aicpuComm);
+    std::string GetGroupInfo(CollCommAicpu* aicpuComm);
     u32 GetSqeId(uint16_t taskId, uint16_t streamId);
 
     // dpu相关
-    HcclResult HandleDpuTaskexception(CollCommAicpu *aicpuComm);
-    HcclResult IsHandleDpuStop(uint8_t *taskexceptionVa, bool &isStop);
+    HcclResult HandleDpuTaskexception(CollCommAicpu* aicpuComm);
+    HcclResult IsHandleDpuStop(uint8_t* taskexceptionVa, bool& isStop);
 
 private:
     bool stopCall_{false}; // 避免taskException失败后刷屏
     u32 devId_{INVALID_UINT};
-    Hccl::MirrorTaskManager* mirrorTaskManager_{nullptr};  // 使用原始指针，不管理生命周期
-    std::unordered_map<u32, u32> threadsPrinted_; // sqId -> sqeId, 记录已经打印过taskException的流信息
+    Hccl::MirrorTaskManager* mirrorTaskManager_{nullptr}; // 使用原始指针，不管理生命周期
+    std::unordered_map<u32, u32> threadsPrinted_;         // sqId -> sqeId, 记录已经打印过taskException的流信息
 };
 
-}
+} // namespace hcomm
 
 #endif

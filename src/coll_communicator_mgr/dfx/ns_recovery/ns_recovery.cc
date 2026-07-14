@@ -13,21 +13,21 @@
 #include "log.h"
 #include "comm_engine_utils.h"
 
+namespace hccl {
 
-namespace hccl 
-{
-
-void NsRecoveryProcessor::SetKfcControlTransfer(std::shared_ptr<HDCommunicate> kfcControlTransferH2D, 
-        std::shared_ptr<HDCommunicate> kfcStatusTransferD2H)
+void NsRecoveryProcessor::SetKfcControlTransfer(
+    std::shared_ptr<HDCommunicate> kfcControlTransferH2D, std::shared_ptr<HDCommunicate> kfcStatusTransferD2H)
 {
     kfcControlTransferH2D_ = kfcControlTransferH2D;
     kfcStatusTransferD2H_ = kfcStatusTransferD2H;
 }
 
-void NsRecoveryProcessor::AddNsRecoveryData(const CommEngine& engine, const ChannelHandle *const channelHandles, 
-    const ChannelHandle *const hostChannelHandleList, uint32_t channelNum, const std::string &commTag)
+void NsRecoveryProcessor::AddNsRecoveryData(
+    const CommEngine& engine, const ChannelHandle* const channelHandles,
+    const ChannelHandle* const hostChannelHandleList, uint32_t channelNum, const std::string& commTag)
 {
-    HCCL_INFO("[NsRecovery][AddData] AddNsRecoveryData for engine[%s], channelNum[%u], commTag[%s]", 
+    HCCL_INFO(
+        "[NsRecovery][AddData] AddNsRecoveryData for engine[%s], channelNum[%u], commTag[%s]",
         GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), channelNum, commTag.c_str());
     std::vector<ChannelHandle> deviceList;
     std::vector<ChannelHandle> hostList;
@@ -43,20 +43,22 @@ constexpr u32 WAIT_CMD_TIMEOUT = 10 * 1000; // 最大等待10秒
 HcclResult NsRecoveryProcessor::PollStopStatus()
 {
     Hccl::KfcExecStatus opInfo;
-    auto timeout   = std::chrono::milliseconds(WAIT_CMD_TIMEOUT);
+    auto timeout = std::chrono::milliseconds(WAIT_CMD_TIMEOUT);
     auto startTime = std::chrono::steady_clock::now();
     while (true) {
-        CHK_RET(kfcStatusTransferD2H_->Get(0, sizeof(Hccl::KfcExecStatus), reinterpret_cast<uint8_t *>(&opInfo)));
+        CHK_RET(kfcStatusTransferD2H_->Get(0, sizeof(Hccl::KfcExecStatus), reinterpret_cast<uint8_t*>(&opInfo)));
         if (opInfo.kfcStatus == Hccl::KfcStatus::STOP_LAUNCH_DONE) {
             HCCL_INFO("[NsRecovery][Suspend] received KfcStatus[%d], which is STOP_LAUNCH_DONE", opInfo.kfcStatus);
             return HcclResult::HCCL_E_SUSPENDING;
-        } else if (opInfo.kfcStatus == Hccl::KfcStatus::ERROR){
+        } else if (opInfo.kfcStatus == Hccl::KfcStatus::ERROR) {
             HCCL_ERROR("[NsRecovery][Suspend] received KfcStatus[%d], which is ERROR", opInfo.kfcStatus);
             return HcclResult::HCCL_E_INTERNAL;
         } else {
-            if((std::chrono::steady_clock::now() - startTime) >= timeout){
-                HCCL_ERROR("[NsRecovery][Suspend] Wait suspend response status timeout[%u ms] and get the opExecStatus is [%u].", WAIT_CMD_TIMEOUT,
-                        opInfo.kfcStatus);
+            if ((std::chrono::steady_clock::now() - startTime) >= timeout) {
+                HCCL_ERROR(
+                    "[NsRecovery][Suspend] Wait suspend response status timeout[%u ms] and get the opExecStatus is "
+                    "[%u].",
+                    WAIT_CMD_TIMEOUT, opInfo.kfcStatus);
                 return HcclResult::HCCL_E_TIMEOUT;
             }
             continue;
@@ -67,20 +69,21 @@ HcclResult NsRecoveryProcessor::PollStopStatus()
 
 HcclResult NsRecoveryProcessor::ListenBackGround(Hccl::KfcExecStatus& opInfo)
 {
-    auto timeout   = std::chrono::milliseconds(WAIT_CMD_TIMEOUT);
+    auto timeout = std::chrono::milliseconds(WAIT_CMD_TIMEOUT);
     auto startTime = std::chrono::steady_clock::now();
     while (true) {
-        CHK_RET(kfcStatusTransferD2H_->Get(0, sizeof(Hccl::KfcExecStatus), reinterpret_cast<uint8_t *>(&opInfo)));
+        CHK_RET(kfcStatusTransferD2H_->Get(0, sizeof(Hccl::KfcExecStatus), reinterpret_cast<uint8_t*>(&opInfo)));
         if (opInfo.kfcStatus == Hccl::KfcStatus::CLEAN_DONE) {
             HCCL_INFO("[NsRecovery][Clean] received KfcStatus[%d], which is CLEAN_DONE", opInfo.kfcStatus);
             return HcclResult::HCCL_E_SUSPENDING;
-        } else if (opInfo.kfcStatus == Hccl::KfcStatus::ERROR){
+        } else if (opInfo.kfcStatus == Hccl::KfcStatus::ERROR) {
             HCCL_ERROR("[NsRecovery][Clean] received KfcStatus[%d], which is ERROR", opInfo.kfcStatus);
             return HcclResult::HCCL_E_INTERNAL;
         } else {
             if ((std::chrono::steady_clock::now() - startTime) >= timeout) {
-                HCCL_ERROR("[NsRecovery][Clean] Wait clean response status timeout[%u ms] and get the opExecStatus is [%u].", WAIT_CMD_TIMEOUT,
-                        opInfo.kfcStatus);
+                HCCL_ERROR(
+                    "[NsRecovery][Clean] Wait clean response status timeout[%u ms] and get the opExecStatus is [%u].",
+                    WAIT_CMD_TIMEOUT, opInfo.kfcStatus);
                 return HcclResult::HCCL_E_TIMEOUT;
             }
             continue;
@@ -95,10 +98,10 @@ HcclResult NsRecoveryProcessor::StopLaunch()
         if (recoveryData.first == COMM_ENGINE_AICPU || recoveryData.first == COMM_ENGINE_AICPU_TS) {
             // Aicpu场景
             Hccl::KfcCommand opCmd = Hccl::KfcCommand::NS_STOP_LAUNCH;
-            CHK_RET(kfcControlTransferH2D_->Put(0, sizeof(Hccl::KfcCommand), reinterpret_cast<uint8_t *>(&opCmd)));
+            CHK_RET(kfcControlTransferH2D_->Put(0, sizeof(Hccl::KfcCommand), reinterpret_cast<uint8_t*>(&opCmd)));
             HCCL_INFO("[NsRecovery][Suspend] send KfcCommand[%d] success, which is NS_STOP_LAUNCH.", opCmd);
 
-            auto ret = PollStopStatus();  // todo：多CommEngine的管理存在问题
+            auto ret = PollStopStatus(); // todo：多CommEngine的管理存在问题
             if (ret != HcclResult::HCCL_E_SUSPENDING) {
                 HCCL_ERROR("[NsRecovery][Suspend] PollStopStatus failed, ret[%d]", ret);
                 return ret;
@@ -108,7 +111,7 @@ HcclResult NsRecoveryProcessor::StopLaunch()
             HCCL_INFO("[NsRecovery][Suspend] Aicpu kernel is not launched yet. Suspend host only.");
         }
     }
-    
+
     return HcclResult::HCCL_SUCCESS;
 }
 
@@ -119,14 +122,14 @@ HcclResult NsRecoveryProcessor::Clean()
             // 再清理device，后续优化全用host管理
             HCCL_INFO("[NsRecovery][Clean] start to clean device, waiting for device STOP_LAUNCH_DONE");
             Hccl::KfcExecStatus opInfo;
-            CHK_RET(kfcStatusTransferD2H_->Get(0, sizeof(Hccl::KfcExecStatus), reinterpret_cast<uint8_t *>(&opInfo)));
+            CHK_RET(kfcStatusTransferD2H_->Get(0, sizeof(Hccl::KfcExecStatus), reinterpret_cast<uint8_t*>(&opInfo)));
             if (opInfo.kfcStatus == Hccl::KfcStatus::STOP_LAUNCH_DONE) {
                 HCCL_INFO("[NsRecovery][Clean] received KfcStatus[%d], which is STOP_LAUNCH_DONE", opInfo.kfcStatus);
                 // 通知背景线程清理device侧资源
                 Hccl::KfcCommand opCmd = Hccl::KfcCommand::NS_CLEAN;
-                CHK_RET(kfcControlTransferH2D_->Put(0, sizeof(Hccl::KfcCommand), reinterpret_cast<uint8_t *>(&opCmd)));
+                CHK_RET(kfcControlTransferH2D_->Put(0, sizeof(Hccl::KfcCommand), reinterpret_cast<uint8_t*>(&opCmd)));
                 HCCL_INFO("[NsRecovery][Clean] send KfcCommand [%d] success, which is NS_CLEAN", opCmd);
-                
+
                 // 监听背景线程状态
                 auto ret = ListenBackGround(opInfo);
                 if (ret != HcclResult::HCCL_E_SUSPENDING) {
@@ -135,7 +138,8 @@ HcclResult NsRecoveryProcessor::Clean()
                 }
                 return HcclResult::HCCL_SUCCESS;
             } else {
-                HCCL_ERROR("[NsRecovery][Clean] Aicpu kernel is not stopped yet. Cannot clean, kfcStatus is [%s]", 
+                HCCL_ERROR(
+                    "[NsRecovery][Clean] Aicpu kernel is not stopped yet. Cannot clean, kfcStatus is [%s]",
                     opInfo.kfcStatus.Describe().c_str());
                 return HcclResult::HCCL_E_INTERNAL;
             }
@@ -151,12 +155,14 @@ HcclResult NsRecoveryProcessor::Resume(aclrtBinHandle binHandle)
     for (auto& recoveryData : nsRecoveryDatas_) {
         if (recoveryData.first == COMM_ENGINE_AICPU || recoveryData.first == COMM_ENGINE_AICPU_TS) {
             for (auto& handleData : recoveryData.second) {
-                CHK_RET(hcomm::ChannelProcess::ChannelUpdateKernelLaunch(handleData.channelHandles_.data(), handleData.hostChannelHandleList_.data(), 
-                handleData.channelNum_, handleData.commTag_, binHandle));
+                CHK_RET(
+                    hcomm::ChannelProcess::ChannelUpdateKernelLaunch(
+                        handleData.channelHandles_.data(), handleData.hostChannelHandleList_.data(),
+                        handleData.channelNum_, handleData.commTag_, binHandle));
             }
         }
     }
     return HCCL_SUCCESS;
 }
 
-}
+} // namespace hccl

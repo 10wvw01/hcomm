@@ -24,11 +24,11 @@ namespace hccl {
  */
 class CollCommMgr {
 public:
-    static CollCommMgr *GetInstance();
+    static CollCommMgr* GetInstance();
     void RegisteCollComm(CollComm* collComm);
     void UnRegisteCollComm(CollComm* collComm);
     std::unordered_map<std::string, CollComm*> GetAllCollComms();
-    hcomm::ClusterMonitor &GetClusterMonitor(s32 deviceLogicId);
+    hcomm::ClusterMonitor& GetClusterMonitor(s32 deviceLogicId);
 
 private:
     static CollCommMgr* instance_;
@@ -37,5 +37,5 @@ private:
 
     std::mutex mutex_;
 };
-}
+} // namespace hccl
 #endif // COLL_COMM_MGR_H

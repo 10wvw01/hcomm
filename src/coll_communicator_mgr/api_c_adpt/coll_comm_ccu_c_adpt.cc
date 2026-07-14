@@ -17,16 +17,15 @@
 /**
  * @note 职责：集合通信的通信域CCU管理的C接口的C到C++适配
  */
-HcclResult HcclCommQueryCcuIns(HcclComm comm,
-    CcuInsHandle *insHandles, uint32_t *insNum)
+HcclResult HcclCommQueryCcuIns(HcclComm comm, CcuInsHandle* insHandles, uint32_t* insNum)
 {
     EXCEPTION_HANDLE_BEGIN
 
     HcclUs startut = TIME_NOW();
 
     CHK_PTR_NULL(comm);
-    auto *hcclComm = static_cast<hccl::hcclComm *>(comm);
-    const auto &commId = hcclComm->GetIdentifier();
+    auto* hcclComm = static_cast<hccl::hcclComm*>(comm);
+    const auto& commId = hcclComm->GetIdentifier();
     HCCL_INFO("[%s] CommId[%s] query ccu instance.", __func__, commId.c_str());
 
     CHK_PTR_NULL(insHandles);
@@ -38,25 +37,25 @@ HcclResult HcclCommQueryCcuIns(HcclComm comm,
         return HcclResult::HCCL_E_NOT_SUPPORT;
     }
 
-    auto *collComm = hcclComm->GetCollComm();
+    auto* collComm = hcclComm->GetCollComm();
     CHK_PTR_NULL(collComm);
-    auto *myRank = collComm->GetMyRank();
+    auto* myRank = collComm->GetMyRank();
     CHK_PTR_NULL(myRank);
 
     // 非CCU通信域允许查询，不认为是错误
     auto ccuInsHandle = myRank->GetCcuInstance();
     if (ccuInsHandle == 0) {
         auto opExpansionMode = myRank->GetOpExpansionMode();
-        HCCL_WARNING("[%s] failed to get ccu instance, commId[%s] op expansion mode[%d].",
-            __func__, commId.c_str(), opExpansionMode);
+        HCCL_WARNING(
+            "[%s] failed to get ccu instance, commId[%s] op expansion mode[%d].", __func__, commId.c_str(),
+            opExpansionMode);
         return HcclResult::HCCL_E_UNAVAIL;
     }
 
     insHandles[0] = ccuInsHandle;
     *insNum = 1;
-    HCCL_INFO("[%s] success, take time [%lld]us.",
-        __func__, DURATION_US(TIME_NOW() - startut));
-    
+    HCCL_INFO("[%s] success, take time [%lld]us.", __func__, DURATION_US(TIME_NOW() - startut));
+
     EXCEPTION_HANDLE_END
     return HcclResult::HCCL_SUCCESS;
 }

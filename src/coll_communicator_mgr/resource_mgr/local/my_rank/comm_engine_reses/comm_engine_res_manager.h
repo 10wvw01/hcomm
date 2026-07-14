@@ -22,24 +22,29 @@ namespace hccl {
 class CommEngineResMgr {
 public:
     CommEngineResMgr();
-    HcclResult Init(uint32_t threadNum, uint32_t notifyNumPerThread, const std::string& commId,
-        const aclrtBinHandle binHandle, const ManagerCallbacks& callbacks);
-    HcclResult HcclThreadAcquireV2(CommEngine engine, uint32_t threadNum, ThreadType type,
-        const ThreadConfig *config, ThreadHandle *threads, std::vector<uint32_t> &threadId);
-    HcclResult HcclThreadAcquire(CommEngine engine, uint32_t threadNum, ThreadType type,
-        const ThreadConfig *config, ThreadHandle *threads, std::vector<uint32_t> &threadId);
-    HcclResult HcclThreadAcquireWithStream(CommEngine engine,
-        rtStream_t stream, uint32_t notifyNum, ThreadHandle *thread);
-    HcclResult HcclGetNotifyNumInThread(ThreadHandle thread, CommEngine engine, uint32_t *notifyNum);
-    HcclResult HcclAllocNotify(CommEngine commEngine, ::NotifyType notifyType, uint32_t notifyNum,
-        NotifyHandle **notifyHandleList);
-    HcclResult HcommFreeNotify(uint32_t notifyNum, NotifyHandle *notifyHandleList);
-    HcclResult HcclThreadExportToCommEngine(uint32_t threadNum, const ThreadHandle *threads, CommEngine dstCommEngine, ThreadHandle *exportedThreads);
-    HcclResult HcclThreadResGetInfo(ThreadHandle thread, ThreadResType resType, uint32_t infoLen, void **info);
+    HcclResult Init(
+        uint32_t threadNum, uint32_t notifyNumPerThread, const std::string& commId, const aclrtBinHandle binHandle,
+        const ManagerCallbacks& callbacks);
+    HcclResult HcclThreadAcquireV2(
+        CommEngine engine, uint32_t threadNum, ThreadType type, const ThreadConfig* config, ThreadHandle* threads,
+        std::vector<uint32_t>& threadId);
+    HcclResult HcclThreadAcquire(
+        CommEngine engine, uint32_t threadNum, ThreadType type, const ThreadConfig* config, ThreadHandle* threads,
+        std::vector<uint32_t>& threadId);
+    HcclResult
+    HcclThreadAcquireWithStream(CommEngine engine, rtStream_t stream, uint32_t notifyNum, ThreadHandle* thread);
+    HcclResult HcclGetNotifyNumInThread(ThreadHandle thread, CommEngine engine, uint32_t* notifyNum);
+    HcclResult HcclAllocNotify(
+        CommEngine commEngine, ::NotifyType notifyType, uint32_t notifyNum, NotifyHandle** notifyHandleList);
+    HcclResult HcommFreeNotify(uint32_t notifyNum, NotifyHandle* notifyHandleList);
+    HcclResult HcclThreadExportToCommEngine(
+        uint32_t threadNum, const ThreadHandle* threads, CommEngine dstCommEngine, ThreadHandle* exportedThreads);
+    HcclResult HcclThreadResGetInfo(ThreadHandle thread, ThreadResType resType, uint32_t infoLen, void** info);
+
 private:
     std::unique_ptr<ThreadMgr> threadMgr_;
     std::unique_ptr<NotifyManager> notifyMgr_;
     std::mutex mtx_;
 };
-}
+} // namespace hccl
 #endif
