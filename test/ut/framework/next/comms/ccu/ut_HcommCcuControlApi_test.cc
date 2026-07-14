@@ -820,6 +820,11 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelAlloc_When_AllFine_Expect_Return
     ccuRet = HcommCcuKernelRegisterEnd(insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
+    // 验证 HcommCcuArgsNumGet：CcuAllocDemoKernel 调用 LoadArg(0) 和 LoadArg(1)，max(argId)=1
+    uint32_t sqeArgsNum = 0xFFFFFFFF;
+    EXPECT_EQ(HcommCcuArgsNumGet(kernelHandle, &sqeArgsNum), CcuResult::CCU_SUCCESS);
+    EXPECT_EQ(sqeArgsNum, 1U);
+
     MockChannelDestory(handlePair);
     ccuRet = HcommCcuInsDestroy(insHandle, fakeDeviceLogicId);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);

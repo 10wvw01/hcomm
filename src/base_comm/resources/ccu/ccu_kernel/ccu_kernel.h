@@ -120,6 +120,8 @@ public:
 
     //参数加载类 相关接口
     CcuResult LoadArg(CcuVariableHandle varHandle, uint32_t argId);
+    // 取注册期间所有 LoadArg 调用中 argId 的最大值；未调用过 LoadArg 时返回 0。
+    uint32_t GetMaxArgId() const;
     CcuResult LoadVar(uint64_t addr, CcuVariableHandle varHandle, uint32_t num);
     CcuResult CcuLoadVarFromVarAddr(CcuVariableHandle addrHandle, CcuVariableHandle varHandle, uint32_t num);
     CcuResult StoreVar(uint64_t addr, CcuVariableHandle varHandle, uint32_t num);

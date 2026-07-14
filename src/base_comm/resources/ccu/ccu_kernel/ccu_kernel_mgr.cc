@@ -745,6 +745,19 @@ CcuKernel *CcuKernelMgr::GetKernel(const CcuKernelHandle kernelHandle)
     return it->second.get();
 }
 
+CcuResult CcuKernelMgr::GetArgsNum(const CcuKernelHandle kernelHandle, uint32_t &argsNum)
+{
+    std::unique_lock<std::mutex> lock(kernelMapMutex_);
+    auto it = kernelMap_.find(kernelHandle);
+    if (it == kernelMap_.end()) {
+        HCCL_ERROR("[CcuKernelMgr][%s] handle[%llx] is not existed.",
+            __func__, kernelHandle);
+        return CcuResult::CCU_E_INTERNAL;
+    }
+    argsNum = it->second->GetMaxArgId();
+    return CcuResult::CCU_SUCCESS;
+}
+
 CcuKernel *CcuKernelMgr::GetCurrentKernel() {
     return currKernel_.get();
 }

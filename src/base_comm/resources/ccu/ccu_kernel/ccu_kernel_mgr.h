@@ -38,6 +38,8 @@ public:
     CcuResult Translate(const std::vector<CcuKernelHandle> &kernelHandles);
 
     CcuKernel *GetKernel(CcuKernelHandle kernelHandle);
+    // 取 kernel 注册期间所有 LoadArg 中 argId 的最大值作为 sqeArgsNum 返回。
+    CcuResult GetArgsNum(CcuKernelHandle kernelHandle, uint32_t &argsNum);
     CcuResult UnRegister(CcuKernelHandle kernelHandle);
 
     CcuKernel *GetCurrentKernel();

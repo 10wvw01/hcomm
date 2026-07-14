@@ -606,6 +606,15 @@ CcuResult  CcuKernel::LoadArg(CcuVariableHandle varHandle, uint32_t argId)
     return CcuResult::CCU_SUCCESS;
 }
 
+uint32_t CcuKernel::GetMaxArgId() const
+{
+    uint32_t maxArgId = 0;
+    for (const auto &argId : loadArgUsedSet_) {
+        maxArgId = std::max(maxArgId, argId);
+    }
+    return maxArgId;
+}
+
 CcuResult CcuKernel::CheckContinuousVariables(CcuVariableHandle varHandle, uint32_t num,
     const CcuRep::Variable &baseVar, const char *tag)
 {
