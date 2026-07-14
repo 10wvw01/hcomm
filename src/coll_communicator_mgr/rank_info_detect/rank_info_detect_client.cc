@@ -371,25 +371,35 @@ HcclResult RankInfoDetectClient::ProbeHostRoceAddr(const IpAddress &hostAddr) co
                 __func__, hostAddr.Describe().c_str(), destroyRet),
             destroyRet);
     }
+    HCCL_INFO("[RankInfoDetectClient::%s] host addr probe success, devPhyId[%u], rankId[%u], hostAddr[%s].",
+        __func__, devPhyId_, rankId_, hostAddr.Describe().c_str());
     return HCCL_SUCCESS;
 }
 
 void RankInfoDetectClient::SelectLocalHostBackupAddr(nlohmann::json &localDevInfoJson)
 {
+    HCCL_INFO("[RankInfoDetectClient::%s] start, devPhyId[%u], rankId[%u].", __func__, devPhyId_, rankId_);
     if (localDevInfoJson.empty() || !localDevInfoJson.contains("level_list") ||
         !localDevInfoJson["level_list"].is_array()) {
+        HCCL_INFO("[RankInfoDetectClient::%s] skip host addr selection because level_list is unavailable, "
+                  "devPhyId[%u], rankId[%u].",
+            __func__, devPhyId_, rankId_);
         return;
     }
+    u32 backupAddrConfigNum = 0;
     for (auto &levelJson : localDevInfoJson["level_list"]) {
         if (!levelJson.contains("rank_addr_list") || !levelJson["rank_addr_list"].is_array()) {
             continue;
         }
         for (auto &addrJson : levelJson["rank_addr_list"]) {
             if (HasBackupAddr(addrJson)) {
+                ++backupAddrConfigNum;
                 SelectAvailableHostAddr(addrJson);
             }
         }
     }
+    HCCL_INFO("[RankInfoDetectClient::%s] end, devPhyId[%u], rankId[%u], backupAddrConfigNum[%u].",
+        __func__, devPhyId_, rankId_, backupAddrConfigNum);
 }
 
 void RankInfoDetectClient::SelectAvailableHostAddr(nlohmann::json &addrJson)
@@ -443,8 +453,8 @@ void RankInfoDetectClient::UpdateSelectedHostAddr(nlohmann::json &addrJson,
         __func__, devPhyId_, rankId_, selectedIndex == 0 ? "primary" : "backup",
         candidates[selectedIndex].Describe().c_str(), selectedIndex, selectedIndex + 1);
     if (selectedIndex != 0) {
-        HCCL_RUN_INFO("[RankInfoDetectClient::%s] select backup host addr, devPhyId[%u], primaryAddr[%s], "
-                      "selectedHostAddr[%s], primaryFailReason[%s].",
+        HCCL_INFO("[RankInfoDetectClient::%s] select backup host addr, devPhyId[%u], primaryAddr[%s], "
+                  "selectedHostAddr[%s], primaryFailReason[%s].",
             __func__, devPhyId_, candidates.front().Describe().c_str(),
             candidates[selectedIndex].Describe().c_str(), primaryFailReason.c_str());
     }
