@@ -11,7 +11,7 @@
 #include "coll_all_to_all_executor.h"
 
 namespace hccl {
-HcclResult CollAlltoAllExecutor::SetParallelTaskLoader(ParallelTaskLoader* parallelTaskLoader)
+HcclResult CollAlltoAllExecutor::SetParallelTaskLoader([[maybe_unused]] ParallelTaskLoader* parallelTaskLoader)
 {
     return HCCL_SUCCESS;
 }
