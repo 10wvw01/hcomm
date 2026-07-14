@@ -55,7 +55,7 @@ HcclResult CollAllReduceAivDeterSmallExecutor::CalcLevel0CommInfo(TransportMemTy
     return HCCL_SUCCESS;
 }
 
-HcclResult CollAllReduceAivDeterSmallExecutor::CalNumBlocks(u32& numBlocks, u32 rankSize, u64 dataSize, HcclCMDType cmdType)
+HcclResult CollAllReduceAivDeterSmallExecutor::CalNumBlocks(u32& numBlocks, u32 rankSize, u64 dataSize, [[maybe_unused]] HcclCMDType cmdType)
 {
     numBlocks = rankSize; // 默认情况使用rankSize个AIV
 
@@ -102,7 +102,7 @@ HcclResult CollAllReduceAivDeterSmallExecutor::Orchestrate(OpParam& param, AlgRe
     return HCCL_SUCCESS;
 }
 
-HcclResult CollAllReduceAivDeterSmallExecutor::GetAivExecParam(const OpParam& param, AlgResourceResponse& algRes, AivSuperKernelArgs &args)
+HcclResult CollAllReduceAivDeterSmallExecutor::GetAivExecParam([[maybe_unused]] const OpParam& param, [[maybe_unused]] AlgResourceResponse& algRes, [[maybe_unused]] AivSuperKernelArgs &args)
 {
     return HCCL_SUCCESS;
 }
