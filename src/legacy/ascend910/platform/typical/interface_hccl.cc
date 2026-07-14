@@ -157,6 +157,8 @@ HcclResult hcclCreateAscendQPWithCQWithAttr(AscendCQInfo* ascendSendCQInfo, Asce
     QpConfigWithCQInfo qpConfigInfo { 0 };
     qpConfigInfo.sendCqn = ascendSendCQInfo->cqn;
     qpConfigInfo.recvCqn = ascendRecvCQInfo->cqn;
+    CHK_RET(TypicalQpManager::GetInstance().GetCqHandle(ascendSendCQInfo->cqn, qpConfigInfo.sendCqHandle));
+    CHK_RET(TypicalQpManager::GetInstance().GetCqHandle(ascendRecvCQInfo->cqn, qpConfigInfo.recvCqHandle));
 
     if (ascendQPInfo->cap.maxSendWr == 0) {
         qpConfigInfo.sq_depth = DEFAULT_OPBASE_MAX_SEND_WR;
