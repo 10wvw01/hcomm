@@ -130,6 +130,10 @@ static void PrintCcuMissionStatus(int32_t devLogicId)
 {
     uint16_t status = 0;
     for (uint8_t dieId = 0; dieId < MAX_CCU_IODIE_NUM; dieId++) {
+        if (!dieEnableFlags_[dieId]) {
+            HCCL_WARNING("[%s]devLogicId[%d], dieId[%u] is not enable, skip." , __func__, devLogicId_, dieId);
+            continue;
+        }
         std::string missionStatus;
         for (uint8_t missionId = 0; missionId < CCU_MAX_MISSION_NUM; missionId++) {
             status = Hccl::CcuErrorHandler::GetCcuMissionContext(devLogicId, dieId, missionId).GetStatus();
