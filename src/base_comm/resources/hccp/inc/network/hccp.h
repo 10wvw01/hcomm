@@ -217,15 +217,15 @@ HCCP_ATTRI_VISI_DEF int RaQpCreateWithAttrs(void *rdevHandle, struct QpExtAttrs 
  * @brief Create qp with pre-existing CQs
  * @param rdev_handle [IN] rdev_handle
  * @param ext_attrs [IN] qp ext attrs
- * @param send_cqn [IN] send cq number
- * @param recv_cqn [IN] recv cq number
+ * @param send_cq_handle [IN] send cq handle
+ * @param recv_cq_handle [IN] recv cq handle
  * @param qp_handle [OUT] qp handle
  * @see ra_qp_destroy
  * @retval #zero Success
  * @retval #non-zero Failure
 */
 HCCP_ATTRI_VISI_DEF int RaQpCreateWithCQWithAttrs(void *rdevHandle, struct QpExtAttrs *extAttrs,
-    unsigned int sendCqn, unsigned int recvCqn, void **qpHandle);
+    void *sendCqHandle, void *recvCqHandle, void **qpHandle);
 
 /**
  * @ingroup librdma
