@@ -22,6 +22,7 @@
 namespace Hccl {
 namespace {
 
+// Provider 编译进 hcomm；hccl_v2 中保留的兼容入口只通过 RootInfoDetectBridge 转发到这里。
 HcclResult GetRootInfoImpl(HcclRootInfo *rootInfo)
 {
     HCCL_RUN_INFO("Entry-HcclGetRootInfo V950");
@@ -76,6 +77,7 @@ HcclResult DetectRankTableImpl(u32 nRanks, u32 rank, const HcclRootHandleV2 &roo
         HCCL_E_INTERNAL);
 
     rankInfoDetectAgent->GetRankTable(rankTable);
+    // 调用方持有类型擦除后的 shared_ptr，使探测连接在后续通信域初始化完成前保持有效。
     detectContext = rankInfoDetectAgent;
     HCCL_RUN_INFO("[%s] end.", __func__);
     return HCCL_SUCCESS;
@@ -83,6 +85,7 @@ HcclResult DetectRankTableImpl(u32 nRanks, u32 rank, const HcclRootHandleV2 &roo
 
 const RootInfoDetectBridge ROOT_INFO_DETECT_BRIDGE = {GetRootInfoImpl, DetectRankTableImpl};
 
+// hcomm 加载时发布 provider 回调，供 hccl_v2 中的兼容入口调用。
 struct RootInfoDetectBridgeRegistrar {
     RootInfoDetectBridgeRegistrar()
     {

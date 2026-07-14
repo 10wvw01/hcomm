@@ -100,6 +100,7 @@ IpAddress AddressInfo::ParseAddrByType(const std::string &address) const
 void AddressInfo::DeserializeBackupAddrs(const nlohmann::json &addressInfoJson)
 {
     backupAddrs.clear();
+    // backup_addr 为可选字段，缺失时兼容未配置主备地址的 RankTable。
     if (!addressInfoJson.contains("backup_addr")) {
         return;
     }

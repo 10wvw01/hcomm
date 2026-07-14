@@ -14,6 +14,7 @@
 
 namespace Hccl {
 namespace {
+// 回调槽位按需构造，避免其自身参与跨动态库的全局对象初始化顺序。
 RootInfoDetectBridge &BridgeSlot()
 {
     static RootInfoDetectBridge bridge{};

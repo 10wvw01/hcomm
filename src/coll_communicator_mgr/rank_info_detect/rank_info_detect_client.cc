@@ -74,6 +74,7 @@ HcclResult FillCommAddr(CommAddr &commAddr, const IpAddress &ipAddr)
 
 std::vector<IpAddress> BuildHostAddrCandidates(const nlohmann::json &addrJson)
 {
+    // 候选顺序固定为主地址在前、备地址按配置顺序在后，选择时取首个探测成功的地址。
     const std::string addrType = GetJsonProperty(addrJson, ADDR_TYPE_FIELD);
     const std::string primaryAddr = GetJsonProperty(addrJson, ADDR_FIELD);
     std::vector<IpAddress> candidates{ParseHostAddrByType(addrType, primaryAddr)};
@@ -326,7 +327,7 @@ void RankInfoDetectClient::ConstructRankTable(RankTableInfo &localRankTable)
     // 2. 获取当前devPhyId_对应的devInfo
     nlohmann::json localDevInfoJson{};
     GetLocalDevInfoJson(parseJson, localDevInfoJson);
-    // 3. 为存在主备配置的Host RoCE网口选择本节点可用地址
+    // 3. 在反序列化和上报本地 RankTable 前改写 addr，确保后续全局 RankTable 和 RankGraph 使用选中地址
     SelectLocalHostBackupAddr(localDevInfoJson);
 
     // 4. 组rankTable的json格式
@@ -358,6 +359,7 @@ HcclResult RankInfoDetectClient::ProbeHostRoceAddr(const IpAddress &hostAddr) co
     CHK_RET(FillCommAddr(endpointDesc.commAddr, hostAddr));
 
     EndpointHandle endpointHandle = nullptr;
+    // 创建 Host RoCE Endpoint 会按该 IP 获取 RDMA context，用于判断此地址能否作为本地 RoCE 地址。
     const HcclResult ret = static_cast<HcclResult>(HcommEndpointCreate(&endpointDesc, &endpointHandle));
     if (ret != HCCL_SUCCESS) {
         HCCL_ERROR("[RankInfoDetectClient::%s] HcommEndpointCreate failed, hostAddr[%s], ret[%d].",
@@ -365,6 +367,7 @@ HcclResult RankInfoDetectClient::ProbeHostRoceAddr(const IpAddress &hostAddr) co
         return ret;
     }
     if (endpointHandle != nullptr) {
+        // Endpoint 仅用于可用性探测，不参与后续通信，探测成功后立即释放。
         const HcclResult destroyRet = static_cast<HcclResult>(HcommEndpointDestroy(endpointHandle));
         CHK_PRT_RET(destroyRet != HCCL_SUCCESS,
             HCCL_ERROR("[RankInfoDetectClient::%s] HcommEndpointDestroy failed, hostAddr[%s], ret[%d].",
@@ -387,6 +390,7 @@ void RankInfoDetectClient::SelectLocalHostBackupAddr(nlohmann::json &localDevInf
         return;
     }
     u32 backupAddrConfigNum = 0;
+    // 未配置 backup_addr 的地址项沿用原 addr，仅对显式配置主备地址的网口执行探测。
     for (auto &levelJson : localDevInfoJson["level_list"]) {
         if (!levelJson.contains("rank_addr_list") || !levelJson["rank_addr_list"].is_array()) {
             continue;
@@ -412,6 +416,7 @@ void RankInfoDetectClient::SelectAvailableHostAddr(nlohmann::json &addrJson)
 
     HcclResult lastRet = HCCL_E_INTERNAL;
     std::string primaryFailReason;
+    // 依次探测主地址和各备地址，首个可创建 Host RoCE Endpoint 的候选成为有效 addr。
     for (std::size_t idx = 0; idx < candidates.size(); ++idx) {
         const HcclResult ret = ProbeHostRoceAddr(candidates[idx]);
         if (ret == HCCL_SUCCESS) {
@@ -421,6 +426,7 @@ void RankInfoDetectClient::SelectAvailableHostAddr(nlohmann::json &addrJson)
         if (idx == 0) {
             primaryFailReason = StringFormat("ret[%d]", ret);
             if (ret == HCCL_E_NOT_SUPPORT) {
+                // 旧环境不支持 Endpoint 探测时保留主地址，避免把能力缺失误判为地址不可用。
                 HCCL_WARNING("[RankInfoDetectClient::%s] host addr probe is not supported, keep primary addr, "
                              "devPhyId[%u], rankId[%u], primaryAddr[%s].",
                     __func__, devPhyId_, rankId_, candidates.front().Describe().c_str());
@@ -432,6 +438,7 @@ void RankInfoDetectClient::SelectAvailableHostAddr(nlohmann::json &addrJson)
                    "candidateAddr[%s], candidateIndex[%zu], ret[%d].",
             __func__, devPhyId_, rankId_, candidates[idx].Describe().c_str(), idx, ret);
         if (ret == HCCL_E_PARA || ret == HCCL_E_PTR) {
+            // 固定 Endpoint 描述参数错误不是某个候选地址故障，继续尝试其他地址无法恢复。
             THROW<InvalidParamsException>(StringFormat(
                 "[RankInfoDetectClient::%s] fixed endpoint parameters invalid, ret[%d].", __func__, ret));
         }
@@ -447,6 +454,7 @@ void RankInfoDetectClient::UpdateSelectedHostAddr(nlohmann::json &addrJson,
     const std::string &primaryFailReason) const
 {
     const std::string oldAddr = addrJson[ADDR_FIELD].get<std::string>();
+    // 只改写当前有效 addr，保留 backup_addr 原始配置，并随本地 RankTable 一并上报。
     addrJson[ADDR_FIELD] = candidates[selectedIndex].GetIpStr();
     HCCL_RUN_INFO("[RankInfoDetectClient::%s] select host addr success, devPhyId[%u], rankId[%u], "
                   "selectedNicRole[%s], selectedHostAddr[%s], candidateIndex[%zu], tryCount[%zu].",

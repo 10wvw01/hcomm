@@ -34,8 +34,8 @@ public:
     AddressInfo() {};
     ~AddressInfo() {};
     
-    IpAddress                  addr;
-    std::vector<IpAddress>     backupAddrs;
+    IpAddress                  addr;         // 当前生效地址，RankGraph 构建使用该字段
+    std::vector<IpAddress>     backupAddrs;  // 可选备地址配置，随 RankTable 序列化传递
     u32                        socketPort_{0};  // socket监听端口
     AddrType                   addrType;
     std::set<std::string>      ports;  // 网口标记
