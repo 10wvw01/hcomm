@@ -743,7 +743,6 @@ STATIC void RsConnectEpollEventHandle(struct rs_cb *rscb, struct epoll_event *ev
 
 STATIC void RsConnectTimerFdHandle(struct rs_cb *rscb)
 {
-    static uint32_t timerTick = 0;
     uint64_t exp;
     struct RsConnectEpollEntry *pos = NULL;
     struct RsConnectEpollEntry *nxt = NULL;
@@ -753,10 +752,7 @@ STATIC void RsConnectTimerFdHandle(struct rs_cb *rscb)
     while (read(rscb->connectTimerFd, &exp, sizeof(exp)) > 0) {
     }
 
-    timerTick++;
-    if (timerTick % 60 == 0) {
-        RsHeartbeatAlivePrint(&gConnectThreadInfo);
-    }
+    RsHeartbeatAlivePrint(&gConnectThreadInfo);
 
     RsGetCurTime(&now);
     if (!RsListEmpty(&rscb->connectEntryList)) {
@@ -989,8 +985,8 @@ STATIC int RsConnectEpollInit(struct rs_cb *rscb)
     CHK_PRT_RETURN(rscb->connectTimerFd < 0,
         hccp_err("timerfd_create failed, errno:%d", errno), -errno);
     struct itimerspec ts = {
-        .it_interval = { .tv_sec = 1, .tv_nsec = 0 },
-        .it_value    = { .tv_sec = 1, .tv_nsec = 0 },
+        .it_interval = { .tv_sec = 60, .tv_nsec = 0 },
+        .it_value    = { .tv_sec = 60, .tv_nsec = 0 },
     };
     ret = timerfd_settime(rscb->connectTimerFd, 0, &ts, NULL);
     CHK_PRT_RETURN(ret < 0,
