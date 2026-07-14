@@ -35,7 +35,6 @@ public:
     CcuTaskException() = default;
     ~CcuTaskException() = default;
     static void ProcessCcuException(const rtExceptionInfo_t* exceptionInfo, const Hccl::TaskInfo& taskInfo);
-    static CcuMissionContext GetCcuMissionContext(int32_t deviceId, uint32_t dieId, uint32_t missionId);
 
 private:
     static HcclResult InitChannelMap(s32 deviceId, u64 ccuKernelHandle);
