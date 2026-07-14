@@ -1327,6 +1327,409 @@ int RsSocketConnectAsync(struct RsConnInfo *conn, struct rs_cb *rscb)
     return ret;
 }
 
+STATIC struct RsConnectEpollEntry *RsConnectEpollEntryCreate(struct RsConnInfo *conn, int fd)
+{
+    struct RsConnectEpollEntry *entry = calloc(1, sizeof(struct RsConnectEpollEntry));
+    CHK_PRT_RETURN(entry == NULL, hccp_err("calloc RsConnectEpollEntry failed"), NULL);
+    entry->conn = conn;
+    entry->fd = fd;
+    entry->pendingRecycle = false;
+    RsGetCurTime(&entry->connectStartTime);
+    return entry;
+}
+
+STATIC void RsConnectEpollEntryDestroy(struct RsConnectEpollEntry *entry, struct rs_cb *rscb)
+{
+    if (entry == NULL) {
+        return;
+    }
+    epoll_ctl(rscb->connectEpollFd, EPOLL_CTL_DEL, entry->fd, NULL);
+    RS_PTHREAD_MUTEX_LOCK(&rscb->mutex);
+    RsListDel(&entry->list);
+    RS_PTHREAD_MUTEX_ULOCK(&rscb->mutex);
+    hccp_info("[connect_epoll] entry DEL, fd:%d, conn tag:%s", entry->fd, entry->conn->tag);
+    free(entry);
+}
+
+STATIC int RsConnectEpollEntryAdd(struct RsConnectEpollEntry *entry, struct rs_cb *rscb,
+                                   uint32_t events)
+{
+    struct epoll_event ev = {0};
+    ev.events = events;
+    ev.data.ptr = entry;
+    int ret = epoll_ctl(rscb->connectEpollFd, EPOLL_CTL_ADD, entry->fd, &ev);
+    CHK_PRT_RETURN(ret < 0, hccp_err("epoll_ctl ADD failed, fd:%d, errno:%d", entry->fd, errno), -errno);
+    RS_PTHREAD_MUTEX_LOCK(&rscb->mutex);
+    RsListAddTail(&entry->list, &rscb->connectEntryList);
+    RS_PTHREAD_MUTEX_ULOCK(&rscb->mutex);
+    hccp_info("[connect_epoll] entry ADD, fd:%d, conn tag:%s, events:0x%x", entry->fd, entry->conn->tag, events);
+    return 0;
+}
+
+STATIC int RsConnectEpollEntryMod(struct RsConnectEpollEntry *entry, struct rs_cb *rscb,
+                                   uint32_t events)
+{
+    struct epoll_event ev = {0};
+    ev.events = events;
+    ev.data.ptr = entry;
+    int ret = epoll_ctl(rscb->connectEpollFd, EPOLL_CTL_MOD, entry->fd, &ev);
+    if (ret < 0 && errno == ENOENT) {
+        hccp_dbg("[connect_epoll] epoll_ctl MOD ENOENT, fd:%d already removed", entry->fd);
+        return 0;
+    }
+    CHK_PRT_RETURN(ret < 0, hccp_err("epoll_ctl MOD failed, fd:%d, errno:%d", entry->fd, errno), -errno);
+    return 0;
+}
+
+/* 在 connectEntryList 中查找属于 conn 的 entry（connect 线程内调用）*/
+STATIC struct RsConnectEpollEntry *RsConnectEntryFind(struct RsConnInfo *conn, struct rs_cb *rscb)
+{
+    struct RsConnectEpollEntry *pos = NULL;
+    struct RsConnectEpollEntry *nxt = NULL;
+
+    RS_PTHREAD_MUTEX_LOCK(&rscb->mutex);
+    if (!RsListEmpty(&rscb->connectEntryList)) {
+        RS_LIST_GET_HEAD_ENTRY(pos, nxt, &rscb->connectEntryList, list, struct RsConnectEpollEntry);
+        for (; (&pos->list) != &rscb->connectEntryList;
+            pos = nxt, nxt = list_entry(nxt->list.next, struct RsConnectEpollEntry, list)) {
+            if (pos->conn == conn) {
+                RS_PTHREAD_MUTEX_ULOCK(&rscb->mutex);
+                return pos;
+            }
+        }
+    }
+    RS_PTHREAD_MUTEX_ULOCK(&rscb->mutex);
+    return NULL;
+}
+
+/* 确保 conn 已注册到 epoll 并监听 events：已有 entry 则 MOD，否则创建并 ADD */
+STATIC int RsConnectEntryEnsure(struct RsConnInfo *conn, struct rs_cb *rscb, uint32_t events)
+{
+    struct RsConnectEpollEntry *entry = RsConnectEntryFind(conn, rscb);
+    if (entry != NULL) {
+        return RsConnectEpollEntryMod(entry, rscb, events);
+    }
+    entry = RsConnectEpollEntryCreate(conn, conn->connfd);
+    CHK_PRT_RETURN(entry == NULL, hccp_err("RsConnectEpollEntryCreate failed, fd:%d", conn->connfd), -ENOMEM);
+    return RsConnectEpollEntryAdd(entry, rscb, events);
+}
+
+/* 销毁 conn 对应的 entry（连接完成移交 HCCL 时停止 epoll 监控）*/
+STATIC void RsConnectEntryDestroyForConn(struct RsConnInfo *conn, struct rs_cb *rscb)
+{
+    struct RsConnectEpollEntry *entry = RsConnectEntryFind(conn, rscb);
+    if (entry != NULL) {
+        RsConnectEpollEntryDestroy(entry, rscb);
+    }
+}
+
+/* 重建链：SSL 清理 + close(fd) + 回到 RESET，tagSyncTimes 清零 */
+STATIC void RsConnectRebuildChain(struct RsConnInfo *conn, struct rs_cb *rscb)
+{
+    int retClose;
+
+    RsConnectEntryDestroyForConn(conn, rscb);
+    if (conn->ssl != NULL) {
+        ssl_adp_shutdown(conn->ssl);
+        ssl_adp_free(conn->ssl);
+        conn->ssl = NULL;
+    }
+    if (conn->connfd != RS_FD_INVALID) {
+        RS_CLOSE_RETRY_FOR_EINTR(retClose, conn->connfd);
+    }
+    conn->connfd = RS_FD_INVALID;
+    conn->state = RS_CONN_STATE_RESET;
+    conn->tagSyncTimes = 0;
+    hccp_info("[connect_epoll] rebuild chain, clientIp:%s serverIp:%s serverPort:%u tag:%s",
+        conn->clientIp.readAddr, conn->serverIp.readAddr, conn->port, conn->tag);
+    return;
+}
+
+/* send tag 成功后尝试白名单 recv；无白名单则视为完成并停止 epoll 监控 */
+STATIC void RsConnectWhitelistRecv(struct RsConnInfo *conn, struct rs_cb *rscb)
+{
+    char buf[RS_WLIST_VALID_FLAG_SIZE] = {0};
+    int rret;
+
+    if (rscb->connCb.wlistEnable != 1) {
+        /* 无白名单：连接完成，移交 HCCL，停止 epoll 监控 */
+        RsConnectEntryDestroyForConn(conn, rscb);
+        return;
+    }
+    rret = RsSocketRecv(conn->connfd, buf, RS_WLIST_VALID_FLAG_SIZE);
+    if (rret == RS_WLIST_VALID_FLAG_SIZE && strncmp(buf, "a5a5a", strlen("a5a5a")) == 0) {
+        hccp_info("[client]client is valid, clientIp:%s serverIp:%s serverPort:%u fd:%d",
+            conn->clientIp.readAddr, conn->serverIp.readAddr, conn->port, conn->connfd);
+        conn->state = RS_CONN_STATE_VALID_SYNC;
+        RsConnectEntryDestroyForConn(conn, rscb);
+        return;
+    }
+    if (rret == RS_WLIST_VALID_FLAG_SIZE && strncmp(buf, "5a5a5", strlen("5a5a5")) == 0) {
+        hccp_info("[client]client is invalid, rebuild, clientIp:%s serverIp:%s serverPort:%u fd:%d",
+            conn->clientIp.readAddr, conn->serverIp.readAddr, conn->port, conn->connfd);
+        RsConnectRebuildChain(conn, rscb);
+        return;
+    }
+    if (rret == -EAGAIN) {
+        int er = RsConnectEntryEnsure(conn, rscb, EPOLLIN | EPOLLET | EPOLLONESHOT);
+        if (er != 0) {
+            hccp_warn("[client]whitelist recv epoll register failed, ret:%d, rebuild, fd:%d", er, conn->connfd);
+            RsConnectRebuildChain(conn, rscb);
+            return;
+        }
+        /* 保持 RS_CONN_STATE_TAG_SYNC，等待 EPOLLIN 事件（任务 5 处理）*/
+        hccp_info("[client]whitelist recv EAGAIN, wait EPOLLIN, fd:%d", conn->connfd);
+        return;
+    }
+    hccp_warn("[client]whitelist recv unsuccessful, ret:%d, rebuild, clientIp:%s serverIp:%s fd:%d",
+        rret, conn->clientIp.readAddr, conn->serverIp.readAddr, conn->connfd);
+    RsConnectRebuildChain(conn, rscb);
+    return;
+}
+
+/* 非阻塞 send(tag)：成功→TAG_SYNC→白名单 recv；EAGAIN→注册 epoll→TIMEOUT；错误→重建 */
+STATIC void RsConnectSendTagAndRecv(struct RsConnInfo *conn, struct rs_cb *rscb)
+{
+    const int tagSize = SOCK_CONN_TAG_SIZE + SOCK_CONN_DEV_ID_SIZE;
+    uint32_t waitEvents = EPOLLOUT | EPOLLET | EPOLLONESHOT;
+    int sendRet;
+
+    conn->tagSyncTimes++;
+    if (rscb->sslEnable == RS_SSL_ENABLE) {
+        sendRet = ssl_adp_write(conn->ssl, conn->tag, tagSize);
+        if (sendRet <= 0) {
+            int sErr = ssl_adp_get_error(conn->ssl, sendRet);
+            rs_ssl_err_string(conn->connfd, sErr);
+            if (sErr == SSL_ERROR_WANT_READ) {
+                waitEvents = EPOLLIN | EPOLLET | EPOLLONESHOT;
+                sendRet = -EAGAIN;
+            } else if (sErr == SSL_ERROR_WANT_WRITE) {
+                sendRet = -EAGAIN;
+            } else {
+                sendRet = -EFILEOPER;
+            }
+        }
+    } else {
+        sendRet = RsDrvSocketSend(conn->connfd, conn->tag, tagSize, 0);
+    }
+
+    if (sendRet == tagSize) {
+        conn->state = RS_CONN_STATE_TAG_SYNC;
+        hccp_info("[client]send tag success! tagSyncTimes:%u, clientIp:%s serverIp:%s serverPort:%u tag:%s fd:%d",
+            conn->tagSyncTimes, conn->clientIp.readAddr, conn->serverIp.readAddr, conn->port, conn->tag,
+            conn->connfd);
+        RsConnectWhitelistRecv(conn, rscb);
+        return;
+    }
+    if (sendRet == -EAGAIN) {
+        int er = RsConnectEntryEnsure(conn, rscb, waitEvents);
+        if (er != 0) {
+            hccp_warn("[client]send tag epoll register failed, ret:%d, rebuild, fd:%d", er, conn->connfd);
+            RsConnectRebuildChain(conn, rscb);
+            return;
+        }
+        conn->state = RS_CONN_STATE_TIMEOUT;
+        hccp_info("[client]send tag incomplete(EAGAIN), wait epoll, tagSyncTimes:%u, fd:%d, events:0x%x",
+            conn->tagSyncTimes, conn->connfd, waitEvents);
+        return;
+    }
+    hccp_warn("[client]send tag unsuccessful, ret:%d, rebuild, tagSyncTimes:%u, fd:%d tag:%s",
+        sendRet, conn->tagSyncTimes, conn->connfd, conn->tag);
+    RsConnectRebuildChain(conn, rscb);
+    return;
+}
+
+/* SSL 握手推进：成功→SSL_CONNECTED→send tag；WANT→注册定向 epoll 保持 SSL_BIND_FD；错误→重建 */
+STATIC void RsConnectSslHandshake(struct RsConnInfo *conn, struct rs_cb *rscb)
+{
+    int sslRet = ssl_adp_do_handshake(conn->ssl);
+    if (sslRet == 1) {
+        int vret = rs_tls_peer_cert_verify(conn->ssl, rscb);
+        if (vret != 0) {
+            hccp_err("[client]verify peer cert failed ret:%d, fd:%d, rebuild", vret, conn->connfd);
+            RsConnectRebuildChain(conn, rscb);
+            return;
+        }
+        conn->state = RS_CONN_STATE_SSL_CONNECTED;
+        RsConnCostTime(conn);
+        RsConnectSendTagAndRecv(conn, rscb);
+        return;
+    }
+
+    int sErr = ssl_adp_get_error(conn->ssl, sslRet);
+    uint32_t events = 0;
+    if (sErr == SSL_ERROR_WANT_WRITE) {
+        events = EPOLLOUT | EPOLLET | EPOLLONESHOT;
+    } else if (sErr == SSL_ERROR_WANT_READ) {
+        events = EPOLLIN | EPOLLET | EPOLLONESHOT;
+    } else {
+        rs_ssl_err_string(conn->connfd, sErr);
+        hccp_warn("[client]ssl handshake failed, err:%d, errno:%d, rebuild, fd:%d", sErr, errno, conn->connfd);
+        RsConnectRebuildChain(conn, rscb);
+        return;
+    }
+    int er = RsConnectEntryEnsure(conn, rscb, events);
+    if (er != 0) {
+        hccp_warn("[client]ssl handshake epoll register failed, ret:%d, rebuild, fd:%d", er, conn->connfd);
+        RsConnectRebuildChain(conn, rscb);
+        return;
+    }
+    /* 保持 RS_CONN_STATE_SSL_BIND_FD，等待 epoll 事件（任务 5 处理）*/
+    hccp_dbg("[connect_epoll] ssl handshake wait, err:%d, events:0x%x, fd:%d", sErr, events, conn->connfd);
+    return;
+}
+
+/*
+ * 统一状态机推进函数（事件驱动）：SSL 与非 SSL 共用，fd 全程 O_NONBLOCK。
+ * 遍历阶段调用：对可立即推进的状态（RESET/CONNECTED/SSL_BIND_FD/SSL_CONNECTED）执行非阻塞操作，
+ * 需等待 epoll 的状态（INIT/SSL_BIND_FD(等握手)/TIMEOUT/TAG_SYNC(等recv)）与终态跳过。
+ * 参数 connectEpollFd 保留以兼容调用方，内部统一使用 rscb->connectEpollFd。
+ */
+int RsSocketConnectAsyncUnified(struct RsConnInfo *conn, struct rs_cb *rscb, int connectEpollFd)
+{
+    uint32_t sslEnable;
+    unsigned int chipId;
+    int ret;
+
+    RS_CHECK_POINTER_NULL_WITH_RET(conn);
+    RS_CHECK_POINTER_NULL_WITH_RET(rscb);
+    (void)connectEpollFd;
+
+    sslEnable = rscb->sslEnable;
+    chipId = rscb->chipId;
+
+    switch (conn->state) {
+        case RS_CONN_STATE_RESET: {
+            int connFd, retClose, hccpMode;
+            int tcpNodelayFlag = 1;
+            int tosLocal;
+
+            connFd = socket(conn->clientIp.family, SOCK_STREAM, 0);
+            if (connFd < 0) {
+                hccp_err("[client]create socket failed, errno:%d", errno);
+                conn->state = RS_CONN_STATE_ERR;
+                break;
+            }
+            hccpMode = RsGetHccpMode(chipId);
+            ret = RsSocketBindClient(chipId, connFd, conn, hccpMode);
+            if (ret != 0) {
+                hccp_err("[client]rs_socket_bind_client failed, ret:%d", ret);
+                RS_CLOSE_RETRY_FOR_EINTR(retClose, connFd);
+                conn->state = RS_CONN_STATE_ERR;
+                break;
+            }
+            /* 统一：fd 全程 O_NONBLOCK（SSL 与非 SSL 一致）*/
+            ret = RsSetFdNonblock(connFd);
+            if (ret != 0) {
+                RS_CLOSE_RETRY_FOR_EINTR(retClose, connFd);
+                conn->state = RS_CONN_STATE_ERR;
+                break;
+            }
+            tosLocal = (RS_TCP_DSCP_0 & RS_DSCP_MASK) << RS_DSCP_OFF;
+            ret = setsockopt(connFd, IPPROTO_IP, IP_TOS, (void *)&tosLocal, sizeof(tosLocal));
+            if (ret != 0) {
+                hccp_err("[client]setsockopt(IP_TOS) failed, connFd:%d, errno:%d", connFd, errno);
+                RS_CLOSE_RETRY_FOR_EINTR(retClose, connFd);
+                conn->state = RS_CONN_STATE_ERR;
+                break;
+            }
+            ret = setsockopt(connFd, IPPROTO_TCP, TCP_NODELAY, (void *)&tcpNodelayFlag, sizeof(int));
+            if (ret < 0) {
+                hccp_err("[client]setsockopt(TCP_NODELAY) failed, connFd:%d, errno:%d", connFd, errno);
+                RS_CLOSE_RETRY_FOR_EINTR(retClose, connFd);
+                conn->state = RS_CONN_STATE_ERR;
+                break;
+            }
+            conn->connfd = connFd;
+            ret = RsDrvConnect(connFd, &conn->serverIp, &conn->clientIp, conn->port);
+            if (ret == 0) {
+                /* 直接连接成功（罕见），递归推进到 CONNECTED */
+                conn->state = RS_CONN_STATE_CONNECTED;
+                hccp_info("[connect_epoll] connect direct success, fd:%d, conn tag:%s", connFd, conn->tag);
+                return RsSocketConnectAsyncUnified(conn, rscb, connectEpollFd);
+            }
+            if (ret == -EINPROGRESS) {
+                struct RsConnectEpollEntry *entry = RsConnectEpollEntryCreate(conn, connFd);
+                if (entry == NULL) {
+                    hccp_err("[client]RsConnectEpollEntryCreate failed, fd:%d", connFd);
+                    RS_CLOSE_RETRY_FOR_EINTR(retClose, connFd);
+                    conn->connfd = RS_FD_INVALID;
+                    conn->state = RS_CONN_STATE_ERR;
+                    break;
+                }
+                ret = RsConnectEpollEntryAdd(entry, rscb, EPOLLOUT | EPOLLET | EPOLLONESHOT);
+                if (ret != 0) {
+                    hccp_err("[client]epoll ADD for connect failed, fd:%d, ret:%d", connFd, ret);
+                    RsConnectEpollEntryDestroy(entry, rscb);
+                    RS_CLOSE_RETRY_FOR_EINTR(retClose, connFd);
+                    conn->connfd = RS_FD_INVALID;
+                    conn->state = RS_CONN_STATE_ERR;
+                    break;
+                }
+                conn->state = RS_CONN_STATE_INIT;
+                hccp_info("[connect_epoll] connect EINPROGRESS, wait EPOLLOUT, fd:%d, conn tag:%s", connFd,
+                    conn->tag);
+                break;
+            }
+            /* 其他 connect 错误 → ERR */
+            hccp_warn("[client]connect failed, ret:%d, errno:%d, clientIp:%s serverIp:%s serverPort:%u fd:%d",
+                ret, errno, conn->clientIp.readAddr, conn->serverIp.readAddr, conn->port, connFd);
+            RsSocketSaveErrInfo(RS_CONN_STATE_INIT, ret, &conn->errInfo);
+            RS_CLOSE_RETRY_FOR_EINTR(retClose, connFd);
+            conn->connfd = RS_FD_INVALID;
+            conn->state = RS_CONN_STATE_ERR;
+            break;
+        }
+
+        case RS_CONN_STATE_CONNECTED:
+            if (sslEnable == RS_SSL_ENABLE) {
+                ret = RsDrvSslBindFd(conn, conn->connfd);
+                if (ret != 0) {
+                    RsSocketSaveErrInfo(RS_CONN_STATE_CONNECTED, ret, &conn->errInfo);
+                    hccp_err("[client]ssl bind failed, connfd:%d, ret:%d, tag:%s", conn->connfd, ret, conn->tag);
+                    RsConnectRebuildChain(conn, rscb);
+                    break;
+                }
+                conn->state = RS_CONN_STATE_SSL_BIND_FD;
+                RsConnectSslHandshake(conn, rscb);
+            } else {
+                /* 非 SSL：直接发送 tag */
+                RsConnCostTime(conn);
+                RsConnectSendTagAndRecv(conn, rscb);
+            }
+            break;
+
+        case RS_CONN_STATE_SSL_BIND_FD:
+            /* 任务 5 在 epoll 事件后重入：重试 SSL 握手 */
+            RsConnectSslHandshake(conn, rscb);
+            break;
+
+        case RS_CONN_STATE_SSL_CONNECTED:
+            /* 发送 tag（首次进入或重入）*/
+            RsConnectSendTagAndRecv(conn, rscb);
+            break;
+
+        case RS_CONN_STATE_INIT:
+        case RS_CONN_STATE_TIMEOUT:
+        case RS_CONN_STATE_TAG_SYNC:
+            /* 等待 epoll 事件（任务 5 处理），遍历阶段跳过 */
+            break;
+
+        case RS_CONN_STATE_VALID_SYNC:
+        case RS_CONN_STATE_TX_TO_HCCL:
+        case RS_CONN_STATE_ERR:
+            /* 终态，跳过 */
+            break;
+
+        default:
+            hccp_err("[client]Unknown state:%u, clientIp:%s serverIp:%s serverPort:%u tag:%s fd:%d", conn->state,
+                conn->clientIp.readAddr, conn->serverIp.readAddr, conn->port, conn->tag, conn->connfd);
+            return -EINVAL;
+    }
+
+    return 0;
+}
+
 // 获取socket connect状态；返回值 0:connect中，1:connect完成
 int RsGetSocketConnectState(struct RsConnInfo *conn)
 {

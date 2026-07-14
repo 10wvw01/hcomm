@@ -37,4 +37,5 @@ int RsSocketNodeid2vnic(uint32_t nodeId, uint32_t *ipAddr);
 int RsSocketConnectAsync(struct RsConnInfo *conn, struct rs_cb *rscb);
 int RsGetSocketConnectState(struct RsConnInfo *conn);
 void RsSocketSaveErrInfo(int action, int errNo, struct SocketErrInfo *errInfo);
+int RsSocketConnectAsyncUnified(struct RsConnInfo *conn, struct rs_cb *rscb, int connectEpollFd);
 #endif // RS_SOCKET_H
