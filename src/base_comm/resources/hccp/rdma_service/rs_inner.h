@@ -542,7 +542,6 @@ struct rs_cb {
 
     pthread_mutex_t mutex;
 
-    sem_t connectTrigSem;
     int connectEpollFd;                   /* connect 线程独占的 epoll fd */
     int connectEventFd;                   /* 替代 connectTrigSem */
     int connectTimerFd;                   /* 1s 间隔定时器 */
