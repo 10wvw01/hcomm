@@ -276,9 +276,9 @@ HcclResult CommConfig::SetConfigHcclUserCclBuffer(const CommConfigHandle &config
             "EI0003",
             std::vector<std::string>({"ccl_op", "value", "parameter", "expect"}),
             std::vector<std::string>({"HcclCommInitRootInfoConfig",
-                std::to_string(config.hcclUserCclBufferPtr),
+                "nullptr",
                 "hcclUserCclBufferPtr",
-                "should not be nullptr"}));
+                "non-null pointer"}));
         HCCL_ERROR("[%s][%s] The configuration of hcclUserCclBufferPtr is nullptr",
             LOG_KEYWORDS_TASK_EXEC.c_str(),
             LOG_KEYWORDS_INVALID_ARGUMENT.c_str());
