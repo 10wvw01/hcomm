@@ -87,7 +87,7 @@ HcclResult PreemptPortManager::Release(const std::shared_ptr<HcclSocket> &listen
 }
 
 HcclResult PreemptPortManager::PreemptPortInRange(IpPortRef& portRef, const std::shared_ptr<HcclSocket> &listenSocket,
-        NICDeployment nicDeploy, const std::vector<HcclSocketPortRange> &portRange, u32 &usePort)
+        [[maybe_unused]] NICDeployment nicDeploy, const std::vector<HcclSocketPortRange> &portRange, u32 &usePort)
 {
     std::string ipAddr(listenSocket->GetLocalIp().GetReadableAddress());
     if (portRef.find(ipAddr) != portRef.end()) {
@@ -153,7 +153,7 @@ HcclResult PreemptPortManager::PreemptPortInRange(IpPortRef& portRef, const std:
 }
 
 HcclResult PreemptPortManager::ReleasePreempt(IpPortRef& portRef, const std::shared_ptr<HcclSocket> &listenSocket,
-    NICDeployment nicDeploy)
+    [[maybe_unused]] NICDeployment nicDeploy)
 {
     std::string ipAddr(listenSocket->GetLocalIp().GetReadableAddress());
     u32 port = listenSocket->GetLocalPort();
