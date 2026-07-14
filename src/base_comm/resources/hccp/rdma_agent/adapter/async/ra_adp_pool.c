@@ -113,6 +113,9 @@ struct RaHdcThreadPool *RaHdcPoolCreate(unsigned int queueSize, unsigned int thr
     unsigned int i;
     int ret;
 
+    CHK_PRT_RETURN(queueSize == 0 || threadNum == 0,
+        hccp_err("invalid pool param, queueSize:%u threadNum:%u", queueSize, threadNum), NULL);
+
     pool = (struct RaHdcThreadPool *)calloc(1, sizeof(struct RaHdcThreadPool));
     CHK_PRT_RETURN(pool == NULL, hccp_err("calloc pool failed"), NULL);
     pool->taskQueue = (struct RaHdcTask *)calloc(queueSize, sizeof(struct RaHdcTask));

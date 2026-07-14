@@ -207,6 +207,12 @@ int RaRsAsyncHdcSessionConnect(char *inBuf, char *outBuf, int *outLen, int *opRe
     asyncData = (union OpAsyncHdcConnectData *)(inBuf + sizeof(struct MsgHead));
     HCCP_CHECK_PARAM_LEN_RET_HOST(asyncData->txData.queueSize, 0, MAX_POOL_QUEUE_SIZE, opResult);
     HCCP_CHECK_PARAM_LEN_RET_HOST(asyncData->txData.threadNum, 0, MAX_POOL_THREAD_NUM, opResult);
+    if (asyncData->txData.queueSize == 0 || asyncData->txData.threadNum == 0) {
+        hccp_err("invalid pool param, queueSize:%u threadNum:%u",
+            asyncData->txData.queueSize, asyncData->txData.threadNum);
+        *opResult = -EINVAL;
+        return 0;
+    }
 
     phyId = gHdcAsyncInitPara.chipId;
     gHdcAsync[phyId].pool = RaHdcPoolCreate(asyncData->txData.queueSize, asyncData->txData.threadNum);
