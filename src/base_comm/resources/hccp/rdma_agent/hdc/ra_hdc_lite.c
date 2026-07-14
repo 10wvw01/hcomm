@@ -29,8 +29,12 @@
 
 struct RaCqeErrInfo gRaCqeErr[RA_MAX_PHY_ID_NUM];
 
-static struct RaListHead gTypicalLiteCqList;
-static pthread_mutex_t gTypicalLiteCqMutex = PTHREAD_MUTEX_INITIALIZER;
+struct RaTypicalLiteCqList {
+    pthread_mutex_t mutex;
+    struct RaListHead list;
+};
+
+static struct RaTypicalLiteCqList gTypicalLiteCqList[RA_MAX_PHY_ID_NUM];
 
 void RaHdcLiteStoreTypicalCq(unsigned int phyId, unsigned int cqn, struct rdma_lite_cq *liteCq,
     struct rdma_lite_device_cq_attr *deviceCqAttr)
@@ -38,18 +42,18 @@ void RaHdcLiteStoreTypicalCq(unsigned int phyId, unsigned int cqn, struct rdma_l
     struct TypicalLiteCqEntry *entry;
     struct TypicalLiteCqEntry *tmp;
 
-    pthread_mutex_lock(&gTypicalLiteCqMutex);
-    if (gTypicalLiteCqList.next == NULL) {
-        RA_INIT_LIST_HEAD(&gTypicalLiteCqList);
+    pthread_mutex_lock(&gTypicalLiteCqList[phyId].mutex);
+    if (gTypicalLiteCqList[phyId].list.next == NULL) {
+        RA_INIT_LIST_HEAD(&gTypicalLiteCqList[phyId].list);
     }
 
-    RA_LIST_GET_HEAD_ENTRY(tmp, entry, &gTypicalLiteCqList, list, struct TypicalLiteCqEntry);
-    for (; &tmp->list != &gTypicalLiteCqList;
+    RA_LIST_GET_HEAD_ENTRY(tmp, entry, &gTypicalLiteCqList[phyId].list, list, struct TypicalLiteCqEntry);
+    for (; &tmp->list != &gTypicalLiteCqList[phyId].list;
            tmp = entry, entry = list_entry(entry->list.next, struct TypicalLiteCqEntry, list)) {
         if (tmp->phyId == phyId && tmp->cqn == cqn) {
             tmp->liteCq = liteCq;
             tmp->deviceCqAttr = *deviceCqAttr;
-            pthread_mutex_unlock(&gTypicalLiteCqMutex);
+            pthread_mutex_unlock(&gTypicalLiteCqList[phyId].mutex);
             hccp_info("[store][ra_hdc_lite]updated typical lite cq, phyId[%u] cqn[%u]", phyId, cqn);
             return;
         }
@@ -57,7 +61,7 @@ void RaHdcLiteStoreTypicalCq(unsigned int phyId, unsigned int cqn, struct rdma_l
 
     entry = malloc(sizeof(struct TypicalLiteCqEntry));
     if (entry == NULL) {
-        pthread_mutex_unlock(&gTypicalLiteCqMutex);
+        pthread_mutex_unlock(&gTypicalLiteCqList[phyId].mutex);
         hccp_err("[store][ra_hdc_lite]malloc typical lite cq entry failed, cqn[%u]", cqn);
         return;
     }
@@ -65,8 +69,8 @@ void RaHdcLiteStoreTypicalCq(unsigned int phyId, unsigned int cqn, struct rdma_l
     entry->cqn = cqn;
     entry->liteCq = liteCq;
     entry->deviceCqAttr = *deviceCqAttr;
-    RaListAddTail(&entry->list, &gTypicalLiteCqList);
-    pthread_mutex_unlock(&gTypicalLiteCqMutex);
+    RaListAddTail(&entry->list, &gTypicalLiteCqList[phyId].list);
+    pthread_mutex_unlock(&gTypicalLiteCqList[phyId].mutex);
     hccp_info("[store][ra_hdc_lite]stored typical lite cq, phyId[%u] cqn[%u]", phyId, cqn);
 }
 
@@ -76,22 +80,22 @@ struct rdma_lite_cq *RaHdcLiteFindTypicalCq(unsigned int phyId, unsigned int cqn
     struct TypicalLiteCqEntry *tmp;
     struct rdma_lite_cq *liteCq = NULL;
 
-    pthread_mutex_lock(&gTypicalLiteCqMutex);
-    if (gTypicalLiteCqList.next == NULL) {
-        pthread_mutex_unlock(&gTypicalLiteCqMutex);
+    pthread_mutex_lock(&gTypicalLiteCqList[phyId].mutex);
+    if (gTypicalLiteCqList[phyId].list.next == NULL) {
+        pthread_mutex_unlock(&gTypicalLiteCqList[phyId].mutex);
         hccp_err("[find][ra_hdc_lite]typical lite cq list not initialized, phyId[%u] cqn[%u]", phyId, cqn);
         return NULL;
     }
 
-    RA_LIST_GET_HEAD_ENTRY(tmp, entry, &gTypicalLiteCqList, list, struct TypicalLiteCqEntry);
-    for (; &tmp->list != &gTypicalLiteCqList;
+    RA_LIST_GET_HEAD_ENTRY(tmp, entry, &gTypicalLiteCqList[phyId].list, list, struct TypicalLiteCqEntry);
+    for (; &tmp->list != &gTypicalLiteCqList[phyId].list;
            tmp = entry, entry = list_entry(entry->list.next, struct TypicalLiteCqEntry, list)) {
         if (tmp->phyId == phyId && tmp->cqn == cqn) {
             liteCq = tmp->liteCq;
             break;
         }
     }
-    pthread_mutex_unlock(&gTypicalLiteCqMutex);
+    pthread_mutex_unlock(&gTypicalLiteCqList[phyId].mutex);
 
     if (liteCq != NULL) {
         hccp_info("[find][ra_hdc_lite]found typical lite cq, phyId[%u] cqn[%u]", phyId, cqn);
@@ -108,15 +112,15 @@ int RaHdcLiteFindTypicalCqAttr(unsigned int phyId, unsigned int cqn,
     struct TypicalLiteCqEntry *tmp;
     int ret = -EINVAL;
 
-    pthread_mutex_lock(&gTypicalLiteCqMutex);
-    if (gTypicalLiteCqList.next == NULL) {
-        pthread_mutex_unlock(&gTypicalLiteCqMutex);
+    pthread_mutex_lock(&gTypicalLiteCqList[phyId].mutex);
+    if (gTypicalLiteCqList[phyId].list.next == NULL) {
+        pthread_mutex_unlock(&gTypicalLiteCqList[phyId].mutex);
         hccp_err("[find][ra_hdc_lite]typical lite cq list not initialized, phyId[%u] cqn[%u]", phyId, cqn);
         return -EINVAL;
     }
 
-    RA_LIST_GET_HEAD_ENTRY(tmp, entry, &gTypicalLiteCqList, list, struct TypicalLiteCqEntry);
-    for (; &tmp->list != &gTypicalLiteCqList;
+    RA_LIST_GET_HEAD_ENTRY(tmp, entry, &gTypicalLiteCqList[phyId].list, list, struct TypicalLiteCqEntry);
+    for (; &tmp->list != &gTypicalLiteCqList[phyId].list;
            tmp = entry, entry = list_entry(entry->list.next, struct TypicalLiteCqEntry, list)) {
         if (tmp->phyId == phyId && tmp->cqn == cqn) {
             *deviceCqAttr = &tmp->deviceCqAttr;
@@ -124,7 +128,7 @@ int RaHdcLiteFindTypicalCqAttr(unsigned int phyId, unsigned int cqn,
             break;
         }
     }
-    pthread_mutex_unlock(&gTypicalLiteCqMutex);
+    pthread_mutex_unlock(&gTypicalLiteCqList[phyId].mutex);
 
     if (ret != 0) {
         hccp_err("[find][ra_hdc_lite]typical lite cq attr not found, phyId[%u] cqn[%u]", phyId, cqn);
@@ -137,24 +141,24 @@ void RaHdcLiteRemoveTypicalCq(unsigned int phyId, unsigned int cqn)
     struct TypicalLiteCqEntry *entry;
     struct TypicalLiteCqEntry *tmp;
 
-    pthread_mutex_lock(&gTypicalLiteCqMutex);
-    if (gTypicalLiteCqList.next == NULL) {
-        pthread_mutex_unlock(&gTypicalLiteCqMutex);
+    pthread_mutex_lock(&gTypicalLiteCqList[phyId].mutex);
+    if (gTypicalLiteCqList[phyId].list.next == NULL) {
+        pthread_mutex_unlock(&gTypicalLiteCqList[phyId].mutex);
         return;
     }
 
-    RA_LIST_GET_HEAD_ENTRY(tmp, entry, &gTypicalLiteCqList, list, struct TypicalLiteCqEntry);
-    for (; &tmp->list != &gTypicalLiteCqList;
+    RA_LIST_GET_HEAD_ENTRY(tmp, entry, &gTypicalLiteCqList[phyId].list, list, struct TypicalLiteCqEntry);
+    for (; &tmp->list != &gTypicalLiteCqList[phyId].list;
            tmp = entry, entry = list_entry(entry->list.next, struct TypicalLiteCqEntry, list)) {
         if (tmp->phyId == phyId && tmp->cqn == cqn) {
             RaListDel(&tmp->list);
             free(tmp);
-            pthread_mutex_unlock(&gTypicalLiteCqMutex);
+            pthread_mutex_unlock(&gTypicalLiteCqList[phyId].mutex);
             hccp_info("[remove][ra_hdc_lite]removed typical lite cq, phyId[%u] cqn[%u]", phyId, cqn);
             return;
         }
     }
-    pthread_mutex_unlock(&gTypicalLiteCqMutex);
+    pthread_mutex_unlock(&gTypicalLiteCqList[phyId].mutex);
     hccp_warn("[remove][ra_hdc_lite]typical lite cq not found for removal, phyId[%u] cqn[%u]", phyId, cqn);
 }
 
@@ -490,11 +494,12 @@ void RaHdcLiteDeinit(struct RaRdmaHandle *rdmaHandle)
         }
 
 disabled_thread_out:
-        if (gTypicalLiteCqList.next != NULL) {
+        if (gTypicalLiteCqList[rdmaHandle->rdevInfo.phyId].list.next != NULL) {
             struct TypicalLiteCqEntry *entry;
             struct TypicalLiteCqEntry *tmp;
-            RA_LIST_GET_HEAD_ENTRY(tmp, entry, &gTypicalLiteCqList, list, struct TypicalLiteCqEntry);
-            while (&tmp->list != &gTypicalLiteCqList) {
+            RA_LIST_GET_HEAD_ENTRY(tmp, entry, &gTypicalLiteCqList[rdmaHandle->rdevInfo.phyId].list,
+                list, struct TypicalLiteCqEntry);
+            while (&tmp->list != &gTypicalLiteCqList[rdmaHandle->rdevInfo.phyId].list) {
                 entry = list_entry(tmp->list.next, struct TypicalLiteCqEntry, list);
                 RaListDel(&tmp->list);
                 free(tmp);
@@ -505,7 +510,7 @@ disabled_thread_out:
         RaRdmaLiteFreeCtx(rdmaHandle->liteCtx);
         RaHdcRdmaLiteApiDeinit();
         (void)DlHalSensorNodeUnregister(rdmaHandle->logicDevid, rdmaHandle->sensorHandle);
-        (void)pthread_mutex_destroy(&gTypicalLiteCqMutex);
+        (void)pthread_mutex_destroy(&gTypicalLiteCqList[rdmaHandle->rdevInfo.phyId].mutex);
     }
 }
 
