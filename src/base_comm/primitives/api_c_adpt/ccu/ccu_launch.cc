@@ -25,6 +25,7 @@
 #include "ccu_kernel_mgr.h"
 #include "ccu_instance_mgr.h"
 #include "ccu_res_desc_mgr.h"
+#include "ccu_dev_mgr_imp.h"
 
 #include "thread.h"
 
@@ -52,7 +53,7 @@ CcuResult HcommCcuInsCreate(
     auto &insMgr = hcomm::CcuInstanceMgr::GetInstance(devLogicId);
 
     // 从 CcuResDescMgr 中用 resDesc 数组里的 Handle Get 获得 CcuResDesc，构造指针数组
-    std::array<const CcuResDesc *, hcomm::CCU_MAX_IODIE_NUM> descPtrs{};
+    std::array<const hcomm::CcuResDesc *, hcomm::CCU_MAX_IODIE_NUM> descPtrs{};
     for (uint32_t i = 0; i < resDescNum; i++) {
         descPtrs[i] = insMgr.GetResDescMgr().Get(resDescs[i]);
         CCU_CHK_PTR_NULL(descPtrs[i]);

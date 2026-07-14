@@ -19,6 +19,7 @@
 #include "ccu_device_res.h"
 #include "ccu_res_repo.h"
 #include "ccu_drv_handle.h"
+#include "ccu_res_desc_mgr.h"
 
 #include "hccl_types.h"
 #include "enum_factory.h"
@@ -123,8 +124,6 @@ CcuResult CcuGetXnNum(int32_t deviceLogicId, uint8_t dieId, uint32_t &num);
 CcuResult CcuGetGsaNum(int32_t deviceLogicId, uint8_t dieId, uint32_t &num);
 CcuResult CcuGetInstructionNum(int32_t deviceLogicId, uint8_t dieId, uint32_t &num);
 CcuResult CcuGetMissionNum(int32_t deviceLogicId, uint8_t dieId, uint32_t &num);
-
-struct CcuResDesc;
 
 /**
  * @brief 基于资源描述符数组申请批量资源

@@ -19,36 +19,31 @@
 
 #include "ccu_res_defs.h"
 #include "ccu_device_res.h"
-
-namespace Hccl {
-class ResType;
-}
+#include "ccu_dev_mgr_imp.h"
 
 constexpr size_t CCU_RES_TYPE_COUNT = 7;
 
+namespace hcomm {
+
 struct CcuResDesc {
     uint32_t dieId{};
-    // TODO: Remove insType after CcuResDesc switches fully to resource-count descriptors.
-    CcuInstanceType insType{CcuInstanceType::CCU_UNUSED};
     std::array<uint32_t, CCU_RES_TYPE_COUNT> resNum{};
 
-    CcuResult SetResNum(Hccl::ResType resType, uint32_t num);
-    CcuResult QueryResNum(Hccl::ResType resType, uint32_t &num) const;
+    CcuResult SetResNum(ResType resType, uint32_t num);
+    CcuResult QueryResNum(ResType resType, uint32_t &num) const;
 
 private:
-    static bool IsValidResType(Hccl::ResType resType);
-    static size_t ResTypeIndex(Hccl::ResType resType);
+    static bool IsValidResType(ResType resType);
+    static size_t ResTypeIndex(ResType resType);
 };
-
-namespace hcomm {
 
 class CcuResDescMgr {
 public:
     CcuResult Create(uint32_t dieId, HcommCcuResDescHandle &handle);
     const CcuResDesc *Get(HcommCcuResDescHandle handle) const;
     CcuResult Destroy(HcommCcuResDescHandle handle);
-    CcuResult SetResNum(HcommCcuResDescHandle handle, Hccl::ResType resType, uint32_t resNum);
-    CcuResult QueryResNum(HcommCcuResDescHandle handle, Hccl::ResType resType, uint32_t &resNum) const;
+    CcuResult SetResNum(HcommCcuResDescHandle handle, ResType resType, uint32_t resNum);
+    CcuResult QueryResNum(HcommCcuResDescHandle handle, ResType resType, uint32_t &resNum) const;
     CcuResult Deinit();
 
 private:

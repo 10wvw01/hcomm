@@ -20,6 +20,7 @@
 #include "ccu_res_pack.h"
 #include "ccu_kernel_mgr.h"
 #include "ccu_res_specs.h"
+#include "ccu_dev_mgr_imp.h"
 
 namespace hcomm {
 
@@ -76,8 +77,8 @@ CcuResult CcuInstance::InitByAllRes()
     // 不管入参 dieIds/dieNum，直接申请两个 die 的全部资源：
     // 先查询各 die 是否启用，仅对启用的 die 调用 CcuGetXXXNum 获取资源总量，
     // 未启用的 die 其 resNum 保持 0（resNum 默认初始化为 0）
-    std::array<CcuResDesc, hcomm::CCU_MAX_IODIE_NUM> descs{};
-    std::array<const CcuResDesc *, hcomm::CCU_MAX_IODIE_NUM> descPtrs{};
+    std::array<hcomm::CcuResDesc, hcomm::CCU_MAX_IODIE_NUM> descs{};
+    std::array<const hcomm::CcuResDesc *, hcomm::CCU_MAX_IODIE_NUM> descPtrs{};
     for (uint8_t i = 0; i < hcomm::CCU_MAX_IODIE_NUM; i++) {
         descs[i].dieId = i;
         descPtrs[i] = &descs[i];
@@ -93,19 +94,19 @@ CcuResult CcuInstance::InitByAllRes()
         uint32_t num = 0;
         // 各资源类型总量查询（per-die），通过 CcuGetXXXNum 查询、CcuResDesc::SetResNum 设置
         CCU_CHK_RET(CcuGetLoopEngineNum(devLogicId_, dieId, num));
-        CCU_CHK_RET(descs[dieId].SetResNum(Hccl::ResType::LOOP, num));
+        CCU_CHK_RET(descs[dieId].SetResNum(ResType::LOOP, num));
         CCU_CHK_RET(CcuGetMsNum(devLogicId_, dieId, num));
-        CCU_CHK_RET(descs[dieId].SetResNum(Hccl::ResType::MS, num));
+        CCU_CHK_RET(descs[dieId].SetResNum(ResType::MS, num));
         CCU_CHK_RET(CcuGetCkeNum(devLogicId_, dieId, num));
-        CCU_CHK_RET(descs[dieId].SetResNum(Hccl::ResType::CKE, num));
+        CCU_CHK_RET(descs[dieId].SetResNum(ResType::CKE, num));
         CCU_CHK_RET(CcuGetXnNum(devLogicId_, dieId, num));
-        CCU_CHK_RET(descs[dieId].SetResNum(Hccl::ResType::XN, num));
+        CCU_CHK_RET(descs[dieId].SetResNum(ResType::XN, num));
         CCU_CHK_RET(CcuGetGsaNum(devLogicId_, dieId, num));
-        CCU_CHK_RET(descs[dieId].SetResNum(Hccl::ResType::GSA, num));
+        CCU_CHK_RET(descs[dieId].SetResNum(ResType::GSA, num));
         CCU_CHK_RET(CcuGetInstructionNum(devLogicId_, dieId, num));
-        CCU_CHK_RET(descs[dieId].SetResNum(Hccl::ResType::INS, num));
+        CCU_CHK_RET(descs[dieId].SetResNum(ResType::INS, num));
         CCU_CHK_RET(CcuGetMissionNum(devLogicId_, dieId, num));
-        CCU_CHK_RET(descs[dieId].SetResNum(Hccl::ResType::MISSION, num));
+        CCU_CHK_RET(descs[dieId].SetResNum(ResType::MISSION, num));
     }
 
     if (!resPack_) {
