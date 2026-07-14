@@ -45,7 +45,6 @@ static std::mutex ccuDrvHandleMutex;
 static bool ccuDriverInitAgainFlag = false; // 记录每个进程CCU驱动是否重复拉起
 static thread_local HcclMainboardId mainBoardType = HcclMainboardId::MAINBOARD_OTHERS; // 记录本卡的主板类型
 
-// TODO: 封一层HcommCcuInitFeature接口
 CcuResult CcuInitFeature(const int32_t devLogicId, std::shared_ptr<CcuDrvHandle> &ccuDrvHandle)
 {
     if (devLogicId >= static_cast<int32_t>(MAX_MODULE_DEVICE_NUM)) {

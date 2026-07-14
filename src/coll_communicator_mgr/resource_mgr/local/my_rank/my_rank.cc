@@ -19,6 +19,7 @@
 #include "env_config/env_config.h"
 #include "channel_process.h"
 #include "ccu_device_res.h"
+#include "ccu_device_pub.h"
 #include "ccu_res_desc_mgr.h"
 #include "ccu_log.h"
 #include "dlprof_function.h"
@@ -158,7 +159,8 @@ HcclResult MyRank::TryInitCcuInstance()
         return HcclResult::HCCL_SUCCESS;
     }
 
-    // TODO: 改成只拉起ccu驱动
+    // 拉起ccu驱动
+    
 
     // ccu驱动未启动时，不能查询die，当前传递默认dieId，触发可用die资源申请
     CcuResDesc resDesc{};
@@ -173,24 +175,6 @@ HcclResult MyRank::TryInitCcuInstance()
         opExpansionMode_ = AICPU_TS_MODE;
         ccuInsHandle_ = 0;
         HCCL_RUN_WARNING("[MyRank][%s] failed to init ccu driver, "
-            "fallback to aicpu, rankId[%u].", __func__, rankId_);
-        return HcclResult::HCCL_SUCCESS;
-    }
-
-    // ccu通信域数量过多，导致资源不足
-    if (CCU_CHK_RES_UNAVAIL(ccuInitRet)) {
-        // 如果是ccu ms模式，回退至ccu调度模式重试
-        // 复用原有的ccuResContainer，回退到ccu sched时不需要重复拉起ccu驱动
-        if (opExpansionMode_ == CCU_MS_MODE) {
-            opExpansionMode_ = CCU_SCHED_MODE;
-            CHK_RET(TryInitCcuInstance()); // 至多递归一次
-            return HcclResult::HCCL_SUCCESS;
-        }
-
-        // 其余模式资源不足回退至aicpu ts
-        opExpansionMode_ = AICPU_TS_MODE;
-        ccuInsHandle_ = 0;
-        HCCL_RUN_WARNING("[MyRank][%s] ccu resouces are unavailable, "
             "fallback to aicpu, rankId[%u].", __func__, rankId_);
         return HcclResult::HCCL_SUCCESS;
     }
