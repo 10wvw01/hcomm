@@ -506,21 +506,13 @@ HcclResult RankGraphV1::GetTopoInstsByLayer(uint32_t netLayer, uint32_t **topoIn
     if (netLayer >= netLayer_.size()) {
         return HCCL_E_PARA;
     }
-    if (rankSizeList_.find(netLayer) == rankSizeList_.end()) {
+    auto topoInstListIt = topoInstList_.find(netLayer);
+    if (topoInstListIt == topoInstList_.end()) {
         return HCCL_E_INTERNAL;
     }
 
-    uint32_t instNum = rankSizeList_[netLayer].size();
-    *topoInstNum = instNum;
-
-    static std::vector<uint32_t> sTopoInstList;
-    sTopoInstList.clear();
-    sTopoInstList.resize(instNum);
-    for (uint32_t i = 0; i < instNum; ++i) {
-        sTopoInstList[i] = i;
-    }
-
-    *topoInsts = sTopoInstList.data();
+    *topoInstNum = topoInstListIt->second.size();
+    *topoInsts = topoInstListIt->second.data();
 
     return HCCL_SUCCESS;
 }
@@ -1041,6 +1033,19 @@ HcclResult RankGraphV1::InitNetLayer()
         rankList_.insert({static_cast<uint32_t>(HcclNetLayerlevel::HCCL_NetLayer_L2), rankListTmp2});
         rankSizeList_.insert({static_cast<uint32_t>(HcclNetLayerlevel::HCCL_NetLayer_L2), {topoAttr_.userRankSize}});
     }
+    InitTopoInstList();
     return HCCL_SUCCESS;
+}
+
+void RankGraphV1::InitTopoInstList()
+{
+    topoInstList_.clear();
+    for (const auto &rankSizeList : rankSizeList_) {
+        std::vector<u32> topoInsts(rankSizeList.second.size());
+        for (size_t topoInstId = 0; topoInstId < topoInsts.size(); ++topoInstId) {
+            topoInsts[topoInstId] = static_cast<u32>(topoInstId);
+        }
+        topoInstList_.emplace(rankSizeList.first, std::move(topoInsts));
+    }
 }
 };

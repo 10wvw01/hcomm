@@ -73,6 +73,7 @@ private:
     HcclResult InitSuperPodRankInfo();
     HcclResult InitNetLayer();
     HcclResult InitGraphRankInfo();
+    void InitTopoInstList();
     CommProtocol GetCommProtocolInSameServer(const RankInfo_t &srcInfo, const RankInfo_t &dstInfo);
     CommProtocol GetCommProtocolBetweenServers(const RankInfo_t &srcInfo, const RankInfo_t &dstInfo) const;
     bool NeedIgnoreEndPoints(CommProtocol srcProtocol, CommProtocol dstProtocol, CommProtocol linkProtocol) const;
@@ -85,6 +86,7 @@ private:
     std::vector<uint32_t> netLayer_;
     std::unordered_map<uint32_t, std::vector<u32>> rankList_;      //level->rankList
     std::unordered_map<uint32_t, std::vector<u32>> rankSizeList_;  //level->rankSizeList
+    std::unordered_map<uint32_t, std::vector<u32>> topoInstList_;  //level->topology instance IDs
     std::vector<RankInfo_t> rankGraph_;
     std::vector<struct GraphRankInfo> graphRankInfo_;
     HcclTopoAttr topoAttr_;

@@ -43,6 +43,7 @@ TEST_F(RankGraphV1DirectTest, Ut_GetTopoInstsByLayer_When_ValidLayer_Expect_Succ
     rankGraph.netLayer_.push_back(0);
     std::vector<u32> instRanks = {0, 1, 2, 3};
     rankGraph.rankSizeList_[0] = instRanks;
+    rankGraph.InitTopoInstList();
 
     uint32_t netLayer = 0;
     uint32_t *topoInsts = nullptr;
@@ -53,6 +54,49 @@ TEST_F(RankGraphV1DirectTest, Ut_GetTopoInstsByLayer_When_ValidLayer_Expect_Succ
     EXPECT_EQ(ret, HCCL_SUCCESS);
     EXPECT_EQ(topoInstNum, 4u);
     EXPECT_NE(topoInsts, nullptr);
+}
+
+TEST_F(RankGraphV1DirectTest, Ut_GetTopoInstsByLayer_When_DifferentObjects_Expect_IndependentStorage)
+{
+    RankGraphV1 firstRankGraph;
+    firstRankGraph.netLayer_.push_back(0);
+    firstRankGraph.topoInstList_[0] = {0, 1, 2, 3};
+
+    RankGraphV1 secondRankGraph;
+    secondRankGraph.netLayer_.push_back(0);
+    secondRankGraph.topoInstList_[0] = {0, 1};
+
+    uint32_t *firstTopoInsts = nullptr;
+    uint32_t firstTopoInstNum = 0;
+    uint32_t *secondTopoInsts = nullptr;
+    uint32_t secondTopoInstNum = 0;
+
+    EXPECT_EQ(firstRankGraph.GetTopoInstsByLayer(0, &firstTopoInsts, &firstTopoInstNum), HCCL_SUCCESS);
+    EXPECT_EQ(secondRankGraph.GetTopoInstsByLayer(0, &secondTopoInsts, &secondTopoInstNum), HCCL_SUCCESS);
+
+    EXPECT_EQ(firstTopoInstNum, 4u);
+    EXPECT_EQ(secondTopoInstNum, 2u);
+    EXPECT_NE(firstTopoInsts, secondTopoInsts);
+}
+
+TEST_F(RankGraphV1DirectTest, Ut_GetTopoInstsByLayer_When_DifferentLayers_Expect_IndependentStorage)
+{
+    RankGraphV1 rankGraph;
+    rankGraph.netLayer_ = {0, 1};
+    rankGraph.topoInstList_[0] = {0, 1};
+    rankGraph.topoInstList_[1] = {0};
+
+    uint32_t *layerZeroTopoInsts = nullptr;
+    uint32_t layerZeroTopoInstNum = 0;
+    uint32_t *layerOneTopoInsts = nullptr;
+    uint32_t layerOneTopoInstNum = 0;
+
+    EXPECT_EQ(rankGraph.GetTopoInstsByLayer(0, &layerZeroTopoInsts, &layerZeroTopoInstNum), HCCL_SUCCESS);
+    EXPECT_EQ(rankGraph.GetTopoInstsByLayer(1, &layerOneTopoInsts, &layerOneTopoInstNum), HCCL_SUCCESS);
+
+    EXPECT_EQ(layerZeroTopoInstNum, 2u);
+    EXPECT_EQ(layerOneTopoInstNum, 1u);
+    EXPECT_NE(layerZeroTopoInsts, layerOneTopoInsts);
 }
 
 TEST_F(RankGraphV1DirectTest, Ut_GetTopoType_When_ValidParams_Expect_Success)
