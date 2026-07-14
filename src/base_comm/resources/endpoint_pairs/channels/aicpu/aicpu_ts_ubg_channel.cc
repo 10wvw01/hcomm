@@ -143,10 +143,6 @@ ChannelStatus AicpuTsUbgChannel::GetStatus()
     if (!IsSocketReady()) return channelStatus;
 
     ProcessUbgState();
-    if (channelStatus == ChannelStatus::READY && channelDesc_.socket == nullptr && socket_ != nullptr) {
-        SocketMgr::GetInstance(devicePhyId_).PutSocket(socketConfig_, socket_);
-        socket_ = nullptr;
-    }
 
     return channelStatus;
 }
@@ -158,13 +154,6 @@ HcclResult AicpuTsUbgChannel::Clean()
 
     rmtNotifyVec_.clear();
     locBufferVec_.clear();
-
-    // 清理本端 notify/buffer UB注册（ECC 可能影响地址映射和 key）
-    localNotifies_.clear();
-    commonRes_.notifyVec.clear();
-    localRmaBuffers_.clear();
-    commonRes_.bufferVec.clear();
-    bufferVecTemp_.clear();
 
     recvData_.clear();
     recvFinishMsg_.clear();
@@ -184,33 +173,14 @@ HcclResult AicpuTsUbgChannel::Clean()
         memInfoPointers_.clear();
     }
 
-    channelStatus = ChannelStatus::INIT;
-    ubgStatus = UbgStatus::INIT;
-
     return HCCL_SUCCESS;
 }
 
 HcclResult AicpuTsUbgChannel::Resume()
 {
-    // 防御性清理，确保残留状态被重置（与 UBOE Resume 对齐）
     CHK_RET(Clean());
-
-    // 重建socket（复用已有或新建）
-    CHK_RET(BuildSocket());
-
-    // 重建本端 notify（ECC 可能影响地址映射，需要重新创建和注册）
-    CHK_RET(BuildNotify());
-
-    // 重建本端 buffer UB注册（复用已有 bufs_，不重新分配 HBM 内存）
-    localRmaBuffers_.clear();
-    commonRes_.bufferVec.clear();
-    CHK_RET(BuildBuffer(bufs_));
-
-    // 重置状态机，后续由ChannelResume的GetStatus轮询驱动资源重新交换
-    // connection 不在此处重建，由状态机 BUILD_CONN 状态自然驱动 BuildConnection()
     channelStatus = ChannelStatus::INIT;
     ubgStatus = UbgStatus::INIT;
-
     return HCCL_SUCCESS;
 }
 
