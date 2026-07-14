@@ -36,7 +36,6 @@
 #include "ccu_assist_v1.h"
 
 
-// Deprecated: legacy internal CCU instance creation path.
 CcuResult HcommCcuInsCreateLegacy(const void *resDesc, uint32_t descNum, CcuInsHandle *insHandle)
 {
     CCU_CHK_PTR_NULL(resDesc);
@@ -82,9 +81,9 @@ CcuResult HcommCcuInsQueryResDesc(CcuInsHandle, HcommCcuResDescHandle)
 /**
  * @brief 关闭CCU特性，解初始化CCU平台层
  *
- * @param deviceLogicId 设备逻辑ID
- * @return HcclResult 返回HcclResult类型的结果
- * @note 资源不足时返回HCCL_E_UNAVIL，其余非HCCL_SUCCESS结果属于错误
+ * @param insHandle CCU实例句柄
+ * @param curDeviceLogicId 当前设备逻辑ID
+ * @return CcuResult 执行结果状态码，CCU_SUCCESS表示成功，其他值表示失败
  */
 CcuResult HcommCcuInsDestroyLegacy(CcuInsHandle insHandle, int32_t curDeviceLogicId)
 {

@@ -91,14 +91,14 @@ extern CcuResult HcommCcuInsDestroy(CcuInsHandle ccuInsHandle);
 /**
  * @brief 查询 CCU 实例在资源描述符所属 ioDie 上占用的资源。
  * @param[in] ccuInsHandle CCU 实例句柄。
- * @param[in] resDesc 调用方基于待查询 ioDie 创建的资源描述符句柄，查询成功后写入该 ioDie 上的占用资源数量。
+ * @param[in,out] resDesc 调用方基于待查询 ioDie 创建的资源描述符句柄，查询成功后写入该 ioDie 上的占用资源数量。
  * @return CcuResult。
  */
 extern CcuResult HcommCcuInsQueryResDesc(CcuInsHandle ccuInsHandle, HcommCcuResDescHandle resDesc);
 
 /**
  * @brief 查询资源描述符所属 ioDie 上的剩余 CCU 资源。
- * @param[in] resDesc 调用方基于待查询 ioDie 创建的资源描述符句柄，查询成功后写入该 ioDie 上的剩余资源数量。
+ * @param[in,out] resDesc 调用方基于待查询 ioDie 创建的资源描述符句柄，查询成功后写入该 ioDie 上的剩余资源数量。
  * @return CcuResult。
  */
 extern CcuResult HcommCcuQueryRemainResDesc(HcommCcuResDescHandle resDesc);
@@ -108,7 +108,7 @@ extern CcuResult HcommCcuQueryRemainResDesc(HcommCcuResDescHandle resDesc);
  * @param[in] kernelFunc CCU Kernel 函数指针，不可为 nullptr。
  * @param[in] kernelArgs CCU Kernel 参数数组；argNum 为 0 时可为 nullptr。
  * @param[in] argNum CCU Kernel 参数数量。
- * @param[in] resDesc 调用方创建的资源描述符句柄，查询成功后写入资源诉求。
+ * @param[in,out] resDesc 调用方创建的资源描述符句柄，查询成功后写入资源诉求。
  * @return CcuResult。
  */
 extern CcuResult HcommCcuKernelQueryResReq(
