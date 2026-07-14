@@ -16,6 +16,7 @@ import os
 
 ## group名称最大长度
 MAX_GROUP_NAME_LEN = 127
+MAX_SPLIT_SEGMENT_NUM = 8
 ## The max value of uint32
 MAX_VALUE_UINT32 = 4294967295
 
@@ -39,6 +40,12 @@ def c_array(ctype, values):
     """Create ctypes array from a python array."""
     return (ctype * len(values))(*values)
 
+def check_split_segment_num(segmentNum, name):
+    if segmentNum == 0:
+        raise ValueError('{} length is 0'.format(name))
+    if segmentNum > MAX_SPLIT_SEGMENT_NUM:
+        raise ValueError('{} length[{}] exceeds Max len[{}].'.format(name, segmentNum, MAX_SPLIT_SEGMENT_NUM))
+
 ## 基于梯度的索引id，在集合通信group内设置反向梯度切分策略
 #  @param idxList list类型，梯度的索引id列表；
 #  @param group string类型，group名称，可以为用户自定义group或者"hccl_world_group";
@@ -55,8 +62,7 @@ def set_split_strategy_by_idx(idxList, group="hccl_world_group"):
     else:
         raise ValueError('group must be a python str')
     if isinstance(idxList, (list)):
-        if(len(idxList) == 0):
-            raise ValueError('idxList length is 0')
+        check_split_segment_num(len(idxList), 'idxList')
     else:
         raise ValueError('idxList must be a python list')
 
@@ -98,8 +104,7 @@ def set_split_strategy_by_size(dataSizeList, group="hccl_world_group"):
         raise ValueError('group must be a python str')
 
     if isinstance(dataSizeList, (list)):
-        if len(dataSizeList) == 0:
-            raise ValueError('dataSizeList length is 0')
+        check_split_segment_num(len(dataSizeList), 'dataSizeList')
     else:
         raise ValueError('dataSizeList must be a python list')
 
