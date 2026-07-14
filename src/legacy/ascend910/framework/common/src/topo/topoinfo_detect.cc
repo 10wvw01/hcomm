@@ -223,7 +223,7 @@ HcclResult TopoInfoDetect::SetupServer(HcclRootHandle &rootInfo)
     if (!GetExternalInputHostPortSwitch()) {
         if (GetExternalInputHcclIfBasePort() == HCCL_INVALID_PORT) {
             // 若没有设置HCCL_HOST_SOCKET_PORT_RANGE和HCCL_IF_BASE_PORT 使用自动调整监听端口range[60000,60031]
-            HCCL_RUN_INFO("[Setup][Server] user not set base port and port range, use default port range[%u, %u]", HOST_CONTROL_BASE_PORT, HOST_CONTROL_BASE_PORT + 15);
+            HCCL_RUN_INFO("[Setup][Server] user not set base port and port range, use default port range[%u, %u]", HOST_CONTROL_BASE_PORT, HOST_CONTROL_BASE_PORT + 31);
             portRanges.push_back({HOST_CONTROL_BASE_PORT, HOST_CONTROL_BASE_PORT + 31});
         } else {
             hostPort = devicePhysicID_ + GetExternalInputHcclIfBasePort();
@@ -282,7 +282,7 @@ HcclResult TopoInfoDetect::GroupLeaderListen(HcclRankHandle &rankHandle, vector<
         if (GetExternalInputHcclIfBasePort() == HCCL_INVALID_PORT) {
             // 若没有设置HCCL_HOST_SOCKET_PORT_RANGE和HCCL_IF_BASE_PORT 使用自动调整监听端口range[60000,60031]
             HCCL_RUN_INFO("[Setup][GroupLeader] user not set base port and port range, use default port range[%u, %u]",
-                HOST_CONTROL_BASE_PORT, HOST_CONTROL_BASE_PORT + 15);
+                HOST_CONTROL_BASE_PORT, HOST_CONTROL_BASE_PORT + 31);
             portRanges.push_back({HOST_CONTROL_BASE_PORT, HOST_CONTROL_BASE_PORT + 31});
         } else {
             hostPort = devicePhysicID_ + GetExternalInputHcclIfBasePort() + TOPO_GROUPLEADER_PORT_OFFSET;
