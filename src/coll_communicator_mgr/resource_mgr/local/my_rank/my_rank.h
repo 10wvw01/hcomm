@@ -17,6 +17,12 @@
 #include <utility>
 #include <vector>
 
+#include "hccl/hccl_types.h"
+#include "hccl/base.h"
+#include "hccl/hccl_res.h"
+#include "hccl_mem_defs.h"
+#include "acl/acl_rt.h"
+#include "socket_manager.h"
 #include "hcomm_res_defs.h"
 #include "mem_host_pub.h"
 #include "rank_pair_mgr.h"
@@ -103,6 +109,7 @@ private:
 
     aclrtBinHandle binHandle_{nullptr};
     uint32_t rankId_{};
+    int32_t devLogicId_{};
     CommConfig config_{};
 
     // 当前通信域初始化没有处理CommConfig，暂时只使用展开模式

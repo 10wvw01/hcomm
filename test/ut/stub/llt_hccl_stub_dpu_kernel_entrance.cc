@@ -8,13 +8,12 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef RS_CCU_H
-#define RS_CCU_H
 
-#include "ccu_u_api.h"
-#include "rs.h"
+#include <cstdint>
+#include <mutex>
+#include <unordered_map>
+#include <string>
 
-int RsCtxCcuCustomChannel(const struct channel_info_in *in, struct channel_info_out *out);
-int RsCtxCcuMissionKill(unsigned int dieId);
-int RsCtxCcuMissionDone(unsigned int dieId);
-#endif // RS_CCU_H
+std::unordered_map<std::string, std::unordered_map<uint32_t, void*>> g_taskExpMemMap;
+std::unordered_map<std::string, void*> g_taskExpDevMemMap;
+std::mutex g_taskExpDevMemMapMutex;
