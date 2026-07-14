@@ -253,7 +253,7 @@ void RtsqA5::LaunchNewTask(uint8_t *sqeArray, uint32_t sqeCount)
     // 注意: cache命中时才会调用LaunchNewTask, 此时一定不存在pending SQE
     if (UNLIKELY(pendingSqeCnt > 0)) {
         HCCL_ERROR("RtsqA5::%s: pendingSqeCnt[%u] is not 0!", __func__, pendingSqeCnt);
-        return;
+        THROW<InternalException>("[RtsqA5][LaunchNewTask] pendingSqeCnt is not 0");
     }
 
     // 临时设置pendingSqeCnt, 用于MakeSureAvailableSpace
