@@ -485,7 +485,7 @@ void RoceTransportLiteImpl::Post(u32 index, const StreamLite &stream)
 }
 
 HcclResult RoceTransportLiteImpl::PollCq(
-    int32_t numEntries, int32_t timeOut, std::vector<int32_t> &errList, const StreamLite &stream)
+    int32_t numEntries, int32_t timeOut, std::vector<int32_t> &errList, [[maybe_unused]] const StreamLite &stream)
 {
     u64 dbAddr = 0;
     u64 cqDbValue = 0;
