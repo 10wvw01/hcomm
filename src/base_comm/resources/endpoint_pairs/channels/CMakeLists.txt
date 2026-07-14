@@ -23,7 +23,7 @@ if(TARGET hcomm)
 endif()
 
 add_subdirectory(aicpu)
+add_subdirectory(ccu)
 add_subdirectory(host)
 add_subdirectory(slaves)
-add_subdirectory(ccu)
 add_subdirectory(aiv)
