@@ -19,6 +19,8 @@ set(UT_COMMON_INCLUDE_LIST
     ${HCCL_CODE_ROOT}/pkg_inc
     ${HCCL_CODE_ROOT}/pkg_inc/hccl
     ${HCCL_CODE_ROOT}/pkg_inc/hcomm/ccu
+    ${HCCL_CODE_ROOT}/pkg_inc/legacy
+    ${HCCL_CODE_ROOT}/pkg_inc/legacy/hccl
     ${HCCL_CODE_ROOT}/include/ccu
 
     # src/pub_inc 目录下头文件 (legacy/ascend910)
@@ -331,7 +333,10 @@ set(UT_COMMON_INCLUDE_LIST
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/pub_inc/ccu/
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/common
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/communicator/hostdpu/
-
+    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/ccu/ccu_microcode/
+    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/ccu/ccu_representation/context/
+    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/pub_inc/resource/transport/
+    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/resource/ccu_transport/
 
     ${HCCL_CODE_ROOT}/src/base_comm/resources/southbound_adpt/
     ${HCCL_CODE_ROOT}/src/base_comm/common/

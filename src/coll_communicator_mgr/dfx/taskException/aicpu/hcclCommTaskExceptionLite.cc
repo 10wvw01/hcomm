@@ -9,7 +9,6 @@
  */
 #include "hcclCommTaskExceptionLite.h"
 #include "stream_lite.h"
-#include "global_mirror_tasks.h"
 #include "hcomm_task_scheduler_error.h"
 #include "task_struct_v2.h"
 #include "dlhal_function_v2.h"
@@ -374,8 +373,8 @@ HcclResult HcclCommTaskExceptionLite::GenerateErrorMessageReport(CollCommAicpu *
     errMsgInfo.opType = taskInfo.dfxOpInfo_->op_.opType;
     errMsgInfo.count = taskInfo.dfxOpInfo_->op_.dataCount;
     errMsgInfo.dataType = taskInfo.dfxOpInfo_->op_.dataType;
-    errMsgInfo.srcAddr = taskInfo.dfxOpInfo_->op_.newInputMem;
-    errMsgInfo.dstAddr = taskInfo.dfxOpInfo_->op_.newOutputMem;
+    errMsgInfo.srcAddr = taskInfo.dfxOpInfo_->op_.inputAddr;
+    errMsgInfo.dstAddr = taskInfo.dfxOpInfo_->op_.outputAddr;
     errMsgInfo.taskType = taskInfo.taskParam_.taskType;
 
     errMsgInfo.rtCqErrorType = exceptionInfo.errorType;
