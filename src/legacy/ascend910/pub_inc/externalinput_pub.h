@@ -37,6 +37,8 @@ constexpr u32 HCCL_CCL_COMM_DEFAULT_BUFFER_SIZE = 200;
 constexpr u32 HCCL_CCL_COMM_BUFFER_MIN = 1;
 constexpr u64 HCCL_CCL_COMM_FIXED_CALC_BUFFER_SIZE = (1 * 1024 * 1024);
 
+constexpr u32 HCCL_USER_CCL_BUFFER_SIZE_MIN = 3;
+
 
 typedef enum {
     DETERMINISTIC_DISABLE = 0,          // 不支持确定性

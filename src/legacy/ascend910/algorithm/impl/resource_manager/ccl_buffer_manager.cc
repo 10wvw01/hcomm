@@ -18,13 +18,14 @@ namespace hccl {
 CCLBufferManager::CCLBufferManager()
     :inCCLbuffer_(DeviceMem()), outCCLbuffer_(DeviceMem()), winExpBuffer_(DeviceMem()),
     inCCLbufferSize_(0), outCCLbufferSize_(0), winExpBufferSize_(0),
-    inAlltoAllvParaBuffer_(DeviceMem()), outAlltoAllvParaBuffer_(DeviceMem())
+    inAlltoAllvParaBuffer_(DeviceMem()), outAlltoAllvParaBuffer_(DeviceMem(),
+    isUserCclBuffer_(false), userCclBufferSize_(0))
 {
 }
 
 CCLBufferManager::~CCLBufferManager()
 {
-    if (!static_cast<bool>(isShareCCLbuffer_)) {
+    if (!static_cast<bool>(isShareCCLbuffer_) && !isUserCclBuffer_) {
         ReleaseCommCCLbuffer();
     }
     ReleaseAlltoAllvParaBuffer();
@@ -84,8 +85,9 @@ HcclResult CCLBufferManager::CreateCommCCLbuffer(const std::string &bufferName)
         winExpBuffer_ = DeviceMem::create(static_cast<u8 *>(cclBuffer_.ptr()) + inCCLbufferSize_ + outCCLbufferSize_, 
             winExpBufferSize_);
     }
-    HCCL_INFO("[CreateCommCCLbuffer] create cclbuffer, inPtr[%p], outPtr[%p], winExpPtr[%p], isSharebuffer[%d]",
-        inCCLbuffer_.ptr(), outCCLbuffer_.ptr(), winExpBuffer_.ptr(), isShareCCLbuffer_);
+    HCCL_INFO("[CreateCommCCLbuffer] create cclbuffer, inPtr[%p], outPtr[%p], winExpPtr[%p], isSharebuffer[%d], "
+        "isUserCclBuffer_[%d]", inCCLbuffer_.ptr(), outCCLbuffer_.ptr(), winExpBuffer_.ptr(), isShareCCLbuffer_,
+        isUserCclBuffer_);
     return HCCL_SUCCESS;
 }
 
@@ -369,6 +371,46 @@ HcclResult CCLBufferManager::GetIndependentOpCCLbuffer(void* &buffer, uint64_t &
     }
     // 大小在通信域初始化时调取InitCCLbuffer设置，MC1MB内存不对外暴露
     size = inCCLbufferSize_ + outCCLbufferSize_;
+    return HCCL_SUCCESS;
+}
+
+HcclResult CCLBufferManager::SetUserCclBuffer(void *userBuffer, const uint64_t &size)
+{
+    CHK_PRT_RET((isUserCclBuffer_ == true),
+        HCCL_ERROR("[CCLBufferManager][SetUserCclBuffer]UserCclBuffer set repeatedly"), HCCL_E_INTERNAL);
+    CHK_PRT_RET((cclBuffer_.ptr() != nullptr || inCCLbuffer_.ptr() != nullptr || outCCLbuffer_.ptr() != nullptr ||
+        winExpBuffer_.ptr() != nullptr),
+        HCCL_ERROR("[CCLBufferManager][SetUserCclBuffer]cclBuffer has been created"), HCCL_E_INTERNAL);
+    CHK_PRT_RET((userBuffer == nullptr),
+        HCCL_ERROR("[CCLBufferManager][SetUserCclBuffer]userCclBuffer is nullptr"), HCCL_E_PTR);
+    CHK_PRT_RET(size == 0,
+        HCCL_ERROR("[CCLBufferManager][SetUserCclBuffer]userCclBuffer size is zero. not use userCclBuffer"),
+        HCCL_E_PARA);
+    CHK_PRT_RET((size > ULONG_MAX),
+        HCCL_ERROR("[CCLBufferManager][SetUserCclBuffer]userCclBuffer size is greater than %llu", ULONG_MAX),
+        HCCL_E_PARA);
+    CHK_PRT_RET((size < HCCL_USER_CCL_BUFFER_SIZE_MIN),
+        HCCL_ERROR("[CCLBufferManager][SetUserCclBuffer]userCclBuffer size is lower than %u(MB)",
+            HCCL_USER_CCL_BUFFER_SIZE_MIN),
+        HCCL_E_PARA);
+
+    userCclBufferSize_ = size;
+    inCCLbufferSize_ = (userCclBufferSize_ - EXP_BUFFER_SIZE / HCCL_CCL_COMM_FIXED_CALC_BUFFER_SIZE) / 2 *
+        HCCL_CCL_COMM_FIXED_CALC_BUFFER_SIZE
+    outCCLbufferSize_ = inCCLbufferSize_;
+    winExpBufferSize_ = EXP_BUFFER_SIZE;
+
+    cclBuffer_ = DeviceMem::create(userBuffer, userCclBufferSize_);
+    inCCLbuffer_ = DeviceMem::create(userBuffer, inCCLbufferSize_);
+    outCCLbuffer_ = DeviceMem::create(static_cast<u8 *>(userBuffer) + inCCLbufferSize_, outCCLbufferSize_);
+    winExpBuffer_ = DeviceMem::create(static_cast<u8 *>(userBuffer) + inCCLbufferSize_ + outCCLbufferSize_,
+        winExpBufferSize_);
+    isUserCclBuffer_ = true;
+    HCCL_INFO("[CCLBufferManager][SetUserCclBuffer] userCclBuffer ptr[%p], size[%llu]", userBuffer, size);
+
+    CHK_PRT_RET((cclBuffer_.ptr() == nullptr || inCCLbuffer_.ptr() == nullptr || outCCLbuffer_.ptr() == nullptr ||
+        winExpBuffer_.ptr() == nullptr),
+        HCCL_ERROR("[CCLBufferManager][SetUserCclBuffer]userCclBuffer is nullptr"), HCCL_E_PTR);
     return HCCL_SUCCESS;
 }
 } // namespace hccl

@@ -333,6 +333,7 @@ public:
     void ReleaseCommCCLbuffer();
     HcclResult CreateCommCCLbuffer();
     HcclResult InitCCLbuffer(u64 inCCLbufferSize, u64 outCCLbufferSize);
+    HcclResult SetUserCclBuffer(void *userCclBufferPtr, const u64 &userCclBuffersize);
 
     // 目前支持按tag对资源释放、解绑定
     HcclResult  ClearResMap(const std::string &tag, bool &findTag, bool aclGraphDestroyCbk = false);
