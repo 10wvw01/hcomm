@@ -35,8 +35,8 @@ public:
     void Analyze(const std::vector<CcuRep::CcuInstr> &instrVec, uint16_t startInstrId);
 
     bool                IsInLoopBody(uint16_t instrIdx) const;
-    const LoopRegion *  EnclosingLoop(uint16_t instrIdx) const; // 最多 1 个 (无嵌套)
-    const std::vector<LoopRegion> & Regions() const { return regions_; }
+    const LoopRegion    *EnclosingLoop(uint16_t instrIdx) const; // 最多 1 个 (无嵌套)
+    const std::vector<LoopRegion> &Regions() const { return regions_; }
 
     // Body 内被写的所有 Xn / MS / CKE
     std::vector<RegOperand> DefsIn(const LoopRegion &lp,

@@ -245,7 +245,7 @@ std::vector<RegOperand> ExtractOperandsV2(const CcuRep::CcuInstr &instr)
 {
     using namespace InstrCodeV2;
     std::vector<RegOperand> out;
-    out.reserve(8);
+    out.reserve(8);  // 保留8各个元素
     switch (instr.header.type) {
         case LOAD_TYPE:   ExtractLoadType(out, instr);   break;
         case CTRL_TYPE:   ExtractCtrlType(out, instr);   break;
