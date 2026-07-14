@@ -216,9 +216,9 @@ typedef struct HcclCommConfigDef {
   **配置示例：**
 
     ```text
-    # 整数秒配置
+    # 整数秒配置，配置为1800s
     hcclExecTimeOut = 1800
-    # 十毫秒级精度配置
+    # 十毫秒级精度配置，配置为50ms
     hcclExecTimeOut = 0.05
     ```
 
