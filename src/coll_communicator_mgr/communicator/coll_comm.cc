@@ -15,7 +15,6 @@
 #include "dlhal_function.h"
 #include "hcclCommTaskException.h"
 #include "symmetric_memory/symmetric_memory.h"
-#include "env_config.h"
 #include "coll_comm_config_mgr.h"
 
 #include <cstdint>
