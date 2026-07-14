@@ -10,7 +10,8 @@
 
 
 add_subdirectory(new_topo_builder)
-add_subdirectory(rank_info_detect)
+# RootInfoDetect is built by coll_communicator_mgr/rank_info_detect. The legacy hccl_v2 target keeps only the
+# bridge added from that directory and must not compile the legacy implementation.
 
 if(PRODUCT_SIDE STREQUAL "host")
     add_subdirectory(topo_addr_info)

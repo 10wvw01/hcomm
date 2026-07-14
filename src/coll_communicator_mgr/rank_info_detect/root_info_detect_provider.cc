@@ -59,7 +59,7 @@ HcclResult DetectRankTableImpl(u32 nRanks, u32 rank, const HcclRootHandleV2 &roo
 {
     s32 deviceLogicId = HrtGetDevice();
     s32 devPhyId = HrtGetDevicePhyIdByIndex(deviceLogicId);
-    HCCL_RUN_INFO("[%s] nRanks[%u], rank[%u] entry flat topo detect, rootinfo: host ip[%s] port[%u] "
+    HCCL_RUN_INFO("[RootInfoDetectProvider::%s] start, nRanks[%u], rank[%u], rootinfo: host ip[%s] port[%u] "
                   "netMode[%s] identifier[%s], deviceLogicId[%d], devPhyId[%d]",
         __func__, nRanks, rank, rootHandle.ip, rootHandle.listenPort, rootHandle.netMode.Describe().c_str(),
         rootHandle.identifier, deviceLogicId, devPhyId);
@@ -77,7 +77,7 @@ HcclResult DetectRankTableImpl(u32 nRanks, u32 rank, const HcclRootHandleV2 &roo
 
     rankInfoDetectAgent->GetRankTable(rankTable);
     detectContext = rankInfoDetectAgent;
-    HCCL_RUN_INFO("[%s] end.", __func__);
+    HCCL_RUN_INFO("[RootInfoDetectProvider::%s] end.", __func__);
     return HCCL_SUCCESS;
 }
 
@@ -86,7 +86,10 @@ const RootInfoDetectBridge ROOT_INFO_DETECT_BRIDGE = {GetRootInfoImpl, DetectRan
 struct RootInfoDetectBridgeRegistrar {
     RootInfoDetectBridgeRegistrar()
     {
-        (void)RegisterRootInfoDetectBridge(ROOT_INFO_DETECT_BRIDGE);
+        const HcclResult ret = RegisterRootInfoDetectBridge(ROOT_INFO_DETECT_BRIDGE);
+        if (ret != HCCL_SUCCESS) {
+            HCCL_ERROR("[%s] register RootInfoDetect bridge failed, ret[%d].", __func__, static_cast<int>(ret));
+        }
     }
 };
 

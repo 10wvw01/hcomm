@@ -41,6 +41,7 @@ const RootInfoDetectBridge *GetRootInfoDetectBridge()
     if (bridge.getRootInfo == nullptr || bridge.detectRankTable == nullptr) {
         return nullptr;
     }
+    HCCL_INFO("[%s] RootInfoDetect bridge lookup success.", __func__);
     return &bridge;
 }
 } // namespace Hccl
