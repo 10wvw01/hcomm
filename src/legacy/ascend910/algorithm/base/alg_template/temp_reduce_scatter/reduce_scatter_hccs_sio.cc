@@ -156,7 +156,7 @@ HcclResult ReduceScatterHccsSio::RunInterDieOffload(
     return HCCL_SUCCESS;
 }
 
-HcclResult ReduceScatterHccsSio::RunAsync(const u32 rank, const u32 rankSize, const std::vector<LINK> &links)
+HcclResult ReduceScatterHccsSio::RunAsync(const u32 rank, const u32 rankSize, [[maybe_unused]] const std::vector<LINK> &links)
 {
     HCCL_INFO("ReduceScatterHccsSio run: rank[%u] totalrank[%u] inputMem[%p] outputMem[%p] count[%llu]", rank,
         rankSize, inputMem_.ptr(), outputMem_.ptr(), count_);

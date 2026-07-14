@@ -75,7 +75,7 @@ bool CollAllReduceMeshOneshotExecutor::IsHugeData(const u64 curSize)
     return hugeData;
 }
 
-bool CollAllReduceMeshOneshotExecutor::IsSmallData(const u64 totalSize, const u64 curSize)
+bool CollAllReduceMeshOneshotExecutor::IsSmallData(const u64 totalSize, [[maybe_unused]] const u64 curSize)
 {
     bool smallData = totalSize <= HCCL_SMALL_COUNT_128_KB;
     return smallData;

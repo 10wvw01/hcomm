@@ -132,14 +132,14 @@ u64 CollReduceScatterDeterExecutor::CalcLoopMaxCount(const u32 unitSize)
     return maxCountPerLoop;
 }
 
-bool CollReduceScatterDeterExecutor::IsHugeData(const u64 curSize, OpParam *param)
+bool CollReduceScatterDeterExecutor::IsHugeData(const u64 curSize, [[maybe_unused]] OpParam *param)
 {
     // 只有server内通信，多QP哈希散列下不刷新子图
     bool hugeData = curSize > SDMA_SEND_MAX_SIZE;
     return hugeData;
 }
 
-bool CollReduceScatterDeterExecutor::IsSmallData(const u64 totalSize, const u64 curSize)
+bool CollReduceScatterDeterExecutor::IsSmallData(const u64 totalSize, [[maybe_unused]] const u64 curSize)
 {
     bool smallData = false;
     if (topoAttr_.deviceType == DevType::DEV_TYPE_910_93) {
