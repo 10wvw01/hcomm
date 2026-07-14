@@ -25,6 +25,8 @@
 #include "ccu_ins_generater_v2.h"
 #include "../../../ccu_device/ccu_res_specs.h"
 
+#include "microcode_optimizer.h"
+
 namespace hcomm {
 namespace CcuRep {
 
@@ -283,6 +285,17 @@ CcuInstrInfo CcuRepTranslator::Translate(CcuKernel* ccuKernel, const std::vector
 
     DumpRep(repVec, instrInfo);
     DumpInstruction(instrInfo);
+
+    if (ccuVersion == CcuVersion::CCU_V2 && CcuOpt::MicrocodeOptimizer::IsEnabledByEnv()) {
+        HCCL_INFO("[CcuMicrocodeOpt] enabled, running backend optimizer (V2)");
+        CcuInstrInfo optimized = CcuOpt::MicrocodeOptimizer::OptimizeIfEnabled(
+            instrInfo,
+            transDep.reserveXnId,
+            transDep.reserveCkeId);
+        HCCL_INFO("[CcuMicrocodeOpt] before instrCount=%u, after instrCount=%u",
+                  instrInfo.instrCount, optimized.instrCount);
+        return optimized;
+    }
 
     return instrInfo;
 }
