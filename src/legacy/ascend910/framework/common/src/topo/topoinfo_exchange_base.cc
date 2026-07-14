@@ -39,7 +39,7 @@ HcclResult TopoInfoExchangeBase::DisconnectSocket(std::shared_ptr<HcclSocket> so
     return HCCL_SUCCESS;
 }
 
-HcclResult TopoInfoExchangeBase::SendClusterInfoMsg(std::shared_ptr<HcclSocket> socket, const RankTable_t &clusterInfo,
+HcclResult TopoInfoExchangeBase::SendClusterInfoMsg(std::shared_ptr<HcclSocket> socket, [[maybe_unused]] const RankTable_t &clusterInfo,
                                                     const std::string buffer, const u32 msgLen)
 {
     HcclResult ret = socket->Send(&msgLen, sizeof(msgLen));
