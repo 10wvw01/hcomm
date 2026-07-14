@@ -17,30 +17,33 @@
 #include "ra_rs_comm.h"
 #include "ra_comm.h"
 
-#define HCCP_CLOSE_RETRY_FOR_EINTR(fd) do { \
-    int ret_; \
+#define HCCP_CLOSE_RETRY_FOR_EINTR(fd) \
     do { \
-        ret_ = close(fd); \
-        if (ret_ < 0) { \
-            hccp_warn("close filedscp[%d] unsuccessful, errno:%d", fd, errno); \
+        int ret_; \
+        do { \
+            ret_ = close(fd); \
+            if (ret_ < 0) { \
+                hccp_warn("close filedscp[%d] unsuccessful, errno:%d", fd, errno); \
+            } \
+        } while ((ret_ < 0) && (errno == EINTR)); \
+        fd = -1; \
+    } while (0)
+
+#define PEER_PTHREAD_MUTEX_LOCK(mutex) \
+    do { \
+        int ret_lock = pthread_mutex_lock(mutex); \
+        if (ret_lock) { \
+            hccp_warn("pthread_mutex_lock unsuccessful, ret[%d]", ret_lock); \
         } \
-    } while ((ret_ < 0) && (errno == EINTR)); \
-    fd = -1; \
-} while (0)
+    } while (0)
 
-#define PEER_PTHREAD_MUTEX_LOCK(mutex) do { \
-    int ret_lock = pthread_mutex_lock(mutex); \
-    if (ret_lock) { \
-        hccp_warn("pthread_mutex_lock unsuccessful, ret[%d]", ret_lock); \
-    }\
-} while (0)
-
-#define PEER_PTHREAD_MUTEX_UNLOCK(mutex) do { \
-    int ret_ulock = pthread_mutex_unlock(mutex); \
-    if (ret_ulock) { \
-        hccp_warn("pthread_mutex_unlock unsuccessful, ret[%d]", ret_ulock); \
-    } \
-} while (0)
+#define PEER_PTHREAD_MUTEX_UNLOCK(mutex) \
+    do { \
+        int ret_ulock = pthread_mutex_unlock(mutex); \
+        if (ret_ulock) { \
+            hccp_warn("pthread_mutex_unlock unsuccessful, ret[%d]", ret_ulock); \
+        } \
+    } while (0)
 
 #define RA_SSL_DISABLE 0
 
@@ -50,10 +53,10 @@ struct HostRoceNotifyInfo {
     unsigned long long sz;
 };
 
-#define HOST_DEVICE_NAME     "/dev/host_rdma"
-#define RA_NOTIFY_TYPE_TOTAL_SIZE   1
+#define HOST_DEVICE_NAME "/dev/host_rdma"
+#define RA_NOTIFY_TYPE_TOTAL_SIZE 1
 
-#define HOST_CDEV_IOC_MAGIC  '%'
+#define HOST_CDEV_IOC_MAGIC '%'
 
 #define HOST_CDEV_IOC_FREE_NOTIFY _IOWR(HOST_CDEV_IOC_MAGIC, 1, struct HostRoceNotifyInfo)
 
@@ -95,8 +98,7 @@ int RaPeerLoopbackQpCreate(struct RaRdmaHandle *rdmaHandle, struct LoopbackQpPai
 
 int RaPeerQpDestroy(struct RaQpHandle *qpPeer);
 
-int RaPeerTypicalQpModify(struct RaQpHandle *qpPeer, struct TypicalQp *localQpInfo,
-    struct TypicalQp *remoteQpInfo);
+int RaPeerTypicalQpModify(struct RaQpHandle *qpPeer, struct TypicalQp *localQpInfo, struct TypicalQp *remoteQpInfo);
 
 int RaPeerSetQpLbValue(struct RaQpHandle *qpHandle, int lbValue);
 
@@ -119,8 +121,8 @@ int RaPeerSendWr(struct RaQpHandle *qpPeer, struct SendWr *wr, struct SendWrRsp 
 int RaPeerSendWrlist(struct RaQpHandle *qpHandle, struct SendWrlistData wr[], struct SendWrRsp opRsp[],
     struct WrlistSendCompleteNum wrlistNum);
 
-int RaPeerRecvWrlist(struct RaQpHandle *qpHandle, struct RecvWrlistData *wr, unsigned int recvNum,
-    unsigned int *completeNum);
+int RaPeerRecvWrlist(
+    struct RaQpHandle *qpHandle, struct RecvWrlistData *wr, unsigned int recvNum, unsigned int *completeNum);
 
 int RaPeerGetNotifyBaseAddr(struct RaRdmaHandle *handle, unsigned long long *va, unsigned long long *size);
 
@@ -155,10 +157,10 @@ int RaPeerSetTsqpDepth(struct RaRdmaHandle *rdmaHandle, unsigned int tempDepth, 
 
 int RaPeerGetTsqpDepth(struct RaRdmaHandle *rdmaHandle, unsigned int *tempDepth, unsigned int *qpNum);
 
-int RaPeerGetQpContext(struct RaQpHandle *qpPeer, void** qp, void** sendCq, void** recvCq);
+int RaPeerGetQpContext(struct RaQpHandle *qpPeer, void **qp, void **sendCq, void **recvCq);
 
-int RaPeerNormalQpCreate(struct RaRdmaHandle *rdmaHandle, struct ibv_qp_init_attr *qpInitAttr,
-    void **qpHandle, void** qp);
+int RaPeerNormalQpCreate(
+    struct RaRdmaHandle *rdmaHandle, struct ibv_qp_init_attr *qpInitAttr, void **qpHandle, void **qp);
 
 int RaPeerNormalQpDestroy(struct RaQpHandle *qpPeer);
 
@@ -172,9 +174,9 @@ int RaPeerSetQpAttrTimeout(struct RaQpHandle *qpPeer, unsigned int *timeout);
 
 int RaPeerSetQpAttrRetryCnt(struct RaQpHandle *qpPeer, unsigned int *retryCnt);
 
-int RaPeerCreateCompChannel(struct RaRdmaHandle *rdmaHandle, void** compChannel);
+int RaPeerCreateCompChannel(struct RaRdmaHandle *rdmaHandle, void **compChannel);
 
-int RaPeerDestroyCompChannel(void* compChannel);
+int RaPeerDestroyCompChannel(void *compChannel);
 
 int RaPeerCreateSrq(struct RaRdmaHandle *rdmaHandle, struct SrqAttr *attr);
 
@@ -184,8 +186,8 @@ int RaPeerCreateEventHandle(int *eventHandle);
 
 int RaPeerCtlEventHandle(int eventHandle, const void *fdHandle, int opcode, enum RaEpollEvent event);
 
-int RaPeerWaitEventHandle(int eventHandle, struct SocketEventInfoT *eventInfos, int timeout,
-    unsigned int maxevents, unsigned int *eventsNum);
+int RaPeerWaitEventHandle(
+    int eventHandle, struct SocketEventInfoT *eventInfos, int timeout, unsigned int maxevents, unsigned int *eventsNum);
 
 int RaPeerDestroyEventHandle(int *eventHandle);
 

@@ -49,7 +49,7 @@ union OpSocketDeinitData {
 
 union OpSocketConnectData {
     struct {
-        unsigned int num;  // resv bit 31 for use_port on HDC, for compatibility issue
+        unsigned int num; // resv bit 31 for use_port on HDC, for compatibility issue
         struct SocketConnectInfo conn[MAX_SOCKET_NUM];
     } txData;
 
@@ -60,7 +60,7 @@ union OpSocketConnectData {
 
 union OpSocketCloseData {
     struct {
-        unsigned int num;  // resv bit 31 for disuse_linger on HDC, for compatibility issue
+        unsigned int num; // resv bit 31 for disuse_linger on HDC, for compatibility issue
         struct CloseFdData conn[MAX_SOCKET_NUM];
     } txData;
 
@@ -72,7 +72,7 @@ union OpSocketCloseData {
 union OpSocketListenData {
     struct {
         unsigned int phyId;
-        unsigned int num;  // resv bit 31 for use_port on HDC, for compatibility issue
+        unsigned int num; // resv bit 31 for use_port on HDC, for compatibility issue
         struct SocketListenInfo conn[MAX_SOCKET_NUM];
     } txData;
 
@@ -227,8 +227,8 @@ union OpGetVnicIpInfosData {
 
 int RaHdcSocketWhiteListAdd(struct rdev rdevInfo, struct SocketWlistInfoT whiteList[], unsigned int num);
 int RaHdcSocketWhiteListDel(struct rdev rdevInfo, struct SocketWlistInfoT whiteList[], unsigned int num);
-int RaHdcSocketAcceptCreditAdd(unsigned int phyId, struct SocketListenInfoT conn[], unsigned int num,
-    unsigned int creditLimit);
+int RaHdcSocketAcceptCreditAdd(
+    unsigned int phyId, struct SocketListenInfoT conn[], unsigned int num, unsigned int creditLimit);
 int RaHdcSocketBatchConnect(unsigned int phyId, struct SocketConnectInfoT conn[], unsigned int num);
 int RaHdcSocketBatchClose(unsigned int phyId, struct SocketCloseInfoT conn[], unsigned int num);
 int RaHdcSocketBatchAbort(unsigned int phyId, struct SocketConnectInfoT conn[], unsigned int num);
@@ -242,8 +242,8 @@ int RaHdcSocketDeinit(struct rdev rdevInfo);
 int RaHdcGetIfnum(unsigned int phyId, bool isAll, unsigned int *num);
 int RaHdcGetIfaddrs(unsigned int phyId, struct IfaddrInfo ifaddrInfos[], unsigned int *num);
 int RaHdcGetIfaddrsV2(unsigned int phyId, bool isAll, struct InterfaceInfo interfaceInfos[], unsigned int *num);
-int RaHdcGetVnicIpInfosV1(unsigned int phyId, enum IdType type, unsigned int ids[], unsigned int num,
-    struct IpInfo infos[]);
-int RaHdcGetVnicIpInfos(unsigned int phyId, enum IdType type, unsigned int ids[], unsigned int num,
-    struct IpInfo infos[]);
+int RaHdcGetVnicIpInfosV1(
+    unsigned int phyId, enum IdType type, unsigned int ids[], unsigned int num, struct IpInfo infos[]);
+int RaHdcGetVnicIpInfos(
+    unsigned int phyId, enum IdType type, unsigned int ids[], unsigned int num, struct IpInfo infos[]);
 #endif // RA_HDC_SOCKET_H

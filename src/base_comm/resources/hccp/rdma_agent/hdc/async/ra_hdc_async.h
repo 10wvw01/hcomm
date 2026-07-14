@@ -44,8 +44,8 @@ union OpAsyncHdcCloseData {
 int RaHdcInitAsync(struct RaInitConfig *cfg);
 int RaHdcDeinitAsync(unsigned int phyId);
 void RaHdcDeinitAsyncAll(void);
-int RaHdcSendMsgAsync(unsigned int opcode, unsigned int phyId, char *data, unsigned int dataSize,
-    struct RaRequestHandle *reqHandle);
+int RaHdcSendMsgAsync(
+    unsigned int opcode, unsigned int phyId, char *data, unsigned int dataSize, struct RaRequestHandle *reqHandle);
 void HdcAsyncDelResponse(struct RaRequestHandle *reqHandle);
 int RaHdcAsyncSaveSnapshot(unsigned int phyId, enum SaveSnapshotAction action);
 int RaHdcAsyncRestoreSnapshot(unsigned int phyId);

@@ -44,6 +44,6 @@ struct RaHdcThreadPool {
 
 struct RaHdcThreadPool *RaHdcPoolCreate(unsigned int queueSize, unsigned int threadNum);
 int RaHdcPoolDestroy(struct RaHdcThreadPool *pool);
-void RaHdcPoolAddTask(struct RaHdcThreadPool *pool, TaskFuncT func, unsigned int chipId, void *recvBuf,
-    unsigned int recvLen);
+void RaHdcPoolAddTask(
+    struct RaHdcThreadPool *pool, TaskFuncT func, unsigned int chipId, void *recvBuf, unsigned int recvLen);
 #endif // RA_ADP_POOL_H

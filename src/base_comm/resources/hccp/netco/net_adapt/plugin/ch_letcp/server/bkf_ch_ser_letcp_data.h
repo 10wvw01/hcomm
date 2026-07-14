@@ -79,8 +79,9 @@ typedef struct tagBkfChSerLetcpMsgHead {
 } BkfChSerLetcpMsgHead;
 #define BKF_CH_SER_LETCP_MSG_SIGN (0xa189)
 #define BKF_CH_SER_LETCP_APP_DATA_2CH_MSG_HEAD(appData) \
-    (((uintptr_t)(appData) >= sizeof(BkfChSerLetcpMsgHead)) ? \
-        (BkfChSerLetcpMsgHead*)((uint8_t*)(appData) - sizeof(BkfChSerLetcpMsgHead)) : VOS_NULL)
+    (((uintptr_t)(appData) >= sizeof(BkfChSerLetcpMsgHead)) \
+            ? (BkfChSerLetcpMsgHead *)((uint8_t *)(appData) - sizeof(BkfChSerLetcpMsgHead)) \
+            : VOS_NULL)
 
 /* func */
 BkfChSer *BkfChSerLetcpDataInit(BkfChSerInitArg *arg);
@@ -102,14 +103,14 @@ BkfChSerConnId *BkfChSerLetcpFindNextConnId(BkfChSer *ch, BkfChSerLetcpLsn *lsn,
 BkfChSerConnId *BkfChSerLetcpGetFirstConnId(BkfChSer *ch, BkfChSerLetcpLsn *lsn, void **itorOutOrNull);
 BkfChSerConnId *BkfChSerLetcpGetNextConnId(BkfChSer *ch, BkfChSerLetcpLsn *lsn, void **itorInOut);
 
-uint32_t BkfChSerLetcpStartConnOnceTmrWriteErr(BkfChSer *ch, BkfChSerConnId *connId, F_BKF_TMR_TIMEOUT_PROC proc,
-                                              uint32_t intervalMs);
+uint32_t BkfChSerLetcpStartConnOnceTmrWriteErr(
+    BkfChSer *ch, BkfChSerConnId *connId, F_BKF_TMR_TIMEOUT_PROC proc, uint32_t intervalMs);
 void BkfChSerLetcpStopConnTmrWriteErr(BkfChSer *ch, BkfChSerConnId *connId);
 
 BkfChSerLetcpMsgHead *BkfChSerLetcpMsgMalloc(BkfChSer *ch, int32_t dataBufLen);
 void BkfChSerLetcpMsgFree(BkfChSer *ch, BkfChSerLetcpMsgHead *chMsgHead);
-uint32_t BkfChSerLetcpStartOnceTmrReListen(BkfChSer *ch, BkfChSerLetcpLsn *lsn, F_BKF_TMR_TIMEOUT_PROC proc,
-    uint32_t intervalMs);
+uint32_t BkfChSerLetcpStartOnceTmrReListen(
+    BkfChSer *ch, BkfChSerLetcpLsn *lsn, F_BKF_TMR_TIMEOUT_PROC proc, uint32_t intervalMs);
 void BkfChSerLetcpStopTmrReListen(BkfChSer *ch, BkfChSerLetcpLsn *lsn);
 
 #pragma pack()
@@ -118,4 +119,3 @@ void BkfChSerLetcpStopTmrReListen(BkfChSer *ch, BkfChSerLetcpLsn *lsn);
 #endif
 
 #endif
-

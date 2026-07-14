@@ -62,38 +62,35 @@ struct RaCqHandle {
 };
 
 struct RaCtxOps {
-    int (*raCtxInit)(struct RaCtxHandle *ctxHandle, struct CtxInitAttr *attr, unsigned int *devIndex,
-        struct DevBaseAttr *devAttr);
+    int (*raCtxInit)(
+        struct RaCtxHandle *ctxHandle, struct CtxInitAttr *attr, unsigned int *devIndex, struct DevBaseAttr *devAttr);
     int (*raCtxGetAsyncEvents)(struct RaCtxHandle *ctxHandle, struct AsyncEvent events[], unsigned int *num);
     int (*raCtxDeinit)(struct RaCtxHandle *ctxHandle);
-    int (*raCtxGetEidByIp)(struct RaCtxHandle *ctxHandle, struct IpInfo ip[], union HccpEid eid[],
-        unsigned int *num);
-    int (*raCtxTokenIdAlloc)(struct RaCtxHandle *ctxHandle, struct HccpTokenId *info,
-        struct RaTokenIdHandle *tokenIdHandle);
+    int (*raCtxGetEidByIp)(struct RaCtxHandle *ctxHandle, struct IpInfo ip[], union HccpEid eid[], unsigned int *num);
+    int (*raCtxTokenIdAlloc)(
+        struct RaCtxHandle *ctxHandle, struct HccpTokenId *info, struct RaTokenIdHandle *tokenIdHandle);
     int (*raCtxTokenIdFree)(struct RaCtxHandle *ctxHandle, struct RaTokenIdHandle *tokenIdHandle);
-    int (*raCtxLmemRegister)(struct RaCtxHandle *ctxHandle, struct MrRegInfoT *lmemInfo,
-        struct RaLmemHandle *lmemHandle);
+    int (*raCtxLmemRegister)(
+        struct RaCtxHandle *ctxHandle, struct MrRegInfoT *lmemInfo, struct RaLmemHandle *lmemHandle);
     int (*raCtxLmemUnregister)(struct RaCtxHandle *ctxHandle, struct RaLmemHandle *lmemHandle);
     int (*raCtxRmemImport)(struct RaCtxHandle *ctxHandle, struct MrImportInfoT *rmemInfo);
     int (*raCtxRmemUnimport)(struct RaCtxHandle *ctxHandle, struct RaRmemHandle *rmemHandle);
-    int (*raCtxChanCreate)(struct RaCtxHandle *ctxHandle, struct ChanInfoT *chanInfo,
-        struct RaChanHandle *chanHandle);
+    int (*raCtxChanCreate)(struct RaCtxHandle *ctxHandle, struct ChanInfoT *chanInfo, struct RaChanHandle *chanHandle);
     int (*raCtxChanDestroy)(struct RaCtxHandle *ctxHandle, struct RaChanHandle *chanHandle);
-    int (*raCtxCqCreate)(struct RaCtxHandle *ctxHandle, struct CqInfoT *info,
-        struct RaCqHandle *cqHandle);
+    int (*raCtxCqCreate)(struct RaCtxHandle *ctxHandle, struct CqInfoT *info, struct RaCqHandle *cqHandle);
     int (*raCtxCqDestroy)(struct RaCtxHandle *ctxHandle, struct RaCqHandle *cqHandle);
     int (*raCtxQpCreate)(struct RaCtxHandle *ctxHandle, struct QpCreateAttr *qpAttr, struct QpCreateInfo *qpInfo,
         struct RaCtxQpHandle *qpHandle);
-    int (*raCtxQueryQpBatch)(unsigned int phyId, unsigned int devIndex, unsigned int ids[],
-        struct JettyAttr attr[], unsigned int *num);
+    int (*raCtxQueryQpBatch)(
+        unsigned int phyId, unsigned int devIndex, unsigned int ids[], struct JettyAttr attr[], unsigned int *num);
     int (*raCtxQpDestroy)(struct RaCtxQpHandle *qpHandle);
-    int (*raCtxQpImport)(struct RaCtxHandle *ctxHandle, struct QpImportInfoT *qpImportInfo,
-        struct RaCtxRemQpHandle *remQpHandle);
+    int (*raCtxQpImport)(
+        struct RaCtxHandle *ctxHandle, struct QpImportInfoT *qpImportInfo, struct RaCtxRemQpHandle *remQpHandle);
     int (*raCtxQpUnimport)(struct RaCtxRemQpHandle *remQpHandle);
     int (*raCtxQpBind)(struct RaCtxQpHandle *qpHandle, struct RaCtxRemQpHandle *remQpHandle);
     int (*raCtxQpUnbind)(struct RaCtxQpHandle *qpHandle);
-    int (*raCtxBatchSendWr)(struct RaCtxQpHandle *qpHandle, struct SendWrData wrList[],
-        struct SendWrResp opResp[], unsigned int sendNum, unsigned int *completeNum);
+    int (*raCtxBatchSendWr)(struct RaCtxQpHandle *qpHandle, struct SendWrData wrList[], struct SendWrResp opResp[],
+        unsigned int sendNum, unsigned int *completeNum);
     int (*raCtxUpdateCi)(struct RaCtxQpHandle *qpHandle, uint16_t ci);
     int (*raCtxGetAuxInfo)(struct RaCtxHandle *ctxHandle, struct HccpAuxInfoIn *in, struct HccpAuxInfoOut *out);
     int (*raCtxGetJettyContext)(struct RaCtxQpHandle *qpHandle, uint8_t context[], unsigned int *len);

@@ -30,8 +30,8 @@ typedef struct tagBkfSuberTableTypeMngInitArg {
 BkfSuberTableTypeMng *BkfSuberTableTypeMngInit(BkfSuberTableTypeMngInitArg *initArg);
 void BkfSuberTableTypeMngUnInit(BkfSuberTableTypeMng *tableTypeMng);
 
-uint32_t BkfSuberTableTypeAdd(BkfSuberTableTypeMng *tableTypeMng, uint8_t mode, void *vtbl, void *userData,
-    uint16_t userDataLen);
+uint32_t BkfSuberTableTypeAdd(
+    BkfSuberTableTypeMng *tableTypeMng, uint8_t mode, void *vtbl, void *userData, uint16_t userDataLen);
 uint32_t BkfSuberTableTypeDel(BkfSuberTableTypeMng *tableTypeMng, uint16_t type);
 BkfSuberTableTypeVTbl *BkfSuberTableTypeGetVtbl(BkfSuberTableTypeMng *tableTypeMng, uint16_t tablTypeId);
 void *BkfSuberTableTypeGetUserData(BkfSuberTableTypeMng *tableTypeMng, uint16_t tablTypeId);

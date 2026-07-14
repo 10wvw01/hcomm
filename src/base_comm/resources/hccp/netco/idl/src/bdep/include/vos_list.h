@@ -8,7 +8,6 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-
 /**
  * @defgroup vos_list 双向链表
  * @ingroup util
@@ -39,18 +38,14 @@ typedef struct tagVosListHead {
  *
  * @param list [IN] 需要初始化的链表 (注意不要把链表地址传进来) (Note, not the address)
  */
-#define VOS_LIST_INIT_VAL(list) \
-    { \
-        &(list), &(list) \
-    }
+#define VOS_LIST_INIT_VAL(list) {&(list), &(list)}
 
 /**
  * @ingroup vos_list
  * 定义且初始化一个链表，把链表节点的前向指针与后向指针指向自己 (Declare a list and init it )
  * @param list [IN] 需要定义和初始化的链表变量名(注意不要把链表地址传进来)。
  */
-#define VOS_LIST_DECLARE_AND_INIT(list) \
-    VOS_LIST_HEAD_S (list) = VOS_LIST_INIT_VAL(list)
+#define VOS_LIST_DECLARE_AND_INIT(list) VOS_LIST_HEAD_S(list) = VOS_LIST_INIT_VAL(list)
 
 /**
  * @ingroup vos_list
@@ -72,9 +67,9 @@ typedef struct tagVosListHead {
  */
 #define VOS_ListAdd(item, where) \
     do { \
-        (item)->next       = (where)->next; \
-        (item)->prev       = (where); \
-        (where)->next      = (item); \
+        (item)->next = (where)->next; \
+        (item)->prev = (where); \
+        (where)->next = (item); \
         (item)->next->prev = (item); \
     } while (0)
 
@@ -85,8 +80,7 @@ typedef struct tagVosListHead {
  * @param item  [IN] 节点地址(The address of the item)
  * @param where [IN] 该节点插入位置的后一个节点地址。(The address where the item will be inserted before)
  */
-#define VOS_ListAddBefore(item, where) \
-    VOS_ListAdd((item), (where)->prev)
+#define VOS_ListAddBefore(item, where) VOS_ListAdd((item), (where)->prev)
 
 /**
  * @ingroup vos_list
@@ -129,9 +123,8 @@ typedef struct tagVosListHead {
  * @param item [IN] 遍历链表所用的缓存节点(A temporary list item for travelling the list)
  */
 #define VOS_LIST_FOR_EACH_ITEM_SAFE(item, temp, head) \
-    for ((item) = (head)->next, (temp) = (item)->next; \
-         (item) != (head) && (item) != NULL; \
-         (item) = (temp), (temp) = (item)->next)
+    for ((item) = (head)->next, (temp) = (item)->next; (item) != (head) && (item) != NULL; \
+        (item) = (temp), (temp) = (item)->next)
 
 /**
  * @ingroup vos_list
@@ -156,7 +149,8 @@ typedef struct tagVosListHead {
 
 /**
  * @ingroup vos_list
- * 通过链表某个节点(小结点)找到该节点所在结构(大节点)的起始地址(Find the entry of a struct through its member variable whose type is list item)
+ * 通过链表某个节点(小结点)找到该节点所在结构(大节点)的起始地址(Find the entry of a struct through its member variable
+ * whose type is list item)
  *
  * @param item   [IN] 特定节点变量(The address of a list item)
  * @param type   [IN] 包含链表节点的大节点类型(The type of a struct which includes the list item)
@@ -174,12 +168,10 @@ typedef struct tagVosListHead {
  * 不直接用list作为大节点的原因是 list(VOS_LIST_HEAD_S 类型)只有头尾指针，不包含数据区。
  * 这样 list链表可以适用挂接任意个数据的场合，具有通用性。
  */
-#define VOS_LIST_ENTRY(item, type, member) \
-    ((type *)((char *)(item) - (uintptr_t)(&((type *)0)->member)))
+#define VOS_LIST_ENTRY(item, type, member) ((type *)((char *)(item) - (uintptr_t)(&((type *)0)->member)))
 
 #ifdef __cplusplus
 }
 #endif
 
 #endif /* __VOS_LIST_H__ */
-

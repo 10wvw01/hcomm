@@ -33,10 +33,10 @@ int hns_roce_store_lite_qp(struct hns_roce_lite_context *ctx, uint32_t qpn, stru
 void hns_roce_clear_lite_qp(struct hns_roce_lite_context *ctx, uint32_t qpn);
 void *hns_roce_lite_mmap_host_va(u64 device_va, u32 device_va_len, struct hns_roce_lite_context *ctx);
 int hns_roce_lite_unmmap_host_va(u64 device_va, struct hns_roce_lite_context *ctx);
-int hns_roce_lite_mmap_hva(struct rdma_lite_device_buf *dev_buf, struct rdma_lite_host_buf *host_buf,
-    struct hns_roce_lite_context *ctx);
+int hns_roce_lite_mmap_hva(
+    struct rdma_lite_device_buf *dev_buf, struct rdma_lite_host_buf *host_buf, struct hns_roce_lite_context *ctx);
 int hns_roce_lite_unmmap_hva(struct rdma_lite_host_buf *host_buf, struct hns_roce_lite_context *ctx);
-int hns_roce_lite_mmap_hdb(struct rdma_lite_device_buf *dev_buf, struct rdma_lite_host_buf *host_buf,
-    struct hns_roce_lite_context *ctx);
+int hns_roce_lite_mmap_hdb(
+    struct rdma_lite_device_buf *dev_buf, struct rdma_lite_host_buf *host_buf, struct hns_roce_lite_context *ctx);
 int hns_roce_lite_unmmap_hdb(struct rdma_lite_host_buf *host_buf, struct hns_roce_lite_context *ctx);
 #endif /* _HNS_ROCE_LITE_STDIO_H */

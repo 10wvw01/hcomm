@@ -34,7 +34,7 @@ urma_status_t urma_init(urma_init_attr_t *conf);
 urma_status_t urma_uninit(void);
 
 /* Device Manage API */
- /**
+/**
  *  Get device list.
  * @param[out] num_devices: number of urma device;
  * Return: pointer array of urma_device; NULL means no device returned;
@@ -51,19 +51,19 @@ urma_device_t **urma_get_device_list(int *num_devices);
 void urma_free_device_list(urma_device_t **device_list);
 
 /**
-*  Get eid list.
-* @param[in] [Required] dev: device pointer
-* @param[out] cnt: Return the number of valid eids;
-* Return: If it succeeds, it will return the eid_info array pointer, and the number of elements
-* is cnt; if it fails, it will return NULL; it will be released by the user calling
-*/
+ *  Get eid list.
+ * @param[in] [Required] dev: device pointer
+ * @param[out] cnt: Return the number of valid eids;
+ * Return: If it succeeds, it will return the eid_info array pointer, and the number of elements
+ * is cnt; if it fails, it will return NULL; it will be released by the user calling
+ */
 urma_eid_info_t *urma_get_eid_list(urma_device_t *dev, uint32_t *cnt);
 
 /**
-*  free eid list.
-* @param[in] [Required] eid_list: The eid array pointer to be released
-* Return: void;
-*/
+ *  free eid list.
+ * @param[in] [Required] eid_list: The eid array pointer to be released
+ * Return: void;
+ */
 void urma_free_eid_list(urma_eid_info_t *eid_list);
 
 /**
@@ -73,7 +73,7 @@ void urma_free_eid_list(urma_eid_info_t *eid_list);
  */
 urma_device_t *urma_get_device_by_name(char *dev_name);
 
- /**
+/**
  *  Get device by device eid.
  * @param[in] [Required] eid: device's eid;
  * @param[in] [Required] type: device's transport type;
@@ -296,7 +296,7 @@ urma_status_t urma_deactive_jfs(urma_jfs_t *jfs);
  */
 urma_status_t urma_free_jfs(urma_jfs_t *jfs);
 
- /**
+/**
  * Create a jetty for receive (jfr).
  * @param[in] [Required] ctx: the urma context created before;
  * @param[in] [Required] jfr_cfg: address to put the jfr config;
@@ -361,8 +361,8 @@ urma_target_jetty_t *urma_import_jfr(urma_context_t *ctx, urma_rjfr_t *rjfr, urm
  * @param[in] [Required] cfg: tp active configuration to exchange with target;
  * Return: the address of target jfr, not NULL on success, NULL on error
  */
-urma_target_jetty_t *urma_import_jfr_ex(urma_context_t *ctx, urma_rjfr_t *rjfr, urma_token_t *token_value,
-    urma_import_jfr_ex_cfg_t *cfg);
+urma_target_jetty_t *urma_import_jfr_ex(
+    urma_context_t *ctx, urma_rjfr_t *rjfr, urma_token_t *token_value, urma_import_jfr_ex_cfg_t *cfg);
 
 /**
  * Unimport the imported remote jfr.
@@ -390,8 +390,8 @@ urma_status_t urma_advise_jfr(urma_jfs_t *jfs, urma_target_jetty_t *tjfr);
  * Note: User must define callback function to handle result,
  *  as the async respone will call the cb_func and pass the result to it.
  */
-urma_status_t urma_advise_jfr_async(urma_jfs_t *jfs, urma_target_jetty_t *tjfr,
-    urma_advise_async_cb_func cb_fun, void *cb_arg);
+urma_status_t urma_advise_jfr_async(
+    urma_jfs_t *jfs, urma_target_jetty_t *tjfr, urma_advise_async_cb_func cb_fun, void *cb_arg);
 
 /**
  *  Unadvise jfr: disconnect the transport channel for jfs and remote jfr. Optional API for optimization
@@ -508,8 +508,7 @@ urma_status_t urma_delete_jetty_batch(urma_jetty_t **jetty_arr, int jetty_num, u
  * @param[in] [Required] token_value: token to put into output jetty protection table;
  * Return: the address of target jetty, not NULL on success, NULL on error
  */
-urma_target_jetty_t *urma_import_jetty(urma_context_t *ctx, urma_rjetty_t *rjetty,
-    urma_token_t *token_value);
+urma_target_jetty_t *urma_import_jetty(urma_context_t *ctx, urma_rjetty_t *rjetty, urma_token_t *token_value);
 
 /**
  * Import a remote jetty by control plane.
@@ -522,8 +521,8 @@ urma_target_jetty_t *urma_import_jetty(urma_context_t *ctx, urma_rjetty_t *rjett
  * @param[in] [Required] cfg: tp active configuration to exchange with target;
  * Return: the address of target jetty, not NULL on success, NULL on error
  */
-urma_target_jetty_t *urma_import_jetty_ex(urma_context_t *ctx, urma_rjetty_t *rjetty,
-    urma_token_t *token_value, urma_import_jetty_ex_cfg_t *cfg);
+urma_target_jetty_t *urma_import_jetty_ex(
+    urma_context_t *ctx, urma_rjetty_t *rjetty, urma_token_t *token_value, urma_import_jetty_ex_cfg_t *cfg);
 
 /**
  * Unimport the imported remote jetty.
@@ -570,8 +569,7 @@ urma_status_t urma_bind_jetty(urma_jetty_t *jetty, urma_target_jetty_t *tjetty);
  * @param[in] [Required] cfg: tp active configuration to exchange with target;
  * Note: A local jetty can be binded with only one remote jetty. Only supported by jetty under URMA_TM_RC.
  */
-urma_status_t urma_bind_jetty_ex(urma_jetty_t *jetty, urma_target_jetty_t *tjetty,
-    urma_bind_jetty_ex_cfg_t *cfg);
+urma_status_t urma_bind_jetty_ex(urma_jetty_t *jetty, urma_target_jetty_t *tjetty, urma_bind_jetty_ex_cfg_t *cfg);
 
 /**
  *  Unbind jetty: deconstruct the transport channel between local jetty and remote jetty.
@@ -621,8 +619,8 @@ urma_status_t urma_unimport_jetty_async(urma_target_jetty_t *tjetty);
  * Return: 0 on success, URMA_EEXIST if the jetty has been binded, other value on error
  * Note: A local jetty can be binded with only one remote jetty. Only supported by jetty under URMA_TM_RC.
  */
-urma_status_t urma_bind_jetty_async(urma_notifier_t *notifier, urma_jetty_t *jetty,
-    urma_target_jetty_t *tjetty, uint64_t user_ctx, int timeout);
+urma_status_t urma_bind_jetty_async(
+    urma_notifier_t *notifier, urma_jetty_t *jetty, urma_target_jetty_t *tjetty, uint64_t user_ctx, int timeout);
 
 /**
  *  Unbind jetty: deconstruct the transport channel between local jetty and remote jetty asynchronously.
@@ -812,8 +810,8 @@ urma_status_t urma_unregister_seg(urma_target_seg_t *target_seg);
  * @param[in] [Required] flag: flag to indicate the import attribute of memory segment;
  * Return: pointer to target segment on success, NULL on error
  */
-urma_target_seg_t *urma_import_seg(urma_context_t *ctx, urma_seg_t *seg,
-    urma_token_t *token_value, uint64_t addr, urma_import_seg_flag_t flag);
+urma_target_seg_t *urma_import_seg(
+    urma_context_t *ctx, urma_seg_t *seg, urma_token_t *token_value, uint64_t addr, urma_import_seg_flag_t flag);
 
 /**
  *  Unimport a memory segment on specified ubva address.
@@ -871,9 +869,8 @@ urma_status_t urma_post_jetty_recv_wr(urma_jetty_t *jetty, urma_jfr_wr_t *wr, ur
  * @param[in] user_ctx: the user context, such as request id(rid) etc.
  * Return: 0 on success, other value on error
  */
-urma_status_t urma_write(urma_jfs_t *jfs, urma_target_jetty_t *target_jfr,
-    urma_target_seg_t *dst_tseg, urma_target_seg_t *src_tseg,
-    uint64_t dst, uint64_t src, uint32_t len, urma_jfs_wr_flag_t flag, uint64_t user_ctx);
+urma_status_t urma_write(urma_jfs_t *jfs, urma_target_jetty_t *target_jfr, urma_target_seg_t *dst_tseg,
+    urma_target_seg_t *src_tseg, uint64_t dst, uint64_t src, uint32_t len, urma_jfs_wr_flag_t flag, uint64_t user_ctx);
 
 /**
  * Read data from remote node.
@@ -888,9 +885,8 @@ urma_status_t urma_write(urma_jfs_t *jfs, urma_target_jetty_t *target_jfr,
  * @param[in] user_ctx: the user context, such as request id(rid) etc.
  * Return: 0 on success, other value on error
  */
-urma_status_t urma_read(urma_jfs_t *jfs, urma_target_jetty_t *target_jfr,
-    urma_target_seg_t *dst_tseg, urma_target_seg_t *src_tseg,
-    uint64_t dst, uint64_t src, uint32_t len, urma_jfs_wr_flag_t flag, uint64_t user_ctx);
+urma_status_t urma_read(urma_jfs_t *jfs, urma_target_jetty_t *target_jfr, urma_target_seg_t *dst_tseg,
+    urma_target_seg_t *src_tseg, uint64_t dst, uint64_t src, uint32_t len, urma_jfs_wr_flag_t flag, uint64_t user_ctx);
 
 /**
  * Send data to remote node.
@@ -903,8 +899,8 @@ urma_status_t urma_read(urma_jfs_t *jfs, urma_target_jetty_t *target_jfr,
  * @param[in] user_ctx: the user context, such as request id(rid) etc;
  * Return: 0 on success, other value on error.
  */
-urma_status_t urma_send(urma_jfs_t *jfs, urma_target_jetty_t *target_jfr,
-    urma_target_seg_t *src_tseg, uint64_t src, uint32_t len, urma_jfs_wr_flag_t flag, uint64_t user_ctx);
+urma_status_t urma_send(urma_jfs_t *jfs, urma_target_jetty_t *target_jfr, urma_target_seg_t *src_tseg, uint64_t src,
+    uint32_t len, urma_jfs_wr_flag_t flag, uint64_t user_ctx);
 
 /**
  *  Assign local buffer to receive data from remote node.
@@ -915,8 +911,7 @@ urma_status_t urma_send(urma_jfs_t *jfs, urma_target_jetty_t *target_jfr,
  * @param[in] user_ctx: the user context, such as request id(rid) etc;
  * Return: 0 on success, other value on error.
  */
-urma_status_t urma_recv(urma_jfr_t *jfr, urma_target_seg_t *recv_tseg,
-    uint64_t buf, uint32_t len, uint64_t user_ctx);
+urma_status_t urma_recv(urma_jfr_t *jfr, urma_target_seg_t *recv_tseg, uint64_t buf, uint32_t len, uint64_t user_ctx);
 
 /**
  *  Poll jfc to get completion record.
@@ -948,8 +943,7 @@ urma_status_t urma_rearm_jfc(urma_jfc_t *jfc, bool solicited_only);
  * Note: Repeatedly calling this API without calling [urma_poll_jfc] may lead to
  *       number of jfc which is larger than expected in IP provider. This error is controllable.
  */
-int urma_wait_jfc(urma_jfce_t *jfce, uint32_t jfc_cnt, int time_out,
-    urma_jfc_t *jfc[]);
+int urma_wait_jfc(urma_jfce_t *jfce, uint32_t jfc_cnt, int time_out, urma_jfc_t *jfc[]);
 
 /**
  *  Confirm that a JFC generated event has been processed.
@@ -1045,8 +1039,8 @@ void urma_free_net_addr_list(urma_net_addr_info_t *net_addr_list);
  * @param[in] mask: bitmap configurations for tp attributes;
  * Return: 0 on success; other values on error
  */
-int urma_modify_tp(urma_context_t *ctx, uint32_t tpn, urma_tp_cfg_t *cfg, urma_tp_attr_t *attr,
-    urma_tp_attr_mask_t mask);
+int urma_modify_tp(
+    urma_context_t *ctx, uint32_t tpn, urma_tp_cfg_t *cfg, urma_tp_attr_t *attr, urma_tp_attr_mask_t mask);
 
 /**
  * get available tp list from control plane.
@@ -1057,8 +1051,7 @@ int urma_modify_tp(urma_context_t *ctx, uint32_t tpn, urma_tp_cfg_t *cfg, urma_t
  * @param[out] [Required] tp_list: tp list to get, the buffer is allocated by user;
  * Return: 0 on success, other value on error
  */
-urma_status_t urma_get_tp_list(urma_context_t *ctx, urma_get_tp_cfg_t *cfg, uint32_t *tp_cnt,
-    urma_tp_info_t *tp_list);
+urma_status_t urma_get_tp_list(urma_context_t *ctx, urma_get_tp_cfg_t *cfg, uint32_t *tp_cnt, urma_tp_info_t *tp_list);
 
 /**
  * set tp attribution values in control plane.
@@ -1073,8 +1066,8 @@ urma_status_t urma_get_tp_list(urma_context_t *ctx, urma_get_tp_cfg_t *cfg, uint
  * @param[in] [Required] tp_attr: tp attribution values to set;
  * Return: 0 on success, other value on error
  */
-urma_status_t urma_set_tp_attr(const urma_context_t *ctx, const uint64_t tp_handle,
-    const uint8_t tp_attr_cnt, const uint32_t tp_attr_bitmap, const urma_tp_attr_value_t *tp_attr);
+urma_status_t urma_set_tp_attr(const urma_context_t *ctx, const uint64_t tp_handle, const uint8_t tp_attr_cnt,
+    const uint32_t tp_attr_bitmap, const urma_tp_attr_value_t *tp_attr);
 
 /**
  * get tp attribution values in control plane.
@@ -1089,8 +1082,8 @@ urma_status_t urma_set_tp_attr(const urma_context_t *ctx, const uint64_t tp_hand
  * @param[out] [Required] tp_attr: tp attribution values to get;
  * Return: 0 on success, other value on error
  */
-urma_status_t urma_get_tp_attr(const urma_context_t *ctx, const uint64_t tp_handle,
-    uint8_t *tp_attr_cnt, uint32_t *tp_attr_bitmap, urma_tp_attr_value_t *tp_attr);
+urma_status_t urma_get_tp_attr(const urma_context_t *ctx, const uint64_t tp_handle, uint8_t *tp_attr_cnt,
+    uint32_t *tp_attr_bitmap, urma_tp_attr_value_t *tp_attr);
 
 /**
  * get eid by ip info
