@@ -32,7 +32,7 @@
 #include "hccp_tlv_hdc_mgr.h"
 #include "tp_mgr.h"
 #include "ccu_comp.h"
-#include "resources/ccu/ccu_device/ccu_res_batch_allocator.h"
+#include "ccu_res_batch_allocator.h"
 #include "ccu_kernel_mgr.h"
 #include "ccu_instance_mgr.h"
 #include "../endpoint_pairs/sockets/socket_process.h"
