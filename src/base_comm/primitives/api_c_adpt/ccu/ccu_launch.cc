@@ -42,7 +42,6 @@
 #include "ccu_assist_v1.h"
 
 #include "profiling_handler_lite.h"
-#include "ccu_res_type_converter.h"
 
 // Deprecated: legacy internal CCU instance creation path.
 CcuResult HcommCcuInsCreateLegacy(const void *resDesc, uint32_t descNum, CcuInsHandle *insHandle)
