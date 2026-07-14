@@ -611,7 +611,7 @@ inline void PrintGroupErrorLog(const std::string &stageErrInfo, const std::strin
     HCCL_ERROR("%sTask run failed, groupRank information is %s.", stageErrInfo.c_str(), groupRankContent.c_str());
 }
 
-void TaskExceptionHandler::PrintGroupErrorMessage(ErrorMessageReport &errorMessage, const TaskInfo &exceptionTaskInfo,
+void TaskExceptionHandler::PrintGroupErrorMessage(ErrorMessageReport &errorMessage, [[maybe_unused]] const TaskInfo &exceptionTaskInfo,
     string &groupRankContent, string &stageErrInfo)
 {
     groupRankContent += "group:[";
