@@ -11,9 +11,11 @@
 #include "ra_client_host.h"
 
 HCCP_ATTRI_VISI_DEF int RaQpCreateWithCQWithAttrs(void *rdevHandle, struct QpExtAttrs *extAttrs,
-    unsigned int sendCqn, unsigned int recvCqn, void **qpHandle)
+    void *sendCqHandle, void *recvCqHandle, void **qpHandle)
 {
     struct RaRdmaHandle *rdmaHandleTmp = (struct RaRdmaHandle *)rdevHandle;
+    struct RaTypicalCqHandle *sendCqHdc = (struct RaTypicalCqHandle *)sendCqHandle;
+    struct RaTypicalCqHandle *recvCqHdc = (struct RaTypicalCqHandle *)recvCqHandle;
     unsigned int phyId;
     int ret;
 
@@ -26,6 +28,10 @@ HCCP_ATTRI_VISI_DEF int RaQpCreateWithCQWithAttrs(void *rdevHandle, struct QpExt
         ConverReturnCode(RDMA_OP, -EINVAL));
 
     CHK_PRT_RETURN(extAttrs == NULL, hccp_err("[create][ra_qp_with_cq_attrs]ext_attrs is NULL"),
+        ConverReturnCode(RDMA_OP, -EINVAL));
+
+    CHK_PRT_RETURN(sendCqHdc == NULL || recvCqHdc == NULL,
+        hccp_err("[create][ra_qp_with_cq_attrs]sendCqHandle or recvCqHandle is NULL"),
         ConverReturnCode(RDMA_OP, -EINVAL));
 
     CHK_PRT_RETURN(extAttrs->version != QP_CREATE_WITH_ATTR_VERSION,
@@ -44,14 +50,14 @@ HCCP_ATTRI_VISI_DEF int RaQpCreateWithCQWithAttrs(void *rdevHandle, struct QpExt
         RA_MAX_PHY_ID_NUM), ConverReturnCode(RDMA_OP, -EINVAL));
 
     hccp_run_info("Input parameters: phyId[%u] qp_mode[%d] sendCqn[%u] recvCqn[%u] qpAttr.cap{%u,%u,%u,%u,%u}"\
-        " qp_type[%u] sqSigAll[%d], cnt[%u]", phyId, extAttrs->qpMode, sendCqn, recvCqn,
+        " qp_type[%u] sqSigAll[%d], cnt[%u]", phyId, extAttrs->qpMode, sendCqHdc->cqn, recvCqHdc->cqn,
         extAttrs->qpAttr.cap.max_send_wr, extAttrs->qpAttr.cap.max_recv_wr,
         extAttrs->qpAttr.cap.max_send_sge, extAttrs->qpAttr.cap.max_recv_sge,
         extAttrs->qpAttr.cap.max_inline_data, extAttrs->qpAttr.qp_type, extAttrs->qpAttr.sq_sig_all,
         rdmaHandleTmp->qpCnt);
 
     rdmaHandleTmp->qpCnt++;
-    ret = rdmaHandleTmp->rdmaOps->raQpCreateWithCQWithAttrs(rdmaHandleTmp, extAttrs, sendCqn, recvCqn, qpHandle);
+    ret = rdmaHandleTmp->rdmaOps->raQpCreateWithCQWithAttrs(rdmaHandleTmp, extAttrs, sendCqHandle, recvCqHandle, qpHandle);
     CHK_PRT_RETURN(ret != 0 || *qpHandle == NULL,
         hccp_err("[create][ra_qp_with_cq_attrs]create qp failed, ret(%d) phyId(%u)", ret, phyId),
         ConverReturnCode(RDMA_OP, ret));

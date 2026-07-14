@@ -2682,9 +2682,9 @@ HcclResult hrtRaQpCreateWithAttrs(RdmaHandle rdmaHandle, struct QpExtAttrs *attr
 }
 
 HcclResult hrtRaQpCreateWithCQWithAttrs(RdmaHandle rdmaHandle, struct QpExtAttrs *attrs,
-    unsigned int sendCqn, unsigned int recvCqn, QpHandle &qpHandle)
+    void *sendCqHandle, void *recvCqHandle, QpHandle &qpHandle)
 {
-    s32 ret = DlRaFunction::GetInstance().dlRaQpCreateWithCQWithAttrs(rdmaHandle, attrs, sendCqn, recvCqn, &qpHandle);
+    s32 ret = DlRaFunction::GetInstance().dlRaQpCreateWithCQWithAttrs(rdmaHandle, attrs, sendCqHandle, recvCqHandle, &qpHandle);
     if (ret != 0 || qpHandle == nullptr) {
         HCCL_ERROR("[Create][RaQpWithCQ] ra qp create with cq with attrs fail. ret[%d]", ret);
         return HCCL_E_NETWORK;
@@ -3132,7 +3132,7 @@ HcclResult CreateQpWithCQConfig(RdmaHandle rdmaHandle, s32 qpMode, const QpConfi
     ext_attrs.cstmFlag.bs.useResvMem = qpConfig.use_resv_mem;
     ext_attrs.resvMemPoolId = qpConfig.resv_mem_pool_id;
 
-    CHK_RET(hrtRaQpCreateWithCQWithAttrs(rdmaHandle, &ext_attrs, qpConfig.sendCqn, qpConfig.recvCqn, qpHandle));
+    CHK_RET(hrtRaQpCreateWithCQWithAttrs(rdmaHandle, &ext_attrs, qpConfig.sendCqHandle, qpConfig.recvCqHandle, qpHandle));
 
     struct QpAttr attr{};
     HcclResult ret = hrtRaGetQpAttr(qpHandle, &attr);

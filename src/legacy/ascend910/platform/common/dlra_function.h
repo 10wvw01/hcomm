@@ -137,7 +137,7 @@ public:
         unsigned int *cqn, void **cqHandle)> dlRaTypicalCqCreate;
     std::function<int(RdmaHandle rdmaHandle, unsigned int cqn, void *cqHandle)> dlRaTypicalCqDestroy;
     std::function<int(RdmaHandle rdmaHandle, struct QpExtAttrs *ext_attrs,
-        unsigned int sendCqn, unsigned int recvCqn,
+        void *sendCqHandle, void *recvCqHandle,
         QpHandle *qpHandle)> dlRaQpCreateWithCQWithAttrs;
  
     std::function<int(RdmaHandle rdmaHandle, struct QpExtAttrs *ext_attrs, struct AiQpInfo *info, \

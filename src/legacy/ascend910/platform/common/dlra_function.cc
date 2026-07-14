@@ -167,7 +167,7 @@ HcclResult DlRaFunction::DlRaFunctionRdmaInit()
         (int(*)(RdmaHandle, unsigned int, void*))HcclDlsym(handle_, "RaTypicalCqDestroy");
     CHK_SMART_PTR_NULL(dlRaTypicalCqDestroy);
     dlRaQpCreateWithCQWithAttrs =
-        (int(*)(RdmaHandle, struct QpExtAttrs*, unsigned int, unsigned int, QpHandle*))
+        (int(*)(RdmaHandle, struct QpExtAttrs*, void*, void*, QpHandle*))
         HcclDlsym(handle_, "RaQpCreateWithCQWithAttrs");
     CHK_SMART_PTR_NULL(dlRaQpCreateWithCQWithAttrs);
     dlRaAiQpCreate = (int (*)(RdmaHandle, struct QpExtAttrs *, struct AiQpInfo *, QpHandle *))HcclDlsym(handle_,
