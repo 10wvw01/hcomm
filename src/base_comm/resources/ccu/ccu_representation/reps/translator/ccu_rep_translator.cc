@@ -25,6 +25,8 @@
 #include "ccu_ins_generater_v2.h"
 #include "../../../ccu_device/ccu_res_specs.h"
 
+#include "microcode_optimizer.h"
+
 namespace hcomm {
 namespace CcuRep {
 
@@ -283,6 +285,24 @@ CcuInstrInfo CcuRepTranslator::Translate(CcuKernel* ccuKernel, const std::vector
 
     DumpRep(repVec, instrInfo);
     DumpInstruction(instrInfo);
+
+    // 后端优化 Pass: 指令编排 + 寄存器 Bank 重映射. 仅适配 V2 microcode,
+    // V1 直接直通返回 (V1 硬件流水线较浅, 不需要后端优化).
+    // 由环境变量 CCU_MICROCODE_OPT_ENABLE 控制, 默认关闭 (灰度上线策略).
+    // 详细设计见 docs/ins_sche_and_xn_reSche/design_draft.md.
+    if (ccuVersion == CcuVersion::CCU_V2 && CcuOpt::MicrocodeOptimizer::IsEnabledByEnv()) {
+        HCCL_INFO("[CcuMicrocodeOpt] enabled, running backend optimizer (V2)");
+        CcuInstrInfo optimized = CcuOpt::MicrocodeOptimizer::OptimizeIfEnabled(
+            instrInfo,
+            transDep.reserveXnId,
+            transDep.reserveCkeId);
+        // 优化前后的指令序列 + 后→前映射 + 被剥离 NOP 现已由 optimizer 内部以
+        // [CcuMicrocodeOpt][optlog] 前缀统一打印, 供用户结合硬件 runlog 反查错误来源.
+        // 此处只保留一行摘要, 避免和 optlog 段重复输出.
+        HCCL_INFO("[CcuMicrocodeOpt] before instrCount=%u, after instrCount=%u",
+                  instrInfo.instrCount, optimized.instrCount);
+        return optimized;
+    }
 
     return instrInfo;
 }
