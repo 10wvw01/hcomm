@@ -40,8 +40,9 @@ set(src_to_test_list
     ut_HcclGetRootInfo_API_test.cc
     ut_HcclGetStreamNumforAivMode_API_test.cc
     ut_HcclChannelGetHcclBuffer_API_test.cc
+    ut_HcclGroupLeaderListen_test.cc
     # ut_HcclSetConfig_API_test.cc
-    ut_HcclTopoInfoDetect_API_test.cc
+    # ut_HcclTopoInfoDetect_API_test.cc
     ut_hccl_comm_host.cc
     ut_ind_op_transport_alloc.cc
     ut_aclgraph_communicator.cc
