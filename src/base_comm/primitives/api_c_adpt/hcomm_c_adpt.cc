@@ -24,6 +24,7 @@
 #include "hcclCommOp.h"
 #include "channel_process.h"
 #include "launch_device.h"
+#include "launch_aicpu.h"
 #include "comm_configer.h"
 #include "hcomm_adapter_runtime.h"
 
