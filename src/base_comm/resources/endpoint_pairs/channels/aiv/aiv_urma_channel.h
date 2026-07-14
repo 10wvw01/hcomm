@@ -62,7 +62,6 @@ private:
     // --------------------- 入参 ---------------------
     EndpointHandle endpointHandle_;
     CommEngine engine_{COMM_ENGINE_RESERVED};
-    HcommChannelDesc channelDesc_;
     std::vector<std::shared_ptr<Hccl::Buffer>> bufs_{};
 
     // --------------------- 具体成员 ---------------------

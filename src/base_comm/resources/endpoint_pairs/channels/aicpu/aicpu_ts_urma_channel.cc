@@ -25,7 +25,10 @@ namespace hcomm {
 constexpr uint16_t DEFAULT_LISTENING_PORT = 60001;
 
 AicpuTsUrmaChannel::AicpuTsUrmaChannel(EndpointHandle endpointHandle, const HcommChannelDesc &channelDesc):
-    endpointHandle_(endpointHandle), channelDesc_(channelDesc) {}
+    endpointHandle_(endpointHandle)
+{
+    channelDesc_ = channelDesc;
+}
 
 AicpuTsUrmaChannel::~AicpuTsUrmaChannel()
 {

@@ -22,7 +22,10 @@ constexpr u32 FENCE_TIMEOUT_MS = 30 * 1000; // 定义最大等待30秒
 constexpr uint16_t DEFAULT_LISTENING_PORT = 60001;
 
 HostCpuUrmaChannel::HostCpuUrmaChannel(EndpointHandle endpointHandle, const HcommChannelDesc &channelDesc):
-    endpointHandle_(endpointHandle), channelDesc_(channelDesc) {}
+    endpointHandle_(endpointHandle)
+{
+    channelDesc_ = channelDesc;
+}
 
 HostCpuUrmaChannel::~HostCpuUrmaChannel()
 {

@@ -721,13 +721,17 @@ HcclResult MyRank::CreateChannels(CommEngine engine, const std::string &commTag,
         HCCL_RUN_INFO("[MyRank][CreateChannels] CreateChannels Time Elapsed [%llu]us, channelNum [%u]", duration, channelNum);
     }
 
-    // 借用hcommDescs.socket，完成一致性校验必要的数据交换
+    // 借用hostChannelHandleList，完成一致性校验必要的数据交换
     DevType devType;
     CHK_RET(hrtGetDeviceType(devType));
     if (devType == DevType::DEV_TYPE_950) {
         auto startConsistency = std::chrono::steady_clock::now();
+        std::vector<u32> remoteRanks(channelNum);
+        for (u32 i = 0; i < channelNum; i++) {
+            remoteRanks[i] = channelDescs[i].remoteRank;
+        }
         CHK_RET(exchangeInfoMgr_.BatchExchangeAndCheckConsistency(
-            channelDescs, hcommDescs, channelNum, newChannels_, collCommConfigConsistency_, engine));
+            channelNum, hostChannelHandleList, remoteRanks, collCommConfigConsistency_));
         auto endConsistency = std::chrono::steady_clock::now();
         auto durationConsistency = std::chrono::duration_cast<std::chrono::microseconds>(endConsistency - startConsistency).count();
         HCCL_INFO("[MyRank][CreateChannels] BatchExchangeAndCheckConsistency Time Elapsed [%llu]us, channelNum [%u]",

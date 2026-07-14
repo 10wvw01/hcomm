@@ -38,7 +38,10 @@ constexpr uint16_t DEFAULT_LISTENING_PORT = 60001;
 constexpr u32 SEND_RQE_COUNT = 16;
 
 HostCpuRoceChannel::HostCpuRoceChannel(EndpointHandle endpointHandle, HcommChannelDesc channelDesc)
-    : endpointHandle_(endpointHandle), channelDesc_(channelDesc) {}
+    : endpointHandle_(endpointHandle)
+{
+    channelDesc_ = channelDesc;
+}
 
 HostCpuRoceChannel::~HostCpuRoceChannel() {
     HcclResult ret;

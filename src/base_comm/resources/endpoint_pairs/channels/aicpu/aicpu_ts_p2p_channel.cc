@@ -20,7 +20,10 @@
 namespace hcomm {
 
 AicpuTsP2pChannel::AicpuTsP2pChannel(EndpointHandle endpointHandle, const HcommChannelDesc &channelDesc):
-    endpointHandle_(endpointHandle), channelDesc_(channelDesc) {}
+    endpointHandle_(endpointHandle)
+{
+    channelDesc_ = channelDesc;
+}
 
 AicpuTsP2pChannel::~AicpuTsP2pChannel()
 {

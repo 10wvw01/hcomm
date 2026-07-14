@@ -46,7 +46,6 @@ private:
 
     // --------------------- 入参 ---------------------
     EndpointHandle                                              endpointHandle_;
-    HcommChannelDesc                                            channelDesc_;
 
     // --------------------- 具体成员 ---------------------
     Hccl::Socket*                                               socket_{nullptr};

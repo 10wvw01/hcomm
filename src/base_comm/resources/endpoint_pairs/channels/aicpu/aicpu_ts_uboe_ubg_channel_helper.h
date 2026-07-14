@@ -95,7 +95,6 @@ protected:
 
     // --------------------- 入参 ---------------------
     EndpointHandle                                              endpointHandle_;
-    HcommChannelDesc                                            channelDesc_;
 
     // --------------------- 转换参数 ---------------------
     EndpointDesc                                                localEp_{};
