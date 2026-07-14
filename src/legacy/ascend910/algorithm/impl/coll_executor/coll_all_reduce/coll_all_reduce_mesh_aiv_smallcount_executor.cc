@@ -57,7 +57,7 @@ HcclResult CollAllReduceMeshAivSmallCountExecutor::CalcLevel0CommInfo(TransportM
     return HCCL_SUCCESS;
 }
 
-HcclResult CollAllReduceMeshAivSmallCountExecutor::CalNumBlocks(u32& numBlocks, u32 rankSize, u64 dataSize, HcclCMDType cmdType)
+HcclResult CollAllReduceMeshAivSmallCountExecutor::CalNumBlocks(u32& numBlocks, u32 rankSize, [[maybe_unused]] u64 dataSize, [[maybe_unused]] HcclCMDType cmdType)
 {
     numBlocks = rankSize; // 默认情况使用rankSize个AIV
     u32 bestNumBlocks = numBlocks;
@@ -152,7 +152,7 @@ HcclResult CollAllReduceMeshAivSmallCountExecutor::Orchestrate(OpParam& param, A
     return HCCL_SUCCESS;
 }
 
-HcclResult CollAllReduceMeshAivSmallCountExecutor::GetAdjInfo(AlgResourceResponse& algRes, AdjInfo& adjInfo)
+HcclResult CollAllReduceMeshAivSmallCountExecutor::GetAdjInfo([[maybe_unused]] AlgResourceResponse& algRes, [[maybe_unused]] AdjInfo& adjInfo)
 {
     return HCCL_SUCCESS;
 }
