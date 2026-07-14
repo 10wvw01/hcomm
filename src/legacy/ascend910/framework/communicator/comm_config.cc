@@ -227,6 +227,11 @@ HcclResult CommConfig::SetConfigByVersion(const CommConfigHandle &config)
         // 版本大于等于10，支持配置对称内存每个rank的预留VA大小
         symmetricMemoryStride_ = config.symmetricMemoryStride;
     }
+
+    if (config.info.version >= CommConfigVersion::COMM_CONFIG_VERSION_ELEVEN) {
+        // 版本大于等于11，支持使用用户传入的ccl buffer
+        CHK_RET(SetConfigHcclUserCclBuffer(config));
+    }
     HCCL_INFO("NSLBDP-VERSION config.info.version = [%u] .", config.info.version);
     return HCCL_SUCCESS;
 }
@@ -256,6 +261,46 @@ HcclResult CommConfig::SetConfigBufferSize(const CommConfigHandle &config)
         // 使用config配置
         bufferSize_ = static_cast<u64>(config.bufferSize) * HCCL_CCL_COMM_FIXED_CALC_BUFFER_SIZE; // MByte 转 Byte
     }
+    return HCCL_SUCCESS;
+}
+
+HcclResult CommConfig::SetConfigHcclUserCclBuffer(const CommConfigHandle &config)
+{
+    if (config.hcclUserCclBufferPtr == nullptr &&
+        config.hcclUserCclBufferSize == HCCL_COMM_BUFFSIZE_CONFIG_NOT_SET) {
+        // 用户未配置userCclBuffer
+        return HCCL_SUCCESS;
+    }
+    if (config.hcclUserCclBufferPtr == nullptr) {
+        RPT_INPUT_ERR(true,
+            "EI0003",
+            std::vector<std::string>({"ccl_op", "value", "parameter", "expect"}),
+            std::vector<std::string>({"HcclCommInitRootInfoConfig",
+                std::to_string(config.hcclUserCclBufferPtr),
+                "hcclUserCclBufferPtr",
+                "should not be nullptr"}));
+        HCCL_ERROR("[%s][%s] The configuration of hcclUserCclBufferPtr is nullptr",
+            LOG_KEYWORDS_TASK_EXEC.c_str(),
+            LOG_KEYWORDS_INVALID_ARGUMENT.c_str());
+        return HCCL_E_PARA;
+    } else if (config.hcclUserCclBufferSize < HCCL_USER_CCL_BUFFER_SIZE_MIN) {
+        RPT_INPUT_ERR(true,
+        "EI0003",
+        std::vector<std::string>({"ccl_op", "value", "parameter", "expect"}),
+        std::vector<std::string>({"HcclCommInitRootInfoConfig",
+            std::to_string(config.hcclUserCclBufferSize),
+            "hcclUserCclBufferSize",
+            "should be equal to or greater than 3(MB)."}));
+        HCCL_ERROR("[%s][%s] The configuration of hcclUserCclBufferSize[%u(MB)] is invalid, which should be "
+                "greater than %u(MB).",
+            LOG_KEYWORDS_TASK_EXEC.c_str(),
+            LOG_KEYWORDS_INVALID_ARGUMENT.c_str(),
+            config.hcclUserCclBufferSize,
+            HCCL_USER_CCL_BUFFER_SIZE_MIN);
+        return HCCL_E_PARA;
+    }
+    hcclUserCclBufferPtr_ = config.hcclUserCclBufferPtr;
+    hcclUserCclBufferSize_ = config.hcclUserCclBufferSize;
     return HCCL_SUCCESS;
 }
 
@@ -791,5 +836,15 @@ u32 CommConfig::GetConfigHcclQos() const
 u64 CommConfig::GetConfigSymmetricMemoryStride() const
 {
     return symmetricMemoryStride_;
+}
+
+u64 CommConfig::GetConfigHcclUserCclBufferSize() const
+{
+    return hcclUserCclBufferSize_;
+}
+
+void *CommConfig::GetConfigHcclUserCclBufferPtr() const
+{
+    return hcclUserCclBufferPtr_;
 }
 }

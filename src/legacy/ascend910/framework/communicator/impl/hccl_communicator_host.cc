@@ -2222,6 +2222,11 @@ namespace hccl
         return cclBufferManager_.InitCCLbuffer(inCCLbufferSize, outCCLbufferSize);
     }
 
+    HcclResult HcclCommunicator::SetUserCclBuffer(void *userCclBufferPtr, const u64 &userCclBuffersize)
+    {
+        return cclBufferManager_.SetUserCclBuffer(userCclBufferPtr, userCclBuffersize);
+    }
+
     u32 HcclCommunicator::GetLocalNicPort(NicType nicType)
     {
         u32 port = HCCL_INVALID_PORT;
