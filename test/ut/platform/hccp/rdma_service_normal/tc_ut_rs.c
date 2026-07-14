@@ -86,7 +86,6 @@ extern int rs_ssl_skid_get_from_chain(struct rs_cb *rscb, struct tls_cert_mng_in
     struct RsCerts *certs, struct tls_ca_new_certs *newCerts);
 extern int rs_socket_fill_wlist_by_phyID(unsigned int chipId, struct SocketWlistInfoT *whiteListNode,
     struct RsConnInfo *rsConn);
-extern void RsParseClientWlistEnable(struct RsConnInfo *conn, bool *clientWListEnable);
 extern int rs_ssl_check_mng_and_cert_chain(struct rs_cb *rscb, struct tls_cert_mng_info *mngInfo,
     struct RsCerts *certs, struct tls_ca_new_certs *newCerts, struct CertFile *fileName);
 extern int rs_ssl_check_cert_chain(struct tls_cert_mng_info *mngInfo, struct RsCerts *certs,
