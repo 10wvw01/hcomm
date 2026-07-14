@@ -1344,9 +1344,7 @@ STATIC void RsConnectEpollEntryDestroy(struct RsConnectEpollEntry *entry, struct
         return;
     }
     epoll_ctl(rscb->connectEpollFd, EPOLL_CTL_DEL, entry->fd, NULL);
-    RS_PTHREAD_MUTEX_LOCK(&rscb->mutex);
     RsListDel(&entry->list);
-    RS_PTHREAD_MUTEX_ULOCK(&rscb->mutex);
     hccp_info("[connect_epoll] entry DEL, fd:%d, conn tag:%s", entry->fd, entry->conn->tag);
     free(entry);
 }
@@ -1359,9 +1357,7 @@ STATIC int RsConnectEpollEntryAdd(struct RsConnectEpollEntry *entry, struct rs_c
     ev.data.ptr = entry;
     int ret = epoll_ctl(rscb->connectEpollFd, EPOLL_CTL_ADD, entry->fd, &ev);
     CHK_PRT_RETURN(ret < 0, hccp_err("epoll_ctl ADD failed, fd:%d, errno:%d", entry->fd, errno), -errno);
-    RS_PTHREAD_MUTEX_LOCK(&rscb->mutex);
     RsListAddTail(&entry->list, &rscb->connectEntryList);
-    RS_PTHREAD_MUTEX_ULOCK(&rscb->mutex);
     hccp_info("[connect_epoll] entry ADD, fd:%d, conn tag:%s, events:0x%x", entry->fd, entry->conn->tag, events);
     return 0;
 }
@@ -1387,18 +1383,15 @@ STATIC struct RsConnectEpollEntry *RsConnectEntryFind(struct RsConnInfo *conn, s
     struct RsConnectEpollEntry *pos = NULL;
     struct RsConnectEpollEntry *nxt = NULL;
 
-    RS_PTHREAD_MUTEX_LOCK(&rscb->mutex);
     if (!RsListEmpty(&rscb->connectEntryList)) {
         RS_LIST_GET_HEAD_ENTRY(pos, nxt, &rscb->connectEntryList, list, struct RsConnectEpollEntry);
         for (; (&pos->list) != &rscb->connectEntryList;
             pos = nxt, nxt = list_entry(nxt->list.next, struct RsConnectEpollEntry, list)) {
             if (pos->conn == conn) {
-                RS_PTHREAD_MUTEX_ULOCK(&rscb->mutex);
                 return pos;
             }
         }
     }
-    RS_PTHREAD_MUTEX_ULOCK(&rscb->mutex);
     return NULL;
 }
 
