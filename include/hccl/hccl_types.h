@@ -125,7 +125,7 @@ typedef struct HcclRootInfoDef {
 
 const uint32_t HCCL_COMM_CONFIG_INFO_BYTES = 24;
 const uint32_t HCCL_COMM_CONFIG_MAGIC_WORD = 0xf0f0f0f0;
-const uint32_t HCCL_COMM_CONFIG_VERSION = 10;
+const uint32_t HCCL_COMM_CONFIG_VERSION = 11;
 const uint32_t HCCL_COMM_DEFAULT_BUFFSIZE = 200;
 const uint32_t HCCL_COMM_BUFFSIZE_CONFIG_NOT_SET = 0xffffffff;
 const uint32_t HCCL_COMM_DEFAULT_DETERMINISTIC = 0;
@@ -158,6 +158,8 @@ typedef struct HcclCommConfigDef {
     char hcclBufferName[BUFFER_NAME_MAX_LENGTH];
     uint32_t hcclQos;
     uint64_t hcclSymWinMaxMemSizePerRank; // 对称内存预留VA大小, 单位GB
+    void *hcclUserCclBufferPtr; // 用户使用aclrtMalloc在device侧申请的CclBuffer指针
+    uint64_t hcclUserCclBufferSize; // 用户分配的CclBuffer大小(单位MB)
 } HcclCommConfig;
 
 typedef enum {

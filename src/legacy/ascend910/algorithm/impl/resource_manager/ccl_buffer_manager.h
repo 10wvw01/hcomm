@@ -59,6 +59,7 @@ public:
     HcclResult CleanCCLbuffer();
     HcclResult CleanAIVbuffer(void *bufferPtr);
     HcclResult GetIndependentOpCCLbuffer(void* &buffer, uint64_t &size);
+    HcclResult SetUserCclBuffer(void *userBuffer, const uint64_t &size);
 private:
     HcclResult CreateCCLbuffer(u64 size, DeviceMem &buffer);
     void* GetCCLbufferAddr(const DeviceMem &buffer);
@@ -67,9 +68,9 @@ private:
     DeviceMem inCCLbuffer_;
     DeviceMem outCCLbuffer_;
     DeviceMem winExpBuffer_ = DeviceMem();
-    u64 inCCLbufferSize_;
-    u64 outCCLbufferSize_;
-    u64 winExpBufferSize_;
+    u64 inCCLbufferSize_; // 单位Byte
+    u64 outCCLbufferSize_; // 单位Byte
+    u64 winExpBufferSize_; // 单位Byte
     DeviceMem inAlltoAllvParaBuffer_;
     DeviceMem outAlltoAllvParaBuffer_;
     DeviceMem inAivOpbaseBuffer_ = DeviceMem();
@@ -78,6 +79,8 @@ private:
     DeviceMem outAivOffloadbuffer_ = DeviceMem();
     DeviceMem aivCommInfoBuffer_ = DeviceMem(); // 单算子使用固定内存如CCL建链，每个通信域只使用一块内存，不需要注册
     bool isShareCCLbuffer_ = false; // cclbuffer是否为通信域共享buffer
+    bool isUserCclBuffer_ = false; // 是否使用用户提供的CclBuffer
+    u64 userCclBufferSize_ = 0; // 单位MByte
 };
 } // namespace hccl
 

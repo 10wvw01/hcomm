@@ -28,9 +28,10 @@ enum CommConfigVersion {
     COMM_CONFIG_VERSION_FIVE = 5,
     COMM_CONFIG_VERSION_SIX = 6,
     COMM_CONFIG_VERSION_SEVEN = 7,
-    COMM_CONFIG_VERSION_EIGHT = 8,    
+    COMM_CONFIG_VERSION_EIGHT = 8,
     COMM_CONFIG_VERSION_NINE = 9,
-    COMM_CONFIG_VERSION_TEN = 10                  // 当前支持的最高版本
+    COMM_CONFIG_VERSION_TEN = 10,
+    COMM_CONFIG_VERSION_ELEVEN = 11                // 当前支持的最高版本
 };
 
 enum CommConfigOpExpansion {
@@ -69,6 +70,8 @@ using CommConfigHandle = struct CommConfigHandleDef {
     char bufferName[BUFFER_NAME_MAX_LENGTH];    // cclbuffer名称
     u32 hcclQos = HCCL_COMM_QOS_CONFIG_NOT_SET;
     uint64_t symmetricMemoryStride; // 对称内存预留VA大小
+    void *hcclUserCclBufferPtr; // 用户使用aclrtMalloc在device侧申请的CclBuffer指针
+    uint64_t hcclUserCclBufferSize; // 用户分配的CclBuffer大小(单位MB)
 };
 
 namespace hccl {
@@ -108,6 +111,8 @@ public:
     HcclResult SetConfigTrafficClass(u32 trafficClass);
     HcclResult SetConfigServiceLevel(u32 serviceLevel);
     HcclResult SetConfigHcclQos(u32 hcclQos);
+    u64 GetConfigHcclUserCclBufferSize() const;
+    void *GetConfigHcclUserCclBufferPtr() const;
 
 private:
     void InitAlgoConfig();
@@ -128,6 +133,7 @@ private:
     HcclResult SplitRetryEnable(const std::string &retryConfig, std::vector<std::string> &retryEnables);
     HcclResult SetConfigRetryEnable(const std::vector<std::string> &retryEnables);
     HcclResult SetConfigBufferName(const CommConfigHandle& config);    // 设置通信Buffer名称
+    HcclResult SetConfigHcclUserCclBuffer(const CommConfigHandle& config); // 设置userCclBuffer
 
     u64 bufferSize_;        // CCL buffer大小配置，单位B
     u8 deterministic_;      // 确定性计算配置：0-关闭，1-开启确定性（不支持规约保序），2-开启确定性&规约保序，其他数字暂时保留
@@ -151,6 +157,8 @@ private:
     std::string bufferName_;    // CCL buffer名称
     u32 hcclQos_;
     u64 symmetricMemoryStride_; // 对称内存预留VA大小，单位GB
+    void *hcclUserCclBufferPtr_ = nullptr; // 用户使用aclrtMalloc在device侧申请的CclBuffer指针
+    uint64_t hcclUserCclBufferSize_ = 0; // 用户分配的CclBuffer大小(单位MB)
 };
 }
 #endif /* HCCL_COMM_CONFIG_PUB_H */

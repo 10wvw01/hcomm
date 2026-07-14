@@ -136,6 +136,11 @@ HcclResult hcclComm::init(HcclCommParams &params, const CommConfig &commConfig, 
     if (params.totalRanks != 1 ) {
         CHK_RET(communicator_->InitCCLbuffer(inCCLbufferSize_, outCCLbufferSize_));
     }
+    void *userCclBufferPtr = commConfig.GetConfigHcclUserCclBufferPtr();
+    u64 userCclBuffersize = commConfig.GetConfigHcclUserCclBufferSize();
+    if (userCclBufferPtr != nullptr && userCclBuffersize > HCCL_USER_CCL_BUFFER_SIZE_MIN) {
+        CHK_RET(communicator_->SetUserCclBuffer(userCclBufferPtr, userCclBuffersize));
+    }
 
     HCCL_USER_CRITICAL_LOG("hcclCommInitInfo:commId[%s], rank[%u], totalRanks[%u], serverId[%s], deviceType[%d]," \
         "logicDevId[%d], identifier[%s]", params.id.internal, params.rank, params.totalRanks, params.serverId.c_str(),
