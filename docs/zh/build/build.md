@@ -113,6 +113,12 @@ bash build.sh --pkg
 bash build.sh --pkg --full
 ```
 
+构建模式说明如下：
+
+- 默认执行 `bash build.sh --pkg` 时，`PRODUCT_SIDE` 为 `HOST`，仅编译 host 包。
+- 增加 `--full` 或 `--aicpu` 参数时，`ENABLE_BUILD_DEVICE` 为 `ON`，会在 host 包基础上同时编译 device 侧组件。
+- 增加 `--build_aarch` 参数时，`ENABLE_BUILD_AARCH` 为 `ON`，用于生成 aarch64 架构包。
+
 编译时会自动下载[开源第三方软件依赖](#开源第三方软件依赖)中列出的依赖包。如果编译环境无法访问网络，您需要在联网环境中下载上述依赖压缩包，手动上传至编译环境，并通过 `--cann_3rd_lib_path` 参数指定依赖包的存放路径。
 
 ```shell
