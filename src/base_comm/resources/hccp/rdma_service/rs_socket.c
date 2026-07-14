@@ -1544,7 +1544,6 @@ STATIC void RsConnectSslHandshake(struct RsConnInfo *conn, struct rs_cb *rscb)
             return;
         }
         conn->state = RS_CONN_STATE_SSL_CONNECTED;
-        RsConnCostTime(conn);
         RsConnectSendTagAndRecv(conn, rscb);
         return;
     }
@@ -1687,7 +1686,6 @@ int RsSocketConnectAsyncUnified(struct RsConnInfo *conn, struct rs_cb *rscb, int
                 RsConnectSslHandshake(conn, rscb);
             } else {
                 /* 非 SSL：直接发送 tag */
-                RsConnCostTime(conn);
                 RsConnectSendTagAndRecv(conn, rscb);
             }
             break;
