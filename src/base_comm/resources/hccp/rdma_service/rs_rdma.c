@@ -29,6 +29,7 @@
 #include "rs_epoll.h"
 #include "dl_hal_function.h"
 #include "dl_ibverbs_function.h"
+#include "dl_nda_function.h"
 #include "rs_drv_socket.h"
 #include "rs_drv_rdma.h"
 #include "rs_rdma.h"
