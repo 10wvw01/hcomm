@@ -3297,10 +3297,18 @@ HcclResult HcclCommDestroy(HcclComm comm)
             hccl::hcclComm* hcclComm = static_cast<hccl::hcclComm *>(comm);
             // 先拷贝orion通信域地址，避免coll comm销毁后无法获取
             HcclComm commV2 = hcclComm->GetCommunicatorV2();
+            startut = TIME_NOW();
             CHK_RET(HcclCommDestroyV2(commV2)); // 临时处理，dpustream的销毁要在其他资源销毁前完成。待新方案CpuThread上库后，原dpuStream删除可以恢复顺序
+            HcclUs endut = TIME_NOW();
+            HCCL_INFO("TESTZJN --- HcclCommDestroyV2 take time[%lld]", DURATION_US(endut - startut));
             string group = hcclComm->GetIdentifier();
             HcclOpInfoCtx& opBaseHcom = GetHcclOpInfoCtx();
+            startut = TIME_NOW();
             std::unique_lock<std::mutex> lock(opBaseHcom.opGroupMapMutex);
+            endut = TIME_NOW();
+            HCCL_INFO("TESTZJN --- get opGroupMapMutex take time[%lld]", DURATION_US(endut - startut));
+
+            startut = TIME_NOW();
             auto iter = opBaseHcom.opGroup2CommMap.find(group);
             if (iter != opBaseHcom.opGroup2CommMap.end()) {
                 EXCEPTION_CATCH(opBaseHcom.opGroup2CommMap.erase(group), return HCCL_E_MEMORY);
@@ -3308,6 +3316,8 @@ HcclResult HcclCommDestroy(HcclComm comm)
                 HCCL_ERROR("[HcclCommDestroy] comm is not exist, comm=%p, group=%s, deviceLogicId=%d", comm, group.c_str(), deviceLogicId);
                 return HCCL_E_PARA;
             }
+            endut = TIME_NOW();
+            HCCL_INFO("TESTZJN --- opGroup2CommMap.erase take time[%lld]", DURATION_US(endut - startut));
             return HCCL_SUCCESS;
         }());
 #endif
@@ -3362,7 +3372,7 @@ HcclResult HcclCommDestroy(HcclComm comm)
         ProfilingManagerPub::ClearStoragedProfilingInfo();
     }
 
-    HcclUs endut = TIME_NOW();
+    endut = TIME_NOW();
 
     // 删除groupName和UDI的映射
     HCCL_PROFILER_DEL_GROUP_UDI(group);
