@@ -196,6 +196,9 @@ HcclResult AicpuTsUbgChannel::Clean()
 
 HcclResult AicpuTsUbgChannel::Resume()
 {
+    // 防御性清理，确保残留状态被重置（与 UBOE Resume 对齐）
+    CHK_RET(Clean());
+
     // 重建socket（复用已有或新建）
     CHK_RET(BuildSocket());
 
