@@ -171,19 +171,19 @@ HcclResult TransportHeterogRoce::Isend(const TransData &sendData, const Transpor
     return SendEnvelope(envelope);
 }
 
-HcclResult TransportHeterogRoce::Send(const TransData &sendData, const TransportEndPointParam &epParam)
+HcclResult TransportHeterogRoce::Send([[maybe_unused]] const TransData &sendData, [[maybe_unused]] const TransportEndPointParam &epParam)
 {
     HCCL_ERROR("TransportHeterogRoce::Send is not supported.");
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult TransportHeterogRoce::Improbe(const TransportEndPointParam &epParam, s32 &matched, HcclMessageInfo *&msg,
-    HcclStatus &status, bool &flag)
+    HcclStatus &status, [[maybe_unused]] bool &flag)
 {
     return Improbe(epParam, matched, msg, status);
 }
 
-HcclResult TransportHeterogRoce::Improbe(const TransportEndPointParam &epParam, s32 &matched, HcclMessageInfo *&msg,
+HcclResult TransportHeterogRoce::Improbe([[maybe_unused]] const TransportEndPointParam &epParam, s32 &matched, HcclMessageInfo *&msg,
     HcclStatus &status)
 {
     // 建链未完成时，返回未匹配到
@@ -289,7 +289,7 @@ HcclResult TransportHeterogRoce::Iwrite(const TransData &sendData, const HcclEnv
 }
 
 HcclResult TransportHeterogRoce::Imrecv(const TransData &recvData, HcclMessageInfo &msg, HcclRequestInfo *&request,
-    bool flag, bool needRecordFlag)
+    [[maybe_unused]] bool flag, [[maybe_unused]] bool needRecordFlag)
 {
     HcclResult ret = Imrecv(recvData, msg, request);
     return ret;
@@ -1470,7 +1470,7 @@ HcclResult TransportHeterogRoce::RecordNotifyWithReq(Stream &stream, RdmaNotifyO
     return HCCL_SUCCESS;
 }
 
-HcclResult TransportHeterogRoce::RecordNotify(Stream &stream, RdmaNotifyOp type, u64 wrId)
+HcclResult TransportHeterogRoce::RecordNotify([[maybe_unused]] Stream &stream, RdmaNotifyOp type, u64 wrId)
 {
     HCCL_INFO("RecordNotify notifyType[%u], wrId[%llu] isHdcMode_[%d] qpMode[%d]",
         type, wrId, isHdcMode_, dataQpInfo_.qpMode);

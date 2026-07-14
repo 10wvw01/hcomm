@@ -503,7 +503,7 @@ HcclResult CommFactory::CreateCommP2P(const std::string &tag, const DeviceMem &i
 }
 
 HcclResult CommFactory::CreateCommP2PSync(const std::string &tag, const DeviceMem &inputMem, const DeviceMem &outputMem,
-    const CommParaInfo &commParaInfo, const std::vector<std::vector<RankInfo> > &commPlaneVec, bool isUsedRdma,
+    const CommParaInfo &commParaInfo, [[maybe_unused]] const std::vector<std::vector<RankInfo> > &commPlaneVec, [[maybe_unused]] bool isUsedRdma,
     std::vector<std::unique_ptr<CommBase> > &commVec)
 {
     u32 status = 0;
@@ -702,7 +702,7 @@ u32 CommFactory::GetLevel1CommRank(const u32 ringIdx)
     return GetSubCollectiveRank(CommPlaneVector_[COMM_LEVEL1][ringIdx]);
 }
 
-bool CommFactory::JudgmentSetHeterogP2p(u32 rank) const
+bool CommFactory::JudgmentSetHeterogP2p([[maybe_unused]] u32 rank) const
 {
     return isHaveCpuRank_;
 }

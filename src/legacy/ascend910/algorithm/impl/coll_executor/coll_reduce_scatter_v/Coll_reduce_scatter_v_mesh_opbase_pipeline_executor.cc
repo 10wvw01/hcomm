@@ -76,7 +76,7 @@ HcclResult CollReduceScatterVMeshOpbasePipelineExecutor::CalcTransportMemType(Tr
     return HCCL_SUCCESS;
 }
 
-bool CollReduceScatterVMeshOpbasePipelineExecutor::IsHugeData(const u64 curSize, const OpParam &param)
+bool CollReduceScatterVMeshOpbasePipelineExecutor::IsHugeData(const u64 curSize, [[maybe_unused]] const OpParam &param)
 {
     bool hugeData = curSize > RDMA_SEND_MAX_SIZE || curSize > SDMA_SEND_MAX_SIZE;
     return hugeData;

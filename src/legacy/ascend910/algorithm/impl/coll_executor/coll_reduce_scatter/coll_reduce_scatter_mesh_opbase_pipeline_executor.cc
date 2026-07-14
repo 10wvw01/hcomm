@@ -164,7 +164,7 @@ u64 CollReduceScatterMeshOpbasePipelineExecutor::CalcLoopMaxCount(const u32 unit
     return maxCountPerLoop;
 }
 
-bool CollReduceScatterMeshOpbasePipelineExecutor::IsHugeData(const u64 curSize, OpParam *param)
+bool CollReduceScatterMeshOpbasePipelineExecutor::IsHugeData(const u64 curSize, [[maybe_unused]] OpParam *param)
 {
     bool hugeData = curSize > RDMA_SEND_MAX_SIZE || curSize > SDMA_SEND_MAX_SIZE;
     return hugeData;

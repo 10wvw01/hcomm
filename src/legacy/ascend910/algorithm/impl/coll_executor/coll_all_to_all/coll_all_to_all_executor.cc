@@ -175,7 +175,7 @@ HcclResult CollAlltoAllExecutor::CalcResRequest(const OpParam& param, AlgResourc
     return HCCL_SUCCESS;
 }
 
-HcclResult CollAlltoAllExecutor::CheckNeedCreateVirtualLinks(AlgResourceRequest &resourceRequest)
+HcclResult CollAlltoAllExecutor::CheckNeedCreateVirtualLinks([[maybe_unused]] AlgResourceRequest &resourceRequest)
 {
     return HCCL_SUCCESS;
 }
@@ -447,7 +447,7 @@ HcclResult CollAlltoAllExecutor::SetVirtualDispatcher(const HcclDispatcher virtu
     return HCCL_SUCCESS;
 }
 
-HcclResult CollAlltoAllExecutor::CheckNeedRecreateComm(u64 lastScratchMemSize, bool& needRecreateAlltoallComm)
+HcclResult CollAlltoAllExecutor::CheckNeedRecreateComm([[maybe_unused]] u64 lastScratchMemSize, bool& needRecreateAlltoallComm)
 {
     needRecreateAlltoallComm = false;
     return HCCL_SUCCESS;

@@ -109,7 +109,7 @@ bool CollReduceScatterMixExecutor::IsHugeData(const u64 curSize, OpParam *param)
     return hugeData;
 }
 
-bool CollReduceScatterMixExecutor::IsSmallData(const u64 totalSize, const u64 curSize)
+bool CollReduceScatterMixExecutor::IsSmallData(const u64 totalSize, [[maybe_unused]] const u64 curSize)
 {
     bool smallData = totalSize <= HCCL_SMALL_COUNT_32_KB;
     return smallData;

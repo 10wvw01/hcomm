@@ -221,7 +221,7 @@ public:
         return SignalWait(reinterpret_cast<HcclRtNotify>(notifyId), stream, INVALID_VALUE_RANKID, INVALID_VALUE_RANKID,
             INVALID_VALUE_STAGE, true, INVALID_UINT, timeOut);
     }
-    virtual HcclResult LaunchTasksEx(Stream &stream, std::vector<Stream> &subStreams)
+    virtual HcclResult LaunchTasksEx([[maybe_unused]] Stream &stream, [[maybe_unused]] std::vector<Stream> &subStreams)
     {
         return HCCL_SUCCESS;
     }
@@ -229,7 +229,7 @@ public:
     {
         return HCCL_SUCCESS;
     }
-    virtual HcclResult ResetGraphCtx(bool enableCache, const std::string &key, bool useGraphConstructorV2)
+    virtual HcclResult ResetGraphCtx([[maybe_unused]] bool enableCache, [[maybe_unused]] const std::string &key, [[maybe_unused]] bool useGraphConstructorV2)
     {
         return HCCL_SUCCESS;
     }
@@ -258,7 +258,7 @@ public:
 
     static bool IsProfSubscribeAdditionInfo();
 
-    virtual HcclResult SetMultiQpMode(bool multiQpMode)
+    virtual HcclResult SetMultiQpMode([[maybe_unused]] bool multiQpMode)
     {
         return HCCL_SUCCESS;
     }

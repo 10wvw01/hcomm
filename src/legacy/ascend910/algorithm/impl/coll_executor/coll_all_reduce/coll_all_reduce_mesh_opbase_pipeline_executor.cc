@@ -85,7 +85,7 @@ bool CollAllReduceMeshOpbasePipelineExecutor::IsHugeData(const u64 curSize)
     return hugeData;
 }
 
-bool CollAllReduceMeshOpbasePipelineExecutor::IsSmallData(const u64 totalSize, const u64 curSize)
+bool CollAllReduceMeshOpbasePipelineExecutor::IsSmallData([[maybe_unused]] const u64 totalSize, [[maybe_unused]] const u64 curSize)
 {
     return false;
 }

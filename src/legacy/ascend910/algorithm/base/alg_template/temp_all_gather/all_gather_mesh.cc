@@ -20,7 +20,7 @@ AllGatherMesh::~AllGatherMesh() {}
 
 HcclResult AllGatherMesh::Prepare(std::vector<Stream> &meshStreams,
     std::vector<std::shared_ptr<LocalNotify>> &meshSignal, std::vector<std::shared_ptr<LocalNotify>> &meshSignalAux,
-    u32 userRank, HcomCollOpInfo *opInfo, u32 interRank, u32 interRankSize)
+    u32 userRank, [[maybe_unused]] HcomCollOpInfo *opInfo, u32 interRank, u32 interRankSize)
 {
     meshStreams_ = meshStreams;
     meshSignal_ = &meshSignal;

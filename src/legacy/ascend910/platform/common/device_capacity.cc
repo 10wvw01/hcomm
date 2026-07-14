@@ -330,7 +330,7 @@ HcclResult IsSupportHccsAndSio(bool &flag)
 #endif
 
 #ifndef OPEN_HCCL_TEST
-HcclResult GetMemBlockNum(const u32 devicePhyId, u32& memBlockNum)
+HcclResult GetMemBlockNum([[maybe_unused]] const u32 devicePhyId, [[maybe_unused]] u32& memBlockNum)
 {
 #ifndef CCL_KERNEL_AICPU
     u32 info = 0;

@@ -1781,7 +1781,7 @@ HcclResult hrtRaSocketWhiteListDel(SocketHandle socketHandle, struct SocketWlist
 
 #endif
 
-HcclResult hrtGetIfNum(struct RaGetIfattr &config, u32 &num)
+HcclResult hrtGetIfNum([[maybe_unused]] struct RaGetIfattr &config, [[maybe_unused]] u32 &num)
 {
 #ifndef HCCD
     if (DlRaFunction::GetInstance().dlRaGetIfNum == nullptr) {
@@ -1801,7 +1801,7 @@ HcclResult hrtGetIfNum(struct RaGetIfattr &config, u32 &num)
 #endif
 }
 
-HcclResult hrtGetIfAddress(struct RaGetIfattr &config, struct InterfaceInfo ifaddrInfos[], u32 &num)
+HcclResult hrtGetIfAddress([[maybe_unused]] struct RaGetIfattr &config, [[maybe_unused]] struct InterfaceInfo ifaddrInfos[], [[maybe_unused]] u32 &num)
 {
 #ifndef HCCD
     CHK_PRT_RET(num == 0, HCCL_ERROR("[Get][IfAddress]errNo[0x%016llx] ra get if address fail. input param num[%u] "\

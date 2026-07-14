@@ -21,7 +21,7 @@ AllReduceOpbasePipeline::AllReduceOpbasePipeline(const HcclDispatcher dispatcher
 AllReduceOpbasePipeline::~AllReduceOpbasePipeline()
 {}
 
-HcclResult AllReduceOpbasePipeline::Prepare(u64 reduceAttrBitMap, HcomCollOpInfo *opInfo)
+HcclResult AllReduceOpbasePipeline::Prepare(u64 reduceAttrBitMap, [[maybe_unused]] HcomCollOpInfo *opInfo)
 {
     reduceAttr_ = reduceAttrBitMap;
     return HCCL_SUCCESS;

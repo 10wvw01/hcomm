@@ -958,7 +958,7 @@ HcclResult TransportDeviceIbverbs::TxSendWqe(void *dstMemPtr, u32 dstKey, const 
     return HCCL_SUCCESS;
 }
 
-HcclResult TransportDeviceIbverbs::RxAsync(UserMemType srcMemType, u64 srcOffset, void *dst, u64 len, Stream &stream)
+HcclResult TransportDeviceIbverbs::RxAsync([[maybe_unused]] UserMemType srcMemType, u64 srcOffset, void *dst, u64 len, Stream &stream)
 {
     CHK_SMART_PTR_NULL(stream);
     // 等待TS把任务处理完成
@@ -1020,7 +1020,7 @@ HcclResult TransportDeviceIbverbs::DataReceivedAck(Stream &stream)
     return HCCL_SUCCESS;
 }
 
-HcclResult TransportDeviceIbverbs::TxWaitDone(Stream &stream)
+HcclResult TransportDeviceIbverbs::TxWaitDone([[maybe_unused]] Stream &stream)
 {
     return HCCL_SUCCESS;
 }
@@ -1105,7 +1105,7 @@ HcclResult TransportDeviceIbverbs::TxData(UserMemType dstMemType, u64 dstOffset,
     return HCCL_SUCCESS;
 }
 
-HcclResult TransportDeviceIbverbs::RxData(UserMemType srcMemType, u64 srcOffset, void *dst, u64 len, Stream &stream)
+HcclResult TransportDeviceIbverbs::RxData([[maybe_unused]] UserMemType srcMemType, [[maybe_unused]] u64 srcOffset, [[maybe_unused]] void *dst, [[maybe_unused]] u64 len, [[maybe_unused]] Stream &stream)
 {
     return HCCL_SUCCESS;
 }
@@ -1359,7 +1359,7 @@ HcclResult TransportDeviceIbverbs::ReadAsync(
 
 HcclResult TransportDeviceIbverbs::ResolveTransferDesc(
     const HcommBatchTransferDesc &desc, const void *&remoteAddr,
-    const void *&localAddr, u64 &length, WqeType &wqeType, struct WrAuxInfo &aux)
+    const void *&localAddr, u64 &length, WqeType &wqeType, [[maybe_unused]] struct WrAuxInfo &aux)
 {
     if (desc.transType == HCOMM_TRANSFER_TYPE_WRITE) {
         CHK_PTR_NULL(desc.transferInfo.write.dst);
@@ -1525,7 +1525,7 @@ u32 TransportDeviceIbverbs::GetActualQpNum(u32 maxLength)
 }
 
 HcclResult TransportDeviceIbverbs::TxSendDataAndNotifyWithMultiQP(std::vector<WrInformation> &wqeInfoVec,
-    u32 actualMultiQpNum, Stream &stream, bool useOneDoorbell)
+    u32 actualMultiQpNum, Stream &stream, [[maybe_unused]] bool useOneDoorbell)
 {
     // vector<WrInformation> 是一个vector的原因是 单个wqe只能发2GB数据，如果超过2GB，就拆分到多个WqeInfo中了
     // 多QP下，对每个WqeInfo都进行多QP切分，然后在收发每一个QP的数据

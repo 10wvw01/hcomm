@@ -849,7 +849,7 @@ HcclResult HostCpuRoceChannel::NotifyWait(const uint32_t localNotifyIdx, const u
     return HCCL_SUCCESS;
 }
 
-HcclResult HostCpuRoceChannel::ReportWcStatusError(enum ibv_wc_status status)
+HcclResult HostCpuRoceChannel::ReportWcStatusError([[maybe_unused]] enum ibv_wc_status status)
 {
     Hccl::IpAddress localIp, remoteIp;
     (void)CommAddrToIpAddress(localEp_.commAddr, localIp);
@@ -993,7 +993,7 @@ HcclResult HostCpuRoceChannel::WriteWithNotify(
     return HCCL_SUCCESS;
 }
 
-void HostCpuRoceChannel::BuildRdmaWr(const char *caller, ibv_wr_opcode opcode, void *localAddr, const void *remoteAddr, uint64_t len,
+void HostCpuRoceChannel::BuildRdmaWr([[maybe_unused]] const char *caller, ibv_wr_opcode opcode, void *localAddr, const void *remoteAddr, uint64_t len,
                      size_t localIdx, size_t rmtIdx, struct ibv_send_wr &wr, struct ibv_sge &sg) const
 {
     wr.sg_list             = &sg;

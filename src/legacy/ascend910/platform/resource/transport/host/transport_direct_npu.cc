@@ -126,8 +126,8 @@ HcclResult TransportDirectNpu::GetRemoteMemSize(UserMemType memType, u64 &size)
     return HCCL_SUCCESS;
 }
 
-HcclResult TransportDirectNpu::LoadBinaryFromFile(const char *binPath, aclrtBinaryLoadOptionType optionType, uint32_t cpuKernelMode,
-                                                aclrtBinHandle &binHandle)
+HcclResult TransportDirectNpu::LoadBinaryFromFile([[maybe_unused]] const char *binPath, [[maybe_unused]] aclrtBinaryLoadOptionType optionType, [[maybe_unused]] uint32_t cpuKernelMode,
+                                                [[maybe_unused]] aclrtBinHandle &binHandle)
 {
 #ifndef CCL_KERNEL
     CHK_PRT_RET(binPath == nullptr,
@@ -703,29 +703,29 @@ HcclResult TransportDirectNpu::DataReceivedAck(Stream &stream)
     return HCCL_SUCCESS;
 }
 
-HcclResult TransportDirectNpu::TxWaitDone(Stream &stream)
+HcclResult TransportDirectNpu::TxWaitDone([[maybe_unused]] Stream &stream)
 {
     return HCCL_SUCCESS;
 }
 
 /* 发送ack消息(同步模式) */
-HcclResult TransportDirectNpu::TxAck(Stream &stream)
+HcclResult TransportDirectNpu::TxAck([[maybe_unused]] Stream &stream)
 {
     return HCCL_SUCCESS;
 }
 
 /* 接收ack消息(同步模式) */
-HcclResult TransportDirectNpu::RxAck(Stream &stream)
+HcclResult TransportDirectNpu::RxAck([[maybe_unused]] Stream &stream)
 {
     return HCCL_SUCCESS;
 }
 
-HcclResult TransportDirectNpu::TxDataSignal(Stream &stream)
+HcclResult TransportDirectNpu::TxDataSignal([[maybe_unused]] Stream &stream)
 {
     return HCCL_SUCCESS;
 }
 
-HcclResult TransportDirectNpu::RxDataSignal(Stream &stream)
+HcclResult TransportDirectNpu::RxDataSignal([[maybe_unused]] Stream &stream)
 {
     return HCCL_SUCCESS;
 }
@@ -824,18 +824,18 @@ HcclResult TransportDirectNpu::GetRemoteAddr(MemType memType, u8*& exchangeDataP
 }
 
 /* 发送ack消息(同步模式) */
-HcclResult TransportDirectNpu::TxPrepare(Stream &stream)
+HcclResult TransportDirectNpu::TxPrepare([[maybe_unused]] Stream &stream)
 {
     return HCCL_SUCCESS;
 }
 
 /* 接收ack消息(同步模式) */
-HcclResult TransportDirectNpu::RxPrepare(Stream &stream)
+HcclResult TransportDirectNpu::RxPrepare([[maybe_unused]] Stream &stream)
 {
     return HCCL_SUCCESS;
 }
 
-HcclResult TransportDirectNpu::TxData(UserMemType dstMemType, u64 dstOffset, const void *src, u64 len, Stream &stream)
+HcclResult TransportDirectNpu::TxData(UserMemType dstMemType, u64 dstOffset, const void *src, u64 len, [[maybe_unused]] Stream &stream)
 {
     CHK_PTR_NULL(src);
     struct ApiParamDef
@@ -906,7 +906,7 @@ HcclResult TransportDirectNpu::TxData(UserMemType dstMemType, u64 dstOffset, con
     return HCCL_SUCCESS;
 }
 
-HcclResult TransportDirectNpu::RxData(UserMemType srcMemType, u64 srcOffset, void *dst, u64 len, Stream &stream)
+HcclResult TransportDirectNpu::RxData(UserMemType srcMemType, u64 srcOffset, void *dst, u64 len, [[maybe_unused]] Stream &stream)
 {
     CHK_PTR_NULL(dst);
     struct ApiParamDef
@@ -976,32 +976,32 @@ HcclResult TransportDirectNpu::RxData(UserMemType srcMemType, u64 srcOffset, voi
     return HCCL_SUCCESS;
 }
 
-HcclResult TransportDirectNpu::TxDone(Stream &stream)
+HcclResult TransportDirectNpu::TxDone([[maybe_unused]] Stream &stream)
 {
     return HCCL_SUCCESS;
 }
 
-HcclResult TransportDirectNpu::RxDone(Stream &stream)
+HcclResult TransportDirectNpu::RxDone([[maybe_unused]] Stream &stream)
 {
     return HCCL_SUCCESS;
 }
 
-HcclResult TransportDirectNpu::PostFin(Stream &stream)
+HcclResult TransportDirectNpu::PostFin([[maybe_unused]] Stream &stream)
 {
     return HCCL_SUCCESS;
 }
 
-HcclResult TransportDirectNpu::WaitFin(Stream &stream)
+HcclResult TransportDirectNpu::WaitFin([[maybe_unused]] Stream &stream)
 {
     return HCCL_SUCCESS;
 }
 
-HcclResult TransportDirectNpu::PostFinAck(Stream &stream)
+HcclResult TransportDirectNpu::PostFinAck([[maybe_unused]] Stream &stream)
 {
     return HCCL_SUCCESS;
 }
 
-HcclResult TransportDirectNpu::WaitFinAck(Stream &stream)
+HcclResult TransportDirectNpu::WaitFinAck([[maybe_unused]] Stream &stream)
 {
     return HCCL_SUCCESS;
 }

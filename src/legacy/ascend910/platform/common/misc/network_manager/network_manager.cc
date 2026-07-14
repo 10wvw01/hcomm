@@ -561,7 +561,7 @@ HcclResult NetworkManager::GetConfigAndRaDeinit(struct RaInitConfig &config, NIC
     return HCCL_SUCCESS;
 }
 
-HcclResult NetworkManager::DeInit(NICDeployment nicDeploy, bool resetDeviceFlag, bool hasBackup)
+HcclResult NetworkManager::DeInit(NICDeployment nicDeploy, [[maybe_unused]] bool resetDeviceFlag, bool hasBackup)
 {
     s32 ref = 0;
     if (nicDeploy == NICDeployment::NIC_DEPLOYMENT_HOST) {
@@ -617,7 +617,7 @@ HcclResult NetworkManager::DeInit(NICDeployment nicDeploy, bool resetDeviceFlag,
     return HCCL_SUCCESS;
 }
 
-HcclResult NetworkManager::DeInitV2(NICDeployment nicDeploy,  bool isBackup, bool resetDeviceFlag)
+HcclResult NetworkManager::DeInitV2(NICDeployment nicDeploy,  bool isBackup, [[maybe_unused]] bool resetDeviceFlag)
 {
     s32 ref = 0;
     CHK_RET(PrepareDeInit(ref, nicDeploy));

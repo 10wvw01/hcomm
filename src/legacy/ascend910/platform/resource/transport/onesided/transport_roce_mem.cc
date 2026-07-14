@@ -200,7 +200,7 @@ HcclResult TransportRoceMem::FillRmaBufferSlice(const HcclBuf &localMem, const H
     remoteRmaBufferSlice.addr =
         static_cast<void *>(static_cast<u8 *>(remoteBuffer->GetDevAddr()) + remoteDataOffSet);
     remoteRmaBufferSlice.len = byteSize;
-    std::shared_ptr<RmaBuffer> temp(remoteBuffer, [](RmaBuffer* p){}); // 在外部进行删除操作，内部不能用智能指针进行生命周期管理
+    std::shared_ptr<RmaBuffer> temp(remoteBuffer, []([[maybe_unused]] RmaBuffer* p){}); // 在外部进行删除操作，内部不能用智能指针进行生命周期管理
     remoteRmaBufferSlice.rmaBuffer = temp;
     remoteRmaBufferSlice.memType = remoteBuffer->GetMemType();
     HCCL_INFO("[TransportRoceMem][FillRmaBufferSlice] Local address before mapping is [%p], after mapping is [%p]."
@@ -588,22 +588,22 @@ HcclResult TransportRoceMem::WaitOpFence(const rtStream_t &stream)
     return HCCL_SUCCESS;
 }
 
-HcclResult TransportRoceMem::BatchWrite(const std::vector<MemDetails> &remoteMems,
-    const std::vector<MemDetails> &localMems, Stream &stream)
+HcclResult TransportRoceMem::BatchWrite([[maybe_unused]] const std::vector<MemDetails> &remoteMems,
+    [[maybe_unused]] const std::vector<MemDetails> &localMems, [[maybe_unused]] Stream &stream)
 {
     HCCL_ERROR("TransportRoceMem doesn't support BatchWrite");
     return HCCL_E_NOT_SUPPORT;
 }
 
-HcclResult TransportRoceMem::BatchRead(const std::vector<MemDetails> &localMems,
-    const std::vector<MemDetails> &remoteMems, Stream &stream)
+HcclResult TransportRoceMem::BatchRead([[maybe_unused]] const std::vector<MemDetails> &localMems,
+    [[maybe_unused]] const std::vector<MemDetails> &remoteMems, [[maybe_unused]] Stream &stream)
 {
     HCCL_ERROR("TransportRoceMem doesn't support BatchRead");
     return HCCL_E_NOT_SUPPORT;
 }
 
-HcclResult TransportRoceMem::AddOpFence(const MemDetails &localFenceMem, const MemDetails &remoteFenceMem,
-    Stream &stream)
+HcclResult TransportRoceMem::AddOpFence([[maybe_unused]] const MemDetails &localFenceMem, [[maybe_unused]] const MemDetails &remoteFenceMem,
+    [[maybe_unused]] Stream &stream)
 {
     HCCL_ERROR("TransportRoceMem doesn't support AICPU AddOpFence");
     return HCCL_E_NOT_SUPPORT;
@@ -757,7 +757,7 @@ HcclResult TransportRoceMem::CreateNotifyValueBuffer()
 }
 
 HcclResult TransportRoceMem::DoorBellSend(
-    const s32 qpMode,  WrInfo &sendWrInfo, const SendWrRsp &opRsp, rtStream_t stream)
+    [[maybe_unused]] const s32 qpMode,  WrInfo &sendWrInfo, const SendWrRsp &opRsp, rtStream_t stream)
 {
     struct SendWr sendwr = {};
     sendwr.bufList = &sendWrInfo.memList;
