@@ -48,21 +48,21 @@ public:
 
         MOCKER(HcclNetOpenDev)
             .stubs()
-            .with(any())
+            .with(mockcpp::any())
             .will(invoke(&StubHcclNetOpenDev));
         MOCKER(HcclNetInit).stubs().will(returnValue(HCCL_SUCCESS));
-        MOCKER_CPP(&TopoInfoDetect::GetRootHostIP).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
-        MOCKER_CPP(&HcclSocket::Init).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
+        MOCKER_CPP(&TopoInfoDetect::GetRootHostIP).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+        MOCKER_CPP(&HcclSocket::Init).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
         // 业务代码调的是无参 Listen(),必须显式指定无参重载
         MOCKER_CPP(&HcclSocket::Listen, HcclResult(HcclSocket::*)())
             .stubs()
-            .with(any())
+            .with(mockcpp::any())
             .will(returnValue(HCCL_SUCCESS));
         MOCKER_CPP(&HcclSocket::Listen, HcclResult(HcclSocket::*)(u32))
             .stubs()
-            .with(any())
+            .with(mockcpp::any())
             .will(returnValue(HCCL_SUCCESS));
-        MOCKER_CPP(&TopoInfoDetect::GenerateRootInfo).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
+        MOCKER_CPP(&TopoInfoDetect::GenerateRootInfo).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
         MOCKER_CPP(&TopoInfoDetect::Teardown).stubs().will(returnValue(HCCL_SUCCESS));
     }
     virtual void TearDown()
