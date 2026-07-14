@@ -13,6 +13,7 @@
 #include "aicpu_launch_manager.h"
 #include "independent_op.h"
 #include "comm_engine_utils.h"
+#include "hcomm_res.h"
 
 namespace hccl {
 
@@ -553,4 +554,51 @@ HcclResult ThreadMgr::HcclThreadResGetInfo(ThreadHandle thread, ThreadResType re
     return HCCL_SUCCESS;
 }
 
+HcclResult ThreadMgr::HcclUnfoldThreadAcquire(uint32_t notifyNumPerThread, ThreadHandle *thread)
+{
+    CHK_PRT_RET(thread == nullptr, HCCL_ERROR("[%s] thread is null", __func__), HCCL_E_PTR);
+    HcclDedicatedThreadType useType = DED_THREAD_TYPE_AICPU_UNFOLD;
+    if (dedicatedThreadMap_.find(useType) != dedicatedThreadMap_.end()) { 
+        *thread = dedicatedThreadMap_.find(DED_THREAD_TYPE_AICPU_UNFOLD)->second; 
+        HCCL_INFO("[%s] reuse dedicated thread, dedThreadType[%u], thread[0x%llx]", __func__, useType, *thread);  
+    } else {
+        CommEngine engine = CommEngine::COMM_ENGINE_CPU; 
+        uint32_t notifyNumPerThreadVec[1] = { notifyNumPerThread }; 
+        HcclResult ret = static_cast<HcclResult>(HcommThreadAlloc(engine, 1, notifyNumPerThreadVec, thread)); 
+        if (ret != HCCL_SUCCESS) { 
+            HCCL_ERROR("[%s] Failed to cache dedicated thread, dedThreadType[%u], ret[%d]", __func__, useType, ret); 
+            HcommThreadFree(thread, 1); 
+            return ret; 
+        } 
+        dedicatedThreadMap_[DED_THREAD_TYPE_AICPU_UNFOLD] = *thread; 
+    }
+    return HCCL_SUCCESS;
+}
+
+HcclResult ThreadMgr::HcclDedicatedThreadAcquire(HcclDedicatedThreadType useType, uint32_t notifyNumPerThread, ThreadHandle *thread) 
+{ 
+    CHK_PRT_RET(thread == nullptr, HCCL_ERROR("[%s] thread is null", __func__), HCCL_E_PTR);
+    CHK_PRT_RET(useType == THREAD_TYPE_INVALID, HCCL_ERROR("[%s] dedThreadType is invalid", __func__), HCCL_E_PARA);
+    HCCL_INFO("Entry-%s: dedThreadType[%u] notifyNumPerThread[%u]", __func__, useType, notifyNumPerThread); 
+
+    std::lock_guard<std::mutex> lock(dedicatedThreadMutex_);
+    if (useType == DED_THREAD_TYPE_AICPU_UNFOLD) {
+        CHK_RET(HcclUnfoldThreadAcquire(notifyNumPerThread, thread));
+    } else if (useType == DED_THREAD_TYPE_AICPU_UNFOLD_GE) {
+        if (dedicatedThreadMap_.find(useType) != dedicatedThreadMap_.end()) { 
+            *thread = dedicatedThreadMap_.find(useType)->second; 
+            HCCL_INFO("[%s] reuse dedicated thread, dedThreadType[%u], thread[0x%llx]", __func__, useType, *thread); 
+            return HCCL_SUCCESS; 
+        } else {
+            return HCCL_E_NOT_FOUND;
+        }
+    } else {
+        HCCL_ERROR("[%s] unsupport dedThreadType[%u]", __func__, useType);
+        return HCCL_E_NOT_SUPPORT;
+    }
+
+    HCCL_INFO("[%s] success, useType[%u], thread[0x%llx], notifyNumPerThread[%u]", __func__, useType, *thread, 
+        notifyNumPerThread); 
+    return HCCL_SUCCESS; 
+}
 }
