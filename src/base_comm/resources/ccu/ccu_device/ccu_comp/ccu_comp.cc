@@ -146,7 +146,6 @@ HcclResult CcuComponent::CheckDiesEnable()
 static HcclResult FindOneUsableEid(const int32_t devLogicId, const uint32_t devPhyId,
     const uint8_t dieId, uint32_t &feId, CommAddr &commAddr)
 {
-
     // 如果无法查询设备是否为uboe设备，报错退出
     CHK_RET(HccpGetUboeFlagEnable(devPhyId));
 

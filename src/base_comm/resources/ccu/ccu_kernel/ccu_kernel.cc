@@ -58,10 +58,6 @@ T CcuKernel::CreateResAssist(
     resRecord[dieId].emplace_back(this);
     auto& item = resRecord[dieId].back();
     item.Reset(resRecord[dieId].size(), dieId);
-
-    HCCL_INFO("[CcuKernel][CreateResAssist] resRecord[%u].size[%u] typeid[%s].",
-        dieId, resRecord[dieId].size(), typeid(T).name());
-
     return item;
 }
 

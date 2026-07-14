@@ -93,7 +93,6 @@ private:
     HcclResult CcuRepJumpTranslateV2Base(CcuInstr *&curInstr, uint16_t &curInstrId, CcuRepJumpBase* jumpBasePtr,
                                         uint64_t expected, const Variable &condition, const Variable &expectedVar,
                                         ConditionType condType);
-    // needtodo locMemToLocMem 申请中转MStmp
 
     std::unordered_map<CcuRepType, uint32_t> repTypeInstrCount = {
         {CcuRepType::READ, 1},

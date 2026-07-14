@@ -62,6 +62,11 @@ public:
         return reduceFlag;
     }
 
+    bool GetUseCcuBuffer()
+    {
+        return useCcuBuffer;
+    }
+
     uint16_t GetFirstBufId();
     uint16_t GetUsedBufNum();
 private:
@@ -82,8 +87,7 @@ private:
     uint16_t opType{0};
     uint16_t reduceFlag{0};
 
-    bool supportCcuV1 = false;
-    bool supportCcuV2 = false;
+    bool useCcuBuffer = false;
 };
 
 };     // namespace CcuRep
