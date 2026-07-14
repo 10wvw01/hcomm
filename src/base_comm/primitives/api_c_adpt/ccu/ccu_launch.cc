@@ -166,6 +166,23 @@ CcuResult HcommCcuKernelRegisterEnd(CcuInsHandle insHandle)
     return CcuResult::CCU_SUCCESS;
 }
 
+CcuResult HcommCcuArgsNumGet(CcuKernelHandle kernelHandle, uint32_t *sqeArgsNum)
+{
+    HCCL_RUN_INFO("Entry-%s", __func__);
+    CCU_CHK_PTR_NULL(sqeArgsNum);
+
+    const uint32_t devLogicId = HcclGetThreadDeviceId();
+    auto &kernelMgr = hcomm::CcuKernelMgr::GetInstance(devLogicId);
+
+    auto *kernel = kernelMgr.GetKernel(kernelHandle);
+    CCU_CHK_PTR_NULL(kernel);
+
+    *sqeArgsNum = kernel->GetMaxArgId();
+    HCCL_INFO("[%s] success, kernelHandle[%llx], sqeArgsNum[%u].",
+        __func__, kernelHandle, *sqeArgsNum);
+    return CcuResult::CCU_SUCCESS;
+}
+
 static std::shared_ptr<std::vector<Hccl::CcuProfilingInfo>> ConstructCcuDetailInfo(
     const std::vector<hcomm::CcuProfilingInfo> &allCcuProfilingInfo, bool isSaveProfilingData)
 {
