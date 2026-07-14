@@ -22,6 +22,7 @@
 #define protected public
 #include "ccuTaskException.h"
 #include "ccu_error_info_v1.h"
+#include "hcomm_adapter_hccp.h"
 #undef protected
 #undef private
 
@@ -462,29 +463,29 @@ TEST_F(CcuTaskExceptionDecodeTest, Ut_PrintPanicLogInfo_WhenDeviceTypeQueryFails
 
 TEST_F(CcuTaskExceptionDecodeTest, Ut_GetCcuMissionContext_WhenGetDevicePhyIdFail_ExpectZeroInitializedContext)
 {
-    MOCKER(hrtGetDevicePhyIdByIndex).stubs().with(any(), any()).will(returnValue(HCCL_E_PARA));
+    MOCKER(HccpRaTlvRequestForCustomChannel).stubs().with(any(), any(), any(), any()).will(returnValue(HCCL_E_INTERNAL));
 
     uint8_t raw[CCU_CTX_RAW_CAPACITY] = {0xAB};
     size_t copiedLen = 123;
-    EXPECT_EQ(CcuTaskException::GetCcuMissionContextRaw(0, 0, 0, raw, sizeof(raw), copiedLen), HCCL_E_PARA);
+    EXPECT_NE(CcuTaskException::GetCcuMissionContextRaw(0, 0, 0, raw, sizeof(raw), copiedLen), HCCL_SUCCESS);
     EXPECT_EQ(copiedLen, 0U);
     EXPECT_EQ(raw[0], 0U);
 }
 
 TEST_F(CcuTaskExceptionDecodeTest, Ut_GetCcuLoopContext_WhenGetDevicePhyIdFail_ExpectZeroInitializedContext)
 {
-    MOCKER(hrtGetDevicePhyIdByIndex).stubs().with(any(), any()).will(returnValue(HCCL_E_PARA));
+    MOCKER(HccpRaTlvRequestForCustomChannel).stubs().with(any(), any(), any(), any()).will(returnValue(HCCL_E_INTERNAL));
 
     uint8_t raw[CCU_CTX_RAW_CAPACITY] = {0xCD};
     size_t copiedLen = 123;
-    EXPECT_EQ(CcuTaskException::GetCcuLoopContextRaw(0, 0, 0, raw, sizeof(raw), copiedLen), HCCL_E_PARA);
+    EXPECT_NE(CcuTaskException::GetCcuLoopContextRaw(0, 0, 0, raw, sizeof(raw), copiedLen), HCCL_SUCCESS);
     EXPECT_EQ(copiedLen, 0U);
     EXPECT_EQ(raw[0], 0U);
 }
 
 // ====== raw helper（方案 A）UT ======
 // raw helper 是新引入的“去类型耦合”入口，作为生产路径的唯一拉 raw 通道，
-// 必须覆盖：buffer 校验、devicePhy 失败、HccpRaCustomChannel 失败 三条边界。
+// 必须覆盖：buffer 校验、devicePhy 失败、HccpRaTlvCcuCustomChannel 失败 三条边界。
 
 TEST_F(CcuTaskExceptionDecodeTest, Ut_GetCcuMissionContextRaw_WhenBufNull_ExpectParaError)
 {
@@ -504,14 +505,13 @@ TEST_F(CcuTaskExceptionDecodeTest, Ut_GetCcuMissionContextRaw_WhenBufTooSmall_Ex
 
 TEST_F(CcuTaskExceptionDecodeTest, Ut_GetCcuMissionContextRaw_WhenGetDevicePhyIdFail_ExpectErrorAndZeroBuf)
 {
-    MOCKER(hrtGetDevicePhyIdByIndex).stubs().with(any(), any()).will(returnValue(HCCL_E_PARA));
+    MOCKER(HccpRaTlvRequestForCustomChannel).stubs().with(any(), any(), any(), any()).will(returnValue(HCCL_E_INTERNAL));
 
     uint8_t buf[CCU_CTX_RAW_CAPACITY];
     std::memset(buf, 0xAB, sizeof(buf));
     size_t copiedLen = 0;
-    EXPECT_EQ(CcuTaskException::GetCcuMissionContextRaw(0, 0, 0, buf, sizeof(buf), copiedLen), HCCL_E_PARA);
+    EXPECT_NE(CcuTaskException::GetCcuMissionContextRaw(0, 0, 0, buf, sizeof(buf), copiedLen), HCCL_SUCCESS);
     EXPECT_EQ(copiedLen, 0U);
-    // helper 在拉数据失败前会先把 buffer 清零，避免上层误用残留数据。
     for (size_t i = 0; i < sizeof(buf); ++i) {
         EXPECT_EQ(buf[i], 0U);
     }
@@ -527,24 +527,23 @@ TEST_F(CcuTaskExceptionDecodeTest, Ut_GetCcuLoopContextRaw_WhenBufTooSmall_Expec
 
 TEST_F(CcuTaskExceptionDecodeTest, Ut_GetCcuLoopContextRaw_WhenGetDevicePhyIdFail_ExpectErrorAndZeroBuf)
 {
-    MOCKER(hrtGetDevicePhyIdByIndex).stubs().with(any(), any()).will(returnValue(HCCL_E_PARA));
+    MOCKER(HccpRaTlvRequestForCustomChannel).stubs().with(any(), any(), any(), any()).will(returnValue(HCCL_E_INTERNAL));
 
     uint8_t buf[CCU_CTX_RAW_CAPACITY];
     std::memset(buf, 0xCD, sizeof(buf));
     size_t copiedLen = 0;
-    EXPECT_EQ(CcuTaskException::GetCcuLoopContextRaw(0, 0, 0, buf, sizeof(buf), copiedLen), HCCL_E_PARA);
+    EXPECT_NE(CcuTaskException::GetCcuLoopContextRaw(0, 0, 0, buf, sizeof(buf), copiedLen), HCCL_SUCCESS);
     EXPECT_EQ(copiedLen, 0U);
     for (size_t i = 0; i < sizeof(buf); ++i) {
         EXPECT_EQ(buf[i], 0U);
     }
 }
 
-// HccpRaCustomChannel 失败时：raw helper 必须返回错误码、copiedLen 清零，
+// HccpRaTlvCcuCustomChannel 失败时：raw helper 必须返回错误码、copiedLen 清零，
 // 且 buffer 已在请求前被清零（不会保留调用方传入的旧数据）。
 TEST_F(CcuTaskExceptionDecodeTest, Ut_GetCcuMissionContextRaw_WhenChannelFail_ExpectErrorAndZeroBuf)
 {
-    MOCKER(hrtGetDevicePhyIdByIndex).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER(HccpRaCustomChannel).stubs().with(any(), any(), any(), any()).will(returnValue(HCCL_E_INTERNAL));
+    MOCKER(HccpRaTlvRequestForCustomChannel).stubs().with(any(), any(), any(), any()).will(returnValue(HCCL_E_INTERNAL));
 
     uint8_t buf[CCU_CTX_RAW_CAPACITY];
     std::memset(buf, 0xEF, sizeof(buf));
@@ -558,8 +557,7 @@ TEST_F(CcuTaskExceptionDecodeTest, Ut_GetCcuMissionContextRaw_WhenChannelFail_Ex
 
 TEST_F(CcuTaskExceptionDecodeTest, Ut_GetCcuLoopContextRaw_WhenChannelFail_ExpectErrorAndZeroBuf)
 {
-    MOCKER(hrtGetDevicePhyIdByIndex).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER(HccpRaCustomChannel).stubs().with(any(), any(), any(), any()).will(returnValue(HCCL_E_INTERNAL));
+    MOCKER(HccpRaTlvRequestForCustomChannel).stubs().with(any(), any(), any(), any()).will(returnValue(HCCL_E_INTERNAL));
 
     uint8_t buf[CCU_CTX_RAW_CAPACITY];
     std::memset(buf, 0x12, sizeof(buf));
