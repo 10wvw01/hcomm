@@ -11,8 +11,8 @@
 #define CCU_RES_PACK_H
 
 #include "ccu_types.h"
+#include "ccu_res_desc.h"
 #include "ccu_device_pub.h"
-#include "ccu_res_desc_mgr.h"
 
 namespace hcomm {
 

@@ -19,7 +19,7 @@
 #include "ccu_device_res.h"
 #include "ccu_res_repo.h"
 #include "ccu_drv_handle.h"
-#include "ccu_res_desc_mgr.h"
+#include "ccu_res_desc.h"
 
 #include "hccl_types.h"
 #include "enum_factory.h"

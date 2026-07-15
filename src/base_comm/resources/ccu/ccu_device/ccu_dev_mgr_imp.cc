@@ -38,7 +38,7 @@
 
 #include "ccu_types.h"
 #include "ccu_log.h"
-#include "ccu_res_desc_mgr.h"
+#include "ccu_res_desc.h"
 
 #include "dev_type.h"
 
@@ -182,17 +182,24 @@ CcuResult CcuGetMissionNum(int32_t deviceLogicId, uint8_t dieId, uint32_t &num)
 }
 
 // 资源类型到 CcuResReq 字段的映射
-static void FillResReqByResDesc(CcuResReq &resReq, uint8_t dieId, const CcuResDesc &desc)
+inline CcuResult FillResReqByResDesc(CcuResReq &resReq, uint8_t dieId, const CcuResDesc &desc)
 {
-    resReq.blockLoopEngineReq[dieId] = desc.resNum[static_cast<size_t>(ResType::LOOP)];
-    resReq.blockMsReq[dieId] = desc.resNum[static_cast<size_t>(ResType::MS)];
-    resReq.blockCkeReq[dieId] = desc.resNum[static_cast<size_t>(ResType::CKE)];
-    resReq.continuousXnReq[dieId] = desc.resNum[static_cast<size_t>(ResType::XN)];
-    resReq.gsaReq[dieId] = desc.resNum[static_cast<size_t>(ResType::GSA)];
+    uint32_t num = 0;
+    CCU_CHK_RET(desc.QueryResNum(ResType::LOOP, num));
+    resReq.blockLoopEngineReq[dieId] = num;
+    CCU_CHK_RET(desc.QueryResNum(ResType::MS, num));
+    resReq.blockMsReq[dieId] = num;
+    CCU_CHK_RET(desc.QueryResNum(ResType::CKE, num));
+    resReq.blockCkeReq[dieId] = num;
+    CCU_CHK_RET(desc.QueryResNum(ResType::XN, num));
+    resReq.continuousXnReq[dieId] = num;
+    CCU_CHK_RET(desc.QueryResNum(ResType::GSA, num));
+    resReq.gsaReq[dieId] = num;
     resReq.loopEngineReq[dieId] = 0;
     resReq.msReq[dieId] = 0;
     resReq.ckeReq[dieId] = 0;
     resReq.xnReq[dieId] = 0;
+    return CcuResult::CCU_SUCCESS;
 }
 
 // CCU设备管理对集合通信提供的接口
@@ -235,9 +242,10 @@ CcuResult CcuAllocResHandleByResDescs(int32_t deviceLogicId,
             continue; // 跳过未启用的 dieid
         }
 
-        FillResReqByResDesc(resReq, dieId, *descs[i]);
+        CCU_CHK_RET(FillResReqByResDesc(resReq, dieId, *descs[i]));
         // missionReq.req[dieId] 填两个 die 的 resDesc 里的最大值（后续统一回填）
-        uint32_t missionNum = descs[i]->resNum[static_cast<size_t>(ResType::MISSION)];
+        uint32_t missionNum = 0;
+        CCU_CHK_RET(descs[i]->QueryResNum(ResType::MISSION, missionNum));
         if (missionNum > maxMissionReq) {
             maxMissionReq = missionNum;
         }
