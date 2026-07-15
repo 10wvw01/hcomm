@@ -87,14 +87,14 @@ public:
     virtual ~RdmaBaseOps() = default;
 
     // 上层接口，不关心具体vendor类型
-    HcclResult Read(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt)
+    HcclResult Read(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, const SqeConfigLite &cfg)
     {
         // Read需要占用1个wr位置, 确定Sq存在空位
         constexpr int ReadWqeCount = 1;
         CHK_RET(WaitSqFree(ReadWqeCount));
 
         // 进入vendor特有wqe组装接口, 组装完wqe直接下发, opCode不支持直接返回HCCL_E_NOT_SUPPORT
-        CHK_RET(BuildReadWqe(loc, rmt));
+        CHK_RET(BuildReadWqe(loc, rmt, cfg));
 
         // 更新Sq队列PI值
         CHK_RET(UpdateSqPI());
@@ -102,14 +102,14 @@ public:
         return HCCL_SUCCESS;
     }
 
-    HcclResult Write(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt)
+    HcclResult Write(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, const SqeConfigLite &cfg)
     {
         // Write需要占用1个wr位置, 确定Sq存在空位
         constexpr int WriteWqeCount = 1;
         CHK_RET(WaitSqFree(WriteWqeCount));
 
         // 进入vendor特有wqe组装接口, 组装完wqe直接下发
-        CHK_RET(BuildWriteWqe(loc, rmt));
+        CHK_RET(BuildWriteWqe(loc, rmt, cfg));
 
         // 更新Sq队列PI值
         CHK_RET(UpdateSqPI());
@@ -117,14 +117,14 @@ public:
         return HCCL_SUCCESS;
     }
 
-    HcclResult WriteReduce(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, DataType dataType, ReduceOp reduceOp)
+    HcclResult WriteReduce(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, const SqeConfigLite &cfg, DataType dataType, ReduceOp reduceOp)
     {
         // Inline Reduce Write需要占用1个wr位置, 确定Sq存在空位
         constexpr int WriteReduceWqeCount = 1;
         CHK_RET(WaitSqFree(WriteReduceWqeCount));
 
         // 进入vendor特有wqe组装接口, 组装完wqe直接下发
-        CHK_RET(BuildWriteReduceWqe(loc, rmt, dataType, reduceOp));
+        CHK_RET(BuildWriteReduceWqe(loc, rmt, cfg, dataType, reduceOp));
 
         // 更新Sq队列PI值
         CHK_RET(UpdateSqPI());
@@ -195,24 +195,27 @@ protected:
 
     // vendor扩展点: 每个原子op一个虚函数
     // 默认 NOT_SUPPORT, 各个vendor 只重写自己支持的
-    virtual HcclResult BuildReadWqe(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt) {
+    virtual HcclResult BuildReadWqe(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, const SqeConfigLite &cfg) {
         (void)loc;
         (void)rmt;
+        (void)cfg;
         HCCL_ERROR("[RdmaBaseOps::%s] This Backend Not support Read Now.", __func__);
         return HCCL_E_NOT_SUPPORT;
     }
 
-    virtual HcclResult BuildWriteWqe(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt) {
+    virtual HcclResult BuildWriteWqe(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, const SqeConfigLite &cfg) {
         (void)loc;
         (void)rmt;
+        (void)cfg;
         HCCL_ERROR("[RdmaBaseOps::%s] This Backend Not support Write Now.", __func__);
         return HCCL_E_NOT_SUPPORT;
     }
 
-    virtual HcclResult BuildWriteReduceWqe(const RmaBufSliceLite &locNotify, const RmtRmaBufSliceLite &notify,
+    virtual HcclResult BuildWriteReduceWqe(const RmaBufSliceLite &locNotify, const RmtRmaBufSliceLite &notify, const SqeConfigLite &cfg,
                                            DataType dataType, ReduceOp reduceOp) {
         (void)locNotify;
         (void)notify;
+        (void)cfg;
         (void)dataType;
         (void)reduceOp;
         HCCL_ERROR("[RdmaBaseOps::%s] This Backend Not support WriteReduce Now.", __func__);

@@ -74,6 +74,7 @@ private:
     RmaBufSliceLite GetNotifySlicelite(u32 index) const;
     RmtRmaBufSliceLite GetRmtRmaBufSliceLite(const Buffer &rmtBuf) const;
     RmtRmaBufSliceLite GetRmtNotifySliceLite(u32 index) const;
+    void SetFenceConfig(SqeConfigLite &cfg);
 
     void ParseLocNotifyVec(std::vector<char> &data);
     void ParseRmtNotifyVec(std::vector<char> &data);

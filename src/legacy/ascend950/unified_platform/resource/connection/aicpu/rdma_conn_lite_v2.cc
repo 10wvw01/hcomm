@@ -108,14 +108,14 @@ void RdmaConnLiteV2::CheckVendorOp()
     }
 }
 
-void RdmaConnLiteV2::Read(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, u64 &dbAddr, u64 &dbValue)
+void RdmaConnLiteV2::Read(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, const SqeConfigLite &cfg, u64 &dbAddr, u64 &dbValue)
 {
     HCCL_INFO("[RdmaConnLiteV2::%s] Read start, loc size = %u", __func__, loc.GetSize());
     CheckVendorOp();
     
     // 分片操作
-    DoSlice(loc, rmt, [this](const RmaBufSliceLite &locSlice, const RmtRmaBufSliceLite &rmtSlice) {
-        rdmaOps_->Read(locSlice, rmtSlice);
+    DoSlice(loc, rmt, [this, &cfg](const RmaBufSliceLite &locSlice, const RmtRmaBufSliceLite &rmtSlice) {
+        rdmaOps_->Read(locSlice, rmtSlice, cfg);
     });
 
     // 构造Doorbell并返回
@@ -124,14 +124,14 @@ void RdmaConnLiteV2::Read(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &
     HCCL_INFO("[RdmaConnLiteV2::%s] Read end, dbAddr = %llu, dbValue = %llu, conn[%s]", __func__, dbAddr, dbValue, Describe().c_str());
 }
 
-void RdmaConnLiteV2::Write(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, u64 &dbAddr, u64 &dbValue)
+void RdmaConnLiteV2::Write(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, const SqeConfigLite &cfg, u64 &dbAddr, u64 &dbValue)
 {
     HCCL_INFO("[RdmaConnLiteV2::%s] Write start, loc size = %u", __func__, loc.GetSize());
     CheckVendorOp();
     
     // 分片操作
-    DoSlice(loc, rmt, [this](const RmaBufSliceLite &locSlice, const RmtRmaBufSliceLite &rmtSlice) {
-        rdmaOps_->Write(locSlice, rmtSlice);
+    DoSlice(loc, rmt, [this, &cfg](const RmaBufSliceLite &locSlice, const RmtRmaBufSliceLite &rmtSlice) {
+        rdmaOps_->Write(locSlice, rmtSlice, cfg);
     });
 
     // 构造Doorbell并返回
@@ -141,14 +141,14 @@ void RdmaConnLiteV2::Write(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite 
 }
 
 void RdmaConnLiteV2::WriteReduce(
-    const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, DataType dataType, ReduceOp reduceOp, u64 &dbAddr, u64 &dbValue)
+    const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, const SqeConfigLite &cfg, DataType dataType, ReduceOp reduceOp, u64 &dbAddr, u64 &dbValue)
 {
     HCCL_INFO("[RdmaConnLiteV2::%s] WriteReduce start, loc size = %u", __func__, loc.GetSize());
     CheckVendorOp();
     
     // 分片操作
-    DoSlice(loc, rmt, [this, dataType, reduceOp](const RmaBufSliceLite &locSlice, const RmtRmaBufSliceLite &rmtSlice) {
-        rdmaOps_->WriteReduce(locSlice, rmtSlice, dataType, reduceOp);
+    DoSlice(loc, rmt, [this, &cfg, dataType, reduceOp](const RmaBufSliceLite &locSlice, const RmtRmaBufSliceLite &rmtSlice) {
+        rdmaOps_->WriteReduce(locSlice, rmtSlice, cfg, dataType, reduceOp);
     });
 
     // 构造Doorbell并返回
@@ -159,18 +159,18 @@ void RdmaConnLiteV2::WriteReduce(
 
 void RdmaConnLiteV2::WriteWithNotify(
     const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt,
-    const RmaBufSliceLite &locNotify, const RmtRmaBufSliceLite &notify, u64 &dbAddr, u64 &dbValue)
+    const RmaBufSliceLite &locNotify, const RmtRmaBufSliceLite &notify, const SqeConfigLite &cfg, u64 &dbAddr, u64 &dbValue)
 {
     HCCL_INFO("[RdmaConnLiteV2::%s] WriteWithNotify start, loc size = %u", __func__, loc.GetSize());
     CheckVendorOp();
 
     // 分片操作
-    DoSlice(loc, rmt, [this](const RmaBufSliceLite &locSlice, const RmtRmaBufSliceLite &rmtSlice) {
-        rdmaOps_->Write(locSlice, rmtSlice);
+    DoSlice(loc, rmt, [this, &cfg](const RmaBufSliceLite &locSlice, const RmtRmaBufSliceLite &rmtSlice) {
+        rdmaOps_->Write(locSlice, rmtSlice, cfg);
     });
 
     // 补充一个notify操作
-    rdmaOps_->Write(locNotify, notify);
+    rdmaOps_->Write(locNotify, notify, cfg);
 
     // 构造Doorbell并返回
     rdmaOps_->BuildDoorbell(dbAddr, dbValue);
@@ -180,19 +180,19 @@ void RdmaConnLiteV2::WriteWithNotify(
 
 void RdmaConnLiteV2::WriteReduceWithNotify(
     const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt,
-    const RmaBufSliceLite &locNotify, const RmtRmaBufSliceLite &notify,
+    const RmaBufSliceLite &locNotify, const RmtRmaBufSliceLite &notify, const SqeConfigLite &cfg,
     DataType dataType, ReduceOp reduceOp, u64 &dbAddr, u64 &dbValue)
 {
     HCCL_INFO("[RdmaConnLiteV2::%s] WriteReduceWithNotify start, loc size = %u", __func__, loc.GetSize());
     CheckVendorOp();
 
     // 分片操作
-    DoSlice(loc, rmt, [this, dataType, reduceOp](const RmaBufSliceLite &locSlice, const RmtRmaBufSliceLite &rmtSlice) {
-        rdmaOps_->WriteReduce(locSlice, rmtSlice, dataType, reduceOp);
+    DoSlice(loc, rmt, [this, &cfg, dataType, reduceOp](const RmaBufSliceLite &locSlice, const RmtRmaBufSliceLite &rmtSlice) {
+        rdmaOps_->WriteReduce(locSlice, rmtSlice, cfg, dataType, reduceOp);
     });
 
     // 补充一个notify操作
-    rdmaOps_->Write(locNotify, notify);
+    rdmaOps_->Write(locNotify, notify, cfg);
 
     // 构造Doorbell并返回
     rdmaOps_->BuildDoorbell(dbAddr, dbValue);

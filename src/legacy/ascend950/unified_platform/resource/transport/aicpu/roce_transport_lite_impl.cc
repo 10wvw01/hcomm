@@ -303,11 +303,13 @@ void RoceTransportLiteImpl::Read(const RmaBufferLite &loc, const Buffer &rmt, co
     auto taskId = stream.GetRtsq()->GetTaskId();
 
     // 获取本端和远端Buffer切片
+    SqeConfigLite cfg;
+    SetFenceConfig(cfg);
     auto locRmaBufSliceLite = GetRmaBufSlicelite(loc);
     auto rmtRmaBufSliceLite = GetRmtRmaBufSliceLite(rmt);
 
     // Post Wqe && return dbValue
-    connVec_[0]->Read(locRmaBufSliceLite, rmtRmaBufSliceLite, dbAddr, dbValue);
+    connVec_[0]->Read(locRmaBufSliceLite, rmtRmaBufSliceLite, cfg, dbAddr, dbValue);
 
     // Ring Doorbell
     BuildRdmaDbSendTask(stream, dbAddr, dbValue);
@@ -333,9 +335,11 @@ void RoceTransportLiteImpl::Write(const RmaBufferLite &loc, const Buffer &rmt, c
     // 获取本端和远端Buffer切片
     auto locRmaBufSliceLite = GetRmaBufSlicelite(loc);
     auto rmtRmaBufSliceLite = GetRmtRmaBufSliceLite(rmt);
+    SqeConfigLite cfg;
+    SetFenceConfig(cfg);
 
     // Post Wqe && return dbValue
-    connVec_[0]->Write(locRmaBufSliceLite, rmtRmaBufSliceLite, dbAddr, dbValue);
+    connVec_[0]->Write(locRmaBufSliceLite, rmtRmaBufSliceLite, cfg, dbAddr, dbValue);
 
     // Ring Doorbell
     BuildRdmaDbSendTask(stream, dbAddr, dbValue);
@@ -358,12 +362,14 @@ void RoceTransportLiteImpl::WriteReduce(const RmaBufferLite &loc, const Buffer &
     u64 dbValue = 0;
     auto taskId = stream.GetRtsq()->GetTaskId();
 
+    SqeConfigLite cfg;
+    SetFenceConfig(cfg);
     auto locRmaBufSliceLite = GetRmaBufSlicelite(loc);
     auto rmtRmaBufSliceLite = GetRmtRmaBufSliceLite(rmt);
 
     // Post Wqe && return dbValue
-    connVec_[0]->WriteReduce(
-        locRmaBufSliceLite, rmtRmaBufSliceLite, reduceIn.dataType, reduceIn.reduceOp, dbAddr, dbValue);
+    connVec_[0]->WriteReduce(locRmaBufSliceLite, rmtRmaBufSliceLite, cfg, reduceIn.dataType, reduceIn.reduceOp, 
+                             dbAddr, dbValue);
 
     // Ring Doorbell
     BuildRdmaDbSendTask(stream, dbAddr, dbValue);
@@ -386,6 +392,8 @@ void RoceTransportLiteImpl::WriteWithNotify(const RmaBufferLite &loc, const Buff
     u64 dbAddr = 0;
     u64 dbValue = 0;
 
+    SqeConfigLite cfg;
+    SetFenceConfig(cfg);
     auto locRmaBufSliceLite = GetRmaBufSlicelite(loc);
     auto rmtRmaBufSliceLite = GetRmtRmaBufSliceLite(rmt);
     auto locNotifySliceLite = GetNotifySlicelite(withNotify.index_);        // 普通Notify
@@ -393,7 +401,7 @@ void RoceTransportLiteImpl::WriteWithNotify(const RmaBufferLite &loc, const Buff
 
     // Post Wqe && return dbValue
     connVec_[0]->WriteWithNotify(locRmaBufSliceLite, rmtRmaBufSliceLite, locNotifySliceLite, rmtNotifySliceLite,
-                                 dbAddr, dbValue);
+                                 cfg, dbAddr, dbValue);
 
     // Ring Doorbell
     BuildRdmaDbSendTask(stream, dbAddr, dbValue);
@@ -420,10 +428,12 @@ void RoceTransportLiteImpl::WriteReduceWithNotify(const RmaBufferLite &loc, cons
     auto rmtRmaBufSliceLite = GetRmtRmaBufSliceLite(rmt);
     auto locNotifySliceLite = GetNotifySlicelite(withNotify.index_);    // 普通Notify
     auto rmtNotifySliceLite = GetRmtNotifySliceLite(withNotify.index_);
+    SqeConfigLite cfg;
+    SetFenceConfig(cfg);
 
     // Post Wqe && return dbValue
     connVec_[0]->WriteReduceWithNotify(locRmaBufSliceLite, rmtRmaBufSliceLite, locNotifySliceLite,
-                                       rmtNotifySliceLite, reduceIn.dataType, reduceIn.reduceOp, dbAddr, dbValue);
+                                       rmtNotifySliceLite, cfg, reduceIn.dataType, reduceIn.reduceOp, dbAddr, dbValue);
 
     // Ring Doorbell
     BuildRdmaDbSendTask(stream, dbAddr, dbValue);
@@ -452,11 +462,13 @@ void RoceTransportLiteImpl::Post(u32 index, const StreamLite &stream)
     u64 dbValue = 0;
     auto taskId = stream.GetRtsq()->GetTaskId();
 
+    SqeConfigLite cfg;
+    SetFenceConfig(cfg);
     auto locNotifySliceLite = GetNotifySlicelite(index);
     auto rmtNotifySliceLite = GetRmtNotifySliceLite(index);
 
     // Post Wqe && return dbValue
-    connVec_[0]->Write(locNotifySliceLite, rmtNotifySliceLite, dbAddr, dbValue);
+    connVec_[0]->Write(locNotifySliceLite, rmtNotifySliceLite, cfg, dbAddr, dbValue);
 
     // Ring Doorbell
     BuildRdmaDbSendTask(stream, dbAddr, dbValue);
@@ -509,6 +521,12 @@ void RoceTransportLiteImpl::BuildNotifyWaitTask(u32 notifyId, const StreamLite &
     stream.GetRtsq()->NotifyWait(notifyId, timeout);
     stream.GetRtsq()->LaunchTask();
     HCCL_INFO("[RoceTransportLiteImpl::%s] Rtsq NotifyWait Sqe LaunchTask Immediately. ", __func__);
+}
+
+void RoceTransportLiteImpl::SetFenceConfig(SqeConfigLite &cfg)
+{
+    cfg.fence = fence_ ? 1 : 0;
+    fence_ = false;
 }
 
 void RoceTransportLiteImpl::ReportDmaTask(const void *src, const void *dst, u64 size, const StreamLite &stream,

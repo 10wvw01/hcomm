@@ -500,6 +500,7 @@ TEST_F(RoceTransportLiteImplTest, Ut_RoceTransportLite_Write)
     MOCKER_CPP(static_cast<void(RdmaConnLiteV2::*)(
         const RmaBufSliceLite&,
         const RmtRmaBufSliceLite&,
+        const SqeConfigLite&,
         unsigned long long&,
         unsigned long long&)>(&RdmaConnLiteV2::Write)).expects(once());
     MOCKER_CPP(&RdmaConnLiteV2::PollCq)
@@ -547,6 +548,7 @@ TEST_F(RoceTransportLiteImplTest, Ut_RoceTransportLite_WriteWithNotify)
         const RmtRmaBufSliceLite&,
         const RmaBufSliceLite&,
         const RmtRmaBufSliceLite&,
+        const SqeConfigLite&,
         unsigned long long&,
         unsigned long long&)>(&RdmaConnLiteV2::WriteWithNotify)).expects(once());
     MOCKER_CPP(&RdmaConnLiteV2::PollCq)
@@ -588,6 +590,7 @@ TEST_F(RoceTransportLiteImplTest, Ut_RoceTransportLite_Post)
     MOCKER_CPP(static_cast<void(RdmaConnLiteV2::*)(
         const RmaBufSliceLite&,
         const RmtRmaBufSliceLite&,
+        const SqeConfigLite&,
         unsigned long long&,
         unsigned long long&)>(&RdmaConnLiteV2::Write)).expects(once());
     MOCKER_CPP(&RdmaConnLiteV2::PollCq)
@@ -638,6 +641,7 @@ TEST_F(RoceTransportLiteImplTest, Ut_RoceTransportLite_Read)
     MOCKER_CPP(static_cast<void(RdmaConnLiteV2::*)(
         const RmaBufSliceLite&,
         const RmtRmaBufSliceLite&,
+        const SqeConfigLite&,
         unsigned long long&,
         unsigned long long&)>(&RdmaConnLiteV2::Read)).expects(once());
     MOCKER_CPP(&RdmaConnLiteV2::PollCq)
@@ -676,13 +680,14 @@ TEST_F(RoceTransportLiteImplTest, Ut_RoceTransportLite_WriteReduce)
     MOCKER_CPP(static_cast<void(RdmaConnLiteV2::*)(
         const RmaBufSliceLite&,
         const RmtRmaBufSliceLite&,
+        const SqeConfigLite&,
         DataType,
         ReduceOp,
         unsigned long long&,
         unsigned long long&)>(&RdmaConnLiteV2::WriteReduce))
         .expects(once())
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(),
-              mockcpp::any());
+              mockcpp::any(), mockcpp::any());
     MOCKER_CPP(&RdmaConnLiteV2::PollCq)
         .expects(once())
         .with(eq(1), eq(5), mockcpp::any(), mockcpp::any(), mockcpp::any())
@@ -722,13 +727,14 @@ TEST_F(RoceTransportLiteImplTest, Ut_RoceTransportLite_WriteReduceWithNotify)
         const RmtRmaBufSliceLite&,
         const RmaBufSliceLite&,
         const RmtRmaBufSliceLite&,
+        const SqeConfigLite&,
         DataType,
         ReduceOp,
         unsigned long long&,
         unsigned long long&)>(&RdmaConnLiteV2::WriteReduceWithNotify))
         .expects(once())
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(),
-              mockcpp::any(), mockcpp::any(), mockcpp::any());
+              mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any());
     MOCKER_CPP(&RdmaConnLiteV2::PollCq)
         .expects(once())
         .with(eq(2), eq(5), mockcpp::any(), mockcpp::any(), mockcpp::any())

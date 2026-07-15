@@ -295,7 +295,8 @@ TEST_F(RdmaConnLiteV2Test, Ut_When_Write_SmallSize_Expect_SingleSlice)
     MOCKER_CPP(&RdmaBaseOps::WaitSqFree).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&RdmaBaseOps::UpdateSqPI).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&RdmaBaseOps::CommitWqe).stubs().will(returnValue(HCCL_SUCCESS));
-    EXPECT_NO_THROW(connLite.Write(loc, rmt, dbAddr, dbValue));
+    SqeConfigLite cfg;
+    EXPECT_NO_THROW(connLite.Write(loc, rmt, cfg, dbAddr, dbValue));
 
     std::cout << "End Ut_When_Write_SmallSize_Expect_SingleSlice" << std::endl;
 }
@@ -317,7 +318,8 @@ TEST_F(RdmaConnLiteV2Test, Ut_When_Write_LargeSize_Expect_MultiSlice)
     MOCKER_CPP(&RdmaBaseOps::WaitSqFree).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&RdmaBaseOps::UpdateSqPI).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&RdmaBaseOps::CommitWqe).stubs().will(returnValue(HCCL_SUCCESS));
-    EXPECT_NO_THROW(connLite.Write(loc, rmt, dbAddr, dbValue));
+    SqeConfigLite cfg;
+    EXPECT_NO_THROW(connLite.Write(loc, rmt, cfg, dbAddr, dbValue));
 
     // 校验上下文未被破坏（Describe 仍可正常输出）
     EXPECT_FALSE(connLite.Describe().empty());
@@ -347,7 +349,8 @@ TEST_F(RdmaConnLiteV2Test, Ut_When_WriteWithNotify_Expect_Success)
     MOCKER_CPP(&RdmaBaseOps::WaitSqFree).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&RdmaBaseOps::UpdateSqPI).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&RdmaBaseOps::CommitWqe).stubs().will(returnValue(HCCL_SUCCESS));
-    EXPECT_NO_THROW(connLite.WriteWithNotify(loc, rmt, locNotify, notify, dbAddr, dbValue));
+    SqeConfigLite cfg;
+    EXPECT_NO_THROW(connLite.WriteWithNotify(loc, rmt, locNotify, notify, cfg, dbAddr, dbValue));
 
     std::cout << "End Ut_When_WriteWithNotify_Expect_Success" << std::endl;
 }
@@ -396,7 +399,8 @@ TEST_F(RdmaConnLiteV2Test, Ut_When_Read_SmallSize_Expect_Success)
     MOCKER_CPP(&RdmaBaseOps::WaitSqFree).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&RdmaBaseOps::UpdateSqPI).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&RdmaBaseOps::CommitWqe).stubs().will(returnValue(HCCL_SUCCESS));
-    EXPECT_NO_THROW(connLite.Read(loc, rmt, dbAddr, dbValue));
+    SqeConfigLite cfg;
+    EXPECT_NO_THROW(connLite.Read(loc, rmt, cfg, dbAddr, dbValue));
     EXPECT_EQ(dbAddr, sqCtx_.dbHwVa);
 
     std::cout << "End Ut_When_Read_SmallSize_Expect_Success" << std::endl;
@@ -418,7 +422,8 @@ TEST_F(RdmaConnLiteV2Test, Ut_When_Read_LargeSize_Expect_MultiSlice)
     MOCKER_CPP(&RdmaBaseOps::WaitSqFree).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&RdmaBaseOps::UpdateSqPI).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&RdmaBaseOps::CommitWqe).stubs().will(returnValue(HCCL_SUCCESS));
-    EXPECT_NO_THROW(connLite.Read(loc, rmt, dbAddr, dbValue));
+    SqeConfigLite cfg;
+    EXPECT_NO_THROW(connLite.Read(loc, rmt, cfg, dbAddr, dbValue));
     EXPECT_EQ(dbAddr, sqCtx_.dbHwVa);
     EXPECT_FALSE(connLite.Describe().empty());
 
@@ -440,7 +445,8 @@ TEST_F(RdmaConnLiteV2Test, Ut_When_WriteReduce_Expect_Success)
     MOCKER_CPP(&RdmaBaseOps::WaitSqFree).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&RdmaBaseOps::UpdateSqPI).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&RdmaBaseOps::CommitWqe).stubs().will(returnValue(HCCL_SUCCESS));
-    EXPECT_NO_THROW(connLite.WriteReduce(loc, rmt, DataType::INT8, ReduceOp::SUM, dbAddr, dbValue));
+    SqeConfigLite cfg;
+    EXPECT_NO_THROW(connLite.WriteReduce(loc, rmt, cfg, DataType::FP32, ReduceOp::SUM, dbAddr, dbValue));
     EXPECT_EQ(dbAddr, sqCtx_.dbHwVa);
 
     std::cout << "End Ut_When_WriteReduce_Expect_Success" << std::endl;
@@ -463,8 +469,9 @@ TEST_F(RdmaConnLiteV2Test, Ut_When_WriteReduceWithNotify_Expect_Success)
     MOCKER_CPP(&RdmaBaseOps::WaitSqFree).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&RdmaBaseOps::UpdateSqPI).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&RdmaBaseOps::CommitWqe).stubs().will(returnValue(HCCL_SUCCESS));
+    SqeConfigLite cfg;
     EXPECT_NO_THROW(connLite.WriteReduceWithNotify(
-        loc, rmt, locNotify, notify, DataType::INT8, ReduceOp::SUM, dbAddr, dbValue));
+        loc, rmt, locNotify, notify, cfg, DataType::FP32, ReduceOp::SUM, dbAddr, dbValue));
     EXPECT_EQ(dbAddr, sqCtx_.dbHwVa);
 
     std::cout << "End Ut_When_WriteReduceWithNotify_Expect_Success" << std::endl;

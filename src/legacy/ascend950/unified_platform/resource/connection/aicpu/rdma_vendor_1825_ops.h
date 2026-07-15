@@ -181,6 +181,7 @@ enum class ROCE3_OPCODE : uint32_t {
 
 // post_send helper
 struct Roce3PostSendParams {
+    const SqeConfigLite         &cfg;
     const RmaBufSliceLite       &loc;
     const RmtRmaBufSliceLite    &rmt;
     const uint32_t              opCode;
@@ -247,10 +248,10 @@ public:
     }
 
 protected:
-    HcclResult BuildReadWqe(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt) override
+    HcclResult BuildReadWqe(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, const SqeConfigLite &cfg) override
     {
         Roce3WqeEntry wqe{};
-        Roce3PostSendParams params{loc, rmt, static_cast<uint32_t>(ROCE3_OPCODE::ROCE_OPCODE_RDMA_READ)};
+        Roce3PostSendParams params{cfg, loc, rmt, static_cast<uint32_t>(ROCE3_OPCODE::ROCE_OPCODE_RDMA_READ)};
 
         CHK_RET(FillCtrlSeg(&wqe, params));
         CHK_RET(FillTaskSeg(&wqe, params));
@@ -262,10 +263,10 @@ protected:
         return HCCL_SUCCESS;
     }
 
-    HcclResult BuildWriteWqe(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt) override
+    HcclResult BuildWriteWqe(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, const SqeConfigLite &cfg) override
     {
         Roce3WqeEntry wqe{};
-        Roce3PostSendParams params{loc, rmt, static_cast<uint32_t>(ROCE3_OPCODE::ROCE_OPCODE_RDMA_WRITE)};
+        Roce3PostSendParams params{cfg, loc, rmt, static_cast<uint32_t>(ROCE3_OPCODE::ROCE_OPCODE_RDMA_WRITE)};
 
         CHK_RET(FillCtrlSeg(&wqe, params));
         CHK_RET(FillTaskSeg(&wqe, params));
@@ -277,10 +278,11 @@ protected:
         return HCCL_SUCCESS;
     }
 
-    HcclResult BuildWriteReduceWqe(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, DataType dataType, ReduceOp reduceOp) override
+    HcclResult BuildWriteReduceWqe(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, 
+                                   const SqeConfigLite &cfg, DataType dataType, ReduceOp reduceOp) override
     {
         Roce3WqeEntry wqe{};
-        Roce3PostSendParams params{loc, rmt, static_cast<uint32_t>(ROCE3_OPCODE::ROCE_OPCODE_RDMA_WRITE)};
+        Roce3PostSendParams params{cfg, loc, rmt, static_cast<uint32_t>(ROCE3_OPCODE::ROCE_OPCODE_RDMA_WRITE)};
 
         CHK_RET(FillCtrlSeg(&wqe, params));
         CHK_RET(FillTaskSeg(&wqe, params));
@@ -367,7 +369,7 @@ private:
         // ----- Task Seg -----
         wqe->task.tskSeg.value      = 0;
         wqe->task.tskSeg.dw0.signal = !!((wqe->ctrl.df_tsl & (1U << ROCE_WQE_CQE_SIGNAL_SHIFT)) > 0);
-        wqe->task.tskSeg.dw0.fence  = 0;
+        wqe->task.tskSeg.dw0.fence  = params.cfg.fence;
         wqe->task.tskSeg.dw0.opType = params.opCode;
         wqe->task.tskSeg.dw0.se     = 0;
         wqe->task.tskSeg.value      = Htonl32(wqe->task.tskSeg.value);
