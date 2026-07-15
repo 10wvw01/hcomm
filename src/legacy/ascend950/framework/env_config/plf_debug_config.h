@@ -10,7 +10,6 @@
 #ifndef HCCLV2_PLF_DEBUG_CONFIG_H
 #define HCCLV2_PLF_DEBUG_CONFIG_H
 
-#include "hccl_common.h"
 #include "base_config.h"
 
 namespace Hccl {
