@@ -9,10 +9,10 @@
 */
 #include "cpu_urma_endpoint.h"
 #include <algorithm>
-#include <cstdlib>
 #include "endpoint_mgr.h"
 #include "host_peer_ra_init.h"
 #include "log.h"
+#include "env_config/env_config.h"
 #include "urma_mem.h"
 #include "adapter_rts_common.h"
 #include "orion_adapter_hccp.h"
@@ -44,10 +44,9 @@ HcclResult CpuUrmaEndpoint::Init()
 
     Hccl::IpAddress ipAddr{};
     CHK_RET(hcomm::CommAddrToIpAddress(endpointDesc_.commAddr, ipAddr));
-    const char *whitelistDisableEnv = std::getenv("HCCL_WHITELIST_DISABLE");
-    u32 whiteListEnable = (whitelistDisableEnv != nullptr && std::string(whitelistDisableEnv) == "0") ? 1 : 0;
-    HCCL_INFO("[%s] whiteListEnable[%u], HCCL_WHITELIST_DISABLE[%s]", __func__, whiteListEnable,
-        whitelistDisableEnv != nullptr ? whitelistDisableEnv : "not set");
+    // 白名单默认禁用，仅HCCL_WHITELIST_DISABLE=0时启用
+    u32 whiteListEnable = Hccl::EnvConfig::GetInstance().GetHostNicConfig().GetWhitelistDisable() ? 0 : 1;
+    HCCL_INFO("[%s] whiteListEnable[%u]", __func__, whiteListEnable);
     RaSocketSetWhiteListStatus(whiteListEnable);
     CHK_RET(InitHostPeerRaOnce(kHostResourceId, "CpuUrmaEndpoint"));
     auto &rdmaHandleMgr = Hccl::RdmaHandleManager::GetInstance();

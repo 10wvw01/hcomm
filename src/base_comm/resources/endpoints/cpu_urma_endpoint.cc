@@ -9,9 +9,9 @@
 */
 #include "cpu_urma_endpoint.h"
 #include <algorithm>
-#include <cstdlib>
 #include "endpoint_mgr.h"
 #include "log.h"
+#include "env_config/env_config.h"
 #include "urma_mem.h"
 #include "adapter_rts_common.h"
 #include "server_socket_manager.h"
@@ -45,10 +45,9 @@ HcclResult CpuUrmaEndpoint::Init()
         HCCL_ERROR("call hrtGetDevice failed, deviceLogicId[%d]", deviceLogicId);
         return ret;
     }
-    const char *whitelistDisableEnv = std::getenv("HCCL_WHITELIST_DISABLE");
-    u32 whiteListEnable = (whitelistDisableEnv != nullptr && std::string(whitelistDisableEnv) == "0") ? 1 : 0;
-    HCCL_INFO("[%s] whiteListEnable[%u], HCCL_WHITELIST_DISABLE[%s]", __func__, whiteListEnable,
-        whitelistDisableEnv != nullptr ? whitelistDisableEnv : "not set");
+    // 白名单默认禁用，仅HCCL_WHITELIST_DISABLE=0时启用
+    u32 whiteListEnable = Hccl::EnvConfig::GetInstance().GetHostNicConfig().GetWhitelistDisable() ? 0 : 1;
+    HCCL_INFO("[%s] whiteListEnable[%u]", __func__, whiteListEnable);
     RaSocketSetWhiteListStatus(whiteListEnable);
     Hccl::HccpPeerManager::GetInstance().Init(deviceLogicId);
     ret = hrtGetDevicePhyIdByIndex(static_cast<uint32_t>(deviceLogicId), devPhyId);
