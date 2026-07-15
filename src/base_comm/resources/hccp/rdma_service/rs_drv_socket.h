@@ -98,4 +98,5 @@ int RsFd2conn(int fd, struct RsConnInfo **conn);
 int RsSslWriteInnerCheck(struct RsConnInfo *conn, int sslRet, uint64_t size);
 int RsSslReadInnerCheck(struct RsConnInfo *conn, int sslRet, uint64_t size);
 void RsSocketCopyConnInfo(struct RsConnInfo *connTmp, struct RsConnInfo *conn);
+void RsParseClientWlistEnable(struct RsConnInfo *conn, bool *clientWListEnable);
 #endif // RS_DRV_SOCKET_H

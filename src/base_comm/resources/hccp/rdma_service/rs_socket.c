@@ -176,19 +176,6 @@ STATIC int RsServerValidAsyncInit(unsigned int chipId, struct RsConnInfo *conn,
     return 0;
 }
 
-STATIC void RsParseClientWlistEnable(struct RsConnInfo *conn, bool *clientWListEnable)
-{
-    char *tagTemp = conn->tag + SOCK_CONN_TAG_SIZE;
-    char *sep = NULL;
-
-    tagTemp[SOCK_CONN_DEV_ID_SIZE - 1] = '\0';
-    // format "phyId_wlistEnable"
-    sep = strchr(tagTemp, '_');
-    if (sep != NULL && *(sep + 1) != '\0') {
-        *clientWListEnable = (strtol(sep + 1, NULL, 10) != 0);
-    }
-}
-
 STATIC int RsServerValidAsync(unsigned int chipId, struct RsConnCb *connCb, struct RsConnInfo *conn)
 {
     bool clientWListEnable = (connCb->wlistEnable != 0);
