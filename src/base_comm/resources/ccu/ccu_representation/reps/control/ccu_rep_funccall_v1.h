@@ -33,43 +33,14 @@ public:
 
     int32_t GetCallLayer();
 
-    CcuRepReferenceManager* GetFuncManager()
-    {
-        return funcManager;
-    }
- 
-    std::shared_ptr<CcuRepFuncBlock>& GetFuncBlock()
-    {
-        return funcBlock;
-    }
-
-    Variable GetFuncAddrVar()
-    {
-        return funcAddrVar;
-    }
- 
-    std::vector<CcuRepArg>& GetInArgs()
-    {
-        return inArgs;
-    }
- 
-    std::vector<CcuRepArg>& GetOutArgs()
-    {
-        return outArgs;
-    }
- 
-    uint32_t GetInArgCount() {
-        return inArgCount;
-    }
- 
-    uint32_t GetOutArgCount() {
-        return outArgCount;
-    }
- 
-    CcuInstr* GetInstr()
-    {
-        return instr;
-    }
+    CcuRepReferenceManager* GetFuncManager() { return funcManager; }
+    std::shared_ptr<CcuRepFuncBlock>& GetFuncBlock() { return funcBlock; }
+    Variable GetFuncAddrVar() { return funcAddrVar; }
+    std::vector<CcuRepArg>& GetInArgs() { return inArgs; }
+    std::vector<CcuRepArg>& GetOutArgs() { return outArgs; }
+    uint32_t GetInArgCount() { return inArgCount; }
+    uint32_t GetOutArgCount() { return outArgCount; }
+    CcuInstr* GetInstr() { return instr; }
 
 private:
     CcuInsGeneraterBase*    insGeneratorPtr_;

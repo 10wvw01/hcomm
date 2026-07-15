@@ -30,46 +30,15 @@ public:
     uint16_t GetSemId() { return  sem.Id(); }
     uint32_t GetChannelId() { return channelId; }
 
-    ChannelHandle GetChannel()
-    {
-        return channel;
-    }
-    LocalAddr GetLoc()
-    {
-        return loc;
-    }
-    RemoteAddr GetRem()
-    {
-        return rem;
-    }
-
-    Variable GetLen()
-    {
-        return len;
-    }
-    CompletedEvent GetSem()
-    {
-        return sem;
-    }
-
-    uint16_t GetMask()
-    {
-        return mask;
-    }
-
-    uint16_t GetDataType()
-    {
-        return dataType;
-    }
-
-    uint16_t GetOpType()
-    {
-        return opType;
-    }
-    uint16_t GetReduceFlag()
-    {
-        return reduceFlag;
-    }
+    ChannelHandle GetChannel() { return channel; }
+    LocalAddr GetLoc() { return loc; }
+    RemoteAddr GetRem() { return rem; }
+    Variable GetLen() { return len; }
+    CompletedEvent GetSem() { return sem; }
+    uint16_t GetMask() { return mask; }
+    uint16_t GetDataType() { return dataType; }
+    uint16_t GetOpType() { return opType; }
+    uint16_t GetReduceFlag() { return reduceFlag; }
 
 private:
     CcuInsGeneraterBase* insGenPtr{nullptr};

@@ -47,10 +47,7 @@ public:
         return outArgs;
     }
  
-    uint16_t GetCallLayer()
-    {
-        return callLayer;
-    }
+    uint16_t GetCallLayer() { return callLayer; }
  
 private:
     CcuRepReferenceManager *funcManager{nullptr};
