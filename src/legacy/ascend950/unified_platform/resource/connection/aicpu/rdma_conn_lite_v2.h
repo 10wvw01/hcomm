@@ -41,16 +41,19 @@ public:
     // ========== 数据面：RMA 数据传输 ==========
     void Read(const RmaBufSliceLite    &loc,
               const RmtRmaBufSliceLite &rmt,
+              const SqeConfigLite      &cfg,
               u64                      &dbAddr,
               u64                      &dbValue);
 
     void Write(const RmaBufSliceLite    &loc,
                const RmtRmaBufSliceLite &rmt,
+               const SqeConfigLite      &cfg,
                u64                      &dbAddr,
                u64                      &dbValue);
 
     void WriteReduce(const RmaBufSliceLite    &loc,
                      const RmtRmaBufSliceLite &rmt,
+                     const SqeConfigLite      &cfg,
                      DataType                 dataType,
                      ReduceOp                 reduceOp,
                      u64                      &dbAddr,
@@ -60,6 +63,7 @@ public:
                          const RmtRmaBufSliceLite   &rmt,
                          const RmaBufSliceLite      &locNotify,
                          const RmtRmaBufSliceLite   &notify,
+                         const SqeConfigLite        &cfg,
                          u64                        &dbAddr,
                          u64                        &dbValue);
 
@@ -67,6 +71,7 @@ public:
                                const RmtRmaBufSliceLite   &rmt,
                                const RmaBufSliceLite      &locNotify,
                                const RmtRmaBufSliceLite   &notify,
+                               const SqeConfigLite        &cfg,
                                DataType                   dataType,
                                ReduceOp                   reduceOp,
                                u64                        &dbAddr,
