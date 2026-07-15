@@ -12,38 +12,13 @@
 #include <chrono>
 #include <thread>
 
-#include <cstdlib>
-
 #include "log.h"
 #include "thread.h"
 #include "aicpu_ts_thread.h"
+#include "env_config/env_config.h"
 
-constexpr uint32_t SYNC_WAIT_TIMEOUT_SECONDS_DEFAULT = 205;
-constexpr const char *SYNC_WAIT_TIMEOUT_ENV = "HCOMM_SYNC_WAIT_TIMEOUT_SEC";
 constexpr size_t MSG_TAG_SIZE_BYTE = 256;
 constexpr uint32_t CTRL_HDR_DATA_SIZE_LEN  = 8;
-
-static uint32_t GetSyncWaitTimeoutSeconds()
-{
-    const char *envVal = getenv(SYNC_WAIT_TIMEOUT_ENV);
-    if (envVal != nullptr) {
-        uint32_t val = 0;
-        try {
-            val = static_cast<uint32_t>(std::stoul(envVal));
-        } catch (...) {
-            HCCL_WARNING("[%s] Invalid env[%s] value[%s], using default[%u].",
-                __func__, SYNC_WAIT_TIMEOUT_ENV, envVal, SYNC_WAIT_TIMEOUT_SECONDS_DEFAULT);
-            return SYNC_WAIT_TIMEOUT_SECONDS_DEFAULT;
-        }
-        if (val == 0) {
-            HCCL_INFO("[%s] Env[%s] is 0, polling without timeout.", __func__, SYNC_WAIT_TIMEOUT_ENV);
-            return 0;
-        }
-        HCCL_INFO("[%s] Using env[%s] timeout[%u] seconds.", __func__, SYNC_WAIT_TIMEOUT_ENV, val);
-        return val;
-    }
-    return SYNC_WAIT_TIMEOUT_SECONDS_DEFAULT;
-}
 
 // Msg 数据格式如下（单位：字节）：
 // +----------+--------------+-----------+---------------+-----------------+
@@ -122,7 +97,7 @@ int32_t HcommWaitResponse(MsgHandle handle, void *dst, size_t sizeByte, uint32_t
     errno_t ret = EOK;
 
     HCCL_INFO("[%s] Polling flag START.", __func__);
-    const uint32_t timeoutVal = GetSyncWaitTimeoutSeconds();
+    const uint32_t timeoutVal = Hccl::EnvConfig::GetInstance().GetRtsConfig().GetExecTimeOut();
     const auto timeStart = std::chrono::steady_clock::now();
     const auto timeoutSec = std::chrono::seconds(timeoutVal);
     while (true) {
