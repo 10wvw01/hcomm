@@ -9,6 +9,7 @@
  */
 
 #include "communicator_impl.h"
+#include <memory>
 #include <new>
 #include <op_type.h>
 #include <adapter_error_manager_pub.h>
