@@ -87,14 +87,12 @@ int RsWlistCheckConnAdd(struct rs_cb *rsCb, struct RsConnInfo* connTmp)
     int retClose;
     struct RsConnInfo *conn = NULL;
 
-    if (rsCb->connCb.wlistEnable == 1) {
-        ret = RsWhiteListCheckValid(rsCb->chipId, &rsCb->connCb, connTmp);
-        if (ret) {
-            hccp_info("invalid client node found: chip_id %u, fd %d accept, server ip:%s, client ip:%s, port:%u, "
-                "state:%d, tag:%s", rsCb->chipId, connTmp->connfd, connTmp->serverIp.readAddr,
-                connTmp->clientIp.readAddr, connTmp->port, connTmp->state, connTmp->tag);
-            return ret;
-        }
+    ret = RsWhiteListCheckValid(rsCb->chipId, &rsCb->connCb, connTmp);
+    if (ret != 0) {
+        hccp_info("invalid client node found: chip_id %u, fd %d accept, server ip:%s, client ip:%s, port:%u, "
+            "state:%d, tag:%s", rsCb->chipId, connTmp->connfd, connTmp->serverIp.readAddr,
+            connTmp->clientIp.readAddr, connTmp->port, connTmp->state, connTmp->tag);
+        return ret;
     }
 
     /* add conn node to server list */
@@ -105,12 +103,7 @@ int RsWlistCheckConnAdd(struct rs_cb *rsCb, struct RsConnInfo* connTmp)
         goto alloc_err;
     }
 
-    ret = RsSocketCopyConnInfo(connTmp, conn);
-    if (ret) {
-        hccp_err("rs_socket_copy_conn_info failed, ret[%d]", ret);
-        goto out;
-    }
-
+    RsSocketCopyConnInfo(connTmp, conn);
     if (rsCb->sslEnable == RS_SSL_ENABLE) {
         ret = RsEpollCtl(rsCb->connCb.epollfd, EPOLL_CTL_DEL, connTmp->connfd, EPOLLIN);
         if (ret) {

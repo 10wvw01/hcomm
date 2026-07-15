@@ -854,3 +854,28 @@ void RsConnCostTime(struct RsConnInfo *conn)
 
     return;
 }
+
+void RsSocketCopyConnInfo(struct RsConnInfo *connTmp, struct RsConnInfo *conn)
+{
+    conn->serverIp = connTmp->serverIp;
+    conn->clientIp = connTmp->clientIp;
+    conn->connfd = connTmp->connfd;
+    conn->state = connTmp->state;
+    conn->port = connTmp->port;
+    conn->ssl = connTmp->ssl;
+    (void)memcpy_s(conn->tag, sizeof(conn->tag), connTmp->tag, sizeof(connTmp->tag));
+    conn->isGot = false;
+}
+
+void RsParseClientWlistEnable(struct RsConnInfo *conn, bool *clientWListEnable)
+{
+    char *tagTemp = conn->tag + SOCK_CONN_TAG_SIZE;
+    char *sep = NULL;
+
+    tagTemp[SOCK_CONN_DEV_ID_SIZE - 1] = '\0';
+    // format "phyId_wlistEnable"
+    sep = strchr(tagTemp, '_');
+    if (sep != NULL && *(sep + 1) != '\0') {
+        *clientWListEnable = (strtol(sep + 1, NULL, 10) != 0);
+    }
+}

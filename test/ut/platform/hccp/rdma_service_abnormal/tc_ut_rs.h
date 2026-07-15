@@ -53,4 +53,5 @@ void TcRsTcpRecvTagInHandle();
 void TcRsServerValidAsyncAbnormal();
 void TcRsServerValidAsyncAbnormal01();
 void TcRsNetApiInitFail();
+void TcRsParseClientWlistEnable();
 #endif

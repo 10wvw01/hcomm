@@ -202,7 +202,7 @@ extern void RsRdmaRetryTimeoutExceptionCheck(struct SensorNode *sensorNode, stru
 extern int RsSocketCheckCredit(struct RsConnCb *connCb, struct RsListenInfo *listenInfo);
 extern const char *RsIbvGetDeviceName(struct ibv_device *device);
 extern int RsGetHostRdevIndex(struct rdev rdevInfo, struct RsRdevCb *rdevCb, int *rdevIndex, int flag);
-extern int RsServerSendWlistCheckResult(struct RsConnInfo *conn, bool flag);
+extern int RsServerSendWlistCheckResult(struct RsConnInfo *conn, bool flag, bool clientWListEnable);
 
 const char *stub_RsIbvGetDeviceName(struct ibv_context *context)
 {
@@ -4184,11 +4184,18 @@ void TcRsServerSendWlistCheckResult()
 
 	gRsCb = calloc(1, sizeof(struct rs_cb));
 
-	ret = RsServerSendWlistCheckResult(&conn, 0);
+	ret = RsServerSendWlistCheckResult(&conn, 0, true);
 	EXPECT_INT_NE(0, ret);
 
-	ret = RsServerSendWlistCheckResult(&conn, 1);
+	ret = RsServerSendWlistCheckResult(&conn, 1, true);
 	EXPECT_INT_NE(0, ret);
+
+	ret = RsServerSendWlistCheckResult(&conn, 0, false);
+	EXPECT_INT_EQ(0, ret);
+
+	ret = RsServerSendWlistCheckResult(&conn, 1, false);
+	EXPECT_INT_EQ(0, ret);
+
 	free(gRsCb);
 	gRsCb = NULL;
 }

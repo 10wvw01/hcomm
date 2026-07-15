@@ -192,7 +192,8 @@ extern int RsSocketCloseFd(int fd);
 extern int RsFindWhiteList(struct RsConnCb *connCb, struct RsIpAddrInfo *serverIp, struct RsWhiteList **whiteList);
 extern int RsFindWhiteListNode(struct RsWhiteList *rsSocketWhiteList,
     struct SocketWlistInfoT *whiteListExpect, int family, struct RsWhiteListInfo **whiteListNode);
-extern int RsServerSendWlistCheckResult(struct RsConnInfo *conn, bool flag);
+int RsServerSendWlistCheckResult(struct RsConnInfo *conn, bool flag, bool clientWListEnable);
+void RsParseClientWlistEnable(struct RsConnInfo *conn, bool *clientWListEnable);
 extern uint32_t RsGenerateUeInfo(uint32_t dieId, uint32_t funcId);
 extern uint32_t RsGenerateDevIndex(uint32_t devCnt, uint32_t dieId, uint32_t funcId);
 extern uint32_t RsGenerateMmapResId(uint32_t id, uint32_t dieId, uint32_t funcId);
@@ -2945,4 +2946,37 @@ void TcRsNetApiInitFail()
     ret = RsNetApiInit();
     EXPECT_INT_EQ(-1, ret);
 	mocker_clean();
+}
+
+void TcRsParseClientWlistEnable()
+{
+	struct RsConnInfo conn = {0};
+	bool clientWListEnable;
+
+	(void)strcpy(conn.tag + SOCK_CONN_TAG_SIZE, "1_0");
+	clientWListEnable = true;
+	RsParseClientWlistEnable(&conn, &clientWListEnable);
+	EXPECT_INT_EQ(clientWListEnable, false);
+
+	(void)strcpy(conn.tag + SOCK_CONN_TAG_SIZE, "2_1");
+	clientWListEnable = false;
+	RsParseClientWlistEnable(&conn, &clientWListEnable);
+	EXPECT_INT_EQ(clientWListEnable, true);
+
+	(void)strcpy(conn.tag + SOCK_CONN_TAG_SIZE, "3");
+	clientWListEnable = false;
+	RsParseClientWlistEnable(&conn, &clientWListEnable);
+	EXPECT_INT_EQ(clientWListEnable, false);
+	clientWListEnable = true;
+	RsParseClientWlistEnable(&conn, &clientWListEnable);
+	EXPECT_INT_EQ(clientWListEnable, true);
+
+	(void)strcpy(conn.tag + SOCK_CONN_TAG_SIZE, "3_");
+	clientWListEnable = true;
+	RsParseClientWlistEnable(&conn, &clientWListEnable);
+	EXPECT_INT_EQ(clientWListEnable, true);
+	(void)strcpy(conn.tag + SOCK_CONN_TAG_SIZE, "3_");
+	clientWListEnable = false;
+	RsParseClientWlistEnable(&conn, &clientWListEnable);
+	EXPECT_INT_EQ(clientWListEnable, false);
 }
