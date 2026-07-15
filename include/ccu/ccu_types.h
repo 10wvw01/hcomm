@@ -67,7 +67,7 @@ typedef struct {
     uint32_t addrOffset;
     uint32_t ccuBufferOffset;
     uint32_t eventOffset;
-    uint32_t xnOffset;
+    uint32_t varOffset;
 } CcuLoopGroupConfig;
 
 typedef uint64_t CcuInsHandle;
