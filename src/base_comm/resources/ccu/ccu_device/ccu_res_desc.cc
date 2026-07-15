@@ -10,10 +10,10 @@
 
 #include "ccu_res_desc.h"
 
-static_assert(hcomm::CCU_RES_TYPE_COUNT == static_cast<size_t>(ResType::__COUNT__),
+namespace hcomm {
+static_assert(CCU_RES_TYPE_COUNT == static_cast<size_t>(ResType::__COUNT__),
     "CCU_RES_TYPE_COUNT must match ResType::__COUNT__");
 
-namespace hcomm {
 CcuResult CcuResDesc::SetResNum(ResType resType, uint32_t num)
 {
     if (!IsValidResType(resType)) {
