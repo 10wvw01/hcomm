@@ -122,39 +122,4 @@ __attribute__((visibility("default"))) uint32_t RunAicpuRpcSrvLaunchV2(void *arg
     return 0;
 }
 
-__attribute__((visibility("default"))) uint32_t RunAicpuNotifyRecord(void *args)
-{
-    if (args == nullptr) {
-        HCCL_ERROR("RunAicpuNotifyRecord args is null.");
-        return HCCL_E_PARA;
-    }
-    ThreadNotifyRecordParam *param = reinterpret_cast<ThreadNotifyRecordParam *>(args);
-    HCCL_INFO("[RunAicpuNotifyRecord] thread[0x%llx], dstThread[0x%llx], dstNotifyIdx[%u]",
-        param->thread, param->dstThread, param->dstNotifyIdx);
-    int32_t ret = HcommThreadNotifyRecordOnThread(param->thread, param->dstThread, param->dstNotifyIdx);
-    if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("RunAicpuNotifyRecord failed. ret[%d]", ret);
-        return ret;
-    }
-    HCCL_INFO("RunAicpuNotifyRecord success.");
-    return HCCL_SUCCESS;
-}
-
-__attribute__((visibility("default"))) uint32_t RunAicpuNotifyWait(void *args)
-{
-    if (args == nullptr) {
-        HCCL_ERROR("RunAicpuNotifyWait args is null.");
-        return HCCL_E_PARA;
-    }
-    ThreadNotifyWaitParam *param = reinterpret_cast<ThreadNotifyWaitParam *>(args);
-    HCCL_INFO("[RunAicpuNotifyWait] thread[0x%llx], notifyIdx[%u]", param->thread, param->notifyIdx);
-    int32_t ret = HcommThreadNotifyWaitOnThreadWithDefaultTimeout(param->thread, param->notifyIdx);
-    if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("RunAicpuNotifyWait failed. ret[%d]", ret);
-        return ret;
-    }
-    HCCL_INFO("RunAicpuNotifyWait success.");
-    return HCCL_SUCCESS;
-}
-
 }  // extern "C"
