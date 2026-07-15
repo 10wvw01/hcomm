@@ -11,11 +11,12 @@
 #include "instruction_scheduler.h"
 
 #include <algorithm>
-#include <cstring>
 #include <limits>
 #include <sstream>
 #include <stdexcept>
 #include <unordered_map>
+
+#include "securec.h"
 
 #include "ccu_log.h"
 
@@ -36,7 +37,7 @@ inline uint32_t RegKey(const RegOperand &op)
 inline CcuRep::CcuInstr MakeNop()
 {
     CcuRep::CcuInstr ni{};
-    std::memset(&ni, 0, sizeof(ni));
+    (void)memset_s(&ni, sizeof(ni), 0, sizeof(ni));
     ni.header = CcuRep::InstrHeader(InstrCodeV2::LOAD_TYPE, InstrCodeV2::NOP_CODE);
     return ni;
 }
