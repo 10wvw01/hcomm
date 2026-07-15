@@ -169,6 +169,14 @@ void EnvRdmaConfig::Parse()
     multiQpThreshold.Parse();
     HCCL_RUN_INFO("[HCCL_ENV] HCCL_MULTI_QP_THRESHOLD set by %s to [%u]B", multiQpThreshold.GetSource(),
         GetRdmaMultiQpThreshold());
+
+    qpPortConfigPath.Parse();
+    HCCL_RUN_INFO("[HCCL_ENV] HCCL_RDMA_QP_PORT_CONFIG_PATH set by %s to [%s]",
+        qpPortConfigPath.GetSource(), qpPortConfigPath.Get().c_str());
+    if (qpPortConfigPath.IsSetByEnvironment() && !qpPortConfigPath.Get().empty()) {
+        multiQpSrcPortConfig_ = LoadMultiQpSrcPortConfig(qpPortConfigPath.Get());
+        multiQpSrcPortConfig_.configDirPath = qpPortConfigPath.Get();
+    }
 }
 
 u32 EnvRdmaConfig::GetRdmaTrafficClass() const
@@ -208,6 +216,11 @@ u32 EnvRdmaConfig::GetRdmaQueueNum() const
 u32 EnvRdmaConfig::GetRdmaMultiQpThreshold() const
 {
     return multiQpThreshold.Get();
+}
+
+const MultiQpSrcPortConfig &EnvRdmaConfig::GetMultiQpSrcPortConfig() const
+{
+    return multiQpSrcPortConfig_;
 }
 
 // EnvAlgoConfig
