@@ -39,7 +39,8 @@ namespace {
 constexpr uint32_t kDefaultRocePort = 16666;
 constexpr uint8_t kHcommTrafficClassConfigNotSet = 0xff;
 constexpr uint8_t kHcommServiceLevelConfigNotSet = 0xff;
-constexpr uint32_t kAicpuTsRoceSqCqDepth = 2048U;
+constexpr uint32_t kAicpuTsRoceClientSqCqDepth = 2048U;
+constexpr uint32_t kAicpuTsRoceServerSqCqDepth = 128U;
 constexpr uint32_t kAicpuTsRoceQpDepthMin = 128U;
 constexpr uint32_t kAicpuTsRoceQpDepthMax = 32768U;
 constexpr const char *kAicpuTsRoceSqCqDepthEnv = "HCCL_AICPU_TS_ROCE_SQ_CQ_DEPTH";
@@ -74,7 +75,7 @@ HcclResult ParseAicpuTsRoceQpDepthEnv(const char *envName, uint32_t &depth, bool
     return CheckAicpuTsRoceQpDepth(envName, depth);
 }
 
-HcclResult ConfigSqCqDepthByEnv(QueueDepthAttr &queueDepthAttr)
+HcclResult ConfigClientSqCqDepthByEnv(QueueDepthAttr &queueDepthAttr)
 {
     uint32_t depth = 0U;
     bool isSet = false;
@@ -82,7 +83,8 @@ HcclResult ConfigSqCqDepthByEnv(QueueDepthAttr &queueDepthAttr)
     if (isSet) {
         queueDepthAttr.sqDepth = depth;
         queueDepthAttr.sendCqDepth = depth;
-        HCCL_INFO("[AicpuTsRoceChannel] set sqDepth/sendCqDepth[%u] by %s", depth, kAicpuTsRoceSqCqDepthEnv);
+        HCCL_INFO("[AicpuTsRoceChannel][client] set sqDepth/sendCqDepth[%u] by %s",
+            depth, kAicpuTsRoceSqCqDepthEnv);
     }
     return HCCL_SUCCESS;
 }
@@ -352,9 +354,11 @@ HcclResult AicpuTsRoceChannel::ConfigureMachineParaForTransport()
     machinePara_.isIndOp = true;
     machinePara_.isAicpuModeEn = true;
     machinePara_.notifyNum = 0;
-    machinePara_.queueDepthAttr.sqDepth = kAicpuTsRoceSqCqDepth;
-    machinePara_.queueDepthAttr.sendCqDepth = kAicpuTsRoceSqCqDepth;
-    CHK_RET(ConfigSqCqDepthByEnv(machinePara_.queueDepthAttr));
+    machinePara_.queueDepthAttr.sqDepth = isLocalIpClient_ ? kAicpuTsRoceClientSqCqDepth : kAicpuTsRoceServerSqCqDepth;
+    machinePara_.queueDepthAttr.sendCqDepth = machinePara_.queueDepthAttr.sqDepth;
+    if (isLocalIpClient_) {
+        CHK_RET(ConfigClientSqCqDepthByEnv(machinePara_.queueDepthAttr));
+    }
     machinePara_.sockets.clear();
     machinePara_.sockets.push_back(dataSocket_);
     if (channelDesc_.roceAttr.tc != kHcommTrafficClassConfigNotSet) {
