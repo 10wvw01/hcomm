@@ -106,6 +106,11 @@ private:
         {CcuRepType::BUF_LOC_READ, 1},
         {CcuRepType::BUF_LOC_WRITE, 1},
 
+        {CcuRepType::ASSIGN, 1},
+        {CcuRepType::ADD, 1},
+        {CcuRepType::MUL, 1},
+        {CcuRepType::SUB, 1},
+
         {CcuRepType::LOC_RECORD_EVENT, 1},
         {CcuRepType::LOC_WAIT_EVENT, 1},
         {CcuRepType::LOC_WAIT_NOTIFY, 1},
@@ -113,11 +118,6 @@ private:
         {CcuRepType::REM_POST_SEM, 1},
         {CcuRepType::REM_POST_VAR, 1},
         {CcuRepType::REM_WAIT_SEM, 1},
-
-        {CcuRepType::ASSIGN, 1},
-        {CcuRepType::ADD, 1},
-        {CcuRepType::MUL, 1},
-        {CcuRepType::SUB, 1},
 
         {CcuRepType::FUNC_BLOCK, 11},
         {CcuRepType::FUNC_CALL, 13},

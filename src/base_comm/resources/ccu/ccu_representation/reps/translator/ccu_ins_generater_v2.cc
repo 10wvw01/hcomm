@@ -55,18 +55,11 @@ HcclResult CcuInsGeneraterV2::CcuRepBufReadTranslate(CcuKernel* ccuKernel, CcuIn
     CHK_PTR_NULL(repBufRead);
     CHK_PTR_NULL(ccuKernel);
     void *channelPtr{nullptr};
-    auto ret = static_cast<HcclResult>(HcommChannelGet(repBufRead->GetChannel(), &channelPtr));
-    if (ret != HcclResult::HCCL_SUCCESS) {
-        HCCL_ERROR("failed to get ccu channel, type[%d]", repBufRead->Type());
-        return HCCL_E_INTERNAL;
-    }
+    CHK_PRT_RET(static_cast<HcclResult>(HcommChannelGet(repBufRead->GetChannel(), &channelPtr)) != HcclResult::HCCL_SUCCESS,
+        HCCL_ERROR("failed to get ccu channel, type[%d]", repBufRead->Type()), HCCL_E_INTERNAL);
 
     auto *channelImpl = dynamic_cast<CcuUrmaChannel *>(static_cast<Channel *>(channelPtr));
-    if (channelImpl == nullptr) {
-        HCCL_ERROR("[%s] failed to cast channel[0x%llx] to CcuUrmaChannel",
-            __func__, repBufRead->GetChannel());
-        return HCCL_E_PTR;
-    }
+    CHK_PTR_NULL(channelImpl);
 
     CcuV2::TransMemNotifyInfo notify = {};
     CcuV2::TransMemReduceInfo reduce = {};
@@ -90,10 +83,8 @@ HcclResult CcuInsGeneraterV2::CcuRepWriteTranslate(CcuKernel* ccuKernel, CcuInst
     CHK_PTR_NULL(repWrite);
     CHK_PTR_NULL(ccuKernel);
     void *channelPtr{nullptr};
-    if (static_cast<HcclResult>(HcommChannelGet(repWrite->GetChannel(), &channelPtr) != HcclResult::HCCL_SUCCESS)) {
-        HCCL_ERROR("failed to get ccu channel, type[%d]", repWrite->Type());
-        return HCCL_E_INTERNAL;
-    }
+    CHK_PRT_RET(static_cast<HcclResult>(HcommChannelGet(repWrite->GetChannel(), &channelPtr)) != HcclResult::HCCL_SUCCESS,
+        HCCL_ERROR("failed to get ccu channel, type[%d]", repWrite->Type()), HCCL_E_INTERNAL);
     CcuV2::TransMemNotifyInfo notify = {};
     CcuV2::TransMemReduceInfo reduce = {};
     CcuV2::TransMemConfig     config = {};
@@ -108,11 +99,7 @@ HcclResult CcuInsGeneraterV2::CcuRepWriteTranslate(CcuKernel* ccuKernel, CcuInst
         reduce.reduceOpCode = repWrite->GetOpType();
     }
     auto *channelImpl = dynamic_cast<CcuUrmaChannel *>(static_cast<Channel *>(channelPtr));
-    if (channelImpl == nullptr) {
-        HCCL_ERROR("[%s] failed to cast channel[0x%llx] to CcuUrmaChannel",
-            __func__, repWrite->GetChannel());
-        return HCCL_E_PTR;
-    }
+    CHK_PTR_NULL(channelImpl);
     uint32_t channelId = channelImpl->GetChannelId();
     auto constValue2VarMap = ccuKernel->GetConstValue2VarMap();
     
@@ -133,18 +120,11 @@ HcclResult CcuInsGeneraterV2::CcuRepReadTranslate(CcuKernel* ccuKernel, CcuInstr
     CHK_PTR_NULL(repRead);
     CHK_PTR_NULL(ccuKernel);
     void *channelPtr{nullptr};
-    auto ret = static_cast<HcclResult>(HcommChannelGet(repRead->GetChannel(), &channelPtr));
-    if (ret != HcclResult::HCCL_SUCCESS) {
-        HCCL_ERROR("failed to get ccu channel, type[%d]", repRead->Type());
-        return HCCL_E_INTERNAL;
-    }
+    CHK_PRT_RET(static_cast<HcclResult>(HcommChannelGet(repRead->GetChannel(), &channelPtr)) != HcclResult::HCCL_SUCCESS,
+        HCCL_ERROR("failed to get ccu channel, type[%d]", repRead->Type()), HCCL_E_INTERNAL);
 
     auto *channelImpl = dynamic_cast<CcuUrmaChannel *>(static_cast<Channel *>(channelPtr));
-    if (channelImpl == nullptr) {
-        HCCL_ERROR("[%s] failed to cast channel[0x%llx] to CcuUrmaChannel",
-            __func__, repRead->GetChannel());
-        return HCCL_E_PTR;
-    }
+    CHK_PTR_NULL(channelImpl);
 
     CcuV2::TransMemNotifyInfo notify = {};
     CcuV2::TransMemReduceInfo reduce = {};
@@ -169,25 +149,16 @@ HcclResult CcuInsGeneraterV2::CcuRepRemMemTranslate(CcuKernel* ccuKernel, CcuIns
 {
     CHK_PTR_NULL(repRemMem);
     void *channelPtr{nullptr};
-    auto ret = static_cast<HcclResult>(HcommChannelGet(repRemMem->GetChannel(), &channelPtr));
-    if (ret != HcclResult::HCCL_SUCCESS) {
-        HCCL_ERROR("failed to get ccu channel, type[%d]", repRemMem->Type());
-        return HCCL_E_INTERNAL;
-    }
+    CHK_PRT_RET(static_cast<HcclResult>(HcommChannelGet(repRemMem->GetChannel(), &channelPtr)) != HcclResult::HCCL_SUCCESS,
+        HCCL_ERROR("failed to get ccu channel, type[%d]", repRemMem->Type()), HCCL_E_INTERNAL);
 
     uint64_t addr{0};
     uint32_t size{0}, tokenId{0}, tokenValue{0};
     auto *channelImpl = dynamic_cast<CcuUrmaChannel *>(static_cast<Channel *>(channelPtr));
-    if (channelImpl == nullptr) {
-        HCCL_ERROR("[%s] failed to cast channel[0x%llx] to CcuUrmaChannel",
-            __func__, repRemMem->GetChannel());
-        return HCCL_E_PTR;
-    }
-    if (channelImpl->GetRmtBuffer(addr, size, tokenId, tokenValue) != HcclResult::HCCL_SUCCESS) {
+    CHK_PTR_NULL(channelImpl);
+    CHK_PRT_RET(channelImpl->GetRmtBuffer(addr, size, tokenId, tokenValue) != HcclResult::HCCL_SUCCESS,
         HCCL_ERROR("[CcuRepRemMem][%s] failed to get remote buffer, channelHandle[0x%llx].",
-            __func__, repRemMem->GetChannel());
-        return HCCL_E_UNAVAIL;
-    }// 当前认为channel只持有一个buffer
+            __func__, repRemMem->GetChannel()), HCCL_E_UNAVAIL);// 当前认为channel只持有一个buffer
 
     auto tokenInfo = GetToken(tokenId, tokenValue, 1);
 
@@ -237,17 +208,11 @@ HcclResult CcuInsGeneraterV2::CcuRepBufWriteTranslate(CcuKernel* ccuKernel, CcuI
     config.dst_mode = 1;  // 偏移 256K
     config.msIdMode = 1;  // 使用msId模式
     void *channelPtr{nullptr};
-    auto ret = static_cast<HcclResult>(HcommChannelGet(ccuRepBufWrite->GetChannel(), &channelPtr));
-    if (ret != HcclResult::HCCL_SUCCESS) {
-        HCCL_ERROR("failed to get ccu channel, type[%d]", ccuRepBufWrite->Type());
-        return HCCL_E_INTERNAL;
-    }
+    CHK_PRT_RET(static_cast<HcclResult>(HcommChannelGet(ccuRepBufWrite->GetChannel(), &channelPtr)) != HcclResult::HCCL_SUCCESS,
+        HCCL_ERROR("failed to get ccu channel, type[%d]", ccuRepBufWrite->Type()), HCCL_E_INTERNAL);
+
     auto *channelImpl = dynamic_cast<CcuUrmaChannel *>(static_cast<Channel *>(channelPtr));
-    if (channelImpl == nullptr) {
-        HCCL_ERROR("[%s] failed to cast channel[0x%llx] to CcuUrmaChannel",
-            __func__, ccuRepBufWrite->GetChannel());
-        return HCCL_E_PTR;
-    }
+    CHK_PTR_NULL(channelImpl);
     uint32_t channelId = channelImpl->GetChannelId();
     auto constValue2VarMap = ccuKernel->GetConstValue2VarMap();
 
@@ -345,23 +310,14 @@ HcclResult CcuInsGeneraterV2::CcuRepRemWaitSemTranslate(CcuKernel* ccuKernel, Cc
 {
     CHK_PTR_NULL(ccuRepRemWaitSem);
     void *channelPtr{nullptr};
-    auto ret = static_cast<HcclResult>(HcommChannelGet(ccuRepRemWaitSem->GetChannel(), &channelPtr));
-    if (ret != HcclResult::HCCL_SUCCESS) {
-        HCCL_ERROR("failed to get ccu channel, type[%d]", ccuRepRemWaitSem->Type());
-        return HCCL_E_INTERNAL;
-    }
+    CHK_PRT_RET(static_cast<HcclResult>(HcommChannelGet(ccuRepRemWaitSem->GetChannel(), &channelPtr)) != HcclResult::HCCL_SUCCESS,
+        HCCL_ERROR("failed to get ccu channel, type[%d]", ccuRepRemWaitSem->Type()), HCCL_E_INTERNAL);
 
     auto *channelImpl = dynamic_cast<CcuUrmaChannel *>(static_cast<Channel *>(channelPtr));
-    if (channelImpl == nullptr) {
-        HCCL_ERROR("[%s] failed to cast channel[0x%llx] to CcuUrmaChannel",
-            __func__, ccuRepRemWaitSem->GetChannel());
-        return HCCL_E_PTR;
-    }
+    CHK_PTR_NULL(channelImpl);
     uint32_t locCkeId{0};
-    if (channelImpl->GetLocCkeByIndex(ccuRepRemWaitSem->GetSemIndex(), locCkeId) != HcclResult::HCCL_SUCCESS) {
-        HCCL_ERROR("[CcuRepRemWaitSem][%s] failed to get to loc cke id.", __func__);
-        return HCCL_E_UNAVAIL;
-    }
+    CHK_PRT_RET(channelImpl->GetLocCkeByIndex(ccuRepRemWaitSem->GetSemIndex(), locCkeId) != HcclResult::HCCL_SUCCESS,
+        HCCL_ERROR("[CcuRepRemWaitSem][%s] failed to get to loc cke id.", __func__), HCCL_E_UNAVAIL);
 
     // 需要profiling的使用SetCKEInstr, 否则使用ClearCKEInstr
     if (ccuRepRemWaitSem->GetIsProfiling()) {
@@ -378,34 +334,23 @@ HcclResult CcuInsGeneraterV2::CcuRepRemPostVarTranslate(CcuKernel* ccuKernel, Cc
     CHK_PTR_NULL(ccuRepRemPostVar);
     CHK_PTR_NULL(ccuKernel);
     void *channelPtr{nullptr};
-    auto ret = static_cast<HcclResult>(HcommChannelGet(ccuRepRemPostVar->GetChannel(), &channelPtr));
-    if (ret != HcclResult::HCCL_SUCCESS) {
-        HCCL_ERROR("failed to get ccu channel, type[%d]", ccuRepRemPostVar->Type());
-        return HCCL_E_INTERNAL;
-    }
+    CHK_PRT_RET(static_cast<HcclResult>(HcommChannelGet(ccuRepRemPostVar->GetChannel(), &channelPtr)) != HcclResult::HCCL_SUCCESS,
+        HCCL_ERROR("failed to get ccu channel, type[%d]", ccuRepRemPostVar->Type()), HCCL_E_INTERNAL);
 
     auto *channelImpl = dynamic_cast<CcuUrmaChannel *>(static_cast<Channel *>(channelPtr));
-    if (channelImpl == nullptr) {
-        HCCL_ERROR("[%s] failed to cast channel[0x%llx] to CcuUrmaChannel",
-            __func__, ccuRepRemPostVar->GetChannel());
-        return HCCL_E_PTR;
-    }
+    CHK_PTR_NULL(channelImpl);
 
     uint32_t channelId = channelImpl->GetChannelId();
     uint64_t rmtSignalAddr{0};
     uint32_t rmtTokenId{0};
     uint32_t rmtTokenValue{0};
     uint64_t rmtVarAddr{0};
-    if (channelImpl->GetRmtSignalAddrByIndex(ccuRepRemPostVar->GetSemIndex(), rmtSignalAddr) != HcclResult::HCCL_SUCCESS) {
+    CHK_PRT_RET(channelImpl->GetRmtSignalAddrByIndex(ccuRepRemPostVar->GetSemIndex(), rmtSignalAddr) != HcclResult::HCCL_SUCCESS,
         HCCL_ERROR("[CcuInsGeneraterV2][%s] failed to get remote signal addr, channelHandle[0x%llx].",
-            __func__, ccuRepRemPostVar->GetChannel());
-        return HCCL_E_UNAVAIL;
-    }
-    if (channelImpl->GetRmtVarAddrByIndex(ccuRepRemPostVar->GetParamIndex(), rmtVarAddr) != HcclResult::HCCL_SUCCESS) {
+            __func__, ccuRepRemPostVar->GetChannel()), HCCL_E_UNAVAIL);
+    CHK_PRT_RET(channelImpl->GetRmtVarAddrByIndex(ccuRepRemPostVar->GetParamIndex(), rmtVarAddr) != HcclResult::HCCL_SUCCESS,
         HCCL_ERROR("[CcuInsGeneraterV2][%s] failed to get remote var addr, channelHandle[0x%llx].",
-            __func__, ccuRepRemPostVar->GetChannel());
-        return HCCL_E_UNAVAIL;
-    }
+            __func__, ccuRepRemPostVar->GetChannel()), HCCL_E_UNAVAIL);
     channelImpl->GetRmtCcuBufferTokenInfo(rmtTokenId, rmtTokenValue);
     uint64_t rmtToken = CcuRep::GetToken(rmtTokenId, rmtTokenValue, 1);
 
@@ -426,28 +371,19 @@ HcclResult CcuInsGeneraterV2::CcuRepRemPostSemTranslate(CcuKernel* ccuKernel, Cc
     CHK_PTR_NULL(ccuRepRemPostSem);
     CHK_PTR_NULL(ccuKernel);
     void *channelPtr{nullptr};
-    auto ret = static_cast<HcclResult>(HcommChannelGet(ccuRepRemPostSem->GetChannel(), &channelPtr));
-    if (ret != HcclResult::HCCL_SUCCESS) {
-        HCCL_ERROR("failed to get ccu channel, type[%d]", ccuRepRemPostSem->Type());
-        return HCCL_E_INTERNAL;
-    }
+    CHK_PRT_RET(static_cast<HcclResult>(HcommChannelGet(ccuRepRemPostSem->GetChannel(), &channelPtr)) != HcclResult::HCCL_SUCCESS,
+        HCCL_ERROR("failed to get ccu channel, type[%d]", ccuRepRemPostSem->Type()), HCCL_E_INTERNAL);
 
     auto *channelImpl = dynamic_cast<CcuUrmaChannel *>(static_cast<Channel *>(channelPtr));
-    if (channelImpl == nullptr) {
-        HCCL_ERROR("[%s] failed to cast channel[0x%llx] to CcuUrmaChannel",
-            __func__, ccuRepRemPostSem->GetChannel());
-        return HCCL_E_PTR;
-    }
+    CHK_PTR_NULL(channelImpl);
 
     uint64_t rmtSignalAddr{0};
     uint32_t rmtTokenId{0};
     uint32_t rmtTokenValue{0};
     uint32_t channelId = channelImpl->GetChannelId();
-    if (channelImpl->GetRmtSignalAddrByIndex(ccuRepRemPostSem->GetSemIndex(), rmtSignalAddr) != HcclResult::HCCL_SUCCESS) {
+    CHK_PRT_RET(channelImpl->GetRmtSignalAddrByIndex(ccuRepRemPostSem->GetSemIndex(), rmtSignalAddr) != HcclResult::HCCL_SUCCESS,
         HCCL_ERROR("[CcuInsGeneraterV2][%s] failed to get remote signal addr, channelHandle[0x%llx].",
-            __func__, ccuRepRemPostSem->GetChannel());
-        return HCCL_E_UNAVAIL;
-    }
+            __func__, ccuRepRemPostSem->GetChannel()), HCCL_E_UNAVAIL);
     channelImpl->GetRmtCcuBufferTokenInfo(rmtTokenId, rmtTokenValue);
     uint64_t rmtToken = CcuRep::GetToken(rmtTokenId, rmtTokenValue, 1);
 
@@ -893,28 +829,21 @@ HcclResult CcuInsGeneraterV2::CcuRepFuncCallTranslate(CcuKernel* ccuKernel, CcuI
 {
     (void)curInstr;
     (void)curInstrId;
-    CHK_PTR_NULL(funcCallPtr);
-    uint32_t iInArg = 0;
+
+    FuncCallContext ctx;
+    CHK_RET(PrepareFuncCallContext(funcCallPtr, ctx));
+
     std::vector<CcuRepArg>& inArgs = funcCallPtr->GetInArgs();
     std::vector<CcuRepArg>& outArgs = funcCallPtr->GetOutArgs();
-    uint32_t inArgCount = funcCallPtr->GetInArgCount();
-    CcuRepReferenceManager* funcManager = funcCallPtr->GetFuncManager();
-    CHK_PTR_NULL(funcManager);
-    std::shared_ptr<CcuRepFuncBlock>& funcBlock = funcCallPtr->GetFuncBlock();
-    CHK_PTR_NULL(funcBlock);
-    CcuInstr* instr = funcCallPtr->GetInstr();
-    CHK_PTR_NULL(instr);
+    uint32_t inArgCount = ctx.inArgCount;
+    CcuRepReferenceManager* funcManager = ctx.funcManager;
+    std::shared_ptr<CcuRepFuncBlock>& funcBlock = ctx.funcBlock;
+    CcuInstr* instr = ctx.instr;
+    std::vector<Variable>& formalIns = ctx.formalIns;
     Variable funcAddrVar = funcCallPtr->GetFuncAddrVar();
     int32_t callLayer = funcCallPtr->GetCallLayer();
     uint16_t instrId = funcCallPtr->StartInstrId();
- 
-    std::vector<Variable> formalIns;
-    formalIns = funcBlock->GetInArgVars();
-    if (static_cast<uint32_t>(formalIns.size()) != inArgCount) {
-        HCCL_ERROR("FuncCall arg count mismatch: caller = %u, callee formal = %u",
-                                            inArgCount, static_cast<uint32_t>(formalIns.size()));
-        return HCCL_E_PARA;
-    }
+    uint32_t iInArg = 0;
 
     for (uint32_t i = 0; i < inArgs.size(); i++) {
         if (inArgs[i].type == CcuArgType::VARIABLE) {
@@ -952,8 +881,6 @@ HcclResult CcuInsGeneraterV2::CcuRepFuncCallTranslate(CcuKernel* ccuKernel, CcuI
             iOutArg++;
         } else if (outArgs[i].type == CcuArgType::VARIABLE_LIST) {
             for (uint32_t j = 0; j < outArgs[i].varList.size(); j++) {
-                LoadXXInstr(instr + inArgCount + extraInstrNum + iOutArg,
-                            outArgs[i].varList[j].Id(), funcManager->GetFuncOut()[iOutArg].Id(), dep.reserveXnId);
                 CcuV2::Add(instr + inArgCount + extraInstrNum + iOutArg,
                             outArgs[i].varList[j].Id(), funcManager->GetFuncOut()[iOutArg].Id(), dep.reserveXnId);
                 iOutArg++;
@@ -1328,11 +1255,9 @@ HcclResult CcuInsGeneraterV2::PrepareConstValue(const CcuRepBase* repPtr, const 
             uint32_t rmtTokenValue{0};
             uint32_t channelId = channelImpl->GetChannelId();
 
-            if (channelImpl->GetRmtSignalAddrByIndex(repRemPostSemPtr->GetSemIndex(), rmtSignalAddr) != HcclResult::HCCL_SUCCESS) {
+            CHK_PRT_RET(channelImpl->GetRmtSignalAddrByIndex(repRemPostSemPtr->GetSemIndex(), rmtSignalAddr) != HcclResult::HCCL_SUCCESS,
                 HCCL_ERROR("[CcuInsGeneraterV2][%s] failed to get remote signal addr, channelHandle[0x%llx].",
-                    __func__, repRemPostSemPtr->GetChannel());
-                return HCCL_E_UNAVAIL;
-            }
+                    __func__, repRemPostSemPtr->GetChannel()), HCCL_E_UNAVAIL);
 
             channelImpl->GetRmtCcuBufferTokenInfo(rmtTokenId, rmtTokenValue);
             uint64_t rmtToken = CcuRep::GetToken(rmtTokenId, rmtTokenValue, 1);
@@ -1353,16 +1278,12 @@ HcclResult CcuInsGeneraterV2::PrepareConstValue(const CcuRepBase* repPtr, const 
             uint32_t rmtTokenId{0};
             uint32_t rmtTokenValue{0};
             uint64_t rmtVarAddr{0};
-            if (channelImpl->GetRmtSignalAddrByIndex(repRemPostVarPtr->GetSemIndex(), rmtSignalAddr) != HcclResult::HCCL_SUCCESS) {
+            CHK_PRT_RET(channelImpl->GetRmtSignalAddrByIndex(repRemPostVarPtr->GetSemIndex(), rmtSignalAddr) != HcclResult::HCCL_SUCCESS,
                 HCCL_ERROR("[CcuInsGeneraterV2][%s] failed to get remote signal addr, channelHandle[0x%llx].",
-                    __func__, repRemPostVarPtr->GetChannel());
-                return HCCL_E_UNAVAIL;
-            }
-            if (channelImpl->GetRmtVarAddrByIndex(repRemPostVarPtr->GetParamIndex(), rmtVarAddr) != HcclResult::HCCL_SUCCESS) {
+                    __func__, repRemPostVarPtr->GetChannel()), HCCL_E_UNAVAIL);
+            CHK_PRT_RET(channelImpl->GetRmtVarAddrByIndex(repRemPostVarPtr->GetParamIndex(), rmtVarAddr) != HcclResult::HCCL_SUCCESS,
                 HCCL_ERROR("[CcuInsGeneraterV2][%s] failed to get remote var addr, channelHandle[0x%llx].",
-                    __func__, repRemPostVarPtr->GetChannel());
-                return HCCL_E_UNAVAIL;
-            }
+                    __func__, repRemPostVarPtr->GetChannel()), HCCL_E_UNAVAIL);
 
             channelImpl->GetRmtCcuBufferTokenInfo(rmtTokenId, rmtTokenValue);
             uint64_t rmtToken = CcuRep::GetToken(rmtTokenId, rmtTokenValue, 1);
