@@ -587,3 +587,57 @@ TEST_F(EnvConfigTest, Ut_GetRdmaMultiQpThreshold_OutOfRange_ReturnsException)
     EXPECT_THROW(rdmaConfig.Parse(), InvalidParamsException);
     unsetenv("HCCL_MULTI_QP_THRESHOLD");
 }
+
+TEST_F(EnvConfigTest, Ut_EnvPlfDebugConfig_When_SetTask_Expect_PlfTaskBitSet)
+{
+    setenv("HCCL_DEBUG_CONFIG", "task", 1);
+    EnvPlfDebugConfig plfCfg;
+    plfCfg.Parse();
+    EXPECT_EQ(plfCfg.GetConfigValue(), PLF_TASK);
+    unsetenv("HCCL_DEBUG_CONFIG");
+}
+
+TEST_F(EnvConfigTest, Ut_EnvPlfDebugConfig_When_SetDataOp_Expect_PlfDataOpBitSet)
+{
+    setenv("HCCL_DEBUG_CONFIG", "data_op", 1);
+    EnvPlfDebugConfig plfCfg;
+    plfCfg.Parse();
+    EXPECT_EQ(plfCfg.GetConfigValue(), PLF_DATA_OP);
+    unsetenv("HCCL_DEBUG_CONFIG");
+}
+
+TEST_F(EnvConfigTest, Ut_EnvPlfDebugConfig_When_SetMultiTokens_Expect_MultiBitsSet)
+{
+    setenv("HCCL_DEBUG_CONFIG", "task,data_op", 1);
+    EnvPlfDebugConfig plfCfg;
+    plfCfg.Parse();
+    EXPECT_EQ(plfCfg.GetConfigValue(), PLF_TASK | PLF_DATA_OP);
+    unsetenv("HCCL_DEBUG_CONFIG");
+}
+
+TEST_F(EnvConfigTest, Ut_EnvPlfDebugConfig_When_InvertTask_Expect_AllBitExceptTaskSet)
+{
+    setenv("HCCL_DEBUG_CONFIG", "^task", 1);
+    EnvPlfDebugConfig plfCfg;
+    plfCfg.Parse();
+    EXPECT_EQ(plfCfg.GetConfigValue(), (~0ULL) & (~PLF_TASK));
+    unsetenv("HCCL_DEBUG_CONFIG");
+}
+
+TEST_F(EnvConfigTest, Ut_EnvPlfDebugConfig_When_SetInvalidToken_Expect_ReturnsZero)
+{
+    setenv("HCCL_DEBUG_CONFIG", "INVALID", 1);
+    EnvPlfDebugConfig plfCfg;
+    plfCfg.Parse();
+    EXPECT_EQ(plfCfg.GetConfigValue(), 0ULL);
+    unsetenv("HCCL_DEBUG_CONFIG");
+}
+
+TEST_F(EnvConfigTest, Ut_EnvPlfDebugConfig_When_CaseInsensitive_Expect_SameResult)
+{
+    setenv("HCCL_DEBUG_CONFIG", "TASK", 1);
+    EnvPlfDebugConfig plfCfg;
+    plfCfg.Parse();
+    EXPECT_EQ(plfCfg.GetConfigValue(), PLF_TASK);
+    unsetenv("HCCL_DEBUG_CONFIG");
+}
