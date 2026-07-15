@@ -21,7 +21,7 @@ HcclResult CcuWqeBBMgrV2::Init()
     uint32_t blockNum = 0;
     (void)CcuResSpecifications::GetInstance(devLogicId_).GetWqeBBNum(dieId_, wqeBBNum);
     (void)CcuResSpecifications::GetInstance(devLogicId_).GetJettyNum(dieId_, jettyNum);
-    if( jettyNum == 0){
+    if (jettyNum == 0){
         HCCL_WARNING("[CcuWqeBBMgrV2][%s] failed, jettyNum is [%u].", __func__, jettyNum);
         return HcclResult::HCCL_E_UNAVAIL;
     } else {

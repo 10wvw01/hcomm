@@ -10,6 +10,8 @@
 
 #include "ccu_wqebb_mgr.h"
 
+#include "ccu_res_specs.h"
+
 namespace hcomm {
 
 // 计算 num 的以 2 为底的对数后移位，相当于向上最接近的 2 的整数次幂

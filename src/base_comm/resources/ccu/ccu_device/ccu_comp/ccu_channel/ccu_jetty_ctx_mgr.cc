@@ -13,8 +13,6 @@
 #include "ccu_res_specs.h"
 
 #include "hccp_ctx.h"
-#include "ccu_wqebb_mgr_v1.h"
-#include "ccu_wqebb_mgr_v2.h"
 
 #include "hcomm_adapter_hccp.h"
 

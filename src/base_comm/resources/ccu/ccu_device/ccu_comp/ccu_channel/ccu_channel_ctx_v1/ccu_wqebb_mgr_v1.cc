@@ -8,8 +8,11 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include <vector>
 #include "ccu_wqebb_mgr_v1.h"
+
+#include <vector>
+
+#include "ccu_res_specs.h"
 
 namespace hcomm {
 

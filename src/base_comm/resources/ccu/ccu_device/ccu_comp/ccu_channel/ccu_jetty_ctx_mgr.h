@@ -16,7 +16,6 @@
 #include "ccu_device_pub.h"
 #include "ccu_pfe_mgr.h"
 #include "ccu_wqebb_mgr.h"
-#include "ccu_res_specs.h"
 
 namespace hcomm {
 
