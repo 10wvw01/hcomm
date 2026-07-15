@@ -205,7 +205,10 @@ HcclResult CommunicatorImpl::Init(const CommParams &commParams, const RankTableI
         try {
             InitCommonData(commParams, config);
             InitHccpHdc();    // tsdOpen + rainit
+            HcclUs stepStartut = TIME_NOW();
             InitRankGraph(ranktable);
+            HCCL_RUN_INFO("[CommunicatorImpl::Init] InitRankGraph take time [%lld]us",
+ 	                 DURATION_US(TIME_NOW() - stepStartut));
             CHK_RET(InitCommResource(commParams));
         } catch (HcclException &e) {
             HCCL_ERROR(e.what());
@@ -1354,9 +1357,12 @@ void CommunicatorImpl::InitRankGraph(const RankTableInfo &ranktable)
     CheckRankGraph();
     SaveTopoDesc(id);
     std::vector<LinkData> fullLinks = GetFullMeshLinks();
-    for (auto link : fullLinks) {
-        HCCL_RUN_INFO("[CommunicatorImpl][InitRankGraph] link[%s]", link.Describe().c_str());
-    }
+    HcclUs stepStartut = TIME_NOW();    
+    // for (auto link : fullLinks) {
+    //     HCCL_RUN_INFO("[CommunicatorImpl][InitRankGraph] link[%s]", link.Describe().c_str());
+    // }
+    HCCL_RUN_INFO("[CommunicatorImpl::InitRankGraph] print fulllinks take time [%lld]us",
+ 	                 DURATION_US(TIME_NOW() - stepStartut));
 }
 
 void CommunicatorImpl::InitRankGraph(std::unique_ptr<RankGraph> &inputRankGraph)
