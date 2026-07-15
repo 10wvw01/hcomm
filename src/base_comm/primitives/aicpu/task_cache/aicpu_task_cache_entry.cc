@@ -423,8 +423,13 @@ HcclResult AicpuTaskCacheEntry::RefreshAndLaunch(const uint64_t* baseAddrs, cons
             // 注意: sqeArrayIdx已在SubmitCacheEntry校验, 无需重复校验
             const SqeArrayInfo &sqeArrayInfo = sqeArrayInfos_[sqeArrayIdx];
 
+            // 按需记录profiling begin time
+            u64 beginTime = 0;
+            if (needTaskParam) {
+                beginTime = ProfGetCurCpuTimestamp();
+            }
+
             // 刷新SQE数组
-            u64 beginTime = ProfGetCurCpuTimestamp();
             CHK_RET(RefreshSqeTasks_(sqeArrayInfo, baseAddrs, memSizes, count));
 
             // 下发SQE

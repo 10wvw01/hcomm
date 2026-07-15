@@ -95,6 +95,7 @@ public:
     // 用于aicpu task cache
     inline HcclResult SetNeedCacheTaskCallback(std::function<bool()> callback)
     {
+        CHK_PTR_NULL(callback);
         needCacheTaskCallback_ = callback;
         return HCCL_SUCCESS;
     }
@@ -357,7 +358,7 @@ private:
         FillDbSqeProfInfo(dst, size, DmaOp::HCCL_DMA_WRITE, dbSqeProfInfo);
 
         // 构造DbSqeProfInfo (注意: 其他字段已在FillDbSqeProfInfo设置)
-        dbSqeProfInfo.taskParamType = TaskParamType::TASK_UB_REDUCE_INLINE;
+        dbSqeProfInfo.taskParamType = TaskParamType::TASK_UB_INLINE_WRITE;
         dbSqeProfInfo.notifyId = notifyId;
     }
     
