@@ -26,6 +26,10 @@ extern "C" {
 #define TOPO_LOG_WARN  2
 #define TOPO_LOG_ERROR 3
 
+/* 日志掩码：INFO/WARN 需带 RUN_LOG_MASK 路由到 run/ 目录 */
+#define RUN_LOG_MASK    (0x01000000U)
+#define TOPO_RUN_MASK   (TOPO_MODULE_ID | RUN_LOG_MASK)  /* 0x01000003 */
+
 /* ── 日志函数指针（由 TopoLogInit 通过 dlopen + dlsym 填充） ── */
 extern void (*g_topo_DlogRecord)(int moduleId, int level, const char *fmt, ...);
 extern int  (*g_topo_CheckLogLevel)(int moduleId, int logLevel);
@@ -48,16 +52,16 @@ void TopoLogInit(void);
 
 #define TOPO_WARN(fmt, ...) do { \
     if (g_topo_DlogRecord != NULL && g_topo_CheckLogLevel != NULL \
-        && g_topo_CheckLogLevel(TOPO_MODULE_ID, TOPO_LOG_WARN)) { \
-        g_topo_DlogRecord(TOPO_MODULE_ID, TOPO_LOG_WARN, \
+        && g_topo_CheckLogLevel(TOPO_RUN_MASK, TOPO_LOG_WARN)) { \
+        g_topo_DlogRecord(TOPO_RUN_MASK, TOPO_LOG_WARN, \
             "[%s:%d][%s] " fmt, __FILE__, __LINE__, __func__, ##__VA_ARGS__); \
     } \
 } while (0)
 
 #define TOPO_INFO(fmt, ...) do { \
     if (g_topo_DlogRecord != NULL && g_topo_CheckLogLevel != NULL \
-        && g_topo_CheckLogLevel(TOPO_MODULE_ID, TOPO_LOG_INFO)) { \
-        g_topo_DlogRecord(TOPO_MODULE_ID, TOPO_LOG_INFO, \
+        && g_topo_CheckLogLevel(TOPO_RUN_MASK, TOPO_LOG_INFO)) { \
+        g_topo_DlogRecord(TOPO_RUN_MASK, TOPO_LOG_INFO, \
             "[%s:%d][%s] " fmt, __FILE__, __LINE__, __func__, ##__VA_ARGS__); \
     } \
 } while (0)
