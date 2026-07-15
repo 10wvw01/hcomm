@@ -111,7 +111,9 @@ private:
     HcclResult BuildAndGetLocBufInfo(std::vector<RegedBufferEntity>& bufList, RegedBufferEntity** bufferEntityPtr);
     HcclResult BuildAndGetSqContext(std::vector<SqContext>& sqList, SqContext** sqContextPtr);
     HcclResult BuildAndGetCqContext(std::vector<CqContext>& cqList, CqContext** cqContextPtr);
-    HcclResult BuildHostEntity(ChannelEntity &hostEntity);
+    HcclResult BuildHostEntity(ChannelEntity &hostEntity,
+        std::vector<RegedBufferEntity> &locBufList, std::vector<RegedBufferEntity> &rmtBufList,
+        std::vector<SqContext> &sqList, std::vector<CqContext> &cqList);
 
     void FreeDeviceMemories();
     void ReleaseDeviceEntitySlab();
