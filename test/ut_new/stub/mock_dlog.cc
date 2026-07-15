@@ -1,4 +1,5 @@
 #include "mock_dlog.h"
+#include "mock_stub_macro.h"
 
 MockDlog *g_mockDlog = nullptr;
 
@@ -6,8 +7,7 @@ extern "C" {
 
 int32_t CheckLogLevel(int32_t moduleId, int32_t logLevel)
 {
-    if (g_mockDlog) return g_mockDlog->CheckLogLevel(moduleId, logLevel);
-    return 0;
+    return DLOG_MOCK_CALL(CheckLogLevel, moduleId, logLevel);
 }
 
 int32_t dlog_getlevel(int32_t moduleId, int32_t *enableEvent)
@@ -19,8 +19,7 @@ int32_t dlog_getlevel(int32_t moduleId, int32_t *enableEvent)
 
 int32_t dlog_setlevel(int32_t moduleId, int32_t level, int32_t enableEvent)
 {
-    if (g_mockDlog) return g_mockDlog->dlog_setlevel(moduleId, level, enableEvent);
-    return 0;
+    return DLOG_MOCK_CALL(dlog_setlevel, moduleId, level, enableEvent);
 }
 
 void DlogRecord(int32_t moduleId, int32_t level, const char *fmt, ...)

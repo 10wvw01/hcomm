@@ -1,4 +1,5 @@
 #include "mock_runtime.h"
+#include "mock_stub_macro.h"
 
 MockRuntime *g_mockRuntime = nullptr;
 
@@ -54,29 +55,10 @@ HcclResult hrtGetTaskIdAndStreamID(u32 &taskId, u32 &streamId)
     return HCCL_SUCCESS;
 }
 
-HcclResult hrtSetDevice(s32 deviceLogicId)
-{
-    if (g_mockRuntime) return g_mockRuntime->hrtSetDevice(deviceLogicId);
-    return HCCL_SUCCESS;
-}
-
-HcclResult hrtResetDevice(s32 deviceLogicId)
-{
-    if (g_mockRuntime) return g_mockRuntime->hrtResetDevice(deviceLogicId);
-    return HCCL_SUCCESS;
-}
-
-HcclResult hrtCtxGetCurrent(HcclRtContext *ctx)
-{
-    if (g_mockRuntime) return g_mockRuntime->hrtCtxGetCurrent(ctx);
-    return HCCL_SUCCESS;
-}
-
-HcclResult hrtCtxSetCurrent(HcclRtContext ctx)
-{
-    if (g_mockRuntime) return g_mockRuntime->hrtCtxSetCurrent(ctx);
-    return HCCL_SUCCESS;
-}
+HcclResult hrtSetDevice(s32 deviceLogicId) { return HCCL_MOCK_CALL(hrtSetDevice, deviceLogicId); }
+HcclResult hrtResetDevice(s32 deviceLogicId) { return HCCL_MOCK_CALL(hrtResetDevice, deviceLogicId); }
+HcclResult hrtCtxGetCurrent(HcclRtContext *ctx) { return HCCL_MOCK_CALL(hrtCtxGetCurrent, ctx); }
+HcclResult hrtCtxSetCurrent(HcclRtContext ctx) { return HCCL_MOCK_CALL(hrtCtxSetCurrent, ctx); }
 
 HcclResult hrtMalloc(void **devPtr, u64 size, bool level2Address)
 {
@@ -107,17 +89,8 @@ HcclResult hrtMemAsyncCopy(void *dst, u64 destMax, const void *src, u64 count,
     return HCCL_SUCCESS;
 }
 
-HcclResult hcclStreamSynchronize(HcclRtStream stream, s32 execTimeOut)
-{
-    if (g_mockRuntime) return g_mockRuntime->hrtStreamSynchronize(stream);
-    return HCCL_SUCCESS;
-}
-
-HcclResult hrtNotifyReset(aclrtNotify notify)
-{
-    if (g_mockRuntime) return g_mockRuntime->hrtNotifyReset(notify);
-    return HCCL_SUCCESS;
-}
+HcclResult hcclStreamSynchronize(HcclRtStream stream, s32 execTimeOut) { return HCCL_MOCK_CALL(hrtStreamSynchronize, stream); }
+HcclResult hrtNotifyReset(aclrtNotify notify) { return HCCL_MOCK_CALL(hrtNotifyReset, notify); }
 
 HcclResult hrtGetNotifyID(aclrtNotify signal, u32 *notifyID)
 {
@@ -126,11 +99,7 @@ HcclResult hrtGetNotifyID(aclrtNotify signal, u32 *notifyID)
     return HCCL_SUCCESS;
 }
 
-HcclResult hrtEventCreateWithFlag(HcclRtEvent *evt)
-{
-    if (g_mockRuntime) return g_mockRuntime->hrtEventCreateWithFlag(evt);
-    return HCCL_SUCCESS;
-}
+HcclResult hrtEventCreateWithFlag(HcclRtEvent *evt) { return HCCL_MOCK_CALL(hrtEventCreateWithFlag, evt); }
 
 HcclResult hrtGetEventID(HcclRtEvent event, uint32_t *eventId)
 {
@@ -139,11 +108,7 @@ HcclResult hrtGetEventID(HcclRtEvent event, uint32_t *eventId)
     return HCCL_SUCCESS;
 }
 
-HcclResult hrtStreamActive(HcclRtStream activeStream, HcclRtStream stream)
-{
-    if (g_mockRuntime) return g_mockRuntime->hrtStreamActive(activeStream, stream);
-    return HCCL_SUCCESS;
-}
+HcclResult hrtStreamActive(HcclRtStream activeStream, HcclRtStream stream) { return HCCL_MOCK_CALL(hrtStreamActive, activeStream, stream); }
 
 HcclResult hrtGetStreamId(HcclRtStream stream, s32 &streamId)
 {
@@ -152,23 +117,9 @@ HcclResult hrtGetStreamId(HcclRtStream stream, s32 &streamId)
     return HCCL_SUCCESS;
 }
 
-HcclResult hrtCacheLastTaskExtendInfo(const char *tag, size_t tagLen)
-{
-    if (g_mockRuntime) return g_mockRuntime->hrtCacheLastTaskExtendInfo(tag, tagLen);
-    return HCCL_SUCCESS;
-}
-
-HcclResult hrtSubscribeReport(u64 threadId, rtStream_t &stream)
-{
-    if (g_mockRuntime) return g_mockRuntime->hrtSubscribeReport(threadId, &stream);
-    return HCCL_SUCCESS;
-}
-
-HcclResult hrtProcessReport(s32 timeout)
-{
-    if (g_mockRuntime) return g_mockRuntime->hrtProcessReport(timeout);
-    return HCCL_SUCCESS;
-}
+HcclResult hrtCacheLastTaskExtendInfo(const char *tag, size_t tagLen) { return HCCL_MOCK_CALL(hrtCacheLastTaskExtendInfo, tag, tagLen); }
+HcclResult hrtSubscribeReport(u64 threadId, rtStream_t &stream) { return HCCL_MOCK_CALL(hrtSubscribeReport, threadId, &stream); }
+HcclResult hrtProcessReport(s32 timeout) { return HCCL_MOCK_CALL(hrtProcessReport, timeout); }
 
 HcclResult hrtGetStreamAvailableNum(u32 &maxStrCount)
 {
