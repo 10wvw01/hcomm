@@ -333,19 +333,19 @@ static ChannelHandle RegisterFakeChannel(std::shared_ptr<FakeChannel> &ch)
 // --- GetChannelsInfo 参数校验 ---
 TEST_F(TestChannelProcess, Ut_GetChannelsInfo_When_Nullptr_Return_E_PTR)
 {
-    CommEngine engine;
+    std::vector<CommEngine> engines;
     std::vector<HcommChannelDesc> descs;
     std::vector<hcomm::ChannelStatus> status;
-    EXPECT_EQ(hcomm::ChannelProcess::GetChannelsInfo(nullptr, 1, engine, descs, status), HCCL_E_PTR);
+    EXPECT_EQ(hcomm::ChannelProcess::GetChannelsInfo(nullptr, 1, engines, descs, status), HCCL_E_PTR);
 }
 
 TEST_F(TestChannelProcess, Ut_GetChannelsInfo_When_ZeroNum_Return_E_PARA)
 {
     ChannelHandle list[1] = {};
-    CommEngine engine;
+    std::vector<CommEngine> engines;
     std::vector<HcommChannelDesc> descs;
     std::vector<hcomm::ChannelStatus> status;
-    EXPECT_EQ(hcomm::ChannelProcess::GetChannelsInfo(list, 0, engine, descs, status), HCCL_E_PARA);
+    EXPECT_EQ(hcomm::ChannelProcess::GetChannelsInfo(list, 0, engines, descs, status), HCCL_E_PARA);
 }
 
 // --- GetChannelsInfo 正常路径 ---
@@ -354,11 +354,11 @@ TEST_F(TestChannelProcess, Ut_GetChannelsInfo_When_Normal_Return_Success)
     auto ch = std::make_shared<FakeChannel>(COMM_ENGINE_AICPU, hcomm::ChannelStatus::READY);
     ChannelHandle handle = RegisterFakeChannel(ch);
 
-    CommEngine engine = COMM_ENGINE_RESERVED;
+    std::vector<CommEngine> engines;
     std::vector<HcommChannelDesc> descs;
     std::vector<hcomm::ChannelStatus> status;
-    EXPECT_EQ(hcomm::ChannelProcess::GetChannelsInfo(&handle, 1, engine, descs, status), HCCL_SUCCESS);
-    EXPECT_EQ(engine, COMM_ENGINE_AICPU);
+    EXPECT_EQ(hcomm::ChannelProcess::GetChannelsInfo(&handle, 1, engines, descs, status), HCCL_SUCCESS);
+    EXPECT_EQ(engines[0], COMM_ENGINE_AICPU);
     EXPECT_EQ(status[0], hcomm::ChannelStatus::READY);
 }
 
@@ -366,10 +366,10 @@ TEST_F(TestChannelProcess, Ut_GetChannelsInfo_When_Normal_Return_Success)
 TEST_F(TestChannelProcess, Ut_GetChannelsInfo_When_NotFound_Return_Error)
 {
     ChannelHandle handle = static_cast<ChannelHandle>(0x9999);
-    CommEngine engine;
+    std::vector<CommEngine> engines;
     std::vector<HcommChannelDesc> descs;
     std::vector<hcomm::ChannelStatus> status;
-    EXPECT_NE(hcomm::ChannelProcess::GetChannelsInfo(&handle, 1, engine, descs, status), HCCL_SUCCESS);
+    EXPECT_NE(hcomm::ChannelProcess::GetChannelsInfo(&handle, 1, engines, descs, status), HCCL_SUCCESS);
 }
 
 // --- LaunchAicpuKernel: 全部已 ready 则跳过 ---

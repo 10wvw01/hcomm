@@ -548,6 +548,29 @@ TEST_F(HcommCAdptTest, ut_HcommChannelGetStatus_Aicpu_When_AllReady_Return_Ready
     HcommCAdptClearChannelMap();
 }
 
+// 混合 engine：AICPU + AIV 同时传入，各自独立处理 → 各自返回对应状态
+TEST_F(HcommCAdptTest, ut_HcommChannelGetStatus_MixedEngine_When_MixedStatus_Return_EachStatus)
+{
+    auto chAicpuReady = std::make_shared<HcommCAdptFakeChannel>(COMM_ENGINE_AICPU, hcomm::ChannelStatus::READY);
+    chAicpuReady->SetDeviceEntityReady();
+    auto chAivConnecting = std::make_shared<HcommCAdptFakeChannel>(COMM_ENGINE_AIV, hcomm::ChannelStatus::INIT);
+    auto chCpuFailed = std::make_shared<HcommCAdptFakeChannel>(COMM_ENGINE_CPU, hcomm::ChannelStatus::FAILED);
+    ChannelHandle handles[3] = {
+        HcommCAdptRegisterChannel(chAicpuReady),
+        HcommCAdptRegisterChannel(chAivConnecting),
+        HcommCAdptRegisterChannel(chCpuFailed),
+    };
+
+    int32_t statusList[3] = {0, 0, 0};
+    HcommResult ret = HcommChannelGetStatus(handles, 3, statusList);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(statusList[0], hcomm::HCOMM_CHANNEL_STATUS_READY);       // AICPU: READY
+    EXPECT_EQ(statusList[1], hcomm::HCOMM_CHANNEL_STATUS_CONNECTING);  // AIV: INIT → CONNECTING
+    EXPECT_EQ(statusList[2], hcomm::HCOMM_CHANNEL_STATUS_FAILED);      // CPU: FAILED
+
+    HcommCAdptClearChannelMap();
+}
+
 TEST_F(HcommCAdptTest, ut_HcommChannelGetNotifyNum_When_Normal_Expect_Success)
 {
     ChannelHandle channelHandle = 0x12345;
