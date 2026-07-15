@@ -57,6 +57,14 @@ DevType HrtGetDeviceType()
         HCCL_INFO("[HrtGetDeviceType]DeviceType = DevType::DEV_TYPE_950.");
         return DevType::DEV_TYPE_950;
     }
+    if (targetChipVerStr.find("Ascend910_96") != std::string::npos) {
+        HCCL_INFO("[HrtGetDeviceType]DeviceType = DevType::DEV_TYPE_960.");
+        return DevType::DEV_TYPE_960;
+    }
+    if (targetChipVerStr.find("Ascend960") != std::string::npos || targetChipVerStr.find("ascend960") != std::string::npos) {
+        HCCL_INFO("[HrtGetDeviceType]DeviceType = DevType::DEV_TYPE_960.");
+        return DevType::DEV_TYPE_960;
+    }
 
     auto iter = SOC_VER_CONVERT.find(targetChipVerStr);
     if (iter == SOC_VER_CONVERT.end()) {
