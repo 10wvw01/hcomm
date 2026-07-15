@@ -9,6 +9,8 @@
  */
 #include "base_config.h"
 #include <fstream>
+#include <algorithm>
+#include <array>
 #include "log.h"
 
 namespace Hccl {
@@ -169,6 +171,166 @@ void EnvRdmaConfig::Parse()
     multiQpThreshold.Parse();
     HCCL_RUN_INFO("[HCCL_ENV] HCCL_MULTI_QP_THRESHOLD set by %s to [%u]B", multiQpThreshold.GetSource(),
         GetRdmaMultiQpThreshold());
+
+    qpPortConfigPath.Parse();
+    HCCL_RUN_INFO("[HCCL_ENV] HCCL_RDMA_QP_PORT_CONFIG_PATH set by %s to [%s]",
+        qpPortConfigPath.GetSource(), qpPortConfigPath.Get().c_str());
+    ParseMultiQpSrcPortConfig();
+}
+
+void EnvRdmaConfig::ParseMultiQpSrcPortConfig()
+{
+    if (!qpPortConfigPath.IsSetByEnvironment() || qpPortConfigPath.Get().empty()) {
+        return;
+    }
+    try {
+        std::string fileStr = qpPortConfigPath.Get() + "/MultiQpSrcPort.cfg";
+        std::array<char, PATH_MAX> realFile{};
+        if (realpath(fileStr.c_str(), realFile.data()) == nullptr) {
+            THROW<InvalidParamsException>(
+                StringFormat("config file path[%s] is invalid.", fileStr.c_str()));
+        }
+
+        std::ifstream inFile(fileStr.c_str(), std::ifstream::in);
+        if (!inFile) {
+            THROW<InvalidParamsException>(
+                StringFormat("open config file[%s] failed.", fileStr.c_str()));
+        }
+        HCCL_INFO("open config file[%s] success.", fileStr.c_str());
+
+        multiQpSrcPortConfig_.configDirPath = qpPortConfigPath.Get();
+        u32 lineCnt = 1;
+        std::string line;
+        while (std::getline(inFile, line)) {
+            if (!ParseSingleConfigLine(line, lineCnt)) {
+                break;
+            }
+            lineCnt++;
+        }
+        inFile.close();
+
+        for (const auto &entry : multiQpSrcPortConfig_.ipPairToPorts) {
+            std::string portsStr;
+            for (size_t j = 0; j < entry.second.size(); j++) {
+                if (j > 0) portsStr += ",";
+                portsStr += std::to_string(entry.second[j]);
+            }
+            HCCL_RUN_INFO("[HCCL_ENV] MultiQpSrcPort: ipPair[%s] -> ports[%s]",
+                entry.first.c_str(), portsStr.c_str());
+        }
+    } catch (const HcclException &e) {
+        HCCL_ERROR("[EnvRdmaConfig][Parse] LoadMultiQpSrcPortConfig failed: %s", e.what());
+    } catch (const std::exception &e) {
+        HCCL_ERROR("[EnvRdmaConfig][Parse] LoadMultiQpSrcPortConfig failed: %s", e.what());
+    }
+}
+
+bool EnvRdmaConfig::ParseSingleConfigLine(const std::string &rawLine, u32 lineCnt)
+{
+    std::string lineAvator = rawLine;
+
+    std::string line = rawLine;
+    line.erase(std::remove(line.begin(), line.end(), ' '), line.end());
+    line.erase(std::remove(line.begin(), line.end(), '\t'), line.end());
+
+    auto hashPos = line.find('#');
+    std::string lineInfo = (hashPos != std::string::npos) ? line.substr(0, hashPos) : line;
+    if (lineInfo.empty()) { return true; }
+
+    auto eqPos = lineInfo.find('=');
+    CHK_PRT_THROW(eqPos == std::string::npos || eqPos == 0 || eqPos == lineInfo.size() - 1,
+        HCCL_ERROR("[MulQpInfo][ParseSrcPortsFromString][line: %u]Expected format: "
+                   "'srcIP,dstIP=srcPort0,srcPort1,...'.[%s]",
+                   lineCnt, lineAvator.c_str()),
+        InvalidParamsException, "parser config line fail.");
+    CHK_PRT_THROW(lineInfo.find('=', eqPos + 1) != std::string::npos,
+        HCCL_ERROR("[MulQpInfo][ParseSrcPortsFromString][line: %u]Expected format: "
+                   "'srcIP,dstIP=srcPort0,srcPort1,...'.[%s]",
+                   lineCnt, lineAvator.c_str()),
+        InvalidParamsException, "parser config line fail.");
+    std::string ipPart = lineInfo.substr(0, eqPos);
+    std::string portPart = lineInfo.substr(eqPos + 1);
+
+    auto commaPos = ipPart.find(',');
+    CHK_PRT_THROW(commaPos == std::string::npos,
+        HCCL_ERROR("[MulQpInfo][ParseSrcPortsFromString][line: %u] IP pair format error, "
+                   "expected 'srcIP,dstIP'.[%s]", lineCnt, lineAvator.c_str()),
+        InvalidParamsException, "parser config line fail.");
+    CHK_PRT_THROW(ipPart.find(',', commaPos + 1) != std::string::npos,
+        HCCL_ERROR("[MulQpInfo][ParseSrcPortsFromString][line: %u] IP pair format error, "
+                   "expected 'srcIP,dstIP'.[%s]", lineCnt, lineAvator.c_str()),
+        InvalidParamsException, "parser config line fail.");
+
+    IpAddress srcIpAddr, dstIpAddr;
+    try {
+        srcIpAddr = IpAddress(ipPart.substr(0, commaPos));
+        dstIpAddr = IpAddress(ipPart.substr(commaPos + 1));
+    } catch (const InvalidParamsException &e) {
+        THROW<InvalidParamsException>(
+            StringFormat("[line: %u] IP format error: %s.[%s]",
+                lineCnt, e.what(), lineAvator.c_str()));
+    }
+
+    std::vector<std::uint16_t> ports;
+    std::size_t start = 0;
+    while (true) {
+        auto p = portPart.find(',', start);
+        std::string token = (p != std::string::npos) ? portPart.substr(start, p - start)
+                                                      : portPart.substr(start);
+
+        CHK_PRT_THROW(token.empty(),
+            HCCL_ERROR("[MulQpInfo][ParseSrcPortsFromString][line: %u]src port[%s] is empty.[%s]",
+                       lineCnt, token.c_str(), lineAvator.c_str()),
+            InvalidParamsException, "parser src ports fail.");
+
+        unsigned long val = 0;
+        try {
+            std::size_t parsePos = 0;
+            val = std::stoul(token, &parsePos, 0);
+            if (parsePos != token.size()) {
+                THROW<InvalidParamsException>(
+                    StringFormat("[line: %u] port[%s] is not a valid integer.[%s]",
+                        lineCnt, token.c_str(), lineAvator.c_str()));
+            }
+        } catch (const InvalidParamsException &) {
+            throw;
+        } catch (...) {
+            THROW<InvalidParamsException>(
+                StringFormat("[line: %u] port[%s] is not a valid integer.[%s]",
+                    lineCnt, token.c_str(), lineAvator.c_str()));
+        }
+
+        CHK_PRT_THROW(val == 0 || val > MultiQpSrcPortConfig::CONFIG_SRC_PORT_ID_MAX,
+            HCCL_ERROR("[MulQpInfo][ParseSrcPortsFromString][line: %u]src port[%s] "
+                       "should be within the range of[1, %u].[%s]",
+                       lineCnt, token.c_str(),
+                       MultiQpSrcPortConfig::CONFIG_SRC_PORT_ID_MAX, lineAvator.c_str()),
+            InvalidParamsException, "parser src ports fail.");
+
+        ports.emplace_back(static_cast<std::uint16_t>(val));
+        if (p == std::string::npos) break;
+        start = p + 1;
+    }
+
+    CHK_PRT_THROW(ports.size() > MultiQpSrcPortConfig::CONFIG_SRC_PORT_NUM_MAX || ports.empty(),
+        HCCL_ERROR("[MulQpInfo][ParseSrcPortsFromString][line: %u]config ports num[%zu] more than the "
+                   "threshold[%u].[%s]", lineCnt, ports.size(),
+                   MultiQpSrcPortConfig::CONFIG_SRC_PORT_NUM_MAX, lineAvator.c_str()),
+        InvalidParamsException, "parser src ports fail.");
+
+    std::string ipPairKey = srcIpAddr.GetIpStr() + "," + dstIpAddr.GetIpStr();
+    CHK_PRT_THROW(multiQpSrcPortConfig_.ipPairToPorts.find(ipPairKey) !=
+                   multiQpSrcPortConfig_.ipPairToPorts.end(),
+        HCCL_ERROR("[MulQpInfo][ParseSrcPortsFromString][line: %u] ip pair[%s] already exists.[%s]",
+            lineCnt, ipPairKey.c_str(), lineAvator.c_str()),
+        InvalidParamsException, "parser config line fail.");
+    multiQpSrcPortConfig_.ipPairToPorts[ipPairKey] = ports;
+
+    if (lineCnt >= MultiQpSrcPortConfig::CONFIG_FILE_LINE_MAX) {
+        HCCL_RUN_INFO("config file is too large, stop parsing at line %u.", lineCnt);
+        return false;
+    }
+    return true;
 }
 
 u32 EnvRdmaConfig::GetRdmaTrafficClass() const
@@ -208,6 +370,11 @@ u32 EnvRdmaConfig::GetRdmaQueueNum() const
 u32 EnvRdmaConfig::GetRdmaMultiQpThreshold() const
 {
     return multiQpThreshold.Get();
+}
+
+const MultiQpSrcPortConfig &EnvRdmaConfig::GetMultiQpSrcPortConfig() const
+{
+    return multiQpSrcPortConfig_;
 }
 
 // EnvAlgoConfig
