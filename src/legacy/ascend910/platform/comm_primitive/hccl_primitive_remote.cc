@@ -26,10 +26,8 @@ HcclResult HcclRemoteWrite(StreamHandle streamHandle, HcclMemTransport memTransp
     // DEBUG: check if memTransport is Transport* (pimpl_ at offset 0) or Channel* (vtable at offset 0)
     if (memTransport != nullptr) {
         const uint64_t firstWord = *reinterpret_cast<const uint64_t *>(memTransport);
-        const char *typeHint = (firstWord >= 0x100000000000ULL && firstWord <= 0x1000000000000ULL)
-            ? "likely Transport* (pimpl_ = heap addr)" : "likely Channel* (vtable = .rodata addr)";
-        HCCL_WARN("[HCOMM_DBG] HcclRemoteWrite memTransport=%p firstWord=0x%016llx %s",
-            memTransport, firstWord, typeHint);
+        HCCL_WARNING("[HCOMM_DBG] HcclRemoteWrite memTransport=%p firstWord=0x%016llx",
+            memTransport, (unsigned long long)firstWord);
     }
     Stream *stream = reinterpret_cast<Stream*>(streamHandle);
     struct Transport::Buffer localBuf(locBuf->addr, locBuf->len);
