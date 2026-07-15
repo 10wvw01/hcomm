@@ -667,4 +667,4 @@ T1、T2、T3、T4、T5、T6 已在 `tests/` 下实现，并由 `tests/CMakeLists
 ## 评审记录
 
 - PR 2491 首轮意见：方向认可；要求重构章节、补影响分析、补用户/外部依赖契约、明确算法边界和测试映射。
-- 本次修订：按首轮意见逐项处理，详见同目录修改报告 `0001-topology-based-ccl-monitor-review-update-report.md`。
+- 本次修订：按首轮意见逐项处理。
