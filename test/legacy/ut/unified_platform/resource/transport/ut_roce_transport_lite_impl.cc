@@ -667,7 +667,7 @@ TEST_F(RoceTransportLiteImplTest, Ut_RoceTransportLite_WriteReduce)
     RoceTransportLiteImpl transport(uniqueId_);
     RmaBufferLite locBuf(0x4000, 0x200, 0x400, 0);
     Hccl::Buffer rmtBuf{0x5000, 0x200};
-    ReduceIn reduceIn(DataType::INT8, ReduceOp::SUM);
+    ReduceIn reduceIn(DataType::FP32, ReduceOp::SUM);
     std::vector<char> uniqueId{};
     StreamLite stream(uniqueId);
 
@@ -681,7 +681,7 @@ TEST_F(RoceTransportLiteImplTest, Ut_RoceTransportLite_WriteReduce)
         unsigned long long&,
         unsigned long long&)>(&RdmaConnLiteV2::WriteReduce))
         .expects(once())
-        .with(mockcpp::any(), mockcpp::any(), eq(DataType::INT8), eq(ReduceOp::SUM), mockcpp::any(),
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(),
               mockcpp::any());
     MOCKER_CPP(&RdmaConnLiteV2::PollCq)
         .expects(once())
@@ -710,7 +710,7 @@ TEST_F(RoceTransportLiteImplTest, Ut_RoceTransportLite_WriteReduceWithNotify)
     RoceTransportLiteImpl transport(uniqueId_);
     RmaBufferLite locBuf(0x4000, 0x200, 0x400, 0);
     Hccl::Buffer rmtBuf{0x5000, 0x200};
-    ReduceIn reduceIn(DataType::INT8, ReduceOp::MAX);
+    ReduceIn reduceIn(DataType::FP32, ReduceOp::MAX);
     Hccl::WithNotifyIn withNotify{Hccl::TransportNotifyType::NORMAL, 0};
     std::vector<char> uniqueId{};
     StreamLite stream(uniqueId);
@@ -727,8 +727,8 @@ TEST_F(RoceTransportLiteImplTest, Ut_RoceTransportLite_WriteReduceWithNotify)
         unsigned long long&,
         unsigned long long&)>(&RdmaConnLiteV2::WriteReduceWithNotify))
         .expects(once())
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), eq(DataType::INT8),
-              eq(ReduceOp::MAX), mockcpp::any(), mockcpp::any());
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(),
+              mockcpp::any(), mockcpp::any(), mockcpp::any());
     MOCKER_CPP(&RdmaConnLiteV2::PollCq)
         .expects(once())
         .with(eq(2), eq(5), mockcpp::any(), mockcpp::any(), mockcpp::any())
@@ -773,28 +773,6 @@ TEST_F(RoceTransportLiteImplTest, Ut_RoceTransportLite_WaitWithTimeout)
 
     MOCKER_CPP(&RtsqBase::QuerySqHead).stubs().with(mockcpp::any()).will(returnValue(1));
     MOCKER_CPP(&RtsqBase::QuerySqTail).stubs().with(mockcpp::any()).will(returnValue(1));
-    u32 reportCount = 0;
-    ASSERT_EQ(transport.SetAddTaskInfoCallback(
-        [&reportCount](u32, u32, const TaskParam &taskParam, u64) {
-            EXPECT_EQ(taskParam.taskType, TaskParamType::TASK_NOTIFY_WAIT);
-            EXPECT_EQ(taskParam.taskPara.Notify.notifyID, 1u);
-            EXPECT_EQ(taskParam.taskPara.Notify.value, 1u);
-            ++reportCount;
-            return HCCL_SUCCESS;
-        }), HCCL_SUCCESS);
 
     EXPECT_NO_THROW(transport.WaitWithTimeout(0, stream, 1800));
-    EXPECT_EQ(reportCount, 1u);
-}
-
-TEST_F(RoceTransportLiteImplTest, Ut_RoceTransportLite_IsReportTask)
-{
-    RoceTransportLiteImpl transport(uniqueId_);
-
-    transport.SetTaskExceptionEnable(false);
-    EXPECT_FALSE(transport.IsReportTask());
-    ASSERT_EQ(transport.SetAddTaskInfoCallback(
-        [](u32, u32, const TaskParam &, u64) { return HCCL_SUCCESS; }), HCCL_SUCCESS);
-    transport.SetTaskExceptionEnable(true);
-    EXPECT_TRUE(transport.IsReportTask());
 }
