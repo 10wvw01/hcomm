@@ -25,3 +25,16 @@ if(TARGET hcomm)
         ${CMAKE_CURRENT_SOURCE_DIR}
     )
 endif()
+
+if(TARGET ccl_kernel)
+    target_sources(ccl_kernel PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/address_info.cc
+        ${CMAKE_CURRENT_SOURCE_DIR}/control_plane.cc
+        ${CMAKE_CURRENT_SOURCE_DIR}/new_rank_info.cc
+        ${CMAKE_CURRENT_SOURCE_DIR}/rank_level_info.cc
+        ${CMAKE_CURRENT_SOURCE_DIR}/rank_table_info.cc
+    )
+    target_include_directories(ccl_kernel PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+endif()

@@ -511,7 +511,7 @@ TEST_F(MemTransportManagerTest, MemTransportManager_UT_GetUrmaWqsAndCqs)
     comm.rankSize = 4;
     comm.myRank = 0;
     RankGraphBuilder rankGraphBuilder;
-    string topoFilePath{HCOMM_CODE_ROOT_DIR "/test/legacy/ut/framework/topo/new_topo_builder/rank_graph_64_plus_1/topo_4p.json"};
+    string topoFilePath{HCOMM_CODE_ROOT_DIR "/test/legacy/ut/framework/resource_manager/transport/topo_4p.json"};
     unique_ptr<RankGraph> rankGraph = rankGraphBuilder.Build(RANK_TABLE_4P, topoFilePath, 0);
     comm.rankGraph = std::move(rankGraph);
     MemTransportManager          transportManager(comm);
