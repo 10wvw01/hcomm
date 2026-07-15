@@ -19,7 +19,6 @@
 #include "ccu_device_res.h"
 #include "ccu_res_repo.h"
 #include "ccu_drv_handle.h"
-#include "ccu_res_desc.h"
 
 #include "hccl_types.h"
 #include "enum_factory.h"
@@ -29,6 +28,10 @@
 #include "unified_platform/pub_inc/ccu/ccu_dev_mgr.h"
 
 namespace hcomm {
+
+// CcuAllocResHandleByResDescs 仅以 const CcuResDesc* 形式使用，前向声明即可，
+// 避免此处包含 ccu_res_desc.h（其会引入 ccu_dev_mgr_imp.h，造成循环包含）。
+struct CcuResDesc;
 
 using CcuResHandle = void *;
 
