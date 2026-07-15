@@ -276,7 +276,7 @@ HcclResult CcuResAllocator::AllocCountXn(const uint32_t num, ResInfo &resInfo)
     std::vector<ResInfo> resInfos;
     auto ret = resTypeIter->second->Alloc(num, true, resInfos);
     if (ret == HcclResult::HCCL_E_UNAVAIL) {
-        HCCL_WARNING("[CcuResAllocator][%s] failed, count xn resoures are unavailable, ",
+        HCCL_WARNING("[CcuResAllocator][%s] failed, count xn resources are unavailable, ",
             "retry to allocate with normal xn resources, num[%u], devLogicId[%d].",
             __func__, num, devLogicId_);
         ret = Alloc(ResType::XN, num, true, resInfos);

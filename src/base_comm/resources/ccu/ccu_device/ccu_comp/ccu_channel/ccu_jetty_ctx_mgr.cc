@@ -133,23 +133,12 @@ HcclResult ConfigJettyCtxData(const int32_t devLogicId, const uint8_t dieId, con
     auto ret = HccpRaTlvCcuCustomChannel(devLogicId,
         static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[CcuResSpecifications][%s] failed to call ccu driver, "
+        HCCL_ERROR("[CcuJettyCtxMgr][%s] failed to call ccu driver, "
             "devLogicId[%d] devPhyId[%u] dieId[%d] op[%s] ret[%d].", __func__, devLogicId, devPhyId, dieId,
             "SET_JETTY_CTX", ret);
         return ret;
     }
 
-    return HcclResult::HCCL_SUCCESS;
-}
-
-HcclResult CcuJettyCtxMgr::Init()
-{
-    // 获取失败或为0场景，分配将按资源不足操作
-    (void)CcuResSpecifications::GetInstance(devLogicId_).GetJettyNum(dieId_, jettySpecNum_);
-    // 获取地址为0在使用处校验
-    (void)CcuResSpecifications::GetInstance(devLogicId_).GetResourceAddr(dieId_, ccuResBaseVa_);
-    CHK_RET(wqeBBMgr_->Init());
-    CHK_RET(pfeMgr_.Init());
     return HcclResult::HCCL_SUCCESS;
 }
 

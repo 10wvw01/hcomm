@@ -36,22 +36,19 @@ HcclResult CcuWqeBBMgrV2::Alloc(const WqeBBReq& wqeBBReq, ResInfo &wqeBBInfo)
     wqeBBInfo.startId = wqeBBReq.jettyCtxStartId * CCU_V2_FIXED_SQ_SIZE;
     wqeBBInfo.num = CCU_V2_FIXED_SQ_SIZE;
     // 检查是否可用，防止重新分配
-    if (wqeBBReq.jettyCtxStartId > allocatedWqeBBBlocks.size()) { 
+    if (wqeBBReq.jettyCtxStartId >= allocatedWqeBBBlocks.size()) { 
         HCCL_ERROR("[CcuWqeBBMgrV2][%s] failed, jetty ctx start id[%u] is not expected, "
             "more than specNum[%zu].", __func__, wqeBBReq.jettyCtxStartId,  allocatedWqeBBBlocks.size());
         return HcclResult::HCCL_E_INTERNAL;
     }
 
     if (allocatedWqeBBBlocks[wqeBBReq.jettyCtxStartId]) {
-        HCCL_ERROR("[CcuWqeBBMgrV2][%s] failed, the jetty ctx id[%d] has been allocated.",
+        HCCL_ERROR("[CcuWqeBBMgrV2][%s] failed, the jetty ctx id[%u] has been allocated.",
             __func__, wqeBBReq.jettyCtxStartId);
         return HcclResult::HCCL_E_INTERNAL;
     }
 
-    if (!allocatedWqeBBBlocks[wqeBBReq.jettyCtxStartId]) {
-        allocatedWqeBBBlocks[wqeBBReq.jettyCtxStartId] = true;
-    }
-
+    allocatedWqeBBBlocks[wqeBBReq.jettyCtxStartId] = true;
     HCCL_INFO("CcuWqeBBMgrV2::[%s] jettyCtxStartId[%u], wqeBBInfo.startId[%d], wqeBBInfo.num[%u]",
         __func__, wqeBBReq.jettyCtxStartId, wqeBBInfo.startId, wqeBBInfo.num);
     return HcclResult::HCCL_SUCCESS;
@@ -60,7 +57,7 @@ HcclResult CcuWqeBBMgrV2::Alloc(const WqeBBReq& wqeBBReq, ResInfo &wqeBBInfo)
 HcclResult CcuWqeBBMgrV2::Release(const ResInfo &wqeBBInfo)
 {
     auto startId = wqeBBInfo.startId / CCU_V2_FIXED_SQ_SIZE;
-    if (startId > allocatedWqeBBBlocks.size()) {
+    if (startId >= allocatedWqeBBBlocks.size()) {
         HCCL_ERROR("[CcuWqeBBMgrV2][%s] failed, jetty ctx start id[%u] is not expected, "
             "more than specNum[%zu] .",  __func__, startId,  allocatedWqeBBBlocks.size());
         return HcclResult::HCCL_E_INTERNAL;

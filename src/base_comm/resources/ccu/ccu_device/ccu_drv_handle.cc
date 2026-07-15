@@ -37,7 +37,7 @@ inline bool CheckCcuOpenSourceEnable()
 {
     // A6 不支持legacy ccu mc2，可以完全切换至开源流程
     auto devType = DevType::DEV_TYPE_COUNT;
-    CHK_RET(hrtGetDeviceType(devType));
+    (void)hrtGetDeviceType(devType);
     return devType == DevType::DEV_TYPE_960;
 }
 
