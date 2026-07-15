@@ -56,6 +56,7 @@ struct HcclAicpuOpLite {
 struct HcclDeviceEnvConfigLite {
     u32  hcclExecTimeout{1080};
     bool taskExceptionEnable{true};
+    u64  debugConfig{0};
 };
 
 struct BatchSendRecvDataDes {
