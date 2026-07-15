@@ -114,8 +114,9 @@ HcclResult GetHcclBufferWithClearFlag(HcclComm comm, void **buffer, uint64_t *si
     CommMems* commMem = myRank->GetCommMems();
     CHK_PTR_NULL(commMem);
     CHK_RET(commMem->GetHcclBuffer(*buffer, *size));
-    CHK_RET(commMem->HcclBufferMemset(*buffer, *size, clearFlag));
 
+    // 整个 HcclBuffer 清零，destMax 与 count 均为 buffer 容量
+    CHK_RET(commMem->HcclBufferMemset(*buffer, *size, *size, clearFlag));
     return HCCL_SUCCESS;
 }
 

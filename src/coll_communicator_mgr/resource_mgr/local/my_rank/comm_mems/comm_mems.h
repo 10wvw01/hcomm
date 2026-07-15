@@ -55,7 +55,8 @@ public:
 
     HcclResult GetHcclBuffer(void *&addr, uint64_t &len);
 
-    HcclResult HcclBufferMemset(void *&addr, uint64_t &len, bool clearFlag) const;
+    // destMax 为 buffer 最大容量，count 为实际清零字节数，二者分开传参以显式区分安全函数边界
+    HcclResult HcclBufferMemset(void *&addr, uint64_t &destMax, uint64_t &count, bool clearFlag) const;
 
     HcclResult Init(HcclMem cclBuffer);
 
