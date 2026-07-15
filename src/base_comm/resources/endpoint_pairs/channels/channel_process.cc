@@ -10,6 +10,7 @@
 
 #include "channel_process.h"
 #include <cstdint>
+#include <map>
 #include <memory>
 #include <vector>
 #include "exception_handler.h"
@@ -206,7 +207,7 @@ HcclResult ChannelProcess::ChannelGetStatus(const ChannelHandle *channelList, ui
 }
 
 HcclResult ChannelProcess::GetChannelsInfo(const ChannelHandle *channelList, uint32_t listNum,
-    CommEngine &engine, std::vector<HcommChannelDesc> &channelDescs,
+    std::vector<CommEngine> &engines, std::vector<HcommChannelDesc> &channelDescs,
     std::vector<ChannelStatus> &statusList)
 {
     CHK_PTR_NULL(channelList);
@@ -214,14 +215,11 @@ HcclResult ChannelProcess::GetChannelsInfo(const ChannelHandle *channelList, uin
 
     channelDescs.resize(listNum);
     statusList.resize(listNum);
-    bool engineSet = false;
+    engines.resize(listNum);
     for (uint32_t i = 0; i < listNum; ++i) {
         HcclResult ret = WithChannelByHandleLocked(channelList[i],
-            [i, &engine, &channelDescs, &statusList, &engineSet](Channel &channel) -> HcclResult {
-                if (!engineSet) {
-                    engine = channel.GetEngine();
-                    engineSet = true;
-                }
+            [i, &engines, &channelDescs, &statusList](Channel &channel) -> HcclResult {
+                engines[i] = channel.GetEngine();
                 channelDescs[i] = channel.GetChannelDesc();
                 statusList[i] = channel.GetStatus();
                 return HcclResult::HCCL_SUCCESS;
@@ -235,6 +233,79 @@ HcclResult ChannelProcess::GetChannelsInfo(const ChannelHandle *channelList, uin
         }
     }
     HCCL_DEBUG("[%s] SUCCESS.", __func__);
+    return HCCL_SUCCESS;
+}
+
+void ConvertToLinkStatus(const std::vector<ChannelStatus> &internalStatus,
+    std::vector<int32_t> &linkStatusList)
+{
+    for (size_t i = 0; i < internalStatus.size(); i++) {
+        switch (internalStatus[i]) {
+            case ChannelStatus::FAILED:
+                linkStatusList[i] = HCOMM_CHANNEL_STATUS_FAILED;
+                break;
+            case ChannelStatus::SOCKET_TIMEOUT:
+                linkStatusList[i] = HCOMM_CHANNEL_STATUS_TIMEOUT;
+                break;
+            case ChannelStatus::READY:
+                linkStatusList[i] = HCOMM_CHANNEL_STATUS_READY;
+                break;
+            default:
+                linkStatusList[i] = HCOMM_CHANNEL_STATUS_CONNECTING;
+                break;
+        }
+    }
+}
+
+void CopyLinkStatusToOutput(const std::vector<int32_t> &linkStatusList,
+    int32_t *statusList, uint32_t listNum)
+{
+    for (uint32_t i = 0; i < listNum; i++) {
+        statusList[i] = linkStatusList[i];
+    }
+}
+
+HcclResult ChannelProcess::HandleStatusByEngine(const ChannelHandle *channelList, uint32_t listNum,
+    const std::vector<CommEngine> &engines, const std::vector<HcommChannelDesc> &channelDescFinals,
+    const std::vector<ChannelStatus> &internalStatus, int32_t *statusList)
+{
+    std::vector<int32_t> linkStatusList(listNum);
+    ConvertToLinkStatus(internalStatus, linkStatusList);
+
+    std::map<CommEngine, std::vector<uint32_t>> groups;
+    for (uint32_t i = 0; i < listNum; i++) {
+        groups[engines[i]].push_back(i);
+    }
+
+    for (auto &entry : groups) {
+        CommEngine engine = entry.first;
+        const std::vector<uint32_t> &indices = entry.second;
+        uint32_t subNum = static_cast<uint32_t>(indices.size());
+        std::vector<ChannelHandle> subChannels(subNum);
+        std::vector<HcommChannelDesc> subDescs(subNum);
+        std::vector<int32_t> subLinkStatus(subNum);
+        for (uint32_t j = 0; j < subNum; j++) {
+            subChannels[j] = channelList[indices[j]];
+            subDescs[j] = channelDescFinals[indices[j]];
+            subLinkStatus[j] = linkStatusList[indices[j]];
+        }
+
+        std::vector<int32_t> subStatus(subNum);
+        if (engine == COMM_ENGINE_AICPU || engine == COMM_ENGINE_AICPU_TS) {
+            CHK_RET(AicpuTsChannelHelper::HandleStatus(
+                subChannels.data(), subNum, engine, subDescs.data(), subLinkStatus, subStatus.data()));
+        } else if (engine == COMM_ENGINE_AIV) {
+            CHK_RET(AivChannelHelper::HandleStatus(
+                subChannels.data(), subNum, subDescs.data(), subLinkStatus, subStatus.data()));
+        } else {
+            CopyLinkStatusToOutput(subLinkStatus, subStatus.data(), subNum);
+        }
+
+        for (uint32_t j = 0; j < subNum; j++) {
+            statusList[indices[j]] = subStatus[j];
+        }
+    }
+
     return HCCL_SUCCESS;
 }
 

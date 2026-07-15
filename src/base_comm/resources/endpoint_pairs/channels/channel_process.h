@@ -55,8 +55,11 @@ public:
         HcommChannelDesc *channelDescs, uint32_t channelNum, ChannelHandle *outHandles);
     static HcclResult ChannelUpdateMemInfo(HcommMemHandle *memHandles, uint32_t memHandleNum, ChannelHandle channelHandle);
     static HcclResult GetChannelsInfo(const ChannelHandle *channelList, uint32_t listNum,
-        CommEngine &engine, std::vector<HcommChannelDesc> &channelDescs,
+        std::vector<CommEngine> &engines, std::vector<HcommChannelDesc> &channelDescs,
         std::vector<ChannelStatus> &statusList);
+    static HcclResult HandleStatusByEngine(const ChannelHandle *channelList, uint32_t listNum,
+        const std::vector<CommEngine> &engines, const std::vector<HcommChannelDesc> &channelDescFinals,
+        const std::vector<ChannelStatus> &internalStatus, int32_t *statusList);
     static HcclResult PrepareUserChannels(ChannelHandle* targetChannels, ChannelHandle* userChannels,
         HcommChannelDesc *channelDescs, uint32_t channelNum, CommEngine engine);
     static HcclResult ChannelGetStatus(const ChannelHandle *channelList, uint32_t listNum, int32_t *statusList);
