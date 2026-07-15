@@ -165,6 +165,34 @@ HcclResult EndpointPair::GetConnectedSocket(const uint32_t myRank, const uint32_
         devicePhyId, remoteDevicePhyId, true);
 }
 
+HcclResult EndpointPair::GetConnectedSocketDeferred(const uint32_t myRank, const uint32_t rmtRank,
+    const std::string &socketTag, u32 reuseIdx, const uint32_t listenPort,
+    Hccl::Socket*& socket, uint32_t devicePhyId, uint32_t remoteDevicePhyId)
+{
+    return GetSocketInternalDeferred(myRank, rmtRank, socketTag, reuseIdx, listenPort, socket,
+        devicePhyId, remoteDevicePhyId);
+}
+
+HcclResult EndpointPair::GetSocketInternalDeferred(const uint32_t myRank, const uint32_t rmtRank,
+    const std::string &socketTag, u32 reuseIdx, const uint32_t listenPort,
+    Hccl::Socket*& socket, uint32_t devicePhyId, uint32_t remoteDevicePhyId)
+{
+    Hccl::LinkData linkData = BuildDefaultLinkData();
+    bool isHost = false;
+    CHK_RET(HandleHostSocketOrBuildLinkData(myRank, rmtRank, socketTag, reuseIdx, listenPort, socket,
+        devicePhyId, remoteDevicePhyId, linkData, isHost));
+    if (isHost) {
+        return HCCL_SUCCESS;
+    }
+    EXCEPTION_HANDLE_BEGIN
+    CHK_RET(EnsureSocketMgrCompat(myRank, socketTag));
+    Hccl::SocketConfig socketConfig = BuildSocketConfig(linkData, socketTag);
+    socketMgrCompat_->ConnectSocketsDeferred(socketConfig);
+    socket = socketMgrCompat_->GetConnectedSocket(socketConfig);
+    EXCEPTION_HANDLE_END
+    return HCCL_SUCCESS;
+}
+
 HcclResult EndpointPair::GetSocket(const uint32_t myRank, const uint32_t rmtRank,
     const std::string &socketTag, u32 reuseIdx, const uint32_t listenPort, Hccl::Socket*& socket, uint32_t devicePhyId, uint32_t remoteDevicePhyId)
 {

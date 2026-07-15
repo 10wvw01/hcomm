@@ -193,3 +193,44 @@ TEST_F(SocketManagerTest, test_CheckServerPortListening_When_Port_Inconsistent_E
     bool isListen = socketMgr.CheckServerPortListening(link.GetLocalPort(), 60002);
     EXPECT_FALSE(isListen);
 }
+
+TEST_F(SocketManagerTest, CreateSocketObject_NoConnectAsync) {
+    SocketManager socketMgr(localRank, devicePhyId, devicePhyId, "tmp");
+    LinkData link(PortDeploymentType::DEV_NET, LinkProtocol::UB_CTP, 1, 0,
+                  GetAnIpAddress(1), GetAnIpAddress(0));
+    Hccl::SocketConfig socketConfig(link.GetRemoteRankId(), link, "test");
+
+    Socket *socket = socketMgr.CreateSocketObject(socketConfig);
+
+    ASSERT_NE(socket, nullptr);
+    EXPECT_EQ(socket->socketStatus, SocketStatus::INIT);
+}
+
+TEST_F(SocketManagerTest, CreateSocketObject_RetainsReuseCheck) {
+    SocketManager socketMgr(localRank, devicePhyId, devicePhyId, "tmp");
+    LinkData link(PortDeploymentType::DEV_NET, LinkProtocol::UB_CTP, 1, 0,
+                  GetAnIpAddress(1), GetAnIpAddress(0));
+    Hccl::SocketConfig socketConfig(link.GetRemoteRankId(), link, "test");
+
+    auto existingSocket = std::make_shared<Socket>(hccpSocketHandle, GetAnIpAddress(1), listenPort,
+        GetAnIpAddress(0), "test", SocketRole::CLIENT, NicType::DEVICE_NIC_TYPE);
+    socketMgr.connectedSocketMap[socketConfig] = existingSocket;
+    size_t mapSizeBefore = socketMgr.connectedSocketMap.size();
+
+    Socket *result = socketMgr.CreateSocketObject(socketConfig);
+
+    EXPECT_EQ(result, existingSocket.get());
+    EXPECT_EQ(socketMgr.connectedSocketMap.size(), mapSizeBefore);
+}
+
+TEST_F(SocketManagerTest, CreateConnectedSocket_StillCallsConnectAsync) {
+    SocketManager socketMgr(localRank, devicePhyId, devicePhyId, "tmp");
+    LinkData link(PortDeploymentType::DEV_NET, LinkProtocol::UB_CTP, 1, 0,
+                  GetAnIpAddress(1), GetAnIpAddress(0));
+    Hccl::SocketConfig socketConfig(link.GetRemoteRankId(), link, "test");
+
+    Socket *socket = socketMgr.CreateConnectedSocket(socketConfig);
+
+    ASSERT_NE(socket, nullptr);
+    EXPECT_EQ(socket->socketStatus, SocketStatus::CONNECT_STARTING);
+}

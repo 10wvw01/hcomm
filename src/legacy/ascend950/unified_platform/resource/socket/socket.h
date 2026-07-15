@@ -23,6 +23,8 @@ MAKE_ENUM(SocketStatus, INIT, LISTEN_STARTING, LISTENING, CONNECT_STARTING, CONN
 MAKE_ENUM(NicType, DEVICE_NIC_TYPE, HOST_NIC_TYPE, DEVICE_VNIC_TYPE)
 
 using FdHandle = void *;
+class BatchConnectContext;
+
 class Socket {
 public:
     Socket(SocketHandle socketHandle, IpAddress localIp, u32 listenPort, IpAddress remoteIp, const std::string &tag,
@@ -68,6 +70,11 @@ public:
 
     void ListenAsync();
     void ConnectAsync();
+    void SetBatchCtx(std::shared_ptr<BatchConnectContext> ctx)
+    {
+        batchCtx_ = ctx;
+        socketStatus = SocketStatus::CONNECT_STARTING;
+    }
     void SendAsync(const u8 *sendBuf, u32 size);
     void RecvAsync(u8 *recvBuf, u32 size);
 
@@ -89,6 +96,16 @@ public:
     u32 GetListenPort() const
     {
         return listenPort;
+    }
+
+    SocketHandle GetSocketHandle() const
+    {
+        return socketHandle;
+    }
+
+    const std::string& GetTag() const
+    {
+        return tag;
     }
 
     string Describe()
@@ -116,6 +133,7 @@ private:
     std::chrono::steady_clock::time_point lastLogTime{}; // 抑制日志刷屏时间戳，刷新时可置空
 
     RequestHandle reqHandle{0};
+    std::shared_ptr<BatchConnectContext> batchCtx_;
 
     void *sendDataBuff{nullptr};         // 发送缓冲区的起始地址，需要调用方保证内存生命周期
     unsigned long long sendSize{0};      // 调用Send接口入参，返回接口调用后实际发送的数据量

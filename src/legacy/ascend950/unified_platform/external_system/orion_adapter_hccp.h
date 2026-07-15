@@ -11,6 +11,7 @@
 #ifndef HCCLV2_ADAPTER_HCCP_H
 #define HCCLV2_ADAPTER_HCCP_H
 #include <vector>
+#include <memory>
 #include <unordered_set>
 #include "hccp_common.h"
 #include "ip_address.h"
@@ -588,6 +589,9 @@ MAKE_ENUM(ReqHandleResult, COMPLETED, NOT_COMPLETED, SOCK_E_AGAIN, INVALID_PARA)
 ReqHandleResult HrtRaGetAsyncReqResult(RequestHandle &reqHandle);
 
 RequestHandle RaSocketConnectOneAsync(RaSocketConnectParam &in);
+
+class BatchConnectContext;
+std::shared_ptr<BatchConnectContext> HrtRaSocketBatchConnectAsync(struct SocketConnectInfoT conn[], u32 num);
 RequestHandle RaSocketCloseOneAsync(RaSocketCloseParam &in);
 RequestHandle RaSocketListenOneStartAsync(SocketListenInfoT* listenInfo);
 RequestHandle RaSocketListenOneStopAsync(RaSocketListenParam &in);

@@ -13,6 +13,7 @@
 #include "sal.h"
 #include "socket_exception.h"
 #include "network_api_exception.h"
+#include "batch_connect_context.h"
 
 namespace Hccl {
 
@@ -188,6 +189,15 @@ inline void HandleSocketEAgain(RequestHandle lastReqHandle, std::chrono::steady_
 
 bool Socket::CheckStartRequestResult()
 {
+    if (batchCtx_ != nullptr) {
+        ReqHandleResult r = batchCtx_->Poll();
+        if (r == ReqHandleResult::NOT_COMPLETED) {
+            return false;
+        }
+        batchCtx_.reset();
+        return true;
+    }
+
     if (reqHandle == 0) {
         return true;
     }

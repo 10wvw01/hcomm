@@ -65,6 +65,14 @@ void SocketManager::ConnectSockets(const SocketConfig &socketConfig)
     }
 }
 
+void SocketManager::ConnectSocketsDeferred(const SocketConfig &socketConfig)
+{
+    if (GetConnectedSocket(socketConfig) == nullptr) {
+        AddWhiteList(socketConfig);
+        CreateSocketObject(socketConfig);
+    }
+}
+
 void SocketManager::BatchCreateSockets(const vector<LinkData> &links)
 {
     vector<LinkData> pendingLinks;
@@ -315,14 +323,14 @@ bool SocketManager::ServerDeInit(PortData &localPort) const
     return true;
 }
 
-Socket *SocketManager::CreateConnectedSocket(const SocketConfig &socketConfig)
+Socket *SocketManager::CreateSocketObject(const SocketConfig &socketConfig)
 {
     auto res = GetConnectedSocket(socketConfig);
     if (res != nullptr) {
         return res;
     }
 
-    HCCL_INFO("[SocketManager::%s] Create connected socket for tag %s.", __func__, socketConfig.tag.c_str());
+    HCCL_INFO("[SocketManager::%s] Create socket object for tag %s.", __func__, socketConfig.tag.c_str());
 
     const PortData &localPort = socketConfig.link.GetLocalPort();
     const PortData &remotePort = socketConfig.link.GetRemotePort();
@@ -349,10 +357,24 @@ Socket *SocketManager::CreateConnectedSocket(const SocketConfig &socketConfig)
             : NicType::DEVICE_NIC_TYPE;
     auto tmpSocket = socketProducer(localIpAddress, remoteIpAddress, serverListenPort, socketHandle, hccpSocketTag,
                                     socketRole, nicType);
-    HCCL_INFO("[SocketManager::%s] Connect async the remote %s port %u.", __func__, remotePort.Describe().c_str(), serverListenPort);
-    tmpSocket->ConnectAsync();
     connectedSocketMap[socketConfig] = std::move(tmpSocket);
     return connectedSocketMap[socketConfig].get();
+}
+
+Socket *SocketManager::CreateConnectedSocket(const SocketConfig &socketConfig)
+{
+    auto res = GetConnectedSocket(socketConfig);
+    if (res != nullptr) {
+        return res;
+    }
+
+    Socket *socket = CreateSocketObject(socketConfig);
+    if (socket != nullptr) {
+        HCCL_INFO("[SocketManager::%s] Connect async the remote %s port %u.", __func__,
+                  socketConfig.link.GetRemotePort().Describe().c_str(), socket->GetListenPort());
+        socket->ConnectAsync();
+    }
+    return socket;
 }
 
 Socket *SocketManager::GetConnectedSocket(const SocketConfig &socketConfig) const

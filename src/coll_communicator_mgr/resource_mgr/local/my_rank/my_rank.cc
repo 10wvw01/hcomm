@@ -23,6 +23,9 @@
 #include "dlprof_function.h"
 #include "config_log.h"
 #include "comm_engine_utils.h"
+#include "batch_connect_context.h"
+#include <cstdlib>
+#include <cstring>
 
 using namespace hcomm;
 
@@ -363,10 +366,26 @@ HcclResult MyRank::BatchServerInitForChannels(const HcclChannelDesc* channelDesc
     return HCCL_SUCCESS;
 }
 
+bool MyRank::EnvBatchConnectEnable()
+{
+    const char* val = getenv("HCCL_BATCH_CONNECT_ENABLE");
+    if (val == nullptr) {
+        return false;
+    }
+    return (strcmp(val, "1") == 0) || (strcmp(val, "true") == 0) || (strcmp(val, "TRUE") == 0);
+}
+
+// 与 ra.h MAX_SOCKET_NUM 一致，batch 分片上限
+constexpr u32 kMaxSocketNum = 16;
+
 HcclResult MyRank::BatchGetSocketsForChannels(const HcclChannelDesc* channelDescs, uint32_t channelNum,
     const std::string &socketTag, std::vector<HcommChannelDesc> &hcommDescs,
     ReuseSocketIdxMap &reuseSocketIdxMap)
 {
+    bool batchEnabled = EnvBatchConnectEnable();
+    std::vector<SocketConnectInfoT> clientConns;
+    std::vector<Hccl::Socket*> clientSockets;
+
     for (uint32_t i = 0; i < channelNum; ++i) {
         hcomm::EndpointPair* endpointPair = nullptr;
         RankPair* rankPair = nullptr;
@@ -386,7 +405,15 @@ HcclResult MyRank::BatchGetSocketsForChannels(const HcclChannelDesc* channelDesc
         HCCL_INFO("[MyRank][BatchCreateSockets] rankId_[%u] devicePhyId[%u]", remoteRank, remoteDevicePhyId);
         Hccl::Socket* socket = nullptr;
         const std::string socketTagAddProto = AddProtocolToSocketTag(socketTag, &channelDescs[i]);
-        auto ret = endpointPair->GetConnectedSocket(rankId_, remoteRank, socketTagAddProto, reuseIdx, listenPort, socket, devicePhyId, remoteDevicePhyId);
+        // env 开→deferred（建对象不 connect）；关→原 per-channel
+        HcclResult ret;
+        if (batchEnabled) {
+            ret = endpointPair->GetConnectedSocketDeferred(rankId_, remoteRank, socketTagAddProto, reuseIdx,
+                listenPort, socket, devicePhyId, remoteDevicePhyId);
+        } else {
+            ret = endpointPair->GetConnectedSocket(rankId_, remoteRank, socketTagAddProto, reuseIdx,
+                listenPort, socket, devicePhyId, remoteDevicePhyId);
+        }
         CHK_PRT_RET(ret != HCCL_SUCCESS,
             HCCL_ERROR("[%s] failed to get socket, channelIndex[%u], remoteRank[%u], protocol[%d], reuseIdx[%u], tag[%s]",
                 __func__, i, remoteRank, channelDescs[i].localEndpoint.protocol, reuseIdx, socketTagAddProto.c_str()),
@@ -395,10 +422,50 @@ HcclResult MyRank::BatchGetSocketsForChannels(const HcclChannelDesc* channelDesc
 
         hcommDescs[i].socket = reinterpret_cast<HcommSocket>(socket);
 
+        // batch 路径：收集 CLIENT 的 SocketConnectInfoT（role 基于 Socket，rank 比较，非 hcommDescs.role）
+        if (batchEnabled && socket->GetRole() == Hccl::SocketRole::CLIENT) {
+            SocketConnectInfoT connInfo{};
+            connInfo.socketHandle = socket->GetSocketHandle();
+            Hccl::IpAddress remoteIp = socket->GetRemoteIp();
+            if (remoteIp.GetFamily() == AF_INET) {
+                connInfo.remoteIp.addr = remoteIp.GetBinaryAddress().addr;
+            } else {
+                connInfo.remoteIp.addr6 = remoteIp.GetBinaryAddress().addr6;
+            }
+            connInfo.port = socket->GetListenPort();
+            CHK_SAFETY_FUNC_RET(strcpy_s(connInfo.tag, SOCK_CONN_TAG_SIZE, socket->GetTag().c_str()));
+            clientConns.push_back(connInfo);
+            clientSockets.push_back(socket);
+        }
+
         HCCL_INFO("[%s][%u/%u] socket created successfully, remoteRank[%u], socket[%p] reuseIdx[%u]",
             __func__, i + 1, channelNum, remoteRank, socket, reuseIdx);
         reuseIdx++;
     }
+
+    // PhaseB：仅 batch 路径且有 CLIENT 时
+    if (batchEnabled && !clientConns.empty()) {
+        if (clientConns.size() == 1) {
+            // M≤1 回退：单 CLIENT 走原 per-channel ConnectAsync，不绑 batchCtx
+            clientSockets[0]->ConnectAsync();
+        } else {
+            // M>1：按 MAX_SOCKET_NUM 分片，每片一个 batchCtx（强制项③）
+            for (u32 off = 0; off < clientConns.size(); off += kMaxSocketNum) {
+                u32 chunkM = static_cast<u32>(clientConns.size()) - off;
+                if (chunkM > kMaxSocketNum) {
+                    chunkM = kMaxSocketNum;
+                }
+                // HrtRaSocketBatchConnectAsync 抛异常 → 不捕获硬传播 fail-all（强制项⑥）
+                std::shared_ptr<Hccl::BatchConnectContext> batchCtx =
+                    Hccl::HrtRaSocketBatchConnectAsync(clientConns.data() + off, chunkM);
+                // 绑定共享 reqHandle（强制项⑧）
+                for (u32 k = 0; k < chunkM; k++) {
+                    clientSockets[off + k]->SetBatchCtx(batchCtx);
+                }
+            }
+        }
+    }
+
     return HCCL_SUCCESS;
 }
 

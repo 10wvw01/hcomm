@@ -86,6 +86,8 @@ private:
     HcclResult CheckChannelParam(CommEngine engine, const HcclChannelDesc* channelDesc, uint32_t channelNum);
     HcclResult QueryListenPort(uint32_t localRank, uint32_t remoteRank, const EndpointDesc &localEndpointDesc, 
         const EndpointDesc &remoteEndpointDesc, uint32_t &listenPort, HcommChannelDesc &hcommDesc);
+    // 读取 env 开关 HCCL_BATCH_CONNECT_ENABLE（默认关）：关→原 per-channel 路径；开→batch 路径
+    static bool EnvBatchConnectEnable();
     HcclResult GetLocalTlsStatus(Hccl::TlsStatus &tlsStatus) const;
 
     HcclResult TryInitCcuInstance();

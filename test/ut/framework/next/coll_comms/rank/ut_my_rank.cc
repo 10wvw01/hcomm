@@ -12,11 +12,14 @@
 #include "ccu_device_res.h"
 #include "config/env_config.h"
 #include "env_config/env_config.h"
+#include "endpoint_pair.h"
 #define private public
 #include "my_rank.h"
 #undef private
 #include "hccl_comm_pub.h"
 #include "llt_hccl_stub_rank_graph.h"
+#include "batch_connect_context.h"
+#include "network_api_exception.h"
 
 using namespace hccl;
 
@@ -740,4 +743,302 @@ TEST_F(MyRankTest, Ut_EnvAlgoConfig_When_NoExpansionModeEnv_Expect_DefaultAicpuT
     Hccl::EnvAlgoConfig algoConfig;
     algoConfig.Parse();
     EXPECT_EQ(algoConfig.GetHcclAccelerator(), Hccl::HcclAccelerator::AICPU_TS);
+}
+
+// ============ BatchGetSocketsForChannels 两阶段 + env 开关 测试 ============
+
+// env 开关 HCCL_BATCH_CONNECT_ENABLE 默认关
+TEST_F(MyRankTest, EnvBatchConnectEnable_DefaultOff)
+{
+    unsetenv("HCCL_BATCH_CONNECT_ENABLE");
+    EXPECT_FALSE(MyRank::EnvBatchConnectEnable());
+}
+
+// env 开关 HCCL_BATCH_CONNECT_ENABLE 置 1 时开
+TEST_F(MyRankTest, EnvBatchConnectEnable_SetOn)
+{
+    setenv("HCCL_BATCH_CONNECT_ENABLE", "1", 1);
+    EXPECT_TRUE(MyRank::EnvBatchConnectEnable());
+    unsetenv("HCCL_BATCH_CONNECT_ENABLE");
+}
+
+// env 关：走原 per-channel GetConnectedSocket 路径，不调 batch wrapper
+TEST_F(MyRankTest, BatchGetSockets_SwitchOff_PerChannelPath)
+{
+    unsetenv("HCCL_BATCH_CONNECT_ENABLE");
+    uint32_t devPort = 60001;
+    MOCKER_CPP(&Hccl::IRankGraph::GetDevicePort).stubs().with(mockcpp::any(), outBoundP(&devPort)).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&Hccl::IRankGraph::GetDeviceId).stubs().with(mockcpp::any()).will(returnValue(static_cast<int>(HCCL_SUCCESS)));
+    MockerFuncs();
+    // batch wrapper 必须不被调
+    MOCKER(Hccl::HrtRaSocketBatchConnectAsync).expects(never());
+    MOCKER_CPP(&hcomm::EndpointPair::GetConnectedSocketDeferred).expects(never());
+
+    aclrtBinHandle binHandle;
+    CommConfig config;
+    ManagerCallbacks callbacks;
+    void* rankGraphPtr = (void*)0x114514;
+    std::shared_ptr<RankGraph> rankGraph = std::make_shared<RankGraphV2>(rankGraphPtr);
+    MyRank myRank(binHandle, 0, config, callbacks, rankGraph.get(), rankIpPortMap);
+
+    HcclMem cclBuffer;
+    CreateCclBuffer(cclBuffer);
+    ASSERT_EQ(myRank.Init(cclBuffer, 2, 2), HCCL_SUCCESS);
+
+    HcclChannelDesc channelDesc[2];
+    EndpointDesc localEp;
+    CreateEndpointDesc(localEp, COMM_PROTOCOL_UB_MEM, "1.0.0.0");
+    EndpointDesc rmtEp;
+    CreateEndpointDesc(rmtEp, COMM_PROTOCOL_UB_MEM, "2.0.0.0");
+    for (int i = 0; i < 2; ++i) {
+        channelDesc[i].channelProtocol = COMM_PROTOCOL_UB_MEM;
+        channelDesc[i].remoteRank = 1;
+        channelDesc[i].notifyNum = 2;
+        channelDesc[i].localEndpoint = localEp;
+        channelDesc[i].remoteEndpoint = rmtEp;
+    }
+
+    std::vector<HcommChannelDesc> hcommDesc(2);
+    for (u32 i = 0; i < 2; ++i) {
+        hcommDesc[i] = MyRankUtils::ChannelDescHccl2Hcomm(channelDesc[i], myRank.config_);
+    }
+    EXPECT_EQ(myRank.BatchCreateSockets(channelDesc, 2, "test", hcommDesc), HCCL_SUCCESS);
+}
+
+// env 开 + 多 CLIENT：batch 路径，HrtRaSocketBatchConnectAsync 调 1 次（M≤16）、num=M；
+// M 个 CLIENT Socket 的 batchCtx 非空、status=CONNECT_STARTING
+TEST_F(MyRankTest, BatchGetSockets_MultiClient_OneBatchHDC)
+{
+    setenv("HCCL_BATCH_CONNECT_ENABLE", "1", 1);
+    uint32_t devPort = 60001;
+    MOCKER_CPP(&Hccl::IRankGraph::GetDevicePort).stubs().with(mockcpp::any(), outBoundP(&devPort)).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&Hccl::IRankGraph::GetDeviceId).stubs().with(mockcpp::any()).will(returnValue(static_cast<int>(HCCL_SUCCESS)));
+    MOCKER_CPP(&hccl::CommMems::GetTagMemoryHandles).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&hcomm::EndpointMgr::RegisterMemory).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HcommCcuInsCreate).stubs().with(mockcpp::any()).will(returnValue(CcuResult::CCU_SUCCESS));
+    MOCKER_CPP(&hccl::MyRank::TryInitCcuInstance).stubs().will(returnValue(HCCL_SUCCESS));
+
+    // 真实 CLIENT Socket（所有 channel 共享，role=CLIENT → 进 batch）
+    Hccl::IpAddress localIp("1.0.0.0");
+    Hccl::IpAddress remoteIp("2.0.0.0");
+    Hccl::Socket* clientSocket = new Hccl::Socket(nullptr, localIp, 16666u, remoteIp, "test",
+        Hccl::SocketRole::CLIENT, Hccl::NicType::DEVICE_NIC_TYPE);
+    MOCKER_CPP(&Hccl::SocketManager::GetConnectedSocket).stubs().with(mockcpp::any()).will(returnValue(clientSocket));
+
+    // mock batch wrapper：M=3 → 调 1 次，num=3
+    auto fakeCtx = std::make_shared<Hccl::BatchConnectContext>(static_cast<Hccl::RequestHandle>(0x1234));
+    MOCKER(Hccl::HrtRaSocketBatchConnectAsync).expects(once())
+        .with(mockcpp::any(), mockcpp::eq(static_cast<u32>(3))).will(returnValue(fakeCtx));
+
+    aclrtBinHandle binHandle;
+    CommConfig config;
+    ManagerCallbacks callbacks;
+    void* rankGraphPtr = (void*)0x114514;
+    std::shared_ptr<RankGraph> rankGraph = std::make_shared<RankGraphV2>(rankGraphPtr);
+    MyRank myRank(binHandle, 0, config, callbacks, rankGraph.get(), rankIpPortMap);
+
+    HcclMem cclBuffer;
+    CreateCclBuffer(cclBuffer);
+    ASSERT_EQ(myRank.Init(cclBuffer, 2, 2), HCCL_SUCCESS);
+
+    HcclChannelDesc channelDesc[3];
+    EndpointDesc localEp;
+    CreateEndpointDesc(localEp, COMM_PROTOCOL_UB_MEM, "1.0.0.0");
+    EndpointDesc rmtEp;
+    CreateEndpointDesc(rmtEp, COMM_PROTOCOL_UB_MEM, "2.0.0.0");
+    for (int i = 0; i < 2; ++i) {
+        channelDesc[i].channelProtocol = COMM_PROTOCOL_UB_MEM;
+        channelDesc[i].remoteRank = 1;
+        channelDesc[i].notifyNum = 2;
+        channelDesc[i].localEndpoint = localEp;
+        channelDesc[i].remoteEndpoint = rmtEp;
+    }
+    channelDesc[2].channelProtocol = COMM_PROTOCOL_UB_MEM;
+    channelDesc[2].remoteRank = 2;
+    channelDesc[2].notifyNum = 2;
+    channelDesc[2].localEndpoint = localEp;
+    channelDesc[2].remoteEndpoint = rmtEp;
+
+    std::vector<HcommChannelDesc> hcommDesc(3);
+    for (u32 i = 0; i < 3; ++i) {
+        hcommDesc[i] = MyRankUtils::ChannelDescHccl2Hcomm(channelDesc[i], myRank.config_);
+    }
+    EXPECT_EQ(myRank.BatchCreateSockets(channelDesc, 3, "test", hcommDesc), HCCL_SUCCESS);
+
+    // 强制项⑧：SetBatchCtx 绑定原子，置 CONNECT_STARTING、batchCtx_ 非空
+    EXPECT_EQ(clientSocket->socketStatus, Hccl::SocketStatus::CONNECT_STARTING);
+    EXPECT_NE(clientSocket->batchCtx_, nullptr);
+
+    delete clientSocket;
+    unsetenv("HCCL_BATCH_CONNECT_ENABLE");
+}
+
+// M>16：按 MAX_SOCKET_NUM=16 分片（强制项③），M=20 → 调 2 次（16+4）
+TEST_F(MyRankTest, BatchGetSockets_Over16_Chunks)
+{
+    setenv("HCCL_BATCH_CONNECT_ENABLE", "1", 1);
+    uint32_t devPort = 60001;
+    MOCKER_CPP(&Hccl::IRankGraph::GetDevicePort).stubs().with(mockcpp::any(), outBoundP(&devPort)).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&Hccl::IRankGraph::GetDeviceId).stubs().with(mockcpp::any()).will(returnValue(static_cast<int>(HCCL_SUCCESS)));
+    MOCKER_CPP(&hccl::CommMems::GetTagMemoryHandles).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&hcomm::EndpointMgr::RegisterMemory).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HcommCcuInsCreate).stubs().with(mockcpp::any()).will(returnValue(CcuResult::CCU_SUCCESS));
+    MOCKER_CPP(&hccl::MyRank::TryInitCcuInstance).stubs().will(returnValue(HCCL_SUCCESS));
+
+    Hccl::IpAddress localIp("1.0.0.0");
+    Hccl::IpAddress remoteIp("2.0.0.0");
+    Hccl::Socket* clientSocket = new Hccl::Socket(nullptr, localIp, 16666u, remoteIp, "test",
+        Hccl::SocketRole::CLIENT, Hccl::NicType::DEVICE_NIC_TYPE);
+    MOCKER_CPP(&Hccl::SocketManager::GetConnectedSocket).stubs().with(mockcpp::any()).will(returnValue(clientSocket));
+
+    // M=20 → 分片 16+4 → 调 2 次（强制项③）
+    auto fakeCtx = std::make_shared<Hccl::BatchConnectContext>(static_cast<Hccl::RequestHandle>(0x1234));
+    MOCKER(Hccl::HrtRaSocketBatchConnectAsync).expects(once())
+        .with(mockcpp::any(), mockcpp::eq(static_cast<u32>(16))).will(returnValue(fakeCtx));
+    MOCKER(Hccl::HrtRaSocketBatchConnectAsync).expects(once())
+        .with(mockcpp::any(), mockcpp::eq(static_cast<u32>(4))).will(returnValue(fakeCtx));
+
+    aclrtBinHandle binHandle;
+    CommConfig config;
+    ManagerCallbacks callbacks;
+    void* rankGraphPtr = (void*)0x114514;
+    std::shared_ptr<RankGraph> rankGraph = std::make_shared<RankGraphV2>(rankGraphPtr);
+    MyRank myRank(binHandle, 0, config, callbacks, rankGraph.get(), rankIpPortMap);
+
+    HcclMem cclBuffer;
+    CreateCclBuffer(cclBuffer);
+    ASSERT_EQ(myRank.Init(cclBuffer, 2, 2), HCCL_SUCCESS);
+
+    const u32 channelNum = 20;
+    HcclChannelDesc channelDesc[channelNum];
+    EndpointDesc localEp;
+    CreateEndpointDesc(localEp, COMM_PROTOCOL_UB_MEM, "1.0.0.0");
+    EndpointDesc rmtEp;
+    CreateEndpointDesc(rmtEp, COMM_PROTOCOL_UB_MEM, "2.0.0.0");
+    for (u32 i = 0; i < channelNum; ++i) {
+        channelDesc[i].channelProtocol = COMM_PROTOCOL_UB_MEM;
+        channelDesc[i].remoteRank = 1;
+        channelDesc[i].notifyNum = 2;
+        channelDesc[i].localEndpoint = localEp;
+        channelDesc[i].remoteEndpoint = rmtEp;
+    }
+
+    std::vector<HcommChannelDesc> hcommDesc(channelNum);
+    for (u32 i = 0; i < channelNum; ++i) {
+        hcommDesc[i] = MyRankUtils::ChannelDescHccl2Hcomm(channelDesc[i], myRank.config_);
+    }
+    EXPECT_EQ(myRank.BatchCreateSockets(channelDesc, channelNum, "test", hcommDesc), HCCL_SUCCESS);
+    EXPECT_EQ(clientSocket->socketStatus, Hccl::SocketStatus::CONNECT_STARTING);
+
+    delete clientSocket;
+    unsetenv("HCCL_BATCH_CONNECT_ENABLE");
+}
+
+// M≤1 回退：单 CLIENT 走原 per-channel ConnectAsync，不绑 batchCtx（不调 batch wrapper）
+TEST_F(MyRankTest, BatchGetSockets_M1_FallbackPerChannel)
+{
+    setenv("HCCL_BATCH_CONNECT_ENABLE", "1", 1);
+    uint32_t devPort = 60001;
+    MOCKER_CPP(&Hccl::IRankGraph::GetDevicePort).stubs().with(mockcpp::any(), outBoundP(&devPort)).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&Hccl::IRankGraph::GetDeviceId).stubs().with(mockcpp::any()).will(returnValue(static_cast<int>(HCCL_SUCCESS)));
+    MOCKER_CPP(&hccl::CommMems::GetTagMemoryHandles).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&hcomm::EndpointMgr::RegisterMemory).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HcommCcuInsCreate).stubs().with(mockcpp::any()).will(returnValue(CcuResult::CCU_SUCCESS));
+    MOCKER_CPP(&hccl::MyRank::TryInitCcuInstance).stubs().will(returnValue(HCCL_SUCCESS));
+
+    Hccl::IpAddress localIp("1.0.0.0");
+    Hccl::IpAddress remoteIp("2.0.0.0");
+    Hccl::Socket* clientSocket = new Hccl::Socket(nullptr, localIp, 16666u, remoteIp, "test",
+        Hccl::SocketRole::CLIENT, Hccl::NicType::DEVICE_NIC_TYPE);
+    MOCKER_CPP(&Hccl::SocketManager::GetConnectedSocket).stubs().with(mockcpp::any()).will(returnValue(clientSocket));
+
+    // M=1 → 走 ConnectAsync（强制项 M≤1 回退），不调 batch wrapper
+    MOCKER_CPP(&Hccl::Socket::ConnectAsync).expects(once());
+    MOCKER(Hccl::HrtRaSocketBatchConnectAsync).expects(never());
+
+    aclrtBinHandle binHandle;
+    CommConfig config;
+    ManagerCallbacks callbacks;
+    void* rankGraphPtr = (void*)0x114514;
+    std::shared_ptr<RankGraph> rankGraph = std::make_shared<RankGraphV2>(rankGraphPtr);
+    MyRank myRank(binHandle, 0, config, callbacks, rankGraph.get(), rankIpPortMap);
+
+    HcclMem cclBuffer;
+    CreateCclBuffer(cclBuffer);
+    ASSERT_EQ(myRank.Init(cclBuffer, 2, 2), HCCL_SUCCESS);
+
+    HcclChannelDesc channelDesc[1];
+    EndpointDesc localEp;
+    CreateEndpointDesc(localEp, COMM_PROTOCOL_UB_MEM, "1.0.0.0");
+    EndpointDesc rmtEp;
+    CreateEndpointDesc(rmtEp, COMM_PROTOCOL_UB_MEM, "2.0.0.0");
+    channelDesc[0].channelProtocol = COMM_PROTOCOL_UB_MEM;
+    channelDesc[0].remoteRank = 1;
+    channelDesc[0].notifyNum = 2;
+    channelDesc[0].localEndpoint = localEp;
+    channelDesc[0].remoteEndpoint = rmtEp;
+
+    std::vector<HcommChannelDesc> hcommDesc(1);
+    hcommDesc[0] = MyRankUtils::ChannelDescHccl2Hcomm(channelDesc[0], myRank.config_);
+    EXPECT_EQ(myRank.BatchCreateSockets(channelDesc, 1, "test", hcommDesc), HCCL_SUCCESS);
+
+    delete clientSocket;
+    unsetenv("HCCL_BATCH_CONNECT_ENABLE");
+}
+
+// PhaseB 失败 fail-all：HrtRaSocketBatchConnectAsync 抛异常 → 硬传播中止（强制项⑥）
+TEST_F(MyRankTest, BatchGetSockets_PhaseBFail_FailAll)
+{
+    setenv("HCCL_BATCH_CONNECT_ENABLE", "1", 1);
+    uint32_t devPort = 60001;
+    MOCKER_CPP(&Hccl::IRankGraph::GetDevicePort).stubs().with(mockcpp::any(), outBoundP(&devPort)).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&Hccl::IRankGraph::GetDeviceId).stubs().with(mockcpp::any()).will(returnValue(static_cast<int>(HCCL_SUCCESS)));
+    MOCKER_CPP(&hccl::CommMems::GetTagMemoryHandles).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&hcomm::EndpointMgr::RegisterMemory).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HcommCcuInsCreate).stubs().with(mockcpp::any()).will(returnValue(CcuResult::CCU_SUCCESS));
+    MOCKER_CPP(&hccl::MyRank::TryInitCcuInstance).stubs().will(returnValue(HCCL_SUCCESS));
+
+    Hccl::IpAddress localIp("1.0.0.0");
+    Hccl::IpAddress remoteIp("2.0.0.0");
+    Hccl::Socket* clientSocket = new Hccl::Socket(nullptr, localIp, 16666u, remoteIp, "test",
+        Hccl::SocketRole::CLIENT, Hccl::NicType::DEVICE_NIC_TYPE);
+    MOCKER_CPP(&Hccl::SocketManager::GetConnectedSocket).stubs().with(mockcpp::any()).will(returnValue(clientSocket));
+
+    // mock batch wrapper 抛异常 → 硬传播 fail-all
+    MOCKER(Hccl::HrtRaSocketBatchConnectAsync).stubs()
+        .with(mockcpp::any(), mockcpp::any()).will(throws(Hccl::NetworkApiException("batch connect fail")));
+
+    aclrtBinHandle binHandle;
+    CommConfig config;
+    ManagerCallbacks callbacks;
+    void* rankGraphPtr = (void*)0x114514;
+    std::shared_ptr<RankGraph> rankGraph = std::make_shared<RankGraphV2>(rankGraphPtr);
+    MyRank myRank(binHandle, 0, config, callbacks, rankGraph.get(), rankIpPortMap);
+
+    HcclMem cclBuffer;
+    CreateCclBuffer(cclBuffer);
+    ASSERT_EQ(myRank.Init(cclBuffer, 2, 2), HCCL_SUCCESS);
+
+    HcclChannelDesc channelDesc[2];
+    EndpointDesc localEp;
+    CreateEndpointDesc(localEp, COMM_PROTOCOL_UB_MEM, "1.0.0.0");
+    EndpointDesc rmtEp;
+    CreateEndpointDesc(rmtEp, COMM_PROTOCOL_UB_MEM, "2.0.0.0");
+    for (int i = 0; i < 2; ++i) {
+        channelDesc[i].channelProtocol = COMM_PROTOCOL_UB_MEM;
+        channelDesc[i].remoteRank = 1;
+        channelDesc[i].notifyNum = 2;
+        channelDesc[i].localEndpoint = localEp;
+        channelDesc[i].remoteEndpoint = rmtEp;
+    }
+
+    std::vector<HcommChannelDesc> hcommDesc(2);
+    for (u32 i = 0; i < 2; ++i) {
+        hcommDesc[i] = MyRankUtils::ChannelDescHccl2Hcomm(channelDesc[i], myRank.config_);
+    }
+    // mock 抛异常（mockcpp 包装为 mockcpp::Exception）→ BatchGetSocketsForChannels 不捕获硬传播 fail-all（强制项⑥）
+    EXPECT_ANY_THROW(myRank.BatchCreateSockets(channelDesc, 2, "test", hcommDesc));
+
+    delete clientSocket;
+    unsetenv("HCCL_BATCH_CONNECT_ENABLE");
 }

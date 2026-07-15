@@ -52,6 +52,8 @@ public:
     void ServerListen(const SocketConfig &socketConfig);
     void ConnectSockets(const SocketConfig &socketConfig);
 
+    void ConnectSocketsDeferred(const SocketConfig &socketConfig);
+
     void BatchCreateSockets(const SocketConfig &socketConfig);
 
     void ServerInit(PortData &localPort);
@@ -61,6 +63,8 @@ public:
     bool ServerDeInit(PortData &localPort) const;
 
     Socket *CreateConnectedSocket(const SocketConfig &socketConfig);
+
+    Socket *CreateSocketObject(const SocketConfig &socketConfig);
 
     Socket *GetConnectedSocket(const SocketConfig &socketConfig) const;
 

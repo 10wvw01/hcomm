@@ -17,6 +17,9 @@
 #include "socket_exception.h"
 #undef private
 
+#include "batch_connect_context.h"
+#include "network_api_exception.h"
+
 using namespace Hccl;
 class SocketTest : public testing::Test {
 protected:
@@ -413,4 +416,112 @@ TEST_F(SocketTest, recv_size_zero)
 {
     u8 fakeBuf[1] = {0};
     EXPECT_THROW(socketServer->RecvAsync(fakeBuf, 0), SocketException);
+}
+
+// 强制项②：SetBatchCtx 置 batchCtx_ 且同时置 socketStatus = CONNECT_STARTING
+// （defer connect 跳过了原 ConnectAsync 的置位，须补回）
+TEST_F(SocketTest, SetBatchCtx_SetsConnectStarting)
+{
+    RequestHandle fakeHandle = 0x1234;
+    auto ctx = std::make_shared<BatchConnectContext>(fakeHandle);
+
+    socketClient->SetBatchCtx(ctx);
+
+    EXPECT_EQ(socketClient->socketStatus, SocketStatus::CONNECT_STARTING);
+}
+
+// 强制项①：batch 分支必须置于 reqHandle==0 判断之前。batch Socket 的 reqHandle 恒 0、batchCtx_ 非空；
+// 若分支在后则命中 reqHandle==0→true 成死代码。NOT_COMPLETED→返 false，COMPLETED→返 true。
+TEST_F(SocketTest, CheckStartRequestResult_BatchBranchBeforeReqHandleZero)
+{
+    RequestHandle fakeHandle = 0x1234;
+    auto ctx = std::make_shared<BatchConnectContext>(fakeHandle);
+    socketClient->SetBatchCtx(ctx);
+    EXPECT_EQ(socketClient->reqHandle, static_cast<RequestHandle>(0));
+
+    // 用真实 BatchConnectContext + mock HrtRaGetAsyncReqResult 控制 Poll() 返回值
+    ReqHandleResult notCompletedResult = ReqHandleResult::NOT_COMPLETED;
+    ReqHandleResult completedResult = ReqHandleResult::COMPLETED;
+    MOCKER(HrtRaGetAsyncReqResult).stubs()
+        .will(returnValue(notCompletedResult))
+        .then(returnValue(completedResult));
+
+    EXPECT_FALSE(socketClient->CheckStartRequestResult());
+    EXPECT_TRUE(socketClient->CheckStartRequestResult());
+}
+
+// 强制项⑦：异常缓存经 BatchConnectContext::Poll() 处理，batch 分支调 Poll() 即可。
+// Poll() 捕获 HrtRaGetAsyncReqResult 内部抛出并转抛 SocketException，CheckStartRequestResult 透传。
+TEST_F(SocketTest, CheckStartRequestResult_BatchErrorCachedThrows)
+{
+    RequestHandle fakeHandle = 0x1234;
+    auto ctx = std::make_shared<BatchConnectContext>(fakeHandle);
+    socketClient->SetBatchCtx(ctx);
+
+    MOCKER(HrtRaGetAsyncReqResult).stubs()
+        .will(throws(NetworkApiException("batch connect async error")));
+
+    EXPECT_THROW(socketClient->CheckStartRequestResult(), SocketException);
+}
+
+class BatchConnectContextTest : public testing::Test {
+protected:
+    void TearDown() override { GlobalMockObject::verify(); }
+};
+
+// 首次 COMPLETED 即缓存并 free raw handle；第二次直接读缓存，不再调 HrtRaGetAsyncReqResult
+TEST_F(BatchConnectContextTest, PollOnceCacheFree)
+{
+    // MAKE_ENUM 产生的 ReqHandleResult 是类，须先构造对象再传入 returnValue（直接传枚举值 mockcpp 会返回非法值）
+    ReqHandleResult completedResult = ReqHandleResult::COMPLETED;
+    ReqHandleResult notCompletedResult = ReqHandleResult::NOT_COMPLETED;
+    // 第二次 mock 返 NOT_COMPLETED：若误调 mock 则会得到 NOT_COMPLETED，借此证明走缓存
+    MOCKER(HrtRaGetAsyncReqResult).stubs()
+        .will(returnValue(completedResult))
+        .then(returnValue(notCompletedResult));
+
+    RequestHandle fakeHandle = 0x1234;
+    BatchConnectContext ctx(fakeHandle);
+
+    EXPECT_EQ(ctx.Poll(), ReqHandleResult::COMPLETED);
+    EXPECT_TRUE(ctx.IsPolled());
+
+    // 读缓存：返回 COMPLETED 而非 mock 的 NOT_COMPLETED
+    EXPECT_EQ(ctx.Poll(), ReqHandleResult::COMPLETED);
+}
+
+// NOT_COMPLETED 保留 raw handle 可继续 poll，IsPolled 保持 false
+TEST_F(BatchConnectContextTest, NotCompletedRetainsRaw)
+{
+    ReqHandleResult notCompletedResult = ReqHandleResult::NOT_COMPLETED;
+    MOCKER(HrtRaGetAsyncReqResult).stubs()
+        .will(returnValue(notCompletedResult));
+
+    RequestHandle fakeHandle = 0x5678;
+    BatchConnectContext ctx(fakeHandle);
+
+    EXPECT_EQ(ctx.Poll(), ReqHandleResult::NOT_COMPLETED);
+    EXPECT_FALSE(ctx.IsPolled());
+
+    // raw 保留，可再次 poll，仍为 NOT_COMPLETED
+    EXPECT_EQ(ctx.Poll(), ReqHandleResult::NOT_COMPLETED);
+    EXPECT_FALSE(ctx.IsPolled());
+}
+
+// HrtRaGetAsyncReqResult 内部 MACRO_THROW：Poll 捕获转抛 SocketException 并缓存错误态；
+// 第二次读缓存抛一致异常（不再调 mock，否则返 COMPLETED 不会抛）
+TEST_F(BatchConnectContextTest, ErrorCached)
+{
+    ReqHandleResult completedResult = ReqHandleResult::COMPLETED;
+    MOCKER(HrtRaGetAsyncReqResult).stubs()
+        .will(throws(NetworkApiException("batch connect async error")))
+        .then(returnValue(completedResult));
+
+    RequestHandle fakeHandle = 0x9abc;
+    BatchConnectContext ctx(fakeHandle);
+
+    EXPECT_THROW(ctx.Poll(), SocketException);
+    EXPECT_TRUE(ctx.IsPolled());
+
+    EXPECT_THROW(ctx.Poll(), SocketException);
 }

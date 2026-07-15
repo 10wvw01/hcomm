@@ -15,6 +15,7 @@
 #include "hccp_ctx.h"
 #include "hccp_common.h"
 #include "orion_adapter_hccp.h"
+#include "batch_connect_context.h"
 #include "network_api_exception.h"
 #include "internal_exception.h"
 #include "hccp_async.h"
@@ -77,6 +78,13 @@ int StubRaNdaCqCreateCaptureCqe(void *rdmaHandle, struct NdaCqInitAttr *attr, st
     }
     return 0;
 }
+
+// 与 ra.h 中 struct RaSocketHandle 前缀布局一致：{ int scopeId; struct rdev rdevInfo; }
+// ra.h 未纳入 UT 头文件搜索路径，此处复刻读取 phyId 所需前缀布局
+struct RaSocketHandleStub {
+    int scopeId{0};
+    struct rdev rdevInfo{};
+};
 
 } // namespace
 
@@ -1336,4 +1344,67 @@ TEST_F(AdapterHccpTest, ut_HrtRaNdaCqCreate_When_DefaultMode_Expect_XscdvDepth)
 
     HcclResult ret = HrtRaNdaCqCreate(rdmaHandle, &ndaOps, QBUF_DMA_MODE_DEFAULT, &cqInfo, &cqHandle);
     EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(AdapterHccpTest, HrtRaSocketBatchConnectAsync_SamePhyIdReturnsContext)
+{
+    RaSocketHandleStub h0;
+    RaSocketHandleStub h1;
+    h0.rdevInfo.phyId = 1;
+    h1.rdevInfo.phyId = 1;
+    struct SocketConnectInfoT conn[2] = {};
+    conn[0].socketHandle = &h0;
+    conn[1].socketHandle = &h1;
+
+    void *fakeReq = reinterpret_cast<void *>(0x1234ULL);
+    MOCKER(RaSocketBatchConnectAsync)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), outBoundP(&fakeReq, sizeof(fakeReq)))
+        .will(returnValue(0));
+
+    auto ctx = HrtRaSocketBatchConnectAsync(conn, 2);
+    ASSERT_NE(ctx.get(), nullptr);
+    EXPECT_FALSE(ctx->IsPolled());
+}
+
+TEST_F(AdapterHccpTest, HrtRaSocketBatchConnectAsync_DiffPhyIdThrows)
+{
+    RaSocketHandleStub h0;
+    RaSocketHandleStub h1;
+    h0.rdevInfo.phyId = 1;
+    h1.rdevInfo.phyId = 2;
+    struct SocketConnectInfoT conn[2] = {};
+    conn[0].socketHandle = &h0;
+    conn[1].socketHandle = &h1;
+
+    MOCKER(RaSocketBatchConnectAsync).expects(never());
+
+    EXPECT_THROW(HrtRaSocketBatchConnectAsync(conn, 2), NetworkApiException);
+}
+
+TEST_F(AdapterHccpTest, HrtRaSocketBatchConnectAsync_NumOver16Rejected)
+{
+    struct SocketConnectInfoT conn[2] = {};
+
+    MOCKER(RaSocketBatchConnectAsync).expects(never());
+
+    EXPECT_THROW(HrtRaSocketBatchConnectAsync(conn, 17), NetworkApiException);
+}
+
+TEST_F(AdapterHccpTest, HrtRaSocketBatchConnectAsync_RaBatchFailThrows)
+{
+    RaSocketHandleStub h0;
+    RaSocketHandleStub h1;
+    h0.rdevInfo.phyId = 1;
+    h1.rdevInfo.phyId = 1;
+    struct SocketConnectInfoT conn[2] = {};
+    conn[0].socketHandle = &h0;
+    conn[1].socketHandle = &h1;
+
+    MOCKER(RaSocketBatchConnectAsync)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .will(returnValue(-1));
+
+    EXPECT_THROW(HrtRaSocketBatchConnectAsync(conn, 2), NetworkApiException);
 }

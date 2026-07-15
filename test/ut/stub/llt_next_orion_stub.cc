@@ -22,6 +22,7 @@
 #include "rank_graph_builder.h"
 #include "orion_adapter_rts.h"
 #include "orion_adapter_hccp.h"
+#include "socket/batch_connect_context.h"
 #include "net_instance.h"
 #include "host_socket_handle_manager.h"
 #include "hccp_hdc_manager.h"
@@ -1463,6 +1464,10 @@ SocketManager::~SocketManager()
 
 Socket *SocketManager::GetConnectedSocket(const SocketConfig &socketConfig) const
 {
+    auto res = connectedSocketMap.find(socketConfig);
+    if (res != connectedSocketMap.end()) {
+        return res->second.get();
+    }
     return nullptr;
 }
 
@@ -1479,6 +1484,43 @@ bool SocketManager::ServerDeInit(PortData &portData) const
 void SocketManager::SetDeviceServerListenPortMap(const std::unordered_map<u32, std::unordered_map<IpAddress, u32>> &rankListenPortMap)
 {
     return;
+}
+
+void SocketManager::ConnectSocketsDeferred(const SocketConfig &socketConfig)
+{
+    if (GetConnectedSocket(socketConfig) == nullptr) {
+        AddWhiteList(socketConfig);
+        CreateSocketObject(socketConfig);
+    }
+}
+
+Socket *SocketManager::CreateSocketObject(const SocketConfig &socketConfig)
+{
+    auto res = GetConnectedSocket(socketConfig);
+    if (res != nullptr) {
+        return res;
+    }
+    IpAddress localIpAddress = socketConfig.link.GetLocalAddr();
+    IpAddress remoteIpAddress = socketConfig.link.GetRemoteAddr();
+    auto tmpSocket = socketProducer(localIpAddress, remoteIpAddress, 0, nullptr,
+        socketConfig.GetHccpTag(), socketConfig.GetRole(), NicType::DEVICE_NIC_TYPE);
+    connectedSocketMap[socketConfig] = std::move(tmpSocket);
+    return connectedSocketMap[socketConfig].get();
+}
+
+void SocketManager::AddWhiteList(const SocketConfig &socketConfig)
+{
+    SocketRole role = socketConfig.link.GetLocalRankId() < socketConfig.link.GetRemoteRankId()
+        ? SocketRole::SERVER : SocketRole::CLIENT;
+    if (role == SocketRole::SERVER) {
+        RaSocketWhitelist wlistInfo{};
+        wlistInfo.connLimit = 1;
+        wlistInfo.remoteIp = socketConfig.link.GetRemoteAddr();
+        wlistInfo.tag = socketConfig.GetHccpTag();
+        auto port = socketConfig.link.GetLocalPort();
+        vector<RaSocketWhitelist> wlistInfoVec{wlistInfo};
+        socketWlistMap[port] = wlistInfoVec;
+    }
 }
 
 HccpTlvHdcManager &HccpTlvHdcManager::GetInstance()
@@ -2763,6 +2805,11 @@ HrtRaUbJettyImportedOutParam RaUbTpImportJetty(RdmaHandle handle, u8 *key, u32 k
 ReqHandleResult HrtRaGetAsyncReqResult(RequestHandle &reqHandle)
 {
     return ReqHandleResult::COMPLETED;
+}
+
+std::shared_ptr<BatchConnectContext> HrtRaSocketBatchConnectAsync(struct SocketConnectInfoT conn[], u32 num)
+{
+    return std::make_shared<BatchConnectContext>(static_cast<RequestHandle>(0));
 }
 
 HrtRaUbSendWrRespParam HrtRaUbPostSend(JettyHandle jettyHandle, HrtRaUbSendWrReqParam &in)

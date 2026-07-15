@@ -194,3 +194,92 @@ TEST_F(TestEndpointPair, Ut_DestroyChannel_When_Channel_Exist_Expect_SUCCESS)
     EXPECT_EQ(endpointPair.channelHandles_[COMM_ENGINE_CCU][0], fakeChannelHandle + 1);
     EXPECT_EQ(endpointPair.channelHandles_[COMM_ENGINE_CCU][1], fakeChannelHandle + 2);
 }
+
+// GetConnectedSocketDeferred: HOST locType 走 GetHostSocketWithRank（不 deferred，与 GetConnectedSocket 一致）
+TEST_F(TestEndpointPair, GetConnectedSocketDeferred_Host_SameAsGetConnectedSocket)
+{
+    EndpointDesc localEndpointDesc{};
+    localEndpointDesc.protocol = COMM_PROTOCOL_ROCE;
+    localEndpointDesc.commAddr.type = COMM_ADDR_TYPE_IP_V4;
+    Hccl::IpAddress localIp("192.168.100.100");
+    localEndpointDesc.commAddr.addr = localIp.GetBinaryAddress().addr;
+    localEndpointDesc.loc.locType = ENDPOINT_LOC_TYPE_HOST;
+    EndpointDesc remoteEndpointDesc{};
+    remoteEndpointDesc.protocol = COMM_PROTOCOL_ROCE;
+    remoteEndpointDesc.commAddr.type = COMM_ADDR_TYPE_IP_V4;
+    Hccl::IpAddress remoteIp("192.168.100.101");
+    remoteEndpointDesc.commAddr.addr = remoteIp.GetBinaryAddress().addr;
+    remoteEndpointDesc.loc.locType = ENDPOINT_LOC_TYPE_HOST;
+
+    MOCKER_CPP(&SocketMgr::GetSocket).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+
+    EndpointPair endpointPair(localEndpointDesc, remoteEndpointDesc, rankIpPortMap);
+    ASSERT_EQ(endpointPair.Init(), HCCL_SUCCESS);
+
+    Hccl::Socket* socket = nullptr;
+    HcclResult ret = endpointPair.GetConnectedSocketDeferred(0, 1, "Hccl_Test_Group", 60001, 0, socket, 0, 0);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+// GetConnectedSocketDeferred: DEVICE locType 建对象不 connect，status 仍 INIT
+TEST_F(TestEndpointPair, GetConnectedSocketDeferred_Device_CreatesObjectWithoutConnect)
+{
+    EndpointDesc localEndpointDesc{};
+    localEndpointDesc.protocol = COMM_PROTOCOL_UBC_CTP;
+    localEndpointDesc.commAddr.type = COMM_ADDR_TYPE_IP_V4;
+    Hccl::IpAddress localIp("192.168.100.100");
+    localEndpointDesc.commAddr.addr = localIp.GetBinaryAddress().addr;
+    localEndpointDesc.loc.locType = ENDPOINT_LOC_TYPE_DEVICE;
+    EndpointDesc remoteEndpointDesc{};
+    remoteEndpointDesc.protocol = COMM_PROTOCOL_UBC_CTP;
+    remoteEndpointDesc.commAddr.type = COMM_ADDR_TYPE_IP_V4;
+    Hccl::IpAddress remoteIp("192.168.100.101");
+    remoteEndpointDesc.commAddr.addr = remoteIp.GetBinaryAddress().addr;
+    remoteEndpointDesc.loc.locType = ENDPOINT_LOC_TYPE_DEVICE;
+
+    Hccl::RankIpPortMapPtr rankIpPortMap = std::make_shared<Hccl::RankIpPortMap>();
+    EndpointPair endpointPair(localEndpointDesc, remoteEndpointDesc, rankIpPortMap);
+    ASSERT_EQ(endpointPair.Init(), HCCL_SUCCESS);
+
+    // 预置 socketMgrCompat_，绕过 EnsureSocketMgrCompat 创建逻辑
+    // CLIENT role: myRank=1 > rmtRank=0 → AddWhiteList no-op
+    endpointPair.socketMgrCompat_ = std::make_unique<Hccl::SocketManager>(1, 0, 0, "Hccl_Test_Group");
+
+    Hccl::Socket* socket = nullptr;
+    HcclResult ret = endpointPair.GetConnectedSocketDeferred(1, 0, "Hccl_Test_Group", 0, 60001, socket, 0, 0);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_NE(socket, nullptr);
+    EXPECT_EQ(socket->socketStatus, Hccl::SocketStatus::INIT);
+}
+
+// GetConnectedSocketDeferred: SERVER role 注册白名单（AddWhiteList 被调）
+TEST_F(TestEndpointPair, GetConnectedSocketDeferred_Server_AddWhiteListCalled)
+{
+    EndpointDesc localEndpointDesc{};
+    localEndpointDesc.protocol = COMM_PROTOCOL_UBC_CTP;
+    localEndpointDesc.commAddr.type = COMM_ADDR_TYPE_IP_V4;
+    Hccl::IpAddress localIp("192.168.100.100");
+    localEndpointDesc.commAddr.addr = localIp.GetBinaryAddress().addr;
+    localEndpointDesc.loc.locType = ENDPOINT_LOC_TYPE_DEVICE;
+    EndpointDesc remoteEndpointDesc{};
+    remoteEndpointDesc.protocol = COMM_PROTOCOL_UBC_CTP;
+    remoteEndpointDesc.commAddr.type = COMM_ADDR_TYPE_IP_V4;
+    Hccl::IpAddress remoteIp("192.168.100.101");
+    remoteEndpointDesc.commAddr.addr = remoteIp.GetBinaryAddress().addr;
+    remoteEndpointDesc.loc.locType = ENDPOINT_LOC_TYPE_DEVICE;
+
+    Hccl::RankIpPortMapPtr rankIpPortMap = std::make_shared<Hccl::RankIpPortMap>();
+    EndpointPair endpointPair(localEndpointDesc, remoteEndpointDesc, rankIpPortMap);
+    ASSERT_EQ(endpointPair.Init(), HCCL_SUCCESS);
+
+    // SERVER role: myRank=0 < rmtRank=1 → AddWhiteList 注册白名单
+    endpointPair.socketMgrCompat_ = std::make_unique<Hccl::SocketManager>(0, 0, 0, "Hccl_Test_Group");
+
+    Hccl::Socket* socket = nullptr;
+    HcclResult ret = endpointPair.GetConnectedSocketDeferred(0, 1, "Hccl_Test_Group", 0, 60001, socket, 0, 0);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_NE(socket, nullptr);
+    EXPECT_EQ(socket->socketStatus, Hccl::SocketStatus::INIT);
+    // SERVER 注册了白名单，socketWlistMap 非空
+    EXPECT_FALSE(endpointPair.socketMgrCompat_->socketWlistMap.empty());
+}

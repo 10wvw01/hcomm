@@ -23,6 +23,7 @@
 #include "hccp_common.h"
 #include "exception_util.h"
 #include "adapter_error_manager_pub.h"
+#include "batch_connect_context.h"
 
 using namespace std;
 
@@ -30,6 +31,7 @@ namespace Hccl {
 constexpr u32 ONE_HUNDRED_MICROSECOND_OF_USLEEP = 100;
 constexpr u32 ONE_MILLISECOND_OF_USLEEP         = 1000;
 constexpr unsigned int SOCKET_NUM_ONE           = 1;
+constexpr u32 kRaMaxSocketNum = 16; // 与 ra.h 中 MAX_SOCKET_NUM 一致，RaSocketBatchConnectAsync 单次批量上限
 constexpr u32 MAX_NUM_OF_WHITE_LIST_NUM         = 16;
 constexpr u32      AUTO_LISTEN_PORT             = 0;
 constexpr u64 SOCKET_SEND_MAX_SIZE              = 0x7FFFFFFFFFFFFFFF;
@@ -1992,6 +1994,46 @@ RequestHandle RaSocketConnectOneAsync(RaSocketConnectParam &in)
     }
 
     return reinterpret_cast<RequestHandle>(raReqHandle);
+}
+
+namespace {
+// ra.h 中 struct RaSocketHandle 前缀为 { int scopeId; struct rdev rdevInfo; ... }。
+// ra.h 未纳入本编译单元头文件搜索路径，此处仅复刻读取 phyId 所需前缀布局。
+struct RaSocketHandlePrefix {
+    int scopeId;
+    struct rdev rdevInfo;
+};
+} // namespace
+
+std::shared_ptr<BatchConnectContext> HrtRaSocketBatchConnectAsync(struct SocketConnectInfoT conn[], u32 num)
+{
+    HCCL_INFO("[HrtRaSocketBatchConnectAsync] Input params: num=%u", num);
+    CHECK_NULLPTR(conn, "[HrtRaSocketBatchConnectAsync] conn is nullptr");
+    // num 合法性校验，上限与 ra.h 中 MAX_SOCKET_NUM 一致
+    if (num == 0 || num > kRaMaxSocketNum) {
+        MACRO_THROW(NetworkApiException,
+            StringFormat("[BatchConnect][RaSocket]num[%u] invalid, must in range of (0, %u]", num, kRaMaxSocketNum));
+    }
+    // 强制项④：同 phyId 断言。RaSocketBatchConnectAsync 内部仅取最后一条 conn 的 phyId，
+    // 不做跨 conn 一致性校验，下发前统一校验避免跨 phyId 批量建链
+    unsigned int phyId = reinterpret_cast<RaSocketHandlePrefix *>(conn[0].socketHandle)->rdevInfo.phyId;
+    for (u32 i = 1; i < num; i++) {
+        unsigned int curPhyId = reinterpret_cast<RaSocketHandlePrefix *>(conn[i].socketHandle)->rdevInfo.phyId;
+        if (curPhyId != phyId) {
+            MACRO_THROW(NetworkApiException,
+                StringFormat("[BatchConnect][RaSocket]phyId mismatch, conn[0] phyId[%u], conn[%u] phyId[%u]",
+                    phyId, i, curPhyId));
+        }
+    }
+
+    void *raReqHandle = nullptr;
+    int ret = RaSocketBatchConnectAsync(conn, num, &raReqHandle);
+    if (ret != 0) {
+        MACRO_THROW(NetworkApiException,
+            StringFormat("[BatchConnect][RaSocket]errNo[0x%016llx] ra socket batch connect fail. return[%d]",
+                HCCL_ERROR_CODE(HcclResult::HCCL_E_TCP_CONNECT), ret));
+    }
+    return std::make_shared<BatchConnectContext>(reinterpret_cast<RequestHandle>(raReqHandle));
 }
 
 RequestHandle RaSocketCloseOneAsync(RaSocketCloseParam &in)
