@@ -18,7 +18,7 @@
 #include <unordered_map>
 
 #include "ccu_res_defs.h"
-#include "ccu_device_res.h"
+#include "ccu_types.h"
 
 namespace Hccl {
 class ResType;
