@@ -24,12 +24,12 @@ public:
 
     void Serialize(Hccl::BinaryStream &stream) override
     {
-        stream << qpn_ << psn_ << gid_idx_ << gid_;
+        stream << qpn_ << psn_ << gid_idx_ << gid_ << feature_;
     }
 
     void Deserialize(Hccl::BinaryStream &stream) override
     {
-        stream >> qpn_ >> psn_ >> gid_idx_ >> gid_;
+        stream >> qpn_ >> psn_ >> gid_idx_ >> gid_ >> feature_;
     }
 
     std::string Describe() const override
@@ -43,6 +43,7 @@ public:
     uint32_t psn_;
     uint32_t gid_idx_;
     uint8_t gid_[HCCP_GID_RAW_LEN];
+    char feature_[HYPER_FEATURE_LEN];
 };
 
 } // namespace Hccl

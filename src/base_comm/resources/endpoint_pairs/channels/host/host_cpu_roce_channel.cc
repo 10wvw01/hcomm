@@ -26,6 +26,8 @@
 #include "sal.h"
 #include "adapter_hccp.h"
 #include "binary_stream.h"
+#include "env_config/env_config.h"
+#include "env_config/env_func.h"
 #include "../../../../../legacy/ascend910/platform/resource/notify/notify_pool_impl.h"
 #include "../../../../../base_comm/resources/hccp/inc/network/hccp_common.h"
 #include "dlprof_function.h"
@@ -191,7 +193,19 @@ HcclResult HostCpuRoceChannel::BuildConnection()
     } else {
         loopTimes = channelDesc_.roceAttr.queueNum;
     }
-
+    std::vector<u32> udpSport(loopTimes, 0);
+    const auto &qpSrcPortConfig = Hccl::EnvConfig::GetInstance().GetRdmaConfig().GetMultiQpSrcPortConfig();
+    if (qpSrcPortConfig.IsAvailable()) {
+        Hccl::IpAddress localIp, remoteIp;
+        (void)CommAddrToIpAddress(localEp_.commAddr, localIp);
+        (void)CommAddrToIpAddress(remoteEp_.commAddr, remoteIp);
+        auto srcPorts = Hccl::GetMultiQpSrcPortsByIpPair(qpSrcPortConfig, localIp, remoteIp);
+        if (!srcPorts.empty()) {
+            for (u32 i = 0; i < loopTimes; i++) {
+                udpSport[i] = static_cast<u32>(srcPorts[i % srcPorts.size()]);
+            }
+        }
+    }
     for (u32 i = 0; i < loopTimes; i++) {
         std::unique_ptr<HostRdmaConnection> conn;
         EXCEPTION_CATCH(
@@ -207,8 +221,9 @@ HcclResult HostCpuRoceChannel::BuildConnection()
         qpInfo.trafficClass = channelDesc_.roceAttr.tc;
         qpInfo.retryCnt = channelDesc_.roceAttr.retryCnt;
         qpInfo.retryInterval = channelDesc_.roceAttr.retryInterval;
-        HCCL_INFO("[HostCpuRoceChannel::BuildConnection] QpInfo[%u]: lbValue[%u], serviceLevel[%u], trafficClass[%u], retryCnt[%u], retryInterval[%u].", 
-            i, qpInfo.lbValue, qpInfo.serviceLevel, qpInfo.trafficClass, qpInfo.retryCnt, qpInfo.retryInterval);
+        qpInfo.udpSport = udpSport[i];
+        HCCL_INFO("[HostCpuRoceChannel::BuildConnection] QpInfo[%u]: lbValue[%u], serviceLevel[%u], trafficClass[%u], retryCnt[%u], retryInterval[%u], udpSport[%u].", 
+            i, qpInfo.lbValue, qpInfo.serviceLevel, qpInfo.trafficClass, qpInfo.retryCnt, qpInfo.retryInterval, qpInfo.udpSport);
         connections_.emplace_back(std::move(conn));
     }
     connNum_ = connections_.size();

@@ -933,4 +933,51 @@ HcclDetourType CastDetourType(const std::string &s)
     return HcclDetourType::HCCL_DETOUR_DISABLE;
 }
 
+/*----------------------- multi qp src port config --------------------------*/
+
+std::vector<std::uint16_t> GetMultiQpSrcPortsByIpPair(const MultiQpSrcPortConfig &config,
+                                                       const IpAddress &srcIp, const IpAddress &dstIp)
+{
+    if (!config.IsAvailable()) {
+        return {};
+    }
+
+    std::string srcIpStr = srcIp.GetIpStr();
+    std::string dstIpStr = dstIp.GetIpStr();
+    bool isIpv4 = (srcIp.GetFamily() == AF_INET);
+
+    std::string key = srcIpStr + "," + dstIpStr;
+    auto it = config.ipPairToPorts.find(key);
+    if (it != config.ipPairToPorts.end()) {
+        return it->second;
+    }
+
+    key = (isIpv4 ? "0.0.0.0," : "::,") + dstIpStr;
+    it = config.ipPairToPorts.find(key);
+    if (it != config.ipPairToPorts.end()) {
+        return it->second;
+    }
+
+    key = srcIpStr + (isIpv4 ? ",0.0.0.0" : ",::");
+    it = config.ipPairToPorts.find(key);
+    if (it != config.ipPairToPorts.end()) {
+        return it->second;
+    }
+
+    key = isIpv4 ? "0.0.0.0,0.0.0.0" : "::,::";
+    it = config.ipPairToPorts.find(key);
+    if (it != config.ipPairToPorts.end()) {
+        return it->second;
+    }
+
+    return {};
+}
+
+u32 GetMultiQpPortsNumByIpPair(const MultiQpSrcPortConfig &config,
+                                const IpAddress &srcIp, const IpAddress &dstIp)
+{
+    auto ports = GetMultiQpSrcPortsByIpPair(config, srcIp, dstIp);
+    return static_cast<u32>(ports.size());
+}
+
 } // namespace Hccl
