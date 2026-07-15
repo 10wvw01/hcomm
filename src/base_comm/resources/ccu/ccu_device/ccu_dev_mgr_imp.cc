@@ -499,7 +499,6 @@ HcclResult CcuDevMgrImp::ReleaseXn(const int32_t deviceLogicId, const uint8_t di
 HcclResult CcuDevMgrImp::AllocWishCntXn(const int32_t deviceLogicId, const uint8_t dieId, const std::string &resGroupTag,
     uint32_t &wishCntXn)
 {
-    // todo: 添加拦截
     HCCL_INFO("[%s] new alloc count xn request: deviceLogicId[%d], dieId[%u], resGroupTag[%s].",
         __func__, deviceLogicId, dieId, resGroupTag.c_str());
     return CcuComponent::GetInstance(deviceLogicId).AllocWishCntXn(dieId, resGroupTag, wishCntXn);
@@ -508,7 +507,6 @@ HcclResult CcuDevMgrImp::AllocWishCntXn(const int32_t deviceLogicId, const uint8
 HcclResult CcuDevMgrImp::ReleaseWishCntXn(const int32_t deviceLogicId, const uint8_t dieId,
     const std::string &resGroupTag, uint32_t wishCntXn)
 {
-    // todo: 添加拦截
     HCCL_INFO("[%s] new release count xn request: deviceLogicId[%d], dieId[%u], resGroupTag[%s], wishCntXn[%u].",
         __func__, deviceLogicId, dieId, resGroupTag.c_str(), wishCntXn);
     return CcuComponent::GetInstance(deviceLogicId).ReleaseWishCntXn(dieId, resGroupTag, wishCntXn);
@@ -517,7 +515,6 @@ HcclResult CcuDevMgrImp::ReleaseWishCntXn(const int32_t deviceLogicId, const uin
 HcclResult CcuDevMgrImp::GetCntXnBlock(const int32_t deviceLogicId, const uint8_t dieId,
     const std::string &resGroupTag, std::pair<uint32_t, uint32_t> &cntXnPair)
 {
-    // todo: 添加拦截
     HCCL_INFO("[%s] get count xn request: deviceLogicId[%d], dieId[%u], resGroupTag[%s].",
         __func__, deviceLogicId, dieId, resGroupTag.c_str());
     return CcuComponent::GetInstance(deviceLogicId).GetCntXnBlock(dieId, resGroupTag, cntXnPair);
@@ -526,7 +523,6 @@ HcclResult CcuDevMgrImp::GetCntXnBlock(const int32_t deviceLogicId, const uint8_
 HcclResult CcuDevMgrImp::GetTotalCntXn(const int32_t deviceLogicId, const uint8_t dieId,
     const std::string &resGroupTag, uint32_t &totalCntXn)
 {
-    // todo: 添加拦截
     HCCL_INFO("[%s] get count xn request: deviceLogicId[%d], dieId[%u], resGroupTag[%s].",
         __func__, deviceLogicId, dieId, resGroupTag.c_str());
     return CcuComponent::GetInstance(deviceLogicId).GetTotalCntXn(dieId, resGroupTag, totalCntXn);
@@ -576,21 +572,18 @@ HcclResult CcuDevMgrImp::GetXnBaseAddr(const uint32_t devLogicId, const uint8_t 
 HcclResult CcuDevMgrImp::GetCkeBaseAddr(const uint32_t devLogicId, const uint8_t dieId,
     uint64_t& ckeBaseAddr)
 {
-    // todo: 添加拦截
     return CcuResSpecifications::GetInstance(devLogicId).GetCkeBaseAddr(dieId, ckeBaseAddr);
 }
 
 HcclResult CcuDevMgrImp::GetXnOffsetCcumAddrById(const uint8_t devLogicId, const uint8_t dieId, uint16_t id,
     uint64_t& xnAddr)
 {
-    // todo: 添加拦截
     return CcuResSpecifications::GetInstance(devLogicId).GetXnOffsetCcumAddrById(dieId, id, xnAddr);
 }
 
 HcclResult CcuDevMgrImp::GetCkeOffsetCcumAddrById(const uint8_t devLogicId, const uint8_t dieId, uint16_t id,
     uint64_t& ckeAddr)
 {
-    // todo: 添加拦截
     return CcuResSpecifications::GetInstance(devLogicId).GetCkeOffsetCcumAddrById(dieId, id, ckeAddr);
 }
 

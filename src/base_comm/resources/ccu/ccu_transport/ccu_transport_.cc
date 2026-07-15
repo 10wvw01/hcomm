@@ -697,24 +697,26 @@ HcclResult CcuTransport::GetRmtSignalAddrByIndex(uint32_t index, uint64_t &rmtCk
 {
     uint32_t rmtCkeId{0};
     uint64_t ckeOffsetCcumAddr;
-    // const uint32_t ckeId = GetRmtCkeByIndex(index, rmtCkeId); // 当前默认使用cnt cke用于wait
-    GetRmtCkeByIndex(index, rmtCkeId);
+    CHK_RET(GetRmtCkeByIndex(index, rmtCkeId));
     CHK_PRT_RET(CcuDevMgrImp::GetCkeOffsetCcumAddrById(devLogicId_, dieId_, rmtCkeId, ckeOffsetCcumAddr),
         HCCL_ERROR("[CcuTransport][%s]Failed to get cke offset address. devLogicId = %d, dieId = %u.",
             __func__, devLogicId_, dieId_), HCCL_E_INTERNAL);
-    uint64_t  rmtResourceAddr = ccuConnection_->GetRmtCcuBufAddr();
+    uint64_t rmtResourceAddr = ccuConnection_->GetRmtCcuBufAddr();
     HCCL_DEBUG("[CcuTransport][%s] index[%u] rmtCcuBufAddr[0x%llx], ckeAddr[%u][0x%llx]",
         __func__, index, rmtResourceAddr, rmtCkeId, ckeOffsetCcumAddr);
-    // todo: 溢出检查
+    if (ckeOffsetCcumAddr > UINT64_MAX - rmtResourceAddr) {
+        HCCL_ERROR("[CcuTransport][%s] failed, rmtResourceAddr[%llx] + ckeOffsetCcumAddr[%llx] is overflow.",
+            __func__, rmtResourceAddr, ckeOffsetCcumAddr);
+        return HcclResult::HCCL_E_INTERNAL;
+    }
     rmtCkeAddr = rmtResourceAddr + ckeOffsetCcumAddr;
     return HCCL_SUCCESS;
 }
- 
-// uint64_t todo
+
 HcclResult CcuTransport::GetRmtVarAddrByIndex(uint32_t index, uint64_t &rmtXnAddr) const
 {
     uint32_t rmtXnId{0};
-    GetRmtXnByIndex(index, rmtXnId);
+    CHK_RET(GetRmtXnByIndex(index, rmtXnId));
     CHK_RET(GetRmtVarAddrByXnId(rmtXnId, rmtXnAddr));
     HCCL_DEBUG("[CcuTransport][%s] index[%u], xnAddr[%u][0x%llx]", __func__, index, rmtXnId, rmtXnAddr);
     return HCCL_SUCCESS;

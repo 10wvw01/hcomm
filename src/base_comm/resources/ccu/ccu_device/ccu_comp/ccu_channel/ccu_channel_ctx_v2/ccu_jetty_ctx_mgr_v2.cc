@@ -10,10 +10,9 @@
 
 #include "ccu_jetty_ctx_mgr_v2.h"
 
-#include "ccu_api_exception.h"
-#include "orion_adapter_hccp.h"
-
 #include "ccu_pfe_cfg_generator.h"
+
+#include "ccu_wqebb_mgr_v2.h"
 
 namespace hcomm {
 
@@ -28,6 +27,9 @@ HcclResult CcuJettyCtxMgrV2::Init()
     // 获取失败或为0场景，分配将按资源不足操作
     (void)CcuResSpecifications::GetInstance(devLogicId_).GetJettyNum(dieId_, jettySpecNum_);
     (void)CcuResSpecifications::GetInstance(devLogicId_).GetResourceAddr(dieId_, ccuResBaseVa_);
+
+    wqeBBMgr_.reset(new (std::nothrow) CcuWqeBBMgrV2(devLogicId_, dieId_));
+    CHK_PTR_NULL(wqeBBMgr_);
     CHK_RET(wqeBBMgr_->Init());
     CHK_RET(pfeMgr_.Init());
     return HcclResult::HCCL_SUCCESS;

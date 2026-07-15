@@ -12,6 +12,8 @@
 
 #include "ccu_res_specs.h"
 
+#include "ccu_wqebb_mgr_v1.h"
+
 namespace hcomm {
 
 HcclResult CcuJettyCtxMgrV1::Init()
@@ -20,6 +22,9 @@ HcclResult CcuJettyCtxMgrV1::Init()
     (void)CcuResSpecifications::GetInstance(devLogicId_).GetJettyNum(dieId_, jettySpecNum_);
     // 获取地址为0在使用处校验
     (void)CcuResSpecifications::GetInstance(devLogicId_).GetResourceAddr(dieId_, ccuResBaseVa_);
+    
+    wqeBBMgr_.reset(new (std::nothrow) CcuWqeBBMgrV1(devLogicId_, dieId_));
+    CHK_PTR_NULL(wqeBBMgr_);
     CHK_RET(wqeBBMgr_->Init());
     CHK_RET(pfeMgr_.Init());
     return HcclResult::HCCL_SUCCESS;

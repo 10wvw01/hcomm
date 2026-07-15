@@ -124,7 +124,6 @@ protected:
     HcclResult ReleaseWqeBBResource(const std::vector<JettyInfo> &jettyInfos);
     HcclResult CheckIfJettyCfgsValid(const std::vector<JettyInfo> &jettyInfos,
     const std::vector<JettyCfg>& jettyCfgs) const;
-    CcuVersion ccuVersion_{CcuVersion::CCU_INVALID};
 };
 
 }; // namespace hcomm

@@ -23,13 +23,6 @@ namespace hcomm {
 CcuJettyCtxMgr::CcuJettyCtxMgr(const int32_t devLogicId, const uint8_t dieId, const uint32_t devPhyId)
     : devLogicId_(devLogicId), dieId_(dieId), devPhyId_(devPhyId), pfeMgr_(devLogicId, dieId, devPhyId)
 {
-    ccuVersion_ = CcuResSpecifications::GetInstance(devLogicId).GetCcuVersion();
-    // todo: 需要整改成不会抛异常的
-    if (ccuVersion_ == CcuVersion::CCU_V1) {
-        wqeBBMgr_ = std::make_unique<CcuWqeBBMgrV1>(devLogicId, dieId);
-    } else {
-        wqeBBMgr_ = std::make_unique<CcuWqeBBMgrV2>(devLogicId, dieId);
-    }
 }
 
 // 对一个数求以2为底的对数，num已保证不为0
@@ -203,7 +196,6 @@ HcclResult CcuJettyCtxMgr::TryAllocWqeBBResource(uint32_t sqSize,
     }
     for (uint32_t i = 0; i < jettyNum; i++) {
         ResInfo wqeBBInfo(0, 0);
-        // todo: need fix
         const WqeBBReq wqeBBReq{sqSize, jettyCtxStartId};
         HcclResult ret = wqeBBMgr_->Alloc(wqeBBReq, wqeBBInfo);
         if (ret == HcclResult::HCCL_E_UNAVAIL) {
