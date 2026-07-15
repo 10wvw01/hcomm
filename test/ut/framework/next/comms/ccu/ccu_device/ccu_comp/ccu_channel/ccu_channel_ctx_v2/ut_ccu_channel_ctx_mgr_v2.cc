@@ -31,9 +31,9 @@ static void SetupCcuResSpecsForChannel(int32_t devLogicId, uint8_t dieId)
     specs.dieEnableFlags_[dieId] = true;
     specs.resSpecs_[dieId].jettyNum = 128;
     specs.resSpecs_[dieId].wqeBBNum = 4096;
-    specs.resSpecs_[dieId].channelNum = 128;
+    specs.resSpecs_[dieId].channelNum = 1024;
     specs.resSpecs_[dieId].resourceAddr = 0xE7FFBF800000;
-    specs.resSpecs_[dieId].pfeNum = 10;
+    specs.resSpecs_[dieId].pfeNum = 20;
     specs.resSpecs_[dieId].channelJettyMap = CcuChannelJettyMap(8, 1);
 }
 
