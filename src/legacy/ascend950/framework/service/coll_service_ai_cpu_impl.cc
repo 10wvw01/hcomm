@@ -12,6 +12,7 @@
 #include "communicator_impl.h"
 #include "internal_exception.h"
 #include "env_config.h"
+#include "config_log.h"
 #include "stl_util.h"
 #include "stream_utils.h"
 
@@ -335,6 +336,7 @@ void CollServiceAiCpuImpl::SetDeviceEnvConfigParam(HcclKernelLaunchParam &param)
 {
     param.kernel.envConfig.hcclExecTimeout = EnvConfig::GetInstance().GetRtsConfig().GetExecTimeOut();
     param.kernel.envConfig.taskExceptionEnable = EnvConfig::GetInstance().GetLogConfig().GetDfsConfig().taskExceptionEnable;
+    param.kernel.envConfig.debugConfig = GetDebugConfig();
 }
 
 void CollServiceAiCpuImpl::AicpuKernelEntranceLaunch(Stream &stream, const CollOperator &op, const string &algName,

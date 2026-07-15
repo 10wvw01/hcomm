@@ -10,6 +10,7 @@
 
 #include <shared_mutex>
 #include "inc/aicpu_utils.h"
+#include "config_log.h"
 #include "log.h"
 #include "aicpu_comm_destroy_func.h"
 #include "communicator_impl_lite_manager.h"
@@ -33,6 +34,11 @@ AicpuUtils &AicpuUtils::GetInstance()
 void AicpuUtils::CreateSingleInstance(void *args) const
 {
     auto *kernelParam = reinterpret_cast<HcclKernelParamLite *>(args);
+#ifdef HCCL_V2
+    Hccl::InitDebugConfigByValue(kernelParam->envConfig.debugConfig);
+#else
+    hccl::InitDebugConfigByValue(kernelParam->envConfig.debugConfig);
+#endif
     UbConnLiteMgr::GetInstance();
     AicpuDaemonService::GetInstance();
     TaskExceptionFunc::GetInstance().SetEnable(kernelParam->envConfig.taskExceptionEnable); // 根据环境变量使能TaskException
