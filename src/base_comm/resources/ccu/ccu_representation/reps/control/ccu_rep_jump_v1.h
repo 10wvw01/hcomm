@@ -54,6 +54,8 @@ public:
     }
 
 protected:
+    void InitInstr(CcuInstr *&instr, uint16_t &instrId);
+
     CcuInsGeneraterBase*             insGeneratorPtr_;
     std::string                      label;
     std::shared_ptr<CcuRepJumpLabel> jumpLabel{nullptr};

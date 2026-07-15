@@ -350,8 +350,8 @@ HcclResult CcuResSpecifications::GetXnBaseAddr(const uint8_t dieId, uint64_t &xn
 
     const uint64_t ccuResAddr = resSpecs_[dieId].resourceAddr;
     if (ccuResAddr == 0) {
-        HCCL_WARNING("[CcuResSpecifications][%s] failed, CCU resource base address is 0, "
-            "devLogicId[%d] dieId[%u].", __func__, devLogicId_, dieId);
+        HCCL_WARNING("[CcuResSpecifications][%s] failed, CCU resource base address is 0, devLogicId[%d] dieId[%u].",
+            __func__, devLogicId_, dieId);
         return HcclResult::HCCL_E_INTERNAL;
     }
 
