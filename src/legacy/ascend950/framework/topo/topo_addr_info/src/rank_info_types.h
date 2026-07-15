@@ -11,6 +11,7 @@
 #define __RANK_INFO_TYPES_H__
 
 #include "hal.h"
+#include "topo_addr_info_err.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -96,7 +97,7 @@ void RootInfoInit(RootInfo *root_info);
 void RootInfoAddRank(RootInfo *root_info, const Rank *rank);
 char *RootInfoToString(const RootInfo *root_info);
 
-int ProcessLayerRoce(int npu_id, NetLayer *layer);
+TopoAddrResult ProcessLayerRoce(int npu_id, NetLayer *layer);
 
 #ifdef __cplusplus
 }

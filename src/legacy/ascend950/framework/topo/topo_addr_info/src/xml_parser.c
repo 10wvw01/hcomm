@@ -16,6 +16,7 @@
 #include <sys/stat.h>
 
 #include "securec.h"
+#include "topo_addr_info_log.h"
 
 #define MAX_LINE_LEN 4096
 
@@ -42,6 +43,7 @@ static void GetTagName(const char *tag, char *name, size_t len)
     if (name == NULL || len == 0) {
         return;
     }
+
     const char *p = tag + 1;
     if (*p == '/') {
         p++;
@@ -65,6 +67,7 @@ static void ExtractAttrs(const char *tag, TagEntry *e)
 {
     int ac = e->attrCount;
     const char *scan = tag;
+
     while (ac < MAX_ATTRS_PER_TAG) {
         scan = strchr(scan, ' ');
         if (scan == NULL) {
@@ -98,6 +101,7 @@ static void ExtractAttrs(const char *tag, TagEntry *e)
             vlen = MAX_ATTR_VAL_LEN - 1;
         }
         (void)strncpy_s(e->attrs[ac].value, sizeof(e->attrs[ac].value), vq, vlen);
+
         ac++;
         scan = ve + 1;
     }
@@ -120,7 +124,8 @@ static char *HandleOpenTag(char *t, char *tagEnd, TagEntry *tags, unsigned int m
         TagEntry *e = &tags[*cnt];
         (void)memset_s(e, sizeof(*e), 0, sizeof(*e));
         if (strcpy_s(e->tagName, sizeof(e->tagName), name) != 0) {
-            return NULL; /* 让外层识别出错 */
+            TOPO_ERR("HandleOpenTag: strcpy_s failed, name=%s", name);
+            return NULL;
         }
         e->isSelfClose = selfClose;
         e->depth = *dc;
@@ -136,19 +141,21 @@ static char *HandleOpenTag(char *t, char *tagEnd, TagEntry *tags, unsigned int m
 
 /* ─── 核心解析函数 ─── */
 
-int ParseXmlTags(const char *xmlPath, TagEntry *tags, unsigned int *tagCount, unsigned int maxTags)
+TopoAddrResult ParseXmlTags(const char *xmlPath, TagEntry *tags, unsigned int *tagCount, unsigned int maxTags)
 {
     *tagCount = 0;
 
     FILE *fp = fopen(xmlPath, "rb");
     if (fp == NULL) {
-        return -1;
+        TOPO_ERR("ParseXmlTags: cannot open %s", xmlPath);
+        return TOPO_ERR_OPEN_FILE;
     }
 
     struct stat st;
     if (fstat(fileno(fp), &st) != 0 || st.st_size == 0) {
+        TOPO_ERR("ParseXmlTags: stat failed or empty file, path=%s", xmlPath);
         fclose(fp);
-        return -1;
+        return TOPO_ERR_OPEN_FILE;
     }
 
     int dc = 0;
@@ -182,7 +189,7 @@ int ParseXmlTags(const char *xmlPath, TagEntry *tags, unsigned int *tagCount, un
                 t = HandleOpenTag(t, tagEnd, tags, maxTags, &cnt, &dc);
                 if (t == NULL) {
                     fclose(fp);
-                    return -1;
+                    return TOPO_ERR_INTERNAL;
                 }
                 continue;
             }
@@ -192,5 +199,9 @@ int ParseXmlTags(const char *xmlPath, TagEntry *tags, unsigned int *tagCount, un
 
     fclose(fp);
     *tagCount = cnt;
-    return (cnt > 0) ? 0 : -1;
+    if (cnt == 0) {
+        TOPO_ERR("ParseXmlTags: no valid tags found in %s", xmlPath);
+        return TOPO_ERR_NOT_FOUND;
+    }
+    return TOPO_SUCCESS;
 }

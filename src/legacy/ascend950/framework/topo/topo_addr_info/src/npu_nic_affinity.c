@@ -21,6 +21,8 @@
 
 #include "hal.h"
 #include "securec.h"
+#include "topo_addr_info_log.h"
+#include "topo_addr_info_perf.h"
 
 /* ───────── 常量 ───────── */
 #ifndef XML_PATH
@@ -61,11 +63,9 @@ static bool TagIs(const TagEntry *e, const char *name)
 static void BuildNpuBdfTable(char bdfs[MAX_NPU_COUNT][MAX_NAME_LEN])
 {
     int npuCnt = hal_get_npu_count();
-    if (npuCnt <= 0) {
+    if (npuCnt <= 0 || npuCnt > (int)MAX_NPU_COUNT) {
+        TOPO_ERR("BuildNpuBdfTable: invalid npuCnt=%d", npuCnt);
         return;
-    }
-    if (npuCnt > (int)MAX_NPU_COUNT) {
-        npuCnt = (int)MAX_NPU_COUNT;
     }
     for (int phyId = 0; phyId < npuCnt; phyId++) {
         struct dcmi_pcie_info_all pcieInfo;
@@ -111,6 +111,7 @@ static void TryAddNpuByBdf(const TagEntry *e, unsigned int curGroupIdx,
         if (groupCnt > MAX_NPU_COUNT) {
             groupCnt = MAX_NPU_COUNT;
         }
+
         /* 检查该 NPU 是否已在组内，避免重复占用槽位 */
         bool alreadyInGroup = false;
         for (unsigned int existIdx = 0; existIdx < groupCnt; existIdx++) {
@@ -194,12 +195,15 @@ static void HandleNpuTag(const TagEntry *e, GroupCtx *ctx)
     if (info == NULL) {
         return;
     }
+
     unsigned int gIdx = *ctx->curGroupIdx;
     if (gIdx >= MAX_GROUP_CNT) {
+        TOPO_ERR("HandleNpuTag: group index overflow, gIdx=%u >= MAX_GROUP_CNT=%d", gIdx, MAX_GROUP_CNT);
         return;
     }
-    AffinityGroup *group = &info->groups[gIdx];
+
     /* 去重：同组已有该 phyId 则跳过，防止重复占用 npuIds 槽位 */
+    AffinityGroup *group = &info->groups[gIdx];
     unsigned int groupNpuCnt = group->npuCnt;
     if (groupNpuCnt > MAX_NPU_COUNT) {
         groupNpuCnt = MAX_NPU_COUNT;
@@ -228,6 +232,7 @@ static void HandleNetTag(const TagEntry *e, GroupCtx *ctx)
     if (info == NULL) {
         return;
     }
+
     /* 去重：同名 NIC 只保留一个 nicIdx，所有引用它的组共用同一索引 */
     unsigned int curCnt = *ctx->nicCount;
     if (curCnt > MAX_HCA_COUNT) {
@@ -241,6 +246,7 @@ static void HandleNetTag(const TagEntry *e, GroupCtx *ctx)
     }
     if (nicIdx >= curCnt) {
         if (nicIdx >= MAX_HCA_COUNT) {
+            TOPO_ERR("HandleNetTag: NIC count overflow, name=%s", name);
             return;
         }
         if (strcpy_s(info->nicNames[nicIdx], sizeof(info->nicNames[0]), name) != 0) {
@@ -248,8 +254,10 @@ static void HandleNetTag(const TagEntry *e, GroupCtx *ctx)
         }
         (*ctx->nicCount)++;
     }
+
     unsigned int gIdx = *ctx->curGroupIdx;
     if (gIdx >= MAX_GROUP_CNT) {
+        TOPO_ERR("HandleNetTag: group index overflow, gIdx=%u >= MAX_GROUP_CNT=%d", gIdx, MAX_GROUP_CNT);
         return;
     }
     AffinityGroup *group = &info->groups[gIdx];
@@ -272,10 +280,12 @@ static void HandleNetTag(const TagEntry *e, GroupCtx *ctx)
 /* 将 AffinityGroup 展开为 affined 二维矩阵，供 O(1) 亲和查询 */
 static void BuildAffinityMatrix(XmlInfo *info)
 {
+    TOPO_PERF_BEGIN(BuildAffinityMatrix);
     unsigned int groupCnt = info->groupCount;
     if (groupCnt > MAX_GROUP_CNT) {
         groupCnt = MAX_GROUP_CNT;
     }
+
     for (unsigned int g = 0; g < groupCnt; g++) {
         unsigned int npuCnt = info->groups[g].npuCnt;
         if (npuCnt > MAX_NPU_COUNT) {
@@ -298,9 +308,10 @@ static void BuildAffinityMatrix(XmlInfo *info)
             }
         }
     }
+    TOPO_PERF_END(BuildAffinityMatrix);
 }
 
-static int BuildAffinityGroups(const TagEntry *tags, unsigned int tagCount, XmlInfo *info)
+static TopoAddrResult BuildAffinityGroups(const TagEntry *tags, unsigned int tagCount, XmlInfo *info)
 {
     char npuBdfs[MAX_NPU_COUNT][MAX_NAME_LEN] = {{0}};
     BuildNpuBdfTable(npuBdfs);
@@ -349,44 +360,69 @@ static int BuildAffinityGroups(const TagEntry *tags, unsigned int tagCount, XmlI
     BuildAffinityMatrix(info);
 
     if (nicCount == 0) {
-        return -1;
+        TOPO_ERR("no NICs found in XML, cannot build affinity groups");
+        return TOPO_ERR_NOT_FOUND;
     }
-    return 0;
+    return TOPO_SUCCESS;
 }
 
 /* ─── 合成：ParseXml = ParseXmlTags + BuildAffinityGroups ─── */
 
-static int ParseXml(XmlInfo *info)
+static TopoAddrResult ParseXml(XmlInfo *info)
 {
     TagEntry tags[MAX_TAG_ENTRIES];
     unsigned int tagCount = 0;
-    if (ParseXmlTags(XML_PATH, tags, &tagCount, MAX_TAG_ENTRIES) != 0) {
-        return -1;
+    TopoAddrResult ret = ParseXmlTags(XML_PATH, tags, &tagCount, MAX_TAG_ENTRIES);
+    if (ret != TOPO_SUCCESS) {
+        return ret;
     }
     return BuildAffinityGroups(tags, tagCount, info);
 }
 
+/* ─── 打印 NPU → 网卡名 → IP 分配结果 ─── */
+static void LogAssignResult(const XmlInfo *info, int npuCount,
+                                const bool nicValid[MAX_HCA_COUNT],
+                                const char nicIps[][MAX_IP_STR_LEN],
+                                const char assignment[][MAX_IP_STR_LEN])
+{
+    for (int ni = 0; ni < npuCount; ni++) {
+        if (assignment[ni][0] == '\0') {
+            continue;
+        }
+        /* 反向查找该 IP 对应的 NIC 名 */
+        const char *nicName = NULL;
+        for (unsigned int j = 0; j < info->nicCount; j++) {
+            if (nicValid[j] && strcmp(assignment[ni], nicIps[j]) == 0) {
+                nicName = info->nicNames[j];
+                break;
+            }
+        }
+        TOPO_INFO("NPU %d → %s (%s)", ni, assignment[ni], nicName ? nicName : "?");
+    }
+}
+
 /* ─── 轮询分发全量 NPU 的 RoCE IP ─── */
 
-static int DispatchIpsRoundRobin(int phyId, const XmlInfo *info,
+static TopoAddrResult DispatchIpsRoundRobin(int phyId, const XmlInfo *info,
                             const bool nicValid[MAX_HCA_COUNT],
                             const char nicIps[][MAX_IP_STR_LEN],
                             char *outIp, size_t outLen)
 {
-    if (phyId < 0) {
-        return -1;
+    if (phyId < 0 || phyId >= (int)MAX_NPU_COUNT) {
+        TOPO_ERR("DispatchIpsRoundRobin: invalid phyId=%d", phyId);
+        return TOPO_ERR_PARA;
     }
     int npuCount = hal_get_npu_count();
     if (npuCount <= 0 || npuCount > (int)MAX_NPU_COUNT) {
-        return -1;
+        TOPO_ERR("DispatchIpsRoundRobin: invalid npuCount=%d", npuCount);
+        return TOPO_ERR_INTERNAL;
     }
     unsigned int nicCount = info->nicCount;
-    if (nicCount == 0) {
-        return -1;
+    if (nicCount == 0 || nicCount > MAX_HCA_COUNT) {
+        TOPO_ERR("DispatchIpsRoundRobin: invalid nicCount=%u", nicCount);
+        return TOPO_ERR_INTERNAL;
     }
-    if (nicCount > MAX_HCA_COUNT) {
-        nicCount = MAX_HCA_COUNT;
-    }
+
     char assignment[MAX_NPU_COUNT][MAX_IP_STR_LEN];
     (void)memset_s(assignment, sizeof(assignment), 0, sizeof(assignment));
 
@@ -405,21 +441,25 @@ static int DispatchIpsRoundRobin(int phyId, const XmlInfo *info,
         }
     }
 
-    if (phyId < (int)MAX_NPU_COUNT && assignment[phyId][0] != '\0') {
+    LogAssignResult(info, npuCount, nicValid, nicIps, assignment);
+
+    if (assignment[phyId][0] != '\0') {
         return strcpy_s(outIp, outLen, assignment[phyId]);
     }
-    return -1;
+    TOPO_ERR("no IP assigned for phyId=%d", phyId);
+    return TOPO_ERR_NOT_FOUND;
 }
 
 /* ─── 名称 → IP 转换 ─── */
 
 /* 直接以 eth 名查 IP */
-static int EthToIp(const char *eth, char *ip, size_t ipLen)
+static TopoAddrResult EthToIp(const char *eth, char *ip, size_t ipLen)
 {
     struct ifaddrs *ifaddr = NULL;
     if (getifaddrs(&ifaddr) == -1) {
-        return -1;
+        return TOPO_ERR_SYSCALL;
     }
+
     for (struct ifaddrs *ifa = ifaddr; ifa != NULL; ifa = ifa->ifa_next) {
         if (ifa->ifa_addr == NULL || ifa->ifa_name == NULL) {
             continue;
@@ -433,24 +473,26 @@ static int EthToIp(const char *eth, char *ip, size_t ipLen)
         struct sockaddr_in *sin = (struct sockaddr_in *)ifa->ifa_addr;
         if (inet_ntop(AF_INET, &sin->sin_addr, ip, (socklen_t)ipLen) != NULL) {
             freeifaddrs(ifaddr);
-            return 0;
+            return TOPO_SUCCESS;
         }
     }
     freeifaddrs(ifaddr);
-    return -1;
+    return TOPO_ERR_NOT_FOUND;
 }
 
 /* 以 HCA 名查 IP：/sys/class/infiniband/<hca>/device/net/<eth> */
-static int HcaToIp(const char *hca, char *ip, size_t ipLen)
+static TopoAddrResult HcaToIp(const char *hca, char *ip, size_t ipLen)
 {
     char netPath[MAX_PATH_LEN];
     if (sprintf_s(netPath, sizeof(netPath), HCA_NET_PATH_TEMPLATE, hca) < 0) {
-        return -1;
+        return TOPO_ERR_INTERNAL;
     }
+
     DIR *dir = opendir(netPath);
     if (dir == NULL) {
-        return -1;
+        return TOPO_ERR_NOT_FOUND;
     }
+
     char eth[MAX_NAME_LEN] = {0};
     struct dirent *entry = NULL;
     while ((entry = readdir(dir)) != NULL) {
@@ -461,29 +503,59 @@ static int HcaToIp(const char *hca, char *ip, size_t ipLen)
         break;
     }
     closedir(dir);
+
     if (eth[0] == '\0') {
-        return -1;
+        return TOPO_ERR_NOT_FOUND;
     }
+
     return EthToIp(eth, ip, ipLen);
 }
 
 /* name 可能是 eth 名或 HCA 名：先尝试 eth，再尝试 HCA */
-static int NameToIp(const char *name, char *ip, size_t ipLen)
+static TopoAddrResult NameToIp(const char *name, char *ip, size_t ipLen)
 {
-    if (EthToIp(name, ip, ipLen) == 0) {
-        return 0;
+    if (EthToIp(name, ip, ipLen) == TOPO_SUCCESS) {
+        return TOPO_SUCCESS;
     }
-    return HcaToIp(name, ip, ipLen);
+    TopoAddrResult ret = HcaToIp(name, ip, ipLen);
+    if (ret != TOPO_SUCCESS) {
+        TOPO_ERR("NameToIp: cannot resolve IP for %s (eth+HCA)", name);
+    }
+    return ret;
 }
 
-/* ─── 预解析全部 NIC 的 IP → 调用轮询分发 → 直接出 IP ─── */
+/* ─── 打印 NPU-NIC 亲和关系（NIC 名 + IP） ─── */
 
-static int AllocNpuRoceIp(int npuId, const XmlInfo *info, char *ip, size_t ipLen)
+static void LogAffinityInfo(const XmlInfo *info, const char nicIps[][MAX_IP_STR_LEN])
 {
     unsigned int nicCnt = info->nicCount;
     if (nicCnt > MAX_HCA_COUNT) {
         nicCnt = MAX_HCA_COUNT;
     }
+    int npuCount = hal_get_npu_count();
+    if (npuCount <= 0 || npuCount > (int)MAX_NPU_COUNT) {
+        return;
+    }
+    for (int npuId = 0; npuId < npuCount; npuId++) {
+        for (unsigned int nicIdx = 0; nicIdx < nicCnt; nicIdx++) {
+            if (info->affined[npuId][nicIdx]) {
+                TOPO_INFO("[affinity] NPU%d <- %s(%s)", npuId,
+                    info->nicNames[nicIdx],
+                    (nicIps[nicIdx][0] != '\0') ? nicIps[nicIdx] : "?");
+            }
+        }
+    }
+}
+
+/* ─── 预解析全部 NIC 的 IP → 调用轮询分发 → 直接出 IP ─── */
+
+static TopoAddrResult SelectNpuRoceIp(int npuId, const XmlInfo *info, char *ip, size_t ipLen)
+{
+    unsigned int nicCnt = info->nicCount;
+    if (nicCnt > MAX_HCA_COUNT) {
+        nicCnt = MAX_HCA_COUNT;
+    }
+
     char nicIps[MAX_HCA_COUNT][MAX_IP_STR_LEN] = {{0}};
     bool nicValid[MAX_HCA_COUNT] = {false};
     for (unsigned int i = 0; i < nicCnt; i++) {
@@ -491,23 +563,33 @@ static int AllocNpuRoceIp(int npuId, const XmlInfo *info, char *ip, size_t ipLen
             nicValid[i] = true;
         }
     }
+    LogAffinityInfo(info, nicIps);
     return DispatchIpsRoundRobin(npuId, info, nicValid, nicIps, ip, ipLen);
 }
 
 /* ─── 对外接口 ─── */
 
-int GetRoceIpFromXml(int npuId, char *ip, size_t ipLen)
+TopoAddrResult GetRoceIpFromXml(int npuId, char *ip, size_t ipLen)
 {
     if (ip == NULL || ipLen == 0 || npuId < 0) {
-        return -1;
+        TOPO_ERR("GetRoceIpFromXml: invalid params (ip=%p, ipLen=%zu, npuId=%d)", ip, ipLen, npuId);
+        return TOPO_ERR_PARA;
     }
+
+    /* 解析 XML，构建 NPU-NIC 亲和分组 */
     XmlInfo info;
     (void)memset_s(&info, sizeof(info), 0, sizeof(info));
-    if (ParseXml(&info) != 0) {
-        return -1;
+    TopoAddrResult ret = ParseXml(&info);
+    if (ret != TOPO_SUCCESS) {
+        return ret;
     }
+
+    /* XML 中无 NIC 定义 */
     if (info.nicCount == 0) {
-        return -1;
+        TOPO_ERR("GetRoceIpFromXml: no NICs in XML for npuId=%d", npuId);
+        return TOPO_ERR_NOT_FOUND;
     }
-    return AllocNpuRoceIp(npuId, &info, ip, ipLen);
+
+    /* 从所有 NIC 中轮询选出当前 NPU 的 RoCE IP */
+    return SelectNpuRoceIp(npuId, &info, ip, ipLen);
 }

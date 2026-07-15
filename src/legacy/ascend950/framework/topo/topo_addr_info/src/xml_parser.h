@@ -12,6 +12,7 @@
 #define XML_PARSER_H
 
 #include <stdbool.h>
+#include "topo_addr_info_err.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -51,9 +52,9 @@ const char *TagFindAttr(const TagEntry *e, const char *name);
  * @param tags    输出数组
  * @param tagCount 输出标签数
  * @param maxTags 数组容量
- * @return 0=成功, -1=失败
+ * @return HCCL_SUCCESS=成功, 其他=错误码
  */
-int ParseXmlTags(const char *xmlPath, TagEntry *tags, unsigned int *tagCount, unsigned int maxTags);
+TopoAddrResult ParseXmlTags(const char *xmlPath, TagEntry *tags, unsigned int *tagCount, unsigned int maxTags);
 
 #ifdef __cplusplus
 }

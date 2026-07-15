@@ -18,11 +18,34 @@
 #include <arpa/inet.h>
 #include <net/if.h>
 #include <vector>
+#include <stdarg.h>
 #include "npu_nic_affinity.h"
 #include "rank_info_types.h"
 #include "topo_addr_info.h"
 #include "hal.h"
 #include "securec.h"
+#include "topo_addr_info_log.h"
+
+/* 生产代码的日志由 libunified_dlog.so 提供；测试中重定向到 stdout */
+extern "C" {
+    void (*g_topo_DlogRecord)(int moduleId, int level, const char *fmt, ...) = NULL;
+    int (*g_topo_CheckLogLevel)(int moduleId, int logLevel) = NULL;
+}
+
+static void TestLogRecord(int moduleId, int level, const char *fmt, ...)
+{
+    va_list args;
+    va_start(args, fmt);
+    printf("[UT_TOPO] ");
+    vprintf(fmt, args);
+    printf("\n");
+    va_end(args);
+}
+
+static int TestCheckLogLevel(int moduleId, int logLevel)
+{
+    return 1; /* 允许所有级别 */
+}
 
 /* ──────── Wrap getifaddrs / freeifaddrs ──────── */
 
@@ -146,12 +169,18 @@ protected:
         memset(g_visibleMask, 1, sizeof(g_visibleMask));  // all visible by default
         SetupFakeHca("hrn5_0", "eth0");
         SetupFakeNet("eth0", "10.0.0.1");
+
+        /* 注入日志回调，用例中 TOPO_ERR / TOPO_INFO 输出到 stdout */
+        g_topo_DlogRecord = TestLogRecord;
+        g_topo_CheckLogLevel = TestCheckLogLevel;
     }
     void TearDown() override
     {
         remove("/tmp/ut_virtualTopology.xml");
         TeardownFakeHca();
         TeardownFakeNet();
+        g_topo_DlogRecord = NULL;
+        g_topo_CheckLogLevel = NULL;
         GlobalMockObject::verify();
     }
     void W(const char *c)

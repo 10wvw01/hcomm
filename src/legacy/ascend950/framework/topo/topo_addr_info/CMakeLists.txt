@@ -22,6 +22,7 @@ add_library(topoaddrinfo SHARED
     src/product_pod.c
     src/npu_nic_affinity.c
     src/xml_parser.c
+    src/topo_addr_info_log.c
 )
 
 target_compile_options(topoaddrinfo PRIVATE

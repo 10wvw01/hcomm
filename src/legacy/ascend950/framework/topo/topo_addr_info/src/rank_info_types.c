@@ -14,6 +14,8 @@
 #include <stdlib.h>
 #include "securec.h"
 #include "hal.h"
+#include "topo_addr_info_log.h"
+#include "topo_addr_info_perf.h"
 
 #define MAX_PORTS_STR_LEN (512)
 
@@ -284,12 +286,16 @@ char *RankToString(const Rank *rank)
     return buf;
 }
 
-int ProcessLayerRoce(int npu_id, NetLayer *layer)
+TopoAddrResult ProcessLayerRoce(int npu_id, NetLayer *layer)
 {
+    TOPO_PERF_BEGIN(ProcessLayerRoce);
 #define PROC_ROCE_LEVEL (3)
     char ip[MAX_ADDR_LEN] = {0};
-    if (GetRoceIpFromXml(npu_id, ip, sizeof(ip)) != 0 || ip[0] == '\0') {
-        return -1;
+    TopoAddrResult ret = GetRoceIpFromXml(npu_id, ip, sizeof(ip));
+    if (ret != TOPO_SUCCESS || ip[0] == '\0') {
+        TOPO_ERR("ProcessLayerRoce: GetRoceIpFromXml failed for npu_id=%d, ret=%d", npu_id, ret);
+        TOPO_PERF_END(ProcessLayerRoce);
+        return (ret != TOPO_SUCCESS) ? ret : TOPO_ERR_NOT_FOUND;
     }
     NetLayerInit(layer, PROC_ROCE_LEVEL, "cluster");
     NetLayerSetNetType(layer, NET_TYPE_CLOS);
@@ -299,5 +305,6 @@ int ProcessLayerRoce(int npu_id, NetLayer *layer)
     (void)strcpy_s(addr.plane_id, MAX_PLANE_ID_LEN, "plane0");
     AddrAddPort(&addr, "d2h");
     NetLayerAddAddr(layer, &addr);
-    return 0;
+    TOPO_PERF_END(ProcessLayerRoce);
+    return TOPO_SUCCESS;
 }

@@ -12,6 +12,7 @@
 #define NPU_NIC_AFFINITY_H
 
 #include <stddef.h>
+#include "topo_addr_info_err.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -25,9 +26,9 @@ extern "C" {
  * @param npuId  NPU 物理 ID
  * @param ip     输出 IP 字符串
  * @param ipLen  缓冲区大小
- * @return 0=成功, -1=失败
+ * @return HCCL_SUCCESS=成功, 其他=错误码
  */
-int GetRoceIpFromXml(int npuId, char *ip, size_t ipLen);
+TopoAddrResult GetRoceIpFromXml(int npuId, char *ip, size_t ipLen);
 
 #ifdef __cplusplus
 }
