@@ -403,8 +403,8 @@ TEST_F(DeviceSqeParseTest, ParseDavidUBReadWriteSqe_InlineWriteNotify) {
     UdmaSqeWrite ubWqe;
     memset(&ubWqe, 0, sizeof(ubWqe));
     ubWqe.comm.inlineEn = 1;
-    ubWqe.comm.rmtAddrLow = 0x1000;
-    ubWqe.comm.rmtAddrHigh = 0;
+    ubWqe.comm.rmtAddr.rmtAddrLow = 0x1000;
+    ubWqe.comm.rmtAddr.rmtAddrHigh = 0;
     ubWqe.comm.rmtEid[0] = 0;
 
     EXPECT_NO_THROW(ParseDavidUBReadWriteSqe(reinterpret_cast<uint64_t>(&ubWqe), 0, 1, false));
@@ -415,8 +415,8 @@ TEST_F(DeviceSqeParseTest, ParseDavidUBReadWriteSqe_WriteMemCpy) {
     memset(&ubWqe, 0, sizeof(ubWqe));
     ubWqe.comm.inlineEn = 0;
     ubWqe.comm.udfFlag = 0;
-    ubWqe.comm.rmtAddrLow = 0x2000;
-    ubWqe.comm.rmtAddrHigh = 0;
+    ubWqe.comm.rmtAddr.rmtAddrLow = 0x2000;
+    ubWqe.comm.rmtAddr.rmtAddrHigh = 0;
     ubWqe.u.sge.dataAddrLow = 0x1000;
     ubWqe.u.sge.dataAddrHigh = 0;
     ubWqe.u.sge.length = 128;
@@ -429,8 +429,8 @@ TEST_F(DeviceSqeParseTest, ParseDavidUBReadWriteSqe_WriteMemCpy_WithOffset) {
     memset(&ubWqe, 0, sizeof(ubWqe));
     ubWqe.comm.inlineEn = 0;
     ubWqe.comm.udfFlag = 0;
-    ubWqe.comm.rmtAddrLow = 0x3000;
-    ubWqe.comm.rmtAddrHigh = 0;
+    ubWqe.comm.rmtAddr.rmtAddrLow = 0x3000;
+    ubWqe.comm.rmtAddr.rmtAddrHigh = 0;
     ubWqe.u.sge.dataAddrLow = 0x5000;
     ubWqe.u.sge.dataAddrHigh = 0;
     ubWqe.u.sge.length = 256;
@@ -443,8 +443,8 @@ TEST_F(DeviceSqeParseTest, ParseDavidUBReadWriteSqe_ReadMemCpy) {
     memset(&ubWqe, 0, sizeof(ubWqe));
     ubWqe.comm.inlineEn = 0;
     ubWqe.comm.udfFlag = 0;
-    ubWqe.comm.rmtAddrLow = 0x2000;
-    ubWqe.comm.rmtAddrHigh = 0;
+    ubWqe.comm.rmtAddr.rmtAddrLow = 0x2000;
+    ubWqe.comm.rmtAddr.rmtAddrHigh = 0;
     ubWqe.u.sge.dataAddrLow = 0x1000;
     ubWqe.u.sge.dataAddrHigh = 0;
     ubWqe.u.sge.length = 64;
@@ -457,8 +457,8 @@ TEST_F(DeviceSqeParseTest, ParseDavidUBReadWriteSqe_WriteReduce) {
     memset(&ubWqe, 0, sizeof(ubWqe));
     ubWqe.comm.inlineEn = 0;
     ubWqe.comm.udfFlag = 1;
-    ubWqe.comm.rmtAddrLow = 0x2000;
-    ubWqe.comm.rmtAddrHigh = 0;
+    ubWqe.comm.rmtAddr.rmtAddrLow = 0x2000;
+    ubWqe.comm.rmtAddr.rmtAddrHigh = 0;
     ubWqe.comm.inlinedata.udfData.reduceOp = 0xA;
     ubWqe.comm.inlinedata.udfData.reduceType = 0x7;
     ubWqe.u.sge.dataAddrLow = 0x1000;
@@ -473,8 +473,8 @@ TEST_F(DeviceSqeParseTest, ParseDavidUBReadWriteSqe_WriteReduce_WithUdfFlag_Read
     memset(&ubWqe, 0, sizeof(ubWqe));
     ubWqe.comm.inlineEn = 0;
     ubWqe.comm.udfFlag = 1;
-    ubWqe.comm.rmtAddrLow = 0x2000;
-    ubWqe.comm.rmtAddrHigh = 0;
+    ubWqe.comm.rmtAddr.rmtAddrLow = 0x2000;
+    ubWqe.comm.rmtAddr.rmtAddrHigh = 0;
     ubWqe.comm.inlinedata.udfData.reduceOp = 0xA;
     ubWqe.comm.inlinedata.udfData.reduceType = 0x0;
     ubWqe.u.sge.dataAddrLow = 0x1000;
@@ -490,8 +490,8 @@ TEST_F(DeviceSqeParseTest, ParseDavidUBWriteWithNotify_MemCpy) {
     UdmaSqeWriteWithNotify ubWqe;
     memset(&ubWqe, 0, sizeof(ubWqe));
     ubWqe.comm.udfFlag = 0;
-    ubWqe.comm.rmtAddrLow = 0x2000;
-    ubWqe.comm.rmtAddrHigh = 0;
+    ubWqe.comm.rmtAddr.rmtAddrLow = 0x2000;
+    ubWqe.comm.rmtAddr.rmtAddrHigh = 0;
     ubWqe.comm.rmtEid[0] = 0;
     ubWqe.localU.sge.dataAddrLow = 0x1000;
     ubWqe.localU.sge.dataAddrHigh = 0;
@@ -506,8 +506,8 @@ TEST_F(DeviceSqeParseTest, ParseDavidUBWriteWithNotify_Reduce) {
     UdmaSqeWriteWithNotify ubWqe;
     memset(&ubWqe, 0, sizeof(ubWqe));
     ubWqe.comm.udfFlag = 1;
-    ubWqe.comm.rmtAddrLow = 0x2000;
-    ubWqe.comm.rmtAddrHigh = 0;
+    ubWqe.comm.rmtAddr.rmtAddrLow = 0x2000;
+    ubWqe.comm.rmtAddr.rmtAddrHigh = 0;
     ubWqe.comm.rmtEid[0] = 0;
     ubWqe.comm.inlinedata.udfData.reduceOp = 0xA;
     ubWqe.comm.inlinedata.udfData.reduceType = 0x7;
@@ -552,7 +552,7 @@ TEST_F(DeviceSqeParseTest, ParseDavidUDMASqe_WriteOpcodeWithShm) {
     ubWqeWrite->comm.opcode = static_cast<int>(UdmaSqOpcode::UDMA_OPC_WRITE);
     ubWqeWrite->comm.inlineEn = 0;
     ubWqeWrite->comm.udfFlag = 0;
-    ubWqeWrite->comm.rmtAddrLow = 0x2000;
+    ubWqeWrite->comm.rmtAddr.rmtAddrLow = 0x2000;
     ubWqeWrite->u.sge.dataAddrLow = 0x1000;
     ubWqeWrite->u.sge.length = 128;
 
@@ -582,7 +582,7 @@ TEST_F(DeviceSqeParseTest, ParseDavidUDMASqe_WriteWithNotifyOpcodeWithShm) {
     // Setup WriteWithNotify WQE content
     UdmaSqeWriteWithNotify *ubWqe = reinterpret_cast<UdmaSqeWriteWithNotify *>(wqeBuffer);
     ubWqe->comm.udfFlag = 0;
-    ubWqe->comm.rmtAddrLow = 0x2000;
+    ubWqe->comm.rmtAddr.rmtAddrLow = 0x2000;
     ubWqe->comm.rmtEid[0] = 0;
     ubWqe->localU.sge.dataAddrLow = 0x1000;
     ubWqe->localU.sge.length = 256;
@@ -611,7 +611,7 @@ TEST_F(DeviceSqeParseTest, ParseDavidUDMASqe_ReadOpcodeWithShm) {
     ubWqeRead->comm.opcode = static_cast<int>(UdmaSqOpcode::UDMA_OPC_READ);
     ubWqeRead->comm.inlineEn = 0;
     ubWqeRead->comm.udfFlag = 0;
-    ubWqeRead->comm.rmtAddrLow = 0x2000;
+    ubWqeRead->comm.rmtAddr.rmtAddrLow = 0x2000;
     ubWqeRead->u.sge.dataAddrLow = 0x1000;
     ubWqeRead->u.sge.length = 64;
 
@@ -667,7 +667,7 @@ TEST_F(DeviceSqeParseTest, ParseDavidUDMASqe_AdjustCiValWithShm) {
     ubWqeWrite->comm.opcode = static_cast<int>(UdmaSqOpcode::UDMA_OPC_WRITE);
     ubWqeWrite->comm.inlineEn = 0;
     ubWqeWrite->comm.udfFlag = 0;
-    ubWqeWrite->comm.rmtAddrLow = 0x2000;
+    ubWqeWrite->comm.rmtAddr.rmtAddrLow = 0x2000;
     ubWqeWrite->u.sge.dataAddrLow = 0x1000;
     ubWqeWrite->u.sge.length = 128;
 
@@ -710,7 +710,7 @@ TEST_F(DeviceSqeParseTest, ParseDavidUDMASqe_WriteWithNotifyWithShm_Reduce) {
     memset(ubWqe, 0, sizeof(UdmaSqeWriteWithNotify));
     ubWqe->comm.opcode = static_cast<int>(UdmaSqOpcode::UDMA_OPC_WRITE_WITH_NOTIFY);
     ubWqe->comm.udfFlag = 1;
-    ubWqe->comm.rmtAddrLow = 0x2000;
+    ubWqe->comm.rmtAddr.rmtAddrLow = 0x2000;
     ubWqe->comm.rmtEid[0] = 0;
     ubWqe->comm.inlinedata.udfData.reduceOp = 0xA;
     ubWqe->comm.inlinedata.udfData.reduceType = 0x7;
@@ -854,8 +854,8 @@ TEST_F(DeviceSqeParseTest, ParseDavidUBReadWriteSqe_InlineWriteNotifyWithHighAdd
     UdmaSqeWrite ubWqe;
     memset(&ubWqe, 0, sizeof(ubWqe));
     ubWqe.comm.inlineEn = 1;
-    ubWqe.comm.rmtAddrLow = 0x1000;
-    ubWqe.comm.rmtAddrHigh = 0x1;
+    ubWqe.comm.rmtAddr.rmtAddrLow = 0x1000;
+    ubWqe.comm.rmtAddr.rmtAddrHigh = 0x1;
     ubWqe.comm.rmtEid[0] = 0x7F000001;
 
     EXPECT_NO_THROW(ParseDavidUBReadWriteSqe(reinterpret_cast<uint64_t>(&ubWqe), 1, 2, false));
@@ -866,8 +866,8 @@ TEST_F(DeviceSqeParseTest, ParseDavidUBReadWriteSqe_WriteMemCpyWithHighAddr) {
     memset(&ubWqe, 0, sizeof(ubWqe));
     ubWqe.comm.inlineEn = 0;
     ubWqe.comm.udfFlag = 0;
-    ubWqe.comm.rmtAddrLow = 0x2000;
-    ubWqe.comm.rmtAddrHigh = 0x1;
+    ubWqe.comm.rmtAddr.rmtAddrLow = 0x2000;
+    ubWqe.comm.rmtAddr.rmtAddrHigh = 0x1;
     ubWqe.u.sge.dataAddrLow = 0x1000;
     ubWqe.u.sge.dataAddrHigh = 0x2;
     ubWqe.u.sge.length = 256;
@@ -880,8 +880,8 @@ TEST_F(DeviceSqeParseTest, ParseDavidUBReadWriteSqe_ReadMemCpyWithHighAddr) {
     memset(&ubWqe, 0, sizeof(ubWqe));
     ubWqe.comm.inlineEn = 0;
     ubWqe.comm.udfFlag = 0;
-    ubWqe.comm.rmtAddrLow = 0x3000;
-    ubWqe.comm.rmtAddrHigh = 0x1;
+    ubWqe.comm.rmtAddr.rmtAddrLow = 0x3000;
+    ubWqe.comm.rmtAddr.rmtAddrHigh = 0x1;
     ubWqe.u.sge.dataAddrLow = 0x5000;
     ubWqe.u.sge.dataAddrHigh = 0x2;
     ubWqe.u.sge.length = 512;
@@ -894,8 +894,8 @@ TEST_F(DeviceSqeParseTest, ParseDavidUBReadWriteSqe_WriteReduceMax) {
     memset(&ubWqe, 0, sizeof(ubWqe));
     ubWqe.comm.inlineEn = 0;
     ubWqe.comm.udfFlag = 1;
-    ubWqe.comm.rmtAddrLow = 0x2000;
-    ubWqe.comm.rmtAddrHigh = 0;
+    ubWqe.comm.rmtAddr.rmtAddrLow = 0x2000;
+    ubWqe.comm.rmtAddr.rmtAddrHigh = 0;
     ubWqe.comm.inlinedata.udfData.reduceOp = 0x8;
     ubWqe.comm.inlinedata.udfData.reduceType = 0x7;
     ubWqe.u.sge.dataAddrLow = 0x1000;
@@ -910,8 +910,8 @@ TEST_F(DeviceSqeParseTest, ParseDavidUBReadWriteSqe_WriteReduceMin) {
     memset(&ubWqe, 0, sizeof(ubWqe));
     ubWqe.comm.inlineEn = 0;
     ubWqe.comm.udfFlag = 1;
-    ubWqe.comm.rmtAddrLow = 0x2000;
-    ubWqe.comm.rmtAddrHigh = 0;
+    ubWqe.comm.rmtAddr.rmtAddrLow = 0x2000;
+    ubWqe.comm.rmtAddr.rmtAddrHigh = 0;
     ubWqe.comm.inlinedata.udfData.reduceOp = 0x9;
     ubWqe.comm.inlinedata.udfData.reduceType = 0x0;
     ubWqe.u.sge.dataAddrLow = 0x1000;
@@ -926,8 +926,8 @@ TEST_F(DeviceSqeParseTest, ParseDavidUBReadWriteSqe_WriteReduceInvalidOp) {
     memset(&ubWqe, 0, sizeof(ubWqe));
     ubWqe.comm.inlineEn = 0;
     ubWqe.comm.udfFlag = 1;
-    ubWqe.comm.rmtAddrLow = 0x2000;
-    ubWqe.comm.rmtAddrHigh = 0;
+    ubWqe.comm.rmtAddr.rmtAddrLow = 0x2000;
+    ubWqe.comm.rmtAddr.rmtAddrHigh = 0;
     ubWqe.comm.inlinedata.udfData.reduceOp = 0xA;
     ubWqe.comm.inlinedata.udfData.reduceType = 0x7;
     ubWqe.u.sge.dataAddrLow = 0x1000;
@@ -941,8 +941,8 @@ TEST_F(DeviceSqeParseTest, ParseDavidUBWriteWithNotify_MemCpyWithHighAddr) {
     UdmaSqeWriteWithNotify ubWqe;
     memset(&ubWqe, 0, sizeof(ubWqe));
     ubWqe.comm.udfFlag = 0;
-    ubWqe.comm.rmtAddrLow = 0x2000;
-    ubWqe.comm.rmtAddrHigh = 0x1;
+    ubWqe.comm.rmtAddr.rmtAddrLow = 0x2000;
+    ubWqe.comm.rmtAddr.rmtAddrHigh = 0x1;
     ubWqe.comm.rmtEid[0] = 0;
     ubWqe.localU.sge.dataAddrLow = 0x1000;
     ubWqe.localU.sge.dataAddrHigh = 0x2;
@@ -957,8 +957,8 @@ TEST_F(DeviceSqeParseTest, ParseDavidUBWriteWithNotify_ReduceMax) {
     UdmaSqeWriteWithNotify ubWqe;
     memset(&ubWqe, 0, sizeof(ubWqe));
     ubWqe.comm.udfFlag = 1;
-    ubWqe.comm.rmtAddrLow = 0x2000;
-    ubWqe.comm.rmtAddrHigh = 0;
+    ubWqe.comm.rmtAddr.rmtAddrLow = 0x2000;
+    ubWqe.comm.rmtAddr.rmtAddrHigh = 0;
     ubWqe.comm.rmtEid[0] = 0;
     ubWqe.comm.inlinedata.udfData.reduceOp = 0x8;
     ubWqe.comm.inlinedata.udfData.reduceType = 0x7;
@@ -975,8 +975,8 @@ TEST_F(DeviceSqeParseTest, ParseDavidUBWriteWithNotify_ReduceInvalidOp) {
     UdmaSqeWriteWithNotify ubWqe;
     memset(&ubWqe, 0, sizeof(ubWqe));
     ubWqe.comm.udfFlag = 1;
-    ubWqe.comm.rmtAddrLow = 0x2000;
-    ubWqe.comm.rmtAddrHigh = 0;
+    ubWqe.comm.rmtAddr.rmtAddrLow = 0x2000;
+    ubWqe.comm.rmtAddr.rmtAddrHigh = 0;
     ubWqe.comm.rmtEid[0] = 0;
     ubWqe.comm.inlinedata.udfData.reduceOp = 0xA;
     ubWqe.comm.inlinedata.udfData.reduceType = 0x7;
@@ -1247,7 +1247,7 @@ TEST_F(DeviceSqeParseTest, ParseDavidUDMASqe_WriteOpcodeWithValidWqe) {
     memset(ubWqeWrite, 0, sizeof(UdmaSqeWrite));
     ubWqeWrite->comm.opcode = static_cast<int>(UdmaSqOpcode::UDMA_OPC_WRITE);
     ubWqeWrite->comm.inlineEn = 1;
-    ubWqeWrite->comm.rmtAddrLow = 0x1000;
+    ubWqeWrite->comm.rmtAddr.rmtAddrLow = 0x1000;
     ubWqeWrite->comm.rmtEid[0] = 0;
 
     Rt91095StarsUbdmaDBmodeSqe ubSqe;
@@ -1272,7 +1272,7 @@ TEST_F(DeviceSqeParseTest, ParseDavidUDMASqe_WriteWithNotifyOpcodeWithValidWqe) 
     memset(ubWqe, 0, sizeof(UdmaSqeWriteWithNotify));
     ubWqe->comm.opcode = static_cast<int>(UdmaSqOpcode::UDMA_OPC_WRITE_WITH_NOTIFY);
     ubWqe->comm.udfFlag = 0;
-    ubWqe->comm.rmtAddrLow = 0x2000;
+    ubWqe->comm.rmtAddr.rmtAddrLow = 0x2000;
     ubWqe->comm.rmtEid[0] = 0;
     ubWqe->localU.sge.dataAddrLow = 0x1000;
     ubWqe->localU.sge.length = 256;
@@ -1301,7 +1301,7 @@ TEST_F(DeviceSqeParseTest, ParseDavidUDMASqe_ReadOpcodeWithValidWqe) {
     ubWqeRead->comm.opcode = static_cast<int>(UdmaSqOpcode::UDMA_OPC_READ);
     ubWqeRead->comm.inlineEn = 0;
     ubWqeRead->comm.udfFlag = 1;
-    ubWqeRead->comm.rmtAddrLow = 0x2000;
+    ubWqeRead->comm.rmtAddr.rmtAddrLow = 0x2000;
     ubWqeRead->comm.inlinedata.udfData.reduceOp = 0xA;
     ubWqeRead->comm.inlinedata.udfData.reduceType = 0x7;
     ubWqeRead->u.sge.dataAddrLow = 0x1000;
@@ -1356,7 +1356,7 @@ TEST_F(DeviceSqeParseTest, ParseDavidUDMASqe_AdjustCiValWithValidWqe) {
     ubWqeWrite->comm.opcode = static_cast<int>(UdmaSqOpcode::UDMA_OPC_WRITE);
     ubWqeWrite->comm.inlineEn = 0;
     ubWqeWrite->comm.udfFlag = 0;
-    ubWqeWrite->comm.rmtAddrLow = 0x2000;
+    ubWqeWrite->comm.rmtAddr.rmtAddrLow = 0x2000;
     ubWqeWrite->u.sge.dataAddrLow = 0x1000;
     ubWqeWrite->u.sge.length = 128;
 
@@ -1467,8 +1467,8 @@ TEST_F(DeviceSqeParseTest, ParseDavidUBReadWriteSqe_ReadReduce) {
     memset(&ubWqe, 0, sizeof(ubWqe));
     ubWqe.comm.inlineEn = 0;
     ubWqe.comm.udfFlag = 1;
-    ubWqe.comm.rmtAddrLow = 0x2000;
-    ubWqe.comm.rmtAddrHigh = 0;
+    ubWqe.comm.rmtAddr.rmtAddrLow = 0x2000;
+    ubWqe.comm.rmtAddr.rmtAddrHigh = 0;
     ubWqe.comm.inlinedata.udfData.reduceOp = 0xA;
     ubWqe.comm.inlinedata.udfData.reduceType = 0x7;
     ubWqe.u.sge.dataAddrLow = 0x1000;
@@ -1483,8 +1483,8 @@ TEST_F(DeviceSqeParseTest, ParseDavidUBReadWriteSqe_InlineWriteWithEid) {
     UdmaSqeWrite ubWqe;
     memset(&ubWqe, 0, sizeof(ubWqe));
     ubWqe.comm.inlineEn = 1;
-    ubWqe.comm.rmtAddrLow = 0x1000;
-    ubWqe.comm.rmtAddrHigh = 0;
+    ubWqe.comm.rmtAddr.rmtAddrLow = 0x1000;
+    ubWqe.comm.rmtAddr.rmtAddrHigh = 0;
     ubWqe.comm.rmtEid[0] = 0x7F000001;  // 127.0.0.1
 
     EXPECT_NO_THROW(ParseDavidUBReadWriteSqe(reinterpret_cast<uint64_t>(&ubWqe), 0, 1, false));
@@ -1496,8 +1496,8 @@ TEST_F(DeviceSqeParseTest, ParseDavidUBWriteWithNotify_ReduceMin) {
     UdmaSqeWriteWithNotify ubWqe;
     memset(&ubWqe, 0, sizeof(ubWqe));
     ubWqe.comm.udfFlag = 1;
-    ubWqe.comm.rmtAddrLow = 0x2000;
-    ubWqe.comm.rmtAddrHigh = 0;
+    ubWqe.comm.rmtAddr.rmtAddrLow = 0x2000;
+    ubWqe.comm.rmtAddr.rmtAddrHigh = 0;
     ubWqe.comm.rmtEid[0] = 0;
     ubWqe.comm.inlinedata.udfData.reduceOp = 0x9;  // MIN
     ubWqe.comm.inlinedata.udfData.reduceType = 0x0;
@@ -1514,8 +1514,8 @@ TEST_F(DeviceSqeParseTest, ParseDavidUBWriteWithNotify_ReduceSum) {
     UdmaSqeWriteWithNotify ubWqe;
     memset(&ubWqe, 0, sizeof(ubWqe));
     ubWqe.comm.udfFlag = 1;
-    ubWqe.comm.rmtAddrLow = 0x2000;
-    ubWqe.comm.rmtAddrHigh = 0;
+    ubWqe.comm.rmtAddr.rmtAddrLow = 0x2000;
+    ubWqe.comm.rmtAddr.rmtAddrHigh = 0;
     ubWqe.comm.rmtEid[0] = 0;
     ubWqe.comm.inlinedata.udfData.reduceOp = 0xA;  // SUM
     ubWqe.comm.inlinedata.udfData.reduceType = 0x6;  // FP16

@@ -82,6 +82,13 @@ public:
                   loc.GetAddr(), rmt.GetAddr(), cfg.cqeEn, out.pi);
     }
 
+    virtual void SendWithImm(const RmaBufSliceLite &loc, uint32_t immData, const SqeConfigLite &cfg,
+                             const StreamLite &stream, ConnLiteOperationOut &out)
+    {
+        HCCL_INFO("RmaConnLite SendWithImm start. loc.addr = %llx, immData = %u, cfg.cqeEn = %u, out.pi = %u",
+                  loc.GetAddr(), immData, cfg.cqeEn, out.pi);
+    }
+
     virtual void InlineWrite(const u8 *data, u16 size, const RmtRmaBufSliceLite &rmt, const SqeConfigLite &cfg,
                              const StreamLite &stream, ConnLiteOperationOut &out)
     {

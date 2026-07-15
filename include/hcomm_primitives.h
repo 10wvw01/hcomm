@@ -304,6 +304,18 @@ extern int32_t HcommReadReduceOnThread(ThreadHandle thread, ChannelHandle channe
     HcommDataType dataType, HcommReduceOp reduceOp);
 
 /**
+ * @brief 带立即数发送数据到对端（纯双边语义，对端通过特殊CQE接收立即数）
+ * @param[in] thread 线程句柄
+ * @param[in] channel 通道句柄
+ * @param[in] src 源内存地址
+ * @param[in] len 发送数据长度
+ * @param[in] immData 携带的立即数 (32-bit)
+ * @return int32_t 执行结果状态码
+ */
+extern int32_t HcommSendWithImmOnThread(
+    ThreadHandle thread, ChannelHandle channel, const void *src, uint64_t len, uint32_t immData);
+
+/**
  * @brief 单边写操作
  * @param[in] thread 线程句柄
  * @param[in] channel 通道句柄

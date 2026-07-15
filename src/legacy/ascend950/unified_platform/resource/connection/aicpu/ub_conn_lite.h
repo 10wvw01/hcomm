@@ -85,6 +85,9 @@ public:
                                const RmtRmaBufSliceLite &rmt, const SqeConfigLite &cfg, const StreamLite &stream,
                                ConnLiteOperationOut &out, const RmtRmaBufSliceLite &notify, u64 notifyData) override;
 
+    void SendWithImm(const RmaBufSliceLite &loc, uint32_t immData, const SqeConfigLite &cfg,
+                     const StreamLite &stream, ConnLiteOperationOut &out) override;
+
     void CustomizeSqeByOneSidedComm(UdmaSqeCommon *sqe, bool isLastWqe) const;
 
     void FillBatchOneWqe(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, const SqeConfigLite &cfg,

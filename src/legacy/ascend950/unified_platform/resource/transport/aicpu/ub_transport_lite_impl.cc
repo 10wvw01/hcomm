@@ -534,6 +534,23 @@ void UbTransportLiteImpl::Write(const RmaBufferLite &loc, const Buffer &rmt, con
                      locRmaBufSlicelite.GetSize(), stream, DmaOp::HCCL_DMA_WRITE, taskId);
 }
 
+void UbTransportLiteImpl::SendWithImm(const RmaBufferLite &loc, uint32_t immData, const StreamLite &stream)
+{
+    SqeConfigLite cfg;
+    SetFenceConfig(cfg);
+    auto taskId = stream.GetRtsq()->GetTaskId();
+    (void)taskId;
+
+    auto locRmaBufSlicelite = GetRmaBufSlicelite(loc);
+
+    // 调用底层 UbConnLite 的 SendWithImm 方法，无需传入远端地址
+    connVec[0]->SendWithImm(locRmaBufSlicelite, immData, cfg, stream, connOut);
+    BuildUbDbSendTask(stream, connVec[0]->GetUbJettyLiteId(), connOut.pi);
+
+    // 预留 Profiling 上报逻辑
+    // ProfilingProcess(...)
+}
+
 void UbTransportLiteImpl::ReadReduce(const RmaBufferLite &loc, const Buffer &rmt, const ReduceIn &reduceIn,
                                      const StreamLite &stream)
 {
