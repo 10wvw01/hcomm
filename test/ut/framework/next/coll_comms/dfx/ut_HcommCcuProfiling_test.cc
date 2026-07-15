@@ -266,7 +266,7 @@ TEST_F(Ccukernel_ReportProfilingTest, Ut_HcclReportAicpuKernel_Normal)
     MOCKER_CPP(&HcclCommDfx::ReportKernel)
         .stubs()
         .will(returnValue(HCCL_SUCCESS));  
-    MOCKER_CPP(&HcclCommDfx::IsOpBase)
+    MOCKER_CPP(&HcclCommDfx::CheckMode)
         .stubs()
         .with(outBound(false))
         .will(returnValue(HCCL_SUCCESS));

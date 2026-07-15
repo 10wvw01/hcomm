@@ -40,7 +40,7 @@ public:
 
 private:
     MirrorTaskManagerLite *mirrorTaskMgrLite_ {nullptr};
-    bool IsOpbaseExist(const LinkData &linkData);
+    bool CheckModeExist(const LinkData &linkData);
 
     using MemTransportLiteMap = std::unordered_map<LinkData, std::unique_ptr<MemTransportLite>, hash<Hccl::LinkData>>;
 
