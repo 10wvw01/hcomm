@@ -40,6 +40,52 @@ constexpr uint32_t kDefaultRocePort = 16666;
 constexpr uint8_t kHcommTrafficClassConfigNotSet = 0xff;
 constexpr uint8_t kHcommServiceLevelConfigNotSet = 0xff;
 constexpr uint32_t kAicpuTsRoceSqCqDepth = 2048U;
+constexpr uint32_t kAicpuTsRoceQpDepthMin = 128U;
+constexpr uint32_t kAicpuTsRoceQpDepthMax = 32768U;
+constexpr const char *kAicpuTsRoceSqCqDepthEnv = "HCCL_AICPU_TS_ROCE_SQ_CQ_DEPTH";
+constexpr const char *kEmptyEnvValue = "EmptyString";
+
+bool IsPowerOfTwo(uint32_t value)
+{
+    return value != 0U && ((value & (value - 1U)) == 0U);
+}
+
+HcclResult CheckAicpuTsRoceQpDepth(const char *envName, uint32_t depth)
+{
+    if (depth >= kAicpuTsRoceQpDepthMin && depth <= kAicpuTsRoceQpDepthMax && IsPowerOfTwo(depth)) {
+        return HCCL_SUCCESS;
+    }
+
+    HCCL_ERROR("[AicpuTsRoceChannel] %s[%u] is invalid, should be power of 2 and in [%u, %u]",
+        envName, depth, kAicpuTsRoceQpDepthMin, kAicpuTsRoceQpDepthMax);
+    return HCCL_E_PARA;
+}
+
+HcclResult ParseAicpuTsRoceQpDepthEnv(const char *envName, uint32_t &depth, bool &isSet)
+{
+    isSet = false;
+    const std::string envValue = SalGetEnv(envName);
+    if (envValue == kEmptyEnvValue) {
+        return HCCL_SUCCESS;
+    }
+
+    isSet = true;
+    CHK_RET(SalStrToULong(envValue, HCCL_BASE_DECIMAL, depth));
+    return CheckAicpuTsRoceQpDepth(envName, depth);
+}
+
+HcclResult ConfigSqCqDepthByEnv(QueueDepthAttr &queueDepthAttr)
+{
+    uint32_t depth = 0U;
+    bool isSet = false;
+    CHK_RET(ParseAicpuTsRoceQpDepthEnv(kAicpuTsRoceSqCqDepthEnv, depth, isSet));
+    if (isSet) {
+        queueDepthAttr.sqDepth = depth;
+        queueDepthAttr.sendCqDepth = depth;
+        HCCL_INFO("[AicpuTsRoceChannel] set sqDepth/sendCqDepth[%u] by %s", depth, kAicpuTsRoceSqCqDepthEnv);
+    }
+    return HCCL_SUCCESS;
+}
 
 HcclResult CommAddrToHcclIp(const CommAddr &ca, hccl::HcclIpAddress &out)
 {
@@ -308,6 +354,7 @@ HcclResult AicpuTsRoceChannel::ConfigureMachineParaForTransport()
     machinePara_.notifyNum = 0;
     machinePara_.queueDepthAttr.sqDepth = kAicpuTsRoceSqCqDepth;
     machinePara_.queueDepthAttr.sendCqDepth = kAicpuTsRoceSqCqDepth;
+    CHK_RET(ConfigSqCqDepthByEnv(machinePara_.queueDepthAttr));
     machinePara_.sockets.clear();
     machinePara_.sockets.push_back(dataSocket_);
     if (channelDesc_.roceAttr.tc != kHcommTrafficClassConfigNotSet) {
