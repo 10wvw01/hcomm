@@ -37,7 +37,7 @@ AicpuTaskCache::~AicpuTaskCache()
     }
 
     HCCL_RUN_INFO("[AicpuTaskCache][~AicpuTaskCache] release aicpu task cache at 0x%016llx: "
-        "entryCnt[%llu], cacheBytes_[%llu]", this, entryCnt, cacheBytes_);
+        "entryCnt[%zu], cacheBytes_[%llu]", this, entryCnt, cacheBytes_);
 }
 
 HcclResult AicpuTaskCache::FindEntry(const std::string& cacheTag, AicpuTaskCacheEntry** entryPtrPtr) const
@@ -97,7 +97,7 @@ HcclResult AicpuTaskCache::AddEntry(const std::string& cacheTag, AicpuTaskCacheE
 
         return HCCL_E_INTERNAL;
     } else {
-        HCCL_INFO("[AicpuTaskCache][AddEntry] add a new cache entry for cacheTag[%s] cacheHashMap_.size[%u]",
+        HCCL_INFO("[AicpuTaskCache][AddEntry] add a new cache entry for cacheTag[%s] cacheHashMap_.size[%zu]",
             cacheTag.c_str(), cacheHashMap_.size());
 
         iter = insertResult.first;
@@ -116,7 +116,7 @@ HcclResult AicpuTaskCache::IncCacheBytes(const std::string& cacheTag, const uint
     cacheBytes_ += cacheTag.size();
     cacheBytes_ += sizeof(AicpuTaskCacheEntry*);
 
-    HCCL_INFO("[AicpuTaskCache][IncCacheBytes] add entryBytes[%llu] + cacheTag[%llu] + AicpuTaskCacheEntry*[%llu] -> "
+    HCCL_INFO("[AicpuTaskCache][IncCacheBytes] add entryBytes[%llu] + cacheTag[%zu] + AicpuTaskCacheEntry*[%llu] -> "
         "cacheBytes[%llu] (maxCacheBytes[%llu])",
         entryBytes, cacheTag.size(), sizeof(AicpuTaskCacheEntry*), cacheBytes_, maxCacheBytes_);
 
@@ -146,7 +146,7 @@ HcclResult AicpuTaskCache::ClearEntry(const std::string& cacheTag)
             cacheBytes_ = 0;
         }
 
-        HCCL_INFO("[AicpuTaskCache][ClearEntry] dec entryBytes[%llu] + cacheTag[%llu] + AicpuTaskCacheEntry*[%llu] -> "
+        HCCL_INFO("[AicpuTaskCache][ClearEntry] dec entryBytes[%llu] + cacheTag[%zu] + AicpuTaskCacheEntry*[%llu] -> "
             "cacheBytes[%llu] (maxCacheBytes[%llu])",
             entryBytes, cacheTag.size(), sizeof(AicpuTaskCacheEntry*), cacheBytes_, maxCacheBytes_);
 
