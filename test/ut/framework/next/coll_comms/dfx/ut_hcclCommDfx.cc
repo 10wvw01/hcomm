@@ -204,8 +204,8 @@ TEST_F(HcclCommDfxTest, Ut_Add_Get_ChannelRemoteRankId)
     EXPECT_EQ(dfxLite_->GetChannelRemoteRankId(0x123), INVALID_UINT);
 }
 
-// 测试 IsOpBase - OFFLOAD 模式返回 false
-TEST_F(HcclCommDfxTest, Ut_IsOpBase_When_OpModeIsOffload_Expect_ReturnFalse)
+// 测试 CheckMode - OFFLOAD 模式返回 false
+TEST_F(HcclCommDfxTest, Ut_CheckMode_When_OpModeIsOffload_Expect_ReturnFalse)
 {
     auto opInfo = std::make_shared<Hccl::DfxOpInfo>();
     opInfo->op_.opMode = Hccl::OpMode::OFFLOAD;
@@ -215,7 +215,7 @@ TEST_F(HcclCommDfxTest, Ut_IsOpBase_When_OpModeIsOffload_Expect_ReturnFalse)
         .will(returnValue(opInfo));
 
     bool isOpBase = true;
-    HcclResult ret = dfx_->IsOpBase(isOpBase);
+    HcclResult ret = dfx_->CheckMode(isOpBase);
     EXPECT_EQ(ret, HCCL_SUCCESS);
     EXPECT_FALSE(isOpBase);
 }

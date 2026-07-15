@@ -960,7 +960,7 @@ HcclResult HcclDfxRegOpInfoByCommId(char* commId, void* hcclDfxOpInfo)
     CHK_RET(hcclCommDfx->UpdateProfStat());
     CHK_RET(hcclCommDfx->SetCurrDfxOpInfo(dfxOpInfoOnce));
     bool isOpBase = dfxOpInfoOnce->op_.opMode == Hccl::OpMode::OPBASE;
-    Hccl::ProfilingHandler::GetInstance().SetIsOpbase(isOpBase);
+    Hccl::ProfilingHandler::GetInstance().SetCheckMode(isOpBase);
     HCCL_INFO("[%s] Register DfxOpInfo success, commId[%s], opMode[%d], isOpBase[%d].", __func__, collComm->GetCommId().c_str(), dfxOpInfoOnce->op_.opMode, isOpBase);
     HCCL_INFO("[%s]success, DfxOpInfo: %s", __func__, dfxOpInfoOnce->Describe().c_str());
     EXCEPTION_HANDLE_END
@@ -996,7 +996,7 @@ HcclResult HcclProfilingReportOp(HcclComm comm, uint64_t beginTime)
     }
     //单算子模式暂时默认true
     bool isBaseOpMode = false;
-    CHK_RET(hcclCommDfx->IsOpBase(isBaseOpMode));
+    CHK_RET(hcclCommDfx->CheckMode(isBaseOpMode));
     CHK_RET(hcclCommDfx->ReportAllTasks(!isBaseOpMode));
     CHK_RET(hcclCommDfx->ReportOp(beginTime, !isBaseOpMode, isBaseOpMode));
     HCCL_INFO("[%s] SUCCESS.", __func__);
@@ -1029,7 +1029,7 @@ HcclResult HcclReportAicpuKernel(HcclComm comm, uint64_t beginTime, char* kernel
     std::string kernelNameStr(kernelName);
     uint32_t threadId = SalGetTid();
     bool isBaseOpMode = false;
-    CHK_RET(hcclCommDfx->IsOpBase(isBaseOpMode));
+    CHK_RET(hcclCommDfx->CheckMode(isBaseOpMode));
     CHK_RET(hcclCommDfx->ReportKernel(beginTime, collComm->GetCommId(), kernelNameStr, threadId, !isBaseOpMode));
 
     Hccl::TaskParam taskParam{};

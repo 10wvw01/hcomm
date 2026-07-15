@@ -149,8 +149,8 @@ public:
     bool GetHcclNodeState() const;
     bool GetHcclL0State() const;
     bool GetHcclL1State() const;
-    inline void SetIsOpbase(bool val) { isOpbase_ = val; }
-    inline bool GetIsOpbase() const { return isOpbase_; }
+    inline void SetCheckMode(bool val) { isOpbase_ = val; }
+    inline bool GetCheckMode() const { return isOpbase_; }
     int32_t CommandHandle(uint32_t rtType, void *data, uint32_t len) const;
     HcclResult Init();
     void ReportHcclMC2CommInfo(const Stream &kfcStream, const Stream &stream, const std::vector<Stream *> &aicpuStreams,
