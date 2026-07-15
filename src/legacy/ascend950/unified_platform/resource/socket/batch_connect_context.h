@@ -62,6 +62,7 @@ public:
         errored_ = true;
         cachedResult_ = r;
         THROW<SocketException>("batch connect async request failed");
+        return r;  // unreachable：THROW 必抛(exception_util.h:125)，仅为消除 -Werror control-reaches-end
     }
 
     bool IsPolled() const { return polled_; }
