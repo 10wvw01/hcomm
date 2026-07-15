@@ -181,8 +181,8 @@ CcuResult CcuGetMissionNum(int32_t deviceLogicId, uint8_t dieId, uint32_t &num)
     return CcuResult::CCU_SUCCESS;
 }
 
-// 资源类型到 CcuResReq 字段的映射
-inline CcuResult FillResReqByResDesc(CcuResReq &resReq, uint8_t dieId, const CcuResDesc &desc)
+// 单个描述符的资源数量映射到 CcuResReq 的 block 字段（per-die）
+static CcuResult FillResReqByResDesc(CcuResReq &resReq, uint8_t dieId, const CcuResDesc &desc)
 {
     uint32_t num = 0;
     CCU_CHK_RET(desc.QueryResNum(ResType::LOOP, num));
@@ -195,6 +195,7 @@ inline CcuResult FillResReqByResDesc(CcuResReq &resReq, uint8_t dieId, const Ccu
     resReq.continuousXnReq[dieId] = num;
     CCU_CHK_RET(desc.QueryResNum(ResType::GSA, num));
     resReq.gsaReq[dieId] = num;
+
     resReq.loopEngineReq[dieId] = 0;
     resReq.msReq[dieId] = 0;
     resReq.ckeReq[dieId] = 0;
@@ -202,40 +203,55 @@ inline CcuResult FillResReqByResDesc(CcuResReq &resReq, uint8_t dieId, const Ccu
     return CcuResult::CCU_SUCCESS;
 }
 
-// CCU设备管理对集合通信提供的接口
-CcuResult CcuAllocResHandleByResDescs(int32_t deviceLogicId,
-    const CcuResDesc *descs[], uint32_t descNum, CcuResHandle &resHandle)
+// 查询各 die 是否启用；若全部未启用则返回错误
+static CcuResult CheckEnabledDies(int32_t deviceLogicId, std::array<bool, CCU_MAX_IODIE_NUM> &dieEnableFlags)
 {
-    if (descs == nullptr || descNum == 0 || descNum > hcomm::CCU_MAX_IODIE_NUM) {
-        HCCL_ERROR("[%s] failed, invalid descs[%p] descNum[%u], devLogicId[%d].",
-            __func__, descs, descNum, deviceLogicId);
-        return CcuResult::CCU_E_PARA;
-    }
-
-    std::array<bool, CCU_MAX_IODIE_NUM> dieEnableFlags = {false, false};
+    dieEnableFlags = {false, false};
     for (uint8_t dieId = 0; dieId < CCU_MAX_IODIE_NUM; dieId++) {
         CCU_CHK_RET(CcuGetDieEnableInfo(deviceLogicId, dieId, dieEnableFlags[dieId]));
     }
 
     if (!dieEnableFlags[0] && !dieEnableFlags[1]) {
-        HCCL_ERROR("[%s] failed, all ccu dies are disable, devLogicId[%d].",
-            __func__, deviceLogicId);
+        HCCL_ERROR("[%s] failed, all ccu dies are disable, devLogicId[%d].", __func__, deviceLogicId);
         return CcuResult::CCU_E_INTERNAL;
     }
+    return CcuResult::CCU_SUCCESS;
+}
 
-    CcuResReq resReq{};
+// 校验单个描述符并返回其 dieId；非法时返回错误
+static CcuResult ValidateDesc(const CcuResDesc *desc, uint32_t idx, int32_t deviceLogicId, uint8_t &dieId)
+{
+    if (desc == nullptr) {
+        HCCL_ERROR("[%s] failed, descs[%u] is nullptr, devLogicId[%d].", __func__, idx, deviceLogicId);
+        return CcuResult::CCU_E_PARA;
+    }
+    dieId = static_cast<uint8_t>(desc->dieId);
+    if (dieId >= CCU_MAX_IODIE_NUM) {
+        HCCL_ERROR("[%s] failed, dieId[%u] is invalid, devLogicId[%d].", __func__, dieId, deviceLogicId);
+        return CcuResult::CCU_E_PARA;
+    }
+    return CcuResult::CCU_SUCCESS;
+}
+
+// 根据资源描述符数组构造 CcuResReq：
+// 跳过未启用 die；block 字段由各 die 的 resDesc 填充；
+// missionReq 取所有 die 的最大值，再统一回填到各启用 die
+static CcuResult BuildResReqByDescs(const CcuResDesc *descs[], uint32_t descNum,
+    const std::array<bool, CCU_MAX_IODIE_NUM> &dieEnableFlags, int32_t deviceLogicId, CcuResReq &resReq)
+{
+    resReq = CcuResReq{};
     resReq.missionReq.reqType = MissionReqType::FUSION_MULTIPLE_DIE;
+
     uint32_t maxMissionReq = 0;
     for (uint32_t i = 0; i < descNum; i++) {
         if (descs[i] == nullptr) {
-            HCCL_ERROR("[%s] failed, descs[%u] is nullptr, devLogicId[%d].",
-                __func__, i, deviceLogicId);
+            HCCL_ERROR("[%s] failed, descs[%u] is nullptr, devLogicId[%d].", __func__, i, deviceLogicId);
             return CcuResult::CCU_E_PARA;
         }
-        uint8_t dieId = static_cast<uint8_t>(descs[i]->dieId);
+        uint8_t dieId = 0;
+        dieId = static_cast<uint8_t>(descs[i]->dieId);
         if (dieId >= CCU_MAX_IODIE_NUM) {
-            HCCL_ERROR("[%s] failed, dieId[%u] is invalid, devLogicId[%d].",
-                __func__, dieId, deviceLogicId);
+            HCCL_ERROR("[%s] failed, dieId[%u] is invalid, devLogicId[%d].", __func__, dieId, deviceLogicId);
             return CcuResult::CCU_E_PARA;
         }
         if (!dieEnableFlags[dieId]) {
@@ -243,7 +259,6 @@ CcuResult CcuAllocResHandleByResDescs(int32_t deviceLogicId,
         }
 
         CCU_CHK_RET(FillResReqByResDesc(resReq, dieId, *descs[i]));
-        // missionReq.req[dieId] 填两个 die 的 resDesc 里的最大值（后续统一回填）
         uint32_t missionNum = 0;
         CCU_CHK_RET(descs[i]->QueryResNum(ResType::MISSION, missionNum));
         if (missionNum > maxMissionReq) {
@@ -258,6 +273,23 @@ CcuResult CcuAllocResHandleByResDescs(int32_t deviceLogicId,
             }
         }
     }
+    return CcuResult::CCU_SUCCESS;
+}
+
+// CCU设备管理对集合通信提供的接口
+CcuResult CcuAllocResHandleByResDescs(int32_t deviceLogicId,
+    const CcuResDesc *descs[], uint32_t descNum, CcuResHandle &resHandle)
+{
+    if (descs == nullptr || descNum == 0 || descNum > hcomm::CCU_MAX_IODIE_NUM) {
+        HCCL_ERROR("[%s] failed, invalid descs[%p] descNum[%u], devLogicId[%d].", __func__, descs, descNum, deviceLogicId);
+        return CcuResult::CCU_E_PARA;
+    }
+
+    std::array<bool, CCU_MAX_IODIE_NUM> dieEnableFlags = {false, false};
+    CCU_CHK_RET(CheckEnabledDies(deviceLogicId, dieEnableFlags));
+
+    CcuResReq resReq{};
+    CCU_CHK_RET(BuildResReqByDescs(descs, descNum, dieEnableFlags, deviceLogicId, resReq));
 
     if (mainBoardType == HcclMainboardId::MAINBOARD_OTHERS) {
         CCU_CHK_RET(CcuGetMainboardId(deviceLogicId, mainBoardType));
