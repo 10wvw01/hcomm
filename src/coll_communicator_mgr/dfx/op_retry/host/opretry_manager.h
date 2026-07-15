@@ -11,6 +11,15 @@
 #ifndef HCCL_COMM_OP_RETRY_MANAGER_H
 #define HCCL_COMM_OP_RETRY_MANAGER_H
 
+#include <thread>
+#include <map>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "socket.h"
+#include "opretry_base.h"
+
 namespace hcomm {
 struct RetryCtrl {
     std::unique_ptr<std::thread> thread;
@@ -27,24 +36,15 @@ public:
         HCCL_DEBUG("Destroy OpRetryManager");
         (void)DeInit();
     }
-    HcclResult RegisterOpRetryMachine(OpRetryAgentParam &agentParam, u32 rankSize, bool isRoot,
-        std::map<u32, std::shared_ptr<HcclSocket> > &serverConnections, const OpRetryServerInfo& serverInfo);
-    HcclResult UnRegisterOpRetryManager(const std::string& group);
 
-    static HcclResult AddLinkInfoByIdentifier(s32 deviceLogicID, const std::string &identifier, 
-        const std::string &newTag, std::vector<u32> &remoteRankList, bool incre = false);
-    static HcclResult GetLinkInfoByIdentifier(s32 deviceLogicID, const std::string &identifier, 
-        const std::string &newTag, std::vector<u32> &remoteRankList, bool isGetGroupAllRemoteRank = false);
-    static HcclResult DeleteLinkInfoByIdentifier(s32 deviceLogicID, const std::string &identifier);
-    HcclResult SetRetryStateToWaitResume(const std::string& group, bool isRoot);
-    HcclResult ExitWaitResumeState(const std::string& group, bool isRoot, bool haveCommEnableBackupLink, bool& isChangedLink);
-    bool IsPaused(const std::string &group);
-    bool IsResumed(const std::string &group);
+    // TODOAR1: END HERE
+    HcclResult RegisterOpRetryMachine(OpRetryAgentParam &agentParam, u32 rankSize, bool isRoot,
+        std::map<u32, std::shared_ptr<Socket>> &serverConnections, const OpRetryServerInfo& serverInfo);
 private:
     HcclResult Init();
     HcclResult DeInit()
     {
-        std::unique_lock<std::mutex> lock(ProcessLock_);
+        // 注意: OpRetryManager为通信域粒度, host侧不需要维护ProcessLock_
         if (initialized_) {
             initialized_ = false;
             for (auto it = agentOpRetry_.begin(); it != agentOpRetry_.end(); ++it) {
@@ -53,7 +53,7 @@ private:
                 }
             }
             agentOpRetry_.clear();
-    
+
             for (auto it = serverOpRetry.begin(); it != serverOpRetry.end(); ++it) {
                 if (it->second.thread != nullptr && it->second.thread->joinable()) {
                     it->second.thread->join();
@@ -66,7 +66,7 @@ private:
     }
     HcclResult RegisterAgentRetryMachine(OpRetryAgentParam &agentParam);
     HcclResult RegisterServerRetryMachine(const std::string& group,
-        std::map<u32, std::shared_ptr<HcclSocket>> &serverConnections, const OpRetryAgentInfo& agentInfo);
+        std::map<u32, std::shared_ptr<Socket>> &serverConnections, const OpRetryAgentInfo& agentInfo);
     void RetryStateMonitor(const std::string &group, std::shared_ptr<RetryContext> retryCtx, const bool &startExec,
         HcclRtContext rtCtx_);
 
@@ -74,7 +74,6 @@ private:
     std::map<std::string, RetryCtrl> serverOpRetry;
     std::map<std::string, RetryCtrl> agentOpRetry_;
     bool initialized_ = false;
-    std::mutex ProcessLock_;
 };
 } // namespace hcomm
 

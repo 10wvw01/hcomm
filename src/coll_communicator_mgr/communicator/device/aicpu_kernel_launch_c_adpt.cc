@@ -8,4 +8,4 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-// OPRETRYTODO: 实现常态化框架, hcomm接管aicpu kernel下发
+// TODOAR7: 实现常态化框架, hcomm接管aicpu kernel下发
