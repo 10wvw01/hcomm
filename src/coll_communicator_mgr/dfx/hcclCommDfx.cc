@@ -53,10 +53,11 @@ HcclResult HcclCommDfx::Init(u32 deviceId, const std::string& comTag, u32 myRank
     return HCCL_SUCCESS; // 初始化成功返回成功码
 }
 
-HcclResult HcclCommDfx::IsOpBase(bool &isOpBase) {
+HcclResult HcclCommDfx::CheckMode(bool &isOpBase, bool &isCached) {
     auto currDfxOpInfo = mirrorTaskManager_->GetCurrDfxOpInfo();
     CHK_SMART_PTR_NULL(currDfxOpInfo);
-    isOpBase = currDfxOpInfo->op_.opMode == Hccl::OpMode::OPBASE;
+    isOpBase = currDfxOpInfo->op_.opMode == Hccl::OpMode::OPBASE || currDfxOpInfo->op_,opMode == Hccl::OpMpde::ACLGRAPH;
+    isCached = currDfxOpInfo->op_.opMode == Hccl::OpMode::OFFLOAD || currDfxOpInfo->op_,opMode == Hccl::OpMpde::ACLGRAPH;
     HCCL_INFO("[%s] IsOpBase: %d", __func__, isOpBase);
     return HCCL_SUCCESS;
 }
