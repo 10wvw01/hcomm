@@ -178,7 +178,6 @@ HcclResult AicpuTsUbgChannel::Clean()
 
 HcclResult AicpuTsUbgChannel::Resume()
 {
-    CHK_RET(Clean());
     channelStatus = ChannelStatus::INIT;
     ubgStatus = UbgStatus::INIT;
     return HCCL_SUCCESS;
