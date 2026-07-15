@@ -21,7 +21,7 @@ using namespace hcomm;
 
 constexpr int32_t fakeDevLogicId = 45; // 选用一个设备id，避免单例在内存在影响其他用例
 
-static void SetupSpecs(int32_t devLogicId, CcuVersion, ccuVersion)
+static void SetupSpecs(int32_t devLogicId, CcuVersion ccuVersion)
 {
     auto &specs = CcuResSpecifications::GetInstance(devLogicId);
     specs.initFlag_ = true;
