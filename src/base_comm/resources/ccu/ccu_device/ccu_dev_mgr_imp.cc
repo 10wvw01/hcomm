@@ -610,6 +610,31 @@ HcclResult CheckDieValid(const char *funcName, const int32_t devLogicId, const u
     return HcclResult::HCCL_SUCCESS;
 }
 
+bool CcuIsInited(const int32_t deviceLogicId)
+{
+    HCCL_INFO("[CcuIsInited] Input params: deviceLogicId[%d]", deviceLogicId);
+    CHK_PRT_RET((deviceLogicId < 0 || static_cast<u32>(deviceLogicId) >= MAX_MODULE_DEVICE_NUM),
+        HCCL_ERROR("[CcuIsInited]deviceLogicId[%d] error, MAX_MODULE_DEVICE_NUM[%u]", deviceLogicId, MAX_MODULE_DEVICE_NUM),
+        false);
+
+    if (!CheckCcuOpenSourceEnable()) {
+        return Hccl::CcuComponent::GetInstance(deviceLogicId).IsInited();
+    }
+
+    std::lock_guard<std::mutex> lock(ccuDrvHandleMutex);
+    // ccu驱动已重复拉起失败时，直接返回，在锁保护内返回
+    if (ccuDriverInitAgainFlag) {
+        return false;
+    }
+
+    auto iter = ccuDrvHandleMap.find(deviceLogicId);
+    if (iter == ccuDrvHandleMap.end()) {
+        return false;
+    }
+
+    return true;
+}
+
 HcclResult CcuSetTaskKill(const int32_t deviceLogicId)
 {
     HCCL_INFO("[CcuSetTaskKill] Input params: deviceLogicId[%d]", deviceLogicId);
