@@ -4184,6 +4184,10 @@ void TcRsServerSendWlistCheckResult()
 
 	gRsCb = calloc(1, sizeof(struct rs_cb));
 
+	(void)memcpy_s(conn.serverIp.readAddr, RS_MAX_IP_LEN, "127.0.0.1", sizeof("127.0.0.1"));
+	(void)memcpy_s(conn.clientIp.readAddr, RS_MAX_IP_LEN, "127.0.0.1", sizeof("127.0.0.1"));
+	conn.connfd = 1;
+
 	ret = RsServerSendWlistCheckResult(&conn, 0, true);
 	EXPECT_INT_NE(0, ret);
 
