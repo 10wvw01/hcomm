@@ -24,6 +24,7 @@
 #include "config_log.h"
 #include "comm_engine_utils.h"
 #include "hcom_common.h"
+#include "ccu_res.h"
 
 using namespace hcomm;
 
