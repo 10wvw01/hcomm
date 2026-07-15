@@ -23,6 +23,7 @@
 #include "op_base_v2.h"
 #include "hccl_res.h"
 #include "symmetric_memory/symmetric_memory.h"
+#include "orion_adapter_rts.h"
 
 using namespace hccl;
 
@@ -114,7 +115,17 @@ HcclResult GetHcclBufferWithClearFlag(HcclComm comm, void **buffer, uint64_t *si
     CommMems* commMem = myRank->GetCommMems();
     CHK_PTR_NULL(commMem);
     CHK_RET(commMem->GetHcclBuffer(*buffer, *size));
-    CHK_RET(commMem->HcclBufferMemset(*buffer, *size, clearFlag));
+
+    if (!clearFlag) {
+        HCCL_DEBUG("[GetHcclBufferWithClearFlag] clearFlag[%d] is false, skip memset.", clearFlag);
+        return HCCL_SUCCESS;
+    }
+
+    if (*buffer == nullptr || *size == 0) {
+        HCCL_ERROR("[GetHcclBufferWithClearFlag] buffer[%p] is null or size[%llu] is 0, skip.", *buffer, *size);
+        return HCCL_E_PARA;
+    }
+    EXCEPTION_CATCH(Hccl::HrtMemset(*buffer, *size, *size), return HCCL_E_INTERNAL);
 
     return HCCL_SUCCESS;
 }
