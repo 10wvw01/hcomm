@@ -169,6 +169,29 @@ void EnvRdmaConfig::Parse()
     multiQpThreshold.Parse();
     HCCL_RUN_INFO("[HCCL_ENV] HCCL_MULTI_QP_THRESHOLD set by %s to [%u]B", multiQpThreshold.GetSource(),
         GetRdmaMultiQpThreshold());
+
+    qpPortConfigPath.Parse();
+    HCCL_RUN_INFO("[HCCL_ENV] HCCL_RDMA_QP_PORT_CONFIG_PATH set by %s to [%s]",
+        qpPortConfigPath.GetSource(), qpPortConfigPath.Get().c_str());
+    if (qpPortConfigPath.IsSetByEnvironment() && !qpPortConfigPath.Get().empty()) {
+        try {
+            multiQpSrcPortConfig_ = LoadMultiQpSrcPortConfig(qpPortConfigPath.Get());
+            multiQpSrcPortConfig_.configDirPath = qpPortConfigPath.Get();
+            for (const auto &entry : multiQpSrcPortConfig_.ipPairToPorts) {
+                std::string portsStr;
+                for (size_t j = 0; j < entry.second.size(); j++) {
+                    if (j > 0) portsStr += ",";
+                    portsStr += std::to_string(entry.second[j]);
+                }
+                HCCL_RUN_INFO("[HCCL_ENV] MultiQpSrcPort: ipPair[%s] -> ports[%s]",
+                    entry.first.c_str(), portsStr.c_str());
+            }
+        } catch (const HcclException &e) {
+            HCCL_ERROR("[EnvRdmaConfig][Parse] LoadMultiQpSrcPortConfig failed: %s", e.what());
+        } catch (const std::exception &e) {
+            HCCL_ERROR("[EnvRdmaConfig][Parse] LoadMultiQpSrcPortConfig failed: %s", e.what());
+        }
+    }
 }
 
 u32 EnvRdmaConfig::GetRdmaTrafficClass() const
@@ -208,6 +231,11 @@ u32 EnvRdmaConfig::GetRdmaQueueNum() const
 u32 EnvRdmaConfig::GetRdmaMultiQpThreshold() const
 {
     return multiQpThreshold.Get();
+}
+
+const MultiQpSrcPortConfig &EnvRdmaConfig::GetMultiQpSrcPortConfig() const
+{
+    return multiQpSrcPortConfig_;
 }
 
 // EnvAlgoConfig
