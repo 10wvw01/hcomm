@@ -51,6 +51,8 @@ public:
 
     void Write(const RmaBufferLite &loc, const Buffer &rmt, const StreamLite &stream) override;
 
+    void SendWithImm(const RmaBufferLite &loc, uint32_t immData, const StreamLite &stream) override;
+
     void ReadReduce(const RmaBufferLite &loc, const Buffer &rmt, const ReduceIn &reduceIn,
                     const StreamLite &stream) override;
 

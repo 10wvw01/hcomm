@@ -239,7 +239,7 @@ void ParseDavidUBReadWriteSqe(uint64_t wqeAddr, uint16_t streamId, uint32_t jett
 
     // case1:UbConnLite::InlineWrite 写Notify
     if (ubWqe->comm.inlineEn == 1) {
-        uint64_t notifyAddr = GetFull64BitAddr(ubWqe->comm.rmtAddrLow, ubWqe->comm.rmtAddrHigh);
+        uint64_t notifyAddr = GetFull64BitAddr(ubWqe->comm.rmtAddr.rmtAddrLow, ubWqe->comm.rmtAddr.rmtAddrHigh);
         taskMeta.taskType = HccLTaskMetaType::NOTIFY_RECORD;
         taskMeta.taskData.notify.notifyId = notifyAddr;
         taskMeta.taskData.notify.srcRankId = curRankId;
@@ -252,7 +252,7 @@ void ParseDavidUBReadWriteSqe(uint64_t wqeAddr, uint16_t streamId, uint32_t jett
     // case2:UbConnLite::Write Copy
     uint64_t length = static_cast<uint64_t>(ubWqe->u.sge.length);
     uint64_t locAddr = GetFull64BitAddr(ubWqe->u.sge.dataAddrLow, ubWqe->u.sge.dataAddrHigh);
-    uint64_t rmtAddr = GetFull64BitAddr(ubWqe->comm.rmtAddrLow, ubWqe->comm.rmtAddrHigh);
+    uint64_t rmtAddr = GetFull64BitAddr(ubWqe->comm.rmtAddr.rmtAddrLow, ubWqe->comm.rmtAddr.rmtAddrHigh);
     uint64_t srcOffset = isRead ? rmtAddr : locAddr;
     uint64_t dstOffset = isRead ? locAddr : rmtAddr;
     uint32_t srcRankId = GetRankIdByDevAddr(srcOffset);
@@ -290,7 +290,7 @@ void ParseDavidUBWriteWithNotifySqe(uint64_t wqeAddr, uint16_t streamId, uint32_
     memcpy(taskMeta1.rmEid, ubWqe->comm.rmtEid, 16);
 
     // 1.先构造MEM_CPY(或SDMA_REDUCE)所需参数
-    uint64_t dstOffset = GetFull64BitAddr(ubWqe->comm.rmtAddrLow, ubWqe->comm.rmtAddrHigh);
+    uint64_t dstOffset = GetFull64BitAddr(ubWqe->comm.rmtAddr.rmtAddrLow, ubWqe->comm.rmtAddr.rmtAddrHigh);
     uint64_t srcOffset = GetFull64BitAddr(ubWqe->localU.sge.dataAddrLow, ubWqe->localU.sge.dataAddrHigh);
     uint64_t length = static_cast<uint64_t>(ubWqe->localU.sge.length);
     uint32_t srcRankId = GetRankIdByDevAddr(srcOffset);

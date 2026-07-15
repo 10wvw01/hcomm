@@ -73,12 +73,12 @@ void UbConnLite::FillCommSqe(UdmaSqeCommon *sqe, const RmtRmaBufSliceLite &rmt, 
     sqe->rmtObjId      = rmt.GetTokenId();
     sqe->tokenEn       = 1;
     sqe->rmtTokenValue = rmt.GetTokenValue();
-    sqe->rmtAddrLow    = rmt.GetAddr() & ADDR_BIT_LOW;
-    sqe->rmtAddrHigh   = rmt.GetAddr() >> ADDR_BIT_OFFSET;
+    sqe->rmtAddr.rmtAddrLow    = rmt.GetAddr() & ADDR_BIT_LOW;
+    sqe->rmtAddr.rmtAddrHigh   = rmt.GetAddr() >> ADDR_BIT_OFFSET;
     HCCL_INFO("UbConnLite FillCommSqe UdmaSqeCommon slicePos[%d] sqe->cqe = %u, sqe->owner = %u sqe->opcode = %u, "
-              "sqe->tpn = %u, sqe->rmtObjId = %u, sqe->rmtAddrLow = %u, sqe->rmtAddrHigh = %u, sqe->placeOdr = %u, "
+              "sqe->tpn = %u, sqe->rmtObjId = %u, sqe->rmtAddr.rmtAddrLow = %u, sqe->rmtAddr.rmtAddrHigh = %u, sqe->placeOdr = %u, "
               "sqe->compOrder = %u, sqe->fence = %u", slicePos, sqe->cqe, sqe->owner, sqe->opcode, sqe->tpn,
-              sqe->rmtObjId, sqe->rmtAddrLow, sqe->rmtAddrHigh, sqe->placeOdr, sqe->compOrder, sqe->fence);
+              sqe->rmtObjId, sqe->rmtAddr.rmtAddrLow, sqe->rmtAddr.rmtAddrHigh, sqe->placeOdr, sqe->compOrder, sqe->fence);
 }
 
 void UbConnLite::FillCommSqeReduceInfo(UdmaSqeCommon &sqeComm, ReduceOp reduceOp, DataType dataType, u32 udfType) const
@@ -677,6 +677,29 @@ UbConnLiteParam::UbConnLiteParam(std::vector<char> &uniqueId)
         lastPrintTime = now;
     }
     HCCL_INFO("[UbConnLiteParam::%s] locEid[%s], rmtEid[%s]", __func__, locEid.Describe().c_str(), rmtEid.Describe().c_str());
+}
+
+void UbConnLite::SendWithImm(const RmaBufSliceLite &loc, uint32_t immData, const SqeConfigLite &cfg,
+                             const StreamLite &stream, ConnLiteOperationOut &out)
+{
+    HCCL_INFO("[UbConnLite::%s] start, immData[%u]", __func__, immData);
+
+    // 双边语义无需远端地址，构造全0的dummyRmt仅为满足FillCommSqe函数签名
+    RmtRmaBufSliceLite dummyRmt(0, 0, 0, 0, 0, 0);
+
+    // 复用 ProcessSlices 逻辑进行本端数据分片
+    ProcessSlices(loc, dummyRmt, maxWriteSize,
+        [&](const RmaBufSliceLite &locSlice, const RmtRmaBufSliceLite &rmtSlice, SlicePosition slicePos) {
+            UdmaSqeWrite sqe{};
+            FillOneSqeWrite(locSlice, rmtSlice, cfg, &sqe, UdmaSqOpcode::UDMA_OPC_SEND_WITH_IMM, slicePos);
+            // 将 32 位立即数填入 immData 字段，供硬件组装 CQE 使用（与 rmtAddr 共用 union）
+            sqe.comm.immData.immDataLow = immData;
+            sqe.comm.immData.immDataHigh = 0;
+            ProcessOneWqe(&sqe, UdmaSqOpcode::UDMA_OPC_SEND_WITH_IMM, stream);
+        });
+
+    out.pi = pi;
+    HCCL_INFO("[UbConnLite::%s] end, ConnLiteOperationOut.pi = %u, conn[%s]", __func__, out.pi, Describe().c_str());
 }
 
 } // namespace Hccl

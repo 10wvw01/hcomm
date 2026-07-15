@@ -99,6 +99,13 @@ public:
         (void)stream;
     }
 
+    virtual void SendWithImm(const RmaBufferLite &loc, uint32_t immData, const StreamLite &stream)
+    {
+        (void)loc;
+        (void)immData;
+        (void)stream;
+    }
+
     virtual void ReadReduce(const RmaBufferLite &loc, const Buffer &rmt, const ReduceIn &reduceIn,
                             const StreamLite &stream)
     {

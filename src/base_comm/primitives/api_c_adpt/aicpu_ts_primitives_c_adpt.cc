@@ -737,6 +737,41 @@ int32_t HcommReadReduceOnThread(ThreadHandle thread, ChannelHandle channel, void
     return HCCL_SUCCESS;
 }
 
+int32_t HcommSendWithImmOnThread(ThreadHandle thread, ChannelHandle channel, const void *src, uint64_t len, uint32_t immData)
+{
+    HCCL_INFO("[%s] START. thread[0x%llx], channel[0x%llx], src[0x%llx], len[%llu], immData[%u].",
+        __func__, thread, channel, src, len, immData);
+
+    CHK_PTR_NULL(src);
+    AddThread(thread);
+
+    Thread *const threadPtr = reinterpret_cast<Thread *>(thread);
+    CHK_PTR_NULL(threadPtr);
+
+    HcclResult ret = HCCL_SUCCESS;
+    if (threadPtr->IsDeviceA5()) {
+        auto *const transportLitePtr = reinterpret_cast<Hccl::BaseTransportLiteImpl *>(channel);
+        CHK_PTR_NULL(transportLitePtr);
+        auto *const streamLitePtr = static_cast<Hccl::StreamLite *>(threadPtr->GetStreamLitePtr());
+        CHK_PTR_NULL(streamLitePtr);
+
+        Hccl::RmaBufferLite locRmaBuf;
+        ret = transportLitePtr->BuildLocRmaBufferLite(reinterpret_cast<uintptr_t>(src), len, locRmaBuf);
+        CHK_PRT_RET(ret != HCCL_SUCCESS,
+            HCCL_ERROR("[%s] FAIL at BuildLocRmaBufferLite. thread[0x%llx], channel[0x%llx], src[0x%llx], len[%llu], immData[%u].",
+            __func__, thread, channel, src, len, immData), ret);
+
+        EXCEPTION_CATCH(transportLitePtr->SendWithImm(locRmaBuf, immData, *streamLitePtr), ret = HCCL_E_INTERNAL);
+    } else {
+        ret = HCCL_E_NOT_SUPPORT;
+    }
+    CHK_PRT_RET(ret != HCCL_SUCCESS,
+        HCCL_ERROR("[%s] FAIL. thread[0x%llx], channel[0x%llx], src[0x%llx], len[%llu], immData[%u].",
+        __func__, thread, channel, src, len, immData), ret);
+    HCCL_INFO("[%s] SUCCESS.", __func__);
+    return HCCL_SUCCESS;
+}
+
 int32_t HcommBatchTransferOnThread(ThreadHandle thread, ChannelHandle channel,
     const HcommBatchTransferDesc *transferDescs, uint32_t transferDescNum)
 {
