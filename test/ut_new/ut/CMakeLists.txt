@@ -6,9 +6,9 @@ set(COMM_ENGINE_RES_SOURCES
 )
 
 set(UT_NEW_SOURCES
-    ${CMAKE_CURRENT_SOURCE_DIR}/ut_main.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/ut_smoke.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/ut_comm_engine_res.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/ut_endpoint.cc
     ${COMM_ENGINE_RES_SOURCES}
 )
 
@@ -249,7 +249,6 @@ target_link_libraries(ut_new PRIVATE
     ${GTEST_DIR}/lib/libgmock_main.a
     ${GTEST_DIR}/lib/libgmock.a
     ${GTEST_DIR}/lib/libgtest.a
-    ${GTEST_DIR}/lib/libgtest_main.a
     -lgcov
     -lrt
     -ldl
