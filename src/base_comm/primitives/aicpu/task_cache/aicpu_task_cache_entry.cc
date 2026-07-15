@@ -25,17 +25,17 @@
 namespace hcomm {
 
 AddrRefreshInfo::AddrRefreshInfo()
-    : needRefresh(false), memIdx(0)
+    : needRefresh(false), memIdx(0), offset(0)
 {
 }
 
 AddrRefreshInfo::AddrRefreshInfo(const uint32_t curMemIdx)
-    : needRefresh(true), memIdx(curMemIdx)
+    : needRefresh(true), memIdx(curMemIdx), offset(0)
 {
 }
 
 AddrRefreshInfo::AddrRefreshInfo(const AddrRefreshInfo& other)
-    : needRefresh(other.needRefresh), memIdx(other.memIdx)
+    : needRefresh(other.needRefresh), memIdx(other.memIdx), offset(other.offset)
 {
 }
 
@@ -47,6 +47,7 @@ const AddrRefreshInfo& AddrRefreshInfo::operator=(const AddrRefreshInfo& other)
 {
     if (this != &other) {
         needRefresh = other.needRefresh;
+        offset = other.offset;
         memIdx = other.memIdx;
     }
     return *this;
@@ -889,13 +890,8 @@ inline HcclResult AicpuTaskCacheEntry::RefreshWqeTasks_(WqeTaskArrayInfo &wqeTas
                 if (locAddrRefreshInfo.needRefresh) {
                     // 刷新loc addr
                     CHK_RET(RefreshTaskAddr_(wqeTask.wqeWrite.u.sge.dataAddrLow, wqeTask.wqeWrite.u.sge.dataAddrHigh,
-<<<<<<< HEAD
                         locAddrRefreshInfo, baseAddrs, memSizes, count));
                     
-=======
-                        locAddrRefreshInfo, baseAddrs, memSizes, count, nullptr));
-
->>>>>>> ad35f200d44a197d88a0d29de436df687e0a78e2
                     // 根据刷新后的loc addr, 刷新loc token id (注意: loc不需要刷新token value)
                     CHK_RET(RefreshWqeLocTokenId_(wqeTask.wqeWrite.u.sge.tokenId, locAddrRefreshInfo, ubTransportLitePtr));
                 }
@@ -952,11 +948,7 @@ inline HcclResult AicpuTaskCacheEntry::RefreshWqeTasks_(WqeTaskArrayInfo &wqeTas
                     if (locAddrRefreshInfo.needRefresh) {
                         // 刷新loc addr
                         CHK_RET(RefreshTaskAddr_(wqeTask.wqeWrite.u.sge.dataAddrLow, wqeTask.wqeWrite.u.sge.dataAddrHigh,
-<<<<<<< HEAD
                             locAddrRefreshInfo, baseAddrs, memSizes, count));
-=======
-                            locAddrRefreshInfo, baseAddrs, memSizes, count, nullptr));
->>>>>>> ad35f200d44a197d88a0d29de436df687e0a78e2
 
                         // 根据刷新后的loc addr, 刷新loc token id (注意: loc不需要刷新token value)
                         CHK_RET(RefreshWqeLocTokenId_(wqeTask.wqeWrite.u.sge.tokenId, locAddrRefreshInfo, ubTransportLitePtr));
