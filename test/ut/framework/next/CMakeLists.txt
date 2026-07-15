@@ -31,6 +31,7 @@ set(src_to_test_list
     coll_comms/rank/comm_mems/test_getHcclBuffer_api.cc
     coll_comms/rank/ut_my_rank_tls.cc
     coll_comms/rank/comm_mems/test_comm_reg_mem_api.cc
+    coll_comms/rank/comm_mems/test_hccl_buffer_memset_api.cc
     comms/api_c_adpt/ut_hcomm_res_mgr_test.cc
     comms/api_c_adpt/ut_hcomm_endpoint_test.cc
     comms/api_c_adpt/ut_hcomm_endpoint_uboe_test.cc
