@@ -40,7 +40,7 @@ constexpr uint32_t kDefaultRocePort = 16666;
 constexpr uint8_t kHcommTrafficClassConfigNotSet = 0xff;
 constexpr uint8_t kHcommServiceLevelConfigNotSet = 0xff;
 constexpr uint32_t kAicpuTsRoceClientSqCqDepth = 2048U;
-constexpr uint32_t kAicpuTsRoceServerSqCqDepth = 128U;
+constexpr uint32_t kAicpuTsRoceQpDepthZero = 0U;
 constexpr uint32_t kAicpuTsRoceQpDepthMin = 128U;
 constexpr uint32_t kAicpuTsRoceQpDepthMax = 32768U;
 constexpr const char *kAicpuTsRoceSqCqDepthEnv = "HCCL_AICPU_TS_ROCE_SQ_CQ_DEPTH";
@@ -354,8 +354,10 @@ HcclResult AicpuTsRoceChannel::ConfigureMachineParaForTransport()
     machinePara_.isIndOp = true;
     machinePara_.isAicpuModeEn = true;
     machinePara_.notifyNum = 0;
-    machinePara_.queueDepthAttr.sqDepth = isLocalIpClient_ ? kAicpuTsRoceClientSqCqDepth : kAicpuTsRoceServerSqCqDepth;
+    machinePara_.queueDepthAttr.sqDepth = isLocalIpClient_ ? kAicpuTsRoceClientSqCqDepth : kAicpuTsRoceQpDepthZero;
     machinePara_.queueDepthAttr.sendCqDepth = machinePara_.queueDepthAttr.sqDepth;
+    machinePara_.queueDepthAttr.rqDepth = kAicpuTsRoceQpDepthZero;
+    machinePara_.queueDepthAttr.recvCqDepth = kAicpuTsRoceQpDepthZero;
     if (isLocalIpClient_) {
         CHK_RET(ConfigClientSqCqDepthByEnv(machinePara_.queueDepthAttr));
     }
