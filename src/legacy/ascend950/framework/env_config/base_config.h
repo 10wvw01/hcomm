@@ -124,6 +124,7 @@ public:
     u32  GetUbTimeOut() const;
     u32  GetRdmaQueueNum() const;
     u32  GetRdmaMultiQpThreshold() const;
+    const MultiQpSrcPortConfig &GetMultiQpSrcPortConfig() const;
 
     static constexpr u32 HCCL_RDMA_TC_DEFAULT        = 132; // 默认的traffic class为132(33*4)
     static constexpr u32 HCCL_RDMA_SL_DEFAULT        = 4;   // 默认的server level为4
@@ -146,6 +147,9 @@ public:
     static constexpr u32 HCCL_UB_TIMEOUT_MAX         = 31;  // UB TIMEOUT最大值为31
 
 private:
+    void ParseMultiQpSrcPortConfig();
+    bool ParseSingleConfigLine(const std::string &rawLine, u32 lineCnt);
+
     CfgField<u32> rdmaTrafficClass{"HCCL_RDMA_TC", u32(HCCL_RDMA_TC_DEFAULT), Str2T<u32>,
                                    CHK_RANGE_CLOSED<u32>(HCCL_RDMA_TC_MIN, HCCL_RDMA_TC_MAX), CheckRDMATrafficClass};
     CfgField<u32> rdmaServerLevel{"HCCL_RDMA_SL", u32(HCCL_RDMA_SL_DEFAULT), Str2T<u32>,
@@ -161,7 +165,10 @@ private:
     CfgField<u32> queueNum{"HCCL_RDMA_QPS_PER_CONNECTION", u32(1), Str2T<u32>,
                                CHK_RANGE_CLOSED<u32>(1, 32)};
     CfgField<u32> multiQpThreshold{"HCCL_MULTI_QP_THRESHOLD", u32(512), Str2T<u32>,
-                               CHK_RANGE_CLOSED<u32>(1, 8192), ConvertUnitQpThreshold};
+                                CHK_RANGE_CLOSED<u32>(1, 8192), ConvertUnitQpThreshold};
+    CfgField<std::string> qpPortConfigPath{"HCCL_RDMA_QP_PORT_CONFIG_PATH", "",
+                                           Str2T<std::string>, CheckFilePath, SetRealPath};
+    MultiQpSrcPortConfig multiQpSrcPortConfig_;
 };
 
 // 算法配置
