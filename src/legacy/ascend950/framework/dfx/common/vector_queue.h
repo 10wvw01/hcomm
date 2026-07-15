@@ -162,7 +162,7 @@ public:
         return std::make_shared<Iterator>(this, 0);
     }
 
-    std::shared_ptr<typename Queue<T>::Iterator> Tail() override
+    std::shared_ptr<typename Queue<T>::Iterator> Tail() override const
     {
         if (this->IsEmpty()) {
             HCCL_WARNING("[VectorQueue][Tail] Queue is empty!");
@@ -171,7 +171,7 @@ public:
         return std::make_shared<Iterator>(this, static_cast<u32>(this->size_ - 1));
     }
 
-    std::shared_ptr<typename Queue<T>::Iterator> End() override
+    std::shared_ptr<typename Queue<T>::Iterator> End() override const
     {
         return std::make_shared<Iterator>(this, static_cast<u32>(this->size_));
     }

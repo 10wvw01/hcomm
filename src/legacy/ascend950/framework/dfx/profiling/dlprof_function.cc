@@ -76,7 +76,7 @@ static int32_t MsprofReportAdditionalInfoStub(uint32_t agingFlag, const VOID_PTR
     return 0;
 }
 
-static int32_t MsprofReportBatchAdditionalInfoStub(uint32_t agingFlag, const VOID_PTR data, uint32_t length)
+static int32_t MsprofReportBatchAdditionalInfoStub(uint32_t agingFlag, const void *data, uint32_t length)
 {
     UNUSED(agingFlag);
     UNUSED(data);

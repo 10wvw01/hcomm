@@ -73,7 +73,7 @@ static std::atomic<u32> g_commNum(0);     // 一个进程内创建的通信域�
 template<typename T1, typename T2> 
 constexpr T1 AlignUp(T1 addr, T2 alignment)
 {
-    return (T1)(((uintptr_t)addr + (uintptr_t)alignment - 1) & ~((uintptr_t)alignment - 1));
+    return static_cast<T1>(((uintptr_t)addr + (uintptr_t)alignment - 1) & ~((uintptr_t)alignment - 1));
 }
 
 // 支持零拷贝算子的白名单
@@ -2399,7 +2399,7 @@ MirrorTaskManager &CommunicatorImpl::GetMirrorTaskManager() const
     return *mirrorTaskManager;
 }
 
-CommunicatorImpl::~CommunicatorImpl()
+CommunicatorImpl::~CommunicatorImpl() try
 {
     HCCL_INFO("[~CommunicatorImpl] start CommunicatorImpl destroy, commId[%s]", id.c_str());
     (void)DestroyDpuKernelResource();
@@ -2423,6 +2423,7 @@ CommunicatorImpl::~CommunicatorImpl()
 
     DeInitPreResource();
     HCCL_RUN_INFO("[~CommunicatorImpl] cclBuffer free, commId[%s] ", id.c_str());
+} catch (...) {
 }
 
 HcclResult CommunicatorImpl::DestroyDpuKernelResource()

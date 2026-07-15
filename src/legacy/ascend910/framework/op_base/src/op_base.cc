@@ -2084,7 +2084,7 @@ void HcclResetIfProfile()
     SetIfProfile(true);
 }
 
-HcclResult HcclBroadcastInner(void *buf, uint64_t count, HcclDataType dataType, uint32_t root, HcclComm comm,
+HcclResult HcclBroadcastInner(const void *buf, uint64_t count, HcclDataType dataType, uint32_t root, HcclComm comm,
                          aclrtStream stream)
 {
     // 入参合法性校验
@@ -2103,7 +2103,7 @@ HcclResult HcclBroadcastInner(void *buf, uint64_t count, HcclDataType dataType, 
     if (hcclGroupDepth > 0) {
         struct hcclOpInfo info;
         info.coll = HcclCMDType::HCCL_CMD_BROADCAST;
-        info.sendbuff = static_cast<const void *>(buf);
+        info.sendbuff = buf;
         info.sendCount = count;
         info.sendType = dataType;
         info.recvType = dataType;
@@ -2131,7 +2131,7 @@ HcclResult HcclBroadcastInner(void *buf, uint64_t count, HcclDataType dataType, 
         hccl::hcclComm* hcclComm = static_cast<hccl::hcclComm *>(comm);
         HcclComm commV2 = hcclComm->GetCommunicatorV2();
         CHK_PTR_NULL(commV2);
-        CHK_RET(HcclBroadcastV2(buf, count, dataType, root, commV2, stream));
+        CHK_RET(HcclBroadcastV2(const_cast<void*>(buf), count, dataType, root, commV2, stream));
         return HCCL_SUCCESS;
     }());
 #endif
@@ -2214,7 +2214,7 @@ HcclResult HcclBroadcastInner(void *buf, uint64_t count, HcclDataType dataType, 
     return HCCL_SUCCESS;
 }
 
-HcclResult HcclReduceScatterInner(void *sendBuf, void *recvBuf, uint64_t recvCount, HcclDataType dataType,
+HcclResult HcclReduceScatterInner(const void *sendBuf, const void *recvBuf, uint64_t recvCount, HcclDataType dataType,
                              HcclReduceOp op, HcclComm comm, aclrtStream stream)
 {    
     // 入参合法性校验
@@ -2236,8 +2236,8 @@ HcclResult HcclReduceScatterInner(void *sendBuf, void *recvBuf, uint64_t recvCou
     if (hcclGroupDepth > 0) {
         struct hcclOpInfo info;
         info.coll = HcclCMDType::HCCL_CMD_REDUCE_SCATTER;
-        info.sendbuff = static_cast<const void *>(sendBuf);
-        info.recvbuff = static_cast<const void *>(recvBuf);
+        info.sendbuff = sendBuf;
+        info.recvbuff = recvBuf;
         info.recvCount = recvCount;
         info.sendType = dataType;
         info.recvType = dataType;
@@ -2264,7 +2264,7 @@ HcclResult HcclReduceScatterInner(void *sendBuf, void *recvBuf, uint64_t recvCou
         hccl::hcclComm* hcclComm = static_cast<hccl::hcclComm *>(comm);
         HcclComm commV2 = hcclComm->GetCommunicatorV2();
         CHK_PTR_NULL(commV2);
-        CHK_RET(HcclReduceScatterV2(sendBuf, recvBuf, recvCount, dataType, op, commV2, stream));
+        CHK_RET(HcclReduceScatterV2(const_cast<void*>(sendBuf), const_cast<void*>(recvBuf), recvCount, dataType, op, commV2, stream));
         return HCCL_SUCCESS;
     }());
 #endif
@@ -2335,8 +2335,8 @@ HcclResult HcclReduceScatterInner(void *sendBuf, void *recvBuf, uint64_t recvCou
     return HCCL_SUCCESS;
 }
 
-HcclResult HcclReduceScatterVInner(void *sendBuf, const void *sendCounts, const void *sendDispls,
-    void *recvBuf, uint64_t recvCount, HcclDataType dataType, HcclReduceOp op, HcclComm comm, aclrtStream stream)
+HcclResult HcclReduceScatterVInner(const void *sendBuf, const void *sendCounts, const void *sendDispls,
+    const void *recvBuf, uint64_t recvCount, HcclDataType dataType, HcclReduceOp op, HcclComm comm, aclrtStream stream)
 {
     // 入参合法性校验
     RPT_INPUT_ERR(stream == nullptr, "EI0003", std::vector<std::string>({"ccl_op", "value", "parameter", "value"}),\
@@ -2362,8 +2362,8 @@ HcclResult HcclReduceScatterVInner(void *sendBuf, const void *sendCounts, const 
     if (hcclGroupDepth > 0) {
         struct hcclOpInfo info;
         info.coll = HcclCMDType::HCCL_CMD_REDUCE_SCATTER_V;
-        info.sendbuff = static_cast<const void *>(sendBuf);
-        info.recvbuff = static_cast<const void *>(recvBuf);
+        info.sendbuff = sendBuf;
+        info.recvbuff = recvBuf;
         info.sendCounts = sendCounts;
         info.sdispls = sendDispls;
         info.recvCount = recvCount;
@@ -2394,7 +2394,7 @@ HcclResult HcclReduceScatterVInner(void *sendBuf, const void *sendCounts, const 
         hccl::hcclComm* hcclComm = static_cast<hccl::hcclComm *>(comm);
         HcclComm commV2 = hcclComm->GetCommunicatorV2();
         CHK_PTR_NULL(commV2);
-        CHK_RET(HcclReduceScatterVV2(sendBuf, const_cast<void*>(sendCounts), const_cast<void*>(sendDispls), recvBuf, recvCount, dataType, op, commV2, stream));
+        CHK_RET(HcclReduceScatterVV2(const_cast<void*>(sendBuf), const_cast<void*>(sendCounts), const_cast<void*>(sendDispls), const_cast<void*>(recvBuf), recvCount, dataType, op, commV2, stream));
         return HCCL_SUCCESS;
     }());
 #endif
@@ -2511,7 +2511,7 @@ HcclResult CheckScatterInputPara(HcclComm comm, void *recvBuf)
     return HCCL_SUCCESS;
 }
 
-HcclResult HcclScatterInner(void *sendBuf, void *recvBuf, uint64_t recvCount, HcclDataType dataType, uint32_t root,
+HcclResult HcclScatterInner(const void *sendBuf, const void *recvBuf, uint64_t recvCount, HcclDataType dataType, uint32_t root,
     HcclComm comm, aclrtStream stream)
 {   
     // 入参合法性校验
@@ -2523,8 +2523,8 @@ HcclResult HcclScatterInner(void *sendBuf, void *recvBuf, uint64_t recvCount, Hc
     if (hcclGroupDepth > 0) {
         struct hcclOpInfo info;
         info.coll = HcclCMDType::HCCL_CMD_SCATTER;
-        info.sendbuff = static_cast<const void *>(sendBuf);
-        info.recvbuff = static_cast<const void *>(recvBuf);
+        info.sendbuff = sendBuf;
+        info.recvbuff = recvBuf;
         info.recvCount = recvCount;
         info.sendType = dataType;
         info.recvType = dataType;
@@ -2551,7 +2551,7 @@ HcclResult HcclScatterInner(void *sendBuf, void *recvBuf, uint64_t recvCount, Hc
         hccl::hcclComm* hcclComm = static_cast<hccl::hcclComm *>(comm);
         HcclComm commV2 = hcclComm->GetCommunicatorV2();
         CHK_PTR_NULL(commV2);
-        CHK_RET(HcclScatterV2(sendBuf, recvBuf, recvCount, dataType, root, commV2, stream));
+        CHK_RET(HcclScatterV2(const_cast<void*>(sendBuf), const_cast<void*>(recvBuf), recvCount, dataType, root, commV2, stream));
         return HCCL_SUCCESS;
     }());
 #endif
@@ -2644,7 +2644,7 @@ HcclResult HcclScatterInner(void *sendBuf, void *recvBuf, uint64_t recvCount, Hc
     return HCCL_SUCCESS;
 }
 
-HcclResult HcclAllGatherInner(void *sendBuf, void *recvBuf, uint64_t sendCount, HcclDataType dataType,
+HcclResult HcclAllGatherInner(const void *sendBuf, const void *recvBuf, uint64_t sendCount, HcclDataType dataType,
                          HcclComm comm, aclrtStream stream)
 {
     // 入参合法性校验
@@ -2666,8 +2666,8 @@ HcclResult HcclAllGatherInner(void *sendBuf, void *recvBuf, uint64_t sendCount, 
     if (hcclGroupDepth > 0) {
         struct hcclOpInfo info;
         info.coll = HcclCMDType::HCCL_CMD_ALLGATHER;
-        info.sendbuff = static_cast<const void *>(sendBuf);
-        info.recvbuff = static_cast<const void *>(recvBuf);
+        info.sendbuff = sendBuf;
+        info.recvbuff = recvBuf;
         info.sendCount = sendCount;
         info.sendType = dataType;
         info.recvType = dataType;
@@ -2693,7 +2693,7 @@ HcclResult HcclAllGatherInner(void *sendBuf, void *recvBuf, uint64_t sendCount, 
         hccl::hcclComm* hcclComm = static_cast<hccl::hcclComm *>(comm);
         HcclComm commV2 = hcclComm->GetCommunicatorV2();
         CHK_PTR_NULL(commV2);
-        CHK_RET(HcclAllGatherV2(sendBuf, recvBuf, sendCount, dataType, commV2, stream));
+        CHK_RET(HcclAllGatherV2(const_cast<void*>(sendBuf), const_cast<void*>(recvBuf), sendCount, dataType, commV2, stream));
         return HCCL_SUCCESS;
     }());
 #endif
@@ -2754,7 +2754,7 @@ HcclResult HcclAllGatherInner(void *sendBuf, void *recvBuf, uint64_t sendCount, 
     return HCCL_SUCCESS;
 }
 
-HcclResult HcclAllGatherVInner(void *sendBuf, uint64_t sendCount, void *recvBuf,
+HcclResult HcclAllGatherVInner(const void *sendBuf, uint64_t sendCount, const void *recvBuf,
     const void *recvCounts, const void *recvDispls, HcclDataType dataType, HcclComm comm, aclrtStream stream)
 {
     // 入参合法性校验
@@ -2781,8 +2781,8 @@ HcclResult HcclAllGatherVInner(void *sendBuf, uint64_t sendCount, void *recvBuf,
     if (hcclGroupDepth > 0) {
         struct hcclOpInfo info;
         info.coll = HcclCMDType::HCCL_CMD_ALLGATHER_V;
-        info.sendbuff = static_cast<const void *>(sendBuf);
-        info.recvbuff = static_cast<const void *>(recvBuf);
+        info.sendbuff = sendBuf;
+        info.recvbuff = recvBuf;
         info.sendCount = sendCount;
         info.recvCounts = recvCounts;
         info.rdispls = recvDispls;
@@ -2812,7 +2812,7 @@ HcclResult HcclAllGatherVInner(void *sendBuf, uint64_t sendCount, void *recvBuf,
         hccl::hcclComm* hcclComm = static_cast<hccl::hcclComm *>(comm);
         HcclComm commV2 = hcclComm->GetCommunicatorV2();
         CHK_PTR_NULL(commV2);
-        CHK_RET(HcclAllGatherVV2(sendBuf, sendCount, recvBuf, const_cast<void*>(recvCounts), const_cast<void*>(recvDispls), dataType, commV2, stream));
+        CHK_RET(HcclAllGatherVV2(const_cast<void*>(sendBuf), sendCount, const_cast<void*>(recvBuf), const_cast<void*>(recvCounts), const_cast<void*>(recvDispls), dataType, commV2, stream));
         return HCCL_SUCCESS;
     }());
 #endif
@@ -3965,7 +3965,7 @@ HcclResult HcclAlltoAllVCInner(const void *sendBuf, const void *sendCountMatrix,
     return HCCL_SUCCESS;
 }
 
-HcclResult HcclReduceInner(void *sendBuf, void *recvBuf, uint64_t count, HcclDataType dataType, HcclReduceOp op,
+HcclResult HcclReduceInner(const void *sendBuf, const void *recvBuf, uint64_t count, HcclDataType dataType, HcclReduceOp op,
                       uint32_t root, HcclComm comm, aclrtStream stream)
 {
     // 入参合法性校验
@@ -4014,7 +4014,7 @@ HcclResult HcclReduceInner(void *sendBuf, void *recvBuf, uint64_t count, HcclDat
         hccl::hcclComm* hcclComm = static_cast<hccl::hcclComm *>(comm);
         HcclComm commV2 = hcclComm->GetCommunicatorV2();
         CHK_PTR_NULL(commV2);
-        CHK_RET(HcclReduceV2(sendBuf, recvBuf, count, dataType, op, root, commV2, stream));
+        CHK_RET(HcclReduceV2(const_cast<void*>(sendBuf), const_cast<void*>(recvBuf), count, dataType, op, root, commV2, stream));
         return HCCL_SUCCESS;
     }());
 #endif
