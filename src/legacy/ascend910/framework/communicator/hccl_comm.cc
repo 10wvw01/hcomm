@@ -44,9 +44,18 @@ hcclComm::hcclComm(u64 inCCLbufferSize, u64 outCCLbufferSize, std::string identi
 
 hcclComm::~hcclComm()
 {
+    HcclUs startut = TIME_NOW();
     RealeaseBarrierMemory();
+    HcclUs endut = TIME_NOW();
+    HCCL_INFO("TESTZJN --- ~hcclComm RealeaseBarrierMemory take time[%lld]", DURATION_US(endut - startut));
+    startut = TIME_NOW();
     (void)UnRegistTaskAbortHandler();
+    endut = TIME_NOW();
+    HCCL_INFO("TESTZJN --- ~hcclComm UnRegistTaskAbortHandler take time[%lld]", DURATION_US(endut - startut));
+    startut = TIME_NOW();
     BinaryUnLoad();
+    endut = TIME_NOW();
+    HCCL_INFO("TESTZJN --- ~hcclComm BinaryUnLoad take time[%lld]", DURATION_US(endut - startut));
     communicator_ = nullptr;
 }
 

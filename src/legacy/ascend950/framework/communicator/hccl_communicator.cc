@@ -40,10 +40,16 @@ HcclCommunicator::HcclCommunicator(const CommParams &commParams, const HcclCommC
 HcclCommunicator::~HcclCommunicator()
 {
     DECTOR_TRY_CATCH("HcclCommunicator", {
+        HcclUs startut = TIME_NOW();
         UnRegistTaskAbortHandler();
+        HcclUs endut = TIME_NOW();
+        HCCL_INFO("TESTZJN --- ~HcclCommunicator UnRegistTaskAbortHandler take time[%lld]", DURATION_US(endut - startut));
         u32 devLogicId = GetDeviceLogicId();
         pimpl = nullptr;
+        startut = TIME_NOW();
         CommManager::GetInstance(static_cast<s32>(devLogicId)).DeinitCcuDriver();
+        endut = TIME_NOW();
+        HCCL_INFO("TESTZJN --- ~HcclCommunicator DeinitCcuDriver take time[%lld]", DURATION_US(endut - startut));
     });
 }
 
