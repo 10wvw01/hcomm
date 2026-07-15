@@ -249,14 +249,14 @@ TEST_F(CcuResSpecificationsTest, Ut_GetXnNum_When_Normal_Expect_ReturnSuccess)
 {
     uint32_t num = 0;
     EXPECT_EQ(CcuResSpecifications::GetInstance(fakeDevLogicId).GetXnNum(0, num), HcclResult::HCCL_SUCCESS);
-    EXPECT_EQ(num, 3072U);
+    EXPECT_EQ(num, 12288U);
 }
 
 TEST_F(CcuResSpecificationsTest, Ut_GetGsaNum_When_Normal_Expect_ReturnSuccess)
 {
     uint32_t num = 0;
     EXPECT_EQ(CcuResSpecifications::GetInstance(fakeDevLogicId).GetGsaNum(0, num), HcclResult::HCCL_SUCCESS);
-    EXPECT_EQ(num, 3072U);
+    EXPECT_EQ(num, 0U);
 }
 
 TEST_F(CcuResSpecificationsTest, Ut_GetMsNum_When_Normal_Expect_ReturnSuccess)
@@ -270,7 +270,7 @@ TEST_F(CcuResSpecificationsTest, Ut_GetLoopCkeNum_When_Normal_Expect_ReturnSucce
 {
     uint32_t num = 0;
     EXPECT_EQ(CcuResSpecifications::GetInstance(fakeDevLogicId).GetLoopCkeNum(0, num), HcclResult::HCCL_SUCCESS);
-    EXPECT_EQ(num, 64U);
+    EXPECT_EQ(num, 512U);
 }
 
 TEST_F(CcuResSpecificationsTest, Ut_GetCountXnNum_When_Normal_Expect_ReturnSuccess)
@@ -284,7 +284,7 @@ TEST_F(CcuResSpecificationsTest, Ut_GetChannelNum_When_Normal_Expect_ReturnSucce
 {
     uint32_t num = 0;
     EXPECT_EQ(CcuResSpecifications::GetInstance(fakeDevLogicId).GetChannelNum(0, num), HcclResult::HCCL_SUCCESS);
-    EXPECT_EQ(num, 128U);
+    EXPECT_EQ(num, 1024U);
 }
 
 TEST_F(CcuResSpecificationsTest, Ut_GetJettyNum_When_Normal_Expect_ReturnSuccess)
@@ -313,7 +313,7 @@ TEST_F(CcuResSpecificationsTest, Ut_GetPfeNum_When_Normal_Expect_ReturnSuccess)
 {
     uint32_t num = 0;
     EXPECT_EQ(CcuResSpecifications::GetInstance(fakeDevLogicId).GetPfeNum(0, num), HcclResult::HCCL_SUCCESS);
-    EXPECT_EQ(num, 10U);
+    EXPECT_EQ(num, 20U);
 }
 
 TEST_F(CcuResSpecificationsTest, Ut_GetWqeBBNum_When_Normal_Expect_ReturnSuccess)

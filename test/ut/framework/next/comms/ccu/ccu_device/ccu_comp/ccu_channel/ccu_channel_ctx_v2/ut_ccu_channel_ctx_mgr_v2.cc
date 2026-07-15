@@ -73,7 +73,7 @@ TEST_F(CcuChannelCtxMgrV2Test, Ut_Init_When_Normal_Expect_ReturnSuccess)
 {
     CcuChannelCtxMgrV2 mgr(0, 0, 0);
     EXPECT_EQ(mgr.Init(), HcclResult::HCCL_SUCCESS);
-    EXPECT_EQ(mgr.channelResInfos_.size(), 128U);
+    EXPECT_EQ(mgr.channelResInfos_.size(), 1024U);
 }
 
 TEST_F(CcuChannelCtxMgrV2Test, Ut_Alloc_When_NoPfeStrategy_Expect_ReturnError)
