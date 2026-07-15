@@ -815,7 +815,9 @@ HcclResult AicpuTsRoceChannelV2::BuildAndGetCqContext(std::vector<CqContext>& cq
     return HCCL_SUCCESS;
 }
 
-HcclResult AicpuTsRoceChannelV2::BuildHostEntity(ChannelEntity &hostEntity)
+HcclResult AicpuTsRoceChannelV2::BuildHostEntity(ChannelEntity &hostEntity,
+    std::vector<RegedBufferEntity> &locBufList, std::vector<RegedBufferEntity> &rmtBufList,
+    std::vector<SqContext> &sqList, std::vector<CqContext> &cqList)
 {
     hostEntity.abiHeader.version   = HCCL_CHANNEL_VERSION;
     hostEntity.abiHeader.magicWord = HCCL_CHANNEL_MAGIC_WORD;
@@ -829,22 +831,18 @@ HcclResult AicpuTsRoceChannelV2::BuildHostEntity(ChannelEntity &hostEntity)
     hostEntity.remoteNotifyNum = 0;
     CHK_RET(BuildAndGetRmtNotifyInfo(&hostEntity.remoteNotifyAddr));
 
-    std::vector<RegedBufferEntity> locBufList;
     locBufList.resize(bufferNum_);
     hostEntity.localBufferNum = bufferNum_;
     CHK_RET(BuildAndGetLocBufInfo(locBufList, &hostEntity.localBufferAddr));
 
-    std::vector<RegedBufferEntity> rmtBufList;
     rmtBufList.resize(bufferNum_);
     hostEntity.remoteBufferNum = bufferNum_;
     CHK_RET(BuildAndGetRmtBufInfo(rmtBufList, &hostEntity.remoteBufferAddr));
 
-    std::vector<SqContext> sqList;
     sqList.resize(connNum_);
     hostEntity.sqNum = connNum_;
     CHK_RET(BuildAndGetSqContext(sqList, &hostEntity.sqContextAddr));
 
-    std::vector<CqContext> cqList;
     cqList.resize(connNum_);
     hostEntity.cqNum = connNum_;
     CHK_RET(BuildAndGetCqContext(cqList, &hostEntity.cqContextAddr));
@@ -863,7 +861,11 @@ HcclResult AicpuTsRoceChannelV2::BuildAndGetDevChannelEntity(uint64_t* devChanne
     }
 
     ChannelEntity hostEntity{};
-    CHK_RET(BuildHostEntity(hostEntity));
+    std::vector<RegedBufferEntity> locBufList;
+    std::vector<RegedBufferEntity> rmtBufList;
+    std::vector<SqContext> sqList;
+    std::vector<CqContext> cqList;
+    CHK_RET(BuildHostEntity(hostEntity, locBufList, rmtBufList, sqList, cqList));
 
     DeviceChannelEntityLayout layout;
     CHK_RET(BuildDeviceChannelEntityLayout(hostEntity, layout));
@@ -933,7 +935,11 @@ HcclResult AicpuTsRoceChannelV2::FillDevChannelEntity()
     }
 
     ChannelEntity hostEntity{};
-    CHK_RET(BuildHostEntity(hostEntity));
+    std::vector<RegedBufferEntity> locBufList;
+    std::vector<RegedBufferEntity> rmtBufList;
+    std::vector<SqContext> sqList;
+    std::vector<CqContext> cqList;
+    CHK_RET(BuildHostEntity(hostEntity, locBufList, rmtBufList, sqList, cqList));
 
     DeviceChannelEntityLayout layout;
     CHK_RET(BuildDeviceChannelEntityLayout(hostEntity, layout));
