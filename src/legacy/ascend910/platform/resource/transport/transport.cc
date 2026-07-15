@@ -499,6 +499,8 @@ bool Transport::IsTransportRoce()
 
 HcclResult Transport::WriteAsync(struct Buffer &remoteBuf, struct Buffer &localBuf, Stream &stream)
 {
+    HCCL_WARNING("[HCOMM_DBG] Transport::WriteAsync this=%p pimpl_=%p remoteBuf.addr=%p localBuf.addr=%p len=%llu",
+        this, pimpl_, remoteBuf.addr, localBuf.addr, remoteBuf.size);
     CHK_PTR_NULL(pimpl_);
     CHK_PTR_NULL(remoteBuf.addr);
     CHK_PTR_NULL(localBuf.addr);

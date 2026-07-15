@@ -835,6 +835,7 @@ HcclResult TransportDeviceIbverbs::RdmaSendAsync(
 
     std::vector<struct SendWrRsp> opRspVec(wrInfoVec.size());
     CHK_RET(TxWrList(wrInfoVec, stream, opRspVec, multiQpIndex));
+    HCCL_WARNING("[HCOMM_DBG] TxWrList OK totalWqe=%zu", wrInfoVec.size());
 
     for (u32 i = 0; i < wrInfoVec.size(); i++) {
         if (useOneDoorbell && i != wrInfoVec.size() - 1) {
@@ -848,7 +849,6 @@ HcclResult TransportDeviceIbverbs::RdmaSendAsync(
             RdmaType::RDMA_SEND_PAYLOAD : RdmaType::RDMA_SEND_NOTIFY;
 
         if (useOneDoorbell) {
-            // 如果useOneDoorbell为true，一次性传入所有wr
             taskInfo.wrInfos = wrInfoVec;
         } else {
             taskInfo.wrInfos.push_back(wrInfoVec[i]);
@@ -859,6 +859,8 @@ HcclResult TransportDeviceIbverbs::RdmaSendAsync(
         u64 dbInfo = static_cast<u64>(opRspVec[i].db.dbInfo);
 
         ret = dispatcher_->RdmaSend(dbIndex, dbInfo, stream, taskInfo);
+        HCCL_WARNING("[HCOMM_DBG] Doorbell i=%u dbIndex=%u dbInfo=0x%llx ret=%d",
+            i, dbIndex, (unsigned long long)dbInfo, ret);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
             HCCL_ERROR("[TransportDeviceIbverbs][RdmaSendAsync]errNo[0x%016llx] In lbv exp op base mode, "\
             "rdma send failed. dbIndex[%u] dbInfo[%llu] wqe type[%llu] addr[%llu]", HCCL_ERROR_CODE(ret), dbIndex,
@@ -1273,6 +1275,8 @@ HcclResult TransportDeviceIbverbs::ResolveRdmaKeysFromIoMemRanges(RdmaAddrKeyRes
 HcclResult TransportDeviceIbverbs::WriteCommon(const void *remoteAddr, const void *localAddr, u64 length, Stream &stream,
     WqeType wqeType, struct WrAuxInfo &aux)
 {
+    HCCL_WARNING("[HCOMM_DBG] WriteCommon enter remoteAddr=%p localAddr=%p len=%llu wqeType=%u",
+        remoteAddr, localAddr, (unsigned long long)length, wqeType);
     if (machinePara_.dctxPtr != nullptr) {
         CHK_RET(SetDispatcherCtx(static_cast<DispatcherCtxPtr>(machinePara_.dctxPtr)));
     }
@@ -1290,6 +1294,12 @@ HcclResult TransportDeviceIbverbs::WriteCommon(const void *remoteAddr, const voi
         resolve.localAddr = localAddr;
         resolve.length = length;
         CHK_RET(ResolveRdmaAddrsAndKeys(resolve));
+        HCCL_WARNING("[HCOMM_DBG] ResolveRdmaAddrsAndKeys OK "
+            "localAddr=%p remoteAddr=%p len=%llu "
+            "transLocalAddr=%p transRemoteAddr=%p srcKey=%u dstKey=%u",
+            localAddr, remoteAddr, length,
+            resolve.transLocalAddr, resolve.transRemoteAddr,
+            resolve.srcKey, resolve.dstKey);
 
         CHK_RET(ConstructPayLoadWqe(resolve.transRemoteAddr, resolve.dstKey,
             resolve.transLocalAddr, resolve.srcKey,
@@ -1298,6 +1308,7 @@ HcclResult TransportDeviceIbverbs::WriteCommon(const void *remoteAddr, const voi
             aux,
             wrInfoVec,
             txSendDataTimes));
+        HCCL_WARNING("[HCOMM_DBG] ConstructPayLoadWqe OK wrInfoVec.size=%zu", wrInfoVec.size());
     }
     u32 maxLength = 0;
     for (u32 i = 0; i < wrInfoVec.size(); i++) {

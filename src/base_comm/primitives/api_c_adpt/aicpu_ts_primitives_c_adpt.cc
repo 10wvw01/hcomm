@@ -463,7 +463,10 @@ int32_t HcommWriteOnThread(ThreadHandle thread, ChannelHandle channel, void *dst
         Stream *stream = GetStream(thread);
         CHK_PTR_NULL(stream);
 
+        HCCL_WARNING("[HCOMM_DBG] A2WriteOnThread thread=0x%llx channel=0x%llx stream=%p dst=%p src=%p len=%llu",
+            thread, channel, stream, dst, src, len);
         ret = HcclRemoteWrite(stream, reinterpret_cast<void *>(channel), &rmtBuf, &locBuf);
+        HCCL_WARNING("[HCOMM_DBG] A2WriteOnThread done ret=%d", ret);
     }
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_ERROR("[%s] FAIL. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu].",
