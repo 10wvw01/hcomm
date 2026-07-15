@@ -80,7 +80,6 @@ private:
     std::function<HcclResult(const Hccl::TaskParam&, u64)> setAddDpuTaskCallback_{};
     bool initializedFlag_{false};
     void AddTaskInfoCallbackLog(const Hccl::TaskParam &taskParam, const std::unordered_map<u64, u32> &handleMap) const;
-    void PrintTaskLog(u32 streamId, u32 taskId, const Hccl::TaskParam &taskParam, u32 remoteRankId) const;
 };
 
 } // namespace hccl
