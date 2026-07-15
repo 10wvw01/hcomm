@@ -1346,6 +1346,7 @@ std::string CommunicatorImpl::GetTopoFilePath()
 
 void CommunicatorImpl::InitRankGraph(const RankTableInfo &ranktable)
 {
+    HcclUs stepStartut = TIME_NOW();
     string topoPath = GetTopoFilePath();
     RankGraphBuilder rankGraphBuilder;
     rankGraph = rankGraphBuilder.Build(ranktable, topoPath, myRank);
@@ -1354,14 +1355,23 @@ void CommunicatorImpl::InitRankGraph(const RankTableInfo &ranktable)
     topoInfo = rankGraphBuilder.GetTopoInfo(); // 获取topo信息
     HCCL_RUN_INFO("[CommunicatorImpl][InitRankGraph] topoInfo[%s]", topoInfo->Describe().c_str());
     rankSize = rankGraph->GetRankSize();
+    HCCL_RUN_INFO("[CommunicatorImpl::InitRankGraph] GetRankSize take time [%lld]us",
+ 	                 DURATION_US(TIME_NOW() - stepStartut));
+                     
+    stepStartut = TIME_NOW();
     CheckRankGraph();
+    HCCL_RUN_INFO("[CommunicatorImpl::InitRankGraph] CheckRankGraph take time [%lld]us",
+ 	                 DURATION_US(TIME_NOW() - stepStartut));
+    stepStartut = TIME_NOW();           
     SaveTopoDesc(id);
+    HCCL_RUN_INFO("[CommunicatorImpl::InitRankGraph] SaveTopoDesc take time [%lld]us",
+ 	                 DURATION_US(TIME_NOW() - stepStartut));
+    stepStartut = TIME_NOW(); 
     std::vector<LinkData> fullLinks = GetFullMeshLinks();
-    HcclUs stepStartut = TIME_NOW();    
     // for (auto link : fullLinks) {
     //     HCCL_RUN_INFO("[CommunicatorImpl][InitRankGraph] link[%s]", link.Describe().c_str());
     // }
-    HCCL_RUN_INFO("[CommunicatorImpl::InitRankGraph] print fulllinks take time [%lld]us",
+    HCCL_RUN_INFO("[CommunicatorImpl::InitRankGraph] get fullMeshlinks take time [%lld]us",
  	                 DURATION_US(TIME_NOW() - stepStartut));
 }
 
