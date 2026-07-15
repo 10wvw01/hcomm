@@ -23,6 +23,7 @@
 #include "op_base_v2.h"
 #include "hccl_res.h"
 #include "symmetric_memory/symmetric_memory.h"
+#include "orion_adapter_rts.h"
 
 using namespace hccl;
 
@@ -114,7 +115,26 @@ HcclResult GetHcclBufferWithClearFlag(HcclComm comm, void **buffer, uint64_t *si
     CommMems* commMem = myRank->GetCommMems();
     CHK_PTR_NULL(commMem);
     CHK_RET(commMem->GetHcclBuffer(*buffer, *size));
-    CHK_RET(commMem->HcclBufferMemset(*buffer, *size, clearFlag));
+
+    HcclResult hcclRet = HCCL_SUCCESS;
+    if (!clearFlag) {
+        HCCL_DEBUG("[CommMems][HcclBufferMemset] clearFlag[%d] is false, skip memset.", clearFlag);
+        hcclRet = HCCL_SUCCESS;
+    } else if (*buffer != nullptr && *size > 0) {
+        EXCEPTION_CATCH(Hccl::HrtMemset(*buffer, *size, *size), hcclRet = HCCL_E_INTERNAL);
+    } else {
+        HCCL_ERROR("[CommMems][HcclBufferMemset] buffer[%p] is null or size[%llu] is 0, skip.", *buffer, *size);
+        hcclRet = HCCL_E_PARA;
+    }
+
+    if (UNLIKELY(hcclRet != HCCL_SUCCESS)) {
+        if (hcclRet == HCCL_E_AGAIN) {
+            HCCL_WARNING("[%s]call trace: hcclRet -> %d", __func__, hcclRet);
+        } else {
+            HCCL_ERROR("[%s]call trace: hcclRet -> %d", __func__, hcclRet);
+        }
+        return hcclRet;
+    }
 
     return HCCL_SUCCESS;
 }
