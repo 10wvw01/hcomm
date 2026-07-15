@@ -123,37 +123,102 @@ HcclResult CommunicatorImpl::Init(const CommParams &commParams, const std::strin
 
 HcclResult CommunicatorImpl::InitCommResource(const CommParams &commParams)
 {
+    HcclUs resStartut = TIME_NOW();
+    HcclUs stepStartut;
     HrtSetDevice(devLogicId);
     if (IsNeedDpu()) {
+        stepStartut = TIME_NOW();
         InitHccpPeer();
+        HCCL_RUN_INFO("[InitCommResource] InitHccpPeer take time [%lld]us", DURATION_US(TIME_NOW() - stepStartut));
     }
+    stepStartut = TIME_NOW();
     AppendLocalDieIdForLinks();
+    HCCL_RUN_INFO("[InitCommResource] AppendLocalDieIdForLinks take time [%lld]us", DURATION_US(TIME_NOW() - stepStartut));
+
+    stepStartut = TIME_NOW();
     InitCcuSuperFastLoad();
+    HCCL_RUN_INFO("[InitCommResource] InitCcuSuperFastLoad take time [%lld]us", DURATION_US(TIME_NOW() - stepStartut));
+
+    stepStartut = TIME_NOW();
     InitNotifyManager();
+    HCCL_RUN_INFO("[InitCommResource] InitNotifyManager take time [%lld]us", DURATION_US(TIME_NOW() - stepStartut));
+
+    stepStartut = TIME_NOW();
     InitStreamManager();
+    HCCL_RUN_INFO("[InitCommResource] InitStreamManager take time [%lld]us", DURATION_US(TIME_NOW() - stepStartut));
+
+    stepStartut = TIME_NOW();
     InitPreResource();
+    HCCL_RUN_INFO("[InitCommResource] InitPreResource take time [%lld]us", DURATION_US(TIME_NOW() - stepStartut));
+
+    stepStartut = TIME_NOW();
     InitSocketManager();
+    HCCL_RUN_INFO("[InitCommResource] InitSocketManager take time [%lld]us", DURATION_US(TIME_NOW() - stepStartut));
+
+    stepStartut = TIME_NOW();
     InitRmaConnManager();
+    HCCL_RUN_INFO("[InitCommResource] InitRmaConnManager take time [%lld]us", DURATION_US(TIME_NOW() - stepStartut));
+
+    stepStartut = TIME_NOW();
     InitDataBufferManager();
+    HCCL_RUN_INFO("[InitCommResource] InitDataBufferManager take time [%lld]us", DURATION_US(TIME_NOW() - stepStartut));
+
+    stepStartut = TIME_NOW();
     InitNotifyFixedValue();
+    HCCL_RUN_INFO("[InitCommResource] InitNotifyFixedValue take time [%lld]us", DURATION_US(TIME_NOW() - stepStartut));
+
+    stepStartut = TIME_NOW();
     InitMemTransportManager();
+    HCCL_RUN_INFO("[InitCommResource] InitMemTransportManager take time [%lld]us", DURATION_US(TIME_NOW() - stepStartut));
+
+    stepStartut = TIME_NOW();
     InitHostDeviceSyncNotifyManager();
+    HCCL_RUN_INFO("[InitCommResource] InitHostDeviceSyncNotifyManager take time [%lld]us", DURATION_US(TIME_NOW() - stepStartut));
+
+    stepStartut = TIME_NOW();
     InitUbMemoryTransportMgr();
+    HCCL_RUN_INFO("[InitCommResource] InitUbMemoryTransportMgr take time [%lld]us", DURATION_US(TIME_NOW() - stepStartut));
+
+    stepStartut = TIME_NOW();
     CollAlgComponentInit(); // 初始化算法组件
+    HCCL_RUN_INFO("[InitCommResource] CollAlgComponentInit take time [%lld]us", DURATION_US(TIME_NOW() - stepStartut));
+
+    stepStartut = TIME_NOW();
     RegisterAicpuKernel();
+    HCCL_RUN_INFO("[InitCommResource] RegisterAicpuKernel take time [%lld]us", DURATION_US(TIME_NOW() - stepStartut));
+
+    stepStartut = TIME_NOW();
     InitCollService();
+    HCCL_RUN_INFO("[InitCommResource] InitCollService take time [%lld]us", DURATION_US(TIME_NOW() - stepStartut));
+
+    stepStartut = TIME_NOW();
     InitTraceManager();
+    HCCL_RUN_INFO("[InitCommResource] InitTraceManager take time [%lld]us", DURATION_US(TIME_NOW() - stepStartut));
+
     DlProfFunction::GetInstance().DlProfFunctionInit();
     InitMirrorTaskManager();
     CHK_RET(InitProfilingReporter());
     InitTaskExceptionHandler();
+
+    stepStartut = TIME_NOW();
     InitHDCommunicate();
+    HCCL_RUN_INFO("[InitCommResource] InitHDCommunicate take time [%lld]us", DURATION_US(TIME_NOW() - stepStartut));
+
     notifyTimeoutCfg.Init();
     SetCommStatus(CommStatus::COMM_READY);
     SnapShotParser::GetInstance().SerializeCommonInfo(commParams, config, std::move(ranktableInfo), topoInfo, staticBinaryInfo);
+
+    stepStartut = TIME_NOW();
     InitOneSidedService();
+    HCCL_RUN_INFO("[InitCommResource] InitOneSidedService take time [%lld]us", DURATION_US(TIME_NOW() - stepStartut));
+
     RegisterKernel();
+
+    stepStartut = TIME_NOW();
     InitDpuKernel();
+    HCCL_RUN_INFO("[InitCommResource] InitDpuKernel take time [%lld]us", DURATION_US(TIME_NOW() - stepStartut));
+
+    HCCL_RUN_INFO("[InitCommResource] total take time [%lld]us", DURATION_US(TIME_NOW() - resStartut));
     return HCCL_SUCCESS;
 }
 
@@ -197,10 +262,29 @@ HcclResult CommunicatorImpl::Init(const CommParams &commParams, const RankTableI
     if (!initFlag) {
         initFlag = true;
         try {
+            HcclUs initStartut = TIME_NOW();
+            HcclUs stepStartut = TIME_NOW();
             InitCommonData(commParams, config);
+            HCCL_RUN_INFO("[CommunicatorImpl::Init] InitCommonData take time [%lld]us",
+                DURATION_US(TIME_NOW() - stepStartut));
+
+            stepStartut = TIME_NOW();
             InitHccpHdc();    // tsdOpen + rainit
+            HCCL_RUN_INFO("[CommunicatorImpl::Init] InitHccpHdc take time [%lld]us",
+                DURATION_US(TIME_NOW() - stepStartut));
+
+            stepStartut = TIME_NOW();
             InitRankGraph(ranktable);
+            HCCL_RUN_INFO("[CommunicatorImpl::Init] InitRankGraph take time [%lld]us",
+                DURATION_US(TIME_NOW() - stepStartut));
+
+            stepStartut = TIME_NOW();
             CHK_RET(InitCommResource(commParams));
+            HCCL_RUN_INFO("[CommunicatorImpl::Init] InitCommResource take time [%lld]us",
+                DURATION_US(TIME_NOW() - stepStartut));
+
+            HCCL_RUN_INFO("[CommunicatorImpl::Init] total take time [%lld]us",
+                DURATION_US(TIME_NOW() - initStartut));
         } catch (HcclException &e) {
             HCCL_ERROR(e.what());
             PrintBackTrace(e);

@@ -193,6 +193,7 @@ HcclResult CreateCommConfig(uint32_t rank, HcclCommConfig *config, HcclComm *com
 HcclResult CreateCommConfigRootInfo(uint32_t rank, const HcclCommConfig *config, const std::string &identifier,
     const RankTableInfo &ranktable, HcclComm *comm)
 {
+    HcclUs createCommStartut = TIME_NOW();
     // check
     HcclCommInfoV2 &opbasedCommInfoV2 = GetCommInfoV2();
     CHK_PRT_RET(opbasedCommInfoV2.hcclGroupMap.find(identifier) != opbasedCommInfoV2.hcclGroupMap.end(),
@@ -222,16 +223,25 @@ HcclResult CreateCommConfigRootInfo(uint32_t rank, const HcclCommConfig *config,
 
     opbasedCommInfoV2.pComm.reset(new (std::nothrow) Hccl::HcclCommunicator(commParams, hcclConf.get()));
     CHK_SMART_PTR_NULL(opbasedCommInfoV2.pComm);
+    HCCL_RUN_INFO("[CreateCommConfigRootInfo] new HcclCommunicator take time [%lld]us",
+        DURATION_US(TIME_NOW() - createCommStartut));
+
     HcclResult ret = HCCL_SUCCESS;
     bool errorFlag = false;
     do {
+        HcclUs stepStartut = TIME_NOW();
         ret = opbasedCommInfoV2.pComm->Init(ranktable);
+        HCCL_RUN_INFO("[CreateCommConfigRootInfo] pComm->Init take time [%lld]us, ret[%d]",
+            DURATION_US(TIME_NOW() - stepStartut), ret);
         CHK_PRT_BREAK(ret != HcclResult::HCCL_SUCCESS,
             HCCL_ERROR("[%s]opbasedCommInfoV2.pComm->Init failed, errNo[0x%016llx]", __func__, HCCL_ERROR_CODE(ret)),
             errorFlag = true);
         opbasedCommInfoV2.pComm->RegisterAcceStateCallBack(CommunicatorCallback());
         s32 logicDevId = HrtGetDevice();
+        stepStartut = TIME_NOW();
         ret = CommManager::GetInstance(logicDevId).SetCommAcceleratorV2(opbasedCommInfoV2.pComm.get(), config->hcclOpExpansionMode); // 通信域创建，设置默认accelerator
+        HCCL_RUN_INFO("[CreateCommConfigRootInfo] SetCommAcceleratorV2 take time [%lld]us, ret[%d]",
+            DURATION_US(TIME_NOW() - stepStartut), ret);
         CHK_PRT_BREAK(ret != HcclResult::HCCL_SUCCESS,
             HCCL_ERROR("[%s]SetCommAcceleratorV2 failed, errNo[0x%016llx]", __func__, HCCL_ERROR_CODE(ret)),
             errorFlag = true);
@@ -258,6 +268,8 @@ HcclResult CreateCommConfigRootInfo(uint32_t rank, const HcclCommConfig *config,
         return ret;
     }
 
+    HCCL_RUN_INFO("[CreateCommConfigRootInfo] total take time [%lld]us, identifier[%s]",
+        DURATION_US(TIME_NOW() - createCommStartut), identifier.c_str());
     return HCCL_SUCCESS;
 }
 
@@ -1638,6 +1650,7 @@ HcclResult HcclCommResumeImplV2(HcclComm comm)
 HcclResult RootInfoDetect(std::shared_ptr<RankInfoDetect> rankInfoDetectAgent, const u32 nRanks, u32 rank, 
     const HcclRootHandleV2 &rootHandle, RankTableInfo &rankTable)
 {
+    HcclUs detectStartut = TIME_NOW();
     s32 deviceLogicId = HcclGetThreadDeviceId();
     s32 devPhyId = HrtGetDevicePhyIdByIndex(deviceLogicId);
     HCCL_RUN_INFO("[%s] nRanks[%u], rank[%u] entry flat topo detect, rootinfo: host ip[%s] port[%u] netMode[%s] "
@@ -1647,10 +1660,14 @@ HcclResult RootInfoDetect(std::shared_ptr<RankInfoDetect> rankInfoDetectAgent, c
     // client端拓扑探测
     
     bool hasException = false;
+    HcclUs stepStartut = TIME_NOW();
     EXCEPTION_CATCH(rankInfoDetectAgent->SetupAgent(nRanks, rank, rootHandle), hasException = true);
+    HCCL_RUN_INFO("[RootInfoDetect] SetupAgent take time [%lld]us", DURATION_US(TIME_NOW() - stepStartut));
 
     // 等server端执行结束
+    stepStartut = TIME_NOW();
     EXCEPTION_CATCH(rankInfoDetectAgent->WaitComplete(rootHandle.listenPort, RANKINFO_DETECT_SERVER_STATUS_IDLE), hasException = true);
+    HCCL_RUN_INFO("[RootInfoDetect] WaitComplete take time [%lld]us", DURATION_US(TIME_NOW() - stepStartut));
 
     // 若探测流程异常返回错误信息
     CHK_PRT_RET(hasException, HCCL_ERROR("[%s] RankInfoDetect SetupAgent fail, identifier[%s].", __func__, rootHandle.identifier), HCCL_E_INTERNAL);
@@ -1658,7 +1675,7 @@ HcclResult RootInfoDetect(std::shared_ptr<RankInfoDetect> rankInfoDetectAgent, c
     // 获取ranktable
     rankInfoDetectAgent->GetRankTable(rankTable);
 
-    HCCL_RUN_INFO("[%s] end.", __func__);
+    HCCL_RUN_INFO("[RootInfoDetect] total take time [%lld]us", DURATION_US(TIME_NOW() - detectStartut));
     return HCCL_SUCCESS;
 }
 
@@ -1797,7 +1814,10 @@ HcclResult HcclCommInitRootInfoConfigV2(uint32_t nRanks, const HcclRootInfo *roo
         rootHandle.netMode.Describe().c_str(), rootHandle.identifier, identifier.c_str());
 
     // 临时规避，在初始化通信域前声明单例保证时序
+    HcclUs stepStartut = TIME_NOW();
     CHK_RET(CallSingletons());
+    HCCL_RUN_INFO("[HcclCommInitRootInfoConfigV2] CallSingletons take time [%lld]us", DURATION_US(TIME_NOW() - stepStartut));
+
     HcclCommInfoV2 &opbasedCommInfoV2 = GetCommInfoV2();
     CHK_PRT_RET(opbasedCommInfoV2.hcclGroupMap.find(identifier) != opbasedCommInfoV2.hcclGroupMap.end(),
         HCCL_ERROR("[HcclCommInitRootInfoConfigV2]errNo[0x%016llx] The comm name[%s] already exists in Group2Comm map.",
@@ -1805,7 +1825,10 @@ HcclResult HcclCommInitRootInfoConfigV2(uint32_t nRanks, const HcclRootInfo *roo
 
     RankTableInfo rankTable{};
     std::shared_ptr<RankInfoDetect> rankInfoDetectAgent = std::make_shared<RankInfoDetect>();
+    stepStartut = TIME_NOW();
     HcclResult ret = RootInfoDetect(rankInfoDetectAgent, nRanks, rank, rootHandle, rankTable);
+    HCCL_RUN_INFO("[HcclCommInitRootInfoConfigV2] RootInfoDetect take time [%lld]us, ret[%d]",
+        DURATION_US(TIME_NOW() - stepStartut), ret);
     if (ret != HCCL_SUCCESS) {
         RPT_INPUT_ERR(true, "EI0015", std::vector<std::string>({"error_reason"}),
                             std::vector<std::string>({"RootInfoDetect failed"}));
@@ -1818,7 +1841,10 @@ HcclResult HcclCommInitRootInfoConfigV2(uint32_t nRanks, const HcclRootInfo *roo
     rankTable.Dump();
 
     // 创建通信域
+    stepStartut = TIME_NOW();
     ret = CreateCommConfigRootInfo(rank, config, identifier, rankTable, comm);
+    HCCL_RUN_INFO("[HcclCommInitRootInfoConfigV2] CreateCommConfigRootInfo take time [%lld]us, ret[%d]",
+        DURATION_US(TIME_NOW() - stepStartut), ret);
     CHK_PRT_RET(ret, HCCL_ERROR("[%s]errNo[0x%016llx] and create comm failed, identifier[%s].", __func__,
         HCCL_ERROR_CODE(ret), identifier.c_str()), static_cast<HcclResult>(ret));
 
