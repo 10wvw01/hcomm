@@ -67,6 +67,12 @@ HcclResult CcuResIdAllocator::Alloc(const uint32_t num, const bool consecutive,
     allocatedSize_ += num;
     AllocResInfo(newResInfos); // 将分配的所有资源记录
     allocatedResInfos = newResInfos;
+    for (const auto &ri : newResInfos) {
+        HCCL_INFO("[CKE_DBG] Alloc dfx[%s] reqNum[%u] consecutive[%d] -> startId[%u] num[%u] | "
+                  "capacity[%u] allocatedSize[%u] free[%u]",
+            dfxInfo.c_str(), num, static_cast<int>(consecutive), ri.startId, ri.num,
+            capacity_, allocatedSize_, capacity_ - allocatedSize_);
+    }
     return HcclResult::HCCL_SUCCESS;
 }
 

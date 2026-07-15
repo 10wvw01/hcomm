@@ -351,6 +351,7 @@ HcclResult CcuResSpecifications::GetCkeNum(const uint8_t dieId, uint32_t &ckeNum
 {
     CHK_RET(CheckDieValid(__func__, devLogicId_, dieId, dieEnableFlags_));
     ckeNum = resSpecs_[dieId].ckeNum;
+    HCCL_INFO("[CKE_DBG] GetCkeNum: devLogicId[%d] dieId[%u] ckeNum[%u]", devLogicId_, dieId, ckeNum);
     return HcclResult::HCCL_SUCCESS;
 }
 
