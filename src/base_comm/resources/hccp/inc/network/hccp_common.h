@@ -660,6 +660,10 @@ struct AiQpInfo {
     struct AiDataPlaneInfo dataPlaneInfo;
 };
 
+struct HyperFeature {
+    char rawData[64U];
+};
+
 struct TypicalQp {
     uint32_t qpn;
     uint32_t psn;
@@ -672,7 +676,9 @@ struct TypicalQp {
     uint32_t retryTime;
     // version control and reserved
     int version;
-    uint32_t reserved[32U];
+    struct HyperFeature feature;
+    uint32_t udpSport;
+    uint32_t reserved[15U];
     uint8_t resv2[4U]; // for compatibility issue
 };
 
@@ -683,6 +689,7 @@ struct QpAttr {
     unsigned int gidIdx;
     unsigned char gid[HCCP_GID_RAW_LEN];
     int pathMtu;
+    struct HyperFeature feature;
 };
 
 struct LoopbackQpPair {
