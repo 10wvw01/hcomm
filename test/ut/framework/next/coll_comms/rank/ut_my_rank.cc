@@ -661,8 +661,9 @@ TEST_F(MyRankTest, Ut_When_ChannelGetRemoteMemsVec_MemNumNull_Expect_E_PTR)
     EXPECT_EQ(ret, HCCL_E_PTR);
 }
 
-TEST_F(MyRankTest, Ut_When_ChannelGetRemoteMemsVec_ReturnsTags_Expect_CopiedToVector)
+TEST_F(MyRankTest, Ut_When_ChannelGetRemoteMemsVec_MultiTagsWithNull_Expect_CopiedToVector)
 {
+    // 验证 memNum>0 底层返回多个 memTag（含 nullptr）时，char** 能否被正确拷贝为 vector<string>（nullptr 转空串）
     CommMem remoteMems[2] = {};
     char tag0[] = "ut_remote_tag";
     char* rawTags[2] = {tag0, nullptr};
