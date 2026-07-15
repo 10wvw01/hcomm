@@ -344,18 +344,18 @@ HcclResult CcuResSpecifications::GetResourceAddr(const uint8_t dieId, uint64_t &
 
 HcclResult CcuResSpecifications::GetXnBaseAddr(const uint8_t dieId, uint64_t &xnBaseAddr) const
 {
+    // xn位于ins与gsa之后，xn偏移 = CCUM偏移 + 指令空间大小 + GSA大小，常量计算不会溢出
+    constexpr uint64_t instrRevserveSize = CCU_RESOURCE_INS_RESERVE_SIZE;
+    constexpr uint64_t gsaReserveSize = CCU_V1_RESOURCE_GSA_RESERVE_SIZE;
+    
     CHK_RET(CheckDieValid(__func__, devLogicId_, dieId, dieEnableFlags_));
-
     const uint64_t ccuResAddr = resSpecs_[dieId].resourceAddr;
     if (ccuResAddr == 0) {
-        HCCL_WARNING("[CcuResSpecifications][%s] failed, CCU resource base address is 0, "
+        HCCL_ERROR("[CcuResSpecifications][%s] failed, CCU resource base address is 0, "
             "devLogicId[%d] dieId[%u].", __func__, devLogicId_, dieId);
         return HcclResult::HCCL_E_INTERNAL;
     }
 
-    // xn位于ins与gsa之后，xn偏移 = CCUM偏移 + 指令空间大小 + GSA大小，常量计算不会溢出
-    constexpr uint64_t instrRevserveSize = CCU_RESOURCE_INS_RESERVE_SIZE;
-    constexpr uint64_t gsaReserveSize = CCU_V1_RESOURCE_GSA_RESERVE_SIZE;
     uint64_t ccum_offset = 0;
     uint32_t ccuXnOffset = 0;
     if (ccuVersion_ == CcuVersion::CCU_V1) {
@@ -380,17 +380,19 @@ HcclResult CcuResSpecifications::GetXnBaseAddr(const uint8_t dieId, uint64_t &xn
 
 HcclResult CcuResSpecifications::GetCkeBaseAddr(const uint8_t dieId, uint64_t &ckeBaseAddr) const
 {
-    CHK_RET(CheckDieValid(__func__, devLogicId_, dieId, dieEnableFlags_));
-    const uint64_t ccuResAddr = resSpecs_[dieId].resourceAddr;
-    if (ccuResAddr == 0) {
-        HCCL_WARNING("[CcuResSpecifications][%s] failed, CCU resource base address is 0, "
-            "devLogicId[%d] dieId[%u].", __func__, devLogicId_, dieId);
-        return HcclResult::HCCL_E_INTERNAL;
-    }
     constexpr uint64_t instrRevserveSize = CCU_RESOURCE_INS_RESERVE_SIZE;
     constexpr uint64_t gsaReserveSize = CCU_V1_RESOURCE_GSA_RESERVE_SIZE;
     constexpr uint64_t xnReserveSizeV1 = CCU_RESOURCE_XN_V1_RESERVE_SIZE;
     constexpr uint64_t xnReserveSizeV2 = CCU_RESOURCE_XN_V2_RESERVE_SIZE;
+
+    CHK_RET(CheckDieValid(__func__, devLogicId_, dieId, dieEnableFlags_));
+    const uint64_t ccuResAddr = resSpecs_[dieId].resourceAddr;
+    if (ccuResAddr == 0) {
+        HCCL_ERROR("[CcuResSpecifications][%s] failed, CCU resource base address is 0, "
+            "devLogicId[%d] dieId[%u].", __func__, devLogicId_, dieId);
+        return HcclResult::HCCL_E_INTERNAL;
+    }
+    
     uint64_t ccum_offset = CCU_V1_CCUM_OFFSET;
     uint32_t ccuCkeOffset = 0;
     // ccuCkeOffset 为常量计算，不涉及溢出
