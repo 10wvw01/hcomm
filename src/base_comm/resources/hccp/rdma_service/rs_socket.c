@@ -201,6 +201,13 @@ STATIC int RsServerValidAsync(unsigned int chipId, struct RsConnCb *connCb, stru
     CHK_PRT_RETURN(ret, hccp_err("rs server valid async init failed, ret:%d", ret), -1);
 
     RsParseClientWlistEnable(conn, &clientWListEnable);
+    // server wlistEnable is disabled: send wlist check result directly if clientWListEnable is enabled
+    if (connCb->wlistEnable == 0) {
+        ret = RsServerSendWlistCheckResult(conn, 0, clientWListEnable);
+        CHK_PRT_RETURN(ret != 0, hccp_err("rs server send wlist check valid result failed, connfd[%d], ret[%d]",
+            conn->connfd, ret), -1);
+        return 0;
+    }
 
     ret = RsFindWhiteList(connCb, &conn->serverIp, &whiteListTmp);
     if (ret) {

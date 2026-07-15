@@ -87,14 +87,12 @@ int RsWlistCheckConnAdd(struct rs_cb *rsCb, struct RsConnInfo* connTmp)
     int retClose;
     struct RsConnInfo *conn = NULL;
 
-    if (rsCb->connCb.wlistEnable == 1) {
-        ret = RsWhiteListCheckValid(rsCb->chipId, &rsCb->connCb, connTmp);
-        if (ret) {
-            hccp_info("invalid client node found: chip_id %u, fd %d accept, server ip:%s, client ip:%s, port:%u, "
-                "state:%d, tag:%s", rsCb->chipId, connTmp->connfd, connTmp->serverIp.readAddr,
-                connTmp->clientIp.readAddr, connTmp->port, connTmp->state, connTmp->tag);
-            return ret;
-        }
+    ret = RsWhiteListCheckValid(rsCb->chipId, &rsCb->connCb, connTmp);
+    if (ret != 0) {
+        hccp_info("invalid client node found: chip_id %u, fd %d accept, server ip:%s, client ip:%s, port:%u, "
+            "state:%d, tag:%s", rsCb->chipId, connTmp->connfd, connTmp->serverIp.readAddr,
+            connTmp->clientIp.readAddr, connTmp->port, connTmp->state, connTmp->tag);
+        return ret;
     }
 
     /* add conn node to server list */
