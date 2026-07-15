@@ -10,13 +10,11 @@
 
 #include "ccu_res_desc.h"
 
-#include "ccu_dev_mgr_imp.h"
-
-static_assert(hcomm::CCU_RES_TYPE_COUNT == static_cast<size_t>(Hccl::ResType::__COUNT__),
-    "CCU_RES_TYPE_COUNT must match Hccl::ResType::__COUNT__");
+static_assert(hcomm::CCU_RES_TYPE_COUNT == static_cast<size_t>(ResType::__COUNT__),
+    "CCU_RES_TYPE_COUNT must match ResType::__COUNT__");
 
 namespace hcomm {
-CcuResult CcuResDesc::SetResNum(Hccl::ResType resType, uint32_t num)
+CcuResult CcuResDesc::SetResNum(ResType resType, uint32_t num)
 {
     if (!IsValidResType(resType)) {
         return CcuResult::CCU_E_PARA;
@@ -26,7 +24,7 @@ CcuResult CcuResDesc::SetResNum(Hccl::ResType resType, uint32_t num)
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult CcuResDesc::QueryResNum(Hccl::ResType resType, uint32_t &num) const
+CcuResult CcuResDesc::QueryResNum(ResType resType, uint32_t &num) const
 {
     if (!IsValidResType(resType)) {
         return CcuResult::CCU_E_PARA;
@@ -36,12 +34,12 @@ CcuResult CcuResDesc::QueryResNum(Hccl::ResType resType, uint32_t &num) const
     return CcuResult::CCU_SUCCESS;
 }
 
-bool CcuResDesc::IsValidResType(Hccl::ResType resType)
+bool CcuResDesc::IsValidResType(ResType resType)
 {
     return resType < Hccl::ResType::__COUNT__;
 }
 
-size_t CcuResDesc::ResTypeIndex(Hccl::ResType resType)
+size_t CcuResDesc::ResTypeIndex(ResType resType)
 {
     return static_cast<size_t>(static_cast<Hccl::ResType::Value>(resType));
 }

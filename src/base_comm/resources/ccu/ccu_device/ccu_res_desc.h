@@ -16,10 +16,9 @@
 
 #include "ccu_res_defs.h"
 #include "ccu_types.h"
-
-namespace Hccl {
-class ResType;
-}
+// 通过 ccu_dev_mgr_imp.h 引入完整 Hccl::ResType 定义及其别名 using ResType = Hccl::ResType;
+// ccu_dev_mgr_imp.h 不会反向依赖本头文件，故不构成循环包含。
+#include "ccu_dev_mgr_imp.h"
 
 namespace hcomm {
 
@@ -37,12 +36,12 @@ struct CcuResDesc {
     uint32_t dieId{};
     std::array<uint32_t, CCU_RES_TYPE_COUNT> resNum{};
 
-    CcuResult SetResNum(Hccl::ResType resType, uint32_t num);
-    CcuResult QueryResNum(Hccl::ResType resType, uint32_t &num) const;
+    CcuResult SetResNum(ResType resType, uint32_t num);
+    CcuResult QueryResNum(ResType resType, uint32_t &num) const;
 
 private:
-    static bool IsValidResType(Hccl::ResType resType);
-    static size_t ResTypeIndex(Hccl::ResType resType);
+    static bool IsValidResType(ResType resType);
+    static size_t ResTypeIndex(ResType resType);
 };
 
 } // namespace hcomm
