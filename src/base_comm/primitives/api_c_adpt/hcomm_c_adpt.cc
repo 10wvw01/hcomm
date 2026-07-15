@@ -60,35 +60,6 @@ static HcommEndpointMap g_EndpointMap;
 
 namespace {
 
-void ConvertToLinkStatus(const std::vector<ChannelStatus> &internalStatus,
-    std::vector<int32_t> &linkStatusList)
-{
-    for (size_t i = 0; i < internalStatus.size(); i++) {
-        switch (internalStatus[i]) {
-            case ChannelStatus::FAILED:
-                linkStatusList[i] = HCOMM_CHANNEL_STATUS_FAILED;
-                break;
-            case ChannelStatus::SOCKET_TIMEOUT:
-                linkStatusList[i] = HCOMM_CHANNEL_STATUS_TIMEOUT;
-                break;
-            case ChannelStatus::READY:
-                linkStatusList[i] = HCOMM_CHANNEL_STATUS_READY;
-                break;
-            default:
-                linkStatusList[i] = HCOMM_CHANNEL_STATUS_CONNECTING;
-                break;
-        }
-    }
-}
-
-void CopyLinkStatusToOutput(const std::vector<int32_t> &linkStatusList,
-    int32_t *statusList, uint32_t listNum)
-{
-    for (uint32_t i = 0; i < listNum; i++) {
-        statusList[i] = linkStatusList[i];
-    }
-}
-
 HcclResult RefreshCurrentDeviceContext()
 {
     s32 deviceLogicId = 0;
@@ -712,29 +683,17 @@ HcommResult HcommChannelGetStatus(const ChannelHandle *channelList, uint32_t lis
     }
 #endif
 
-    CommEngine engine;
+    std::vector<CommEngine> engines;
     std::vector<HcommChannelDesc> channelDescFinals;
     std::vector<ChannelStatus> internalStatus(listNum);
-    HcclResult ret = ChannelProcess::GetChannelsInfo(channelList, listNum, engine, channelDescFinals, internalStatus);
+    HcclResult ret = ChannelProcess::GetChannelsInfo(channelList, listNum, engines, channelDescFinals, internalStatus);
     if (ret != HCCL_SUCCESS) {
         HCCL_ERROR("[%s] GetChannelsInfo failed, ret[%d]", __func__, ret);
         return HCCL_E_INTERNAL;
     }
 
-    std::vector<int32_t> linkStatusList(listNum);
-    ConvertToLinkStatus(internalStatus, linkStatusList);
-
-    if (engine == COMM_ENGINE_AICPU || engine == COMM_ENGINE_AICPU_TS) {
-        return AicpuTsChannelHelper::HandleStatus(channelList, listNum, engine, channelDescFinals.data(),
-            linkStatusList, statusList);
-    }
-    if (engine == COMM_ENGINE_AIV) {
-        return AivChannelHelper::HandleStatus(channelList, listNum, channelDescFinals.data(),
-            linkStatusList, statusList);
-    }
-
-    CopyLinkStatusToOutput(linkStatusList, statusList, listNum);
-    return HCCL_SUCCESS;
+    return ChannelProcess::HandleStatusByEngine(channelList, listNum, engines,
+        channelDescFinals, internalStatus, statusList);
 }
 
 HcommResult HcommChannelGetNotifyNum(ChannelHandle channelHandle, uint32_t *notifyNum)
