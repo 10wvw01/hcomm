@@ -103,6 +103,7 @@ constexpr size_t TOPO_FILE_PATH_BUFFER_SIZE = 1024;
 
 std::string GetTopoFilePathFromRootInfo()
 {
+    // rootinfo JSON 是用户显式配置的拓扑文件来源，其优先级高于设备侧自动查询结果。
     JsonParser jsonParser{};
     nlohmann::json parseJson{};
     jsonParser.ParseFileToJson(ROOT_INFO_FILE_PATH, parseJson);
@@ -146,10 +147,12 @@ static std::shared_ptr<RankGraph> TakeRankGraphOwnership(std::unique_ptr<RankGra
         InternalException, "RankGraphBuilder destroy bridge is not registered.");
 
     auto destroyRankGraph = bridge->destroyRankGraph;
+    // RankGraph 实现已迁入 hcomm；转换为携带 provider deleter 的 shared_ptr，确保最终在创建侧析构。
     RankGraph *rawRankGraph = rankGraph.release();
     try {
         return std::shared_ptr<RankGraph>(rawRankGraph, destroyRankGraph);
     } catch (...) {
+        // 控制块申请失败后 unique_ptr 已放弃所有权，仍需通过同一 provider 回调释放对象。
         destroyRankGraph(rawRankGraph);
         throw;
     }
@@ -1356,6 +1359,7 @@ constexpr u32 localPortId = 0;
 void CommunicatorImpl::InitRankGraph(const string &ranktableM)
 {
     string topoPath = GetTopoFilePath();
+    // legacy 通信域保留调用入口，实际构建通过 bridge 转交给 hcomm 中的 RankGraphBuilder。
     const RankGraphBuilderBridge *bridge = GetRankGraphBuilderBridge();
     CHK_PRT_THROW(bridge == nullptr || bridge->buildFromString == nullptr,
         HCCL_ERROR("[%s] RankGraphBuilder bridge is not registered.", __func__),
@@ -1366,6 +1370,7 @@ void CommunicatorImpl::InitRankGraph(const string &ranktableM)
     CHK_PRT_THROW(ret != HCCL_SUCCESS,
         HCCL_ERROR("[%s] build rank graph failed, errNo[0x%016llx].", __func__, HCCL_ERROR_CODE(ret)),
         InternalException, "Build rank graph failed.");
+    // 三项结果来自同一个 builder，必须一起更新，避免通信域持有不一致的拓扑快照。
     InitRankGraph(std::move(buildResult.rankGraph), buildResult.rankTableInfo, buildResult.topoInfo);
 }
 
@@ -1375,6 +1380,7 @@ std::string CommunicatorImpl::GetTopoFilePath()
 
     std::ifstream file(ROOT_INFO_FILE_PATH);
     std::string topoFilePath;
+    // 存在 rootinfo 配置时优先采用其中的 topo_file_path，否则查询本设备生成的拓扑文件路径。
     if (file.good()) {
         topoFilePath = GetTopoFilePathFromRootInfo();
     } else {
@@ -1388,6 +1394,7 @@ std::string CommunicatorImpl::GetTopoFilePath()
 void CommunicatorImpl::InitRankGraph(const RankTableInfo &ranktable)
 {
     string topoPath = GetTopoFilePath();
+    // RootInfoDetect 已产出结构化 RankTableInfo 时，避免再次解析字符串，直接调用对应 provider 回调。
     const RankGraphBuilderBridge *bridge = GetRankGraphBuilderBridge();
     CHK_PRT_THROW(bridge == nullptr || bridge->buildFromRankTable == nullptr,
         HCCL_ERROR("[%s] RankGraphBuilder bridge is not registered.", __func__),
@@ -1398,12 +1405,14 @@ void CommunicatorImpl::InitRankGraph(const RankTableInfo &ranktable)
     CHK_PRT_THROW(ret != HCCL_SUCCESS,
         HCCL_ERROR("[%s] build rank graph failed, errNo[0x%016llx].", __func__, HCCL_ERROR_CODE(ret)),
         InternalException, "Build rank graph failed.");
+    // 同步安装本次构建得到的 RankGraph、RankTableInfo 和 TopoInfo。
     InitRankGraph(std::move(buildResult.rankGraph), buildResult.rankTableInfo, buildResult.topoInfo);
 }
 
 void CommunicatorImpl::InitRankGraph(std::unique_ptr<RankGraph> &inputRankGraph)
 {
     if (inputRankGraph != nullptr) {
+        // 子通信域等旧路径仍传入 unique_ptr，需要补上 hcomm 侧 deleter 后再由通信域共享持有。
         rankGraph = TakeRankGraphOwnership(inputRankGraph);
     } else {
         std::string msg = StringFormat("Init RankGraph failed, inputRankGraph is nullptr");
@@ -1420,6 +1429,7 @@ void CommunicatorImpl::InitRankGraph(std::shared_ptr<RankGraph> inputRankGraph,
         THROW<NullPtrException>("Init RankGraph failed, inputRankGraph is nullptr");
     }
 
+    // provider 返回的 shared_ptr 已携带 hcomm 侧 deleter，移动赋值不会改变其销毁策略。
     rankGraph = std::move(inputRankGraph);
     ranktableInfo.reset(new (std::nothrow) RankTableInfo(inputRankTableInfo));
     CHK_PRT_THROW(ranktableInfo == nullptr,
@@ -2397,12 +2407,14 @@ HcclResult CommunicatorImpl::RecoverRankGraphData(SnapShotComm &snapShotComm, co
         HCCL_ERROR("[%s] RankGraphBuilder bridge is not registered.", __func__), HCCL_E_INTERNAL);
 
     RankGraphBuildResult buildResult{};
+    // 恢复构建也由 hcomm 完成，并返回同一版本的 graph、rank table 和 topo 快照。
     ret = bridge->recoverBuild(snapShotComm.rankTableInfo, snapShotComm.topoInfo, myRank, buildResult);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_ERROR("[%s] recover rank graph failed, errNo[0x%016llx].", __func__, HCCL_ERROR_CODE(ret)), ret);
     CHK_PRT_RET(buildResult.rankGraph == nullptr,
         HCCL_ERROR("[%s] recover rank graph result is invalid.", __func__), HCCL_E_INTERNAL);
 
+    // 仅在恢复构建完整成功后整体替换通信域拓扑状态。
     rankGraph = std::move(buildResult.rankGraph);
     ranktableInfo.reset(new (std::nothrow) RankTableInfo(buildResult.rankTableInfo));
     CHK_PRT_RET(ranktableInfo == nullptr,

@@ -14,6 +14,7 @@
 
 namespace Hccl {
 namespace {
+// 槽位属于 hccl_v2；使用函数内静态保证 hcomm 装载期注册时不存在跨 SO 初始化顺序依赖。
 RankGraphBuilderBridge &BridgeSlot()
 {
     static RankGraphBuilderBridge bridge{};
@@ -23,11 +24,13 @@ RankGraphBuilderBridge &BridgeSlot()
 
 HcclResult RegisterRankGraphBuilderBridge(const RankGraphBuilderBridge &bridge)
 {
+    // 构建、恢复和销毁回调必须同时发布，确保返回对象始终能由 hcomm 侧正确释放。
     if (bridge.buildFromString == nullptr || bridge.buildFromRankTable == nullptr || bridge.recoverBuild == nullptr ||
         bridge.destroyRankGraph == nullptr) {
         return HCCL_E_PTR;
     }
     auto &registeredBridge = BridgeSlot();
+    // bridge 在动态库装载期完成一次注册，运行阶段不允许替换回调集合。
     if (registeredBridge.buildFromString != nullptr || registeredBridge.buildFromRankTable != nullptr ||
         registeredBridge.recoverBuild != nullptr || registeredBridge.destroyRankGraph != nullptr) {
         HCCL_ERROR("[%s] RankGraphBuilder bridge has already been registered.", __func__);
@@ -40,6 +43,7 @@ HcclResult RegisterRankGraphBuilderBridge(const RankGraphBuilderBridge &bridge)
 const RankGraphBuilderBridge *GetRankGraphBuilderBridge()
 {
     const auto &bridge = BridgeSlot();
+    // 不向调用方暴露不完整回调表，避免构建成功后缺少匹配的销毁路径。
     if (bridge.buildFromString == nullptr || bridge.buildFromRankTable == nullptr || bridge.recoverBuild == nullptr ||
         bridge.destroyRankGraph == nullptr) {
         return nullptr;

@@ -40,6 +40,7 @@ HcclResult GetRootInfoImpl(HcclRootInfo *rootInfo)
             __func__, HCCL_ROOT_INFO_BYTES, rootHandleLen, rootHandle.identifier),
         HCCL_E_INTERNAL);
 
+    // 对外 HcclRootInfo 仍使用固定大小的不透明缓冲区，避免迁移实现后改变既有接口布局。
     s32 sRet = memcpy_s(rootInfo->internal, HCCL_ROOT_INFO_BYTES, &rootHandle, rootHandleLen);
     CHK_PRT_RET(sRet != EOK,
         HCCL_ERROR("[%s] memcpy root info fail. errorno[%d] params:destMaxSize[%u], count[%u]",
@@ -77,7 +78,8 @@ HcclResult DetectRankTableImpl(u32 nRanks, u32 rank, const HcclRootHandleV2 &roo
         HCCL_E_INTERNAL);
 
     rankInfoDetectAgent->GetRankTable(rankTable);
-    // 调用方持有类型擦除后的 shared_ptr，使探测连接在后续通信域初始化完成前保持有效。
+    // bridge 不暴露 RankInfoDetect 类型；调用方持有类型擦除后的 shared_ptr，
+    // 使 agent 及其探测资源在后续通信域初始化完成前保持有效。
     detectContext = rankInfoDetectAgent;
     HCCL_RUN_INFO("[%s] end.", __func__);
     return HCCL_SUCCESS;
@@ -85,10 +87,12 @@ HcclResult DetectRankTableImpl(u32 nRanks, u32 rank, const HcclRootHandleV2 &roo
 
 const RootInfoDetectBridge ROOT_INFO_DETECT_BRIDGE = {GetRootInfoImpl, DetectRankTableImpl};
 
-// hcomm 加载时发布 provider 回调，供 hccl_v2 中的兼容入口调用。
+// hcomm 链接 hccl_v2，并在自身装载阶段将 provider 回调注册到 hccl_v2 的槽位。
+// 这样兼容入口保持原符号不变，同时不再直接依赖 RankInfoDetect 实现类。
 struct RootInfoDetectBridgeRegistrar {
     RootInfoDetectBridgeRegistrar()
     {
+        // 静态构造函数无法向加载方返回错误；重复注册由 bridge 侧日志记录。
         (void)RegisterRootInfoDetectBridge(ROOT_INFO_DETECT_BRIDGE);
     }
 };
