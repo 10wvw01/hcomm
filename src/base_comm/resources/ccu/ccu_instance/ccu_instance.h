@@ -18,7 +18,7 @@
 #include "ccu_res_pack.h"
 #include "ccu_drv_handle.h"
 #include "ccu_device_res.h"
-#include "ccu_res_desc_mgr.h"
+#include "ccu_res_desc.h"
 
 namespace hcomm {
 

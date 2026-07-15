@@ -16,40 +16,7 @@
 #include "ccu_log.h"
 #include "exception_handler.h"
 
-static_assert(CCU_RES_TYPE_COUNT == static_cast<size_t>(Hccl::ResType::__COUNT__),
-    "CCU_RES_TYPE_COUNT must match Hccl::ResType::__COUNT__");
-
 namespace hcomm {
-CcuResult CcuResDesc::SetResNum(Hccl::ResType resType, uint32_t num)
-{
-    if (!IsValidResType(resType)) {
-        return CcuResult::CCU_E_PARA;
-    }
-
-    resNum[ResTypeIndex(resType)] = num;
-    return CcuResult::CCU_SUCCESS;
-}
-
-CcuResult CcuResDesc::QueryResNum(Hccl::ResType resType, uint32_t &num) const
-{
-    if (!IsValidResType(resType)) {
-        return CcuResult::CCU_E_PARA;
-    }
-
-    num = resNum[ResTypeIndex(resType)];
-    return CcuResult::CCU_SUCCESS;
-}
-
-bool CcuResDesc::IsValidResType(Hccl::ResType resType)
-{
-    return resType < Hccl::ResType::__COUNT__;
-}
-
-size_t CcuResDesc::ResTypeIndex(Hccl::ResType resType)
-{
-    return static_cast<size_t>(static_cast<Hccl::ResType::Value>(resType));
-}
-
 CcuResult CcuResDescMgr::Create(uint32_t dieId, HcommCcuResDescHandle &handle)
 {
     std::unique_lock<std::shared_timed_mutex> lock(descMapMutex_);
