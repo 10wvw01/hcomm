@@ -23,6 +23,7 @@
 #include <unistd.h>
 #include "invalid_params_exception.h"
 #include "env_func.h"
+#include "unified_platform/pub_inc/config_plf_log.h"
 
 using namespace Hccl;
 
