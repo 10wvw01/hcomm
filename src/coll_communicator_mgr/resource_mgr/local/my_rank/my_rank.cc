@@ -369,10 +369,12 @@ HcclResult MyRank::BatchServerInitForChannels(const HcclChannelDesc* channelDesc
 bool MyRank::EnvBatchConnectEnable()
 {
     const char* val = getenv("HCCL_BATCH_CONNECT_ENABLE");
-    if (val == nullptr) {
-        return false;
+    bool enabled = true;
+    if (val != nullptr) {
+        enabled = (strcmp(val, "1") == 0) || (strcmp(val, "true") == 0) || (strcmp(val, "TRUE") == 0);
     }
-    return (strcmp(val, "1") == 0) || (strcmp(val, "true") == 0) || (strcmp(val, "TRUE") == 0);
+    HCCL_INFO("EnvBatchConnectEnable: HCCL_BATCH_CONNECT_ENABLE=[%d]", enabled);
+    return enabled;
 }
 
 // 与 ra.h MAX_SOCKET_NUM 一致，batch 分片上限
@@ -445,6 +447,8 @@ HcclResult MyRank::BatchGetSocketsForChannels(const HcclChannelDesc* channelDesc
 
     // PhaseB：仅 batch 路径且有 CLIENT 时
     if (batchEnabled && !clientConns.empty()) {
+        HCCL_INFO("BatchGetSocketsForChannels: batch enabled, clientConns=[%zu], chunks=[%zu]",
+                  clientConns.size(), (clientConns.size() + kMaxSocketNum - 1) / kMaxSocketNum);
         if (clientConns.size() == 1) {
             // M≤1 回退：单 CLIENT 走原 per-channel ConnectAsync，不绑 batchCtx
             clientSockets[0]->ConnectAsync();

@@ -372,8 +372,6 @@ STATIC void RsDeinitRscbCfg(struct rs_cb *rscb)
     // deinit connect thread, already been RS_CONN_EXIT_FLAG, no need to change conn_flag
     if (rscb->connFlag != RS_CONN_EXIT_FLAG) {
         rscb->connFlag = 0;
-        uint64_t eventVal = 1;
-        (void)write(rscb->connectEventFd, &eventVal, sizeof(eventVal));
     }
     tryAgain = RS_TRY_TIME;
     while ((rscb->connFlag != RS_CONN_EXIT_FLAG) && (tryAgain != 0)) {
@@ -1857,8 +1855,6 @@ RS_ATTRI_VISI_DEF int RsDeinit(struct RsInitConfig *cfg)
         // already been RS_CONN_EXIT_FLAG, no need to change conn_flag
         if (rscb->connFlag != RS_CONN_EXIT_FLAG) {
             rscb->connFlag = 0;
-            uint64_t eventVal = 1;
-            (void)write(rscb->connectEventFd, &eventVal, sizeof(eventVal));
         }
         int tryAgain = RS_TRY_TIME;
         while (((rscb->state & RS_STATE_HALT) == 0) && tryAgain > 0) {

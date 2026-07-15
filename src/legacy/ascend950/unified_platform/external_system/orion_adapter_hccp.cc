@@ -2033,6 +2033,7 @@ std::shared_ptr<BatchConnectContext> HrtRaSocketBatchConnectAsync(struct SocketC
             StringFormat("[BatchConnect][RaSocket]errNo[0x%016llx] ra socket batch connect fail. return[%d]",
                 HCCL_ERROR_CODE(HcclResult::HCCL_E_TCP_CONNECT), ret));
     }
+    HCCL_INFO("HrtRaSocketBatchConnectAsync: num=[%u], phyId=[%u], reqHandle=[%p]", num, phyId, raReqHandle);
     return std::make_shared<BatchConnectContext>(reinterpret_cast<RequestHandle>(raReqHandle));
 }
 
