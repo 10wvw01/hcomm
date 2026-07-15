@@ -25,17 +25,17 @@
 namespace hcomm {
 
 AddrRefreshInfo::AddrRefreshInfo()
-    : needRefresh(false), memIdx(0)
+    : needRefresh(false), memIdx(0), offset(0)
 {
 }
 
 AddrRefreshInfo::AddrRefreshInfo(const uint32_t curMemIdx)
-    : needRefresh(true), memIdx(curMemIdx)
+    : needRefresh(true), memIdx(curMemIdx), offset(0)
 {
 }
 
 AddrRefreshInfo::AddrRefreshInfo(const AddrRefreshInfo& other)
-    : needRefresh(other.needRefresh), memIdx(other.memIdx)
+    : needRefresh(other.needRefresh), memIdx(other.memIdx), offset(other.offset)
 {
 }
 
@@ -47,6 +47,7 @@ const AddrRefreshInfo& AddrRefreshInfo::operator=(const AddrRefreshInfo& other)
 {
     if (this != &other) {
         needRefresh = other.needRefresh;
+        offset = other.offset;
         memIdx = other.memIdx;
     }
     return *this;
@@ -1088,9 +1089,8 @@ inline HcclResult AicpuTaskCacheEntry::RefreshWqeTasks_(WqeTaskArrayInfo &wqeTas
                 // 如果需要刷新rmt地址信息
                 if (rmtAddrRefreshInfo.needRefresh) {
                     // 刷新rmt addr
-                    uint64_t newRmtAddr = 0;
                     CHK_RET(RefreshTaskAddr_(wqeTask.wqeWrite.comm.rmtAddrLow, wqeTask.wqeWrite.comm.rmtAddrHigh,
-                        rmtAddrRefreshInfo, baseAddrs, memSizes, count, &newRmtAddr));
+                        rmtAddrRefreshInfo, baseAddrs, memSizes, count, nullptr));
 
                     // 根据刷新后的rmt addr, 刷新rmt token id/value
                     uint32_t rmtObjId = wqeTask.wqeWrite.comm.rmtObjId;
@@ -1147,9 +1147,8 @@ inline HcclResult AicpuTaskCacheEntry::RefreshWqeTasks_(WqeTaskArrayInfo &wqeTas
                     // 如果需要刷新rmt地址信息
                     if (rmtAddrRefreshInfo.needRefresh) {
                         // 刷新rmt addr
-                        uint64_t newRmtAddr = 0;
                         CHK_RET(RefreshTaskAddr_(wqeTask.wqeWrite.comm.rmtAddrLow, wqeTask.wqeWrite.comm.rmtAddrHigh,
-                            rmtAddrRefreshInfo, baseAddrs, memSizes, count, &newRmtAddr));
+                            rmtAddrRefreshInfo, baseAddrs, memSizes, count, nullptr));
 
                         // 根据刷新后的rmt addr, 刷新rmt token id/value
                         uint32_t rmtObjId = wqeTask.wqeWrite.comm.rmtObjId;
@@ -1169,10 +1168,9 @@ inline HcclResult AicpuTaskCacheEntry::RefreshWqeTasks_(WqeTaskArrayInfo &wqeTas
                 // 如果需要刷新loc地址信息
                 if (locAddrRefreshInfo.needRefresh) {
                     // 刷新loc addr
-                    uint64_t newLocAddr = 0;
                     CHK_RET(RefreshTaskAddr_(wqeTask.wqeWriteWithNotify.localU.sge.dataAddrLow,
                         wqeTask.wqeWriteWithNotify.localU.sge.dataAddrHigh,
-                        locAddrRefreshInfo, baseAddrs, memSizes, count, &newLocAddr));
+                        locAddrRefreshInfo, baseAddrs, memSizes, count, nullptr));
                     
                     // 根据刷新后的loc addr, 刷新loc token id (注意: loc不需要刷新token value)
                     CHK_RET(RefreshWqeLocTokenId_(wqeTask.wqeWriteWithNotify.localU.sge.tokenId, locAddrRefreshInfo,
@@ -1182,10 +1180,9 @@ inline HcclResult AicpuTaskCacheEntry::RefreshWqeTasks_(WqeTaskArrayInfo &wqeTas
                 // 如果需要刷新rmt地址信息
                 if (rmtAddrRefreshInfo.needRefresh) {
                     // 刷新rmt addr
-                    uint64_t newRmtAddr = 0;
                     CHK_RET(RefreshTaskAddr_(wqeTask.wqeWriteWithNotify.comm.rmtAddrLow,
                         wqeTask.wqeWriteWithNotify.comm.rmtAddrHigh,
-                        rmtAddrRefreshInfo, baseAddrs, memSizes, count, &newRmtAddr));
+                        rmtAddrRefreshInfo, baseAddrs, memSizes, count, nullptr));
 
                     // 根据刷新后的rmt addr, 刷新rmt token id/value
                     uint32_t rmtObjId = wqeTask.wqeWriteWithNotify.comm.rmtObjId;
