@@ -35,9 +35,6 @@ public:
     virtual HcclResult Release(const ResInfo &wqeBBInfo) = 0;
 
 protected:
-    uint32_t GetWqeBBReqSizeBySqSize(uint32_t sqSize);
-    uint32_t RoundUpToNextPowerOfTwo(uint32_t num);
-
     int32_t devLogicId_{0};
     uint8_t dieId_{0};
 };

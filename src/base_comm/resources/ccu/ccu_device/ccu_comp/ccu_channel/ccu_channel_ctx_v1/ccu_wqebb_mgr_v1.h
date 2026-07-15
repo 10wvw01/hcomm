@@ -27,7 +27,7 @@ public:
     HcclResult Release(const ResInfo &wqeBBInfo) override;
 
 private:
-    std::unique_ptr<CcuResIdAllocator> idAllocator{nullptr};
+    std::unique_ptr<CcuResIdAllocator> idAllocator_{nullptr};
 };
 
 }; // namespace hcomm
