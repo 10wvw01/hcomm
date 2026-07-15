@@ -677,7 +677,7 @@ HcclAccelerator CastHcclAccelerator(const std::string &s)
             "AICPU_CacheDisable, AIV, CCU_MS, CCU_SCHED].", s.c_str());
         THROW<InvalidParamsException>(
             StringFormat("Env HCCL_OP_EXPANSION_MODE config \"%s\" is invalid."
-                "it should be one of [AI_CPU, AICPU_TS, AIV, CCU_MS, CCU_SCHED].", s.c_str()));
+                "it should be one of [AI_CPU, AICPU_TS, AICPU_CacheDisable, AIV, CCU_MS, CCU_SCHED].", s.c_str()));
     }
     return mode;
 }
