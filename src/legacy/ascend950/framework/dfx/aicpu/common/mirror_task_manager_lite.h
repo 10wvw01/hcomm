@@ -42,7 +42,6 @@ public:
     std::shared_ptr<DfxOpInfo> GetCurrDfxOpInfo() const;
     TaskInfo* GetTaskInfo(u32 streamId, u32 taskId) const;
     TaskInfoQueue             *GetQueue(u32 streamId) const;
-    void PrintTaskLog(u32 streamId, u32 taskId, const Hccl::TaskParam &taskParam, u32 remoteRankId) const;
 
 public:
     std::unordered_map<u32, StreamQueueEntry>::iterator Begin();
