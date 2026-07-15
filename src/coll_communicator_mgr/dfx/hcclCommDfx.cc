@@ -56,9 +56,9 @@ HcclResult HcclCommDfx::Init(u32 deviceId, const std::string& comTag, u32 myRank
 HcclResult HcclCommDfx::CheckMode(bool &isOpBase, bool &isCached) {
     auto currDfxOpInfo = mirrorTaskManager_->GetCurrDfxOpInfo();
     CHK_SMART_PTR_NULL(currDfxOpInfo);
-    isOpBase = currDfxOpInfo->op_.opMode == Hccl::OpMode::OPBASE || currDfxOpInfo->op_,opMode == Hccl::OpMpde::ACLGRAPH;
-    isCached = currDfxOpInfo->op_.opMode == Hccl::OpMode::OFFLOAD || currDfxOpInfo->op_,opMode == Hccl::OpMpde::ACLGRAPH;
-    HCCL_INFO("[%s] IsOpBase: %d", __func__, isOpBase);
+    isOpBase = currDfxOpInfo->op_.opMode == Hccl::OpMode::OPBASE || currDfxOpInfo->op_.opMode == Hccl::OpMode::ACLGRAPH;
+    isCached = currDfxOpInfo->op_.opMode == Hccl::OpMode::OFFLOAD || currDfxOpInfo->op_.opMode == Hccl::OpMode::ACLGRAPH;
+    HCCL_INFO("[%s] CheckMode: isOpBase %d, isCached %d", __func__, isOpBase, isCached);
     return HCCL_SUCCESS;
 }
 
