@@ -23,19 +23,7 @@
 
 namespace ccu = ::AscendC::ccu;
 
-// A6 / 960 (CCU_V2) 版 ReduceScatter Mesh1D demo。
-// 与 v1 相比的核心差异：
-//   1. ccu::Loop 使用 Var960Based 构造 (iterNumVar, gsaOffsetVar, ctxIdVar, body)，
-//      不再把 (ctxId, gsaOffset, iterNum) 通过 GetLoopParam 位打包成单一 loopParam。
-//   2. ccu::LoopGroup 使用三 Variable 版本 (parallelCfg, offsetCfg, xnOffsetCfg,
-//      maxLoopNum, loops)，多出的 xnOffsetCfg 描述组内跨 loop 的 XN 偏移。
-// 所有内部符号放入 rs_v2 命名空间，避免与 v1 demo 头共存时出现 ODR 冲突。
-
 namespace rs_v2 {
-
-// ============================================================================
-// 常量定义
-// ============================================================================
 
 constexpr uint32_t RS_MAX_RANK_SIZE = 16;
 
@@ -49,10 +37,6 @@ constexpr int RS_CKE_IDX_0 = 0;
 constexpr uint64_t RS_CCU_MS_SIZE               = 4096;
 constexpr uint64_t RS_CCU_MS_INTERLEAVE         = 8;
 constexpr uint64_t RS_CCU_MS_DEFAULT_LOOP_COUNT = 64;
-
-// ============================================================================
-// 参数结构体
-// ============================================================================
 
 struct ReduceScatterKernelArgV2 {
     uint64_t      rankSize;
@@ -71,10 +55,6 @@ struct GroupOpSizeVarsV2 {
     ccu::Variable residual;
 };
 
-// ============================================================================
-// 运行时配置（对应 CcuKernelAlgBase::moConfig / moRes）
-// ============================================================================
-
 struct LoopGroupConfigV2 {
     uint64_t msInterleave;
     uint64_t loopCount;
@@ -87,11 +67,6 @@ struct LoopGroupResourceV2 {
     uint32_t                   eventCount{0};
     uint32_t                   bufCount{0};
 };
-
-// ============================================================================
-// Bit-packing 辅助函数（V2 只需要 group 级 parallel / offset 的打包，
-// loop 级已经拆成 iter / gsa / ctx 三个独立 Variable，不再需要 GetLoopParam）
-// ============================================================================
 
 static inline constexpr uint64_t SetBits(uint16_t end)
 {
@@ -145,10 +120,6 @@ static inline uint32_t GetReduceExpansionNum(HcclReduceOp reduceOp, HcclDataType
     return 1;
 }
 
-// ============================================================================
-// CalGoSize（对应 CcuKernelAlgBase::CalGoSize，host 侧调用）
-// ============================================================================
-
 static inline std::vector<uint64_t> CalGoSize(uint64_t size, const LoopGroupConfigV2 &config)
 {
     uint64_t loopSize = config.loopCount * config.memSlice;
@@ -187,10 +158,6 @@ static inline std::vector<uint64_t> CalGoSize(uint64_t size, const LoopGroupConf
     return {offset, loopIterNum, loopExtendNum, tailSize};
 }
 
-// ============================================================================
-// AllocGoResource
-// ============================================================================
-
 static inline CcuResult AllocGoResource(LoopGroupConfigV2 &config, LoopGroupResourceV2 &res,
     bool &allocated, uint32_t parallelDim = RS_CCU_MS_DEFAULT_LOOP_COUNT, uint32_t msPerLoop = 1)
 {
@@ -211,10 +178,6 @@ static inline CcuResult AllocGoResource(LoopGroupConfigV2 &config, LoopGroupReso
     allocated = true;
     return CCU_SUCCESS;
 }
-
-// ============================================================================
-// Context
-// ============================================================================
 
 struct ReduceScatterContextV2 {
     const ReduceScatterKernelArgV2 *arg;
@@ -262,10 +225,6 @@ struct ReduceScatterContextV2 {
     ccu::Variable  loopLenExp[2];
 };
 
-// ============================================================================
-// InitResource
-// ============================================================================
-
 static CcuResult InitResource(ReduceScatterContextV2 &ctx)
 {
     const auto *arg = ctx.arg;
@@ -293,10 +252,6 @@ static CcuResult InitResource(ReduceScatterContextV2 &ctx)
     return CCU_SUCCESS;
 }
 
-// ============================================================================
-// LoadArgs
-// ============================================================================
-
 static CcuResult LoadArgs(ReduceScatterContextV2 &ctx)
 {
     const auto *arg = ctx.arg;
@@ -321,10 +276,6 @@ static CcuResult LoadArgs(ReduceScatterContextV2 &ctx)
 
     return CCU_SUCCESS;
 }
-
-// ============================================================================
-// PreSync / PostSync
-// ============================================================================
 
 static void PreSync(ReduceScatterContextV2 &ctx)
 {
@@ -356,10 +307,6 @@ static void PostSync(ReduceScatterContextV2 &ctx)
         ccu::NotifyWait(arg->channels[i], RS_CKE_IDX_0, 1 << RS_POST_SYNC_ID);
     }
 }
-
-// ============================================================================
-// CreateReduceLoop
-// ============================================================================
 
 static CcuResult CreateReduceLoop(ReduceScatterContextV2 &ctx)
 {
@@ -425,10 +372,6 @@ static CcuResult CreateReduceLoop(ReduceScatterContextV2 &ctx)
     ctx.loopRegistered = true;
     return CCU_SUCCESS;
 }
-
-// ============================================================================
-// ReduceLoopGroup
-// ============================================================================
 
 static CcuResult ReduceLoopGroup(ReduceScatterContextV2 &ctx,
     ccu::LocalAddr outDstOrg, ccu::LocalAddr srcOrg,
@@ -574,10 +517,6 @@ static CcuResult ReduceLoopGroup(ReduceScatterContextV2 &ctx,
     return CCU_SUCCESS;
 }
 
-// ============================================================================
-// DoReduceScatter
-// ============================================================================
-
 static CcuResult DoReduceScatter(ReduceScatterContextV2 &ctx)
 {
     const auto *arg = ctx.arg;
@@ -614,10 +553,6 @@ static CcuResult DoReduceScatter(ReduceScatterContextV2 &ctx)
 
     return CCU_SUCCESS;
 }
-
-// ============================================================================
-// DoRepeatReduceScatter
-// ============================================================================
 
 static CcuResult DoRepeatReduceScatter(ReduceScatterContextV2 &ctx)
 {
@@ -669,10 +604,6 @@ static CcuResult DoRepeatReduceScatter(ReduceScatterContextV2 &ctx)
 }
 
 } // namespace rs_v2
-
-// ============================================================================
-// 主入口 Kernel 函数（对外符号保持全局可见，便于 HcommCcuKernelRegister 直接使用）
-// ============================================================================
 
 using ReduceScatterKernelArgV2 = rs_v2::ReduceScatterKernelArgV2;
 
