@@ -37,11 +37,11 @@ public:
     void Read(const RmaBufferLite &loc, const Buffer &rmt, const StreamLite &stream) override;
     void Write(const RmaBufferLite &loc, const Buffer &rmt, const StreamLite &stream) override;
     void WriteReduce(const RmaBufferLite &loc, const Buffer &rmt, const ReduceIn &reduceIn,
-                             const StreamLite &stream) override; 
+                     const StreamLite &stream) override;
     void WriteWithNotify(const RmaBufferLite &loc, const Buffer &rmt, const WithNotifyIn &withNotify,
                          const StreamLite &stream) override;
     void WriteReduceWithNotify(const RmaBufferLite &loc, const Buffer &rmt, const ReduceIn &reduceIn,
-                                       const WithNotifyIn &withNotify, const StreamLite &stream) override;
+                               const WithNotifyIn &withNotify, const StreamLite &stream) override;
 
     // ========== 同步 / Notify 接口 ==========
     HcclResult Fence() override;
@@ -87,18 +87,12 @@ private:
     void BuildNotifyWaitTask(u32 notifyId, const StreamLite &stream, u32 timeout) const;
 
     // ========== Profiling接口 ==========
-    void ProfilingProcess(const void *src, const void *dst, u64 size, const StreamLite &stream, DmaOp dmaOp,
-                          u32 taskId);
-    void ReduceProfilingProcess(const void *src, const void *dst, u64 size, const ReduceIn &reduceIn,
-                                const StreamLite &stream, u32 taskId);
-    void WriteWithNotifyProfilingProcess(const void *src, const void *dst, u64 size, const StreamLite &stream,
-                                         u32 taskId, u64 notifyId);
-    void WriteReduceWithNotifyProfilingProcess(const void *src, const void *dst, u64 size,
-                                               const ReduceIn &reduceIn, const StreamLite &stream, u32 taskId,
-                                               u64 notifyId);
-    void NotifyRecordProfilingProcess(const void *src, const void *dst, u64 size, const StreamLite &stream,
-                                      u32 taskId, u64 notifyId);
-    void NotifyWaitProfilingProcess(u64 notifyId, const StreamLite &stream, u32 taskId);
+    void ReportDmaTask(const void *src, const void *dst, u64 size, const StreamLite &stream, u32 taskId,
+                       TaskParamType taskType, DmaOp dmaOp, u64 notifyId, u32 notifyValue, const char *funcName);
+    void ReportReduceTask(const void *src, const void *dst, u64 size, const ReduceIn &reduceIn,
+                          const StreamLite &stream, u32 taskId, TaskParamType taskType, u64 notifyId,
+                          u32 notifyValue, const char *funcName);
+    void ReportNotifyWaitTask(u64 notifyId, const StreamLite &stream, u32 taskId);
     bool IsReportTask();
 };
 
