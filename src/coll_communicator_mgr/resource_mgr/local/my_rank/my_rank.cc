@@ -23,6 +23,7 @@
 #include "dlprof_function.h"
 #include "config_log.h"
 #include "comm_engine_utils.h"
+#include "hcom_common.h"
 
 using namespace hcomm;
 
@@ -117,7 +118,7 @@ MyRank::~MyRank()
         // 先切换为目标 curDeviceLogicId
         bool isDiffDevId = false;
         if (devLogicId_ != threadDevId) {
-            CCU_CHK_RET(hrtSetDevice(devLogicId_));
+            (void)hrtSetDevice(devLogicId_);
             isDiffDevId = true;
         }
         // 销毁 CcuInstance
@@ -182,27 +183,27 @@ HcclResult MyRank::TryInitCcuInstance()
 
     // 拉起ccu驱动
     if (!ccuDrvHandle_) {
-        CCU_CHK_RET(CcuInitFeature(devLogicId_, ccuDrvHandle_));
+        auto ccuInitRet = CcuInitFeature(devLogicId_, ccuDrvHandle_);
+
+        // ccu驱动拉起失败，直接回退至aicpu ts
+        if (ccuInitRet == CcuResult::CCU_E_DRV_BUSY) {
+            opExpansionMode_ = AICPU_TS_MODE;
+            ccuInsHandle_ = 0;
+            HCCL_RUN_WARNING("[MyRank][%s] failed to init ccu driver, "
+                "fallback to aicpu, rankId[%u].", __func__, rankId_);
+            return HcclResult::HCCL_SUCCESS;
+        }
+
+        // 预期外返回值属于错误
+        if (ccuInitRet != CcuResult::CCU_SUCCESS) {
+            HCCL_ERROR("[%s] failed, ret[%d] is not expected.",
+                __func__, ccuInitRet);
+            ccuInsHandle_ = 0;
+            return static_cast<HcclResult>(ccuInitRet);
+        }
     }
 
-    // ccu驱动拉起失败，直接回退至aicpu ts
-    if (ccuInitRet == CcuResult::CCU_E_DRV_BUSY) {
-        opExpansionMode_ = AICPU_TS_MODE;
-        ccuInsHandle_ = 0;
-        HCCL_RUN_WARNING("[MyRank][%s] failed to init ccu driver, "
-            "fallback to aicpu, rankId[%u].", __func__, rankId_);
-        return HcclResult::HCCL_SUCCESS;
-    }
-
-    // 预期外返回值属于错误
-    if (ccuInitRet != CcuResult::CCU_SUCCESS) {
-        HCCL_ERROR("[%s] failed, ret[%d] is not expected.",
-            __func__, ccuInitRet);
-        ccuInsHandle_ = 0;
-        return static_cast<HcclResult>(ccuInitRet);
-    }
-
-    // ccu资源申请成功
+    // ccu驱动拉起成功
     return HcclResult::HCCL_SUCCESS;
 }
 
