@@ -50,7 +50,8 @@ constexpr u32 GET_TP_ATTR_VERSION = 2;
 const std::unordered_map<HrtNetworkMode, NetworkMode, EnumClassHash> HRT_NETWORK_MODE_MAP
     = {{HrtNetworkMode::PEER, NetworkMode::NETWORK_PEER_ONLINE}, {HrtNetworkMode::HDC, NetworkMode::NETWORK_OFFLINE}};
 
-    using HcclUs = std::chrono::steady_clock::time_point;
+using HcclUs = std::chrono::steady_clock::time_point;
+
 s32 g_linkTimeout = 0;
 inline s32 EnvLinkTimeoutGet()
 {
