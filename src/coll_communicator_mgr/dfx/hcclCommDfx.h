@@ -55,7 +55,7 @@ public:
         return setAddDpuTaskCallback_;
     }
     HcclResult ReportKernel(uint64_t beginTime, const std::string& commTag, const std::string& kernelName, uint32_t threadId, bool cachedReq);
-    HcclResult CheckMode(bool &isOpBase);
+    HcclResult CheckMode(bool &isOpBase, bool &isCached);
 
     void SetDpuStreamId(u32 dpuStreamId);
     void SetAicpuTaskIdAndStreamId(u32 taskId, u32 streamId) {
