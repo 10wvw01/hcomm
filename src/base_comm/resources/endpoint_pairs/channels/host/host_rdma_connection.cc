@@ -107,6 +107,7 @@ HcclResult HostRdmaConnection::CreateQp()
     roceAttr_.retryInterval = qpInfo_.retryInterval;
 
     if (qpInfo_.lbValue >= 0) {
+        HCCL_INFO("[ywj][CreateQp:%u] qpHandle[%u], lbValue[%d]", __LINE__, qpInfo_.qpHandle, qpInfo_.lbValue);
         ret = RaSetQpLbValue(qpInfo_.qpHandle, qpInfo_.lbValue);
         CHK_PRT_RET(ret != 0,
             HCCL_ERROR("[HostRdmaConnection::CreateQp][SetQpLbValue]errNo[0x%016llx] RaSetQpLbValue fail. "
@@ -114,6 +115,7 @@ HcclResult HostRdmaConnection::CreateQp()
             HCCL_ERROR_CODE(HCCL_E_NETWORK), ret, qpInfo_.qpHandle, qpInfo_.lbValue),
             HCCL_E_NETWORK);
     }
+    HCCL_INFO("[ywj][CreateQp:%u] qpHandle[%u], lbValue[%d]", __LINE__, qpInfo_.qpHandle, qpInfo_.lbValue);
     ret = RaSetQpAttrQos(qpInfo_.qpHandle, &qosAttr);
     CHK_PRT_RET(ret != 0,
         HCCL_ERROR("[HostRdmaConnection::CreateQp][SetQpAttrQos]errNo[0x%016llx] RaSetQpAttrQos fail. "
