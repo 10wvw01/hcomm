@@ -34,6 +34,13 @@ if(ASCCOMM_SOURCE_DIR AND EXISTS "${ASCCOMM_SOURCE_DIR}/src/ccu")
         COMPILE_DEFINITIONS "BUILD_OPEN_PROJECT;CANN_VERSION_NUM=90100000"
         COMPILE_OPTIONS "-w;-fPIC;-include;${ASCCOMM_CCU_COMPAT_HEADER}"
     )
+    list(LENGTH ASCCOMM_CCU_SOURCES ASCCOMM_CCU_SOURCE_COUNT)
+    message(STATUS "[MARK][hcomm] merge asc-comm ccu into hcomm")
+    message(STATUS "[MARK][hcomm] ASCCOMM_SOURCE_DIR=${ASCCOMM_SOURCE_DIR}")
+    message(STATUS "[MARK][hcomm] ASCCOMM_CCU_SOURCE_COUNT=${ASCCOMM_CCU_SOURCE_COUNT}")
+    message(STATUS "[MARK][hcomm] ASCCOMM_CCU_FIRST_SOURCE=${ASCCOMM_CCU_ROOT}/dataplane/hcomm/base_comm/primitives/api_c_adpt/ccu/ccu_launch.cc")
+else()
+    message(WARNING "[MARK][hcomm] asc-comm ccu merge disabled, source dir invalid: ${ASCCOMM_SOURCE_DIR}")
 endif()
 
 # 编译选项
