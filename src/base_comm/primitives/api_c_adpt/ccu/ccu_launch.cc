@@ -338,7 +338,7 @@ CcuResult HcommCcuKernelLaunch(ThreadHandle threadHandle,
     }
     bool isProfilingEnabledL1 = Hccl::ProfilingHandler::GetInstance().GetHcclL1State();
     bool isProfilingEnabledL0 = Hccl::ProfilingHandler::GetInstance().GetHcclL0State();
-    bool isOpbase = Hccl::ProfilingHandler::GetInstance().GetIsOpbase();
+    bool isOpBase = Hccl::ProfilingHandler::GetInstance().GetIsOpBase();
     bool isSaveProfilingData = !(!isProfilingEnabledL1 && !isProfilingEnabledL0 && isOpbase);
 
     std::vector<hcomm::CcuProfilingInfo> allCcuProfilingInfo;
