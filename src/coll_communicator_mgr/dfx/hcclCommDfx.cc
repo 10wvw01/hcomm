@@ -146,7 +146,7 @@ HcclResult HcclCommDfx::ReportAllTasks(bool cachedReq, bool isCached) {
 }
 
 HcclResult HcclCommDfx::ReportOp(uint64_t beginTime, bool cachedReq, bool isOpBase, bool isCached) {
-    EXCEPTION_CATCH(profiling_->ReportOp(beginTime, cachedReq, opbased), return HCCL_E_PTR);
+    EXCEPTION_CATCH(profiling_->ReportOp(beginTime, isOpBase, isCached), return HCCL_E_PTR);
     return HCCL_SUCCESS;
 }
 
