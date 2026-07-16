@@ -74,6 +74,7 @@ struct AddrRefreshInfo {
 
     bool needRefresh = false; // false: fixed memory (例如硬件地址, ccl buffer); true: dynamic memory (e.g., user memory)
     uint32_t memIdx = 0; // 第几个memory range (cachedBaseAddrs_ + cachedSizes_)
+    size_t offset = 0; // 刷新地址的偏移
 };
 
 struct SqeArrayInfo {

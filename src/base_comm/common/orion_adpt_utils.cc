@@ -13,7 +13,6 @@
 #include "adapter_rts_common.h"
 #include "orion_adapter_hccp.h"
 #include "tp_manager.h"
-#include "transport_status.h"
 #include "topo_common_types.h"
 #include "virtual_topo.h"
 
@@ -111,6 +110,9 @@ HcclResult CommProtocolToLinkProtocol(CommProtocol commProtocol, Hccl::LinkProto
             break;
         case COMM_PROTOCOL_UBOE:
             linkProtocol = Hccl::LinkProtocol::UBOE;
+            break;
+        case COMM_PROTOCOL_UBG:
+            linkProtocol = Hccl::LinkProtocol::UBG;
             break;
         default:
             HCCL_ERROR("[%s] Invalid CommProtocol[%u]", __func__, commProtocol);

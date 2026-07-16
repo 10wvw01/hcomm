@@ -14,9 +14,7 @@
 #include "kfc.h"
 #include "dlhal_function.h"
 #include "hcclCommTaskException.h"
-#include "hcom_common.h"
 #include "symmetric_memory/symmetric_memory.h"
-#include "env_config.h"
 
 #include <cstdint>
 #include <exception>
@@ -169,7 +167,7 @@ HcclResult CollComm::InitFullMode(void* rankGraph, aclrtBinHandle binHandle, Hcc
     EXCEPTION_HANDLE_BEGIN
 
     CHK_RET(DlHalFunction::GetInstance().DlHalFunctionInit());
-    rankgraph_ = new RankGraphV2(rankGraph);
+    rankgraph_ = new (std::nothrow) RankGraphV2(rankGraph);
     uint32_t rankNum = 0;
     CHK_PTR_NULL(rankgraph_);
     CHK_RET(rankgraph_->GetRankSize(&rankNum));
@@ -211,7 +209,7 @@ HcclResult CollComm::InitFullMode(void* rankGraph, aclrtBinHandle binHandle, Hcc
     return HCCL_SUCCESS;
 }
 
-HcclResult CollComm::InitSymmetricMemory(HcclCommConfig *config)
+HcclResult CollComm::InitSymmetricMemory(const HcclCommConfig *config)
 {
     (void)config;
     uint32_t rankSize = GetRankSize();
@@ -410,7 +408,7 @@ uint32_t CollComm::GetMyRankId() const
     return rankId_;
 }
 
-HcclResult CollComm::GetParentRankId(u32& parentRankId)
+HcclResult CollComm::GetParentRankId(u32& parentRankId) const
 {
     Hccl::HcclCommunicator* comV2 = static_cast<Hccl::HcclCommunicator*>(comm_);
     CHK_PTR_NULL(comV2);
