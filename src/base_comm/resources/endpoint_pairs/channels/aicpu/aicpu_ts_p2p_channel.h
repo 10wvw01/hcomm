@@ -38,7 +38,7 @@ public:
     HcclResult UpdateMemInfo(HcommMemHandle *memHandles, uint32_t memHandleNum) override;
     const HcommChannelDesc& GetChannelDesc() const override { return channelDesc_; }
     HcclResult H2DResPack(std::vector<char>& buffer);
-
+    AicpuTsChannelHelper *GetAicpuTsHelper() override { return &aicpuTsHelper_; }
     HcclResult Clean() override;
     HcclResult Resume() override;
 
@@ -50,7 +50,7 @@ public:
     HcclResult Read(void *dst, const void *src, uint64_t len) override;
     HcclResult ChannelFence() override;
 
-    AicpuTsChannelHelper *GetAicpuTsHelper() override { return &aicpuTsHelper_; }
+
 
 private:
     AicpuTsChannelHelper aicpuTsHelper_;
