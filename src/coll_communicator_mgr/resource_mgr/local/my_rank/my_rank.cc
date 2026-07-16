@@ -173,8 +173,132 @@ inline CcuInstanceType OpExpansionModeToCcuInstanceType(uint32_t opExpansionMode
     return CcuInstanceType::CCU_UNUSED;
 }
 
+constexpr uint32_t CCU_MS_DEFAULT_LOOP_REQ = 8 * 8 * 2;
+constexpr uint32_t CCU_MS_DEFAULT_MS_REQ = 64 * 8 * 2;
+constexpr uint32_t CCU_MS_DEFAULT_XN_REQ = 400;
+constexpr uint32_t CCU_MS_DEFAULT_GSA_REQ = 400;
+constexpr uint32_t CCU_MS_DEFAULT_CKE_REQ = 32 + 8 * 8 * 2;
+constexpr uint32_t CCU_MS_DEFAULT_MISSION_REQ = 2;
+inline void SetCcuResDescNumCcuMs(HcommCcuResDescHandle resDescHandle)
+{
+    HcommCcuInsResDescSetNum(resDescHandle, HCOMM_CCU_RES_TYPE_LOOP, CCU_MS_DEFAULT_LOOP_REQ);
+    HcommCcuInsResDescSetNum(resDescHandle, HCOMM_CCU_RES_TYPE_CCU_BUF, CCU_MS_DEFAULT_MS_REQ); // MS
+    HcommCcuInsResDescSetNum(resDescHandle, HCOMM_CCU_RES_TYPE_VARIABLE, CCU_MS_DEFAULT_XN_REQ); // Xn
+    HcommCcuInsResDescSetNum(resDescHandle, HCOMM_CCU_RES_TYPE_ADDRESS, CCU_MS_DEFAULT_GSA_REQ); // GSA
+    HcommCcuInsResDescSetNum(resDescHandle, HCOMM_CCU_RES_TYPE_EVENT, CCU_MS_DEFAULT_CKE_REQ); // CKE
+    HcommCcuInsResDescSetNum(resDescHandle, HCOMM_CCU_RES_TYPE_CCU_THREAD, CCU_MS_DEFAULT_MISSION_REQ); // mission
+}
+
+constexpr uint32_t CCU_SCHED_DEFAULT_LOOP_REQ = 16;
+constexpr uint32_t CCU_SCHED_DEFAULT_MS_REQ = 128;
+constexpr uint32_t CCU_SCHED_DEFAULT_XN_REQ = 400;
+constexpr uint32_t CCU_SCHED_DEFAULT_GSA_REQ = 400;
+constexpr uint32_t CCU_SCHED_DEFAULT_CKE_REQ = 32 + 16;
+constexpr uint32_t CCU_SCHED_DEFAULT_MISSION_REQ = 2;
+inline void SetCcuResDescNumCcuSched(HcommCcuResDescHandle resDescHandle)
+{
+    HcommCcuInsResDescSetNum(resDescHandle, HCOMM_CCU_RES_TYPE_LOOP, CCU_SCHED_DEFAULT_LOOP_REQ);
+    HcommCcuInsResDescSetNum(resDescHandle, HCOMM_CCU_RES_TYPE_CCU_BUF, CCU_SCHED_DEFAULT_MS_REQ); // MS
+    HcommCcuInsResDescSetNum(resDescHandle, HCOMM_CCU_RES_TYPE_VARIABLE, CCU_SCHED_DEFAULT_XN_REQ); // Xn
+    HcommCcuInsResDescSetNum(resDescHandle, HCOMM_CCU_RES_TYPE_ADDRESS, CCU_SCHED_DEFAULT_GSA_REQ); // GSA
+    HcommCcuInsResDescSetNum(resDescHandle, HCOMM_CCU_RES_TYPE_EVENT, CCU_SCHED_DEFAULT_CKE_REQ); // CKE
+    HcommCcuInsResDescSetNum(resDescHandle, HCOMM_CCU_RES_TYPE_CCU_THREAD, CCU_SCHED_DEFAULT_MISSION_REQ); // mission
+}
+
+inline HcclResult ConfigCcuResDescs(CcuInstanceType ccuInsType, HcommCcuResDescHandle resDescs[], uint8_t resDescNum)
+{
+    for (uint8_t dieId = 0; dieId < resDescNum; dieId++) {
+        auto ret = static_cast<HcclResult>(HcommCcuInsResDescCreate(dieId, &resDescs[dieId]));
+        // 创建失败，销毁已创建的resDesc后返回错误；dieId==0时回滚区间为空，天然安全
+        if (ret != HcclResult::HCCL_SUCCESS) {
+            HCCL_ERROR("[%s] failed to create resDesc, dieId[%u], ret[%d].", __func__, dieId, ret);
+            for (uint8_t i = 0; i < dieId; i++) {
+                HcommCcuInsResDescDestroy(resDescs[i]);
+            }
+            return ret;
+        }
+        if (ccuInsType == CcuInstanceType::CCU_MS) {
+            SetCcuResDescNumCcuMs(resDescs[dieId]);
+        } else {
+            SetCcuResDescNumCcuSched(resDescs[dieId]);
+        }
+    }
+    return HcclResult::HCCL_SUCCESS;
+}
+
+HcclResult MyRank::TryInitCcuInstanceOld()
+{
+    auto ccuInsType = OpExpansionModeToCcuInstanceType(opExpansionMode_);
+    if (ccuInsType == CcuInstanceType::CCU_UNUSED) {
+        ccuInsHandle_ = 0;
+        return HcclResult::HCCL_SUCCESS;
+    }
+
+    // 按insType构造两个die的CcuResDesc
+    HcommCcuResDescHandle resDescs[hcomm::CCU_MAX_IODIE_NUM] = {0, 0};
+    CHK_RET(ConfigCcuResDescs(ccuInsType, resDescs, hcomm::CCU_MAX_IODIE_NUM));
+
+    auto ccuInitRet = HcommCcuInsCreate(resDescs, hcomm::CCU_MAX_IODIE_NUM, &ccuInsHandle_);
+
+    // ccu驱动拉起失败，直接回退至aicpu ts
+    if (ccuInitRet == CcuResult::CCU_E_DRV_BUSY) {
+        opExpansionMode_ = AICPU_TS_MODE;
+        ccuInsHandle_ = 0;
+        for (uint8_t dieId = 0; dieId < hcomm::CCU_MAX_IODIE_NUM; dieId++) {
+            HcommCcuInsResDescDestroy(resDescs[dieId]);
+        }
+        HCCL_RUN_WARNING("[MyRank][%s] failed to init ccu driver, fallback to aicpu, rankId[%u].", __func__, rankId_);
+        return HcclResult::HCCL_SUCCESS;
+    }
+
+    // ccu通信域数量过多，导致资源不足	 
+    if (CCU_CHK_RES_UNAVAIL(ccuInitRet)) {
+        // 如果是ccu ms模式，回退至ccu调度模式重试
+        // 复用原有的ccuResContainer，回退到ccu sched时不需要重复拉起ccu驱动
+        if (opExpansionMode_ == CCU_MS_MODE) {
+            opExpansionMode_ = CCU_SCHED_MODE;
+            for (uint8_t dieId = 0; dieId < hcomm::CCU_MAX_IODIE_NUM; dieId++) {
+                HcommCcuInsResDescDestroy(resDescs[dieId]);
+            }
+            CHK_RET(TryInitCcuInstanceOld()); // 至多递归一次
+            return HcclResult::HCCL_SUCCESS;
+        }
+
+        // 其余模式资源不足回退至aicpu ts
+        opExpansionMode_ = AICPU_TS_MODE;
+        ccuInsHandle_ = 0;
+        for (uint8_t dieId = 0; dieId < hcomm::CCU_MAX_IODIE_NUM; dieId++) {
+            HcommCcuInsResDescDestroy(resDescs[dieId]);
+        }
+        HCCL_RUN_WARNING("[MyRank][%s] ccu resouces are unavailable, fallback to aicpu, rankId[%u].", __func__, rankId_);
+        return HcclResult::HCCL_SUCCESS;
+    }
+
+    // 预期外返回值属于错误
+    if (ccuInitRet != CcuResult::CCU_SUCCESS) {
+        HCCL_ERROR("[%s] failed, ret[%d] is not expected.", __func__, ccuInitRet);
+        ccuInsHandle_ = 0;
+        for (uint8_t dieId = 0; dieId < hcomm::CCU_MAX_IODIE_NUM; dieId++) {
+            HcommCcuInsResDescDestroy(resDescs[dieId]);
+        }
+        return static_cast<HcclResult>(ccuInitRet);
+    }
+
+    for (uint8_t dieId = 0; dieId < hcomm::CCU_MAX_IODIE_NUM; dieId++) {
+        HcommCcuInsResDescDestroy(resDescs[dieId]);
+    }
+
+    // ccu资源申请成功
+    return HcclResult::HCCL_SUCCESS;
+}
+
 HcclResult MyRank::TryInitCcuInstance()
 {
+    bool HcclIsOldVersion = false;
+    if (HcclIsOldVersion) {
+        return TryInitCcuInstanceOld();
+    }
+
     // 以下为ccu新接口流程
     auto ccuInsType = OpExpansionModeToCcuInstanceType(opExpansionMode_);
     if (ccuInsType == CcuInstanceType::CCU_UNUSED) {
