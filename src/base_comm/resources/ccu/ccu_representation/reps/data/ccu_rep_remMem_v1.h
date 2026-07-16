@@ -20,14 +20,8 @@ public:
     bool        Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &instrId, const TransDep &dep) override;
     std::string Describe() override;
 
-    ChannelHandle GetChannel()
-    {
-        return channel;
-    }
-    RemoteAddr GetRem()
-    {
-        return rem;
-    }
+    ChannelHandle GetChannel() { return channel; }
+    RemoteAddr GetRem() { return rem; }
 private:
     CcuInsGeneraterBase* insGenPtr{nullptr};
     ChannelHandle channel;

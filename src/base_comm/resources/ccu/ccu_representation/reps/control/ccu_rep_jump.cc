@@ -6,14 +6,10 @@
  */
 
 #include "ccu_rep_v1.h"
-
-#include "string_util.h"
 #include "exception_util.h"
 #include "ccu_api_exception.h"
 #include "ccu_ins_generater_base.h"
 #include "ccu_ins_generater_v1.h"
-#include "ccu_ins_generater_v2.h"
-#include "ccu_kernel.h"
 
 namespace hcomm {
 namespace CcuRep {
@@ -46,6 +42,16 @@ void CcuRepJumpBase::ValidateInsGeneratorForJump()
     }
 }
 
+void CcuRepJumpBase::InitInstr(CcuInstr *&instr, uint16_t &instrId)
+{
+    if (this->instr == nullptr) {
+        this->instrId = instrId;
+        this->instr   = instr;
+        instr += instrCount;
+        instrId += instrCount;
+    }
+}
+
 // direct jump
 CcuRepJump::CcuRepJump(CcuInsGeneraterBase* insGenPtr, const std::string &label, const Variable &targetInstrId) :
     CcuRepJumpBase(insGenPtr, label, targetInstrId)
@@ -56,12 +62,7 @@ CcuRepJump::CcuRepJump(CcuInsGeneraterBase* insGenPtr, const std::string &label,
 
 bool CcuRepJump::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
 {
-    if (this->instr == nullptr) {
-        this->instrId = instrId;
-        this->instr   = instr;
-        instr += instrCount;
-        instrId += instrCount;
-    }
+    InitInstr(instr, instrId);
 
     if (jumpLabel->Translated()) {
         CHK_RET_THROW(Hccl::CcuApiException,
@@ -106,12 +107,7 @@ bool CcuRepJumpNE::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &i
     (void)dep;
     ValidateInsGeneratorForJump();
 
-    if (this->instr == nullptr) {
-        this->instrId = instrId;
-        this->instr   = instr;
-        instr += instrCount;
-        instrId += instrCount;
-    }
+    InitInstr(instr, instrId);
 
     if (jumpLabel->Translated()) {
         CHK_RET_THROW(Hccl::CcuApiException,
@@ -158,12 +154,7 @@ bool CcuRepJumpEQ::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &i
     }
     (void)dep;
     ValidateInsGeneratorForJump();
-    if (this->instr == nullptr) {
-        this->instrId = instrId;
-        this->instr   = instr;
-        instr += instrCount;
-        instrId += instrCount;
-    }
+    InitInstr(instr, instrId);
 
     if (jumpLabel->Translated()) {
         CHK_RET_THROW(Hccl::CcuApiException,
@@ -208,12 +199,7 @@ bool CcuRepJumpLE::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &i
     (void)dep;
     ValidateInsGeneratorForJump();
  
-    if (this->instr == nullptr) {
-        this->instrId = instrId;
-        this->instr   = instr;
-        instr += instrCount;
-        instrId += instrCount;
-        }
+    InitInstr(instr, instrId);
  
     if (jumpLabel->Translated()) {
         CHK_RET_THROW(Hccl::CcuApiException,
@@ -258,12 +244,7 @@ bool CcuRepJumpGE::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &i
     (void)dep;
     ValidateInsGeneratorForJump();
  
-    if (this->instr == nullptr) {
-        this->instrId = instrId;
-        this->instr   = instr;
-        instr += instrCount;
-        instrId += instrCount;
-        }
+    InitInstr(instr, instrId);
  
     if (jumpLabel->Translated()) {
         CHK_RET_THROW(Hccl::CcuApiException,
@@ -308,12 +289,7 @@ bool CcuRepJumpGT::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &i
 {
     (void)dep;
     ValidateInsGeneratorForJump();
-    if (this->instr == nullptr) {
-        this->instrId = instrId;
-        this->instr   = instr;
-        instr += instrCount;
-        instrId += instrCount;
-        }
+    InitInstr(instr, instrId);
     if (jumpLabel->Translated()) {
         CHK_RET_THROW(Hccl::CcuApiException,
             Hccl::StringFormat("[CcuRepJumpGT][%s] failed to translate repJumpGT for instrId[%u] ", __func__, instrId),
@@ -358,12 +334,7 @@ bool CcuRepJumpLT::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &i
     (void)dep;
     ValidateInsGeneratorForJump();
  
-    if (this->instr == nullptr) {
-        this->instrId = instrId;
-        this->instr   = instr;
-        instr += instrCount;
-        instrId += instrCount;
-        }
+    InitInstr(instr, instrId);
  
     if (jumpLabel->Translated()) {
         CHK_RET_THROW(Hccl::CcuApiException,

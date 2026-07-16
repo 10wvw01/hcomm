@@ -26,30 +26,12 @@ public:
     uint16_t GetLenId() { return len.Id(); }
     uint16_t GetSemId() { return sem.Id(); }
     uint32_t GetChannelId() { return channelId; }
-    RemoteAddr GetSrc()
-    {
-        return src;
-    }
-    CcuBuf GetDst()
-    {
-        return dst;
-    }
-    Variable GetLen()
-    {
-        return len;
-    }
-    CompletedEvent GetSem()
-    {
-        return sem;
-    }
-    uint32_t GetMask()
-    {
-        return mask;
-    }
-    ChannelHandle GetChannel()
-    {
-        return channel;
-    }
+    RemoteAddr GetSrc() { return src; }
+    CcuBuf GetDst() { return dst; }
+    Variable GetLen() { return len; }
+    CompletedEvent GetSem() { return sem; }
+    uint32_t GetMask() { return mask; }
+    ChannelHandle GetChannel() { return channel; }
 
 private:
     CcuInsGeneraterBase* insGenPtr{nullptr};

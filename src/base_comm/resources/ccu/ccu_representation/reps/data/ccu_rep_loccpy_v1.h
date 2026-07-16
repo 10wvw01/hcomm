@@ -35,37 +35,13 @@ public:
     uint16_t GetOpType() { return opType; }
     const std::vector<CcuBuf>& GetBufs() { return bufs; }
 
-    LocalAddr GetDst()
-    {
-        return dst;
-    }
-    LocalAddr GetSrc()
-    {
-        return src;
-    }
-    Variable GetLen()
-    {
-        return len;
-    }
-    CompletedEvent GetSem()
-    {
-        return sem;
-    }
-
-    uint16_t GetMask()
-    {
-        return mask;
-    }
-
-    uint16_t GetReduceFlag()
-    {
-        return reduceFlag;
-    }
-
-    bool GetUseCcuBuffer()
-    {
-        return useCcuBuffer;
-    }
+    LocalAddr GetDst() { return dst; }
+    LocalAddr GetSrc() { return src; }
+    Variable GetLen() { return len; }
+    CompletedEvent GetSem() { return sem; }
+    uint16_t GetMask() { return mask; }
+    uint16_t GetReduceFlag() { return reduceFlag; }
+    bool GetUseCcuBuffer() { return useCcuBuffer; }
 
     uint16_t GetFirstBufId();
     uint16_t GetUsedBufNum();

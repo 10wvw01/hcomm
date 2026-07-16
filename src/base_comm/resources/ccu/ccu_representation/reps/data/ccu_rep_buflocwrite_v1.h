@@ -23,26 +23,12 @@ public:
     uint16_t GetDstAddrId() { return dst.addr.Id(); }
     uint16_t GetLenId() { return len.Id(); }
     uint16_t GetSemId() { return sem.Id(); }
-    CcuBuf GetSrc()
-    {
-        return src;
-    }
-    LocalAddr GetDst()
-    {
-        return dst;
-    }
-    Variable GetLen()
-    {
-        return len;
-    }
-    CompletedEvent GetSem()
-    {
-        return sem;
-    }
-    uint16_t GetMask()
-    {
-        return mask;
-    }
+
+    Variable GetLen() { return len; }
+    CcuBuf GetSrc() { return src; }
+    LocalAddr GetDst() { return dst; }
+    CompletedEvent GetSem() { return sem; }
+    uint16_t GetMask() { return mask; }
     
 private:
     CcuInsGeneraterBase* insGenPtr{nullptr};

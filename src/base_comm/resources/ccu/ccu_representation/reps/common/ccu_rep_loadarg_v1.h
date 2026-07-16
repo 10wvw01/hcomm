@@ -19,25 +19,10 @@ public:
     bool        Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &instrId, const TransDep &dep) override;
     std::string Describe() override;
 
-    CcuRep::Variable GetVar()
-    {
-        return var;
-    }
-
-    uint16_t GetArgId()
-    {
-        return argId;
-    }
-    
-    uint16_t GetVarId() const
-    {
-        return var.Id();
-    }
-
-    uint16_t GetFullArgId() const
-    {
-        return fullArgId;
-    }
+    CcuRep::Variable GetVar() { return var; }
+    uint16_t GetArgId() { return argId; }
+    uint16_t GetVarId() const { return var.Id(); }
+    uint16_t GetFullArgId() const { return fullArgId; }
 
 private:
     CcuInsGeneraterBase* insGeneratorPtr_{nullptr};

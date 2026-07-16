@@ -84,7 +84,13 @@ public:
     HcclResult CcuRepStoreVarTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepStoreVar* storeVarPtr, const TransDep &dep) override;
 
     uint32_t GetInstrCount(CcuRepType repType) override;
+
 private:
+    void LoadFuncCallInArgs(CcuInstr* instr, std::vector<CcuRepArg>& inArgs, std::vector<Variable>& formalIns,
+                            uint16_t reserveXnId);
+    void LoadFuncCallOutArgs(CcuInstr* instr, uint32_t offset, std::vector<CcuRepArg>& outArgs,
+                             CcuRepReferenceManager* funcManager, uint16_t reserveXnId);
+
     std::unordered_map<CcuRepType, uint32_t> repTypeInstrCount = {
         {CcuRepType::READ, 1},
         {CcuRepType::WRITE, 1},

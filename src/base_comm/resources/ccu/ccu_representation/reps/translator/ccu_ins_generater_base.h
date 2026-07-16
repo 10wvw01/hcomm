@@ -13,6 +13,7 @@
 #include "ccu_microcode_v1.h"
 #include "ccu_rep_v1.h"
 #include "ccu_kernel.h"
+#include "ccu_log.h"
 
 namespace hcomm {
 namespace CcuRep {
@@ -108,6 +109,33 @@ public:
     }
 
 protected:
+    struct FuncCallContext {
+        uint32_t inArgCount{0};
+        CcuRepReferenceManager* funcManager{nullptr};
+        std::shared_ptr<CcuRepFuncBlock> funcBlock;
+        CcuInstr* instr{nullptr};
+        std::vector<Variable> formalIns;
+    };
+
+    HcclResult PrepareFuncCallContext(CcuRepFuncCall* funcCallPtr, FuncCallContext& ctx)
+    {
+        CHK_PTR_NULL(funcCallPtr);
+        ctx.inArgCount = funcCallPtr->GetInArgCount();
+        ctx.funcManager = funcCallPtr->GetFuncManager();
+        CHK_PTR_NULL(ctx.funcManager);
+        ctx.funcBlock = funcCallPtr->GetFuncBlock();
+        CHK_PTR_NULL(ctx.funcBlock);
+        ctx.instr = funcCallPtr->GetInstr();
+        CHK_PTR_NULL(ctx.instr);
+        ctx.formalIns = ctx.funcBlock->GetInArgVars();
+        if (static_cast<uint32_t>(ctx.formalIns.size()) != ctx.inArgCount) {
+            HCCL_ERROR("FuncCall arg count mismatch: caller = %u, callee formal = %u",
+                ctx.inArgCount, static_cast<uint32_t>(ctx.formalIns.size()));
+            return HCCL_E_PARA;
+        }
+        return HcclResult::HCCL_SUCCESS;
+    }
+
     std::unordered_map<CcuRepType, uint32_t> instrCountMap;  // 记录每个rep翻译成的指令个数，或翻译时所需的额外指令个数
 };
 }

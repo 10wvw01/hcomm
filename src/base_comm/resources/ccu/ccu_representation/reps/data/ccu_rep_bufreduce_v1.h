@@ -30,14 +30,8 @@ public:
     uint16_t GetMask() { return mask; }
     uint16_t GetSemId() { return sem.Id(); }
 
-    CompletedEvent GetSem()
-    {
-        return sem;
-    }
-    CcuRep::Variable GetXnIdLength()
-    {
-        return xnIdLength_;
-    }
+    CompletedEvent GetSem() { return sem; }
+    CcuRep::Variable GetXnIdLength() { return xnIdLength_; }
 
 private:
     CcuInsGeneraterBase*   insGenPtr;

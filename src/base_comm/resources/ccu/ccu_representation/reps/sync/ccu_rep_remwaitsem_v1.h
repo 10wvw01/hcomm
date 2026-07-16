@@ -20,25 +20,10 @@ public:
     uint32_t    GetId() override { return signalId; }
     uint16_t    GetChannelId() { return channelId; }
 
-    bool GetIsProfiling()
-    {
-        return isProfiling;
-    }
-
-    ChannelHandle GetChannel()
-    {
-        return channel;
-    }
-
-    uint16_t GetSemIndex()
-    {
-        return semIndex;
-    }
-
-    uint16_t GetMask()
-    {
-        return mask;
-    }
+    bool GetIsProfiling() { return isProfiling; }
+    ChannelHandle GetChannel() { return channel; }
+    uint16_t GetSemIndex() { return semIndex; }
+    uint16_t GetMask() { return mask; }
 
 private:
     CcuInsGeneraterBase* insGenPtr{nullptr};
