@@ -1,257 +1,38 @@
-set(HCCL_CODE_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../../..)
-set(GTEST_DIR ${HCCL_CODE_ROOT}/third_party/lib_cache/gtest)
+# -----------------------------------------------------------------------------------------------------------
+# Copyright (c) 2026 Huawei Technologies Co., Ltd.
+# This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+# CANN Open Software License Agreement Version 2.0 (the "License").
+# Please refer to the License for details. You may not use this file except in compliance with the License.
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+# INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+# See LICENSE in the root of the software repository for the full text of the License.
+# -----------------------------------------------------------------------------------------------------------
 
-set(UT_NEW_STUB_SOURCES
-    ${CMAKE_CURRENT_SOURCE_DIR}/mock_acl_rt.cc
-    ${CMAKE_CURRENT_SOURCE_DIR}/mock_c_sec.cc
-    ${CMAKE_CURRENT_SOURCE_DIR}/mock_metadef.cc
-    ${CMAKE_CURRENT_SOURCE_DIR}/mock_runtime.cc
-    ${CMAKE_CURRENT_SOURCE_DIR}/mock_hal.cc
-    ${CMAKE_CURRENT_SOURCE_DIR}/mock_dlog.cc
-    ${CMAKE_CURRENT_SOURCE_DIR}/mock_sal.cc
-    ${CMAKE_CURRENT_SOURCE_DIR}/mock_msprof.cc
-    ${CMAKE_CURRENT_SOURCE_DIR}/mock_mmpa.cc
-    ${CMAKE_CURRENT_SOURCE_DIR}/stub_thread_deps.cc
-)
+# 桩函数使用的接口库
+add_library(intf_pub_stub INTERFACE)
 
-add_library(ut_new_stub STATIC ${UT_NEW_STUB_SOURCES})
-
-target_include_directories(ut_new_stub PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}
-    ${GTEST_DIR}/include
-    ${HCCL_CODE_ROOT}/test/stub/depends/include/
-    ${HCCL_CODE_ROOT}/test/stub/depends/include/acl/
-    ${HCCL_CODE_ROOT}/test/stub/depends/include/base/context_builder
-    ${HCCL_CODE_ROOT}/test/stub/depends/pkg_inc/
-    ${HCCL_CODE_ROOT}/test/stub/depends/pkg_inc/base/
-    ${HCCL_CODE_ROOT}/test/stub/depends/pkg_inc/runtime/
-    ${HCCL_CODE_ROOT}/test/stub/depends/pkg_inc/aicpu/
-    ${HCCL_CODE_ROOT}/test/stub/depends/pkg_inc/aicpu/common/
-    ${HCCL_CODE_ROOT}/test/stub/depends/pkg_inc/profiling/
-    ${HCCL_CODE_ROOT}/test/stub/depends/pkg_inc/dump/
-    ${HCCL_CODE_ROOT}/test/stub/depends/pkg_inc/trace/
-    ${HCCL_CODE_ROOT}/test/stub/depends/runtime/include/
-    ${HCCL_CODE_ROOT}/test/stub/depends/include/driver/
-    ${HCCL_CODE_ROOT}/test/stub/depends/include/ascendc/highlevel_api/
-    ${HCCL_CODE_ROOT}/test/stub/depends/pkg_inc/asc/include/adv_api/hccl/internal
-
-    ${HCCL_CODE_ROOT}/include/
-    ${HCCL_CODE_ROOT}/include/hccl/
-    ${HCCL_CODE_ROOT}/pkg_inc
-    ${HCCL_CODE_ROOT}/pkg_inc/hccl
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/pub_inc/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/pub_inc/inner/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/pub_inc/aicpu/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/pub_inc/new/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/common/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/common/error_manager
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/inc/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/inc/host/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/common/src/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/common/src/host/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/common/src/config/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/algorithm/pub_inc/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/algorithm/base/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/algorithm/base/inc/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/algorithm/base/communicator/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/algorithm/impl/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/algorithm/impl/inc/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/platform/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/platform/inc/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/platform/inc/adapter/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/platform/inc/common/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/platform/resource/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/platform/resource/transport/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/platform/resource/transport/host/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/platform/resource/notify/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/platform/resource/rma_buffer/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/platform/resource/mem/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/platform/resource/socket/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/platform/resource/dispatcher_ctx/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/platform/task/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/hccd
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/pub_inc
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/common/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/common/health/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/common/stream/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/common/debug/profiling/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/common/debug/profiling/inc/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/common/debug/profiling/inc/host/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/common/launch_device/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/common/launch_aicpu/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/op_base/src/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/hcom/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/group/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/communicator/impl/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/communicator/impl/resource_manager/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/communicator/impl/independent_op/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/communicator/impl/independent_op/resource/engine/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/communicator/impl/independent_op/channel/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/communicator/impl/one_sided_service/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/cluster_maintenance/health/heartbeat/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/cluster_maintenance/detect/detect_connect_anomalies/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/cluster_maintenance/recovery/operator_retry/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/cluster_maintenance/snapshot/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/cluster_maintenance/aclgraph/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/common/src/onesided_memory_management/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/common/src/exception/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/common/src/thread/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/common/src/task/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/common/src/topo/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/common/src/config/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/device/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/device/inc/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/device/aicpu_kfc/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/device/aicpu_kfc/inc/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/device/common/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/platform/aiv_communication/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/platform/legacy/hccl_tbe_task/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/platform/legacy/common/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/platform/legacy/inc/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/platform/legacy/graph_ctx_mgr/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/algorithm/impl/coll_executor/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/algorithm/impl/coll_executor/registry/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/algorithm/base/alg_template/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/algorithm/base/alg_template/component/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/algorithm/base/alg_template/component/inc/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/algorithm/base/mc2_handler/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/algorithm/impl/operator/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/algorithm/impl/operator/registry/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/algorithm/impl/resource_manager/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/algorithm/impl/task/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/algorithm/base/communicator/legacy/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/algorithm/impl/legacy/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/algorithm/impl/legacy/operator/
-
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/hccp/inc
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/hccp/inc/network
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/hccp/inc/private/network
-
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/include
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/common/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/common/utils/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/common/exception/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/common/types/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/service/collective/primitive
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/resource_manager/socket/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/resource_manager/stream/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/communicator/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/communicator/aicpu/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/communicator/aicpu/inc/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/communicator/hostdpu/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/env_config/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/topo/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/dfx/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/dfx/common/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/dfx/task_exception/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/dfx/profiling/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/dfx/aicpu/profiling/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/interface/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/service/collective/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/external_system/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/resource/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/resource/socket/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/resource/transport/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/resource/transport/aicpu/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/resource/notify/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/resource/notify/aicpu/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/resource/stream/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/resource/stream/aicpu/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/resource/buffer/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/resource/buffer/aicpu/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/resource/connection/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/resource/connection/aicpu/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/resource/mem/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/resource/task/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/pub_inc/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/pub_inc/ccu/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/common/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/ccu/ccu_device/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/ccu/ccu_device/ccu_component/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/ccu/ccu_device/ccu_component/ccu_channel/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/ccu/ccu_context/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/ccu/dfx/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/ccu/ccu_representation/reps/common/
-
-    ${HCCL_CODE_ROOT}/src/base_comm/
-    ${HCCL_CODE_ROOT}/src/base_comm/common/
-    ${HCCL_CODE_ROOT}/src/base_comm/common/device
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoints/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoints/dfx
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/reged_mems/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoints/server_socket/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/sockets/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels/aicpu/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels/aicpu/device/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels/host/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/comm_engine_res/threads
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/comm_engine_res/ccu
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/southbound_adpt/
-    ${HCCL_CODE_ROOT}/src/base_comm/primitives
-    ${HCCL_CODE_ROOT}/src/base_comm/primitives/api_c_adpt
-    ${HCCL_CODE_ROOT}/src/base_comm/primitives/api_c_adpt/nic_plugin
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/api_c_adpt/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/pub_inc/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_device/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_device/ccu_comp/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_device/ccu_comp/ccu_channel/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_transport/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels/ccu/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels/aiv/
-
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/communicator
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/communicator/device/
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/communicator/group_schedule_mgr/
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_mems/
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/remote/rank_pairs/
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/common/loggers/
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/api_c_adpt/
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/dfx/
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/dfx/profiling/
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/dfx/profiling/aicpu/
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/dfx/profiling/host/
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/dfx/taskException/
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/dfx/taskException/aicpu/
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/dfx/taskException/host/
-
-    ${HCCL_CODE_ROOT}/operator
-    ${HCCL_CODE_ROOT}/src/engines/hcclengine/inc
-
-    ${CMAKE_BINARY_DIR}/proto/hccl_llt
-
-    ${ASCEND_CANN_PACKAGE_PATH}/include/ascendc/
-    ${ASCEND_CANN_PACKAGE_PATH}/include/ascendc/highlevel_api/
-    ${ASCEND_CANN_PACKAGE_PATH}/pkg_inc/asc/hccl/internal/
-)
-
-target_compile_definitions(ut_new_stub PRIVATE
+target_compile_definitions(intf_pub_stub INTERFACE
     _GLIBCXX_USE_CXX11_ABI=0
-    HALF_T=float
-    google=ascend_private
-    CCL_KERNEL
-    CCL_LLT
-    OPEN_BUILD_PROJECT
 )
 
-target_compile_options(ut_new_stub PRIVATE
-    -O0 -g --coverage -fprofile-arcs -ftest-coverage
+target_compile_options(intf_pub_stub INTERFACE
+    $<$<COMPILE_LANGUAGE:CXX>:-std=c++17>
+    -O0 -g
+    -w
+    -fPIC
+    -pipe
     -Wno-unused-parameter
     -fno-access-control
 )
 
-target_link_libraries(ut_new_stub PRIVATE
-    ${GTEST_DIR}/lib/libgmock.a
-    ${GTEST_DIR}/lib/libgtest.a
-    -lgcov
+target_link_libraries(intf_pub_stub INTERFACE
+    GTest::gmock
+    -Wl,--as-needed
     -lrt
     -ldl
-    -lpthread
+    -pthread
+    -Wl,--no-as-needed
 )
+
+# 添加子目录
+add_subdirectory(acl_rt)

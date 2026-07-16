@@ -8,27 +8,35 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-
-add_library(intf_llt_pub_base INTERFACE)
+add_library(intf_pub_base INTERFACE)
 
 target_compile_definitions(intf_llt_pub_base INTERFACE
 	CFG_BUILD_DEBUG
 )
 
-target_compile_options(intf_llt_pub_base INTERFACE
+set(ASAN_OPTIONS
+    -fsanitize=address
+    -fsanitize=leak
+    -fsanitize-recover=address,all
+    -fno-stack-protector
+    -fno-omit-frame-pointer
+)
+set(GCOV_OPTIONS
+    -fprofile-arcs
+    -ftest-coverage
+)
+target_compile_options(intf_pub_base INTERFACE
+    $<$<COMPILE_LANGUAGE:CXX>:-std=c++17>
+    $<$<BOOL:${ENABLE_ASAN}>:${ASAN_OPTIONS}>
+    $<$<BOOL:${ENABLE_GCOV}>:${GCOV_OPTIONS}>
     -D_GLIBCXX_USE_CXX11_ABI=0
     -g
-    --coverage
     -w
-    $<$<COMPILE_LANGUAGE:CXX>:-std=c++17>
-    $<$<BOOL:${ENABLE_ASAN}>:-fsanitize=address -fsanitize=leak -fsanitize-recover=address,all -fno-stack-protector -fno-omit-frame-pointer -g>
-    $<$<BOOL:${ENABLE_GCOV}>:-fprofile-arcs -ftest-coverage>
     -fPIC
     -pipe
 )
 
-target_link_options(intf_llt_pub_base INTERFACE
-    -fprofile-arcs -ftest-coverage
+target_link_options(intf_pub_base INTERFACE
     $<$<BOOL:${ENABLE_ASAN}>:-fsanitize=address -fsanitize=leak -fsanitize-recover=address>
     $<$<BOOL:${ENABLE_GCOV}>:-fprofile-arcs -ftest-coverage>
 )
@@ -37,13 +45,20 @@ target_link_libraries(intf_llt_pub_base INTERFACE
     $<$<BOOL:${ENABLE_GCOV}>:-lgcov>
 )
 
+# UT/ST 使用的接口库
+add_library(intf_pub_llt INTERFACE)
 
-add_library(intf_llt_pub INTERFACE)
-
-target_link_libraries(intf_llt_pub INTERFACE
-    $<BUILD_INTERFACE:intf_llt_pub_base>
+target_link_libraries(intf_pub_llt INTERFACE
+    $<BUILD_INTERFACE:intf_pub_base>
     $<BUILD_INTERFACE:json>
-    $<$<BOOL:${ENABLE_TEST}>:mockcpp>
+    $<$<BOOL:${ENABLE_TEST}>:GTest::gmock>
     $<$<BOOL:${ENABLE_TEST}>:GTest::gtest>
+    $<$<BOOL:${ENABLE_TEST}>:GTest::gtest_main>
+    -Wl,--as-needed
+    $<$<BOOL:${ENABLE_TEST}>:mockcpp>
+    -lrt
+    -ldl
+    -pthread
+    -Wl,--no-as-needed
     -Wl,-rpath,${CMAKE_INSTALL_PREFIX}/lib
 )
