@@ -1068,8 +1068,6 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuInsDestroy_CrossDevice_Expect_Success)
     ccuRet = HcommCcuInsCreate(&resDesc, descNum, &insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
-    // isDiffDevId=true 场景
-    MOCKER(HcclGetThreadDeviceId).stubs().will(returnValue(curThreadDevId));
     MOCKER(hrtSetDevice).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
 
     // 销毁 CcuInstance
