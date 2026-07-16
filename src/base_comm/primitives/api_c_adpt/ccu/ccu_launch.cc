@@ -9,7 +9,6 @@
  */
 
 #include "ccu_launch.h"
-#include "ccu_res.h"
 
 #include <vector>
 
@@ -20,11 +19,10 @@
 #include "ccu_kernel_func.h"
 
 #include "hcom_common.h"
-#include "exception_handler.h"
 
 #include "ccu_kernel_mgr.h"
 #include "ccu_instance_mgr.h"
-#include "ccu_res_desc_mgr.h"
+#include "ccu_res_desc.h"
 
 #include "thread.h"
 #include "rt_external.h"
