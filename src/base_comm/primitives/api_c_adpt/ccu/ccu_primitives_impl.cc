@@ -14,6 +14,8 @@
 #include "hcom_common.h"
 
 #include "ccu_kernel_mgr.h"
+#include "hccp_tlv_hdc_manager.h"
+#include "orion_adapter_hccp.h"
 
 //Alloc 相关接口
 CcuResult CcuVariableAlloc(CcuVariableHandle *varHandle)
@@ -67,6 +69,43 @@ CcuResult CcuRemoteAddrAlloc(CcuRemoteAddrHandle *remoteAddrHandle, CcuAddressHa
     auto kernel = hcomm::CcuKernelMgr::GetInstance(devLogicId).GetCurrentKernel();
     CCU_CHK_PTR_NULL(kernel);
     CCU_CHK_RET(kernel->RemoteAddrAlloc(remoteAddrHandle, addrHandle, tokenHandle));
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuGetTlvHandle(uint32_t devLogicId, void **outTlvHandle)
+{
+    CCU_CHK_PTR_NULL(outTlvHandle);
+    auto tlvHandle = Hccl::HccpTlvHdcManager::GetInstance().GetTlvHandle(
+        static_cast<int32_t>(devLogicId));
+    if (tlvHandle == nullptr) {
+        HCCL_ERROR("[CcuGetTlvHandle] GetTlvHandle fail, devLogicId[%u].", devLogicId);
+        return CcuResult::CCU_E_INTERNAL;
+    }
+    *outTlvHandle = tlvHandle;
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuGetMemInfo(void *tlvHandle, uint32_t udieIdx,
+    uint64_t memTypeBitmap, struct CcuMemInfo *memInfoList, uint32_t count)
+{
+    CCU_CHK_PTR_NULL(tlvHandle);
+    CCU_CHK_PTR_NULL(memInfoList);
+    if (count == 0) {
+        HCCL_ERROR("[CcuGetMemInfo] invalid args, count[%u]", count);
+        return CcuResult::CCU_E_PARA;
+    }
+
+    HcclResult ret = HrtGetCcuMemInfo(tlvHandle, udieIdx, memTypeBitmap, memInfoList, count);
+    if (ret == HcclResult::HCCL_E_UNAVAIL) {
+        HCCL_RUN_WARNING("[CcuGetMemInfo] HrtGetCcuMemInfo UNAVAIL, udieIdx[%u] ret[%d].",
+            udieIdx, ret);
+        return CcuResult::CCU_E_UNAVAIL;
+    }
+    if (ret != HcclResult::HCCL_SUCCESS) {
+        HCCL_ERROR("[CcuGetMemInfo] HrtGetCcuMemInfo fail, udieIdx[%u] ret[%d].",
+            udieIdx, ret);
+        return CcuResult::CCU_E_RUNTIME;
+    }
     return CcuResult::CCU_SUCCESS;
 }
 
