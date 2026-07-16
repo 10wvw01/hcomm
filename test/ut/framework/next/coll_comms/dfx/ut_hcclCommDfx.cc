@@ -235,6 +235,6 @@ TEST_F(HcclCommDfxTest, Ut_CheckMode_When_OpModeIsAclgraph_Expect_BothTrue)
     bool isCached = false;
     HcclResult ret = dfx_->CheckMode(isOpBase, isCached);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-    EXPECT_FALSE(isOpBase);
+    EXPECT_TRUE(isOpBase);
     EXPECT_TRUE(isCached);
 }

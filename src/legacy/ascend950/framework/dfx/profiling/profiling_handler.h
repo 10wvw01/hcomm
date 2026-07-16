@@ -150,8 +150,8 @@ public:
     bool GetHcclL0State() const;
     bool GetHcclL1State() const;
     inline void SetCheckMode(bool isOpBase, bool isCached) {
-    isOpbase_ = isOpBase;
-    isCached_ = isCached;
+        isOpbase_ = isOpBase;
+        isCached_ = isCached;
     }
     inline bool GetIsOpBase() const { return isOpbase_; }
     inline bool GetIsCached() const { return isCached_; }
