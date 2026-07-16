@@ -31,8 +31,8 @@ CcuResSpecifications &CcuResSpecifications::GetInstance(const int32_t deviceLogi
 
 static CcuVersion CheckCcuVersion(int32_t devLogicId)
 {
-    CustomChannelInfoIn  inBuff;
-    CustomChannelInfoOut outBuff;
+    CustomChannelInfoIn  inBuff{};
+    CustomChannelInfoOut outBuff{};
     inBuff.op                    = CcuOpcodeType::CCU_U_OP_GET_VERSION;
     inBuff.offsetStartIdx        = 0;
     inBuff.data.dataInfo.udieIdx = 0; // 查询版本访问任意die均可
@@ -96,9 +96,9 @@ static CcuBaseInfoData ParseOutBuffToBaseInfoData(const CustomChannelInfoOut &ou
     return baseInfoData;
 }
 
-static CcuResSpecInfo ParseOutBuffToResSpecInfo(const CcuVersion ccuVersion, const ServeMode serveMode, const CustomChannelInfoOut &outBuff)
+static CcuResSpecInfo ParseOutBuffToResSpecInfo(const CcuVersion ccuVersion, const CustomChannelInfoOut &outBuff)
 {
-    if (ccuVersion == CcuVersion::INVALID) {
+    if (ccuVersion == CcuVersion::CCU_INVALID) {
         HCCL_WARNING("[CcuResSpecifications][%s] failed to parse out buff, ccu driver "
             "version[%s] is not expected.", __func__, ccuVersion.Describe().c_str());
         return {};
@@ -155,7 +155,7 @@ static CcuResSpecInfo ParseOutBuffToResSpecInfo(const CcuVersion ccuVersion, con
 }
 
 static HcclResult CheckResSpecifications(const int32_t devLogicId, const uint8_t dieId,
-    const CcuVersion ccuVersion, ServeMode serveMode, CcuResSpecInfo &resSpecs)
+    const CcuVersion ccuVersion, CcuResSpecInfo &resSpecs)
 {
     CustomChannelInfoIn  inBuff{};
     CustomChannelInfoOut outBuff{};
@@ -171,7 +171,7 @@ static HcclResult CheckResSpecifications(const int32_t devLogicId, const uint8_t
             __func__, devLogicId, dieId, "GET_BASIC_INFO", ret);
         return ret;
     }
-    resSpecs = ParseOutBuffToResSpecInfo(ccuVersion, serveMode, outBuff);
+    resSpecs = ParseOutBuffToResSpecInfo(ccuVersion, outBuff);
     return HcclResult::HCCL_SUCCESS;
 }
 
@@ -282,7 +282,7 @@ HcclResult CcuResSpecifications::Init()
             continue;
         }
 
-        CHK_RET(CheckResSpecifications(devLogicId_, dieId, ccuVersion_, serveMode_, resSpecs_[dieId]));
+        CHK_RET(CheckResSpecifications(devLogicId_, dieId, ccuVersion_, resSpecs_[dieId]));
     }
 
     initFlag_ = true;
@@ -366,12 +366,14 @@ HcclResult CcuResSpecifications::GetXnBaseAddr(const uint8_t dieId, uint64_t &xn
         ccuXnOffset = ccum_offset + instrRevserveSize;
     } else {
         HCCL_ERROR("[CcuResSpecifications][%s]current version[%s] not support", __func__, ccuVersion_.Describe().c_str());
-        return HCCL_E_INTERNAL;
+        return HcclResult::HCCL_E_INTERNAL;
     }
+
     if (ccuResAddr > UINT64_MAX - ccuXnOffset) {
         HCCL_ERROR("[CcuResSpecifications][%s] failed, CCU resource base address[%llu] is "
-            "greater then expected, ccu xn offset[%llu], their sum will exceeds the range "
+            "greater than expected, ccu xn offset[%llu], their sum will exceed the range "
             "of uint64_t.", __func__, ccuResAddr, ccuXnOffset);
+        return HcclResult::HCCL_E_INTERNAL;
     }
 
     xnBaseAddr = ccuResAddr + ccuXnOffset;
@@ -403,12 +405,14 @@ HcclResult CcuResSpecifications::GetCkeBaseAddr(const uint8_t dieId, uint64_t &c
         ccuCkeOffset = ccum_offset + instrRevserveSize + xnReserveSizeV2;
     } else {
         HCCL_ERROR("[CcuResSpecifications][%s]current version[%s] not support", __func__, ccuVersion_.Describe().c_str());
-        return HCCL_E_INTERNAL;
+        return HcclResult::HCCL_E_INTERNAL;
     }
+
     if (ccuResAddr > UINT64_MAX - ccuCkeOffset) {
         HCCL_ERROR("[CcuResSpecifications][%s] failed, CCU resource base address[%llu] is "
-            "greater then expected, ccu xn offset[%llu], their sum will exceeds the range "
+            "greater than expected, ccu xn offset[%llu], their sum will exceed the range "
             "of uint64_t.", __func__, ccuResAddr, ccuCkeOffset);
+        return HcclResult::HCCL_E_INTERNAL;
     }
     ckeBaseAddr = ccuResAddr + ccuCkeOffset;
     HCCL_DEBUG("[CcuResSpecifications][%s] devLogicId[%d], dieId[%u], ckeBaseAddr[0x%llx]", __func__, devLogicId_, dieId,

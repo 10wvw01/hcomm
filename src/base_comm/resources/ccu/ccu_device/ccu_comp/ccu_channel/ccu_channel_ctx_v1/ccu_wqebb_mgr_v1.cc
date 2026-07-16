@@ -71,9 +71,9 @@ HcclResult CcuWqeBBMgrV1::Alloc(const WqeBBReq& wqeBBReq, ResInfo &wqeBBInfo)
     std::vector<ResInfo> resInfo;
     auto ret = idAllocator_->Alloc(wqeBBReqSize, true, resInfo, "ResType::WqeBB"); // wqebb资源要求连续
     if (ret == HcclResult::HCCL_E_UNAVAIL) { 
-        HCCL_WARNING("[CcuWqeBBMgr][%s] failed, left resources are enough, " 
-            "wqeBBReq.sqSize[%u], wqeBBSize[%u]",
-            __func__, wqeBBReq.sqSize, wqeBBReqSize); 
+        HCCL_WARNING("[CcuWqeBBMgrV1][%s] failed, left resources are not enough, " 
+            "wqeBBReq.sqSize[%u], wqeBBSize[%u]", __func__,
+            wqeBBReq.sqSize, wqeBBReqSize); 
         return ret; 
     } 
     CHK_RET(ret);

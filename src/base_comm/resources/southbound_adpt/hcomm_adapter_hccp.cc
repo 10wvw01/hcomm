@@ -190,7 +190,7 @@ HcclResult HccpUbCreateJetty(const CtxHandle ctxHandle, const HrtRaUbCreateJetty
     attr.ub.jfsFlag.bs.errorSuspend = 1;
 
     if (in.jettyMode == HrtJettyMode::CCU_TA_CACHE) {
-        attr.ub.tokenValue                   = in.tokenValue;
+        attr.ub.tokenValue                = in.tokenValue;
         attr.ub.taCacheMode.lockFlag      = true;
         attr.ub.taCacheMode.sqeBufIdx     = in.sqeBufIndex;
     } else {
@@ -200,8 +200,8 @@ HcclResult HccpUbCreateJetty(const CtxHandle ctxHandle, const HrtRaUbCreateJetty
     if (in.jettyMode == HrtJettyMode::HOST_OFFLOAD) {
         attr.ub.extMode.piType = 1;
     } else if (in.jettyMode == HrtJettyMode::CCU_CCUM_CACHE) {
-        attr.ub.tokenValue                   = in.tokenValue;
-        attr.ub.extMode.cstmFlag.bs.sqCstm = 1;
+        attr.ub.tokenValue                  = in.tokenValue;
+        attr.ub.extMode.cstmFlag.bs.sqCstm  = 1;
         attr.ub.extMode.sq.buffSize         = in.sqBufSize;
         attr.ub.extMode.sq.buffVa           = in.sqBufVa;
     } else if (in.jettyMode == HrtJettyMode::DEV_USED) {

@@ -207,10 +207,10 @@ static HcclResult ConfigChannelCtxDataV2(int32_t devLogicId, const uint32_t devP
     auto ret = HccpRaTlvCcuCustomChannel(devLogicId,
         static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
     if (ret != 0) {
-        HCCL_ERROR("[CcuChannelCtxMgr][%s] failed to call ccu driver, "
-            "devLogicId[%d] devPhyId[%u]  op[%s].", __func__,
-            devLogicId, devPhyId, "SET_CHANNEL");
-        return HcclResult::HCCL_E_NETWORK;
+        HCCL_ERROR("[CcuChannelCtxMgrV2][%s] failed to call ccu driver, "
+            "devLogicId[%d] devPhyId[%u] dieId[%d] op[%s] ret[%d].", __func__,
+            devLogicId, devPhyId, dieId, "SET_CHANNEL", ret);
+        return ret;
     }
     return HcclResult::HCCL_SUCCESS;
 }

@@ -181,8 +181,11 @@ HcclResult CcuJettyCtxMgr::TryAllocWqeBBResource(uint32_t sqSize,
             "devLogicId[%d] dieId[%u].", devLogicId_, dieId_);
         return HcclResult::HCCL_E_INTERNAL;
     }
+
     for (uint32_t i = 0; i < jettyNum; i++) {
         ResInfo wqeBBInfo(0, 0);
+        // a5/a6 wqebb分配策略不同，保留根据jettyCtxId决策wqebb分配的能力
+        // 当前a5仅使用sqSize，a6 每个jetty ctx平均占用32个wqebb
         const WqeBBReq wqeBBReq{sqSize, jettyCtxStartId};
         HcclResult ret = wqeBBMgr_->Alloc(wqeBBReq, wqeBBInfo);
         if (ret == HcclResult::HCCL_E_UNAVAIL) {

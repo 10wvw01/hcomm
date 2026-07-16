@@ -47,7 +47,7 @@ static HcclResult ConfigPfeTable(const int32_t devLogicId, const uint32_t devPhy
 {
     if (UNLIKELY(feId > UINT32_MAX - static_cast<uint32_t>(dieId) * pfeReservedNum)) {
         HCCL_ERROR("[CcuPfeMgr][%s] failed, feId[%u] is greater than expected, "
-            "pfeReservedNum[%u], will exceeds the range of uint32_t, devLogicId[%d] devPhyId[%u], "
+            "pfeReservedNum[%u], will exceed the range of uint32_t, devLogicId[%d] devPhyId[%u], "
             "dieId[%u].", __func__, feId, pfeReservedNum, devLogicId, devPhyId, dieId);
         return HcclResult::HCCL_E_INTERNAL;
     }

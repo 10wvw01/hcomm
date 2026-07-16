@@ -38,8 +38,6 @@ constexpr uint32_t LOOP_CHANNEL_USE_SQSIZE_V2 = 32;
 
 // 环回获取TP信息超时等待10s
 constexpr uint32_t LOOP_CHANNEL_WAIT_TIMEOUT_MS = 10000;
-// 环回获取TP信息间隔100us
-constexpr u32 ONE_HUNDRED_MICROSEC_OF_USLEEP = 100;
 
 // 环境是ARM+X86时，配置 die0 的 MS 交织粒度为 1<<7 = 128
 constexpr uint32_t MSID_CONFIG_ARMX86_MAINBOARD = 7;
@@ -1092,7 +1090,14 @@ HcclResult CcuComponent::AllocWishCntXn(const uint8_t dieId, const std::string &
             HCCL_ERROR("[CcuComponent][%s] failed, num[%u], resGroupTag[%s], devLogicId[%d], dieId[%u].",
                 __func__, (WISH_COUNT_XN_NUM + TOTAL_COUNT_XN_NUM), resGroupTag.c_str(), devLogicId_, dieId), ret);
         // 配置cntXn
-        CHK_RET(ConfirmCntXns(dieId, resGroupTag, countXnInfo));
+        ret = ConfirmCntXns(dieId, resGroupTag, countXnInfo);
+        if (ret != HcclResult::HCCL_SUCCESS) {
+            HCCL_ERROR("[CcuComponent][%s] failed[%d] to confirm cnt xns, "
+                "try to release new allocated cnt xns, dieId[%u] resGroupTag[%s].",
+                __func__, ret, dieId, resGroupTag.c_str());
+            CHK_RET(resAllocators_[dieId]->ReleaseCountXn(countXnInfo.startId, countXnInfo.num));
+            return ret;
+        }
     }
     auto &xnBlock = cntXnBlocks_[dieId][resGroupTag];
     HCCL_INFO("resGroupTag[%s]stack size[%u]", resGroupTag.c_str(), xnBlock.wishCntXns.size());

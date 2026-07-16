@@ -309,10 +309,10 @@ public:
 
     static HcclResult GetMissionKey(const int32_t deviceLogicId, const uint8_t dieId, uint32_t &missionKey);
     static HcclResult GetInstructionNum(const int32_t deviceLogicId, const uint8_t dieId, uint32_t &instrNum);
-    static HcclResult GetXnBaseAddr(const uint32_t devLogicId, const uint8_t dieId, uint64_t &xnBaseAddr);
-    static HcclResult GetCkeBaseAddr(const uint32_t devLogicId, const uint8_t dieId, uint64_t &ckeBaseAddr);
-    static HcclResult GetXnOffsetCcumAddrById(const uint8_t devLogicId, const uint8_t dieId, uint16_t id, uint64_t& xnAddr);
-    static HcclResult GetCkeOffsetCcumAddrById(const uint8_t devLogicId, const uint8_t dieId, uint16_t id, uint64_t& ckeAddr);
+    static HcclResult GetXnBaseAddr(const int32_t devLogicId, const uint8_t dieId, uint64_t &xnBaseAddr);
+    static HcclResult GetCkeBaseAddr(const int32_t devLogicId, const uint8_t dieId, uint64_t &ckeBaseAddr);
+    static HcclResult GetXnOffsetCcumAddrById(const int32_t devLogicId, const uint8_t dieId, uint16_t id, uint64_t& xnAddr);
+    static HcclResult GetCkeOffsetCcumAddrById(const int32_t devLogicId, const uint8_t dieId, uint16_t id, uint64_t& ckeAddr);
 };
 
 HcclResult CheckDieValid(const char *funcName, const int32_t devLogicId, const uint8_t dieId,

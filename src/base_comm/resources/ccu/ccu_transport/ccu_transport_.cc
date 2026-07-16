@@ -85,7 +85,6 @@ CcuTransport::CcuTransport(Hccl::Socket *socket, std::unique_ptr<CcuConnection> 
     locBufferInfos_.push_back(locCclBufInfo);
 }
 
-const std::pair<uint32_t, uint32_t> INVALID_CNT_XN_PAIR = {0, 0};
 CcuTransport::CcuTransport(Hccl::Socket *socket, std::unique_ptr<CcuConnection> &&connection,
     const std::vector<CclBufferInfo> &bufferInfos)
     : socket_(socket), ccuConnection_(std::move(connection)), locBufferInfos_(bufferInfos)
@@ -484,7 +483,7 @@ HcclResult CcuTransport::TransCntXnResUnpackProc(Hccl::BinaryStream &binaryStrea
         std::string resGroupTag;
         uint32_t wishCntXn = 0;
         binaryStream >> resGroupTag >> wishCntXn;
-        HCCL_INFO("Recv resGroupTag[%s], wishCntXn[%u], locRes_.cntXns size[%u]", resGroupTag.c_str(),
+        HCCL_INFO("Recv resGroupTag[%s], wishCntXn[%u], locRes_.cntXns size[%zu]", resGroupTag.c_str(),
             wishCntXn, locRes_.cntXns.size());
         if (locRes_.cntXns.find(resGroupTag) == locRes_.cntXns.end()) {
             HCCL_ERROR("Recv resGroupTag[%s] not in locRes.", resGroupTag.c_str());
@@ -495,7 +494,7 @@ HcclResult CcuTransport::TransCntXnResUnpackProc(Hccl::BinaryStream &binaryStrea
             rmtRes_.cntXns.insert(std::make_pair(resGroupTag, wishCntXn));
         } else if (iter->second != wishCntXn) {
             HCCL_ERROR("Recv resGroupTag[%s], current rmt cnt xn[%u] is not equal to recv cnt xn[%u].",
-                resGroupTag, iter->second, wishCntXn);
+                resGroupTag.c_str(), iter->second, wishCntXn);
             return HcclResult::HCCL_E_INTERNAL;
         }
     }
@@ -663,7 +662,7 @@ HcclResult CcuTransport::GetRmtWishCntXnAddr(const std::string &resGroupTag, uin
 {
     auto iter = rmtRes_.cntXns.find(resGroupTag);
     if (iter == rmtRes_.cntXns.end()) {
-        HCCL_ERROR("[CcuComponent][%s] failed, resGroupTag[%s] is not found.", __func__, resGroupTag.c_str());
+        HCCL_ERROR("[CcuTransport][%s] failed, resGroupTag[%s] is not found.", __func__, resGroupTag.c_str());
         return HCCL_E_NOT_FOUND;
     }
 
@@ -692,11 +691,11 @@ HcclResult CcuTransport::GetCkeNum(uint32_t &ckeNum) const
     ckeNum = locRes_.ckes.size();
     return HcclResult::HCCL_SUCCESS;
 }
- 
+
 HcclResult CcuTransport::GetRmtSignalAddrByIndex(uint32_t index, uint64_t &rmtCkeAddr) const
 {
     uint32_t rmtCkeId{0};
-    uint64_t ckeOffsetCcumAddr;
+    uint64_t ckeOffsetCcumAddr{0};
     CHK_RET(GetRmtCkeByIndex(index, rmtCkeId));
     CHK_PRT_RET(CcuDevMgrImp::GetCkeOffsetCcumAddrById(devLogicId_, dieId_, rmtCkeId, ckeOffsetCcumAddr),
         HCCL_ERROR("[CcuTransport][%s]Failed to get cke offset address. devLogicId = %d, dieId = %u.",
@@ -733,14 +732,14 @@ HcclResult CcuTransport::GetRmtVarAddrByXnId(const uint32_t rmtXnId, uint64_t &r
         __func__, rmtResourceAddr, rmtXnId, xnOffsetCcumAddr);
     if (rmtResourceAddr > UINT64_MAX - xnOffsetCcumAddr) {
         HCCL_ERROR("[CcuTransport][%s] failed, CCU resource base address[%llu] is "
-            "greater then expected, ccu xn offset[%llu], their sum will exceeds the range "
+            "greater than expected, ccu xn offset[%llu], their sum will exceed the range "
             "of uint64_t.", __func__, rmtResourceAddr, xnOffsetCcumAddr);
         return HCCL_E_INTERNAL;
     }
     rmtXnAddr = rmtResourceAddr + xnOffsetCcumAddr;
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult CcuTransport::GetRmtCcuBufferTokenInfo(uint32_t &rmtTokenId, uint32_t &rmtTokenValue) const
 {
     rmtTokenId = ccuConnection_->GetRmtCcuBufTokenId();

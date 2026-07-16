@@ -272,7 +272,7 @@ HcclResult CcuResAllocator::AllocCountXn(const uint32_t num, ResInfo &resInfo)
             __func__, resType.Describe().c_str());
         return HcclResult::HCCL_E_PARA;
     }
- 
+
     std::vector<ResInfo> resInfos;
     auto ret = resTypeIter->second->Alloc(num, true, resInfos);
     if (ret == HcclResult::HCCL_E_UNAVAIL) {

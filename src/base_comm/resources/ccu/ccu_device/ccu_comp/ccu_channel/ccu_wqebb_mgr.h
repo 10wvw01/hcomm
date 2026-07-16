@@ -11,10 +11,7 @@
 #ifndef CCU_WQEBB_MGR_H
 #define CCU_WQEBB_MGR_H
 
-#include <memory>
-
 #include "ccu_dev_mgr_imp.h"
-#include "ccu_res_allocator.h"
 
 namespace hcomm {
 

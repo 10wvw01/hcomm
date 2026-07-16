@@ -212,7 +212,7 @@ TEST_F(CcuChannelCtxMgrV2Test, Ut_Config_When_ChannelIdOutOfRange_Expect_ReturnH
     ASSERT_EQ(mgr.Init(), HcclResult::HCCL_SUCCESS);
 
     ChannelCfg cfg{};
-    cfg.channelId = 200;
+    cfg.channelId = 1028;
     EXPECT_EQ(mgr.Config(cfg), HcclResult::HCCL_E_PARA);
 }
 
@@ -221,5 +221,5 @@ TEST_F(CcuChannelCtxMgrV2Test, Ut_Release_When_ChannelIdOutOfRange_Expect_Return
     CcuChannelCtxMgrV2 mgr(0, 0, 0);
     ASSERT_EQ(mgr.Init(), HcclResult::HCCL_SUCCESS);
 
-    EXPECT_EQ(mgr.Release(200), HcclResult::HCCL_E_PARA);
+    EXPECT_EQ(mgr.Release(1028), HcclResult::HCCL_E_PARA);
 }

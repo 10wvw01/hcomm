@@ -331,7 +331,7 @@ TEST_F(CcuResSpecificationsTest, Ut_GetChannelJettyMap_When_Normal_Expect_Return
     EXPECT_EQ(map.jettyNum, 1U);
 }
 
-TEST_F(CcuResSpecificationsTest, Ut_Deenit_When_Normal_Expect_ReturnSuccess)
+TEST_F(CcuResSpecificationsTest, Ut_Deinit_When_Normal_Expect_ReturnSuccess)
 {
     EXPECT_EQ(CcuResSpecifications::GetInstance(fakeDevLogicId).Deinit(), HcclResult::HCCL_SUCCESS);
     EXPECT_FALSE(CcuResSpecifications::GetInstance(fakeDevLogicId).initFlag_);
