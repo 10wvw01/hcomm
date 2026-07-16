@@ -869,6 +869,9 @@ void RsSocketCopyConnInfo(struct RsConnInfo *connTmp, struct RsConnInfo *conn)
 
 void RsParseClientWlistEnable(struct RsConnInfo *conn, bool *clientWListEnable)
 {
+    if (conn == NULL || clientWListEnable == NULL) {
+        return;
+    }
     char *tagTemp = conn->tag + SOCK_CONN_TAG_SIZE;
     char *sep = NULL;
 

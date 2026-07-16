@@ -200,7 +200,7 @@ STATIC int RsServerValidAsync(unsigned int chipId, struct RsConnCb *connCb, stru
     ret = RsFindWhiteList(connCb, &conn->serverIp, &whiteListTmp);
     if (ret) {
         ret = RsServerSendWlistCheckResult(conn, 1, clientWListEnable);
-        CHK_PRT_RETURN(ret != 0, hccp_err("rs server send wlist check invalid result failed, connfd[%d], ret[%d]",
+        CHK_PRT_RETURN(ret, hccp_err("rs server send wlist check invalid result failed, connfd[%d], ret[%d]",
             conn->connfd, ret), -1);
         hccp_info("white list can not be found, connfd[%d], serverIp[%s], ret[%d]", conn->connfd,
             conn->serverIp.readAddr, ret);
@@ -213,7 +213,7 @@ STATIC int RsServerValidAsync(unsigned int chipId, struct RsConnCb *connCb, stru
     RS_PTHREAD_MUTEX_ULOCK(&connCb->connMutex);
     if (ret) {
         ret = RsServerSendWlistCheckResult(conn, 1, clientWListEnable);
-        CHK_PRT_RETURN(ret != 0, hccp_err("rs server send wlist check invalid result failed, connfd[%d], ret[%d]",
+        CHK_PRT_RETURN(ret, hccp_err("rs server send wlist check invalid result failed, connfd[%d], ret[%d]",
             conn->connfd, ret), -1);
         hccp_info("white list node can not be found, connfd[%d], ret[%d]", conn->connfd, ret);
         return -1;
@@ -221,14 +221,14 @@ STATIC int RsServerValidAsync(unsigned int chipId, struct RsConnCb *connCb, stru
 
     if (whiteListNodeTmp->connLimit < 1) {
         ret = RsServerSendWlistCheckResult(conn, 1, clientWListEnable);
-        CHK_PRT_RETURN(ret != 0, hccp_err("rs_server_send_wlist_check_result failed, connfd[%d], connLimit[%u], ret[%d]",
+        CHK_PRT_RETURN(ret, hccp_err("rs_server_send_wlist_check_result failed, connfd[%d], connLimit[%u], ret[%d]",
             conn->connfd, whiteListNodeTmp->connLimit, ret), -1);
         hccp_info("white list node limit has less than 1, connfd[%d], ret[%d]", conn->connfd, ret);
         return -1;
     }
 
     ret = RsServerSendWlistCheckResult(conn, 0, clientWListEnable);
-    CHK_PRT_RETURN(ret != 0, hccp_err("rs server send wlist check valid result failed, connfd[%d], ret[%d]",
+    CHK_PRT_RETURN(ret, hccp_err("rs server send wlist check valid result failed, connfd[%d], ret[%d]",
         conn->connfd, ret), -1);
     conn->state = RS_CONN_STATE_VALID_SYNC;
     whiteListNodeTmp->connLimit--;

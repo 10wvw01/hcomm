@@ -2908,7 +2908,6 @@ void TcRsTcpRecvTagInHandle()
 
 void TcRsServerValidAsyncAbnormal()
 {
-    int ret;
     struct RsConnInfo conn = {0};
     struct RsConnCb connCb = {0};
 
@@ -2920,14 +2919,12 @@ void TcRsServerValidAsyncAbnormal()
     mocker(pthread_mutex_unlock, 1, 0);
     mocker(RsFindWhiteListNode, 1, -1);
     mocker(RsServerSendWlistCheckResult, 1, 0);
-    ret = RsServerValidAsync(0, &connCb, &conn);
-    EXPECT_INT_EQ(-1, ret);
+    EXPECT_INT_EQ(-1, RsServerValidAsync(0, &connCb, &conn));
     mocker_clean();
 }
 
 void TcRsServerValidAsyncAbnormal01()
 {
-    int ret;
     struct RsConnInfo conn = {0};
     struct RsConnCb connCb = {0};
 
@@ -2939,8 +2936,7 @@ void TcRsServerValidAsyncAbnormal01()
     mocker(pthread_mutex_unlock, 1, 0);
 	mocker_invoke((stub_fn_t)RsFindWhiteListNode, StubRsFindWhiteListNode, 1);
     mocker(RsServerSendWlistCheckResult, 1, -1);
-    ret = RsServerValidAsync(0, &connCb, &conn);
-    EXPECT_INT_EQ(-1, ret);
+    EXPECT_INT_EQ(-1, RsServerValidAsync(0, &connCb, &conn));
     mocker_clean();
 }
 
@@ -2989,7 +2985,6 @@ void TcRsParseClientWlistEnable()
 
 void TcRsServerValidAsyncServerDisabledResend()
 {
-    int ret;
     struct RsConnInfo conn = {0};
     struct RsConnCb connCb = {0};
 
@@ -2998,14 +2993,12 @@ void TcRsServerValidAsyncServerDisabledResend()
     mocker_clean();
     mocker(RsServerValidAsyncInit, 1, 0);
     mocker(RsServerSendWlistCheckResult, 1, 0);
-    ret = RsServerValidAsync(0, &connCb, &conn);
-    EXPECT_INT_EQ(0, ret);
+    EXPECT_INT_EQ(0, RsServerValidAsync(0, &connCb, &conn));
     mocker_clean();
 }
 
 void TcRsServerValidAsyncBothDisabled()
 {
-    int ret;
     struct RsConnInfo conn = {0};
     struct RsConnCb connCb = {0};
 
@@ -3014,7 +3007,6 @@ void TcRsServerValidAsyncBothDisabled()
     mocker_clean();
     mocker(RsServerValidAsyncInit, 1, 0);
     mocker(RsServerSendWlistCheckResult, 1, 0);
-    ret = RsServerValidAsync(0, &connCb, &conn);
-    EXPECT_INT_EQ(0, ret);
+    EXPECT_INT_EQ(0, RsServerValidAsync(0, &connCb, &conn));
     mocker_clean();
 }
