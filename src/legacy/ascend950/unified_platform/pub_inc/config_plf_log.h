@@ -11,7 +11,7 @@
 #define CONFIG_PLF_LOG_H
 
 #include "log.h"
-#include "framework/env_config/env_config.h"
+#include "env_config.h"
 
 namespace Hccl {
 constexpr u64 PLF_ALG     = 0x1ULL << 0;   // bit 0 — 预留
