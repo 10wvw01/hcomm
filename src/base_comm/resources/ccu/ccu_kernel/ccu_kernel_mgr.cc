@@ -10,6 +10,7 @@
 
 #include "ccu_kernel_mgr.h"
 
+#include <string>
 #include "hccl_common.h"
 #include "exception_handler.h"
 #include "adapter_rts.h"
@@ -340,6 +341,17 @@ static HcclResult ResetRepResourceToResRepository(CcuRepResource &totalRepRes,
 {
     // 遍历translatorRepRes, 将每个rep的虚拟资源翻译到实际物理资源上
     for (u32 i = 0; i < CCU_MAX_IODIE_NUM; i++) {
+        {
+            std::string ckeStr;
+            for (size_t k = 0; k < totalResRepository.cke[i].size(); k++) {
+                ckeStr += "(" + std::to_string(totalResRepository.cke[i][k].startId) + "," +
+                          std::to_string(totalResRepository.cke[i][k].num) + ")";
+            }
+            HCCL_INFO("[CKE_DBG-repo] dieId[%u] cke pool blocks=%zu detail(startId,num)=[%s] | "
+                      "completedEvent.size[%zu] localNotify.size[%zu]",
+                i, totalResRepository.cke[i].size(), ckeStr.c_str(),
+                totalRepRes.completedEvent[i].size(), totalRepRes.localNotify[i].size());
+        }
         CHK_RET(ResetRepResourceTemplate(totalRepRes.ccubufs[i], totalResRepository.ms[i]));
         CHK_RET(ResetRepResourceTemplate(totalRepRes.blockCcubufs[i], totalResRepository.blockMs[i]));
         CHK_RET(ResetRepResourceTemplate(totalRepRes.executor[i], totalResRepository.loopEngine[i]));
