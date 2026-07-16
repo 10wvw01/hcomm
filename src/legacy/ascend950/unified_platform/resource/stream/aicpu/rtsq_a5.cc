@@ -227,6 +227,11 @@ void RtsqA5::RefreshSqeHeaderTaskField(Rt91095StarsSqeHeader *sqeHeaderPtr)
 // 向芯片RTSQ VA中写入aicpu task cache SQE，并触发芯片执行
 void RtsqA5::LaunchNewTask(uint8_t *sqeArray, uint32_t sqeCount)
 {
+    // 当前有未处理完的SQE，直接下发。
+    if (pendingSqeCnt > 0) {
+        HCCL_INFO("RtsqA5::%s: pendingSqeCnt[%u] is not 0, call LaunchTask", __func__, pendingSqeCnt);
+        LaunchTask();
+    }
     pendingSqeCnt = sqeCount;
     // 确保 rtsq 有足够空间放pending SQE
     MakeSureAvailableSpace();

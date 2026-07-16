@@ -24,6 +24,8 @@
 #include "coll_comm_aicpu_destroy_func.h"
 #include "aicpu_indop_env.h"
 #include "aicpu_task_cache_manager.h"
+#include "stream_lite.h"
+#include "rtsq_a5.h"
 
 constexpr u32 NOTIFY_SIZE_EIGHT = 8;
 
@@ -179,13 +181,18 @@ HcclResult CollCommAicpu::RegisterThreadAddDfxTaskInfo(ThreadHandle thread)
 
 HcclResult CollCommAicpu::RegisterThreadCacheCallback(ThreadHandle thread)
 {
-    int32_t ret = HcommThreadRegisterCacheCallback(thread);
-    if (ret != 0) {
-        HCCL_ERROR("[CollCommAicpu][RegisterThreadCacheCallback] HcommThreadRegisterCacheCallback failed, ret[%d]",
-            ret);
-        return HCCL_E_PTR;
-    }
- 	return HCCL_SUCCESS;
+    HCCL_INFO("[CollCommAicpu][RegisterThreadCacheCallback] register cache callback for thread[0x%016llx]", thread);
+    AicpuTsThread *threadPtr = reinterpret_cast<AicpuTsThread *>(thread);
+    CHK_PTR_NULL(threadPtr);
+    auto *const streamLitePtr = static_cast<Hccl::StreamLite *>(threadPtr->GetStreamLitePtr());
+    CHK_PTR_NULL(streamLitePtr);
+    Hccl::RtsqA5 *rtsqA5 = static_cast<Hccl::RtsqA5 *>(streamLitePtr->GetRtsq());
+    CHK_PTR_NULL(rtsqA5);
+    CHK_RET(rtsqA5->SetAicpuTsThreadPtr(threadPtr));
+    CHK_RET(rtsqA5->SetNeedCacheTaskCallback(hcomm::AicpuTaskCacheManager::NeedCacheTask));
+    CHK_RET(rtsqA5->SetAddSqeArrayCallback(hcomm::AicpuTaskCacheManager::AddSqeArray));
+    HCCL_INFO("[CollCommAicpu][RegisterThreadCacheCallback] register cache callback for thread[0x%016llx] success", thread);
+    return HCCL_SUCCESS;
 }
 
 HcclResult CollCommAicpu::AllocChannelResource(HcclChannelUrmaRes *commParam)
