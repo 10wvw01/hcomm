@@ -35,6 +35,7 @@ static uint32_t g_KernelLaunchTimeout = UINT16_MAX;
 static HcclResult LaunchNotifyWaitToThread(
     HcclComm comm, aclrtStream unfoldStream, ThreadHandle srcThread, uint32_t dstNotifyIdx)
 {
+    uint64_t beginTime = HcommGetProfilingSysCycleTime();
     aclrtFuncHandle funcHandle;
     aclrtArgsHandle argsHandle;
     std::string kernelName = "RunAicpuNotifyWait";
@@ -53,6 +54,7 @@ static HcclResult LaunchNotifyWaitToThread(
 
     // 3. 准备参数并 append
     ThreadNotifyWaitParam param;
+    CHK_RET(HcclGetCommName(comm, param.commName));
     param.thread = srcThread;
     param.notifyIdx = dstNotifyIdx;
     aclrtParamHandle paraHandle;
@@ -79,6 +81,14 @@ static HcclResult LaunchNotifyWaitToThread(
     ret = aclrtLaunchKernelWithConfig(funcHandle, numBlocks, unfoldStream, &cfg, argsHandle, nullptr);
     CHK_PRT_RET(ret != ACL_SUCCESS,HCCL_ERROR("[aclrtLaunchKernelWithConfig]errNo[0x%016llx] launch kernel failed, "
         "kernelName:%s", ret, kernelName.c_str()), HCCL_E_RUNTIME);
+    
+    std::string kernelNameCStr(kernelName);
+    HcclResult retOp = HcclReportAicpuKernel(comm, beginTime, kernelNameCStr.data()); // AicpuKernel report end
+    if (retOp != HCCL_SUCCESS) {
+        HCCL_ERROR("[LaunchNotifyWaitToThread] HcclReportAicpuKernel failed, beginTime %lu, kernelName %s, ret %d ",
+            beginTime, kernelNameCStr.c_str(), retOp);
+        return retOp;
+    }
 
     return HCCL_SUCCESS;
 }
@@ -150,31 +160,11 @@ static HcclResult LaunchP2pExec(HcclComm comm, aclrtStream unfoldStream, const H
     return HCCL_SUCCESS;
 }
 
-static HcclResult LaunchGroupP2pExec(HcclComm comm, aclrtStream unfoldStream, const HcclKernelFuncInfo *funcInfo,
-    const void *funcArgs, uint32_t argSize, ThreadHandle sendRecvThread,
-    const std::shared_ptr<Hccl::DfxOpInfo> &dfxOpInfo)
-{
-    hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);
-    CollComm *collComm = hcclComm->GetCollComm();
-    if (collComm != nullptr && dfxOpInfo != nullptr) {
-        HcclCommDfx *hcclCommDfx = collComm->GetHcclCommDfx();
-        if (hcclCommDfx != nullptr) {
-            Hccl::MirrorTaskManager *mirrorTaskMgr = hcclCommDfx->GetMirrorTaskManager();
-            if (mirrorTaskMgr != nullptr) {
-                mirrorTaskMgr->SetCurrDfxOpInfo(dfxOpInfo);
-            }
-        }
-    }
-    uint64_t beginTime = HcommGetProfilingSysCycleTime();
-    CHK_RET(LaunchP2pExec(comm, unfoldStream, funcInfo, funcArgs, argSize, sendRecvThread, true));
-    CHK_RET(HcclProfilingReportOp(comm, beginTime));
-    return HCCL_SUCCESS;
-}
-
 // 放到kernel launch的地方
 static HcclResult LaunchNotifyRecordToThread(
     HcclComm comm, aclrtStream unfoldStream, ThreadHandle srcThread, ThreadHandle dstThread, uint32_t dstNotifyIdx)
 {
+    uint64_t beginTime = HcommGetProfilingSysCycleTime();
     aclrtFuncHandle funcHandle;
     aclrtArgsHandle argsHandle;
     std::string kernelName = "RunAicpuNotifyRecord";
@@ -196,6 +186,7 @@ static HcclResult LaunchNotifyRecordToThread(
 
     // 3. 准备参数并 append
     ThreadNotifyRecordParam param;
+    CHK_RET(HcclGetCommName(comm, param.commName));
     param.thread = srcThread;
     param.dstThread = dstThread;
     param.dstNotifyIdx = dstNotifyIdx;
@@ -228,6 +219,14 @@ static HcclResult LaunchNotifyRecordToThread(
                    "kernelName:%s",
             ret, kernelName.c_str()),
         HCCL_E_RUNTIME);
+    
+    std::string kernelNameCStr(kernelName);
+    HcclResult retOp = HcclReportAicpuKernel(comm, beginTime, kernelNameCStr.data()); // AicpuKernel report end
+    if (retOp != HCCL_SUCCESS) {
+        HCCL_ERROR("[LaunchNotifyRecordToThread] HcclReportAicpuKernel failed, beginTime %lu, kernelName %s, ret %d ",
+            beginTime, kernelNameCStr.c_str(), retOp);
+        return retOp;
+    }
 
     return HCCL_SUCCESS;
 }
@@ -369,6 +368,8 @@ HcclResult groupLaunchA5()
         CHK_RET(HcclThreadExportToCommEngine(comm, NUM_ONE, &cpuTsThread, COMM_ENGINE_AICPU_TS, &exportedAicpuTsThread));
         CHK_RET(HcclThreadExportToCommEngine(comm, NUM_ONE, &aicpuSendThread, COMM_ENGINE_CPU_TS, &exportedCpuTsSendThread));
         CHK_RET(HcclThreadExportToCommEngine(comm, NUM_ONE, &aicpuRecvThread, COMM_ENGINE_CPU_TS, &exportedCpuTsRecvThread));
+
+        uint64_t beginTime = HcommGetProfilingSysCycleTime();
         CHK_RET(static_cast<HcclResult>(HcommThreadNotifyRecordOnThread(cpuTsThread, exportedCpuTsSendThread, NUM_ZERO)));
         CHK_RET(static_cast<HcclResult>(HcommThreadNotifyRecordOnThread(cpuTsThread, exportedCpuTsRecvThread, NUM_ZERO)));
 
@@ -379,15 +380,13 @@ HcclResult groupLaunchA5()
         // Send/Recv交替执行以避免死锁
         for (size_t sendIdx = 0, recvIdx = 0; sendIdx < sortedSendQue.size() || recvIdx < sortedRecvQue.size();) {
             if (sendIdx < sortedSendQue.size()) {
-                CHK_RET(LaunchGroupP2pExec(comm, sortedSendQue[sendIdx].stream, &sortedSendQue[sendIdx].funcInfo,
-                    sortedSendQue[sendIdx].args, sortedSendQue[sendIdx].argSize, aicpuSendThread,
-                    sortedSendQue[sendIdx].dfxOpInfo));
+                CHK_RET(LaunchP2pExec(comm, sortedSendQue[sendIdx].stream, &sortedSendQue[sendIdx].funcInfo,
+                    sortedSendQue[sendIdx].args, sortedSendQue[sendIdx].argSize, aicpuSendThread, true));
                 sendIdx++;
             }
             if (recvIdx < sortedRecvQue.size()) {
-                CHK_RET(LaunchGroupP2pExec(comm, sortedRecvQue[recvIdx].stream, &sortedRecvQue[recvIdx].funcInfo,
-                    sortedRecvQue[recvIdx].args, sortedRecvQue[recvIdx].argSize, aicpuRecvThread,
-                    sortedRecvQue[recvIdx].dfxOpInfo));
+                CHK_RET(LaunchP2pExec(comm, sortedRecvQue[recvIdx].stream, &sortedRecvQue[recvIdx].funcInfo,
+                    sortedRecvQue[recvIdx].args, sortedRecvQue[recvIdx].argSize, aicpuRecvThread, true));
                 recvIdx++;
             }
         }
@@ -398,6 +397,7 @@ HcclResult groupLaunchA5()
 
         CHK_RET(static_cast<HcclResult>(HcommThreadNotifyWaitOnThreadWithDefaultTimeout(cpuTsThread, NUM_ONE)));
         CHK_RET(static_cast<HcclResult>(HcommThreadNotifyWaitOnThreadWithDefaultTimeout(cpuTsThread, NUM_TWO)));
+        CHK_RET(HcclProfilingReportOp(comm, beginTime));
     }
 
     SetHcclP2pTaskNums(0);
