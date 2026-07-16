@@ -194,10 +194,6 @@ void RtsqA5::LaunchTask()
     // 确保 rtsq 有足够空间放pending SQE
     MakeSureAvailableSpace();
 
-    if (pendingSqeCnt == 0) {
-        return;
-    }
-
     bool needCacheTask = false;
     PreLaunchSqeForCache(needCacheTask);
     // localBuffer拷贝到 RTSQ
@@ -216,6 +212,12 @@ void RtsqA5::LaunchTask()
     HCCL_INFO("RtsqA5::%s: END, pendingSqeCnt[%u], sqHead_[%u] sqTail_[%u]", __func__, pendingSqeCnt, sqHead_, sqTail_);
     pendingSqeCnt = 0;
     (void)memset_s(locBuf, RTSQ_SQE_SIZE * PER_LAUNCH_SQE_CNT, 0, RTSQ_SQE_SIZE * PER_LAUNCH_SQE_CNT); // locBuffer清零
+}
+
+void RtsqA5::RefreshSqeHeaderTaskField(Rt91095StarsSqeHeader *sqeHeaderPtr)
+{
+    SetSqeHeaderTaskFields(sqeHeaderPtr, taskId_);
+    SetTaskIdBySqeId();
 }
 
 // 向芯片RTSQ VA中写入aicpu task cache SQE，并触发芯片执行

@@ -29,6 +29,8 @@
 #include "exception_handler.h"
 #include "task_info.h"
 #include "task_param.h"
+#include "rtsq_a5.h"
+#include "aicpu_task_cache_manager.h"
 
 using namespace hccl;
 thread_local LaunchContext g_threadLaunchCtx;
@@ -665,11 +667,11 @@ int32_t HcommThreadRegisterCacheCallback(ThreadHandle thread)
     CHK_PTR_NULL(threadPtr);
     auto *const streamLitePtr = static_cast<Hccl::StreamLite *>(threadPtr->GetStreamLitePtr());
     CHK_PTR_NULL(streamLitePtr);
-    RtsqA5 *rtsqA5 = static_cast<RtsqA5 *>(streamLitePtr->GetRtsq());
+    Hccl::RtsqA5 *rtsqA5 = static_cast<Hccl::RtsqA5 *>(streamLitePtr->GetRtsq());
     CHK_PTR_NULL(rtsqA5);
     CHK_RET(rtsqA5->SetAicpuTsThreadPtr(threadPtr));
-    CHK_RET(rtsqA5->SetNeedCacheTaskCallback(AicpuTaskCacheManager::NeedCacheTask));
-    CHK_RET(rtsqA5->SetAddSqeArrayCallback(AicpuTaskCacheManager::AddSqeArray));
+    CHK_RET(rtsqA5->SetNeedCacheTaskCallback(hcomm::AicpuTaskCacheManager::NeedCacheTask));
+    CHK_RET(rtsqA5->SetAddSqeArrayCallback(hcomm::AicpuTaskCacheManager::AddSqeArray));
     return HCCL_SUCCESS;
 }
 
