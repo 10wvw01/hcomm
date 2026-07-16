@@ -10,6 +10,7 @@
 
 #include "ccu_transport_.h"
 
+#include <string>
 #include "exception_handler.h"
 
 #include "../../../../../legacy/ascend950/unified_platform/resource/mem/user_remote_mem_getter.h"
@@ -580,6 +581,21 @@ HcclResult CcuTransport::GetRmtCkeByIndex(const uint32_t index, uint32_t &rmtCke
         HcclResult::HCCL_E_PARA);
 
     rmtCkeId = rmtRes_.ckes[index];
+    {
+        std::string ckesStr;
+        for (size_t i = 0; i < rmtRes_.ckes.size(); i++) {
+            ckesStr += std::to_string(rmtRes_.ckes[i]);
+            if (i + 1 < rmtRes_.ckes.size()) { ckesStr += ","; }
+        }
+        std::string xnsStr;
+        for (size_t i = 0; i < rmtRes_.xns.size(); i++) {
+            xnsStr += std::to_string(rmtRes_.xns[i]);
+            if (i + 1 < rmtRes_.xns.size()) { xnsStr += ","; }
+        }
+        HCCL_INFO("[CKE_DBG-rmtcke] GetRmtCkeByIndex index[%u] -> rmtCkeId[%u] | rmtRes_.ckes.size[%zu] "
+                  "ckes=[%s] | rmtRes_.xns.size[%zu] xns=[%s]",
+            index, rmtCkeId, rmtRes_.ckes.size(), ckesStr.c_str(), rmtRes_.xns.size(), xnsStr.c_str());
+    }
     return HcclResult::HCCL_SUCCESS;
 }
 
