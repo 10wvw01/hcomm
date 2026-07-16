@@ -1277,8 +1277,10 @@ void CommunicatorImpl::CheckRankGraphAddrs() const
     for (auto &rank : ranktableInfo->ranks) {
         if (rank.deviceId == devPhyId) {  // 获取本卡的ip地址
             HRaInfo info(HrtNetworkMode::HDC, rank.deviceId);
+            HcclUs for_stepStartut = TIME_NOW();
             std::vector<HrtDevEidInfo> localEidInfos =  HrtRaGetDevEidInfoList(info);
-
+            HCCL_RUN_INFO("[CommunicatorImpl::CheckRankGraphAddrs] HrtRaGetDevEidInfoList take time [%lld]us",
+ 	                 DURATION_US(TIME_NOW() - for_stepStartut));
             HCCL_RUN_INFO("[CommunicatorImpl::CheckRankGraphAddrs] localEidInfos size [%d]",
  	                 localEidInfos.size());
 
@@ -1289,7 +1291,7 @@ void CommunicatorImpl::CheckRankGraphAddrs() const
             break;
         }
     }
-    HCCL_RUN_INFO("[CommunicatorImpl::CheckRankGraphAddrs] HrtRaGetDevEidInfoList take time [%lld]us",
+    HCCL_RUN_INFO("[CommunicatorImpl::CheckRankGraphAddrs] for----HrtRaGetDevEidInfoList take time [%lld]us",
  	                 DURATION_US(TIME_NOW() - stepStartut));
 
     if (localEidSet.empty()) {
@@ -1298,7 +1300,7 @@ void CommunicatorImpl::CheckRankGraphAddrs() const
     stepStartut = TIME_NOW();
     const std::shared_ptr<NetInstance::Peer> &peer = rankGraph->GetPeer(myRank);
     const std::vector<std::shared_ptr<NetInstance::ConnInterface>> &interfaces = peer->GetIfaces();
-    
+
     HCCL_RUN_INFO("[CommunicatorImpl::CheckRankGraphAddrs] interfaces size [%d]",
  	                 interfaces.size());
 

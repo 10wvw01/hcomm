@@ -1896,20 +1896,28 @@ std::vector<HrtDevEidInfo> HrtRaGetDevEidInfoList(const HRaInfo &raInfo)
     info.phyId = raInfo.phyId;
 
     HCCL_INFO("[HrtRaGetDevEidInfoList] Input params: mode=%d, phyId=%u", info.mode, info.phyId);
+    HcclUs stepStartut = TIME_NOW();
+            
     s32 ret = RaGetDevEidInfoNum(info, &num);
     if (ret != 0) {
         string msg = StringFormat("call RaGetDevEidInfoNum failed, error code =%d.", ret);
         MACRO_THROW(NetworkApiException, msg);
     }
+    HCCL_RUN_INFO("[CommunicatorImpl::HrtRaGetDevEidInfoList] RaGetDevEidInfoNum take time [%lld]us",
+ 	                 DURATION_US(TIME_NOW() - stepStartut));
 
     struct HccpDevEidInfo infoList[num] = {};
+    stepStartut = TIME_NOW();
     ret = RaGetDevEidInfoList(info, infoList, &num);
     if (ret != 0) {
         string msg = StringFormat("call RaGetDevEidInfoList failed, error code =%d.", ret);
         MACRO_THROW(NetworkApiException, msg);
     }
-
+    HCCL_RUN_INFO("[CommunicatorImpl::HrtRaGetDevEidInfoList] RaGetDevEidInfoList take time [%lld]us",
+ 	                 DURATION_US(TIME_NOW() - stepStartut));
+                     
     hrtDevEidInfo.resize(num);
+    stepStartut = TIME_NOW();
     for (u32 i = 0; i < num; i++) {
         hrtDevEidInfo[i].name = (infoList[i].name);
         hrtDevEidInfo[i].ipAddress = HccpEidToIpAddress(infoList[i].eid);
@@ -1927,7 +1935,8 @@ std::vector<HrtDevEidInfo> HrtRaGetDevEidInfoList(const HRaInfo &raInfo)
                 hrtDevEidInfo[i].dieId, hrtDevEidInfo[i].chipId,
                 hrtDevEidInfo[i].funcId, hrtDevEidInfo[i].devFeature);
     }
-
+    HCCL_RUN_INFO("[CommunicatorImpl::HrtRaGetDevEidInfoList] HccpEidToIpAddress take time [%lld]us",
+ 	                 DURATION_US(TIME_NOW() - stepStartut));
     return hrtDevEidInfo;
 }
 
