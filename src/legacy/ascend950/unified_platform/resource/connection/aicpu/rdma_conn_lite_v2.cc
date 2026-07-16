@@ -120,6 +120,8 @@ void RdmaConnLiteV2::Write(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite 
     rdmaOps_->BuildDoorbell(dbAddr, dbValue);
 
     HCCL_INFO("[RdmaConnLiteV2::%s] end, dbAddr = %llu, dbValue = %llu, conn[%s]", __func__, dbAddr, dbValue, Describe().c_str());
+    HCCL_WARNING("[HCOMM_DBG_QP] Write end dbAddr=0x%llx dbValue=0x%llx QPN=%u SQ_DEPTH=%u WQE_SIZE=%u dmaMode=%d",
+        dbAddr, dbValue, sqContext.qpn, sqContext.depth, sqContext.wqeSize, dmaMode_);
 }
 
 void RdmaConnLiteV2::WriteWithNotify(
@@ -139,6 +141,8 @@ void RdmaConnLiteV2::WriteWithNotify(
     rdmaOps_->BuildDoorbell(dbAddr, dbValue);
 
     HCCL_INFO("[RdmaConnLiteV2::%s] end, dbAddr = %llu, dbValue = %llu, conn[%s]", __func__, dbAddr, dbValue, Describe().c_str());
+    HCCL_WARNING("[HCOMM_DBG_QP] WriteWithNotify end dbAddr=0x%llx dbValue=0x%llx QPN=%u SQ_DEPTH=%u WQE_SIZE=%u dmaMode=%d",
+        dbAddr, dbValue, sqContext.qpn, sqContext.depth, sqContext.wqeSize, dmaMode_);
 }
 
 void RdmaConnLiteV2::DoSliceWrite(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt)

@@ -184,7 +184,7 @@ void RoceTransportLiteImpl::ParseConnVec(std::vector<char> &data)
         connUniqueIdVec_.emplace_back(connUniqueId);
         std::unique_ptr<RdmaConnLiteV2> connLite;
         connLite = std::make_unique<RdmaConnLiteV2>(connUniqueId);
-        HCCL_INFO("[RoceTransportLiteImpl::%s] idx=%u, %s", __func__, idx, connLite->Describe().c_str());
+        HCCL_WARNING("[RoceTransportLiteImpl::%s] idx=%u, %s", __func__, idx, connLite->Describe().c_str());
         connVec_.emplace_back(std::move(connLite));
     }
 }
