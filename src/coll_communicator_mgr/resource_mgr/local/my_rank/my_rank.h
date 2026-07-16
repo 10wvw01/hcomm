@@ -147,7 +147,7 @@ private:
     CollCommConfigConsistency collCommConfigConsistency_;
     ExchangeInfoMgr exchangeInfoMgr_;
     std::shared_ptr<hcomm::CcuDrvHandle> ccuDrvHandle_{};
-    bool HcclIsOldVersion_{false};
+    bool hcclIsOldVersion_{false};
 };
 
 } // namespace hccl

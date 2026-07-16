@@ -25,6 +25,7 @@
 #include "comm_engine_utils.h"
 #include "hcom_common.h"
 #include "ccu_res.h"
+#include "acl/acl_rt.h"
 
 using namespace hcomm;
 
@@ -131,7 +132,7 @@ MyRank::~MyRank()
         ccuInsHandle_ = 0;
     }
 
-    if (!HcclIsOldVersion_ && ccuDrvHandle_) {
+    if (!hcclIsOldVersion_ && ccuDrvHandle_) {
         ccuDrvHandle_ = nullptr; // 先减少引用计数，再尝试关闭
         (void)CcuDeinitFeature(devLogicId_);
         // 尝试关闭CCU功能，最后一个调用时会关闭CCU驱动
@@ -294,7 +295,7 @@ HcclResult MyRank::TryInitCcuInstanceOld()
 
 HcclResult MyRank::TryInitCcuInstance()
 {
-    if (HcclIsOldVersion_) {
+    if (hcclIsOldVersion_) {
         return TryInitCcuInstanceOld();
     }
 
@@ -349,10 +350,26 @@ HcclResult MyRank::GetDevicePortInternal(uint32_t rank, uint32_t *devPort, Endpo
     return HCCL_SUCCESS;
 }
 
+inline HcclResult GetHcclVersion(int &hcclVersion)
+{
+    char hcclPkgName[] = "hccl";
+    aclError aclRet = aclsysGetVersionNum(hcclPkgName, &hcclVersion);
+    CHK_PRT_RET(aclRet != ACL_SUCCESS,
+        HCCL_ERROR("[GetHcclVersion] aclsysGetVersionNum failed, aclRet[%d].", aclRet), HCCL_E_INTERNAL);
+    return HCCL_SUCCESS;
+}
+
+constexpr int HCCL_OLD_VERSION_THRESHOLD = 90100000;
 HcclResult MyRank::Init(HcclMem cclBuffer, const uint32_t opExpansionMode, uint32_t rankNum)
 {
     // EXCEPTION_HANDLE_BEGIN
     CHK_RET(hrtGetDevice(&devLogicId_));
+
+    // 获取hccl版本
+    int hcclVersion = 0;
+    CHK_RET(GetHcclVersion(hcclVersion));
+    hcclIsOldVersion_ = hcclVersion < HCCL_OLD_VERSION_THRESHOLD;
+
     // ns recovery processor初始化
     EXCEPTION_CATCH(nsRecoveryProcessor_ = std::make_unique<NsRecoveryProcessor>(), return HCCL_E_PTR);
     
