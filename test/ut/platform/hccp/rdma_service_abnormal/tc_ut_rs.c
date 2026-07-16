@@ -218,7 +218,7 @@ extern int rs_ssl_init(struct rs_cb *rscb);
 extern int RsTcpRecvTagInHandle(struct RsListenInfo *listenInfo, int fd, struct RsConnInfo *connTmp, struct RsIpAddrInfo *remoteIp);
 extern void RsEpollEventTcpListenInHandle(struct rs_cb *rsCb, struct RsListenInfo *listenInfo, int fd, struct RsIpAddrInfo *remoteIp);
 extern void RsSslRecvTagInHandle(struct RsAcceptInfo *acceptInfo, struct RsConnInfo *connTmp);
-extern void RsServerValidAsync(unsigned int chipId, struct RsConnCb *connCb, struct RsConnInfo *conn);
+extern int RsServerValidAsync(unsigned int chipId, struct RsConnCb *connCb, struct RsConnInfo *conn);
 extern int RsNetApiInit(void);
 
 long unsigned int StubCalloc(long unsigned int num, long unsigned int size)
@@ -2910,7 +2910,9 @@ void TcRsServerValidAsyncAbnormal()
 {
     struct RsConnInfo conn = {0};
     struct RsConnCb connCb = {0};
+    int ret;
 
+    connCb.wlistEnable = WHITE_LIST_ENABLE;
     mocker_clean();
     mocker(RsFindWhiteList, 1, 0);
     mocker(RsServerValidAsyncInit, 1, 0);
@@ -2918,7 +2920,8 @@ void TcRsServerValidAsyncAbnormal()
     mocker(pthread_mutex_unlock, 1, 0);
     mocker(RsFindWhiteListNode, 1, -1);
     mocker(RsServerSendWlistCheckResult, 1, 0);
-    RsServerValidAsync(0, &connCb, &conn);
+    ret = RsServerValidAsync(0, &connCb, &conn);
+    EXPECT_INT_EQ(-1, ret);
     mocker_clean();
 }
 
@@ -2926,7 +2929,9 @@ void TcRsServerValidAsyncAbnormal01()
 {
     struct RsConnInfo conn = {0};
     struct RsConnCb connCb = {0};
+    int ret;
 
+    connCb.wlistEnable = WHITE_LIST_ENABLE;
     mocker_clean();
     mocker(RsServerValidAsyncInit, 1, 0);
     mocker(RsFindWhiteList, 1, 0);
@@ -2934,7 +2939,8 @@ void TcRsServerValidAsyncAbnormal01()
     mocker(pthread_mutex_unlock, 1, 0);
 	mocker_invoke((stub_fn_t)RsFindWhiteListNode, StubRsFindWhiteListNode, 1);
     mocker(RsServerSendWlistCheckResult, 1, -1);
-    RsServerValidAsync(0, &connCb, &conn);
+    ret = RsServerValidAsync(0, &connCb, &conn);
+    EXPECT_INT_EQ(-1, ret);
     mocker_clean();
 }
 
@@ -2979,4 +2985,36 @@ void TcRsParseClientWlistEnable()
 	clientWListEnable = false;
 	RsParseClientWlistEnable(&conn, &clientWListEnable);
 	EXPECT_INT_EQ(clientWListEnable, false);
+}
+
+void TcRsServerValidAsyncServerDisabledResend()
+{
+    struct RsConnInfo conn = {0};
+    struct RsConnCb connCb = {0};
+    int ret;
+
+    connCb.wlistEnable = WHITE_LIST_DISABLE;
+    (void)strcpy(conn.tag + SOCK_CONN_TAG_SIZE, "1_1");
+    mocker_clean();
+    mocker(RsServerValidAsyncInit, 1, 0);
+    mocker(RsServerSendWlistCheckResult, 1, 0);
+    ret = RsServerValidAsync(0, &connCb, &conn);
+    EXPECT_INT_EQ(0, ret);
+    mocker_clean();
+}
+
+void TcRsServerValidAsyncBothDisabled()
+{
+    struct RsConnInfo conn = {0};
+    struct RsConnCb connCb = {0};
+    int ret;
+
+    connCb.wlistEnable = WHITE_LIST_DISABLE;
+    (void)strcpy(conn.tag + SOCK_CONN_TAG_SIZE, "1_0");
+    mocker_clean();
+    mocker(RsServerValidAsyncInit, 1, 0);
+    mocker(RsServerSendWlistCheckResult, 1, 0);
+    ret = RsServerValidAsync(0, &connCb, &conn);
+    EXPECT_INT_EQ(0, ret);
+    mocker_clean();
 }

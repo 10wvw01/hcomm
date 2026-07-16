@@ -88,18 +88,19 @@ STATIC uint32_t RsSocketVnic2nodeid(uint32_t ipAddr)
 
 STATIC int RsServerSendWlistCheckResult(struct RsConnInfo *conn, bool flag, bool clientWListEnable)
 {
-    char invalid[] = "5a5a5";
-    char valid[] = "a5a5a";
+    char invalid[] = RS_WLIST_INVALID_FLAG;
+    char valid[] = RS_WLIST_VALID_FLAG;
     int ret;
 
     // client wlist is disabled: server skips sending wlist check result to avoid client state machine inconsistency
     if (!clientWListEnable) {
         hccp_run_info("skip sending wlist check result(%s), connfd[%d] serverIp[%s:%u] clientIp[%s]",
-            ((flag == 0) ? "valid" : "invalid"), conn->connfd, conn->serverIp.readAddr, conn->clientIp.readAddr);
+            ((flag == RS_WLIST_CHECK_RESULT_VALID) ? "valid" : "invalid"), conn->connfd, conn->serverIp.readAddr,
+            conn->port, conn->clientIp.readAddr);
         return 0;
     }
 
-    if (flag == 0) {
+    if (flag == RS_WLIST_CHECK_RESULT_VALID) {
         if ((gRsCb->sslEnable == RS_SSL_ENABLE) && (conn->ssl != NULL)) {
             ret = ssl_adp_write(conn->ssl, valid, sizeof(valid));
         } else {
@@ -178,7 +179,7 @@ STATIC int RsServerValidAsyncInit(unsigned int chipId, struct RsConnInfo *conn,
 
 STATIC int RsServerValidAsync(unsigned int chipId, struct RsConnCb *connCb, struct RsConnInfo *conn)
 {
-    bool clientWListEnable = (connCb->wlistEnable != 0);
+    bool clientWListEnable = (connCb->wlistEnable == WHITE_LIST_ENABLE);
     struct RsWhiteListInfo *whiteListNodeTmp = NULL;
     struct RsWhiteList *whiteListTmp = NULL;
     struct SocketWlistInfoT whiteListExpect;
@@ -189,8 +190,8 @@ STATIC int RsServerValidAsync(unsigned int chipId, struct RsConnCb *connCb, stru
 
     RsParseClientWlistEnable(conn, &clientWListEnable);
     // server wlistEnable is disabled: send wlist check result directly if clientWListEnable is enabled
-    if (connCb->wlistEnable == 0) {
-        ret = RsServerSendWlistCheckResult(conn, 0, clientWListEnable);
+    if (connCb->wlistEnable == WHITE_LIST_DISABLE) {
+        ret = RsServerSendWlistCheckResult(conn, RS_WLIST_CHECK_RESULT_VALID, clientWListEnable);
         CHK_PRT_RETURN(ret != 0, hccp_err("rs server send wlist check valid result failed, connfd[%d], ret[%d]",
             conn->connfd, ret), -1);
         return 0;
@@ -198,8 +199,8 @@ STATIC int RsServerValidAsync(unsigned int chipId, struct RsConnCb *connCb, stru
 
     ret = RsFindWhiteList(connCb, &conn->serverIp, &whiteListTmp);
     if (ret) {
-        ret = RsServerSendWlistCheckResult(conn, 1, clientWListEnable);
-        CHK_PRT_RETURN(ret, hccp_err("rs server send wlist check invalid result failed, connfd[%d], ret[%d]",
+        ret = RsServerSendWlistCheckResult(conn, RS_WLIST_CHECK_RESULT_INVALID, clientWListEnable);
+        CHK_PRT_RETURN(ret != 0, hccp_err("rs server send wlist check invalid result failed, connfd[%d], ret[%d]",
             conn->connfd, ret), -1);
         hccp_info("white list can not be found, connfd[%d], serverIp[%s], ret[%d]", conn->connfd,
             conn->serverIp.readAddr, ret);
@@ -211,24 +212,25 @@ STATIC int RsServerValidAsync(unsigned int chipId, struct RsConnCb *connCb, stru
         &whiteListNodeTmp);
     RS_PTHREAD_MUTEX_ULOCK(&connCb->connMutex);
     if (ret) {
-        ret = RsServerSendWlistCheckResult(conn, 1, clientWListEnable);
-        CHK_PRT_RETURN(ret, hccp_err("rs server send wlist check invalid result failed, connfd[%d], ret[%d]",
+        ret = RsServerSendWlistCheckResult(conn, RS_WLIST_CHECK_RESULT_INVALID, clientWListEnable);
+        CHK_PRT_RETURN(ret != 0, hccp_err("rs server send wlist check invalid result failed, connfd[%d], ret[%d]",
             conn->connfd, ret), -1);
         hccp_info("white list node can not be found, connfd[%d], ret[%d]", conn->connfd, ret);
         return -1;
     }
 
     if (whiteListNodeTmp->connLimit < 1) {
-        ret = RsServerSendWlistCheckResult(conn, 1, clientWListEnable);
-        CHK_PRT_RETURN(ret, hccp_err("rs_server_send_wlist_check_result failed, connfd[%d], connLimit[%u], ret[%d]",
+        ret = RsServerSendWlistCheckResult(conn, RS_WLIST_CHECK_RESULT_INVALID, clientWListEnable);
+        CHK_PRT_RETURN(ret != 0, hccp_err("rs_server_send_wlist_check_result failed, connfd[%d], connLimit[%u], ret[%d]",
             conn->connfd, whiteListNodeTmp->connLimit, ret), -1);
         hccp_info("white list node limit has less than 1, connfd[%d], ret[%d]", conn->connfd, ret);
         return -1;
     }
 
-    ret = RsServerSendWlistCheckResult(conn, 0, clientWListEnable);
-    CHK_PRT_RETURN(ret, hccp_err("rs server send wlist check valid result failed, connfd[%d], ret[%d]",
+    ret = RsServerSendWlistCheckResult(conn, RS_WLIST_CHECK_RESULT_VALID, clientWListEnable);
+    CHK_PRT_RETURN(ret != 0, hccp_err("rs server send wlist check valid result failed, connfd[%d], ret[%d]",
         conn->connfd, ret), -1);
+    conn->state = RS_CONN_STATE_VALID_SYNC;
     whiteListNodeTmp->connLimit--;
     return 0;
 }
@@ -242,8 +244,6 @@ int RsWhiteListCheckValid(unsigned int chipId, struct RsConnCb *connCb, struct R
         RS_CLOSE_RETRY_FOR_EINTR(ret, conn->connfd);
         hccp_info("rs_server_valid_async, white list doesn't exist, ret[%d]", ret);
         return -1;
-    } else {
-        conn->state = RS_CONN_STATE_VALID_SYNC;
     }
     return 0;
 }
@@ -961,12 +961,12 @@ STATIC void RsSocketClientValidSync(struct RsConnInfo *conn)
 
     do {
         ret = RsSocketRecv(conn->connfd, isvalid, RS_WLIST_VALID_FLAG_SIZE);
-        if (ret == RS_WLIST_VALID_FLAG_SIZE && (strncmp(isvalid, "a5a5a", strlen("a5a5a")) == 0)) {
+        if (ret == RS_WLIST_VALID_FLAG_SIZE && (strncmp(isvalid, RS_WLIST_VALID_FLAG, strlen(RS_WLIST_VALID_FLAG)) == 0)) {
             hccp_info("[client]client is valid, ret:%d, clientIp:%s serverIp:%s serverPort:%u",
                 ret, conn->clientIp.readAddr, conn->serverIp.readAddr, conn->port);
             conn->state = RS_CONN_STATE_VALID_SYNC;
             return;
-        } else if (ret == RS_WLIST_VALID_FLAG_SIZE && (strncmp(isvalid, "5a5a5", strlen("5a5a5")) == 0)) {
+        } else if (ret == RS_WLIST_VALID_FLAG_SIZE && (strncmp(isvalid, RS_WLIST_INVALID_FLAG, strlen(RS_WLIST_INVALID_FLAG)) == 0)) {
             hccp_info("[client]client is invalid, errNo:%d, clientIp:%s serverIp:%s serverPort:%u",
                 errno, conn->clientIp.readAddr, conn->serverIp.readAddr, conn->port);
             goto out;

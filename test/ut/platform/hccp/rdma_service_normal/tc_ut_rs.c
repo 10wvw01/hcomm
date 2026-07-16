@@ -2126,7 +2126,7 @@ void TcRsSocketOps()
 	cfg.hccpMode = NETWORK_OFFLINE;
 	mocker((stub_fn_t)system, 10, 0);
 	mocker((stub_fn_t)access, 10, 0);
-	mocker_invoke((stub_fn_t)halGetDeviceInfo, stub_halGetDeviceInfo, 10);
+	mocker_invoke((stub_fn_t)halGetDeviceInfo, stub_halGetDeviceInfo, 20);
 	ret = RsInit(&cfg);
 	EXPECT_INT_EQ(ret, 0);
 

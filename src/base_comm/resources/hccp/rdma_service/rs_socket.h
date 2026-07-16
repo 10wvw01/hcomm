@@ -13,12 +13,9 @@
 #include "rs_drv_socket.h"
 
 #define RS_MAX_VNIC_NUM 16
-#define RS_VNIC_MAX 128
-#define RS_VNIC_FLAG 1
 #define RS_MAX_SOCKET_NUM 16
 #define RS_MAX_WLIST_NUM 16
 #define RS_SOCK_LISTEN_PARALLEL_NUM 16384
-#define RS_WLIST_VALID_FLAG_SIZE   6
 #define RS_CLOSE_TIMEOUT    5
 
 #define RS_SOCKET_PARA_CHECK(num, conn) do { \
