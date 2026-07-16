@@ -89,7 +89,6 @@ TEST_F(MyRankTest, Ut_When_QueryListenPort_Listen_Port_Expect_SUCCESS)
     uint32_t devPort = 60001;
     MOCKER_CPP(&Hccl::IRankGraph::GetDevicePort).stubs().with(mockcpp::any(), outBoundP(&devPort)).will(returnValue(HCCL_SUCCESS));
 
-
     EndpointDesc localEp;
     CreateEndpointDesc(localEp, COMM_PROTOCOL_ROCE, "1.0.0.0");
     EndpointDesc rmtEp;
@@ -115,7 +114,6 @@ TEST_F(MyRankTest, Ut_When_QueryListenPort_InValid_Port_Expect_E_PARA)
     uint32_t devPort = 1919000;
     MOCKER_CPP(&Hccl::IRankGraph::GetDevicePort).stubs().with(mockcpp::any(), outBoundP(&devPort)).will(returnValue(HCCL_SUCCESS));
 
-
     EndpointDesc localEp;
     CreateEndpointDesc(localEp, COMM_PROTOCOL_ROCE, "1.0.0.0");
     EndpointDesc rmtEp;
@@ -139,7 +137,6 @@ TEST_F(MyRankTest, Ut_When_BatchCreateChannels_Expect_SUCCESS)
         .stubs()
         .will(returnValue(HCCL_SUCCESS));
 
-    
     HcclMem cclBuffer;
     CreateCclBuffer(cclBuffer);
     EXPECT_EQ(myRank->Init(cclBuffer, 2, 2), HCCL_SUCCESS);
@@ -211,7 +208,6 @@ TEST_F(MyRankTest, Ut_Init_When_Default_Mode_Expect_Set_By_Env)
     Hccl::EnvConfig::GetInstance().Parse();
     MOCKER_CPP(&hccl::MyRank::TryInitCcuInstance).stubs().will(returnValue(HCCL_SUCCESS));
 
-    
     HcclMem cclBuffer;
     CreateCclBuffer(cclBuffer);
 
@@ -227,7 +223,6 @@ TEST_F(MyRankTest, Ut_Init_When_Ccu_Driver_Fail_Expect_Fallback_Aicpu)
     setenv("HCCL_CCU_CUSTOM_OP_MODE", "1", 1);
     MOCKER(HcommCcuInsCreate).stubs().will(returnValue(CcuResult::CCU_E_DRV_BUSY));
 
-    
     HcclMem cclBuffer;
     CreateCclBuffer(cclBuffer);
 
@@ -245,7 +240,6 @@ TEST_F(MyRankTest, Ut_Init_When_Ccu_Ms_Insufficient_Expect_Fallback_Sched)
         .will(returnValue(CcuResult::CCU_E_UNAVAIL))
         .then(returnValue(CcuResult::CCU_SUCCESS));
 
-    
     HcclMem cclBuffer;
     CreateCclBuffer(cclBuffer);
 
@@ -261,7 +255,6 @@ TEST_F(MyRankTest, Ut_Init_When_Ccu_Ms_And_Sched_Insufficient_Expect_Fallback_Ai
     setenv("HCCL_CCU_CUSTOM_OP_MODE", "1", 1);
     MOCKER(HcommCcuInsCreate).stubs().will(returnValue(CcuResult::CCU_E_UNAVAIL));
 
-    
     HcclMem cclBuffer;
     CreateCclBuffer(cclBuffer);
 
@@ -277,7 +270,6 @@ TEST_F(MyRankTest, Ut_Init_When_Resource_Fail_Expect_Fail)
     setenv("HCCL_CCU_CUSTOM_OP_MODE", "1", 1);
     MOCKER(HcommCcuInsCreate).stubs().will(returnValue(CcuResult::CCU_E_PARA));
 
-    
     HcclMem cclBuffer;
     CreateCclBuffer(cclBuffer);
 
@@ -295,7 +287,6 @@ TEST_F(MyRankTest, St_BatchCreateChannels_When_Resource_fallback_Expect_Return_H
     MOCKER(HcommChannelDestroy).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(static_cast<int>(HCCL_SUCCESS)));
     MockerFuncs();
 
-    
     HcclMem cclBuffer;
     CreateCclBuffer(cclBuffer);
     EXPECT_EQ(myRank->Init(cclBuffer, 5, 2), HCCL_SUCCESS);
@@ -372,7 +363,6 @@ TEST_F(MyRankTest, St_BatchCreateChannels_Multi_Times_When_fallback_Expect_Retur
     MOCKER(HcommChannelDestroy).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(static_cast<int>(HCCL_SUCCESS)));
     MockerFuncs();
 
-    
     HcclMem cclBuffer;
     CreateCclBuffer(cclBuffer);
     EXPECT_EQ(myRank->Init(cclBuffer, 5, 2), HCCL_SUCCESS);
@@ -473,7 +463,6 @@ TEST_F(MyRankTest, Ut_When_ChannelGetHcclBuffer_NoBuffer_Expect_HCCL_E_INTERNAL)
         .stubs()
         .will(returnValue(HCCL_SUCCESS));
 
-
     ChannelHandle channel = 0x12345;
     void *buffer = nullptr;
     uint64_t size = 0;
@@ -487,7 +476,6 @@ TEST_F(MyRankTest, Ut_When_ChannelGetRemoteMems_Normal_Expect_SUCCESS)
         .stubs()
         .will(returnValue(HCCL_SUCCESS));
 
-
     ChannelHandle channel = 0x12345;
     CommMem* remoteMem = nullptr;
     char** memInfo = nullptr;
@@ -498,7 +486,6 @@ TEST_F(MyRankTest, Ut_When_ChannelGetRemoteMems_Normal_Expect_SUCCESS)
 
 TEST_F(MyRankTest, Ut_When_ChannelGetRemoteMems_RemoteMemNull_Expect_E_PTR)
 {
-
     ChannelHandle channel = 0x12345;
     char** memInfo = nullptr;
     uint32_t memNum = 0;
@@ -508,7 +495,6 @@ TEST_F(MyRankTest, Ut_When_ChannelGetRemoteMems_RemoteMemNull_Expect_E_PTR)
 
 TEST_F(MyRankTest, Ut_When_ChannelGetRemoteMems_MemInfoNull_Expect_E_PTR)
 {
-
     ChannelHandle channel = 0x12345;
     CommMem* remoteMem = nullptr;
     uint32_t memNum = 0;
@@ -518,7 +504,6 @@ TEST_F(MyRankTest, Ut_When_ChannelGetRemoteMems_MemInfoNull_Expect_E_PTR)
 
 TEST_F(MyRankTest, Ut_When_ChannelGetRemoteMems_MemNumNull_Expect_E_PTR)
 {
-
     ChannelHandle channel = 0x12345;
     CommMem* remoteMem = nullptr;
     char** memInfo = nullptr;
@@ -532,7 +517,6 @@ TEST_F(MyRankTest, Ut_When_ChannelGetRemoteMemsVec_Normal_Expect_SUCCESS)
         .stubs()
         .will(returnValue(HCCL_SUCCESS));
 
-
     ChannelHandle channel = 0x12345;
     CommMem* remoteMem = nullptr;
     uint32_t memNum = 0;
@@ -543,7 +527,6 @@ TEST_F(MyRankTest, Ut_When_ChannelGetRemoteMemsVec_Normal_Expect_SUCCESS)
 
 TEST_F(MyRankTest, Ut_When_ChannelGetRemoteMemsVec_RemoteMemNull_Expect_E_PTR)
 {
-
     ChannelHandle channel = 0x12345;
     uint32_t memNum = 0;
     std::vector<std::string> memTags;
@@ -553,7 +536,6 @@ TEST_F(MyRankTest, Ut_When_ChannelGetRemoteMemsVec_RemoteMemNull_Expect_E_PTR)
 
 TEST_F(MyRankTest, Ut_When_ChannelGetRemoteMemsVec_MemNumNull_Expect_E_PTR)
 {
-
     ChannelHandle channel = 0x12345;
     CommMem* remoteMem = nullptr;
     std::vector<std::string> memTags;
@@ -574,7 +556,6 @@ TEST_F(MyRankTest, Ut_When_ChannelGetRemoteMemsVec_MultiTagsWithNull_Expect_Copi
         .stubs()
         .with(mockcpp::any(), outBoundP(&expectMemNum), outBoundP(&expectRemoteMem), outBoundP(&expectTags))
         .will(returnValue(HCCL_SUCCESS));
-
 
     ChannelHandle channel = 0x12345;
     CommMem* remoteMem = nullptr;
@@ -671,7 +652,6 @@ TEST_F(MyRankTest, Ut_ConfigSqDepthByExpansionMode_When_CCU_SCHEDModel_WithCommC
 // 本次提交将DEFAULT_MODE从CCU_SCHED改为CCU_UNUSED，此处验证新行为
 TEST_F(MyRankTest, Ut_TryInitCcuInstance_When_DefaultMode_Expect_CcuUnusedAndSuccess)
 {
-
     myRank->opExpansionMode_ = DEFAULT_MODE;
     HcclResult ret = myRank->TryInitCcuInstance();
     EXPECT_EQ(ret, HCCL_SUCCESS);
@@ -681,7 +661,6 @@ TEST_F(MyRankTest, Ut_TryInitCcuInstance_When_DefaultMode_Expect_CcuUnusedAndSuc
 // 测试TryInitCcuInstance在AICPU_TS_MODE(2)时映射为CCU_UNUSED，提前返回成功且不拉起CCU
 TEST_F(MyRankTest, Ut_TryInitCcuInstance_When_AicpuTsMode_Expect_CcuUnusedAndSuccess)
 {
-
     myRank->opExpansionMode_ = AICPU_TS_MODE;
     HcclResult ret = myRank->TryInitCcuInstance();
     EXPECT_EQ(ret, HCCL_SUCCESS);
@@ -707,7 +686,6 @@ TEST_F(MyRankTest, Ut_CreateChannels_When_BatchExchangeAndCheckConsistency_Timeo
     MOCKER(hrtGetDeviceType).stubs().with(outBound(DevType::DEV_TYPE_950)).will(returnValue(HCCL_SUCCESS));
 
     MOCKER_CPP(&hccl::ExchangeInfoMgr::BatchExchangeAndCheckConsistency).stubs().with(mockcpp::any()).will(returnValue(HCCL_E_TIMEOUT));
-
 
     HcclMem cclBuffer;
     CreateCclBuffer(cclBuffer);
