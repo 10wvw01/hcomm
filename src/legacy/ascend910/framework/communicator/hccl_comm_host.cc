@@ -23,6 +23,7 @@
 #include "launch_device.h"
 #include "sal_pub.h"
 #include "env_config/env_config.h"
+// #include "op_base_v2.h"
 
 namespace hccl
 {
@@ -355,6 +356,13 @@ namespace hccl
         if (initMode == CollCommInitMode::simpleMode) { /* hccl::CommunicatorV1支持CollComm简易流程 */
             return HCCL_SUCCESS;
         }
+
+        // if (collComm_->IsFullMode()) {
+        //     // 将CommunicatorImpl中的cclBuffer shared_ptr拷贝到collComm中，延长其生命周期
+        //     std::shared_ptr<Hccl::DevBuffer> cclBufferPtr = nullptr;
+        //     CHK_RET(HcclGetCclBufferSharedPtr(commV2, cclBufferPtr));
+        //     collComm_->SetCclBuffer(cclBufferPtr);
+        // }
 
         CHK_RET(collComm_->GetHDCommunicate(commAicpuParam_.kfcControlTransferH2DParams, commAicpuParam_.kfcStatusTransferD2HParams));
         commAicpuParam_.userRank = collComm_->GetMyRankId();
