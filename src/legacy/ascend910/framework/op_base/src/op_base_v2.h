@@ -23,6 +23,7 @@
 
 namespace Hccl {
 using ProfCallback = std::function<HcclResult(const TaskParam&, uint64_t)>;
+class DevBuffer;
 }
 
 #ifdef __cplusplus
@@ -128,6 +129,8 @@ HcclResult __attribute__((weak)) HcclGetHeterogModeV2(HcclComm comm, HcclHeterog
 HcclResult __attribute__((weak)) HcclGetRankGraphV2(HcclComm *comm, void **rankGraph);
 
 HcclResult __attribute__((weak)) HcclGetCclBuffer(HcclComm comm, uintptr_t &cclBufferAddr, size_t &cclBufferSize, HcclMemType &cclBufferMemType);
+
+HcclResult __attribute__((weak)) HcclGetCclBufferPtr(HcclComm comm, std::shared_ptr<Hccl::DevBuffer> &cclBuffer);
 
 HcclResult __attribute__((weak)) HcclCommWorkingDevNicSetV2(HcclComm comm, uint32_t *ranks, bool *useBackup, uint32_t nRanks);
  
