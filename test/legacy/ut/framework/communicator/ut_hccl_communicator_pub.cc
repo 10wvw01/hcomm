@@ -570,3 +570,30 @@ TEST_F(HcclCommunicatorTest, Ut_GetStreamId_When_StreamIdZero_Expect_ReturnSucce
     EXPECT_EQ(HCCL_SUCCESS, res);
     EXPECT_EQ(0U, streamId);
 }
+
+TEST_F(HcclCommunicatorTest, Ut_HcclGetCclBufferSharedPtr_When_ValidComm_Expect_ReturnHCCL_SUCCESS)
+{
+    Hccl::CommParams commParams;
+    std::shared_ptr<Hccl::HcclCommunicator> hcclComm = std::make_shared<Hccl::HcclCommunicator>(commParams);
+
+    // 在CommunicatorImpl中设置一个有效的cclBuffer
+    auto testBuffer = std::make_shared<Hccl::DevBuffer>(1024);
+    MOCKER_CPP(&CommunicatorImpl::GetCclBuffer).stubs().will(returnValue(testBuffer));
+
+    std::shared_ptr<Hccl::DevBuffer> resultBuffer = nullptr;
+    HcclResult ret = hcclComm->GetCclBufferSharedPtr(resultBuffer);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(resultBuffer, testBuffer);
+}
+
+TEST_F(HcclCommunicatorTest, Ut_HcclGetCclBufferSharedPtr_When_CclBufferIsNull_Expect_ReturnHCCL_SUCCESS)
+{
+    Hccl::CommParams commParams;
+    std::shared_ptr<Hccl::HcclCommunicator> hcclComm = std::make_shared<Hccl::HcclCommunicator>(commParams);
+
+    // cclBuffer默认为nullptr（CommunicatorImpl构造后未初始化）
+    std::shared_ptr<Hccl::DevBuffer> resultBuffer = nullptr;
+    HcclResult ret = hcclComm->GetCclBufferSharedPtr(resultBuffer);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(resultBuffer, nullptr);
+}
