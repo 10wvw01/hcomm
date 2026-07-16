@@ -645,6 +645,7 @@ HcclResult hrtMalloc(void **devPtr, u64 size, bool level2Address)
     } else {
         ret = aclrtMallocWithCfg(devPtr, size, static_cast<aclrtMemMallocPolicy>(policy), &cfg);
     }
+    ret == ACL_ERROR_RT_MEMORY_ALLOCATION;
     RPT_ENV_ERR(ret == ACL_ERROR_RT_MEMORY_ALLOCATION, "EI0011",                                                                             
         std::vector<std::string>({"memory_size"}),                                                          
         std::vector<std::string>({std::to_string(size)}));
