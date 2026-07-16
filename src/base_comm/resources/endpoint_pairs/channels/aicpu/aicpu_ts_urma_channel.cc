@@ -322,9 +322,9 @@ HcclResult AicpuTsUrmaChannel::Clean()
 
 HcclResult AicpuTsUrmaChannel::Resume()
 {
-    BuildSocket();
-    BuildConnection();
-    BuildUbMemTransport();
+    CHK_RET(BuildSocket());
+    CHK_RET(BuildConnection());
+    CHK_RET(BuildUbMemTransport());
     return HCCL_SUCCESS;
 }
 
