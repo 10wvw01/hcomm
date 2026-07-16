@@ -156,6 +156,17 @@ HcclResult HcclCommunicator::HcclGetCclBuffer(uintptr_t &cclBufferAddr, size_t &
     return HCCL_SUCCESS;
 }
 
+HcclResult HcclCommunicator::GetCclBufferSharedPtr(std::shared_ptr<DevBuffer> &cclBuffer)
+{
+    auto commImpl = GetCommImpl();
+    if (commImpl == nullptr) {
+        HCCL_ERROR("[HcclCommunicator][%s] commImpl is null.", __func__);
+        return HcclResult::HCCL_E_PTR;
+    }
+    cclBuffer = commImpl->GetCclBuffer();
+    return HcclResult::HCCL_SUCCESS;
+}
+
 HcclResult HcclCommunicator::GetRankId(uint32_t &rankId)
 {
     rankId = pimpl->GetMyRank();
