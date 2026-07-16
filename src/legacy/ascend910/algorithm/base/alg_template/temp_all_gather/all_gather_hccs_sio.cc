@@ -158,14 +158,8 @@ HcclResult AllGatherHccsSio::RunAsync(const u32 rank, const u32 rankSize, [[mayb
     DeviceMem dmaMem1 = DeviceMem::create(outputMem_.ptr(), dataBytes_ * intraRankSize_);
     DeviceMem locDieDst = dmaMem1.range(dataBytes_ * rank, dataBytes_);
 
-    HCCL_INFO("RunAsync: dmaMem0 ptr[%p], dmaMem0 size[%ld]; dmaMem1 ptr[%p], dmaMem1 size[%ld]; locDieDst ptr[%p], "
-              "locDieDst size[%ld]",
-        inputMem_.ptr(),
-        dataBytes_,
-        outputMem_.ptr(),
-        dataBytes_ * intraRankSize_,
-        locDieDst.ptr(),
-        dataBytes_);
+    HCCL_INFO("RunAsync: dmaMem0 ptr[%p], dmaMem0 size[%ld]; dmaMem1 ptr[%p], dmaMem1 size[%ld]; locDieDst ptr[%p], locDieDst size[%ld]",
+        inputMem_.ptr(), dataBytes_, outputMem_.ptr(), dataBytes_ * intraRankSize_, locDieDst.ptr(), dataBytes_);
         
     dmaMem_.push_back(dmaMem0);//userin
     dmaMem_.push_back(dmaMem1);//userout
@@ -202,10 +196,8 @@ HcclResult AllGatherHccsSio::RunAsync(const u32 rank, const u32 rankSize, [[mayb
         CHK_RET(RunInterDieOpBase(dieRankId, outerCommInfoSio_.links, srcDMAMemSliceId + 1));
 
         // 本地usrout读取本地usrin
-        DeviceMem locDieSrc =
-            DeviceMem::create(static_cast<u8 *>(opInfo_->inputAddr), count_ / HCCL_ALLGATHER_SPLIT_FACTOR * SIZE_TABLE[dataType_]);
-        locDieDst = DeviceMem::create(
-            static_cast<u8 *>(opInfo_->outputAddr) + totalDataBytes_ * rank, count_ / HCCL_ALLGATHER_SPLIT_FACTOR * SIZE_TABLE[dataType_]);
+        DeviceMem locDieSrc = DeviceMem::create(static_cast<u8 *>(opInfo_->inputAddr), count_ / HCCL_ALLGATHER_SPLIT_FACTOR * SIZE_TABLE[dataType_]);
+        locDieDst = DeviceMem::create(static_cast<u8 *>(opInfo_->outputAddr) + totalDataBytes_ * rank, count_ / HCCL_ALLGATHER_SPLIT_FACTOR * SIZE_TABLE[dataType_]);
         CHK_RET(HcclD2DMemcpyAsync(dispatcher_, locDieDst, locDieSrc, meshStreams_[srcDMAMemSliceId + 2]));
 
         locDieSrc = DeviceMem::create(static_cast<u8 *>(opInfo_->inputAddr) + count_ / HCCL_ALLGATHER_SPLIT_FACTOR * SIZE_TABLE[dataType_],
