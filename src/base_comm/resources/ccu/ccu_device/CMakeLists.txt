@@ -11,6 +11,7 @@
 add_subdirectory(ccu_comp)
 
 set(src_list
+    ccu_res_desc.cc
     ccu_res_specs.cc
     ccu_res_batch_allocator.cc
     ccu_dev_mgr_imp.cc
