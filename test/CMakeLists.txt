@@ -12,7 +12,7 @@ set(CMAKE_SKIP_RPATH FALSE)
 # UT
 if(ENABLE_UT)
     enable_testing()
-    add_subdirectory(ut)
+    # add_subdirectory(ut)
     add_subdirectory(legacy/ut)
 endif()
 

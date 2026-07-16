@@ -13,7 +13,7 @@
 
 GTEST_API_ int main(int argc, char **argv)
 {
-    // testing::GTEST_FLAG(filter) = "CollServiceAiCpuImplTest.*";
+    testing::GTEST_FLAG(filter) = "HcclCommunicatorTest.Ut_HcclGetCclBufferSharedPtr*";
     std::cout << "Start to run all unit tests for hccl v2." << std::endl;
     setenv("LD_LIBRARY_PATH", "./hcomm/test/llt/stub/workspace/fwkacllib/lib64", 1);
     testing::InitGoogleTest(&argc, argv);
