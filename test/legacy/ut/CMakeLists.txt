@@ -68,6 +68,7 @@ target_include_directories(hccl_v2_utest PRIVATE
         ${HCCL_CODE_ROOT}/src/base_comm/resources/hccp/inc/network/
         ${HCCL_CODE_ROOT}/src/base_comm/resources/hccp/inc/
         ${HCCL_CODE_ROOT}/src/base_comm/common/
+        ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_info_detect/
         ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graph/
         ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graph/common/
         ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graph/phy_topo/
