@@ -54,7 +54,8 @@ typedef struct {
  * @return HcclResult
  * @see HcclTeamDestroy()
  */
-extern HcclResult HcclWorldTeamCreate(HcclComm comm, HcommTeamHandle *worldTeam) HCOMM_WEAK_SYMBOL;
+extern HcclResult HcclWorldTeamCreate(HcclComm comm, HcommTeamWorkSpaceRequirement requirement,
+    HcommTeamHandle *worldTeam) HCOMM_WEAK_SYMBOL;
 
 /**
  * @brief Create a sub team for HCCL communication.
