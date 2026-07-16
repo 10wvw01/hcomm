@@ -140,13 +140,13 @@ HcclResult HcclCommDfx::SetCurrDfxOpInfo(std::shared_ptr<Hccl::DfxOpInfo> dfxOpI
 }
 
 // HcclCommDfx接口实现 - 修改为返回HcclResult类型
-HcclResult HcclCommDfx::ReportAllTasks(bool cachedReq, bool isCached) {
+HcclResult HcclCommDfx::ReportAllTasks(bool cachedReq) {
     EXCEPTION_CATCH(profiling_->ReportAllTasks(cachedReq), return HCCL_E_PTR);
     return HCCL_SUCCESS;
 }
 
-HcclResult HcclCommDfx::ReportOp(uint64_t beginTime, bool cachedReq, bool isOpBase, bool isCached) {
-    EXCEPTION_CATCH(profiling_->ReportOp(beginTime, isOpBase, isCached), return HCCL_E_PTR);
+HcclResult HcclCommDfx::ReportOp(uint64_t beginTime, bool cachedReq, bool isOpBase) {
+    EXCEPTION_CATCH(profiling_->ReportOp(beginTime, isOpBase, cachedReq), return HCCL_E_PTR);
     return HCCL_SUCCESS;
 }
 

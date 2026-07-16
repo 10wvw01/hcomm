@@ -39,9 +39,9 @@ public:
 
     HcclResult SetCurrDfxOpInfo(std::shared_ptr<Hccl::DfxOpInfo> dfxOpInfo);
 
-    HcclResult ReportAllTasks(bool cachedReq, bool isCached);
-    HcclResult ReportOp(uint64_t beginTime, bool cachedReq, bool isOpBase, bool isCached);
-    HcclResult ReporCcuTaskInfo(u64 beginTime, u64 endTime, bool cachedReq, bool opbased);
+    HcclResult ReportAllTasks(bool cachedReq);
+    HcclResult ReportOp(uint64_t beginTime, bool cachedReq, bool isOpBase);
+    HcclResult ReporCcuTaskInfo(u64 beginTime, u64 endTime, bool cachedReq, bool isOpBase);
     void ReportMc2CommInfo(const Mc2CommInfo& mc2CommInfo);
     HcclResult UpdateProfStat();
 
