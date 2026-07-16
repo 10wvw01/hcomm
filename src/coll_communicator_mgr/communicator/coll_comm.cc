@@ -21,6 +21,7 @@
 #include "group_schedule_mgr.h"
 #include "launch_aicpu.h"
 #include "launch_device.h"
+#include "op_base_v2.h"
 
 namespace hccl {
 void SymmetricMemoryDeleter::operator()(SymmetricMemory *ptr) const
@@ -107,6 +108,8 @@ HcclResult CollComm::InitFullMode(void* rankGraph, aclrtBinHandle binHandle, Hcc
     CHK_PTR_NULL(rankGraph);
 
     EXCEPTION_HANDLE_BEGIN
+
+    CHK_RET(HcclGetCclBufferSharedPtr(comm_, cclBuffer_));
 
     CHK_RET(DlHalFunction::GetInstance().DlHalFunctionInit());
     rankgraph_ = new (std::nothrow) RankGraphV2(rankGraph);

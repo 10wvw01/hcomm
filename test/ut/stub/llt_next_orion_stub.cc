@@ -2717,6 +2717,15 @@ HcclResult HcclGetCclBuffer(
     return HCCL_SUCCESS;
 }
 
+HcclResult HcclGetCclBufferSharedPtr(HcclComm comm, std::shared_ptr<Hccl::DevBuffer> &cclBuffer)
+{
+    if (comm == nullptr) {
+        HCCL_ERROR("comm is nullptr");
+        return HCCL_E_PTR;
+    }
+    return HCCL_SUCCESS;
+}
+
 HcclResult HcclGetRankGraphV2(const HcclComm *comm, void **rankGraph)
 {
     return HCCL_SUCCESS;
