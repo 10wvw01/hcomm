@@ -461,8 +461,20 @@ HcclResult AlltoAllOperator::SetExcutorExtraInfo(const std::string& algName, con
         CHK_RET(SetExecutorAttr(param));
     }
 
+    // AICPU aicpuUnfold展开模式下临时强制OP_BASE，使UpdateAlltoAllZCopyMode正确判断
+    const bool needForceOpBase = param.aicpuUnfoldMode && !param.isZeroCopy;
+    const HcclWorkflowMode savedWorkflowMode = executor_->GetExecutorWorkflowMode();
+    if (needForceOpBase) {
+        executor_->SetWorkflowMode(HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE);
+    }
+
     CollAlltoAllExecutor* alltoAllExecutor = dynamic_cast<CollAlltoAllExecutor *>(executor_.get());
-    return alltoAllExecutor->SetExcutorExtraInfo(allMeshAggregationSendRecvInfo_, cclBufferManager_.GetInCCLbufferSize());
+    HcclResult ret = alltoAllExecutor->SetExcutorExtraInfo(allMeshAggregationSendRecvInfo_, cclBufferManager_.GetInCCLbufferSize());
+
+    if (needForceOpBase) {
+        executor_->SetWorkflowMode(savedWorkflowMode);
+    }
+    return ret;
 }
 
 HcclResult AlltoAllOperator::SetExecutorAttr(const OpParam& param)
@@ -620,9 +632,9 @@ bool AlltoAllOperator::IsBufferSatisfyAlltoAllAivCondition(const OpParam& param)
 
     u64 dataSize = SIZE_TABLE[param.All2AllDataDes.sendType];
     u64 scratchMemSize = sendCount * dataSize * userRankSize_;
-    s64 dataSizeLimit = param.supportRoceDirect ? HCCL_SMALL_COUNT_8_MB : HCCL_SMALL_COUNT_190_KB;
+    s64 dataSizeLimit = param.supportRoceDirect ? HCCL_SMALL_COUNT_4_MB : HCCL_SMALL_COUNT_190_KB;
     if (param.supportRoceDirect) {
-        // 使用roce直驱时，total数据量应小于8M
+        // 使用roce直驱时，total数据量应小于4M
         if(!(scratchMemSize <= static_cast<u64>(dataSizeLimit))) {
             HCCL_WARNING("[AlltoAllOperator]total dataSize[%llu] > [%lld], doesn't meet the aiv condition, select default algorithm",
                 scratchMemSize, dataSizeLimit);
