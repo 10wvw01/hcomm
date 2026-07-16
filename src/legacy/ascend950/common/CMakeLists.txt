@@ -13,6 +13,7 @@ add_subdirectory(exception)
 if(TARGET hccl_v2)
     target_sources(hccl_v2 PRIVATE
             log.cc
+            config_log.cc
             sal.cc
             checkcrc.cc
             stream_utils.cc

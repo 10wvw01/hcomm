@@ -295,8 +295,8 @@ void UbConnLite::Read(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt,
         FillOneSqeWrite(locSlice, rmtSlice, cfg, &sqe, UdmaSqOpcode::UDMA_OPC_READ, cqeEnable);
         ProcessOneWqe(&sqe, UdmaSqOpcode::UDMA_OPC_READ, stream);
 
-        // 按需更新cache context
-        UpdateCacheContext(sqe);
+        // 按需更新wqe tasks
+        UpdateWqeTasks(sqe);
     });
 
     out.pi = pi;
@@ -316,8 +316,8 @@ void UbConnLite::ReadReduce(ReduceIn reduceIn, const RmaBufSliceLite &loc, const
             FillCommSqeReduceInfo(sqe.comm, reduceIn.reduceOp, reduceIn.dataType);
             ProcessOneWqe(&sqe, UdmaSqOpcode::UDMA_OPC_READ, stream);
 
-            // 按需更新cache context
-            UpdateCacheContext(sqe);
+            // 按需更新wqe tasks
+            UpdateWqeTasks(sqe);
         },
         reduceIn.dataType);
 
@@ -335,8 +335,8 @@ void UbConnLite::Write(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt
         FillOneSqeWrite(locSlice, rmtSlice, cfg, &sqe, UdmaSqOpcode::UDMA_OPC_WRITE, cqeEnable);
         ProcessOneWqe(&sqe, UdmaSqOpcode::UDMA_OPC_WRITE, stream);
 
-        // 按需更新cache context
-        UpdateCacheContext(sqe);
+        // 按需更新wqe tasks
+        UpdateWqeTasks(sqe);
     });
 
     out.pi = pi;
@@ -361,8 +361,8 @@ void UbConnLite::InlineWrite(const u8 *data, u16 size, const RmtRmaBufSliceLite 
     // 写wqe到va
     ProcessOneWqe(&sqe, UdmaSqOpcode::UDMA_OPC_WRITE, stream);
 
-    // 按需更新cache context
-    UpdateCacheContext(sqe);
+    // 按需更新wqe tasks
+    UpdateWqeTasks(sqe);
 
     out.pi = pi;
     HCCL_INFO("[UbConnLite::%s] end, ConnLiteOperationOut.pi = %u, ConnLiteOperationOut.datasize = %u, conn[%s]",
@@ -409,8 +409,8 @@ void UbConnLite::WriteReduce(DataType dataType, ReduceOp reduceOp, const RmaBufS
             FillOneSqeWrite(locSlice, rmtSlice, cfg, &sqe, UdmaSqOpcode::UDMA_OPC_WRITE, cqeEnable);
             ProcessOneWqe(&sqe, UdmaSqOpcode::UDMA_OPC_WRITE, stream);
 
-            // 按需更新cache context
-            UpdateCacheContext(sqe);
+            // 按需更新wqe tasks
+            UpdateWqeTasks(sqe);
         },
         dataType);
 
@@ -431,16 +431,16 @@ void UbConnLite::WriteWithNotify(const RmaBufSliceLite &loc, const RmtRmaBufSlic
             FillOneSqeWrite(locSlice, rmtSlice, cfg, &sqe, UdmaSqOpcode::UDMA_OPC_WRITE, cqeEnable);
             ProcessOneWqe(&sqe, UdmaSqOpcode::UDMA_OPC_WRITE, stream);
 
-            // 按需更新cache context
-            UpdateCacheContext(sqe);
+            // 按需更新wqe tasks
+            UpdateWqeTasks(sqe);
         },
         [&](const RmaBufSliceLite &locSlice, const RmtRmaBufSliceLite &rmtSlice) {
             UdmaSqeWriteWithNotify sqe{};
             FillOneWqeWithNotify(locSlice, rmtSlice, cfg, &sqe, notify, notifyData, WRITE_WITH_NOTIFY_OPCODE);
             ProcessOneWqeWithNotify(&sqe, WRITE_WITH_NOTIFY_OPCODE, stream);
 
-            // 按需更新cache context
-            UpdateCacheContext(sqe);
+            // 按需更新wqe tasks
+            UpdateWqeTasks(sqe);
         });
 
     out.pi = pi;
@@ -461,8 +461,8 @@ void UbConnLite::WriteReduceWithNotify(DataType dataType, ReduceOp reduceOp, con
             FillOneSqeWrite(locSlice, rmtSlice, cfg, &sqe, UdmaSqOpcode::UDMA_OPC_WRITE, cqeEnable);
             ProcessOneWqe(&sqe, UdmaSqOpcode::UDMA_OPC_WRITE, stream);
 
-            // 按需更新cache context
-            UpdateCacheContext(sqe);
+            // 按需更新wqe tasks
+            UpdateWqeTasks(sqe);
         },
         [&](const RmaBufSliceLite &locSlice, const RmtRmaBufSliceLite &rmtSlice) {
             UdmaSqeWriteWithNotify sqe{};
@@ -470,8 +470,8 @@ void UbConnLite::WriteReduceWithNotify(DataType dataType, ReduceOp reduceOp, con
             FillOneWqeWithNotify(locSlice, rmtSlice, cfg, &sqe, notify, notifyData, WRITE_WITH_NOTIFY_OPCODE);
             ProcessOneWqeWithNotify(&sqe, WRITE_WITH_NOTIFY_OPCODE, stream);
 
-            // 按需更新cache context
-            UpdateCacheContext(sqe);
+            // 按需更新wqe tasks
+            UpdateWqeTasks(sqe);
         },
         dataType);
 
@@ -542,8 +542,8 @@ void UbConnLite::FillBatchOneWqe(const RmaBufSliceLite &loc, const RmtRmaBufSlic
     }
     HCCL_INFO("UbConnLite BatchWrite cp data to va end va(%p)", va);
 
-    // 按需更新cache context
-    UpdateCacheContext(sqe);
+    // 按需更新wqe tasks
+    UpdateWqeTasks(sqe);
 }
 
 void UbConnLite::BatchProcessOneSlice(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt,

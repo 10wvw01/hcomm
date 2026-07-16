@@ -101,7 +101,7 @@ public:
     }
 
     inline HcclResult SetAddSqeArrayCallback(std::function<HcclResult(Hccl::RtsqA5 *, hccl::AicpuTsThread *, uint64_t, 
-        const uint8_t *)> callback)
+        const uint8_t *, const uint32_t)> callback)
     {
         CHK_PTR_NULL(callback);
         addSqeArrayCallback_ = callback;
@@ -123,7 +123,7 @@ private:
     u8 locBuf[RTSQ_SQE_SIZE * PER_LAUNCH_SQE_CNT]{0};
 
     std::function<bool()> needCacheTaskCallback_{nullptr};
-    std::function<HcclResult(Hccl::RtsqA5 *, hccl::AicpuTsThread *, uint64_t, const uint8_t *)> 
+    std::function<HcclResult(Hccl::RtsqA5 *, hccl::AicpuTsThread *, uint64_t, const uint8_t *, const uint32_t)> 
         addSqeArrayCallback_{nullptr};
     hccl::AicpuTsThread* aicpuTsThreadPtr_{nullptr};
 

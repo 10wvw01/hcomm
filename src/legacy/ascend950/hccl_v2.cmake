@@ -14,6 +14,7 @@ add_library(hccl_v2 SHARED)
 # 宏定义
 target_compile_definitions(hccl_v2 PRIVATE
     $<$<STREQUAL:${PRODUCT_SIDE},host>:_GLIBCXX_USE_CXX11_ABI=0>
+    HCCL_V2
 )
 
 # 编译选项

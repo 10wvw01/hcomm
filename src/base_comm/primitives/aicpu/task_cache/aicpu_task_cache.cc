@@ -10,7 +10,7 @@
 
 #include "aicpu_task_cache.h"
 
-#include "aicpu_task_cache_utils.h"
+#include "aicpu_task_utils.h"
 #include "log.h"
 
 namespace hcomm {

@@ -23,6 +23,7 @@
 #include "hcomm_primitives.h"
 #include "ub_conn_lite.h"
 #include "rtsq_a5.h"
+#include "aicpu_task_utils.h"
 
 namespace hcomm {
 class AicpuTaskCacheEntry;
@@ -99,7 +100,7 @@ public:
     }
     inline HcclResult SetAddWqeArrayCallback(
         std::function<HcclResult(UbConnLite*, UbTransportLiteImpl*, const std::vector<WqeTask>&, const uint32_t,
-            const bool, const DbSqeProfInfo&)> callback)
+            const uint32_t, const bool, const DbSqeProfInfo&)> callback)
     {
         CHK_PTR_NULL(callback);
         addWqeArrayCallback_ = callback;
@@ -248,68 +249,114 @@ private:
     
     // 用于aicpu task cache
     std::function<bool()> needCacheTaskCallback_{nullptr};
-    std::function<HcclResult(UbConnLite*, UbTransportLiteImpl*, const std::vector<WqeTask>&, const uint32_t,
+    std::function<HcclResult(UbConnLite*, UbTransportLiteImpl*, const std::vector<WqeTask>&, const uint32_t, const uint32_t,
         const bool, const DbSqeProfInfo& dbSqeProfInfo)> addWqeArrayCallback_{nullptr};
 
-    // 展开下发WQE前，按需设置cache context
-    inline void PreLaunchWqeForCache(UbConnLite*& ubConnLitePtr, bool& needCacheTask, RmaConnLite* connPtr)
+    // 展开下发WQE前，按需设置wqe tasks
+    inline void PreLaunchWqe(UbConnLite*& ubConnLitePtr, bool& needCacheTask, RmaConnLite* connPtr)
     {
         // 校验needCacheTaskCallback_
+        // 注意: A5新流程下needCacheTaskCallback_一定非空; 但A5老流程下不支持aicpu task cache, needCacheTaskCallback_为空;
+        //     为避免A5老流程报错, 这里为空时跳过执行而非报错
+        needCacheTask = false;
         if (UNLIKELY(needCacheTaskCallback_ == nullptr)) {
-            THROW<InternalException>("[UbTransportLiteImpl][PreLaunchWqeForCache] needCacheTaskCallback_ is null");
+            HCCL_WARNING("[UbTransportLiteImpl][PreLaunchWqe] needCacheTaskCallback_ is null, keep needCacheTask as false");
+        } else {
+            needCacheTask = needCacheTaskCallback_();
         }
-        needCacheTask = needCacheTaskCallback_();
 
-        // 如果需要缓存WQE
-        if (needCacheTask) {
+        // 校验是否需要打印WQE
+        bool needDumpWqe = false;
+        if ((UNLIKELY(GetDebugConfig() & HCCL_TASK)) || UNLIKELY(HcclCheckLogLevel(HCCL_LOG_DEBUG))) {
+            needDumpWqe = true;
+        }
+
+        // 如果需要缓存WQE 或者 打印WQE
+        if (needCacheTask || UNLIKELY(needDumpWqe)) {
             // 校验connPtr
             if (UNLIKELY(connPtr == nullptr)) {
-                THROW<InternalException>("[UbTransportLiteImpl][PreLaunchWqeForCache] connPtr is null");
+                THROW<InternalException>("[UbTransportLiteImpl][PreLaunchWqe] connPtr is null");
             }
             
             // 转换ubConnLitePtr并校验
             ubConnLitePtr = dynamic_cast<UbConnLite*>(connPtr);
             if (UNLIKELY(ubConnLitePtr == nullptr)) {
-                THROW<InternalException>("[UbTransportLiteImpl][PreLaunchWqeForCache] ubConnLitePtr is null");
+                THROW<InternalException>("[UbTransportLiteImpl][PreLaunchWqe] ubConnLitePtr is null");
             }
 
-            HcclResult ret = ubConnLitePtr->EnableCacheContext();
+            HcclResult ret = ubConnLitePtr->EnableWqeTasks();
             if (UNLIKELY(ret != HCCL_SUCCESS)) {
-                THROW<InternalException>("[UbTransportLiteImpl][PreLaunchWqeForCache] "
-                        "ubConnLitePtr->EnableCacheContext failed, ret %d", ret);
+                THROW<InternalException>("[UbTransportLiteImpl][PreLaunchWqe] "
+                        "ubConnLitePtr->EnableWqeTasks failed, ret %d", ret);
             }
         }
     }
 
-    // 展开下发WQE后, 展开下发DbSqe前, 按需缓存wqe及DbSqeIdx
-    inline void PostLaunchWqeForCache(UbConnLite* ubConnLitePtr, bool needCacheTask, const uint32_t pendingSqeCnt,
-        const bool isReportTask, const DbSqeProfInfo& dbSqeProfInfo)
+    // 展开下发WQE后, 展开下发DbSqe前, 按需缓存wqe及DbSqeIdx 或者 打印正常展开的WQE
+    inline void PostLaunchWqe(const StreamLite &stream, UbConnLite* ubConnLitePtr, bool needCacheTask,
+        const uint32_t pendingSqeCnt, const bool isReportTask, const DbSqeProfInfo& dbSqeProfInfo)
     {
-        if (needCacheTask) {
+        // 校验是否需要打印WQE
+        bool needDumpWqe = false;
+        if ((UNLIKELY(GetDebugConfig() & HCCL_TASK)) || UNLIKELY(HcclCheckLogLevel(HCCL_LOG_DEBUG))) {
+            needDumpWqe = true;
+        }
+
+        // 如果需要缓存WQE 或者 打印WQE
+        if (needCacheTask || UNLIKELY(needDumpWqe)) {
             // 校验ubConnLitePtr
             if (UNLIKELY(ubConnLitePtr == nullptr)) {
-                THROW<InternalException>("[UbTransportLiteImpl][PostLaunchWqeForCache] ubConnLitePtr is null");
+                THROW<InternalException>("[UbTransportLiteImpl][PostLaunchWqe] ubConnLitePtr is null");
             }
 
-            // 校验addWqeArrayCallback_
-            if (UNLIKELY(addWqeArrayCallback_ == nullptr)) {
-                THROW<InternalException>("[UbTransportLiteImpl][PostLaunchWqeForCache] addWqeArrayCallback_ is null");
+            HcclResult ret = HCCL_SUCCESS;
+
+            // 按需缓存WQE
+            if (needCacheTask) {
+                // 校验addWqeArrayCallback_
+                // 注意: 如果needCacheTask为true, 一定是A5新流程, 所以addWqeArrayCallback_一定非空
+                if (UNLIKELY(addWqeArrayCallback_ == nullptr)) {
+                    THROW<InternalException>("[UbTransportLiteImpl][PostLaunchWqe] addWqeArrayCallback_ is null");
+                }
+
+                // 调用addWqeArrayCallback_函数, 缓存wqe
+                // 注意: pendingSqeCnt即下发DbSqe前, SqeRingBuffer的tailSqeIdx
+                ret = addWqeArrayCallback_(ubConnLitePtr, this, ubConnLitePtr->GetWqeTasks(), stream.GetId(),
+                    pendingSqeCnt, isReportTask, dbSqeProfInfo);
+                if (UNLIKELY(ret != HCCL_SUCCESS)) {
+                    THROW<InternalException>("[UbTransportLiteImpl][PostLaunchWqe] "
+                            "addWqeArrayCallback_ failed, ret %d", ret);
+                }
             }
 
-            // 调用addWqeArrayCallback_函数, 缓存wqe
-            // 注意: pendingSqeCnt即下发DbSqe前, SqeRingBuffer的tailSqeIdx
-            HcclResult ret = addWqeArrayCallback_(ubConnLitePtr, this, ubConnLitePtr->GetWqeTasks(), pendingSqeCnt,
-                isReportTask, dbSqeProfInfo);
+            // 按需打印WQE
+            if (UNLIKELY(needDumpWqe)) {
+                const std::vector<WqeTask>& wqeTasks = ubConnLitePtr->GetWqeTasks();
+                const uint64_t wqeCount = wqeTasks.size();
+                HCCL_CONFIG_DEBUG(HCCL_TASK, "[UbTransportLiteImpl][PostLaunchWqe] dump %llu generated WQEs "
+                    "in jetty[%u, %u, %u]",
+                    wqeCount, ubConnLitePtr->GetUbJettyLiteId().GetDieId(),
+                    ubConnLitePtr->GetUbJettyLiteId().GetFuncId(),
+                    ubConnLitePtr->GetUbJettyLiteId().GetJettyId());
+                for (size_t wqeIdx = 0; wqeIdx < wqeCount; wqeIdx++) {
+                    HCCL_CONFIG_DEBUG(HCCL_TASK, "[UbTransportLiteImpl][PostLaunchWqe] %uth cached WQE "
+                        "in jetty[%u, %u, %u]",
+                        wqeIdx, ubConnLitePtr->GetUbJettyLiteId().GetDieId(),
+                        ubConnLitePtr->GetUbJettyLiteId().GetFuncId(),
+                        ubConnLitePtr->GetUbJettyLiteId().GetJettyId());
+                    ret = hcomm::AicpuTaskUtils::DumpWqeContent(reinterpret_cast<const uint8_t*>(&wqeTasks[wqeIdx]));
+                    if (UNLIKELY(ret != HCCL_SUCCESS)) {
+                        THROW<InternalException>("[UbTransportLiteImpl][PostLaunchWqe] "
+                            "AicpuTaskUtils::DumpWqeContent failed, ret %d", ret);
+                    }
+                }
+            }
+
+            // 缓存或者打印后清理wqe tasks
+            ret = ubConnLitePtr->DisableWqeTasks();
             if (UNLIKELY(ret != HCCL_SUCCESS)) {
-                THROW<InternalException>("[UbTransportLiteImpl][PostLaunchWqeForCache] "
-                        "addWqeArrayCallback_ failed, ret %d", ret);
-            }
-
-            // 缓存后清理cache context
-            ret = ubConnLitePtr->DisableCacheContext();
-            if (UNLIKELY(ret != HCCL_SUCCESS)) {
-                THROW<InternalException>("[UbTransportLiteImpl][PostLaunchWqeForCache] "
-                        "ubConnLitePtr->DisableCacheContext failed, ret %d", ret);
+                THROW<InternalException>("[UbTransportLiteImpl][PostLaunchWqe] "
+                        "ubConnLitePtr->DisableWqeTasks failed, ret %d", ret);
             }
         }
     }
