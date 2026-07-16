@@ -2483,6 +2483,14 @@ HcclResult HcclGetCclBuffer(HcclComm comm, uintptr_t &cclBufferAddr, size_t &ccl
     return HCCL_SUCCESS;
 } 
 
+HcclResult HcclGetCclBufferPtr(HcclComm comm, std::shared_ptr<Hccl::DevBuffer> &cclBuffer)
+{
+    Hccl::HcclCommunicator* communicatorV2 = (static_cast<Hccl::HcclCommunicator*>(comm));
+    CHK_PTR_NULL(communicatorV2);
+    CHK_RET(communicatorV2->GetCclBufferSharedPtr(cclBuffer));
+    return HCCL_SUCCESS;
+}
+
 HcclResult HcclGetRawCommHandle(const char *commName, HcclComm *commHandle)
 {
     CHK_PTR_NULL(commName);
