@@ -227,14 +227,14 @@ HcclResult CpuUboeEndpoint::Init()
 
 HcclResult CpuUboeEndpoint::ServerSocketListen(const uint32_t port)
 {
-    s32 devId = 0;
-    CHK_RET(hrtGetDevice(&devId));
-
-    u32 devPhyId = 0;
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<uint32_t>(devId), devPhyId));
-
     Hccl::IpAddress ipAddr{};
     CHK_RET(CommAddrToIpAddress(endpointDesc_.commAddr, ipAddr));
+    
+    s32 devId = 0;
+    u32 devPhyId = 0;
+    CHK_RET(hrtGetDevice(&devId));
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<uint32_t>(devId), devPhyId));
+
     Hccl::PortData localPort
         = Hccl::PortData(devPhyId, Hccl::PortDeploymentType::HOST_NET, Hccl::LinkProtoType::UB, 0, ipAddr);
     HCCL_INFO("[CpuUboeEndpoint::%s] devPhyId[%u], port[%u], ipAddress[%s].", __func__, devPhyId, port,
@@ -251,7 +251,6 @@ HcclResult CpuUboeEndpoint::ServerSocketStopListen(const uint32_t port)
 {
     s32 devId = 0;
     CHK_RET(hrtGetDevice(&devId));
-
     u32 devPhyId = 0;
     CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<uint32_t>(devId), devPhyId));
 
