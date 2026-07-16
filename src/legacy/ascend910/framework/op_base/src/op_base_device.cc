@@ -25,7 +25,7 @@ HcclResult GetCaptureInfo(aclrtStream stream, aclmdlRICaptureStatus &captureStat
    return HCCL_SUCCESS;
 }
 
-HcclResult HcclAllReduceInner(void *sendBuf, void *recvBuf, uint64_t count, HcclDataType dataType,
+HcclResult HcclAllReduceInner(const void *sendBuf, const void *recvBuf, uint64_t count, HcclDataType dataType,
                          HcclReduceOp op, HcclComm comm, aclrtStream stream)
 {
    HCCL_WARNING("[%s]HcclAllReduceInner does not support!", __func__);
