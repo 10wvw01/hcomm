@@ -7,14 +7,15 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-#ifndef COLL_COMM_CONFIG_MGR_H
-#define COLL_COMM_CONFIG_MGR_H
+#ifndef COLL_COMM_CONFIG_H
+#define COLL_COMM_CONFIG_H
 
 #include "comm_config_pub.h"
 #include "hccl/hccl_types.h"
 
 namespace hccl {
-HcclResult ApplyHcclQos(const HcclCommConfig *hcclCommConfig, CommConfig &commConfig);
+HcclResult ApplyHcclCommConfig(const HcclCommConfig *hcclCommConfig, CommConfig &commConfig,
+    uint32_t &opExpansionMode);
 }  // namespace hccl
 
-#endif /* COLL_COMM_CONFIG_MGR_H */
+#endif /* COLL_COMM_CONFIG_H */
