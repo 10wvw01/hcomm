@@ -109,7 +109,7 @@ MyRank::~MyRank()
     rankPairMgr_ = nullptr; // 内部会销毁channel，可能需要返还endpoint与ccu资源
     endpointMgr_ = nullptr; // 内部会销毁endpoint，可能需要返回ccu资源
     if (ccuInsHandle_ != 0) {  // 内部清理CCU资源，关闭CCU通道
-        (void)HcommCcuInsDestroy(ccuInsHandle_, devLogicId_);
+        (void)HcommCcuInsDestroyLegacy(ccuInsHandle_, devLogicId_);
         ccuInsHandle_ = 0;
     }
 
