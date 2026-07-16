@@ -48,7 +48,7 @@ public:
     HcclResult MemoryOpenRemoteIpc();
     HcclResult MemoryCloseRemoteIpc();
     HcclResult GetRemoteIpcRmaBuffer(std::vector<CommMem> &remoteIpcRmaBufferVec);
-    HcclResult GetRemoteIpcRmaBufferEx(std::vector<HcclMemEx> &remoteIpcRmaBufferVec);
+    HcclResult GetRemoteIpcRmaBufferEx(std::vector<HcclMemEx> &remoteIpcRmaBufferVecEx);
     HcclResult GetLocalIpcRmaBufferEx(std::vector<HcclMemEx> &localIpcRmaBufferVecEx);
 
 private:
@@ -65,7 +65,8 @@ private:
 
 private:
     HcclNetDevCtx netDevCtx_{};
-    std::vector<std::shared_ptr<hccl::LocalIpcRmaBuffer>> allRegisteredBuffers_;
+    std::vector<RegedBufferEntry<hccl::LocalIpcRmaBuffer>> allRegisteredBuffers_;
+    std::vector<std::shared_ptr<hccl::LocalIpcRmaBuffer>> activeHandles_;
     // for read/write with origin addr and len
     RemoteIpcRmaBufferMgr remoteIpcRmaBufferMgr_;
 };

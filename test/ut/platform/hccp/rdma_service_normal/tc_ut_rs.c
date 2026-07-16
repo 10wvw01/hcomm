@@ -27,6 +27,7 @@
 #include "ascend_hal.h"
 #include "dl_hal_function.h"
 #include "dl_ibverbs_function.h"
+#include "dl_net_function.h"
 #include "rs_socket.h"
 #include "rs_tls.h"
 #include "ut_dispatch.h"
@@ -6132,7 +6133,7 @@ void TcRsTypicalQpModify()
 
 	struct TypicalQp localQpInfo = {0};
 	struct TypicalQp remoteQpInfo = {0};
-	unsigned int udpSport = 0;
+	struct TypicalQpAttr qpAttr = {0};
 
 	struct RsQpNorm qpNorm = {0};
 	struct RsQpResp resp = {0};
@@ -6161,9 +6162,9 @@ void TcRsTypicalQpModify()
 
 	mocker_invoke(RsIbvQueryQp, stub_RsIbvQueryQp_init, 10);
     mocker(RsRoceQueryQpc, 10, 1);
-	ret = RsTypicalQpModify(phyId, rdevIndex, localQpInfo, remoteQpInfo, &udpSport);
+	ret = RsTypicalQpModify(phyId, rdevIndex, localQpInfo, remoteQpInfo, &qpAttr);
 	EXPECT_INT_EQ(ret, 0);
-	ret = RsTypicalQpModify(phyId, rdevIndex, remoteQpInfo, localQpInfo, &udpSport);
+	ret = RsTypicalQpModify(phyId, rdevIndex, remoteQpInfo, localQpInfo, &qpAttr);
 	EXPECT_INT_EQ(ret, 0);
 	mocker_clean();
 
@@ -6647,11 +6648,14 @@ void TcRsRemapMr()
     mocker_clean();
 }
 
-void tc_RsRoceGetApiVersion()
+void tc_RsGetApiVersion()
 {
     unsigned int apiVersion = 0;
 
     apiVersion = RsRoceGetApiVersion();
+    EXPECT_INT_EQ(apiVersion, 0);
+
+    apiVersion = RsNetGetApiVersion();
     EXPECT_INT_EQ(apiVersion, 0);
 }
 

@@ -15,13 +15,10 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <hccl/hccl_types.h>
-#include "device_capacity.h"
 #include "hccl_communicator.h"
 #include "hccl_comm_pub.h"
-#include "task_abort_handler_pub.h"
 #include "coll_alg_utils.h"
 #include "env_config.h"
-#include "independent_op.h"
 #include "comm_configer.h"
 #include "hccl_group_utils.h"
 #include "hccl_dispatcher_ctx.h"
@@ -941,7 +938,6 @@ HcclResult hcclComm::InitImpl(DevType deviceType, const CommConfig &commConfig)
     communicator_.reset(new (std::nothrow) HcclCommunicator(commConfig));
     CHK_SMART_PTR_NULL(communicator_);
     deviceType_ = deviceType;
-    udi_ = commConfig.GetConfigUdi();
     CHK_RET(RegistTaskAbortHandler());
 
     return HCCL_SUCCESS;
@@ -1533,16 +1529,6 @@ HcclResult hcclComm::GetCommSymWin(void* ptr, size_t size, HcclCommSymWindow *wi
 aclrtBinHandle hcclComm::GetBinHandle()
 {
     return binHandle_;
-}
-
-std::string hcclComm::GetUdi()
-{
-    return udi_;
-}
-
-aclrtBinHandle hcclComm::GetBinHcclHandle()
-{
-    return binHcclHandle_;
 }
 
 }  // namespace hccl

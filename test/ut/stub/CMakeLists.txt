@@ -34,6 +34,7 @@ set(hccl_llt_stub
     ${HCCL_LLT_ROOT}/stub/llt_next_orion_ccu_stub.cc
 
     ${HCCL_LLT_ROOT}/stub/llt_hccl_stub_orion_adapter.cc
+    ${HCCL_LLT_ROOT}/stub/llt_hccl_stub_dpu_kernel_entrance.cc
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/communicator/hostdpu/task_service.cc
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/communicator/hostdpu/dpu_kernel_entrance.cc
 )
@@ -81,7 +82,7 @@ list(REMOVE_ITEM PLATFORM_SOURCES ${EXCLUDE_PLATFORM_DEVICE_REGEX})
 
 list(FILTER PLATFORM_SOURCES EXCLUDE REGEX ".*src/legacy/ascend910/platform/legacy/.*")
 
-list(FILTER BASE_COMM EXCLUDE REGEX ".*src/base_comm/resources/comm_engine_res/engine_ctxs/.*")
+list(FILTER BASE_COMM EXCLUDE REGEX ".*src/base_comm/resources/comm_engine_res/engine_ctxs/engine_ctx_mgr.cc")
 list(FILTER BASE_COMM EXCLUDE REGEX ".*src/base_comm/resources/comm_engine_res/notifys/.*")
 list(FILTER BASE_COMM EXCLUDE REGEX ".*src/base_comm/resources/comm_engine_res/comm_engine_res.cc")
 list(FILTER BASE_COMM EXCLUDE REGEX ".*src/base_comm/resources/comm_engine_res/comm_engine_res_mgr.cc")
@@ -132,6 +133,14 @@ set(orion_list
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/common/tp_qos.cc
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/communicator/rank_consistency_checker_v2.cc
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/common/checkcrc.cc
+    ${HCCL_CODE_ROOT}/src/legacy/ascend950/common/config_log.cc
+    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/resource/stream/aicpu/rtsq_a5.cc
+    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/resource/stream/aicpu/rtsq_base.cc
+    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/resource/stream/aicpu/sqe_build_a5.cc
+    ${HCCL_CODE_ROOT}/src/base_comm/primitives/aicpu/task_cache/aicpu_task_cache_manager.cc
+    ${HCCL_CODE_ROOT}/src/base_comm/primitives/aicpu/task_cache/aicpu_task_cache_entry.cc
+    ${HCCL_CODE_ROOT}/src/base_comm/primitives/aicpu/task_cache/aicpu_task_cache.cc
+    ${HCCL_CODE_ROOT}/src/base_comm/primitives/aicpu/aicpu_task_cache_c_adpt.cc
 )
 
 set(hccl_list
@@ -145,6 +154,10 @@ set(hccl_list
     ${BASE_COMM}
     ${COLL_COMMUNICATOR_MGR}
 )
+
+# 950 config_log.cc 需要 #ifndef CCL_KERNEL 保护生效，单独取消 CCL_KERNEL 宏
+set_source_files_properties(${HCCL_CODE_ROOT}/src/legacy/ascend950/common/config_log.cc
+    PROPERTIES COMPILE_OPTIONS "-UCCL_KERNEL")
 
 add_library(hccl_llt SHARED  ${hccl_list})
 
@@ -165,6 +178,8 @@ target_include_directories(hccl_llt  PRIVATE
     ${HCCL_CODE_ROOT}/pkg_inc
     ${HCCL_CODE_ROOT}/pkg_inc/hccl
     ${HCCL_CODE_ROOT}/pkg_inc/hcomm/ccu 
+    ${HCCL_CODE_ROOT}/pkg_inc/legacy
+    ${HCCL_CODE_ROOT}/pkg_inc/legacy/hccl
     ${HCCL_CODE_ROOT}/include/ccu
     ${HCCL_CODE_ROOT}/externel_depends/tsch
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/common/
@@ -204,8 +219,15 @@ target_include_directories(hccl_llt  PRIVATE
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/communicator/impl/independent_op
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/communicator/impl/independent_op/channel/
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/communicator/impl/independent_op/channel/device
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graphs
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/communicator/impl/independent_op/resource/engine
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/common
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/rank_graph
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/communicator
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_engine_reses/threads
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_engine_reses/notify
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_engine_reses
+    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_mems
+    ${HCCL_CODE_ROOT}/src/base_comm/resources/comm_engine_res/launch
+    ${HCCL_CODE_ROOT}/src/base_comm/resources/comm_engine_res/engine_ctxs
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/hcom/
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/hcom/gradient_segment
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/op_base/src/
@@ -344,6 +366,7 @@ target_include_directories(hccl_llt  PRIVATE
 
     ${HCCL_CODE_ROOT}/src/base_comm
     ${HCCL_CODE_ROOT}/src/base_comm/common/
+    ${HCCL_CODE_ROOT}/src/base_comm/common/debug
     ${HCCL_CODE_ROOT}/src/base_comm/common/device
     ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels
     ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels/aicpu
@@ -418,6 +441,7 @@ target_include_directories(hccl_llt  PRIVATE
     ${HCCL_CODE_ROOT}/src/base_comm/primitives
     ${HCCL_CODE_ROOT}/src/base_comm/primitives/api_c_adpt
     ${HCCL_CODE_ROOT}/src/base_comm/primitives/api_c_adpt/nic_plugin
+    ${HCCL_CODE_ROOT}/src/base_comm/primitives/aicpu/task_cache
     ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoints/server_socket/
     ${HCCL_CODE_ROOT}/src/base_comm/resources/southbound_adpt/
     ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/pub_inc/

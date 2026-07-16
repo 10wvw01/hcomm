@@ -40,9 +40,9 @@ HcclCommunicator::~HcclCommunicator()
 {
     DECTOR_TRY_CATCH("HcclCommunicator", {
         UnRegistTaskAbortHandler();
+        u32 devLogicId = GetDeviceLogicId();
         pimpl = nullptr;
-        s32 devLogicId = HrtGetDevice();
-        CommManager::GetInstance(devLogicId).DeinitCcuDriver();
+        CommManager::GetInstance(static_cast<s32>(devLogicId)).DeinitCcuDriver();
     });
 }
 
@@ -555,6 +555,11 @@ HcclResult HcclCommunicator::GetRankIpPortMap(RankIpPortMapPtr& rankIpPortMap)
 {
     CHK_RET(pimpl->GetRankIpPortMap(rankIpPortMap));
     return HCCL_SUCCESS;
+}
+
+HcclResult HcclCommunicator::DeinitDpuKernel()
+{
+    return pimpl->DeinitDpuKernel();
 }
 
 } // namespace Hccl

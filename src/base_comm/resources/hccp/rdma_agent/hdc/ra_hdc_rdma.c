@@ -205,7 +205,7 @@ int RaHdcQpCreateWithAttrs(struct RaRdmaHandle *rdmaHandle, struct QpExtAttrs *e
     }
 
     qpHdc->sqSigAll = extAttrs->qpAttr.sq_sig_all;
-    qpHdc->udpSport = extAttrs->udpSport;
+    qpHdc->typicalQpAttr.udpSport = extAttrs->udpSport;
     qpHdc->sqDepth = cap.max_send_wr;
     *qpHandle = qpHdc;
     return 0;
@@ -262,13 +262,13 @@ int RaHdcQpCreateWithCQWithAttrs(struct RaRdmaHandle *rdmaHandle, struct QpExtAt
         RaHdcLiteFindTypicalCq(phyId, sendCqn), RaHdcLiteFindTypicalCq(phyId, recvCqn),
         sendCqn, recvCqn);
     if (ret) {
-        (void)RaHdcCmdQpDestroy(qpHdc);
+        (void)RaHdcCmdQpDestroyWithoutCQ(qpHdc);
         hccp_err("[create][ra_hdc_qp_with_cq_attrs]ra_hdc_lite_qp_create failed ret(%d) phyId(%u)", ret, phyId);
         goto out;
     }
 
     qpHdc->sqDepth = cap.max_send_wr;
-    qpHdc->udpSport = extAttrs->udpSport;
+    qpHdc->typicalQpAttr.udpSport = extAttrs->udpSport;
     qpHdc->sqSigAll = extAttrs->qpAttr.sq_sig_all;
     *qpHandle = qpHdc;
     return 0;
@@ -321,7 +321,7 @@ int RaHdcAiQpCreate(struct RaRdmaHandle *rdmaHandle, struct QpExtAttrs *extAttrs
     info->aiQpAddr = qpCreateData.rxData.aiQpAddr;
     info->sqIndex = qpCreateData.rxData.sqIndex;
     info->dbIndex = qpCreateData.rxData.dbIndex;
-    qpHdc->udpSport = extAttrs->udpSport;
+    qpHdc->typicalQpAttr.udpSport = extAttrs->udpSport;
     *qpHandle = qpHdc;
 
     return 0;
@@ -361,7 +361,7 @@ int RaHdcAiQpCreateWithAttrs(struct RaRdmaHandle *rdmaHandle, struct QpExtAttrs 
         return ret;
     }
 
-    qpHdc->udpSport = extAttrs->udpSport;
+    qpHdc->typicalQpAttr.udpSport = extAttrs->udpSport;
     RaHdcGetQpHdc(rdmaHandle, flag, qpMode, qpCreateData.rxData.qpn, qpHdc);
     qpHdc->gidIdx = qpCreateData.rxData.gidIdx;
     qpHdc->psn = qpCreateData.rxData.psn;
@@ -472,13 +472,13 @@ int RaHdcTypicalCqCreate(struct RaRdmaHandle *rdmaHandle, unsigned int cqDepth, 
         struct rdma_lite_cq *liteCq = NULL;
         ret = RaHdcLiteCqCreate(rdmaHandle, cqDepth, &cqCreateData, &liteCq);
         if (ret) {
-            union OpQpDestroyData destroyData = {0};
+            union OpTypicalCqDestroyData  destroyData = {0};
             hccp_err("[create][ra_hdc_typical_cq]ra_hdc_lite_cq_create failed ret(%d) phyId(%u)", ret, phyId);
-            destroyData.txData.qpn = cqHdc->cqn;
+            destroyData.txData.cqn = cqHdc->cqn;
             destroyData.txData.phyId = cqHdc->phyId;
             destroyData.txData.rdevIndex = cqHdc->rdevIndex;
-            (void)RaHdcProcessMsg(RA_RS_QP_DESTROY, cqHdc->phyId, (char *)&destroyData,
-                sizeof(union OpQpDestroyData));
+            (void)RaHdcProcessMsg(RA_RS_TYPICAL_CQ_DESTROY, phyId, (char *)&destroyData,
+                sizeof(union OpTypicalCqDestroyData));
             free(cqHdc);
             cqHdc = NULL;
             return ret;
@@ -519,6 +519,7 @@ int RaHdcTypicalCqDestroy(struct RaRdmaHandle *rdmaHandle, unsigned int cqn, voi
     }
 
     free(cqHdc);
+    cqHdc = NULL;
     return ret;
 }
 
@@ -575,7 +576,7 @@ int RaHdcGetQpStatus(struct RaQpHandle *qpHdc, int *status)
         CHK_PRT_RETURN(ret, hccp_err("[get][ra_hdc_qp_status]ra hdc message process failed ret(%d) phyId(%u)",
             ret, qpHdc->phyId), ret);
         *status = qpInfoData.rxData.status;
-        qpHdc->udpSport = qpInfoData.rxData.udpSport;
+        qpHdc->typicalQpAttr.udpSport = qpInfoData.rxData.udpSport;
     } else {
         qpStatusData.txData.qpn = qpHdc->qpn;
         qpStatusData.txData.phyId = qpHdc->phyId;
@@ -613,7 +614,8 @@ int RaHdcTypicalQpModify(struct RaQpHandle *qpHdc, struct TypicalQp *localQpInfo
     CHK_PRT_RETURN(ret != 0, hccp_err("[modify][modify_qp]ra hdc message process failed ret(%d) phyId(%u)",
         ret, phyId), ret);
 
-    qpHdc->udpSport = qpModifyData.rxData.udpSport;
+    qpHdc->typicalQpAttr.udpSport = qpModifyData.rxData.udpSport;
+    qpHdc->typicalQpAttr.pathMtu = qpModifyData.rxData.pathMtu;
     if (qpHdc->supportLite != LITE_NOT_SUPPORT) {
         ret = RaRdmaLiteSetQpSl(qpHdc->liteQp, localQpInfo->sl);
         CHK_PRT_RETURN(ret != 0, hccp_err("[modify][modify_qp]ra_rdma_lite_set_qp_sl sl(%u) failed ret(%d) phyId(%u)",

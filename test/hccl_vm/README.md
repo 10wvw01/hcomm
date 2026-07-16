@@ -26,7 +26,6 @@ chmod +x Ascend-cann-950-ops_9.1.0_linux-x86_64.run
 ./Ascend-cann-950-ops_9.1.0_linux-x86_64.run --install --install-path=/home/workspace/Ascend
 ```
 
-
 ### 2.2 hccl_test编译
 
 hccl_test是昇腾官方提供的HCCL性能测试工具，详见[HCCL性能测试工具](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/devaids/hccltool/HCCLpertest_16_0001.html)，HCCL-VM支持在虚拟环境中运行hccl_test用例。请先参照[hccl_test用例构建](#42-hccl-test用例构建)章节进行用例二进制程序的编译。
@@ -37,21 +36,30 @@ hccl_test是昇腾官方提供的HCCL性能测试工具，详见[HCCL性能测�
 
 ## 一键安装
 
-一行完成依赖安装、配套源码拉取、CANN 检测与编译（默认 `campus-2026` 配套方案）：
+一行完成依赖安装、源码拉取、CANN 检测与编译（默认 `campus-2026` 配套方案）：
 
 ```bash
-curl -fsSL https://raw.gitcode.com/cann/hcomm/raw/competition%2Fcampus-2026/test/hccl_vm/hccl_vm_install.sh | bash
+curl -fsSL https://raw.gitcode.com/cann/hcomm/raw/competition%2Fcampus-2026/test/hccl_vm/hccl_vm_installer | bash
 ```
 
-也可下载后本地运行（便于先审阅、离线或竞赛直接分发脚本）：`bash hccl_vm_install.sh`。
+也可下载后本地运行（便于先审阅或离线分发）：`bash hccl_vm_installer`；追加参数用 `... | bash -s -- --workspace /root/hvm`。
 
-**前提**：x86_64、Ubuntu 22.04 及以上；CANN 需预先安装（脚本自动探测 `/usr/local/Ascend`、`/home/workspace/Ascend`、`~/Ascend` 等常见路径，未检测到会打印安装步骤）。
+**前提**：x86_64 Linux；工具链需满足 hcomm build.md 要求——gcc/g++ 7.3.0–13.3.x、cmake ≥ 3.16.0（同时约束宿主与 aarch64 交叉编译器）。Ubuntu 22.04 / 24.04 开箱即用；更高版本默认 gcc（14/15）超范围，脚本会告警并继续尝试，建议在满足范围的环境编译。
 
-**常用参数**：`--profile <名>`（默认 `campus-2026`，`--list-profiles` 列全部配套方案）、`--ascend-path <路径>`（CANN 非默认位置时指定）、`--workspace <路径>`、`-h`。
+**CANN**：脚本只在工作目录 `<workspace>/Ascend`（或 `--ascend-path` 指定的路径）探测 CANN；未找到即自动下载配套版本并安装到该处，root 与普通用户行为一致。`--offline` 只检测、从不下载；内网无公网时自动回退为打印自备 CANN 引导。
 
-完成后工具位于 `<工作目录>/hcomm/test/hccl_vm/hccl_vm_install/bin/hccl-vm`。
+**hccl_test**：默认一并编译 OpenMPI 与 hccl_test 性能测试工具，`--skip-hccl-test` 可关闭。
 
-如需先审阅脚本，可下载后阅读再运行：`curl -fsSL https://raw.gitcode.com/cann/hcomm/raw/competition%2Fcampus-2026/test/hccl_vm/hccl_vm_install.sh -o hccl_vm_install.sh`。移除方式：删除工作目录即可清理本工具产物（脚本经 apt 安装的系统依赖如需卸载请自行 `apt remove`），本工具不改动 CANN。
+**常用参数**：
+- `--profile <名>`：配套方案（默认 `campus-2026`，`--list-profiles` 列全部）
+- `--workspace <路径>`：工作目录，源码／编译／产物所在（默认当前目录）
+- `--ascend-path <路径>`：指定 CANN 目录，有则复用、无则装到此处
+- `--reinstall-cann`：重新下载覆盖现有 CANN（版本不匹配时用；默认保留）
+- `--offline`：只用现有 CANN、从不下载
+- `--skip-hccl-test`：跳过 hccl_test 编译
+- `-h`：完整帮助
+
+完成后工具位于 `<工作目录>/hcomm/test/hccl_vm/hccl_vm_install/bin/hccl-vm`。删除工作目录即可清理本工具产物（apt 安装的系统依赖如需卸载请自行 `apt remove`），本工具不改动 CANN。
 
 ---
 
@@ -101,7 +109,6 @@ export HCCL_OP_EXPANSION_MODE="CCU_SCHED"
 
 2. 执行
 
-
 ```bash
 # 需要进入到新的bin文件目录下执行hccl-vm
 cd /home/workspace/hcomm/test/hccl_vm/hccl_vm_install/bin
@@ -124,6 +131,7 @@ cd /home/workspace/hcomm/test/hccl_vm/hccl_vm_install/bin
 ```
 
 3. 验证hccl_test用例运行结果
+
 [Runner结果查看](#491-runner插件结果) 
 [Checker结果查看](#492-checker插件结果)
 
@@ -352,7 +360,6 @@ links:
     device_to_switch_links:
       # 如下示例表示：device0到device15都通过die0的port连接到交换机。结合portGroup可知，device0到device15都通过portGroup[0/4, 0/5, 0/6, 0/7]连接到交换机。
       - {die_id: 0, devices_range: [0, 15]}
-
 ```
 
 **字段说明**：
@@ -389,7 +396,6 @@ server_list:
   - {super_pod_id: 1, id_range: [0, 7], soc_version: "Ascend950", server_topo: "ascend950_server_topo_normal.yaml"}
   - {super_pod_id: 2, id_range: [0, 7], soc_version: "Ascend950", server_topo: "ascend950_server_topo_normal.yaml"}
   - {super_pod_id: 3, id_range: [0, 7], soc_version: "Ascend950", server_topo: "ascend950_server_topo_normal.yaml"}
-
 ```
 
 上述配置文件描述了一个包含4个超节点，32个Server，共128个NPU卡的集群拓扑。其中，每个Server/Pod采用ascend950_server_topo_normal拓扑类型。

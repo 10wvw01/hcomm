@@ -15,19 +15,14 @@
 #include <string>
 #include <hccl/hccl_types.h>
 
-#include "aicpu_operator_pub.h"
-#include "coll_alg_param.h"
 #include "hccl/base.h"
-#include "workflow_pub.h"
 #include "param_check_pub.h"
 #include "rank_consistentcy_checker.h"
 #include "externalinput_pub.h"
 #include "env_config.h"
-#include "detect_connect_anomalies.h"
 #include "../common/src/topo/topoinfo_detect.h"
 #include "../common/src/topo/topoinfo_ranktable_partition.h"
 #include "../common/src/state_guard.h"
-#include "../common/src/h2d_tlv/hccl_h2dtlv.h"
 #include "sal_pub.h"
 #include "profiling_manager_pub.h"
 #include "adapter_prof.h"
@@ -37,11 +32,9 @@
 #include "hcom_common.h"
 #include "comm_config_pub.h"
 #include "kernel_tiling/kernel_tiling.h"
-#include "error_codes/rt_error_codes.h"
 #include "mmpa_api.h"
 #include "aicpu_operator_pub.h"
 #include "../nslbdp/hccl_nslbdp.h"
-#include "comm_configer.h"
 #include "hccl_group.h"
 #include "hostdpu/dpu_kernel_entrance.h"
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
@@ -76,13 +69,8 @@ HcclResult CallMsprofReportHostApi(hccl::hcclComm* hcclComm, HcclCMDType cmdType
 
         u32 numBlocks = 0;
         hcclComm->GetNumBlocks(numBlocks);
-        std::string identifierWithUdi = hcclComm->GetIdentifier(); // 若用户自定义了udi，groupname拼接udi
-        std::string udi = hcclComm->GetUdi();
-        if (!udi.empty() && udi != "Unspecified") {
-            identifierWithUdi = udi + identifierWithUdi;
-        }
-        uint64_t groupName = hrtMsprofGetHashId(identifierWithUdi.c_str(), identifierWithUdi.length());
-        HCCL_INFO("[%s] groupName[%llu], groupNameStr[%s]", __func__, groupName, identifierWithUdi.c_str());
+        uint64_t groupName = hrtMsprofGetHashId(hcclComm->GetIdentifier().c_str(), hcclComm->GetIdentifier().length());	 
+        HCCL_INFO("[%s] groupName[%llu], groupNameStr[%s]", __func__, groupName, hcclComm->GetIdentifier().c_str());
         CHK_RET_AND_PRINT_IDE(ProfilingManagerPub::CallMsprofReportHostApi(cmdType, beginTime, count, dataType, algType,
             groupName, numBlocks), tag.c_str());
     }
@@ -3201,7 +3189,7 @@ HcclResult HcclCommDestroyWrapper(struct hcclAsyncJob* job_){
         hccl::hcclComm* hcclComm = static_cast<hccl::hcclComm *>(comm);
         HcclComm commV2 = hcclComm->GetCommunicatorV2();
         CHK_PTR_NULL(commV2);
-        CHK_RET(HcclCommDestroyV2(commV2)); // 临时处理，dpustream的销毁要在其他资源销毁前完成。待新方案CpuThread上库后，原dpuStream删除可以恢复顺序
+        (void)HcclDeinitDpuKernel(commV2);
         string group = hcclComm->GetIdentifier();
         HcclOpInfoCtx& opBaseHcom = GetHcclOpInfoCtx();
         std::unique_lock<std::mutex> lock(opBaseHcom.opGroupMapMutex);
@@ -3212,6 +3200,7 @@ HcclResult HcclCommDestroyWrapper(struct hcclAsyncJob* job_){
             HCCL_ERROR("[HcclCommDestroy] comm is not exist, comm=%p, group=%s, deviceLogicId=%d", comm, group.c_str(), deviceLogicId);
             return HCCL_E_PARA;
         }
+        CHK_RET(HcclCommDestroyV2(commV2));
         return HCCL_SUCCESS;
     }());
 #endif
@@ -3302,7 +3291,7 @@ HcclResult HcclCommDestroy(HcclComm comm)
             hccl::hcclComm* hcclComm = static_cast<hccl::hcclComm *>(comm);
             // 先拷贝orion通信域地址，避免coll comm销毁后无法获取
             HcclComm commV2 = hcclComm->GetCommunicatorV2();
-            CHK_RET(HcclCommDestroyV2(commV2)); // 临时处理，dpustream的销毁要在其他资源销毁前完成。待新方案CpuThread上库后，原dpuStream删除可以恢复顺序
+            (void)HcclDeinitDpuKernel(commV2);
             string group = hcclComm->GetIdentifier();
             HcclOpInfoCtx& opBaseHcom = GetHcclOpInfoCtx();
             std::unique_lock<std::mutex> lock(opBaseHcom.opGroupMapMutex);
@@ -3313,6 +3302,8 @@ HcclResult HcclCommDestroy(HcclComm comm)
                 HCCL_ERROR("[HcclCommDestroy] comm is not exist, comm=%p, group=%s, deviceLogicId=%d", comm, group.c_str(), deviceLogicId);
                 return HCCL_E_PARA;
             }
+            CHK_RET(HcclCommStateNotify(comm, HcclCommStatePhase::HCCL_COMM_STATE_PHASE_DESTROY_POST));
+            CHK_RET(HcclCommDestroyV2(commV2));
             return HCCL_SUCCESS;
         }());
 #endif
@@ -4920,6 +4911,48 @@ HcclResult HcclCommSuspend(HcclComm comm)
     return HCCL_SUCCESS;
 }
 
+static std::unordered_map<std::string, pair<HcclCommStateCallback, void*>> g_commStateCallback;
+static std::mutex g_callBackMtx; // 保护 g_commStateCallback
+HcclResult HcclCommRegCommStateCallback(const char *regName, HcclCommStateCallback cb, void *args)
+{
+    CHK_PTR_NULL(regName);
+    CHK_PTR_NULL(cb);
+    CHK_PTR_NULL(args);
+
+    constexpr uint32_t MAX_REG_NAME_LEN = 160;
+    const uint32_t nameLen = strlen(regName);
+    CHK_PRT_RET((nameLen == 0 || nameLen >= MAX_REG_NAME_LEN),
+        HCCL_ERROR("[%s]Invalid regName, valid length is (0, %u)", __func__, MAX_REG_NAME_LEN), HCCL_E_PARA);
+    {
+        std::lock_guard<std::mutex> lock(g_callBackMtx);
+        g_commStateCallback[regName] = std::make_pair(cb, args);
+    }
+    HCCL_RUN_INFO("[%s]Register commStateCallBack success, regName[%s], args[%p].", __func__, regName, args);
+    return HCCL_SUCCESS;
+}
+
+#if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
+HcclResult HcclCommStateNotify(HcclComm comm, HcclCommStatePhase state)
+{
+    std::lock_guard<std::mutex> lock(g_callBackMtx);
+    for (const auto &[regName, cbPair] : g_commStateCallback) {
+        HcclCommStateCallback cb = cbPair.first;
+        void *args = cbPair.second;
+        HCCL_RUN_INFO(
+            "[%s]comm[%p], state[%d], regName[%s], args[%p] callback begin.", __func__, comm, state, regName, args);
+        CHK_RET(cb(comm, state, args));
+        HCCL_RUN_INFO(
+            "[%s]comm[%p], state[%d], regName[%s], args[%p] callback success.", __func__, comm, state, regName, args);
+    }
+    return HCCL_SUCCESS;
+}
+
+inline HcclResult HcclCommResumePostCallback(HcclComm comm)
+{
+    return HcclCommStateNotify(comm, HcclCommStatePhase::HCCL_COMM_STATE_PHASE_RESUME_POST);
+}
+#endif
+
 HcclResult HcclCommResume(HcclComm comm)
 {
     // 入参校验
@@ -4932,6 +4965,7 @@ HcclResult HcclCommResume(HcclComm comm)
         CHK_RET(HcclCommResumeV2(commV2));
 
         CHK_RET(hcclComm->Resume());
+        CHK_RET(HcclCommResumePostCallback(comm));
 
         return HCCL_SUCCESS;
     }());

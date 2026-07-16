@@ -17,6 +17,12 @@
 #include <utility>
 #include <vector>
 
+#include "hccl/hccl_types.h"
+#include "hccl/base.h"
+#include "hccl/hccl_res.h"
+#include "hccl_mem_defs.h"
+#include "acl/acl_rt.h"
+#include "socket_manager.h"
 #include "hcomm_res_defs.h"
 #include "mem_host_pub.h"
 #include "rank_pair_mgr.h"
@@ -56,7 +62,7 @@ public:
     uint32_t GetOpExpansionMode() {
         return opExpansionMode_;
     }
-    CcuInsHandle GetCcuInstance() {
+    CcuInsHandle GetCcuInstance() const {
         return ccuInsHandle_;
     }
 
@@ -66,7 +72,7 @@ public:
         const HcclChannelDesc* channelDescs, uint32_t channelNum, ChannelHandle *channels);
     
     HcclResult ChannelGetHcclBuffer(ChannelHandle channel, void **buffer, uint64_t *size);
-    HcclResult ChannelGetRemoteMems(ChannelHandle channel, uint32_t *memNum, CommMem **remoteMems, char ***memTags);
+    HcclResult ChannelGetRemoteMems(ChannelHandle channel, uint32_t *memNum, CommMem **remoteMem, char ***memTags) const;
 
     // Ns recovery
     void SetKfcControlTransfer(std::shared_ptr<HDCommunicate> kfcControlTransferH2D, 
@@ -90,19 +96,20 @@ private:
     HcclResult BatchCreateChannels(CommEngine engine, const HcclChannelDesc* channelDescs, uint32_t channelNum,
         std::vector<HcommChannelDesc> &hcommDescs, ChannelHandle *channelHandles);
     HcclResult BatchConnectChannels(const HcclChannelDesc* channelDescs, ChannelHandle *channelHandles, uint32_t channelNum);
-    HcclResult CheckChannelParam(CommEngine engine, const HcclChannelDesc* channelDesc, uint32_t channelNum);
+    HcclResult CheckChannelParam(CommEngine engine, const HcclChannelDesc* channelDesc, uint32_t channelNum) const;
     HcclResult QueryListenPort(uint32_t localRank, uint32_t remoteRank, const EndpointDesc &localEndpointDesc, 
         const EndpointDesc &remoteEndpointDesc, uint32_t &listenPort, HcommChannelDesc &hcommDesc);
     HcclResult GetLocalTlsStatus(Hccl::TlsStatus &tlsStatus) const;
 
     HcclResult TryInitCcuInstance();
-    HcclResult ConfigSqDepthByExpansionMode(CommEngine engine, HcommChannelDesc& hcommDesc);
+    HcclResult ConfigSqDepthByExpansionMode(CommEngine engine, HcommChannelDesc& hcommDesc) const;
     HcclResult DestroyNewChannels(CommEngine engine, const HcclChannelDesc* channelDescs);
     // 获取port
     HcclResult GetListenPortInternal(uint32_t rank, uint32_t *devPort, EndpointLocType locType);
 
     aclrtBinHandle binHandle_{nullptr};
     uint32_t rankId_{};
+    int32_t devLogicId_{};
     CommConfig config_{};
 
     // 当前通信域初始化没有处理CommConfig，暂时只使用展开模式

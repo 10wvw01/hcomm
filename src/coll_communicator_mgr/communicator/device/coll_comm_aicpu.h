@@ -55,6 +55,7 @@ public:
     HcclResult RegisterProfCallBack();
     HcclCommDfxLite* GetHcclCommDfxLite() { return &dfx_; };
     ReadWriteLockBase& GetThreadMutex() { return threadMutex_; }
+    u32 GetDevId() { return devId_; }
 
     // h2d - d2h通道信息交互
     HcclResult BackGroundGetCmd(Hccl::KfcCommand &cmd);
@@ -109,7 +110,6 @@ private:
     bool isErrorReported_{false}; // 是否上报了taskException信息
     HcclCommDfxLite dfx_;
     u32 index_{0};
-
 };
 
 #endif // __COLL_COMM_AICPU_H__

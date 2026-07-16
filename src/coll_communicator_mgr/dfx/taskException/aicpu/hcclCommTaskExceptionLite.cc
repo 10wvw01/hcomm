@@ -9,12 +9,12 @@
  */
 #include "hcclCommTaskExceptionLite.h"
 #include "stream_lite.h"
-#include "global_mirror_tasks.h"
 #include "hcomm_task_scheduler_error.h"
 #include "task_struct_v2.h"
 #include "dlhal_function_v2.h"
 #include "read_write_lock.h"
 #include "aicpu_indop_env.h"
+#include "kernel_entrance.h"
 
 namespace hcomm {
 constexpr u32 RT_SDMA_COMPERR = 0x9; // A3 sdma error类型为0x9时，表示写拷贝发生超时代答，或者数据搬移时地址译码错误
@@ -29,6 +29,7 @@ constexpr uint8_t sdmaSqeType = 11; // A5 sqeType为11表示SDMA任务
 constexpr uint32_t TASK_CONTEXT_SIZE = 50; // task 执行失败时打印前序task信息的数量
 constexpr uint32_t TASK_CONTEXT_INFO_SIZE = LOG_TMPBUF_SIZE - TASK_CONTEXT_SIZE; // task 执行失败时打印前序task信息的长度限制
 constexpr u32 MAX_NAME_LEN = 64;
+constexpr u32 TASK_ID_SHIFT_BITS = 16;
 
 HcclCommTaskExceptionLite &HcclCommTaskExceptionLite::GetInstance()
 {
@@ -55,6 +56,76 @@ void HcclCommTaskExceptionLite::Call()
     }
 }
 
+HcclResult HcclCommTaskExceptionLite::IsHandleDpuStop(uint8_t *taskexceptionVa, bool &isStop)
+{
+    uint8_t stopSignal = 0;
+    errno_t ret = memcpy_s(&stopSignal, sizeof(stopSignal), taskexceptionVa, sizeof(stopSignal)); // 读标志位,第1字节，存放host侧发送是否停止的信号。
+    if (ret != EOK) {
+        HCCL_ERROR("[HcclCommTaskExceptionLite::%s] memcpy_s failed on flag, return[%d].", __func__, ret);
+        return HCCL_E_MEMORY;
+    }
+    if (stopSignal == 1) {
+        isStop = true;
+        stopSignal = 0;
+        ret = memcpy_s(taskexceptionVa, sizeof(stopSignal), &stopSignal, sizeof(stopSignal)); // 读标志位,第1字节，存放host侧发送是否停止的信号。
+        if (ret != EOK) {
+            HCCL_ERROR("[HcclCommTaskExceptionLite::%s] memcpy_s failed on flag, return[%d].", __func__, ret);
+            return HCCL_E_MEMORY;
+        }
+    }
+    return HCCL_SUCCESS;
+}
+
+HcclResult HcclCommTaskExceptionLite::HandleDpuTaskexception(CollCommAicpu *aicpuComm)
+{
+    // 轮询taskexception共享内存
+    auto commId = aicpuComm->GetIdentifier();
+    std::lock_guard<std::mutex> lock(g_taskExpDevMemMapMutex);
+    auto it = g_taskExpDevMemMap.find(commId);
+    if (it == g_taskExpDevMemMap.end()) {
+        return HCCL_SUCCESS; // 非dpu场景，map为空
+    }
+
+    auto taskexceptionVa = reinterpret_cast<uint8_t *>(it->second);
+    if (taskexceptionVa == nullptr) {
+        return HCCL_SUCCESS;
+    }
+    // 查是否要停止
+    bool isStop = false;
+    CHK_RET(IsHandleDpuStop(taskexceptionVa, isStop));
+    if (isStop) {
+        it->second = nullptr;
+        return HCCL_SUCCESS;
+    }
+    // 查是否有错误
+    uint16_t flag = 0;
+    errno_t ret = memcpy_s(&flag, sizeof(flag), taskexceptionVa + sizeof(uint8_t), sizeof(flag)); // 读标志位,第2-3字节，存放HcclResult。
+    if (ret != EOK) {
+        HCCL_ERROR("[HcclCommTaskExceptionLite::%s] memcpy_s failed on flag, return[%d].", __func__, ret);
+        return HCCL_E_MEMORY;
+    }
+    if (flag != 0) {
+        // 触发taskexception
+        HCCL_ERROR("[HcclCommTaskExceptionLite][DPU] taskexceptionVa[%p], errorCode[%d], devId[%u], commId[%s]", taskexceptionVa, flag, aicpuComm->GetDevId(), commId.c_str());
+        // 1、取notify，并构造rtLogicCqReport_t
+        CHK_PTR_NULL(aicpuComm->GetHcclCommDfxLite());
+        CHK_PTR_NULL(aicpuComm->GetHcclCommDfxLite()->GetMirrorTaskManagerLite());
+        CHK_PTR_NULL(aicpuComm->GetHcclCommDfxLite()->GetMirrorTaskManagerLite()->GetCurrDfxOpInfo());
+        auto curDfxOpInfo = aicpuComm->GetHcclCommDfxLite()->GetMirrorTaskManagerLite()->GetCurrDfxOpInfo();
+        u32 notifyId = curDfxOpInfo->cpuWaitAicpuNotifyId_;
+        rtLogicCqReport_t exceptionInfo{};
+        // 2、调用SendTaskExceptionByMBox触发taskexception回调
+        CHK_RET(SendTaskExceptionByMBox(notifyId, 0, exceptionInfo));
+        // 3、标志位置0
+        ret = memset_s(taskexceptionVa + sizeof(uint8_t), sizeof(uint16_t), 0, sizeof(uint16_t)); // 标志位置0
+        if (ret != EOK) {
+            HCCL_ERROR("[HcclCommTaskExceptionLite::%s] memset_s failed on flag, return[%d].", __func__, ret);
+            return HCCL_E_MEMORY;
+        }
+    }
+    return HCCL_SUCCESS;
+}
+
 HcclResult HcclCommTaskExceptionLite::HandleExceptionCqe()
 {
     ReadWriteLockBase &commAicpuMapMutex = AicpuIndopProcess::AicpuGetCommMutex();
@@ -68,9 +139,11 @@ HcclResult HcclCommTaskExceptionLite::HandleExceptionCqe()
         CollCommAicpu *aicpuComm = commInfo.second->GetCollCommAicpu();
         CHK_PTR_NULL(aicpuComm);
 
-        if (aicpuComm->GetCommmStatus() == HcclCommStatus::HCCL_COMM_STATUS_INVALID) {
+        if ((aicpuComm->GetCommmStatus() == HcclCommStatus::HCCL_COMM_STATUS_INVALID) ||
+            (aicpuComm->GetCommmStatus() == HcclCommStatus::HCCL_COMM_STATUS_SUSPENDING)) {
             continue;
         }
+        CHK_RET(HandleDpuTaskexception(aicpuComm)); // dpu taskexception
 
         ReadWriteLockBase &commThreadMutex = aicpuComm->GetThreadMutex();
         ReadWriteLock threadRwlock(commThreadMutex);
@@ -218,7 +291,7 @@ HcclResult HcclCommTaskExceptionLite::ProcessCqe(CollCommAicpu *aicpuComm, const
 
 u32 HcclCommTaskExceptionLite::GetSqeId(uint16_t taskId, uint16_t streamId)
 {
-    return (static_cast<u32>(taskId) << 16) | static_cast<u32>(streamId);
+    return (static_cast<u32>(taskId) << TASK_ID_SHIFT_BITS) | static_cast<u32>(streamId);
 }
  	 
 HcclResult HcclCommTaskExceptionLite::ReportErrMsg(CollCommAicpu *aicpuComm, const rtLogicCqReport_t &exceptionInfo)
@@ -291,20 +364,17 @@ HcclResult HcclCommTaskExceptionLite::GenerateErrorMessageReport(CollCommAicpu *
     const Hccl::TaskInfo& taskInfo, const rtLogicCqReport_t &exceptionInfo, Hccl::ErrorMessageReport &errMsgInfo)
 {
     // 获取需要上报的关键信息
-    errMsgInfo.remoteUserRank = taskInfo.remoteRank_;
+    errMsgInfo.remoteUserRank = taskInfo.GetRemoteRankId();
     errMsgInfo.streamId = taskInfo.streamId_;
     errMsgInfo.taskId = taskInfo.taskId_;
     errMsgInfo.rankId = aicpuComm->GetTopoInfo().userRank;
     errMsgInfo.rankSize = aicpuComm->GetTopoInfo().userRankSize;
-    CHK_SAFETY_FUNC_RET(strcpy_s(errMsgInfo.algType, MAX_NAME_LEN, taskInfo.dfxOpInfo_->algType_.c_str()));
     errMsgInfo.opIndex = taskInfo.dfxOpInfo_->opIndex_;
     errMsgInfo.opType = taskInfo.dfxOpInfo_->op_.opType;
     errMsgInfo.count = taskInfo.dfxOpInfo_->op_.dataCount;
     errMsgInfo.dataType = taskInfo.dfxOpInfo_->op_.dataType;
-    errMsgInfo.srcAddr = taskInfo.dfxOpInfo_->op_.inputMem == nullptr ? 0 :
-        static_cast<u64>(taskInfo.dfxOpInfo_->op_.inputMem->GetAddr());
-    errMsgInfo.dstAddr = taskInfo.dfxOpInfo_->op_.outputMem == nullptr ? 0 :
-        static_cast<u64>(taskInfo.dfxOpInfo_->op_.outputMem->GetAddr());
+    errMsgInfo.srcAddr = taskInfo.dfxOpInfo_->op_.inputAddr;
+    errMsgInfo.dstAddr = taskInfo.dfxOpInfo_->op_.outputAddr;
     errMsgInfo.taskType = taskInfo.taskParam_.taskType;
 
     errMsgInfo.rtCqErrorType = exceptionInfo.errorType;
@@ -493,7 +563,7 @@ HcclResult HcclCommTaskExceptionLite::CollectTaskContext(CollCommAicpu *aicpuCom
     CHK_PRT_RET(queue == nullptr,
         HCCL_ERROR("[%s]GetQueue nullptr, devId[%u], sqId[%u].", __func__, devId_, sqId), HCCL_E_PARA);
 
-    auto func = [taskId] (const std::shared_ptr<Hccl::TaskInfo>& task) { return task->taskId_ == taskId; };
+    auto func = [taskId] (const std::unique_ptr<Hccl::TaskInfo>& task) { return task->taskId_ == taskId; };
     auto taskIterPtr = queue->Find(func);
     CHK_PRT_RET(taskIterPtr == nullptr || *taskIterPtr == *queue->End(),
         HCCL_ERROR("[%s]exception task not found, devId[%u], sqId[%u], taskId[%u]", __func__, devId_, sqId, taskId),
@@ -506,7 +576,7 @@ HcclResult HcclCommTaskExceptionLite::CollectTaskContext(CollCommAicpu *aicpuCom
                 __func__, (**taskIterPtr)->taskId_, taskId, taskContext.size());
             break;
         }
-        taskContext.emplace_back(**taskIterPtr);
+        taskContext.emplace_back((**taskIterPtr).get());
 
         if (*taskIterPtr == *queue->Begin()) { // 遍历到起始位置中止
             HCCL_ERROR("[%s]taskId[%u] is queue Begin, taskNum[%u], stop traversal",

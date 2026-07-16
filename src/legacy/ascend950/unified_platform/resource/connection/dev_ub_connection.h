@@ -89,6 +89,9 @@ public:
     u32          GetCiVal() const;
     u32          GetSqDepth() const;
 
+    void SetMaxReadSize(u32 value);
+    void SetMaxWriteSize(u32 value);
+
 protected:
     TpProtocol     tpProtocol{TpProtocol::INVALID};
     void           GetTimeOut();
@@ -153,6 +156,10 @@ private:
 
     bool isdevUsed{false};
 
+    // 最大传输size，切片使用
+    u32 maxReadSize{0};
+    u32 maxWriteSize{0};
+
     bool CheckRequestResult();
     void ThrowAbnormalStatus(std::string funcName);
     void AdvanceUbConnFromInit();
@@ -210,6 +217,13 @@ public:
                         const OpMode opMode, const bool devUsed = false, const HrtUbJfcMode jfcMode = HrtUbJfcMode::STARS_POLL,
                         const IpAddress &locIpv4Addr = IpAddress(), const IpAddress &rmtIpv4Addr = IpAddress(),
                         u8 qos = static_cast<u8>(UB_QOS_DEFAULT));
+};
+
+class DevUbUbgConnection : public DevUbConnection {
+public:
+    DevUbUbgConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
+                       const OpMode opMode, const bool devUsed = false, const HrtUbJfcMode jfcMode = HrtUbJfcMode::STARS_POLL,
+                       const IpAddress &locAddrEid = IpAddress(), const IpAddress &rmtAddrEid = IpAddress());
 };
 
 std::vector<DevUbConnection *> GetStarsPollUbConns(const std::vector<RmaConnection *> &rmaConns);

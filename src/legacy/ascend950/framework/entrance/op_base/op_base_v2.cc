@@ -45,7 +45,6 @@ HcclTimerEntries HcclTimer::timerEntries;
 #endif
 
 std::map<std::string, Hccl::HcclCommunicator *> g_hcclCommunicators[MAX_MODULE_DEVICE_NUM + 1];
-constexpr u32 MAX_CCU_MC2_SERVER_NUM       = 20;
 
 static OpType GetOpTypeV2(std::string opTypeName) {
     HCCL_INFO("GetOpTypeV2 start, opTypeName %s", opTypeName.c_str());
@@ -514,6 +513,14 @@ HcclResult HcclTaskUnRegisterV2(HcclComm comm, const char *msgTag)
     return g_taskServiceMap[commId][deviceId]->TaskUnRegister(msgTag);
 }
 
+HcclResult HcclDeinitDpuKernel(HcclComm comm)
+{
+    HCCL_RUN_INFO("[HcclDeinitDpuKernel] start to deinit dpu kernel");
+    CHK_PTR_NULL(comm);
+    Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
+    return communicator->DeinitDpuKernel();
+}
+
 HcclResult HcclGetRootInfoV2(HcclRootInfo *rootInfo)
 {
     HCCL_RUN_INFO("Entry-HcclGetRootInfo V950");
@@ -683,7 +690,6 @@ HcclResult HcclCommDestroyV2(HcclComm comm)
     opbasedCommInfoV2.ccuStatus.RemoveCommId(commId);
     auto iter = opbasedCommInfoV2.hcclGroupMap.find(commId);
     if (iter != opbasedCommInfoV2.hcclGroupMap.end()) {
-        // 这里做的其实是兜底销毁，增加channel与engineCtx部分的销毁，解除依赖，搬家到hcomm中实现，同时优先级降低。
         opbasedCommInfoV2.hcclGroupMap.erase(commId); // 删除通信域实例，在communicatorImpl类的析构函数中有dpu与npu之间共享内存的销毁
         // 通信域销毁，更新ccu使用情况
         opbasedCommInfoV2.ccuStatus.RemoveCommId(commId);
@@ -1381,23 +1387,11 @@ HcclResult HcclAllocComResourceByTilingV2(HcclComm comm, void *stream, void *mc2
         communicator->GetTrace().Save(logInfo);
     }
 
-    HcclCommInfoV2 &opbasedCommInfoV2 = GetCommInfoV2();
-
     HcclResult ret = communicator->AllocCommResource(mc2Tiling, commContext);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_ERROR("[HcclAllocComResourceByTilingV2]AllocCommResource fail, errNo[%d], commIdentifier[%s]", ret,
         commIdentifier.c_str()), ret);
 
-    u32 totalServerNum = 0;
-    for (auto hcclGroupMap : opbasedCommInfoV2.hcclGroupMap) {
-        totalServerNum += hcclGroupMap.second.pComm->GetCcuMc2ServerNum(); // 获取通信域的CCU MC2 server数量
-    }
-
-    CHK_PRT_RET(totalServerNum > MAX_CCU_MC2_SERVER_NUM,
-        HCCL_ERROR("[%s] the number of operators is %u, "
-            "which exceeds the maximum operator specification of %u supported by CCU MC2, commIdentifier[%s].",
-            __func__, totalServerNum, MAX_CCU_MC2_SERVER_NUM, commIdentifier.c_str()), HCCL_E_NOT_SUPPORT);
-    
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
         HcclUs endut = TIME_NOW();
         /* 关键状态记录 */
@@ -2464,7 +2458,7 @@ HcclResult WaitAllCommReady(s32 deviceLogicId)
 
             // 超时判断
             if ((std::chrono::steady_clock::now() - startTime) >= timeout) {
-                HCCL_ERROR("[%s]WaitAllCommReady timeout, deviceLogicId[%u].", __func__, deviceLogicId);
+                HCCL_ERROR("[%s]WaitAllCommReady timeout, deviceLogicId[%d].", __func__, deviceLogicId);
                 return HCCL_E_TIMEOUT;
             }
         }

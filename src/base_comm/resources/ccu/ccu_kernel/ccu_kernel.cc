@@ -11,7 +11,6 @@
 #include "ccu_kernel.h"
 #include "ccu_rep_v1.h"
 #include "ccu_kernel_resource.h"
-#include "ccu_assist_v1.h"
 #include "ccu_microcode_v1.h"
 
 #include "ccu_types.h"
@@ -1299,6 +1298,7 @@ void CcuKernel::Load(const CcuRep::Variable &var)
 {
     auto loadArgRep = std::make_shared<CcuRep::CcuRepLoadArg>(
         var, loadArgIndex_ % CCU_SQE_ARGS_LEN, static_cast<uint16_t>(loadArgIndex_));
+    GetLGProfilingInfo().loadRep2ArgIdxMap[loadArgRep] = loadArgIndex_;
     Append(loadArgRep);
     loadArgIndex_++;
 }

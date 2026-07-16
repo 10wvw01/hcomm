@@ -453,7 +453,7 @@ void RankGraphBuilder::BuildPeer2PeerLinks()
                 if (sourceIfaces.empty() || targetIfaces.empty()) {
                     // 没有可用的接口。
                     HCCL_WARNING("[RankGraphBuilder][BuildPeer2PeerLinks] no available interface, "
-                        "srcRankId[%u] dstRankId[%u].", srcRankId, dstRankId);
+                        "srcRankId[%d] dstRankId[%d].", srcRankId, dstRankId);
                     continue;
                 }
                 srcPeer->AddConnInterfaces(0, sourceIfaces);
@@ -544,7 +544,6 @@ std::vector<std::shared_ptr<NetInstance::ConnInterface>> ConstructConnIFromPhyTo
                     it->second.insert("8080");
                 }
             }
-
         }
     }
 

@@ -17,7 +17,6 @@
 #include "sqe.h"
 #ifdef CCL_KERNEL_AICPU
 #include "aicpu_ts_primitives_c_adpt.h"
-#include "aicpu_indop_env.h"
 #endif
 #include "aicpu_task_utils.h"
 
@@ -115,8 +114,13 @@ void RtsqA5::CheckLaunchTaskStatus(const std::chrono::steady_clock::time_point &
             sqFullTimeout_, sqId_, sqHead_, sqTail_, pendingSqeCnt);
     }
 
-    // step2 调用回调检查执行状态：1、如果超时，打印taskException；2、如果通信域不可用，终止launch
     HcclResult checkRet = (checkExecStatusCallback_ != nullptr) ? checkExecStatusCallback_(isTimeout) : HCCL_SUCCESS;
+    // step2 通信域状态为HCCL_COMM_STATUS_SUSPENDING状态，则终止launch不抛异
+    if (UNLIKELY(checkRet == HCCL_E_SUSPENDING)) {
+        pendingSqeCnt = 0;
+        return;
+    }
+    // step3 调用回调检查执行状态：1、如果超时，打印taskException；2、如果通信域不可用，终止launch
     if (UNLIKELY(isTimeout || checkRet != HCCL_SUCCESS)) {
         THROW<InternalException>(StringFormat("[%s]stop launch Task, isTimeout[%d], checkRet[%d]",
             __func__, isTimeout, checkRet));
@@ -257,12 +261,15 @@ void RtsqA5::RefreshSqeHeaderTaskField(Rt91095StarsSqeHeader *sqeHeaderPtr)
 // 向芯片RTSQ VA中写入aicpu task cache SQE，并触发芯片执行
 void RtsqA5::LaunchNewTask(uint8_t *sqeArray, uint32_t sqeCount)
 {
-    // 当前有未处理完的SQE，直接下发。
-    if (pendingSqeCnt > 0) {
-        HCCL_WARNING("RtsqA5::%s: pendingSqeCnt[%u] is not 0, call LaunchTask", __func__, pendingSqeCnt);
-        LaunchTask();
+    // 注意: cache命中时才会调用LaunchNewTask, 此时一定不存在pending SQE
+    if (UNLIKELY(pendingSqeCnt > 0)) {
+        THROW<InternalException>(StringFormat("RtsqA5::%s: pendingSqeCnt[%u] should be 0 when aicpu task cache hits!",
+            __func__, pendingSqeCnt));
     }
+
+    // 临时设置pendingSqeCnt, 用于MakeSureAvailableSpace
     pendingSqeCnt = sqeCount;
+
     // 确保 rtsq 有足够空间放pending SQE
     MakeSureAvailableSpace();
 
@@ -276,6 +283,8 @@ void RtsqA5::LaunchNewTask(uint8_t *sqeArray, uint32_t sqeCount)
 
     HCCL_INFO("RtsqA5::%s: END, pendingSqeCnt[%u], streamId_[%u] sqHead_[%u] sqTail_[%u]",
         __func__, pendingSqeCnt, streamId_, sqHead_, sqTail_);
+
+    // 重置pendingSqeCnt
     pendingSqeCnt = 0;
 }
 

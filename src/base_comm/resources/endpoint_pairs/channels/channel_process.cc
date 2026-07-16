@@ -17,6 +17,7 @@
 #include "channel.h"
 #include "aicpu_ts_urma_channel.h"
 #include "aicpu_ts_uboe_channel.h"
+#include "aicpu_ts_ubg_channel.h"
 #include "aicpu_ts_roce_channel_v2.h"
 #include "launch_aicpu.h"
 #include "hcclCommDfx.h"
@@ -24,10 +25,7 @@
 #include "aicpu_ts_p2p_channel.h"
 #include "aiv_urma_channel.h"
 #include "mem_device_pub.h"
-#include "sal_pub.h"
 #include "comm_engine_utils.h"
-
-constexpr u32 MAX_MILLISECOND_OF_USLEEP = 1000;
 
 namespace hcomm {
 
@@ -161,12 +159,14 @@ HcclResult ChannelProcess::ChannelGetStatus(const ChannelHandle *channelList, ui
     CHK_PTR_NULL(statusList);
 
     u32 readyCount = 0;
+    u32 failCount = 0;
 
     for (uint32_t i = 0; i < listNum; ++i) {
         const ChannelHandle inHandle = channelList[i];
         int32_t status = 0;
         // 当前通道状态如果已为FAILED/SOCKET_TIMEOUT，说明前面已经失败过，无需再重新获取状态，继续轮询下一个通道，避免日志刷屏
         if (statusList[i] == ChannelStatus::FAILED || statusList[i] == ChannelStatus::SOCKET_TIMEOUT) {
+            failCount++;
             continue;
         }
         // 单锁：D2H 映射 + 查 map + 锁内调用 GetStatus()
@@ -181,18 +181,22 @@ HcclResult ChannelProcess::ChannelGetStatus(const ChannelHandle *channelList, ui
         // 某一个channel状态为FAILED/SOCKET_TIMEOUT时不直接返回，否则后面的channel无法轮询完，状态无法到达终态；
         if (status == ChannelStatus::FAILED) {
             HCCL_ERROR("[%s] FAILED, channel idx[%u], status[%d]", __func__, i, status);
+            failCount++;
         }
         if (status == ChannelStatus::SOCKET_TIMEOUT) {
             HCCL_ERROR("[%s] TIMEOUT, channel idx[%u], status[%d]", __func__, i, status);
+            failCount++;
         }
 
         readyCount += (status == ChannelStatus::READY) ? 1 : 0;
         statusList[i] = status;
     }
-    if (readyCount != listNum) {
-        // 防止get sockets冲高CtrlCPU, 最大值取决于HCCP异步框架处理队列深度
- 	    SaluSleep(std::min(listNum - readyCount, MAX_MILLISECOND_OF_USLEEP) * ONE_MILLISECOND_OF_USLEEP);
+    if (readyCount + failCount < listNum) {
         return HCCL_E_AGAIN;
+    }
+    if (readyCount != listNum) {
+        HCCL_ERROR("[%s] NETWORK, readyCount[%u], failCount[%u], listNum[%u]", __func__, readyCount, failCount, listNum);
+        return HCCL_E_NETWORK;
     }
     EXCEPTION_HANDLE_END
     return HCCL_SUCCESS;
@@ -381,6 +385,9 @@ HcclResult ChannelProcess::LaunchChannelKernelCommon(ChannelHandle *channelHandl
         } else if (hcommDesc[index].remoteEndpoint.protocol == CommProtocol::COMM_PROTOCOL_UBOE) {
             auto aicpuTsUboeChannel = reinterpret_cast<AicpuTsUboeChannel *>(hostChannelHandles[index]);
             CHK_PRT(aicpuTsUboeChannel->H2DResPack(hostPackBuffers[index]));
+        } else if (hcommDesc[index].remoteEndpoint.protocol == CommProtocol::COMM_PROTOCOL_UBG) {
+            auto aicpuTsUbgChannel = reinterpret_cast<AicpuTsUbgChannel *>(hostChannelHandles[index]);
+            CHK_PRT(aicpuTsUbgChannel->H2DResPack(hostPackBuffers[index]));
         } else if (hcommDesc[index].remoteEndpoint.protocol == CommProtocol::COMM_PROTOCOL_ROCE) {
             auto aicpuTsRoceChannelV2 = reinterpret_cast<AicpuTsRoceChannelV2 *>(hostChannelHandles[index]);
             CHK_PRT(aicpuTsRoceChannelV2->H2DResPack(hostPackBuffers[index]));
@@ -568,7 +575,8 @@ HcclResult ChannelProcess::LaunchChannelKernel(ChannelHandle *channelHandles,
     auto *ch = reinterpret_cast<Channel *>(hostChannelHandles[0]);
     CHK_PTR_NULL(ch);
     if (ch->GetChannelKind() == HcommChannelKind::AICPU_TS_URMA
-        || ch->GetChannelKind() == HcommChannelKind::AICPU_TS_UBOE) {
+        || ch->GetChannelKind() == HcommChannelKind::AICPU_TS_UBOE
+        || ch->GetChannelKind() == HcommChannelKind::AICPU_TS_UBG) {
         return ChannelKernelLaunchForBase(channelHandles, hostChannelHandles, hcommDesc, listNum, binHandle);
     }
     return LaunchCommonChannelKernel(channelHandles, hostChannelHandles, listNum, ch->GetChannelKind(), binHandle);

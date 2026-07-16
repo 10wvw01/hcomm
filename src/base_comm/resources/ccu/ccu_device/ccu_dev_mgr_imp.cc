@@ -10,7 +10,6 @@
 
 #include "ccu_dev_mgr_imp.h"
 
-#include "hccl_res.h"
 #include "hccl_common.h"
 #include "eid_info_mgr.h"
 
@@ -32,7 +31,6 @@
 // 当前先简化修改
 #include "./ccu_res_specs.h"
 
-#include "adapter_rts.h"
 
 #include "ccu_types.h"
 #include "ccu_log.h"
@@ -454,6 +452,15 @@ HcclResult CheckDieValid(const char *funcName, const int32_t devLogicId, const u
         HcclResult::HCCL_E_PARA);
 
     return HcclResult::HCCL_SUCCESS;
+}
+
+bool CcuIsInited(const int32_t deviceLogicId)
+{
+    HCCL_INFO("[CcuIsInited] Input params: deviceLogicId[%d]", deviceLogicId);
+    CHK_PRT_RET((deviceLogicId < 0 || static_cast<u32>(deviceLogicId) >= MAX_MODULE_DEVICE_NUM),
+        HCCL_ERROR("[CcuIsInited]deviceLogicId[%d] error, MAX_MODULE_DEVICE_NUM[%u]", deviceLogicId, MAX_MODULE_DEVICE_NUM),
+        false);
+    return Hccl::CcuComponent::GetInstance(deviceLogicId).IsInited();
 }
 
 HcclResult CcuSetTaskKill(const int32_t deviceLogicId)

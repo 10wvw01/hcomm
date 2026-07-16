@@ -14,10 +14,7 @@
 
 #include "interface_hccl.h"
 #include "typical_param_check.h"
-#include "dltdt_function.h"
-#include "adapter_tdt.h"
 #include "hccl_common.h"
-#include "network_manager_pub.h"
 #include "externalinput.h"
 #include "rdma_resource_manager.h"
 #include "typical_mr_manager.h"
@@ -156,8 +153,8 @@ HcclResult hcclCreateAscendQPWithCQWithAttr(AscendCQInfo* ascendSendCQInfo, Asce
     CHK_RET(TypicalQpManager::GetInstance().ValidateCq(ascendSendCQInfo->cqn));
     CHK_RET(TypicalQpManager::GetInstance().ValidateCq(ascendRecvCQInfo->cqn));
 
-    struct TypicalQp qpInfo;
-    QpConfigWithCQInfo qpConfigInfo;
+    struct TypicalQp qpInfo { 0 };
+    QpConfigWithCQInfo qpConfigInfo { 0 };
     qpConfigInfo.sendCqn = ascendSendCQInfo->cqn;
     qpConfigInfo.recvCqn = ascendRecvCQInfo->cqn;
 
@@ -329,7 +326,7 @@ HcclResult hcclModifyAscendVerbsQPEx(AscendVerbsQPInfo* localQPVerbsInfo, Ascend
         remoteQp.gid[i] = remoteQPVerbsInfo->gid[i];
     }
     remoteQp.psn = remoteQPVerbsInfo->psn;
-    CHK_RET(TypicalQpManager::GetInstance().ModifyQp(localQp, remoteQp));
+    CHK_RET(TypicalQpManager::GetInstance().ModifyVerbsQp(localQp, remoteQp));
     return HCCL_SUCCESS;
 }
 
@@ -450,7 +447,7 @@ HcclResult hcclAscendPostSend(AscendVerbsQPInfo* qpInfo, struct AscendSendWr *se
     CHK_PTR_NULL(stream);
 
     QpHandle qpHandle;
-    CHK_RET(TypicalQpManager::GetInstance().GetQpHandleByQpn(qpInfo->qpn, qpHandle));
+    CHK_RET(TypicalQpManager::GetInstance().GetVerbsQpHandleByQpn(qpInfo->qpn, qpHandle));
 
     constexpr u32 MAX_SGLIST_VERBS = 16;
     struct AscendSendWr *curWr = sendWr;
@@ -501,7 +498,7 @@ HcclResult hcclAscendPostRecv(AscendVerbsQPInfo* qpInfo, struct AscendRecvWr *re
     CHK_PTR_NULL(stream);
 
     QpHandle qpHandle;
-    CHK_RET(TypicalQpManager::GetInstance().GetQpHandleByQpn(qpInfo->qpn, qpHandle));
+    CHK_RET(TypicalQpManager::GetInstance().GetVerbsQpHandleByQpn(qpInfo->qpn, qpHandle));
 
     constexpr u32 MAX_SGLIST_RECV = 16;
     struct AscendRecvWr *curWr = recvWr;

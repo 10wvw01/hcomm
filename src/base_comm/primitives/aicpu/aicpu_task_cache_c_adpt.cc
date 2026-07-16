@@ -78,7 +78,7 @@ HcommResult HcommAicpuTsTaskCacheLookup(const char* tag, bool* isHit)
     return HCCL_SUCCESS;
 }
 
-HcommResult HcommAicpuTsTaskCacheStart(const char *tag, void **addrs, uint64_t *sizes, const uint64_t count)
+HcommResult HcommAicpuTsTaskCacheStart(const char *tag, void **addrs, uint64_t *sizes, uint64_t count)
 {
     DevType deviceType;
     CHK_RET(hrtGetDeviceType(deviceType));
@@ -111,7 +111,7 @@ HcommResult HcommAicpuTsTaskCacheStart(const char *tag, void **addrs, uint64_t *
     return HCCL_SUCCESS;
 }
 
-HcommResult HcommAicpuTsTaskCacheEnd(const char* tag)
+HcommResult HcommAicpuTsTaskCacheEnd(const char *tag)
 {
     DevType deviceType;
     CHK_RET(hrtGetDeviceType(deviceType));
@@ -151,7 +151,7 @@ HcommResult HcommAicpuTsTaskCacheEnd(const char* tag)
     return HCCL_SUCCESS;
 }
 
-HcommResult HcommAicpuTsTaskCacheExecute(const char* tag, void** addrs, uint64_t* sizes, const uint64_t count)
+HcommResult HcommAicpuTsTaskCacheExecute(const char *tag, void **addrs, uint64_t *sizes, uint64_t count)
 {
     DevType deviceType;
     CHK_RET(hrtGetDeviceType(deviceType));
@@ -189,7 +189,7 @@ HcommResult HcommAicpuTsTaskCacheExecute(const char* tag, void** addrs, uint64_t
     return HCCL_SUCCESS;
 }
 
-HcommResult HcommAicpuTsTaskCacheClear(const char* tag)
+HcommResult HcommAicpuTsTaskCacheClear(const char *tag)
 {
     DevType deviceType;
     CHK_RET(hrtGetDeviceType(deviceType));

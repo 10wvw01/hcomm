@@ -82,6 +82,10 @@ public:
     void BatchTransferAll(const std::vector<RmaBufferLite> &loc, const std::vector<Buffer> &rmt,
                         const std::vector<TransferOp> &transferOp, const std::vector<uint32_t> &notifyIdxs, const StreamLite &stream);
 
+    inline void BatchTransferAllWqe_(const std::vector<RmaBufferLite> &loc, const std::vector<Buffer> &rmt,
+                        const std::vector<TransferOp> &transferOp, const std::vector<uint32_t> &notifyIdxs, const StreamLite &stream,
+                        RmaConnLite* conn, u64 &totalSize);
+
     HcclResult BuildLocRmaBufferLite(const uintptr_t addr, const size_t size, RmaBufferLite &rmaBufferLite) override;
     HcclResult Fence();
 
@@ -95,6 +99,7 @@ public:
     // 用于aicpu task cache
     inline HcclResult SetNeedCacheTaskCallback(std::function<bool()> callback)
     {
+        CHK_PTR_NULL(callback);
         needCacheTaskCallback_ = callback;
         return HCCL_SUCCESS;
     }
@@ -132,8 +137,7 @@ private:
         u32         notifyId;
         std::string Describe() const
         {
-            return StringFormat("RmtUbBufLite[addr=0x%llx, size=0x%llx, tokenId=%u, tokenValue=%u, notifyId=%u]",
-                addr, size, tokenId, tokenValue, notifyId);
+            return StringFormat("RmtUbBufLite[addr=0x%llx, size=%llu, notifyId=%u]", addr, size, notifyId);
         }
     };
 
@@ -144,7 +148,7 @@ private:
         u32         tokenValue;
         std::string Describe() const
         {
-            return StringFormat("LocUbBufLite[addr=0x%llx, size=0x%llx]", addr, size);
+            return StringFormat("LocUbBufLite[addr=0x%llx, size=%llu]", addr, size);
         }
     };
 
@@ -358,7 +362,7 @@ private:
         FillDbSqeProfInfo(dst, size, DmaOp::HCCL_DMA_WRITE, dbSqeProfInfo);
 
         // 构造DbSqeProfInfo (注意: 其他字段已在FillDbSqeProfInfo设置)
-        dbSqeProfInfo.taskParamType = TaskParamType::TASK_UB_REDUCE_INLINE;
+        dbSqeProfInfo.taskParamType = TaskParamType::TASK_UB_INLINE_WRITE;
         dbSqeProfInfo.notifyId = notifyId;
     }
     

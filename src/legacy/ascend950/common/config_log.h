@@ -21,18 +21,19 @@ constexpr u64 HCCL_TASK = 0x1ULL << 1;
 constexpr u64 HCCL_RES = 0x1ULL << 2;
 
 u64 GetDebugConfig();
+void InitDebugConfigByValue(u64 config);
 
 #define HCCL_CONFIG_DEBUG(config, format,...) do {                                             \
-    if (UNLIKELY(Hccl::GetDebugConfig() & config)) {                                   \
+    if (UNLIKELY(Hccl::HcclCheckLogLevel(Hccl::HCCL_LOG_DEBUG))) {                            \
+        HCCL_LOG_PRINT(HCCL, Hccl::HCCL_LOG_DEBUG, format, ##__VA_ARGS__);                          \
+    } else if (UNLIKELY(Hccl::GetDebugConfig() & config)) {                                  \
         const char* configName = #config;                                                     \
         LOG_FUNC(HCCL | RUN_LOG_MASK, Hccl::HCCL_LOG_INFO, "[%s:%d] [%u] [%s]: " format,            \
             __FILE__, __LINE__, syscall(SYS_gettid), configName, ##__VA_ARGS__);              \
-    } else if (UNLIKELY(Hccl::HcclCheckLogLevel(Hccl::HCCL_LOG_DEBUG))) {                                 \
-        HCCL_LOG_PRINT(HCCL, Hccl::HCCL_LOG_DEBUG, format, ##__VA_ARGS__);                          \
     }                                                                                         \
 } while(0)
 
 #endif
-} // namespace hcomm
+} // namespace Hccl
 
 #endif

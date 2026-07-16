@@ -17,6 +17,7 @@
 #define protected public
  
 #include "base_config.h"
+#include "config_log.h"
 #include "sal.h"
 #include "orion_adapter_rts.h"
 #undef private
@@ -44,6 +45,43 @@ protected:
         cout << "A Test case in EnvConfigValidateTest TearDown" << endl;
     }
 };
+
+namespace {
+string GetTaskDebugEnv(const char *name)
+{
+    return string(name) == "HCCL_DEBUG_CONFIG" ? "TASK" : "";
+}
+} // namespace
+
+TEST_F(EnvConfigValidateTest, test_cast_HCCL_DEBUG_CONFIG_should_support_910_compatible_values)
+{
+    EXPECT_EQ(CastDebugConfig("task"), HCCL_TASK);
+    EXPECT_EQ(CastDebugConfig("AlG,tAsK,RESOURCE"), HCCL_ALG | HCCL_TASK | HCCL_RES);
+    EXPECT_EQ(CastDebugConfig("^TASK"), ~HCCL_TASK);
+    EXPECT_EQ(CastDebugConfig("AIV_OPS_EXC"), 0ULL);
+}
+
+TEST_F(EnvConfigValidateTest, test_cast_HCCL_DEBUG_CONFIG_should_fail_with_invalid_value)
+{
+    EXPECT_THROW(CastDebugConfig("TASK,INVALID"), InvalidParamsException);
+}
+
+TEST_F(EnvConfigValidateTest, test_parse_HCCL_DEBUG_CONFIG_should_initialize_task_debug_config)
+{
+    EnvLogConfig logCfg{};
+    MOCKER(SalGetEnv).stubs().will(invoke(GetTaskDebugEnv));
+    logCfg.Parse();
+    EXPECT_EQ(GetDebugConfig(), HCCL_TASK);
+}
+
+TEST_F(EnvConfigValidateTest, test_parse_HCCL_DEBUG_CONFIG_should_reset_to_default_when_unset)
+{
+    InitDebugConfigByValue(HCCL_TASK);
+    EnvLogConfig logCfg{};
+    MOCKER(SalGetEnv).stubs().will(returnValue(string("")));
+    logCfg.Parse();
+    EXPECT_EQ(GetDebugConfig(), 0ULL);
+}
 
 const string LONG_STRING = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcde";
 
@@ -242,18 +280,28 @@ TEST_F(EnvConfigValidateTest, test_parse_HCCL_RDMA_TIMEOUT_shoudl_fail_when_valu
     EXPECT_THROW(rdmaCfg.rdmaTimeOut.Parse(), InvalidParamsException);
 }
 
-TEST_F(EnvConfigValidateTest, test_parse_HCCL_RDMA_TIMEOUT_shoudl_fail_when_value_too_small)
+TEST_F(EnvConfigValidateTest, test_parse_HCCL_RDMA_TIMEOUT_shoudl_fail_when_value_is_negative)
 {
     EnvRdmaConfig rdmaCfg{};
-    MOCKER(SalGetEnv).stubs().will(returnValue(string("4")));
+    MOCKER(SalGetEnv).stubs().will(returnValue(string("-1")));
     EXPECT_THROW(rdmaCfg.rdmaTimeOut.Parse(), InvalidParamsException);
 }
 
-TEST_F(EnvConfigValidateTest, test_parse_HCCL_RDMA_TIMEOUT_shoudl_fail_when_value_too_big)
+TEST_F(EnvConfigValidateTest, test_parse_HCCL_RDMA_TIMEOUT_should_success_when_value_25)
 {
     EnvRdmaConfig rdmaCfg{};
     MOCKER(SalGetEnv).stubs().will(returnValue(string("25")));
-    EXPECT_THROW(rdmaCfg.rdmaTimeOut.Parse(), InvalidParamsException);
+    rdmaCfg.rdmaTimeOut.Parse();
+    EXPECT_EQ(rdmaCfg.rdmaTimeOut.Get(), 25);
+}
+
+TEST_F(EnvConfigValidateTest, test_parse_HCCL_RDMA_TIMEOUT_should_success_when_value_32)
+{
+    // >=31时设置为0，表示永不超时
+    EnvRdmaConfig rdmaCfg{};
+    MOCKER(SalGetEnv).stubs().will(returnValue(string("32")));
+    rdmaCfg.rdmaTimeOut.Parse();
+    EXPECT_EQ(rdmaCfg.rdmaTimeOut.Get(), 0);
 }
 
 TEST_F(EnvConfigValidateTest, test_parse_HCCL_RDMA_TIMEOUT_should_success)

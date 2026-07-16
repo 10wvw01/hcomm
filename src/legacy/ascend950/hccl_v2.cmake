@@ -13,7 +13,6 @@ add_library(hccl_v2 SHARED)
 
 # 宏定义
 target_compile_definitions(hccl_v2 PRIVATE
-    $<$<STREQUAL:${PRODUCT_SIDE},host>:_GLIBCXX_USE_CXX11_ABI=0>
     HCCL_V2
 )
 
@@ -61,6 +60,7 @@ target_include_directories(hccl_v2 PRIVATE
     ${HCOMM_DIR}/include
     ${HCOMM_DIR}/include/hccl/
     ${HCOMM_DIR}/pkg_inc
+    ${HCOMM_DIR}/pkg_inc/legacy
     # pub_inc 头文件 (legacy/ascend910)
     ${HCOMM_DIR}/src/legacy/ascend910/pub_inc
     ${HCOMM_DIR}/src/legacy/ascend910/pub_inc/new

@@ -15,16 +15,21 @@
 #include <cctype> 
 #include <algorithm>
 #include <sstream>
-#include <set>
-#include <unordered_map>
 #include <array>
 
 #include "sal.h"
 #include "string_util.h"
+#include "base_config.h"
 #include "orion_adapter_rts.h"
 #include "adapter_error_manager_pub.h"
 
 namespace Hccl {
+
+namespace {
+    constexpr u64 DEBUG_CONFIG_ALG_MASK = 0x1ULL << 0;
+    constexpr u64 DEBUG_CONFIG_TASK_MASK = 0x1ULL << 1;
+    constexpr u64 DEBUG_CONFIG_RES_MASK = 0x1ULL << 2;
+} // namespace
 
 /*----------------------------- cast functions -------------------------*/
 
@@ -51,6 +56,41 @@ u32 CastBin2UInt(const std::string &s)
     return b;
 }
 
+u64 CastDebugConfig(const std::string &debugConfigEnv)
+{
+    const bool invert = !debugConfigEnv.empty() && debugConfigEnv.front() == '^';
+    u64 debugConfig = invert ? ~0ULL : 0ULL;
+    std::string configValue = invert ? debugConfigEnv.substr(1) : debugConfigEnv;
+    std::stringstream configStream(configValue);
+    std::string subConfig;
+
+    while (std::getline(configStream, subConfig, ',')) {
+        if (subConfig.empty()) {
+            continue;
+        }
+        std::transform(subConfig.begin(), subConfig.end(), subConfig.begin(), [](unsigned char c) {
+            return static_cast<char>(std::toupper(c));
+        });
+
+        u64 mask = 0ULL;
+        if (subConfig == "ALG") {
+            mask = DEBUG_CONFIG_ALG_MASK;
+        } else if (subConfig == "TASK") {
+            mask = DEBUG_CONFIG_TASK_MASK;
+        } else if (subConfig == "RESOURCE") {
+            mask = DEBUG_CONFIG_RES_MASK;
+        } else if (subConfig == "AIV_OPS_EXC") {
+            HCCL_WARNING("HCCL_DEBUG_CONFIG:%s subConfig:%s is deprecated and ignored", debugConfigEnv.c_str(),
+                subConfig.c_str());
+        } else {
+            THROW<InvalidParamsException>(StringFormat("HCCL_DEBUG_CONFIG:%s is invalid, subConfig:%s is not "
+                                                       "supported",
+                debugConfigEnv.c_str(), subConfig.c_str()));
+        }
+        debugConfig = invert ? (debugConfig & (~mask)) : (debugConfig | mask);
+    }
+    return debugConfig;
+}
 
 static HcclResult SplitHcclSocketIfName(const std::string &socketIfName, std::vector<std::string> &configIfNames)
 {
@@ -637,7 +677,7 @@ HcclAccelerator CastHcclAccelerator(const std::string &s)
             "AICPU_CacheDisable, AIV, CCU_MS, CCU_SCHED].", s.c_str());
         THROW<InvalidParamsException>(
             StringFormat("Env HCCL_OP_EXPANSION_MODE config \"%s\" is invalid."
-                "it should be one of [AI_CPU, AICPU_TS, AIV, CCU_MS, CCU_SCHED].", s.c_str()));
+                "it should be one of [AI_CPU, AICPU_TS, AICPU_CacheDisable, AIV, CCU_MS, CCU_SCHED].", s.c_str()));
     }
     return mode;
 }
@@ -877,6 +917,14 @@ void CheckFilePath(const string &filePath)
             StringFormat("env[HCCL_WHITELIST_FILE] is invalid, len is %u, should be (0,4096)", filePath.length()));
     }
 }
+
+void CheckRdmaTimeout(const u32 &timeout)
+{
+    // HCCL_RDMA_TIMEOUT 合法范围为：[0, 31]，超出31按照0进行处理，表示永不超时
+    // 此处为空实现，原因为非法值在 Str2T<u32> 里面已经处理
+    (void)timeout;
+}
+
 /*-------------------------- post process functions -------------------------*/
 void SetRealPath(string &filePath)
 {
@@ -897,6 +945,16 @@ void ProcExecTimeOut(u32 &timeOut)
     s32 intPart = timeOut / HCCL_INTEVAL_EXEC_TIME_OUT_S;
     intPart     = (intPart == 0) ? 1 : intPart;
     timeOut     = intPart * HCCL_INTEVAL_EXEC_TIME_OUT_S;
+}
+
+void ProcRdmaTimeout(u32 &timeout)
+{
+    // HCCL_RDMA_TIMEOUT 合法范围为：[0, 31]，超出31按照0进行处理，表示永不超时
+    if (timeout > EnvRdmaConfig::HCCL_RDMA_TIMEOUT_MAX) {
+        HCCL_WARNING("HCCL_RDMA_TIMEOUT[%u] exceeds max [%u], reset to [%u]", timeout,
+            EnvRdmaConfig::HCCL_RDMA_TIMEOUT_MAX, EnvRdmaConfig::HCCL_RDMA_TIMEOUT_MIN);
+        timeout = EnvRdmaConfig::HCCL_RDMA_TIMEOUT_MIN;
+    }
 }
 
 /*-------------------------- detour type -------------------------*/

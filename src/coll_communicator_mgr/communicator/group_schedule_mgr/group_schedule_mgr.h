@@ -10,7 +10,6 @@
 #ifndef GROUP_SCHEDULE_MGR_H
 #define GROUP_SCHEDULE_MGR_H
 
-#include <cstddef>
 #include <deque>
 #include <vector>
 #include <string>
@@ -50,7 +49,7 @@ void SetHcclP2pTaskNums(int32_t targetP2pTaskNums);
 
 class GroupScheduleMgr {
 public:
-    GroupScheduleMgr() : nTasksP2p_(-1), usrStream_(nullptr) {};
+    GroupScheduleMgr() : serverNum_(0), nTasksP2p_(-1), usrStream_(nullptr) {};
     ~GroupScheduleMgr();
 
     HcclResult GetUsrStream(aclrtStream &usrStream);
