@@ -39,4 +39,5 @@ if(TARGET hccl_v2)
     target_sources(hccl_v2 PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/rank_graph_builder_bridge.cc
     )
+    target_include_directories(hccl_v2 BEFORE PRIVATE ${rank_graph_builder_include_dirs})
 endif()

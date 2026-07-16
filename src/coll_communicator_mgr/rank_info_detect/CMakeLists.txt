@@ -48,4 +48,5 @@ if(TARGET hccl_v2)
         ${HCOMM_DIR}/src/legacy/ascend950/framework/topo/rank_info_detect/preempt_port_manager.cc
         root_info_detect_bridge.cc
     )
+    target_include_directories(hccl_v2 PRIVATE ${rootinfo_detect_include_dirs})
 endif()
