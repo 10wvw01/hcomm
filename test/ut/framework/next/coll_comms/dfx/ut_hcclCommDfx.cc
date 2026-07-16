@@ -225,7 +225,7 @@ TEST_F(HcclCommDfxTest, Ut_CheckMode_When_OpModeIsOffload_Expect_ReturnFalse)
 TEST_F(HcclCommDfxTest, Ut_CheckMode_When_OpModeIsAclgraph_Expect_BothTrue)
 {
     auto opInfo = std::make_shared<Hccl::DfxOpInfo>();
-    opInfo->op_.opMode = Hccl::OpMode::OFFLOAD;
+    opInfo->op_.opMode = Hccl::OpMode::ACLGRAPH;
     MOCKER_CPP(&Hccl::MirrorTaskManager::GetCurrDfxOpInfo,
         std::shared_ptr<Hccl::DfxOpInfo>(Hccl::MirrorTaskManager::*)() const)
         .stubs()
