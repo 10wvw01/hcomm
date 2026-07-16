@@ -10,7 +10,6 @@
 
 #include <shared_mutex>
 #include "inc/aicpu_utils.h"
-#include "config_log.h"
 #include "log.h"
 #include "aicpu_comm_destroy_func.h"
 #include "communicator_impl_lite_manager.h"
@@ -34,15 +33,6 @@ AicpuUtils &AicpuUtils::GetInstance()
 void AicpuUtils::CreateSingleInstance(void *args) const
 {
     auto *kernelParam = reinterpret_cast<HcclKernelParamLite *>(args);
-    HCCL_INFO("[A5TASK_DIAG][DEVICE_RECV] kernelParamDebugConfig[0x%llx]",
-        kernelParam->envConfig.debugConfig);
-#ifdef HCCL_V2
-    Hccl::InitDebugConfigByValue(kernelParam->envConfig.debugConfig);
-    HCCL_INFO("[A5TASK_DIAG][DEVICE_SET] currentDebugConfig[0x%llx]", Hccl::GetDebugConfig());
-#else
-    hccl::InitDebugConfigByValue(kernelParam->envConfig.debugConfig);
-    HCCL_INFO("[A5TASK_DIAG][DEVICE_SET] currentDebugConfig[0x%llx]", hccl::GetDebugConfig());
-#endif
     UbConnLiteMgr::GetInstance();
     AicpuDaemonService::GetInstance();
     TaskExceptionFunc::GetInstance().SetEnable(kernelParam->envConfig.taskExceptionEnable); // 根据环境变量使能TaskException
@@ -51,8 +41,6 @@ void AicpuUtils::CreateSingleInstance(void *args) const
     ProfilingHandlerLite::GetInstance();
     DevCapability::GetInstance();
     CommunicatorImplLiteMgr::GetInstance().SetEnvConfig(kernelParam->envConfig); // 初始化并设置Device侧环境变量
-    HCCL_INFO("[A5TASK_DIAG][DEVICE_MGR] managerDebugConfig[0x%llx]",
-        CommunicatorImplLiteMgr::GetInstance().GetEnvConfig().debugConfig);
 }
 
 HcclResult AicpuUtils::Init() const

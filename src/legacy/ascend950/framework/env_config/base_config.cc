@@ -303,6 +303,11 @@ const DfsConfig &EnvLogConfig::GetDfsConfig() const
     return dfsConfig.Get();
 }
 
+u64 EnvLogConfig::GetDebugConfig() const
+{
+    return debugConfig.Get();
+}
+
 // EnvDetourConfig
 
 void EnvDetourConfig::Parse()
