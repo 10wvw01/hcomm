@@ -222,11 +222,9 @@ private:
     inline HcclResult LaunchWqeTasks_(WqeTaskArrayInfo &wqeTaskArrayInfo);
     inline HcclResult RefreshDbSqe_(WqeTaskArrayInfo &wqeTaskArrayInfo);
 
-    // 根据AddrRefreshInfo刷新WQE/SQE/DbSqeProfInfo地址字段
+    // 根据AddrRefreshInfo刷新WQE/SQE地址字段
     inline HcclResult RefreshTaskAddr_(uint32_t& addrLow, uint32_t& addrHigh, const AddrRefreshInfo& addrRefreshInfo,
-        const uint64_t* baseAddrs, const uint64_t* memSizes, const uint32_t count) const;
-    inline HcclResult RefreshTaskAddr_(uint64_t& addr, const AddrRefreshInfo& addrRefreshInfo,
-        const uint64_t* baseAddrs, const uint64_t* memSizes, const uint32_t count) const;
+        const uint64_t* baseAddrs, const uint64_t* memSizes, const uint32_t count, uint64_t* refreshedAddr = nullptr) const;
 
     // 根据刷新后的新地址, 按需刷新WQE的token id/value
     inline HcclResult RefreshWqeLocTokenId_(uint32_t& tokenId, const AddrRefreshInfo& addrRefreshInfo,
@@ -265,7 +263,7 @@ private:
     // 下发顺序
     std::vector<TaskArrayType> launchOrder_; // 大小一定为SQE+WQE数组之和
 
-    // Cached memory ranges: InitCacheEntry时初始化, SubmitCacheEntry时用于计算AddrRefreshInfo, RefreshAndLaunch时无需更新
+    // Cached memory ranges
     std::vector<uint64_t> cachedBaseAddrs_;
     std::vector<uint64_t> cachedMemSizes_;
 
@@ -275,6 +273,15 @@ private:
     // 合并task-level config debug日志打印判断 (构造cache entry时设置)
     bool isTaskConfigDebug_ = false;
 };
+
+inline HcclResult AicpuTaskCacheEntry::LaunchSqeTasks_(const SqeArrayInfo &sqeArrayInfo)
+{
+    RtsqA5 *rtsqA5Ptr = sqeArrayInfo.rtsqPtr;
+    CHK_PTR_NULL(rtsqA5Ptr);
+    CHK_PTR_NULL(sqeArrayInfo.sqeArray);
+    rtsqA5Ptr->LaunchNewTask(sqeArrayInfo.sqeArray, (u32)sqeArrayInfo.sqeCount);
+    return HCCL_SUCCESS;
+}
 
 } // namespace hcomm
 

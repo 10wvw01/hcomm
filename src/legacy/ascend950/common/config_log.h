@@ -34,6 +34,6 @@ void InitDebugConfigByValue(u64 config);
 } while(0)
 
 #endif
-} // namespace hcomm
+} // namespace Hccl
 
 #endif
