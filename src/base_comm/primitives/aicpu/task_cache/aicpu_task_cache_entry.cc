@@ -885,11 +885,11 @@ inline HcclResult AicpuTaskCacheEntry::RefreshWqeRead_(WqeTask& wqeTask, const A
     if (rmtAddrRefreshInfo.needRefresh) {
         CHK_RET(RefreshTaskAddr_(wqeTask.wqeWrite.comm.rmtAddrLow, wqeTask.wqeWrite.comm.rmtAddrHigh,
             rmtAddrRefreshInfo, baseAddrs, memSizes, count));
+        
+        // 注意: rmtObjId是位域, 不能直接传引用
         uint32_t rmtObjId = wqeTask.wqeWrite.comm.rmtObjId;
-        uint32_t rmtTokenValue = wqeTask.wqeWrite.comm.rmtTokenValue;
-        CHK_RET(RefreshWqeRmtTokenIdAndValue_(rmtObjId, rmtTokenValue, rmtAddrRefreshInfo, ubTransportLitePtr));
+        CHK_RET(RefreshWqeRmtTokenIdAndValue_(rmtObjId, wqeTask.wqeWrite.comm.rmtTokenValue, rmtAddrRefreshInfo, ubTransportLitePtr));
         wqeTask.wqeWrite.comm.rmtObjId = rmtObjId;
-        wqeTask.wqeWrite.comm.rmtTokenValue = rmtTokenValue;
     }
     return HCCL_SUCCESS;
 }
@@ -901,15 +901,13 @@ inline HcclResult AicpuTaskCacheEntry::RefreshWqeWrite_(WqeTask& wqeTask, const 
     const uint32_t inlineEn = wqeTask.wqeWrite.comm.inlineEn;
     if (inlineEn) {
         if (UNLIKELY(rmtAddrRefreshInfo.needRefresh)) {
+            // 打印告警信息
             HCCL_ERROR("[AicpuTaskCacheEntry][RefreshWqeTasks_] inline write should not refresh rmt addr: "
                 "rmtAddrRefreshInfo.needRefresh[%d] rmtAddrRefreshInfo.memIdx[%u]",
                 rmtAddrRefreshInfo.needRefresh, rmtAddrRefreshInfo.memIdx);
-            CHK_PRT_RET(rmtAddrRefreshInfo.memIdx >= cachedBaseAddrs_.size() ||
-                rmtAddrRefreshInfo.memIdx >= cachedMemSizes_.size(),
-                HCCL_ERROR("[AicpuTaskCacheEntry][RefreshWqeTasks_] invalid memIdx[%u] >= "
-                    "cachedBaseAddrs_.size[%u] or cachedMemSizes_.size[%u]",
-                    rmtAddrRefreshInfo.memIdx, cachedBaseAddrs_.size(), cachedMemSizes_.size()),
-                HCCL_E_INTERNAL);
+
+            // 打印地址信息
+            // 注意: memIdx在SubmitCacheEntry中已校验, 这里直接使用
             uint64_t rmtAddr = 0;
             AicpuTaskCacheEntry::CombineUint32ToUint64(rmtAddr, wqeTask.wqeWrite.comm.rmtAddrHigh,
                 wqeTask.wqeWrite.comm.rmtAddrLow);
@@ -918,6 +916,7 @@ inline HcclResult AicpuTaskCacheEntry::RefreshWqeWrite_(WqeTask& wqeTask, const 
             HCCL_ERROR("[AicpuTaskCacheEntry][RefreshWqeTasks_] rmtAddr[0x%016llx] "
                 "cachedBaseAddr[0x%016llx] endAddr[0x%016llx] memSize[%llu]",
                 rmtAddr, cachedBaseAddr, cachedBaseAddr + cachedMemSize, cachedMemSize);
+
             return HCCL_E_INTERNAL;
         }
         return HCCL_SUCCESS;
@@ -940,11 +939,12 @@ inline HcclResult AicpuTaskCacheEntry::RefreshWqeWriteWithNotify_(WqeTask& wqeTa
         CHK_RET(RefreshTaskAddr_(wqeTask.wqeWriteWithNotify.comm.rmtAddrLow,
             wqeTask.wqeWriteWithNotify.comm.rmtAddrHigh,
             rmtAddrRefreshInfo, baseAddrs, memSizes, count));
+
+        // 注意: rmtObjId是位域, 不能直接传引用
         uint32_t rmtObjId = wqeTask.wqeWriteWithNotify.comm.rmtObjId;
-        uint32_t rmtTokenValue = wqeTask.wqeWriteWithNotify.comm.rmtTokenValue;
-        CHK_RET(RefreshWqeRmtTokenIdAndValue_(rmtObjId, rmtTokenValue, rmtAddrRefreshInfo, ubTransportLitePtr));
+        CHK_RET(RefreshWqeRmtTokenIdAndValue_(rmtObjId, wqeTask.wqeWriteWithNotify.comm.rmtTokenValue,
+            rmtAddrRefreshInfo, ubTransportLitePtr));
         wqeTask.wqeWriteWithNotify.comm.rmtObjId = rmtObjId;
-        wqeTask.wqeWriteWithNotify.comm.rmtTokenValue = rmtTokenValue;
     }
     return HCCL_SUCCESS;
 }
