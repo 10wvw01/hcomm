@@ -94,6 +94,7 @@ private:
                             uint16_t reserveXnId);
     void LoadFuncCallOutArgs(CcuInstr* instr, uint32_t offset, std::vector<CcuRepArg>& outArgs,
                              CcuRepReferenceManager* funcManager, uint16_t reserveXnId);
+    HcclResult LoadLoopCallArg(CcuInstr*& instr, const CcuRepArg& inArg, const CcuRepArg& blkArg, const TransDep& dep);
 
     std::unordered_map<CcuRepType, uint32_t> repTypeInstrCount = {
         {CcuRepType::READ, 1},

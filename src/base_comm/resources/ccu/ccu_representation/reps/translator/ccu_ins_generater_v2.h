@@ -98,6 +98,27 @@ private:
                                         uint64_t expected, const Variable &condition, const Variable &expectedVar,
                                         ConditionType condType);
 
+    void LoadFuncCallInArgs(CcuInstr* instr, std::vector<CcuRepArg>& inArgs, std::vector<Variable>& formalIns,
+                            uint16_t reserveXnId);
+    void LoadFuncCallOutArgs(CcuInstr* instr, uint32_t offset, std::vector<CcuRepArg>& outArgs,
+                             CcuRepReferenceManager* funcManager, uint16_t reserveXnId);
+    HcclResult LoadLoopCallArg(CcuInstr*& instr, const CcuRepArg& inArg, const CcuRepArg& blkArg);
+    HcclResult PrepareLoadConstValue(const CcuRepBase* repPtr, const TransDep& dep, CcuKernel* ccuKernel);
+    HcclResult PrepareLoadVarConstValue(const CcuRepBase* repPtr, const TransDep& dep, CcuKernel* ccuKernel);
+    HcclResult PrepareStoreConstValue(const CcuRepBase* repPtr, const TransDep& dep, CcuKernel* ccuKernel);
+    HcclResult PrepareStoreVarConstValue(const CcuRepBase* repPtr, const TransDep& dep, CcuKernel* ccuKernel);
+    HcclResult PrepareRemPostSemConstValue(const CcuRepBase* repPtr, const TransDep& dep, CcuKernel* ccuKernel);
+    HcclResult PrepareRemPostVarConstValue(const CcuRepBase* repPtr, const TransDep& dep, CcuKernel* ccuKernel);
+    HcclResult PrepareWriteConstValue(const CcuRepBase* repPtr, const TransDep& dep, CcuKernel* ccuKernel);
+    HcclResult PrepareReadConstValue(const CcuRepBase* repPtr, const TransDep& dep, CcuKernel* ccuKernel);
+    HcclResult PrepareBufWriteConstValue(const CcuRepBase* repPtr, const TransDep& dep, CcuKernel* ccuKernel);
+    HcclResult PrepareBufReadConstValue(const CcuRepBase* repPtr, const TransDep& dep, CcuKernel* ccuKernel);
+    HcclResult PrepareRecordSharedNotifyConstValue(const CcuRepBase* repPtr, const TransDep& dep, CcuKernel* ccuKernel);
+    HcclResult LoopConfigTranslate(CcuInstr*& instr, uint16_t& curInstrId, CcuRepLoopGroupBundle* bundlePtr,
+                                   const TransDep& dep);
+    HcclResult LoopGroupConfigTranslate(CcuInstr*& instr, uint16_t& curInstrId, CcuRepLoopGroupBundle* bundlePtr,
+                                        const TransDep& dep, bool isConfig, bool isCompat, uint16_t& loopGroupConfigId);
+
     std::unordered_map<CcuRepType, uint32_t> repTypeInstrCount = {
         {CcuRepType::READ, 1},
         {CcuRepType::WRITE, 1},

@@ -20,6 +20,28 @@ namespace CcuRep {
 
 #define UNUSED(x) (void)(x)
 
+namespace {
+template <typename T>
+void LoadAddrArg(CcuInstr*& instr, const T& dst, const T& src, const TransDep& dep)
+{
+    LoadGSAGSAInstr(instr++, dst.addr.Id(), src.addr.Id(), dep.reserveGsaId);
+    LoadXXInstr(instr++, dst.token.Id(), src.token.Id(), dep.reserveXnId);
+}
+
+template <typename T>
+HcclResult LoadAddrListArg(CcuInstr*& instr, const std::vector<T>& dst, const std::vector<T>& src, const TransDep& dep)
+{
+    if (src.size() != dst.size()) {
+        HCCL_ERROR("Mismatched Arg Size: srcSize[%u], dstSize[%u]", src.size(), dst.size());
+        return HCCL_E_PARA;
+    }
+    for (uint32_t j = 0; j < src.size(); j++) {
+        LoadAddrArg(instr, dst[j], src[j], dep);
+    }
+    return HcclResult::HCCL_SUCCESS;
+}
+} // namespace
+
 HcclResult CcuInsGeneraterV1::CcuRepBufLocReadTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepBufLocRead* repBufLocRead, const TransDep &dep)
 {
     UNUSED(ccuKernel);
@@ -685,6 +707,47 @@ HcclResult CcuInsGeneraterV1::CcuRepLoopTranslate(CcuKernel* ccuKernel, CcuInstr
     return HcclResult::HCCL_SUCCESS;
 }
  
+HcclResult CcuInsGeneraterV1::LoadLoopCallArg(CcuInstr*& instr, const CcuRepArg& inArg, const CcuRepArg& blkArg,
+                                              const TransDep& dep)
+{
+    switch (inArg.type) {
+        case CcuArgType::VARIABLE:
+            LoadXXInstr(instr++, blkArg.var.Id(), inArg.var.Id(), dep.reserveXnId);
+            break;
+        case CcuArgType::VARIABLE_LIST:
+            if (inArg.varList.size() != blkArg.varList.size()) {
+                HCCL_ERROR("Mismatched Arg Size");
+                return HCCL_E_PARA;
+            }
+            for (uint32_t j = 0; j < inArg.varList.size(); j++) {
+                LoadXXInstr(instr++, blkArg.varList[j].Id(), inArg.varList[j].Id(), dep.reserveXnId);
+            }
+            break;
+        case CcuArgType::MEMORY:
+            LoadAddrArg(instr, blkArg.mem, inArg.mem, dep);
+            break;
+        case CcuArgType::LOCAL_ADDR:
+            LoadAddrArg(instr, blkArg.localAddr, inArg.localAddr, dep);
+            break;
+        case CcuArgType::REMOTE_ADDR:
+            LoadAddrArg(instr, blkArg.remoteAddr, inArg.remoteAddr, dep);
+            break;
+        case CcuArgType::MEMORY_LIST:
+            CHK_RET(LoadAddrListArg(instr, blkArg.memList, inArg.memList, dep));
+            break;
+        case CcuArgType::LOCAL_ADDR_LIST:
+            CHK_RET(LoadAddrListArg(instr, blkArg.localAddrList, inArg.localAddrList, dep));
+            break;
+        case CcuArgType::REMOTE_ADDR_LIST:
+            CHK_RET(LoadAddrListArg(instr, blkArg.remoteAddrList, inArg.remoteAddrList, dep));
+            break;
+        default:
+            HCCL_ERROR("Mismatched Arg Type");
+            return HCCL_E_PARA;
+    }
+    return HcclResult::HCCL_SUCCESS;
+}
+
 HcclResult CcuInsGeneraterV1::CcuRepLoopCallTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId,
     CcuRepLoopCall* loopCallPtr, const TransDep &dep)
 {
@@ -696,63 +759,13 @@ HcclResult CcuInsGeneraterV1::CcuRepLoopCallTranslate(CcuKernel* ccuKernel, CcuI
     CHK_PTR_NULL(loopBlock);
  
     for (uint32_t i = 0; i < inArgs.size(); i++) {
-        if (inArgs[i].type == CcuArgType::VARIABLE && loopBlock->GetArg(i).type == CcuArgType::VARIABLE) {
-            LoadXXInstr(instr++, loopBlock->GetArg(i).var.Id(), inArgs[i].var.Id(), dep.reserveXnId);
-        } else if (inArgs[i].type == CcuArgType::VARIABLE_LIST
-                   && loopBlock->GetArg(i).type == CcuArgType::VARIABLE_LIST) {
-            if (inArgs[i].varList.size() != loopBlock->GetArg(i).varList.size()) {
-                HCCL_ERROR("Mismatched Arg Size");
-                return HCCL_E_PARA;
-            }
-            for (uint32_t j = 0; j < inArgs[i].varList.size(); j++) {
-                LoadXXInstr(instr++, loopBlock->GetArg(i).varList[j].Id(), inArgs[i].varList[j].Id(), dep.reserveXnId);
-            }
-        } else if (inArgs[i].type == CcuArgType::MEMORY && loopBlock->GetArg(i).type == CcuArgType::MEMORY) {
-            LoadGSAGSAInstr(instr++, loopBlock->GetArg(i).mem.addr.Id(), inArgs[i].mem.addr.Id(), dep.reserveGsaId);
-            LoadXXInstr(instr++, loopBlock->GetArg(i).mem.token.Id(), inArgs[i].mem.token.Id(), dep.reserveXnId);
-        } else if (inArgs[i].type == CcuArgType::LOCAL_ADDR && loopBlock->GetArg(i).type == CcuArgType::LOCAL_ADDR) {
-            LoadGSAGSAInstr(instr++, loopBlock->GetArg(i).localAddr.addr.Id(), inArgs[i].localAddr.addr.Id(), dep.reserveGsaId);
-            LoadXXInstr(instr++, loopBlock->GetArg(i).localAddr.token.Id(), inArgs[i].localAddr.token.Id(), dep.reserveXnId);
-        } else if (inArgs[i].type == CcuArgType::REMOTE_ADDR && loopBlock->GetArg(i).type == CcuArgType::REMOTE_ADDR) {
-            LoadGSAGSAInstr(instr++, loopBlock->GetArg(i).remoteAddr.addr.Id(), inArgs[i].remoteAddr.addr.Id(), dep.reserveGsaId);
-            LoadXXInstr(instr++, loopBlock->GetArg(i).remoteAddr.token.Id(), inArgs[i].remoteAddr.token.Id(), dep.reserveXnId);
-        } else if (inArgs[i].type == CcuArgType::MEMORY_LIST && loopBlock->GetArg(i).type == CcuArgType::MEMORY_LIST) {
-            if (inArgs[i].memList.size() != loopBlock->GetArg(i).memList.size()) {
-                HCCL_ERROR("Mismatched Arg Size");
-                return HCCL_E_PARA;
-            }
-            for (uint32_t j = 0; j < inArgs[i].memList.size(); j++) {
-                LoadGSAGSAInstr(instr++, loopBlock->GetArg(i).memList[j].addr.Id(), inArgs[i].memList[j].addr.Id(),
-                                dep.reserveGsaId);
-                LoadXXInstr(instr++, loopBlock->GetArg(i).memList[j].token.Id(), inArgs[i].memList[j].token.Id(),
-                            dep.reserveXnId);
-            }
-        } else if (inArgs[i].type == CcuArgType::LOCAL_ADDR_LIST && loopBlock->GetArg(i).type == CcuArgType::LOCAL_ADDR_LIST) {
-            if (inArgs[i].localAddrList.size() != loopBlock->GetArg(i).localAddrList.size()) {
-                HCCL_ERROR("Mismatched Arg Size");
-                return HCCL_E_PARA;
-            }
-            for (uint32_t j = 0; j < inArgs[i].localAddrList.size(); j++) {
-                LoadGSAGSAInstr(instr++, loopBlock->GetArg(i).localAddrList[j].addr.Id(), inArgs[i].localAddrList[j].addr.Id(),
-                                dep.reserveGsaId);
-                LoadXXInstr(instr++, loopBlock->GetArg(i).localAddrList[j].token.Id(), inArgs[i].localAddrList[j].token.Id(),
-                            dep.reserveXnId);
-            }
-        } else if (inArgs[i].type == CcuArgType::REMOTE_ADDR_LIST && loopBlock->GetArg(i).type == CcuArgType::REMOTE_ADDR_LIST) {
-            if (inArgs[i].remoteAddrList.size() != loopBlock->GetArg(i).remoteAddrList.size()) {
-                HCCL_ERROR("Mismatched Arg Size");
-                return HCCL_E_PARA;
-            }
-            for (uint32_t j = 0; j < inArgs[i].remoteAddrList.size(); j++) {
-                LoadGSAGSAInstr(instr++, loopBlock->GetArg(i).remoteAddrList[j].addr.Id(), inArgs[i].remoteAddrList[j].addr.Id(),
-                                dep.reserveGsaId);
-                LoadXXInstr(instr++, loopBlock->GetArg(i).remoteAddrList[j].token.Id(), inArgs[i].remoteAddrList[j].token.Id(),
-                            dep.reserveXnId);
-            }
-        } else {
+        const CcuRepArg& inArg = inArgs[i];
+        const CcuRepArg& blkArg = loopBlock->GetArg(i);
+        if (inArg.type != blkArg.type) {
             HCCL_ERROR("Mismatched Arg Type");
             return HCCL_E_PARA;
         }
+        CHK_RET(LoadLoopCallArg(instr, inArg, blkArg, dep));
     }
  
     return HcclResult::HCCL_SUCCESS;
