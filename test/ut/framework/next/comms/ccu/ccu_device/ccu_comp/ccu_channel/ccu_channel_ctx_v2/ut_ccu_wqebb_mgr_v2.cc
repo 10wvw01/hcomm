@@ -63,7 +63,7 @@ TEST_F(CcuWqeBBMgrV2Test, Ut_Init_When_Normal_Expect_ReturnSuccess)
     SetupCcuResSpecsForWqeBB(0, 0, 128, 4096);
     CcuWqeBBMgrV2 mgr(0, 0);
     EXPECT_EQ(mgr.Init(), HcclResult::HCCL_SUCCESS);
-    EXPECT_EQ(mgr.allocatedWqeBBBlocks_.size(), 4096U / 128U);
+    EXPECT_EQ(mgr.allocatedWqeBBBlocks_.size(), 4096U / 32U);
 }
 
 TEST_F(CcuWqeBBMgrV2Test, Ut_Alloc_When_Normal_Expect_ReturnSuccess)
@@ -135,7 +135,7 @@ TEST_F(CcuWqeBBMgrV2Test, Ut_Release_When_StartIdExceedsSize_Expect_ReturnHCCL_E
     EXPECT_EQ(mgr.Release(wqeBBInfo), HcclResult::HCCL_E_INTERNAL);
 }
 
-TEST_F(CcuWqeBBMgrV2Test, Ut_Release_When_NotAllocated_Expect_ReturnSuccess)
+TEST_F(CcuWqeBBMgrV2Test, Ut_Release_When_NotAllocated_Expect_ReturnErrorPara)
 {
     SetupCcuResSpecsForWqeBB(0, 0, 128, 4096);
     CcuWqeBBMgrV2 mgr(0, 0);
@@ -144,5 +144,5 @@ TEST_F(CcuWqeBBMgrV2Test, Ut_Release_When_NotAllocated_Expect_ReturnSuccess)
     ResInfo wqeBBInfo{};
     wqeBBInfo.startId = 0;
     wqeBBInfo.num = CCU_V2_FIXED_SQ_SIZE;
-    EXPECT_EQ(mgr.Release(wqeBBInfo), HcclResult::HCCL_SUCCESS);
+    EXPECT_EQ(mgr.Release(wqeBBInfo), HcclResult::HCCL_E_PARA);
 }

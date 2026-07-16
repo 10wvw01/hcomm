@@ -66,7 +66,7 @@ HcclResult CcuWqeBBMgrV2::Release(const ResInfo &wqeBBInfo)
     if (!allocatedWqeBBBlocks_[startId]) {
         HCCL_ERROR("[CcuWqeBBMgrV2][%s] failed, jetty ctx start id[%u] is not allocated.",
             __func__, startId, allocatedWqeBBBlocks_.size());
-        return HcclResult::HCCL_E_INTERNAL;
+        return HcclResult::HCCL_E_PARA;
     }
 
     allocatedWqeBBBlocks_[startId] = false;
