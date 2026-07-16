@@ -9,16 +9,39 @@
  */
 #include "aicpu_ts_sync_data_c_adpt.h"
 
+#include <cerrno>
 #include <chrono>
+#include <climits>
+#include <cstdlib>
 #include <thread>
 
 #include "log.h"
 #include "thread.h"
 #include "aicpu_ts_thread.h"
 
-constexpr uint32_t SYNC_WAIT_TIMEOUT_SECONDS = 205;
+constexpr uint32_t SYNC_WAIT_TIMEOUT_SECONDS_DEFAULT = 205;
+constexpr const char *HCCL_EXEC_TIMEOUT_ENV = "HCCL_EXEC_TIMEOUT";
 constexpr size_t MSG_TAG_SIZE_BYTE = 256;
-constexpr uint32_t CTRL_HDR_DATA_SIZE_LEN  = 8; // size_t 在不同平台上长度不同，取最大值
+constexpr uint32_t CTRL_HDR_DATA_SIZE_LEN  = 8;
+
+static uint32_t GetSyncWaitTimeoutSeconds()
+{
+    const char *envVal = getenv(HCCL_EXEC_TIMEOUT_ENV);
+    if (envVal == nullptr) {
+        return SYNC_WAIT_TIMEOUT_SECONDS_DEFAULT;
+    }
+    char *endPtr = nullptr;
+    errno = 0;
+    unsigned long val = strtoul(envVal, &endPtr, 10);
+    if (errno != 0 || endPtr == envVal || *endPtr != '\0' || val > UINT32_MAX) {
+        HCCL_WARNING("[%s] Invalid env[%s] value[%s], using default[%u].",
+            __func__, HCCL_EXEC_TIMEOUT_ENV, envVal, SYNC_WAIT_TIMEOUT_SECONDS_DEFAULT);
+        return SYNC_WAIT_TIMEOUT_SECONDS_DEFAULT;
+    }
+    HCCL_INFO("[%s] Env[%s] set timeout[%u] seconds, 0 means never timeout.",
+        __func__, HCCL_EXEC_TIMEOUT_ENV, static_cast<uint32_t>(val));
+    return static_cast<uint32_t>(val);
+}
 
 // Msg 数据格式如下（单位：字节）：
 // +----------+--------------+-----------+---------------+-----------------+
@@ -97,8 +120,9 @@ int32_t HcommWaitResponse(MsgHandle handle, void *dst, size_t sizeByte, uint32_t
     errno_t ret = EOK;
 
     HCCL_INFO("[%s] Polling flag START.", __func__);
+    const uint32_t timeoutVal = GetSyncWaitTimeoutSeconds();
     const auto timeStart = std::chrono::steady_clock::now();
-    const auto timeoutSec = std::chrono::seconds(SYNC_WAIT_TIMEOUT_SECONDS);
+    const auto timeoutSec = std::chrono::seconds(timeoutVal);
     while (true) {
         ret = memcpy_s(&flagReadValue, sizeof(flagReadValue), srcFlagPtr, sizeof(flagReadValue));
         CHK_PRT_RET(ret != EOK, HCCL_ERROR("[%s][memcpy_s] Polling flag ERROR[%d].", __func__, ret), HCCL_E_INTERNAL);
@@ -107,7 +131,7 @@ int32_t HcommWaitResponse(MsgHandle handle, void *dst, size_t sizeByte, uint32_t
         }
         const auto elapsed =
             std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - timeStart);
-        if (elapsed > timeoutSec) {
+        if (timeoutVal != 0 && elapsed > timeoutSec) {
             HCCL_ERROR("[%s] Polling flag TIMEOUT.", __func__);
             return HCCL_E_TIMEOUT;
         }
