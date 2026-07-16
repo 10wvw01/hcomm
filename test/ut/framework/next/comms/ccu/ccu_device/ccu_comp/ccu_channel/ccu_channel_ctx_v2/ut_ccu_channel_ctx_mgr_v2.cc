@@ -45,7 +45,7 @@ static void InjectPfeStrategyForChannel(CcuChannelCtxMgrV2 &mgr, uint32_t feId)
     strategy.startTaJettyId = CCU_START_TA_JETTY_ID;
     strategy.size = 128;
     strategy.startLocalJettyCtxId = 0;
-    mgr.jettyCtxMgr.pfeMgr_.pfeJettyMap_[feId] = strategy;
+    mgr.jettyCtxMgr_.pfeMgr_.pfeJettyMap_[feId] = strategy;
 }
 
 class CcuChannelCtxMgrV2Test : public testing::Test {
