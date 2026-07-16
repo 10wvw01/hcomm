@@ -73,7 +73,7 @@ HcclResult HcclThreadAcquireWithConfigDfx(hccl::CollComm* collComm, const std::s
         HCCL_INFO("[HcclThreadAcquireWithConfigDfx] ReportThreadAcquireKernel begin");
         const std::string KernelName = "RunAicpuIndOpThreadInit";
         // 这个地方获取不到当前是单算子还是图模式，所以全部都不保存
-        CHK_RET(hcclCommDfx->ReportKernel(beginTime, commId, KernelName, SalGetTid(), false));
+        CHK_RET(hcclCommDfx->ReportKernel(beginTime, commId, KernelName, SalGetTid(), false, false));
         HCCL_INFO("[HcclThreadAcquireWithConfigDfx] ReportThreadAcquireKernel success");
     } else {
         auto hcclCommDfxCallBack = collComm->GetDfxCallback();
