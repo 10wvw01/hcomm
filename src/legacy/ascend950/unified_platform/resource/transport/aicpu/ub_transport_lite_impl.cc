@@ -263,7 +263,7 @@ RmtRmaBufSliceLite UbTransportLiteImpl::GetRmtNotifySliceLite(u32 index)
 
 RmtRmaBufSliceLite UbTransportLiteImpl::GetRmtRmaBufSliceLite(const Buffer &rmtBuf)
 {
-    FUNCTION_TRACE;
+    // FUNCTION_TRACE;
     auto it  = rmtBufferMap.upper_bound(rmtBuf.GetAddr());
 
     while(it != rmtBufferMap.begin()) {
@@ -279,13 +279,13 @@ RmtRmaBufSliceLite UbTransportLiteImpl::GetRmtRmaBufSliceLite(const Buffer &rmtB
 
 RmtRmaBufSliceLite UbTransportLiteImpl::GetRmtRmaBufSliceLite(const RmaBufferLite &lite) const
 {
-    FUNCTION_TRACE;
+    // FUNCTION_TRACE;
     return RmtRmaBufSliceLite(lite.GetAddr(), lite.GetSize(), 0, lite.GetTokenId() , lite.GetTokenValue(), UINT32_MAX);
 }
 
 HcclResult UbTransportLiteImpl::BuildLocRmaBufferLite(const uintptr_t addr, const size_t size, RmaBufferLite &rmaBufferLite)
 {
-    FUNCTION_TRACE;
+    // FUNCTION_TRACE;
     HCCL_INFO("[UbTransportLiteImpl::%s] start to find addr[0x%llx], size[0x%llx] in locBufferMap, whose size is %zu. ",
         __func__, addr, size, locBufferMap.size());
     if (locBufferMap.empty()) {
