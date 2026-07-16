@@ -54,7 +54,7 @@ void MemTransportLiteMgr::ParseOpbasePackedData(std::vector<char> &data)
         std::vector<char> transpUniqueId;
         binaryStream >> transpUniqueId;
 
-        if (!CheckModeExist(link)) {
+        if (!IsOpbaseExist(link)) {
             auto transportCallbackLite = MemTransportCallbackLite(link, *mirrorTaskMgrLite_);
             auto lite = std::make_unique<MemTransportLite>(transpUniqueId, transportCallbackLite);
             HCCL_INFO("Build New OpBase Link=%s, transport=%s", link.Describe().c_str(), lite->Describe().c_str());
@@ -107,7 +107,7 @@ void MemTransportLiteMgr::ParseOpbaseAllPackedData(BinaryStream &binaryStream)
         std::vector<char> transpUniqueId;
         binaryStream >> transpUniqueId;
 
-        if (!CheckModeExist(link)) {
+        if (!IsOpbaseExist(link)) {
             auto transportCallbackLite = MemTransportCallbackLite(link, *mirrorTaskMgrLite_);
             auto lite = std::make_unique<MemTransportLite>(transpUniqueId, transportCallbackLite);
             HCCL_INFO("Build New OpBase Link=%s, transport=%s", link.Describe().c_str(), lite->Describe().c_str());
