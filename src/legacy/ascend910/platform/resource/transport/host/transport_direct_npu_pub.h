@@ -148,6 +148,20 @@ private:
     static u32 cqeErrQpn_;
     aclrtBinHandle binHandle_ = nullptr;
     DeviceMem aicpuMem_;
+    struct ApiParamDef
+    {
+        u32 lKey;
+        u32 rKey;
+        HcclQpInfoV2 qpInfo;
+        u64 remoteAddr;
+        u64 localAddr;
+        u64 dataSize;
+        u64 timeout;
+        u64 localFlagAddr;
+        u64 remoteFlagAddr;
+        u32 lfKey;
+        u32 rfKey;
+    };
 };
 }  // namespace hccl
 
