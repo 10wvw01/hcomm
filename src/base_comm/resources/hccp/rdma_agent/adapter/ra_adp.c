@@ -1047,11 +1047,9 @@ STATIC int RaRsSendWrListExtV2(char *inBuf, char *outBuf, int *outLen, int *opRe
     struct WrInfo *wrList = NULL;
     struct SendWrRsp *wrRsp = NULL;
     struct RsWrlistBaseInfo baseInfo = {0};
-    union OpSendWrlistDataExtV2 *sendWrlist = (union OpSendWrlistDataExtV2 *)(inBuf +
-        sizeof(struct MsgHead));
+    union OpSendWrlistDataExtV2 *sendWrlist = (union OpSendWrlistDataExtV2 *)(inBuf + sizeof(struct MsgHead));
 
-    HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpSendWrlistDataExtV2), sizeof(struct MsgHead), rcvBufLen,
-        opResult);
+    HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpSendWrlistDataExtV2), sizeof(struct MsgHead), rcvBufLen, opResult);
     HCCP_CHECK_PARAM_LEN_RET_HOST(sendWrlist->txData.sendNum, 0, MAX_WR_NUM, opResult);
 
     wrRsp = calloc(sendWrlist->txData.sendNum, sizeof(struct SendWrRsp));
@@ -1080,8 +1078,7 @@ STATIC int RaRsSendWrListExtV2(char *inBuf, char *outBuf, int *outLen, int *opRe
     }
     sendWrlist = (union OpSendWrlistDataExtV2 *)(outBuf + sizeof(struct MsgHead));
     sendWrlist->rxData.completeNum = completeNum;
-    ret = memcpy_s(sendWrlist->rxData.wrRsp, sizeof(struct SendWrRsp) * MAX_WR_NUM, wrRsp,
-        completeNum * sizeof(struct SendWrRsp));
+    ret = memcpy_s(sendWrlist->rxData.wrRsp, sizeof(struct SendWrRsp) * MAX_WR_NUM, wrRsp, completeNum * sizeof(struct SendWrRsp));
     if (ret) {
         hccp_err("ra_rs_send_wr_list_ext_v2 memcpy_s failed, ret[%d]. ", ret);
         ret = -ESAFEFUNC;
