@@ -168,7 +168,12 @@ private:
     HcclResult RefreshWqeRmtTokenIdAndValue_(uint32_t& tokenId, uint32_t& tokenValue,
         const AddrRefreshInfo& addrRefreshInfo, const uint64_t newRmtAddr, const uint32_t len,
         UbTransportLiteImpl* ubTransportLitePtr) const;
-    HcclResult ReportTaskCacheProfiling(size_t arrayIdx);
+    HcclResult ReportTaskCacheProfiling(size_t arrayIdx, uint32_t dbSqeIdx, const uint64_t *baseAddrs,
+        const uint64_t *memSizes, const uint32_t count, u64 beginTime);
+    HcclResult ReportTaskCacheUBDMAProfiling(size_t arrayIdx, uint32_t dbSqeIdx, const uint64_t *baseAddrs,
+        const uint64_t *memSizes, const uint32_t count, Hccl::TaskParam *taskParam);
+    HcclResult ReportTaskProfiling(size_t arrayIdx, const uint64_t *baseAddrs,
+        const uint64_t *memSizes, const uint32_t count, u64 beginTime);
 
     // 统计当前cache entry的bytes开销
     uint64_t entryBytes_ = 0;

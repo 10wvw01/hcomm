@@ -222,7 +222,8 @@ void UbConnLite::LaunchOneWqe(UdmaSqeWrite *sqe, UdmaSqOpcode opCode)
         }
     }
 
-    HCCL_INFO("[UbConnLite::%s] end, pi[%u], ci[%u]", __func__, pi, ci);
+    HCCL_INFO("[UbConnLite::%s] end, dieId_[%u], funcId_[%u], jettyId_[%u], pi[%u], ci[%u]",
+        __func__, dieId_, funcId_, jettyId_, pi, ci);
 }
 
 void UbConnLite::FillOneWqeWithNotify(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt,
@@ -268,7 +269,8 @@ void UbConnLite::LaunchOneWqeWithNotify(UdmaSqeWriteWithNotify *sqe, u32 opCode)
         }
     }
 
-    HCCL_INFO("[UbConnLite::%s] end, pi[%u], ci[%u]", __func__, pi, ci);
+    HCCL_INFO("[UbConnLite::%s] end, dieId_[%u], funcId_[%u], jettyId_[%u], pi[%u], ci[%u]",
+        __func__, dieId_, funcId_, jettyId_, pi, ci);
 }
 
 void UbConnLite::MemorySetAndCopy(u8 *va, u32 sqeSize, void *sqe)
