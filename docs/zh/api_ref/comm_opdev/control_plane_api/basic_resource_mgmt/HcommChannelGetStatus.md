@@ -44,6 +44,7 @@ std::vector<ChannelHandle> channels(channelNum);
 ...
 
 std::vector<int32_t> statuses(channelNum, 0);
+bool hasFailed = false;
 while (true) {
     HcommResult ret = HcommChannelGetStatus(channels.data(), channelNum, statuses.data());
     if (ret != HCCL_SUCCESS) {
@@ -55,6 +56,7 @@ while (true) {
     for (uint32_t i = 0; i < channelNum; i++) {
         if (statuses[i] == 2 || statuses[i] == 3) {
             // 建链失败或超时，退出
+            hasFailed = true;
             allReady = false;
             break;
         }
@@ -62,11 +64,17 @@ while (true) {
             allReady = false;
         }
     }
-    if (allReady) {
+    if (allReady || hasFailed) {
         break;
     }
     // 建链进行中，适当休眠后重试
     usleep(1000);
+}
+
+if (hasFailed) {
+    // 建链失败或超时，执行错误处理
+    // ...
+    return;
 }
 
  // 通道就绪，执行通信操作
