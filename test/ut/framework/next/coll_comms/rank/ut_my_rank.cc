@@ -17,6 +17,7 @@
 #undef private
 #include "hccl_comm_pub.h"
 #include "llt_hccl_stub_rank_graph.h"
+#include "ccu_res.h"
 
 using namespace hccl;
 
