@@ -196,7 +196,7 @@ TEST_F(AicpuTsUboeChannelTest, Ut_ProcessUboeState_AllStates_Transitions) {
     EndpointHandle ep = reinterpret_cast<EndpointHandle>(&fe);
     auto fakeSock = new FakeSocket();
 
-    MOCKER_CPP(&Hccl::Socket::SendAsync, void(Hccl::Socket::*)(const u8 *, u32))
+    MOCKER_CPP(&Hccl::Socket::SendAsync, void(Hccl::Socket::*)(const void *, u32))
         .stubs()
         .with(mockcpp::any(), mockcpp::any())
         .will(invoke(stub_Socket_SendAsync));
