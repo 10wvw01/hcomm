@@ -120,7 +120,49 @@ TEST_F(RankGraphTest, ut_AddNetInstance_When_Not_Include_NetInstance_RankId_Expe
     netInstance->AddRankId(1);
     EXPECT_THROW(rankGraph.AddNetInstance(netInstance), InvalidParamsException);
 }
- 
+
+TEST_F(RankGraphTest, ut_Dump_When_LinkHasLongDescription_Expect_LogComplete) {
+    RankGraph rankGraph(myRank);
+    auto netInstance = std::make_shared<InnerNetInstance>(0, "test");
+    auto source = createPeer(0, 0, 0);
+    auto target = createPeer(1, 1, 1);
+    netInstance->AddRankId(source->GetRankId());
+    netInstance->AddRankId(target->GetRankId());
+    netInstance->AddNode(source);
+    netInstance->AddNode(target);
+    rankGraph.AddPeer(source);
+    rankGraph.AddPeer(target);
+    rankGraph.AddNetInstance(netInstance);
+
+    std::set<std::string> ports = {"0/0"};
+    std::set<LinkProtocol> protocols = {LinkProtocol::UB_CTP, LinkProtocol::UB_MEM};
+    auto sourceIface = std::make_shared<NetInstance::ConnInterface>(
+        IpAddress("ffff:ffff:ffff:ffff:ffff:ffff:ffff:fffe"), ports, AddrPosition::DEVICE,
+        LinkType::PEER2PEER, protocols);
+    auto targetIface = std::make_shared<NetInstance::ConnInterface>(
+        IpAddress("ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff"), ports, AddrPosition::DEVICE,
+        LinkType::PEER2PEER, protocols);
+    sourceIface->SetLocalDieId(111);
+    targetIface->SetLocalDieId(222);
+    netInstance->AddLink(std::make_shared<NetInstance::Link>(
+        source, target, sourceIface, targetIface, LinkType::PEER2PEER, protocols));
+
+    extern s32 log_level_get_stub();
+    extern void log_level_set_stub(s32 logLevel);
+    const s32 originalLogLevel = log_level_get_stub();
+    log_level_set_stub(DLOG_DEBUG);
+    testing::internal::CaptureStdout();
+    rankGraph.Dump();
+    const std::string output = testing::internal::GetCapturedStdout();
+    log_level_set_stub(originalLogLevel);
+
+    EXPECT_NE(output.find("NetInstance::Link[sourceId=0, targetId=1, type=LinkType::PEER2PEER"), std::string::npos);
+    EXPECT_NE(output.find("srcIface=ConnIface"), std::string::npos);
+    EXPECT_NE(output.find("locallocalDieId=111]"), std::string::npos);
+    EXPECT_NE(output.find("dstIface=ConnIface"), std::string::npos);
+    EXPECT_NE(output.find("locallocalDieId=222]"), std::string::npos);
+}
+
 TEST_F(RankGraphTest, ut_InitInnerRanks_When_NullPeer_Expect_NullPtrException) {
     RankGraph rankGraph(myRank);
     EXPECT_THROW(rankGraph.InitInnerRanks(), NullPtrException);

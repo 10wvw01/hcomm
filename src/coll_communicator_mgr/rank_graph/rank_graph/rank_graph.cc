@@ -864,6 +864,38 @@ string RankIds2Str(const set<RankId> &rankIds)
     return ranks.str();
 }
 
+namespace {
+void DumpGraphLink(const NetInstance::Link &link)
+{
+    stringstream linkProtocols;
+    bool isFirstProtocol = true;
+    for (const auto protocol : link.GetLinkProtocols()) {
+        if (!isFirstProtocol) {
+            linkProtocols << ", ";
+        }
+        linkProtocols << protocol;
+        isFirstProtocol = false;
+    }
+
+    const NodeId sourceId = link.GetSourceNode()->GetNodeId();
+    const NodeId targetId = link.GetTargetNode()->GetNodeId();
+    HCCL_DEBUG("NetInstance::Link[sourceId=%llu, targetId=%llu, type=%s, hop=%u, direction=%s, linkProtocol=%s]",
+               sourceId, targetId, link.GetType().Describe().c_str(), link.GetHop(),
+               link.GetLinkDirection().Describe().c_str(), linkProtocols.str().c_str());
+
+    const auto sourceIface = link.GetSourceIface();
+    if (sourceIface != nullptr) {
+        HCCL_DEBUG("NetInstance::Link[sourceId=%llu, targetId=%llu, srcIface=%s]", sourceId, targetId,
+                   sourceIface->Describe().c_str());
+    }
+    const auto targetIface = link.GetTargetIface();
+    if (targetIface != nullptr) {
+        HCCL_DEBUG("NetInstance::Link[sourceId=%llu, targetId=%llu, dstIface=%s]", sourceId, targetId,
+                   targetIface->Describe().c_str());
+    }
+}
+} // namespace
+
 void RankGraph::Dump() const
 {
     HCCL_DEBUG("RankGraph Dump:");
@@ -896,7 +928,7 @@ void RankGraph::Dump() const
             HCCL_DEBUG("Graph Links:");
             for (NodeId nodeId : nodeIds) {
                 netInst.second->GetGraph().TraverseEdge(nodeId, [&](shared_ptr<NetInstance::Link> link) {
-                    HCCL_DEBUG("%s", link->Describe().c_str());
+                    DumpGraphLink(*link);
                 });
             }
         }
