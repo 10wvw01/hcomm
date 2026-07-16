@@ -278,7 +278,7 @@ HcclResult DispatcherAiCpu::SignalWait([[maybe_unused]] HcclRtNotify signal, Str
             HCCL_ERROR("[DispatcherAiCpu][SignalWait] isPlaceholder_[%u] inchip[%u] devType[%u]",
                 isPlaceholder_, inchip, aicpuInfo_.devType),
             HCCL_E_INTERNAL);
-        
+
         addOneCacheNotifyWaitPlaceholderSqe_(streamInfo.actualStreamId, taskId, notifyId, sqeBuffer, sqeTypeAddr, dfxTimeOutConfig_);
         HCCL_INFO("%s generate cache-notify placeholder for signal wait", __func__);
     } else { // 正常生成SQE
@@ -309,10 +309,8 @@ HcclResult DispatcherAiCpu::SignalWait([[maybe_unused]] HcclRtNotify signal, Str
         }
     }
 
-    PLF_CONFIG_INFO(PLF_TASK,
-        "%s para: streamId[%u] userRank[%u] remoteRank[%u] inchip[%d] devType[%d] notifyId[%u] sqeTimeOutTimeOut[%llu]",
-        __func__, streamInfo.actualStreamId, userRank, remoteUserRank, inchip, aicpuInfo_.devType, notifyId,
-        dfxTimeOutConfig_.sqeTimeOutTimeOut);
+    PLF_CONFIG_INFO(PLF_TASK, "%s para: streamId[%u] userRank[%u] remoteRank[%u] inchip[%d] devType[%d] notifyId[%u] sqeTimeOutTimeOut[%llu]",
+        __func__, streamInfo.actualStreamId, userRank, remoteUserRank, inchip, aicpuInfo_.devType, notifyId, dfxTimeOutConfig_.sqeTimeOutTimeOut);
     return HCCL_SUCCESS;
 }
 

@@ -838,20 +838,6 @@ HcclResult TransportDirectNpu::RxPrepare([[maybe_unused]] Stream &stream)
 HcclResult TransportDirectNpu::TxData(UserMemType dstMemType, u64 dstOffset, const void *src, u64 len, [[maybe_unused]] Stream &stream)
 {
     CHK_PTR_NULL(src);
-    struct ApiParamDef
-    {
-        u32 lKey;
-        u32 rKey;
-        HcclQpInfoV2 qpInfo;
-        u64 remoteAddr;
-        u64 localAddr;
-        u64 dataSize;
-        u64 timeout;
-        u64 localFlagAddr;
-        u64 remoteFlagAddr;
-        u32 lfKey;
-        u32 rfKey;
-    };
     const std::string kernelName = "RunTransportRoceTx";
     struct ApiParamDef apiParam = {};
     MemDetails inputMemDetails;
@@ -909,20 +895,6 @@ HcclResult TransportDirectNpu::TxData(UserMemType dstMemType, u64 dstOffset, con
 HcclResult TransportDirectNpu::RxData(UserMemType srcMemType, u64 srcOffset, void *dst, u64 len, [[maybe_unused]] Stream &stream)
 {
     CHK_PTR_NULL(dst);
-    struct ApiParamDef
-    {
-        u32 lKey;
-        u32 rKey;
-        HcclQpInfoV2 qpInfo;
-        u64 remoteAddr;
-        u64 localAddr;
-        u64 dataSize;
-        u64 timeout;
-        u64 localFlagAddr;
-        u64 remoteFlagAddr;
-        u32 lfKey;
-        u32 rfKey;
-    };
     const std::string kernelName = "RunTransportRoceRx";
     struct ApiParamDef apiParam = {};
     MemDetails inputMemDetails;
