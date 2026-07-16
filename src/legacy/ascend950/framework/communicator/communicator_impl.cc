@@ -2395,7 +2395,7 @@ MirrorTaskManager &CommunicatorImpl::GetMirrorTaskManager() const
     return *mirrorTaskManager;
 }
 
-CommunicatorImpl::~CommunicatorImpl()
+CommunicatorImpl::~CommunicatorImpl() try
 {
     HCCL_INFO("[~CommunicatorImpl] start CommunicatorImpl destroy, commId[%s]", id.c_str());
     if (isDpuKernelLaunched) { // 如果仍有dpu资源，进行销毁，避免多次调用
@@ -2406,6 +2406,7 @@ CommunicatorImpl::~CommunicatorImpl()
 
     DeInitPreResource();
     HCCL_RUN_INFO("[~CommunicatorImpl] cclBuffer free, commId[%s] ", id.c_str());
+} catch (...) {
 }
 
 HcclResult CommunicatorImpl::DeinitDpuKernel()
