@@ -202,6 +202,8 @@ private:
         AddrRefreshInfo &dstAddrRefreshInfo) const;
     HcclResult UpdateWqeAddrRefreshInfoAndTokenInfo_(const WqeTask& wqeTask, AddrRefreshInfo& locAddrRefreshInfo,
         AddrRefreshInfo& rmtAddrRefreshInfo, std::vector<TokenInfo>& tokenInfos);
+    inline HcclResult UpdateTokenFlagsByAddrRefreshInfo_(const AddrRefreshInfo& addrRefreshInfo,
+        std::vector<TokenInfo>& tokenInfos, bool isLoc);
     inline HcclResult UpdateAddrRefreshInfo_(const uint32_t addrLow, const uint32_t addrHigh,
         AddrRefreshInfo& addrRefreshInfo) const {
         // 拼接地址
@@ -241,6 +243,44 @@ private:
         const uint64_t *memSizes, const uint32_t count, u64 beginTime);
     HcclResult ReportDbSqeProfiling_(uint8_t *dbSqePtr, size_t arrayIdx, uint32_t dbSqeIdx, const uint64_t *baseAddrs,
         const uint64_t *memSizes, const uint32_t count, Hccl::TaskParam *taskParam);
+
+    // SubmitCacheEntry子方法
+    inline HcclResult SubmitSqeAddrRefreshInfo_();
+    inline HcclResult SubmitWqeAddrRefreshInfoAndTokenInfo_();
+    inline HcclResult SubmitDbSqeProfRefreshInfo_();
+    inline HcclResult ValidateLaunchOrder_();
+
+    // RefreshAndLaunch子方法
+    inline HcclResult RefreshTokenInfos_(const uint64_t* baseAddrs, const uint64_t* memSizes, const uint32_t count);
+    inline HcclResult LaunchTasksByOrder_(const uint64_t* baseAddrs, const uint64_t* memSizes,
+        const uint32_t count, bool needTaskParam);
+    inline HcclResult PrintRefreshResult_(const uint64_t* baseAddrs, const uint64_t* memSizes, const uint32_t count);
+
+    // RefreshSqeTasks_子方法
+    inline HcclResult RefreshOneSqe_(uint8_t *sqeArrayPtr, const AddrRefreshInfo &srcAddrRefreshInfo,
+        const AddrRefreshInfo &dstAddrRefreshInfo, const uint64_t* baseAddrs, const uint64_t* memSizes,
+        const uint32_t count);
+
+    // RefreshWqeTasks_子方法
+    inline HcclResult RefreshWqeRead_(WqeTask& wqeTask, const AddrRefreshInfo& locAddrRefreshInfo,
+        const AddrRefreshInfo& rmtAddrRefreshInfo, const uint64_t* baseAddrs, const uint64_t* memSizes,
+        const uint32_t count, UbTransportLiteImpl* ubTransportLitePtr);
+    inline HcclResult RefreshWqeWrite_(WqeTask& wqeTask, const AddrRefreshInfo& locAddrRefreshInfo,
+        const AddrRefreshInfo& rmtAddrRefreshInfo, const uint64_t* baseAddrs, const uint64_t* memSizes,
+        const uint32_t count, UbTransportLiteImpl* ubTransportLitePtr);
+    inline HcclResult RefreshWqeWriteWithNotify_(WqeTask& wqeTask, const AddrRefreshInfo& locAddrRefreshInfo,
+        const AddrRefreshInfo& rmtAddrRefreshInfo, const uint64_t* baseAddrs, const uint64_t* memSizes,
+        const uint32_t count, UbTransportLiteImpl* ubTransportLitePtr);
+
+    // ReportDbSqeProfiling_子方法
+    inline HcclResult FillTaskParamDma_(Hccl::TaskParam *taskParam,
+        const DbSqeProfAndRefreshInfo &profAndRefreshInfo) const;
+    inline HcclResult FillTaskParamReduce_(Hccl::TaskParam *taskParam,
+        const DbSqeProfAndRefreshInfo &profAndRefreshInfo) const;
+
+    // ReportSqeProfiling_子方法
+    inline HcclResult FillTaskParamNotify_(Hccl::TaskParam &taskParam, const uint8_t *sqePtr, u64 beginTime) const;
+    inline HcclResult FillTaskParamSdma_(Hccl::TaskParam &taskParam, const uint8_t *sqePtr, u64 beginTime) const;
 
     // 统计当前cache entry的bytes开销
     uint64_t entryBytes_ = 0;
