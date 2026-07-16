@@ -1278,7 +1278,7 @@ void CommunicatorImpl::CheckRankGraphAddrs() const
         if (rank.deviceId == devPhyId) {  // 获取本卡的ip地址
             HRaInfo info(HrtNetworkMode::HDC, rank.deviceId);
             std::vector<HrtDevEidInfo> localEidInfos =  HrtRaGetDevEidInfoList(info);
-            
+
             HCCL_RUN_INFO("[CommunicatorImpl::CheckRankGraphAddrs] localEidInfos size [%d]",
  	                 localEidInfos.size());
 
@@ -1298,6 +1298,10 @@ void CommunicatorImpl::CheckRankGraphAddrs() const
     stepStartut = TIME_NOW();
     const std::shared_ptr<NetInstance::Peer> &peer = rankGraph->GetPeer(myRank);
     const std::vector<std::shared_ptr<NetInstance::ConnInterface>> &interfaces = peer->GetIfaces();
+    
+    HCCL_RUN_INFO("[CommunicatorImpl::CheckRankGraphAddrs] interfaces size [%d]",
+ 	                 interfaces.size());
+
     for(auto &interface : interfaces) {
         const std::set<LinkProtocol> &protocols = interface->GetLinkProtocols();  // PCIE和UBOE没有EID
         if (interface->GetPos() == AddrPosition::DEVICE && protocols.count(LinkProtocol::PCIE) == 0
