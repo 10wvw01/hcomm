@@ -1001,8 +1001,8 @@ HcclResult HcclProfilingReportOp(HcclComm comm, uint64_t beginTime)
     bool isBaseOpMode = false;
     bool isCached = false;
     CHK_RET(hcclCommDfx->CheckMode(isBaseOpMode, isCached));
-    CHK_RET(hcclCommDfx->ReportAllTasks(!isBaseOpMode, isCached));
-    CHK_RET(hcclCommDfx->ReportOp(beginTime, !isBaseOpMode, isBaseOpMode, isCached));
+    CHK_RET(hcclCommDfx->ReportAllTasks(isCached));
+    CHK_RET(hcclCommDfx->ReportOp(beginTime, isCached, isBaseOpMode));
     HCCL_INFO("[%s] SUCCESS.", __func__);
     return HCCL_SUCCESS;
 }
