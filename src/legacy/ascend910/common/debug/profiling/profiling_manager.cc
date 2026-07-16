@@ -12,7 +12,9 @@
 #include <string>
 
 #include "adapter_prof.h"
+#include "adapter_prof.h"
 #include "adapter_rts_common.h"
+#include "profiler_base_pub.h"
 #include "workflow_pub.h"
 #include "sal_pub.h"
 
@@ -31,8 +33,8 @@ std::mutex ProfilingManager::captureStatusMapMutex_;
 std::mutex ProfilingManager::reportDataOpQueueMutex_;
 
 ProfilingManager::ProfilingManager()
-    : reporterCallback_(nullptr), isHostApiSubscribe_(false),
-    isTaskApiSubscribe_(false), isAdditionInfoSubscribe_(false)
+    : reporterCallback_(nullptr), isHostApiSubscribe_(HCCL_E_NOT_SUPPORT),
+    isTaskApiSubscribe_(HCCL_E_NOT_SUPPORT), isAdditionInfoSubscribe_(HCCL_E_NOT_SUPPORT)
 {}
 
 ProfilingManager::~ProfilingManager()
@@ -57,7 +59,7 @@ Prof_Status ProfilingManager::CallMsprofReport(ReporterData &reporterData) const
 
 HcclResult ProfilingManager::CallMsprofRegFftsLaunch() const
 {
-    if (!isFftsLaunchSubscribe_) {
+    if (isFftsLaunchSubscribe_ != HCCL_SUCCESS) {
         return HCCL_SUCCESS;
     }
 
@@ -72,7 +74,7 @@ HcclResult ProfilingManager::CallMsprofRegFftsLaunch() const
 
 HcclResult ProfilingManager::CallMsprofRegHcclOpApi() const
 {
-    if (!isHostHcclOpSubscribe_ || GetExternalInputHcclAicpuUnfold() ||
+    if (isHostHcclOpSubscribe_ != HCCL_SUCCESS || GetExternalInputHcclAicpuUnfold() ||
         GetExternalInputHcclEnableFfts()) {
         return HCCL_SUCCESS;
     }
@@ -91,7 +93,7 @@ HcclResult ProfilingManager::CallMsprofRegHcclOpApi() const
 
 HcclResult ProfilingManager::CallMsprofRegHostApi() const
 {
-    if (!isHostApiSubscribe_) {
+    if (isHostApiSubscribe_ != HCCL_SUCCESS) {
         return HCCL_SUCCESS;
     }
     for (const auto &name_to_type : PROF_OP_NAME) {
@@ -142,11 +144,11 @@ HcclResult ProfilingManager::CallMsprofReportNodeInfo(uint64_t beginTime, uint64
     uint64_t itemId = hrtMsprofGetHashId(profName.c_str(), profName.length());
     auto mode = GetWorkflowMode();
     // hostapi开关 1) 开启: 单算子、静态图模式均上报; 关闭: 静态图模式或者acl graph场景缓存, 单算子不上报
-    if (isHostApiSubscribe_ || mode == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OPS_KERNEL_INFO_LIB || GetThreadCaptureStatus()) {
+    if (isHostApiSubscribe_ == HCCL_SUCCESS || mode == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OPS_KERNEL_INFO_LIB || GetThreadCaptureStatus()) {
         CHK_RET(CallMsprofReportHostNodeApi(beginTime, endTime, itemId, threadId));
     }
     // additionInfo开关 1) 开启: 单算子、静态图模式均上报; 关闭: 静态图或者acl graph场景模式缓存, 单算子不上报
-    if (isAdditionInfoSubscribe_ || mode == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OPS_KERNEL_INFO_LIB || GetThreadCaptureStatus()) {
+    if (isAdditionInfoSubscribe_ == HCCL_SUCCESS || mode == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OPS_KERNEL_INFO_LIB || GetThreadCaptureStatus()) {
         CHK_RET(CallMsprofReportHostNodeBasicInfo(endTime, itemId, threadId));
     }
     return HCCL_SUCCESS;
@@ -155,7 +157,7 @@ HcclResult ProfilingManager::CallMsprofReportNodeInfo(uint64_t beginTime, uint64
 HcclResult ProfilingManager::CallMsprofReportHostApi(HcclCMDType cmdType, uint64_t beginTime, u64 count,
     HcclDataType dataType, AlgType algType, uint64_t groupName, u32 numBlocks) const
 {
-    if (!isHostApiSubscribe_ && GetWorkflowMode() == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE &&
+    if (isHostApiSubscribe_ != HCCL_SUCCESS && GetWorkflowMode() == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE &&
         !GetThreadCaptureStatus()) {
         return HCCL_SUCCESS;
     }
@@ -167,7 +169,7 @@ HcclResult ProfilingManager::CallMsprofReportHostApi(HcclCMDType cmdType, uint64
     if (GetWorkflowMode() == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE && IsLaunchKernelMode() != true) {
         CHK_RET(CallMsprofReportHostAclApi(type, beginTime, endTime, itemId, threadId));
         CHK_RET(CallMsprofReportHostNodeApi(beginTime, endTime, itemId, threadId));
-        if (isAdditionInfoSubscribe_ || GetThreadCaptureStatus()) {
+        if (isAdditionInfoSubscribe_ == HCCL_SUCCESS || GetThreadCaptureStatus()) {
             CHK_RET(CallMsprofReportHostNodeBasicInfo(endTime, itemId, threadId, numBlocks));
         }
     }
@@ -190,7 +192,7 @@ HcclResult ProfilingManager::ReportTaskApi(
     HcclWorkflowMode mode = GetWorkflowMode();
     // 1、单算子场景，如果订阅开关没有开，直接退出
     // 2、l0 l1 级别时, 子图 launch都需要上报
-    if ((!isTaskApiSubscribe_) &&
+    if ((isTaskApiSubscribe_ != HCCL_SUCCESS) &&
         (mode == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE) &&
         (taskType != ProfTaskType::TASK_LAUNCH_FFTS_TASK) && (taskType != ProfTaskType::TASK_AIV) &&
         !GetThreadCaptureStatus()){
@@ -225,7 +227,7 @@ HcclResult ProfilingManager::ReportTaskApi(
 HcclResult ProfilingManager::CallMsprofReportHostAclApi(
     uint32_t type, uint64_t beginTime, uint64_t endTime, uint64_t itemId, uint32_t threadId) const
 {
-    if (!isHostApiSubscribe_) {
+    if (isHostApiSubscribe_ != HCCL_SUCCESS) {
         return HCCL_SUCCESS;
     }
     MsprofApi reporterData{};
@@ -271,7 +273,7 @@ HcclResult ProfilingManager::CallMsprofReportHostNodeBasicInfo(
             static_cast<u32>(deviceLogicId), maxDeviceNum), HCCL_E_INTERNAL);
         std::unique_lock<std::mutex> lock(reportCompactInfoMutex_[deviceLogicId]);
         storageCompactInfo_[deviceLogicId].push(reporterData);
-        if (!isAdditionInfoSubscribe_) {
+        if (isAdditionInfoSubscribe_ != HCCL_SUCCESS) {
             return HCCL_SUCCESS;
         }
     }
@@ -284,7 +286,7 @@ HcclResult ProfilingManager::CallMsprofReportHostHcclOpApi(
     uint64_t beginTime, uint64_t endTime, uint64_t itemId, uint32_t threadId) const
 {   
     auto mode = GetWorkflowMode();
-    if ((!isHostHcclOpSubscribe_ || GetExternalInputHcclAicpuUnfold() ||
+    if ((isHostHcclOpSubscribe_ != HCCL_SUCCESS || GetExternalInputHcclAicpuUnfold() ||
          GetExternalInputHcclEnableFfts()) &&
         (mode == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE) &&
         !GetThreadCaptureStatus()) {
@@ -356,7 +358,7 @@ HcclResult ProfilingManager::CallMsprofReportHostHcclOpInfo(
             static_cast<u32>(deviceLogicId), maxDeviceNum), HCCL_E_INTERNAL);
         std::unique_lock<std::mutex> lock(reportCompactInfoMutex_[deviceLogicId]);
         storageCompactInfo_[deviceLogicId].push(reporterData);
-        if (!isHostApiSubscribe_) {
+        if (isHostApiSubscribe_ != HCCL_SUCCESS) {
             return HCCL_SUCCESS;
         }
     }
@@ -384,7 +386,7 @@ HcclResult ProfilingManager::CallMsprofReportMc2CommInfo(uint64_t timeStamp, con
     s32 sret = memcpy_s(reporterData.data, MSPROF_ADDTIONAL_INFO_DATA_LENGTH, data, len);
     CHK_PRT_RET(sret != EOK, HCCL_ERROR("memcpy failed. errorno[%d]:", sret), HCCL_E_MEMORY);
 
-    if (!isHostApiSubscribe_ || GetThreadCaptureStatus()) {
+    if (isHostApiSubscribe_ != HCCL_SUCCESS || GetThreadCaptureStatus()) {
         // 缓存对应数据
         s32 deviceLogicId = -1;
         CHK_RET(hrtGetDevice(&deviceLogicId));
@@ -406,7 +408,7 @@ HcclResult ProfilingManager::CallMsprofReportMc2CommInfo(uint64_t timeStamp, con
 HcclResult ProfilingManager::CallEsMsprofReportTaskApi(
     bool isMainStrem, uint64_t beginTime, ProfTaskType taskType) const
 {
-    if (!isTaskApiSubscribe_) {
+    if (isTaskApiSubscribe_ != HCCL_SUCCESS) {
         return HCCL_SUCCESS;
     }
     MsprofApi reporterData{};
@@ -427,7 +429,7 @@ HcclResult ProfilingManager::CallEsMsprofReportTaskApi(
 
 HcclResult ProfilingManager::CallMsprofReportMultiThreadInfo(const std::vector<uint32_t> &tidInfo) const
 {
-    if (!isTaskApiSubscribe_ && !GetThreadCaptureStatus()) {
+    if (isTaskApiSubscribe_ != HCCL_SUCCESS && !GetThreadCaptureStatus()) {
         return HCCL_SUCCESS;
     }
 
@@ -515,7 +517,7 @@ HcclResult ProfilingManager::ReportAdditionInfo(
 {
     HcclWorkflowMode mode = GetWorkflowMode();
     // 1、单算子场景，如果订阅开关没有开, 且上报的不是contextID,直接退出;
-    if ((!isAdditionInfoSubscribe_) &&
+    if ((isAdditionInfoSubscribe_  != HCCL_SUCCESS) &&
         (mode == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE) &&
         (type != MSPROF_REPORT_NODE_CONTEXT_ID_INFO_TYPE) &&
         !GetThreadCaptureStatus()) {
@@ -535,7 +537,7 @@ HcclResult ProfilingManager::ReportAdditionInfo(
     if ((mode == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OPS_KERNEL_INFO_LIB) || GetThreadCaptureStatus() ||
         (isFftsDispatcher_.load() &&  // 3、FFTS+下发场景，addition开关打开，缓存对应数据
         (mode == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE) &&
-        (isAdditionInfoSubscribe_))) {
+        (isAdditionInfoSubscribe_ == HCCL_SUCCESS))) {
         // 缓存对应数据
         s32 deviceLogicId = -1;
         CHK_RET(hrtGetDevice(&deviceLogicId));
@@ -547,7 +549,7 @@ HcclResult ProfilingManager::ReportAdditionInfo(
             static_cast<u32>(deviceLogicId), maxDeviceNum), HCCL_E_INTERNAL);
         std::unique_lock<std::mutex> lock(reportAddInfoMutex_[deviceLogicId]);
         storageAdditionInfo_[deviceLogicId].push(reporterData);
-        if (isFftsDispatcher_ || !isAdditionInfoSubscribe_) {
+        if (isFftsDispatcher_ || isAdditionInfoSubscribe_ != HCCL_SUCCESS) {
             return HCCL_SUCCESS;
         }
     }
@@ -572,7 +574,7 @@ HcclResult ProfilingManager::CallMsprofReportAdditionInfo(
 HcclResult ProfilingManager::CallMsprofReportEsAdditionInfo(
     uint32_t type, uint64_t timeStamp, const void *data, int len) const
 {
-    if (!isAdditionInfoSubscribe_) {
+    if (isAdditionInfoSubscribe_ != HCCL_SUCCESS) {
         return HCCL_SUCCESS;
     }
     MsprofAdditionalInfo reporterData{};
@@ -636,7 +638,7 @@ HcclResult ProfilingManager::CallMsprofReportAdditionInfoForEsLookup(EsLoopUpPar
     hcclReportData.profInfo.itemId = hrtMsprofGetHashId(nameInfo.c_str(), nameInfo.length());
     std::string cclTag = std::to_string(para.tag);
     hcclReportData.profInfo.cclTag = hrtMsprofGetHashId(cclTag.c_str(), cclTag.length());
-    hcclReportData.profInfo.groupName = static_cast<u64>(reinterpret_cast<uintptr_t>("unknown"));
+    hcclReportData.profInfo.groupName = static_cast<const u64>(reinterpret_cast<const uintptr_t>("unknown"));
     hcclReportData.profInfo.rankSize = 0;
     hcclReportData.profInfo.workFlowMode = static_cast<u32>(HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE);
     hcclReportData.profInfo.planeID = 0;
@@ -644,8 +646,8 @@ HcclResult ProfilingManager::CallMsprofReportAdditionInfoForEsLookup(EsLoopUpPar
     hcclReportData.profInfo.stage = 0;
     hcclReportData.profInfo.role = static_cast<uint32_t>(TaskRole::DST);
     hcclReportData.profInfo.durationEstimated = 0;
-    hcclReportData.profInfo.srcAddr = static_cast<u64>(reinterpret_cast<uintptr_t>(para.srcAddr));
-    hcclReportData.profInfo.dstAddr = static_cast<u64>(reinterpret_cast<uintptr_t>(para.dstAddr));
+    hcclReportData.profInfo.srcAddr = static_cast<const u64>(reinterpret_cast<const uintptr_t>(para.srcAddr));
+    hcclReportData.profInfo.dstAddr = static_cast<const u64>(reinterpret_cast<const uintptr_t>(para.dstAddr));
     hcclReportData.profInfo.dataSize = static_cast<u32>(para.dataSize);
     hcclReportData.profInfo.opType = 0;
     hcclReportData.profInfo.dataType = HCCL_DATA_TYPE_FP32;
@@ -686,7 +688,7 @@ Prof_Status ProfilingManager::GetHashKey(MsprofHashData &data) const
 
 HcclResult ProfilingManager::ReportStoragedTaskApi()
 {   
-    if (!isTaskApiSubscribe_ && !isHostApiSubscribe_) {
+    if (isTaskApiSubscribe_ != HCCL_SUCCESS && isHostApiSubscribe_ != HCCL_SUCCESS) {
         return HCCL_SUCCESS;
     }
     std::unique_lock<std::mutex> lock(reportDataQueueMutex_);
@@ -705,7 +707,7 @@ HcclResult ProfilingManager::ReportStoragedTaskApi()
 
 HcclResult ProfilingManager::ReportStoragedOpApi()
 {   
-    if (!isHostHcclOpSubscribe_ || GetExternalInputHcclAicpuUnfold() ||
+    if (isHostHcclOpSubscribe_ != HCCL_SUCCESS || GetExternalInputHcclAicpuUnfold() ||
         GetExternalInputHcclEnableFfts()) {
         return HCCL_SUCCESS;
     }
@@ -803,7 +805,7 @@ HcclResult ProfilingManager::ReportStoragedFftsInfo()
             storageAdditionInfoFftsCapture_[deviceLogicId].push(reportData);
             lockCapture.unlock();
         }
-        if (isFftsLaunchSubscribe_ && isTaskApiSubscribe_) {
+        if (isFftsLaunchSubscribe_ == HCCL_SUCCESS && isTaskApiSubscribe_ == HCCL_SUCCESS) {
             CHK_RET(hrtMsprofReportAdditionalInfo(0, &reportData, sizeof(MsprofAdditionalInfo)));
         }
     }
@@ -819,7 +821,7 @@ HcclResult ProfilingManager::CallMsprofReportAdditionInfoForEsUpdate(const EsUpd
     hcclReportData.profInfo.itemId = hrtMsprofGetHashId(nameInfo.c_str(), nameInfo.length());
     std::string cclTag = std::to_string(para.tag);
     hcclReportData.profInfo.cclTag = hrtMsprofGetHashId(cclTag.c_str(), cclTag.length());
-    hcclReportData.profInfo.groupName = static_cast<u64>(reinterpret_cast<uintptr_t>(para.groupName));
+    hcclReportData.profInfo.groupName = static_cast<const u64>(reinterpret_cast<const uintptr_t>(para.groupName));
     hcclReportData.profInfo.localRank = INVALID_VALUE_RANKID;
     hcclReportData.profInfo.remoteRank = INVALID_VALUE_RANKID;
     hcclReportData.profInfo.rankSize = PARSE_RANK_SIZE(0);
@@ -829,8 +831,8 @@ HcclResult ProfilingManager::CallMsprofReportAdditionInfoForEsUpdate(const EsUpd
     hcclReportData.profInfo.stage = 0;
     hcclReportData.profInfo.role = static_cast<uint32_t>(TaskRole::DST);
     hcclReportData.profInfo.durationEstimated = 0;
-    hcclReportData.profInfo.srcAddr = static_cast<u64>(reinterpret_cast<uintptr_t>(para.srcAddr));
-    hcclReportData.profInfo.dstAddr = static_cast<u64>(reinterpret_cast<uintptr_t>(para.dstAddr));
+    hcclReportData.profInfo.srcAddr = static_cast<const u64>(reinterpret_cast<const uintptr_t>(para.srcAddr));
+    hcclReportData.profInfo.dstAddr = static_cast<const u64>(reinterpret_cast<const uintptr_t>(para.dstAddr));
     hcclReportData.profInfo.dataSize = static_cast<u32>(para.dataSize);
     hcclReportData.profInfo.opType = 0;
     hcclReportData.profInfo.dataType = HCCL_DATA_TYPE_FP32;
@@ -848,7 +850,7 @@ HcclResult ProfilingManager::CallMsprofReportAdditionInfoForEsUpdate(const EsUpd
 
 HcclResult ProfilingManager::CallMsprofRegEsTaskTypeApi() const
 {
-    if (!isTaskApiSubscribe_) {
+    if (isTaskApiSubscribe_ != HCCL_SUCCESS) {
         return HCCL_SUCCESS;
     }
 
@@ -901,7 +903,7 @@ HcclResult ProfilingManager::CallMsprofRegEsTaskTypeApi() const
 
 HcclResult ProfilingManager::CallMsprofRegTaskTypeApi() const
 {
-    if (!isTaskApiSubscribe_) {
+    if (isTaskApiSubscribe_ != HCCL_SUCCESS) {
         return HCCL_SUCCESS;
     }
 

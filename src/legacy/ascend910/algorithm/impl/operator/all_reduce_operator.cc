@@ -10,7 +10,10 @@
 
 #include "all_reduce_operator.h"
 #include "device_capacity.h"
+#include "rank_consistentcy_checker.h"
+#include "executor_impl.h"
 #include "coll_alg_utils.h"
+#include "stream_active_manager.h"
 #include "hccl_aiv.h"
 #include "coll_alg_op_registry.h"
 
@@ -52,7 +55,7 @@ HcclDataCountType AllReduceOperator::GetCountTypeForDeterAllReduce(const u64 cou
 }
 
 // 如果逻辑有修改，需同步修改GetAllReduceScratchMemSize()
-HcclResult AllReduceOperator::GetScratchSizeForDeterAllReduce(const u64 count, const HcclDataType dataType,
+HcclResult AllReduceOperator::GetScratchSizeForDeterAllReduce(const u32 count, const HcclDataType dataType,
     const u32 rankSize, u64 &outScratchSize)
 {
     // 两卡不需要申请额外内存
@@ -91,7 +94,7 @@ HcclResult AllReduceOperator::GetScratchSizeForDeterAllReduce(const u64 count, c
     return HCCL_SUCCESS;
 }
 
-HcclResult AllReduceOperator::GetAllReduceScratchSize(const u64 count, const HcclDataType dataType, u64 &scratchSize)
+HcclResult AllReduceOperator::GetAllReduceScratchSize(const u32 count, const HcclDataType dataType, u64 &scratchSize)
 {
     // 针对 单机、910B、确定性计算、图模式 的特殊优化
     if (algConfigurator_->SupportDeterministicOptim()) {
@@ -684,11 +687,11 @@ HcclResult AllReduceOperator::SelectAlgfor91093(const OpParam& param, std::strin
     bool useHostComm = !isSupportInlineReduce && ((serverNum_ != 1 && superPodNum_ == 1 && !GetExternalInputInterHccsDisable())
         || ((superPodNum_ > 1 || GetExternalInputInterHccsDisable()) && !retryEnable_
         && param.DataDes.count * SIZE_TABLE[param.DataDes.dataType] <= HCCL_SMALL_COUNT_4_MB * deviceNumPerAggregation_));
-    bool is2Pod2ServerTopo = (superPodNum_ == 2 && serverNum_ == 2);// 针对 A3背靠背机型
-    bool smallCountOptimMultiPod = (superPodNum_ > 1 || (GetExternalInputInterHccsDisable() && serverNum_ > 1)) && !is2Pod2ServerTopo &&
+    bool smallCountOptimMultiPod = (superPodNum_ > 1 || (GetExternalInputInterHccsDisable() && serverNum_ > 1)) &&
         (param.DataDes.count * unitSize <= HCCL_SMALL_COUNT_16_KB * deviceNumPerAggregation_) && !retryEnable_; // 涉及ROCE平面
     // 多超节点 的中等数据量
-    bool midCountOptimMultiPod = (superPodNum_ > 1 ) && isOpbase && !multiSuperPodDiffDeviceNumMode_ && !multiModuleDiffDeviceNumMode_ &&
+    bool midCountOptimMultiPod = (superPodNum_ > 1) && isOpbase &&
+        (param.DataDes.count * unitSize >= HCCL_SMALL_COUNT_GRAPH_64_KB) &&
         (param.DataDes.count * unitSize <= HCCL_SMALL_COUNT_256_KB) && !retryEnable_; // 涉及ROCE平面
 
     if (multiModuleDiffDeviceNumMode_ && multiSuperPodDiffDeviceNumMode_) {

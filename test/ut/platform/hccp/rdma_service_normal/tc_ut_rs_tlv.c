@@ -29,7 +29,7 @@
 
 static struct rs_cb stubRsCb;
 extern int RsTlvAssembleSendData(struct TlvBufInfo *bufInfo, struct TlvRequestMsgHead *head, char *data,
-    bool *sendFinish, int dataMaxLength);
+    bool *sendFinish);
 extern void RsEpollEventHandleOne(struct rs_cb *rsCb, struct epoll_event *events);
 extern int RsNslbRequest(struct TlvRequestMsgHead *head, char *data);
 extern int RsNetcoTblApiInit(void);
@@ -76,7 +76,7 @@ int StubRsGetNslbCbInit(uint32_t phyId, struct RsTlvCb **tlvCb)
 }
 
 int StubRsTlvAssembleSendData(struct TlvBufInfo *bufInfo, struct TlvRequestMsgHead *head, char *data,
-    bool *sendFinish, int dataMaxLength)
+    bool *sendFinish)
 {
     if (head->offset == 0) {
         *sendFinish = false;
@@ -114,7 +114,7 @@ void TcRsNslbInit()
 {
     unsigned int bufferSize = 0;
     unsigned int phyId = 0;
-    int ret = 0;
+    int ret;
 
     mocker_invoke(RsGetRsCb, StubRsGetRsCbV2, 10);
     mocker(calloc, 10, NULL);
@@ -132,7 +132,7 @@ void TcRsNslbInit()
 void TcRsNslbDeinit()
 {
     unsigned int phyId = 0;
-    int ret = 0;
+    int ret;
 
     mocker_invoke(RsGetTlvCb, StubRsGetNslbCbDeinit, 10);
     ret = RsTlvDeinit(phyId);
@@ -149,9 +149,9 @@ void TcRsNslbRequest()
 {
     struct TlvRequestMsgHead head = {0};
     unsigned int bufferSize = 0;
-    char *dataOut = NULL;
-    char *dataIn = NULL;
-    int ret = 0;
+    char *dataOut;
+    char *dataIn;
+    int ret;
 
     head.phyId = 0;
     head.type = 0;
@@ -160,7 +160,7 @@ void TcRsNslbRequest()
 
     mocker_invoke(RsGetTlvCb, StubRsGetNslbCb, 10);
     mocker(RsTlvAssembleSendData, 10, -EINVAL);
-    ret = RsTlvRequest(&head, dataIn, dataOut, &bufferSize, 3072);
+    ret = RsTlvRequest(&head, dataIn, dataOut, &bufferSize);
     EXPECT_INT_EQ(-EINVAL, ret);
     mocker_clean();
     FreeRsCb();
@@ -168,13 +168,13 @@ void TcRsNslbRequest()
     head.offset = 0;
     mocker_invoke(RsGetTlvCb, StubRsGetNslbCb, 10);
     mocker_invoke(RsTlvAssembleSendData, StubRsTlvAssembleSendData, 10);
-    ret = RsTlvRequest(&head, dataIn, dataOut, &bufferSize, 3072);
+    ret = RsTlvRequest(&head, dataIn, dataOut, &bufferSize);
     EXPECT_INT_EQ(0, ret);
     FreeRsCb();
 
     head.offset = 1U;
     head.totalBytes = 16U;
-    ret = RsTlvRequest(&head, dataIn, dataOut, &bufferSize, 3072);
+    ret = RsTlvRequest(&head, dataIn, dataOut, &bufferSize);
     EXPECT_INT_EQ(0, ret);
     mocker_clean();
     FreeRsCb();
@@ -187,11 +187,11 @@ void TcRsNslbRequest()
 
 void TcRsTlvAssembleSendData()
 {
-    struct TlvRequestMsgHead head = {0};
-    struct TlvBufInfo bufInfo = {0};
-    bool sendFinish = false;
+    struct TlvRequestMsgHead head;
+    struct TlvBufInfo bufInfo;
+    bool sendFinish;
     char data[16] = {0};
-    int ret = 0;
+    int ret;
 
     bufInfo.bufferSize = RS_TLV_BUFFER_SIZE;
     bufInfo.buf = (char *)calloc(RS_TLV_BUFFER_SIZE, sizeof(char));
@@ -204,28 +204,28 @@ void TcRsTlvAssembleSendData()
 
     mocker(memset_s, 10 , 0);
     mocker(memcpy_s, 10 , 0);
-    ret = RsTlvAssembleSendData(&bufInfo, &head, data, &sendFinish, 3072);
+    ret = RsTlvAssembleSendData(&bufInfo, &head, data, &sendFinish);
     EXPECT_INT_EQ(0, ret);
 
     head.offset = 0;
     head.sendBytes = 8U;
     head.totalBytes = 16U;
-    ret = RsTlvAssembleSendData(&bufInfo, &head, data, &sendFinish, 3072);
+    ret = RsTlvAssembleSendData(&bufInfo, &head, data, &sendFinish);
     EXPECT_INT_EQ(0, ret);
 
     head.offset = 16U;
     head.sendBytes = 16U;
     head.totalBytes = 16U;
-    ret = RsTlvAssembleSendData(&bufInfo, &head, data, &sendFinish, 3072);
+    ret = RsTlvAssembleSendData(&bufInfo, &head, data, &sendFinish);
     EXPECT_INT_NE(0, ret);
 
     head.offset = RS_TLV_BUFFER_SIZE;
-    ret = RsTlvAssembleSendData(&bufInfo, &head, data, &sendFinish, 3072);
+    ret = RsTlvAssembleSendData(&bufInfo, &head, data, &sendFinish);
     EXPECT_INT_EQ(-EINVAL, ret);
 
     head.offset = 0;
-    head.sendBytes = 3073U;
-    ret = RsTlvAssembleSendData(&bufInfo, &head, data, &sendFinish, 3072);
+    head.sendBytes = 2049U;
+    ret = RsTlvAssembleSendData(&bufInfo, &head, data, &sendFinish);
     EXPECT_INT_EQ(-EINVAL, ret);
     mocker_clean();
 
@@ -235,9 +235,9 @@ void TcRsTlvAssembleSendData()
 
 void TcRsEpollNslbEventHandle()
 {
-    struct epoll_event testEvents = {0};
+    struct epoll_event testEvents;
     struct rs_cb testRsCb = {0};
-    int ret = 0;
+    int ret;
 
     testRsCb.tlvCb.nslbCb.initFlag = true;
     testEvents.events = 0;
@@ -261,8 +261,8 @@ void TcRsEpollNslbEventHandle()
 void TcRsGetTlvCb()
 {
     struct RsTlvCb *tlvCb = NULL;
-    uint32_t phyId = 0;
-    int ret = 0;
+    uint32_t phyId;
+    int ret;
 
     mocker_invoke(RsGetRsCb, StubRsGetRsCbV2, 10);
     ret = RsGetTlvCb(phyId, &tlvCb);
@@ -275,9 +275,9 @@ void TcRsNslbApiInit()
     NetCoIpPortArg arg = {0};
     unsigned int dataLen = 0;
     unsigned int type = 0;
-    void *stubCo = NULL;
-    char *data = NULL;
-    int ret = 0;
+    void *stubCo;
+    char *data;
+    int ret;
 
     RsNetcoInit(0, arg);
 
@@ -290,40 +290,35 @@ void TcRsNslbApiInit()
 void TcRsCcuRequest()
 {
     struct TlvRequestMsgHead head = {0};
-    char dataOut[MAX_TLV_MSG_DATA_LEN_V2];
-    char dataIn[MAX_TLV_MSG_DATA_LEN_V2];
+    char dataOut[MAX_TLV_MSG_DATA_LEN];
+    char dataIn[MAX_TLV_MSG_DATA_LEN];
     unsigned int bufferSize = 0;
-    int ret = 0;
+    int ret;
 
     head.type = MSG_TYPE_CCU_INIT;
     mocker(RsCcuInit, 10, -1);
-    mocker(isCcuTlvReqExist, 10, false);
     ret = RsCcuRequest(&head, dataIn, dataOut, &bufferSize);
     EXPECT_INT_NE(0, ret);
     mocker_clean();
 
     mocker(RsCcuInit, 10, 0);
-    mocker(isCcuTlvReqExist, 10, false);
     ret = RsCcuRequest(&head, dataIn, dataOut, &bufferSize);
     EXPECT_INT_EQ(0, ret);
     mocker_clean();
 
     head.type = MSG_TYPE_CCU_UNINIT;
     mocker(RsCcuUninit, 10, -1);
-    mocker(isCcuTlvReqExist, 10, false);
     ret = RsCcuRequest(&head, dataIn, dataOut, &bufferSize);
     EXPECT_INT_NE(0, ret);
     mocker_clean();
 
     mocker(RsCcuUninit, 10, 0);
-    mocker(isCcuTlvReqExist, 10, false);
     ret = RsCcuRequest(&head, dataIn, dataOut, &bufferSize);
     EXPECT_INT_EQ(0, ret);
     mocker_clean();
 
     head.type = MSG_TYPE_CCU_GET_MEM_INFO;
     mocker(RsCcuGetMemInfo, 10, -1);
-    mocker(isCcuTlvReqExist, 10, false);
     ret = RsCcuRequest(&head, dataIn, dataOut, &bufferSize);
     EXPECT_INT_EQ(-1, ret);
     mocker_clean();
@@ -332,44 +327,9 @@ void TcRsCcuRequest()
     EXPECT_INT_EQ(0, ret);
     mocker_clean();
 
-    head.type = MSG_TYPE_CCU_DISPATCH_CMD;
-    mocker(RsCcuCustomChannel, 10, -1);
-    mocker(isCcuTlvReqExist, 10, false);
-    ret = RsCcuRequest(&head, dataIn, dataOut, &bufferSize);
-    EXPECT_INT_NE(0, ret);
-    mocker_clean();
-
-    mocker(RsCcuCustomChannel, 10, 0);
-    mocker(isCcuTlvReqExist, 10, false);
-    ret = RsCcuRequest(&head, dataIn, dataOut, &bufferSize);
-    EXPECT_INT_EQ(0, ret);
-    mocker_clean();
-
     head.type = MSG_TYPE_CCU_MAX;
-    mocker(isCcuTlvReqExist, 10, false);
     ret = RsCcuRequest(&head, dataIn, dataOut, &bufferSize);
     EXPECT_INT_NE(0, ret);
-    mocker_clean();
-
-    head.type = MSG_TYPE_CCU_DISPATCH_CMD;
-    mocker(isCcuTlvReqExist, 10, true);
-    mocker(RsCcuTlvRequest, 10, -1);
-    ret = RsCcuRequest(&head, dataIn, dataOut, &bufferSize);
-    EXPECT_INT_NE(0, ret);
-    mocker_clean();
-
-    mocker(isCcuTlvReqExist, 10, true);
-    mocker(RsCcuTlvRequest, 10, 0);
-    ret = RsCcuRequest(&head, dataIn, dataOut, &bufferSize);
-    EXPECT_INT_EQ(0, ret);
-    mocker_clean();
-
-    mocker(isCcuTlvReqExist, 10, true);
-    mocker(RsCcuTlvRequest, 10, 0);
-    bufferSize = 4096U;
-    ret = RsCcuRequest(&head, dataIn, dataOut, &bufferSize);
-    EXPECT_INT_NE(0, ret);
-    mocker_clean();
 }
 
 void tc_RsNslbNetcoInitDeinit()

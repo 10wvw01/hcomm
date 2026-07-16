@@ -65,7 +65,8 @@ protected:
 TEST_F(CcuRepLocWaitEventTest, ConstructorInitializesCorrectly)
 {
     CompletedEvent event;
-    CcuRepLocWaitEvent rep(event, 0xF, true);
+    event.SetMask(0xF);
+    CcuRepLocWaitEvent rep(event, true);
 
     EXPECT_EQ(rep.Type(), CcuRepType::LOC_WAIT_EVENT);
     EXPECT_EQ(rep.InstrCount(), 1);
@@ -75,7 +76,8 @@ TEST_F(CcuRepLocWaitEventTest, ConstructorInitializesCorrectly)
 TEST_F(CcuRepLocWaitEventTest, ConstructorWithProfilingDisabled)
 {
     CompletedEvent event;
-    CcuRepLocWaitEvent rep(event, 0xA, false);
+    event.SetMask(0xA);
+    CcuRepLocWaitEvent rep(event, false);
 
     EXPECT_EQ(rep.Type(), CcuRepType::LOC_WAIT_EVENT);
     EXPECT_EQ(rep.InstrCount(), 1);
@@ -85,7 +87,8 @@ TEST_F(CcuRepLocWaitEventTest, ConstructorWithProfilingDisabled)
 TEST_F(CcuRepLocWaitEventTest, TranslateWithProfilingEnabled)
 {
     CompletedEvent event;
-    CcuRepLocWaitEvent rep(event, 0xF, true);
+    event.SetMask(0xF);
+    CcuRepLocWaitEvent rep(event, true);
 
     CcuInstr instr;
     CcuInstr* instrPtr = &instr;
@@ -105,7 +108,8 @@ TEST_F(CcuRepLocWaitEventTest, TranslateWithProfilingEnabled)
 TEST_F(CcuRepLocWaitEventTest, TranslateWithProfilingDisabled)
 {
     CompletedEvent event;
-    CcuRepLocWaitEvent rep(event, 0x5, false);
+    event.SetMask(0x5);
+    CcuRepLocWaitEvent rep(event, false);
 
     CcuInstr instr;
     CcuInstr* instrPtr = &instr;
@@ -124,7 +128,8 @@ TEST_F(CcuRepLocWaitEventTest, TranslateWithProfilingDisabled)
 TEST_F(CcuRepLocWaitEventTest, Describe)
 {
     CompletedEvent event;
-    CcuRepLocWaitEvent rep(event, 0xABCD, true);
+    event.SetMask(0xABCD);
+    CcuRepLocWaitEvent rep(event, true);
 
     std::string desc = rep.Describe();
 
@@ -207,7 +212,8 @@ TEST_F(CcuRepLocWaitNotifyTest, Describe)
 TEST_F(CcuRepLocRecordEventTest, ConstructorInitializesCorrectly)
 {
     CompletedEvent event;
-    CcuRepLocRecordEvent rep(event, 0xF);
+    event.SetMask(0xF);
+    CcuRepLocRecordEvent rep(event);
 
     EXPECT_EQ(rep.Type(), CcuRepType::LOC_RECORD_EVENT);
     EXPECT_EQ(rep.InstrCount(), 1);
@@ -217,7 +223,8 @@ TEST_F(CcuRepLocRecordEventTest, ConstructorInitializesCorrectly)
 TEST_F(CcuRepLocRecordEventTest, Translate)
 {
     CompletedEvent event;
-    CcuRepLocRecordEvent rep(event, 0xABCD);
+    event.SetMask(0xABCD);
+    CcuRepLocRecordEvent rep(event);
 
     CcuInstr instr;
     CcuInstr* instrPtr = &instr;
@@ -237,7 +244,8 @@ TEST_F(CcuRepLocRecordEventTest, Translate)
 TEST_F(CcuRepLocRecordEventTest, Describe)
 {
     CompletedEvent event;
-    CcuRepLocRecordEvent rep(event, 0xABCD);
+    event.SetMask(0xABCD);
+    CcuRepLocRecordEvent rep(event);
 
     std::string desc = rep.Describe();
 

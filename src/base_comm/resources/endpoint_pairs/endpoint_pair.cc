@@ -13,8 +13,6 @@
 #include "hcomm_c_adpt.h"
 #include "orion_adpt_utils.h"
 #include "channel_process.h"
-#include "comm_engine_utils.h"
-
 
 #include "hcom_common.h"
 #include "exception_handler.h"
@@ -33,7 +31,6 @@ EndpointPair::~EndpointPair()
 
 HcclResult EndpointPair::Init()
 {
-    EXCEPTION_CATCH(socketMgr_ = std::make_unique<SocketMgr>(), return HCCL_E_PTR);
     channelHandles_.clear();
     s32 devLogicId;
     CHK_RET(hrtGetDevice(&devLogicId));
@@ -42,27 +39,40 @@ HcclResult EndpointPair::Init()
     return HCCL_SUCCESS;
 }
 
-HcclResult EndpointPair::GetHostSocketWithRank(const uint32_t myRank, const uint32_t rmtRank, const std::string &socketTag,
-    const uint32_t listenPort, u32 reuseIdx, Hccl::Socket*& socket)
+HcclResult EndpointPair::GetSocket(const std::string &socketTag, const uint32_t listenPort,
+    u32 reuseIdx, Hccl::Socket*& socket)
 {
-    uint32_t connectMode = 0;
     Hccl::LinkData linkData = BuildDefaultLinkData();
     CHK_RET(EndpointDescPairToLinkData(localEndpointDesc_, remoteEndpointDesc_, linkData, reuseIdx));
     std::string linkTag = socketTag;
     if (linkData.GetReuseIdx() != "0") {
         linkTag += ("_" + linkData.GetReuseIdx());
     }
+    Hccl::SocketConfig socketConfig = Hccl::SocketConfig(linkData, listenPort, linkTag);
+    CHK_RET(SocketMgr::GetInstance(devicePhyId_).GetSocket(socketConfig, socket));
+    return HCCL_SUCCESS;
+}
 
-    DevType devType;
-    CHK_RET(hrtGetDeviceType(devType));
-    if (devType == DevType::DEV_TYPE_910B && localEndpointDesc_.loc.locType != remoteEndpointDesc_.loc.locType) {
+HcclResult EndpointPair::GetSocketWithRank(const uint32_t myRank, const uint32_t rmtRank, const std::string &socketTag,
+    const uint32_t listenPort, u32 reuseIdx, Hccl::Socket*& socket)
+{
+    uint32_t connectMode = 0;
+    Hccl::LinkData linkData = BuildDefaultLinkData();
+    CHK_RET(EndpointDescPairToLinkData(localEndpointDesc_, remoteEndpointDesc_, linkData, reuseIdx));
+    std::string linkTag = socketTag;
+
+    if (localEndpointDesc_.loc.locType != remoteEndpointDesc_.loc.locType) {
         connectMode = 1;
+    } else {
+        if (linkData.GetReuseIdx() != "0") {
+            linkTag += ("_" + linkData.GetReuseIdx());
+        }
     }
 
     /* A2: host nic(cpu roce channel) -- device nic(transport ibv)时，两边ip地址格式不一样，判断大小算法不匹配
      * 修改成按照rank id大小判断server和client */
     Hccl::SocketConfig socketConfig = Hccl::SocketConfig(linkData, listenPort, linkTag, connectMode, myRank, rmtRank);
-    CHK_RET(socketMgr_->GetHostSocket(socketConfig, socket));
+    CHK_RET(SocketMgr::GetInstance(devicePhyId_).GetSocket(socketConfig, socket));
     return HCCL_SUCCESS;
 }
 
@@ -101,7 +111,7 @@ HcclResult EndpointPair::HandleHostSocketOrBuildLinkData(const uint32_t myRank, 
         } else {
             socketTagPrefix += "_" + std::to_string(rmtRank) + "_" + std::to_string(myRank);
         }
-        CHK_RET(this->GetHostSocketWithRank(myRank, rmtRank, socketTagPrefix, listenPort, reuseIdx, socket));
+        CHK_RET(this->GetSocketWithRank(myRank, rmtRank, socketTagPrefix, listenPort, reuseIdx, socket));
         isHost = true;
         return HCCL_SUCCESS;
     }
@@ -152,7 +162,7 @@ HcclResult EndpointPair::ServerInit(const uint32_t myRank, const uint32_t rmtRan
     CHK_RET(EnsureSocketMgrCompat(myRank, socketTag));
     Hccl::SocketConfig socketConfig = BuildSocketConfig(linkData, socketTag);
     // 调用sock的server监听接口
-    socketMgrCompat_->ServerListen(socketConfig);
+    socketMgrCompat_->ServerListen(socketConfig); 
     EXCEPTION_HANDLE_END
 
     return HCCL_SUCCESS;
@@ -195,18 +205,18 @@ HcclResult EndpointPair::CreateChannel(EndpointHandle endpointHandle, CommEngine
 HcclResult EndpointPair::DestroyChannel(CommEngine engine, u32 reuseIdx)
 {
     if (IsChannelNotExist(engine, reuseIdx)) {
-        HCCL_WARNING("EndpointPair::DestroyChannel: engine[%s] reuseIdx[%u], channelHandle size[%u],"
-                     "channel not found, skip destroy channel", GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), reuseIdx, channelHandles_[engine].size());
+        HCCL_WARNING("EndpointPair::DestroyChannel: engine[%d] reuseIdx[%u], channelHandle size[%u],"
+                     "channel not found, skip destroy channel", engine, reuseIdx, channelHandles_[engine].size());
         return HCCL_SUCCESS;
     }
-    HCCL_INFO("EndpointPair::DestroyChannel: engine[%s] reuseIdx[%u], channelHandle size[%u],"
-              "start destroy channel", GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), reuseIdx, channelHandles_[engine].size());
+    HCCL_INFO("EndpointPair::DestroyChannel: engine[%d] reuseIdx[%u], channelHandle size[%u],"
+              "start destroy channel", engine, reuseIdx, channelHandles_[engine].size());
     ChannelHandle channelHandle = channelHandles_[engine][reuseIdx];
     CHK_RET(static_cast<HcclResult>(HcommChannelDestroy(&channelHandle, 1)));
     // 去掉channelHandles_中reuseIdx位置的channelHandle
     channelHandles_[engine].erase(channelHandles_[engine].begin() + reuseIdx);
-    HCCL_INFO("EndpointPair::DestroyChannel: engine[%s] reuseIdx[%u] destroy channel success,"
-              "channelHandle size[%u]", GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), reuseIdx, channelHandles_[engine].size());
+    HCCL_INFO("EndpointPair::DestroyChannel: engine[%d] reuseIdx[%u] destroy channel success,"
+              "channelHandle size[%u]", engine, reuseIdx, channelHandles_[engine].size());
     return HCCL_SUCCESS;
 }
 

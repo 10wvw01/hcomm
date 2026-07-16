@@ -36,7 +36,7 @@ public:
 
     virtual void Listen();
     virtual void Connect();
-    SocketStatus GetStatus(u32 timeout = 0);
+    SocketStatus GetStatus();
 
     virtual SocketRole GetRole() const
     {

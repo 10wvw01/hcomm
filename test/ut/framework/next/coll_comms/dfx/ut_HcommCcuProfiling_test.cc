@@ -30,6 +30,7 @@
 #include "aicpu_launch_manager.h"
 #include "llt_hccl_stub_rank_graph.h"
 #include "hccl_api_base_test.h"
+#include "hccl_ccu_res.h"
 #include "ccu_kernel_mgr.h"
 #include "hcomm_c_adpt.h"
 #include "ccu_urma_channel.h"
@@ -65,7 +66,7 @@ HcclResult HcommChannelGet(ChannelHandle channel, void** channelPtr) {
 
 // 桩函数，模拟SaveDfxTaskInfo
 static HcclResult g_saveDfxRet = HCCL_SUCCESS;
-HcclResult SaveDfxTaskInfo(const HcclComm comm, const Hccl::TaskParam& taskParam) {
+HcclResult SaveDfxTaskInfo(HcclComm comm, const Hccl::TaskParam& taskParam, uint32_t remoteRankId, bool isMaster) {
     return g_saveDfxRet;
 }
 
@@ -189,7 +190,7 @@ TEST_F(CcuKernelTest, AddCcuProfilingInfo_Normal) {
     handle = &channelHandle;
     MOCKER_CPP(&ChannelProcess::ChannelGet)
         .stubs()
-        .with(mockcpp::any(),outBoundP(handle, sizeof(handle)))
+        .with(any(),outBoundP(handle, sizeof(handle)))
         .will(returnValue(HCCL_SUCCESS));  
     kernel_->Work();
     HcclResult ret = kernel_->AddCcuProfiling(testGroupInfo, testChannelsVec, testDataType, 
@@ -206,7 +207,7 @@ TEST_F(CcuKernelTest, AddProfilingInfo_Normal) {
     handle = &channelHandle;
     MOCKER_CPP(&ChannelProcess::ChannelGet)
         .stubs()
-        .with(mockcpp::any(),outBoundP(handle, sizeof(handle)))
+        .with(any(),outBoundP(handle, sizeof(handle)))
         .will(returnValue(HCCL_SUCCESS));  
     kernel_->Work();
     HcclResult ret = kernel_->AddCcuProfiling(&testChannelsArr, 1, testDataType, 
@@ -523,11 +524,11 @@ public:
         BaseInit::SetUp();
         MOCKER(hrtGetDevicePhyIdByIndex)
             .stubs()
-            .with(mockcpp::any(), mockcpp::any())
+            .with(any(), any())
             .will(returnValue(HCCL_SUCCESS));
-        MOCKER(HccpRaTlvRequestForCustomChannel)
+        MOCKER(HccpRaCustomChannel)
             .stubs()
-            .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
+            .with(any(), any(), any(), any())
             .will(returnValue(HCCL_SUCCESS));
         baseInfo_.dieId = 0;
         baseInfo_.deviceId = 0;
@@ -1016,11 +1017,11 @@ TEST_F(CcuRepContextTest, AddProfilingchannel_Normal) {
     uint32_t  channelid =2;
     MOCKER_CPP(&ChannelProcess::ChannelGet)
         .stubs()
-        .with(mockcpp::any(),outBoundP(handle, sizeof(handle)))
+        .with(any(),outBoundP(handle, sizeof(handle)))
         .will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&CcuUrmaChannel::GetLocCkeByIndex)
         .stubs()
-        .with(mockcpp::any(),outBound(locCkeId))
+        .with(any(),outBound(locCkeId))
         .will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&CcuUrmaChannel::GetChannelId)
         .stubs()
@@ -1045,7 +1046,7 @@ TEST_F(CcuRepContextTest, AddProfilingchannelNum_Normal) {
     uint32_t  channelid =2;
     MOCKER_CPP(&ChannelProcess::ChannelGet)
         .stubs()
-        .with(mockcpp::any(),outBoundP(handle, sizeof(handle)))
+        .with(any(),outBoundP(handle, sizeof(handle)))
         .will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&CcuUrmaChannel::GetChannelId)
         .stubs()
@@ -1074,7 +1075,7 @@ TEST_F(CcuRepContextTest, AddProfilingchannelNumMuch_Normal) {
     HcommReduceOp hcommOpType = HcommReduceOp::HCOMM_REDUCE_SUM;
     MOCKER_CPP(&ChannelProcess::ChannelGet)
         .stubs()
-        .with(mockcpp::any(),outBoundP(handle, sizeof(handle)))
+        .with(any(),outBoundP(handle, sizeof(handle)))
         .will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&CcuUrmaChannel::GetChannelId)
         .stubs()
@@ -1087,6 +1088,27 @@ TEST_F(CcuRepContextTest, AddProfilingchannelNumMuch_Normal) {
     int ret = context.AddProfiling(&channelHandle,num,hcommDataType,hcommOutputDataType,hcommOpType);
     EXPECT_EQ(HCCL_SUCCESS,ret);
 }
+
+namespace {
+
+class MockHccpRaCustomChannel {
+public:
+    static uint32_t dieId_;
+    static uint32_t callCount_;
+    static uint32_t lastOpCode_;
+
+    static void Setup() {
+        callCount_ = 0;
+        lastOpCode_ = 0;
+    }
+};
+
+uint32_t MockHccpRaCustomChannel::dieId_ = 0;
+uint32_t MockHccpRaCustomChannel::callCount_ = 0;
+uint32_t MockHccpRaCustomChannel::lastOpCode_ = 0;
+
+}
+
 
 
 class CcuComponentTest : public ::testing::Test {
@@ -1114,10 +1136,10 @@ TEST_F(CcuComponentTest, CleanDieCkes_InvalidDieId) {
 
 TEST_F(CcuComponentTest, CcuComponentTestSetProcess) {
     CcuOpcodeType opCode = CcuOpcodeType::CCU_U_OP_CLEAN_TASKKILL_STATE;
-    // 模拟HccpRaTlvRequestForCustomChannel
-    MOCKER(HccpRaTlvRequestForCustomChannel)
+    // 模拟HccpRaCustomChannel
+    MOCKER(HccpRaCustomChannel)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(any(), any(), any(), any())
         .will(returnValue(HCCL_SUCCESS));
     auto ret = CcuComponent::GetInstance(0).SetProcess(opCode);
     EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
@@ -1144,11 +1166,11 @@ TEST_F(CcuComponentTest, CleanDiId) {
     uint32_t ckeNum =1;
     MOCKER_CPP(&CcuResSpecifications::GetCkeNum)
         .stubs()
-        .with(mockcpp::any(),outBound(ckeNum))
+        .with(any(),outBound(ckeNum))
         .will(returnValue(HCCL_SUCCESS));
-     MOCKER(HccpRaTlvRequestForCustomChannel)
+     MOCKER(HccpRaCustomChannel)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(any(), any(), any(), any())
         .will(returnValue(HCCL_SUCCESS));
     CcuComponent::GetInstance(0).dieEnableFlags_[0] = true;
     auto ret = CcuComponent::GetInstance(0).CleanDieCkes(IODIE);

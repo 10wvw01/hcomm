@@ -11,12 +11,15 @@
 #ifndef __AICPU_INDOP_ENV_H__
 #define __AICPU_INDOP_ENV_H__
 
+#include "hccl_types.h"
 #include "log.h"
 
 namespace hcomm {
 
 void SetTaskExceptionEnable(bool taskExceptionEnable);
+void SetNotifyWaitTimeout(u32 notifyWaitTimeout);
 
 const bool& GetTaskExceptionEnable();
+const u32& GetNotifyWaitTimeout();
 }
 #endif

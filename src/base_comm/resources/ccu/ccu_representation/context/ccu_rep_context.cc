@@ -76,12 +76,8 @@ std::shared_ptr<CcuRep::CcuRepBase> CcuRepContext::GetRepByInstrId(uint16_t inst
 {
     for (const auto& rep : GetRepSequence()) {
         CHK_PRT_RET(rep == nullptr, HCCL_ERROR("[%s]fail, rep is nullptr", __func__), nullptr);
-        const uint16_t repInstrCount = rep->InstrCount();
-        if (repInstrCount == 0) {
-            continue;
-        }
         const uint16_t startId = rep->StartInstrId();
-        const uint16_t endId = startId + repInstrCount - 1;
+        const uint16_t endId = startId + rep->InstrCount() - 1;
         HCCL_INFO("[%s]startId[%u], endId[%u], instrId[%u]", __func__, startId, endId, instrId);
         if (instrId >= startId && instrId <= endId) {
             return rep;
@@ -146,18 +142,17 @@ LoopGroupProfilingInfo &CcuRepContext::GetLGProfilingInfo()
     return lgProfilingInfo;
 }
 
-void CcuRepContext::AddSqeProfiling(const std::string &kernelName)
+void CcuRepContext::AddSqeProfiling()
 {
-    constexpr uint32_t defaultDieId = 0; // 首次填写profiling时dieId未确定
     // 生成SQE粒度profiling信息
     ccuProfilingInfoCache.type      = (uint8_t)CcuProfilinType::CCU_TASK_PROFILING;
-    ccuProfilingInfoCache.name      = kernelName.c_str();
-    ccuProfilingInfoCache.dieId     = defaultDieId;
-    HCCL_DEBUG("[%s]type[%d], name[%s], deafultDieId[0]", __func__, ccuProfilingInfoCache.type,
+    ccuProfilingInfoCache.name      = "CCU_KERNEL";
+    ccuProfilingInfoCache.dieId     = GetDieId();
+    HCCL_DEBUG("[%s]type[%d], name[%s], dieId[%u]", __func__, ccuProfilingInfoCache.type,
         ccuProfilingInfoCache.name.c_str(), ccuProfilingInfoCache.dieId);
     profilingInfo.push_back(ccuProfilingInfoCache);
 }
-
+    
 int32_t CcuRepContext::AddProfiling(const std::string &name, uint32_t mask)
 {
     ccuProfilingInfoCache.type  = (uint8_t)CcuProfilinType::CCU_WAITCKE_PROFILING;
@@ -171,7 +166,7 @@ int32_t CcuRepContext::AddProfiling(const std::string &name, uint32_t mask)
     profilingInfo.push_back(ccuProfilingInfoCache);
     return HCCL_SUCCESS;
 }
-
+    
 int32_t CcuRepContext::AddProfiling(const ChannelHandle channel, const std::string &name, uint32_t signalIndex, uint32_t mask)
 {
     void *channelPtr{nullptr};
@@ -193,7 +188,7 @@ int32_t CcuRepContext::AddProfiling(const ChannelHandle channel, const std::stri
     profilingInfo.push_back(ccuProfilingInfoCache);
     return HCCL_SUCCESS;
 }
-
+    
 int32_t CcuRepContext::AddProfiling(const ChannelHandle *channels, uint32_t channelNum)
 {
     CHK_PTR_NULL(channels);
@@ -224,7 +219,7 @@ int32_t CcuRepContext::AddProfiling(const ChannelHandle *channels, uint32_t chan
     }
     return HCCL_SUCCESS;
 }
-
+    
 int32_t CcuRepContext::AddProfiling(const ChannelHandle *channels, uint32_t channelNum, HcommDataType hcommDataType,
     HcommDataType hcommOutputDataType, HcommReduceOp hcommOpType)
 {

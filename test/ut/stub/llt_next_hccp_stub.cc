@@ -117,21 +117,6 @@ int RaCtxSetTpAttr(void *ctxHandle, uint64_t tpHandle, uint32_t attrBitmap, stru
     return 0;
 }
 
-int RaCtxGetTpAttr(void *ctxHandle, uint64_t tpHandle, uint32_t *attrBitmap, struct TpAttr *attr)
-{
-    (void)ctxHandle;
-    (void)tpHandle;
-    if (attrBitmap != nullptr) {
-        *attrBitmap = 0x3U;
-    }
-    if (attr != nullptr) {
-        (void)std::memset(attr, 0, sizeof(struct TpAttr));
-        attr->slBitmap = 0x7U;
-        attr->dscpConfigMode = 1U;
-    }
-    return 0;
-}
-
 int RaGetHccnCfg(struct RaInfo *info, enum HccnCfgKey key, char *value, unsigned int *valueLen)
 {
     (void)info;
@@ -147,12 +132,9 @@ int RaGetHccnCfg(struct RaInfo *info, enum HccnCfgKey key, char *value, unsigned
 
 } // extern "C"
  
-int RaTlvRequest(void *tlvHandle, unsigned int moduleType, struct TlvMsg *sendMsg, struct TlvMsg *recvMsg)
+int RaCustomChannel(struct RaInfo info, struct CustomChanInfoIn *in,
+    struct CustomChanInfoOut *out)
 {
-    if (recvMsg != nullptr && sendMsg != nullptr) {
-        recvMsg->type = sendMsg->type;
-        recvMsg->length = sendMsg->length;
-    }
     return 0;
 }
  
@@ -161,17 +143,17 @@ int RaGetDevEidInfoNum(struct RaInfo info, unsigned int *num)
     *num = 2;
     return 0;
 }
-
+ 
 int RaGetDevEidInfoList(struct RaInfo info, struct HccpDevEidInfo info_list[],
     unsigned int *num)
 {
-    if (info.phyId != 1) {
+    if (info.phyId == 0) {
         info_list[0].eid.in4.addr = 167772383;
     } else {
         info_list[0].eid.in4.addr = 469762271;
     }
     
-    info_list[0].dieId = 1;
+    info_list[0].dieId = 0;
     info_list[0].chipId = 0;
     info_list[0].funcId = 2;
  
@@ -216,6 +198,11 @@ HcclResult HrtRaGetTlsStatus(struct RaInfo *info, TlsStatus &tlsStatus)
     (void)info;
     tlsStatus = TlsStatus::DISABLE;
     return HCCL_SUCCESS;
+}
+
+void HrtRaCustomChannel(const HRaInfo &raInfo, void *customIn, void *customOut)
+{
+    return;
 }
 
 void HrtDeviceAbortRegCallBack(aclrtDeviceTaskAbortCallback callback, void *args, const std::string& name)
@@ -270,35 +257,3 @@ int RaGetDevBaseAttr(void *ctxHandle, struct DevBaseAttr *attr)
 {
     return 0;
 }
-
-namespace Hccl {
-
-void HrtRaDeInit(HRaInitConfig &cfg)
-{
-}
-
-void HrtRaRdmaDeInit(RdmaHandle rdmaHandle, HrtNetworkMode netMode)
-{
-}
-
-void HrtRaUbCtxDestroy(RdmaHandle handle)
-{
-}
-
-void HrtRaUbDestroyJfc(RdmaHandle handle, JfcHandle jfcHandle)
-{
-}
-
-void HrtRaSocketDeInit(SocketHandle socketHandle)
-{
-}
-
-void HrtResetDevice(s32 deviceLogicId)
-{
-}
-
-void RaUbFreeTokenIdHandle(RdmaHandle handle, TokenIdHandle tokenIdHandle)
-{
-}
-
-} // namespace Hccl

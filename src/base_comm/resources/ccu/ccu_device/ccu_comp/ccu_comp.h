@@ -11,13 +11,9 @@
 #ifndef CCU_COMP_H
 #define CCU_COMP_H
 
-#include <array>
-#include <cstdint>
 #include <memory>
-#include <mutex>
-#include <unordered_map>
-#include <utility>
 #include <vector>
+#include <unordered_map>
 
 #include "hccl_types.h"
 
@@ -26,8 +22,6 @@
 #include "ccu_dev_mgr_imp.h"
 #include "ccu_res_allocator.h"
 #include "ccu_channel_ctx_mgr.h"
-#include "ccuTaskException.h"
-
 
 // 暂时引入orion仓
 #include "local_ub_rma_buffer.h"
@@ -101,11 +95,9 @@ private:
 
     HcclResult SetProcess(CcuOpcodeType opCode) const;
     HcclResult CcuSetTaskKillDone(const int32_t deviceLogicId);
-    void PrintCcuMissionStatus(int32_t devLogicId) const;
 
 private:
     std::mutex innerMutex_;
-    std::mutex taskKillMutex_;
     static constexpr uint32_t INVALID_DEV_ID = 0xFFFFFFFF;
     bool initFlag_{false};
     int32_t devLogicId_{static_cast<int32_t>(INVALID_DEV_ID)};

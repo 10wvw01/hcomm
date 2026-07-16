@@ -14,6 +14,9 @@
 #include <unordered_map>
 #include "json_parser.h"
 #include "invalid_params_exception.h"
+#include "types.h"
+#include "const_val.h"
+#include "dev_type.h"
 #include "exception_util.h"
 
 namespace Hccl {
@@ -67,13 +70,10 @@ void RankLevelInfo::Deserialize(const nlohmann::json &rankLevelInfoJson)
     for (auto& rankAddr : rankAddrs) {
         IpAddress ipAddress = rankAddr.addr;
         for (auto& port : rankAddr.ports) {
-            if (portAddrMap.find(port) != portAddrMap.end()) {
-                portAddrMap[port].push_back(ipAddress);
-            } else {
-                std::vector<IpAddress> ipAddrList;
-                ipAddrList.push_back(ipAddress);
-                portAddrMap[port] = ipAddrList;
+            if (portAddrMap.find(port) != portAddrMap.end() && !(portAddrMap[port] == ipAddress)) {
+                 THROW<InvalidParamsException>(StringFormat("port [%s] is associated with multiple addresses ", port.c_str()));
             }
+            portAddrMap[port] = ipAddress;
         }
     }
 }
@@ -102,13 +102,7 @@ RankLevelInfo::RankLevelInfo(BinaryStream &binStream)
     for (auto& rankAddr : rankAddrs) {
         IpAddress ipAddress = rankAddr.addr;
         for (auto& port : rankAddr.ports) {
-            if (portAddrMap.find(port) != portAddrMap.end()) {
-                portAddrMap[port].push_back(ipAddress);
-            } else {
-                std::vector<IpAddress> ipAddrList;
-                ipAddrList.push_back(ipAddress);
-                portAddrMap[port] = ipAddrList;
-            }
+            portAddrMap[port] = ipAddress;
         }
     }
 }

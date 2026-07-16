@@ -11,20 +11,36 @@
 # 定义 hccl_v2 动态链接库，在 host 侧使用
 add_library(hccl_v2 SHARED)
 
+# 宏定义
+target_compile_definitions(hccl_v2 PRIVATE
+    $<$<STREQUAL:${PRODUCT_SIDE},host>:_GLIBCXX_USE_CXX11_ABI=0>
+)
+
 # 编译选项
 target_compile_options(hccl_v2 PRIVATE
     -Werror
-    -Wno-unused-parameter
-    -Wno-missing-field-initializers
+    -Wfloat-equal
+    -Wall
     -fno-common
     -fno-strict-aliasing
-    $<$<CONFIG:Debug>:-Og -g>
-    $<$<CONFIG:Release>:-O3>
+    -pipe
+    -O3
+    -std=c++17
+    -fstack-protector-all
+    $<$<CONFIG:Debug>:-g>
+)
+
+# 链接选项
+target_link_options(hccl_v2 PRIVATE
+    -Wl,-z,relro
+    -Wl,-z,now
+    -Wl,-z,noexecstack
+    -Wl,--build-id=none
+    $<$<CONFIG:Release>:-s>
 )
 
 # 链接库
 target_link_libraries(hccl_v2 PRIVATE
-    $<BUILD_INTERFACE:intf_pub>
     $<BUILD_INTERFACE:acl_rt_headers>
     $<BUILD_INTERFACE:ascend_hal_headers>
     $<BUILD_INTERFACE:atrace_headers>
@@ -32,7 +48,6 @@ target_link_libraries(hccl_v2 PRIVATE
     $<BUILD_INTERFACE:runtime_headers>
     $<BUILD_INTERFACE:slog_headers>
     $<BUILD_INTERFACE:rdma_core_headers>
-    $<BUILD_INTERFACE:json>
     -Wl,--no-as-needed
     c_sec
     unified_dlog
@@ -55,12 +70,8 @@ target_include_directories(hccl_v2 PRIVATE
     ${HCOMM_DIR}/include
     ${HCOMM_DIR}/include/hccl/
     ${HCOMM_DIR}/pkg_inc
-    ${HCOMM_DIR}/pkg_inc/legacy
     # pub_inc 头文件 (legacy/ascend910)
     ${HCOMM_DIR}/src/legacy/ascend910/pub_inc
-    ${HCOMM_DIR}/src/legacy/ascend910/pub_inc/new
-    ${HCOMM_DIR}/src/legacy/ascend910/common/error_manager
-    ${HCOMM_DIR}/src/legacy/ascend910/common
     # src/algorithm 头文件 (legacy/ascend910)
     ${HCOMM_DIR}/src/legacy/ascend910/algorithm/pub_inc
     ${HCOMM_DIR}/src/legacy/ascend910/algorithm/impl/resource_manager
@@ -71,10 +82,10 @@ target_include_directories(hccl_v2 PRIVATE
     # hccp 头文件 (moved to base_comm/resources)
     ${HCOMM_DIR}/src/base_comm/resources/hccp/inc/network
     ${HCOMM_DIR}/src/base_comm/resources/hccp/orion/hcomm_dev/inc/network
-    # base_comm 公共头文件
-    ${HCOMM_DIR}/src/base_comm/common
     # 外部依赖
     ${HCOMM_DIR}/externel_depends/tsch
+    # 三方件头文件
+    ${JSON_INCLUDE_DIR}
 )
 
 # 将hccl编译出的动态库加入CANN的安装包

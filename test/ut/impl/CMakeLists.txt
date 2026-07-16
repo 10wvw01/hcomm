@@ -14,7 +14,6 @@ set(hccl_utest_impl_list
     # ut_hccl_impl_common.cc
     # ut_hccl_impl.cc
     ut_hccl_impl_new.cc
-    ut_coll_batch_send_recv_group_executor.cc
     # ut_zero_copy_memory_agent.cc
     ut_preempt_port_manager.cc
     ut_template_base.cc
@@ -47,7 +46,7 @@ target_compile_options(hccl_utest_impl PRIVATE
 )
 
 target_link_libraries(hccl_utest_impl PRIVATE
-    $<BUILD_INTERFACE:intf_llt_pub>
+    $<BUILD_INTERFACE:intf_pub>
     $<BUILD_INTERFACE:rdma_core_headers>
     $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address>
     -pthread

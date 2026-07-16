@@ -19,15 +19,13 @@
 #include "stream.h"
 #include "task.h"
 #include "mc2_type.h"
-#include "env_config/env_config.h"
 
 namespace Hccl {
 
 class HostUbConnection : public RmaConnection {
 public:
     HostUbConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
-                    const OpMode opMode, const HrtUbJfcMode jfcMode = HrtUbJfcMode::NORMAL,
-                    u8 qos = static_cast<u8>(UB_QOS_DEFAULT));
+                    const OpMode opMode, const HrtUbJfcMode jfcMode = HrtUbJfcMode::NORMAL);
     void          Connect() override;
     RmaConnStatus GetStatus() override;
     bool          Suspend() override;
@@ -74,9 +72,9 @@ public:
     u32          GetCiVal() const;
     u32          GetSqDepth() const;
 
-    uint64_t GetCqVa() const;
-    u64 GetJettyVa() const;
-    JettyHandle GetTJettyVa() const;
+    uint64_t GetCqVa();
+    u64 GetJettyVa();
+    JettyHandle GetTJettyVa();
 
 protected:
     TpProtocol     tpProtocol{TpProtocol::INVALID};
@@ -130,12 +128,10 @@ private:
     u32                 localTpNum{0};
     TpInfo              tpInfo{};
 
-    u8 qos_{static_cast<u8>(UB_QOS_DEFAULT)}; // 业务 QoS，GetTpInfo / ReleaseTpInfo 缓存键
-
     u32 piVal{0};
     u32 ciVal{0};
 
-    CqCreateInfo cqInfo_{};
+    CqCreateInfo cqInfo_{0};
 
     bool CheckRequestResult();
     void ThrowAbnormalStatus(std::string funcName);
@@ -152,22 +148,20 @@ private:
                     std::function<void(const MemoryBuffer &, const MemoryBuffer &, u32)> processOneSlice,
                     DataType dataType = DataType::INVALID) const;
 
-    std::unique_ptr<BaseTask> ConstructTaskUbSend(const HrtRaUbSendWrRespParam &sendWrResp, const SqeConfig &config) const;
+    std::unique_ptr<BaseTask> ConstructTaskUbSend(const HrtRaUbSendWrRespParam &sendWrResp, const SqeConfig &config);
     void                      UpdateCiVal(u32 ci);
 };
 
 class HostUbTpConnection : public HostUbConnection {
 public:
     HostUbTpConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
-                    const OpMode opMode, const HrtUbJfcMode jfcMode = HrtUbJfcMode::NORMAL,
-                    u8 qos = static_cast<u8>(UB_QOS_DEFAULT));
+                    const OpMode opMode, const HrtUbJfcMode jfcMode = HrtUbJfcMode::NORMAL);
 };
 
 class HostUbCtpConnection : public HostUbConnection {
 public:
     HostUbCtpConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
-                    const OpMode opMode, const HrtUbJfcMode jfcMode = HrtUbJfcMode::NORMAL,
-                    u8 qos = static_cast<u8>(UB_QOS_DEFAULT));
+                    const OpMode opMode, const HrtUbJfcMode jfcMode = HrtUbJfcMode::NORMAL);
 };
 
 bool IfNeedUpdatingUbCi(const std::vector<HostUbConnection *> &ubConns);

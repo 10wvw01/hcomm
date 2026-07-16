@@ -33,6 +33,7 @@
 #ifdef CONFIG_TLV
 #include "rs_adp_nslb.h"
 #endif
+#include "rs_ub.h"
 #include "rs_ub_dfx.h"
 #include "rs_epoll.h"
 
@@ -373,9 +374,8 @@ STATIC void RsEpollEventInHandle(struct rs_cb *rsCb, struct epoll_event *events)
 
 STATIC void RsEpollEventHandleOne(struct rs_cb *rsCb, struct epoll_event *events)
 {
-    int ret = 0;
+    int ret;
 
-    (void)ret;
     RS_CHECK_POINTER_NULL_RETURN_VOID(events);	 
     RS_CHECK_POINTER_NULL_RETURN_VOID(rsCb);
 

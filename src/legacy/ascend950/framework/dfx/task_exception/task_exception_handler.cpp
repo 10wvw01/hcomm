@@ -14,6 +14,7 @@
 #include "communicator_impl.h"
 #include "coll_service_device_mode.h"
 #include "mc2_global_mirror_tasks.h"
+#include "ccu_device_manager.h"
 #include "ccu_dev_mgr.h"
 #include "acl/acl_rt.h"
 #include "orion_adapter_hccp.h"
@@ -82,11 +83,7 @@ TaskExceptionHandler *TaskExceptionHandlerManager::GetHandler(size_t devId)
     }
     // 如果对应位置的实例为空，则创建新实例
     if (handlers_[devId] == nullptr) {
-        handlers_[devId] = new (std::nothrow) TaskExceptionHandler(devId);
-        if (handlers_[devId] == nullptr) {
-            HCCL_ERROR("[TaskExceptionHandler][GetInstance] new TaskExceptionHandler failed due to OOM, devId[%lu]", devId);
-            return nullptr;
-        }
+        handlers_[devId] = new TaskExceptionHandler(devId);
     }
     return handlers_[devId];
 }
@@ -289,7 +286,7 @@ void TaskExceptionHandler::PrintAivPreviousTaskException(rtExceptionInfo_t *exce
     }
 
     u32  taskId = exceptionInfo->taskid;
-    auto func   = [taskId](const unique_ptr<TaskInfo> &task) {
+    auto func   = [taskId](const shared_ptr<TaskInfo> &task) {
         return task->taskId_ == taskId;
     };
     auto taskItorPtr = queue->Find(func);
@@ -384,7 +381,7 @@ void TaskExceptionHandler::PrintTaskContextInfo(uint32_t deviceId, uint32_t stre
         return;
     }
 
-    auto func = [taskId] (const unique_ptr<TaskInfo>& task) { return task->taskId_ == taskId; };
+    auto func = [taskId] (const shared_ptr<TaskInfo>& task) { return task->taskId_ == taskId; };
     auto taskItorPtr = queue->Find(func);
     if (taskItorPtr == nullptr || *taskItorPtr == *queue->End()) {
         // 在队列中未找到异常对应的TaskInfo
@@ -393,13 +390,13 @@ void TaskExceptionHandler::PrintTaskContextInfo(uint32_t deviceId, uint32_t stre
     }
 
     // 找到当前异常task的前50个task(至多)
-    vector<TaskInfo*> taskContext {};
+    vector<shared_ptr<TaskInfo>> taskContext {};
     for (uint32_t i = 0; i < TASK_CONTEXT_SIZE && *taskItorPtr != *queue->Begin(); ++i, --(*taskItorPtr)) {
         if ((**taskItorPtr)->taskId_ > taskId) {
             break;
         }
         if ((**taskItorPtr)->taskId_ != taskId) {
-            taskContext.emplace_back((**taskItorPtr).get());
+            taskContext.emplace_back(**taskItorPtr);
         }
     }
 
@@ -797,6 +794,7 @@ void TaskExceptionHandler::PrintAicpuErrorMessage(rtExceptionInfo_t *exceptionIn
 
             std::shared_ptr<DfxOpInfo> dfxOpInfo = std::make_shared<DfxOpInfo>();
             dfxOpInfo->tag_ = std::string(errorMessage.tag);
+ 	        dfxOpInfo->algType_ = errorMessage.algType;
             TaskInfo exceptionTaskInfo(streamId, errorMessage.taskId, errorMessage.remoteUserRank, taskParam, dfxOpInfo);
             auto logKeywordL2 = exceptionTaskInfo.taskParam_.taskType == TaskParamType::TASK_NOTIFY_WAIT ? LOG_KEYWORDS_TIMEOUT : LOG_KEYWORDS_RUN_FAILED;
             auto stageErrInfo = "[" + LOG_KEYWORDS_TASK_EXEC + "][" + logKeywordL2 + "][" + LOG_KEYWORDS_AICPU + "]";
@@ -1187,7 +1185,7 @@ std::pair<IpAddress, IpAddress> TaskExceptionHandler::GetAddrPairByChannelId(uin
 }
 
 std::tuple<std::string, std::string, std::string, std::string> TaskExceptionHandler::GetCcuErrorIpInfo(
-    [[maybe_unused]] uint32_t deviceId, [[maybe_unused]] uint16_t status, const TaskInfo& taskInfo)
+    uint32_t deviceId, uint16_t status, const TaskInfo& taskInfo)
 {
     std::string localServerId = "";
     std::string localIp = "";

@@ -8,6 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "aicpu_ts_roce_endpoint.h"
+#include "endpoint_mgr.h"
+#include "hccl_mem_defs.h"
 #include "log.h"
 #include "hccl_net_dev.h"
 #include "aicpu_ts_roce_mem.h"
@@ -15,6 +17,7 @@
 #include "hccl_network.h"
 #include "network_manager_pub.h"
 #include "hccl_socket.h"
+#include "exception_handler.h"
 #include <exception>
 
 namespace hcomm {
@@ -63,6 +66,9 @@ void AicpuTsRoceEndpoint::ReleaseListenSocketRefs()
             (void)sockMap.erase(it);
         }
     }
+    HCCL_INFO("[ReleaseListenSocketRefs] serverSocket_ use_count[%ld] before reset",
+        serverSocket_.use_count());
+    serverSocket_.reset();
 }
 
 std::mutex &AicpuTsRoceEndpoint::NetDevMapMutex()
@@ -129,28 +135,11 @@ void AicpuTsRoceEndpoint::ReleaseSharedNetDev()
     }
     netDev_ = nullptr;
     if (toClose != nullptr) {
-        if (!hasListenSocketRef_) {
-            ReleaseNicSocketHandle(toClose);
-        }
         HCCL_INFO("[AicpuTsRoceEndpoint][ReleaseSharedNetDev] closing HcclNetDev for devicePhyId[%u]", key);
         const HcclResult ret = HcclNetDevClose(toClose);
         if (ret != HCCL_SUCCESS) {
             HCCL_ERROR("[AicpuTsRoceEndpoint][ReleaseSharedNetDev] HcclNetDevClose failed, ret[%d]", ret);
         }
-    }
-}
-
-void AicpuTsRoceEndpoint::ReleaseNicSocketHandle(HcclNetDev netDev)
-{
-    auto *netDevCtx = static_cast<hccl::NetDevContext *>(netDev);
-    if (netDevCtx == nullptr) {
-        return;
-    }
-    const hccl::HcclIpAddress localIp = netDevCtx->GetLocalIp();
-    const HcclResult ret = hccl::NetworkManager::GetInstance(netDevCtx->GetLogicId()).StopNicSocketHandle(localIp);
-    if (ret != HCCL_SUCCESS) {
-        HCCL_WARNING("[AicpuTsRoceEndpoint][%s] StopNicSocketHandle failed, ip[%s], ret[%d]",
-            __func__, localIp.GetReadableAddress(), ret);
     }
 }
 
@@ -225,6 +214,15 @@ HcclResult AicpuTsRoceEndpoint::Init()
     }
     this->regedMemMgr_->rdmaHandle_ = this->ctxHandle_;
 
+    constexpr uint32_t defaultPort = 16666U;
+    ret = ServerSocketListen(defaultPort);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[%s]call trace: hcclRet -> %d", __func__, ret);
+        regedMemMgr_.reset();
+        ctxHandle_ = nullptr;
+        ReleaseSharedNetDev();
+        return ret;
+    }
     return HCCL_SUCCESS;
 }
 
@@ -232,51 +230,57 @@ HcclResult AicpuTsRoceEndpoint::ServerSocketListen(const uint32_t port)
 {
     const uint32_t listenPort = (port != 0U) ? port : kDefaultRocePort;
     const SocketMapKey key{netDevRefPhyId_, listenPort};
+
+    {
+        std::lock_guard<std::mutex> lk(ListenSocketMapMutex());
+        auto &serverSocketMap = GetServerSocketMap();
+        auto it = serverSocketMap.find(key);
+        if (it != serverSocketMap.end() && it->second.socket != nullptr) {
+            it->second.refCount++;
+            listenRefKeys_.push_back(key);
+            serverSocket_ = it->second.socket;
+            HCCL_INFO("[AicpuTsRoceEndpoint::%s] reuse serverSocket for key[dev=%u,port=%u], ref[%u]",
+                __func__, key.devicePhyId, key.port, it->second.refCount);
+            return HCCL_SUCCESS;
+        }
+    }
+
+    EXCEPTION_CATCH(
+        serverSocket_ = std::make_shared<hccl::HcclSocket>(static_cast<HcclNetDevCtx>(netDev_), listenPort),
+        return HCCL_E_PTR);
+    CHK_PTR_NULL(serverSocket_);
+
+    HcclResult ret = serverSocket_->Init();
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[AicpuTsRoceEndpoint][%s] HcclSocket Init failed, ret[%d]", __func__, ret);
+        serverSocket_.reset();
+        return ret;
+    }
+
+    ret = serverSocket_->Listen();
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[AicpuTsRoceEndpoint][%s] HcclSocket Listen failed, ret[%d]", __func__, ret);
+        serverSocket_.reset();
+        return ret;
+    }
+
     std::lock_guard<std::mutex> lk(ListenSocketMapMutex());
-    if (ReuseListenSocketIfExist(key, "reuse serverSocket")) {
+    auto &serverSocketMap = GetServerSocketMap();
+    auto it = serverSocketMap.find(key);
+    if (it != serverSocketMap.end() && it->second.socket != nullptr) {
+        it->second.refCount++;
+        listenRefKeys_.push_back(key);
+        serverSocket_ = it->second.socket;
+        HCCL_INFO("[AicpuTsRoceEndpoint::%s] concurrent reuse key[dev=%u,port=%u], ref[%u]",
+            __func__, key.devicePhyId, key.port, it->second.refCount);
         return HCCL_SUCCESS;
     }
 
-    std::shared_ptr<hccl::HcclSocket> newServerSocket = nullptr;
-    EXCEPTION_CATCH(newServerSocket = std::make_shared<hccl::HcclSocket>(static_cast<HcclNetDevCtx>(netDev_),
-                        listenPort),
-        return HCCL_E_PTR);
-    CHK_SMART_PTR_NULL(newServerSocket);
-
-    HcclResult ret = newServerSocket->Init();
-    if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[AicpuTsRoceEndpoint][%s] HcclSocket Init failed, ret[%d]", __func__, ret);
-        return ret;
-    }
-
-    ret = newServerSocket->Listen();
-    if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[AicpuTsRoceEndpoint][%s] HcclSocket Listen failed, ret[%d]", __func__, ret);
-        return ret;
-    }
-
-    auto &serverSocketMap = GetServerSocketMap();
-    serverSocketMap[key] = AicpuTsListenSocketSlot{newServerSocket, 1U};
+    serverSocketMap[key] = AicpuTsListenSocketSlot{serverSocket_, 1U};
     listenRefKeys_.push_back(key);
-    hasListenSocketRef_ = true;
     HCCL_INFO("[AicpuTsRoceEndpoint][%s] listen on key[dev=%u,port=%u] success",
         __func__, key.devicePhyId, key.port);
     return HCCL_SUCCESS;
-}
-
-bool AicpuTsRoceEndpoint::ReuseListenSocketIfExist(const SocketMapKey &key, const char *logPrefix)
-{
-    auto &serverSocketMap = GetServerSocketMap();
-    auto it = serverSocketMap.find(key);
-    if (it == serverSocketMap.end() || it->second.socket == nullptr) {
-        return false;
-    }
-    it->second.refCount++;
-    listenRefKeys_.push_back(key);
-    hasListenSocketRef_ = true;
-    HCCL_INFO("[AicpuTsRoceEndpoint::%s] %s key[dev=%u,port=%u], ref[%u]",
-        __func__, logPrefix, key.devicePhyId, key.port, it->second.refCount);
-    return true;
 }
 
 std::mutex &AicpuTsRoceEndpoint::ListenSocketMapMutex()

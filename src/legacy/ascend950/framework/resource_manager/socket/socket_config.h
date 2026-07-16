@@ -14,7 +14,6 @@
 #include "types.h"
 #include "virtual_topo.h"
 #include "hash_utils.h"
-#include "log.h"
 
 namespace Hccl {
 MAKE_ENUM(SocketRole, SERVER, CLIENT)
@@ -24,7 +23,7 @@ public:
     LinkData          link;
     uint32_t          listeningPort{DEFAULT_LISTENING_PORT};
     const std::string tag;
-    uint32_t          hostNic2DeviceNicMode_{0}; // 0 normal, 1: host(host cpu roce channel) - device(transport ibv)
+    uint32_t          hostNic2DeviceNicMode_; // 0 normal, 1: host(host cpu roce channel) - device(transport ibv)
 
     SocketConfig(RankId remoteRank, const LinkData &link, const std::string &tag)
         : remoteRank(remoteRank), link(link), tag(tag),
@@ -66,32 +65,23 @@ public:
         uint32_t hostNic2DeviceNicMode, const uint32_t myRank, const uint32_t rmtRank):
         SocketConfig(link, listenPort, tag)
     {
-        if (hostNic2DeviceNicMode == 0) {
+        if (!hostNic2DeviceNicMode) {
             return;
-        }
-        // Parse commTag from tag prefix: tag format is "commTag_engine_X" or "commTag_engine_X_protocol_Y"
-        std::string commTag = tag;
-        size_t enginePos = commTag.find("_engine_");
-        if (enginePos != std::string::npos) {
-            commTag = commTag.substr(0, enginePos);
-        } else {
-            HCCL_WARNING("[SocketConfig] socketTag[%s] format error, using original tag as commTag", tag.c_str());
         }
         remoteRank = rmtRank;
         role = myRank < rmtRank ? SocketRole::SERVER : SocketRole::CLIENT;
         if (role == SocketRole::SERVER) { // server: tag_local_remote
-            hccpTag = commTag + "_" + to_string(myRank) + "_" + to_string(rmtRank) + "_" +
-                link.GetLocalAddr().GetIpStr() + "_" + link.GetRemoteAddr().GetIpStr();
+            hccpTag = tag + "_" + link.GetLocalAddr().GetIpStr() + "_" + link.GetRemoteAddr().GetIpStr();
         } else { // client: tag_remote_local
-            hccpTag = commTag + "_" + to_string(rmtRank) + "_" + to_string(myRank) + "_" +
-                link.GetRemoteAddr().GetIpStr() + "_" + link.GetLocalAddr().GetIpStr();
+            hccpTag = tag + "_" + link.GetRemoteAddr().GetIpStr() + "_" + link.GetLocalAddr().GetIpStr();
         }
         hostNic2DeviceNicMode_ = hostNic2DeviceNicMode;
     }
 
     SocketConfig(const LinkData &link, const uint32_t listenPort, const std::string &tag)
-        : remoteRank(link.GetRemoteRankId()), link(link), listeningPort(listenPort), tag(tag)
+        : link(link), listeningPort(listenPort), tag(tag)
     {
+        remoteRank = link.GetRemoteRankId();
         role = link.GetLocalAddr() < link.GetRemoteAddr() ? SocketRole::SERVER : SocketRole::CLIENT;
  
         if (role == SocketRole::SERVER) { // server: tag_local_remote
@@ -104,8 +94,9 @@ public:
     }
 
     SocketConfig(const LinkData &link, const uint32_t listenPort, const std::string &tag, const bool isServer)
-        : remoteRank(link.GetRemoteRankId()), link(link), listeningPort(listenPort), tag(tag)
+        : link(link), listeningPort(listenPort), tag(tag)
     {
+        remoteRank = link.GetRemoteRankId();
         role = isServer ? SocketRole::SERVER : SocketRole::CLIENT;
 
         if (role == SocketRole::SERVER) { // server: tag_local_remote
@@ -132,7 +123,7 @@ private:
     string     hccpTag;
 
 public:
-    bool       noRankId{false};
+    bool       noRankId;
 };
 } // namespace Hccl
 

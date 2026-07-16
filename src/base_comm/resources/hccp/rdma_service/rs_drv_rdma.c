@@ -19,6 +19,7 @@
 #include "ra_rs_err.h"
 #include "rs_rdma_inner.h"
 #include "rs_inner.h"
+#include "rs_socket.h"
 #include "verbs_exp.h"
 #include "dl_hal_function.h"
 #include "dl_ibverbs_function.h"
@@ -648,7 +649,6 @@ int RsDrvRegNotifyMr(struct RsRdevCb *rdevCb)
 {
     struct roce_process_sign roceSign = {0};
     int access = DEFAULT_ACCESS_FLAG;
-    (void)roceSign;
     rdevCb->notifyAccess = access;
     switch (rdevCb->notifyType) {
         case NO_USE: return 0;
@@ -1290,25 +1290,6 @@ int RsDrvCreateCqWithChannel(struct RsCqContext *cqContext, struct CqAttr *attr)
 create_recv_cq_err:
     (void)RsIbvDestroyCq(cqContext->ibSendCq);
     return -EOPENSRC;
-}
-
-int RsDrvTypicalCqCreate(struct RsRdevCb *rdevCb, unsigned int cqDepth, unsigned int *cqn,
-    struct ibv_cq **ibCq, struct rdma_lite_device_cq_attr *deviceCqAttr)
-{
-    struct rdma_lite_device_cq_init_attr initAttr = {
-        .cq_type = RA_RS_OP_QP_MODE,
-        .lite_op_supported = rdevCb->supportLite,
-    };
-
-    *ibCq = RsIbvExpCreateCq(rdevCb->ibCtx, (int)cqDepth, NULL, NULL, 0, &initAttr, deviceCqAttr);
-    if (*ibCq == NULL) {
-        hccp_err("rs_ibv_exp_create_cq failed, cqDepth[%u]", cqDepth);
-        return -ENOMEM;
-    }
-
-    *cqn = deviceCqAttr->cqn;
-    hccp_info("drv typical cq create success, cqn[%u] cqDepth[%u]", *cqn, cqDepth);
-    return 0;
 }
 
 int RsDrvDestroyCqEvent(struct RsCqContext *cqContext)

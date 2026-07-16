@@ -234,8 +234,7 @@ union OpTypicalQpModifyData {
 
     struct {
         unsigned int udpSport;
-        int pathMtu;
-        unsigned int rsvd[RA_RSVD_NUM_2];
+        unsigned int rsvd[RA_RSVD_NUM_3];
     } rxData;
 };
 

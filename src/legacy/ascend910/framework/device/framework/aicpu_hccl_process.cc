@@ -13,23 +13,36 @@
 #include <dlog_pub.h>
 #include <hccl/hccl_types.h>
 #include "log.h"
+#include "log_control.h"
 #include "securec.h"
 #include "aicpu_communicator.h"
+#include "aicpu_hccl_sqcqv1.h"
+#include "aicpu_hccl_sqcqv2.h"
+#include "algorithm/aicpu_allgather.h"
+#include "algorithm/task_orchestrator.h"
+#include "algorithm/aicpu_reduce_scatter.h"
+#include "algorithm/aicpu_dmy_cal_allreduce.h"
+#include "algorithm/aicpu_allreduce.h"
+#include "algorithm/aicpu_alltoall.h"
 #include "common/aicpu_hccl_common.h"
 #include "common/aicpu_sqe_context.h"
+#include "profiling_extend_info.h"
 #include "executor_tracer.h"
+#include "dfx/mc2_trace_utils.h"
 #include "utils/hccl_aicpu_utils.h"
+#include "utils/aicpu_hdc_utils.h"
 #include "hccl_types.h"
 #include "framework/aicpu_hccl_process.h"
 #include "dtype_common.h"
 #include "aicpu_one_side_service.h"
+#include "coll_batch_write_executor.h"
 
 using namespace hccl;
 using namespace HcclApi;
 namespace {
 struct hcclCommAicpuInfo {
     ReadWriteLockBase commAicpuMapMutex;  // 读写锁单例，维护全局的读写信息
-    std::unordered_map<std::string, std::pair<std::shared_ptr<hccl::HcclCommAicpu>, std::atomic_bool>> commMap;
+    std::unordered_map<std::string, std::pair<std::shared_ptr<hccl::HcclCommAicpu>, bool>> commMap;
 };
 hcclCommAicpuInfo g_commAicpuInfo;
 AicpuComContext g_comContext[CLUSTER_CNT];
@@ -178,10 +191,7 @@ u32 AicpuHcclProcess::AicpuRpcResInitV2(HcclOpResParam *commParam, bool isCustom
             group.c_str()),
         ret);
     HCCL_DEBUG("[AicpuHcclProcess][AicpuRpcResInitV2]AicpuRpcResInitV2 process end-------");
-    if (g_devType == DevType::DEV_TYPE_COUNT) {
-        CHK_RET(hrtHalGetDeviceType(commAicpu->GetDevId(), g_devType));
-        HCCL_RUN_INFO("[AicpuHcclProcess][AicpuRpcResInitV2] devId %u, get devType %u", commAicpu->GetDevId(), static_cast<u32>(g_devType));
-    }
+    CHK_RET(hrtHalGetDeviceType(commAicpu->GetDevId(), g_devType));
     HCCL_INFO("[AicpuHcclProcess][AicpuRpcResInitV2] get PlatformVersion %u, %u", static_cast<u32>(g_devType),
         commAicpu->GetDevId());
     AicpuComContext *ctx = AicpuGetComContext();
@@ -221,9 +231,7 @@ HcclResult AicpuHcclProcess::AcquireAicpuComm(const std::string &group, HcclComm
     }
 
     // 将新实例加入映射表
-    auto &entry = g_commAicpuInfo.commMap[group];
-    entry.first = aicpuComm;
-    entry.second.store(false);
+    g_commAicpuInfo.commMap[group] = { aicpuComm, false };
     *aicpuCommPtr = aicpuComm.get();
     HCCL_INFO("[%s]Created new comm group [%s]", __func__, group.c_str());
     rwlock.writeUnlock();
@@ -275,7 +283,6 @@ hccl::HcclCommAicpu *AicpuHcclProcess::AicpuGetCommbyGroup(const std::string &gr
     ReadWriteLock rwlock(g_commAicpuInfo.commAicpuMapMutex);
 
     while (true) {
-        bool expectedStatus = false;
         rwlock.readLock();
         auto iter = g_commAicpuInfo.commMap.find(group);
         if (iter == g_commAicpuInfo.commMap.end()) {
@@ -289,7 +296,7 @@ hccl::HcclCommAicpu *AicpuHcclProcess::AicpuGetCommbyGroup(const std::string &gr
             rwlock.readUnlock();
             return nullptr;
         }
-        if (!iter->second.second.compare_exchange_strong(expectedStatus, true)) {
+        if (iter->second.second) {
             if ((std::chrono::steady_clock::now() - startTime) >= waitPollTimeOutMs) {
                 HCCL_ERROR("[AicpuGetCommbyGroup]poll timeout, comm group [%s] has been used, last executed op: %s",
                     group.c_str(), iter->second.first->GetExcuteOp().c_str());
@@ -305,6 +312,7 @@ hccl::HcclCommAicpu *AicpuHcclProcess::AicpuGetCommbyGroup(const std::string &gr
             continue;
         }
         g_hcclComm = iter->second.first.get();
+        iter->second.second = true;
         rwlock.readUnlock();
         return iter->second.first.get();
     }
@@ -315,7 +323,7 @@ bool AicpuHcclProcess::GetCommExecStatus(const std::string &group)
 {
     auto iter = g_commAicpuInfo.commMap.find(group);
     if (iter != g_commAicpuInfo.commMap.end()) {
-        return iter->second.second.load();
+        return iter->second.second;
     }
     return false;
 }
@@ -330,7 +338,7 @@ void AicpuHcclProcess::AicpuReleaseCommbyGroup(const std::string &group)
         return;
     }
     g_hcclComm = nullptr;
-    iter->second.second.store(false);
+    iter->second.second = false;
     rwlock.readUnlock();
 }
 
@@ -405,7 +413,7 @@ void AicpuHcclProcess::AicpuDestoryCommbyGroup(const std::string &group)
         HCCL_ERROR("[AicpuHcclProcess][%s]Group[%s] is not exist", __func__, group.c_str());
         return;
     }
-    if (iter->second.second.load()) {
+    if (iter->second.second == true) {
         HCCL_WARNING("[AicpuHcclProcess][%s]comm group [%s] has been used.", __func__, group.c_str());
         return;
     }

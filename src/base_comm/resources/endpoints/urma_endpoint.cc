@@ -28,7 +28,7 @@ UrmaEndpoint::~UrmaEndpoint() noexcept
 {
     std::lock_guard<std::mutex> lock(portMutex_);
     if (dynamicPort_ != HCCL_INVALID_PORT) {
-        ServerSocketStopListenImpl(dynamicPort_);
+        ServerSocketStopListen(dynamicPort_);
     }
     dynamicPort_ = HCCL_INVALID_PORT;
 }
@@ -109,7 +109,7 @@ HcclResult UrmaEndpoint::ServerSocketListen(const uint32_t port)
     return HCCL_SUCCESS;
 }
 
-inline HcclResult UrmaEndpoint::ServerSocketStopListenImpl(const uint32_t port)
+HcclResult UrmaEndpoint::ServerSocketStopListen(const uint32_t port)
 {
     Hccl::IpAddress ipAddr{};
     CHK_RET(CommAddrToIpAddress(endpointDesc_.commAddr, ipAddr));
@@ -118,11 +118,6 @@ inline HcclResult UrmaEndpoint::ServerSocketStopListenImpl(const uint32_t port)
 
     CHK_RET(ServerSocketManager::GetInstance().ServerSocketStopListen(localPort, Hccl::NicType::DEVICE_NIC_TYPE, port));
     return HCCL_SUCCESS;
-}
-
-HcclResult UrmaEndpoint::ServerSocketStopListen(const uint32_t port)
-{
-    return ServerSocketStopListenImpl(port);
 }
 
 HcclResult UrmaEndpoint::ServerSocketGetListenPort(uint32_t *port)
@@ -212,27 +207,20 @@ HcclResult UrmaEndpoint::GetAsyncEvents(uint32_t devPhyId, struct AsyncEvent eve
     // 对RaCtxGetAsyncEvents接口的版本检验
     ret = RaGetInterfaceVersion(devPhyId, RA_RS_CTX_GET_ASYNC_EVENTS, &interfaceVersion);
     if (ret != 0) {
-        HCCL_ERROR("[%s] devPhyId[%u] epHandle[%p] RaGetInterfaceVersion failed, ret[%d]",
-            __func__, devPhyId, this, ret);
+        HCCL_ERROR("[%s] devPhyId[%u] RaGetInterfaceVersion failed, ret[%d]", __func__, devPhyId, ret);
         return HCCL_E_INTERNAL; 
     }
 
     if (interfaceVersion <= 1) {
-        HCCL_ERROR("[%s] devPhyId[%u] epHandle[%p] version[%u] not support",
-            __func__, devPhyId, this, interfaceVersion);
+        HCCL_ERROR("[%s] devPhyId[%u] version[%u] not support", __func__, devPhyId, interfaceVersion);
         return HCCL_E_NOT_SUPPORT;
     }
 
-    if (!IsCtxHandleValid()) {
-        HCCL_ERROR("[%s] devPhyId[%u] ctxHandle_[%p] has been invalidated, "
-                   "RdmaHandleManager may have DeInit this device", __func__, devPhyId, ctxHandle_);
-        return HCCL_E_INTERNAL;
-    }
-
+    CHK_PTR_NULL(ctxHandle_);
     ret = RaCtxGetAsyncEvents(ctxHandle_, events, &num);
     if (ret != 0) {
-        HCCL_ERROR("[%s] devPhyId[%u] epHandle[%p] RaCtxGetAsyncEvents failed, ctxHandle[%p] ret[%d]",
-            __func__, devPhyId, this, (void *)ctxHandle_, ret);
+        HCCL_ERROR("[%s] devPhyId[%u] RaCtxGetAsyncEvents failed, ctxHandle[%p] ret[%d]", __func__, devPhyId,
+            (void *)ctxHandle_, ret);
         return HCCL_E_INTERNAL;
     }
     return HCCL_SUCCESS;

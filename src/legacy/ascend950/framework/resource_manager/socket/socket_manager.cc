@@ -19,10 +19,12 @@
 #include "preempt_port_manager.h"
 #include "timeout_exception.h"
 #include "p2p_enable_manager.h"
+#include "rank_table_info.h"
 #include "phy_topo_builder.h"
 
 namespace Hccl {
-std::mutex SocketManager::socketLock;
+
+static std::mutex socketLock;
 
 void SocketManager::PrepareLinkAndServerInit(const SocketConfig &socketConfig)
 {
@@ -293,6 +295,7 @@ void SocketManager::ServerInitAll(NewRankInfo &rankInfo)
                         HCCL_RUN_INFO("[SocketManager::%s] Device %s listen the preempt port %u", __func__, localPort.Describe().c_str(), listenPort);
                     }
                     rankAddr.socketPort_ = listenPort;
+                    // HOST侧网卡建链使用此字段，虽然并未正式抢占，但是给它预定此端口，以最后一个为准
                     rankInfo.devicePort = listenPort;
                 }
             }
@@ -478,15 +481,12 @@ std::unordered_map<PortData, shared_ptr<Socket>> &SocketManager::GetServerSocket
     return serverSocketMap;
 }
 
-bool SocketManager::CheckServerPortListening(const PortData &portData, const uint32_t port) const
+bool SocketManager::CheckServerPortListening(const PortData &portData) const
 {
     std::lock_guard<std::mutex> lock(socketLock);
     auto &serverSocketMap = SocketManager::GetServerSocketMap();
     auto iterSocket = serverSocketMap.find(portData);
     if (iterSocket == serverSocketMap.end()) {
-        return false;
-    }
-    if (iterSocket->second->GetListenPort() != port) {
         return false;
     }
     return true;

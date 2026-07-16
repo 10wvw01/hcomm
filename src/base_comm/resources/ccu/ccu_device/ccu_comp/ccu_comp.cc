@@ -12,7 +12,9 @@
 
 #include <random>
 
+#include "../../../../../legacy/ascend950/common/sal.h"
 #include "hccl_common.h"
+#include "adapter_rts.h"
 #include "rdma_handle_manager.h"
 
 #include "eid_info_mgr.h"
@@ -21,15 +23,16 @@
 
 #include "exception_handler.h"
 #include "adapter_rts_common.h"
+#include "ccu_error_info_v1.h"
 #include "env_config.h"
 #include "orion_adapter_hccp.h"
+#include "env_config/env_config.h"
+#include "exception_util.h"
 #include "hcomm_adapter_hccp.h"
-#include "hccp_tlv_hdc_manager.h"
 
 namespace hcomm {
 
 constexpr TpProtocol LOOP_JETTY_PROTOCOL = TpProtocol::RTP; // 环回使用RTP避免被环境link down阻塞
-constexpr uint8_t CCU_MAX_MISSION_NUM = 16;
 
 static GetTpInfoParam MakeLoopGetTpInfoParam(const CommAddr &commAddr)
 {
@@ -50,6 +53,8 @@ constexpr uint32_t LOOP_CHANNEL_USE_SQSIZE = 16;
 
 // 环回获取TP信息超时等待10s
 constexpr uint32_t LOOP_CHANNEL_WAIT_TIMEOUT_MS = 10000;
+// 环回获取TP信息间隔100us
+constexpr u32 ONE_HUNDRED_MICROSEC_OF_USLEEP = 100;
 
 // 环境是ARM+X86时，配置 die0 的 MS 交织粒度为 1<<6 = 64
 constexpr uint32_t MSID_CONFIG_ARMX86_MAINBOARD = 6;
@@ -72,23 +77,6 @@ CcuComponent &CcuComponent::GetInstance(const int32_t deviceLogicId)
     return ccuComponent[devLogicId];
 }
 
-void CcuComponent::PrintCcuMissionStatus(int32_t devLogicId) const
-{
-    uint16_t status = 0;
-    for (uint8_t dieId = 0; dieId < CCU_MAX_IODIE_NUM; dieId++) {
-        if (!dieEnableFlags_[dieId]) {
-            HCCL_WARNING("[%s]devLogicId[%d], dieId[%u] is not enable, skip." , __func__, devLogicId, dieId);
-            continue;
-        }
-        std::string missionStatus;
-        for (uint8_t missionId = 0; missionId < CCU_MAX_MISSION_NUM; missionId++) {
-            status = CcuTaskException::GetCcuMissionContext(devLogicId, dieId, missionId).GetStatus();
-            missionStatus += "missionId[" + std::to_string(missionId) + "]=status[" + std::to_string(status) + "]";
-        }
-        HCCL_RUN_INFO("Init devLogicId[%d], dieId[%d], content[%s]", devLogicId, dieId, missionStatus.c_str());
-    }
-}
-
 HcclResult CcuComponent::Init()
 {
     std::lock_guard<std::mutex> _lock(innerMutex_);
@@ -103,12 +91,7 @@ HcclResult CcuComponent::Init()
     CHK_RET(CreateResourceManagers());
     CHK_RET(CreateLoopChannels());
     CHK_RET(ConfigMsIdToken());
-    // 打印最初的mission状态
-    PrintCcuMissionStatus(devLogicId_);
-    CHK_RET(SetTaskKill());
-    CHK_RET(SetTaskKillDone());
-    // 打印taskKill恢复后的mission状态
-    PrintCcuMissionStatus(devLogicId_);
+
     initFlag_ = true;
     return HcclResult::HCCL_SUCCESS;
 }
@@ -643,8 +626,7 @@ HcclResult CcuComponent::ConfigLoopChannel(const uint8_t dieId, const CommAddr &
 HcclResult CcuComponent::ConfigMsIdToken()
 {
     const bool armX86Flag = CcuResSpecifications::GetInstance(devLogicId_).GetArmX86Flag();
-    auto tlvHandle = Hccl::HccpTlvHdcManager::GetInstance().GetTlvHandle(devLogicId_);
-    CHK_PTR_NULL(tlvHandle);
+    const RaInfo info{NetworkMode::NETWORK_OFFLINE, devPhyId_};
     CustomChannelInfoIn  inBuff{};
     CustomChannelInfoOut outBuff{};
     for (uint8_t dieId = 0; dieId < CCU_MAX_IODIE_NUM; dieId++) {
@@ -669,13 +651,14 @@ HcclResult CcuComponent::ConfigMsIdToken()
         inBuff.data.dataInfo.dataArray[0].baseinfo.tokenId    = tokenId;
         inBuff.data.dataInfo.dataArray[0].baseinfo.tokenValue = tokenValue;
 
-        auto ret = HccpRaTlvRequestForCustomChannel(tlvHandle, MSG_TYPE_CCU_DISPATCH_CMD,
-            static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
-        if (ret != HCCL_SUCCESS) {
+        auto ret = RaCustomChannel(info,
+            reinterpret_cast<CustomChanInfoIn *>(&inBuff),
+            reinterpret_cast<CustomChanInfoOut *>(&outBuff));
+        if (ret != 0) {
             HCCL_ERROR("[CcuResSpecifications][%s] failed to call ccu driver, "
-                "devLogicId[%d] dieId[%d] op[%s] ret[%d].", __func__, devLogicId_, dieId,
-                "SET_MSID_TOKEN", ret);
-            return ret;
+                "devPhyId[%u] dieId[%d] op[%s].", __func__, devPhyId_, dieId,
+                "SET_MSID_TOKEN");
+            return HcclResult::HCCL_E_NETWORK;
         }
 
         HCCL_INFO("[CcuComponent][%s] config MS ID token success, dieId[%u], msid[%u]",
@@ -1010,8 +993,6 @@ HcclResult CcuComponent::DestroyAllJettys()
 
 HcclResult CcuComponent::SetProcess(CcuOpcodeType opCode) const
 {
-    auto tlvHandle = Hccl::HccpTlvHdcManager::GetInstance().GetTlvHandle(devLogicId_);
-    CHK_PTR_NULL(tlvHandle);
     CustomChannelInfoIn  inBuff;
     CustomChannelInfoOut outBuff;
 
@@ -1023,12 +1004,8 @@ HcclResult CcuComponent::SetProcess(CcuOpcodeType opCode) const
         }
         HCCL_INFO("[%s]devLogicId[%d], dieId[%u] start.", __func__, devLogicId_, dieId);
         inBuff.data.dataInfo.udieIdx = dieId;
-        auto ret = HccpRaTlvRequestForCustomChannel(tlvHandle, MSG_TYPE_CCU_DISPATCH_CMD,
-            static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
-        CHK_PRT_RET(ret != HCCL_SUCCESS,
-            HCCL_ERROR("[%s] failed to call ccu driver, devLogicId[%d] dieId[%u] op[%u] ret[%d].",
-                __func__, devLogicId_, dieId, static_cast<uint32_t>(opCode), ret),
-            ret);
+        CHK_RET(HccpRaCustomChannel(HrtNetworkMode::HDC, devPhyId_, static_cast<void *>(&inBuff),
+            static_cast<void *>(&outBuff)));
     }
     return HcclResult::HCCL_SUCCESS;
 }
@@ -1041,8 +1018,7 @@ HcclResult CcuComponent::CleanTaskKillState() const
 
 HcclResult CcuComponent::SetTaskKill()
 {
-    std::lock_guard<std::mutex> _lock(taskKillMutex_);// 加锁，确保线程安全
-    
+    std::lock_guard<std::mutex> _lock(innerMutex_);// 加锁，确保线程安全
     // 初始化状态下，设置任务kill状态
     if (status == CcuTaskKillStatus::INVALID) {
         status = CcuTaskKillStatus::INIT;
@@ -1059,7 +1035,7 @@ HcclResult CcuComponent::SetTaskKill()
         return HcclResult::HCCL_E_INTERNAL;
     }
 
-    CHK_RET(SetProcess(CcuOpcodeType::CCU_U_OP_SET_TASKKILL));
+    SetProcess(CcuOpcodeType::CCU_U_OP_SET_TASKKILL);
     status = CcuTaskKillStatus::TASK_KILL;
     HCCL_INFO("[CcuComponent][%s] success, state = %u, devLogicId = %d.", __func__, status, devLogicId_);
     return HcclResult::HCCL_SUCCESS;
@@ -1067,7 +1043,7 @@ HcclResult CcuComponent::SetTaskKill()
 
 HcclResult CcuComponent::SetTaskKillDone()
 {
-    std::lock_guard<std::mutex> _lock(taskKillMutex_);// 加锁，确保线程安全
+    std::lock_guard<std::mutex> _lock(innerMutex_);
     if (status == CcuTaskKillStatus::INVALID) {
         HCCL_ERROR("[CcuComponent][%s] failed, cannot be invoked in the current state, "
             "state = %u, devLogicId = %d.", __func__, status, devLogicId_);
@@ -1123,8 +1099,6 @@ HcclResult CcuComponent::CleanDieCkes(const uint8_t dieId) const
         return HcclResult::HCCL_SUCCESS;
     }
 
-    auto tlvHandle = Hccl::HccpTlvHdcManager::GetInstance().GetTlvHandle(devLogicId_);
-    CHK_PTR_NULL(tlvHandle);
     CustomChannelInfoIn  inBuff{};
     CustomChannelInfoOut outBuff{};
 
@@ -1141,12 +1115,7 @@ HcclResult CcuComponent::CleanDieCkes(const uint8_t dieId) const
         inBuff.data.dataInfo.dataArraySize = std::min(ckeNum - startIdx, MAX_CKE_DATA_ARRAY_SIZE);
         inBuff.data.dataInfo.dataLen       = sizeof(CcuDataByte8) * inBuff.data.dataInfo.dataArraySize;
         inBuff.offsetStartIdx              = startIdx;
-        auto ret = HccpRaTlvRequestForCustomChannel(tlvHandle, MSG_TYPE_CCU_DISPATCH_CMD,
-            static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
-        CHK_PRT_RET(ret != HCCL_SUCCESS,
-            HCCL_ERROR("[%s] failed to call ccu driver, devLogicId[%d] dieId[%u] op[%s] ret[%d].",
-                __func__, devLogicId_, dieId, "SET_CKE", ret),
-            ret);
+        CHK_RET(HccpRaCustomChannel(HrtNetworkMode::HDC, devPhyId_, &inBuff, &outBuff));
     }
 
     return HcclResult::HCCL_SUCCESS;

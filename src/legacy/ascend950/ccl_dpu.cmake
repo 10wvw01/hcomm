@@ -12,7 +12,6 @@
 add_library(ccl_dpu SHARED
     ${CMAKE_CURRENT_SOURCE_DIR}/framework/communicator/hostdpu/dpu_kernel_entrance.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/framework/communicator/hostdpu/task_service.cc
-    ${CMAKE_CURRENT_SOURCE_DIR}/framework/dfx/profiling/dlprof_function.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/common/log.cc
 )
 
@@ -20,28 +19,32 @@ add_library(ccl_dpu SHARED
 target_compile_definitions(ccl_dpu PRIVATE
     HCCD
     OPEN_BUILD_PROJECT
+    $<$<STREQUAL:${PRODUCT_SIDE},host>:_GLIBCXX_USE_CXX11_ABI=0>
 )
 
 # 编译选项
 target_compile_options(ccl_dpu PRIVATE
     -Werror
-    -Wno-unused-parameter
-    -Wno-missing-field-initializers
+    -Wall
     -fno-common
     -fno-strict-aliasing
-    $<$<CONFIG:Debug>:-Og -g>
-    $<$<CONFIG:Release>:-O3>
+    -pipe
+    -O3
+    -std=c++17
+    -fstack-protector-all
+    $<$<CONFIG:Debug>:-g>
 )
 
 # 链接选项
 target_link_options(ccl_dpu PRIVATE
+    -Wl,-z,relro,-z,now,-z,noexecstack
     -Wl,-Bsymbolic
     -Wl,--exclude-libs,ALL
+    $<$<CONFIG:Release>:-s>
 )
 
 # 链接库
 target_link_libraries(ccl_dpu
-    $<BUILD_INTERFACE:intf_pub>
     $<BUILD_INTERFACE:atrace_headers>
     $<BUILD_INTERFACE:runtime_headers>
     $<BUILD_INTERFACE:slog_headers>
@@ -61,8 +64,6 @@ target_include_directories(ccl_dpu PRIVATE
     ${HCOMM_DIR}/include
     ${HCOMM_DIR}/include/hccl
     ${HCOMM_DIR}/pkg_inc
-    ${HCOMM_DIR}/pkg_inc/legacy
-    ${HCOMM_DIR}/src/common
 
     ${CMAKE_CURRENT_SOURCE_DIR}/common
     ${CMAKE_CURRENT_SOURCE_DIR}/common/types
@@ -73,7 +74,6 @@ target_include_directories(ccl_dpu PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/unified_platform/pub_inc
     ${CMAKE_CURRENT_SOURCE_DIR}/unified_platform/external_system
     ${CMAKE_CURRENT_SOURCE_DIR}/framework/dfx
-    ${CMAKE_CURRENT_SOURCE_DIR}/framework/dfx/profiling
 )
 
 # 指定 ccl_dpu 构建完成后安装到指定的目标位置

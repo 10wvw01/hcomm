@@ -9,7 +9,9 @@
  */
 
 #include "remote_rma_buffer.h"
+#include "not_support_exception.h"
 #include "null_ptr_exception.h"
+#include "invalid_params_exception.h"
 #include "exchange_ub_buffer_dto.h"
 #include "exchange_ipc_buffer_dto.h"
 #include "exchange_rdma_buffer_dto.h"
@@ -25,10 +27,10 @@ RemoteIpcRmaBuffer::RemoteIpcRmaBuffer(const Serializable &rmtDto) : RemoteRmaBu
     ipcAddr         = dto.addr;
     ipcOffset       = dto.offset;
     size            = dto.size;
-    memInfo          = dto.memInfo;
+    memTag          = dto.memTag;
     (void)memcpy_s(ipcName, RTS_IPC_MEM_NAME_LEN, dto.name, RTS_IPC_MEM_NAME_LEN);
-    HCCL_INFO("[RemoteIpcRmaBuffer][RemoteIpcRmaBuffer]ipcAddr[%llu] ipcOffset[%llu] ipcName[%s] memInfo[%s]",
-              ipcAddr, ipcOffset, ipcName, memInfo.c_str());
+    HCCL_INFO("[RemoteIpcRmaBuffer][RemoteIpcRmaBuffer]ipcAddr[%llu] ipcOffset[%llu] ipcName[%s] memTag[%s]",
+              ipcAddr, ipcOffset, ipcName, memTag.c_str());
     myPid = HrtDeviceGetBareTgid();
     if (myPid == remotePid) {
         HCCL_INFO("RemoteIpcRmaBuffer: myPid is equal to remotePid, do not need to open memory");
@@ -49,10 +51,10 @@ RemoteIpcRmaBuffer::RemoteIpcRmaBuffer(const Serializable &rmtDto, const string 
     ipcAddr         = dto.addr;
     ipcOffset       = dto.offset;
     size            = dto.size;
-    memInfo          = dto.memInfo;
+    memTag          = dto.memTag;
     (void)memcpy_s(ipcName, RTS_IPC_MEM_NAME_LEN, dto.name, RTS_IPC_MEM_NAME_LEN);
-    HCCL_INFO("[RemoteIpcRmaBuffer][RemoteIpcRmaBuffer] tag[%s] ipcAddr[%llu] ipcOffset[%llu] ipcName[%s] memInfo[%s]", tag.c_str(),
-              ipcAddr, ipcOffset, ipcName, memInfo.c_str());
+    HCCL_INFO("[RemoteIpcRmaBuffer][RemoteIpcRmaBuffer] tag[%s] ipcAddr[%llu] ipcOffset[%llu] ipcName[%s] memTag[%s]", tag.c_str(),
+              ipcAddr, ipcOffset, ipcName, memTag.c_str());
     ipcPtr   = HrtIpcOpenMemory(ipcName);
     addr     = reinterpret_cast<uintptr_t>(ipcPtr) + ipcOffset;
     isOpened = true;
@@ -83,7 +85,7 @@ RemoteRdmaRmaBuffer::RemoteRdmaRmaBuffer(RdmaHandle rdmaHandle)
     : RemoteRmaBuffer(RmaType::RDMA), rdmaHandle(rdmaHandle), keyValidLen(RDMA_MEM_KEY_LEN_ROCE)
 {
     if (rdmaHandle == nullptr) { // 使用rdmaHandle调用 HCCP 新接口 import/unimport 接口，获取和销毁key
-        THROW<NullPtrException>("RemoteRdmaRmaBuffer's rdmaHandle is nullptr");
+        THROW<NullPtrException>("RemoteRdmaRmaBuffer's rdmaHandle is NULL");
     }
     // 待修改: 利用 rdmaHandle 从 HCCP 新接口获取keyValidLen, 暂定固定值 ROCE
 }
@@ -95,8 +97,8 @@ RemoteRdmaRmaBuffer::RemoteRdmaRmaBuffer(RdmaHandle rdmaHandle, const Serializab
     addr = dto.addr;
     size = dto.size;
     rkey = dto.rkey;
-    memInfo = dto.memInfo;
-    HCCL_INFO("[RemoteRdmaRmaBuffer]addr = 0x%llx; size = 0x%llx; memInfo = %s", addr, size, memInfo.c_str());
+    memTag = dto.memTag;
+    HCCL_INFO("[RemoteRdmaRmaBuffer]addr = 0x%llx; size = 0x%llx; memTag = %s", addr, size, memTag.c_str());
 }
 
 RemoteRdmaRmaBuffer::~RemoteRdmaRmaBuffer()
@@ -112,7 +114,7 @@ string RemoteRdmaRmaBuffer::Describe() const
 RemoteUbRmaBuffer::RemoteUbRmaBuffer(RdmaHandle rdmaHandle) : RemoteRmaBuffer(RmaType::UB), rdmaHandle(rdmaHandle)
 {
     if (rdmaHandle == nullptr) {
-        THROW<NullPtrException>("RemoteUbRmaBuffer's rdmaHandle is nullptr");
+        THROW<NullPtrException>("RemoteUbRmaBuffer's rdmaHandle is NULL");
     }
 }
 
@@ -123,16 +125,6 @@ RemoteUbRmaBuffer::~RemoteUbRmaBuffer()
     }
 }
 
-RemoteUbRmaBuffer::RemoteUbRmaBuffer(uintptr_t addr, u64 size, u32 tokenId, u32 tokenValue, HcclMemType memType,
-    const std::string &memInfo) : RemoteRmaBuffer(RmaType::UB), tokenId(tokenId), tokenValue(tokenValue)
-{
-    this->addr = addr;
-    this->size = size;
-    this->memType = memType;
-    this->memInfo = memInfo;
-    HCCL_INFO("[RemoteRdmaRmaBuffer]addr = 0x%llx; size = 0x%llx; memInfo = %s", addr, size, memInfo.c_str());
-}
-
 RemoteUbRmaBuffer::RemoteUbRmaBuffer(RdmaHandle rdmaHandle1, const Serializable &rmtDto) :
       RemoteRmaBuffer(RmaType::UB), rdmaHandle(rdmaHandle1)
 { // 从 DTO 取得数据，然后生成 memHandle
@@ -141,11 +133,10 @@ RemoteUbRmaBuffer::RemoteUbRmaBuffer(RdmaHandle rdmaHandle1, const Serializable 
     addr       = dto.addr;
     size       = dto.size;
     memType    = dto.memType;
-    memInfo     = dto.memInfo;
+    memTag     = dto.memTag;
     tokenId    = dto.tokenId;
     tokenValue = dto.tokenValue;
     keySize    = dto.keySize;
-    notifyId   = dto.notifyId;
     
     if (keySize != 0) {
         auto res        = HrtRaUbRemoteMemImport(rdmaHandle1, key, keySize, tokenValue);
@@ -160,8 +151,8 @@ RemoteUbRmaBuffer::RemoteUbRmaBuffer(RdmaHandle rdmaHandle1, const Serializable 
 
 string RemoteUbRmaBuffer::Describe() const
 {
-    return StringFormat("RemoteUbRmaBuffer[rdmaHandle=%p, addr=0x%llx, size=0x%llx, memHandle=%p segVa=%llu, notifyId=%u]",
-                        rdmaHandle, addr, size, memHandle, segVa, notifyId);
+    return StringFormat("RemoteUbRmaBuffer[rdmaHandle=%p, addr=0x%llx, size=0x%llx, memHandle=%p segVa=%llu]",
+                        rdmaHandle, addr, size, memHandle, segVa);
 }
 
 } // namespace Hccl

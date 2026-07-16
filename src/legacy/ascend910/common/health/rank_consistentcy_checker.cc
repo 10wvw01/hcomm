@@ -8,9 +8,9 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include "adapter_pub.h"
 #include "calc_crc.h"
 #include "rank_consistentcy_checker.h"
-#include "env_config.h"
 
 namespace hccl {
 
@@ -168,12 +168,6 @@ HcclResult RankConsistentcyChecker::GetCheckFrame(u8 *destBuf, u64 maxDestBuf, c
 
 HcclResult RankConsistentcyChecker::CheckFrameRecv(const u8 *recvBuf, u32 recvBufLen, const std::string &tag)
 {
-#ifndef HCCD
-    if ((GetExternalInconsistentCheckSwitch() == InconsistentCheckMode::OFF) || 
-        (GetExternalInconsistentCheckSwitch() == InconsistentCheckMode::FIRST && inconsistentCheckFirstDone_ == true)) {
-        return HCCL_SUCCESS;
-    }
-#endif
     CHK_PTR_NULL(recvBuf);
     CHK_PRT_RET(recvBufLen == 0 || recvBufLen > MAX_FRAME_LEN,
         HCCL_ERROR("[RankConsistentcyChecker][CheckFrameRecv] errNo[0x%016llx] recvBufLen is wrong.",
@@ -399,7 +393,7 @@ bool RankConsistentcyChecker::CompareCrcInfo(const  HcclCMDInfo &hcclCMDInfo, Hc
 }
 
 void RankConsistentcyChecker::ReportCmdInfoCheckFailed(const HcclCMDInfo &hcclCMDInfo, const std::string &paraName,
-    const std::string &localPara, const std::string &remotePara) const
+    const std::string &localPara, const std::string &remotePara)
 {
     ReportCommonError(hcclCMDInfo, paraName, localPara, remotePara, "CMD information" );
 }
@@ -411,7 +405,7 @@ void RankConsistentcyChecker::ReportCmdInfoCheckFailed(const HcclCMDInfo &hcclCM
 }
 
 void RankConsistentcyChecker::ReportCrcCheckFailed(const HcclCMDInfo &hcclCMDInfo, HcclCrcRecordType crcType,
-    const uint32_t localCrc, const uint32_t remoteCrc) const
+    const uint32_t localCrc, const uint32_t remoteCrc)
 {
     const auto crcTypeStr = GetCRCTypeEnumStr(crcType);
     ReportCommonError(hcclCMDInfo, crcTypeStr, std::to_string(localCrc), std::to_string(remoteCrc), "CRC check");
@@ -551,11 +545,6 @@ bool RankConsistentcyChecker::CompareFrame(HcclCheckInfo &checkInfo, HcclCheckIn
             bIsDiff = true;
         }
     }
-#ifndef HCCD    
-    if (GetExternalInconsistentCheckSwitch() == InconsistentCheckMode::FIRST) {
-        inconsistentCheckFirstDone_ = true;
-    }
-#endif
     return bIsDiff;
 }
 

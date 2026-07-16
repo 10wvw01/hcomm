@@ -11,6 +11,12 @@
 #include "comm_factory.h"
 #include <sstream>
 #include <algorithm>
+#include "p2p_mgmt_pub.h"
+#include "adapter_pub.h"
+#include "device_capacity.h"
+#include "search_path.h"
+#include "calc_p2p_transport_req.h"
+#include "mmpa_api.h"
 namespace hccl {
 
 CommFactory::CommFactory(const std::string &identifier, const u32 userRank, const u32 userRankSize,
@@ -682,7 +688,7 @@ u32 CommFactory::GetSubRootForScatter(const u32 root)
     return subRoot;
 }
 
-u32 CommFactory::GetSubCollectiveRank(const std::vector<RankInfo> &vecPara) const
+const u32 CommFactory::GetSubCollectiveRank(const std::vector<RankInfo> &vecPara) const
 {
     // 在vecPara数据中，查询本user rank，查询到的vec下标就是rank值
     u32 tmpRank = INVALID_VALUE_RANKID;

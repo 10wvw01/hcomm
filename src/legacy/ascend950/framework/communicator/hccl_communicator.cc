@@ -12,6 +12,7 @@
 #include <memory>
 #include <utility>
 #include "communicator_impl.h"
+#include "env_config.h"
 #include "snap_shot_parse.h"
 #include "task_abort_handler.h"
 #include "ccu_dev_mgr.h"
@@ -40,9 +41,9 @@ HcclCommunicator::~HcclCommunicator()
 {
     DECTOR_TRY_CATCH("HcclCommunicator", {
         UnRegistTaskAbortHandler();
-        u32 devLogicId = GetDeviceLogicId();
         pimpl = nullptr;
-        CommManager::GetInstance(static_cast<s32>(devLogicId)).DeinitCcuDriver();
+        s32 devLogicId = HrtGetDevice();
+        CommManager::GetInstance(devLogicId).DeinitCcuDriver();
     });
 }
 
@@ -555,11 +556,6 @@ HcclResult HcclCommunicator::GetRankIpPortMap(RankIpPortMapPtr& rankIpPortMap)
 {
     CHK_RET(pimpl->GetRankIpPortMap(rankIpPortMap));
     return HCCL_SUCCESS;
-}
-
-HcclResult HcclCommunicator::DeinitDpuKernel()
-{
-    return pimpl->DeinitDpuKernel();
 }
 
 } // namespace Hccl

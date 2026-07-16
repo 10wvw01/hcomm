@@ -20,6 +20,7 @@
 #include "ra_hdc.h"
 #include "ra_hdc_socket.h"
 #include "ra_hdc_async_socket.h"
+#include "ra_ctx.h"
 #include "ra_hdc_ctx.h"
 #include "ra_hdc_async_ctx.h"
 #include "ra_hdc_async.h"
@@ -234,10 +235,6 @@ int RaHdcSendMsgAsync(unsigned int opcode, unsigned int phyId, char *data, unsig
     RA_PTHREAD_MUTEX_LOCK(&gRaHdcAsync[phyId].reqMutex);
     asyncReqId = gRaHdcAsync[phyId].reqId;
     gRaHdcAsync[phyId].reqId++;
-    HdcAsyncSetRequest(reqHandle, asyncReqId, opHandleTmp, phyId, dataSize);
-    // make sure request has been added to req_list
-    RaListAddTail(&reqHandle->list, &gRaHdcAsync[phyId].reqList);
-    RA_PTHREAD_MUTEX_UNLOCK(&gRaHdcAsync[phyId].reqMutex);
 
     MsgHeadBuildUp(sendBuf, opcode, asyncReqId, dataSize, hostTgid);
     ret = memcpy_s(sendBuf + sizeof(struct MsgHead), sendLen - sizeof(struct MsgHead), data, dataSize);
@@ -247,19 +244,14 @@ int RaHdcSendMsgAsync(unsigned int opcode, unsigned int phyId, char *data, unsig
         goto out;
     }
 
-    ret = HdcAsyncSendPkt(&gRaHdcAsync[phyId], phyId, sendBuf, sendLen);
+    HdcAsyncSetRequest(reqHandle, asyncReqId, opHandleTmp, phyId, dataSize);
+    ret = HdcAsyncSendPkt(&gRaHdcAsync[phyId], phyId, sendBuf, sendLen, reqHandle);
     if (ret != 0) {
         hccp_err("[async][ra_hdc_send]hdc_async_send_pkt opcode(%u) failed ret(%d) phyId(%u)", opcode, ret, phyId);
         goto out;
     }
 
-    free(sendBuf);
-    sendBuf = NULL;
-    return 0;
-
 out:
-    RA_PTHREAD_MUTEX_LOCK(&gRaHdcAsync[phyId].reqMutex);
-    RaListDel(&reqHandle->list);
     RA_PTHREAD_MUTEX_UNLOCK(&gRaHdcAsync[phyId].reqMutex);
     free(sendBuf);
     sendBuf = NULL;
@@ -269,17 +261,10 @@ out:
 STATIC int RaHdcAsyncSessionConnect(struct RaInitConfig *cfg)
 {
     union OpAsyncHdcConnectData asyncData = {0};
-    unsigned int interfaceVersion = 0;
     int ret;
 
-    ret = RaHdcGetInterfaceVersion(cfg->phyId, RA_RS_ASYNC_HDC_SESSION_CONNECT, &interfaceVersion);
-    // compatibility issue: ignore return value and set base version queue size to MAX_POOL_QUEUE_SIZE_V1
-    if (ret != 0 || interfaceVersion <= RA_RS_OPCODE_BASE_VERSION) {
-        asyncData.txData.queueSize = MAX_POOL_QUEUE_SIZE_V1;
-    } else {
-        asyncData.txData.queueSize = MAX_POOL_QUEUE_SIZE;
-    }
     asyncData.txData.phyId = cfg->phyId;
+    asyncData.txData.queueSize = MAX_POOL_QUEUE_SIZE;
     asyncData.txData.threadNum = RA_POOL_THREAD_NUM;
     ret = RaHdcProcessMsg(RA_RS_ASYNC_HDC_SESSION_CONNECT, cfg->phyId, (char *)&asyncData,
         sizeof(union OpAsyncHdcConnectData));

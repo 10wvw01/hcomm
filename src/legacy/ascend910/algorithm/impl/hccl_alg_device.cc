@@ -9,7 +9,12 @@
  */
 
 #include "hccl_alg.h"
+#include "alltoall_operator.h"
+#include "all_reduce_operator.h"
+#include "coll_alg_op_registry.h"
 #include "topo_matcher.h"
+#include "topo_info_extractor.h"
+#include "alg_configurator.h"
 
 namespace hccl
 {
@@ -54,7 +59,7 @@ namespace hccl
         return HCCL_SUCCESS;
     }
 
-    HcclResult HcclAlg::GetAllReduceScratchSize(const u64 count, const HcclDataType dataType, u64 &scratchSize)
+    HcclResult HcclAlg::GetAllReduceScratchSize(const u32 count, const HcclDataType dataType, u64 &scratchSize)
     {
         (void) count;
         (void) dataType;

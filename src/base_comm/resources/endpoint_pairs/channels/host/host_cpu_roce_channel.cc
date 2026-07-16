@@ -29,13 +29,24 @@
 #include "../../../../../legacy/ascend910/platform/resource/notify/notify_pool_impl.h"
 #include "../../../../../base_comm/resources/hccp/inc/network/hccp_common.h"
 #include "dlprof_function.h"
-#include "user_remote_mem_getter.h"
 
 namespace hcomm {
 constexpr u32 FENCE_TIMEOUT_MS = 30 * 1000; // 定义最大等待30秒
 constexpr u32 MEM_BLOCK_SIZE = 128;
 constexpr uint16_t DEFAULT_LISTENING_PORT = 60001;
 constexpr u32 SEND_RQE_COUNT = 16;
+
+static inline CommMemType HcclMemTypeToCommMemType(HcclMemType type)
+{
+    switch (type) {
+        case HCCL_MEM_TYPE_DEVICE:
+            return COMM_MEM_TYPE_DEVICE;
+        case HCCL_MEM_TYPE_HOST:
+            return COMM_MEM_TYPE_HOST;
+        default:
+            return COMM_MEM_TYPE_INVALID;
+    }
+}
 
 HostCpuRoceChannel::HostCpuRoceChannel(EndpointHandle endpointHandle, HcommChannelDesc channelDesc)
     : endpointHandle_(endpointHandle), channelDesc_(channelDesc) {}
@@ -74,7 +85,7 @@ HostCpuRoceChannel::~HostCpuRoceChannel() {
         HCCL_ERROR("[HostCpuRoceChannel::~HostCpuRoceChannel] exception occurred, HcclResult=[%d]", ret);
     }
 
-    if (channelDesc_.socket == nullptr && socket_ != nullptr) {
+    if (socket_ != nullptr) {
         SocketMgr::GetInstance(devicePhyId_).PutSocket(socketConfig_, socket_);
         socket_ = nullptr;
     }
@@ -106,9 +117,8 @@ HcclResult HostCpuRoceChannel::ParseInputParam()
         HCCL_INFO("[HostCpuRoceChannel][%s] Got memHandleNum[%u].", __func__, memHandleNum);
         for (uint32_t i = 0; i < memHandleNum; ++i) {
             std::shared_ptr<Hccl::LocalRdmaRmaBuffer> &localRdmaBuffer = memHandles[i];
-            HCCL_INFO("[HostCpuRoceChannel][%s] Got memHandle No.%u: addr[0x%llx], size[0x%llx], memType[%d], memInfo[%s].",
-                __func__, i, static_cast<unsigned long long>(localRdmaBuffer->GetAddr()), static_cast<unsigned long long>(localRdmaBuffer->GetSize()),
-                static_cast<int>(localRdmaBuffer->GetBuf()->GetMemType()), localRdmaBuffer->GetBuf()->GetMemInfo().c_str());
+            HCCL_INFO("[HostCpuRoceChannel][%s] Got memHandle No.%u: addr[0x%llx], size[0x%llx], memTag[%s].",
+                __func__, i, localRdmaBuffer->GetAddr(), localRdmaBuffer->GetSize(), localRdmaBuffer->GetBuf()->GetMemTag());
             localRmaBuffers_.emplace_back(localRdmaBuffer.get());
         }
     } else {
@@ -169,8 +179,7 @@ HcclResult HostCpuRoceChannel::BuildSocket()
         port = DEFAULT_LISTENING_PORT;
         HCCL_INFO("[HostCpuRoceChannel::%s] channelDesc port is 0, use default port [%u]", __func__, port);
     }
-    std::string socketTag = (channelDesc_.channelName != nullptr)
-        ? std::string(channelDesc_.channelName) : "AUTOMATIC_SOCKET_TAG";
+    std::string socketTag = "AUTOMATIC_SOCKET_TAG";
     Hccl::SocketConfig socketConfig = (channelDesc_.role != HCOMM_SOCKET_ROLE_RESERVED)
         ? Hccl::SocketConfig(linkData, port, socketTag, channelDesc_.role == HCOMM_SOCKET_ROLE_SERVER)
         : Hccl::SocketConfig(linkData, port, socketTag);
@@ -264,6 +273,9 @@ HcclResult HostCpuRoceChannel::ProcessStatus()
 {
     switch (channelStatus_) {
         case ChannelStatus::READY:
+            if (socket_ != nullptr) {
+                SocketMgr::GetInstance(devicePhyId_).PutSocket(socketConfig_, socket_);
+            }
             return HCCL_SUCCESS;
         case ChannelStatus::SOCKET_TIMEOUT:
             HCCL_ERROR("[HostCpuRoceChannel::ProcessStatus] get socket timeout");
@@ -305,7 +317,6 @@ HcclResult HostCpuRoceChannel::GetStatus(ChannelStatus &status) {
             }
             rdmaStatus_ = RdmaStatus::QP_MODIFIED;
             // modify完就不需要再轮询状态了，直接向下走准备Rqe的流程。
-            [[fallthrough]];
         case RdmaStatus::QP_MODIFIED:
             // Prepare Rqes
             if (!isHybridMode_) {
@@ -313,7 +324,6 @@ HcclResult HostCpuRoceChannel::GetStatus(ChannelStatus &status) {
                     CHK_RET(IbvPostRecv());
                 }
             }
-            [[fallthrough]];
         default:
             rdmaStatus_ = RdmaStatus::CONN_OK;
             channelStatus_ = ChannelStatus::READY;
@@ -575,12 +585,95 @@ HcclResult HostCpuRoceChannel::ModifyQp() {
     return HCCL_SUCCESS;
 }
 
-HcclResult HostCpuRoceChannel::GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos)
+HcclResult HostCpuRoceChannel::GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char** memTags)
 {
+    CHK_PRT_RET(remoteMem == nullptr, HCCL_ERROR("[GetRemoteMem] remoteMem is nullptr"), HCCL_E_PTR);
+    CHK_PRT_RET(memNum == nullptr, HCCL_ERROR("[GetRemoteMem] memNum is nullptr"), HCCL_E_PTR);
+    CHK_PRT_RET(memTags == nullptr, HCCL_ERROR("[GetRemoteMem] memTags is nullptr"), HCCL_E_PTR);
+ 
+    *remoteMem = nullptr;
+    *memNum = 0;
+ 
     std::lock_guard<std::mutex> lock(remoteMemsMutex_);
-    Hccl::RemoteMemCtx<std::unique_ptr<Hccl::RemoteRdmaRmaBuffer>> remoteMemCtx{cacheValid_, rmtRmaBuffers_,
-        userRemoteMems_, memInfoCopies_, memInfoPointers_, remoteMem, memInfos, memNum};
-    CHK_RET(GetRemoteUserMems(remoteMemCtx));
+ 
+    uint32_t totalCount = rmtRmaBuffers_.size();
+    if (totalCount == 0) {
+        HCCL_INFO("[GetRemoteMem] No remote memory regions available");
+        return HCCL_SUCCESS;
+    }
+    // 释放之前的内存
+    remoteMemsPtr_.reset();  
+    remoteMemsPtr_ = std::make_unique<HcclMem[]>(totalCount);
+    CHK_PTR_NULL(remoteMemsPtr_);
+
+    for (uint32_t i = 0; i < totalCount; i++) {
+        auto& rmtRmaBuffer = rmtRmaBuffers_[i];
+        remoteMemsPtr_[i].type = rmtRmaBuffer->GetMemType();
+        remoteMemsPtr_[i].addr = reinterpret_cast<void *>(rmtRmaBuffer->GetAddr());
+        remoteMemsPtr_[i].size = rmtRmaBuffer->GetSize();
+        memTags[i] = const_cast<char*>(rmtRmaBuffer->GetMemTag().c_str());
+        HCCL_INFO("[%s] addr[%p] size[%zu] rmtRmaBuffer[%p]", 
+            __func__, reinterpret_cast<void *>(rmtRmaBuffer->GetAddr()), rmtRmaBuffer->GetSize(), rmtRmaBuffer.get());
+    }
+
+    *memNum = totalCount;
+    *remoteMem = remoteMemsPtr_.get();
+    return HCCL_SUCCESS;
+}
+
+HcclResult HostCpuRoceChannel::GetUserRemoteMem(CommMem **remoteMem, char ***memTag, uint32_t *memNum)
+{
+    CHK_PRT_RET(remoteMem == nullptr, HCCL_ERROR("[GetUserRemoteMem] remoteMem is nullptr"), HCCL_E_PTR);
+    CHK_PRT_RET(memTag == nullptr, HCCL_ERROR("[GetUserRemoteMem] memTag is nullptr"), HCCL_E_PTR);
+    CHK_PRT_RET(memNum == nullptr, HCCL_ERROR("[GetUserRemoteMem] memNum is nullptr"), HCCL_E_PTR);
+
+    *remoteMem = nullptr;
+    *memTag = nullptr;
+    *memNum = 0;
+
+    std::lock_guard<std::mutex> lock(remoteMemsMutex_);
+
+    if (rmtRmaBuffers_.size() <= 1) {
+        HCCL_INFO("[GetUserRemoteMem] No user remote memory found, rmtRmaBuffers_ size=%zu",
+            rmtRmaBuffers_.size());
+        return HCCL_SUCCESS;
+    }
+
+    uint32_t userMemCount = static_cast<uint32_t>(rmtRmaBuffers_.size() - 1);
+
+    if (!userRemoteMemCacheValid_) {
+        userRemoteMems_.resize(userMemCount);
+        tagCopies_.clear();
+        tagCopies_.reserve(userMemCount);
+        tagPointers_.clear();
+        tagPointers_.reserve(userMemCount);
+
+        for (uint32_t i = 0; i < userMemCount; ++i) {
+            auto &rmtBuffer = rmtRmaBuffers_[i + 1]; // skip cclBuffer at index 0
+            if (rmtBuffer == nullptr) {
+                userRemoteMems_[i].type = COMM_MEM_TYPE_INVALID;
+                userRemoteMems_[i].addr = nullptr;
+                userRemoteMems_[i].size = 0;
+                tagCopies_.emplace_back();
+                tagPointers_.push_back(const_cast<char *>(tagCopies_.back().c_str()));
+                continue;
+            }
+
+            userRemoteMems_[i].type = HcclMemTypeToCommMemType(rmtBuffer->GetMemType());
+            userRemoteMems_[i].addr = reinterpret_cast<void *>(rmtBuffer->GetAddr());
+            userRemoteMems_[i].size = rmtBuffer->GetSize();
+
+            tagCopies_.emplace_back(rmtBuffer->GetMemTag());
+            tagPointers_.push_back(const_cast<char *>(tagCopies_.back().c_str()));
+        }
+
+        userRemoteMemCacheValid_ = true;
+    }
+
+    *remoteMem = userRemoteMems_.data();
+    *memTag = tagPointers_.data();
+    *memNum = userMemCount;
+
     return HCCL_SUCCESS;
 }
 
@@ -700,6 +793,17 @@ HcclResult HostCpuRoceChannel::PrepareNotifyWrResource(
     taskParam.taskPara.DMA.notifyValue = 1;
     taskParam.taskPara.DMA.linkType    = Hccl::DfxLinkType::ROCE;
     taskParam.taskPara.DMA.dmaOp       = Hccl::DmaOp::HCCL_DMA_WRITE;
+    Hccl::IpAddress locIpAddr{};
+    CHK_RET(CommAddrToIpAddress(localEp_.commAddr, locIpAddr));
+    std::string locAddrStr = locIpAddr.GetIpStr();
+    CHK_SAFETY_FUNC_RET(memcpy_s(taskParam.taskPara.DMA.locAddr, sizeof(taskParam.taskPara.DMA.locAddr),
+        locAddrStr.c_str(), locAddrStr.size()));
+    Hccl::IpAddress rmtIpAddr{};
+    CHK_RET(CommAddrToIpAddress(remoteEp_.commAddr, rmtIpAddr));
+    std::string rmtAddrStr = rmtIpAddr.GetIpStr();
+    CHK_SAFETY_FUNC_RET(memcpy_s(taskParam.taskPara.DMA.rmtAddr, sizeof(taskParam.taskPara.DMA.rmtAddr),
+        rmtAddrStr.c_str(), rmtAddrStr.size()));
+
     return HCCL_SUCCESS;
 }
 
@@ -820,8 +924,7 @@ HcclResult HostCpuRoceChannel::NotifyWait(const uint32_t localNotifyIdx, const u
 
             if (actualNum > 0 && wc.imm_data == dpuNotifyId) {
                 if (wc.status != IBV_WC_SUCCESS) {
-                    HCCL_ERROR("[HostCpuRoceChannel][%s] ibv_poll_cq return wc.status[%d], wc.opcode[%d], wc.vendorErr[%u], wc.byteLen[%u], wc.wcFlags[%u], wc.sl[%u], qpInfo[%u].qp->qp_num[%u]",
-                        __func__, wc.status, wc.opcode, wc.vendor_err, wc.byte_len, wc.wc_flags, wc.sl, i, qpInfo[i].qp->qp_num);
+                    HCCL_ERROR("[HostCpuRoceChannel][%s] ibv_poll_cq return wc.status[%d].", __func__, wc.status);
                     return ReportWcStatusError(wc.status);
                 }
                 HCCL_INFO("[HostCpuRoceChannel::NotifyWait] poll cq success");
@@ -908,6 +1011,17 @@ HcclResult HostCpuRoceChannel::PrepareWriteWrResource(const void *dst, const voi
     taskParam.taskPara.DMA.notifyValue = 1;
     taskParam.taskPara.DMA.linkType = Hccl::DfxLinkType::ROCE;
     taskParam.taskPara.DMA.dmaOp    = Hccl::DmaOp::HCCL_DMA_WRITE;
+    Hccl::IpAddress locIpAddr{};
+    CHK_RET(CommAddrToIpAddress(localEp_.commAddr, locIpAddr));
+    std::string locAddrStr = locIpAddr.GetIpStr();
+    CHK_SAFETY_FUNC_RET(memcpy_s(taskParam.taskPara.DMA.locAddr, sizeof(taskParam.taskPara.DMA.locAddr),
+        locAddrStr.c_str(), locAddrStr.size()));
+    Hccl::IpAddress rmtIpAddr{};
+    CHK_RET(CommAddrToIpAddress(remoteEp_.commAddr, rmtIpAddr));
+    std::string rmtAddrStr = rmtIpAddr.GetIpStr();
+    CHK_SAFETY_FUNC_RET(memcpy_s(taskParam.taskPara.DMA.rmtAddr, sizeof(taskParam.taskPara.DMA.rmtAddr),
+        rmtAddrStr.c_str(), rmtAddrStr.size()));
+
     return HCCL_SUCCESS;
 }
 
@@ -975,10 +1089,7 @@ HcclResult HostCpuRoceChannel::WriteWithNotify(
         struct ibv_send_wr writeWithNotifyWr{};
         struct ibv_sge sgList{};
         writeWithNotifyWr.sg_list = &sgList;
-        uint64_t offset = (wrLen == 0) ? 0 : (tileLen * i);
-        CHK_RET(PrepareWriteWrResource(static_cast<char *>(tailDst) + offset,
-            static_cast<const char *>(tailSrc) + offset, wrLen, remoteNotifyIdx,
-            writeWithNotifyWr, taskParam));
+        CHK_RET(PrepareWriteWrResource(static_cast<char *>(tailDst) + tileLen * i, static_cast<const char *>(tailSrc) + tileLen * i, wrLen, remoteNotifyIdx, writeWithNotifyWr, taskParam));
         CHK_RET(PostAndCheckSend(qpInfo[i].qp, i, __func__, writeWithNotifyWr));
         HCCL_INFO("[HostCpuRoceChannel::%s] SUCCESS. qp[%u], wrlen[0x%llx], newWqe[%u], wqeNums_[%u].",
                   __func__, i, wrLen, wqeNums_[i] - wqeNumBefore[i], wqeNums_[i]);
@@ -1088,12 +1199,6 @@ HcclResult HostCpuRoceChannel::PostRdmaOp(const char *caller, ibv_wr_opcode opco
         } else {
             wrLen = 0;
         }
-
-        if (wrLen == 0) {
-            HCCL_DEBUG("[HostCpuRoceChannel::%s] wrLen is 0, qp[%u] qpn[%u] skip post send.", __func__, i, qpInfo[i].qp->qp_num);
-            continue;
-        }
-
         struct ibv_send_wr wr{};
         struct ibv_sge sg;
         BuildRdmaWr(caller, opcode, static_cast<char*>(localAddr) + tileLen * i, static_cast<const char*>(remoteAddr) + tileLen * i, wrLen, localIdx, rmtIdx, wr, sg);
@@ -1224,8 +1329,7 @@ HcclResult HostCpuRoceChannel::WaitForFenceCompletion()
             } else if (actualNum > 0) {
                 for (int j = 0; j < actualNum; j++) {
                     if (wc[j].status != IBV_WC_SUCCESS) {
-                        HCCL_ERROR("[HostCpuRoceChannel::%s] ibv_poll_cq error. wc[%d] status[%d], opcode[%d], vendorErr[%u], byteLen[%u], wcFlags[%u], sl[%u]. qpInfo[%d].qp->qp_num[%u]",
-                            __func__, j, wc[j].status, wc[j].opcode, wc[j].vendor_err, wc[j].byte_len, wc[j].wc_flags, wc[j].sl, i, qpInfo[i].qp->qp_num);
+                        HCCL_ERROR("[HostCpuRoceChannel::%s] ibv_poll_cq error. wc[%d] status: %d.", __func__, j, wc[j].status);
                         return HCCL_E_NETWORK;
                     }
                 }
@@ -1298,12 +1402,10 @@ HcclResult HostCpuRoceChannel::Resume()
     return HCCL_SUCCESS;
 }
 
-constexpr u32 DEFAULT_LOCAL_NOTIFY_ACCESS    = 7;
-constexpr u32 DEFAULT_LOCAL_NOTIFY_SIZE      = 4;
 HcclResult HostCpuRoceChannel::CreateNotifyHybird(hccl::MemType notifyType, uint32_t notifyId)
 {
-    localNotifyAccess_ = DEFAULT_LOCAL_NOTIFY_ACCESS;
-    localNotifySize_ = DEFAULT_LOCAL_NOTIFY_SIZE;
+    localNotifyAccess_ = 7;
+    localNotifySize_ = 4;
 
     int8_t *ptr = new (std::nothrow) int8_t[localNotifySize_];
     CHK_PTR_NULL(ptr);
@@ -1423,13 +1525,12 @@ HcclResult HostCpuRoceChannel::ExchangeCapability()
     return HCCL_SUCCESS;
 }
 
-constexpr u32 DEFAULT_MRINFO_ACCESS = 7;
 HcclResult HostCpuRoceChannel::RegisterUserMemHybird()
 {
     struct MrInfoT mrInfo = {nullptr};
     mrInfo.addr = reinterpret_cast<void *>(localRmaBuffers_[0]->GetAddr());
     mrInfo.size = localRmaBuffers_[0]->GetSize();
-    mrInfo.access = DEFAULT_MRINFO_ACCESS;
+    mrInfo.access = 7;
     auto qpInfo = connections_[0]->GetQpInfo();
     CHK_RET(HrtRaMrReg(qpInfo.qpHandle, &mrInfo));
 
@@ -1442,22 +1543,17 @@ HcclResult HostCpuRoceChannel::RegisterUserMemHybird()
     return HCCL_SUCCESS;
 }
 
-constexpr u32 BUFFER_NUM = 2;  // output、input buffer
-constexpr u32 NOTIFY_NUM = 3;  // 3个Notify
 HcclResult HostCpuRoceChannel::BuildExchangeDataLengthHybird()
 {
     exchangeDataTotalSize_ = 0;
     exchangeDataTotalSize_ += sizeof(u32); // qp数量
-    exchangeDataTotalSize_ += sizeof(hccl::MemMsg) * BUFFER_NUM; // output、input buffer
-    exchangeDataTotalSize_ += sizeof(hccl::MemMsg) * NOTIFY_NUM; // 3个Notify
+    exchangeDataTotalSize_ += sizeof(hccl::MemMsg) * 2; // output、input buffer
+    exchangeDataTotalSize_ += sizeof(hccl::MemMsg) * 3; // 3个Notify
     exchangeDataTotalSize_ += sizeof(u8); // atomic value
     HCCL_INFO("[BuildExchangeDataLengthHybird]ExchangeDataSize:%ld", exchangeDataTotalSize_);
     return HCCL_SUCCESS;
 }
 
-constexpr u32 DATA_NOTIFY_ID = 1;      // DATA_NOTIFY_MEM类型使用的notifyId
-constexpr u32 ACK_NOTIFY_ID = 0;       // ACK_NOTIFY_MEM类型使用的notifyId
-constexpr u32 DATA_ACK_NOTIFY_ID = 2;  // DATA_ACK_NOTIFY_MEM类型使用的notifyId
 HcclResult HostCpuRoceChannel::BuildExchangeDataHybird()
 {
     CHK_RET(BuildExchangeDataLengthHybird());
@@ -1480,9 +1576,9 @@ HcclResult HostCpuRoceChannel::BuildExchangeDataHybird()
     size -= sizeof (hccl::MemMsg);
 
     CHK_RET(CreateNotifyValueBufferHybird());
-    CHK_RET(CreateNotifyBufferHybird(hccl::DATA_NOTIFY_MEM, DATA_NOTIFY_ID, data, size));
-    CHK_RET(CreateNotifyBufferHybird(hccl::ACK_NOTIFY_MEM, ACK_NOTIFY_ID, data, size));
-    CHK_RET(CreateNotifyBufferHybird(hccl::DATA_ACK_NOTIFY_MEM, DATA_ACK_NOTIFY_ID, data, size));
+    CHK_RET(CreateNotifyBufferHybird(hccl::DATA_NOTIFY_MEM, 1, data, size));
+    CHK_RET(CreateNotifyBufferHybird(hccl::ACK_NOTIFY_MEM, 0, data, size));
+    CHK_RET(CreateNotifyBufferHybird(hccl::DATA_ACK_NOTIFY_MEM, 2, data, size));
 
     u8 atomicWrite = 1;
     CHK_SAFETY_FUNC_RET(memcpy_s(data, size, reinterpret_cast<void *>(&atomicWrite), sizeof(u8)));
@@ -1537,7 +1633,6 @@ HcclResult HostCpuRoceChannel::ParseRecvExchangeDataHybird()
     return HCCL_SUCCESS;
 }
 
-constexpr u32 GET_QP_SLEEP_TIME = 1000;
 HcclResult HostCpuRoceChannel::ConnectSingleQpHybrid(std::function<bool()> needStop)
 {
     auto qpInfo = connections_[0]->GetQpInfo();
@@ -1569,7 +1664,7 @@ HcclResult HostCpuRoceChannel::ConnectSingleQpHybrid(std::function<bool()> needS
             HCCL_INFO("In link ibv, QP get status success.");
             break;
         } else {
-            SaluSleep(GET_QP_SLEEP_TIME);
+            SaluSleep(1000);
         }
     }
     if (!hasSocket) {
@@ -1598,7 +1693,6 @@ HcclResult HostCpuRoceChannel::ExchangeDataHybird()
     return HCCL_SUCCESS;
 }
 
-constexpr u32 WQE_NUM_STEP = 2;  // 增加步长
 HcclResult HostCpuRoceChannel::WriteWithNotifyHybrid(
     void *dst, const void *src, uint64_t len, uint32_t remoteNotifyIdx)
 {
@@ -1668,7 +1762,7 @@ HcclResult HostCpuRoceChannel::WriteWithNotifyHybrid(
         HCCL_ERROR("[Hybrid] ibv_post_send failed, ret=%d", ret),
         HCCL_E_NETWORK);
 
-    wqeNums_[0] += WQE_NUM_STEP;
+    wqeNums_[0] += 2;
 
     HCCL_INFO("[Hybrid] WriteWithNotifyHybrid success");
     return HCCL_SUCCESS;

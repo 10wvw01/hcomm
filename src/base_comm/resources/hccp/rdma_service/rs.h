@@ -100,12 +100,8 @@ RS_ATTRI_VISI_DEF int RsQpCreate(unsigned int phyId, unsigned int rdevIndex, str
 RS_ATTRI_VISI_DEF int RsQpCreateWithAttrs(unsigned int phyId, unsigned int rdevIndex,
     struct RsQpNormWithAttrs *qpNorm, struct RsQpRespWithAttrs *qpResp);
 RS_ATTRI_VISI_DEF int RsQpDestroy(unsigned int phyId, unsigned int rdevIndex, unsigned int qpn);
-RS_ATTRI_VISI_DEF int RsQpDestroyWithoutCQ(unsigned int phyId, unsigned int rdevIndex, unsigned int qpn);
 RS_ATTRI_VISI_DEF int RsTypicalQpModify(unsigned int phyId, unsigned int rdevIndex,
-    struct TypicalQp localQpInfo, struct TypicalQp remoteQpInfo, struct TypicalQpAttr *qpAttr);
-RS_ATTRI_VISI_DEF int RsTypicalCqCreate(unsigned int phyId, unsigned int rdevIndex, unsigned int cqDepth,
-    unsigned int *cqn);
-RS_ATTRI_VISI_DEF int RsTypicalCqDestroy(unsigned int phyId, unsigned int rdevIndex, unsigned int cqn);
+    struct TypicalQp localQpInfo, struct TypicalQp remoteQpInfo, unsigned int *udpSport);
 RS_ATTRI_VISI_DEF int RsQpBatchModify(unsigned int phyId, unsigned int rdevIndex,
     int status, int qpn[], int qpnNum);
 RS_ATTRI_VISI_DEF int RsSetQpLbValue(unsigned int phyId, unsigned int rdevIndex, unsigned int qpn, int lbValue);
@@ -285,7 +281,6 @@ enum RsSocketStatus {
 RS_ATTRI_VISI_DEF int RsGetSockets(uint32_t role, struct SocketFdData conn[], uint32_t num);
 RS_ATTRI_VISI_DEF int RsGetSslEnable(uint32_t *sslEnable);
 RS_ATTRI_VISI_DEF int RsSocketSend(int fd, const void *data, uint64_t size);
-RS_ATTRI_VISI_DEF int RsHdcSocketSend(int fd, const void *data, uint64_t size);
 RS_ATTRI_VISI_DEF int RsPeerSocketSend(uint32_t sslEnable, int fd, const void *data, uint64_t size);
 RS_ATTRI_VISI_DEF int RsSocketRecv(int fd, void *data, uint64_t size);
 RS_ATTRI_VISI_DEF int RsPeerSocketRecv(uint32_t sslEnable, int fd, void *data, uint64_t size);
@@ -322,13 +317,6 @@ RS_ATTRI_VISI_DEF int RsGetLiteRdevCap(
     unsigned int phyId, unsigned int rdevIndex, struct LiteRdevCapResp *resp);
 RS_ATTRI_VISI_DEF int RsGetLiteQpCqAttr(
     unsigned int phyId, unsigned int rdevIndex, unsigned int qpn, struct LiteQpCqAttrResp *resp);
-RS_ATTRI_VISI_DEF int RsGetLiteQpAttr(
-    unsigned int phyId, unsigned int rdevIndex, unsigned int qpn, struct LiteQpAttrResp *resp);
-RS_ATTRI_VISI_DEF int RsGetLiteCqAttr(unsigned int phyId, unsigned int rdevIndex, unsigned int cqn,
-    struct rdma_lite_device_cq_attr *deviceCqAttr);
-RS_ATTRI_VISI_DEF int RsQpCreateWithCQWithAttrs(unsigned int phyId, unsigned int rdevIndex,
-    unsigned int sendCqn, unsigned int recvCqn,
-    struct RsQpNormWithAttrs *qpNorm, struct RsQpRespWithAttrs *qpResp);
 RS_ATTRI_VISI_DEF int RsGetLiteConnectedInfo(
     unsigned int phyId, unsigned int rdevIndex, unsigned int qpn, struct LiteConnectedInfoResp *resp);
 RS_ATTRI_VISI_DEF int RsGetLiteMemAttr(

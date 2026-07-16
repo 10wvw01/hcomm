@@ -11,10 +11,8 @@
 #define HCCLV2_RDMA_HANDLE_MANAGER_H
 
 #include <mutex>
-#include <atomic>
 #include <vector>
 #include <unordered_map>
-#include <unordered_set>
 #include "port.h"
 #include "orion_adapter_hccp.h"
 #include "ip_address.h"
@@ -28,11 +26,6 @@ struct LinkProtoTypelHash {
     {
         return static_cast<size_t>(t);
     }
-};
-
-struct HandleInfo {
-    RdmaHandle handle;
-    u32 protoIndex;
 };
 
 class RdmaHandleManager {
@@ -54,21 +47,16 @@ public:
     RdmaHandleManager(const RdmaHandleManager &rdmaHandleManager) = delete;
     RdmaHandleManager &operator=(const RdmaHandleManager &rdmaHandleManager) = delete;
     void DestroyAll();
-    void DeInit(u32 devPhyId);
-    bool IsHandleValid(RdmaHandle handle);
 
     HcclResult GetEidByIpv4Addr(const IpAddress& addr, IpAddress& eidAddr);
     void UboeIpv4ToEid(const IpAddress& ipV4Address, IpAddress& eidAddress, u32 devPhyId);
 private:
     std::mutex managerMutex;
-    std::atomic<bool> destroyed{false};
 
     // key: devicePhyId, ConnectProtoType, portAddr, 目前仅限于device侧
     std::vector<std::vector<std::unordered_map<IpAddress, RdmaHandle>>> rdmaHandleMap;
 
     std::unordered_map<RdmaHandle, std::unordered_map<HrtUbJfcMode, JfcHandle, EnumClassHash>> jfcHandleMap;
-
-    std::unordered_map<JfcHandle, CqCreateInfo> cqInfoMap;
 
     std::unordered_map<RdmaHandle, std::pair<uint32_t, uint32_t>> DieAndFuncIdMap;
 
@@ -80,21 +68,10 @@ private:
 
     std::unordered_map<IpAddress, IpAddress> uboeIpv4EidMap;
 
-    std::unordered_set<RdmaHandle> activeHandles_;
-
     RdmaHandleManager();
-
-    bool FindCachedJfcHandle(RdmaHandle rdmaHandle, HrtUbJfcMode jfcMode, JfcHandle &handle, CqCreateInfo &cqInfo);
 
     RdmaHandle Create(u32 devPhyId, const PortData &localPort);
     RdmaHandle Create(u32 devPhyId, const LinkProtoType &localProtocolType, const IpAddress &localIp, PortDeploymentType type);
-
-    void CollectHandlesToCleanup(u32 devPhyId, std::vector<HandleInfo> &handlesToCleanup);
-    void CleanupJfcHandles(RdmaHandle handle);
-    void CleanupRdmaHandleEntry(RdmaHandle handle);
-    void CleanupUbHandleEntry(RdmaHandle handle);
-    void CleanupAuxiliaryMaps(RdmaHandle handle);
-    void CleanupSingleHandle(const HandleInfo &info);
 };
 
 } // namespace Hccl

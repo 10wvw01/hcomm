@@ -9,6 +9,7 @@
  */
 
 #include "ccu_ctx.h"
+#include "ccu_rep.h"
 #include "ccu_context_resource.h"
 #include "ccu_assist.h"
 #include "ccu_microcode.h"
@@ -16,6 +17,7 @@
 #include "exception_util.h"
 #include "ccu_api_exception.h"
 #include "ccu_device_manager.h"
+#include "env_config.h"
 #include "ccu_rep_type.h"
 
 namespace Hccl {
@@ -110,8 +112,7 @@ void CcuContext::AllocGoResource(uint32_t parallelDim, uint32_t msPerLoop)
         moRes.ccuBuffer = CreateBlockCcuBuffer(moConfig.loopCount * moConfig.msInterleave);
     }
 
-    constexpr size_t minMaskSignalCount = 2;
-    if (moRes.maskSignal.size() < minMaskSignalCount) {
+    if (moRes.maskSignal.size() < 2) {
         THROW<CcuApiException>("MaskSignal is not enough, maskSignal = %lu", moRes.maskSignal.size());
     }
 }

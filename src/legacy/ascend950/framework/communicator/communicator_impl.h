@@ -51,7 +51,6 @@
 #include "error_message_v2.h"
 #include "hccp.h"
 #include "aicpu/launch_device.h"
-#include "communicator_dpu_types.h"
 
 namespace Hccl {
 
@@ -118,8 +117,6 @@ public:
     shared_ptr<RankGraph> GetRankGraph() const;
 
     bool GetOpAiCpuTSFeatureFlag() const;
-
-    bool GetOpAivFeatureFlag() const;
 
     bool GetOpCcuFeatureFlag() const;
 
@@ -235,8 +232,8 @@ public:
     HcclResult GetLocalCclBuffer(void **addr, uint64_t *size);
     HcclResult GetDevMemWorkSpace(const std::string &memTag, uint64_t *size, void **addr, bool *newCreated);
     HcclResult CreateWorkspaceBuf(const char *memTag, uint64_t *size, bool *newCreated);
-    HcclResult AllocAndRegKFCWorkSpace(uint64_t size, const std::string &memTag);
-    HcclResult GetKFCWorkSpaceVA(const std::string &memTag, const uint64_t *size, void **addr, bool *newCreated);
+    HcclResult AllocAndRegKFCWorkSpace(uint64_t size);
+    HcclResult GetKFCWorkSpaceVA(const std::string &memTag, uint64_t *size, void **addr, bool *newCreated);
     HcclResult DestroyKFCWorkSpaceVA();
 
     bool IsWorldGroup() const;
@@ -307,8 +304,6 @@ public:
 
     bool IsOpUsingCcuMs() const; // 算子粒度
     bool IsOpUsingCcuSched() const; // 算子粒度
-    bool IsOpUsingAiv() const;  // 算子粒度
-    bool IsOpUsingAivOnly() const;   // 算子粒度
     bool IsCommUsingCcuMs() const; // 通信域粒度
     bool IsCommUsingCcuSched() const; // 通信域粒度
     void RegisterAcceStateCallBack(std::function<HcclResult(const std::string &commId, bool isUsingCcuMs, bool isUsingCcuSched)> inCallback);
@@ -391,18 +386,17 @@ public:
     static std::string GetTopoFilePath();
     std::vector<LinkData> GetFullMeshLinks() const;
     ErrorMessageReport GetAicpuTaskException();
-    u32 GetRankInParentComm() const;
+    u32 GetRankInParentComm();
     aclrtFuncHandle GetAicpuKernelFuncHandle(const char *kernelName) const;
-    bool IsCommWithPCIEProtocol() const;   // 判断通信域内是否有rank之间存在PCIE链路
+    bool IsCommWithPCIEProtocol();   // 判断通信域内是否有rank之间存在PCIE链路
     HcclResult Mc2AiCpuStreamAllocAndGetV2(rtStream_t *aiCpuStream);
     HcclResult SaveDpuStreamId();
-    uint32_t GetDpuStreamId() const {
+    uint32_t GetDpuStreamId() {
         return dpuStreamId;
     }
      
     HcclResult GetRankIpPortMap(RankIpPortMapPtr& rankIpPortMap);
     HcclResult SetRankIpPortMap(const RankIpPortMapPtr& rankIpPortMap);
-    HcclResult DeinitDpuKernel();
 
 private:
     std::string                                id;
@@ -489,10 +483,11 @@ private:
     std::shared_ptr<DevBuffer> barrierOutMemory;
     std::unordered_map<std::string, std::shared_ptr<DevBuffer>> tagWorkspaceMap_;
     bool isFirstBarrier = true;
-    DpuKernelLaunchParam hostArgs;
-    std::unordered_map<std::string, DpuShmem> tagDpuShmemArgsMap_ = {{"DPUTAG", DpuShmem{}},
-                                                                    {"DPUTASKEXCEPTION", DpuShmem{}}};
-    void* hostShareBuf{nullptr}; // 在dpu线程中，从DPUTAG共享内存拷出算法信息的存放地址，作为入参给算法注册的回调
+    // Dpu Kernel Launch 申请的共享内存
+    void* hostShareBuf{nullptr};
+    void* va_{nullptr};
+    void* accessVA_{nullptr};
+    int64_t connectType_{0};
     std::unordered_map<std::string, std::shared_ptr<DevBuffer>> tagWorkspaceVAMap_;
     aclrtStream dpuStream;
     aclrtContext dpuContext;
@@ -531,7 +526,7 @@ private:
     void InitRankGraph(const RankTableInfo &ranktable);
     void CheckRankGraph() const;
     void CheckRankGraphAddrs() const;
-    HcclResult CheckCommStatus() const;
+    HcclResult CheckCommStatus();
     void InitDataBufferManager();
     void InitNotifyManager();
     void InitStreamManager();
@@ -569,18 +564,16 @@ private:
     HcclResult DestroyDpuKernelResource();
     HcclResult WaitDpuKernelThreadTerminate();
     HcclResult InitAndLaunchDpuKernel();
-    HcclResult InitAndLaunchAicpuKernel(); // 保存dpu taskexception共享内存到aicpu全局map中
-    HcclResult DestroyDpuTaskexpShmemInDevice();
 
     HcclResult Init(const CommParams &commParams, std::unique_ptr<RankGraph> &inputRankGraph, DevId inputDevLogicId);
     HcclResult Init(const CommParams &commParams, std::unique_ptr<RankGraph> &inputRankGraph,
                     HcclCommConfig &subConfig, DevId inputDevLogicId);
-    HcclResult InitCommResource(const CommParams &commParams);
+    void       InitCommResource(const CommParams &commParams);
 
     void WaitReady() const;
 
     void InitMirrorTaskManager();
-    HcclResult InitProfilingReporter();
+    void InitProfilingReporter();
     void UpdateProfStat();
     void InitTaskExceptionHandler() const;
 
@@ -604,7 +597,7 @@ private:
     HcclResult ReLoadOpbasedOp();
     HcclResult ReLoadOffloadOp();
 
-    void TryInitCcuFeature() const; // 根据通信域加速模式和rank信息，选择打开ccu功能，依赖hdc通道
+    void TryInitCcuFeature(); // 根据通信域加速模式和rank信息，选择打开ccu功能，依赖hdc通道
 
     template<typename BufferType>
     static std::shared_ptr<BufferType> BarrierAllocBuffer(std::size_t size);

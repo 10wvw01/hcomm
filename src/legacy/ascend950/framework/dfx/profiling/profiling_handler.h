@@ -9,7 +9,7 @@
  */
 #ifndef HCCL_PROFILING_HANDLER_H
 #define HCCL_PROFILING_HANDLER_H
-#include <unordered_map>
+#include <map>
 #include <queue>
 #include <mutex>
 #include "hccl/hccl_types.h"
@@ -17,7 +17,6 @@
 #include "rt_external.h"
 #include "profiling_common.h"
 #include "stream_manager.h"
-#include "task_param.h"
 
 namespace Hccl {
 MAKE_ENUM(kernelType, AICPU_KERNEL = 0, CCU_KERNEL);
@@ -64,8 +63,8 @@ struct MsprofCcuGroupInfo {
     uint8_t outputDataType;  // 与HcclDataType类型保持一致
     uint64_t dataSize;  // 输入数据大小
 
-    uint16_t channelId[CCU_MAX_CHANNEL_NUM];  // LoopGroup所包含的搬运指令使用的ChannelId
-    uint32_t remoteRankId[CCU_MAX_CHANNEL_NUM];  // LoopGroup所包含的搬运指令的对端
+    uint16_t channelId[16];  // LoopGroup所包含的搬运指令使用的ChannelId
+    uint32_t remoteRankId[16];  // LoopGroup所包含的搬运指令的对端
 };
 
 struct MsprofCcuWaitSignalInfo {
@@ -84,8 +83,8 @@ struct MsprofCcuWaitSignalInfo {
 
     uint32_t ckeId;
     uint32_t mask;
-    uint16_t channelId[CCU_MAX_CHANNEL_NUM];  // LoopGroup所包含的搬运指令使用的ChannelId
-    uint32_t remoteRankId[CCU_MAX_CHANNEL_NUM];  // LoopGroup所包含的搬运指令的对端
+    uint16_t channelId[16];  // LoopGroup所包含的搬运指令使用的ChannelId
+    uint32_t remoteRankId[16];  // LoopGroup所包含的搬运指令的对端
 };
 
 struct HCCLReportData {
@@ -143,24 +142,19 @@ public:
                                  bool ignoreLevel = false); 
 
     void ReportHcclTaskDetails(const TaskInfo &taskInfo, bool cachedReq);
-    void ReportHcclTaskDetailsBatch(const std::vector<TaskInfo*> &taskInfos, bool cachedReq);
 
     bool GetHostApiState() const;
     bool GetHcclNodeState() const;
     bool GetHcclL0State() const;
     bool GetHcclL1State() const;
-    inline void SetIsOpbase(bool val) { isOpbase_ = val; }
-    inline bool GetIsOpbase() const { return isOpbase_; }
-    int32_t CommandHandle(uint32_t rtType, void *data, uint32_t len) const;
-    HcclResult Init();
-    void ReportHcclMC2CommInfo(const Stream &kfcStream, const Stream &stream, const std::vector<Stream *> &aicpuStreams,
+    int32_t CommandHandle(uint32_t rtType, void *data, uint32_t len) const; 
+    void Init();
+    void ReportHcclMC2CommInfo(const Stream &kfcStream, Stream &stream, const std::vector<Stream *> &aicpuStreams,
                                 const std::string &id, RankId myRank, u32 rankSize, RankId rankInParentComm);
     void ReportHcclMC2CommInfo(const u32 kfcStreamId, const std::vector<u32> &aicpuStreamsId, const std::string &id,
                                  RankId myRank, u32 rankSize, RankId rankInParentComm);
     void ReportNodeApi(uint64_t beginTime, uint64_t endTime, uint64_t cmdItemId, uint32_t threadId, bool cachedReq);
     void ReportNodeBasicInfo(uint64_t timeStamp, uint64_t cmdItemId, uint32_t threadId, bool cachedReq);
-    uint64_t GetProfHashId(const char *name, uint32_t len) const;
-    uint64_t GetCachedAlgTypeHashId() const { return cachedAlgTypeHashId_; }
 private:
     explicit ProfilingHandler();
 
@@ -168,7 +162,7 @@ private:
                             uint32_t threadId) const;
 
     void ReportHcclOpInfo(uint64_t timeStamp, const DfxOpInfo &opInfo, uint32_t threadId, bool cachedReq);
-    void ReportAdditionInfo(MsprofAdditionalInfo& reporterData) const;
+    void ReportAdditionInfo(uint32_t type, uint64_t timeStamp, void* data, uint32_t len) const;
 
     void StartSubscribe(uint64_t profconfig);
     void StartTaskApiSubscribe();
@@ -190,40 +184,20 @@ private:
     void ReportStoragedAdditionInfo();
 
     void GetHCCLReportData(const TaskInfo &taskInfo, HCCLReportData &hcclReportData) const;
-    void FillProfCommonInfo(const TaskInfo &taskInfo, MsprofAdditionalInfo &reporterData) const;
-    void FillProfTaskSpecificInfo(const TaskInfo &taskInfo, MsprofHcclInfo *profInfo) const;
-    void FillDpuProfInfo(const TaskInfo &taskInfo, MsprofAdditionalInfo &reporterData) const;
-    void FillDpuTaskParaDetails(const TaskInfo &taskInfo, MsprofDpuHcclTrack *dpuProfInfo) const;
-    void ConvertHcclInfoToDpuTrack(MsprofAdditionalInfo &reporterData) const;
-    void FillTaskAdditionInfo(const TaskInfo &taskInfo, MsprofAdditionalInfo &reporterData) const;
-    uint32_t GetTaskTypeValue(TaskParamType taskType) const;
-    void CallAdditionInfo(MsprofAdditionalInfo &reporterData) const;
+    void GetProfCommonInfo(const TaskInfo &taskInfo, HCCLReportData &hcclReportData) const;
+    void GetProfTaskSpecificInfo(const TaskInfo &taskInfo, HCCLReportData &hcclReportData) const;
+    void GetDpuProfInfo(const TaskInfo &taskInfo, HCCLReportData &hcclReportData) const;
+    void CallAdditionInfo(HCCLReportData &hcclReportData, void *data, u32 len, ProfTaskType taskType) const;
 
     void ReportCcuInfo(const TaskInfo &taskInfo) const;
     void GetCcuTaskInfo(const TaskInfo &taskInfo, const CcuProfilingInfo &info) const;
     void GetCcuWaitSignalInfo(const TaskInfo &taskInfo, const CcuProfilingInfo &info) const;
     void GetCcuGroupInfo(const TaskInfo &taskInfo, const CcuProfilingInfo &info) const;
 
-    void DumpHCCLReportData(const TaskInfo &taskInfo, const MsprofAdditionalInfo &reporterData) const;
+    void DumpHCCLReportData(const TaskInfo &taskInfo, const HCCLReportData &hcclReportData) const;
     void DumpCcuGroupInfo(const MsprofCcuGroupInfo& ccuGroupInfo) const;
+    uint64_t GetProfHashId(const char *name, uint32_t len) const;
     void ReportMc2AdditionInfo(uint64_t timeStamp, const void* data, int len);
-    void SetCachedCclTag();
-    void InitLog() const;
-    void ReportHcclMC2CommInfoLog(const Stream &kfcStream, const Stream &stream,
-                                   const std::vector<Stream *> &aicpuStreams, const std::string &id,
-                                   RankId myRank, u32 rankSize, RankId rankInParentComm) const;
-    void ReportHcclMC2CommInfoLog(const u32 kfcStreamId, const std::vector<u32> &aicpuStreamsId,
-                                   const std::string &id, RankId myRank, u32 rankSize,
-                                   RankId rankInParentComm) const;
-    void ReportCcuInfoLog(const TaskInfo &taskInfo) const;
-    void LogCcuTaskInfo(const CcuProfilingInfo &info, const TaskInfo &taskInfo,
-                        uint64_t itemId, uint64_t groupName, u32 rankId, u32 ranksize) const;
-    void LogCcuWaitSignalInfo(const CcuProfilingInfo &info, const TaskInfo &taskInfo,
-                              uint64_t itemId, uint64_t groupName, u32 rankId, u32 ranksize) const;
-    void LogCcuGroupInfo(const CcuProfilingInfo &info, const TaskInfo &taskInfo,
-                         uint64_t itemId, uint64_t groupName, u32 rankId, u32 ranksize) const;
-    void ReportHcclTaskDetailsBatchLog(const std::vector<TaskInfo*> &taskInfos) const;
-    void ReportStoragedAdditionInfoLog() const;
 
 private:
     static ProfilingHandler instance_;
@@ -232,16 +206,13 @@ private:
     bool                    enableHcclNode_{false};
     bool                    enableHcclL0_{false};
     bool                    enableHcclL1_{false};
-    bool                    isOpbase_{false};
 
     std::vector<TaskInfo>           cacheTaskInfos_{};
     std::queue<MsprofApi>           cachedTaskApiInfo_{};
     std::queue<MsprofCompactInfo>   cacheHcclOpInfo_{};
     std::queue<MsprofAdditionalInfo>  cacheHcclAdditionInfo_{};
-    std::unordered_map<std::string, uint64_t> str2HashId_{};
-    uint64_t cachedAlgTypeHashId_{0};
-    std::map<uint32_t, uint64_t> cachedNewCclTag_{};
-    mutable std::mutex cacheTaskInfosMutex_;
+    std::map<std::string, uint64_t> str2HashId_{};
+    std::mutex cacheTaskInfosMutex_;
     std::mutex cachedTaskApiInfoMutex_;
     std::mutex cacheHcclOpInfoMutex_;
     std::mutex cacheHcclAdditionInfoMutex_;

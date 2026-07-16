@@ -7,7 +7,7 @@
 ```c
 extern "C" __global__ __aicore__ void <aiv_kernel_func_name>(void *param)
 {
-    // Kernel实现
+    // Kernel 实现
 }
 ```
 

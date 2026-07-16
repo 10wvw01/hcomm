@@ -12,8 +12,6 @@ add_executable(orion_alg_aiv_1d_testcase ${test_case_list})
 #头文件搜索路径
 target_include_directories(orion_alg_aiv_1d_testcase PRIVATE
     ${include_list}
-    ${HCOMM_DIR}/src/legacy/ascend910/common
-    ${HCOMM_DIR}/src/legacy/ascend910/common/error_manager
 )
  
 target_compile_definitions(orion_alg_aiv_1d_testcase PRIVATE
@@ -36,7 +34,7 @@ add_dependencies(orion_alg_aiv_1d_testcase
 )
  
 target_link_libraries(orion_alg_aiv_1d_testcase PRIVATE
-    $<BUILD_INTERFACE:intf_llt_pub>
+    $<BUILD_INTERFACE:intf_pub>
     hccl_alg_analyzer_legacy
     hccl_orion_alg_test
     hccl_alg_adaption_v2

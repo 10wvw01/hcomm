@@ -225,7 +225,6 @@ int RaHdcGetTlsEnable(unsigned int phyId, bool *tlsEnable);
 int RaHdcDeinit(struct RaInitConfig *cfg);
 int RaHdcGetInterfaceVersion(unsigned int phyId, unsigned int interfaceOpcode, unsigned int *interfaceVersion);
 void RaHdcGetAllOpcodeVersion(unsigned int phyId);
-bool RaHdcHasCapability(unsigned int phyId, unsigned int capability);
 int RaHdcGetCqeErrInfo(unsigned int phyId, struct CqeErrInfo *info);
 int RaHdcProcessMsg(unsigned int opcode, unsigned int phyId, char *data, unsigned int dataSize);
 int RaHdcInitSession(int peerNode, int peerDevid, unsigned int phyId, int hdcType, HDC_SESSION *session);
@@ -233,7 +232,8 @@ void RaHdcDeinitSession(HDC_SESSION *session);
 int RaHdcSetSessionReference(HDC_SESSION *session);
 void MsgHeadBuildUp(struct MsgHead *pSendRcvHead, unsigned int opcode, unsigned int reqId,
     unsigned int msgDataLen, pid_t hostTgid);
-int HdcAsyncSendPkt(struct HdcAsyncInfo *asyncInfo, unsigned int phyId, void *sendBuf, unsigned int sendLen);
+int HdcAsyncSendPkt(struct HdcAsyncInfo *asyncInfo, unsigned int phyId, void *sendBuf, unsigned int sendLen,
+    struct RaRequestHandle *reqHandle);
 int HdcAsyncRecvPkt(struct HdcAsyncInfo *asyncInfo, unsigned int phyId, void *recvBuf, unsigned int *recvLen);
 int RaHdcSaveSnapshot(unsigned int phyId, enum SaveSnapshotAction action);
 int RaHdcRestoreSnapshot(unsigned int phyId);

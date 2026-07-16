@@ -19,8 +19,6 @@ set(hccl_utest_device_src_list
     ut_hccl_aicpu_utils.cc
     ut_ranktable_concise_device.cc
     ut_launch_aicpu.cc
-    ut_hccl_aicpu_interface.cc
-    ut_topoinfo_detect_device.cc
 
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/common/stream/stream_utils_aicpu.cc
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/common/debug/profiling/plugin_runner_device.cc
@@ -33,30 +31,22 @@ set(hccl_utest_device_src_list
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/algorithm/impl/hccl_aiv_device.cc
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/algorithm/impl/hccl_alg_device.cc
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/common/src/topo/topo_device/topoinfo_ranktableConcise_device.cc
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/common/src/topo/topo_device/topoinfo_detect_device.cc
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/algorithm/impl/coll_executor/coll_all_to_all/coll_all_to_all_executor_aicpu.cc
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/comm_engine_res/threads/device/aicpu_thread_kernel.cc
+    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/communicator/impl/independent_op/resource/device/engine_aicpu_interface.cc
     ${HCCL_CODE_ROOT}/src/base_comm/resources/comm_engine_res/threads/device/aicpu_thread_process.cc
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/device/framework/aicpu_one_side_service.cc
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/device/hccl_aicpu_interface.cc
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/common/launch_aicpu/launch_aicpu.cc
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/platform/common/adapter/adapter_rts.cc
 )
 
 add_executable(hccl_utest_device ${hccl_utest_device_src_list})
 
+# 头文件搜索路径
 target_include_directories(hccl_utest_device PRIVATE
     ${UT_COMMON_INCLUDE_LIST}
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/communicator/impl/independent_op/resource/device/
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/communicator/impl/independent_op/resource/engine/
     ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/communicator/impl/independent_op/device/
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/common/
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/communicator
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/communicator/device/
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_engine_reses/notify/
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_engine_reses/
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_mems/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/comm_engine_res/launch/
+    ${HCCL_CODE_ROOT}/src/coll_communicator/communicator/device/
     ${HCCL_CODE_ROOT}/src/base_comm/resources/comm_engine_res/threads/device/
     ${HCCL_CODE_ROOT}/src/base_comm/resources/comm_engine_res/threads/
 )
@@ -69,7 +59,7 @@ target_compile_definitions(hccl_utest_device PRIVATE
     OPEN_HCCL_TEST
     OPEN_BUILD_PROJECT
 )
-target_compile_options(hccl_utest_device PRIVATE
+target_compile_options(hccl_utest_device   PRIVATE
     -U_FORTIFY_SOURCE
     -fno-var-tracking-assignments
     -Os
@@ -78,7 +68,7 @@ target_compile_options(hccl_utest_device PRIVATE
 )
 
 target_link_libraries(hccl_utest_device PRIVATE
-    $<BUILD_INTERFACE:intf_llt_pub>
+    $<BUILD_INTERFACE:intf_pub>
     $<BUILD_INTERFACE:rdma_core_headers>
     $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address>
     -pthread
@@ -91,59 +81,5 @@ target_link_libraries(hccl_utest_device PRIVATE
 )
 add_dependencies(hccl_utest_device hccl_llt)
 
-set(hccl_utest_launch_aicpu_fw_src_list
-    main.cc
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/common/launch_aicpu/launch_aicpu.cc
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/platform/common/adapter/adapter_rts.cc
-    ut_launch_aicpu.cc
-)
-add_executable(hccl_utest_launch_aicpu_fw ${hccl_utest_launch_aicpu_fw_src_list})
-
-target_include_directories(hccl_utest_launch_aicpu_fw PRIVATE
-    ${UT_COMMON_INCLUDE_LIST}
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/communicator/impl/independent_op/resource/device/
-    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/communicator/impl/independent_op/device/
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/common/
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/communicator
-    ${HCCL_CODE_ROOT}/src/coll_communicator/communicator/device/
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_engine_reses/notify/
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_engine_reses/
-    ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_mems/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/comm_engine_res/launch/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/comm_engine_res/threads/device/
-    ${HCCL_CODE_ROOT}/src/base_comm/resources/comm_engine_res/threads/
-)
-target_compile_definitions(hccl_utest_launch_aicpu_fw PRIVATE
-    _GLIBCXX_USE_CXX11_ABI=0
-    HALF_T=float
-    google=ascend_private
-    CCL_KERNEL
-    CCL_LLT
-    OPEN_HCCL_TEST
-    OPEN_BUILD_PROJECT
-)
-target_compile_options(hccl_utest_launch_aicpu_fw PRIVATE
-    -U_FORTIFY_SOURCE
-    -fno-var-tracking-assignments
-    -Os
-    -O0 -g --coverage -fprofile-arcs -ftest-coverage -fno-access-control
-    $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address -fsanitize-recover=address,all -fno-omit-frame-pointer>
-)
-
-target_link_libraries(hccl_utest_launch_aicpu_fw PRIVATE
-    $<BUILD_INTERFACE:intf_llt_pub>
-    $<BUILD_INTERFACE:rdma_core_headers>
-    $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address>
-    -pthread
-    hccl_llt
-    -Wl,--whole-archive
-    -Wl,--no-whole-archi
-    -lgcov
-    -lrt
-    -ldl
-)
-add_dependencies(hccl_utest_launch_aicpu_fw hccl_llt)
-
 enable_testing()
 add_test(NAME hccl_utest_device COMMAND hccl_utest_device)
-add_test(NAME hccl_utest_launch_aicpu_fw COMMAND hccl_utest_launch_aicpu_fw)

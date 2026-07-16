@@ -9,12 +9,17 @@
  */
 
 #include "communicator_impl_lite.h"
+#include "aicpu_daemon_service.h"
 #include "aicpu_res_package_helper.h"
 #include "alg_topo_package_helper.h"
 #include "sal.h"
 #include "suspending_exception.h"
 #include "exception_util.h"
 #include "task_info.h"
+#ifdef CCL_KERNEL_AICPU
+#include "dlprof_function.h"
+#include "profiling_command_handle_lite.h"
+#endif
 namespace Hccl {
 
 constexpr int KERNEL_SUCCESS_CODE = 0;
@@ -22,23 +27,11 @@ constexpr int KERNEL_ERROR_CODE   = 1;
 constexpr int ALLTOALLV_DATA_INDEX_2 = 2; // sdispls在sendRecvInfos数组中的偏移
 constexpr int ALLTOALLV_DATA_INDEX_3 = 3; // rdispls在sendRecvInfos数组中的偏移
 
-HcclResult CommunicatorImplLite::InitProfilingReporterLite()
-{
-    CHK_RET(Hccl::ProfilingHandlerLite::GetInstance().Init());
-    CHK_RET(profilingReporterLite->Init());
-    return HCCL_SUCCESS;
-}
-
 int CommunicatorImplLite::LoadWithOpBasedMode(HcclKernelParamLite *kernelParam)
 {
     try {
         // 设定devType，初始化能力，算法及其他模块通过Get获取能力
         DevCapability::GetInstance().Init(kernelParam->comm.devType);
-        HcclResult ret = InitProfilingReporterLite();
-        if (ret != HCCL_SUCCESS) {
-            HCCL_ERROR("InitProfilingReporterLite failed, ret[%d]", ret);
-            return KERNEL_ERROR_CODE;
-        }
         UnfoldOp(kernelParam);
     } catch (HcclException &e) {
         HCCL_ERROR("Hccl exception %s was caught.", e.what());
@@ -283,7 +276,7 @@ void CommunicatorImplLite::UpdateHDCommnicate(HcclKernelParamLite *kernelParam)
     hdcHandler = make_unique<AicpuHdcHandler>(*kfcControlTransferH2D, *kfcStatusTransferD2H);
 }
 
-void CommunicatorImplLite::UpdateDynamicOpData(HcclKernelParamLite *kernelParam) const
+void CommunicatorImplLite::UpdateDynamicOpData(HcclKernelParamLite *kernelParam)
 {
     HCCL_INFO("[CommunicatorImplLite][UpdateDynamicOpData] OpType[%s]", kernelParam->op.algOperator.opType.Describe().c_str());
     u8* dynamicDataPtr = reinterpret_cast<u8*>(kernelParam) + sizeof(struct HcclKernelParamLite);
@@ -467,7 +460,6 @@ void CommunicatorImplLite::InitCurrentOp(HcclKernelParamLite *kernelParam)
     HCCL_INFO("CommunicatorImplLite::InitCurrentOp end");
 }
 
-constexpr u32 TAILADDR_OFFSET_MULTIPLIER      = 2;
 void CommunicatorImplLite::SetDfxOpInfo(uint64_t beginTime)
 {
     u64 size = 4;
@@ -481,7 +473,7 @@ void CommunicatorImplLite::SetDfxOpInfo(uint64_t beginTime)
     dfxopInfo->commId_       = commId;
  	dfxopInfo->opIndex_      = opIndex_;
  	dfxopInfo->headOpCounterAddr_ = opCounterAddr + size;
- 	dfxopInfo->tailOpCounterAddr_ = opCounterAddr + size * TAILADDR_OFFSET_MULTIPLIER;
+ 	dfxopInfo->tailOpCounterAddr_ = opCounterAddr + size * 2;
     CHECK_NULLPTR(streamLiteMgr->GetMaster(), "[SetDfxOpInfo]master stream is nullptr!");
     mirrorTaskMgrLite->SetCurrDfxOpInfo(dfxopInfo);
 }

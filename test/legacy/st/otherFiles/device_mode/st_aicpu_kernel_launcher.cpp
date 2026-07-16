@@ -64,14 +64,14 @@ TEST(AicpuKernelLauncherTest, test_SetHcclKernelLaunchParam_offload)
     MOCKER(HrtNotifyCreateWithFlag).stubs().will(returnValue((void *)(fakeNotifyHandleAddr)));
     MOCKER(HrtGetNotifyID).stubs().will(returnValue(fakeNotifyId));
     MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(fakeDevPhyId)));
-    MOCKER(HrtIpcSetNotifyName).stubs().with(mockcpp::any(), outBoundP(fakeName, sizeof(fakeName)), mockcpp::any());
+    MOCKER(HrtIpcSetNotifyName).stubs().with(any(), outBoundP(fakeName, sizeof(fakeName)), any());
     MOCKER(HrtNotifyGetOffset).stubs().will(returnValue(fakeOffset));
     MOCKER(HrtGetDeviceType).stubs().will(returnValue(DevType(DevType::DEV_TYPE_950)));
     std::pair<u32, u32> pair(0, 1);
-    MOCKER(HrtUbDevQueryToken).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(pair));
+    MOCKER(HrtUbDevQueryToken).stubs().with(any(), any()).will(returnValue(pair));
     void* temp = nullptr;
     MOCKER(HrtStreamCreateWithFlags).stubs().will(returnValue(temp));
-    MOCKER(HrtGetStreamId).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetStreamId).stubs().with(any()).will(returnValue(0));
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
     MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
     comm.InitNotifyManager();
@@ -91,6 +91,7 @@ TEST(AicpuKernelLauncherTest, test_SetHcclKernelLaunchParam_offload)
     comm.currentCollOperator = std::make_unique<CollOperator>();
     comm.currentCollOperator->opMode = OpMode::OPBASE;
     comm.currentCollOperator->opType = OpType::DEBUGCASE;
+    comm.currentCollOperator->debugCase = 0;
     comm.currentCollOperator->opTag = "test";
     comm.currentCollOperator->inputMem = DevBuffer::Create(0x100, 10);
     comm.currentCollOperator->outputMem = DevBuffer::Create(0x100, 10);
@@ -134,17 +135,17 @@ TEST(AicpuKernelLauncherTest, test_SetHcclKernelLaunchParam_opbase)
     MOCKER(HrtNotifyCreateWithFlag).stubs().will(returnValue((void *)(fakeNotifyHandleAddr)));
     MOCKER(HrtGetNotifyID).stubs().will(returnValue(fakeNotifyId));
     MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(fakeDevPhyId)));
-    MOCKER(HrtIpcSetNotifyName).stubs().with(mockcpp::any(), outBoundP(fakeName, sizeof(fakeName)), mockcpp::any());
+    MOCKER(HrtIpcSetNotifyName).stubs().with(any(), outBoundP(fakeName, sizeof(fakeName)), any());
     MOCKER(HrtNotifyGetOffset).stubs().will(returnValue(fakeOffset));
     MOCKER(HrtGetDeviceType).stubs().will(returnValue(DevType(DevType::DEV_TYPE_950)));
     std::pair<u32, u32> pair(0, 1);
-    MOCKER(HrtUbDevQueryToken).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(pair));
+    MOCKER(HrtUbDevQueryToken).stubs().with(any(), any()).will(returnValue(pair));
     void* temp = nullptr;
     MOCKER(HrtStreamCreateWithFlags).stubs().will(returnValue(temp));
-    MOCKER(HrtGetStreamId).stubs().with(mockcpp::any()).will(returnValue(0));
+    MOCKER(HrtGetStreamId).stubs().with(any()).will(returnValue(0));
     MOCKER(HrtGetDevice).stubs().will(returnValue(0));
     MOCKER(HrtGetDevicePhyIdByIndex).stubs().will(returnValue(static_cast<DevId>(1)));
-    MOCKER(HrtMemcpy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any());
+    MOCKER(HrtMemcpy).stubs().with(any(), any(), any(), any(), any());
 
     comm.InitNotifyManager();
     comm.InitSocketManager();
@@ -163,6 +164,7 @@ TEST(AicpuKernelLauncherTest, test_SetHcclKernelLaunchParam_opbase)
     comm.currentCollOperator = std::make_unique<CollOperator>();
     comm.currentCollOperator->opMode = OpMode::OPBASE;
     comm.currentCollOperator->opType = OpType::DEBUGCASE;
+    comm.currentCollOperator->debugCase = 0;
     comm.currentCollOperator->opTag = "test";
     comm.currentCollOperator->inputMem = DevBuffer::Create(0x100, 10);
     comm.currentCollOperator->outputMem = DevBuffer::Create(0x100, 10);

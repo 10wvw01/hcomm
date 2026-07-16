@@ -48,7 +48,7 @@ string IpcLocalNotify::Describe() const
     return StringFormat("IpcLocalNotify[notify=%s]", GetNotify()->Describe().c_str());
 }
 
-void IpcLocalNotify::Grant(u32 pid) const
+void IpcLocalNotify::Grant(u32 pid)
 {
     u32 myPid = HrtDeviceGetBareTgid();
     if (pid != myPid) {

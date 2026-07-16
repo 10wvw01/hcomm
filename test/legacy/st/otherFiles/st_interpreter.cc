@@ -181,7 +181,7 @@ CollOpParams GetCollOpParamsStub()
     collOpParams.staticAddr = true;
     collOpParams.staticShape = true;
     collOpParams.outputDataType = DataType::INT8;
-    
+    collOpParams.debugCase = 1;
     collOpParams.dstRank = 0;
     return collOpParams;
 }
@@ -192,7 +192,7 @@ TEST_F(InterpreterTest, St_Submit_When_input_Expect_NO_THROW)
     MOCKER(HrtGetDeviceType).stubs().will(returnValue(DevType(DevType::DEV_TYPE_950)));
     MOCKER(HrtGetDevice).defaults().will(returnValue(0));
     MOCKER(CcuDeviceManager::ReleaseCke).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
-    MOCKER_CPP(&CcuTransportGroup::CheckTransports).stubs().with(mockcpp::any()).will(returnValue(true));
+    MOCKER_CPP(&CcuTransportGroup::CheckTransports).stubs().with(any()).will(returnValue(true));
     MOCKER_CPP(&CcuTransportGroup::CheckTransportCntCke).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
     MOCKER_CPP(&CcuTransportGroup::Destroy).stubs();
     MOCKER_CPP(&CcuTransport::ReleaseTransRes).stubs();
@@ -200,7 +200,7 @@ TEST_F(InterpreterTest, St_Submit_When_input_Expect_NO_THROW)
     MOCKER(HrtMemcpy).stubs();
     MOCKER(&GetStreamCaptureInfo).stubs().will(returnValue(HCCL_SUCCESS));
     void *ptr = nullptr;
-    MOCKER(HrtStreamCreateWithFlags).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(ptr));
+    MOCKER(HrtStreamCreateWithFlags).stubs().with(any(), any()).will(returnValue(ptr));
     MOCKER(HrtGetStreamId).stubs().will(returnValue(0));
     
     auto insQueue = make_shared<InsQueue>();
@@ -228,6 +228,7 @@ TEST_F(InterpreterTest, St_Submit_When_input_Expect_NO_THROW)
     comm.currentCollOperator->opMode = OpMode::OPBASE;
     comm.currentCollOperator->opMode = OpMode::OPBASE;
     comm.currentCollOperator->opType = OpType::DEBUGCASE;
+    comm.currentCollOperator->debugCase = 0;
     comm.currentCollOperator->inputMem = DevBuffer::Create(0x100, 10);
     comm.currentCollOperator->outputMem = DevBuffer::Create(0x100, 10);
     comm.InitStreamManager();

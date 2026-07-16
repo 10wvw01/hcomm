@@ -18,6 +18,7 @@
 #include <adapter_error_manager_pub.h>
 
 #include "hccl/base.h"
+#include "hccl/hccl_res.h"
 #include "mc2_type.h"
 #include "param_check_v2.h"
 #include "orion_adapter_rts.h"
@@ -25,12 +26,14 @@
 #include "hccl_common_v2.h"
 #include "log.h"
 #include "sal.h"
+#include "diff_rank_updater.h"
 #include "communicator_callback.h"
 #include "root_handle_v2.h"
 #include "rank_info_detect.h"
+#include "stream.h"
 #include "env_config.h"
 #include "stream_utils.h"
-
+#include "socket_manager.h"
 
 #include "hostdpu/dpu_kernel_entrance.h"
 #include "hostdpu/flush_manager.h"
@@ -38,6 +41,8 @@
 using namespace std;
 using namespace Hccl;
 std::map<std::string, Hccl::HcclCommunicator *> g_hcclCommunicators[MAX_MODULE_DEVICE_NUM + 1];
+constexpr u32 HCCL_COMM_DEFAULT_BUFFERSIZE = 200;
+constexpr u32 MAX_CCU_MC2_SERVER_NUM       = 20;
 
 static OpType GetOpTypeV2(std::string opTypeName) {
     HCCL_INFO("GetOpTypeV2 start, opTypeName %s", opTypeName.c_str());
@@ -445,31 +450,17 @@ HcclResult HcclCommInitClusterInfoConfigV2(
     return HCCL_SUCCESS;
 }
 
-HcclResult HcclCheckTaskServiceExist(const std::string &commId, s32 deviceId)
-{
-    auto outerIt = g_taskServiceMap.find(commId);
-    if (outerIt == g_taskServiceMap.end()) {
-        HCCL_ERROR("[CheckTaskServiceExist] TaskService of CommId[%s] deviceId[%d],CommId  Not Found", commId.c_str(), deviceId);
-        return HCCL_E_NOT_FOUND;
-    }
-    auto innerIt = outerIt->second.find(deviceId);
-    if (innerIt == outerIt->second.end()) {
-        HCCL_ERROR("[CheckTaskServiceExist] TaskService of CommId[%s] deviceId[%d],deviceId Not Found", commId.c_str(), deviceId);
-        return HCCL_E_NOT_FOUND;
-    }
-    return HCCL_SUCCESS;
-}
-
 HcclResult HcclTaskRegisterV2(HcclComm comm, const char *msgTag, Callback cb)
 {
     HCCL_RUN_INFO("[HcclTaskRegisterV2] start to register task");
     CHK_PTR_NULL(comm);
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
     std::string commId = communicator->GetId();
-    s32 deviceId = communicator->GetDeviceLogicId();
-    CHK_RET(HcclCheckTaskServiceExist(commId, deviceId));
-
-    return g_taskServiceMap[commId][deviceId]->TaskRegister(msgTag, cb);
+    if (g_taskServiceMap.find(commId) == g_taskServiceMap.end()) {
+        HCCL_ERROR("[HcclTaskRegisterV2] TaskService of CommId[%s] Not Found, g_taskServiceMap size[%zu]", commId.c_str(), g_taskServiceMap.size());
+        return HCCL_E_NOT_FOUND;
+    }
+    return g_taskServiceMap[commId]->TaskRegister(msgTag, cb);
 }
 
 HcclResult HcclTaskRegisterProfV2(HcclComm comm, ProfCallbackTemplate profCallback)
@@ -478,9 +469,11 @@ HcclResult HcclTaskRegisterProfV2(HcclComm comm, ProfCallbackTemplate profCallba
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
     std::string commId = communicator->GetId();
     HCCL_INFO("[HcclTaskRegisterProfV2] commId[%s]", commId.c_str());
-    s32 deviceId = communicator->GetDeviceLogicId();
-    CHK_RET(HcclCheckTaskServiceExist(commId, deviceId));
-    return g_taskServiceMap[commId][deviceId]->TaskProfRegister(profCallback);
+    if (g_taskServiceMap.find(commId) == g_taskServiceMap.end()) {
+        HCCL_ERROR("[HcclTaskRegisterProfV2] TaskService of CommId[%s] Not Found, g_taskServiceMap size[%zu]", commId.c_str(), g_taskServiceMap.size());
+        return HCCL_E_NOT_FOUND;
+    }
+    return g_taskServiceMap[commId]->TaskProfRegister(profCallback);
 }
 
 HcclResult HcclGetDpuSteamIdV2(HcclComm comm, u32 &dpuStreamId) {
@@ -501,17 +494,11 @@ HcclResult HcclTaskUnRegisterV2(HcclComm comm, const char *msgTag)
     CHK_PTR_NULL(comm);
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
     std::string commId = communicator->GetId();
-    s32 deviceId = communicator->GetDeviceLogicId();
-    CHK_RET(HcclCheckTaskServiceExist(commId, deviceId));
-    return g_taskServiceMap[commId][deviceId]->TaskUnRegister(msgTag);
-}
-
-HcclResult HcclDeinitDpuKernel(HcclComm comm)
-{
-    HCCL_RUN_INFO("[HcclDeinitDpuKernel] start to deinit dpu kernel");
-    CHK_PTR_NULL(comm);
-    Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
-    return communicator->DeinitDpuKernel();
+    if (g_taskServiceMap.find(commId) == g_taskServiceMap.end()) {
+        HCCL_ERROR("[HcclTaskUnRegisterV2] TaskService of CommId[%s] Not Found, g_taskServiceMap size[%zu]", commId.c_str(), g_taskServiceMap.size());
+        return HCCL_E_NOT_FOUND;
+    }
+    return g_taskServiceMap[commId]->TaskUnRegister(msgTag);
 }
 
 HcclResult HcclGetRootInfoV2(HcclRootInfo *rootInfo)
@@ -683,6 +670,7 @@ HcclResult HcclCommDestroyV2(HcclComm comm)
     opbasedCommInfoV2.ccuStatus.RemoveCommId(commId);
     auto iter = opbasedCommInfoV2.hcclGroupMap.find(commId);
     if (iter != opbasedCommInfoV2.hcclGroupMap.end()) {
+        // 这里做的其实是兜底销毁，增加channel与engineCtx部分的销毁，解除依赖，搬家到hcomm中实现，同时优先级降低。
         opbasedCommInfoV2.hcclGroupMap.erase(commId); // 删除通信域实例，在communicatorImpl类的析构函数中有dpu与npu之间共享内存的销毁
         // 通信域销毁，更新ccu使用情况
         opbasedCommInfoV2.ccuStatus.RemoveCommId(commId);
@@ -1380,11 +1368,23 @@ HcclResult HcclAllocComResourceByTilingV2(HcclComm comm, void *stream, void *mc2
         communicator->GetTrace().Save(logInfo);
     }
 
+    HcclCommInfoV2 &opbasedCommInfoV2 = GetCommInfoV2();
+
     HcclResult ret = communicator->AllocCommResource(mc2Tiling, commContext);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_ERROR("[HcclAllocComResourceByTilingV2]AllocCommResource fail, errNo[%d], commIdentifier[%s]", ret,
         commIdentifier.c_str()), ret);
 
+    u32 totalServerNum = 0;
+    for (auto hcclGroupMap : opbasedCommInfoV2.hcclGroupMap) {
+        totalServerNum += hcclGroupMap.second.pComm->GetCcuMc2ServerNum(); // 获取通信域的CCU MC2 server数量
+    }
+
+    CHK_PRT_RET(totalServerNum > MAX_CCU_MC2_SERVER_NUM,
+        HCCL_ERROR("[%s] the number of operators is %u, "
+            "which exceeds the maximum operator specification of %u supported by CCU MC2, commIdentifier[%s].",
+            __func__, totalServerNum, MAX_CCU_MC2_SERVER_NUM, commIdentifier.c_str()), HCCL_E_NOT_SUPPORT);
+    
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
         HcclUs endut = TIME_NOW();
         /* 关键状态记录 */
@@ -2451,7 +2451,7 @@ HcclResult WaitAllCommReady(s32 deviceLogicId)
 
             // 超时判断
             if ((std::chrono::steady_clock::now() - startTime) >= timeout) {
-                HCCL_ERROR("[%s]WaitAllCommReady timeout, deviceLogicId[%d].", __func__, deviceLogicId);
+                HCCL_ERROR("[%s]WaitAllCommReady timeout, deviceLogicId[%u].", __func__, deviceLogicId);
                 return HCCL_E_TIMEOUT;
             }
         }

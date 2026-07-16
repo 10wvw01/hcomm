@@ -14,8 +14,12 @@
 #include <unordered_map>
 #include <sstream>
 #include <string>
+#include "sal.h"
 #include "json_parser.h"
 #include "invalid_params_exception.h"
+#include "types.h"
+#include "const_val.h"
+#include "dev_type.h"
 #include "exception_util.h"
 #include "adapter_error_manager_pub.h"
 
@@ -121,6 +125,7 @@ void RankTableInfo::Check()
     }
 }
 
+constexpr int HCCL_DECIMAL = 10;
 void RankTableInfo::Deserialize(const nlohmann::json &rankTableInfoJson, bool isCheck)
 {
     std::string msgVersion   = "error occurs when parser object of propName \"version\"";

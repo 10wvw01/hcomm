@@ -13,35 +13,33 @@
 ## 函数原型
 
 ```c
-HcommResult HcommEndpointCreate(const EndpointDesc *endpoint, EndpointHandle *endpointHandle)
+HcclResult HcommEndpointCreate(const EndpointDesc *endpoint, EndpointHandle *endpointHandle)
 ```
 
 ## 参数说明
 
-| 参数名 | 输入/输出 | 描述 |
+| 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | endpoint | 输入 | Endpoint初始化配置信息。<br>必填成员：protocol、commAddr、loc。<br>EndpointDesc类型的定义请参见[EndpointDesc](../../datatype_definition/EndpointDesc.md)。 |
 | endpointHandle | 输出 | 返回的Endpoint句柄。<br>EndpointHandle类型的定义请参见[EndpointHandle](../../datatype_definition/EndpointHandle.md)。 |
 
 ## 返回值
 
-HcommResult：接口返回0表示成功，其他失败。
+HcommResult：接口成功返回HCCL_SUCCESS，其他失败。
 
 ## 约束说明
 
  - 当Endpoint位于HOST侧时，支持的protocol为RoCE、UBC_TP、UBC_CTP。
- - 当Endpoint位于DEVICE侧时，支持的protocol为RoCE、UBC_TP、UBC_CTP、UB_MEM、PCIe、UBoE、HCCS、UBG。其中UBG仅Ascend 950PR/Ascend 950DT支持。
+ - 当Endpoint位于DEVICE侧时，支持的protocol为RoCE、UBC_TP、UBC_CTP、UB_MEM、PCIe、UBoE、HCCS。
 
 ## 调用示例
 
 ```c
-struct in_addr ipAddr;
-inet_pton(AF_INET, "192.168.1.100", &ipAddr);
 const EndpointDesc endpointDesc = {
     .protocol = COMM_PROTOCOL_UBC_TP,
     .commAddr = {
         .type = COMM_ADDR_TYPE_IP_V4,
-        .addr = ipAddr
+        .addr = {{192, 168, 1, 100}}
     },
     .loc = {
         .locType = ENDPOINT_LOC_TYPE_DEVICE,

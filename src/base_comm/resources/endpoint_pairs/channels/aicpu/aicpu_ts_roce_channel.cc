@@ -19,6 +19,7 @@
 #include <memory>
 #include <string>
 #include <securec.h>
+#include "hcomm_c_adpt.h"
 #include "log.h"
 #include "endpoint.h"
 #include "../../../endpoints/aicpu_ts_roce_endpoint.h"
@@ -26,6 +27,7 @@
 #include "adapter_rts_common.h"
 #include "channel_param.h"
 #include "dispatcher_ctx.h"
+#include "exception_handler.h"
 #include "adapter_hccp_common.h"
 #include "hccl_dispatcher_ctx.h"
 #include "hccl_network.h"
@@ -39,7 +41,6 @@ namespace {
 constexpr uint32_t kDefaultRocePort = 16666;
 constexpr uint8_t kHcommTrafficClassConfigNotSet = 0xff;
 constexpr uint8_t kHcommServiceLevelConfigNotSet = 0xff;
-constexpr uint32_t kAicpuTsRoceSqCqDepth = 2048U;
 
 HcclResult CommAddrToHcclIp(const CommAddr &ca, hccl::HcclIpAddress &out)
 {
@@ -113,16 +114,6 @@ HcclResult WaitClientSocketLinkEstablished(const std::shared_ptr<hccl::HcclSocke
 
 HcclResult AicpuTsRoceChannel::BuildSocketTagName(std::string &outTag) const
 {
-    if (channelDesc_.channelName != nullptr) {
-        outTag = std::string(channelDesc_.channelName);
-        if (outTag.size() + 1U > SOCK_CONN_TAG_SIZE) {
-            HCCL_ERROR("[AicpuTsRoceChannel] channelName too long (max %u bytes)",
-                static_cast<unsigned int>(SOCK_CONN_TAG_SIZE - 1U));
-            return HCCL_E_PARA;
-        }
-        return HCCL_SUCCESS;
-    }
-
     hccl::HcclIpAddress localIp{};
     hccl::HcclIpAddress remoteIp{};
     CHK_RET(CommAddrToHcclIp(localEp_.commAddr, localIp));
@@ -130,7 +121,10 @@ HcclResult AicpuTsRoceChannel::BuildSocketTagName(std::string &outTag) const
     const std::string clientStr(isLocalIpClient_ ? localIp.GetReadableIP() : remoteIp.GetReadableIP());
     const std::string serverStr(isLocalIpClient_ ? remoteIp.GetReadableIP() : localIp.GetReadableIP());
     const uint32_t port = channelDesc_.port != 0 ? channelDesc_.port : kDefaultRocePort;
-    outTag = clientStr + "_" + serverStr + ":" + std::to_string(port);
+    uint32_t socketTagIdx = 0;
+    CHK_SAFETY_FUNC_RET(memcpy_s(&socketTagIdx, sizeof(socketTagIdx),
+        channelDesc_.raws + sizeof(channelDesc_.raws) - sizeof(uint32_t), sizeof(uint32_t)));
+    outTag = clientStr + "_" + serverStr + ":" + std::to_string(port) + "_" + std::to_string(socketTagIdx);
     if (outTag.size() + 1U > SOCK_CONN_TAG_SIZE) {
         HCCL_ERROR("[AicpuTsRoceChannel] socketTag too long (max %u bytes)", static_cast<unsigned int>(SOCK_CONN_TAG_SIZE - 1U));
         return HCCL_E_PARA;
@@ -248,7 +242,6 @@ HcclResult AicpuTsRoceChannel::BuildServerDataSocket(AicpuTsRoceEndpoint *roceEp
     uint32_t port, const std::string &socketTag)
 {
     HCCL_INFO("[AicpuTsRoceChannel][server] BuildDataSocket listen and accept");
-    CHK_RET(roceEp->ServerSocketListen(port));
     SocketWlistInfo wlistEntry{};
     wlistEntry.connLimit = 1U;
     const auto bin = remoteIp.GetBinaryAddress();
@@ -302,12 +295,9 @@ HcclResult AicpuTsRoceChannel::ConfigureMachineParaForTransport()
     machinePara_.deviceType = devType;
     machinePara_.nicDeploy = NICDeployment::NIC_DEPLOYMENT_DEVICE;
     machinePara_.userMemEnable = false;
-    machinePara_.drainEnable = true;
     machinePara_.isIndOp = true;
     machinePara_.isAicpuModeEn = true;
     machinePara_.notifyNum = 0;
-    machinePara_.queueDepthAttr.sqDepth = kAicpuTsRoceSqCqDepth;
-    machinePara_.queueDepthAttr.sendCqDepth = kAicpuTsRoceSqCqDepth;
     machinePara_.sockets.clear();
     machinePara_.sockets.push_back(dataSocket_);
     if (channelDesc_.roceAttr.tc != kHcommTrafficClassConfigNotSet) {
@@ -323,25 +313,17 @@ HcclResult AicpuTsRoceChannel::ConfigureMachineParaForTransport()
     return HCCL_SUCCESS;
 }
 
-constexpr u32 TRANSPORT_PARA_DEFAULT_TIMEOUT = 120000;    // 默认超时时间
 void AicpuTsRoceChannel::ConfigureTransportParaForRoce()
 {
-    transportPara_.timeout = std::chrono::milliseconds(TRANSPORT_PARA_DEFAULT_TIMEOUT);
+    transportPara_.timeout = std::chrono::milliseconds(120000);
     transportPara_.nicDeploy = NICDeployment::NIC_DEPLOYMENT_DEVICE;
 }
 
 HcclResult AicpuTsRoceChannel::CreateAndInitTransport(HcclDispatcher dispatcher)
 {
-    if (machinePara_.drainEnable) {
-        notifyPool_.reset(new (std::nothrow) hccl::NotifyPool());
-        CHK_SMART_PTR_NULL(notifyPool_);
-        CHK_RET(notifyPool_->Init(localEp_.loc.device.devPhyId));
-        CHK_RET(notifyPool_->RegisterOp(machinePara_.tag));
-    }
-
     EXCEPTION_CATCH(
         transport_ = std::make_unique<hccl::Transport>(hccl::TransportType::TRANS_TYPE_IBV_EXP, transportPara_, dispatcher,
-            notifyPool_, machinePara_),
+            notifyPoolHolder_, machinePara_),
         return HCCL_E_PTR);
     CHK_SMART_PTR_NULL(transport_);
     HCCL_INFO("[AicpuTsRoceChannel][%s] Transport Init start", SocketRoleTag());
@@ -395,12 +377,12 @@ HcclResult AicpuTsRoceChannel::GetNotifyNum(uint32_t *notifyNum) const
 }
 
 // 单边通信暂未使用，接口先保留但返回不支持
-HcclResult AicpuTsRoceChannel::GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos)
+HcclResult AicpuTsRoceChannel::GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char **memTags)
 {
     (void)remoteMem;
-    (void)memInfos;
+    (void)memTags;
     (void)memNum;
-    HCCL_DEBUG("[AicpuTsRoceChannel][%s] GetRemoteMems not supported for AICPU TS RoCE channel", SocketRoleTag());
+    HCCL_DEBUG("[AicpuTsRoceChannel][%s] GetRemoteMem not supported for AICPU TS RoCE channel", SocketRoleTag());
     return HCCL_E_NOT_SUPPORT;
 }
 
@@ -410,6 +392,16 @@ ChannelStatus AicpuTsRoceChannel::GetStatus()
         return ChannelStatus::READY;
     }
     return ChannelStatus::INIT;
+}
+
+// 单边通信暂未使用，接口先保留但返回不支持
+HcclResult AicpuTsRoceChannel::GetUserRemoteMem(CommMem **remoteMem, char ***memTag, uint32_t *memNum)
+{
+    (void)remoteMem;
+    (void)memTag;
+    (void)memNum;
+    HCCL_DEBUG("[AicpuTsRoceChannel][%s] GetUserRemoteMem not supported for AICPU TS RoCE channel", SocketRoleTag());
+    return HCCL_E_NOT_SUPPORT;
 }
 
 // 单边通信暂未使用，接口先保留但返回不支持
@@ -441,9 +433,9 @@ HcclResult AicpuTsRoceChannel::ValidateSerializeParams(u32 qpNum, size_t localMe
     return HCCL_SUCCESS;
 }
 
-HcclResult AicpuTsRoceChannel::InitSerializeRoceChannelRes(HcommRoceChannelRes &res, size_t localMemCount,
+void AicpuTsRoceChannel::InitSerializeRoceChannelRes(HcommRoceChannelRes &res, size_t localMemCount,
     size_t remoteMemCount, void *localMem, void *remoteMem, const std::vector<HcclQpInfoV2> &aiQpInfos,
-    u32 qpNum) const
+    u32 qpNum) const noexcept
 {
     res = HcommRoceChannelRes{};
     res.localMemCount = static_cast<u32>(localMemCount);
@@ -453,8 +445,6 @@ HcclResult AicpuTsRoceChannel::InitSerializeRoceChannelRes(HcommRoceChannelRes &
     res.chipId = LLONG_MAX;
     std::copy_n(aiQpInfos.begin(), static_cast<std::ptrdiff_t>(qpNum), res.QpInfo);
     res.qpsPerConnection = qpNum - static_cast<u32>(qpNum > 1U);
-    CHK_RET(SerializeDrainNotifyInfo(res));
-    return HCCL_SUCCESS;
 }
 
 HcclResult AicpuTsRoceChannel::BuildSerializeChannelMem(AicpuTsRoceChannelMem &bundle,
@@ -488,13 +478,13 @@ HcclResult AicpuTsRoceChannel::BuildSerializeChannelMem(AicpuTsRoceChannelMem &b
     }
 
     HcommRoceChannelRes res{};
-    CHK_RET(InitSerializeRoceChannelRes(res,
+    InitSerializeRoceChannelRes(res,
         nL,
         nR,
         nL > 0U ? bundle.localAlloc.ptr() : nullptr,
         nR > 0U ? bundle.remoteAlloc.ptr() : nullptr,
         aiQpInfos,
-        qpNum));
+        qpNum);
 
     CHK_RET(hrtMemSyncCopy(bundle.resAlloc.ptr(),
         sizeof(res),
@@ -582,27 +572,5 @@ HcclResult AicpuTsRoceChannel::ChannelFence()
 {
     HCCL_INFO("[AicpuTsRoceChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
-}
-
-HcclResult AicpuTsRoceChannel::SerializeDrainNotifyInfo(HcommRoceChannelRes &res) const
-{
-    void *remoteAddr = nullptr;
-    uint32_t remoteKey = 0;
-    uint32_t notifySize = 0;
-    void *localAddr = nullptr;
-    uint32_t localKey = 0;
-    CHK_SMART_PTR_NULL(transport_);
-    CHK_RET(transport_->GetDrainRemSrcMem(remoteAddr, remoteKey, notifySize));
-    CHK_RET(transport_->GetDrainLocalDataNotify(localAddr, localKey, res.localDataSignal));
-
-    res.remoteNotifyAddr = remoteAddr;
-    res.remoteNotifyKey = remoteKey;
-    res.localDataNotifyAddr = localAddr;
-    res.localDataNotifyKey = localKey;
-    res.notifySize = notifySize;
-    HCCL_DEBUG("[%s] remoteNotifyAddr[%p], remoteNotifyKey[%u], localDataNotifyAddr[%p], localDataNotifyKey[%u]," \
-        "notifySize[%u].", __func__, res.remoteNotifyAddr, res.remoteNotifyKey, res.localDataNotifyAddr,
-        res.localDataNotifyKey, res.notifySize);
-    return HCCL_SUCCESS;
 }
 } // namespace hcomm

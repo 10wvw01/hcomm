@@ -22,6 +22,7 @@
 namespace Hccl {
 
 constexpr uint32_t MC2_RES_CTX_MAX       = 3;
+constexpr uint8_t  MC2_DEBUG_ONLY_AICPU  = 4;
 constexpr uint32_t CCU_PARAM_NUM_PER_DIE = 32;
 constexpr uint32_t CCU_PARAM_NUM_MAX     = CCU_PARAM_NUM_PER_DIE * 2;
 constexpr uint32_t CCU_ONE_PARAM_SIZE    = 8;
@@ -59,10 +60,10 @@ struct KFCTilingData {
     uint32_t stride;         // 跳写间隔
     uint32_t workspaceOff;   // 使用workspace作为recvbuf时的workspace偏移
     uint32_t notifyOff;      // device notify write/read value偏移
-    uint16_t notifyBeginCnt; // notify write value的使用个数
-    uint16_t notifyEndCnt;   // notify read value的使用个数
+    uint16_t notifyBeginCnt; // notift write value的使用个数
+    uint16_t notifyEndCnt;   // notift read value的使用个数
     uint8_t  useBufferType;  // 是否使用workspace作为recvbuf
-    uint8_t  funID;          // function ID
+    uint8_t  funID;          // funtion ID
     uint8_t  dataType;       // hccl 数据类型
     uint8_t  groupNum;       // groupNum
     uint8_t  reuseMode;      // tiling调试，填msgCnt，内存优化选择复用的内存块个数

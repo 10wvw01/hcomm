@@ -14,6 +14,7 @@
 #include "search_path.h"
 #include "comm_base_pub.h"
 #include "hccl_impl_pub.h"
+#include "coll_alg_param.h"
 
 
 namespace hccl {
@@ -1068,7 +1069,7 @@ HcclResult TopoInfoExtractor::GetIsUsedRdmaMap(std::unordered_map<u32, bool> &is
     for (const RankInfo &dstRank : rankVector_) {
         bool isInterSuperPod = false;
         bool isInterServer = false;
-        uint32_t isConnectedWithPcie = 0;
+        bool isConnectedWithPcie = false;
         if (rankData_.superPodId != dstRank.superPodId) { // 跨超节点场景
             isInterSuperPod = true;
         } else if (rankData_.serverIdx != dstRank.serverIdx) { // 不跨超节点, 跨server场景
@@ -1079,7 +1080,7 @@ HcclResult TopoInfoExtractor::GetIsUsedRdmaMap(std::unordered_map<u32, bool> &is
             CHK_PRT_RET(it == deviceLinkTypeMap_.end(),
                 HCCL_ERROR("can't find devicePhyId[%d] in deviceLinkTypeMap_", dstRank.devicePhyId),
                 HCCL_E_NOT_FOUND);
-            isConnectedWithPcie = (it->second == LinkTypeInServer::PXI_TYPE) ? true : false;
+            isConnectedWithPcie |= (it->second == LinkTypeInServer::PXI_TYPE);
         }
         // 使能RDMA的场景: 1.跨超节点  2.跨server且不使能HCCS  3.PCIE连接且使能RDMA开关
         bool isUsedRdma = (isInterSuperPod) ||

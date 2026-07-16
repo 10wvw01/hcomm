@@ -14,7 +14,7 @@
 
 // Orion
 #include "aiv_urma_transport.h"
-#include "buffer_key.h"
+#include "pub_inc/buffer_key.h"
 #include "resource/notify/ub_local_notify.h"
 #include "resource/socket/socket.h"
 #include "socket_mgr.h"
@@ -29,10 +29,11 @@ public:
     HcclResult Init() override;
     ChannelStatus GetStatus() override;
 
-    HcclResult Clean() override;
-    HcclResult Resume() override;
+    virtual HcclResult Clean() override;
+    virtual HcclResult Resume() override;
     virtual HcclResult GetNotifyNum(uint32_t *notifyNum) const override;
-    HcclResult GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos) override;
+    virtual HcclResult GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char **memTags) override;
+    virtual HcclResult GetUserRemoteMem(CommMem **remoteMem, char ***memTag, uint32_t *memNum) override;
     HcclResult BuildChannelEntityToDevice(void **devChannelPtr);
 
     HcclResult NotifyRecord(const uint32_t remoteNotifyIdx) override;
@@ -43,12 +44,14 @@ public:
     HcclResult ChannelFence() override;
 
 private:
+    HcclResult Makebufs(
+        HcommMemHandle *memHandles, uint32_t memHandleNum, std::vector<std::shared_ptr<Hccl::Buffer>> &bufs);
     HcclResult ParseInputParam();
-    HcclResult BuildSocket();
     HcclResult BuildAttr();
     HcclResult BuildConnection();
+    HcclResult BuildBuffer(std::vector<std::shared_ptr<Hccl::Buffer>> &bufs);
     HcclResult BuildAivUrmaTransport();
-    void PutSocketIfNeeded();
+    HcclResult BuildSocket();
     void ReleaseDeviceChannelEntity();
 
     // --------------------- 转换参数 ---------------------
@@ -60,6 +63,7 @@ private:
     EndpointHandle endpointHandle_;
     CommEngine engine_{COMM_ENGINE_RESERVED};
     HcommChannelDesc channelDesc_;
+    std::vector<std::shared_ptr<Hccl::Buffer>> bufs_{};
 
     // --------------------- 具体成员 ---------------------
     Hccl::Socket *socket_{nullptr};
@@ -69,13 +73,7 @@ private:
     std::vector<std::unique_ptr<Hccl::DevUbConnection>> connections_{};
     RdmaHandle rdmaHandle_{nullptr};
     void *devChannelEntity_{nullptr};
-    void *devChannelEntitySlab_{nullptr};
-    size_t devChannelEntitySlabSize_{0};
-    std::vector<hccl::DeviceMem> deviceMemories_{};
-    std::unique_ptr<Hccl::Socket> serverSocket_;
-    std::unique_ptr<Hccl::SocketConfig> socketConfigHolder_{nullptr};
-    const Hccl::SocketConfig* socketConfig_{nullptr};
-    uint32_t devicePhyId_{};
+    std::vector<std::unique_ptr<Hccl::LocalUbRmaBuffer>> localRmaBuffers_{};
 };
 
 } // namespace hcomm

@@ -9,7 +9,12 @@
  */
 
 #include "aiv_ub_mem_channel.h"
+#include "endpoint.h"
+#include "orion_adpt_utils.h"
 
+// #include "exception_handler.h"
+// #include "aiv_ub_transport.h"
+// #include "dev_buffer.h"
 
 namespace hcomm {
 
@@ -49,9 +54,14 @@ HcclResult AivUbMemChannel::GetNotifyNum(uint32_t *notifyNum) const
     return HCCL_SUCCESS;
 }
 
-HcclResult AivUbMemChannel::GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos)
+HcclResult AivUbMemChannel::GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char **memTags)
 {
-    return transport_->GetRemoteMems(memNum, remoteMem, memInfos);
+    return transport_->GetRemoteMem(remoteMem, memNum, memTags);
+}
+
+HcclResult AivUbMemChannel::GetUserRemoteMem(CommMem **remoteMem, char ***memTag, uint32_t *memNum)
+{
+    return transport_->GetUserRemoteMem(remoteMem, memTag, memNum);
 }
 
 HcclResult AivUbMemChannel::UpdateMemInfo(HcommMemHandle *memHandles, uint32_t memHandleNum)

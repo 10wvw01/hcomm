@@ -31,7 +31,6 @@ set(rdma_agent_utest_list
     tc_ra_nda.c
     ${SRC_DIR}/test/ut/platform/hccp/rdma_agent/stub/dl.c
     ${SRC_DIR}/src/base_comm/resources/hccp/rdma_agent/client/ra_host.c
-    ${SRC_DIR}/src/base_comm/resources/hccp/rdma_agent/client/ra_host_verbs.c
     ${SRC_DIR}/src/base_comm/resources/hccp/rdma_agent/client/ra_common.c
     ${SRC_DIR}/src/base_comm/resources/hccp/rdma_agent/client/ra_ping.c
     ${SRC_DIR}/src/base_comm/resources/hccp/rdma_agent/client/ra_ctx.c
@@ -44,7 +43,6 @@ set(rdma_agent_utest_list
     ${SRC_DIR}/src/base_comm/resources/hccp/rdma_agent/client/async/ra_ctx.c
     ${SRC_DIR}/src/base_comm/resources/hccp/rdma_agent/client/async/ra_socket.c
     ${SRC_DIR}/src/base_comm/resources/hccp/rdma_agent/adapter/ra_adp.c
-    ${SRC_DIR}/src/base_comm/resources/hccp/rdma_agent/adapter/ra_adp_verbs.c
     ${SRC_DIR}/src/base_comm/resources/hccp/rdma_agent/adapter/ra_adp_ping.c
     ${SRC_DIR}/src/base_comm/resources/hccp/rdma_agent/adapter/ra_adp_socket.c
     ${SRC_DIR}/src/base_comm/resources/hccp/rdma_agent/adapter/tlv/ra_adp_tlv.c
@@ -77,13 +75,12 @@ set(rdma_agent_utest_list
 add_executable(rdma_agent_utest ${rdma_agent_utest_list})
 
 set_property(TARGET rdma_agent_utest PROPERTY C_STANDARD 11)
-target_include_directories(rdma_agent_utest BEFORE PRIVATE
-    ${SHADOW_OUT_DIR}
+target_include_directories(rdma_agent_utest PRIVATE
     ${SRC_DIR}/test/ut/platform/hccp/rdma_service_normal/include
     ${SRC_DIR}/test/ut/platform/hccp/rdma_agent/stub
     ${SRC_DIR}/test/ut/platform/hccp/ut_include
     ${SRC_DIR}/test/ut/platform/hccp/stub/
-    ${SRC_DIR}/test/stub/depends/include
+    ${SRC_DIR}/test/ut/depends/include
     ${SRC_DIR}/src/base_comm/resources/hccp/rdma_agent/client
     ${SRC_DIR}/src/base_comm/resources/hccp/rdma_agent/adapter
     ${SRC_DIR}/src/base_comm/resources/hccp/rdma_agent/adapter/tlv
@@ -102,7 +99,6 @@ target_include_directories(rdma_agent_utest BEFORE PRIVATE
     ${SRC_DIR}/src/base_comm/resources/hccp/inc/network
     ${SRC_DIR}/src/base_comm/resources/hccp/inc/private/network
     ${SRC_DIR}/src/base_comm/resources/hccp/external_depends/inc
-    ${ASCEND_CANN_PACKAGE_PATH}/pkg_inc/driver/
     ${ASCEND_CANN_PACKAGE_PATH}/include/driver/
     ${SRC_DIR}/src/base_comm/resources/hccp/external_depends/host_lite
     ${SRC_DIR}/src/base_comm/resources/hccp/external_depends/nda
@@ -124,7 +120,7 @@ target_link_options(rdma_agent_utest PRIVATE
 )
 
 target_link_libraries(rdma_agent_utest PRIVATE
-    $<BUILD_INTERFACE:intf_llt_pub>
+    $<BUILD_INTERFACE:intf_pub>
     $<BUILD_INTERFACE:rdma_core_headers>
     -lrt
     -pthread

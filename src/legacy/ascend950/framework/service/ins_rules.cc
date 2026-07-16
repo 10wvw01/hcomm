@@ -9,6 +9,7 @@
  */
 
 #include "ins_rules.h"
+#include "rma_connection.h"
 #include "null_ptr_exception.h"
 #include "not_support_exception.h"
 #include "queue_wait_group_cnt_notify_manager.h"
@@ -20,6 +21,7 @@
 #include "coll_service_device_mode.h"
 #include "dlprof_function.h"
 #include "hccl_aiv_utils.h"
+#include "sal.h"
 #include "ccu_ins_group.h"
 
 namespace Hccl {
@@ -181,17 +183,17 @@ inline vector<RtsCntNotify *> LocalCntNotifyGet(ConnLocalCntNotifyManager &connL
     return notifyList;
 }
 
-static void SaveDfxTaskInfo(const CommunicatorImpl &comm, const TaskParam &taskParam, const u32 remoteRankId, bool isMaster = false)
+static void SaveDfxTaskInfo(const CommunicatorImpl &comm, const TaskParam &taskParam, const RankId remoteRankId, bool isMaster = false)
 {
     u32 taskId;
     u32 streamId;
     HrtGetTaskIdAndStreamID(taskId, streamId);
 
-    std::unique_ptr<TaskInfo> taskInfo = std::make_unique<TaskInfo>(streamId, taskId, remoteRankId, taskParam, 
+    shared_ptr<TaskInfo> taskInfo = std::make_shared<TaskInfo>(streamId, taskId, remoteRankId, taskParam, 
         comm.GetMirrorTaskManager().GetCurrDfxOpInfo(), isMaster);
  
     HCCL_INFO("Begin to AddTaskInfo: streamId[%lu], taskId[%lu], remoteRankId[%u].", streamId, taskId, remoteRankId);
-    comm.GetMirrorTaskManager().AddTaskInfo(std::move(taskInfo));
+    comm.GetMirrorTaskManager().AddTaskInfo(taskInfo);
 }
 
 void Interpret(const InsPostReady &insPostReady, CommunicatorImpl &comm, const Stream &stream,
@@ -239,7 +241,7 @@ void Interpret(const InsWaitGroupFin &insWaitGroupFin, CommunicatorImpl &comm, c
     taskParam.taskPara.Notify.notifyID = notifyList[NOTIFY_INDEX_FIN]->GetId();
     taskParam.taskPara.Notify.value = insWaitGroupFin.GetValue();
  
-    SaveDfxTaskInfo(comm, taskParam, INVALID_VALUE_RANKID); //本地填充rmt rankId， 为0xffff
+    SaveDfxTaskInfo(comm, taskParam, -1); //本地填充rmt rankId， 为0xffff
 }
 
 void Interpret(const InsWaitFinAck &insWaitFinAck, CommunicatorImpl &comm, const Stream &stream,
@@ -361,7 +363,7 @@ void Interpret(const InsLocalPostTo &insLocalPostTo, CommunicatorImpl &comm, con
     taskParam.taskPara.Notify.notifyID = notifyID;
     taskParam.taskPara.Notify.value = bitValue;
  
-    SaveDfxTaskInfo(comm, taskParam, INVALID_VALUE_RANKID); //本地填充rmt rankId， 为0xffff
+    SaveDfxTaskInfo(comm, taskParam, -1); //本地填充rmt rankId， 为0xffff
 }
 
 void Interpret(const InsLocalWaitFrom &insLocalWaitFrom, CommunicatorImpl &comm, const Stream &stream,
@@ -397,7 +399,7 @@ void Interpret(const InsLocalWaitFrom &insLocalWaitFrom, CommunicatorImpl &comm,
     taskParam.taskPara.Notify.notifyID = notifyID;
     taskParam.taskPara.Notify.value = bitValue;
  
-    SaveDfxTaskInfo(comm, taskParam, INVALID_VALUE_RANKID); //本地填充rmt rankId， 为0xffff
+    SaveDfxTaskInfo(comm, taskParam, -1); //本地填充rmt rankId， 为0xffff
 }
 
 void Interpret(const InsLocalWaitGroup &insLocalWaitGroup, CommunicatorImpl &comm, const Stream &stream,
@@ -420,7 +422,7 @@ void Interpret(const InsLocalWaitGroup &insLocalWaitGroup, CommunicatorImpl &com
     taskParam.taskPara.Notify.notifyID = notify->GetId();
     taskParam.taskPara.Notify.value = value;
  
-    SaveDfxTaskInfo(comm, taskParam, INVALID_VALUE_RANKID); //本地填充rmt rankId， 为0xffff
+    SaveDfxTaskInfo(comm, taskParam, -1); //本地填充rmt rankId， 为0xffff
 }
 
 void Interpret(const InsLocalBcastPost &insLocalBcastPost, CommunicatorImpl &comm, const Stream &stream,
@@ -443,7 +445,7 @@ void Interpret(const InsLocalBcastPost &insLocalBcastPost, CommunicatorImpl &com
     taskParam.taskPara.Notify.notifyID = notify->GetId();
     taskParam.taskPara.Notify.value = value;
  
-    SaveDfxTaskInfo(comm, taskParam, INVALID_VALUE_RANKID); //本地填充rmt rankId， 为0xffff
+    SaveDfxTaskInfo(comm, taskParam, -1); //本地填充rmt rankId， 为0xffff
 }
 
 void Interpret(const InsLocalCopy &insLocalCopy, CommunicatorImpl &comm, const Stream &stream,
@@ -568,6 +570,7 @@ static void LaunchCcuTasks(vector<CcuTaskParam> params, const Stream *stream, Ta
         for (std::size_t i = 0; i < taskInfo.argSize; i++) { // args 大小为 13
             if (i == TOKEN_VALUE_INDEX) { continue; }
             HCCL_INFO("arg[%lu] = %lu", i, taskInfo.args[i]);
+            taskParam.taskPara.Ccu.costumArgs[i] = taskInfo.args[i];
         }
         HrtCcuLaunch(taskInfo, stream->GetPtr());
     }
@@ -600,7 +603,7 @@ static void ReportCcuProfilingInfo(uint64_t execId, std::vector<CcuProfilingInfo
     }
     taskParam.ccuDetailInfo = std::make_shared<std::vector<CcuProfilingInfo>>(streamProfilingInfo);
     HCCL_INFO("Begin to SaveDfxTaskInfo. taskType[%d]", static_cast<int32_t>(TaskParamType::TASK_CCU));
-    SaveDfxTaskInfo(comm, taskParam, INVALID_VALUE_RANKID, isMaster);
+    SaveDfxTaskInfo(comm, taskParam, INVALID_RANKID, isMaster);
 }
 
 static void GetCcuProfilingInfo(const CcuInstruction &ccuInstruction, const vector<vector<CcuTaskParam>> &ccuParams,
@@ -660,10 +663,6 @@ void SubmitCcuInsGroupTasks(const CcuInstruction &ccuInstruction, CommunicatorIm
 
     // launch LocalPostTo on stream
     Rts1ToNCntNotify *cntNotify1ToN = comm.GetCcuStreamSyncNotifyManager().GetRts1ToNCntNotify(stream.GetId());
-    if (cntNotify1ToN == nullptr) {
-        HCCL_ERROR("[SubmitCcuInsGroupTasks] GetRts1ToNCntNotify returned nullptr");
-        return;
-    }
     cntNotify1ToN->PostValue(value, stream);
 
     // launch ccu task
@@ -672,10 +671,6 @@ void SubmitCcuInsGroupTasks(const CcuInstruction &ccuInstruction, CommunicatorIm
 
     // launch LocalWaitFrom on stream
     RtsCntNotify *cntNotifyNTo1 = comm.GetCcuStreamSyncNotifyManager().GetRtsNTo1CntNotify(stream.GetId());
-    if (cntNotifyNTo1 == nullptr) {
-        HCCL_ERROR("[SubmitCcuInsGroupTasks] GetRtsNTo1CntNotify returned nullptr");
-        return;
-    }
     cntNotifyNTo1->WaitValue(value, timeout, stream);
 
     auto& streamMgr = comm.GetStreamManager();
@@ -771,13 +766,14 @@ static void ReportAivTaskInfo(const CommunicatorImpl &comm, AivOpArgs &aivOpArgs
                     .flagMemSize = AIV_FLAG_AREA_SIZE,
                     .rank        = aivOpArgs.rank,
                     .sendRecvRemoteRank = aivOpArgs.sendRecvRemoteRank,
+                    .isOpbase    = aivOpArgs.isOpBase,
                     .dataType    = DataTypeToHcclDataType(aivOpArgs.dataType),
             }
         },
         .ccuDetailInfo  = nullptr
     };
  
-    SaveDfxTaskInfo(comm, taskParam, INVALID_VALUE_RANKID, isMaster);
+    SaveDfxTaskInfo(comm, taskParam, INVALID_RANKID, isMaster);
 }
 
 void Interpret(const AivInstruction &aivInstruction, const CommunicatorImpl &comm, const Stream &stream,

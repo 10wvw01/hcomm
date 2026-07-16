@@ -10,10 +10,13 @@
 
 #include "broadcast_operator.h"
 #include "device_capacity.h"
+#include "rank_consistentcy_checker.h"
+#include "executor_impl.h"
+#include "stream_active_manager.h"
 #include "coll_alg_op_registry.h"
+#include "hccl_aiv.h"
 
 namespace hccl {
-constexpr u64 AIV_MAX_DATASIZE = 4ULL * 1024 * 1024 * 1024;
 
 BroadCastOperator::BroadCastOperator(AlgConfigurator* algConfigurator, CCLBufferManager &cclBufferManager,
     HcclDispatcher dispatcher, std::unique_ptr<TopoMatcher> &topoMatcher)
@@ -155,10 +158,9 @@ HcclResult BroadCastOperator::SelectAlgfor910B(const OpParam& param, std::string
     // 暂只支持单算子模式
     const u64 commInputSize = cclBufferManager_.GetInCCLbufferSize();
     const u64 commOutputSize = cclBufferManager_.GetOutCCLbufferSize();
-    u64 dataSize = param.DataDes.count * SIZE_TABLE[param.DataDes.dataType];
     bool isCCLBufferGE16M = commInputSize >= HCCL_MID_COUNT_16_MB && commOutputSize >= HCCL_MID_COUNT_16_MB;
     isAivMode_ = topoMatcher_->GetAivModeConfig() && isSingleMeshAggregation_ && isOpbase && isCCLBufferGE16M &&
-                     IsSupportAIVCopy(param.DataDes.dataType) && dataSize <= AIV_MAX_DATASIZE;
+                     IsSupportAIVCopy(param.DataDes.dataType);
     if (isAivMode_) {
         algName = "BroadcastMeshAivExecutor";
     } else if (isMeshTopo) {
@@ -197,8 +199,7 @@ HcclResult BroadCastOperator::SelectAlgfor91093(const OpParam& param, std::strin
     bool isOpbase = (GetWorkflowMode() == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE);
 
     // 单机仅支持单算子
-    bool isAivSingleNode = (serverNum_ == 1) && isSingleMeshAggregation_ && isOpbase 
-        && isCCLBufferGE16M && dataSize <= AIV_MAX_DATASIZE;
+    bool isAivSingleNode = (serverNum_ == 1) && isSingleMeshAggregation_ && isOpbase && isCCLBufferGE16M;
     bool isOnlyAiv = topoMatcher_->GetIsOnlyAivConfig();
     isAivMode_ = topoMatcher_->GetAivModeConfig()
             && IsSupportAIVCopy(param.DataDes.dataType)
@@ -214,11 +215,9 @@ HcclResult BroadCastOperator::SelectAlgfor91093(const OpParam& param, std::strin
     bool smallCountOptimMultiServer =
         (deviceNumPerAggregation_ > HCCL_DEVICE_NUM_TWO) && (serverNum_ != 1) && (superPodNum_ == 1) &&
         (param.DataDes.count * SIZE_TABLE[param.DataDes.dataType] <= HCCL_SMALL_COUNT_1_MB * deviceNumPerAggregation_);
-    bool is2Pod2ServerTopo = (superPodNum_ == 2 && serverNum_ == 2);// 针对 A3背靠背机型
-    bool smallCountOptimMultiPod = (superPodNum_ > 1 || (GetExternalInputInterHccsDisable() && serverNum_ > 1)) && !is2Pod2ServerTopo &&
+    bool smallCountOptimMultiPod = (superPodNum_ > 1 || (GetExternalInputInterHccsDisable() && serverNum_ > 1)) &&
         (param.DataDes.count * unitSize <= HCCL_SMALL_COUNT_16_KB * deviceNumPerAggregation_) && !retryEnable_; // 涉及ROCE平面
-    bool isBack2BackFor91093 = is2Pod2ServerTopo && (workflowMode_ == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE) &&
-        (param.DataDes.count * unitSize <= HCCL_SMALL_COUNT_16_KB * deviceNumPerAggregation_) && !retryEnable_; 
+
     if (isAivMode_) {
         algName = "BroadcastMeshAivExecutor";
     } else if (multiModuleDiffDeviceNumMode_ || multiSuperPodDiffServerNumMode_) {
@@ -226,8 +225,6 @@ HcclResult BroadCastOperator::SelectAlgfor91093(const OpParam& param, std::strin
     } else if (smallCountOptimMultiServer || smallCountOptimMultiPod) {
         algName = "BroadCastComm";
         algType_.algoLevel1 = AlgTypeLevel1::ALG_LEVEL1_NHR;
-    } else if (isBack2BackFor91093) {
-        algName = "BroadcastMidCountFor91093Executor";
     } else if (smallCountOptimSingleServer) {
         algName = "BroadCastSmallCountExecutor";
     } else if (param.supportZeroCopy &&

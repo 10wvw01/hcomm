@@ -9,7 +9,9 @@
  */
 
 #include <securec.h>
+#include "command_handle.h"
 #include "profiling_manager.h"
+#include "adapter_prof.h"
 #include "adapter_prof.h"
 #include "task_profiling.h"
 
@@ -154,8 +156,8 @@ void TaskProfiling::GetTaskData(TaskType taskType, const TaskData &taskData, str
 void TaskProfiling::GetSdmaTaskData(TaskType taskType, const TaskData &taskData,
         struct MsprofHcclInfo &taskInfo) const
 {
-    taskInfo.srcAddr = static_cast<u64>(reinterpret_cast<uintptr_t>(taskData.DMA.src));
-    taskInfo.dstAddr = static_cast<u64>(reinterpret_cast<uintptr_t>(taskData.DMA.dst));
+    taskInfo.srcAddr = static_cast<const u64>(reinterpret_cast<const uintptr_t>(taskData.DMA.src));
+    taskInfo.dstAddr = static_cast<const u64>(reinterpret_cast<const uintptr_t>(taskData.DMA.dst));
     taskInfo.dataSize = static_cast<u64>(taskData.DMA.size);
     taskInfo.notifyID = taskData.DMA.notifyID;
     taskInfo.linkType = static_cast<u32>(taskData.DMA.linkType);
@@ -170,8 +172,8 @@ void TaskProfiling::GetSdmaTaskData(TaskType taskType, const TaskData &taskData,
 void TaskProfiling::GetRdmaTaskData(TaskType taskType, const TaskData &taskData,
         struct MsprofHcclInfo &taskInfo) const
 {
-    taskInfo.srcAddr = static_cast<u64>(reinterpret_cast<uintptr_t>(taskData.DMA.src));
-    taskInfo.dstAddr = static_cast<u64>(reinterpret_cast<uintptr_t>(taskData.DMA.dst));
+    taskInfo.srcAddr = static_cast<const u64>(reinterpret_cast<const uintptr_t>(taskData.DMA.src));
+    taskInfo.dstAddr = static_cast<const u64>(reinterpret_cast<const uintptr_t>(taskData.DMA.dst));
     taskInfo.dataSize = static_cast<u64>(taskData.DMA.size);
     taskInfo.notifyID = taskData.DMA.notifyID;
     taskInfo.linkType = static_cast<u32>(taskData.DMA.linkType);
@@ -187,8 +189,8 @@ void TaskProfiling::GetRdmaTaskData(TaskType taskType, const TaskData &taskData,
 void TaskProfiling::GetReduceTaskData(TaskType taskType, const TaskData &taskData,
         struct MsprofHcclInfo &taskInfo) const
 {
-    taskInfo.srcAddr = static_cast<u64>(reinterpret_cast<uintptr_t>(taskData.DMA.src));
-    taskInfo.dstAddr = static_cast<u64>(reinterpret_cast<uintptr_t>(taskData.DMA.dst));
+    taskInfo.srcAddr = static_cast<const u64>(reinterpret_cast<const uintptr_t>(taskData.DMA.src));
+    taskInfo.dstAddr = static_cast<const u64>(reinterpret_cast<const uintptr_t>(taskData.DMA.dst));
     taskInfo.dataSize = static_cast<u64>(taskData.Reduce.size);
     taskInfo.opType = opString[taskData.Reduce.op];
     taskInfo.dataType = dataTypeString[taskData.Reduce.dataType];
@@ -221,8 +223,8 @@ HcclResult TaskProfiling::Run(const TaskData &taskData, bool isCapture)
 {
     HCCLReportData hcclReportData{};
     auto &profilingManager = hccl::ProfilingManager::Instance();
-    bool isSubscribed = profilingManager.GetAdditionInfoState();
-    if (!isSubscribed && GetWorkflowMode() == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE &&
+    HcclResult is_subscribe = profilingManager.GetAdditionInfoState();
+    if (is_subscribe && GetWorkflowMode() == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE &&
     !isCapture) {
         return HCCL_SUCCESS;
     }
@@ -255,8 +257,8 @@ HcclResult TaskProfiling::Run(const TaskData &taskData, bool isCapture)
     GetTaskData(taskData.taskType, taskData, hcclReportData.profInfo);
 
     hcclReportData.profInfo.cclTag = hrtMsprofGetHashId(hcclReportData.tag.c_str(), hcclReportData.tag.length());
-    hcclReportData.profInfo.groupName =	 
-         hrtMsprofGetHashId(hcclReportData.groupName.c_str(), hcclReportData.groupName.length());
+    hcclReportData.profInfo.groupName =
+        hrtMsprofGetHashId(hcclReportData.groupName.c_str(), hcclReportData.groupName.length());
 
     HCCL_DEBUG("ReportMsprofData:streamID[%u] tag[%s][%llu] group[%s][%llu]", taskData.streamID,
         hcclReportData.tag.c_str(), hcclReportData.profInfo.cclTag, hcclReportData.groupName.c_str(),
@@ -323,9 +325,9 @@ HcclResult TaskProfiling::Save(u32 captureStreamID, u32 streamID, u32 taskID, co
 {   
     HCCLReportData hcclReportData{};
     auto &profilingManager = hccl::ProfilingManager::Instance();
-    bool isSubscribed = profilingManager.GetAdditionInfoState();
+    HcclResult is_subscribe = profilingManager.GetAdditionInfoState();
     bool isCapture = (captureStreamID != streamID);
-    if (!isSubscribed && GetWorkflowMode() == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE &&
+    if (is_subscribe && GetWorkflowMode() == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE &&
         !isCapture) {
         return HCCL_SUCCESS;
     }
@@ -333,15 +335,15 @@ HcclResult TaskProfiling::Save(u32 captureStreamID, u32 streamID, u32 taskID, co
 
     std::unique_lock<std::mutex> streamLock(streamMutex_[deviceLogicId_]);
 
-    if (streamRecordInfoMap_[deviceLogicId_].find(captureStreamID) == streamRecordInfoMap_[deviceLogicId_].end()) {
+    if (streamRecordInfoMap_[deviceLogicId_].find(streamID) == streamRecordInfoMap_[deviceLogicId_].end()) {
         // 找不到对应的tag则认为该stream不参与profiling, 返回SUCCESS
-        HCCL_DEBUG("streamID[%u] not found in profiler", captureStreamID);
+        HCCL_DEBUG("streamID[%u] not found in profiler", streamID);
         hcclReportData.tag = "unknown";
         hcclReportData.profInfo.planeID = 0;
         hcclReportData.groupName = "unknown";
         hcclReportData.profInfo.workFlowMode = 0;
     } else {
-        StreamRecordInfo &streamInfo = streamRecordInfoMap_[deviceLogicId_][captureStreamID];
+        StreamRecordInfo &streamInfo = streamRecordInfoMap_[deviceLogicId_][streamID];
         hcclReportData.tag = streamInfo.tag;
         hcclReportData.profInfo.planeID = streamInfo.planeId;
         hcclReportData.groupName = tagGroupMap_[deviceLogicId_][hcclReportData.tag];
@@ -358,9 +360,10 @@ HcclResult TaskProfiling::Save(u32 captureStreamID, u32 streamID, u32 taskID, co
     hcclReportData.profInfo.rankSize = rankSize_;
 
     hcclReportData.profInfo.dataSize = paraAiv.size;
+
     hcclReportData.profInfo.cclTag = hrtMsprofGetHashId(hcclReportData.tag.c_str(), hcclReportData.tag.length());
-    hcclReportData.profInfo.groupName =	 
-         hrtMsprofGetHashId(hcclReportData.groupName.c_str(), hcclReportData.groupName.length());
+    hcclReportData.profInfo.groupName =
+        hrtMsprofGetHashId(hcclReportData.groupName.c_str(), hcclReportData.groupName.length());
 
     HCCL_DEBUG("ReportMsprofData:streamID[%u] tag[%s][%llu] group[%s][%llu]", captureStreamID,
         hcclReportData.tag.c_str(), hcclReportData.profInfo.cclTag, hcclReportData.groupName.c_str(),
@@ -384,8 +387,8 @@ HcclResult TaskProfiling::Save(u32 &streamID, u32 &taskID, const void *descBuf, 
 HcclResult TaskProfiling::SaveToLog(const TaskParaHost &paraHost)
 {
     auto &profilingManager = hccl::ProfilingManager::Instance();
-    bool isSubscribed = profilingManager.GetAdditionInfoState();
-    if (!isSubscribed) {
+    HcclResult is_subscribe = profilingManager.GetAdditionInfoState();
+    if (is_subscribe) {
         return HCCL_SUCCESS;
     }
 

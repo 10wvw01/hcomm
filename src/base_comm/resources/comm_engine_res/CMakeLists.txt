@@ -18,5 +18,4 @@ if(TARGET hcomm)
 endif()
 
 add_subdirectory(threads)
-add_subdirectory(engine_ctxs)
-add_subdirectory(launch)
+add_subdirectory(ccu)

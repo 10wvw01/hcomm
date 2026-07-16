@@ -196,7 +196,6 @@ RmaBufSliceLite RoceTransportLiteImpl::GetRmaBufSlicelite(const RmaBufferLite &l
 
 RmaBufSliceLite RoceTransportLiteImpl::GetNotifySlicelite(u32 index) const
 {
-    (void)index;
     return RmaBufSliceLite(
         notifyValueBuffer_->GetAddr(), 
         notifyValueBuffer_->GetSize(), 
@@ -208,7 +207,7 @@ RmtRmaBufSliceLite RoceTransportLiteImpl::GetRmtRmaBufSliceLite(const Buffer &rm
     for (auto &it : rmtBufferVec_) {
         Buffer buf(it.GetAddr(), it.GetSize());
         if (buf.Contains(rmtBuf.GetAddr(), rmtBuf.GetSize())) {
-            return RmtRmaBufSliceLite(rmtBuf.GetAddr(), rmtBuf.GetSize(), it.GetRkey(), 0, 0, UINT32_MAX);
+            return RmtRmaBufSliceLite(rmtBuf.GetAddr(), rmtBuf.GetSize(), it.GetRkey(), 0, 0);
         }
     }
     MACRO_THROW(InternalException, StringFormat("%s is not in current transport", rmtBuf.Describe().c_str()));
@@ -217,7 +216,7 @@ RmtRmaBufSliceLite RoceTransportLiteImpl::GetRmtRmaBufSliceLite(const Buffer &rm
 RmtRmaBufSliceLite RoceTransportLiteImpl::GetRmtNotifySliceLite(u32 index) const
 {
     auto &lite = remoteNotifies_[index];
-    return RmtRmaBufSliceLite(lite.GetAddr(), lite.GetSize(), lite.GetRkey(), 0, 0, UINT32_MAX);
+    return RmtRmaBufSliceLite(lite.GetAddr(), lite.GetSize(), lite.GetRkey(), 0, 0);
 }
 
 std::string RoceTransportLiteImpl::Describe() const
@@ -341,14 +340,15 @@ void RoceTransportLiteImpl::WaitWithTimeout(u32 index, const StreamLite &stream,
 }
 
 // 下发Rtsq sqe, 敲DB
-void RoceTransportLiteImpl::BuildRdmaDbSendTask(const StreamLite &stream, u64 remoteAddr, u64 dbValue) const
+void RoceTransportLiteImpl::BuildRdmaDbSendTask(const StreamLite &stream, u64 remoteAddr, u64 dbValue)
 {
     stream.GetRtsq()->RdmaDbSend(remoteAddr, dbValue);
 }
 
 // 下发Rtsq sqe, NotifyWait
-void RoceTransportLiteImpl::BuildNotifyWaitTask(u32 notifyId, const StreamLite &stream, u32 timeout) const
+void RoceTransportLiteImpl::BuildNotifyWaitTask(u32 notifyId, const StreamLite &stream, u32 timeout)
 {
     stream.GetRtsq()->NotifyWait(notifyId, timeout);
 }
+
 } // namespace Hccl

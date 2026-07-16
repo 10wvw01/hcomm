@@ -41,13 +41,10 @@ typedef CommMem HcommMem;
 
 typedef HcommMemHandle MemHandle;
 
-#ifndef HCOMM_MEM_GRANT_INFO_DEFINED
-#define HCOMM_MEM_GRANT_INFO_DEFINED
 typedef struct {
     uint32_t sdid;
     int32_t pid;
 } HcommMemGrantInfo;
-#endif
 
 struct CommMemInfo {
     CommMem mem {};
@@ -58,8 +55,6 @@ struct CommMemInfo {
 /**
  * @brief 通信设备Endpoint监听配置结构体
  */
-#ifndef HCOMM_ENDPOINT_LISTEN_CONFIG_DEFINED
-#define HCOMM_ENDPOINT_LISTEN_CONFIG_DEFINED
 typedef struct {
     union {
         uint8_t raws[24]; ///< 通用数据区，用于未来扩展，如backlog, timeout等
@@ -67,9 +62,8 @@ typedef struct {
         };
     };
 } HcommEndpointListenConfig;
-#endif
 
-HcommResult HcommResMgrInit(uint32_t devPhyId = UINT32_MAX);
+HcommResult HcommResMgrInit(uint32_t devPhyId);
 
 HcommResult HcommEndpointGet(EndpointHandle endpointHandle, void **endpoint);
 
@@ -95,19 +89,19 @@ extern HcommResult HcommEndpointStopListen(EndpointHandle endpointHandle, uint32
 
 extern HcommResult HcommChannelGetNotifyNum(ChannelHandle channelHandle, uint32_t *notifyNum);
 
+extern HcommResult HcommChannelGetRemoteMems(ChannelHandle channel, uint32_t *memNum, CommMem **remoteMems, char ***memTags);
+
 extern HcommResult HcommMemGrant(EndpointHandle endpointHandle, const HcommMemGrantInfo *remoteGrantInfo);
 
 HcommResult HcommChannelGet(ChannelHandle channelHandle, void **channel);
 
-HcommResult HcommChannelGetRemoteMems(ChannelHandle channelHandle, uint32_t *memNum, CommMem **remoteMem, char ***memInfos);
+HcommResult HcommChannelGetRemoteMem(ChannelHandle channelHandle, CommMem **remoteMem, uint32_t *memNum,
+    char **memTags);
 
 HcommResult HcommChannelKernelLaunch(ChannelHandle *channelHandles, ChannelHandle *hostChannelHandles, uint32_t listNum,
     const std::string &commTag, aclrtBinHandle binHandle);
 
 HcommResult HcommThreadAllocWithStream(CommEngine engine, rtStream_t stream, uint32_t notifyNum, ThreadHandle *thread);
-
-HcommResult HcommThreadAllocWithConfig(CommEngine engine, uint32_t threadNum,
-    ThreadType type, const ThreadConfig *config, ThreadHandle *threads);
 
 HcommResult HcommEngineCtxCreate(CommEngine engine, uint64_t size, void **ctx);
 

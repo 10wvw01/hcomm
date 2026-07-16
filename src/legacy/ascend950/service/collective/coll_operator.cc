@@ -15,6 +15,7 @@
 #include <functional>
 #include "op_type.h"
 #include "string_util.h"
+#include "not_support_exception.h"
 #include "binary_stream.h"
 namespace Hccl {
 constexpr u32 MAX_OP_TAG_LEN           = 191; // 最大的tag 长度
@@ -225,7 +226,7 @@ std::string vectorToOpTag(const std::vector<char> &opTagvector)
 std::vector<char> CollOperator::GetUniqueId() const
 {
     HCCL_INFO("[CollOperator::%s] opMode[%s], opType[%s], reduceOp[%s], dataType[%s], dataCount[%llu], root[%u], "
-        "myRank[%d], sendRecvRemoteRank[%d], opTag[%s], staticAddr[%d], staticShape[%d], outputDataType[%s], ",
+        "myRank[%u], sendRecvRemoteRank[%u], opTag[%s], staticAddr[%d], staticShape[%d], outputDataType[%s], ",
         __func__, opMode.Describe().c_str(), opType.Describe().c_str(), reduceOp.Describe().c_str(), dataType.Describe().c_str(),
         dataCount, root, myRank, sendRecvRemoteRank, opTag.c_str(), staticAddr, staticShape, outputDataType.Describe().c_str());
     BinaryStream binaryStream;

@@ -96,6 +96,8 @@ HcclResult ReduceScatterMultiDeterPipeline::RunLocalCopy()
 HcclResult ReduceScatterMultiDeterPipeline::RunIntraAlltoallPreSync(u32 step)
 {
     HCCL_DEBUG("[%s] intra-server alltoall begin, step[%u]", __func__, step);
+    u32 recvServerId = GetPreServerIdByStep(step); // 从上一个收
+    u32 sendServerId = GetNextServerIdByStep(step); // 发给发下一个
     HCCL_DEBUG("[%s] intra-server SDMA send begin, [serverId, intraRankId] = [%u, %u]", __func__, serverId_, intraRankId_);
     for (u32 i = 0; i < intraRankSize_ - 1; ++i) {
         HCCL_DEBUG("[%s] intra-server SDMA send begin, userRank[%u] step[%u] pro[%u/%u]", __func__, userRank_, i, i + 1, intraRankSize_ - 1);
@@ -232,6 +234,7 @@ HcclResult ReduceScatterMultiDeterPipeline::RunInterSend(u32 step)
         __func__, userRank_, sendRankId, userRank_, recvRankId);
     // A + X 单机16卡为SDMA读语义 
     if (recvInterLink->IsSpInlineReduce() && sendInterLink->IsSpInlineReduce()) {
+        u32 remoteUserRank = recvInterLink->GetRemoteRank();
         CHK_RET(sendInterLink->TxAck(mainStream_));
         CHK_RET(recvInterLink->RxAck(mainStream_));
         DeviceMem dstMem = std::move(recvMem);
@@ -336,43 +339,43 @@ HcclResult ReduceScatterMultiDeterPipeline::Prepare(HcomCollOpInfo *opInfo, Devi
     const SubCommInfo &level1CommInfo, Stream &mainStream, std::vector<Stream> &subStream,
     std::vector<std::shared_ptr<LocalNotify>> &notifyMain, std::vector<std::shared_ptr<LocalNotify>> &notifySub)
 {
+    // opInfo
+    opInfo_ = opInfo;
+    dataType_ = opInfo_->dataType;
+    unitSize_ = SIZE_TABLE[opInfo_->dataType];
+    memSliceSize_ = opInfo_->count * unitSize_; // 一整块rank的内存大小
+    usrInMemPtr_ = opInfo_->inputAddr;
+    usrOutMemPtr_ = opInfo_->outputAddr;
+    reductionOp_ = opInfo_->reduceOp;
+
     // stream
-    subStreams_ = subStream;
     mainStream_ = mainStream;
+    subStreams_ = subStream;
     subStreamNum_ = subStreams_.size();
     CHK_RET(PrepareTopoInfo(level0CommInfo, level1CommInfo));
     all2allStreamBegin_ = 0;
     all2allStreamSize_ = intraRankSize_ - 1;  // alltoall 从流只需要 intraRankSize_ - 1条
-    reduceStreamBegin_ = intraRankSize_ - 1;
     reduceMainStreamIdx_ = intraRankSize_ - 1;
+    reduceStreamBegin_ = intraRankSize_ - 1;
     reduceStreamSize_ = MAX_REDUCE_STREAM_NUM; // reduce 从流只需要MAX_REDUCE_STREAM_NUM条
-    HCCL_INFO("[%s] stream: all2allStreamBegin[%u], size[%u], reduceStreamBegin[%u], reduceMainStreamIdx[%u], size[%u]",
-        __func__, all2allStreamBegin_, all2allStreamSize_, reduceStreamBegin_, reduceMainStreamIdx_, reduceStreamSize_);
-
-    // opInfo
-    opInfo_ = opInfo;
-    reductionOp_ = opInfo_->reduceOp;
-    usrInMemPtr_ = opInfo_->inputAddr;
-    usrOutMemPtr_ = opInfo_->outputAddr;
-    dataType_ = opInfo_->dataType;
-    unitSize_ = SIZE_TABLE[opInfo_->dataType];
-    memSliceSize_ = opInfo_->count * unitSize_; // 一整块rank的内存大小
+    HCCL_INFO("[%s] stream: all2allStreamBegin[%u], size[%u], reduceStreamBegin[%u], size[%u], reduceMainStreamIdx[%u]",
+        __func__, all2allStreamBegin_, all2allStreamSize_, reduceStreamBegin_, reduceStreamSize_, reduceMainStreamIdx_);
 
     // streamNotify, size: n
-    streamNotifySub_ = notifySub;
-    if (streamNotifySub_.size() < intraRankSize_) {
-        HCCL_ERROR("[%s] rank[%u] streamNotifySub_ size [%u] error, is smaller than intraRankSize[%u]",
-            __func__, userRank_, streamNotifySub_.size(), intraRankSize_);
-        return HCCL_E_INTERNAL;
-    }
     streamNotifyMain_ = notifyMain;
     if (streamNotifyMain_.size() < intraRankSize_) {
         HCCL_ERROR("[%s] rank[%u] streamNotifyMain_ size [%u] error, is smaller than intraRankSize[%u]",
             __func__, userRank_, streamNotifyMain_.size(), intraRankSize_);
         return HCCL_E_INTERNAL;
     }
-    HCCL_INFO("[%s] notify: streamNum[%u], streamNotifySubNum[%u], streamNotifyMainNum[%u]", __func__,
-        subStreams_.size(), streamNotifySub_.size(), streamNotifyMain_.size());
+    streamNotifySub_ = notifySub;
+    if (streamNotifySub_.size() < intraRankSize_) {
+        HCCL_ERROR("[%s] rank[%u] streamNotifySub_ size [%u] error, is smaller than intraRankSize[%u]",
+            __func__, userRank_, streamNotifySub_.size(), intraRankSize_);
+        return HCCL_E_INTERNAL;
+    }
+    HCCL_INFO("[%s] notify: streamNum[%u], streamNotifyMainNum[%u], streamNotifySubNum[%u]", __func__,
+        subStreams_.size(), streamNotifyMain_.size(), streamNotifySub_.size());
 
     // 此次reduce scatter数据信息
     cclBuffer_ = cclBuffer;

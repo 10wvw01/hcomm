@@ -12,6 +12,8 @@
 #define HCCLV2_LOCAL_IPC_RMA_BUFFER_H
 
 #include "local_rma_buffer.h"
+
+#include "rma_buffer_lite.h"
 #include "orion_adapter_rts.h"
 
 namespace Hccl {
@@ -19,9 +21,6 @@ namespace Hccl {
 class LocalIpcRmaBuffer : public LocalRmaBuffer {
 public:
     explicit LocalIpcRmaBuffer(std::shared_ptr<Buffer> buf);
-
-    // 别名构造函数：共享父buffer的IPC资源，不创建新的IPC内存名
-    LocalIpcRmaBuffer(std::shared_ptr<Buffer> buf, const LocalIpcRmaBuffer& parent);
 
     ~LocalIpcRmaBuffer() override;
 
@@ -35,8 +34,6 @@ public:
 
     std::unique_ptr<Serializable> GetExchangeDto() override;
     std::pair<uintptr_t, u64> GetBufferInfo() {return std::make_pair(buf->GetAddr(), buf->GetSize());}
-
-    void* GetIpcPtr() const {return ipcPtr;}
 
 protected:
     char  name[RTS_IPC_MEM_NAME_LEN];

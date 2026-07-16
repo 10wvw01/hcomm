@@ -16,6 +16,7 @@
 #include <securec.h>
 #include <arpa/inet.h>
 #include "acl/acl_rt.h"
+#include "hcomm_res_defs.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -35,10 +36,6 @@ typedef uint64_t ChannelHandle;
  * @brief 线程句柄类型
  */
 typedef uint64_t ThreadHandle;
-#endif
-
-#ifndef HCOMM_TIMEOUT_FLOAT_TYPE
-#define HCOMM_TIMEOUT_FLOAT_TYPE 1
 #endif
 
 typedef enum {
@@ -183,7 +180,7 @@ extern int32_t HcommThreadNotifyRecordOnThread(ThreadHandle thread, ThreadHandle
  * @brief 本地等待通知
  * @param[in] thread 线程句柄
  * @param[in] notifyIdx 通知索引
- * @param[in] timeOut 超时时间(秒)
+ * @param[in] timeOut 超时时间(毫秒)
  * @return int32_t 执行结果状态码
  * @note 配合HcommThreadNotifyRecordOnThread使用
  */
@@ -421,7 +418,7 @@ extern int32_t HcommChannelNotifyRecord(ChannelHandle channel, uint32_t remoteNo
  * @param[in] thread 线程句柄
  * @param[in] channel 通道句柄
  * @param[in] localNotifyIdx 本地通知索引
- * @param[in] timeOut 超时时间(秒)
+ * @param[in] timeOut 超时时间(毫秒)
  * @return int32_t 执行结果状态码
  */
 extern int32_t HcommChannelNotifyWaitOnThread(ThreadHandle thread, ChannelHandle channel, uint32_t localNotifyIdx, uint32_t timeOut);
@@ -430,12 +427,36 @@ extern int32_t HcommChannelNotifyWaitOnThread(ThreadHandle thread, ChannelHandle
  * @brief 等待通知事件
  * @param[in] channel 通道句柄
  * @param[in] localNotifyIdx 本地通知索引
- * @param[in] timeOut 超时时间(秒)
+ * @param[in] timeOut 超时时间(毫秒)
  * @return int32_t 执行结果状态码
  *
  * WARNING: experimental API, No compatibility is currently guaranteed for this API
  */
 extern int32_t HcommChannelNotifyWait(ChannelHandle channel, uint32_t localNotifyIdx, uint32_t timeOut);
+
+/**
+ * @brief 查找aicpu task cache, 判断tag是否已经缓存
+ * @param[in] tag 缓存标识符
+ * @param[out] isCacheMiss 是否cache miss
+ * @return int32_t 执行结果状态码
+ */
+extern HcommResult HcommAicpuTsTaskCacheLookup(const char* tag, bool* isCacheMiss);
+
+/**
+ * @brief 提交aicpu task cache, 如果是cache miss则缓存地址信息, 如果是cache hit则刷新task并下发
+ * @param[in] tag 缓存标识符
+ * @param[in] addrs 内存基址信息数组
+ * @param[in] count 内存信息数组长度
+ * @return int32_t 执行结果状态码
+ */
+extern HcommResult HcommAicpuTsTaskCacheSubmit(const char* tag, void** addrs, uint64_t* sizes, uint32_t count);
+
+/**
+ * @brief 清理aicpu task cache中指定tag对应的cache entry
+ * @param[in] tag 缓存标识符
+ * @return int32_t 执行结果状态码
+ */
+extern HcommResult HcommAicpuTsTaskCacheClear(const char* tag);
 
 /** @} */  // 通知
 
@@ -504,47 +525,6 @@ extern int32_t HcommChannelFenceOnThread(ThreadHandle thread, ChannelHandle chan
  * WARNING: experimental API, No compatibility is currently guaranteed for this API
  */
 extern int32_t HcommChannelFence(ChannelHandle channel);
-
-/**
- * @brief 设置通知等待超时时间
- * @param[in] timeOut 通知等待超时时间(秒)
- * @return int32_t 执行结果状态码
- * @note 当前仅支持AICPU模式
- */
-extern int32_t HcommSetNotifyWaitTimeOut(float timeOut);
-
-/**
- * @brief 设置线程资源获取超时时间
- * @param[in] timeOut 线程资源获取超时时间(秒)
- * @return int32_t 执行结果状态码
- * @note 当前仅支持AICPU模式
- */
-extern int32_t HcommThreadResAcquireTimeOut(float timeOut);
-
-/**
- * @brief 等待通知事件
- * @param[in] thread 线程句柄
- * @param[in] channel 通道句柄
- * @param[in] localNotifyIdx 本地通知索引
- * @return int32_t 执行结果状态码
- */
-extern int32_t HcommChannelNotifyWaitOnThreadWithDefaultTimeout(ThreadHandle thread, ChannelHandle channel, uint32_t localNotifyIdx);
-
-/**
- * @brief 等待通知事件
- * @param[in] thread 线程句柄
- * @param[in] notifyIdx 通知索引
- * @return int32_t 执行结果状态码
- */
-extern int32_t HcommThreadNotifyWaitOnThreadWithDefaultTimeout(ThreadHandle thread, uint32_t notifyIdx);
-
-/**
- * @brief 单边阻塞等待所有任务完成
- * @param[in] thread 线程句柄
- * @param[in] channel 通道句柄
- * @return int32_t 执行结果状态码
- */
-extern int32_t HcommChannelDrainOnThread(ThreadHandle thread, ChannelHandle channel);
 
 /** @} */  // 算子编程接口
 #ifdef __cplusplus

@@ -29,7 +29,7 @@ using namespace std;
 constexpr u32 kRaUbGetTpInfoParamDefaultQos = 4U;
 
 /// 单次向管控面查询 TP 列表条数上限（异步接口传入/返回 num；与 buffer 中 HccpTpInfo 条数一致）。
-constexpr uint32_t TP_HANDLE_REQUEST_NUM = 1U;
+constexpr uint32_t TP_HANDLE_REQUEST_NUM = 8U;
 
 constexpr u32 DEFAULT_INIT_PHY_ID  = 0;
 constexpr u32 DEFAULT_INIT_NIC_POS = 0;
@@ -41,6 +41,8 @@ constexpr u32 SOCKET_CONNECTED       = 1;
 constexpr u32 SOCKET_CONNECT_TIMEOUT = 2;
 constexpr u32 SOCKET_CONNECTING      = 3;
 
+constexpr u32 UB_WQE_SIZE_64  = 64;
+constexpr u32 UB_WQE_SIZE_128 = 128;
 
 // QP CQ default attr
 constexpr u32 DEFAULT_OPBASE_MAX_SEND_WR = 32768;
@@ -69,7 +71,7 @@ using FdHandle     = void *;
 using MrHandle = void *;
 
 MAKE_ENUM(HrtNetworkMode, PEER, HDC)
-enum class DeviceIdType {
+enum DeviceIdType {
     DEVICE_ID_TYPE_PHY_ID = 0,
     DEVICE_ID_TYPE_SDID
 };
@@ -94,7 +96,6 @@ struct HRaTlvInitConfig  {
 
 void* HrtRaTlvInit(HRaTlvInitConfig &cfg);
 HcclResult HrtRaTlvRequest(void* tlv_handle, u32 tlv_module_type, u32 tlv_ccu_msg_type);
-void HrtRaTlvRequestForCustomChannel(void* tlvHandle, u32 msgType, void *customIn, void *customOut);
 void HrtRaTlvDeInit(void* tlv_handle);
 
 u32 HrtRaGetInterfaceVersion(u32 phyId, u32 interfaceOpcode);
@@ -260,7 +261,7 @@ struct RaSocketFdHandleParam {
     {
     }
 };
-RaSocketFdHandleParam HrtRaBlockGetOneSocket(u32 role, RaSocketGetParam &param, u32 timeout = 0);
+RaSocketFdHandleParam HrtRaBlockGetOneSocket(u32 role, RaSocketGetParam &param);
 
 void HrtRaSocketBlockSend(const FdHandle fdHandle, const void *data, u32 sendSize);
 bool HrtRaSocketNonBlockSend(const FdHandle fdHandle, void *data, u64 size, u64 *sentSize);
@@ -406,8 +407,8 @@ JfcHandle HrtRaUbCreateJfcUserCtl(RdmaHandle handle, CqCreateInfo& cqInfo);
 
 void HrtRaUbDestroyJfc(RdmaHandle handle, JfcHandle jfcHandle);
 
-MAKE_ENUM(HrtTransportMode, RM);
-MAKE_ENUM(TpProtocol, CTP, TP, UBOE, UBG);
+MAKE_ENUM(HrtTransportMode, RM, RC)
+MAKE_ENUM(TpProtocol, CTP, TP, UBOE);
 
 // STANDARD: URMA标准CreateJetty
 // HOST_OFFLOAD: HOST侧展开下沉算子，需要指定sqeBbNum
@@ -559,6 +560,8 @@ struct HRaInfo {
     }
 };
 
+void HrtRaCustomChannel(const HRaInfo &raInfo, void *customIn, void *customOut);
+
 void RaUbUpdateCi(JettyHandle jettyHandle, u32 ci);
 
 struct HrtDevEidInfo {
@@ -610,9 +613,6 @@ using RaUbGetTpInfoParam = struct RaUbGetTpInfoParamDef {
     bool loopFirstTpLowestSl{false};
     /// 与 Next `GetTpInfoParam::ccuLoopbackGetTpInfo` 对齐：标识 CCU 设备环回 GetTpInfo（便于日志/后续分支）
     bool ccuLoopbackGetTpInfo{false};
-    /// UBOE SetTpAttr sip/dip 用 IPv4 地址（GetTpInfo 写回 SL/DSCP 后再设置）
-    IpAddress locIpv4Addr{};
-    IpAddress rmtIpv4Addr{};
 
     explicit RaUbGetTpInfoParamDef() = default;
     RaUbGetTpInfoParamDef(const IpAddress &locAddr, const IpAddress &rmtAddr, TpProtocol tpProtocol)
@@ -733,7 +733,6 @@ HcclResult HrtGetCcuMemInfo(void* tlv_handle, uint32_t udieIdx, uint64_t memType
 
 HcclResult HrtRaGetEidByIp(RdmaHandle handle, const vector<IpAddress>& ipV4AddrList, vector<IpAddress>& eidAddrList);
 
-/// 发起 RaSetTpAttrAsync 后 WaitRequestResult 阻塞至完成；对调用方为同步语义。
 HcclResult HrtRaSetTpAttrAsync(RdmaHandle handle, uint64_t tpHandle, uint32_t attrBitmap, TpAttr& attr, RequestHandle& reqHandle);
 HcclResult HrtRaGetTpAttrAsync(u32 phyId, RdmaHandle handle, uint64_t tpHandle, uint32_t& attrBitmap, TpAttr& attr, RequestHandle& reqHandle);
 

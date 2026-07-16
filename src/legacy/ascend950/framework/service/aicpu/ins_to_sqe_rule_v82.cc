@@ -10,25 +10,30 @@
 
 #include <regex>
 #include "ins_to_sqe_rule.h"
+#include "drv_api_exception.h"
+#include "hccl_sqe_v82.h"
+#include "ub_conn_lite.h"
 #include "null_ptr_exception.h"
+#include "exception_util.h"
 #include "internal_exception.h"
 #include "invalid_params_exception.h"
+#include "exception_util.h"
 #include "mem_transport_lite.h"
 #include "sal.h"
 #include "task_info.h"
 #include "lite_res_mgr_fetcher.h"
+#include "kernel_param_lite.h"
 #include "timeout_exception.h"
 #include "not_support_exception.h"
 
 namespace Hccl {
 
+constexpr u32 DATA_SIZE         = 64;
+constexpr u32 INLINE_WRITE_SIZE = 4;
 constexpr u32 BASE_BIT = 1; // 用于左移设置二进制数的特定位
 
 template <typename INS_TYPE> MemTransportLite &GetTransportLite(const INS_TYPE &ins, ResMgrFetcher *resMgrFetcher)
 {
-    if (ins.GetLink() == nullptr) {
-        THROW<NullPtrException>(StringFormat("%s ins.GetLink() is nullptr", ins.Describe().c_str()));
-    }
     MemTransportLite *transport = nullptr;
     if (resMgrFetcher->GetCurrentOp().opMode == OpMode::OPBASE) {
         transport = resMgrFetcher->GetTransportLiteMgr()->GetOpbase(*ins.GetLink()); // 单算子，采用 GetOpBase
@@ -124,8 +129,8 @@ void Interpret(const InsLocalPostTo &ins, const StreamLite &stream, ResMgrFetche
     taskParam.beginTime                = ProfGetCurCpuTimestamp();
     taskParam.taskPara.Notify.notifyID = notifyId;
     taskParam.taskPara.Notify.value    = value;
-    auto taskInfo = std::make_unique<TaskInfo>(stream.GetSqId(), taskId, INVALID_VALUE_RANKID, taskParam);
-    resMgrFetcher->GetMirrorTaskMgrLite()->AddTaskInfo(std::move(taskInfo));
+    auto taskInfo = std::make_shared<TaskInfo>(stream.GetSqId(), taskId, INVALID_VALUE_RANKID, taskParam);
+    resMgrFetcher->GetMirrorTaskMgrLite()->AddTaskInfo(taskInfo);
 }
 
 void Interpret(const InsLocalWaitFrom &ins, const StreamLite &stream, ResMgrFetcher *resMgrFetcher)
@@ -153,8 +158,8 @@ void Interpret(const InsLocalWaitFrom &ins, const StreamLite &stream, ResMgrFetc
     taskParam.beginTime                = ProfGetCurCpuTimestamp();
     taskParam.taskPara.Notify.notifyID = notifyId;
     taskParam.taskPara.Notify.value    = value;
-    auto taskInfo = std::make_unique<TaskInfo>(stream.GetSqId(), taskId, INVALID_VALUE_RANKID, taskParam);
-    resMgrFetcher->GetMirrorTaskMgrLite()->AddTaskInfo(std::move(taskInfo));
+    auto taskInfo = std::make_shared<TaskInfo>(stream.GetSqId(), taskId, INVALID_VALUE_RANKID, taskParam);
+    resMgrFetcher->GetMirrorTaskMgrLite()->AddTaskInfo(taskInfo);
 }
 
 void Interpret(const InsLocalCopy &ins, const StreamLite &stream, ResMgrFetcher *resMgrFetcher)
@@ -190,8 +195,8 @@ void Interpret(const InsLocalCopy &ins, const StreamLite &stream, ResMgrFetcher 
         taskParam.taskPara.DMA.notifyID = INVALID_VALUE_NOTIFYID;
         taskParam.taskPara.DMA.linkType = DfxLinkType::ONCHIP;
         taskParam.taskPara.DMA.dmaOp    = DmaOp::HCCL_DMA_READ;
-        auto taskInfo = std::make_unique<TaskInfo>(stream.GetSqId(), taskId, INVALID_VALUE_RANKID, taskParam);
-        resMgrFetcher->GetMirrorTaskMgrLite()->AddTaskInfo(std::move(taskInfo));   
+        auto taskInfo = std::make_shared<TaskInfo>(stream.GetSqId(), taskId, INVALID_VALUE_RANKID, taskParam);
+        resMgrFetcher->GetMirrorTaskMgrLite()->AddTaskInfo(taskInfo);   
         src += offset;
         dst += offset;    
     }
@@ -231,8 +236,8 @@ void Interpret(const InsLocalCopyExtend &ins, const StreamLite &stream, ResMgrFe
         taskParam.taskPara.DMA.notifyID = INVALID_VALUE_NOTIFYID;
         taskParam.taskPara.DMA.linkType = DfxLinkType::ONCHIP;
         taskParam.taskPara.DMA.dmaOp    = DmaOp::HCCL_DMA_READ;
-        auto taskInfo = std::make_unique<TaskInfo>(stream.GetSqId(), taskId, INVALID_VALUE_RANKID, taskParam);
-        resMgrFetcher->GetMirrorTaskMgrLite()->AddTaskInfo(std::move(taskInfo));
+        auto taskInfo = std::make_shared<TaskInfo>(stream.GetSqId(), taskId, INVALID_VALUE_RANKID, taskParam);
+        resMgrFetcher->GetMirrorTaskMgrLite()->AddTaskInfo(taskInfo);
         src += offset;
         dst += offset; 
     }
@@ -289,8 +294,8 @@ void Interpret(const InsLocalReduce &ins, const StreamLite &stream, ResMgrFetche
     taskParam.taskPara.Reduce.linkType = DfxLinkType::ONCHIP;
     taskParam.taskPara.Reduce.dataType = DataTypeToHcclDataType(ins.GetDataType());
     taskParam.taskPara.Reduce.reduceOp = ReduceOpToHcclReduceOp(ins.GetReduceOp());
-    auto taskInfo = std::make_unique<TaskInfo>(stream.GetSqId(), taskId, INVALID_VALUE_RANKID, taskParam);
-    resMgrFetcher->GetMirrorTaskMgrLite()->AddTaskInfo(std::move(taskInfo));
+    auto taskInfo = std::make_shared<TaskInfo>(stream.GetSqId(), taskId, INVALID_VALUE_RANKID, taskParam);
+    resMgrFetcher->GetMirrorTaskMgrLite()->AddTaskInfo(taskInfo);
 }
 
 void Interpret(const InsLocalWaitGroup &ins, const StreamLite &stream, ResMgrFetcher *resMgrFetcher)
@@ -313,8 +318,8 @@ void Interpret(const InsLocalWaitGroup &ins, const StreamLite &stream, ResMgrFet
     taskParam.beginTime                = ProfGetCurCpuTimestamp();
     taskParam.taskPara.Notify.notifyID = notify.GetId();
     taskParam.taskPara.Notify.value    = value;
-    auto taskInfo = std::make_unique<TaskInfo>(stream.GetSqId(), taskId, INVALID_VALUE_RANKID, taskParam);
-    resMgrFetcher->GetMirrorTaskMgrLite()->AddTaskInfo(std::move(taskInfo));
+    auto taskInfo = std::make_shared<TaskInfo>(stream.GetSqId(), taskId, INVALID_VALUE_RANKID, taskParam);
+    resMgrFetcher->GetMirrorTaskMgrLite()->AddTaskInfo(taskInfo);
 }
 
 void Interpret(const InsLocalBcastPost &ins, const StreamLite &stream, ResMgrFetcher *resMgrFetcher)
@@ -333,8 +338,8 @@ void Interpret(const InsLocalBcastPost &ins, const StreamLite &stream, ResMgrFet
     taskParam.beginTime                = ProfGetCurCpuTimestamp();
     taskParam.taskPara.Notify.notifyID = notify.GetId();
     taskParam.taskPara.Notify.value    = value;
-    auto taskInfo = std::make_unique<TaskInfo>(stream.GetSqId(), taskId, INVALID_VALUE_RANKID, taskParam);
-    resMgrFetcher->GetMirrorTaskMgrLite()->AddTaskInfo(std::move(taskInfo));
+    auto taskInfo = std::make_shared<TaskInfo>(stream.GetSqId(), taskId, INVALID_VALUE_RANKID, taskParam);
+    resMgrFetcher->GetMirrorTaskMgrLite()->AddTaskInfo(taskInfo);
 }
 
 void Interpret(const InsPostReady &ins, const StreamLite &stream, ResMgrFetcher *resMgrFetcher)
@@ -719,8 +724,8 @@ void Interpret(const InsAicpuReduce &insAicpuReduce, const StreamLite &stream, R
     taskParam.taskPara.Reduce.linkType = DfxLinkType::ONCHIP;
     taskParam.taskPara.Reduce.dataType = DataTypeToHcclDataType(insAicpuReduce.GetDataType());
     taskParam.taskPara.Reduce.reduceOp = ReduceOpToHcclReduceOp(insAicpuReduce.GetReduceOp());
-    auto taskInfo = std::make_unique<TaskInfo>(stream.GetSqId(), taskId, INVALID_VALUE_RANKID, taskParam);
-    resMgrFetcher->GetMirrorTaskMgrLite()->AddTaskInfo(std::move(taskInfo));
+    auto taskInfo = std::make_shared<TaskInfo>(stream.GetSqId(), taskId, INVALID_VALUE_RANKID, taskParam);
+    resMgrFetcher->GetMirrorTaskMgrLite()->AddTaskInfo(taskInfo);
 }
 
 const std::unordered_map<InstructionType, InsToSqeRule91095, std::EnumClassHash> insRule91095Map{

@@ -10,6 +10,7 @@
 
 #include "ccu_dev_mgr_imp.h"
 
+#include "hccl_res.h"
 #include "hccl_common.h"
 #include "eid_info_mgr.h"
 
@@ -17,7 +18,6 @@
 #include "unified_platform/ccu/ccu_device/ccu_component/ccu_component.h"
 #include "unified_platform/ccu/ccu_device/ccu_res_specs.h"
 #include "unified_platform/ccu/ccu_device/ccu_res_batch_allocator.h"
-#include "orion_adpt_utils.h"
 #include "exception_handler.h"
 
 /* 开源自定义算子CCU设备管理实现，当前支持新老通信域混跑，
@@ -31,9 +31,9 @@
 // 当前先简化修改
 #include "./ccu_res_specs.h"
 
+#include "adapter_rts.h"
 
-#include "ccu_types.h"
-#include "ccu_log.h"
+#include "orion_adpt_utils.h"
 
 namespace hcomm {
 
@@ -42,18 +42,18 @@ static std::mutex ccuDrvHandleMutex;
 static bool ccuDriverInitAgainFlag = false; // 记录每个进程CCU驱动是否重复拉起
 static thread_local HcclMainboardId mainBoardType = HcclMainboardId::MAINBOARD_OTHERS; // 记录本卡的主板类型
 
-CcuResult CcuInitFeature(const int32_t devLogicId, std::shared_ptr<CcuDrvHandle> &ccuDrvHandle)
+HcclResult CcuInitFeature(const int32_t devLogicId, std::shared_ptr<CcuDrvHandle> &ccuDrvHandle)
 {
     if (devLogicId >= static_cast<int32_t>(MAX_MODULE_DEVICE_NUM)) {
         HCCL_ERROR("[%s] failed, devLogicId[%d] is too large, should be less than %u.",
             __func__, devLogicId, MAX_MODULE_DEVICE_NUM);
-        return CcuResult::CCU_E_PARA;
+        return HcclResult::HCCL_E_PARA;
     }
 
     std::lock_guard<std::mutex> lock(ccuDrvHandleMutex);
     // ccu驱动已重复拉起失败时，直接返回，在锁保护内返回
     if (ccuDriverInitAgainFlag) {
-        return CcuResult::CCU_E_DRV_BUSY;
+        return HcclResult::HCCL_E_AGAIN;
     }
 
     auto iter = ccuDrvHandleMap.find(devLogicId);
@@ -61,39 +61,38 @@ CcuResult CcuInitFeature(const int32_t devLogicId, std::shared_ptr<CcuDrvHandle>
         ccuDrvHandle = iter->second;
         HCCL_RUN_INFO("[%s] devLogicId[%d] init ccu feature, handle[0x%llx].",
             __func__, devLogicId, ccuDrvHandle.get());
-        return CcuResult::CCU_SUCCESS;
+        return HcclResult::HCCL_SUCCESS;
     }
 
     std::shared_ptr<CcuDrvHandle> drvHandle = nullptr;
     drvHandle.reset(new (std::nothrow) CcuDrvHandle(devLogicId));
-    CCU_CHK_PTR_NULL(drvHandle);
+    CHK_PTR_NULL(drvHandle);
 
     auto ret = drvHandle->Init();
-    if (ret == CcuResult::CCU_E_DRV_BUSY) {
-        HCCL_RUN_WARNING("[%s] failed but passed, devLogicId[%d] ccu driver has been "
-            "inited by another process, this process will not try to init anymore.",
+    if (ret == HcclResult::HCCL_E_AGAIN) {
+        HCCL_WARNING("[%s] failed but passed, ccu driver already be inited, devLogicId[%d].",
             __func__, devLogicId);
         ccuDriverInitAgainFlag = true; // 记录该进程ccu驱动已拉起失败
         drvHandle = nullptr; // 主动置空触发资源销毁，控制释放时序
         return ret;
     }
-    CCU_CHK_RET(ret);
+    CHK_RET(ret);
 
     ccuDrvHandleMap[devLogicId] = drvHandle;
     ccuDrvHandle = ccuDrvHandleMap[devLogicId];
     HCCL_RUN_INFO("[%s] devLogicId[%d] init ccu feature, handle[0x%llx].",
         __func__, devLogicId, ccuDrvHandle.get());
-    return CcuResult::CCU_SUCCESS;
+    return HcclResult::HCCL_SUCCESS;
 }
 
-CcuResult CcuDeinitFeature(const int32_t devLogicId)
+HcclResult CcuDeinitFeature(const int32_t devLogicId)
 {
     std::lock_guard<std::mutex> lock(ccuDrvHandleMutex);
     auto iter = ccuDrvHandleMap.find(devLogicId);
     if (iter == ccuDrvHandleMap.end()) {
-        HCCL_INFO("[%s] passed, ccu feature was not inited, devLogicId[%d].",
+        HCCL_INFO("[%s] passed, ccu feature was not be inited, devLogicId[%d].",
             __func__, devLogicId);
-        return CcuResult::CCU_SUCCESS;
+        return HcclResult::HCCL_SUCCESS;
     }
 
     auto &ccuDrvHandle = ccuDrvHandleMap[devLogicId];
@@ -105,84 +104,59 @@ CcuResult CcuDeinitFeature(const int32_t devLogicId)
         ccuDrvHandleMap.erase(devLogicId);
     }
 
-    return CcuResult::CCU_SUCCESS;
+    return HcclResult::HCCL_SUCCESS;
 }
 
-CcuResult CcuGetDieEnableInfo(int32_t deviceLogicId, uint8_t dieId, bool &enableFlag)
+HcclResult CcuGetDieEnableInfo(int32_t deviceLogicId, uint8_t dieId, bool &enableFlag)
 {
+    const auto &dieEnableFlags = Hccl::CcuComponent::GetInstance(deviceLogicId).GetDieEnableFlags();
     CHK_PRT_RET(dieId >= CCU_MAX_IODIE_NUM,
         HCCL_ERROR("[%s] failed, dieId[%u] is invalid, shoudle be in [0-%u), devLogicId[%d].",
             __func__, dieId, CCU_MAX_IODIE_NUM, deviceLogicId),
-        CcuResult::CCU_E_PARA);
-    const auto &dieEnableFlags = Hccl::CcuComponent::GetInstance(deviceLogicId).GetDieEnableFlags();
-
+        HcclResult::HCCL_E_PARA);
     enableFlag = dieEnableFlags[dieId];
-    return CcuResult::CCU_SUCCESS;
+    return HcclResult::HCCL_SUCCESS;
 }
 
-constexpr u32 CCU_MS_DEFAULT_BLOCK_LOOP_ENGINE_REQ = 8 * 8 * 2;
-constexpr u32 CCU_MS_DEFAULT_BLOCK_MS_REQ = 64 * 8 * 2;
-constexpr u32 CCU_MS_DEFAULT_CKE_REQ = 32;
-constexpr u32 CCU_MS_DEFAULT_BLOCK_CKE_REQ = 8 * 8 * 2;
-constexpr u32 CCU_MS_DEFAULT_CONTINUOUS_XN_REQ = 400;
-constexpr u32 CCU_MS_DEFAULT_GSA_REQ = 400;
-constexpr u32 CCU_MS_DEFAULT_MISSIONREQ_REQ = 2;
 inline void ConfigCcuResReqCcuMs(CcuResReq &resReq, uint8_t dieId)
 {
     resReq.loopEngineReq[dieId] = 0;
-    resReq.blockLoopEngineReq[dieId] = CCU_MS_DEFAULT_BLOCK_LOOP_ENGINE_REQ;
+    resReq.blockLoopEngineReq[dieId] = 8 * 8 * 2;
     resReq.msReq[dieId] = 0;
-    resReq.blockMsReq[dieId] = CCU_MS_DEFAULT_BLOCK_MS_REQ;
-    resReq.ckeReq[dieId] = CCU_MS_DEFAULT_CKE_REQ;
-    resReq.blockCkeReq[dieId] = CCU_MS_DEFAULT_BLOCK_CKE_REQ;
-    resReq.continuousXnReq[dieId] = CCU_MS_DEFAULT_CONTINUOUS_XN_REQ;
-    resReq.xnReq[dieId] = 0;
-    resReq.gsaReq[dieId] = CCU_MS_DEFAULT_GSA_REQ;
+    resReq.blockMsReq[dieId] = 64 * 8 * 2;
+    resReq.ckeReq[dieId] = 32;
+    resReq.blockCkeReq[dieId] = 8 * 8 * 2;
+    resReq.continuousXnReq[dieId] = 0;
+    resReq.xnReq[dieId] = 400;
+    resReq.gsaReq[dieId] = 400;
     resReq.missionReq.reqType = MissionReqType::FUSION_MULTIPLE_DIE;
-    resReq.missionReq.req[dieId] = CCU_MS_DEFAULT_MISSIONREQ_REQ;
+    resReq.missionReq.req[dieId] = 2;
 }
 
-constexpr u32 CCU_SCHED_DEFAULT_BLOCK_LOOP_ENGINE_REQ = 16;
-constexpr u32 CCU_SCHED_DEFAULT_BLOCK_MS_REQ = 128;
-constexpr u32 CCU_SCHED_DEFAULT_CKE_REQ = 32;
-constexpr u32 CCU_SCHED_DEFAULT_BLOCK_CKE_REQ = 16;
-constexpr u32 CCU_SCHED_DEFAULT_CONTINUOUS_XN_REQ = 400;
-constexpr u32 CCU_SCHED_DEFAULT_GSA_REQ = 400;
-constexpr u32 CCU_SCHED_DEFAULT_MISSIONREQ_REQ = 2;
 inline void ConfigCcuResReqCcuSched(CcuResReq &resReq, uint8_t dieId)
 {
     resReq.loopEngineReq[dieId] = 0;
-    resReq.blockLoopEngineReq[dieId] = CCU_SCHED_DEFAULT_BLOCK_LOOP_ENGINE_REQ;
+    resReq.blockLoopEngineReq[dieId] = 16;
     resReq.msReq[dieId] = 0;
-    resReq.blockMsReq[dieId] = CCU_SCHED_DEFAULT_BLOCK_MS_REQ;
-    resReq.ckeReq[dieId] = CCU_SCHED_DEFAULT_CKE_REQ;
-    resReq.blockCkeReq[dieId] = CCU_SCHED_DEFAULT_BLOCK_CKE_REQ;
-    resReq.continuousXnReq[dieId] = CCU_SCHED_DEFAULT_CONTINUOUS_XN_REQ;
-    resReq.xnReq[dieId] = 0;
-    resReq.gsaReq[dieId] = CCU_SCHED_DEFAULT_GSA_REQ;
+    resReq.blockMsReq[dieId] = 128;
+    resReq.ckeReq[dieId] = 32;
+    resReq.blockCkeReq[dieId] = 16;
+    resReq.continuousXnReq[dieId] = 0;
+    resReq.xnReq[dieId] = 400;
+    resReq.gsaReq[dieId] = 400;
     resReq.missionReq.reqType = MissionReqType::FUSION_MULTIPLE_DIE;
-    resReq.missionReq.req[dieId] = CCU_SCHED_DEFAULT_MISSIONREQ_REQ;
+    resReq.missionReq.req[dieId] = 2;
 }
 
 // CCU设备管理对集合通信提供的接口
-CcuResult CcuAllocResHandleByInsType(int32_t deviceLogicId,
-    CcuInstanceType ccuInsType, CcuResHandle &resHandle)
+HcclResult CcuAllocEngineResHandle(const int32_t deviceLogicId,
+    const CcuEngine ccuEngine, CcuResHandle &resHandle)
 {
-    if (ccuInsType >= CcuInstanceType::CCU_UNUSED) {
-        HCCL_ERROR("[%s] failed, error ccu instance type[%d], devLogicId[%d].",
-            __func__, ccuInsType, deviceLogicId);
-        return CcuResult::CCU_E_PARA;
-    }
-
-    std::array<bool, CCU_MAX_IODIE_NUM> dieEnableFlags = {false, false};
-    for (uint8_t dieId = 0; dieId < CCU_MAX_IODIE_NUM; dieId++) {
-        CCU_CHK_RET(CcuGetDieEnableInfo(deviceLogicId, dieId, dieEnableFlags[dieId]));
-    }
-
+    const auto &dieEnableFlags = Hccl::CcuComponent::GetInstance(deviceLogicId).GetDieEnableFlags();
     if (!dieEnableFlags[0] && !dieEnableFlags[1]) {
         HCCL_ERROR("[%s] failed, all ccu dies are disable, devLogicId[%d].",
             __func__, deviceLogicId);
-        return CcuResult::CCU_E_INTERNAL;
+        return HcclResult::HCCL_E_INTERNAL;
     }
 
     CcuResReq resReq{};
@@ -191,7 +165,7 @@ CcuResult CcuAllocResHandleByInsType(int32_t deviceLogicId,
             continue;
         }
 
-        if (ccuInsType == CcuInstanceType::CCU_MS) {
+        if (ccuEngine == CcuEngine::CCU_MS) {
             ConfigCcuResReqCcuMs(resReq, dieId);
         } else {
             ConfigCcuResReqCcuSched(resReq, dieId);
@@ -199,27 +173,33 @@ CcuResult CcuAllocResHandleByInsType(int32_t deviceLogicId,
     }
 
     if (mainBoardType == HcclMainboardId::MAINBOARD_OTHERS) {
-        CCU_CHK_RET(CcuGetMainboardId(deviceLogicId, mainBoardType));
+        CHK_RET(CcuGetMainboardId(deviceLogicId, mainBoardType));
     }
 
     if (mainBoardType == HcclMainboardId::MAINBOARD_PCIE_STD &&
-        ccuInsType == CcuInstanceType::CCU_MS) { // 标卡环境下配置CCU_MS拦截报错
-        HCCL_ERROR("[%s] ccuInstanceType[%d] not support in %s", __func__,
-            ccuInsType, mainBoardType.Describe().c_str());
-        return CcuResult::CCU_E_NOT_SUPPORT;
+        ccuEngine == CcuEngine::CCU_MS) { // 标卡环境下配置CCU_MS拦截报错
+        HCCL_ERROR("[%s] ccuEngine[%s] not support in %s", __func__,
+            ccuEngine.Describe().c_str(), mainBoardType.Describe().c_str());
+        return HcclResult::HCCL_E_NOT_SUPPORT;
     }
 
-    CCU_CHK_RET(CcuDevMgrImp::AllocResHandle(deviceLogicId, resReq, resHandle));
+    auto ret = CcuDevMgrImp::AllocResHandle(deviceLogicId, resReq, resHandle);
+    if (ret == HcclResult::HCCL_E_UNAVAIL) {
+        HCCL_WARNING("[%s] failed but passed, resource is not enough, "
+            "devLogicId[%d], ccuType[%s].", __func__, deviceLogicId,
+            ccuEngine.Describe().c_str());
+        return ret;
+    }
+    CHK_RET(ret);
 
-    HCCL_INFO("[%s] succeed, get res handle[%llx], devLogicId[%d]",
-        __func__, resHandle, deviceLogicId);
-    return CcuResult::CCU_SUCCESS;
+    HCCL_INFO("[%s] succeed, get res handle[%llx], devLogicId[%d]", __func__, resHandle, deviceLogicId);
+    return HcclResult::HCCL_SUCCESS;
 }
 
-CcuResult CcuCheckResource(const int32_t deviceLogicId, const CcuResHandle resHandle, CcuResRepository &resRepo)
+HcclResult CcuCheckResource(const int32_t deviceLogicId, const CcuResHandle resHandle, CcuResRepository &resRepo)
 {
-    CCU_CHK_RET(CcuDevMgrImp::GetResource(deviceLogicId, resHandle, resRepo));
-    return CcuResult::CCU_SUCCESS;
+    CHK_RET(CcuDevMgrImp::GetResource(deviceLogicId, resHandle, resRepo));
+    return HcclResult::HCCL_SUCCESS;
 }
 
 HcclResult CcuReleaseResHandle(const int32_t deviceLogicId, const CcuResHandle resHandle)
@@ -452,15 +432,6 @@ HcclResult CheckDieValid(const char *funcName, const int32_t devLogicId, const u
         HcclResult::HCCL_E_PARA);
 
     return HcclResult::HCCL_SUCCESS;
-}
-
-bool CcuIsInited(const int32_t deviceLogicId)
-{
-    HCCL_INFO("[CcuIsInited] Input params: deviceLogicId[%d]", deviceLogicId);
-    CHK_PRT_RET((deviceLogicId < 0 || static_cast<u32>(deviceLogicId) >= MAX_MODULE_DEVICE_NUM),
-        HCCL_ERROR("[CcuIsInited]deviceLogicId[%d] error, MAX_MODULE_DEVICE_NUM[%u]", deviceLogicId, MAX_MODULE_DEVICE_NUM),
-        false);
-    return Hccl::CcuComponent::GetInstance(deviceLogicId).IsInited();
 }
 
 HcclResult CcuSetTaskKill(const int32_t deviceLogicId)

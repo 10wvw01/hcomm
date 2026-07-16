@@ -18,9 +18,8 @@ extern thread_local s32 hcclGroupDepth; // depth of HcclGroupStart nesting
 extern "C" {
 #endif
 
-HcclResult HcclLegacyGroupStart();
-HcclResult HcclLegacyGroupEnd();
-HcclResult HcclLegacyAsyncJobLaunch();
+HcclResult HcclGroupStart();
+HcclResult HcclGroupEnd();
 
 #ifdef __cplusplus
 }
@@ -41,8 +40,4 @@ HcclResult taskAppend(HcclComm comm, hcclOpInfo& info);
 
 
 }// namespace hccl
-
-u64 calcOpDataVolume(const hccl::hcclOpInfo& info);
-std::vector<hccl::hcclOpInfo> sortGroupTasks(const std::deque<hccl::hcclOpInfo>& tasks);
-
 #endif

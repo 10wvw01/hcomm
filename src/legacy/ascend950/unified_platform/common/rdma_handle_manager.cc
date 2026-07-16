@@ -14,8 +14,12 @@
 #include "socket_handle_manager.h"
 #include "orion_adapter_rts.h"
 #include "orion_adapter_hccp.h"
+#include "hccp_hdc_manager.h"
+#include "null_ptr_exception.h"
+#include "network_api_exception.h"
 #include "log.h"
 #include "tokenInfo_manager.h"
+#include "hccp.h"
 
 namespace Hccl {
 
@@ -54,7 +58,6 @@ RdmaHandle RdmaHandleManager::Create(u32 devPhyId, const PortData &localPort)
     RdmaHandle rdmaHandle = HrtRaRdmaInit(netMode, intf);
     rdmaHandleMap[devPhyId][localPort.GetProto()][localPort.GetAddr()] = rdmaHandle;
     netWorkModeMap[rdmaHandle] = netMode;
-    activeHandles_.insert(rdmaHandle);
     return rdmaHandle;
 }
 
@@ -76,7 +79,6 @@ RdmaHandle RdmaHandleManager::Create(u32 devPhyId, const LinkProtoType &localPro
     rdmaHandleMap[devPhyId][localProtocolType][localIp] = rdmaHandle;
     netWorkModeMap[rdmaHandle] = netMode;
     tokenInfoMap[rdmaHandle] = std::make_unique<TokenInfoManager>(devPhyId, rdmaHandle);
-    activeHandles_.insert(rdmaHandle);
     return rdmaHandle;
 }
 
@@ -105,7 +107,6 @@ RdmaHandle RdmaHandleManager::Get(u32 devPhyId, const PortData &localPort, LinkP
             res                                          = HrtRaUbCtxInit(in);
             rdmaHandleMap[devPhyId][localProto][localIp] = res;
             tokenInfoMap[res] = std::make_unique<TokenInfoManager>(devPhyId, res);
-            activeHandles_.insert(res);
             HCCL_INFO("Create one rdmahandle [%p], devPhyId [%u], portAddr [%s]",
                 res, devPhyId, localPort.GetAddr().Describe().c_str());
         }
@@ -135,7 +136,6 @@ RdmaHandle RdmaHandleManager::GetByAddr(u32 devPhyId, const LinkProtoType &local
             res                 = HrtRaUbCtxInit(in);
             rdmaHandleMap[devPhyId][localProtocolType][localIp] = res;
             tokenInfoMap[res] = std::make_unique<TokenInfoManager>(devPhyId, res);
-            activeHandles_.insert(res);
             HCCL_INFO("Create one rdmahandle [%p], devPhyId [%u], portAddr [%s]",
                 res, devPhyId, localIp.Describe().c_str());
         }
@@ -162,28 +162,11 @@ RdmaHandle RdmaHandleManager::GetByIp(u32 devPhyId, const IpAddress &localIp)
         res = HrtRaUbCtxInit(in);
         rdmaHandleMap[devPhyId][LinkProtoType::UB][localIp] = res;
         tokenInfoMap[res] = std::make_unique<TokenInfoManager>(devPhyId, res);
-        activeHandles_.insert(res);
         HCCL_INFO("Create one rdmahandle [%p], devPhyId [%u], ipAddr [%s]",
             res, devPhyId, localIp.Describe().c_str());
     }
 
     return res;
-}
-
-bool RdmaHandleManager::FindCachedJfcHandle(RdmaHandle rdmaHandle, HrtUbJfcMode jfcMode,
-    JfcHandle &handle, CqCreateInfo &cqInfo)
-{
-    auto outerIt = jfcHandleMap.find(rdmaHandle);
-    if (outerIt == jfcHandleMap.end()) {
-        return false;
-    }
-    auto innerIt = outerIt->second.find(jfcMode);
-    if (innerIt == outerIt->second.end()) {
-        return false;
-    }
-    handle = innerIt->second;
-    cqInfo = cqInfoMap[innerIt->second];
-    return true;
 }
 
 JfcHandle RdmaHandleManager::GetJfcHandle(RdmaHandle rdmaHandle, CqCreateInfo& cqInfo, HrtUbJfcMode jfcMode)
@@ -199,15 +182,13 @@ JfcHandle RdmaHandleManager::GetJfcHandle(RdmaHandle rdmaHandle, CqCreateInfo& c
             "please check input.", jfcMode.Describe().c_str());
     }
 
-    JfcHandle cachedHandle{};
-    if (FindCachedJfcHandle(rdmaHandle, jfcMode, cachedHandle, cqInfo)) {
-        return cachedHandle;
+    if (jfcHandleMap.find(rdmaHandle) != jfcHandleMap.end() && 
+        jfcHandleMap[rdmaHandle].find(jfcMode) != jfcHandleMap[rdmaHandle].end()) {
+        return jfcHandleMap[rdmaHandle][jfcMode];
     }
-    JfcHandle newHandle = HrtRaUbCreateJfc(rdmaHandle, cqInfo, jfcMode);
-    JfcHandle &ref = jfcHandleMap[rdmaHandle][jfcMode]; // 引用缓存
-    ref = newHandle;
-    cqInfoMap[ref] = cqInfo;
-    return ref;
+
+    jfcHandleMap[rdmaHandle][jfcMode] = HrtRaUbCreateJfc(rdmaHandle, cqInfo, jfcMode);
+    return jfcHandleMap[rdmaHandle][jfcMode];
 }
 
 JfcHandle  RdmaHandleManager::GetJfcHandleAndCqInfo(RdmaHandle rdmaHandle, CqCreateInfo& cqInfo, HrtUbJfcMode jfcMode)
@@ -223,15 +204,13 @@ JfcHandle  RdmaHandleManager::GetJfcHandleAndCqInfo(RdmaHandle rdmaHandle, CqCre
             "please check input.", jfcMode.Describe().c_str());
     }
 
-    JfcHandle cachedHandle{};
-    if (FindCachedJfcHandle(rdmaHandle, jfcMode, cachedHandle, cqInfo)) {
-        return cachedHandle;
+    if (jfcHandleMap.find(rdmaHandle) != jfcHandleMap.end() && 
+        jfcHandleMap[rdmaHandle].find(jfcMode) != jfcHandleMap[rdmaHandle].end()) {
+        return jfcHandleMap[rdmaHandle][jfcMode];
     }
-    JfcHandle newHandle = HrtRaUbCreateJfcUserCtl(rdmaHandle, cqInfo);
-    JfcHandle &ref = jfcHandleMap[rdmaHandle][jfcMode]; // 引用缓存
-    ref = newHandle;
-    cqInfoMap[ref] = cqInfo;
-    return ref;
+    
+    jfcHandleMap[rdmaHandle][jfcMode] = HrtRaUbCreateJfcUserCtl(rdmaHandle, cqInfo);
+    return jfcHandleMap[rdmaHandle][jfcMode];
 }
 
 std::pair<uint32_t, uint32_t> RdmaHandleManager::GetDieAndFuncId(RdmaHandle rdmaHandle)
@@ -290,16 +269,6 @@ constexpr u32 RDMA_HANDLE_INDEX = 2;
 
 void RdmaHandleManager::DestroyAll()
 {
-    if(destroyed.load()) {
-        return;
-    }
-    destroyed.store(true);
-
-    std::lock_guard<std::mutex> lock(managerMutex);
-    HCCL_INFO("[RdmaHandleManager::%s] destroy all", __func__);
-
-    activeHandles_.clear();
-
     for (auto &handleIter : jfcHandleMap) {
         for (auto &modeIter : handleIter.second) {
             DECTOR_TRY_CATCH("jfc handle destroy", HrtRaUbDestroyJfc(handleIter.first, modeIter.second));
@@ -327,7 +296,6 @@ void RdmaHandleManager::DestroyAll()
     DieAndFuncIdMap.clear();
     RtpEnableMap.clear();
     jfcHandleMap.clear();
-    cqInfoMap.clear();
     netWorkModeMap.clear();
 }
 
@@ -398,109 +366,6 @@ HcclResult RdmaHandleManager::GetEidByIpv4Addr(const IpAddress& addr, IpAddress&
     }
     eidAddr = it->second;
     return HCCL_SUCCESS;
-}
-
-void RdmaHandleManager::CollectHandlesToCleanup(u32 devPhyId, std::vector<HandleInfo> &handlesToCleanup)
-{
-    for(u32 j = 0; j < rdmaHandleMap[devPhyId].size(); ++j) {
-        for (auto &handleIter : rdmaHandleMap[devPhyId][j]) {
-            if (handleIter.second != nullptr) {
-                handlesToCleanup.push_back({handleIter.second, j});
-            }
-        }
-        rdmaHandleMap[devPhyId][j].clear();
-    }
-}
-
-void RdmaHandleManager::CleanupJfcHandles(RdmaHandle handle)
-{
-    auto jfcIt = jfcHandleMap.find(handle);
-    if (jfcIt != jfcHandleMap.end()) {
-        for (auto &modeIter : jfcIt->second) {
-            DECTOR_TRY_CATCH("jfc handle destroy", HrtRaUbDestroyJfc(handle, modeIter.second));
-            cqInfoMap.erase(modeIter.second);
-        }
-        jfcHandleMap.erase(jfcIt);
-    }
-}
-
-void RdmaHandleManager::CleanupRdmaHandleEntry(RdmaHandle handle)
-{
-    auto modeIt = netWorkModeMap.find(handle);
-    if (modeIt != netWorkModeMap.end()) {
-        DECTOR_TRY_CATCH("rdma handle deinit", HrtRaRdmaDeInit(handle, modeIt->second));
-        netWorkModeMap.erase(modeIt);
-    }
-}
-
-void RdmaHandleManager::CleanupUbHandleEntry(RdmaHandle handle)
-{
-    auto tokenIt = tokenInfoMap.find(handle);
-    if (tokenIt != tokenInfoMap.end()) {
-        if (tokenIt->second != nullptr) {
-            DECTOR_TRY_CATCH("token id handle destroy", tokenIt->second->Destroy());
-        }
-        DECTOR_TRY_CATCH("ub handle destroy", HrtRaUbCtxDestroy(handle));
-        tokenInfoMap.erase(tokenIt);
-    } else {
-        DECTOR_TRY_CATCH("ub handle destroy", HrtRaUbCtxDestroy(handle));
-    }
-}
-
-void RdmaHandleManager::CleanupAuxiliaryMaps(RdmaHandle handle)
-{
-    DieAndFuncIdMap.erase(handle);
-    RtpEnableMap.erase(handle);
-}
-
-void RdmaHandleManager::CleanupSingleHandle(const HandleInfo &info)
-{
-    RdmaHandle handle = info.handle;
-    CleanupJfcHandles(handle);
-    if(info.protoIndex == RDMA_HANDLE_INDEX) {
-        CleanupRdmaHandleEntry(handle);
-    }
-    if (info.protoIndex == UB_HANDLE_INDEX) {
-        CleanupUbHandleEntry(handle);
-    }
-    CleanupAuxiliaryMaps(handle);
-}
-
-void RdmaHandleManager::DeInit(u32 devPhyId)
-{
-    if(destroyed.load()) {
-        return;
-    }
-    HCCL_INFO("[RdmaHandleManager][%s] DeInit[%u]", __func__, devPhyId);
-
-    std::lock_guard<std::mutex> lock(managerMutex);
-    if (devPhyId >= rdmaHandleMap.size()) {
-        HCCL_INFO("[RdmaHandleManager][%s] devPhyId[%u] is out of range", __func__, devPhyId);
-        return;
-    }
-
-    std::vector<HandleInfo> handlesToCleanup;
-    CollectHandlesToCleanup(devPhyId, handlesToCleanup);
-
-    for (auto &info : handlesToCleanup) {
-        activeHandles_.erase(info.handle);
-    }
-
-    for(auto &info : handlesToCleanup) {
-        CleanupSingleHandle(info);
-    }
-}
-
-bool RdmaHandleManager::IsHandleValid(RdmaHandle handle)
-{
-    if (handle == nullptr) {
-        return false;
-    }
-    std::lock_guard<std::mutex> lock(managerMutex);
-    if (destroyed.load()) {
-        return false;
-    }
-    return activeHandles_.find(handle) != activeHandles_.end();
 }
 
 } // namespace Hccl

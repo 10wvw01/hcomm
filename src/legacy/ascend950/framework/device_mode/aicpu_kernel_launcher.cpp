@@ -14,7 +14,9 @@
 #include "coll_service_device_mode.h"
 #include "aicpu_ins_preprocessor.h"
 #include "coll_service_ai_cpu_impl.h"
+#include "aicpu/launch_device.h"
 #include "exception_util.h"
+#include "runtime_api_exception.h"
 
 namespace Hccl {
 
@@ -23,6 +25,8 @@ template <class T, class U> u16 CalcFieldOffset(T *target, U *base)
     return static_cast<u16>(reinterpret_cast<const char *>(target) - reinterpret_cast<const char *>(base));
 }
 
+constexpr u32 KERNEL_PARAM_ADDR_OFFSET = 5 * sizeof(void *);
+constexpr u32 KERNEL_PARAM_DATA_OFFSET = 6 * sizeof(void *);
 
 void AicpuKernelLauncher::AicpuKernelLaunch(const Stream &stream, const string &algName) const
 {

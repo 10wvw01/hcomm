@@ -28,10 +28,9 @@ static std::vector<char> BuildSqUniqueId(const RdmaSqContextLite &sqCtx)
     bs << sqCtx.depth;
     bs << sqCtx.headAddr;
     bs << sqCtx.tailAddr;
-    bs << sqCtx.dbHwVa;
-    bs << sqCtx.dbSwVa;
     bs << sqCtx.sl;
-    bs << sqCtx.mtuShift;
+    bs << sqCtx.dbVa;
+    bs << sqCtx.dbMode;
     std::vector<char> result;
     bs.Dump(result);
     return result;
@@ -46,7 +45,8 @@ static std::vector<char> BuildCqUniqueId(const RdmaCqContextLite &cqCtx)
     bs << cqCtx.cqDepth;
     bs << cqCtx.headAddr;
     bs << cqCtx.tailAddr;
-    bs << cqCtx.dbSwVa;
+    bs << cqCtx.dbVa;
+    bs << cqCtx.dbMode;
     std::vector<char> result;
     bs.Dump(result);
     return result;
@@ -78,9 +78,8 @@ static RdmaSqContextLite MakeDefaultSqContext()
     sq.headAddr = 0x20000;
     sq.tailAddr = 0x20008;
     sq.sl = 0;
-    sq.dbHwVa = 0x30000;
-    sq.dbSwVa = 0x70000;
-    sq.mtuShift = 3;
+    sq.dbVa = 0x30000;
+    sq.dbMode = 0;
     return sq;
 }
 
@@ -93,7 +92,8 @@ static RdmaCqContextLite MakeDefaultCqContext()
     cq.cqDepth = 256;
     cq.headAddr = 0x50000;
     cq.tailAddr = 0x50008;
-    cq.dbSwVa = 0x60000;
+    cq.dbVa = 0x60000;
+    cq.dbMode = 0;
     return cq;
 }
 
@@ -163,9 +163,9 @@ TEST_F(RdmaConnLiteV2Test, Ut_When_DmaMode_Expect_Correct)
 TEST_F(RdmaConnLiteV2Test, Ut_When_SqContext_Expect_Valid)
 {
     std::cout << "Start Ut_When_SqContext_Expect_Valid" << std::endl;
-
+    
     RdmaConnLiteV2 connLite(uniqueId_);
-
+    
     EXPECT_EQ(connLite.sqContext.qpn, sqCtx_.qpn);
     EXPECT_EQ(connLite.sqContext.sqVa, sqCtx_.sqVa);
     EXPECT_EQ(connLite.sqContext.wqeSize, sqCtx_.wqeSize);
@@ -173,27 +173,27 @@ TEST_F(RdmaConnLiteV2Test, Ut_When_SqContext_Expect_Valid)
     EXPECT_EQ(connLite.sqContext.headAddr, sqCtx_.headAddr);
     EXPECT_EQ(connLite.sqContext.tailAddr, sqCtx_.tailAddr);
     EXPECT_EQ(connLite.sqContext.sl, sqCtx_.sl);
-    EXPECT_EQ(connLite.sqContext.dbHwVa, sqCtx_.dbHwVa);
-    EXPECT_EQ(connLite.sqContext.dbSwVa, sqCtx_.dbSwVa);
-    EXPECT_EQ(connLite.sqContext.mtuShift, sqCtx_.mtuShift);
-
+    EXPECT_EQ(connLite.sqContext.dbVa, sqCtx_.dbVa);
+    EXPECT_EQ(connLite.sqContext.dbMode, sqCtx_.dbMode);
+    
     std::cout << "End Ut_When_SqContext_Expect_Valid" << std::endl;
 }
 
 TEST_F(RdmaConnLiteV2Test, Ut_When_CqContext_Expect_Valid)
 {
     std::cout << "Start Ut_When_CqContext_Expect_Valid" << std::endl;
-
+    
     RdmaConnLiteV2 connLite(uniqueId_);
-
+    
     EXPECT_EQ(connLite.cqContext.cqn, cqCtx_.cqn);
     EXPECT_EQ(connLite.cqContext.cqVa, cqCtx_.cqVa);
     EXPECT_EQ(connLite.cqContext.cqeSize, cqCtx_.cqeSize);
     EXPECT_EQ(connLite.cqContext.cqDepth, cqCtx_.cqDepth);
     EXPECT_EQ(connLite.cqContext.headAddr, cqCtx_.headAddr);
     EXPECT_EQ(connLite.cqContext.tailAddr, cqCtx_.tailAddr);
-    EXPECT_EQ(connLite.cqContext.dbSwVa, cqCtx_.dbSwVa);
-
+    EXPECT_EQ(connLite.cqContext.dbVa, cqCtx_.dbVa);
+    EXPECT_EQ(connLite.cqContext.dbMode, cqCtx_.dbMode);
+    
     std::cout << "End Ut_When_CqContext_Expect_Valid" << std::endl;
 }
 
@@ -221,9 +221,8 @@ TEST_F(RdmaConnLiteV2Test, Ut_When_LargeValues_Expect_Correct)
     sqMax.headAddr = UINT64_MAX;
     sqMax.tailAddr = UINT64_MAX;
     sqMax.sl = UINT8_MAX;
-    sqMax.dbHwVa = UINT64_MAX;
-    sqMax.dbSwVa = UINT64_MAX;
-    sqMax.mtuShift = UINT8_MAX;
+    sqMax.dbVa = UINT64_MAX;
+    sqMax.dbMode = INT8_MAX;
 
     RdmaCqContextLite cqMax{};
     cqMax.cqn = UINT32_MAX;
@@ -232,7 +231,8 @@ TEST_F(RdmaConnLiteV2Test, Ut_When_LargeValues_Expect_Correct)
     cqMax.cqDepth = UINT32_MAX;
     cqMax.headAddr = UINT64_MAX;
     cqMax.tailAddr = UINT64_MAX;
-    cqMax.dbSwVa = UINT64_MAX;
+    cqMax.dbVa = UINT64_MAX;
+    cqMax.dbMode = INT8_MAX;
 
     std::vector<char> testId = BuildRdmaConnLiteV2UniqueId(2, sqMax, cqMax);
     RdmaConnLiteV2 connLite(testId);
@@ -259,22 +259,22 @@ TEST_F(RdmaConnLiteV2Test, Ut_When_MultipleInstances_Expect_Independent)
     std::cout << "End Ut_When_MultipleInstances_Expect_Independent" << std::endl;
 }
 
-TEST_F(RdmaConnLiteV2Test, Ut_When_dbSwVa_Expect_Correct)
+TEST_F(RdmaConnLiteV2Test, Ut_When_DbModeSw_Expect_Correct)
 {
-    std::cout << "Start Ut_When_dbSwVa_Expect_Correct" << std::endl;
-
+    std::cout << "Start Ut_When_DbModeSw_Expect_Correct" << std::endl;
+    
     RdmaSqContextLite sqSw = MakeDefaultSqContext();
-    sqSw.dbSwVa = 0xABCD0000;
+    sqSw.dbMode = 1;
     RdmaCqContextLite cqSw = MakeDefaultCqContext();
-    cqSw.dbSwVa = 0xDCBA0000;
-
+    cqSw.dbMode = 1;
+    
     std::vector<char> testId = BuildRdmaConnLiteV2UniqueId(0, sqSw, cqSw);
     RdmaConnLiteV2 connLite(testId);
-
-    EXPECT_EQ(connLite.sqContext.dbSwVa, 0xABCD0000u);
-    EXPECT_EQ(connLite.cqContext.dbSwVa, 0xDCBA0000u);
-
-    std::cout << "End Ut_When_dbSwVa_Expect_Correct" << std::endl;
+    
+    EXPECT_EQ(connLite.sqContext.dbMode, 1);
+    EXPECT_EQ(connLite.cqContext.dbMode, 1);
+    
+    std::cout << "End Ut_When_DbModeSw_Expect_Correct" << std::endl;
 }
 
 TEST_F(RdmaConnLiteV2Test, Ut_When_Write_SmallSize_Expect_SingleSlice)
@@ -286,12 +286,12 @@ TEST_F(RdmaConnLiteV2Test, Ut_When_Write_SmallSize_Expect_SingleSlice)
 
     // size < RDMA_DMA_MAX_SIZE，应只有 1 个分片(余数段)
     RmaBufSliceLite loc(0x1000, 4096, 0x11, 0);
-    RmtRmaBufSliceLite rmt(0x2000, 4096, 0x22, 0, 0, UINT32_MAX);
+    RmtRmaBufSliceLite rmt(0x2000, 4096, 0x22, 0, 0);
     u64 dbAddr = 0;
     u64 dbValue = 0;
 
     // 屏蔽对硬件 SQ 的真实读写
-    MOCKER_CPP(&RdmaBaseOps::WaitSqFree).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&RdmaBaseOps::WaitSqFree).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&RdmaBaseOps::UpdateSqPI).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&RdmaBaseOps::CommitWqe).stubs().will(returnValue(HCCL_SUCCESS));
     EXPECT_NO_THROW(connLite.Write(loc, rmt, dbAddr, dbValue));
@@ -308,12 +308,12 @@ TEST_F(RdmaConnLiteV2Test, Ut_When_Write_LargeSize_Expect_MultiSlice)
 
     u64 totalSize = 0x80000000ULL + 0x1000ULL;
     RmaBufSliceLite loc(0x100000, totalSize, 0x11, 0);
-    RmtRmaBufSliceLite rmt(0x200000, totalSize, 0x22, 0, 0, UINT32_MAX);
+    RmtRmaBufSliceLite rmt(0x200000, totalSize, 0x22, 0, 0);
     u64 dbAddr = 0;
     u64 dbValue = 0;
 
     // 屏蔽对硬件 SQ 的真实读写
-    MOCKER_CPP(&RdmaBaseOps::WaitSqFree).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&RdmaBaseOps::WaitSqFree).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&RdmaBaseOps::UpdateSqPI).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&RdmaBaseOps::CommitWqe).stubs().will(returnValue(HCCL_SUCCESS));
     EXPECT_NO_THROW(connLite.Write(loc, rmt, dbAddr, dbValue));
@@ -333,17 +333,17 @@ TEST_F(RdmaConnLiteV2Test, Ut_When_WriteWithNotify_Expect_Success)
 
     u64 totalSize = 0x80000000ULL;
     RmaBufSliceLite      loc(0x1000, totalSize, 0x11, 0);
-    RmtRmaBufSliceLite   rmt(0x2000, totalSize, 0x22, 0, 0, UINT32_MAX);
+    RmtRmaBufSliceLite   rmt(0x2000, totalSize, 0x22, 0, 0);
 
     // notify 地址段
     RmaBufSliceLite      locNotify(0x3000, 64, 0x33, 0);
-    RmtRmaBufSliceLite   notify(0x4000, 64, 0x44, 0, 0, UINT32_MAX);
+    RmtRmaBufSliceLite   notify(0x4000, 64, 0x44, 0, 0);
 
     u64 dbAddr  = 0;
     u64 dbValue = 0;
 
     // 屏蔽对硬件 SQ 的真实读写
-    MOCKER_CPP(&RdmaBaseOps::WaitSqFree).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&RdmaBaseOps::WaitSqFree).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&RdmaBaseOps::UpdateSqPI).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&RdmaBaseOps::CommitWqe).stubs().will(returnValue(HCCL_SUCCESS));
     EXPECT_NO_THROW(connLite.WriteWithNotify(loc, rmt, locNotify, notify, dbAddr, dbValue));

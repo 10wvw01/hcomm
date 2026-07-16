@@ -138,9 +138,7 @@ public:
     HcclResult Mc2AiCpuStreamAllocAndGetV2(rtStream_t *aiCpuStream);
     HcclResult GetStreamId(u32 &streamId);
     HcclResult GetRankIpPortMap(RankIpPortMapPtr& rankIpPortMap);
-
-    HcclResult DeinitDpuKernel();
-
+ 
 private:
     CommParams                        commParams;
     HcclCommConfig                    config{};

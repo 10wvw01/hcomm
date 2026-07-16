@@ -13,6 +13,7 @@
 #include <string.h>
 #include <dlfcn.h>
 #include "securec.h"
+#include "dl_hal_function.h"
 #include "hccp.h"
 #include "ra_client_host.h"
 #include "ra.h"
@@ -21,7 +22,6 @@
 #include "ra_hdc.h"
 #include "ra_hdc_rdma_notify.h"
 #include "ra_hdc_rdma.h"
-#include "ra_hdc_rdma_verbs.h"
 #include "ra_hdc_socket.h"
 #include "ra_peer.h"
 #include "ra_peer_socket.h"
@@ -85,12 +85,8 @@ struct RaRdmaOps gRaHdcRdmaOps = {
     .raAiQpCreate = RaHdcAiQpCreate,
     .raAiQpCreateWithAttrs = RaHdcAiQpCreateWithAttrs,
     .raTypicalQpCreate = RaHdcTypicalQpCreate,
-    .raTypicalCqCreate = RaHdcTypicalCqCreate,
-    .raTypicalCqDestroy = RaHdcTypicalCqDestroy,
-    .raQpCreateWithCQWithAttrs = RaHdcQpCreateWithCQWithAttrs,
     .raLoopbackQpCreate = NULL,
     .raQpDestroy = RaHdcQpDestroy,
-    .raQpDestroyWithoutCQ = RaHdcQpDestroyWithoutCQ,
     .raTypicalQpModify = RaHdcTypicalQpModify,
     .raQpBatchModify = RaHdcQpBatchModify,
     .raSetQpLbValue = NULL,
@@ -104,8 +100,6 @@ struct RaRdmaOps gRaHdcRdmaOps = {
     .raDeregisterMr = RaHdcTypicalMrDereg,
     .raSendWr = RaHdcSendWr,
     .raSendWrV2 = RaHdcSendWrV2,
-    .raSendWrVerbs = RaHdcSendWrVerbs,
-    .raRecvWrVerbs = RaHdcRecvWrVerbs,
     .raTypicalSendWr = RaHdcTypicalSendWr,
     .raSendWrlist = RaHdcSendWrlist,
     .raSendWrlistExt = RaHdcSendWrlistExt,
@@ -114,7 +108,6 @@ struct RaRdmaOps gRaHdcRdmaOps = {
     .raGetNotifyMrInfo = RaHdcGetNotifyMrInfo,
     .raRecvWrlist = RaHdcRecvWrlist,
     .raPollCq = RaHdcPollCq,
-    .raPollTypicalCq = RaHdcPollTypicalCq,
     .raGetQpContext = NULL,
     .raNormalQpCreate = NULL,
     .raNormalQpDestroy = NULL,
@@ -142,12 +135,8 @@ struct RaRdmaOps gRaPeerRdmaOps = {
     .raAiQpCreate = NULL,
     .raAiQpCreateWithAttrs = NULL,
     .raTypicalQpCreate = NULL,
-    .raTypicalCqCreate = NULL,
-    .raTypicalCqDestroy = NULL,
-    .raQpCreateWithCQWithAttrs = NULL,
     .raLoopbackQpCreate = RaPeerLoopbackQpCreate,
     .raQpDestroy = RaPeerQpDestroy,
-    .raQpDestroyWithoutCQ = NULL,
     .raTypicalQpModify = RaPeerTypicalQpModify,
     .raQpBatchModify = NULL,
     .raSetQpLbValue = RaPeerSetQpLbValue,
@@ -161,8 +150,6 @@ struct RaRdmaOps gRaPeerRdmaOps = {
     .raDeregisterMr = RaPeerDeregisterMr,
     .raSendWr = RaPeerSendWr,
     .raSendWrV2 = NULL,
-    .raSendWrVerbs = NULL,
-    .raRecvWrVerbs = NULL,
     .raTypicalSendWr = NULL,
     .raSendWrlist = RaPeerSendWrlist,
     .raSendWrlistExt = NULL,
@@ -171,7 +158,6 @@ struct RaRdmaOps gRaPeerRdmaOps = {
     .raGetNotifyMrInfo = NULL,
     .raRecvWrlist = RaPeerRecvWrlist,
     .raPollCq = NULL,
-    .raPollTypicalCq = NULL,
     .raGetQpContext = RaPeerGetQpContext,
     .raNormalQpCreate = RaPeerNormalQpCreate,
     .raNormalQpDestroy = RaPeerNormalQpDestroy,
@@ -727,7 +713,7 @@ HCCP_ATTRI_VISI_DEF int RaSocketBatchClose(struct SocketCloseInfoT conn[], unsig
 {
     struct RaSocketHandle *socketHandle = NULL;
     char localIp[MAX_IP_LEN] = {0};
-    unsigned int phyId = 0;
+    unsigned int phyId;
     unsigned int i;
     int ret;
 
@@ -739,8 +725,8 @@ HCCP_ATTRI_VISI_DEF int RaSocketBatchClose(struct SocketCloseInfoT conn[], unsig
         socketHandle = (struct RaSocketHandle *)conn[i].socketHandle;
         if (socketHandle == NULL || socketHandle->socketOps == NULL ||
             socketHandle->socketOps->raSocketBatchClose == NULL) {
-            hccp_warn("[batch_close][ra_socket]socket_handle or func is NULL, no need to close");
-            return 0;
+            hccp_err("[batch_close][ra_socket]socket_handle or func is NULL");
+            return ConverReturnCode(SOCKET_OP, -EINVAL);
         }
         phyId = socketHandle->rdevInfo.phyId;
         CHK_PRT_RETURN(phyId >= RA_MAX_PHY_ID_NUM,
@@ -765,7 +751,7 @@ HCCP_ATTRI_VISI_DEF int RaSocketBatchAbort(struct SocketConnectInfoT conn[], uns
     struct RaSocketHandle *socketHandle = NULL;
     char remoteIp[MAX_IP_LEN] = {0};
     char localIp[MAX_IP_LEN] = {0};
-    unsigned int phyId = 0;
+    unsigned int phyId;
     unsigned int i;
     int ret;
 
@@ -806,7 +792,7 @@ HCCP_ATTRI_VISI_DEF int RaSocketListenStart(struct SocketListenInfoT conn[], uns
 {
     struct RaSocketHandle *socketHandle = NULL;
     char localIp[MAX_IP_LEN] = {0};
-    unsigned int phyId = 0;
+    unsigned int phyId;
     unsigned int i;
     int ret;
 
@@ -842,7 +828,7 @@ HCCP_ATTRI_VISI_DEF int RaSocketListenStop(struct SocketListenInfoT conn[], unsi
 {
     struct RaSocketHandle *socketHandle = NULL;
     char localIp[MAX_IP_LEN] = {0};
-    unsigned int phyId = 0;
+    unsigned int phyId;
     unsigned int i;
     int ret;
 
@@ -882,7 +868,7 @@ HCCP_ATTRI_VISI_DEF int RaGetSockets(unsigned int role, struct SocketInfoT conn[
     char localIp[MAX_IP_LEN] = {0};
     char remoteIp[MAX_IP_LEN] = {0};
     int ret;
-    unsigned int phyId = 0;
+    unsigned int phyId;
 
     CHK_PRT_RETURN(conn == NULL || connectedNum == NULL || num == 0 || num > MAX_SOCKET_NUM,
         hccp_err("[get][ra_socket]conn or connected_num is NULL or num[%u] is zero or num greater than %d", num,
@@ -2154,8 +2140,7 @@ HCCP_ATTRI_VISI_DEF int RaGetQpAttr(void *qpHandle, struct QpAttr *attr)
     }
 
     attr->qpn = raQpHandle->qpn;
-    attr->udpSport = raQpHandle->typicalQpAttr.udpSport;
-    attr->pathMtu = raQpHandle->typicalQpAttr.pathMtu;
+    attr->udpSport = raQpHandle->udpSport;
     attr->psn = raQpHandle->psn;
     attr->gidIdx = raQpHandle->gidIdx;
     (void)memcpy_s(attr->gid, HCCP_GID_RAW_LEN, raQpHandle->rdmaHandle->gid, HCCP_GID_RAW_LEN);

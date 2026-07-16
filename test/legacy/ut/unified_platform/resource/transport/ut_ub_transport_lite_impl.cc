@@ -53,9 +53,9 @@ protected:
     virtual void SetUp()
     {
         MOCKER(HrtGetDeviceType).stubs().will(returnValue((DevType)DevType::DEV_TYPE_910A2));
-        MOCKER_CPP(&RtsqBase::QuerySqBaseAddr).stubs().with(mockcpp::any()).will(returnValue(reinterpret_cast<u64>(&mockSq)));
-        MOCKER_CPP(&RtsqBase::QuerySqDepth).stubs().with(mockcpp::any()).will(returnValue(static_cast<u32>(AC_SQE_MAX_CNT)));
-        MOCKER_CPP(&RtsqBase::QuerySqStatusByType).stubs().with(mockcpp::any()).will(returnValue(static_cast<u32>(0)));
+        MOCKER_CPP(&RtsqBase::QuerySqBaseAddr).stubs().with(any()).will(returnValue(reinterpret_cast<u64>(&mockSq)));
+        MOCKER_CPP(&RtsqBase::QuerySqDepth).stubs().with(any()).will(returnValue(static_cast<u32>(AC_SQE_MAX_CNT)));
+        MOCKER_CPP(&RtsqBase::QuerySqStatusByType).stubs().with(any()).will(returnValue(static_cast<u32>(0)));
         MOCKER_CPP(&RtsqBase::ConfigSqStatusByType).stubs();
         std::cout << "A Test case in UbTransportLiteImplTest SetUP" << std::endl;
     }
@@ -76,14 +76,13 @@ protected:
         return result;
     }
 
-    std::vector<char> GetRmtBufferUniqueId(u64 addr, u64 size, u32 tokenId, u32 tokenValue, u32 notifyId = 0)
+    std::vector<char> GetRmtBufferUniqueId(u64 addr, u64 size, u32 tokenId, u32 tokenValue)
     {
         BinaryStream binaryStream;
         binaryStream << addr;
         binaryStream << size;
         binaryStream << tokenId;
         binaryStream << tokenValue;
-        binaryStream << notifyId;
         std::vector<char> result;
         binaryStream.Dump(result);
         return result;
@@ -129,21 +128,20 @@ protected:
         auto rmtNotify1 = GetRmtBufferUniqueId(2, 2, 2, 2);
 
         u32 notifyNum = 2;
+
         auto rmtBuffer0 = GetRmtBufferUniqueId(300, 200, 3, 3);
         auto rmtBuffer1 = GetRmtBufferUniqueId(300, 200, 4, 4);
         u32 buffeNum = 2;
-        u32 rmtbufferNum = 2;
 
         auto conn0 = GetConnUniqueId();
         u32  connNum = 1;
-
+            
         BinaryStream binaryStream;
 
         u32 type = (u32)TransportType::UB;
         binaryStream << type;
         binaryStream << notifyNum;
         binaryStream << buffeNum;
-        binaryStream << rmtbufferNum;
         binaryStream << connNum;
 
         std::vector<char> data0;
@@ -183,7 +181,7 @@ TEST_F(UbTransportLiteImplTest, construct_test)
     RmaConnLite rmaConnLite;
     RmaConnLite *connLite =  &rmaConnLite;
     MOCKER_CPP(&UbConnLiteMgr::Get).stubs().will(returnValue(connLite));
-    MOCKER_CPP(static_cast<void (MirrorTaskManager::*)(std::unique_ptr<TaskInfo>&&)>(&MirrorTaskManager::AddTaskInfo)).stubs().with(mockcpp::any());
+    MOCKER_CPP(&MirrorTaskManager::AddTaskInfo).stubs().with(any());
     LinkData linkData(BasePortType(PortDeploymentType::DEV_NET, ConnectProtoType::UB), 0, 1, 0, 1);
     MirrorTaskManager mirrorTaskMgr(0, &GlobalMirrorTasks::Instance(), true);
     auto transportCallback = MemTransportCallback(linkData, mirrorTaskMgr);
@@ -215,7 +213,7 @@ TEST_F(UbTransportLiteImplTest, construct_test)
     StreamLite stream(uniqueId);
     RtsqA5     rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
     stream.rtsq = std::make_unique<RtsqA5>(rtsq);
-    MOCKER_CPP_VIRTUAL(rtsq, &RtsqA5::SdmaCopy).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any());
+    MOCKER_CPP_VIRTUAL(rtsq, &RtsqA5::SdmaCopy).stubs().with(any(), any(), any(), any());
 
     MOCKER_CPP(&UbTransportLiteImpl::BuildNotifyWaitTask).stubs();
     MOCKER_CPP(&UbTransportLiteImpl::BuildUbDbSendTask).stubs();
@@ -247,7 +245,7 @@ TEST_F(UbTransportLiteImplTest, construct_test)
     transportLite.BatchTransfer(localRmaBufferVec, rmtBufferVec, transferOpVec, stream);
 
     RmaBufSliceLite locRmaBufferLite(100, 200, 300, 400);
-    RmtRmaBufSliceLite rmtRmaBufferLite(100, 200, 300, 400, 500, UINT32_MAX);
+    RmtRmaBufSliceLite rmtRmaBufferLite(100, 200, 300, 400, 500);
     transportLite.BatchOneSidedRead({locRmaBufferLite}, {rmtRmaBufferLite}, stream);
     transportLite.BatchOneSidedWrite({locRmaBufferLite}, {rmtRmaBufferLite}, stream);
 }

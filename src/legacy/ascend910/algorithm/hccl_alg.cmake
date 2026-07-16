@@ -11,15 +11,29 @@
 # 定义 hccl_alg 链接库，在 host 侧使用
 add_library(hccl_alg SHARED)
 
+# 宏定义
+target_compile_definitions(hccl_alg PRIVATE
+    $<$<STREQUAL:${PRODUCT_SIDE},host>:_GLIBCXX_USE_CXX11_ABI=0>
+)
+
 # 编译选项
 target_compile_options(hccl_alg PRIVATE
     -Werror
-    -Wno-unused-parameter
-    -Wno-missing-field-initializers
     -fno-common
     -fno-strict-aliasing
-    $<$<CONFIG:Debug>:-Og -g>
-    $<$<CONFIG:Release>:-O3>
+    -pipe
+    -O3
+    -std=c++17
+    -fstack-protector-all
+    $<$<CONFIG:Debug>:-g>
+)
+
+# 链接选项
+target_link_options(hccl_alg PRIVATE
+    -Wl,-z,relro
+    -Wl,-z,now
+    -Wl,-z,noexecstack
+    -s
 )
 
 # 头文件搜索路径
@@ -76,15 +90,11 @@ target_include_directories(hccl_alg PRIVATE
     ${HCOMM_DIR}/include/hccl
     ${HCOMM_DIR}/pkg_inc
     ${HCOMM_DIR}/pkg_inc/hccl
-    ${HCOMM_DIR}/pkg_inc/legacy
-    ${HCOMM_DIR}/pkg_inc/legacy/hccl
 
     # pub_inc (legacy/ascend910)
     ${HCOMM_DIR}/src/legacy/ascend910/pub_inc
 
     # framework (legacy/ascend910)
-    ${HCOMM_DIR}/src/legacy/ascend910/pub_inc/new
-    ${HCOMM_DIR}/src/legacy/ascend910/common/error_manager
     ${HCOMM_DIR}/src/legacy/ascend910/framework/common/src/config
     ${HCOMM_DIR}/src/legacy/ascend910/framework/inc/
     ${HCOMM_DIR}/src/legacy/ascend910/framework/common/src/config
@@ -97,9 +107,6 @@ target_include_directories(hccl_alg PRIVATE
     # hccp (base_comm/resources)
     ${HCOMM_DIR}/src/base_comm/resources/hccp/inc/network/
     ${HCOMM_DIR}/src/base_comm/resources/hccp/inc/
-
-    # common
-    ${HCOMM_DIR}/src/legacy/ascend910/common/launch_aicpu
 )
 
 if(BUILD_OPEN_PROJECT)
@@ -109,7 +116,6 @@ if(BUILD_OPEN_PROJECT)
     )
 
     target_link_libraries(hccl_alg PRIVATE
-        $<BUILD_INTERFACE:intf_pub>
         $<BUILD_INTERFACE:acl_rt_headers>
         $<BUILD_INTERFACE:ascend_hal_headers>
         $<BUILD_INTERFACE:atrace_headers>
@@ -136,7 +142,6 @@ else()
     )
 
     target_link_libraries(hccl_alg PRIVATE
-        $<BUILD_INTERFACE:intf_pub>
         -Wl,--no-as-needed
         c_sec
         unified_dlog

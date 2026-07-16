@@ -33,7 +33,7 @@ CpuRoceEndpoint::~CpuRoceEndpoint() noexcept
 {
     std::lock_guard<std::mutex> lock(portMutex_);
     if (dynamicPort_ != HCCL_INVALID_PORT) {
-        ServerSocketStopListenImpl(dynamicPort_);
+        ServerSocketStopListen(dynamicPort_);
     }
     dynamicPort_ = HCCL_INVALID_PORT;
 }
@@ -89,7 +89,7 @@ HcclResult CpuRoceEndpoint::ServerSocketListen(const uint32_t port)
     return HCCL_SUCCESS;
 }
 
-inline HcclResult CpuRoceEndpoint::ServerSocketStopListenImpl(const uint32_t port)
+HcclResult CpuRoceEndpoint::ServerSocketStopListen(const uint32_t port)
 {
     Hccl::IpAddress ipAddr{};
     CHK_RET(CommAddrToIpAddress(endpointDesc_.commAddr, ipAddr));
@@ -104,11 +104,6 @@ inline HcclResult CpuRoceEndpoint::ServerSocketStopListenImpl(const uint32_t por
     CHK_RET(ServerSocketManager::GetInstance().ServerSocketStopListen(localPort, Hccl::NicType::HOST_NIC_TYPE, port));
 
     return HCCL_SUCCESS;
-}
- 	 
-HcclResult CpuRoceEndpoint::ServerSocketStopListen(const uint32_t port)
-{
-    return ServerSocketStopListenImpl(port);
 }
 
 HcclResult CpuRoceEndpoint::ServerSocketGetListenPort(uint32_t *port)

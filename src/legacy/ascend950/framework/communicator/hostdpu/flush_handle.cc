@@ -10,11 +10,12 @@
 #include "flush_handle.h"
 #include <stdlib.h>
 #include "hccp.h"
+#include "infiniband/verbs.h"
 #include "orion_adapter_rts.h"
 
 namespace Hccl {
 
-FlushHandle::FlushHandle() : flushIsInitialized(false) {}
+FlushHandle::FlushHandle() : flushIsInitialied(false) {}
 
 FlushHandle::~FlushHandle()
 {
@@ -34,8 +35,8 @@ HcclResult FlushHandle::Init(IpAddress ip, u32 devPhyId)
         SetFlushOpcodeSupport();
     }
 
-    // 分配 Local Memory
-    CHK_RET(AllocateLocalMemory());
+    // 分配 Host Memory
+    CHK_RET(AllocateHostMemory());
 
     // 分配 Device Memory
     CHK_RET(AllocateDeviceMemory());
@@ -49,7 +50,7 @@ HcclResult FlushHandle::Init(IpAddress ip, u32 devPhyId)
     // 注册 Remote MR
     CHK_RET(RegisterRemoteMr());
 
-    flushIsInitialized = true;
+    flushIsInitialied = true;
     return HCCL_SUCCESS;
 }
 
@@ -60,7 +61,7 @@ HcclResult FlushHandle::GetLbMax(int *lbMax) const
         HCCL_ERROR("[GetLbMax]Failed to get load balance max value. error_code=%d.", ret);
         return HCCL_E_ROCE_CONNECT;
     }
-    HCCL_INFO("[GetLbMax]Get load balance max value successfully, ibMax = %d", *lbMax);
+    HCCL_DEBUG("[GetLbMax]Get load balance max value successfully");
     return HCCL_SUCCESS;
 }
 
@@ -70,7 +71,7 @@ HcclResult FlushHandle::Destroy()
     finalResult = std::max(finalResult, DeregisterMr(remoteMrHandle, "Remote"));
     finalResult = std::max(finalResult, DeregisterMr(localMrHandle, "Local"));
     finalResult = std::max(finalResult, DestroyLoopbackQp());
-    finalResult = std::max(finalResult, FreeLocalMemory());
+    finalResult = std::max(finalResult, FreeHostMemory());
     finalResult = std::max(finalResult, FreeDeviceMemory());
     return finalResult;
 }
@@ -86,29 +87,24 @@ HcclResult FlushHandle::GetRdmaHandle(IpAddress ip, u32 devPhyId, void **rdmaHan
     return HCCL_SUCCESS;
 }
 
-HcclResult FlushHandle::AllocateLocalMemory()
+HcclResult FlushHandle::AllocateHostMemory()
 {
     u64 bufferSize = FLUSH_BUFFER_SIZE;
-    if (flushOpcodeSupport_) {
-        // 1825 主动排空要求使用device 内存
-        localMem = HrtMalloc(bufferSize, static_cast<int>(ACL_MEM_TYPE_HIGH_BAND_WIDTH));
-    } else {
-        localMem = malloc(bufferSize);
-    }
-
-    if (localMem == nullptr) {
+    hostMem = malloc(bufferSize);
+    if (hostMem == nullptr) {
         HcclResult eRet = Destroy();
-        HCCL_ERROR("[%s]Failed to Allocate Local Memory. Destroy Flush code=%d", __func__, eRet);
+        HCCL_ERROR("[AllocateHostMemory]Failed to Allocate Host Memory. Destroy Flush code=%d", eRet);
         return HCCL_E_MEMORY;
     }
-    HCCL_DEBUG("[%s]Local memory allocated at %p, size=%u", __func__, localMem, bufferSize);
+    memset_s(hostMem, bufferSize, 0, bufferSize);
+    HCCL_DEBUG("[AllocateHostMemory]Host memory allocated at %p, size=%u", hostMem, bufferSize);
     return HCCL_SUCCESS;
 }
 
 HcclResult FlushHandle::AllocateDeviceMemory()
 {
     u64 bufferSize = FLUSH_BUFFER_SIZE;
-    deviceMem = HrtMalloc(bufferSize, static_cast<int>(ACL_MEM_TYPE_HIGH_BAND_WIDTH));
+	deviceMem = HrtMalloc(bufferSize, static_cast<int>(ACL_MEM_TYPE_HIGH_BAND_WIDTH));
     if (deviceMem == nullptr) {
         HcclResult eRet = Destroy();
         HCCL_ERROR("[AllocateDeviceMemory]Failed to Allocate Device Memory. Destroy Flush code=%d", eRet);
@@ -133,7 +129,7 @@ HcclResult FlushHandle::CreateLoopbackQp()
 HcclResult FlushHandle::RegisterLocalMr()
 {
     u64 bufferSize = FLUSH_BUFFER_SIZE;
-    loopBackQpMrLocalInfo.addr = localMem;
+    loopBackQpMrLocalInfo.addr = hostMem;
     loopBackQpMrLocalInfo.size = bufferSize;
     loopBackQpMrLocalInfo.access = RA_ACCESS_LOCAL_WRITE;
 
@@ -214,31 +210,20 @@ HcclResult FlushHandle::DestroyLoopbackQp()
     return HCCL_SUCCESS;
 }
 
-// 释放 Local MR 内存
-HcclResult FlushHandle::FreeLocalMemory()
+// 释放 Host 内存
+HcclResult FlushHandle::FreeHostMemory()
 {
-    HCCL_DEBUG("[%s] Starting to free local memory...", __func__);
+    HCCL_DEBUG("[FreeHostMemory] Starting to free host memory...");
 
-    if (localMem == nullptr) {
-        HCCL_DEBUG("[%s] Local memory already null, skipping.", __func__);
+    if (hostMem == nullptr) {
+        HCCL_DEBUG("[FreeHostMemory] Host memory already null, skipping.");
         return HCCL_SUCCESS;
     }
 
-    try {
-        if (flushOpcodeSupport_) {
-            HrtFree(localMem);
-        } else {
-            free(localMem);
-        }
-    } catch (HcclException &e) {
-        HCCL_ERROR("[%s] Exception occurred: %s", __func__, e.what());
-        return e.GetErrorCode();
-    } catch (...) {
-        HCCL_ERROR("[%s] Exception caught while freeing local memory.", __func__);
-        return HcclResult::HCCL_E_INTERNAL;
-    }  
-    localMem = nullptr;
-    HCCL_DEBUG("[%s] Local memory successfully freed.", __func__);
+    free(hostMem);
+
+    hostMem = nullptr;
+    HCCL_DEBUG("[FreeHostMemory] Host memory successfully freed.");
     return HCCL_SUCCESS;
 }
 

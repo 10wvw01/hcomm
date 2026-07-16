@@ -9,6 +9,7 @@
  */
 
 #include <pthread.h>
+#include "errno.h"
 #include "ra_rs_err.h"
 #include "dl_nda_function.h"
 #include "dl_ibverbs_function.h"
@@ -292,7 +293,6 @@ STATIC int RsIbverbsApiInit(void)
     return 0;
 }
 
-#ifdef CUSTOM_INTERFACE
 STATIC int RsOpenRoceUserSo(enum SoType *type)
 {
     pthread_mutex_lock(&gRoceUserApiLock);
@@ -328,7 +328,6 @@ out:
     pthread_mutex_unlock(&gRoceUserApiLock);
     return 0;
 }
-#endif
 
 STATIC void RsCloseRoceUserSo(void)
 {
@@ -351,7 +350,6 @@ out:
     return;
 }
 
-#ifdef CUSTOM_INTERFACE
 STATIC int RsRoceUserIbvApiInit(void)
 {
 #ifndef CA_CONFIG_LLT
@@ -384,9 +382,7 @@ STATIC int RsRoceUserIbvApiInit(void)
 #endif
     return 0;
 }
-#endif
 
-#ifdef CUSTOM_INTERFACE
 STATIC int RsRoceUserDrvApiInit(void)
 {
 #ifndef CA_CONFIG_LLT
@@ -431,9 +427,7 @@ STATIC int RsRoceUserDrvApiInit(void)
 #endif
     return 0;
 }
-#endif
 
-#ifdef CUSTOM_INTERFACE
 STATIC int RsRoceUserApiInit(void)
 {
     enum SoType type = SO_TYPE_INVALID;
@@ -474,7 +468,6 @@ close_roce_user_so:
 #endif
     return ret;
 }
-#endif
 
 STATIC int RsHrnIbvApiInit(void)
 {
@@ -493,7 +486,7 @@ STATIC int RsOpenHrnSo(void)
 {
 #ifndef CA_CONFIG_LLT
     if (gHrnApiHandle == NULL) {
-        gHrnApiHandle = HccpDlopen("libhrn5-rdmav34.so", RTLD_NOW);
+        gHrnApiHandle = HccpDlopen("libhrn3-rdmav34.so", RTLD_NOW);
         if (gHrnApiHandle != NULL) {
             return 0;
         }

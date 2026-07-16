@@ -15,8 +15,10 @@
 #include "urma_types.h"
 
 // Orion
-#include "../../../../../../src/legacy/ascend950/unified_platform/resource/socket/socket.h"
+#include "../../../../../../legacy/ascend950/unified_platform/resource/socket/socket.h"
+#include "../../../../../../legacy/ascend950/unified_platform/pub_inc/buffer_key.h"
 #include "../../sockets/socket_mgr.h"
+#include "rma_connection.h"
 #include "ub_mem_transport.h"
 #include "host_ub_connection.h"
 #include "ub_local_notify.h"
@@ -28,11 +30,11 @@ namespace hcomm {
 class HostCpuUrmaChannel : public Channel {
 public:
     HostCpuUrmaChannel(EndpointHandle endpointHandle, const HcommChannelDesc &channelDesc);
-    ~HostCpuUrmaChannel() override;
+    ~HostCpuUrmaChannel();
 
     HcclResult Init() override;
     HcclResult GetNotifyNum(uint32_t *notifyNum) const override;
-    HcclResult GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos) override;
+    HcclResult GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char **memTags) override;
     ChannelStatus GetStatus() override;
 
     // 数据面接口
@@ -43,14 +45,15 @@ public:
     HcclResult Read(void *dst, const void *src, uint64_t len) override;
     HcclResult ChannelFence() override;
 
-    HcclResult Clean() override;
-    HcclResult Resume() override;
+    virtual HcclResult Clean() override;
+    virtual HcclResult Resume() override;
 
 private:
     HcclResult ParseInputParam();
     HcclResult StartListen();
     HcclResult BuildSocket();
     HcclResult BuildConnection();
+    HcclResult BuildBuffer();
     HcclResult BuildUbMemTransport();
     HcclResult GetLocSeg(const void *addr, const size_t size, u64 *seg);
     HcclResult UrmaPostJettySendWr(urma_opcode_t opcode, void *dst, const void *src, uint64_t len);
@@ -65,6 +68,7 @@ private:
     // --------------------- 转换参数 ---------------------
     EndpointDesc                                                localEp_{};
     EndpointDesc                                                remoteEp_{};
+    std::vector<std::shared_ptr<Hccl::Buffer>>                  bufs_{};
 
     // --------------------- 具体成员 ---------------------
     Hccl::Socket*                                               socket_{nullptr};
@@ -74,6 +78,7 @@ private:
     Hccl::BaseMemTransport::Attribution                         attr_{};
     Hccl::BaseMemTransport::CommonLocRes                        commonRes_{};
     std::vector<std::unique_ptr<Hccl::HostUbConnection>>        connections_{};
+    std::vector<std::unique_ptr<Hccl::LocalUbRmaBuffer>>        localRmaBuffers_{};
     std::unique_ptr<Hccl::Socket>                               serverSocket_{nullptr};
 
     urma_jfc_t jfc_{};

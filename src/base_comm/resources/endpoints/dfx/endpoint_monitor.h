@@ -30,7 +30,7 @@ public:
     ~EndpointMonitor();
 
     static EndpointMonitor &GetInstance(s32 deviceId);
-    HcclResult RegisterToEndpointMonitor(s32 deviceLogicId, EndpointHandle epHandle);
+    HcclResult RegisterToEndpointMonitor(s32 deviceId, EndpointHandle epHandle);
     HcclResult UnRegisterToEndpointMonitor();  
     void RemoveEpHandleFromEndpointMonitor(EndpointHandle epHandle);
 
@@ -40,9 +40,9 @@ private:
     HcclResult DeInit(s32 deviceLogicId);
 
     void ProcessUbAsyncEvents();
-    void PrintUbAsyncEventsContext(void *epHandle, u32 seq, const struct AsyncEvent &event);
+    void PrintUbAsyncEventsContext(u32 devPhyId, const struct AsyncEvent &event);
 
-    static constexpr u32 MONITOR_INTERVAL = 1000;
+    static constexpr u32 MONITOR_INTERVAL = 50;     
     std::unique_ptr<std::thread> endpointMonitorThread_;
 
     std::atomic<bool> initialized_{false};

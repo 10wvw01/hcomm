@@ -25,25 +25,31 @@ add_library(topoaddrinfo SHARED
 )
 
 target_compile_options(topoaddrinfo PRIVATE
-    -Werror
-    -Wno-unused-parameter
-    -Wno-missing-field-initializers
-    -fno-common
-    -fno-strict-aliasing
-    $<$<CONFIG:Debug>:-Og -g>
-    $<$<CONFIG:Release>:-O3>
+     -Werror
+     -Wfloat-equal
+     -Wall
+     -fno-common
+     -fno-strict-aliasing
+     -pipe
+     -O3
+     -fstack-protector-all
+     $<$<CONFIG:Debug>:-g>
+)
+ 
+target_link_options(topoaddrinfo PRIVATE
+     -Wl,-z,relro
+     -Wl,-z,now
+     -Wl,-z,noexecstack
+     -s
 )
 
 target_include_directories(topoaddrinfo PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/include
     ${HCOMM_DIR}/src/legacy/ascend910/pub_inc
-    ${HCOMM_DIR}/src/legacy/ascend910/pub_inc/new
-    ${HCOMM_DIR}/src/legacy/ascend910/common/error_manager
     ${HCOMM_DIR}/include
 )
 
 target_link_libraries(topoaddrinfo PRIVATE
-    $<BUILD_INTERFACE:intf_pub>
     $<BUILD_INTERFACE:ascend_hal_headers>
     $<BUILD_INTERFACE:runtime_headers>
     dl

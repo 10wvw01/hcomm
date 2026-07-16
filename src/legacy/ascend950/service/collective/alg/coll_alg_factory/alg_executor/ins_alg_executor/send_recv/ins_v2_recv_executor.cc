@@ -11,8 +11,10 @@
 #include "log.h"
 
 #include "ins_coll_alg_registry.h"
+#include "dev_capability.h"
 #include "ins_v2_recv_executor.h"
 #include "alg_data_trans_wrapper.h"
+#include "topo_match_mesh.h"
 
 #include "hccl_aiv_utils.h"
 #include "aiv_ins.h"
@@ -186,7 +188,7 @@ HcclResult InsV2RecvExecutor::ExecAiv(const CollAlgOperator &op,
     for (u64 loop = 0; loop < loopTimes; loop++) {
         sliceId_++; // 自动增长sliceId，传入aivTag
         u64 currDataCount = (loop == loopTimes - 1) ? op.dataCount - processedDataCount : maxScratchDataCount;
-        HCCL_INFO("[InsV2RecvExecutor][ExecAiv] myRank[%d], loop[%llu] sliceId_[%llu] currDataCount[%llu], processedDataCount[%llu]",
+        HCCL_INFO("[InsV2RecvExecutor][ExecAiv] myRank[%u], loop[%llu] sliceId_[%llu] currDataCount[%llu], processedDataCount[%llu]",
             myRank_, loop, sliceId_, currDataCount, processedDataCount);
 
         AivOpArgs aivRecvArgs;

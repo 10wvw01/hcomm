@@ -37,7 +37,6 @@
 #include "ra_hdc_async_ctx.h"
 #include "ra_adp_ctx.h"
 #include "ra_adp_async.h"
-#include "ra_adp_verbs.h"
 #include "ra_adp.h"
 
 struct RaHdcServer gHdcServer[RA_MAX_PHY_ID_NUM] = {0};
@@ -56,7 +55,7 @@ struct RsOps {
         struct RsQpNormWithAttrs *qpNorm, struct RsQpRespWithAttrs *qpResp);
     int (*qpDestroy)(unsigned int phyId, unsigned int rdevIndex, unsigned int qpn);
     int (*typicalQpModify)(unsigned int phyId, unsigned int rdevIndex, struct TypicalQp localQpInfo,
-        struct TypicalQp remoteQpInfo, struct TypicalQpAttr *qpAttr);
+        struct TypicalQp remoteQpInfo, unsigned int *udpSport);
     int (*qpBatchModify)(unsigned int phyId, unsigned int rdevIndex, int status, int qpn[], int qpnNum);
     int (*qpConnectAsync)(unsigned int phyId, unsigned int rdevIndex, unsigned int qpn, int fd);
     int (*getQpStatus)(unsigned int phyId, unsigned int rdevIndex, unsigned int qpn,
@@ -524,21 +523,21 @@ STATIC int RaRsTypicalQpModify(char *inBuf, char *outBuf, int *outLen, int *opRe
 {
     union OpTypicalQpModifyData *qpModifyData = (union OpTypicalQpModifyData *)(inBuf +
         sizeof(struct MsgHead));
-    struct TypicalQpAttr qpAttr = {0};
+    unsigned int udpSport = 0;
 
     HCCP_CHECK_PARAM_LEN_RET_HOST(sizeof(union OpTypicalQpModifyData), sizeof(struct MsgHead), rcvBufLen,
         opResult);
 
     *opResult = gRaRsOps.typicalQpModify(qpModifyData->txData.phyId, qpModifyData->txData.rdevIndex,
-        qpModifyData->txData.localQpInfo, qpModifyData->txData.remoteQpInfo, &qpAttr);
+        qpModifyData->txData.localQpInfo, qpModifyData->txData.remoteQpInfo,
+        &udpSport);
     if (*opResult != 0) {
         hccp_err("qp info modify failed ret[%d].", *opResult);
         return 0;
     }
 
     qpModifyData = (union OpTypicalQpModifyData *)(outBuf + sizeof(struct MsgHead));
-    qpModifyData->rxData.udpSport = qpAttr.udpSport;
-    qpModifyData->rxData.pathMtu = qpAttr.pathMtu;
+    qpModifyData->rxData.udpSport = udpSport;
 
     return 0;
 }
@@ -1537,15 +1536,10 @@ struct RaOpHandle gRaOpHandle[] = {
     {RA_RS_SOCKET_RECV, RaRsSocketRecv, sizeof(union OpSocketRecvData)},
     {RA_RS_QP_CREATE, RaRsQpCreate, sizeof(union OpQpCreateData)},
     {RA_RS_QP_CREATE_WITH_ATTRS, RaRsQpCreateWithAttrs, sizeof(union OpQpCreateWithAttrsData)},
-    {RA_RS_QP_CREATE_WITH_CQ_WITH_ATTRS, RaRsQpCreateWithCQWithAttrs,
-        sizeof(union OpQpCreateWithCQWithAttrsData)},
     {RA_RS_AI_QP_CREATE, RaRsAiQpCreate, sizeof(union OpAiQpCreateData)},
     {RA_RS_AI_QP_CREATE_WITH_ATTRS, RaRsAiQpCreateWithData, sizeof(union OpAiQpCreateWithAttrsData)},
     {RA_RS_TYPICAL_QP_CREATE, RaRsTypicalQpCreate, sizeof(union OpTypicalQpCreateData)},
-    {RA_RS_TYPICAL_CQ_CREATE, RaRsTypicalCqCreate, sizeof(union OpTypicalCqCreateData)},
-    {RA_RS_TYPICAL_CQ_DESTROY, RaRsTypicalCqDestroy, sizeof(union OpTypicalCqDestroyData)},
     {RA_RS_QP_DESTROY, RaRsQpDestroy, sizeof(union OpQpDestroyData)},
-    {RA_RS_QP_DESTROY_WITHOUT_CQ, RaRsQpDestroyWithoutCQ, sizeof(union OpQpDestroyData)},
     {RA_RS_TYPICAL_QP_MODIFY, RaRsTypicalQpModify, sizeof(union OpTypicalQpModifyData)},
     {RA_RS_QP_BATCH_MODIFY, RaRsQpBatchModify, sizeof(union OpQpBatchModifyData)},
     {RA_RS_QP_CONNECT, RaRsQpConnectAsync, sizeof(union OpQpConnectData)},
@@ -1597,8 +1591,6 @@ struct RaOpHandle gRaOpHandle[] = {
     {RA_RS_GET_LITE_SUPPORT, RaRsGetLiteSupport, sizeof(union OpLiteSupportData)},
     {RA_RS_GET_LITE_RDEV_CAP, RaRsGetLiteRdevCap, sizeof(union OpLiteRdevCapData)},
     {RA_RS_GET_LITE_QP_CQ_ATTR, RaRsGetLiteQpCqAttr, sizeof(union OpLiteQpCqAttrData)},
-    {RA_RS_GET_LITE_QP_ATTR, RaRsGetLiteQpAttr, sizeof(union OpLiteQpAttrData)},
-    {RA_RS_GET_LITE_CQ_ATTR, RaRsGetLiteCqAttr, sizeof(union OpGetLiteCqAttrData)},
     {RA_RS_GET_LITE_CONNECTED_INFO, RaRsGetLiteConnectedInfo, sizeof(union OpLiteConnectedInfoData)},
     {RA_RS_GET_LITE_MEM_ATTR, RaRsGetLiteMemAttr, sizeof(union OpLiteMemAttrData)},
     {RA_RS_PING_INIT, RaRsPingInit, sizeof(union OpPingInitData)},
@@ -1613,7 +1605,6 @@ struct RaOpHandle gRaOpHandle[] = {
     {RA_RS_TLV_INIT, RaRsTlvInit, sizeof(union OpTlvInitData)},
     {RA_RS_TLV_DEINIT, RaRsTlvDeinit, sizeof(union OpTlvDeinitData)},
     {RA_RS_TLV_REQUEST, RaRsTlvRequest, sizeof(union OpTlvRequestData)},
-    {RA_RS_TLV_REQUEST_V2, RaRsTlvRequestV2, sizeof(union OpTlvRequestDataV2)},
 #endif
     {RA_RS_GET_TLS_ENABLE, RaRsGetTlsEnable, sizeof(union OpGetTlsEnableData)},
     {RA_RS_GET_SEC_RANDOM, RaRsGetSecRandom, sizeof(union OpGetSecRandomData)},
@@ -1648,6 +1639,7 @@ struct RaOpHandle gRaOpHandle[] = {
     {RA_RS_CTX_QP_BIND, RaRsCtxQpBind, sizeof(union OpCtxQpBindData)},
     {RA_RS_CTX_QP_UNBIND, RaRsCtxQpUnbind, sizeof(union OpCtxQpUnbindData)},
     {RA_RS_CTX_BATCH_SEND_WR, RaRsCtxBatchSendWr, sizeof(union OpCtxBatchSendWrData)},
+    {RA_RS_CUSTOM_CHANNEL, RaRsCustomChannel, sizeof(union OpCustomChannelData)},
     {RA_RS_CTX_UPDATE_CI, RaRsCtxUpdateCi, sizeof(union OpCtxUpdateCiData)},
     {RA_RS_CTX_GET_AUX_INFO, RaRsCtxGetAuxInfo, sizeof(union OpCtxGetAuxInfoData)},
     {RA_RS_CTX_GET_CR_ERR_INFO_LIST, RaRsCtxGetCrErrInfoList, sizeof(union OpCtxGetCrErrInfoListData)},
@@ -2101,14 +2093,13 @@ STATIC void RaHwHdcDeinit(void)
 
 STATIC int HccpSetAffinity(unsigned int chipId)
 {
-    unsigned int phyDevid = chipId;
-    int64_t cpuCoreNum;
+    int ret;
+    int64_t cpuId;
     int64_t ccpuNum; /* ctrl cpu */
     int64_t dcpuNum; /* data cpu */
     int64_t acpuNum; /* ai cpu */
+    int64_t cpuCoreNum;
     cpu_set_t mask;
-    int64_t cpuId;
-    int ret;
 
     ret = DlHalGetDeviceInfo(chipId, MODULE_TYPE_CCPU, INFO_TYPE_CORE_NUM, &ccpuNum);
     CHK_PRT_RETURN(ret, hccp_err("get ccpu_num failed, ret(%d)", ret), ret);
@@ -2120,18 +2111,15 @@ STATIC int HccpSetAffinity(unsigned int chipId)
     CHK_PRT_RETURN(ret, hccp_err("get acpu_num failed, ret(%d)", ret), ret);
     cpuCoreNum = ccpuNum + dcpuNum + acpuNum;
 
-    ret = DlHalGetPhyDevIdByudevId(chipId, &phyDevid);
-    CHK_PRT_RETURN(ret != 0, hccp_err("DlHalGetPhyDevIdByudevId failed, ret(%d) chipId:%u", ret, chipId), ret);
     CPU_ZERO(&mask);
-    cpuId = cpuCoreNum * phyDevid + HCCP_RUN_CPU_CORE;
+    cpuId = cpuCoreNum * chipId + HCCP_RUN_CPU_CORE;
     /*lint -e574*/
     CPU_SET((size_t)cpuId, &mask);  //lint !e573
     /*lint +e574*/
-    hccp_run_info("chipId:%u phyDevid:%u ccpuNum:%lld, dcpuNum:%lld, acpuNum:%lld, cpuId:%lld",
-        chipId, phyDevid, ccpuNum, dcpuNum, acpuNum, cpuId);
+    hccp_run_info("chip_id:%u ccpu_num:%lld, dcpuNum:%lld, acpuNum:%lld, cpuId:%lld",
+        chipId, ccpuNum, dcpuNum, acpuNum, cpuId);
     ret = sched_setaffinity(getpid(), sizeof(mask), &mask); /* hccp use core0 of each chip to setaffinity */
-    CHK_PRT_RETURN(ret == -1, hccp_err("sched_setaffinity failed: ret %d, errno %d chipId:%u phyDevid:%u",
-        ret, errno, chipId, phyDevid), -ESYSFUNC);
+    CHK_PRT_RETURN(ret == -1, hccp_err("sched_setaffinity failed: ret %d, errno %d ", ret, errno), -ESYSFUNC);
 
     return 0;
 }

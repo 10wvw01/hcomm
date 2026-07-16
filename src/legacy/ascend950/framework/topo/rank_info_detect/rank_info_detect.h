@@ -47,6 +47,7 @@ private:
     vector<RaSocketWhitelist> wlistInfo_{};
     std::string               identifier_{};
     std::shared_ptr<RankInfoDetectClient> rankInfoDetectClient;
+    std::shared_ptr<Socket>   hostPortSocket_{nullptr};
 
     void                    SetupRankInfoDetectService(shared_ptr<Socket> serverSocket, s32 devLogicId, u32 devPhyId,
                                                        std::string identifier, vector<RaSocketWhitelist> wlistInfo);

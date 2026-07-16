@@ -21,6 +21,8 @@
 #include "rma_conn_lite.h"
 #include "kernel_param_lite.h"
 #include "hcomm_primitives.h"
+#include "ub_conn_lite.h"
+#include "rtsq_a5.h"
 
 namespace Hccl {
 
@@ -71,6 +73,7 @@ public:
     
     void BatchTransfer(const std::vector<RmaBufferLite> &loc, const std::vector<Buffer> &rmt,
                         const std::vector<TransferOp> &transferOp, const StreamLite &stream) override;
+
     // 子类独有方法，支持所有操作类型，用于aicpu场景批量下发任务
     void BatchTransferAll(const std::vector<RmaBufferLite> &loc, const std::vector<Buffer> &rmt,
                         const std::vector<TransferOp> &transferOp, const std::vector<uint32_t> &notifyIdxs, const StreamLite &stream);
@@ -84,6 +87,21 @@ public:
 
     HcclResult ExecuteBatchTransfer(StreamLite *streamLitePtr, const HcommBatchTransferDesc *transferDescs,
                         uint32_t transferDescNum);
+
+    // 用于aicpu task cache
+    inline HcclResult SetNeedCacheTaskCallback(std::function<bool()> callback)
+    {
+        needCacheTaskCallback_ = callback;
+        return HCCL_SUCCESS;
+    }
+    inline HcclResult SetAddWqeArrayCallback(
+        std::function<HcclResult(UbConnLite*, UbTransportLiteImpl*, const std::vector<WqeTask>&, const uint32_t)> callback)
+    {
+        CHK_PTR_NULL(callback);
+        addWqeArrayCallback_ = callback;
+        return HCCL_SUCCESS;
+    }
+
 private:
     u32 notifyNum{0};
     u32 bufferNum{0};
@@ -97,10 +115,9 @@ private:
         u64         size;
         u32         tokenId;
         u32         tokenValue;
-        u32         notifyId;
         std::string Describe() const
         {
-            return StringFormat("RmtUbBufLite[addr=0x%llx, size=%llu, notifyId=%u]", addr, size, notifyId);
+            return StringFormat("RmtUbBufLite[addr=0x%llx, size=0x%llx]", addr, size);
         }
     };
 
@@ -111,7 +128,7 @@ private:
         u32         tokenValue;
         std::string Describe() const
         {
-            return StringFormat("LocUbBufLite[addr=0x%llx, size=%llu]", addr, size);
+            return StringFormat("LocUbBufLite[addr=0x%llx, size=0x%llx]", addr, size);
         }
     };
 
@@ -170,38 +187,71 @@ private:
     void ExecProfiling(const std::vector<RmaBufferLite> &loc, const std::vector<Buffer> &rmt, 
                  const std::vector<BaseTransportLiteImpl::TransferOp> &transferOp, const StreamLite &stream, u32 taskId);
 
-    inline void AddTaskCallback(const StreamLite &stream, u32 taskId, const TaskParam &taskParam)
-    {
-        if (callback_ != nullptr) {
-            callback_(stream.GetSqId(), taskId, taskParam);
-        }
+    // 用于aicpu task cache
+    std::function<bool()> needCacheTaskCallback_{nullptr};
+    std::function<HcclResult(UbConnLite*, UbTransportLiteImpl*, const std::vector<WqeTask>&, const uint32_t)>
+        addWqeArrayCallback_{nullptr};
 
-        if (newCallback_ != nullptr) {
-            newCallback_(stream.GetSqId(), taskId, taskParam, reinterpret_cast<u64>(this));
+    // 展开下发WQE前，按需设置cache context
+    inline void PreLaunchWqeForCache(UbConnLite*& ubConnLitePtr, bool& needCacheTask, RmaConnLite* connPtr)
+    {
+        // 校验needCacheTaskCallback_
+        if (UNLIKELY(needCacheTaskCallback_ == nullptr)) {
+            THROW<InternalException>("[UbTransportLiteImpl][PreLaunchWqeForCache] needCacheTaskCallback_ is null");
+        }
+        needCacheTask = needCacheTaskCallback_();
+
+        // 如果需要缓存WQE
+        if (needCacheTask) {
+            // 校验connPtr
+            if (UNLIKELY(connPtr == nullptr)) {
+                THROW<InternalException>("[UbTransportLiteImpl][PreLaunchWqeForCache] connPtr is null");
+            }
+            
+            // 转换ubConnLitePtr并校验
+            ubConnLitePtr = dynamic_cast<UbConnLite*>(connPtr);
+            if (UNLIKELY(ubConnLitePtr == nullptr)) {
+                THROW<InternalException>("[UbTransportLiteImpl][PreLaunchWqeForCache] ubConnLitePtr is null");
+            }
+
+            HcclResult ret = ubConnLitePtr->EnableCacheContext();
+            if (UNLIKELY(ret != HCCL_SUCCESS)) {
+                THROW<InternalException>("[UbTransportLiteImpl][PreLaunchWqeForCache] "
+                        "ubConnLitePtr->EnableCacheContext failed, ret %d", ret);
+            }
         }
     }
 
-    inline void FillTaskParamDmaPub(TaskParam &taskParam, void *dst, u64 size, DmaOp dmaOp) const
+    // 展开下发WQE后, 展开下发DbSqe前, 按需缓存wqe及DbSqeIdx
+    inline void PostLaunchWqeForCache(UbConnLite* ubConnLitePtr, bool needCacheTask, const StreamLite &stream)
     {
-        taskParam.taskPara.DMA.dst      = dst;
-        taskParam.taskPara.DMA.size     = size;
-        taskParam.taskPara.DMA.notifyID = INVALID_VALUE_NOTIFYID;
-        taskParam.taskPara.DMA.notifyValue = 0xffffffff;
-        taskParam.taskPara.DMA.linkType = DfxLinkType::UB;
-        taskParam.taskPara.DMA.dmaOp    = dmaOp;
-        taskParam.taskPara.DMA.locEid = GetLocEid();
-        taskParam.taskPara.DMA.rmtEid = GetRmtEid();
-    }
+        if (needCacheTask) {
+            // 校验ubConnLitePtr
+            if (UNLIKELY(ubConnLitePtr == nullptr)) {
+                THROW<InternalException>("[UbTransportLiteImpl][PostLaunchWqeForCache] ubConnLitePtr is null");
+            }
 
-    void ExecProfilingAll(const std::vector<RmaBufferLite> &loc, const std::vector<Buffer> &rmt, 
-                const std::vector<BaseTransportLiteImpl::TransferOp> &transferOp, const StreamLite &stream, u32 taskId,
-                const std::vector<uint32_t> &notifyIdxs);
-    void WriteWithNotifyProfilingProcess(void *src, void *dst, u64 size, const StreamLite &stream,
-                                        u32 taskId, u64 notifyId);
-    void WriteReduceWithNotifyProfilingProcess(void *src, void *dst, u64 size,
-                                            const ReduceIn &reduceIn, const StreamLite &stream, u32 taskId, u64 notifyId);
-    void NotifyRecordProfilingProcess(void *dst, u64 size,
-                                    const StreamLite &stream, u32 taskId, u64 notifyId);
+            // 校验addWqeArrayCallback_
+            if (UNLIKELY(addWqeArrayCallback_ == nullptr)) {
+                THROW<InternalException>("[UbTransportLiteImpl][PostLaunchWqeForCache] addWqeArrayCallback_ is null");
+            }
+
+            // 调用addWqeArrayCallback_函数, 缓存wqe
+            const uint32_t pendingSqeCnt = dynamic_cast<RtsqA5*>(stream.GetRtsq())->GetPendingSqeCnt(); // 即SqeRingBuffer tailSqeIdx
+            HcclResult ret = addWqeArrayCallback_(ubConnLitePtr, this, ubConnLitePtr->GetWqeTasks(), pendingSqeCnt);
+            if (UNLIKELY(ret != HCCL_SUCCESS)) {
+                THROW<InternalException>("[UbTransportLiteImpl][PostLaunchWqeForCache] "
+                        "addWqeArrayCallback_ failed, ret %d", ret);
+            }
+
+            // 缓存后清理cache context
+            ret = ubConnLitePtr->DisableCacheContext();
+            if (UNLIKELY(ret != HCCL_SUCCESS)) {
+                THROW<InternalException>("[UbTransportLiteImpl][PostLaunchWqeForCache] "
+                        "ubConnLitePtr->DisableCacheContext failed, ret %d", ret);
+            }
+        }
+    }
 };
 
 } // namespace Hccl

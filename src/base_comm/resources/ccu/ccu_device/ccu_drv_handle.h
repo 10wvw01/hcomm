@@ -11,7 +11,7 @@
 #ifndef CCU_DRV_HANDLE_H
 #define CCU_DRV_HANDLE_H
 
-#include "ccu_types.h"
+#include "hccl_types.h"
 
 namespace hcomm {
 
@@ -20,10 +20,10 @@ public:
     CcuDrvHandle(const int32_t deviceLogicId) : devLogicId_(deviceLogicId) {};
     ~CcuDrvHandle();
 
-    CcuResult Init();
+    HcclResult Init();
 
 private:
-    CcuResult Deinit();
+    HcclResult Deinit();
 
 private:
     int32_t devLogicId_{0};

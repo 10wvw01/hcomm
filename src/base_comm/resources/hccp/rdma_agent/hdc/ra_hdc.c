@@ -19,10 +19,11 @@
 #include "securec.h"
 #include "dl_hal_function.h"
 #include "ra.h"
+#include "ra_async.h"
 #include "ra_comm.h"
+#include "ra_rdma_lite.h"
 #include "ra_hdc_lite.h"
 #include "ra_rs_err.h"
-#include "ra_rs_comm.h"
 #include "ra_hdc_async.h"
 
 struct HdcInfo gRaHdc[RA_MAX_PHY_ID_NUM] = {0};
@@ -65,7 +66,6 @@ struct OpcodeInterfaceInfo gRaInterfaceInfoList[] = {
     {RA_RS_AI_QP_CREATE_WITH_ATTRS, 0},
     {RA_RS_TYPICAL_QP_CREATE, 0},
     {RA_RS_QP_DESTROY, 0},
-    {RA_RS_QP_DESTROY_WITHOUT_CQ, 0},
     {RA_RS_QP_CONNECT, 0},
     {RA_RS_TYPICAL_QP_MODIFY, 0},
     {RA_RS_QP_STATUS, 0},
@@ -111,7 +111,6 @@ struct OpcodeInterfaceInfo gRaInterfaceInfoList[] = {
     {RA_RS_GET_LITE_SUPPORT, 0},
     {RA_RS_GET_LITE_RDEV_CAP, 0},
     {RA_RS_GET_LITE_QP_CQ_ATTR, 0},
-    {RA_RS_GET_LITE_QP_ATTR, 0},
     {RA_RS_GET_LITE_CONNECTED_INFO, 0},
     {RA_RS_GET_LITE_MEM_ATTR, 0},
     {RA_RS_PING_INIT, 0},
@@ -127,7 +126,6 @@ struct OpcodeInterfaceInfo gRaInterfaceInfoList[] = {
     {RA_RS_TLV_INIT, 0},
     {RA_RS_TLV_DEINIT, 0},
     {RA_RS_TLV_REQUEST, 0},
-    {RA_RS_TLV_REQUEST_V2, 0},
     {RA_RS_GET_TLS_ENABLE, 0},
     {RA_RS_GET_SEC_RANDOM, 0},
     {RA_RS_GET_HCCN_CFG, 0},
@@ -162,15 +160,11 @@ struct OpcodeInterfaceInfo gRaInterfaceInfoList[] = {
     {RA_RS_CTX_QP_BIND, 0},
     {RA_RS_CTX_QP_UNBIND, 0},
     {RA_RS_CTX_BATCH_SEND_WR, 0},
+    {RA_RS_CUSTOM_CHANNEL, 0},
     {RA_RS_CTX_UPDATE_CI, 0},
     {RA_RS_CTX_GET_AUX_INFO, 0},
     {RA_RS_CTX_GET_CR_ERR_INFO_LIST, 0},
     {RA_RS_CTX_GET_UB_CONTEXT, 0},
-    {RA_RS_TYPICAL_CQ_CREATE, 0},
-    {RA_RS_GET_LITE_CQ_ATTR, 0},
-    {RA_RS_QP_CREATE_WITH_CQ_WITH_ATTRS, 0},
-    {RA_RS_TYPICAL_CQ_DESTROY, 0},
-    {RA_RS_GET_NET_API_VERSION, 0},
 
     // inner opcode version
     {RA_RS_HDC_SESSION_CLOSE, 0},
@@ -518,7 +512,8 @@ out:
     return ret;
 }
 
-int HdcAsyncSendPkt(struct HdcAsyncInfo *asyncInfo, unsigned int phyId, void *sendBuf, unsigned int sendLen)
+int HdcAsyncSendPkt(struct HdcAsyncInfo *asyncInfo, unsigned int phyId, void *sendBuf, unsigned int sendLen,
+    struct RaRequestHandle *reqHandle)
 {
     struct drvHdcMsg *pMsgSnd = NULL;
     HDC_SESSION session = NULL;
@@ -550,6 +545,8 @@ int HdcAsyncSendPkt(struct HdcAsyncInfo *asyncInfo, unsigned int phyId, void *se
         goto msg_err;
     }
 
+    // make sure request has been added to req_list
+    RaListAddTail(&reqHandle->list, &asyncInfo->reqList);
 msg_err:
     RA_HDC_OPS.freeMsg(pMsgSnd);
 alloc_msg_err:
@@ -686,24 +683,6 @@ void RaHdcGetAllOpcodeVersion(unsigned int phyId)
     }
 
     return;
-}
-
-bool RaHdcHasCapability(unsigned int phyId, unsigned int capability)
-{
-    unsigned int roceVersion = 0;
-    unsigned int netVersion = 0;
-    bool hasCapability = false;
-
-    // return value is ignored as this function is guaranteed to succeed
-    (void)RaHdcGetInterfaceVersion(phyId, RA_RS_GET_ROCE_API_VERSION, &roceVersion);
-    (void)RaHdcGetInterfaceVersion(phyId, RA_RS_GET_NET_API_VERSION, &netVersion);
-
-    hasCapability = RaRsHasCapability(capability, roceVersion, netVersion);
-    if (!hasCapability) {
-        hccp_run_info("phy_id:%u capability:%u roceVersion:0x%x netVersion:0x%x hasCapability:%d RA_CAP_INVALID:%u",
-            phyId, capability, roceVersion, netVersion, hasCapability, RA_CAP_INVALID);
-    }
-    return hasCapability;
 }
 
 STATIC int RaHdcSendPid(unsigned int phyId, struct ProcessRaSign pRaSign)

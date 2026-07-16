@@ -30,13 +30,14 @@ set(RS_SOURCE_LIST
     ctx/dl_ccu_function.c
     ctx/dl_urma_function.c
     ctx/rs_ping_urma.c
+    ctx/rs_ccu.c
     ctx/rs_ctx.c
     ctx/rs_esched.c
     ctx/rs_ub.c
     ctx/rs_ub_dfx.c
     ctx/rs_ub_tp.c
-    ctx/rs_ub_jetty.c
-    ctx/rs_ub_jfc.c
+    ctx/product/ascend910_95/rs_ub_jetty.c
+    ctx/product/ascend910_95/rs_ub_jfc.c
     ${CMAKE_CURRENT_SOURCE_DIR}/../common/dl_hal_function.c
     ${CMAKE_CURRENT_SOURCE_DIR}/../common/ascend_hal_dl.c
     ${CMAKE_CURRENT_SOURCE_DIR}/../common/file_opt.c
@@ -51,21 +52,17 @@ add_library(rs SHARED ${RS_SOURCE_LIST})
 
 # 编译选项
 target_compile_options(rs PRIVATE
-    -Werror
-    -Wno-unused-parameter
-    -Wno-missing-field-initializers
-    -fvisibility=hidden
-    -fsigned-char
-    -fno-common
-    -fno-strict-aliasing
-    -std=gnu11
-    $<$<CONFIG:Debug>:-Og -g>
+    -Werror -fvisibility=hidden -fno-strict-aliasing -fsigned-char -fno-common -Wfloat-equal
+    -Wextra -Wno-unused-parameter -std=gnu11
+    -fstack-protector-strong
+    $<$<CONFIG:Debug>:-g>
 )
 
 # 链接选项
 target_link_options(rs PRIVATE
-    -Wl,-Bsymbolic
-    -Wl,--exclude-libs,ALL
+    -Wl,-Bsymbolic -Wl,--exclude-libs,ALL
+    -Wl,-z,now
+    $<$<CONFIG:Release>:-s>
 )
 
 # 宏定义
@@ -79,7 +76,6 @@ target_compile_definitions(rs PRIVATE
 
 # 链接库
 target_link_libraries(rs PRIVATE
-    $<BUILD_INTERFACE:intf_pub>
     $<BUILD_INTERFACE:ascend_hal_headers>
     $<BUILD_INTERFACE:msprof_headers>
     $<BUILD_INTERFACE:slog_headers>
@@ -105,12 +101,15 @@ target_include_directories(rs PRIVATE
     ${TLV_DIR}
     # 第三方库依赖路径
     ${OPENSSL_INCLUDE_DIR}
+    ${CANN_3RD_LIB_PATH}/hcomm_utils/${PRODUCT_SIDE}/include/tls_adp
+    ${CANN_3RD_LIB_PATH}/hcomm_utils/${PRODUCT_SIDE}/include/kms
     # rdma头文件
     ${CMAKE_CURRENT_SOURCE_DIR}/../external_depends/host_lite
     ${CMAKE_CURRENT_SOURCE_DIR}/../external_depends/rdma-core/providers/hns
     ${CMAKE_CURRENT_SOURCE_DIR}/../external_depends/nda
     # HCCP Legacy
     ${CMAKE_CURRENT_SOURCE_DIR}/ctx
+    ${CMAKE_CURRENT_SOURCE_DIR}/ctx/product
     ${CMAKE_CURRENT_SOURCE_DIR}/../external_depends/ccu
     ${CMAKE_CURRENT_SOURCE_DIR}/../external_depends/net_adapt
     ${URMA_INCLUDE_DIR}

@@ -12,12 +12,14 @@
 
 #include "ccu_component.h"
 
+#include "sal.h"
 #include "exception_util.h"
 #include "hccl_common_v2.h"
 #include "ccu_api_exception.h"
 #include "orion_adapter_rts.h"
 #include "internal_exception.h"
 #include "rdma_handle_manager.h"
+#include "env_config/env_config.h"
 
 #include "ccu_eid_info.h"
 #include "ccu_res_specs.h"
@@ -25,14 +27,12 @@
 #include "ccu_channel_mgr_v1.h"
 #include "env_config.h"
 #include "hccp_tp.h"
-#include "hccp_tlv_hdc_manager.h"
 
 namespace Hccl {
 
 namespace {
 constexpr uint32_t kLoopTpAttrSlAvailableBit = 18U;
 constexpr uint32_t kLoopTpAttrBitmapSl = (1U << 10U);
-constexpr uint8_t CCU_MAX_MISSION_NUM = 16;
 
 static uint32_t SlValueAtRankInMask16(uint32_t mask, uint32_t rank)
 {
@@ -126,23 +126,6 @@ CcuComponent &CcuComponent::GetInstance(const int32_t deviceLogicId)
     return ccuComponent[deviceLogicId];
 }
 
-void CcuComponent::PrintCcuMissionStatus(int32_t devLogicId) const
-{
-    uint16_t status = 0;
-    for (uint8_t dieId = 0; dieId < MAX_CCU_IODIE_NUM; dieId++) {
-        if (!dieEnableFlags[dieId]) {
-            HCCL_WARNING("[%s]devLogicId[%d], dieId[%u] is not enable, skip." , __func__, devLogicId, dieId);
-            continue;
-        }
-        std::string missionStatus;
-        for (uint8_t missionId = 0; missionId < CCU_MAX_MISSION_NUM; missionId++) {
-            status = Hccl::CcuErrorHandler::GetCcuMissionContext(devLogicId, dieId, missionId).GetStatus();
-            missionStatus += "missionId[" + std::to_string(missionId) + "]=status[" + std::to_string(status) + "] ";
-        }
-        HCCL_RUN_INFO("Init devLogicId[%d], dieId[%d], content[%s]", devLogicId, dieId, missionStatus.c_str());
-    }
-}
-
 void CcuComponent::Init()
 {
     std::lock_guard<std::mutex> _lock(innerMutex);
@@ -160,12 +143,7 @@ void CcuComponent::Init()
     CreateResourceManagers();
     CreateLoopChannels();
     ConfigMsIdToken();
-    // 打印最初的mission状态
-    PrintCcuMissionStatus(devLogicId);
-    SetTaskKill();
-    SetTaskKillDone();
-    // 打印taskKill恢复后的mission状态
-    PrintCcuMissionStatus(devLogicId);
+
     ifInit = true;
 }
 // 资源清理
@@ -670,9 +648,8 @@ HcclResult CcuComponent::ConfigLoopChannel(const uint8_t dieId, const IpAddress 
 void CcuComponent::ConfigMsIdToken()
 {
     bool isAX = CcuResSpecifications::GetInstance(devLogicId).GetAXFlag();
-    auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(devLogicId);
-    CHECK_NULLPTR(tlvHandle, StringFormat("[CcuComponent][%s] tlvHandle is nullptr, devLogicId[%d]", __func__, devLogicId));
-
+    const uint32_t phyDeviceId = HrtGetDevicePhyIdByIndex(devLogicId);
+    const HRaInfo info(HrtNetworkMode::HDC, phyDeviceId);
     struct CustomChannelInfoIn  inBuff{};
     struct CustomChannelInfoOut outBuff{};
 
@@ -703,7 +680,7 @@ void CcuComponent::ConfigMsIdToken()
         inBuff.data.dataInfo.dataArray[0].baseinfo.tokenId    = tokenId;
         inBuff.data.dataInfo.dataArray[0].baseinfo.tokenValue = tokenValue;
 
-        HrtRaTlvRequestForCustomChannel(tlvHandle, MSG_TYPE_CCU_DISPATCH_CMD, static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
+        HrtRaCustomChannel(info, reinterpret_cast<void *>(&inBuff), reinterpret_cast<void *>(&outBuff));
 
         HCCL_INFO("[CcuComponent][%s] config MS ID token success, dieId[%u], msid[%u]",
             __func__, dieId, msId);
@@ -963,8 +940,7 @@ HcclResult CcuComponent::CleanDieCkes(const uint8_t dieId) const
         return HcclResult::HCCL_SUCCESS;
     }
     
-    auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(devLogicId);
-    CHK_PTR_NULL(tlvHandle);
+    HRaInfo               info(HrtNetworkMode::HDC, devPhyId);
     CustomChannelInfoIn  inBuff{};
     CustomChannelInfoOut outBuff{};
 
@@ -981,7 +957,7 @@ HcclResult CcuComponent::CleanDieCkes(const uint8_t dieId) const
         inBuff.data.dataInfo.dataArraySize = std::min(ckeNum - startIdx, MAX_CKE_DATA_ARRAY_SIZE);
         inBuff.data.dataInfo.dataLen       = sizeof(CcuDataByte8) * inBuff.data.dataInfo.dataArraySize;
         inBuff.offsetStartIdx              = startIdx;
-        HrtRaTlvRequestForCustomChannel(tlvHandle, MSG_TYPE_CCU_DISPATCH_CMD, static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
+        HrtRaCustomChannel(info, static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
     }
 
     return HcclResult::HCCL_SUCCESS;
@@ -989,9 +965,7 @@ HcclResult CcuComponent::CleanDieCkes(const uint8_t dieId) const
 
 void CcuComponent::SetProcess(CcuOpcodeType opCode) const
 {
-    auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(devLogicId);
-    CHECK_NULLPTR(tlvHandle, StringFormat("[CcuComponent][%s] tlvHandle is nullptr, devLogicId[%d]", __func__, devLogicId));
-
+    const HRaInfo info(HrtNetworkMode::HDC, devPhyId);
     struct CustomChannelInfoIn  inBuff;
     struct CustomChannelInfoOut outBuff;
 
@@ -1004,13 +978,13 @@ void CcuComponent::SetProcess(CcuOpcodeType opCode) const
         }
         HCCL_INFO("[CcuComponent::SetProcess] devLogicId[%d], dieId[%u] start.", devLogicId, dieId);
         inBuff.data.dataInfo.udieIdx = dieId;
-        HrtRaTlvRequestForCustomChannel(tlvHandle, MSG_TYPE_CCU_DISPATCH_CMD, static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
+        HrtRaCustomChannel(info, static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
     }
 }
 
 HcclResult CcuComponent::SetTaskKill()
 {
-    std::lock_guard<std::mutex> _lock(taskKillMutex_);
+    std::lock_guard<std::mutex> _lock(innerMutex);
 
     if (status == CcuTaskKillStatus::INVALID) {
         status = CcuTaskKillStatus::INIT;
@@ -1035,7 +1009,7 @@ HcclResult CcuComponent::SetTaskKill()
 
 HcclResult CcuComponent::SetTaskKillDone()
 {
-    std::lock_guard<std::mutex> _lock(taskKillMutex_);
+    std::lock_guard<std::mutex> _lock(innerMutex);
 
     if (status == CcuTaskKillStatus::INVALID) {
         HCCL_ERROR("[CcuComponent][%s] failed, cannot be invoked in the current state, "

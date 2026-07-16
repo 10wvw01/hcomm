@@ -17,7 +17,6 @@
 #include "channel.h"
 #include "aicpu_ts_urma_channel.h"
 #include "aicpu_ts_uboe_channel.h"
-#include "aicpu_ts_ubg_channel.h"
 #include "aicpu_ts_roce_channel_v2.h"
 #include "launch_aicpu.h"
 #include "hcclCommDfx.h"
@@ -25,7 +24,6 @@
 #include "aicpu_ts_p2p_channel.h"
 #include "aiv_urma_channel.h"
 #include "mem_device_pub.h"
-#include "comm_engine_utils.h"
 
 namespace hcomm {
 
@@ -159,51 +157,40 @@ HcclResult ChannelProcess::ChannelGetStatus(const ChannelHandle *channelList, ui
     CHK_PTR_NULL(statusList);
 
     u32 readyCount = 0;
-    u32 failCount = 0;
 
     for (uint32_t i = 0; i < listNum; ++i) {
         const ChannelHandle inHandle = channelList[i];
         int32_t status = 0;
-        // 当前通道状态如果已为FAILED/SOCKET_TIMEOUT，说明前面已经失败过，无需再重新获取状态，继续轮询下一个通道，避免日志刷屏
-        if (statusList[i] == ChannelStatus::FAILED || statusList[i] == ChannelStatus::SOCKET_TIMEOUT) {
-            failCount++;
-            continue;
-        }
+
         // 单锁：D2H 映射 + 查 map + 锁内调用 GetStatus()
-        HcclResult ret = WithChannelByHandleLocked(inHandle, [&status](Channel &channel) -> HcclResult {
+        HcclResult ret = WithChannelByHandleLocked(inHandle, [&](Channel &channel) -> HcclResult {
             status = channel.GetStatus();  // 锁内调用，防止 destroy 并发释放
             return HcclResult::HCCL_SUCCESS;
         });
+
         if (ret != HcclResult::HCCL_SUCCESS) {
             HCCL_ERROR("[%s] Get ChannelHandle failed.", __func__);
             return ret;
         }
-        // 某一个channel状态为FAILED/SOCKET_TIMEOUT时不直接返回，否则后面的channel无法轮询完，状态无法到达终态；
-        if (status == ChannelStatus::FAILED) {
-            HCCL_ERROR("[%s] FAILED, channel idx[%u], status[%d]", __func__, i, status);
-            failCount++;
-        }
-        if (status == ChannelStatus::SOCKET_TIMEOUT) {
-            HCCL_ERROR("[%s] TIMEOUT, channel idx[%u], status[%d]", __func__, i, status);
-            failCount++;
-        }
+        CHK_PRT_RET(
+            status == ChannelStatus::FAILED, HCCL_ERROR("[%s] FAILED, status[%d]", __func__, status), HCCL_E_NETWORK);
+
+        CHK_PRT_RET(status == ChannelStatus::SOCKET_TIMEOUT,
+            HCCL_ERROR("[%s] TIMEOUT, status[%d]", __func__, status),
+            HCCL_E_TIMEOUT);
 
         readyCount += (status == ChannelStatus::READY) ? 1 : 0;
         statusList[i] = status;
     }
-    if (readyCount + failCount < listNum) {
-        return HCCL_E_AGAIN;
-    }
     if (readyCount != listNum) {
-        HCCL_ERROR("[%s] NETWORK, readyCount[%u], failCount[%u], listNum[%u]", __func__, readyCount, failCount, listNum);
-        return HCCL_E_NETWORK;
+        return HCCL_E_AGAIN;
     }
     EXCEPTION_HANDLE_END
     return HCCL_SUCCESS;
 }
 
 HcclResult ChannelProcess::ConnectChannels(ChannelHandle* targetChannels, uint32_t channelNum,
-    [[maybe_unused]] CommEngine engine)
+    CommEngine engine)
 {
     CHK_PTR_NULL(targetChannels);
     CHK_PRT_RET((channelNum == 0), HCCL_ERROR("[%s]Invalid channelNum, channelNum[%u]", __func__, channelNum), HCCL_E_PARA);
@@ -286,16 +273,10 @@ HcclResult ChannelProcess::FillChannelD2HMap(ChannelHandle *deviceChannelHandles
             deviceChannelHandle,
             hostChannelHandle);
         DeviceChannelKey key{deviceId, deviceChannelHandle};
-        g_ChannelD2HMap[key] = hostChannelHandle;
+        g_ChannelD2HMap.emplace(key, hostChannelHandle);
     }
 
     return HCCL_SUCCESS;
-}
-
-HcclResult ChannelProcess::RegisterChannelD2HMap(ChannelHandle *deviceChannelHandles,
-    ChannelHandle *hostChannelHandles, uint32_t listNum)
-{
-    return FillChannelD2HMap(deviceChannelHandles, hostChannelHandles, listNum);
 }
 
 static HcclResult FillChannelParam(HcclChannelUrmaRes &channelParam, 
@@ -350,8 +331,7 @@ static HcclResult LaunchKernelDeviceParam(const T &channelParam, aclrtBinHandle 
         true,
         NOTIFY_DEFAULT_WAIT_TIME));
 
-    constexpr u32 STREAM_SYNC_TIMEOUT_MS = 60;
-    CHK_RET(hcclStreamSynchronize(localStream.ptr(), STREAM_SYNC_TIMEOUT_MS));
+    CHK_RET(hcclStreamSynchronize(localStream.ptr(), 60));
 
     HCCL_INFO("[%s] kernel[%s] launch success.", __func__, kernelName.c_str());
     return HCCL_SUCCESS;
@@ -385,9 +365,6 @@ HcclResult ChannelProcess::LaunchChannelKernelCommon(ChannelHandle *channelHandl
         } else if (hcommDesc[index].remoteEndpoint.protocol == CommProtocol::COMM_PROTOCOL_UBOE) {
             auto aicpuTsUboeChannel = reinterpret_cast<AicpuTsUboeChannel *>(hostChannelHandles[index]);
             CHK_PRT(aicpuTsUboeChannel->H2DResPack(hostPackBuffers[index]));
-        } else if (hcommDesc[index].remoteEndpoint.protocol == CommProtocol::COMM_PROTOCOL_UBG) {
-            auto aicpuTsUbgChannel = reinterpret_cast<AicpuTsUbgChannel *>(hostChannelHandles[index]);
-            CHK_PRT(aicpuTsUbgChannel->H2DResPack(hostPackBuffers[index]));
         } else if (hcommDesc[index].remoteEndpoint.protocol == CommProtocol::COMM_PROTOCOL_ROCE) {
             auto aicpuTsRoceChannelV2 = reinterpret_cast<AicpuTsRoceChannelV2 *>(hostChannelHandles[index]);
             CHK_PRT(aicpuTsRoceChannelV2->H2DResPack(hostPackBuffers[index]));
@@ -575,8 +552,7 @@ HcclResult ChannelProcess::LaunchChannelKernel(ChannelHandle *channelHandles,
     auto *ch = reinterpret_cast<Channel *>(hostChannelHandles[0]);
     CHK_PTR_NULL(ch);
     if (ch->GetChannelKind() == HcommChannelKind::AICPU_TS_URMA
-        || ch->GetChannelKind() == HcommChannelKind::AICPU_TS_UBOE
-        || ch->GetChannelKind() == HcommChannelKind::AICPU_TS_UBG) {
+        || ch->GetChannelKind() == HcommChannelKind::AICPU_TS_UBOE) {
         return ChannelKernelLaunchForBase(channelHandles, hostChannelHandles, hcommDesc, listNum, binHandle);
     }
     return LaunchCommonChannelKernel(channelHandles, hostChannelHandles, listNum, ch->GetChannelKind(), binHandle);
@@ -597,7 +573,7 @@ HcclResult ChannelProcess::SaveChannels(ChannelHandle* targetChannels, ChannelHa
     } else if (engine == COMM_ENGINE_AIV) {
         CHK_RET(SaveAivChannels(targetChannels, userChannels, channelDescs, channelNum));
     } else {
-        HCCL_INFO("[%s] engine[%s] no need to KernelLaunch.", __func__, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str());
+        HCCL_INFO("[%s] engine[%d] no need to KernelLaunch.", __func__, engine);
         for (uint32_t i = 0; i < channelNum; i++) {
             userChannels[i] = targetChannels[i];
         }
@@ -648,22 +624,34 @@ HcclResult ChannelProcess::SaveAivChannels(ChannelHandle* targetChannels, Channe
 
 HcclResult ChannelProcess::ChannelGetNotifyNum(ChannelHandle channelHandle, uint32_t *notifyNum)
 {
-    return WithChannelByHandleLocked(channelHandle, [&notifyNum](Channel &channel) -> HcclResult {
+    return WithChannelByHandleLocked(channelHandle, [&](Channel &channel) -> HcclResult {
         // 锁内调用，避免 destroy 并发释放
         channel.GetNotifyNum(notifyNum);
         return HcclResult::HCCL_SUCCESS;
     });
 }
 
-HcclResult ChannelProcess::ChannelGetRemoteMems(ChannelHandle channelHandle, uint32_t *memNum, CommMem **remoteMem, char ***memInfos)
+HcclResult ChannelProcess::ChannelGetRemoteMem(ChannelHandle channelHandle, CommMem **remoteMem, uint32_t *memNum, char **memTags)
+{
+    HcclMem **remoteMemConverted = reinterpret_cast<HcclMem **>(remoteMem);
+
+    return WithChannelByHandleLocked(channelHandle, [&](Channel &channel) -> HcclResult {
+        // 锁内调用，避免 destroy 并发释放
+        channel.GetRemoteMem(remoteMemConverted, memNum, memTags);
+        return HcclResult::HCCL_SUCCESS;
+    });
+}
+
+HcclResult ChannelProcess::ChannelGetUserRemoteMem(ChannelHandle channelHandle, CommMem **remoteMem, char ***memTag, uint32_t *memNum)
 {
     CHK_PTR_NULL(remoteMem);
+    CHK_PTR_NULL(memTag);
     CHK_PTR_NULL(memNum);
-    CHK_PTR_NULL(memInfos);
 
-    return WithChannelByHandleLocked(channelHandle, [&memNum, &remoteMem, &memInfos](Channel &channel) -> HcclResult {
+    return WithChannelByHandleLocked(channelHandle, [&](Channel &channel) -> HcclResult {
         // 锁内调用，避免 destroy 并发释放
-        return channel.GetRemoteMems(memNum, remoteMem, memInfos);
+        channel.GetUserRemoteMem(remoteMem, memTag, memNum);
+        return HcclResult::HCCL_SUCCESS;
     });
 }
 
@@ -783,16 +771,17 @@ HcclResult ChannelProcess::ChannelDestroy(const ChannelHandle *channels, uint32_
     return HCCL_SUCCESS;
 }
 
-HcclResult ChannelProcess::ChannelClean(const ChannelHandle *channelList, uint32_t channelNum)
+HcclResult ChannelProcess::ChannelClean(const ChannelHandle *channelList, uint32_t listNum)
 {
     CHK_PTR_NULL(channelList);
 
-    for (uint32_t i = 0; i < channelNum; ++i) {
+    for (uint32_t i = 0; i < listNum; ++i) {
         const ChannelHandle inHandle = channelList[i];
         // 单锁：D2H 映射 + 查 map + 锁内调用 Clean()
-        HcclResult ret = WithChannelByHandleLocked(inHandle, [](Channel &channel) -> HcclResult {
+        HcclResult ret = WithChannelByHandleLocked(inHandle, [&](Channel &channel) -> HcclResult {
             return channel.Clean();  
         });
+
         if (ret != HcclResult::HCCL_SUCCESS) {
             HCCL_ERROR("[%s] ChannelHandle Clean failed, ret = 0x%016llx, i = %u", __func__, HCCL_ERROR_CODE(ret), i);
             return ret;
@@ -806,9 +795,10 @@ HcclResult ChannelProcess::ChannelResumeConcurrency(const ChannelHandle *channel
 {
     for (uint32_t i = 0; i < channelNum; ++i) {
         const ChannelHandle inHandle = channelList[i];
-        HcclResult ret = WithChannelByHandleLocked(inHandle, [](Channel &channel) -> HcclResult {
+        HcclResult ret = WithChannelByHandleLocked(inHandle, [&](Channel &channel) -> HcclResult {
             return channel.Resume();
         });
+
         if (ret != HcclResult::HCCL_SUCCESS) {
             HCCL_ERROR("[%s] Get ChannelHandle failed, ret = 0x%016llx, i = %u", __func__, HCCL_ERROR_CODE(ret), i);
             return ret;

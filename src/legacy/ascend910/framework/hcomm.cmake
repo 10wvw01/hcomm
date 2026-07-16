@@ -11,15 +11,31 @@
 # 定义 hcomm 动态链接库，在 host 侧使用
 add_library(hcomm SHARED)
 
+# 定义预处理宏
+target_compile_definitions(hcomm PRIVATE
+    $<$<STREQUAL:${PRODUCT_SIDE},host>:_GLIBCXX_USE_CXX11_ABI=0>
+)
+
 # 编译选项
 target_compile_options(hcomm PRIVATE
     -Werror
-    -Wno-unused-parameter
-    -Wno-missing-field-initializers
+    -Wfloat-equal
+    -Wall
     -fno-common
     -fno-strict-aliasing
-    $<$<CONFIG:Debug>:-Og -g>
-    $<$<CONFIG:Release>:-O3>
+    -pipe
+    -O3
+    -std=c++17
+    -fstack-protector-all
+    $<$<CONFIG:Debug>:-g>
+)
+
+# 链接选项
+target_link_options(hcomm PRIVATE
+    -Wl,-z,relro
+    -Wl,-z,now
+    -Wl,-z,noexecstack
+    -s
 )
 
 target_include_directories(hcomm PRIVATE
@@ -27,11 +43,7 @@ target_include_directories(hcomm PRIVATE
     ${HCOMM_DIR}/include/hccl
     ${HCOMM_DIR}/pkg_inc
     ${HCOMM_DIR}/pkg_inc/hccl
-    ${HCOMM_DIR}/pkg_inc/legacy
-    ${HCOMM_DIR}/pkg_inc/legacy/hccl
     ${HCOMM_DIR}/pkg_inc/hcomm/ccu
-    ${HCOMM_DIR}/src/legacy/ascend910/common/error_manager 
-    ${HCOMM_DIR}/include/ccu
 
     # src/pub_inc 头文件 (legacy/ascend910)
     ${HCOMM_DIR}/src/legacy/ascend910/pub_inc
@@ -50,7 +62,7 @@ target_include_directories(hcomm PRIVATE
     ${HCOMM_DIR}/src/legacy/ascend910/framework/communicator/impl/one_sided_service
     ${HCOMM_DIR}/src/legacy/ascend910/framework/op_base/src
 
-    # src/framework/next 头文件 (已拆分到 base_comm 和 coll_communicator_mgr)
+    # src/framework/next 头文件 (已拆分到 base_comm 和 coll_communicator)
     ${HCOMM_DIR}/src/base_comm/common
     ${HCOMM_DIR}/src/base_comm/resources/ccu/pub_inc
     ${HCOMM_DIR}/src/base_comm/resources/ccu/ccu_device
@@ -66,9 +78,6 @@ target_include_directories(hcomm PRIVATE
     ${HCOMM_DIR}/src/legacy/ascend910/common/debug/config
     ${HCOMM_DIR}/src/legacy/ascend910/common/stream
     ${HCOMM_DIR}/src/legacy/ascend910/common/launch_device
-    ${HCOMM_DIR}/src/legacy/ascend910/common/launch_aicpu
-    ${HCOMM_DIR}/src/legacy/ascend910/common/error_manager
-    ${HCOMM_DIR}/src/legacy/ascend910/common
 
     # src/algorithm 头文件 (legacy/ascend910)
     ${HCOMM_DIR}/src/legacy/ascend910/algorithm/pub_inc
@@ -97,13 +106,11 @@ target_include_directories(hcomm PRIVATE
     ${HCOMM_DIR}/src/base_comm/resources/hccp/inc/network
     ${HCOMM_DIR}/src/base_comm/resources/hccp/external_depends/ubengine
 
-    ${HCOMM_DIR}/src/
-    ${HCOMM_DIR}
-
     # src/legacy 头文件 (legacy/ascend950)
     ${LEGACY_ASCEND950_INCLUDE_LIST}
 
     # 三方件头文件
+    ${JSON_INCLUDE_DIR}
     ${URMA_INCLUDE_DIR}
 )
 
@@ -113,8 +120,12 @@ if(BUILD_OPEN_PROJECT)
         LOG_CPP
     )
 
+    target_include_directories(hcomm PRIVATE
+        # 三方件头文件
+        ${CANN_3RD_LIB_PATH}/hcomm_utils/${PRODUCT_SIDE}/include/legacy
+    )
+
     target_link_libraries(hcomm
-        $<BUILD_INTERFACE:intf_pub>
         $<BUILD_INTERFACE:error_manager_headers>
         $<BUILD_INTERFACE:acl_rt_headers>
         $<BUILD_INTERFACE:asc_host_headers>
@@ -124,8 +135,6 @@ if(BUILD_OPEN_PROJECT)
         $<BUILD_INTERFACE:mmpa_headers>
         $<BUILD_INTERFACE:runtime_headers>
         $<BUILD_INTERFACE:rdma_core_headers>
-        $<BUILD_INTERFACE:hccl_legacy_headers>
-        $<BUILD_INTERFACE:json>
         -Wl,--no-as-needed
         c_sec
         unified_dlog
@@ -151,7 +160,6 @@ else()
         ${TOP_DIR}/inc/aicpu
     )
     target_link_libraries(hcomm
-        $<BUILD_INTERFACE:intf_pub>
         $<BUILD_INTERFACE:kernel_tiling_headers>
         -Wl,--no-as-needed
         c_sec

@@ -10,6 +10,7 @@
 
 #include "ub_local_notify.h"
 
+#include "hccp_ctx.h"
 #include "dev_capability.h"
 #include "not_support_exception.h"
 #include "exchange_ub_buffer_dto.h"
@@ -69,7 +70,7 @@ void UbLocalNotify::Post(const Stream &stream) const
 std::unique_ptr<Serializable> UbLocalNotify::GetExchangeDto()
 {
     std::unique_ptr<ExchangeUbBufferDto> dto
-        = make_unique<ExchangeUbBufferDto>(addr, size, tokenValue, tokenId, keySize, GetNotify()->GetId());
+        = make_unique<ExchangeUbBufferDto>(addr, size, tokenValue, tokenId, keySize);
     (void)memcpy_s(dto->key, HRT_UB_MEM_KEY_MAX_LEN, key, HRT_UB_MEM_KEY_MAX_LEN);
     return std::unique_ptr<Serializable>(dto.release());
 }

@@ -11,6 +11,7 @@
 #include "aicpu_ts_thread.h"
 #include "hccl_common.h"
 #include "aicpu/aicpu_hccl_sqcq.h"
+#include "types/dev_type.h"
 #include "device_capacity.h"
 
 namespace hccl {
@@ -191,7 +192,8 @@ uint32_t AicpuTsThread::GetNotifyNum() const
 LocalNotify *AicpuTsThread::GetNotify(uint32_t index) const
 {
     if (UNLIKELY(index >= notifyNum_)) {
-        HCCL_ERROR("[AicpuTsThread][GetNotify] notifyNum[%u], index[%u] out of range[0, %u)", notifyNum_, index, notifyNum_);
+        HCCL_ERROR("[AicpuTsThread][GetNotify] notifyNum[%u], index[%u] out of range[0, %u)", notifyNum_, index,
+            notifyNum_ - 1);
         return nullptr;
     }
     return notifys_[index].get();
@@ -259,7 +261,7 @@ HcclResult AicpuTsThread::LocalNotifyWait(uint32_t notifyId, uint32_t timeout) c
 
 template <typename Operation, typename ReportOp>
 HcclResult AicpuTsThread::LocalProcess(
-    void *dst, const void *src, uint64_t size, Operation &&op, ReportOp &&reportOp) const
+    void *dst, const void *src, uint64_t sizeByte, Operation &&op, ReportOp &&reportOp) const
 {
     void *streamLitePtr = GetStreamLitePtr();
     Hccl::StreamLite *streamLite = static_cast<Hccl::StreamLite *>(streamLitePtr);
@@ -268,9 +270,9 @@ HcclResult AicpuTsThread::LocalProcess(
     uint64_t dstAddr = reinterpret_cast<uint64_t>(dst);
     uint64_t srcAddr = reinterpret_cast<uint64_t>(src);
     uint8_t *dstByte = static_cast<uint8_t *>(dst);
-    const uint8_t *srcByte = static_cast<const uint8_t *>(src);
+    uint8_t *srcByte = static_cast<uint8_t *>(const_cast<void *>(src));
 
-    uint64_t remainSize = size;
+    uint64_t remainSize = sizeByte;
     uint64_t doneSize = 0;
 
     while (remainSize > 0) {
@@ -524,16 +526,6 @@ HcclResult AicpuTsThread::SupplementNotify(u32 notifyNum, const std::string &not
         }
         notifyNum_++;
     }
-    return HCCL_SUCCESS;
-}
-
-HcclResult AicpuTsThread::SetCheckExecStatusCallback(std::function<HcclResult(bool)> callback)
-{
-    Hccl::StreamLite *streamLite = static_cast<Hccl::StreamLite *>(GetStreamLitePtr());
-    CHK_PTR_NULL(streamLite);
-    Hccl::RtsqBase *rtsq = streamLite->GetRtsq();
-    CHK_PTR_NULL(rtsq);
-    rtsq->SetCheckExecStatusCallback(callback);
     return HCCL_SUCCESS;
 }
 } // namespace hccl

@@ -16,8 +16,6 @@ target_include_directories(legacy_alg_function_ut_testcase PRIVATE
     ${UTILS_DIR}/checker/task_collector
     ${UTILS_DIR}/adapter_v2
     ${UTILS_DIR}/checker/mem_conflict_check
-    ${HCOMM_DIR}/src/legacy/ascend910/common
-    ${HCOMM_DIR}/src/legacy/ascend910/common/error_manager
 )
  
 target_compile_definitions(legacy_alg_function_ut_testcase PRIVATE
@@ -39,7 +37,7 @@ add_dependencies(legacy_alg_function_ut_testcase
 )
  
 target_link_libraries(legacy_alg_function_ut_testcase PRIVATE
-    $<BUILD_INTERFACE:intf_llt_pub>
+    $<BUILD_INTERFACE:intf_pub>
     $<BUILD_INTERFACE:rdma_core_headers>
     hccl_alg_analyzer_legacy
     hccl_orion_alg_test

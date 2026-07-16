@@ -8,8 +8,10 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include "buffer.h"
 #include "log.h"
 #include "ins_coll_alg_registry.h"
+#include "ins_temp_reduce_scatter_nhr.h"
 #include "ins_reduce_scatter_sole_executor.h"
 #ifndef CCL_KERNEL_AICPU
 #include "ccu_temp_reduce_scatter_mesh_1D.h"
@@ -19,6 +21,7 @@
 #endif
 
 #include "topo_match_mesh.h"
+#include "topo_match_nhr.h"
 #include "topo_match_concurr_mesh.h"
 
 namespace Hccl {
@@ -32,6 +35,7 @@ InsReduceScatterSoleExecutor<AlgTopoMatch, InsAlgTemplate>::~InsReduceScatterSol
 {
 }
 
+constexpr uint64_t REDUCE_SCATTER_SCRATCH_SIZE = 200*1024*1024; // Byte, scratchBufferSize
 
 template <typename AlgTopoMatch, typename InsAlgTemplate>
 HcclResult InsReduceScatterSoleExecutor<AlgTopoMatch, InsAlgTemplate>::CalcResOffload(const RankGraph *rankGraph,

@@ -7,9 +7,12 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+#include "endpoint_mgr.h"
 #include "hccl_mem_defs.h"
 #include "aicputs_hccs_endpoint.h"
+#include "hccl/hccl_res.h"
 #include "log.h"
+#include "adapter_rts_common.h"
 #include "net_dev/global_net_dev_manager.h"
 #include "hccs_reged_mem_mgr.h"
 
@@ -24,7 +27,7 @@ AicpuTsHccsEndpoint::AicpuTsHccsEndpoint(const EndpointDesc &endpointDesc)
 AicpuTsHccsEndpoint::~AicpuTsHccsEndpoint()
 {
     try {
-        (void)ServerSocketStopListenImpl(serverPort_);
+        (void)ServerSocketStopListen(serverPort_);
     }  catch (...) { }
     
 
@@ -73,7 +76,7 @@ HcclResult AicpuTsHccsEndpoint::ServerSocketListen(const uint32_t port)
     return HCCL_SUCCESS;
 }
 
-inline HcclResult AicpuTsHccsEndpoint::ServerSocketStopListenImpl(const uint32_t port)
+HcclResult AicpuTsHccsEndpoint::ServerSocketStopListen(const uint32_t port)
 {
     if (serverListened_) {
         CHK_RET(hccl::GlobalNetDevMgr::GetInstance(endpointDesc_.loc.device.devPhyId).ServerDeInit(port));
@@ -81,11 +84,6 @@ inline HcclResult AicpuTsHccsEndpoint::ServerSocketStopListenImpl(const uint32_t
     }
 
     return HCCL_SUCCESS;
-}
-
-HcclResult AicpuTsHccsEndpoint::ServerSocketStopListen(const uint32_t port)
-{
-    return ServerSocketStopListenImpl(port);
 }
 
 HcclResult AicpuTsHccsEndpoint::RegisterMemory(HcommMem mem, const char *memTag, void **memHandle)
@@ -169,7 +167,7 @@ HcclResult AicpuTsHccsEndpoint::MemoryCloseRemoteIpc()
     return HCCL_SUCCESS;
 }
 
-HcclResult AicpuTsHccsEndpoint::GetRemoteIpcRmaBuffer(std::vector<CommMem> &remoteIpcRmaBufferVec)
+HcclResult AicpuTsHccsEndpoint::GetRemoteIpcRmaBuffer(std::vector<HcclMem> &remoteIpcRmaBufferVec)
 {
     std::shared_ptr<RegedMemMgr> mgr = GetRegedMemMgr();
     CHK_PTR_NULL(mgr);

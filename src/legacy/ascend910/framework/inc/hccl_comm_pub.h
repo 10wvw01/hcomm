@@ -262,7 +262,7 @@ public:
         HcclCMDType optype = HcclCMDType::HCCL_CMD_INVALID) const;
     HcclResult GetWorkspaceMemSize(const std::string &opType, u64 count, HcclDataType dataType,
                                    u32 &rankSize, u64 &size);
-    HcclResult GetAllReduceScratchSize(const u64 count, const HcclDataType dataType, u64 &scratchSize) const;
+    HcclResult GetAllReduceScratchSize(const u32 count, const HcclDataType dataType, u64 &scratchSize) const;
     HcclResult SetWorkspaceResource(const std::string &tag, void *memPtr, u64 maxSize,
                                     std::vector<rtStream_t> &stream);
     HcclResult CreateOpBasedResources(const HcclCMDType &opType, const std::string &tag,
@@ -370,7 +370,6 @@ public:
     void SetAicpuCommState(bool aicpuCommState);
     bool GetAicpuCommState();
     HcclResult KernelLaunchAicpuCommInit();
-    HcclResult ReportProfilingKernel(uint64_t beginTime, std::string kernelName);
     bool IsCommunicatorV2();
 #ifndef HCCD
     HcclResult InitCollComm(void* commV2, void* rankGraph, uint32_t userRank,
@@ -446,7 +445,7 @@ private:
     DeviceMem barrierOutMemory_;
     bool isFirstBarrier_;
     const std::string identifier_;
-    const std::string cclBuffName_; 
+    const std::string cclBuffName_;
     bool isHeterogComm_;
     bool isGroupMode_{false};
     bool isResetDevice_;

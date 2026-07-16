@@ -13,8 +13,6 @@ add_executable(legacy_alg_ccu_1d_testcase_part1 ${test_case_list})
 #头文件搜索路径
 target_include_directories(legacy_alg_ccu_1d_testcase_part1 PRIVATE
     ${include_list}
-    ${HCOMM_DIR}/src/legacy/ascend910/common
-    ${HCOMM_DIR}/src/legacy/ascend910/common/error_manager
 )
 
 target_compile_definitions(legacy_alg_ccu_1d_testcase_part1 PRIVATE
@@ -35,7 +33,7 @@ target_compile_options(legacy_alg_ccu_1d_testcase_part1 PRIVATE
 add_dependencies(legacy_alg_ccu_1d_testcase_part1 hccl_alg_analyzer_legacy hccl_orion_alg_test hccl_alg_adaption_v2)
 
 target_link_libraries(legacy_alg_ccu_1d_testcase_part1 PRIVATE
-    $<BUILD_INTERFACE:intf_llt_pub>
+    $<BUILD_INTERFACE:intf_pub>
     $<BUILD_INTERFACE:rdma_core_headers>
     hccl_alg_analyzer_legacy
     hccl_orion_alg_test

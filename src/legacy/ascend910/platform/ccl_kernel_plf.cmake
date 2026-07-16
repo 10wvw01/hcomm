@@ -25,30 +25,17 @@ set(CCL_KERNEL_PLF_COMPILE_DEFINITIONS
 target_compile_definitions(ccl_kernel_plf PRIVATE ${CCL_KERNEL_PLF_COMPILE_DEFINITIONS})
 target_compile_definitions(ccl_kernel_plf_a PRIVATE ${CCL_KERNEL_PLF_COMPILE_DEFINITIONS})
 
-
-if(BUILD_OPEN_PROJECT)
-    # 编译选项
-    set(CCL_KERNEL_PLF_COMPILE_OPTIONS
-        -Werror
-        -Wno-unused-parameter
-        -Wno-missing-field-initializers
-        -Wno-deprecated-declarations
-        -fno-common
-        -fno-strict-aliasing
-        $<$<CONFIG:Debug>:-Og -g>
-        $<$<CONFIG:Release>:-O2 -D_FORTIFY_SOURCE=2>
-    )
-else()
-    # 编译选项
-    set(CCL_KERNEL_PLF_COMPILE_OPTIONS
-        -Werror
-        -Wno-deprecated-declarations
-        -fno-common
-        -fno-strict-aliasing
-        -O2
-        -D_FORTIFY_SOURCE=2
-    )
-endif()
+# 编译选项
+set(CCL_KERNEL_PLF_COMPILE_OPTIONS
+    -Werror
+    -Wall
+    -fno-common
+    -fno-strict-aliasing
+    -pipe
+    -std=c++17
+    -D_FORTIFY_SOURCE=2 -O2
+    -fstack-protector-all
+)
 target_compile_options(ccl_kernel_plf PRIVATE
     ${CCL_KERNEL_PLF_COMPILE_OPTIONS}
 )
@@ -56,24 +43,18 @@ target_compile_options(ccl_kernel_plf PRIVATE
 target_compile_options(ccl_kernel_plf_a PRIVATE
     ${CCL_KERNEL_PLF_COMPILE_OPTIONS}
     -ftrapv
+    -fPIC
 )
 
-if(BUILD_OPEN_PROJECT)
-    # 链接选项
-    set(CCL_KERNEL_PLF_LINK_OPTIONS
-        -Wl,-Bsymbolic
-        -Wl,--exclude-libs,ALL
-    )
-else()
-    # 链接选项
-    set(CCL_KERNEL_PLF_LINK_OPTIONS
-        -Wl,-Bsymbolic
-        -Wl,--exclude-libs,ALL
-        -s
-    )
-endif()
+# 链接选项
+set(CCL_KERNEL_PLF_LINK_OPTIONS
+    -Wl,-z,relro,-z,now,-z,noexecstack
+    -Wl,-Bsymbolic
+    -Wl,--exclude-libs,ALL
+)
 target_link_options(ccl_kernel_plf PRIVATE
     ${CCL_KERNEL_PLF_LINK_OPTIONS}
+    -s
 )
 target_link_options(ccl_kernel_plf_a PRIVATE
     ${CCL_KERNEL_PLF_LINK_OPTIONS}
@@ -85,8 +66,6 @@ set(CCL_KERNEL_PLF_INCLUDE_LIST
     ${HCOMM_DIR}/include/hccl
     ${HCOMM_DIR}/pkg_inc
     ${HCOMM_DIR}/pkg_inc/hccl
-    ${HCOMM_DIR}/pkg_inc/legacy
-    ${HCOMM_DIR}/pkg_inc/legacy/hccl
 
     # pub_inc (legacy/ascend910)
     ${HCOMM_DIR}/src/legacy/ascend910/pub_inc
@@ -161,25 +140,22 @@ set(CCL_KERNEL_PLF_INCLUDE_LIST
     ${HCOMM_DIR}/src/legacy/ascend910/framework/communicator/impl/one_sided_service/
     ${HCOMM_DIR}/src/legacy/ascend910/framework/communicator/impl/zero_copy
     ${HCOMM_DIR}/src/legacy/ascend910/framework/communicator/impl/resource_manager
-    ${HCOMM_DIR}/src/coll_communicator_mgr/common
-    ${HCOMM_DIR}/src/coll_communicator_mgr/rank_graph
+    ${HCOMM_DIR}/src/legacy/ascend910/framework/communicator/impl/independent_op
+    ${HCOMM_DIR}/src/legacy/ascend910/framework/communicator/impl/independent_op/rank_graph
+    ${HCOMM_DIR}/src/legacy/ascend910/framework/communicator/impl/independent_op/resource/engine
+    ${HCOMM_DIR}/src/legacy/ascend910/framework/communicator/impl/independent_op/channel
+    ${HCOMM_DIR}/src/legacy/ascend910/framework/communicator/impl/independent_op/channel/device
     ${HCOMM_DIR}/src/legacy/ascend910/framework/op_base/src/
 
-    # framework/next (拆分到 base_comm 和 coll_communicator_mgr)
-    ${HCOMM_DIR}/src/coll_communicator_mgr/resource_mgr/local/my_rank
-    ${HCOMM_DIR}/src/coll_communicator_mgr/communicator
-    ${HCOMM_DIR}/src/coll_communicator_mgr/communicator/device
-    ${HCOMM_DIR}/src/coll_communicator_mgr/resource_mgr/remote/rank_pairs
-    ${HCOMM_DIR}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_engine_reses/threads
-    ${HCOMM_DIR}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_engine_reses/notify
-    ${HCOMM_DIR}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_engine_reses
-    ${HCOMM_DIR}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_mems
-    ${HCOMM_DIR}/src/base_comm/resources/comm_engine_res/engine_ctxs
-    ${HCOMM_DIR}/src/base_comm/resources/comm_engine_res/launch
+    # framework/next (拆分到 base_comm 和 coll_communicator)
+    ${HCOMM_DIR}/src/coll_communicator/resource_mgr/local/my_rank
+    ${HCOMM_DIR}/src/coll_communicator/communicator
+    ${HCOMM_DIR}/src/coll_communicator/communicator/device
+    ${HCOMM_DIR}/src/coll_communicator/resource_mgr/remote/rank_pairs
     ${HCOMM_DIR}/src/base_comm/resources/comm_engine_res/threads
     ${HCOMM_DIR}/src/base_comm/resources/endpoint_pairs/sockets/
     ${HCOMM_DIR}/src/base_comm/resources/endpoints/
-    ${HCOMM_DIR}/src/coll_communicator_mgr/resource_mgr/local/my_rank/endpoints
+    ${HCOMM_DIR}/src/coll_communicator/resource_mgr/local/my_rank/endpoints
     ${HCOMM_DIR}/src/base_comm/resources/reged_mems
     ${HCOMM_DIR}/src/base_comm/resources/endpoint_pairs/
 
@@ -192,9 +168,6 @@ set(CCL_KERNEL_PLF_INCLUDE_LIST
     ${HCOMM_DIR}/src/legacy/ascend910/platform/common/unique
     ${HCOMM_DIR}/src/legacy/ascend910/platform/common/buffer_manager
     ${HCOMM_DIR}/src/legacy/ascend910/platform/common/unfold_cache
-    ${HCOMM_DIR}/src/legacy/ascend910/common/error_manager
-    ${HCOMM_DIR}/src/legacy/ascend910/common/launch_aicpu
-    ${HCOMM_DIR}/src/common
 
     # hccp (moved to base_comm/resources)
     ${HCOMM_DIR}/src/base_comm/resources/hccp
@@ -222,15 +195,14 @@ set(CCL_KERNEL_PLF_INCLUDE_LIST
     ${HCOMM_DIR}/src/legacy/ascend950/framework/resource_manager/socket/
     ${HCOMM_DIR}/src/legacy/ascend950/unified_platform/external_system/
     ${HCOMM_DIR}/src/legacy/ascend950/unified_platform/common/
+
+    ${CANN_3RD_LIB_PATH}/hcomm_utils/${PRODUCT_SIDE}/include/legacy
 )
 target_include_directories(ccl_kernel_plf PRIVATE
     ${CCL_KERNEL_PLF_INCLUDE_LIST}
-    ${HCOMM_DIR}/src/legacy/ascend910/common
-    ${HCOMM_DIR}/externel_depends/tsch
 )
 target_include_directories(ccl_kernel_plf_a PRIVATE
     ${CCL_KERNEL_PLF_INCLUDE_LIST}
-    ${HCOMM_DIR}/src/legacy/ascend910/common
 )
 
 if(BUILD_OPEN_PROJECT)
@@ -244,6 +216,8 @@ if(BUILD_OPEN_PROJECT)
     set(CCL_KERNEL_PLF_OPEN_INCLUDE_LIST
         # 临时依赖头文件，待删除
         ${HCOMM_DIR}/externel_depends/tsch/
+        # 三方件头文件
+        ${JSON_INCLUDE_DIR}
     )
     target_include_directories(ccl_kernel_plf PRIVATE
         ${CCL_KERNEL_PLF_OPEN_INCLUDE_LIST}
@@ -254,15 +228,12 @@ if(BUILD_OPEN_PROJECT)
 
     # 链接库
     set(CCL_KERNEL_PLF_LINK_LIBS
-        $<BUILD_INTERFACE:intf_pub>
         $<BUILD_INTERFACE:ascend_hal_headers>
         $<BUILD_INTERFACE:atrace_headers>
         $<BUILD_INTERFACE:mmpa_headers>
         $<BUILD_INTERFACE:runtime_headers>
         $<BUILD_INTERFACE:slog_headers>
         $<BUILD_INTERFACE:rdma_core_headers>
-        $<BUILD_INTERFACE:hccl_legacy_headers>
-        $<BUILD_INTERFACE:json>
         -Wl,--no-as-needed
         c_sec
         aicpu_sharder
@@ -319,7 +290,7 @@ else()
 
     # 链接库
     set(CCL_KERNEL_PLF_LINK_LIBS
-        $<BUILD_INTERFACE:intf_pub>
+        $<BUILD_INTERFACE:intf_pub_cxx14>
         $<BUILD_INTERFACE:mmpa_headers>
         $<BUILD_INTERFACE:msprof_headers>
         $<BUILD_INTERFACE:slog_headers>
@@ -354,6 +325,9 @@ else()
         COMPONENT hcomm
     )
 endif()
+
+# 设置依赖
+add_dependencies(ccl_kernel_plf json)
 
 # 设置 ccl_kernel_plf_a 输出文件名
 set_target_properties(ccl_kernel_plf_a

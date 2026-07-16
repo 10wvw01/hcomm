@@ -49,7 +49,7 @@ public:
 
     HcclResult EnableP2P(std::vector<uint32_t> remoteDevices);
     HcclResult WaitP2PEnabled(std::vector<uint32_t> remoteDevices);
-    HcclResult DisableP2P(uint32_t localDeviceLogicID, std::vector<uint32_t> remoteDevices);
+    HcclResult DisableP2P(std::vector<uint32_t> remoteDevices);
 
     ~P2PEnableManager();
 
@@ -64,7 +64,7 @@ private:
 
     HcclResult EnableP2P(uint32_t localDeviceLogicID, uint32_t remoteDevicePhysicID);
     HcclResult WaitP2PEnabled(uint32_t localDeviceLogicID, uint32_t remoteDevicePhysicID);
-    HcclResult WaitP2PConnected(uint32_t localDeviceLogicID, uint32_t remoteDevicePhysicID);
+    HcclResult WaitP2PConnected(int32_t localDeviceLogicID, uint32_t remoteDevicePhysicID);
     HcclResult DisableP2P(uint32_t localDeviceLogicID, uint32_t remoteDevicePhysicID);
 
     std::array<std::map<uint32_t, P2PConnectionInfo>, MAX_MODULE_DEVICE_NUM> connectionsInfo_;

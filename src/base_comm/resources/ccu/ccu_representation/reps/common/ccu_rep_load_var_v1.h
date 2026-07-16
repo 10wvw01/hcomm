@@ -15,14 +15,13 @@ namespace CcuRep {
 
 class CcuRepLoadVar : public CcuRepBase {
 public:
-    CcuRepLoadVar(const Variable &src, const Variable &var, uint32_t num = 1);
+    CcuRepLoadVar(const Variable &src, const Variable &var);
     bool        Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep &dep) override;
     std::string Describe() override;
 
 private:
     Variable src;
     Variable var;
-    uint32_t num;
     uint16_t mask{1};
 };
 

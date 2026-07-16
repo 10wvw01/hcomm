@@ -25,9 +25,9 @@ public:
 
     explicit Buffer(uintptr_t addr, std::size_t size, HcclMemType memType);
 
-    explicit Buffer(uintptr_t addr, std::size_t size, HcclMemType memType, const char *memInfo);
+    explicit Buffer(uintptr_t addr, std::size_t size, HcclMemType memType, const char *memTag);
 
-    explicit Buffer(uintptr_t addr, std::size_t size, const char *memInfo);
+    explicit Buffer(uintptr_t addr, std::size_t size, const char *memTag);
 
     virtual ~Buffer() = default;
 
@@ -37,7 +37,7 @@ public:
 
     HcclMemType GetMemType() const;
 
-    const std::string GetMemInfo() const;
+    const std::string GetMemTag() const;
 
     virtual std::string Describe() const;
 
@@ -69,7 +69,7 @@ protected:
     uintptr_t   addr_{0};
     std::size_t size_{0};
     HcclMemType memType_{HcclMemType::HCCL_MEM_TYPE_DEVICE};
-    char memInfo_[256]{};
+    char mem_Tag_[256]{};
 };
 
 } // namespace Hccl

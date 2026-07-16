@@ -12,11 +12,15 @@
 #include <algorithm>
 #include <arpa/inet.h>
 #include <fstream>
+#include <fcntl.h>
 #include <unistd.h>
 #include <hccl/hccl_types.h>
+#include "device_capacity.h"
 #include "hccl_communicator.h"
 #include "hccl_comm_pub.h"
 #include "task_abort_handler_pub.h"
+#include "coll_alg_utils.h"
+#include "env_config.h"
 #include "i_hccl_one_sided_service.h"
 #include "comm_configer.h"
 #include "launch_aicpu.h"
@@ -330,9 +334,6 @@ namespace hccl
         callbacks.kernelLaunchAicpuCommInit = [this]() {
             return this->KernelLaunchAicpuCommInit();
         };
-        callbacks.reportProfilingKernel = [this](uint64_t beginTime, std::string kernelName) {
-            return this->ReportProfilingKernel(beginTime, kernelName);
-        };
 
         // Aicpu通信域初始化参数
         auto ret = snprintf_s(commAicpuParam_.hcomId, HCOMID_MAX_SIZE, HCOMID_MAX_SIZE - 1, "%s", commName.c_str());
@@ -356,11 +357,14 @@ namespace hccl
             return HCCL_SUCCESS;
         }
 
-        CHK_RET(collComm_->GetHDCommunicate(commAicpuParam_.kfcControlTransferH2DParams, commAicpuParam_.kfcStatusTransferD2HParams));
+        CHK_RET(collComm_->GetHDCommunicate(commAicpuParam_.kfcControlTransferH2DParams,
+            commAicpuParam_.kfcStatusTransferD2HParams));
         commAicpuParam_.userRank = collComm_->GetMyRankId();
         commAicpuParam_.userRankSize = collComm_->GetRankSize();
-        commAicpuParam_.commConfig.taskExceptionEnable = Hccl::EnvConfig::GetInstance().GetLogConfig().GetDfsConfig().taskExceptionEnable;
-        commAicpuParam_.commConfig.notifyWaitTimeout = Hccl::EnvConfig::GetInstance().GetRtsConfig().GetExecTimeOut();
+        commAicpuParam_.commConfig.taskExceptionEnable =
+            Hccl::EnvConfig::GetInstance().GetLogConfig().GetDfsConfig().taskExceptionEnable;
+        commAicpuParam_.commConfig.notifyWaitTimeout =
+            Hccl::EnvConfig::GetInstance().GetRtsConfig().GetExecTimeOut();
         const auto opExpansionMode = GetCollCommOpExpansionMode(collComm_.get());
         HCCL_RUN_INFO("[%s]success, commId[%s], deviceLogicId[%u], devicePhyId[%u], devType[%u], "
             "userRank[%u], userRankSize[%u], opExpansionMode[%u], taskExceptionEnable[%d], notifyWaitTimeout[%u].",
@@ -368,17 +372,20 @@ namespace hccl
             commAicpuParam_.deviceType, commAicpuParam_.userRank, commAicpuParam_.userRankSize, opExpansionMode,
             commAicpuParam_.commConfig.taskExceptionEnable, commAicpuParam_.commConfig.notifyWaitTimeout);
 
-        // 当前需要支持coll comm与legacy comm混跑，coll comm确定加速模式后，需要设置comm加速模式
-        auto *commImplV2 = static_cast<Hccl::HcclCommunicator *>(commV2);
-        constexpr bool isCcuMsAvailable = false; // 禁止legacy通信域使用ms模式，避免抢占过多coll comm ccu可用资源
-        CHK_RET(commImplV2->SetAccelerator(static_cast<int32_t>(opExpansionMode), isCcuMsAvailable));
+        const char *opModeEnv = getenv("HCCL_CCU_CUSTOM_OP_MODE");
+        if (opModeEnv != nullptr && strcmp(opModeEnv, "1") == 0) {
+            // 当前需要支持coll comm与legacy comm混跑，coll comm确定加速模式后，需要设置comm加速模式
+            auto *commImplV2 = static_cast<Hccl::HcclCommunicator *>(commV2);
+            constexpr bool isCcuMsAvailable = false; // 禁止legacy通信域使用ms模式，避免抢占过多coll comm ccu可用资源
+            CHK_RET(commImplV2->SetAccelerator(static_cast<int32_t>(opExpansionMode), isCcuMsAvailable));
+        }
 
         return HCCL_SUCCESS;
     }
 
     HcclResult hcclComm::InitCollCommInner(uint32_t userRank)
     {
-        if (GetConnectMode() == 0) {
+        if (!GetConnectMode()) {
             return HCCL_SUCCESS;
         }
 
@@ -445,7 +452,7 @@ namespace hccl
             HCCL_INFO("[BinaryUnLoad]aclrtBinaryUnLoad binHandle");
             aclError ret = aclrtBinaryUnLoad(binHandle_);
             if (ret != 0) {
-                HCCL_RUN_WARNING("[BinaryUnLoad]aclrtBinaryUnLoad binHandle failed");
+                HCCL_RUN_WARNING("[BinaryUnLoad]aclrtBinaryUnLoad binHandle faild");
             }
             binHandle_ = nullptr;
         }
@@ -491,16 +498,6 @@ namespace hccl
         return HCCL_SUCCESS;
     }
 
-    HcclResult hcclComm::ReportProfilingKernel(uint64_t beginTime, std::string kernelName)
-    {
-        CHK_PTR_NULL(collComm_);
-        HcclCommDfx* hcclComDfx = collComm_->GetHcclCommDfx();
-        CHK_PTR_NULL(hcclComDfx);
-        // 通信域初始化在op注册之前，这个地方一定是false，因为还不知道是不是图模式
-        CHK_RET(hcclComDfx->ReportKernel(beginTime, identifier_, kernelName, SalGetTid(), false));
-        return HCCL_SUCCESS;
-    }
-
     HcclComm hcclComm::GetCommunicatorV2()
     {
         if (collComm_ == nullptr) {
@@ -532,8 +529,6 @@ namespace hccl
     HcclResult hcclComm::GetCommStatus(HcclCommStatus &status)
     {
         if (IsCommunicatorV2()) {
-            status = collComm_->GetCommStatus();
-        } else if (devType_ == DevType::DEV_TYPE_910B && collComm_ != nullptr) {
             status = collComm_->GetCommStatus();
         } else {
             HCCL_ERROR("[%s] deviceType is not support", __func__);

@@ -10,15 +10,20 @@
 #include "coll_service_ai_cpu_impl.h"
 #include <memory>
 #include "communicator_impl.h"
+#include "coll_alg_component_builder.h"
+#include "not_support_exception.h"
 #include "internal_exception.h"
 #include "env_config.h"
 #include "stl_util.h"
+#include "snap_shot_parse.h"
 #include "stream_utils.h"
+#include "runtime_api_exception.h"
 
 #include "aicpu_res_package_helper.h"
 #include "alg_topo_package_helper.h"
 #include "dlprof_function.h"
 #include "task_exception_handler.h"
+#include "aicpu/launch_device.h"
 #include "exception_util.h"
 #include "runtime_api_exception.h"
 
@@ -103,9 +108,8 @@ DevBuffer *CollServiceAiCpuImpl::OpBasedCollProcess(CollOperator &op, const std:
 
     auto                  buffer = PackOpData(op.opTag, req);
     shared_ptr<DevBuffer> devMem = make_shared<DevBuffer>(buffer.size()); // 申请device内存
-    TRY_CATCH_THROW(InternalException, StringFormat("HrtMemcpy to device memory failed, size[%zu]", buffer.size()),
-        HrtMemcpy(reinterpret_cast<void *>(devMem->GetAddr()), devMem->GetSize(), buffer.data(), buffer.size(),
-              RT_MEMCPY_HOST_TO_DEVICE)); // H2D拷贝，将资源拷贝到device内存
+    HrtMemcpy(reinterpret_cast<void *>(devMem->GetAddr()), devMem->GetSize(), buffer.data(), buffer.size(),
+              RT_MEMCPY_HOST_TO_DEVICE); // H2D拷贝，将资源拷贝到device内存
 
     collOpLoadedMap[curTagKey] = devMem;
     return devMem.get();
@@ -231,6 +235,12 @@ void InitAicpuLocBufLite(HcclAicpuLocBufLite &lite, u64 addr, u64 size, const st
     lite.tokenValue = tokenPair.second;
     HCCL_INFO("InitAicpuLocBufLite %s, addr=0x%llx, size=0x%llx", desc.c_str(), addr, size);
 }
+
+// 默认限制400M
+constexpr u32 MAX_TEMP_MEM_SIZE          = 400 * 1024 * 1024;
+constexpr u32 KERNEL_PARAM_ALG_NAME_SIZE = 32;
+constexpr u32 KERNEL_PARAM_ADDR_OFFSET   = 5 * sizeof(void *);
+constexpr u32 KERNEL_PARAM_DATA_OFFSET   = 6 * sizeof(void *);
 
 void CollServiceAiCpuImpl::SetOpbaseBufferParam(HcclKernelLaunchParam &param, CommunicatorImpl *comm, CollOperator &op) const
 {
@@ -380,9 +390,8 @@ void CollServiceAiCpuImpl::AicpuKernelLaunch(HcclKernelLaunchParam &param, Strea
 	attr.value.timeout = static_cast<u16>((timeoutCheck == 0) ? timeoutCheck : (timeoutCheck + 30)); // aicpu kernal超时时间: X+30s
 	cfg.numAttrs = 1;
 	cfg.attrs = &attr;
-    TRY_CATCH_THROW(InternalException, std::string("HrtMemcpy kernelParamBuf failed"),
-        HrtMemcpy(reinterpret_cast<void *>(kernelParamBuf_.get()->GetAddr()), sizeof(HcclKernelParamLite), 
-            reinterpret_cast<void *>(&param), sizeof(HcclKernelParamLite), RT_MEMCPY_HOST_TO_HOST));
+    HrtMemcpy(reinterpret_cast<void *>(kernelParamBuf_.get()->GetAddr()), sizeof(HcclKernelParamLite), 
+        reinterpret_cast<void *>(&param), sizeof(HcclKernelParamLite), RT_MEMCPY_HOST_TO_HOST);
     
     HCCL_INFO("[CollServiceAiCpuImpl][%s] args timeout[%u]s", __func__, attr.value.timeout);
 
@@ -695,10 +704,10 @@ void CollServiceAiCpuImpl::SaveDfxTaskInfo(const TaskParam &taskParam, const Ran
     u32 streamId;
     HrtGetTaskIdAndStreamID(taskId, streamId);
  
-    std::unique_ptr<TaskInfo> taskInfo = std::make_unique<TaskInfo>(streamId, taskId, remoteRankId, taskParam,
+    shared_ptr<TaskInfo> taskInfo = std::make_shared<TaskInfo>(streamId, taskId, remoteRankId, taskParam,
         comm->GetMirrorTaskManager().GetCurrDfxOpInfo(), isMaster);
  
-    comm->GetMirrorTaskManager().AddTaskInfo(std::move(taskInfo));
+    comm->GetMirrorTaskManager().AddTaskInfo(taskInfo);
 }
 
 void CollServiceAiCpuImpl::Resume()

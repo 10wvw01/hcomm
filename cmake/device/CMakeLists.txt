@@ -17,7 +17,6 @@ project(hcomm_device)
 
 # 初始化 CANN 项目配置
 init_cann_project(PREPEND_MODULE_PATH)
-add_cann_target_options()
 
 message(STATUS "BUILD_OPEN_PROJECT=${BUILD_OPEN_PROJECT}")
 message(STATUS "ASCEND_INSTALL_PATH=${ASCEND_INSTALL_PATH}")
@@ -48,6 +47,12 @@ include(${HCOMM_DIR}/cmake/third_party/ubengine.cmake)
 add_cann_third_party(json)
 add_cann_third_party(openssl)
 add_cann_third_party(rdma-core)
+if(NOT TARGET rdma_core_headers)
+    add_library(rdma_core_headers INTERFACE)
+    target_include_directories(rdma_core_headers INTERFACE
+        ${RDMA_CORE_INCLUDE_DIR}
+    )
+endif()
 
 # 添加子目录
 add_cann_subdirectories_relative(${HCOMM_DIR}
@@ -59,9 +64,8 @@ cann_pack_targets_and_files(
     OUTPUT_TARGET "pack_cann_hcomm_compat"
     OUTPUT "cann-hcomm-compat.tar.gz"
     TARGETS rs_device ra_adp net_co hccp_service.bin tls_adp ascend_kms
+    SIZE_LIMIT 3968 # Align the maximum release package size to 105%(3779 * 105% = 3968)
     MANIFEST "hccp_compat_bin_hash.cfg"
-    SIZE_LIMIT 3968 # 文件大小限制为 3968 KB（即当前发布包 3779 KB 的 105%），超出则会报错
-    GEN_INI         # 生成版本号文件
 )
 sign_file(
     OUTPUT_TARGET sign_cann_hcomm_compat
@@ -72,7 +76,7 @@ sign_file(
 )
 
 # 打包并签名：cann-hccd-compat.tar.gz
-cann_pack_targets_and_files(
+pack_targets_and_files(
     OUTPUT_TARGET "pack_cann_hccd_compat"
     OUTPUT "cann-hccd-compat.tar.gz"
     TARGETS rs ra ra_hdc ra_peer hccd tls_adp ascend_kms

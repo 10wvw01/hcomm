@@ -10,6 +10,8 @@
 #include "queue_notify_lite_mgr.h"
 #include "binary_stream.h"
 #include "log.h"
+#include "exception_util.h"
+#include "internal_exception.h"
 #include "stl_util.h"
 
 namespace Hccl {

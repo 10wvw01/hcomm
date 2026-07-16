@@ -9,6 +9,7 @@
  */
 
 #include "net_instance.h"
+#include "iterator.h"
 #include "exception_util.h"
 #include "not_support_exception.h"
 #include "invalid_params_exception.h"
@@ -207,7 +208,7 @@ string NetInstance::Describe() const
                         netType.Describe().c_str(), rankIds.size());
 }
 
-bool CheckPortGroupSize(u32 netLayer, NetInstance::Link& srcLink, NetInstance::Link& dstLink)
+void CheckPortGroupSize(u32 netLayer, NetInstance::Link& srcLink, NetInstance::Link& dstLink)
 {
     auto srcConnIface = srcLink.GetSourceIface();
     auto targetConnIface = dstLink.GetTargetIface();
@@ -220,12 +221,10 @@ bool CheckPortGroupSize(u32 netLayer, NetInstance::Link& srcLink, NetInstance::L
         auto remoteAddr = targetConnIface->GetAddr();
         auto localRankId = std::dynamic_pointer_cast<NetInstance::Peer>(srcPeer)->GetRankId();
         auto remoteRankId = std::dynamic_pointer_cast<NetInstance::Peer>(targetPeer)->GetRankId();
-        HCCL_WARNING("[GetPaths][CheckPortGroupSize] portGroupSize is not equal => src[%u], target[%u]."
-                "LocatedInfo: NetLayer[%u], localRank[%d], rmtRank[%d], localAddr[%s], rmtAddr[%s]", srcPortGroupSize, tgtPortGroupSize,
-                netLayer, localRankId, remoteRankId, localAddr.Describe().c_str(), remoteAddr.Describe().c_str());
-        return false;
+        THROW<InvalidParamsException>(StringFormat("[GetPaths][CheckPortGroupSize] portGroupSize is not equal => src[%u], target[%u]."
+                "LocatedInfo: NetLayer[%u], localRank[%u], rmtRank[%u], localAddr[%s], rmtAddr[%s]", srcPortGroupSize, tgtPortGroupSize,
+                netLayer, localRankId, remoteRankId, localAddr.Describe().c_str(), remoteAddr.Describe().c_str()));
     }
-    return true;
 }
 
 vector<NetInstance::Path> InnerNetInstance::GetPaths(const RankId srcRankId, const RankId dstRankId) const
@@ -246,7 +245,7 @@ vector<NetInstance::Path> InnerNetInstance::GetPaths(const RankId srcRankId, con
         paths.emplace_back(path);
         HCCL_DEBUG("[InnerNetInstance::GetPaths] netLayer[%u], from src[%s] to dst[%s] get path.",
                    netLayer, peers.at(srcRankId)->Describe().c_str(), peers.at(dstRankId)->Describe().c_str());
-        HCCL_DEBUG("[InnerNetInstance::GetPaths] netLayer[%u], srcRankId[%d], dstRankId[%d], path[%s]", netLayer,
+        HCCL_DEBUG("[InnerNetInstance::GetPaths] netLayer[%u], srcRankId[%u], dstRankId[%u], path[%s]", netLayer,
                    srcRankId, dstRankId, path.links[0].Describe().c_str());
     });
 
@@ -271,9 +270,7 @@ vector<NetInstance::Path> InnerNetInstance::GetPaths(const RankId srcRankId, con
         if (!srcToFabricLinks.empty() && !fabricToDstLinks.empty()) {
             for (auto& srcLink : srcToFabricLinks) {
                 for (auto& dstLink : fabricToDstLinks) {
-                    if (!CheckPortGroupSize(netLayer, srcLink, dstLink)) {
-                        continue;
-                    }
+                    CheckPortGroupSize(netLayer, srcLink, dstLink);
                     NetInstance::Path path;
                     path.links = {srcLink, dstLink};
                     paths.emplace_back(path);
@@ -299,7 +296,7 @@ vector<NetInstance::Path> ClosNetInstance::GetPaths(const RankId srcRankId, cons
 {
     vector<NetInstance::Path> paths;
     if (peers.count(srcRankId) == 0 || peers.count(dstRankId) == 0) {
-        HCCL_WARNING("[ClosNetInstance::GetPaths] srcRankId[%d] or dstRankId[%d] not exist in netInstance, "
+        HCCL_WARNING("[ClosNetInstance::GetPaths] srcRankId[%u] or dstRankId[%u] not exist in netInstance, "
                      "netLayer[%u], netInstId[%s].", srcRankId, dstRankId, netLayer, netInstId.c_str());
         return paths;
     }
@@ -321,9 +318,7 @@ vector<NetInstance::Path> ClosNetInstance::GetPaths(const RankId srcRankId, cons
         });
 
         if (!srcToFabricLink.IsEmpty() && !fabricToDstLink.IsEmpty()) {
-            if (!CheckPortGroupSize(netLayer, srcToFabricLink, fabricToDstLink)) {
-                continue;
-            }
+            CheckPortGroupSize(netLayer, srcToFabricLink, fabricToDstLink);
             NetInstance::Path path;
             path.links = {srcToFabricLink, fabricToDstLink};
             paths.emplace_back(path);
@@ -475,12 +470,12 @@ void NetInstance::Peer::AddNetInstance(const std::shared_ptr<NetInstance> &netIn
     netLayers_.insert(netInst->GetNetLayer());
 }
 
-void NetInstance::Peer::SetPortPortAddrMapLayer0(std::map<std::string, std::vector<IpAddress>> portAddrMap)
+void NetInstance::Peer::SetPortPortAddrMapLayer0(std::map<std::string, IpAddress> portAddrMap)
 {
     portAddrMapLayer0_ = std::move(portAddrMap);
 }
 
-std::map<std::string, std::vector<IpAddress>> NetInstance::Peer::GetPortAddrMapLayer0() const
+std::map<std::string, IpAddress> NetInstance::Peer::GetPortAddrMapLayer0() const
 {
     return portAddrMapLayer0_;
 }

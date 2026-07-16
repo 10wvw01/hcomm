@@ -456,6 +456,21 @@ void TcRaCtxUpdateCi()
     mocker_clean();
 }
 
+void TcRaCustomChannel()
+{
+    struct CustomChanInfoOut out = {0};
+    struct CustomChanInfoIn in = {0};
+    struct RaInfo info = {0};
+    int ret = 0;
+
+    mocker_clean();
+    mocker(RaHdcProcessMsg, 1, 0);
+    info.mode = NETWORK_OFFLINE;
+    ret = RaCustomChannel(info, &in, &out);
+    EXPECT_INT_EQ(0, ret);
+    mocker_clean();
+}
+
 void TcRaGetTpInfoListAsync()
 {
     struct HccpTpInfo infoList[HCCP_MAX_TPID_INFO_NUM] = {0};
@@ -557,8 +572,8 @@ void TcRaRsGetTpInfoList()
     union OpGetTpInfoListData dataIn;
     union OpGetTpInfoListData dataOut;
     int rcvBufLen = 0;
-    int opResult = 0;
-    int outLen = 0;
+    int opResult;
+    int outLen;
     int ret;
 
     char* inBuf = calloc(1, sizeof(struct MsgHead) + sizeof(union OpGetTpInfoListData));
@@ -585,7 +600,6 @@ void TcRaRsGetTpInfoList()
 
 void TcRaRsAsyncHdcSessionConnect()
 {
-    mocker_clean();
     RaHwAsyncInit(0, 0);
     union OpAsyncHdcConnectData connectData = {0};
     connectData.txData.phyId = 0;
@@ -1288,8 +1302,8 @@ void TcRaRsCtxQpDestroyBatch()
     union OpCtxQpDestroyBatchData dataIn;
     union OpCtxQpDestroyBatchData dataOut;
     int rcvBufLen = 0;
-    int opResult = 0;
-    int outLen = 0;
+    int opResult;
+    int outLen;
     int ret;
 
     char* inBuf = calloc(1, sizeof(struct MsgHead) + sizeof(union OpCtxQpDestroyBatchData));
@@ -1438,8 +1452,8 @@ void TcRaRsCtxQpQueryBatch()
     union OpCtxQpQueryBatchData dataIn;
     union OpCtxQpQueryBatchData dataOut;
     int rcvBufLen = 0;
-    int opResult = 0;
-    int outLen = 0;
+    int opResult;
+    int outLen;
     int ret;
 
     char* inBuf = calloc(1, sizeof(struct MsgHead) + sizeof(union OpCtxQpQueryBatchData));
@@ -1522,8 +1536,8 @@ void TcRaRsGetEidByIp()
     union OpGetEidByIpData dataIn = {0};
 
     int rcvBufLen = 0;
-    int opResult = 0;
-    int outLen = 0;
+    int opResult;
+    int outLen;
     int ret;
 
     char* inBuf = calloc(1, sizeof(struct MsgHead) + sizeof(union OpGetEidByIpData));
@@ -1624,8 +1638,8 @@ void TcRaRsCtxGetAuxInfo()
     union OpCtxGetAuxInfoData dataIn = {0};
 
     int rcvBufLen = 0;
-    int opResult = 0;
-    int outLen = 0;
+    int opResult;
+    int outLen;
     int ret;
 
     char* inBuf = calloc(1, sizeof(struct MsgHead) + sizeof(union OpCtxGetAuxInfoData));
@@ -1733,8 +1747,8 @@ void TcRaRsGetTpAttr()
     union OpGetTpAttrData dataIn;
     union OpGetTpAttrData dataOut;
     int rcvBufLen = 0;
-    int opResult = 0;
-    int outLen = 0;
+    int opResult;
+    int outLen;
     int ret;
 
     char* inBuf = calloc(1, sizeof(struct MsgHead) + sizeof(union OpGetTpAttrData));
@@ -1822,8 +1836,8 @@ void TcRaRsSetTpAttr()
     union OpSetTpAttrData dataIn;
     union OpSetTpAttrData dataOut;
     int rcvBufLen = 0;
-    int opResult = 0;
-    int outLen = 0;
+    int opResult;
+    int outLen;
     int ret;
 
     char* inBuf = calloc(1, sizeof(struct MsgHead) + sizeof(union OpSetTpAttrData));
@@ -1910,8 +1924,8 @@ void TcRaRsCtxGetCrErrInfoList()
     union OpCtxGetCrErrInfoListData dataIn = {0};
 
     int rcvBufLen = 0;
-    int opResult = 0;
-    int outLen = 0;
+    int opResult;
+    int outLen;
     int ret;
 
     char* inBuf = calloc(1, sizeof(struct MsgHead) + sizeof(union OpCtxGetCrErrInfoListData));

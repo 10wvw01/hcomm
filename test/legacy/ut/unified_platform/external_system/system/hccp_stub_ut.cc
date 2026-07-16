@@ -564,6 +564,11 @@ int RaGetDevBaseAttr(void *ctx_handle, struct DevBaseAttr *attr)
     return 0;
 }
 
+int RaCustomChannel(struct RaInfo info, struct CustomChanInfoIn *in, struct CustomChanInfoOut *out)
+{
+    return 0;
+}
+
 int RaCtxUpdateCi(void *qp_handle, uint16_t ci)
 {
     return 0;
@@ -777,30 +782,6 @@ int RaGetTpAttrAsync(void *ctxHandle, uint64_t tpHandle, uint32_t *attrBitmap, s
 int RaCtxGetTpInfoList(void *ctxHandle, struct GetTpCfg *cfg, struct HccpTpInfo infoList[],
     unsigned int *num)
 {
-    return 0;
-}
-
-int RaCtxGetTpAttr(void *ctxHandle, uint64_t tpHandle, uint32_t *attrBitmap, struct TpAttr *attr)
-{
-    (void)ctxHandle;
-    (void)tpHandle;
-    if (attrBitmap != nullptr) {
-        *attrBitmap = 0x3U;
-    }
-    if (attr != nullptr) {
-        (void)std::memset(attr, 0, sizeof(struct TpAttr));
-        attr->slBitmap = 0x7U;
-        attr->dscpConfigMode = 1U;
-    }
-    return 0;
-}
-
-int RaCtxSetTpAttr(void *ctxHandle, uint64_t tpHandle, uint32_t attrBitmap, struct TpAttr *attr)
-{
-    (void)ctxHandle;
-    (void)tpHandle;
-    (void)attrBitmap;
-    (void)attr;
     return 0;
 }
 

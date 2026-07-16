@@ -12,7 +12,6 @@
 #include <algorithm>
 
 #include "socket_mgr.h"
-#include "hcomm_adapter_runtime.h"
 #include "../channels/channel.h"
 #include "orion_adpt_utils.h"
 #include "host_socket_handle_manager.h"
@@ -23,7 +22,6 @@
 namespace hcomm {
 
 constexpr uint32_t TempServerListenPort = 60001;    // 临时固定监听端口，用于功能验证
-constexpr uint32_t kHostResourceId = 0U;
 
 s32 g_linkTimeout = 0;
 inline s32 EnvLinkTimeoutGet()
@@ -46,19 +44,14 @@ SocketMgr& SocketMgr::GetInstance(s32 phyId)
 
 HcclResult SocketMgr::Init()
 {
-    uint32_t runtimeDevicePhyId = 0;
-    bool noDevice = false;
-    CHK_RET(ResolveRuntimeDevicePhyId(runtimeDevicePhyId, noDevice));
-    if (isLoaded_ && isHostOnlyInit_ == noDevice) {
+    if (isLoaded_) {
         return HCCL_SUCCESS;
     }
-    // 覆盖 GetInstance 和 EndpointPair 直接构造 SocketMgr 两种路径，保持 devicePhyId_ 与 runtime 当前设备一致。
-    devicePhyId_ = noDevice ? kHostResourceId : runtimeDevicePhyId;
     isLoaded_ = true;
-    isHostOnlyInit_ = noDevice;
+    s32 devLogicId;
+    CHK_RET(hrtGetDevice(&devLogicId));
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(devLogicId), devicePhyId_));
     serverListenPort_ = TempServerListenPort;
-    HCCL_INFO("[SocketMgr][%s] init socket mgr, noDevice[%d], runtimeDevicePhyId[%u], devicePhyId[%u].",
-        __func__, noDevice, runtimeDevicePhyId, devicePhyId_);
     return HCCL_SUCCESS;
 }
 
@@ -187,23 +180,6 @@ HcclResult SocketMgr::MakeSocketInUse(Hccl::Socket*& socket)
     return HCCL_SUCCESS;
 }
 
-HcclResult SocketMgr::GetNewSocket(const Hccl::SocketConfig &socketConfig, Hccl::Socket*& socket)
-{
-    CHK_RET(CreateSocketWithSocketHandle(socketConfig));
-
-    // 再次查找
-    std::unordered_map<Hccl::SocketConfig,
-                    std::unique_ptr<Hccl::Socket>>::iterator it = 
-                    socketMap_.find(socketConfig);
-    if (it == socketMap_.end()) {
-        HCCL_ERROR("[SocketMgr][%s] CreateSocket succeeded but socket not found in socketMap",
-                   __func__);
-        return HCCL_E_INTERNAL;
-    }
-    socket = it->second.get();
-    return HCCL_SUCCESS;
-}
-
 HcclResult SocketMgr::GetSocket(const Hccl::SocketConfig &socketConfig, Hccl::Socket*& socket)
 {
     std::unique_lock<std::mutex> lock(mutex_);
@@ -242,33 +218,17 @@ HcclResult SocketMgr::GetSocket(const Hccl::SocketConfig &socketConfig, Hccl::So
     }
 
     // 2. 不存在则创建
-    CHK_RET(GetNewSocket(socketConfig, socket));
-    CHK_RET(MakeSocketInUse(socket));
-    return HCCL_SUCCESS;
-}
+    CHK_RET(CreateSocketWithSocketHandle(socketConfig));
 
-// 仅通信域管理层的host网卡使用，后续需归一到通信域管理层的socket管理模块
-HcclResult SocketMgr::GetHostSocket(const Hccl::SocketConfig &socketConfig, Hccl::Socket*& socket)
-{
-    CHK_RET(Init());
-    // 1. 先查找
-    auto it = socketMap_.find(socketConfig);
-
-    if (it != socketMap_.end()) {
-        if (socketConfig.hostNic2DeviceNicMode_) {
-            socket = it->second.get();
-            HCCL_INFO("[SocketMgr][%s] destroy a socket[%p] in hostNic2DeviceNicMode", __func__, static_cast<void*>(socket));
-            socket->Destroy();
-            socketMap_.erase(it);
-            socketInUseMap_.erase(socket);
-        } else {
-            socket = it->second.get();
-            return HCCL_SUCCESS;
-        }
+    // 3. 再次查找
+    it = socketMap_.find(socketConfig);
+    if (it == socketMap_.end()) {
+        HCCL_ERROR("[SocketMgr][%s] CreateSocket succeeded but socket not found in socketMap",
+                   __func__);
+        return HCCL_E_INTERNAL;
     }
-
-    // 2. 不存在则创建
-    CHK_RET(GetNewSocket(socketConfig, socket));
+    socket = it->second.get();
+    CHK_RET(MakeSocketInUse(socket));
     return HCCL_SUCCESS;
 }
 
@@ -286,6 +246,7 @@ HcclResult SocketMgr::PutSocket(const Hccl::SocketConfig*& socketConfig, Hccl::S
         }
     }
     HCCL_INFO("[SocketMgr][%s] socket not found in socketInUseMap", __func__);
+    socket = nullptr;
     return HCCL_SUCCESS;
 }
 
@@ -359,23 +320,6 @@ HcclResult SocketMgr::DestroySocket(Hccl::Socket* socket)
         return HCCL_SUCCESS;
     }
     return HCCL_SUCCESS;
-}
-
-void SocketMgr::DeInit(u32 devPhyId)
-{
-    HCCL_INFO("[SocketMgr][%s] DeInit devPhyId[%u]", __func__, devPhyId);
-    auto &inst = GetInstance(static_cast<s32>(devPhyId));
-    std::lock_guard<std::mutex> lock(inst.mutex_);
-    for (auto &it : inst.socketMap_) {
-        if (it.second != nullptr) {
-            it.second->Destroy();
-            it.second.reset();
-        }
-    }
-    inst.socketMap_.clear();
-    inst.socketInUseMap_.clear();
-    inst.handle2WhiteListMap_.clear();
-    inst.isLoaded_ = false;
 }
 
 } // namespace hcomm

@@ -14,7 +14,6 @@
 #include <cassert>
 #include <map>
 #include <set>
-#include <cstdint>
 #include "port.h"
 #include "iterator.h"
 #include "dev_type.h"
@@ -80,7 +79,7 @@ public:
             portGroupSize = static_cast<u8>(srcConnIface->GetPorts().size());
             auto tgtPortGroupSize = static_cast<u8>(targetConnIface->GetPorts().size());
             if (portGroupSize != tgtPortGroupSize) {
-                HCCL_WARNING("[LinkData][Constructor]srcConnIface.portGroupSize[%u] \
+                HCCL_ERROR("[LinkData][Constructor]srcConnIface.portGroupSize[%u] \
                 is not euqal to targetConnIface.portGroupSize[%u]",static_cast<u32>(portGroupSize), 
                 static_cast<u32>(tgtPortGroupSize));
             }
@@ -166,10 +165,10 @@ public:
         if (rhs.portGroupSize < portGroupSize) {
             return false;
         }
-        if (fullmesh == false && rhs.fullmesh == true) {
+        if (fullmesh < rhs.fullmesh) {
             return true;
         }
-        if (rhs.fullmesh == false && fullmesh == true) {
+        if (rhs.fullmesh < fullmesh) {
             return false;
         }
         if (localPortId_ < rhs.localPortId_) {
@@ -313,8 +312,8 @@ private:
     LinkDirection      direction;
     u32                localDieId_{};
     u8                 portGroupSize{1};
-    DeviceId           localDeviceId_{UINT32_MAX};
-    DeviceId           remoteDeviceId_{UINT32_MAX};
+    DeviceId localDeviceId_;
+    DeviceId remoteDeviceId_;
     bool               fullmesh{false};  // 标识是否为全互联单链路场景
     u32                reuseIdx_{0};     // socket复用idx，加在socket建链tag后面
 };

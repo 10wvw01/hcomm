@@ -10,13 +10,13 @@
 
 #include "ccu_urma_channel.h"
 
+#include "hcomm_adapter_hccp.h"
 
 #include "hcomm_c_adpt.h"
 
 #include "orion_adpt_utils.h"
 
 #include "exception_handler.h"
-#include "comm_mems.h"
 
 #include "config_log.h"
 
@@ -34,26 +34,26 @@ HcclResult BuildBufferInfos(HcommMemHandle *memHandles, uint32_t memHandleNum,
     std::vector<CcuTransport::CclBufferInfo> &bufferInfos)
 {
     for (uint32_t i = 0; i < memHandleNum; ++i) {
-        auto localRmaBuffer = reinterpret_cast<Hccl::LocalUbRmaBuffer *>(memHandles[i]);
-        CHK_PTR_NULL(localRmaBuffer);
-        auto buf = localRmaBuffer->GetBuf();
-        CHK_PTR_NULL(buf);
-        HCCL_INFO("[BuildBufferInfos] localRmaBuffer[%s]", localRmaBuffer->Describe().c_str());
+        auto locMemInfo = reinterpret_cast<CommMemInfo *>(memHandles[i]);
+        CHK_PTR_NULL(locMemInfo);
+        auto locRmaBuffer = reinterpret_cast<Hccl::LocalUbRmaBuffer *>(locMemInfo->bufferHandle);
+        CHK_PTR_NULL(locRmaBuffer);
+        HCCL_INFO("[BuildBufferInfos] locRmaBuffer[%s]", locRmaBuffer->Describe().c_str());
 
-        std::array<char, HCCL_RES_TAG_MAX_LEN> memInfo{};
-        std::string tag = buf->GetMemInfo();
+        std::array<char, HCCL_RES_TAG_MAX_LEN> memTag{};
+        std::string tag = locMemInfo->memTag;
         if (UNLIKELY(tag.size() >= HCCL_RES_TAG_MAX_LEN)) {
             HCCL_ERROR("[BuildBufferInfos] tagSize exceeds limit[%u]", HCCL_RES_TAG_MAX_LEN);
             return HCCL_E_PARA;
         }
-        CHK_SAFETY_FUNC_RET(memcpy_s(memInfo.data(), memInfo.size(), tag.c_str(), tag.size()));
+        CHK_SAFETY_FUNC_RET(memcpy_s(memTag.data(), memTag.size(), tag.c_str(), tag.size()));
         bufferInfos.emplace_back(
-            localRmaBuffer->GetAddr(),
-            static_cast<uint32_t>(localRmaBuffer->GetSize()),
-            localRmaBuffer->GetTokenId(),
-            localRmaBuffer->GetTokenValue(),
-            hccl::ConvertHcclToCommMemType(buf->GetMemType()),
-            memInfo);
+            reinterpret_cast<uintptr_t>(locMemInfo->mem.addr),
+            static_cast<uint32_t>(locMemInfo->mem.size),
+            locRmaBuffer->GetTokenId(),
+            locRmaBuffer->GetTokenValue(),
+            locMemInfo->mem.type,
+            memTag);
     }
     return HCCL_SUCCESS;
 }
@@ -169,6 +169,8 @@ HcclResult CcuUrmaChannel::Init()
         channelDesc_.memHandles, channelDesc_.memHandleNum, channelDesc_.qos,
         channelDesc_.ubAttr.sqDepth, impl_));
 
+    hcclBufferInfoPtr_.reset(new (std::nothrow) HcclMem());
+    CHK_PTR_NULL(hcclBufferInfoPtr_);
     EXCEPTION_HANDLE_END
     return HCCL_SUCCESS;
 }
@@ -285,10 +287,28 @@ HcclResult CcuUrmaChannel::GetNotifyNum(uint32_t *notifyNum) const
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuUrmaChannel::GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos)
+HcclResult CcuUrmaChannel::GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char **memTags)
 {
+    CHK_PTR_NULL(remoteMem);
+    CHK_PTR_NULL(memNum);
+    CHK_PTR_NULL(memTags);
+
+    *remoteMem = nullptr;
+    *memNum = 0;
+
     CHK_PTR_NULL(impl_);
-    return impl_->GetRemoteMems(memNum, remoteMem, memInfos);
+    CcuTransport::CclBufferInfo bufInfo{};
+    constexpr uint32_t bufNum = 0; // 当前不支持
+    CHK_RET(impl_->GetRmtBuffer(bufInfo, bufNum));
+
+    hcclBufferInfoPtr_->type = HCCL_MEM_TYPE_DEVICE;
+    hcclBufferInfoPtr_->addr = reinterpret_cast<void *>(bufInfo.addr);
+    hcclBufferInfoPtr_->size = static_cast<uint64_t>(bufInfo.size);
+
+    remoteMem[0] = hcclBufferInfoPtr_.get();
+    *memNum = 1;
+    memTags[0] = const_cast<char *>(memTag_.c_str());
+    return HcclResult::HCCL_SUCCESS;
 }
 
 HcclResult CcuUrmaChannel::Clean()
@@ -301,6 +321,11 @@ HcclResult CcuUrmaChannel::Clean()
 HcclResult CcuUrmaChannel::Resume()
 {
     return HCCL_SUCCESS;
+}
+
+HcclResult CcuUrmaChannel::GetUserRemoteMem(CommMem **remoteMem, char ***memTag, uint32_t *memNum)
+{
+    return impl_->GetUserRemoteMem(remoteMem, memTag, memNum);
 }
 
 HcclResult CcuUrmaChannel::UpdateMemInfo(HcommMemHandle *memHandles, uint32_t memHandleNum)

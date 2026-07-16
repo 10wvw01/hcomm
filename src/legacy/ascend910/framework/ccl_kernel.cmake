@@ -17,31 +17,26 @@ target_compile_definitions(ccl_kernel PRIVATE
     CCL_KERNEL_AICPU
 )
 
-if(BUILD_OPEN_PROJECT)
-    # 编译选项
-    target_compile_options(ccl_kernel PRIVATE
-        -Werror
-        -Wno-unused-parameter
-        -Wno-missing-field-initializers
-        -fno-common
-        -fno-strict-aliasing
-        $<$<CONFIG:Debug>:-Og -g>
-        $<$<CONFIG:Release>:-O3>
-    )
-else()
-    # 编译选项
-    target_compile_options(ccl_kernel PRIVATE
-        -Werror
-        -fno-common
-        -fno-strict-aliasing
-        -O3
-    )
+# 编译选项
+target_compile_options(ccl_kernel PRIVATE
+    -Werror
+    -Wfloat-equal
+    -Wall
+    -fno-common
+    -fstack-protector-strong
+    -fno-strict-aliasing
+    -pipe
+    -O3
+    -std=c++17
+)
 
-    # 链接选项
-    target_link_options(ccl_kernel PRIVATE
-        -s
-    )
-endif()
+# 链接选项
+target_link_options(ccl_kernel PRIVATE
+    -Wl,-z,relro
+    -Wl,-z,now
+    -Wl,-z,noexecstack
+    -s
+)
 
 # 头文件搜索路径
 target_include_directories(ccl_kernel PRIVATE
@@ -49,8 +44,6 @@ target_include_directories(ccl_kernel PRIVATE
     ${HCOMM_DIR}/include/hccl
     ${HCOMM_DIR}/pkg_inc
     ${HCOMM_DIR}/pkg_inc/hccl
-    ${HCOMM_DIR}/pkg_inc/legacy
-    ${HCOMM_DIR}/pkg_inc/legacy/hccl
     ${HCOMM_DIR}/src/legacy/ascend910/pub_inc
     ${HCOMM_DIR}/src/legacy/ascend910/pub_inc/aicpu
     ${HCOMM_DIR}/src/legacy/ascend910/pub_inc/new
@@ -59,9 +52,6 @@ target_include_directories(ccl_kernel PRIVATE
     # src/common 头文件 (legacy/ascend910)
     ${HCOMM_DIR}/src/legacy/ascend910/common/stream
     ${HCOMM_DIR}/src/legacy/ascend910/common/debug/profiling/inc
-    ${HCOMM_DIR}/src/legacy/ascend910/common/error_manager
-    ${HCOMM_DIR}/src/legacy/ascend910/common/launch_aicpu
-    ${HCOMM_DIR}/src/legacy/ascend910/common
 
     # src/legacy 头文件 (ascend950)
     ${HCOMM_DIR}/src/legacy/ascend950/unified_platform/resource/socket
@@ -77,30 +67,28 @@ target_include_directories(ccl_kernel PRIVATE
     ${HCOMM_DIR}/src/legacy/ascend910/framework/communicator/impl
     ${HCOMM_DIR}/src/legacy/ascend910/framework/communicator/impl/resource_manager
 
-    # framework/next 头文件 (拆分到 base_comm 和 coll_communicator_mgr)
+    # framework/next 头文件 (拆分到 base_comm 和 coll_communicator)
     ${HCOMM_DIR}/src/base_comm/resources/endpoints
-    ${HCOMM_DIR}/src/coll_communicator_mgr/resource_mgr/local/my_rank/endpoints
+    ${HCOMM_DIR}/src/coll_communicator/resource_mgr/local/my_rank/endpoints
     ${HCOMM_DIR}/src/base_comm/resources/reged_mems
     ${HCOMM_DIR}/src/base_comm/resources/endpoint_pairs
     ${HCOMM_DIR}/src/base_comm/resources/endpoint_pairs/sockets
     ${HCOMM_DIR}/src/base_comm/resources/endpoint_pairs/channels
-    ${HCOMM_DIR}/src/base_comm/common
     ${HCOMM_DIR}/src/base_comm/common/device
     ${HCOMM_DIR}/src/base_comm/resources/ccu/ccu_device
     ${HCOMM_DIR}/src/base_comm/primitives/api_c_adpt
-    ${HCOMM_DIR}/src/coll_communicator_mgr
-    ${HCOMM_DIR}/src/coll_communicator_mgr/communicator
-    ${HCOMM_DIR}/src/coll_communicator_mgr/resource_mgr/local/my_rank
-    ${HCOMM_DIR}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_engine_reses/engine_ctxs
-    ${HCOMM_DIR}/src/coll_communicator_mgr/resource_mgr/remote/rank_pairs
-    ${HCOMM_DIR}/src/coll_communicator_mgr/dfx/profiling/aicpu
+    ${HCOMM_DIR}/src/coll_communicator
+    ${HCOMM_DIR}/src/coll_communicator/communicator
+    ${HCOMM_DIR}/src/coll_communicator/resource_mgr/local/my_rank
+    ${HCOMM_DIR}/src/coll_communicator/resource_mgr/local/my_rank/comm_engine_reses/engine_ctxs
+    ${HCOMM_DIR}/src/coll_communicator/resource_mgr/remote/rank_pairs
+    ${HCOMM_DIR}/src/coll_communicator/dfx/profiling/aicpu
 
     # src/platform 头文件 (legacy/ascend910)
     ${HCOMM_DIR}/src/legacy/ascend910/platform/inc
     ${HCOMM_DIR}/src/legacy/ascend910/platform/inc/adapter
     ${HCOMM_DIR}/src/legacy/ascend910/platform/common
     ${HCOMM_DIR}/src/legacy/ascend910/platform/common/buffer_manager
-    ${HCOMM_DIR}/src/legacy/ascend910/platform/common
     ${HCOMM_DIR}/src/legacy/ascend910/platform/common/unique
     ${HCOMM_DIR}/src/legacy/ascend910/platform/common/unfold_cache
     ${HCOMM_DIR}/src/legacy/ascend910/platform/resource/transport
@@ -128,26 +116,27 @@ target_include_directories(ccl_kernel PRIVATE
 
     # src/legacy 头文件
     ${LEGACY_ASCEND950_INCLUDE_LIST}
+
+    # 三方件头文件
+    ${JSON_INCLUDE_DIR}
 )
 
 if(BUILD_OPEN_PROJECT)
     target_compile_definitions(ccl_kernel PRIVATE
         OPEN_BUILD_PROJECT
+        -D_GLIBCXX_USE_CXX11_ABI=1
     )
 
     target_link_libraries(ccl_kernel PRIVATE
-        $<BUILD_INTERFACE:intf_pub>
         $<BUILD_INTERFACE:acl_rt_headers>
         $<BUILD_INTERFACE:asc_host_headers>
         $<BUILD_INTERFACE:asc_kernel_headers>
         $<BUILD_INTERFACE:ascend_hal_headers>
         $<BUILD_INTERFACE:kernel_tiling_headers>
-        $<BUILD_INTERFACE:slog_headers>
         $<BUILD_INTERFACE:atrace_headers>
         $<BUILD_INTERFACE:mmpa_headers>
         $<BUILD_INTERFACE:runtime_headers>
         $<BUILD_INTERFACE:rdma_core_headers>
-        $<BUILD_INTERFACE:json>
         -Wl,--no-as-needed
         ascend_hal
         c_sec
@@ -184,7 +173,7 @@ else()
     )
 
     target_link_libraries(ccl_kernel PRIVATE
-        $<BUILD_INTERFACE:intf_pub>
+        $<BUILD_INTERFACE:intf_pub_cxx14>
         $<BUILD_INTERFACE:mmpa_headers>
         $<BUILD_INTERFACE:msprof_headers>
         $<BUILD_INTERFACE:slog_headers>

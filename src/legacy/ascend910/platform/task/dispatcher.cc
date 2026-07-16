@@ -13,6 +13,7 @@
 #include "externalinput.h"
 #include "adapter_rts.h"
 #include "sal_pub.h"
+#include "prof_common.h"
 #include "config_plf_log.h"
 #include "hccl_tbe_task.h"
 #ifndef HCCD
@@ -1312,7 +1313,7 @@ void DispatcherPub::SetHcclQos(u32 hcclQos)
 {
     HCCL_INFO("[DispatcherPub] [SetHcclQos] hcclQos = %u", hcclQos);
     // 按区间映射HCCL QOS到SDMA QOS
-    if (hcclQos <= HCCL_QOS_LEVEL_1_LIMIT) {
+    if (hcclQos >= HCCL_QOS_MIN && hcclQos <= HCCL_QOS_LEVEL_1_LIMIT) {
         hcclQos_ = SDMA_QOS_LOW;
     } else if (hcclQos <= HCCL_QOS_LEVEL_2_LIMIT) {
         hcclQos_ = SDMA_QOS_MIDDLE;

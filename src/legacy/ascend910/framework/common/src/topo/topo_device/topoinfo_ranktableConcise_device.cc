@@ -186,7 +186,7 @@ HcclResult TopoinfoRanktableConcise::CheckSuperPodInfo(RankTable_t &clusterInfo)
 }
 
 HcclResult TopoinfoRanktableConcise::GetSingleNicInfo(const nlohmann::json &serverListObj, u32 objIndex,
-    RankInfo_t &rankinfo)
+    RankTable_t &clusterInfo, RankInfo_t &rankinfo)
 {
     return HCCL_E_NOT_SUPPORT;
 }

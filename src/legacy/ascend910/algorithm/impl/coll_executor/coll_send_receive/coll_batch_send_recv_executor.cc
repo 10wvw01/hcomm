@@ -224,20 +224,20 @@ HcclResult CollBatchSendRecvExecutor::RunLoopInHostUnfoldMode(OpParam& param)
         CHK_RET(AlgTemplateBase::ExecEmptyTask(algResResp_->cclInputMem, algResResp_->cclOutputMem, param.stream,
             dispatcher_));
     }
-    bool isSetNormalMode = false; // 设置过一次就不需要再设置了
+    bool IsSetNormalMode = false; // 设置过一次就不需要再设置了
     for (u32 i = 0; i < sendDataSilces_.size(); ++i) {
         SendRecvSlice& slice = sendDataSilces_[i];
         LINK targetLink;
         CHK_RET(GetSendTargetLink(slice.remoteRank, targetLink));
-        if (TransportType::TRANS_TYPE_DEVICE_DIRECT == targetLink->GetTransportType()) {
+        if (targetLink->GetTransportType() == TransportType::TRANS_TYPE_DEVICE_DIRECT) {
             CHK_RET(SetNormalMode(dispatcher_));
-            isSetNormalMode = true;
-            HCCL_INFO("[CollBatchSendRecvExecutor][RunLoopInHostUnfoldMode]Send Set NormalMode true");
+            IsSetNormalMode = true;
+            HCCL_INFO("[CollBatchSendRecvExecutor][RunLoopInHostUnfoldMode]Send Set NormalMode dispatcher");
             break;
         }
     }
 
-    for (u32 i = 0; i < recvDataSilces_.size() && !isSetNormalMode; ++i) {
+    for (u32 i = 0; i < recvDataSilces_.size() && !IsSetNormalMode; ++i) {
         SendRecvSlice& slice = recvDataSilces_[i];
         LINK targetLink;
         CHK_RET(GetRecvTargetLink(slice.remoteRank, targetLink));

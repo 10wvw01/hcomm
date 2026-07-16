@@ -37,8 +37,6 @@ constexpr u32 MAX_WR_NUM = 1024;
 constexpr u32 MAX_SEND_SGE_NUM = 1;
 constexpr u32 MAX_RECV_SGE_NUM = 1;
 constexpr u32 MAX_CQ_DEPTH = 65535;
-constexpr u32 NDA_CQ_DEPTH_FOR_UBNIC = 31 * 1024;
-constexpr u32 NDA_CQ_DEPTH_FOR_XSCDV = 32 * 1024;
 constexpr u32 MAX_INLINE_DATA = 64;
 constexpr u32 RA_TLV_REQUEST_UNAVAIL = 128308;
 constexpr u32 ROCE_ENOMEM_RET = 328100;
@@ -155,29 +153,6 @@ HcclResult HrtRaTlvRequest(void* tlv_handle, u32 tlv_module_type, u32 tlv_ccu_ms
 
     HCCL_INFO("tlv request success, tlv module type[%u], message type[%u]", tlv_module_type, tlv_ccu_msg_type);
     return HCCL_SUCCESS;
-}
-
-void HrtRaTlvRequestForCustomChannel(void* tlvHandle, u32 msgType, void *customIn, void *customOut)
-{
-    CHECK_NULLPTR(tlvHandle, "[HrtRaTlvRequestForCustomChannel] tlvHandle is nullptr!");
-    CHECK_NULLPTR(customIn, "[HrtRaTlvRequestForCustomChannel] customIn is nullptr!");
-    CHECK_NULLPTR(customOut, "[HrtRaTlvRequestForCustomChannel] customOut is nullptr!");
-
-    struct TlvMsg sendMsg {};
-    sendMsg.type = msgType;
-    sendMsg.length = sizeof(CustomChanInfoIn);
-    sendMsg.data = static_cast<char *>(customIn);
-
-    struct TlvMsg recvMsg {};
-    recvMsg.type = msgType;
-    recvMsg.length = sizeof(CustomChanInfoOut);
-    recvMsg.data = static_cast<char *>(customOut);
-
-    s32 ret = RaTlvRequest(tlvHandle, TLV_MODULE_TYPE_CCU, &sendMsg, &recvMsg);
-    if (ret != 0) {
-        MACRO_THROW(NetworkApiException, StringFormat("[%s] RaTlvRequest fail, ret[%d]",
-            __func__, ret));
-    }
 }
 
 void HrtRaTlvDeInit(void* tlv_handle)
@@ -478,16 +453,14 @@ void HrtRaSocketListenOneStop(RaSocketListenParam &in)
     HRaSocketListenStop(&listenInfo, 1);
 }
 
-void RaBlockGetSockets(u32 role, SocketInfoT conn[], u32 num, u32 timeoutSec) // 修改为内部函数，不对外
+void RaBlockGetSockets(u32 role, SocketInfoT conn[], u32 num) // 修改为内部函数，不对外
 {
     CHECK_NULLPTR(conn, "[RaBlockGetSockets] conn is nullptr!");
-    HCCL_INFO("[GetSockets][RaBlock] Input params: role=%u, num=%u, timeoutSec=%u", role, num, timeoutSec);
+    HCCL_INFO("[GetSockets][RaBlock] Input params: role=%u, num=%u", role, num);
     s32  sockRet;
     u32  gotSocketsCnt = 0;
     auto startTime     = std::chrono::steady_clock::now();
-    auto linkTimeout   = std::chrono::seconds(EnvLinkTimeoutGet());
-    auto timeout       = (timeoutSec > 0 && timeoutSec < linkTimeout.count())
-        ? std::chrono::seconds(timeoutSec) : linkTimeout;
+    auto timeout       = std::chrono::seconds(EnvLinkTimeoutGet());
     while (true) {
         if ((std::chrono::steady_clock::now() - startTime) >= timeout) {
             MACRO_THROW(NetworkApiException, StringFormat("[HrtRaBlockGetSockets] get rasocket timeout role[%u], num[%u], gotSocketsCnt[%u], timeout[%lld]s",
@@ -513,25 +486,25 @@ void RaBlockGetSockets(u32 role, SocketInfoT conn[], u32 num, u32 timeoutSec) //
     }
 }
 
-RaSocketFdHandleParam HrtRaBlockGetOneSocket(u32 role, RaSocketGetParam &param, u32 timeout)
+RaSocketFdHandleParam HrtRaBlockGetOneSocket(u32 role, RaSocketGetParam &param)
 {
-    HCCL_INFO("[GetOneSocket][RaSocket] Input params: role=%u,socketHandle=%p, fdHandle=%p, remoteIp=%s, timeout=%u",
-        role, param.socketHandle, param.fdHandle, param.remoteIp.Describe().c_str(), timeout);
+    HCCL_INFO("[GetOneSocket][RaSocket] Input params: role=%u,socketHandle=%p, fdHandle=%p, remoteIp=%s", 
+        role, param.socketHandle, param.fdHandle, param.remoteIp.Describe().c_str());
     struct SocketInfoT socketInfo {};
 
     socketInfo.socketHandle = param.socketHandle;
     socketInfo.fdHandle     = param.fdHandle;
     socketInfo.remoteIp     = IpAddressToHccpIpAddr(param.remoteIp);
-    socketInfo.status       = SOCKET_NOT_CONNECTED;
+    socketInfo.status        = SOCKET_NOT_CONNECTED;
 
     int sret = strcpy_s(socketInfo.tag, sizeof(socketInfo.tag), param.tag.c_str());
     if (sret != 0) {
         MACRO_THROW(NetworkApiException, StringFormat("[HrtRaBlockGetOneSocket] copy tag[%s] to hccp failed, ret=%d, role=%u,socketHandle=%p, fdHandle=%p, remoteIp=%s, socketInfo.tag size=%d, param.tag size=%d",
             param.tag.c_str(), sret, role, param.socketHandle, param.fdHandle, param.remoteIp.Describe().c_str(), sizeof(socketInfo.tag), sizeof(param.tag.c_str())));
     }
-
+    
     HCCL_INFO("Socket Get tag=[%s], remoteIp[%s], ret[%d]", socketInfo.tag, param.remoteIp.Describe().c_str(), sret);
-    RaBlockGetSockets(role, &socketInfo, 1, timeout);
+    RaBlockGetSockets(role, &socketInfo, 1);
 
     return RaSocketFdHandleParam(socketInfo.fdHandle, socketInfo.status);
 }
@@ -1404,7 +1377,7 @@ const std::map<HrtUbJfcMode, JfcMode> HRT_UB_JFC_MODE_MAP = {{HrtUbJfcMode::NORM
                                                               {HrtUbJfcMode::CCU_POLL, JfcMode::JFC_MODE_CCU_POLL},
                                                               {HrtUbJfcMode::USER_CTL, JfcMode::JFC_MODE_USER_CTL_NORMAL}};
 
-constexpr u32 CQ_DEPTH     = 2 * 1024 * 1024 / 64;
+constexpr u32 CQ_DEPTH     = 1024 * 1024 / 64;
 constexpr u32 CCU_CQ_DEPTH = 64;
 
 JfcHandle HrtRaUbCreateJfc(RdmaHandle handle, CqCreateInfo& cqInfo, HrtUbJfcMode mode)
@@ -1452,8 +1425,6 @@ void HrtRaUbDestroyJfc(RdmaHandle handle, JfcHandle jfcHandle)
 
 JfcHandle HrtRaUbCreateJfcUserCtl(RdmaHandle handle, CqCreateInfo& cqInfo)
 {
-    CHECK_NULLPTR(handle, "[HrtRaUbCreateJfcUserCtl] handle is nullptr!");
-    HCCL_INFO("[HrtRaUbCreateJfcUserCtl] Input params: handle=%p", handle);
     struct CqInfoT info {};
 
     info.in.chanHandle = nullptr;
@@ -1484,7 +1455,7 @@ JfcHandle HrtRaUbCreateJfcUserCtl(RdmaHandle handle, CqCreateInfo& cqInfo)
 }
 
 const std::map<HrtTransportMode, TransportModeT> HRT_TRANSPORT_MODE_MAP
-    = {{HrtTransportMode::RM, TransportModeT::CONN_RM}};
+    = {{HrtTransportMode::RC, TransportModeT::CONN_RC}, {HrtTransportMode::RM, TransportModeT::CONN_RM}};
 
 const std::map<HrtJettyMode, JettyMode> HRT_JETTY_MODE_MAP
     = {{HrtJettyMode::STANDARD, JettyMode::JETTY_MODE_URMA_NORMAL},
@@ -1625,8 +1596,7 @@ static HrtRaUbJettyImportedOutParam ImportJetty(RdmaHandle handle, u8 *key, u32 
 
     info.in.ub.expImportCfg = cfg;
 
-    if (protocol != TpProtocol::TP && protocol != TpProtocol::CTP && protocol != TpProtocol::UBOE
-        && protocol != TpProtocol::UBG) {
+    if (protocol != TpProtocol::TP && protocol != TpProtocol::CTP && protocol != TpProtocol::UBOE) {
         MACRO_THROW(NetworkApiException, StringFormat("[%s] failed, tp protocol[%s] is not expected.",
             __func__, protocol.Describe().c_str()));
     }
@@ -1844,6 +1814,23 @@ bool HraGetRtpEnable(RdmaHandle handle)
         }
     }
     return false;
+}
+
+void HrtRaCustomChannel(const HRaInfo &raInfo, void *customIn, void *customOut)
+{
+    CHECK_NULLPTR(customIn, "[HrtRaCustomChannel] customIn is nullptr!");
+    CHECK_NULLPTR(customOut, "[HrtRaCustomChannel] customOut is nullptr!");
+    struct RaInfo info {};
+    info.mode   = HRT_NETWORK_MODE_MAP.at(raInfo.mode);
+    info.phyId = raInfo.phyId;
+
+    struct CustomChanInfoIn  *in  = reinterpret_cast<struct CustomChanInfoIn *>(customIn);
+    struct CustomChanInfoOut *out = reinterpret_cast<struct CustomChanInfoOut *>(customOut);
+
+    int ret = RaCustomChannel(info, in, out);
+    if (ret != 0) {
+        MACRO_THROW(NetworkApiException, StringFormat("call ra_custom_channel failed, error code =%d.", ret));
+    }
 }
 
 void HrtRaUbPostNops(JettyHandle jettyHandle, JettyHandle remoteJettyHandle, const u32 numNop)
@@ -2238,10 +2225,9 @@ RequestHandle RaUbGetTpInfoAsync(const RdmaHandle rdmaHandle, const RaUbGetTpInf
     const auto &tpProtocol = param.tpProtocol;
 
     struct GetTpCfg cfg{};
-    // UBG与TP同属RTP传输，需使能rtp位；UBOE走独立uboe位
-    cfg.flag.bs.rtp = (tpProtocol == TpProtocol::TP || tpProtocol == TpProtocol::UBG) ? 1 : 0;
+    cfg.flag.bs.rtp = tpProtocol == TpProtocol::TP ? 1 : 0;
     cfg.flag.bs.ctp = tpProtocol == TpProtocol::CTP ? 1 : 0;
-    cfg.flag.bs.uboe = (tpProtocol == TpProtocol::UBOE) ? 1 : 0;
+    cfg.flag.bs.uboe = tpProtocol == TpProtocol::UBOE ? 1 : 0;
     cfg.transMode = TransportModeT::CONN_RM; // 当前只使用RM Jetty
     cfg.localEid = IpAddressToHccpEid(locAddr);
     HCCL_INFO("RaUbGetTpInfoAsync cfg.localEid=%s", HccpEidDesc(cfg.localEid).c_str());
@@ -2275,8 +2261,7 @@ void RaUbGetTpInfo(const RdmaHandle rdmaHandle, const RaUbGetTpInfoParam &param,
     const auto &tpProtocol = param.tpProtocol;
 
     struct GetTpCfg cfg{};
-    // UBG与TP同属RTP传输，需使能rtp位；UBOE走独立uboe位
-    cfg.flag.bs.rtp = (tpProtocol == TpProtocol::TP || tpProtocol == TpProtocol::UBG) ? 1 : 0;
+    cfg.flag.bs.rtp = tpProtocol == TpProtocol::TP ? 1 : 0;
     cfg.flag.bs.ctp = tpProtocol == TpProtocol::CTP ? 1 : 0;
     cfg.transMode = TransportModeT::CONN_RM; // 当前只使用RM Jetty
     cfg.localEid = IpAddressToHccpEid(locAddr);
@@ -2328,8 +2313,7 @@ static RequestHandle ImportJettyAsync(RdmaHandle rdmaHandle, const HrtRaUbJettyI
 
     info->in.ub.expImportCfg = cfg;
 
-    if (protocol != TpProtocol::TP && protocol != TpProtocol::CTP && protocol != TpProtocol::UBOE
-        && protocol != TpProtocol::UBG) {
+    if (protocol != TpProtocol::TP && protocol != TpProtocol::CTP && protocol != TpProtocol::UBOE) {
         MACRO_THROW(NetworkApiException, StringFormat("[%s] failed, tp protocol[%s] is not expected, %s.",
         __func__, protocol.Describe().c_str()));
     }
@@ -2590,11 +2574,7 @@ HcclResult HrtRaNdaCqCreate(RdmaHandle rdmaHandle, NdaOps *ndaOps, uint32_t dmaM
 
     struct ibv_cq_init_attr_ex ibCqAttr;
     CHK_SAFETY_FUNC_RET(memset_s(&ibCqAttr, sizeof(ibv_cq_init_attr_ex), 0, sizeof(ibv_cq_init_attr_ex)));
-    if (dmaMode == QBUF_DMA_MODE_INDEP_UB) {
-        ibCqAttr.cqe = NDA_CQ_DEPTH_FOR_UBNIC;
-    } else {
-        ibCqAttr.cqe = NDA_CQ_DEPTH_FOR_XSCDV;
-    }
+    ibCqAttr.cqe = MAX_CQ_DEPTH;
     ibCqAttr.cq_context = nullptr;
     ibCqAttr.channel = nullptr;
     ibCqAttr.comp_vector = 0;
@@ -2631,6 +2611,32 @@ HcclResult HrtRaNdaCqDestroy(RdmaHandle rdmaHandle, CqHandle cqHandle)
     return HCCL_SUCCESS;
 }
 
+HcclResult RaGetAuxInfo(const RdmaHandle rdmaHandle, AuxInfoIn auxInfoIn, AuxInfoOut &auxInfoOut)
+{
+    HccpAuxInfoIn in;
+    in.type = static_cast<HccpAuxInfoInType>(static_cast<int>(auxInfoIn.auxInfoInType));
+    if (auxInfoIn.auxInfoInType == AuxInfoInType::AUX_INFO_IN_TYPE_CQE) {
+        in.cqe.status = auxInfoIn.cqe.status;
+        in.cqe.sR = auxInfoIn.cqe.sR;
+    } else if (auxInfoIn.auxInfoInType == AuxInfoInType::AUX_INFO_IN_TYPE_AE) {
+        in.ae.eventType = auxInfoIn.ae.eventType;
+    }
+
+    HccpAuxInfoOut out;
+    auto ret = RaCtxGetAuxInfo(rdmaHandle, &in, &out);
+    if (ret != 0) {
+        HCCL_ERROR("RaGetAuxInfo failed.");
+        return HCCL_E_NETWORK;
+    }
+
+    auxInfoOut.auxInfoNum = out.auxInfoNum;
+    for (uint32_t i = 0; i < out.auxInfoNum; i++) {
+        auxInfoOut.auxInfoTypes[i] = out.auxInfoType[i];
+        auxInfoOut.auxInfoValues[i] = out.auxInfoValue[i];
+    }
+    return HCCL_SUCCESS;
+}
+
 HcclResult RaBatchQueryJettyStatus(const std::vector<JettyHandle> &jettyHandles, std::vector<JettyStatus> &jettyAttrs, u32 &num)
 {
     if (jettyHandles.size() != num) {
@@ -2655,32 +2661,6 @@ HcclResult RaBatchQueryJettyStatus(const std::vector<JettyHandle> &jettyHandles,
     for (u32 i = 0; i < num; i++) {
         JettyStatus jettyStatus = static_cast<JettyStatus::Value>(static_cast<int>(raJettyAttrs[i].state));
         jettyAttrs.push_back(jettyStatus);
-    }
-    return HCCL_SUCCESS;
-}
-
-HcclResult RaGetAuxInfo(const RdmaHandle rdmaHandle, AuxInfoIn auxInfoIn, AuxInfoOut &auxInfoOut)
-{
-    HccpAuxInfoIn in;
-    in.type = static_cast<HccpAuxInfoInType>(static_cast<int>(auxInfoIn.auxInfoInType));
-    if (auxInfoIn.auxInfoInType == AuxInfoInType::AUX_INFO_IN_TYPE_CQE) {
-        in.cqe.status = auxInfoIn.cqe.status;
-        in.cqe.sR = auxInfoIn.cqe.sR;
-    } else if (auxInfoIn.auxInfoInType == AuxInfoInType::AUX_INFO_IN_TYPE_AE) {
-        in.ae.eventType = auxInfoIn.ae.eventType;
-    }
-
-    HccpAuxInfoOut out;
-    auto ret = RaCtxGetAuxInfo(rdmaHandle, &in, &out);
-    if (ret != 0) {
-        HCCL_ERROR("RaGetAuxInfo failed.");
-        return HCCL_E_NETWORK;
-    }
-
-    auxInfoOut.auxInfoNum = out.auxInfoNum;
-    for (uint32_t i = 0; i < out.auxInfoNum; i++) {
-        auxInfoOut.auxInfoTypes[i] = out.auxInfoType[i];
-        auxInfoOut.auxInfoValues[i] = out.auxInfoValue[i];
     }
     return HCCL_SUCCESS;
 }
@@ -2713,7 +2693,7 @@ HcclResult HrtRaCtxQpDestoryBatch(const RdmaHandle handle, const std::unordered_
                 HCCL_ERROR("[%s]poll timeout, originalJettyCount[%u], undeleteJettyCount[%u].", __func__, jettyHandles.size(), failJettyHandles.size());
                 return HCCL_E_TIMEOUT;
             }
-            ReqHandleResult result = ReqHandleResult::INVALID_PARA;
+            ReqHandleResult result;
             TRY_CATCH_RETURN(result = HrtRaGetAsyncReqResult(reqHandle));
             if (result == ReqHandleResult::NOT_COMPLETED) {
                 continue;
@@ -2855,7 +2835,7 @@ HcclResult WaitRequestResult(void* raReqHandle, RequestHandle& reqHandle)
             return HCCL_E_TIMEOUT;  // 超时报错
         }
 
-        ReqHandleResult result = ReqHandleResult::INVALID_PARA;
+        ReqHandleResult result;
         TRY_CATCH_RETURN(result = HrtRaGetAsyncReqResult(reqHandle));
     
         // 结果判断

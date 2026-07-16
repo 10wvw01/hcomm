@@ -232,8 +232,6 @@ private:
     std::unique_ptr<ProfilingReporterLite> profilingReporterLite
         = std::make_unique<ProfilingReporterLite>(mirrorTaskMgrLite.get(), &ProfilingHandlerLite::GetInstance());
 
-    HcclResult InitProfilingReporterLite();
-
     std::unique_ptr<MemTransportLiteMgr> transportLiteMgr = std::make_unique<MemTransportLiteMgr>( mirrorTaskMgrLite.get());
 
     std::unique_ptr<HostDeviceSyncNotifyLiteMgr> hostDeviceSyncNotifyLiteMgr
@@ -267,7 +265,7 @@ private:
     bool isSuspended{false};          // 是否处于暂停状态
 
     void InitRmaBufferLite(HcclAicpuLocBufLite &bufLite, BufferType type);
-    void UpdateDynamicOpData(HcclKernelParamLite *kernelParam) const;
+    void UpdateDynamicOpData(HcclKernelParamLite *kernelParam);
 
     std::vector<std::unique_ptr<RmaBufferLite>> rmaBufferLiteVec;
     DevType devType;

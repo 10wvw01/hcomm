@@ -12,6 +12,9 @@
 
 #include "profiling_manager.h"
 #include "adapter_prof.h"
+#include "adapter_rts_common.h"
+#include "profiler_base_pub.h"
+#include "workflow_pub.h"
 #include "profiling_manager_pub.h"
 
 namespace hccl {
@@ -20,12 +23,12 @@ HcclResult ProfilingManagerPub::CallMsprofReportMultiThreadInfo(const std::vecto
     return ProfilingManager::Instance().CallMsprofReportMultiThreadInfo(tidInfo);
 }
 
-bool ProfilingManagerPub::GetAdditionInfoState()
+HcclResult ProfilingManagerPub::GetAdditionInfoState()
 {
     return ProfilingManager::Instance().GetAdditionInfoState();
 }
 
-bool ProfilingManagerPub::GetTaskApiState()
+HcclResult ProfilingManagerPub::GetTaskApiState()
 {
     return ProfilingManager::Instance().GetTaskApiState();
 }

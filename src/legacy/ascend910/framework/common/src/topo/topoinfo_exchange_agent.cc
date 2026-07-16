@@ -16,6 +16,8 @@
 #include "config.h"
 #include "sal_pub.h"
 #include "device_capacity.h"
+#include "preempt_port_manager.h"
+#include "comm_configer.h"
 
 namespace hccl {
 constexpr s32 DEVICE_LOGIC_ID_LENGTH = 4;
@@ -90,7 +92,8 @@ HcclResult TopoInfoExchangeAgent::Setup()
         u32 grpIndex = localRankInfo_.rank / TOPO_MAX_GROUP_SIZE;
         grpLeader_ = grpLeaderInfo_.GroupLeaderList[grpIndex];
     } else {
-        CHK_RET(DetectClusterTopoInfo(socket_, clusterTopoInfo_)); 
+        CHK_RET(DetectClusterTopoInfo(socket_, clusterTopoInfo_));
+ 
         ret = VerifyClusterInfo(clusterTopoInfo_);
         if (ret != HCCL_SUCCESS) {
             auto current = g_broadcastStage.load(std::memory_order_acquire);
@@ -828,6 +831,7 @@ HcclResult TopoInfoExchangeAgent::VerifyClusterBackupDeviceIP(RankTable_t &clust
                     errormessage.c_str());
                 return HCCL_E_PARA;
             }
+
         }
     }
     return HCCL_SUCCESS;
@@ -941,6 +945,7 @@ HcclResult TopoInfoExchangeAgent::VerifyClusterSuperPodInfo(const std::vector<Ra
             return HCCL_E_PARA;
         }
 
+
         auto iter = superPodSrvIdMap.find(rankInfo[i].superPodId);
         if (iter == superPodSrvIdMap.end()) {
             std::set<std::string> serverIdSet;
@@ -972,6 +977,7 @@ HcclResult TopoInfoExchangeAgent::VerifyClusterSuperPodInfo(const std::vector<Ra
                     errormessage.c_str());
                 return HCCL_E_PARA;
             }
+
         }
     }
 
@@ -1024,7 +1030,6 @@ HcclResult TopoInfoExchangeAgent::VerifyClusterTlsConsistency(const RankTable_t 
     if (!isSupportCheckTlsStatus) {
         GenerateTlsStatusStr(tlsUnknownRankStr, tlsUnknownRank);
     }
-    tlsUnknownRankStr = tlsUnknownRankStr.empty() ? "N/A" : tlsUnknownRankStr;
     // 四种不同情况
     if (isTlsConsistent && isSupportCheckTlsStatus) {
     // 1.通信域所有卡都支持查询TLS开关状态，并且TLS开关状态都是一致的。
@@ -1079,7 +1084,7 @@ void TopoInfoExchangeAgent::ReportTlsConfigurationError(const std::string& tlsIn
         const std::string& tlsInconsistentEnableStr, const std::string& tlsInconsistentDisableStr, const std::string& tlsUnknownRankStr)
 {
     std::string errormessage = "Value " + tlsInconsistentTlsType + " for config \"tls\" is invalid. Expected: \"All ranks are consistent. Current status: "\
-    "rankList for enabled tls: " + tlsInconsistentEnableStr + " rankList for disabled tls:" + tlsInconsistentDisableStr + " rankList for query failure tls:" + tlsUnknownRankStr + ".\"";
+    "rankList for enabled tls: " + tlsInconsistentEnableStr + "; rankList for disabled tls:" + tlsInconsistentDisableStr + " rankList for query failure tls:" + tlsUnknownRankStr + ".\"";
     RPT_INPUT_ERR(true,
     "EI0016",
     std::vector<std::string>({"value", "variable", "expect"}),

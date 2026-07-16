@@ -14,6 +14,7 @@
 #include "rank_info_types.h"
 #include "hal.h"
 #include "topo.h"
+#include "host_rdma.h"
 #include "eid_util.h"
 #include "securec.h"
 
@@ -24,19 +25,14 @@
 #define IP_ADDR_LEN (32)
 
 /* 用于识别FE*/
-#define MAX_UE_ID_IN_LEVEL (4)
+#define MAX_UE_ID_IN_LEVEL (2)
 #define MAX_LEVEL_NUM (4)
-
-
-
-#define SERVER_NPU_NUM (8)
 
 enum UbEntityType {
     UE_TYPE_MESH = 0,
     UE_TYPE_CLOS = 1,
     UE_TYPE_UBOE = 2,
     UE_TYPE_UBG = 3,
-    UE_TYPE_CLOS_PORTS = 4,
 };
 
 typedef struct stUEInfo {
@@ -58,7 +54,6 @@ typedef struct stLevelInfo {
 
 typedef struct _stUBRule {
     unsigned int mainBoardId;
-    unsigned int spodType;
     int levelNum;
     LevelInfo levelInfos[MAX_LEVEL_NUM];
 }NetInfo;
@@ -84,17 +79,15 @@ int GetNetInstanceIdForCluster(int npu_id, const struct dcmi_spod_info *spodInfo
 static const NetInfo g_netInfoList[] = {
     {
         .mainBoardId = MAIN_BOARD_ID_SERVER_UBX,
-        .spodType = TOPO_TYPE_IGNORE,
         .levelNum = 1, 
         {
             {
                 .level = 0,
                 .netType = NET_TYPE_TOPO_FILE_DESC,
-                .ueNum = 3,
+                .ueNum = 2,
                 .instanceIdFunc = GetNetInstanceIdForOS,
                 .ueList = {
                     {.dieId = UDIE_1, .feId = 3, .type =UE_TYPE_MESH}, 
-                    {.dieId = UDIE_1, .feId = 2, .type =UE_TYPE_CLOS_PORTS},
                     {.dieId = UDIE_1, .feId = 2, .type =UE_TYPE_CLOS}
                 }
             },
@@ -102,7 +95,6 @@ static const NetInfo g_netInfoList[] = {
    },
    {
         .mainBoardId = MAIN_BOARD_ID_SERVER_8PMESH,
-        .spodType = TOPO_TYPE_IGNORE,
         .levelNum = 2, 
         {
             {  // level 0 为OS内通信
@@ -120,14 +112,13 @@ static const NetInfo g_netInfoList[] = {
                 .ueNum = 1,
                 .instanceIdFunc = GetNetInstanceIdForSuperPod,
                 .ueList = { // 8口scaleup
-                    {.dieId = UDIE_0, .feId = 3, .type = UE_TYPE_CLOS},
+                    {.dieId = UDIE_0, .feId = 3, .type =UE_TYPE_CLOS},
                 },
             },
         },
    },
    {
         .mainBoardId = MAIN_BOARD_ID_SERVER_8PMESH_UBOE,
-        .spodType = TOPO_TYPE_IGNORE,
         .levelNum = 3, 
         {
             {
@@ -147,28 +138,8 @@ static const NetInfo g_netInfoList[] = {
             },
         },
    },
-   {// 由两个8 NPU服务器组成一个16NPU的小超节点，共16个NPU组成fullmesh组网
-        .mainBoardId = MAIN_BOARD_ID_SERVER_8PMESH_UBOE,
-        .spodType = TOPO_TYPE_SERVER_16FM,  // 两个服务器组16p fullmesh
-        .levelNum = 2, 
-        {
-            {
-                .level = 0, .netType = NET_TYPE_TOPO_FILE_DESC, .ueNum = 2,
-                .instanceIdFunc = GetNetInstanceIdForPod,
-                .ueList = { 
-                    {.dieId = UDIE_0, .feId = MAX_UE_ID, .type = UE_TYPE_MESH}, 
-                    {.dieId = UDIE_1, .feId = MAX_UE_ID, .type = UE_TYPE_MESH}
-                }
-            },
-            { // 支持UBOE出口
-                .level = 2, .netType = NET_TYPE_CLOS, .ueNum = 1, .instanceIdFunc = GetNetInstanceIdForCluster,
-                .ueList = { {.dieId = UDIE_0, .feId = 0, .type =UE_TYPE_UBOE, .ports = "1/8"} },
-            },
-        },
-   },
    {
         .mainBoardId = MAIN_BOARD_ID_SERVER_8PMESH_NOSP_UBOE, // 这种形态无超平面，但是有UBOE
-        .spodType = TOPO_TYPE_IGNORE,
         .levelNum = 2, 
         {
             {
@@ -189,7 +160,6 @@ static const NetInfo g_netInfoList[] = {
    },
    {
         .mainBoardId = MAIN_BOARD_ID_SERVER_8PMESH_NOSP, // 无超平面，无UBOE
-        .spodType = TOPO_TYPE_IGNORE,
         .levelNum = 1,// 这种形态只有一层网络
         {
             {
@@ -201,7 +171,6 @@ static const NetInfo g_netInfoList[] = {
    },
    {
         .mainBoardId = MAIN_BOARD_ID_SERVER_TYPE1,
-        .spodType = TOPO_TYPE_IGNORE,
         .levelNum = 2, 
         {
             {
@@ -249,15 +218,8 @@ int GetNetInstanceIdForCluster(int npu_id, const struct dcmi_spod_info *spodInfo
     return sprintf_s(netInstanceId, netInstanceIdLen, "cluster");
 }
 
-const NetInfo *GetNetInfo(unsigned int mainBoardId, unsigned int spodType)
+const NetInfo *GetNetInfo(unsigned int mainBoardId)
 {
-    // 优先匹配满足mainboard id和 super pod type的情况
-    for (size_t i = 0; i < sizeof(g_netInfoList) / sizeof(g_netInfoList[0]); ++i) {
-        if (g_netInfoList[i].mainBoardId == mainBoardId && g_netInfoList[i].spodType == spodType) {
-            return &g_netInfoList[i];
-        }
-    }
-    //  忽略spod type，只匹配mainboard id
     for (size_t i = 0; i < sizeof(g_netInfoList) / sizeof(g_netInfoList[0]); ++i) {
         if (g_netInfoList[i].mainBoardId == mainBoardId) {
             return &g_netInfoList[i];
@@ -267,14 +229,13 @@ const NetInfo *GetNetInfo(unsigned int mainBoardId, unsigned int spodType)
 }
 
 /*
- * @brief 处理mesh entity的地址, 将UBEntity中的地址加到layer中
- * 将UB entity中的所有地址按每个端口填入
+ * @brief 处理mesh entity的地址, 讲UBEntity中的地址加到layer中
  * @param layer: 网络层
  * @param ue: ue entity
  * @param spod_info: spod信息
  * @return int: 0 成功
  */
-static int LayerAddMesh(const UBEntity *ue, NetLayer *layer, int type)
+static int LayerAddMesh(const UBEntity *ue, NetLayer *layer)
 {
     for (unsigned int j = 0; j < ue->eidNum; ++j) {
         if (UrmaEidIsPortGroup(&ue->eidList[j].eid)) {
@@ -289,11 +250,7 @@ static int LayerAddMesh(const UBEntity *ue, NetLayer *layer, int type)
         int dieId = UrmaEidGetDieId(&ue->eidList[j].eid);
         // topo中端口从0开始编，CNA中需要规避全0，从1开始
         sprintf_s(port, MAX_PORT_LEN, "%d/%d", dieId, portId);
-        if (type == UE_TYPE_MESH) {
-            sprintf_s(planeId, sizeof(planeId), "plane_%d", dieId);
-        } else if (type == UE_TYPE_CLOS_PORTS) {
-            sprintf_s(planeId, sizeof(planeId), "plane_clos_%d_%d", dieId, portId);
-        }
+        sprintf_s(planeId, sizeof(planeId), "plane_%d", dieId);
         AddrAddPort(&addr, port);
         AddrSetPlaneId(&addr, planeId);
         NetLayerAddAddr(layer, &addr);
@@ -432,8 +389,8 @@ static int ProcessLayer(int npuId, NetLayer *layer, UEList *ueList, const LevelI
         if (ue == NULL) {
             continue;
         }
-        if (type == UE_TYPE_MESH || type == UE_TYPE_CLOS_PORTS) {
-            ret = LayerAddMesh(ue, layer, type);
+        if (type == UE_TYPE_MESH) {
+            ret = LayerAddMesh(ue, layer);
         } else if (type == UE_TYPE_CLOS) {
             ret = LayerAddClos(ue, layer);
         } else if (type == UE_TYPE_UBOE) {
@@ -448,23 +405,18 @@ int ServerGetRootinfo(int npu_id, unsigned mainboard_id, void *buf, size_t *len)
     if (buf == NULL || len == NULL) {
         return RET_NOK;
     }
+    RootInfo rootinfo;
+    Rank rank;
+    RootInfoInit(&rootinfo);
+    RankInit(&rank, npu_id, npu_id);
+    
+    TopoGetFilePath(mainboard_id, rootinfo.topo_file_path, MAX_TOPO_PATH_LEN);
     struct dcmi_spod_info spod_info;
     UEList ueList;
     HalGetUBEntityList(npu_id, &ueList);
     hal_get_spod_info(npu_id, &spod_info);
 
-    RootInfo rootinfo;
-    Rank rank;
-    RootInfoInit(&rootinfo);
-    int localId = npu_id;
-    if (spod_info.super_pod_type == TOPO_TYPE_SERVER_16FM) {
-        localId = npu_id + (spod_info.server_index * SERVER_NPU_NUM);
-    }
-    RankInit(&rank, npu_id, localId);
-    TopoGetFilePath(mainboard_id, spod_info.super_pod_type, rootinfo.topo_file_path, MAX_TOPO_PATH_LEN);
-    
-
-    const NetInfo *netInfo = GetNetInfo(mainboard_id, spod_info.super_pod_type);
+    const NetInfo *netInfo = GetNetInfo(mainboard_id);
     if (netInfo == NULL) {
         return -1;
     }

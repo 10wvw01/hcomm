@@ -52,7 +52,7 @@ public:
     HcclResult LocalNotifyRecord(uint32_t notifyId) const override;
 
     HcclResult LocalNotifyRecord(ThreadHandle dstThread, uint32_t dstNotifyIdx) const override;
-    HcclResult LocalNotifyWait(uint32_t notifyId, uint32_t timeout) const override;
+    HcclResult LocalNotifyWait(uint32_t notifyIdx, uint32_t timeOut) const override;
 
     HcclResult LocalCopy(void *dst, const void *src, uint64_t size) const override;
     HcclResult LocalReduce(
@@ -62,8 +62,6 @@ public:
     HcclResult GetSqHeadAndTail(uint32_t& sqHead, uint32_t& sqTail);
     bool GetMaster() const override;
     void SetIsMaster(bool isMaster) override;
-
-    HcclResult SetCheckExecStatusCallback(std::function<HcclResult(bool)> callback) override;
 private:
     bool isMaster_{false};
     struct HcclStreamInfo {

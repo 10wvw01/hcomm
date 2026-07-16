@@ -26,10 +26,12 @@ public:
                    RdmaHandle rdmaHandle1, LocCntNotifyRes &locCntNotifyRes1,
                    std::function<void(u32 streamId, u32 taskId, const TaskParam &taskParam)> callback);
 
+    HcclResult FillTagVec(std::vector<LocalRmaBuffer *> &bufferVec,
+        std::vector<std::array<char, HCCL_RES_TAG_MAX_LEN>> &tagVec);
+
     std::string Describe() const override;
     HcclResult Describe(std::string &dfxMsg);
 
-    HcclResult StatusMachine();
     TransportStatus GetStatus() override;
 
     std::vector<char> GetUniqueId() override;
@@ -72,7 +74,8 @@ public:
         return static_cast<u32>(baseStatus);
     }
 
-    HcclResult GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos);
+    HcclResult GetRemoteMem(HcclMem **remoteMem, uint32_t *memNum, char **memTags);
+    HcclResult GetUserRemoteMem(CommMem **remoteMem, char ***memTags, uint32_t *memNum);
     HcclResult CheckSocketStatus(std::string socketOpreator);
     HcclResult UpdateMemInfo(std::vector<LocalRmaBuffer *> &bufferVecTemp);
 
@@ -94,13 +97,15 @@ private:
 
     static constexpr u64 NORMAL_NOTIFY_VAL = 1;
 
-    MAKE_ENUM(UbStatus, INIT, RECV_SIZE, SEND_DATA, RECV_DATA, SEND_FIN, RECV_FIN, PROCESS_DATA, SET_READY, READY)
+    MAKE_ENUM(UbStatus, INIT, SEND_SIZE, RECV_SIZE, SEND_DATA, RECV_DATA, SEND_FIN, RECV_FIN, PROCESS_DATA, SET_READY, READY)
     UbStatus ubStatus{UbStatus::INIT};
     bool isRecvFirst_{false};
 
     u32          cntNotifyNum{0};
     u32          cntNotifyDescSize{0};
     vector<char> rmtCntNotifyDesc;
+
+    std::unique_ptr<HcclMem[]> remoteMemsPtr_;
 
     using RemoteBufferVec = std::vector<std::unique_ptr<RemoteUbRmaBuffer>>;
     using LocalBufferVec = std::vector<LocalUbRmaBuffer *>;
@@ -112,27 +117,32 @@ private:
     RemoteBufferVec rmtBufferVec;     // 远端 buffer
     RemoteBufferVec rmtCntNotifyVec;  // 远端 cnt Notify
     LocalBufferVec  locBufferVec;     // 本端 buffer
-    bool                         cacheValid_ = false; // 当前缓存是否有效
+    std::vector<std::array<char, HCCL_RES_TAG_MAX_LEN>> localUserMemTag_{};
+    std::vector<std::array<char, HCCL_RES_TAG_MAX_LEN>> locMemTagTemp_{};
+    std::vector<std::array<char, HCCL_RES_TAG_MAX_LEN>> remoteUserMemTag_{};
+    std::vector<std::array<char, HCCL_RES_TAG_MAX_LEN>> rmtMemTagTemp_{};
+    bool                         cacheValid_ = false; // GetUserRemoteMem 的缓存标识
     std::vector<CommMem>         remoteUserMems_;     // 内存基本信息缓存
-    std::vector<std::string>     memInfoCopies_;          // 储存 Tag 字符串副本
-    std::vector<char*>           memInfoPointers_;        // Tag 缓存
+    std::vector<std::string>     tagCopies_;          // 储存 Tag 字符串副本
+    std::vector<char*>           tagPointers_;        // Tag 缓存
 
-    HcclResult SendAll();
-    HcclResult RecvDataSize();
-    HcclResult SendExchangeData();
-    HcclResult RecvExchangeData();
+    void SendDataSize();
+    void RecvDataSize();
+    void SendExchangeData();
+    void RecvExchangeData();
 
-    HcclResult SendFinish();
-    HcclResult RecvFinish();
+    void SendFinish();
+    void RecvFinish();
 
-    void BufferVecPack(BinaryStream &binaryStream, std::vector<LocalRmaBuffer *> &bufferVec);
+    void BufferVecPack(BinaryStream &binaryStream, std::vector<LocalRmaBuffer *> &bufferVec,
+        std::vector<std::array<char, HCCL_RES_TAG_MAX_LEN>> &tagVec);
     void CntNotifyVecPack(BinaryStream &binaryStream);
 
     void CntNotifyDescPack(BinaryStream &binaryStream);
-    HcclResult CntNotifyDescUnpack(BinaryStream &binaryStream);
+    void CntNotifyDescUnpack(BinaryStream &binaryStream);
 
-    HcclResult RmtBufferVecUnpackProc(u32 locNum, BinaryStream &binaryStream, RemoteBufferVec &bufferVec, UbRmtBufType type);
-    HcclResult ConnVecUnpackProc(BinaryStream &binaryStream, bool &needSendFinish);
+    void RmtBufferVecUnpackProc(u32 locNum, BinaryStream &binaryStream, RemoteBufferVec &bufferVec, UbRmtBufType type);
+    bool ConnVecUnpackProc(BinaryStream &binaryStream);
 
     void FillRmtRmaBufferVec(RemoteRmaBuffer *rmaBuffer, UbRmtBufType type);
 
@@ -149,25 +159,15 @@ private:
     std::vector<char> GetNotifyUniqueIds();
     std::vector<char> GetRmtBufferUniqueIds(RemoteBufferVec &bufferVec, UbRmtBufType type) const;
     std::vector<char> GetLocBufferUniqueIds(LocalBufferVec &bufferVec, UbRmtBufType type) const;
-    std::vector<char> GetSingleRmtBufferUniqueId(u64 addr, u64 size, u32 tokenId, u32 tokenValue, u32 notifyId) const;
+    std::vector<char> GetSingleRmtBufferUniqueId(u64 addr, u64 size, u32 tokenId, u32 tokenValue) const;
     std::vector<char> GetConnUniqueIds();
 
     bool IsResReady();
     bool IsConnsReady();
-    HcclResult RecvDataProcess(bool &needSendFinish);
-
-    HcclResult HandleInitStatus();
-    HcclResult HandleSendAllStatus();
-    HcclResult HandleRecvSizeStatus();
-    HcclResult HandleRecvDataStatus();
-    HcclResult HandleProcessDataStatus();
-    HcclResult HandleSendFinStatus();
-    HcclResult HandleRecvFinStatus();
-    HcclResult HandleSetReadyStatus();
+    bool RecvDataProcess();
     vector<char> recvData{};
     vector<char> recvFinishMsg{};
     vector<char> sendData{};
-    vector<char> sendDataPack_{};
     vector<char> sendFinishMsg{};
 
     void SaveDfxTaskInfo(const TaskParam &taskParam);

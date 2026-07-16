@@ -40,8 +40,7 @@ HcclResult HcclRankGraphGetRanksByLayer(HcclComm comm, uint32_t netLayer, uint32
 
 ## 约束说明
 
-- 返回的内存由库内管理，调用者严禁释放。
-- 应及时复制返回数据，同一通信域重复调用可能使前次结果失效。
+无
 
 ## 调用示例
 
@@ -51,7 +50,7 @@ HcclResult HcclRankGraphGetRanksByLayer(HcclComm comm, uint32_t netLayer, uint32
 
 ```c
 HcclComm commTp;
-uint32_t* ranks = nullptr;
+vector<uint32_t> ranks;
 uint32_t rankNum;
 HcclRankGraphGetRanksByLayer(commTp, netLayer=0, &ranks, &rankNum);
 // 对于0级拓扑，ranks=[0,1,2], rankNum=3
@@ -63,7 +62,7 @@ HcclRankGraphGetRanksByLayer(commTp, netLayer=1, &ranks, &rankNum);
 
 ```c
 HcclComm commTp;
-uint32_t* ranks = nullptr;
+vector<uint32_t> ranks;
 uint32_t rankNum;
 HcclRankGraphGetRanksByLayer(commTp, netLayer=0, &ranks, &rankNum);
 // 对于0级拓扑，ranks=[3,4,5], rankNum=3

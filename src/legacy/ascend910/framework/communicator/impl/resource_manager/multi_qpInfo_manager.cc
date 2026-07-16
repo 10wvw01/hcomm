@@ -13,6 +13,7 @@
 #include <queue>
 #include <cstdlib>
 #include <fstream>
+#include "workflow_pub.h"
 #include "externalinput_pub.h"
 #include "adapter_error_manager_pub.h"
 #include "../../../nslbdp/hccl_nslbdp.h"
@@ -237,7 +238,7 @@ HcclResult DevCfgMulQpInfoCache::Init()
     }
     const bool isNotConfig = modeValue.empty() && countValue.empty() && portValue.empty();
     const bool isNumQpConfigSuccess = !modeValue.empty() && modeValue == "multi_qp" && qpCount >= 1 &&
-                                      qpPorts.size() == qpCount;
+                                      qpCount <= MULTI_QP_CONFIG_SRC_PORT_ID_MAX && qpPorts.size() == qpCount;
     constexpr std::size_t afterPortStartIndex = 1;
     if (!(isNotConfig || isNumQpConfigSuccess)) {  // 对于dev multiQp cfg非正常场景
         // 合法 portMode 不应在此解析
@@ -481,7 +482,7 @@ HcclResult EnvConfigPathCache::LoadMultiQpSrcPortFromFile()
         if (cacheInfo_.find(ipPair) != cacheInfo_.end()) {
             const std::string  DUPLICATE_IPPAIR_ERROR = "[line: " + std::to_string(lineCnt) + "] ip pair: " + ipPair + " has existed";
             RPT_INPUT_ERR(true, "EI0001", std::vector<std::string>({"value", "env", "expect"}),
-                std::vector<std::string>({ipPair, "IP pair Key", "unique IP pair without duplicates"}));
+                std::vector<std::string>({ipPair, "IP pair Key", "unique IP pair whitout duplicates"}));
             HCCL_ERROR("[%s][%s][line: %u]ip pair[%s] has existed.[%s]",
                 LOG_KEYWORDS_INIT_GROUP.c_str(),
                 LOG_KEYWORDS_ENV_CONFIG.c_str(),
@@ -627,7 +628,7 @@ HcclResult EnvPerConnectionQpInfoCache::Init()
 
 bool EnvPerConnectionQpInfoCache::IsAvailable() const
 {
-    return isSetEnvPerConnectionQp_ && cacheInfo_ >= 1;
+    return isSetEnvPerConnectionQp_ && cacheInfo_ >= 1 && cacheInfo_ <= MULTI_QP_CONFIG_SRC_PORT_ID_MAX;
 }
 
 HcclResult EnvPerConnectionQpInfoCache::GetPortsNumByIpPair(PortNum &portNum, const KeyPair &ipPair) const

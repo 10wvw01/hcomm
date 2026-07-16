@@ -17,6 +17,7 @@
 #include "null_ptr_exception.h"
 #include "internal_exception.h"
 #include "not_support_exception.h"
+#include "invalid_params_exception.h"
 #include "rank_gph.h"
 
 namespace Hccl {
@@ -302,13 +303,13 @@ HcclResult RankGraph::GetTopoType(const u32 netLayer, const u32 topoInstId, Topo
 {
     auto *netInstance = GetNetInstanceByRankId(netLayer, myRank_);
     CHK_PRT_RET(netInstance == nullptr,
-                HCCL_ERROR("[RankGraph::GetTopoType] netInstance is nullptr, myRank[%d], netLayer[%u], "
+                HCCL_ERROR("[RankGraph::GetTopoType] netInstance is nullptr, myRank[%u], netLayer[%u], "
                            "topoInstId[%u]", myRank_, netLayer, topoInstId),
                 HCCL_E_PTR);
 
     auto ret = netInstance->GetTopoType(topoInstId, topoType);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
-                HCCL_ERROR("[%s] Failed to GetTopoType, myRank[%d], netLayer[%u], netInstId[%s], topoInstId[%u], "
+                HCCL_ERROR("[%s] Failed to GetTopoType, myRank[%u], netLayer[%u], netInstId[%s], topoInstId[%u], "
                            "ret[%d]", __func__, myRank_, netLayer, netInstance->GetNetInstId().c_str(), topoInstId,
                            ret),
                 ret);
@@ -320,13 +321,13 @@ HcclResult RankGraph::GetRanksByTopoInst(
 {
     auto *netInstance = GetNetInstanceByRankId(netLayer, myRank_);
     CHK_PRT_RET(netInstance == nullptr,
-                HCCL_ERROR("[RankGraph::GetRanksByTopoInst] netInstance is nullptr, myRank[%d], netLayer[%u], "
+                HCCL_ERROR("[RankGraph::GetRanksByTopoInst] netInstance is nullptr, myRank[%u], netLayer[%u], "
                            "topoInstId[%u]", myRank_, netLayer, topoInstId),
                 HCCL_E_PTR);
 
     auto ret = netInstance->GetRanksByTopoInst(topoInstId, ranks, rankNum);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
-                HCCL_ERROR("[%s] Failed to GetRanksByTopoInst, myRank[%d], netLayer[%u], netInstId[%s], "
+                HCCL_ERROR("[%s] Failed to GetRanksByTopoInst, myRank[%u], netLayer[%u], netInstId[%s], "
                            "topoInstId[%u], ret[%d]", __func__, myRank_, netLayer,
                            netInstance->GetNetInstId().c_str(), topoInstId, ret),
                 ret);
@@ -574,13 +575,13 @@ bool NeedUpdateTopoInstForSubGraph(const NetInstance *oldNetInstance, u32 topoIn
 {
     auto topoInstIter = oldNetInstance->topoInsts_.find(topoInstId);
     if (topoInstIter == oldNetInstance->topoInsts_.end()) {
-        HCCL_DEBUG("[SubRankGraph][NeedUpdateTopoInstForSubGraph] skip topoInstId[%u], parentMyRank[%d], "
+        HCCL_DEBUG("[SubRankGraph][NeedUpdateTopoInstForSubGraph] skip topoInstId[%u], parentMyRank[%u], "
                    "not found in parent netInstId[%s]",
                    topoInstId, parentMyRank, oldNetInstance->GetNetInstId().c_str());
         return false;
     }
     if (topoInstIter->second == nullptr) {
-        HCCL_WARNING("[SubRankGraph][NeedUpdateTopoInstForSubGraph] skip topoInstId[%u], parentMyRank[%d], "
+        HCCL_WARNING("[SubRankGraph][NeedUpdateTopoInstForSubGraph] skip topoInstId[%u], parentMyRank[%u], "
                      "topoInst is null in parent netInstId[%s]",
                      topoInstId, parentMyRank, oldNetInstance->GetNetInstId().c_str());
         return false;
@@ -737,10 +738,6 @@ void RankGraph::CreateSubNetInstances(const std::vector<RankId> rankIds, Level2I
             NetType netType = oldNetInstance->GetNetType();
             string netInstId = oldNetInstance->GetNetInstId();
             shared_ptr<NetInstance> subNetInstance = GetOrCreateNetInstance(netLayer, netInstId, netType, subNetInstances, subRankGraph);
-            if (subNetInstance == nullptr) {
-                THROW<NullPtrException>(
-                    StringFormat("[RankGraph][CreateSubNetInstances] subNetInstance is nullptr"));
-            }
 
             // subNetInstance Add RankId and subPeer
             shared_ptr<NetInstance::Peer> subPeer = peers.at(subRankId);
@@ -911,8 +908,7 @@ CommProtocol LinkProtocolToCommProtocol(const LinkProtocol &linkProtocol)
         {LinkProtocol::HCCS, COMM_PROTOCOL_HCCS},
         {LinkProtocol::PCIE, COMM_PROTOCOL_PCIE},
         {LinkProtocol::UB_MEM, COMM_PROTOCOL_UB_MEM},
-        {LinkProtocol::UBOE, COMM_PROTOCOL_UBOE},
-        {LinkProtocol::UBG, COMM_PROTOCOL_UBG}};
+        {LinkProtocol::UBOE, COMM_PROTOCOL_UBOE}};
 
     for (const auto &p : protocolPairs) {
         if (p.first == linkProtocol) {

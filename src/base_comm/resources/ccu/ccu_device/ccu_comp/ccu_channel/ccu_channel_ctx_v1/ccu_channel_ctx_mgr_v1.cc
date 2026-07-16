@@ -15,7 +15,6 @@
 
 #include "../../../ccu_res_specs.h"
 #include "hcomm_adapter_hccp.h"
-#include "hccp_tlv_hdc_manager.h"
 
 namespace hcomm {
 
@@ -151,11 +150,10 @@ static void DumpChannelCtxDataV1(const struct ChannelCtxDataV1 &data)
         data.dstTokenValueValid);
 }
 
-static HcclResult ConfigChannelCtxDataV1(const int32_t devLogicId, const uint32_t devPhyId, const uint8_t dieId,
+static HcclResult ConfigChannelCtxDataV1(const uint32_t devPhyId, const uint8_t dieId,
     const uint32_t channelId, const ChannelCtxDataV1 &channelCtxData)
 {
-    auto tlvHandle = Hccl::HccpTlvHdcManager::GetInstance().GetTlvHandle(devLogicId);
-    CHK_PTR_NULL(tlvHandle);
+    const RaInfo info{NetworkMode::NETWORK_OFFLINE, devPhyId};
     CustomChannelInfoIn  inBuff{};
     CustomChannelInfoOut outBuff{};
 
@@ -166,22 +164,22 @@ static HcclResult ConfigChannelCtxDataV1(const int32_t devLogicId, const uint32_
     inBuff.data.dataInfo.dataLen       = sizeof(struct ChannelCtxDataV1) * dataArraySize;
     inBuff.offsetStartIdx              = channelId;
 
-    HCCL_INFO("[CcuChannelCtxMgrV1][%s] set data to ccu driver, devLogicId[%d] devPhyId[%u], "
-        "ioDie[%u], idx[%u], size[%u].", __func__, devLogicId, devPhyId, dieId, channelId,
+    HCCL_INFO("[CcuChannelCtxMgrV1][%s] set data to ccu driver, devPhyId[%u], "
+        "ioDie[%u], idx[%u], size[%u].", __func__, devPhyId, dieId, channelId,
         sizeof(struct ChannelCtxDataV1));
     DumpChannelCtxDataV1(channelCtxData);
 
     (void)memcpy_s(inBuff.data.dataInfo.dataArray, sizeof(struct ChannelCtxDataV1), &channelCtxData,
                    sizeof(struct ChannelCtxDataV1));
     
-    auto ret = HccpRaTlvRequestForCustomChannel(tlvHandle, MSG_TYPE_CCU_DISPATCH_CMD,
-        static_cast<void *>(&inBuff),
-        static_cast<void *>(&outBuff));
-    if (ret != HCCL_SUCCESS) {
+    auto ret = RaCustomChannel(info,
+        reinterpret_cast<CustomChanInfoIn *>(&inBuff),
+        reinterpret_cast<CustomChanInfoOut *>(&outBuff));
+    if (ret != 0) {
         HCCL_ERROR("[CcuResSpecifications][%s] failed to call ccu driver, "
-            "devLogicId[%d] devPhyId[%u] dieId[%d] op[%s] ret[%d].", __func__, devLogicId, devPhyId, dieId,
-            "SET_CHANNEL", ret);
-        return ret;
+            "devPhyId[%u] dieId[%d] op[%s].", __func__, devPhyId, dieId,
+            "SET_CHANNEL");
+        return HcclResult::HCCL_E_NETWORK;
     }
 
     return HcclResult::HCCL_SUCCESS;
@@ -208,7 +206,7 @@ HcclResult CcuChannelCtxMgrV1::Config(const ChannelCfg &channelCfg)
     // 因jettyCtx连续，从起始jettyCtx配置
     const uint16_t startTaJettyId = jettyInfos[0].taJettyId;
     const ChannelCtxDataV1 &data = BuildChannelCtxDataV1(channelCfg, feId, dieId_, startTaJettyId);
-    CHK_RET(ConfigChannelCtxDataV1(devLogicId_, devPhyId_, dieId_, channelId, data));
+    CHK_RET(ConfigChannelCtxDataV1(devPhyId_, dieId_, channelId, data));
     return HcclResult::HCCL_SUCCESS;
 }
 
@@ -230,7 +228,7 @@ HcclResult CcuChannelCtxMgrV1::Release(const uint32_t channelId)
     // 重置并配置Channel表，避免错误复用
     channelResInfos_[channelId] = ChannelResInfo{};
     ChannelCtxDataV1 data = {};
-    CHK_RET(ConfigChannelCtxDataV1(devLogicId_, devPhyId_, dieId_, channelId, data));
+    CHK_RET(ConfigChannelCtxDataV1(devPhyId_, dieId_, channelId, data));
     return HcclResult::HCCL_SUCCESS;
 }
 

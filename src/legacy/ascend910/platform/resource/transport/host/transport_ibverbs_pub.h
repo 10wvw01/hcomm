@@ -19,7 +19,7 @@
 #include "workflow_pub.h"
 #include "private_types.h"
 #include "adapter_hccp.h"
-#include "universal_concurrent_map.h"
+#include "hashtable/universal_concurrent_map.h"
 
 inline void CopyAiWQInfo(struct HcclAiRMAWQ& dest, const struct AiDataPlaneWq& source, DBMode dbMode, u32 sl)
 {
@@ -120,42 +120,42 @@ constexpr u32 RDMA_INVALID_QP_INDEX = 0xFFFF;
 
 // RDMA Write With Reduce DataType and OpType
 // reduceType: 0x0:int8 0x1:int16 0x2:int32 0x6:fp16 0x7:fp32 0x8:bf16
-enum class RdmaReduceDataType : uint8_t {
+enum class RdmaReduceDataType {
     RDMA_REDUCE_DATA_INT8 = 0,
     RDMA_REDUCE_DATA_INT16 = 1,
     RDMA_REDUCE_DATA_INT32 = 2,
     RDMA_REDUCE_DATA_FP16 = 6,
     RDMA_REDUCE_DATA_FP32 = 7,
     RDMA_REDUCE_DATA_BF16 = 8,
-    RDMA_REDUCE_DATA_INVALID = 255
+    RDMA_REDUCE_DATA_INVALID = 2147483647
 };
 // reduce_op: 0x0:max 0x1:min 0x2:sum
-enum class RdmaReduceOpType : uint8_t {
+enum class RdmaReduceOpType {
     RDMA_REDUCE_OP_MAX = 0,
     RDMA_REDUCE_OP_MIN = 1,
     RDMA_REDUCE_OP_SUM = 2,
-    RDMA_REDUCE_OP_INVALID = 255
+    RDMA_REDUCE_OP_INVALID = 2147483647
 };
 
-constexpr uint8_t RDMA_REDUCE_DATA_TYPE_TABLE[HCCL_DATA_TYPE_RESERVED] = {
-    static_cast<uint8_t>(RdmaReduceDataType::RDMA_REDUCE_DATA_INT8),
-    static_cast<uint8_t>(RdmaReduceDataType::RDMA_REDUCE_DATA_INT16),
-    static_cast<uint8_t>(RdmaReduceDataType::RDMA_REDUCE_DATA_INT32),
-    static_cast<uint8_t>(RdmaReduceDataType::RDMA_REDUCE_DATA_FP16),
-    static_cast<uint8_t>(RdmaReduceDataType::RDMA_REDUCE_DATA_FP32),
-    static_cast<uint8_t>(RdmaReduceDataType::RDMA_REDUCE_DATA_INVALID),
-    static_cast<uint8_t>(RdmaReduceDataType::RDMA_REDUCE_DATA_INVALID),
-    static_cast<uint8_t>(RdmaReduceDataType::RDMA_REDUCE_DATA_INVALID),
-    static_cast<uint8_t>(RdmaReduceDataType::RDMA_REDUCE_DATA_INVALID),
-    static_cast<uint8_t>(RdmaReduceDataType::RDMA_REDUCE_DATA_INVALID),
-    static_cast<uint8_t>(RdmaReduceDataType::RDMA_REDUCE_DATA_INVALID),
-    static_cast<uint8_t>(RdmaReduceDataType::RDMA_REDUCE_DATA_BF16)
+constexpr u32 RDMA_REDUCE_DATA_TYPE_TABLE[HCCL_DATA_TYPE_RESERVED] = {
+    static_cast<u32>(RdmaReduceDataType::RDMA_REDUCE_DATA_INT8),
+    static_cast<u32>(RdmaReduceDataType::RDMA_REDUCE_DATA_INT16),
+    static_cast<u32>(RdmaReduceDataType::RDMA_REDUCE_DATA_INT32),
+    static_cast<u32>(RdmaReduceDataType::RDMA_REDUCE_DATA_FP16),
+    static_cast<u32>(RdmaReduceDataType::RDMA_REDUCE_DATA_FP32),
+    static_cast<u32>(RdmaReduceDataType::RDMA_REDUCE_DATA_INVALID),
+    static_cast<u32>(RdmaReduceDataType::RDMA_REDUCE_DATA_INVALID),
+    static_cast<u32>(RdmaReduceDataType::RDMA_REDUCE_DATA_INVALID),
+    static_cast<u32>(RdmaReduceDataType::RDMA_REDUCE_DATA_INVALID),
+    static_cast<u32>(RdmaReduceDataType::RDMA_REDUCE_DATA_INVALID),
+    static_cast<u32>(RdmaReduceDataType::RDMA_REDUCE_DATA_INVALID),
+    static_cast<u32>(RdmaReduceDataType::RDMA_REDUCE_DATA_BF16)
 };
-constexpr uint8_t RDMA_REDUCE_OP_TYPE_TABLE[HCCL_REDUCE_RESERVED] = {
-    static_cast<uint8_t>(RdmaReduceOpType::RDMA_REDUCE_OP_SUM),
-    static_cast<uint8_t>(RdmaReduceOpType::RDMA_REDUCE_OP_INVALID),
-    static_cast<uint8_t>(RdmaReduceOpType::RDMA_REDUCE_OP_MAX),
-    static_cast<uint8_t>(RdmaReduceOpType::RDMA_REDUCE_OP_MIN)
+constexpr u32 RDMA_REDUCE_OP_TYPE_TABLE[HCCL_REDUCE_RESERVED] = {
+    static_cast<u32>(RdmaReduceOpType::RDMA_REDUCE_OP_SUM),
+    static_cast<u32>(RdmaReduceOpType::RDMA_REDUCE_OP_INVALID),
+    static_cast<u32>(RdmaReduceOpType::RDMA_REDUCE_OP_MAX),
+    static_cast<u32>(RdmaReduceOpType::RDMA_REDUCE_OP_MIN)
 };
 }
 
@@ -241,8 +241,6 @@ public:
 
     HcclResult Fence() override;
     HcclResult ExchangeCapabilityHybrid();
-    HcclResult GetDrainRemSrcMem(void* &remoteAddr, uint32_t &remoteKey, uint32_t &size) override;
-    HcclResult Drain(Stream &stream) override;
 protected:
     HcclResult GetRemoteAddr(MemType memType, u8*& exchangeDataPtr, u64& exchangeDataBlankSize);
     HcclResult GetIndOpRemoteAddr(u8*& exchangeDataPtr, u64& exchangeDataBlankSize);
@@ -314,7 +312,6 @@ protected:
 
     HcclResult GetLocalNotify(std::vector<HcclSignalInfo> &localNotify) override;
     HcclResult GetLocalRdmaNotify(std::vector<HcclSignalInfo> &rdmaNotify) override;
-    HcclResult GetDrainLocalDataNotify(void* &localAddr, uint32_t& lkey, HcclSignalInfo &dataNotify) override; // 仅获取dataNotify
     HcclResult GetRemoteRdmaNotifyAddrKey(std::vector<AddrKey> &rdmaNotifyAddr) override;
     HcclResult GetLocalNotifyValueAddrKey(std::vector<AddrKey> &notifyValue) override;
     HcclResult GetRemoteMemKey(UserMemType memType, uint32_t *remoteMemKey) override;

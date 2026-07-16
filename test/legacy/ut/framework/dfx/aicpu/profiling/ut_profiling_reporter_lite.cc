@@ -67,18 +67,13 @@ TEST_F(ProfilingReporterLiteTest, Call_profilingReporterLite_api_test)
     CommunicatorImplLite* comm = new CommunicatorImplLite(0);
     dfxOpInfo->comm_ = comm;
     mirrorTaskManagerLite.SetCurrDfxOpInfo(dfxOpInfo);
-    auto taskInfo1 = std::make_unique<TaskInfo>(3, 0, 0, taskParam, dfxOpInfo);
-    auto taskInfo2 = std::make_unique<TaskInfo>(0, 1, 1, taskParam, dfxOpInfo);
-    mirrorTaskManagerLite.AddTaskInfo(std::move(taskInfo1));
-    mirrorTaskManagerLite.AddTaskInfo(std::move(taskInfo2));
+    std::shared_ptr<TaskInfo> taskInfo1 = std::make_shared<TaskInfo>(3, 0, 0, taskParam, dfxOpInfo);
+    std::shared_ptr<TaskInfo> taskInfo2 = std::make_shared<TaskInfo>(0, 1, 1, taskParam, dfxOpInfo);
+    mirrorTaskManagerLite.AddTaskInfo(taskInfo1);
+    mirrorTaskManagerLite.AddTaskInfo(taskInfo2);
     ProfilingReporterLite profilingReporter(&mirrorTaskManagerLite, &ProfilingHandlerLite::GetInstance());
+    profilingReporter.Init();
     profilingReporter.ReportAllTasks();
     profilingReporter.UpdateProfStat();
     delete comm;
-}
-
-TEST_F(ProfilingReporterLiteTest, Ut_MirrorTaskManagerLite_GetCurrDfxOpInfo_When_DefaultConstructed_Expect_ReturnNullptr)
-{
-    MirrorTaskManagerLite mirrorTaskManagerLite;
-    EXPECT_EQ(mirrorTaskManagerLite.GetCurrDfxOpInfo(), nullptr);
 }

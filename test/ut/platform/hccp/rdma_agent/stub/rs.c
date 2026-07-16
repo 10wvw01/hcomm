@@ -176,11 +176,6 @@ int RsSocketSend(int fd, void *data, u64 size)
     return size;
 }
 
-int RsHdcSocketSend(int fd, const void *data, uint64_t size)
-{
-    return size;
-}
-
 int RsSocketRecv(int fd, void *data, u64 size)
 {
 
@@ -213,7 +208,7 @@ int RsQpDestroy(unsigned int devId, unsigned int rdevIndex, unsigned int qpn)
 }
 
 int RsTypicalQpModify(unsigned int phyId, unsigned int rdevIndex,
-    struct TypicalQp localQpInfo, struct TypicalQp remoteQpInfo, struct TypicalQpAttr *qpAttr)
+    struct TypicalQp localQpInfo, struct TypicalQp remoteQpInfo, unsigned int *udpSport)
 {
 	return 0;
 }
@@ -700,42 +695,4 @@ int RsGetQpLbValue(unsigned int phyId, unsigned int rdevIndex, unsigned int qpn,
 int RsGetLbMax(unsigned int phyId, unsigned int rdevIndex, int *lbMax)
 {
 	return 0;
-}
-
-int RsQpCreateWithCQWithAttrs(unsigned int phyId, unsigned int rdevIndex,
-    unsigned int sendCqn, unsigned int recvCqn,
-    struct RsQpNormWithAttrs *qpNorm, struct RsQpRespWithAttrs *qpResp)
-{
-    qpResp->qpn = 0;
-    qpResp->aiQpAddr = 0;
-    return 0;
-}
-
-int RsQpDestroyWithoutCQ(unsigned int phyId, unsigned int rdevIndex, unsigned int qpn)
-{
-    return 0;
-}
-
-int RsTypicalCqCreate(unsigned int phyId, unsigned int rdevIndex, unsigned int cqDepth,
-    unsigned int *cqn)
-{
-    *cqn = 0;
-    return 0;
-}
-
-int RsTypicalCqDestroy(unsigned int phyId, unsigned int rdevIndex, unsigned int cqn)
-{
-    return 0;
-}
-
-int RsGetLiteCqAttr(unsigned int phyId, unsigned int rdevIndex, unsigned int cqn,
-    struct rdma_lite_device_cq_attr *deviceCqAttr)
-{
-    return 0;
-}
-
-int RsGetLiteQpAttr(unsigned int phyId, unsigned int rdevIndex, unsigned int qpn,
-    struct LiteQpAttrResp *resp)
-{
-    return 0;
 }

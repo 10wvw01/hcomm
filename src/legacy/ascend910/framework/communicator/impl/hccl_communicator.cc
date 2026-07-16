@@ -15,21 +15,32 @@
 #include <algorithm>
 #include <numeric>
 #include <unordered_set>
+#include <sys/time.h>
 #include <memory>
 #include "externalinput_pub.h"
+#include "env_config.h"
+#include "p2p_mgmt_pub.h"
 #include "opexecounter_pub.h"
 // ltm指定config路径
 #include "common/src/config.h"
 #include "stream_active_manager.h"
+#include "device_capacity.h"
 #include "profiling_manager_pub.h"
+#include "task_exception_handler_pub.h"
+#include "rank_consistentcy_checker.h"
 #include "hccl_aiv.h"
+#include "task_abort_handler_pub.h"
 #include "adapter_rts_common.h"
 #include "coll_alg_utils.h"
 #include "../common/src/state_guard.h"
+#include "detect_connect_anomalies.h"
 #include "alg_profiling.h"
 #include "preempt_port_manager.h"
+#include "mmpa_api.h"
+#include "config_log.h"
 #include "../nslbdp/hccl_nslbdp.h"
 #include "dispatcher_ctx.h"
+#include "launch_device.h"
 
 using namespace std;
 
@@ -329,7 +340,7 @@ namespace hccl
         std::vector<u32> &vnicRanksPorts = groupVnicRanksPort_.empty() ? vnicRanksPort_ : groupVnicRanksPort_;
         transportManager_.reset(static_cast<TransportManager *>(new (std::nothrow) TransportManager(
             cclBufferManager_, socketManager_, dispatcher_, notifyPool_,
-            rankInfoList_, userRank_, identifier_,
+            rankInfoList_, userRank_, identifier_, commName_,
             deviceLogicId_, nicDeployment_, isHaveCpuRank_,
             isUseRankPort_, isUsedRdmaLevel0_, nicRanksPorts, vnicRanksPorts, useSuperPodMode_,
             devIpAddr_, hostIp_, localVnicIp_, netDevCtxMap_)));
@@ -341,7 +352,7 @@ namespace hccl
         CHK_PTR_NULL(ctx);
         indptOpTransportManager_.reset(static_cast<TransportManager *>(new (std::nothrow) TransportManager(
             cclBufferManager_, socketManager_, ctx->GetDispatcher(), notifyPool_,
-            rankInfoList_, userRank_, identifier_,
+            rankInfoList_, userRank_, identifier_, commName_,
             deviceLogicId_, nicDeployment_, isHaveCpuRank_,
             isUseRankPort_, isUsedRdmaLevel0_, nicRanksPorts, vnicRanksPorts, useSuperPodMode_,
             devIpAddr_, hostIp_, localVnicIp_, netDevCtxMap_)));
@@ -443,7 +454,8 @@ namespace hccl
         ForceProfOn(dispatcher_, isForce);
     }
 
-    HcclResult HcclCommunicator::InitRankInfoSubGroup(WorldGroupInfo &groupCommonData)
+    HcclResult HcclCommunicator::InitRankInfoSubGroup(const std::vector<RankInfo> &rankList,
+                                                      WorldGroupInfo &groupCommonData)
     {
         SetAttrs();
         // inline reduce 开关
@@ -472,7 +484,7 @@ namespace hccl
             isDiffDeviceType_, isAivMode, serverIp, localIp, retryEnable_,
             commConfig_.GetConfigInterServerRetryEnable(), commConfig_.GetConfigInterSuperPodRetryEnable());
         groupNicRanksPort_.resize(rankInfoList_.size(), HCCL_INVALID_PORT);
-        if (nicRanksPort_.size() != 0)
+        if (nicRanksPort_.size())
         {
             for (auto &rankInfo : rankInfoList_)
             {
@@ -487,7 +499,7 @@ namespace hccl
         if (commPortConfig_.devPortSwitchOn)
         {
             groupVnicRanksPort_.resize(rankInfoList_.size(), HCCL_INVALID_PORT);
-            if (vnicRanksPort_.size() != 0)
+            if (vnicRanksPort_.size())
             {
                 for (auto &rankInfo : rankInfoList_)
                 {
@@ -665,12 +677,12 @@ bool HcclCommunicator::IsEnableRoce()
         }
     }
 
-    void HcclCommunicator::DestroyAlgResource(AlgResourceResponse &res, bool aclGraphDestroyCbk)
+    void HcclCommunicator::DestroyAlgResource(AlgResourceResponse &res, bool aclGraphDestroyCb)
     {
-        DestroyOpTransportResponse(res.opTransportResponse, aclGraphDestroyCbk);
+        DestroyOpTransportResponse(res.opTransportResponse, aclGraphDestroyCb);
         if (IsEnableBackupLink())
         {
-            DestroyOpTransportResponse(res.opTransportResponseBackUp, aclGraphDestroyCbk);
+            DestroyOpTransportResponse(res.opTransportResponseBackUp, aclGraphDestroyCb);
             HCCL_INFO("[%s]finish DestroyOpTransportResponse", __func__);
         }
     }
@@ -823,7 +835,7 @@ bool HcclCommunicator::IsEnableRoce()
     {
         HCCL_INFO("[HcclCommunicator][%s]start to destroy the aicpu comm, group[%s].", __func__, identifier_.c_str());
         if (deviceType_ != DevType::DEV_TYPE_910_93 &&
-            !(deviceType_ == DevType::DEV_TYPE_910B && GetAicpuUnfoldFlag()) && (myRankConnectMode_ == 0))
+            !(deviceType_ == DevType::DEV_TYPE_910B && GetAicpuUnfoldFlag()) && !myRankConnectMode_)
         {
             HCCL_INFO("[HcclCommunicator][%s]Device type[%d] no needs to destroy the aicpu comm.", __func__,
                       deviceType_);
@@ -913,8 +925,9 @@ bool HcclCommunicator::IsEnableRoce()
         return HCCL_SUCCESS;
     }
 
-    HcclResult HcclCommunicator::SetInfoToDevice(const std::unique_ptr<PreProcessMetaInfo> &preMetaInfo,
-                                                 Stream &stream)
+    HcclResult HcclCommunicator::SetInfoToDevice(const OpParam &opParam,
+                                                 const std::unique_ptr<PreProcessMetaInfo> &preMetaInfo,
+                                                 const HcclWorkflowMode &mode, Stream &stream)
     {
         auto inAlltoAllvParaBuffer = cclBufferManager_.GetInAlltoAllvParaBuffer();
         auto outAlltoAllvParaBuffer = cclBufferManager_.GetOutAlltoAllvParaBuffer();
@@ -944,8 +957,9 @@ bool HcclCommunicator::IsEnableRoce()
         return HCCL_SUCCESS;
     }
 
-    HcclResult HcclCommunicator::GetInfoFromDevice(const std::unique_ptr<PreProcessMetaInfo> &preMetaInfo,
-                                                   const HcclWorkflowMode &mode, HostMem &hostCollectBuffer)
+    HcclResult HcclCommunicator::GetInfoFromDevice(const OpParam &opParam,
+                                                   const std::unique_ptr<PreProcessMetaInfo> &preMetaInfo,
+                                                   const HcclWorkflowMode &mode, Stream &stream, HostMem &hostCollectBuffer)
     {
         CHK_RET(hrtMemSyncCopy(hostCollectBuffer.ptr(), preMetaInfo->outputSize,
                                cclBufferManager_.GetOutAlltoAllvParaBuffer().ptr(), preMetaInfo->outputSize,
@@ -1056,7 +1070,7 @@ bool HcclCommunicator::IsEnableRoce()
         return HCCL_SUCCESS;
     }
 
-    HcclResult HcclCommunicator::updateList() const
+    HcclResult HcclCommunicator::updateList(u64 size, void *buffer) const
     {
         return HCCL_SUCCESS;
     }
@@ -1422,8 +1436,8 @@ bool HcclCommunicator::IsEnableRoce()
         HCCL_PROFILER_DEL_STREAM_BY_STREAMID(param.stream.id());
         HCCL_PROFILER_DEL_OPDATA(param.tag);
         if (((GetWorkflowMode() == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE) &&
-             !hccl::ProfilingManagerPub::GetAdditionInfoState() &&
-             !hccl::ProfilingManagerPub::GetTaskApiState()) &&
+             hccl::ProfilingManagerPub::GetAdditionInfoState() &&
+             hccl::ProfilingManagerPub::GetTaskApiState()) &&
              !param.isCapture)
         {
             return HCCL_SUCCESS;
@@ -2996,11 +3010,10 @@ bool HcclCommunicator::IsEnableRoce()
         for (u32 j = 0; j < aiRMAInfoPtr->qpNum; j++)
         {
             const auto &aiQpInfo = aiQpVec[j];
-            u32 qpIndex = rankid * aiRMAInfoPtr->qpNum + j;
-            aiSqHost[qpIndex] = aiQpInfo.sq;
-            aiScqHost[qpIndex] = aiQpInfo.scq;
-            aiRqHost[qpIndex] = aiQpInfo.rq;
-            aiRcqHost[qpIndex] = aiQpInfo.rcq;
+            aiSqHost[rankid * aiRMAInfoPtr->qpNum + j] = aiQpInfo.sq;
+            aiScqHost[rankid * aiRMAInfoPtr->qpNum + j] = aiQpInfo.scq;
+            aiRqHost[rankid * aiRMAInfoPtr->qpNum + j] = aiQpInfo.rq;
+            aiRcqHost[rankid * aiRMAInfoPtr->qpNum + j] = aiQpInfo.rcq;
         }
         return HCCL_SUCCESS;
     }
@@ -3045,7 +3058,7 @@ bool HcclCommunicator::IsEnableRoce()
         return HCCL_SUCCESS;
     }
     
-    HcclResult HcclCommunicator::GetAivQPInfoV2(std::vector<LINK>& links, const std::string &tag)
+    HcclResult HcclCommunicator::GetAivQPInfoV2(std::vector<LINK>& links, const std::string &tag, u32 localRankSize)
     {
         HCCL_DEBUG("[HcclCommunicator][%s] Start prepare.", __func__);
         // 获取 Transport QP 数量

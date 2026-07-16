@@ -53,7 +53,7 @@ TEST_F(CollCommAicpuTest, Ut_Resume_CallsProcessUrmaRes_And_ResetsNsRecoveryFlag
     // Mock ProcessUrmaRes to avoid running heavy logic; return success
     MOCKER_CPP(&CollCommAicpu::ProcessUrmaRes, HcclResult(CollCommAicpu::*)(HcclChannelUrmaRes*, bool))
         .stubs()
-        .with(mockcpp::any(), mockcpp::any())
+        .with(any(), any())
         .will(returnValue(HCCL_SUCCESS));
 
     HcclChannelUrmaRes commParam{};
@@ -64,11 +64,4 @@ TEST_F(CollCommAicpuTest, Ut_Resume_CallsProcessUrmaRes_And_ResetsNsRecoveryFlag
     EXPECT_EQ(coll.GetCommmStatus(), HcclCommStatus::HCCL_COMM_STATUS_READY);
     // nsRecovery flags should have been reset
     EXPECT_FALSE(coll.GetNsRecoveryLitePtr()->IsNeedClean());
-}
-
-TEST_F(CollCommAicpuTest, Ut_CheckIndOpExecStatus_Return_HCCL_E_SUSPENDING) {
-    CollCommAicpu coll;
-    coll.SetCommmStatus(HcclCommStatus::HCCL_COMM_STATUS_SUSPENDING);
-    auto ret = coll.CheckIndOpExecStatus(0);
-    EXPECT_EQ(ret, HCCL_E_SUSPENDING);
 }

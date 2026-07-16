@@ -347,11 +347,6 @@ aclError aclrtSetDeviceTaskAbortCallback(const char_t *moduleName, aclrtDeviceTa
     return RT_ERROR_NONE;
 }
 
-aclError aclrtRegDeviceStateCallback(const char *regName, aclrtDeviceStateCallback callback, void *args)
-{
-    return ACL_SUCCESS;
-}
-
 aclError aclrtGetLogicDevIdByPhyDevId(const int32_t phyDevId, int32_t *const logicDevId)
 {
     return RT_ERROR_NONE;
@@ -4813,13 +4808,6 @@ std::map<std::string, void*> dlRaFuntionPtrMap = {
     {"RaGetTlsEnable", (void*)&RaGetTlsEnable},
     {"RaSaveSnapshot", (void*)&RaSaveSnapshot},
     {"RaRestoreSnapshot", (void*)&RaRestoreSnapshot},
-    {"RaQpDestroyWithoutCQ", (void*)&RaQpDestroyWithoutCQ},
-    {"RaSendWrVerbs", (void*)&RaSendWrVerbs},
-    {"RaRecvWrVerbs", (void*)&RaRecvWrVerbs},
-    {"RaPollTypicalCq", (void*)&RaPollTypicalCq},
-    {"RaTypicalCqCreate", (void*)&RaTypicalCqCreate},
-    {"RaTypicalCqDestroy", (void*)&RaTypicalCqDestroy},
-    {"RaQpCreateWithCQWithAttrs", (void*)&RaQpCreateWithCQWithAttrs},
 };
 
 std::map<std::string, void*> dlTdtFuntionPtrMap = {
@@ -4906,8 +4894,6 @@ std::map<std::string, void*> dlurmaFuntionPtrMap = {
     {"urma_poll_jfc", (void*)&stub_urma_poll_jfc}
 };
 
-std::map<std::string, void*> dlAclFuntionPtrMap;
-
 static int dlRaHandle;
 static int dlTdtHandle;
 static int dlHalHandle;
@@ -4920,7 +4906,6 @@ static int dlHnsRdmav17Handle;
 static int dlHnsRdmav25Handle;
 static int dlHrn0Rdmav17Handle;
 static int dlUrmaHandle;
-static int dlAclHandle;
 void* __HcclDlopenSub(const char *libName, int mode)
 {
     HCCL_INFO("run dlopen(const char*[%s], int[%d])", libName, mode);
@@ -4949,8 +4934,6 @@ void* __HcclDlopenSub(const char *libName, int mode)
         return &dlHrn0Rdmav17Handle;
     } else if (LibName == "liburma.so.0") {
         return &dlUrmaHandle;
-    } else if (LibName == "libascendcl.so") {
-        return &dlAclHandle;
     }
 
     return nullptr;
@@ -5002,8 +4985,6 @@ void* __HcclDlsymSub(void* handle, const char* funcName)
         return dlrdmaFuntionPtrMap[tempName];
     } else if (handle == &dlUrmaHandle) {
         return dlurmaFuntionPtrMap[tempName];
-    } else if (handle == &dlAclHandle) {
-        return dlAclFuntionPtrMap[tempName];
     }
     return nullptr;
 }
@@ -5195,6 +5176,12 @@ rtError_t rtGetDevArgsAddr(rtStream_t stm, rtArgsEx_t *argsInfo, void **devArgsA
     return RT_ERROR_NONE;
 }
 HcclIpAddress invalidIp;
+TransportHeterogStub::TransportHeterogStub() : TransportHeterog("12315", invalidIp, invalidIp, 0, 0, TransportResourceInfo())
+{
+}
+TransportShmEventStub::TransportShmEventStub() : TransportHeterog("12315", invalidIp, invalidIp, 0, 0, TransportResourceInfo())
+{
+}
 
 HcclResult GetSocketRole(std::vector<u32> &userRanks, u32 srcRank, u32 destRank, HcclSocketRole &role)
 {
@@ -5538,7 +5525,6 @@ HcclResult LoadBinaryFromFile(const char *binPath, aclrtBinaryLoadOptionType opt
     return HCCL_SUCCESS;
 }
 
-
 HcclResult GetCustomKernelFilePath(std::string &binaryPath)
 {	 
     binaryPath = "./";	 
@@ -5550,34 +5536,4 @@ HcclResult GetCustomKernelFilePath(std::string &binaryPath)
 aclError aclrtCacheLastTaskExtendInfo(const char *tag, size_t tagLen)
 {
     return ACL_SUCCESS;
-}
-
-namespace Hccl {
-int HcclCheckLogLevel(int logLevel)
-{
-    return 1;
-}
-
-void CallDlogMemError(int level, std::string file, int line)
-{
-    (void)level;
-    (void)file;
-    (void)line;
-}
-
-void CallDlogPrintError(int level, std::string file, int line)
-{
-    (void)level;
-    (void)file;
-    (void)line;
-}
-
-void CallDlog(int level, int sysCallBack, const char *buffer, std::string file, int line)
-{
-    (void)level;
-    (void)sysCallBack;
-    (void)buffer;
-    (void)file;
-    (void)line;
-}
 }

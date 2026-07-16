@@ -21,6 +21,8 @@
 
 #include "externalinput.h"
 #include "log.h"
+#include "env_config.h"
+#include "hccl_comm_pub.h"
 // ltm指定config路径
 #include "common/src/config.h"
 #include "workflow_pub.h"
@@ -345,7 +347,7 @@ HcclResult TopoinfoRanktableConcise::GetDeviceList(const nlohmann::json &serverL
 }
 
 HcclResult TopoinfoRanktableConcise::GetSingleNicInfo(const nlohmann::json &serverListObj, u32 objIndex,
-    RankInfo_t &rankinfo)
+    RankTable_t &clusterInfo, RankInfo_t &rankinfo)
 {
     std::string netPosition;
     rankinfo.deviceInfo.nicDeploy = NICDeployment::NIC_DEPLOYMENT_DEVICE;
@@ -425,7 +427,7 @@ HcclResult TopoinfoRanktableConcise::GetSingleDevice(const nlohmann::json &devic
     CHK_RET(GetSingleDeviceIp(deviceListObj, objIndex, clusterInfo, rankinfo, deviceType, rankinfo.hostIp.IsInvalid()));
     CHK_RET(GetSingleDevicePort(deviceListObj, objIndex, rankinfo));
     CHK_RET(GetSingleBackupDeviceIp(deviceListObj, objIndex, rankinfo));
-    CHK_RET(GetSingleNicInfo(deviceListObj, objIndex, rankinfo));
+    CHK_RET(GetSingleNicInfo(deviceListObj, objIndex, clusterInfo, rankinfo));
 
     if (SalStrToULong(rankId, HCCL_BASE_DECIMAL, rankinfo.rankId) != HCCL_SUCCESS) {
         RPT_INPUT_ERR(true, "EI0014", std::vector<std::string>({ "value", "variable" ,"expect" }),

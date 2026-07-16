@@ -20,7 +20,7 @@
 #define MAX_CFG_OP_NUM  (1024 * 64)
 #define TOKEN_RATE      400 /* 400 tokens per 1ms */
 #define HDC_ACCEPT_SLEEP_TIME 100 /* 100us */
-#define HCCP_MAX_CHIP_ID 63U
+#define HCCP_MAX_CHIP_ID 3U
 #define HAVE_OP_RIGHT 1
 #define HAVE_NOT_OP_RIGHT 0
 #define OP_RIGHT_QUERY_ERR (-1)
@@ -55,9 +55,9 @@ RA_ADP_ATTRI_VISI_DEF int HccpInit(unsigned int chipId, pid_t pid, int hdcType, 
 RA_ADP_ATTRI_VISI_DEF int HccpDeinit(unsigned int chipId);
 
 #define HCCP_CHECK_PARAM_LEN(data_size, head_size, rcv_buf_len) do { \
-    if ((size_t)(data_size) + (size_t)(head_size) != (size_t)(rcv_buf_len)) {         \
-        hccp_err("op data size is invalid. data size:[%zu] head size:[%zu] recv buff len:[%zu]",     \
-                 (size_t)(data_size), (size_t)(head_size), (size_t)(rcv_buf_len));            \
+    if ((data_size) + (head_size) != (rcv_buf_len)) {         \
+        hccp_err("op data size is invalid. data size:[%d] head size:[%d] recv buff len:[%d]",     \
+                 data_size, head_size, rcv_buf_len);            \
         return (-EINVAL);         \
     }           \
 } while (0)
@@ -68,9 +68,9 @@ RA_ADP_ATTRI_VISI_DEF int HccpDeinit(unsigned int chipId);
 } while (0)
 #else
 #define HCCP_CHECK_PARAM_LEN_RET_HOST(data_size, head_size, rcv_buf_len, pResult) do { \
-    if ((size_t)(data_size) + (size_t)(head_size) > (size_t)(rcv_buf_len)) {         \
-        hccp_err("op data size is invalid. data size:[%zu] head size:[%zu] recv buff len:[%zu]",     \
-                 (size_t)(data_size), (size_t)(head_size), (size_t)(rcv_buf_len));            \
+    if ((data_size) + (head_size) > (rcv_buf_len)) {         \
+        hccp_err("op data size is invalid. data size:[%d] head size:[%d] recv buff len:[%d]",     \
+                 data_size, head_size, rcv_buf_len);            \
         *pResult = -EINVAL;                                       \
         return 0;         \
     }           \

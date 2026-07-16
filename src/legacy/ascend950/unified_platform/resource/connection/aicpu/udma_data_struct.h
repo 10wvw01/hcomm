@@ -181,5 +181,21 @@ struct UdmaSqeRead {
     struct UdmaSqeCommon comm;
     union LocalValueU u;
 };
+
+// 定义WqeTask用于aicpu task cache
+// 注意: 不需要额外维护wqeType指定struct, 因为所有struct开头都是UdmaSqeCommon, 可以利用opCode判断wqe类型
+union WqeTask {
+    struct UdmaSqeRead wqeRead; // 64B (48 + 16); ub_conn_lite.cc中暂不使用UdmaSqeRead
+    struct UdmaSqeWrite wqeWrite; // 64B (48 + 16)
+    struct UdmaSqeWriteWithNotify wqeWriteWithNotify; // 96B (48 + 32 + 16)
+
+    WqeTask() {}
+    ~WqeTask() {}
+
+    explicit WqeTask(const struct UdmaSqeRead& tmpWqeRead) : wqeRead(tmpWqeRead) {}
+    explicit WqeTask(const struct UdmaSqeWrite& tmpWqeWrite) : wqeWrite(tmpWqeWrite) {}
+    explicit WqeTask(const struct UdmaSqeWriteWithNotify& tmpWqeWriteWithNotify) : wqeWriteWithNotify(tmpWqeWriteWithNotify) {}
+};
+
 }
 #endif // HCCL_AICPU_RESOURCE_AI_CPU_RESOUCES_H_

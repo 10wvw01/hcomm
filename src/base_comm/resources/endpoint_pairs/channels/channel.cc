@@ -13,12 +13,8 @@
 #include "log.h"
 #include "channel.h"
 #include "./aicpu/aicpu_ts_urma_channel.h"
-#include "comm_engine_utils.h"
-#include "protocol_utils.h"
-
 #include "./aicpu/aicpu_ts_p2p_channel.h"
 #include "./aicpu/aicpu_ts_uboe_channel.h"
-#include "./aicpu/aicpu_ts_ubg_channel.h"
 #include "./aicpu/aicpu_ts_roce_channel.h"
 #include "./host/host_cpu_roce_channel.h"
 #include "./host/host_cpu_urma_channel.h"
@@ -61,13 +57,6 @@ HcclResult Channel::CreateChannel(
         case COMM_ENGINE_AICPU_TS:
             if (channelDesc.remoteEndpoint.protocol == COMM_PROTOCOL_UBOE) {
                 uniqueChannelPtr.reset(new (std::nothrow) AicpuTsUboeChannel(endpointHandle, channelDesc));
-            } else if (channelDesc.remoteEndpoint.protocol == COMM_PROTOCOL_UBG) {
-                if (deviceType != DevType::DEV_TYPE_950) {
-                    HCCL_ERROR("[Channel][%s] UBG protocol only support DEV_TYPE_950, current deviceType=%d",
-                        __func__, static_cast<int>(deviceType));
-                    return HCCL_E_NOT_SUPPORT;
-                }
-                uniqueChannelPtr.reset(new (std::nothrow) AicpuTsUbgChannel(endpointHandle, channelDesc));
             } else if (channelDesc.remoteEndpoint.protocol == COMM_PROTOCOL_PCIE) {
                 uniqueChannelPtr.reset(new (std::nothrow) AicpuTsP2pChannel(endpointHandle, channelDesc));
             } else if (channelDesc.remoteEndpoint.protocol == COMM_PROTOCOL_ROCE) {
@@ -83,9 +72,8 @@ HcclResult Channel::CreateChannel(
                 uniqueChannelPtr.reset(
                     new (std::nothrow) AicpuTsHccsChannel(endpointHandle, channelDesc));
             } else {
-                HCCL_ERROR("[Channel][%s] invalid protocol for engine[%s], protocol[%s]",
-                    __func__, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(),
-                    GetEnumToString(GetCommProtocolStrMap(), channelDesc.remoteEndpoint.protocol).c_str());
+                HCCL_ERROR("[Channel][%s] invalid protocol for engine %d, protocol=%d",
+                    __func__, engine, channelDesc.remoteEndpoint.protocol);
                 return HCCL_E_NOT_SUPPORT;
             }
             break;
@@ -128,6 +116,11 @@ ChannelStatus Channel::TransportStatusToChannelStatus(Hccl::TransportStatus ts)
             HCCL_ERROR("[Channel][%s] Invalid TransportStatus[%d]", __func__, ts);
             return ChannelStatus::FAILED;
     }
+}
+
+HcclResult Channel::GetUserRemoteMem(CommMem **remoteMem, char ***memTag, uint32_t *memNum)
+{
+    return HCCL_SUCCESS;
 }
 
 HcclResult Channel::UpdateMemInfo(HcommMemHandle *memHandles, uint32_t memHandleNum)

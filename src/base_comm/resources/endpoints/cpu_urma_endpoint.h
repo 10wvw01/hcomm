@@ -10,15 +10,14 @@
 #ifndef CPU_URMA_ENDPOINT_H
 #define CPU_URMA_ENDPOINT_H
 
-#include <cstdint>
 #include <memory>
-#include <mutex>
+#include <vector>
 #include <string>
-#include <unordered_map>
-
 #include "endpoint.h"
 #include "ccu_channel_ctx_pool.h"
+#include "socket/socket.h"
 #include "externalinput_pub.h"
+#include <mutex>
 
 namespace hcomm {
 class CpuUrmaEndpoint : public Endpoint {
@@ -30,7 +29,6 @@ public:
 
     HcclResult ServerSocketListen(const uint32_t port) override;
     HcclResult ServerSocketStopListen(const uint32_t port) override;
-    inline HcclResult ServerSocketStopListenImpl(const uint32_t port);
     HcclResult ServerSocketGetListenPort(uint32_t *port) override;
 
     static std::unordered_map<Hccl::PortData, std::unique_ptr<Hccl::Socket>> &GetServerSocketMap();

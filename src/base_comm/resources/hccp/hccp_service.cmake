@@ -33,31 +33,24 @@ target_include_directories(hccp_service.bin PRIVATE
 
 target_compile_definitions(hccp_service.bin PRIVATE
     google=ascend_private
+    $<$<STREQUAL:${PRODUCT_SIDE},device>:CONFIG_CGROUP>
     LOG_CPP
 )
 
 target_compile_options(hccp_service.bin PRIVATE
-    -Werror
-    -Wno-unused-parameter
-    -Wno-missing-field-initializers
-    -fPIE
-    -rdynamic
-    -fvisibility=hidden
-    -fsigned-char
-    -fno-common
-    -fno-strict-aliasing
-    -std=gnu11
-    $<$<CONFIG:Debug>:-Og -g>
+    -Werror -Wall -fPIC -fPIE -rdynamic -fvisibility=hidden -fno-common -fsigned-char -fno-strict-aliasing -std=gnu11
+    -fstack-protector-strong
+    $<$<CONFIG:Debug>:-g>
 )
 
 target_link_options(hccp_service.bin PRIVATE
-    -Wl,-Bsymbolic
-    -Wl,--no-undefined
-    -rdynamic
+    -Wl,-Bsymbolic -Wl,--no-undefined -rdynamic
+    -Wl,-z,now
+    -pie
+    $<$<CONFIG:Release>:-s>
 )
 
 target_link_libraries(hccp_service.bin PRIVATE
-    $<BUILD_INTERFACE:intf_pub>
     $<BUILD_INTERFACE:ascend_hal_headers>
     $<BUILD_INTERFACE:runtime_headers>
     $<BUILD_INTERFACE:rdma_core_headers>

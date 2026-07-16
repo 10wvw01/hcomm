@@ -24,7 +24,7 @@
 #include "dtype_common.h"
 #include "hccl_ip_address.h"
 #include "log.h"
-#include "hccl/hcom.h"
+#include "../../pkg_inc/hccl/hcom.h"
 
 #ifndef T_DESC
 #define T_DESC(_msg, _y) ((_y) ? true : false)
@@ -141,7 +141,7 @@ constexpr uint32_t HCCL_EXCHANGE_INFO_LEN = 2048;  // HCCL一致性校验交换�
         "You can check the peer dependency relationship of link establishment and the operator information in the plog logs "\
         "to locate and analyze the fault. (You need to enable log recording using HCCL_ENTRY_LOG_ENABLE.) "\
         "For details about the troubleshooting method, search for the keyword \"EI0006\" on "\
-        "https://www.hiascend.com/document/.";
+        "https://www.hiascend.com/en/document/.";
 
 /* 对关键报错日志提供多级检索关键字 */
 /* 一级检索关键字 */

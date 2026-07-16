@@ -17,18 +17,29 @@ target_compile_definitions(hccl_plf PRIVATE
     USE_AICORE_REDUCESUM
     USE_AICORE_GATHERV2
     USE_AICORE_GATHERV2_INFER
+    $<$<STREQUAL:${PRODUCT_SIDE},host>:_GLIBCXX_USE_CXX11_ABI=0>
 )
 
 # 编译选项
 target_compile_options(hccl_plf PRIVATE
     -Werror
-    -Wno-unused-parameter
-    -Wno-missing-field-initializers
-    -Wno-deprecated-declarations
+    -Wall
     -fno-common
     -fno-strict-aliasing
-    $<$<CONFIG:Debug>:-Og -g>
-    $<$<CONFIG:Release>:-O3>
+    -pipe
+    -O3
+    -std=c++17
+    -fstack-protector-all
+    $<$<CONFIG:Debug>:-g>
+)
+
+# 链接选项
+target_link_options(hccl_plf PRIVATE
+    -Wl,-z,relro
+    -Wl,-z,now
+    -Wl,-z,noexecstack
+    -Wl,--build-id=none
+    $<$<CONFIG:Release>:-s>
 )
 
 # 头文件搜索路径
@@ -69,16 +80,11 @@ target_include_directories(hccl_plf PRIVATE
     ${HCOMM_DIR}/include/hccl/
     ${HCOMM_DIR}/pkg_inc
     ${HCOMM_DIR}/pkg_inc/hccl
-    ${HCOMM_DIR}/pkg_inc/legacy
-    ${HCOMM_DIR}/pkg_inc/legacy/hccl
 
     ${HCOMM_DIR}/src/legacy/ascend910/pub_inc
     ${HCOMM_DIR}/src/legacy/ascend910/pub_inc/aicpu/
     ${HCOMM_DIR}/src/legacy/ascend910/pub_inc/inner
     ${HCOMM_DIR}/src/legacy/ascend910/pub_inc/new
-    ${HCOMM_DIR}/src/legacy/ascend910/common/error_manager
-    ${HCOMM_DIR}/src/legacy/ascend910/common
-    ${HCOMM_DIR}/src/legacy/ascend910/common/launch_aicpu
 
     # legacy (ascend950)
     ${HCOMM_DIR}/src/legacy/ascend950/unified_platform
@@ -103,16 +109,19 @@ if(BUILD_OPEN_PROJECT)
         LOG_CPP
     )
 
+    target_include_directories(hccl_plf PRIVATE
+        # 三方件头文件
+        ${JSON_INCLUDE_DIR}
+        ${CANN_3RD_LIB_PATH}/hcomm_utils/${PRODUCT_SIDE}/include/legacy/
+    )
+
     target_link_libraries(hccl_plf
     PRIVATE
-        $<BUILD_INTERFACE:intf_pub>
         $<BUILD_INTERFACE:ascend_hal_headers>
         $<BUILD_INTERFACE:atrace_headers>
         $<BUILD_INTERFACE:mmpa_headers>
         $<BUILD_INTERFACE:runtime_headers>
         $<BUILD_INTERFACE:rdma_core_headers>
-        $<BUILD_INTERFACE:hccl_legacy_headers>
-        $<BUILD_INTERFACE:json>
         -Wl,--no-as-needed
         c_sec
         unified_dlog
@@ -146,7 +155,7 @@ else()
 
     target_link_libraries(hccl_plf
     PRIVATE
-        $<BUILD_INTERFACE:intf_pub>
+        $<BUILD_INTERFACE:intf_pub_cxx14>
         $<BUILD_INTERFACE:hccl_headers>
         -Wl,--no-as-needed
         c_sec
@@ -165,6 +174,9 @@ else()
         hccl_headers
     )
 endif()
+
+# 设置依赖
+add_dependencies(hccl_plf json)
 
 # 安装
 install(TARGETS hccl_plf

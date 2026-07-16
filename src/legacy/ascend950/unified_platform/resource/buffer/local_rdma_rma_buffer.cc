@@ -11,6 +11,7 @@
 
 #include "local_rdma_rma_buffer.h"
 #include "hccp.h"
+#include "rma_buffer.h"
 #include "exchange_rdma_buffer_dto.h"
 
 namespace Hccl {
@@ -19,8 +20,7 @@ LocalRdmaRmaBuffer::LocalRdmaRmaBuffer(std::shared_ptr<Buffer> buf, RdmaHandle r
     : LocalRmaBuffer(buf, RmaType::RDMA), rdmaHandle(rdmaHandle)
 {
     if (rdmaHandle == nullptr || buf == nullptr) {
-        string nullParam = rdmaHandle == nullptr ? "rdmaHandle" : "buf";
-        THROW<NullPtrException>("LocalRdmaRmaBuffer's %s is nullptr", nullParam.c_str());
+        THROW<NullPtrException>("LocalRdmaRmaBuffer's rdmaHandle is NULL");
     }
     const uintptr_t bufAddr = buf->GetAddr();
     size_t bufSize = buf->GetSize();
@@ -33,7 +33,7 @@ LocalRdmaRmaBuffer::LocalRdmaRmaBuffer(std::shared_ptr<Buffer> buf, RdmaHandle r
     struct MrInfoT mrInfo;
     mrInfo.addr   = reinterpret_cast<void *>(bufAddr);
     mrInfo.size   = bufSize;
-    mrInfo.access = RA_ACCESS_REMOTE_WRITE | RA_ACCESS_LOCAL_WRITE | RA_ACCESS_REMOTE_READ | RA_ACCESS_REMOTE_ATOMIC;
+    mrInfo.access = RA_ACCESS_REMOTE_WRITE | RA_ACCESS_LOCAL_WRITE | RA_ACCESS_REMOTE_READ;
 
     s32 ret = RaRegisterMr(rdmaHandle, &mrInfo, &mrHandle);
     if (ret != 0 || mrHandle == nullptr) {
@@ -42,34 +42,13 @@ LocalRdmaRmaBuffer::LocalRdmaRmaBuffer(std::shared_ptr<Buffer> buf, RdmaHandle r
     }
     lkey = mrInfo.lkey;
     rkey = mrInfo.rkey;
-    HCCL_INFO("LocalRdmaRmaBuffer[rdmaHandle=%p, mrHandle = %p, buf=%s]",
+    HCCL_INFO("LocalRdmaRmaBuffer[rdmaHandle=%p, mrHandle = %p, buf=%s]", 
             rdmaHandle, mrHandle, buf->Describe().c_str());
-}
-
-LocalRdmaRmaBuffer::LocalRdmaRmaBuffer(std::shared_ptr<Buffer> buf, RdmaHandle rdmaHandle, u32 lkey, u32 rkey, MrHandle mrHandle)
-    : LocalRmaBuffer(buf, RmaType::RDMA, true), rdmaHandle(rdmaHandle), lkey(lkey), rkey(rkey), mrHandle(mrHandle)
-{
-    if (rdmaHandle == nullptr || buf == nullptr) {
-        string nullParam = rdmaHandle == nullptr ? "rdmaHandle" : "buf";
-        THROW<NullPtrException>("LocalRdmaRmaBuffer alias: %s is nullptr", nullParam.c_str());
-    }
-    const uintptr_t bufAddr = buf->GetAddr();
-    size_t bufSize = buf->GetSize();
-    if (bufAddr == 0 || bufSize <= 0) {
-        HCCL_ERROR("[LocalRdmaRmaBuffer] alias buffer addr[%p] and size[%llu Byte] should be greater than 0.",
-            reinterpret_cast<void *>(bufAddr), static_cast<unsigned long long>(bufSize));
-        THROW<InvalidParamsException>("[%s] alias failed, param error.", __func__);
-    }
-    if (mrHandle == nullptr) {
-        THROW<NullPtrException>("LocalRdmaRmaBuffer alias: mrHandle is nullptr");
-    }
-    HCCL_INFO("LocalRdmaRmaBuffer alias[rdmaHandle=%p, mrHandle=%p, lkey=%u, buf=%s]",
-            rdmaHandle, mrHandle, lkey, buf->Describe().c_str());
 }
 
 LocalRdmaRmaBuffer::~LocalRdmaRmaBuffer()
 {
-    if (mrHandle && !isAlias_) {
+    if (mrHandle) {
         s32 ret = RaDeregisterMr(rdmaHandle, mrHandle);
         if (ret != 0) {
             HCCL_ERROR("[HrtRaDeRegisterMr]errNo[0x%016llx] RaDeregisterMr failed, return[%d]",
@@ -89,7 +68,7 @@ string LocalRdmaRmaBuffer::Describe() const
 std::unique_ptr<Serializable> LocalRdmaRmaBuffer::GetExchangeDto()
 {
     std::unique_ptr<ExchangeRdmaBufferDto> dto = make_unique<ExchangeRdmaBufferDto>(
-        buf->GetAddr(), buf->GetSize(), this->rkey, buf->GetMemInfo().c_str());
+        buf->GetAddr(), buf->GetSize(), this->rkey, buf->GetMemTag().c_str());
     return std::unique_ptr<Serializable>(dto.release());
 }
 

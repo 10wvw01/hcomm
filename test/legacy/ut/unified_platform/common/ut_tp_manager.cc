@@ -61,7 +61,7 @@ void MockDeviceTpAttrAsyncSupport()
     u32 tpAttrVersion = 2U;
     MOCKER(RaGetInterfaceVersion)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), outBoundP(&tpAttrVersion, sizeof(tpAttrVersion)))
+        .with(any(), any(), outBoundP(&tpAttrVersion, sizeof(tpAttrVersion)))
         .will(returnValue(0));
     MOCKER(HrtRaSetTpAttrAsync).stubs().will(returnValue(HCCL_SUCCESS));
 }
@@ -69,10 +69,12 @@ void MockDeviceTpAttrAsyncSupport()
 RequestHandle StubRaUbGetTpInfoAsyncEight(const RdmaHandle, const RaUbGetTpInfoParam &, vector<char_t> &out,
     uint32_t &num)
 {
-    num = 1U;
+    num = 8U;
     out.resize(static_cast<size_t>(num) * sizeof(HccpTpInfo));
     auto *list = reinterpret_cast<HccpTpInfo *>(out.data());
-    list[0].tpHandle = 0x300ULL;
+    for (uint32_t i = 0; i < num; ++i) {
+        list[i].tpHandle = 0x300ULL + static_cast<uint64_t>(i);
+    }
     return static_cast<RequestHandle>(0x12345678ULL);
 }
 
@@ -159,7 +161,7 @@ protected:
     {
         MOCKER(HrtGetDevicePhyIdByIndex).defaults().will(returnValue(static_cast<DevId>(0)));
         void *rdmaHandle = (void*)0x200;
-        MOCKER(HrtRaUbCtxInit).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(rdmaHandle));
+        MOCKER(HrtRaUbCtxInit).stubs().with(any(), any()).will(returnValue(rdmaHandle));
         MOCKER(RaGetInterfaceVersion).defaults().will(returnValue(static_cast<s32>(-1)));
         TpManager::GetInstance(0).Init();
         std::cout << "A Test case in TpManagerTest SetUP" << std::endl;
@@ -230,7 +232,7 @@ TEST_F(TpManagerTest, tp_manager_get_infos_not_found)
     uint32_t errNum = 0;
     RequestHandle reqHandle = 0x12345678;
     MOCKER(RaUbGetTpInfoAsync).stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBound(errNum))
+        .with(any(), any(), any(), outBound(errNum))
         .will(returnValue(reqHandle));
     HcclResult result;
     int32_t devLogicId = 0;
@@ -252,7 +254,7 @@ TEST_F(TpManagerTest, tp_manager_redo_get_infos_not_found)
     uint32_t errNum = 0;
     RequestHandle reqHandle = 0x12345678;
     MOCKER(RaUbGetTpInfoAsync).stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBound(errNum))
+        .with(any(), any(), any(), outBound(errNum))
         .will(returnValue(reqHandle));
     HcclResult result;
     int32_t devLogicId = 0;
@@ -532,7 +534,7 @@ TEST_F(TpManagerTest, tp_manager_device_uboe_dscp_from_hccn_success)
     result = TpManager::GetInstance(devLogicId).GetTpInfo(param, tpInfo);
     EXPECT_EQ(result, HCCL_SUCCESS);
     EXPECT_TRUE(tpInfo.hasMappedJettyPriority);
-    EXPECT_EQ(tpInfo.tpHandle, 0x300ULL);
+    EXPECT_EQ(tpInfo.tpHandle, 0x305ULL);
 }
 
 TEST_F(TpManagerTest, tp_manager_device_ctp_with_qos_success)
@@ -638,7 +640,7 @@ TEST_F(TpManagerTest, tp_manager_release_tpinfo_handle_mismatch)
     TpInfo wrongTpInfo{};
     wrongTpInfo.tpHandle = tpInfo.tpHandle + 1U;
     result = TpManager::GetInstance(devLogicId).ReleaseTpInfo(param, wrongTpInfo);
-    EXPECT_EQ(result, HCCL_SUCCESS);
+    EXPECT_EQ(result, HCCL_E_PARA);
     result = TpManager::GetInstance(devLogicId).ReleaseTpInfo(param, tpInfo);
     EXPECT_EQ(result, HCCL_SUCCESS);
 }

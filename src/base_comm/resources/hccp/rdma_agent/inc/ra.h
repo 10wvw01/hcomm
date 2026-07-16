@@ -169,15 +169,6 @@ struct RaCqHandleExt {
     struct RaRdmaHandle *rdmaHandle;
 };
 
-struct RaTypicalCqHandle {
-    unsigned int cqn;
-    unsigned int phyId;
-    unsigned int rdevIndex;
-    struct RaRdmaHandle *rdmaHandle;
-    struct RaRdmaOps *rdmaOps;
-    struct rdma_lite_cq *liteCq;
-};
-
 struct RaQpHandle {
     unsigned int qpn;
     int qpMode;
@@ -204,7 +195,7 @@ struct RaQpHandle {
     struct rdma_lite_wc *liteWc;
     unsigned int memIdx;
     int sqSigAll;
-    struct TypicalQpAttr typicalQpAttr;
+    unsigned int udpSport;
     unsigned int psn;
     unsigned int gidIdx;
     unsigned int sqDepth; // only valid in RDMA Lite scenario

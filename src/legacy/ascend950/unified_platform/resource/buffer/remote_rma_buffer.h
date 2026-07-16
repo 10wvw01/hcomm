@@ -47,9 +47,9 @@ public:
         return memType;
     }
 
-    inline const std::string GetMemInfo() const
+    inline const std::string GetMemTag() const
     {
-        return memInfo;
+        return memTag;
     }
 
     u64 GetMemHandle() const
@@ -64,7 +64,7 @@ protected:
     u64         size{0};
     RmaType     rmaType;
     HcclMemType memType;
-    std::string memInfo;
+    std::string memTag;
     u64         memHandle{0};
 };
 
@@ -132,9 +132,6 @@ class RemoteUbRmaBuffer : public RemoteRmaBuffer {
 public:
     explicit RemoteUbRmaBuffer(RdmaHandle rdmaHandle);
 
-    RemoteUbRmaBuffer(uintptr_t addr, u64 size, u32 tokenId, u32 tokenValue, HcclMemType memType,
-        const std::string &memInfo);
-
     RemoteUbRmaBuffer(RdmaHandle rdmaHandle1, const Serializable &rmtDto);
 
     ~RemoteUbRmaBuffer() override;
@@ -160,19 +157,13 @@ public:
         return segVa;
     }
 
-    uint32_t GetNotifyId() const
-    {
-        return notifyId;
-    }
-
 private:
     RdmaHandle rdmaHandle{nullptr};
     u8         key[HRT_UB_MEM_KEY_MAX_LEN]{0};
-    u32        tokenId{0};
     u32        tokenValue{0};
+    u32        tokenId{0};
     u32        keySize{0};
     u64        segVa{0};
-    u32        notifyId{UINT32_MAX};
 };
 
 } // namespace Hccl

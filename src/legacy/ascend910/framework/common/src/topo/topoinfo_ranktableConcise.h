@@ -53,7 +53,7 @@ private:
         RankTable_t &clusterInfo, RankInfo_t &rankinfo);
     void DetectNicDepoly(RankTable_t &rankTable);
     HcclResult GetSingleNicInfo(const nlohmann::json &serverListObj, u32 objIndex,
-        RankInfo_t &rankinfo);
+        RankTable_t &clusterInfo, RankInfo_t &rankinfo);
     HcclResult CheckNicDeployConsistence(RankTable_t &clusterInfo, NICDeployment deploy) const;
 
     // 解析超节点信息

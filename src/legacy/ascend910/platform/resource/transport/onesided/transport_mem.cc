@@ -10,6 +10,7 @@
 
 #include "transport_mem.h"
 #include "log.h"
+#include "network_manager_pub.h"
 #include "transport_ipc_mem.h"
 #include "transport_roce_mem.h"
 #ifdef CCL_KERNEL
@@ -99,7 +100,7 @@ HcclResult TransportMem::SetDataSocket(const std::shared_ptr<HcclSocket> &socket
 HcclResult TransportMem::DoExchangeMemDesc(
     const RmaMemDescs &localMemDescs, RmaMemDescs &remoteMemDescs, u32 &actualNumOfRemote)
 {
-    HCCL_INFO("[HcclOneSidedConn][ExchangeMemDesc]localRank[%u] exchange memDesc begin, role[%u]", localRankId_, dataSocket_->GetLocalRole());
+    HCCL_DEBUG("[HcclOneSidedConn][ExchangeMemDesc]localRank[%u] exchange memDesc begin", localRankId_);
 
     if (dataSocket_->GetLocalRole() == HcclSocketRole::SOCKET_ROLE_CLIENT) {
         // 先收后发
@@ -110,7 +111,7 @@ HcclResult TransportMem::DoExchangeMemDesc(
         CHK_RET(SendLocalMemDesc(localMemDescs));
         CHK_RET(ReceiveRemoteMemDesc(remoteMemDescs, actualNumOfRemote));
     }
-    HCCL_INFO("[HcclOneSidedConn][ExchangeMemDesc]get actualNumOfRemotee[%u]", actualNumOfRemote);
+
     // 校验remoteDescs中的remoteRankId和conn对象中保存的localRankId是否一样
     for (u32 i = 0; i < actualNumOfRemote; i++) {
         CHK_PTR_NULL((remoteMemDescs.array) + i);

@@ -30,7 +30,6 @@
 namespace Hccl {
 
 constexpr u32 HOST_CONTROL_BASE_PORT = 60000;  // 控制面起始port
-constexpr u32 HOST_CONTROL_PORT_COUNT = 15;
 constexpr u32 HCCL_WHITELIST_ON = 1;
 constexpr u32 HOST_SOCKET_CONN_LIMIT = 8;  // HCCL_AISERVER_DEVICE_NUM (8)
 
@@ -110,7 +109,7 @@ shared_ptr<Socket> RankInfoDetect::ServerInit()
     if (hostPort_ == HCCL_INVALID_PORT) {
         auto portRange = EnvConfig::GetInstance().GetHostNicConfig().GetHostSocketPortRange();
         if (portRange.empty()) {
-            SocketPortRange defaultRange = {HOST_CONTROL_BASE_PORT, HOST_CONTROL_BASE_PORT + HOST_CONTROL_PORT_COUNT};
+            SocketPortRange defaultRange = {HOST_CONTROL_BASE_PORT, HOST_CONTROL_BASE_PORT + 15};
             portRange.push_back(defaultRange);
         }
         PreemptPortManager::GetInstance(devLogicId_).ListenPreempt(serverSocket, portRange, hostPort_);
@@ -172,6 +171,22 @@ void RankInfoDetect::SetupAgent(u32 rankSize, u32 rankId, const HcclRootHandleV2
     CHK_PRT_THROW(hostIp_.IsInvalid(), HCCL_ERROR("[RankInfoDetect::%s] get hostIp fail.", __func__),
         InternalException, "get hostIp fail");
 
+    // 获取hostPort（与SetupServer中获取监听端口的逻辑一致）
+    hostPort_ = GetHostListenPort();
+    if (hostPort_ == HCCL_INVALID_PORT) {
+        auto portRange = EnvConfig::GetInstance().GetHostNicConfig().GetHostSocketPortRange();
+        if (portRange.empty()) {
+            SocketPortRange defaultRange = {HOST_CONTROL_BASE_PORT, HOST_CONTROL_BASE_PORT + 15};
+            portRange.push_back(defaultRange);
+        }
+        SocketHandle hostSocketHandle = HostSocketHandleManager::GetInstance().Create(devPhyId_, hostIp_);
+        hostPortSocket_ = std::make_shared<Socket>(
+            hostSocketHandle, hostIp_, HCCL_INVALID_PORT, hostIp_,
+            "hostport_preempt", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
+        PreemptPortManager::GetInstance(devLogicId_).ListenPreempt(hostPortSocket_, portRange, hostPort_);
+        HCCL_INFO("[RankInfoDetect::%s] preempt hostPort[%u] success.", __func__, hostPort_);
+    }
+
     // 创建clientSocket
     std::shared_ptr<Socket> clientSocket = ClientInit(rootHandle);
 
@@ -179,7 +194,7 @@ void RankInfoDetect::SetupAgent(u32 rankSize, u32 rankId, const HcclRootHandleV2
     rankInfoDetectClient = std::make_shared<RankInfoDetectClient>(devPhyId_, rankSize, rankId, clientSocket);
 
     // 2. 调用RankInfoDetectClient.Setup, 获取rankTable
-    rankInfoDetectClient->Setup(rankTable_);
+    rankInfoDetectClient->Setup(rankTable_, hostPort_);
 
     HCCL_INFO("[RankInfoDetect::%s] setup agent end.", __func__);
 }
@@ -253,7 +268,7 @@ u32 RankInfoDetect::GetHostListenPort()
 
     // 无环境变量设置，返回HCCL_INVALID_PORT触发PreemptPortManager轮询查找端口[60000, 60015]
     listenPort = HCCL_INVALID_PORT;
-    HCCL_INFO("[RankInfoDetect::%s] No port configuration, using default port range[%u, %u]", __func__, HOST_CONTROL_BASE_PORT, HOST_CONTROL_BASE_PORT + HOST_CONTROL_PORT_COUNT);
+    HCCL_INFO("[RankInfoDetect::%s] No port configuration, using default port range[%u, %u]", __func__, HOST_CONTROL_BASE_PORT, HOST_CONTROL_BASE_PORT + 15);
     return listenPort;
 }
 
@@ -336,5 +351,10 @@ void RankInfoDetect::WaitComplete(u32 listenPort, u32 listenStatus) const
 
 RankInfoDetect::~RankInfoDetect()
 {
+    if (hostPortSocket_ != nullptr) {
+        PreemptPortManager::GetInstance(devLogicId_).Release(hostPortSocket_);
+        hostPortSocket_->StopListen();
+        HostSocketHandleManager::GetInstance().Destroy(devPhyId_, hostIp_);
+    }
 }
 }  // namespace Hccl

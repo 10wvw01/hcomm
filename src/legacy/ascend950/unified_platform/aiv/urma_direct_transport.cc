@@ -12,6 +12,8 @@
 #include "exchange_ub_buffer_dto.h"
 #include "exchange_ub_conn_dto.h"
 #include "local_ub_rma_buffer.h"
+#include "sal.h"
+#include "dlprof_func.h"
 #include "orion_adapter_hccp.h"
 
 namespace Hccl {
@@ -58,7 +60,7 @@ HcclAiRMAWQ UrmaDirectTransport::GetAiRMAWQ()
 {
     if (baseStatus != TransportStatus::READY) {
         MACRO_THROW(InternalException, StringFormat(
-            "[UrmaDirectTransport::%s]transport status is not ready, please check", __func__));
+            "[UrmaDirectTransport::%s]transport status is not ready, please check, __func__"));
     }
 
     HcclAiRMAWQ wq = {0};
@@ -98,7 +100,7 @@ HcclAiRMACQ UrmaDirectTransport::GetAiRMACQ()
 {
     if (baseStatus != TransportStatus::READY) {
         MACRO_THROW(InternalException, StringFormat(
-            "[UrmaDirectTransport::%s]transport status is not ready, please check", __func__));
+            "[UrmaDirectTransport::%s]transport status is not ready, please check, __func__"));
     }
     size_t connNum = commonLocRes.connVec.size();
     if (connNum != CONN_NUM) {
