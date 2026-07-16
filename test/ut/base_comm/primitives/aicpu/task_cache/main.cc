@@ -8,13 +8,13 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef RS_CCU_H
-#define RS_CCU_H
+#include <stdio.h>
 
-#include "ccu_u_api.h"
-#include "rs.h"
+#include "gtest/gtest.h"
 
-int RsCtxCcuCustomChannel(const struct channel_info_in *in, struct channel_info_out *out);
-int RsCtxCcuMissionKill(unsigned int dieId);
-int RsCtxCcuMissionDone(unsigned int dieId);
-#endif // RS_CCU_H
+GTEST_API_ int main(int argc, char **argv)
+{
+    printf("Running aicpu_task_cache_entry UT\n");
+    testing::InitGoogleTest(&argc, argv);
+    return RUN_ALL_TESTS();
+}
