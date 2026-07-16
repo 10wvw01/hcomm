@@ -24,12 +24,11 @@
 #ifdef __cplusplus
 extern "C" {
 #endif // __cplusplus
-struct CcuMemInfo;
 
 extern CcuResult CcuGetTlvHandle(uint32_t devLogicId, void **outTlvHandle);
 
 extern CcuResult CcuGetMemInfo(void *tlvHandle, uint32_t udieIdx,
-    uint64_t memTypeBitmap, struct CcuMemInfo *memInfoList, uint32_t count);
+    uint64_t memTypeBitmap, void *memInfoList, uint32_t count);
 //Alloc 相关接口
 extern CcuResult CcuVariableAlloc(CcuVariableHandle *varHandle);
 extern CcuResult CcuAddressAlloc(CcuAddressHandle *addrHandle);

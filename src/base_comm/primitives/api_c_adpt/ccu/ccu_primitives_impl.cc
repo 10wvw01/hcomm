@@ -86,7 +86,7 @@ CcuResult CcuGetTlvHandle(uint32_t devLogicId, void **outTlvHandle)
 }
 
 CcuResult CcuGetMemInfo(void *tlvHandle, uint32_t udieIdx,
-    uint64_t memTypeBitmap, struct CcuMemInfo *memInfoList, uint32_t count)
+    uint64_t memTypeBitmap, void *memInfoList, uint32_t count)
 {
     CCU_CHK_PTR_NULL(tlvHandle);
     CCU_CHK_PTR_NULL(memInfoList);
@@ -95,7 +95,8 @@ CcuResult CcuGetMemInfo(void *tlvHandle, uint32_t udieIdx,
         return CcuResult::CCU_E_PARA;
     }
 
-    HcclResult ret = Hccl::HrtGetCcuMemInfo(tlvHandle, udieIdx, memTypeBitmap, memInfoList, count);
+    HcclResult ret = Hccl::HrtGetCcuMemInfo(tlvHandle, udieIdx, memTypeBitmap,
+        static_cast<Hccl::CcuMemInfo *>(memInfoList), count);
     if (ret == HcclResult::HCCL_E_UNAVAIL) {
         HCCL_RUN_WARNING("[CcuGetMemInfo] HrtGetCcuMemInfo UNAVAIL, udieIdx[%u] ret[%d].",
             udieIdx, ret);
