@@ -219,7 +219,7 @@ HcclResult AicpuTaskCacheEntry::AddWqeArray(UbConnLite* ubConnLitePtr, UbTranspo
 
 HcclResult AicpuTaskCacheEntry::SubmitCacheEntry()
 {
-    FUNCTION_TRACE;
+    // FUNCTION_TRACE;
     // 校验streamIdToDbSqeTmpInfoMap_
     // 注意: SubmitCacheEntry时, 算子展开一定完成且task全部launch, 因此所有DbSqe的临时信息一定均已消耗
     if (UNLIKELY(streamIdToDbSqeTmpInfoMap_.size() != 0)) {
@@ -373,7 +373,7 @@ inline HcclResult AicpuTaskCacheEntry::ValidateLaunchOrder_()
 
 HcclResult AicpuTaskCacheEntry::RefreshAndLaunch(const uint64_t* baseAddrs, const uint64_t* memSizes, const uint32_t count)
 {
-    FUNCTION_TRACE;
+    // FUNCTION_TRACE;
     
     // 校验count
     CHK_PRT_RET(cachedBaseAddrs_.size() != count || cachedMemSizes_.size() != count,
@@ -768,6 +768,8 @@ inline HcclResult AicpuTaskCacheEntry::InRange(const uint64_t baseAddr, const ui
 inline HcclResult AicpuTaskCacheEntry::RefreshSqeTasks_(
     const SqeArrayInfo &sqeArrayInfo, const uint64_t *baseAddrs, const uint64_t *memSizes, const uint32_t count)
 {
+    // FUNCTION_TRACE;
+
     // sqe数组
     uint8_t *sqeArrayPtr = sqeArrayInfo.sqeArray; // 注意: sqeArrayPtr已在AddSqeArray校验, 无需再校验
     uint64_t sqeCount = sqeArrayInfo.sqeCount;
@@ -860,7 +862,7 @@ inline HcclResult AicpuTaskCacheEntry::RefreshOneSqe_(uint8_t *sqeArrayPtr, cons
 
 inline HcclResult AicpuTaskCacheEntry::LaunchSqeTasks_(const SqeArrayInfo &sqeArrayInfo)
 {
-    FUNCTION_TRACE;
+    // FUNCTION_TRACE;
 
     // 注意: rtsqPtr和sqeArray在AddSqeArray时已校验, 这里无需再校验
     RtsqA5 *rtsqA5Ptr = sqeArrayInfo.rtsqPtr;
@@ -933,7 +935,7 @@ inline HcclResult AicpuTaskCacheEntry::RefreshTaskAddr_(uint64_t& addr,
 inline HcclResult AicpuTaskCacheEntry::RefreshWqeTasks_(WqeTaskArrayInfo &wqeTaskArrayInfo, const uint64_t* baseAddrs,
     const uint64_t* memSizes, const uint32_t count)
 {
-    FUNCTION_TRACE;
+    // FUNCTION_TRACE;
 
     // 逐个刷新地址
     std::vector<WqeTask>& wqeTasks = wqeTaskArrayInfo.wqeTaskArray;
@@ -991,7 +993,8 @@ inline HcclResult AicpuTaskCacheEntry::RefreshWqeRead_(WqeTask& wqeTask, const A
     const AddrRefreshInfo& rmtAddrRefreshInfo, const uint64_t* baseAddrs, const uint64_t* memSizes,
     const uint32_t count, UbTransportLiteImpl* ubTransportLitePtr)
 {
-    // 如果需要刷新loc地址信息
+    // FUNCTION_TRACE;
+    
     if (locAddrRefreshInfo.needRefresh) {
         // 刷新loc addr
         CHK_RET(RefreshTaskAddr_(wqeTask.wqeWrite.u.sge.dataAddrLow, wqeTask.wqeWrite.u.sge.dataAddrHigh,
@@ -1079,6 +1082,8 @@ inline HcclResult AicpuTaskCacheEntry::RefreshWqeWriteWithNotify_(WqeTask& wqeTa
 inline HcclResult AicpuTaskCacheEntry::RefreshWqeLocTokenId_(uint32_t& tokenId, const AddrRefreshInfo& addrRefreshInfo,
     UbTransportLiteImpl* ubTransportLitePtr) const
 {
+    // FUNCTION_TRACE;
+
     CHK_PRT_RET(!addrRefreshInfo.needRefresh,
         HCCL_ERROR("[AicpuTaskCacheEntry][RefreshWqeLocTokenId_] addrRefreshInfo.needRefresh[%u] should be true",
             addrRefreshInfo.needRefresh),
@@ -1109,8 +1114,8 @@ inline HcclResult AicpuTaskCacheEntry::RefreshWqeLocTokenId_(uint32_t& tokenId, 
 inline HcclResult AicpuTaskCacheEntry::RefreshWqeRmtTokenIdAndValue_(uint32_t& tokenId, uint32_t& tokenValue,
     const AddrRefreshInfo& addrRefreshInfo, UbTransportLiteImpl* ubTransportLitePtr) const
 {
-    FUNCTION_TRACE;
-    
+    // FUNCTION_TRACE;
+
     CHK_PRT_RET(!addrRefreshInfo.needRefresh,
         HCCL_ERROR("[AicpuTaskCacheEntry][RefreshWqeRmtTokenIdAndValue_] addrRefreshInfo.needRefresh[%u] should be true",
             addrRefreshInfo.needRefresh),
@@ -1453,6 +1458,8 @@ inline HcclResult AicpuTaskCacheEntry::FillTaskParamSdma_(Hccl::TaskParam &taskP
 HcclResult AicpuTaskCacheEntry::ReportSqeArrayProfiling_(size_t arrayIdx, const uint64_t *baseAddrs,
     const uint64_t *memSizes, const uint32_t count, u64 beginTime)
 {
+    // FUNCTION_TRACE;
+    
     // 注意: arrayIdx已在SubmitCacheEntry_校验, 这里无需重复校验
     const SqeArrayInfo& sqeArrayInfo = sqeArrayInfos_[arrayIdx];;
 
