@@ -7,7 +7,13 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-#include "coll_comm_config_mgr.h"
+#include "coll_comm_config.h"
+
+constexpr uint32_t MULTIPLE = 4;               // 用于A5判断TC是否为4的倍数
+constexpr uint32_t TC_MAX = 255;               // TC的最大值（不区分芯片类型）
+constexpr uint32_t SL_MAX = 7u;                // sl范围的最大值，sl即serviceLevel（不区分芯片类型）
+constexpr uint32_t TC_DEFAULT = 0xFFFFFFFFu;   // TC的默认值（不区分芯片类型）
+constexpr uint32_t SL_DEFAULT = 0xFFFFFFFFu;   // SL的默认值（不区分芯片类型）
 
 static HcclResult GetHcclCommConfigVersion(const HcclCommConfig *config, uint32_t &version)
 {
@@ -24,8 +30,7 @@ static HcclResult GetHcclCommConfigVersion(const HcclCommConfig *config, uint32_
     return HCCL_SUCCESS;
 }
 
-namespace hccl {
-HcclResult ApplyHcclQos(const HcclCommConfig *hcclCommConfig, CommConfig &commConfig)
+static HcclResult ApplyHcclQos(const HcclCommConfig *hcclCommConfig, CommConfig &commConfig)
 {
     if (hcclCommConfig == nullptr) {
         return HCCL_SUCCESS;
@@ -48,6 +53,45 @@ HcclResult ApplyHcclQos(const HcclCommConfig *hcclCommConfig, CommConfig &commCo
         HCCL_E_PARA);
     CHK_RET(commConfig.SetConfigHcclQos(qos));
     HCCL_INFO("[ApplyHcclQos] hcclQos[%u]", qos);
+    return HCCL_SUCCESS;
+}
+
+static HcclResult ApplyTrafficClassAndServiceLevel(const HcclCommConfig *hcclCommConfig, CommConfig &commConfig)
+{
+    if (hcclCommConfig == nullptr) {
+        return HCCL_SUCCESS;
+    }
+
+    u32 tc = hcclCommConfig->hcclRdmaTrafficClass;
+    CHK_PRT_RET((tc != TC_DEFAULT) && (tc > TC_MAX || (tc % MULTIPLE != 0)),
+        HCCL_ERROR("[ApplyHcclCommConfig]errNo[0x%016llx] invalid hcclRdmaTrafficClass[%u], "
+            "must be 0xFFFFFFFF or in [0,255] and a multiple of 4",
+            HCCL_ERROR_CODE(HCCL_E_PARA), tc),
+        HCCL_E_PARA);
+    CHK_RET(commConfig.SetConfigTrafficClass(tc));
+
+    u32 sl = hcclCommConfig->hcclRdmaServiceLevel;
+    CHK_PRT_RET((sl != SL_DEFAULT) && (sl > SL_MAX),
+        HCCL_ERROR("[ApplyHcclCommConfig]errNo[0x%016llx] invalid hcclRdmaServiceLevel[%u], "
+            "must be 0xFFFFFFFF or in [0,7]",
+            HCCL_ERROR_CODE(HCCL_E_PARA), sl),
+        HCCL_E_PARA);
+    CHK_RET(commConfig.SetConfigServiceLevel(sl));
+    return HCCL_SUCCESS;
+}
+
+namespace hccl {
+HcclResult ApplyHcclCommConfig(const HcclCommConfig *hcclCommConfig, CommConfig &commConfig,
+    uint32_t &opExpansionMode)
+{
+    opExpansionMode = 0;
+    if (hcclCommConfig == nullptr) {
+        return HCCL_SUCCESS;
+    }
+
+    opExpansionMode = hcclCommConfig->hcclOpExpansionMode;
+    CHK_RET(ApplyTrafficClassAndServiceLevel(hcclCommConfig, commConfig));
+    CHK_RET(ApplyHcclQos(hcclCommConfig, commConfig));
     return HCCL_SUCCESS;
 }
 }  // namespace hccl

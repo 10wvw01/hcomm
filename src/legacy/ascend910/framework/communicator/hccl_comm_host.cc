@@ -23,6 +23,7 @@
 #include "launch_device.h"
 #include "sal_pub.h"
 #include "env_config/env_config.h"
+#include "coll_comm_config.h"
 
 namespace hccl
 {
@@ -308,13 +309,6 @@ namespace hccl
         return communicator_->GetHeterogMode(mode);
     }
 
-    inline uint32_t GetCollCommOpExpansionMode(CollComm *collComm)
-    {
-        auto *myRank = collComm->GetMyRank();
-        CHK_PTR_NULL(myRank);
-        return myRank->GetOpExpansionMode();
-    }
-
     HcclResult hcclComm::InitCollComm(void* commV2, void* rankGraph, uint32_t userRank,
         HcclMem cclBuffer, const std::string &commName, HcclCommConfig *config, CollCommInitMode initMode) {
         // 不校验config，为空时配置默认加速模式
@@ -351,7 +345,9 @@ namespace hccl
         EXCEPTION_CATCH(collComm_ = std::make_unique<CollComm>(commV2, userRank, commName, callbacks, initMode),
             return HCCL_E_PTR);
 
-        CHK_RET(collComm_->Init(rankGraph, binHandle_, cclBuffer, config));
+        uint32_t opExpansionMode = 0;
+        CHK_RET(ApplyHcclCommConfig(config, collComm_->GetCommConfig(), opExpansionMode));
+        CHK_RET(collComm_->Init(rankGraph, binHandle_, cclBuffer, opExpansionMode));
         if (initMode == CollCommInitMode::simpleMode) { /* hccl::CommunicatorV1支持CollComm简易流程 */
             return HCCL_SUCCESS;
         }
@@ -361,7 +357,6 @@ namespace hccl
         commAicpuParam_.userRankSize = collComm_->GetRankSize();
         commAicpuParam_.commConfig.taskExceptionEnable = Hccl::EnvConfig::GetInstance().GetLogConfig().GetDfsConfig().taskExceptionEnable;
         commAicpuParam_.commConfig.notifyWaitTimeout = Hccl::EnvConfig::GetInstance().GetRtsConfig().GetExecTimeOut();
-        const auto opExpansionMode = GetCollCommOpExpansionMode(collComm_.get());
         HCCL_RUN_INFO("[%s]success, commId[%s], deviceLogicId[%u], devicePhyId[%u], devType[%u], "
             "userRank[%u], userRankSize[%u], opExpansionMode[%u], taskExceptionEnable[%d], notifyWaitTimeout[%u].",
             __func__, collComm_->GetCommId().c_str(), commAicpuParam_.deviceLogicId, commAicpuParam_.devicePhyId,
