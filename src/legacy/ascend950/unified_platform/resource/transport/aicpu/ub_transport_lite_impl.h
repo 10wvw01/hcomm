@@ -176,11 +176,35 @@ private:
 
     std::function<void(u32 streamId, u32 taskId, const TaskParam &taskParam)> callback_{nullptr};
 
-    void ProfilingProcess(void *src, void *dst, u64 size, const StreamLite &stream, DmaOp dmaOp,
-                            u32 taskId, DbSqeProfInfo& dbSqeProfInfo);
+    void ProfilingProcess(void *src, void *dst, u64 size, const StreamLite &stream, DmaOp dmaOp, u32 taskId);
+
+    inline void BuildDbSqeProfInfoForProfilingProcess(void *src, void *dst, u64 size, DmaOp dmaOp,
+        DbSqeProfInfo& dbSqeProfInfo)
+    {
+        FillDbSqeProfInfo(dst, size, dmaOp, dbSqeProfInfo);
+
+        // 构造DbSqeProfInfo (注意: 其他字段已在FillDbSqeProfInfo设置)
+        dbSqeProfInfo.taskParamType = TaskParamType::TASK_UB;
+        dbSqeProfInfo.srcAddr = reinterpret_cast<uint64_t>(src);
+    }
 
     void ReduceProfilingProcess(void *src, void *dst, u64 size, const ReduceIn &reduceIn,
-                                      const StreamLite &stream, u32 taskId, DbSqeProfInfo& dbSqeProfInfo);
+                                      const StreamLite &stream, u32 taskId);
+
+    inline void BuildDbSqeProfInfoForReduceProfilingProcess(void *src, void *dst, u64 size, const ReduceIn &reduceIn,
+        DbSqeProfInfo& dbSqeProfInfo)
+    {
+        // 构造DbSqeProfInfo
+        dbSqeProfInfo.isValid = true;
+        dbSqeProfInfo.taskParamType = TaskParamType::TASK_UB_REDUCE_INLINE;
+        dbSqeProfInfo.srcAddr = reinterpret_cast<uint64_t>(src);
+        dbSqeProfInfo.dstAddr = reinterpret_cast<uint64_t>(dst);
+        dbSqeProfInfo.size = size;
+        dbSqeProfInfo.locEid = GetLocEid();
+        dbSqeProfInfo.rmtEid = GetRmtEid();
+        dbSqeProfInfo.reduceOp = ConvertReduceOpToHcclReduceOp(reduceIn.reduceOp);
+        dbSqeProfInfo.dataType = DataTypeToHcclDataType(reduceIn.dataType);
+    }
 
     void ParseLocNotifyVec(std::vector<char> &data);
 
@@ -200,9 +224,26 @@ private:
 
     bool IsReportTask();
 
-    void ExecProfiling(const std::vector<RmaBufferLite> &loc, const std::vector<Buffer> &rmt, 
-                const std::vector<BaseTransportLiteImpl::TransferOp> &transferOp, const StreamLite &stream, u32 taskId,
-                DbSqeProfInfo& dbSqeProfInfo);
+    void ExecProfiling(const RmaBufferLite &loc, const Buffer &rmt, const u64 totalSize,
+                const BaseTransportLiteImpl::TransferOp &transferOp, const StreamLite &stream, u32 taskId);
+    
+    inline void BuildDbSqeProfInfoForExecProfiling(const RmaBufferLite &loc, const Buffer &rmt, const u64 totalSize,
+                const BaseTransportLiteImpl::TransferOp &transferOp, DbSqeProfInfo& dbSqeProfInfo)
+    {
+        if (transferOp.reduceIn.reduceOp == ReduceOp::INVALID) {
+            DmaOp dmaOp = DmaOp::HCCL_DMA_WRITE;
+            if (transferOp.transType == TransferType::READ) {
+                dmaOp = DmaOp::HCCL_DMA_READ;
+            }
+            BuildDbSqeProfInfoForProfilingProcess(reinterpret_cast<void *>(GetRmaBufSlicelite(loc).GetAddr()),
+                            reinterpret_cast<void *>(GetRmtRmaBufSliceLite(rmt).GetAddr()),
+                            totalSize, dmaOp, dbSqeProfInfo);
+        } else {
+            BuildDbSqeProfInfoForReduceProfilingProcess(reinterpret_cast<void *>(GetRmaBufSlicelite(loc).GetAddr()),
+                            reinterpret_cast<void *>(GetRmtRmaBufSliceLite(rmt).GetAddr()),
+                            totalSize, transferOp.reduceIn, dbSqeProfInfo);
+        }
+    }
 
     inline void AddTaskCallback(const StreamLite &stream, u32 taskId, const TaskParam &taskParam)
     {
@@ -215,8 +256,7 @@ private:
         }
     }
 
-    inline void FillTaskParamDmaPub(TaskParam &taskParam, void *dst, u64 size, DmaOp dmaOp,
-                                    DbSqeProfInfo& dbSqeProfInfo) const
+    inline void FillTaskParamDmaPub(TaskParam &taskParam, void *dst, u64 size, DmaOp dmaOp) const
     {
         taskParam.taskPara.DMA.dst      = dst;
         taskParam.taskPara.DMA.size     = size;
@@ -226,7 +266,10 @@ private:
         taskParam.taskPara.DMA.dmaOp    = dmaOp;
         taskParam.taskPara.DMA.locEid = GetLocEid();
         taskParam.taskPara.DMA.rmtEid = GetRmtEid();
+    }
 
+    inline void FillDbSqeProfInfo(void *dst, u64 size, DmaOp dmaOp, DbSqeProfInfo& dbSqeProfInfo) const
+    {
         // 构造DbSqeProfInfo
         dbSqeProfInfo.isValid = true;
         dbSqeProfInfo.dstAddr = reinterpret_cast<uint64_t>(dst);
@@ -236,16 +279,88 @@ private:
         dbSqeProfInfo.dmaOp = dmaOp;
     }
 
-    void ExecProfilingAll(const std::vector<RmaBufferLite> &loc, const std::vector<Buffer> &rmt, 
-                const std::vector<BaseTransportLiteImpl::TransferOp> &transferOp, const StreamLite &stream, u32 taskId,
-                const std::vector<uint32_t> &notifyIdxs, DbSqeProfInfo& dbSqeProfInfo);
+    void ExecProfilingAll(const RmaBufferLite &loc, const Buffer &rmt, const u64 totalSize,
+                const BaseTransportLiteImpl::TransferOp &transferOp, const StreamLite &stream, u32 taskId,
+                const uint32_t notifyId);
+
+    inline void BuildDbSqeProfInfoForExecProfilingAll(const RmaBufferLite &loc, const Buffer &rmt, const u64 totalSize,
+                const BaseTransportLiteImpl::TransferOp &transferOp, const uint32_t notifyId, DbSqeProfInfo& dbSqeProfInfo)
+    {
+        if (transferOp.transType == TransferType::READ) {
+            BuildDbSqeProfInfoForProfilingProcess(reinterpret_cast<void *>(GetRmaBufSlicelite(loc).GetAddr()),
+                            reinterpret_cast<void *>(GetRmtRmaBufSliceLite(rmt).GetAddr()),
+                            totalSize, DmaOp::HCCL_DMA_READ, dbSqeProfInfo);
+        } else if (transferOp.transType == TransferType::WRITE) {
+            BuildDbSqeProfInfoForProfilingProcess(reinterpret_cast<void *>(GetRmaBufSlicelite(loc).GetAddr()),
+                            reinterpret_cast<void *>(GetRmtRmaBufSliceLite(rmt).GetAddr()),
+                            totalSize, DmaOp::HCCL_DMA_WRITE, dbSqeProfInfo);
+        } else if (transferOp.transType == TransferType::READ_REDUCE) {
+            BuildDbSqeProfInfoForReduceProfilingProcess(reinterpret_cast<void *>(GetRmaBufSlicelite(loc).GetAddr()),
+                            reinterpret_cast<void *>(GetRmtRmaBufSliceLite(rmt).GetAddr()),
+                            totalSize, transferOp.reduceIn, dbSqeProfInfo);
+        } else if (transferOp.transType == TransferType::WRITE_REDUCE) {
+            BuildDbSqeProfInfoForReduceProfilingProcess(reinterpret_cast<void *>(GetRmaBufSlicelite(loc).GetAddr()),
+                            reinterpret_cast<void *>(GetRmtRmaBufSliceLite(rmt).GetAddr()),
+                            totalSize, transferOp.reduceIn, dbSqeProfInfo);
+        } else if (transferOp.transType == TransferType::WRITE_WITH_NOTIFY) {
+            BuildDbSqeProfInfoForWriteWithNotify(reinterpret_cast<void *>(GetRmaBufSlicelite(loc).GetAddr()),
+                            reinterpret_cast<void *>(GetRmtRmaBufSliceLite(rmt).GetAddr()),
+                            totalSize, GetRmtNotifySliceLite(notifyId).GetAddr(), dbSqeProfInfo);
+        } else if (transferOp.transType == TransferType::WRITE_REDUCE_WITH_NOTIFY) {
+            BuildDbSqeProfInfoForWriteReduceWithNotify(reinterpret_cast<void *>(GetRmaBufSlicelite(loc).GetAddr()),
+                            reinterpret_cast<void *>(GetRmtRmaBufSliceLite(rmt).GetAddr()),
+                            totalSize, transferOp.reduceIn, GetRmtNotifySliceLite(notifyId).GetAddr(), dbSqeProfInfo);
+        } else if (transferOp.transType == TransferType::NOTIFY_RECORD) {
+            BuildDbSqeProfInfoForNotifyRecord(reinterpret_cast<void *>(GetRmtNotifySliceLite(notifyId).GetAddr()),
+                            GetRmtNotifySliceLite(notifyId).GetSize(), GetRmtNotifySliceLite(notifyId).GetAddr(), dbSqeProfInfo);
+        }
+    }
+
     void WriteWithNotifyProfilingProcess(void *src, void *dst, u64 size, const StreamLite &stream,
-                                        u32 taskId, u64 notifyId, DbSqeProfInfo& dbSqeProfInfo);
+                                        u32 taskId, u64 notifyId);
+
+    inline void BuildDbSqeProfInfoForWriteWithNotify(void *src, void *dst, u64 size,
+        u64 notifyId, DbSqeProfInfo& dbSqeProfInfo)
+    {
+        FillDbSqeProfInfo(dst, size, DmaOp::HCCL_DMA_WRITE, dbSqeProfInfo);
+
+        // 构造DbSqeProfInfo (注意: 其他字段已在FillDbSqeProfInfo设置)
+        dbSqeProfInfo.taskParamType = TaskParamType::TASK_WRITE_WITH_NOTIFY;
+        dbSqeProfInfo.srcAddr = reinterpret_cast<uint64_t>(src);
+        dbSqeProfInfo.notifyId = notifyId;
+    }
+
     void WriteReduceWithNotifyProfilingProcess(void *src, void *dst, u64 size,
                                             const ReduceIn &reduceIn, const StreamLite &stream, u32 taskId,
-                                            u64 notifyId, DbSqeProfInfo& dbSqeProfInfo);
+                                            u64 notifyId);
+
+    inline void BuildDbSqeProfInfoForWriteReduceWithNotify(void *src, void *dst, u64 size, const ReduceIn &reduceIn,
+        u64 notifyId, DbSqeProfInfo& dbSqeProfInfo)
+    {
+        // 构造DbSqeProfInfo
+        dbSqeProfInfo.isValid = true;
+        dbSqeProfInfo.taskParamType = TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY;
+        dbSqeProfInfo.srcAddr = reinterpret_cast<uint64_t>(src);
+        dbSqeProfInfo.dstAddr = reinterpret_cast<uint64_t>(dst);
+        dbSqeProfInfo.size = size;
+        dbSqeProfInfo.locEid = GetLocEid();
+        dbSqeProfInfo.rmtEid = GetRmtEid();
+        dbSqeProfInfo.reduceOp = ConvertReduceOpToHcclReduceOp(reduceIn.reduceOp);
+        dbSqeProfInfo.dataType = DataTypeToHcclDataType(reduceIn.dataType);
+        dbSqeProfInfo.notifyId = notifyId;
+    }
+
     void NotifyRecordProfilingProcess(void *dst, u64 size,
-                                    const StreamLite &stream, u32 taskId, u64 notifyId, DbSqeProfInfo& dbSqeProfInfo);
+                                    const StreamLite &stream, u32 taskId, u64 notifyId);
+                                
+    inline void BuildDbSqeProfInfoForNotifyRecord(void *dst, u64 size, u64 notifyId, DbSqeProfInfo& dbSqeProfInfo)
+    {
+        FillDbSqeProfInfo(dst, size, DmaOp::HCCL_DMA_WRITE, dbSqeProfInfo);
+
+        // 构造DbSqeProfInfo (注意: 其他字段已在FillDbSqeProfInfo设置)
+        dbSqeProfInfo.taskParamType = TaskParamType::TASK_UB_REDUCE_INLINE;
+        dbSqeProfInfo.notifyId = notifyId;
+    }
     
     // 用于aicpu task cache
     std::function<bool()> needCacheTaskCallback_{nullptr};

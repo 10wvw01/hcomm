@@ -19,7 +19,6 @@
 #include "rma_buffer_lite.h"
 #include "buffer.h"
 #include "rmt_rma_buf_slice_lite.h"
-#include "sqe.h"
 #include "sqe_v82.h"
 
 using Hccl::Rt91095StarsSqeType;
@@ -32,7 +31,6 @@ using Hccl::UdmaSqeCommon;
 using Hccl::UdmaSqeWriteWithNotify;
 using Hccl::UdmaSqeWrite;
 using Hccl::UdmaSqeRead;
-using Hccl::AC_SQE_SIZE;
 
 namespace hcomm {
 
@@ -168,7 +166,7 @@ HcclResult AicpuTaskCacheEntry::AddSqeArray(RtsqA5* rtsqPtr, AicpuTsThread* aicp
     sqeArrayInfo.aicpuTsThreadPtr = aicpuTsThreadPtr;
     sqeArrayInfo.sqeCount = sqeCount;
     sqeArrayInfos_.emplace_back(sqeArrayInfo);
-    entryBytes_ += sqeBytes + sizeof(SqeArrayInfo);
+    entryBytes_ += sqeArrayInfo.GetSize();
 
     // 更新下发顺序
     launchOrder_.emplace_back(TaskArrayType::kTaskArrayTypeSqe);
@@ -217,7 +215,7 @@ HcclResult AicpuTaskCacheEntry::AddWqeArray(UbConnLite* ubConnLitePtr, UbTranspo
     wqeTaskArrayInfo.ubTransportLiteImplPtr = ubTransportLiteImplPtr;
     wqeTaskArrayInfo.dbSqeLocation.dbSqeIdx = dbSqeIdx;
     wqeTaskArrayInfos_.emplace_back(wqeTaskArrayInfo);
-    entryBytes_ += wqeCount * sizeof(WqeTask) + sizeof(WqeTaskArrayInfo);
+    entryBytes_ += wqeTaskArrayInfo.GetSize();
 
     // 更新下发顺序
     launchOrder_.emplace_back(TaskArrayType::kTaskArrayTypeWqe);
