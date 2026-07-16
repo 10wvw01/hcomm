@@ -108,6 +108,10 @@ HcclResult CollComm::InitFullMode(void* rankGraph, aclrtBinHandle binHandle, Hcc
 
     EXCEPTION_HANDLE_BEGIN
 
+    Hccl::HcclCommunicator* comV2 = static_cast<Hccl::HcclCommunicator*>(comm_);
+    CHK_PTR_NULL(comV2);
+    comV2->GetCclBufferSharedPtr(cclBuffer_);
+
     CHK_RET(DlHalFunction::GetInstance().DlHalFunctionInit());
     rankgraph_ = new (std::nothrow) RankGraphV2(rankGraph);
     uint32_t rankNum = 0;
