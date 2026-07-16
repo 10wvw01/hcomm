@@ -396,6 +396,18 @@ HcclResult AicpuTaskCacheEntry::RefreshAndLaunch(const uint64_t* baseAddrs, cons
         }
     }
 
+    // 算子开始时统一校验, 避免重复校验
+    bool needTaskParam = false;
+    const bool enableTaskException = hcomm::GetTaskExceptionEnable();
+    const bool l1State = Hccl::ProfilingHandlerLite::GetInstance().GetProfL1State();
+    if (!(l1State || enableTaskException)) { // 只有l1 profiling或者task exception才需要task粒度的信息
+        needTaskParam = false;
+    } else {
+        needTaskParam = true;
+    }
+    HCCL_INFO("[AicpuTaskCacheEntry][RefreshAndLaunch] l1State[%d] enableTaskException[%d] -> needTaskParam[%d]",
+        l1State, enableTaskException, needTaskParam);
+
     // 按照缓存时的下发顺序, 依次刷新并下发task
     size_t sqeArrayIdx = 0;
     size_t wqeArrayIdx = 0;
@@ -413,7 +425,9 @@ HcclResult AicpuTaskCacheEntry::RefreshAndLaunch(const uint64_t* baseAddrs, cons
             CHK_RET(LaunchSqeTasks_(sqeArrayInfo));
 
             // 对刷新后的SQE构造profiling TaskParam并上报
-            CHK_RET(ReportSqeArrayProfiling_(sqeArrayIdx, baseAddrs, memSizes, count, beginTime));
+            if (needTaskParam) {
+                CHK_RET(ReportSqeArrayProfiling_(sqeArrayIdx, baseAddrs, memSizes, count, beginTime));
+            }
             
             ++sqeArrayIdx;
         } else if (taskType == TaskArrayType::kTaskArrayTypeWqe) {
@@ -887,30 +901,13 @@ HcclResult AicpuTaskCacheEntry::ReportSqeProfiling_(uint8_t *sqePtr, size_t arra
 HcclResult AicpuTaskCacheEntry::ReportSqeArrayProfiling_(size_t arrayIdx, const uint64_t *baseAddrs,
     const uint64_t *memSizes, const uint32_t count, u64 beginTime)
 {
-    const bool enableTaskException = hcomm::GetTaskExceptionEnable();
-    const bool l0State = Hccl::ProfilingHandlerLite::GetInstance().GetProfL0State();
-    const bool l1State = Hccl::ProfilingHandlerLite::GetInstance().GetProfL1State();
-    if (!(l0State || l1State || enableTaskException)) {
-        HCCL_INFO("[AicpuTaskCacheEntry][ReportSqeArrayProfiling_] l0State[%d] l1State[%d] "
-            "enableTaskException[%d], skip profiling of %lluth SQE array",
-            l0State, l1State, enableTaskException, arrayIdx);
-        return HCCL_SUCCESS;
-    }
-
     // 注意: arrayIdx已在SubmitCacheEntry_校验, 这里无需重复校验
     const SqeArrayInfo& sqeArrayInfo = sqeArrayInfos_[arrayIdx];;
-
-    HCCL_INFO("[AicpuTaskCacheEntry][ReportSqeArrayProfiling_] l0State[%d] l1State[%d] "
-        "enableTaskException[%d], report profiling of %lluth SQE array with %llu SQEs",
-        l0State, l1State, enableTaskException, arrayIdx, sqeArrayInfo.sqeCount);
 
     // sqe数组
     uint8_t *sqePtr = sqeArrayInfo.sqeArray; // 注意: sqePtr已在AddSqeArray校验, 无需再校验
     uint64_t sqeCount = sqeArrayInfo.sqeCount;
     for (size_t sqeIdx = 0; sqeIdx < sqeCount; ++sqeIdx) {
-        HCCL_INFO("[AicpuTaskCacheEntry][ReportSqeArrayProfiling_] report %lluth SQE profiling in %lluth SQE array",
-            sqeIdx, arrayIdx);
-
         CHK_PRT(ReportSqeProfiling_(sqePtr, arrayIdx, sqeIdx, baseAddrs, memSizes, count, beginTime));
 
         // 切换到下一个SQE

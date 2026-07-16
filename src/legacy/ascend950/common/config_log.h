@@ -21,7 +21,6 @@ constexpr u64 HCCL_TASK = 0x1ULL << 1;
 constexpr u64 HCCL_RES = 0x1ULL << 2;
 
 u64 GetDebugConfig();
-void InitDebugConfigByValue(u64 config);
 
 #define HCCL_CONFIG_DEBUG(config, format,...) do {                                             \
     if (UNLIKELY(Hccl::GetDebugConfig() & config)) {                                   \

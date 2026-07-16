@@ -184,8 +184,6 @@ extern std::string CastCannVersion(const std::string &cannEnv);
 
 extern DfsConfig CastDfsConfig(const std::string &dfsConfigEnv);
 
-extern u64 CastDebugConfig(const std::string &debugConfigEnv);
-
 extern u32 CastBin2UInt(const std::string &s);
 
 extern void CheckSocketIfName(const SocketIfName &config);

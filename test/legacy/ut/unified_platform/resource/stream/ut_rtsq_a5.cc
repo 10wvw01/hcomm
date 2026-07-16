@@ -14,7 +14,6 @@
 #define protected public
 #include "rtsq_a5.h"
 #include "binary_stream.h"
-#include "config_log.h"
 #include "sqe.h"
 #include "ascend_hal.h"
 #include "drv_api_exception.h"
@@ -54,7 +53,6 @@ protected:
 
     virtual void TearDown()
     {
-        InitDebugConfigByValue(0ULL);
         GlobalMockObject::verify();
         std::cout << "A Test case in RtsqA5 TearDown" << std::endl;
     }
@@ -150,19 +148,6 @@ TEST_F(RtsqA5Test, launch_task_with_loop_back)
     rtsq.LaunchTask();
 
     EXPECT_EQ(rtsq.sqTail_, newTail);
-}
-
-TEST_F(RtsqA5Test, launch_task_should_dump_generated_sqes_when_task_debug_enabled)
-{
-    InitDebugConfigByValue(HCCL_TASK);
-    RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
-    MOCKER_CPP(&RtsqA5::QuerySqHead).stubs().will(returnValue(AC_SQE_MAX_CNT - 1));
-
-    rtsq.NotifyWait(0);
-    rtsq.SdmaCopy(0x100, 0x200, 0x300, 0x400);
-    rtsq.UbDbSend(UbJettyLiteId(18, 18, 18), 0);
-
-    EXPECT_NO_THROW(rtsq.LaunchTask());
 }
 
 TEST_F(RtsqA5Test, notify_wait)
