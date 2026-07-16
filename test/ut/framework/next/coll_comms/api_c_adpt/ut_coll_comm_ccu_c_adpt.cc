@@ -62,7 +62,7 @@ protected:
     {
         auto &mgr = CcuInstanceMgr::GetInstance(0);
         mgr.initializedFlag_ = true;
-        mgr.insMap_.emplace(insHandle, std::make_unique<CcuInstance>(CcuInstanceType::CCU_SCHED));
+        mgr.insMap_.emplace(insHandle, std::make_unique<CcuInstance>());
     }
 
     static constexpr CcuInsHandle validInsHandle_ = 100;
