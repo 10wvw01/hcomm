@@ -126,7 +126,8 @@ private:
         {CcuRepType::LOAD, 7},
         {CcuRepType::LOAD_VAR, 7},
         {CcuRepType::LOAD_ARG, 1},
-        {CcuRepType::STORE, 7}
+        {CcuRepType::STORE, 7},
+        {CcuRepType::STORE_VAR, 7}
     };
 };
 

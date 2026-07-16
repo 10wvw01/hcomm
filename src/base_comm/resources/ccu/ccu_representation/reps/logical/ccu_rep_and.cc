@@ -17,14 +17,14 @@ CcuRepAnd::CcuRepAnd(const Variable &varC, const Variable &varA, const Variable 
     : subType(AndSubType::VAR_AND_VAR_TO_VAR), varA(varA), varB(varB), varC(varC), insGenPtr(insGenPtr)
 {
     type       = CcuRepType::AND;
-    instrCount = 1;
+    instrCount = insGenPtr->GetInstrCount(type);
 }
 
 CcuRepAnd::CcuRepAnd(const Variable &varC, const Variable &varB, CcuInsGeneraterBase* insGenPtr)
     : subType(AndSubType::SELF_AND_VAR_VARIABLE), varB(varB), varC(varC), insGenPtr(insGenPtr)
 {
     type       = CcuRepType::AND;
-    instrCount = 1;
+    instrCount = insGenPtr->GetInstrCount(type);
 }
 
 bool CcuRepAnd::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, const TransDep &dep)

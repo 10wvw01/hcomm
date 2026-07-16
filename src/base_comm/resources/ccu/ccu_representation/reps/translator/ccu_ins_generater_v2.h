@@ -137,7 +137,14 @@ private:
         {CcuRepType::WRITE_WITH_ARRIVE_NOTIFY, 1},
         {CcuRepType::CLEAR_ALL_ARRIVE_NOTIFY, 1},
         {CcuRepType::RECORD_EXPECT_COUNT, 1},
-        {CcuRepType::WAIT_ALL_PEERS_ARRIVE_NOTIFY, 1}
+        {CcuRepType::WAIT_ALL_PEERS_ARRIVE_NOTIFY, 1},
+
+        {CcuRepType::AND, 1},
+        {CcuRepType::NOT, 1},
+        {CcuRepType::OR, 1},
+        {CcuRepType::XOR, 1},
+        {CcuRepType::SHL, 1},
+        {CcuRepType::SHR, 1}
     };
 };
 }

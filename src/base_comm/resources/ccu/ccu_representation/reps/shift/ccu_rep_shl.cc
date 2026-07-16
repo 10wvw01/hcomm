@@ -19,14 +19,14 @@ CcuRepShL::CcuRepShL(const Variable &varD, const Variable &varN, const Variable 
       varD(varD), insGenPtr(insGenPtr)
 {
     type       = CcuRepType::SHL;
-    instrCount = 1;
+    instrCount = insGenPtr->GetInstrCount(type);
 }
 
 CcuRepShL::CcuRepShL(const Variable &varD, const Variable &varM, CcuInsGeneraterBase* insGenPtr)
     : subType(ShiftSubType::VAR_SHIFT_ASSIGN_VAR), shiftType(ShiftType::LOGICAL_SHIFT), varM(varM), varD(varD), insGenPtr(insGenPtr)
 {
     type       = CcuRepType::SHL;
-    instrCount = 1;
+    instrCount = insGenPtr->GetInstrCount(type);
 }
 
 CcuRepShL::CcuRepShL( const Address &addrD, const Variable &varN, const Variable &varM, CcuInsGeneraterBase *insGenPtr)
@@ -34,14 +34,14 @@ CcuRepShL::CcuRepShL( const Address &addrD, const Variable &varN, const Variable
       addrD(addrD), insGenPtr(insGenPtr)
 {
     type       = CcuRepType::SHL;
-    instrCount = 1;
+    instrCount = insGenPtr->GetInstrCount(type);
 }
 
 CcuRepShL::CcuRepShL(const Address &addrD, const Variable &varM, CcuInsGeneraterBase *insGenPtr)
     : subType(ShiftSubType::ADDR_SHIFT_ASSIGN_VAR), shiftType(ShiftType::LOGICAL_SHIFT), varM(varM), addrD(addrD), insGenPtr(insGenPtr)
 {
     type       = CcuRepType::SHL;
-    instrCount = 1;
+    instrCount = insGenPtr->GetInstrCount(type);
 }
 
 bool CcuRepShL::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, const TransDep &dep)

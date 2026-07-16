@@ -18,14 +18,14 @@ CcuRepOr::CcuRepOr(const Variable &varC, const Variable &varA, const Variable &v
     : subType(OrSubType::VAR_OR_VAR_TO_VAR), varA(varA), varB(varB), varC(varC), insGenPtr(insGenPtr)
 {
     type       = CcuRepType::OR;
-    instrCount = 1;
+    instrCount = insGenPtr->GetInstrCount(type);
 }
 
 CcuRepOr::CcuRepOr(const Variable &varC, const Variable &varB, CcuInsGeneraterBase* insGenPtr)
     : subType(OrSubType::SELF_OR_VAR_VARIABLE), varB(varB), varC(varC), insGenPtr(insGenPtr)
 {
     type       = CcuRepType::OR;
-    instrCount = 1;
+    instrCount = insGenPtr->GetInstrCount(type);
 }
 
 bool CcuRepOr::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, const TransDep &dep)

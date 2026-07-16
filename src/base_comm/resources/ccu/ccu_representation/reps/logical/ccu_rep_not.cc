@@ -18,7 +18,7 @@ CcuRepNot::CcuRepNot(const Variable &varC, const Variable &varB, CcuInsGenerater
     : subType(NotSubType::VAR_EQUALS_NOT_VAR), varB(varB), varC(varC), insGenPtr(insGenPtr)
 {
     type       = CcuRepType::NOT;
-    instrCount = 1;
+    instrCount = insGenPtr->GetInstrCount(type);
 }
 
 bool CcuRepNot::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, const TransDep &dep)
