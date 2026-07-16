@@ -30,6 +30,7 @@
 #include "rank_info_detect.h"
 #include "env_config.h"
 #include "stream_utils.h"
+#include "opretry_params.h"
 
 
 #include "hostdpu/dpu_kernel_entrance.h"
@@ -528,6 +529,17 @@ HcclResult HcclGetRootInfoV2(HcclRootInfo *rootInfo)
     CHK_PRT_RET(sRet != EOK, HCCL_ERROR("[%s] memcpy root info fail. errorno[%d] params:destMaxSize[%u],"
         " count[%u]", __func__, sRet, HCCL_ROOT_INFO_BYTES, rootHandleLen), HCCL_E_MEMORY);
 
+    // 保存server socket信息用于A5重执行
+    // TODOAR4: 判断是否使能重执行
+    bool retryEnable = false;
+    if (retryEnable) {
+        // TODOAR1: 假设不同通信域的rootHandle.identifier不同
+        HCCL_INFO("[HcclGetRootInfoV2] insert rankInfoDetectServer, identifier[%s]", rootHandle.identifier.c_str());
+        HcclOpInfoCtx& opBaseInfo = GetHcclOpInfoCtx();
+        EXCEPTION_CATCH(opBaseInfo.hcclCommRankInfoDetectServer.insert({rootHandle.identifier, rankInfoDetectServer}),
+            return HCCL_E_MEMORY);
+    }
+
     /* 首节点诊断信息记录 */
     s32 deviceLogicId = HcclGetThreadDeviceId();
     s32 devPhyId = HrtGetDevicePhyIdByIndex(deviceLogicId);
@@ -536,6 +548,35 @@ HcclResult HcclGetRootInfoV2(HcclRootInfo *rootInfo)
                   DURATION_US(TIME_NOW() - startut), rootHandle.ip, rootHandle.listenPort,
                   rootHandle.netMode.Describe().c_str(), rootHandle.identifier, deviceLogicId, devPhyId);
     return HCCL_SUCCESS;
+}
+
+HcclResult HcclGetCommConnectionsV2(const std::string &identifier, hcomm::CollCommConnections &commConnections)
+{
+    HcclOpInfoCtx& opBaseInfo = GetHcclOpInfoCtx();
+    auto iterServer = opBaseInfo.hcclCommRankInfoDetectServer.find(identifier);
+    if (iterServer == opBaseInfo.hcclCommRankInfoDetectServer.end()) {
+        commConnections.isRoot = false;
+    } else {
+        commConnections.isRoot = true;
+        CHK_RET(iterServer->second->GetServerConnections(commConnections.serverConnections));
+    }
+
+    auto iterAgent = opBaseInfo.hcclCommRankInfoDetectAgent.find(identifier);
+    if (iterAgent == opBaseInfo.hcclCommRankInfoDetectAgent.end()) {
+        HCCL_ERROR("hccl get agent connections failed, identifier=%s", identifier.c_str());
+        return HCCL_E_PARA;
+    } else {
+        CHK_RET(iterAgent->second->GetAgentConnection(commConnections.agentConnection));
+    }
+    return HCCL_SUCCESS;
+}
+
+void HcclCloseCommConnections(const std::string &identifier)
+{
+    HcclOpInfoCtx& opBaseInfo = GetHcclOpInfoCtx();
+    EXCEPTION_CATCH(opBaseInfo.hcclCommRankInfoDetectServer.erase(identifier), return);
+    EXCEPTION_CATCH(opBaseInfo.hcclCommRankInfoDetectAgent.erase(identifier), return);
+    return;
 }
 
 HcclResult GetDeviceCommV2(uint32_t ndev, const HcclRootInfo &rootHandle, const s32 rank, const s32 logicDeviceId,
@@ -1687,6 +1728,19 @@ HcclResult CommInitRootInfo(u32 nRanks, u32 rank, const HcclRootHandleV2 &rootHa
     
     // 打印ranktable
     rankTable.Dump();
+
+    // TODOAR4: 判断重执行是否使能
+    bool retryEnable = false;
+    if (retryEnable) {
+        // TODOAR1: 假设不同通信域的rootHandle.identifier不同
+        HCCL_INFO("[HcclGetRootInfoV2] insert rankInfoDetectAgent, identifier[%s]", rootHandle.identifier.c_str());
+        EXCEPTION_CATCH(opBaseHcom.hcclCommRankInfoDetectAgent.insert({rootHandle.identifier, rankInfoDetectAgent}),
+            return HCCL_E_MEMORY);
+        // TODOAR1: params.commConnections (=== END HERE ===)
+        ret = HcclGetCommConnectionsV2(rootHandle.identifier, params.commConnections);
+        CHK_PRT_BREAK(ret != HCCL_SUCCESS, HCCL_ERROR("[Init][RootInfo]HcclGetCommConnections failed."),
+            errorFlag = true);
+    }
     
     // 创建通信域
     bool devUsed = false;
@@ -1816,6 +1870,19 @@ HcclResult HcclCommInitRootInfoConfigV2(uint32_t nRanks, const HcclRootInfo *roo
     
     // 打印ranktable
     rankTable.Dump();
+
+    // TODOAR4: 判断重执行是否使能
+    bool retryEnable = false;
+    if (retryEnable) {
+        // TODOAR1: 假设不同通信域的rootHandle.identifier不同
+        HCCL_INFO("[HcclCommInitRootInfoConfigV2] insert rankInfoDetectAgent, identifier[%s]", rootHandle.identifier.c_str());
+        EXCEPTION_CATCH(opBaseHcom.hcclCommRankInfoDetectAgent.insert({rootHandle.identifier, rankInfoDetectAgent}),
+            return HCCL_E_MEMORY);
+        // TODOAR1: params.commConnections (=== END HERE ===)
+        ret = HcclGetCommConnectionsV2(rootHandle.identifier, params.commConnections);
+        CHK_PRT_BREAK(ret != HCCL_SUCCESS, HCCL_ERROR("[Init][RootInfo]HcclGetCommConnections failed."),
+            errorFlag = true);
+    }
 
     // 创建通信域
     ret = CreateCommConfigRootInfo(rank, config, identifier, rankTable, comm);

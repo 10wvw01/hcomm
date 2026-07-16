@@ -35,6 +35,8 @@ public:
 
     void Setup();
 
+    HcclResult GetConnections(std::map<u32, std::shared_ptr<Socket>> &connectSockets);
+
 private:
     u32                                                      devPhyId_{0};
     shared_ptr<Socket>                                       serverSocket_{nullptr};
@@ -46,7 +48,7 @@ private:
     std::string                                              identifier_{};
     vector<RaSocketWhitelist>                                wlistInfo_{};
 
-    void GetConnections();
+    void BuildConnections();
     void GetRankTable();
     void BroadcastRankTable();
     void Disconnect();

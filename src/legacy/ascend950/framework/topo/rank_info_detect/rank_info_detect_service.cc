@@ -31,7 +31,7 @@ const u32 MAX_AGENT_BUF_SIZE = 256;
 void RankInfoDetectService::Setup()
 {
     // 1. 连接所有rank
-    GetConnections();
+    BuildConnections();
     
     // 2. 接收所有rank发来的localRankTable并整合为全局RankTable
     GetRankTable();
@@ -40,7 +40,21 @@ void RankInfoDetectService::Setup()
     BroadcastRankTable();
 }
 
-void RankInfoDetectService::GetConnections()
+HcclResult RankInfoDetectService::GetConnections(std::map<u32, std::shared_ptr<Socket>> &connectSockets)
+{
+    connectSockets.clear();
+
+    for (std::unordered_map<std::string, std::shared_ptr<Socket>>::iterator it = connSockets_.begin();
+        it != connSockets_.end(); it++) {
+        HCCL_INFO("[RankInfoDetectService][GetConnections] agentId[%s]", it->first.c_str());
+        const u32 agentId = std::stoi(it->first);
+        connectSockets.emplace(agentId, it->second);
+    }
+
+    return HCCL_SUCCESS;
+}
+
+void RankInfoDetectService::BuildConnections()
 {
     HCCL_INFO("[RankInfoDetectService::%s] start.", __func__);
 

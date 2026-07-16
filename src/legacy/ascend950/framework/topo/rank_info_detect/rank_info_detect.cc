@@ -78,6 +78,21 @@ void RankInfoDetect::SetupServer(HcclRootHandleV2 &rootHandle)
     HCCL_INFO("[RankInfoDetect::%s] setup server end.", __func__);
 }
 
+HcclResult RankInfoDetect::GetServerConnections(std::map<u32, std::shared_ptr<Socket>> &connectSockets)
+{
+    if (rankInfoDetectService) {
+        return rankInfoDetectService->GetConnections(connectSockets);
+    } else {
+        return HCCL_SUCCESS;
+    }
+}
+
+HcclResult RankInfoDetect::GetAgentConnection(std::shared_ptr<Socket> &connectSocket)
+{
+    CHK_SMART_PTR_NULL(rankInfoDetectClient);
+    return rankInfoDetectClient->GetConnection(connectSocket);
+}
+
 SocketHandle RankInfoDetect::GetHostSocketHandle()
 {
     HCCL_DEBUG("[RankInfoDetect::%s] server get host socket handle start.", __func__);
@@ -198,7 +213,7 @@ void RankInfoDetect::SetupRankInfoDetectService(shared_ptr<Socket> serverSocket,
         hostPort, [](volatile u32 &status) { status = RANKINFO_DETECT_SERVER_STATUS_RUNING; });
 
     HrtSetDevice(devLogicId);
-    std::shared_ptr<RankInfoDetectService> rankInfoDetectService = make_shared<RankInfoDetectService>(devPhyId, serverSocket, identifier, wlistInfo);
+    rankInfoDetectService = make_shared<RankInfoDetectService>(devPhyId, serverSocket, identifier, wlistInfo);
 
     bool hasException = false;
     EXCEPTION_CATCH(rankInfoDetectService->Setup(), hasException = true);

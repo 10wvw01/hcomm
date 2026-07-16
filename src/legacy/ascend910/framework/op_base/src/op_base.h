@@ -31,8 +31,15 @@ using HcclOpInfoCtx = struct HcclInfoTag {
     bool isUsed;
     std::mutex opGroupMapMutex;
     std::unordered_map<std::string, std::shared_ptr<hccl::hcclComm>> opGroup2CommMap;
+
+    // For A3 opretry
     std::map<std::string, std::shared_ptr<hccl::TopoInfoDetect>> hcclCommTopoInfoDetectServer;
     std::map<std::string, std::shared_ptr<hccl::TopoInfoDetect>> hcclCommTopoInfoDetectAgent;
+
+    // For A5 opretry
+    std::map<std::string, std::shared_ptr<Hccl::RankInfoDetect>> hcclCommRankInfoDetectServer;
+    std::map<std::string, std::shared_ptr<Hccl::RankInfoDetect>> hcclCommRankInfoDetectAgent;
+
     HcclInfoTag() :isUsed(false) {}
 
     ~HcclInfoTag() {
