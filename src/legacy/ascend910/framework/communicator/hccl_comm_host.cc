@@ -14,18 +14,16 @@
 #include <fstream>
 #include <unistd.h>
 #include <hccl/hccl_types.h>
-#include "device_capacity.h"
 #include "hccl_communicator.h"
 #include "hccl_comm_pub.h"
 #include "task_abort_handler_pub.h"
-#include "coll_alg_utils.h"
-#include "env_config.h"
 #include "i_hccl_one_sided_service.h"
 #include "comm_configer.h"
 #include "launch_aicpu.h"
 #include "launch_device.h"
 #include "sal_pub.h"
 #include "env_config/env_config.h"
+#include "coll_comm_config.h"
 
 namespace hccl
 {
@@ -354,7 +352,9 @@ namespace hccl
         EXCEPTION_CATCH(collComm_ = std::make_unique<CollComm>(commV2, userRank, commName, callbacks, initMode),
             return HCCL_E_PTR);
 
-        CHK_RET(collComm_->Init(rankGraph, binHandle_, cclBuffer, config));
+        uint32_t configOpExpansionMode = 0;
+        CHK_RET(ApplyHcclCommConfig(config, collComm_->GetCommConfig(), configOpExpansionMode));
+        CHK_RET(collComm_->Init(rankGraph, binHandle_, cclBuffer, configOpExpansionMode));
         if (initMode == CollCommInitMode::simpleMode) { /* hccl::CommunicatorV1支持CollComm简易流程 */
             return HCCL_SUCCESS;
         }
@@ -537,7 +537,7 @@ namespace hccl
         if (IsCommunicatorV2()) {
             status = collComm_->GetCommStatus();
         } else if (devType_ == DevType::DEV_TYPE_910B && collComm_ != nullptr) {
- 	        status = collComm_->GetCommStatus();
+            status = collComm_->GetCommStatus();
         } else {
             HCCL_ERROR("[%s] deviceType is not support", __func__);
             return HCCL_E_NOT_SUPPORT;

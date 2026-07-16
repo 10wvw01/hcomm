@@ -10,10 +10,13 @@
 #ifndef COLL_COMM_H
 #define COLL_COMM_H
 
+#include <cstddef>
+#include <cstdint>
+#include <functional>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <vector>
-#include <mutex>
 #include "my_rank.h"
 #include "rank_graph.h"
 #include "comm_config_pub.h"
@@ -26,7 +29,6 @@
 #include "error_message_v2.h"
 #include "include/hccl_communicator.h"
 #include "hccl/hccl_res.h"
-#include "acl/acl_rt.h"
 
 namespace hccl {
 class SymmetricMemory;
@@ -51,7 +53,7 @@ public:
     ~CollComm();
     
     // 初始化通信域
-    HcclResult Init(void * rankGraph, aclrtBinHandle binHandle, HcclMem cclBuffer, HcclCommConfig *config);
+    HcclResult Init(void *rankGraph, aclrtBinHandle binHandle, HcclMem cclBuffer, uint32_t opExpansionMode = 0);
 
     inline CommConfig& GetCommConfig() { return config_;}
     inline RankGraph* GetRankGraph() { return rankgraph_; }
@@ -71,7 +73,7 @@ public:
     s32 GetDeviceLogicId() const { return deviceLogicId_; }
 
     // 获取Rank数量
-    uint32_t GetRankSize() {
+    uint32_t GetRankSize() const {
         if (rankgraph_ == nullptr) {
             HCCL_ERROR("[CollComm]get ranksize failed");
             return 0;
@@ -98,7 +100,7 @@ public:
     HcclResult GetHDCommunicate(
         HDCommunicateParams &kfcControlTransferH2DParams, HDCommunicateParams &kfcStatusTransferD2HParams);
     Hccl::ErrorMessageReport GetAicpuTaskException();
-    HcclResult GetParentRankId(u32& parentRankId);
+    HcclResult GetParentRankId(u32& parentRankId) const;
     uint32_t UpdateIndex();
     
     // Todo:在这里做N秒快恢
@@ -115,14 +117,12 @@ public:
     std::shared_ptr<class GroupScheduleMgr> groupScheduleMgr {nullptr}; //for group
 
 private:
-    HcclResult ValidateConfig(const HcclCommConfig *config);
     HcclResult DestroyAicpuComm();
     HcclResult InitHDCommunicate();   
     HcclResult InitTaskExceptionHandler();
     HcclResult InitKfcAndRegisterCollComm();
     HcclResult GetRankIpPortMap();
-    HcclResult ApplyUserCommConfig(HcclCommConfig *config, uint32_t &opExpansionMode);
-    HcclResult InitSymmetricMemory(HcclCommConfig *config);
+    HcclResult InitSymmetricMemory();
     HcclResult RegisterSymmetricMemoryResource(void* ptr, size_t size, SymmetricMemoryResource &resource);
     void UnregisterSymmetricMemoryResource(const SymmetricMemoryResource &resource);
 
@@ -131,8 +131,8 @@ private:
      *      fullMode：给A5及后续新架构使用，完整的CollComm初始化和资源管理
      *      SimpleMode：给A2/A3老芯片使用，由于架构限制，仅将RankGraph、MyRank等放入CollComm管理，简化CollComm实现
      */
-    HcclResult InitFullMode(void* rankGraph, aclrtBinHandle binHandle, HcclMem cclBuffer, HcclCommConfig* config);
-    HcclResult InitSimpleMode(void* rankGraph, aclrtBinHandle binHandle, HcclMem cclBuffer, HcclCommConfig* config);
+    HcclResult InitFullMode(void* rankGraph, aclrtBinHandle binHandle, HcclMem cclBuffer, uint32_t opExpansionMode);
+    HcclResult InitSimpleMode(void* rankGraph, aclrtBinHandle binHandle, HcclMem cclBuffer, uint32_t opExpansionMode);
 
     /* A2/A3：使用simpleMode兼容模式没有CommV2，使用简化版的CollComm代理rankgraph、myrank对象，其他功能暂不实现
      * A5&&下一代：使用fullMode全功能collComm模式
