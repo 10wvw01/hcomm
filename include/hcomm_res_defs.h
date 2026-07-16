@@ -66,6 +66,22 @@ typedef enum {
     THREAD_TYPE_TS = 0,
 } ThreadType;
 
+/**
+ * @brief 专用通信线程类型枚举（保序流等场景）
+ *
+ * HcclDedicatedThreadAcquire / HcommDedicatedThreadAcquire 的 useType 参数取值。
+ * - THREAD_TYPE_AICPU_UNFOLD / THREAD_TYPE_AICPU_UNFOLD_GE：非保序场景，由 HCCL 层自行处理
+ * - THREAD_TYPE_AICPU_ORDER_LAUNCH_*：保序场景，委托给 HCOMM 层的 OrderLaunchResMgr
+ */
+typedef enum {
+    THREAD_TYPE_INVALID_DEDICATED = -1,
+    THREAD_TYPE_AICPU_UNFOLD = 0,                 /**< AICPU 展开场景 */
+    THREAD_TYPE_AICPU_UNFOLD_GE = 1,              /**< AICPU GE 展开场景 */
+    THREAD_TYPE_AICPU_ORDER_LAUNCH_OPBASE = 2,    /**< 保序-单算子模式 */
+    THREAD_TYPE_AICPU_ORDER_LAUNCH_ACLGRAPH = 3,  /**< 保序-aclgraph 模式 */
+    THREAD_TYPE_AICPU_ORDER_LAUNCH_GE = 4,        /**< 保序-GE 图模式 */
+} HcclDedicatedThreadType;
+
 static const uint32_t HCOMM_THREAD_CONFIG_MAGIC_WORD = 0x0f0f0f2f;
 static const uint32_t HCOMM_THREAD_CONFIG_VERSION = 1;
 
