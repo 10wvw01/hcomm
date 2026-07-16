@@ -54,7 +54,13 @@ HcclResult CallMsprofReportHostApi(hccl::hcclComm* hcclComm, HcclCMDType cmdType
     } else {
         CHK_RET(hcclComm->GetAlgType(algType, cmdType));
     }
-    uint64_t groupName = hrtMsprofGetHashId(hcclComm->GetIdentifier().c_str(), hcclComm->GetIdentifier().length());
+
+    std::string identifierWithUdi = hcclComm->GetIdentifier(); // 若用户自定义了udi，groupname拼接udi
+    std::string udi = hcclComm->GetUdi();
+    if (!udi.empty() && udi != "Unspecified") {
+        identifierWithUdi = udi + identifierWithUdi;
+    }
+    uint64_t groupName = hrtMsprofGetHashId(identifierWithUdi.c_str(), identifierWithUdi.length());
     CHK_RET(profilingManager.CallMsprofReportHostApi(cmdType, beginTime, count, dataType, algType, groupName));
     hcclComm->SetAivCoreLimit(0);
     HCCL_DEBUG("CallMsprofReportHostApi success, cmdType[%d], count[%llu], dataType[%d], algType[%d], groupName[%llu]",
@@ -1371,7 +1377,7 @@ HcclResult HcclCommGraphGetWorkspaceSubStreamNum(u64 count, HcclDataType dataTyp
     return hcclComm->GetWorkspaceSubStreamNum(count, dataType, op, algName, streamNum, dataSize, ifAiv, opType);
 }
 
-HcclResult HcclCommGraphGetAllReduceScratchSize(s64 opBaseHcom, const u32 count, const HcclDataType dataType,
+HcclResult HcclCommGraphGetAllReduceScratchSize(s64 opBaseHcom, const u64 count, const HcclDataType dataType,
     u64 &outScratchSize)
 {
     hccl::hcclComm* hcclComm = reinterpret_cast<hccl::hcclComm*>(opBaseHcom);
@@ -1999,7 +2005,7 @@ HcclResult HcomGetAlltoAllvcStagedWorkSpaceMemSize(const char *group,
     return HCCL_SUCCESS;
 }
 
-HcclResult HcomGetAllReduceScratchSize(const char *group, const u32 count, const HcclDataType dataType,
+HcclResult HcomGetAllReduceScratchSize(const char *group, const u64 count, const HcclDataType dataType,
     u64 &outScratchSize)
 {
     std::shared_ptr<hccl::hcclComm> hcclComm;

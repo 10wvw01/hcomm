@@ -1,6 +1,6 @@
 src/legacy/ascend910/framework/device/framework/aicpu_communicator.cc 
 src/legacy/ascend910/framework/device/framework/aicpu_cache_manager.cc
-src/base_comm/primitives/api_c_adpt/aicpu_ts_sync_data_a_adpt.cc
+src/base_comm/primitives/api_c_adpt/aicpu_ts_sync_data_c_adpt.cc
 src/legacy/ascend910/framework/communicator/impl/hccl_communicator_device.cc
 src/legacy/ascend910/framework/communicator/hccl_comm_device.cc
 src/base_comm/primitives/api_c_adpt/aicpu_ts_primitives_c_adpt.cc
@@ -27,3 +27,9 @@ src/base_comm/resources/endpoint_pairs/channels/channel.cc
 src/base_comm/common/orion_adpt_utils.cc
 src/coll_communicator_mgr/dfx/taskException/host/hcclCommTaskException.cc
 src/common/launch_aicpu/launch_aicpu.cc
+src/legacy/ascend910/framework/op_base/src/op_base.cc
+src/legacy/ascend910/algorithm/impl/hccl_alg_device.cc
+src/legacy/ascend910/algorithm/impl/hccl_alg.cc
+src/legacy/ascend910/algorithm/impl/operator/all_reduce_operator.cc
+src/legacy/ascend910/framework/communicator/hccl_comm.cc
+src/legacy/ascend910/framework/hcom/hcom.cc

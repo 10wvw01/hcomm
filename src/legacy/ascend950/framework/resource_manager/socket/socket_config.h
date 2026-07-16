@@ -66,7 +66,7 @@ public:
         uint32_t hostNic2DeviceNicMode, const uint32_t myRank, const uint32_t rmtRank):
         SocketConfig(link, listenPort, tag)
     {
-        if (!hostNic2DeviceNicMode) {
+        if (hostNic2DeviceNicMode == 0) {
             return;
         }
         // Parse commTag from tag prefix: tag format is "commTag_engine_X" or "commTag_engine_X_protocol_Y"
@@ -75,8 +75,7 @@ public:
         if (enginePos != std::string::npos) {
             commTag = commTag.substr(0, enginePos);
         } else {
-            HCCL_RUN_INFO("[SocketConfig] socketTag[%s] does not contain \"_engine_\" pattern, using original tag as commTag",
-                tag.c_str());
+            HCCL_WARNING("[SocketConfig] socketTag[%s] format error, using original tag as commTag", tag.c_str());
         }
         remoteRank = rmtRank;
         role = myRank < rmtRank ? SocketRole::SERVER : SocketRole::CLIENT;
