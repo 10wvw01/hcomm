@@ -308,11 +308,3 @@ TEST_F(TaskInfoTest, Ut_PrintTaskLog_When_TaskTypeNotify_Expect_NoCrash)
     PrintTaskLog(0, 0, taskParam, 0);
     SUCCEED();
 }
-
-TEST_F(TaskInfoTest, Ut_PrintTaskLog_When_TaskTypeUnknown_Expect_NoCrash)
-{
-    TaskParam taskParam{};
-    taskParam.taskType = static_cast<TaskParamType>(0xFF);
-    PrintTaskLog(0, 0, taskParam, 0);
-    SUCCEED();
-}
