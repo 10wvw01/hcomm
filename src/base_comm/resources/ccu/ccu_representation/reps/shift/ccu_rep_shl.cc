@@ -1,7 +1,11 @@
-/*
- * Copyright (c) Huawei Technologies Co., Ltd. 2025-2025. All rights reserved.
- * Description: ccu representation implementation file
- * Create: 2025-08-05
+/**
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
  */
 
 #include "string_util.h"
@@ -19,14 +23,14 @@ CcuRepShL::CcuRepShL(const Variable &varD, const Variable &varN, const Variable 
       varD(varD), insGenPtr(insGenPtr)
 {
     type       = CcuRepType::SHL;
-    instrCount = 1;
+    instrCount = insGenPtr->GetInstrCount(type);
 }
 
 CcuRepShL::CcuRepShL(const Variable &varD, const Variable &varM, CcuInsGeneraterBase* insGenPtr)
     : subType(ShiftSubType::VAR_SHIFT_ASSIGN_VAR), shiftType(ShiftType::LOGICAL_SHIFT), varM(varM), varD(varD), insGenPtr(insGenPtr)
 {
     type       = CcuRepType::SHL;
-    instrCount = 1;
+    instrCount = insGenPtr->GetInstrCount(type);
 }
 
 CcuRepShL::CcuRepShL( const Address &addrD, const Variable &varN, const Variable &varM, CcuInsGeneraterBase *insGenPtr)
@@ -34,14 +38,14 @@ CcuRepShL::CcuRepShL( const Address &addrD, const Variable &varN, const Variable
       addrD(addrD), insGenPtr(insGenPtr)
 {
     type       = CcuRepType::SHL;
-    instrCount = 1;
+    instrCount = insGenPtr->GetInstrCount(type);
 }
 
 CcuRepShL::CcuRepShL(const Address &addrD, const Variable &varM, CcuInsGeneraterBase *insGenPtr)
     : subType(ShiftSubType::ADDR_SHIFT_ASSIGN_VAR), shiftType(ShiftType::LOGICAL_SHIFT), varM(varM), addrD(addrD), insGenPtr(insGenPtr)
 {
     type       = CcuRepType::SHL;
-    instrCount = 1;
+    instrCount = insGenPtr->GetInstrCount(type);
 }
 
 bool CcuRepShL::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, const TransDep &dep)
