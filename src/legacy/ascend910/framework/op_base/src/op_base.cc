@@ -3409,8 +3409,13 @@ HcclResult HcclConfigGetInfo(HcclComm comm, HcclConfigType cfgType,
     uint32_t infoLen, void *info)
 {
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
+    HCCL_INFO("[%s] comm[%p], cfgType[%d], infoLen[%u], info[%p].", __func__, comm, cfgType, infoLen, info);
+
     CHK_PTR_NULL(comm);
     CHK_PTR_NULL(info);
+
+    auto *hcclComm = static_cast<hccl::hcclComm *>(comm);
+    HCCL_INFO("[%s] commIdentifier[%s].", __func__, hcclComm->GetIdentifier().c_str());
 
     if (cfgType != HcclConfigType::HCCL_CONFIG_TYPE_OP_EXPANSION_MODE) {
         HCCL_ERROR("[%s] cfgType[%d] is not supported yet.", __func__, cfgType);
@@ -3424,7 +3429,6 @@ HcclResult HcclConfigGetInfo(HcclComm comm, HcclConfigType cfgType,
         return HcclResult::HCCL_E_PARA;
     }
 
-    auto *hcclComm = static_cast<hccl::hcclComm *>(comm);
     auto *collComm = hcclComm->GetCollComm();
     CHK_PTR_NULL(collComm);
     auto *myRank = collComm->GetMyRank();
@@ -3438,6 +3442,8 @@ HcclResult HcclConfigGetInfo(HcclComm comm, HcclConfigType cfgType,
 
     auto *modeInfo = static_cast<HcclConfigTypeOpExpansionMode *>(info);
     *modeInfo = opExpansionMode;
+    HCCL_INFO("[%s] comm[%p], cfgType[%d], opExpansionModeValue[%u], opExpansionMode[%d].",
+        __func__, comm, cfgType, opExpansionModeValue, opExpansionMode);
     return HcclResult::HCCL_SUCCESS;
 #endif
 
