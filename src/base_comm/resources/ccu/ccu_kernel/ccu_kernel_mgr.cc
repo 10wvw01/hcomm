@@ -91,8 +91,7 @@ CcuResult CcuKernelMgr::Register(
     const void *kernelFunc, const void **kernelArgs, const uint32_t argNum,
     CcuKernelHandle &kernelHandle)
 {
-    // 允许kernelFuncName未空，此时传递默认名称
-    (void)kernelFuncName;
+    // 允许kernelFuncName为空，此时传递默认名称
     CCU_CHK_PTR_NULL(kernelFunc);
 
     // 当前argNum仅允许 0 或 1
@@ -104,7 +103,26 @@ CcuResult CcuKernelMgr::Register(
 
     // 注意处理时序，需要先重置后处理rep
     std::unique_lock<std::mutex> lock(kernelMapMutex_);
-    currKernel_ = std::make_unique<CcuKernel>(); // 重置待注册kernel
+    CCU_CHK_RET(BuildKernelForResourceQuery(kernelFuncName, kernelFunc, kernelArgs, argNum));
+
+    CcuResult ret = AllocRes(resPack);
+    if (ret != CcuResult::CCU_SUCCESS) {
+        HCCL_WARNING("[%s] AllocRes failed, maybe resource not enough, please check ret[%d]",
+            __func__, ret);
+        return ret;
+    }
+
+    kernelId_++;
+    kernelMap_[kernelId_] = std::move(currKernel_);
+
+    kernelHandle = kernelId_;
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuKernelMgr::BuildKernelForResourceQuery(
+    const char *kernelFuncName, const void *kernelFunc, const void **kernelArgs, const uint32_t argNum)
+{
+    currKernel_ = std::make_unique<CcuKernel>(); // 重置待构建kernel
     CCU_CHK_RET(currKernel_->SetupProfilingInfo(kernelFuncName));
 
     if (argNum == 0) {
@@ -121,18 +139,37 @@ CcuResult CcuKernelMgr::Register(
 
     currKernel_->FlushClosablePendingIfs(); // 处理未闭合的if
     CCU_CHK_RET(currKernel_->SelectDie()); // 先处理rep，后选择die
+    return CcuResult::CCU_SUCCESS;
+}
 
-    CcuResult ret = AllocRes(resPack);
-    if (ret != CcuResult::CCU_SUCCESS) {
-        HCCL_WARNING("[%s] AllocRes failed, maybe resource not enough, please check ret[%d]",
-            __func__, ret);
-        return ret;
+CcuResult CcuKernelMgr::GetKernelResourceRequest(const void *kernelFunc, const void **kernelArgs,
+    const uint32_t argNum, CcuResReq &resReq, uint32_t &instrCount, uint32_t &selectedDie)
+{
+    CCU_CHK_PTR_NULL(kernelFunc);
+    if (argNum > 1) {
+        HCCL_ERROR("[%s] failed, argNum[%u] now only support 0 or 1.", __func__, argNum);
+        return CcuResult::CCU_E_PARA;
+    }
+    if (argNum == 1) {
+        CCU_CHK_PTR_NULL(kernelArgs);
+        CCU_CHK_PTR_NULL(kernelArgs[0]);
     }
 
-    kernelId_++;
-    kernelMap_[kernelId_] = std::move(currKernel_);
+    std::unique_lock<std::mutex> lock(kernelMapMutex_);
+    currKernel_.reset();
+    struct CurrentKernelGuard {
+        explicit CurrentKernelGuard(std::unique_ptr<CcuKernel> &kernel) : kernel_(kernel) {}
+        ~CurrentKernelGuard()
+        {
+            kernel_.reset();
+        }
+        std::unique_ptr<CcuKernel> &kernel_;
+    } guard(currKernel_);
 
-    kernelHandle = kernelId_;
+    CCU_CHK_RET(BuildKernelForResourceQuery("KernelToQueryResourceRequest", kernelFunc, kernelArgs, argNum));
+    resReq = currKernel_->GetResourceRequest();
+    instrCount = currKernel_->GetInstrCount() + CcuRepTranslator::GetInstrNum();
+    selectedDie = currKernel_->GetDieId();
     return CcuResult::CCU_SUCCESS;
 }
 
