@@ -22,7 +22,7 @@
 constexpr uint32_t SYNC_WAIT_TIMEOUT_SECONDS_DEFAULT = 205;
 constexpr const char *HCCL_EXEC_TIMEOUT_ENV = "HCCL_EXEC_TIMEOUT";
 constexpr size_t MSG_TAG_SIZE_BYTE = 256;
-constexpr uint32_t CTRL_HDR_DATA_SIZE_LEN  = 8;
+constexpr uint32_t CTRL_HDR_DATA_SIZE_LEN  = 8; // size_t 在不同平台上长度不同，取最大值
 
 static uint32_t GetSyncWaitTimeoutSeconds()
 {
