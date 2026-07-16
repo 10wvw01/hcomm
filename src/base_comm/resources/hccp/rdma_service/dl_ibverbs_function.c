@@ -1135,7 +1135,7 @@ int RsRoceSetQpLbValue(struct ibv_qp *qp, int lbValue)
         hccp_run_warn("rsRoceSetQpLbValue is null");
         return -ENOTSUPP;
     }
-    hccp_run_info("[ywj][RsRoceSetQpLbValue] qp_handle[%u], lbvalue[%d]", qp->handle, lbValue);
+    hccp_run_info("[ywj][RsRoceSetQpLbValue] qp_num[%u], lbvalue[%d]", qp->qp_num, lbValue);
     return gHrnOps.rsRoceSetQpLbValue(qp, lbValue);
 }
 
