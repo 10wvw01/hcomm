@@ -218,21 +218,6 @@ static CcuResult CheckEnabledDies(int32_t deviceLogicId, std::array<bool, CCU_MA
     return CcuResult::CCU_SUCCESS;
 }
 
-// 校验单个描述符并返回其 dieId；非法时返回错误
-static CcuResult ValidateDesc(const CcuResDesc *desc, uint32_t idx, int32_t deviceLogicId, uint8_t &dieId)
-{
-    if (desc == nullptr) {
-        HCCL_ERROR("[%s] failed, descs[%u] is nullptr, devLogicId[%d].", __func__, idx, deviceLogicId);
-        return CcuResult::CCU_E_PARA;
-    }
-    dieId = static_cast<uint8_t>(desc->dieId);
-    if (dieId >= CCU_MAX_IODIE_NUM) {
-        HCCL_ERROR("[%s] failed, dieId[%u] is invalid, devLogicId[%d].", __func__, dieId, deviceLogicId);
-        return CcuResult::CCU_E_PARA;
-    }
-    return CcuResult::CCU_SUCCESS;
-}
-
 // 根据资源描述符数组构造 CcuResReq：
 // 跳过未启用 die；block 字段由各 die 的 resDesc 填充；
 // missionReq 取所有 die 的最大值，再统一回填到各启用 die
