@@ -139,13 +139,6 @@ CcuResult HcommCcuInsQueryResDesc(CcuInsHandle ccuInsHandle, HcommCcuResDescHand
     return CcuResult::CCU_SUCCESS;
 }
 
-/**
- * @brief 关闭CCU特性，解初始化CCU平台层
- *
- * @param insHandle CCU实例句柄
- * @param curDeviceLogicId 当前设备逻辑ID
- * @return CcuResult 执行结果状态码，CCU_SUCCESS表示成功，其他值表示失败
- */
 CcuResult HcommCcuInsDestroy(CcuInsHandle insHandle)
 {
     const uint32_t devLogicId = HcclGetThreadDeviceId();
