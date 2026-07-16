@@ -12,7 +12,7 @@
 
 namespace Hccl {
 
-bool MemTransportLiteMgr::CheckModeExist(const LinkData &linkData)
+bool MemTransportLiteMgr::IsOpbaseExist(const LinkData &linkData)
 {
     if (opBaseTranspMap.find(linkData) == opBaseTranspMap.end()) {
         return false;
