@@ -191,9 +191,9 @@ private:
     HcclResult UpdateAddrRefreshInfo_(const uint64_t addr, AddrRefreshInfo& addrRefreshInfo) const;
 
     // 刷新下发SQE
-    HcclResult RefreshSqeTasks_(const size_t arrayIdx, const uint64_t *baseAddrs, const uint64_t *memSizes,
+    HcclResult RefreshSqeTasks_(const SqeArrayInfo &sqeArrayInfo, const uint64_t *baseAddrs, const uint64_t *memSizes,
         const uint32_t count);
-    HcclResult LaunchSqeTasks_(const size_t arrayIdx);
+    HcclResult LaunchSqeTasks_(const SqeArrayInfo &sqeArrayInfo);
 
     // 刷新下发WQE, 并刷新对应的DbSqe
     HcclResult RefreshWqeTasks_(const size_t arrayIdx, const uint64_t* baseAddrs, const uint64_t* memSizes,
