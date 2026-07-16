@@ -126,6 +126,68 @@ extern CcuResult HcommCcuKernelQueryResReq(
  */
 extern CcuResult HcommCcuGetMemToken(uint64_t srcVa, uint64_t size, uint64_t *tokenInfo);
 
+/**
+ * @brief 创建 CCU 实例资源描述符
+ * @param[in]  dieId    IO Die 编号，取值范围 [0, CCU_MAX_IODIE_NUM)
+ * @param[out] handle   输出指针，成功时写入 CcuResDescHandle 句柄；调用方负责通过
+ *                      HcommDestroyCcuInsResDesc 释放
+ * @return CCU_SUCCESS  创建成功
+ *         CCU_E_PARA   dieId 超出合法范围
+ *         CCU_E_PTR    handle 为 nullptr
+ *         CCU_E_UNAVAIL 指定的 Die 未使能或不可用
+ */
+extern CcuResult HcommCcuInsResDescCreate(uint32_t dieId, HcommCcuResDescHandle *handle);
+
+/**
+ * @brief 销毁 CCU 实例资源描述符
+ * @param[in] handle  资源描述符句柄，由 HcommCreateCcuInsResDesc 创建
+ * @return CCU_SUCCESS  销毁成功
+ *         CCU_E_PTR    未注册
+ */
+extern CcuResult HcommCcuInsResDescDestroy(HcommCcuResDescHandle handle);
+
+/**
+ * @brief 按资源类型设置 CCU 资源描述符中的资源数量
+ * @param[in] handle   资源描述符句柄
+ * @param[in] resType  资源类型，取 CcuResType 枚举值
+ * @param[in] resNum   期望的资源数量；设置为 0 表示不申请该类型资源
+ * @return CCU_SUCCESS  设置成功
+ *         CCU_E_PARA   resType 超出合法范围（>= CCU_RESTYPE_COUNT）
+ *         CCU_E_PTR    未注册
+ */
+extern CcuResult HcommCcuInsResDescSetNum(HcommCcuResDescHandle handle, HcommCcuResType resType, uint32_t resNum);
+
+/**
+ * @brief 按资源类型查询 CCU 资源描述符中已设置的资源数量
+ * @param[in]  handle   资源描述符句柄
+ * @param[in]  resType  资源类型，取 CcuResType 枚举值
+ * @param[out] num      输出指针，接收已设置的资源数量
+ * @return CCU_SUCCESS  查询成功
+ *         CCU_E_PARA   resType 超出合法范围
+ *         CCU_E_PTR    num 为 nullptr
+ */
+extern CcuResult HcommCcuInsResDescQueryNum(HcommCcuResDescHandle handle, HcommCcuResType resType, uint32_t *num);
+
+/**
+ * @brief 查询 CCU 资源描述符中已设置的 Die ID
+ * @param[in]  handle   资源描述符句柄
+ * @param[out] dieId    输出指针，接收已设置的 Die ID
+ * @return CCU_SUCCESS  查询成功
+ *         CCU_E_PARA   resType 超出合法范围
+ *         CCU_E_PTR    dieId 为 nullptr
+ */
+extern CcuResult HcommCcuInsResDescQueryDieId(HcommCcuResDescHandle handle, uint32_t *dieId);
+
+/**
+ * @brief 查询指定 Die 上的剩余 CCU 资源（查询最大连续资源）
+ * @param[in] handle      输入句柄，查询对应的desc，从中取出dieId去查询剩余资源，成功时写入CcuResDesc::resNum[] 已填充各资源类型的剩余数量；
+ * @return CCU_SUCCESS     查询成功
+ *         CCU_E_PARA      dieId 超出合法范围
+ *         CCU_E_PTR       handle 或 instrCount 为 nullptr
+ *         CCU_E_UNAVAIL   指定的 Die 未使能
+ */
+extern CcuResult HcommCcuQueryRemainResDesc(HcommCcuResDescHandle handle);
+
 #ifdef __cplusplus
 }
 #endif // __cplusplus
