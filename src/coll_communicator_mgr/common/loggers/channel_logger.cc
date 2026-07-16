@@ -77,8 +77,8 @@ void ChannelLogger::PrintErrorTableHeader(uint32_t localRank)
 {
     HCCL_ERROR("   ________________________________________________CHANNEL_CONNECT_ERROR_INFO________________________________________________");
     HCCL_ERROR("   |  comm error, localRank[%u]", localRank);
-    HCCL_ERROR("   |  idx  | localRank |              localAddr               | remoteRank |             remoteAddr             | chHandle  |            Status            |    TlsStatus    | Proto | elapsed |");
-    HCCL_ERROR("   |-------|-----------|-------------------------------------|------------|-------------------------------------|-----------|----------------------------|-----------------|-------|---------|");
+    HCCL_ERROR("   |  idx  | localRank |              localAddr              | remoteRank |             remoteAddr              |  chHandle  |           Status           |    TlsStatus    | Proto | elapsed(ms) |");
+    HCCL_ERROR("   |-------|-----------|-------------------------------------|------------|-------------------------------------|------------|----------------------------|-----------------|-------|-------------|");
 }
 
 std::string ChannelStatusUtils::ToString(int32_t status)
@@ -114,7 +114,7 @@ void ChannelLogger::PrintErrorInfo(
             break;
     }
 
-    HCCL_ERROR("   | %5u | %9u | %35s | %10u | %35s | 0x%08llx | %26s | %15s | %5d | %7llu |",
+    HCCL_ERROR("   | %5u | %9u | %35s | %10u | %35s | 0x%08llx | %26s | %15s | %5d | %11llu |",
         idx,
         localRank,
         localAddr.c_str(),
