@@ -1347,9 +1347,7 @@ HcclResult TransportDeviceIbverbs::WriteCommon(const void *remoteAddr, const voi
             CHK_RET(RdmaSendAsync(multiQpWqeInfoVct[qpIndex], stream, true, qpIndex)); // 多QP使用同一个stream异步doorbell触发
         }
     } else {
-        // Add notify WQE before doorbell (like TxSendDataAndNotify does)
-        // This ensures NIC processes the SQ on A2 NDA path
-        CHK_RET(TxSendDataAndNotify(wrInfoVec, stream, GetUseOneDoorbellValue()));
+        CHK_RET(RdmaSendAsync(wrInfoVec, stream, GetUseOneDoorbellValue()));
     }
     return HCCL_SUCCESS;
 
