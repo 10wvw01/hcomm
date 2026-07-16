@@ -58,7 +58,7 @@ HcclResult GetCaptureInfo(aclrtStream stream, aclmdlRICaptureStatus &captureStat
     return HCCL_SUCCESS;
 }
 
-HcclResult HcclAllReduceInner(void *sendBuf, void *recvBuf, uint64_t count, HcclDataType dataType,
+HcclResult HcclAllReduceInner(const void *sendBuf, const void *recvBuf, uint64_t count, HcclDataType dataType,
                          HcclReduceOp op, HcclComm comm, aclrtStream stream)
 {
     // 入参合法性校验
@@ -79,8 +79,8 @@ HcclResult HcclAllReduceInner(void *sendBuf, void *recvBuf, uint64_t count, Hccl
     if (hcclGroupDepth > 0) {
         struct hcclOpInfo info;
         info.coll = HcclCMDType::HCCL_CMD_ALLREDUCE;
-        info.sendbuff = static_cast<const void *>(sendBuf);
-        info.recvbuff = static_cast<const void *>(recvBuf);
+        info.sendbuff = sendBuf;
+        info.recvbuff = recvBuf;
         info.sendCount = count;
         info.sendType = dataType;
         info.recvType = dataType;
@@ -105,7 +105,7 @@ HcclResult HcclAllReduceInner(void *sendBuf, void *recvBuf, uint64_t count, Hccl
     
     HCCLV2_FUNC_RUN([&]() -> HcclResult {
         hccl::hcclComm* hcclComm = static_cast<hccl::hcclComm *>(comm);
-        CHK_RET(HcclAllReduceV2(sendBuf, recvBuf, count, dataType, op, hcclComm->GetCommunicatorV2(), stream));
+        CHK_RET(HcclAllReduceV2(const_cast<void*>(sendBuf), const_cast<void*>(recvBuf), count, dataType, op, hcclComm->GetCommunicatorV2(), stream));
         return HCCL_SUCCESS;
     }());
     hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);
