@@ -1035,7 +1035,7 @@ HcclResult HcclReportAicpuKernel(HcclComm comm, uint64_t beginTime, char* kernel
     bool isBaseOpMode = false;
     bool isCached = false;
     CHK_RET(hcclCommDfx->CheckMode(isBaseOpMode, isCached));
-    CHK_RET(hcclCommDfx->ReportKernel(beginTime, collComm->GetCommId(), kernelNameStr, threadId, !isBaseOpMode, isCached));
+    CHK_RET(hcclCommDfx->ReportKernel(beginTime, collComm->GetCommId(), kernelNameStr, threadId, isCached));
 
     Hccl::TaskParam taskParam{};
     taskParam.beginTime = beginTime;

@@ -192,8 +192,8 @@ HcclResult HcclCommDfx::GetChannelRemoteRankId(const std::string& commTag, u64 h
     return HCCL_SUCCESS; // 查找成功补充返回成功码
 }
 
-HcclResult HcclCommDfx::ReportKernel(uint64_t beginTime, const std::string& commTag, const std::string& kernelName, uint32_t threadId, bool cachedReq, bool isCached) {
-    CHK_RET(profiling_->ReportKernel(beginTime, commTag, kernelName, threadId, cachedReq, isCached));
+HcclResult HcclCommDfx::ReportKernel(uint64_t beginTime, const std::string& commTag, const std::string& kernelName, uint32_t threadId, bool cachedReq) {
+    CHK_RET(profiling_->ReportKernel(beginTime, commTag, kernelName, threadId, cachedReq));
     return HCCL_SUCCESS;
 }
 
