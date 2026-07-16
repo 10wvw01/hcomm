@@ -25,7 +25,8 @@
 #include "comm_engine_utils.h"
 #include "hcom_common.h"
 #include "ccu_res.h"
-#include "acl/acl_rt.h"
+
+#include <acl/acl.h>
 
 using namespace hcomm;
 
