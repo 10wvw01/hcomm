@@ -19,6 +19,7 @@
 #include "param_check_v2.h"
 #include "task_param.h"
 #include "hostdpu/task_service.h"
+#include "dev_buffer.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -171,6 +172,7 @@ HcclResult HcclGetRanksByTopoInstV2(HcclComm comm, uint32_t netLayer, uint32_t t
                                   uint32_t *rankNum);
 HcclResult HcommFlushV2();
 HcclResult HcclGetCclBuffer(HcclComm comm, uintptr_t &cclBufferAddr, size_t &cclBufferSize, HcclMemType &cclBufferMemType);
+HcclResult HcclGetCclBufferSharedPtr(HcclComm comm, std::shared_ptr<Hccl::DevBuffer> &cclBuffer);
 
 HcclResult HcclRankGraphGetEndpointNumV2(HcclComm comm, uint32_t layer, uint32_t topoInstId, uint32_t *num);
 
