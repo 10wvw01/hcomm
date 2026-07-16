@@ -131,7 +131,7 @@ MyRank::~MyRank()
         ccuInsHandle_ = 0;
     }
 
-    if (ccuDrvHandle_) {
+    if (!HcclIsOldVersion_ && ccuDrvHandle_) {
         ccuDrvHandle_ = nullptr; // 先减少引用计数，再尝试关闭
         (void)CcuDeinitFeature(devLogicId_);
         // 尝试关闭CCU功能，最后一个调用时会关闭CCU驱动
@@ -294,8 +294,7 @@ HcclResult MyRank::TryInitCcuInstanceOld()
 
 HcclResult MyRank::TryInitCcuInstance()
 {
-    bool HcclIsOldVersion = false;
-    if (HcclIsOldVersion) {
+    if (HcclIsOldVersion_) {
         return TryInitCcuInstanceOld();
     }
 
