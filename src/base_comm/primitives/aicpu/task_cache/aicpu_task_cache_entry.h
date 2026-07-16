@@ -65,7 +65,7 @@ public:
         const uint8_t* sqeArray);
     HcclResult AddWqeArray(UbConnLite* ubConnLitePtr, UbTransportLiteImpl* ubTransportLiteImplPtr,
         const std::vector<WqeTask>& wqeTasks, const uint32_t dbSqeIdx);
-    HcclResult SubmitCacheEntry(const uint64_t* baseAddrs, const uint64_t* memSizes, const uint32_t count);
+    HcclResult SubmitCacheEntry(const uint64_t* baseAddrs, const uint64_t* memSizes, const uint32_t count, uint64_t debugConfig);
     inline uint64_t GetEntryBytes() const { return entryBytes_; }
 
     // Cache hit
