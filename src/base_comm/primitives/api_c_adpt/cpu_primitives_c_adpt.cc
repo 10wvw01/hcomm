@@ -666,6 +666,20 @@ int32_t HcommDpuChannelRegisterDfx(ChannelHandle channel, std::function<HcclResu
     return HCCL_SUCCESS;
 }
 
+int32_t HcommThreadRegisterCacheCallback(ThreadHandle thread)
+{
+    AicpuTsThread *threadPtr = reinterpret_cast<AicpuTsThread *>(thread);
+    CHK_PTR_NULL(threadPtr);
+    auto *const streamLitePtr = static_cast<Hccl::StreamLite *>(threadPtr->GetStreamLitePtr());
+    CHK_PTR_NULL(streamLitePtr);
+    RtsqA5 *rtsqA5 = static_cast<RtsqA5 *>(streamLitePtr->GetRtsq());
+    CHK_PTR_NULL(rtsqA5);
+    CHK_RET(rtsqA5->SetAicpuTsThreadPtr(threadPtr));
+    CHK_RET(rtsqA5->SetNeedCacheTaskCallback(AicpuTaskCacheManager::NeedCacheTask));
+    CHK_RET(rtsqA5->SetAddSqeArrayCallback(AicpuTaskCacheManager::AddSqeArray));
+    return HCCL_SUCCESS;
+}
+
 int32_t HcommAcquireComm(const char* commId)
 {
     CHK_PTR_NULL(commId);

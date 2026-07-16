@@ -144,6 +144,7 @@ HcclResult CollCommAicpu::InitThreads(ThreadMgrAicpuParam *param)
         threadArray[i] = reinterpret_cast<ThreadHandle>(outThreads[i].get());  // 拷贝裸指针
         HCCL_INFO("[CollCommAicpu][%s] threadArray[%u] = [%lu]", __func__, i, threadArray[i]);
         CHK_RET(RegisterThreadAddDfxTaskInfo(threadArray[i]));
+        CHK_RET(RegisterThreadCacheCallback(threadArray[i]));
     }
     ReadWriteLock rwLock(threadMutex_);
     rwLock.writeLock();
@@ -171,6 +172,17 @@ HcclResult CollCommAicpu::RegisterThreadAddDfxTaskInfo(ThreadHandle thread)
     if (ret != 0) {
         HCCL_ERROR("[%s]HcommThreadRegisterCheckExecStatus failed, ret[%d], thread[0x%llx], checkExecStatusCallback[%p]",
             __func__, ret, thread, checkExecStatusCallback);
+        return HCCL_E_PTR;
+    }
+ 	return HCCL_SUCCESS;
+}
+
+HcclResult CollCommAicpu::RegisterThreadCacheCallback(ThreadHandle thread) 
+{
+    int32_t ret = HcommThreadRegisterCacheCallback(thread);
+    if (ret != 0) {
+        HCCL_ERROR("[CollCommAicpu][RegisterThreadCacheCallback] HcommThreadRegisterCacheCallback failed, ret[%d]",
+            ret);
         return HCCL_E_PTR;
     }
  	return HCCL_SUCCESS;
