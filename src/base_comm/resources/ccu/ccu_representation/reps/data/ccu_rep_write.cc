@@ -51,6 +51,9 @@ bool CcuRepWrite::Translate(CcuInstr *&instr, uint16_t &instrId, const TransDep 
     }
     channelId = channelImpl->GetChannelId();
 
+    HCCL_INFO("[CKE_DBG-write] CcuRepWrite::Translate instrId[%u] channelId[%u] sem.Id(=setCKE)[%u] mask[%04x] "
+              "remAddrId[%u] locAddrId[%u] lenId[%u]",
+        instrId, channelId, sem.Id(), mask, rem.addr.Id(), loc.addr.Id(), len.Id());
     TransLocMemToRmtMemInstr(instr++, rem.addr.Id(), rem.token.Id(), loc.addr.Id(), loc.token.Id(), len.Id(),
                              channelImpl->GetChannelId(), dataType, opType, sem.Id(), mask, 0, 0, 1, 1, reduceFlag);
     
