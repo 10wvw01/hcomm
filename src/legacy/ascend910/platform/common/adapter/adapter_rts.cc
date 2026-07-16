@@ -1493,37 +1493,35 @@ HcclResult hrtNotifyCreate([[maybe_unused]] s32 deviceId, [[maybe_unused]] aclrt
         aclError ret = aclrtCreateStream(&stream);
         if (ret != ACL_SUCCESS) {
             HCCL_ERROR("[hrtNotifyCreate] aclrtCreateStream fail, ret[%d], destroy event.", ret);
-            aclrtDestroyEvent(*notify);
-            return ret;
+            goto free_notify;
         }
         ret = aclrtRecordEvent(*notify, stream);
         if (ret != ACL_SUCCESS) {
             HCCL_ERROR("[hrtNotifyCreate] aclrtRecordEvent fail, ret[%d], destroy stream and event.", ret);
             aclrtDestroyStream(stream);
-            aclrtDestroyEvent(*notify);
-            return ret;
+            goto free_notify;
         }
         ret = aclrtResetEvent(*notify, stream);
         if (ret != ACL_SUCCESS) {
             HCCL_ERROR("[hrtNotifyCreate] aclrtResetEvent fail, ret[%d], destroy stream and event.", ret);
             aclrtDestroyStream(stream);
-            aclrtDestroyEvent(*notify);
-            return ret;
+            goto free_notify;
         }
         ret = aclrtSynchronizeStream(stream);
         if (ret != ACL_SUCCESS) {
             HCCL_ERROR("[hrtNotifyCreate] aclrtSynchronizeStream fail, ret[%d], destroy stream and event.", ret);
             aclrtDestroyStream(stream);
-            aclrtDestroyEvent(*notify);
-            return ret;
+            goto free_notify;
         }
         ret = aclrtDestroyStream(stream);
         if (ret != ACL_SUCCESS) {
             HCCL_ERROR("[hrtNotifyCreate] aclrtDestroyStream fail, ret[%d], destroy event.", ret);
-            aclrtDestroyEvent(*notify);
-            return ret;
+            goto free_notify;
         }
         return 0;
+free_notify:
+        aclrtDestroyEvent(*notify);
+        return ret;
     }; // 使用event替换notify后需要获取event id，get event id 前必须先record，因此在创建event时执行一把record
 
     // aclrtCreateNotify 中通过 aclrtGetDevice 获取 deviceId，所以要求当前线程设置过 setDevice
