@@ -28,6 +28,10 @@
 #include "hccl/hccl_res.h"
 #include "acl/acl_rt.h"
 
+namespace Hccl {
+class DevBuffer;
+}  // namespace Hccl
+
 namespace hccl {
 class SymmetricMemory;
 struct SymmetricMemoryResource;
@@ -114,6 +118,12 @@ public:
     HcclResult GetHcclBinHandle(aclrtBinHandle &binHcclHandle);
     std::shared_ptr<class GroupScheduleMgr> groupScheduleMgr {nullptr}; //for group
 
+    // 设置cclBuffer的shared_ptr，延长其生命周期
+    inline void SetCclBuffer(std::shared_ptr<Hccl::DevBuffer> buffer)
+    {
+        cclBuffer_ = std::move(buffer);
+    }
+
 private:
     HcclResult DestroyAicpuComm();
     HcclResult InitHDCommunicate();   
@@ -158,6 +168,9 @@ private:
     uintptr_t   addr_{0};
     std::size_t size_{0};
     HcclMemType memType_{HcclMemType::HCCL_MEM_TYPE_DEVICE};
+
+    // 持有CommunicatorImpl中cclBuffer的shared_ptr拷贝，延长其生命周期
+    std::shared_ptr<Hccl::DevBuffer> cclBuffer_{nullptr};
 
     // NS recover
     bool isCleaned_{false};
