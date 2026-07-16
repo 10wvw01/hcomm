@@ -362,6 +362,11 @@ namespace hccl
             return HCCL_SUCCESS;
         }
 
+        // 将CommunicatorImpl中的cclBuffer shared_ptr拷贝到collComm中，延长其生命周期
+        std::shared_ptr<Hccl::DevBuffer> cclBufferPtr = nullptr;
+        CHK_RET(HcclGetCclBufferPtr(commV2, cclBufferPtr));
+        collComm_->SetCclBuffer(cclBufferPtr);
+
         CHK_RET(collComm_->GetHDCommunicate(commAicpuParam_.kfcControlTransferH2DParams, commAicpuParam_.kfcStatusTransferD2HParams));
         commAicpuParam_.userRank = collComm_->GetMyRankId();
         commAicpuParam_.userRankSize = collComm_->GetRankSize();

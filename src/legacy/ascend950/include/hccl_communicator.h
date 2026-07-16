@@ -21,10 +21,12 @@
 #include "hccl_mem_defs.h"
 #include "trace.h"
 #include "socket_manager.h"
+#include "dev_buffer.h"
  
 namespace Hccl {
 class CommunicatorImpl;
 class HcclOneSidedService;
+class DevBuffer;
 class HcclCommunicator {
 public:
     explicit HcclCommunicator(const CommParams &commParams);
@@ -114,6 +116,8 @@ public:
  
     HcclResult GetRankGraphV2(void *&rankGraph);
     HcclResult HcclGetCclBuffer(uintptr_t &cclBufferAddr, size_t &cclBufferSize, HcclMemType &cclBufferMemType);
+    // 获取cclBuffer的shared_ptr，用于延长其生命周期
+    HcclResult GetCclBufferSharedPtr(std::shared_ptr<DevBuffer> &cclBuffer);
     HcclResult GetConfigInCCLbufferSize(uint64_t *cclBufSize);
     HcclResult GetNetLayers(uint32_t **netLayers, uint32_t *netLayerNum);
     HcclResult GetInstSizeByNetLayer(uint32_t netLayer, uint32_t *rankNum);
