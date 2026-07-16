@@ -17,17 +17,46 @@ endif()
 message(STATUS "[asccomm-ccu] ASCCOMM_SOURCE_DIR=${ASCCOMM_SOURCE_DIR}")
 
 set(ASCCOMM_HCOMM_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
-set(ASCCOMM_CCU_EMBED_IN_HCOMM ON)
+set(ASCCOMM_CCU_ROOT "${ASCCOMM_SOURCE_DIR}/src/ccu")
+set(ASCCOMM_CCU_COMPAT_HEADER "${ASCCOMM_CCU_ROOT}/dataplane/hcomm/ccu_dataplane_compat.h")
 
-# 编译 asc-comm CCU 数据面对象，并并入 libhcomm.so
-add_subdirectory(${ASCCOMM_SOURCE_DIR}/src/ccu asccomm_ccu)
+file(GLOB_RECURSE ASCCOMM_CCU_REP_SOURCES CONFIGURE_DEPENDS
+    "${ASCCOMM_CCU_ROOT}/dataplane/hcomm/base_comm/resources/ccu/ccu_representation/*.cc"
+)
+
+set(ASCCOMM_CCU_SOURCES
+    ${ASCCOMM_CCU_ROOT}/dataplane/hcomm/base_comm/primitives/api_c_adpt/ccu/ccu_primitives_impl.cc
+    ${ASCCOMM_CCU_ROOT}/dataplane/hcomm/base_comm/primitives/api_c_adpt/ccu/ccu_launch.cc
+    ${ASCCOMM_CCU_ROOT}/dataplane/hcomm/base_comm/resources/ccu/ccu_instance/ccu_instance.cc
+    ${ASCCOMM_CCU_ROOT}/dataplane/hcomm/base_comm/resources/ccu/ccu_instance/ccu_instance_mgr.cc
+    ${ASCCOMM_CCU_ROOT}/dataplane/hcomm/base_comm/resources/ccu/ccu_instance/ccu_res_pack.cc
+    ${ASCCOMM_CCU_ROOT}/dataplane/hcomm/base_comm/resources/ccu/ccu_kernel/ccu_kernel.cc
+    ${ASCCOMM_CCU_ROOT}/dataplane/hcomm/base_comm/resources/ccu/ccu_kernel/ccu_kernel_mgr.cc
+    ${ASCCOMM_CCU_ROOT}/dataplane/hcomm/base_comm/resources/ccu/ccu_microcode/ccu_assist.cc
+    ${ASCCOMM_CCU_ROOT}/dataplane/hcomm/base_comm/resources/ccu/ccu_microcode/ccu_microcode.cc
+    ${ASCCOMM_CCU_ROOT}/dataplane/hcomm/base_comm/resources/ccu/ccu_microcode/ccu_microcode_v2_.cc
+    ${ASCCOMM_CCU_REP_SOURCES}
+)
+
+set_source_files_properties(${ASCCOMM_CCU_SOURCES} PROPERTIES
+    COMPILE_DEFINITIONS "BUILD_OPEN_PROJECT;CANN_VERSION_NUM=90100000"
+    COMPILE_OPTIONS "-w;-fPIC;-include;${ASCCOMM_CCU_COMPAT_HEADER}"
+)
 
 if(TARGET hcomm)
     target_include_directories(hcomm BEFORE PRIVATE
         ${ASCCOMM_SOURCE_DIR}/include
         ${ASCCOMM_SOURCE_DIR}/include/ccu
+        ${ASCCOMM_SOURCE_DIR}/include/ccu/hcomm
+        ${ASCCOMM_SOURCE_DIR}/include/ccu/hcomm/ccu
+        ${ASCCOMM_CCU_ROOT}/dataplane/hcomm/base_comm/primitives/api_c_adpt/ccu
         ${ASCCOMM_SOURCE_DIR}/src/ccu/dataplane/hcomm/base_comm/resources/ccu
         ${ASCCOMM_SOURCE_DIR}/src/ccu/dataplane/hcomm/base_comm/resources/ccu/pub_inc
+        ${ASCCOMM_SOURCE_DIR}/src/ccu/dataplane/hcomm/base_comm/resources/ccu/ccu_device
+        ${ASCCOMM_SOURCE_DIR}/src/ccu/dataplane/hcomm/base_comm/resources/ccu/ccu_device/ccu_comp
+        ${ASCCOMM_SOURCE_DIR}/src/ccu/dataplane/hcomm/base_comm/resources/ccu/ccu_device/ccu_comp/ccu_channel
+        ${ASCCOMM_SOURCE_DIR}/src/ccu/dataplane/hcomm/base_comm/resources/ccu/ccu_device/ccu_comp/ccu_channel/ccu_channel_ctx_v1
+        ${ASCCOMM_SOURCE_DIR}/src/ccu/dataplane/hcomm/base_comm/resources/ccu/ccu_device/ccu_comp/ccu_channel/ccu_pfe
         ${ASCCOMM_SOURCE_DIR}/src/ccu/dataplane/hcomm/base_comm/resources/ccu/ccu_instance
         ${ASCCOMM_SOURCE_DIR}/src/ccu/dataplane/hcomm/base_comm/resources/ccu/ccu_kernel
         ${ASCCOMM_SOURCE_DIR}/src/ccu/dataplane/hcomm/base_comm/resources/ccu/ccu_microcode
@@ -42,10 +71,11 @@ if(TARGET hcomm)
         ${ASCCOMM_SOURCE_DIR}/src/ccu/dataplane/hcomm/base_comm/resources/ccu/ccu_representation/reps/loop
         ${ASCCOMM_SOURCE_DIR}/src/ccu/dataplane/hcomm/base_comm/resources/ccu/ccu_representation/reps/sync
         ${ASCCOMM_SOURCE_DIR}/src/ccu/dataplane/hcomm/base_comm/resources/ccu/ccu_representation/reps/translator
+        ${ASCCOMM_SOURCE_DIR}/src/ccu/dataplane/hcomm/base_comm/resources/ccu/ccu_transport
+        ${ASCCOMM_SOURCE_DIR}/src/ccu/dataplane/hcomm/base_comm/resources/endpoint_pairs/channels/ccu
     )
-    target_link_libraries(hcomm PRIVATE asccomm_ccu_headers)
     target_sources(hcomm PRIVATE
-        $<TARGET_OBJECTS:asccomm_hcomm_obj>
+        ${ASCCOMM_CCU_SOURCES}
     )
 
     install(DIRECTORY ${ASCCOMM_SOURCE_DIR}/include/ccu/
