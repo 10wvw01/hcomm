@@ -129,30 +129,17 @@ TEST_F(HcommCAdptTest, ut_HcommChannelDestroy_When_Normal_Expect_Success)
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
 
-TEST_F(HcommCAdptTest, ut_HcommChannelGetRemoteMem_When_Normal_Expect_Success)
+TEST_F(HcommCAdptTest, ut_HcommChannelGetRemoteMems_When_Normal_Expect_Success)
 {
     ChannelHandle channelHandle = 0x12345;
     CommMem* remoteMem = nullptr;
     uint32_t memNum = 0;
-    char* memTagsStorage[2] = {nullptr, nullptr};
-    char** memTags = memTagsStorage;
-    MOCKER(ChannelProcess::ChannelGetRemoteMem)
+    char* memInfosStorage[2] = {nullptr, nullptr};
+    char** memInfos = memInfosStorage;
+    MOCKER(ChannelProcess::ChannelGetRemoteMems)
         .stubs()
         .will(returnValue(HCCL_SUCCESS));
-    HcommResult ret = HcommChannelGetRemoteMem(channelHandle, &remoteMem, &memNum, memTags);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
-}
-
-TEST_F(HcommCAdptTest, ut_HcommChannelGetRemoteMems_When_Normal_Expect_Success)
-{
-    ChannelHandle channelHandle = 0x12345;
-    CommMem* remoteMems = nullptr;
-    char** memTags = nullptr;
-    uint32_t memNum = 0;
-    MOCKER(ChannelProcess::ChannelGetUserRemoteMem)
-        .stubs()
-        .will(returnValue(HCCL_SUCCESS));
-    HcommResult ret = HcommChannelGetRemoteMems(channelHandle, &memNum, &remoteMems, &memTags);
+    HcommResult ret = HcommChannelGetRemoteMems(channelHandle, &memNum, &remoteMem, &memInfos);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
 
@@ -444,16 +431,16 @@ TEST_F(HcommCAdptTest, ut_HcommEndpointCheckFeature_When_SupportedFeature_Expect
     s32 devId = 0;
     MOCKER(hrtGetDevice).stubs().with(outBoundP(&devId)).will(returnValue(HCCL_SUCCESS));
 
-    MOCKER_CPP(&Hccl::HccpPeerManager::Init).stubs().with(any()).will(ignoreReturnValue());
+    MOCKER_CPP(&Hccl::HccpPeerManager::Init).stubs().with(mockcpp::any()).will(ignoreReturnValue());
 
     u32 devPhyId = 0;
-    MOCKER(hrtGetDevicePhyIdByIndex).stubs().with(any(), outBound(devPhyId)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(), outBound(devPhyId)).will(returnValue(HCCL_SUCCESS));
 
     void *fakeRdmaHandle = reinterpret_cast<void *>(0x12345678);
     MOCKER_CPP(&Hccl::RdmaHandleManager::GetByAddr).stubs().will(returnValue(fakeRdmaHandle));
 
     s32 directFlag = DIRECT_FLAG_PCIE;
-    MOCKER(RaNdaGetDirectFlag).stubs().with(any(), outBoundP(&directFlag)).will(returnValue(0));
+    MOCKER(RaNdaGetDirectFlag).stubs().with(mockcpp::any(), outBoundP(&directFlag)).will(returnValue(0));
 
     bool value = false;
     HcommResult ret = HcommEndpointCheckFeature(HCOMM_ENDPOINT_FEATURE_NDA, &endpointDesc, &value);

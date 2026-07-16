@@ -449,7 +449,7 @@ extern HcommResult HcommAicpuTsTaskCacheLookup(const char* tag, bool* isCacheMis
  * @param[in] count 内存信息数组长度
  * @return int32_t 执行结果状态码
  */
-extern HcommResult HcommAicpuTsTaskCacheSubmit(const char* tag, void** addrs, uint64_t* sizes, uint32_t count, uint64_t debugConfig);
+extern HcommResult HcommAicpuTsTaskCacheSubmit(const char* tag, void** addrs, uint64_t* sizes, uint32_t count);
 
 /**
  * @brief 清理aicpu task cache中指定tag对应的cache entry
@@ -558,6 +558,15 @@ extern int32_t HcommChannelNotifyWaitOnThreadWithDefaultTimeout(ThreadHandle thr
  * @return int32_t 执行结果状态码
  */
 extern int32_t HcommThreadNotifyWaitOnThreadWithDefaultTimeout(ThreadHandle thread, uint32_t notifyIdx);
+
+/**
+ * @brief 单边阻塞等待所有任务完成
+ * @param[in] thread 线程句柄
+ * @param[in] channel 通道句柄
+ * @return int32_t 执行结果状态码
+ */
+extern int32_t HcommChannelDrainOnThread(ThreadHandle thread, ChannelHandle channel);
+
 /** @} */  // 算子编程接口
 #ifdef __cplusplus
 }

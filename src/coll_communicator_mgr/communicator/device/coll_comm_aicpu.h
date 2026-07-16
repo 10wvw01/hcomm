@@ -79,9 +79,8 @@ private:
     HcclResult InitUrmaChannel(HcclChannelUrmaRes *commParam);
     HcclResult ParsePackData(std::vector<char> &data, ChannelHandle &handle);
     HcclResult RegisterChannelAddDfxTaskInfo(ChannelHandle channel);
-    HcclResult RegisterChannelCacheCallback(ChannelHandle channel);
+    HcclResult RegisterChannelCacheCallbacks(ChannelHandle channel);
     HcclResult RegisterThreadAddDfxTaskInfo(ThreadHandle thread);
-    HcclResult RegisterThreadCacheCallback(ThreadHandle thread);
     void InitBackGroundThread();
     HcclResult ResumePackData(std::vector<char> &data, ChannelHandle &handle);
     HcclResult ProcessUrmaRes(HcclChannelUrmaRes *commParam, bool isInit);
