@@ -20,6 +20,8 @@
 
 #include "ccu_res_specs.h"
 #include "ccu_dev_mgr_imp.h"
+#include "ccu_device_res.h"
+#include "ccu_res_desc.h"
 
 namespace hcomm {
 
@@ -40,7 +42,7 @@ public:
     HcclResult AllocResHandle(const CcuResReq& resReq, CcuResHandle &resHandle);
     HcclResult ReleaseResHandle(const CcuResHandle& handle);
     HcclResult GetResource(const CcuResHandle& handle, CcuResRepository &ccuResRepo);
-
+    CcuResult QueryRemainRes(uint8_t dieId, CcuResDesc &resDesc) const; // CcuResult ?
 private:
     class CcuMissionMgr {
     public:
@@ -78,9 +80,11 @@ private:
     HcclResult ReleaseResource(std::unique_ptr<CcuResRepository>& resRepoPtr);
     void ReleaseBlockResource(std::unique_ptr<CcuResRepository> &resRepoPtr);
     HcclResult ReleaseNonBlockTypeRes(std::unique_ptr<CcuResRepository>& resRepoPtr) const;
+    HcclResult CollectAllocatedRanges(uint8_t dieId, Hccl::ResType resType,
+                                      std::vector<ResInfo> &ranges) const; // CcuResult ?
 
 private:
-    std::mutex innerMutex_;
+    mutable std::mutex innerMutex_;
     int32_t devLogicId_{0};
     bool initFlag_{false};
     std::array<bool, CCU_MAX_IODIE_NUM> dieEnableFlags_{};
