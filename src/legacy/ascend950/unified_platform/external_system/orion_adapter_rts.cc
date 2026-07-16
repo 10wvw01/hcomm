@@ -691,7 +691,10 @@ aclrtNotify HrtNotifyCreate(s32 deviceLogicId)
 void HrtNotifyDestroy(RtNotify_t ptr)
 {
     HCCL_INFO("[HrtNotifyDestroy] ptr[%p].", ptr);
+    HcclUs startut = TIME_NOW();
     aclError ret = aclrtDestroyNotify(ptr);
+    HcclUs endut = TIME_NOW();
+    HCCL_INFO("TESTZJN --- HrtNotifyDestroy aclrtDestroyNotify take time[%lld]", DURATION_US(endut - startut));
     if (ret != ACL_SUCCESS) {
         string msg = StringFormat("[Notify][Destroy]errNo[0x%016llx] aclrtDestroyNotify error. "
                    "ptr[%p], return[%d].",
