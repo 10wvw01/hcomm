@@ -264,6 +264,12 @@ HcclResult DevRdmaConnectionV2::ModifyQp()
     rmtQp.psn = rmtQpAttr_.psn;
     rmtQp.gidIdx = rmtQpAttr_.gid_idx;
     (void)memcpy_s(rmtQp.gid, HCCP_GID_RAW_LEN, rmtQpAttr_.gid, HCCP_GID_RAW_LEN);
+    HCCL_WARNING("[HCOMM_DBG_QP] ModifyQp localQPN=%u localPSN=%u "
+        "rmtQPN=%u rmtPSN=%u retryCnt=%u retryInterval=%u sl=%u tc=%u",
+        localQp.qpn, localQp.psn,
+        rmtQp.qpn, rmtQp.psn,
+        localQp.retryCnt, localQp.retryTime,
+        localQp.sl, localQp.tc);
     ret = RaTypicalQpModify(qpHandle_, &localQp, &rmtQp);
     if (ret != 0) {
         HCCL_ERROR("[modify][ra_qp]modify qp failed, ret(%d)", ret);

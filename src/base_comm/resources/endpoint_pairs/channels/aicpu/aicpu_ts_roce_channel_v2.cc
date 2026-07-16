@@ -381,6 +381,9 @@ HcclResult AicpuTsRoceChannelV2::Init()
     devicePhyId_ = Hccl::HrtGetDevicePhyIdByIndex(static_cast<u32>(devLogicId));
 
     CHK_RET(ParseInputParam());
+    HCCL_WARNING("[HCOMM_DBG_QP] ChannelInit role=%s devPhyId=%u channelDesc_.exchangeAllMems=%d",
+        (channelDesc_.role == HCOMM_SOCKET_ROLE_SERVER) ? "SERVER" : "CLIENT",
+        devicePhyId_, channelDesc_.exchangeAllMems ? 1 : 0);
     if (channelDesc_.exchangeAllMems && channelDesc_.role == HCOMM_SOCKET_ROLE_SERVER) {
         CHK_RET(StartListen());
     }
