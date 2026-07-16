@@ -644,7 +644,7 @@ TEST_F(ClusterMonitorTest, Ut_GetRemEndpointDescs_When_Normal_Expect_Success)
     EXPECT_EQ(netLayersVector[0], 0);
 }
 
-TEST_F(ClusterMonitorTest, Ut_GetSamePlaneRank_When_Size2_Expect_InsertClusterMonitorCxt)
+TEST_F(ClusterMonitorTest, Ut_GetSamePlaneRank_When_Size2_Expect_InsertClusterMonitorCtx)
 {
     std::map<ClusterUIDType, ClusterMonitorSocketCtx> needConnectRank;
     ClusterUIDType uid1;
@@ -665,13 +665,13 @@ TEST_F(ClusterMonitorTest, Ut_GetSamePlaneRank_When_Size2_Expect_InsertClusterMo
     singlePlaneCtx.push_back(UIDContext(myUid, 0, 0, 0, "myInstance"));
     singlePlaneCtx.push_back(UIDContext(uid1, 0, 1, 1, "remoteInstance0"));
 
-    MOCKER_CPP(&ClusterMonitor::InsertClusterMonitorCxt).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&ClusterMonitor::InsertClusterMonitorCtx).stubs().will(returnValue(HCCL_SUCCESS));
 
     HcclResult result = g_monitor.GetSamePlaneRank(nullptr, singlePlaneCtx, needConnectRank);
     EXPECT_EQ(result, HCCL_SUCCESS);
 }
 
-TEST_F(ClusterMonitorTest, Ut_GetSamePlaneRank_When_Size3_Expect_InsertClusterMonitorCxtTwice)
+TEST_F(ClusterMonitorTest, Ut_GetSamePlaneRank_When_Size3_Expect_InsertClusterMonitorCtxTwice)
 {
     std::map<ClusterUIDType, ClusterMonitorSocketCtx> needConnectRank;
     ClusterUIDType uid1;
@@ -696,13 +696,13 @@ TEST_F(ClusterMonitorTest, Ut_GetSamePlaneRank_When_Size3_Expect_InsertClusterMo
     singlePlaneCtx.push_back(UIDContext(uid1, 0, 1, 1, "remoteInstance0"));
     singlePlaneCtx.push_back(UIDContext(uid2, 0, 2, 2, "remoteInstance1"));
 
-    MOCKER_CPP(&ClusterMonitor::InsertClusterMonitorCxt).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&ClusterMonitor::InsertClusterMonitorCtx).stubs().will(returnValue(HCCL_SUCCESS));
 
     HcclResult result = g_monitor.GetSamePlaneRank(nullptr, singlePlaneCtx, needConnectRank);
     EXPECT_EQ(result, HCCL_SUCCESS);
 }
 
-TEST_F(ClusterMonitorTest, Ut_InsertClusterMonitorCxt_When_NewConn_Expect_InsertToMap)
+TEST_F(ClusterMonitorTest, Ut_InsertClusterMonitorCtx_When_NewConn_Expect_InsertToMap)
 {
     ClusterUIDType myUid;
     int ret = memcpy_s(myUid.id, sizeof(myUid.id), "myInstance/0", sizeof("myInstance/0") + 1);
@@ -803,7 +803,7 @@ static InsertTestCtx CreateHcclCommForInsertTest()
     return ctx;
 }
 
-TEST_F(ClusterMonitorTest, Ut_InsertClusterMonitorCxt_When_GetLinksFailed_Expect_WarningAndSuccess)
+TEST_F(ClusterMonitorTest, Ut_InsertClusterMonitorCtx_When_GetLinksFailed_Expect_WarningAndSuccess)
 {
     auto ctx = CreateHcclCommForInsertTest();
     ASSERT_NE(ctx.hcclCommPtr, nullptr);
@@ -827,13 +827,72 @@ TEST_F(ClusterMonitorTest, Ut_InsertClusterMonitorCxt_When_GetLinksFailed_Expect
         .stubs()
         .will(returnValue(HCCL_E_INTERNAL));
 
-    HcclResult result = g_monitor.InsertClusterMonitorCxt(comm, remoteCtx, needConnectRank);
+    HcclResult result = g_monitor.InsertClusterMonitorCtx(comm, remoteCtx, needConnectRank);
     EXPECT_EQ(result, HCCL_SUCCESS);
 
     GlobalMockObject::verify();
 }
 
-TEST_F(ClusterMonitorTest, Ut_InsertClusterMonitorCxt_When_GetLinksSuccess_ZeroLinks_Expect_Success)
+static int g_salSleepCallCount = 0;
+static int g_socketGetStatusCallCount = 0;
+
+static void SalSleepStub(u32 sec)
+{
+    g_salSleepCallCount++;
+}
+
+static HcclResult SocketGetStatusStub(SocketHandler socketHandle, SocketStates* status)
+{
+    g_socketGetStatusCallCount++;
+    if (g_socketGetStatusCallCount <= 3) {
+        *status = SocketStates::SOCKET_CONNECTING;
+        return HCCL_SUCCESS;
+    }
+    return HCCL_E_INTERNAL;
+}
+
+TEST_F(ClusterMonitorTest, Ut_CreateLinkWithRemotePonit_When_SocketConnecting_Expect_SalSleepCalled)
+{
+    g_salSleepCallCount = 0;
+    g_socketGetStatusCallCount = 0;
+
+    g_monitor.linkThreadRunning_ = true;
+    g_monitor.deviceLogicId_ = 0;
+
+    std::string localInstId = "localInstance";
+    std::string remInstId = "remoteInstance";
+    ClusterUIDCxt localUidCxt(localInstId, 0);
+    ClusterUIDType localUid = g_monitor.FormatUID(localUidCxt);
+    g_monitor.myRankUID_ = localUid;
+    g_monitor.myRankNetInstId_ = "localInstance";
+    g_monitor.myRankLocalId_ = 0;
+
+    ClusterUIDCxt remUidCxt(remInstId, 1);
+    ClusterUIDType remUid = g_monitor.FormatUID(remUidCxt);
+    std::string commId = "comm_sleep_test";
+
+    ClusterMonitorSocketCtx needConnectRank;
+    needConnectRank.socketHandler = (void*)0x1000;
+    needConnectRank.newConn = true;
+
+    MOCKER(SocketGetStatus).stubs().will(invoke(SocketGetStatusStub));
+    MOCKER(SalSleep).stubs().will(invoke(SalSleepStub));
+    MOCKER(SocketDestroy).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&ClusterMonitor::CreateTransportHandle).stubs().will(returnValue(HCCL_SUCCESS));
+
+    std::thread testThread([&]() {
+        g_monitor.CreateLinkWithRemotePonit(commId, remUid, needConnectRank);
+    });
+    testThread.join();
+
+    EXPECT_GT(g_salSleepCallCount, 0);
+    EXPECT_EQ(g_salSleepCallCount, 3);
+    EXPECT_EQ(g_socketGetStatusCallCount, 4);
+
+    GlobalMockObject::verify();
+}
+
+TEST_F(ClusterMonitorTest, Ut_InsertClusterMonitorCtx_When_GetLinksSuccess_ZeroLinks_Expect_Success)
 {
     auto ctx = CreateHcclCommForInsertTest();
     ASSERT_NE(ctx.hcclCommPtr, nullptr);
@@ -857,7 +916,7 @@ TEST_F(ClusterMonitorTest, Ut_InsertClusterMonitorCxt_When_GetLinksSuccess_ZeroL
         .stubs()
         .will(returnValue(HCCL_SUCCESS));
 
-    HcclResult result = g_monitor.InsertClusterMonitorCxt(comm, remoteCtx, needConnectRank);
+    HcclResult result = g_monitor.InsertClusterMonitorCtx(comm, remoteCtx, needConnectRank);
     EXPECT_EQ(result, HCCL_SUCCESS);
 
     GlobalMockObject::verify();

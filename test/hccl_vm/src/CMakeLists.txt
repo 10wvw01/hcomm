@@ -45,6 +45,7 @@ target_include_directories(hccl-vm PUBLIC
     ${ASCEND_CANN_PACKAGE_PATH}/x86_64-linux/include/toolchain
 
     # cann包头文件
+    ${ASCEND_CANN_PACKAGE_PATH}/pkg_inc/driver
     ${ASCEND_CANN_PACKAGE_PATH}/include/driver
     ${ASCEND_CANN_PACKAGE_PATH}/pkg_inc/trace
     ${ASCEND_CANN_PACKAGE_PATH}/pkg_inc/runtime
@@ -70,13 +71,22 @@ target_include_directories(hccl-vm PUBLIC
 
 target_link_libraries(hccl-vm
     PRIVATE
-    common
-    runnerdb
-    store
-    log
+    -Wl,--whole-archive
     cmd
+    common
+    store
+    topo
+    loader
+    runnerdb
     modeldb
+    log
+    -Wl,--no-whole-archive
+    dl
+    rt
     sqlite3
+    yaml-cpp::yaml-cpp
+    CLI11::CLI11
+    JSON::JSON
 )
 
 target_compile_options(hccl-vm PRIVATE
@@ -106,7 +116,7 @@ if(TARGET third_party_yaml_cpp)
 endif()
 
 install(TARGETS hccl-vm
-    DESTINATION "."
+    DESTINATION "bin"
     # 文件的权限 (755)
     PERMISSIONS 
         OWNER_READ OWNER_WRITE OWNER_EXECUTE 
