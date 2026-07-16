@@ -136,42 +136,43 @@ elseif(BUILD_OPEN_PROJECT)
     add_version_info_targets()
     # 配置打包
     pack_built_in()
-    # 查找 asc-comm 源码路径（需在 add_subdirectory(src) 之前，因为 hccl_v2.cmake 引用 ASCCOMM_SOURCE_DIR）
-    if(NOT ASCCOMM_SOURCE_DIR)
-        foreach(_candidate
-            "${CMAKE_CURRENT_SOURCE_DIR}/asc-comm"
-            "${CMAKE_CURRENT_SOURCE_DIR}/../asc/asc-comm"
-            "${CMAKE_CURRENT_SOURCE_DIR}/../../asc/asc-comm"
-            "${CMAKE_CURRENT_SOURCE_DIR}/../../asc-comm"
-            "${CMAKE_CURRENT_SOURCE_DIR}/../asc-comm"
-            "${CMAKE_CURRENT_SOURCE_DIR}/../../../asc-comm"
-            "${CMAKE_CURRENT_SOURCE_DIR}/../../../asc/asc-comm"
-            "${CANN_3RD_LIB_PATH}/asc-comm")
-            if(EXISTS "${_candidate}/src/ccu/CMakeLists.txt")
-                get_filename_component(ASCCOMM_SOURCE_DIR "${_candidate}" ABSOLUTE)
-                message(STATUS "[asccomm-ccu] Found asc-comm source: ${ASCCOMM_SOURCE_DIR}")
-                break()
-            endif()
-        endforeach()
-    endif()
-    if(NOT ASCCOMM_SOURCE_DIR)
-        include(FetchContent)
-        set(ASCCOMM_CCU_GIT_URL "https://gitcode.com/cann/asc-comm.git" CACHE STRING "asc-comm git URL")
-        set(ASCCOMM_CCU_TAG_ID "master" CACHE STRING "asc-comm git ref")
-        FetchContent_Declare(
-            asc-comm-ccu
-            GIT_REPOSITORY ${ASCCOMM_CCU_GIT_URL}
-            GIT_TAG ${ASCCOMM_CCU_TAG_ID}
-            GIT_PROGRESS TRUE
-            SOURCE_DIR ${CANN_3RD_LIB_PATH}/asc-comm
-        )
-        FetchContent_Populate(asc-comm-ccu)
-        set(ASCCOMM_SOURCE_DIR ${CANN_3RD_LIB_PATH}/asc-comm)
-        message(STATUS "[asccomm-ccu] Fetched asc-comm source: ${ASCCOMM_SOURCE_DIR}")
-    endif()
     # 添加子目录
     add_subdirectory(src)
-    include(cmake/third_party/asccomm-ccu.cmake)
+    if(ENABLE_ASCCOMM_SUBPACKAGE)
+        if(NOT ASCCOMM_SOURCE_DIR)
+            foreach(_candidate
+                "${CMAKE_CURRENT_SOURCE_DIR}/asc-comm"
+                "${CMAKE_CURRENT_SOURCE_DIR}/../asc/asc-comm"
+                "${CMAKE_CURRENT_SOURCE_DIR}/../../asc/asc-comm"
+                "${CMAKE_CURRENT_SOURCE_DIR}/../../asc-comm"
+                "${CMAKE_CURRENT_SOURCE_DIR}/../asc-comm"
+                "${CMAKE_CURRENT_SOURCE_DIR}/../../../asc-comm"
+                "${CMAKE_CURRENT_SOURCE_DIR}/../../../asc/asc-comm"
+                "${CANN_3RD_LIB_PATH}/asc-comm")
+                if(EXISTS "${_candidate}/src/ccu/CMakeLists.txt")
+                    get_filename_component(ASCCOMM_SOURCE_DIR "${_candidate}" ABSOLUTE)
+                    message(STATUS "[asccomm-ccu] Found asc-comm source: ${ASCCOMM_SOURCE_DIR}")
+                    break()
+                endif()
+            endforeach()
+        endif()
+        if(NOT ASCCOMM_SOURCE_DIR)
+            include(FetchContent)
+            set(ASCCOMM_CCU_GIT_URL "https://gitcode.com/cann/asc-comm.git" CACHE STRING "asc-comm git URL")
+            set(ASCCOMM_CCU_TAG_ID "master" CACHE STRING "asc-comm git ref")
+            FetchContent_Declare(
+                asc-comm-ccu
+                GIT_REPOSITORY ${ASCCOMM_CCU_GIT_URL}
+                GIT_TAG ${ASCCOMM_CCU_TAG_ID}
+                GIT_PROGRESS TRUE
+                SOURCE_DIR ${CANN_3RD_LIB_PATH}/asc-comm
+            )
+            FetchContent_Populate(asc-comm-ccu)
+            set(ASCCOMM_SOURCE_DIR ${CANN_3RD_LIB_PATH}/asc-comm)
+            message(STATUS "[asccomm-ccu] Fetched asc-comm source: ${ASCCOMM_SOURCE_DIR}")
+        endif()
+        include(cmake/third_party/asccomm-ccu.cmake)
+    endif()
     add_subdirectory(python)
 
     # Device 侧编译构建
