@@ -109,7 +109,6 @@ public:
     HcclResult Release(const uint32_t channelId) override;
 
 private:
-    uint32_t strategy_{0};
     CcuJettyCtxMgrV1 jettyCtxMgr_{};
 };
 

@@ -55,10 +55,9 @@ public:
     HcclResult Release(const uint32_t channelId) final;
 
 private:
-    uint32_t strategy{0};
-    CcuChannelJettyMap channelJettyMap{8, 1}; // 默认配比8:1
+    CcuChannelJettyMap channelJettyMap_{8, 1}; // 默认配比8:1
 
-    CcuJettyCtxMgrV2 jettyCtxMgr{};
+    CcuJettyCtxMgrV2 jettyCtxMgr_{};
 
     void AllocateChannelResources(const ChannelPara &channelPara,
         const std::vector<CcuJettyInfo> &jettyInfos, uint32_t startChannelId,

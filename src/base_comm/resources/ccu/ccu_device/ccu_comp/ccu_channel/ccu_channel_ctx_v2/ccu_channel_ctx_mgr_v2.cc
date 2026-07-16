@@ -20,9 +20,9 @@
 namespace hcomm {
 
 CcuChannelCtxMgrV2::CcuChannelCtxMgrV2(const int32_t devLogicId, const uint8_t dieId, const uint32_t devPhyId)
-    : CcuChannelCtxMgr(devLogicId, dieId, devPhyId), jettyCtxMgr(devLogicId, dieId, devPhyId)
+    : CcuChannelCtxMgr(devLogicId, dieId, devPhyId), jettyCtxMgr_(devLogicId, dieId, devPhyId)
 {
-    (void)CcuResSpecifications::GetInstance(devLogicId).GetChannelJettyMap(dieId, channelJettyMap);
+    (void)CcuResSpecifications::GetInstance(devLogicId).GetChannelJettyMap(dieId, channelJettyMap_);
 }
 
 HcclResult CcuChannelCtxMgrV2::Init()
@@ -30,7 +30,7 @@ HcclResult CcuChannelCtxMgrV2::Init()
     uint32_t strategy = 0; // 获取失败或为0场景，分配将按资源不足操作
     (void)CcuResSpecifications::GetInstance(devLogicId_).GetChannelNum(dieId_, strategy);
     channelResInfos_.resize(strategy);
-    CHK_RET(jettyCtxMgr.Init());
+    CHK_RET(jettyCtxMgr_.Init());
     return  HcclResult::HCCL_SUCCESS;
 }
 
@@ -91,23 +91,23 @@ HcclResult CcuChannelCtxMgrV2::Alloc(const ChannelPara &channelPara,
     std::vector<ChannelInfo> &channelInfos)
 {
     const uint32_t feId = channelPara.feId;
-    uint32_t jettyNum = CheckAndAdjustJettyNum(channelPara, channelJettyMap);
+    uint32_t jettyNum = CheckAndAdjustJettyNum(channelPara, channelJettyMap_);
 
     std::lock_guard<std::mutex> lock(innerMutex_);
 
     std::vector<JettyInfo> jettyInfos;
     // sqsize 每个jetty预留32分配
-    auto ret = jettyCtxMgr.Alloc(feId, jettyNum, channelPara.sqSize, jettyInfos);
+    auto ret = jettyCtxMgr_.Alloc(feId, jettyNum, channelPara.sqSize, jettyInfos);
     CHK_PRT_RET(ret != HcclResult::HCCL_SUCCESS,
         HCCL_WARNING("[CcuChannelCtxMgrV2][%s] failed to allocate jetty contexts of feId[%u], "
             "devLogicId[%d], dieId[%u].", __func__, feId, devLogicId_, dieId_),
         ret);
 
-    const uint32_t channelGroupSize = channelJettyMap.channelNum;
+    const uint32_t channelGroupSize = channelJettyMap_.channelNum;
     // 分配成功保证数量不为0
     const uint32_t jettyCtxStartId = static_cast<uint32_t>(jettyInfos[0].jettyCtxId);
     uint32_t startChannelId = 0;
-    CHK_RET(GetStartChannelId(jettyCtxStartId, channelJettyMap, startChannelId));
+    CHK_RET(GetStartChannelId(jettyCtxStartId, channelJettyMap_, startChannelId));
     ret = CheckChannelRangeAllocatable(startChannelId, channelGroupSize, channelResInfos_);
     if (ret != HcclResult::HCCL_SUCCESS) {
         HCCL_WARNING("[CcuChannelCtxMgrV2][%s] failed to find free channels, "
@@ -115,7 +115,7 @@ HcclResult CcuChannelCtxMgrV2::Alloc(const ChannelPara &channelPara,
             __func__, jettyCtxStartId, jettyNum);
 
         for (uint32_t i = 0; i < channelGroupSize; i++) { // 存在借用计数故需多次释放
-            CHK_RET(jettyCtxMgr.Release(feId, jettyInfos));
+            CHK_RET(jettyCtxMgr_.Release(feId, jettyInfos));
         }
         return ret;
     }
@@ -132,7 +132,7 @@ void CcuChannelCtxMgrV2::AllocateChannelResources(const ChannelPara &channelPara
     // 调用者不处理channel组的概念，认为各channel独立
     channelInfos.clear();
     const uint32_t feId = channelPara.feId;
-    const uint32_t channelGroupSize = channelJettyMap.channelNum;
+    const uint32_t channelGroupSize = channelJettyMap_.channelNum;
     for (uint32_t i = 0; i < channelGroupSize; i++) {
         uint32_t channelId = i + startChannelId;
         ChannelInfo channelInfo{};
@@ -226,7 +226,7 @@ HcclResult CcuChannelCtxMgrV2::Config(const ChannelCfg &channelCfg)
     const auto &channelResInfo = channelResInfos_[channelId];
     const uint32_t feId = channelResInfo.feId;
     const std::vector<JettyInfo> &jettyInfos = channelResInfo.channelInfo.jettyInfos;
-    auto ret = jettyCtxMgr.Config(feId, jettyInfos, channelCfg.jettyCfgs);
+    auto ret = jettyCtxMgr_.Config(feId, jettyInfos, channelCfg.jettyCfgs);
     CHK_PRT_RET(ret != HcclResult::HCCL_SUCCESS,
         HCCL_ERROR("[CcuChannelCtxMgrV2][%s] failed to config jetty contexts of channelId[%u], "
             "feId[%u], devLogicId[%d], dieId[%u].", __func__, channelId, feId,
@@ -246,7 +246,7 @@ HcclResult CcuChannelCtxMgrV2::Release(const uint32_t channelId)
     };
 
     const auto &channelResInfo = channelResInfos_[channelId];
-    auto ret = jettyCtxMgr.Release(channelResInfo.feId,
+    auto ret = jettyCtxMgr_.Release(channelResInfo.feId,
         channelResInfo.channelInfo.jettyInfos);
     CHK_PRT_RET(ret != HcclResult::HCCL_SUCCESS,
         HCCL_WARNING("[CcuChannelCtxMgrV2][%s] failed to release jetty contexts "
