@@ -72,6 +72,9 @@ public:
 private:
     static HcclResult DumpSqeHeader_(const Rt91095StarsSqeHeader& sqeHeader);
     static HcclResult DumpWqeHeader_(const UdmaSqeCommon& wqeHeader);
+    static inline HcclResult DumpUbdmaSqe_(const uint8_t *sqePtr);
+    static inline HcclResult DumpNotifySqe_(const uint8_t *sqePtr);
+    static inline HcclResult DumpSdmaSqe_(const uint8_t *sqePtr);
 };
 
 } // namespace hcomm

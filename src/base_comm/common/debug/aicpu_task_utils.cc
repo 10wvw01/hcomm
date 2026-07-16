@@ -29,54 +29,70 @@ HcclResult AicpuTaskUtils::DumpSqeContent(const uint8_t *sqePtr)
         Rt91095StarsSqeHeader* sqeHeaderPtr = (Rt91095StarsSqeHeader*)sqePtr;
         const Rt91095StarsSqeType sqeType = static_cast<Rt91095StarsSqeType>(sqeHeaderPtr->type);
         switch(sqeType) {
-            case Rt91095StarsSqeType::RT_91095_SQE_TYPE_UBDMA: {
-                Rt91095StarsUbdmaDBmodeSqe *ubDmaSqe = (Rt91095StarsUbdmaDBmodeSqe *)sqePtr;
-                HCCL_CONFIG_DEBUG(HCCL_TASK, "[AicpuTaskUtils][DumpSqeContent] Rt91095StarsUbdmaDBmodeSqe sqeType[%u]", sqeType);
-                CHK_RET(DumpSqeHeader_(ubDmaSqe->header));
-                HCCL_CONFIG_DEBUG(HCCL_TASK, "[AicpuTaskUtils][DumpSqeContent] mode[%u] doorbellNum[%u] res0[%u] res1[%u] res2[%u] kernelCreate[%u], res3[%u]",
-                    ubDmaSqe->mode, ubDmaSqe->doorbellNum, ubDmaSqe->res0, ubDmaSqe->res1, ubDmaSqe->res2, ubDmaSqe->kernelCredit, ubDmaSqe->res3);
-                HCCL_CONFIG_DEBUG(HCCL_TASK, "[AicpuTaskUtils][DumpSqeContent] sqeLength[%u] jettyId1[%u] res4[%u] funcId1[%u] piValue1[%u] res5[%u] dieId1[%u]",
-                    ubDmaSqe->sqeLength, ubDmaSqe->jettyId1, ubDmaSqe->res4, ubDmaSqe->funcId1, ubDmaSqe->piValue1, ubDmaSqe->res5, ubDmaSqe->dieId1);
-                HCCL_CONFIG_DEBUG(HCCL_TASK, "[AicpuTaskUtils][DumpSqeContent] jettyId2[%u] res6[%u] funcId2[%u] piValue2[%u] res7[%u] dieId2[%u] res8[0][%u]",
-                    ubDmaSqe->jettyId2, ubDmaSqe->res6, ubDmaSqe->funcId2, ubDmaSqe->piValue2, ubDmaSqe->res7, ubDmaSqe->dieId2, ubDmaSqe->res8[0]);
-                HCCL_CONFIG_DEBUG(HCCL_TASK, "[AicpuTaskUtils][DumpSqeContent] res8[1][%u] res8[2][%u] res8[3][%u] res8[4][%u] res8[5][%u] res8[6][%u] res8[7][%u]",
-                    ubDmaSqe->res8[1], ubDmaSqe->res8[2], ubDmaSqe->res8[3], ubDmaSqe->res8[4], ubDmaSqe->res8[5], ubDmaSqe->res8[6], ubDmaSqe->res8[7]);
+            case Rt91095StarsSqeType::RT_91095_SQE_TYPE_UBDMA:
+                CHK_RET(DumpUbdmaSqe_(sqePtr));
                 break;
-            }
             case Rt91095StarsSqeType::RT_91095_SQE_TYPE_NOTIFY_RECORD:
-            case Rt91095StarsSqeType::RT_91095_SQE_TYPE_NOTIFY_WAIT: {
-                Rt91095StarsNotifySqe *notifySqe = (Rt91095StarsNotifySqe *)sqePtr;
-                HCCL_CONFIG_DEBUG(HCCL_TASK, "[AicpuTaskUtils][DumpSqeContent] Rt91095StarsNotifySqe sqeType[%u]", sqeType);
-                CHK_RET(DumpSqeHeader_(notifySqe->header));
-                HCCL_CONFIG_DEBUG(HCCL_TASK, "[AicpuTaskUtils][DumpSqeContent] notifyId[%u] res2[%u] cntFlag[%u] clrFlag[%u] subType[%u] kernelCredit[%u] res4[%u]",
-                    notifySqe->notifyId, notifySqe->res2, notifySqe->cntFlag, notifySqe->clrFlag, notifySqe->subType, notifySqe->kernelCredit, notifySqe->res4);
-                HCCL_CONFIG_DEBUG(HCCL_TASK, "[AicpuTaskUtils][DumpSqeContent] sqeLength[%u] cntValue[%u] waitModeBit[%u] recordModeBit[%u] bitmap[%u] res5[%u] timeout[%u] exeResult[%u]",
-                    notifySqe->sqeLength, notifySqe->cntValue, notifySqe->waitModeBit, notifySqe->recordModeBit, notifySqe->bitmap, notifySqe->res5, notifySqe->timeout, notifySqe->exeResult);
-                HCCL_CONFIG_DEBUG(HCCL_TASK, "[AicpuTaskUtils][DumpSqeContent] res7[0][%u] res7[1][%u] res7[2][%u] res7[3][%u] res7[4][%u] res7[5][%u] res7[6][%u] res7[7][%u]",
-                    notifySqe->res7[0], notifySqe->res7[1], notifySqe->res7[2], notifySqe->res7[3],
-                    notifySqe->res7[4], notifySqe->res7[5], notifySqe->res7[6], notifySqe->res7[7]);
+            case Rt91095StarsSqeType::RT_91095_SQE_TYPE_NOTIFY_WAIT:
+                CHK_RET(DumpNotifySqe_(sqePtr));
                 break;
-            }
-            case Rt91095StarsSqeType::RT_91095_SQE_TYPE_SDMA: {
-                Rt91095StarsMemcpySqe *sdmaSqe = (Rt91095StarsMemcpySqe *)sqePtr;
-                HCCL_CONFIG_DEBUG(HCCL_TASK, "[AicpuTaskUtils][DumpSqeContent] Rt91095StarsMemcpySqe sqeType[%u]", sqeType);
-                CHK_RET(DumpSqeHeader_(sdmaSqe->header));
-                HCCL_CONFIG_DEBUG(HCCL_TASK, "[AicpuTaskUtils][DumpSqeContent] res1[%u] res2[%u] kernelCredit[%u] res3[%u]",
-                    sdmaSqe->res1, sdmaSqe->res2, sdmaSqe->kernelCredit, sdmaSqe->res3);
-                HCCL_CONFIG_DEBUG(HCCL_TASK, "[AicpuTaskUtils][DumpSqeContent] opcode[%u] sssv[%u] dssv[%u] sns[%u] dns[%u] sro[%u] dro[%u] stride[%u] ie2[%u] compEn[%u] res4[%u]",
-                    sdmaSqe->opcode, sdmaSqe->sssv, sdmaSqe->dssv, sdmaSqe->sns, sdmaSqe->dns,
-                    sdmaSqe->sro, sdmaSqe->dro, sdmaSqe->stride, sdmaSqe->ie2, sdmaSqe->compEn, sdmaSqe->res4);
-                HCCL_CONFIG_DEBUG(HCCL_TASK, "[AicpuTaskUtils][DumpSqeContent] sqeId[%u] mapamPartId[%u] mpamns[%u] pmg[%u] qos[%u] d2dOffsetFlag[%u] srcStreamId[%u] srcSubStreamId[%u]",
-                    sdmaSqe->sqeId, sdmaSqe->mapamPartId, sdmaSqe->mpamns, sdmaSqe->pmg, sdmaSqe->qos, sdmaSqe->d2dOffsetFlag, sdmaSqe->srcStreamId, sdmaSqe->srcSubStreamId);
+            case Rt91095StarsSqeType::RT_91095_SQE_TYPE_SDMA:
+                CHK_RET(DumpSdmaSqe_(sqePtr));
                 break;
-            }
-            default: {
+            default:
                 HCCL_WARNING("[AicpuTaskUtils][DumpSqeContent] sqeType[%u] is unsupported", sqeType);
                 break;
-            }
         }
     }
+    return HCCL_SUCCESS;
+}
 
+inline HcclResult AicpuTaskUtils::DumpUbdmaSqe_(const uint8_t *sqePtr)
+{
+    Rt91095StarsUbdmaDBmodeSqe *ubDmaSqe = (Rt91095StarsUbdmaDBmodeSqe *)sqePtr;
+    HCCL_CONFIG_DEBUG(HCCL_TASK, "[AicpuTaskUtils][DumpSqeContent] Rt91095StarsUbdmaDBmodeSqe sqeType[%u]",
+        static_cast<uint8_t>(Rt91095StarsSqeType::RT_91095_SQE_TYPE_UBDMA));
+    CHK_RET(DumpSqeHeader_(ubDmaSqe->header));
+    HCCL_CONFIG_DEBUG(HCCL_TASK, "[AicpuTaskUtils][DumpSqeContent] mode[%u] doorbellNum[%u] res0[%u] res1[%u] res2[%u] kernelCreate[%u], res3[%u]",
+        ubDmaSqe->mode, ubDmaSqe->doorbellNum, ubDmaSqe->res0, ubDmaSqe->res1, ubDmaSqe->res2, ubDmaSqe->kernelCredit, ubDmaSqe->res3);
+    HCCL_CONFIG_DEBUG(HCCL_TASK, "[AicpuTaskUtils][DumpSqeContent] sqeLength[%u] jettyId1[%u] res4[%u] funcId1[%u] piValue1[%u] res5[%u] dieId1[%u]",
+        ubDmaSqe->sqeLength, ubDmaSqe->jettyId1, ubDmaSqe->res4, ubDmaSqe->funcId1, ubDmaSqe->piValue1, ubDmaSqe->res5, ubDmaSqe->dieId1);
+    HCCL_CONFIG_DEBUG(HCCL_TASK, "[AicpuTaskUtils][DumpSqeContent] jettyId2[%u] res6[%u] funcId2[%u] piValue2[%u] res7[%u] dieId2[%u] res8[0][%u]",
+        ubDmaSqe->jettyId2, ubDmaSqe->res6, ubDmaSqe->funcId2, ubDmaSqe->piValue2, ubDmaSqe->res7, ubDmaSqe->dieId2, ubDmaSqe->res8[0]);
+    HCCL_CONFIG_DEBUG(HCCL_TASK, "[AicpuTaskUtils][DumpSqeContent] res8[1][%u] res8[2][%u] res8[3][%u] res8[4][%u] res8[5][%u] res8[6][%u] res8[7][%u]",
+        ubDmaSqe->res8[1], ubDmaSqe->res8[2], ubDmaSqe->res8[3], ubDmaSqe->res8[4], ubDmaSqe->res8[5], ubDmaSqe->res8[6], ubDmaSqe->res8[7]);
+    return HCCL_SUCCESS;
+}
+
+inline HcclResult AicpuTaskUtils::DumpNotifySqe_(const uint8_t *sqePtr)
+{
+    Rt91095StarsNotifySqe *notifySqe = (Rt91095StarsNotifySqe *)sqePtr;
+    HCCL_CONFIG_DEBUG(HCCL_TASK, "[AicpuTaskUtils][DumpSqeContent] Rt91095StarsNotifySqe sqeType[%u]",
+        notifySqe->header.type);
+    CHK_RET(DumpSqeHeader_(notifySqe->header));
+    HCCL_CONFIG_DEBUG(HCCL_TASK, "[AicpuTaskUtils][DumpSqeContent] notifyId[%u] res2[%u] cntFlag[%u] clrFlag[%u] subType[%u] kernelCredit[%u] res4[%u]",
+        notifySqe->notifyId, notifySqe->res2, notifySqe->cntFlag, notifySqe->clrFlag, notifySqe->subType, notifySqe->kernelCredit, notifySqe->res4);
+    HCCL_CONFIG_DEBUG(HCCL_TASK, "[AicpuTaskUtils][DumpSqeContent] sqeLength[%u] cntValue[%u] waitModeBit[%u] recordModeBit[%u] bitmap[%u] res5[%u] timeout[%u] exeResult[%u]",
+        notifySqe->sqeLength, notifySqe->cntValue, notifySqe->waitModeBit, notifySqe->recordModeBit, notifySqe->bitmap, notifySqe->res5, notifySqe->timeout, notifySqe->exeResult);
+    HCCL_CONFIG_DEBUG(HCCL_TASK, "[AicpuTaskUtils][DumpSqeContent] res7[0][%u] res7[1][%u] res7[2][%u] res7[3][%u] res7[4][%u] res7[5][%u] res7[6][%u] res7[7][%u]",
+        notifySqe->res7[0], notifySqe->res7[1], notifySqe->res7[2], notifySqe->res7[3],
+        notifySqe->res7[4], notifySqe->res7[5], notifySqe->res7[6], notifySqe->res7[7]);
+    return HCCL_SUCCESS;
+}
+
+inline HcclResult AicpuTaskUtils::DumpSdmaSqe_(const uint8_t *sqePtr)
+{
+    Rt91095StarsMemcpySqe *sdmaSqe = (Rt91095StarsMemcpySqe *)sqePtr;
+    HCCL_CONFIG_DEBUG(HCCL_TASK, "[AicpuTaskUtils][DumpSqeContent] Rt91095StarsMemcpySqe sqeType[%u]",
+        static_cast<uint8_t>(Rt91095StarsSqeType::RT_91095_SQE_TYPE_SDMA));
+    CHK_RET(DumpSqeHeader_(sdmaSqe->header));
+    HCCL_CONFIG_DEBUG(HCCL_TASK, "[AicpuTaskUtils][DumpSqeContent] res1[%u] res2[%u] kernelCredit[%u] res3[%u]",
+        sdmaSqe->res1, sdmaSqe->res2, sdmaSqe->kernelCredit, sdmaSqe->res3);
+    HCCL_CONFIG_DEBUG(HCCL_TASK, "[AicpuTaskUtils][DumpSqeContent] opcode[%u] sssv[%u] dssv[%u] sns[%u] dns[%u] sro[%u] dro[%u] stride[%u] ie2[%u] compEn[%u] res4[%u]",
+        sdmaSqe->opcode, sdmaSqe->sssv, sdmaSqe->dssv, sdmaSqe->sns, sdmaSqe->dns,
+        sdmaSqe->sro, sdmaSqe->dro, sdmaSqe->stride, sdmaSqe->ie2, sdmaSqe->compEn, sdmaSqe->res4);
+    HCCL_CONFIG_DEBUG(HCCL_TASK, "[AicpuTaskUtils][DumpSqeContent] sqeId[%u] mapamPartId[%u] mpamns[%u] pmg[%u] qos[%u] d2dOffsetFlag[%u] srcStreamId[%u] srcSubStreamId[%u]",
+        sdmaSqe->sqeId, sdmaSqe->mapamPartId, sdmaSqe->mpamns, sdmaSqe->pmg, sdmaSqe->qos, sdmaSqe->d2dOffsetFlag, sdmaSqe->srcStreamId, sdmaSqe->srcSubStreamId);
     return HCCL_SUCCESS;
 }
 
