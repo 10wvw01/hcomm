@@ -108,6 +108,7 @@ CcuResult HcommCcuKernelRegisterStart(CcuInsHandle insHandle)
     return CcuResult::CCU_SUCCESS;
 }
 
+<<<<<<< HEAD
 static CcuResult CcuKernelTryRegister(hcomm::CcuInstance *ccuIns, hcomm::CcuResPack *resPack,
     uint32_t devLogicId, const char *kernelFuncName, const void *kernelFunc,
     const void **kernelArgs, uint32_t argNum, CcuKernelHandle &newHandle)
@@ -121,6 +122,8 @@ static CcuResult CcuKernelTryRegister(hcomm::CcuInstance *ccuIns, hcomm::CcuResP
     return CcuResult::CCU_SUCCESS;
 }
 
+=======
+>>>>>>> version 4
 CcuResult HcommCcuKernelRegister(CcuInsHandle insHandle, uint32_t dieId,
     const char *kernelFuncName, const void *kernelFunc,
     const void **kernelArgs, uint32_t argNum,
@@ -148,6 +151,7 @@ CcuResult HcommCcuKernelRegister(CcuInsHandle insHandle, uint32_t dieId,
     CCU_CHK_PTR_NULL(resPack);
 
     CcuKernelHandle newHandle{0};
+<<<<<<< HEAD
     CcuResult ret = CcuKernelTryRegister(ccuIns, resPack, devLogicId, kernelFuncName,
         kernelFunc, kernelArgs, argNum, newHandle);
     if (ret != CcuResult::CCU_SUCCESS) {
@@ -162,6 +166,14 @@ CcuResult HcommCcuKernelRegister(CcuInsHandle insHandle, uint32_t dieId,
             return ret;
         }
     }
+=======
+    CCU_EXCEPTION_HANDLE_BEGIN
+    auto &kernelMgr = hcomm::CcuKernelMgr::GetInstance(devLogicId);
+    CCU_CHK_RET(kernelMgr.Register(*resPack, kernelFuncName,
+        kernelFunc, kernelArgs, argNum, newHandle));
+    CCU_CHK_RET(ccuIns->SaveKernel(newHandle));
+    CCU_EXCEPTION_HANDLE_END
+>>>>>>> version 4
 
     *kernelHandle = newHandle;
     HCCL_INFO("[%s] success, take time [%lld]us.",
