@@ -10,8 +10,6 @@
 
 #include "ccu_launch.h"
 #include "adapter_rts_common.h"
-#include "ccu_res.h"
-
 #include <vector>
 
 #include "ccu_device_res.h"
