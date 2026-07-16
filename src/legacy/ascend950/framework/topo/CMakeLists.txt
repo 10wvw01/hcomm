@@ -8,8 +8,6 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-add_subdirectory(rank_info_detect)
-
 if(PRODUCT_SIDE STREQUAL "host")
     add_subdirectory(topo_addr_info)
 endif()

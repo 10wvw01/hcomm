@@ -18,10 +18,6 @@ set(rootinfo_detect_sources
     whitelist.cc
 )
 
-set(rootinfo_detect_legacy_sources
-    ${HCOMM_DIR}/src/legacy/ascend950/framework/topo/rank_info_detect/preempt_port_manager.cc
-)
-
 set(rootinfo_detect_include_dirs
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${HCOMM_DIR}/src/coll_communicator_mgr/rank_graph
@@ -41,15 +37,15 @@ set(rootinfo_detect_include_dirs
 if(TARGET hcomm)
     target_sources(hcomm PRIVATE
         ${rootinfo_detect_sources}
-        ${rootinfo_detect_legacy_sources}
         root_info_detect_provider.cc
     )
     target_include_directories(hcomm PRIVATE ${rootinfo_detect_include_dirs})
 endif()
 
+# The bridge slot and shared port-preemption singleton are called by legacy code and must be owned by hccl_v2.
 if(TARGET hccl_v2)
     target_sources(hccl_v2 PRIVATE
+        ${HCOMM_DIR}/src/legacy/ascend950/framework/topo/rank_info_detect/preempt_port_manager.cc
         root_info_detect_bridge.cc
     )
-    target_include_directories(hccl_v2 PRIVATE ${rootinfo_detect_include_dirs})
 endif()

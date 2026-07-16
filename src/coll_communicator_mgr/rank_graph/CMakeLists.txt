@@ -37,10 +37,6 @@ if(TARGET ccl_kernel)
     )
 endif()
 
-if(TARGET hccl_v2)
-    target_include_directories(hccl_v2 BEFORE PRIVATE ${v2_rank_graph_include_dirs})
-endif()
-
 add_subdirectory(common)
 add_subdirectory(phy_topo)
 add_subdirectory(phy_topo_builder)
