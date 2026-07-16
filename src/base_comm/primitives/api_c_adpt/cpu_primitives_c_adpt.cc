@@ -996,7 +996,8 @@ HcclResult HcclProfilingReportOp(HcclComm comm, uint64_t beginTime)
     }
     //单算子模式暂时默认true
     bool isBaseOpMode = false;
-    CHK_RET(hcclCommDfx->CheckMode(isBaseOpMode));
+    bool isCached = false;
+    CHK_RET(hcclCommDfx->CheckMode(isBaseOpMode, isCached));
     CHK_RET(hcclCommDfx->ReportAllTasks(!isBaseOpMode));
     CHK_RET(hcclCommDfx->ReportOp(beginTime, !isBaseOpMode, isBaseOpMode));
     HCCL_INFO("[%s] SUCCESS.", __func__);
@@ -1029,7 +1030,8 @@ HcclResult HcclReportAicpuKernel(HcclComm comm, uint64_t beginTime, char* kernel
     std::string kernelNameStr(kernelName);
     uint32_t threadId = SalGetTid();
     bool isBaseOpMode = false;
-    CHK_RET(hcclCommDfx->CheckMode(isBaseOpMode));
+    bool isCached = false;
+    CHK_RET(hcclCommDfx->CheckMode(isBaseOpMode, isCached));
     CHK_RET(hcclCommDfx->ReportKernel(beginTime, collComm->GetCommId(), kernelNameStr, threadId, !isBaseOpMode));
 
     Hccl::TaskParam taskParam{};

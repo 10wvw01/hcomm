@@ -215,7 +215,8 @@ TEST_F(HcclCommDfxTest, Ut_CheckMode_When_OpModeIsOffload_Expect_ReturnFalse)
         .will(returnValue(opInfo));
 
     bool isOpBase = true;
-    HcclResult ret = dfx_->CheckMode(isOpBase);
+    bool isCached = false;
+    HcclResult ret = dfx_->CheckMode(isOpBase, isCached);
     EXPECT_EQ(ret, HCCL_SUCCESS);
     EXPECT_FALSE(isOpBase);
 }
