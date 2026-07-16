@@ -609,8 +609,7 @@ HcclResult DispatcherPub::DealTbeReduce([[maybe_unused]] const void *src1, [[may
         param.dst = const_cast<void*>(dst);
         param.count = headCount;
         // 对满足32字节整倍数的数据进行reduce
-        ret = HcclTbeReduce(&param, stream.ptr(), overflowAddrs.data(),
-            overflowAddrs.size(), deviceLogicId_);
+        ret = HcclTbeReduce(&param, stream.ptr(), overflowAddrs.data(), overflowAddrs.size(), deviceLogicId_);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
             HCCL_ERROR("[DispatcherPub][ReduceAsync]errNo[0x%016llx] tbe vector Reduce fail,return[%d]. "\
                 "para: src1[%p] src2[%p] count_reduce[%llu] datatype[%s] op[%s] stream[%p] dst_reduce[%p].",
@@ -632,8 +631,7 @@ HcclResult DispatcherPub::DealTbeReduce([[maybe_unused]] const void *src1, [[may
         param.src2 = devMem2;
         param.dst = devMem2;
         param.count = tailCount;
-        ret = HcclTbeReduce(&param, stream.ptr(), overflowAddrs.data(),
-            overflowAddrs.size(), deviceLogicId_);
+        ret = HcclTbeReduce(&param, stream.ptr(), overflowAddrs.data(), overflowAddrs.size(), deviceLogicId_);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
             HCCL_ERROR("[DispatcherPub][ReduceAsync]errNo[0x%016llx] tbe vector Reduce fail,return[%d]. "\
                 "para: src1[%p] src2[%p] count_reduce[%llu] datatype[%s] op[%s] stream[%p] dst_reduce[%p].",
