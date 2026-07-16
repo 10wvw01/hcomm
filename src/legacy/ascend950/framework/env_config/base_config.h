@@ -199,6 +199,8 @@ public:
     bool               GetEntryLogEnable() const;
     const std::string &GetCannVersion() const;
     const DfsConfig     &GetDfsConfig() const;
+    u64 GetDebugConfig() const;
+
 private:
     CfgField<bool>        entryLogEnable{"HCCL_ENTRY_LOG_ENABLE", false, CastBin2Bool};
     CfgField<std::string> cannVersion{"LD_LIBRARY_PATH", "", CastCannVersion};

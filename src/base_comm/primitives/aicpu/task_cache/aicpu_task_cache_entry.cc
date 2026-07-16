@@ -57,10 +57,6 @@ AicpuTaskCacheEntry::AicpuTaskCacheEntry() {
     if ((UNLIKELY(GetDebugConfig() & HCCL_TASK)) || UNLIKELY(HcclCheckLogLevel(HCCL_LOG_DEBUG))) {
         isTaskConfigDebug_ = true;
     }
-    HCCL_INFO("[A5TASK_DIAG][CACHE_ENTRY_CTOR] currentDebugConfig[0x%llx], taskEnabled[%d], "
-        "globalDebugEnabled[%d], isTaskConfigDebug[%d]",
-        GetDebugConfig(), (GetDebugConfig() & HCCL_TASK) != 0, HcclCheckLogLevel(HCCL_LOG_DEBUG),
-        isTaskConfigDebug_);
 }
 
 AicpuTaskCacheEntry::~AicpuTaskCacheEntry()

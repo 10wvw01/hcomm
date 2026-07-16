@@ -26,6 +26,16 @@
 
 namespace hccl
 {
+namespace {
+    u64 GetA5DebugConfig(DevType devType)
+    {
+        if (devType != DevType::DEV_TYPE_950) {
+            return 0;
+        }
+        return Hccl::EnvConfig::GetInstance().GetLogConfig().GetDebugConfig();
+    }
+} // namespace
+
     HcclResult hcclComm::AllReduce(const std::string &tag, void *inputPtr, void *outputPtr, u64 count,
                                    HcclDataType dataType, HcclReduceOp op, HcclRtStream stream, SyncMode syncMode)
     {
@@ -153,8 +163,14 @@ namespace hccl
         std::function<bool()> getAicpuCommState = [this]() { return this->GetIndependentOp().GetAicpuCommState(); };
         CHK_RET(communicator_->GetHDCommunicate(kfcControlTransferH2DParams, kfcStatusTransferD2HParams));
         CHK_RET(communicator_->SetGetAicpuCommState(getAicpuCommState));
+        const u64 debugConfig = GetA5DebugConfig(topoAttr.deviceType);
+        if (topoAttr.deviceType == DevType::DEV_TYPE_950) {
+            HCCL_INFO("[A5TASK_DIAG][COMM_INIT_HOST_PACK] entry[IndependentOp], deviceType[%u], debugConfig[0x%llx]",
+                static_cast<u32>(topoAttr.deviceType), debugConfig);
+        }
         CHK_RET(GetIndependentOp().SetIndependentOpConfig(commConfig, rankTable, topoAttr, binHandle,
-            kfcControlTransferH2DParams, kfcStatusTransferD2HParams, communicator_->GetCCLbufferManager()));
+            kfcControlTransferH2DParams, kfcStatusTransferD2HParams, communicator_->GetCCLbufferManager(),
+            debugConfig));
         return HCCL_SUCCESS;
     }
 
@@ -361,6 +377,11 @@ namespace hccl
         commAicpuParam_.userRankSize = collComm_->GetRankSize();
         commAicpuParam_.commConfig.taskExceptionEnable = Hccl::EnvConfig::GetInstance().GetLogConfig().GetDfsConfig().taskExceptionEnable;
         commAicpuParam_.commConfig.notifyWaitTimeout = Hccl::EnvConfig::GetInstance().GetRtsConfig().GetExecTimeOut();
+        commAicpuParam_.commConfig.debugConfig = GetA5DebugConfig(devType_);
+        if (devType_ == DevType::DEV_TYPE_950) {
+            HCCL_INFO("[A5TASK_DIAG][COMM_INIT_HOST_PACK] entry[InitCollComm], deviceType[%u], debugConfig[0x%llx]",
+                static_cast<u32>(devType_), commAicpuParam_.commConfig.debugConfig);
+        }
         const auto opExpansionMode = GetCollCommOpExpansionMode(collComm_.get());
         HCCL_RUN_INFO("[%s]success, commId[%s], deviceLogicId[%u], devicePhyId[%u], devType[%u], "
             "userRank[%u], userRankSize[%u], opExpansionMode[%u], taskExceptionEnable[%d], notifyWaitTimeout[%u].",
