@@ -119,6 +119,7 @@ add_library(hccl_alg_adaption_v2 SHARED
     ${HCOMM_LEGACY_FRAMEWORK}/env_config/env_config.cc
     ${HCOMM_LEGACY_FRAMEWORK}/env_config/env_func.cc
     ${HCOMM_LEGACY_FRAMEWORK}/env_config/base_config.cc
+    ${HCOMM_LEGACY_FRAMEWORK}/env_config/plf_debug_config.cc
 
     ${HCOMM_LEGACY_FRAMEWORK}/misc/json_parser/json_parser.cc
 
