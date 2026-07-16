@@ -13,6 +13,7 @@
 
 #include <cstdint>
 #include "hcomm_res.h"
+#include "hcomm_team.h"
 
 namespace hcomm {
 typedef struct {
@@ -26,9 +27,7 @@ typedef struct {
     CommMem *remoteMems; // 从远端交换过来的内存, 用作sinal/barrier等，如果memberId是selfMemberId，则是本地内存，否则是远端内存
     uint64_t remoteMemNum;
     CommMem  shadowMem; // 申请一块(signalCount + counterCount + barrierCount) * sizeof(uint64_t) * memberNum的device侧内存
-    uint32_t signalCount;   // 在创建team的时候，申请一块(signalCount + counterCount + barrierCount) * sizeof(uint64_t) * memberNum的device侧内存
-    uint32_t counterCount;
-    uint32_t barrierCount;
+    HcommTeamWorkSpaceRequirement workSpaceRequirement;
     uint64_t workspaceSize; // (signalCount + counterCount + barrierCount) * sizeof(uint64_t) * memberNum
     uint64_t reserved[6];
 } HcommTeamWorkSpace;
