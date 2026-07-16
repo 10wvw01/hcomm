@@ -670,17 +670,14 @@ HcommResult HcommChannelGetStatus(const ChannelHandle *channelList, uint32_t lis
         __func__, listNum), HCCL_E_PARA);
     (void)HcommResMgrInit();
 #ifdef ENABLE_EXPERIMENTAL
-    bool allHandled = true;
     for (uint32_t i = 0; i < listNum; i++) {
         bool handled = false;
         CHK_RET(static_cast<HcclResult>(PluginChannelGetStatus(channelList[i], &statusList[i], handled)));
         if (!handled) {
-            allHandled = false;
+            statusList[i] = 0;
         }
     }
-    if (allHandled) {
-        return HCCL_SUCCESS;
-    }
+    return HCCL_SUCCESS;
 #endif
 
     std::vector<CommEngine> engines;
@@ -691,9 +688,14 @@ HcommResult HcommChannelGetStatus(const ChannelHandle *channelList, uint32_t lis
         HCCL_ERROR("[%s] GetChannelsInfo failed, ret[%d]", __func__, ret);
         return HCCL_E_INTERNAL;
     }
-
-    return ChannelProcess::HandleStatusByEngine(channelList, listNum, engines,
+    ret = ChannelProcess::HandleStatusByEngine(channelList, listNum, engines,
         channelDescFinals, internalStatus, statusList);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[%s] HandleStatusByEngine failed, ret[%d]", __func__, ret);
+        return HCCL_E_INTERNAL;
+    }
+    return HCCL_SUCCESS;
+;
 }
 
 HcommResult HcommChannelGetNotifyNum(ChannelHandle channelHandle, uint32_t *notifyNum)
