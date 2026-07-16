@@ -106,7 +106,7 @@ HcclResult HostRdmaConnection::CreateQp()
     roceAttr_.retryCnt = qpInfo_.retryCnt;
     roceAttr_.retryInterval = qpInfo_.retryInterval;
 
-    if (qpInfo_.lbValue > 0) {
+    if (qpInfo_.lbValue >= 0) {
         ret = RaSetQpLbValue(qpInfo_.qpHandle, qpInfo_.lbValue);
         CHK_PRT_RET(ret != 0,
             HCCL_ERROR("[HostRdmaConnection::CreateQp][SetQpLbValue]errNo[0x%016llx] RaSetQpLbValue fail. "
