@@ -11,20 +11,16 @@
 #include "communicator_impl.h"
 #include <op_type.h>
 #include <adapter_error_manager_pub.h>
-#include "orion_adapter_tsd.h"
 #include "orion_adapter_rts.h"
 #include "orion_adapter_hal.h"
 #include "hccl_exception.h"
 #include "null_ptr_exception.h"
 #include "runtime_api_exception.h"
-#include "network_api_exception.h"
 #include "exception_util.h"
 #include "hccp_hdc_manager.h"
 #include "hccp_peer_manager.h"
-#include "ccu_driver_handle.h"
 #include "rdma_handle_manager.h"
 #include "env_config.h"
-#include "detour_service.h"
 #include "coll_service_ai_cpu_impl.h"
 #include "checkcrc.h"
 #include "task_exception_handler.h"
@@ -33,13 +29,7 @@
 #include "kfc.h"
 #include "op_params_checker.h"
 #include "diff_rank_updater.h"
-#include "hccl_types.h"
-#include "execute_selector.h"
 #include "coll_alg_component_builder.h"
-#include "communicator_callback.h"
-#include "ccu_context_mgr_imp.h"
-#include "ccu_res_batch_allocator.h"
-#include "ccu_component.h"
 #include "coll_alg_component.h"
 #include "hccl_common_v2.h"
 #include "tp_manager.h"
@@ -47,19 +37,16 @@
 #include "comm_manager.h"
 #include "rts_1ton_cnt_notify.h"
 #include "rts_cnt_notify.h"
-#include "hccl_types.h"
 #include "stream_utils.h"
 #include "port.h"
 #include "net_instance.h"
 #include "ascend_hal_base.h"
 #include "acl/acl_rt.h"
 #include "types.h"
-#include "json_parser.h"
 #include "ccu_jetty_mgr.h"
 #include "comm_topo_desc.h"
 #include "hostdpu/flush_manager.h"
 #include "hostdpu/dpu_kernel_entrance.h"
-#include "json_parser.h"
 #include "p2p_enable_manager.h"
 #include "adapter_error_manager_pub.h"
 #include "ccu_context_all_to_all_v_mesh1d.h"
@@ -1485,37 +1472,10 @@ void CommunicatorImpl::InitHccpHdc() const
 
 void CommunicatorImpl::TryInitCcuFeature()
 {
-    const char *opModeEnv = getenv("HCCL_CCU_CUSTOM_OP_MODE");
-    if (opModeEnv != nullptr && strcmp(opModeEnv, "1") == 0) {
-        TpManager::GetInstance(devLogicId).Init();
-        HCCL_RUN_INFO("[CommunicatorImpl][%s] passed, "
-            "will use open source ccu feature.", __func__);
-        return;
-    }
-
-    if (rankSize == 1) {
-        HCCL_RUN_INFO("[CommunicatorImpl][%s] rank size is 1, init steps passed.", __func__);
-        return;
-    }
-
-    TpManager::GetInstance(devLogicId).Init(); // 感知tp场景依赖，ranksize 1 不调用避免影响单p场景
-    if (commExecuteConfig.accState != AcceleratorState::CCU_MS && commExecuteConfig.accState != AcceleratorState::CCU_SCHED) {
-        HCCL_RUN_INFO("[CommunicatorImpl][%s] communicator accstate[%s] doesn't use ccu, init steps passed.",
-            __func__, commExecuteConfig.accState.Describe().c_str());
-        return;
-    }
-
-    if (ccuDrvHandle) { // 已开启ccu驱动时跳过
-        return;
-    }
-    ccuDrvHandle = CommManager::GetInstance(devLogicId).GetCcuDriver();
-    if (ccuDrvHandle == nullptr) {
-        HCCL_WARNING("CCU not support reuse in single device multi-precess services, accelerator fallback AICPU_TS");
-        OpExecuteConfig opExeCfg{AcceleratorState::AICPU_TS};
-        SetCommExecuteConfig(opExeCfg);
-        SetOpExecuteConfig(opExeCfg);
-        return;
-    }
+    TpManager::GetInstance(devLogicId).Init();
+    HCCL_RUN_INFO("[CommunicatorImpl][%s] passed, "
+        "will use open source ccu feature.", __func__);
+    return;
 }
 
 void CommunicatorImpl::InitCcuSuperFastLoad()
@@ -2759,12 +2719,9 @@ HcclResult CommunicatorImpl::SetAccelerator(HcclAccelerator hcclAccelerator, boo
     CHK_RET(HrtGetMainboardId(devLogicId, hcclMainboardId));
 
     // 开启新流程时，仅mc2场景走回legacy通信域，此时不允许使用ms模式
-    const char *opModeEnv = getenv("HCCL_CCU_CUSTOM_OP_MODE");
-    if (opModeEnv != nullptr && strcmp(opModeEnv, "1") == 0) {
-        HCCL_WARNING("[CommunicatorImpl][%s] legacy communicator not support ccu ms mode for mc2.",
-            __func__);
-        isCcuMsAvailable = false;
-    }
+    HCCL_WARNING("[CommunicatorImpl][%s] legacy communicator not support ccu ms mode for mc2.",
+        __func__);
+    isCcuMsAvailable = false;
 
     switch (hcclAccelerator) {
         case HcclAccelerator::CCU_MS:
@@ -3943,9 +3900,6 @@ HcclResult CommunicatorImpl::GetTilingAccelerator(void *mc2Tiling, AcceleratorSt
     }
     HCCL_INFO("[CommunicatorImpl::%s] hcclAccelerator[%s].", __func__, hcclAccelerator.Describe().c_str());
     switch (hcclAccelerator) {
-        case HcclAccelerator::DEFAULT:
-            acceleratorState = AcceleratorState::CCU_SCHED; // 默认按照CCU_SCHED
-            break;
         case HcclAccelerator::CCU_SCHED:
             acceleratorState = AcceleratorState::CCU_SCHED;
             break;

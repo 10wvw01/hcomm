@@ -52,7 +52,7 @@ HcommResult HcommAicpuTsTaskCacheLookup(const char* tag, bool* isHit)
     return HCCL_SUCCESS;
 }
 
-HcommResult HcommAicpuTsTaskCacheStart(const char* tag, void** addrs, uint64_t* sizes, const uint64_t count)
+HcommResult HcommAicpuTsTaskCacheStart(const char *tag, void **addrs, uint64_t *sizes, const uint64_t count)
 {
     DevType deviceType;
     CHK_RET(hrtGetDeviceType(deviceType));
