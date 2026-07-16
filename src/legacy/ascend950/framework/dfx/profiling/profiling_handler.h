@@ -237,6 +237,7 @@ private:
     bool                    enableHcclL0_{false};
     bool                    enableHcclL1_{false};
     bool                    isOpbase_{false};
+    bool                    isCached_{false};
 
     std::vector<TaskInfo>           cacheTaskInfos_{};
     std::queue<MsprofApi>           cachedTaskApiInfo_{};
