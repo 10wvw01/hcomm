@@ -23,6 +23,7 @@
 
 namespace Hccl {
 using ProfCallback = std::function<HcclResult(const TaskParam&, uint64_t)>;
+class DevBuffer;
 }
 
 #ifdef __cplusplus
