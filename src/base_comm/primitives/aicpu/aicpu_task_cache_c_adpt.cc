@@ -16,7 +16,7 @@
 
 using namespace hcomm;
 
-HcommResult HcommAicpuTsTaskCacheLookup(const char* tag, bool* isCacheMiss)
+HcommResult HcommAicpuTsTaskCacheLookup(const char* tag, bool* isHit)
 {
     DevType deviceType;
     CHK_RET(hrtGetDeviceType(deviceType));
@@ -26,7 +26,7 @@ HcommResult HcommAicpuTsTaskCacheLookup(const char* tag, bool* isCacheMiss)
     }
 
     CHK_PTR_NULL(tag);
-    CHK_PTR_NULL(isCacheMiss);
+    CHK_PTR_NULL(isHit);
     
     // 记录当前tag, 后续校验tag一致性
     AicpuTaskCacheManager::cacheTag = tag;
@@ -39,25 +39,25 @@ HcommResult HcommAicpuTsTaskCacheLookup(const char* tag, bool* isCacheMiss)
     AicpuTaskCacheManager::cacheEntryPtr = nullptr;
     CHK_RET(AicpuTaskCacheManager::aicpuTaskCache.FindEntry(tag, &AicpuTaskCacheManager::cacheEntryPtr));
 
-    // 判断并记录是否为cache miss
-    AicpuTaskCacheManager::isCacheMiss = (AicpuTaskCacheManager::cacheEntryPtr == nullptr);
-    *isCacheMiss = AicpuTaskCacheManager::isCacheMiss;
+    // 判断并记录是否为cache hit
+    AicpuTaskCacheManager::isHit = (AicpuTaskCacheManager::cacheEntryPtr != nullptr);
+    *isHit = AicpuTaskCacheManager::isHit;
 
     // 如果是cache miss, 尝试添加cache entry
     // 注意: 如果aicpu task cache容量已满, 不会添加新的cache entry, AicpuTaskCacheManager::cacheEntryPtr被设置为nullptr
-    if (*isCacheMiss) {
+    if (!(*isHit)) {
         CHK_RET(AicpuTaskCacheManager::aicpuTaskCache.AddEntry(tag, &AicpuTaskCacheManager::cacheEntryPtr));
     }
 
     return HCCL_SUCCESS;
 }
 
-HcommResult HcommAicpuTsTaskCacheSubmit(const char* tag, void** addrs, uint64_t* sizes, uint32_t count)
+HcommResult HcommAicpuTsTaskCacheStart(const char* tag, void** addrs, uint64_t* sizes, const uint64_t count)
 {
     DevType deviceType;
     CHK_RET(hrtGetDeviceType(deviceType));
     if (deviceType != DevType::DEV_TYPE_950) {
-        HCCL_ERROR("[%s] deviceType[%d] is not support", __func__, deviceType);
+        HCCL_ERROR("[HcommAicpuTsTaskCacheStart] deviceType[%d] is not support", deviceType);
         return HCCL_E_NOT_SUPPORT;
     }
 
@@ -67,28 +67,97 @@ HcommResult HcommAicpuTsTaskCacheSubmit(const char* tag, void** addrs, uint64_t*
 
     // 校验tag一致性 (即Submit对应的tag一定与Lookup对应的tag一致)
     CHK_PRT_RET(AicpuTaskCacheManager::cacheTag != tag,
-        HCCL_ERROR("[HcommAicpuTsTaskCacheSubmit] submit's tag[%s] != lookup's tag[%s]",
+        HCCL_ERROR("[HcommAicpuTsTaskCacheStart] submit's tag[%s] != lookup's tag[%s]",
             tag, AicpuTaskCacheManager::cacheTag.c_str()),
         HCCL_E_PARA);
 
-    // 注意: 如果cache miss且容量已满, do nothing
-    if (AicpuTaskCacheManager::isCacheMiss && AicpuTaskCacheManager::cacheEntryPtr != nullptr) { // cache miss且容量未满
+    // 一定是cache miss
+    CHK_PRT_RET(AicpuTaskCacheManager::isHit,
+        HCCL_ERROR("[HcommAicpuTsTaskCacheStart] cache hit, but should be miss"),
+        HCCL_E_INTERNAL);
+
+    // Aicpu task cache容量未满
+    if (AicpuTaskCacheManager::cacheEntryPtr != nullptr) {
         // 保存地址信息到cache entry
-        CHK_RET(AicpuTaskCacheManager::cacheEntryPtr->SubmitCacheEntry(reinterpret_cast<const uint64_t*>(addrs), sizes, count));
+        CHK_RET(AicpuTaskCacheManager::cacheEntryPtr->InitCacheEntry(reinterpret_cast<const uint64_t*>(addrs), sizes, count));
+    }
+
+    return HCCL_SUCCESS;
+}
+
+HcommResult HcommAicpuTsTaskCacheEnd(const char* tag)
+{
+    DevType deviceType;
+    CHK_RET(hrtGetDeviceType(deviceType));
+    if (deviceType != DevType::DEV_TYPE_950) {
+        HCCL_ERROR("[HcommIsSupportHcommAicpuTsTaskCacheEnd] deviceType[%d] is not support", deviceType);
+        return HCCL_E_NOT_SUPPORT;
+    }
+
+    CHK_PTR_NULL(tag);
+
+    // 校验tag一致性 (即Submit对应的tag一定与Lookup对应的tag一致)
+    CHK_PRT_RET(AicpuTaskCacheManager::cacheTag != tag,
+        HCCL_ERROR("[HcommIsSupportHcommAicpuTsTaskCacheEnd] submit's tag[%s] != lookup's tag[%s]",
+            tag, AicpuTaskCacheManager::cacheTag.c_str()),
+        HCCL_E_PARA);
+
+    // 一定是cache miss
+    CHK_PRT_RET(AicpuTaskCacheManager::isHit,
+        HCCL_ERROR("[HcommIsSupportHcommAicpuTsTaskCacheEnd] cache hit, but should be miss"),
+        HCCL_E_INTERNAL);
+
+    // Aicpu task cache容量未满
+    if (AicpuTaskCacheManager::cacheEntryPtr != nullptr) {
+        // 提交cache entry, 更新cache entry内部信息
+        CHK_RET(AicpuTaskCacheManager::cacheEntryPtr->SubmitCacheEntry());
 
         // 更新cache空间消耗
         const uint64_t entryBytes = AicpuTaskCacheManager::cacheEntryPtr->GetEntryBytes();
         CHK_RET(AicpuTaskCacheManager::aicpuTaskCache.IncCacheBytes(AicpuTaskCacheManager::cacheTag, entryBytes));
-    } else if (!AicpuTaskCacheManager::isCacheMiss) { // cache hit
-        CHK_PTR_NULL(AicpuTaskCacheManager::cacheEntryPtr);
-
-        // 刷新并下发task
-        CHK_RET(AicpuTaskCacheManager::cacheEntryPtr->RefreshAndLaunch(reinterpret_cast<const uint64_t*>(addrs), sizes, count));
     }
 
     // 重置cache上下文
     AicpuTaskCacheManager::cacheTag = "";
-    AicpuTaskCacheManager::isCacheMiss = false;
+    AicpuTaskCacheManager::isHit = false;
+    AicpuTaskCacheManager::cacheEntryPtr = nullptr;
+
+    return HCCL_SUCCESS;
+}
+
+HcommResult HcommAicpuTsTaskCacheExecute(const char* tag, void** addrs, uint64_t* sizes, const uint64_t count)
+{
+    DevType deviceType;
+    CHK_RET(hrtGetDeviceType(deviceType));
+    if (deviceType != DevType::DEV_TYPE_950) {
+        HCCL_ERROR("[HcommAicpuTsTaskCacheExecute] deviceType[%d] is not support", deviceType);
+        return HCCL_E_NOT_SUPPORT;
+    }
+
+    CHK_PTR_NULL(tag);
+    CHK_PTR_NULL(addrs);
+    CHK_PTR_NULL(sizes);
+
+    // 校验tag一致性 (即Submit对应的tag一定与Lookup对应的tag一致)
+    CHK_PRT_RET(AicpuTaskCacheManager::cacheTag != tag,
+        HCCL_ERROR("[HcommAicpuTsTaskCacheExecute] submit's tag[%s] != lookup's tag[%s]",
+            tag, AicpuTaskCacheManager::cacheTag.c_str()),
+        HCCL_E_PARA);
+
+    // 一定是cache hit
+    CHK_PRT_RET(!AicpuTaskCacheManager::isHit,
+        HCCL_ERROR("[HcommAicpuTsTaskCacheExecute] cache miss, but should be hit"),
+        HCCL_E_INTERNAL);
+
+    // cache hit一定存在对应的cache entry
+    CHK_PTR_NULL(AicpuTaskCacheManager::cacheEntryPtr);
+
+    // 刷新并下发task
+    CHK_RET(AicpuTaskCacheManager::cacheEntryPtr->RefreshAndLaunch(reinterpret_cast<const uint64_t*>(addrs), sizes, count));
+
+    // 重置cache上下文
+    AicpuTaskCacheManager::cacheTag = "";
+    AicpuTaskCacheManager::isHit = false;
     AicpuTaskCacheManager::cacheEntryPtr = nullptr;
 
     return HCCL_SUCCESS;

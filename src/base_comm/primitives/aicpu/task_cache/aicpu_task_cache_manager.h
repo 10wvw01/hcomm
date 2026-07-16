@@ -27,7 +27,7 @@ public:
     inline static bool NeedCacheTask()
     {
         // cache miss且cache容量未满
-        return isCacheMiss && cacheEntryPtr != nullptr;
+        return !isHit && cacheEntryPtr != nullptr;
     }
 
     inline static HcclResult AddWqeArray(UbConnLite* ubConnLitePtr, UbTransportLiteImpl* ubTransportLiteImplPtr,
@@ -36,8 +36,8 @@ public:
     {
         // 注意: 只有需要cache task时, UbTransportLiteImpl才会调用本函数
         CHK_PRT_RET(NeedCacheTask() == false,
-            HCCL_ERROR("[AicpuTaskCacheManager][AddWqeArray] should not invoke if isCacheMiss[%d] cacheEntryPtr[0x%016llx]",
-                isCacheMiss, cacheEntryPtr),
+            HCCL_ERROR("[AicpuTaskCacheManager][AddWqeArray] should not invoke if isHit[%d] cacheEntryPtr[0x%016llx]",
+                isHit, cacheEntryPtr),
             HCCL_E_INTERNAL);
 
         CHK_PTR_NULL(ubConnLitePtr);
@@ -53,8 +53,8 @@ public:
     {
         // 注意: 只有需要cache task时, RtsqA5才会调用本函数
         CHK_PRT_RET(NeedCacheTask() == false,
-            HCCL_ERROR("[AicpuTaskCacheManager][AddSqeArray] should not invoke if isCacheMiss[%d] cacheEntryPtr[0x%016llx]",
-                isCacheMiss, cacheEntryPtr),
+            HCCL_ERROR("[AicpuTaskCacheManager][AddSqeArray] should not invoke if isHit[%d] cacheEntryPtr[0x%016llx]",
+                isHit, cacheEntryPtr),
             HCCL_E_INTERNAL);
 
         CHK_PTR_NULL(rtsqPtr);
@@ -69,11 +69,11 @@ public:
     static AicpuTaskCache aicpuTaskCache;
 
     // 单个通信域aicpu kfc线程独立使用的全局线程变量 (仅声明)
-    // Case 1: isCacheMiss == true && cacheEntryPtr == nullptr -> aicpu task cache未命中且容量已满, 不进行cache
-    // Case 2: isCacheMiss == true && cacheEntryPtr != nullptr -> aicpu task cache未命中, 创建新的cache entry
-    // Case 3: isCacheMiss == false && cacheEntryPtr != nullptr -> aicpu task cache命中, 使用已有cache entry刷新下发task
+    // Case 1: isHit == false && cacheEntryPtr == nullptr -> aicpu task cache未命中且容量已满, 不进行cache
+    // Case 2: isHit == false && cacheEntryPtr != nullptr -> aicpu task cache未命中, 创建新的cache entry
+    // Case 3: isHit == true && cacheEntryPtr != nullptr -> aicpu task cache命中, 使用已有cache entry刷新下发task
     static thread_local std::string cacheTag;
-    static thread_local bool isCacheMiss;
+    static thread_local bool isHit;
     static thread_local AicpuTaskCacheEntry* cacheEntryPtr;
 };
 
