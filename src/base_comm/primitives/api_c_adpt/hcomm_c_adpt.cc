@@ -691,9 +691,14 @@ HcommResult HcommChannelGetStatus(const ChannelHandle *channelList, uint32_t lis
         HCCL_ERROR("[%s] GetChannelsInfo failed, ret[%d]", __func__, ret);
         return HCCL_E_INTERNAL;
     }
-
-    return ChannelProcess::HandleStatusByEngine(channelList, listNum, engines,
+    ret = ChannelProcess::HandleStatusByEngine(channelList, listNum, engines,
         channelDescFinals, internalStatus, statusList);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[%s] HandleStatusByEngine failed, ret[%d]", __func__, ret);
+        return HCCL_E_INTERNAL;
+    }
+    return HCCL_SUCCESS;
+;
 }
 
 HcommResult HcommChannelGetNotifyNum(ChannelHandle channelHandle, uint32_t *notifyNum)
