@@ -76,7 +76,7 @@ DevId HrtGetDevicePhyIdByIndex(s32 deviceLogicId)
     }
 
     s32 devicePhyId = 0;
-    aclError ret = aclrtGetPhyDevIdByLogicDevId(deviceLogicId, &devicePhyId);
+    aclError ret = aclrtGetPhyDevIdByUserDevId(deviceLogicId, &devicePhyId);
     if (ret != ACL_SUCCESS) {
         string msg = StringFormat("[Get][DevicePhyId]errNo[0x%016llx] rtGet device PhyId by "
                    "index failed. return[%d], "

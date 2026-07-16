@@ -385,7 +385,7 @@ HcclResult __hrtGetDevicePhyIdByIndex(u32 deviceLogicId, u32 &devicePhyId, bool 
 
     s32 logicDevId = static_cast<s32>(deviceLogicId);
     s32 phyDevId;
-    aclError ret = aclrtGetPhyDevIdByLogicDevId(logicDevId, &phyDevId);
+    aclError ret = aclrtGetPhyDevIdByUserDevId(logicDevId, &phyDevId);
     if (ret != ACL_SUCCESS) {
         HCCL_ERROR("[Get][DevicePhyId]errNo[0x%016llx] rtGet device PhyId by index failed, return[%d], "\
             "para: devIndex[%d], phyId[%d]", HCCL_ERROR_CODE(HCCL_E_DRV), ret, logicDevId, phyDevId);
@@ -416,7 +416,7 @@ HcclResult hrtGetDeviceIndexByPhyId(u32 devicePhyId, u32 &deviceLogicId)
         return HCCL_SUCCESS;
     }
 
-    aclError ret = aclrtGetLogicDevIdByPhyDevId(phyDevId, &logicDevId);
+    aclError ret = aclrtGetUserDevIdByPhyDevId(phyDevId, &logicDevId);
 #else
     static auto funcPtr = (rtError_t(*)(int32_t, int32_t *const))g_dlAclrt.Handle<ACL_RT_GET_LOGICID_BY_PHYID>();
     CHK_PTR_NULL(funcPtr);
