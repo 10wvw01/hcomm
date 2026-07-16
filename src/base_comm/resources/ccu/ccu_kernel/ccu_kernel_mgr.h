@@ -35,6 +35,9 @@ public:
         const void *kernelFunc, const void **kernelArgs, const uint32_t argNum,
         CcuKernelHandle &kernelHandle);
 
+    CcuResult GetKernelResourceRequest(const void *kernelFunc, const void **kernelArgs, uint32_t argNum,
+        CcuResReq &resReq, uint32_t &instrCount, uint32_t &selectedDie);
+
     CcuResult Translate(const std::vector<CcuKernelHandle> &kernelHandles);
 
     CcuKernel *GetKernel(CcuKernelHandle kernelHandle);
@@ -55,6 +58,8 @@ private:
     };
 
 private:
+    CcuResult BuildKernelForResourceQuery(const char *kernelFuncName, const void *kernelFunc,
+        const void **kernelArgs, uint32_t argNum);
     CcuResult AllocRes(CcuResPack &resPack);
 
     HcclResult InstantiationTranslator(const uint16_t dieId);
