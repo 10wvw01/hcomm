@@ -108,7 +108,7 @@ HcclResult HostRdmaConnection::CreateQp()
 
     if (qpInfo_.lbValue >= 0) {
          if (qpInfo_.qp != nullptr) {
-            HCCL_INFO("[ywj][HostRdmaConnection::CreateQp] local qp_num[%u], lbvalue[%p]",
+            HCCL_INFO("[ywj][HostRdmaConnection::CreateQp] local qp_num[%u], lbvalue[%d]",
                 qpInfo_.qp->qp_num, qpInfo_.lbValue);
         } else {
             HCCL_WARNING("[ywj][HostRdmaConnection::CreateQp] qpInfo_.qp is null, qpHandle[%p]", qpInfo_.qpHandle);
@@ -116,10 +116,25 @@ HcclResult HostRdmaConnection::CreateQp()
         ret = RaSetQpLbValue(qpInfo_.qpHandle, qpInfo_.lbValue);
         CHK_PRT_RET(ret != 0,
             HCCL_ERROR("[HostRdmaConnection::CreateQp][SetQpLbValue]errNo[0x%016llx] RaSetQpLbValue fail. "
-            "return[%d], params: qpHandle[%p], lbValue[%u]",
-            HCCL_ERROR_CODE(HCCL_E_NETWORK), ret, qpInfo_.qpHandle, qpInfo_.lbValue),
+            "return[%d], params: qp_num[%u], lbValue[%u]",
+            HCCL_ERROR_CODE(HCCL_E_NETWORK), ret, qpInfo_.qp->qp_num, qpInfo_.lbValue),
             HCCL_E_NETWORK);
+                
+        int getLbValue = -1;
+        ret = RaGetQpLbValue(qpInfo_.qpHandle, &getLbValue);
+        if (ret == 0) {
+            if (qpInfo_.qp != nullptr) {
+                HCCL_INFO("[ywj][CreateQp:%u] qp_num[%u], lbValue[%d]", __LINE__, qpInfo_.qp->qp_num, getLbValue);
+            } else {
+                HCCL_INFO("[ywj][CreateQp:%u] qp is null, qpHandle[%p], lbValue[%d]", __LINE__,
+                    qpInfo_.qpHandle, getLbValue);
+            }
+        } else {
+            HCCL_WARNING("[ywj][CreateQp:%u] RaGetQpLbValue fail, ret[%d], qpHandle[%p]", __LINE__, ret,
+                qpInfo_.qpHandle);
+        }
     }
+
     HCCL_INFO("[ywj][CreateQp:%u] qpHandle[%u], lbValue[%d]", __LINE__, qpInfo_.qpHandle, qpInfo_.lbValue);
     ret = RaSetQpAttrQos(qpInfo_.qpHandle, &qosAttr);
     CHK_PRT_RET(ret != 0,
