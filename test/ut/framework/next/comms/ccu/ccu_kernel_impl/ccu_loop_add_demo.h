@@ -174,9 +174,42 @@ CcuResult CcuV2ConfigLoopGroupDemoKernel(CcuKernelArg arg)
 
     LoopGroupConfig grpCfg = {
         .cloneNum = 3, .cloneLoopOffset = 1,
-        .addrOffset = 4096, .ccuBufferOffset = 1, .eventOffset = 1, .xnOffset = 7
+        .addrOffset = 4096, .ccuBufferOffset = 1, .eventOffset = 1, .varOffset = 7
     };
     LoopGroup group(grpCfg, /*maxLoopNum=*/2, {loop1, loop2});
+
+    return CcuResult::CCU_SUCCESS;
+}
+
+// config group 内混入三种不同构造方式的 loop，验证每 loop 按自身方式翻译
+CcuResult CcuV2MixedLoopGroupDemoKernel(CcuKernelArg arg)
+{
+    using namespace ccu;
+    (void)arg;
+
+    Variable numA{}, numB{}, r1{}, r2{}, r3{};
+    numA = 3;
+    numB = 4;
+
+    Variable varLoopParam2{}, iter3{}, gsa3{};
+    varLoopParam2 = 0x0002000300040000ULL;
+    iter3 = 4;
+    gsa3 = 4096;
+
+    Func body1([&]() { r1 = numA + numB; });
+    Func body2([&]() { r2 = numA + numB; });
+    Func body3([&]() { r3 = numA + numB; });
+
+    LoopConfig cfg1 = {.addrOffset = 0, .iterNum = 2};
+    Loop loop1(cfg1, body1);            // config loop
+    Loop loop2(varLoopParam2, body2);   // packed-var loop
+    Loop loop3(iter3, gsa3, body3);     // v2 var-direct loop
+
+    LoopGroupConfig grpCfg = {
+        .cloneNum = 3, .cloneLoopOffset = 1,
+        .addrOffset = 4096, .ccuBufferOffset = 1, .eventOffset = 1, .varOffset = 7
+    };
+    LoopGroup group(grpCfg, /*maxLoopNum=*/3, {loop1, loop2, loop3});
 
     return CcuResult::CCU_SUCCESS;
 }

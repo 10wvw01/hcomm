@@ -366,7 +366,7 @@ static CcuResult CreateReduceLoop(ReduceScatterContextV2 &ctx)
         // 由 ReduceLoopGroup 在加入不同 LoopGroup 之前赋值。
         ctx.reduceLoops[index].reset(
             new ccu::Loop(ctx.reduceIterNum[index], ctx.reduceGsaOffset[index],
-                          ctx.reduceCtxId[index], *ctx.reduceBody[index]));
+                          *ctx.reduceBody[index]));
     }
 
     ctx.loopRegistered = true;

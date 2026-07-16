@@ -1324,16 +1324,16 @@ HcclResult CcuInsGeneraterV2::CcuRepLoopGroupBundleTranslate(CcuKernel* ccuKerne
     const bool isCompat = (layout == CcuRepLoopGroupBundle::Layout::PackedVar);
     const bool isConfig = (layout == CcuRepLoopGroupBundle::Layout::Config);
 
-    // 每 loop 寄存器：config 直接载入 iterNum/gsaOffset，兼容路径从 loopParamVar 拆出
+    // 每 loop 寄存器：按各 loop 自身构造方式载入，与 group 的构造方式相互独立
     for (const auto &loop : loops) {
         CcuV2::LoadImdToXn(instr++, loop.ctxIdVar.Id(), loop.executor.Id());
         curInstrId++;
-        if (isConfig) {
+        if (loop.layout == CcuRepLoopGroupBundle::Layout::Config) {
             CcuV2::LoadImdToXn(instr++, loop.iterNumVar.Id(), loop.config.iterNum);
             curInstrId++;
             CcuV2::LoadImdToXn(instr++, loop.addrOffsetVar.Id(), loop.config.addrOffset);
             curInstrId++;
-        } else if (isCompat) {
+        } else if (loop.layout == CcuRepLoopGroupBundle::Layout::PackedVar) {
             // loopParamVar 布局：iterNum[12:0] gsaOffset[44:13] ctxId[52:45]
             CcuV2::LoadImdToXn(instr++, dep.reserveXnId, 0x1FFFULL);
             curInstrId++;
@@ -1363,7 +1363,7 @@ HcclResult CcuInsGeneraterV2::CcuRepLoopGroupBundleTranslate(CcuKernel* ccuKerne
         uint64_t offsetImm = GetOffsetParam(cfg.addrOffset, cfg.ccuBufferOffset, cfg.eventOffset);
         CcuV2::LoadImdToXn(instr++, bundlePtr->GetOffsetParam().Id(), offsetImm);
         curInstrId++;
-        CcuV2::LoadImdToXn(instr++, bundlePtr->GetXnOffsetVar().Id(), cfg.xnOffset);
+        CcuV2::LoadImdToXn(instr++, bundlePtr->GetXnOffsetVar().Id(), cfg.varOffset);
         curInstrId++;
     } else if (isCompat) {
         const uint16_t newXm = bundlePtr->GetNewParallelVar().Id();
@@ -1429,19 +1429,36 @@ uint16_t CcuInsGeneraterV2::CcuRepLoopGroupBundleInstrCount(CcuRepLoopGroupBundl
     if (bundlePtr == nullptr) {
         Hccl::THROW<Hccl::CcuApiException>("[%s] bundlePtr is nullptr", __func__);
     }
-    const uint16_t loopCount = static_cast<uint16_t>(bundlePtr->GetLoops().size());
+    uint16_t total = 0;
+    // 每 loop 按自身构造方式计条数
+    for (const auto &loop : bundlePtr->GetLoops()) {
+        switch (loop.layout) {
+            case CcuRepLoopGroupBundle::Layout::Config:
+                total += 4;  // 3 条载入(ctxId/iterNum/gsaOffset) + 1 条 Loop
+                break;
+            case CcuRepLoopGroupBundle::Layout::VersionV2:
+                total += 2;  // 1 条 ctxId 载入 + 1 条 Loop
+                break;
+            case CcuRepLoopGroupBundle::Layout::PackedVar:
+            default:
+                total += 8;  // 7 条(ctxId1 + 位重排6) + 1 条 Loop
+                break;
+        }
+    }
+    // group 头按 group 自身构造方式计条数
     switch (bundlePtr->GetLayout()) {
-        case CcuRepLoopGroupBundle::Layout::VersionV2:
-            // 每 loop：1 条 ctxId 载入 + 1 条 Loop；loopgroup1 + 跳过2 + 收尾1
-            return loopCount * 2 + 4;  // 每个loop各1条+额外4条
         case CcuRepLoopGroupBundle::Layout::Config:
-            // 每 loop：3 条载入(ctxId/iterNum/gsaOffset) + 1 条 Loop；loopgroup 打包3(parallel/offset/xnOffset) + loopgroup1 + 跳过2 + 收尾1
-            return loopCount * 4 + 7;  // 每个loop各4条+额外7条
+            total += 7;  // 打包3(parallel/offset/xnOffset) + loopgroup1 + 跳过2 + 收尾1
+            break;
+        case CcuRepLoopGroupBundle::Layout::VersionV2:
+            total += 4;  // loopgroup1 + 跳过2 + 收尾1
+            break;
         case CcuRepLoopGroupBundle::Layout::PackedVar:
         default:
-            // 每 loop：7 条(ctxId1 + 位重排6) + 1 条 Loop；loopgroup 位重排19 + loopgroup1 + 跳过2 + 收尾1
-            return loopCount * 8 + 23;  // 每个loop各8条+额外23条
+            total += 23;  // 位重排19 + loopgroup1 + 跳过2 + 收尾1
+            break;
     }
+    return total;
 }
 
 }
