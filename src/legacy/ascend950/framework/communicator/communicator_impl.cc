@@ -74,11 +74,6 @@ constexpr uint8_t DEVICE_SIGNAL_THIRD = 3;
 constexpr uint32_t TEMP_DEV_TYPE_DPU = 0; // 临时适配，后续rts接口上库之后使用rts的定义
 static std::atomic<u32> g_commNum(0);     // 一个进程内创建的通信域数量
 
-template<typename T1, typename T2> 
-constexpr T1 AlignUp(T1 addr, T2 alignment)
-{
-    return (T1)(((uintptr_t)addr + (uintptr_t)alignment - 1) & ~((uintptr_t)alignment - 1));
-}
 
 // 支持零拷贝算子的白名单
 std::set<OpType> opWhiteSet = {
@@ -1597,7 +1592,7 @@ void CommunicatorImpl::InitPreResource()
 
 void CommunicatorImpl::DeInitPreResource()
 {
-    (void)P2PEnableManager::GetInstance().DisableP2P(enableP2PDevices_);
+    (void)P2PEnableManager::GetInstance().DisableP2P(devLogicId, enableP2PDevices_);
 }
 
 void CommunicatorImpl::InitSocketManager()
@@ -2500,6 +2495,18 @@ MirrorTaskManager &CommunicatorImpl::GetMirrorTaskManager() const
 CommunicatorImpl::~CommunicatorImpl()
 {
     HCCL_INFO("[~CommunicatorImpl] start CommunicatorImpl destroy, commId[%s]", id.c_str());
+    if (isDpuKernelLaunched) { // 如果仍有dpu资源，进行销毁，避免多次调用
+        (void)DeinitDpuKernel();
+    }
+    (void)NotifyAicpuDestroyComm();
+    ccuDrvHandle = nullptr;
+
+    DeInitPreResource();
+    HCCL_RUN_INFO("[~CommunicatorImpl] cclBuffer free, commId[%s] ", id.c_str());
+}
+
+HcclResult CommunicatorImpl::DeinitDpuKernel()
+{
     (void)DestroyDpuKernelResource();
     (void)DestroyDpuTaskexpShmemInDevice();
     (void)DestroyKFCWorkSpaceVA();
@@ -2516,11 +2523,8 @@ CommunicatorImpl::~CommunicatorImpl()
         }
     }
     g_taskExpMemMap.erase(id);
-    (void)NotifyAicpuDestroyComm();
-    ccuDrvHandle = nullptr;
-
-    DeInitPreResource();
-    HCCL_RUN_INFO("[~CommunicatorImpl] cclBuffer free, commId[%s] ", id.c_str());
+    isDpuKernelLaunched = false;
+    return HCCL_SUCCESS;
 }
 
 HcclResult CommunicatorImpl::DestroyDpuKernelResource()
@@ -3605,9 +3609,13 @@ HcclResult CommunicatorImpl::AllocAndRegKFCWorkSpace(uint64_t size, const std::s
         it->second.va_ = HrtMalloc(size, ACL_MEM_TYPE_HIGH_BAND_WIDTH);
         ret = HrtHalHostRegister(it->second.va_, size, DEV_SVM_MAP_HOST, deviceLogicId, &it->second.accessVA_);
     } else if (it->second.connectType_ == HOST_DEVICE_CONNECT_TYPE_UB) {
-        it->second.originVa_ = malloc(size + ALIGN_4K);
+        it->second.originVa_ = malloc(size + ALIGN_4K); // 保证足够的对齐余量（最多偏移 ALIGN_4K-1）
         CHK_PTR_NULL(it->second.originVa_);
-        it->second.va_ = AlignUp(it->second.originVa_, ALIGN_4K);
+        void* ptr = it->second.originVa_;
+        std::size_t storeSize = 0; // 不预留对象空间，仅做指针向上对齐
+        std::size_t space = static_cast<std::size_t>(size + ALIGN_4K);
+        // 如果对齐失败，va_为nullptr，在HrtHalHostRegister中校验返回HCCL_E_PTR
+        it->second.va_ = std::align(static_cast<std::size_t>(ALIGN_4K), storeSize, ptr, space);
         ret = HrtHalHostRegister(it->second.va_, size, HOST_MEM_MAP_DEV_PCIE_TH, deviceLogicId, &it->second.accessVA_);
     } else {
         return HCCL_E_NOT_SUPPORT;
@@ -3675,16 +3683,13 @@ HcclResult CommunicatorImpl::DestroyKFCWorkSpaceVA()
             return HCCL_E_RUNTIME;
         }
 
-
         // 必须先halHostUnregister解除映射，再释放设备内存，否则HrtFree会因内存被pin住而异常
-        if (tmpShmem.second.accessVA_ != nullptr) {
-            HcclResult ret = HrtHalHostUnregister(tmpShmem.second.accessVA_, deviceLogicId);
+        if (tmpShmem.second.va_ != nullptr) {
+            HcclResult ret = HrtHalHostUnregister(tmpShmem.second.va_, deviceLogicId);
             if (ret != HCCL_SUCCESS) {
                 HCCL_ERROR("[CommunicatorImpl::%s] HrtHalHostUnregister failed, ret[%d]", __func__, ret);
             }
-        }
 
-        if (tmpShmem.second.va_ != nullptr) {
             if (tmpShmem.second.connectType_ == HOST_DEVICE_CONNECT_TYPE_PCIE) {
                 DECTOR_TRY_CATCH("CommunicatorImpl", HrtFree(tmpShmem.second.va_));
             } else if (tmpShmem.second.connectType_ == HOST_DEVICE_CONNECT_TYPE_UB) {
