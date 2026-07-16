@@ -23,6 +23,7 @@
 #include "ccu_instance_mgr.h"
 #include "ccu_device_res.h"
 #include "ccu_launch.h"
+#include "ccu_res.h"
 
 #include "mocks/ccu_device_mock_utils.h"
 #include "mocks/ccu_channel_mock_utils.h"
@@ -157,12 +158,11 @@ TEST_F(HcommCcuControlApiTest, testName)                                        
     MockCcuChannelGetRes();                                                                                 \
     MOCKER(hrtMemcpy).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));                                  \
                                                                                                             \
-    CcuResDesc resDesc{};                                                                                   \
-    resDesc.dieId = hcomm::CCU_MAX_IODIE_NUM;                                                              \
-    resDesc.insType = CcuInstanceType::CCU_MS;                                                              \
+    HcommCcuResDescHandle resDesc{0};                                                                                   \
+    (void)HcommCcuInsResDescCreate(0, &resDesc);                                                              \
     constexpr uint32_t descNum = 1;                                                                         \
     CcuInsHandle insHandle{0};                                                                              \
-    ccuRet = HcommCcuInsCreate(static_cast<void *>(&resDesc), descNum, &insHandle);                         \
+    ccuRet = HcommCcuInsCreate(&resDesc, descNum, &insHandle);                         \
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);                                                              \
                                                                                                             \
     ccuRet = HcommCcuKernelRegisterStart(insHandle);                                                        \
@@ -186,6 +186,7 @@ TEST_F(HcommCcuControlApiTest, testName)                                        
     }                                                                                                       \
                                                                                                             \
     ccuRet = HcommCcuInsDestroy(insHandle);                                                                 \
+    (void)HcommCcuInsResDescDestroy(resDesc);                                                               \
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);                                                              \
 }
 
@@ -218,12 +219,11 @@ TEST_F(HcommCcuControlApiTest, Ut_LoopObjectApi_Expect_Success)
     MockCcuChannelGetRes();
     MOCKER(hrtMemcpy).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
 
-    CcuResDesc resDesc{};
-    resDesc.dieId = hcomm::CCU_MAX_IODIE_NUM;
-    resDesc.insType = CcuInstanceType::CCU_MS;
+    HcommCcuResDescHandle resDesc{0};
+    (void)HcommCcuInsResDescCreate(0, &resDesc);
     constexpr uint32_t descNum = 1;
     CcuInsHandle insHandle{0};
-    ccuRet = HcommCcuInsCreate(static_cast<void *>(&resDesc), descNum, &insHandle);
+    ccuRet = HcommCcuInsCreate(&resDesc, descNum, &insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
     ccuRet = HcommCcuKernelRegisterStart(insHandle);
@@ -249,6 +249,7 @@ TEST_F(HcommCcuControlApiTest, Ut_LoopObjectApi_Expect_Success)
 
     ccuRet = HcommCcuInsDestroy(insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+    (void)HcommCcuInsResDescDestroy(resDesc);
 }
 
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelRegister_When_AllFine_Expect_ReturnCcuSUCCESS)
@@ -272,14 +273,11 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelRegister_When_AllFine_Expect_Ret
     MOCKER(hrtMemcpy).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
 
     // ccuInstance构建（正常在通信域创建中，本用例仅测试hcomm接口）
-    constexpr auto MS_INS_TPYE = CcuInstanceType::CCU_MS;
-
-    CcuResDesc resDesc{};
-    resDesc.dieId = hcomm::CCU_MAX_IODIE_NUM;
-    resDesc.insType = MS_INS_TPYE;
+    HcommCcuResDescHandle resDesc{0};
+    (void)HcommCcuInsResDescCreate(0, &resDesc);
     constexpr uint32_t descNum = 1;
     CcuInsHandle insHandle{0};
-    ccuRet = HcommCcuInsCreate(static_cast<void *>(&resDesc), descNum, &insHandle);
+    ccuRet = HcommCcuInsCreate(&resDesc, descNum, &insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
     // 建链流程打桩
@@ -333,6 +331,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelRegister_When_AllFine_Expect_Ret
     MockChannelDestory(handlePair);
     ccuRet = HcommCcuInsDestroy(insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+    (void)HcommCcuInsResDescDestroy(resDesc);
 }
 
 TEST_F(HcommCcuControlApiTest,
@@ -403,13 +402,11 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelDoWhile_When_AllFine_Expect_Retu
     MockCcuChannelGetRes();
     MOCKER(hrtMemcpy).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
 
-    constexpr auto MS_INS_TPYE = CcuInstanceType::CCU_MS;
-    CcuResDesc resDesc{};
-    resDesc.dieId = hcomm::CCU_MAX_IODIE_NUM;
-    resDesc.insType = MS_INS_TPYE;
+    HcommCcuResDescHandle resDesc{0};
+    (void)HcommCcuInsResDescCreate(0, &resDesc);
     constexpr uint32_t descNum = 1;
     CcuInsHandle insHandle{0};
-    ccuRet = HcommCcuInsCreate(static_cast<void *>(&resDesc), descNum, &insHandle);
+    ccuRet = HcommCcuInsCreate(&resDesc, descNum, &insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
     constexpr auto commEngine = CommEngine::COMM_ENGINE_CCU;
@@ -443,6 +440,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelDoWhile_When_AllFine_Expect_Retu
     MockChannelDestory(handlePair);
     ccuRet = HcommCcuInsDestroy(insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+    (void)HcommCcuInsResDescDestroy(resDesc);
 }
 
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelNestedIfOuterElse_When_AllFine_Expect_ReturnCcuSUCCESS)
@@ -464,13 +462,11 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelNestedIfOuterElse_When_AllFine_E
     MockCcuChannelGetRes();
     MOCKER(hrtMemcpy).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
 
-    constexpr auto MS_INS_TPYE = CcuInstanceType::CCU_MS;
-    CcuResDesc resDesc{};
-    resDesc.dieId = hcomm::CCU_MAX_IODIE_NUM;
-    resDesc.insType = MS_INS_TPYE;
+    HcommCcuResDescHandle resDesc{0};
+    (void)HcommCcuInsResDescCreate(0, &resDesc);
     constexpr uint32_t descNum = 1;
     CcuInsHandle insHandle{0};
-    ccuRet = HcommCcuInsCreate(static_cast<void *>(&resDesc), descNum, &insHandle);
+    ccuRet = HcommCcuInsCreate(&resDesc, descNum, &insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
     constexpr auto commEngine = CommEngine::COMM_ENGINE_CCU;
@@ -507,6 +503,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelNestedIfOuterElse_When_AllFine_E
     MockChannelDestory(handlePair);
     ccuRet = HcommCcuInsDestroy(insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+    (void)HcommCcuInsResDescDestroy(resDesc);
 }
 
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelNestedIfInnerElse_When_AllFine_Expect_ReturnCcuSUCCESS)
@@ -528,13 +525,11 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelNestedIfInnerElse_When_AllFine_E
     MockCcuChannelGetRes();
     MOCKER(hrtMemcpy).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
 
-    constexpr auto MS_INS_TPYE = CcuInstanceType::CCU_MS;
-    CcuResDesc resDesc{};
-    resDesc.dieId = hcomm::CCU_MAX_IODIE_NUM;
-    resDesc.insType = MS_INS_TPYE;
+    HcommCcuResDescHandle resDesc{0};
+    (void)HcommCcuInsResDescCreate(0, &resDesc);
     constexpr uint32_t descNum = 1;
     CcuInsHandle insHandle{0};
-    ccuRet = HcommCcuInsCreate(static_cast<void *>(&resDesc), descNum, &insHandle);
+    ccuRet = HcommCcuInsCreate(&resDesc, descNum, &insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
     constexpr auto commEngine = CommEngine::COMM_ENGINE_CCU;
@@ -571,6 +566,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelNestedIfInnerElse_When_AllFine_E
     MockChannelDestory(handlePair);
     ccuRet = HcommCcuInsDestroy(insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+    (void)HcommCcuInsResDescDestroy(resDesc);
 }
 
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelDoWhileUnified_When_AllFine_Expect_ReturnCcuSUCCESS)
@@ -592,13 +588,11 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelDoWhileUnified_When_AllFine_Expe
     MockCcuChannelGetRes();
     MOCKER(hrtMemcpy).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
 
-    constexpr auto MS_INS_TPYE = CcuInstanceType::CCU_MS;
-    CcuResDesc resDesc{};
-    resDesc.dieId = hcomm::CCU_MAX_IODIE_NUM;
-    resDesc.insType = MS_INS_TPYE;
+    HcommCcuResDescHandle resDesc{0};
+    (void)HcommCcuInsResDescCreate(0, &resDesc);
     constexpr uint32_t descNum = 1;
     CcuInsHandle insHandle{0};
-    ccuRet = HcommCcuInsCreate(static_cast<void *>(&resDesc), descNum, &insHandle);
+    ccuRet = HcommCcuInsCreate(&resDesc, descNum, &insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
     constexpr auto commEngine = CommEngine::COMM_ENGINE_CCU;
@@ -632,6 +626,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelDoWhileUnified_When_AllFine_Expe
     MockChannelDestory(handlePair);
     ccuRet = HcommCcuInsDestroy(insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+    (void)HcommCcuInsResDescDestroy(resDesc);
 }
 
 TEST_F(HcommCcuControlApiTest, Ut_DoWhileLabelStackPopForWhile_When_Adjacent_Expect_ReturnLabel)
@@ -703,13 +698,11 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelLoopAdd_When_AllFine_Expect_Retu
     MockCcuChannelGetRes();
     MOCKER(hrtMemcpy).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
 
-    constexpr auto MS_INS_TPYE = CcuInstanceType::CCU_MS;
-    CcuResDesc resDesc{};
-    resDesc.dieId = hcomm::CCU_MAX_IODIE_NUM;
-    resDesc.insType = MS_INS_TPYE;
+    HcommCcuResDescHandle resDesc{0};
+    (void)HcommCcuInsResDescCreate(0, &resDesc);
     constexpr uint32_t descNum = 1;
     CcuInsHandle insHandle{0};
-    ccuRet = HcommCcuInsCreate(static_cast<void *>(&resDesc), descNum, &insHandle);
+    ccuRet = HcommCcuInsCreate(&resDesc, descNum, &insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
     constexpr auto commEngine = CommEngine::COMM_ENGINE_CCU;
@@ -744,6 +737,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelLoopAdd_When_AllFine_Expect_Retu
     MockChannelDestory(handlePair);
     ccuRet = HcommCcuInsDestroy(insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+    (void)HcommCcuInsResDescDestroy(resDesc);
 }
 
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelRemoteRead_When_AllFine_Expect_ReturnCcuSUCCESS)
@@ -765,13 +759,11 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelRemoteRead_When_AllFine_Expect_R
     MockCcuChannelGetRes();
     MOCKER(hrtMemcpy).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
 
-    constexpr auto MS_INS_TPYE = CcuInstanceType::CCU_MS;
-    CcuResDesc resDesc{};
-    resDesc.dieId = hcomm::CCU_MAX_IODIE_NUM;
-    resDesc.insType = MS_INS_TPYE;
+    HcommCcuResDescHandle resDesc{0};
+    (void)HcommCcuInsResDescCreate(0, &resDesc);
     constexpr uint32_t descNum = 1;
     CcuInsHandle insHandle{0};
-    ccuRet = HcommCcuInsCreate(static_cast<void *>(&resDesc), descNum, &insHandle);
+    ccuRet = HcommCcuInsCreate(&resDesc, descNum, &insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
     constexpr auto commEngine = CommEngine::COMM_ENGINE_CCU;
@@ -805,6 +797,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelRemoteRead_When_AllFine_Expect_R
     MockChannelDestory(handlePair);
     ccuRet = HcommCcuInsDestroy(insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+    (void)HcommCcuInsResDescDestroy(resDesc);
 }
 
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelRemoteWrite_When_AllFine_Expect_ReturnCcuSUCCESS)
@@ -826,13 +819,11 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelRemoteWrite_When_AllFine_Expect_
     MockCcuChannelGetRes();
     MOCKER(hrtMemcpy).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
 
-    constexpr auto MS_INS_TPYE = CcuInstanceType::CCU_MS;
-    CcuResDesc resDesc{};
-    resDesc.dieId = hcomm::CCU_MAX_IODIE_NUM;
-    resDesc.insType = MS_INS_TPYE;
+    HcommCcuResDescHandle resDesc{0};
+    (void)HcommCcuInsResDescCreate(0, &resDesc);
     constexpr uint32_t descNum = 1;
     CcuInsHandle insHandle{0};
-    ccuRet = HcommCcuInsCreate(static_cast<void *>(&resDesc), descNum, &insHandle);
+    ccuRet = HcommCcuInsCreate(&resDesc, descNum, &insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
     constexpr auto commEngine = CommEngine::COMM_ENGINE_CCU;
@@ -866,6 +857,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelRemoteWrite_When_AllFine_Expect_
     MockChannelDestory(handlePair);
     ccuRet = HcommCcuInsDestroy(insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+    (void)HcommCcuInsResDescDestroy(resDesc);
 }
 
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelAlloc_When_AllFine_Expect_ReturnCcuSUCCESS)
@@ -887,13 +879,11 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelAlloc_When_AllFine_Expect_Return
     MockCcuChannelGetRes();
     MOCKER(hrtMemcpy).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
 
-    constexpr auto MS_INS_TPYE = CcuInstanceType::CCU_MS;
-    CcuResDesc resDesc{};
-    resDesc.dieId = hcomm::CCU_MAX_IODIE_NUM;
-    resDesc.insType = MS_INS_TPYE;
+    HcommCcuResDescHandle resDesc{0};
+    (void)HcommCcuInsResDescCreate(0, &resDesc);
     constexpr uint32_t descNum = 1;
     CcuInsHandle insHandle{0};
-    ccuRet = HcommCcuInsCreate(static_cast<void *>(&resDesc), descNum, &insHandle);
+    ccuRet = HcommCcuInsCreate(&resDesc, descNum, &insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
     constexpr auto commEngine = CommEngine::COMM_ENGINE_CCU;
@@ -927,6 +917,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelAlloc_When_AllFine_Expect_Return
     MockChannelDestory(handlePair);
     ccuRet = HcommCcuInsDestroy(insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+    (void)HcommCcuInsResDescDestroy(resDesc);
 }
 
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelReduceScatterMesh1d_When_AllFine_Expect_ReturnCcuSUCCESS)
@@ -950,14 +941,11 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelReduceScatterMesh1d_When_AllFine
     MOCKER(hrtMemcpy).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
 
     // ccuInstance构建（正常在通信域创建中，本用例仅测试hcomm接口）
-    constexpr auto MS_INS_TPYE = CcuInstanceType::CCU_MS;
-
-    CcuResDesc resDesc{};
-    resDesc.dieId = hcomm::CCU_MAX_IODIE_NUM;
-    resDesc.insType = MS_INS_TPYE;
+    HcommCcuResDescHandle resDesc{0};
+    (void)HcommCcuInsResDescCreate(0, &resDesc);
     constexpr uint32_t descNum = 1;
     CcuInsHandle insHandle{0};
-    ccuRet = HcommCcuInsCreate(static_cast<void *>(&resDesc), descNum, &insHandle);
+    ccuRet = HcommCcuInsCreate(&resDesc, descNum, &insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
     // 建链流程打桩
@@ -1014,6 +1002,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelReduceScatterMesh1d_When_AllFine
     MockChannelDestory(handlePair);
     ccuRet = HcommCcuInsDestroy(insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+    (void)HcommCcuInsResDescDestroy(resDesc);
 }
 
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelNestedInIfIf_When_AllFine_Expect_ReturnCcuSUCCESS)
@@ -1035,13 +1024,11 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelNestedInIfIf_When_AllFine_Expect
     MockCcuChannelGetRes();
     MOCKER(hrtMemcpy).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
 
-    constexpr auto MS_INS_TPYE = CcuInstanceType::CCU_MS;
-    CcuResDesc resDesc{};
-    resDesc.dieId = hcomm::CCU_MAX_IODIE_NUM;
-    resDesc.insType = MS_INS_TPYE;
+    HcommCcuResDescHandle resDesc{0};
+    (void)HcommCcuInsResDescCreate(0, &resDesc);
     constexpr uint32_t descNum = 1;
     CcuInsHandle insHandle{0};
-    ccuRet = HcommCcuInsCreate(static_cast<void *>(&resDesc), descNum, &insHandle);
+    ccuRet = HcommCcuInsCreate(&resDesc, descNum, &insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
     constexpr auto commEngine = CommEngine::COMM_ENGINE_CCU;
@@ -1080,6 +1067,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelNestedInIfIf_When_AllFine_Expect
     MockChannelDestory(handlePair);
     ccuRet = HcommCcuInsDestroy(insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+    (void)HcommCcuInsResDescDestroy(resDesc);
 }
 
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelAllGatherMesh1dMem2Mem_When_AllFine_Expect_ReturnCcuSUCCESS)
@@ -1101,13 +1089,11 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelAllGatherMesh1dMem2Mem_When_AllF
     MockCcuChannelGetRes();
     MOCKER(hrtMemcpy).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
 
-    constexpr auto MS_INS_TPYE = CcuInstanceType::CCU_MS;
-    CcuResDesc resDesc{};
-    resDesc.dieId = hcomm::CCU_MAX_IODIE_NUM;
-    resDesc.insType = MS_INS_TPYE;
+    HcommCcuResDescHandle resDesc{0};
+    (void)HcommCcuInsResDescCreate(0, &resDesc);
     constexpr uint32_t descNum = 1;
     CcuInsHandle insHandle{0};
-    ccuRet = HcommCcuInsCreate(static_cast<void *>(&resDesc), descNum, &insHandle);
+    ccuRet = HcommCcuInsCreate(&resDesc, descNum, &insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
     constexpr auto commEngine = CommEngine::COMM_ENGINE_CCU;
@@ -1154,6 +1140,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelAllGatherMesh1dMem2Mem_When_AllF
     MockChannelDestory(handlePair);
     ccuRet = HcommCcuInsDestroy(insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+    (void)HcommCcuInsResDescDestroy(resDesc);
 }
 
 // HcommCcuInsDestroyLegacy 接口在线程 DeviceId 与要析构的目标 DeviceId 不同时，
@@ -1178,12 +1165,11 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuInsDestroyLegacy_CrossDevice_Expect_Su
     MockCcuChannelGetRes();
     MOCKER(hrtMemcpy).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
 
-    CcuResDesc resDesc{};
-    resDesc.dieId = hcomm::CCU_MAX_IODIE_NUM;
-    resDesc.insType = CcuInstanceType::CCU_MS;
+    HcommCcuResDescHandle resDesc{0};
+    (void)HcommCcuInsResDescCreate(0, &resDesc);
     constexpr uint32_t descNum = 1;
     CcuInsHandle insHandle{0};
-    ccuRet = HcommCcuInsCreateLegacy(static_cast<void *>(&resDesc), descNum, &insHandle);
+    ccuRet = HcommCcuInsCreate(&resDesc, descNum, &insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
     // isDiffDevId=true 场景
@@ -1191,6 +1177,8 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuInsDestroyLegacy_CrossDevice_Expect_Su
     MOCKER(hrtSetDevice).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
 
     // 销毁 CcuInstance
+    MOCKER(HcclGetThreadDeviceId).stubs().will(returnValue(otherDevId));
     ccuRet = HcommCcuInsDestroy(insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+    (void)HcommCcuInsResDescDestroy(resDesc);
 }
