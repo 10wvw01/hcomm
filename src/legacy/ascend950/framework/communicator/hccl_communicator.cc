@@ -40,9 +40,9 @@ HcclCommunicator::~HcclCommunicator()
 {
     DECTOR_TRY_CATCH("HcclCommunicator", {
         UnRegistTaskAbortHandler();
-        u32 devLogicId = GetDeviceLogicId();
         pimpl = nullptr;
-        CommManager::GetInstance(static_cast<s32>(devLogicId)).DeinitCcuDriver();
+        s32 devLogicId = HrtGetDevice();
+        CommManager::GetInstance(devLogicId).DeinitCcuDriver();
     });
 }
 

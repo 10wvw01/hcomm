@@ -9,6 +9,10 @@
  */
 
 #include "hccl_communicator_attrs.h"
+#include "device_capacity.h"
+#include "config.h"
+#include "externalinput_pub.h"
+#include "env_config.h"
 
 using namespace std;
 

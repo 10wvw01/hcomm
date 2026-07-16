@@ -1086,12 +1086,17 @@ HcclResult UbMemTransport::HandleInitStatus()
     return HCCL_SUCCESS;
 }
 
-HcclResult UbMemTransport::HandleSendAllStatus()
+HcclResult UbMemTransport::HandleSendSizeStatus()
 {
     return HCCL_SUCCESS;
 }
 
 HcclResult UbMemTransport::HandleRecvSizeStatus()
+{
+    return HCCL_SUCCESS;
+}
+
+HcclResult UbMemTransport::HandleSendDataStatus()
 {
     return HCCL_SUCCESS;
 }
@@ -2059,7 +2064,7 @@ void ProfilingReporter::ReportCallBackAllTasks(bool cachedReq)
 {
 }
 
-void ProfilingReporter::ReportAllTasks(bool cachedReq)
+void ProfilingReporter::ReportAllTasks(bool cachedReq) const
 {
 }
 

@@ -13,7 +13,6 @@ set(hccl_ut_aicpu_task_cache_src_list
     ut_aicpu_task_cache_entry.cc
     ut_aicpu_task_cache.cc
     ut_aicpu_task_cache_manager.cc
-    ut_aicpu_task_cache_c_adpt.cc
     ${HCCL_CODE_ROOT}/test/ut/stub/legacy/llt_stub_ub_transport_lite_impl.cc
 )
 

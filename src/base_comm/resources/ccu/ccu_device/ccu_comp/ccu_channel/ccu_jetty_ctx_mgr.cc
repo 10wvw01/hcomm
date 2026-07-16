@@ -12,8 +12,6 @@
 
 #include "../../ccu_res_specs.h"
 #include "hccp_ctx.h"
-#include "hcomm_adapter_hccp.h"
-#include "hccp_tlv_hdc_manager.h"
 
 namespace hcomm {
 
@@ -96,12 +94,11 @@ void DumpJettyCtxData(const LocalJettyCtxData &tmp)
         tmp.startWqeBasicBlockIdxLow, tmp.startWqeBasicBlockIdxHigh, tmp.doorbellSendState);
 }
 
-HcclResult ConfigJettyCtxData(const int32_t devLogicId, const uint8_t dieId, const uint32_t devPhyId,
+HcclResult ConfigJettyCtxData(const uint8_t dieId, const uint32_t devPhyId,
     const uint16_t startJettyCtxId, std::vector<LocalJettyCtxData>& jettyCtxData)
 {
     const uint32_t jettyNum = jettyCtxData.size(); // 分配与配置前校验已保证不为0
-    auto tlvHandle = Hccl::HccpTlvHdcManager::GetInstance().GetTlvHandle(devLogicId);
-    CHK_PTR_NULL(tlvHandle);
+    const RaInfo info{NetworkMode::NETWORK_OFFLINE, devPhyId};
     CustomChannelInfoIn  inBuff{};
     CustomChannelInfoOut outBuff{};
 
@@ -125,14 +122,14 @@ HcclResult ConfigJettyCtxData(const int32_t devLogicId, const uint8_t dieId, con
             &jettyCtxData[i], sizeof(struct LocalJettyCtxData));
     }
 
-    auto ret = HccpRaTlvRequestForCustomChannel(tlvHandle, MSG_TYPE_CCU_DISPATCH_CMD,
-        static_cast<void *>(&inBuff),
-        static_cast<void *>(&outBuff));
-    if (ret != HCCL_SUCCESS) {
+    auto ret = RaCustomChannel(info,
+        reinterpret_cast<CustomChanInfoIn *>(&inBuff),
+        reinterpret_cast<CustomChanInfoOut *>(&outBuff));
+    if (ret != 0) {
         HCCL_ERROR("[CcuResSpecifications][%s] failed to call ccu driver, "
-            "devLogicId[%d] devPhyId[%u] dieId[%d] op[%s] ret[%d].", __func__, devLogicId, devPhyId, dieId,
-            "SET_JETTY_CTX", ret);
-        return ret;
+            "devPhyId[%u] dieId[%d] op[%s].", __func__, devPhyId, dieId,
+            "SET_JETTY_CTX");
+        return HcclResult::HCCL_E_NETWORK;
     }
 
     return HcclResult::HCCL_SUCCESS;

@@ -163,8 +163,14 @@ TEST_F(CcuTaskExceptionTest, PrintPaniclogInfo) {
 }
 
 TEST_F(CcuTaskExceptionTest, GetCcuCKEValue_Normal) {
-    // 模拟HccpRaTlvRequestForCustomChannel
-    MOCKER(HccpRaTlvRequestForCustomChannel)
+    // 模拟hrtGetDevicePhyIdByIndex
+    MOCKER(hrtGetDevicePhyIdByIndex)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any())
+        .will(returnValue(HCCL_SUCCESS));
+
+    // 模拟HccpRaCustomChannel
+    MOCKER(HccpRaCustomChannel)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_SUCCESS));
@@ -174,9 +180,9 @@ TEST_F(CcuTaskExceptionTest, GetCcuCKEValue_Normal) {
 }
 
 TEST_F(CcuTaskExceptionTest, GetCcuCKEValue_GetDevicePhyIdFail) {
-    MOCKER(HccpRaTlvRequestForCustomChannel)
+    MOCKER(hrtGetDevicePhyIdByIndex)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_E_PARA));
 
     uint16_t result = CcuTaskException::GetCcuCKEValue(0, 0, 0);
@@ -184,7 +190,11 @@ TEST_F(CcuTaskExceptionTest, GetCcuCKEValue_GetDevicePhyIdFail) {
 }
 
 TEST_F(CcuTaskExceptionTest, GetCcuCKEValue_CustomChannelFail) {
-    MOCKER(HccpRaTlvRequestForCustomChannel)
+    MOCKER(hrtGetDevicePhyIdByIndex)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any())
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER(HccpRaCustomChannel)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_E_PARA));
@@ -194,7 +204,11 @@ TEST_F(CcuTaskExceptionTest, GetCcuCKEValue_CustomChannelFail) {
 }
 
 TEST_F(CcuTaskExceptionTest, GetMissContectF) {
-    MOCKER(HccpRaTlvRequestForCustomChannel)
+    MOCKER(hrtGetDevicePhyIdByIndex)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any())
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER(HccpRaCustomChannel)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_SUCCESS));
@@ -204,9 +218,9 @@ TEST_F(CcuTaskExceptionTest, GetMissContectF) {
 }
 
 TEST_F(CcuTaskExceptionTest, GetDevidFail) {
-    MOCKER(HccpRaTlvRequestForCustomChannel)
+    MOCKER(hrtGetDevicePhyIdByIndex)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_E_PARA));
 
     CcuMissionContext result = CcuTaskException::GetCcuMissionContext(0, 0, 0);
@@ -214,7 +228,11 @@ TEST_F(CcuTaskExceptionTest, GetDevidFail) {
 }
 
 TEST_F(CcuTaskExceptionTest, GetMissContectFail) {
-    MOCKER(HccpRaTlvRequestForCustomChannel)
+    MOCKER(hrtGetDevicePhyIdByIndex)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any())
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER(HccpRaCustomChannel)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_E_PARA));
@@ -225,7 +243,11 @@ TEST_F(CcuTaskExceptionTest, GetMissContectFail) {
 
 constexpr uint64_t INVALID_U64_VAL = 18446744073709551615ULL;
 TEST_F(CcuTaskExceptionTest, GetCcuGSAValue) {
-    MOCKER(HccpRaTlvRequestForCustomChannel)
+    MOCKER(hrtGetDevicePhyIdByIndex)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any())
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER(HccpRaCustomChannel)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_SUCCESS));
@@ -235,9 +257,9 @@ TEST_F(CcuTaskExceptionTest, GetCcuGSAValue) {
 }
 
 TEST_F(CcuTaskExceptionTest, GetCcuGSAValuegetdevidfailed) {
-    MOCKER(HccpRaTlvRequestForCustomChannel)
+    MOCKER(hrtGetDevicePhyIdByIndex)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_E_PARA));
 
     uint64_t result = CcuTaskException::GetCcuGSAValue(0, 0, 0);
@@ -245,7 +267,11 @@ TEST_F(CcuTaskExceptionTest, GetCcuGSAValuegetdevidfailed) {
 }
 
 TEST_F(CcuTaskExceptionTest, GetCcuGSAValuechannelfail) {
-    MOCKER(HccpRaTlvRequestForCustomChannel)
+    MOCKER(hrtGetDevicePhyIdByIndex)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any())
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER(HccpRaCustomChannel)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_E_PARA));
@@ -255,7 +281,11 @@ TEST_F(CcuTaskExceptionTest, GetCcuGSAValuechannelfail) {
 }
 
 TEST_F(CcuTaskExceptionTest, GetCcuXnValue) {
-    MOCKER(HccpRaTlvRequestForCustomChannel)
+    MOCKER(hrtGetDevicePhyIdByIndex)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any())
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER(HccpRaCustomChannel)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_SUCCESS));
@@ -265,9 +295,9 @@ TEST_F(CcuTaskExceptionTest, GetCcuXnValue) {
 }
 
 TEST_F(CcuTaskExceptionTest, GetCcuXnValuedevidfailed) {
-    MOCKER(HccpRaTlvRequestForCustomChannel)
+    MOCKER(hrtGetDevicePhyIdByIndex)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_E_PARA));
 
     uint64_t result = CcuTaskException::GetCcuXnValue(0, 0, 0);
@@ -275,7 +305,11 @@ TEST_F(CcuTaskExceptionTest, GetCcuXnValuedevidfailed) {
 }
 
 TEST_F(CcuTaskExceptionTest, GetCcuXnValuechannelfail) {
-    MOCKER(HccpRaTlvRequestForCustomChannel)
+    MOCKER(hrtGetDevicePhyIdByIndex)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any())
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER(HccpRaCustomChannel)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_E_PARA));
@@ -308,7 +342,11 @@ TEST_F(CcuTaskExceptionTest, GetCcuErrorMsgMission) {
 }
 
 TEST_F(CcuTaskExceptionTest, GetCcuLoopContext_Normal) {
-    MOCKER(HccpRaTlvRequestForCustomChannel)
+    MOCKER(hrtGetDevicePhyIdByIndex)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any())
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER(HccpRaCustomChannel)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_SUCCESS));
@@ -318,9 +356,9 @@ TEST_F(CcuTaskExceptionTest, GetCcuLoopContext_Normal) {
 }
 
 TEST_F(CcuTaskExceptionTest, GetCcuLoopContext_GetDevicePhyIdFail) {
-    MOCKER(HccpRaTlvRequestForCustomChannel)
+    MOCKER(hrtGetDevicePhyIdByIndex)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_E_PARA));
     CcuLoopContext result = CcuTaskException::GetCcuLoopContext(0, 0, 0);
     EXPECT_EQ(result.part0.value, 0u);

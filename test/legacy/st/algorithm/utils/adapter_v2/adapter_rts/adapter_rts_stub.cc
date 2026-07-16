@@ -133,10 +133,9 @@ HcclResult HrtGetCcuMemInfo(void* tlv_handle, uint32_t udieIdx, uint64_t memType
     return HcclResult::HCCL_SUCCESS;
 }
 
-void* HrtRaTlvInit(HRaTlvInitConfig  &cfg)
+void* HrtRaTlvInit(HRaTlvInitConfig  &cfg) 
 {
-    static char fakeTlvHandle;
-    return &fakeTlvHandle;
+    return nullptr; 
 }
 
 void HrtRaTlvDeInit(void* tlv_handle)

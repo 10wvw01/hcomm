@@ -46,12 +46,7 @@ HcclResult HcclCommGetStatus(const char *commId, HcclCommStatus *status)
 ## 调用示例
 
 ```c
-HcclComm comm;
-char commName[128];
+char commName[128] = "hccl_world_group";
 HcclCommStatus commStatus = HCCL_COMM_STATUS_INVALID;
-
-... //创建通信域
-
-HCCLCHECK(HcclGetCommName(comm, commName));
 HCCLCHECK(HcclCommGetStatus(commName, &commStatus));
 ```

@@ -431,11 +431,14 @@ HcclResult UbMemTransport::StatusMachine()
             case UbStatus::INIT:
                 CHK_RET(HandleInitStatus());
                 break;
-            case UbStatus::SEND_DATA:
-                CHK_RET(HandleSendAllStatus());
+            case UbStatus::SEND_SIZE:
+                CHK_RET(HandleSendSizeStatus());
                 break;
             case UbStatus::RECV_SIZE:
                 CHK_RET(HandleRecvSizeStatus());
+                break;
+            case UbStatus::SEND_DATA:
+                CHK_RET(HandleSendDataStatus());
                 break;
             case UbStatus::RECV_DATA:
                 CHK_RET(HandleRecvDataStatus());
@@ -461,16 +464,16 @@ HcclResult UbMemTransport::StatusMachine()
 
 HcclResult UbMemTransport::HandleInitStatus()
 {
-    ubStatus = isRecvFirst_ ? UbStatus::RECV_SIZE : UbStatus::SEND_DATA;
+    ubStatus = UbStatus::SEND_SIZE;
     baseStatus = TransportStatus::SOCKET_OK;
     return HCCL_SUCCESS;
 }
 
-HcclResult UbMemTransport::HandleSendAllStatus()
+HcclResult UbMemTransport::HandleSendSizeStatus()
 {
     if (IsResReady()) {
-        CHK_RET(SendAll());
-        ubStatus = isRecvFirst_ ? UbStatus::PROCESS_DATA : UbStatus::RECV_SIZE;
+        CHK_RET(SendDataSize());
+        ubStatus = UbStatus::RECV_SIZE;
     }
     return HCCL_SUCCESS;
 }
@@ -478,7 +481,14 @@ HcclResult UbMemTransport::HandleSendAllStatus()
 HcclResult UbMemTransport::HandleRecvSizeStatus()
 {
     CHK_RET(RecvDataSize());
-    ubStatus = UbStatus::RECV_DATA;
+    ubStatus = isRecvFirst_ ? UbStatus::RECV_DATA : UbStatus::SEND_DATA;
+    return HCCL_SUCCESS;
+}
+
+HcclResult UbMemTransport::HandleSendDataStatus()
+{
+    CHK_RET(SendExchangeData());
+    ubStatus = isRecvFirst_ ? UbStatus::PROCESS_DATA : UbStatus::RECV_DATA;
     return HCCL_SUCCESS;
 }
 
@@ -541,14 +551,14 @@ TransportStatus UbMemTransport::GetStatus()
     return baseStatus;
 }
 
-HcclResult UbMemTransport::SendAll()
+HcclResult UbMemTransport::SendDataSize()
 {
-    notifyNum    = commonLocRes.notifyVec.size();
-    bufferNum    = commonLocRes.bufferVec.size();
+    notifyNum    = commonLocRes.notifyVec.size(); // 需要交换的notify数量
+    bufferNum    = commonLocRes.bufferVec.size(); // 需要交换的buffer数量
     connNum      = commonLocRes.connVec.size();
-    cntNotifyNum = locCntNotifyRes.vec.size();
+    cntNotifyNum = locCntNotifyRes.vec.size(); // 需要交换的cntNotify数量
 
-    cntNotifyDescSize = locCntNotifyRes.desc.size();
+    cntNotifyDescSize = locCntNotifyRes.desc.size(); // 需要交换的cntNotify数量
 
     HCCL_INFO("notifyNum=%u, bufferNum=%u, connNum=%u, cntNotifyNum=%u, cntNotifyDescSize=%u, isHost_[%d]",
               notifyNum, bufferNum, connNum, cntNotifyNum, cntNotifyDescSize, isHost_);
@@ -561,23 +571,23 @@ HcclResult UbMemTransport::SendAll()
     CntNotifyDescPack(binaryStream);
     ConnVecPack(binaryStream);
 
-    sendDataPack_.resize(sizeof(u32));
-    binaryStream.Dump(sendDataPack_);
-    u32 dataSize = sendDataPack_.size() - sizeof(u32);
-    CHK_SAFETY_FUNC_RET(memcpy_s(sendDataPack_.data(), sizeof(u32), &dataSize, sizeof(u32)));
+    binaryStream.Dump(sendData);
+    u32 sendSize = sendData.size();
 
+    // 发送数据包尺寸
     bool ret = false;
     if (isHost_) {
-        ret = socket->Send(sendDataPack_.data(), sendDataPack_.size());
+        ret = socket->Send(&sendSize, sizeof(sendSize));
     } else {
-        socket->SendAsync(reinterpret_cast<u8 *>(sendDataPack_.data()), sendDataPack_.size());
+        socket->SendAsync(reinterpret_cast<u8 *>(&sendSize), sizeof(sendSize));
         ret = true;
     }
     if (!ret) {
-        HCCL_ERROR("[UbMemTransport::SendAll] Send failed");
+        HCCL_ERROR("[UbMemTransport::SendDataSize] Send size failed");
         return HCCL_E_INTERNAL;
     }
-    HCCL_INFO("[UbMemTransport::%s] Send size[%zu] of data success.", __func__, sendDataPack_.size());
+    HCCL_INFO("[UbMemTransport::%s] Send size[%u] of data success. [%zu] bytes sent.",
+        __func__, sendSize, sizeof(sendSize));
     return HCCL_SUCCESS;
 }
 
