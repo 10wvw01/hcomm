@@ -15,9 +15,16 @@ if(NOT ASCCOMM_SOURCE_DIR)
 endif()
 
 message(STATUS "[asccomm-ccu] ASCCOMM_SOURCE_DIR=${ASCCOMM_SOURCE_DIR}")
-if(TARGET hcomm)
-    install(DIRECTORY ${ASCCOMM_SOURCE_DIR}/include/ccu/
-        DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/include/ccu
-        COMPONENT hcomm
-        FILES_MATCHING PATTERN "*.h" PATTERN "*.hpp")
+set(ASCOMM_HCOMM_SOURCE_DIR "${HCOMM_DIR}" CACHE PATH "Original hcomm source tree")
+
+if(NOT TARGET asccomm_ccu_dataplane)
+    add_subdirectory(
+        ${ASCCOMM_SOURCE_DIR}/src/ccu
+        ${CMAKE_BINARY_DIR}/third_party/asccomm-ccu
+    )
 endif()
+
+install(DIRECTORY ${ASCCOMM_SOURCE_DIR}/include/ccu/
+    DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/include/ccu
+    COMPONENT hcomm
+    FILES_MATCHING PATTERN "*.h" PATTERN "*.hpp")
