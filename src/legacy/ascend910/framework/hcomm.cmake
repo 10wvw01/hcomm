@@ -49,6 +49,7 @@ target_compile_options(hcomm PRIVATE
 
 target_include_directories(hcomm PRIVATE
     ${HCOMM_DIR}/include
+    ${HCOMM_DIR}/include/ccu
     ${HCOMM_DIR}/include/hccl
     ${HCOMM_DIR}/pkg_inc
     ${HCOMM_DIR}/pkg_inc/hccl
