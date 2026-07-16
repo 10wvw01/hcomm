@@ -13,7 +13,6 @@
 #include <algorithm>
 #include <cstdint>
 #include <memory>
-#include <mutex>
 #include <utility>
 #include <vector>
 #include "hcomm_c_adpt.h"
@@ -56,9 +55,6 @@ public:
     }
 
     RdmaHandle rdmaHandle_{nullptr};
-
-    // 跨 Endpoint 并发访问 tree + allBuffers 保护
-    mutable std::mutex memMtx_;
 
 protected:
     template <typename RmaBuffer>
@@ -108,7 +104,7 @@ protected:
         }
 
         *memHandleNum = static_cast<uint32_t>(activeHandles.size());
-        *memHandles = activeHandles.empty() ? nullptr : reinterpret_cast<void *>(activeHandles.data());
+        *memHandles = activeHandles.empty() ? nullptr : static_cast<void *>(activeHandles.data());
         HCCL_INFO("[%s][GetAllMemHandles] memHandleNum[%u]", logTag, *memHandleNum);
         return HCCL_SUCCESS;
     }
