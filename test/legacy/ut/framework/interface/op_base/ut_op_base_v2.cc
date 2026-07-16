@@ -2845,6 +2845,18 @@ TEST_F(OpbaseTestV2, Ut_WaitAllCommReady_When_Timeout_Expect_Return_HCCL_E_TIMEO
     CommManager::GetInstance(0).GetCommInfoV2().pComm = nullptr;
 }
 
+TEST_F(OpbaseTestV2, Ut_HcclGetCclBufferSharedPtr_When_ValidComm_Expect_ReturnHCCL_SUCCESS)
+{
+// 在CommunicatorImpl中设置一个有效的cclBuffer
+    auto testBuffer = std::make_shared<Hccl::DevBuffer>(1024);
+    hcclComm->pimpl->cclBuffer = testBuffer;
+
+    std::shared_ptr<Hccl::DevBuffer> resultBuffer = nullptr;
+    HcclResult ret = HcclGetCclBufferSharedPtr(comm, resultBuffer);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(resultBuffer, testBuffer);
+}
+
 TEST_F(OpbaseTestV2, Ut_HcclAllocComResourceByTilingV2_When_CommIsNull_Expect_ReturnHCCL_E_PTR)
 {
     int dd = 0;

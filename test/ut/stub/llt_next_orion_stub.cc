@@ -2717,6 +2717,11 @@ HcclResult HcclGetCclBuffer(
     return HCCL_SUCCESS;
 }
 
+HcclResult HcclGetCclBufferSharedPtr(HcclComm comm, std::shared_ptr<Hccl::DevBuffer> &cclBuffer)
+{
+    return HCCL_SUCCESS;
+}
+
 HcclResult HcclGetRankGraphV2(const HcclComm *comm, void **rankGraph)
 {
     return HCCL_SUCCESS;
