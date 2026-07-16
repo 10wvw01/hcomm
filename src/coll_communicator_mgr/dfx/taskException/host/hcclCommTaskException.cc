@@ -27,6 +27,7 @@ constexpr u32 MAX_MODULE_DEVICE_NUM_V2 = 65;
 constexpr uint32_t TASK_CONTEXT_SIZE = 50;
 constexpr uint32_t TASK_CONTEXT_INFO_SIZE = LOG_TMPBUF_SIZE - 50; // task 执行失败时打印前序task信息的长度限制
 
+static TaskExceptionHost handlers_[MAX_MODULE_DEVICE_NUM_V2];
 GetAicpuCqeErrInfoCallBackHcomm g_getAicpuCqeErrInfoCallBack = nullptr;
 AicpuGetErrStatusVecCallBack g_AicpuGetErrStatusVecCallBack = nullptr;
 
@@ -86,6 +87,15 @@ std::string AicpuGetAndPrintClusterMonitorErr(const rtExceptionInfo *exceptionIn
     return errMsg;
 }
 
+TaskExceptionHost *TaskExceptionHost::GetInstance(s32 deviceLogicID)
+{
+    if (deviceLogicID < 0 || static_cast<u32>(deviceLogicID) >= MAX_MODULE_DEVICE_NUM_V2) {
+        HCCL_ERROR("[TaskExceptionHost][GetInstance] deviceLogicID[%d] is invalid", deviceLogicID);
+        return nullptr;
+    }
+    return &handlers_[deviceLogicID];
+}
+
 TaskExceptionHost::~TaskExceptionHost()
 {
     std::unique_lock<std::mutex> lock(taskExceptionMutex_);
@@ -100,7 +110,7 @@ void TaskExceptionHost::ProcessCallback(rtExceptionInfo_t *exceptionInfo)
 {
     CHK_PRT_RET(exceptionInfo == nullptr, HCCL_ERROR("[%s]fail, exceptionInfo is nullptr", __func__),);
 
-    TaskExceptionHost *handler = TaskExceptionHostManager::GetHandler(exceptionInfo->deviceid);
+    TaskExceptionHost *handler = TaskExceptionHost::GetInstance(exceptionInfo->deviceid);
     CHK_PRT_RET(handler == nullptr, HCCL_ERROR("[%s]fail, TaskExceptionHost is nullptr", __func__),);
     handler->Process(exceptionInfo);
 }
@@ -139,21 +149,6 @@ HcclResult TaskExceptionHost::UnRegister(u64 commHandle)
     HCCL_INFO("[%s]success, commHandle[0x%llx]", __func__, commHandle);
     return HCCL_SUCCESS;
 }
-
-TaskExceptionHost *TaskExceptionHostManager::GetHandler(size_t devId)
-{
-    // 检查 devId 是否越界
-    if (devId >= MAX_MODULE_DEVICE_NUM_V2) {
-        HCCL_ERROR("[TaskExceptionHost][GetInstance] deviceLogicID[%lu] is invalid", devId);
-        return nullptr;
-    }
-
-    static TaskExceptionHost handlers_[MAX_MODULE_DEVICE_NUM_V2];
-    return &handlers_[devId];
-}
-TaskExceptionHostManager::TaskExceptionHostManager() {}
-
-TaskExceptionHostManager::~TaskExceptionHostManager() {}
 
 HcclResult TaskExceptionHost::PrintUbRegisters(s32 devLogicId, RdmaHandle rdmaHandle)
 {
@@ -203,7 +198,7 @@ void TaskExceptionHost::Process(rtExceptionInfo_t* exceptionInfo)
         return;
     }
 
-    std::shared_ptr<Hccl::TaskInfo> curTask = nullptr;
+    Hccl::TaskInfo* curTask = nullptr;
     HcclResult ret = Hccl::GlobalMirrorTasks::Instance().FindTaskInfo(exceptionInfo->deviceid, exceptionInfo->streamid,
         exceptionInfo->taskid, curTask);
     CHK_PRT_RET(ret == HCCL_E_NOT_FOUND, HCCL_RUN_WARNING("[%s]FindTaskInfo not found, deviceid[%u] streamid[%u] taskid[%u].",
@@ -378,7 +373,7 @@ void TaskExceptionHost::PrintTaskContextInfo(uint32_t deviceId, uint32_t streamI
         return;
     }
 
-    auto func = [taskId] (const shared_ptr<Hccl::TaskInfo>& task) { return task->taskId_ == taskId; };
+    auto func = [taskId] (const unique_ptr<Hccl::TaskInfo>& task) { return task->taskId_ == taskId; };
     auto taskIterPtr = queue->Find(func);
     if (taskIterPtr == nullptr || *taskIterPtr == *queue->End()) {
         // 在队列中未找到异常对应的TaskInfo
@@ -387,14 +382,14 @@ void TaskExceptionHost::PrintTaskContextInfo(uint32_t deviceId, uint32_t streamI
     }
 
     // 找到当前异常task的前50个task(至多)
-    vector<shared_ptr<Hccl::TaskInfo>> taskContext {};
+    vector<Hccl::TaskInfo*> taskContext {};
     for (uint32_t i = 0; i < TASK_CONTEXT_SIZE && *taskIterPtr != *queue->Begin(); ++i, --(*taskIterPtr)) {
         if ((**taskIterPtr)->taskId_ > taskId) {
             HCCL_ERROR("[%s]prev taskId[%u]is bigger than err taskId[%u], traversal end.",
                 __func__, (**taskIterPtr)->taskId_, taskId);
             break;
         }
-        taskContext.emplace_back(**taskIterPtr);
+        taskContext.emplace_back((**taskIterPtr).get());
     }
 
     HCCL_ERROR("[TaskExceptionHost]Task run failed, context sequence before error task is "

@@ -32,6 +32,7 @@ using Hccl::UdmaSqeCommon;
 using Hccl::UdmaSqeWriteWithNotify;
 using Hccl::UdmaSqeWrite;
 using Hccl::UdmaSqeRead;
+using Hccl::StreamLite;
 
 namespace hcomm {
 
@@ -1107,7 +1108,9 @@ HcclResult AicpuTaskCacheEntry::ReportDbSqeProfiling_(uint8_t *dbSqePtr, size_t 
     // 获取DbSqe对应的sqId
     const SqeArrayInfo& sqeArrayInfo = sqeArrayInfos_[arrayIdx];
     CHK_PTR_NULL(sqeArrayInfo.aicpuTsThreadPtr);
-    const u32 sqId = sqeArrayInfo.aicpuTsThreadPtr->GetStream()->sqId();
+    StreamLite *streamLite = reinterpret_cast<StreamLite *>(sqeArrayInfo.aicpuTsThreadPtr->GetStreamLitePtr());
+    CHK_PTR_NULL(streamLite);
+    const u32 sqId = streamLite->GetSqId();
 
     HCCL_INFO("[AicpuTaskCacheEntry][ReportDbSqeProfiling_] report %lluth DbSqe profiling in %lluth SQE array: dbSqeType[%u], taskId[%u], sqId[%u]",
         dbSqeIdx, arrayIdx, sqeHeaderPtr->type, taskId, sqId);
@@ -1130,12 +1133,16 @@ HcclResult AicpuTaskCacheEntry::ReportDbSqeProfiling_(uint8_t *dbSqePtr, size_t 
     // (原地修改dbSqeProfInfo中的src/dstAddr用于下次刷新) 才能构造TaskParam
     uint32_t addrLow = it->second.dbSqeProfInfo.srcAddr;
     uint32_t addrHigh = it->second.dbSqeProfInfo.srcAddr >> 32;
-    CHK_RET(RefreshTaskAddr_(addrLow, addrHigh, it->second.srcAddrRefreshInfo,
-        baseAddrs, memSizes, count, &it->second.dbSqeProfInfo.srcAddr));
+    if (it->second.srcAddrRefreshInfo.needRefresh) {
+        CHK_RET(RefreshTaskAddr_(addrLow, addrHigh, it->second.srcAddrRefreshInfo, baseAddrs, memSizes, count,
+            &it->second.dbSqeProfInfo.srcAddr));
+    }
     addrLow = it->second.dbSqeProfInfo.dstAddr;
     addrHigh = it->second.dbSqeProfInfo.dstAddr >> 32;
-    CHK_RET(RefreshTaskAddr_(addrLow, addrHigh, it->second.dstAddrRefreshInfo,
-        baseAddrs, memSizes, count, &it->second.dbSqeProfInfo.dstAddr));
+    if (it->second.dstAddrRefreshInfo.needRefresh) {
+        CHK_RET(RefreshTaskAddr_(addrLow, addrHigh, it->second.dstAddrRefreshInfo, baseAddrs, memSizes, count,
+            &it->second.dbSqeProfInfo.dstAddr));
+    }
 
     // 从DbSqeProfAndRefreshInfo中获取DbSqe对应的UbTransportLiteImpl
     const uint32_t wqeArrayIdx = it->second.wqeArrayIdx;
@@ -1248,7 +1255,9 @@ HcclResult AicpuTaskCacheEntry::ReportSqeProfiling_(uint8_t *sqePtr, size_t arra
     // 获取SQE对应的sqId
     const SqeArrayInfo& sqeArrayInfo = sqeArrayInfos_[arrayIdx];
     CHK_PTR_NULL(sqeArrayInfo.aicpuTsThreadPtr);
-    const u32 sqId = sqeArrayInfo.aicpuTsThreadPtr->GetStream()->sqId();
+    StreamLite *streamLite = reinterpret_cast<StreamLite *>(sqeArrayInfo.aicpuTsThreadPtr->GetStreamLitePtr());
+    CHK_PTR_NULL(streamLite);
+    const u32 sqId = streamLite->GetSqId();
 
     HCCL_INFO("[AicpuTaskCacheEntry][ReportSqeProfiling_] report %lluth SQE profiling in %lluth SQE array: sqeType[%d] sqId[%d] taskId[%d]",
         sqeIdx, arrayIdx, sqeType, sqId, taskId);

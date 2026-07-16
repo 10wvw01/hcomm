@@ -1235,7 +1235,7 @@ TEST_F(CcuTaskExceptionTest, GetGroupRankInfo_WithValidComm) {
 TEST_F(CcuTaskExceptionTest, TaskExceptionHost_Process_ExceptionInfo_Nullptr)
 {
     rtExceptionInfo_t* exceptionInfo = nullptr;
-    EXPECT_NO_THROW(hcomm::TaskExceptionHostManager::GetHandler(0)->ProcessCallback(exceptionInfo));
+    EXPECT_NO_THROW(hcomm::TaskExceptionHost::GetInstance(0)->ProcessCallback(exceptionInfo));
 }
 
 TEST_F(CcuTaskExceptionTest, TaskExceptionHost_Process_FindTaskInfo_NotFound_DeviceId)
@@ -1248,7 +1248,7 @@ TEST_F(CcuTaskExceptionTest, TaskExceptionHost_Process_FindTaskInfo_NotFound_Dev
     exceptionInfo.deviceid = 0;
     exceptionInfo.streamid = 0;
     exceptionInfo.taskid = 0;
-    EXPECT_NO_THROW(hcomm::TaskExceptionHostManager::GetHandler(0)->Process(&exceptionInfo));
+    EXPECT_NO_THROW(hcomm::TaskExceptionHost::GetInstance(0)->Process(&exceptionInfo));
 }
 
 TEST_F(CcuTaskExceptionTest, TaskExceptionHost_Process_FindTaskInfo_NotFound_StreamId)
@@ -1261,7 +1261,7 @@ TEST_F(CcuTaskExceptionTest, TaskExceptionHost_Process_FindTaskInfo_NotFound_Str
     exceptionInfo.deviceid = 0;
     exceptionInfo.streamid = 1;
     exceptionInfo.taskid = 0;
-    EXPECT_NO_THROW(hcomm::TaskExceptionHostManager::GetHandler(0)->Process(&exceptionInfo));
+    EXPECT_NO_THROW(hcomm::TaskExceptionHost::GetInstance(0)->Process(&exceptionInfo));
 
     globalMirrorTasks.DestroyQueue(0, 0);
 }
@@ -1275,14 +1275,14 @@ TEST_F(CcuTaskExceptionTest, TaskExceptionHost_Process_FindTaskInfo_NotFound_Tas
     taskParam.taskType = Hccl::TaskParamType::TASK_NOTIFY_WAIT;
     shared_ptr<Hccl::DfxOpInfo> dfxOpInfo = make_shared<Hccl::DfxOpInfo>();
     dfxOpInfo->isIndop_ = true;
-    shared_ptr<Hccl::TaskInfo> taskInfo = make_shared<Hccl::TaskInfo>(0, 1, 0, taskParam, dfxOpInfo);
-    globalMirrorTasks.GetQueue(0, 0)->Append(taskInfo);
+    auto taskInfo = make_unique<Hccl::TaskInfo>(0, 1, 0, taskParam, dfxOpInfo);
+    globalMirrorTasks.GetQueue(0, 0)->Append(std::move(taskInfo));
 
     rtExceptionInfo_t exceptionInfo{};
     exceptionInfo.deviceid = 0;
     exceptionInfo.streamid = 0;
     exceptionInfo.taskid = 0;
-    EXPECT_NO_THROW(hcomm::TaskExceptionHostManager::GetHandler(0)->Process(&exceptionInfo));
+    EXPECT_NO_THROW(hcomm::TaskExceptionHost::GetInstance(0)->Process(&exceptionInfo));
 
     globalMirrorTasks.DestroyQueue(0, 0);
 }
@@ -1294,14 +1294,14 @@ TEST_F(CcuTaskExceptionTest, TaskExceptionHost_Process_FindTaskInfo_Success_DfxO
 
     Hccl::TaskParam taskParam{};
     taskParam.taskType = Hccl::TaskParamType::TASK_NOTIFY_WAIT;
-    shared_ptr<Hccl::TaskInfo> taskInfo = make_shared<Hccl::TaskInfo>(0, 0, 0, taskParam, nullptr);
-    globalMirrorTasks.GetQueue(0, 0)->Append(taskInfo);
+    auto taskInfo = make_unique<Hccl::TaskInfo>(0, 0, 0, taskParam, nullptr);
+    globalMirrorTasks.GetQueue(0, 0)->Append(std::move(taskInfo));
 
     rtExceptionInfo_t exceptionInfo{};
     exceptionInfo.deviceid = 0;
     exceptionInfo.streamid = 0;
     exceptionInfo.taskid = 0;
-    EXPECT_NO_THROW(hcomm::TaskExceptionHostManager::GetHandler(0)->Process(&exceptionInfo));
+    EXPECT_NO_THROW(hcomm::TaskExceptionHost::GetInstance(0)->Process(&exceptionInfo));
 
     globalMirrorTasks.DestroyQueue(0, 0);
 }
@@ -1315,14 +1315,14 @@ TEST_F(CcuTaskExceptionTest, TaskExceptionHost_Process_FindTaskInfo_Success_IsIn
     taskParam.taskType = Hccl::TaskParamType::TASK_NOTIFY_WAIT;
     shared_ptr<Hccl::DfxOpInfo> dfxOpInfo = make_shared<Hccl::DfxOpInfo>();
     dfxOpInfo->isIndop_ = false;
-    shared_ptr<Hccl::TaskInfo> taskInfo = make_shared<Hccl::TaskInfo>(0, 0, 0, taskParam, dfxOpInfo);
-    globalMirrorTasks.GetQueue(0, 0)->Append(taskInfo);
+    auto taskInfo = make_unique<Hccl::TaskInfo>(0, 0, 0, taskParam, dfxOpInfo);
+    globalMirrorTasks.GetQueue(0, 0)->Append(std::move(taskInfo));
 
     rtExceptionInfo_t exceptionInfo{};
     exceptionInfo.deviceid = 0;
     exceptionInfo.streamid = 0;
     exceptionInfo.taskid = 0;
-    EXPECT_NO_THROW(hcomm::TaskExceptionHostManager::GetHandler(0)->Process(&exceptionInfo));
+    EXPECT_NO_THROW(hcomm::TaskExceptionHost::GetInstance(0)->Process(&exceptionInfo));
 
     globalMirrorTasks.DestroyQueue(0, 0);
 }
@@ -1336,14 +1336,14 @@ TEST_F(CcuTaskExceptionTest, TaskExceptionHost_Process_FindTaskInfo_Success_Task
     taskParam.taskType = Hccl::TaskParamType::TASK_CCU;
     shared_ptr<Hccl::DfxOpInfo> dfxOpInfo = make_shared<Hccl::DfxOpInfo>();
     dfxOpInfo->isIndop_ = true;
-    shared_ptr<Hccl::TaskInfo> taskInfo = make_shared<Hccl::TaskInfo>(0, 0, 0, taskParam, dfxOpInfo);
-    globalMirrorTasks.GetQueue(0, 0)->Append(taskInfo);
+    auto taskInfo = make_unique<Hccl::TaskInfo>(0, 0, 0, taskParam, dfxOpInfo);
+    globalMirrorTasks.GetQueue(0, 0)->Append(std::move(taskInfo));
 
     rtExceptionInfo_t exceptionInfo{};
     exceptionInfo.deviceid = 0;
     exceptionInfo.streamid = 0;
     exceptionInfo.taskid = 0;
-    EXPECT_NO_THROW(hcomm::TaskExceptionHostManager::GetHandler(0)->Process(&exceptionInfo));
+    EXPECT_NO_THROW(hcomm::TaskExceptionHost::GetInstance(0)->Process(&exceptionInfo));
 
     globalMirrorTasks.DestroyQueue(0, 0);
 }
@@ -1357,21 +1357,21 @@ TEST_F(CcuTaskExceptionTest, TaskExceptionHost_Process_FindTaskInfo_Success_Task
     taskParam.taskType = Hccl::TaskParamType::TASK_NOTIFY_WAIT;
     shared_ptr<Hccl::DfxOpInfo> dfxOpInfo = make_shared<Hccl::DfxOpInfo>();
     dfxOpInfo->isIndop_ = true;
-    shared_ptr<Hccl::TaskInfo> taskInfo = make_shared<Hccl::TaskInfo>(0, 0, 0, taskParam, dfxOpInfo);
-    globalMirrorTasks.GetQueue(0, 0)->Append(taskInfo);
+    auto taskInfo = make_unique<Hccl::TaskInfo>(0, 0, 0, taskParam, dfxOpInfo);
+    globalMirrorTasks.GetQueue(0, 0)->Append(std::move(taskInfo));
 
     rtExceptionInfo_t exceptionInfo{};
     exceptionInfo.deviceid = 0;
     exceptionInfo.streamid = 0;
     exceptionInfo.taskid = 0;
-    EXPECT_NO_THROW(hcomm::TaskExceptionHostManager::GetHandler(0)->Process(&exceptionInfo));
+    EXPECT_NO_THROW(hcomm::TaskExceptionHost::GetInstance(0)->Process(&exceptionInfo));
 
     globalMirrorTasks.DestroyQueue(0, 0);
 }
 
 TEST_F(CcuTaskExceptionTest, TaskExceptionHost_PrintTaskContextInfo_Queue_Nullptr)
 {
-    EXPECT_NO_THROW(hcomm::TaskExceptionHostManager::GetHandler(0)->PrintTaskContextInfo(0, 0, 0));
+    EXPECT_NO_THROW(hcomm::TaskExceptionHost::GetInstance(0)->PrintTaskContextInfo(0, 0, 0));
 }
 
 TEST_F(CcuTaskExceptionTest, TaskExceptionHost_PrintTaskContextInfo_Task_Not_Found)
@@ -1383,10 +1383,10 @@ TEST_F(CcuTaskExceptionTest, TaskExceptionHost_PrintTaskContextInfo_Task_Not_Fou
     taskParam.taskType = Hccl::TaskParamType::TASK_NOTIFY_WAIT;
     shared_ptr<Hccl::DfxOpInfo> dfxOpInfo = make_shared<Hccl::DfxOpInfo>();
     dfxOpInfo->isIndop_ = true;
-    shared_ptr<Hccl::TaskInfo> taskInfo = make_shared<Hccl::TaskInfo>(0, 0, 0, taskParam, dfxOpInfo);
-    globalMirrorTasks.GetQueue(0, 0)->Append(taskInfo);
+    auto taskInfo = make_unique<Hccl::TaskInfo>(0, 0, 0, taskParam, dfxOpInfo);
+    globalMirrorTasks.GetQueue(0, 0)->Append(std::move(taskInfo));
 
-    EXPECT_NO_THROW(hcomm::TaskExceptionHostManager::GetHandler(0)->PrintTaskContextInfo(0, 0, 0));
+    EXPECT_NO_THROW(hcomm::TaskExceptionHost::GetInstance(0)->PrintTaskContextInfo(0, 0, 0));
 
     globalMirrorTasks.DestroyQueue(0, 0);
 }
@@ -1401,11 +1401,11 @@ TEST_F(CcuTaskExceptionTest, TaskExceptionHost_PrintTaskContextInfo_TaskId_Great
         taskParam.taskType = Hccl::TaskParamType::TASK_NOTIFY_WAIT;
         shared_ptr<Hccl::DfxOpInfo> dfxOpInfo = make_shared<Hccl::DfxOpInfo>();
         dfxOpInfo->isIndop_ = true;
-        shared_ptr<Hccl::TaskInfo> taskInfo = make_shared<Hccl::TaskInfo>(0, i + 10, 0, taskParam, dfxOpInfo);
-        globalMirrorTasks.GetQueue(0, 0)->Append(taskInfo);
+        auto taskInfo = make_unique<Hccl::TaskInfo>(0, i + 10, 0, taskParam, dfxOpInfo);
+        globalMirrorTasks.GetQueue(0, 0)->Append(std::move(taskInfo));
     }
 
-    EXPECT_NO_THROW(hcomm::TaskExceptionHostManager::GetHandler(0)->PrintTaskContextInfo(0, 0, 5));
+    EXPECT_NO_THROW(hcomm::TaskExceptionHost::GetInstance(0)->PrintTaskContextInfo(0, 0, 5));
 
     globalMirrorTasks.DestroyQueue(0, 0);
 }
@@ -1420,11 +1420,11 @@ TEST_F(CcuTaskExceptionTest, TaskExceptionHost_PrintTaskContextInfo_Success)
         taskParam.taskType = Hccl::TaskParamType::TASK_NOTIFY_WAIT;
         shared_ptr<Hccl::DfxOpInfo> dfxOpInfo = make_shared<Hccl::DfxOpInfo>();
         dfxOpInfo->isIndop_ = true;
-        shared_ptr<Hccl::TaskInfo> taskInfo = make_shared<Hccl::TaskInfo>(0, i, 0, taskParam, dfxOpInfo);
-        globalMirrorTasks.GetQueue(0, 0)->Append(taskInfo);
+        auto taskInfo = make_unique<Hccl::TaskInfo>(0, i, 0, taskParam, dfxOpInfo);
+        globalMirrorTasks.GetQueue(0, 0)->Append(std::move(taskInfo));
     }
 
-    EXPECT_NO_THROW(hcomm::TaskExceptionHostManager::GetHandler(0)->PrintTaskContextInfo(0, 0, 4));
+    EXPECT_NO_THROW(hcomm::TaskExceptionHost::GetInstance(0)->PrintTaskContextInfo(0, 0, 4));
 
     globalMirrorTasks.DestroyQueue(0, 0);
 }
