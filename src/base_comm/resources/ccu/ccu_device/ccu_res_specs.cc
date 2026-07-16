@@ -98,7 +98,7 @@ static CcuBaseInfoData ParseOutBuffToBaseInfoData(const CustomChannelInfoOut &ou
 
 static CcuResSpecInfo ParseOutBuffToResSpecInfo(const CcuVersion ccuVersion, const CustomChannelInfoOut &outBuff)
 {
-    if (ccuVersion == CcuVersion::CCU_INVALID) {
+    if (ccuVersion == CcuVersion::CCU_INVALID || ccuVersion == CcuVersion::INVALID) {
         HCCL_WARNING("[CcuResSpecifications][%s] failed to parse out buff, ccu driver "
             "version[%s] is not expected.", __func__, ccuVersion.Describe().c_str());
         return {};
@@ -133,7 +133,7 @@ static CcuResSpecInfo ParseOutBuffToResSpecInfo(const CcuVersion ccuVersion, con
 
     // loop cke 数量与loop一致，与cke数量寄存器隔离
     // loop cke 从全局 cke 划分后半部分，资源不足时cke为0
-    HCCL_INFO("ParseOutBuffToResSpecInfo, loopEngineNum[%llu], ckeNum[%u]", ccuResSpecInfo.loopEngineNum, ccuResSpecInfo.ckeNum);
+    HCCL_INFO("ParseOutBuffToResSpecInfo, loopEngineNum[%u], ckeNum[%u]", ccuResSpecInfo.loopEngineNum, ccuResSpecInfo.ckeNum);
     if (ccuResSpecInfo.loopEngineNum < ccuResSpecInfo.ckeNum) {
         HCCL_INFO("ccuResSpecInfo.loopEngineNum < ccuResSpecInfo.ckeNum");
         ccuResSpecInfo.loopCkeNum = ccuResSpecInfo.loopEngineNum; // ccu v2 loop cke要求与loop静态对应
@@ -370,8 +370,8 @@ HcclResult CcuResSpecifications::GetXnBaseAddr(const uint8_t dieId, uint64_t &xn
     }
 
     if (ccuResAddr > UINT64_MAX - ccuXnOffset) {
-        HCCL_ERROR("[CcuResSpecifications][%s] failed, CCU resource base address[%llu] is "
-            "greater than expected, ccu xn offset[%llu], their sum will exceed the range "
+        HCCL_ERROR("[CcuResSpecifications][%s] failed, CCU resource base address[%llx] is "
+            "greater than expected, ccu xn offset[%llx], their sum will exceed the range "
             "of uint64_t.", __func__, ccuResAddr, ccuXnOffset);
         return HcclResult::HCCL_E_INTERNAL;
     }
@@ -409,8 +409,8 @@ HcclResult CcuResSpecifications::GetCkeBaseAddr(const uint8_t dieId, uint64_t &c
     }
 
     if (ccuResAddr > UINT64_MAX - ccuCkeOffset) {
-        HCCL_ERROR("[CcuResSpecifications][%s] failed, CCU resource base address[%llu] is "
-            "greater than expected, ccu xn offset[%llu], their sum will exceed the range "
+        HCCL_ERROR("[CcuResSpecifications][%s] failed, CCU resource base address[%llx] is "
+            "greater than expected, ccu cke offset[%llx], their sum will exceed the range "
             "of uint64_t.", __func__, ccuResAddr, ccuCkeOffset);
         return HcclResult::HCCL_E_INTERNAL;
     }
