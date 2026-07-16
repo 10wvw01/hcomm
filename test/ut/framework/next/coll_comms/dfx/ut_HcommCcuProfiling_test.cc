@@ -30,7 +30,6 @@
 #include "aicpu_launch_manager.h"
 #include "llt_hccl_stub_rank_graph.h"
 #include "hccl_api_base_test.h"
-#include "hccl_ccu_res.h"
 #include "ccu_kernel_mgr.h"
 #include "hcomm_c_adpt.h"
 #include "ccu_urma_channel.h"
@@ -66,7 +65,7 @@ HcclResult HcommChannelGet(ChannelHandle channel, void** channelPtr) {
 
 // 桩函数，模拟SaveDfxTaskInfo
 static HcclResult g_saveDfxRet = HCCL_SUCCESS;
-HcclResult SaveDfxTaskInfo(HcclComm comm, const Hccl::TaskParam& taskParam, uint32_t remoteRankId, bool isMaster) {
+HcclResult SaveDfxTaskInfo(const HcclComm comm, const Hccl::TaskParam& taskParam) {
     return g_saveDfxRet;
 }
 

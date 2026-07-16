@@ -13,29 +13,30 @@
 .idea/
 .cache/
 .DS_Store
+
+# Editor temp files
 *~
 *.swp
 *.swo
 
 # Build
-build/
-build_ut/
-build_st/
-build_out/
-build_device
-output
+/build/
+/build_ut/
+/build_st/
+/build_out/
+/third_party/
 
-openssl-device-src/
-openssl-host-src/
-third_party/
+# Python
 __pycache__/
+*.pyc
+*.pyo
+*.pyd
 
 # Agent
 .claude/
 .opencode/
 CLAUDE.md
-AGENTS.md
 
 # Logs
-logs/
+/logs/
 *.log
