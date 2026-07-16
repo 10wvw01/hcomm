@@ -2908,9 +2908,9 @@ void TcRsTcpRecvTagInHandle()
 
 void TcRsServerValidAsyncAbnormal()
 {
+    int ret;
     struct RsConnInfo conn = {0};
     struct RsConnCb connCb = {0};
-    int ret;
 
     connCb.wlistEnable = WHITE_LIST_ENABLE;
     mocker_clean();
@@ -2927,9 +2927,9 @@ void TcRsServerValidAsyncAbnormal()
 
 void TcRsServerValidAsyncAbnormal01()
 {
+    int ret;
     struct RsConnInfo conn = {0};
     struct RsConnCb connCb = {0};
-    int ret;
 
     connCb.wlistEnable = WHITE_LIST_ENABLE;
     mocker_clean();
@@ -2989,9 +2989,9 @@ void TcRsParseClientWlistEnable()
 
 void TcRsServerValidAsyncServerDisabledResend()
 {
+    int ret;
     struct RsConnInfo conn = {0};
     struct RsConnCb connCb = {0};
-    int ret;
 
     connCb.wlistEnable = WHITE_LIST_DISABLE;
     (void)strcpy(conn.tag + SOCK_CONN_TAG_SIZE, "1_1");
@@ -3005,9 +3005,9 @@ void TcRsServerValidAsyncServerDisabledResend()
 
 void TcRsServerValidAsyncBothDisabled()
 {
+    int ret;
     struct RsConnInfo conn = {0};
     struct RsConnCb connCb = {0};
-    int ret;
 
     connCb.wlistEnable = WHITE_LIST_DISABLE;
     (void)strcpy(conn.tag + SOCK_CONN_TAG_SIZE, "1_0");

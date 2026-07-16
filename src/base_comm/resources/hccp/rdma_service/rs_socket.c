@@ -88,9 +88,9 @@ STATIC uint32_t RsSocketVnic2nodeid(uint32_t ipAddr)
 
 STATIC int RsServerSendWlistCheckResult(struct RsConnInfo *conn, bool flag, bool clientWListEnable)
 {
-    const char invalid[] = "5a5a5";
-    const char valid[] = "a5a5a";
     int ret;
+    char invalid[] = "5a5a5";
+    char valid[] = "a5a5a";
 
     // client wlist is disabled: server skips sending wlist check result to avoid client state machine inconsistency
     if (!clientWListEnable) {
@@ -179,11 +179,11 @@ STATIC int RsServerValidAsyncInit(unsigned int chipId, struct RsConnInfo *conn,
 
 STATIC int RsServerValidAsync(unsigned int chipId, struct RsConnCb *connCb, struct RsConnInfo *conn)
 {
+    int ret;
     bool clientWListEnable = (connCb->wlistEnable == WHITE_LIST_ENABLE);
     struct RsWhiteListInfo *whiteListNodeTmp = NULL;
     struct RsWhiteList *whiteListTmp = NULL;
     struct SocketWlistInfoT whiteListExpect;
-    int ret;
 
     ret = RsServerValidAsyncInit(chipId, conn, &whiteListExpect);
     CHK_PRT_RETURN(ret, hccp_err("rs server valid async init failed, ret:%d", ret), -1);
