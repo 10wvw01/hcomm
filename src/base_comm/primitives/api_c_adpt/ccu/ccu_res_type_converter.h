@@ -17,7 +17,7 @@
 
 namespace hcomm {
 
-inline CcuResult ConvertCcuResTypeToHcclResType(HcommCcuResType ccuResType, Hccl::ResType &hcclResType)
+inline CcuResult ConvertHcommCcuResTypeToHcclResType(HcommCcuResType ccuResType, Hccl::ResType &hcclResType)
 {
     switch (ccuResType) {
         case HCOMM_CCU_RES_TYPE_LOOP:
@@ -46,7 +46,7 @@ inline CcuResult ConvertCcuResTypeToHcclResType(HcommCcuResType ccuResType, Hccl
     }
 }
 
-inline CcuResult ConvertHcclResTypeToCcuResType(Hccl::ResType hcclResType, HcommCcuResType &ccuResType)
+inline CcuResult ConvertHcclResTypeToHcommCcuResType(Hccl::ResType hcclResType, HcommCcuResType &ccuResType)
 {
     switch (static_cast<Hccl::ResType::Value>(hcclResType)) {
         case Hccl::ResType::LOOP:
