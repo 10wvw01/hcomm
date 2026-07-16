@@ -3205,10 +3205,7 @@ bool CommunicatorImpl::IsNeedDpu()
 
 void CommunicatorImpl::InitHccpPeer() const
 {
-    // 白名单默认禁用，仅HCCL_WHITELIST_DISABLE=0时启用
-    u32 whiteListEnable = EnvConfig::GetInstance().GetHostNicConfig().GetWhitelistDisable() ? 0 : 1;
-    HCCL_INFO("[CommunicatorImpl::%s] whiteListEnable[%u]", __func__, whiteListEnable);
-    RaSocketSetWhiteListStatus(whiteListEnable);
+    RaSocketSetWhiteListStatus(1); // PEER模式需要手动开启白名单模式
     HccpPeerManager::GetInstance().Init(devLogicId);
 }
 

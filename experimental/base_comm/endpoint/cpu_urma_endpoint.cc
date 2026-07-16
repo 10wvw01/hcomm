@@ -12,7 +12,6 @@
 #include "endpoint_mgr.h"
 #include "host_peer_ra_init.h"
 #include "log.h"
-#include "env_config/env_config.h"
 #include "urma_mem.h"
 #include "adapter_rts_common.h"
 #include "orion_adapter_hccp.h"
@@ -44,10 +43,7 @@ HcclResult CpuUrmaEndpoint::Init()
 
     Hccl::IpAddress ipAddr{};
     CHK_RET(hcomm::CommAddrToIpAddress(endpointDesc_.commAddr, ipAddr));
-    // 白名单默认禁用，仅HCCL_WHITELIST_DISABLE=0时启用
-    u32 whiteListEnable = Hccl::EnvConfig::GetInstance().GetHostNicConfig().GetWhitelistDisable() ? 0 : 1;
-    HCCL_INFO("[%s] whiteListEnable[%u]", __func__, whiteListEnable);
-    RaSocketSetWhiteListStatus(whiteListEnable);
+    RaSocketSetWhiteListStatus(1); // PEER模式需要手动开启白名单模式
     CHK_RET(InitHostPeerRaOnce(kHostResourceId, "CpuUrmaEndpoint"));
     auto &rdmaHandleMgr = Hccl::RdmaHandleManager::GetInstance();
     ctxHandle_ = static_cast<void *>(
