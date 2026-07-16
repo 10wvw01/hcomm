@@ -129,12 +129,9 @@ int32_t HcommWaitResponse(MsgHandle handle, void *dst, size_t sizeByte, uint32_t
         if (flagReadValue == 1) {
             break;
         }
-        if (timeoutVal == 0) {
-            continue;
-        }
         const auto elapsed =
             std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - timeStart);
-        if (elapsed > timeoutSec) {
+        if (timeoutVal != 0 && elapsed > timeoutSec) {
             HCCL_ERROR("[%s] Polling flag TIMEOUT.", __func__);
             return HCCL_E_TIMEOUT;
         }
