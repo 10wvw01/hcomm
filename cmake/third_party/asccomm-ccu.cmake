@@ -17,11 +17,11 @@ endif()
 message(STATUS "[asccomm-ccu] ASCCOMM_SOURCE_DIR=${ASCCOMM_SOURCE_DIR}")
 
 set(ASCCOMM_HCOMM_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+set(ASCCOMM_CCU_EMBED_IN_HCOMM ON)
 
-# 编译 asc-comm CCU 数据面（asccomm_ccu_dataplane SO）
+# 编译 asc-comm CCU 数据面对象，并并入 libhcomm.so
 add_subdirectory(${ASCCOMM_SOURCE_DIR}/src/ccu asccomm_ccu)
 
-# hcomm 包交付 asccomm_ccu_dataplane，但 libhcomm.so 不链接该数据面 SO。
 if(TARGET hcomm)
     target_include_directories(hcomm BEFORE PRIVATE
         ${ASCCOMM_SOURCE_DIR}/include
@@ -43,10 +43,11 @@ if(TARGET hcomm)
         ${ASCCOMM_SOURCE_DIR}/src/ccu/dataplane/hcomm/base_comm/resources/ccu/ccu_representation/reps/sync
         ${ASCCOMM_SOURCE_DIR}/src/ccu/dataplane/hcomm/base_comm/resources/ccu/ccu_representation/reps/translator
     )
+    target_link_libraries(hcomm PRIVATE asccomm_ccu_headers)
+    target_sources(hcomm PRIVATE
+        $<TARGET_OBJECTS:asccomm_hcomm_obj>
+    )
 
-    install(TARGETS asccomm_ccu_dataplane
-        LIBRARY DESTINATION ${INSTALL_LIBRARY_DIR} ${INSTALL_OPTIONAL}
-        COMPONENT hcomm)
     install(DIRECTORY ${ASCCOMM_SOURCE_DIR}/include/ccu/
         DESTINATION ${CMAKE_SYSTEM_PROCESSOR}-linux/include/ccu
         COMPONENT hcomm
