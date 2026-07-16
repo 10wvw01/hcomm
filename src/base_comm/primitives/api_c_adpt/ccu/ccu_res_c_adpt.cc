@@ -1,12 +1,12 @@
 /**
- * Copyright (c) 2026 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #include "ccu_launch.h"
 #include "ccu_res.h"
@@ -112,4 +112,62 @@ CcuResult HcommCcuQueryRemainResDesc(HcommCcuResDescHandle handle)
 
     HCCL_INFO("[%s] success, handle[0x%llx] dieId[%u]", __func__, handle, dieId);
     return CCU_SUCCESS;
+}
+
+static CcuResult ConvertCcuResReqToResDesc(hcomm::CcuResDescMgr &resDescMgr,
+    HcommCcuResDescHandle resDesc, const hcomm::CcuResReq &resReq, uint32_t instrCount, uint32_t selectedDie)
+{
+    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, Hccl::ResType::LOOP,
+        resReq.loopEngineReq[selectedDie] + resReq.blockLoopEngineReq[selectedDie]));
+    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, Hccl::ResType::MS,
+        resReq.msReq[selectedDie] + resReq.blockMsReq[selectedDie]));
+    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, Hccl::ResType::XN,
+        resReq.xnReq[selectedDie] + resReq.continuousXnReq[selectedDie]));
+    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, Hccl::ResType::GSA, resReq.gsaReq[selectedDie]));
+    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, Hccl::ResType::CKE,
+        resReq.ckeReq[selectedDie] + resReq.blockCkeReq[selectedDie]));
+    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, Hccl::ResType::MISSION, resReq.missionReq.req[selectedDie]));
+    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, Hccl::ResType::INS, instrCount));
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult HcommCcuKernelQueryResReq(const void *kernelFunc, const void **kernelArgs,
+    uint32_t argNum, HcommCcuResDescHandle resDesc)
+{
+    CCU_CHK_PTR_NULL(kernelFunc);
+    if (resDesc == 0 || argNum > 1) {
+        HCCL_ERROR("[%s] failed, resDesc[0x%llx], argNum[%u].", __func__, resDesc, argNum);
+        return CcuResult::CCU_E_PARA;
+    }
+    if (argNum == 1) {
+        CCU_CHK_PTR_NULL(kernelArgs);
+        CCU_CHK_PTR_NULL(kernelArgs[0]);
+    }
+
+    const uint32_t devLogicId = HcclGetThreadDeviceId();
+    auto &resDescMgr = hcomm::CcuInstanceMgr::GetInstance(devLogicId).GetResDescMgr();
+    uint32_t descriptorDieId = hcomm::CCU_MAX_IODIE_NUM;
+    CCU_CHK_RET(resDescMgr.QueryDieId(resDesc, descriptorDieId));
+    if (descriptorDieId >= hcomm::CCU_MAX_IODIE_NUM) {
+        HCCL_ERROR("[%s] failed, descriptor dieId[%u] is invalid.", __func__, descriptorDieId);
+        return CcuResult::CCU_E_PARA;
+    }
+
+    CCU_EXCEPTION_HANDLE_BEGIN
+    hcomm::CcuResReq resReq{};
+    uint32_t instrCount = 0;
+    uint32_t selectedDie = hcomm::CCU_MAX_IODIE_NUM;
+    auto &kernelMgr = hcomm::CcuKernelMgr::GetInstance(devLogicId);
+    CCU_CHK_RET(kernelMgr.GetKernelResourceRequest(
+        kernelFunc, kernelArgs, argNum, resReq, instrCount, selectedDie));
+    if (selectedDie != descriptorDieId) {
+        HCCL_ERROR("[%s] failed, selected die[%u] differs from descriptor die[%u].",
+            __func__, selectedDie, descriptorDieId);
+        return CcuResult::CCU_E_PARA;
+    }
+    CCU_CHK_RET(ConvertCcuResReqToResDesc(
+        resDescMgr, resDesc, resReq, instrCount, selectedDie));
+    CCU_EXCEPTION_HANDLE_END
+
+    return CcuResult::CCU_SUCCESS;
 }
