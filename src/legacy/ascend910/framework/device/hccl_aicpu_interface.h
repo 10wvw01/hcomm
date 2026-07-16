@@ -15,12 +15,16 @@
 #include "hcomm_res_defs.h"
 #include "hccl_group_utils.h"
 
+constexpr uint32_t COMM_INDENTIFIER_MAX_LENGTH = 128;
+
 struct ThreadNotifyRecordParam {
+    char commName[COMM_NAME_MAX_LENGTH];  // 通信域名称
     ThreadHandle thread;
     ThreadHandle dstThread;
     uint32_t dstNotifyIdx;
 };
 struct ThreadNotifyWaitParam {
+    char commName[COMM_NAME_MAX_LENGTH];  // 通信域名称
     ThreadHandle thread;
     uint32_t notifyIdx;
 };
