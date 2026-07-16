@@ -53,9 +53,11 @@ target_include_directories(hccl_v2 PRIVATE
     ${LEGACY_ASCEND950_INCLUDE_LIST}
     # 内部头文件
     ${HCOMM_DIR}/include
+    ${HCOMM_DIR}/include/ccu
     ${HCOMM_DIR}/include/hccl/
     ${HCOMM_DIR}/pkg_inc
     ${HCOMM_DIR}/pkg_inc/legacy
+    ${HCOMM_DIR}/src/base_comm/resources/ccu/pub_inc
     # pub_inc 头文件 (legacy/ascend910)
     ${HCOMM_DIR}/src/legacy/ascend910/pub_inc
     ${HCOMM_DIR}/src/legacy/ascend910/pub_inc/new
@@ -73,6 +75,12 @@ target_include_directories(hccl_v2 PRIVATE
     ${HCOMM_DIR}/src/base_comm/resources/hccp/orion/hcomm_dev/inc/network
     # base_comm 公共头文件
     ${HCOMM_DIR}/src/base_comm/common
+    ${HCOMM_DIR}/src/base_comm/resources/ccu/ccu_representation
+    ${HCOMM_DIR}/src/base_comm/resources/ccu/ccu_representation/reps
+    ${HCOMM_DIR}/src/base_comm/resources/ccu/ccu_representation/reps/common
+    # asc-comm ccu 数据面头文件
+    ${ASCCOMM_SOURCE_DIR}/include
+    ${ASCCOMM_SOURCE_DIR}/include/ccu
     # asc-comm CCU 数据面头文件
     ${ASCCOMM_SOURCE_DIR}/src/ccu/dataplane/hcomm/base_comm/resources/ccu/pub_inc
     # 外部依赖

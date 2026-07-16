@@ -49,6 +49,7 @@ target_compile_options(hcomm PRIVATE
 
 target_include_directories(hcomm PRIVATE
     ${HCOMM_DIR}/include
+    ${HCOMM_DIR}/include/ccu
     ${HCOMM_DIR}/include/hccl
     ${HCOMM_DIR}/pkg_inc
     ${HCOMM_DIR}/pkg_inc/hccl
@@ -79,8 +80,10 @@ target_include_directories(hcomm PRIVATE
     ${HCOMM_DIR}/src/base_comm/resources/ccu/ccu_device
     ${HCOMM_DIR}/src/base_comm/resources/ccu/ccu_device/ccu_comp
     ${HCOMM_DIR}/src/base_comm/resources/ccu/ccu_device/ccu_comp/ccu_channel
-    ${HCOMM_DIR}/src/base_comm/resources/ccu/ccu_device/ccu_comp/ccu_channel/ccu_channel_ctx_v1
-    ${HCOMM_DIR}/src/base_comm/resources/ccu/ccu_device/ccu_comp/ccu_channel/ccu_pfe
+    ${HCOMM_DIR}/src/base_comm/resources/ccu/ccu_device/ccu_comp/ccu_channel
+    ${HCOMM_DIR}/src/base_comm/resources/ccu/ccu_representation
+    ${HCOMM_DIR}/src/base_comm/resources/ccu/ccu_representation/reps
+    ${HCOMM_DIR}/src/base_comm/resources/ccu/ccu_representation/reps/common
     ${HCOMM_DIR}/src/base_comm/resources/ccu/ccu_transport
     ${HCOMM_DIR}/src/base_comm/resources/endpoint_pairs/channels/ccu
     ${HCOMM_DIR}/src/base_comm/resources/endpoint_pairs/channels/host
