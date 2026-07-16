@@ -149,6 +149,25 @@ void RtsqA5::CopyLocBufToSq()
     }
 }
 
+void RtsqA5::PreLaunchSqeForCache(bool& neeCacheTask) 
+{
+    if (UNLIKELY(needCacheTaskCallback_ == nullptr)) {
+        THROW<InternalException>("[RtsqA5][PreLaunchSqeForCache] needCacheTaskCallback_ is null");
+    }
+    neeCacheTask = needCacheTaskCallback_();
+}
+
+void RtsqA5::PostLaunchSqeForCache() 
+{
+    if (UNLIKELY(aicpuTsThreadPtr_ == nullptr)) {
+        THROW<InternalException>("[RtsqA5][PostLaunchSqeForCache] aicpuTsThreadPtr_ is null");
+    }
+    if (UNLIKELY(addSqeArrayCallback_ == nullptr)) {
+        THROW<InternalException>("[RtsqA5][PostLaunchSqeForCache] addSqeArrayCallback_ is null");
+    }    
+    CHK_RET(addSqeArrayCallback_(this, aicpuTsThreadPtr_, pendingSqeCnt, locBuf));
+}
+
 // 向芯片RTSQ VA中写入 SQE，并触发芯片执行
 void RtsqA5::LaunchTask()
 {
@@ -164,6 +183,9 @@ void RtsqA5::LaunchTask()
     if (pendingSqeCnt == 0) {
         return;
     }
+
+    bool needCacheTask = false;
+    PreLaunchSqeForCache(needCacheTask);
     // localBuffer拷贝到 RTSQ
     CopyLocBufToSq();
 
@@ -172,6 +194,10 @@ void RtsqA5::LaunchTask()
     ConfigSqTail(newTail);
     sqTail_ = newTail;
 
+    // 缓存sqe
+    if (needCacheTask) {
+        PostLaunchSqeForCache();
+    }
     // 清空本地的locBuffer和sqeCnt数目
     HCCL_INFO("RtsqA5::%s: END, pendingSqeCnt[%u], sqHead_[%u] sqTail_[%u]", __func__, pendingSqeCnt, sqHead_, sqTail_);
     pendingSqeCnt = 0;
