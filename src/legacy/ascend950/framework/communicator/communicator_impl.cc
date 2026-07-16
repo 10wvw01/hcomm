@@ -1224,6 +1224,7 @@ void CommunicatorImpl::InitCommonData(const CommParams &commParams)
 void CommunicatorImpl::CheckRankGraph() const
 {
     // 校验虚拟拓扑中的rankSize和通信域的rankSize一致
+    HcclUs stepStartut = TIME_NOW();
     u32 virtRankSize = rankGraph->GetRankSize();
     if (virtRankSize != rankSize) {
         std::string msg
@@ -1231,8 +1232,11 @@ void CommunicatorImpl::CheckRankGraph() const
                            rankSize, virtRankSize);
         THROW<InvalidParamsException>(msg);
     }
-     
+    HCCL_RUN_INFO("[CommunicatorImpl::CheckRankGraph] GetRankSize take time [%lld]us,communicator rankSize[%u] does not equal rankTable rankSize[%u]",
+ 	                 DURATION_US(TIME_NOW() - stepStartut),rankSize, virtRankSize);
+
     // 校验0值
+    stepStartut = TIME_NOW();
     u32 num = rankGraph->GetInnerRankSize();
     if (num == 0) {
         std::string msg
@@ -1240,7 +1244,15 @@ void CommunicatorImpl::CheckRankGraph() const
                            num);
         THROW<InvalidParamsException>(msg);
     }
+    HCCL_RUN_INFO("[CommunicatorImpl::CheckRankGraph] GetInnerRankSize take time [%lld]us,num[%u]",
+ 	                 DURATION_US(TIME_NOW() - stepStartut),num);
+
+    stepStartut = TIME_NOW();
     CheckRankGraphAddrs();
+
+    HCCL_RUN_INFO("[CommunicatorImpl::CheckRankGraph] CheckRankGraphAddrs take time [%lld]us",
+ 	                 DURATION_US(TIME_NOW() - stepStartut));
+
 }
 
 void CommunicatorImpl::CheckRankGraphAddrs() const
@@ -1254,14 +1266,22 @@ void CommunicatorImpl::CheckRankGraphAddrs() const
         HCCL_WARNING("[CommunicatorImpl][%s] single rank no need do this check!", __func__);
         return;
     }
-    
+    HcclUs stepStartut = TIME_NOW();
     // 仅能获取到当前进程所在卡的ip，每个卡独立check自己的部分
     std::unordered_set<Eid> localEidSet;
     NewRankInfo localRankInfo;
+
+    HCCL_RUN_INFO("[CommunicatorImpl::CheckRankGraphAddrs] ranktableInfo->ranks size [%d]",
+ 	                 ranktableInfo->ranks.size());
+
     for (auto &rank : ranktableInfo->ranks) {
         if (rank.deviceId == devPhyId) {  // 获取本卡的ip地址
             HRaInfo info(HrtNetworkMode::HDC, rank.deviceId);
             std::vector<HrtDevEidInfo> localEidInfos =  HrtRaGetDevEidInfoList(info);
+            
+            HCCL_RUN_INFO("[CommunicatorImpl::CheckRankGraphAddrs] localEidInfos size [%d]",
+ 	                 localEidInfos.size());
+
             for (auto &eidInfo : localEidInfos) {
                 localEidSet.insert(eidInfo.ipAddress.GetEid());
             }
@@ -1269,11 +1289,13 @@ void CommunicatorImpl::CheckRankGraphAddrs() const
             break;
         }
     }
+    HCCL_RUN_INFO("[CommunicatorImpl::CheckRankGraphAddrs] HrtRaGetDevEidInfoList take time [%lld]us",
+ 	                 DURATION_US(TIME_NOW() - stepStartut));
 
     if (localEidSet.empty()) {
         return;
     }
-
+    stepStartut = TIME_NOW();
     const std::shared_ptr<NetInstance::Peer> &peer = rankGraph->GetPeer(myRank);
     const std::vector<std::shared_ptr<NetInstance::ConnInterface>> &interfaces = peer->GetIfaces();
     for(auto &interface : interfaces) {
@@ -1287,6 +1309,9 @@ void CommunicatorImpl::CheckRankGraphAddrs() const
                                                        __func__, interface->GetAddr().Describe().c_str(), devPhyId));
         }
     }
+    HCCL_RUN_INFO("[CommunicatorImpl::CheckRankGraphAddrs] GetLinkProtocols take time [%lld]us",
+ 	                 DURATION_US(TIME_NOW() - stepStartut));
+
 }
 
 
