@@ -821,7 +821,7 @@ HcclResult AicpuTaskCacheEntry::ReportSqeProfiling_(uint8_t *sqePtr, size_t arra
     CHK_PTR_NULL(streamLite);
     const u32 sqId = streamLite->GetSqId();
 
-    HCCL_INFO("[AicpuTaskCacheEntry][ReportSqeProfiling_] report %lluth SQE profiling in %lluth SQE array: sqeType[%d] sqId[%d] taskId[%d]",
+    HCCL_INFO("[AicpuTaskCacheEntry][ReportSqeProfiling_] report %lluth SQE profiling in %lluth SQE array: sqeType[%d] sqId[%d] taskId[%u]",
         sqeIdx, arrayIdx, sqeType, sqId, taskId);
 
     // 构造TaskParam
@@ -870,14 +870,14 @@ HcclResult AicpuTaskCacheEntry::ReportSqeProfiling_(uint8_t *sqePtr, size_t arra
             HCCL_ERROR("[AicpuTaskCacheEntry][ReportSqeProfiling_] sqeType[%u] is unsupported", sqeType);
             return HCCL_E_INTERNAL;
         }
+    }
 
-        // 注意: 如果是DbSqe, ReportDbSqeProfiling_中已经通过callback上报TaskParam, 这里无需上报
-        if (sqeType != Rt91095StarsSqeType::RT_91095_SQE_TYPE_UBDMA) {
-            std::function<HcclResult(u32, u32, const Hccl::TaskParam&, u64)> callback = sqeArrayInfo.aicpuTsThreadPtr->GetCallback();
-            if (callback != nullptr) {
-                HCCL_INFO("[AicpuTaskCacheEntry][ReportSqeProfiling_] report TaskParam to callback");
-                CHK_RET(callback(sqId, taskId, taskParam, INVALID_U64));
-            }
+    // 注意: 如果是DbSqe, ReportDbSqeProfiling_中已经通过callback上报TaskParam, 这里无需上报
+    if (sqeType != Rt91095StarsSqeType::RT_91095_SQE_TYPE_UBDMA) {
+        std::function<HcclResult(u32, u32, const Hccl::TaskParam&, u64)> callback = sqeArrayInfo.aicpuTsThreadPtr->GetCallback();
+        if (callback != nullptr) {
+            HCCL_INFO("[AicpuTaskCacheEntry][ReportSqeProfiling_] report TaskParam to callback");
+            CHK_RET(callback(sqId, taskId, taskParam, INVALID_U64));
         }
     }
 
