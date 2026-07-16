@@ -95,6 +95,53 @@ AicpuTaskCacheEntry::~AicpuTaskCacheEntry()
         sqeArrayCount, totalSqeCount, wqeArrayCount, totalWqeCount);
 }
 
+inline HcclResult AicpuTaskCacheEntry::AddSqeArray_(
+    uint8_t *newSqeArray, const size_t sqeBytes, const uint8_t *sqeArray, const uint32_t streamId)
+{
+    CHK_SAFETY_FUNC_RET(memcpy_s(newSqeArray, sqeBytes, sqeArray, sqeBytes));
+
+    // 按需更新DbSqe相关信息
+    std::unordered_map<uint32_t, std::vector<DbSqeTmpInfo>>::iterator mapIter
+        = streamIdToDbSqeTmpInfoMap_.find(streamId);
+    if (mapIter != streamIdToDbSqeTmpInfoMap_.end()) {
+        // 当前SQE数组可能存在多个DbSqe, 需要逐一更新
+        for (size_t i = 0; i < mapIter->second.size(); ++i) {
+            // 更新DbSqeLocation (AddWqeArray时已分配并设置相关字段, 此处只需设置sqeArrayIdx)
+            const DbSqeTmpInfo &dbSqeTmpInfo = mapIter->second[i];
+            CHK_PRT_RET(dbSqeTmpInfo.wqeArrayIdx >= wqeTaskArrays_.size(),
+                HCCL_ERROR("[AicpuTaskCacheEntry][AddSqeArray_] streamIdToDbSqeTmpInfoMap_[%u][%u].wqeArrayIdx[%u] >= "
+                           "wqeTaskArrays_.size[%u]",
+                    streamId, i, dbSqeTmpInfo.wqeArrayIdx, wqeTaskArrays_.size()),
+                HCCL_E_INTERNAL);
+            DbSqeLocation &dbSqeLocation = dbSqeLocations_[dbSqeTmpInfo.wqeArrayIdx];
+            dbSqeLocation.sqeArrayIdx = static_cast<uint32_t>(sqeArrays_.size());
+
+            // 按需更新dbSqeLocInfoMap_
+            if (dbSqeTmpInfo.isReportTask) {
+                // dbSqeLocInfoMap_中一定不存在对应的DbSqeProfInfo
+                CHK_PRT_RET(dbSqeLocInfoMap_.find(dbSqeLocation) != dbSqeLocInfoMap_.end(),
+                    HCCL_ERROR("[AicpuTaskCacheEntry]AddSqeArray_] DbSqeLocation[%u, %u] already exists in "
+                               "dbSqeLocInfoMap_ for streamId[%u]",
+                        dbSqeLocation.sqeArrayIdx, dbSqeLocation.dbSqeIdx, streamId),
+                    HCCL_E_INTERNAL);
+
+                // 保存到dbSqeLocInfoMap_
+                // 注意: dbSqeProfAndRefreshInfo中的src/dstAddrRefreshInfo在SubmitCacheEntry时更新
+                DbSqeProfAndRefreshInfo dbSqeProfAndRefreshInfo;
+                dbSqeProfAndRefreshInfo.dbSqeProfInfo = dbSqeTmpInfo.dbSqeProfInfo;
+                dbSqeLocInfoMap_.emplace(dbSqeLocation, dbSqeProfAndRefreshInfo);
+            }
+
+            HCCL_INFO("[AicpuTaskCacheEntry][AddSqeArray_] update dbSqeLocation[%u, %u] isReportTask[%d]",
+                dbSqeLocation.sqeArrayIdx, dbSqeLocation.dbSqeIdx, dbSqeTmpInfo.isReportTask);
+        }
+
+        // 更新后清理当前SQE数组对应的DbSqe临时信息
+        streamIdToDbSqeTmpInfoMap_.erase(mapIter);
+    }
+    return HCCL_SUCCESS;    
+}
+
 HcclResult AicpuTaskCacheEntry::AddSqeArray(RtsqA5* rtsqPtr, AicpuTsThread* aicpuTsThreadPtr, const uint64_t sqeCount,
     const uint8_t* sqeArray, const uint32_t streamId)
 {
@@ -108,44 +155,10 @@ HcclResult AicpuTaskCacheEntry::AddSqeArray(RtsqA5* rtsqPtr, AicpuTsThread* aicp
     const size_t sqeBytes = sqeCount * AC_SQE_SIZE;
     uint8_t* newSqeArray = reinterpret_cast<uint8_t*>(malloc(sqeBytes));
     CHK_PTR_NULL(newSqeArray);
-    CHK_SAFETY_FUNC_RET(memcpy_s(newSqeArray, sqeBytes, sqeArray, sqeBytes));
-
-    // 按需更新DbSqe相关信息
-    std::unordered_map<uint32_t, std::vector<DbSqeTmpInfo>>::iterator mapIter = streamIdToDbSqeTmpInfoMap_.find(streamId);
-    if (mapIter != streamIdToDbSqeTmpInfoMap_.end()) {
-        // 当前SQE数组可能存在多个DbSqe, 需要逐一更新
-        for (size_t i = 0; i < mapIter->second.size(); ++i) {
-            // 更新DbSqeLocation (AddWqeArray时已分配并设置相关字段, 此处只需设置sqeArrayIdx)
-            const DbSqeTmpInfo& dbSqeTmpInfo = mapIter->second[i];
-            CHK_PRT_RET(dbSqeTmpInfo.wqeArrayIdx >= wqeTaskArrays_.size(),
-                HCCL_ERROR("[AicpuTaskCacheEntry][AddSqeArray] streamIdToDbSqeTmpInfoMap_[%u][%u].wqeArrayIdx[%u] >= "
-                    "wqeTaskArrays_.size[%u]", streamId, i, dbSqeTmpInfo.wqeArrayIdx, wqeTaskArrays_.size()),
-                HCCL_E_INTERNAL);
-            DbSqeLocation& dbSqeLocation = dbSqeLocations_[dbSqeTmpInfo.wqeArrayIdx];
-            dbSqeLocation.sqeArrayIdx = static_cast<uint32_t>(sqeArrays_.size());
-
-            // 按需更新dbSqeLocInfoMap_
-            if (dbSqeTmpInfo.isReportTask) {
-                // dbSqeLocInfoMap_中一定不存在对应的DbSqeProfInfo
-                CHK_PRT_RET(dbSqeLocInfoMap_.find(dbSqeLocation) != dbSqeLocInfoMap_.end(),
-                    HCCL_ERROR("[AicpuTaskCacheEntry][AddSqeArray] DbSqeLocation[%u, %u] already exists in "
-                        "dbSqeLocInfoMap_ for streamId[%u]",
-                        dbSqeLocation.sqeArrayIdx, dbSqeLocation.dbSqeIdx, streamId),
-                    HCCL_E_INTERNAL);
-
-                // 保存到dbSqeLocInfoMap_
-                // 注意: dbSqeProfAndRefreshInfo中的src/dstAddrRefreshInfo在SubmitCacheEntry时更新
-                DbSqeProfAndRefreshInfo dbSqeProfAndRefreshInfo;
-                dbSqeProfAndRefreshInfo.dbSqeProfInfo = dbSqeTmpInfo.dbSqeProfInfo;
-                dbSqeLocInfoMap_.emplace(dbSqeLocation, dbSqeProfAndRefreshInfo);
-            }
-
-            HCCL_INFO("[AicpuTaskCacheEntry][AddSqeArray] update dbSqeLocation[%u, %u] isReportTask[%d]",
-                dbSqeLocation.sqeArrayIdx, dbSqeLocation.dbSqeIdx, dbSqeTmpInfo.isReportTask);
-        }
-
-        // 更新后清理当前SQE数组对应的DbSqe临时信息
-        streamIdToDbSqeTmpInfoMap_.erase(mapIter);
+    HcclResult ret = AddSqeArray_(newSqeArray, sqeBytes, sqeArray, streamId);
+    if (ret != HCCL_SUCCESS) {
+        free(newSqeArray);
+        return ret;
     }
 
     // 更新SQE数组
@@ -294,6 +307,7 @@ HcclResult AicpuTaskCacheEntry::SubmitCacheEntry(const uint64_t* baseAddrs, cons
         sqeDstAddrRefreshInfoArrays_.emplace_back(sqeCount);
         entryBytes_ += sqeCount * sizeof(AddrRefreshInfo);
         const uint8_t* sqePtr = sqeArrays_[arrayIdx];
+        CHK_PTR_NULL(sqePtr);
         for (size_t sqeIdx = 0; sqeIdx < sqeCount; sqeIdx++) {
             CHK_RET(UpdateSqeAddrRefreshInfo_(sqePtr, sqeSrcAddrRefreshInfoArrays_.back()[sqeIdx],
                 sqeDstAddrRefreshInfoArrays_.back()[sqeIdx]));
@@ -426,8 +440,7 @@ HcclResult AicpuTaskCacheEntry::UpdateSqeAddrRefreshInfo_(const uint8_t *sqePtr,
 {
     // 参考sqe_build_a5.h, 提取给定SQE的AddrRefreshInfo
 
-    // 提取sqeType
-    CHK_PTR_NULL(sqePtr);
+    // 提取sqeType，频繁调用私有函数，上层保证指针不为空
     Rt91095StarsSqeHeader* sqeHeaderPtr = (Rt91095StarsSqeHeader*)sqePtr;
     const Rt91095StarsSqeType sqeType = static_cast<Rt91095StarsSqeType>(sqeHeaderPtr->type);
     

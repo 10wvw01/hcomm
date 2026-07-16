@@ -142,6 +142,9 @@ private:
         return HCCL_SUCCESS;
     }
 
+    inline HcclResult AddSqeArray_(
+        uint8_t *newSqeArray, const size_t sqeBytes, const uint8_t *sqeArray, const uint32_t streamId);
+
     // 插入WQE/SQE数组时, 更新AddrRefreshInfo
     HcclResult UpdateSqeAddrRefreshInfo_(const uint8_t *sqePtr, AddrRefreshInfo &srcAddrRefreshInfo,
         AddrRefreshInfo &dstAddrRefreshInfo) const;
