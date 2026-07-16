@@ -497,6 +497,41 @@ HcclResult CcuInsGeneraterV1::CcuRepFuncBlockTranslate(CcuKernel* ccuKernel, Ccu
     return HcclResult::HCCL_SUCCESS;
 }
  
+void CcuInsGeneraterV1::LoadFuncCallInArgs(CcuInstr* instr, std::vector<CcuRepArg>& inArgs,
+                                           std::vector<Variable>& formalIns, uint16_t reserveXnId)
+{
+    uint32_t idx = 0;
+    for (uint32_t i = 0; i < inArgs.size(); i++) {
+        if (inArgs[i].type == CcuArgType::VARIABLE) {
+            LoadXXInstr(instr + idx, formalIns[idx].Id(), inArgs[i].var.Id(), reserveXnId);
+            idx++;
+        } else if (inArgs[i].type == CcuArgType::VARIABLE_LIST) {
+            for (uint32_t j = 0; j < inArgs[i].varList.size(); j++) {
+                LoadXXInstr(instr + idx, formalIns[idx].Id(), inArgs[i].varList[j].Id(), reserveXnId);
+                idx++;
+            }
+        }
+    }
+}
+
+void CcuInsGeneraterV1::LoadFuncCallOutArgs(CcuInstr* instr, uint32_t offset, std::vector<CcuRepArg>& outArgs,
+                                            CcuRepReferenceManager* funcManager, uint16_t reserveXnId)
+{
+    uint32_t idx = 0;
+    for (uint32_t i = 0; i < outArgs.size(); i++) {
+        if (outArgs[i].type == CcuArgType::VARIABLE) {
+            LoadXXInstr(instr + offset + idx, outArgs[i].var.Id(), funcManager->GetFuncOut()[idx].Id(), reserveXnId);
+            idx++;
+        } else if (outArgs[i].type == CcuArgType::VARIABLE_LIST) {
+            for (uint32_t j = 0; j < outArgs[i].varList.size(); j++) {
+                LoadXXInstr(instr + offset + idx, outArgs[i].varList[j].Id(), funcManager->GetFuncOut()[idx].Id(),
+                            reserveXnId);
+                idx++;
+            }
+        }
+    }
+}
+
 HcclResult CcuInsGeneraterV1::CcuRepFuncCallTranslate(CcuKernel* ccuKernel, CcuInstr *&curInstr, uint16_t &curInstrId,
     CcuRepFuncCall* funcCallPtr, const TransDep &dep)
 {
@@ -514,19 +549,7 @@ HcclResult CcuInsGeneraterV1::CcuRepFuncCallTranslate(CcuKernel* ccuKernel, CcuI
     std::shared_ptr<CcuRepFuncBlock>& funcBlock = ctx.funcBlock;
     CcuInstr* instr = ctx.instr;
     std::vector<Variable>& formalIns = ctx.formalIns;
-    uint32_t iInArg = 0;
-
-    for (uint32_t i = 0; i < inArgs.size(); i++) {
-        if (inArgs[i].type == CcuArgType::VARIABLE) {
-            LoadXXInstr(instr + iInArg, formalIns[iInArg].Id(), inArgs[i].var.Id(), dep.reserveXnId);
-            iInArg++;
-        } else if (inArgs[i].type == CcuArgType::VARIABLE_LIST) {
-            for (uint32_t j = 0; j < inArgs[i].varList.size(); j++) {
-                LoadXXInstr(instr + iInArg, formalIns[iInArg].Id(), inArgs[i].varList[j].Id(), dep.reserveXnId);
-                iInArg++;
-            }
-        }
-    }
+    LoadFuncCallInArgs(instr, inArgs, formalIns, dep.reserveXnId);
  
     uint32_t locId = 0;
     if (funcBlock != nullptr) {
@@ -541,21 +564,8 @@ HcclResult CcuInsGeneraterV1::CcuRepFuncCallTranslate(CcuKernel* ccuKernel, CcuI
     JumpInstr(instr + inArgCount + locId++, funcManager->GetFuncCall().Id(), dep.reserveXnId, 1);
     LoadImdToXnInstr(instr + inArgCount + locId++, dep.reserveXnId, 0);
  
-    uint32_t iOutArg = 0;
     uint32_t extraInstrNum = GetInstrCount(funcCallPtr->Type());
-    for (uint32_t i = 0; i < outArgs.size(); i++) {
-        if (outArgs[i].type == CcuArgType::VARIABLE) {
-            LoadXXInstr(instr + inArgCount + extraInstrNum + iOutArg,
-                        outArgs[i].var.Id(), funcManager->GetFuncOut()[iOutArg].Id(), dep.reserveXnId);
-            iOutArg++;
-        } else if (outArgs[i].type == CcuArgType::VARIABLE_LIST) {
-            for (uint32_t j = 0; j < outArgs[i].varList.size(); j++) {
-                LoadXXInstr(instr + inArgCount + extraInstrNum + iOutArg,
-                    outArgs[i].varList[j].Id(), funcManager->GetFuncOut()[iOutArg].Id(), dep.reserveXnId);
-                iOutArg++;
-            }
-        }
-    }
+    LoadFuncCallOutArgs(instr, inArgCount + extraInstrNum, outArgs, funcManager, dep.reserveXnId);
     return HcclResult::HCCL_SUCCESS;
 }
  

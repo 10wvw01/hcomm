@@ -429,65 +429,44 @@ HcclResult CcuInsGeneraterV2::CcuRepRecordSharedNotifyTranslate(CcuKernel* ccuKe
 
 HcclResult CcuInsGeneraterV2::CcuRepAddTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepAdd* ccuRepAdd, const TransDep &dep)
 {
+    HCCL_INFO("Use table-driven translate for add");
     UNUSED(dep);
     CHK_PTR_NULL(ccuRepAdd);
-    switch (ccuRepAdd->GetSubType()) {
-        case AddSubType::VAR_PLUS_VAR_TO_VAR: {
-            CcuV2::Add(instr++, ccuRepAdd->GetVarC().Id(), ccuRepAdd->GetVarA().Id(), ccuRepAdd->GetVarB().Id(), 0, 0);
-            break;
-        }
-        case AddSubType::VAR_PLUS_IMMED_TO_VAR: {
-            CcuV2::AddI(instr++, ccuRepAdd->GetVarC().Id(), ccuRepAdd->GetVarA().Id(), ccuRepAdd->GetImmedB(), 0, 0);
-            break;
-        }
-        case AddSubType::SELF_ADD_VARIABLE: {
-            CcuV2::Add(instr++, ccuRepAdd->GetVarA().Id(), ccuRepAdd->GetVarA().Id(), ccuRepAdd->GetVarB().Id(), 0, 0);
-            break;
-        }
-        case AddSubType::SELF_ADD_IMMED_VARIABLE: {
-            CcuV2::AddI(instr++, ccuRepAdd->GetVarA().Id(), ccuRepAdd->GetVarA().Id(), ccuRepAdd->GetImmedB(), 0, 0);
-            break;
-        }
-        case AddSubType::ADDR_PLUS_VAR_TO_ADDR: {
-            CcuV2::Add(instr++, ccuRepAdd->GetAddrC().Id(), ccuRepAdd->GetAddrA().Id(), ccuRepAdd->GetVarB().Id(), 0, 0);
-            break;
-        }
-        case AddSubType::ADDR_PLUS_ADDR_TO_ADDR: {
-            CcuV2::Add(instr++, ccuRepAdd->GetAddrC().Id(), ccuRepAdd->GetAddrA().Id(), ccuRepAdd->GetAddrB().Id(), 0, 0);
-            break;
-        }
-        case AddSubType::SELF_ADD_ADDRESS: {
-            CcuV2::Add(instr++, ccuRepAdd->GetAddrA().Id(), ccuRepAdd->GetAddrA().Id(), ccuRepAdd->GetVarB().Id(), 0, 0);
-            break;
-        }
-        case AddSubType::ADDR_PLUS_IMMED_TO_ADDR: {
-            CcuV2::AddI(instr++, ccuRepAdd->GetAddrC().Id(), ccuRepAdd->GetAddrA().Id(), ccuRepAdd->GetImmedB(), 0, 0);
-            break;
-        }
-        case AddSubType::VAR_PLUS_VAR_TO_ADDR: {
-            CcuV2::Add(instr++, ccuRepAdd->GetAddrC().Id(), ccuRepAdd->GetVarA().Id(), ccuRepAdd->GetVarB().Id(), 0, 0);
-            break;
-        }
-        case AddSubType::SELF_ADD_IMMED_ADDRESS: {
-            CcuV2::AddI(instr++, ccuRepAdd->GetAddrA().Id(), ccuRepAdd->GetAddrA().Id(), ccuRepAdd->GetImmedB(), 0, 0);
-            break;
-        }
-        case AddSubType::VAR_PLUS_IMMED_TO_ADDR: {
-            CcuV2::AddI(instr++, ccuRepAdd->GetAddrC().Id(), ccuRepAdd->GetVarA().Id(), ccuRepAdd->GetImmedB(), 0, 0);
-            break;
-        }
-        case AddSubType::ADDR_PLUS_ADDR_TO_VAR: {
-            CcuV2::Add(instr++, ccuRepAdd->GetVarC().Id(), ccuRepAdd->GetAddrA().Id(), ccuRepAdd->GetAddrB().Id(), 0, 0);
-            break;
-        }
-        case AddSubType::ADDR_PLUS_IMMED_TO_VAR: {
-            CcuV2::AddI(instr++, ccuRepAdd->GetVarC().Id(), ccuRepAdd->GetAddrA().Id(), ccuRepAdd->GetImmedB(), 0, 0);
-            break;
-        }
-        default: {
-            HCCL_ERROR("Invalid Add");
-            return HCCL_E_PARA;
-        }
+
+    // {isImmed, isSelf, dstVar, srcAVar, srcBAddr} — 按 AddSubType 枚举顺序
+    static constexpr struct { bool isImmed; bool isSelf; bool dstVar; bool srcAVar; bool srcBAddr; } table[] = {
+        {false, false, false, false, false}, // INVALID
+        {false, false, false, false, false}, // ADDR_PLUS_VAR_TO_ADDR
+        {false, false, false, false, true},  // ADDR_PLUS_ADDR_TO_ADDR
+        {false, false, true,  true,  false}, // VAR_PLUS_VAR_TO_VAR
+        {false, true,  false, false, false}, // SELF_ADD_ADDRESS
+        {false, true,  true,  true,  false}, // SELF_ADD_VARIABLE
+        {true,  false, true,  true,  false}, // VAR_PLUS_IMMED_TO_VAR
+        {true,  false, false, false, false}, // ADDR_PLUS_IMMED_TO_ADDR
+        {false, false, false, true,  false}, // VAR_PLUS_VAR_TO_ADDR
+        {true,  true,  false, false, false}, // SELF_ADD_IMMED_ADDRESS
+        {true,  true,  true,  true,  false}, // SELF_ADD_IMMED_VARIABLE
+        {true,  false, false, true,  false}, // VAR_PLUS_IMMED_TO_ADDR
+        {false, false, true,  false, true},  // ADDR_PLUS_ADDR_TO_VAR
+        {true,  false, true,  false, false}, // ADDR_PLUS_IMMED_TO_VAR
+    };
+
+    auto idx = static_cast<size_t>(ccuRepAdd->GetSubType());
+    if (idx == 0 || idx >= sizeof(table) / sizeof(table[0])) {
+        HCCL_ERROR("Invalid AddSubType[%d]", idx);
+        return HCCL_E_PARA;
+    }
+    const auto& info = table[idx];
+
+    uint16_t srcAId = info.srcAVar ? ccuRepAdd->GetVarA().Id() : ccuRepAdd->GetAddrA().Id();
+    uint16_t dstId = info.isSelf ? srcAId
+                    : (info.dstVar ? ccuRepAdd->GetVarC().Id() : ccuRepAdd->GetAddrC().Id());
+
+    if (info.isImmed) {
+        CcuV2::AddI(instr++, dstId, srcAId, ccuRepAdd->GetImmedB(), 0, 0);
+    } else {
+        uint16_t srcBId = info.srcBAddr ? ccuRepAdd->GetAddrB().Id() : ccuRepAdd->GetVarB().Id();
+        CcuV2::Add(instr++, dstId, srcAId, srcBId, 0, 0);
     }
 
     return HcclResult::HCCL_SUCCESS;
@@ -530,55 +509,39 @@ HcclResult CcuInsGeneraterV2::CcuRepAssignTranslate(CcuKernel* ccuKernel, CcuIns
 HcclResult CcuInsGeneraterV2::CcuRepMulTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepMul* ccuRepMul)
 {
     CHK_PTR_NULL(ccuRepMul);
-    switch (ccuRepMul->GetSubType()) {
-        case MulSubType::VAR_MUL_VAR_TO_VAR: {
-            CcuV2::Mul(instr++, ccuRepMul->GetVarC().Id(), ccuRepMul->GetVarA().Id(), ccuRepMul->GetVarB().Id(), 0, 0);
-            break;
-        }
-        case MulSubType::VAR_MUL_IMMED_TO_VAR: {
-            CcuV2::MulI(instr++, ccuRepMul->GetVarC().Id(), ccuRepMul->GetVarA().Id(), ccuRepMul->GetImmedB(), 0, 0);
-            break;
-        }
-        case MulSubType::SELF_MUL_VAR_VARIABLE: {
-            CcuV2::Mul(instr++, ccuRepMul->GetVarA().Id(), ccuRepMul->GetVarA().Id(), ccuRepMul->GetVarB().Id(), 0, 0);
-            break;
-        }
-        case MulSubType::SELF_MUL_IMMED_VARIABLE: {
-            CcuV2::MulI(instr++, ccuRepMul->GetVarA().Id(), ccuRepMul->GetVarA().Id(), ccuRepMul->GetImmedB(), 0, 0);
-            break;
-        }
-        case MulSubType::VAR_MUL_VAR_TO_ADDR: {
-            CcuV2::Mul(instr++, ccuRepMul->GetAddrC().Id(), ccuRepMul->GetVarA().Id(), ccuRepMul->GetVarB().Id(), 0, 0);
-            break;
-        }
-        case MulSubType::VAR_MUL_ADDR_TO_ADDR: {
-            CcuV2::Mul(instr++, ccuRepMul->GetAddrC().Id(), ccuRepMul->GetVarA().Id(), ccuRepMul->GetAddrB().Id(), 0, 0);
-            break;
-        }
-        case MulSubType::VAR_MUL_IMMED_TO_ADDR: {
-            CcuV2::MulI(instr++, ccuRepMul->GetAddrC().Id(), ccuRepMul->GetVarA().Id(), ccuRepMul->GetImmedB(), 0, 0);
-            break;
-        }
-        case MulSubType::ADDR_MUL_IMMED_TO_ADDR: {
-            CcuV2::MulI(instr++, ccuRepMul->GetAddrC().Id(), ccuRepMul->GetAddrA().Id(), ccuRepMul->GetImmedB(), 0, 0);
-            break;
-        }
-        case MulSubType::SELF_MUL_VAR_ADDRESS: {
-            CcuV2::Mul(instr++, ccuRepMul->GetAddrA().Id(), ccuRepMul->GetAddrA().Id(), ccuRepMul->GetVarB().Id(), 0, 0);
-            break;
-        }
-        case MulSubType::SELF_MUL_IMMED_ADDRESS: {
-            CcuV2::MulI(instr++, ccuRepMul->GetAddrA().Id(), ccuRepMul->GetAddrA().Id(), ccuRepMul->GetImmedB(), 0, 0);
-            break;
-        }
-        case MulSubType::ADDR_MUL_IMMED_TO_VAR: {
-            CcuV2::MulI(instr++, ccuRepMul->GetVarC().Id(), ccuRepMul->GetAddrA().Id(), ccuRepMul->GetImmedB(), 0, 0);
-            break;
-        }
-        default: {
-            HCCL_ERROR("Invalid Mul");
-            return HCCL_E_PARA;
-        }
+
+    // {isImmed, isSelf, dstVar, srcAVar, srcBAddr} — 按 MulSubType 枚举顺序
+    static constexpr struct { bool isImmed; bool isSelf; bool dstVar; bool srcAVar; bool srcBAddr; } table[] = {
+        {false, false, false, false, false}, // INVALID
+        {false, false, true,  true,  false}, // VAR_MUL_VAR_TO_VAR
+        {true,  false, true,  true,  false}, // VAR_MUL_IMMED_TO_VAR
+        {false, true,  true,  true,  false}, // SELF_MUL_VAR_VARIABLE
+        {true,  true,  true,  true,  false}, // SELF_MUL_IMMED_VARIABLE
+        {false, false, false, true,  false}, // VAR_MUL_VAR_TO_ADDR
+        {false, false, false, true,  true},  // VAR_MUL_ADDR_TO_ADDR
+        {true,  false, false, true,  false}, // VAR_MUL_IMMED_TO_ADDR
+        {true,  false, false, false, false}, // ADDR_MUL_IMMED_TO_ADDR
+        {false, true,  false, false, false}, // SELF_MUL_VAR_ADDRESS
+        {true,  true,  false, false, false}, // SELF_MUL_IMMED_ADDRESS
+        {true,  false, true,  false, false}, // ADDR_MUL_IMMED_TO_VAR
+    };
+
+    auto idx = static_cast<size_t>(ccuRepMul->GetSubType());
+    if (idx == 0 || idx >= sizeof(table) / sizeof(table[0])) {
+        HCCL_ERROR("Invalid Mul");
+        return HCCL_E_PARA;
+    }
+    const auto& info = table[idx];
+
+    uint16_t srcAId = info.srcAVar ? ccuRepMul->GetVarA().Id() : ccuRepMul->GetAddrA().Id();
+    uint16_t dstId = info.isSelf ? srcAId
+                    : (info.dstVar ? ccuRepMul->GetVarC().Id() : ccuRepMul->GetAddrC().Id());
+
+    if (info.isImmed) {
+        CcuV2::MulI(instr++, dstId, srcAId, ccuRepMul->GetImmedB(), 0, 0);
+    } else {
+        uint16_t srcBId = info.srcBAddr ? ccuRepMul->GetAddrB().Id() : ccuRepMul->GetVarB().Id();
+        CcuV2::Mul(instr++, dstId, srcAId, srcBId, 0, 0);
     }
 
     return HcclResult::HCCL_SUCCESS;
@@ -587,51 +550,38 @@ HcclResult CcuInsGeneraterV2::CcuRepMulTranslate(CcuKernel* ccuKernel, CcuInstr 
 HcclResult CcuInsGeneraterV2::CcuRepSubTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepSub* ccuRepSub)
 {
     CHK_PTR_NULL(ccuRepSub);
-    switch (ccuRepSub->GetSubType()) {
-        case MinusSubType::VAR_MINUS_VAR_TO_VAR: {
-            CcuV2::Sub(instr++, ccuRepSub->GetVarC().Id(), ccuRepSub->GetVarA().Id(), ccuRepSub->GetVarB().Id(), 0, 0);
-            break;
-        }
-        case MinusSubType::VAR_MINUS_IMMED_TO_VAR: {
-            CcuV2::SubI(instr++, ccuRepSub->GetVarC().Id(), ccuRepSub->GetVarA().Id(), ccuRepSub->GetImmedB(), 0, 0);
-            break;
-        }
-        case MinusSubType::SELF_SUB_VAR_VARIABLE: {
-            CcuV2::Sub(instr++, ccuRepSub->GetVarA().Id(), ccuRepSub->GetVarA().Id(), ccuRepSub->GetVarB().Id(), 0, 0);
-            break;
-        }
-        case MinusSubType::SELF_SUB_IMMED_VARIABLE: {
-            CcuV2::SubI(instr++, ccuRepSub->GetVarA().Id(), ccuRepSub->GetVarA().Id(), ccuRepSub->GetImmedB(), 0, 0);
-            break;
-        }
-        case MinusSubType::ADDR_MINUS_VAR_TO_ADDR: {
-            CcuV2::Sub(instr++, ccuRepSub->GetAddrC().Id(), ccuRepSub->GetAddrA().Id(), ccuRepSub->GetVarB().Id(), 0, 0);
-            break;
-        }
-        case MinusSubType::ADDR_MINUS_IMMED_TO_ADDR: {
-            CcuV2::SubI(instr++, ccuRepSub->GetAddrC().Id(), ccuRepSub->GetAddrA().Id(), ccuRepSub->GetImmedB(), 0, 0);
-            break;
-        }
-        case MinusSubType::SELF_SUB_VAR_ADDRESS: {
-            CcuV2::Sub(instr++, ccuRepSub->GetAddrA().Id(), ccuRepSub->GetAddrA().Id(), ccuRepSub->GetVarB().Id(), 0, 0);
-            break;
-        }
-        case MinusSubType::SELF_SUB_IMMED_ADDRESS: {
-            CcuV2::SubI(instr++, ccuRepSub->GetAddrA().Id(), ccuRepSub->GetAddrA().Id(), ccuRepSub->GetImmedB(), 0, 0);
-            break;
-        }
-        case MinusSubType::VAR_MINUS_IMMED_TO_ADDR: {
-            CcuV2::SubI(instr++, ccuRepSub->GetAddrC().Id(), ccuRepSub->GetVarA().Id(), ccuRepSub->GetImmedB(), 0, 0);
-            break;
-        }
-        case MinusSubType::ADDR_MINUS_IMMED_TO_VAR: {
-            CcuV2::SubI(instr++, ccuRepSub->GetVarC().Id(), ccuRepSub->GetAddrA().Id(), ccuRepSub->GetImmedB(), 0, 0);
-            break;
-        }
-        default: {
-            HCCL_ERROR("Invalid Sub");
-            return HCCL_E_PARA;
-        }
+
+    // {isImmed, isSelf, dstVar, srcAVar, srcBAddr} — 按 MinusSubType 枚举顺序
+    static constexpr struct { bool isImmed; bool isSelf; bool dstVar; bool srcAVar; bool srcBAddr; } table[] = {
+        {false, false, false, false, false}, // INVALID
+        {false, false, true,  true,  false}, // VAR_MINUS_VAR_TO_VAR
+        {true,  false, true,  true,  false}, // VAR_MINUS_IMMED_TO_VAR
+        {false, true,  true,  true,  false}, // SELF_SUB_VAR_VARIABLE
+        {true,  true,  true,  true,  false}, // SELF_SUB_IMMED_VARIABLE
+        {false, false, false, false, false}, // ADDR_MINUS_VAR_TO_ADDR
+        {true,  false, false, false, false}, // ADDR_MINUS_IMMED_TO_ADDR
+        {false, true,  false, false, false}, // SELF_SUB_VAR_ADDRESS
+        {true,  true,  false, false, false}, // SELF_SUB_IMMED_ADDRESS
+        {true,  false, false, true,  false}, // VAR_MINUS_IMMED_TO_ADDR
+        {true,  false, true,  false, false}, // ADDR_MINUS_IMMED_TO_VAR
+    };
+
+    auto idx = static_cast<size_t>(ccuRepSub->GetSubType());
+    if (idx == 0 || idx >= sizeof(table) / sizeof(table[0])) {
+        HCCL_ERROR("Invalid Sub");
+        return HCCL_E_PARA;
+    }
+    const auto& info = table[idx];
+
+    uint16_t srcAId = info.srcAVar ? ccuRepSub->GetVarA().Id() : ccuRepSub->GetAddrA().Id();
+    uint16_t dstId = info.isSelf ? srcAId
+                    : (info.dstVar ? ccuRepSub->GetVarC().Id() : ccuRepSub->GetAddrC().Id());
+
+    if (info.isImmed) {
+        CcuV2::SubI(instr++, dstId, srcAId, ccuRepSub->GetImmedB(), 0, 0);
+    } else {
+        uint16_t srcBId = info.srcBAddr ? ccuRepSub->GetAddrB().Id() : ccuRepSub->GetVarB().Id();
+        CcuV2::Sub(instr++, dstId, srcAId, srcBId, 0, 0);
     }
 
     return HcclResult::HCCL_SUCCESS;

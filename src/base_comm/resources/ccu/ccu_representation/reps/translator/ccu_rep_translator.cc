@@ -270,9 +270,7 @@ CcuInstrInfo CcuRepTranslator::Translate(CcuKernel* ccuKernel, const std::vector
     CommonProcess(ccuKernel, instr, curInstrId);
 
     // 翻译主体
-    Translate(ccuKernel, repVec, instr, curInstrId, [](std::shared_ptr<CcuRepBase> rep) -> bool {
-        return true;
-    });
+    Translate(ccuKernel, repVec, instr, curInstrId, [](std::shared_ptr<CcuRepBase> rep) -> bool { return true; });
 
     FinishMainBlock(instr, curInstrId);
 
@@ -288,9 +286,7 @@ CcuInstrInfo CcuRepTranslator::Translate(CcuKernel* ccuKernel, const std::vector
     if (ccuVersion == CcuVersion::CCU_V2 && CcuOpt::MicrocodeOptimizer::IsEnabledByEnv()) {
         HCCL_INFO("[CcuMicrocodeOpt] enabled, running backend optimizer (V2)");
         CcuInstrInfo optimized = CcuOpt::MicrocodeOptimizer::OptimizeIfEnabled(
-            instrInfo,
-            transDep.reserveXnId,
-            transDep.reserveCkeId);
+            instrInfo, transDep.reserveXnId, transDep.reserveCkeId);
         HCCL_INFO("[CcuMicrocodeOpt] before instrCount=%u, after instrCount=%u",
                   instrInfo.instrCount, optimized.instrCount);
         return optimized;

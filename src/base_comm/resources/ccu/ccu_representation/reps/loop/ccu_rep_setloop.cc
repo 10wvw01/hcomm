@@ -34,10 +34,6 @@ bool CcuRepSetLoop::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &
     this->instrId = instrId;
     translated    = true;
 
-    // CHK_RET_THROW(Hccl::CcuApiException,
-    //     Hccl::StringFormat("[CcuRepLoop][%s] failed to translate repLoop for instrId[%u] ", __func__, instrId),
-    //         insGeneratorPtr_->CcuRepSetLoopTranslate(ccuKernel, instr, instrId, this));
-
     if (instrId > USHRT_MAX - instrCount) {
         Hccl::THROW<Hccl::InternalException>(Hccl::StringFormat("[CcuRepSetLoop][Translate] instrId[%u] + instrCount[%u] exceeds the "
             "maximum value of unsigned short int.", instrId, instrCount));
