@@ -39,7 +39,7 @@ using Hccl::UdmaSqeCommon;
 
 namespace hcomm {
 
-static u64 g_hcclDebugConfig = 0;
+extern u64 g_hcclDebugConfig;
 constexpr u64 HCOMM_PLF_TASK = 0x1ULL << 1;
 
 #define HCOMM_PLF_CONFIG_DEBUG(config, format,...) do {                                             \
