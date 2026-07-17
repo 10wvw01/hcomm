@@ -81,7 +81,8 @@ TEST_F(AicpuTsP2pChannelTest, UT_MakeRmaBufferVecFromMemHandles_When_NullHandle_
 
 TEST_F(AicpuTsP2pChannelTest, UT_MakeRmaBufferVecFromMemHandles_When_ZeroHandles_Expect_EmptyBufferVec)
 {
-    std::vector<Hccl::LocalRmaBuffer *> bufferVec{reinterpret_cast<Hccl::LocalRmaBuffer *>(0x1)};
+    auto localRmaBuffer = MakeLocalIpcRmaBuffer(0x1000U, 0x1000U, "p2p_zero");
+    std::vector<Hccl::LocalRmaBuffer *> bufferVec{localRmaBuffer.get()};
 
     ASSERT_EQ(MakeRmaBufferVecFromMemHandles(nullptr, 0, bufferVec, "AicpuTsP2pChannel"), HCCL_SUCCESS);
     EXPECT_TRUE(bufferVec.empty());
@@ -90,18 +91,21 @@ TEST_F(AicpuTsP2pChannelTest, UT_MakeRmaBufferVecFromMemHandles_When_ZeroHandles
 TEST_F(AicpuTsP2pChannelTest, UT_MakeRmaBufferVecFromMemHandles_When_ValidHandle_Expect_FillBufferVec)
 {
     auto localRmaBuffer = MakeLocalIpcRmaBuffer(0x1000U, 0x2000U, "p2p_ut");
-    HcommMemHandle memHandles[1] = { reinterpret_cast<HcommMemHandle>(localRmaBuffer.get()) };
+    HcommMemHandle memHandles[1] = { static_cast<HcommMemHandle>(localRmaBuffer.get()) };
     std::vector<Hccl::LocalRmaBuffer *> bufferVec;
 
     ASSERT_EQ(MakeRmaBufferVecFromMemHandles(memHandles, 1, bufferVec, "AicpuTsP2pChannel"), HCCL_SUCCESS);
     ASSERT_EQ(bufferVec.size(), 1U);
     EXPECT_EQ(bufferVec[0], localRmaBuffer.get());
+    EXPECT_EQ(bufferVec[0]->GetBuf(), localRmaBuffer->GetBuf());
+    EXPECT_EQ(bufferVec[0]->GetAddr(), 0x1000U);
+    EXPECT_EQ(bufferVec[0]->GetSize(), 0x2000U);
 }
 
 TEST_F(AicpuTsP2pChannelTest, UT_MakeRmaBufferVecFromMemHandles_When_GetBufNull_Expect_ReturnHCCL_E_PTR)
 {
     NullBufRmaBuffer nullBuf;
-    HcommMemHandle memHandles[1] = { reinterpret_cast<HcommMemHandle>(&nullBuf) };
+    HcommMemHandle memHandles[1] = { static_cast<HcommMemHandle>(&nullBuf) };
     std::vector<Hccl::LocalRmaBuffer *> bufferVec;
 
     EXPECT_EQ(MakeRmaBufferVecFromMemHandles(memHandles, 1, bufferVec, "AicpuTsP2pChannel"), HCCL_E_PTR);
@@ -112,13 +116,13 @@ TEST_F(AicpuTsP2pChannelTest, UT_ParseInputParam_When_ExchangeAllMemsFalse_Expec
 {
     StubEndpointForP2pChannel endpoint;
     auto localRmaBuffer = MakeLocalIpcRmaBuffer(0x3000U, 0x1000U, "p2p_parse");
-    HcommMemHandle memHandles[1] = { reinterpret_cast<HcommMemHandle>(localRmaBuffer.get()) };
+    HcommMemHandle memHandles[1] = { static_cast<HcommMemHandle>(localRmaBuffer.get()) };
     HcommChannelDesc desc{};
     desc.exchangeAllMems = false;
     desc.memHandles = memHandles;
     desc.memHandleNum = 1;
 
-    AicpuTsP2pChannel ch(reinterpret_cast<EndpointHandle>(&endpoint), desc);
+    AicpuTsP2pChannel ch(static_cast<EndpointHandle>(&endpoint), desc);
 
     ASSERT_EQ(ch.ParseInputParam(), HCCL_SUCCESS);
     ASSERT_EQ(ch.commonRes_.bufferVec.size(), 1U);
@@ -130,7 +134,7 @@ TEST_F(AicpuTsP2pChannelTest, UT_ParseInputParam_When_ExchangeAllMemsTrue_Expect
     StubEndpointForP2pChannel endpoint;
     HcommChannelDesc desc{};
     desc.exchangeAllMems = true;
-    AicpuTsP2pChannel ch(reinterpret_cast<EndpointHandle>(&endpoint), desc);
+    AicpuTsP2pChannel ch(static_cast<EndpointHandle>(&endpoint), desc);
     MOCKER(HcommMemGetAllMemHandles).stubs().will(invoke(StubP2pGetAllMemHandlesOne));
 
     ASSERT_EQ(ch.ParseInputParam(), HCCL_SUCCESS);
