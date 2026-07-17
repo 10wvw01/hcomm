@@ -726,12 +726,12 @@ HcclResult MyRank::CreateChannels(CommEngine engine, const std::string &commTag,
     CHK_RET(hrtGetDeviceType(devType));
     if (devType == DevType::DEV_TYPE_950) {
         auto startConsistency = std::chrono::steady_clock::now();
-        std::vector<u32> remoteRanks(channelNum);
+        std::vector<uint32_t> remoteRanks(channelNum);
         for (u32 i = 0; i < channelNum; i++) {
             remoteRanks[i] = channelDescs[i].remoteRank;
         }
         CHK_RET(exchangeInfoMgr_.BatchExchangeAndCheckConsistency(
-            channelNum, hostChannelHandleList, remoteRanks, collCommConfigConsistency_));
+            channelNum, hostChannelHandleList, remoteRanks.data(), collCommConfigConsistency_));
         auto endConsistency = std::chrono::steady_clock::now();
         auto durationConsistency = std::chrono::duration_cast<std::chrono::microseconds>(endConsistency - startConsistency).count();
         HCCL_INFO("[MyRank][CreateChannels] BatchExchangeAndCheckConsistency Time Elapsed [%llu]us, channelNum [%u]",
