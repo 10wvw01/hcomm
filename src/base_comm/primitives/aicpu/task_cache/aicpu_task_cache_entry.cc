@@ -823,7 +823,7 @@ inline HcclResult AicpuTaskCacheEntry::RefreshOneSqe_(uint8_t *sqeArrayPtr, cons
         }
         default:
             // sqe_build_a5.h中未使用的SQE类型, 告警后报错
-            HCCL_ERROR("[AicpuTaskCacheEntry][RefreshSqeTasks_] unexpected sqeType[%u]", sqeType);
+            HCCL_ERROR("[AicpuTaskCacheEntry][%s] unexpected sqeType[%u]", __func__, sqeType);
             return HCCL_E_INTERNAL;
     }
     return HCCL_SUCCESS;
@@ -868,7 +868,7 @@ inline void AicpuTaskCacheEntry::RefreshTaskAddr_(uint32_t &addrLow, uint32_t &a
     AicpuTaskCacheEntry::SplitUint64ToUint32(newAddr, addrHigh, addrLow);
 }
 
-// 频繁调用函数，参数外层已经校验，不会失败，无需返回HcclResult让调用方判断。
+// 频繁调用函数，参数外层已经校验，不会失败，无需返回HcclResult让上层判断。
 inline void AicpuTaskCacheEntry::RefreshTaskAddr_(uint64_t &addr, const AddrRefreshInfo &addrRefreshInfo,
     const uint64_t *baseAddrs, const uint64_t *memSizes, const uint32_t count) const
 {
@@ -878,17 +878,20 @@ inline void AicpuTaskCacheEntry::RefreshTaskAddr_(uint64_t &addr, const AddrRefr
     // 注意: count已经在RefreshAndLaunch中校验, 确保与cachedMemSizes_大小一致
     // 注意: memSize已经在RefreshAndLaunch中校验, 确保与cachedMemSizes_对应项一致
 
-    // 计算newAddr，返回新地址
-    addr = baseAddrs[addrRefreshInfo.memIdx] + addrRefreshInfo.offset;
+    // 计算newAddr
+    const uint64_t newAddr = baseAddrs[addrRefreshInfo.memIdx] + addrRefreshInfo.offset;
 
     if (UNLIKELY(HcclCheckLogLevel(HCCL_LOG_INFO))) {
         const uint32_t memIdx = addrRefreshInfo.memIdx;
         HCCL_INFO("[AicpuTaskCacheEntry][RefreshTaskAddr_] needRefresh[%d]; refresh addr[0x%016llx] in "
             "memRange[0x%016llx, 0x%016llx] to newAddr[0x%016llx] in newMemRange[0x%016llx, 0x%016llx]",
             addrRefreshInfo.needRefresh, addr, addr - addrRefreshInfo.offset,
-            addr - addrRefreshInfo.offset + cachedMemSizes_[memIdx], addr,
+            addr - addrRefreshInfo.offset + cachedMemSizes_[memIdx], newAddr,
             baseAddrs[memIdx], baseAddrs[memIdx] + memSizes[memIdx]);
     }
+
+    // 返回新地址
+    addr = newAddr;
 }
 
 inline HcclResult AicpuTaskCacheEntry::RefreshWqeTasks_(WqeTaskArrayInfo &wqeTaskArrayInfo, const uint64_t* baseAddrs,
