@@ -236,7 +236,7 @@ typedef struct HcclCommConfigDef {
 
   **注意事项：**
 
-  Ascend 950PR/Ascend 910DT不支持此配置，可通过HCCL_ALGO环境变量配置全局通信算法。
+  Ascend 950PR/Ascend 950DT不支持此配置，可通过HCCL_ALGO环境变量配置全局通信算法。
 
   配置方式的参数信息及针对不同产品类型支持的算法类型请参见环境变量[HCCL_ALGO](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/hccl_env/HCCL_ALGO.md)，配置方式如下：
 
