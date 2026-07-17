@@ -51,8 +51,8 @@ HcclResult ExchangeInfoMgr::PackExchangeInfo(std::vector<u8> &packedBuf,
 
 HcclResult ExchangeInfoMgr::BatchExchangeAndCheckConsistency(
     uint32_t channelNum,
-    ChannelHandle *channels,
-    uint32_t *rankIds,
+    const ChannelHandle *channels,
+    const uint32_t *rankIds,
     CollCommConfigConsistency &collCommConfigConsistency)
 {
     if (channelNum == 0) {
@@ -114,7 +114,7 @@ HcclResult ExchangeInfoMgr::BatchExchangeAndCheckConsistency(
 }
 
 HcclResult ExchangeInfoMgr::BatchExchangePackedDatas(
-    const std::vector<u8> &packedSendBuf,
+    std::vector<u8> &packedSendBuf,
     uint32_t &endCount,
     std::vector<ExchangeStatus> &statusList,
     std::vector<uint32_t> &remoteHcommSize,
@@ -193,7 +193,7 @@ HcclResult ExchangeInfoMgr::BatchExchangePackedDatas(
 
 HcclResult ExchangeInfoMgr::ProcessRemoteExchangeInfos(
     const std::vector<std::vector<u8>> &remoteHcommData,
-    const std::vector<std::vector<u8>> &remoteHcclData,
+    std::vector<std::vector<u8>> &remoteHcclData,
     CollCommConfigConsistency &collCommConfigConsistency)
 {
     s32 deviceLogicId = 0;

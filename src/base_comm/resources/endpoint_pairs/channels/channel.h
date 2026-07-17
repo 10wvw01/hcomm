@@ -109,7 +109,7 @@ public:
     virtual HcclResult Serialize(std::shared_ptr<hccl::DeviceMem> &out);
     virtual void AddPtrArrayDevMem(std::shared_ptr<hccl::DeviceMem> ptrArrayMem);
     // ------------------ 数据面接口 ------------------
-    virtual HcclResult ExchangePackedData(const u8 *data, u32 len, bool isSend);
+    virtual HcclResult ExchangePackedData(u8 *data, u32 len, bool isSend);
     virtual HcclResult CheckAsyncStatus();
 
     virtual HcclResult NotifyRecord(const uint32_t remoteNotifyIdx) = 0;

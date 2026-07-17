@@ -31,8 +31,8 @@ public:
 
     HcclResult BatchExchangeAndCheckConsistency(
         uint32_t channelNum,
-        ChannelHandle *channels,
-        uint32_t *rankIds,
+        const ChannelHandle *channels,
+        const uint32_t *rankIds,
         CollCommConfigConsistency &collCommConfigConsistency);
 
 private:
@@ -40,7 +40,7 @@ private:
         CollCommConfigConsistency &collCommConfigConsistency);
 
     HcclResult BatchExchangePackedDatas(
-        const std::vector<u8> &packedSendBuf,
+        std::vector<u8> &packedSendBuf,
         uint32_t &endCount,
         std::vector<ExchangeStatus> &statusList,
         std::vector<uint32_t> &remoteHcommSize,
@@ -50,12 +50,12 @@ private:
 
     HcclResult ProcessRemoteExchangeInfos(
         const std::vector<std::vector<u8>> &remoteHcommData,
-        const std::vector<std::vector<u8>> &remoteHcclData,
+        std::vector<std::vector<u8>> &remoteHcclData,
         CollCommConfigConsistency &collCommConfigConsistency);
 
     uint32_t channelNum_{0};
-    ChannelHandle *channels_{nullptr};
-    uint32_t *rankIds_{nullptr};
+    const ChannelHandle *channels_{nullptr};
+    const uint32_t *rankIds_{nullptr};
     uint32_t localHcommSize_{sizeof(CheckFrameV2)};
     uint32_t localHcclSize_{0};
 };

@@ -58,7 +58,7 @@ public:
     static HcclResult ChannelDestroy(const ChannelHandle *channels, uint32_t channelNum, aclrtBinHandle binHandle = nullptr);
     static HcclResult ChannelGet(const ChannelHandle channelHandle, void **channel);
     static HcclResult ExchangePackedData(ChannelHandle handle,
-        const u8 *data, u32 len, bool isSend);
+        u8 *data, u32 len, bool isSend);
     static HcclResult CheckAsyncStatus(ChannelHandle handle);
 
     static HcclResult ChannelClean(const ChannelHandle *channelList, uint32_t channelNum);

@@ -940,7 +940,7 @@ HcclResult ChannelProcess::ChannelUpdateKernelLaunch(ChannelHandle* deviceChanne
 }
 
 HcclResult ChannelProcess::ExchangePackedData(ChannelHandle handle,
-    const u8 *data, u32 len, bool isSend)
+    u8 *data, u32 len, bool isSend)
 {
     return WithChannelByHandleLocked(handle, [data, len, isSend](Channel &channel) -> HcclResult {
         return channel.ExchangePackedData(data, len, isSend);
