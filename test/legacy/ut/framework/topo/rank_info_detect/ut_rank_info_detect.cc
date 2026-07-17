@@ -27,15 +27,15 @@
 #include "host_ip_not_found_exception.h"
 #include "internal_exception.h"
 #include "null_ptr_exception.h"
-#include "env_config.h"
+#include "env_config_v2.h"
 #include "env_func.h"
 #include "bootstrap_ip.h"
-#include "preempt_port_manager.h"
+#include "preempt_port_manager_v2.h"
 #include "rank_info_detect.h"
 #undef private
 #include "whitelist_test.h"
 #include "env_config_stub.h"
-#include "env_config.h"
+#include "env_config_v2.h"
 
 using namespace std;
 using namespace Hccl;
@@ -302,4 +302,3 @@ TEST_F(RankInfoDetectTest, Ut_WaitComplete_When_Input_Expect_Right)
     // check
     EXPECT_THROW(rankInfoDetect.WaitComplete(4000, RANKINFO_DETECT_SERVER_STATUS_IDLE), TimeoutException);
 }
-

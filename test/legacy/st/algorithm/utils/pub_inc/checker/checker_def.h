@@ -13,7 +13,7 @@
 #ifndef HCCL_ALG_ANALYZER_DAVID
 #include "op_context.h"
 #endif
-#include "enum_factory.h"
+#include "enum_factory_legacy.h"
 
 namespace checker {
 // 待补充

@@ -24,7 +24,7 @@
 #include "mem_layout.h"
 #include "ccu_all_rank_param_recorder.h"
 #include "task_queue_stub.h"
-#include "ccu_res_batch_allocator.h"
+#include "ccu_res_batch_allocator_legacy.h"
 #include "task_ccu.h"
 #include "ccu_context_mgr_imp.h"
 #include "transport_utils.h"

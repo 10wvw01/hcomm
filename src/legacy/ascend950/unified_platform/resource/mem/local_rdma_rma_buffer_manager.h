@@ -15,7 +15,7 @@
 
 #include "hccl/base.h"
 #include "buffer_key.h"
-#include "../buffer/local_rdma_rma_buffer.h"
+#include "../buffer/local_rdma_rma_buffer_v2.h"
 #include "../../pub_inc/rma_buffer_mgr.h"
 
 namespace Hccl {

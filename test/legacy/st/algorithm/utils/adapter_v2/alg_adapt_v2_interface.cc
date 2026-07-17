@@ -28,7 +28,7 @@
 #include "llt_common.h"
 #include "transport_utils.h"
 #include "ccu_all_rank_param_recorder.h"
-#include "env_config.h"
+#include "env_config_v2.h"
 
 using namespace checker;
 namespace Hccl {

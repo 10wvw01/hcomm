@@ -5,7 +5,7 @@
 
 #include "log.h"
 #include "coll_service_stub.h"
-#include "env_config.h"
+#include "env_config_v2.h"
 #include "env_func.h"
 #include "dev_capability.h"
 #include "rank_graph_builder.h"
@@ -13,7 +13,7 @@
 #include "mem_layout.h"
 #include "llt_common.h"
 #include "ccu_context_mgr_imp.h"
-#include "ccu_res_batch_allocator.h"
+#include "ccu_res_batch_allocator_legacy.h"
 #include "ccu_component.h"
 #include "rdma_handle_manager.h"
 

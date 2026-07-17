@@ -24,7 +24,7 @@
 namespace Hccl {
 using namespace std;
 
-/// 与 `Hccl::UB_QOS_DEFAULT`（legacy/framework/env_config/env_config.h）及 Next `EnvConfig::UB_QOS_DEFAULT` 数值一致；
+/// 与 `Hccl::UB_QOS_DEFAULT`（legacy/framework/env_config/env_config_v2.h）及 Next `EnvConfig::UB_QOS_DEFAULT` 数值一致；
 /// 本头文件不 include env_config，避免经 base_config.h 拉入 dma_mode.h 导致 platform 等目标缺头编译失败。
 constexpr u32 kRaUbGetTpInfoParamDefaultQos = 4U;
 

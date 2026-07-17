@@ -11,7 +11,7 @@
 #include <thread>
 #include "rank_info_detect_client.h"
 #include "root_handle_v2.h"
-#include "env_config.h"
+#include "env_config_v2.h"
 #include "host_buffer.h"
 #include "binary_stream.h"
 #include "hccp_peer_manager.h"
@@ -23,7 +23,7 @@
 #include "adapter_error_manager_pub.h"
 #include "communicator_impl.h"
 #include "phy_topo_builder.h"
-#include "preempt_port_manager.h"
+#include "preempt_port_manager_v2.h"
 
 namespace Hccl {
 constexpr u32 HOST_CONTROL_PORT_COUNT = 15;

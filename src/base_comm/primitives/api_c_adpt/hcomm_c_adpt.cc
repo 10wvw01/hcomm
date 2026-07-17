@@ -28,7 +28,7 @@
 #include "channel_param.h"
 #include "launch_aicpu.h"
 #include "comm_configer.h"
-#include "env_config/env_config.h"
+#include "env_config/env_config_v2.h"
 #include "endpoint_map.h"
 #ifdef ENABLE_EXPERIMENTAL
 #include "nic_plugin_dispatcher.h"

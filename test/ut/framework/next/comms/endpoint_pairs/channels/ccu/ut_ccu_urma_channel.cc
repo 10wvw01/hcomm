@@ -2,7 +2,7 @@
 #include <mockcpp/mokc.h>
 #include <mockcpp/mockcpp.hpp>
 
-#include "env_config/env_config.h"
+#include "env_config/env_config_v2.h"
 
 #define private public
 #include "ccu_urma_channel.h"

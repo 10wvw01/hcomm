@@ -18,7 +18,7 @@
 #include <functional> 
 #define private public
 #include "base_config.h"
-#include "env_config.h"
+#include "env_config_v2.h"
 #include "rank_info_dispatcher.h"
 #include "socket.h"
 #include "rank_info_detect_service.h"
@@ -483,5 +483,4 @@ TEST_F(RankInfoDispatherTest, St_BroadcastRankTable_When_Input_Expect_NO_THROW)
     client.ConstructSingleRank(clusterInfo);
     EXPECT_NO_THROW(workers.BroadcastRankTable(connectSockets, clusterInfo, failedAgentIdList, 0));
 }
-
 

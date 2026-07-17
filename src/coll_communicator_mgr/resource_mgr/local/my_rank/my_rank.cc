@@ -14,7 +14,7 @@
 #include "../common/loggers/channel_logger.h"  // 日志记录器
 #include "hcclCommDfx.h"
 #include "config/env_config.h"
-#include "env_config/env_config.h"
+#include "env_config/env_config_v2.h"
 #include "channel_process.h"
 #include "ccu_device_res.h"
 #include "ccu_log.h"
@@ -945,4 +945,3 @@ CollCommConfigConsistency &MyRank::GetCollCommConfigConsistency()
 }
 
 } // namespace hccl
-
