@@ -34,6 +34,7 @@ include_directories(
     ${ASCEND_CANN_PACKAGE_PATH}/include
     ${ASCEND_CANN_PACKAGE_PATH}/include/hccl
     ${ASCEND_CANN_PACKAGE_PATH}/x86_64-linux/include
+    ${ASCEND_CANN_PACKAGE_PATH}/x86_64-linux/pkg_inc/hccl
     ${ASCEND_CANN_PACKAGE_PATH}/x86_64-linux/asc/include/adv_api
     ${ASCEND_TOOLKIT_HOME}/x86_64-linux/include
     ${HCOMM_CODE_ROOT}/test/ut/depends/include
@@ -41,8 +42,7 @@ include_directories(
     ${HCOMM_CODE_ROOT}/include/hccl
     ${HCOMM_CODE_ROOT}/pkg_inc
     ${HCOMM_CODE_ROOT}/pkg_inc/hccl
-    ${HCOMM_CODE_ROOT}/pkg_inc/legacy
-    ${HCOMM_CODE_ROOT}/pkg_inc/legacy/hccl
+    ${ASCEND_CANN_PACKAGE_PATH}/x86_64-linux/pkg_inc/hccl
     ${HCOMM_CODE_ROOT}/src/pub_inc
     ${HCOMM_CODE_ROOT}/src/framework/communicator/impl/independent_op/rank_graph
     ${HCOMM_CODE_ROOT}/src/framework/inc

@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "../channel.h"
+#include "aicpu_ts_channel_helper.h"
 #include "../../sockets/socket_mgr.h"
 
 #include "../../../../../../legacy/ascend950/unified_platform/resource/socket/socket.h"
@@ -37,7 +38,7 @@ public:
     HcclResult GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos) override;
     ChannelStatus GetStatus() override;
     HcclResult UpdateMemInfo(HcommMemHandle *memHandles, uint32_t memHandleNum) override;
-
+    const HcommChannelDesc& GetChannelDesc() const override { return channelDesc_; }
     HcclResult H2DResPack(std::vector<char>& buffer);
 
     virtual HcclResult Clean() override;
@@ -51,15 +52,15 @@ public:
     HcclResult Read(void *dst, const void *src, uint64_t len) override;
     HcclResult ChannelFence() override;
 
+    AicpuTsChannelHelper *GetAicpuTsHelper() override { return &aicpuTsHelper_; }
+
 private:
-    HcclResult Makebufs(HcommMemHandle *memHandles, uint32_t memHandleNum,
-        std::vector<std::shared_ptr<Hccl::Buffer>> &bufs);
+    AicpuTsChannelHelper aicpuTsHelper_;
     HcclResult SetModuleDataName(Hccl::ModuleData &module, const std::string &name);
     HcclResult ParseInputParam();
     HcclResult BuildAttr();
     HcclResult BuildConnection();
     HcclResult BuildNotify();
-    HcclResult BuildBuffer(std::vector<std::shared_ptr<Hccl::Buffer>> &bufs);
     HcclResult BuildP2pMemTransport();
     HcclResult BuildSocket();
 
@@ -72,16 +73,12 @@ private:
     EndpointDesc                                                localEp_{};
     EndpointDesc                                                remoteEp_{};
     uint32_t                                                    notifyNum_{0};
-    std::vector<std::shared_ptr<Hccl::Buffer>>                  bufs_{};
-    std::vector<std::shared_ptr<Hccl::Buffer>>                  bufsTemp{};
 
     Hccl::Socket*                                               socket_{nullptr};
     std::unique_ptr<Hccl::P2PTransport>                         memTransport_{nullptr};
     Hccl::BaseMemTransport::Attribution                         attr_{};
     Hccl::BaseMemTransport::CommonLocRes                        commonRes_{};
-    std::vector<Hccl::LocalRmaBuffer *>                         bufferVecTemp_;
     std::vector<std::unique_ptr<Hccl::P2PConnection>>           connections_{};
-    std::vector<std::unique_ptr<Hccl::LocalIpcRmaBuffer>>       localRmaBuffers_{};
     std::vector<std::unique_ptr<Hccl::IpcLocalNotify>>          localNotifies_{};
     std::unique_ptr<Hccl::Socket>                               serverSocket_;
     const Hccl::SocketConfig*                                   socketConfig_{nullptr};
