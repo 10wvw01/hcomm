@@ -12,10 +12,16 @@
 
 namespace Hccl {
 
+static u64 s_plfDebugConfig = 0;
+
+void SetPlfDebugConfigValue(u64 value)
+{
+    s_plfDebugConfig = value;
+}
+
 u64 GetPlfDebugConfigValue()
 {
-    // 设备侧：无环境变量，PLF_* 日志不打印，降级为普通日志级别
-    return 0;
+    return s_plfDebugConfig;
 }
 
 }  // namespace Hccl

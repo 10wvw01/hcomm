@@ -18,6 +18,7 @@
 #include "task_exception_func.h"
 #include "task_exception_handler_lite.h"
 #include "coll_operator.h"
+#include "unified_platform/pub_inc/config_plf_log.h"
 using namespace Hccl;
 
 AicpuUtils::AicpuUtils()
@@ -36,6 +37,7 @@ void AicpuUtils::CreateSingleInstance(void *args) const
     UbConnLiteMgr::GetInstance();
     AicpuDaemonService::GetInstance();
     TaskExceptionFunc::GetInstance().SetEnable(kernelParam->envConfig.taskExceptionEnable); // 根据环境变量使能TaskException
+    SetPlfDebugConfigValue(kernelParam->envConfig.plfDebugConfig); // 设置PLF_DEBUG_CONFIG值
     AicpuCommDestroyFunc::GetInstance();
     TaskExceptionHandlerLite::GetInstance();
     ProfilingHandlerLite::GetInstance();
