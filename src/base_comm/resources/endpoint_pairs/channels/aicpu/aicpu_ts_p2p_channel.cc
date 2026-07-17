@@ -9,6 +9,7 @@
  */
 
 #include "aicpu_ts_p2p_channel.h"
+#include "../../../../../../src/legacy/ascend950/unified_platform/resource/buffer/local_ipc_rma_buffer.h"
 #include "endpoint.h"
 #include "orion_adpt_utils.h"
 #include "hcomm_c_adpt.h"
