@@ -154,17 +154,12 @@ CcuResult HcommCcuKernelQueryResReq(const void *kernelFunc, const void **kernelA
     CCU_EXCEPTION_HANDLE_BEGIN
     hcomm::CcuResReq resReq{};
     uint32_t instrCount = 0;
-    uint32_t selectedDie = hcomm::CCU_MAX_IODIE_NUM;
     auto &kernelMgr = hcomm::CcuKernelMgr::GetInstance(devLogicId);
     CCU_CHK_RET(kernelMgr.GetKernelResourceRequest(
-        kernelFunc, kernelArgs, argNum, resReq, instrCount, selectedDie));
-    if (selectedDie != descriptorDieId) {
-        HCCL_ERROR("[%s] failed, selected die[%u] differs from descriptor die[%u].",
-            __func__, selectedDie, descriptorDieId);
-        return CcuResult::CCU_E_PARA;
-    }
+        descriptorDieId, "KernelForHcommCcuKernelQueryResReq",
+        kernelFunc, kernelArgs, argNum, resReq, instrCount));
     CCU_CHK_RET(ConvertCcuResReqToResDesc(
-        resDescMgr, resDesc, resReq, instrCount, selectedDie));
+        resDescMgr, resDesc, resReq, instrCount, descriptorDieId));
     CCU_EXCEPTION_HANDLE_END
 
     return CcuResult::CCU_SUCCESS;

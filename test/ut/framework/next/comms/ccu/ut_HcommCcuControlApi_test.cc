@@ -335,6 +335,55 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelRegister_When_AllFine_Expect_Ret
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 }
 
+TEST_F(HcommCcuControlApiTest,
+    Ut_HcommCcuKernelRegister_When_ChannelDieDiffersFromInputDie_Expect_ReturnIsCCU_E_PARA)
+{
+    constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 2;
+    MOCKER(HcclGetThreadDeviceId).stubs().will(returnValue(fakeDevId));
+    int32_t fakeDeviceLogicId = static_cast<int32_t>(fakeDevId);
+    MOCKER(hrtGetDevice).stubs()
+        .with(outBoundP(&fakeDeviceLogicId))
+        .will(returnValue(HcclResult::HCCL_SUCCESS));
+    MOCKER(hrtGetDevicePhyIdByIndex).stubs()
+        .with(mockcpp::any(), outBound(static_cast<uint32_t>(fakeDeviceLogicId)), mockcpp::any())
+        .will(returnValue(HcclResult::HCCL_SUCCESS));
+    constexpr hcomm::CcuVersion fakeCcuVersion = hcomm::CcuVersion::CCU_V1;
+    MockCcuNetworkDeviceDefault(fakeDeviceLogicId);
+    ASSERT_EQ(MockCcuResourcesDefault(fakeDeviceLogicId, fakeCcuVersion), HcclResult::HCCL_SUCCESS);
+    MockCcuChannelGetRes();
+    MOCKER(hrtMemcpy).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
+
+    CcuResDesc resDesc{};
+    resDesc.dieId = hcomm::CCU_MAX_IODIE_NUM;
+    resDesc.insType = CcuInstanceType::CCU_MS;
+    CcuInsHandle insHandle{0};
+    ASSERT_EQ(HcommCcuInsCreateLegacy(static_cast<void *>(&resDesc), 1, &insHandle),
+        CcuResult::CCU_SUCCESS);
+
+    constexpr auto commEngine = CommEngine::COMM_ENGINE_CCU;
+    constexpr uint32_t srcIp = 167772383; // mock EID 对应 die0
+    constexpr uint32_t dstIp = 0x87654321;
+    const auto &handlePair = MockCcuChannelConnect(fakeDevId, 1, srcIp, dstIp, commEngine);
+
+    CcuVarAddKernelArg demoArg{};
+    demoArg.numA = 1;
+    demoArg.numB = 2;
+    demoArg.channelHandle = handlePair.second;
+    const void *kernelArgs[] = {static_cast<CcuKernelArg>(&demoArg)};
+
+    ASSERT_EQ(HcommCcuKernelRegisterStart(insHandle), CcuResult::CCU_SUCCESS);
+    constexpr uint32_t inputDieId = 1;
+    CcuKernelHandle kernelHandle{0};
+    EXPECT_EQ(HcommCcuKernelRegister(insHandle, inputDieId, "ccu_alloc_demo",
+        reinterpret_cast<void *>(CcuAllocDemoKernel), kernelArgs, 1, &kernelHandle),
+        CcuResult::CCU_E_PARA);
+    EXPECT_EQ(kernelHandle, 0U);
+    EXPECT_EQ(HcommCcuKernelRegisterEnd(insHandle), CcuResult::CCU_SUCCESS);
+
+    MockChannelDestory(handlePair);
+    EXPECT_EQ(HcommCcuInsDestroyLegacy(insHandle, fakeDeviceLogicId), CcuResult::CCU_SUCCESS);
+}
+
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelDoWhile_When_AllFine_Expect_ReturnCcuSUCCESS)
 {
     HcommResult hcclRet = 0;

@@ -51,7 +51,7 @@ struct ChannelQueryArg {
 
 CcuResult MockCcuGetDieEnableInfo(int32_t, uint8_t dieId, bool &enableFlag)
 {
-    enableFlag = (dieId == VALID_DIE_ID);
+    enableFlag = (dieId < hcomm::CCU_MAX_IODIE_NUM);
     return CcuResult::CCU_SUCCESS;
 }
 
@@ -79,19 +79,19 @@ HcommResult MockChannelGet(ChannelHandle handle, void **channel)
     return HCCL_SUCCESS;
 }
 
-hcomm::CcuResReq MakeBlockAndNonBlockResReq()
+hcomm::CcuResReq MakeBlockAndNonBlockResReq(uint32_t dieId = VALID_DIE_ID)
 {
     hcomm::CcuResReq resReq{};
-    resReq.loopEngineReq[VALID_DIE_ID] = 1;
-    resReq.blockLoopEngineReq[VALID_DIE_ID] = 6;
-    resReq.msReq[VALID_DIE_ID] = 3;
-    resReq.blockMsReq[VALID_DIE_ID] = 5;
-    resReq.xnReq[VALID_DIE_ID] = 7;
-    resReq.continuousXnReq[VALID_DIE_ID] = 8;
-    resReq.gsaReq[VALID_DIE_ID] = 9;
-    resReq.ckeReq[VALID_DIE_ID] = 2;
-    resReq.blockCkeReq[VALID_DIE_ID] = 4;
-    resReq.missionReq.req[VALID_DIE_ID] = 1;
+    resReq.loopEngineReq[dieId] = 1;
+    resReq.blockLoopEngineReq[dieId] = 6;
+    resReq.msReq[dieId] = 3;
+    resReq.blockMsReq[dieId] = 5;
+    resReq.xnReq[dieId] = 7;
+    resReq.continuousXnReq[dieId] = 8;
+    resReq.gsaReq[dieId] = 9;
+    resReq.ckeReq[dieId] = 2;
+    resReq.blockCkeReq[dieId] = 4;
+    resReq.missionReq.req[dieId] = 1;
     return resReq;
 }
 
@@ -304,10 +304,8 @@ protected:
     {
         MOCKER(HcommChannelGet).stubs().will(invoke(MockChannelGet));
         if (differentDies) {
-            MOCKER_CPP(&hcomm::CcuUrmaChannel::GetDieId).expects(exactly(4))
+            MOCKER_CPP(&hcomm::CcuUrmaChannel::GetDieId).expects(exactly(2))
                 .will(returnValue(VALID_DIE_ID))
-                .then(returnValue(VALID_DIE_ID))
-                .then(returnValue(VALID_DIE_ID))
                 .then(returnValue(OTHER_VALID_DIE_ID));
         } else {
             MOCKER_CPP(&hcomm::CcuUrmaChannel::GetDieId).stubs().will(returnValue(VALID_DIE_ID));
@@ -588,15 +586,38 @@ TEST_F(HcommCcuKernelQueryResReqTest,
     ExpectAll(100, 101, 102, 103, 104, 105, 106);
 }
 
-// 验证选定 die 与描述符 dieId 不一致时返回 CCU_E_PARA，且不修改描述符。
+// 验证无 Channel Kernel 使用描述符指定的 die1，并成功写入 die1 上的资源诉求。
 TEST_F(HcommCcuKernelQueryResReqTest,
-    Ut_HcommCcuKernelQueryResReq_When_SelectedDieDiffersFromDescriptorDieId_Expect_ReturnIsCCU_E_PARA)
+    Ut_HcommCcuKernelQueryResReq_When_NoChannelAndDescriptorDieIsOne_Expect_UseDescriptorDieAndSuccess)
 {
     ResDescMgr().Deinit();
     ASSERT_EQ(ResDescMgr().Create(OTHER_VALID_DIE_ID, resDesc_), CcuResult::CCU_SUCCESS);
     PrefillAll(100);
-    MockKernelOutputs();
+    MockKernelOutputs(MakeBlockAndNonBlockResReq(OTHER_VALID_DIE_ID));
     EXPECT_EQ(HcommCcuKernelQueryResReq(reinterpret_cast<const void *>(NoArgKernel), nullptr, 0, resDesc_),
+        CcuResult::CCU_SUCCESS);
+    ExpectAll(7, 8, 15, 9, 6, 1, 12);
+}
+
+// 验证单个 Channel 所属 die 与描述符指定 die 不一致时返回 CCU_E_PARA，且不修改描述符。
+TEST_F(HcommCcuKernelQueryResReqTest,
+    Ut_HcommCcuKernelQueryResReq_When_ChannelDieDiffersFromDescriptorDie_Expect_ReturnIsCCU_E_PARA)
+{
+    ResDescMgr().Deinit();
+    ASSERT_EQ(ResDescMgr().Create(OTHER_VALID_DIE_ID, resDesc_), CcuResult::CCU_SUCCESS);
+    PrefillAll(100);
+
+    HcommChannelDesc channelDesc{};
+    hcomm::CcuUrmaChannel channel(nullptr, channelDesc);
+    constexpr ChannelHandle channelHandle = 0xCCAA5501ULL;
+    g_channels[channelHandle] = &channel;
+    MockChannels();
+
+    ChannelQueryArg queryArg{channelHandle, 0};
+    const void *kernelArgs[] = {&queryArg};
+    EXPECT_EQ(HcommCcuKernelQueryResReq(
+        reinterpret_cast<const void *>(ChannelBackedKernel), kernelArgs, 1, resDesc_),
         CcuResult::CCU_E_PARA);
+    EXPECT_GT(g_channelGetCalls, 0U);
     ExpectAll(100, 101, 102, 103, 104, 105, 106);
 }

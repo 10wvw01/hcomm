@@ -89,7 +89,7 @@ HcclResult CcuKernelMgr::Deinit()
 }
 
 CcuResult CcuKernelMgr::Register(
-    CcuResPack &resPack, const char *kernelFuncName,
+    CcuResPack &resPack, const uint32_t dieId, const char *kernelFuncName,
     const void *kernelFunc, const void **kernelArgs, const uint32_t argNum,
     CcuKernelHandle &kernelHandle)
 {
@@ -105,7 +105,7 @@ CcuResult CcuKernelMgr::Register(
 
     // 注意处理时序，需要先重置后处理rep
     std::unique_lock<std::mutex> lock(kernelMapMutex_);
-    CCU_CHK_RET(BuildKernelForResourceQuery(kernelFuncName, kernelFunc, kernelArgs, argNum));
+    CCU_CHK_RET(BuildKernel(dieId, kernelFuncName, kernelFunc, kernelArgs, argNum));
 
     CcuResult ret = AllocRes(resPack);
     if (ret != CcuResult::CCU_SUCCESS) {
@@ -121,8 +121,8 @@ CcuResult CcuKernelMgr::Register(
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult CcuKernelMgr::BuildKernelForResourceQuery(
-    const char *kernelFuncName, const void *kernelFunc, const void **kernelArgs, const uint32_t argNum)
+CcuResult CcuKernelMgr::BuildKernel(const uint32_t dieId, const char *kernelFuncName,
+    const void *kernelFunc, const void **kernelArgs, const uint32_t argNum)
 {
     currKernel_ = std::make_unique<CcuKernel>(); // 重置待构建kernel
     CCU_CHK_RET(currKernel_->SetupProfilingInfo(kernelFuncName));
@@ -140,12 +140,13 @@ CcuResult CcuKernelMgr::BuildKernelForResourceQuery(
     }
 
     currKernel_->FlushClosablePendingIfs(); // 处理未闭合的if
-    CCU_CHK_RET(currKernel_->SelectDie()); // 先处理rep，后选择die
+    CCU_CHK_RET(currKernel_->SelectDie(dieId)); // 先处理rep，后选择die
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult CcuKernelMgr::GetKernelResourceRequest(const void *kernelFunc, const void **kernelArgs,
-    const uint32_t argNum, CcuResReq &resReq, uint32_t &instrCount, uint32_t &selectedDie)
+CcuResult CcuKernelMgr::GetKernelResourceRequest(const uint32_t dieId, const char *kernelFuncName,
+    const void *kernelFunc, const void **kernelArgs, const uint32_t argNum,
+    CcuResReq &resReq, uint32_t &instrCount)
 {
     CCU_CHK_PTR_NULL(kernelFunc);
     if (argNum > 1) {
@@ -168,10 +169,9 @@ CcuResult CcuKernelMgr::GetKernelResourceRequest(const void *kernelFunc, const v
         std::unique_ptr<CcuKernel> &kernel_;
     } guard(currKernel_);
 
-    CCU_CHK_RET(BuildKernelForResourceQuery("KernelToQueryResourceRequest", kernelFunc, kernelArgs, argNum));
+    CCU_CHK_RET(BuildKernel(dieId, kernelFuncName, kernelFunc, kernelArgs, argNum));
     resReq = currKernel_->GetResourceRequest();
     instrCount = currKernel_->GetInstrCount() + CcuRepTranslator::GetInstrNum();
-    selectedDie = currKernel_->GetDieId();
     return CcuResult::CCU_SUCCESS;
 }
 
