@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "plf_debug_config.h"
+#include "env_config.h"
 #include "config_plf_log.h"
 
 namespace Hccl {
@@ -55,6 +56,11 @@ void EnvPlfDebugConfig::Parse()
 u64 EnvPlfDebugConfig::GetConfigValue() const
 {
     return g_plfDebugConfig_;
+}
+
+u64 GetPlfDebugConfigValue()
+{
+    return EnvConfig::GetInstance().GetPlfDebugConfig().GetConfigValue();
 }
 
 }  // namespace Hccl

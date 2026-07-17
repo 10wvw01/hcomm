@@ -11,18 +11,20 @@
 #define CONFIG_PLF_LOG_H
 
 #include "log.h"
-#include "framework/env_config/env_config.h"
 
 namespace Hccl {
 constexpr u64 PLF_ALG     = 0x1ULL << 0;   // bit 0 — 预留
 constexpr u64 PLF_TASK    = 0x1ULL << 1;   // bit 1 — TASK 日志
 constexpr u64 PLF_RES     = 0x1ULL << 2;   // bit 2 — 预留
 constexpr u64 PLF_DATA_OP = 0x1ULL << 3;   // bit 3 — DATA_OP 日志
+
+// 主机侧通过EnvConfig读取，设备侧返回0
+u64 GetPlfDebugConfigValue();
 }
 
 // config要求传入宏名字作为日志打印关键字，不可以传入其他变量或常量
 #define PLF_CONFIG_INFO(config, format, ...) do {                                              \
-    if (UNLIKELY(Hccl::EnvConfig::GetInstance().GetPlfDebugConfig().GetConfigValue() & (config))) { \
+    if (UNLIKELY(Hccl::GetPlfDebugConfigValue() & (config))) {                                  \
         const char* configName = #config;                                                         \
         LOG_FUNC(static_cast<u32>(HCCL) | RUN_LOG_MASK, HCCL_LOG_INFO,                           \
             "[%s:%d] [%u] [%s]: " format,                                                         \
@@ -33,7 +35,7 @@ constexpr u64 PLF_DATA_OP = 0x1ULL << 3;   // bit 3 — DATA_OP 日志
 } while(0)
 
 #define PLF_CONFIG_DEBUG(config, format, ...) do {                                             \
-    if (UNLIKELY(Hccl::EnvConfig::GetInstance().GetPlfDebugConfig().GetConfigValue() & (config))) { \
+    if (UNLIKELY(Hccl::GetPlfDebugConfigValue() & (config))) {                                  \
         const char* configName = #config;                                                         \
         LOG_FUNC(static_cast<u32>(HCCL) | RUN_LOG_MASK, HCCL_LOG_INFO,                           \
             "[%s:%d] [%u] [%s]: " format,                                                         \
