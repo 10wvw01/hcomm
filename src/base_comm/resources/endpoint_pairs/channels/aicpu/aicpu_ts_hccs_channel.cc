@@ -31,8 +31,9 @@ using namespace hccl;
 
 namespace hcomm {
 AicpuTsHccsChannel::AicpuTsHccsChannel(EndpointHandle endpointHandle, const HcommChannelDesc &channelDesc):
-    endpointHandle_(endpointHandle), channelDesc_(channelDesc) 
+    endpointHandle_(endpointHandle)
 {
+    channelDesc_ = channelDesc;
 }
 
 AicpuTsHccsChannel::~AicpuTsHccsChannel()

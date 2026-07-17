@@ -201,8 +201,9 @@ HcclResult CopyChannelEntityToSlab(void *slabPtr, const DeviceChannelEntityLayou
 } // namespace
 
 AicpuTsRoceChannelV2::AicpuTsRoceChannelV2(EndpointHandle endpointHandle, HcommChannelDesc channelDesc, CommEngine engine)
-    : endpointHandle_(endpointHandle), channelDesc_(channelDesc), engine_(engine)
+    : endpointHandle_(endpointHandle), engine_(engine)
 {
+    channelDesc_ = channelDesc;
 }
 
 AicpuTsRoceChannelV2::~AicpuTsRoceChannelV2()

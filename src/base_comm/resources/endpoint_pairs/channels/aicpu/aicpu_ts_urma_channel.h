@@ -68,7 +68,6 @@ private:
     std::atomic<bool> isFirstPrintChannelInfo_{true}; // 是否第一次打印通道建链信息，避免重复打印日志刷屏
     // --------------------- 入参 ---------------------
     EndpointHandle                                              endpointHandle_;
-    HcommChannelDesc                                            channelDesc_;
 
     // TODO: 成员变量全部初始化
     // --------------------- 转换参数 ---------------------

@@ -939,4 +939,19 @@ HcclResult ChannelProcess::ChannelUpdateKernelLaunch(ChannelHandle* deviceChanne
     return HCCL_SUCCESS;
 }
 
+HcclResult ChannelProcess::ExchangePackedData(ChannelHandle handle,
+    const u8 *data, u32 len, bool isSend)
+{
+    return WithChannelByHandleLocked(handle, [data, len, isSend](Channel &channel) -> HcclResult {
+        return channel.ExchangePackedData(data, len, isSend);
+    });
+}
+
+HcclResult ChannelProcess::CheckAsyncStatus(ChannelHandle handle)
+{
+    return WithChannelByHandleLocked(handle, [](Channel &channel) -> HcclResult {
+        return channel.CheckAsyncStatus();
+    });
+}
+
 }

@@ -14,7 +14,10 @@
 namespace hcomm {
 
 AivUbMemChannel::AivUbMemChannel(EndpointHandle endpointHandle, const HcommChannelDesc &channelDesc):
-    endpointHandle_(endpointHandle), channelDesc_(channelDesc) {}
+    endpointHandle_(endpointHandle)
+{
+    channelDesc_ = channelDesc;
+}
 
 HcclResult AivUbMemChannel::ParseInputParam() 
 {
