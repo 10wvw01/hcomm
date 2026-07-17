@@ -237,28 +237,7 @@ inline HcclResult SetCcuResDescNumCcuSched(HcommCcuResDescHandle resDescHandle, 
     return HcclResult::HCCL_SUCCESS;
 }
 
-inline HcclResult ConfigCcuResDescs(CcuInstanceType ccuInsType, HcommCcuResDescHandle resDescs[], uint8_t resDescNum)
-{
-    for (uint8_t dieId = 0; dieId < resDescNum; dieId++) {
-        auto ret = static_cast<HcclResult>(HcommCcuInsResDescCreate(dieId, &resDescs[dieId]));
-        // 创建失败，销毁已创建的resDesc后返回错误；dieId==0时回滚区间为空，天然安全
-        if (ret != HcclResult::HCCL_SUCCESS) {
-            HCCL_ERROR("[%s] failed to create resDesc, dieId[%u], ret[%d].", __func__, dieId, ret);
-            for (uint8_t i = 0; i < dieId; i++) {
-                (void)HcommCcuInsResDescDestroy(resDescs[i]);
-            }
-            return ret;
-        }
-        if (ccuInsType == CcuInstanceType::CCU_MS) {
-            CHK_RET(SetCcuResDescNumCcuMs(resDescs[dieId], CcuVersion::CCU_V1));
-        } else {
-            CHK_RET(SetCcuResDescNumCcuSched(resDescs[dieId], CcuVersion::CCU_V1));
-        }
-    }
-    return HcclResult::HCCL_SUCCESS;
-}
-
-HcclResult MyRank::TryInitCcuInstanceOld()
+HcclResult MyRank::TryInitCcuInstanceLegacy()
 {
     auto ccuInsType = OpExpansionModeToCcuInstanceType(opExpansionMode_);
     if (ccuInsType == CcuInstanceType::CCU_UNUSED) {
@@ -266,19 +245,12 @@ HcclResult MyRank::TryInitCcuInstanceOld()
         return HcclResult::HCCL_SUCCESS;
     }
 
-    // 按insType构造两个die的CcuResDesc
-    HcommCcuResDescHandle resDescs[hcomm::CCU_MAX_IODIE_NUM] = {0, 0};
-    CHK_RET(ConfigCcuResDescs(ccuInsType, resDescs, hcomm::CCU_MAX_IODIE_NUM));
-
-    auto ccuInitRet = HcommCcuInsCreate(resDescs, hcomm::CCU_MAX_IODIE_NUM, &ccuInsHandle_);
+    auto ccuInitRet = HcommCcuInsCreateLegacy(ccuInsType, &ccuInsHandle_);
 
     // ccu驱动拉起失败，直接回退至aicpu ts
     if (ccuInitRet == CcuResult::CCU_E_DRV_BUSY) {
         opExpansionMode_ = AICPU_TS_MODE;
         ccuInsHandle_ = 0;
-        for (uint8_t dieId = 0; dieId < hcomm::CCU_MAX_IODIE_NUM; dieId++) {
-            (void)HcommCcuInsResDescDestroy(resDescs[dieId]);
-        }
         HCCL_RUN_WARNING("[MyRank][%s] failed to init ccu driver, fallback to aicpu, rankId[%u].", __func__, rankId_);
         return HcclResult::HCCL_SUCCESS;
     }
@@ -289,19 +261,13 @@ HcclResult MyRank::TryInitCcuInstanceOld()
         // 复用原有的ccuResContainer，回退到ccu sched时不需要重复拉起ccu驱动
         if (opExpansionMode_ == CCU_MS_MODE) {
             opExpansionMode_ = CCU_SCHED_MODE;
-            for (uint8_t dieId = 0; dieId < hcomm::CCU_MAX_IODIE_NUM; dieId++) {
-                (void)HcommCcuInsResDescDestroy(resDescs[dieId]);
-            }
-            CHK_RET(TryInitCcuInstanceOld()); // 至多递归一次
+            CHK_RET(TryInitCcuInstanceLegacy()); // 至多递归一次
             return HcclResult::HCCL_SUCCESS;
         }
 
         // 其余模式资源不足回退至aicpu ts
         opExpansionMode_ = AICPU_TS_MODE;
         ccuInsHandle_ = 0;
-        for (uint8_t dieId = 0; dieId < hcomm::CCU_MAX_IODIE_NUM; dieId++) {
-            (void)HcommCcuInsResDescDestroy(resDescs[dieId]);
-        }
         HCCL_RUN_WARNING("[MyRank][%s] ccu resouces are unavailable, fallback to aicpu, rankId[%u].", __func__, rankId_);
         return HcclResult::HCCL_SUCCESS;
     }
@@ -310,14 +276,7 @@ HcclResult MyRank::TryInitCcuInstanceOld()
     if (ccuInitRet != CcuResult::CCU_SUCCESS) {
         HCCL_ERROR("[%s] failed, ret[%d] is not expected.", __func__, ccuInitRet);
         ccuInsHandle_ = 0;
-        for (uint8_t dieId = 0; dieId < hcomm::CCU_MAX_IODIE_NUM; dieId++) {
-            (void)HcommCcuInsResDescDestroy(resDescs[dieId]);
-        }
         return static_cast<HcclResult>(ccuInitRet);
-    }
-
-    for (uint8_t dieId = 0; dieId < hcomm::CCU_MAX_IODIE_NUM; dieId++) {
-        (void)HcommCcuInsResDescDestroy(resDescs[dieId]);
     }
 
     // ccu资源申请成功
@@ -327,7 +286,7 @@ HcclResult MyRank::TryInitCcuInstanceOld()
 HcclResult MyRank::TryInitCcuInstance()
 {
     if (hcclIsOldVersion_) {
-        return TryInitCcuInstanceOld();
+        return TryInitCcuInstanceLegacy();
     }
 
     // 以下为ccu新接口流程

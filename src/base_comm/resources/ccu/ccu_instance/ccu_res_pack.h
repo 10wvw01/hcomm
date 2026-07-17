@@ -20,7 +20,8 @@ class CcuResPack{
 public:
     explicit CcuResPack() {};
     ~CcuResPack();
-
+    // 基于实例类型初始化
+    CcuResult InitByInsType(const CcuInstanceType insType);
     // 基于资源描述符数组初始化（资源数量由 resDesc 驱动，与 Init 的 insType 路径区分）
     CcuResult InitByResDescs(const CcuResDesc *descs[], uint32_t descNum);
     CcuResult Reset();

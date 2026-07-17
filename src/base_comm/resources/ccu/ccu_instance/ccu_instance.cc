@@ -43,6 +43,29 @@ CcuInstance::~CcuInstance()
     }
 }
 
+CcuResult CcuInstance::InitByInsType(const CcuInstanceType insType)
+{
+if (insType >= CcuInstanceType::CCU_UNUSED) {
+        HCCL_ERROR("[CcuInstance][%s] failed, CcuInstanceType[%d] is invalid.",
+            __func__, insType);
+        return CcuResult::CCU_E_PARA;
+    }
+
+    devLogicId_ = HcclGetThreadDeviceId();
+
+    if (!ccuDrvHandle_) {
+        CCU_CHK_RET(CcuInitFeature(devLogicId_, ccuDrvHandle_));
+    }
+
+    if (!resPack_) {
+        resPack_.reset(new (std::nothrow) CcuResPack());
+        CCU_CHK_PTR_NULL(resPack_);
+        CCU_CHK_RET(resPack_->InitByInsType(insType));
+    }
+
+    return CcuResult::CCU_SUCCESS;
+}
+
 CcuResult CcuInstance::InitByResDescs(const CcuResDesc *descs[], uint32_t descNum)
 {
     if (descs == nullptr || descNum == 0 || descNum > hcomm::CCU_MAX_IODIE_NUM) {

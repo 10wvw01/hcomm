@@ -240,7 +240,7 @@ static CcuResult BuildResReqByDescs(const CcuResDesc *descs[], uint32_t descNum,
             return CcuResult::CCU_E_PARA;
         }
         if (!dieEnableFlags[dieId]) {
-            continue; // TODO: 考虑下是否需要在这跳过未启用的 dieid？1. 在这给未启用的die不填资源；2. 按外面传进来的resDesc给未启用的die填数量，然后在底下平台层申请时报错
+            continue; // TODOgzq: 考虑下是否需要在这跳过未启用的 dieid？1. 在这给未启用的die不填资源；2. 按外面传进来的resDesc给未启用的die填数量，然后在底下平台层申请时报错
         }
 
         CCU_CHK_RET(FillResReqByResDesc(resReq, dieId, *descs[i]));
@@ -275,7 +275,7 @@ CcuResult CcuAllocResHandleByResDescs(int32_t deviceLogicId,
     CcuResReq resReq{};
     CCU_CHK_RET(BuildResReqByDescs(descs, descNum, dieEnableFlags, deviceLogicId, resReq));
 
-    if (mainBoardType == HcclMainboardId::MAINBOARD_OTHERS) {
+    if (mainBoardType == Hccl::HcclMainboardId::MAINBOARD_OTHERS) {
         CCU_CHK_RET(CcuGetMainboardId(deviceLogicId, mainBoardType));
     }
 
