@@ -260,7 +260,6 @@ void RaHdcAsyncHandleSocketListenStart(struct RaRequestHandle *reqHandle)
         reqHandle->opRet = -EINVAL;
         goto out;
     }
-    return;
 
 out:
     free(reqHandle->privData);
@@ -401,7 +400,7 @@ void RaHdcAsyncHandleSocketBatchClose(struct RaRequestHandle *reqHandle)
 
     // should free fd_handle when op_ret is not EAGAIN, otherwise caller will retry
     if (reqHandle->opRet == -EAGAIN) {
-        return;
+        goto out;
     }
 
     asyncRsp = (struct RaResponseSocketBatchClose *)reqHandle->privData;
@@ -411,5 +410,9 @@ void RaHdcAsyncHandleSocketBatchClose(struct RaRequestHandle *reqHandle)
             asyncRsp->conn[i].fdHandle = NULL;
         }
     }
+
+out:
+    free(reqHandle->privData);
+    reqHandle->privData = NULL;
     return;
 }

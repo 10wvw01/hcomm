@@ -801,12 +801,52 @@ void TcRaAsyncHandlePkt()
 void TcRaHdcAsyncHandleSocketListenStart()
 {
     struct RaRequestHandle reqHandle = {0};
+    union OpSocketListenData recvBuf = {0};
+    struct RaResponseSocketListen *asyncRsp = NULL;
 
     mocker_clean();
-    reqHandle.privData = malloc(sizeof(struct RaResponseSocketListen));
+    reqHandle.recvBuf = &recvBuf;
+    asyncRsp = calloc(1, sizeof(struct RaResponseSocketListen));
+    reqHandle.privData = asyncRsp;
+    mocker(RaGetSocketListenResult, 1, 0);
+    RaHdcAsyncHandleSocketListenStart(&reqHandle);
+    EXPECT_ADDR_EQ(reqHandle.privData, NULL);
+    mocker_clean();
+
+    asyncRsp = calloc(1, sizeof(struct RaResponseSocketListen));
+    reqHandle.privData = asyncRsp;
     mocker(RaGetSocketListenResult, 1, -1);
     RaHdcAsyncHandleSocketListenStart(&reqHandle);
+    EXPECT_ADDR_EQ(reqHandle.privData, NULL);
     mocker_clean();
+}
+
+void TcRaHdcAsyncHandleSocketBatchClose()
+{
+    struct RaRequestHandle reqHandle = {0};
+    struct SocketCloseInfoT conn[1] = {0};
+    struct RaResponseSocketBatchClose *asyncRsp = calloc(1, sizeof(struct RaResponseSocketBatchClose));
+
+    conn[0].fdHandle = malloc(1);
+    asyncRsp->conn = conn;
+    asyncRsp->num = 1;
+    reqHandle.privData = asyncRsp;
+    reqHandle.opRet = 0;
+    RaHdcAsyncHandleSocketBatchClose(&reqHandle);
+    EXPECT_ADDR_EQ(conn[0].fdHandle, NULL);
+    EXPECT_ADDR_EQ(reqHandle.privData, NULL);
+
+    asyncRsp = calloc(1, sizeof(struct RaResponseSocketBatchClose));
+    conn[0].fdHandle = malloc(1);
+    asyncRsp->conn = conn;
+    asyncRsp->num = 1;
+    reqHandle.privData = asyncRsp;
+    reqHandle.opRet = -EAGAIN;
+    RaHdcAsyncHandleSocketBatchClose(&reqHandle);
+    EXPECT_ADDR_EQ(reqHandle.privData, NULL);
+    EXPECT_ADDR_NE(conn[0].fdHandle, NULL);
+    free(conn[0].fdHandle);
+    conn[0].fdHandle = NULL;
 }
 
 void TcRaHdcAsyncHandleQpImport()

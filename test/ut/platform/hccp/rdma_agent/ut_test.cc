@@ -296,6 +296,7 @@ TEST_M(RdmaAgent, TcHdcAsyncRecvPkt);
 TEST_M(RdmaAgent, TcRaHdcPoolCreate);
 TEST_M(RdmaAgent, TcRaAsyncHandlePkt);
 TEST_M(RdmaAgent, TcRaHdcAsyncHandleSocketListenStart);
+TEST_M(RdmaAgent, TcRaHdcAsyncHandleSocketBatchClose);
 TEST_M(RdmaAgent, TcRaHdcAsyncHandleQpImport);
 TEST_M(RdmaAgent, TcRaPeerCtxInit);
 TEST_M(RdmaAgent, TcRaPeerCtxDeinit);

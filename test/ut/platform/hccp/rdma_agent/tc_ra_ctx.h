@@ -56,6 +56,7 @@ void TcHdcAsyncRecvPkt();
 void TcRaHdcPoolCreate();
 void TcRaAsyncHandlePkt();
 void TcRaHdcAsyncHandleSocketListenStart();
+void TcRaHdcAsyncHandleSocketBatchClose();
 void TcRaHdcAsyncHandleQpImport();
 void TcRaPeerCtxInit();
 void TcRaPeerCtxDeinit();
