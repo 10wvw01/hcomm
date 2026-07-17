@@ -22,10 +22,13 @@ public:
     explicit CcuRepOr(const Variable &varC, const Variable &varA, const Variable &varB, CcuInsGeneraterBase* insGenPtr);
     explicit CcuRepOr(const Variable &varC, const Variable &varB, CcuInsGeneraterBase* insGenPtr);
     bool Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, const TransDep &dep) override;
-    Variable GetVarA()
+    OrSubType GetSubType()
     {
-        return varA;
+        return subType;
     }
+
+    std::string Describe() override;
+
     Variable GetVarB()
     {
         return varB;
@@ -36,12 +39,10 @@ public:
         return varC;
     }
 
-    OrSubType GetSubType()
+    Variable GetVarA()
     {
-        return subType;
+        return varA;
     }
-
-    std::string Describe() override;
 
 private:
     OrSubType subType{OrSubType::INVALID};

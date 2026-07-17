@@ -24,21 +24,6 @@ public:
     explicit CcuRepShL(const Address &addrD, const Variable &varN, const Variable &varM, CcuInsGeneraterBase* insGenPtr);
     explicit CcuRepShL(const Address &addrD, const Variable &varM, CcuInsGeneraterBase* insGenPtr);
     bool        Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, const TransDep &dep) override;
-    ShiftSubType GetShiftSubType()
-    {
-        return subType;
-    }
-
-    ShiftType GetShiftType()
-    {
-        return shiftType;
-    }
-
-    Variable GetVarN()
-    {
-        return varN;
-    }
-
     Variable GetVarM()
     {
         return varM;
@@ -49,23 +34,35 @@ public:
         return varD;
     }
 
+    Variable GetVarN()
+    {
+        return varN;
+    }
+
     Address GetAddressD()
     {
         return addrD;
+    }
+
+    ShiftSubType GetShiftSubType()
+    {
+        return subType;
+    }
+
+    ShiftType GetShiftType()
+    {
+        return shiftType;
     }
 
     std::string Describe() override;
 
 private:
     ShiftSubType subType{ShiftSubType::INVALID};
-
     ShiftType shiftType{ShiftType::INVALID};
-
     Variable varN;
     Variable varM;
     Variable varD;
     Address addrD;
-    
     CcuInsGeneraterBase* insGenPtr{nullptr};
 };
 

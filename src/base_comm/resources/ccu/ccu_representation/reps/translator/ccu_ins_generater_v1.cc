@@ -120,9 +120,9 @@ HcclResult CcuInsGeneraterV1::CcuRepRemMemTranslate(CcuKernel* ccuKernel, CcuIns
     CHK_PRT_RET(static_cast<HcclResult>(HcommChannelGet(repRemMem->GetChannel(), &channelPtr)) != HcclResult::HCCL_SUCCESS,
         HCCL_ERROR("failed to get ccu channel, type[%d]", repRemMem->Type()), HCCL_E_INTERNAL);
 
-    uint64_t addr{0};
-    uint32_t size{0}, tokenId{0}, tokenValue{0};
     auto *channelImpl = dynamic_cast<CcuUrmaChannel *>(static_cast<Channel *>(channelPtr));
+    uint32_t size{0}, tokenId{0}, tokenValue{0};
+    uint64_t addr{0};
     CHK_PTR_NULL(channelImpl);
     CHK_PRT_RET(channelImpl->GetRmtBuffer(addr, size, tokenId, tokenValue) != HcclResult::HCCL_SUCCESS,
         HCCL_ERROR("[CcuRepRemMem][%s] failed to get remote buffer, channelHandle[0x%llx].",
@@ -178,20 +178,20 @@ HcclResult CcuInsGeneraterV1::CcuRepBufReduceTranslate(CcuKernel* ccuKernel, Ccu
 {
     UNUSED(ccuKernel);
     CHK_PTR_NULL(ccuRepBufReduce);
-    if (ccuRepBufReduce->GetCount() > CCU_REDUCE_MAX_MS || ccuRepBufReduce->GetMem().size() > CCU_REDUCE_MAX_MS) {
-        HCCL_ERROR("count and mem size must less than %u", CCU_REDUCE_MAX_MS);
-        return HCCL_E_PARA;
-    }
     if (ccuRepBufReduce->GetCount() < CCU_REDUCE_MIN_MS) {
         HCCL_ERROR("count must be at least %u", CCU_REDUCE_MIN_MS);
+        return HCCL_E_PARA;
+    }
+    if (ccuRepBufReduce->GetCount() > CCU_REDUCE_MAX_MS || ccuRepBufReduce->GetMem().size() > CCU_REDUCE_MAX_MS) {
+        HCCL_ERROR("count and mem size must less than %u", CCU_REDUCE_MAX_MS);
         return HCCL_E_PARA;
     }
 
     // 这里需要注意，在数据格式膨胀的情况下，需要传入用来存放输出的MSId
     // 特别是2P场景，输入MS的数目为2，但是在8bit进，32bit出的场景，输出MS的数目为4
     // 传入的MS中已经包含了需要使用的输入输出的最大量，因此，这里应该直接去MS的size
-    uint16_t msId[CCU_REDUCE_MAX_MS] = {0};
     auto mem = ccuRepBufReduce->GetMem();
+    uint16_t msId[CCU_REDUCE_MAX_MS] = {0};
     for (uint16_t i = 0; i < mem.size(); i++) {
         msId[i] = mem[i].Id();
     }
@@ -561,19 +561,19 @@ HcclResult CcuInsGeneraterV1::CcuRepFuncCallTranslate(CcuKernel* ccuKernel, CcuI
     CcuRepFuncCall* funcCallPtr, const TransDep &dep)
 {
     UNUSED(ccuKernel);
-    (void)curInstr;
     (void)curInstrId;
+    (void)curInstr;
 
     FuncCallContext ctx;
     CHK_RET(PrepareFuncCallContext(funcCallPtr, ctx));
 
-    std::vector<CcuRepArg>& inArgs = funcCallPtr->GetInArgs();
     std::vector<CcuRepArg>& outArgs = funcCallPtr->GetOutArgs();
+    std::vector<CcuRepArg>& inArgs = funcCallPtr->GetInArgs();
     uint32_t inArgCount = ctx.inArgCount;
-    CcuRepReferenceManager* funcManager = ctx.funcManager;
-    std::shared_ptr<CcuRepFuncBlock>& funcBlock = ctx.funcBlock;
     CcuInstr* instr = ctx.instr;
+    CcuRepReferenceManager* funcManager = ctx.funcManager;
     std::vector<Variable>& formalIns = ctx.formalIns;
+    std::shared_ptr<CcuRepFuncBlock>& funcBlock = ctx.funcBlock;
     LoadFuncCallInArgs(instr, inArgs, formalIns, dep.reserveXnId);
  
     uint32_t locId = 0;
@@ -754,13 +754,13 @@ HcclResult CcuInsGeneraterV1::CcuRepLoopCallTranslate(CcuKernel* ccuKernel, CcuI
     UNUSED(ccuKernel);
     UNUSED(curInstrId);
     CHK_PTR_NULL(loopCallPtr);
-    std::vector<CcuRepArg> &inArgs = loopCallPtr->GetInArgs();
     auto loopBlock = loopCallPtr->GetLoopBlock();
     CHK_PTR_NULL(loopBlock);
+    std::vector<CcuRepArg> &inArgs = loopCallPtr->GetInArgs();
  
     for (uint32_t i = 0; i < inArgs.size(); i++) {
-        const CcuRepArg& inArg = inArgs[i];
         const CcuRepArg& blkArg = loopBlock->GetArg(i);
+        const CcuRepArg& inArg = inArgs[i];
         if (inArg.type != blkArg.type) {
             HCCL_ERROR("Mismatched Arg Type");
             return HCCL_E_PARA;

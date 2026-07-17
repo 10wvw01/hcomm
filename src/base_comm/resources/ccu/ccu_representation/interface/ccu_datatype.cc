@@ -422,12 +422,12 @@ void Address::operator-=(const uint16_t immediate)
 void Address::operator=(CcuShiftOperator<Variable, Variable> op)
 {
     switch (op.type) {
-        case CcuShiftType::RIGHT: {
-            AppendToContext(context, std::make_shared<CcuRepShR>(*this, op.lhs, op.rhs, context->GetInsGenerator()));
-            break;
-        }
         case CcuShiftType::LEFT: {
             AppendToContext(context, std::make_shared<CcuRepShL>(*this, op.lhs, op.rhs, context->GetInsGenerator()));
+            break;
+        }
+        case CcuShiftType::RIGHT: {
+            AppendToContext(context, std::make_shared<CcuRepShR>(*this, op.lhs, op.rhs, context->GetInsGenerator()));
             break;
         }
         default: {
