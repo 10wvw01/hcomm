@@ -9,10 +9,20 @@
 #include "hcomm_res_defs.h"
 #include "common.h"
 #include "coll_comm_config_consistency.h"
-#include "socket/socket.h"
 #include "channel_process.h"
 
 namespace hccl {
+
+enum class ExchangeStatus : uint8_t {
+    START_EXCHANGE,
+    SENDING,
+    RECEIVING_HCOMM_SIZE,
+    RECEIVING_HCOMM_DATA,
+    RECEIVING_HCCL_SIZE,
+    RECEIVING_HCCL_DATA,
+    END_EXCHANGE
+};
+
 class ExchangeInfoMgr {
 public:
     ExchangeInfoMgr();
@@ -21,26 +31,32 @@ public:
     HcclResult BatchExchangeAndCheckConsistency(
         uint32_t channelNum,
         ChannelHandle *channels,
-        const std::vector<u32> &rankIds,
+        uint32_t *rankIds,
         CollCommConfigConsistency &collCommConfigConsistency);
 
 private:
     HcclResult PackExchangeInfo(std::vector<u8> &packedBuf,
         CollCommConfigConsistency &collCommConfigConsistency);
 
-    HcclResult BatchExchangeFixedData(
-        const std::vector<ChannelHandle> &handles,
-        bool isSend,
-        const std::vector<u8> &dataList,
-        std::vector<std::vector<u8>> &recvDataList,
-        const std::vector<u32> &rankIds);
+    HcclResult BatchExchangePackedDatas(
+        const std::vector<u8> &packedSendBuf,
+        uint32_t &endCount,
+        std::vector<ExchangeStatus> &statusList,
+        std::vector<uint32_t> &remoteHcommSize,
+        std::vector<uint32_t> &remoteHcclSize,
+        std::vector<std::vector<u8>> &remoteHcommData,
+        std::vector<std::vector<u8>> &remoteHcclData);
 
-    HcclResult ParseAndCompare(
-        const std::vector<std::vector<u8>> &remoteBufs,
-        const std::vector<u32> &rankIds,
+    HcclResult ProcessRemoteExchangeInfos(
+        const std::vector<std::vector<u8>> &remoteHcommData,
+        const std::vector<std::vector<u8>> &remoteHcclData,
         CollCommConfigConsistency &collCommConfigConsistency);
 
-    u32 exchangeDataLen_{0};
+    uint32_t channelNum_{0};
+    ChannelHandle *channels_{nullptr};
+    uint32_t *rankIds_{nullptr};
+    uint32_t localHcommSize_{sizeof(CheckFrameV2)};
+    uint32_t localHcclSize_{0};
 };
 } // namespace hccl
 #endif // EXCHANGE_INFO_MGR_H

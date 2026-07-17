@@ -161,17 +161,17 @@ void Channel::ReleasePtrArrayDevMems()
     ptrArrayDevMems_.clear();
 }
 
-HcclResult Channel::ExchangeFixedData(const u8 *data, u32 len, bool isSend)
+HcclResult Channel::ExchangePackedData(const u8 *data, u32 len, bool isSend)
 {
     Hccl::Socket *socket = reinterpret_cast<Hccl::Socket *>(channelDesc_.socket);
     CHK_PRT_RET(socket == nullptr,
-        HCCL_ERROR("[ExchangeFixedData] socket is null."), HCCL_E_INTERNAL);
+        HCCL_ERROR("[ExchangePackedData] socket is null."), HCCL_E_INTERNAL);
     if (isSend) {
         socket->SendAsync(data, len);
     } else {
         socket->RecvAsync(const_cast<u8 *>(data), len);
     }
-    HCCL_DEBUG("[ExchangeFixedData] %s kicked, len[%u].", isSend ? "Send" : "Recv", len);
+    HCCL_DEBUG("[ExchangePackedData] %s kicked, len[%u].", isSend ? "Send" : "Recv", len);
     return HCCL_SUCCESS;
 }
 
