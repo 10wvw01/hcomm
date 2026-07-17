@@ -280,12 +280,13 @@ void CcuRepTranslator::FinishMainBlock(CcuInstr *&instr, uint16_t &instrId)
 
 void CcuRepTranslator::DumpInstruction(const CcuInstrInfo &instrInfo) const
 {
-    PLF_CONFIG_INFO(PLF_TASK, "CcuInstrInfo: startInstrId = %u, instrCount = %u, "
-                    "missionStartInstrId = %u, missionInstrCount = %u", instrInfo.startInstrId,
-                    instrInfo.instrCount, instrInfo.missionStartInstrId, instrInfo.missionInstrCount);
+    HCCL_INFO("CcuInstrInfo: startInstrId = %u, instrCount = %u, "
+              "missionStartInstrId = %u, missionInstrCount = %u",
+              instrInfo.startInstrId, instrInfo.instrCount,
+              instrInfo.missionStartInstrId, instrInfo.missionInstrCount);
     for (uint16_t index = 0; index < instrInfo.instrVec.size(); index++) {
-        PLF_CONFIG_INFO(PLF_TASK, "%d: %s", instrInfo.startInstrId + index,
-                        ParseInstr(instrInfo.instrVec.data() + index).c_str());
+        HCCL_INFO("%d: %s", instrInfo.startInstrId + index,
+            ParseInstr(instrInfo.instrVec.data() + index).c_str());
     }
 }
 
