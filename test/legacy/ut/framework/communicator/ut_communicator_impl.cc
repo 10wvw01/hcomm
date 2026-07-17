@@ -3657,6 +3657,34 @@ TEST_F(CommunicatorImplTest, Ut_GetKFCWorkSpaceVA_When_UnsupportedConnectType_Ex
     EXPECT_EQ(ret, HCCL_E_NOT_SUPPORT);
 }
 
+// 直接调用 AllocAndRegKFCWorkSpace（PCIE 路径），输出 communicator_impl.cc:3530 行 HCCL_INFO 的结果
+TEST_F(CommunicatorImplTest, Ut_AllocAndRegKFCWorkSpace_When_PciePath_Expect_Success_And_OutputInfo)
+{
+    GlobalMockObject::verify();
+    uint64_t size = 1024;
+    std::string tag = "DPUTAG";
+
+    int64_t connType = 0; // HOST_DEVICE_CONNECT_TYPE_PCIE
+    void* stubRegAddr = reinterpret_cast<void *>(0xBEEF0000);
+    MOCKER(HrtHalGetDeviceInfo).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBound(connType))
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER(HrtMalloc).stubs().with(mockcpp::any(), mockcpp::any())
+        .will(returnValue(reinterpret_cast<void *>(0x2000)));
+    MOCKER(halHostRegister).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(),
+        outBoundP(&stubRegAddr)).will(returnValue(DRV_ERROR_NONE));
+    MOCKER(HrtFree).stubs();
+
+    auto ret = fakeComm.AllocAndRegKFCWorkSpace(size, tag);
+
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    // 输出 communicator_impl.cc:3530 行 HCCL_INFO 的结果值 va_ 与 accessVA_
+    void *va = fakeComm.tagDpuShmemArgsMap_[tag].va_;
+    void *accessVA = fakeComm.tagDpuShmemArgsMap_[tag].accessVA_;
+    HCCL_INFO("CommunicatorImpl::AllocAndRegKFCWorkSpace va_[%p], accessVA_[%p]", va, accessVA);
+    EXPECT_EQ(va, reinterpret_cast<void *>(0x2000));
+    EXPECT_EQ(accessVA, stubRegAddr);
+}
+
 class TryFastCcuLaunchTest : public CommunicatorImplTest {
 protected:
     void SetUp() override {
