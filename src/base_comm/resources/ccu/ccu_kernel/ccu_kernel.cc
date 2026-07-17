@@ -939,7 +939,6 @@ CcuResult CcuKernel::WriteMemToMemReduce(ChannelHandle channel, CcuRemoteAddrHan
 
 void CcuKernel::FlushClosablePendingIfs()
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "FlushClosablePendingIfs");
     if (isFlushing_) {
         return;
     }

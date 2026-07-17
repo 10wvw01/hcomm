@@ -20,10 +20,13 @@ constexpr u64 PLF_RES     = 0x1ULL << 2;   // bit 2 — 预留
 constexpr u64 PLF_DATA_OP = 0x1ULL << 3;   // bit 3 — DATA_OP 日志
 }
 
+// config要求传入宏名字作为日志打印关键字，不可以传入其他变量或常量
 #define PLF_CONFIG_INFO(config, format, ...) do {                                              \
     if (UNLIKELY(Hccl::EnvConfig::GetInstance().GetPlfDebugConfig().GetConfigValue() & (config))) { \
-        HCCL_RUN_INFO("[%s:%d] [%u] [%s]: " format,                                            \
-            __FILE__, __LINE__, syscall(SYS_gettid), #config, ##__VA_ARGS__);                   \
+        const char* configName = #config;                                                         \
+        LOG_FUNC(static_cast<u32>(HCCL) | RUN_LOG_MASK, HCCL_LOG_INFO,                           \
+            "[%s:%d] [%u] [%s]: " format,                                                         \
+            __FILE__, __LINE__, syscall(SYS_gettid), configName, ##__VA_ARGS__);                  \
     } else if (UNLIKELY(HcclCheckLogLevel(HCCL_LOG_INFO))) {                                    \
         HCCL_LOG_PRINT(HCCL, HCCL_LOG_INFO, format, ##__VA_ARGS__);                             \
     }                                                                                           \
@@ -31,8 +34,10 @@ constexpr u64 PLF_DATA_OP = 0x1ULL << 3;   // bit 3 — DATA_OP 日志
 
 #define PLF_CONFIG_DEBUG(config, format, ...) do {                                             \
     if (UNLIKELY(Hccl::EnvConfig::GetInstance().GetPlfDebugConfig().GetConfigValue() & (config))) { \
-        HCCL_RUN_INFO("[%s:%d] [%u] [%s]: " format,                                            \
-            __FILE__, __LINE__, syscall(SYS_gettid), #config, ##__VA_ARGS__);                   \
+        const char* configName = #config;                                                         \
+        LOG_FUNC(static_cast<u32>(HCCL) | RUN_LOG_MASK, HCCL_LOG_INFO,                           \
+            "[%s:%d] [%u] [%s]: " format,                                                         \
+            __FILE__, __LINE__, syscall(SYS_gettid), configName, ##__VA_ARGS__);                  \
     } else if (UNLIKELY(HcclCheckLogLevel(HCCL_LOG_DEBUG))) {                                   \
         HCCL_LOG_PRINT(HCCL, HCCL_LOG_DEBUG, format, ##__VA_ARGS__);                            \
     }                                                                                           \
