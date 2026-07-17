@@ -16,7 +16,6 @@
 #include "ccu_device_pub.h"
 #include "ccu_pfe_mgr.h"
 #include "ccu_wqebb_mgr.h"
-#include "ccu_res_specs.h"
 
 namespace hcomm {
 
@@ -124,7 +123,6 @@ protected:
     HcclResult ReleaseWqeBBResource(const std::vector<JettyInfo> &jettyInfos);
     HcclResult CheckIfJettyCfgsValid(const std::vector<JettyInfo> &jettyInfos,
     const std::vector<JettyCfg>& jettyCfgs) const;
-    CcuVersion ccuVersion_{CcuVersion::CCU_INVALID};
 };
 
 }; // namespace hcomm

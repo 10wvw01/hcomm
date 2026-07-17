@@ -53,10 +53,6 @@ public:
     HcclResult Alloc(const ResType resType, const uint32_t num, const bool consecutive,
         std::vector<ResInfo>& resInfos);
     HcclResult Release(const ResType resType, const uint32_t startId, const uint32_t num);
-    
-    // 0.5rtt专用
-    HcclResult AllocCountXn(const uint32_t num, ResInfo &resInfo);
-    HcclResult ReleaseCountXn(const uint32_t startId, const uint32_t num);
 
     // 0.5rtt专用
     HcclResult AllocCountXn(const uint32_t num, ResInfo &resInfo);

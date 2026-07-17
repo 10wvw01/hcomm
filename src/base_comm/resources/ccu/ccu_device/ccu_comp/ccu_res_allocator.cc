@@ -56,14 +56,13 @@ HcclResult CcuResIdAllocator::Alloc(const uint32_t num, const bool consecutive,
     }
     resInfos_.pop_back(); // 删除临时添加的尾资源
     // 只有连续要求的资源才可能剩余，此时分配失败，新块为空
-    CHK_PRT_RET(leftNum != 0,
-        {
-            HCCL_WARNING("[CcuResIdAllocator][%s] failed, no enough consecutive free "
+    if (leftNum != 0) {
+        HCCL_WARNING("[CcuResIdAllocator][%s] failed, no enough consecutive free "
             "resource ids for requested num[%u].", __func__, num);
-            HCCL_RUN_INFO("Insufficient CCU Resource: consecutived %s, requestNum[%u], freeNum[%u].",
-                dfxInfo.c_str(), num, freeSize);
-        },
-        HcclResult::HCCL_E_UNAVAIL);
+        HCCL_RUN_INFO("Insufficient CCU Resource: consecutived %s, requestNum[%u], freeNum[%u].",
+            dfxInfo.c_str(), num, freeSize);
+        return HcclResult::HCCL_E_UNAVAIL;
+    }
 
     allocatedSize_ += num;
     AllocResInfo(newResInfos); // 将分配的所有资源记录

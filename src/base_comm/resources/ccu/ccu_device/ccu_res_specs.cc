@@ -96,7 +96,7 @@ static CcuBaseInfoData ParseOutBuffToBaseInfoData(const CustomChannelInfoOut &ou
     return baseInfoData;
 }
 
-static CcuResSpecInfo ParseOutBuffToResSpecInfo(const CcuVersion ccuVersion, const ServeMode serveMode, const CustomChannelInfoOut &outBuff)
+static CcuResSpecInfo ParseOutBuffToResSpecInfo(const CcuVersion ccuVersion, const CustomChannelInfoOut &outBuff)
 {
     if (ccuVersion == CcuVersion::CCU_INVALID || ccuVersion == CcuVersion::INVALID) {
         HCCL_WARNING("[CcuResSpecifications][%s] failed to parse out buff, ccu driver "
