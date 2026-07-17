@@ -273,7 +273,7 @@ HcclResult AicpuTsRoceChannelV2::BuildConnection()
 {
     std::unique_ptr<DevRdmaConnectionV2> conn;
     EXCEPTION_CATCH(
-        conn = std::make_unique<DevRdmaConnectionV2>(socket_, rdmaHandle_),
+        conn = std::make_unique<DevRdmaConnectionV2>(socket_, rdmaHandle_, channelDesc_.roceAttr.cqAttrFlags),
         return HCCL_E_INTERNAL);
     CHK_PTR_NULL(conn);
     CHK_RET(conn->Init());
