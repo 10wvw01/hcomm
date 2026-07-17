@@ -287,7 +287,123 @@ CcuResult CcuAllocResHandleByResDescs(int32_t deviceLogicId,
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult CcuCheckResource(const int32_t deviceLogicId, const CcuResHandle resHandle, CcuResRepository &resRepo)
+constexpr u32 CCU_MS_DEFAULT_BLOCK_LOOP_ENGINE_REQ = 8 * 8 * 2;
+constexpr u32 CCU_MS_DEFAULT_BLOCK_MS_REQ = 64 * 8 * 2;
+constexpr u32 CCU_MS_DEFAULT_CKE_REQ = 32;
+constexpr u32 CCU_MS_DEFAULT_BLOCK_CKE_REQ = 8 * 8 * 2;
+constexpr u32 CCU_MS_DEFAULT_CONTINUOUS_XN_REQ = 400;
+constexpr u32 CCU_MS_DEFAULT_GSA_REQ = 400;
+constexpr u32 CCU_MS_DEFAULT_MISSIONREQ_REQ = 2;
+inline void ConfigCcuResReqCcuMs(CcuResReq &resReq, uint8_t dieId, CcuVersion version)
+{
+    resReq.loopEngineReq[dieId] = 0;
+    resReq.blockLoopEngineReq[dieId] = CCU_MS_DEFAULT_BLOCK_LOOP_ENGINE_REQ;
+    resReq.msReq[dieId] = 0;
+    resReq.blockMsReq[dieId] = CCU_MS_DEFAULT_BLOCK_MS_REQ;
+    resReq.ckeReq[dieId] = CCU_MS_DEFAULT_CKE_REQ;
+    resReq.blockCkeReq[dieId] = CCU_MS_DEFAULT_BLOCK_CKE_REQ;
+    resReq.xnReq[dieId] = 0;
+    if (version == CcuVersion::CCU_V2) {
+        resReq.continuousXnReq[dieId] = CCU_MS_DEFAULT_CONTINUOUS_XN_REQ * 2;  // V2场景下申请2倍的Xn数量
+        resReq.gsaReq[dieId] = 0;
+    } else {
+        resReq.continuousXnReq[dieId] = CCU_MS_DEFAULT_CONTINUOUS_XN_REQ;
+        resReq.gsaReq[dieId] = CCU_MS_DEFAULT_GSA_REQ;
+    }
+    resReq.missionReq.reqType = MissionReqType::FUSION_MULTIPLE_DIE;
+    resReq.missionReq.req[dieId] = CCU_MS_DEFAULT_MISSIONREQ_REQ;
+}
+
+constexpr u32 CCU_SCHED_DEFAULT_BLOCK_LOOP_ENGINE_REQ = 16;
+constexpr u32 CCU_SCHED_DEFAULT_BLOCK_MS_REQ = 128;
+constexpr u32 CCU_SCHED_DEFAULT_CKE_REQ = 32;
+constexpr u32 CCU_SCHED_DEFAULT_BLOCK_CKE_REQ = 16;
+constexpr u32 CCU_SCHED_DEFAULT_CONTINUOUS_XN_REQ = 400;
+constexpr u32 CCU_SCHED_DEFAULT_GSA_REQ = 400;
+constexpr u32 CCU_SCHED_DEFAULT_MISSIONREQ_REQ = 2;
+inline void ConfigCcuResReqCcuSched(CcuResReq &resReq, uint8_t dieId, CcuVersion version)
+{
+    resReq.loopEngineReq[dieId] = 0;
+    resReq.blockLoopEngineReq[dieId] = CCU_SCHED_DEFAULT_BLOCK_LOOP_ENGINE_REQ;
+    resReq.msReq[dieId] = 0;
+    resReq.blockMsReq[dieId] = CCU_SCHED_DEFAULT_BLOCK_MS_REQ;
+    resReq.ckeReq[dieId] = CCU_SCHED_DEFAULT_CKE_REQ;
+    resReq.blockCkeReq[dieId] = CCU_SCHED_DEFAULT_BLOCK_CKE_REQ;
+    resReq.xnReq[dieId] = 0;
+    if (version == CcuVersion::CCU_V2) {
+        resReq.continuousXnReq[dieId] = CCU_SCHED_DEFAULT_CONTINUOUS_XN_REQ * 2;  // V2场景下申请2倍的Xn数量
+        resReq.gsaReq[dieId] = 0;
+    } else {
+        resReq.continuousXnReq[dieId] = CCU_SCHED_DEFAULT_CONTINUOUS_XN_REQ;
+        resReq.gsaReq[dieId] = CCU_SCHED_DEFAULT_GSA_REQ;
+    }
+
+    resReq.missionReq.reqType = MissionReqType::FUSION_MULTIPLE_DIE;
+    resReq.missionReq.req[dieId] = CCU_SCHED_DEFAULT_MISSIONREQ_REQ;
+}
+
+// CCU设备管理对集合通信提供的接口
+CcuResult CcuAllocResHandleByInsType(int32_t deviceLogicId,
+    CcuInstanceType ccuInsType, CcuResHandle &resHandle)
+{
+    if (ccuInsType >= CcuInstanceType::CCU_UNUSED) {
+        HCCL_ERROR("[%s] failed, error ccu instance type[%d], devLogicId[%d].",
+            __func__, ccuInsType, deviceLogicId);
+        return CcuResult::CCU_E_PARA;
+    }
+
+    std::array<bool, CCU_MAX_IODIE_NUM> dieEnableFlags = {false, false};
+    for (uint8_t dieId = 0; dieId < CCU_MAX_IODIE_NUM; dieId++) {
+        CCU_CHK_RET(CcuGetDieEnableInfo(deviceLogicId, dieId, dieEnableFlags[dieId]));
+    }
+
+    if (!dieEnableFlags[0] && !dieEnableFlags[1]) {
+        HCCL_ERROR("[%s] failed, all ccu dies are disable, devLogicId[%d].",
+            __func__, deviceLogicId);
+        return CcuResult::CCU_E_INTERNAL;
+    }
+
+    CcuVersion ccuVersion = CcuVersion::INVALID;
+    CCU_CHK_RET(CcuDevMgrImp::GetCcuVersion(deviceLogicId, ccuVersion));
+    if (ccuVersion == CcuVersion::INVALID) {
+        HCCL_RUN_WARNING("[%s] failed, deviceLogicId[%d] ccu version is invalid, "
+            "should fallback to aicpu.", __func__, deviceLogicId);
+        return CcuResult::CCU_E_UNAVAIL;
+    }
+
+    CcuResReq resReq{};
+    for (uint8_t dieId = 0; dieId < CCU_MAX_IODIE_NUM; dieId++) {
+        if (!dieEnableFlags[dieId]) {
+            continue;
+        }
+
+        if (ccuInsType == CcuInstanceType::CCU_MS) {
+            ConfigCcuResReqCcuMs(resReq, dieId, ccuVersion);
+        } else {
+            ConfigCcuResReqCcuSched(resReq, dieId, ccuVersion);
+        }
+    }
+
+    if (mainBoardType == Hccl::HcclMainboardId::MAINBOARD_OTHERS) {
+        CCU_CHK_RET(CcuGetMainboardId(deviceLogicId, mainBoardType));
+    }
+
+    if (mainBoardType == Hccl::HcclMainboardId::MAINBOARD_PCIE_STD &&
+        ccuInsType == CcuInstanceType::CCU_MS) { // 标卡环境下配置CCU_MS拦截报错
+        HCCL_ERROR("[%s] ccuInstanceType[%d] not support in %s", __func__,
+            ccuInsType, mainBoardType.Describe().c_str());
+        return CcuResult::CCU_E_NOT_SUPPORT;
+    }
+
+    CCU_CHK_RET(CcuDevMgrImp::AllocResHandle(deviceLogicId, resReq, resHandle));
+
+    HCCL_INFO("[%s] succeed, get res handle[%llx], devLogicId[%d]",
+        __func__, resHandle, deviceLogicId);
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuCheckResource(const int32_t deviceLogicId, const CcuResHandle resHandle,
+        CcuResRepository &resRepo)
 {
     CCU_CHK_RET(CcuDevMgrImp::GetResource(deviceLogicId, resHandle, resRepo));
     return CcuResult::CCU_SUCCESS;
