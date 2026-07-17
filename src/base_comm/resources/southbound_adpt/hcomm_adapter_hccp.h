@@ -31,7 +31,6 @@ MAKE_ENUM(HrtNetworkMode, PEER, HDC);
 
 using Eid = HccpEid; // 使用hccp定义的union表示eid
 // 当前支持编译定义，后续考虑直接使用hccp数据结构
-
 struct DevEidInfo {
     std::string name{};
     CommAddr commAddr{};
@@ -108,7 +107,7 @@ using HrtRaUbCreateJettyParam = struct HrtRaUbJettyCreateParamDef {
 
     HrtRaUbJettyCreateParamDef(JfcHandle sjfcHandle, JfcHandle rjfcHandle,
         u32 tokenValue, TokenIdHandle tokenIdHandle, HrtJettyMode jettyMode,
-        u32 jettyId, u64 sqBufVa, u32 sqBufSize, u32 sqeBufIndex, u32 sqDepth, u8 errTimeout=16)
+        u32 jettyId, u64 sqBufVa, u32 sqBufSize, u32 sqeBufIndex, u32 sqDepth, u8 errTimeout = 16)
         : sjfcHandle(sjfcHandle), rjfcHandle(rjfcHandle), tokenValue(tokenValue),
           tokenIdHandle(tokenIdHandle), jettyMode(jettyMode), jettyId(jettyId),
           sqBufVa(sqBufVa), sqBufSize(sqBufSize), sqeBufIndex(sqeBufIndex),
@@ -189,6 +188,5 @@ inline bool HccpCheckUboeSupported(const u32 devFeature)
     // 设备特性位掩码, 右移取UBOE标志位, 值为1表示支持
     return (devFeature >> UBOE_DEV_FLAG_RIGHT_SHIFT) & 1;
 }
-
 } // namespace hcomm
 #endif // HCOMM_ADAPTER_HCCP_H
