@@ -29,6 +29,8 @@ using ProfCallback = std::function<HcclResult(const TaskParam&, uint64_t)>;
 extern "C" {
 #endif  // __cplusplus
 
+
+
 HcclResult HcclCommDestroyV2(HcclComm comm);
 
 HcclResult __attribute__((weak)) HcclCommInitClusterInfoV2(const char *clusterInfo, uint32_t rank, HcclComm *comm);
