@@ -181,14 +181,21 @@ constexpr uint32_t CCU_MS_DEFAULT_XN_REQ = 400;
 constexpr uint32_t CCU_MS_DEFAULT_GSA_REQ = 400;
 constexpr uint32_t CCU_MS_DEFAULT_CKE_REQ = 32 + 8 * 8 * 2;
 constexpr uint32_t CCU_MS_DEFAULT_MISSION_REQ = 2;
-inline void SetCcuResDescNumCcuMs(HcommCcuResDescHandle resDescHandle)
+inline HcclResult SetCcuResDescNumCcuMs(HcommCcuResDescHandle resDescHandle)
 {
-    HcommCcuInsResDescSetNum(resDescHandle, HCOMM_CCU_RES_TYPE_LOOP, CCU_MS_DEFAULT_LOOP_REQ);
-    HcommCcuInsResDescSetNum(resDescHandle, HCOMM_CCU_RES_TYPE_CCU_BUF, CCU_MS_DEFAULT_MS_REQ); // MS
-    HcommCcuInsResDescSetNum(resDescHandle, HCOMM_CCU_RES_TYPE_VARIABLE, CCU_MS_DEFAULT_XN_REQ); // Xn
-    HcommCcuInsResDescSetNum(resDescHandle, HCOMM_CCU_RES_TYPE_ADDRESS, CCU_MS_DEFAULT_GSA_REQ); // GSA
-    HcommCcuInsResDescSetNum(resDescHandle, HCOMM_CCU_RES_TYPE_EVENT, CCU_MS_DEFAULT_CKE_REQ); // CKE
-    HcommCcuInsResDescSetNum(resDescHandle, HCOMM_CCU_RES_TYPE_CCU_THREAD, CCU_MS_DEFAULT_MISSION_REQ); // mission
+    CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
+        HCOMM_CCU_RES_TYPE_LOOP, CCU_MS_DEFAULT_LOOP_REQ)));
+    CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
+        HCOMM_CCU_RES_TYPE_CCU_BUF, CCU_MS_DEFAULT_MS_REQ))); // MS
+    CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
+        HCOMM_CCU_RES_TYPE_VARIABLE, CCU_MS_DEFAULT_XN_REQ))); // Xn
+    CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
+        HCOMM_CCU_RES_TYPE_ADDRESS, CCU_MS_DEFAULT_GSA_REQ))); // GSA
+    CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
+        HCOMM_CCU_RES_TYPE_EVENT, CCU_MS_DEFAULT_CKE_REQ))); // CKE
+    CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
+        HCOMM_CCU_RES_TYPE_CCU_THREAD, CCU_MS_DEFAULT_MISSION_REQ))); // mission
+    return HcclResult::HCCL_SUCCESS;
 }
 
 constexpr uint32_t CCU_SCHED_DEFAULT_LOOP_REQ = 16;
@@ -197,14 +204,21 @@ constexpr uint32_t CCU_SCHED_DEFAULT_XN_REQ = 400;
 constexpr uint32_t CCU_SCHED_DEFAULT_GSA_REQ = 400;
 constexpr uint32_t CCU_SCHED_DEFAULT_CKE_REQ = 32 + 16;
 constexpr uint32_t CCU_SCHED_DEFAULT_MISSION_REQ = 2;
-inline void SetCcuResDescNumCcuSched(HcommCcuResDescHandle resDescHandle)
+inline HcclResult SetCcuResDescNumCcuSched(HcommCcuResDescHandle resDescHandle)
 {
-    HcommCcuInsResDescSetNum(resDescHandle, HCOMM_CCU_RES_TYPE_LOOP, CCU_SCHED_DEFAULT_LOOP_REQ);
-    HcommCcuInsResDescSetNum(resDescHandle, HCOMM_CCU_RES_TYPE_CCU_BUF, CCU_SCHED_DEFAULT_MS_REQ); // MS
-    HcommCcuInsResDescSetNum(resDescHandle, HCOMM_CCU_RES_TYPE_VARIABLE, CCU_SCHED_DEFAULT_XN_REQ); // Xn
-    HcommCcuInsResDescSetNum(resDescHandle, HCOMM_CCU_RES_TYPE_ADDRESS, CCU_SCHED_DEFAULT_GSA_REQ); // GSA
-    HcommCcuInsResDescSetNum(resDescHandle, HCOMM_CCU_RES_TYPE_EVENT, CCU_SCHED_DEFAULT_CKE_REQ); // CKE
-    HcommCcuInsResDescSetNum(resDescHandle, HCOMM_CCU_RES_TYPE_CCU_THREAD, CCU_SCHED_DEFAULT_MISSION_REQ); // mission
+    CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
+        HCOMM_CCU_RES_TYPE_LOOP, CCU_SCHED_DEFAULT_LOOP_REQ)));
+    CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
+        HCOMM_CCU_RES_TYPE_CCU_BUF, CCU_SCHED_DEFAULT_MS_REQ))); // MS
+    CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
+        HCOMM_CCU_RES_TYPE_VARIABLE, CCU_SCHED_DEFAULT_XN_REQ))); // Xn
+    CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
+        HCOMM_CCU_RES_TYPE_ADDRESS, CCU_SCHED_DEFAULT_GSA_REQ))); // GSA
+    CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
+        HCOMM_CCU_RES_TYPE_EVENT, CCU_SCHED_DEFAULT_CKE_REQ))); // CKE
+    CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
+        HCOMM_CCU_RES_TYPE_CCU_THREAD, CCU_SCHED_DEFAULT_MISSION_REQ))); // mission
+    return HcclResult::HCCL_SUCCESS;
 }
 
 inline HcclResult ConfigCcuResDescs(CcuInstanceType ccuInsType, HcommCcuResDescHandle resDescs[], uint8_t resDescNum)
@@ -215,14 +229,14 @@ inline HcclResult ConfigCcuResDescs(CcuInstanceType ccuInsType, HcommCcuResDescH
         if (ret != HcclResult::HCCL_SUCCESS) {
             HCCL_ERROR("[%s] failed to create resDesc, dieId[%u], ret[%d].", __func__, dieId, ret);
             for (uint8_t i = 0; i < dieId; i++) {
-                HcommCcuInsResDescDestroy(resDescs[i]);
+                (void)HcommCcuInsResDescDestroy(resDescs[i]);
             }
             return ret;
         }
         if (ccuInsType == CcuInstanceType::CCU_MS) {
-            SetCcuResDescNumCcuMs(resDescs[dieId]);
+            CHK_RET(SetCcuResDescNumCcuMs(resDescs[dieId]));
         } else {
-            SetCcuResDescNumCcuSched(resDescs[dieId]);
+            CHK_RET(SetCcuResDescNumCcuSched(resDescs[dieId]));
         }
     }
     return HcclResult::HCCL_SUCCESS;
@@ -247,7 +261,7 @@ HcclResult MyRank::TryInitCcuInstanceOld()
         opExpansionMode_ = AICPU_TS_MODE;
         ccuInsHandle_ = 0;
         for (uint8_t dieId = 0; dieId < hcomm::CCU_MAX_IODIE_NUM; dieId++) {
-            HcommCcuInsResDescDestroy(resDescs[dieId]);
+            (void)HcommCcuInsResDescDestroy(resDescs[dieId]);
         }
         HCCL_RUN_WARNING("[MyRank][%s] failed to init ccu driver, fallback to aicpu, rankId[%u].", __func__, rankId_);
         return HcclResult::HCCL_SUCCESS;
@@ -260,7 +274,7 @@ HcclResult MyRank::TryInitCcuInstanceOld()
         if (opExpansionMode_ == CCU_MS_MODE) {
             opExpansionMode_ = CCU_SCHED_MODE;
             for (uint8_t dieId = 0; dieId < hcomm::CCU_MAX_IODIE_NUM; dieId++) {
-                HcommCcuInsResDescDestroy(resDescs[dieId]);
+                (void)HcommCcuInsResDescDestroy(resDescs[dieId]);
             }
             CHK_RET(TryInitCcuInstanceOld()); // 至多递归一次
             return HcclResult::HCCL_SUCCESS;
@@ -270,7 +284,7 @@ HcclResult MyRank::TryInitCcuInstanceOld()
         opExpansionMode_ = AICPU_TS_MODE;
         ccuInsHandle_ = 0;
         for (uint8_t dieId = 0; dieId < hcomm::CCU_MAX_IODIE_NUM; dieId++) {
-            HcommCcuInsResDescDestroy(resDescs[dieId]);
+            (void)HcommCcuInsResDescDestroy(resDescs[dieId]);
         }
         HCCL_RUN_WARNING("[MyRank][%s] ccu resouces are unavailable, fallback to aicpu, rankId[%u].", __func__, rankId_);
         return HcclResult::HCCL_SUCCESS;
@@ -281,13 +295,13 @@ HcclResult MyRank::TryInitCcuInstanceOld()
         HCCL_ERROR("[%s] failed, ret[%d] is not expected.", __func__, ccuInitRet);
         ccuInsHandle_ = 0;
         for (uint8_t dieId = 0; dieId < hcomm::CCU_MAX_IODIE_NUM; dieId++) {
-            HcommCcuInsResDescDestroy(resDescs[dieId]);
+            (void)HcommCcuInsResDescDestroy(resDescs[dieId]);
         }
         return static_cast<HcclResult>(ccuInitRet);
     }
 
     for (uint8_t dieId = 0; dieId < hcomm::CCU_MAX_IODIE_NUM; dieId++) {
-        HcommCcuInsResDescDestroy(resDescs[dieId]);
+        (void)HcommCcuInsResDescDestroy(resDescs[dieId]);
     }
 
     // ccu资源申请成功
