@@ -86,36 +86,18 @@ static HcclResult GetDieIdByChannel(const ChannelHandle channel, uint32_t &dieId
     return HcclResult::HCCL_SUCCESS;
 }
 
-static HcclResult GetDieIdByChannels(const std::unordered_set<ChannelHandle> &channels, uint32_t &dieId)
+static HcclResult CheckChannelsDie(
+    const std::unordered_set<ChannelHandle> &channels, const uint32_t targetDieId)
 {
-    if (channels.empty()) {
-        int32_t devLogicId = HcclGetThreadDeviceId();
-        for (uint32_t die = 0; die < CCU_MAX_IODIE_NUM; die++) {
-            bool enableFlag = false;
-            CHK_RET(static_cast<HcclResult>(CcuGetDieEnableInfo(devLogicId, die, enableFlag)));
-            if (enableFlag) {
-                dieId = die;
-                return HcclResult::HCCL_SUCCESS;
-            }
-        }
-
-        HCCL_ERROR("[CcuKernel][%s] failed, all dies are disable, devLogicId[%d].",
-            __func__, devLogicId);
-        return HcclResult::HCCL_E_INTERNAL;
-    }
-
-    uint32_t firstDieId = 0;
-    CHK_RET(GetDieIdByChannel(*channels.begin(), firstDieId));
     for (const auto channel : channels) {
-        uint32_t nextDieId = 0;
-        CHK_RET(GetDieIdByChannel(channel, nextDieId));
-        if (firstDieId != nextDieId) {
-            HCCL_ERROR("[%s] failed, the dies of channels are not same.", __func__);
+        uint32_t channelDieId = 0;
+        CHK_RET(GetDieIdByChannel(channel, channelDieId));
+        if (channelDieId != targetDieId) {
+            HCCL_ERROR("[%s] failed, channel[0x%llx] dieId[%u] differs from target dieId[%u].",
+                __func__, channel, channelDieId, targetDieId);
             return HcclResult::HCCL_E_PARA;
         }
     }
-
-    dieId = firstDieId;
     return HcclResult::HCCL_SUCCESS;
 }
 
@@ -188,17 +170,26 @@ static HcclResult UpdateProfilingInfo(
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuKernel::SelectDie()
+HcclResult CcuKernel::SelectDie(const uint32_t targetDieId)
 {
-    uint32_t dieId{0};
-    CHK_RET(GetDieIdByChannels(channels_, dieId));
-    CHK_PRT_RET(dieId >= CCU_MAX_IODIE_NUM,
+    CHK_PRT_RET(targetDieId >= CCU_MAX_IODIE_NUM,
         HCCL_ERROR("[CcuKernel][%s] failed, dieId[%u] should be less than [%u].",
-            __func__, dieId, CCU_MAX_IODIE_NUM),
+            __func__, targetDieId, CCU_MAX_IODIE_NUM),
         HcclResult::HCCL_E_PARA);
-    SetDieId(dieId);
-    MoveResourcesToDie(res_, dieId);
-    (void)UpdateProfilingInfo(profilingInfo, dieId, name_);
+
+    const int32_t devLogicId = HcclGetThreadDeviceId();
+    bool enableFlag = false;
+    CHK_RET(static_cast<HcclResult>(
+        CcuGetDieEnableInfo(devLogicId, static_cast<uint8_t>(targetDieId), enableFlag)));
+    CHK_PRT_RET(!enableFlag,
+        HCCL_ERROR("[CcuKernel][%s] failed, target dieId[%u] is disabled, devLogicId[%d].",
+            __func__, targetDieId, devLogicId),
+        HcclResult::HCCL_E_PARA);
+    CHK_RET(CheckChannelsDie(channels_, targetDieId));
+
+    SetDieId(targetDieId);
+    MoveResourcesToDie(res_, targetDieId);
+    (void)UpdateProfilingInfo(profilingInfo, targetDieId, name_);
 
     return HcclResult::HCCL_SUCCESS;
 }
