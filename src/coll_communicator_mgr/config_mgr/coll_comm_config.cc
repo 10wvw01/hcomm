@@ -15,6 +15,7 @@ constexpr uint32_t TC_MAX = 255;               // TC的最大值（不区分芯�
 constexpr uint32_t SL_MAX = 7u;                // sl范围的最大值，sl即serviceLevel（不区分芯片类型）
 constexpr uint32_t TC_DEFAULT = 0xFFFFFFFFu;   // TC的默认值（不区分芯片类型）
 constexpr uint32_t SL_DEFAULT = 0xFFFFFFFFu;   // SL的默认值（不区分芯片类型）
+constexpr uint32_t HCCL_COMM_CONFIG_QOS_VERSION = 10U;
 
 static HcclResult GetHcclCommConfigVersion(const HcclCommConfig *config, uint32_t &version)
 {
@@ -40,9 +41,9 @@ static HcclResult ApplyHcclQos(const HcclCommConfig *hcclCommConfig, CommConfig 
     // hcclQos 自 CommConfig version 10 起引入；低版本按未配置处理
     uint32_t configVersion = 0U;
     CHK_RET(GetHcclCommConfigVersion(hcclCommConfig, configVersion));
-    if (configVersion < HCCL_COMM_CONFIG_VERSION) {
-        HCCL_INFO("[ApplyHcclQos] skip hcclQos by version, configVersion[%u] < HCCL_COMM_CONFIG_VERSION[%u]",
-            configVersion, HCCL_COMM_CONFIG_VERSION);
+    if (configVersion < HCCL_COMM_CONFIG_QOS_VERSION) {
+        HCCL_INFO("[ApplyHcclQos] skip hcclQos by version, configVersion[%u] < HCCL_COMM_CONFIG_QOS_VERSION[%u]",
+            configVersion, HCCL_COMM_CONFIG_QOS_VERSION);
         CHK_RET(commConfig.SetConfigHcclQos(HCCL_COMM_QOS_CONFIG_NOT_SET));
         return HCCL_SUCCESS;
     }
