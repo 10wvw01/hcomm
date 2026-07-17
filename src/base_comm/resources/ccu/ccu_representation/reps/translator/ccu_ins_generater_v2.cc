@@ -444,7 +444,6 @@ HcclResult CcuInsGeneraterV2::CcuRepRemPostSemTranslate(CcuKernel* ccuKernel, Cc
 constexpr uint16_t CCU_RESOURCE_CKE_MASK_LENGTH = 2;
 HcclResult CcuInsGeneraterV2::CcuRepRecordSharedNotifyTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepRecordSharedNotify* ccuRepRecordSharedNotify, const TransDep &dep)
 {
-    UNUSED(ccuKernel);
     CHK_PTR_NULL(ccuRepRecordSharedNotify);
     CHK_PTR_NULL(ccuKernel);
     if (ccuRepRecordSharedNotify->GetNotify().DieId() != dep.dieId) {
