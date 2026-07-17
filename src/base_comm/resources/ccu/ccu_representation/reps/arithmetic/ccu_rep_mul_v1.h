@@ -47,15 +47,12 @@ private:
     void SetCommonInfo();
     CcuInsGeneraterBase* insGenPtr{nullptr};
     MulSubType  subType{MulSubType::INVALID};
-
     Variable varA;
     Variable varB;
     Variable varC;
-
     Address addrA;
     Address addrB;
     Address addrC;
-
     uint16_t immedB{0};
 };
 

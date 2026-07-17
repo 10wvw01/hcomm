@@ -478,14 +478,14 @@ HcclResult HccpRaTlvCcuCustomChannel(int32_t devLogicId, void *customIn, void *c
     CHK_PTR_NULL(customOut);
 
     struct TlvMsg sendMsg {};
-    sendMsg.type = MSG_TYPE_CCU_DISPATCH_CMD;
-    sendMsg.length = sizeof(CustomChanInfoIn);
     sendMsg.data = static_cast<char *>(customIn);
+    sendMsg.length = sizeof(CustomChanInfoIn);
+    sendMsg.type = MSG_TYPE_CCU_DISPATCH_CMD;
 
     struct TlvMsg recvMsg {};
-    recvMsg.type = MSG_TYPE_CCU_DISPATCH_CMD;
-    recvMsg.length = sizeof(CustomChanInfoOut);
     recvMsg.data = static_cast<char *>(customOut);
+    recvMsg.length = sizeof(CustomChanInfoOut);
+    recvMsg.type = MSG_TYPE_CCU_DISPATCH_CMD;
 
     int ret = RaTlvRequest(tlvHandle, TLV_MODULE_TYPE_CCU, &sendMsg, &recvMsg);
     if (ret != 0) {

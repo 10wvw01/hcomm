@@ -1129,10 +1129,10 @@ CcuResult CcuKernel::IfBeginVar(CcuVariableHandle lhsHandle, CcuVariableHandle r
         return CcuResult::CCU_E_PARA;
     }
 
-    std::string elseLabelStr = labelStr + "_else";
     std::string endLabelStr = labelStr + "_end";
-    auto elseLabel = std::make_shared<CcuRep::CcuRepJumpLabel>(insGenerator, elseLabelStr);
+    std::string elseLabelStr = labelStr + "_else";
     auto endLabel = std::make_shared<CcuRep::CcuRepJumpLabel>(insGenerator, endLabelStr);
+    auto elseLabel = std::make_shared<CcuRep::CcuRepJumpLabel>(insGenerator, elseLabelStr);
     auto targetVar = CcuRep::CreateVariable(this);
 
     auto jump = MakeInvertedCondJumpVar(insGenerator, elseLabelStr,
@@ -1144,9 +1144,9 @@ CcuResult CcuKernel::IfBeginVar(CcuVariableHandle lhsHandle, CcuVariableHandle r
     Append(jump);
 
     PendingIfContext ctx;
-    ctx.elseLabel = elseLabel;
-    ctx.endLabel = endLabel;
     ctx.hasElse = false;
+    ctx.endLabel = endLabel;
+    ctx.elseLabel = elseLabel;
     pendingIfCtx_.emplace(labelStr, std::move(ctx));
 
     return CcuResult::CCU_SUCCESS;
@@ -1276,10 +1276,10 @@ CcuResult CcuKernel::WhileBeginVar(CcuVariableHandle lhsHandle, CcuVariableHandl
         return CcuResult::CCU_E_PARA;
     }
 
-    std::string beginLabelStr = labelStr + "_begin";
     std::string endLabelStr = labelStr + "_end";
-    auto beginLabel = std::make_shared<CcuRep::CcuRepJumpLabel>(insGenerator, beginLabelStr);
+    std::string beginLabelStr = labelStr + "_begin";
     auto endLabel = std::make_shared<CcuRep::CcuRepJumpLabel>(insGenerator, endLabelStr);
+    auto beginLabel = std::make_shared<CcuRep::CcuRepJumpLabel>(insGenerator, beginLabelStr);
 
     Append(beginLabel);
 
