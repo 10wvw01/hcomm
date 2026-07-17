@@ -54,28 +54,7 @@ void PhyTopoBuilder::Build(const std::string &topoPath)
     HCCL_DEBUG("[PhyTopoBuilder::%s]Start to build physic topo.", __func__);
 
     auto topoInfo = LoadTopoInfo(topoPath);
-    // 根据topoInfo，按netLayer构造Graph
-    for (const auto &iter : topoInfo->edges) {
-        auto netLayer = iter.first;
-        auto graph = CreateGraph(iter.second);
-        PhyTopo::GetInstance()->AddTopoGraph(netLayer, graph);
-        HCCL_DEBUG("[PhyTopoBuilder::%s]Build netLayer[%u] topo graph success.", __func__, netLayer);
-    }
-
-    // 遍历peerList，把peerList中的localId构造peer节点，加到layer-0的graph中
-    auto graph = PhyTopo::GetInstance()->GetTopoGraph(0);
-    if (graph == nullptr) {
-        HCCL_INFO("[PhyTopoBuilder::%s] layer0 graph is nullptr, build now", __func__);
-        graph = make_shared<Graph<PhyTopo::Node, PhyTopo::Link>>();
-        PhyTopo::GetInstance()->AddTopoGraph(0, graph);
-    }
-    for (const auto &iter : topoInfo->peers) {
-        // 判断当前layer0的graph有没有这个节点
-        if (!graph->HasNode(iter.localId)) {
-            auto node = CreateNode(PhyTopo::Node::NodeType::PEER, iter.localId);
-            graph->AddNode(iter.localId, node);
-        }
-    }
+    BuildPhyTopo(*topoInfo);
 
     PhyTopo::GetInstance()->InitFinish();
 
@@ -259,6 +238,19 @@ std::shared_ptr<Graph<PhyTopo::Node, PhyTopo::Link>> PhyTopoBuilder::CreateGraph
     return graph;
 }
 
+void PhyTopoBuilder::BuildPhyTopo(const TopoInfo &topoInfo) const
+{
+    auto graph = CreateGraph(topoInfo.edges);
+    for (const auto &peerInfo : topoInfo.peers) {
+        NodeId nodeId = PhyTopo::Peer::GetId(peerInfo.localId);
+        if (!graph->HasNode(nodeId)) {
+            auto node = CreateNode(PhyTopo::Node::NodeType::PEER, peerInfo.localId);
+            graph->AddNode(nodeId, node);
+        }
+    }
+    PhyTopo::GetInstance()->AddTopoGraph(graph);
+    HCCL_DEBUG("[PhyTopoBuilder::%s] Build physical topo graph success.", __func__);
+}
 
 void PhyTopoBuilder::RecoverBuild(const TopoInfo &topoInfo)
 {
@@ -268,13 +260,8 @@ void PhyTopoBuilder::RecoverBuild(const TopoInfo &topoInfo)
     if (PhyTopo::GetInstance()->IsInitFinished()) {
         return;
     }
-    // 根据topoInfo，按netLayer构造Graph
-    for (const auto &iter : topoInfo.edges) {
-        auto netLayer = iter.first;
-        auto graph = CreateGraph(iter.second);
-        PhyTopo::GetInstance()->AddTopoGraph(netLayer, graph);
-        HCCL_DEBUG("[PhyTopoBuilder::%s]Build netLayer[%u] topo graph success.", __func__, netLayer);
-    }
+    topoInfo_ = std::make_shared<TopoInfo>(topoInfo);
+    BuildPhyTopo(topoInfo);
 
     PhyTopo::GetInstance()->InitFinish();
 

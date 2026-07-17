@@ -31,53 +31,43 @@ bool PhyTopo::IsInitFinished() const
 
 void PhyTopo::Clear()
 {
-    topos.clear();
+    topo_.reset();
     initFlag = false;
 }
 
-void PhyTopo::AddTopoGraph(const u32 netLayer, std::shared_ptr<Graph<PhyTopo::Node, PhyTopo::Link>> topo)
+void PhyTopo::AddTopoGraph(std::shared_ptr<Graph<PhyTopo::Node, PhyTopo::Link>> topo)
 {
     if (!initFlag) {
-        topos[netLayer] = topo;
-        HCCL_DEBUG("[PhyTopo]add topo success, netLayer [%u], topo size is [%zu]", netLayer, topos.size());
+        topo_ = topo;
+        HCCL_DEBUG("[PhyTopo] add physical topo graph success.");
     } else {
         THROW<InternalException>("PhyTopo AddTopoGraph fail. PhyTopo has been initialized "
                                  "and cannot be changed, please check.");
     }
 }
 
-std::shared_ptr<Graph<PhyTopo::Node, PhyTopo::Link>> PhyTopo::GetTopoGraph(const u32 netLayer) const
+std::shared_ptr<Graph<PhyTopo::Node, PhyTopo::Link>> PhyTopo::GetTopoGraph() const
 {
-    if (topos.find(netLayer) == topos.end()) {
-        return nullptr;
-    }
-    return topos.at(netLayer);
-}
-
-bool PhyTopo::IsNetLayerExisted(const u32 netLayer) const
-{
-    if (topos.find(netLayer) == topos.end()) {
-        return false;
-    }
-    return true;
+    return topo_;
 }
 
 void PhyTopo::Dump() const
 {
     HCCL_DEBUG("PhyTopo Dump:");
-    for (auto &pair : topos) {
-        HCCL_DEBUG("netLayer[%u]:", pair.first);
-        HCCL_DEBUG("nodes:");
-        std::set<NodeId> nodeIds{};
-        pair.second->TraverseNode([&](NodeId nodeId, std::shared_ptr<PhyTopo::Node> node) {
-            nodeIds.insert(nodeId);
-            HCCL_DEBUG("%s", node->Describe().c_str());
-        });
-        HCCL_DEBUG("links:");
-        for (NodeId nodeId : nodeIds) {
-            pair.second->TraverseEdge(nodeId,
-                                      [&](std::shared_ptr<Link> link) { HCCL_DEBUG("%s", link->Describe().c_str()); });
-        }
+    if (topo_ == nullptr) {
+        HCCL_DEBUG("physical topo graph is nullptr.");
+        return;
+    }
+    HCCL_DEBUG("nodes:");
+    std::set<NodeId> nodeIds{};
+    topo_->TraverseNode([&](NodeId nodeId, std::shared_ptr<PhyTopo::Node> node) {
+        nodeIds.insert(nodeId);
+        HCCL_DEBUG("%s", node->Describe().c_str());
+    });
+    HCCL_DEBUG("links:");
+    for (NodeId nodeId : nodeIds) {
+        topo_->TraverseEdge(nodeId,
+                            [&](std::shared_ptr<Link> link) { HCCL_DEBUG("%s", link->Describe().c_str()); });
     }
 }
 

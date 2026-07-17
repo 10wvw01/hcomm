@@ -65,17 +65,16 @@ const RankLevelInfo &RankGraphBuilder::GetRankLevelInfoByNetLayer(const NewRankI
     return *it;
 }
 
-std::vector<shared_ptr<PhyTopo::Link>> GetPeer2NetPhyLinks(u32 netLayer, LocalId localId)
+std::vector<shared_ptr<PhyTopo::Link>> GetPeer2NetPhyLinks(LocalId localId)
 {
-    const shared_ptr<Graph<PhyTopo::Node, PhyTopo::Link>> phyGraph = PhyTopo::GetInstance()->GetTopoGraph(netLayer);
+    const shared_ptr<Graph<PhyTopo::Node, PhyTopo::Link>> phyGraph = PhyTopo::GetInstance()->GetTopoGraph();
     if (phyGraph == nullptr) {
-        THROW<InvalidParamsException>(StringFormat("[RankGraphBuilder][GetPhyLink] localId[%d] is not level[%u] in"
-                                                   " topo.json, not match rankTable.",
-                                                   localId, netLayer));
+        THROW<InvalidParamsException>(
+            StringFormat("[RankGraphBuilder][GetPhyLink] physical topo graph is null for localId[%d].", localId));
     }
     std::vector<shared_ptr<PhyTopo::Link>> links;
     phyGraph->TraverseEdge(PhyTopo::Peer::GetId(localId), [&](shared_ptr<PhyTopo::Link> link) {
-        if (link != nullptr) {
+        if (link != nullptr && link->GetType() == LinkType::PEER2NET) {
             links.push_back(link);
         }
     });
@@ -167,8 +166,8 @@ void RankGraphBuilder::AddFabricInfo(u32 netLayer)
         const vector<AddressInfo> &addrs = srcLevelInfo.rankAddrs;
         // rankId对应的物理逻辑localId
         LocalId localId  = rankGraph_->GetLocalId(srcRankId);
-        // 从物理拓扑图中找出 localId在 netLayer 中所有的peer2Net的边。
-        std::vector<shared_ptr<PhyTopo::Link>> links = GetPeer2NetPhyLinks(netLayer, localId);
+        // 从物理拓扑图中找出 localId 的所有 peer2Net 边。
+        std::vector<shared_ptr<PhyTopo::Link>> links = GetPeer2NetPhyLinks(localId);
         // 遍历ranktable中的addr，有几个addr就有几条peer2net的边
         for (AddressInfo addrInfo: addrs) {
             if (addrInfo.addr == IpAddress()) {
@@ -200,7 +199,7 @@ void RankGraphBuilder::AddFabricInfo(u32 netLayer)
 void RankGraphBuilder::AddTopoDescFabricInfo()
 {
     // 1. 获取物理拓扑图
-    auto phyTopoGraph = PhyTopo::GetInstance()->GetTopoGraph(0);
+    auto phyTopoGraph = PhyTopo::GetInstance()->GetTopoGraph();
     if (phyTopoGraph == nullptr) {
         THROW<NullPtrException>(StringFormat("[RankGraphBuilder][AddTopoDescFabricInfo] phyTopoGraph is nullptr"));
     }
@@ -289,14 +288,6 @@ std::map<PlaneId, FabricId> GetFabricsFromAddrInfo(const std::vector<AddressInfo
     return planeId2FabricId;
 }
 
-void RankGraphBuilder::CheckNetLayerFromPhyTopo(const u32 netLayer) const
-{
-    if (!PhyTopo::GetInstance()->IsNetLayerExisted(netLayer)) {
-        THROW<InvalidParamsException>(StringFormat("[RankGraphBuilder][CheckNetLayerFromPhyTopo]"
-            "netLayer[%u] not exist in topo.", netLayer));
-    }
-}
-
 // 根据ranktable构造添加peers和NetInstances, NetInstance添加nodes和links(peer2net)
 // 1. 创建NetInstance ( 每个NetInstance 添加 Rank， Node， Link)；
 // 2. RankGraph中添加NetInstance， Peer， Fabric，
@@ -315,8 +306,6 @@ void RankGraphBuilder::BuildFromRankTable()
 
         // 构造当前rank的每个LevelInfo所在NetInstance, 添加 RankId 和 Peer
         for (const auto &levelInfo : rankInfo.rankLevelInfos) {
-            // 校验netLayer是否在topo中
-            CheckNetLayerFromPhyTopo(levelInfo.netLayer);
             // rankLevelInfo.level、id对应NetInstance，若不存在则创建
             auto curNetInstance = GetOrCreateNetInstance(levelInfo.netLayer, levelInfo.netInstId, levelInfo.netType, tempNetInsts_, rankGraph_.get());
             if (curNetInstance == nullptr) {
@@ -413,7 +402,7 @@ std::shared_ptr<NetInstance> RankGraphBuilder::CreateNetInstance(const RankLevel
 // 从phytopo和ranktable中读取数据共同构建peer2peer的边。
 void RankGraphBuilder::BuildPeer2PeerLinks()
 {
-    auto phyTopoGraph = PhyTopo::GetInstance()->GetTopoGraph(0);
+    auto phyTopoGraph = PhyTopo::GetInstance()->GetTopoGraph();
     if (phyTopoGraph == nullptr) {
         THROW<NullPtrException>(StringFormat("[RankGraphBuilder][BuildPeer2PeerLinks] phyTopoGraph is nullptr"));
     }
@@ -478,7 +467,7 @@ void RankGraphBuilder::UpdateTopoInstForMyRankOnly()
     auto netInstId = innerNetInstance->GetNetInstId();
     set<RankId> rankIds = innerNetInstance->GetRankIds();
 
-    auto phyTopoGraph = PhyTopo::GetInstance()->GetTopoGraph(0);
+    auto phyTopoGraph = PhyTopo::GetInstance()->GetTopoGraph();
     if (phyTopoGraph == nullptr) {
         THROW<NullPtrException>(StringFormat("[RankGraphBuilder][UpdateTopoInstForMyRankOnly] phyTopoGraph is nullptr"));
     }

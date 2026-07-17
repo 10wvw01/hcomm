@@ -65,7 +65,7 @@ void UpdaterFor64Plus1::UpdateNetInstance(NetInstance* netInstance, LocalId loca
     if (netInstance == nullptr) {
         THROW<NullPtrException>(StringFormat("[UpdaterFor64Plus1][%s] netInstance is nullptr", __func__));
     }
-    auto phyTopoGraph = PhyTopo::GetInstance()->GetTopoGraph(0);
+    auto phyTopoGraph = PhyTopo::GetInstance()->GetTopoGraph();
     if (phyTopoGraph == nullptr) {
         THROW<NullPtrException>(StringFormat("[UpdaterFor64Plus1][%s] phyTopoGraph is nullptr", __func__));
     }
@@ -100,7 +100,7 @@ void UpdaterFor64Plus1::AddPeer2BackupLinks(shared_ptr<NetInstance::Peer> peer,
                                             shared_ptr<NetInstance::Peer> backupPeer, LocalId replacedLocalId,
                                             NetInstance* netInstance, const RankTableInfo* rankTable) const
 {
-    auto phyTopoGraph = PhyTopo::GetInstance()->GetTopoGraph(0);
+    auto phyTopoGraph = PhyTopo::GetInstance()->GetTopoGraph();
 
     std::unordered_map<u64, u64> fabricIds;
     auto peer2AllPlaneEdges =

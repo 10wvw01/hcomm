@@ -214,13 +214,8 @@ std::unique_ptr<PhyTopo> PhyTopoBuilderBuildStub(const std::string &topoPath)
     std::unique_ptr<PhyTopo> phyTopo = std::make_unique<PhyTopo>();
     PhyTopoBuilder phyTopoBuilder;
     auto topoInfo = phyTopoBuilder.LoadTopoInfo(topoPath);
-    // 根据topoInfo，按netLayer构造Graph
-    for (const auto &iter : topoInfo->edges) {
-        auto netLayer = iter.first;
-        auto graph = phyTopoBuilder.CreateGraph(iter.second);
-        phyTopo->AddTopoGraph(netLayer, graph);
-        HCCL_DEBUG("[PhyTopoBuilder::%s]Build netLayer[%u] topo graph success.", __func__, netLayer);
-    }
+    auto graph = phyTopoBuilder.CreateGraph(topoInfo->edges);
+    phyTopo->AddTopoGraph(graph);
     return phyTopo;
 }
 
@@ -272,12 +267,35 @@ TEST_F(PhyTopoBuilderTest, Ut_PhyTopoBuilder_When_ErrorFilePath_Expect_ThrowInva
     EXPECT_THROW(PhyTopoBuilderBuildStub(topoPath), InvalidParamsException);
 }
 
+TEST_F(PhyTopoBuilderTest, Ut_BuildPhyTopo_When_NoEdges_Expect_KeepIsolatedPeers)
+{
+    TopoInfo topoInfo;
+    PeerInfo peer0;
+    peer0.localId = 0;
+    PeerInfo peer1;
+    peer1.localId = 1;
+    topoInfo.peers.emplace_back(peer0);
+    topoInfo.peers.emplace_back(peer1);
+
+    PhyTopo::GetInstance()->Clear();
+    PhyTopoBuilder phyTopoBuilder;
+    phyTopoBuilder.BuildPhyTopo(topoInfo);
+
+    auto graph = PhyTopo::GetInstance()->GetTopoGraph();
+    ASSERT_NE(graph, nullptr);
+    EXPECT_TRUE(graph->HasNode(PhyTopo::Peer::GetId(peer0.localId)));
+    EXPECT_TRUE(graph->HasNode(PhyTopo::Peer::GetId(peer1.localId)));
+    EXPECT_TRUE(graph->edges.empty());
+
+    PhyTopo::GetInstance()->Clear();
+}
+
 TEST_F(PhyTopoBuilderTest, Ut_PhyTopoBuilder_When_ValidTopoPath_Expect_ReturnEdgeNum)
 {
     std::string topoPath = "./topo.json";
     MOCKER_CPP(&PhyTopoBuilder::LoadTopoInfo).stubs().will(invoke(LoadTopoInfoStub));
     std::unique_ptr<PhyTopo> phyTopo = PhyTopoBuilderBuildStub(topoPath);
-    auto graph = phyTopo->GetTopoGraph(0);
+    auto graph = phyTopo->GetTopoGraph();
     size_t totalEdgeNum = 0;
 
     // 遍历所有源节点
@@ -306,7 +324,7 @@ TEST_F(PhyTopoBuilderTest, Ut_PhyTopoBuilder_When_DiffProtocols_Expect_ReturnEdg
     std::string topoPath = "./topo.json";
     MOCKER_CPP(&PhyTopoBuilder::LoadTopoInfo).stubs().will(invoke(LoadTopoInfoWithDiffProtocols));
     std::unique_ptr<PhyTopo> phyTopo = PhyTopoBuilderBuildStub(topoPath);
-    auto graph = phyTopo->GetTopoGraph(0);
+    auto graph = phyTopo->GetTopoGraph();
     size_t totalEdgeNum = 0;
 
     // 遍历所有源节点
