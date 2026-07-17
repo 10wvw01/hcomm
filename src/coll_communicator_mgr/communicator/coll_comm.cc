@@ -9,6 +9,7 @@
  */
 #include "coll_comm.h"
 #include "exception_handler.h"
+#include <hccl/hccl_types.h>
 #include "rank_graph_v2.h"
 #include "coll_comm_mgr.h"
 #include "kfc.h"
@@ -154,6 +155,11 @@ HcclResult CollComm::InitSimpleMode(void* rankGraph, aclrtBinHandle binHandle, H
     CHK_RET(ValidateConfig(config));
     CHK_RET(myRank_->Init(cclBuffer, opExpansionMode, rankNum));
 
+    if (config != nullptr && config->hcclAlgo[0] != '\0') {
+        size_t algoLen = strnlen_s(config->hcclAlgo, static_cast<size_t>(HCCL_COMM_ALGO_MAX_LENGTH));
+        myRank_->SetHcclAlgo(std::string(config->hcclAlgo, algoLen));
+    }
+
     commStatus_ = HcclCommStatus::HCCL_COMM_STATUS_READY;
 
     EXCEPTION_HANDLE_END
@@ -192,6 +198,12 @@ HcclResult CollComm::InitFullMode(void* rankGraph, aclrtBinHandle binHandle, Hcc
         myRank_ = std::make_shared<MyRank>(binHandle, rankId_, config_, callbacks_, rankgraph_, rankIpPortMap_),
         return HCCL_E_PTR);
     CHK_RET(myRank_->Init(cclBuffer, opExpansionMode, rankNum));
+
+    if (config != nullptr && config->hcclAlgo[0] != '\0') {
+        size_t algoLen = strnlen_s(config->hcclAlgo, static_cast<size_t>(HCCL_COMM_ALGO_MAX_LENGTH));
+        myRank_->SetHcclAlgo(std::string(config->hcclAlgo, algoLen));
+    }
+
     CHK_RET(hrtGetDevice(&deviceLogicId_));
     CHK_RET(InitSymmetricMemory(config));
 

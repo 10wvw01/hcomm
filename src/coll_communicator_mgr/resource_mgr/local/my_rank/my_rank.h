@@ -62,6 +62,14 @@ public:
     uint32_t GetOpExpansionMode() {
         return opExpansionMode_;
     }
+
+    const std::string& GetHcclAlgo() const {
+        return hcclAlgo_;
+    }
+
+    void SetHcclAlgo(const std::string& hcclAlgo) {
+        hcclAlgo_ = hcclAlgo;
+    }
     CcuInsHandle GetCcuInstance() const {
         return ccuInsHandle_;
     }
@@ -114,6 +122,8 @@ private:
 
     // 当前通信域初始化没有处理CommConfig，暂时只使用展开模式
     uint32_t opExpansionMode_{0};
+
+    std::string hcclAlgo_;
 
     std::unique_ptr<RankPairMgr> rankPairMgr_{nullptr};
     std::unique_ptr<hcomm::EndpointMgr> endpointMgr_{nullptr};
