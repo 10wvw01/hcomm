@@ -9,14 +9,15 @@
  */
 
 #include "ccu_res_desc_mgr.h"
-
 #include <mutex>
 
 #include "ccu_dev_mgr_imp.h"
 #include "ccu_log.h"
 #include "exception_handler.h"
+#include "../ccu_device/ccu_res_batch_allocator.h"
 
 namespace hcomm {
+
 CcuResult CcuResDescMgr::Create(uint32_t dieId, HcommCcuResDescHandle &handle)
 {
     std::unique_lock<std::shared_timed_mutex> lock(descMapMutex_);
@@ -58,7 +59,7 @@ CcuResult CcuResDescMgr::Destroy(HcommCcuResDescHandle handle)
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult CcuResDescMgr::SetResNum(HcommCcuResDescHandle handle, Hccl::ResType resType, uint32_t resNum)
+CcuResult CcuResDescMgr::SetResNum(HcommCcuResDescHandle handle, ResType resType, uint32_t resNum)
 {
     std::unique_lock<std::shared_timed_mutex> lock(descMapMutex_);
     auto it = descMap_.find(handle);
@@ -70,7 +71,7 @@ CcuResult CcuResDescMgr::SetResNum(HcommCcuResDescHandle handle, Hccl::ResType r
     return it->second->SetResNum(resType, resNum);
 }
 
-CcuResult CcuResDescMgr::QueryResNum(HcommCcuResDescHandle handle, Hccl::ResType resType, uint32_t &resNum) const
+CcuResult CcuResDescMgr::QueryResNum(HcommCcuResDescHandle handle, ResType resType, uint32_t &resNum) const
 {
     std::shared_lock<std::shared_timed_mutex> lock(descMapMutex_);
     auto it = descMap_.find(handle);
@@ -80,6 +81,34 @@ CcuResult CcuResDescMgr::QueryResNum(HcommCcuResDescHandle handle, Hccl::ResType
     }
 
     return it->second->QueryResNum(resType, resNum);
+}
+
+CcuResult CcuResDescMgr::QueryDieId(HcommCcuResDescHandle handle, uint32_t &dieId) const
+{
+    std::shared_lock<std::shared_timed_mutex> lock(descMapMutex_);
+    auto it = descMap_.find(handle);
+    if (it == descMap_.end()) {
+        HCCL_ERROR("[CcuResDescMgr][%s] handle[%llx] is not existed.", __func__, handle);
+        return CcuResult::CCU_E_NOT_FOUND;
+    }
+
+    dieId = it->second->dieId;
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuResDescMgr::QueryRemainRes(HcommCcuResDescHandle handle,
+    CcuResBatchAllocator &allocator) const
+{
+    std::shared_lock<std::shared_timed_mutex> lock(descMapMutex_);
+    auto it = descMap_.find(handle);
+    if (it == descMap_.end()) {
+        HCCL_ERROR("[CcuResDescMgr][%s] handle[%llx] is not existed.", __func__, handle);
+        return CcuResult::CCU_E_NOT_FOUND;
+    }
+
+    // shared_lock 保证 desc 在调用期间不会被 Destroy 释放
+    uint8_t dieId = static_cast<uint8_t>(it->second->dieId);
+    return allocator.QueryRemainRes(dieId, *it->second);
 }
 
 CcuResult CcuResDescMgr::Deinit()

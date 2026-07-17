@@ -16,7 +16,6 @@
 #include <shared_mutex>
 #include <unordered_map>
 
-#include "ccu_types.h"
 #include "ccu_instance.h"
 #include "ccu_res_desc_mgr.h"
 

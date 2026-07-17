@@ -11,8 +11,11 @@
 #include "gtest/gtest.h"
 #include "mockcpp/mockcpp.hpp"
 
+#include <atomic>
+#include <functional>
 #include <memory>
 #include <stdexcept>
+#include <thread>
 
 #define private public
 #include "hccl_comm_pub.h"
@@ -21,6 +24,7 @@
 #include "ccu_instance_mgr.h"
 #undef private
 
+#include "ccu/ccu_res.h"
 #include "hccl/hccl_ccu_res.h"
 
 using namespace hccl;
@@ -81,6 +85,27 @@ TEST_F(HcclCommAssignCcuInsTest,
 
     EXPECT_EQ(ret, HCCL_SUCCESS);
     EXPECT_EQ(myRank_->GetCcuInstance(), insHandle);
+}
+
+TEST_F(HcclCommAssignCcuInsTest,
+    Ut_HcclCommAssignCcuIns_When_AssignSuccessAndCommDestroyed_Expect_DestroyCcuInstanceOnce)
+{
+    constexpr CcuInsHandle insHandle = validInsHandle_;
+    HcclComm comm = BuildComm(true, true, true, 0);
+    std::weak_ptr<MyRank> myRankWeak = myRank_;
+    MockCcuInstanceFound();
+    MOCKER(HcommCcuInsDestroy)
+        .expects(once())
+        .with(insHandle)
+        .will(returnValue(CcuResult::CCU_SUCCESS));
+
+    HcclResult ret = HcclCommAssignCcuIns(comm, insHandle);
+
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(myRank_->GetCcuInstance(), insHandle);
+    myRank_.reset();
+    comm_.reset();
+    EXPECT_TRUE(myRankWeak.expired());
 }
 
 TEST_F(HcclCommAssignCcuInsTest,
@@ -181,17 +206,52 @@ TEST_F(HcclCommAssignCcuInsTest,
 TEST_F(HcclCommAssignCcuInsTest,
     Ut_HcclCommAssignCcuIns_When_InternalExceptionOccurs_Expect_ReturnIsHCCL_E_INTERNAL)
 {
-    constexpr CcuInsHandle oldInsHandle = validInsHandle_;
-    constexpr CcuInsHandle newInsHandle = 200;
-    HcclComm comm = BuildComm(true, true, true, oldInsHandle);
+    constexpr CcuInsHandle insHandle = validInsHandle_;
+    HcclComm comm = BuildComm(true, true, true, 0);
 
     MOCKER_CPP(&CcuInstanceMgr::Get)
-        .stubs()
-        .with(newInsHandle)
+        .expects(once())
+        .with(insHandle)
         .will(throws(std::logic_error("test exception")));
 
-    HcclResult ret = HcclCommAssignCcuIns(comm, newInsHandle);
+    HcclResult ret = HcclCommAssignCcuIns(comm, insHandle);
 
     EXPECT_EQ(ret, HCCL_E_INTERNAL);
-    EXPECT_EQ(myRank_->GetCcuInstance(), oldInsHandle);
+    EXPECT_EQ(myRank_->GetCcuInstance(), 0);
+}
+
+TEST_F(HcclCommAssignCcuInsTest,
+    Ut_HcclCommAssignCcuIns_When_TwoThreadsAssignConcurrently_Expect_OnlyOneSucceeds)
+{
+    constexpr CcuInsHandle firstInsHandle = validInsHandle_;
+    constexpr CcuInsHandle secondInsHandle = 200;
+    HcclComm comm = BuildComm(true, true, true, 0);
+    MockCcuInstanceFound(firstInsHandle);
+    MockCcuInstanceFound(secondInsHandle);
+
+    std::atomic<uint32_t> readyCount{0};
+    std::atomic<bool> start{false};
+    HcclResult firstRet = HCCL_E_INTERNAL;
+    HcclResult secondRet = HCCL_E_INTERNAL;
+    auto assign = [&](CcuInsHandle insHandle, HcclResult &ret) {
+        readyCount.fetch_add(1, std::memory_order_release);
+        while (!start.load(std::memory_order_acquire)) {
+            std::this_thread::yield();
+        }
+        ret = HcclCommAssignCcuIns(comm, insHandle);
+    };
+
+    std::thread firstThread(assign, firstInsHandle, std::ref(firstRet));
+    std::thread secondThread(assign, secondInsHandle, std::ref(secondRet));
+    while (readyCount.load(std::memory_order_acquire) != 2) {
+        std::this_thread::yield();
+    }
+    start.store(true, std::memory_order_release);
+    firstThread.join();
+    secondThread.join();
+
+    const bool firstSucceeded = firstRet == HCCL_SUCCESS && secondRet == HCCL_E_PARA;
+    const bool secondSucceeded = firstRet == HCCL_E_PARA && secondRet == HCCL_SUCCESS;
+    EXPECT_TRUE(firstSucceeded || secondSucceeded);
+    EXPECT_EQ(myRank_->GetCcuInstance(), firstSucceeded ? firstInsHandle : secondInsHandle);
 }

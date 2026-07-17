@@ -13,6 +13,8 @@ set(src_to_test_list
     hccl_api_base_test.cc
     ut_CcuComponent_test.cc
     ut_HcommCcuControlApi_test.cc
+    ut_HcommCcuResDescApi_test.cc
+    ut_HcommCcuKernelQueryResReq_test.cc
 
     mocks/ccu_device_mock_utils.cc
     mocks/ccu_drv_handle_mock.cc
@@ -33,6 +35,7 @@ add_executable(hccl_utest_comms_ccu_features ${src_to_test_list})
 #头文件搜索路径
 target_include_directories(hccl_utest_comms_ccu_features PRIVATE
     ${UT_COMMON_INCLUDE_LIST}
+    ${HCOMM_DIR}/src/base_comm/primitives/api_c_adpt/ccu
     ${HCOMM_DIR}/pkg_inc/hcomm/ccu
 )
 

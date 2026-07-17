@@ -10,6 +10,8 @@
 
 #include "hccl_ccu_res.h"
 
+#include <mutex>
+
 #include "hccl_comm_pub.h"
 
 #include "exception_handler.h"
@@ -89,24 +91,30 @@ HcclResult HcclCommAssignCcuIns(HcclComm comm, CcuInsHandle insHandle)
     auto *myRank = collComm->GetMyRank();
     CHK_PTR_NULL(myRank);
 
-    auto oldInsHandle = myRank->GetCcuInstance();
-    if (oldInsHandle != 0) {
-        HCCL_ERROR("[%s] failed, commId[%s] already has ccu instance[%llu], "
-            "new instance[%llu] will not be assigned.",
-            __func__, commId.c_str(), oldInsHandle, insHandle);
-        return HcclResult::HCCL_E_INTERNAL;
+    {
+        // 仅保证多个 Assign 调用之间并发安全，Query 和通信域销毁由调用方保证不与 Assign 并发。
+        static std::mutex assignCcuInsMutex;
+        std::lock_guard<std::mutex> lock(assignCcuInsMutex);
+
+        auto oldInsHandle = myRank->GetCcuInstance();
+        if (oldInsHandle != 0) {
+            HCCL_ERROR("[%s] failed, commId[%s] already has ccu instance[%llu], "
+                "new instance[%llu] will not be assigned.",
+                __func__, commId.c_str(), oldInsHandle, insHandle);
+            return HcclResult::HCCL_E_PARA;
+        }
+
+        const auto devLogicId = collComm->GetDeviceLogicId();
+        auto *ccuIns = hcomm::CcuInstanceMgr::GetInstance(devLogicId).Get(insHandle);
+        if (ccuIns == nullptr) {
+            HCCL_ERROR("[%s] failed, commId[%s] ccu instance[%llu] is not found.",
+                __func__, commId.c_str(), insHandle);
+            return HcclResult::HCCL_E_NOT_FOUND;
+        }
+
+        myRank->SetCcuInstance(insHandle);
     }
 
-    const auto devLogicId = collComm->GetDeviceLogicId();
-    auto *ccuIns = hcomm::CcuInstanceMgr::GetInstance(devLogicId).Get(insHandle);
-    if (ccuIns == nullptr) {
-        HCCL_ERROR("[%s] failed, commId[%s] ccu instance[%llu] is not found.",
-            __func__, commId.c_str(), insHandle);
-        return HcclResult::HCCL_E_NOT_FOUND;
-    }
-
-    // 使用约定：一个 ccuInsHandle 至多绑定给一个通信域，调用方不得为不同通信域绑定相同句柄。
-    myRank->SetCcuInstance(insHandle);
     HCCL_INFO("[%s] success, commId[%s] ccu instance[%llu], take time [%lld]us.",
         __func__, commId.c_str(), insHandle, DURATION_US(TIME_NOW() - startut));
 
