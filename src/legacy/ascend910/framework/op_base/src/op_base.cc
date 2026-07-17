@@ -3302,6 +3302,7 @@ HcclResult HcclCommDestroy(HcclComm comm)
                 return HCCL_E_PARA;
             }
             CHK_RET(HcclCommStateNotify(comm, HcclCommStatePhase::HCCL_COMM_STATE_PHASE_DESTROY_POST));
+            CHK_RET(HcclCommDestroyV2(commV2));
             return HCCL_SUCCESS;
         }());
 #endif
