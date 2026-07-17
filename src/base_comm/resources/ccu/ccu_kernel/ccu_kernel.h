@@ -461,6 +461,9 @@ private:
 
     std::unordered_map<CcuLoop, LoopDescriptor> loopMap_;
     std::unordered_map<CcuLoopGroup, LoopGroupDescriptor> loopGroupMap_;
+    CcuResult LookupLoopGroupAndLoop(CcuLoopGroup group, CcuLoop loop, const char *fnName,
+                                     const char *createFnName, LoopGroupDescriptor *&grpDesc,
+                                     LoopDescriptor *&loopDesc, uint32_t &loopIdx);
     uint32_t loopHandleCounter_{0};
     uint32_t loopGroupHandleCounter_{0};
     uint32_t loopBodyDepth_{0};
