@@ -255,6 +255,11 @@ HcclResult CcuResBatchAllocator::GetResource(const CcuResHandle& handle, CcuResR
     return HcclResult::HCCL_E_NOT_SUPPORT;
 }
 
+HcclResult CcuResBatchAllocator::QueryRemainRes(uint8_t dieId, Hccl::ResType resType, uint32_t &remainNum) const
+{
+    return HcclResult::HCCL_E_NOT_SUPPORT;
+}
+
 void CtxMgrImp::Init()
 {
 }

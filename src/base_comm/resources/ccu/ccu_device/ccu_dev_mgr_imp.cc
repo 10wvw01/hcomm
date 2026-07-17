@@ -348,6 +348,15 @@ HcclResult CcuDevMgrImp::ReleaseResHandle(const int32_t deviceLogicId, const Ccu
     return ret;
 }
 
+HcclResult CcuDevMgrImp::QueryRemainRes(const int32_t deviceLogicId, const uint8_t dieId, const Hccl::ResType &internalType, uint32_t &remainNum)
+{
+    HcclResult ret;
+    EXCEPTION_HANDLE_BEGIN
+    ret = Hccl::CcuResBatchAllocator::GetInstance(deviceLogicId).QueryRemainRes(dieId, internalType, remainNum);
+    EXCEPTION_HANDLE_END
+    return ret;
+}
+
 HcclResult CcuDevMgrImp::AllocIns(const int32_t deviceLogicId, const uint8_t dieId,
     const uint32_t num, ResInfo &insInfo)
 {

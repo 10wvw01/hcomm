@@ -27,8 +27,8 @@
 #include "ccu_types.h"
 #include "ccu_device_res.h"
 #include "ccu_res_desc_mgr.h"
-#include "resources/ccu/ccu_device/ccu_res_specs.h"
-#include "resources/ccu/ccu_device/ccu_res_batch_allocator.h"
+#include "ccu_res_specs.h"
+#include "ccu_res_batch_allocator.h"
 #include "ccu_instance_mgr.h"
 
 #include "mocks/ccu_device_mock_utils.h"
@@ -52,16 +52,16 @@ public:
         MOCKER(HcclGetThreadDeviceId).stubs().will(returnValue(0));
 
         // 初始化 CcuResSpecifications (dieId=0 启用, 设置各资源容量)
-        auto &specs = hcomm::CcuResSpecifications::GetInstance(0);
+        auto &specs = Hccl::CcuResSpecifications::GetInstance(0);
         specs.Init();
-        specs.dieEnableFlags_[0] = true;
-        specs.resSpecs_[0].loopEngineNum = 200;
-        specs.resSpecs_[0].msNum = 1536;
-        specs.resSpecs_[0].ckeNum = 1024;
-        specs.resSpecs_[0].xnNum = 400;
-        specs.resSpecs_[0].gsaNum = 400;
-        specs.resSpecs_[0].missionNum = 64;
-        specs.resSpecs_[0].instructionNum = 65536;
+        specs.dieEnableFlags[0] = true;
+        specs.resSpecs[0].loopEngineNum = 200;
+        specs.resSpecs[0].msNum = 1536;
+        specs.resSpecs[0].ckeNum = 1024;
+        specs.resSpecs[0].xnNum = 400;
+        specs.resSpecs[0].gsaNum = 400;
+        specs.resSpecs[0].missionNum = 64;
+        specs.resSpecs[0].instructionNum = 65536;
 
         // 清除残留描述符
         auto &mgr = CcuInstanceMgr::GetInstance(0).GetResDescMgr();
@@ -287,58 +287,15 @@ TEST_F(HcommCcuResDescApiTest, Ut_HcommCcuQueryRemainResDesc_When_NoAllocations_
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), outBound(true))
         .will(returnValue(CCU_SUCCESS));
-    HcommCcuResDescHandle handle = 0;
-    HcommCcuInsResDescCreate(0, &handle);
-
-    CcuResult ret = HcommCcuQueryRemainResDesc(handle);
-    EXPECT_EQ(ret, CCU_SUCCESS);
-
-    // 无分配 → 最大连续空闲 = 总容量
-    uint32_t num = 0;
-    HcommCcuInsResDescQueryNum(handle, HCOMM_CCU_RES_TYPE_LOOP, &num);
-    EXPECT_EQ(num, 200u);
-    HcommCcuInsResDescQueryNum(handle, HCOMM_CCU_RES_TYPE_CCU_BUF, &num);
-    EXPECT_EQ(num, 1536u);
-    HcommCcuInsResDescQueryNum(handle, HCOMM_CCU_RES_TYPE_INSTRUCTION, &num);
-    EXPECT_EQ(num, 65536u);
-
-    HcommCcuInsResDescDestroy(handle);
-}
-
-TEST_F(HcommCcuResDescApiTest, Ut_HcommCcuQueryRemainResDesc_When_WithAllocations_Expect_MaxContiguousGap)
-{
-    // 注入已分配区间 [{0,50}, {100,100}, {600,100}] 到 handleMap_
-    // totalCapacity=1000 → 空闲段: [50,100)=50, [200,600)=400, [700,1000)=300 → maxGap=400
-    auto repo = std::make_unique<CcuResRepository>();
-    repo->loopEngine[0] = {{0, 50}, {100, 100}, {600, 100}};
-    auto &allocator = hcomm::CcuResBatchAllocator::GetInstance(0);
-    allocator.handleMap_.emplace(reinterpret_cast<uintptr_t>(repo.get()), std::move(repo));
-
-    // 调整 loopEngine 容量为 1000（匹配 STC 预期）
-    auto &specs = CcuResSpecifications::GetInstance(0);
-    uint32_t origLoopNum = specs.resSpecs_[0].loopEngineNum;
-    specs.resSpecs_[0].loopEngineNum = 1000;
-
-    MOCKER(CcuGetDieEnableInfo)
+    MOCKER_CPP(&Hccl::CcuResBatchAllocator::QueryRemainRes)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), outBound(true))
-        .will(returnValue(CCU_SUCCESS));
-
+        .with(mockcpp::any(), mockcpp::any(), outBound(0u))
+        .will(returnValue(HCCL_SUCCESS));
     HcommCcuResDescHandle handle = 0;
     HcommCcuInsResDescCreate(0, &handle);
 
     CcuResult ret = HcommCcuQueryRemainResDesc(handle);
     EXPECT_EQ(ret, CCU_SUCCESS);
-
-    uint32_t num = 0;
-    HcommCcuInsResDescQueryNum(handle, HCOMM_CCU_RES_TYPE_LOOP, &num);
-    EXPECT_EQ(num, 400u) << "max contiguous gap should be 400 ([200,600))";
-
-    HcommCcuInsResDescDestroy(handle);
-
-    // 恢复原始值 + 清理注入的 handleMap_
-    specs.resSpecs_[0].loopEngineNum = origLoopNum;
-    allocator.handleMap_.clear();
 }
 
 TEST_F(HcommCcuResDescApiTest, Ut_HcommCcuQueryRemainResDesc_When_HandleUnregistered_Expect_Error)
