@@ -26,6 +26,7 @@ extern "C" {
 #endif // __cplusplus
 
 extern CcuResult CcuGetTlvHandle(uint32_t devLogicId, void **outTlvHandle);
+extern CcuResult CcuPutTlvHandle(void *tlvHandle);
 
 extern CcuResult CcuGetMemInfo(void *tlvHandle, uint32_t udieIdx,
     uint64_t memTypeBitmap, void *memInfoList, uint32_t count);

@@ -81,7 +81,27 @@ CcuResult CcuGetTlvHandle(uint32_t devLogicId, void **outTlvHandle)
         HCCL_ERROR("[CcuGetTlvHandle] GetTlvHandle fail, devLogicId[%u].", devLogicId);
         return CcuResult::CCU_E_INTERNAL;
     }
+    auto ret = Hccl::HrtRaTlvRequest(tlvHandle, TLV_MODULE_TYPE_CCU, MSG_TYPE_CCU_INIT);
+    if (ret == HcclResult::HCCL_E_UNAVAIL) {
+        HCCL_RUN_WARNING("[CcuGetTlvHandle] CCU driver already started, devLogicId[%u].", devLogicId);
+        return CcuResult::CCU_E_DRV_BUSY;
+    }
+    if (ret != HcclResult::HCCL_SUCCESS) {
+        HCCL_ERROR("[CcuGetTlvHandle] CCU driver init fail, devLogicId[%u] ret[%d].", devLogicId, ret);
+        return CcuResult::CCU_E_DRV_INIT_FAILED;
+    }
     *outTlvHandle = tlvHandle;
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuPutTlvHandle(void *tlvHandle)
+{
+    CCU_CHK_PTR_NULL(tlvHandle);
+    try {
+        (void)Hccl::HrtRaTlvRequest(tlvHandle, TLV_MODULE_TYPE_CCU, MSG_TYPE_CCU_UNINIT);
+    } catch (...) {
+        HCCL_WARNING("[CcuPutTlvHandle] UNINIT exception, ignored.");
+    }
     return CcuResult::CCU_SUCCESS;
 }
 
