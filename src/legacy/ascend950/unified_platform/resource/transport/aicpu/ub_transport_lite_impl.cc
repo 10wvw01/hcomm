@@ -16,12 +16,6 @@
 #include "communicator_impl_lite_manager.h"
 #include "profiling_handler_lite.h"
 
-#ifdef CCL_KERNEL_AICPU
-#include "timer.h"
-#define FUNCTION_TRACE FUNCTION_TRACE_AICPU
-#define MY_TIMER MY_TIMER_AICPU
-#endif
-
 namespace Hccl {
 constexpr u32 UB_WQE_MAX_SIZE      = 128; // 针对WriteWithNotify类型WQE，最大是128Byte
 constexpr u32 UB_INLINE_WRITE_SIZE = 4;
@@ -263,7 +257,6 @@ RmtRmaBufSliceLite UbTransportLiteImpl::GetRmtNotifySliceLite(u32 index)
 
 RmtRmaBufSliceLite UbTransportLiteImpl::GetRmtRmaBufSliceLite(const Buffer &rmtBuf)
 {
-    // FUNCTION_TRACE;
     auto it  = rmtBufferMap.upper_bound(rmtBuf.GetAddr());
 
     while(it != rmtBufferMap.begin()) {
@@ -279,13 +272,11 @@ RmtRmaBufSliceLite UbTransportLiteImpl::GetRmtRmaBufSliceLite(const Buffer &rmtB
 
 RmtRmaBufSliceLite UbTransportLiteImpl::GetRmtRmaBufSliceLite(const RmaBufferLite &lite) const
 {
-    // FUNCTION_TRACE;
     return RmtRmaBufSliceLite(lite.GetAddr(), lite.GetSize(), 0, lite.GetTokenId() , lite.GetTokenValue(), UINT32_MAX);
 }
 
 HcclResult UbTransportLiteImpl::BuildLocRmaBufferLite(const uintptr_t addr, const size_t size, RmaBufferLite &rmaBufferLite)
 {
-    // FUNCTION_TRACE;
     HCCL_INFO("[UbTransportLiteImpl::%s] start to find addr[0x%llx], size[0x%llx] in locBufferMap, whose size is %zu. ",
         __func__, addr, size, locBufferMap.size());
     if (locBufferMap.empty()) {
@@ -1003,19 +994,28 @@ void UbTransportLiteImpl::BatchTransferAll(const std::vector<RmaBufferLite> &loc
         return;
     }
 
+    // 下发DbSqe前, 备份相关信息
     auto taskId = stream.GetRtsq()->GetTaskId();
     const uint32_t pendingSqeCnt = dynamic_cast<RtsqA5*>(stream.GetRtsq())->GetPendingSqeCnt();
 
+    // 当前使用1个connection，下标为0 (当前只有一个connection，对应一个jetty)
     RmaConnLite* conn = connVec[0];
+
+    // 展开下发WQE前, 按需设置cache context
     UbConnLite* ubConnLitePtr = nullptr;
     bool needCacheTask = false;
     PreLaunchWqe(ubConnLitePtr, needCacheTask, conn);
 
+    // 批量展开下发WQE
     u32 insNum = loc.size();
     u64 totalSize = 0;
     BatchTransferAllWqe_(loc, rmt, transferOp, notifyIdxs, stream, conn, totalSize);
 
     const bool isReportTask = IsReportTask();
+    // 展开下发WQE后, 展开下发DbSqe前, 按需缓存wqe及DbSqeIdx
+    // 注意: pendingSqeCnt在下发DbSqe前已备份
+    // 注意: 一定要在展开下发DbSqe前调用PostLaunchWqe, 否则如果下发DbSqe触发LaunchTask, 而尚未调用PostLaunchWqe插入当前WQE数组，
+    //     会导致AicpuTaskCache找不到当前WQE数组, 无法正确更新对应的DbSqeLocation
     DbSqeProfInfo dbSqeProfInfo;
     if (isReportTask) {
         BuildDbSqeProfInfoForExecProfilingAll(loc[insNum - 1], rmt[insNum - 1], totalSize, transferOp[insNum - 1],
@@ -1023,7 +1023,7 @@ void UbTransportLiteImpl::BatchTransferAll(const std::vector<RmaBufferLite> &loc
     }
     PostLaunchWqe(stream, ubConnLitePtr, needCacheTask, pendingSqeCnt, isReportTask, dbSqeProfInfo);
 
-    BuildUbDbSendTask(stream, conn->GetUbJettyLiteId(), connOut.pi);
+    BuildUbDbSendTask(stream, conn->GetUbJettyLiteId(), connOut.pi); // 约束使用一批wqe的个数不会导致反压
 
     ExecProfilingAll(loc[insNum - 1], rmt[insNum - 1], totalSize, transferOp[insNum - 1], stream, taskId, notifyIdxs[insNum - 1]);
 }
@@ -1032,24 +1032,25 @@ inline void UbTransportLiteImpl::BatchTransferAllWqe_(const std::vector<RmaBuffe
     const std::vector<BaseTransportLiteImpl::TransferOp> &transferOp, const std::vector<uint32_t> &notifyIdxs,
     const StreamLite &stream, RmaConnLite* conn, u64 &totalSize)
 {
-    u64 notifyData = 1;
+    u64 notifyData = 1; // 普通notify，固定1，用于writeWithNotify与writeReduceWithNotify
     SqeConfigLite cfg;
     SetFenceConfig(cfg);
     u32 insNum = loc.size();
     const bool isReportTask = IsReportTask();
 
     for (u32 i = 0; i < insNum; i++) {
-        cfg.cqeEn     = (i == insNum - 1) ? true : false;
-        cfg.placeOdr  = (i == insNum - 1) ? UB_STRONG_ORDER : UB_RELAX_ORDER;
+        cfg.cqeEn     = (i == insNum - 1) ? true : false; // 返回最后一个sqe的cqe
+        cfg.placeOdr  = (i == insNum - 1) ? UB_STRONG_ORDER : UB_RELAX_ORDER; // 最后一个要求保序
         cfg.compOrder = (i == insNum - 1) ? UB_COMPLETION : UB_NO_COMPLETION;
 
-        if (transferOp[i].transType == TransferType::NOTIFY_RECORD) {
-            if (notifyIdxs[i] == 1) {
+        if (transferOp[i].transType == TransferType::NOTIFY_RECORD) { // notifyRecord操作没有loc/rmt，因此单独处理
+            if (notifyIdxs[i] == 1) { // PostFin场景
                 cfg.cqeEn     = true;
                 cfg.placeOdr  = UB_STRONG_ORDER;
                 cfg.compOrder = UB_COMPLETION;
             }
             u32 inlineData = 1;
+            // 当前使用1个connection，下标为0 构建sqe
             conn->InlineWrite(reinterpret_cast<u8 *>(&inlineData), UB_INLINE_WRITE_SIZE, GetRmtNotifySliceLite(notifyIdxs[i]),
                                     cfg, stream, connOut);
         } else {
@@ -1064,10 +1065,10 @@ inline void UbTransportLiteImpl::BatchTransferAllWqe_(const std::vector<RmaBuffe
             } else if (transferOp[i].transType == TransferType::READ_REDUCE) {
                 conn->ReadReduce(transferOp[i].reduceIn, localBuffer, remoteBuffer, stream, cfg, connOut);
             } else if (transferOp[i].transType == TransferType::WRITE_WITH_NOTIFY) {
-                conn->WriteWithNotify(localBuffer, remoteBuffer, cfg, connOut, GetRmtNotifySliceLite(notifyIdxs[i]), stream, notifyData);
+                conn->WriteWithNotify(localBuffer, remoteBuffer, cfg, connOut, GetRmtNotifySliceLite(notifyIdxs[i]), stream, notifyData); // 当前使用1个connection，下标为0
             } else if (transferOp[i].transType == TransferType::WRITE_REDUCE_WITH_NOTIFY) {
                 conn->WriteReduceWithNotify(transferOp[i].reduceIn.dataType, transferOp[i].reduceIn.reduceOp, localBuffer,
-                                                remoteBuffer, cfg, stream, connOut, GetRmtNotifySliceLite(notifyIdxs[i]), notifyData);
+                                                remoteBuffer, cfg, stream, connOut, GetRmtNotifySliceLite(notifyIdxs[i]), notifyData); // 当前使用1个connection，下标为0
             }
         }
         if (isReportTask) {

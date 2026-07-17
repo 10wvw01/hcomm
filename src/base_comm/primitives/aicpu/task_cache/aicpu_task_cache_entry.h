@@ -277,6 +277,10 @@ private:
         const DbSqeProfAndRefreshInfo &profAndRefreshInfo) const;
     inline HcclResult FillTaskParamReduce_(Hccl::TaskParam *taskParam,
         const DbSqeProfAndRefreshInfo &profAndRefreshInfo) const;
+    inline HcclResult RefreshDbSqeProfAddrs_(DbSqeProfAndRefreshInfo &profAndRefreshInfo,
+        const uint64_t *baseAddrs, const uint64_t *memSizes, const uint32_t count);
+    inline void ReportDbSqeCallback_(UbTransportLiteImpl *ubTransportLitePtr,
+        u32 sqId, u32 taskId, Hccl::TaskParam *taskParam);
 
     // ReportSqeProfiling_子方法
     inline HcclResult FillTaskParamNotify_(Hccl::TaskParam &taskParam, const uint8_t *sqePtr, u64 beginTime) const;

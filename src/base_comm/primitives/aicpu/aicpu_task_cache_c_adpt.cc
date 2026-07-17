@@ -13,36 +13,10 @@
 #include "dtype_common.h"
 #include "aicpu_task_cache_manager.h"
 #include "log.h"
-#ifdef CCL_KERNEL_AICPU
-#include "timer.h"
-#endif
-
 
 using namespace hcomm;
 
-HcommResult HcommTimerStartTrack(bool startTrack)
-{
-#ifdef CCL_KERNEL_AICPU
-    HcclTimerAICPU::startTrack = startTrack;
-#else
-    HcclTimer::startTrack = startTrack;
-#endif
-    return HCCL_SUCCESS;
-}
-
-HcommResult HcommTimerDump(bool dump)
-{
-    (void)dump;
-#ifdef CCL_KERNEL_AICPU
-    HcclTimerAICPU::timerEntries.DumpTimerEntries();
-#else
-    HcclTimer::timerEntries.DumpTimerEntries();
-#endif
-    return HCCL_SUCCESS;
-}
-
-
-HcommResult HcommAicpuTsTaskCacheLookup(const char* tag, bool* isHit)
+HcommResult HcommAicpuTsTaskCacheLookup(const char *tag, bool *isHit)
 {
     DevType deviceType;
     CHK_RET(hrtGetDeviceType(deviceType));
