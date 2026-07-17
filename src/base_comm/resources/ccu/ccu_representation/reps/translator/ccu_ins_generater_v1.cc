@@ -600,7 +600,7 @@ HcclResult CcuInsGeneraterV1::CcuRepJumpTranslate(CcuKernel* ccuKernel, CcuInstr
     UNUSED(ccuKernel);
     (void)instr;
     (void)curInstrId;
-    CHK_PTR_NULL(jumpPtr);
+
     // 翻译直接跳转指令
     CHK_PTR_NULL(jumpPtr);
     std::shared_ptr<CcuRepJumpLabel> jumpLabel = jumpPtr->GetJumpLabel();
