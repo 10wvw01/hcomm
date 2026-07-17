@@ -38,6 +38,7 @@ set(RS_SOURCE_LIST
     ctx/rs_ub_tp.c
     ctx/product/ascend910_95/rs_ub_jetty.c
     ctx/product/ascend910_95/rs_ub_jfc.c
+    ctx/urma_compat_check.c
     ${CMAKE_CURRENT_SOURCE_DIR}/../common/dl_hal_function.c
     ${CMAKE_CURRENT_SOURCE_DIR}/../common/ascend_hal_dl.c
     ${CMAKE_CURRENT_SOURCE_DIR}/../common/file_opt.c
