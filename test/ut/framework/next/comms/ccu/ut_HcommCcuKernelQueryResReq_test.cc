@@ -251,7 +251,7 @@ CcuResult CaptureSetResNum(
     if (g_failSetResCall != 0 && g_setResCalls.size() == g_failSetResCall) {
         return CcuResult::CCU_E_INTERNAL;
     }
-    auto *desc = const_cast<CcuResDesc *>(mgr->Get(handle));
+    auto *desc = const_cast<hcomm::CcuResDesc *>(mgr->Get(handle));
     if (desc == nullptr) {
         return CcuResult::CCU_E_NOT_FOUND;
     }
@@ -420,7 +420,7 @@ TEST_F(HcommCcuKernelQueryResReqTest,
     EXPECT_EQ(HcommCcuKernelQueryResReq(reinterpret_cast<const void *>(NoArgKernel), nullptr, 0, resDesc_),
         CcuResult::CCU_SUCCESS);
     ExpectAll(7, 8, 15, 9, 6, 1, 12);
-    const CcuResDesc *desc = ResDescMgr().Get(resDesc_);
+    const hcomm::CcuResDesc *desc = ResDescMgr().Get(resDesc_);
     ASSERT_NE(desc, nullptr);
     EXPECT_EQ(desc->dieId, VALID_DIE_ID);
 }
