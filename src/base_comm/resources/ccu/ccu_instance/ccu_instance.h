@@ -29,9 +29,10 @@ class CcuInstance {
 public:
     explicit CcuInstance(){};
     ~CcuInstance();
+    CcuResult InitByInsType(const CcuInstanceType insType);
     // 基于资源描述符数组初始化（新接口路径，资源数量由 resDesc 驱动）
     CcuResult InitByResDescs(const CcuResDesc *descs[], uint32_t descNum);
-    // 用全部资源初始化（不管入参 dieIds/dieNum，直接申请两个 die 的全部资源）
+    // 用全部资源初始化（当前不管入参 dieIds/dieNum，直接申请两个 die 的全部资源）
     CcuResult InitByAllRes();
     CcuResult Reset();
     CcuResPack *GetResPack();

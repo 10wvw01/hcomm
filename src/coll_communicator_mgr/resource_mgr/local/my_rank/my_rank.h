@@ -107,7 +107,7 @@ private:
         const EndpointDesc &remoteEndpointDesc, uint32_t &listenPort, HcommChannelDesc &hcommDesc);
     HcclResult GetLocalTlsStatus(Hccl::TlsStatus &tlsStatus) const;
 
-    HcclResult TryInitCcuInstanceOld();
+    HcclResult TryInitCcuInstanceLegacy();
     HcclResult TryInitCcuInstance();
     HcclResult ConfigSqDepthByExpansionMode(CommEngine engine, HcommChannelDesc& hcommDesc) const;
     HcclResult DestroyNewChannels(CommEngine engine, const HcclChannelDesc* channelDescs);

@@ -60,6 +60,23 @@ CcuResult CcuInstanceMgr::Deinit()
     return CcuResult::CCU_SUCCESS;
 }
 
+CcuResult CcuInstanceMgr::CreateByInsType(const CcuInstanceType insType, CcuInsHandle &insHandle)
+{
+    std::unique_lock<std::shared_timed_mutex> lock(insMapMutex_);
+
+    std::unique_ptr<CcuInstance> instance{nullptr};
+    EXCEPTION_CATCH(
+        instance = std::make_unique<CcuInstance>(),
+        return CcuResult::CCU_E_PTR);
+
+    CCU_CHK_RET(instance->InitByInsType(insType));
+
+    instanceId_ += 1;
+    insMap_.emplace(instanceId_, std::move(instance));
+    insHandle = instanceId_;
+    return CcuResult::CCU_SUCCESS;
+}
+
 CcuInstance *CcuInstanceMgr::Get(CcuInsHandle insHandle) const
 {
     std::shared_lock<std::shared_timed_mutex> lock(insMapMutex_);

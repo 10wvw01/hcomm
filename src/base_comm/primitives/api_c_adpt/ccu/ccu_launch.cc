@@ -38,6 +38,19 @@
 
 #include "ccu_assist_v1.h"
 
+// Deprecated: legacy internal CCU instance creation path.
+CcuResult HcommCcuInsCreateLegacy(const CcuInstanceType insType, CcuInsHandle *ccuInsHandle)
+{
+    CCU_CHK_PTR_NULL(ccuInsHandle);
+
+    const uint32_t devLogicId = HcclGetThreadDeviceId();
+    auto &insMgr = hcomm::CcuInstanceMgr::GetInstance(devLogicId);
+
+    CCU_CHK_RET(insMgr.CreateByInsType(insType, *ccuInsHandle));
+
+    return CcuResult::CCU_SUCCESS;
+}
+
 CcuResult HcommCcuInsCreate(
     const HcommCcuResDescHandle *resDescs, uint32_t resDescNum, CcuInsHandle *ccuInsHandle)
 {
