@@ -31,6 +31,27 @@ namespace Hccl {
 namespace {
 constexpr u32 HOST_CONTROL_PORT_COUNT = 15;
 
+std::string QueryTopoFilePathByDevice()
+{
+    const size_t bufSize = 1024;
+    auto devLogicId = HrtGetDevice();
+    auto devPhyId = HrtGetDevicePhyIdByIndex(devLogicId);
+    std::vector<char> buffer(bufSize, '\0');
+    int result = TopoAddrInfoGetTopoFilePath(devPhyId, buffer.data(), buffer.size());
+    CHK_PRT_THROW(result != 0,
+        HCCL_ERROR("[%s] Get topo file path failed.", __func__),
+        InvalidParamsException, "Get topo file path failed.");
+    return std::string(buffer.data());
+}
+
+void CheckTopoFilePath(const std::string &topoFilePath)
+{
+    char resolvedPath[PATH_MAX] = {0};
+    CHK_PRT_THROW(realpath(topoFilePath.c_str(), resolvedPath) == nullptr,
+        HCCL_ERROR("[%s] topo_file_path[%s] is not a valid real path", __func__, topoFilePath.c_str()),
+        InvalidParamsException, "topo_file_path error");
+}
+
 std::string GetRootInfoTopoFilePath()
 {
     std::string filePath = "/etc/hccl_rootinfo.json";
@@ -44,21 +65,10 @@ std::string GetRootInfoTopoFilePath()
         TRY_CATCH_THROW(InvalidParamsException, msgRankTopoFile,
             topoFilePath = GetJsonProperty(parseJson, "topo_file_path"););
     } else {
-        const size_t bufSize = 1024;
-        auto devLogicId  = HrtGetDevice();
-        auto devPhyId = HrtGetDevicePhyIdByIndex(devLogicId);
-        std::vector<char> buffer(bufSize, '\0');
-        int result = TopoAddrInfoGetTopoFilePath(devPhyId, buffer.data(), buffer.size());
-        CHK_PRT_THROW(result != 0,
-            HCCL_ERROR("[%s] Get topo file path failed.", __func__),
-            InvalidParamsException, "Get topo file path failed.");
-        topoFilePath = std::string(buffer.data());
+        topoFilePath = QueryTopoFilePathByDevice();
     }
 
-    char resolvedPath[PATH_MAX] = {0};
-    CHK_PRT_THROW(realpath(topoFilePath.c_str(), resolvedPath) == nullptr,
-        HCCL_ERROR("[%s] topo_file_path[%s] is not a valid real path", __func__, topoFilePath.c_str()),
-        InvalidParamsException, "topo_file_path error");
+    CheckTopoFilePath(topoFilePath);
     return topoFilePath;
 }
 } // namespace
