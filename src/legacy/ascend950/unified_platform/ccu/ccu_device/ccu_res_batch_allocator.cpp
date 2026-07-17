@@ -32,6 +32,41 @@ constexpr uint32_t DISCRETE_RES_TYPE_NUM = 5;
 constexpr uint32_t NON_BLOCK_TYPE_NUM = CONS_RES_TYPE_NUM + DISCRETE_RES_TYPE_NUM;
 constexpr uint32_t CCUA_NUM = 4;
 
+// ── 将 Hccl::ResType 映射到 CcuResRepository 中的对应向量 ──
+template <typename Func>
+static void ForEachResRepoVector(const CcuResRepository &repo, uint8_t dieId,
+                                  Hccl::ResType resType, Func &&func)
+{
+    switch (resType) {
+    case Hccl::ResType::LOOP:
+        for (const auto &r : repo.loopEngine[dieId]) func(r);
+        for (const auto &r : repo.blockLoopEngine[dieId]) func(r);
+        break;
+    case Hccl::ResType::MS:
+        for (const auto &r : repo.ms[dieId]) func(r);
+        for (const auto &r : repo.blockMs[dieId]) func(r);
+        break;
+    case Hccl::ResType::CKE:
+        for (const auto &r : repo.cke[dieId]) func(r);
+        for (const auto &r : repo.blockCke[dieId]) func(r);
+        break;
+    case Hccl::ResType::XN:
+        for (const auto &r : repo.continuousXn[dieId]) func(r);
+        for (const auto &r : repo.xn[dieId]) func(r);
+        break;
+    case Hccl::ResType::GSA:
+        for (const auto &r : repo.gsa[dieId]) func(r);
+        break;
+    case Hccl::ResType::INS:
+        break;  // instruction 不存储在 CcuResRepository 中
+    case Hccl::ResType::MISSION:
+        for (const auto &r : repo.mission.mission[dieId]) func(r);
+        break;
+    default:
+        break;
+    }
+}
+
 CcuResBatchAllocator &CcuResBatchAllocator::GetInstance(const int32_t deviceLogicId)
 {
     static CcuResBatchAllocator ccuResBatchAllocator[MAX_MODULE_DEVICE_NUM + 1];
@@ -808,6 +843,114 @@ void CcuResBatchAllocator::CcuMissionMgr::Release(MissionResInfo &missionInfos)
 void CcuResBatchAllocator::CcuMissionMgr::Reset()
 {
     blocks.clear();
+}
+
+void CcuResBatchAllocator::CollectReservedBlockRanges(size_t idx,
+    const std::vector<std::vector<BlockInfo>> &dieBlocks,
+    std::vector<ResInfo> &ranges) const
+{
+    if (idx >= dieBlocks.size()) return;
+    for (const auto &block : dieBlocks[idx]) {
+        if (block.allocated && block.handle == 0) {
+            ranges.emplace_back(ResInfo{block.startId, block.num});
+        }
+    }
+}
+
+HcclResult CcuResBatchAllocator::CollectAllocatedRanges(uint8_t dieId,
+    Hccl::ResType resType, std::vector<ResInfo> &ranges) const
+{
+    if (static_cast<uint32_t>(dieId) >= MAX_CCU_IODIE_NUM) {
+        HCCL_ERROR("[CcuResBatchAllocator][%s] failed, devLogicId[%d], "
+            "invalid dieId[%u], dieId should be in [0, %u).", __func__, devLogicId,
+            dieId, MAX_CCU_IODIE_NUM);
+        return HCCL_E_PARA;
+    }
+
+    std::lock_guard<std::mutex> lock(innerMutex);
+    ranges.clear();
+
+    for (const auto &kv : handleMap) {
+        if (kv.second == nullptr) continue;
+        ForEachResRepoVector(*kv.second, dieId, resType, [&](const ResInfo &r) {
+            ranges.push_back(r);
+        });
+    }
+
+    // 补充收集预预留Block（如A+X形态下IOdie0上CCUA0的MS Block），
+    // 这些Block在预分配时已标记为allocated=true但handle=0，在handleMap中不可见
+    // resBlocks_[dieId] 中各 Block 类型的索引顺序与 PreAllocBlockRes() 填充顺序一致
+    constexpr size_t kBlockIdxLoop = 0;
+    constexpr size_t kBlockIdxMs   = 1;
+    constexpr size_t kBlockIdxCke  = 2;
+    if (static_cast<uint32_t>(dieId) < MAX_CCU_IODIE_NUM) {
+        const auto &dieBlocks = resBlocks[dieId];
+        switch (resType) {
+        case Hccl::ResType::LOOP:
+            CollectReservedBlockRanges(kBlockIdxLoop, dieBlocks, ranges); break;
+        case Hccl::ResType::MS:
+            CollectReservedBlockRanges(kBlockIdxMs, dieBlocks, ranges);   break;
+        case Hccl::ResType::CKE:
+            CollectReservedBlockRanges(kBlockIdxCke, dieBlocks, ranges);  break;
+        default: break;
+        }
+    }
+
+    return HCCL_SUCCESS;
+}
+
+HcclResult CcuResBatchAllocator::QueryRemainRes(uint8_t dieId, Hccl::ResType resType, uint32_t &remainNum) const
+{
+    auto &specs = CcuResSpecifications::GetInstance(devLogicId);
+
+    // [3a] 查询总容量
+    uint32_t totalCapacity = 0;
+    GetResSpecFunc getter = nullptr;
+    for (const auto &pair : GET_RES_SPEC_FUNC_ARRAY) {
+        if (pair.first == resType) {
+            getter = pair.second;
+            break;
+        }
+    }
+    if (getter == nullptr) {
+        HCCL_ERROR("[CcuResBatchAllocator][%s] failed, devLogicId[%d], "
+            "unsupported resource type[%s].", __func__, devLogicId, resType.Describe().c_str());
+        return HCCL_E_PTR;
+    }
+    CHK_RET((specs.*getter)(dieId, totalCapacity));
+    HCCL_INFO("[CcuResBatchAllocator][%s] resType[%s] totalCapacity[%u]", __func__, resType.Describe().c_str(), totalCapacity);
+
+    // [3b] 收集所有已分配区间
+    std::vector<ResInfo> ranges;
+    CollectAllocatedRanges(dieId, resType, ranges);
+
+    // [3c] 按 startId 升序排列
+    std::sort(ranges.begin(), ranges.end(), [](const ResInfo &a, const ResInfo &b) {
+        return a.startId < b.startId;
+    });
+
+    // [3d] 扫描区间计算最大连续空闲段
+    uint32_t cursor = 0;
+    uint32_t maxGap = 0;
+    for (const auto &r : ranges) {
+        if (r.startId > cursor) {
+            uint32_t gap = r.startId - cursor;
+            if (gap > maxGap) {
+                maxGap = gap;
+            }
+        }
+        cursor = r.startId + r.num;
+    }
+    // 处理尾部间隙
+    if (totalCapacity > cursor) {
+        uint32_t tailGap = totalCapacity - cursor;
+        if (tailGap > maxGap) {
+            maxGap = tailGap;
+        }
+    }
+
+    remainNum = maxGap;
+    return HCCL_SUCCESS;
 }
 
 }; // namespace Hccl

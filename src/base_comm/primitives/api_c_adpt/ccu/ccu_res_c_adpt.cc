@@ -27,7 +27,6 @@
 #include "ccu_kernel_mgr.h"
 #include "ccu_instance_mgr.h"
 #include "ccu_res_desc_mgr.h"
-#include "../../resources/ccu/ccu_device/ccu_res_batch_allocator.h"
 #include "ccu_res_type_converter.h"
 
 #include "thread.h"
@@ -107,8 +106,7 @@ CcuResult HcommCcuQueryRemainResDesc(HcommCcuResDescHandle handle)
 
     // [2] 委托 CcuResDescMgr 在锁内查询剩余资源，防止 Get→Destroy 的 use-after-free
     auto &resDescMgr = hcomm::CcuInstanceMgr::GetInstance(devLogicId).GetResDescMgr();
-    auto &allocator = hcomm::CcuResBatchAllocator::GetInstance(devLogicId);
-    CCU_CHK_RET(resDescMgr.QueryRemainRes(handle, allocator));
+    CCU_CHK_RET(resDescMgr.QueryRemainRes(handle, devLogicId));
 
     HCCL_INFO("[%s] success, handle[0x%llx] dieId[%u]", __func__, handle, dieId);
     return CCU_SUCCESS;

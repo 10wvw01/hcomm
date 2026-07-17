@@ -41,6 +41,7 @@ public:
     HcclResult AllocResHandle(const CcuResReq& resReq, CcuResHandle &resHandle);
     HcclResult ReleaseResHandle(const CcuResHandle& handle);
     HcclResult GetResource(const CcuResHandle& handle, CcuResRepository &ccuResRepo);
+    HcclResult QueryRemainRes(uint8_t dieId, Hccl::ResType resType, uint32_t &remainNum) const;
 private:
     class CcuMissionMgr {
     public:
@@ -69,7 +70,7 @@ private:
     std::array<CcuBlockResStrategy, MAX_CCU_IODIE_NUM> resStrategys;
     bool preAllocated{false};
     std::array<std::vector<std::vector<BlockInfo>>, MAX_CCU_IODIE_NUM> resBlocks;
-    std::mutex innerMutex;
+    mutable std::mutex innerMutex;
 
     explicit CcuResBatchAllocator() = default;
 
@@ -87,6 +88,11 @@ private:
     HcclResult ReleaseResource(std::unique_ptr<CcuResRepository>& resRepoPtr);
     void ReleaseBlockResource(std::unique_ptr<CcuResRepository> &resRepoPtr);
     HcclResult ReleaseNonBlockTypeRes(std::unique_ptr<CcuResRepository>& resRepoPtr) const;
+    void CollectReservedBlockRanges(size_t idx,
+        const std::vector<std::vector<BlockInfo>> &dieBlocks,
+        std::vector<ResInfo> &ranges) const;
+    HcclResult CollectAllocatedRanges(uint8_t dieId, Hccl::ResType resType,
+                                      std::vector<ResInfo> &ranges) const;
 };
 
 }; // namespace Hccl

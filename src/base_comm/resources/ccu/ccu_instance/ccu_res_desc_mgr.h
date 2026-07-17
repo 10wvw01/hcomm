@@ -39,9 +39,8 @@ public:
     CcuResult QueryDieId(HcommCcuResDescHandle handle, uint32_t &dieId) const;
     CcuResult Deinit();
 
-    // 在锁内查询剩余资源，防止 Get→Destroy 的 use-after-free
-    CcuResult QueryRemainRes(HcommCcuResDescHandle handle,
-                              class CcuResBatchAllocator &allocator) const;
+    // 在锁内遍历资源类型 → 查询容量 → 收集区间 → 扫描最大连续 → 写入 desc
+    CcuResult QueryRemainRes(HcommCcuResDescHandle handle, int32_t devLogicId) const;
 
 private:
     mutable std::shared_timed_mutex descMapMutex_;

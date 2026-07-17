@@ -289,6 +289,7 @@ public:
     static HcclResult GetResource(const int32_t deviceLogicId, const CcuResHandle resHandle, CcuResRepository &ccuResRepo);
     static HcclResult AllocResHandle(const int32_t deviceLogicId, const CcuResReq resReq, CcuResHandle &resHandle);
     static HcclResult ReleaseResHandle(const int32_t deviceLogicId, const CcuResHandle resHandle);
+    static HcclResult QueryRemainRes(const int32_t deviceLogicId, const uint8_t dieId, const Hccl::ResType &internalType, uint32_t &remainNum);
 
     static HcclResult AllocIns(const int32_t deviceLogicId, const uint8_t dieId, const uint32_t num, ResInfo &insInfo);
     static HcclResult ReleaseIns(const int32_t deviceLogicId, const uint8_t dieId, const ResInfo &insInfo);
