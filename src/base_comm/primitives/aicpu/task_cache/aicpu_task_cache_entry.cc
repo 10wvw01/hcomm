@@ -411,31 +411,16 @@ inline HcclResult AicpuTaskCacheEntry::RefreshTokenInfos_(const uint64_t* baseAd
     // FUNCTION_TRACE;
 
     // 按需统一获取新传入内存地址的token信息用于WQE刷新, 避免重复构造Buffer
+    for (std::unordered_map<UbTransportLiteImplHandle, std::vector<TokenInfo>>::iterator iter = tokenInfosMap_.begin();
+        iter != tokenInfosMap_.end(); iter++) {
+        std::vector<TokenInfo>& tokenInfos = iter->second;
+        CHK_PRT_RET(tokenInfos.size() != count,
+            HCCL_ERROR("[AicpuTaskCacheEntry][RefreshAndLaunch] tokenInfos.size[%u] != count[%u]",
+                tokenInfos.size(), count),
+            HCCL_E_INTERNAL);
 
-    CHK_PRT_RET(cachedBaseAddrs_.size() != count || cachedMemSizes_.size() != count,
-        HCCL_ERROR("[AicpuTaskCacheEntry][RefreshAndLaunch] cachedBaseAddrs_.size[%u] / cachedMemSizes_.size[%u] != count[%u]",
-            cachedBaseAddrs_.size(), cachedMemSizes_.size(), count),
-        HCCL_E_INTERNAL);
-
-    // 注意: AddWqeArray时已校验非空, 无需重复校验
-    UbTransportLiteImpl* ubTransportLitePtr = reinterpret_cast<UbTransportLiteImpl*>(iter->first);
-    for (uint32_t memIdx = 0; memIdx < count; memIdx++) {
-        const uint64_t baseAddr = baseAddrs[memIdx];
-        const uint64_t memSize = memSizes[memIdx];
-        TokenInfo& tokenInfo = tokenInfos[memIdx];
-
-        if (tokenInfo.needLocTokenIdFlag) {
-            // 参考hccl_api_data_aicpu_ts.cc (例如HcommWriteOnThread), 获取新loc token id
-            // 注意: 无需通过ubTransportLitePtr->GetRmaBufSlicelite(locRmaBuf)构造Hccl::RmaBufSliceLite locRmaBufSlicelite,
-            //     再调用locRmaBufSlicelite.GetTokenId()获取token id (一定与Hccl::RmaBufferLite locRmaBuf的token id相同)
-            Hccl::RmaBufferLite locRmaBuf;
-            CHK_RET(ubTransportLitePtr->BuildLocRmaBufferLite(reinterpret_cast<uintptr_t>(baseAddr), memSize, locRmaBuf));
-            tokenInfo.locTokenId = locRmaBuf.GetTokenId();
-        }
-
+        // 注意: AddWqeArray时已校验非空, 无需重复校验
         UbTransportLiteImpl* ubTransportLitePtr = reinterpret_cast<UbTransportLiteImpl*>(iter->first);
-        CHK_PTR_NULL(ubTransportLitePtr);
-
         for (uint32_t memIdx = 0; memIdx < count; memIdx++) {
             const uint64_t baseAddr = baseAddrs[memIdx];
             const uint64_t memSize = memSizes[memIdx];
@@ -461,7 +446,6 @@ inline HcclResult AicpuTaskCacheEntry::RefreshTokenInfos_(const uint64_t* baseAd
             }
         }
     }
-
     return HCCL_SUCCESS;
 }
 
