@@ -36,6 +36,7 @@ set(RS_SOURCE_LIST
     ctx/rs_ub.c
     ctx/rs_ub_dfx.c
     ctx/rs_ub_tp.c
+    ctx/urma_compat_check.c
     ctx/product/ascend950/rs_ub_jetty_950.c
     ctx/product/ascend950/rs_ub_jfc_950.c
     ctx/product/ascend960/rs_ub_jetty_960.c
