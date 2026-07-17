@@ -16,6 +16,7 @@
 #include "config/env_config.h"
 #include "env_config/env_config.h"
 #include "channel_process.h"
+#include "ccu_dev_mgr_imp.h"
 #include "ccu_device_res.h"
 #include "ccu_res_desc.h"
 #include "ccu_device_pub.h"
@@ -182,16 +183,23 @@ constexpr uint32_t CCU_MS_DEFAULT_XN_REQ = 400;
 constexpr uint32_t CCU_MS_DEFAULT_GSA_REQ = 400;
 constexpr uint32_t CCU_MS_DEFAULT_CKE_REQ = 32 + 8 * 8 * 2;
 constexpr uint32_t CCU_MS_DEFAULT_MISSION_REQ = 2;
-inline HcclResult SetCcuResDescNumCcuMs(HcommCcuResDescHandle resDescHandle)
+inline HcclResult SetCcuResDescNumCcuMs(HcommCcuResDescHandle resDescHandle, CcuVersion version)
 {
     CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
-        HCOMM_CCU_RES_TYPE_LOOP, CCU_MS_DEFAULT_LOOP_REQ)));
+        HCOMM_CCU_RES_TYPE_LOOP, CCU_MS_DEFAULT_LOOP_REQ))); // Loop
     CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
         HCOMM_CCU_RES_TYPE_CCU_BUF, CCU_MS_DEFAULT_MS_REQ))); // MS
-    CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
-        HCOMM_CCU_RES_TYPE_VARIABLE, CCU_MS_DEFAULT_XN_REQ))); // Xn
-    CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
-        HCOMM_CCU_RES_TYPE_ADDRESS, CCU_MS_DEFAULT_GSA_REQ))); // GSA
+    if (version == CcuVersion::CCU_V2) {
+        CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
+            HCOMM_CCU_RES_TYPE_VARIABLE, CCU_MS_DEFAULT_XN_REQ * 2))); // V2场景下申请2倍的Xn数量
+        CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
+            HCOMM_CCU_RES_TYPE_ADDRESS, 0))); // GSA
+    } else {
+        CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
+            HCOMM_CCU_RES_TYPE_VARIABLE, CCU_MS_DEFAULT_XN_REQ))); // Xn
+        CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
+            HCOMM_CCU_RES_TYPE_ADDRESS, CCU_MS_DEFAULT_GSA_REQ))); // GSA
+    }
     CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
         HCOMM_CCU_RES_TYPE_EVENT, CCU_MS_DEFAULT_CKE_REQ))); // CKE
     CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
@@ -205,16 +213,23 @@ constexpr uint32_t CCU_SCHED_DEFAULT_XN_REQ = 400;
 constexpr uint32_t CCU_SCHED_DEFAULT_GSA_REQ = 400;
 constexpr uint32_t CCU_SCHED_DEFAULT_CKE_REQ = 32 + 16;
 constexpr uint32_t CCU_SCHED_DEFAULT_MISSION_REQ = 2;
-inline HcclResult SetCcuResDescNumCcuSched(HcommCcuResDescHandle resDescHandle)
+inline HcclResult SetCcuResDescNumCcuSched(HcommCcuResDescHandle resDescHandle, CcuVersion version)
 {
     CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
-        HCOMM_CCU_RES_TYPE_LOOP, CCU_SCHED_DEFAULT_LOOP_REQ)));
+        HCOMM_CCU_RES_TYPE_LOOP, CCU_SCHED_DEFAULT_LOOP_REQ))); // Loop
     CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
         HCOMM_CCU_RES_TYPE_CCU_BUF, CCU_SCHED_DEFAULT_MS_REQ))); // MS
-    CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
-        HCOMM_CCU_RES_TYPE_VARIABLE, CCU_SCHED_DEFAULT_XN_REQ))); // Xn
-    CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
-        HCOMM_CCU_RES_TYPE_ADDRESS, CCU_SCHED_DEFAULT_GSA_REQ))); // GSA
+    if (version == CcuVersion::CCU_V2) {
+        CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
+            HCOMM_CCU_RES_TYPE_VARIABLE, CCU_SCHED_DEFAULT_XN_REQ * 2))); // V2场景下申请2倍的Xn数量
+        CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
+            HCOMM_CCU_RES_TYPE_ADDRESS, 0))); // GSA
+    } else {
+        CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
+            HCOMM_CCU_RES_TYPE_VARIABLE, CCU_SCHED_DEFAULT_XN_REQ))); // Xn
+        CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
+            HCOMM_CCU_RES_TYPE_ADDRESS, CCU_SCHED_DEFAULT_GSA_REQ))); // GSA
+    }
     CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
         HCOMM_CCU_RES_TYPE_EVENT, CCU_SCHED_DEFAULT_CKE_REQ))); // CKE
     CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
@@ -235,9 +250,9 @@ inline HcclResult ConfigCcuResDescs(CcuInstanceType ccuInsType, HcommCcuResDescH
             return ret;
         }
         if (ccuInsType == CcuInstanceType::CCU_MS) {
-            CHK_RET(SetCcuResDescNumCcuMs(resDescs[dieId]));
+            CHK_RET(SetCcuResDescNumCcuMs(resDescs[dieId], CcuVersion::CCU_V1));
         } else {
-            CHK_RET(SetCcuResDescNumCcuSched(resDescs[dieId]));
+            CHK_RET(SetCcuResDescNumCcuSched(resDescs[dieId], CcuVersion::CCU_V1));
         }
     }
     return HcclResult::HCCL_SUCCESS;
@@ -708,7 +723,7 @@ HcclResult MyRank::BatchCreateChannels(CommEngine engine, const HcclChannelDesc*
         ret = endpointPair->CreateChannel(epHandle, engine, idx, &hcommDescs[i], channelHandles + i);
         if (ret == HCCL_E_TIMEOUT || ret == HCCL_E_INTERNAL) {
             Hccl::TlsStatus tlsStatus = Hccl::TlsStatus::UNKNOWN;
-            CHK_PRT_CONT(GetLocalTlsStatus(tlsStatus),
+            CHK_PRT_CONT(GetLocalTlsStatus(tlsStatus) != HCCL_SUCCESS,
                 HCCL_WARNING("[GetLocalTlsStatus] Can not get TlsStatus"));
         }
         if (ret == HCCL_E_UNAVAIL) {
@@ -792,7 +807,7 @@ HcclResult MyRank::BatchConnectChannels(const HcclChannelDesc* channelDescs, Cha
             RPT_INPUT_ERR(true, "EI0006", std::vector<std::string>({"reason"}), \
                 std::vector<std::string>({GET_SOCKET_TIMEOUT_REASON_CLOSE_DETECT}));
             Hccl::TlsStatus tlsStatus = Hccl::TlsStatus::UNKNOWN;
-            CHK_PRT_CONT(GetLocalTlsStatus(tlsStatus),
+            CHK_PRT_CONT(GetLocalTlsStatus(tlsStatus) != HCCL_SUCCESS,
                 HCCL_WARNING("[GetLocalTlsStatus] Can not get TlsStatus"));
             logger::ChannelLogger::PrintChannelErrorDetails(
                 rankId_, channelNum, channelDescs, channelHandles, statusList, elapsed, tlsStatus);
@@ -812,7 +827,7 @@ HcclResult MyRank::BatchConnectChannels(const HcclChannelDesc* channelDescs, Cha
             HCCL_ERROR("[%s] channel connect failed, channelNum[%u], ret[%d], elapsed[%lld]ms, retryCount[%u]",
                 __func__, channelNum, ret, elapsed, retryCount);
             Hccl::TlsStatus tlsStatus = Hccl::TlsStatus::UNKNOWN;
-            CHK_PRT_CONT(GetLocalTlsStatus(tlsStatus),
+            CHK_PRT_CONT(GetLocalTlsStatus(tlsStatus) != HCCL_SUCCESS,
                 HCCL_WARNING("[GetLocalTlsStatus] Can not get TlsStatus"));
             logger::ChannelLogger::PrintChannelErrorDetails(
                 rankId_, channelNum, channelDescs, channelHandles, statusList, elapsed, tlsStatus);
