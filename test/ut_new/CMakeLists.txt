@@ -10,5 +10,6 @@
 
 set(HCOMM_UT_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 
+# 添加子目录
 add_subdirectory(stub)
 add_subdirectory(base_comm/resources/comm_engine_res)

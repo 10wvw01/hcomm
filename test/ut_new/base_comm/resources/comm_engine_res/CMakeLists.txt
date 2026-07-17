@@ -10,15 +10,11 @@
 
 add_executable(ut_base_comm_engine_res)
 
-target_sources(ut_base_comm_engine_res PRIVATE
-    ${HCOMM_DIR}/src/base_comm/resources/comm_engine_res/comm_engine_res.cc
-    ${CMAKE_CURRENT_SOURCE_DIR}/ut_comm_engine_res.cc
-)
-
 target_include_directories(ut_base_comm_engine_res PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
 
-    # stub 头文件搜索路径
+    # UT 头文件搜索路径
+    ${HCOMM_UT_DIR}/common
     ${HCOMM_UT_DIR}/stub
     ${HCOMM_UT_DIR}/stub/depends/include
     ${HCOMM_UT_DIR}/stub/depends/include/driver
@@ -32,10 +28,15 @@ target_include_directories(ut_base_comm_engine_res PRIVATE
     ${HCOMM_DIR}/include/hccl
     ${HCOMM_DIR}/pkg_inc
     ${HCOMM_DIR}/pkg_inc/hccl
+    ${HCOMM_DIR}/pkg_inc/legacy
+    ${HCOMM_DIR}/pkg_inc/legacy/hccl
+
+    ${HCOMM_DIR}/src/base_comm/common
     ${HCOMM_DIR}/src/base_comm/resources/comm_engine_res
     ${HCOMM_DIR}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_engine_reses/engine_ctxs
 
     ${HCOMM_DIR}/src/legacy/ascend910/pub_inc
+    ${HCOMM_DIR}/src/legacy/ascend910/algorithm/pub_inc
     ${HCOMM_DIR}/src/legacy/ascend910/common/error_manager
     ${HCOMM_DIR}/src/legacy/ascend910/common/debug/profiling/inc
     ${HCOMM_DIR}/src/legacy/ascend910/framework/communicator/impl/independent_op
@@ -57,7 +58,12 @@ target_include_directories(ut_base_comm_engine_res PRIVATE
 target_link_libraries(ut_base_comm_engine_res PRIVATE
     $<BUILD_INTERFACE:intf_pub_llt>
     stub_acl_rt
+    stub_c_sec
 )
 
+# 添加子目录
+add_subdirectory(launch)
+
+# 注册到 CTest
 enable_testing()
 add_test(NAME ut_base_comm_engine_res COMMAND ut_base_comm_engine_res)

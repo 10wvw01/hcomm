@@ -36,3 +36,4 @@ target_link_libraries(intf_pub_stub INTERFACE
 
 # 添加子目录
 add_subdirectory(acl_rt)
+add_subdirectory(c_sec)
