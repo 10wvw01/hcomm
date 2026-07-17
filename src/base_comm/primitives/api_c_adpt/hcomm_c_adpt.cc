@@ -40,7 +40,7 @@ HcclResult RefreshCurrentDeviceContext()
     HCCL_INFO("[RefreshCurrentDeviceContext] deviceLogicId[%d], devicePhyId[%u].", deviceLogicId, devicePhyId);
     return HCCL_SUCCESS;
 }
-}  // namespace
+} // namespace
 
 HcclResult RefreshEndpointContext(const EndpointDesc &endpointDesc)
 {
@@ -61,9 +61,9 @@ HcclResult RefreshCommEngineContext(CommEngine engine)
 HcommResult HcommResMgrInit(uint32_t devPhyId)
 {
     bool noDevice = false;
-      if (devPhyId == UINT32_MAX) {
-          CHK_RET(ResolveRuntimeDevicePhyId(devPhyId, noDevice));
-      }
+    if (devPhyId == UINT32_MAX) {
+        CHK_RET(ResolveRuntimeDevicePhyId(devPhyId, noDevice));
+    }
 
     // 临时方案：触发统一平台层单例触发静态对象声明
     // 内部流程触发各种单例声明，保证时序

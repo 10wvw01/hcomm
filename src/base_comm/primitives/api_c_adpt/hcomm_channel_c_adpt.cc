@@ -248,7 +248,8 @@ HcommResult HcommChannelCreate(EndpointHandle endpointHandle, CommEngine engine,
 
     CHK_RET(ChannelProcess::CreateChannelsLoop(
         endpointHandle, engine, channelDescFinals.data(), channelNum, targetChannels));
-    CHK_RET(ChannelProcess::PrepareUserChannels(targetChannels, channels, channelDescFinals.data(), channelNum, engine));
+    CHK_RET(
+        ChannelProcess::PrepareUserChannels(targetChannels, channels, channelDescFinals.data(), channelNum, engine));
 
     return HCCL_SUCCESS;
 }
@@ -270,8 +271,7 @@ HcommResult HcommChannelGetStatus(const ChannelHandle *channelList, uint32_t lis
 {
     CHK_PTR_NULL(channelList);
     CHK_PTR_NULL(statusList);
-    CHK_PRT_RET((listNum == 0), HCCL_ERROR("[%s]Invalid listNum, listNum[%u]",
-        __func__, listNum), HCCL_E_PARA);
+    CHK_PRT_RET((listNum == 0), HCCL_ERROR("[%s]Invalid listNum, listNum[%u]", __func__, listNum), HCCL_E_PARA);
     (void)HcommResMgrInit();
 #ifdef ENABLE_EXPERIMENTAL
     bool allHandled = true;
@@ -295,14 +295,14 @@ HcommResult HcommChannelGetStatus(const ChannelHandle *channelList, uint32_t lis
         HCCL_ERROR("[%s] GetChannelsInfo failed, ret[%d]", __func__, ret);
         return HCCL_E_INTERNAL;
     }
-    ret = ChannelProcess::HandleStatusByEngine(channelList, listNum, engines,
-        channelDescFinals, internalStatus, statusList);
+    ret = ChannelProcess::HandleStatusByEngine(
+        channelList, listNum, engines, channelDescFinals, internalStatus, statusList);
     if (ret != HCCL_SUCCESS) {
         HCCL_ERROR("[%s] HandleStatusByEngine failed, ret[%d]", __func__, ret);
         return HCCL_E_INTERNAL;
     }
     return HCCL_SUCCESS;
-;
+    ;
 }
 
 HcommResult HcommChannelGetNotifyNum(ChannelHandle channelHandle, uint32_t *notifyNum)
@@ -339,8 +339,8 @@ HcommResult HcommChannelDestroy(const ChannelHandle *channels, uint32_t channelN
     if (builtinChannels.empty()) {
         return HCCL_SUCCESS;
     }
-    return ChannelProcess::ChannelDestroy(builtinChannels.data(), builtinChannels.size(),
-        AicpuTsChannelHelper::GetBinHandle());
+    return ChannelProcess::ChannelDestroy(
+        builtinChannels.data(), builtinChannels.size(), AicpuTsChannelHelper::GetBinHandle());
 }
 
 HcommResult HcommChannelGetRemoteMems(
