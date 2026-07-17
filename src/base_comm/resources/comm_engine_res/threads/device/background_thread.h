@@ -32,17 +32,18 @@ private:
     ~BackgroundThread() = default;
     BackgroundThread(const BackgroundThread &) = delete;
     BackgroundThread &operator=(const BackgroundThread &) = delete;
-    static void ThreadEntry();
+    void ThreadEntry();
     void BindCpuAffinity();
     void Break();
     void Reset();
+    void MonitorThread();
 
     std::atomic<bool> started_{false};
     std::atomic<bool> ready_{false};
     std::atomic<bool> exited_{false};
     std::atomic<bool> needBreak_{false};
     std::atomic<bool> stopFlag_{false};
-    std::thread thread_;
+    std::unique_ptr<std::thread> thread_;
     std::mutex mutex_;
     std::mutex mutexForFuncs_;
     std::vector<Hccl::DaemonFunc *> daemonFuncs_;

@@ -11,6 +11,7 @@
 #include "aicpu_thread_process.h"
 #include <iomanip>
 #include "background_thread.h"
+#include "exception_callback_daemon.h"
 
 using namespace hccl;
 
@@ -38,6 +39,10 @@ HcclResult AicpuThreadProcess::InitThreads(ThreadMgrAicpuParam *param)
     HCCL_INFO("[HcclCommAicpu][%s] comm identifier[%s], init threads num[%u] success",
         __func__, hcomId.c_str(), threadNum);
     return HCCL_SUCCESS;
+}
+
+const std::vector<std::shared_ptr<hccl::Thread>>& AicpuThreadProcess::GetThreads() {
+    return threads_;
 }
 
 HcclResult AicpuThreadProcess::AicpuThreadInit(ThreadMgrAicpuParam *param)
@@ -96,6 +101,7 @@ void AicpuThreadProcess::StartBackGroundThread()
     if (BackgroundThread::GetInstance().IsAlive()) {
         return;
     }
+    BackgroundThread::GetInstance().Register(&Hcomm::ExceptionCallBackDeamon::GetInstance());
     HcclResult bgRet = BackgroundThread::GetInstance().Start();
     if (bgRet != HCCL_SUCCESS) {
         HCCL_WARNING("[AicpuThreadProcess][StartBackGroundThread] failed, ret[0x%016llx]",

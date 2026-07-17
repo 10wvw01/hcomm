@@ -37,7 +37,7 @@ typedef struct tagStarsExDetailInfo {
     uint32_t starsErrcode;
     uint8_t seqType;
     uint8_t statusMerged;
-    uint8_t rsvd[132];
+    uint8_t rsvd[122]; //结构体对齐128
 } StarsExDetailInfo;
 
 /**
@@ -58,7 +58,8 @@ typedef struct tagHcommExceptionInfo {
     uint64_t channel;
     uint32_t taskId;
     uint32_t retCode;
-    HcommExceptionExpandInfo expandIfo;
+    uint8_t rsvd[40];
+    HcommExceptionExpandInfo expandInfo;
 } HcommExceptionInfo;
 
 /**
@@ -66,7 +67,7 @@ typedef struct tagHcommExceptionInfo {
  * @param[in] exceptionInfo 异常信息
  * @param[in] userData 用户自定义数据指针
  */
-typedef void (*ExceptionCallback)(HcommExceptionInfo exceptionInfo, void *userData);
+typedef void (*ExceptionCallback)(const HcommExceptionInfo *exceptionInfo, void *userData);
 
 /**
  * @brief 注册异常回调
