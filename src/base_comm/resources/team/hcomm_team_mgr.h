@@ -39,6 +39,7 @@ typedef struct {
     uint32_t selfMemberId;
     uint64_t **channels;            // 2维数组，第一维长度是teamMemberNums，第二维长度是每个成员的channel数量channelNumPerMember
     uint64_t *channelNumPerMember;   //长度为memberNum，表示每个成员的channel数量
+    uint32_t netLayer;     /* 用户希望使用的网络层，0表示默认选择 */
     uint32_t *worldTeamIds;
     HcommTeamWorkSpace workspace;
     uint64_t reserved[6];

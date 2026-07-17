@@ -30,10 +30,12 @@ typedef struct {
     const uint32_t *rankIds;     /* 用户希望填写的rankids */
     uint32_t  rankNum;
     uint32_t  selfRankId;
+    uint32_t  netLayer;     /* 用户希望使用的网络层，0表示默认选择 */
+    HcommTeamWorkSpaceRequirement requirement;
 
     uint64_t flags;
     uint64_t reserved[6];
-} HcclSubTeamCreateDesc;
+} HcclTeamCreateDesc;
 
 /* 给定 subTeam + comm，使用 HCOMM Channel 创建并 bind channels（含 mem 交换） */
 typedef struct {
@@ -54,7 +56,7 @@ typedef struct {
  * @return HcclResult
  * @see HcclTeamDestroy()
  */
-extern HcclResult HcclWorldTeamCreate(HcclComm comm, HcommTeamWorkSpaceRequirement requirement,
+extern HcclResult HcclWorldTeamCreate(HcclComm comm, const HcclTeamCreateDesc *desc,
     HcommTeamHandle *worldTeam) HCOMM_WEAK_SYMBOL;
 
 /**
@@ -66,7 +68,7 @@ extern HcclResult HcclWorldTeamCreate(HcclComm comm, HcommTeamWorkSpaceRequireme
  * @return HcclResult
  * @see HcclTeamDestroy()
  */
-extern HcclResult HcclSubTeamCreate(HcommTeamHandle worldTeam, const HcclSubTeamCreateDesc *desc,
+extern HcclResult HcclSubTeamCreate(HcommTeamHandle worldTeam, const HcclTeamCreateDesc *desc,
                             HcommTeamHandle *team) HCOMM_WEAK_SYMBOL;
 
 /**
@@ -90,8 +92,8 @@ extern HcclResult HcclTeamDestroy(HcommTeamHandle team) HCOMM_WEAK_SYMBOL;
  */
 // 要保证所有team上的rank都调用, 只能给put接口用
 // HcclTeamWindowRegister生成的windows必须要调用HcclTeamChannelsCreate之后才能生效，如果只创建不调用无法使用该windows
-extern HcclResult HcclTeamWindowRegister(HcclComm comm, HcommTeamHandle team, const uint32_t commMemNum,
-                                    const CommMem* localMem, HcommWindowHandle *window) HCOMM_WEAK_SYMBOL;
+extern HcclResult HcclTeamWindowRegister(HcclComm comm, HcommTeamHandle team,
+                                        const CommMem localMem, HcommWindowHandle *window) HCOMM_WEAK_SYMBOL;
 
 /**
  * @brief Deregister a memory window for HCCL communication.

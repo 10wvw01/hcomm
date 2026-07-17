@@ -44,6 +44,7 @@ typedef struct {
     uint32_t selfMemberId;
     const uint32_t *worldMemberIds; // 长度是memberNum
     HcommTeamWorkSpaceRequirement requirement;
+    uint32_t netLayer;     /* 用户希望使用的网络层，0表示默认选择 */
     uint64_t flags;
     uint64_t reserved[6];
 } HcommTeamCreateDesc;
@@ -87,8 +88,8 @@ HcommResult HcommTeamDestroy(HcommTeamHandle team);
 /* ===== team 资源绑定 ===== */
 HcommResult HcommTeamBindChannels(HcommTeamHandle team, const HcommTeamBindChannelsDesc *desc);
 HcommResult HcommTeamBindWorkSpace(HcommTeamHandle team, const HcommTeamBindWorkSpaceDesc *desc);
-HcommResult HcommTeamWindowCreate(HcommTeamHandle team, const HcommTeamBindWindowDesc *desc,
-                                  HcommWindowHandle *handle);
+HcommResult HcommTeamWindowRegister(HcommTeamHandle team, const HcommTeamBindWindowDesc *desc,
+                                    HcommWindowHandle *handle);
 HcommResult HcommTeamWindowDestroy(HcommWindowHandle handle);
 
 #ifdef __cplusplus
