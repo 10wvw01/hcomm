@@ -288,8 +288,6 @@ HcclResult TaskService::TaskRun()
         CTRL_HDR_DEFAULT_DATA_LEN;
     uint8_t ctrlHdr[hdrLen];
 
-    CHK_RET(WriteFlag(srcFlagPtr, TASK_UNSET)); // 初始化重置flag 为 0
-
     while (true) {
         CHK_RET(ReadFlag(reinterpret_cast<uint8_t *>(ctrlHdr), hdrLen, flag));
         switch (flag) {
