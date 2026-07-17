@@ -226,7 +226,7 @@ HcommResult HcommChannelCreate(EndpointHandle endpointHandle, CommEngine engine,
         (channelNum == 0), HCCL_ERROR("[%s]Invalid channelNum, channelNum[%u]", __func__, channelNum), HCCL_E_PARA);
     HCCL_INFO("[%s] START. endpointHandle[0x%llx], engine[%s], channelNum[%u].", __func__, endpointHandle,
         GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), channelNum);
-    auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
+    auto endpoint = GetEndpointMap().GetEndpoint(endpointHandle);
     if (endpoint != nullptr) {
         CHK_RET(RefreshEndpointContext(endpoint->GetEndpointDesc()));
     }

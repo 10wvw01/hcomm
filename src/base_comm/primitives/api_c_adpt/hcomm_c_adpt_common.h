@@ -15,8 +15,8 @@
 #include "hcomm_res_defs.h"
 #include "endpoint_map.h"
 
-/* 跨域共享的全局状态：Endpoint 映射表（endpoint/mem 域共用） */
-extern hcomm::HcommEndpointMap g_EndpointMap;
+/* 获取 Endpoint 映射表引用（endpoint/mem/channel adapt使用） */
+hcomm::HcommEndpointMap &GetEndpointMap();
 
 /* 跨域共享的基础设施函数 */
 HcclResult RefreshEndpointContext(const EndpointDesc &endpointDesc);
