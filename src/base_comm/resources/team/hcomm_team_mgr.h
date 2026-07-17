@@ -12,6 +12,8 @@
 #define HCOMM_TEAM_MGR_H
 
 #include <cstdint>
+#include <vector>
+#include "hccl/hccl_types.h"
 #include "hcomm_res.h"
 #include "hcomm_team.h"
 
@@ -24,11 +26,10 @@ typedef struct {
 } HcommWindow;
 
 typedef struct {
-    CommMem *remoteMems; // 从远端交换过来的内存, 用作sinal/barrier等，如果memberId是selfMemberId，则是本地内存，否则是远端内存
+    CommMem *remoteMems;
     uint64_t remoteMemNum;
-    CommMem  shadowMem; // 申请一块(signalCount + counterCount + barrierCount) * sizeof(uint64_t) * memberNum的device侧内存
     HcommTeamWorkSpaceRequirement workSpaceRequirement;
-    uint64_t workspaceSize; // (signalCount + counterCount + barrierCount) * sizeof(uint64_t) * memberNum
+    uint64_t workspaceSize;
     uint64_t reserved[6];
 } HcommTeamWorkSpace;
 
@@ -43,6 +44,76 @@ typedef struct {
     HcommTeamWorkSpace workspace;
     uint64_t reserved[6];
 } HcommTeam;
+
+enum class SymmetricMemoryMode {
+    HCCS = 0,
+    URMA = 1
+};
+
+struct SymmetricWindow {
+    void *userVa;
+    size_t userSize;
+    void *baseVa;
+    size_t alignedHeapOffset;
+    size_t alignedSize;
+    uint32_t localRank;
+    uint32_t rankSize;
+    size_t stride;
+    void *paHandle;
+    SymmetricMemoryMode mode;
+    CommMem *remoteMems;
+    uint32_t remoteMemNum;
+    void *devWin;
+};
+
+class HcommTeamMgr {
+public:
+    HcommTeamMgr() = default;
+    ~HcommTeamMgr();
+
+    HcommTeamMgr(const HcommTeamMgr &) = delete;
+    HcommTeamMgr &operator=(const HcommTeamMgr &) = delete;
+
+    HcclResult Create(HcommTeamMgr *worldTeam, const HcommTeamCreateDesc *desc, uint64_t *outWorkSpaceSize);
+    HcclResult Destroy();
+    HcclResult WindowCreate(HcommWindowHandle *handle);
+    HcclResult BindWindow(HcommWindowHandle handle, const HcommTeamBindWindowDesc *desc);
+    HcclResult WindowDestroy(HcommWindowHandle handle);
+    HcclResult BindChannels(const HcommTeamBindChannelsDesc *desc);
+    HcclResult BindWorkSpace(const HcommTeamBindWorkSpaceDesc *desc);
+
+    uint32_t GetMemberNum() const { return memberNum_; }
+    uint32_t GetSelfMemberId() const { return selfMemberId_; }
+    const uint32_t *GetWorldTeamIds() const { return worldTeamIds_; }
+
+private:
+    HcclResult ConvertToSymmetricWindow(uint32_t windowIdx, void **devSymWin, void **devRemoteMems);
+    HcommWindow *FindWindowByHandle(HcommWindowHandle handle, uint32_t &idx);
+    void FreeChannels();
+    void FreeWindows();
+    void FreeWorkspace();
+
+    uint32_t memberNum_{0};
+    uint32_t selfMemberId_{0};
+    uint32_t *worldTeamIds_{nullptr};
+    CommEngine engine_{COMM_ENGINE_RESERVED};
+
+    HcommTeamMgr *worldTeam_{nullptr};
+    bool isSubTeam_{false};
+
+    uint64_t **channels_{nullptr};
+    uint64_t *channelNumPerMember_{nullptr};
+
+    struct WindowEntry {
+        HcommWindow *hostWindow{nullptr};
+        HcommWindowBindType bindType{HCOMM_WINDOW_BIND_SYM_WIN};
+        void *devSymWin{nullptr};
+        void *devRemoteMems{nullptr};
+    };
+    std::vector<WindowEntry> windows_;
+
+    HcommTeamWorkSpace workspace_{};
+};
 
 } // namespace hcomm
 

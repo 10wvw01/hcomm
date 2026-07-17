@@ -73,7 +73,8 @@ typedef struct {
 
 typedef struct {
     CommAbiHeader header;
-    HcommWindowHandle windowHandle;
+    CommMem *remoteMems;    // 下标是成员id，长度是memberNum，HCCL已AllGather交换完成
+    uint64_t remoteMemNum;  // == memberNum
     uint64_t flags;
     uint64_t reserved[6];
 } HcommTeamBindWorkSpaceDesc;
@@ -87,9 +88,12 @@ HcommResult HcommTeamDestroy(HcommTeamHandle team);
 /* ===== team 资源绑定 ===== */
 HcommResult HcommTeamBindChannels(HcommTeamHandle team, const HcommTeamBindChannelsDesc *desc);
 HcommResult HcommTeamBindWorkSpace(HcommTeamHandle team, const HcommTeamBindWorkSpaceDesc *desc);
-HcommResult HcommTeamWindowCreate(HcommTeamHandle team, const HcommTeamBindWindowDesc *desc,
-                                  HcommWindowHandle *handle);
+HcommResult HcommTeamWindowCreate(HcommTeamHandle team, HcommWindowHandle *handle);
+HcommResult HcommTeamBindWindow(HcommTeamHandle team, HcommWindowHandle handle,
+                                 const HcommTeamBindWindowDesc *desc);
 HcommResult HcommTeamWindowDestroy(HcommWindowHandle handle);
+
+HcommResult HcommTeamGetWorldTeamIds(HcommTeamHandle team, const uint32_t **worldTeamIds, uint32_t *memberNum);
 
 #ifdef __cplusplus
 }
