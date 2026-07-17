@@ -15,8 +15,8 @@
 namespace hcomm {
 constexpr uint32_t DEFAULT_CQN = 0;
 
-DevRdmaConnectionV2::DevRdmaConnectionV2(Hccl::Socket *socket, RdmaHandle rdmaHandle):
-    socket_(socket), rdmaHandle_(rdmaHandle) {}
+DevRdmaConnectionV2::DevRdmaConnectionV2(Hccl::Socket *socket, RdmaHandle rdmaHandle, uint32_t cqAttrFlags):
+    socket_(socket), rdmaHandle_(rdmaHandle), cqAttrFlags_(cqAttrFlags) {}
 
 HcclResult DevRdmaConnectionV2::Init()
 {
@@ -140,7 +140,9 @@ HcclResult DevRdmaConnectionV2::CreateQp()
         return HCCL_E_AGAIN;
     }
 
-    CHK_RET(Hccl::HrtRaNdaCqCreate(rdmaHandle_, &ndaOps_, dmaMode_, &ndaCqInfo_, &cqHandle_));
+    // cqAttrFlags仅在dmaMode为QBUF_DMA_MODE_DEFAULT时生效，由用户通过roceAttr.cqAttrFlags配置
+    uint32_t cqAttrFlags = (dmaMode_ == QBUF_DMA_MODE_DEFAULT) ? cqAttrFlags_ : 0;
+    CHK_RET(Hccl::HrtRaNdaCqCreate(rdmaHandle_, &ndaOps_, dmaMode_, cqAttrFlags, &ndaCqInfo_, &cqHandle_));
 
     CHK_RET(Hccl::HrtRaNdaQpCreate(rdmaHandle_, &ndaOps_, dmaMode_, &ndaCqInfo_, &ndaQpInfo_, &qpHandle_));
 

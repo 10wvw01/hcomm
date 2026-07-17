@@ -257,6 +257,7 @@ typedef struct {
             uint8_t tc;              ///< 流量类别（QoS)
             uint8_t sl;              ///< 服务等级（QoS)
             uint32_t qpThreshold;    ///< 多QP场景下，每个QP最小数据量(B)
+            uint32_t cqAttrFlags;    ///< CQ属性标志位，dmaMode为QBUF_DMA_MODE_DEFAULT时生效，配2表示忽略CQ overrun
         } roceAttr;
         struct {
             uint32_t qos;            ///< HCCS QoS
