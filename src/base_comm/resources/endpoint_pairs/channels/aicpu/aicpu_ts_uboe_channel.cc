@@ -11,6 +11,7 @@
 #include "aicpu_ts_uboe_channel.h"
 #include "orion_adpt_utils.h"
 #include "env_config/env_config.h"
+#include "makebufs_helper.h"
 
 // Orion
 #include "adapter_rts_common.h"
@@ -32,9 +33,6 @@ HcclResult AicpuTsUboeChannel::Init()
     CHK_RET(ParseInputParam());
     CHK_RET(BuildSocket());
     CHK_RET(BuildNotify());
-    localRmaBuffers_.clear();
-    commonRes_.bufferVec.clear();
-    CHK_RET(BuildBuffer(bufs_));
     /*
         HccpRaGetDevBaseAttr
         获取urma read/write 单个wr的最大传输数据大小
@@ -92,7 +90,7 @@ void AicpuTsUboeChannel::EidPack()
 void AicpuTsUboeChannel::SendEidData()
 {
     EidPack();
-    socket_->SendAsync(reinterpret_cast<u8 *>(sendEidData_.data()), sendEidData_.size());
+    socket_->SendAsync(sendEidData_.data(), sendEidData_.size());
     HCCL_INFO("[AicpuTsUboeChannel::%s] send eid data, size=%llu", __func__, sendEidData_.size());
 }
 
@@ -119,7 +117,7 @@ void AicpuTsUboeChannel::SendFinish()
 {
     HCCL_INFO("start send Finish Msg [%s]", FINISH_MSG);
     sendFinishMsg_ = std::vector<char>(FINISH_MSG, FINISH_MSG + FINISH_MSG_SIZE);
-    socket_->SendAsync(reinterpret_cast<u8 *>(sendFinishMsg_.data()), FINISH_MSG_SIZE);
+    socket_->SendAsync(sendFinishMsg_.data(), FINISH_MSG_SIZE);
     HCCL_INFO("end send Finish Msg [%s]", FINISH_MSG);
 }
 
@@ -220,23 +218,23 @@ HcclResult AicpuTsUboeChannel::CheckSocketStatus(const std::string &socketOperat
 
 HcclResult AicpuTsUboeChannel::UpdateMemInfo(HcommMemHandle *memHandles, uint32_t memHandleNum)
 {
-    CHK_RET(Makebufs(memHandles, memHandleNum, bufsTemp));
-    CHK_RET(BuildBuffer(bufsTemp));
-    bufs_.insert(bufs_.end(), bufsTemp.begin(), bufsTemp.end());
+    std::vector<Hccl::LocalRmaBuffer *> bufferVecTemp;
+    CHK_RET(MakeRmaBufferVecFromMemHandles(memHandles, memHandleNum, bufferVecTemp, "AicpuTsUboeChannel"));
 
-    if (bufferVecTemp_.size() == 0) {
+    if (bufferVecTemp.size() == 0) {
         HCCL_WARNING("[AicpuTsUboeChannel][%s] bufferNum is 0.", __func__);
         return HCCL_SUCCESS;
     }
-    HCCL_INFO("[AicpuTsUboeChannel][%s] bufferNum[%zu]", __func__, bufferVecTemp_.size());
+    CHK_PTR_NULL(socket_);
+    HCCL_INFO("[AicpuTsUboeChannel][%s] bufferNum[%zu]", __func__, bufferVecTemp.size());
 
     std::vector<char> localSendData;
     Hccl::BinaryStream sendStream;
-    BufferVecPack(sendStream, bufferVecTemp_);
+    BufferVecPack(sendStream, bufferVecTemp);
     sendStream.Dump(localSendData);
 
     u32 sendSize = localSendData.size();
-    socket_->SendAsync(reinterpret_cast<u8 *>(&sendSize), sizeof(sendSize));
+    socket_->SendAsync(&sendSize, sizeof(sendSize));
     HCCL_INFO("[AicpuTsUboeChannel][%s] Send size[%u] of data.", __func__, sendSize);
     CHK_RET(CheckSocketStatus("SendDataSize"));
 
@@ -245,7 +243,7 @@ HcclResult AicpuTsUboeChannel::UpdateMemInfo(HcommMemHandle *memHandles, uint32_
     CHK_RET(CheckSocketStatus("RecvDataSize"));
     HCCL_INFO("[AicpuTsUboeChannel][%s] Recv size[%u] of data.", __func__, recvSize);
 
-    socket_->SendAsync(reinterpret_cast<u8 *>(localSendData.data()), localSendData.size());
+    socket_->SendAsync(localSendData.data(), localSendData.size());
     HCCL_INFO("[AicpuTsUboeChannel][%s] Send data, size[%zu].", __func__, localSendData.size());
     CHK_RET(CheckSocketStatus("SendExchangeData"));
 
@@ -256,10 +254,11 @@ HcclResult AicpuTsUboeChannel::UpdateMemInfo(HcommMemHandle *memHandles, uint32_
 
     std::vector<std::unique_ptr<Hccl::RemoteUbRmaBuffer>> rmtBufferTemp{};
     Hccl::BinaryStream recvStream(localRecvData);
-    RmtBufferVecUnpackProc(static_cast<u32>(bufferVecTemp_.size()), recvStream, rmtBufferTemp, UboeRmtBufType::BUFFER);
+    RmtBufferVecUnpackProc(static_cast<u32>(bufferVecTemp.size()), recvStream, rmtBufferTemp, UboeRmtBufType::BUFFER);
 
     rmtBufferVec_.insert(rmtBufferVec_.end(), std::make_move_iterator(rmtBufferTemp.begin()),
         std::make_move_iterator(rmtBufferTemp.end()));
+    commonRes_.bufferVec.insert(commonRes_.bufferVec.end(), bufferVecTemp.begin(), bufferVecTemp.end());
     cacheValid_ = false;
     return HCCL_SUCCESS;
 }

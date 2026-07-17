@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "channel.h"
+#include "aicpu_ts_channel_helper.h"
 #include "socket_mgr.h"
 
 // Orion
@@ -41,7 +42,7 @@ public:
     HcclResult GetRemoteMems(uint32_t *memNum, CommMem **remoteMem, char ***memInfos) override;
 
     HcclResult H2DResPack(std::vector<char>& buffer);
-
+    const HcommChannelDesc& GetChannelDesc() const override { return channelDesc_; }
     virtual HcclResult Clean() override;
     virtual HcclResult Resume() override;
 
@@ -53,7 +54,10 @@ public:
     HcclResult Read(void *dst, const void *src, uint64_t len) override;
     HcclResult ChannelFence() override;
 
+    AicpuTsChannelHelper *GetAicpuTsHelper() override { return &aicpuTsHelper_; }
+
 protected:
+
     MAKE_ENUM(UboeRmtBufType, NOTIFY, BUFFER)
     using RemoteBufferVec = std::vector<std::unique_ptr<Hccl::RemoteUbRmaBuffer>>;
     using LocalBufferVec = std::vector<Hccl::LocalUbRmaBuffer *>;
@@ -62,11 +66,8 @@ protected:
     virtual void SendFinish() = 0;
     virtual void RecvFinish() = 0;
 
-    HcclResult Makebufs(HcommMemHandle *memHandles, uint32_t memHandleNum,
-        std::vector<std::shared_ptr<Hccl::Buffer>> &bufs);
     HcclResult ParseInputParam();
     HcclResult BuildNotify();
-    HcclResult BuildBuffer(std::vector<std::shared_ptr<Hccl::Buffer>> &bufs);
     HcclResult BuildSocket();
     void BuildConn();
 
@@ -101,17 +102,13 @@ protected:
     EndpointDesc                                                localEp_{};
     EndpointDesc                                                remoteEp_{};
     uint32_t                                                    notifyNum_{0};
-    std::vector<std::shared_ptr<Hccl::Buffer>>                  bufs_{};
-    std::vector<std::shared_ptr<Hccl::Buffer>>                  bufsTemp{};
 
     // --------------------- 具体成员 ---------------------
     Hccl::Socket*                                               socket_{nullptr};
     RdmaHandle                                                  rdmaHandle_{nullptr};
     std::unique_ptr<Hccl::UbMemTransport>                       memTransport_{nullptr};
     Hccl::BaseMemTransport::CommonLocRes                        commonRes_{};
-    std::vector<Hccl::LocalRmaBuffer *>                         bufferVecTemp_;
     std::vector<std::unique_ptr<Hccl::DevUbConnection>>         connections_{};
-    std::vector<std::unique_ptr<Hccl::LocalUbRmaBuffer>>        localRmaBuffers_{};
     std::vector<std::unique_ptr<Hccl::UbLocalNotify>>           localNotifies_{};
     std::unique_ptr<Hccl::Socket>                               serverSocket_;
 
@@ -141,6 +138,8 @@ protected:
     const Hccl::SocketConfig*    socketConfig_{nullptr};
     DevBaseAttr devBaseAttr_{};
     uint32_t    devicePhyId_{};
+private:
+    AicpuTsChannelHelper aicpuTsHelper_;
 };
 
 } // namespace hcomm

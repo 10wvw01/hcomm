@@ -72,7 +72,7 @@ HcclResult LaunchContext::HandleClear()
     DevType devType = DevType::DEV_TYPE_COUNT;
     hrtGetDeviceType(devType);
     if (devType == DevType::DEV_TYPE_950 || devType == DevType::DEV_TYPE_960) {
-        HCCL_INFO("[%s] Running on A5, HcclTaskClear skipped.", __func__);
+        HCCL_INFO("[%s] Running on A5/A6, HcclTaskClear skipped.", __func__);
         return HCCL_SUCCESS;
     }
     return HcclTaskClear(launchTag_);

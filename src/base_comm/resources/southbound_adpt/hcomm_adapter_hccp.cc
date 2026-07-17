@@ -20,6 +20,7 @@
 #include "enum_factory.h"
 
 #include "hccp_tlv_hdc_manager.h"
+#include "exception_handler.h"
 
 namespace hcomm {
 
@@ -189,7 +190,7 @@ HcclResult HccpUbCreateJetty(const CtxHandle ctxHandle, const HrtRaUbCreateJetty
     attr.ub.jfsFlag.bs.errorSuspend = 1;
 
     if (in.jettyMode == HrtJettyMode::CCU_TA_CACHE) {
-        attr.ub.tokenValue                   = in.tokenValue;
+        attr.ub.tokenValue                = in.tokenValue;
         attr.ub.taCacheMode.lockFlag      = true;
         attr.ub.taCacheMode.sqeBufIdx     = in.sqeBufIndex;
     } else {
@@ -199,8 +200,8 @@ HcclResult HccpUbCreateJetty(const CtxHandle ctxHandle, const HrtRaUbCreateJetty
     if (in.jettyMode == HrtJettyMode::HOST_OFFLOAD) {
         attr.ub.extMode.piType = 1;
     } else if (in.jettyMode == HrtJettyMode::CCU_CCUM_CACHE) {
-        attr.ub.tokenValue                   = in.tokenValue;
-        attr.ub.extMode.cstmFlag.bs.sqCstm = 1;
+        attr.ub.tokenValue                  = in.tokenValue;
+        attr.ub.extMode.cstmFlag.bs.sqCstm  = 1;
         attr.ub.extMode.sq.buffSize         = in.sqBufSize;
         attr.ub.extMode.sq.buffVa           = in.sqBufVa;
     } else if (in.jettyMode == HrtJettyMode::DEV_USED) {
@@ -470,30 +471,12 @@ HcclResult HccpUbTpImportJettyAsync(const CtxHandle ctxHandle, const HccpUbJetty
 
 HcclResult HccpRaTlvCcuCustomChannel(int32_t devLogicId, void *customIn, void *customOut)
 {
-    // 当前复用legacy流程单例，使用devLogicId，后续应整改为物理id
+    // 当前复用legacy流程单例，后续需整改
+    EXCEPTION_HANDLE_BEGIN
     auto tlvHandle = Hccl::HccpTlvHdcManager::GetInstance().GetTlvHandle(devLogicId);
-    CHK_PTR_NULL(tlvHandle);
-
-    CHK_PTR_NULL(customIn);
-    CHK_PTR_NULL(customOut);
-
-    struct TlvMsg sendMsg {};
-    sendMsg.data = static_cast<char *>(customIn);
-    sendMsg.length = sizeof(CustomChanInfoIn);
-    sendMsg.type = MSG_TYPE_CCU_DISPATCH_CMD;
-
-    struct TlvMsg recvMsg {};
-    recvMsg.data = static_cast<char *>(customOut);
-    recvMsg.length = sizeof(CustomChanInfoOut);
-    recvMsg.type = MSG_TYPE_CCU_DISPATCH_CMD;
-
-    int ret = RaTlvRequest(tlvHandle, TLV_MODULE_TYPE_CCU, &sendMsg, &recvMsg);
-    if (ret != 0) {
-        HCCL_ERROR("[%s] RaTlvRequest fail, tlvHandle[%p], ret[%d]",
-            __func__, tlvHandle, ret);
-        return HCCL_E_NETWORK;
-    }
-    return HCCL_SUCCESS;
+    CHK_RET(HccpRaTlvRequestForCustomChannel(tlvHandle, MSG_TYPE_CCU_DISPATCH_CMD, customIn, customOut));
+    EXCEPTION_HANDLE_END
+    return HcclResult::HCCL_SUCCESS;
 }
 
 HcclResult HccpRaTlvRequestForCustomChannel(void *tlvHandle, unsigned int msgType, void *customIn, void *customOut)

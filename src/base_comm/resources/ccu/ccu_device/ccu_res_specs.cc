@@ -31,8 +31,8 @@ CcuResSpecifications &CcuResSpecifications::GetInstance(const int32_t deviceLogi
 
 static CcuVersion CheckCcuVersion(int32_t devLogicId)
 {
-    CustomChannelInfoIn  inBuff;
-    CustomChannelInfoOut outBuff;
+    CustomChannelInfoIn  inBuff{};
+    CustomChannelInfoOut outBuff{};
     inBuff.op                    = CcuOpcodeType::CCU_U_OP_GET_VERSION;
     inBuff.offsetStartIdx        = 0;
     inBuff.data.dataInfo.udieIdx = 0; // 查询版本访问任意die均可
@@ -98,7 +98,7 @@ static CcuBaseInfoData ParseOutBuffToBaseInfoData(const CustomChannelInfoOut &ou
 
 static CcuResSpecInfo ParseOutBuffToResSpecInfo(const CcuVersion ccuVersion, const ServeMode serveMode, const CustomChannelInfoOut &outBuff)
 {
-    if (ccuVersion == CcuVersion::INVALID) {
+    if (ccuVersion == CcuVersion::CCU_INVALID || ccuVersion == CcuVersion::INVALID) {
         HCCL_WARNING("[CcuResSpecifications][%s] failed to parse out buff, ccu driver "
             "version[%s] is not expected.", __func__, ccuVersion.Describe().c_str());
         return {};
@@ -108,7 +108,6 @@ static CcuResSpecInfo ParseOutBuffToResSpecInfo(const CcuVersion ccuVersion, con
 
     CcuResSpecInfo ccuResSpecInfo{};
 
-    // todo：需要check msid
     ccuResSpecInfo.msId         = baseInfoData.msId;
     ccuResSpecInfo.resourceAddr = baseInfoData.resourceAddr;
     ccuResSpecInfo.missionKey   = baseInfoData.missionKey;
@@ -134,7 +133,7 @@ static CcuResSpecInfo ParseOutBuffToResSpecInfo(const CcuVersion ccuVersion, con
 
     // loop cke 数量与loop一致，与cke数量寄存器隔离
     // loop cke 从全局 cke 划分后半部分，资源不足时cke为0
-    HCCL_INFO("ParseOutBuffToResSpecInfo, loopEngineNum[%llu], ckeNum[%u]", ccuResSpecInfo.loopEngineNum, ccuResSpecInfo.ckeNum);
+    HCCL_INFO("ParseOutBuffToResSpecInfo, loopEngineNum[%u], ckeNum[%u]", ccuResSpecInfo.loopEngineNum, ccuResSpecInfo.ckeNum);
     if (ccuResSpecInfo.loopEngineNum < ccuResSpecInfo.ckeNum) {
         HCCL_INFO("ccuResSpecInfo.loopEngineNum < ccuResSpecInfo.ckeNum");
         ccuResSpecInfo.loopCkeNum = ccuResSpecInfo.loopEngineNum; // ccu v2 loop cke要求与loop静态对应
@@ -156,7 +155,7 @@ static CcuResSpecInfo ParseOutBuffToResSpecInfo(const CcuVersion ccuVersion, con
 }
 
 static HcclResult CheckResSpecifications(const int32_t devLogicId, const uint8_t dieId,
-    const CcuVersion ccuVersion, ServeMode serveMode, CcuResSpecInfo &resSpecs)
+    const CcuVersion ccuVersion, CcuResSpecInfo &resSpecs)
 {
     CustomChannelInfoIn  inBuff{};
     CustomChannelInfoOut outBuff{};
@@ -172,7 +171,7 @@ static HcclResult CheckResSpecifications(const int32_t devLogicId, const uint8_t
             __func__, devLogicId, dieId, "GET_BASIC_INFO", ret);
         return ret;
     }
-    resSpecs = ParseOutBuffToResSpecInfo(ccuVersion, serveMode, outBuff);
+    resSpecs = ParseOutBuffToResSpecInfo(ccuVersion, outBuff);
     return HcclResult::HCCL_SUCCESS;
 }
 
@@ -251,7 +250,6 @@ static HcclResult CheckServeMode(int32_t devLogicId, ServeMode &serveMode)
 {
     Hccl::HcclMainboardId hcclMainboardId{Hccl::HcclMainboardId::MAINBOARD_RSV};
     CHK_RET(CcuGetMainboardId(devLogicId, hcclMainboardId));
-    // todo: 改成switch
     if (hcclMainboardId == Hccl::HcclMainboardId::MAINBOARD_A_X_SERVER
         || hcclMainboardId == Hccl::HcclMainboardId::MAINBOARD_PCIE_STD) {
         serveMode = ServeMode::ARMX86;
@@ -284,7 +282,7 @@ HcclResult CcuResSpecifications::Init()
             continue;
         }
 
-        CHK_RET(CheckResSpecifications(devLogicId_, dieId, ccuVersion_, serveMode_, resSpecs_[dieId]));
+        CHK_RET(CheckResSpecifications(devLogicId_, dieId, ccuVersion_, resSpecs_[dieId]));
     }
 
     initFlag_ = true;
@@ -346,18 +344,18 @@ HcclResult CcuResSpecifications::GetResourceAddr(const uint8_t dieId, uint64_t &
 
 HcclResult CcuResSpecifications::GetXnBaseAddr(const uint8_t dieId, uint64_t &xnBaseAddr) const
 {
-    CHK_RET(CheckDieValid(__func__, devLogicId_, dieId, dieEnableFlags_));
-
-    const uint64_t ccuResAddr = resSpecs_[dieId].resourceAddr;
-    if (ccuResAddr == 0) {
-        HCCL_WARNING("[CcuResSpecifications][%s] failed, CCU resource base address is 0, devLogicId[%d] dieId[%u].",
-            __func__, devLogicId_, dieId);
-        return HcclResult::HCCL_E_INTERNAL;
-    }
-
     // xn位于ins与gsa之后，xn偏移 = CCUM偏移 + 指令空间大小 + GSA大小，常量计算不会溢出
     constexpr uint64_t instrRevserveSize = CCU_RESOURCE_INS_RESERVE_SIZE;
     constexpr uint64_t gsaReserveSize = CCU_V1_RESOURCE_GSA_RESERVE_SIZE;
+    
+    CHK_RET(CheckDieValid(__func__, devLogicId_, dieId, dieEnableFlags_));
+    const uint64_t ccuResAddr = resSpecs_[dieId].resourceAddr;
+    if (ccuResAddr == 0) {
+        HCCL_ERROR("[CcuResSpecifications][%s] failed, CCU resource base address is 0, "
+            "devLogicId[%d] dieId[%u].", __func__, devLogicId_, dieId);
+        return HcclResult::HCCL_E_INTERNAL;
+    }
+
     uint64_t ccum_offset = 0;
     uint32_t ccuXnOffset = 0;
     if (ccuVersion_ == CcuVersion::CCU_V1) {
@@ -368,12 +366,14 @@ HcclResult CcuResSpecifications::GetXnBaseAddr(const uint8_t dieId, uint64_t &xn
         ccuXnOffset = ccum_offset + instrRevserveSize;
     } else {
         HCCL_ERROR("[CcuResSpecifications][%s]current version[%s] not support", __func__, ccuVersion_.Describe().c_str());
-        return HCCL_E_INTERNAL;
+        return HcclResult::HCCL_E_INTERNAL;
     }
+
     if (ccuResAddr > UINT64_MAX - ccuXnOffset) {
-        HCCL_ERROR("[CcuResSpecifications][%s] failed, CCU resource base address[%llu] is "
-            "greater then expected, ccu xn offset[%llu], their sum will exceeds the range "
+        HCCL_ERROR("[CcuResSpecifications][%s] failed, CCU resource base address[%llx] is "
+            "greater than expected, ccu xn offset[%llx], their sum will exceed the range "
             "of uint64_t.", __func__, ccuResAddr, ccuXnOffset);
+        return HcclResult::HCCL_E_INTERNAL;
     }
 
     xnBaseAddr = ccuResAddr + ccuXnOffset;
@@ -382,20 +382,22 @@ HcclResult CcuResSpecifications::GetXnBaseAddr(const uint8_t dieId, uint64_t &xn
 
 HcclResult CcuResSpecifications::GetCkeBaseAddr(const uint8_t dieId, uint64_t &ckeBaseAddr) const
 {
-    CHK_RET(CheckDieValid(__func__, devLogicId_, dieId, dieEnableFlags_));
-    const uint64_t ccuResAddr = resSpecs_[dieId].resourceAddr;
-    if (ccuResAddr == 0) {
-        HCCL_WARNING("[CcuResSpecifications][%s] failed, CCU resource base address is 0, "
-            "devLogicId[%d] dieId[%u].", __func__, devLogicId_, dieId);
-        return HcclResult::HCCL_E_INTERNAL;
-    }
     constexpr uint64_t instrRevserveSize = CCU_RESOURCE_INS_RESERVE_SIZE;
     constexpr uint64_t gsaReserveSize = CCU_V1_RESOURCE_GSA_RESERVE_SIZE;
     constexpr uint64_t xnReserveSizeV1 = CCU_RESOURCE_XN_V1_RESERVE_SIZE;
     constexpr uint64_t xnReserveSizeV2 = CCU_RESOURCE_XN_V2_RESERVE_SIZE;
+
+    CHK_RET(CheckDieValid(__func__, devLogicId_, dieId, dieEnableFlags_));
+    const uint64_t ccuResAddr = resSpecs_[dieId].resourceAddr;
+    if (ccuResAddr == 0) {
+        HCCL_ERROR("[CcuResSpecifications][%s] failed, CCU resource base address is 0, "
+            "devLogicId[%d] dieId[%u].", __func__, devLogicId_, dieId);
+        return HcclResult::HCCL_E_INTERNAL;
+    }
+    
     uint64_t ccum_offset = CCU_V1_CCUM_OFFSET;
     uint32_t ccuCkeOffset = 0;
-    // todo: 需要处理防止溢出
+    // ccuCkeOffset 为常量计算，不涉及溢出
     if (ccuVersion_ == CcuVersion::CCU_V1) {
         ccuCkeOffset = ccum_offset + instrRevserveSize + gsaReserveSize + xnReserveSizeV1;
     } else if (ccuVersion_ == CcuVersion::CCU_V2) {
@@ -403,12 +405,14 @@ HcclResult CcuResSpecifications::GetCkeBaseAddr(const uint8_t dieId, uint64_t &c
         ccuCkeOffset = ccum_offset + instrRevserveSize + xnReserveSizeV2;
     } else {
         HCCL_ERROR("[CcuResSpecifications][%s]current version[%s] not support", __func__, ccuVersion_.Describe().c_str());
-        return HCCL_E_INTERNAL;
+        return HcclResult::HCCL_E_INTERNAL;
     }
+
     if (ccuResAddr > UINT64_MAX - ccuCkeOffset) {
-        HCCL_ERROR("[CcuResSpecifications][%s] failed, CCU resource base address[%llu] is "
-            "greater then expected, ccu xn offset[%llu], their sum will exceeds the range "
+        HCCL_ERROR("[CcuResSpecifications][%s] failed, CCU resource base address[%llx] is "
+            "greater than expected, ccu cke offset[%llx], their sum will exceed the range "
             "of uint64_t.", __func__, ccuResAddr, ccuCkeOffset);
+        return HcclResult::HCCL_E_INTERNAL;
     }
     ckeBaseAddr = ccuResAddr + ccuCkeOffset;
     HCCL_DEBUG("[CcuResSpecifications][%s] devLogicId[%d], dieId[%u], ckeBaseAddr[0x%llx]", __func__, devLogicId_, dieId,
@@ -429,17 +433,33 @@ uint64_t CcuResSpecifications::GetXnOffsetCcumBaseAddr(const uint8_t dieId) cons
     } else if (ccuVersion_ == CcuVersion::CCU_V2) {
         xnOffsetCcumBaseAddr = CCU_RESOURCE_INS_RESERVE_SIZE; // CCUM + 1M Instruction
     } else {
-        // todo: 不合理需要修改
-        // THROW<NotSupportException>("devLogicId[%d], dieId[%u] current version not support", devLogicId_, dieId);
+        xnOffsetCcumBaseAddr = 0;
     }
     HCCL_DEBUG("[CcuResSpecifications][%s] devLogicId[%d], dieId[%u], xnOffsetCcumBaseAddr[0x%llx]", __func__,
         devLogicId_, dieId, xnOffsetCcumBaseAddr);
     return xnOffsetCcumBaseAddr;
 }
 
+static HcclResult CheckResOffsetAddrIsValid(uint16_t id, uint64_t baseAddr, uint16_t resoucePerSize)
+{
+    if (baseAddr == INVALID_ADDR) {
+        HCCL_ERROR("[CcuResSpecifications][%s] failed, base addr is invalid.", __func__);
+        return HcclResult::HCCL_E_INTERNAL;
+    }
+
+    if (id > UINT16_MAX / resoucePerSize) {
+        HCCL_ERROR("[CcuResSpecifications][%s] failed, id[%u] is invalid.", __func__, id);
+        return HcclResult::HCCL_E_PARA;
+    }
+
+    return HcclResult::HCCL_SUCCESS;
+}
+
 HcclResult CcuResSpecifications::GetXnOffsetCcumAddrById(const uint8_t dieId, uint16_t id, uint64_t &xnAddr) const
 {
     uint64_t xnBaseAddr = GetXnOffsetCcumBaseAddr(dieId);
+    CHK_RET(CheckResOffsetAddrIsValid(id, xnBaseAddr, CCU_RESOURCE_XN_PER_SIZE));
+
     xnAddr = xnBaseAddr + id * CCU_RESOURCE_XN_PER_SIZE;
     HCCL_DEBUG("[CcuResSpecifications][%s] devLogicId[%d], dieId[%u], xnBaseAddr[0x%llx], xn[%d][0x%llx]", __func__,
         devLogicId_, dieId, xnBaseAddr, id, xnAddr);
@@ -453,25 +473,25 @@ uint64_t CcuResSpecifications::GetCkeOffsetCcumBaseAddr(const uint8_t dieId) con
         HCCL_ERROR("[CcuResSpecifications][GetCcuMBaseAddr] devLogicId[%d], dieId[%u] is invalid.",
             devLogicId_, dieId),
         INVALID_ADDR);
+
     uint64_t ckeBaseAddr{0};
-    // todo: 需要处理溢出和返回值判断
-    if (ccuVersion_ ==CcuVersion::CCU_V1) {
+    if (ccuVersion_ == CcuVersion::CCU_V1) {
         ckeBaseAddr = CCU_RESOURCE_INS_RESERVE_SIZE + CCU_V1_RESOURCE_GSA_RESERVE_SIZE + CCU_RESOURCE_XN_V1_RESERVE_SIZE; // CCUM + 1M Instruction + 32K GSA + 32K Xn
-    } else if (ccuVersion_ ==CcuVersion::CCU_V2) {
+    } else if (ccuVersion_ == CcuVersion::CCU_V2) {
         ckeBaseAddr = CCU_RESOURCE_INS_RESERVE_SIZE + CCU_RESOURCE_XN_V2_RESERVE_SIZE; // CCUM + 1M Instruction + 256K Xn
     } else {
-        // todo: 不合理需要修改
-        // THROW<NotSupportException>("devLogicId[%d], dieId[%u] current version not support", devLogicId_, dieId);
+        ckeBaseAddr = INVALID_ADDR;
     }
-    HCCL_DEBUG("[CcuResSpecifications][%s] devLogicId[%d], dieId[%u], ckeBaseAddr[0x%llx]", __func__, devLogicId_, dieId,
-        ckeBaseAddr);
+    HCCL_DEBUG("[CcuResSpecifications][%s] devLogicId[%d], dieId[%u], ckeBaseAddr[0x%llx]",
+        __func__, devLogicId_, dieId, ckeBaseAddr);
     return ckeBaseAddr;
 }
 
 HcclResult CcuResSpecifications::GetCkeOffsetCcumAddrById(const uint8_t dieId, uint16_t id, uint64_t &ckeAddr) const
 {
     uint64_t ckeBaseAddr = GetCkeOffsetCcumBaseAddr(dieId);
-    // todo：需要处理溢出
+    CHK_RET(CheckResOffsetAddrIsValid(id, ckeBaseAddr, CCU_RESOURCE_CKE_PER_SIZE));
+
     ckeAddr = ckeBaseAddr + id * CCU_RESOURCE_CKE_PER_SIZE;
     HCCL_DEBUG("[CcuResSpecifications][%s] devLogicId[%d], dieId[%u], ckeBaseAddr[0x%llx], ckeAddr[%d][0x%llx]", __func__,
         devLogicId_, dieId, ckeBaseAddr, id, ckeAddr);

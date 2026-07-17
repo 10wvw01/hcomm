@@ -294,7 +294,7 @@ HcclResult CcuTransport::SendDataSize()
 
     // 发送数据包尺寸
     EXCEPTION_HANDLE_BEGIN
-    socket_->SendAsync(reinterpret_cast<u8 *>(&sendSize), sizeof(sendSize));
+    socket_->SendAsync(&sendSize, sizeof(sendSize));
     EXCEPTION_HANDLE_END
     HCCL_INFO("[CcuTransport::%s] Send size[%u] of data success. [%zu] bytes sent.",
         __func__, sendSize, sizeof(sendSize));
@@ -316,7 +316,7 @@ HcclResult CcuTransport::SendConnAndTransInfo()
 {
     // 当前socket失败会抛异常，需要统一整改
     EXCEPTION_HANDLE_BEGIN
-    socket_->SendAsync(reinterpret_cast<u8 *>(sendData_.data()), sendData_.size());
+    socket_->SendAsync(sendData_.data(), sendData_.size());
     EXCEPTION_HANDLE_END
     return HcclResult::HCCL_SUCCESS;
 }
@@ -348,7 +348,7 @@ HcclResult CcuTransport::SendTransInfo()
     CHK_RET(TransCntXnResPack(binaryStream));
     binaryStream.Dump(sendTrans_);
     EXCEPTION_HANDLE_BEGIN
-    socket_->SendAsync(reinterpret_cast<u8 *>(sendTrans_.data()), sendTrans_.size());
+    socket_->SendAsync(sendTrans_.data(), sendTrans_.size());
     EXCEPTION_HANDLE_END
     exchangeDataSize_ = sendTrans_.size();
     return HcclResult::HCCL_SUCCESS;
@@ -402,10 +402,7 @@ HcclResult CcuTransport::TransResPack(Hccl::BinaryStream &binaryStream)
         binaryStream << locRes_.xns[i];
     }
 
-    CHK_RET(TransCntXnResPack(binaryStream));
-
-    HCCL_INFO("Send ckesSize[%u], xnsSize[%u], locCntXnsSize[%u]",
-        locCkesSize, locXnsSize, locRes_.cntXns.size());
+    HCCL_INFO("Send ckesSize[%u], xnsSize[%u]", locCkesSize, locXnsSize);
     return HcclResult::HCCL_SUCCESS;
 }
 
@@ -475,8 +472,6 @@ HcclResult CcuTransport::TransResUnpackProc(Hccl::BinaryStream &binaryStream)
         rmtRes_.xns.push_back(xn);
     }
     HCCL_INFO("Recv xnsSize[%u]", resSize);
-
-    CHK_RET(TransCntXnResUnpackProc(binaryStream));
     return HcclResult::HCCL_SUCCESS;
 }
 
@@ -534,7 +529,7 @@ HcclResult CcuTransport::SendFinish()
 {
     sendFinishMsg_ = std::vector<char>(FINISH_MSG, FINISH_MSG + FINISH_MSG_SIZE);
     EXCEPTION_HANDLE_BEGIN
-    socket_->SendAsync(reinterpret_cast<u8 *>(sendFinishMsg_.data()), FINISH_MSG_SIZE);
+    socket_->SendAsync(sendFinishMsg_.data(), FINISH_MSG_SIZE);
     EXCEPTION_HANDLE_END
     return HcclResult::HCCL_SUCCESS;
 }
@@ -709,7 +704,7 @@ HcclResult CcuTransport::GetCkeNum(uint32_t &ckeNum) const
     ckeNum = locRes_.ckes.size();
     return HcclResult::HCCL_SUCCESS;
 }
- 
+
 HcclResult CcuTransport::GetRmtSignalAddrByIndex(uint32_t index, uint64_t &rmtCkeAddr) const
 {
     uint32_t rmtCkeId{0};
@@ -853,7 +848,7 @@ HcclResult CcuTransport::UpdateMemInfo(std::vector<CcuTransport::CclBufferInfo> 
     sendStream.Dump(sendData_);
     u32 sendSize = sendData_.size();
     EXCEPTION_HANDLE_BEGIN
-    socket_->SendAsync(reinterpret_cast<u8 *>(&sendSize), sizeof(sendSize));
+    socket_->SendAsync(&sendSize, sizeof(sendSize));
     EXCEPTION_HANDLE_END
     HCCL_INFO("[CcuTransport][UpdateMemInfo] Send size[%u] of data success. [%zu] bytes sent.",
         sendSize, sizeof(sendSize));
