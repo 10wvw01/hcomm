@@ -432,7 +432,7 @@ HcclResult AicpuTsThread::SupplementNotify(uint32_t notifyNum)
     u32 allNotifyNum = notifyNum_ + notifyNum;
     u32 endIdx = allNotifyNum - 1;
     notifys_.resize(allNotifyNum);
-    if (devType_ == DevType::DEV_TYPE_950 || devType_ == DevType::DEV_TYPE_960) {
+    if ((devType_ == DevType::DEV_TYPE_950 || devType_ == DevType::DEV_TYPE_960) && notifyNum_ > 0) {
         beginIdx--;
         CHK_SMART_PTR_NULL(notifys_[beginIdx]);
         notifys_[endIdx] = std::move(notifys_[beginIdx]);

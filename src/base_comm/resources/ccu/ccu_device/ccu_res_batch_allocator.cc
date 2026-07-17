@@ -328,7 +328,7 @@ HcclResult CcuResBatchAllocator::AllocBlockRes(const uintptr_t handleKey,
                 "will not allocate block resource.", __func__, devLogicId_, dieId);
             continue;
         }
-        // todo: 需要check分块大小
+
         std::array<ResTypeReqNumBlockNumFunc, BLOCK_RES_TYPE_NUM> blockReqParas = {
             std::make_tuple(ResType::LOOP, resReq.blockLoopEngineReq[dieId],
                 resStrategys_[dieId].loopNum, std::ref(resRepoPtr->blockLoopEngine[dieId])),

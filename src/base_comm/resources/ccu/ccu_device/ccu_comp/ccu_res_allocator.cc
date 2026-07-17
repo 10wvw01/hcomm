@@ -56,14 +56,13 @@ HcclResult CcuResIdAllocator::Alloc(const uint32_t num, const bool consecutive,
     }
     resInfos_.pop_back(); // 删除临时添加的尾资源
     // 只有连续要求的资源才可能剩余，此时分配失败，新块为空
-    CHK_PRT_RET(leftNum != 0,
-        {
-            HCCL_WARNING("[CcuResIdAllocator][%s] failed, no enough consecutive free "
+    if (leftNum != 0) {
+        HCCL_WARNING("[CcuResIdAllocator][%s] failed, no enough consecutive free "
             "resource ids for requested num[%u].", __func__, num);
-            HCCL_RUN_INFO("Insufficient CCU Resource: consecutived %s, requestNum[%u], freeNum[%u].",
-                dfxInfo.c_str(), num, freeSize);
-        },
-        HcclResult::HCCL_E_UNAVAIL);
+        HCCL_RUN_INFO("Insufficient CCU Resource: consecutived %s, requestNum[%u], freeNum[%u].",
+            dfxInfo.c_str(), num, freeSize);
+        return HcclResult::HCCL_E_UNAVAIL;
+    }
 
     allocatedSize_ += num;
     AllocResInfo(newResInfos); // 将分配的所有资源记录
@@ -273,11 +272,11 @@ HcclResult CcuResAllocator::AllocCountXn(const uint32_t num, ResInfo &resInfo)
             __func__, resType.Describe().c_str());
         return HcclResult::HCCL_E_PARA;
     }
- 
+
     std::vector<ResInfo> resInfos;
     auto ret = resTypeIter->second->Alloc(num, true, resInfos);
     if (ret == HcclResult::HCCL_E_UNAVAIL) {
-        HCCL_WARNING("[CcuResAllocator][%s] failed, count xn resoures are unavailable, ",
+        HCCL_WARNING("[CcuResAllocator][%s] failed, count xn resources are unavailable, ",
             "retry to allocate with normal xn resources, num[%u], devLogicId[%d].",
             __func__, num, devLogicId_);
         ret = Alloc(ResType::XN, num, true, resInfos);

@@ -310,12 +310,6 @@ void AivUrmaChannel::ReleaseDeviceChannelEntity()
     devChannelEntity_ = nullptr;
 }
 
-HcclResult AivUrmaChannel::Makebufs(HcommMemHandle *memHandles, uint32_t memHandleNum,
-    std::vector<std::shared_ptr<Hccl::Buffer>> &bufs)
-{
-    return MakebufsFromLocalRmaBuffer(memHandles, memHandleNum, bufs, "AivUrmaChannel");
-}
-
 HcclResult AivUrmaChannel::ParseInputParam() 
 {
     // 1. 从 endpointHandle_，获得 localEp_ 和 rdmaHandle_
@@ -328,26 +322,24 @@ HcclResult AivUrmaChannel::ParseInputParam()
     socket_ = reinterpret_cast<Hccl::Socket *>(channelDesc_.socket);
     remoteEp_ = channelDesc_.remoteEndpoint;
     notifyNum_ = channelDesc_.notifyNum;
-    // 3. 从 channelDesc 的 memHandle，获得 bufs_
+    commonRes_.bufferVec.clear();
     if (channelDesc_.exchangeAllMems) {
         HCCL_INFO("[AivUrmaChannel][%s] exchangeAllMems == true. Get memHandles from endpoint.", __func__);
         std::shared_ptr<Hccl::LocalUbRmaBuffer> *memHandles = nullptr;
         uint32_t memHandleNum = 0;
         CHK_RET(GetAllMemHandles(endpointHandle_, reinterpret_cast<void **>(&memHandles), &memHandleNum));
         HCCL_INFO("[AivUrmaChannel][%s] Got memHandleNum[%u].", __func__, memHandleNum);
-        bufs_.clear();
         for (uint32_t i = 0; i < memHandleNum; ++i) {
             std::shared_ptr<Hccl::LocalUbRmaBuffer> &localUbRmaBuffer = memHandles[i];
             HCCL_INFO("[AivUrmaChannel][%s] Got memHandle No.%u: addr[0x%llx], size[0x%llx], memInfo[%s].",
                 __func__, i, localUbRmaBuffer->GetAddr(), localUbRmaBuffer->GetSize(),
                 localUbRmaBuffer->GetBuf()->GetMemInfo().c_str());
-            bufs_.emplace_back(std::move(std::make_shared<Hccl::Buffer>(
-                localUbRmaBuffer->GetAddr(), localUbRmaBuffer->GetSize(),
-                localUbRmaBuffer->GetBuf()->GetMemInfo().c_str())));
+            commonRes_.bufferVec.push_back(localUbRmaBuffer.get());
         }
     } else {
         HCCL_INFO("[AivUrmaChannel][%s] exchangeAllMems == false. Get memHandles from channelDesc.", __func__);
-        CHK_RET(Makebufs(channelDesc_.memHandles, channelDesc_.memHandleNum, bufs_));
+        CHK_RET(MakeRmaBufferVecFromMemHandles(
+            channelDesc_.memHandles, channelDesc_.memHandleNum, commonRes_.bufferVec, "AivUrmaChannel"));
     }
 
     return HCCL_SUCCESS;
@@ -430,18 +422,6 @@ HcclResult AivUrmaChannel::BuildConnection()
     return HCCL_SUCCESS;
 }
 
-HcclResult AivUrmaChannel::BuildBuffer(std::vector<std::shared_ptr<Hccl::Buffer>> &bufs)
-{
-    HCCL_INFO("AivUrmaChannel BuildBuffer start size[%u].", bufs.size());
-    for (size_t i = 0; i < bufs.size(); i++) {
-        std::unique_ptr<Hccl::LocalUbRmaBuffer> bufferPtr = nullptr;
-        EXCEPTION_CATCH(bufferPtr = std::make_unique<Hccl::LocalUbRmaBuffer>(bufs[i], rdmaHandle_), return HCCL_E_PTR);
-        commonRes_.bufferVec.push_back(bufferPtr.get());
-        localRmaBuffers_.push_back(std::move(bufferPtr));
-    }
-    return HCCL_SUCCESS;
-}
-
 HcclResult AivUrmaChannel::BuildAivUrmaTransport()
 {
 
@@ -497,6 +477,84 @@ HcclResult AivUrmaChannel::BuildChannelEntityToDevice(void **devChannelPtr)
     *devChannelPtr = devChannelEntity_;
     HCCL_INFO("[AivUrmaChannel] Build channel entity to device success, devPtr[%p], slabPtr[%p], slabSize[%zu]",
         devChannelEntity_, devChannelEntitySlab_, devChannelEntitySlabSize_);
+    return HCCL_SUCCESS;
+}
+
+HcclResult AivUrmaChannel::PreAllocChannelEntityToDevice(void **devChannelPtr)
+{
+    if (devChannelPtr == nullptr) {
+        HCCL_ERROR("[AivUrmaChannel::%s] devChannelPtr is nullptr", __func__);
+        return HCCL_E_PTR;
+    }
+    CHK_PTR_NULL(transport_.get());
+
+    if (devChannelEntitySlab_ != nullptr) {
+        *devChannelPtr = devChannelEntity_;
+        HCCL_INFO("[AivUrmaChannel::%s] already built, return cached devPtr[%p]", __func__, devChannelEntity_);
+        return HCCL_SUCCESS;
+    }
+
+    uint32_t bufNum = 0;
+    uint32_t connNum = 0;
+    transport_->GetEntityCountsForLayout(bufNum, connNum);
+
+    ChannelEntity tmp{};
+    tmp.localBufferNum = bufNum;
+    tmp.remoteBufferNum = bufNum;
+    tmp.sqNum = connNum;
+    tmp.cqNum = connNum;
+
+    DeviceChannelEntityLayout layout;
+    CHK_RET(BuildDeviceChannelEntityLayout(tmp, layout));
+
+    void *slabPtr = nullptr;
+    AclDeviceSlabGuard slabGuard;
+    CHK_RET(AllocDeviceEntitySlab(layout.slabSize, slabGuard, slabPtr));
+
+    uint32_t queueNum = std::max(tmp.sqNum, tmp.cqNum);
+    CHK_RET(InitQueueIndexSections(slabPtr, layout, queueNum));
+
+    devChannelEntitySlab_ = slabGuard.Release();
+    devChannelEntitySlabSize_ = layout.slabSize;
+    devChannelEntity_ = GetSlabPtr(devChannelEntitySlab_, layout.entitySection);
+    SetQueueIndexDeviceMem(*transport_, devChannelEntitySlab_, layout, queueNum);
+    *devChannelPtr = devChannelEntity_;
+
+    HCCL_INFO("[AivUrmaChannel::%s] pre-alloc success, devPtr[%p], slabPtr[%p], slabSize[%zu]",
+        __func__, devChannelEntity_, devChannelEntitySlab_, devChannelEntitySlabSize_);
+    return HCCL_SUCCESS;
+}
+
+HcclResult AivUrmaChannel::FillChannelEntityToDevice()
+{
+    if (devChannelEntitySlab_ == nullptr) {
+        HCCL_ERROR("[AivUrmaChannel::%s] devChannelEntitySlab_ is nullptr, not pre-allocated.", __func__);
+        return HCCL_E_INTERNAL;
+    }
+    CHK_PTR_NULL(transport_.get());
+
+    ChannelEntity hostChannel;
+    CHK_RET(SecureMemset(&hostChannel, sizeof(ChannelEntity), 0, sizeof(ChannelEntity), "hostChannel"));
+    transport_->GetHostChannelEntity(&hostChannel);
+    hostChannel.abiHeader = channelDesc_.header;
+    hostChannel.engine = COMM_ENGINE_AIV;
+    hostChannel.protocol = channelDesc_.remoteEndpoint.protocol;
+
+    DeviceChannelEntityLayout layout;
+    CHK_RET(BuildDeviceChannelEntityLayout(hostChannel, layout));
+    if (layout.slabSize > devChannelEntitySlabSize_) {
+        HCCL_ERROR("[AivUrmaChannel::%s] slabSize[%zu] > preAllocSize[%zu]",
+            __func__, layout.slabSize, devChannelEntitySlabSize_);
+        return HCCL_E_INTERNAL;
+    }
+
+    ChannelEntity devChannel;
+    CHK_RET(CopyChannelEntityToSlab(devChannelEntitySlab_, hostChannel, layout, devChannel));
+    void *entityDevPtr = nullptr;
+    CHK_RET(CopyChannelEntityHeaderToSlab(devChannelEntitySlab_, layout, devChannel, entityDevPtr));
+
+    devChannelEntity_ = entityDevPtr;
+    HCCL_INFO("[AivUrmaChannel::%s] fill success, devPtr[%p]", __func__, devChannelEntity_);
     return HCCL_SUCCESS;
 }
 
@@ -573,9 +631,6 @@ HcclResult AivUrmaChannel::Init()
     CHK_RET(BuildSocket());
     CHK_RET(BuildAttr());
     CHK_RET(BuildConnection());
-    localRmaBuffers_.clear();
-    commonRes_.bufferVec.clear();
-    CHK_RET(BuildBuffer(bufs_));
     CHK_RET(BuildAivUrmaTransport());
     return HCCL_SUCCESS;
 }

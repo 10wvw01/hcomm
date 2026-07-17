@@ -161,7 +161,7 @@ HcclResult CcuUrmaChannel::Init()
     CHK_PTR_NULL(channelDesc_.memHandles);
 
     // 当前建链不支持资源扩容，CCU资源默认固定为8
-    HCCL_WARNING("[CcuUrmaChannel][%s] now only support notify num is 16.",
+    HCCL_WARNING("[CcuUrmaChannel][%s] now only support notify num is 8.",
         __func__);
     HCCL_WARNING("[CcuUrmaChannel][%s] now only support to exchange hccl buffer.",
         __func__);
@@ -252,7 +252,7 @@ HcclResult CcuUrmaChannel::GetRmtVarAddrByIndex(uint32_t index, uint64_t &rmtXnA
 HcclResult CcuUrmaChannel::GetRmtCcuBufferTokenInfo(uint32_t &rmtTokenId, uint32_t &rmtTokenValue) const
 {
     CHK_PTR_NULL(impl_);
-    impl_->GetRmtCcuBufferTokenInfo(rmtTokenId, rmtTokenValue);
+    CHK_RET(impl_->GetRmtCcuBufferTokenInfo(rmtTokenId, rmtTokenValue));
     return HcclResult::HCCL_SUCCESS;
 }
 
@@ -287,7 +287,8 @@ HcclResult CcuUrmaChannel::GetRmtXnByIndex(const uint32_t index, uint32_t &rmtXn
 HcclResult CcuUrmaChannel::GetRmtWishCntXnAddr(const std::string &resGroupTag, uint64_t &wishCntXnAddr) const
 {
     CHK_PTR_NULL(impl_);
-    return impl_->GetRmtWishCntXnAddr(resGroupTag, wishCntXnAddr);
+    CHK_RET(impl_->GetRmtWishCntXnAddr(resGroupTag, wishCntXnAddr));
+    return HcclResult::HCCL_SUCCESS;
 }
 
 HcclResult CcuUrmaChannel::GetRmtBuffer(uint64_t &addr, uint32_t &size,
@@ -339,43 +340,38 @@ HcclResult CcuUrmaChannel::UpdateMemInfo(HcommMemHandle *memHandles, uint32_t me
 
 HcclResult CcuUrmaChannel::NotifyRecord(const uint32_t remoteNotifyIdx)
 {
-    HCCL_ERROR("[CcuUrmaChannel::%s] not supported yet.", __func__);
+    HCCL_INFO("[CcuUrmaChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult CcuUrmaChannel::NotifyWait(const uint32_t localNotifyIdx, const uint32_t timeout)
 {
-    HCCL_ERROR("[CcuUrmaChannel::%s] not supported yet.", __func__);
+    HCCL_INFO("[CcuUrmaChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult CcuUrmaChannel::WriteWithNotify(void *dst, const void *src, const uint64_t len, uint32_t remoteNotifyIdx)
 {
-    HCCL_ERROR("[CcuUrmaChannel::%s] not supported yet.", __func__);
+    HCCL_INFO("[CcuUrmaChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult CcuUrmaChannel::Write(void *dst, const void *src, uint64_t len)
 {
-    HCCL_ERROR("[CcuUrmaChannel::%s] not supported yet.", __func__);
+    HCCL_INFO("[CcuUrmaChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult CcuUrmaChannel::Read(void *dst, const void *src, uint64_t len)
 {
-    HCCL_ERROR("[CcuUrmaChannel::%s] not supported yet.", __func__);
+    HCCL_INFO("[CcuUrmaChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult CcuUrmaChannel::ChannelFence()
 {
-    HCCL_ERROR("[CcuUrmaChannel::%s] not supported yet.", __func__);
+    HCCL_INFO("[CcuUrmaChannel::%s] not supported yet.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
-HcclResult CcuUrmaChannel::ResUpdate(HcommChannelDesc &channelDesc)
-{
-    HCCL_ERROR("[CcuUrmaChannel::%s] not supported yet.", __func__);
-    return HCCL_E_NOT_SUPPORT;
-}
 }  // namespace hcomm

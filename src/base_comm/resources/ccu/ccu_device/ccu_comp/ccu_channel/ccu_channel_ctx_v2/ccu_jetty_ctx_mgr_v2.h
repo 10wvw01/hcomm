@@ -12,11 +12,9 @@
 #define CCU_JETTY_CTX_MGR_V2_H
 
 #include <vector>
-#include <unordered_map>
 
 #include "ccu_jetty_ctx_mgr.h"
 
-#include "ip_address.h"
 #include "ccu_res_specs.h"
 
 namespace hcomm {
@@ -33,18 +31,18 @@ public:
     CcuJettyCtxMgrV2(const int32_t devLogicId, const uint8_t dieId, const uint32_t devPhyId);
 
     CcuJettyCtxMgrV2() = default;
-    ~CcuJettyCtxMgrV2() override = default;
+    ~CcuJettyCtxMgrV2() override final = default;
     
-    HcclResult Init() override;
+    HcclResult Init() override final;
     HcclResult Alloc(const uint32_t feId, const uint32_t jettyNum, const uint32_t sqSize,
-        std::vector<JettyInfo>& jettyInfos) final;
+        std::vector<JettyInfo>& jettyInfos) override final;
     HcclResult Config(const uint32_t feId, const std::vector<JettyInfo> &jettyInfos,
-        const std::vector<JettyCfg>& jettyCfgs) final;
-    HcclResult Release(const uint32_t feId, const std::vector<JettyInfo> &jettyInfos) final;
+        const std::vector<JettyCfg>& jettyCfgs) override final;
+    HcclResult Release(const uint32_t feId, const std::vector<JettyInfo> &jettyInfos) override final;
 
 private:
-    CcuChannelJettyMap channelJettyMap{8, 1}; // 默认配比8:1
-    std::vector<JettyCtxGroup> ctxGroups_ {};
+    CcuChannelJettyMap channelJettyMap_{8, 1}; // 默认配比8:1
+    std::vector<JettyCtxGroup> ctxGroups_{};
     HcclResult CheckCtxGroupsByFeId(const uint32_t feId);
 };
 

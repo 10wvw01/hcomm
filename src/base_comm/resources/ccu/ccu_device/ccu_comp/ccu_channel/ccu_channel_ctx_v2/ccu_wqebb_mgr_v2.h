@@ -22,14 +22,14 @@ class CcuWqeBBMgrV2 : public CcuWqeBBMgr {
 public:
     CcuWqeBBMgrV2(const int32_t devLogicId, const uint8_t dieId) : CcuWqeBBMgr(devLogicId, dieId) {}
     CcuWqeBBMgrV2() = default;
-    ~CcuWqeBBMgrV2() override = default;
+    ~CcuWqeBBMgrV2() override final= default;
 
-    HcclResult Init() override;
-    HcclResult Alloc(const WqeBBReq& wqeBBReq, ResInfo &wqeBBInfo) override;
-    HcclResult Release(const ResInfo &wqeBBInfo) override;
+    HcclResult Init() override final;
+    HcclResult Alloc(const WqeBBReq& wqeBBReq, ResInfo &wqeBBInfo) override final;
+    HcclResult Release(const ResInfo &wqeBBInfo) override final;
 
 private:
-    std::vector<bool> allocatedWqeBBBlocks; // 记录当前所有jetty的分配状态
+    std::vector<bool> allocatedWqeBBBlocks_; // 记录当前所有jetty的分配状态
 };
 
 }; // namespace hcomm

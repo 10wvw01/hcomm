@@ -13,6 +13,7 @@
 
 #include <array>
 #include <stack>
+#include <mutex>
 #include <memory>
 #include <vector>
 #include <cstdint>
@@ -154,10 +155,10 @@ private:
     CcuTaskKillStatus status{CcuTaskKillStatus::INVALID};
 
     struct CntXnBlock {
-        ResInfo resInfo;                    // cntXn resInfo
-        std::stack<uint32_t>   wishCntXns;  // wishCntXn Id
-        u32 totalCntXn;                     // totalCntXn Id
-        u32 blockIdx;                       // wishCntXn和totalCntXn绑定时的idx
+        ResInfo resInfo{};                 // cntXn resInfo
+        std::stack<uint32_t>   wishCntXns; // wishCntXn Id
+        uint32_t totalCntXn{0};            // totalCntXn Id
+        uint32_t blockIdx{0};              // wishCntXn和totalCntXn绑定时的idx
     };
     std::mutex cntXnBlockMutex_;
     std::unordered_map<uint8_t, std::unordered_map<std::string, struct CntXnBlock>> cntXnBlocks_;  // {dieId, {resGroupTag, CntXnBlock}}

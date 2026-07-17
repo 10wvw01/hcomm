@@ -47,18 +47,17 @@ public:
     CcuChannelCtxMgrV2(const int32_t devLogicId, const uint8_t dieId, const uint32_t devPhyId);
 
     CcuChannelCtxMgrV2() = default;
-    ~CcuChannelCtxMgrV2() override = default;
+    ~CcuChannelCtxMgrV2() override final = default;
 
-    HcclResult Init() override;
-    HcclResult Alloc(const ChannelPara &channelPara, std::vector<ChannelInfo> &channelInfos) final;
-    HcclResult Config(const ChannelCfg &channelCfg) final;
-    HcclResult Release(const uint32_t channelId) final;
+    HcclResult Init() override final;
+    HcclResult Alloc(const ChannelPara &channelPara, std::vector<ChannelInfo> &channelInfos) override final;
+    HcclResult Config(const ChannelCfg &channelCfg) override final;
+    HcclResult Release(const uint32_t channelId) override final;
 
 private:
-    uint32_t strategy{0};
-    CcuChannelJettyMap channelJettyMap{8, 1}; // 默认配比8:1
+    CcuChannelJettyMap channelJettyMap_{8, 1}; // 默认配比8:1
 
-    CcuJettyCtxMgrV2 jettyCtxMgr{};
+    CcuJettyCtxMgrV2 jettyCtxMgr_{};
 
     void AllocateChannelResources(const ChannelPara &channelPara,
         const std::vector<CcuJettyInfo> &jettyInfos, uint32_t startChannelId,

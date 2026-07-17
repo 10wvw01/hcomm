@@ -32,9 +32,6 @@ HcclResult AicpuTsUbgChannel::Init()
 
     CHK_RET(BuildSocket());
     CHK_RET(BuildNotify());
-    localRmaBuffers_.clear();
-    commonRes_.bufferVec.clear();
-    CHK_RET(BuildBuffer(bufs_));
     /*
         HccpRaGetDevBaseAttr
         获取urma read/write 单个wr的最大传输数据大小
@@ -87,7 +84,7 @@ void AicpuTsUbgChannel::SendFinish()
 {
     HCCL_INFO("start send Finish Msg [%s]", UBG_FINISH_MSG);
     sendFinishMsg_ = std::vector<char>(UBG_FINISH_MSG, UBG_FINISH_MSG + FINISH_MSG_SIZE);
-    socket_->SendAsync(reinterpret_cast<u8 *>(sendFinishMsg_.data()), FINISH_MSG_SIZE);
+    socket_->SendAsync(sendFinishMsg_.data(), FINISH_MSG_SIZE);
     HCCL_INFO("end send Finish Msg [%s]", UBG_FINISH_MSG);
 }
 

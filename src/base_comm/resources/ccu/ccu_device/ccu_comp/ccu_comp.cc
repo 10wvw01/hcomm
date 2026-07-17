@@ -38,8 +38,6 @@ constexpr uint32_t LOOP_CHANNEL_USE_SQSIZE_V2 = 32;
 
 // 环回获取TP信息超时等待10s
 constexpr uint32_t LOOP_CHANNEL_WAIT_TIMEOUT_MS = 10000;
-// 环回获取TP信息间隔100us
-constexpr u32 ONE_HUNDRED_MICROSEC_OF_USLEEP = 100;
 
 // 环境是ARM+X86时，配置 die0 的 MS 交织粒度为 1<<7 = 128
 constexpr uint32_t MSID_CONFIG_ARMX86_MAINBOARD = 7;
@@ -661,7 +659,7 @@ HcclResult CcuComponent::ConfigMsIdToken()
         auto ret = HccpRaTlvCcuCustomChannel(devLogicId_,
         static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
         if (ret != HCCL_SUCCESS) {
-            HCCL_ERROR("[CcuResSpecifications][%s] failed to call ccu driver, "
+            HCCL_ERROR("[CcuComponent][%s] failed to call ccu driver, "
                 "devLogicId[%d] dieId[%d] op[%s] ret[%d].", __func__, devLogicId_, dieId,
                 "SET_MSID_TOKEN", ret);
             return ret;
@@ -930,7 +928,7 @@ HcclResult CcuComponent::SetSplitUnit(uint8_t dieId, uint32_t splitPktUnit) cons
     auto ret = HccpRaTlvCcuCustomChannel(devLogicId_,
         static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
     if (ret != 0) {
-        HCCL_ERROR("[CcuResSpecifications][%s] failed to call ccu driver, "
+        HCCL_ERROR("[CcuComponent][%s] failed to call ccu driver, "
             "devPhyId[%u] dieId[%d] op[%s].", __func__, devPhyId_, dieId,
             "CCU_U_OP_SET_TIF_SPLIT_SIZE");
         return HcclResult::HCCL_E_NETWORK;
@@ -947,7 +945,7 @@ HcclResult CcuComponent::GetAvailableTotalCntXnIndex(uint32_t& index) const
         }
     }
 
-    HCCL_ERROR("[CcuComponent][%s] failed, no available TotalCnt Xns.");
+    HCCL_ERROR("[CcuComponent][%s] failed, no available TotalCnt Xns.", __func__);
     return HcclResult::HCCL_E_UNAVAIL;
 }
 
@@ -1019,7 +1017,7 @@ HcclResult CcuComponent::SetTotalCntXnProcess(uint8_t dieId, uint32_t index, uin
     auto ret = HccpRaTlvCcuCustomChannel(devLogicId_,
         static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
     if (ret != 0) {
-        HCCL_ERROR("[CcuResSpecifications][%s] failed to call ccu driver, "
+        HCCL_ERROR("[CcuComponent][%s] failed to call ccu driver, "
             "devPhyId[%u] dieId[%d] op[%s].", __func__, devPhyId_, dieId,
             "CCU_U_OP_SET_XN_TOTAL_CNT");
         return HcclResult::HCCL_E_NETWORK;
@@ -1034,30 +1032,30 @@ HcclResult CcuComponent::ConfirmCntXns(const uint8_t dieId, const std::string &r
     struct CntXnBlock cntXnBlock;
     uint32_t totalCntXnId = cntXnInfos.startId + cntXnInfos.num - TOTAL_COUNT_XN_NUM;
     uint32_t wishCntXnIdBegin = cntXnInfos.startId;
-    uint32_t WishCntXnIdEnd = totalCntXnId - 1;
+    uint32_t wishCntXnIdEnd = totalCntXnId - 1;
     uint32_t blockIdx = CCU_V2_RESOURCE_TOTAL_CNT_XNS_NUM;  // invalid value
 
-    HCCL_INFO("Set TotalCntXn, wishCntXnIdBegin[%u] WishCntXnIdEnd[%u] totalCntXnId[%u]",
-        wishCntXnIdBegin, WishCntXnIdEnd, totalCntXnId);
+    HCCL_INFO("Set TotalCntXn, wishCntXnIdBegin[%u] wishCntXnIdEnd[%u] totalCntXnId[%u]",
+        wishCntXnIdBegin, wishCntXnIdEnd, totalCntXnId);
 
     auto ret = GetAvailableTotalCntXnIndex(blockIdx);
     CHK_PRT_RET(ret != HcclResult::HCCL_SUCCESS,
         HCCL_ERROR("[CcuComponent][%s] failed, no available TotalCnt Xns, dieId[%u], devLogicId[%d].",
             __func__, dieId, devLogicId_),
         ret);
-    CHK_RET(SetTotalCntXn(dieId, wishCntXnIdBegin, WishCntXnIdEnd, totalCntXnId, blockIdx));
+    CHK_RET(SetTotalCntXn(dieId, wishCntXnIdBegin, wishCntXnIdEnd, totalCntXnId, blockIdx));
     HCCL_INFO("Set TotalCntXn success, index[%u]", blockIdx);
 
     ret = SetSplitUnit(dieId, 0);  //0表示stomic store add value的单位是byte。1表示以包为单位
     if (ret != HcclResult::HCCL_SUCCESS) {
         HCCL_ERROR("[CcuComponent][%s] SetSplitUnit failed, dieId[%u], devLogicId[%d].",
         __func__, dieId, devLogicId_);
-        CHK_RET(ResetTotalCntXn(dieId, cntXnBlock.blockIdx));
+        CHK_RET(ResetTotalCntXn(dieId, blockIdx));
         return ret;
     }
 
-    for (u32 idx = wishCntXnIdBegin; idx <= WishCntXnIdEnd; idx++) {
-        cntXnBlock.wishCntXns.push(wishCntXnIdBegin);
+    for (u32 idx = wishCntXnIdBegin; idx <= wishCntXnIdEnd; idx++) {
+        cntXnBlock.wishCntXns.push(idx);
     }
     cntXnBlock.resInfo = cntXnInfos;
     cntXnBlock.totalCntXn = totalCntXnId;
@@ -1092,7 +1090,14 @@ HcclResult CcuComponent::AllocWishCntXn(const uint8_t dieId, const std::string &
             HCCL_ERROR("[CcuComponent][%s] failed, num[%u], resGroupTag[%s], devLogicId[%d], dieId[%u].",
                 __func__, (WISH_COUNT_XN_NUM + TOTAL_COUNT_XN_NUM), resGroupTag.c_str(), devLogicId_, dieId), ret);
         // 配置cntXn
-        CHK_RET(ConfirmCntXns(dieId, resGroupTag, countXnInfo));
+        ret = ConfirmCntXns(dieId, resGroupTag, countXnInfo);
+        if (ret != HcclResult::HCCL_SUCCESS) {
+            HCCL_ERROR("[CcuComponent][%s] failed[%d] to confirm cnt xns, "
+                "try to release new allocated cnt xns, dieId[%u] resGroupTag[%s].",
+                __func__, ret, dieId, resGroupTag.c_str());
+            CHK_RET(resAllocators_[dieId]->ReleaseCountXn(countXnInfo.startId, countXnInfo.num));
+            return ret;
+        }
     }
     auto &xnBlock = cntXnBlocks_[dieId][resGroupTag];
     HCCL_INFO("resGroupTag[%s]stack size[%u]", resGroupTag.c_str(), xnBlock.wishCntXns.size());
@@ -1104,7 +1109,6 @@ HcclResult CcuComponent::AllocWishCntXn(const uint8_t dieId, const std::string &
 
     return HcclResult::HCCL_SUCCESS;
 }
-
 
 HcclResult CcuComponent::ReleaseWishCntXn(const uint8_t dieId, const std::string &resGroupTag, uint32_t wishCntXn)
 {

@@ -75,7 +75,7 @@ struct CcuChannelJettyMap {
     constexpr CcuChannelJettyMap(uint32_t channelNum, uint32_t jettyNum)
         : channelNum(channelNum), jettyNum(jettyNum) {}
 };
- 
+
 // 预留后续用于模式选择
 constexpr CcuChannelJettyMap CCU_CHANNEL_JETTY_MAP[] {
     { 8, 1},
@@ -132,7 +132,7 @@ public:
 
     // 寄存器资源
     HcclResult GetMissionNum(const uint8_t dieId, uint32_t &missionNum) const;
-    
+
     HcclResult GetMsNum(const uint8_t dieId, uint32_t &msNum) const;
     HcclResult GetLoopEngineNum(const uint8_t dieId, uint32_t &loopNum) const;
     HcclResult GetCkeNum(const uint8_t dieId, uint32_t &ckeNum) const;

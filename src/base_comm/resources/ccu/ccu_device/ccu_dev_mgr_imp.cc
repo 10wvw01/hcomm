@@ -52,7 +52,7 @@ inline bool CheckCcuOpenSourceEnable()
 {
     // A6 不支持legacy ccu mc2，可以完全切换至开源流程
     auto devType = DevType::DEV_TYPE_COUNT;
-    CHK_RET(hrtGetDeviceType(devType));
+    (void)hrtGetDeviceType(devType);
     return devType == DevType::DEV_TYPE_960;
 }
 
@@ -499,7 +499,11 @@ HcclResult CcuDevMgrImp::ReleaseXn(const int32_t deviceLogicId, const uint8_t di
 HcclResult CcuDevMgrImp::AllocWishCntXn(const int32_t deviceLogicId, const uint8_t dieId, const std::string &resGroupTag,
     uint32_t &wishCntXn)
 {
-    // todo: 添加拦截
+    if (!CheckCcuOpenSourceEnable()) {
+        HCCL_WARNING("[CcuDevMgrImp][%s] is not supported for legacy interface.", __func__);
+        return HcclResult::HCCL_E_NOT_SUPPORT;
+    }
+
     HCCL_INFO("[%s] new alloc count xn request: deviceLogicId[%d], dieId[%u], resGroupTag[%s].",
         __func__, deviceLogicId, dieId, resGroupTag.c_str());
     return CcuComponent::GetInstance(deviceLogicId).AllocWishCntXn(dieId, resGroupTag, wishCntXn);
@@ -508,7 +512,11 @@ HcclResult CcuDevMgrImp::AllocWishCntXn(const int32_t deviceLogicId, const uint8
 HcclResult CcuDevMgrImp::ReleaseWishCntXn(const int32_t deviceLogicId, const uint8_t dieId,
     const std::string &resGroupTag, uint32_t wishCntXn)
 {
-    // todo: 添加拦截
+    if (!CheckCcuOpenSourceEnable()) {
+        HCCL_WARNING("[CcuDevMgrImp][%s] is not supported for legacy interface.", __func__);
+        return HcclResult::HCCL_E_NOT_SUPPORT;
+    }
+
     HCCL_INFO("[%s] new release count xn request: deviceLogicId[%d], dieId[%u], resGroupTag[%s], wishCntXn[%u].",
         __func__, deviceLogicId, dieId, resGroupTag.c_str(), wishCntXn);
     return CcuComponent::GetInstance(deviceLogicId).ReleaseWishCntXn(dieId, resGroupTag, wishCntXn);
@@ -517,7 +525,11 @@ HcclResult CcuDevMgrImp::ReleaseWishCntXn(const int32_t deviceLogicId, const uin
 HcclResult CcuDevMgrImp::GetCntXnBlock(const int32_t deviceLogicId, const uint8_t dieId,
     const std::string &resGroupTag, std::pair<uint32_t, uint32_t> &cntXnPair)
 {
-    // todo: 添加拦截
+    if (!CheckCcuOpenSourceEnable()) {
+        HCCL_WARNING("[CcuDevMgrImp][%s] is not supported for legacy interface.", __func__);
+        return HcclResult::HCCL_E_NOT_SUPPORT;
+    }
+
     HCCL_INFO("[%s] get count xn request: deviceLogicId[%d], dieId[%u], resGroupTag[%s].",
         __func__, deviceLogicId, dieId, resGroupTag.c_str());
     return CcuComponent::GetInstance(deviceLogicId).GetCntXnBlock(dieId, resGroupTag, cntXnPair);
@@ -526,7 +538,11 @@ HcclResult CcuDevMgrImp::GetCntXnBlock(const int32_t deviceLogicId, const uint8_
 HcclResult CcuDevMgrImp::GetTotalCntXn(const int32_t deviceLogicId, const uint8_t dieId,
     const std::string &resGroupTag, uint32_t &totalCntXn)
 {
-    // todo: 添加拦截
+    if (!CheckCcuOpenSourceEnable()) {
+        HCCL_WARNING("[CcuDevMgrImp][%s] is not supported for legacy interface.", __func__);
+        return HcclResult::HCCL_E_NOT_SUPPORT;
+    }
+
     HCCL_INFO("[%s] get count xn request: deviceLogicId[%d], dieId[%u], resGroupTag[%s].",
         __func__, deviceLogicId, dieId, resGroupTag.c_str());
     return CcuComponent::GetInstance(deviceLogicId).GetTotalCntXn(dieId, resGroupTag, totalCntXn);
@@ -560,7 +576,7 @@ HcclResult CcuDevMgrImp::GetInstructionNum(const int32_t deviceLogicId, const ui
     return ret;
 }
 
-HcclResult CcuDevMgrImp::GetXnBaseAddr(const uint32_t devLogicId, const uint8_t dieId,
+HcclResult CcuDevMgrImp::GetXnBaseAddr(const int32_t devLogicId, const uint8_t dieId,
     uint64_t& xnBaseAddr)
 {
     HcclResult ret;
@@ -573,24 +589,36 @@ HcclResult CcuDevMgrImp::GetXnBaseAddr(const uint32_t devLogicId, const uint8_t 
     EXCEPTION_HANDLE_END
     return ret;
 }
-HcclResult CcuDevMgrImp::GetCkeBaseAddr(const uint32_t devLogicId, const uint8_t dieId,
+HcclResult CcuDevMgrImp::GetCkeBaseAddr(const int32_t devLogicId, const uint8_t dieId,
     uint64_t& ckeBaseAddr)
 {
-    // todo: 添加拦截
+    if (!CheckCcuOpenSourceEnable()) {
+        HCCL_WARNING("[CcuDevMgrImp][%s] is not supported for legacy interface.", __func__);
+        return HcclResult::HCCL_E_NOT_SUPPORT;
+    }
+
     return CcuResSpecifications::GetInstance(devLogicId).GetCkeBaseAddr(dieId, ckeBaseAddr);
 }
 
-HcclResult CcuDevMgrImp::GetXnOffsetCcumAddrById(const uint8_t devLogicId, const uint8_t dieId, uint16_t id,
+HcclResult CcuDevMgrImp::GetXnOffsetCcumAddrById(const int32_t devLogicId, const uint8_t dieId, uint16_t id,
     uint64_t& xnAddr)
 {
-    // todo: 添加拦截
+    if (!CheckCcuOpenSourceEnable()) {
+        HCCL_WARNING("[CcuDevMgrImp][%s] is not supported for legacy interface.", __func__);
+        return HcclResult::HCCL_E_NOT_SUPPORT;
+    }
+
     return CcuResSpecifications::GetInstance(devLogicId).GetXnOffsetCcumAddrById(dieId, id, xnAddr);
 }
 
-HcclResult CcuDevMgrImp::GetCkeOffsetCcumAddrById(const uint8_t devLogicId, const uint8_t dieId, uint16_t id,
+HcclResult CcuDevMgrImp::GetCkeOffsetCcumAddrById(const int32_t devLogicId, const uint8_t dieId, uint16_t id,
     uint64_t& ckeAddr)
 {
-    // todo: 添加拦截
+    if (!CheckCcuOpenSourceEnable()) {
+        HCCL_WARNING("[CcuDevMgrImp][%s] is not supported for legacy interface.", __func__);
+        return HcclResult::HCCL_E_NOT_SUPPORT;
+    }
+
     return CcuResSpecifications::GetInstance(devLogicId).GetCkeOffsetCcumAddrById(dieId, id, ckeAddr);
 }
 

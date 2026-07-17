@@ -85,7 +85,6 @@ CcuTransport::CcuTransport(Hccl::Socket *socket, std::unique_ptr<CcuConnection> 
     locBufferInfos_.push_back(locCclBufInfo);
 }
 
-const std::pair<uint32_t, uint32_t> INVALID_CNT_XN_PAIR = {0, 0};
 CcuTransport::CcuTransport(Hccl::Socket *socket, std::unique_ptr<CcuConnection> &&connection,
     const std::vector<CclBufferInfo> &bufferInfos)
     : socket_(socket), ccuConnection_(std::move(connection)), locBufferInfos_(bufferInfos)
@@ -294,7 +293,7 @@ HcclResult CcuTransport::SendDataSize()
 
     // 发送数据包尺寸
     EXCEPTION_HANDLE_BEGIN
-    socket_->SendAsync(reinterpret_cast<u8 *>(&sendSize), sizeof(sendSize));
+    socket_->SendAsync(&sendSize, sizeof(sendSize));
     EXCEPTION_HANDLE_END
     HCCL_INFO("[CcuTransport::%s] Send size[%u] of data success. [%zu] bytes sent.",
         __func__, sendSize, sizeof(sendSize));
@@ -316,7 +315,7 @@ HcclResult CcuTransport::SendConnAndTransInfo()
 {
     // 当前socket失败会抛异常，需要统一整改
     EXCEPTION_HANDLE_BEGIN
-    socket_->SendAsync(reinterpret_cast<u8 *>(sendData_.data()), sendData_.size());
+    socket_->SendAsync(sendData_.data(), sendData_.size());
     EXCEPTION_HANDLE_END
     return HcclResult::HCCL_SUCCESS;
 }
@@ -344,11 +343,10 @@ HcclResult CcuTransport::RecvDataProcess()
 HcclResult CcuTransport::SendTransInfo()
 {
     Hccl::BinaryStream binaryStream;
-    // todo: 不合理修改 要保留增量交换其他资源的能力
-    CHK_RET(TransCntXnResPack(binaryStream));
+    TransResPack(binaryStream);
     binaryStream.Dump(sendTrans_);
     EXCEPTION_HANDLE_BEGIN
-    socket_->SendAsync(reinterpret_cast<u8 *>(sendTrans_.data()), sendTrans_.size());
+    socket_->SendAsync(sendTrans_.data(), sendTrans_.size());
     EXCEPTION_HANDLE_END
     exchangeDataSize_ = sendTrans_.size();
     return HcclResult::HCCL_SUCCESS;
@@ -366,7 +364,7 @@ HcclResult CcuTransport::RecvTransInfo()
 HcclResult CcuTransport::RecvTransInfoProcess()
 {
     Hccl::BinaryStream binaryStream(recvTrans_);
-    CHK_RET(TransCntXnResUnpackProc(binaryStream));
+    TransResUnpackProc(binaryStream);
     return HcclResult::HCCL_SUCCESS;
 }
 
@@ -402,10 +400,7 @@ HcclResult CcuTransport::TransResPack(Hccl::BinaryStream &binaryStream)
         binaryStream << locRes_.xns[i];
     }
 
-    CHK_RET(TransCntXnResPack(binaryStream));
-
-    HCCL_INFO("Send ckesSize[%u], xnsSize[%u], locCntXnsSize[%u]",
-        locCkesSize, locXnsSize, locRes_.cntXns.size());
+    HCCL_INFO("Send ckesSize[%u], xnsSize[%u]", locCkesSize, locXnsSize);
     return HcclResult::HCCL_SUCCESS;
 }
 
@@ -476,7 +471,6 @@ HcclResult CcuTransport::TransResUnpackProc(Hccl::BinaryStream &binaryStream)
     }
     HCCL_INFO("Recv xnsSize[%u]", resSize);
 
-    CHK_RET(TransCntXnResUnpackProc(binaryStream));
     return HcclResult::HCCL_SUCCESS;
 }
 
@@ -489,7 +483,7 @@ HcclResult CcuTransport::TransCntXnResUnpackProc(Hccl::BinaryStream &binaryStrea
         std::string resGroupTag;
         uint32_t wishCntXn = 0;
         binaryStream >> resGroupTag >> wishCntXn;
-        HCCL_INFO("Recv resGroupTag[%s], wishCntXn[%u], locRes_.cntXns size[%u]", resGroupTag.c_str(),
+        HCCL_INFO("Recv resGroupTag[%s], wishCntXn[%u], locRes_.cntXns size[%zu]", resGroupTag.c_str(),
             wishCntXn, locRes_.cntXns.size());
         if (locRes_.cntXns.find(resGroupTag) == locRes_.cntXns.end()) {
             HCCL_ERROR("Recv resGroupTag[%s] not in locRes.", resGroupTag.c_str());
@@ -500,7 +494,7 @@ HcclResult CcuTransport::TransCntXnResUnpackProc(Hccl::BinaryStream &binaryStrea
             rmtRes_.cntXns.insert(std::make_pair(resGroupTag, wishCntXn));
         } else if (iter->second != wishCntXn) {
             HCCL_ERROR("Recv resGroupTag[%s], current rmt cnt xn[%u] is not equal to recv cnt xn[%u].",
-                resGroupTag, iter->second, wishCntXn);
+                resGroupTag.c_str(), iter->second, wishCntXn);
             return HcclResult::HCCL_E_INTERNAL;
         }
     }
@@ -534,7 +528,7 @@ HcclResult CcuTransport::SendFinish()
 {
     sendFinishMsg_ = std::vector<char>(FINISH_MSG, FINISH_MSG + FINISH_MSG_SIZE);
     EXCEPTION_HANDLE_BEGIN
-    socket_->SendAsync(reinterpret_cast<u8 *>(sendFinishMsg_.data()), FINISH_MSG_SIZE);
+    socket_->SendAsync(sendFinishMsg_.data(), FINISH_MSG_SIZE);
     EXCEPTION_HANDLE_END
     return HcclResult::HCCL_SUCCESS;
 }
@@ -586,18 +580,6 @@ HcclResult CcuTransport::ReleaseTransRes()
         }
     }
     xnsRes_.clear();
-
-    for (auto& cntXns : locRes_.cntXns) {
-        if (cntXns.second != INVALID_UINT) {
-            auto ret = CcuDevMgrImp::ReleaseWishCntXn(devLogicId_, dieId_, cntXns.first, cntXns.second);
-            if (ret != HcclResult::HCCL_SUCCESS) {
-                HCCL_ERROR("[CcuTransport::%s] Reset ReleaseWishCntXn failed, wishCntXnId[%u].",
-                    __func__, cntXns.second);
-            }
-        }
-    }
-    locRes_.cntXns.clear();
-    rmtRes_.cntXns.clear();
 
     return HcclResult::HCCL_SUCCESS;
 }
@@ -680,7 +662,7 @@ HcclResult CcuTransport::GetRmtWishCntXnAddr(const std::string &resGroupTag, uin
 {
     auto iter = rmtRes_.cntXns.find(resGroupTag);
     if (iter == rmtRes_.cntXns.end()) {
-        HCCL_ERROR("[CcuComponent][%s] failed, resGroupTag[%s] is not found.", __func__, resGroupTag.c_str());
+        HCCL_ERROR("[CcuTransport][%s] failed, resGroupTag[%s] is not found.", __func__, resGroupTag.c_str());
         return HCCL_E_NOT_FOUND;
     }
 
@@ -709,29 +691,31 @@ HcclResult CcuTransport::GetCkeNum(uint32_t &ckeNum) const
     ckeNum = locRes_.ckes.size();
     return HcclResult::HCCL_SUCCESS;
 }
- 
+
 HcclResult CcuTransport::GetRmtSignalAddrByIndex(uint32_t index, uint64_t &rmtCkeAddr) const
 {
     uint32_t rmtCkeId{0};
-    uint64_t ckeOffsetCcumAddr;
-    // const uint32_t ckeId = GetRmtCkeByIndex(index, rmtCkeId); // 当前默认使用cnt cke用于wait
-    GetRmtCkeByIndex(index, rmtCkeId);
+    uint64_t ckeOffsetCcumAddr{0};
+    CHK_RET(GetRmtCkeByIndex(index, rmtCkeId));
     CHK_PRT_RET(CcuDevMgrImp::GetCkeOffsetCcumAddrById(devLogicId_, dieId_, rmtCkeId, ckeOffsetCcumAddr),
         HCCL_ERROR("[CcuTransport][%s]Failed to get cke offset address. devLogicId = %d, dieId = %u.",
             __func__, devLogicId_, dieId_), HCCL_E_INTERNAL);
-    uint64_t  rmtResourceAddr = ccuConnection_->GetRmtCcuBufAddr();
+    uint64_t rmtResourceAddr = ccuConnection_->GetRmtCcuBufAddr();
     HCCL_DEBUG("[CcuTransport][%s] index[%u] rmtCcuBufAddr[0x%llx], ckeAddr[%u][0x%llx]",
         __func__, index, rmtResourceAddr, rmtCkeId, ckeOffsetCcumAddr);
-    // todo: 溢出检查
+    if (ckeOffsetCcumAddr > UINT64_MAX - rmtResourceAddr) {
+        HCCL_ERROR("[CcuTransport][%s] failed, rmtResourceAddr[%llx] + ckeOffsetCcumAddr[%llx] is overflow.",
+            __func__, rmtResourceAddr, ckeOffsetCcumAddr);
+        return HcclResult::HCCL_E_INTERNAL;
+    }
     rmtCkeAddr = rmtResourceAddr + ckeOffsetCcumAddr;
     return HCCL_SUCCESS;
 }
- 
-// uint64_t todo
+
 HcclResult CcuTransport::GetRmtVarAddrByIndex(uint32_t index, uint64_t &rmtXnAddr) const
 {
     uint32_t rmtXnId{0};
-    GetRmtXnByIndex(index, rmtXnId);
+    CHK_RET(GetRmtXnByIndex(index, rmtXnId));
     CHK_RET(GetRmtVarAddrByXnId(rmtXnId, rmtXnAddr));
     HCCL_DEBUG("[CcuTransport][%s] index[%u], xnAddr[%u][0x%llx]", __func__, index, rmtXnId, rmtXnAddr);
     return HCCL_SUCCESS;
@@ -748,14 +732,14 @@ HcclResult CcuTransport::GetRmtVarAddrByXnId(const uint32_t rmtXnId, uint64_t &r
         __func__, rmtResourceAddr, rmtXnId, xnOffsetCcumAddr);
     if (rmtResourceAddr > UINT64_MAX - xnOffsetCcumAddr) {
         HCCL_ERROR("[CcuTransport][%s] failed, CCU resource base address[%llu] is "
-            "greater then expected, ccu xn offset[%llu], their sum will exceeds the range "
+            "greater than expected, ccu xn offset[%llu], their sum will exceed the range "
             "of uint64_t.", __func__, rmtResourceAddr, xnOffsetCcumAddr);
         return HCCL_E_INTERNAL;
     }
     rmtXnAddr = rmtResourceAddr + xnOffsetCcumAddr;
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult CcuTransport::GetRmtCcuBufferTokenInfo(uint32_t &rmtTokenId, uint32_t &rmtTokenValue) const
 {
     rmtTokenId = ccuConnection_->GetRmtCcuBufTokenId();
@@ -853,7 +837,7 @@ HcclResult CcuTransport::UpdateMemInfo(std::vector<CcuTransport::CclBufferInfo> 
     sendStream.Dump(sendData_);
     u32 sendSize = sendData_.size();
     EXCEPTION_HANDLE_BEGIN
-    socket_->SendAsync(reinterpret_cast<u8 *>(&sendSize), sizeof(sendSize));
+    socket_->SendAsync(&sendSize, sizeof(sendSize));
     EXCEPTION_HANDLE_END
     HCCL_INFO("[CcuTransport][UpdateMemInfo] Send size[%u] of data success. [%zu] bytes sent.",
         sendSize, sizeof(sendSize));

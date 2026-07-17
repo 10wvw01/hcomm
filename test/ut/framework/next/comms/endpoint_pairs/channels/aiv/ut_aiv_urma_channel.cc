@@ -126,6 +126,13 @@ void BuildReadyTransport(AivUrmaChannel &ch, DevUbCtpConnection &conn)
         commonRes, attr, linkData, socket, reinterpret_cast<RdmaHandle>(0x1));
     ch.transport_->transportStatus_ = TransportStatus::READY;
 }
+
+static void StubHrtMemcpyReal(void *dst, uint64_t dstMax, const void *src, uint64_t count, Hccl::tagRtMemcpyKind)
+{
+    if (dst != nullptr && src != nullptr && dstMax >= count) {
+        (void)std::memcpy(dst, src, static_cast<size_t>(count));
+    }
+}
 } // namespace
 
 class AivUrmaChannelTest : public testing::Test {
@@ -194,10 +201,6 @@ TEST_F(AivUrmaChannelTest, Ut_Init_WhenBuildsMocked_Returns_SUCCESS)
     MOCKER_CPP(&AivUrmaChannel::BuildConnection, HcclResult(AivUrmaChannel::*)())
         .stubs()
         .with(mockcpp::any())
-        .will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&AivUrmaChannel::BuildBuffer,
-        HcclResult(AivUrmaChannel::*)(std::vector<std::shared_ptr<Hccl::Buffer>> &))
-        .stubs()
         .will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&AivUrmaChannel::BuildAivUrmaTransport, HcclResult(AivUrmaChannel::*)())
         .stubs()
@@ -271,17 +274,6 @@ TEST_F(AivUrmaChannelTest, Ut_PutSocketIfNeeded_WhenCalledTwice_OnlyKeepsSocketN
     EXPECT_EQ(ch.socket_, nullptr);
 }
 
-TEST_F(AivUrmaChannelTest, Ut_BuildBuffer_WhenEmpty_Returns_SUCCESS)
-{
-    EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
-    AivUrmaChannel ch(ep, MakeDefaultDesc());
-    std::vector<std::shared_ptr<Hccl::Buffer>> bufs;
-
-    EXPECT_EQ(ch.BuildBuffer(bufs), HCCL_SUCCESS);
-    EXPECT_TRUE(ch.commonRes_.bufferVec.empty());
-    EXPECT_TRUE(ch.localRmaBuffers_.empty());
-}
-
 TEST_F(AivUrmaChannelTest, Ut_UnsupportedDataApis_WhenCalled_Return_NOT_SUPPORT)
 {
     EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
@@ -318,7 +310,7 @@ TEST_F(AivUrmaChannelTest, Ut_ParseInputParam_WhenExchangeAllMemsGetFailed_Retur
         .will(invoke(StubHcommMemGetAllMemHandlesFail));
 
     EXPECT_EQ(ch.ParseInputParam(), HCCL_E_INTERNAL);
-    EXPECT_TRUE(ch.bufs_.empty());
+    EXPECT_TRUE(ch.commonRes_.bufferVec.empty());
 }
 
 TEST_F(AivUrmaChannelTest, Ut_ParseInputParam_WhenExchangeAllMemsEmpty_ReturnsSuccess)
@@ -335,11 +327,11 @@ TEST_F(AivUrmaChannelTest, Ut_ParseInputParam_WhenExchangeAllMemsEmpty_ReturnsSu
         .will(invoke(StubHcommMemGetAllMemHandlesEmpty));
 
     EXPECT_EQ(ch.ParseInputParam(), HCCL_SUCCESS);
-    EXPECT_TRUE(ch.bufs_.empty());
+    EXPECT_TRUE(ch.commonRes_.bufferVec.empty());
     EXPECT_EQ(ch.devicePhyId_, 3);
 }
 
-TEST_F(AivUrmaChannelTest, Ut_ParseInputParam_WhenExchangeAllMemsOneHandle_FillsBufs)
+TEST_F(AivUrmaChannelTest, UT_ParseInputParam_When_ExchangeAllMemsHasOneHandle_Expect_FillCommonRes)
 {
     EndpointDesc local{};
     local.loc.device.devPhyId = 3;
@@ -353,10 +345,30 @@ TEST_F(AivUrmaChannelTest, Ut_ParseInputParam_WhenExchangeAllMemsOneHandle_Fills
         .will(invoke(StubHcommMemGetAllMemHandlesOne));
 
     EXPECT_EQ(ch.ParseInputParam(), HCCL_SUCCESS);
-    ASSERT_EQ(ch.bufs_.size(), 1);
-    EXPECT_EQ(ch.bufs_[0]->GetAddr(), 0x12340000U);
-    EXPECT_EQ(ch.bufs_[0]->GetSize(), 0x2000U);
-    EXPECT_FALSE(ch.bufs_[0]->GetMemInfo().empty());
+    ASSERT_EQ(ch.commonRes_.bufferVec.size(), 1U);
+    ASSERT_NE(ch.commonRes_.bufferVec[0], nullptr);
+    EXPECT_EQ(ch.commonRes_.bufferVec[0]->GetAddr(), 0x12340000U);
+    EXPECT_EQ(ch.commonRes_.bufferVec[0]->GetSize(), 0x2000U);
+    EXPECT_FALSE(ch.commonRes_.bufferVec[0]->GetBuf()->GetMemInfo().empty());
+}
+
+TEST_F(AivUrmaChannelTest, UT_ParseInputParam_When_ExchangeAllMemsFalse_Expect_FillCommonRes)
+{
+    EndpointDesc local{};
+    local.loc.device.devPhyId = 3;
+    StubEndpointForAivUrmaChannel endpoint(local, reinterpret_cast<void *>(0x1));
+    auto buffer = std::make_shared<Hccl::Buffer>(0x22340000U, 0x1000U, "aiv_urma_desc");
+    auto localBuffer = std::make_shared<Hccl::LocalUbRmaBuffer>(buffer);
+    HcommMemHandle memHandles[1] = { reinterpret_cast<HcommMemHandle>(localBuffer.get()) };
+    HcommChannelDesc desc = MakeDefaultDesc();
+    desc.exchangeAllMems = false;
+    desc.memHandles = memHandles;
+    desc.memHandleNum = 1;
+    AivUrmaChannel ch(reinterpret_cast<EndpointHandle>(&endpoint), desc);
+
+    EXPECT_EQ(ch.ParseInputParam(), HCCL_SUCCESS);
+    ASSERT_EQ(ch.commonRes_.bufferVec.size(), 1U);
+    EXPECT_EQ(ch.commonRes_.bufferVec[0], localBuffer.get());
 }
 
 TEST_F(AivUrmaChannelTest, Ut_BuildChannelEntityToDevice_WhenDevPtrNull_Returns_E_PTR)
@@ -933,4 +945,104 @@ TEST_F(AivUrmaTransportTest, Ut_GetHostChannelEntity_WhenReady_FillsSqAndCqConte
     EXPECT_EQ(hostChannel.cqContextAddr[0].contextInfo.ubJfc.dbVa, conn->cqInfo_.swdbAddr);
     EXPECT_NE(hostChannel.cqContextAddr[0].contextInfo.ubJfc.headAddr, 0);
     EXPECT_NE(hostChannel.cqContextAddr[0].contextInfo.ubJfc.tailAddr, 0);
+}
+
+// ===================== PreAllocChannelEntityToDevice / FillChannelEntityToDevice UT =====================
+
+// PreAllocChannelEntityToDevice: devChannelPtr 为 nullptr
+TEST_F(AivUrmaChannelTest, Ut_PreAllocChannelEntityToDevice_When_DevPtrNull_Returns_E_PTR)
+{
+    EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
+    AivUrmaChannel ch(ep, MakeDefaultDesc());
+    EXPECT_EQ(ch.PreAllocChannelEntityToDevice(nullptr), HCCL_E_PTR);
+}
+
+// PreAllocChannelEntityToDevice: transport_ 为 nullptr
+TEST_F(AivUrmaChannelTest, Ut_PreAllocChannelEntityToDevice_When_TransportNull_Returns_E_PTR)
+{
+    EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
+    AivUrmaChannel ch(ep, MakeDefaultDesc());
+    void *devChannelPtr = nullptr;
+    EXPECT_EQ(ch.PreAllocChannelEntityToDevice(&devChannelPtr), HCCL_E_PTR);
+    EXPECT_EQ(devChannelPtr, nullptr);
+}
+
+// FillChannelEntityToDevice: 未预分配（slab 为 nullptr）→ E_INTERNAL
+TEST_F(AivUrmaChannelTest, Ut_FillChannelEntityToDevice_When_NotPreAllocated_Returns_E_INTERNAL)
+{
+    EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
+    AivUrmaChannel ch(ep, MakeDefaultDesc());
+    EXPECT_EQ(ch.FillChannelEntityToDevice(), HCCL_E_INTERNAL);
+}
+
+// ===================== PreAllocChannelEntityToDevice / FillChannelEntityToDevice 正常路径 UT =====================
+
+// PreAllocChannelEntityToDevice: transport ready，正常分配 slab
+TEST_F(AivUrmaChannelTest, Ut_PreAllocChannelEntityToDevice_When_TransportReady_ReturnsDevicePtr)
+{
+    EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
+    AivUrmaChannel ch(ep, MakeDefaultDesc());
+    DevUbCtpConnection conn(reinterpret_cast<RdmaHandle>(0x1), IpAddress(), IpAddress(), OpMode::OPBASE);
+    BuildReadyTransport(ch, conn);
+
+    MOCKER(aclrtMalloc)
+        .stubs()
+        .will(invoke(StubAclrtMalloc));
+    MOCKER(aclrtFree)
+        .stubs()
+        .will(invoke(StubAclrtFree));
+
+    void *devChannelPtr = nullptr;
+    EXPECT_EQ(ch.PreAllocChannelEntityToDevice(&devChannelPtr), HCCL_SUCCESS);
+    ASSERT_NE(devChannelPtr, nullptr);
+    ASSERT_NE(ch.devChannelEntitySlab_, nullptr);
+    EXPECT_EQ(ch.devChannelEntity_, devChannelPtr);
+    EXPECT_GT(ch.devChannelEntitySlabSize_, 0);
+}
+
+// PreAllocChannelEntityToDevice: 已分配则返回缓存指针
+TEST_F(AivUrmaChannelTest, Ut_PreAllocChannelEntityToDevice_When_AlreadyBuilt_ReturnsCached)
+{
+    EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
+    AivUrmaChannel ch(ep, MakeDefaultDesc());
+    DevUbCtpConnection conn(reinterpret_cast<RdmaHandle>(0x1), IpAddress(), IpAddress(), OpMode::OPBASE);
+    BuildReadyTransport(ch, conn);
+
+    MOCKER(aclrtMalloc)
+        .stubs()
+        .will(invoke(StubAclrtMalloc));
+    MOCKER(aclrtFree)
+        .stubs()
+        .will(invoke(StubAclrtFree));
+
+    void *firstPtr = nullptr;
+    ASSERT_EQ(ch.PreAllocChannelEntityToDevice(&firstPtr), HCCL_SUCCESS);
+    void *secondPtr = nullptr;
+    EXPECT_EQ(ch.PreAllocChannelEntityToDevice(&secondPtr), HCCL_SUCCESS);
+    EXPECT_EQ(secondPtr, firstPtr);
+}
+
+// FillChannelEntityToDevice: 先 PreAlloc 再 Fill，验证成功
+TEST_F(AivUrmaChannelTest, Ut_FillChannelEntityToDevice_When_PreAllocated_ReturnsSuccess)
+{
+    EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
+    AivUrmaChannel ch(ep, MakeDefaultDesc());
+    DevUbCtpConnection conn(reinterpret_cast<RdmaHandle>(0x1), IpAddress(), IpAddress(), OpMode::OPBASE);
+    BuildReadyTransport(ch, conn);
+
+    MOCKER(aclrtMalloc)
+        .stubs()
+        .will(invoke(StubAclrtMalloc));
+    MOCKER(aclrtFree)
+        .stubs()
+        .will(invoke(StubAclrtFree));
+    using HrtMemcpyType = void (*)(void *, uint64_t, const void *, uint64_t, Hccl::tagRtMemcpyKind);
+    MOCKER((Hccl::HrtMemcpy))
+        .stubs()
+        .will(invoke(static_cast<HrtMemcpyType>(StubHrtMemcpyReal)));
+
+    void *devChannelPtr = nullptr;
+    ASSERT_EQ(ch.PreAllocChannelEntityToDevice(&devChannelPtr), HCCL_SUCCESS);
+    EXPECT_EQ(ch.FillChannelEntityToDevice(), HCCL_SUCCESS);
+    ASSERT_NE(ch.devChannelEntity_, nullptr);
 }

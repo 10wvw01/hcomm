@@ -11,23 +11,28 @@
 #ifndef CCU_WQEBB_MGR_V1_H
 #define CCU_WQEBB_MGR_V1_H
 
-#include <memory>
 #include "ccu_wqebb_mgr.h"
+
+#include <memory>
+
+#include "ccu_res_allocator.h"
+
 
 namespace hcomm {
 
 class CcuWqeBBMgrV1 : public CcuWqeBBMgr {
 public:
-    CcuWqeBBMgrV1(const int32_t devLogicId, const uint8_t dieId) : CcuWqeBBMgr(devLogicId, dieId) {}
+    CcuWqeBBMgrV1(const int32_t devLogicId, const uint8_t dieId)
+        : CcuWqeBBMgr(devLogicId, dieId) {}
     CcuWqeBBMgrV1() = default;
-    ~CcuWqeBBMgrV1() override = default;
+    ~CcuWqeBBMgrV1() override final = default;
 
-    HcclResult Init() override;
-    HcclResult Alloc(const WqeBBReq& wqeBBReq, ResInfo &wqeBBInfo) override;
-    HcclResult Release(const ResInfo &wqeBBInfo) override;
+    HcclResult Init() override final;
+    HcclResult Alloc(const WqeBBReq& wqeBBReq, ResInfo &wqeBBInfo) override final;
+    HcclResult Release(const ResInfo &wqeBBInfo) override final;
 
 private:
-    std::unique_ptr<CcuResIdAllocator> idAllocator{nullptr};
+    std::unique_ptr<CcuResIdAllocator> idAllocator_{nullptr};
 };
 
 }; // namespace hcomm

@@ -2612,7 +2612,7 @@ HcclResult HcclCommSetGlobalWorkSpace(s64 opBaseHcom, std::vector<void *> &globa
     DevType devType;
     CHK_RET(hrtGetDeviceType(devType));
     if(devType == DevType::DEV_TYPE_950 || devType == DevType::DEV_TYPE_960){
-        HCCL_WARNING(" A5 does not support this interface");
+        HCCL_WARNING(" A5/A6 does not support this interface");
         return HCCL_SUCCESS;
     }
     

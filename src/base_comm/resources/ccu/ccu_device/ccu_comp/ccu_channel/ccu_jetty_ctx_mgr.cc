@@ -13,8 +13,6 @@
 #include "ccu_res_specs.h"
 
 #include "hccp_ctx.h"
-#include "ccu_wqebb_mgr_v1.h"
-#include "ccu_wqebb_mgr_v2.h"
 
 #include "hcomm_adapter_hccp.h"
 
@@ -23,13 +21,6 @@ namespace hcomm {
 CcuJettyCtxMgr::CcuJettyCtxMgr(const int32_t devLogicId, const uint8_t dieId, const uint32_t devPhyId)
     : devLogicId_(devLogicId), dieId_(dieId), devPhyId_(devPhyId), pfeMgr_(devLogicId, dieId, devPhyId)
 {
-    ccuVersion_ = CcuResSpecifications::GetInstance(devLogicId).GetCcuVersion();
-    // todo: 需要整改成不会抛异常的
-    if (ccuVersion_ == CcuVersion::CCU_V1) {
-        wqeBBMgr_ = std::make_unique<CcuWqeBBMgrV1>(devLogicId, dieId);
-    } else {
-        wqeBBMgr_ = std::make_unique<CcuWqeBBMgrV2>(devLogicId, dieId);
-    }
 }
 
 // 对一个数求以2为底的对数，num已保证不为0
@@ -142,23 +133,12 @@ HcclResult ConfigJettyCtxData(const int32_t devLogicId, const uint8_t dieId, con
     auto ret = HccpRaTlvCcuCustomChannel(devLogicId,
         static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[CcuResSpecifications][%s] failed to call ccu driver, "
+        HCCL_ERROR("[CcuJettyCtxMgr][%s] failed to call ccu driver, "
             "devLogicId[%d] devPhyId[%u] dieId[%d] op[%s] ret[%d].", __func__, devLogicId, devPhyId, dieId,
             "SET_JETTY_CTX", ret);
         return ret;
     }
 
-    return HcclResult::HCCL_SUCCESS;
-}
-
-HcclResult CcuJettyCtxMgr::Init()
-{
-    // 获取失败或为0场景，分配将按资源不足操作
-    (void)CcuResSpecifications::GetInstance(devLogicId_).GetJettyNum(dieId_, jettySpecNum_);
-    // 获取地址为0在使用处校验
-    (void)CcuResSpecifications::GetInstance(devLogicId_).GetResourceAddr(dieId_, ccuResBaseVa_);
-    CHK_RET(wqeBBMgr_->Init());
-    CHK_RET(pfeMgr_.Init());
     return HcclResult::HCCL_SUCCESS;
 }
 
@@ -201,9 +181,11 @@ HcclResult CcuJettyCtxMgr::TryAllocWqeBBResource(uint32_t sqSize,
             "devLogicId[%d] dieId[%u].", devLogicId_, dieId_);
         return HcclResult::HCCL_E_INTERNAL;
     }
+
     for (uint32_t i = 0; i < jettyNum; i++) {
         ResInfo wqeBBInfo(0, 0);
-        // todo: need fix
+        // a5/a6 wqebb分配策略不同，保留根据jettyCtxId决策wqebb分配的能力
+        // 当前a5仅使用sqSize，a6 每个jetty ctx平均占用32个wqebb
         const WqeBBReq wqeBBReq{sqSize, jettyCtxStartId};
         HcclResult ret = wqeBBMgr_->Alloc(wqeBBReq, wqeBBInfo);
         if (ret == HcclResult::HCCL_E_UNAVAIL) {

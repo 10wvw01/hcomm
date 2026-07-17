@@ -12,6 +12,7 @@
 #include <mockcpp/mockcpp.hpp>
 
 #include "aicpu/aicpu_ts_ubg_channel.h"
+#include "endpoint.h"
 
 #define private public
 #define protected public
@@ -21,12 +22,77 @@ class AicpuTsUbgChannelTest : public testing::Test {
 protected:
     static void SetUpTestCase() {}
     static void TearDownTestCase() {}
-    void SetUp() override {}
-    void TearDown() override {
+    void SetUp() override
+    {
+        const char *dfsConfig = std::getenv("HCCL_DFS_CONFIG");
+        if (dfsConfig != nullptr) {
+            savedDfsConfig_ = dfsConfig;
+            hadDfsConfig_ = true;
+        }
+        (void)setenv("HCCL_DFS_CONFIG", "task_exception:on", 1);
+    }
+
+    void TearDown() override
+    {
         GlobalMockObject::verify();
         GlobalMockObject::reset();
+        if (hadDfsConfig_) {
+            (void)setenv("HCCL_DFS_CONFIG", savedDfsConfig_.c_str(), 1);
+        } else {
+            (void)unsetenv("HCCL_DFS_CONFIG");
+        }
     }
+
+private:
+    std::string savedDfsConfig_;
+    bool hadDfsConfig_{false};
 };
+
+namespace {
+EndpointDesc MakeUbgEndpointDesc()
+{
+    EndpointDesc desc{};
+    Hccl::IpAddress localIp("127.0.0.1");
+    desc.protocol = COMM_PROTOCOL_UBG;
+    desc.commAddr.type = COMM_ADDR_TYPE_IP_V4;
+    desc.commAddr.addr = localIp.GetBinaryAddress().addr;
+    desc.loc.locType = ENDPOINT_LOC_TYPE_DEVICE;
+    return desc;
+}
+
+class FakeParseEndpoint : public Endpoint {
+public:
+    FakeParseEndpoint() : Endpoint(MakeUbgEndpointDesc())
+    {
+        ctxHandle_ = reinterpret_cast<void *>(0xDEADBEEF);
+    }
+
+    HcclResult Init() override { return HCCL_SUCCESS; }
+    HcclResult ServerSocketListen(const uint32_t) override { return HCCL_SUCCESS; }
+    HcclResult RegisterMemory(HcommMem, const char *, void **) override { return HCCL_SUCCESS; }
+    HcclResult UnregisterMemory(void *) override { return HCCL_SUCCESS; }
+    HcclResult MemoryExport(void *, void **, uint32_t *) override { return HCCL_SUCCESS; }
+    HcclResult MemoryImport(const void *, uint32_t, HcommMem *) override { return HCCL_SUCCESS; }
+    HcclResult MemoryUnimport(const void *, uint32_t) override { return HCCL_SUCCESS; }
+    HcclResult GetAllMemHandles(void **, uint32_t *) override { return HCCL_SUCCESS; }
+};
+
+std::shared_ptr<Hccl::LocalUbRmaBuffer> MakeUbgLocalBuffer(uintptr_t addr, u64 size, const char *tag)
+{
+    auto buffer = std::make_shared<Hccl::Buffer>(addr, size, HCCL_MEM_TYPE_DEVICE, tag);
+    return std::make_shared<Hccl::LocalUbRmaBuffer>(buffer);
+}
+
+HcommResult StubUbgGetAllMemHandlesOne(EndpointHandle, void **memHandles, uint32_t *memHandleNum)
+{
+    static std::shared_ptr<Hccl::LocalUbRmaBuffer> localBuffer =
+        MakeUbgLocalBuffer(0x620000U, 0x1000U, "ubg_all");
+    static std::shared_ptr<Hccl::LocalUbRmaBuffer> localBuffers[1] = {localBuffer};
+    *memHandles = localBuffers;
+    *memHandleNum = 1;
+    return HCCL_SUCCESS;
+}
+} // namespace
 
 struct FakeEndpoint {
     EndpointDesc desc;
@@ -49,7 +115,7 @@ public:
     FakeSocket(Hccl::SocketStatus status = Hccl::SocketStatus::OK) :
         Hccl::Socket(nullptr, Hccl::IpAddress(), 0, Hccl::IpAddress(), "fake", Hccl::SocketRole::SERVER, Hccl::NicType::DEVICE_NIC_TYPE),
         status_(status) {}
-    void SendAsync(const u8 *sendBuf, u32 size) { sent_.insert(sent_.end(), sendBuf, sendBuf + size); }
+    void SendAsync(const void *sendBuf, u32 size) { auto *p = static_cast<const u8 *>(sendBuf); sent_.insert(sent_.end(), p, p + size); }
     void RecvAsync(u8 *recvBuf, u32 size) {
         if (recvBuf && size) {
             if (!sent_.empty()) {
@@ -98,6 +164,35 @@ TEST_F(AicpuTsUbgChannelTest, Ut_GetChannelKind_Returns_AICPU_TS_UBG) {
     EXPECT_EQ(ch.GetChannelKind(), HcommChannelKind::AICPU_TS_UBG);
 }
 
+TEST_F(AicpuTsUbgChannelTest, UT_ParseInputParam_When_ExchangeAllMemsFalse_Expect_FillCommonRes)
+{
+    FakeParseEndpoint endpoint;
+    auto localBuffer = MakeUbgLocalBuffer(0x610000U, 0x1000U, "ubg_desc");
+    HcommMemHandle memHandles[1] = {reinterpret_cast<HcommMemHandle>(localBuffer.get())};
+    HcommChannelDesc desc{};
+    desc.exchangeAllMems = false;
+    desc.memHandles = memHandles;
+    desc.memHandleNum = 1;
+    AicpuTsUbgChannel channel(reinterpret_cast<EndpointHandle>(&endpoint), desc);
+
+    ASSERT_EQ(channel.ParseInputParam(), HCCL_SUCCESS);
+    ASSERT_EQ(channel.commonRes_.bufferVec.size(), 1U);
+    EXPECT_EQ(channel.commonRes_.bufferVec[0], localBuffer.get());
+}
+
+TEST_F(AicpuTsUbgChannelTest, UT_ParseInputParam_When_ExchangeAllMemsTrue_Expect_FillCommonRes)
+{
+    FakeParseEndpoint endpoint;
+    HcommChannelDesc desc{};
+    desc.exchangeAllMems = true;
+    AicpuTsUbgChannel channel(reinterpret_cast<EndpointHandle>(&endpoint), desc);
+    MOCKER(HcommMemGetAllMemHandles).stubs().will(invoke(StubUbgGetAllMemHandlesOne));
+
+    ASSERT_EQ(channel.ParseInputParam(), HCCL_SUCCESS);
+    ASSERT_EQ(channel.commonRes_.bufferVec.size(), 1U);
+    EXPECT_EQ(channel.commonRes_.bufferVec[0]->GetAddr(), 0x620000U);
+}
+
 TEST_F(AicpuTsUbgChannelTest, Ut_BuildConnection_Creates_UbgConn) {
     FakeEndpoint fe;
     EndpointHandle ep = reinterpret_cast<EndpointHandle>(&fe);
@@ -126,12 +221,13 @@ TEST_F(AicpuTsUbgChannelTest, Ut_BuildConnection_Creates_UbgConn) {
     ASSERT_NE(conn, nullptr);
 }
 
-static void stub_Socket_SendAsync(Hccl::Socket *self, const u8 *sendBuf, u32 size)
+static void stub_Socket_SendAsync(Hccl::Socket *self, const void *sendBuf, u32 size)
 {
     if (!self || !sendBuf || size == 0) return;
     auto *fs = dynamic_cast<FakeSocket *>(self);
     if (fs) {
-        fs->sent_.insert(fs->sent_.end(), sendBuf, sendBuf + size);
+        auto *p = static_cast<const u8 *>(sendBuf);
+        fs->sent_.insert(fs->sent_.end(), p, p + size);
     }
 }
 
@@ -156,7 +252,7 @@ TEST_F(AicpuTsUbgChannelTest, Ut_ProcessUbgState_AllStates_Transitions) {
     EndpointHandle ep = reinterpret_cast<EndpointHandle>(&fe);
     auto fakeSock = std::make_unique<FakeSocket>();
 
-    MOCKER_CPP(&Hccl::Socket::SendAsync, void(Hccl::Socket::*)(const u8 *, u32))
+    MOCKER_CPP(&Hccl::Socket::SendAsync, void(Hccl::Socket::*)(const void *, u32))
         .stubs()
         .with(any(), any())
         .will(invoke(stub_Socket_SendAsync));
@@ -210,7 +306,7 @@ TEST_F(AicpuTsUbgChannelTest, Ut_SendFinish_RecvFinish_NoCrash) {
     auto fakeSock = std::make_unique<FakeSocket>();
     HcommChannelDesc desc = MakeFakeChannelDesc(fakeSock.get());
 
-    MOCKER_CPP(&Hccl::Socket::SendAsync, void(Hccl::Socket::*)(const u8 *, u32))
+    MOCKER_CPP(&Hccl::Socket::SendAsync, void(Hccl::Socket::*)(const void *, u32))
         .stubs()
         .with(any(), any())
         .will(invoke(stub_Socket_SendAsync));
