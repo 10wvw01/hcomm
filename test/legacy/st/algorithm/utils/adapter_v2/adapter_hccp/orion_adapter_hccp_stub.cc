@@ -3,7 +3,7 @@
 #include "rt_external.h"
 #include "dev_type.h"
 #include "hccp_ctx.h"
-#include "ccu_res_specs.h"
+#include "ccu_res_specs_legacy.h"
 #include "coll_gen_json.h"
 #include "rank_info_recorder.h"
 #include "rdma_handle_manager_stub.h"
@@ -176,4 +176,3 @@ HcclResult HrtRaGetTpAttrAsync(u32 phyId, RdmaHandle handle, uint64_t tpHandle, 
 }
 
 }
-

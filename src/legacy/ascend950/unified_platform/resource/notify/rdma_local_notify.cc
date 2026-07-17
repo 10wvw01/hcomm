@@ -90,4 +90,3 @@ std::unique_ptr<Serializable> RdmaLocalNotify::GetExchangeDto()
 }
 
 } // namesapce Hccl
-

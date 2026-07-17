@@ -10,7 +10,7 @@
 
 #ifndef HCCLV2_OP_MODE_H
 #define HCCLV2_OP_MODE_H
-#include "enum_factory.h"
+#include "enum_factory_legacy.h"
 namespace Hccl {
 
 MAKE_ENUM(OpMode, OFFLOAD, OPBASE)

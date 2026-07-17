@@ -1,4 +1,4 @@
-#include "local_notify.h"
+#include "local_notify_v2.h"
 
 #include "task_stub.h"
 #include "task_queue_stub.h"

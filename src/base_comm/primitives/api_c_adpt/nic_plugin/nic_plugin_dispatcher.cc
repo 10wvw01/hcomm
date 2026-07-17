@@ -14,7 +14,7 @@
 #include <cstddef>
 #include <vector>
 
-#include "env_config/env_config.h"
+#include "env_config/env_config_v2.h"
 #include "nic_plugin_manager.h"
 #include "param_check_pub.h"
 

@@ -18,7 +18,7 @@
 #include "rank_graph_builder.h"
 #include "coll_gen_json.h"
 #include "coll_alg_component_builder.h"
-#include "env_config.h"
+#include "env_config_v2.h"
 
 namespace Hccl {
 

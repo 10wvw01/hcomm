@@ -13,7 +13,7 @@
 
 #include <shared_mutex>
 
-#include "hccl_one_sided_conn.h"
+#include "hccl_one_sided_conn_v2.h"
 #include "kernel_param_lite.h"
 #include "stream.h"
 #include "dev_buffer.h"

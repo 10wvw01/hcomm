@@ -4,7 +4,7 @@
 #include <map>
 #include <string>
 
-#include "enum_factory.h"
+#include "enum_factory_legacy.h"
 
 namespace checker {
 MAKE_ENUM(BufferType, INPUT, OUTPUT, INPUT_CCL, OUTPUT_CCL, SCRATCH, INPUT_AIV, OUTPUT_AIV, AIV_COMMINFO, USERBUF_AIV, MS, RESERVED)

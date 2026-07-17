@@ -40,7 +40,7 @@
 #undef protected
 #undef private
 #include "orion_adapter_rts.h"
-#include "env_config.h"
+#include "env_config_v2.h"
 #include "base_config.h"
 #include "topo_addr_info.h"
 #include "communicator_impl.h"

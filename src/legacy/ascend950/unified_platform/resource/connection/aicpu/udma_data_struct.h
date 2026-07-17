@@ -13,7 +13,7 @@
 #include <string>
 #include "string_util.h"
 #include "hccl/base.h"
-#include "enum_factory.h"
+#include "enum_factory_legacy.h"
 
 namespace Hccl {
 

@@ -28,7 +28,7 @@
 #include "communicator_callback.h"
 #include "root_handle_v2.h"
 #include "rank_info_detect.h"
-#include "env_config.h"
+#include "env_config_v2.h"
 #include "stream_utils.h"
 
 

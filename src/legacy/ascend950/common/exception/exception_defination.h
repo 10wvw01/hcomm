@@ -14,7 +14,7 @@
 #include <map>
 #include <string>
 #include "../types/hccl_result.h"
-#include "../utils/enum_factory.h"
+#include "../utils/enum_factory_legacy.h"
 
 namespace Hccl {
 MAKE_ENUM(ExceptionType, NULL_PTR_EXCEPTION, INVALID_PARAMS_EXCEPTION, TIMEOUT_EXCEPTION, DRV_API_EXCEPTION,

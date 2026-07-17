@@ -11,7 +11,7 @@
 #include "device_info_recorder.h"
 #include "mem_layout.h"
 #include "externalinput.h"
-#include "env_config.h"
+#include "env_config_v2.h"
 
 using namespace checker;
 namespace hccl {

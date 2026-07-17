@@ -16,7 +16,7 @@
 #include "task.h"
 #include "serializable.h"
 
-#include "enum_factory.h"
+#include "enum_factory_legacy.h"
 #include "orion_adapter_hccp.h"
 
 namespace Hccl {

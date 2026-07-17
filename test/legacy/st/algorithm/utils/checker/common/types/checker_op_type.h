@@ -8,7 +8,7 @@
 #ifndef HCCLV1_OP_TYPE_H
 #define HCCLV1_OP_TYPE_H
 
-#include "enum_factory.h"
+#include "enum_factory_legacy.h"
 namespace hccl {
 
 MAKE_ENUM(OpType, BROADCAST, ALLREDUCE, REDUCE, SEND, RECEIVE, ALLGATHER, ALLGATHERV, REDUCESCATTER, REDUCESCATTERV, ALLTOALLV, ALLTOALLVC,

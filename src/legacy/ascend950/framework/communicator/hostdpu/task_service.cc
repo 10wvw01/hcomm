@@ -10,7 +10,7 @@
 
 #include "task_service.h"
 #include <algorithm>
-#include "profiling/dlprof_function.h"
+#include "profiling/dlprof_function_v2.h"
 #include <thread>
 #include <chrono>
 #include <atomic>
