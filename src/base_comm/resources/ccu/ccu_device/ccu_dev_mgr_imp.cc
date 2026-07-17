@@ -323,6 +323,7 @@ constexpr u32 CCU_SCHED_DEFAULT_MISSIONREQ_REQ = 2;
 inline void ConfigCcuResReqCcuSched(CcuResReq &resReq, uint8_t dieId, CcuVersion version)
 {
     resReq.loopEngineReq[dieId] = 0;
+    resReq.blockLoopEngineReq[dieId] = CCU_SCHED_DEFAULT_BLOCK_LOOP_ENGINE_REQ;
     resReq.msReq[dieId] = 0;
     resReq.blockMsReq[dieId] = CCU_SCHED_DEFAULT_BLOCK_MS_REQ;
     resReq.ckeReq[dieId] = CCU_SCHED_DEFAULT_CKE_REQ;
@@ -356,7 +357,8 @@ CcuResult CcuAllocResHandleByInsType(int32_t deviceLogicId,
     }
 
     if (!dieEnableFlags[0] && !dieEnableFlags[1]) {
-        HCCL_ERROR("[%s] failed, all ccu dies are disable, devLogicId[%d].", __func__, deviceLogicId);
+        HCCL_ERROR("[%s] failed, all ccu dies are disable, devLogicId[%d].",
+            __func__, deviceLogicId);
         return CcuResult::CCU_E_INTERNAL;
     }
 
