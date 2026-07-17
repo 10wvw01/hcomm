@@ -120,7 +120,6 @@ private:
 
     // 入参
     EndpointHandle endpointHandle_;
-    HcommChannelDesc channelDesc_;
     CommEngine engine_;
 
     // 转换参数

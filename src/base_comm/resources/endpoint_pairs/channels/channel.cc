@@ -160,4 +160,31 @@ void Channel::ReleasePtrArrayDevMems()
 {
     ptrArrayDevMems_.clear();
 }
+
+HcclResult Channel::ExchangePackedData(const u8 *data, u32 len, bool isSend)
+{
+    Hccl::Socket *socket = reinterpret_cast<Hccl::Socket *>(channelDesc_.socket);
+    CHK_PRT_RET(socket == nullptr,
+        HCCL_ERROR("[ExchangePackedData] socket is null."), HCCL_E_INTERNAL);
+    if (isSend) {
+        socket->SendAsync(data, len);
+    } else {
+        socket->RecvAsync(const_cast<u8 *>(data), len);
+    }
+    HCCL_DEBUG("[ExchangePackedData] %s kicked, len[%u].", isSend ? "Send" : "Recv", len);
+    return HCCL_SUCCESS;
+}
+
+HcclResult Channel::CheckAsyncStatus()
+{
+    Hccl::Socket *socket = reinterpret_cast<Hccl::Socket *>(channelDesc_.socket);
+    CHK_PRT_RET(socket == nullptr,
+        HCCL_ERROR("[CheckAsyncStatus] socket is null."), HCCL_E_INTERNAL);
+    Hccl::SocketStatus status = socket->GetAsyncStatus();
+    if (status == Hccl::SocketStatus::TIMEOUT) {
+        HCCL_ERROR("[CheckAsyncStatus] socket timeout.");
+        return HCCL_E_TIMEOUT;
+    }
+    return (status == Hccl::SocketStatus::OK) ? HCCL_SUCCESS : HCCL_E_AGAIN;
+}
 } // namespace hcomm
