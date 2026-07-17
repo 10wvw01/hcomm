@@ -9,6 +9,7 @@
 #include "hcomm_res_defs.h"
 #include "common.h"
 #include "coll_comm_config_consistency.h"
+#include "rank_consistency_checker_v2.h"
 #include "channel_process.h"
 
 namespace hccl {
