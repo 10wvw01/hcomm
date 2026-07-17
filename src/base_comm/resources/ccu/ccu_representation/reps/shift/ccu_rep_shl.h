@@ -36,14 +36,15 @@ public:
 
 private:
     ShiftSubType subType{ShiftSubType::INVALID};
-    ShiftType shiftType{ShiftType::INVALID};
-    Variable varN;
-    Variable varM;
-    Variable varD;
-    Address addrD;
+    ShiftType    shiftType{ShiftType::INVALID};
+    Variable     varN;
+    Variable     varM;
+    Variable     varD;
+    Address      addrD;
+
     CcuInsGeneraterBase* insGenPtr{nullptr};
 };
 
-}; // namespace CcuRep
-}; // namespace hcomm
-#endif // HCCL_CCU_REPRESENTATION_SHL_H
+};  // namespace CcuRep
+};  // namespace hcomm
+#endif  // HCCL_CCU_REPRESENTATION_SHL_H
