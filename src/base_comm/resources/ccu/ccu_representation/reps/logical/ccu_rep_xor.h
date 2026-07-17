@@ -22,24 +22,11 @@ public:
     explicit CcuRepXor(const Variable &varC, const Variable &varA, const Variable &varB, CcuInsGeneraterBase* insGenPtr);
     explicit CcuRepXor(const Variable &varC, const Variable &varB, CcuInsGeneraterBase* insGenPtr);
     bool Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, const TransDep &dep) override;
-    Variable GetVarA()
-    {
-        return varA;
-    }
-    Variable GetVarB()
-    {
-        return varB;
-    }
-
-    Variable GetVarC()
-    {
-        return varC;
-    }
     
-    XorSubType GetSubType()
-    {
-        return subType;
-    }
+    Variable GetVarA() { return varA; }
+    Variable GetVarB() { return varB; }
+    Variable GetVarC() { return varC; }
+    XorSubType GetSubType() { return subType; }
 
     std::string Describe() override;
 

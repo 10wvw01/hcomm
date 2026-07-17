@@ -32,8 +32,9 @@ public:
     explicit CcuRepSub(CcuInsGeneraterBase* insGenPtr, const Address &addrC, const Variable &varA, const uint16_t immedB);
     explicit CcuRepSub(CcuInsGeneraterBase* insGenPtr, const Variable &varC, const Address &addrA, const uint16_t immedB);
 
-    bool          Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &instrId, const TransDep &dep) override;
+    bool     Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &instrId, const TransDep &dep) override;
     std::string   Describe() override;
+
     Address     GetAddrA();
     Address     GetAddrB();
     Address     GetAddrC();
@@ -42,8 +43,8 @@ public:
     Variable    GetVarC();
     uint16_t    GetImmedB();
     MinusSubType  GetSubType();
+
 private:
-    void SetCommonInfo();
     CcuInsGeneraterBase* insGenPtr{nullptr};
     MinusSubType subType{MinusSubType::INVALID};
 
@@ -56,6 +57,8 @@ private:
     Address addrC;
 
     uint16_t immedB{0};
+
+    void SetCommonInfo();
 };
 
 }; // namespace CcuRep
