@@ -58,10 +58,6 @@ public:
     HcclResult AllocCountXn(const uint32_t num, ResInfo &resInfo);
     HcclResult ReleaseCountXn(const uint32_t startId, const uint32_t num);
 
-    // 0.5rtt专用
-    HcclResult AllocCountXn(const uint32_t num, ResInfo &resInfo);
-    HcclResult ReleaseCountXn(const uint32_t startId, const uint32_t num);
-
     std::string Describe() const;
 
 private:
