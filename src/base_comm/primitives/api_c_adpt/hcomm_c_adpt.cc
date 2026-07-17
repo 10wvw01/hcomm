@@ -28,7 +28,12 @@
 
 using namespace hcomm;
 
-HcommEndpointMap g_EndpointMap;
+static HcommEndpointMap g_endpointMap;
+
+HcommEndpointMap &GetEndpointMap()
+{
+    return g_endpointMap;
+}
 
 namespace {
 HcclResult RefreshCurrentDeviceContext()

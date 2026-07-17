@@ -72,7 +72,7 @@ HcclResult CreateBuiltinEndpoint(const EndpointDesc *endpoint, EndpointHandle *e
 
     const EndpointHandle handle = reinterpret_cast<EndpointHandle>(endpointPtr.get());
     CHK_PTR_NULL(handle);
-    EXCEPTION_CATCH(g_EndpointMap.AddEndpoint(handle, std::move(endpointPtr)), return HCCL_E_INTERNAL);
+    EXCEPTION_CATCH(GetEndpointMap().AddEndpoint(handle, std::move(endpointPtr)), return HCCL_E_INTERNAL);
     *endpointHandle = handle;
     CHK_RET(RegisterDeviceEndpointMonitorIfNeeded(endpoint, handle));
     HCCL_INFO("[%s] endpointDesc.protocol [%d] and endpointDesc.loc.locType [%d] create endpointHandle [%p] done.",
@@ -92,7 +92,7 @@ HcommResult HcommEndpointGet(EndpointHandle endpointHandle, void **endpoint) // 
     }
 #endif
 
-    auto it = g_EndpointMap.GetEndpoint(endpointHandle);
+    auto it = GetEndpointMap().GetEndpoint(endpointHandle);
     CHK_PRT_RET(it == nullptr, HCCL_ERROR("[%s] endpoint not found, endpointHandle[%p]", __func__, endpointHandle),
         HCCL_E_NOT_FOUND);
 
@@ -132,7 +132,7 @@ HcommResult HcommEndpointDestroy(EndpointHandle endpointHandle)
     }
 #endif
 
-    auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
+    auto endpoint = GetEndpointMap().GetEndpoint(endpointHandle);
     if (endpoint != nullptr) {
         CHK_RET(RefreshEndpointContext(endpoint->GetEndpointDesc()));
     }
@@ -140,7 +140,7 @@ HcommResult HcommEndpointDestroy(EndpointHandle endpointHandle)
     CHK_PRT_RET(devLogicIdSigned < 0,
         HCCL_ERROR("[%s] HcclGetThreadDeviceId failed, ret[%d]", __func__, devLogicIdSigned), HCCL_E_INTERNAL);
     EndpointMonitor::GetInstance(devLogicIdSigned).RemoveEpHandleFromEndpointMonitor(endpointHandle);
-    auto ret = g_EndpointMap.RemoveEndpoint(endpointHandle);
+    auto ret = GetEndpointMap().RemoveEndpoint(endpointHandle);
     CHK_PRT_RET(ret == false, HCCL_ERROR("[%s] endpoint not found, endpointHandle[0x%llx]", __func__, endpointHandle),
         HCCL_E_NOT_FOUND);
     endpointHandle = nullptr;
@@ -151,7 +151,7 @@ HcommResult HcommEndpointDestroy(EndpointHandle endpointHandle)
 HcommResult HcommEndpointStartListen(EndpointHandle endpointHandle, uint32_t port, HcommEndpointListenConfig *config)
 {
     (void)config;
-    auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
+    auto endpoint = GetEndpointMap().GetEndpoint(endpointHandle);
     CHK_PRT_RET(endpoint == nullptr,
         HCCL_ERROR("[%s] endpoint not found, endpointHandle[%p]", __func__, endpointHandle), HCCL_E_NOT_FOUND);
     CHK_RET(endpoint->ServerSocketListen(port));
@@ -160,7 +160,7 @@ HcommResult HcommEndpointStartListen(EndpointHandle endpointHandle, uint32_t por
 
 HcommResult HcommEndpointStopListen(EndpointHandle endpointHandle, uint32_t port)
 {
-    auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
+    auto endpoint = GetEndpointMap().GetEndpoint(endpointHandle);
     CHK_PRT_RET(endpoint == nullptr,
         HCCL_ERROR("[%s] endpoint not found, endpointHandle[%p]", __func__, endpointHandle), HCCL_E_NOT_FOUND);
     CHK_RET(endpoint->ServerSocketStopListen(port));
@@ -177,7 +177,7 @@ HcommResult HcommEndpointGetListenPort(EndpointHandle endpointHandle, uint32_t *
     }
 #endif
 
-    auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
+    auto endpoint = GetEndpointMap().GetEndpoint(endpointHandle);
     CHK_PRT_RET(endpoint == nullptr,
         HCCL_ERROR("[%s] endpoint not found, endpointHandle[%p]", __func__, endpointHandle), HCCL_E_NOT_FOUND);
     CHK_RET(RefreshEndpointContext(endpoint->GetEndpointDesc()));

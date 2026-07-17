@@ -38,7 +38,7 @@ HcommResult HcommMemReg(
     }
 #endif
 
-    auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
+    auto endpoint = GetEndpointMap().GetEndpoint(endpointHandle);
     CHK_PRT_RET(endpoint == nullptr,
         HCCL_ERROR("[%s] endpoint not found, endpointHandle[0x%llx]", __func__, endpointHandle), HCCL_E_NOT_FOUND);
     CHK_RET(RefreshEndpointContext(endpoint->GetEndpointDesc()));
@@ -61,7 +61,7 @@ HcommResult HcommMemUnreg(EndpointHandle endpointHandle, HcommMemHandle memHandl
     }
 #endif
 
-    auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
+    auto endpoint = GetEndpointMap().GetEndpoint(endpointHandle);
     CHK_PRT_RET(endpoint == nullptr,
         HCCL_ERROR("[%s] endpoint not found, endpointHandle[0x%llx]", __func__, endpointHandle), HCCL_E_NOT_FOUND);
     CHK_RET(RefreshEndpointContext(endpoint->GetEndpointDesc()));
@@ -86,7 +86,7 @@ HcommResult HcommMemExport(
     }
 #endif
 
-    auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
+    auto endpoint = GetEndpointMap().GetEndpoint(endpointHandle);
     CHK_PRT_RET(endpoint == nullptr,
         HCCL_ERROR("[%s] endpoint not found, endpointHandle[0x%llx]", __func__, endpointHandle), HCCL_E_NOT_FOUND);
     CHK_RET(RefreshEndpointContext(endpoint->GetEndpointDesc()));
@@ -109,7 +109,7 @@ HcommResult HcommMemImport(EndpointHandle endpointHandle, const void *memDesc, u
     }
 #endif
 
-    auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
+    auto endpoint = GetEndpointMap().GetEndpoint(endpointHandle);
     CHK_PRT_RET(endpoint == nullptr,
         HCCL_ERROR("[%s] endpoint not found, endpointHandle[0x%llx]", __func__, endpointHandle), HCCL_E_NOT_FOUND);
     CHK_RET(RefreshEndpointContext(endpoint->GetEndpointDesc()));
@@ -133,7 +133,7 @@ HcommResult HcommMemUnimport(EndpointHandle endpointHandle, const void *memDesc,
     }
 #endif
 
-    auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
+    auto endpoint = GetEndpointMap().GetEndpoint(endpointHandle);
     CHK_PRT_RET(endpoint == nullptr,
         HCCL_ERROR("[%s] endpoint not found, endpointHandle[0x%llx]", __func__, endpointHandle), HCCL_E_NOT_FOUND);
     CHK_RET(RefreshEndpointContext(endpoint->GetEndpointDesc()));
@@ -147,7 +147,7 @@ HcommResult HcommMemGrant(EndpointHandle endpointHandle, const HcommMemGrantInfo
     CHK_PTR_NULL(remoteGrantInfo);
     HCCL_INFO("[%s] START. endpointHandle[0x%llx].", __func__, endpointHandle);
 
-    auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
+    auto endpoint = GetEndpointMap().GetEndpoint(endpointHandle);
     CHK_PRT_RET(endpoint == nullptr,
         HCCL_ERROR("[%s] endpoint not found, endpointHandle[0x%llx]", __func__, endpointHandle), HCCL_E_NOT_FOUND);
     CHK_RET(endpoint->MemoryGrant(remoteGrantInfo));
@@ -165,7 +165,7 @@ HcommResult HcommMemGetAllMemHandles(EndpointHandle endpointHandle, void **memHa
     CHK_PTR_NULL(memHandles);
     CHK_PTR_NULL(memHandleNum);
 
-    auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
+    auto endpoint = GetEndpointMap().GetEndpoint(endpointHandle);
     CHK_PRT_RET(endpoint == nullptr,
         HCCL_ERROR("[%s] endpoint not found, endpointHandle[0x%llx]", __func__, endpointHandle), HCCL_E_NOT_FOUND);
     CHK_RET(endpoint->GetAllMemHandles(memHandles, memHandleNum));
