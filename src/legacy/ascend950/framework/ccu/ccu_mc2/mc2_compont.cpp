@@ -211,13 +211,16 @@ void Mc2Compont::AllocV2()
     workspaceBuffer                    = std::make_shared<DevBuffer>(MC2_WORKSPACE_SIZE);
     comParamBuffer                     = std::make_shared<DevBuffer>(comParamBufSize);
     comSyncBuffer                      = std::make_shared<DevBuffer>(comSyncBufSize);
-
+    HrtMemset(static_cast<void*>(workspaceBuffer->GetAddr()), MC2_WORKSPACE_SIZE, MC2_WORKSPACE_SIZE);
+    HrtMemset(static_cast<void*>(comParamBuffer->GetAddr()), comParamBufSize, comParamBufSize);
+    HrtMemset(static_cast<void*>(comSyncBuffer->GetAddr()), comSyncBufSize, comSyncBufSize);
     combinOpParam.workSpace     = static_cast<uint64_t>(workspaceBuffer->GetAddr());
     combinOpParam.workSpaceSize = MC2_WORKSPACE_SIZE;
     combinOpParam.rankId        = comm->GetMyRank();
     combinOpParam.rankDim       = comm->GetRankSize();
     combinOpParam.xnAddr        = static_cast<uint64_t>(comParamBuffer->GetAddr());
     combinOpParam.ckeAddr       = static_cast<uint64_t>(comSyncBuffer->GetAddr());
+
     // add cclbuffer info
     if (comm->GetCclBuffer() == nullptr) {
         THROW<Hccl::InternalException>(StringFormat("Cannot get CCL Buffer to fill window!"));
