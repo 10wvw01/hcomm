@@ -1136,7 +1136,7 @@ inline HcclResult AicpuTaskCacheEntry::LaunchWqeTasks_(WqeTaskArrayInfo &wqeTask
     UbConnLite* ubConnLitePtr = wqeTaskArrayInfo.ubConnLitePtr; // 注意: AddWqeArray时已校验非空
     const size_t wqeCount = wqeTasks.size();
     for (size_t wqeIdx = 0; wqeIdx < wqeCount; wqeIdx++) {
-        WqeTask& wqeTask = (*wqeTasksPtr)[wqeIdx];
+        WqeTask& wqeTask = wqeTasks[wqeIdx];
 
         // 根据WQE类型下发 (下发过程中会更新ubConnLitePtr中的pi)
         UdmaSqeCommon* wqeCommonPtr = (UdmaSqeCommon*)(&wqeTask);
