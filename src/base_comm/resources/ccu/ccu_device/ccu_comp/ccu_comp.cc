@@ -72,7 +72,12 @@ HcclResult CcuComponent::Init()
     CHK_RET(CheckDiesEnable());
     CHK_RET(CreateCcuRmaBuffer());
     CHK_RET(CreateResourceManagers());
-    CHK_RET(CreateLoopChannels());
+    // 跳过环回创建
+    const char *skipLoopChannel = getenv("HCCL_SKIP_LOOP_CHANNEL");
+    if ((skipLoopChannel == nullptr || strcmp(skipLoopChannel, "") ==0)) {
+        HCCL_RUN_INFO("skip loop channel");
+        CHK_RET(CreateLoopChannels());
+    }
     CHK_RET(ConfigMsIdToken());
     initFlag_ = true;
     return HcclResult::HCCL_SUCCESS;
@@ -763,6 +768,12 @@ HcclResult CcuComponent::GetLoopChannelId(const uint8_t srcDieId, const uint8_t 
     uint32_t &channelId) const
 {
     channelId = INVAILD_LOOP_CHANNEL_ID; // 允许die未启用时查询环回channelId
+
+    const char *skipLoopChannel = getenv("HCCL_SKIP_LOOP_CHANNEL");
+    if ((skipLoopChannel != nullptr && strcmp(skipLoopChannel, "") != 0)) {
+        return HcclResult::HCCL_SUCCESS;
+    }
+
     CHK_RET(CheckDieValid(__func__, devLogicId_, srcDieId, {true, true}));
     CHK_RET(CheckDieValid(__func__, devLogicId_, dstDieId, {true, true}));
 

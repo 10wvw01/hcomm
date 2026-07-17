@@ -31,6 +31,8 @@
 #include "net_instance.h"
 #include "hccl_communicator.h"
 
+#include "sal.h"
+
 namespace hcomm {
 
 using namespace std;
@@ -493,6 +495,14 @@ void CcuTaskException::ProcessCcuException(const rtExceptionInfo_t* exceptionInf
         PrintCcuErrorInfo(deviceId, status, taskInfo);
         // 打印寄存器信息
         PrintPanicLogWithOps(missionInfo.panicLog, ops);
+    }
+
+    const char *sleepBeforeDestroy = getenv("HCCL_SLEEP_BEFORE_DESTORY");
+    if (sleepBeforeDestroy != nullptr && strcmp(sleepBeforeDestroy, "") != 0) {
+        int seconds = atoi(sleepBeforeDestroy);
+        if (seconds > 0) {
+            SalSleep(seconds);
+        }
     }
 
     const int32_t devLogicId = static_cast<int32_t>(deviceId);
