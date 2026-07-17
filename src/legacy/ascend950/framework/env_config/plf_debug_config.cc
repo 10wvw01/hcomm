@@ -63,4 +63,9 @@ u64 GetPlfDebugConfigValue()
     return EnvConfig::GetInstance().GetPlfDebugConfig().GetConfigValue();
 }
 
+void SetPlfDebugConfigValue(u64 value)
+{
+    (void)value;
+}
+
 }  // namespace Hccl
