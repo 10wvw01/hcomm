@@ -145,19 +145,18 @@ void CcuContextReduceScatterMeshMem2Mem1D::DoReduceScatter()
     outDst.addr           = output_;
     outDst.token          = token_[rankId_];
 
+    // [own-redirect 别名] own 已由 matmul kernel 直写真输出 cGM(offsetGM 重定向),
+    // 这里跳过 own 的 LocalCopy,只对每个对端做 read-with-reduce 边读边累加进 output。
+    // RS 本地 HBM 从 84MB(LocalCopy 42 + ReadReduce 42)降到 42MB,逼近 direct 的 426us。
     for (uint32_t rankIdx = 0; rankIdx < rankSize_; rankIdx++) {
         if (rankIdx == rankId_) {
-            LocalPost(localSignal_, 1 << rankIdx);
-        } else {
-            Read(*transports[transportId], remoteMem_[rankIdx], localMem_[rankIdx], normalSliceSize_,
-                 localSignal_, 1 << rankIdx);
-            transportId++;
+            continue;
         }
+        ReadReduce(*transports[transportId], outDst, localMem_[rankIdx], normalSliceSize_,
+                   dataType_, reduceOp_, localSignal_, 1 << rankIdx);
+        transportId++;
     }
-    // 等读完所有对端
-    LocalWait(localSignal_, (1 << rankSize_) - 1);
-
-    ReduceLoopGroup(outDst, localMem_[rankId_], remoteMem_, normalGoSize_, dataType_, outputDataType_, reduceOp_);
+    LocalWait(localSignal_, ((1 << rankSize_) - 1) & ~(1 << rankId_));
 }
 
 void CcuContextReduceScatterMeshMem2Mem1D::DoRepeatReduceScatter()
