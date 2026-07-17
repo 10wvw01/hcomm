@@ -45,7 +45,7 @@ CcuInstance::~CcuInstance()
 
 CcuResult CcuInstance::InitByInsType(const CcuInstanceType insType)
 {
-if (insType >= CcuInstanceType::CCU_UNUSED) {
+    if (insType >= CcuInstanceType::CCU_UNUSED) {
         HCCL_ERROR("[CcuInstance][%s] failed, CcuInstanceType[%d] is invalid.",
             __func__, insType);
         return CcuResult::CCU_E_PARA;
