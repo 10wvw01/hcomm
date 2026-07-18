@@ -915,6 +915,33 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelReduceScatterMesh1d_When_AllFine
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 }
 
+TEST_F(HcommCcuControlApiTest, Ut_HcommCcuResAddrGet_When_CcuMsResource_Expect_ReturnCcuSUCCESS)
+{
+    constexpr uint32_t ccuMsNum = 4;
+    constexpr uint64_t stubResPerSize = 0x1000ULL;
+    uint64_t firstVa = 0;
+
+    for (uint32_t resId = 0; resId < ccuMsNum; resId++) {
+        uint64_t va = 0;
+        CcuResult ccuRet = HcommCcuResAddrGet(RES_ADD_TYPE_CCU, resId, &va);
+        EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+        EXPECT_NE(va, 0ULL);
+        if (resId == 0) {
+            firstVa = va;
+        } else {
+            EXPECT_EQ(va, firstVa + static_cast<uint64_t>(resId) * stubResPerSize);
+        }
+    }
+}
+
+TEST_F(HcommCcuControlApiTest, Ut_HcommCcuResAddrGet_When_InvalidParam_Expect_ReturnError)
+{
+    uint64_t va = 0;
+    EXPECT_EQ(HcommCcuResAddrGet(RES_ADD_TYPE_CCU, 4, &va), CcuResult::CCU_E_PARA);
+    EXPECT_EQ(HcommCcuResAddrGet(RES_ADD_TYPE_RESERVED, 0, &va), CcuResult::CCU_E_PARA);
+    EXPECT_EQ(HcommCcuResAddrGet(RES_ADD_TYPE_CCU, 0, nullptr), CcuResult::CCU_E_PTR);
+}
+
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuVariableAllocConsecutive_When_AllFine_Expect_ReturnCcuSUCCESS)
 {
     CcuResult ccuRet = CcuResult::CCU_E_RESERVED;

@@ -444,6 +444,30 @@ static CcuResult CcuMapDevResAddress(uint32_t dieId, rtDevResType_t resType, uin
     return CcuResult::CCU_SUCCESS;
 }
 
+namespace {
+constexpr uint32_t CCU_MS_RES_NUM = 4;
+constexpr uint32_t CCU_MS_DEFAULT_DIE_ID = 0;
+}
+
+CcuResult HcommCcuResAddrGet(uint32_t resType, uint32_t resId, uint64_t *va)
+{
+    CCU_CHK_PTR_NULL(va);
+
+    if (resType != static_cast<uint32_t>(RES_ADD_TYPE_CCU)) {
+        HCCL_ERROR("[%s] failed, unsupported resType[%u].", __func__, resType);
+        return CcuResult::CCU_E_PARA;
+    }
+    if (resId >= CCU_MS_RES_NUM) {
+        HCCL_ERROR("[%s] failed, resId[%u] should be less than %u for RES_ADD_TYPE_CCU.",
+            __func__, resId, CCU_MS_RES_NUM);
+        return CcuResult::CCU_E_PARA;
+    }
+
+    CCU_CHK_RET(CcuMapDevResAddress(
+        CCU_MS_DEFAULT_DIE_ID, static_cast<rtDevResType_t>(RES_ADD_TYPE_CCU), resId, *va));
+    return CcuResult::CCU_SUCCESS;
+}
+
 CcuResult HcommCcuVariableAddrGet(CcuVariableHandle varHandle, uint32_t index, uint64_t *va)
 {
     CCU_CHK_PTR_NULL(va);

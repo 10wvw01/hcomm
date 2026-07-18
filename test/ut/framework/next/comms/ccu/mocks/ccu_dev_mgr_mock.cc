@@ -111,13 +111,13 @@ static HcclResult MockGetInstructionNum(const int32_t deviceLogicId, const uint8
     return CcuResSpecifications::GetInstance(deviceLogicId).GetInstructionNum(dieId, instrNum);
 }
 
-static HcclResult MockGetXnBaseAddr(const uint32_t devLogicId, const uint8_t dieId,
+static HcclResult MockGetXnBaseAddr(const int32_t devLogicId, const uint8_t dieId,
     uint64_t &xnBaseAddr)
 {
     return CcuResSpecifications::GetInstance(devLogicId).GetXnBaseAddr(dieId, xnBaseAddr);
 }
 
-static HcclResult MockGetCkeBaseAddr(const uint32_t devLogicId, const uint8_t dieId,
+static HcclResult MockGetCkeBaseAddr(const int32_t devLogicId, const uint8_t dieId,
     uint64_t &ckeBaseAddr)
 {
     return CcuResSpecifications::GetInstance(devLogicId).GetCkeBaseAddr(dieId, ckeBaseAddr);
