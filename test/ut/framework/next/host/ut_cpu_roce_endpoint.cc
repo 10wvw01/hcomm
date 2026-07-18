@@ -5,7 +5,7 @@
 #include "hcomm_res.h"
 #include "hcomm_c_adpt.h"
 #include "rdma_handle_manager.h"
-#include "buffer/local_rdma_rma_buffer.h"
+#include "buffer/local_rdma_rma_buffer_v2.h"
 #include "ip_address.h"
 #include "hccp.h"
 #include "buffer.h"
