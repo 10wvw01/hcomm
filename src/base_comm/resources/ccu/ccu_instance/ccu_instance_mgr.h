@@ -40,7 +40,7 @@ private:
 
 private:
     bool initializedFlag_{false};
-    int32_t devLogicId_{-1};
+    int32_t devLogicId_{-1};  // 实际承载 userDevId（源自 aclrtGetDevice/HcclGetThreadDeviceId）
     CcuInsHandle instanceId_{0};
     mutable std::shared_timed_mutex insMapMutex_;
     std::unordered_map<CcuInsHandle, std::unique_ptr<CcuInstance>> insMap_{};

@@ -107,7 +107,7 @@ public:
     virtual HcclResult Release(const uint32_t feId, const std::vector<JettyInfo> &jettyInfos) = 0;
 
 protected:
-    int32_t  devLogicId_{0};
+    int32_t  devLogicId_{0};  // 实际承载 userDevId（源自 aclrtGetDevice/HcclGetThreadDeviceId）
     uint8_t  dieId_{0};
     uint32_t devPhyId_{0};
 

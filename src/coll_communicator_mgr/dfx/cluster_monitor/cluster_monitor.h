@@ -214,7 +214,7 @@ private:
     uint32_t        myRankLocalId_;
     std::string     myRankNetInstId_;
     ClusterUIDType  myRankUID_;
-    s32             deviceLogicId_{0};
+    s32             deviceLogicId_{0};  // 实际承载 userDevId（源自 aclrtGetDevice/HcclGetThreadDeviceId）
 
     bool clusterMonitorThreadFlag_ = false;
     std::unique_ptr<std::thread> clusterMonitorThread_;

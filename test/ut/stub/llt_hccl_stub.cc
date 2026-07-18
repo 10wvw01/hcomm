@@ -2202,14 +2202,14 @@ int setDevPhyId(uint32_t devIndex)
     return DRV_ERROR_NONE;
 }
 
-aclError aclrtGetPhyDevIdByLogicDevId(int32_t logicDevId, int32_t *const phyDevId)
+aclError aclrtGetPhyDevIdByUserDevId(int32_t userDevId, int32_t *const phyDevId)
 {
     if (gBoardId == 0x2000) {
-        *phyDevId = logicDevId * 2;
+        *phyDevId = userDevId * 2;
         return ACL_SUCCESS;
     }
 
-    *phyDevId = logicDevId;
+    *phyDevId = userDevId;
     if (gDevPhyId) {
         *phyDevId = static_cast<int32_t>(gDevPhyId);
     }
@@ -5037,23 +5037,23 @@ HcclResult __hrtGetDeviceTypeStub(DevType &devType)
 }
 strong_alias(__hrtGetDeviceTypeStub, hrtGetDeviceTypeStub);
 
-HcclResult __hrtGetDeviceStub(s32 *deviceLogicId)
+HcclResult __hrtGetDeviceStub(s32 *userDevId)
 {
 #ifndef HCCD
     // 参数有效性检查
-    CHK_PTR_NULL(deviceLogicId);
+    CHK_PTR_NULL(userDevId);
 
     DevType deviceType;
     CHK_RET(hrtGetDeviceTypeStub(deviceType));
     if (deviceType == DevType::DEV_TYPE_NOSOC) {
-        *deviceLogicId = 0;
+        *userDevId = 0;
         return HCCL_SUCCESS;
     }
     rtError_t ret = 0;
-    ret = aclrtGetDevice(deviceLogicId);
+    ret = aclrtGetDevice(userDevId);
     CHK_PRT_RET(ret != RT_ERROR_NONE, HCCL_WARNING("[Get][Device]errNo[0x%016llx] rtGet device fail, "\
-        "please make sure that device is set. return[%d], para:deviceLogicId[%d]",
-        HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, *deviceLogicId), HCCL_E_RUNTIME);
+        "please make sure that device is set. return[%d], para:userDevId[%d]",
+        HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, *userDevId), HCCL_E_RUNTIME);
 
     return HCCL_SUCCESS;
 #else
@@ -5063,7 +5063,7 @@ HcclResult __hrtGetDeviceStub(s32 *deviceLogicId)
 }
 strong_alias(__hrtGetDeviceStub, hrtGetDevice);
 
-HcclResult __hrtGetDevicePhyIdByIndexStub(u32 deviceLogicId, u32 &devicePhyId, bool isRefresh)
+HcclResult __hrtGetDevicePhyIdByIndexStub(u32 userDevId, u32 &devicePhyId, bool isRefresh)
 {
 #ifndef HCCD
     DevType deviceType;
@@ -5073,12 +5073,12 @@ HcclResult __hrtGetDevicePhyIdByIndexStub(u32 deviceLogicId, u32 &devicePhyId, b
         return HCCL_SUCCESS;
     }
 
-    s32 logicDevId = static_cast<s32>(deviceLogicId);
+    s32 devId = static_cast<s32>(userDevId);
     s32 phyDevId;
-    aclError ret = aclrtGetPhyDevIdByLogicDevId(logicDevId, &phyDevId);
+    aclError ret = aclrtGetPhyDevIdByUserDevId(devId, &phyDevId);
     if (ret != ACL_SUCCESS) {
         HCCL_ERROR("[Get][DevicePhyId]errNo[0x%016llx] rtGet device PhyId by index failed, return[%d], "\
-            "para: devIndex[%d], phyId[%d]", HCCL_ERROR_CODE(HCCL_E_DRV), ret, logicDevId, phyDevId);
+            "para: devIndex[%d], phyId[%d]", HCCL_ERROR_CODE(HCCL_E_DRV), ret, devId, phyDevId);
         return HCCL_E_RUNTIME;
     }
     devicePhyId = static_cast<u32>(phyDevId);

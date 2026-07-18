@@ -81,7 +81,7 @@ private:
 
 private:
     std::mutex innerMutex_;
-    int32_t devLogicId_{0};
+    int32_t devLogicId_{0};  // 实际承载 userDevId（源自 aclrtGetDevice/HcclGetThreadDeviceId）
     bool initFlag_{false};
     std::array<bool, CCU_MAX_IODIE_NUM> dieEnableFlags_{};
     std::array<CcuBlockResStrategy, CCU_MAX_IODIE_NUM> resStrategys_{};

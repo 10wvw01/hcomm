@@ -127,7 +127,7 @@ private:
     std::mutex taskKillMutex_;
     static constexpr uint32_t INVALID_DEV_ID = 0xFFFFFFFF;
     bool initFlag_{false};
-    int32_t devLogicId_{static_cast<int32_t>(INVALID_DEV_ID)};
+    int32_t devLogicId_{static_cast<int32_t>(INVALID_DEV_ID)};  // 实际承载 userDevId（源自 aclrtGetDevice/HcclGetThreadDeviceId）
     uint32_t devPhyId_{INVALID_DEV_ID};
     CcuVersion ccuVersion_{CcuVersion::CCU_INVALID};
     

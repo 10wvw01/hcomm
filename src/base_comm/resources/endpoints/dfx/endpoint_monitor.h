@@ -49,7 +49,7 @@ private:
     std::atomic<bool> endpointMonitorThreadFlag_{false};
     std::mutex threadLock_;
     u32 devPhyId_{0};
-    s32 deviceLogicId_{0};
+    s32 deviceLogicId_{0};  // 实际承载 userDevId（源自 aclrtGetDevice/HcclGetThreadDeviceId）
     std::unordered_set<u64> epHandleSet_;
 
     struct AsyncEvent events_[ASYNC_EVENT_MAX_NUM];

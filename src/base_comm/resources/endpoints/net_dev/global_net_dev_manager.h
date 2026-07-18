@@ -68,7 +68,7 @@ private:
     static std::map<PortInfo, Referenced> serverSocketRefMap_;
 
     u32 devicePhyId_{INVALID_UINT};
-    s32 deviceLogicId_{INVALID_INT};
+    s32 deviceLogicId_{INVALID_INT};  // 实际承载 userDevId（源自 aclrtGetDevice/HcclGetThreadDeviceId）
 
     bool isInited_{false};
     HcclNetDevCtx netDevCtx_{nullptr};

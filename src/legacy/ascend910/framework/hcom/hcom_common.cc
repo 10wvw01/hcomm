@@ -1091,6 +1091,9 @@ HcclResult HcomDestroy(void)
         if (hcomInfo.params.logicDevId != HOST_DEVICE_ID) {
             u32 logicId = hcomInfo.params.logicDevId;
             if (hcomInfo.rankTable.version.compare(HETEROG_CLUSTER_VERSION) == 0) {
+                // 异构集群分支：params.logicDevId 实际承载 phyDevId（见 topoinfo_ranktableHeterog.cc 中
+                // params.logicDevId = rankTable.rankList[rankId].deviceInfo.devicePhyId 赋值），
+                // 故此处传给 P->L 转换 hrtGetDeviceIndexByPhyId 类型正确；变量名 logicDevId 误导。
                 CHK_RET(hrtGetDeviceIndexByPhyId(hcomInfo.params.logicDevId, logicId));
             }
             s32 deviceId = 0;

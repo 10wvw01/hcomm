@@ -82,7 +82,7 @@ private:
     HcclResult ReleaseConfirmedChannelRes();
 
 private:
-    int32_t devLogicId_{0};
+    int32_t devLogicId_{0};  // 实际承载 userDevId（源自 aclrtGetDevice/HcclGetThreadDeviceId）
     bool    isReleased_{true};
 
     // 本轮下发算子新增分配记录

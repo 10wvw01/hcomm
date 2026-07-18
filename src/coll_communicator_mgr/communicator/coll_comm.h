@@ -70,6 +70,7 @@ public:
     uint32_t GetMyRankId() const;
 
     // 获取devicelogicId
+    /* 返回 userDevId（成员 deviceLogicId_ 实际承载 userDevId）；保留方法名以维持对外兼容 */
     s32 GetDeviceLogicId() const { return deviceLogicId_; }
 
     // 获取Rank数量
@@ -150,7 +151,7 @@ private:
     HcclCommStatus commStatus_{HcclCommStatus::HCCL_COMM_STATUS_INVALID};
     
     ManagerCallbacks callbacks_; 
-    s32 deviceLogicId_{0};
+    s32 deviceLogicId_{0};  // 实际承载 userDevId（源自 aclrtGetDevice/HcclGetThreadDeviceId）
     uint32_t index_{0};
 
     RankGraph* rankgraph_{nullptr};

@@ -78,8 +78,8 @@ TEST_F(AdapterRtsTest, HrtGetDevicePhyIdByIndex_return_zero)
 
     // when
     u32 devicePhyId   = 1;
-    u32 deviceLogicId = 1;
-    devicePhyId       = HrtGetDevicePhyIdByIndex(deviceLogicId);
+    u32 userDevId = 1;
+    devicePhyId       = HrtGetDevicePhyIdByIndex(userDevId);
 
     u32 result = 0;
     // then
@@ -93,13 +93,13 @@ TEST_F(AdapterRtsTest, HrtGetDevicePhyIdByIndex_return_ok)
     MOCKER(HrtGetDeviceType).stubs().with(mockcpp::any()).will(returnValue(fakeDeviceType));
 
     int32_t fakeDevicePhyId = 0;
-    MOCKER(aclrtGetPhyDevIdByLogicDevId)
+    MOCKER(aclrtGetPhyDevIdByUserDevId)
         .stubs()
         .with(mockcpp::any(), outBoundP(&fakeDevicePhyId, sizeof(fakeDevicePhyId)))
         .will(returnValue(RT_ERROR_NONE));
     // when
-    int32_t deviceLogicId = 1;
-    u32 devicePhyId   = HrtGetDevicePhyIdByIndex(deviceLogicId);
+    int32_t userDevId = 1;
+    u32 devicePhyId   = HrtGetDevicePhyIdByIndex(userDevId);
 
     // then
     EXPECT_EQ(fakeDevicePhyId, devicePhyId);
@@ -108,7 +108,7 @@ TEST_F(AdapterRtsTest, HrtGetDevicePhyIdByIndex_return_ok)
 TEST_F(AdapterRtsTest, HrtGetDevicePhyIdByIndex_return_nok)
 {
     // Given
-    MOCKER(aclrtGetPhyDevIdByLogicDevId).stubs().will(returnValue(1));
+    MOCKER(aclrtGetPhyDevIdByUserDevId).stubs().will(returnValue(1));
 
     // when
 
@@ -150,10 +150,10 @@ TEST_F(AdapterRtsTest, HrtGetDevice_return_ok)
         .will(returnValue(RT_ERROR_NONE));
 
     // when
-    s32 deviceLogicId = HrtGetDevice();
+    s32 userDevId = HrtGetDevice();
 
     // then
-    EXPECT_EQ(fakeDeviceLogicId, deviceLogicId);
+    EXPECT_EQ(fakeDeviceLogicId, userDevId);
 }
 
 TEST_F(AdapterRtsTest, HrtGetDevice_return_nok)
@@ -1143,10 +1143,10 @@ TEST_F(AdapterRtsTest, HrtEnableP2P_return_ok)
     MOCKER(rtEnableP2P).stubs().will(returnValue(0));
 
     // then
-    u32 deviceLogicId = 0;
+    u32 userDevId = 0;
     u32 devicePhyId = 1;
 
-    EXPECT_EQ(HrtEnableP2P(deviceLogicId, devicePhyId), HCCL_SUCCESS);
+    EXPECT_EQ(HrtEnableP2P(userDevId, devicePhyId), HCCL_SUCCESS);
 }
 
 TEST_F(AdapterRtsTest, HrtDisableP2P_return_ok)
@@ -1155,10 +1155,10 @@ TEST_F(AdapterRtsTest, HrtDisableP2P_return_ok)
     MOCKER(rtDisableP2P).stubs().will(returnValue(0));
 
     // then
-    u32 deviceLogicId = 0;
+    u32 userDevId = 0;
     u32 devicePhyId = 1;
 
-    EXPECT_EQ(HrtDisableP2P(deviceLogicId, devicePhyId), HCCL_SUCCESS);
+    EXPECT_EQ(HrtDisableP2P(userDevId, devicePhyId), HCCL_SUCCESS);
 }
 
 TEST_F(AdapterRtsTest, HrtGetP2PStatus_return_ok)
@@ -1167,11 +1167,11 @@ TEST_F(AdapterRtsTest, HrtGetP2PStatus_return_ok)
     MOCKER(rtGetP2PStatus).stubs().will(returnValue(0));
 
     // then
-    u32 deviceLogicId = 0;
+    u32 userDevId = 0;
     u32 devicePhyId = 1;
     uint32_t status;
 
-    EXPECT_EQ(rtGetP2PStatus(deviceLogicId, devicePhyId, &status), HCCL_SUCCESS);
+    EXPECT_EQ(rtGetP2PStatus(userDevId, devicePhyId, &status), HCCL_SUCCESS);
 }
 
 TEST_F(AdapterRtsTest, HrtGetDeviceType_950_return_ok)

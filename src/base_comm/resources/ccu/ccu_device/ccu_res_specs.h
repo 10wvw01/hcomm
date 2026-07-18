@@ -106,6 +106,7 @@ struct CcuResSpecInfo {
     CcuChannelJettyMap channelJettyMap{8, 1};
 };
 
+/* deviceLogicId 实际应传入 userDevId（按 aclrt 约定，未标注 deviceId 即 userDevId） */
 HcclResult CcuGetMainboardId(uint32_t deviceLogicId, Hccl::HcclMainboardId &hcclMainboardId);
 
 MAKE_ENUM(ServeMode, ARMX86, NORMAL);
@@ -177,7 +178,7 @@ private:
 
 private:
     bool initFlag_{false};
-    int32_t devLogicId_{0};
+    int32_t devLogicId_{0};  // 实际承载 userDevId（源自 aclrtGetDevice/HcclGetThreadDeviceId）
     uint32_t devPhyId_{0};
     ServeMode serveMode_{ServeMode::ARMX86}; // 默认按a+x模式，规避使用部分ccua
     CcuVersion ccuVersion_{CcuVersion::CCU_INVALID};
