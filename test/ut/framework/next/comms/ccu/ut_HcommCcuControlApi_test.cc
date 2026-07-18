@@ -1120,6 +1120,53 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuInsCreate_When_DieIdDuplicated_Expect_
     DestroyCcuResDescs(resDescs);
 }
 
+// HcommCcuInsCreate 内部 CcuInitFeature 返回 CCU_E_DRV_BUSY（ccu 驱动拉起失败），
+// 期望接口返回 CCU_E_DRV_BUSY，且不产生实例句柄
+TEST_F(HcommCcuControlApiTest, Ut_HcommCcuInsCreate_When_DrvBusy_Expect_ReturnCcuEDRVBUSY)
+{
+    CcuResult ccuRet = CcuResult::CCU_E_RESERVED;
+    constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 2;
+    (void)MockCcuDeviceEnv(fakeDevId);
+
+    // 打桩 CcuInitFeature 模拟 ccu 驱动拉起失败
+    MOCKER(hcomm::CcuInitFeature).stubs().will(returnValue(CcuResult::CCU_E_DRV_BUSY));
+
+    HcommCcuResDescHandle resDescs[hcomm::CCU_MAX_IODIE_NUM] = {0, 0};
+    CreateCcuResDescsPair(resDescs);
+
+    constexpr uint32_t descNum = 2;
+    CcuInsHandle insHandle{0};
+    ccuRet = HcommCcuInsCreate(resDescs, descNum, &insHandle);
+    EXPECT_EQ(ccuRet, CcuResult::CCU_E_DRV_BUSY);
+    EXPECT_EQ(insHandle, 0);
+
+    DestroyCcuResDescs(resDescs);
+}
+
+// HcommCcuInsCreate 内部 CcuResPack::InitByResDescs 返回 CCU_E_UNAVAIL（资源不足），
+// 期望接口返回 CCU_E_UNAVAIL，且不产生实例句柄
+TEST_F(HcommCcuControlApiTest, Ut_HcommCcuInsCreate_When_ResUnavail_Expect_ReturnCcuEUNAVAIL)
+{
+    CcuResult ccuRet = CcuResult::CCU_E_RESERVED;
+    constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 2;
+    (void)MockCcuDeviceEnv(fakeDevId);
+
+    // 打桩 CcuResPack::InitByResDescs 模拟资源不足
+    MOCKER_CPP(&hcomm::CcuResPack::InitByResDescs).stubs()
+        .will(returnValue(CcuResult::CCU_E_UNAVAIL));
+
+    HcommCcuResDescHandle resDescs[hcomm::CCU_MAX_IODIE_NUM] = {0, 0};
+    CreateCcuResDescsPair(resDescs);
+
+    constexpr uint32_t descNum = 2;
+    CcuInsHandle insHandle{0};
+    ccuRet = HcommCcuInsCreate(resDescs, descNum, &insHandle);
+    EXPECT_EQ(ccuRet, CcuResult::CCU_E_UNAVAIL);
+    EXPECT_EQ(insHandle, 0);
+
+    DestroyCcuResDescs(resDescs);
+}
+
 // HcommCcuInsCreateDefault 忽略入参 dieIds/dieNum，申请两个 die 全部资源，返回 CCU_SUCCESS
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuInsCreateDefault_When_AllFine_Expect_ReturnCcuSUCCESS)
 {
