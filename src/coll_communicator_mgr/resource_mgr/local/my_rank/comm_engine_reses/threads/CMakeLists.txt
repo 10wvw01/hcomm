@@ -25,3 +25,5 @@ if(TARGET ccl_kernel)
         ${CMAKE_CURRENT_SOURCE_DIR}
     )
 endif()
+
+add_subdirectory(order_launch_thread_mgr)
