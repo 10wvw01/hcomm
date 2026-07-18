@@ -225,9 +225,9 @@ private:
     inline HcclResult RefreshDbSqe_(WqeTaskArrayInfo &wqeTaskArrayInfo);
 
     // 根据AddrRefreshInfo刷新WQE/SQE/DbSqeProfInfo地址字段
-    inline HcclResult RefreshTaskAddr_(uint32_t& addrLow, uint32_t& addrHigh, const AddrRefreshInfo& addrRefreshInfo,
+    inline void RefreshTaskAddr_(uint32_t& addrLow, uint32_t& addrHigh, const AddrRefreshInfo& addrRefreshInfo,
         const uint64_t* baseAddrs, const uint64_t* memSizes, const uint32_t count) const;
-    inline HcclResult RefreshTaskAddr_(uint64_t& addr, const AddrRefreshInfo& addrRefreshInfo,
+    inline void RefreshTaskAddr_(uint64_t& addr, const AddrRefreshInfo& addrRefreshInfo,
         const uint64_t* baseAddrs, const uint64_t* memSizes, const uint32_t count) const;
 
     // 根据刷新后的新地址, 按需刷新WQE的token id/value
