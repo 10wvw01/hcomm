@@ -916,8 +916,8 @@ CcuResult CcuResBatchAllocator::QueryRemainRes(uint8_t dieId, CcuResDesc &resDes
     for (auto internalType : kResTypes) {
         // [3a] 查询总容量
         uint32_t totalCapacity = 0;
-        GetResSpecFunc getter = nullptr;
-        for (const auto &pair : GET_RES_SPEC_FUNC_ARRAY) {
+        CcuResSpecifications::GetResSpecFunc getter = nullptr;
+        for (const auto &pair : CcuResSpecifications::GET_RES_SPEC_FUNC_ARRAY) {
             if (pair.first == internalType) {
                 getter = pair.second;
                 break;
