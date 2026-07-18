@@ -52,16 +52,19 @@ public:
         MOCKER(HcclGetThreadDeviceId).stubs().will(returnValue(0));
 
         // 初始化 CcuResSpecifications (dieId=0 启用, 设置各资源容量)
-        auto &specs = Hccl::CcuResSpecifications::GetInstance(0);
-        specs.Init();
-        specs.dieEnableFlags[0] = true;
-        specs.resSpecs[0].loopEngineNum = 200;
-        specs.resSpecs[0].msNum = 1536;
-        specs.resSpecs[0].ckeNum = 1024;
-        specs.resSpecs[0].xnNum = 400;
-        specs.resSpecs[0].gsaNum = 400;
-        specs.resSpecs[0].missionNum = 64;
-        specs.resSpecs[0].instructionNum = 65536;
+        constexpr int32_t fakeDeviceLogicId = 0;
+        constexpr hcomm::CcuVersion fakeCcuVersion = hcomm::CcuVersion::CCU_V1;
+        EXPECT_EQ(MockCcuResourcesDefault(fakeDeviceLogicId, fakeCcuVersion), HcclResult::HCCL_SUCCESS);
+        // auto &specs = Hccl::CcuResSpecifications::GetInstance(0);
+        // specs.Init();
+        // specs.dieEnableFlags[0] = true;
+        // specs.resSpecs[0].loopEngineNum = 200;
+        // specs.resSpecs[0].msNum = 1536;
+        // specs.resSpecs[0].ckeNum = 1024;
+        // specs.resSpecs[0].xnNum = 400;
+        // specs.resSpecs[0].gsaNum = 400;
+        // specs.resSpecs[0].missionNum = 64;
+        // specs.resSpecs[0].instructionNum = 65536;
 
         // 清除残留描述符
         auto &mgr = CcuInstanceMgr::GetInstance(0).GetResDescMgr();

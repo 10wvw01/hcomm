@@ -63,6 +63,12 @@ static HcclResult MockReleaseResHandle(const int32_t deviceLogicId, const CcuRes
     return CcuResBatchAllocator::GetInstance(deviceLogicId).ReleaseResHandle(handle);
 }
 
+static HcclResult MockQueryRemainRes(const int32_t deviceLogicId,
+    const uint8_t dieId, const Hccl::ResType &internalType, uint32_t &remainNum)
+{
+    return CcuResBatchAllocator::GetInstance(deviceLogicId).QueryRemainRes(dieId, internalType, remainNum);
+}
+
 static HcclResult MockAllocIns(const int32_t deviceLogicId, const uint8_t dieId,
     const uint32_t num, ResInfo &insInfo)
 {
@@ -109,6 +115,36 @@ static HcclResult MockGetInstructionNum(const int32_t deviceLogicId, const uint8
     uint32_t &instrNum)
 {
     return CcuResSpecifications::GetInstance(deviceLogicId).GetInstructionNum(dieId, instrNum);
+}
+
+static HcclResult MockGetLoopEngineNum(int32_t deviceLogicId, uint8_t dieId, uint32_t &num)
+{
+    return CcuResSpecifications::GetInstance(deviceLogicId).GetLoopEngineNum(dieId, num);
+}
+
+static HcclResult MockGetMsNum(int32_t deviceLogicId, uint8_t dieId, uint32_t &num)
+{
+    return CcuResSpecifications::GetInstance(deviceLogicId).GetMsNum(dieId, num);
+}
+
+static HcclResult MockGetCkeNum(int32_t deviceLogicId, uint8_t dieId, uint32_t &num)
+{
+    return CcuResSpecifications::GetInstance(deviceLogicId).GetCkeNum(dieId, num);
+}
+
+static HcclResult MockGetXnNum(int32_t deviceLogicId, uint8_t dieId, uint32_t &num)
+{
+    return CcuResSpecifications::GetInstance(deviceLogicId).GetXnNum(dieId, num);
+}
+
+static HcclResult MockGetGsaNum(int32_t deviceLogicId, uint8_t dieId, uint32_t &num)
+{
+    return CcuResSpecifications::GetInstance(deviceLogicId).GetGsaNum(dieId, num);
+}
+
+static HcclResult MockGetMissionNum(int32_t deviceLogicId, uint8_t dieId, uint32_t &num)
+{
+    return CcuResSpecifications::GetInstance(deviceLogicId).GetMissionNum(dieId, num);
 }
 
 static HcclResult MockGetXnBaseAddr(const uint32_t devLogicId, const uint8_t dieId,
@@ -181,6 +217,7 @@ void MockCcuDevMgr()
     MOCKER(hcomm::CcuDevMgrImp::GetLoopChannelId).stubs().will(invoke(hcomm::MockGetLoopChannelId));
     MOCKER(hcomm::CcuDevMgrImp::GetResource).stubs().will(invoke(hcomm::MockGetResource));
     MOCKER(hcomm::CcuDevMgrImp::ReleaseResHandle).stubs().will(invoke(hcomm::MockReleaseResHandle));
+    MOCKER(hcomm::CcuDevMgrImp::QueryRemainRes).stubs().will(invoke(hcomm::MockQueryRemainRes));
     MOCKER(hcomm::CcuDevMgrImp::AllocIns).stubs().will(invoke(hcomm::MockAllocIns));
     MOCKER(hcomm::CcuDevMgrImp::ReleaseIns).stubs().will(invoke(hcomm::MockReleaseIns));
     MOCKER(hcomm::CcuDevMgrImp::AllocCke).stubs().will(invoke(hcomm::MockAllocCke));
@@ -189,6 +226,12 @@ void MockCcuDevMgr()
     MOCKER(hcomm::CcuDevMgrImp::ReleaseXn).stubs().will(invoke(hcomm::MockReleaseXn));
     MOCKER(hcomm::CcuDevMgrImp::GetMissionKey).stubs().will(invoke(hcomm::MockGetMissionKey));
     MOCKER(hcomm::CcuDevMgrImp::GetInstructionNum).stubs().will(invoke(hcomm::MockGetInstructionNum));
+    MOCKER(hcomm::CcuDevMgrImp::GetLoopEngineNum).stubs().will(invoke(hcomm::MockGetLoopEngineNum));
+    MOCKER(hcomm::CcuDevMgrImp::GetMsNum).stubs().will(invoke(hcomm::MockGetMsNum));
+    MOCKER(hcomm::CcuDevMgrImp::GetCkeNum).stubs().will(invoke(hcomm::MockGetCkeNum));
+    MOCKER(hcomm::CcuDevMgrImp::GetXnNum).stubs().will(invoke(hcomm::MockGetXnNum));
+    MOCKER(hcomm::CcuDevMgrImp::GetGsaNum).stubs().will(invoke(hcomm::MockGetGsaNum));
+    MOCKER(hcomm::CcuDevMgrImp::GetMissionNum).stubs().will(invoke(hcomm::MockGetMissionNum));
     MOCKER(hcomm::CcuDevMgrImp::GetXnBaseAddr).stubs().will(invoke(hcomm::MockGetXnBaseAddr));
     MOCKER(hcomm::CcuDevMgrImp::ConfigChannel).stubs().will(invoke(hcomm::MockConfigChannel));
     MOCKER(hcomm::CcuDevMgrImp::GetCcuResourceSpaceBufInfo).stubs().will(invoke(hcomm::MockGetCcuResourceSpaceBufInfo));

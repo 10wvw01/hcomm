@@ -94,7 +94,7 @@ TEST_F(HcclCommAssignCcuInsTest,
     HcclComm comm = BuildComm(true, true, true, 0);
     std::weak_ptr<MyRank> myRankWeak = myRank_;
     MockCcuInstanceFound();
-    MOCKER(HcommCcuInsDestroyLegacy)
+    MOCKER(HcommCcuInsDestroy)
         .expects(once())
         .with(insHandle, 0)
         .will(returnValue(CcuResult::CCU_SUCCESS));

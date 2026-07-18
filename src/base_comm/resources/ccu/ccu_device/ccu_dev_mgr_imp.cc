@@ -239,9 +239,11 @@ static CcuResult BuildResReqByDescs(const CcuResDesc *descs[], uint32_t descNum,
             HCCL_ERROR("[%s] failed, dieId[%u] is invalid, devLogicId[%d].", __func__, dieId, deviceLogicId);
             return CcuResult::CCU_E_PARA;
         }
-        if (!dieEnableFlags[dieId]) {
-            continue; // TODOgzq: 考虑下是否需要在这跳过未启用的 dieid？1. 在这给未启用的die不填资源；2. 按外面传进来的resDesc给未启用的die填数量，然后在底下平台层申请时报错
-        }
+
+        // 不跳过未启用的die，如果die未启用，但请求资源，在分配资源时检查返回错误
+        // if (!dieEnableFlags[dieId]) {
+        //     continue; // TODOgzq: 考虑下是否需要在这跳过未启用的 dieid？1. 在这给未启用的die不填资源；2. 按外面传进来的resDesc给未启用的die填数量，然后在底下平台层申请时报错
+        // }
 
         CCU_CHK_RET(FillResReqByResDesc(resReq, dieId, *descs[i]));
         uint32_t missionNum = 0;
