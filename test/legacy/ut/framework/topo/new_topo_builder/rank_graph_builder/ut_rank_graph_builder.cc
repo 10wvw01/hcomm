@@ -189,6 +189,80 @@ TEST_F(RankGraphBuilderTest, ut_Build_When_4pRankTable_Expect_Success)
     EXPECT_EQ(2, pathsLayer1[0].links.size());
 }
 
+TEST_F(RankGraphBuilderTest, Ut_Build_When_NoLayer0_Expect_Success)
+{
+    RankTableInfo rankTable;
+    JsonParser rankTableParser;
+    rankTableParser.ParseString(RankTable_4p, rankTable);
+    for (auto &rankInfo : rankTable.ranks) {
+        ASSERT_FALSE(rankInfo.rankLevelInfos.empty());
+        ASSERT_EQ(0, rankInfo.rankLevelInfos.front().netLayer);
+        rankInfo.rankLevelInfos.erase(rankInfo.rankLevelInfos.begin());
+    }
+
+    PhyTopo::GetInstance()->Clear();
+    RankGraphBuilder rankGraphBuilder;
+    std::unique_ptr<RankGraph> rankGraph = rankGraphBuilder.Build(rankTable, "topo.json", 0);
+
+    ASSERT_NE(nullptr, rankGraph);
+    EXPECT_EQ(0, rankGraph->GetInnerRankSize());
+    const RankGraph *constRankGraph = rankGraph.get();
+    EXPECT_EQ(nullptr, constRankGraph->GetNetInstanceByRankId(0, 0));
+    EXPECT_NE(nullptr, constRankGraph->GetNetInstanceByRankId(1, 0));
+
+    std::vector<NetInstance::Path> paths = rankGraph->GetPaths(1, 0, 1);
+    ASSERT_EQ(1, paths.size());
+    EXPECT_EQ(2, paths[0].links.size());
+
+    std::vector<u32> subRankIds = {0, 1};
+    std::unique_ptr<RankGraph> subRankGraph;
+    EXPECT_NO_THROW(subRankGraph = rankGraph->CreateSubRankGraph(subRankIds));
+    ASSERT_NE(nullptr, subRankGraph);
+    EXPECT_EQ(0, subRankGraph->GetInnerRankSize());
+
+    CommunicatorImpl comm;
+    comm.rankSize = rankGraph->GetRankSize();
+    comm.myRank = 0;
+    comm.rankGraph = std::move(rankGraph);
+    EXPECT_NO_THROW(comm.CheckRankGraph());
+    std::string identifier = "ut_rank_graph_without_layer0";
+    EXPECT_EQ(HCCL_SUCCESS, comm.SaveTopoDesc(identifier));
+    EXPECT_TRUE(comm.GetNeighboorRanks().empty());
+    EXPECT_FALSE(comm.GetFullMeshLinks().empty());
+    EXPECT_EQ(1, subRankGraph->GetPaths(1, 0, 1).size());
+}
+
+TEST_F(RankGraphBuilderTest, Ut_Build_When_TopoDescIsNotLayer0_Expect_Peer2PeerLinks)
+{
+    RankTableInfo rankTable;
+    JsonParser rankTableParser;
+    rankTableParser.ParseString(RankTable_4p, rankTable);
+    for (auto &rankInfo : rankTable.ranks) {
+        ASSERT_FALSE(rankInfo.rankLevelInfos.empty());
+        ASSERT_EQ(0, rankInfo.rankLevelInfos.front().netLayer);
+        RankLevelInfo topoDescLevel = rankInfo.rankLevelInfos.front();
+        topoDescLevel.netLayer = 1;
+        rankInfo.rankLevelInfos.clear();
+        rankInfo.rankLevelInfos.emplace_back(topoDescLevel);
+    }
+
+    PhyTopo::GetInstance()->Clear();
+    RankGraphBuilder rankGraphBuilder;
+    std::unique_ptr<RankGraph> rankGraph = rankGraphBuilder.Build(rankTable, "topo.json", 0);
+
+    ASSERT_NE(nullptr, rankGraph);
+    EXPECT_EQ(0, rankGraph->GetInnerRankSize());
+    const RankGraph *constRankGraph = rankGraph.get();
+    EXPECT_EQ(nullptr, constRankGraph->GetNetInstanceByRankId(0, 0));
+    ASSERT_NE(nullptr, constRankGraph->GetNetInstanceByRankId(1, 0));
+    EXPECT_EQ(NetType::TOPO_FILE_DESC, constRankGraph->GetNetInstanceByRankId(1, 0)->GetNetType());
+
+    std::vector<NetInstance::Path> paths = rankGraph->GetPaths(1, 0, 1);
+    ASSERT_EQ(1, paths.size());
+    ASSERT_EQ(1, paths[0].links.size());
+    EXPECT_EQ(LinkType::PEER2PEER, paths[0].links[0].GetType());
+}
+
 TEST_F(RankGraphBuilderTest, Init_error)
 {
     CommunicatorImpl comm;

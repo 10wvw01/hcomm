@@ -1217,9 +1217,10 @@ void CommunicatorImpl::CheckRankGraph() const
         THROW<InvalidParamsException>(msg);
     }
      
-    // 校验0值
+    // 只有 layer 0 存在时才要求 inner group 非空。
     u32 num = rankGraph->GetInnerRankSize();
-    if (num == 0) {
+    const std::set<u32> levels = rankGraph->GetLevels(myRank);
+    if (levels.count(0) != 0 && num == 0) {
         std::string msg
             = StringFormat("Check rankGraph failed, inner rankSize should not be %u",
                            num);
@@ -2380,7 +2381,12 @@ u32 CommunicatorImpl::GetStep() const
 
 std::set<RankId> CommunicatorImpl::GetNeighboorRanks() const
 {
-    return rankGraph->GetNetInstanceByRankId(0,myRank)->GetRankIds();
+    const RankGraph *constRankGraph = rankGraph.get();
+    const NetInstance *innerNetInstance = constRankGraph->GetNetInstanceByRankId(0, myRank);
+    if (innerNetInstance == nullptr) {
+        return {};
+    }
+    return innerNetInstance->GetRankIds();
 }
 
 void CommunicatorImpl::InitMirrorTaskManager()
@@ -3980,8 +3986,11 @@ HcclResult CommunicatorImpl::GetEndpointInfo(uint32_t rankId, const EndpointDesc
 
 HcclResult CommunicatorImpl::SaveTopoDesc(std::string &identifier)
 {
-    uint32_t topoType = 0;
-    CHK_RET(GetInstTopoTypeByNetLayer(0, &topoType)); // layer 0
+    uint32_t topoType = static_cast<uint32_t>(CommTopo::COMM_TOPO_RESERVED);
+    CHK_PTR_NULL(rankGraph);
+    if (rankGraph->GetLevels(myRank).count(0) != 0) {
+        CHK_RET(GetInstTopoTypeByNetLayer(0, &topoType));
+    }
 
     CommTopoDesc::GetInstance().SaveRankSize(identifier, rankSize);
     CommTopoDesc::GetInstance().SaveL0TopoType(identifier, static_cast<CommTopo>(topoType));

@@ -203,7 +203,7 @@ const shared_ptr<NetInstance::Peer> RankGraph::GetPeer(RankId rankId) const
 vector<NetInstance::Path> RankGraph::GetPaths(u32 netLayer, RankId sRankId, RankId dRankId) const
 {
     // 若sRank和dRank均不在innerGroup里，则返回空
-    if (innerRanks_.count(sRankId) == 0 && innerRanks_.count(dRankId) == 0) {
+    if (!innerRanks_.empty() && innerRanks_.count(sRankId) == 0 && innerRanks_.count(dRankId) == 0) {
         HCCL_WARNING("[RankGraph][GetPaths] sRankId[%d] and dRankId[%d] are not in innerRanks", sRankId, dRankId);
         return {};
     }
@@ -798,8 +798,10 @@ unique_ptr<RankGraph> RankGraph::CreateSubRankGraph(const std::vector<u32> &rank
     // step4: subNetInstances添加Links, Peer添加ConnIfaces
     AddSubLinks(subRankIds, peers, subNetInstances, myRank_);
 
-    // step5: 设置innerRanks
-    subRankGraph->InitInnerRanks();
+    // step5: layer 0 存在时设置 innerRanks
+    if (subRankGraph->GetLevels(subMyRankId).count(0) != 0) {
+        subRankGraph->InitInnerRanks();
+    }
     // step6: 构造完成
     subRankGraph->InitFinish();
 
