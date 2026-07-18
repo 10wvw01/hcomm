@@ -18,6 +18,7 @@
 #include "hcomm_result_defs.h"
 #include "log.h"
 #include "hcomm_c_adpt.h"
+#include "hcomm_primitives_expt.h"
 #include "hcom_common.h"
 #include "endpoint.h"
 #include "thread.h"
@@ -885,6 +886,44 @@ HcommResult HcommThreadAllocWithStream(CommEngine engine,
  
     HCCL_INFO("[ThreadMgr]  ThreadAcquireWithStream done: engine[%s] stream[%p],"
         "notifyNum[%u]", GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), stream, notifyNum);
+    return HCCL_SUCCESS;
+}
+
+/* ============================ HCOMM 层：HcommThreadResGetInfo ============================ */
+
+HcommResult HcommThreadResGetInfo(ThreadHandle thread, ThreadResType resType,
+    uint32_t infoLen, void **info)
+{
+    CHK_PTR_NULL(info);
+    CHK_PRT_RET(thread == 0,
+        HCCL_ERROR("[%s] thread is 0", __func__), HCCL_E_PTR);
+
+    HCCL_INFO("[%s] begin, thread[0x%llx], resType[%d], infoLen[%u]",
+        __func__, thread, static_cast<int32_t>(resType), infoLen);
+
+    /* ThreadHandle 是 Thread* 的 reinterpret_cast，可直接转换 */
+    auto *threadPtr = reinterpret_cast<hccl::Thread *>(thread);
+    CHK_PRT_RET(threadPtr == nullptr,
+        HCCL_ERROR("[%s] thread is nullptr", __func__), HCCL_E_PTR);
+
+    if (resType != ThreadResType::THREAD_RES_TYPE_STREAM) {
+        HCCL_ERROR("[%s] resType[%d] is not supported", __func__, static_cast<int32_t>(resType));
+        return HCCL_E_NOT_SUPPORT;
+    }
+
+    CHK_PRT_RET(infoLen != sizeof(ThreadResTypeStream),
+        HCCL_ERROR("[%s] infoLen[%u] mismatch sizeof(ThreadResTypeStream)[%zu]",
+            __func__, infoLen, sizeof(ThreadResTypeStream)), HCCL_E_PARA);
+
+    hccl::Stream *streamPtr = threadPtr->GetStream();
+    CHK_PTR_NULL(streamPtr);
+    ThreadResTypeStream stream = streamPtr->ptr();
+    CHK_PTR_NULL(stream);
+
+    *info = stream;
+
+    HCCL_INFO("[%s] success, thread[0x%llx] resType[%d] stream[%p]",
+        __func__, thread, static_cast<int32_t>(resType), *info);
     return HCCL_SUCCESS;
 }
 
