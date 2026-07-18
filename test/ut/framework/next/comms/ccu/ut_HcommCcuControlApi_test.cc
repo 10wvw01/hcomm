@@ -779,7 +779,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelReduceScatterMesh1d_When_AllFine
 {
     // 整体打桩，处理ccu资源
     CcuResult ccuRet = CcuResult::CCU_E_RESERVED;
-    constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 2;
+    constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 11;
     (void)MockCcuDeviceEnv(fakeDevId);
 
     // ccuInstance构建
@@ -850,7 +850,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelReduceScatterMesh1d_When_AllFine
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelNestedInIfIf_When_AllFine_Expect_ReturnCcuSUCCESS)
 {
     CcuResult ccuRet = CcuResult::CCU_E_RESERVED;
-    constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 11;
+    constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 12;
     (void)MockCcuDeviceEnv(fakeDevId);
 
     HcommCcuResDescHandle resDescs[hcomm::CCU_MAX_IODIE_NUM] = {0, 0};
@@ -902,7 +902,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelNestedInIfIf_When_AllFine_Expect
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelAllGatherMesh1dMem2Mem_When_AllFine_Expect_ReturnCcuSUCCESS)
 {
     CcuResult ccuRet = CcuResult::CCU_E_RESERVED;
-    constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 12;
+    constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 13;
     (void)MockCcuDeviceEnv(fakeDevId);
 
     HcommCcuResDescHandle resDescs[hcomm::CCU_MAX_IODIE_NUM] = {0, 0};
@@ -1069,7 +1069,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuInsCreate_When_DieIdDuplicated_Expect_
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuInsCreateDefault_When_AllFine_Expect_ReturnCcuSUCCESS)
 {
     CcuResult ccuRet = CcuResult::CCU_E_RESERVED;
-    constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 2;
+    constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 14;
     (void)MockCcuDeviceEnv(fakeDevId);
 
     // 入参 dieIds/dieNum 应被忽略，这里故意传入空数组/0 验证不影响结果
