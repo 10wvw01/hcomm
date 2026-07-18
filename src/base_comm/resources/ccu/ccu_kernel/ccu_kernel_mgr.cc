@@ -16,7 +16,6 @@
 #include "ccu_assist_v1.h"
 #include "dev_buffer.h"
 #include "ccu_ins_generater_v1.h"
-#include "ccu_ins_generater_v2.h"
 #include "ccu_dev_mgr_imp.h"
 
 #include "ccu_rep_base_v1.h"
@@ -82,12 +81,6 @@ HcclResult CcuKernelMgr::Init()
     kernelMap_.clear();
 
     CHK_RET(CcuDevMgrImp::GetCcuVersion(devLogicId_, ccuVersion_));
-    if (ccuVersion_ == CcuVersion::CCU_V2) {
-        HCCL_INFO("[CcuKernelMgr] Init CcuInsGeneraterV2");
-        insGenePtr = std::make_shared<CcuRep::CcuInsGeneraterV2>();
-        return HcclResult::HCCL_SUCCESS;
-    }
-
     if (ccuVersion_ == CcuVersion::INVALID) {
         HCCL_RUN_WARNING("[CcuKernelMgr][%s] Invalid chip type.", __func__);
     }

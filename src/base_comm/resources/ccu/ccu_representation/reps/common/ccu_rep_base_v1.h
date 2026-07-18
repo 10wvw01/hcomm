@@ -22,7 +22,6 @@ namespace CcuRep {
 
 class CcuInsGeneraterBase;
 class CcuInsGeneraterV1;
-class CcuInsGeneraterV2;
 
 struct TransDep {
     int32_t  logicalId;

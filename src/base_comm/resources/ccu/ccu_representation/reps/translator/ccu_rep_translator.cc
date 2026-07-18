@@ -22,7 +22,6 @@
 
 #include "ccu_ins_generater_base.h"
 #include "ccu_ins_generater_v1.h"
-#include "ccu_ins_generater_v2.h"
 #include "../../../ccu_device/ccu_res_specs.h"
 
 namespace hcomm {
@@ -286,15 +285,9 @@ CcuInstrInfo CcuRepTranslator::Translate(CcuKernel* ccuKernel, const std::vector
 
 void CcuRepTranslator::CommonProcess(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &instrId)
 {
-    if (ccuVersion == CcuVersion::CCU_V1) {
-        LoadImdToXnInstr(instr++, var[0].Id(), 0);
-        LoadImdToGSAInstr(instr++, addr[0].Id(), 0);
-        SetCKEInstr(instr++, signal[0].Id(), 0xffff, 0, 0, 1);
-    } else {
-        CcuV2::AssignI(instr++, var[0].Id(), 0);
-        CcuV2::AssignI(instr++, var[XN_NUM].Id(), 1);
-        SetCKEInstr(instr++, signal[0].Id(), 0xffff, 0, 0, 1);
-    }
+    LoadImdToXnInstr(instr++, var[0].Id(), 0);
+    LoadImdToGSAInstr(instr++, addr[0].Id(), 0);
+    SetCKEInstr(instr++, signal[0].Id(), 0xffff, 0, 0, 1);
 
     // 遍历需要赋值的常量，A5场景下暂为空表
     std::unordered_map<uint64_t, CcuRep::Variable>& constValue2VarMap = ccuKernel->GetConstValue2VarMap();
@@ -302,11 +295,7 @@ void CcuRepTranslator::CommonProcess(CcuKernel* ccuKernel, CcuInstr *&instr, uin
     for (auto elem : constValue2VarMap) {
         uint64_t constValue = elem.first;
         CcuRep::Variable curVariable = elem.second;
-        if (ccuVersion == CcuVersion::CCU_V1) {
-            LoadImdToXnInstr(instr++, curVariable.Id(), constValue);
-        } else {
-            CcuV2::AssignI(instr++, curVariable.Id(), constValue);
-        }
+        LoadImdToXnInstr(instr++, curVariable.Id(), constValue);
     }
  
     u32 instrNum = 3 + constValueNum;
@@ -318,28 +307,12 @@ void CcuRepTranslator::CommonProcess(CcuKernel* ccuKernel, CcuInstr *&instr, uin
 
 void CcuRepTranslator::FinishMainBlock(CcuInstr *&instr, uint16_t &instrId)
 {
-    if (ccuVersion == CcuVersion::CCU_V1) {
-        if (transDep.isFuncBlock) {
-            JumpInstr(instr++, refManager.get()->GetFuncRet(FUNC_NEST_MAX).Id(), transDep.reserveXnId, 1);
-        } else {
-            LoadImdToXnInstr(instr++, var[0].Id(), 0);
-        }
-        instrId++;
+    if (transDep.isFuncBlock) {
+        JumpInstr(instr++, refManager.get()->GetFuncRet(FUNC_NEST_MAX).Id(), transDep.reserveXnId, 1);
     } else {
-        if (transDep.isFuncBlock) {
-            CcuV2::RelJmp(instr, refManager.get()->GetFuncRet(FUNC_NEST_MAX).Id(), instrId + 9,  // 9条指令匹配Jmp指令
-                          transDep.commXn[0], transDep.commXn[1]);
-            instr += 9;  // 9: 匹配RelJmp指令数
-            CcuV2::Jump(instr++, refManager.get()->GetFuncRet(FUNC_NEST_MAX).Id(), transDep.reserveXnId,
-                        transDep.reserveXnId, 0);
-        } else {
-            for (int i = 0; i < 10; i++) {  // 10条指令匹配FuncBlock
-                HCCL_INFO("FinishMainBlock Add Nop: index[%d], instrId[%d]", i, instrId);
-                CcuV2::Nop(instr++);
-            }
-        }
-        instrId += 10;  // 10条指令匹配FuncBlock
+        LoadImdToXnInstr(instr++, var[0].Id(), 0);
     }
+    instrId++;
 
     if (instrId > UINT16_MAX - 1) {
         Hccl::THROW<Hccl::InternalException>("integer overflow occurs");
@@ -351,12 +324,7 @@ void CcuRepTranslator::DumpInstruction(const CcuInstrInfo &instrInfo) const
     HCCL_INFO("CcuInstrInfo: startInstrId = %u, instrCount = %u, missionStartInstrId = %u, missionInstrCount = %u",
               instrInfo.startInstrId, instrInfo.instrCount, instrInfo.missionStartInstrId, instrInfo.missionInstrCount);
     for (uint16_t index = 0; index < instrInfo.instrVec.size(); index++) {
-        if (ccuVersion == CcuVersion::CCU_V1) {
-            HCCL_INFO("%d: %s", instrInfo.startInstrId + index, ParseInstr(instrInfo.instrVec.data() + index).c_str());
-        } else {
-            HCCL_INFO("%d: %s", instrInfo.startInstrId + index,
-                      CcuV2::ParseInstrV2(instrInfo.instrVec.data() + index).c_str());
-        }
+        HCCL_INFO("%d: %s", instrInfo.startInstrId + index, ParseInstr(instrInfo.instrVec.data() + index).c_str());
     }
 }
 
@@ -379,13 +347,8 @@ void CcuRepTranslator::DumpRep(const std::vector<std::shared_ptr<CcuRepBase>> &r
                 HCCL_ERROR("instrId[%u] less than startInstrId[%u]", instrId, instrInfo.startInstrId);
                 continue;
             }
-            if (ccuVersion == CcuVersion::CCU_V1) {
-                HCCL_INFO("microcode[%u]: %s", instrId,
-                          ParseInstr(instrInfo.instrVec.data() + (instrId - instrInfo.startInstrId)).c_str());
-            } else {
-                HCCL_INFO("microcode[%u]: %s", instrId,
-                          CcuV2::ParseInstrV2(instrInfo.instrVec.data() + (instrId - instrInfo.startInstrId)).c_str());
-            }
+            HCCL_INFO("microcode[%u]: %s", instrId,
+                      ParseInstr(instrInfo.instrVec.data() + (instrId - instrInfo.startInstrId)).c_str());
         }
     }
 }

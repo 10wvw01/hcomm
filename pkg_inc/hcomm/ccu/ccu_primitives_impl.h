@@ -45,15 +45,6 @@ extern CcuResult CcuVariableCreateByChannel(ChannelHandle channel,
 extern CcuResult CcuVariableAssignImm(CcuVariableHandle resVar, uint64_t immediate);
 extern CcuResult CcuVariableAssignVar(CcuVariableHandle dstVarHandle, CcuVariableHandle srcVarHandle);
 extern CcuResult CcuVariableAddVarToVar(CcuVariableHandle resVar, CcuVariableHandle varA, CcuVariableHandle varB);
-extern CcuResult CcuVariableSubVarToVar(CcuVariableHandle resVar, CcuVariableHandle varA, CcuVariableHandle varB);
-extern CcuResult CcuVariableMulVarToVar(CcuVariableHandle resVar, CcuVariableHandle varA, CcuVariableHandle varB);
-extern CcuResult CcuVariableAddImmToVar(CcuVariableHandle resVar, CcuVariableHandle varA, uint16_t immediate);
-extern CcuResult CcuVariableSubImmToVar(CcuVariableHandle resVar, CcuVariableHandle varA, uint16_t immediate);
-extern CcuResult CcuVariableMulImmToVar(CcuVariableHandle resVar, CcuVariableHandle varA, uint16_t immediate);
-extern CcuResult CcuVariableAndVarToVar(CcuVariableHandle resVar, CcuVariableHandle varA, CcuVariableHandle varB);
-extern CcuResult CcuVariableOrVarToVar(CcuVariableHandle resVar, CcuVariableHandle varA, CcuVariableHandle varB);
-extern CcuResult CcuVariableXorVarToVar(CcuVariableHandle resVar, CcuVariableHandle varA, CcuVariableHandle varB);
-extern CcuResult CcuVariableNotVar(CcuVariableHandle resVar, CcuVariableHandle varA);
 
 //Address操作类 相关接口
 extern CcuResult CcuAddressAssignImm(CcuAddressHandle addr, uint64_t immediate);
@@ -62,7 +53,6 @@ extern CcuResult CcuAddressAssignVar(CcuAddressHandle addr, CcuVariableHandle va
 extern CcuResult CcuAddressAddVarToAddr(CcuAddressHandle resAddr, CcuAddressHandle lhsAddr, CcuVariableHandle rhsVar);
 extern CcuResult CcuAddressAddAddrToAddr(CcuAddressHandle resAddr, CcuAddressHandle addrA, CcuAddressHandle addrB);
 extern CcuResult CcuAddressAddAssignVar(CcuAddressHandle addr, CcuVariableHandle var);
-extern CcuResult CcuAddressAddImmToAddr(CcuAddressHandle resAddr, CcuAddressHandle addrA, uint16_t imm);
 
 //参数加载类 相关接口
 extern CcuResult CcuLoadArg(CcuVariableHandle varHandle, uint32_t argId);
@@ -108,9 +98,6 @@ extern CcuResult CcuWhileBegin(CcuVariableHandle var, uint64_t immediate, CcuCon
 extern CcuResult CcuWhileEnd(const char *label);
 extern CcuResult CcuDoWhileBegin(const char *label);
 extern CcuResult CcuDoWhileEnd(CcuVariableHandle var, uint64_t immediate, CcuConditionType condType, const char *label);
-extern CcuResult CcuIfBeginVar(CcuVariableHandle lhs, CcuVariableHandle rhs, CcuConditionType condType, const char *label);
-extern CcuResult CcuWhileBeginVar(CcuVariableHandle lhs, CcuVariableHandle rhs, CcuConditionType condType, const char *label);
-extern CcuResult CcuDoWhileEndVar(CcuVariableHandle lhs, CcuVariableHandle rhs, CcuConditionType condType, const char *label);
 
 /*========== 函数调用操作 ==========*/
 extern CcuResult CcuFuncBlockLookup(const void *funcPtr, uint64_t *outHandle);
@@ -143,14 +130,10 @@ extern CcuResult CcuLoopGroupCreate(CcuLoopGroup *group, uint32_t maxLoopNum,
     const CcuLoopGroupConfig *config);
 extern CcuResult CcuLoopGroupCreateFromVar(CcuLoopGroup *group, uint32_t maxLoopNum,
     CcuVariableHandle parallelVar, CcuVariableHandle offsetVar);
-extern CcuResult CcuLoopGroupCreateFromVarV2(CcuLoopGroup *group, uint32_t maxLoopNum,
-    CcuVariableHandle parallelVarV2, CcuVariableHandle offsetVarV2, CcuVariableHandle varOffsetVar);
 extern CcuResult CcuLoopGroupAddLoop(CcuLoopGroup group,
     CcuLoop loop, const CcuLoopConfig *config);
 extern CcuResult CcuLoopGroupAddLoopFromVar(CcuLoopGroup group,
     CcuLoop loop, CcuVariableHandle loopParamVar);
-extern CcuResult CcuLoopGroupAddLoopFromVarV2(CcuLoopGroup group,
-    CcuLoop loop, CcuVariableHandle iterNumVar, CcuVariableHandle addrOffsetVar, CcuVariableHandle ctxIdVar);
 
 #ifdef __cplusplus
 }

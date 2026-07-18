@@ -15,8 +15,6 @@
 #include "ccu_rep_base_v1.h"
 #include "ccu_rep_type_v1.h"
 #include "ccu_operator_v1.h"
-#include "ccu_ins_generater_v1.h"
-#include "ccu_ins_generater_v2.h"
 #include <gtest/gtest.h>
 #include <string>
 
@@ -29,7 +27,6 @@ protected:
     CcuInstr instr {};
     uint16_t instrId {0};
     TransDep dep {};
-    CcuInsGeneraterV1 insGen {};
 
     void SetUp() override
     {
@@ -47,7 +44,7 @@ TEST_F(CcuRepAddTest, Constructor_AddrPlusVarToAddr)
     addrC.Reset(1);
     addrA.Reset(2);
     varB.Reset(3);
-    CcuRepAdd rep(&insGen, addrC, addrA, varB);
+    CcuRepAdd rep(addrC, addrA, varB);
 
     EXPECT_EQ(rep.subType, AddSubType::ADDR_PLUS_VAR_TO_ADDR);
     EXPECT_EQ(rep.Type(), CcuRepType::ADD);
@@ -61,7 +58,7 @@ TEST_F(CcuRepAddTest, Constructor_AddrPlusAddrToAddr)
     addrC.Reset(1);
     addrA.Reset(2);
     addrB.Reset(3);
-    CcuRepAdd rep(&insGen, addrC, addrA, addrB);
+    CcuRepAdd rep(addrC, addrA, addrB);
 
     EXPECT_EQ(rep.subType, AddSubType::ADDR_PLUS_ADDR_TO_ADDR);
     EXPECT_EQ(rep.Type(), CcuRepType::ADD);
@@ -75,7 +72,7 @@ TEST_F(CcuRepAddTest, Constructor_VarPlusVarToVar)
     varC.Reset(1);
     varA.Reset(2);
     varB.Reset(3);
-    CcuRepAdd rep(&insGen, varC, varA, varB);
+    CcuRepAdd rep(varC, varA, varB);
 
     EXPECT_EQ(rep.subType, AddSubType::VAR_PLUS_VAR_TO_VAR);
     EXPECT_EQ(rep.Type(), CcuRepType::ADD);
@@ -87,7 +84,7 @@ TEST_F(CcuRepAddTest, Constructor_SelfAddAddress)
     Variable offset;
     addrA.Reset(1);
     offset.Reset(2);
-    CcuRepAdd rep(&insGen, addrA, offset);
+    CcuRepAdd rep(addrA, offset);
 
     EXPECT_EQ(rep.subType, AddSubType::SELF_ADD_ADDRESS);
     EXPECT_EQ(rep.Type(), CcuRepType::ADD);
@@ -99,7 +96,7 @@ TEST_F(CcuRepAddTest, Constructor_SelfAddVariable)
     Variable offset;
     varA.Reset(1);
     offset.Reset(2);
-    CcuRepAdd rep(&insGen, varA, offset);
+    CcuRepAdd rep(varA, offset);
 
     EXPECT_EQ(rep.subType, AddSubType::SELF_ADD_VARIABLE);
     EXPECT_EQ(rep.Type(), CcuRepType::ADD);
@@ -113,10 +110,10 @@ TEST_F(CcuRepAddTest, Translate_AddrPlusVarToAddr)
     addrC.Reset(5);
     addrA.Reset(3);
     varB.Reset(7);
-    CcuRepAdd rep(&insGen, addrC, addrA, varB);
+    CcuRepAdd rep(addrC, addrA, varB);
 
     CcuInstr* instrPtr = &instr;
-    bool result = rep.Translate(nullptr, instrPtr, instrId, dep);
+    bool result = rep.Translate(instrPtr, instrId, dep);
 
     EXPECT_TRUE(result);
     EXPECT_TRUE(rep.Translated());
@@ -135,10 +132,10 @@ TEST_F(CcuRepAddTest, Translate_AddrPlusAddrToAddr)
     addrC.Reset(5);
     addrA.Reset(3);
     addrB.Reset(7);
-    CcuRepAdd rep(&insGen, addrC, addrA, addrB);
+    CcuRepAdd rep(addrC, addrA, addrB);
 
     CcuInstr* instrPtr = &instr;
-    bool result = rep.Translate(nullptr, instrPtr, instrId, dep);
+    bool result = rep.Translate(instrPtr, instrId, dep);
 
     EXPECT_TRUE(result);
     EXPECT_EQ(instr.v1.loadGSAGSA.gsAdId, addrC.Id());
@@ -156,10 +153,10 @@ TEST_F(CcuRepAddTest, Translate_VarPlusVarToVar)
     varC.Reset(5);
     varA.Reset(3);
     varB.Reset(7);
-    CcuRepAdd rep(&insGen, varC, varA, varB);
+    CcuRepAdd rep(varC, varA, varB);
 
     CcuInstr* instrPtr = &instr;
-    bool result = rep.Translate(nullptr, instrPtr, instrId, dep);
+    bool result = rep.Translate(instrPtr, instrId, dep);
 
     EXPECT_TRUE(result);
     EXPECT_EQ(instr.v1.loadXX.xdId, varC.Id());
@@ -175,10 +172,10 @@ TEST_F(CcuRepAddTest, Translate_SelfAddAddress)
     Variable offset;
     addrA.Reset(5);
     offset.Reset(7);
-    CcuRepAdd rep(&insGen, addrA, offset);
+    CcuRepAdd rep(addrA, offset);
 
     CcuInstr* instrPtr = &instr;
-    bool result = rep.Translate(nullptr, instrPtr, instrId, dep);
+    bool result = rep.Translate(instrPtr, instrId, dep);
 
     EXPECT_TRUE(result);
     EXPECT_EQ(instr.v1.loadGSAXn.gsAdId, addrA.Id());
@@ -192,10 +189,10 @@ TEST_F(CcuRepAddTest, Translate_SelfAddVariable)
     Variable offset;
     varA.Reset(5);
     offset.Reset(7);
-    CcuRepAdd rep(&insGen, varA, offset);
+    CcuRepAdd rep(varA, offset);
 
     CcuInstr* instrPtr = &instr;
-    bool result = rep.Translate(nullptr, instrPtr, instrId, dep);
+    bool result = rep.Translate(instrPtr, instrId, dep);
 
     EXPECT_TRUE(result);
     EXPECT_EQ(instr.v1.loadXX.xdId, varA.Id());
@@ -211,7 +208,7 @@ TEST_F(CcuRepAddTest, Describe_AddrPlusVarToAddr)
     addrC.Reset(1);
     addrA.Reset(2);
     varB.Reset(3);
-    CcuRepAdd rep(&insGen, addrC, addrA, varB);
+    CcuRepAdd rep(addrC, addrA, varB);
 
     std::string desc = rep.Describe();
     EXPECT_NE(desc.find("Address[1]"), std::string::npos);
@@ -227,7 +224,7 @@ TEST_F(CcuRepAddTest, Describe_AddrPlusAddrToAddr)
     addrC.Reset(1);
     addrA.Reset(2);
     addrB.Reset(3);
-    CcuRepAdd rep(&insGen, addrC, addrA, addrB);
+    CcuRepAdd rep(addrC, addrA, addrB);
 
     std::string desc = rep.Describe();
     EXPECT_NE(desc.find("Address[1]"), std::string::npos);
@@ -243,7 +240,7 @@ TEST_F(CcuRepAddTest, Describe_VarPlusVarToVar)
     varC.Reset(1);
     varA.Reset(2);
     varB.Reset(3);
-    CcuRepAdd rep(&insGen, varC, varA, varB);
+    CcuRepAdd rep(varC, varA, varB);
 
     std::string desc = rep.Describe();
     EXPECT_NE(desc.find("Variable[1]"), std::string::npos);
@@ -257,7 +254,7 @@ TEST_F(CcuRepAddTest, Describe_SelfAddAddress)
     Variable offset;
     addrA.Reset(5);
     offset.Reset(7);
-    CcuRepAdd rep(&insGen, addrA, offset);
+    CcuRepAdd rep(addrA, offset);
 
     std::string desc = rep.Describe();
     EXPECT_NE(desc.find("Address[5]"), std::string::npos);
@@ -270,7 +267,7 @@ TEST_F(CcuRepAddTest, Describe_SelfAddVariable)
     Variable offset;
     varA.Reset(5);
     offset.Reset(7);
-    CcuRepAdd rep(&insGen, varA, offset);
+    CcuRepAdd rep(varA, offset);
 
     std::string desc = rep.Describe();
     EXPECT_NE(desc.find("Variable[5]"), std::string::npos);
@@ -282,7 +279,6 @@ protected:
     CcuInstr instr {};
     uint16_t instrId {0};
     TransDep dep {};
-    CcuInsGeneraterV1 insGen {};
 
     void SetUp() override
     {
@@ -297,7 +293,7 @@ TEST_F(CcuRepAssignTest, Constructor_ImdToVariable)
     Variable varA;
     varA.Reset(1);
     uint64_t immediate = 100;
-    CcuRepAssign rep(&insGen, varA, immediate);
+    CcuRepAssign rep(varA, immediate);
 
     EXPECT_EQ(rep.subType, AssignSubType::IMD_TO_VARIABLE);
     EXPECT_EQ(rep.Type(), CcuRepType::ASSIGN);
@@ -309,7 +305,7 @@ TEST_F(CcuRepAssignTest, Constructor_ImdToAddr)
     Address addrA;
     addrA.Reset(1);
     uint64_t immediate = 200;
-    CcuRepAssign rep(&insGen, addrA, immediate);
+    CcuRepAssign rep(addrA, immediate);
 
     EXPECT_EQ(rep.subType, AssignSubType::IMD_TO_ADDR);
     EXPECT_EQ(rep.Type(), CcuRepType::ASSIGN);
@@ -322,7 +318,7 @@ TEST_F(CcuRepAssignTest, Constructor_VarToAddr)
     Variable varA;
     addrA.Reset(1);
     varA.Reset(2);
-    CcuRepAssign rep(&insGen, addrA, varA);
+    CcuRepAssign rep(addrA, varA);
 
     EXPECT_EQ(rep.subType, AssignSubType::VAR_TO_ADDR);
     EXPECT_EQ(rep.Type(), CcuRepType::ASSIGN);
@@ -334,7 +330,7 @@ TEST_F(CcuRepAssignTest, Constructor_AddrToAddr)
     Address addrA;
     addrB.Reset(1);
     addrA.Reset(2);
-    CcuRepAssign rep(&insGen, addrB, addrA);
+    CcuRepAssign rep(addrB, addrA);
 
     EXPECT_EQ(rep.subType, AssignSubType::ADDR_TO_ADDR);
     EXPECT_EQ(rep.Type(), CcuRepType::ASSIGN);
@@ -346,7 +342,7 @@ TEST_F(CcuRepAssignTest, Constructor_VarToVar)
     Variable varA;
     varB.Reset(1);
     varA.Reset(2);
-    CcuRepAssign rep(&insGen, varB, varA);
+    CcuRepAssign rep(varB, varA);
 
     EXPECT_EQ(rep.subType, AssignSubType::VAR_TO_VAR);
     EXPECT_EQ(rep.Type(), CcuRepType::ASSIGN);
@@ -357,10 +353,10 @@ TEST_F(CcuRepAssignTest, Translate_ImdToVariable)
     Variable varA;
     varA.Reset(5);
     uint64_t immediate = 0x12345678ABCD;
-    CcuRepAssign rep(&insGen, varA, immediate);
+    CcuRepAssign rep(varA, immediate);
 
     CcuInstr* instrPtr = &instr;
-    bool result = rep.Translate(nullptr, instrPtr, instrId, dep);
+    bool result = rep.Translate(instrPtr, instrId, dep);
 
     EXPECT_TRUE(result);
     EXPECT_TRUE(rep.Translated());
@@ -375,10 +371,10 @@ TEST_F(CcuRepAssignTest, Translate_ImdToAddr)
     Address addrA;
     addrA.Reset(5);
     uint64_t immediate = 0xDEADBEEF;
-    CcuRepAssign rep(&insGen, addrA, immediate);
+    CcuRepAssign rep(addrA, immediate);
 
     CcuInstr* instrPtr = &instr;
-    bool result = rep.Translate(nullptr, instrPtr, instrId, dep);
+    bool result = rep.Translate(instrPtr, instrId, dep);
 
     EXPECT_TRUE(result);
     EXPECT_EQ(instr.v1.loadImdToGSA.gsaId, addrA.Id());
@@ -393,10 +389,10 @@ TEST_F(CcuRepAssignTest, Translate_VarToAddr)
     Variable varA;
     addrA.Reset(5);
     varA.Reset(7);
-    CcuRepAssign rep(&insGen, addrA, varA);
+    CcuRepAssign rep(addrA, varA);
 
     CcuInstr* instrPtr = &instr;
-    bool result = rep.Translate(nullptr, instrPtr, instrId, dep);
+    bool result = rep.Translate(instrPtr, instrId, dep);
 
     EXPECT_TRUE(result);
     EXPECT_EQ(instr.v1.loadGSAXn.gsAdId, addrA.Id());
@@ -410,10 +406,10 @@ TEST_F(CcuRepAssignTest, Translate_AddrToAddr)
     Address addrA;
     addrB.Reset(5);
     addrA.Reset(7);
-    CcuRepAssign rep(&insGen, addrB, addrA);
+    CcuRepAssign rep(addrB, addrA);
 
     CcuInstr* instrPtr = &instr;
-    bool result = rep.Translate(nullptr, instrPtr, instrId, dep);
+    bool result = rep.Translate(instrPtr, instrId, dep);
 
     EXPECT_TRUE(result);
     EXPECT_EQ(instr.v1.loadGSAGSA.gsAdId, addrB.Id());
@@ -427,10 +423,10 @@ TEST_F(CcuRepAssignTest, Translate_VarToVar)
     Variable varA;
     varB.Reset(5);
     varA.Reset(7);
-    CcuRepAssign rep(&insGen, varB, varA);
+    CcuRepAssign rep(varB, varA);
 
     CcuInstr* instrPtr = &instr;
-    bool result = rep.Translate(nullptr, instrPtr, instrId, dep);
+    bool result = rep.Translate(instrPtr, instrId, dep);
 
     EXPECT_TRUE(result);
     EXPECT_EQ(instr.v1.loadXX.xdId, varB.Id());
@@ -442,7 +438,7 @@ TEST_F(CcuRepAssignTest, Describe_ImdToVariable)
 {
     Variable varA;
     varA.Reset(1);
-    CcuRepAssign rep(&insGen, varA, 100);
+    CcuRepAssign rep(varA, 100);
 
     std::string desc = rep.Describe();
     EXPECT_NE(desc.find("Variable[1]"), std::string::npos);
@@ -453,7 +449,7 @@ TEST_F(CcuRepAssignTest, Describe_ImdToAddr)
 {
     Address addrA;
     addrA.Reset(1);
-    CcuRepAssign rep(&insGen, addrA, 200);
+    CcuRepAssign rep(addrA, 200);
 
     std::string desc = rep.Describe();
     EXPECT_NE(desc.find("Address[1]"), std::string::npos);
@@ -466,7 +462,7 @@ TEST_F(CcuRepAssignTest, Describe_VarToAddr)
     Variable varA;
     addrA.Reset(1);
     varA.Reset(2);
-    CcuRepAssign rep(&insGen, addrA, varA);
+    CcuRepAssign rep(addrA, varA);
 
     std::string desc = rep.Describe();
     EXPECT_NE(desc.find("Address[1]"), std::string::npos);
@@ -479,7 +475,7 @@ TEST_F(CcuRepAssignTest, Describe_AddrToAddr)
     Address addrA;
     addrB.Reset(1);
     addrA.Reset(2);
-    CcuRepAssign rep(&insGen, addrB, addrA);
+    CcuRepAssign rep(addrB, addrA);
 
     std::string desc = rep.Describe();
     EXPECT_NE(desc.find("Address[1]"), std::string::npos);
@@ -492,7 +488,7 @@ TEST_F(CcuRepAssignTest, Describe_VarToVar)
     Variable varA;
     varB.Reset(1);
     varA.Reset(2);
-    CcuRepAssign rep(&insGen, varB, varA);
+    CcuRepAssign rep(varB, varA);
 
     std::string desc = rep.Describe();
     EXPECT_NE(desc.find("Var[1]"), std::string::npos);
@@ -574,108 +570,6 @@ TEST_F(CcuOperatorTest, VariableEqualImmediate)
     EXPECT_EQ(op.type, CcuRelationalOperatorType::EQUAL);
     EXPECT_EQ(op.lhs.Id(), varA.Id());
     EXPECT_EQ(op.rhs, 200);
-}
-
-class CcuRepAddV2Test : public ::testing::Test {
-protected:
-    CcuInstr instr {};
-    uint16_t instrId {0};
-    TransDep dep {};
-    CcuInsGeneraterV2 insGen {};
-
-    void SetUp() override
-    {
-        memset(&instr, 0, sizeof(instr));
-    }
-};
-
-TEST_F(CcuRepAddV2Test, Translate_AddrPlusImmToAddr)
-{
-    Address addrC, addrA;
-    addrC.Reset(5);
-    addrA.Reset(3);
-    uint16_t imm = 0x40;
-    CcuRepAdd rep(&insGen, addrC, addrA, imm);
-    EXPECT_EQ(rep.GetSubType(), AddSubType::ADDR_PLUS_IMMED_TO_ADDR);
-
-    CcuInstr* instrPtr = &instr;
-    EXPECT_TRUE(rep.Translate(nullptr, instrPtr, instrId, dep));
-    EXPECT_EQ(instr.v2.operate.parMode, 0);
-    EXPECT_EQ(instr.v2.operate.xdId, addrC.Id());
-    EXPECT_EQ(instr.v2.operate.xnId, addrA.Id());
-    EXPECT_EQ(instr.v2.operate.xmId, imm);
-}
-
-TEST_F(CcuRepAddV2Test, Translate_VarPlusVarToAddr)
-{
-    Address addrC;
-    Variable varA, varB;
-    addrC.Reset(5);
-    varA.Reset(3);
-    varB.Reset(7);
-    CcuRepAdd rep(&insGen, addrC, varA, varB);
-    EXPECT_EQ(rep.GetSubType(), AddSubType::VAR_PLUS_VAR_TO_ADDR);
-
-    CcuInstr* instrPtr = &instr;
-    EXPECT_TRUE(rep.Translate(nullptr, instrPtr, instrId, dep));
-    EXPECT_EQ(instr.v2.operate.parMode, 1);
-    EXPECT_EQ(instr.v2.operate.xdId, addrC.Id());
-    EXPECT_EQ(instr.v2.operate.xnId, varA.Id());
-    EXPECT_EQ(instr.v2.operate.xmId, varB.Id());
-}
-
-TEST_F(CcuRepAddV2Test, Translate_VarPlusImmToAddr)
-{
-    Address addrC;
-    Variable varA;
-    addrC.Reset(5);
-    varA.Reset(3);
-    uint16_t imm = 0x40;
-    CcuRepAdd rep(&insGen, addrC, varA, imm);
-    EXPECT_EQ(rep.GetSubType(), AddSubType::VAR_PLUS_IMMED_TO_ADDR);
-
-    CcuInstr* instrPtr = &instr;
-    EXPECT_TRUE(rep.Translate(nullptr, instrPtr, instrId, dep));
-    EXPECT_EQ(instr.v2.operate.parMode, 0);
-    EXPECT_EQ(instr.v2.operate.xdId, addrC.Id());
-    EXPECT_EQ(instr.v2.operate.xnId, varA.Id());
-    EXPECT_EQ(instr.v2.operate.xmId, imm);
-}
-
-TEST_F(CcuRepAddV2Test, Translate_AddrPlusImmToVar)
-{
-    Variable varC;
-    Address addrA;
-    varC.Reset(5);
-    addrA.Reset(3);
-    uint16_t imm = 0x40;
-    CcuRepAdd rep(&insGen, varC, addrA, imm);
-    EXPECT_EQ(rep.GetSubType(), AddSubType::ADDR_PLUS_IMMED_TO_VAR);
-
-    CcuInstr* instrPtr = &instr;
-    EXPECT_TRUE(rep.Translate(nullptr, instrPtr, instrId, dep));
-    EXPECT_EQ(instr.v2.operate.parMode, 0);
-    EXPECT_EQ(instr.v2.operate.xdId, varC.Id());
-    EXPECT_EQ(instr.v2.operate.xnId, addrA.Id());
-    EXPECT_EQ(instr.v2.operate.xmId, imm);
-}
-
-TEST_F(CcuRepAddV2Test, Translate_AddrPlusAddrToVar)
-{
-    Variable varC;
-    Address addrA, addrB;
-    varC.Reset(5);
-    addrA.Reset(3);
-    addrB.Reset(7);
-    CcuRepAdd rep(&insGen, varC, addrA, addrB);
-    EXPECT_EQ(rep.GetSubType(), AddSubType::ADDR_PLUS_ADDR_TO_VAR);
-
-    CcuInstr* instrPtr = &instr;
-    EXPECT_TRUE(rep.Translate(nullptr, instrPtr, instrId, dep));
-    EXPECT_EQ(instr.v2.operate.parMode, 1);
-    EXPECT_EQ(instr.v2.operate.xdId, varC.Id());
-    EXPECT_EQ(instr.v2.operate.xnId, addrA.Id());
-    EXPECT_EQ(instr.v2.operate.xmId, addrB.Id());
 }
 
 }

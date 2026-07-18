@@ -46,7 +46,6 @@ private:
     CcuInstr *instr{nullptr};
 
     bool supportCcuV1{false};
-    bool supportCcuV2{false};
 };
 
 }; // namespace CcuRep

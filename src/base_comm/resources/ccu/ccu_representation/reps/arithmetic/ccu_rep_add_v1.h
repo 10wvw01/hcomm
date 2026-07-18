@@ -61,7 +61,6 @@ private:
     uint16_t immedB{0};
 
     bool supportCcuV1{false};
-    bool supportCcuV2{false};
 };
 
 }; // namespace CcuRep

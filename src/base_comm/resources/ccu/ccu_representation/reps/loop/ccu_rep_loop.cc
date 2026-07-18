@@ -12,7 +12,6 @@
 #include "ccu_api_exception.h"
 #include "ccu_ins_generater_base.h"
 #include "ccu_ins_generater_v1.h"
-#include "ccu_ins_generater_v2.h"
 
 namespace hcomm {
 namespace CcuRep {
@@ -25,7 +24,6 @@ CcuRepLoop::CcuRepLoop(CcuInsGeneraterBase* insGeneratorPtr, const std::string &
     type       = CcuRepType::LOOP;
     instrCount = insGeneratorPtr_->GetInstrCount(type);
     supportCcuV1 = true;
-    supportCcuV2 = false;  // 缺少A6格式下必需的loop参数
 }
 
 CcuRepLoop::CcuRepLoop(CcuInsGeneraterBase* insGeneratorPtr, const std::string &label,
@@ -35,20 +33,14 @@ CcuRepLoop::CcuRepLoop(CcuInsGeneraterBase* insGeneratorPtr, const std::string &
     type       = CcuRepType::LOOP;
     instrCount = insGeneratorPtr_->GetInstrCount(type);
     supportCcuV1 = false;  // loopParam按照A6格式填写，不适用A5
-    supportCcuV2 = true;
 }
 
 void CcuRepLoop::ValidateInsGeneratorForLoop()
 {
     CcuInsGeneraterV1* tmpPtrV1 = dynamic_cast<CcuInsGeneraterV1*>(insGeneratorPtr_);
-    CcuInsGeneraterV2* tmpPtrV2 = dynamic_cast<CcuInsGeneraterV2*>(insGeneratorPtr_);
     if (tmpPtrV1 && !supportCcuV1) {
         // 在A5场景下没有使用A5的loop调用方式
         Hccl::THROW<Hccl::CcuApiException>("Cannot translate CcuRepLoop for A5 when supportCcuV1 is false!");
-    }
-    if (tmpPtrV2 && !supportCcuV2) {
-        // 在A6场景下没有使用A6的loop调用方式
-        Hccl::THROW<Hccl::CcuApiException>("Cannot translate CcuRepLoop for A6 when supportCcuV2 is false!");
     }
 }
 
