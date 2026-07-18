@@ -429,11 +429,16 @@ HcclResult ThreadMgr::ThreadExportToCommEngineCpu(uint32_t threadNum, const Thre
 {
     std::lock_guard<std::mutex> lock(threadMapMutex_);
     for (u32 i = 0; i < threadNum; i++) {
-        if (threadHandleOthersToCpu_.find(threads[i]) == threadHandleOthersToCpu_.end()) {
-            HCCL_ERROR("[CommEngineResMgr]%s Unknown ThreadHandle[%lu]", __func__, threads[i]);
-            return HCCL_E_PARA;
+        if (threadHandleOthersToCpu_.find(threads[i]) != threadHandleOthersToCpu_.end()) {
+            exportedThreads[i] = threadHandleOthersToCpu_[threads[i]];
+            continue;
         }
-        exportedThreads[i] = threadHandleOthersToCpu_[threads[i]];
+        if (orderLaunchThreads_.find(threads[i]) != orderLaunchThreads_.end()) {
+            exportedThreads[i] = threads[i];
+            continue;
+        }
+        HCCL_ERROR("[CommEngineResMgr]%s Unknown ThreadHandle[%lu]", __func__, threads[i]);
+        return HCCL_E_PARA;
     }
     return HCCL_SUCCESS;
 }
@@ -457,8 +462,24 @@ HcclResult ThreadMgr::GetExportedThread(const ThreadHandle threadHandle, CommEng
         }
     }
 
+        if (orderLaunchThreads_.find(threadHandle) != orderLaunchThreads_.end()) {
+            exportedThread = threadPtr->FindThreadByCommEngine(commEngine);
+            threadOut = std::shared_ptr<Thread>(threadPtr, [](Thread *) {});
+            HCCL_INFO("[ThreadMgr][%s] found order launch thread[0x%llx] in comm[%s]",
+                __func__, threadHandle, commId_.c_str());
+            return HCCL_SUCCESS;
+        }
+
     HCCL_ERROR("[ThreadMgr][%s]Unknown ThreadHandle[%lu]", __func__, threadHandle);
     return HCCL_E_PARA;
+}
+
+HcclResult ThreadMgr::RegisterOrderLaunchThread(ThreadHandle thread)
+{
+    orderLaunchThreads_.insert(thread);
+    HCCL_INFO("[ThreadMgr][%s] register order launch thread[0x%llx], comm[%s], total[%zu]",
+        __func__, thread, commId_.c_str(), orderLaunchThreads_.size());
+    return HCCL_SUCCESS;
 }
 
 HcclResult ThreadMgr::ThreadExportToCommEngineAicpu(uint32_t threadNum, const ThreadHandle *threads, CommEngine dstCommEngine, ThreadHandle *exportedThreads)
