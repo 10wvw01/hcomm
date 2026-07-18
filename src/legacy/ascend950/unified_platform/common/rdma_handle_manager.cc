@@ -223,10 +223,10 @@ JfcHandle  RdmaHandleManager::GetJfcHandleAndCqInfo(RdmaHandle rdmaHandle, CqCre
             "please check input.", jfcMode.Describe().c_str());
     }
 
-    JfcHandle cachedHandle{};
-    if (FindCachedJfcHandle(rdmaHandle, jfcMode, cachedHandle, cqInfo)) {
-        return cachedHandle;
-    }
+    // JfcHandle cachedHandle{};
+    // if (FindCachedJfcHandle(rdmaHandle, jfcMode, cachedHandle, cqInfo)) {
+    //     return cachedHandle;
+    // }
     JfcHandle newHandle = HrtRaUbCreateJfcUserCtl(rdmaHandle, cqInfo);
     JfcHandle &ref = jfcHandleMap[rdmaHandle][jfcMode]; // 引用缓存
     ref = newHandle;
