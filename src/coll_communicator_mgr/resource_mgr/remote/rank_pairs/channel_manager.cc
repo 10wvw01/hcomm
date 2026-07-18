@@ -598,20 +598,40 @@ HcclResult ChannelManager::AicpuChannelInit(const std::string &commId, const std
         ReleaseChannelParam(channelParam);
         return ret;
     }
+    auto releaseChannelParamOnError = [this, &channelParam](HcclResult error) {
+        HcclResult releaseRet = ReleaseChannelParam(channelParam);
+        if (releaseRet != HCCL_SUCCESS) {
+            HCCL_ERROR("[AicpuChannelInit] ReleaseChannelParam failed while handling error[%d], release ret[%d].",
+                error, releaseRet);
+        }
+        return error;
+    };
 
     // 创建局部流
     Stream localStream(StreamType::STREAM_TYPE_ONLINE);
     constexpr u32 aicpuStreamMode = 1;
-    CHK_RET(hrtStreamSetMode(localStream.ptr(), aicpuStreamMode));
+    ret = hrtStreamSetMode(localStream.ptr(), aicpuStreamMode);
+    if (ret != HCCL_SUCCESS) {
+        return releaseChannelParamOnError(ret);
+    }
 
     // 将channelParam内部的host内存拷贝成device内存
     HcclIndOpChannelRemoteResV3 deviceChannelParam = channelParam;
-    CHK_RET(DeepCopyH2DchannelParam(channelParam, deviceChannelParam));
+    ret = DeepCopyH2DchannelParam(channelParam, deviceChannelParam);
+    if (ret != HCCL_SUCCESS) {
+        return releaseChannelParamOnError(ret);
+    }
 
     DeviceMem addr = DeviceMem::alloc(sizeof(deviceChannelParam));
-    CHK_PTR_NULL(addr.ptr());
-    CHK_RET(hrtMemSyncCopy(addr.ptr(), sizeof(deviceChannelParam), &deviceChannelParam, sizeof(deviceChannelParam),
-        HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE));
+    if (addr.ptr() == nullptr) {
+        HCCL_ERROR("[%s]Failed to allocate device channel parameter memory.", __func__);
+        return releaseChannelParamOnError(HCCL_E_PTR);
+    }
+    ret = hrtMemSyncCopy(addr.ptr(), sizeof(deviceChannelParam), &deviceChannelParam, sizeof(deviceChannelParam),
+        HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE);
+    if (ret != HCCL_SUCCESS) {
+        return releaseChannelParamOnError(ret);
+    }
 
     // 下kernel
     std::string kernelName = "RunAicpuIndOpChannelInit";
@@ -625,14 +645,23 @@ HcclResult ChannelManager::AicpuChannelInit(const std::string &commId, const std
 
     u16 timeOut = NOTIFY_DEFAULT_WAIT_TIME > std::numeric_limits<uint16_t>::max() ? 
                     std::numeric_limits<uint16_t>::max() : NOTIFY_DEFAULT_WAIT_TIME;
-    CHK_RET(AicpuAclKernelLaunch(localStream.ptr(), reinterpret_cast<void *>(&customInitTask),
-        sizeof(customInitTask), binHandle_, kernelName, true, timeOut));
-    CHK_RET(hcclStreamSynchronize(localStream.ptr(), CommConfiger::GetInstance().GetCommConfigExecTimeOut(tag)));
+    ret = AicpuAclKernelLaunch(localStream.ptr(), reinterpret_cast<void *>(&customInitTask),
+        sizeof(customInitTask), binHandle_, kernelName, true, timeOut);
+    if (ret != HCCL_SUCCESS) {
+        return releaseChannelParamOnError(ret);
+    }
+    ret = hcclStreamSynchronize(localStream.ptr(), CommConfiger::GetInstance().GetCommConfigExecTimeOut(tag));
+    if (ret != HCCL_SUCCESS) {
+        return releaseChannelParamOnError(ret);
+    }
 
     // 将device侧的channelList拷贝回host侧的channelList
-    CHK_RET(hrtMemSyncCopy(channelList, listNum * sizeof(ChannelHandle),
-                    deviceChannelList.ptr(), listNum * sizeof(ChannelHandle),
-                    HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_DEVICE_TO_HOST));
+    ret = hrtMemSyncCopy(channelList, listNum * sizeof(ChannelHandle),
+        deviceChannelList.ptr(), listNum * sizeof(ChannelHandle),
+        HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_DEVICE_TO_HOST);
+    if (ret != HCCL_SUCCESS) {
+        return releaseChannelParamOnError(ret);
+    }
 
     // 手动释放channelParam中申请的内存
     CHK_RET(ReleaseChannelParam(channelParam));
