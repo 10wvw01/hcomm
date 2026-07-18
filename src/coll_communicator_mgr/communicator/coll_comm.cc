@@ -53,6 +53,8 @@ CollComm::~CollComm()
         (void)handler->UnRegister(reinterpret_cast<u64>(this));
     }
 
+    (void)CollCommMgr::GetInstance()->GetOrderLaunchThreadMgr(deviceLogicId_).UnRegisterOrderLaunch(commId_);
+
     CHK_PRT(HcclBinaryUnLoad());
     
     // fullMode collComm正常析构，rankgraph_在fullMode下是自己new的，需要释放
@@ -366,7 +368,8 @@ HcclResult CollComm::UpdateSymmetricRemoteMem(uint32_t remoteRank, const CommMem
 HcclResult CollComm::InitKfcAndRegisterCollComm()
 {
     myRank_->SetKfcControlTransfer(kfcControlTransferH2D_, kfcStatusTransferD2H_);
-    CollCommMgr::GetInstance()->RegisteCollComm(this); 
+    CollCommMgr::GetInstance()->RegisteCollComm(this);
+    CHK_RET(CollCommMgr::GetInstance()->GetOrderLaunchThreadMgr(deviceLogicId_).RegisterOrderLaunch(commId_));
     commStatus_ = HcclCommStatus::HCCL_COMM_STATUS_READY;
     return HCCL_SUCCESS;
 }

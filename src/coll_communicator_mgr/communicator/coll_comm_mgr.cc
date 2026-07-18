@@ -34,6 +34,16 @@ hcomm::ClusterMonitor &CollCommMgr::GetClusterMonitor(s32 deviceLogicId)
 	return clusterMonitor_[deviceLogicId];
 }
 
+Hccl::OrderLaunchThreadMgr &CollCommMgr::GetOrderLaunchThreadMgr(s32 deviceLogicId)
+{
+    if (static_cast<u32>(deviceLogicId) >= MAX_MODULE_DEVICE_NUM) {
+        HCCL_WARNING("[CollCommMgr][%s]deviceLogicId[%d] >= %u, invalid",
+            __func__, deviceLogicId, MAX_MODULE_DEVICE_NUM);
+        return orderLaunchThreadMgrs_[0];
+    }
+    return orderLaunchThreadMgrs_[deviceLogicId];
+}
+
 void CollCommMgr::RegisteCollComm(CollComm* collComm)
 {
     std::lock_guard<std::mutex> lock(mutex_);
