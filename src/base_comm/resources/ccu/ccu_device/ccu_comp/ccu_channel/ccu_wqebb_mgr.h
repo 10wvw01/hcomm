@@ -32,7 +32,7 @@ public:
     virtual HcclResult Release(const ResInfo &wqeBBInfo) = 0;
 
 protected:
-    int32_t devLogicId_{0};
+    int32_t devLogicId_{0};  // 实际承载 userDevId（源自 aclrtGetDevice/HcclGetThreadDeviceId）
     uint8_t dieId_{0};
 };
 

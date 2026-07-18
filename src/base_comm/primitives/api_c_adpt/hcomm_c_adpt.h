@@ -69,6 +69,8 @@ typedef struct {
 } HcommEndpointListenConfig;
 #endif
 
+/* devPhyId 为物理设备号；外部调用务必传 UINT32_MAX 走自动解析，
+   不要直接传 devId（op_base.cc 曾误传 userDevId 当 phyDevId，导致 key 错配） */
 HcommResult HcommResMgrInit(uint32_t devPhyId = UINT32_MAX);
 
 HcommResult HcommEndpointGet(EndpointHandle endpointHandle, void **endpoint);

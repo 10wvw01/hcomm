@@ -26,7 +26,7 @@ private:
     CcuResult Deinit();
 
 private:
-    int32_t devLogicId_{0};
+    int32_t devLogicId_{0};  // 实际承载 userDevId（源自 aclrtGetDevice/HcclGetThreadDeviceId）
     uint32_t devPhyId_{0};
     void *tlvHandle_{nullptr};
 };

@@ -67,7 +67,7 @@ private:
 
 private:
     bool initializedFlag_{false};
-    int32_t devLogicId_{-1};
+    int32_t devLogicId_{-1};  // 实际承载 userDevId（源自 aclrtGetDevice/HcclGetThreadDeviceId）
     std::mutex kernelMapMutex_{};
     std::mutex translateMutex_{};
     CcuKernelHandle kernelId_ = 0;

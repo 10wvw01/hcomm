@@ -185,7 +185,7 @@ private:
     };
     
     uint32_t                                 dieId_{0};
-    int32_t                                  devLogicId_{0};
+    int32_t                                  devLogicId_{0};  // 实际承载 userDevId（源自 aclrtGetDevice/HcclGetThreadDeviceId）
     Attribution                              attr_{};
     std::vector<char>                        rmtHandshakeMsg_{0}; // 远端握手消息
     Hccl::Socket                             *socket_{nullptr};

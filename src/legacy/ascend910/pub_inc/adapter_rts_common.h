@@ -33,8 +33,8 @@ HcclResult hrtGetNotifyID(HcclRtNotify signal, u32 *notifyID);
 HcclResult hrtNotifyReset(aclrtNotify notify);
 
 #if T_DESC("Device管理", true)
-HcclResult hrtResetDevice(s32 deviceLogicId);
-HcclResult hrtSetDevice(s32 deviceLogicId);
+HcclResult hrtResetDevice(s32 userDevId);
+HcclResult hrtSetDevice(s32 userDevId);
 HcclResult hrtGetPairDeviceLinkType(u32 phyDevId, u32 otherPhyDevId, LinkTypeInServer &linkType);
 
 enum class HcclReduceType {
@@ -76,8 +76,8 @@ enum class HcclRtStreamClearStep {
 #ifdef __cplusplus
 extern "C" {
 #endif
-HcclResult hrtGetDevice(s32 *deviceLogicId);
-HcclResult hrtGetDeviceRefresh(s32 *deviceLogicId);
+HcclResult hrtGetDevice(s32 *userDevId);
+HcclResult hrtGetDeviceRefresh(s32 *userDevId);
 HcclResult hrtGetDeviceCount(u32 *count);
 HcclResult hrtGetDeviceInfo(u32 deviceId, HcclRtDeviceModuleType hcclModuleType,
     HcclRtDeviceInfoType hcclInfoType, s64 &val);
@@ -87,7 +87,8 @@ HcclResult hrtSetlocalDevice(s32 deviceLogicId);
 HcclResult hrtSetLocalDeviceSatMode(aclrtFloatOverflowMode floatOverflowMode);
 HcclResult hrtSetWorkModeAicpu(bool workModeAicpu);
 HcclResult hrtGetDeviceSatMode(aclrtFloatOverflowMode *floatOverflowMode);
-HcclResult hrtGetDevicePhyIdByIndex(u32 deviceLogicId, u32 &devicePhyId, bool isRefresh = false);
+HcclResult hrtGetDevicePhyIdByIndex(u32 userDevId, u32 &devicePhyId, bool isRefresh = false);
+/* P->L 转换：返回真 logicDevId，是 L->P 反向转换唯一合法的输入来源（需求3约束） */
 HcclResult hrtGetDeviceIndexByPhyId(u32 devicePhyId, u32 &deviceLogicId);
 HcclResult hrtGetPairDevicePhyId(u32 localDevPhyId, u32 &pairDevPhyId);
 HcclResult PrintMemoryAttr(const void *memAddr);

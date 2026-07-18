@@ -6,20 +6,20 @@
 
 using namespace checker;
 
-HcclResult hrtSetDevice(s32 deviceLogicId)
+HcclResult hrtSetDevice(s32 userDevId)
 {
     return HCCL_SUCCESS;
 }
 
-HcclResult hrtResetDevice(s32 deviceLogicId)
+HcclResult hrtResetDevice(s32 userDevId)
 {
     return HCCL_SUCCESS;
 }
 
-HcclResult hrtGetDevice(s32 *deviceLogicId)
+HcclResult hrtGetDevice(s32 *userDevId)
 {
     u32 rankid = RankInfoRecorder::Global()->GetRankId();
-    *deviceLogicId = RankInfoRecorder::Global()->rankId2phyId[rankid];
+    *userDevId = RankInfoRecorder::Global()->rankId2phyId[rankid];
     return HCCL_SUCCESS;
 }
 
@@ -155,7 +155,7 @@ thread_local u32 g_devicePhyId = INVALID_UINT;
 #ifdef __cplusplus
 extern "C" {
 #endif
-HcclResult hrtGetDevicePhyIdByIndex(u32 deviceLogicId, u32 &devicePhyId, bool isRefresh)
+HcclResult hrtGetDevicePhyIdByIndex(u32 userDevId, u32 &devicePhyId, bool isRefresh)
 {
     return HCCL_SUCCESS;
 }

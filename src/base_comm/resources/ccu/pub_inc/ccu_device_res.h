@@ -36,7 +36,7 @@ struct CcuResDesc {
 /**
  * @brief 启用CCU特性，初始化CCU平台层
  *
- * @param deviceLogicId 设备逻辑ID
+ * @param deviceLogicId 设备逻辑ID（实际应传入 userDevId：按 aclrt 约定，未标注 deviceId 即 userDevId）
  * @param ccuDrvHandle CCU驱动句柄
  * @return HcclResult 返回HcclResult类型的结果
  * @note 资源不足时返回HCCL_E_UNAVIL，其余非HCCL_SUCCESS结果属于错误
@@ -46,7 +46,7 @@ extern CcuResult HcommCcuInsCreate(const void *resDesc, uint32_t descNum, CcuIns
 /**
  * @brief 关闭CCU特性，解初始化CCU平台层
  *
- * @param deviceLogicId 设备逻辑ID
+ * @param deviceLogicId 设备逻辑ID（实际应传入 userDevId：按 aclrt 约定，未标注 deviceId 即 userDevId）
  * @return HcclResult 返回HcclResult类型的结果
  * @note 资源不足时返回HCCL_E_UNAVIL，其余非HCCL_SUCCESS结果属于错误
  */

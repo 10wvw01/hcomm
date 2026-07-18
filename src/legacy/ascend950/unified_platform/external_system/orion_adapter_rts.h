@@ -215,14 +215,14 @@ enum class HcclRtMemcpyKind {
     HCCL_RT_MEMCPY_ADDR_DEVICE_TO_DEVICE, /**< Level-2 address copy, device to device */
     HCCL_RT_MEMCPY_KIND_RESERVED,
 };
-DevId     HrtGetDevicePhyIdByIndex(s32 deviceLogicId);
+DevId     HrtGetDevicePhyIdByIndex(s32 userDevId);
 DevType HrtGetDeviceType();
 s32     HrtDeviceGetBareTgid();
 void    HrtGetSocVer(std::string &socName);
 s32     HrtGetDevice();
 // 非主线程使用rts添加task情况下，需要先使用该函数通知RTS，将线程和 device logic id绑定
-void                  HrtSetDevice(s32 deviceLogicId);
-void                  HrtResetDevice(s32 deviceLogicId);
+void                  HrtSetDevice(s32 userDevId);
+void                  HrtResetDevice(s32 userDevId);
 u32                   HrtGetDeviceCount();
 HcclResult HrtGetDeviceInfo(uint32_t deviceLogicId, int32_t moduleType, aclrtDevAttr infoType, int64_t &val);
 HcclResult HrtGetMainboardId(uint32_t deviceLogicId, HcclMainboardId &hcclMainboardId);

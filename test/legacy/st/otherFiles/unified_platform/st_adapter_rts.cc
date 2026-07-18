@@ -75,8 +75,8 @@ TEST_F(AdapterRtsTest, HrtGetDevicePhyIdByIndex_return_zero)
 
     // when
     u32 devicePhyId   = 1;
-    u32 deviceLogicId = 1;
-    devicePhyId       = HrtGetDevicePhyIdByIndex(deviceLogicId);
+    u32 userDevId = 1;
+    devicePhyId       = HrtGetDevicePhyIdByIndex(userDevId);
 
     u32 result = 0;
     // then
@@ -90,13 +90,13 @@ TEST_F(AdapterRtsTest, HrtGetDevicePhyIdByIndex_return_ok)
     MOCKER(HrtGetDeviceType).stubs().with(mockcpp::any()).will(returnValue(fakeDeviceType));
 
     u32 fakeDevicePhyId = 0;
-    MOCKER(aclrtGetPhyDevIdByLogicDevId)
+    MOCKER(aclrtGetPhyDevIdByUserDevId)
         .stubs()
         .with(mockcpp::any(), outBoundP(&fakeDevicePhyId, sizeof(fakeDevicePhyId)))
         .will(returnValue(RT_ERROR_NONE));
     // when
-    u32 deviceLogicId = 1;
-    u32 devicePhyId   = HrtGetDevicePhyIdByIndex(deviceLogicId);
+    u32 userDevId = 1;
+    u32 devicePhyId   = HrtGetDevicePhyIdByIndex(userDevId);
 
     // then
     EXPECT_EQ(fakeDevicePhyId, devicePhyId);
@@ -105,7 +105,7 @@ TEST_F(AdapterRtsTest, HrtGetDevicePhyIdByIndex_return_ok)
 TEST_F(AdapterRtsTest, HrtGetDevicePhyIdByIndex_return_nok)
 {
     // Given
-    MOCKER(aclrtGetPhyDevIdByLogicDevId).stubs().will(returnValue(1));
+    MOCKER(aclrtGetPhyDevIdByUserDevId).stubs().will(returnValue(1));
 
     // when
 
@@ -156,10 +156,10 @@ TEST_F(AdapterRtsTest, HrtGetDevice_return_ok)
         .will(returnValue(ACL_SUCCESS));
 
     // when
-    s32 deviceLogicId = HrtGetDevice();
+    s32 userDevId = HrtGetDevice();
 
     // then
-    EXPECT_EQ(fakeDeviceLogicId, deviceLogicId);
+    EXPECT_EQ(fakeDeviceLogicId, userDevId);
 }
 
 TEST_F(AdapterRtsTest, HrtGetDevice_return_nok)
@@ -225,9 +225,9 @@ TEST_F(AdapterRtsTest, HrtGetDeviceIndexByPhyId_return_ok)
 
     // when
     u32 devicePhyId   = 1;
-    s32 deviceLogicId = Hccl::HrtGetDeviceIndexByPhyId(devicePhyId);
+    s32 userDevId = Hccl::HrtGetDeviceIndexByPhyId(devicePhyId);
     // then
-    EXPECT_EQ(fakeDeviceLogicId, deviceLogicId);
+    EXPECT_EQ(fakeDeviceLogicId, userDevId);
 }
 
 TEST_F(AdapterRtsTest, HrtGetDeviceIndexByPhyId_return_nok)
