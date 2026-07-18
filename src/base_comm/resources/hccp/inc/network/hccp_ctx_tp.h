@@ -8,8 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef HCCP_TP_H
-#define HCCP_TP_H
+#ifndef HCCP_CTX_TP_H
+#define HCCP_CTX_TP_H
 
 #include "hccp_common.h"
 
@@ -82,4 +82,4 @@ struct TpAttr {
 }
 #endif
 
-#endif // HCCP_TP_H
+#endif // HCCP_CTX_TP_H

@@ -14,7 +14,7 @@
 #include "hccp_common.h"
 #include "hccp_ctx_data_plane.h"
 #include "hccp_ctx_dfx.h"
-#include "hccp_tp.h"
+#include "hccp_ctx_tp.h"
 
 #ifdef __cplusplus
 extern "C" {
