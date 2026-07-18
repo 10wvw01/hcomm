@@ -20,6 +20,12 @@
 #include "hccl_independent_common.h"
 #include "coll_comm_profiling.h"
 #include "comm_engine_utils.h"
+#include "coll_comm_mgr.h"
+#include "orion_adapter_rts.h"
+#include "hccl_common.h"
+#include "adapter_rts.h"
+#include "hcom_common.h"
+#include "hcclCommOp.h"
 using namespace hccl;
 constexpr u32 MAX_EXPORT_THREAD_NUM = 40U;
 
@@ -308,6 +314,77 @@ HcclResult HcclThreadAcquireWithStream(HcclComm comm, CommEngine engine,
     return HCCL_SUCCESS;
 }
 
+HcclResult HcclDedicatedThreadAcquire(HcclComm comm, HcclDedicatedThreadType useType,
+    uint32_t notifyNumPerThread, ThreadHandle *thread)
+{
+    CHK_PTR_NULL(comm);
+    CHK_PTR_NULL(thread);
+    *thread = 0;
+
+    HCCL_INFO("[%s] begin, useType[%d], notifyNumPerThread[%u]", __func__, static_cast<s32>(useType),
+        notifyNumPerThread);
+
+    /* 从 comm 句柄提取 group 名称，GE 场景下用于索引 graphId */
+    auto *commObj = static_cast<hccl::hcclComm *>(comm);
+    std::string group = commObj->GetIdentifier();
+
+    /* 保序场景（2/3/4/5）：委托给 OrderLaunchThreadMgr（进程粒度） */
+    if (useType == HCCL_DED_THREAD_TYPE_AICPU_ORDER_LAUNCH_OPBASE ||
+        useType == HCCL_DED_THREAD_TYPE_AICPU_ORDER_LAUNCH_ACLGRAPH ||
+        useType == HCCL_DED_THREAD_TYPE_AICPU_ORDER_LAUNCH_GE ||
+        useType == HCCL_DED_THREAD_TYPE_AICPU_ORDER_LAUNCH_DEVICE) {
+        s32 deviceLogicId = Hccl::HrtGetDevice();
+        auto &resMgr = hccl::CollCommMgr::GetInstance()->GetOrderLaunchThreadMgr(deviceLogicId);
+        ThreadHandle th = 0;
+        HcclResult ret = resMgr.OrderLaunchThreadAcquire(useType,
+            group, static_cast<uint8_t>(notifyNumPerThread), th);
+        CHK_PRT_RET(ret != HCCL_SUCCESS,
+            HCCL_ERROR("[%s] OrderLaunchThreadAcquire failed, ret[%d], useType[%d]",
+                __func__, ret, static_cast<s32>(useType)),
+            ret);
+        *thread = th;
+
+        /* 将保序流注册到通信域的 ThreadMgr（仅持有引用，资源管理仍由 OrderLaunchThreadMgr 负责），
+           使其可被 HcclThreadExportToCommEngine 的 GetExportedThread 查到 */
+        hccl::CommEngineResMgr *engineResMgr = nullptr;
+        if (commObj->IsCommunicatorV2()) {
+            hccl::CollComm *collComm = commObj->GetCollComm();
+            if (collComm != nullptr) {
+                engineResMgr = collComm->GetCommEngineResMgr();
+            }
+        } else {
+            engineResMgr = &commObj->GetIndependentOp().GetCommEngineResMgr();
+        }
+        if (engineResMgr != nullptr) {
+            CHK_RET(engineResMgr->RegisterOrderLaunchThread(*thread));
+        }
+
+        /* 注册 DFX callback，使保序 thread 的 LocalNotifyRecord/Wait 可上报 task 信息 */
+        if (*thread != 0) {
+            std::function<HcclResult(u32, u32, const Hccl::TaskParam&, u64)> dfxCallback = nullptr;
+            if (commObj->IsCommunicatorV2()) {
+                hccl::CollComm *collComm = commObj->GetCollComm();
+                if (collComm != nullptr) {
+                    dfxCallback = collComm->GetDfxCallback();
+                }
+            }
+            if (dfxCallback != nullptr) {
+                int ret = HcommThreadRegisterDfx(*thread, dfxCallback);
+                if (ret != 0) {
+                    HCCL_WARNING("[%s] HcommThreadRegisterDfx failed, ret[%d], thread[0x%llx]",
+                        __func__, ret, *thread);
+                }
+            }
+        }
+        return HCCL_SUCCESS;
+    }
+
+    /* 非保序场景（0/1）：由 HCCL 层自行处理，本仓暂不实现 */
+    HCCL_ERROR("[%s] useType[%d] is not order launch type, not supported in HCOMM",
+        __func__, static_cast<s32>(useType));
+    return HCCL_E_NOT_SUPPORT;
+}
+
 HcclResult HcclAllocNotify(HcclComm comm, CommEngine commEngine, ::NotifyType notifyType, uint32_t notifyNum,
     NotifyHandle **notifyHandleList)
 {
@@ -431,31 +508,32 @@ HcclResult HcclThreadExportToCommEngine(HcclComm comm, uint32_t threadNum, const
 }
 #endif
 
-HcclResult HcclThreadResGetInfo(HcclComm comm, ThreadHandle thread, ThreadResType resType, uint32_t infoLen, void **info)
+HcclResult HcomSetAttachedStream(const char *group, u32 graphId, const rtStream_t *stream, s32 len)
 {
-    CHK_PTR_NULL(comm);
-    CHK_PTR_NULL(info);
-    hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);
-    std::string commId = hcclComm->GetIdentifier();
-    HCCL_INFO("Entry-[%s]:comm[%s], thread[0x%llx], resType[%d], infoLen[%u], info[%p]",
-             __func__, commId.c_str(), thread, static_cast<int32_t>(resType), infoLen, info);
-    HcclResult ret = HCCL_SUCCESS;
-    if (hcclComm->IsCommunicatorV2()) {
-        hccl::CollComm* collComm = hcclComm->GetCollComm();
-        CHK_PTR_NULL(collComm);
-        CommEngineResMgr* engineResMgr = collComm->GetCommEngineResMgr();
-        CHK_PTR_NULL(engineResMgr);
-        ret = engineResMgr->HcclThreadResGetInfo(thread, resType, infoLen, info);
-    } else {
-        DevType devType;
-        CHK_RET(hrtGetDeviceType(devType));
-        if (devType != DevType::DEV_TYPE_910B) { // 910B HOST网卡需要走此流程，不打印错误日志
-            HCCL_ERROR("[%s] communicatorType is not supported.", __func__);
-        }
-        return HCCL_E_NOT_SUPPORT;
+    if (len < 0) {
+        HCCL_ERROR("[HcomSetAttachedStream] len is %d", len);
+        return HCCL_E_PARA;
     }
-    CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[%s] thread resource get info failed. thread[0x%llx], resType[%d], infoLen[%u], info[%p]",
-         __func__, thread, static_cast<int32_t>(resType), infoLen, info), ret);
-    HCCL_INFO("[%s]:comm[%s] get thread resource success. ", __func__, commId.c_str());
+    CHK_PTR_NULL(stream);
+    if (group == nullptr) {
+        group = HCCL_WORLD_GROUP;
+    }
+
+    bool isSupportV2 = false;
+    CHK_RET(hrtGetHcclV2Support(&isSupportV2));
+    if (isSupportV2) {
+        void *attachedStream = const_cast<void *>(static_cast<const void *>(stream[0]));
+        s32 deviceLogicId = Hccl::HrtGetDevice();
+        auto &mgr = hccl::CollCommMgr::GetInstance()->GetOrderLaunchThreadMgr(deviceLogicId);
+        return mgr.SetAttachedStream(std::string(group), graphId, attachedStream);
+    }
+
+    std::shared_ptr<hccl::hcclComm> hcclComm = nullptr;
+    std::vector<rtStream_t> rtStream(stream, stream + len);
+    if (HcomGetCommByGroup(group, hcclComm) == HCCL_SUCCESS) {
+        CHK_RET(hcclComm->SetAttachedStream(graphId, rtStream));
+    } else {
+        HCCL_WARNING("[HcomSetAttachedStream] HcclCommBase now don't support set attached stream");
+    }
     return HCCL_SUCCESS;
 }
