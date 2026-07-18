@@ -15,10 +15,6 @@ set(src_list
     hccl_aicpu_hdc_handler.cc
     coll_comm_aicpu_destroy_func.cc
     independent_op_aicpu_interface.cc
-    resource_mgr/local/my_rank/comm_engine_reses/threads/thread_aicpu_mgr.cc
-    resource_mgr/local/my_rank/comm_engine_reses/notify/notify_aicpu_mgr.cc
-    resource_mgr/local/my_rank/comm_engine_reses/comm_engine_res_aicpu_mgr.cc
-    resource_mgr/remote/channel_aicpu_mgr.cc
 )
 
 if(TARGET ccl_kernel)
@@ -28,10 +24,10 @@ if(TARGET ccl_kernel)
     target_include_directories(ccl_kernel PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
         ${HCOMM_DIR}/src/coll_communicator_mgr/dfx/ns_recovery/aicpu
-        ${CMAKE_CURRENT_SOURCE_DIR}/resource_mgr/local/my_rank/comm_engine_reses
-        ${CMAKE_CURRENT_SOURCE_DIR}/resource_mgr/remote
     )
 endif()
+
+add_subdirectory(resource_mgr)
 
 if(TARGET hcomm)
     target_include_directories(hcomm PRIVATE

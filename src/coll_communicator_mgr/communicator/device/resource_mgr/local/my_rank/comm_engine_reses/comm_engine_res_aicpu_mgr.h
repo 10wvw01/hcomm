@@ -11,8 +11,8 @@
 #ifndef __COMM_ENGINE_RES_AICPU_MGR_H__
 #define __COMM_ENGINE_RES_AICPU_MGR_H__
 
-#include "resource_mgr/local/my_rank/comm_engine_reses/threads/thread_aicpu_mgr.h"
-#include "resource_mgr/local/my_rank/comm_engine_reses/notify/notify_aicpu_mgr.h"
+#include "threads/thread_aicpu_mgr.h"
+#include "notify/notify_aicpu_mgr.h"
 #include <memory>
 
 class CommEngineResAicpuMgr {
