@@ -84,6 +84,27 @@ TEST_F(HcclCommAssignCcuInsTest,
 }
 
 TEST_F(HcclCommAssignCcuInsTest,
+    Ut_HcclCommAssignCcuIns_When_AssignSuccessAndCommDestroyed_Expect_DestroyCcuInstanceOnce)
+{
+    constexpr CcuInsHandle insHandle = validInsHandle_;
+    HcclComm comm = BuildComm(true, true, true, 0);
+    std::weak_ptr<MyRank> myRankWeak = myRank_;
+    MockCcuInstanceFound();
+    MOCKER(HcommCcuInsDestroy)
+        .expects(once())
+        .with(insHandle, 0)
+        .will(returnValue(CcuResult::CCU_SUCCESS));
+
+    HcclResult ret = HcclCommAssignCcuIns(comm, insHandle);
+
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(myRank_->GetCcuInstance(), insHandle);
+    myRank_.reset();
+    comm_.reset();
+    EXPECT_TRUE(myRankWeak.expired());
+}
+
+TEST_F(HcclCommAssignCcuInsTest,
     Ut_HcclCommAssignCcuIns_When_CommIsNull_Expect_ReturnIsHCCL_E_PTR)
 {
     constexpr CcuInsHandle insHandle = 1;
