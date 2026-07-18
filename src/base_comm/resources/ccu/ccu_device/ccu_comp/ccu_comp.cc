@@ -72,6 +72,7 @@ HcclResult CcuComponent::Init()
     CHK_RET(CheckDiesEnable());
     CHK_RET(CreateCcuRmaBuffer());
     CHK_RET(CreateResourceManagers());
+    CHK_RET(CreateLoopChannels());
     CHK_RET(ConfigMsIdToken());
     initFlag_ = true;
     return HcclResult::HCCL_SUCCESS;
