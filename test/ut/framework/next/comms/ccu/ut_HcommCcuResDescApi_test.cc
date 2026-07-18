@@ -290,7 +290,7 @@ TEST_F(HcommCcuResDescApiTest, Ut_HcommCcuQueryRemainResDesc_When_NoAllocations_
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), outBound(true))
         .will(returnValue(CCU_SUCCESS));
-    MOCKER_CPP(&Hccl::CcuResBatchAllocator::QueryRemainRes)
+    MOCKER_CPP(&CcuResBatchAllocator::QueryRemainRes)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), outBound(0u))
         .will(returnValue(HCCL_SUCCESS));
