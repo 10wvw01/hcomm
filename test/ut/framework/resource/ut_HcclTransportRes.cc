@@ -24,6 +24,7 @@
 #include "coll_alg_param.h"
 #include "device_capacity.h"
 #include "transport_pub.h"
+#include "channel_manager.h"
 #include "rank_consistentcy_checker.h"
 #include "aicpu_operator_pub.h"
 #undef private
@@ -49,6 +50,51 @@ static HcclResult MockGetAlgInfo_OtherAlg(HcclCommunicator *, const std::string 
     algName = "RunAllReduceRing";
     newTag = "test_tag_RunAllReduceRing_device";
     return HCCL_SUCCESS;
+}
+
+static HcclResult MockGetIndOpRemoteMemDetails(
+    Transport *, MemDetails **remoteMem, uint32_t *memNum, HcclMemType memType)
+{
+    static MemDetails hostMem[2];
+    static MemDetails deviceMem[5];
+    if (memType == HcclMemType::HCCL_MEM_TYPE_HOST) {
+        *remoteMem = hostMem;
+        *memNum = 2;
+    } else {
+        *remoteMem = deviceMem;
+        *memNum = 5;
+    }
+    return HCCL_SUCCESS;
+}
+
+class ChannelManagerTest : public testing::Test {
+protected:
+    void TearDown() override
+    {
+        GlobalMockObject::verify();
+    }
+};
+
+TEST_F(ChannelManagerTest, ut_BuildOpRemoteChannelRoceResParam_When_HostAndDeviceMemCountsDiffer_Expect_SeparateCounts)
+{
+    ChannelManager channelManager;
+    LINK link = std::make_shared<Transport>();
+    HcclIndOpChannelRemoteResV2 remoteRes{};
+
+    MOCKER_CPP(&Transport::GetLocalMemDetails).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&Transport::GetRemoteMem, HcclResult(Transport::*)(UserMemType, void **))
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&Transport::GetRemoteMemKey, HcclResult(Transport::*)(UserMemType, uint32_t *))
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&Transport::GetRemoteMemSize).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&Transport::GetIndOpRemoteMemDetails).stubs().will(invoke(MockGetIndOpRemoteMemDetails));
+    MOCKER_CPP(&Transport::GetLocalNotifyValueAddrKey).stubs().will(returnValue(HCCL_E_INTERNAL));
+
+    EXPECT_EQ(channelManager.BuildOpRemoteChannelRoceResParam(link, remoteRes), HCCL_E_INTERNAL);
+    EXPECT_EQ(remoteRes.channelRoce.remoteUserHostMemCount, 2);
+    EXPECT_EQ(remoteRes.channelRoce.remoteUserDeviceMemCount, 5);
 }
 
 class HcclTransportResTest : public testing::Test {
