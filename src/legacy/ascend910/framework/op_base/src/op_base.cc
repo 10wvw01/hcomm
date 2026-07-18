@@ -41,8 +41,6 @@
 #include "hcomm_c_adpt.h"
 #endif
 
-#include "sal.h"
-
 #define DOUBLE_SIZE 2
 
 using namespace std;
@@ -3289,14 +3287,6 @@ HcclResult HcclCommDestroy(HcclComm comm)
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
     HCCLV2_FUNC_RUN(
         [&]() -> HcclResult {
-            const char *sleepBeforeDestroy = getenv("HCCL_SLEEP_BEFORE_DESTORY");
-            if (sleepBeforeDestroy != nullptr && strcmp(sleepBeforeDestroy, "") != 0) {
-                int seconds = atoi(sleepBeforeDestroy);
-                if (seconds > 0) {
-                    SalSleep(seconds);
-                }
-            }
-
             hccl::hcclComm* hcclComm = static_cast<hccl::hcclComm *>(comm);
             // 先拷贝orion通信域地址，避免coll comm销毁后无法获取
             HcclComm commV2 = hcclComm->GetCommunicatorV2();

@@ -17,7 +17,6 @@
 
 #include "ccu_jetty_ctx_mgr.h"
 #include "ccu_res_allocator.h"
-#include "ccu_wqebb_mgr_v1.h"
 
 namespace hcomm {
 
@@ -27,15 +26,15 @@ public:
         : CcuJettyCtxMgr(devLogicId, dieId, devPhyId) {};
 
     CcuJettyCtxMgrV1() = default;
-    ~CcuJettyCtxMgrV1() override final = default;
+    ~CcuJettyCtxMgrV1() override = default;
 
-    HcclResult Init() override final;
+    HcclResult Init() override;
 
     HcclResult Alloc(const uint32_t feId, const uint32_t jettyNum, const uint32_t sqSize,
-        std::vector<JettyInfo>& jettyInfos) override final;
+        std::vector<JettyInfo>& jettyInfos) override;
     HcclResult Config(const uint32_t feId, const std::vector<JettyInfo> &jettyInfos,
-        const std::vector<JettyCfg>& jettyCfgs) override final;
-    HcclResult Release(const uint32_t feId, const std::vector<JettyInfo> &jettyInfos) override final;
+        const std::vector<JettyCfg>& jettyCfgs) override;
+    HcclResult Release(const uint32_t feId, const std::vector<JettyInfo> &jettyInfos) override;
 
 private:
     struct JettyAllocator {
