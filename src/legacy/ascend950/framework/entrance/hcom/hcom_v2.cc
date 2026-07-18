@@ -24,6 +24,7 @@
 #include "task_param.h"
 #include "types.h"
 #include "comm_topo_desc.h"
+#include "order_launch_thread_mgr.h"
 
 using namespace std;
 using namespace Hccl;
@@ -1379,9 +1380,22 @@ HcclResult HcomMc2AiCpuStreamAllocAndGetV2(const char *group, u32 streamMode, rt
     return HCCL_SUCCESS;
 }
 
-HcclResult HcomSetAttachedStreamV2()
+HcclResult HcomSetAttachedStreamV2(const char *group, u32 graphId, const rtStream_t *stream, s32 len)
 {
-    HCCL_RUN_INFO("HcomSetAttachedStreamV2 does not support!");
+    CHK_PRT_RET(len < 0, HCCL_ERROR("[HcomSetAttachedStreamV2] len is %d", len), HCCL_E_PARA);
+    CHK_PTR_NULL(stream);
+    if (group == nullptr) {
+        group = HCCL_WORLD_GROUP;
+    }
+
+    void *attachedStream = const_cast<void *>(static_cast<const void *>(stream[0]));
+
+    s32 deviceLogicId = HrtGetDevice();
+    auto &resMgr = OrderLaunchThreadMgr::GetInstance(deviceLogicId);
+    CHK_RET(resMgr.SetAttachedStream(std::string(group), graphId, attachedStream));
+
+    HCCL_INFO("[HcomSetAttachedStreamV2] success, group[%s], graphId[%u], stream[%p]",
+        group, graphId, attachedStream);
     return HCCL_SUCCESS;
 }
 

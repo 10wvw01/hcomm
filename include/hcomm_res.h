@@ -42,6 +42,16 @@ extern HcommResult HcommThreadAlloc(CommEngine engine, uint32_t threadNum, const
 
 extern HcommResult HcommThreadFree(const ThreadHandle *threads, uint32_t threadNum);
 
+/**
+ * @brief 基于已有rts stream获取通信线程资源
+ * @param[in] engine 通信引擎类型
+ * @param[in] stream rts stream句柄
+ * @param[in] notifyNum 通知数量
+ * @param[out] thread 返回的线程句柄
+ * @return HcommResult 执行结果状态码
+ */
+extern HcommResult HcommThreadAllocWithStream(CommEngine engine, void *stream, uint32_t notifyNum, ThreadHandle *thread);
+
 extern HcommResult HcommEndpointGetListenPort(EndpointHandle endpointHandle, uint32_t *port);
 
 extern HcommResult HcommEndpointCheckFeature(HcommEndpointFeatureType featureType, const EndpointDesc *endpointDesc, bool *value);
