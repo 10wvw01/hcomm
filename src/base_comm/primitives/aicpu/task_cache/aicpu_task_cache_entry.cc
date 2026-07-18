@@ -745,10 +745,6 @@ inline HcclResult AicpuTaskCacheEntry::RefreshSqeTasks_(
     RtsqA5 *rtsqA5Ptr = sqeArrayInfo.rtsqPtr; // 注意: rtsqPtr已在AddSqeArray校验, 无需再校验
     const std::vector<AddrRefreshInfo>& sqeSrcAddrRefreshInfoArray = sqeArrayInfo.srcAddrRefreshInfoArray;
     const std::vector<AddrRefreshInfo>& sqeDstAddrRefreshInfoArray = sqeArrayInfo.dstAddrRefreshInfoArray;
-    HCCL_INFO("[A5TASK_DIAG][CACHE_REFRESH] currentDebugConfig[0x%llx], taskEnabled[%d], "
-        "globalDebugEnabled[%d], isTaskConfigDebug[%d], sqeCount[%llu], streamId[%u]",
-        GetDebugConfig(), (GetDebugConfig() & HCCL_TASK) != 0, HcclCheckLogLevel(HCCL_LOG_DEBUG),
-        isTaskConfigDebug_, sqeCount, rtsqA5Ptr->GetStreamId());
     if (UNLIKELY(isTaskConfigDebug_)) {
         HCCL_CONFIG_DEBUG(HCCL_TASK, "[AicpuTaskCacheEntry][RefreshSqeTasks_] dump %llu cached SQEs in stream[%u]",
             sqeCount, rtsqA5Ptr->GetStreamId());
