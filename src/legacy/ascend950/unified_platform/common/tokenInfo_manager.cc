@@ -43,7 +43,7 @@ BufKeyVecIndex TokenInfoManager::GetBufferVecIndex(const BufferKey<uintptr_t, u6
     u32 size = bufferKeys.size();
     auto it = std::find_if(bufferKeys.begin(), bufferKeys.end(), 
                            [inputBufKey](const auto &unOverlapBufVec) { 
-                                return !HasIntersect(unOverlapBufVec, inputBufKey); 
+                                return HasIntersect(unOverlapBufVec, inputBufKey); 
                             });
 
     // 若不存在一组bufferKey与inputBufKey不相交, 需要申请新的token, 返回新的索引
