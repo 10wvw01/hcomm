@@ -6,7 +6,7 @@
 #define protected public
 #include "aicpu/aicpu_ts_p2p_channel.h"
 #include "endpoint.h"
-#include "buffer/local_ipc_rma_buffer.h"
+#include "buffer/local_ipc_rma_buffer_v2.h"
 #include "makebufs_helper.h"
 #undef private
 #undef protected
