@@ -118,6 +118,11 @@ HcclResult CcuResSpecifications::GetXnBaseAddr(const uint8_t dieId, uint64_t &xn
     return HcclResult::HCCL_E_NOT_SUPPORT;
 }
 
+HcclResult CcuResSpecifications::GetCkeBaseAddr(const uint8_t dieId, uint64_t &ckeBaseAddr) const
+{
+    return HcclResult::HCCL_E_NOT_SUPPORT;
+}
+
 void CcuComponent::Init()
 {
 }

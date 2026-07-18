@@ -23,6 +23,7 @@
 
 #include "ccu_kernel_mgr.h"
 #include "ccu_instance_mgr.h"
+#include "ccu_var_event_res_mgr.h"
 
 #include "thread.h"
 
@@ -377,6 +378,99 @@ CcuResult HcommCcuKernelLaunch(ThreadHandle threadHandle,
     CCU_EXCEPTION_HANDLE_END
     HCCL_INFO("[%s] success, take time [%lld]us.",
         __func__, DURATION_US(TIME_NOW() - startus));
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult HcommCcuVariableAlloc(CcuInsHandle insHandle, uint8_t dieId, uint32_t num,
+    CcuVariableHandle *varHandle)
+{
+    CCU_CHK_PTR_NULL(varHandle);
+
+    const uint32_t devLogicId = HcclGetThreadDeviceId();
+    auto *ccuIns = hcomm::CcuInstanceMgr::GetInstance(devLogicId).Get(insHandle);
+    CCU_CHK_PTR_NULL(ccuIns);
+
+    auto *resPack = ccuIns->GetResPack();
+    CCU_CHK_PTR_NULL(resPack);
+
+    CCU_CHK_RET(hcomm::CcuVarEventResMgr::GetInstance(devLogicId).Acquire(
+        insHandle, resPack->GetCcuResRepo(), hcomm::CcuVarEventType::VARIABLE, dieId, num, *varHandle));
+
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult HcommCcuEventAlloc(CcuInsHandle insHandle, uint8_t dieId, uint32_t num,
+    CcuEventHandle *eventHandle)
+{
+    CCU_CHK_PTR_NULL(eventHandle);
+
+    const uint32_t devLogicId = HcclGetThreadDeviceId();
+    auto *ccuIns = hcomm::CcuInstanceMgr::GetInstance(devLogicId).Get(insHandle);
+    CCU_CHK_PTR_NULL(ccuIns);
+
+    auto *resPack = ccuIns->GetResPack();
+    CCU_CHK_PTR_NULL(resPack);
+
+    CCU_CHK_RET(hcomm::CcuVarEventResMgr::GetInstance(devLogicId).Acquire(
+        insHandle, resPack->GetCcuResRepo(), hcomm::CcuVarEventType::EVENT, dieId, num, *eventHandle));
+
+    return CcuResult::CCU_SUCCESS;
+}
+
+// 将CCU资源(resType + resId)通过runtime映射为当前进程可访问的VA
+static CcuResult CcuMapDevResAddress(uint32_t dieId, rtDevResType_t resType, uint32_t resId, uint64_t &va)
+{
+    rtDevResInfo resInfo{};
+    resInfo.dieId    = dieId;
+    resInfo.procType = RT_PROCESS_CP1;
+    resInfo.resType  = resType;
+    resInfo.resId    = resId;
+    resInfo.flag     = 0;
+
+    uint64_t mappedAddr = 0;
+    uint32_t mappedLen = 0;
+    rtDevResAddrInfo addrInfo{};
+    addrInfo.resAddress = &mappedAddr;
+    addrInfo.len        = &mappedLen;
+
+    auto ret = rtGetDevResAddress(&resInfo, &addrInfo);
+    if (ret != RT_ERROR_NONE) {
+        HCCL_ERROR("[%s] failed[%d], dieId[%u] resType[%d] resId[%u].",
+            __func__, ret, dieId, resType, resId);
+        return CcuResult::CCU_E_INTERNAL;
+    }
+
+    va = mappedAddr;
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult HcommCcuVariableAddrGet(CcuVariableHandle varHandle, uint32_t index, uint64_t *va)
+{
+    CCU_CHK_PTR_NULL(va);
+
+    const uint32_t devLogicId = HcclGetThreadDeviceId();
+    uint8_t dieId = 0;
+    uint32_t xnId = 0;
+    CCU_CHK_RET(hcomm::CcuVarEventResMgr::GetInstance(devLogicId).GetVariableXnId(
+        varHandle, index, dieId, xnId));
+
+    CCU_CHK_RET(CcuMapDevResAddress(dieId, RT_RES_TYPE_CCU_XN, xnId, *va));
+
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult HcommCcuEventAddrGet(CcuEventHandle eventHandle, uint32_t index, uint64_t *va)
+{
+    CCU_CHK_PTR_NULL(va);
+
+    const uint32_t devLogicId = HcclGetThreadDeviceId();
+    uint8_t dieId = 0;
+    uint32_t ckeId = 0;
+    CCU_CHK_RET(hcomm::CcuVarEventResMgr::GetInstance(devLogicId).GetEventCkeId(
+        eventHandle, index, dieId, ckeId));
+
+    CCU_CHK_RET(CcuMapDevResAddress(dieId, RT_RES_TYPE_CCU_CKE, ckeId, *va));
+
     return CcuResult::CCU_SUCCESS;
 }
 

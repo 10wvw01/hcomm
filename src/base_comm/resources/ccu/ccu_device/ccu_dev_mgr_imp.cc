@@ -622,6 +622,16 @@ HcclResult CcuDevMgrImp::GetCkeOffsetCcumAddrById(const int32_t devLogicId, cons
     return CcuResSpecifications::GetInstance(devLogicId).GetCkeOffsetCcumAddrById(dieId, id, ckeAddr);
 }
 
+HcclResult CcuDevMgrImp::GetCkeBaseAddr(const uint32_t devLogicId, const uint8_t dieId,
+    uint64_t& ckeBaseAddr)
+{
+    HcclResult ret;
+    EXCEPTION_HANDLE_BEGIN
+    ret = Hccl::CcuResSpecifications::GetInstance(devLogicId).GetCkeBaseAddr(dieId, ckeBaseAddr);
+    EXCEPTION_HANDLE_END
+    return ret;
+}
+
 HcclResult CheckDieValid(const char *funcName, const int32_t devLogicId, const uint8_t dieId,
     const std::array<bool, CCU_MAX_IODIE_NUM> &dieEnableFlags)
 {
