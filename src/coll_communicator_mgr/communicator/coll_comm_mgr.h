@@ -34,6 +34,7 @@ private:
     static CollCommMgr* instance_;
     std::unordered_map<std::string, CollComm*> allCollComms_;
     std::array<hcomm::ClusterMonitor, MAX_MODULE_DEVICE_NUM> clusterMonitor_;
+    orderThreadMgr //这里区分deviceid，用数组
 
     std::mutex mutex_;
 };

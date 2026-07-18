@@ -116,6 +116,31 @@ extern HcclResult HcclCommGetExchangeInfo(HcclComm comm, uint32_t remoteRank, ui
  */
 extern HcclResult HcclCommResetExchangeInfo(HcclComm comm);
 
+/**
+ * @brief 获取专用通信线程资源（HCCL 层入口，hccl 仓调用）
+ *
+ * 根据 useType 分发：
+ *   - THREAD_TYPE_AICPU_ORDER_LAUNCH_OPBASE / ACLGRAPH：
+ *     通过 HcclThreadAcquire(comm, ...) 创建 thread，注册到 comm 的 ThreadMgr，
+ *     可通过 HcclThreadExportToCommEngine 导出到其他引擎。
+ *   - THREAD_TYPE_AICPU_ORDER_LAUNCH_GE：
+ *     返回由 HcomSetAttachedStreamV2 预先注入的附属从 thread（通过 group 索引 graphId 查找）。
+ *   - THREAD_TYPE_AICPU_ORDER_LAUNCH_DEVICE：
+ *     按调用顺序分配 device 级保序 thread，每 device 最多 MAX_DEVICE_ORDER_THREAD_NUM 条。
+ *   - THREAD_TYPE_AICPU_UNFOLD / UNFOLD_GE：
+ *     非保序场景，由 HCCL 层自行处理（本仓不实现）
+ *
+ * @param[in] comm 通信域句柄
+ * @param[in] useType 使用场景，参见 HcclDedicatedThreadType
+ * @param[in] notifyNumPerThread 每个 thread 中的同步资源（Notify）数量
+ * @param[out] thread ThreadHandle
+ * @return HcclResult 执行结果状态码
+ *
+ * WARNING: experimental API, No compatibility is currently guaranteed for this API
+ */
+extern HcclResult HcclDedicatedThreadAcquire(HcclComm comm, HcclDedicatedThreadType useType,
+    uint32_t notifyNumPerThread, ThreadHandle *thread);
+
 #ifdef __cplusplus
 }
 #endif  // __cplusplus

@@ -16,6 +16,7 @@
 #include <arpa/inet.h>
 #include "acl/acl_rt.h"
 #include "hcomm_primitives.h"
+#include "hccl/hccl_res.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -30,6 +31,26 @@ extern "C" {
  * WARNING: experimental API, No compatibility is currently guaranteed for this API
  */
 extern int32_t HcommThreadJoin(ThreadHandle thread, uint32_t timeout);
+
+/**
+ * @brief 获取保序流资源（保序 ThreadHandle），不依赖通信域
+ *
+ * 由 HcclDedicatedThreadAcquire 在保序场景下（useType 为 ORDER_LAUNCH_*）内部调用。
+ * 保序 thread 是 device 级资源，通过当前线程的 runtime context 查找/创建，
+ * 不需要通信域句柄。
+ * GE 场景下通过 group 索引到对应的 graphId，再返回 HcomSetAttachedStreamV2 注入的附属从 thread。
+ *
+ * @param[in] useType 使用场景（THREAD_TYPE_AICPU_ORDER_LAUNCH_OPBASE / ACLGRAPH / GE / DEVICE）
+ * @param[in] group 通信域 group 名称（GE 场景用于索引 graphId，OPBASE/ACLGRAPH 场景可传 nullptr）
+ * @param[in] notifyNumPerThread 每个 thread 中的同步资源（Notify）数量
+ * @param[out] thread 保序 ThreadHandle
+ * @return int32_t 执行结果状态码（0 成功）
+ *
+ * WARNING: experimental API, No compatibility is currently guaranteed for this API
+ */
+extern int32_t HcommDedicatedThreadAcquire(HcclDedicatedThreadType useType,
+    const char *group, uint8_t notifyNumPerThread, ThreadHandle *thread);
+
 #ifdef __cplusplus
 }
 #endif  // __cplusplus
