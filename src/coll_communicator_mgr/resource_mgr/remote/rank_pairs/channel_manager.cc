@@ -736,11 +736,20 @@ HcclResult ChannelManager::ChannelCommGetNotifyNum(ChannelHandle channel, uint32
 
 HcclResult ChannelManager::ChannelCommDestroy(ChannelHandle *channelList, uint32_t channelNum)
 {
+    HcclResult firstError = HCCL_SUCCESS;
     for (uint32_t i = 0; i < channelNum; ++i) {
-        UnregisterHandle(channelList[i]);
+        HcclResult ret = UnregisterHandle(channelList[i]);
+        if (ret != HCCL_SUCCESS) {
+            HCCL_ERROR("[%s]Failed to unregister channel[%llu] at index[%u], ret[%d].",
+                __func__, channelList[i], i, ret);
+            if (firstError == HCCL_SUCCESS) {
+                firstError = ret;
+            }
+            continue;
+        }
         channelList[i] = 0;
     }
-    return HCCL_SUCCESS;
+    return firstError;
 }
 
 HcclResult ChannelManager::ChannelCommGetHcclBuffer(ChannelHandle channel, CommBuffer *buffer)
