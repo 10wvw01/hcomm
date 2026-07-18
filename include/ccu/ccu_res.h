@@ -24,7 +24,7 @@ extern CcuResult HcommCcuEventAlloc(CcuInsHandle insHandle, uint8_t dieId, uint3
     CcuEventHandle *eventHandle);
 
 typedef enum {
-    RES_ADD_TYPE_CCU = 13, /**< CCUA MS address. resId 0..3 maps to CCUA0..CCUA3. */
+    RES_ADD_TYPE_CCU = 4, /**< CCUA MS address. resId 0..3 maps to CCUA0..CCUA3. */
     RES_ADD_TYPE_RESERVED = 255
 } CcuResAddrType;
 
