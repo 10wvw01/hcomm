@@ -12,6 +12,7 @@
 #define HCOMM_RES_H
  
 #include "hcomm_res_defs.h"
+#include "hccl/hccl_res.h"
  
 #ifdef __cplusplus
 extern "C" {
@@ -41,6 +42,23 @@ extern HcommResult HcommChannelDestroy(const ChannelHandle *channels, uint32_t c
 extern HcommResult HcommThreadAlloc(CommEngine engine, uint32_t threadNum, const uint32_t *notifyNumPerThread, ThreadHandle *threads);
 
 extern HcommResult HcommThreadFree(const ThreadHandle *threads, uint32_t threadNum);
+
+/**
+ * @brief 获取进程粒度 Thread 的底层资源信息（如 stream），不依赖通信域
+ *
+ * 仿照 HcclThreadResGetInfo 设计，但操作的是 HcommThreadAlloc /
+ * HcommThreadAllocWithStream 创建的进程粒度线程（注册在全局映射表中，
+ * 不属于任何通信域的 ThreadMgr）。
+ *
+ * @param[in] thread 线程句柄（由 HcommThreadAlloc/HcommThreadAllocWithStream 创建）
+ * @param[in] resType 底层资源类型（如 THREAD_RES_TYPE_STREAM）
+ * @param[in] infoLen 目标资源信息长度，须等于目标资源类型大小
+ * @param[out] info 资源信息输出缓冲区
+ * @return int32_t 执行结果状态码（0 成功）
+ *
+ * WARNING: experimental API, No compatibility is currently guaranteed for this API
+ */
+extern HcommResult HcommThreadResGetInfo(ThreadHandle thread, ThreadResType resType, uint32_t infoLen, void **info);
 
 extern HcommResult HcommEndpointGetListenPort(EndpointHandle endpointHandle, uint32_t *port);
 
