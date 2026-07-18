@@ -20,6 +20,8 @@
 #include "hccl_independent_common.h"
 #include "coll_comm_profiling.h"
 #include "comm_engine_utils.h"
+#include "order_launch_thread_mgr.h"
+#include "orion_adapter_rts.h"
 using namespace hccl;
 constexpr u32 MAX_EXPORT_THREAD_NUM = 40U;
 
@@ -306,6 +308,59 @@ HcclResult HcclThreadAcquireWithStream(HcclComm comm, CommEngine engine,
     HCCL_INFO("[HcclThreadAcquireWithStream] Allocated thread for engine[%s], stream[%p], notifyNum[%u]",
               GetEnumToString(GetCommEngineStatusStrMap(), newEngine).c_str(), stream, notifyNum);
     return HCCL_SUCCESS;
+}
+
+HcclResult HcclDedicatedThreadAcquire(HcclComm comm, HcclDedicatedThreadType useType,
+    uint32_t notifyNumPerThread, ThreadHandle *thread)
+{
+    CHK_PTR_NULL(comm);
+    CHK_PTR_NULL(thread);
+    *thread = 0;
+
+    HCCL_INFO("[%s] begin, useType[%d], notifyNumPerThread[%u]", __func__, static_cast<s32>(useType),
+        notifyNumPerThread);
+
+    /* 从 comm 句柄提取 group 名称，GE 场景下用于索引 graphId */
+    auto *commObj = static_cast<hccl::hcclComm *>(comm);
+    std::string group = commObj->GetIdentifier();
+
+    /* 保序场景（2/3/4/5）：委托给 OrderLaunchThreadMgr（进程粒度） */
+    if (useType == DED_THREAD_TYPE_AICPU_ORDER_LAUNCH_OPBASE ||
+        useType == DED_THREAD_TYPE_AICPU_ORDER_LAUNCH_ACLGRAPH ||
+        useType == DED_THREAD_TYPE_AICPU_ORDER_LAUNCH_GE ||
+        useType == DED_THREAD_TYPE_AICPU_ORDER_LAUNCH_DEVICE) {
+        s32 deviceLogicId = Hccl::HrtGetDevice();
+        auto &resMgr = Hccl::OrderLaunchThreadMgr::GetInstance(deviceLogicId);
+        ThreadHandle th = 0;
+        HcclResult ret = resMgr.OrderLaunchThreadAcquire(useType,
+            group, static_cast<uint8_t>(notifyNumPerThread), th);
+        CHK_PRT_RET(ret != HCCL_SUCCESS,
+            HCCL_ERROR("[%s] OrderLaunchThreadAcquire failed, ret[%d], useType[%d]",
+                __func__, ret, static_cast<s32>(useType)),
+            ret);
+        *thread = th;
+
+        /* 将保序流注册到通信域的 ThreadMgr（仅持有引用，资源管理仍由 OrderLaunchThreadMgr 负责），
+           使其可被 HcclThreadExportToCommEngine 的 GetExportedThread 查到 */
+        hccl::CommEngineResMgr *engineResMgr = nullptr;
+        if (commObj->IsCommunicatorV2()) {
+            hccl::CollComm *collComm = commObj->GetCollComm();
+            if (collComm != nullptr) {
+                engineResMgr = collComm->GetCommEngineResMgr();
+            }
+        } else {
+            engineResMgr = &commObj->GetIndependentOp().GetCommEngineResMgr();
+        }
+        if (engineResMgr != nullptr) {
+            CHK_RET(engineResMgr->RegisterOrderLaunchThread(*thread));
+        }
+        return HCCL_SUCCESS;
+    }
+
+    /* 非保序场景（0/1）：由 HCCL 层自行处理，本仓暂不实现 */
+    HCCL_ERROR("[%s] useType[%d] is not order launch type, not supported in HCOMM",
+        __func__, static_cast<s32>(useType));
+    return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult HcclAllocNotify(HcclComm comm, CommEngine commEngine, ::NotifyType notifyType, uint32_t notifyNum,
