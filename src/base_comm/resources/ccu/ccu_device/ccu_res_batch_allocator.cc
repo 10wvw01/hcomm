@@ -918,13 +918,24 @@ HcclResult CcuResBatchAllocator::QueryRemainRes(uint8_t dieId, Hccl::ResType res
 {
     auto &specs = CcuResSpecifications::GetInstance(devLogicId_);
 
-    // [3a] 查询总容量
-    uint32_t totalCapacity = 0;
-    GetResSpecFunc getter = nullptr;
-    for (const auto &pair : GET_RES_SPEC_FUNC_ARRAY) {
-        if (pair.first == resType) {
-            getter = pair.second;
-            break;
+    // 遍历全部 Hccl::ResType (LOOP..MISSION, 不含 INS)
+    constexpr Hccl::ResType kResTypes[] = {
+        Hccl::ResType::LOOP, Hccl::ResType::MS, Hccl::ResType::CKE,
+        Hccl::ResType::XN, Hccl::ResType::GSA, Hccl::ResType::MISSION
+    };
+
+    for (auto internalType : kResTypes) {
+        // [3a] 查询总容量
+        uint32_t totalCapacity = 0;
+        CcuResSpecifications::GetResSpecFunc getter = nullptr;
+        for (const auto &pair : CcuResSpecifications::GET_RES_SPEC_FUNC_ARRAY) {
+            if (pair.first == internalType) {
+                getter = pair.second;
+                break;
+            }
+        }
+        if (getter != nullptr) {
+            (specs.*getter)(dieId, totalCapacity);
         }
     }
     if (getter == nullptr) {
