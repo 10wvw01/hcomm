@@ -17,6 +17,7 @@
 #include <array>
 #include "coll_comm.h"
 #include "cluster_monitor.h"
+#include "order_launch_thread_mgr.h"
 
 namespace hccl {
 /**
@@ -29,11 +30,13 @@ public:
     void UnRegisteCollComm(CollComm* collComm);
     std::unordered_map<std::string, CollComm*> GetAllCollComms();
     hcomm::ClusterMonitor &GetClusterMonitor(s32 deviceLogicId);
+    Hccl::OrderLaunchThreadMgr &GetOrderLaunchThreadMgr(s32 deviceLogicId);
 
 private:
     static CollCommMgr* instance_;
     std::unordered_map<std::string, CollComm*> allCollComms_;
     std::array<hcomm::ClusterMonitor, MAX_MODULE_DEVICE_NUM> clusterMonitor_;
+    std::array<Hccl::OrderLaunchThreadMgr, MAX_MODULE_DEVICE_NUM> orderLaunchThreadMgrs_;
 
     std::mutex mutex_;
 };
