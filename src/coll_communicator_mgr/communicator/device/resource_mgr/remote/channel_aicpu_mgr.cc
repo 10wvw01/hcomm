@@ -12,6 +12,7 @@
 #include "aicpu_res_package_helper.h"
 #include "hcclCommOp.h"
 #include "log.h"
+#include "aicpu_indop_env.h"
 
 HcclResult ChannelAicpuMgr::AllocChannelResource(HcclChannelUrmaRes *commParam)
 {
