@@ -54,6 +54,13 @@ public:
         // 初始化 CcuResSpecifications (dieId=0 启用, 设置各资源容量)
         constexpr int32_t fakeDeviceLogicId = 0;
         constexpr hcomm::CcuVersion fakeCcuVersion = hcomm::CcuVersion::CCU_V1;
+        MOCKER(hrtGetDevice).stubs()
+            .with(outBoundP(&fakeDeviceLogicId))
+            .will(returnValue(HcclResult::HCCL_SUCCESS));
+        MOCKER(hrtGetDevicePhyIdByIndex).stubs()
+            .with(mockcpp::any(), outBound(static_cast<uint32_t>(fakeDeviceLogicId)), mockcpp::any())
+            .will(returnValue(HcclResult::HCCL_SUCCESS));
+        MockCcuNetworkDeviceDefault(fakeDeviceLogicId);
         EXPECT_EQ(MockCcuResourcesDefault(fakeDeviceLogicId, fakeCcuVersion), HcclResult::HCCL_SUCCESS);
         // auto &specs = Hccl::CcuResSpecifications::GetInstance(0);
         // specs.Init();
