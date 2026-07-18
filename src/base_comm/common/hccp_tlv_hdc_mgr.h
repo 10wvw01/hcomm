@@ -21,7 +21,7 @@ using TlvHandle = void *;
 
 class HccpTlvHdcMgr {
 public:
-    static HccpTlvHdcMgr &GetInstance(uint32_t devPhyId);
+    static HccpTlvHdcMgr &GetInstance(uint32_t deviceLogicId);
     TlvHandle GetHandle();
     HcclResult Init();
 

@@ -32,33 +32,33 @@ inline s32 EnvLinkTimeoutGet()
     return g_linkTimeout;
 }
 
-SocketMgr& SocketMgr::GetInstance(s32 phyId)
+SocketMgr& SocketMgr::GetInstance(s32 deviceLogicId)
 {
     static SocketMgr instances[MAX_MODULE_DEVICE_NUM];  // C++11 保证线程安全
-    if (static_cast<u32>(phyId) >= MAX_MODULE_DEVICE_NUM) {
+    if (static_cast<u32>(deviceLogicId) >= MAX_MODULE_DEVICE_NUM) {
         HCCL_WARNING("[SocketMgr] devicePhyId >= MAX_MODULE_DEVICE_NUM, devicePhyId=%d, MAX_MODULE_DEVICE_NUM=%d",
- 	        phyId, MAX_MODULE_DEVICE_NUM);
+ 	        deviceLogicId, MAX_MODULE_DEVICE_NUM);
         return instances[0];
     }
-    instances[phyId].devicePhyId_ = phyId;
-    return instances[phyId];
+    instances[deviceLogicId].devicePhyId_ = deviceLogicId;
+    return instances[deviceLogicId];
 }
 
 HcclResult SocketMgr::Init()
 {
-    uint32_t runtimeDevicePhyId = 0;
+    uint32_t runtimeDeviceLogicId = 0;
     bool noDevice = false;
-    CHK_RET(ResolveRuntimeDevicePhyId(runtimeDevicePhyId, noDevice));
+    CHK_RET(ResolveRuntimeDeviceLogicId(runtimeDeviceLogicId, noDevice));
     if (isLoaded_ && isHostOnlyInit_ == noDevice) {
         return HCCL_SUCCESS;
     }
     // 覆盖 GetInstance 和 EndpointPair 直接构造 SocketMgr 两种路径，保持 devicePhyId_ 与 runtime 当前设备一致。
-    devicePhyId_ = noDevice ? kHostResourceId : runtimeDevicePhyId;
+    devicePhyId_ = noDevice ? kHostResourceId : runtimeDeviceLogicId;
     isLoaded_ = true;
     isHostOnlyInit_ = noDevice;
     serverListenPort_ = TempServerListenPort;
-    HCCL_INFO("[SocketMgr][%s] init socket mgr, noDevice[%d], runtimeDevicePhyId[%u], devicePhyId[%u].",
-        __func__, noDevice, runtimeDevicePhyId, devicePhyId_);
+    HCCL_INFO("[SocketMgr][%s] init socket mgr, noDevice[%d], runtimeDeviceLogicId[%u], devicePhyId[%u].",
+        __func__, noDevice, runtimeDeviceLogicId, devicePhyId_);
     return HCCL_SUCCESS;
 }
 

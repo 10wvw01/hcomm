@@ -68,16 +68,16 @@ public:
 
     CollCommConfigConsistency &GetCollCommConfigConsistency();
 
-    HcclResult CreateChannels(CommEngine engine, const std::string &commTag, 
+    HcclResult CreateChannels(CommEngine engine, const std::string &commTag,
         const HcclChannelDesc* channelDescs, uint32_t channelNum, ChannelHandle *channels);
-    
+
     HcclResult ChannelGetHcclBuffer(ChannelHandle channel, void **buffer, uint64_t *size);
     HcclResult ChannelGetRemoteMems(ChannelHandle channel, uint32_t *memNum, CommMem **remoteMem, char ***memTags) const;
     HcclResult ChannelGetRemoteMems(ChannelHandle channel, uint32_t *memNum, CommMem **remoteMem,
         std::vector<std::string> &memTags) const;
 
     // Ns recovery
-    void SetKfcControlTransfer(std::shared_ptr<HDCommunicate> kfcControlTransferH2D, 
+    void SetKfcControlTransfer(std::shared_ptr<HDCommunicate> kfcControlTransferH2D,
         std::shared_ptr<HDCommunicate> kfcStatusTransferD2H);
     std::vector<ChannelHandle> GetAllChannelList();
     HcclResult StopLaunch();
@@ -99,7 +99,7 @@ private:
         std::vector<HcommChannelDesc> &hcommDescs, ChannelHandle *channelHandles);
     HcclResult BatchConnectChannels(const HcclChannelDesc* channelDescs, ChannelHandle *channelHandles, uint32_t channelNum);
     HcclResult CheckChannelParam(CommEngine engine, const HcclChannelDesc* channelDesc, uint32_t channelNum) const;
-    HcclResult QueryListenPort(uint32_t localRank, uint32_t remoteRank, const EndpointDesc &localEndpointDesc, 
+    HcclResult QueryListenPort(uint32_t localRank, uint32_t remoteRank, const EndpointDesc &localEndpointDesc,
         const EndpointDesc &remoteEndpointDesc, uint32_t &listenPort, HcommChannelDesc &hcommDesc);
     HcclResult GetLocalTlsStatus(Hccl::TlsStatus &tlsStatus) const;
 
@@ -111,7 +111,7 @@ private:
 
     aclrtBinHandle binHandle_{nullptr};
     uint32_t rankId_{};
-    int32_t devLogicId_{};
+    int32_t userDevId_{};
     CommConfig config_{};
 
     // 当前通信域初始化没有处理CommConfig，暂时只使用展开模式
@@ -149,6 +149,6 @@ namespace MyRankUtils {
 
 HcommChannelDesc ChannelDescHccl2Hcomm(const HcclChannelDesc &hcclDesc, const hccl::CommConfig &commConfig);
 
-} // namespace MyRankUtils  
+} // namespace MyRankUtils
 
 #endif // MY_RANK_H

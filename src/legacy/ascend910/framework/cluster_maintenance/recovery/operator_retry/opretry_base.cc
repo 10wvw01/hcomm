@@ -127,7 +127,7 @@ HcclResult OpRetryBase::IssueCommandWithOpId(std::shared_ptr<HcclSocket> socket,
     if (ret == HCCL_SUCCESS) {
         HCCL_DEBUG("[OpRetry]IssueCommand success, command[%s], cmd[%u]",
             GetReadableCmd(commandInfo.command), commandInfo.cmd);
-    } 
+    }
     return ret;
 }
 
@@ -213,8 +213,8 @@ HcclResult OpRetryBase::CheckOpName(const RetryInfo &retryInfo1, const RetryInfo
         u32 index1Recv = retryInfo1.opInfo.opId.bsrInfo[HCCL_RECV].index;
         u32 index2Send = retryInfo2.opInfo.opId.bsrInfo[HCCL_SEND].index;
         u32 index2Recv = retryInfo2.opInfo.opId.bsrInfo[HCCL_RECV].index;
-        bool isEqual = (((strcmp(tag1Send, tag2Recv) == 0) && (index1Send == index2Recv)) || 
-            ((strcmp(tag1Recv, tag2Send) == 0) && (index1Recv == index2Send)) || 
+        bool isEqual = (((strcmp(tag1Send, tag2Recv) == 0) && (index1Send == index2Recv)) ||
+            ((strcmp(tag1Recv, tag2Send) == 0) && (index1Recv == index2Send)) ||
             ((strcmp(tag1, tag2) == 0) && (index1 == index2)));
         CHK_PRT_RET(isEqual == false,
         HCCL_ERROR("[OpRetry][CheckOpName]hccl aicpu can not retry, opName is inconsistent: "\
@@ -272,7 +272,7 @@ HcclResult OpRetryBase::GetRetryInfo(RetryContext* retryCtx, RetryInfo &retryInf
 
     HCCL_DEBUG("[OpRetry][GetRetryInfo]rankId[%u], retryState[%d], linkState[%d]",
         retryInfo.rankId, retryInfo.retryState, retryInfo.linkState);
-    
+
     KfcExecStatus opInfo = retryInfo.opInfo;
     HCCL_DEBUG("[OpRetry][GetRetryInfo]tag[%s], index[%u], srcRank[%u], detRank[%u], isSendRecv[%d], opExeState[%d], "
         "errorCode[%d], retryCount[%u], streamid[%u]",
@@ -301,7 +301,7 @@ HcclResult OpRetryBase::SetOpExecCmd(std::shared_ptr<HDCommunicate> hdcPtr, KfcC
     return HCCL_SUCCESS;
 }
 
-HcclResult OpRetryBase::SetOpExecCmdWithOpId(std::shared_ptr<HDCommunicate> hdcPtr, KfcCommand opCmd, 
+HcclResult OpRetryBase::SetOpExecCmdWithOpId(std::shared_ptr<HDCommunicate> hdcPtr, KfcCommand opCmd,
     HcclOpIdentifier &opId)
 {
     HCCL_RUN_INFO("[OpRetry][SetOpExecCmd]set KfcCommand[%d]", opCmd);
@@ -326,7 +326,7 @@ HcclResult OpRetryBase::SetOpChangeLinkInfo(std::shared_ptr<HDCommunicate> hdcPt
     // 发送KfcCommand命令到hdc buffer中
     CHK_RET(hdcPtr->Put(0, sizeof(KfcCommand), reinterpret_cast<uint8_t *>(&opCmd)));
     // 计算changeLinkInfo偏移，发送HcclOpIdentifier数据到hdc buffer中
-    u32 changeLinkInfoStart = sizeof(KfcCommand) + sizeof(BackgroundCommand) + sizeof(HcclComSuspendingFlag) + 
+    u32 changeLinkInfoStart = sizeof(KfcCommand) + sizeof(BackgroundCommand) + sizeof(HcclComSuspendingFlag) +
         sizeof(HcclOpIdentifier);
     CHK_RET(hdcPtr->Put(changeLinkInfoStart, sizeof(ChangeLinkInfo), reinterpret_cast<uint8_t *>(&changeLinkInfo)));
     return HCCL_SUCCESS;
@@ -351,7 +351,7 @@ HcclResult OpRetryBase::ClearStream(std::shared_ptr<HcclOpStreamRes> opStreamPtr
     return HCCL_SUCCESS;
 }
 
-HcclResult OpRetryBase::ClearStreamWithOpId(std::shared_ptr<HcclOpStreamRes> opStreamPtr_, HcclRtStreamClearStep clearStep, 
+HcclResult OpRetryBase::ClearStreamWithOpId(std::shared_ptr<HcclOpStreamRes> opStreamPtr_, HcclRtStreamClearStep clearStep,
     HcclOpIdentifier &opId, HcclOpIdentifier &curOpId)
 {
     HCCL_INFO("[OpRetry][ClearStream]start");
@@ -392,7 +392,7 @@ HcclResult OpRetryBase::ClearStreamWithOpId(std::shared_ptr<HcclOpStreamRes> opS
             }
         }
     }
-    
+
     return HCCL_SUCCESS;
 }
 
@@ -400,11 +400,11 @@ HcclResult OpRetryBase::ResetNotify(RetryContext* retryCtx)
 {
     CHK_PTR_NULL(retryCtx);
 
-    auto remoteRank = retryCtx->localRetryInfo_.rankId == retryCtx->localRetryInfo_.opInfo.opId.detRank ? 
+    auto remoteRank = retryCtx->localRetryInfo_.rankId == retryCtx->localRetryInfo_.opInfo.opId.detRank ?
         retryCtx->localRetryInfo_.opInfo.opId.srcRank : retryCtx->localRetryInfo_.opInfo.opId.detRank;
 
     // send/recv场景下只对对端的notify重置，其他场景下需要重置全部notify
-    return retryCtx->notifyResetCallback_(retryCtx->localRetryInfo_.opInfo.opId.isSendRecv, 
+    return retryCtx->notifyResetCallback_(retryCtx->localRetryInfo_.opInfo.opId.isSendRecv,
         static_cast<s64>(remoteRank));
 }
 
@@ -546,15 +546,15 @@ HcclResult OpRetryBase::InitChangeLinkInfo(RetryContext* retryCtx, bool incre, b
 {
     std::string newTag = std::string(reinterpret_cast<const char*>(retryCtx->localRetryInfo_.opInfo.opId.newTag));
     std::vector<u32> rankList;
-    auto ret = OpRetryManager::GetLinkInfoByIdentifier(retryCtx->deviceLogicId_, retryCtx->group_, newTag,
+    auto ret = OpRetryManager::GetLinkInfoByIdentifier(retryCtx->userDevId_, retryCtx->group_, newTag,
         rankList, isGetGroupAllRemoteRank);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
-        HCCL_ERROR("[OpRetry][Agent][InitChangeLinkInfo] GetLinkInfoByIdentifier failed: deviceLogicId[%d], "
-        "identify[%s], tag[%s], isGetGroupAllRemoteRank[%d]", retryCtx->deviceLogicId_,
+        HCCL_ERROR("[OpRetry][Agent][InitChangeLinkInfo] GetLinkInfoByIdentifier failed: userDevId[%d], "
+        "identify[%s], tag[%s], isGetGroupAllRemoteRank[%d]", retryCtx->userDevId_,
         retryCtx->group_.c_str(), newTag.c_str(), isGetGroupAllRemoteRank), ret);
     if (retryCtx->localRetryInfo_.opInfo.opId.isSendRecv) {
         // send/recv场景下仅需校验对端
-        auto remoteRank = retryCtx->localRetryInfo_.rankId == retryCtx->localRetryInfo_.opInfo.opId.detRank ? 
+        auto remoteRank = retryCtx->localRetryInfo_.rankId == retryCtx->localRetryInfo_.opInfo.opId.detRank ?
             retryCtx->localRetryInfo_.opInfo.opId.srcRank : retryCtx->localRetryInfo_.opInfo.opId.detRank;
         bool isFind = std::count(rankList.begin(), rankList.end(), remoteRank) > 0;
         rankList.clear();
@@ -587,7 +587,7 @@ HcclResult OpRetryBase::InitChangeLinkInfo(RetryContext* retryCtx, bool incre, b
         // agent的初始化changeLinkInfo信息
         std::string changeLinkInfoStr = "";
         for (u32 i = 0; i < retryCtx->localChangeLinkInfo_.remoteRankNum; i++) {
-            changeLinkInfoStr += (std::to_string(retryCtx->localChangeLinkInfo_.remoteRankList[i]) + ":" + 
+            changeLinkInfoStr += (std::to_string(retryCtx->localChangeLinkInfo_.remoteRankList[i]) + ":" +
                 std::to_string(retryCtx->localChangeLinkInfo_.isUseDefaultPort[i]) + "; ");
             retryCtx->lastLinkPortStatus_.insert({retryCtx->localChangeLinkInfo_.remoteRankList[i], true});
         }
@@ -601,19 +601,19 @@ HcclResult OpRetryBase::GetLinkPortStatus(RetryContext* retryCtx, LinkPortStatus
     bool isGetGroupAllRemoteRank)
 {
     std::string newTag = std::string(reinterpret_cast<const char*>(retryCtx->localRetryInfo_.opInfo.opId.newTag));
-    HCCL_RUN_INFO("[OpRetry][Agent]begin to GetLinkPortStatus from: deviceLogicId[%d], identifier[%s] tag[%s]",
-        retryCtx->deviceLogicId_, retryCtx->group_.c_str(), newTag.c_str());
+    HCCL_RUN_INFO("[OpRetry][Agent]begin to GetLinkPortStatus from: userDevId[%d], identifier[%s] tag[%s]",
+        retryCtx->userDevId_, retryCtx->group_.c_str(), newTag.c_str());
 
     std::vector<u32> rankList;
-    auto ret = OpRetryManager::GetLinkInfoByIdentifier(retryCtx->deviceLogicId_, retryCtx->group_, newTag,
+    auto ret = OpRetryManager::GetLinkInfoByIdentifier(retryCtx->userDevId_, retryCtx->group_, newTag,
         rankList, isGetGroupAllRemoteRank);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
-        HCCL_ERROR("[OpRetry][Agent][GetLinkPortStatus] GetLinkInfoByIdentifier failed: deviceLogicId[%d], "
-        "identify[%s], tag[%s], isGetGroupAllRemoteRank[%d]", retryCtx->deviceLogicId_, retryCtx->group_.c_str(),
+        HCCL_ERROR("[OpRetry][Agent][GetLinkPortStatus] GetLinkInfoByIdentifier failed: userDevId[%d], "
+        "identify[%s], tag[%s], isGetGroupAllRemoteRank[%d]", retryCtx->userDevId_, retryCtx->group_.c_str(),
         newTag.c_str(), isGetGroupAllRemoteRank), ret);
     if (retryCtx->localRetryInfo_.opInfo.opId.isSendRecv) {
         // send/recv场景下仅需校验对端
-        auto remoteRank = retryCtx->localRetryInfo_.rankId == retryCtx->localRetryInfo_.opInfo.opId.detRank ? 
+        auto remoteRank = retryCtx->localRetryInfo_.rankId == retryCtx->localRetryInfo_.opInfo.opId.detRank ?
             retryCtx->localRetryInfo_.opInfo.opId.srcRank : retryCtx->localRetryInfo_.opInfo.opId.detRank;
         bool isFind = std::count(rankList.begin(), rankList.end(), remoteRank) > 0;
         rankList.clear();
@@ -626,8 +626,8 @@ HcclResult OpRetryBase::GetLinkPortStatus(RetryContext* retryCtx, LinkPortStatus
 
     if (rankList.size() == 0) {
         // 若rankList为空，则说明当前无roce连接，无需获取主备网口link状态
-        HCCL_RUN_INFO("[OpRetry][Agent]deviceLogicId[%d], rankSize[%d], not need to get link port, identifier[%s], tag[%s]",
-            retryCtx->deviceLogicId_, linkPortStatus.rankSize, retryCtx->group_.c_str(), newTag.c_str());
+        HCCL_RUN_INFO("[OpRetry][Agent]userDevId[%d], rankSize[%d], not need to get link port, identifier[%s], tag[%s]",
+            retryCtx->userDevId_, linkPortStatus.rankSize, retryCtx->group_.c_str(), newTag.c_str());
         return HCCL_SUCCESS;
     }
 
@@ -652,15 +652,15 @@ HcclResult OpRetryBase::GetLinkPortStatus(RetryContext* retryCtx, LinkPortStatus
         HCCL_RUN_INFO("[OpRetry][Agent]backUpLink is not enable, set backupPort to false");
     }
 
-    HCCL_RUN_INFO("[OpRetry][Agent]GetLinkPortStatus success: deviceLogicId[%d], rankSize[%d], identifier[%s], tag[%s]",
-        retryCtx->deviceLogicId_, linkPortStatus.rankSize, retryCtx->group_.c_str(), newTag.c_str());
+    HCCL_RUN_INFO("[OpRetry][Agent]GetLinkPortStatus success: userDevId[%d], rankSize[%d], identifier[%s], tag[%s]",
+        retryCtx->userDevId_, linkPortStatus.rankSize, retryCtx->group_.c_str(), newTag.c_str());
     return HCCL_SUCCESS;
 }
 HcclResult OpRetryBase::SetBsrOpId(RetryContext* retryCtx, HcclSendRecvType type)
 {
     auto &opId = retryCtx->localRetryInfo_.opInfo.opId;
     auto &bsrOpId = (HcclSendRecvType::HCCL_SEND == type) ? retryCtx->RemainSendOpId_ : retryCtx->RemainRecvOpId_;
- 
+
     //重执行需要的信息
     bsrOpId.index = opId.bsrInfo[type].index;
     CHK_SAFETY_FUNC_RET(memset_s(bsrOpId.tag, sizeof(bsrOpId.tag), 0, sizeof(bsrOpId.tag)));
@@ -674,7 +674,7 @@ HcclResult OpRetryBase::SetBsrOpId(RetryContext* retryCtx, HcclSendRecvType type
     bsrOpId.opType = HcclCMDType::HCCL_CMD_BATCH_SEND_RECV;
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult OpRetryBase::GetBsrOpId(RetryContext* retryCtx, HcclSendRecvType type)
 {
     auto &opId = retryCtx->localRetryInfo_.opInfo.opId;
@@ -758,17 +758,17 @@ void OpRetryBase::SetEnableSendRecv(bool enable){
 }
 
 void OpRetryBase::CheckSnapshotStatus(RetryContext* retryCtx) {
-    auto snapshotStatus = SnapshotControl::GetInstance(retryCtx->deviceLogicId_).GetStatus();
+    auto snapshotStatus = SnapshotControl::GetInstance(retryCtx->userDevId_).GetStatus();
     if (retryCtx->isPaused_ && snapshotStatus == SnapshotStatus::POST_SNAPSHOT) {
         retryCtx->isPaused_ = false;
         HCCL_RUN_INFO("[OpRetryBase][CheckSnapshotStatus] detect snapshot post-processing, "
-            "opretry is resumed, curState[%s], deviceLogicId[%d].",
-            retryCtx->GetReadableCtxState(), retryCtx->deviceLogicId_);
+            "opretry is resumed, curState[%s], userDevId[%d].",
+            retryCtx->GetReadableCtxState(), retryCtx->userDevId_);
     } else if (!retryCtx->isPaused_ && snapshotStatus == SnapshotStatus::PRE_SNAPSHOT) {
         retryCtx->isPaused_ = true;
         HCCL_RUN_INFO("[OpRetryBase][CheckSnapshotStatus] detect snapshot pre-processing, "
-            "opretry is paused, curState[%s], deviceLogicId[%d].",
-            retryCtx->GetReadableCtxState(), retryCtx->deviceLogicId_);
+            "opretry is paused, curState[%s], userDevId[%d].",
+            retryCtx->GetReadableCtxState(), retryCtx->userDevId_);
     }
 }
 }

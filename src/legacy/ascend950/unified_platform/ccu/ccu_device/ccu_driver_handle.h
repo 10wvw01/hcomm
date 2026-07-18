@@ -15,12 +15,12 @@
 namespace Hccl {
 class CcuDriverHandle {
 public:
-    CcuDriverHandle(s32 deviceLogicId);
+    CcuDriverHandle(s32 userDevId);
     HcclResult Init() const;
     ~CcuDriverHandle();
 
 private:
-    s32 devLogicId;
+    s32 userDevId;
 };
 } // namespace Hccl
 #endif // HCCLV2_CCU_DRIVER_HANDLE_H

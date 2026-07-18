@@ -107,7 +107,7 @@ void SocketManager::AddWhiteList(const SocketConfig &socketConfig)
 {
     unordered_map<PortData, vector<RaSocketWhitelist>> wlistMap{};
     LinkData link = socketConfig.link;
-   
+
     // 通过虚拟拓扑获取Peer可能为空，如果为空，需要抛异，NullPtrException
     // 这里检查rankGraph完整性的逻辑是什么？
     SocketRole role = link.GetLocalRankId() < link.GetRemoteRankId() ? SocketRole::SERVER : SocketRole::CLIENT;
@@ -119,7 +119,7 @@ void SocketManager::AddWhiteList(const SocketConfig &socketConfig)
                 THROW<NullPtrException>(msg);
             }
         }
-    
+
         RaSocketWhitelist wlistInfo{};
         wlistInfo.connLimit = 1;
         wlistInfo.remoteIp = link.GetRemoteAddr();
@@ -213,7 +213,7 @@ void SocketManager::ServerInit(PortData &localPort)
             // 自定义算子的时候，会持有一个不关联通信域的SocketManager, 从而获取到的是默认端口，在单卡多进程的时候需要重新导向合适的端口。
             // 通信域算子又可以切换回来。
             bool success = oldServerSocket->Listen(serverListenPort);
-            HCCL_INFO("[SocketManager::%s] %s change listen port %u to %u, ret[%u]", __func__, 
+            HCCL_INFO("[SocketManager::%s] %s change listen port %u to %u, ret[%u]", __func__,
                 localPort.Describe().c_str(), oldServerListenPort, serverListenPort, success);
         }
         HCCL_INFO("[%s] find localPort in serverSocketMap, localPort [%s]", __func__, localPort.Describe().c_str());
@@ -247,7 +247,7 @@ void SocketManager::ServerInitAll(NewRankInfo &rankInfo)
     PhyTopoBuilder::GetInstance().Build(topoPath);
 
     std::lock_guard<std::mutex> lock(socketLock);
-    auto devLogicId = HrtGetDevice();
+    auto userDevId = HrtGetDevice();
     auto &serverSocketMap = SocketManager::GetServerSocketMap();
     u32 rankId = rankInfo.rankId;
     u32 localId = rankInfo.localId;
@@ -288,7 +288,7 @@ void SocketManager::ServerInitAll(NewRankInfo &rankInfo)
                         IpAddress ipAddress = localPort.GetAddr();
                         NicType nicType = localPort.GetType() == PortDeploymentType::P2P ? NicType::DEVICE_VNIC_TYPE : NicType::DEVICE_NIC_TYPE;
                         auto serverSocket = std::make_shared<Socket>(hccpSocketHandle, ipAddress, listenPort, ipAddress, "server", SocketRole::SERVER, nicType);
-                        PreemptPortManager::GetInstance(devLogicId).ListenPreempt(serverSocket, listenPortRanges, listenPort);
+                        PreemptPortManager::GetInstance(userDevId).ListenPreempt(serverSocket, listenPortRanges, listenPort);
                         serverSocketMap[localPort] = std::move(serverSocket);
                         HCCL_RUN_INFO("[SocketManager::%s] Device %s listen the preempt port %u", __func__, localPort.Describe().c_str(), listenPort);
                     }
@@ -339,10 +339,10 @@ Socket *SocketManager::CreateConnectedSocket(const SocketConfig &socketConfig)
     SocketRole socketRole      = socketConfig.GetRole();
     string     hccpSocketTag   = socketConfig.GetHccpTag();
 
-    u32 serverListenPort = localPort.GetType() == PortDeploymentType::P2P 
+    u32 serverListenPort = localPort.GetType() == PortDeploymentType::P2P
             ? GetDeviceListenPort(remotePort.GetRankId(), DEVICE_PORT_KEY_IPADDRESS)
             : GetDeviceListenPort(remotePort.GetRankId(), remoteIpAddress);
-    NicType nicType = localPort.GetType() == PortDeploymentType::P2P 
+    NicType nicType = localPort.GetType() == PortDeploymentType::P2P
             ? NicType::DEVICE_VNIC_TYPE
             : NicType::DEVICE_NIC_TYPE;
     auto tmpSocket = socketProducer(localIpAddress, remoteIpAddress, serverListenPort, socketHandle, hccpSocketTag,
@@ -393,12 +393,12 @@ Socket *SocketManager::GetServerListenSocket(const PortData &localPort) const
 }
 
 SocketManager::SocketManager(
-    const CommunicatorImpl &communicator, u32 localRank, u32 devicePhyId, u32 deviceLogicId,
+    const CommunicatorImpl &communicator, u32 localRank, u32 devicePhyId, u32 userDevId,
     std::function<shared_ptr<Socket>(IpAddress &localIpAddress, IpAddress &remoteIpAddress, u32 listenPort,
                                      SocketHandle socketHandle, const std::string &tag, SocketRole socketRole,
                                      NicType nicType)>
         socketProducer)
-    : comm(&communicator), localRank(localRank), devicePhyId(devicePhyId), deviceLogicId_(deviceLogicId)
+    : comm(&communicator), localRank(localRank), devicePhyId(devicePhyId), userDevId_(userDevId)
 {
     if (socketProducer != nullptr) {
         this->socketProducer = socketProducer;
@@ -409,8 +409,8 @@ SocketManager::SocketManager(
     }
 }
 
-SocketManager::SocketManager(u32 localRank, u32 devicePhyId, u32 deviceLogicId, const std::string &socketTag)
-    : comm(nullptr), localRank(localRank), devicePhyId(devicePhyId), deviceLogicId_(deviceLogicId)
+SocketManager::SocketManager(u32 localRank, u32 devicePhyId, u32 userDevId, const std::string &socketTag)
+    : comm(nullptr), localRank(localRank), devicePhyId(devicePhyId), userDevId_(userDevId)
 {
     socketTag_ = socketTag;
 }

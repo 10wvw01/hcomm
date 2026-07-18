@@ -65,7 +65,7 @@ private:
     HcclResult AddSocketWhiteList(u32 port,
         const std::vector<HcclIpAddress> &whitelist) const;
     HcclResult GenerateLocalRankInfo(u32 rankSize, u32 rankID, HcclBasicRankInfo &localRankInfo);
-    HcclResult GetSuperPodInfo(s32 deviceLogicId, std::string &superPodId, u32 &superDeviceId);
+    HcclResult GetSuperPodInfo(s32 userDevId, std::string &superPodId, u32 &superDeviceId);
     HcclResult ReadHostSocketWhitelist(std::vector<HcclIpAddress> &whitelist) const;
     HcclResult GetAllHostIfInfos(std::vector<std::pair<std::string, HcclIpAddress>> &ifInfos, u32 devPhyId) const;
     HcclResult GetAllValidHostIfInfos(const std::vector<HcclIpAddress> &whitelist,
@@ -85,9 +85,9 @@ private:
     HcclResult FilterDevIPs(std::vector<HcclIpAddress> &sourceDeviceIPs,
         std::vector<HcclIpAddress> &targetDeviceIPs) const;
     HcclResult CalcGroupSizeAndRank(const u32 nRanks, const u32 rank, u32 &groupSize, u32 &groupRank);
-    HcclResult PreemptDeviceNicPort(const u32 devPhyId, const s32 devLogicId, const HcclIpAddress &deviceIp,
+    HcclResult PreemptDeviceNicPort(const u32 devPhyId, const s32 userDevId, const HcclIpAddress &deviceIp,
         u32 &usePort);
-    HcclResult PreemptBackupDeviceNicPort(const u32 devPhyId, const s32 devLogicId, const HcclIpAddress &deviceIp,
+    HcclResult PreemptBackupDeviceNicPort(const u32 devPhyId, const s32 userDevId, const HcclIpAddress &deviceIp,
         const HcclIpAddress &backupDeviceIp, u32 &usePort);
     HcclResult PreemptDeviceVnicPort(HcclBasicRankInfo &localRankInfo);
     HcclResult GetDeviceBackupNicInfo(HcclBasicRankInfo &localRankInfo);

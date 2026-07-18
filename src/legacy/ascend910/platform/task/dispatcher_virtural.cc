@@ -7,32 +7,32 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
- 
+
 #include "dispatcher_virtural.h"
 #include "hccl_tbe_task.h"
- 
+
 namespace hccl {
-DispatcherVirtural::DispatcherVirtural(const s32 deviceLogicId)
-    : DispatcherPub(deviceLogicId)
+DispatcherVirtural::DispatcherVirtural(const s32 userDevId)
+    : DispatcherPub(userDevId)
 {}
- 
+
 DispatcherVirtural::~DispatcherVirtural() {}
 
 HcclResult DispatcherVirtural::Init()
 {
 #ifndef HCCD
-    if (deviceLogicId_ == HOST_DEVICE_ID) {
+    if (userDevId_ == HOST_DEVICE_ID) {
         return HCCL_SUCCESS;
     }
 
     aclrtContext ctx = nullptr;
     CHK_RET(hrtCtxGetCurrent(&ctx));
     if (ctx == nullptr) {
-        CHK_RET(hrtSetDevice(deviceLogicId_));
+        CHK_RET(hrtSetDevice(userDevId_));
         setDeviceFlag_ = true;
     }
 
-    CHK_RET(HcclTbeTaskInit(deviceLogicId_));
+    CHK_RET(HcclTbeTaskInit(userDevId_));
 #else
     HCCL_ERROR("does not support this interface.");
     return HCCL_E_PARA;
@@ -46,10 +46,10 @@ HcclResult DispatcherVirtural::SignalRecord(HcclRtNotify signal, Stream &stream,
     TaskLogicInfo info(0, TaskLogicType::DISPATCHER_TYPE, TaskLogicFuncType::DISPATCHER_SIGNALRECORD_TYPE,
         signal, userRank, offset, stage);
     stream.PushTaskLogicInfo(info);
- 
+
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult DispatcherVirtural::SignalWait(HcclRtNotify signal, Stream &stream, u32 userRank, u32 remoteUserRank,
     s32 stage, bool inchip, u32 notifyId, u32 timeOut)
 {
@@ -58,7 +58,7 @@ HcclResult DispatcherVirtural::SignalWait(HcclRtNotify signal, Stream &stream, u
     stream.PushTaskLogicInfo(info);
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult DispatcherVirtural::MemcpyAsync(hccl::DeviceMem &dst, const hccl::DeviceMem &src, hccl::Stream &stream,
     u32 remoteUserRank, hccl::LinkType inLinkType)
 {
@@ -71,7 +71,7 @@ HcclResult DispatcherVirtural::MemcpyAsync(hccl::DeviceMem &dst, const hccl::Dev
 
     TaskLogicInfo info(0, TaskLogicType::DISPATCHER_TYPE, TaskLogicFuncType::DISPATCHER_MEMCPYASYNC_TYPE, dst.ptr(),
         dst.size(), src.ptr(), src.size(), HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_DEVICE_TO_DEVICE);
- 
+
     stream.PushTaskLogicInfo(info);
     return HCCL_SUCCESS;
 }

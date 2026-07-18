@@ -136,7 +136,7 @@ protected:
 
     u64 hostAddrBegin_{};
     u64 devAddrBegin_{};
-    s32 deviceLogicId_;
+    s32 userDevId_;
     s32 remoteDeviceId_;
     s32 recvPid_;
     FdHandle fdHandle_;

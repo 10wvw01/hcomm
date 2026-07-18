@@ -171,15 +171,15 @@ namespace hccl
         userRank_ = params.rank;
         realUserRank_ = params.userRank;
         userRankSize_ = params.totalRanks;
-        deviceLogicId_ = params.logicDevId;
+        userDevId_ = params.userDevId;
         deviceType_ = params.deviceType;
 
         identifier_ = params.identifier;
         collectiveId_ = params.id.internal;
         commWorkMode_ = params.commWorkMode;
         HCCL_DEBUG(
-            "userRank_: %u realUserRank_: %u userRankSize_: %u deviceLogicId_: %u deviceType_: %u commWorkMode_: %u.",
-            userRank_, realUserRank_, userRankSize_, deviceLogicId_, deviceType_, commWorkMode_);
+            "userRank_: %u realUserRank_: %u userRankSize_: %u userDevId_: %u deviceType_: %u commWorkMode_: %u.",
+            userRank_, realUserRank_, userRankSize_, userDevId_, deviceType_, commWorkMode_);
         return HCCL_SUCCESS;
     }
 
@@ -399,7 +399,7 @@ namespace hccl
             if (!CheckDoubleRingWithRohTopo(devicePhyIdInfoList)) {
                 isARSDoubleRing_ = false;
                 HCCL_DEBUG("SetModuleInfo isARSDoubleRing[%llu]", isARSDoubleRing_);
-            }            
+            }
         }
 
         if (isDiffDeviceType_)
@@ -470,7 +470,7 @@ namespace hccl
             HCCL_RUN_INFO("[Set][SuperPodInfo] gcdServerNumPerSuperPod[%u] original superPodNum[%u] converted superPodNum[%u]",
                           gcdServerNumPerSuperPod_, superPodToServerNum.size(), superPodNum_);
         }
-        
+
         if (isDiffDeviceType_)
         {
             multiSuperPodDiffServerNumMode_ = false;
@@ -524,7 +524,7 @@ namespace hccl
             HCCL_INFO("[IsDiffDeviceModule] deviceType_[%d], rankList.size[%u]", deviceType_, rankList.size());
             return false;
         }
-        
+
         for (const RankInfo_t &rankInfo : rankList)
         {
             if (GetRankInfoDevType(rankInfo) == DevType::DEV_TYPE_910B && !isStandardCard_)
@@ -552,7 +552,7 @@ namespace hccl
         CHK_RET(hrtGetDeviceType(deviceType));
         if (deviceType == DevType::DEV_TYPE_910_93)
         {
-            CHK_RET(hrtGetHccsPortNum(deviceLogicId_, hccsPortNum_));
+            CHK_RET(hrtGetHccsPortNum(userDevId_, hccsPortNum_));
         }
         return HCCL_SUCCESS;
     }
@@ -791,7 +791,7 @@ namespace hccl
         else
         {
             HCCL_DEBUG("[HcclCommunicatorAttrs][Init]devicePhyId[%u] != HOST_DEVICE_ID", devicePhyId_);
-            CHK_RET(hrtGetDevice(&deviceLogicId_));
+            CHK_RET(hrtGetDevice(&userDevId_));
         }
         return HCCL_SUCCESS;
     }
@@ -1039,7 +1039,7 @@ namespace hccl
         topoAttr.userRankSize = userRankSize_;
         topoAttr.devicePhyId = devicePhyId_;
         topoAttr.useSuperPodMode = useSuperPodMode_;
-        topoAttr.deviceLogicId = deviceLogicId_;
+        topoAttr.userDevId = userDevId_;
         topoAttr.deviceType = deviceType_;
         topoAttr.isStandardCard = isStandardCard_;
         topoAttr.is310PDuoCard = is310PDuoCard_;

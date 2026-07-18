@@ -71,7 +71,7 @@ void GatherMemCopyThread(void *baseAddr, u64 offset, std::vector<u64> &addrInfo,
 
 HcclResult HcclGetCommAll(uint32_t ndev, int32_t *devices, HcclComm *comms);
 
-HcclResult GetDeviceComm(uint32_t ndev, const HcclRootInfo &rootHandle, const s32 rank, const s32 logicDeviceId,
+HcclResult GetDeviceComm(uint32_t ndev, const HcclRootInfo &rootHandle, const s32 rank, const s32 userDevId,
     HcclComm &comm);
 
 HcclResult SetOverFlowAddr(hccl::hcclComm *hcclComm);
@@ -85,7 +85,7 @@ HcclResult HcclMc2ComResourceByTiling(HcclComm comm, uint32_t *pVersion, void *m
 HcclResult HcclCreateComResourceByComm(HcclComm comm, u32 streamMode, bool isOpbaseMode,
     void** commContext, bool isMC2 = false, void* mc2Tiling = nullptr);
 
-HcclResult HcclDeviceRefresh(s32 &deviceLogicId);
+HcclResult HcclDeviceRefresh(s32 &userDevId);
 
 HcclResult HcclBatchSendRecvGroup(HcclSendRecvItem* sendRecvInfo, uint32_t itemNum, HcclComm comm, aclrtStream stream);
 

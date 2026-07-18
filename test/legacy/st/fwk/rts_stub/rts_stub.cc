@@ -331,6 +331,11 @@ aclError aclrtGetPhyDevIdByLogicDevId(const int32_t logicDevId, int32_t *const p
     return RT_ERROR_NONE;
 }
 
+aclError aclrtGetPhyDevIdByUserDevId(const int32_t userDevId, int32_t *const phyDevId)
+{
+    return RT_ERROR_NONE;
+}
+
 aclError aclrtDeviceGetBareTgid(int32_t *pid)
 {
     return RT_ERROR_NONE;

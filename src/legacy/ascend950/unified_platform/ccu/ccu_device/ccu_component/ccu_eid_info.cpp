@@ -14,16 +14,16 @@
 
 namespace Hccl {
 
-CcuEidInfo &CcuEidInfo::GetInstance(int32_t logicDeviceId)
+CcuEidInfo &CcuEidInfo::GetInstance(int32_t userDevId)
 {
     static CcuEidInfo ccuEidInfo[MAX_MODULE_DEVICE_NUM + 1];
 
-    if (static_cast<u32>(logicDeviceId) > MAX_MODULE_DEVICE_NUM) {
-        HCCL_WARNING("[CcuEidInfo] GetInstance failed, logicDeviceId=%d, ret=%d", logicDeviceId, HCCL_E_PARA);
+    if (static_cast<u32>(userDevId) > MAX_MODULE_DEVICE_NUM) {
+        HCCL_WARNING("[CcuEidInfo] GetInstance failed, userDevId=%d, ret=%d", userDevId, HCCL_E_PARA);
         return ccuEidInfo[0];
     }
 
-    return ccuEidInfo[logicDeviceId];
+    return ccuEidInfo[userDevId];
 }
 
 CcuEidInfo::CcuEidInfo()
@@ -35,14 +35,14 @@ CcuEidInfo::~CcuEidInfo()
     initflag_ = false;
 }
 
-HcclResult CcuEidInfo::GetEidInfo(int32_t logicDeviceId, std::vector<HrtDevEidInfo> &eidInfo)
+HcclResult CcuEidInfo::GetEidInfo(int32_t userDevId, std::vector<HrtDevEidInfo> &eidInfo)
 {
     if (!initflag_) {
-        HRaInfo                      info(HrtNetworkMode::HDC, HrtGetDevicePhyIdByIndex(logicDeviceId));
+        HRaInfo                      info(HrtNetworkMode::HDC, HrtGetDevicePhyIdByIndex(userDevId));
         vector<HrtDevEidInfo> eidInfoList =  HrtRaGetDevEidInfoList(info);
 
         if (eidInfoList.empty()) {
-            HCCL_WARNING("[GetEidInfo] Get EidInfo failed, logicDeviceId=%d", logicDeviceId);
+            HCCL_WARNING("[GetEidInfo] Get EidInfo failed, userDevId=%d", userDevId);
             return HCCL_E_DRV;
         }
 
@@ -51,14 +51,14 @@ HcclResult CcuEidInfo::GetEidInfo(int32_t logicDeviceId, std::vector<HrtDevEidIn
     }
 
     if (eidInfoList_.empty()) {
-        HCCL_WARNING("[GetEidInfo] EidInfo is empty, logicDeviceId=%d", logicDeviceId);
+        HCCL_WARNING("[GetEidInfo] EidInfo is empty, userDevId=%d", userDevId);
         return HCCL_E_DRV;
     }
 
     eidInfo.assign(eidInfoList_.begin(), eidInfoList_.end());
 
-    HCCL_INFO("[GetEidInfo] Get EidInfo success, logicDeviceId=%d, eidInfo size=%u",
-        logicDeviceId, eidInfo.size());
+    HCCL_INFO("[GetEidInfo] Get EidInfo success, userDevId=%d, eidInfo size=%u",
+        userDevId, eidInfo.size());
 
     return HCCL_SUCCESS;
 }

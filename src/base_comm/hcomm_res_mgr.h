@@ -17,7 +17,7 @@ namespace hcomm {
 
 class HcommResMgr {
 public:
-    static HcommResMgr &GetInstance(const uint32_t devicePhyId);
+    static HcommResMgr &GetInstance(const uint32_t deviceLogicId);
     static void RegisterDeviceResetCallback();
 
 private:
@@ -26,7 +26,7 @@ private:
     HcommResMgr(const HcommResMgr &that) = delete;
     HcommResMgr &operator=(const HcommResMgr &that) = delete;
 
-    uint32_t devPhyId_{0};
+    uint32_t devLogicId_{0};
 };
 
 } // namespace hcomm

@@ -127,7 +127,7 @@ enum class InconsistentType{
     ROOT_INCONSISTENT = 4,
     COUNT_INCONSISTENT = 5
 };
- 
+
 const std::map<InconsistentType, std::string> OP_INCONSISTENT_STR_MAP{
     {InconsistentType::NO_INCONSISTENT, "no exist op inconsistent"},
     {InconsistentType::OPTYPE_INCONSISTENT, "op type inconsistent"},
@@ -136,7 +136,7 @@ const std::map<InconsistentType, std::string> OP_INCONSISTENT_STR_MAP{
     {InconsistentType::ROOT_INCONSISTENT, "op root inconsistent"},
     {InconsistentType::COUNT_INCONSISTENT, "op count inconsistent"}
 };
- 
+
 inline std::string GetInconsistentTypeStr(InconsistentType status)
 {
     auto iter = OP_INCONSISTENT_STR_MAP.find(status);
@@ -172,7 +172,7 @@ struct OpInfoTagQueue {
     char identifier[ROOTINFO_INDENTIFIER_MAX_LENGTH] = {};
     u32 opInfoNum = 0;
 };
- 
+
 struct OpInfoTagQueueFrame {
     OpInfoTagQueue opInfoTagQueue[OPINFO_TAG_QUEUE_NUM];
 };
@@ -196,7 +196,7 @@ struct HeartBeatFrame {
     {}
 };
 
-struct HeartBeatFrameWithOpCheck { 
+struct HeartBeatFrameWithOpCheck {
     UIDType src;
     UIDType dst;
     UIDType crimer;
@@ -290,7 +290,7 @@ public:
     void GetIpQueue();
     bool IsPaused() const;
     bool IsResumed() const;
- 
+
 private:
     Heartbeat() = default;
     ~Heartbeat();
@@ -335,7 +335,7 @@ private:
     void ProcessCqeErrInfoByNetDevCtx(const HcclIpAddress &nicIp);
     bool IsEnableBackupLink();
     void RegisterRetryInfo(const std::string &commIdentifier, bool retryEnable, bool backupEnable);
-    HcclResult InitNic(const NicType nicType, const s32 devicePhyId, const s32 deviceLogicId,
+    HcclResult InitNic(const NicType nicType, const s32 devicePhyId, const s32 userDevId,
         const hccl::HcclIpAddress ip, const u32 port, const bool isBackUp = false);
     HcclResult InitDeviceNic(const RankInfo &locRank, bool isNeedNic, u32 port);
     HcclResult InitHostNic(const RankInfo &locRank, bool isNeedNic, u32 port);
@@ -392,7 +392,7 @@ private:
     std::queue<HeartBeatFrame> errStatusQueue_;
     std::queue<UIDType> errRankQueue_;
     std::mutex ProcessLock_;
-    u32 deviceLogicId_;
+    u32 userDevId_;
     u32 deviceBackupLogicId_;
     std::map<std::string, std::set<ErrCqeInfo>> remoteIpMap;
     std::set<u32> qpnDissociativeSet;

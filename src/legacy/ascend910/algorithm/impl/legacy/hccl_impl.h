@@ -237,7 +237,7 @@ namespace hccl
         bool inlineReduceSwitchOn_;
         NICDeployment nicDeployment_;
         u32 devicePhyId_;
-        s32 deviceLogicId_;
+        s32 userDevId_;
         bool isUsedRdmaLevel0_;
         std::unique_ptr<WorkspaceResource> &workSpaceRes_;
         CCLBufferManager &cclBufferManager_;

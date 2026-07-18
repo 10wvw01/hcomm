@@ -38,7 +38,7 @@ public:
     HcclResult Grant(u32 remotePid, u32 remoteSdid);
 
 private:
-    s32             deviceLogicId{-1};
+    s32             userDevId{-1};
     SecIpcName_t    memName;
     u64             memOffset{0};
     bool initialized_ = false;

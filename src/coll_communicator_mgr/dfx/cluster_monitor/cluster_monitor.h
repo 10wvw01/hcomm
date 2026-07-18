@@ -197,7 +197,7 @@ private:
     HcclResult SendFrameFromBuffer(ClusterUIDType &dst, ClusterMonitorFrame &cmFrame);
 
     void CreateLinkWithRemotePonit(std::string commId, ClusterUIDType rem, ClusterMonitorSocketCtx needConnectRank);
-    
+
     struct FrameStatus { // 专门用来给frame设置对应的状态
         ClusterMonitorStatus status = ClusterMonitorStatus::CLUSTER_MONITOR_OK;
         ClusterUIDType informer;
@@ -214,7 +214,7 @@ private:
     uint32_t        myRankLocalId_;
     std::string     myRankNetInstId_;
     ClusterUIDType  myRankUID_;
-    s32             deviceLogicId_{0};
+    s32             userDevId_{0};
 
     bool clusterMonitorThreadFlag_ = false;
     std::unique_ptr<std::thread> clusterMonitorThread_;
@@ -228,26 +228,26 @@ private:
     std::mutex threadLock_;
     std::vector<ClusterUIDType> errorSocket_;
     std::queue<ClusterMonitorFrame> errStatusQueue_;
-    
+
     // 通信域名称为key，ClusterUIDType表示1个节点, bool表示0或1，是否连接上，用来指示是否有过这个通信域以及对应通信域里待连接的节点是否以及连接上，原groupMap_
     std::map<std::string, std::map<ClusterUIDType, bool>> commIdMap_;
-    
+
     // 通信域名称为key, 一个通信域有多个待连接心跳的connInfo，存储到该结构体，待monitor线程轮询拿到, 原hbLinkConnInfo_
     std::map<std::string, std::queue<std::pair<ClusterUIDType, ClusterMonitorSocketCtx>>> clusterLinkContext_{};
     std::mutex clusertMonitorLinkMtx_; // 用来锁住clusterLinkContext_，原clusterLinkContext_
-    
+
     // 存储UID与监控连接状态的map, NOT_START/BUILDING/COMPILETED，原rankId2LinkStatusMap_
     std::map<ClusterUIDType, MonitorLinkStatus> monitorLinkStatusMap_;
-    
+
     // 存储UID与连接上下文的计数map，由于多个通信域都有可能使用同一个context去连接远端，需要计数处理，解注册时计数--，原rankId2SocketMap_
     hccl::ReferenceMap<ClusterUIDType, ClusterMonitorSocketCtx> uid2SocketRefMap_;
-    
+
     // 用来做帧的统计计数，设置对应帧的状态，原rankId2StatusMap_
     hccl::ReferenceMap<ClusterUIDType, FrameStatus> uid2FrameStatusMap_;
-    
+
     // uid与thread的维护关系，不同的remote起不同的异步建链线程，原linkThreadMap_
     std::map<ClusterUIDType, std::unique_ptr<std::thread>> linkThreadMap_{};
-    
+
     // 保存错误的节点
     std::queue<ClusterUIDType> errRankQueue_;
 

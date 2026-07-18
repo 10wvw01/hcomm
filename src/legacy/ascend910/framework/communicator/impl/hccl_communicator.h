@@ -480,7 +480,7 @@ public:
 
     HcclResult GetLinks(uint32_t netLayer, uint32_t srcRank, uint32_t dstRank,
         CommLink **linkList, uint32_t *listSize);
-    HcclResult GetHeterogMode(HcclHeterogMode *mode);   
+    HcclResult GetHeterogMode(HcclHeterogMode *mode);
     HcclTopoAttr GetTopoAttr();
     void ForceProf(bool isForce);
     // for Group
@@ -661,7 +661,7 @@ private:
     NICDeployment nicDeployment_;
     u32 devicePhyId_;
     u32 deviceBackUpPhyId_;
-    s32 deviceLogicId_;
+    s32 userDevId_;
     u32 deviceBackUpLogicId_;
     std::unordered_set<s32> aicpuStreamIds_;
     std::vector<HcclIpAddress> devIpAddr_;
@@ -1145,7 +1145,7 @@ private:
     std::function<bool()> getAicpuCommState_; // 获取自定义算子aicpu通信域是否初始化
     bool isInvalidComm_ { false };
     std::function<HcclResult()> releaseChannel_ = nullptr;
-    
+
     u32 hcclQos_ = EnvConfig::HCCL_QOS_DEFAULT;
     u32 rankInParentComm_{0};  // 父通信域中的rank ID (MC2场景使用)
     std::shared_ptr<SymmetricMemoryAgent> symmetricMemoryAgent_;

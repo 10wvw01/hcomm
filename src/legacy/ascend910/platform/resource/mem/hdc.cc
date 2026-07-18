@@ -17,15 +17,15 @@
 #include <chrono>
 
 namespace hccl {
-HDCommunicate::HDCommunicate(u32 deviceLogicId, u32 flag, u32 buffLen)
-    : deviceLogicId_(deviceLogicId), flag_(flag), buffLen_(buffLen)
+HDCommunicate::HDCommunicate(u32 userDevId, u32 flag, u32 buffLen)
+    : userDevId_(userDevId), flag_(flag), buffLen_(buffLen)
 {}
-HDCommunicate::HDCommunicate() : deviceLogicId_(INVALID_UINT), flag_(0), buffLen_(0) {}
+HDCommunicate::HDCommunicate() : userDevId_(INVALID_UINT), flag_(0), buffLen_(0) {}
 
 HDCommunicate::~HDCommunicate()
 {
     if (isHost_ && devMem_.ptr() && supportDevMemReg_) {
-        (void)hrtHalHostUnregister(devMem_.ptr(), deviceLogicId_);
+        (void)hrtHalHostUnregister(devMem_.ptr(), userDevId_);
     }
 }
 
@@ -58,14 +58,14 @@ HcclResult HDCommunicate::InitHost()
 {
     CHK_RET(VerifyDeviceMemoryRegisterSupport());
 
-    CHK_RET(AllocShm(deviceLogicId_, devMem_, hostMem_));
+    CHK_RET(AllocShm(userDevId_, devMem_, hostMem_));
     CHK_RET(AllocReadCache(flag_, readCacheAddr_));
 
     headCntAddr_ = HcclHdcGetControlWordAddr(hostMem_.ptr(), hostMem_.size(), HCCL_HDC_HEAD_POS);
     tailCntAddr_ = HcclHdcGetControlWordAddr(hostMem_.ptr(), hostMem_.size(), HCCL_HDC_TAIL_POS);
 
     devHeadCntAddr_ = HcclHdcGetControlWordAddr(devMem_.ptr(), devMem_.size(), HCCL_HDC_HEAD_POS);
-    devTailCntAddr_ = HcclHdcGetControlWordAddr(devMem_.ptr(), devMem_.size(), HCCL_HDC_TAIL_POS);   
+    devTailCntAddr_ = HcclHdcGetControlWordAddr(devMem_.ptr(), devMem_.size(), HCCL_HDC_TAIL_POS);
     return HCCL_SUCCESS;
 }
 

@@ -92,7 +92,7 @@ public:
     HcclResult GetTopoInstsByLayer(uint32_t netLayer, uint32_t **topoInsts, uint32_t *topoInstNum);
     HcclResult GetTopoType(uint32_t netLayer, uint32_t topoInstId, CommTopo *topoType);
     HcclResult GetRanksByTopoInst(uint32_t netLayer, uint32_t topoInstId, uint32_t **ranks, uint32_t *rankNum);
-    
+
     HcclResult GetEndpointNum(uint32_t layer, uint32_t topoInstId, uint32_t* num);
     HcclResult GetEndpointDesc(uint32_t layer, uint32_t topoInstId, uint32_t *descNum, EndpointDesc *endpointDesc);
     HcclResult GetEndpointInfo(uint32_t rankId, const EndpointDesc *endPointDesc, EndpointAttr endpointAttr, uint32_t infoLen, void *info);
@@ -107,7 +107,7 @@ public:
 
     u32 GetRankSize() const;
 
-    u32 GetDeviceLogicId() const;
+    u32 GetUserDevId() const;
 
     u32 GetDevicePhyId() const;
 
@@ -213,7 +213,7 @@ public:
     {
         return inCclBuffer;
     }
- 
+
     const shared_ptr<DevBuffer> GetOutCclBuffer() const
     {
         return outCclBuffer;
@@ -269,7 +269,7 @@ public:
 
     ~CommunicatorImpl();
     HcclResult NotifyAicpuDestroyComm();
-    
+
     virtual HcclResult GetOneSidedService(HcclOneSidedService** service) const;
     u32  GetUsedChannelCount(u32 dieId);
     void PrintChannelInfoCallback() const;
@@ -279,7 +279,7 @@ public:
 
      /* mc2数据上报 */
     void ReportHcclMC2Info(const Stream &kfcStream, Stream &stream, const std::vector<Stream*> &aicpuStreams);
-    
+
     const OpExecuteConfig& GetOpExecuteConfig() const // 获取算子粒度 加速模式
     {
         return opExecuteConfig;
@@ -354,7 +354,7 @@ public:
     virtual CcuStreamSyncNotifyManager &GetCcuStreamSyncNotifyManager() const;
 
     void saveCCUParams(std::vector<std::vector<CcuTaskParam>> &&ccuParams,
-                       std::vector<std::vector<CcuProfilingInfo>>&&ccuProfilingInfo, u64 execId, CcuInstType insType, 
+                       std::vector<std::vector<CcuProfilingInfo>>&&ccuProfilingInfo, u64 execId, CcuInstType insType,
                        bool isSlave = false)
     {
         auto &ccuParamsMapping = colCcuParamMapping[currentCollOperator->opType];
@@ -385,7 +385,7 @@ public:
                             u32 &numBlocks) const;
     HcclResult GetAlgExecParam(const CollOpParams &opParams, bool clearEnable, void *&commContext, u64 &len,
                                u32 aivCoreLimit);
-    
+
     HcclResult ClearOpResource(const std::string &opTag);// 清空opTag所属资源
     HcclResult GetAicpuOpStreamNotify(rtStream_t *opStream, u8 aicpuNotifyNum, void** aicpuNotify) const;
     static std::string GetTopoFilePath();
@@ -399,7 +399,7 @@ public:
     uint32_t GetDpuStreamId() const {
         return dpuStreamId;
     }
-     
+
     HcclResult GetRankIpPortMap(RankIpPortMapPtr& rankIpPortMap);
     HcclResult SetRankIpPortMap(const RankIpPortMapPtr& rankIpPortMap);
 
@@ -413,7 +413,7 @@ private:
     RankId                                     rankInParentComm;
     DevType                                    devType;
     DevId                                      devPhyId;
-    DevId                                      devLogicId;
+    DevId                                      userDevId;
     HcclCommConfig                             config;
     std::shared_ptr<RankGraph>                 rankGraph;
     uint32_t                                   dpuStreamId{0};
@@ -515,10 +515,10 @@ private:
     u32                                        aivOffloadTag{0};// aiv kernal内部用于标志位计数
     u8                                         algorithmType_{0};
     std::atomic<u32>                           tagResourceIndex_{0};
-    
+
     std::function<HcclResult(const std::string &commId, bool isUsingCcuMs, bool isUsingCcuSched)> callback;
     CollOpParams                               curOpParams; // 当前算子参数
-    std::map<std::pair<OpType, string>, std::pair<AcceleratorState, string>> 
+    std::map<std::pair<OpType, string>, std::pair<AcceleratorState, string>>
         opAcceStateCache{}; // opType + algName --> acceleratorState + newAlgName
     AicpuBinaryHolder aicpuKernelHolder_;
 
@@ -587,7 +587,7 @@ private:
     void ReportProfInfo(uint64_t beginTime, bool cachedReq, bool opbased);
 
     void SelectCollService(); // 根据配置选择对应的collService
-    
+
     CcuSFLMappingKey ccuParamsMappingKey{};
     std::unordered_map<const OpType, std::unordered_map<CcuSFLMappingKey, CachedCCUParams, ArrayHasher>>
         colCcuParamMapping{};
@@ -608,7 +608,7 @@ private:
     template<typename BufferType>
     static std::shared_ptr<BufferType> BarrierAllocBuffer(std::size_t size);
 
-    void AppendLocalDieIdForLinks(); 
+    void AppendLocalDieIdForLinks();
     HcclResult SetAivControledCoreNum(bool isAiv);
 
     void CheckAcceleratorConsistency(AcceleratorState commAccelerator, AcceleratorState tilingAccelerator) const;
@@ -616,7 +616,7 @@ private:
 
     // AICPU场景aclgraph专用
     HcclResult OffloadResourcePre(std::string &opTag, const CollOpParams &opParams);
-    
+
     RankIpPortMapPtr rankIpPortMap_;
 };
 } // namespace Hccl

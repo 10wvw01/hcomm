@@ -41,8 +41,8 @@ private:
     static HcclResult InitChannelMap(s32 deviceId, u64 ccuKernelHandle);
     static std::string GetGroupRankInfo(const Hccl::TaskInfo& taskInfo);
 
-    static HcclResult PrintUbRegisters(s32 devLogicId, RdmaHandle rdmaHandle);
-    static HcclResult PrintCcuUbRegisters(const std::vector<CcuErrorInfo>& errorInfos, s32 devLogicId,
+    static HcclResult PrintUbRegisters(s32 userDevId, RdmaHandle rdmaHandle);
+    static HcclResult PrintCcuUbRegisters(const std::vector<CcuErrorInfo>& errorInfos, s32 userDevId,
         const Hccl::TaskInfo& taskInfo);
     static HcclResult GetCcuJettys(const CcuErrorInfo& errorInfo, std::pair<CcuChannelInfo, std::vector<CcuJetty *>> &ctx);
     static uint16_t GetChannleIdByCcuErrorInfo(const CcuErrorInfo& errorInfo);

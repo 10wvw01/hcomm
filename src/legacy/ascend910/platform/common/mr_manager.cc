@@ -69,9 +69,9 @@ HcclResult MrManager::Init()
 {
     CHK_PTR_NULL(netDevCtx_);
     RaResourceInfo raResourceInfo;
-    s32 deviceLogicId = (static_cast<hccl::NetDevContext *>(netDevCtx_))->GetLogicId();
+    s32 userDevId = (static_cast<hccl::NetDevContext *>(netDevCtx_))->GetLogicId();
     HcclIpAddress localIp = (static_cast<hccl::NetDevContext *>(netDevCtx_))->GetLocalIp();
-    CHK_RET(NetworkManager::GetInstance(deviceLogicId).GetRaResourceInfo(raResourceInfo));
+    CHK_RET(NetworkManager::GetInstance(userDevId).GetRaResourceInfo(raResourceInfo));
     void *nicRdmaHandle = raResourceInfo.nicSocketMap[localIp].nicRdmaHandle;
     return InitMrManager(nicRdmaHandle);
 }
@@ -131,9 +131,9 @@ HcclResult MrManager::InitMrManager(void *handle)
 HcclResult MrManager::DeInit()
 {
     RaResourceInfo raResourceInfo;
-    s32 deviceLogicId = (static_cast<hccl::NetDevContext *>(netDevCtx_))->GetLogicId();
+    s32 userDevId = (static_cast<hccl::NetDevContext *>(netDevCtx_))->GetLogicId();
     HcclIpAddress localIp = (static_cast<hccl::NetDevContext *>(netDevCtx_))->GetLocalIp();
-    CHK_RET(NetworkManager::GetInstance(deviceLogicId).GetRaResourceInfo(raResourceInfo));
+    CHK_RET(NetworkManager::GetInstance(userDevId).GetRaResourceInfo(raResourceInfo));
     void *nicRdmaHandle = raResourceInfo.nicSocketMap[localIp].nicRdmaHandle;
     return DeInit(nicRdmaHandle);
 }

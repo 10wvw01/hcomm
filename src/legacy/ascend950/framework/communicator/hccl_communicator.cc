@@ -40,9 +40,9 @@ HcclCommunicator::~HcclCommunicator()
 {
     DECTOR_TRY_CATCH("HcclCommunicator", {
         UnRegistTaskAbortHandler();
-        u32 devLogicId = GetDeviceLogicId();
+        u32 userDevId = GetUserDevId();
         pimpl = nullptr;
-        CommManager::GetInstance(static_cast<s32>(devLogicId)).DeinitCcuDriver();
+        CommManager::GetInstance(static_cast<s32>(userDevId)).DeinitCcuDriver();
     });
 }
 
@@ -210,18 +210,18 @@ bool HcclCommunicator::IsWorldGroup() const
     return pimpl->IsWorldGroup();
 }
 
-HcclResult HcclCcuTaskKillPreProcess(u32 deviceLogicId)
+HcclResult HcclCcuTaskKillPreProcess(u32 userDevId)
 {
     // 有没有使能ccu都尝试执行
-    return CcuSetTaskKill(deviceLogicId);
+    return CcuSetTaskKill(userDevId);
 }
 
-HcclResult HcclCcuTaskKillPostProcess(u32 deviceLogicId)
+HcclResult HcclCcuTaskKillPostProcess(u32 userDevId)
 {
-    return CcuSetTaskKillDone(deviceLogicId);
+    return CcuSetTaskKillDone(userDevId);
 }
 
-HcclResult HcclCcuResumePfeTableProcess(u32 deviceLogicId)
+HcclResult HcclCcuResumePfeTableProcess(u32 userDevId)
 {
     // 待修改
     return HcclResult::HCCL_SUCCESS;
@@ -299,12 +299,12 @@ HcclResult HcclCommunicator::CreateCommCclBuf()
     HCCL_INFO("HcclCommunicator::CreateCommCclBuf start");
     return pimpl->CreateCommCclBuf();
 }
- 
+
 HcclResult HcclCommunicator::GetInCclBuf(void* &commInputPtr, u64 &commInputSize)
 {
     return pimpl->GetInCclBuf(commInputPtr, commInputSize);
 }
- 
+
 HcclResult HcclCommunicator::GetOutCclBuf(void* &commOutputPtr, u64 &commOutputSize)
 {
     return pimpl->GetOutCclBuf(commOutputPtr, commOutputSize);
@@ -314,17 +314,17 @@ HcclResult HcclCommunicator::GetLocalCclBuffer(void **addr, uint64_t *size)
 {
     return pimpl->GetLocalCclBuffer(addr, size);
 }
- 
+
 HcclResult HcclCommunicator::GetDevMemWorkSpace(const std::string &memTag, uint64_t *size, void **addr, bool *newCreated)
 {
     return pimpl->GetDevMemWorkSpace(memTag, size, addr, newCreated);
 }
- 
-HcclResult HcclCommunicator::GetAicpuOpStreamNotify(rtStream_t *opStream, u8 aicpuNotifyNum, void** aicpuNotify) 
+
+HcclResult HcclCommunicator::GetAicpuOpStreamNotify(rtStream_t *opStream, u8 aicpuNotifyNum, void** aicpuNotify)
 {
     return pimpl->GetAicpuOpStreamNotify(opStream, aicpuNotifyNum, aicpuNotify);
 }
- 
+
 HcclResult HcclCommunicator::GetIndirectInputCclBuf(void* &commIndirectInputPtr, u64 &commIndirectInputSize)
 {
     return pimpl->GetIndirectInCclBuf(commIndirectInputPtr, commIndirectInputSize);
@@ -432,7 +432,7 @@ HcclResult HcclCommunicator::GetNetLayers(uint32_t **netLayers, uint32_t *netLay
 {
     return pimpl->GetNetLayers(netLayers, netLayerNum);
 }
- 
+
 HcclResult HcclCommunicator::GetInstSizeByNetLayer(uint32_t netLayer, uint32_t *rankNum)
 {
     return pimpl->GetInstSizeByNetLayer(netLayer, rankNum);
@@ -510,9 +510,9 @@ HcclResult HcclCommunicator::ClearOpResource(const std::string &opTag)
     return pimpl->ClearOpResource(opTag);
 }
 
-u32 HcclCommunicator::GetDeviceLogicId() const
+u32 HcclCommunicator::GetUserDevId() const
 {
-    return pimpl->GetDeviceLogicId();
+    return pimpl->GetUserDevId();
 }
 
 HcclResult HcclCommunicator::GetEndpointNum(uint32_t layer, uint32_t topoInstId, uint32_t* num)

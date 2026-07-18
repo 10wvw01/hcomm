@@ -71,7 +71,7 @@ public:
     HcclResult PsWorkerRaDeinit(u32 devId, const HcclIpAddress &ipAddr, u32 port);
     HcclResult InitRdmaHandle(u32 devId, const HcclIpAddress &ipAddr, bool disabledLiteThread = false,
         bool enable910ALite = false);
-    HcclResult PingMeshRaPingInit(u32 devLogicId, u32 devPhyId, RaInitConfig *config);
+    HcclResult PingMeshRaPingInit(u32 userDevId, u32 devPhyId, RaInitConfig *config);
     HcclResult PingMeshRaPingDeinit();
     bool GetRdmaLiteStatus();
     HcclResult GetRdmaHandleByIpAddr(const HcclIpAddress &ipAddr, RdmaHandle &rdmaHandle);
@@ -92,7 +92,7 @@ public:
 
     HcclResult CreateHostSocketHandle(const HcclIpAddress &ipAddr, SocketHandle &socketHandle);
     HcclResult StopHostSocketHandle(const HcclIpAddress &ipAddr);
-    
+
     // 地址转换
     HcclResult HcclIpAddressConvertHcclAddr(HcclAddress *hccladdr, HcclIpAddress *hcclIP);
     // 创建rdma时 需要获取Mode类型和type类型
@@ -139,7 +139,7 @@ private:
     // device的rdma区分是否是rdmalite的模式, host不需要
     HcclResult RdmaSupportLite(RdmaHandle rdmaHandle);
 
-    s32 deviceLogicId_;
+    s32 userDevId_;
     u32 devicePhyId_;
     bool isHostUseDevNic_ = false;
     bool isRdmaLiteEn_ = false;

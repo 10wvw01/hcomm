@@ -32,7 +32,7 @@ CommBase::CommBase(const std::string &collectiveId, const u32 userRank, const u3
     : linkDummy_(nullptr), collectiveId_(collectiveId), userRank_(userRank),
       userRankSize_(userRankSize), rank_(rank), rankSize_(rankSize), paraVector_(paraVector),
       transportType_(rankSize, TransportType::TRANS_TYPE_RESERVED),
-      deviceLogicId_(HCCL_DEFAULT_INITIAL_VALUE), devicePhyId_(INVALID_UINT),
+      userDevId_(HCCL_DEFAULT_INITIAL_VALUE), devicePhyId_(INVALID_UINT),
       topoFlag_(topoFlag), tag_(tag), transportInfo_(rankSize), rankMap_(userRankSize, INVALID_VALUE_RANKID),
       userRankMap_(rankSize, INVALID_VALUE_RANKID), dispatcher_(dispatcher), notifyPool_(notifyPool),
       netDevCtxMap_(netDevCtxMap), exchanger_(exchanger), inputMem_(inputMem), outputMem_(outputMem),
@@ -60,9 +60,9 @@ HcclResult CommBase::DeInit()
                 linkThreads_[index]->join();  // 等待线程执行后释放资源
             }
 
-            HcclResult ret = hrtResetDevice(deviceLogicId_);  // 防止线程里面异常退出，在进程中reset
+            HcclResult ret = hrtResetDevice(userDevId_);  // 防止线程里面异常退出，在进程中reset
             CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[CommBase][DeInit]comm base reset device[%d] failed",
-                deviceLogicId_), ret);
+                userDevId_), ret);
         }
     }
     linkThreads_.clear();
@@ -83,8 +83,8 @@ HcclResult CommBase::Init()
 
     if (!IsGeneralServer()) {
         // 获取当前线程操作的设备ID
-        CHK_RET(hrtGetDevice(&deviceLogicId_));
-        CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(deviceLogicId_), devicePhyId_));
+        CHK_RET(hrtGetDevice(&userDevId_));
+        CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(userDevId_), devicePhyId_));
     }
 
     intraSocketsMap_.insert(exchanger_.socketsMap.begin(), exchanger_.socketsMap.end());
@@ -184,7 +184,7 @@ HcclResult CommBase::CreateLinks()
             linkThreads_[index]->join();  // 等待线程执行完毕
         }
         if (!IsGeneralServer()) {
-            CHK_RET(hrtResetDevice(deviceLogicId_)); // 防止线程里面异常退出，在进程中reset
+            CHK_RET(hrtResetDevice(userDevId_)); // 防止线程里面异常退出，在进程中reset
         }
     }
     linkThreads_.clear();
@@ -227,7 +227,7 @@ HcclResult CommBase::SetTransportType(const u32 dstRank)
         // Server内判断是否使用rdma
         if (isUsedRdmaLevel0_ || isAlltoAllCommMesh_ ||
             (paraVector_[rank_].deviceType != DevType::DEV_TYPE_310P3 &&
-            (paraVector_[rank_].devicePhyId / HCCL_AISERVER_DEVICE_NUM != 
+            (paraVector_[rank_].devicePhyId / HCCL_AISERVER_DEVICE_NUM !=
             paraVector_[dstRank].devicePhyId / HCCL_AISERVER_DEVICE_NUM))) {
             transportType_[dstRank] = TransportType::TRANS_TYPE_IBV_EXP;
         } else {
@@ -419,7 +419,7 @@ void CommBase::PrintCreateInterLinksInfo()
 HcclResult CommBase::CreateInterLinks()
 {
     interSocketManager_.reset(
-        new (std::nothrow) HcclSocketManager(nicDeployInner_, deviceLogicId_, devicePhyId_, userRank_));
+        new (std::nothrow) HcclSocketManager(nicDeployInner_, userDevId_, devicePhyId_, userRank_));
     CHK_PTR_NULL(interSocketManager_);
 
     if (dstInterServerMap_.size() + dstInterClientMap_.size() == 0) {
@@ -597,7 +597,7 @@ HcclResult CommBase::CreateDestLink(const ErrContextPub &error_context, const Ma
     // 给当前线程添加名字
     SetThreadName(threadStr);
     if (!IsGeneralServer()) {
-        CHK_RET(hrtSetDevice(deviceLogicId_));
+        CHK_RET(hrtSetDevice(userDevId_));
         SetWorkflowMode(workflowMode_); // 新的线程，更新workflowMode
     }
 
@@ -743,7 +743,7 @@ HcclResult CommBase::SetMachinePara(MachineType machineType, const std::string &
     machinePara.localSocketPort = paraVector_[rank_].hostPort;
     machinePara.remoteSocketPort = paraVector_[dstRank].hostPort;
     machinePara.isAicpuModeEn = isAicpuModeEn_;
-    machinePara.deviceLogicId = deviceLogicId_;
+    machinePara.userDevId = userDevId_;
     machinePara.srcPorts = std::vector<std::uint16_t>(1, 0); /* 默认填充一个元素，0代表默认不配置 */
     return HCCL_SUCCESS;
 }
@@ -794,9 +794,9 @@ HcclResult CommBase::BuildAsync(u32& status)
     CHK_RET(SetRankMap());
 
     // 获取当前线程操作的设备ID
-    deviceLogicId_ = 0;
+    userDevId_ = 0;
     if (paraVector_[rank_].devicePhyId != HOST_DEVICE_ID) {
-        CHK_RET(hrtGetDevice(&deviceLogicId_));
+        CHK_RET(hrtGetDevice(&userDevId_));
     }
 
     if (rankSize_ == HCCL_RANK_SIZE_EQ_ONE) {
@@ -976,7 +976,7 @@ HcclResult CommBase::GetRankIPInfo(bool isInterServer, bool isInterHccs, bool &i
 
         // 不复用，每次都创建
         isSupportReuse = false;
-        socketManager.reset(new (std::nothrow) HcclSocketManager(nicDeployInner_, deviceLogicId_,
+        socketManager.reset(new (std::nothrow) HcclSocketManager(nicDeployInner_, userDevId_,
             devicePhyId_, userRank_));
         CHK_PTR_NULL(socketManager);
     } else if (isInterServer && isInterHccs) {

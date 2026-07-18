@@ -35,7 +35,7 @@ CommFactory::CommFactory(const std::string &identifier, const u32 userRank, cons
       isHeterogComm_(isHeterogComm),
       isHaveCpuRank_(isHaveCpuRank),
       reusedSocketManager_(),
-      deviceLogicId_(0),
+      userDevId_(0),
       isUsedInterHccsMode_(isUsedInterHccsMode),
       useSuperPodMode_(useSuperPodMode)
 {
@@ -67,10 +67,10 @@ HcclResult CommFactory::Init()
     s32 deviceLogicID = 0;
     if (!isHeterogComm_ && rankVector_[userRank_].devicePhyId != HOST_DEVICE_ID) {
         CHK_RET(hrtGetDevice(&deviceLogicID));
-        deviceLogicId_ = deviceLogicID;
+        userDevId_ = deviceLogicID;
     }
 
-    reusedSocketManager_.reset(new (std::nothrow) HcclSocketManager(nicDeployInner_, deviceLogicId_,
+    reusedSocketManager_.reset(new (std::nothrow) HcclSocketManager(nicDeployInner_, userDevId_,
         rankVector_[userRank_].devicePhyId, userRank_));
     CHK_PTR_NULL(reusedSocketManager_);
 
@@ -425,7 +425,7 @@ HcclResult CommFactory::CreateCommMesh(const std::string &tag, const DeviceMem &
         if (mc2MultiServerType == MC2_PLANE_MODE_HIERARCHY) { // 分层场景
             intraIsUseRdma = false;
             isAlltoAllCommMesh = false;
-        } else if (mc2MultiServerType == MC2_PLANE_MODE_COMBINE) { // 非分层场景 
+        } else if (mc2MultiServerType == MC2_PLANE_MODE_COMBINE) { // 非分层场景
             intraIsUseRdma = true;
         }
         HCCL_INFO("[Create][CommMesh]comm is created by intraIsUseRdma = %u, isAlltoAllCommMesh = %u",

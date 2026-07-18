@@ -180,7 +180,7 @@ HcclResult HcclCommunicatorAttrs::SetInterModeInSuperPod()
     return HCCL_SUCCESS;
 }
 
-HcclResult HcclCommunicatorAttrs::SethbRankInfo(const std::vector<RankInfo> &rankList, 
+HcclResult HcclCommunicatorAttrs::SethbRankInfo(const std::vector<RankInfo> &rankList,
     WorldGroupInfo &groupCommonData)
 {
     // 记录serverId
@@ -205,7 +205,7 @@ HcclResult HcclCommunicatorAttrs::CheckSuperDeviceId(const RankTable_t &rankTabl
     for (u32 i = 0; i < rankTable.rankList.size(); i++) {
         if (rankTable.rankList[i].rankId == userRank_) {
             s64 drvSuperDeviceID = 0;
-            CHK_RET(hrtGetDeviceInfo(deviceLogicId_, HcclRtDeviceModuleType::HCCL_RT_MODULE_TYPE_SYSTEM,
+            CHK_RET(hrtGetDeviceInfo(userDevId_, HcclRtDeviceModuleType::HCCL_RT_MODULE_TYPE_SYSTEM,
                 HcclRtDeviceInfoType::HCCL_INFO_TYPE_SDID, drvSuperDeviceID));
             if (superDeviceId_ != static_cast<u32>(drvSuperDeviceID)) {
                 RPT_INPUT_ERR(true, "EI0014", std::vector<std::string>({ "value", "variable" ,"expect" }),
@@ -436,7 +436,7 @@ void HcclCommunicatorAttrs::GenUsedRdmaLevel0()
 #ifndef OPEN_HCCL_TEST
 void HcclCommunicatorAttrs::GenSupportRdmaLite()
 {
-    isSupportRdmaLite_ = IsSupportRDMALite(deviceLogicId_);
+    isSupportRdmaLite_ = IsSupportRDMALite(userDevId_);
 }
 HcclResult HcclCommunicatorAttrs::GenSupportHccsAndSio()
 {
@@ -651,9 +651,9 @@ std::string HcclCommunicatorAttrs::GetRankTableVersion()
     return rankTableVersion_;
 }
 
-s32 HcclCommunicatorAttrs::GetDeviceLogicId()
+s32 HcclCommunicatorAttrs::GetUserDevId()
 {
-    return deviceLogicId_;
+    return userDevId_;
 }
 
 bool HcclCommunicatorAttrs::GetInterServe()

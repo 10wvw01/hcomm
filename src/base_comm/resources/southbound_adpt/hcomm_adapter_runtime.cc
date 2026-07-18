@@ -16,30 +16,34 @@ namespace hcomm {
 
 constexpr uint32_t kDefaultResourceId = 0U;
 
-HcclResult ResolveRuntimeDevicePhyId(uint32_t &devicePhyId, bool &noDevice)
+HcclResult ResolveRuntimeDeviceLogicId(uint32_t &deviceLogicId, bool &noDevice)
 {
     uint32_t deviceCount = 0;
     HcclResult ret = hrtGetDeviceCount(&deviceCount);
     if (ret != HCCL_SUCCESS) {
         HCCL_WARNING("[HcommAdapterRuntime][%s] get device count failed, ret[%d], use resource id[%u].",
             __func__, ret, kDefaultResourceId);
-        devicePhyId = kDefaultResourceId;
+        deviceLogicId = kDefaultResourceId;
         noDevice = true;
         return HCCL_SUCCESS;
     }
 
     if (deviceCount == 0) {
-        devicePhyId = kDefaultResourceId;
+        deviceLogicId = kDefaultResourceId;
         noDevice = true;
         return HCCL_SUCCESS;
     }
 
-    int32_t devLogicId = 0;
-    CHK_RET(hrtGetDevice(&devLogicId));
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<uint32_t>(devLogicId), devicePhyId));
+    int32_t userDevId = 0;
+    CHK_RET(hrtGetDevice(&userDevId));
+    int32_t logicDevId = 0;
+    aclError aclRet = aclrtGetLogicDevIdByUserDevId(userDevId, &logicDevId);
+    CHK_PRT_RET(aclRet != ACL_SUCCESS, HCCL_ERROR("[HcommAdapterRuntime][%s] aclrtGetLogicDevIdByUserDevId "
+        "failed, userDevId[%d], ret[%d].", __func__, userDevId, aclRet), HCCL_E_RUNTIME);
+    deviceLogicId = static_cast<uint32_t>(logicDevId);
     noDevice = false;
-    HCCL_INFO("[HcommAdapterRuntime][%s] deviceCount[%u], devLogicId[%d], devicePhyId[%u].",
-        __func__, deviceCount, devLogicId, devicePhyId);
+    HCCL_INFO("[HcommAdapterRuntime][%s] deviceCount[%u], userDevId[%d], deviceLogicId[%u].",
+        __func__, deviceCount, userDevId, deviceLogicId);
     return HCCL_SUCCESS;
 }
 

@@ -57,11 +57,11 @@ static constexpr size_t kMappedIpArrayLen = 16U;
 static constexpr size_t kIpv4OctetCount = 4U;
 static constexpr size_t kIpv4MappedOffset = kMappedIpArrayLen - kIpv4OctetCount;
 
-static HcclResult IsPcieStdMainboard(uint32_t devLogicId, bool &isPcieStd)
+static HcclResult IsPcieStdMainboard(uint32_t userDevId, bool &isPcieStd)
 {
     isPcieStd = false;
     HcclMainboardId mainboardId = HcclMainboardId::MAINBOARD_OTHERS;
-    CHK_RET(HrtGetMainboardId(devLogicId, mainboardId));
+    CHK_RET(HrtGetMainboardId(userDevId, mainboardId));
     isPcieStd = (mainboardId == HcclMainboardId::MAINBOARD_PCIE_STD);
     return HcclResult::HCCL_SUCCESS;
 }
@@ -285,12 +285,12 @@ static HcclResult CommitUboeNetAttrsToTpAttr(const bool isSync, RdmaHandle ctxHa
         "CommitUboeNetAttrsToTpAttr");
 }
 
-static HcclResult CommitTpAttrsAfterSlMapping(const uint32_t devLogicId, const uint32_t devPhyId, const bool isSync,
+static HcclResult CommitTpAttrsAfterSlMapping(const uint32_t userDevId, const uint32_t devPhyId, const bool isSync,
     const RaUbGetTpInfoParam &param, const TpAttr &tpAttr, uint64_t tpHandle, uint32_t mappedSl, uint32_t nTp,
     uint16_t slMask)
 {
     bool isPcieStd = false;
-    CHK_RET(IsPcieStdMainboard(devLogicId, isPcieStd));
+    CHK_RET(IsPcieStdMainboard(userDevId, isPcieStd));
     if (isPcieStd) {
         HCCL_INFO("[TpManager][%s] pcie std mainboard: skip SetTpAttr, devPhyId[%u] tpProtocol[%s] tpHandle[%llu] "
                   "param[%s].",
@@ -340,11 +340,11 @@ TpManager& TpManager::GetInstance(const int32_t deviceLogicId)
     if (deviceLogicId < 0 ||
         static_cast<uint32_t>(deviceLogicId) > MAX_MODULE_DEVICE_NUM) {
         THROW<InvalidParamsException>("[TpManager][%s] failed to get instance, "
-            "devLogicId[%d] should be less than %u.", __func__,
+            "deviceLogicId[%d] should be less than %u.", __func__,
             deviceLogicId, MAX_MODULE_DEVICE_NUM);
     }
 
-    tpManager[deviceLogicId].devLogicId = deviceLogicId;
+    tpManager[deviceLogicId].userDevId = deviceLogicId;
 
     return tpManager[deviceLogicId];
 }
@@ -355,7 +355,7 @@ void TpManager::Init()
         return;
     }
 
-    devPhyId = HrtGetDevicePhyIdByIndex(devLogicId);
+    devPhyId = HrtGetDevicePhyIdByIndex(userDevId);
     initFlag = true;
 }
 
@@ -399,7 +399,7 @@ HcclResult TpManager::AdvanceDeviceWaitListPhase(const RaUbGetTpInfoParam &param
         return HcclResult::HCCL_E_NOT_FOUND;
     }
     bool isPcieStd = false;
-    CHK_RET(IsPcieStdMainboard(devLogicId, isPcieStd));
+    CHK_RET(IsPcieStdMainboard(userDevId, isPcieStd));
     if (isPcieStd) {
         const struct HccpTpInfo *list = static_cast<const struct HccpTpInfo *>(static_cast<const void *>(reqCtx.dataBuffer.data()));
         HCCL_INFO("[TpManager][%s] pcie std mainboard: skip GetTpAttr, devPhyId[%u] tpInfoNum[%u] mappedSl[%u] "
@@ -492,7 +492,7 @@ HcclResult TpManager::RunSyncGetTpInfo(const RaUbGetTpInfoParam &param, TpInfo &
 
     tpInfo = TpInfo{};
     bool isPcieStd = false;
-    CHK_RET(IsPcieStdMainboard(devLogicId, isPcieStd));
+    CHK_RET(IsPcieStdMainboard(userDevId, isPcieStd));
     if (isPcieStd) {
         tpInfo.tpHandle = list[0].tpHandle;
         tpInfo.mappedJettyPriority = kPcieStdMappedSl;
@@ -879,7 +879,7 @@ HcclResult TpManager::MapTpInfoFromTpAttr(const RaUbGetTpInfoParam &param, const
     outTpInfo.mappedJettyPriority = mappedSl & 0xFU;
     outTpInfo.hasMappedJettyPriority = true;
 
-    CHK_RET(CommitTpAttrsAfterSlMapping(devLogicId, devPhyId, isSync, param, reqCtx.tpAttr, outTpInfo.tpHandle,
+    CHK_RET(CommitTpAttrsAfterSlMapping(userDevId, devPhyId, isSync, param, reqCtx.tpAttr, outTpInfo.tpHandle,
         mappedSl, tpInfoNum, slMask));
 
     HCCL_INFO("[TpManager][%s] tp qos mapping ok: tpInfoNum[%u] tpHandle[%llu] tpListIndex[%u] "
@@ -905,7 +905,7 @@ HcclResult TpManager::HandleCompletedRequest(const TpManager::RequestCtx reqCtx,
         __func__, tpInfoNum, static_cast<int>(withSlPolicy), devPhyId, param.Describe().c_str());
 
     bool isPcieStd = false;
-    CHK_RET(IsPcieStdMainboard(devLogicId, isPcieStd));
+    CHK_RET(IsPcieStdMainboard(userDevId, isPcieStd));
     if (isPcieStd) {
         const struct HccpTpInfo *baseInfoPtr =
             static_cast<const struct HccpTpInfo *>(static_cast<const void *>(reqCtx.dataBuffer.data()));
@@ -991,19 +991,19 @@ std::mutex& TpManager::GetReqCtxMutex(const TpProtocol tpProtocol)
     }
 }
 
-void ReleaseUbConnectionTp(int32_t devLogicId, const IpAddress &locAddr, const IpAddress &rmtAddr,
+void ReleaseUbConnectionTp(int32_t userDevId, const IpAddress &locAddr, const IpAddress &rmtAddr,
     TpProtocol tpProtocol, TpInfo &tpInfo, uint32_t requestQos)
 {
     if (tpInfo.tpHandle == 0) {
-        HCCL_WARNING("[TpManager][%s] skip release, tpHandle is 0, devLogicId[%d] loc[%s] rmt[%s] tpProtocol[%s] "
+        HCCL_WARNING("[TpManager][%s] skip release, tpHandle is 0, devicePhyId[%d] loc[%s] rmt[%s] tpProtocol[%s] "
                      "qos[%u].",
-            __func__, devLogicId, locAddr.Describe().c_str(), rmtAddr.Describe().c_str(),
+            __func__, userDevId, locAddr.Describe().c_str(), rmtAddr.Describe().c_str(),
             tpProtocol.Describe().c_str(), requestQos);
         return;
     }
     RaUbGetTpInfoParam relParam(locAddr, rmtAddr, tpProtocol);
     relParam.qos = requestQos;
-    (void)TpManager::GetInstance(devLogicId).ReleaseTpInfo(relParam, tpInfo);
+    (void)TpManager::GetInstance(userDevId).ReleaseTpInfo(relParam, tpInfo);
     tpInfo.tpHandle = 0;
 }
 

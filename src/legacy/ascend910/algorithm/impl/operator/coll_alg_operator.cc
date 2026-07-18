@@ -119,7 +119,7 @@ HcclResult CollAlgOperator::SelectAlg(const std::string& tag, const OpParam &par
     std::string &algName, AlgDesc &algDesc, std::string &newTag)
 {
     bool isOnlyAiv = topoMatcher_->GetIsOnlyAivConfig();
-    bool supportOnlyAiv = (param.opType == HcclCMDType::HCCL_CMD_ALLGATHER || 
+    bool supportOnlyAiv = (param.opType == HcclCMDType::HCCL_CMD_ALLGATHER ||
                                param.opType == HcclCMDType::HCCL_CMD_REDUCE_SCATTER ||
                                param.opType == HcclCMDType::HCCL_CMD_ALLTOALLV ||
                                param.opType == HcclCMDType::HCCL_CMD_ALLTOALLVC ||
@@ -183,7 +183,7 @@ HcclResult CollAlgOperator::SelectAlg(const std::string& tag, const OpParam &par
         HCCL_CONFIG_INFO(HCCL_ALG,
             "[%s] newTag[%s] "\
             "opExpansionMode[%s] isZeroCopy[%u] retryEnable[%u] isOpBase[%u] isCapture[%u] aivCoreLimit[%u] %s.",
-            __func__, newTag.c_str(), 
+            __func__, newTag.c_str(),
             opExpansionStr.c_str(), algDesc.isZeroCopy, retryEnable_, isOpBase, param.isCapture, limit.aivCoreLimit, appendStr.c_str());
     }
     return HCCL_SUCCESS;
@@ -330,7 +330,7 @@ void CollAlgOperator::SetTopoAttr(AlgConfigurator* algConfigurator)
     userRankSize_ = topoAttr.userRankSize;
 
     devicePhyId_ = topoAttr.devicePhyId;
-    deviceLogicId_ = topoAttr.deviceLogicId;
+    userDevId_ = topoAttr.userDevId;
     deviceType_ = topoAttr.deviceType;
 
     nicList_ = topoAttr.nicList;
@@ -463,7 +463,7 @@ u32 CollAlgOperator::CalcContextNumForPipeline(HcclCMDType hcclCMDType)
     switch (hcclCMDType) {
         case HcclCMDType::HCCL_CMD_ALLREDUCE:             // fall-through
         case HcclCMDType::HCCL_CMD_REDUCE_SCATTER:        // fall-through
-        case HcclCMDType::HCCL_CMD_ALLGATHER: 
+        case HcclCMDType::HCCL_CMD_ALLGATHER:
         case HcclCMDType::HCCL_CMD_ALLGATHER_V:{
             const u32 copyContextNum = 1;    // 通信首尾所需context数量
             u32 contextNum = stepNum * contextNumPerStep + barrierContextNum + copyContextNum;
@@ -873,7 +873,7 @@ HcclResult CollAlgOperator::SetNumBlocks(const u32& numBlocks){
     CHK_SMART_PTR_NULL(executor_);
     return executor_->SetNumBlocks(numBlocks);
 }
-    
+
 HcclResult CollAlgOperator::GetCache(HcclCacheInfo& cacheInfo){
     CHK_SMART_PTR_NULL(executor_);
     return executor_->GetCache(cacheInfo);
@@ -923,14 +923,14 @@ HcclResult CollAlgOperator::SelectAlgforAHC(u64 dataSize, AHCOpType ahcOpType)
     std::map<AHCConcOpType, TemplateType> ahcAlgOption;
     CHK_RET(topoMatcher_->GetGlobalSubGroups(ahcSubGroupLevel, globalSubGroups));
     topoMatcher_->GetAHCAlgOption(ahcAlgOption);
- 
+
     AHCAlgSelectParam ahcAlgSelectParam;
     ahcAlgSelectParam.opType = ahcOpType;
     ahcAlgSelectParam.dataSize = dataSize;
 
     //AHC 封装算法选择逻辑
     CHK_RET(AHCAlgSelect(algTypeLevel1, globalSubGroups, ahcAlgOption, ahcAlgSelectParam));
- 
+
     topoMatcher_->SetAHCAlgOption(ahcAlgOption);
 
     auto iter = HCCL_ALGO_LEVEL1_NAME_MAP.find(algTypeLevel1);
@@ -972,7 +972,7 @@ HcclResult CollAlgOperator::AHCAlgSelect(AlgTypeLevel1 &algType, std::vector<std
             break;
         }
     }
-  
+
     //多平面 reduce scatter 和 all gather 算子，强制写死成BROKE类型
     if (deviceNumPerServer_ != 1 && ahcAlgSelectParam.opType != AHCOpType::AHC_OP_TYPE_ALLREDUCE) {
         isAHCType = false;
@@ -980,19 +980,19 @@ HcclResult CollAlgOperator::AHCAlgSelect(AlgTypeLevel1 &algType, std::vector<std
 
     //add AHC Conc Type logic here,  modify init Type  depend on the input para
     CHK_RET(AHCAlgOptionSelect(algType, globalSubGroups, ahcAlgOption, ahcAlgSelectParam));
-    
+
     if (ahcAlgSelectParam.enableAlgAutoSelect == false) { // 关闭算法自适应功能时，默认设置AHC算法
         algType = AlgTypeLevel1::ALG_LEVEL1_AHC;
         return HCCL_SUCCESS;
     }
- 
+
     if (isAHCType) {
         algType = AlgTypeLevel1::ALG_LEVEL1_AHC; // 设置为 AHC 类型
     } else {
         algType = AlgTypeLevel1::ALG_LEVEL1_AHC_BROKE; // 设置为 BROKE 类型
     }
 
-    HCCL_DEBUG("[AHCAlgSelect] end minSubGroupSize = %u maxSubGroupSize = %u isAHCType = %u", 
+    HCCL_DEBUG("[AHCAlgSelect] end minSubGroupSize = %u maxSubGroupSize = %u isAHCType = %u",
         minSubGroupSize, maxSubGroupSize, isAHCType);
 
     return HCCL_SUCCESS;
@@ -1014,7 +1014,7 @@ HcclResult CollAlgOperator::AHCAlgOptionSelect(const AlgTypeLevel1 &algType, std
         ahcAlgOption[ahcConcOpType] = TemplateType::TEMPLATE_ALL_REDUCE_RING;
 
         ahcConcOpType = {AHCLevel::AHC_LEVEL_0, ConcType::CONC_INTER, AHCOpType::AHC_OP_TYPE_ALLGATHER};
-        ahcAlgOption[ahcConcOpType] = TemplateType::TEMPLATE_ALL_GATHER_RING;              
+        ahcAlgOption[ahcConcOpType] = TemplateType::TEMPLATE_ALL_GATHER_RING;
     } else {
         HCCL_DEBUG("[AHCAlgSelect]  conc inter select type NHR ");
         ahcConcOpType = {AHCLevel::AHC_LEVEL_0, ConcType::CONC_INTER, AHCOpType::AHC_OP_TYPE_REDUCE_SCATTER};
@@ -1032,7 +1032,7 @@ HcclResult CollAlgOperator::AHCAlgOptionSelect(const AlgTypeLevel1 &algType, std
 u32 CollAlgOperator::CalcOptimalIntraRingsize(u64 count, HcclDataType dataType, HcclCMDType opType)
 {
     if (!topoMatcher_->GetARSFlag()) return 0;
- 
+
     u32 level0RankSize   = topoMatcher_->GetCommPlaneRanks(COMM_LEVEL0)[0].size();
     u32 rankSizeInSuperPod = topoMatcher_->GetCommPlaneRanks(COMM_ARS)[0].size();
     u32 perDataSize = 0;
@@ -1115,19 +1115,19 @@ bool CollAlgOperator::IsNeedStrictMode(const OpParam& param)
 
 bool CollAlgOperator::CheckStrictCondition(const OpParam& param) const
 {
-    CHK_PRT_RET(multiModuleDiffDeviceNumMode_ || multiSuperPodDiffDeviceNumMode_ || multiSuperPodDiffServerNumMode_, 
+    CHK_PRT_RET(multiModuleDiffDeviceNumMode_ || multiSuperPodDiffDeviceNumMode_ || multiSuperPodDiffServerNumMode_,
         HCCL_ERROR("[CollAlgOperator][CheckStrictCondition] DETERMINISTIC_STRICT mode not support asymmetrical topo."),
         false);
 
-    CHK_PRT_RET(param.reduceType == HCCL_REDUCE_PROD, 
+    CHK_PRT_RET(param.reduceType == HCCL_REDUCE_PROD,
         HCCL_ERROR("[CollAlgOperator][CheckStrictCondition] DETERMINISTIC_STRICT mode not support PROD."),
         false);
 
-    CHK_PRT_RET(param.DataDes.dataType == HCCL_DATA_TYPE_FP64, 
+    CHK_PRT_RET(param.DataDes.dataType == HCCL_DATA_TYPE_FP64,
         HCCL_ERROR("[CollAlgOperator][CheckStrictCondition] DETERMINISTIC_STRICT mode not support FP64."),
         false);
 
-    CHK_PRT_RET(GetExternalInputInterHccsDisable(), 
+    CHK_PRT_RET(GetExternalInputInterHccsDisable(),
         HCCL_ERROR("[CollAlgOperator][CheckStrictCondition] DETERMINISTIC_STRICT mode not support HCCS disable."),
         false);
 

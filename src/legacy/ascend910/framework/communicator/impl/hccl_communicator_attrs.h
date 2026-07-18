@@ -93,7 +93,7 @@ public:
     u32 GetLocalRank();
     std::string GetCollectiveId();
     std::string GetRankTableVersion();
-    s32 GetDeviceLogicId();
+    s32 GetUserDevId();
     bool GetInterServe();
 
     NICDeployment GetNicDeployment();
@@ -116,7 +116,7 @@ private:
     HcclResult TransformRankList(const std::vector<RankInfo> &rankListIn,
         std::vector<RankInfo_t> &rankListOut);
     HcclResult InitCommParams(HcclCommParams &params);
-    
+
     virtual bool Is310P3Common();
     bool Check2N(u32 num) const;
     HcclResult SetServerId(const RankTable_t &rankTable);
@@ -168,7 +168,7 @@ private:
     u32 realUserRank_{INVALID_VALUE_RANKID};
     u32 userRankSize_{INVALID_VALUE_RANKSIZE};
     u32 devicePhyId_{INVALID_UINT};
-    s32 deviceLogicId_{HCCL_DEVICE_NOT_SET};
+    s32 userDevId_{HCCL_DEVICE_NOT_SET};
     DevType deviceType_{DevType::DEV_TYPE_COUNT};
     bool isSingleMeshAggregation_{false};
     u32 meshAggregationRankSize_{0};
@@ -188,7 +188,7 @@ private:
     bool isDiffDeviceModule_{false};
     bool isDiffDeviceType_{false};
     u32 gcdDeviceNumPerAggregation_{0};
-    
+
     bool isSupportRdmaLite_{ false };
     bool isSupportHccsAndSio_{false};
     bool isUsedRdmaLevel0_{false};

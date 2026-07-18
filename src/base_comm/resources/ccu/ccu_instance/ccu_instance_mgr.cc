@@ -30,12 +30,12 @@ CcuInstanceMgr &CcuInstanceMgr::GetInstance(const int32_t deviceLogicId)
 
     int32_t devLogicId = deviceLogicId;
     if (devLogicId < 0 || static_cast<uint32_t>(devLogicId) >= MAX_MODULE_DEVICE_NUM) {
-        HCCL_WARNING("[CcuInstanceMgr][%s] use the backup device, devLogicId[%d] should be "
+        HCCL_WARNING("[CcuInstanceMgr][%s] use the backup device, deviceLogicId[%d] should be "
             "less than %u.", __func__, devLogicId, MAX_MODULE_DEVICE_NUM);
         devLogicId = MAX_MODULE_DEVICE_NUM; // 使用备份设备
     }
 
-    instanceMgrs[devLogicId].devLogicId_ = devLogicId;
+    instanceMgrs[devLogicId].deviceLogicId_ = devLogicId;
     return instanceMgrs[devLogicId];
 }
 

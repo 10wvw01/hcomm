@@ -42,7 +42,7 @@ class PreemptPortManager {
 public:
     ~PreemptPortManager();
 
-    static PreemptPortManager& GetInstance(s32 deviceLogicId);
+    static PreemptPortManager& GetInstance(s32 userDevId);
 
     // 尝试在给定范围内抢占一个端口
     void ListenPreempt(const std::shared_ptr<Socket> &listenSocket,
@@ -53,7 +53,7 @@ public:
 private:
     explicit PreemptPortManager();
 
-    void PreemptPortInRange(const std::shared_ptr<Socket> &listenSocket, HrtNetworkMode netMode, 
+    void PreemptPortInRange(const std::shared_ptr<Socket> &listenSocket, HrtNetworkMode netMode,
         const std::vector<SocketPortRange> &portRange, u32 &usePort);
     void ReleasePreempt(IpPortRef& portRef, const std::shared_ptr<Socket> &listenSocket,
         HrtNetworkMode netMode);
@@ -62,7 +62,7 @@ private:
     std::string GetRangeStr(const std::vector<SocketPortRange> &portRangeVec);
 
     static bool initialized;
-    s32         deviceLogicId_;
+    s32         userDevId_;
     u32         devicePhyId_;
     std::mutex  preemptMutex_;
 

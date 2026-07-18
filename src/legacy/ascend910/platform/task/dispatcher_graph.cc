@@ -26,8 +26,8 @@ __attribute__((weak)) HcclResult LaunchGraphAndGetGraphInfo(void *fftsPubInfo, v
     uint32_t timeout, uint32_t *ctxNum, void **descBuf, size_t *descBufLen);
 
 namespace hccl {
-DispatcherGraph::DispatcherGraph(const s32 deviceLogicId)
-    : DispatcherPub(deviceLogicId), fftsCtxsPtr(nullptr), disableFfts_(true), multiQpMode_(false)
+DispatcherGraph::DispatcherGraph(const s32 userDevId)
+    : DispatcherPub(userDevId), fftsCtxsPtr(nullptr), disableFfts_(true), multiQpMode_(false)
 {}
 
 DispatcherGraph::~DispatcherGraph()
@@ -55,7 +55,7 @@ HcclResult DispatcherGraph::ResetGraphCtx(bool enableCache, const std::string &k
         if (multiQpMode_) {
             enableCache = false;
         }
-        
+
         std::string sKey = key;
         if (UNLIKELY(!enableCache)) {
             // 当enableCache使能时,key传空值，用来区分当enableCache
@@ -492,7 +492,7 @@ HcclResult DispatcherGraph::VectorReduce(const void *src1, const void *src2, u64
         param.dataType = dataType;
         param.redOp = redOp;
         CHK_RET(HcclTbeReduceGenArgs(&param, stream.ptr(), overflowAddrs.data(), overflowAddrs.size(),
-            &args, deviceLogicId_));
+            &args, userDevId_));
 #else
         HCCL_ERROR("[DispatcherGraph][VectorReduce] does not support this interface.");
         return HCCL_E_PARA;
@@ -511,10 +511,10 @@ HcclResult DispatcherGraph::VectorReduceLoop(const void *src1, const void *src2,
     void *currentSrc1 = const_cast<void *>(src1);
     void *currentSrc2 = const_cast<void *>(src2);
     void *currentDst = const_cast<void *>(dst);
- 
+
     // 计算出字节数为32字节整倍数的最大count
     const u64 maxCountPerLoop = ((TBE_REDUCE_MAX_COUNT * unitSize) / UB_BLOCK_SIZE * UB_BLOCK_SIZE) / unitSize;
- 
+
     u64 countLeft = count;
 
     // 使用do while循环，是为了保证count为0时也进入一次VectorReduce，避免子图复用出错
@@ -523,9 +523,9 @@ HcclResult DispatcherGraph::VectorReduceLoop(const void *src1, const void *src2,
         HCCL_DEBUG(
             "[VectorReduceLoop] currentCount[%llu], countLeft[%llu], currentSrc1[%p], currentSrc2[%p], currentDst[%p]",
             currentCount, countLeft, currentSrc1, currentSrc2, currentDst);
- 
+
         CHK_RET(VectorReduce(currentSrc1, currentSrc2, currentCount, dataType, redOp, stream, currentDst));
- 
+
         currentSrc1 = static_cast<void *>(static_cast<s8 *>(currentSrc1) + currentCount * unitSize);
         currentSrc2 = static_cast<void *>(static_cast<s8 *>(currentSrc2) + currentCount * unitSize);
         currentDst = static_cast<void *>(static_cast<s8 *>(currentDst) + currentCount * unitSize);
@@ -631,7 +631,7 @@ HcclResult DispatcherGraph::TailVectorReduce(const void *tailSrc1, const void *t
         param.dataType = dataType;
         param.redOp = redOp;
         CHK_RET(HcclTbeReduceGenArgs(&param, stream.ptr(), overflowAddrs.data(), overflowAddrs.size(),
-            &args, deviceLogicId_));
+            &args, userDevId_));
 #else
         HCCL_ERROR("[DispatcherGraph][VectorReduce] does not support this interface.");
         return HCCL_E_PARA;

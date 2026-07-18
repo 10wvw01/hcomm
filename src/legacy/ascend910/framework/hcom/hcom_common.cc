@@ -117,24 +117,24 @@ static bool g_notSupportSecAddrCopyWithOffset = false;
 HcomInfoCtx& HcomGetCurHcomCtx(void)
 {
     std::lock_guard<std::mutex> lock(g_hcomInfoCtxMutex);
-    s32 deviceLogicId = INVALID_INT;
-    if (hrtGetDevice(&deviceLogicId) == HCCL_SUCCESS && (static_cast<u32>(deviceLogicId) < MAX_MODULE_DEVICE_NUM)) {
-        HCCL_INFO("[HcomGetCurHcomCtx] hrtGetDevice deviceLogicId[%d] ", deviceLogicId);
+    s32 userDevId = INVALID_INT;
+    if (hrtGetDevice(&userDevId) == HCCL_SUCCESS && (static_cast<u32>(userDevId) < MAX_MODULE_DEVICE_NUM)) {
+        HCCL_INFO("[HcomGetCurHcomCtx] hrtGetDevice userDevId[%d] ", userDevId);
         /* 当前线程获取到deviceId, 如果是首次使用该deviceId的Ctx, 先判断之前是否已经配置过Ctx */
-        if (!g_hcomInfoCtx[deviceLogicId].isUsed) {
-            HCCL_INFO("[HcomGetCurHcomCtx] is no Used deviceLogicId[%d] ", deviceLogicId);
+        if (!g_hcomInfoCtx[userDevId].isUsed) {
+            HCCL_INFO("[HcomGetCurHcomCtx] is no Used userDevId[%d] ", userDevId);
             if (g_hcomInfoCtx[MAX_MODULE_DEVICE_NUM].isUsed) {
                 return g_hcomInfoCtx[MAX_MODULE_DEVICE_NUM];
             }
         }
-        g_hcomInfoCtx[deviceLogicId].isUsed = true;
-        return g_hcomInfoCtx[deviceLogicId];
+        g_hcomInfoCtx[userDevId].isUsed = true;
+        return g_hcomInfoCtx[userDevId];
     }
 
     /* 当前线程没有获取到deviceId, 查找是否有使用过的Ctx */
     for (u32 i = 0; i <= MAX_MODULE_DEVICE_NUM; i++) {
         if (g_hcomInfoCtx[i].isUsed) {
-            HCCL_INFO("[HcomGetCurHcomCtx] no set device Used deviceLogicId[%u] ", i);
+            HCCL_INFO("[HcomGetCurHcomCtx] no set device Used userDevId[%u] ", i);
             return g_hcomInfoCtx[i];
         }
     }
@@ -234,11 +234,11 @@ HcclResult HcomGetCommHandleByGroup(const char *group, HcclComm *commHandle)
     CHK_PTR_NULL(group);
 
     std::shared_ptr<hcclComm> hcclComm;
-    s32 deviceLogicId = 0;
-    HcclResult ret = HcclDeviceRefresh(deviceLogicId);
+    s32 userDevId = 0;
+    HcclResult ret = HcclDeviceRefresh(userDevId);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
-        HCCL_ERROR("[HcomGetCommHandleByGroup]HcclDeviceRefresh failed, group[%s], deviceLogicId[%d], errNo[0x%016llx]",
-        group, deviceLogicId, HCOM_ERROR_CODE(ret)), ret);
+        HCCL_ERROR("[HcomGetCommHandleByGroup]HcclDeviceRefresh failed, group[%s], userDevId[%d], errNo[0x%016llx]",
+        group, userDevId, HCOM_ERROR_CODE(ret)), ret);
 
     // MC2单算子和动态图下发性能优化，优先查询返回
     HcclOpInfoCtx &opBaseHcom = GetHcclExistDeviceOpInfoCtx();
@@ -247,8 +247,8 @@ HcclResult HcomGetCommHandleByGroup(const char *group, HcclComm *commHandle)
     if (iter != opBaseHcom.opGroup2CommMap.end()) {
         hcclComm = iter->second;
         CHK_PRT_RET(hcclComm == nullptr,
-            HCCL_ERROR("[HcomGetCommHandleByGroup]opBaseHcom.comm is null, group[%s], deviceLogicId[%d]",
-            group, deviceLogicId), HCCL_E_PTR);
+            HCCL_ERROR("[HcomGetCommHandleByGroup]opBaseHcom.comm is null, group[%s], userDevId[%d]",
+            group, userDevId), HCCL_E_PTR);
         *commHandle = static_cast<HcclComm>(hcclComm.get());
         return HCCL_SUCCESS;
     }
@@ -256,8 +256,8 @@ HcclResult HcomGetCommHandleByGroup(const char *group, HcclComm *commHandle)
 
     ret = HcomGetCommByGroup(group, hcclComm);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
-        HCCL_ERROR("[HcomGetCommHandleByGroup]HcomGetCommByGroup failed, group[%s], deviceLogicId[%d], errNo[0x%016llx]",
-        group, deviceLogicId, HCOM_ERROR_CODE(ret)), ret);
+        HCCL_ERROR("[HcomGetCommHandleByGroup]HcomGetCommByGroup failed, group[%s], userDevId[%d], errNo[0x%016llx]",
+        group, userDevId, HCOM_ERROR_CODE(ret)), ret);
     *commHandle = static_cast<HcclComm>(hcclComm.get());
     return HCCL_SUCCESS;
 }
@@ -684,8 +684,8 @@ HcclResult HcomStoreBackloggedGroup(const std::string &group, const std::vector<
     HcomInfo &hcomInfo = HcomGetCtxHomInfo();
      // 该线程最开始是否未设置deviceid并获取了ctx
     bool hcomUseDefaultCtx = (&hcomInfo == &(g_hcomInfoCtx[MAX_MODULE_DEVICE_NUM].hcomInfo));
-    s32 deviceLogicId = INVALID_INT;
-    if (hrtGetDevice(&deviceLogicId) != HCCL_SUCCESS || (static_cast<u32>(deviceLogicId) >= MAX_MODULE_DEVICE_NUM) ||
+    s32 userDevId = INVALID_INT;
+    if (hrtGetDevice(&userDevId) != HCCL_SUCCESS || (static_cast<u32>(userDevId) >= MAX_MODULE_DEVICE_NUM) ||
         hcomUseDefaultCtx) {
         HCCL_INFO("[device not set]hcom store group[%s]", group.c_str());
         std::unique_lock<std::mutex> groupParaLock(g_backloggedGroupLock);
@@ -1088,15 +1088,16 @@ HcclResult HcomDestroy(void)
             continue;
         }
 
-        if (hcomInfo.params.logicDevId != HOST_DEVICE_ID) {
-            u32 logicId = hcomInfo.params.logicDevId;
+        if (hcomInfo.params.userDevId != HOST_DEVICE_ID) {
+            u32 devIdToSet = static_cast<u32>(hcomInfo.params.userDevId);
             if (hcomInfo.rankTable.version.compare(HETEROG_CLUSTER_VERSION) == 0) {
-                CHK_RET(hrtGetDeviceIndexByPhyId(hcomInfo.params.logicDevId, logicId));
+                // 异构集群：params.phyDevId 承载 phyDevId，需 P->L 转换得到 userDevId
+                CHK_RET(hrtGetDeviceIndexByPhyId(static_cast<u32>(hcomInfo.params.phyDevId), devIdToSet));
             }
             s32 deviceId = 0;
             if (hrtGetDevice(&deviceId) != HCCL_SUCCESS) {
-                CHK_RET(hrtSetDevice(logicId));
-                HCCL_INFO("[HcomDestroy][SetDeviceId]logicDevId[%u]", logicId);
+                CHK_RET(hrtSetDevice(static_cast<s32>(devIdToSet)));
+                HCCL_INFO("[HcomDestroy][SetDeviceId]devId[%u]", devIdToSet);
             }
         }
 
@@ -1358,7 +1359,7 @@ bool HcomGetSecAddrCopyFlag(const char *socVersion)
     DevType devType;
     std::string socVersionStr(socVersion);
     CHK_RET(hrtGetDeviceTypeBySocVersion(socVersionStr, devType));
- 
+
     return !g_notSupportSecAddrCopyWithOffset && (devType == DevType::DEV_TYPE_910B || devType == DevType::DEV_TYPE_910);
 }
 
@@ -1380,7 +1381,7 @@ HcclResult HcomNormalInit(const char *rankTableM, const char *identify)
 
     /* --------------初始化------------------------- */
     bool errorFlag = false;
-    s32 logicDevId = 0;
+    s32 userDevId = 0;
     hcomInfo.params.commWorkMode = WorkMode::HCCL_MODE_NORMAL;
     do {
         ret = InitHcomMiscInfo(hcomInfo.params, rankTableM);
@@ -1388,7 +1389,7 @@ HcclResult HcomNormalInit(const char *rankTableM, const char *identify)
             HCOM_ERROR_CODE(ret)), errorFlag = true);
 
         DevType deviceType;
-        CHK_PRT_BREAK(hrtGetDevice(&logicDevId) != HCCL_SUCCESS, , errorFlag = true);
+        CHK_PRT_BREAK(hrtGetDevice(&userDevId) != HCCL_SUCCESS, , errorFlag = true);
         CHK_RET(hrtGetDeviceType(deviceType));
         // 为适配12包，做此修改
         g_notSupportSecAddrCopyWithOffset = HcomCheckrtMemcpyAddrAsync(identify);
@@ -1432,7 +1433,7 @@ HcclResult HcomNormalInit(const char *rankTableM, const char *identify)
     if (errorFlag) {
         HCCL_ERROR("[Init][Result]hcom init failed, rankNum[%u], rank[%u], server[%s], device[%d], return[0x%016llx]",
             hcomInfo.rankTable.rankNum, hcomInfo.params.rank, hcomInfo.params.serverId.c_str(),
-            logicDevId, HCOM_ERROR_CODE(ret));
+            userDevId, HCOM_ERROR_CODE(ret));
         (void)HcomDestroy();
         return ret;
     }
@@ -1520,7 +1521,7 @@ HcclResult HcomInitByFile(const char *rankTablePath, const char *identify)
     HCCL_RUN_INFO("[HCCL_TRACE]hcom init by file success,take time [%lld]us, rankTablePath[%s], rankNum[%u], rank[%u],"\
         "server[%s], device[%d]", DURATION_US(TIME_NOW() - startut), realFilePath.c_str(),
         hcomInfo.rankTable.rankNum, hcomInfo.params.rank, hcomInfo.params.serverId.c_str(),
-        hcomInfo.params.logicDevId);
+        hcomInfo.params.userDevId);
     return HCCL_SUCCESS;
 }
 
@@ -1571,9 +1572,9 @@ HcclResult HcomCreateCommCCLbuffer(const char *group)
     CHK_RET(hcclComm->CreateCommCCLbuffer());
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult HcomGetInCCLbuffer(const char *group, void** buffer, u64 *size)
-{   
+{
     RPT_INPUT_ERR(group == nullptr, "EI0003", std::vector<std::string>({"ccl_op", "value", "parameter", "expect"}),\
         std::vector<std::string>({"HcomGetInCCLbuffer", "nullptr", "group", "non-null pointer"}));
     CHK_PTR_NULL(group);
@@ -1606,9 +1607,9 @@ HcclResult HcomGetInCCLbuffer(const char *group, void** buffer, u64 *size)
     CHK_RET(hcclComm->GetInCCLbuffer(*buffer, *size));
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult HcomGetOutCCLbuffer(const char *group, void** buffer, u64 *size)
-{   
+{
     RPT_INPUT_ERR(group == nullptr, "EI0003", std::vector<std::string>({"ccl_op", "value", "parameter", "expect"}),\
         std::vector<std::string>({"HcomGetOutCCLbuffer", "nullptr", "group", "non-null pointer"}));
     CHK_PTR_NULL(group);
@@ -1641,9 +1642,9 @@ HcclResult HcomGetOutCCLbuffer(const char *group, void** buffer, u64 *size)
     CHK_RET(hcclComm->GetOutCCLbuffer(*buffer, *size));
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult HcomGetAicpuOpStreamNotify(const char *group, HcclRtStream *opStream, u8 aicpuNotifyNum, void** aicpuNotify)
-{   
+{
     RPT_INPUT_ERR(group == nullptr, "EI0003", std::vector<std::string>({"ccl_op", "value", "parameter", "expect"}),\
         std::vector<std::string>({"HcomGetDevType", "nullptr", "group", "non-null pointer"}));
     CHK_PTR_NULL(group);
@@ -1662,15 +1663,15 @@ HcclResult HcomGetAicpuOpStreamNotify(const char *group, HcclRtStream *opStream,
         }));
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_ERROR("[Get][HcomGetDevType]errNo[0x%016llx] group name is invalid", HCOM_ERROR_CODE(ret)), ret);
- 
+
     std::shared_ptr<hccl::hcclComm> hcclComm;
     CHK_RET(HcomGetCommByGroup(group, hcclComm));
     CHK_RET(hcclComm->GetAicpuOpStreamNotify(opStream, aicpuNotifyNum, aicpuNotify));
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult HcomMc2AiCpuStreamAllocAndGet(const char *group, u32 streamMode, rtStream_t *aiCpuStream)
-{   
+{
     RPT_INPUT_ERR(group == nullptr, "EI0003", std::vector<std::string>({"ccl_op", "value", "parameter", "expect"}),\
         std::vector<std::string>({"HcomGetDevType", "nullptr", "group", "non-null pointer"}));
     CHK_PTR_NULL(group);

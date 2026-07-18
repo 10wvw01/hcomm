@@ -118,28 +118,28 @@ CcuComponent &CcuComponent::GetInstance(const int32_t deviceLogicId)
     static CcuComponent ccuComponent[MAX_MODULE_DEVICE_NUM + 1];
 
     if (deviceLogicId < 0 || static_cast<uint32_t>(deviceLogicId) > MAX_MODULE_DEVICE_NUM) {
-        THROW<InvalidParamsException>("[CcuComponent][%s] failed, devLogicId[%d] should be less "
+        THROW<InvalidParamsException>("[CcuComponent][%s] failed, deviceLogicId[%d] should be less "
             "than %u.", __func__, deviceLogicId, MAX_MODULE_DEVICE_NUM);
     }
 
-    ccuComponent[deviceLogicId].devLogicId = deviceLogicId;
+    ccuComponent[deviceLogicId].deviceLogicId = deviceLogicId;
     return ccuComponent[deviceLogicId];
 }
 
-void CcuComponent::PrintCcuMissionStatus(int32_t devLogicId) const
+void CcuComponent::PrintCcuMissionStatus(int32_t userDevId) const
 {
     uint16_t status = 0;
     for (uint8_t dieId = 0; dieId < MAX_CCU_IODIE_NUM; dieId++) {
         if (!dieEnableFlags[dieId]) {
-            HCCL_WARNING("[%s]devLogicId[%d], dieId[%u] is not enable, skip." , __func__, devLogicId, dieId);
+            HCCL_WARNING("[%s]userDevId[%d], dieId[%u] is not enable, skip." , __func__, userDevId, dieId);
             continue;
         }
         std::string missionStatus;
         for (uint8_t missionId = 0; missionId < CCU_MAX_MISSION_NUM; missionId++) {
-            status = Hccl::CcuErrorHandler::GetCcuMissionContext(devLogicId, dieId, missionId).GetStatus();
+            status = Hccl::CcuErrorHandler::GetCcuMissionContext(userDevId, dieId, missionId).GetStatus();
             missionStatus += "missionId[" + std::to_string(missionId) + "]=status[" + std::to_string(status) + "] ";
         }
-        HCCL_RUN_INFO("Init devLogicId[%d], dieId[%d], content[%s]", devLogicId, dieId, missionStatus.c_str());
+        HCCL_RUN_INFO("Init userDevId[%d], dieId[%d], content[%s]", userDevId, dieId, missionStatus.c_str());
     }
 }
 
@@ -151,7 +151,7 @@ void CcuComponent::Init()
         return;
     }
 
-    devPhyId = HrtGetDevicePhyIdByIndex(devLogicId);
+    devPhyId = HrtGetDevicePhyIdByIndex(userDevId);
     CheckDiesEnable();
     for (uint8_t dieId = 0; dieId < MAX_CCU_IODIE_NUM; dieId++) {
         CleanDieCkes(dieId);
@@ -161,11 +161,11 @@ void CcuComponent::Init()
     CreateLoopChannels();
     ConfigMsIdToken();
     // 打印最初的mission状态
-    PrintCcuMissionStatus(devLogicId);
+    PrintCcuMissionStatus(userDevId);
     SetTaskKill();
     SetTaskKillDone();
     // 打印taskKill恢复后的mission状态
-    PrintCcuMissionStatus(devLogicId);
+    PrintCcuMissionStatus(userDevId);
     ifInit = true;
 }
 // 资源清理
@@ -183,7 +183,7 @@ void CcuComponent::Deinit()
         const auto &tpAttrInfo = item.second;
         const auto &tpInfoIter = tpInfoMap.find(ipAddr);
         if (tpInfoIter != tpInfoMap.end() && tpInfoIter->second.tpHandle != 0) {
-            (void)TpManager::GetInstance(devLogicId)
+            (void)TpManager::GetInstance(userDevId)
                 .ReleaseTpAttr(tpInfoIter->second.tpHandle, tpAttrInfo);
         }
     }
@@ -192,7 +192,7 @@ void CcuComponent::Deinit()
     for (const auto &item : tpInfoMap) {
         const auto &ipAddr = item.first;
         const auto &tpInfo = item.second;
-        (void)TpManager::GetInstance(devLogicId).ReleaseTpInfo(MakeCcuLoopRaUbGetTpInfoParam(ipAddr, ipAddr), tpInfo);
+        (void)TpManager::GetInstance(userDevId).ReleaseTpInfo(MakeCcuLoopRaUbGetTpInfoParam(ipAddr, ipAddr), tpInfo);
     }
 
     createdOutParamMap.clear();
@@ -215,46 +215,46 @@ void CcuComponent::Deinit()
 
 void CcuComponent::CheckDiesEnable()
 {
-    ccuVersion = CcuResSpecifications::GetInstance(devLogicId).GetCcuVersion();
-    HCCL_INFO("[CcuComponent][%s] ccu version[%s], devLogicId[%d].",
-        __func__, ccuVersion.Describe().c_str(), devLogicId);
+    ccuVersion = CcuResSpecifications::GetInstance(userDevId).GetCcuVersion();
+    HCCL_INFO("[CcuComponent][%s] ccu version[%s], userDevId[%d].",
+        __func__, ccuVersion.Describe().c_str(), userDevId);
 
     std::array<bool, MAX_CCU_IODIE_NUM> dieDrvEnableFlags{false, false};
     bool allDieDisable = true;
-    const auto &ccuResSpecs = CcuResSpecifications::GetInstance(devLogicId);
+    const auto &ccuResSpecs = CcuResSpecifications::GetInstance(userDevId);
     for (uint8_t dieId = 0; dieId < MAX_CCU_IODIE_NUM; dieId++) {
         dieEnableFlags[dieId] = false;
         (void)ccuResSpecs.GetDieEnableFlag(dieId, dieDrvEnableFlags[dieId]);
         ChooseLoopEid(dieDrvEnableFlags[dieId], dieId);
         allDieDisable = allDieDisable && !dieEnableFlags[dieId];
         if (!dieEnableFlags[dieId]) { // 调用接口失败时不会改变dieEnableFlags[i]
-            HCCL_WARNING("[CcuComponent][%s] devLogicId[%d], dieId[%u] is not usable.",
-                __func__, devLogicId, dieId);
+            HCCL_WARNING("[CcuComponent][%s] userDevId[%d], dieId[%u] is not usable.",
+                __func__, userDevId, dieId);
             continue;
         }
 
-        HCCL_INFO("[CcuComponent][%s] devLogicId[%d] die[%u] is usable.",
-            __func__, devLogicId, dieId);
+        HCCL_INFO("[CcuComponent][%s] userDevId[%d] die[%u] is usable.",
+            __func__, userDevId, dieId);
     }
 
     if (allDieDisable) {
         THROW<CcuApiException>("[CcuComponent][%s] failed, because all dies are "
-            "disabled, devLogicId[%d].", __func__, devLogicId);
+            "disabled, userDevId[%d].", __func__, userDevId);
     }
 }
 
-static HcclResult FindOneUsableEid(const uint32_t devLogicId, const uint8_t dieId, uint32_t &feId, IpAddress &ipAddr)
+static HcclResult FindOneUsableEid(const uint32_t userDevId, const uint8_t dieId, uint32_t &feId, IpAddress &ipAddr)
 {
     std::vector<HrtDevEidInfo> eidInfoList;
-    auto ret = CcuEidInfo::GetInstance(devLogicId).GetEidInfo(devLogicId, eidInfoList);
+    auto ret = CcuEidInfo::GetInstance(userDevId).GetEidInfo(userDevId, eidInfoList);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
-        HCCL_WARNING("[CcuComponent][%s] failed, devLogicId[%u], dieId[%u].",
-            __func__, devLogicId, dieId),
+        HCCL_WARNING("[CcuComponent][%s] failed, userDevId[%u], dieId[%u].",
+            __func__, userDevId, dieId),
         ret);
 
     std::string name;
     bool findFlag = false;
-    u32 devPhyId = HrtGetDevicePhyIdByIndex(devLogicId);
+    u32 devPhyId = HrtGetDevicePhyIdByIndex(userDevId);
 
     // 如果无法查询设备是否为uboe设备，报错退出
     CHK_RET(HrtGetUboeFlagEnable(devPhyId));
@@ -273,9 +273,9 @@ static HcclResult FindOneUsableEid(const uint32_t devLogicId, const uint8_t dieI
             ipAddr = eidInfo.ipAddress;
             name = eidInfo.name;
             HCCL_RUN_INFO("[%s] rtpEnable[%d] dieId[%u] choose:"
-                "name[%s] feId[%u] ipAddr[%s], devLogicId[%u]",
+                "name[%s] feId[%u] ipAddr[%s], userDevId[%u]",
                 __func__, rtpEnable, dieId, name.c_str(), feId,
-                ipAddr.Describe().c_str(), devLogicId);
+                ipAddr.Describe().c_str(), userDevId);
             findFlag = true;
             break;
         }
@@ -283,13 +283,13 @@ static HcclResult FindOneUsableEid(const uint32_t devLogicId, const uint8_t dieI
 
     if (!findFlag) {
         HCCL_RUN_INFO("[CcuComponent][%s] dieId[%u] doesn't have usable func ID, "
-            "devLogicId[%u].", __func__, dieId, devLogicId);
+            "userDevId[%u].", __func__, dieId, userDevId);
         return HcclResult::HCCL_E_INTERNAL;
     }
 
     HCCL_INFO("[CcuComponent][%s] dieId[%u] choose: name[%s] feId[%u] ipAddr[%s], "
-        "devLogicId[%u].", __func__, dieId, name.c_str(), feId,
-        ipAddr.Describe().c_str(), devLogicId);
+        "userDevId[%u].", __func__, dieId, name.c_str(), feId,
+        ipAddr.Describe().c_str(), userDevId);
 
     return HcclResult::HCCL_SUCCESS;
 }
@@ -302,9 +302,9 @@ void CcuComponent::ChooseLoopEid(bool &dieDrvEnableFlag, uint8_t dieId)
 
     uint32_t feId = 0;
     IpAddress ipAddr = IpAddress();
-    if (FindOneUsableEid(devLogicId, dieId, feId, ipAddr) != HcclResult::HCCL_SUCCESS) {
+    if (FindOneUsableEid(userDevId, dieId, feId, ipAddr) != HcclResult::HCCL_SUCCESS) {
         HCCL_WARNING("[CcuComponent][%s] failed to find feId eid, but passed, "
-            "devLogicId[%d], dieId[%u].", __func__, devLogicId, dieId);
+            "userDevId[%d], dieId[%u].", __func__, userDevId, dieId);
         return;
     }
 
@@ -318,7 +318,7 @@ HcclResult CcuComponent::GetLoopFeIpByDieId(const uint8_t dieId, uint32_t &feId,
     const auto &dieIter = loopFeIpAddrMap.find(dieId);
     CHK_PRT_RET(dieIter == loopFeIpAddrMap.end(),
         HCCL_WARNING("[CcuComponent][%s] failed, dieId[%u] doesn't have usable loop feId, "
-            "devLogicId[%d].", __func__, dieId, devLogicId),
+            "userDevId[%d].", __func__, dieId, userDevId),
         HcclResult::HCCL_E_NOT_FOUND);
 
     const auto &feIdIpAddr = dieIter->second;
@@ -330,7 +330,7 @@ HcclResult CcuComponent::GetLoopFeIpByDieId(const uint8_t dieId, uint32_t &feId,
 
 void CcuComponent::CreateCcuRmaBuffer()
 {
-    auto &ccuResSpecs = CcuResSpecifications::GetInstance(devLogicId);
+    auto &ccuResSpecs = CcuResSpecifications::GetInstance(userDevId);
     auto &rdmaHandleMgr = RdmaHandleManager::GetInstance();
     for (uint8_t dieId = 0; dieId < MAX_CCU_IODIE_NUM; dieId++) {
         if (!dieEnableFlags[dieId]) {
@@ -347,13 +347,13 @@ void CcuComponent::CreateCcuRmaBuffer()
         (void)ccuResSpecs.GetResourceAddr(dieId, ccuResAddr);
         if (ccuResAddr == 0) {
             HCCL_WARNING("[CcuComponent][%s] failed, ccu resource space address[0] is invalid, "
-                "devLogicId[%d] dieId[%u]", __func__, devLogicId, dieId);
+                "userDevId[%d] dieId[%u]", __func__, userDevId, dieId);
             continue;
         }
 
         const auto rdmaHandle = rdmaHandleMgr.GetByIp(devPhyId, ipAddr);
         CHECK_NULLPTR(rdmaHandle, StringFormat("[CcuComponent][%s] failed, rdmaHandle is nullptr, "
-            "devLogicId[%d] dieId[%u]", __func__, devLogicId, dieId));
+            "userDevId[%d] dieId[%u]", __func__, userDevId, dieId));
 
         std::array<CcuMemInfo, CCU_MEM_INFO_SIZE> memInfoList{};
         uint32_t count{0};
@@ -374,11 +374,11 @@ void CcuComponent::CreateCcuRmaBuffer()
 }
 
 inline std::unique_ptr<CcuChannelMgr> CreateChannelMgrByVersion(const CcuVersion version,
-    const uint32_t devLogicId, const uint8_t dieId, const uint32_t devPhyId)
+    const uint32_t userDevId, const uint8_t dieId, const uint32_t devPhyId)
 {
     switch (version) {
         case CcuVersion::CCU_V1:
-            return std::make_unique<CcuChannelMgrV1>(devLogicId, dieId, devPhyId);
+            return std::make_unique<CcuChannelMgrV1>(userDevId, dieId, devPhyId);
         default:
             break;
     }
@@ -394,14 +394,14 @@ void CcuComponent::CreateResourceManagers()
         }
 
         std::unique_ptr<CcuChannelMgr> channelMgrPtr =
-            CreateChannelMgrByVersion(ccuVersion, devLogicId, dieId, devPhyId);
+            CreateChannelMgrByVersion(ccuVersion, userDevId, dieId, devPhyId);
         CHECK_NULLPTR(channelMgrPtr,
             StringFormat("[CcuComponent][%s] failed, ccu driver version[%s] is not expected, "
-                "devLogicId[%d] dieId[%u].", __func__, ccuVersion.Describe().c_str(),
-                devLogicId, dieId));
+                "userDevId[%d] dieId[%u].", __func__, ccuVersion.Describe().c_str(),
+                userDevId, dieId));
 
         channelMgrs[dieId] = std::move(channelMgrPtr);
-        resAllocators[dieId] = std::make_unique<CcuResAllocator>(devLogicId, dieId);
+        resAllocators[dieId] = std::make_unique<CcuResAllocator>(userDevId, dieId);
     }
 }
 
@@ -414,13 +414,13 @@ void CcuComponent::CreateLoopChannels()
     for (uint8_t dieId = 0; dieId < MAX_CCU_IODIE_NUM; dieId++) {
         // 失败抛异常处理，jetty资源跟随数据结构析构释放
         CHK_RET_THROW(InternalException,
-            StringFormat("[CcuComponent][%s] failed, devLogicId[%d], dieId[%u].",
-            __func__, devLogicId, dieId),
+            StringFormat("[CcuComponent][%s] failed, userDevId[%d], dieId[%u].",
+            __func__, userDevId, dieId),
             CreateLoopChannel(dieId, loopChannelIds[dieId]));
 
         HCCL_INFO("[CcuComponent][%s] succeed, loop channel id[%u], "
-            "devLogicId[%d], dieId[%u].", __func__, loopChannelIds[dieId],
-            devLogicId, dieId);
+            "userDevId[%d], dieId[%u].", __func__, loopChannelIds[dieId],
+            userDevId, dieId);
     }
 }
 
@@ -428,7 +428,7 @@ HcclResult CcuComponent::CreateLoopChannel(const uint8_t dieId, uint32_t &channe
 {
     if (!dieEnableFlags[dieId]) {
         HCCL_WARNING("CcuComponent][%s] passed, dieId[%u] is not enable, "
-            "devLogicId[%d].", __func__, dieId, devLogicId);
+            "userDevId[%d].", __func__, dieId, userDevId);
         return HcclResult::HCCL_SUCCESS;
     }
 
@@ -438,7 +438,7 @@ HcclResult CcuComponent::CreateLoopChannel(const uint8_t dieId, uint32_t &channe
     if (GetLoopFeIpByDieId(dieId, feId, ipAddr) != HcclResult::HCCL_SUCCESS) {
         channelId = INVAILD_LOOP_CHANNEL_ID;
         HCCL_WARNING("[CcuComponent][%s] failed but passed, dieId[%u] doesn't have loop feId, "
-            "devLogicId[%d].", __func__, dieId, devLogicId);
+            "userDevId[%d].", __func__, dieId, userDevId);
         return HcclResult::HCCL_SUCCESS;
     }
 
@@ -447,20 +447,20 @@ HcclResult CcuComponent::CreateLoopChannel(const uint8_t dieId, uint32_t &channe
     auto ret = channelMgrs[dieId]->Alloc(channelPara, channelInfos);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_WARNING("[CcuComponent][%s] failed to alloc channel, "
-            "devLogicId[%d], dieId[%u].", __func__, devLogicId, dieId),
+            "userDevId[%d], dieId[%u].", __func__, userDevId, dieId),
         ret);
 
     const auto &channelInfo = channelInfos[0]; // 环回只使用1个channel
     ret = CreateAndImportLoopJettys(dieId, ipAddr, channelInfo.jettyInfos);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_WARNING("[CcuComponent][%s] failed to create or import loop jettys, "
-            "devLogicId[%d], dieId[%u].", __func__, devLogicId, dieId),
+            "userDevId[%d], dieId[%u].", __func__, userDevId, dieId),
         ret);
 
     ret = ConfigLoopChannel(dieId, ipAddr, channelInfo);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_WARNING("[CcuComponent][%s] failed to config the loop channel, "
-            "devLogicId[%d], dieId[%u].", __func__, devLogicId, dieId),
+            "userDevId[%d], dieId[%u].", __func__, userDevId, dieId),
         ret);
 
     channelId = channelInfo.channelId;
@@ -493,7 +493,7 @@ HcclResult CcuComponent::CreateAndImportLoopJettys(const uint8_t dieId, const Ip
     const auto &rmaBufferIter = localCcuRmaBufferMap.find(dieId);
     CHK_PRT_RET(rmaBufferIter == localCcuRmaBufferMap.end(),
         HCCL_WARNING("[CcuComponent][%s] failed, ccu rma buffer of die[%u] is not existed, "
-            "devLogicId[%d].", __func__, dieId, devLogicId),
+            "userDevId[%d].", __func__, dieId, userDevId),
         HcclResult::HCCL_E_NOT_FOUND);
 
     const auto &ccuRmaBuffer = rmaBufferIter->second;
@@ -533,7 +533,7 @@ TpInfo CcuComponent::RequestNewTpInfo(const IpAddress &srcIpAddr, const IpAddres
 {
     TpInfo tpInfo{};
 
-    auto &tpManager = TpManager::GetInstance(devLogicId);
+    auto &tpManager = TpManager::GetInstance(userDevId);
     // 与 Next `MakeLoopGetTpInfoParam` 对齐：环回与通信域 hcclQos 解耦；SL 由 GetTpAttr.slBitmap + loopFirstTpLowestSl 决定
     const RaUbGetTpInfoParam loopParam = MakeCcuLoopRaUbGetTpInfoParam(srcIpAddr, dstIpAddr);
 
@@ -544,13 +544,13 @@ TpInfo CcuComponent::RequestNewTpInfo(const IpAddress &srcIpAddr, const IpAddres
         ret = tpManager.GetTpInfo(loopParam, tpInfo);
         if ((std::chrono::steady_clock::now() - startTime) >= timeout) {
             THROW<InternalException>("[CcuComponent][%s] failed, get tp info "
-                "timeout[%d ms], devLogicId[%d].", __func__, timeout, devLogicId);
+                "timeout[%d ms], userDevId[%d].", __func__, timeout, userDevId);
         }
     }
 
     if (ret != HcclResult::HCCL_SUCCESS) {
         THROW<InternalException>("[CcuComponent][%s] failed, ret[%d], "
-            "devLogicId[%d].", __func__, static_cast<int>(ret), devLogicId);
+            "userDevId[%d].", __func__, static_cast<int>(ret), userDevId);
     }
 
     return tpInfo;
@@ -583,7 +583,7 @@ TpAttrInfo CcuComponent::GetLoopTpAttr(const IpAddress &ipAddr, const TpHandle t
     const GetTpAttrParam tpAttrParam = {tpHandle, TP_ATTR_BITMAP};
 
     TpAttrInfo tpAttrInfo{};
-    auto &tpMgr = TpManager::GetInstance(devLogicId);
+    auto &tpMgr = TpManager::GetInstance(userDevId);
     const auto timeout = std::chrono::milliseconds(LOOP_CHANNEL_WAIT_TIMEOUT_MS);
     const auto startTime = std::chrono::steady_clock::now();
 
@@ -591,14 +591,14 @@ TpAttrInfo CcuComponent::GetLoopTpAttr(const IpAddress &ipAddr, const TpHandle t
     while (ret == HcclResult::HCCL_E_AGAIN) {
         if ((std::chrono::steady_clock::now() - startTime) >= timeout) {
             THROW<InternalException>("[CcuComponent][%s] failed, get tp attr "
-                "timeout[%d ms], devLogicId[%d].", __func__, timeout, devLogicId);
+                "timeout[%d ms], userDevId[%d].", __func__, timeout, userDevId);
         }
         ret = tpMgr.GetTpAttr(tpAttrParam, tpAttrInfo, rdmaHandle);
     }
 
     if (ret != HcclResult::HCCL_SUCCESS) {
         THROW<InternalException>("[CcuComponent][%s] failed, ret[%u], "
-            "devLogicId[%d].", __func__, ret, devLogicId);
+            "userDevId[%d].", __func__, ret, userDevId);
     }
 
     tpAttrInfoMap[ipAddr] = tpAttrInfo;
@@ -635,7 +635,7 @@ HcclResult CcuComponent::ConfigLoopChannel(const uint8_t dieId, const IpAddress 
     }
     CHK_PRT_RET(rmaBufferIter == ccuRmaBufferMap.end(),
         HCCL_WARNING("[CcuComponent][%s] failed, ccu rma buffer of die[%u] is not existed, "
-            "devLogicId[%d].", __func__, dieId, devLogicId),
+            "userDevId[%d].", __func__, dieId, userDevId),
         HcclResult::HCCL_E_NOT_FOUND);
 
     const auto &ccuRmaBuffer = rmaBufferIter->second;
@@ -669,9 +669,9 @@ HcclResult CcuComponent::ConfigLoopChannel(const uint8_t dieId, const IpAddress 
 
 void CcuComponent::ConfigMsIdToken()
 {
-    bool isAX = CcuResSpecifications::GetInstance(devLogicId).GetAXFlag();
-    auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(devLogicId);
-    CHECK_NULLPTR(tlvHandle, StringFormat("[CcuComponent][%s] tlvHandle is nullptr, devLogicId[%d]", __func__, devLogicId));
+    bool isAX = CcuResSpecifications::GetInstance(userDevId).GetAXFlag();
+    auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(userDevId);
+    CHECK_NULLPTR(tlvHandle, StringFormat("[CcuComponent][%s] tlvHandle is nullptr, userDevId[%d]", __func__, userDevId));
 
     struct CustomChannelInfoIn  inBuff{};
     struct CustomChannelInfoOut outBuff{};
@@ -680,7 +680,7 @@ void CcuComponent::ConfigMsIdToken()
         const auto &dieIter = localCcuRmaBufferMap.find(dieId);
         if (dieIter == localCcuRmaBufferMap.end()) {
             HCCL_WARNING("[CcuComponent][%s] failed but passed, ccu rma buffer of die[%u] "
-                "is not existed, devLogicId[%d].", __func__, dieId, devLogicId);
+                "is not existed, userDevId[%d].", __func__, dieId, userDevId);
             continue;
         }
         const auto &ccuRmaBuffer = dieIter->second;
@@ -688,9 +688,9 @@ void CcuComponent::ConfigMsIdToken()
         const uint32_t tokenValue = ccuRmaBuffer->GetTokenValue();
         uint32_t msId = 0;
         CHK_RET_THROW(InternalException,
-            StringFormat("[CcuComponent][%s] failed, devLogicId[%d], dieId[%u].",
-                __func__, devLogicId, dieId),
-            CcuResSpecifications::GetInstance(devLogicId).GetMsId(dieId, msId));
+            StringFormat("[CcuComponent][%s] failed, userDevId[%d], dieId[%u].",
+                __func__, userDevId, dieId),
+            CcuResSpecifications::GetInstance(userDevId).GetMsId(dieId, msId));
         
         inBuff.op                    = CcuOpcodeType::CCU_U_OP_SET_MSID_TOKEN;
         inBuff.offsetStartIdx        = 0;
@@ -713,12 +713,12 @@ void CcuComponent::ConfigMsIdToken()
 HcclResult CcuComponent::GetCcuResourceSpaceBufInfo(const uint8_t dieId, uint64_t &addr,
     uint64_t &size) const
 {
-    CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_RET(CheckDieValid(__func__, userDevId, dieId, dieEnableFlags));
 
     auto res = ccuRmaBufferMap.find(dieId);
     CHK_PRT_RET(res == ccuRmaBufferMap.end(),
         HCCL_WARNING("[CcuComponent][%s] failed, ccu rma buffer of die[%u] is not existed, "
-            "devLogicId[%d].", __func__, dieId, devLogicId),
+            "userDevId[%d].", __func__, dieId, userDevId),
         HcclResult::HCCL_E_NOT_FOUND);
 
     const auto rawBuffer = res->second->GetBuf();
@@ -730,12 +730,12 @@ HcclResult CcuComponent::GetCcuResourceSpaceBufInfo(const uint8_t dieId, uint64_
 HcclResult CcuComponent::GetCcuResourceSpaceTokenInfoForLocal(const uint8_t dieId, uint64_t &tokenId,
     uint64_t &tokenValue) const
 {
-    CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_RET(CheckDieValid(__func__, userDevId, dieId, dieEnableFlags));
 
     auto res = localCcuRmaBufferMap.find(dieId);
     CHK_PRT_RET(res == localCcuRmaBufferMap.end(),
         HCCL_WARNING("[CcuComponent][%s] failed, ccu rma buffer of die[%u] is not existed, "
-            "devLogicId[%d].", __func__, dieId, devLogicId),
+            "userDevId[%d].", __func__, dieId, userDevId),
         HcclResult::HCCL_E_NOT_FOUND);
 
     const auto &ccuRmaBuffer = res->second;
@@ -747,12 +747,12 @@ HcclResult CcuComponent::GetCcuResourceSpaceTokenInfoForLocal(const uint8_t dieI
 HcclResult CcuComponent::GetCcuResourceSpaceTokenInfo(const uint8_t dieId, uint64_t &tokenId,
     uint64_t &tokenValue) const
 {
-    CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_RET(CheckDieValid(__func__, userDevId, dieId, dieEnableFlags));
 
     auto res = ccuRmaBufferMap.find(dieId);
     CHK_PRT_RET(res == ccuRmaBufferMap.end(),
         HCCL_WARNING("[CcuComponent][%s] failed, ccu rma buffer of die[%u] is not existed, "
-            "devLogicId[%d].", __func__, dieId, devLogicId),
+            "userDevId[%d].", __func__, dieId, userDevId),
         HcclResult::HCCL_E_NOT_FOUND);
 
     const auto &ccuRmaBuffer = res->second;
@@ -764,13 +764,13 @@ HcclResult CcuComponent::GetCcuResourceSpaceTokenInfo(const uint8_t dieId, uint6
 HcclResult CcuComponent::AllocChannels(const uint8_t dieId, const ChannelPara &channelPara,
     std::vector<ChannelInfo> &channelInfos)
 {
-    CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_RET(CheckDieValid(__func__, userDevId, dieId, dieEnableFlags));
 
     CHK_PTR_NULL(channelMgrs[dieId]);
     auto ret = channelMgrs[dieId]->Alloc(channelPara, channelInfos);
     CHK_PRT_RET(ret != HcclResult::HCCL_SUCCESS,
-        HCCL_WARNING("[CcuComponent][%s] failed, feId[%u], devLogicId[%d], dieId[%u].",
-            __func__, channelPara.feId, devLogicId, dieId),
+        HCCL_WARNING("[CcuComponent][%s] failed, feId[%u], userDevId[%d], dieId[%u].",
+            __func__, channelPara.feId, userDevId, dieId),
         ret);
 
     return HcclResult::HCCL_SUCCESS;
@@ -778,19 +778,19 @@ HcclResult CcuComponent::AllocChannels(const uint8_t dieId, const ChannelPara &c
 
 HcclResult CcuComponent::ConfigChannel(const uint8_t dieId, const ChannelCfg &cfg)
 {
-    CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_RET(CheckDieValid(__func__, userDevId, dieId, dieEnableFlags));
 
     uint32_t channelId = cfg.channelId;
     CHK_PRT_RET(channelId == loopChannelIds[dieId],
         HCCL_WARNING("[CcuComponent][%s] failed, refused to config loop channel[%u], "
-            "devLogicId[%d], dieId[%u].", __func__, channelId, devLogicId, dieId),
+            "userDevId[%d], dieId[%u].", __func__, channelId, userDevId, dieId),
         HcclResult::HCCL_E_PARA);
 
     CHK_PTR_NULL(channelMgrs[dieId]);
     auto ret = channelMgrs[dieId]->Config(cfg);
     CHK_PRT_RET(ret != HcclResult::HCCL_SUCCESS,
-        HCCL_WARNING("[CcuComponent][%s] failed, channelId[%u], devLogicId[%d], dieId[%u].",
-            __func__, channelId, devLogicId, dieId),
+        HCCL_WARNING("[CcuComponent][%s] failed, channelId[%u], userDevId[%d], dieId[%u].",
+            __func__, channelId, userDevId, dieId),
         ret);
 
     return HcclResult::HCCL_SUCCESS;
@@ -798,17 +798,17 @@ HcclResult CcuComponent::ConfigChannel(const uint8_t dieId, const ChannelCfg &cf
 
 HcclResult CcuComponent::ReleaseChannel(const uint8_t dieId, const uint32_t channelId)
 {
-    CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_RET(CheckDieValid(__func__, userDevId, dieId, dieEnableFlags));
     CHK_PRT_RET(channelId == loopChannelIds[dieId],
         HCCL_WARNING("[CcuComponent][%s] failed, refused to release loop channel[%u], "
-            "devLogicId[%d], dieId[%u].", __func__, channelId, devLogicId, dieId),
+            "userDevId[%d], dieId[%u].", __func__, channelId, userDevId, dieId),
         HcclResult::HCCL_E_PARA);
 
     CHK_PTR_NULL(channelMgrs[dieId]);
     auto ret = channelMgrs[dieId]->Release(channelId);
     CHK_PRT_RET(ret != HcclResult::HCCL_SUCCESS,
-        HCCL_WARNING("[CcuComponent][%s] failed, channelId[%u], devLogicId[%d], dieId[%u].",
-            __func__, channelId, devLogicId, dieId),
+        HCCL_WARNING("[CcuComponent][%s] failed, channelId[%u], userDevId[%d], dieId[%u].",
+            __func__, channelId, userDevId, dieId),
         ret);
 
     return HcclResult::HCCL_SUCCESS;
@@ -818,12 +818,12 @@ HcclResult CcuComponent::GetLoopChannelId(const uint8_t srcDieId, const uint8_t 
     uint32_t &channelId) const
 {
     channelId = INVAILD_LOOP_CHANNEL_ID; // 允许die未启用时查询环回channelId
-    CHK_RET(CheckDieValid(__func__, devLogicId, srcDieId, {true, true}));
-    CHK_RET(CheckDieValid(__func__, devLogicId, dstDieId, {true, true}));
+    CHK_RET(CheckDieValid(__func__, userDevId, srcDieId, {true, true}));
+    CHK_RET(CheckDieValid(__func__, userDevId, dstDieId, {true, true}));
 
     CHK_PRT_RET(loopChannelIds[srcDieId] == INVAILD_LOOP_CHANNEL_ID, // 环回channel每个die共用1个
         HCCL_WARNING("[CcuComponent][%s] failed, invalid loop channel id, "
-            "devLogicId[%d], srcDieId[%u].", __func__, devLogicId, srcDieId),
+            "userDevId[%d], srcDieId[%u].", __func__, userDevId, srcDieId),
         HcclResult::HCCL_E_INTERNAL);
 
     channelId = loopChannelIds[srcDieId];
@@ -833,13 +833,13 @@ HcclResult CcuComponent::GetLoopChannelId(const uint8_t srcDieId, const uint8_t 
 HcclResult CcuComponent::AllocRes(const uint8_t dieId, const ResType resType, const uint32_t num,
     const bool consecutive, vector<ResInfo> &resInfos)
 {
-    CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_RET(CheckDieValid(__func__, userDevId, dieId, dieEnableFlags));
 
     CHK_PTR_NULL(resAllocators[dieId]);
     auto ret = resAllocators[dieId]->Alloc(resType, num, consecutive, resInfos);
     CHK_PRT_RET(ret != HcclResult::HCCL_SUCCESS,
-        HCCL_WARNING("[CcuComponent][%s] failed, resType[%s], num[%u], devLogicId[%d], dieId[%u].",
-            __func__, resType.Describe().c_str(), num, devLogicId, dieId),
+        HCCL_WARNING("[CcuComponent][%s] failed, resType[%s], num[%u], userDevId[%d], dieId[%u].",
+            __func__, resType.Describe().c_str(), num, userDevId, dieId),
         ret);
 
     return HcclResult::HCCL_SUCCESS;
@@ -848,14 +848,14 @@ HcclResult CcuComponent::AllocRes(const uint8_t dieId, const ResType resType, co
 HcclResult CcuComponent::ReleaseRes(const uint8_t dieId, const ResType resType, const uint32_t startId,
     const uint32_t num)
 {
-    CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_RET(CheckDieValid(__func__, userDevId, dieId, dieEnableFlags));
 
     CHK_PTR_NULL(resAllocators[dieId]);
     auto ret = resAllocators[dieId]->Release(resType, startId, num);
     CHK_PRT_RET(ret != HcclResult::HCCL_SUCCESS,
         HCCL_WARNING("[CcuComponent][%s] failed, resType[%s], startId[%u], num[%u], "
-            "devLogicId[%d], dieId[%u].", __func__, resType.Describe().c_str(),
-            startId, num, devLogicId, dieId),
+            "userDevId[%d], dieId[%u].", __func__, resType.Describe().c_str(),
+            startId, num, userDevId, dieId),
         ret);
 
     return HcclResult::HCCL_SUCCESS;
@@ -863,14 +863,14 @@ HcclResult CcuComponent::ReleaseRes(const uint8_t dieId, const ResType resType, 
 
 HcclResult CcuComponent::AllocIns(const uint8_t dieId, const uint32_t num, ResInfo &insInfo)
 {
-    CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_RET(CheckDieValid(__func__, userDevId, dieId, dieEnableFlags));
     CHK_PTR_NULL(resAllocators[dieId]);
 
     vector<ResInfo> resInfos;
     auto ret = resAllocators[dieId]->Alloc(ResType::INS, num, true, resInfos);
     CHK_PRT_RET(ret != HcclResult::HCCL_SUCCESS,
-        HCCL_WARNING("[CcuComponent][%s] failed, num[%u], devLogicId[%d], dieId[%u].",
-            __func__, num, devLogicId, dieId),
+        HCCL_WARNING("[CcuComponent][%s] failed, num[%u], userDevId[%d], dieId[%u].",
+            __func__, num, userDevId, dieId),
         ret);
 
     insInfo = resInfos[0]; // 申请连续资源只会有一份
@@ -879,13 +879,13 @@ HcclResult CcuComponent::AllocIns(const uint8_t dieId, const uint32_t num, ResIn
 
 HcclResult CcuComponent::ReleaseIns(const uint8_t dieId, const ResInfo &insInfo)
 {
-    CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_RET(CheckDieValid(__func__, userDevId, dieId, dieEnableFlags));
     CHK_PTR_NULL(resAllocators[dieId]);
 
     auto ret = resAllocators[dieId]->Release(ResType::INS, insInfo.startId, insInfo.num);
     CHK_PRT_RET(ret != HcclResult::HCCL_SUCCESS,
-        HCCL_WARNING("[CcuComponent][%s] failed, resInfo[%s], devLogicId[%d], dieId[%u].",
-            __func__, insInfo.Describe().c_str(), devLogicId, dieId),
+        HCCL_WARNING("[CcuComponent][%s] failed, resInfo[%s], userDevId[%d], dieId[%u].",
+            __func__, insInfo.Describe().c_str(), userDevId, dieId),
         ret);
 
     return HcclResult::HCCL_SUCCESS;
@@ -893,13 +893,13 @@ HcclResult CcuComponent::ReleaseIns(const uint8_t dieId, const ResInfo &insInfo)
 
 HcclResult CcuComponent::AllocCke(const uint8_t dieId, const uint32_t num, vector<ResInfo> &ckeInfos)
 {
-    CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_RET(CheckDieValid(__func__, userDevId, dieId, dieEnableFlags));
     CHK_PTR_NULL(resAllocators[dieId]);
 
     auto ret = resAllocators[dieId]->Alloc(ResType::CKE, num, false, ckeInfos);
     CHK_PRT_RET(ret != HcclResult::HCCL_SUCCESS,
-        HCCL_WARNING("[CcuComponent][%s] failed, num[%u], devLogicId[%d], dieId[%u].",
-            __func__, num, devLogicId, dieId),
+        HCCL_WARNING("[CcuComponent][%s] failed, num[%u], userDevId[%d], dieId[%u].",
+            __func__, num, userDevId, dieId),
         ret);
 
     return HcclResult::HCCL_SUCCESS;
@@ -907,14 +907,14 @@ HcclResult CcuComponent::AllocCke(const uint8_t dieId, const uint32_t num, vecto
 
 HcclResult CcuComponent::ReleaseCke(const uint8_t dieId, const vector<ResInfo> &ckeInfos)
 {
-    CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_RET(CheckDieValid(__func__, userDevId, dieId, dieEnableFlags));
     CHK_PTR_NULL(resAllocators[dieId]);
 
     for (auto &ckeInfo : ckeInfos) {
         auto ret = resAllocators[dieId]->Release(ResType::CKE, ckeInfo.startId, ckeInfo.num);
         CHK_PRT_RET(ret != HcclResult::HCCL_SUCCESS,
-            HCCL_WARNING("[CcuComponent][%s] failed, resInfo[%s], devLogicId[%d], dieId[%u].",
-                __func__, ckeInfo.Describe().c_str(), devLogicId, dieId),
+            HCCL_WARNING("[CcuComponent][%s] failed, resInfo[%s], userDevId[%d], dieId[%u].",
+                __func__, ckeInfo.Describe().c_str(), userDevId, dieId),
             ret);
     }
 
@@ -923,13 +923,13 @@ HcclResult CcuComponent::ReleaseCke(const uint8_t dieId, const vector<ResInfo> &
 
 HcclResult CcuComponent::AllocXn(const uint8_t dieId, const uint32_t num, vector<ResInfo> &xnInfos)
 {
-    CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_RET(CheckDieValid(__func__, userDevId, dieId, dieEnableFlags));
     CHK_PTR_NULL(resAllocators[dieId]);
 
     auto ret = resAllocators[dieId]->Alloc(ResType::XN, num, false, xnInfos);
     CHK_PRT_RET(ret != HcclResult::HCCL_SUCCESS,
-        HCCL_WARNING("[CcuComponent][%s] failed, num[%u], devLogicId[%d], dieId[%u].",
-            __func__, num, devLogicId, dieId),
+        HCCL_WARNING("[CcuComponent][%s] failed, num[%u], userDevId[%d], dieId[%u].",
+            __func__, num, userDevId, dieId),
         ret);
 
     return HcclResult::HCCL_SUCCESS;
@@ -937,14 +937,14 @@ HcclResult CcuComponent::AllocXn(const uint8_t dieId, const uint32_t num, vector
 
 HcclResult CcuComponent::ReleaseXn(const uint8_t dieId, const vector<ResInfo> &xnInfos)
 {
-    CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_RET(CheckDieValid(__func__, userDevId, dieId, dieEnableFlags));
     CHK_PTR_NULL(resAllocators[dieId]);
 
     for (auto &xnInfo : xnInfos) {
         auto ret = resAllocators[dieId]->Release(ResType::XN, xnInfo.startId, xnInfo.num);
         CHK_PRT_RET(ret != HcclResult::HCCL_SUCCESS,
-            HCCL_WARNING("[CcuComponent][%s] failed, resInfo[%s], devLogicId[%d], dieId[%u].",
-                __func__, xnInfo.Describe().c_str(), devLogicId, dieId),
+            HCCL_WARNING("[CcuComponent][%s] failed, resInfo[%s], userDevId[%d], dieId[%u].",
+                __func__, xnInfo.Describe().c_str(), userDevId, dieId),
             ret);
     }
 
@@ -955,24 +955,24 @@ HcclResult CcuComponent::ReleaseXn(const uint8_t dieId, const vector<ResInfo> &x
 HcclResult CcuComponent::CleanDieCkes(const uint8_t dieId) const
 {
     CHK_PRT_RET(dieId >= MAX_CCU_IODIE_NUM,
-        HCCL_WARNING("[CcuComponent][%s] failed, dieId[%u] is invalid, shoudle be in [0-%u), devLogicId[%d].",
-            __func__, dieId, MAX_CCU_IODIE_NUM, devLogicId),
+        HCCL_WARNING("[CcuComponent][%s] failed, dieId[%u] is invalid, shoudle be in [0-%u), userDevId[%d].",
+            __func__, dieId, MAX_CCU_IODIE_NUM, userDevId),
         HcclResult::HCCL_E_PARA);
 
     if (!dieEnableFlags[dieId]) {
         return HcclResult::HCCL_SUCCESS;
     }
     
-    auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(devLogicId);
+    auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(userDevId);
     CHK_PTR_NULL(tlvHandle);
     CustomChannelInfoIn  inBuff{};
     CustomChannelInfoOut outBuff{};
 
     // 设置操作码和数据
     uint32_t ckeNum = 0;
-    CHK_RET(CcuResSpecifications::GetInstance(devLogicId).GetCkeNum(dieId, ckeNum));
-    HCCL_INFO("[CcuComponent][CleanAllCke]Nsrecovery devLogicId[%d], dieId[%u] ckeNum[%u].",
-        devLogicId, dieId, ckeNum);
+    CHK_RET(CcuResSpecifications::GetInstance(userDevId).GetCkeNum(dieId, ckeNum));
+    HCCL_INFO("[CcuComponent][CleanAllCke]Nsrecovery userDevId[%d], dieId[%u] ckeNum[%u].",
+        userDevId, dieId, ckeNum);
     
     inBuff.op                          = CcuOpcodeType::CCU_U_OP_SET_CKE;
     inBuff.data.dataInfo.udieIdx       = dieId;
@@ -989,8 +989,8 @@ HcclResult CcuComponent::CleanDieCkes(const uint8_t dieId) const
 
 void CcuComponent::SetProcess(CcuOpcodeType opCode) const
 {
-    auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(devLogicId);
-    CHECK_NULLPTR(tlvHandle, StringFormat("[CcuComponent][%s] tlvHandle is nullptr, devLogicId[%d]", __func__, devLogicId));
+    auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(userDevId);
+    CHECK_NULLPTR(tlvHandle, StringFormat("[CcuComponent][%s] tlvHandle is nullptr, userDevId[%d]", __func__, userDevId));
 
     struct CustomChannelInfoIn  inBuff;
     struct CustomChannelInfoOut outBuff;
@@ -998,11 +998,11 @@ void CcuComponent::SetProcess(CcuOpcodeType opCode) const
     inBuff.op = opCode;
     for (uint8_t dieId = 0; dieId < MAX_CCU_IODIE_NUM; dieId++) {
         if (!dieEnableFlags[dieId]) {
-            HCCL_WARNING("[CcuComponent::SetProcess] devLogicId[%d], dieId[%u] is not enable,"
-                "skip SetProcess.", devLogicId, dieId);
+            HCCL_WARNING("[CcuComponent::SetProcess] userDevId[%d], dieId[%u] is not enable,"
+                "skip SetProcess.", userDevId, dieId);
             continue;
         }
-        HCCL_INFO("[CcuComponent::SetProcess] devLogicId[%d], dieId[%u] start.", devLogicId, dieId);
+        HCCL_INFO("[CcuComponent::SetProcess] userDevId[%d], dieId[%u] start.", userDevId, dieId);
         inBuff.data.dataInfo.udieIdx = dieId;
         HrtRaTlvRequestForCustomChannel(tlvHandle, MSG_TYPE_CCU_DISPATCH_CMD, static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
     }
@@ -1017,19 +1017,19 @@ HcclResult CcuComponent::SetTaskKill()
     }
 
     if (status == CcuTaskKillStatus::TASK_KILL) {
-        HCCL_INFO("No need to set task kill, state = %u, devLogicId = %u", status, devLogicId);
+        HCCL_INFO("No need to set task kill, state = %u, userDevId = %u", status, userDevId);
         return HcclResult::HCCL_SUCCESS;
     }
 
     if (status != CcuTaskKillStatus::INIT) {
         HCCL_ERROR("[CcuComponent][%s] failed, cannot be invoked in the current state, "
-            "state = %u, devLogicId = %d.", __func__, status, devLogicId);
+            "state = %u, userDevId = %d.", __func__, status, userDevId);
         return HcclResult::HCCL_E_INTERNAL;
     }
 
     SetProcess(CcuOpcodeType::CCU_U_OP_SET_TASKKILL);
     status = CcuTaskKillStatus::TASK_KILL;
-    HCCL_INFO("[CcuComponent][%s] success, state = %u, devLogicId = %d.", __func__, status, devLogicId);
+    HCCL_INFO("[CcuComponent][%s] success, state = %u, userDevId = %d.", __func__, status, userDevId);
     return HcclResult::HCCL_SUCCESS;
 }
 
@@ -1039,24 +1039,24 @@ HcclResult CcuComponent::SetTaskKillDone()
 
     if (status == CcuTaskKillStatus::INVALID) {
         HCCL_ERROR("[CcuComponent][%s] failed, cannot be invoked in the current state, "
-            "state = %u, devLogicId = %d.", __func__, status, devLogicId);
+            "state = %u, userDevId = %d.", __func__, status, userDevId);
         return HcclResult::HCCL_E_INTERNAL;
     }
 
     if (status == CcuTaskKillStatus::INIT) {
-        HCCL_INFO("No need to set task kill done, state = %u, devLogicId = %u", status, devLogicId);
+        HCCL_INFO("No need to set task kill done, state = %u, userDevId = %u", status, userDevId);
         return HcclResult::HCCL_SUCCESS;
     }
 
     if (status != CcuTaskKillStatus::TASK_KILL) {
         HCCL_ERROR("[CcuComponent][%s] failed, cannot be invoked in the current state, "
-            "state = %u, devLogicId = %d.", __func__, status, devLogicId);
+            "state = %u, userDevId = %d.", __func__, status, userDevId);
         return HcclResult::HCCL_E_INTERNAL;
     }
 
     SetProcess(CcuOpcodeType::CCU_U_OP_CLEAN_TASKKILL_STATE);
     status = CcuTaskKillStatus::INIT;
-    HCCL_INFO("[CcuComponent][%s] success, state = %u, devLogicId = %d", __func__, status, devLogicId);
+    HCCL_INFO("[CcuComponent][%s] success, state = %u, userDevId = %d", __func__, status, userDevId);
     return HcclResult::HCCL_SUCCESS;
 }
 

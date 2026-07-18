@@ -41,11 +41,11 @@ inline PfeJettyStrategy BuildStrategy(const PfeJettyCtxCfg &cfg)
     return pfeJettyStrategy;
 }
 
-static void ConfigPfeTable(const int32_t devLogicId, const uint32_t devPhyId, const uint8_t dieId, const uint32_t feId,
+static void ConfigPfeTable(const int32_t userDevId, const uint32_t devPhyId, const uint8_t dieId, const uint32_t feId,
     const uint32_t pfeReservedNum, const PfeCtx &pfeCtx)
 {
-    auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(devLogicId);
-    CHECK_NULLPTR(tlvHandle, StringFormat("[CcuPfeMgr][%s] tlvHandle is nullptr, devLogicId[%d]", __func__, devLogicId));
+    auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(userDevId);
+    CHECK_NULLPTR(tlvHandle, StringFormat("[CcuPfeMgr][%s] tlvHandle is nullptr, userDevId[%d]", __func__, userDevId));
 
     struct CustomChannelInfoIn  inBuff;
     struct CustomChannelInfoOut outBuff;
@@ -58,35 +58,35 @@ static void ConfigPfeTable(const int32_t devLogicId, const uint32_t devPhyId, co
     }
 
     const uint32_t pfeTableOffset = static_cast<uint32_t>(dieId) * pfeReservedNum + feId;
- 
+
     inBuff.op                          = CcuOpcodeType::CCU_U_OP_SET_PFE;
     inBuff.data.dataInfo.udieIdx       = static_cast<uint32_t>(dieId);
     inBuff.data.dataInfo.dataArraySize = 1;
     inBuff.data.dataInfo.dataLen       = sizeof(struct PfeCtx); // 单个8B
     // die1 使用后半部分pfe表项，故根据pfe预留数量偏移
     inBuff.offsetStartIdx              = pfeTableOffset;
- 
+
     (void)memcpy_s(inBuff.data.dataInfo.dataArray, inBuff.data.dataInfo.dataLen, &pfeCtx,
         inBuff.data.dataInfo.dataLen);
     HrtRaTlvRequestForCustomChannel(tlvHandle, MSG_TYPE_CCU_DISPATCH_CMD, static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
 }
 
-CcuPfeMgr::CcuPfeMgr(const int32_t devLogicId, const uint8_t dieId, const uint32_t devPhyId)
-    : devLogicId_(devLogicId), dieId_(dieId), devPhyId_(devPhyId)
+CcuPfeMgr::CcuPfeMgr(const int32_t userDevId, const uint8_t dieId, const uint32_t devPhyId)
+    : userDevId_(userDevId), dieId_(dieId), devPhyId_(devPhyId)
 {
     std::vector<PfeJettyCtxCfg> cfgs =
-        CcuPfeCfgGenerator::GetInstance(devLogicId).GetPfeJettyCtxCfg(dieId);
+        CcuPfeCfgGenerator::GetInstance(userDevId).GetPfeJettyCtxCfg(dieId);
     if (UNLIKELY(cfgs.empty())) { // 此处不中断流程，后续jettyCtx分配时会因无pfe配置报错停止
         HCCL_WARNING("[CcuJettyCtxMgr] config pfe table passed, pfe cfgs size is 0, "
-            "devLogicId[%d], dieId[%u].", devLogicId, dieId);
+            "userDevId[%d], dieId[%u].", userDevId, dieId);
         return;
     }
 
     uint32_t pfeReservedNum = 0;
-    (void)CcuResSpecifications::GetInstance(devLogicId).GetPfeReservedNum(dieId, pfeReservedNum);
+    (void)CcuResSpecifications::GetInstance(userDevId).GetPfeReservedNum(dieId, pfeReservedNum);
     if (UNLIKELY(pfeReservedNum == 0)) {
         HCCL_WARNING("[CcuPfeMgr] config pfe table passed, pfe reserved num is 0, "
-            "devLogicId[%d], dieId[%u].", devLogicId, dieId);
+            "userDevId[%d], dieId[%u].", userDevId, dieId);
         return;
     }
 
@@ -100,9 +100,9 @@ CcuPfeMgr::CcuPfeMgr(const int32_t devLogicId, const uint8_t dieId, const uint32
         pfeMap[feId] = BuildStrategy(cfg);
 
         const auto &pfeCtx = BuildPfeCtx(cfg);
-        ConfigPfeTable(devLogicId, devPhyId, dieId, feId, pfeReservedNum, pfeCtx);
-        HCCL_INFO("[CcuPfeMgr] config pfe table end, devLogicId[%d] dieId[%u] feId[%u]",
-                devLogicId, dieId, feId);
+        ConfigPfeTable(userDevId, devPhyId, dieId, feId, pfeReservedNum, pfeCtx);
+        HCCL_INFO("[CcuPfeMgr] config pfe table end, userDevId[%d] dieId[%u] feId[%u]",
+                userDevId, dieId, feId);
     }
 }
 
@@ -111,7 +111,7 @@ HcclResult CcuPfeMgr::GetPfeStrategy(uint32_t feId, PfeJettyStrategy &pfeJettySt
     const auto &iter = pfeMap.find(feId);
     if (iter == pfeMap.end()) {
         HCCL_ERROR("[CcuPfeMgr][%s] failed, feId[%u] is not found, "
-            "devLogicId[%d], dieId[%u].", __func__, feId, devLogicId_, dieId_);
+            "userDevId[%d], dieId[%u].", __func__, feId, userDevId_, dieId_);
         return HCCL_E_NOT_FOUND;
     }
 

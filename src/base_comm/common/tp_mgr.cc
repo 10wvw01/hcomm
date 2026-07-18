@@ -214,21 +214,21 @@ static HcclResult CommitUboeDscpToTpAttr(const uint32_t devPhyId, const CommAddr
 
 } // namespace
 
-TpMgr &TpMgr::GetInstance(const uint32_t devicePhyId)
+TpMgr &TpMgr::GetInstance(const uint32_t deviceLogicId)
 {
     static TpMgr tpMgr[MAX_MODULE_DEVICE_NUM + 1];
 
-    uint32_t devPhyId = devicePhyId;
-    if (devPhyId >= MAX_MODULE_DEVICE_NUM) {
-        HCCL_WARNING("[TpMgr][%s] use the backup device, devPhyId[%u] should be "
+    uint32_t devLogicId = deviceLogicId;
+    if (devLogicId >= MAX_MODULE_DEVICE_NUM) {
+        HCCL_WARNING("[TpMgr][%s] use the backup device, devLogicId[%u] should be "
             "less than %u.",
-            __func__, devPhyId, MAX_MODULE_DEVICE_NUM);
-        devPhyId = MAX_MODULE_DEVICE_NUM;
+            __func__, devLogicId, MAX_MODULE_DEVICE_NUM);
+        devLogicId = MAX_MODULE_DEVICE_NUM;
     }
 
-    tpMgr[devPhyId].devPhyId_ = devPhyId;
+    tpMgr[devLogicId].devLogicId_ = devLogicId;
 
-    return tpMgr[devPhyId];
+    return tpMgr[devLogicId];
 }
 
 static HcclResult CheckRequestResult(RequestHandle &reqHandle)

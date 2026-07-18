@@ -70,19 +70,19 @@ std::vector<std::pair<RankId, uintptr_t>> UbMemoryTransportMgr::GetAllRankId2Aiv
 }
 
 std::vector<std::pair<RankId, uintptr_t>> UbMemoryTransportMgr::GetAllRankId2AivOffloadTagBufAddrList()
- 
+
 {
     HCCL_INFO("[%s] start", __func__);
 
     std::vector<std::pair<RankId, uintptr_t>> rankId2AivOffloadTagBufList{};
- 
+
     for (const auto &ubMemLink2TransportIter : ubMemLink2TransportMap) {
         auto      rmtRank            = ubMemLink2TransportIter.first.GetRemoteRankId();
         uintptr_t rmtAivTagBufferAddr = ubMemLink2TransportIter.second->GetRmtMemBuffer(AIV_OFFLOAD_TAG_BUF_INDEX)->GetAddr();
         rankId2AivOffloadTagBufList.push_back(std::make_pair(rmtRank, rmtAivTagBufferAddr));
     }
     rankId2AivOffloadTagBufList.push_back(std::make_pair(comm->GetMyRank(), comm->GetAivOffloadTagBuffer()->GetAddr()));
- 
+
     return rankId2AivOffloadTagBufList;
 }
 
@@ -104,7 +104,7 @@ HcclResult UbMemoryTransportMgr::CreateTransportByLink(const LinkData &link)
     }
 
     std::unique_ptr<UbMemoryTransport> transport = make_unique<UbMemoryTransport>(
-        comm->GetCclBuffer(), comm->GetAivTagBuffer(), comm->GetAivOffloadTagBuffer(), socket, comm->GetDeviceLogicId());
+        comm->GetCclBuffer(), comm->GetAivTagBuffer(), comm->GetAivOffloadTagBuffer(), socket, comm->GetUserDevId());
 
     if (transport->Init() != HcclResult::HCCL_SUCCESS) {
         HCCL_ERROR("[UbMemoryTransportMgr][%s] transport init fail, link %s", __func__, link.Describe().c_str());

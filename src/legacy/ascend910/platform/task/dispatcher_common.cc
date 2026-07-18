@@ -51,7 +51,7 @@ HcclResult HcclDispatcherInit(DispatcherType type, const s32 devicePhyId, HcclDi
 {
     CHK_RET(DlProfFunc::GetInstance().DlProfFunctionInit());
     CHK_PTR_NULL(dispatcher);
-    u32 deviceLogicId = INVALID_UINT;
+    u32 userDevId = INVALID_UINT;
     if (static_cast<s32>(devicePhyId) != HOST_DEVICE_ID) {
         CHK_RET(hrtGetDeviceIndexByPhyId(devicePhyId, deviceLogicId));
     } else {
@@ -63,13 +63,13 @@ HcclResult HcclDispatcherInit(DispatcherType type, const s32 devicePhyId, HcclDi
         if (GetExternalInputHcclEnableFfts()) {
             // DispatcherGraph 不编到device侧的so里面
             #ifndef HCCD
-            pDispatcher = new (std::nothrow) DispatcherGraph(deviceLogicId);
+            pDispatcher = new (std::nothrow) DispatcherGraph(userDevId);
             #endif
         } else {
-            pDispatcher = new (std::nothrow) DispatcherPub(deviceLogicId);
+            pDispatcher = new (std::nothrow) DispatcherPub(userDevId);
         }
     } else if (type == DispatcherType::DISPATCHER_VIRTURAL) {
-        pDispatcher = new (std::nothrow) DispatcherVirtural(deviceLogicId);
+        pDispatcher = new (std::nothrow) DispatcherVirtural(userDevId);
     } else {
         HCCL_ERROR("Not support the dispatcher type[%d]", type);
         return HCCL_E_NOT_SUPPORT;

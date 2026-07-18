@@ -18,7 +18,7 @@ using HcclNetDevCtx = void *;
 
 struct HcclNetDevInfo {
     s32 devicePhyId;
-    s32 deviceLogicId;
+    s32 userDevId;
     u32 superDeviceId;
     u32 rsvd;
 };
@@ -35,13 +35,13 @@ enum class TlsStatus {
     ENABLE,      //  使能
 };
 
-HcclResult HcclNetInit(NICDeployment nicDeploy, s32 devicePhyId, s32 deviceLogicId, 
+HcclResult HcclNetInit(NICDeployment nicDeploy, s32 devicePhyId, s32 userDevId,
     bool enableWhitelistFlag, bool hasBackup = false);
-HcclResult HcclNetDeInit(NICDeployment nicDeploy, s32 devicePhyId, s32 deviceLogicId,
+HcclResult HcclNetDeInit(NICDeployment nicDeploy, s32 devicePhyId, s32 userDevId,
     bool hasBackup = false);
 
 HcclResult HcclNetOpenDev(
-    HcclNetDevCtx *netDevCtx, NicType nicType, s32 devicePhyId, s32 deviceLogicId, hccl::HcclIpAddress localIp, 
+    HcclNetDevCtx *netDevCtx, NicType nicType, s32 devicePhyId, s32 userDevId, hccl::HcclIpAddress localIp,
     hccl::HcclIpAddress backupIp = hccl::HcclIpAddress(0));
 void HcclNetCloseDev(HcclNetDevCtx netDevCtx);
 

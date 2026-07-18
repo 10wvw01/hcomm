@@ -103,12 +103,12 @@ MyRank::MyRank(aclrtBinHandle binHandle, uint32_t rankId, const CommConfig &conf
 
 MyRank::~MyRank()
 {
-    HCCL_INFO("[MyRank][~MyRank] MyRank deinit, rankId_[%u], devLogicId_[%d]", rankId_, devLogicId_);
+    HCCL_INFO("[MyRank][~MyRank] MyRank deinit, rankId_[%u], userDevId_[%d]", rankId_, userDevId_);
     // 析构有时序要求
     rankPairMgr_ = nullptr; // 内部会销毁channel，可能需要返还endpoint与ccu资源
     endpointMgr_ = nullptr; // 内部会销毁endpoint，可能需要返回ccu资源
     if (ccuInsHandle_ != 0) {  // 内部清理CCU资源，关闭CCU通道
-        (void)HcommCcuInsDestroy(ccuInsHandle_, devLogicId_);
+        (void)HcommCcuInsDestroy(ccuInsHandle_, userDevId_);
         ccuInsHandle_ = 0;
     }
 
@@ -119,10 +119,10 @@ MyRank::~MyRank()
 HcclResult MyRank::GetLocalTlsStatus(Hccl::TlsStatus &tlsStatus) const
 {
     tlsStatus = Hccl::TlsStatus::UNKNOWN;
-    s32 deviceLogicId = -1;
+    s32 userDevId = -1;
     u32 devicePhyId = INVALID_UINT;
-    CHK_RET(hrtGetDevice(&deviceLogicId));
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(deviceLogicId), devicePhyId));
+    CHK_RET(hrtGetDevice(&userDevId));
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(userDevId), devicePhyId));
 
     RaInfo info{};
     info.mode = NetworkMode::NETWORK_OFFLINE;
@@ -144,7 +144,7 @@ inline CcuInstanceType OpExpansionModeToCcuInstanceType(uint32_t opExpansionMode
     if (opExpansionMode == CCU_MS_MODE) {
         return CcuInstanceType::CCU_MS;
     }
-    
+
     return CcuInstanceType::CCU_UNUSED;
 }
 
@@ -225,10 +225,10 @@ HcclResult MyRank::GetDevicePortInternal(uint32_t rank, uint32_t *devPort, Endpo
 HcclResult MyRank::Init(HcclMem cclBuffer, const uint32_t opExpansionMode, uint32_t rankNum)
 {
     // EXCEPTION_HANDLE_BEGIN
-    CHK_RET(hrtGetDevice(&devLogicId_));
+    CHK_RET(hrtGetDevice(&userDevId_));
     // ns recovery processor初始化
     EXCEPTION_CATCH(nsRecoveryProcessor_ = std::make_unique<NsRecoveryProcessor>(), return HCCL_E_PTR);
-    
+
     // 创建通信内存管理器
     EXCEPTION_CATCH(commMems_ = std::make_unique<CommMems>(config_.GetConfigBufferSize()), return HCCL_E_PTR);
 
@@ -464,7 +464,7 @@ HcclResult MyRank::BatchCreateChannels(CommEngine engine, const HcclChannelDesc*
     CHK_RET(commMems_->GetMemoryHandles(memVec));
     std::unordered_map<RankPair*, std::unordered_map<CommEngine,
         std::unordered_map<hcomm::EndpointPair*, u32>>> reuseChannelIdxMap{};
-    
+
     // 记录本轮新申请的channel
     newChannels_.clear();
     bool isAllSuccess = true;
@@ -869,7 +869,7 @@ std::vector<ChannelHandle> MyRank::GetAllChannelList()
     return channelList;
 }
 
-void MyRank::SetKfcControlTransfer(std::shared_ptr<HDCommunicate> kfcControlTransferH2D, 
+void MyRank::SetKfcControlTransfer(std::shared_ptr<HDCommunicate> kfcControlTransferH2D,
         std::shared_ptr<HDCommunicate> kfcStatusTransferD2H)
 {
     if (nsRecoveryProcessor_ == nullptr) {

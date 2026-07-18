@@ -42,10 +42,10 @@ array<bool, MAX_MODULE_DEVICE_NUM> g_commHadCallbackArrayV2 = {false};
 #ifdef __cplusplus
 extern "C" {
 #endif // __cplusplus
-void RegisterGetAicpuTaskExceptionCallBackV2(s32 streamId, u32 deviceLogicId, Hccl::GetAicpuTaskExceptionCallBack p1)
+void RegisterGetAicpuTaskExceptionCallBackV2(s32 streamId, u32 userDevId, Hccl::GetAicpuTaskExceptionCallBack p1)
 {
     lock_guard<mutex> lock(Hccl::g_communicatorCallbackMapMutexV2);
-    Hccl::g_communicatorCallbackMapV2[deviceLogicId][streamId] = p1;
+    Hccl::g_communicatorCallbackMapV2[userDevId][streamId] = p1;
     return;
 }
 #ifdef __cplusplus
@@ -91,7 +91,7 @@ TaskExceptionHandler *TaskExceptionHandlerManager::GetHandler(size_t devId)
     return handlers_[devId];
 }
 TaskExceptionHandlerManager::TaskExceptionHandlerManager()
-{    
+{
     handlers_.fill(nullptr);
 }
 
@@ -131,7 +131,7 @@ static bool IsMC2Exception(rtExceptionInfo_t* exceptionInfo)
         exceptionInfo->expandInfo.u.fusionInfo.type == RT_FUSION_AICORE_CCU;
 }
 
-void PrintUbRegisters(s32 devLogicId, const RdmaHandle rdmaHandle)
+void PrintUbRegisters(s32 userDevId, const RdmaHandle rdmaHandle)
 {
     HCCL_INFO("[PrintUbRegisters] start");
     AuxInfoIn in;
@@ -148,22 +148,22 @@ void PrintUbRegisters(s32 devLogicId, const RdmaHandle rdmaHandle)
     for (u32 i = 0; i < auxInfo.auxInfoNum; i++) {
         if (auxInfo.auxInfoValues[i] != 0) { // 非零进行打印
             isAuxInfoExisted = true;
-            HCCL_ERROR("devLogicId[%d], cqe_aux_info_type[%u], cqe_aux_info_value[0x%x]",
- 	            devLogicId, auxInfo.auxInfoTypes[i], auxInfo.auxInfoValues[i]);
- 	    } else {
- 	        HCCL_INFO("devLogicId[%d], cqe_aux_info_type[%u], cqe_aux_info_value[0x%x]",
- 	            devLogicId, auxInfo.auxInfoTypes[i], auxInfo.auxInfoValues[i]);
+            HCCL_ERROR("userDevId[%d], cqe_aux_info_type[%u], cqe_aux_info_value[0x%x]",
+	            userDevId, auxInfo.auxInfoTypes[i], auxInfo.auxInfoValues[i]);
+	    } else {
+	        HCCL_INFO("userDevId[%d], cqe_aux_info_type[%u], cqe_aux_info_value[0x%x]",
+	            userDevId, auxInfo.auxInfoTypes[i], auxInfo.auxInfoValues[i]);
         }
     }
     if (!isAuxInfoExisted) {
-        HCCL_ERROR("devLogicId[%d], all aux_info values are zero.", devLogicId);
+        HCCL_ERROR("userDevId[%d], all aux_info values are zero.", userDevId);
     }
 }
-    
-void PrintCcuUbRegisters(s32 devLogicId, const ParaCcu &ccuTaskParam)
+
+void PrintCcuUbRegisters(s32 userDevId, const ParaCcu &ccuTaskParam)
 {
     std::vector<CcuJetty *> ccuJettys;
-    HcclResult ret = GetCcuJettys(devLogicId, ccuTaskParam, ccuJettys);
+    HcclResult ret = GetCcuJettys(userDevId, ccuTaskParam, ccuJettys);
     if (ret != HCCL_SUCCESS) {
         HCCL_ERROR("PrintCcuUbRegisters failed");
     }
@@ -181,7 +181,7 @@ void PrintCcuUbRegisters(s32 devLogicId, const ParaCcu &ccuTaskParam)
         if (jettyStatusVec[i] == JettyStatus::ERROR) {
             auto rdmaHandle = ccuJettys[i]->GetRdmaHandle();
             HCCL_ERROR("PrintCcuUbRegisters jettyId[%u]", ccuJettys[i]->GetJettyId());
-            PrintUbRegisters(devLogicId, rdmaHandle);
+            PrintUbRegisters(userDevId, rdmaHandle);
             break;
         }
     }
@@ -226,16 +226,16 @@ void TaskExceptionHandler::Process(rtExceptionInfo_t* exceptionInfo)
 void TaskExceptionHandler::ProcessAivException(rtExceptionInfo_t* exceptionInfo, const TaskInfo& taskInfo)
 {
     HCCL_ERROR("[TaskExceptionHandler][%s]Task from HCCL run failed.", __func__);
-    
+
     HCCL_ERROR("[TaskExceptionHandler][AIV]Task run failed, para information is "
                 "deviceId[%u] streamId[%u], TaskId[%u], cmdType[%u], "
                 "tag[%u],rank[%u],rankSize[%u], dataCount[%u], numBlocks[%u],"
                 "dataType:[%u], beginTime:[%llu], flagMem[%p]",
-                exceptionInfo->deviceid, exceptionInfo->streamid, 
-                exceptionInfo->taskid, taskInfo.taskParam_.taskPara.Aiv.cmdType, 
-                taskInfo.taskParam_.taskPara.Aiv.tag, taskInfo.taskParam_.taskPara.Aiv.rank, 
-                taskInfo.taskParam_.taskPara.Aiv.rankSize, taskInfo.taskParam_.taskPara.Aiv.count, 
-                taskInfo.taskParam_.taskPara.Aiv.numBlocks, taskInfo.taskParam_.taskPara.Aiv.dataType, 
+                exceptionInfo->deviceid, exceptionInfo->streamid,
+                exceptionInfo->taskid, taskInfo.taskParam_.taskPara.Aiv.cmdType,
+                taskInfo.taskParam_.taskPara.Aiv.tag, taskInfo.taskParam_.taskPara.Aiv.rank,
+                taskInfo.taskParam_.taskPara.Aiv.rankSize, taskInfo.taskParam_.taskPara.Aiv.count,
+                taskInfo.taskParam_.taskPara.Aiv.numBlocks, taskInfo.taskParam_.taskPara.Aiv.dataType,
                 taskInfo.taskParam_.beginTime, taskInfo.taskParam_.taskPara.Aiv.flagMem);
 
     // 打印算子flag 区域, flag区域比较大，需要通过LOG_TMPBUF_SIZE控制打印的长度
@@ -267,7 +267,7 @@ void TaskExceptionHandler::ProcessAivException(rtExceptionInfo_t* exceptionInfo,
         }
     }
     HCCL_ERROR(flagStr.str().c_str());
-    
+
     if (flag_buff_temp != nullptr) {
         aclRet = aclrtFreeHost(flag_buff_temp);
         if (aclRet != ACL_SUCCESS) {
@@ -312,15 +312,15 @@ void TaskExceptionHandler::PrintAivPreviousTaskException(rtExceptionInfo_t *exce
                 "previous TaskId[%u],streamId[%u], cmdType[%u], "
                 "tag[%u],rank[%u],rankSize[%u], dataCount[%u], numBlocks[%u],"
                 "dataType:[%u], beginTime:[%llu], flagMem[%p]",
-                (**taskItorPtr)->taskId_, 
+                (**taskItorPtr)->taskId_,
                 (**taskItorPtr)->streamId_,
-                (**taskItorPtr)->taskParam_.taskPara.Aiv.cmdType, 
-                (**taskItorPtr)->taskParam_.taskPara.Aiv.tag, 
-                (**taskItorPtr)->taskParam_.taskPara.Aiv.rank, 
-                (**taskItorPtr)->taskParam_.taskPara.Aiv.rankSize, 
-                (**taskItorPtr)->taskParam_.taskPara.Aiv.count, 
+                (**taskItorPtr)->taskParam_.taskPara.Aiv.cmdType,
+                (**taskItorPtr)->taskParam_.taskPara.Aiv.tag,
+                (**taskItorPtr)->taskParam_.taskPara.Aiv.rank,
+                (**taskItorPtr)->taskParam_.taskPara.Aiv.rankSize,
+                (**taskItorPtr)->taskParam_.taskPara.Aiv.count,
                 (**taskItorPtr)->taskParam_.taskPara.Aiv.numBlocks,
-                (**taskItorPtr)->taskParam_.taskPara.Aiv.dataType, 
+                (**taskItorPtr)->taskParam_.taskPara.Aiv.dataType,
                 (**taskItorPtr)->taskParam_.beginTime,
                 (**taskItorPtr)->taskParam_.taskPara.Aiv.flagMem);
         }
@@ -371,7 +371,7 @@ void TaskExceptionHandler::ProcessException(rtExceptionInfo_t* exceptionInfo, co
     HCCL_ERROR("[TaskExceptionHandler][%s]Task run failed, groupRank information is %s.", __func__,
         GetGroupRankInfo(taskInfo).c_str());
     auto count = GetOpCounter(taskInfo);
- 	HCCL_ERROR("[TaskExceptionHandler][%s]Task run failed, headOpCounter[%u] tailOpCounter[%u] opIndex[%u].", __func__, static_cast<u32>(count.first), static_cast<u32>(count.second), taskInfo.dfxOpInfo_->opIndex_);
+	HCCL_ERROR("[TaskExceptionHandler][%s]Task run failed, headOpCounter[%u] tailOpCounter[%u] opIndex[%u].", __func__, static_cast<u32>(count.first), static_cast<u32>(count.second), taskInfo.dfxOpInfo_->opIndex_);
     HCCL_ERROR("[TaskExceptionHandler][%s]Task run failed, opData information is %s.", __func__, taskInfo.GetOpInfo().c_str());
 }
 
@@ -440,7 +440,7 @@ struct ccum_dfx_info {
     unsigned int ccum_cif_sqe_cnt;
     unsigned int ccum_cif_cqe_cnt;
 };
-    
+
 void PrintPanicLogInfo(const uint8_t *panicLog)
 {
     struct ccum_dfx_info *info = reinterpret_cast<struct ccum_dfx_info *>(const_cast<uint8_t*>(panicLog));
@@ -455,7 +455,7 @@ void PrintPanicLogInfo(const uint8_t *panicLog)
                 info->ccum_tif_sqe_cnt, info->ccum_tif_cqe_cnt, info->ccum_cif_sqe_cnt, info->ccum_cif_cqe_cnt,
                 info->ccum_sqe_drop_cnt, info->ccum_sqe_addr_len_err_drop_cnt, ccumIsEnable);
 }
- 	 
+
 void TaskExceptionHandler::ProcessCcuMC2Exception(rtExceptionInfo_t* exceptionInfo)
 {
     set<uint8_t> exDieIds{};
@@ -463,7 +463,7 @@ void TaskExceptionHandler::ProcessCcuMC2Exception(rtExceptionInfo_t* exceptionIn
     for (uint32_t i = 0; i < ccuExDetailInfo.ccuMissionNum; ++i) {
         const auto& missionInfo = ccuExDetailInfo.missionInfo[i];   // 异常sqe
         HCCL_INFO("[%s] Exception missionInfo: dieId[%u], missionId[%u], startInstrId[%u], status[0x%x], subStatus[0x%x]",
-            __func__, missionInfo.dieId, missionInfo.missionId, missionInfo.instrId, 
+            __func__, missionInfo.dieId, missionInfo.missionId, missionInfo.instrId,
             missionInfo.status, missionInfo.subStatus);
         exDieIds.insert(missionInfo.dieId);
         uint16_t status = static_cast<uint16_t>(missionInfo.status) << BYTE | missionInfo.subStatus;
@@ -515,16 +515,16 @@ void TaskExceptionHandler::ProcessCcuMC2Exception(rtExceptionInfo_t* exceptionIn
     }
 
     // 清除TaskKill状态, 清除CKE
-    const int32_t devLogicId = static_cast<int32_t>(exceptionInfo->deviceid);
-    if (CcuCleanTaskKillState(devLogicId) != HcclResult::HCCL_SUCCESS) {
+    const int32_t userDevId = static_cast<int32_t>(exceptionInfo->deviceid);
+    if (CcuCleanTaskKillState(userDevId) != HcclResult::HCCL_SUCCESS) {
         HCCL_ERROR("[TaskExceptionHandler][%s] failed to clean ccu task kill state, "
-            "devLogicId[%d].", __func__, devLogicId);
+            "userDevId[%d].", __func__, userDevId);
     }
 
     for (const uint8_t dieId : exDieIds) {
-        if (CcuCleanDieCkes(devLogicId, dieId) != HcclResult::HCCL_SUCCESS) {
+        if (CcuCleanDieCkes(userDevId, dieId) != HcclResult::HCCL_SUCCESS) {
             HCCL_ERROR("[TaskExceptionHandler][%s] failed to clean ccu die ckes, "
-                "dieId[%u], devLogicId[%d].", __func__, dieId, devLogicId);
+                "dieId[%u], userDevId[%d].", __func__, dieId, userDevId);
         }
     }
 }
@@ -558,13 +558,13 @@ void TaskExceptionHandler::ProcessCcuException(const rtExceptionInfo_t* exceptio
     HCCL_ERROR("[TaskExceptionHandler]Task run failed, groupRank information is %s.",
         GetGroupRankInfo(taskInfo).c_str());
     auto count = GetOpCounter(taskInfo);
- 	HCCL_ERROR("[TaskExceptionHandler]Task run failed, headOpCounter[%u] tailOpCounter[%u] opIndex[%u].", static_cast<u32>(count.first), static_cast<u32>(count.second), taskInfo.dfxOpInfo_->opIndex_);
+	HCCL_ERROR("[TaskExceptionHandler]Task run failed, headOpCounter[%u] tailOpCounter[%u] opIndex[%u].", static_cast<u32>(count.first), static_cast<u32>(count.second), taskInfo.dfxOpInfo_->opIndex_);
     HCCL_ERROR("[TaskExceptionHandler]Task run failed, opData information is %s.", taskInfo.GetOpInfo().c_str());
     auto& ccuExDetailInfo = exceptionInfo->expandInfo.u.ccuInfo;
     for (uint32_t i = 0; i < ccuExDetailInfo.ccuMissionNum; ++i) { // ccuExDetailInfo.ccuMissionNum为1
         const auto& missionInfo = ccuExDetailInfo.missionInfo[i]; // 异常mission
         uint16_t status = static_cast<uint16_t>(missionInfo.status) << BYTE | missionInfo.subStatus;
-        std::tuple<std::string, std::string, std::string, std::string> ipInfo = 
+        std::tuple<std::string, std::string, std::string, std::string> ipInfo =
             TaskExceptionHandler::GetCcuErrorIpInfo(deviceId, status, taskInfo);
         std::string localServerId = std::get<0>(ipInfo);
         std::string localIp = std::get<1>(ipInfo);
@@ -578,16 +578,16 @@ void TaskExceptionHandler::ProcessCcuException(const rtExceptionInfo_t* exceptio
         PrintPanicLogInfo(missionInfo.panicLog);
     }
 
-    const int32_t devLogicId = static_cast<int32_t>(deviceId);
-    if (CcuCleanTaskKillState(devLogicId) != HcclResult::HCCL_SUCCESS) {
+    const int32_t userDevId = static_cast<int32_t>(deviceId);
+    if (CcuCleanTaskKillState(userDevId) != HcclResult::HCCL_SUCCESS) {
         HCCL_ERROR("[TaskExceptionHandler][%s] failed to clean ccu task kill state, "
-            "devLogicId[%d].", __func__, devLogicId);
+            "userDevId[%d].", __func__, userDevId);
     }
 
     const uint8_t dieId = taskInfo.taskParam_.taskPara.Ccu.dieId;
-    if (CcuCleanDieCkes(devLogicId, dieId) != HcclResult::HCCL_SUCCESS) {
+    if (CcuCleanDieCkes(userDevId, dieId) != HcclResult::HCCL_SUCCESS) {
         HCCL_ERROR("[TaskExceptionHandler][%s] failed to clean ccu die ckes, "
-            "dieId[%u], devLogicId[%d].", __func__, dieId, devLogicId);
+            "dieId[%u], userDevId[%d].", __func__, dieId, userDevId);
     }
 }
 
@@ -707,7 +707,7 @@ void TaskExceptionHandler::PrintOpDataErrorMessage(u32 deviceId, ErrorMessageRep
     opDataContent += "], index[";
     opDataContent += std::to_string(errorMessage.opIndex);
     opDataContent += "], opType[";
- 	opDataContent += GetOpTypeEnumStr(errorMessage.opType);
+	opDataContent += GetOpTypeEnumStr(errorMessage.opType);
     opDataContent += "], count[";
     opDataContent += std::to_string(errorMessage.count);
     opDataContent += "], ";
@@ -735,7 +735,7 @@ void ReportErrorMsg(const TaskInfo &exceptionTaskInfo, const string &groupRankCo
                 exceptionTaskInfo.GetBaseInfo().c_str(), (exceptionTaskInfo.GetParaInfo()).c_str(),
                 "none"})
         );
-    } else if (exceptionTaskInfo.taskParam_.taskType == TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY 
+    } else if (exceptionTaskInfo.taskParam_.taskType == TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY
         || exceptionTaskInfo.taskParam_.taskType == TaskParamType::TASK_WRITE_WITH_NOTIFY
         || exceptionTaskInfo.taskParam_.taskType == TaskParamType::TASK_UB_INLINE_WRITE
         || exceptionTaskInfo.taskParam_.taskType == TaskParamType::TASK_UB_REDUCE_INLINE
@@ -758,16 +758,16 @@ void GetTaskParam(TaskParam &taskParam, const ErrorMessageReport &errorMessage) 
         taskParam.taskPara.Reduce.notifyID = errorMessage.notifyId;
         taskParam.taskPara.Reduce.notifyValue = errorMessage.notifyValue;
         taskParam.taskPara.Reduce.src = reinterpret_cast<void *>(errorMessage.taskSrcAddr);
- 	    taskParam.taskPara.Reduce.dst = reinterpret_cast<void *>(errorMessage.taskDstAddr);
- 	    taskParam.taskPara.Reduce.linkType = errorMessage.linkType;
- 	    taskParam.taskPara.Reduce.size = errorMessage.size;
+	    taskParam.taskPara.Reduce.dst = reinterpret_cast<void *>(errorMessage.taskDstAddr);
+	    taskParam.taskPara.Reduce.linkType = errorMessage.linkType;
+	    taskParam.taskPara.Reduce.size = errorMessage.size;
     } else if (errorMessage.taskType == TaskParamType::TASK_UB_INLINE_WRITE || errorMessage.taskType == TaskParamType::TASK_WRITE_WITH_NOTIFY) {
         taskParam.taskPara.DMA.notifyID = errorMessage.notifyId;
         taskParam.taskPara.DMA.notifyValue = errorMessage.notifyValue;
         taskParam.taskPara.DMA.src = reinterpret_cast<void *>(errorMessage.taskSrcAddr);
- 	    taskParam.taskPara.DMA.dst = reinterpret_cast<void *>(errorMessage.taskDstAddr);
- 	    taskParam.taskPara.DMA.linkType = errorMessage.linkType;
- 	    taskParam.taskPara.DMA.size = errorMessage.size;
+	    taskParam.taskPara.DMA.dst = reinterpret_cast<void *>(errorMessage.taskDstAddr);
+	    taskParam.taskPara.DMA.linkType = errorMessage.linkType;
+	    taskParam.taskPara.DMA.size = errorMessage.size;
     }
 }
 
@@ -810,9 +810,9 @@ void TaskExceptionHandler::PrintAicpuErrorMessage(rtExceptionInfo_t *exceptionIn
 
             // 打印UB DFX寄存器信息
             if (errorMessage.taskType == TaskParamType::TASK_WRITE_WITH_NOTIFY || errorMessage.taskType == TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY
- 	            || errorMessage.taskType == TaskParamType::TASK_UB_INLINE_WRITE || errorMessage.taskType == TaskParamType::TASK_UB_REDUCE_INLINE
+	            || errorMessage.taskType == TaskParamType::TASK_UB_INLINE_WRITE || errorMessage.taskType == TaskParamType::TASK_UB_REDUCE_INLINE
                 || errorMessage.taskType == TaskParamType::TASK_UB) {
- 	            HCCL_ERROR("errorMessage ubCqeStatus[%u], localEid[%s], remoteEid[%s]. ", static_cast<u32>(errorMessage.ubCqeStatus), errorMessage.locEid.Describe().c_str(), errorMessage.rmtEid.Describe().c_str());
+	            HCCL_ERROR("errorMessage ubCqeStatus[%u], localEid[%s], remoteEid[%s]. ", static_cast<u32>(errorMessage.ubCqeStatus), errorMessage.locEid.Describe().c_str(), errorMessage.rmtEid.Describe().c_str());
                 auto reverseAddr = IpAddress(errorMessage.locEid);
                 auto addr = IpAddress(reverseAddr.GetReverseEid());
                 u32 devPhyId = HrtGetDevicePhyIdByIndex(exceptionInfo->deviceid);

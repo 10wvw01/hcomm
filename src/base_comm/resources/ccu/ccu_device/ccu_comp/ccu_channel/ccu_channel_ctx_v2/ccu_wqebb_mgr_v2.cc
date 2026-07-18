@@ -19,8 +19,8 @@ HcclResult CcuWqeBBMgrV2::Init()
     uint32_t wqeBBNum = 0; // 获取失败或为0场景，分配将按资源不足操作
     uint32_t jettyNum = 0;
     uint32_t blockNum = 0;
-    (void)CcuResSpecifications::GetInstance(devLogicId_).GetWqeBBNum(dieId_, wqeBBNum);
-    (void)CcuResSpecifications::GetInstance(devLogicId_).GetJettyNum(dieId_, jettyNum);
+    (void)CcuResSpecifications::GetInstance(userDevId_).GetWqeBBNum(dieId_, wqeBBNum);
+    (void)CcuResSpecifications::GetInstance(userDevId_).GetJettyNum(dieId_, jettyNum);
     if (jettyNum == 0) {
         HCCL_WARNING("[CcuWqeBBMgrV2][%s] failed, jettyNum is [%u].", __func__, jettyNum);
         return HcclResult::HCCL_E_UNAVAIL;
@@ -36,7 +36,7 @@ HcclResult CcuWqeBBMgrV2::Alloc(const WqeBBReq& wqeBBReq, ResInfo &wqeBBInfo)
     wqeBBInfo.startId = wqeBBReq.jettyCtxStartId * CCU_V2_FIXED_SQ_SIZE;
     wqeBBInfo.num = CCU_V2_FIXED_SQ_SIZE;
     // 检查是否可用，防止重新分配
-    if (wqeBBReq.jettyCtxStartId >= allocatedWqeBBBlocks_.size()) { 
+    if (wqeBBReq.jettyCtxStartId >= allocatedWqeBBBlocks_.size()) {
         HCCL_ERROR("[CcuWqeBBMgrV2][%s] failed, jetty ctx start id[%u] is not expected, "
             "more than specNum[%zu].", __func__, wqeBBReq.jettyCtxStartId,  allocatedWqeBBBlocks_.size());
         return HcclResult::HCCL_E_INTERNAL;

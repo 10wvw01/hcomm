@@ -15,7 +15,7 @@
 namespace Hccl {
 constexpr size_t TASK_INFO_BATCH_RESERVE_SIZE = 128;
 std::array<ProfilingReporter::lastPosesMap, MAX_MODULE_DEVICE_NUM> ProfilingReporter::allLastPoses_{};
-ProfilingReporter::ProfilingReporter(MirrorTaskManager *mirrorTaskMgr, ProfilingHandler* profilingHandler) 
+ProfilingReporter::ProfilingReporter(MirrorTaskManager *mirrorTaskMgr, ProfilingHandler* profilingHandler)
     : mirrorTaskMgr_(mirrorTaskMgr), profilingHandler_(profilingHandler)
 {
     taskInfoBatch_.reserve(TASK_INFO_BATCH_RESERVE_SIZE);
@@ -35,9 +35,9 @@ HcclResult ProfilingReporter::Init()
         return HCCL_E_PTR;
     }
     mirrorTaskMgr_->RegFullyCallBack([this]() { ReportCallBackAllTasks(); });
-    deviceLogicId_ = HrtGetDevice();
-    if (deviceLogicId_ >= static_cast<s32>(MAX_MODULE_DEVICE_NUM) || deviceLogicId_ < 0) {
-        HCCL_ERROR("[ProfilingReporter][Init] deviceLogicId_[%d] out of range", deviceLogicId_);
+    userDevId_ = HrtGetDevice();
+    if (userDevId_ >= static_cast<s32>(MAX_MODULE_DEVICE_NUM) || userDevId_ < 0) {
+        HCCL_ERROR("[ProfilingReporter][Init] userDevId_[%d] out of range", userDevId_);
         return HCCL_E_INTERNAL;
     }
     initializedFlag_ = true;
@@ -90,7 +90,7 @@ void ProfilingReporter::ReportOp(uint64_t beginTime, bool cachedReq, bool opbase
     // 上报op信息
     opInfo->endTime_ = endTime;
     profilingHandler_->ReportHcclOp(*opInfo, cachedReq);
-    
+
     // 单算子模式涉及HOST API信息上报 注意这个地方
     if (opbased) {
         profilingHandler_->ReportHostApi(opType, beginTime, endTime, !opbased, isAiCpu);
@@ -102,7 +102,7 @@ void ProfilingReporter::ReportAllTasksLog() const
     if (LIKELY(HcclCheckLogLevel(HCCL_LOG_INFO) == 0)) {
         return;
     }
-    auto& curLastPoses = allLastPoses_[deviceLogicId_];
+    auto& curLastPoses = allLastPoses_[userDevId_];
     for (auto it = mirrorTaskMgr_->Begin(); it != mirrorTaskMgr_->End(); ++it) {
         u32 streamId = it->first;
         Queue<std::unique_ptr<TaskInfo>> *currQueue = it->second.queue;
@@ -143,7 +143,7 @@ void ProfilingReporter::ReportAllTasks(bool cachedReq)
 {
     std::lock_guard<std::mutex> lock(mirrorTaskMgr_->GetTaskMutex());
     ReportAllTasksLog();
-    auto& curLastPoses = allLastPoses_[deviceLogicId_];
+    auto& curLastPoses = allLastPoses_[userDevId_];
     taskInfoBatch_.clear();
     for (auto it = mirrorTaskMgr_->Begin(); it != mirrorTaskMgr_->End(); ++it) {
         u32  streamId     = it->first;
@@ -163,7 +163,7 @@ void ProfilingReporter::ReportAllTasks(bool cachedReq)
             taskInfoBatch_.emplace_back(task);
             curLastPoses[streamId] = currQueue->Begin();
         }
-        
+
         auto endPos = currQueue->Tail();
         auto iter = curLastPoses[streamId];
         ++(*(iter));
@@ -190,7 +190,7 @@ void ProfilingReporter::UpdateProfStat(void)
     bool newEnableHcclL1 = profilingHandler_->GetHcclL1State();
     if (enableHcclL1_ != newEnableHcclL1) {
         enableHcclL1_ = newEnableHcclL1;
-        auto& curLastPoses = allLastPoses_[deviceLogicId_];
+        auto& curLastPoses = allLastPoses_[userDevId_];
         for (auto it = mirrorTaskMgr_->Begin(); it != mirrorTaskMgr_->End(); ++it) {
             u32 streamId = it->first;
             if (it->second.queue == nullptr) {
@@ -215,5 +215,5 @@ void ProfilingReporter::CallReportMc2CommInfo(const u32 kfcStreamId,
     profilingHandler_->ReportHcclMC2CommInfo(kfcStreamId, aicpuStreamsId, id,
                                             myRank, rankSize, rankInParentComm);
 }
- 
+
 } // namespace Hccl

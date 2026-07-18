@@ -17,7 +17,7 @@ namespace Hccl {
 HccpTlvHdcManager::HccpTlvHdcManager()
 {
     tlvHandleMap.resize(MAX_DEVICE_NUM);
-}                                                                                                                                   
+}
 
 HccpTlvHdcManager &HccpTlvHdcManager::GetInstance()
 {
@@ -25,43 +25,43 @@ HccpTlvHdcManager &HccpTlvHdcManager::GetInstance()
     return HccpTlvHdcManager;
 }
 
-void* HccpTlvHdcManager::GetTlvHandle(s32 deviceLogicId) 
+void* HccpTlvHdcManager::GetTlvHandle(s32 userDevId)
 {
-    if (tlvHandleMap[deviceLogicId] == nullptr) {
-        Init(deviceLogicId);
+    if (tlvHandleMap[userDevId] == nullptr) {
+        Init(userDevId);
     }
-    return tlvHandleMap[deviceLogicId]; 
+    return tlvHandleMap[userDevId];
 }
 
-void HccpTlvHdcManager::Init(s32 deviceLogicId)
+void HccpTlvHdcManager::Init(s32 userDevId)
 {
     std::unique_lock<std::mutex> lock(managerMutex);
-    if (instances.count(deviceLogicId) != 0) {
+    if (instances.count(userDevId) != 0) {
         return;
     }
 
     HRaTlvInitConfig  cfg;
-    cfg.phyId = HrtGetDevicePhyIdByIndex(deviceLogicId);
-    cfg.mode  = HrtNetworkMode::HDC;  
+    cfg.phyId = HrtGetDevicePhyIdByIndex(userDevId);
+    cfg.mode  = HrtNetworkMode::HDC;
     cfg.version = 1;
-    tlvHandleMap[deviceLogicId] = HrtRaTlvInit(cfg); 
+    tlvHandleMap[userDevId] = HrtRaTlvInit(cfg);
 
-    instances.insert(deviceLogicId);
+    instances.insert(userDevId);
 }
 
 void HccpTlvHdcManager::DestroyAll()
 {
     std::unique_lock<std::mutex> lock(managerMutex);
-    for (auto deviceLogicId : instances) {
+    for (auto userDevId : instances) {
         HCCL_INFO("HccpTlvHdcManager deinit");
 
-        void* tlv_handle = tlvHandleMap[deviceLogicId];
+        void* tlv_handle = tlvHandleMap[userDevId];
         if (tlv_handle == nullptr) {
             continue;
         }
         HrtRaTlvDeInit(tlv_handle); // 要保证DestroyAll只有析构函数调用
 
-        tlvHandleMap[deviceLogicId] = nullptr;
+        tlvHandleMap[userDevId] = nullptr;
     }
     instances.clear();
 }

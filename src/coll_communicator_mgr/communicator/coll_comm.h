@@ -51,7 +51,7 @@ public:
     CollComm(void *comm, uint32_t rankId, const std::string &commName, const ManagerCallbacks& callbacks,
              CollCommInitMode initMode = CollCommInitMode::fullMode);
     ~CollComm();
-    
+
     // 初始化通信域
     HcclResult Init(void *rankGraph, aclrtBinHandle binHandle, HcclMem cclBuffer, uint32_t opExpansionMode = 0);
 
@@ -65,12 +65,12 @@ public:
 
     // 获取MyRank
     MyRank* GetMyRank() const { return myRank_.get(); }
-    
+
     // 获取Rank ID
     uint32_t GetMyRankId() const;
 
     // 获取devicelogicId
-    s32 GetDeviceLogicId() const { return deviceLogicId_; }
+    s32 GetUserDevId() const { return userDevId_; }
 
     // 获取Rank数量
     uint32_t GetRankSize() const {
@@ -102,7 +102,7 @@ public:
     Hccl::ErrorMessageReport GetAicpuTaskException();
     HcclResult GetParentRankId(u32& parentRankId) const;
     uint32_t UpdateIndex();
-    
+
     // Todo:在这里做N秒快恢
     HcclCommStatus GetCommStatus() const;
     HcclResult Suspend();
@@ -119,7 +119,7 @@ public:
 
 private:
     HcclResult DestroyAicpuComm();
-    HcclResult InitHDCommunicate();   
+    HcclResult InitHDCommunicate();
     HcclResult InitTaskExceptionHandler();
     HcclResult InitKfcAndRegisterCollComm();
     HcclResult GetRankIpPortMap();
@@ -127,7 +127,7 @@ private:
     HcclResult RegisterSymmetricMemoryResource(void* ptr, size_t size, SymmetricMemoryResource &resource);
     void UnregisterSymmetricMemoryResource(const SymmetricMemoryResource &resource);
 
-    /* 
+    /*
      * CollComm初始化方式：
      *      fullMode：给A5及后续新架构使用，完整的CollComm初始化和资源管理
      *      SimpleMode：给A2/A3老芯片使用，由于架构限制，仅将RankGraph、MyRank等放入CollComm管理，简化CollComm实现
@@ -146,9 +146,9 @@ private:
     std::string commId_;
     CommConfig config_{};
     HcclCommStatus commStatus_{HcclCommStatus::HCCL_COMM_STATUS_INVALID};
-    
-    ManagerCallbacks callbacks_; 
-    s32 deviceLogicId_{0};
+
+    ManagerCallbacks callbacks_;
+    s32 userDevId_{0};
     uint32_t index_{0};
 
     RankGraph* rankgraph_{nullptr};

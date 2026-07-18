@@ -59,11 +59,11 @@ bool Heartbeat::IsEnableBackupLink()
     return !isEmpty;
 }
 
-HcclResult Heartbeat::InitNic(const NicType nicType, const s32 devicePhyId, const s32 deviceLogicId,
+HcclResult Heartbeat::InitNic(const NicType nicType, const s32 devicePhyId, const s32 userDevId,
     const hccl::HcclIpAddress ip, const u32 port, const bool isBackUp)
 {
     HcclNetDevCtx nicCtx;
-    CHK_RET(HcclNetOpenDev(&nicCtx, nicType, devicePhyId, deviceLogicId, ip));
+    CHK_RET(HcclNetOpenDev(&nicCtx, nicType, devicePhyId, userDevId, ip));
     CHK_PTR_NULL(nicCtx);
     netDevCtxMap_.insert(std::make_pair(ip, nicCtx));
 
@@ -76,8 +76,8 @@ HcclResult Heartbeat::InitNic(const NicType nicType, const s32 devicePhyId, cons
         listenSocketMap_.insert(std::make_pair(ip, tempSocket));
     }
 
-    HCCL_INFO("[Heartbeat][%s]NicType[%d], devicePhyId[%d], deviceLogicId[%d], ip[%s], port[%u], isBackUp[%d].",
-        __func__, nicType, devicePhyId, deviceLogicId, ip.GetReadableAddress(), port, isBackUp);
+    HCCL_INFO("[Heartbeat][%s]NicType[%d], devicePhyId[%d], userDevId[%d], ip[%s], port[%u], isBackUp[%d].",
+        __func__, nicType, devicePhyId, userDevId, ip.GetReadableAddress(), port, isBackUp);
     return HCCL_SUCCESS;
 }
 
@@ -88,7 +88,7 @@ HcclResult Heartbeat::InitDeviceNic(const RankInfo &locRank, bool isNeedNic, u32
         u32 nicPort = (port == HCCL_INVALID_PORT) ? locRank.deviceNicPort : port;
         if (locRank.nicDeploy == NICDeployment::NIC_DEPLOYMENT_DEVICE && !nicIp_.IsInvalid() &&
             netDevCtxMap_.find(nicIp_) == netDevCtxMap_.end()) {
-            CHK_RET(InitNic(NicType::DEVICE_NIC_TYPE, devicePhyId_, deviceLogicId_, nicIp_, nicPort));
+            CHK_RET(InitNic(NicType::DEVICE_NIC_TYPE, devicePhyId_, userDevId_, nicIp_, nicPort));
         }
     }
 
@@ -114,12 +114,12 @@ HcclResult Heartbeat::InitHostNic(const RankInfo &locRank, bool isNeedNic, u32 p
         u32 nicPort = (port == HCCL_INVALID_PORT) ? locRank.deviceNicPort : port;
         nicIp_ = locRank.nicIp[0];
         if (netDevCtxMap_.find(nicIp_) == netDevCtxMap_.end()) {
-            CHK_RET(InitNic(NicType::HOST_NIC_TYPE, devicePhyId_, deviceLogicId_, nicIp_, nicPort));
+            CHK_RET(InitNic(NicType::HOST_NIC_TYPE, devicePhyId_, userDevId_, nicIp_, nicPort));
         }
     } else {
         if (netDevCtxMap_.find(locRank.hostIp) == netDevCtxMap_.end()) {
             u32 hostPort = GetHostPort(devicePhyId_);
-            CHK_RET(InitNic(NicType::HOST_NIC_TYPE, devicePhyId_, deviceLogicId_, locRank.hostIp, hostPort));
+            CHK_RET(InitNic(NicType::HOST_NIC_TYPE, devicePhyId_, userDevId_, locRank.hostIp, hostPort));
         }
     }
     return HCCL_SUCCESS;
@@ -135,10 +135,10 @@ HcclResult Heartbeat::Init(const RankInfo &locRank, const bool useSuperPodMode, 
     }
     superDeviceId_ = locRank.superDeviceId;
     if (devicePhyId_ == static_cast<u32>(HOST_DEVICE_ID)) {
-        deviceLogicId_ = devicePhyId_;
+        userDevId_ = devicePhyId_;
         deviceBackupLogicId_ = deviceBackUpPhyId_;
     } else {
-        CHK_RET(hrtGetDeviceIndexByPhyId(devicePhyId_, deviceLogicId_));
+        CHK_RET(hrtGetDeviceIndexByPhyId(devicePhyId_, userDevId_));
         if (IsEnableBackupLink()) {
             CHK_RET(hrtGetDeviceIndexByPhyId(deviceBackUpPhyId_, deviceBackupLogicId_));
         }
@@ -255,7 +255,7 @@ HcclResult Heartbeat::RegisterRanks(DevType devType, const RankInfo &locRank, st
             (useSuperPodMode ? DeviceIdType::DEVICE_ID_TYPE_SDID : DeviceIdType::DEVICE_ID_TYPE_PHY_ID),
             (useSuperPodMode ? superDeviceId_ : devicePhyId_), vnicIp_));
         if (netDevCtxMap_.find(vnicIp_) == netDevCtxMap_.end()) {
-            CHK_RET(InitNic(NicType::VNIC_TYPE, devicePhyId_, deviceLogicId_, vnicIp_, vnicPort));
+            CHK_RET(InitNic(NicType::VNIC_TYPE, devicePhyId_, userDevId_, vnicIp_, vnicPort));
         }
     }
 
@@ -265,7 +265,7 @@ HcclResult Heartbeat::RegisterRanks(DevType devType, const RankInfo &locRank, st
         u32 nicPort = (port == HCCL_INVALID_PORT) ? locRank.deviceNicPort : port;
         if (locRank.nicDeploy == NICDeployment::NIC_DEPLOYMENT_DEVICE && !nicIp_.IsInvalid() &&
             netDevCtxMap_.find(nicIp_) == netDevCtxMap_.end()) {
-            CHK_RET(InitNic(NicType::DEVICE_NIC_TYPE, devicePhyId_, deviceLogicId_, nicIp_, nicPort));
+            CHK_RET(InitNic(NicType::DEVICE_NIC_TYPE, devicePhyId_, userDevId_, nicIp_, nicPort));
         }
     }
 
@@ -289,12 +289,12 @@ HcclResult Heartbeat::RegisterRanks(DevType devType, const RankInfo &locRank, st
             nicIp_ = locRank.nicIp[0];
             tcpPort = (port == HCCL_INVALID_PORT) ? locRank.deviceNicPort : port;
             if (netDevCtxMap_.find(nicIp_) == netDevCtxMap_.end()) {
-                CHK_RET(InitNic(NicType::HOST_NIC_TYPE, devicePhyId_, deviceLogicId_, nicIp_, tcpPort));
+                CHK_RET(InitNic(NicType::HOST_NIC_TYPE, devicePhyId_, userDevId_, nicIp_, tcpPort));
             }
         } else {
             if (netDevCtxMap_.find(locRank.hostIp) == netDevCtxMap_.end()) {
                 tcpPort = GetHostPort(devicePhyId_);
-                CHK_RET(InitNic(NicType::HOST_NIC_TYPE, devicePhyId_, deviceLogicId_, locRank.hostIp, tcpPort));
+                CHK_RET(InitNic(NicType::HOST_NIC_TYPE, devicePhyId_, userDevId_, locRank.hostIp, tcpPort));
             }
         }
     }
@@ -352,8 +352,8 @@ void Heartbeat::CreateLinkWithRemote(std::string group, UIDType rem, ConnInfo ne
     const std::string threadName = "hb" + FormatUId(rem);
     SetThreadName(threadName);
 
-    if (deviceLogicId_ != static_cast<u32>(HOST_DEVICE_ID)) {
-        hrtSetDevice(deviceLogicId_);
+    if (userDevId_ != static_cast<u32>(HOST_DEVICE_ID)) {
+        hrtSetDevice(userDevId_);
     }
     HCCL_INFO("[Heartbeat][CreateLinkWithRemote] Group[%s], thread[%s] start...", group.c_str(), threadName.c_str());
 
@@ -361,8 +361,8 @@ void Heartbeat::CreateLinkWithRemote(std::string group, UIDType rem, ConnInfo ne
     if (ret != HCCL_SUCCESS) {
         HCCL_ERROR("[CreateLinkWithRemote] PrepareConnect ret[%d], group[%s], remote uid[%s].", ret, group.c_str(),
             FormatUId(rem).c_str());
-        if (deviceLogicId_ != static_cast<u32>(HOST_DEVICE_ID)) {
-            hrtResetDevice(deviceLogicId_);
+        if (userDevId_ != static_cast<u32>(HOST_DEVICE_ID)) {
+            hrtResetDevice(userDevId_);
         }
         return;
     }
@@ -419,8 +419,8 @@ void Heartbeat::CreateLinkWithRemote(std::string group, UIDType rem, ConnInfo ne
             FormatUId(uid_).c_str(), FormatUId(rem).c_str());
         break;
     }
-    if (deviceLogicId_ != static_cast<u32>(HOST_DEVICE_ID)) {
-        hrtResetDevice(deviceLogicId_);
+    if (userDevId_ != static_cast<u32>(HOST_DEVICE_ID)) {
+        hrtResetDevice(userDevId_);
     }
 
     HCCL_INFO("[%s] Thread [%s] end...", __func__, threadName.c_str());
@@ -903,7 +903,7 @@ void Heartbeat::AddOpInfo(const std::string &identifier, const OpInfoDesc &opInf
         opInfoTmp.index = ++(opInfoIndexIter->second);
     }
     opInfoQueue_.push_back(std::make_pair(tag, opInfoTmp));
-    HCCL_DEBUG("[Heartbeat][AddOpInfo]opType[%d], dataType[%d], reduce[%d], count[%llu], root[%d], tag[%s], index[%llu] add success", 
+    HCCL_DEBUG("[Heartbeat][AddOpInfo]opType[%d], dataType[%d], reduce[%d], count[%llu], root[%d], tag[%s], index[%llu] add success",
         opInfoTmp.opType, opInfoTmp.dataType, opInfoTmp.reduceOp, opInfoTmp.count, opInfoTmp.root, tag.c_str(), opInfoTmp.index);
 
     // 限制发送队列的长度，防止内存逐渐溢出
@@ -965,7 +965,7 @@ void Heartbeat::GetSendOpInfoList(OpInfoTagQueueFrame &opInfoTagQueueFrame)
             break;
         }
     }
-    
+
     HCCL_DEBUG("[%s] opInfoQueueForSend_.size[%d] begin", __func__, opInfoQueueForSend_.size());
     auto &opInfoTagQueue = opInfoTagQueueFrame.opInfoTagQueue;
     for (auto iter = opInfoQueueForSend_.begin(); iter != opInfoQueueForSend_.end(); ) {
@@ -979,7 +979,7 @@ void Heartbeat::GetSendOpInfoList(OpInfoTagQueueFrame &opInfoTagQueueFrame)
                 isAdd = true;
                 HCCL_DEBUG("[%s]opInfoTagQueue[%d] add success identifier[%s] ", __func__, index, opInfoTagQueue[index].identifier);
                 break;
-            } 
+            }
             // 当前 index 对应的 opInfoTagQueue 已经被某个tag 的算子占用
             else if (strncmp(opInfoTagQueue[index].identifier, iter->first.c_str(), ROOTINFO_INDENTIFIER_MAX_LENGTH) == 0) {
                 if (opInfoTagQueue[index].opInfoNum < OPINFO_SEND_NUM_BY_TAG) {
@@ -1010,7 +1010,7 @@ void Heartbeat::SaveOpInfo(const OpInfoTagQueueFrame &opInfoTagQueueFrame, UIDTy
             // 保存接收到的opInfo到接收队列中
             auto &opInfo = opInfoTagQueue[index].opInfoList[num];
             recvOpInfoList_.push_back(std::make_tuple(opInfo, tag, src));
-            HCCL_DEBUG("[Heartbeat][%s]tag[%s], opType[%d], dataType[%d], reduce[%d], count[%u], root[%d], index[%llu] get success", 
+            HCCL_DEBUG("[Heartbeat][%s]tag[%s], opType[%d], dataType[%d], reduce[%d], count[%u], root[%d], index[%llu] get success",
                 __func__, tag.c_str(), opInfo.opType, opInfo.dataType, opInfo.reduceOp, opInfo.count, opInfo.root, opInfo.index);
         }
     }
@@ -1018,7 +1018,7 @@ void Heartbeat::SaveOpInfo(const OpInfoTagQueueFrame &opInfoTagQueueFrame, UIDTy
     while (recvOpInfoList_.size() > OPINFO_QUEUE_MAX_SIZE) { // 可能存在误丢
         recvOpInfoList_.pop_front();
     }
- 
+
     return ;
 }
 
@@ -1038,22 +1038,22 @@ HcclResult Heartbeat::CheckIsSameOp(const OpInfoDesc &localOpInfo, const OpInfoD
         status = InconsistentType::OPTYPE_INCONSISTENT;
         return HCCL_SUCCESS;
     }
- 
+
     if (localOpInfo.dataType != remoteOpInfo.dataType) {
         status = InconsistentType::DATATYPE_INCONSISTENT;
         return HCCL_SUCCESS;
     }
- 
+
     if (localOpInfo.reduceOp != remoteOpInfo.reduceOp) {
         status = InconsistentType::REDUCETYPE_INCONSISTENT;
         return HCCL_SUCCESS;
     }
- 
+
     if (localOpInfo.root != remoteOpInfo.root) {
         status = InconsistentType::ROOT_INCONSISTENT;
         return HCCL_SUCCESS;
     }
- 
+
     if (localOpInfo.opType != HcclCMDType::HCCL_CMD_ALLGATHER_V &&
         localOpInfo.opType != HcclCMDType::HCCL_CMD_ALLTOALLV &&
         localOpInfo.opType != HcclCMDType::HCCL_CMD_ALLTOALLVC &&
@@ -1184,16 +1184,16 @@ HcclResult Heartbeat::SendFrameWithOpCheck(UIDType &dst, UIDType &crimer, UIDTyp
 {
     HeartBeatFrameWithOpCheck bf(uid_, dst, crimer, informer, status);
     bf.opInfoTagQueueFrame = opInfoTagQueueFrame;
- 
+
     if (rankId2SocketMap_[dst].sendBufferWithOpCheck.size() > 0) {
         if (status != HeartBeatStatus::HEARTBEAT_OK && rankId2SocketMap_[dst].sendBufferWithOpCheck.size() < MAX_SENDBUFF_SIZE) {
             rankId2SocketMap_[dst].sendBufferWithOpCheck.push(bf);
-        } 
+        }
     } else {
         rankId2SocketMap_[dst].sendBufferWithOpCheck.push(bf);
         rankId2SocketMap_[dst].restSize = sizeof(HeartBeatFrameWithOpCheck);
     }
-    //查询到某个Dst的发送缓冲数据量 
+    //查询到某个Dst的发送缓冲数据量
     u32 unCompletedCount = 0;//已经发送的loop次数
     while (rankId2SocketMap_[dst].sendBufferWithOpCheck.size() > 0) {
         HeartBeatFrameWithOpCheck hbf = rankId2SocketMap_[dst].sendBufferWithOpCheck.front();
@@ -1227,7 +1227,7 @@ HcclResult Heartbeat::SendFrameWithOpCheck(UIDType &dst, UIDType &crimer, UIDTyp
             unCompletedCount++;
             SaluSleep(ONE_HUNDRED_MICROSECOND_OF_USLEEP);// 100us
             // 限制发送的循环此时，避免在send流程里死循环
-            if (unCompletedCount > HBFRAME_SEND_LOOP_MAX_NUM) { 
+            if (unCompletedCount > HBFRAME_SEND_LOOP_MAX_NUM) {
                 break;//120个loop约30毫秒
             }
         }
@@ -1319,23 +1319,23 @@ HcclResult Heartbeat::ParseFrameWithOpCheck(HeartBeatFrameWithOpCheck &bf, UIDTy
         HCCL_WARNING("rank[%s] recv wrong frame", FormatUId(uid_).c_str());
         return HCCL_E_INTERNAL;
     }
- 
+
     HCCL_DEBUG("[Heartbeat][RecvFrame] Recv Success, from [%s] to [%s] about [%s] by [%s] state[%d]",
         FormatUId(bf.src).c_str(),
         FormatUId(bf.dst).c_str(),
         FormatUId(bf.crimer).c_str(),
         FormatUId(bf.informer).c_str(),
         bf.status);
- 
+
     if (bf.status == HeartBeatStatus::HEARTBEAT_OK || bf.status == HeartBeatStatus::HEARTBEAT_STUCK) {
         rankId2SocketMap_[src].lostNum = 0;
         rankId2SocketMap_[src].lostReportCnt = 0;
     }
- 
+
     if (bf.status != HeartBeatStatus::HEARTBEAT_OK) {
         SetStatus(bf.crimer, bf.informer, bf.status);
     }
- 
+
     SaveOpInfo(bf.opInfoTagQueueFrame, src);
     return HCCL_SUCCESS;
 }
@@ -1482,10 +1482,10 @@ void Heartbeat::ProcessExceptionEvent()
             if (rem != rankId2StatusMap_[cur].informer &&
                 rankId2StatusMap_[rem].status == HeartBeatStatus::HEARTBEAT_OK) {
                 if (GetExternalInconsistentCheckSwitch() != InconsistentCheckMode::ON) {
-                    (void)SendFrame(rem, cur, rankId2StatusMap_[cur].informer, rankId2StatusMap_[cur].status);   
+                    (void)SendFrame(rem, cur, rankId2StatusMap_[cur].informer, rankId2StatusMap_[cur].status);
                 } else {
-                    (void)SendFrameWithOpCheck(rem, cur, rankId2StatusMap_[cur].informer, rankId2StatusMap_[cur].status, opInfoTagQueueFrame);   
-                }            
+                    (void)SendFrameWithOpCheck(rem, cur, rankId2StatusMap_[cur].informer, rankId2StatusMap_[cur].status, opInfoTagQueueFrame);
+                }
             }
         }
         errRankQueue_.pop();
@@ -1504,7 +1504,7 @@ void Heartbeat::CreateHBLinksAsync()
         const std::string &groupName = pair.first;
         auto &groupConnInfoQueue = pair.second;
         while (!groupConnInfoQueue.empty()) {
-            connInfoQueue.push(std::make_tuple(groupName, groupConnInfoQueue.front().first, 
+            connInfoQueue.push(std::make_tuple(groupName, groupConnInfoQueue.front().first,
                 groupConnInfoQueue.front().second));
             groupConnInfoQueue.pop();
         }
@@ -1538,8 +1538,8 @@ void Heartbeat::HeartbeatStatusMonitor()
     SetThreadName("Hccl_HeartBeat");
 
     u32 count = 0;
-    if (deviceLogicId_ != static_cast<u32>(HOST_DEVICE_ID)) {
-        hrtSetDevice(deviceLogicId_);
+    if (userDevId_ != static_cast<u32>(HOST_DEVICE_ID)) {
+        hrtSetDevice(userDevId_);
     }
     uint64_t cnt = 0;
     HcclResult ret;
@@ -1615,8 +1615,8 @@ void Heartbeat::HeartbeatStatusMonitor()
         }
     }
 
-    if (deviceLogicId_ != static_cast<u32>(HOST_DEVICE_ID)) {
-        hrtResetDevice(deviceLogicId_);
+    if (userDevId_ != static_cast<u32>(HOST_DEVICE_ID)) {
+        hrtResetDevice(userDevId_);
     }
 }
 
@@ -1634,10 +1634,10 @@ void Heartbeat::StuckDetection(uint64_t &cnt, CounterStat &counterStat)
     HcclResult ret = HCCL_SUCCESS;
     if (counterStat.isNeedDetect && cnt % counterStat.couterPrintInter == 0) {
         if (counterStat.isFirst) {
-            OpExeCounter::GetInstance(deviceLogicId_).GetCounter(counterStat.oldCounter);
+            OpExeCounter::GetInstance(userDevId_).GetCounter(counterStat.oldCounter);
             counterStat.isFirst = false;
         } else {
-            ret = OpExeCounter::GetInstance(deviceLogicId_).GetCounter(counterStat.newCounter);
+            ret = OpExeCounter::GetInstance(userDevId_).GetCounter(counterStat.newCounter);
             if (ret == HCCL_SUCCESS && counterStat.newCounter.first == counterStat.oldCounter.first &&
                 counterStat.newCounter.first == counterStat.oldCounter.second &&
                 counterStat.newCounter.first == counterStat.newCounter.second) {
@@ -1964,13 +1964,13 @@ void Heartbeat::RegisterSROpIdentifier(const std::string &identifier, const std:
     if (srTagMap_.size() > SR_TAG_MAP_MAX_NUM) {
         srTagMap_.erase(srTagMap_.begin());
     }
- 
+
     auto iter = srTagMap_.find(paramTag);
     if (iter == srTagMap_.end()) {
         srTagMap_.insert(std::make_pair(paramTag, identifier));
     }
 }
- 
+
 void Heartbeat::AddInconsistentOpRecord(const std::string &identifier, const OpInfoDesc &localOpInfo, InconsistentType status,
     const std::string &localInfo, const std::string &remoteInfo)
 {
@@ -1981,7 +1981,7 @@ void Heartbeat::AddInconsistentOpRecord(const std::string &identifier, const OpI
             HCCL_ERROR("[%s] SR tag[%s] may have already been deleted due to prolonged storage time", __func__, identifier.c_str());
             return;
         }
- 
+
         auto search = inconsistentOpMap_.find(iter->second);//SR tag
         if (search == inconsistentOpMap_.end()) {
             inconsistentOpMap_.insert(std::make_pair(iter->second, OpInconsistentInfo(status, localInfo, remoteInfo, localOpInfo)));
@@ -2078,15 +2078,15 @@ bool Heartbeat::IsResumed() const
 
 void Heartbeat::CheckSnapshotStatus()
 {
-    auto snapshotStatus = SnapshotControl::GetInstance(deviceLogicId_).GetStatus();
+    auto snapshotStatus = SnapshotControl::GetInstance(userDevId_).GetStatus();
     if (isPaused_ && snapshotStatus == SnapshotStatus::POST_SNAPSHOT) {
         isPaused_ = false;
         HCCL_RUN_INFO("[Heartbeat][CheckSnapshotStatus] detect snapshot post-processing, heart is resumed, "
-            "deviceLogicId[%u].", deviceLogicId_);
+            "userDevId[%u].", userDevId_);
     } else if (!isPaused_ && snapshotStatus == SnapshotStatus::PRE_SNAPSHOT) {
         isPaused_ = true;
         HCCL_RUN_INFO("[Heartbeat][CheckSnapshotStatus] detect snapshot pre-processing, heart is paused, "
-            "deviceLogicId[%u].", deviceLogicId_);
+            "userDevId[%u].", userDevId_);
     }
 }
 

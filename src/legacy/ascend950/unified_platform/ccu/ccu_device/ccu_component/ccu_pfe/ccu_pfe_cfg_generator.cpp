@@ -18,40 +18,40 @@
 
 namespace Hccl {
 
-CcuPfeCfgGenerator &CcuPfeCfgGenerator::GetInstance(const int32_t deviceLogicId)
+CcuPfeCfgGenerator &CcuPfeCfgGenerator::GetInstance(const int32_t userDevId)
 {
     static CcuPfeCfgGenerator ccuPfeCfgGenerator[MAX_MODULE_DEVICE_NUM + 1];
 
-    if (deviceLogicId < 0 || static_cast<uint32_t>(deviceLogicId) > MAX_MODULE_DEVICE_NUM) {
-        THROW<InvalidParamsException>("[CcuPfeCfgGenerator][%s] failed to get instance, devLogicId[%d] "
-            "should be less than %u.", __func__, deviceLogicId, MAX_MODULE_DEVICE_NUM);
+    if (userDevId < 0 || static_cast<uint32_t>(userDevId) > MAX_MODULE_DEVICE_NUM) {
+        THROW<InvalidParamsException>("[CcuPfeCfgGenerator][%s] failed to get instance, userDevId[%d] "
+            "should be less than %u.", __func__, userDevId, MAX_MODULE_DEVICE_NUM);
     }
 
-    ccuPfeCfgGenerator[deviceLogicId].Init(deviceLogicId);
+    ccuPfeCfgGenerator[userDevId].Init(userDevId);
 
-    return ccuPfeCfgGenerator[deviceLogicId];
+    return ccuPfeCfgGenerator[userDevId];
 }
 
-void CcuPfeCfgGenerator::Init(const int32_t deviceLogicId)
+void CcuPfeCfgGenerator::Init(const int32_t userDevId)
 {
     if (initFlag) {
         return;
     }
 
-    devLogicId = deviceLogicId;
+    userDevId = userDevId;
 
     std::vector<HrtDevEidInfo> eidInfoList;
-    (void)CcuEidInfo::GetInstance(devLogicId).GetEidInfo(devLogicId, eidInfoList);
+    (void)CcuEidInfo::GetInstance(userDevId).GetEidInfo(userDevId, eidInfoList);
     if (eidInfoList.empty()) {
-        HCCL_RUN_INFO("[CcuPfeCfgGenerator][%s] eid infos are empty, devLogicId[%d]",
-            __func__, devLogicId);
+        HCCL_RUN_INFO("[CcuPfeCfgGenerator][%s] eid infos are empty, userDevId[%d]",
+            __func__, userDevId);
         initFlag = true;
         return;
     }
 
     bool dieEnableFlags[MAX_CCU_IODIE_NUM] = {false, false};
     for (uint8_t i = 0; i < MAX_CCU_IODIE_NUM; i++) {
-        const auto &ccuResSpecs = CcuResSpecifications::GetInstance(devLogicId);
+        const auto &ccuResSpecs = CcuResSpecifications::GetInstance(userDevId);
         (void)ccuResSpecs.GetDieEnableFlag(i, dieEnableFlags[i]);
     }
 

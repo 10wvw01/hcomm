@@ -16,7 +16,7 @@ namespace hccl {
 CollCommMgr* CollCommMgr::instance_ = nullptr;
 static std::once_flag instanceFlag;
 
-CollCommMgr* CollCommMgr::GetInstance() 
+CollCommMgr* CollCommMgr::GetInstance()
 {
     std::call_once(instanceFlag, [&] {
         instance_ = new CollCommMgr();
@@ -24,14 +24,14 @@ CollCommMgr* CollCommMgr::GetInstance()
     return instance_;
 }
 
-hcomm::ClusterMonitor &CollCommMgr::GetClusterMonitor(s32 deviceLogicId)
+hcomm::ClusterMonitor &CollCommMgr::GetClusterMonitor(s32 userDevId)
 {
-    if (static_cast<u32>(deviceLogicId) >= MAX_MODULE_DEVICE_NUM) {
-	    HCCL_WARNING("[ClusterMonitor][%s]deviceLogicId[%d] >= %u, invalid",
-	        __func__, deviceLogicId, MAX_MODULE_DEVICE_NUM);
+    if (static_cast<u32>(userDevId) >= MAX_MODULE_DEVICE_NUM) {
+	    HCCL_WARNING("[ClusterMonitor][%s]userDevId[%d] >= %u, invalid",
+	        __func__, userDevId, MAX_MODULE_DEVICE_NUM);
 	    return clusterMonitor_[0];
 	}
-	return clusterMonitor_[deviceLogicId];
+	return clusterMonitor_[userDevId];
 }
 
 void CollCommMgr::RegisteCollComm(CollComm* collComm)
@@ -48,7 +48,7 @@ void CollCommMgr::UnRegisteCollComm(CollComm* collComm)
     allCollComms_.erase(collComm->GetCommId());
     // 从通信域里面注销
     HcclTaskAbortHandler::GetInstance().UnRegister(collComm);
-    (void)GetClusterMonitor(collComm->GetDeviceLogicId()).UnRegisterToClusterMonitor(collComm);
+    (void)GetClusterMonitor(collComm->GetUserDevId()).UnRegisterToClusterMonitor(collComm);
 }
 
 std::unordered_map<std::string, CollComm*> CollCommMgr::GetAllCollComms()

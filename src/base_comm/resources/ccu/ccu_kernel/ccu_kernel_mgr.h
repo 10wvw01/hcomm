@@ -67,7 +67,7 @@ private:
 
 private:
     bool initializedFlag_{false};
-    int32_t devLogicId_{-1};
+    int32_t devicePhyId_{-1};
     std::mutex kernelMapMutex_{};
     std::mutex translateMutex_{};
     CcuKernelHandle kernelId_ = 0;

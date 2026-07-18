@@ -33,7 +33,7 @@ bool IsEidEmpty(const uint8_t (&eidRaw)[URMA_EID_LEN]);
 
 class CcuChannelMgr {
 public:
-    CcuChannelMgr(const int32_t devLogicId, const uint8_t dieId, const uint32_t devPhyId);
+    CcuChannelMgr(const int32_t userDevId, const uint8_t dieId, const uint32_t devPhyId);
     CcuChannelMgr() = default;
     virtual ~CcuChannelMgr() = default;
 
@@ -43,7 +43,7 @@ public:
 
 protected:
     std::mutex innerMutex;
-    int32_t devLogicId{0};
+    int32_t userDevId{0};
     uint8_t  dieId{0};
     uint32_t devPhyId{0};
 

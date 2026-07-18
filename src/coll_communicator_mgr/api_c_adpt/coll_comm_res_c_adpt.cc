@@ -63,12 +63,12 @@ static uint32_t ResolveRoceDevPhyId(const HcclChannelDesc &channelDesc)
     if (channelDesc.localEndpoint.loc.locType == ENDPOINT_LOC_TYPE_DEVICE) {
         return channelDesc.localEndpoint.loc.device.devPhyId;
     }
-    s32 deviceLogicId = 0;
+    s32 userDevId = 0;
     u32 devicePhyId = 0U;
-    if (hrtGetDevice(&deviceLogicId) != HCCL_SUCCESS) {
+    if (hrtGetDevice(&userDevId) != HCCL_SUCCESS) {
         return 0U;
     }
-    if (hrtGetDevicePhyIdByIndex(static_cast<u32>(deviceLogicId), devicePhyId) != HCCL_SUCCESS) {
+    if (hrtGetDevicePhyIdByIndex(static_cast<u32>(userDevId), devicePhyId) != HCCL_SUCCESS) {
         return 0U;
     }
     return devicePhyId;
@@ -233,22 +233,22 @@ HcclResult ProcessHcclResPackReq(const HcclChannelDesc &channelDesc, HcclChannel
     } else if (channelDesc.header.size > channelDescFinal.header.size) {
         // 需要后向向兼容HcclChannelDesc，末尾部分字段会被忽略
     }
- 
+
     if (channelDesc.header.magicWord != channelDescFinal.header.magicWord) {
         HCCL_ERROR("[%s]channelDescFinal.header.magicWord[%u] not equal to channelDesc.header.magicWord[%u]",
             __func__, channelDescFinal.header.magicWord, channelDesc.header.magicWord);
         return HCCL_E_PARA;
     }
- 
+
     uint32_t copySize = (channelDescFinal.header.size < channelDesc.header.size ?
         channelDescFinal.header.size : channelDesc.header.size) - sizeof(CommAbiHeader);
     CHK_SAFETY_FUNC_RET(memcpy_s(reinterpret_cast<uint8_t *>(&channelDescFinal) + sizeof(CommAbiHeader), copySize,
         reinterpret_cast<const uint8_t *>(&channelDesc) + sizeof(CommAbiHeader), copySize));
- 
+
     if (channelDesc.header.version >= HCCL_CHANNEL_VERSION_ONE) {
         CHK_RET(ProcessHcclChannelDesc(channelDesc, channelDescFinal, hcclComm));
     }
- 
+
     if (channelDesc.header.version > HCCL_CHANNEL_VERSION) {
         // 传入的版本高于当前版本，警告不支持的配置项将被忽略
         HCCL_WARNING("The version of provided [%u] is higher than the current version[%u], "
@@ -260,13 +260,13 @@ HcclResult ProcessHcclResPackReq(const HcclChannelDesc &channelDesc, HcclChannel
             "configurations supported by later versions will be ignored.",
             channelDesc.header.version, HCCL_CHANNEL_VERSION);
     }
- 
+
     // 如果扩展到version=2后
     // 1) 在底层为新的结构体和版本（version为2）上，会正常执行下面的判断处理逻辑；
     // 2) 在底层为旧的结构体和版本（version为1）上，下面的逻辑没有，version的2 > 1的部分会被忽略掉；
     if (channelDesc.header.version >= 2) {
     }
- 
+
     return HCCL_SUCCESS;
 }
 
@@ -476,12 +476,12 @@ HcclResult RegisterToClusterMonitor(HcclComm comm)
     }
     hccl::CollComm* collComm = hcclComm->GetCollComm();
     CHK_PTR_NULL(collComm);
-    CHK_RET(CollCommMgr::GetInstance()->GetClusterMonitor(collComm->GetDeviceLogicId()).RegisterToClusterMonitor(comm));
+    CHK_RET(CollCommMgr::GetInstance()->GetClusterMonitor(collComm->GetUserDevId()).RegisterToClusterMonitor(comm));
     HCCL_RUN_INFO("%s Success", __func__);
     return HCCL_SUCCESS;
 }
 
-HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine, 
+HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine,
     const HcclChannelDesc* channelDescs, uint32_t channelNum, ChannelHandle* channels)
 {
     HcclUs startut = TIME_NOW();
@@ -493,11 +493,11 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine,
     CHK_PTR_NULL(channelDescs);
     CHK_PTR_NULL(channels);
     CHK_PRT_RET(
-        (channelNum == 0 || channelNum > CHANNEL_NUM_MAX), 
+        (channelNum == 0 || channelNum > CHANNEL_NUM_MAX),
         HCCL_ERROR("[%s]Invalid channelNum, channelNum[%u], max channel num[%u]",
         __func__, channelNum, CHANNEL_NUM_MAX), HCCL_E_PARA
     );
- 
+
     HcclResult ret = HCCL_SUCCESS;
     hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);
     HCCL_RUN_INFO("Entry-%s channelNum[%u], engine[%s] group[%s]", __func__, channelNum, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), hcclComm->GetIdentifier().c_str());
@@ -511,7 +511,7 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine,
             HCCL_ERROR("ProcessHcclResPackReq failed. channelDesc idx[%u], group[%s], engine[%s] channelNum[%llu], ret[%d]", idx, hcclComm->GetIdentifier().c_str(), GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), channelNum, ret), ret);
         channelDescFinals.push_back(channelDescFinal);
     }
- 
+
     if (hcclComm->IsCommunicatorV2()) {  // A5
         hccl::CollComm* collComm = hcclComm->GetCollComm();
         CHK_PTR_NULL(collComm);
@@ -519,11 +519,11 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine,
         hccl::MyRank* myRank = collComm->GetMyRank();
         CHK_PTR_NULL(myRank);
 
-        s32 deviceLogicId = 0;
-        (void)hrtGetDeviceRefresh(&deviceLogicId);
-        u32 rankTableCrc = RankTableCrcBridge::GetInstance().ConsumeRankTableJsonCrc(deviceLogicId);
+        s32 userDevId = 0;
+        (void)hrtGetDeviceRefresh(&userDevId);
+        u32 rankTableCrc = RankTableCrcBridge::GetInstance().ConsumeRankTableJsonCrc(userDevId);
         if (rankTableCrc != 0) {
-            CHK_RET(RankConsistencyCheckerV2::GetInstance(deviceLogicId).RecordRankTableCrcV2(rankTableCrc));
+            CHK_RET(RankConsistencyCheckerV2::GetInstance(userDevId).RecordRankTableCrcV2(rankTableCrc));
         }
         char hcommPkgName[] = "hcomm";
         int hcommVersion = 0;
@@ -531,11 +531,11 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine,
         CHK_PRT_RET(aclRet != ACL_SUCCESS,
             HCCL_ERROR("[HcclChannelAcquire] aclsysGetVersionNum failed, aclRet[%d].", aclRet), HCCL_E_INTERNAL);
         std::string curVersion = std::to_string(hcommVersion);
-        CHK_RET(RankConsistencyCheckerV2::GetInstance(deviceLogicId).RecordCannVersionV2(curVersion));
- 
+        CHK_RET(RankConsistencyCheckerV2::GetInstance(userDevId).RecordCannVersionV2(curVersion));
+
         const uint32_t opExpansionMode = myRank->GetOpExpansionMode();
         if (!CheckCommEngine(engine, opExpansionMode)) {
-            HCCL_ERROR("[%s] failed, coll comm[%p] group[%s] opExpansionMode[%d] is not supported by CCU engine[%s].", 
+            HCCL_ERROR("[%s] failed, coll comm[%p] group[%s] opExpansionMode[%d] is not supported by CCU engine[%s].",
                 __func__, hcclComm, hcclComm->GetIdentifier().c_str(), opExpansionMode, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str());
             return HcclResult::HCCL_E_PARA;
         }
@@ -605,12 +605,12 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine,
                 channelDescFinals.data(), channelNum, channels);
         }
     }
- 
+
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_ERROR("[%s] Failed to acquire channel, group[%s], engine[%s], channelNum[%llu], ret[%d]", __func__, hcclComm->GetIdentifier().c_str(), GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), channelNum, ret), ret);
 
     CHK_RET(ConvertAivChannelHandlesToDevicePtrs(engine, channelDescFinals.data(), channelNum, channels));
- 
+
     HCCL_RUN_INFO("[%s] acquire channel success, group[%s], engine[%s], channelNum[%llu], take time [%lld]us.", __func__, hcclComm->GetIdentifier().c_str(), GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), channelNum, DURATION_US(TIME_NOW() - startut));
     EXCEPTION_HANDLE_END
     return HCCL_SUCCESS;

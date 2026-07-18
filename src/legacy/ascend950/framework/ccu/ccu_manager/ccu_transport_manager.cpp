@@ -24,8 +24,8 @@
 
 namespace Hccl {
 
-CcuTransportMgr::CcuTransportMgr(const CommunicatorImpl &comm, const int32_t devLogicId)
-    : comm(&comm), devLogicId_(devLogicId)
+CcuTransportMgr::CcuTransportMgr(const CommunicatorImpl &comm, const int32_t userDevId)
+    : comm(&comm), userDevId_(userDevId)
 {
 }
 
@@ -166,7 +166,7 @@ void CcuTransportMgr::WaitTransportsReady(vector<std::pair<CcuTransport*, LinkDa
                 THROW<InternalException>("Invalid status occurs when creating transport connection %s!",
                     (*transIter).first->Describe().c_str());
             }
-            
+
             if (status == CcuTransport::TransStatus::SOCKET_TIMEOUT) {
                 RPT_INPUT_ERR(true, "EI0006", std::vector<std::string>({"reason"}),
                             std::vector<std::string>({"CcuTransport wait SOCKET_TIMEOUT."}));

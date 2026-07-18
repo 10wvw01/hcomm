@@ -21,9 +21,9 @@ namespace Hccl {
 
 Mc2Compont::~Mc2Compont()
 {
-    auto deviceLogicId = comm->GetDeviceLogicId();
+    auto userDevId = comm->GetUserDevId();
     for (const auto &server : ccuServerMap) {
-        auto ret = InsExeQue::DeregisterExtendInstruction(deviceLogicId, server.first);
+        auto ret = InsExeQue::DeregisterExtendInstruction(userDevId, server.first);
         HCCL_INFO("[Mc2Compont:%s]Destroy ccuServer execId[%u]", __func__, server.first);
         if (ret != HcclResult::HCCL_SUCCESS) {
             HCCL_ERROR("DeregisterExtendInstruction execId[%u] failed, ret[%d]", server.first, ret);
@@ -64,11 +64,11 @@ void Mc2Compont::AllocCommResource(void *mc2Tiling, void **commContext)
               combinOpParam.ckeAddr, combinOpParam.winSize, combinOpParam.windowsOut[0]);
     HCCL_RUN_INFO("opType[0] = [%u], opType[1] = [%u], opType[2] = [%u], opType[3] = [%u], opType[4] = [%u], "
               "opType[5] = [%u], opType[6] = [%u], opType[7] = [%u], ", combinOpParam.opType[0],
-              combinOpParam.opType[1], combinOpParam.opType[2], combinOpParam.opType[3], combinOpParam.opType[4], 
+              combinOpParam.opType[1], combinOpParam.opType[2], combinOpParam.opType[3], combinOpParam.opType[4],
               combinOpParam.opType[5], combinOpParam.opType[6], combinOpParam.opType[7]);
     HCCL_RUN_INFO("algorithmType[0] = [%u], algorithmType[1] = [%u], algorithmType[2] = [%u], algorithmType[3] = [%u], "
               "algorithmType[4] = [%u], algorithmType[5] = [%u], algorithmType[6] = [%u], algorithmType[7] = [%u]",
-              combinOpParam.algorithmType[0], combinOpParam.algorithmType[1], combinOpParam.algorithmType[2], 
+              combinOpParam.algorithmType[0], combinOpParam.algorithmType[1], combinOpParam.algorithmType[2],
               combinOpParam.algorithmType[3], combinOpParam.algorithmType[4], combinOpParam.algorithmType[5],
               combinOpParam.algorithmType[6], combinOpParam.algorithmType[7]);
     auto paramSize = sizeof(HcclCombinOpParam);
@@ -88,7 +88,7 @@ static bool GetArgSizeFlag(std::vector<std::vector<CcuTaskParam>> &taskParams)
      * 在MC2场景下，暂定只支持三种场景：1）单die且一个mission，2）双die且每die一个mission，3）单die且多个mission
      * 一次调用HCCL接口只能支持一种场景，其中2）包括所有双die算法，3）包括带尾块处理的算法与HalfAlltoAllV算子，1）包括其余算法
      * 只有场景3）时需要使argSize=1，1）和2）argSize均不变
-     */ 
+     */
     std::unordered_set<uint8_t> dieIdSet;
     std::unordered_set<uint8_t> missionIdSet;
     for (auto &task : taskParams) {
@@ -130,7 +130,7 @@ std::vector<CcuTaskParam> Mc2Compont::GetCcuTaskInfo(void *tilingData)
     }
 
     CcuTaskArgMc2 ccuTaskArg(tokenInfo);
-    HcclResult ret = CcuCtxMgr::GetTaskParam(comm->GetDeviceLogicId(), ccuTaskArg, curExecId, taskParams);
+    HcclResult ret = CcuCtxMgr::GetTaskParam(comm->GetUserDevId(), ccuTaskArg, curExecId, taskParams);
     if (ret != HcclResult::HCCL_SUCCESS) {
         THROW<CcuApiException>(StringFormat("GetTaskParam failed, ret[%u]", ret));
     }
@@ -188,7 +188,7 @@ void Mc2Compont::Alloc()
     combinOpParam.winSize = static_cast<uint64_t>(comm->GetCclBuffer()->GetSize());
     combinOpParam.windowsOut[0] = static_cast<uint64_t>(comm->GetCclBuffer()->GetAddr());
     ccuResourceAlloced = true;
-    
+
     tokenInfo    = CcuRep::GetTokenInfo(static_cast<uint64_t>(workspaceBuffer->GetAddr()),
                                         static_cast<uint64_t>(workspaceBuffer->GetSize()));
 }
@@ -233,7 +233,7 @@ void Mc2Compont::AllocV2()
 void Mc2Compont::MC2Orchestrate(const CollAlgParams& params, std::shared_ptr<InsQueue>& insQueue, uint8_t commEngine) const
 {
     auto op = comm->GetCurrentCollOperator();
-    
+
     CollOpParams opParams;
     opParams.commEngine = static_cast<HcclAccelerator::Value>(commEngine);
     opParams.opType = op->opType;
@@ -537,7 +537,7 @@ void Mc2Compont::GenerateCcuServer(const std::unordered_set<uint64_t> &algoTempl
     }
 
     // 申请资源
-    HcclResult ret = CcuCtxMgr::AllocRes(comm->GetDeviceLogicId(), ctxGroup, ccuResPack);
+    HcclResult ret = CcuCtxMgr::AllocRes(comm->GetUserDevId(), ctxGroup, ccuResPack);
     if (ret != HcclResult::HCCL_SUCCESS) {
         THROW<CcuApiException>("GenerateCcuServer AllocRes failed, ret[%d]", ret);
     }
@@ -554,7 +554,7 @@ void Mc2Compont::GenerateCcuServer(const std::unordered_set<uint64_t> &algoTempl
     // 指令注册
     InsExeQue::ExtInsExeEntity entity;
     entity.ctxGroup = std::move(ctxGroup);
-    ret = InsExeQue::RegisterExtendInstruction(comm->GetDeviceLogicId(), entity, execId);
+    ret = InsExeQue::RegisterExtendInstruction(comm->GetUserDevId(), entity, execId);
     if (ret != HcclResult::HCCL_SUCCESS) {
         THROW<CcuApiException>("GenerateCcuServer RegisterExtendInstruction failed, ret[%d]", ret);
     }
@@ -736,7 +736,7 @@ void Mc2Compont::SaveMc2DfxTaskInfo(const CcuTaskParam& ccuTaskParam, uint64_t e
 
     shared_ptr<TaskInfo> taskInfo = std::make_shared<TaskInfo>(0, 0, 0, taskParam, dfxOpInfo);
 
-    MC2GlobalMirrorTasks::GetInstance().AddTaskInfo(comm->GetDeviceLogicId(), taskInfo);
+    MC2GlobalMirrorTasks::GetInstance().AddTaskInfo(comm->GetUserDevId(), taskInfo);
 }
 
 std::vector<CcuTaskParam> Mc2Compont::GetAlgoCcuTaskInfo(InsExeQue::ExtInsExeEntityId execId) const

@@ -59,8 +59,8 @@ static uint32_t GetWqeBBReqSizeBySqSize(uint32_t sqSize)
 HcclResult CcuWqeBBMgrV1::Init()
 {
     uint32_t wqeBBNum = 0; // 获取失败或为0场景，分配将按资源不足操作
-    (void)CcuResSpecifications::GetInstance(devLogicId_).GetWqeBBNum(dieId_, wqeBBNum);
-    idAllocator_.reset(new (std::nothrow) CcuResIdAllocator(wqeBBNum)); 
+    (void)CcuResSpecifications::GetInstance(userDevId_).GetWqeBBNum(dieId_, wqeBBNum);
+    idAllocator_.reset(new (std::nothrow) CcuResIdAllocator(wqeBBNum));
     CHK_PTR_NULL(idAllocator_);
     return HcclResult::HCCL_SUCCESS;
 }
@@ -70,12 +70,12 @@ HcclResult CcuWqeBBMgrV1::Alloc(const WqeBBReq& wqeBBReq, ResInfo &wqeBBInfo)
     uint32_t wqeBBReqSize = GetWqeBBReqSizeBySqSize(wqeBBReq.sqSize);
     std::vector<ResInfo> resInfo;
     auto ret = idAllocator_->Alloc(wqeBBReqSize, true, resInfo, "ResType::WqeBB"); // wqebb资源要求连续
-    if (ret == HcclResult::HCCL_E_UNAVAIL) { 
-        HCCL_WARNING("[CcuWqeBBMgrV1][%s] failed, left resources are not enough, " 
+    if (ret == HcclResult::HCCL_E_UNAVAIL) {
+        HCCL_WARNING("[CcuWqeBBMgrV1][%s] failed, left resources are not enough, "
             "wqeBBReq.sqSize[%u], wqeBBSize[%u]", __func__,
-            wqeBBReq.sqSize, wqeBBReqSize); 
-        return ret; 
-    } 
+            wqeBBReq.sqSize, wqeBBReqSize);
+        return ret;
+    }
     CHK_RET(ret);
 
     wqeBBInfo = resInfo[0]; // 分配连续资源包含1个元素

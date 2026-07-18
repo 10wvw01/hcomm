@@ -32,7 +32,7 @@ struct PfeJettyCtxCfg {
 
 class CcuPfeCfgMgr {
 public:
-    static CcuPfeCfgMgr &GetInstance(const int32_t deviceLogicId);
+    static CcuPfeCfgMgr &GetInstance(const int32_t devicePhyId);
     HcclResult Init();
     HcclResult Deinit();
 
@@ -43,12 +43,12 @@ private:
     ~CcuPfeCfgMgr() = default;
     CcuPfeCfgMgr(const CcuPfeCfgMgr &that) = delete;
     CcuPfeCfgMgr &operator=(const CcuPfeCfgMgr &that) = delete;
-    
-    HcclResult SetPfeJettyCtxCfgMap(const int32_t logicDeviceId);
+
+    HcclResult SetPfeJettyCtxCfgMap(const int32_t userDevId);
 
 private:
     bool initFlag_{false};
-    int32_t devLogicId_{0};
+    int32_t devicePhyId_{0};
     uint32_t devPhyId_{0};
     // 每个iodie上PfeJettyCtxCfg的映射关系
     std::array<std::vector<PfeJettyCtxCfg>, CCU_MAX_IODIE_NUM> pfeJettyCtxCfgs_{};

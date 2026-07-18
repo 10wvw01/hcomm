@@ -56,7 +56,7 @@ static HcclResult GetHcclCommV2(const char *group, std::shared_ptr<Hccl::HcclCom
     return HCCL_SUCCESS;
 }
 
-inline Hccl::CollOpParams GetHcclOpParams(void *inputPtr, void *outputPtr, u64 count, HcclDataType dataType, 
+inline Hccl::CollOpParams GetHcclOpParams(void *inputPtr, void *outputPtr, u64 count, HcclDataType dataType,
     Hccl::OpType opType, HcclReduceOp op = HCCL_REDUCE_RESERVED, bool isSuperKernel = false)
 {
     Hccl::CollOpParams opParams;
@@ -95,10 +95,10 @@ HcclResult HcomAllGatherV2(const char *tag, void *inputPtr, void *outputPtr, u64
     HCCL_INFO("[%s] start.", __func__);
 
     HcclUs startut = TIME_NOW();
-    
+
     /* 通信域 */
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
+    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND,
                 HCCL_ERROR("[AllGather] comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
                 HCCL_E_NOT_FOUND);
     CHK_RET(HcomCheckOpParamV2(tag, inputCount, dataType, group, stream));
@@ -124,10 +124,10 @@ HcclResult HcomAllGatherVV2(const char *tag, void *sendBuf, u64 sendCount, void 
     /* 获取通信域 */
     std::string opTag = tag;
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
+    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND,
                 HCCL_ERROR("[AllGatherV] comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
                 HCCL_E_NOT_FOUND);
-    /* 获取rank信息 */ 
+    /* 获取rank信息 */
     uint32_t rankId;
     CHK_RET(hcclComm->GetRankId(rankId));
     uint32_t rankSize;
@@ -185,7 +185,7 @@ HcclResult HcomAllReduceV2(const char *tag, void *inputPtr, void *outputPtr, u64
 
     /* 通信域 */
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
+    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND,
                 HCCL_ERROR("[AllReduce] comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
                 HCCL_E_NOT_FOUND);
 
@@ -216,7 +216,7 @@ HcclResult HcomReduceScatterV2(const char *tag, void *inputPtr, void *outputPtr,
 
     /* 通信域 */
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
+    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND,
                 HCCL_ERROR("[ReduceScatter] comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
                 HCCL_E_NOT_FOUND);
 
@@ -233,7 +233,7 @@ HcclResult HcomReduceScatterV2(const char *tag, void *inputPtr, void *outputPtr,
     HCCL_RUN_INFO("hcom reducescatter success,take time [%lld]us, tag[%s], input_ptr[%p], output_ptr[%p], "\
         "inputCount[%llu], data_type[%d]", DURATION_US(TIME_NOW() - startut), tag, inputPtr,
         outputPtr, count, dataType);
- 
+
     return HCCL_SUCCESS;
 }
 
@@ -245,7 +245,7 @@ HcclResult HcomReduceScatterVV2(const char *tag, void *sendBuf, void *sendCounts
     /* 获取通信域 */
     std::string opTag = tag;
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
+    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND,
                 HCCL_ERROR("[ReduceScatterV] comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
                 HCCL_E_NOT_FOUND);
     /* 获取rank信息 */
@@ -279,7 +279,7 @@ HcclResult HcomReduceScatterVV2(const char *tag, void *sendBuf, void *sendCounts
         HCCL_INFO("[%s] inputCount[%llu] is equal to zero", __func__, inputCount);
         return HCCL_SUCCESS;
     }
-    /* opParams组装 */ 
+    /* opParams组装 */
     Hccl::CollOpParams opParams;
     opParams.opType = Hccl::OpType::REDUCESCATTERV;
     opParams.dataType = HcclDataTypeToDataType(dataType);
@@ -296,7 +296,7 @@ HcclResult HcomReduceScatterVV2(const char *tag, void *sendBuf, void *sendCounts
     HCCL_RUN_INFO("hcom reducescatterv success,take time [%lld]us, tag[%s], sendBuf[%p], sendCounts[%p], "\
         "sdispls[%p], recvBuf[%p], recvCount[%llu], data_type[%d]", DURATION_US(TIME_NOW() - startut), tag, sendBuf, sendCounts, sdispls,
         recvBuf, recvCount, dataType);
- 
+
     return HCCL_SUCCESS;
 }
 
@@ -306,14 +306,14 @@ HcclResult HcomSendV2(const char *tag, void *inputPtr, u64 count, HcclDataType d
     HCCL_INFO("[%s] start.", __func__);
 
     HcclUs startut = TIME_NOW();
-    
+
     /* 通信域 */
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
+    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND,
                 HCCL_ERROR("[SendV2] comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
                 HCCL_E_NOT_FOUND);
     CHK_RET(HcomCheckOpParamV2(tag, count, dataType, group, stream));
- 
+
     /* 入参的正确性由HCCL确保 */
     Hccl::CollOpParams opParams = GetHcclOpParams(inputPtr, nullptr, count, dataType, Hccl::OpType::SEND);
     opParams.dstRank = destRank;
@@ -323,7 +323,7 @@ HcclResult HcomSendV2(const char *tag, void *inputPtr, u64 count, HcclDataType d
     HCCL_RUN_INFO("hcom send success,time[%lld]us,tag[%s],inputPtr[%p],count[%llu],dataType[%s],destRank[%u],"
         "srTag[%u]",
         DURATION_US(TIME_NOW() - startut), tag, inputPtr, count, GetDataTypeEnumStrV2(dataType).c_str(), destRank, srTag);
- 
+
     return HCCL_SUCCESS;
 }
 
@@ -336,7 +336,7 @@ HcclResult HcomReceiveV2(const char *tag, void *outputPtr, u64 count, HcclDataTy
 
     /* 通信域 */
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
+    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND,
                 HCCL_ERROR("[Recv] comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
                 HCCL_E_NOT_FOUND);
     CHK_RET(HcomCheckOpParamV2(tag, count, dataType, group, stream));
@@ -349,7 +349,7 @@ HcclResult HcomReceiveV2(const char *tag, void *outputPtr, u64 count, HcclDataTy
     /* 关键状态记录 */
     HCCL_RUN_INFO("hcom receive success,time[%lld]us,tag[%s],outputPtr[%p],count[%llu],dataType[%s],srcRank[%u],"
         "srTag[%u]",
-        DURATION_US(TIME_NOW() - startut), tag, outputPtr, count, GetDataTypeEnumStrV2(dataType).c_str(), srcRank, srTag); 
+        DURATION_US(TIME_NOW() - startut), tag, outputPtr, count, GetDataTypeEnumStrV2(dataType).c_str(), srcRank, srTag);
     return HCCL_SUCCESS;
 }
 
@@ -364,7 +364,7 @@ HcclResult HcomGetRankIdV2(const char *group, u32 *rankId)
         HCCL_ERROR("[Get][RankId]hcomCommInfoV2.pComm is null, "
                    "please check if the initialize process is called."),
         HCCL_E_PTR);
-    
+
     // 校验worldgroup
     std::string strGroup = (group == nullptr || strlen(group) == 0) ? HCCL_WORLD_GROUP : group;
     if (strGroup == HCCL_WORLD_GROUP) {
@@ -389,11 +389,11 @@ HcclResult HcomGetWorkspaceSubStreamNumV2(const char *group, u64 &streamNum, u64
     HCCL_INFO("[%s] start.", __func__);
 
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
+    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND,
                 HCCL_ERROR("comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
                 HCCL_E_NOT_FOUND);
     HcclOpType hcclOpType = static_cast<HcclOpType::Value>(optype);
-    
+
     if (OP_TYPE_MAP.find(optype) ==  OP_TYPE_MAP.end()) {
         HCCL_ERROR("[HcomGetWorkspaceSubStreamNumV2], does not support opType[%s].", hcclOpType.Describe().c_str());
         return HCCL_E_PARA;
@@ -416,10 +416,10 @@ HcclResult HcomGetWorkspaceMemSizeV2(
     }
 
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
+    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND,
                 HCCL_ERROR("comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
                 HCCL_E_NOT_FOUND);
- 
+
     if (OP_TYPE_STR.find(opType) ==  OP_TYPE_STR.end()) {
         HCCL_ERROR("[%s] does not support opType[%s].", __func__, opType.c_str());
         return HCCL_E_PARA;
@@ -439,7 +439,7 @@ HcclResult HcomSetWorkspaceResourceV2(
     HCCL_INFO("[%s] start.", __func__);
 
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
+    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND,
                 HCCL_ERROR("comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
                 HCCL_E_NOT_FOUND);
 
@@ -461,19 +461,19 @@ HcclResult HcomAlltoAllVV2(const void *sendBuf, const void *sendCounts, const vo
 
     /* 通信域 */
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
+    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND,
                 HCCL_ERROR("[AlltoAllV]comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
                 HCCL_E_NOT_FOUND);
     CHK_RET(HcomCheckOpParamV2(tag, 0, sendType, group, stream));
     CHK_RET(HcomCheckDataTypeV2(recvType));
- 
+
     /* 根据ranksize校验相关入参 */
     u32 rankSize = 0;
     CHK_RET(hcclComm->GetRankSize(&rankSize));
     CHK_RET(HcomCheckAlltoAllVExternalMemV2(sendBuf, sendCounts, recvBuf, recvCounts, rankSize));
- 
+
     /* 入参的正确性由HCCL确保 */
-    Hccl::CollOpParams opParams = GetHcclOpParams(const_cast<void*>(sendBuf), const_cast<void*>(recvBuf), 
+    Hccl::CollOpParams opParams = GetHcclOpParams(const_cast<void*>(sendBuf), const_cast<void*>(recvBuf),
                                                   0, HcclDataType::HCCL_DATA_TYPE_RESERVED, Hccl::OpType::ALLTOALLV);
     opParams.all2AllVDataDes.sendType = HcclDataTypeToDataType(sendType);
     opParams.all2AllVDataDes.recvType = HcclDataTypeToDataType(recvType);
@@ -484,7 +484,7 @@ HcclResult HcomAlltoAllVV2(const void *sendBuf, const void *sendCounts, const vo
     opParams.dataType = HcclDataTypeToDataType(sendType);
     std::string opTag = tag;
     CHK_RET(hcclComm->LoadOffloadCollOp(opTag, opParams, stream));
-    
+
     /* 关键状态记录 */
     HCCL_RUN_INFO("HcomAlltoAllV success,take time [%lld]us, tag[%s], sendBuf[%p], recvBuf[%p], sendCounts[%p],"\
                "recvCounts[%p], sendType[%s], recvType[%s], group[%s].", DURATION_US(TIME_NOW() - startut),
@@ -502,7 +502,7 @@ HcclResult HcomAlltoAllVCV2(const void *sendBuf, const void *sendCountMatrix, Hc
 
     /* 获取通信域句柄并入参校验 */
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
+    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND,
                 HCCL_ERROR("[AlltoAllVC]comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
                 HCCL_E_NOT_FOUND);
     CHK_RET(HcomCheckOpParamV2(tag, 0, sendType, group, stream));
@@ -523,17 +523,17 @@ HcclResult HcomAlltoAllVCV2(const void *sendBuf, const void *sendCountMatrix, Hc
 
     std::string strGroup = (group == nullptr) ? HCCL_WORLD_GROUP : group;
     s32 streamId = HrtGetStreamId(stream);
-    s32 deviceLogicId = HrtGetDevice();
+    s32 userDevId = HrtGetDevice();
     u64 sendCountMatrixHash;
     HcomGetHashFromSendCountMatrixV2(sendCountMatrixHash, sendCountMatrix, rankSize, tag);
     /* 接口交互信息日志 */
     HCCL_RUN_INFO("Entry-HcomAlltoAllVC:tag[%s], sendBuf[%p], sendCountMatrixHash[%llu], sendType[%s], "\
-               "recvBuf[%p], recvType[%s], group[%s], streamId[%d], deviceLogicId[%d]",
+               "recvBuf[%p], recvType[%s], group[%s], streamId[%d], userDevId[%d]",
                tag, sendBuf, sendCountMatrixHash, GetDataTypeEnumStrV2(sendType).c_str(),
-               recvBuf, GetDataTypeEnumStrV2(recvType).c_str(), strGroup.c_str(), streamId, deviceLogicId);
+               recvBuf, GetDataTypeEnumStrV2(recvType).c_str(), strGroup.c_str(), streamId, userDevId);
 
     /* 入参的正确性由HCCL确保 */
-    Hccl::CollOpParams opParams = GetHcclOpParams(const_cast<void*>(sendBuf), const_cast<void*>(recvBuf), 
+    Hccl::CollOpParams opParams = GetHcclOpParams(const_cast<void*>(sendBuf), const_cast<void*>(recvBuf),
                                                   0, HcclDataType::HCCL_DATA_TYPE_RESERVED, Hccl::OpType::ALLTOALLVC);
     opParams.all2AllVCDataDes.sendType = HcclDataTypeToDataType(sendType);
     opParams.all2AllVCDataDes.recvType = HcclDataTypeToDataType(recvType);
@@ -560,14 +560,14 @@ HcclResult HcomAlltoAllV2(const void *sendBuf, u64 sendCount, HcclDataType sendT
 
     /* 通信域 */
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
+    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND,
                 HCCL_ERROR("[AlltoAll]comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
                 HCCL_E_NOT_FOUND);
     CHK_RET(HcomCheckOpParamV2(tag, sendCount, sendType, stream));
     CHK_RET(HcomCheckOpParamV2(tag, recvCount, recvType, stream));
-    
+
     /* 入参的正确性由HCCL确保 */
-    Hccl::CollOpParams opParams = GetHcclOpParams(const_cast<void*>(sendBuf), const_cast<void*>(recvBuf), 0, 
+    Hccl::CollOpParams opParams = GetHcclOpParams(const_cast<void*>(sendBuf), const_cast<void*>(recvBuf), 0,
                                                   HcclDataType::HCCL_DATA_TYPE_RESERVED, Hccl::OpType::ALLTOALL);
     opParams.all2AllDataDes.recvCount = recvCount;
     opParams.all2AllDataDes.sendCount = sendCount;
@@ -581,7 +581,7 @@ HcclResult HcomAlltoAllV2(const void *sendBuf, u64 sendCount, HcclDataType sendT
                "recvCounts[%llu], sendType[%s], recvType[%s], group[%s].", DURATION_US(TIME_NOW() - startut),
                tag, sendBuf, recvBuf, sendCount, recvCount, GetDataTypeEnumStrV2(sendType).c_str(),
                GetDataTypeEnumStrV2(recvType).c_str(), group);
- 
+
     return HCCL_SUCCESS;
 }
 
@@ -591,12 +591,12 @@ HcclResult HcomGetAlltoAllStagedWorkSpaceMemSizeV2(const char *group, u64 *sendC
     HCCL_INFO("[%s] start.", __func__);
 
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
+    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND,
                 HCCL_ERROR("comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
                 HCCL_E_NOT_FOUND);
     CHK_RET(HcomCheckDataTypeV2(sendType));
     CHK_RET(HcomCheckDataTypeV2(recvType));
- 
+
     Hccl::CollOffloadOpResReq resReq{};
     Hccl::OpType optype = Hccl::OpType::ALLTOALL;
     u64 dataSize = 0; // ??
@@ -613,13 +613,13 @@ HcclResult HcomGetAlltoAllvcStagedWorkSpaceMemSizeV2(const char *group, u64 &mem
     HCCL_INFO("[%s] start.", __func__);
 
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
+    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND,
                 HCCL_ERROR("comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
                 HCCL_E_NOT_FOUND);
 
     Hccl::CollOffloadOpResReq resReq;
     Hccl::OpType optype = Hccl::OpType::ALLTOALLVC;
-    
+
     u64 dataSize = 0; //不涉及ScratchMenSize
     // 为保证流程执行填写默认dataType
     CHK_RET(hcclComm->CalcCollOffloadOpRes(optype, dataSize, HCCL_DATA_TYPE_INT8, resReq));
@@ -639,7 +639,7 @@ HcclResult HcomBroadcastV2(const char *tag, void *ptr, u64 count, HcclDataType d
 
     /* 通信域 */
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
+    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND,
                 HCCL_ERROR("[Broadcast] comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
                 HCCL_E_NOT_FOUND);
     CHK_RET(HcomCheckOpParamV2(tag, count, dataType, group, stream));
@@ -668,7 +668,7 @@ HcclResult HcomReduceV2(const char *tag, void *inputPtr, void *outputPtr, u64 co
 
     /* 通信域 */
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
+    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND,
                 HCCL_ERROR("[Reduce] comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
                 HCCL_E_NOT_FOUND);
 
@@ -690,7 +690,7 @@ HcclResult HcomReduceV2(const char *tag, void *inputPtr, void *outputPtr, u64 co
     HCCL_RUN_INFO("hcom reduce success, take time [%lld]us, tag[%s], input_ptr[%p], output_ptr[%p], count[%llu], "\
         "data_type[%s], op[%s], root[%u]", DURATION_US(TIME_NOW() - startut), tag, inputPtr, outputPtr, count,
         GetDataTypeEnumStrV2(dataType).c_str(), GetReduceOpEnumStrV2(op).c_str(), root);
- 
+
     return HCCL_SUCCESS;
 }
 
@@ -698,7 +698,7 @@ HcclResult HcomGetLocalRankSizeV2(const char *group, u32 *localRankSize)
 {
     CHK_RET(HcomCheckGroupNameV2(group));
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
+    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND,
                 HCCL_ERROR("comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
                 HCCL_E_NOT_FOUND);
     u32 rankSize = INVALID_VALUE_RANKSIZE;
@@ -720,7 +720,7 @@ HcclResult HcomGetLocalRankIdV2(const char *group, u32 *localRankId)
 {
     CHK_RET(HcomCheckGroupNameV2(group));
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
+    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND,
                 HCCL_ERROR("comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
                 HCCL_E_NOT_FOUND);
     u32 rankId = INVALID_VALUE_RANKID;
@@ -741,7 +741,7 @@ HcclResult HcomGetCommHandleByGroupV2(const char *group, HcclComm *commHandle)
 {
     HCCL_INFO("[%s] start.", __func__);
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
+    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND,
                 HCCL_ERROR("comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
                 HCCL_E_NOT_FOUND);
     *commHandle = static_cast<HcclComm>(hcclComm.get());
@@ -753,11 +753,11 @@ HcclResult HcomCalcTaskNumV2(HcomOpParam *hcomOpParam, u32 &taskNum)
     /* 通信域 */
     HCCL_INFO("HcomCalcTaskNumV2 start.");
 	std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(hcomOpParam->group, hcclComm) == HCCL_E_NOT_FOUND, 
-            HCCL_ERROR("comm with group name [%s] is not found", 
+    CHK_PRT_RET(GetHcclCommV2(hcomOpParam->group, hcclComm) == HCCL_E_NOT_FOUND,
+            HCCL_ERROR("comm with group name [%s] is not found",
                         hcomOpParam->group == nullptr ? HCCL_WORLD_GROUP : hcomOpParam->group),
             HCCL_E_NOT_FOUND);
-            
+
 	Hccl::DataType hcclDataType = Hccl::DataType::INVALID;
     if (hcomOpParam->dataType != HcclDataType::HCCL_DATA_TYPE_RESERVED) {
         hcclDataType = HcclDataTypeToDataType(hcomOpParam->dataType);
@@ -777,12 +777,12 @@ HcclResult HcomGetTopoDescV2(const char *group, HcclTopoDescs *topoDescs, uint32
     /* 通信域 */
     HCCL_INFO("[%s] start.", __func__);
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
+    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND,
             HCCL_ERROR("comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
             HCCL_E_NOT_FOUND);
-    
+
     CHK_RET(hcclComm->GetTopoDesc(topoDescs, topoSize));
- 
+
     return HCCL_SUCCESS;
 }
 
@@ -791,32 +791,32 @@ HcclResult HcomCreateCommCclBufV2(const char *group)
     /* 通信域 */
     HCCL_INFO("[%s] start.", __func__);
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
+    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND,
             HCCL_ERROR("comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
             HCCL_E_NOT_FOUND);
     CHK_RET(hcclComm->CreateCommCclBuf());
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult HcomGetInCclBufV2(const char *group, void *&commInputPtr, u64 &commInputSize)
 {
     /* 通信域 */
     HCCL_INFO("[%s] start.", __func__);
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
+    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND,
             HCCL_ERROR("comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
             HCCL_E_NOT_FOUND);
     CHK_RET(hcclComm->CreateCommCclBuf());
     CHK_RET(hcclComm->GetInCclBuf(commInputPtr, commInputSize));
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult HcomGetOutCclBufV2(const char *group, void *&commOutputPtr, u64 &commOutputSize)
 {
     /* 通信域 */
     HCCL_INFO("[%s] start.", __func__);
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
+    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND,
             HCCL_ERROR("comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
             HCCL_E_NOT_FOUND);
     CHK_RET(hcclComm->CreateCommCclBuf());
@@ -829,20 +829,20 @@ HcclResult HcomGetIndirectInCclBufV2(const char *group, void *&commInputPtr, u64
     /* 通信域 */
     HCCL_INFO("[%s] start.", __func__);
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
+    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND,
             HCCL_ERROR("comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
             HCCL_E_NOT_FOUND);
     CHK_RET(hcclComm->CreateCommCclBuf());
     CHK_RET(hcclComm->GetIndirectInputCclBuf(commInputPtr, commInputSize));
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult HcomGetIndirectOutCclBufV2(const char *group, void *&commOutputPtr, u64 &commOutputSize)
 {
     /* 通信域 */
     HCCL_INFO("[%s] start.", __func__);
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
+    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND,
             HCCL_ERROR("comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
             HCCL_E_NOT_FOUND);
     CHK_RET(hcclComm->CreateCommCclBuf());
@@ -850,7 +850,7 @@ HcclResult HcomGetIndirectOutCclBufV2(const char *group, void *&commOutputPtr, u
     return HCCL_SUCCESS;
 }
 
- 
+
 HcclResult HcomGraphCreateCommCclBufV2(const int64_t &hcomComm)
 {
     /* 通信域 */
@@ -859,7 +859,7 @@ HcclResult HcomGraphCreateCommCclBufV2(const int64_t &hcomComm)
     CHK_RET(hcclComm->CreateCommCclBuf());
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult HcomGraphGetInCclBufV2(const int64_t &hcomComm, void *&commInputPtr, u64 &commInputSize)
 {
     HCCL_INFO("[%s] start.", __func__);
@@ -868,7 +868,7 @@ HcclResult HcomGraphGetInCclBufV2(const int64_t &hcomComm, void *&commInputPtr, 
     CHK_RET(hcclComm->GetInCclBuf(commInputPtr, commInputSize));
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult HcomGraphGetOutCclBufV2(const int64_t &hcomComm, void *&commOutputPtr, u64 &commOutputSize)
 {
     HCCL_INFO("[%s] start.", __func__);
@@ -877,7 +877,7 @@ HcclResult HcomGraphGetOutCclBufV2(const int64_t &hcomComm, void *&commOutputPtr
     CHK_RET(hcclComm->GetOutCclBuf(commOutputPtr, commOutputSize));
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult HcclCommGraphGetRankIdV2(s64 opBaseHcom, u32 *rankId)
 {
     HCCL_INFO("[%s] start.", __func__);
@@ -885,7 +885,7 @@ HcclResult HcclCommGraphGetRankIdV2(s64 opBaseHcom, u32 *rankId)
     CHK_RET(hcclComm->GetRankId(*rankId));
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult HcclCommGraphGetRankSizeV2(s64 opBaseHcom, u32 *rankSize)
 {
     HCCL_INFO("[%s] start.", __func__);
@@ -893,15 +893,15 @@ HcclResult HcclCommGraphGetRankSizeV2(s64 opBaseHcom, u32 *rankSize)
     CHK_RET(hcclComm->GetRankSize(rankSize));
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult HcclCommGraphAllGatherV2(const char *tag, void *inputPtr, void *outputPtr, u64 inputCount,
                                     HcclDataType dataType, s64 opBaseHcom, rtStream_t stream)
 {
     HCCL_INFO("[%s] start.", __func__);
- 
+
     HcclUs startut = TIME_NOW();
-    
-    /* 通信域 */  
+
+    /* 通信域 */
     Hccl::HcclCommunicator* hcclComm = reinterpret_cast<Hccl::HcclCommunicator*>(opBaseHcom);
     CHK_PTR_NULL(hcclComm);
 
@@ -912,23 +912,23 @@ HcclResult HcclCommGraphAllGatherV2(const char *tag, void *inputPtr, void *outpu
     Hccl::CollOpParams opParams = GetHcclOpParams(inputPtr, outputPtr, inputCount, dataType, Hccl::OpType::ALLGATHER);
     std::string opTag = tag;
     CHK_RET(hcclComm->LoadOffloadCollOp(opTag, opParams, stream));
- 
+
     /* 关键状态记录 */
     HCCL_RUN_INFO("hcom graph allgather success,take time [%lld]us, tag[%s], input_ptr[%p], output_ptr[%p], "
         "inputCount[%llu], data_type[%d]", DURATION_US(TIME_NOW() - startut), tag, inputPtr, outputPtr,
         inputCount, dataType);
- 
+
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult HcomGraphAllReduceV2(const char *tag, void *inputPtr, void *outputPtr, u64 count, HcclDataType dataType,
                                 HcclReduceOp op, s64 opBaseHcom, rtStream_t stream)
 {
     HCCL_INFO("[%s] start.", __func__);
- 
+
     HcclUs startut = TIME_NOW();
-    
-    /* 通信域 */  
+
+    /* 通信域 */
     Hccl::HcclCommunicator* hcclComm = reinterpret_cast<Hccl::HcclCommunicator*>(opBaseHcom);
     CHK_PTR_NULL(hcclComm);
 
@@ -941,50 +941,22 @@ HcclResult HcomGraphAllReduceV2(const char *tag, void *inputPtr, void *outputPtr
     Hccl::CollOpParams opParams = GetHcclOpParams(inputPtr, outputPtr, count, dataType, Hccl::OpType::ALLREDUCE, op);
     std::string opTag = tag;
     CHK_RET(hcclComm->LoadOffloadCollOp(opTag, opParams, stream));
- 
+
     /* 关键状态记录 */
     HCCL_RUN_INFO("hcom allreduce success,take time [%lld]us, tag[%s], input_ptr[%p], output_ptr[%p], "
                   "count[%llu], data_type[%d], op[%d]",
         DURATION_US(TIME_NOW() - startut), tag, inputPtr, outputPtr, count, dataType, op);
- 
+
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult HcomGraphReduceScatterV2(const char *tag, void *inputPtr, void *outputPtr, u64 count, HcclDataType dataType,
                                     HcclReduceOp op, s64 opBaseHcom, rtStream_t &stream)
 {
     HCCL_INFO("[%s] start.", __func__);
- 
-    HcclUs startut = TIME_NOW();
- 
-    /* 入参校验 */
-    CHK_RET(HcomCheckReductionOpV2(op));
-    CHK_RET(HcomCheckReduceDataTypeV2(dataType, op));
-    CHK_RET(HcomCheckOpParamV2(tag, count, dataType, stream));
 
-    /* 通信域 */  
-    Hccl::HcclCommunicator* hcclComm = reinterpret_cast<Hccl::HcclCommunicator*>(opBaseHcom);
-    CHK_PTR_NULL(hcclComm);
- 
-    /* 入参的正确性由HCCL确保 */
-    Hccl::CollOpParams opParams = GetHcclOpParams(inputPtr, outputPtr, count, dataType, Hccl::OpType::REDUCESCATTER, op);
-    std::string opTag = tag;
-    CHK_RET(hcclComm->LoadOffloadCollOp(opTag, opParams, stream));
-    /* 关键状态记录 */
-    HCCL_RUN_INFO("hcom reducescatter success,take time [%lld]us, tag[%s], input_ptr[%p], output_ptr[%p], "\
-        "inputCount[%llu], data_type[%d]", DURATION_US(TIME_NOW() - startut), tag, inputPtr,
-        outputPtr, count, dataType);
- 
-    return HCCL_SUCCESS;
-}
- 
-HcclResult HcomGraphReduceV2(const char *tag, void *inputPtr, void *outputPtr, u64 count, HcclDataType dataType,
-                             HcclReduceOp op, u32 root, s64 opBaseHcom, rtStream_t stream)
-{
-    HCCL_INFO("[%s] start.", __func__);
- 
     HcclUs startut = TIME_NOW();
- 
+
     /* 入参校验 */
     CHK_RET(HcomCheckReductionOpV2(op));
     CHK_RET(HcomCheckReduceDataTypeV2(dataType, op));
@@ -993,7 +965,35 @@ HcclResult HcomGraphReduceV2(const char *tag, void *inputPtr, void *outputPtr, u
     /* 通信域 */
     Hccl::HcclCommunicator* hcclComm = reinterpret_cast<Hccl::HcclCommunicator*>(opBaseHcom);
     CHK_PTR_NULL(hcclComm);
- 
+
+    /* 入参的正确性由HCCL确保 */
+    Hccl::CollOpParams opParams = GetHcclOpParams(inputPtr, outputPtr, count, dataType, Hccl::OpType::REDUCESCATTER, op);
+    std::string opTag = tag;
+    CHK_RET(hcclComm->LoadOffloadCollOp(opTag, opParams, stream));
+    /* 关键状态记录 */
+    HCCL_RUN_INFO("hcom reducescatter success,take time [%lld]us, tag[%s], input_ptr[%p], output_ptr[%p], "\
+        "inputCount[%llu], data_type[%d]", DURATION_US(TIME_NOW() - startut), tag, inputPtr,
+        outputPtr, count, dataType);
+
+    return HCCL_SUCCESS;
+}
+
+HcclResult HcomGraphReduceV2(const char *tag, void *inputPtr, void *outputPtr, u64 count, HcclDataType dataType,
+                             HcclReduceOp op, u32 root, s64 opBaseHcom, rtStream_t stream)
+{
+    HCCL_INFO("[%s] start.", __func__);
+
+    HcclUs startut = TIME_NOW();
+
+    /* 入参校验 */
+    CHK_RET(HcomCheckReductionOpV2(op));
+    CHK_RET(HcomCheckReduceDataTypeV2(dataType, op));
+    CHK_RET(HcomCheckOpParamV2(tag, count, dataType, stream));
+
+    /* 通信域 */
+    Hccl::HcclCommunicator* hcclComm = reinterpret_cast<Hccl::HcclCommunicator*>(opBaseHcom);
+    CHK_PTR_NULL(hcclComm);
+
     /* 入参的正确性由HCCL确保 */
     u32 rankSize = INVALID_VALUE_RANKSIZE;
     CHK_RET(hcclComm->GetRankSize(&rankSize));
@@ -1002,22 +1002,22 @@ HcclResult HcomGraphReduceV2(const char *tag, void *inputPtr, void *outputPtr, u
     opParams.root = root;
     std::string opTag = tag;
     CHK_RET(hcclComm->LoadOffloadCollOp(opTag, opParams, stream));
- 
+
     /* 关键状态记录 */
     HCCL_RUN_INFO("hcom reduce success, take time [%lld]us, tag[%s], input_ptr[%p], output_ptr[%p], count[%llu], "\
         "data_type[%s], op[%s], root[%u]", DURATION_US(TIME_NOW() - startut), tag, inputPtr, outputPtr, count,
         GetDataTypeEnumStrV2(dataType).c_str(), GetReduceOpEnumStrV2(op).c_str(), root);
- 
+
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult HcomGraphSendV2(const char *tag, void *inputPtr, u64 count, HcclDataType dataType, u32 destRank, u32 srTag,
                            s64 opBaseHcom, rtStream_t &stream)
 {
     HCCL_INFO("[%s] start.", __func__);
- 
+
     HcclUs startut = TIME_NOW();
-    
+
     /* 通信域 */
     Hccl::HcclCommunicator* hcclComm = reinterpret_cast<Hccl::HcclCommunicator*>(opBaseHcom);
     CHK_PTR_NULL(hcclComm);
@@ -1034,17 +1034,17 @@ HcclResult HcomGraphSendV2(const char *tag, void *inputPtr, u64 count, HcclDataT
     HCCL_RUN_INFO("hcom send success,time[%lld]us,tag[%s],inputPtr[%p],count[%llu],dataType[%s],destRank[%u],"
         "srTag[%u]",
         DURATION_US(TIME_NOW() - startut), tag, inputPtr, count, GetDataTypeEnumStrV2(dataType).c_str(), destRank, srTag);
- 
+
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult HcomGraphReceiveV2(const char *tag, void *outputPtr, u64 count, HcclDataType dataType, u32 srcRank,
                               u32 srTag, s64 opBaseHcom, rtStream_t &stream)
 {
     HCCL_INFO("[%s] start.", __func__);
- 
+
     HcclUs startut = TIME_NOW();
- 
+
     /* 通信域 */
     Hccl::HcclCommunicator* hcclComm = reinterpret_cast<Hccl::HcclCommunicator*>(opBaseHcom);
     CHK_PTR_NULL(hcclComm);
@@ -1060,17 +1060,17 @@ HcclResult HcomGraphReceiveV2(const char *tag, void *outputPtr, u64 count, HcclD
     /* 关键状态记录 */
     HCCL_RUN_INFO("hcom receive success,time[%lld]us,tag[%s],outputPtr[%p],count[%llu],dataType[%s],srcRank[%u],"
         "srTag[%u]",
-        DURATION_US(TIME_NOW() - startut), tag, outputPtr, count, GetDataTypeEnumStrV2(dataType).c_str(), srcRank, srTag); 
+        DURATION_US(TIME_NOW() - startut), tag, outputPtr, count, GetDataTypeEnumStrV2(dataType).c_str(), srcRank, srTag);
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult HcomGraphBroadcastV2(const char *tag, void *ptr, u64 count, HcclDataType dataType, u32 root,
                                 s64 opBaseHcom, rtStream_t stream)
 {
     HCCL_INFO("[%s] start.", __func__);
- 
+
     HcclUs startut = TIME_NOW();
- 
+
     /* 通信域 */
     Hccl::HcclCommunicator* hcclComm = reinterpret_cast<Hccl::HcclCommunicator*>(opBaseHcom);
     CHK_PTR_NULL(hcclComm);
@@ -1086,7 +1086,7 @@ HcclResult HcomGraphBroadcastV2(const char *tag, void *ptr, u64 count, HcclDataT
     opParams.root = root;
     std::string opTag = tag;
     CHK_RET(hcclComm->LoadOffloadCollOp(opTag, opParams, stream));
- 
+
     /* 关键状态记录 */
     HCCL_RUN_INFO("hcom broadcast success,take time [%lld]us,tag[%s], input_ptr[%p], count[%llu], data_type[%s], "\
         "root[%u]", DURATION_US(TIME_NOW() - startut), tag, ptr, count, GetDataTypeEnumStrV2(dataType).c_str(), root);
@@ -1106,21 +1106,21 @@ HcclResult HcomGetDevIdV2(const char *group, s32 *devId)
 {
     HCCL_INFO("[%s] start.", __func__);
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
+    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND,
             HCCL_ERROR("comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
             HCCL_E_NOT_FOUND);
-    auto retDevId = static_cast<s32>(hcclComm->GetDeviceLogicId());
+    auto retDevId = static_cast<s32>(hcclComm->GetUserDevId());
     *devId = retDevId;
     HCCL_INFO("HcomGetDeviceIdV2, devId[%d]", *devId);
     return HCCL_SUCCESS;
 }
 
 HcclResult HcomSetGlobalWorkSpaceV2(const char *group, const std::vector<void *> &globalWorkSpaceAddr)
-{   
+{
     HCCL_INFO("[%s] start.", __func__);
     (void)globalWorkSpaceAddr;
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
+    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND,
             HCCL_ERROR("comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
             HCCL_E_NOT_FOUND);
     CHK_RET(hcclComm->SetGlobalWorkSpace());
@@ -1141,7 +1141,7 @@ HcclResult HcomCheckCommValidityV2(const char *group)
 {
     HCCL_INFO("[%s] start.", __func__);
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
+    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND,
             HCCL_ERROR("comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
             HCCL_E_NOT_FOUND);
     return HCCL_SUCCESS;
@@ -1151,7 +1151,7 @@ HcclResult HcomSupportDeterministicOptimV2(const char *group, bool &isDeterminis
 {
     HCCL_INFO("[%s] start.", __func__);
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
+    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND,
             HCCL_ERROR("comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
             HCCL_E_NOT_FOUND);
     isDeterministicOptim = true;
@@ -1165,7 +1165,7 @@ HcclResult HcomSetAivCoreLimitV2(const char *group, u32 aivCoreLimit)
     CHK_PRT_RET(aivCoreLimit == 0,
         HCCL_ERROR("[HcomSetAivCoreLimitV2] aivCoreLimit[%u] invalid", aivCoreLimit), HCCL_E_PARA);
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
+    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND,
             HCCL_ERROR("comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
             HCCL_E_NOT_FOUND);
     CHK_RET(hcclComm->SetAivCoreLimit(aivCoreLimit));
@@ -1177,7 +1177,7 @@ HcclResult HcomSetQosCfgV2(const char *group, const u32 qosCfg)
 {
     HCCL_INFO("[%s] start.", __func__);
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
+    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND,
             HCCL_ERROR("comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
             HCCL_E_NOT_FOUND);
     (void)qosCfg;
@@ -1191,7 +1191,7 @@ HcclResult HcomGraphSelectAlgV2(s64 comm, const char *group, HcclCMDType opType,
     HCCL_INFO("[%s] start.", __func__);
     (void)comm;
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
+    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND,
             HCCL_ERROR("comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
             HCCL_E_NOT_FOUND);
 
@@ -1275,11 +1275,11 @@ HcclResult HcomSetAivClearEnableV2(const char *group, bool aivClearEnable)
 {
     HCCL_INFO("[%s] start.", __func__);
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
+    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND,
             HCCL_ERROR("comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
             HCCL_E_NOT_FOUND);
     CHK_RET(HcomCheckGroupNameV2(group));
- 
+
     CHK_RET(hcclComm->SetAivClearEnable(aivClearEnable));
     HCCL_INFO("[%s] end.", __func__);
     return HCCL_SUCCESS;
@@ -1290,7 +1290,7 @@ HcclResult HcomCalcNumBlocksV2(const char *group, HcclCMDType opType, u64 count,
 {
     HCCL_INFO("[%s] start.", __func__);
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
+    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND,
             HCCL_ERROR("comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
             HCCL_E_NOT_FOUND);
 
@@ -1314,7 +1314,7 @@ HcclResult HcclGetAlgExecParamV2(const std::string &tag, const char *group, u64 
 {
     HCCL_INFO("[%s] start.", __func__);
     std::shared_ptr<Hccl::HcclCommunicator> hcclComm;
-    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
+    CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND,
             HCCL_ERROR("comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
             HCCL_E_NOT_FOUND);
 

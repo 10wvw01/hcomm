@@ -33,7 +33,7 @@ LocalIpcRmaBufferImpl::LocalIpcRmaBufferImpl(
 LocalIpcRmaBufferImpl::LocalIpcRmaBufferImpl(const HcclNetDevCtx netDevCtx, void* addr, u64 size,
     const RmaMemType memType, const LocalIpcRmaBufferImpl& parent)
     : RmaBuffer(netDevCtx, addr, size, memType, RmaType::IPC_RMA, true),
-      deviceLogicId(parent.deviceLogicId), memName(parent.memName),
+      userDevId(parent.userDevId), memName(parent.memName),
       memOffset(parent.memOffset), initialized_(true)
 {
     devAddr = GetAliasDevAddr(addr, parent);
@@ -53,20 +53,20 @@ LocalIpcRmaBufferImpl::~LocalIpcRmaBufferImpl()
 HcclResult LocalIpcRmaBufferImpl::Init()
 {
     CHK_PTR_NULL(netDevCtx);
-    deviceLogicId = (static_cast<NetDevContext *>(netDevCtx))->GetLogicId();
+    userDevId = (static_cast<NetDevContext *>(netDevCtx))->GetLogicId();
 
     // host内存地址映射
     devAddr = addr;
     if (memType == RmaMemType::HOST) {
-        CHK_RET(MemMappingManager::GetInstance(deviceLogicId).GetDevVA(deviceLogicId, addr, size, devAddr));
+        CHK_RET(MemMappingManager::GetInstance(userDevId).GetDevVA(userDevId, addr, size, devAddr));
     } else {
         // 设置ipc mem name
         HCCL_INFO("[LocalIpcRmaBufferImpl][Init]ipc set mem name");
-        HcclResult ret = MemNameRepository::GetInstance(deviceLogicId)
+        HcclResult ret = MemNameRepository::GetInstance(userDevId)
             ->SetIpcMem(devAddr, size, memName.ipcName, HCCL_IPC_MEM_NAME_LEN);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
             HCCL_ERROR("[LocalIpcRmaBufferImpl][Init]errNo[0x%016llx], get para mem name failed. "\
-            "mem addr[%p] deviceLogicId[%d]", HCCL_ERROR_CODE(ret), devAddr, deviceLogicId), ret);
+            "mem addr[%p] userDevId[%d]", HCCL_ERROR_CODE(ret), devAddr, userDevId), ret);
     }
     HCCL_DEBUG("[LocalIpcRmaBufferImpl][Init]addr[%p], size[%llu], devAddr[%p], memType[%d]", addr, size, devAddr, memType);
     initialized_ = true;
@@ -120,16 +120,16 @@ HcclResult LocalIpcRmaBufferImpl::Destroy()
         // host内存解映射
         HcclResult ret = HCCL_SUCCESS;
         if (memType == RmaMemType::HOST) {
-            ret = MemMappingManager::GetInstance(deviceLogicId).ReleaseDevVA(deviceLogicId, addr, size);
+            ret = MemMappingManager::GetInstance(userDevId).ReleaseDevVA(userDevId, addr, size);
             if (ret != HCCL_SUCCESS) {
                 HCCL_ERROR("[LocalIpcRmaBufferImpl][Destroy]release dev va failed, "
-                    "ret[%d], dev[%d], ptr[%p], size[%llu]", ret, deviceLogicId, addr, size);
+                    "ret[%d], dev[%d], ptr[%p], size[%llu]", ret, userDevId, addr, size);
             }
         } else {
             // 销毁ipc mem name
-            MemNameRepository::GetInstance(deviceLogicId)->DestroyIpcMem(devAddr, size);
+            MemNameRepository::GetInstance(userDevId)->DestroyIpcMem(devAddr, size);
             HCCL_INFO("[LocalIpcRmaBufferImpl][Destroy]ipc destroy mem name. "\
-                "mem addr[%p] deviceLogicId[%d]", devAddr, deviceLogicId);
+                "mem addr[%p] userDevId[%d]", devAddr, userDevId);
         }
 
         addr        = nullptr;

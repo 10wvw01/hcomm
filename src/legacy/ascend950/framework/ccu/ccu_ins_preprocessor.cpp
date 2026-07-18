@@ -55,7 +55,7 @@ static bool CreateCcuTransports(CcuCommunicator &ccuComm, const std::vector<Link
                 "ccu resource is unavaialble, please check.", __func__);
             return false;
         }
-        
+
         if (ret != HcclResult::HCCL_SUCCESS) {
             createStatus = false;
             HCCL_ERROR("[CcuInsPreprocessor][%s] create ccu transports failed, "
@@ -175,7 +175,7 @@ void CcuInsPreprocessor::InsPreprocess(InsIterator &insIter, u32 resPackIndex, b
     u64 execId = 0;
     if (!ccuComm.GetRegisteredCcuCtxMgr()->HasRegistered(ctxSignature, resPackId, execId)) {
         needHandShake = true;
-    
+
         resPackIdxs.emplace_back(resPackIndex);
         insPtrs.emplace_back(insIter);
         ctxSignatures.emplace_back(ctxSignature);
@@ -199,7 +199,7 @@ void CcuInsPreprocessor::InsPreprocess(InsIterator &insIter, u32 resPackIndex, b
 
         // 调用平台层接口，为CcuContext实例分配本地CCU资源
         HcclResult res
-            = CcuCtxMgr::AllocRes(ccuComm.GetDeviceLogicId(), *(ccuCtxGroups[ctxSignature][resPackIndex]), ccuResPack);
+            = CcuCtxMgr::AllocRes(ccuComm.GetUserDevId(), *(ccuCtxGroups[ctxSignature][resPackIndex]), ccuResPack);
         if (res != HcclResult::HCCL_SUCCESS) {
             if (res != HcclResult::HCCL_E_UNAVAIL) {
                 THROW<InternalException>("[CcuCtxMgr::AllocRes]AllocRes failed, unexpected error, please check.");

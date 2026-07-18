@@ -171,7 +171,7 @@ HcclResult OpRetryAgentRunning::ProcessEvent(RetryContext* retryCtx)
         if (commandinfo.command == RETRY_CMD_STOP_AICPU) { // 接收到有效command信息
             HCCL_RUN_INFO("[OpRetry][Agent]OpRetryAgentRunning recv command[%s] success, "
                 "tag[%s], index[%u], srcRank[%u], detRank[%u], isSendRecv[%d], streamId[%u]",
-                GetReadableCmd(commandinfo.command), commandinfo.opId.tag, commandinfo.opId.index, 
+                GetReadableCmd(commandinfo.command), commandinfo.opId.tag, commandinfo.opId.index,
                 commandinfo.opId.srcRank, commandinfo.opId.detRank, commandinfo.opId.isSendRecv,
                 commandinfo.opId.streamId);
             CHK_RET(SetOpExecCmdWithOpId(retryCtx->GetH2dPtr(), KfcCommand::kStopLaunch, commandinfo.opId));
@@ -230,7 +230,7 @@ HcclResult OpRetryAgentRunning::ParseRdmaErr(RetryContext* retryCtx, RetryState 
     }
     // 1. 获取 Rdma Err 信息
     std::set<std::tuple<u32, u32, u32>> infoSet;
-    Heartbeat::GetInstance(retryCtx->deviceLogicId_).GetQpnErr(retryCtx->group_, infoSet);
+    Heartbeat::GetInstance(retryCtx->userDevId_).GetQpnErr(retryCtx->group_, infoSet);
     bool isExistQPErr = (infoSet.size() > 0);
     if (!isExistQPErr) {
         return HCCL_SUCCESS;
@@ -297,7 +297,7 @@ HcclResult OpRetryAgentRunning::ParseRdmaErr(RetryContext* retryCtx, RetryState 
             nextState = RETRY_STATE_AGENT_RETRY_FAIL;
         }
         HCCL_INFO("[OpRetry][Agent][Rdma]SendRecv link IsSupportRdmaRetry[%d]", IsSupportRdmaRetry);
-    } else { 
+    } else {
     // 非点对点通信分支
         HCCL_INFO("[OpRetry][Agent][Rdma]now in Full link branch (isSendRecv[%d])",isSendRecv);
         for (auto &info : infoSet) {
@@ -383,7 +383,7 @@ HcclResult OpRetryAgentWaitCmd::ProcessEvent(RetryContext* retryCtx)
     std::chrono::steady_clock::time_point startTime = std::chrono::steady_clock::now();
     const u32 timeoutValue = std::max(static_cast<u32>(GetExternalInputHcclLinkTimeOut()), OP_RETRY_SEND_RECV_TIMEOUT) + OP_RETRY_WAIT_AICPU_TIMEOUT;
     const std::chrono::seconds timeout = std::chrono::seconds(timeoutValue);
-    
+
     // 接收到命令和当前状态不匹配时, 不做处理, 等待下一个命令, 直到命令正确或者超时
     while (true) {
         std::chrono::steady_clock::time_point curTime = std::chrono::steady_clock::now();
@@ -398,7 +398,7 @@ HcclResult OpRetryAgentWaitCmd::ProcessEvent(RetryContext* retryCtx)
             HCCL_RUN_INFO("[OpRetry][Agent]OpRetryAgentGetCmd state[%s] command[%s]"\
                "tag[%s], index[%u], srcRank[%u], detRank[%u], isSendRecv[%d], streamid[%u]",
                 GetReadableState(curState), GetReadableCmd(commandinfo.command),
-                commandinfo.opId.tag, commandinfo.opId.index, commandinfo.opId.srcRank, commandinfo.opId.detRank, 
+                commandinfo.opId.tag, commandinfo.opId.index, commandinfo.opId.srcRank, commandinfo.opId.detRank,
                 commandinfo.opId.isSendRecv, commandinfo.opId.streamId);
             CHK_PRT(ParseCommandWithOpId(retryCtx, commandinfo, nextState));
             if (nextState != RETRY_STATE_RESERVED) { // 接收到的命令有效
@@ -410,7 +410,7 @@ HcclResult OpRetryAgentWaitCmd::ProcessEvent(RetryContext* retryCtx)
     return HCCL_SUCCESS;
 }
 
-HcclResult OpRetryAgentWaitCmd::ParseCommandWithOpId(RetryContext* retryCtx, RetryCommandInfo &commandinfo, 
+HcclResult OpRetryAgentWaitCmd::ParseCommandWithOpId(RetryContext* retryCtx, RetryCommandInfo &commandinfo,
     RetryState &nextState)
 {
     if (!retryCtx->isChangeLinkInfoInit_) {
@@ -431,7 +431,7 @@ HcclResult OpRetryAgentWaitCmd::ParseCommandWithOpId(RetryContext* retryCtx, Ret
             break;
         case RETRY_CMD_STOP_STREAM:
             if (curState == RETRY_STATE_WAIT_CMD_STOP_STREAM) {
-                CHK_RET(ClearStreamWithOpId(retryCtx->opStreamPtr_, HcclRtStreamClearStep::HCCL_STREAM_STOP, commandinfo.opId, 
+                CHK_RET(ClearStreamWithOpId(retryCtx->opStreamPtr_, HcclRtStreamClearStep::HCCL_STREAM_STOP, commandinfo.opId,
                     retryCtx->localRetryInfo_.opInfo.opId));
                 CHK_RET(SetOpExecCmdWithOpId(retryCtx->GetH2dPtr(), KfcCommand::kStopExec, commandinfo.opId));
                 nextState = RETRY_STATE_POLL_STREAM_STOPED;
@@ -439,7 +439,7 @@ HcclResult OpRetryAgentWaitCmd::ParseCommandWithOpId(RetryContext* retryCtx, Ret
             break;
         case RETRY_CMD_CLEAR_STREAM:
             if (curState == RETRY_STATE_WAIT_CMD_CLEAR_STREAM) {
-                CHK_RET(ClearStreamWithOpId(retryCtx->opStreamPtr_, HcclRtStreamClearStep::HCCL_STREAM_CLEAR, commandinfo.opId, 
+                CHK_RET(ClearStreamWithOpId(retryCtx->opStreamPtr_, HcclRtStreamClearStep::HCCL_STREAM_CLEAR, commandinfo.opId,
                     retryCtx->localRetryInfo_.opInfo.opId));
                 nextState = RETRY_STATE_RESP_STREAM_CLEARED;
             }
@@ -487,14 +487,14 @@ HcclResult OpRetryAgentWaitCmd::ParseCommandWithOpId(RetryContext* retryCtx, Ret
             if (curState == RETRY_STATE_WAIT_CMD_CAN_RETRY) {
                 bool isSendRecv = HcclCMDType::HCCL_CMD_SEND == retryCtx->localRetryInfo_.opInfo.opId.opType ||
                     HcclCMDType::HCCL_CMD_RECEIVE == retryCtx->localRetryInfo_.opInfo.opId.opType;
-                    u32 dstRank = retryCtx->localRetryInfo_.rankId == retryCtx->localRetryInfo_.opInfo.opId.detRank ? 
+                    u32 dstRank = retryCtx->localRetryInfo_.rankId == retryCtx->localRetryInfo_.opInfo.opId.detRank ?
                         retryCtx->localRetryInfo_.opInfo.opId.srcRank : retryCtx->localRetryInfo_.opInfo.opId.detRank;
                 if (isSendRecv) {
-                        Heartbeat::GetInstance(retryCtx->deviceLogicId_).ClearCqeErr(retryCtx->group_, dstRank);
+                        Heartbeat::GetInstance(retryCtx->userDevId_).ClearCqeErr(retryCtx->group_, dstRank);
                 } else if (HcclCMDType::HCCL_CMD_BATCH_SEND_RECV == retryCtx->localRetryInfo_.opInfo.opId.opType){
                     ResetBatchSendRecvRdmaErr(retryCtx, dstRank);
                 } else {
-                    Heartbeat::GetInstance(retryCtx->deviceLogicId_).ClearAllCqeErr(retryCtx->group_);
+                    Heartbeat::GetInstance(retryCtx->userDevId_).ClearAllCqeErr(retryCtx->group_);
                 }
                 CHK_RET(SetOpExecCmdWithOpId(retryCtx->GetH2dPtr(), KfcCommand::kRetry, commandinfo.opId));
                 nextState = RETRY_STATE_POLL_AICPU_RETRYEND;
@@ -518,23 +518,23 @@ HcclResult OpRetryAgentWaitCmd::ParseCommandWithOpId(RetryContext* retryCtx, Ret
 void OpRetryAgentWaitCmd::ResetBatchSendRecvRdmaErr(RetryContext* retryCtx, u32 dstRank)
 {
     bool isBatchSendRecv = (retryCtx->localRetryInfo_.opInfo.opId.opType == HcclCMDType::HCCL_CMD_BATCH_SEND_RECV);
-    if (isBatchSendRecv) { 
+    if (isBatchSendRecv) {
         auto curOpIdTag = std::string(reinterpret_cast<const char*>(retryCtx->localRetryInfo_.opInfo.opId.tag));
         auto curOpIdindex = retryCtx->localRetryInfo_.opInfo.opId.index;
         auto remainSendOpIdTag = std::string(reinterpret_cast<const char*>(retryCtx->RemainSendOpId_.tag));
         auto remainRecvOpIdTag = std::string(reinterpret_cast<const char*>(retryCtx->RemainRecvOpId_.tag));
         if (curOpIdTag == remainSendOpIdTag && curOpIdindex == retryCtx->RemainSendOpId_.index) {
             retryCtx->isBSRRdmaSendError_ = false;
-            HCCL_INFO("[OpRetry][Agent] bsr send clear cqe err, remoterank[%u], qpn[%u]", 
+            HCCL_INFO("[OpRetry][Agent] bsr send clear cqe err, remoterank[%u], qpn[%u]",
                 dstRank, retryCtx->RemainSendOpId_.bsrInfo[HCCL_SEND].tpQpn);
-            Heartbeat::GetInstance(retryCtx->deviceLogicId_).ClearCqeErr(retryCtx->group_, dstRank,
+            Heartbeat::GetInstance(retryCtx->userDevId_).ClearCqeErr(retryCtx->group_, dstRank,
                 retryCtx->RemainSendOpId_.bsrInfo[HCCL_SEND].tpQpn);
         }
         if (curOpIdTag == remainRecvOpIdTag && curOpIdindex == retryCtx->RemainRecvOpId_.index){
             retryCtx->isBSRRdmaRecvError_ = false;
             HCCL_INFO("[OpRetry][Agent] bsr recv clear cqe err, remoterank[%u], qpn[%u]",
                 dstRank, retryCtx->RemainRecvOpId_.bsrInfo[HCCL_RECV].tpQpn);
-            Heartbeat::GetInstance(retryCtx->deviceLogicId_).ClearCqeErr(retryCtx->group_, dstRank,
+            Heartbeat::GetInstance(retryCtx->userDevId_).ClearCqeErr(retryCtx->group_, dstRank,
                 retryCtx->RemainRecvOpId_.bsrInfo[HCCL_RECV].tpQpn);
         }
     }
@@ -560,7 +560,7 @@ HcclResult OpRetryAgentPollAicpuStop::ProcessEvent(RetryContext* retryCtx)
         KfcError errorCode = opInfo.execStatus.kfcError;
 
         std::string curFaultTag = std::string(reinterpret_cast<const char*>(retryCtx->curFaultOpId.tag));
-        std::string curd2hTag = std::string(reinterpret_cast<const char*>(opInfo.opId.tag)); 
+        std::string curd2hTag = std::string(reinterpret_cast<const char*>(opInfo.opId.tag));
         switch(curState) {
             case RETRY_STATE_POLL_AICPU_STOPED:
                 if (aicpuState == KfcStatus::kStoplaunch ||
@@ -592,7 +592,7 @@ HcclResult OpRetryAgentPollAicpuStop::ProcessEvent(RetryContext* retryCtx)
                 }
                 break;
             case RETRY_STATE_POLL_AICPU_RETRYEND:
-                if (aicpuState == KfcStatus::kStoplaunch || aicpuState == KfcStatus::kRuning || 
+                if (aicpuState == KfcStatus::kStoplaunch || aicpuState == KfcStatus::kRuning ||
                     aicpuState == KfcStatus::kEnd){
                     nextState = RETRY_STATE_RESP_AICPU_RETRYEND;
                 }
@@ -610,7 +610,7 @@ HcclResult OpRetryAgentPollAicpuStop::ProcessEvent(RetryContext* retryCtx)
                 "tag[%s], index[%u]", GetReadableState(curState), aicpuState, tag, index);
             HCCL_RUN_INFO("[OpRetry][agent pollaicpu OpId]tag[%s], index[%u], srcRank[%u], detRank[%u], isSendRecv[%d],"
                 "streamid[%u], retryCnt[%u]",
-                opInfo.opId.tag, opInfo.opId.index, opInfo.opId.srcRank, opInfo.opId.detRank, 
+                opInfo.opId.tag, opInfo.opId.index, opInfo.opId.srcRank, opInfo.opId.detRank,
                 opInfo.opId.isSendRecv, opInfo.opId.streamId, opInfo.execStatus.retryInfo.retryCount);
             break;
         }
@@ -700,7 +700,7 @@ HcclResult OpRetryAgentWaitChangeLinkInfo::ProcessEvent(RetryContext* retryCtx)
             // agent接收的changeLinkInfo信息
             std::string changeLinkInfoStr = "agent:";
             for (u32 i = 0; i < retryCtx->localChangeLinkInfo_.remoteRankNum; i++) {
-                changeLinkInfoStr += (std::to_string(retryCtx->localChangeLinkInfo_.remoteRankList[i]) + ":" + 
+                changeLinkInfoStr += (std::to_string(retryCtx->localChangeLinkInfo_.remoteRankList[i]) + ":" +
                     std::to_string(retryCtx->localChangeLinkInfo_.isUseDefaultPort[i]) + "; ");
             }
             HCCL_RUN_INFO("[OpRetry][Agnet]changeLinkInfoStr:%s", changeLinkInfoStr.c_str());
@@ -726,7 +726,7 @@ HcclResult OpRetryAgentRetryFail::ProcessEvent(RetryContext* retryCtx)
         CHK_RET(SetOpExecCmd(retryCtx->GetH2dPtr(), KfcCommand::kExit));
     }
     CHK_RET(CreateOpRetryAgentByState(RETRY_STATE_AGENT_RUNNING, retryCtx));
-    Heartbeat::GetInstance(retryCtx->deviceLogicId_).BroadcastCqeErr(retryCtx->group_);
+    Heartbeat::GetInstance(retryCtx->userDevId_).BroadcastCqeErr(retryCtx->group_);
     return HCCL_SUCCESS;
 }
 
@@ -740,7 +740,7 @@ HcclResult OpRetryAgentWaitResume::ProcessEvent(RetryContext* retryCtx)
     RetryCommandInfo commandInfo;
     HcclResult ret = WaitCommandWithOpId(retryCtx->agentSocket_, commandInfo);
     if(ret == HCCL_SUCCESS) {
-        HCCL_INFO("[OpRetry][Agent]OpRetryAgentWaitResume, rankId[%u], command[%s], group[%s], isAgentStateWaitResume_[%d]", retryCtx->localRetryInfo_.rankId, 
+        HCCL_INFO("[OpRetry][Agent]OpRetryAgentWaitResume, rankId[%u], command[%s], group[%s], isAgentStateWaitResume_[%d]", retryCtx->localRetryInfo_.rankId,
         GetReadableCmd(commandInfo.command), retryCtx->group_.c_str(), retryCtx->isAgentStateWaitResume_);
     }
     if (commandInfo.command == RESUME_CMD_RUNNING) {
@@ -973,7 +973,7 @@ HcclResult ResumeAgentCheckLink::ProcessEvent(RetryContext* retryCtx)
     CHK_RET(CreateOpRetryAgentByState(nextState, retryCtx));
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult ResumeAgentChangeLink::ProcessEvent(RetryContext *retryCtx)
 {
     HCCL_RUN_INFO("[OpRetry][Agent][Resume]ResumeAgentChangeLink group[%s] rank[%d] start",
@@ -996,7 +996,7 @@ HcclResult ResumeAgentChangeLink::ProcessEvent(RetryContext *retryCtx)
     CHK_RET(CreateOpRetryAgentByState(nextState, retryCtx));
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult ResumeAgentChangeLink::WaitResumeCmdResumeTransport(RetryContext *retryCtx)
 {
     ChangeLinkInfo tmpRecvChangeLinkInfo;
@@ -1008,16 +1008,16 @@ HcclResult ResumeAgentChangeLink::WaitResumeCmdResumeTransport(RetryContext *ret
         std::chrono::steady_clock::time_point curTime = std::chrono::steady_clock::now();
         const auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(curTime - startTime);
         CHK_PRT_RET(elapsed > timeout, HCCL_ERROR("[OpRetry][Agent]ResumeAgentChangeLink timeout"), HCCL_E_TIMEOUT);
- 
+
         HcclResult ret = WaitChangeLink(retryCtx->agentSocket_, tmpRecvChangeLinkInfo);
         if (ret == HCCL_SUCCESS) {
-            HCCL_INFO("[OpRetry][Agent][Resume]WaitResumeCmdResumeTransport receive changelinkinfo success, rank[%d], group[%s]", 
+            HCCL_INFO("[OpRetry][Agent][Resume]WaitResumeCmdResumeTransport receive changelinkinfo success, rank[%d], group[%s]",
             retryCtx->rankId_, retryCtx->group_.c_str());
             UpdateChangeLinkInfo(retryCtx->localChangeLinkInfo_, tmpRecvChangeLinkInfo);
             // agent接收到的changeLinkInfo信息
             std::string changeLinkInfoStr = "agent:";
             for (u32 i = 0; i < retryCtx->localChangeLinkInfo_.remoteRankNum; i++) {
-                changeLinkInfoStr += (std::to_string(retryCtx->localChangeLinkInfo_.remoteRankList[i]) + ":" + 
+                changeLinkInfoStr += (std::to_string(retryCtx->localChangeLinkInfo_.remoteRankList[i]) + ":" +
                     std::to_string(retryCtx->localChangeLinkInfo_.isUseDefaultPort[i]) + "; ");
             }
             HCCL_RUN_INFO("[OpRetry][Agent][Resume]changeLinkInfoStr:%s", changeLinkInfoStr.c_str());

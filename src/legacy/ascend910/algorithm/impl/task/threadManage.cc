@@ -21,8 +21,8 @@
 #include "threadManage.h"
 
 namespace hccl {
-ThreadManage::ThreadManage(s32 deviceLogicId, u32 userRank, const HcclDispatcher dispatcher)
-    : deviceLogicId_(deviceLogicId), userRank_(userRank), dispatcher_(dispatcher), context_(nullptr)
+ThreadManage::ThreadManage(s32 userDevId, u32 userRank, const HcclDispatcher dispatcher)
+    : userDevId_(userDevId), userRank_(userRank), dispatcher_(dispatcher), context_(nullptr)
 {}
 ThreadManage::~ThreadManage()
 {
@@ -161,16 +161,16 @@ HcclResult ThreadManage::ThreadExecuteFn()
     SetThreadName("Hccl_ThrdManage");
 
     threadId_ = SalGetTid();
-    HCCL_INFO("[ThreadManage][ThreadExecuteFn]deviceLogicId_[%d], threadId_[%u]", deviceLogicId_, threadId_);
+    HCCL_INFO("[ThreadManage][ThreadExecuteFn]userDevId_[%d], threadId_[%u]", userDevId_, threadId_);
 
-    CHK_RET(hrtSetDevice(deviceLogicId_));
+    CHK_RET(hrtSetDevice(userDevId_));
     if (context_ != nullptr) {
         CHK_RET(hrtCtxSetCurrent(context_));
     }
     while (true) {
         WaitStart(); // 等待线程执行通知
         if (threadExit) {
-            HCCL_INFO("threadExit deviceLogicId_[%d] ringIndex_[%u]", deviceLogicId_, ringIndex_);
+            HCCL_INFO("threadExit userDevId_[%d] ringIndex_[%u]", userDevId_, ringIndex_);
             break;
         }
         HcclResult ret = ExecuteService();
@@ -179,7 +179,7 @@ HcclResult ThreadManage::ThreadExecuteFn()
         }
         NotifyDone(); // 通知主进程本线程执行完成
     }
-    CHK_RET(hrtResetDevice(deviceLogicId_));
+    CHK_RET(hrtResetDevice(userDevId_));
 
     return HCCL_SUCCESS;
 }
@@ -231,7 +231,7 @@ uint32_t ThreadManage::GetTid()
     if (threadId_ == 0) {
         threadId_ = SalGetTid();
     }
-    HCCL_INFO("[ThreadManage][GetTid]deviceLogicId_[%d], threadId_[%u]", deviceLogicId_, threadId_);
+    HCCL_INFO("[ThreadManage][GetTid]userDevId_[%d], threadId_[%u]", userDevId_, threadId_);
     return threadId_;
 }
 

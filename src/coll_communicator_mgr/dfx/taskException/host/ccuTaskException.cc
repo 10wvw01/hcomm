@@ -215,15 +215,15 @@ void CcuTaskException::ProcessCcuException(const rtExceptionInfo_t* exceptionInf
         PrintPanicLogInfo(missionInfo.panicLog);
     }
 
-    const int32_t devLogicId = static_cast<int32_t>(deviceId);
-    if (CcuComponent::GetInstance(devLogicId).CleanTaskKillState() != HcclResult::HCCL_SUCCESS) {
-        HCCL_ERROR("[CcuTaskException][%s] failed to clean ccu task kill state, devLogicId[%d].", __func__, devLogicId);
+    const int32_t userDevId = static_cast<int32_t>(deviceId);
+    if (CcuComponent::GetInstance(userDevId).CleanTaskKillState() != HcclResult::HCCL_SUCCESS) {
+        HCCL_ERROR("[CcuTaskException][%s] failed to clean ccu task kill state, userDevId[%d].", __func__, userDevId);
     }
 
     const uint8_t dieId = taskInfo.taskParam_.taskPara.Ccu.dieId;
-    if (CcuComponent::GetInstance(devLogicId).CleanDieCkes(dieId) != HcclResult::HCCL_SUCCESS) {
-        HCCL_ERROR("[CcuTaskException][%s] failed to clean ccu die ckes, dieId[%u], devLogicId[%d].",
-            __func__, dieId, devLogicId);
+    if (CcuComponent::GetInstance(userDevId).CleanDieCkes(dieId) != HcclResult::HCCL_SUCCESS) {
+        HCCL_ERROR("[CcuTaskException][%s] failed to clean ccu die ckes, dieId[%u], userDevId[%d].",
+            __func__, dieId, userDevId);
     }
 }
 
@@ -884,7 +884,7 @@ HcclResult CcuTaskException::GetCcuErrorMsg(int32_t deviceId, uint16_t missionSt
     }
 
     auto &kernelMgr = hcomm::CcuKernelMgr::GetInstance(deviceId);
-    
+
     auto *kernel = kernelMgr.GetKernel(ccuTaskParam.ccuKernelHandle);
     CHK_PRT_RET(kernel == nullptr, HCCL_ERROR("[%s]GetKernel nullptr, deviceId[%u], ccuKernelHandle[0x%llx]",
                 __func__, deviceId, ccuTaskParam.ccuKernelHandle), HCCL_E_PARA);
@@ -941,7 +941,7 @@ HcclResult CcuTaskException::GetCcuErrorMsg(int32_t deviceId, uint16_t missionSt
 
     // 安全地获取currIns - 10的值
     uint16_t loopUpInstrNum = 10; // 获取出错指令前10条指令
-    uint16_t beginIns = (currIns < loopUpInstrNum) ? startIns : ((currIns - loopUpInstrNum) > startIns ? (currIns - loopUpInstrNum) : startIns); 
+    uint16_t beginIns = (currIns < loopUpInstrNum) ? startIns : ((currIns - loopUpInstrNum) > startIns ? (currIns - loopUpInstrNum) : startIns);
     // 打印报错的前10条指令，并且从第一个非空rep开始
     for (uint16_t instrId = currIns; instrId >= beginIns; instrId--) {
         auto rep = ctx->GetRepByInstrId(instrId);
@@ -990,7 +990,7 @@ void CcuTaskException::GetCcuCqeErrRemoteLocalIdByRankId(hccl::CollComm* collCom
         HCCL_ERROR("[GetCcuCqeErrRemoteLocalIdByRankId] rankGraph is nullptr for rankid[%u]", rankid);
         return;
     }
- 
+
     Hccl::RankGraph *rankGraphv2 = static_cast<Hccl::RankGraph *>(rankGraph);
     if (rankGraphv2 == nullptr) {
         HCCL_ERROR("[GetCcuCqeErrRemoteLocalIdByRankId] rankGraphv2 is nullptr for rankid[%u]", rankid);
@@ -1074,7 +1074,7 @@ void CcuTaskException::PrintCcuErrorInfo(uint32_t deviceId, uint16_t status, con
                 if (errorInfo.repType == CcuRep::CcuRepType::READ || errorInfo.repType == CcuRep::CcuRepType::WRITE || errorInfo.repType == CcuRep::CcuRepType::BUF_READ || errorInfo.repType == CcuRep::CcuRepType::BUF_WRITE) {
                     GetCcuCqeErrorInfo(errorInfo, taskInfo, deviceId, missionStatus);//添加注释errorInfos[0]对应missionStatus异常
                 }
-            }        
+            }
         }
     }
 }
@@ -1091,7 +1091,7 @@ void CcuTaskException::PrintCcuErrorLog(const std::vector<CcuErrorInfo>& errorIn
     }
 }
 
-HcclResult CcuTaskException::PrintCcuUbRegisters(const std::vector<CcuErrorInfo>& errorInfos, s32 devLogicId,
+HcclResult CcuTaskException::PrintCcuUbRegisters(const std::vector<CcuErrorInfo>& errorInfos, s32 userDevId,
     const Hccl::TaskInfo& taskInfo)
 {
     std::vector<CcuJetty *> ccuJettys;
@@ -1116,7 +1116,7 @@ HcclResult CcuTaskException::PrintCcuUbRegisters(const std::vector<CcuErrorInfo>
         if (jettyStatusVec[i] == JettyStatus::ERROR) {
             auto rdmaHandle = ccuJettys[i]->GetRdmaHandle();
             HCCL_ERROR("[%s]jettyId[%u]", __func__, ccuJettys[i]->GetJettyId());
-            PrintUbRegisters(devLogicId, rdmaHandle);
+            PrintUbRegisters(userDevId, rdmaHandle);
             break;
         }
     }
@@ -1214,9 +1214,9 @@ HcclResult RaGetAuxInfo(const RdmaHandle rdmaHandle, AuxInfoIn auxInfoIn, AuxInf
     }
     return HCCL_SUCCESS;
 }
-HcclResult CcuTaskException::PrintUbRegisters(s32 devLogicId, RdmaHandle rdmaHandle)
+HcclResult CcuTaskException::PrintUbRegisters(s32 userDevId, RdmaHandle rdmaHandle)
 {
-    HCCL_INFO("[PrintUbRegister] start, devLogicId[%d], rdmaHandle[%p]", devLogicId, rdmaHandle);
+    HCCL_INFO("[PrintUbRegister] start, userDevId[%d], rdmaHandle[%p]", userDevId, rdmaHandle);
     AuxInfoIn in;
     in.cqe.status = 0xffffffff; // 0xffffffff代表查询所有寄存器
     in.auxInfoInType = AuxInfoInType::AUX_INFO_IN_TYPE_CQE;
@@ -1224,7 +1224,7 @@ HcclResult CcuTaskException::PrintUbRegisters(s32 devLogicId, RdmaHandle rdmaHan
     AuxInfoOut auxInfo;
     auto ret = RaGetAuxInfo(rdmaHandle, in, auxInfo);
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[PrintUbRegister] RaGetAuxInfo failed, devLogicId[%d], rdmaHandle[%p], ret[%d]", devLogicId,
+        HCCL_ERROR("[PrintUbRegister] RaGetAuxInfo failed, userDevId[%d], rdmaHandle[%p], ret[%d]", userDevId,
             rdmaHandle, ret);
         return ret;
     }
@@ -1233,15 +1233,15 @@ HcclResult CcuTaskException::PrintUbRegisters(s32 devLogicId, RdmaHandle rdmaHan
     for (u32 i = 0; i < auxInfo.auxInfoNum; i++) {
         if (auxInfo.auxInfoValues[i]) { // 非零进行打印
             isAuxInfoExisted = true;
-            HCCL_ERROR("devLogicId[%d], cqe_aux_info_type[%u], cqe_aux_info_value[0x%x]", devLogicId,
+            HCCL_ERROR("userDevId[%d], cqe_aux_info_type[%u], cqe_aux_info_value[0x%x]", userDevId,
                 auxInfo.auxInfoTypes[i], auxInfo.auxInfoValues[i]);
- 	    } else {
- 	        HCCL_INFO("devLogicId[%d], cqe_aux_info_type[%u], cqe_aux_info_value[0x%x]",
- 	            devLogicId, auxInfo.auxInfoTypes[i], auxInfo.auxInfoValues[i]);
+	    } else {
+	        HCCL_INFO("userDevId[%d], cqe_aux_info_type[%u], cqe_aux_info_value[0x%x]",
+	            userDevId, auxInfo.auxInfoTypes[i], auxInfo.auxInfoValues[i]);
         }
     }
     if (!isAuxInfoExisted) {
-        HCCL_ERROR("devLogicId[%d], all aux_info values are zero.", devLogicId);
+        HCCL_ERROR("userDevId[%d], all aux_info values are zero.", userDevId);
     }
     return HCCL_SUCCESS;
 }

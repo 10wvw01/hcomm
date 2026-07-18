@@ -94,7 +94,7 @@ public:
 
     HcclResult BindMem(void* memRecordHandle, const std::string &commIdentifier);   // 绑定一块全局内存
     HcclResult UnbindMem(void *memRecordHandle, const std::string &commIdentifier); // 解绑一块全局内存
-    
+
     inline bool HasBoundMem() const // 判断有没有绑定着的内存
     {
         return !boundMemPtrSet_.empty();
@@ -151,10 +151,10 @@ private:
     std::unordered_map<std::string, HcclBuf> desc2HcclBufMapRoce_{};
 
     std::set<GlobalMemRecord*> boundMemPtrSet_{};
-    s32 deviceLogicId_{HOST_DEVICE_ID};
+    s32 userDevId_{HOST_DEVICE_ID};
     std::vector<HcclMemDesc> localMemIpcDescs_;
     std::vector<HcclMemDesc> localMemRoceDescs_;
- 
+
     bool prepared_{false}; // 表示是否prepare过
     std::atomic<bool> hasErrorFlag_{false}; // 用于表示多线程操作是否出错
     std::atomic<bool> hasTimeoutErrorFlag_{false}; // 用于表示多线程操作是否超时出错

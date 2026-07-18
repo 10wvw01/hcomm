@@ -147,7 +147,7 @@ HcclResult OpRetryServerRunning::ProcessEvent(RetryContext* retryCtx)
             CHK_RET(ParaseErrorCode(retryCtx, it.second, nextState));
             if (nextState != RETRY_STATE_SERVER_RUNNING) {
                 // 收到第一个报错后加入errorRankList_中，并切换到RETRY_STETA_HANDLE_ALL_ERR状态
-                HCCL_RUN_INFO("[OpRetry][Server]agent[%u] tag[%s] index[%u] find error, insert to errorRankList_", 
+                HCCL_RUN_INFO("[OpRetry][Server]agent[%u] tag[%s] index[%u] find error, insert to errorRankList_",
                     agentId, it.second.retryInfo.opInfo.opId.tag, it.second.retryInfo.opInfo.opId.index);
                 retryCtx->errorRankList_.insert(std::make_pair(agentId, it.second.retryInfo.opInfo.opId));
                 CHK_RET(CreateOpRetryServerByState(RETRY_STETA_HANDLE_ALL_ERR, retryCtx));
@@ -208,7 +208,7 @@ HcclResult OpRetryServerHandleError::ProcessEvent(RetryContext* retryCtx)
                 CHK_RET(ParaseErrorCode(retryCtx, it.second, nextState));
                 if (nextState != RETRY_STATE_SERVER_RUNNING) {
                     // 当前rank报错，收集到errorRankList_后统一处理
-                    HCCL_RUN_INFO("[OpRetry][Server]agent[%u] tag[%s] index[%u] find error, insert to errorRankList_", 
+                    HCCL_RUN_INFO("[OpRetry][Server]agent[%u] tag[%s] index[%u] find error, insert to errorRankList_",
                         agentId, it.second.retryInfo.opInfo.opId.tag, it.second.retryInfo.opInfo.opId.index);
                     retryCtx->errorRankList_.insert(std::make_pair(agentId, it.second.retryInfo.opInfo.opId));
                     continue;
@@ -251,7 +251,7 @@ HcclResult OpRetryServerHandleError::ProcessEvent(RetryContext* retryCtx)
                 	continue;
                 }
                 // 如果对端也停在同一个send/recv算子，则触发该算子的重执行
-                if ((curTag == remoteSendTag && curOpId.index == remoteOpId.bsrInfo[HCCL_SEND].index) || 
+                if ((curTag == remoteSendTag && curOpId.index == remoteOpId.bsrInfo[HCCL_SEND].index) ||
                     (curTag == remoteRecvTag && curOpId.index == remoteOpId.bsrInfo[HCCL_RECV].index) ||
                     (curTag == remoteTag && curOpId.index == remoteOpId.index)) {
                     // 从errorRankList_中清除本端和对端rank
@@ -300,7 +300,7 @@ HcclResult OpRetryServerHandleError::SetNeedRetryServerRank(RetryContext* retryC
         // 在send/recv场景下，仅需对本端和对端进行重执行即可
         if (retryCtx->serverSockets_.find(opId.srcRank) == retryCtx->serverSockets_.end() ||
             retryCtx->serverSockets_.find(opId.detRank) == retryCtx->serverSockets_.end()) {
-            HCCL_ERROR("[OpRetry][Server]srcRank[%u] or detRank[%u] isn't in serverSockets_", 
+            HCCL_ERROR("[OpRetry][Server]srcRank[%u] or detRank[%u] isn't in serverSockets_",
                 opId.srcRank, opId.detRank);
             return HCCL_E_INTERNAL;
         }
@@ -376,9 +376,9 @@ HcclResult OpRetryServerIssueCmd::ProcessEvent(RetryContext* retryCtx)
         RetryCommandInfo commandInfo;
         commandInfo.command = command;
         commandInfo.opId = retryCtx->curFaultOpId;
-        HCCL_INFO("[OpRetry][Server]IssueCommandWithOpId tag[%s], index[%u], srcRank[%u], detRank[%u], isSendRecv[%d]," 
+        HCCL_INFO("[OpRetry][Server]IssueCommandWithOpId tag[%s], index[%u], srcRank[%u], detRank[%u], isSendRecv[%d],"
             "streamid[%u]",
-            commandInfo.opId.tag, commandInfo.opId.index, commandInfo.opId.srcRank, 
+            commandInfo.opId.tag, commandInfo.opId.index, commandInfo.opId.srcRank,
             commandInfo.opId.detRank,commandInfo.opId.isSendRecv, commandInfo.opId.streamId);
         ret = IssueCommandWithOpId(retryCtx->serverSockets_[rank].socket, commandInfo);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
@@ -564,7 +564,7 @@ HcclResult OpRetryServerCheckAllLink::ProcessEvent(RetryContext* retryCtx)
         auto &changeLinkInfo = retryCtx->serverSockets_[rank].changeLinkInfo;
         std::string changeLinkInfoStr = "rank[" + std::to_string(rank) + "]";
         for (u32 i = 0; i < changeLinkInfo.remoteRankNum; i++) {
-            changeLinkInfoStr += (std::to_string(changeLinkInfo.remoteRankList[i]) + ":" + 
+            changeLinkInfoStr += (std::to_string(changeLinkInfo.remoteRankList[i]) + ":" +
                 std::to_string(changeLinkInfo.isUseDefaultPort[i]) + "; ");
         }
         HCCL_INFO("[OpRetry][Server]changeLinkInfoStr:%s", changeLinkInfoStr.c_str());
@@ -613,7 +613,7 @@ HcclResult OpRetryServerRetryFail::ProcessEvent(RetryContext* retryCtx)
     }
 
     // 重执行异常，通知心跳存在异常 -> 广播异常给整个集群
-    Heartbeat::GetInstance(retryCtx->deviceLogicId_).SetOpretryErr();
+    Heartbeat::GetInstance(retryCtx->userDevId_).SetOpretryErr();
 
     RetryState nextState = RETRY_STATE_SERVER_RUNNING;
     CHK_RET(CreateOpRetryServerByState(nextState, retryCtx));
@@ -857,7 +857,7 @@ HcclResult ResumeServerCheckAllLink::ProcessEvent(RetryContext *retryCtx)
     CHK_RET(WaitAgentCheckLinkResult(retryCtx));
     // 检查所有rank的主备链路连接情况
     CHK_RET(CheckAllLink(retryCtx, nextState));
- 
+
     CHK_RET(CreateOpRetryServerByState(nextState, retryCtx));
     return HCCL_SUCCESS;
 }
@@ -868,7 +868,7 @@ HcclResult ResumeServerChangeLink::ProcessEvent(RetryContext *retryCtx)
     RetryState nextState = RETRY_STATE_SERVER_RUNNING;
     // 下发切换链路命令字到所有rank，并发送重建transport命令
     CHK_RET(CmdAgentChangeLink(retryCtx));
- 
+
     // 接收所有rank的切换链路结果
     CHK_RET(WaitAllChangeLinkResult(retryCtx, nextState));
     if (nextState != RETRY_STATE_SERVER_RUNNING) {
@@ -889,7 +889,7 @@ HcclResult ResumeServerCheckAllLink::WaitAgentCheckLinkResult(RetryContext *retr
         std::chrono::steady_clock::time_point curTime = std::chrono::steady_clock::now();
         const auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(curTime - startTime);
         CHK_PRT_RET(elapsed > timeout, HCCL_ERROR("[OpRetry][Server][Resume]WaitAgentCheckLinkResult timeout"), HCCL_E_TIMEOUT);
- 
+
         for (auto &rank : retryCtx->serverSockets_) {
             const u32  &agentId = rank.first;
             if (recvVaild.find(agentId) != recvVaild.end()) {
@@ -908,7 +908,7 @@ HcclResult ResumeServerCheckAllLink::WaitAgentCheckLinkResult(RetryContext *retr
     HCCL_INFO("[OpRetry][Server][Resume]WaitAgentCheckLinkResult recv all valid");
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult ResumeServerCheckAllLink::CheckAllLink(RetryContext *retryCtx, RetryState &nextState)
 {
     std::map<u32, std::pair<bool, bool>> allLinkInfo;
@@ -918,7 +918,7 @@ HcclResult ResumeServerCheckAllLink::CheckAllLink(RetryContext *retryCtx, RetryS
         HCCL_RUN_INFO("[OpRetry][Server][Resume]CheckAllLink rank[%u], rankListSize[%d], rankSize[%d]", rank, std::end(it.second.linkPortStatus.rankList) - std::begin(it.second.linkPortStatus.rankList), it.second.linkPortStatus.rankSize);
         allLinkInfo.insert({it.first, std::make_pair(linkPortStatus.defaultPort, linkPortStatus.backupPort)});
     }
- 
+
     for (auto it : retryCtx->serverSockets_) {
         u32 rank = it.first;
         u32 remoteRankIndex = 0;
@@ -933,8 +933,8 @@ HcclResult ResumeServerCheckAllLink::CheckAllLink(RetryContext *retryCtx, RetryS
                 retryCtx->serverSockets_[rank].changeLinkInfo.isUseDefaultPort[remoteRankIndex] = false;
             } else {
                 HCCL_ERROR("[OpRetry][Server][Resume]rank[%u]:default[%d], backup[%d], IpInfo[%s]; remoterank[%u]:default[%d], "
-                    "backup[%d], can not find same port, can not resume", rank, allLinkInfo[rank].first, 
-                    allLinkInfo[rank].second, retryCtx->serverSockets_[rank].retryInfo.dfxIpInfo, remoteRank, 
+                    "backup[%d], can not find same port, can not resume", rank, allLinkInfo[rank].first,
+                    allLinkInfo[rank].second, retryCtx->serverSockets_[rank].retryInfo.dfxIpInfo, remoteRank,
                     allLinkInfo[remoteRank].first, allLinkInfo[remoteRank].second);
                 nextState = RETRY_STATE_SERVER_RETRY_FAIL;
                 return HCCL_SUCCESS;
@@ -944,21 +944,21 @@ HcclResult ResumeServerCheckAllLink::CheckAllLink(RetryContext *retryCtx, RetryS
         }
         retryCtx->serverSockets_[rank].changeLinkInfo.remoteRankNum = remoteRankIndex;
     }
-    
+
     // 打印所有rank的借轨信息
     for (auto it : retryCtx->serverSockets_) {
         u32 rank = it.first;
         auto &changeLinkInfo = it.second.changeLinkInfo;
         std::string changeLinkInfoStr = "rank[" + std::to_string(rank) + "]";
         for (u32 i = 0; i < changeLinkInfo.remoteRankNum; i++) {
-            changeLinkInfoStr += (std::to_string(changeLinkInfo.remoteRankList[i]) + ":" + 
+            changeLinkInfoStr += (std::to_string(changeLinkInfo.remoteRankList[i]) + ":" +
                 std::to_string(changeLinkInfo.isUseDefaultPort[i]) + "; ");
         }
-        HCCL_INFO("[OpRetry][Server][Resume]changeLinkInfoStr:%s", changeLinkInfoStr.c_str());        
+        HCCL_INFO("[OpRetry][Server][Resume]changeLinkInfoStr:%s", changeLinkInfoStr.c_str());
     }
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult ResumeServerChangeLink::CmdAgentChangeLink(RetryContext *retryCtx)
 {
     HCCL_RUN_INFO("[OpRetry][Server][Resume]CmdAgentChangeLink begin");
@@ -980,7 +980,7 @@ HcclResult ResumeServerChangeLink::CmdAgentChangeLink(RetryContext *retryCtx)
     }
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult ResumeServerChangeLink::WaitAllChangeLinkResult(RetryContext *retryCtx, RetryState &nextState)
 {
     HCCL_RUN_INFO("[OpRetry][Server][Resume]WaitAllChangeLinkResult begin group[%s]", retryCtx->group_.c_str());
@@ -993,7 +993,7 @@ HcclResult ResumeServerChangeLink::WaitAllChangeLinkResult(RetryContext *retryCt
         std::chrono::steady_clock::time_point curTime = std::chrono::steady_clock::now();
         const auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(curTime - startTime);
         CHK_PRT_RET(elapsed > timeout, HCCL_ERROR("[OpRetry][Server][Resume]WaitAllChangeLinkResult timeout"), HCCL_E_TIMEOUT);
- 
+
         for (auto &it : retryCtx->serverSockets_) {
             u32 rank = it.first;
             if (recvValid.find(rank) != recvValid.end()) {

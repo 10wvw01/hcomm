@@ -48,7 +48,7 @@ public:
         std::vector<ChannelInfo> &channelInfos);
     HcclResult ConfigChannel(const uint8_t dieId, const ChannelCfg &cfg);
     HcclResult ReleaseChannel(const uint8_t dieId, const uint32_t channelId);
-    
+
     HcclResult GetLoopChannelId(const uint8_t srcDieId, const uint8_t dstDieId,
         uint32_t &channelId) const;
 
@@ -56,14 +56,14 @@ public:
         const bool consecutive, std::vector<ResInfo> &resInfos);
     HcclResult ReleaseRes(const uint8_t dieId, const ResType resType, const uint32_t startId,
         const uint32_t num);
-    
+
     HcclResult AllocIns(const uint8_t dieId, const uint32_t num, ResInfo &insInfo);
     HcclResult ReleaseIns(const uint8_t dieId, const ResInfo &insInfo);
     HcclResult AllocCke(const uint8_t dieId, const uint32_t num, std::vector<ResInfo> &ckeInfos);
     HcclResult ReleaseCke(const uint8_t dieId, const std::vector<ResInfo> &ckeInfos);
     HcclResult AllocXn(const uint8_t dieId, const uint32_t num, std::vector<ResInfo> &xnInfos);
     HcclResult ReleaseXn(const uint8_t dieId, const std::vector<ResInfo> &xnInfos);
-    
+
     // 0.5rtt专用接口
     HcclResult AllocWishCntXn(const uint8_t dieId,
         const std::string &resGroupTag, uint32_t &wishCntXn);
@@ -79,7 +79,7 @@ public:
 
     HcclResult CleanTaskKillState() const;
     HcclResult CleanDieCkes(const uint8_t dieId) const;
-    HcclResult CcuCleanTaskKillState(const int32_t deviceLogicId);
+    HcclResult CcuCleanTaskKillState(const int32_t userDevId);
     HcclResult SetTaskKillDone();
     HcclResult SetTaskKill();
 
@@ -111,7 +111,7 @@ private:
     HcclResult DestroyAllJettys();
 
     HcclResult SetProcess(CcuOpcodeType opCode) const;
-    HcclResult CcuSetTaskKillDone(const int32_t deviceLogicId);
+    HcclResult CcuSetTaskKillDone(const int32_t userDevId);
 
     // 0.5rtt专用接口
     HcclResult ConfirmCntXns(const uint8_t dieId, const std::string &resGroupTag, const ResInfo &cntXnInfos);
@@ -127,10 +127,10 @@ private:
     std::mutex taskKillMutex_;
     static constexpr uint32_t INVALID_DEV_ID = 0xFFFFFFFF;
     bool initFlag_{false};
-    int32_t devLogicId_{static_cast<int32_t>(INVALID_DEV_ID)};
+    int32_t devicePhyId_{static_cast<int32_t>(INVALID_DEV_ID)};
     uint32_t devPhyId_{INVALID_DEV_ID};
     CcuVersion ccuVersion_{CcuVersion::CCU_INVALID};
-    
+
     // 根据资源规格的记录可用的die，要求drv可用，且环回eid存在
     std::array<bool, CCU_MAX_IODIE_NUM> dieEnableFlags_{};
 

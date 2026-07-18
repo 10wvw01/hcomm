@@ -37,7 +37,7 @@ CtxMgrImp::CtxMgrImp()
 CtxMgrImp::~CtxMgrImp()
 {
     if (initializedFlag_) {
-        HCCL_INFO("[CtxMgrImp]~CtxMgrImp: deviceLogicId[%d], free addr[%p]", deviceLogicId_, instructionLoadDevMem_);
+        HCCL_INFO("[CtxMgrImp]~CtxMgrImp: devicePhyId[%d], free addr[%p]", devicePhyId_, instructionLoadDevMem_);
         if (instructionLoadDevMem_ != nullptr) {
             DECTOR_TRY_CATCH("CtxMgrImp", HrtFree(instructionLoadDevMem_));
             instructionLoadDevMem_ = nullptr;
@@ -131,8 +131,8 @@ HcclResult CtxMgrImp::ReleaseRes(CcuCtxGroup &ctxGroup) const
     // 释放资源
     if (resPack->count == 0) {
         for (CcuResHandle resHandle : resPack->handles) {
-            HCCL_INFO("[CtxMgrImp]ReleaseRes: deviceLogicId[%d], resHandle[%p]", deviceLogicId_, resHandle);
-            CHK_RET(CcuDeviceManager::ReleaseResHandle(deviceLogicId_, resHandle));
+            HCCL_INFO("[CtxMgrImp]ReleaseRes: devicePhyId[%d], resHandle[%p]", devicePhyId_, resHandle);
+            CHK_RET(CcuDeviceManager::ReleaseResHandle(devicePhyId_, resHandle));
         }
     }
 
@@ -222,8 +222,8 @@ HcclResult CtxMgrImp::AllocInstrRes(CcuCtxGroup &ctxGroup) const
     for (auto &ctx : ctxGroup.ctxs) {
         ResInfo  insInfo(0, 0);
         uint32_t instrCount = ctx->GetInstrCount() + CcuRepTranslator::GetInstrNum();
-        CHK_RET_UNAVAIL(CcuDeviceManager::AllocIns(deviceLogicId_, ctx->GetDieId(), instrCount, insInfo));
-        HCCL_INFO("[CtxMgrImp]AllocInstrRes: deviceLogicId[%d], dieId[%u], startId[%u], count[%u]", deviceLogicId_,
+        CHK_RET_UNAVAIL(CcuDeviceManager::AllocIns(devicePhyId_, ctx->GetDieId(), instrCount, insInfo));
+        HCCL_INFO("[CtxMgrImp]AllocInstrRes: devicePhyId[%d], dieId[%u], startId[%u], count[%u]", devicePhyId_,
                    ctx->GetDieId(), insInfo.startId, insInfo.num);
         ctx->SetInstrId(insInfo.startId);
     }
@@ -236,9 +236,9 @@ HcclResult CtxMgrImp::ReleaseInstrRes(CcuCtxGroup &ctxGroup) const
 {
     for (auto &ctx : ctxGroup.ctxs) {
         ResInfo insInfo(ctx->GetInstrId(), (ctx->GetInstrCount() + CcuRepTranslator::GetInstrNum()));
-        HCCL_INFO("[CtxMgrImp]ReleaseInstrRes: deviceLogicId[%d], dieId[%u], startId[%u], count[%u]", deviceLogicId_,
+        HCCL_INFO("[CtxMgrImp]ReleaseInstrRes: devicePhyId[%d], dieId[%u], startId[%u], count[%u]", devicePhyId_,
                    ctx->GetDieId(), insInfo.startId, insInfo.num);
-        CHK_RET(CcuDeviceManager::ReleaseIns(deviceLogicId_, ctx->GetDieId(), insInfo));
+        CHK_RET(CcuDeviceManager::ReleaseIns(devicePhyId_, ctx->GetDieId(), insInfo));
     }
 
     return HcclResult::HCCL_SUCCESS;
@@ -250,7 +250,7 @@ HcclResult CtxMgrImp::GetResPackTotalResNum(const CcuResPack &resPack, CcuResReq
 
     // 获取通信域当前所持有的资源
     for (CcuResHandle resHandle : resPack.handles) {
-        CHK_RET(CcuDeviceManager::GetResource(deviceLogicId_, resHandle, tmpResRepository));
+        CHK_RET(CcuDeviceManager::GetResource(devicePhyId_, resHandle, tmpResRepository));
 
         // 合并获取的所持有的资源信息, 按照类型合并资源总和到totalRes的第0个vector中
         for (u32 i = 0; i < MAX_CCU_IODIE_NUM; i++) {
@@ -352,11 +352,11 @@ HcclResult CtxMgrImp::CompareResAndApplyAsNeeded(const CcuResReq &totalRes, cons
         CcuResHandle handle;
         DumpResReqInfo(needResReq);
 
-        CHK_RET_UNAVAIL(CcuDeviceManager::AllocResHandle(deviceLogicId_, needResReq, handle));
+        CHK_RET_UNAVAIL(CcuDeviceManager::AllocResHandle(devicePhyId_, needResReq, handle));
         // 将申请的资源保存到resPack中
         resPack.handles.push_back(handle);
 
-        HCCL_INFO("ApplyAsNeeded:dumpInfos success deviceLogicId[%d] handle[%p].", deviceLogicId_, handle);
+        HCCL_INFO("ApplyAsNeeded:dumpInfos success devicePhyId[%d] handle[%p].", devicePhyId_, handle);
     }
 
     return HcclResult::HCCL_SUCCESS;
@@ -379,40 +379,40 @@ HcclResult CtxMgrImp::InstantiationTranslator(uint16_t dieId)
     std::array<uint16_t, MAX_CCU_IODIE_NUM> tmpChannelId{};
     uint32_t chaneelId = 0;
     // 获取innerDieChannelId
-    auto     ret       = CcuDeviceManager::GetLoopChannelId(deviceLogicId_, dieId, dieId, chaneelId);
+    auto     ret       = CcuDeviceManager::GetLoopChannelId(devicePhyId_, dieId, dieId, chaneelId);
     if (ret != HcclResult::HCCL_SUCCESS) {
         THROW<CcuApiException>("Failed to get inner die channel id. deviceLogicId = %d, dieId = %u, ret = %d",
-                               deviceLogicId_, dieId, ret);
+                               devicePhyId_, dieId, ret);
     }
     tmpChannelId[0] = chaneelId;
     // 获取interDieChannelId
     uint8_t dstDieId = ((dieId == 0) ? 1 : 0);
-    ret              = CcuDeviceManager::GetLoopChannelId(deviceLogicId_, dieId, dstDieId, chaneelId);
+    ret              = CcuDeviceManager::GetLoopChannelId(devicePhyId_, dieId, dstDieId, chaneelId);
     if (ret != HcclResult::HCCL_SUCCESS) {
         // 当前验证环境为单die环境，获取die间ChannelId会失败，打印WARNING日志。
         HCCL_WARNING("Failed to get inter die channel id. deviceLogicId = %d, srcDieId = %u, dstDieId = %u, ret = %d",
-                     deviceLogicId_, dieId, dstDieId, ret);
+                     devicePhyId_, dieId, dstDieId, ret);
     }
     tmpChannelId[1] = chaneelId;
     // 获取ccu token信息
     uint64_t tokenId = 0;
     uint64_t tokenValue = 0;
-    ret = CcuDeviceManager::GetCcuResourceSpaceTokenInfoForLocal(deviceLogicId_, dieId, tokenId, tokenValue);
+    ret = CcuDeviceManager::GetCcuResourceSpaceTokenInfoForLocal(devicePhyId_, dieId, tokenId, tokenValue);
     if (ret != HcclResult::HCCL_SUCCESS) {
         THROW<CcuApiException>("Failed to get ccu resource space token info. deviceLogicId = %d, dieId = %u, ret = %d",
-                               deviceLogicId_, dieId, ret);
+                               devicePhyId_, dieId, ret);
     }
     std::pair<uint64_t, uint64_t> ccuTokenInfo(tokenId, tokenValue);
     CcuResReq totalResReq;
 
     // 先获取hbm token，避免创建mission时循环获取
-    DevBuffer tmpDevMem{1}; 
+    DevBuffer tmpDevMem{1};
     auto hbmTokenInfo = GetTokenInfo(tmpDevMem.GetAddr(), 1);
 
     // 实例化CcuRepReferenceManager和CcuRepTranslator，并为CcuRepReferenceManager绑定物理资源
     for (uint32_t i = 0; i < 16; i++) {  // mgr有16个
         referenceMgrs[dieId][i] = std::make_shared<CcuRepReferenceManager>(dieId);
-        translators[dieId][i]   = std::make_shared<CcuRepTranslator>(deviceLogicId_, dieId, referenceMgrs[dieId][i],
+        translators[dieId][i]   = std::make_shared<CcuRepTranslator>(devicePhyId_, dieId, referenceMgrs[dieId][i],
                                                                    tmpChannelId, ccuTokenInfo, hbmTokenInfo);
 
         // 统计&合并refManager和translaotr所有资源REQ
@@ -426,7 +426,7 @@ HcclResult CtxMgrImp::InstantiationTranslator(uint16_t dieId)
 
     // 为refManager和translaotr申请物理资源
     CcuResHandle handle;
-    CHK_RET_UNAVAIL(CcuDeviceManager::AllocResHandle(deviceLogicId_, totalResReq, handle));
+    CHK_RET_UNAVAIL(CcuDeviceManager::AllocResHandle(devicePhyId_, totalResReq, handle));
     translatorResPack.handles.push_back(handle);
 
     CcuRepResource translatorRepRes;
@@ -472,7 +472,7 @@ HcclResult CtxMgrImp::GetResPackTotalResRepository(const CcuResPack &resPack, Cc
 
     // 获取通信域当前所持有的资源
     for (CcuResHandle resHandle : resPack.handles) {
-        CHK_RET(CcuDeviceManager::GetResource(deviceLogicId_, resHandle, tmpResRepository));
+        CHK_RET(CcuDeviceManager::GetResource(devicePhyId_, resHandle, tmpResRepository));
 
         // 合并获取的所持有的资源信息, 按照类型合并资源总和到totalRes中
         for (u32 i = 0; i < MAX_CCU_IODIE_NUM; i++) {
@@ -488,7 +488,7 @@ HcclResult CtxMgrImp::GetResPackTotalResRepository(const CcuResPack &resPack, Cc
             ExpandResInfo(totalRes.mission.mission[i], tmpResRepository.mission.mission[i]);
         }
         DumpResRepositoryInfo(totalRes);
-        HCCL_INFO("GetResPackTotalResRepository:dumpInfos success deviceLogicId[%d] resHandle[%p].", deviceLogicId_,
+        HCCL_INFO("GetResPackTotalResRepository:dumpInfos success devicePhyId[%d] resHandle[%p].", devicePhyId_,
                    resHandle);
     }
     return HcclResult::HCCL_SUCCESS;
@@ -627,9 +627,9 @@ HcclResult CtxMgrImp::SaveCtxMissionInfo(CcuCtxGroup &ctxGroup, array<vector<Res
     for (auto &ctx : ctxGroup.ctxs) {
         auto     dieId = ctx->GetDieId();
         uint32_t missionKey;
-        CHK_RET(CcuDeviceManager::GetMissionKey(deviceLogicId_, dieId, missionKey));
+        CHK_RET(CcuDeviceManager::GetMissionKey(devicePhyId_, dieId, missionKey));
 
-        HCCL_INFO("[SaveCtxMissionInfo]GetMissionKey:deviceLogicId[%d] dieId[%u]", deviceLogicId_, dieId);
+        HCCL_INFO("[SaveCtxMissionInfo]GetMissionKey:devicePhyId[%d] dieId[%u]", devicePhyId_, dieId);
 
         ctx->SetMissionKey(missionKey);
         // 从missionId中获取一个元素并从missionId中删除
@@ -670,10 +670,10 @@ void CtxMgrImp::LoadInstruction(CcuRep::CcuInstrInfo &instrInfo, uint32_t dieId)
 
     if (!instructionLoadDevMem_) {
         uint32_t instrNum = 0;
-        if (CcuDeviceManager::GetInstructionNum(deviceLogicId_, 0, instrNum) != HcclResult::HCCL_SUCCESS) {
+        if (CcuDeviceManager::GetInstructionNum(devicePhyId_, 0, instrNum) != HcclResult::HCCL_SUCCESS) {
             THROW<CcuApiException>("CtxMgrImp::Init failed");
         }
-        HCCL_INFO("[CtxMgrImp]LoadInstruction: deviceLogicId[%d], instrNum[%u]", deviceLogicId_, instrNum);
+        HCCL_INFO("[CtxMgrImp]LoadInstruction: devicePhyId[%d], instrNum[%u]", devicePhyId_, instrNum);
         // rt接口申请device内存
         instructionLoadDevMem_ = HrtMalloc(instrNum * sizeof(CcuInstr),
 										   static_cast<int>(ACL_MEM_TYPE_HIGH_BAND_WIDTH));
@@ -683,8 +683,8 @@ void CtxMgrImp::LoadInstruction(CcuRep::CcuInstrInfo &instrInfo, uint32_t dieId)
     HrtMemcpy(instructionLoadDevMem_, instrInfoSize, instrInfo.instrVec.data(), instrInfoSize,
               RT_MEMCPY_HOST_TO_DEVICE);
 
-    auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(deviceLogicId_);
-    CHECK_NULLPTR(tlvHandle, StringFormat("[CtxMgrImp][%s] tlvHandle is nullptr, deviceLogicId[%d]", __func__, deviceLogicId_));
+    auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(devicePhyId_);
+    CHECK_NULLPTR(tlvHandle, StringFormat("[CtxMgrImp][%s] tlvHandle is nullptr, devicePhyId[%d]", __func__, devicePhyId_));
 
     struct CustomChannelInfoIn  inBuff;
     struct CustomChannelInfoOut outBuff;

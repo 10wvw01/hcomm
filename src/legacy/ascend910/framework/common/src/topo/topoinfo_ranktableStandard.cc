@@ -55,7 +55,7 @@ HcclResult TopoinfoRanktableStandard::GetSelfClusterInfo(HcclCommParams &params)
     CHK_RET(hrtGetDeviceType(params.deviceType));
     params.rank = params_.rank;
     params.userRank = params_.rank;
-    params.logicDevId = params_.logicDevId;
+    params.userDevId = params_.userDevId;
     params.totalRanks = params_.totalRanks;
     params.serverId = params_.serverId;
     return HCCL_SUCCESS;
@@ -126,10 +126,10 @@ HcclResult TopoinfoRanktableStandard::ParserClusterInfo(hccl::HcclCommParams &pa
             HCCL_ERROR("[Parse][ClusterInfo]check rankList[%u] rankId[%u] failed",
                 rankId, rankTable.rankList[rankId].rankId), HCCL_E_UNAVAIL);
         u32 devId = rankTable.rankList[rankId].deviceInfo.devicePhyId;
-        CHK_RET(hrtGetDevice(&params.logicDevId));
+        CHK_RET(hrtGetDevice(&params.userDevId));
 
         u32 devicePhyId = 0;
-        CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(params.logicDevId), devicePhyId));
+        CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(params.userDevId), devicePhyId));
 
         CHK_PRT_RET(devicePhyId != static_cast<u32>(devId),
             HCCL_ERROR("[Parse][ClusterInfo]ranktable config devId[%d],but local devId[%u]", devId,
@@ -218,7 +218,7 @@ HcclResult TopoinfoRanktableStandard::GetSingleServer(const nlohmann::json &serv
     ServerInfo_t serverInfo;
     std::string serverId;
     CHK_RET(GetJsonArrayMemberProperty(serverListObj, objIndex, "server_id", serverId, false));
-    
+
     CHK_RET(CheckUniqueAndInsertPool(JsonUniqueInfoType::UNIQUE_INFO_TYPE_SERVER_ID, serverId,
         JsonCheckOpType::CHECK_OP_TYPE_INSERT));
     HCCL_DEBUG("server id[%u]:[%s]", objIndex, serverId.c_str());
@@ -285,11 +285,11 @@ HcclResult TopoinfoRanktableStandard::GetCloudHcomInfo(hccl::HcclCommParams &par
 
     if (!IsTaskNumCalMode()) {
         // 获取当前操作的逻辑ID并转换为物理ID
-        s32 deviceLogicId = -1; // device logic id 的无效值
-        CHK_RET(hrtGetDevice(&deviceLogicId));
+        s32 userDevId = -1; // device logic id 的无效值
+        CHK_RET(hrtGetDevice(&userDevId));
 
         u32 devicePhyId = INVALID_UINT; // device phy id 的无效值
-        CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(deviceLogicId), devicePhyId));
+        CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(userDevId), devicePhyId));
 
         for (u32 index = 0; index < rankTable.rankList.size(); index++) {
             HCCL_INFO(" rank: %u  phyId:%u identify:%s podName:%s", rank, devicePhyId, identify.c_str(),
@@ -503,7 +503,7 @@ HcclResult TopoinfoRanktableStandard::GetInstanceList(nlohmann::json &instanceLi
         HCCL_ERROR("[Get][InstanceList]errNo[0x%016llx] check instanceNum[%u] or devNum[%u] error, checkInstance[%u], "\
             "checkDev[%u]", HCOM_ERROR_CODE(HCCL_E_PARA), instanceNum, deviceNum, checkCount,
             checkDevCount), HCCL_E_PARA);
-    
+
     return HCCL_SUCCESS;
 }
 
@@ -513,7 +513,7 @@ HcclResult TopoinfoRanktableStandard::GetCloudDevList(nlohmann::json &instanceLi
     std::string podName;
     CHK_RET(GetJsonArrayMemberProperty(instanceList, podIndex, "pod_name", podName, false));
     HCCL_DEBUG("%s.json -> pod_name: %s", fileName_.c_str(), podName.c_str());
-    
+
     CHK_RET(CheckUniqueAndInsertPool(JsonUniqueInfoType::UNIQUE_INFO_TYPE_POD_NAME, podName,
         JsonCheckOpType::CHECK_OP_TYPE_INSERT));
     for (u32 deviceIndex = 0; deviceIndex < deviceList.size(); deviceIndex++) {

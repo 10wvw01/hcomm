@@ -101,7 +101,7 @@ public:
 
 private:
     bool initFlag{false};
-    uint32_t devLogicId{0};
+    uint32_t userDevId{0};
     uint32_t devPhyId{0};
 
     struct TpInfoCtx {
@@ -217,7 +217,7 @@ private:
 };
 
 /// UbConnection 释放 TpInfo：Release 键须与 GetTpInfo 时的业务 QoS 一致
-void ReleaseUbConnectionTp(int32_t devLogicId, const IpAddress &locAddr, const IpAddress &rmtAddr,
+void ReleaseUbConnectionTp(int32_t userDevId, const IpAddress &locAddr, const IpAddress &rmtAddr,
     TpProtocol tpProtocol, TpInfo &tpInfo, uint32_t requestQos);
 
 } // namespace Hccl

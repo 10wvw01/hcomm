@@ -144,7 +144,7 @@ protected:
     HcclResult SetOpExecCmd(std::shared_ptr<HDCommunicate> hdcPtr, KfcCommand opCmd);
     HcclResult ClearStream(std::shared_ptr<HcclOpStreamRes> opStreamPtr_, HcclRtStreamClearStep clearStep);
     HcclResult SetOpExecCmdWithOpId(std::shared_ptr<HDCommunicate> hdcPtr, KfcCommand opCmd, HcclOpIdentifier &opId);
-    HcclResult ClearStreamWithOpId(std::shared_ptr<HcclOpStreamRes> opStreamPtr_, HcclRtStreamClearStep clearStep, 
+    HcclResult ClearStreamWithOpId(std::shared_ptr<HcclOpStreamRes> opStreamPtr_, HcclRtStreamClearStep clearStep,
         HcclOpIdentifier &opId, HcclOpIdentifier &curOpId);
     HcclResult ResetNotify(RetryContext* retryCtx);
     HcclResult SetTransportStatusForStop(RetryContext* retryCtx);
@@ -187,7 +187,7 @@ public:
         isRootRetryCtx_ = false;
 
         rankId_ = param.agentInfo.userRank;
-        deviceLogicId_ = param.agentInfo.deviceLogicId;
+        userDevId_ = param.agentInfo.userDevId;
         netDevCtx_ = param.agentInfo.netDevCtx;
         backUpNetDevCtx_ = param.agentInfo.backUpNetDevCtx;
         std::string dfxInfo = "deviceIP:" + std::string(param.agentInfo.deviceIP.GetReadableIP()) +
@@ -209,7 +209,7 @@ public:
             serverSockets_.insert(std::make_pair(it->first, std::move(tempAgentInfo)));
         }
         rankId_ = agentInfo.userRank;
-        deviceLogicId_ = agentInfo.deviceLogicId;
+        userDevId_ = agentInfo.userDevId;
         std::string dfxInfo = "deviceIP:" + std::string(agentInfo.deviceIP.GetReadableIP()) +
             ",hostIP:" + std::string(agentInfo.hostIP.GetReadableIP());
         EXCEPTION_THROW_IF_COND_ERR(memcpy_s(localRetryInfo_.dfxIpInfo, sizeof(localRetryInfo_.dfxIpInfo),
@@ -285,7 +285,7 @@ public:
     }
 
     std::string group_ = "";
-    s32 deviceLogicId_ = INVALID_INT;
+    s32 userDevId_ = INVALID_INT;
     u32 rankId_ = INVALID_UINT;
     bool haveCommEnableBackupLink_ = false;
 
@@ -312,7 +312,7 @@ public:
     HcclOpIdentifier RemainRecvOpId_;
     ActiveSwitchInfo switchInfo_;
     bool isAgentStateWaitResume_ = false;
-    
+
     bool isRecivedCmdToRunning = false;
     bool isRecivedCmdToCheckLink = false;
     // server状态机储存信息

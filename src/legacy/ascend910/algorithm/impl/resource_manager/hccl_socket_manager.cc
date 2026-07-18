@@ -15,8 +15,8 @@
 #include "hccl_socket_manager.h"
 
 namespace hccl {
-HcclSocketManager::HcclSocketManager(NICDeployment nicDeployment, s32 deviceLogicId, u32 devicePhyId, u32 userRank)
-    : nicDeployment_(nicDeployment), deviceLogicId_(deviceLogicId), devicePhyId_(devicePhyId), userRank_(userRank),
+HcclSocketManager::HcclSocketManager(NICDeployment nicDeployment, s32 userDevId, u32 devicePhyId, u32 userRank)
+    : nicDeployment_(nicDeployment), userDevId_(userDevId), devicePhyId_(devicePhyId), userRank_(userRank),
       wlistInfosMap_(), commSocketsMap_()
 {
 }
@@ -403,7 +403,7 @@ HcclResult HcclSocketManager::CreateSockets(const std::string &commTag,
         if (ret != HCCL_SUCCESS) {
             HCCL_ERROR("[Create][Sockets]Wait links establish completed failed, local role is client. ret[%d]", ret);
             TlsStatus tlsStatus = TlsStatus::UNKNOWN;
-            CHK_PRT_CONT(HcclNetDevGetTlsStatus(netDevCtx, &tlsStatus), 
+            CHK_PRT_CONT(HcclNetDevGetTlsStatus(netDevCtx, &tlsStatus),
                 HCCL_WARNING("[HcclNetDevGetTlsStatus] Can not get TlsStatus"));
             PrintErrorConnection(HcclSocketRole::SOCKET_ROLE_CLIENT, clientSocketsMap, clientDstRankToUserRank, tlsStatus);
             return ret;
@@ -414,7 +414,7 @@ HcclResult HcclSocketManager::CreateSockets(const std::string &commTag,
         if (ret != HCCL_SUCCESS) {
             HCCL_ERROR("[Create][Sockets]Wait links establish completed failed, local role is server. ret[%d]", ret);
             TlsStatus tlsStatus = TlsStatus::UNKNOWN;
-            CHK_PRT_CONT(HcclNetDevGetTlsStatus(netDevCtx, &tlsStatus), 
+            CHK_PRT_CONT(HcclNetDevGetTlsStatus(netDevCtx, &tlsStatus),
                 HCCL_WARNING("[HcclNetDevGetTlsStatus] Can not get TlsStatus"));
             PrintErrorConnection(HcclSocketRole::SOCKET_ROLE_SERVER, serverSocketsMap, serverDstRankToUserRank, tlsStatus);
             return ret;
@@ -432,19 +432,19 @@ HcclResult HcclSocketManager::AddWhiteList(const std::string &commTag,
     CHK_RET(HcclNetDevGetNicType(netDevCtx, &socketType));
     HcclIpAddress localIp{0};
     CHK_RET(HcclNetDevGetLocalIp(netDevCtx, localIp));
- 
+
     bool isInterLink{true};
     if (socketType == NicType::VNIC_TYPE) {
         isInterLink = false;
     }
- 
+
     HcclResult ret;
     HcclSocketRole role =
         userRank_ < remoteRankInfo.userRank ? HcclSocketRole::SOCKET_ROLE_SERVER : HcclSocketRole::SOCKET_ROLE_CLIENT;
- 
+
     std::map<u32, HcclRankLinkInfo> remoteMap;
     remoteMap.insert(std::make_pair(remoteRankInfo.userRank, remoteRankInfo));
- 
+
     // 作为服务端时，先填加白名单
     if (role == HcclSocketRole::SOCKET_ROLE_SERVER) {
         ret = AddWhiteList(commTag, isInterLink, socketType, localIp, remoteMap);
@@ -598,8 +598,8 @@ void HcclSocketManager::PrintErrorConnectionInfo(HcclSocketRole localRole,
             break;
     }
     const std::map<TlsStatus, std::string> tlsStatusMap = {
-        {TlsStatus::ENABLE, "ENABLE"}, 
-        {TlsStatus::DISABLE, "DISABLE"}, 
+        {TlsStatus::ENABLE, "ENABLE"},
+        {TlsStatus::DISABLE, "DISABLE"},
         {TlsStatus::UNKNOWN, "UNKNOWN"}
     };
     std::string sTlsStatus = tlsStatusMap.at(tlsStatus);
@@ -616,7 +616,7 @@ void HcclSocketManager::PrintErrorConnection(HcclSocketRole localRole,
 {
     // 原实现中，打印输出了一个num，而实际调用中，这个num都是1，所以当前删除了
     HCCL_ERROR("   _________________________LINK_ERROR_INFO___________________________");
-    HCCL_ERROR("   |  comm error, device[%d] ", deviceLogicId_);
+    HCCL_ERROR("   |  comm error, device[%d] ", userDevId_);
     HCCL_ERROR("   |  dest_ip(user_rank)  |   dest_port   |  src_ip(user_rank)   |   src_port   |   MyRole   "
         "|   Status   |    TlsStatus   |");
     HCCL_ERROR("   |----------------------|---------------|----------------------|--------------|------------"
@@ -718,7 +718,7 @@ void HcclSocketManager::SaveSockets(const std::string &commTag, u32 remoteRank, 
     // 将 ipSockets 累加到 commSocketsMap_ 中
     HCCL_DEBUG("[Save][Sockets]commTag[%s], remoteRank[%u], remoteIp[%s], localRank[%u], save socket size[%u].",
         commTag.c_str(), remoteRank, remoteIp.GetReadableIP(), userRank_, ipSockets.size());
-    
+
     std::unique_lock<std::mutex> lock(socketsMapMutex_);
     auto it = commSocketsMap_.find(commTag);
     if (it == commSocketsMap_.end()) {
@@ -810,7 +810,7 @@ HcclResult HcclSocketManager::WaitLinkEstablish(std::shared_ptr<HcclSocket> sock
                 HCCL_DEBUG("[Wait][LinkEstablish]socket is connecting ");
             }
             count++;
-            
+
             continue;
         } else if (status == HcclSocketStatus::SOCKET_TIMEOUT) {
             return HCCL_E_TIMEOUT;
@@ -839,10 +839,10 @@ HcclResult HcclSocketManager::WaitLinksEstablishCompleted(HcclSocketRole localRo
     return HCCL_SUCCESS;
 }
 
-void HcclSocketManager::AddIpQueue(RankInfo &localRankInfo, RankInfo &remoteRankInfo, NicType nicType, s32 deviceLogicId)
+void HcclSocketManager::AddIpQueue(RankInfo &localRankInfo, RankInfo &remoteRankInfo, NicType nicType, s32 userDevId)
 {
     if (g_RegisterDetectCallBack != nullptr) {
-        g_RegisterDetectCallBack(localRankInfo, remoteRankInfo, nicType, deviceLogicId);
+        g_RegisterDetectCallBack(localRankInfo, remoteRankInfo, nicType, userDevId);
     } else {
         HCCL_RUN_WARNING("[AddIpQueue] g_RegisterDetectCallBack is nullptr");
     }

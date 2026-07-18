@@ -122,7 +122,7 @@ using GetTpAttrParam = struct GetTpAttrParamDef {
 
 class TpMgr {
 public:
-    static TpMgr &GetInstance(const uint32_t devicePhyId);
+    static TpMgr &GetInstance(const uint32_t deviceLogicId);
     HcclResult GetTpInfo(const GetTpInfoParam &param, TpInfo &tpInfo);
     HcclResult GetTpAttr(const GetTpAttrParam &param, TpAttrInfo &tpAttrInfo, CtxHandle ctxHandle);
     // unimport jetty 会 URMA 销毁 tp 资源，hccl 配套删除记录

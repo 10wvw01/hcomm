@@ -23,7 +23,7 @@
 
 #include "hccl/hccl_types.h"
 #include "hccl/base.h"
-#include "hccl_socket_manager.h" 
+#include "hccl_socket_manager.h"
 #include "adapter_hccp_common.h"
 
 namespace hccl {
@@ -47,7 +47,7 @@ struct Packet {
 class SymmetricMemoryAgent {
 public:
     SymmetricMemoryAgent(const std::unique_ptr<HcclSocketManager> &socketManager, u32 devicePhyId,
-        s32 deviceLogicId, const HcclIpAddress &localVnicIp, const std::vector<RankInfo> &rankInfoList, u32 userRank,
+        s32 userDevId, const HcclIpAddress &localVnicIp, const std::vector<RankInfo> &rankInfoList, u32 userRank,
         bool useSuperPodMode, const std::string &identifier);
     virtual ~SymmetricMemoryAgent();
 
@@ -66,7 +66,7 @@ private:
     HcclNetDevCtx vnicPortCtx_{nullptr};
     const std::unique_ptr<HcclSocketManager> &socketManager_;
     u32 devicePhyId_;
-    s32 deviceLogicId_;
+    s32 userDevId_;
     HcclIpAddress localVnicIp_;
     const std::vector<RankInfo> &rankInfoList_;
     u32 userRank_;
@@ -78,14 +78,14 @@ private:
 
     std::unique_ptr<std::thread> recvThread_;
     std::atomic<bool> threadRun_{false};
-    
+
     std::mutex socketMutex_;
     std::unordered_map<u32, std::shared_ptr<HcclSocket>> mapRankIdconnectedSockets_;
     std::unordered_map<u32, u32> mapRankId2DevPhyId_;
 
-    u8* outputDataPtr_{nullptr}; 
+    u8* outputDataPtr_{nullptr};
     u64 currentInputSize_{0};      // 记录当前交换数据的实际有效长度
-    std::atomic<u32> collectedCount_{0}; 
+    std::atomic<u32> collectedCount_{0};
 
     std::queue<Packet> requestQueue_;
     std::mutex queueMutex_;

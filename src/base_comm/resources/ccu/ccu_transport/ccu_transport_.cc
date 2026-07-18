@@ -21,7 +21,7 @@ namespace hcomm {
 constexpr uint32_t FINISH_MSG_SIZE = 128;
 constexpr char FINISH_MSG[FINISH_MSG_SIZE] = "Transport exchange data ready!";
 
-HcclResult BuildCcuConnection(const CcuTransport::CcuConnectionInfo &ccuConnectionInfo, 
+HcclResult BuildCcuConnection(const CcuTransport::CcuConnectionInfo &ccuConnectionInfo,
     std::unique_ptr<CcuConnection> &ccuConnection)
 {
     if (ccuConnectionInfo.type == CcuTransport::CcuConnectionType::UBC_CTP) {
@@ -93,7 +93,7 @@ CcuTransport::CcuTransport(Hccl::Socket *socket, std::unique_ptr<CcuConnection> 
 HcclResult CcuTransport::Init()
 {
     dieId_      = ccuConnection_->GetDieId();
-    devLogicId_ = ccuConnection_->GetDevLogicId();
+    userDevId_ = ccuConnection_->GetDevLogicId();
     auto ret = AppendCkes(INIT_CKE_NUM);
     if (ret == HcclResult::HCCL_E_UNAVAIL) {
         return ret;
@@ -130,7 +130,7 @@ CcuTransport::TransStatus CcuTransport::GetStatus()
 HcclResult CcuTransport::AppendCkes(uint32_t ckesNum)
 {
     std::vector<ResInfo> resInfo;
-    auto ret = CcuDevMgrImp::AllocCke(devLogicId_, dieId_, ckesNum, resInfo);
+    auto ret = CcuDevMgrImp::AllocCke(userDevId_, dieId_, ckesNum, resInfo);
     CHK_PRT_RET(ret == HcclResult::HCCL_E_UNAVAIL,
         HCCL_WARNING("[CcuTransport][%s] failed, the resource is not enough.",
             __func__),
@@ -152,7 +152,7 @@ HcclResult CcuTransport::AppendCkes(uint32_t ckesNum)
 HcclResult CcuTransport::AppendXns(uint32_t xnsNum)
 {
     std::vector<ResInfo> resInfo;
-    auto ret = CcuDevMgrImp::AllocXn(devLogicId_, dieId_, xnsNum, resInfo);
+    auto ret = CcuDevMgrImp::AllocXn(userDevId_, dieId_, xnsNum, resInfo);
     CHK_PRT_RET(ret == HcclResult::HCCL_E_UNAVAIL,
         HCCL_WARNING("[CcuTransport][%s] failed, the resource is not enough.",
             __func__),
@@ -176,7 +176,7 @@ HcclResult CcuTransport::AppendCntXns()
     for (auto& cntXns : locRes_.cntXns) {
         if (cntXns.second == INVALID_UINT) {
             uint32_t wishCntXnId = 0;
-            auto ret = CcuDevMgrImp::AllocWishCntXn(devLogicId_, dieId_, cntXns.first, wishCntXnId);
+            auto ret = CcuDevMgrImp::AllocWishCntXn(userDevId_, dieId_, cntXns.first, wishCntXnId);
             CHK_PRT_RET(ret == HcclResult::HCCL_E_UNAVAIL,
                 HCCL_ERROR("[CcuTransport][%s] failed, the resource is not enough.",
                     __func__),
@@ -196,7 +196,7 @@ HcclResult CcuTransport::StatusMachine()
         HCCL_ERROR("[CcuTransport][GetStatus]socket timeout or no link, please check");
         return HcclResult::HCCL_E_INTERNAL;
     }
-    
+
     if (socketStatus != Hccl::SocketStatus::OK) {
         return HcclResult::HCCL_SUCCESS; // 操作成功，保持当前状态
     }
@@ -561,10 +561,10 @@ HcclResult CcuTransport::ReleaseTransRes()
         if (ckesRes_[i].empty()) {
             continue;
         }
-        auto ret = CcuDevMgrImp::ReleaseCke(devLogicId_, dieId_, ckesRes_[i]);
+        auto ret = CcuDevMgrImp::ReleaseCke(userDevId_, dieId_, ckesRes_[i]);
         if (ret != HcclResult::HCCL_SUCCESS) {
             HCCL_ERROR("[CcuTransport][%s] release ckes failed but passed, "
-                "devLogicId[%d] dieId[%u].", __func__, devLogicId_, dieId_);
+                "userDevId[%d] dieId[%u].", __func__, userDevId_, dieId_);
         }
     }
     ckesRes_.clear();
@@ -573,10 +573,10 @@ HcclResult CcuTransport::ReleaseTransRes()
         if (xnsRes_[i].empty()) {
             continue;
         }
-        auto ret = CcuDevMgrImp::ReleaseXn(devLogicId_, dieId_, xnsRes_[i]);
+        auto ret = CcuDevMgrImp::ReleaseXn(userDevId_, dieId_, xnsRes_[i]);
         if (ret != HcclResult::HCCL_SUCCESS) {
             HCCL_ERROR("[CcuTransport][%s] release xns failed but passed, "
-                "devLogicId[%d] dieId[%u].", __func__, devLogicId_, dieId_);
+                "userDevId[%d] dieId[%u].", __func__, userDevId_, dieId_);
         }
     }
     xnsRes_.clear();
@@ -648,7 +648,7 @@ HcclResult CcuTransport::GetRmtXnByIndex(const uint32_t index, uint32_t &rmtXnId
         HCCL_ERROR("[CcuTransport][%s] failed, local resources is empty.",
             __func__),
         HcclResult::HCCL_E_PARA);
-    
+
     CHK_PRT_RET(index >= rmtRes_.xns.size(),
         HCCL_ERROR("[CcuTransport][%s] failed, index[%u] is larger than size[%u].",
             __func__, index, rmtRes_.xns.size()),
@@ -697,9 +697,9 @@ HcclResult CcuTransport::GetRmtSignalAddrByIndex(uint32_t index, uint64_t &rmtCk
     uint32_t rmtCkeId{0};
     uint64_t ckeOffsetCcumAddr{0};
     CHK_RET(GetRmtCkeByIndex(index, rmtCkeId));
-    CHK_PRT_RET(CcuDevMgrImp::GetCkeOffsetCcumAddrById(devLogicId_, dieId_, rmtCkeId, ckeOffsetCcumAddr),
-        HCCL_ERROR("[CcuTransport][%s]Failed to get cke offset address. devLogicId = %d, dieId = %u.",
-            __func__, devLogicId_, dieId_), HCCL_E_INTERNAL);
+    CHK_PRT_RET(CcuDevMgrImp::GetCkeOffsetCcumAddrById(userDevId_, dieId_, rmtCkeId, ckeOffsetCcumAddr),
+        HCCL_ERROR("[CcuTransport][%s]Failed to get cke offset address. userDevId = %d, dieId = %u.",
+            __func__, userDevId_, dieId_), HCCL_E_INTERNAL);
     uint64_t rmtResourceAddr = ccuConnection_->GetRmtCcuBufAddr();
     HCCL_DEBUG("[CcuTransport][%s] index[%u] rmtCcuBufAddr[0x%llx], ckeAddr[%u][0x%llx]",
         __func__, index, rmtResourceAddr, rmtCkeId, ckeOffsetCcumAddr);
@@ -724,9 +724,9 @@ HcclResult CcuTransport::GetRmtVarAddrByIndex(uint32_t index, uint64_t &rmtXnAdd
 HcclResult CcuTransport::GetRmtVarAddrByXnId(const uint32_t rmtXnId, uint64_t &rmtXnAddr) const
 {
     uint64_t xnOffsetCcumAddr = 0;
-    CHK_PRT_RET(CcuDevMgrImp::GetXnOffsetCcumAddrById(devLogicId_, dieId_, rmtXnId, xnOffsetCcumAddr),
-        HCCL_ERROR("[CcuTransport][%s]Failed to get xn offset address. devLogicId = %d, dieId = %u.",
-            __func__, devLogicId_, dieId_), HCCL_E_INTERNAL);
+    CHK_PRT_RET(CcuDevMgrImp::GetXnOffsetCcumAddrById(userDevId_, dieId_, rmtXnId, xnOffsetCcumAddr),
+        HCCL_ERROR("[CcuTransport][%s]Failed to get xn offset address. userDevId = %d, dieId = %u.",
+            __func__, userDevId_, dieId_), HCCL_E_INTERNAL);
     const uint64_t  rmtResourceAddr = ccuConnection_->GetRmtCcuBufAddr();
     HCCL_DEBUG("[CcuTransport][%s]rmtCcuBufAddr[0x%llx], xnAddr[%u][0x%llx]",
         __func__, rmtResourceAddr, rmtXnId, xnOffsetCcumAddr);

@@ -20,7 +20,7 @@
 namespace hccl {
 class ParallelTaskLoader {
 public:
-    explicit ParallelTaskLoader(const s32 deviceLogicId, const HcclDispatcher dispatcher);
+    explicit ParallelTaskLoader(const s32 userDevId, const HcclDispatcher dispatcher);
     ~ParallelTaskLoader();
 
     HcclResult Prepare(std::vector<Stream *> streamsPtr, SubCommInfo level0CommInfo);
@@ -31,7 +31,7 @@ public:
 
 protected:
 private:
-    s32 deviceLogicId_;                        // 当前设备的device id
+    s32 userDevId_;                        // 当前设备的device id
     const HcclDispatcher dispatcher_;  // dispatcher引用
     SubCommInfo commInfo_;
 

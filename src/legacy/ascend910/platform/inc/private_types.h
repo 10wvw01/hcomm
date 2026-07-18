@@ -51,7 +51,7 @@ struct TransportResourceInfo {
     s32 flag;
     u32 lkey;
     s32 qpMode;
-    s32 deviceLogicId;
+    s32 userDevId;
     bool isHdcMode;
     u32 memBlockNum;
     bool remoteIsHdc;
@@ -68,7 +68,7 @@ struct TransportResourceInfo {
         : mrManager(mrManager), pMsgInfosMem(pMsgInfosMem), pReqInfosMem(pReqInfosMem),
         memBlocksManager(memBlocksManager), pRecvWrInfosMem(pRecvWrInfosMem), tagSrqInfo(SrqInfo()),
         dataSrqInfo(SrqInfo()), flag(QP_FLAG_RC), lkey(0), qpMode(NORMAL_QP_MODE),
-        deviceLogicId(DEFAULT_DEVICE_LOGIC_ID), isHdcMode(false), memBlockNum(MEM_BLOCK_NUM),
+        userDevId(DEFAULT_DEVICE_LOGIC_ID), isHdcMode(false), memBlockNum(MEM_BLOCK_NUM),
         remoteIsHdc(false), isESMode(false), isGlobalMrmanagerInit(false), hdcHostWqeBatchNum(DEFAULT_BATCH_NUM)
     {}
     TransportResourceInfo(const struct TransportResourceInfo &that)
@@ -80,7 +80,7 @@ struct TransportResourceInfo {
         flag = (that.flag);
         lkey = (that.lkey);
         qpMode = (that.qpMode);
-        deviceLogicId = (that.deviceLogicId);
+        userDevId = (that.userDevId);
         isHdcMode = (that.isHdcMode);
         memBlockNum = (that.memBlockNum);
         remoteIsHdc = false;

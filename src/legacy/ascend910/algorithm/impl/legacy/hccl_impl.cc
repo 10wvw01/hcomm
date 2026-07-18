@@ -41,18 +41,18 @@ hcclImpl::hcclImpl(const HcclDispatcher dispatcher,
     SetAlgoAttr(algoAttr);
     SetTopoAttr(topoAttr);
 
-    s32 deviceLogicId = 0;
-    if (hrtGetDevice(&deviceLogicId) != HCCL_SUCCESS) {
-        HCCL_INFO("start hccl resources build:no get deviceLogicId[%d]", deviceLogicId);
+    s32 userDevId = 0;
+    if (hrtGetDevice(&userDevId) != HCCL_SUCCESS) {
+        HCCL_INFO("start hccl resources build:no get userDevId[%d]", userDevId);
         return;
     }
-    if ((static_cast<u32>(deviceLogicId) >= MAX_MODULE_DEVICE_NUM) || (deviceLogicId < 0)) {
-        HCCL_WARNING("start hccl resources build:get fail deviceLogicId[%d]", deviceLogicId);
+    if ((static_cast<u32>(userDevId) >= MAX_MODULE_DEVICE_NUM) || (userDevId < 0)) {
+        HCCL_WARNING("start hccl resources build:get fail userDevId[%d]", userDevId);
         return;
     }
 
-    HCCL_INFO("start hccl resources build:get deviceLogicId[%d]", deviceLogicId_);
-    instanceRef_[deviceLogicId].Ref();
+    HCCL_INFO("start hccl resources build:get userDevId[%d]", userDevId_);
+    instanceRef_[userDevId].Ref();
     if (SalGetBareTgid(&pid_) != HCCL_SUCCESS) {
         HCCL_INFO("get pid is unsuccessful");
         return;
@@ -61,7 +61,7 @@ hcclImpl::hcclImpl(const HcclDispatcher dispatcher,
 
 hcclImpl::~hcclImpl()
 {
-    HCCL_INFO("start hccl resources destruction:deviceLogicId[%d]", deviceLogicId_);
+    HCCL_INFO("start hccl resources destruction:userDevId[%d]", userDevId_);
 
     WaitCommThread(commThreadPtrLevel0_);
     WaitCommThread(commThreadPtrLevel1_);
@@ -82,7 +82,7 @@ hcclImpl::~hcclImpl()
         if (ReleaseSignal(level1_stream_info.second) != HCCL_SUCCESS) {
             HCCL_WARNING("tag[%s],signal is not released successfully", level1_stream_info.first.c_str());
         }
-        (void)StreamActiveManager::GetInstance(deviceLogicId_).StreamsUnactive(level1_stream_info.second.ringStreams);
+        (void)StreamActiveManager::GetInstance(userDevId_).StreamsUnactive(level1_stream_info.second.ringStreams);
     }
 
     tagCommInfo_.clear();
@@ -93,14 +93,14 @@ hcclImpl::~hcclImpl()
 
     commFactory_ = nullptr;
 
-    if ((static_cast<u32>(deviceLogicId_) >= MAX_MODULE_DEVICE_NUM) || (deviceLogicId_ < 0)) {
-        HCCL_WARNING("start hccl resources destruction:get fail deviceLogicId[%d]", deviceLogicId_);
+    if ((static_cast<u32>(userDevId_) >= MAX_MODULE_DEVICE_NUM) || (userDevId_ < 0)) {
+        HCCL_WARNING("start hccl resources destruction:get fail userDevId[%d]", userDevId_);
         return;
     }
 
-    if (instanceRef_[deviceLogicId_].Unref() == 0) {
-        std::unique_lock<std::mutex> lock(inOutPutTempMemMutex_[deviceLogicId_]);
-        inOutPutTempMem_[deviceLogicId_].free();
+    if (instanceRef_[userDevId_].Unref() == 0) {
+        std::unique_lock<std::mutex> lock(inOutPutTempMemMutex_[userDevId_]);
+        inOutPutTempMem_[userDevId_].free();
     }
 }
 
@@ -141,7 +141,7 @@ void hcclImpl::SetTopoAttr(HcclTopoAttr &topoAttr)
     rankInfoList_ = topoAttr.rankInfoList;
 
     devicePhyId_ = topoAttr.devicePhyId;
-    deviceLogicId_ = topoAttr.deviceLogicId;
+    userDevId_ = topoAttr.userDevId;
     useSuperPodMode_ = topoAttr.useSuperPodMode;
     deviceType_ = topoAttr.deviceType;
     isStandardCard_ = topoAttr.isStandardCard;
@@ -199,7 +199,7 @@ HcclResult hcclImpl::WaitCommThread(std::unique_ptr<std::thread> &ThreadPtr) con
     // 若线程指针为空，为此线程从未被拉起使能，不返回异常日志
     if (ThreadPtr != nullptr && ThreadPtr->joinable()) {
         ThreadPtr->join(); // 等待线程执行完毕
-        CHK_RET(hrtResetDevice(deviceLogicId_)); // 防止线程里面异常退出，在进程中reset
+        CHK_RET(hrtResetDevice(userDevId_)); // 防止线程里面异常退出，在进程中reset
     }
     return HCCL_SUCCESS;
 }
@@ -273,7 +273,7 @@ HcclResult hcclImpl::InitMultiStreamResource(const std::string &tag, level1Strea
         }
         for (u32 ringIndex = 0; ringIndex < resNum; ringIndex++) {
             if (GetWorkflowMode() == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE) {
-                streamInfo.ringThreadsManage[ringIndex].reset(new (std::nothrow) ThreadManage(deviceLogicId_,
+                streamInfo.ringThreadsManage[ringIndex].reset(new (std::nothrow) ThreadManage(userDevId_,
                                                                                                userRank_, dispatcher_));
                 CHK_SMART_PTR_NULL(streamInfo.ringThreadsManage[ringIndex]);
                 HcclResult ret = streamInfo.ringThreadsManage[ringIndex]->Init();
@@ -579,7 +579,7 @@ HcclResult hcclImpl::CreateCommByAlg(const std::string &tag, const AlgType algTy
             CHK_PRT_RET(!commThreadPtrLevel1_, HCCL_ERROR("[Create][CommByAlg]commTypeInLevel1[%d] threads reset failed.",
                 commInfoLevel1.commType), HCCL_E_INTERNAL);
             commThreadWaitResultLevel1 = WaitCommThread(commThreadPtrLevel1_);
-        }   
+        }
 
         if (isUsedRdma) {
             commInfoLevel1.forceRdma = isUsedRdma;
@@ -627,8 +627,8 @@ HcclResult hcclImpl::CreateCommThread(const ErrContextPub &error_context, const 
     SetThreadName("Hccl_CreateComm");
 
     hrtErrMSetErrorContextPub(error_context);
-    retOut = hrtSetDevice(deviceLogicId_);
-    CHK_PRT_RET(retOut != HCCL_SUCCESS, HCCL_ERROR("[Create][CommThread]set device[%d] failed", deviceLogicId_),
+    retOut = hrtSetDevice(userDevId_);
+    CHK_PRT_RET(retOut != HCCL_SUCCESS, HCCL_ERROR("[Create][CommThread]set device[%d] failed", userDevId_),
         retOut);
     SetWorkflowMode(workflowMode_);
 
@@ -777,7 +777,7 @@ HcclResult hcclImpl::ClearOpResource(const std::string &tag)
     // stream解绑定
     auto iterStream = tagStreamInfo_.find(tag);
     if (iterStream != tagStreamInfo_.end()) {
-        CHK_RET(StreamActiveManager::GetInstance(deviceLogicId_).StreamsUnactive(iterStream->second.ringStreams));
+        CHK_RET(StreamActiveManager::GetInstance(userDevId_).StreamsUnactive(iterStream->second.ringStreams));
     }
     tagStreamInfo_.erase(tag);
     // scratchMemMap_清理

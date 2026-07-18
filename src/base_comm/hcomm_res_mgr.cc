@@ -46,20 +46,20 @@ namespace hcomm {
 static std::mutex g_deviceResetRegMutex;
 static bool g_deviceResetCallbackRegistered = false;
 
-HcommResMgr& HcommResMgr::GetInstance(const uint32_t devicePhyId)
+HcommResMgr& HcommResMgr::GetInstance(const uint32_t deviceLogicId)
 {
     static std::array<bool, MAX_MODULE_DEVICE_NUM + 1> isInitialized{false};
 
-    uint32_t devPhyId = devicePhyId;
-    if (devPhyId >= MAX_MODULE_DEVICE_NUM) {
-        HCCL_WARNING("[HcommResMgr][%s] use the backup device, devPhyId[%u] should be "
-            "less than %u.", __func__, devPhyId, MAX_MODULE_DEVICE_NUM);
-        devPhyId = MAX_MODULE_DEVICE_NUM; // 使用备份设备
+    uint32_t devLogicId = deviceLogicId;
+    if (devLogicId >= MAX_MODULE_DEVICE_NUM) {
+        HCCL_WARNING("[HcommResMgr][%s] use the backup device, devLogicId[%u] should be "
+            "less than %u.", __func__, devLogicId, MAX_MODULE_DEVICE_NUM);
+        devLogicId = MAX_MODULE_DEVICE_NUM; // 使用备份设备
     }
-    if (!isInitialized[devPhyId]) {
+    if (!isInitialized[devLogicId]) {
         // 临时方案：只声明单例对象做生命周期控制，不执行业务动作
         // 未来需要将各种单例转为该数据结构的成员变量
-        // devicePhyId 目前不影响流程，只是触发静态对象声明
+        // deviceLogicId 目前不影响流程，只是触发静态对象声明
         DpuNotifyManager::GetInstance();
         Hccl::HccpHdcManager::GetInstance();
         Hccl::HccpPeerManager::GetInstance();
@@ -68,29 +68,29 @@ HcommResMgr& HcommResMgr::GetInstance(const uint32_t devicePhyId)
         Hccl::InnerNetDevManager::GetInstance();
         Hccl::SocketHandleManager::GetInstance();
         Hccl::HostSocketHandleManager::GetInstance();
-        SocketMgr::GetInstance(devicePhyId);
-        Hccl::TpManager::GetInstance(devicePhyId);
-        EndpointMonitor::GetInstance(devicePhyId);
+        SocketMgr::GetInstance(devLogicId);
+        Hccl::TpManager::GetInstance(devLogicId);
+        EndpointMonitor::GetInstance(devLogicId);
 
-        Hccl::CcuComponent::GetInstance(devicePhyId);
-        Hccl::CcuResBatchAllocator::GetInstance(devicePhyId);
-        Hccl::CtxMgrImp::GetInstance(devicePhyId);
+        Hccl::CcuComponent::GetInstance(devLogicId);
+        Hccl::CcuResBatchAllocator::GetInstance(devLogicId);
+        Hccl::CtxMgrImp::GetInstance(devLogicId);
 
         // 开源开放架构下CCU模式新增类型单例，当前混跑时不使用
-        HccpTlvHdcMgr::GetInstance(devicePhyId);
-        TpMgr::GetInstance(devicePhyId);
-        CcuComponent::GetInstance(devicePhyId);
-        CcuResBatchAllocator::GetInstance(devicePhyId);
-        CcuKernelMgr::GetInstance(devicePhyId);
-        CcuInstanceMgr::GetInstance(devicePhyId);
-        SocketProcess::GetInstance(devicePhyId);
+        HccpTlvHdcMgr::GetInstance(devLogicId);
+        TpMgr::GetInstance(devLogicId);
+        CcuComponent::GetInstance(devLogicId);
+        CcuResBatchAllocator::GetInstance(devLogicId);
+        CcuKernelMgr::GetInstance(devLogicId);
+        CcuInstanceMgr::GetInstance(devLogicId);
+        SocketProcess::GetInstance(devLogicId);
     }
 
     static HcommResMgr hcommResMgrs[MAX_MODULE_DEVICE_NUM + 1];
-    hcommResMgrs[devPhyId].devPhyId_ = devPhyId;
-    isInitialized[devPhyId] = true;
+    hcommResMgrs[devLogicId].devLogicId_ = devLogicId;
+    isInitialized[devLogicId] = true;
 
-    return hcommResMgrs[devPhyId];
+    return hcommResMgrs[devLogicId];
 }
 
 HcommResMgr::HcommResMgr()

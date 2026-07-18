@@ -54,7 +54,7 @@ HcclResult TopoinfoRanktableHeterog::GetSelfClusterInfo(HcclCommParams &params)
     params.rank = params_.rank;
     params.userRank = params_.rank;
     params.totalRanks = params_.totalRanks;
-    params.logicDevId = params_.logicDevId;
+    params.userDevId = params_.userDevId;
     params.serverId = params_.serverId;
     params.deviceType = params_.deviceType;
     return HCCL_SUCCESS;
@@ -151,7 +151,7 @@ HcclResult TopoinfoRanktableHeterog::ParserClusterInfo(hccl::HcclCommParams &par
 
         // params内容填入
         params.rank = rankId;
-        params.logicDevId = rankTable.rankList[rankId].deviceInfo.devicePhyId;
+        params.phyDevId = rankTable.rankList[rankId].deviceInfo.devicePhyId;
         params.serverId = rankTable.rankList[rankId].serverId;
         params.totalRanks = rankTable.rankNum;
         params.deviceType = deviceType_;
@@ -247,7 +247,7 @@ HcclResult TopoinfoRanktableHeterog::CheckHeterogSubVersion(std::string &subVers
     if (subVersion == "1.2") {
         return HCCL_SUCCESS;
     }
- 
+
     HCCL_ERROR("[Get][RanktableInfo]errNo[0x%016llx] subVersion[%s] is not supported, support for 1.2",
         HCOM_ERROR_CODE(HCCL_E_PARA), subVersion.c_str());
     return HCCL_E_PARA;
@@ -338,17 +338,17 @@ HcclResult TopoinfoRanktableHeterog::GetSingleRank91093(const nlohmann::json &ra
     HCCL_INFO("Entry-GetSingleRank91093");
     std::string rankId;
     CHK_RET(GetJsonArrayMemberProperty(ranksObj, objIndex, "rank_id", rankId, false));
- 
+
     s32 devicePhyId = 0;
     std::string devPhyIdStr;
     CHK_RET(GetJsonArrayMemberProperty(ranksObj, objIndex, "device_id", devPhyIdStr, false));
     CHK_RET(SalStrToInt(devPhyIdStr, HCCL_BASE_DECIMAL, devicePhyId));
- 
+
     s32 port = HCCL_INVALID_PORT;
     std::string portStr;
     CHK_RET(GetJsonArrayMemberProperty(ranksObj, objIndex, "port", portStr, false));
     CHK_RET(SalStrToInt(portStr, HCCL_BASE_DECIMAL, port));
- 
+
     // 如果device没有网卡，则缺省，通信使用node_addr
     HcclIpAddress rankIp;
     std::string rankIpStr;
@@ -358,12 +358,12 @@ HcclResult TopoinfoRanktableHeterog::GetSingleRank91093(const nlohmann::json &ra
     } else {
         CHK_RET(ConvertIpAddress(rankIpStr, rankIp));
     }
- 
+
     s32 sdid = 0;
     std::string sdidStr;
     CHK_RET(GetJsonArrayMemberProperty(ranksObj, objIndex, "sdid", sdidStr, false));
     CHK_RET(SalStrToInt(sdidStr, HCCL_BASE_DECIMAL, sdid));
- 
+
     // 如果deviceId == -1, 则去获取可选字段
     s32 bindDeviceId = -1;
     std::string bindDeviceIdStr;
@@ -371,7 +371,7 @@ HcclResult TopoinfoRanktableHeterog::GetSingleRank91093(const nlohmann::json &ra
         CHK_RET(GetJsonArrayMemberProperty(ranksObj, objIndex, "bind_device_id", bindDeviceIdStr, false));
         CHK_RET(SalStrToInt(bindDeviceIdStr, HCCL_BASE_DECIMAL, bindDeviceId));
     }
- 
+
     // rankList
     RankInfo_t rankInfo;
     rankInfo.localRank = objIndex;
@@ -383,15 +383,15 @@ HcclResult TopoinfoRanktableHeterog::GetSingleRank91093(const nlohmann::json &ra
     rankInfo.deviceInfo.devicePhyId = devicePhyId;
     rankInfo.deviceInfo.port = port;
     rankInfo.deviceInfo.deviceIp.push_back(rankIp);
- 
-    std::string errormessage = "";    
+
+    std::string errormessage = "";
     if (SalStrToULong(rankId, HCCL_BASE_DECIMAL, rankInfo.rankId) != HCCL_SUCCESS) {
         errormessage = "Value [" + rankId + "] for rankTable variable [rank_id] is invalid, expected value is a non-negative integer.";
         HCCL_ERROR("[%s][%s]errNo[0x%016llx] [%s]", LOG_KEYWORDS_INIT_GROUP.c_str(),
             LOG_KEYWORDS_RANKTABLE_CHECK.c_str(), HCOM_ERROR_CODE(HCCL_E_PARA), errormessage.c_str());
         return HCCL_E_PARA;
     }
- 
+
     rankInfo.podName = "";  // podname在新场景下置空
     // ranktable中port无效，设置为环境变量HCCL_IF_BASE_PORT+该rank的local_rank_id,否则按照配置的port使用
     if (port == 0) {
@@ -403,7 +403,7 @@ HcclResult TopoinfoRanktableHeterog::GetSingleRank91093(const nlohmann::json &ra
     clusterInfo.rankList.push_back(rankInfo);
     HCCL_DEBUG("[%s.json]->rankId[%u], nodeAddr[%s]", fileName_.c_str(),
         rankInfo.rankId, rankInfo.serverId.c_str());
- 
+
     return HCCL_SUCCESS;
 }
 
@@ -453,7 +453,7 @@ HcclResult TopoinfoRanktableHeterog::GetSingleRank(const nlohmann::json &ranksOb
     rankInfo.deviceInfo.devicePhyId = devicePhyId;
     rankInfo.deviceInfo.port = port;
     rankInfo.deviceInfo.deviceIp.push_back(rankIp);
-    std::string errormessage = "";    
+    std::string errormessage = "";
     if (SalStrToULong(rankId, HCCL_BASE_DECIMAL, rankInfo.rankId) != HCCL_SUCCESS) {
         errormessage = "Value [" + rankId + "] for rankTable variable [rank_id] is invalid, expected value is a non-negative integer.";
         HCCL_ERROR("[%s][%s]errNo[0x%016llx] [%s]", LOG_KEYWORDS_INIT_GROUP.c_str(),

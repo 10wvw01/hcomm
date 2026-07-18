@@ -39,44 +39,44 @@ const std::array<uint32_t, HCCL_DATA_TYPE_RESERVED> ProfilerBase::dataTypeString
 // 16位浮点在CPU中找不到对应的数据类型, 故直接写立即数 : 2
 const std::array<s32, HCCL_DATA_TYPE_RESERVED> ProfilerBase::sizeOf = { sizeof(s8),    sizeof(short), sizeof(s32), 2,
                                                                         sizeof(float), sizeof(s64),   sizeof(u64) };
-ProfilerBase::ProfilerBase(u32 deviceLogicId) : deviceLogicId_(deviceLogicId) {}
+ProfilerBase::ProfilerBase(u32 userDevId) : userDevId_(userDevId) {}
 
 ProfilerBase::~ProfilerBase() {}
 
 HcclResult ProfilerBase::AddStream(s32 streamID, const std::string &tag, s32 planeID, const AlgType &algType)
 {
-    s32 deviceLogicId = -1;
-    CHK_RET(hrtGetDevice(&deviceLogicId));
+    s32 userDevId = -1;
+    CHK_RET(hrtGetDevice(&userDevId));
 
     u32 maxDeviceNum;
     CHK_RET(GetMaxDevNum(maxDeviceNum));
-    CHK_PRT_RET(static_cast<u32>(deviceLogicId) >= maxDeviceNum, HCCL_ERROR("[Add][Stream]deviceLogicId_[%d]"
-        "is bigger than HCCL_AISERVER_DEVICE_NUM[%u]", deviceLogicId, maxDeviceNum), HCCL_E_INTERNAL);
-    HCCL_DEBUG("AddStream: streamID[%d], tag[%s], planeId[%d], algType[%s], deviceLogicId[%d]", streamID, tag.c_str(),
-        planeID, AlgTypeToStr(algType).c_str(), deviceLogicId);
+    CHK_PRT_RET(static_cast<u32>(userDevId) >= maxDeviceNum, HCCL_ERROR("[Add][Stream]userDevId_[%d]"
+        "is bigger than HCCL_AISERVER_DEVICE_NUM[%u]", userDevId, maxDeviceNum), HCCL_E_INTERNAL);
+    HCCL_DEBUG("AddStream: streamID[%d], tag[%s], planeId[%d], algType[%s], userDevId[%d]", streamID, tag.c_str(),
+        planeID, AlgTypeToStr(algType).c_str(), userDevId);
     {
-        std::unique_lock<std::mutex> lock(streamMutex_[deviceLogicId]);
-        streamRecordInfoMap_[deviceLogicId][streamID] = StreamRecordInfo(planeID, algType, tag);
+        std::unique_lock<std::mutex> lock(streamMutex_[userDevId]);
+        streamRecordInfoMap_[userDevId][streamID] = StreamRecordInfo(planeID, algType, tag);
     }
     return HCCL_SUCCESS;
 }
 
 HcclResult ProfilerBase::DelStream(s32 streamID)
 {
-    s32 deviceLogicId = -1;
-    CHK_RET(hrtGetDevice(&deviceLogicId));
+    s32 userDevId = -1;
+    CHK_RET(hrtGetDevice(&userDevId));
 
     u32 maxDeviceNum;
     CHK_RET(GetMaxDevNum(maxDeviceNum));
-    CHK_PRT_RET(static_cast<u32>(deviceLogicId) >= maxDeviceNum, HCCL_WARNING("deviceLogicId_[%d] is bigger"
-        "than maxDeviceNum[%u]", deviceLogicId, maxDeviceNum), HCCL_E_INTERNAL);
+    CHK_PRT_RET(static_cast<u32>(userDevId) >= maxDeviceNum, HCCL_WARNING("userDevId_[%d] is bigger"
+        "than maxDeviceNum[%u]", userDevId, maxDeviceNum), HCCL_E_INTERNAL);
 
     {
-        std::unique_lock<std::mutex> lock(streamMutex_[deviceLogicId]);
-        HCCL_DEBUG("DelStream: streamID[%d] tag[%s], planeId[%d], algType[%s], deviceLogicId[%d]", streamID,
-            streamRecordInfoMap_[deviceLogicId][streamID].tag.c_str(), streamRecordInfoMap_[deviceLogicId][streamID].planeId,
-            AlgTypeToStr(streamRecordInfoMap_[deviceLogicId][streamID].algType).c_str(), deviceLogicId);
-        streamRecordInfoMap_[deviceLogicId].erase(streamID);
+        std::unique_lock<std::mutex> lock(streamMutex_[userDevId]);
+        HCCL_DEBUG("DelStream: streamID[%d] tag[%s], planeId[%d], algType[%s], userDevId[%d]", streamID,
+            streamRecordInfoMap_[userDevId][streamID].tag.c_str(), streamRecordInfoMap_[userDevId][streamID].planeId,
+            AlgTypeToStr(streamRecordInfoMap_[userDevId][streamID].algType).c_str(), userDevId);
+        streamRecordInfoMap_[userDevId].erase(streamID);
     }
     return HCCL_SUCCESS;
 }
@@ -84,46 +84,46 @@ HcclResult ProfilerBase::DelStream(s32 streamID)
 HcclResult ProfilerBase::AddTag(const std::string &tag, const std::string &group, const HcclWorkflowMode &workFlowMode,
     bool isSendRecv, bool isAiv)
 {
-    s32 deviceLogicId = -1;
-    HcclResult ret = hrtGetDevice(&deviceLogicId);
+    s32 userDevId = -1;
+    HcclResult ret = hrtGetDevice(&userDevId);
     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("rts get device error"), ret);
     u32 maxDeviceNum;
     CHK_RET(GetMaxDevNum(maxDeviceNum));
-    CHK_PRT_RET(static_cast<u32>(deviceLogicId) >= maxDeviceNum, HCCL_ERROR("deviceLogicId_[%d] is bigger than"
-        " maxDeviceNum[%u]", deviceLogicId, maxDeviceNum), HCCL_E_INTERNAL);
-    HCCL_DEBUG("AddTag: tag[%s] group[%s] deviceLogicId[%d] aivGroupIndexMap_ %d", tag.c_str(), group.c_str(), deviceLogicId, aivGroupIndexMap_[deviceLogicId][group]);
+    CHK_PRT_RET(static_cast<u32>(userDevId) >= maxDeviceNum, HCCL_ERROR("userDevId_[%d] is bigger than"
+        " maxDeviceNum[%u]", userDevId, maxDeviceNum), HCCL_E_INTERNAL);
+    HCCL_DEBUG("AddTag: tag[%s] group[%s] userDevId[%d] aivGroupIndexMap_ %d", tag.c_str(), group.c_str(), userDevId, aivGroupIndexMap_[userDevId][group]);
     {
-        std::unique_lock<std::mutex> lock(streamMutex_[deviceLogicId]);
-        tagGroupMap_[deviceLogicId].emplace(tag, group);
-        tagModeMap_[deviceLogicId].emplace(tag, workFlowMode);
-        auto &targetMap = isAiv ? aivGroupIndexMap_[deviceLogicId] :
-            (isSendRecv ? sendRecvGroupIndexMap_[deviceLogicId] : groupIndexMap_[deviceLogicId]);
+        std::unique_lock<std::mutex> lock(streamMutex_[userDevId]);
+        tagGroupMap_[userDevId].emplace(tag, group);
+        tagModeMap_[userDevId].emplace(tag, workFlowMode);
+        auto &targetMap = isAiv ? aivGroupIndexMap_[userDevId] :
+            (isSendRecv ? sendRecvGroupIndexMap_[userDevId] : groupIndexMap_[userDevId]);
         const auto &emplaceResult = targetMap.emplace(group, 0);
         auto &it = emplaceResult.first;
         it->second++;
-        index_[deviceLogicId] = it->second;
-        isSendRecv_[deviceLogicId] = isSendRecv;
+        index_[userDevId] = it->second;
+        isSendRecv_[userDevId] = isSendRecv;
         HCCL_DEBUG("IndexMap: tag[%s] group[%s] groupIndexMap_[%d]:%u sendRecvGroupIndexMap_[%d]:%u AivGroupIndexMap_[%d] %u", tag.c_str(), group.c_str(),
-            deviceLogicId, groupIndexMap_[deviceLogicId][group], deviceLogicId, sendRecvGroupIndexMap_[deviceLogicId][group], deviceLogicId, aivGroupIndexMap_[deviceLogicId][group]);
+            userDevId, groupIndexMap_[userDevId][group], userDevId, sendRecvGroupIndexMap_[userDevId][group], userDevId, aivGroupIndexMap_[userDevId][group]);
     }
     return HCCL_SUCCESS;
 }
 
 HcclResult ProfilerBase::DelTag(const std::string &tag)
 {
-    s32 deviceLogicId = -1;
-    HcclResult ret = hrtGetDevice(&deviceLogicId);
+    s32 userDevId = -1;
+    HcclResult ret = hrtGetDevice(&userDevId);
     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("rts get device error"), ret);
     u32 maxDeviceNum;
     CHK_RET(GetMaxDevNum(maxDeviceNum));
-    CHK_PRT_RET(static_cast<u32>(deviceLogicId) >= maxDeviceNum, HCCL_WARNING("deviceLogicId_[%d] is bigger"
-        "than maxDeviceNum[%u]", deviceLogicId, maxDeviceNum), HCCL_E_INTERNAL);
-    HCCL_DEBUG("DelTag: tag[%s] group[%s] deviceLogicId[%d]", tag.c_str(), tagGroupMap_[deviceLogicId][tag].c_str(),
-        deviceLogicId);
+    CHK_PRT_RET(static_cast<u32>(userDevId) >= maxDeviceNum, HCCL_WARNING("userDevId_[%d] is bigger"
+        "than maxDeviceNum[%u]", userDevId, maxDeviceNum), HCCL_E_INTERNAL);
+    HCCL_DEBUG("DelTag: tag[%s] group[%s] userDevId[%d]", tag.c_str(), tagGroupMap_[userDevId][tag].c_str(),
+        userDevId);
     {
-        std::unique_lock<std::mutex> lock(streamMutex_[deviceLogicId]);
-        tagGroupMap_[deviceLogicId].erase(tag);
-        tagModeMap_[deviceLogicId].erase(tag);
+        std::unique_lock<std::mutex> lock(streamMutex_[userDevId]);
+        tagGroupMap_[userDevId].erase(tag);
+        tagModeMap_[userDevId].erase(tag);
     }
     return HCCL_SUCCESS;
 }
@@ -131,45 +131,45 @@ HcclResult ProfilerBase::DelTag(const std::string &tag)
 HcclResult ProfilerBase::AddOpData(const std::string &tag, u64 count, const void *src, const void *dst,
     HcclDataType dataType, u32 rootId, const std::string &group, HcclReduceOp reduceType)
 {
-    s32 deviceLogicId = -1;
-    HcclResult ret = hrtGetDevice(&deviceLogicId);
+    s32 userDevId = -1;
+    HcclResult ret = hrtGetDevice(&userDevId);
     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("rts get device error"), ret);
     u32 maxDeviceNum;
     CHK_RET(GetMaxDevNum(maxDeviceNum));
-    CHK_PRT_RET(static_cast<u32>(deviceLogicId) >= maxDeviceNum, HCCL_ERROR("deviceLogicId_[%d] is bigger than"
-        " maxDeviceNum[%u]", deviceLogicId, maxDeviceNum), HCCL_E_INTERNAL);
-    HCCL_DEBUG("AddOpData: tag[%s] count[%u] src[%p] dst[%p] dataType[%s] deviceLogicId[%d] group[%s]",
-        tag.c_str(), count, src, dst, GetDataTypeEnumStr(dataType).c_str(), deviceLogicId, group.c_str());
+    CHK_PRT_RET(static_cast<u32>(userDevId) >= maxDeviceNum, HCCL_ERROR("userDevId_[%d] is bigger than"
+        " maxDeviceNum[%u]", userDevId, maxDeviceNum), HCCL_E_INTERNAL);
+    HCCL_DEBUG("AddOpData: tag[%s] count[%u] src[%p] dst[%p] dataType[%s] userDevId[%d] group[%s]",
+        tag.c_str(), count, src, dst, GetDataTypeEnumStr(dataType).c_str(), userDevId, group.c_str());
     {
-        std::unique_lock<std::mutex> lock(streamMutex_[deviceLogicId]);
+        std::unique_lock<std::mutex> lock(streamMutex_[userDevId]);
         OpDataInfo opData;
         opData.count = count;
-        opData.deviceId = deviceLogicId;
+        opData.deviceId = userDevId;
         opData.src = src;
         opData.dst = dst;
         opData.dataType = dataType;
-        opData.index = index_[deviceLogicId];
+        opData.index = index_[userDevId];
         opData.rootId = rootId;
         (void)gettimeofday(&opData.tv, nullptr);
         opData.reduceType = reduceType;
-        tagOpDataMap_[deviceLogicId][tag] = opData;
+        tagOpDataMap_[userDevId][tag] = opData;
     }
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult ProfilerBase::DelOpData(const std::string &tag)
 {
-    s32 deviceLogicId = -1;
-    HcclResult ret = hrtGetDevice(&deviceLogicId);
+    s32 userDevId = -1;
+    HcclResult ret = hrtGetDevice(&userDevId);
     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("rts get device error"), ret);
     u32 maxDeviceNum;
     CHK_RET(GetMaxDevNum(maxDeviceNum));
-    CHK_PRT_RET(static_cast<u32>(deviceLogicId) >= maxDeviceNum, HCCL_WARNING("deviceLogicId_[%d] is bigger"
-        "than maxDeviceNum[%u]", deviceLogicId, maxDeviceNum), HCCL_E_INTERNAL);
-    HCCL_DEBUG("DelOpData: tag[%s] deviceLogicId[%d]", tag.c_str(), deviceLogicId);
+    CHK_PRT_RET(static_cast<u32>(userDevId) >= maxDeviceNum, HCCL_WARNING("userDevId_[%d] is bigger"
+        "than maxDeviceNum[%u]", userDevId, maxDeviceNum), HCCL_E_INTERNAL);
+    HCCL_DEBUG("DelOpData: tag[%s] userDevId[%d]", tag.c_str(), userDevId);
     {
-        std::unique_lock<std::mutex> lock(streamMutex_[deviceLogicId]);
-        tagOpDataMap_[deviceLogicId].erase(tag);
+        std::unique_lock<std::mutex> lock(streamMutex_[userDevId]);
+        tagOpDataMap_[userDevId].erase(tag);
     }
     return HCCL_SUCCESS;
 }
@@ -177,55 +177,55 @@ HcclResult ProfilerBase::DelOpData(const std::string &tag)
 HcclResult ProfilerBase::AddGroupRankInfo(const std::string &group, u32 rankSize, u32 rankId, bool isSendRecv,
     u32 remoteRankId)
 {
-    s32 deviceLogicId = -1;
-    HcclResult ret = hrtGetDevice(&deviceLogicId);
+    s32 userDevId = -1;
+    HcclResult ret = hrtGetDevice(&userDevId);
     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("rts get device error"), ret);
     u32 maxDeviceNum;
     CHK_RET(GetMaxDevNum(maxDeviceNum));
-    CHK_PRT_RET(static_cast<u32>(deviceLogicId) >= maxDeviceNum, HCCL_ERROR("deviceLogicId_[%d] is bigger than"
-        " maxDeviceNum[%u]", deviceLogicId, maxDeviceNum), HCCL_E_INTERNAL);
-    HCCL_DEBUG("AddGroupRankInfo: group[%s] rankSize[%u] rankId[%u] deviceLogicId[%d]", group.c_str(), rankSize,
-        rankId, deviceLogicId);
+    CHK_PRT_RET(static_cast<u32>(userDevId) >= maxDeviceNum, HCCL_ERROR("userDevId_[%d] is bigger than"
+        " maxDeviceNum[%u]", userDevId, maxDeviceNum), HCCL_E_INTERNAL);
+    HCCL_DEBUG("AddGroupRankInfo: group[%s] rankSize[%u] rankId[%u] userDevId[%d]", group.c_str(), rankSize,
+        rankId, userDevId);
     {
-        std::unique_lock<std::mutex> lock(streamMutex_[deviceLogicId]);
+        std::unique_lock<std::mutex> lock(streamMutex_[userDevId]);
         GroupRankInfo groupRankInfo;
         groupRankInfo.rankSize = rankSize;
         groupRankInfo.rankId = rankId;
         groupRankInfo.remoteRankId = remoteRankId;
-        groupRankMap_[deviceLogicId][group] = groupRankInfo;
+        groupRankMap_[userDevId][group] = groupRankInfo;
     }
     return HCCL_SUCCESS;
 }
 
 HcclResult ProfilerBase::DelGroupRankInfo(const std::string &group)
 {
-    s32 deviceLogicId = -1;
-    HcclResult ret = hrtGetDevice(&deviceLogicId);
+    s32 userDevId = -1;
+    HcclResult ret = hrtGetDevice(&userDevId);
     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("rts get device error"), ret);
     u32 maxDeviceNum;
     CHK_RET(GetMaxDevNum(maxDeviceNum));
-    CHK_PRT_RET(static_cast<u32>(deviceLogicId) >= maxDeviceNum, HCCL_WARNING("deviceLogicId_[%d] is bigger"
-        "than maxDeviceNum[%u]", deviceLogicId, maxDeviceNum), HCCL_E_INTERNAL);
-    HCCL_DEBUG("DelGroupRankInfo: group[%s] deviceLogicId[%d]", group.c_str(), deviceLogicId);
+    CHK_PRT_RET(static_cast<u32>(userDevId) >= maxDeviceNum, HCCL_WARNING("userDevId_[%d] is bigger"
+        "than maxDeviceNum[%u]", userDevId, maxDeviceNum), HCCL_E_INTERNAL);
+    HCCL_DEBUG("DelGroupRankInfo: group[%s] userDevId[%d]", group.c_str(), userDevId);
     {
-        std::unique_lock<std::mutex> lock(streamMutex_[deviceLogicId]);
-        groupRankMap_[deviceLogicId].erase(group);
+        std::unique_lock<std::mutex> lock(streamMutex_[userDevId]);
+        groupRankMap_[userDevId].erase(group);
     }
     return HCCL_SUCCESS;
 }
 
 HcclResult ProfilerBase::GetTagByStream(u32 &streamID, std::string &tag)
 {
-    s32 deviceLogicId = -1;
-    HcclResult ret = hrtGetDevice(&deviceLogicId);
+    s32 userDevId = -1;
+    HcclResult ret = hrtGetDevice(&userDevId);
     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("rts get device error"), ret);
     u32 maxDeviceNum;
     CHK_RET(GetMaxDevNum(maxDeviceNum));
-    CHK_PRT_RET(static_cast<u32>(deviceLogicId) >= maxDeviceNum, HCCL_WARNING("deviceLogicId_[%d] is bigger"
-        "than maxDeviceNum[%u]", deviceLogicId, maxDeviceNum), HCCL_E_INTERNAL);
+    CHK_PRT_RET(static_cast<u32>(userDevId) >= maxDeviceNum, HCCL_WARNING("userDevId_[%d] is bigger"
+        "than maxDeviceNum[%u]", userDevId, maxDeviceNum), HCCL_E_INTERNAL);
 
-    std::unique_lock<std::mutex> lock(streamMutex_[deviceLogicId]);
-    auto &streamMap = streamRecordInfoMap_[deviceLogicId];
+    std::unique_lock<std::mutex> lock(streamMutex_[userDevId]);
+    auto &streamMap = streamRecordInfoMap_[userDevId];
     auto it = streamMap.find(streamID);
     CHK_PRT_RET((it == streamMap.end()), HCCL_DEBUG("stream id[%u] not found in profiler.", streamID), HCCL_SUCCESS);
     tag = it->second.tag;
@@ -234,17 +234,17 @@ HcclResult ProfilerBase::GetTagByStream(u32 &streamID, std::string &tag)
 
 HcclResult ProfilerBase::GetAlgTypeByStream(u32 &streamID, AlgType &algType)
 {
-    s32 deviceLogicId = -1;
-    HcclResult ret = hrtGetDevice(&deviceLogicId);
+    s32 userDevId = -1;
+    HcclResult ret = hrtGetDevice(&userDevId);
     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[GetAlgTypeByStream]rts get device error"), ret);
     u32 maxDeviceNum;
     CHK_RET(GetMaxDevNum(maxDeviceNum));
-    CHK_PRT_RET(static_cast<u32>(deviceLogicId) >= maxDeviceNum, HCCL_WARNING("[GetAlgTypeByStream] "
-        "deviceLogicId_[%d] is bigger than maxDeviceNum[%u]", deviceLogicId, maxDeviceNum),
+    CHK_PRT_RET(static_cast<u32>(userDevId) >= maxDeviceNum, HCCL_WARNING("[GetAlgTypeByStream] "
+        "userDevId_[%d] is bigger than maxDeviceNum[%u]", userDevId, maxDeviceNum),
         HCCL_E_INTERNAL);
 
-    std::unique_lock<std::mutex> lock(streamMutex_[deviceLogicId]);
-    auto &streamMap = streamRecordInfoMap_[deviceLogicId];
+    std::unique_lock<std::mutex> lock(streamMutex_[userDevId]);
+    auto &streamMap = streamRecordInfoMap_[userDevId];
     auto it = streamMap.find(streamID);
     CHK_PRT_RET((it == streamMap.end()), HCCL_DEBUG("[GetAlgTypeByStream] stream id[%u] not found in profiler.", streamID), HCCL_SUCCESS);
     algType = it->second.algType;
@@ -253,62 +253,62 @@ HcclResult ProfilerBase::GetAlgTypeByStream(u32 &streamID, AlgType &algType)
 
 HcclResult ProfilerBase::GetGroupNameByTag(const std::string &tag, std::string &group)
 {
-    s32 deviceLogicId = -1;
-    HcclResult ret = hrtGetDevice(&deviceLogicId);
+    s32 userDevId = -1;
+    HcclResult ret = hrtGetDevice(&userDevId);
     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[GetGroupNameByTag]rts get device error"), ret);
     u32 maxDeviceNum;
     CHK_RET(GetMaxDevNum(maxDeviceNum));
-    CHK_PRT_RET(static_cast<u32>(deviceLogicId) >= maxDeviceNum, HCCL_WARNING("[GetGroupNameByTag] "
-        "deviceLogicId_[%d] is bigger than maxDeviceNum[%u]", deviceLogicId, maxDeviceNum),
+    CHK_PRT_RET(static_cast<u32>(userDevId) >= maxDeviceNum, HCCL_WARNING("[GetGroupNameByTag] "
+        "userDevId_[%d] is bigger than maxDeviceNum[%u]", userDevId, maxDeviceNum),
         HCCL_E_INTERNAL);
 
-    std::unique_lock<std::mutex> lock(streamMutex_[deviceLogicId]);
-    CHK_PRT_RET(tagGroupMap_[deviceLogicId].find(tag) == tagGroupMap_[deviceLogicId].end(),
+    std::unique_lock<std::mutex> lock(streamMutex_[userDevId]);
+    CHK_PRT_RET(tagGroupMap_[userDevId].find(tag) == tagGroupMap_[userDevId].end(),
         HCCL_DEBUG("[GetGroupNameByTag] tag[%s] not found in profiler.", tag.c_str()), HCCL_SUCCESS);
-    group = tagGroupMap_[deviceLogicId][tag];
+    group = tagGroupMap_[userDevId][tag];
     return HCCL_SUCCESS;
 }
 
 HcclResult ProfilerBase::GetRankInfoByGroup(const std::string &group, GroupRankInfo &groupRankInfo)
 {
-    s32 deviceLogicId = -1;
-    HcclResult ret = hrtGetDevice(&deviceLogicId);
+    s32 userDevId = -1;
+    HcclResult ret = hrtGetDevice(&userDevId);
     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[GetRankInfoByGroup]rts get device error"), ret);
     u32 maxDeviceNum;
     CHK_RET(GetMaxDevNum(maxDeviceNum));
-    CHK_PRT_RET(static_cast<u32>(deviceLogicId) >= maxDeviceNum, HCCL_WARNING("[GetRankInfoByGroup] "
-        "deviceLogicId_[%d] is bigger than maxDeviceNum[%u]", deviceLogicId, maxDeviceNum),
+    CHK_PRT_RET(static_cast<u32>(userDevId) >= maxDeviceNum, HCCL_WARNING("[GetRankInfoByGroup] "
+        "userDevId_[%d] is bigger than maxDeviceNum[%u]", userDevId, maxDeviceNum),
         HCCL_E_INTERNAL);
 
-    std::unique_lock<std::mutex> lock(streamMutex_[deviceLogicId]);
-    CHK_PRT_RET(groupRankMap_[deviceLogicId].find(group) == groupRankMap_[deviceLogicId].end(),
+    std::unique_lock<std::mutex> lock(streamMutex_[userDevId]);
+    CHK_PRT_RET(groupRankMap_[userDevId].find(group) == groupRankMap_[userDevId].end(),
         HCCL_DEBUG("[GetRankInfoByGroup] group[%s] not found in profiler.", group.c_str()), HCCL_SUCCESS);
-    groupRankInfo = groupRankMap_[deviceLogicId][group];
+    groupRankInfo = groupRankMap_[userDevId][group];
     return HCCL_SUCCESS;
 }
 
 HcclResult ProfilerBase::GetOpDataInfoByTag(const std::string &tag, OpDataInfo &opDataInfo)
 {
-    s32 deviceLogicId = -1;
-    HcclResult ret = hrtGetDevice(&deviceLogicId);
+    s32 userDevId = -1;
+    HcclResult ret = hrtGetDevice(&userDevId);
     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[GetOpDataInfoByTag]rts get device error"), ret);
     u32 maxDeviceNum;
     CHK_RET(GetMaxDevNum(maxDeviceNum));
-    CHK_PRT_RET(static_cast<u32>(deviceLogicId) >= maxDeviceNum, HCCL_WARNING("[GetOpDataInfoByTag] "
-        "deviceLogicId_[%d] is bigger than maxDeviceNum[%u]", deviceLogicId, maxDeviceNum),
+    CHK_PRT_RET(static_cast<u32>(userDevId) >= maxDeviceNum, HCCL_WARNING("[GetOpDataInfoByTag] "
+        "userDevId_[%d] is bigger than maxDeviceNum[%u]", userDevId, maxDeviceNum),
         HCCL_E_INTERNAL);
 
-    std::unique_lock<std::mutex> lock(streamMutex_[deviceLogicId]);
-    CHK_PRT_RET(tagOpDataMap_[deviceLogicId].find(tag) == tagOpDataMap_[deviceLogicId].end(),
+    std::unique_lock<std::mutex> lock(streamMutex_[userDevId]);
+    CHK_PRT_RET(tagOpDataMap_[userDevId].find(tag) == tagOpDataMap_[userDevId].end(),
         HCCL_DEBUG("[GetOpDataInfoByTag] tag[%u] not found in profiler.", tag.c_str()), HCCL_SUCCESS);
-    opDataInfo = tagOpDataMap_[deviceLogicId][tag];
+    opDataInfo = tagOpDataMap_[userDevId][tag];
     return HCCL_SUCCESS;
 }
 
 void ProfilerBase::GetSubmittedOpCnt(u32 &index)
 {
-    s32 deviceLogicId = -1;
-    HcclResult ret = hrtGetDevice(&deviceLogicId);
+    s32 userDevId = -1;
+    HcclResult ret = hrtGetDevice(&userDevId);
     index = 0;
     if (ret != HCCL_SUCCESS) {
         HCCL_ERROR("[GetSubmittedOpCnt]rts get device error");
@@ -320,63 +320,63 @@ void ProfilerBase::GetSubmittedOpCnt(u32 &index)
         HCCL_ERROR("[GetMaxDevNum] get maxDeviceNum error");
         return;
     }
-    if (static_cast<u32>(deviceLogicId) >= maxDeviceNum) {
+    if (static_cast<u32>(userDevId) >= maxDeviceNum) {
         HCCL_WARNING("[GetSubmittedOpCnt] "
-        "deviceLogicId_[%d] is bigger than maxDeviceNum[%u]", deviceLogicId, maxDeviceNum);
+        "userDevId_[%d] is bigger than maxDeviceNum[%u]", userDevId, maxDeviceNum);
         return;
     }
 
-    std::unique_lock<std::mutex> lock(streamMutex_[deviceLogicId]);
-    HCCL_DEBUG("GetSubmittedOpCnt: index_[%d][%u]", deviceLogicId, index_[deviceLogicId]);
-    index = index_[deviceLogicId];
+    std::unique_lock<std::mutex> lock(streamMutex_[userDevId]);
+    HCCL_DEBUG("GetSubmittedOpCnt: index_[%d][%u]", userDevId, index_[userDevId]);
+    index = index_[userDevId];
     return;
 }
 
 HcclResult ProfilerBase::AddGroupUdi(const std::string &group, const std::string &udi)
 {
-    s32 deviceLogicId = -1;
-    HcclResult ret = hrtGetDevice(&deviceLogicId);
+    s32 userDevId = -1;
+    HcclResult ret = hrtGetDevice(&userDevId);
     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("rts get device error"), ret);
     u32 maxDeviceNum;
     CHK_RET(GetMaxDevNum(maxDeviceNum));
-    CHK_PRT_RET(static_cast<u32>(deviceLogicId) >= maxDeviceNum, HCCL_ERROR("deviceLogicId_[%d] is bigger than"
-        " maxDeviceNum[%u]", deviceLogicId, maxDeviceNum), HCCL_E_INTERNAL);
-    HCCL_RUN_INFO("AddGroupUdi: group[%s] udi[%s] deviceLogicId[%d]", group.c_str(), udi.c_str(),
-        deviceLogicId);
-    std::lock_guard<std::mutex> lock(streamMutex_[deviceLogicId]);
-    groupUdiMap_[deviceLogicId].insert(
+    CHK_PRT_RET(static_cast<u32>(userDevId) >= maxDeviceNum, HCCL_ERROR("userDevId_[%d] is bigger than"
+        " maxDeviceNum[%u]", userDevId, maxDeviceNum), HCCL_E_INTERNAL);
+    HCCL_RUN_INFO("AddGroupUdi: group[%s] udi[%s] userDevId[%d]", group.c_str(), udi.c_str(),
+        userDevId);
+    std::lock_guard<std::mutex> lock(streamMutex_[userDevId]);
+    groupUdiMap_[userDevId].insert(
         std::make_pair<const std::string &, const std::string &>(group, udi));
     return HCCL_SUCCESS;
 }
 
 HcclResult ProfilerBase::DelGroupUdi(const std::string &group)
 {
-    s32 deviceLogicId = -1;
-    HcclResult ret = hrtGetDevice(&deviceLogicId);
+    s32 userDevId = -1;
+    HcclResult ret = hrtGetDevice(&userDevId);
     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("rts get device error"), ret);
     u32 maxDeviceNum;
     CHK_RET(GetMaxDevNum(maxDeviceNum));
-    CHK_PRT_RET(static_cast<u32>(deviceLogicId) >= maxDeviceNum, HCCL_ERROR("deviceLogicId_[%d] is bigger than"
-        " maxDeviceNum[%u]", deviceLogicId, maxDeviceNum), HCCL_E_INTERNAL);
-    HCCL_DEBUG("DelGroupUdi: group[%s] deviceLogicId[%d]", group.c_str(), deviceLogicId);
-    std::lock_guard<std::mutex> lock(streamMutex_[deviceLogicId]);
-    groupUdiMap_[deviceLogicId].erase(group);
+    CHK_PRT_RET(static_cast<u32>(userDevId) >= maxDeviceNum, HCCL_ERROR("userDevId_[%d] is bigger than"
+        " maxDeviceNum[%u]", userDevId, maxDeviceNum), HCCL_E_INTERNAL);
+    HCCL_DEBUG("DelGroupUdi: group[%s] userDevId[%d]", group.c_str(), userDevId);
+    std::lock_guard<std::mutex> lock(streamMutex_[userDevId]);
+    groupUdiMap_[userDevId].erase(group);
     return HCCL_SUCCESS;
 }
 
 HcclResult ProfilerBase::GetUdiByGroup(const std::string &group, std::string &udi)
 {
-    s32 deviceLogicId = -1;
-    HcclResult ret = hrtGetDevice(&deviceLogicId);
+    s32 userDevId = -1;
+    HcclResult ret = hrtGetDevice(&userDevId);
     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("rts get device error"), ret);
     u32 maxDeviceNum;
     CHK_RET(GetMaxDevNum(maxDeviceNum));
-    CHK_PRT_RET(static_cast<u32>(deviceLogicId) >= maxDeviceNum, HCCL_ERROR("deviceLogicId_[%d] is bigger than"
-        " maxDeviceNum[%u]", deviceLogicId, maxDeviceNum), HCCL_E_INTERNAL);
-    HCCL_DEBUG("GetUdiByGroup: group[%s] deviceLogicId[%d]", group.c_str(), deviceLogicId);
-    std::lock_guard<std::mutex> lock(streamMutex_[deviceLogicId]);
-    CHK_PRT_RET(groupUdiMap_[deviceLogicId].find(group) == groupUdiMap_[deviceLogicId].end(),
+    CHK_PRT_RET(static_cast<u32>(userDevId) >= maxDeviceNum, HCCL_ERROR("userDevId_[%d] is bigger than"
+        " maxDeviceNum[%u]", userDevId, maxDeviceNum), HCCL_E_INTERNAL);
+    HCCL_DEBUG("GetUdiByGroup: group[%s] userDevId[%d]", group.c_str(), userDevId);
+    std::lock_guard<std::mutex> lock(streamMutex_[userDevId]);
+    CHK_PRT_RET(groupUdiMap_[userDevId].find(group) == groupUdiMap_[userDevId].end(),
     HCCL_DEBUG("[GetUdiByGroup] group[%s] not found in profiler.", group.c_str()), HCCL_SUCCESS);
-    udi = groupUdiMap_[deviceLogicId].find(group)->second;
+    udi = groupUdiMap_[userDevId].find(group)->second;
     return HCCL_SUCCESS;
 }

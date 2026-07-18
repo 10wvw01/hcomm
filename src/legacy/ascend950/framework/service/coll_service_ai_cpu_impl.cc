@@ -212,7 +212,7 @@ HcclResult CollServiceAiCpuImpl::AicpuMc2CommResourcePrepare(const CollOperator 
     comm->GetStreamManager().ResetSlaveIndex(0);
 
     shared_ptr<DevBuffer> newDevMem = make_shared<DevBuffer>(sizeof(HcclKernelParamLite));
-    HrtMemcpy(reinterpret_cast<void *>(newDevMem->GetAddr()), sizeof(HcclKernelParamLite), 
+    HrtMemcpy(reinterpret_cast<void *>(newDevMem->GetAddr()), sizeof(HcclKernelParamLite),
             reinterpret_cast<void *>(&param.kernel), sizeof(HcclKernelParamLite),
             RT_MEMCPY_HOST_TO_DEVICE);
     aicpuMc2CommResourceMap_.insert(make_pair(opAlgTag, newDevMem));
@@ -381,19 +381,19 @@ void CollServiceAiCpuImpl::AicpuKernelLaunch(HcclKernelLaunchParam &param, Strea
 	cfg.numAttrs = 1;
 	cfg.attrs = &attr;
     TRY_CATCH_THROW(InternalException, std::string("HrtMemcpy kernelParamBuf failed"),
-        HrtMemcpy(reinterpret_cast<void *>(kernelParamBuf_.get()->GetAddr()), sizeof(HcclKernelParamLite), 
+        HrtMemcpy(reinterpret_cast<void *>(kernelParamBuf_.get()->GetAddr()), sizeof(HcclKernelParamLite),
             reinterpret_cast<void *>(&param), sizeof(HcclKernelParamLite), RT_MEMCPY_HOST_TO_HOST));
-    
+
     HCCL_INFO("[CollServiceAiCpuImpl][%s] args timeout[%u]s", __func__, attr.value.timeout);
 
     AddPostToUserStream(stream);
     TaskParam taskParam {};
     taskParam.beginTime = DlProfFunction::GetInstance().dlMsprofSysCycleTime();
 
-    HCCL_INFO("[CollServiceAiCpuImpl::AicpuKernelLaunch] RegisterGetAicpuTaskExceptionCallBack streamId[%u], devLogicId[%u]", 
-              stream.GetId(), comm->GetDeviceLogicId());
+    HCCL_INFO("[CollServiceAiCpuImpl::AicpuKernelLaunch] RegisterGetAicpuTaskExceptionCallBack streamId[%u], userDevId[%u]",
+              stream.GetId(), comm->GetUserDevId());
     auto getAicpuTaskExceptionCallBack = [this]() {return this->comm->GetAicpuTaskException();};
-    Hccl::RegisterGetAicpuTaskExceptionCallBackV2(stream.GetId(), comm->GetDeviceLogicId(), getAicpuTaskExceptionCallBack);
+    Hccl::RegisterGetAicpuTaskExceptionCallBackV2(stream.GetId(), comm->GetUserDevId(), getAicpuTaskExceptionCallBack);
 
     HCCL_INFO("[CollServiceAiCpuImpl][%s] param.soName: %s, param.kernelName: %s",
               __func__, param.soName, param.kernelName);
@@ -468,7 +468,7 @@ void CollServiceAiCpuImpl::AddPostToUserStream(const Stream &stream)
     taskParam.beginTime = DlProfFunction::GetInstance().dlMsprofSysCycleTime();
 
     auto postNotify = comm->GetHostDeviceSyncNotifyManager().GetDeviceWaitNotify();
-    HCCL_INFO("[CollServiceAiCpuImpl][AddPostToUserStream] notify id[%u] DevPhyId[%u], streamId[%u]", 
+    HCCL_INFO("[CollServiceAiCpuImpl][AddPostToUserStream] notify id[%u] DevPhyId[%u], streamId[%u]",
         postNotify->GetId(), postNotify->GetDevPhyId(), stream.GetId());
     postNotify->Post(stream);
 
@@ -476,7 +476,7 @@ void CollServiceAiCpuImpl::AddPostToUserStream(const Stream &stream)
     taskParam.endTime = DlProfFunction::GetInstance().dlMsprofSysCycleTime();
     taskParam.taskPara.Notify.notifyID = postNotify->GetId();
     taskParam.taskPara.Notify.value = 1;
- 
+
     SaveDfxTaskInfo(taskParam, -1, stream.IsMaster());
 }
 
@@ -583,7 +583,7 @@ void CollServiceAiCpuImpl::RecoverTransport(vector<LinkData> &links, vector<std:
     RegisterCclBuffer(links);
     // 创建TransPort所需的Socket
     comm->GetSocketManager().BatchCreateSockets(links);
- 
+
     // 创建TransPort所需的RmaConnection
     auto connBuilderPair = connectionsBuilders.emplace(comm->GetId(),
         make_unique<ConnectionsBuilder>(*comm));
@@ -597,7 +597,7 @@ void CollServiceAiCpuImpl::RecoverTransport(vector<LinkData> &links, vector<std:
     } else if (op->opMode == OpMode::OFFLOAD) {
         comm->GetMemTransportManager()->BatchRecoverOffloadTransports(op->opTag, links);
     }
- 
+
     HCCL_INFO("[CollServiceAiCpuImpl][RecoverTransport] RecoverTransport success!");
     return;
 }
@@ -694,10 +694,10 @@ void CollServiceAiCpuImpl::SaveDfxTaskInfo(const TaskParam &taskParam, const Ran
     u32 taskId;
     u32 streamId;
     HrtGetTaskIdAndStreamID(taskId, streamId);
- 
+
     std::unique_ptr<TaskInfo> taskInfo = std::make_unique<TaskInfo>(streamId, taskId, remoteRankId, taskParam,
         comm->GetMirrorTaskManager().GetCurrDfxOpInfo(), isMaster);
- 
+
     comm->GetMirrorTaskManager().AddTaskInfo(std::move(taskInfo));
 }
 
@@ -730,7 +730,7 @@ void CollServiceAiCpuImpl::Resume()
     // 将通信域打包
     auto buffer = PackAllTransportData();
     HCCL_INFO("[NsRecovery][Resume] CollServiceAiCpuImpl::Resume, PackAllTransportData end.");
-    
+
     shared_ptr<DevBuffer> devMem = make_shared<DevBuffer>(buffer.size()); // 申请device内存
     HCCL_INFO("[NsRecovery][Resume] devMem->GetAddr(): 0x%llx, devMem->GetSize(): %llu", devMem->GetAddr(), devMem->GetSize());
     HrtMemcpy(reinterpret_cast<void *>(devMem->GetAddr()), devMem->GetSize(), buffer.data(), buffer.size(),
@@ -772,7 +772,7 @@ std::vector<char> CollServiceAiCpuImpl::PackAllTransportData() const
 {
     std::vector<ModuleData> dataVec;
     dataVec.resize(AicpuResMgrType::__COUNT__);
- 
+
     AicpuResMgrType resType = AicpuResMgrType::TRANSPORT;
     SetModuleDataName(dataVec[resType], "MemTransportManager");
     dataVec[resType].data = comm->GetMemTransportManager()->GetPackedAllTransportData();
@@ -788,7 +788,7 @@ void CollServiceAiCpuImpl::ReLoadWithOpBasedMode(CollOperator &op)
     LoadWithOpBasedModeNoRegister(op);
     HCCL_INFO("[CollServiceAiCpuImpl::%s] end.", __func__);
 }
- 
+
 void CollServiceAiCpuImpl::ReLoadWithOffloadMode(CollOperator &op)
 {
     HCCL_INFO("[CollServiceAiCpuImpl::%s] start.", __func__);

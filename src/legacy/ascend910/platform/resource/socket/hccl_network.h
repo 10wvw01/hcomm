@@ -27,7 +27,7 @@ public:
 
     NetDevContext() {}
     ~NetDevContext() {}
-    HcclResult Init(NicType nicType, s32 devicePhyId, s32 deviceLogicId, HcclIpAddress localIp,
+    HcclResult Init(NicType nicType, s32 devicePhyId, s32 userDevId, HcclIpAddress localIp,
         HcclIpAddress backupIp = HcclIpAddress(0));
     HcclResult Deinit();
     HcclResult InitV2(const HcclNetDevInfos *info);

@@ -30,7 +30,7 @@ HcclResult HcclNetDevOpenV1(const HcclNetDevInfos *info, HcclNetDev *netDev)
         CHK_RET(hccl::DlRaFunction::GetInstance().DlRaFunctionInit());
     }
     // 拉起进程 对比HcclNetInit
-    u32 deviceLogicId;
+    u32 userDevId;
     bool hasBackup = info->isBackup;  // 从外部判断是否有备份
     CHK_RET(hrtGetDeviceIndexByPhyId(info->devicePhyId, deviceLogicId));
     switch (info->netdevDeployment) {
@@ -141,7 +141,7 @@ HcclResult HcclNetDevGetBusAddrV1(HcclDeviceId dstDevId, HcclAddress *busAddr)
     bool isHostUseDevNic;
     CHK_RET(IsHostUseDevNic(isHostUseDevNic));
     u32 tempDevicePhyId = hccl::DEFAULT_PHY_ID;
-    HCCL_DEBUG("[%s]HcclNetDevGetBusAddr, deviceLogicId[%u], devicePhyId[%u], nicDeploy[%d], hasBackup[%d],"
+    HCCL_DEBUG("[%s]HcclNetDevGetBusAddr, userDevId[%u], devicePhyId[%u], nicDeploy[%d], hasBackup[%d],"
                " tempDevicePhyId[%u]",
         __func__,
         localDeviceLogicId,

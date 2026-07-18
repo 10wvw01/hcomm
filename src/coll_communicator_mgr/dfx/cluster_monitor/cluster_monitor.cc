@@ -147,7 +147,7 @@ HcclResult ClusterMonitor::GetSocketDescFromRankInfo(HcclComm comm, uint32_t rem
         return HCCL_E_NOT_FOUND;
     }
     // 如果没有查询到任何链接，不报错，不把该link加入needConnectRank，直接返回成功
-    if (linkNum == 0 || links[0].srcEndpointDesc.loc.locType == EndpointLocType::ENDPOINT_LOC_TYPE_HOST || 
+    if (linkNum == 0 || links[0].srcEndpointDesc.loc.locType == EndpointLocType::ENDPOINT_LOC_TYPE_HOST ||
         links[0].dstEndpointDesc.loc.locType == EndpointLocType::ENDPOINT_LOC_TYPE_HOST) {
         HCCL_INFO("[%s] no link between myRank[%u] and remoteRank[%u]", __func__, myRankId, remoteRank);
         return HCCL_E_NOT_FOUND;
@@ -299,7 +299,7 @@ void ClusterMonitor::CreateHBLinksAsync()
         }
     }
     linksLock.unlock();
-    
+
     while (!connInfoQueue.empty()) {
         const std::string commId = std::get<0>(connInfoQueue.front());
         const ClusterUIDType &remUID = std::get<1>(connInfoQueue.front());
@@ -340,13 +340,13 @@ void ClusterMonitor::CreateLinkWithRemotePonit(
     // 给当前线程添加名字
     const std::string threadName = "hb" + GetUID(rem);
     SetThreadName(threadName);
-    hrtSetDevice(deviceLogicId_);
+    hrtSetDevice(userDevId_);
 
     HcclResult ret = CreateTransportHandle(needConnectRank);
     if (ret != HCCL_SUCCESS) {
         HCCL_RUN_WARNING("[CreateLinkWithRemote] CreateTransportHandle ret[%d], commId[%s], remote uid[%s].", ret,
             commId.c_str(), GetUID(rem).c_str());
-        hrtResetDevice(deviceLogicId_);
+        hrtResetDevice(userDevId_);
         return;
     }
 
@@ -387,7 +387,7 @@ void ClusterMonitor::CreateLinkWithRemotePonit(
  	    }
         break;
     }
-    hrtResetDevice(deviceLogicId_);
+    hrtResetDevice(userDevId_);
 
     HCCL_INFO("[%s] Thread [%s] end...", __func__, threadName.c_str());
     return;
@@ -616,7 +616,7 @@ void ClusterMonitor::MonitorThread()
     // 给当前线程添加名字
     SetThreadName("Hccl_HeartBeat");
 
-    hrtSetDevice(deviceLogicId_);
+    hrtSetDevice(userDevId_);
     HcclResult ret = HCCL_SUCCESS;
     uint32_t count = 0;
     while (clusterMonitorThreadFlag_) {
@@ -660,7 +660,7 @@ void ClusterMonitor::MonitorThread()
         }
     }
 
-    hrtResetDevice(deviceLogicId_);
+    hrtResetDevice(userDevId_);
 }
 
 HcclResult ClusterMonitor::RunMonitorThread()
@@ -672,7 +672,7 @@ HcclResult ClusterMonitor::RunMonitorThread()
     lostThreshold_ = hccl::HCCL_LOST_THRESHOLD; // 心跳丢失阈值为30s
     initialized_ = true;
     isDeInit_ = false;
-    return HCCL_SUCCESS;   
+    return HCCL_SUCCESS;
 }
 
 HcclResult ClusterMonitor::RegisterToClusterMonitor(HcclComm comm)
@@ -683,7 +683,7 @@ HcclResult ClusterMonitor::RegisterToClusterMonitor(HcclComm comm)
     CHK_PTR_NULL(hcclComm);
     hccl::CollComm* collComm = hcclComm->GetCollComm();
     CHK_PTR_NULL(collComm);
-    deviceLogicId_ = collComm->GetDeviceLogicId();
+    userDevId_ = collComm->GetUserDevId();
 
     // 单rank无对端，不支持心跳检测
     const std::string &commId = collComm->GetCommId();
@@ -833,7 +833,7 @@ void ClusterMonitor::ProcessExceptionEvent()
             ClusterUIDType rem = iterRem->first;
             if (rem != uid2FrameStatusMap_[cur].informer &&
                 uid2FrameStatusMap_[rem].status == ClusterMonitorStatus::CLUSTER_MONITOR_OK) {
-                (void)SendFrame(rem, cur, uid2FrameStatusMap_[cur].informer, uid2FrameStatusMap_[cur].status);        
+                (void)SendFrame(rem, cur, uid2FrameStatusMap_[cur].informer, uid2FrameStatusMap_[cur].status);
             }
         }
         errRankQueue_.pop();
@@ -878,15 +878,15 @@ void ClusterMonitor::GetCqeErrInfoFromTaskException(u32 remoteLocalId, uint16_t 
         "localInfo{local instanceId[%s], LocalId[%u], localEid[%s]}, remoteInfo{remote instanceId[%s], remoteLocalId[%u], remoteEid[%s]}",
         myRankNetInstId_.c_str(), myRankLocalId_,  cqeErrInfo_.cqeLocalEid.c_str(), cqeErrInfo_.cqeRemoteInsId.c_str(), cqeErrInfo_.cqeRemoteLocalId,
         cqeErrInfo_.cqeRemoteEid.c_str());
-    CHK_PRT_CONT( stringRet < 0, HCCL_ERROR("[ClusterMonitor][GetCqeErrInfoFromTaskException]snprintf error when log cqe error info") );  
-    
+    CHK_PRT_CONT( stringRet < 0, HCCL_ERROR("[ClusterMonitor][GetCqeErrInfoFromTaskException]snprintf error when log cqe error info") );
+
     if (now == nullptr) {
         HCCL_ERROR("[%s][%s][%s]localtime fail, cqe error status[%u], %s", LOG_KEYWORDS_TASK_EXEC.c_str(), LOG_KEYWORDS_HEARTBEAT_EVETN.c_str(), LOG_KEYWORDS_CQE_ERROR.c_str(), cqeErrInfo_.cqeStatus, errorLinkLogBuffer);
     } else {
-        HCCL_ERROR("[%s][%s][%s]cqe error status[%u], time:[%04u-%02d-%02d %02d:%0d:%02d.%06u], %s", LOG_KEYWORDS_TASK_EXEC.c_str(), LOG_KEYWORDS_HEARTBEAT_EVETN.c_str(), LOG_KEYWORDS_CQE_ERROR.c_str(), 
+        HCCL_ERROR("[%s][%s][%s]cqe error status[%u], time:[%04u-%02d-%02d %02d:%0d:%02d.%06u], %s", LOG_KEYWORDS_TASK_EXEC.c_str(), LOG_KEYWORDS_HEARTBEAT_EVETN.c_str(), LOG_KEYWORDS_CQE_ERROR.c_str(),
         cqeErrInfo_.cqeStatus, now->tm_year + BASE_YEAR, now->tm_mon + 1, now->tm_mday, now->tm_hour,
         now->tm_min, now->tm_sec, microseconds, errorLinkLogBuffer);
-    }   
+    }
     return;
 }
 

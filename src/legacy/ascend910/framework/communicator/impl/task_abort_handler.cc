@@ -12,26 +12,26 @@
 #include "sal_pub.h"
 #include "hccl_communicator.h"
 #include "adapter_rts_common.h"
- 
+
 using namespace hccl;
 using namespace std;
- 
+
 static std::vector<HcclCommunicator *> commVector;
 static Referenced ref_;
 static std::mutex mutex_;
 struct TaskAbortCbArgs {
     u64 commVectorAddr;
 };
- 
+
 TaskAbortHandler::TaskAbortHandler() {}
 TaskAbortHandler::~TaskAbortHandler() {}
- 
-int32_t ProcessTaskAbortHandleCallback(int32_t deviceLogicId, aclrtDeviceTaskAbortStage stage, uint32_t timeout, void *args)
+
+int32_t ProcessTaskAbortHandleCallback(int32_t userDevId, aclrtDeviceTaskAbortStage stage, uint32_t timeout, void *args)
 {
     HcclUs startut = TIME_NOW();
     CHK_PTR_NULL(args);
-    HCCL_INFO("ProcessTaskAbortHandleCallback begin, deviceLogicId [%d], stage [%d], args [%p], commVector v1 size [%u], ref_ count is [%d]", 
-        deviceLogicId, stage, args, commVector.size(), ref_.Count());
+    HCCL_INFO("ProcessTaskAbortHandleCallback begin, userDevId [%d], stage [%d], args [%p], commVector v1 size [%u], ref_ count is [%d]",
+        userDevId, stage, args, commVector.size(), ref_.Count());
     const std::chrono::seconds localtimeout = std::chrono::seconds(timeout);
     HcclResult ret = HCCL_SUCCESS;
     if (localtimeout != std::chrono::seconds(0)) {
@@ -66,9 +66,9 @@ int32_t ProcessTaskAbortHandleCallback(int32_t deviceLogicId, aclrtDeviceTaskAbo
                     static_cast<int>(TaskAbortResult::TaskAbort_TimeOut));
             }
             HcclUs stopExecUt = TIME_NOW();
-            HCCL_RUN_INFO("TaskAbortHandler:ProcessTaskAbortHandleCallback, stopExec take time:[%lld]us", 
+            HCCL_RUN_INFO("TaskAbortHandler:ProcessTaskAbortHandleCallback, stopExec take time:[%lld]us",
                 DURATION_US(stopExecUt - startut).count());
-            
+
             for (size_t i = 0; i < commVector.size(); i++) {
                 std::chrono::steady_clock::time_point startTime = std::chrono::steady_clock::now();
                 ret = commVector[i]->Clean();
@@ -105,7 +105,7 @@ int32_t ProcessTaskAbortHandleCallback(int32_t deviceLogicId, aclrtDeviceTaskAbo
                 HCCL_DEBUG("[NsRecovery]finish stopExec success");
             }
             HcclUs stopExecUt = TIME_NOW();
-            HCCL_RUN_INFO("TaskAbortHandler:ProcessTaskAbortHandleCallback, stopExec take time:[%lld]us", 
+            HCCL_RUN_INFO("TaskAbortHandler:ProcessTaskAbortHandleCallback, stopExec take time:[%lld]us",
                 DURATION_US(stopExecUt - startut).count());
             for (size_t i = 0; i < commVector.size(); i++) {
                 ret = commVector[i]->Clean();
@@ -121,8 +121,8 @@ int32_t ProcessTaskAbortHandleCallback(int32_t deviceLogicId, aclrtDeviceTaskAbo
 
     HcclUs endut = TIME_NOW();
     HCCL_RUN_INFO(
-        "TaskAbortHandler:ProcessTaskAbortHandleCallback, deviceLogicId [%d], stage [%d], total take time:[%lld]us", 
-        deviceLogicId, stage, DURATION_US(endut - startut).count());
+        "TaskAbortHandler:ProcessTaskAbortHandleCallback, userDevId [%d], stage [%d], total take time:[%lld]us",
+        userDevId, stage, DURATION_US(endut - startut).count());
     return static_cast<int>(TaskAbortResult::TaskAbort_Success);
 }
 
@@ -135,10 +135,10 @@ HcclResult TaskAbortHandler::Init(HcclCommunicator * communicator)
     }
     ref_.Ref();
     commVector.push_back(communicator);
-    
+
     return HCCL_SUCCESS;
 }
- 
+
 HcclResult TaskAbortHandler::DeInit(HcclCommunicator * communicator)
 {
     std::unique_lock<std::mutex> lock(mutex_);

@@ -115,9 +115,9 @@ HcclResult HcclOneSideServiceAicpu::Init(const std::string &tag, const OpTilingD
         HCCL_ERROR("[Init] Expect devType[%u] is A2 or A3", devType_), HCCL_E_NOT_SUPPORT);
     CHK_RET(hrtHalGetDeviceInfo(devId_, MODULE_TYPE_SYSTEM, INFO_TYPE_PHY_CHIP_ID, &chipId_));
 
-    s32 devLogicId = INVALID_INT;
-    CHK_RET(hrtGetDevice(&devLogicId));
-    if (devLogicId == INVALID_INT) {    // standalone mode, run without ccl op
+    s32 userDevId = INVALID_INT;
+    CHK_RET(hrtGetDevice(&userDevId));
+    if (userDevId == INVALID_INT) {    // standalone mode, run without ccl op
         CHK_RET(hrtSetlocalDevice(hostDevId));
         CHK_RET(hrtSetlocalDeviceType(devType_));
         CHK_RET(hrtSetLocalDeviceSatMode(static_cast<aclrtFloatOverflowMode>(tilingData->floatOverflowMode)));

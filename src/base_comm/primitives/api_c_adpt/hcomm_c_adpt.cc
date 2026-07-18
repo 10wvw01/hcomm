@@ -62,11 +62,11 @@ namespace {
 
 HcclResult RefreshCurrentDeviceContext()
 {
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     u32 devicePhyId = 0;
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(deviceLogicId), devicePhyId, true));
-    HCCL_INFO("[RefreshCurrentDeviceContext] deviceLogicId[%d], devicePhyId[%u].", deviceLogicId, devicePhyId);
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(userDevId), devicePhyId, true));
+    HCCL_INFO("[RefreshCurrentDeviceContext] userDevId[%d], devicePhyId[%u].", userDevId, devicePhyId);
     return HCCL_SUCCESS;
 }
 
@@ -302,23 +302,23 @@ HcommResult NormalizeHcommChannelDescs(HcommChannelDesc *channelDescs, uint32_t 
 
 } // namespace
 
-HcommResult HcommResMgrInit(uint32_t devPhyId)
+HcommResult HcommResMgrInit(uint32_t devLogicId)
 {
     bool noDevice = false;
-      if (devPhyId == UINT32_MAX) {
-          CHK_RET(ResolveRuntimeDevicePhyId(devPhyId, noDevice));
+      if (devLogicId == UINT32_MAX) {
+          CHK_RET(ResolveRuntimeDeviceLogicId(devLogicId, noDevice));
       }
 
     // 临时方案：触发统一平台层单例触发静态对象声明
     // 内部流程触发各种单例声明，保证时序
     EXCEPTION_HANDLE_BEGIN
     if (noDevice) {
-        (void)HcommResMgr::GetInstance(devPhyId);
+        (void)HcommResMgr::GetInstance(devLogicId);
         return HCCL_SUCCESS;
     }
 
     HCCLV2_FUNC_RUN([&]() -> HcclResult {
-        (void)HcommResMgr::GetInstance(devPhyId);
+        (void)HcommResMgr::GetInstance(devLogicId);
         return HcclResult::HCCL_SUCCESS;
     }());
     EXCEPTION_HANDLE_END

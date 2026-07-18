@@ -33,7 +33,7 @@ public:
     HcclResult DeleteWhiteList(Hccl::Socket* socket);
     HcclResult DestroySocket(Hccl::Socket* socket);
     static void DeInit(u32 devPhyId);
-    static SocketMgr& GetInstance(s32 phyId);
+    static SocketMgr& GetInstance(s32 deviceLogicId);
 
 private:
     HcclResult Init();

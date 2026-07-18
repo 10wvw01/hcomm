@@ -19,9 +19,9 @@ namespace hcomm {
 
 HcclResult AicpuTsUbgChannel::Init()
 {
-    s32 devLogicId;
-    CHK_RET(hrtGetDevice(&devLogicId));
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(devLogicId), devicePhyId_));
+    s32 userDevId;
+    CHK_RET(hrtGetDevice(&userDevId));
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(userDevId), devicePhyId_));
     CHK_RET(ParseInputParam());
 
     // UBG 直接从 EID type CommAddr 获取地址，不做 IP→EID 转换
@@ -54,9 +54,9 @@ HcclResult AicpuTsUbgChannel::BuildConnection()
     HCCL_INFO("[AicpuTsUbgChannel][%s] LinkProtocol[%s], locAddr_[%s], rmtAddr_[%s]",
         __func__, protocol.Describe().c_str(), locAddr_.Describe().c_str(), rmtAddr_.Describe().c_str());
 
-    s32 deviceLogicId;
-    CHK_RET(hrtGetDevice(&deviceLogicId));
-    Hccl::TpManager::GetInstance(deviceLogicId).Init();
+    s32 userDevId;
+    CHK_RET(hrtGetDevice(&userDevId));
+    Hccl::TpManager::GetInstance(userDevId).Init();
 
     // UBG 使用 DevUbUbgConnection，locAddr_/rmtAddr_ 作为 EID 地址
     std::unique_ptr<Hccl::DevUbConnection> ubConn = std::make_unique<Hccl::DevUbUbgConnection>(rdmaHandle_,

@@ -183,9 +183,9 @@ private:
         std::vector<uint32_t> xns{};
         std::map<std::string, uint32_t> cntXns{};    // {groupTag, wishCntXn}
     };
-    
+
     uint32_t                                 dieId_{0};
-    int32_t                                  devLogicId_{0};
+    int32_t                                  userDevId_{0};
     Attribution                              attr_{};
     std::vector<char>                        rmtHandshakeMsg_{0}; // 远端握手消息
     Hccl::Socket                             *socket_{nullptr};
@@ -212,7 +212,7 @@ private:
     std::vector<char*>                       memInfoPointers_;        // Tag 缓存
 };
 
-HcclResult BuildCcuConnection(const CcuTransport::CcuConnectionInfo &ccuConnectionInfo, 
+HcclResult BuildCcuConnection(const CcuTransport::CcuConnectionInfo &ccuConnectionInfo,
     std::unique_ptr<CcuConnection> &ccuConnection);
 
 HcclResult CcuCreateTransport(Hccl::Socket *socket, const CcuTransport::CcuConnectionInfo &ccuConnectionInfo,

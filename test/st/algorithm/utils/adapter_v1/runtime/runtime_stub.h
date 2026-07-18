@@ -32,7 +32,7 @@ using namespace hccl;
 extern "C" {
 #endif
 
-HcclResult hrtGetDevice(s32 *deviceLogicId);
+HcclResult hrtGetDevice(s32 *userDevId);
 
 HcclResult hrtMalloc(void **devPtr, u64 size, bool Level2Address);
 
@@ -54,7 +54,7 @@ HcclResult hrtMemSyncCopy(void *dst, uint64_t destMax, const void *src, uint64_t
 
 rtError_t rtStreamGetCaptureInfo(rtStream_t stm, rtStreamCaptureStatus *status, rtModel_t *captureMdl);
 
-HcclResult hrtSetDevice(s32 deviceLogicId);
+HcclResult hrtSetDevice(s32 userDevId);
 
 HcclResult hrtGetPairDeviceLinkType(u32 phyDevId, u32 otherPhyDevId, LinkTypeInServer &linkType);
 
@@ -85,7 +85,7 @@ HcclResult hrtDrvGetDevNum(uint32_t *num_dev);
 HcclResult hrtFreeHost(void *hostPtr);
 
 HcclResult hrtMallocHost(void **hostPtr, u64 size);
-HcclResult hrtResetDevice(s32 deviceLogicId);
+HcclResult hrtResetDevice(s32 userDevId);
 
 HcclResult hrtOpenTrace(void);
 

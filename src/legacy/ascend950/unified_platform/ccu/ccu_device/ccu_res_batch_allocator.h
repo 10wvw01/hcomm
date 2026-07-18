@@ -48,7 +48,7 @@ private:
         ~CcuMissionMgr() = default;
 
         void Reset();
-        HcclResult PreAlloc(const int32_t devLogicId, const uint32_t blockSize,
+        HcclResult PreAlloc(const int32_t userDevId, const uint32_t blockSize,
             const std::array<bool, MAX_CCU_IODIE_NUM> dieFlags);
         HcclResult Alloc(const uintptr_t handleKey, const MissionReq &missionReq,
             MissionResInfo &missionInfos);
@@ -64,7 +64,7 @@ private:
     std::unordered_map<uintptr_t, std::unique_ptr<CcuResRepository>> handleMap;
     CcuMissionMgr missionMgr;
     
-    int32_t devLogicId{0};
+    int32_t userDevId{0};
     std::array<bool, MAX_CCU_IODIE_NUM> dieEnableFlags;
     std::array<CcuBlockResStrategy, MAX_CCU_IODIE_NUM> resStrategys;
     bool preAllocated{false};

@@ -31,7 +31,7 @@ public:
 
     HrtRaUbCreateJettyParam GetCreateJettyParam() const;
     HrtRaUbJettyCreatedOutParam GetJettyedOutParam() const;
-      
+
     JettyHandle GetJettyHandle() const
     {
         return reinterpret_cast<JettyHandle>(jettyHandlePtr_);
@@ -48,7 +48,7 @@ public:
     void GetJettyInfo(ConnJettyInfo& connJettyInfo);
 
 private:
-    int32_t devLogicId_{0};
+    int32_t userDevId_{0};
     IpAddress ipAddr_{};
     CcuJettyInfo jettyInfo_{};
 

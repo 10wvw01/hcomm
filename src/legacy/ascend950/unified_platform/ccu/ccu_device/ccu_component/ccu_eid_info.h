@@ -27,8 +27,8 @@ public:
 
     CcuEidInfo &operator=(const CcuEidInfo &that) = delete;
 
-    static CcuEidInfo &GetInstance(int32_t logicDeviceId);
-    HcclResult GetEidInfo(int32_t logicDeviceId, std::vector<HrtDevEidInfo> &eidInfo);
+    static CcuEidInfo &GetInstance(int32_t userDevId);
+    HcclResult GetEidInfo(int32_t userDevId, std::vector<HrtDevEidInfo> &eidInfo);
 
 private:
     std::vector<HrtDevEidInfo> eidInfoList_;

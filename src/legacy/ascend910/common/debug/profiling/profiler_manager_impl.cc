@@ -17,8 +17,8 @@
 #include "stream_utils.h"
 
 namespace hccl {
-ProfilerManagerImpl::ProfilerManagerImpl(s32 devicePhyId, s32 deviceLogicId, u32 realUserRank, u32 rankSize)
-    : devicePhyId_(devicePhyId), deviceLogicId_(deviceLogicId), realUserRank_(realUserRank), rankSize_(rankSize),
+ProfilerManagerImpl::ProfilerManagerImpl(s32 devicePhyId, s32 userDevId, u32 realUserRank, u32 rankSize)
+    : devicePhyId_(devicePhyId), userDevId_(userDevId), realUserRank_(realUserRank), rankSize_(rankSize),
     profiler_(nullptr), taskExceptionHandler_(nullptr), taskOverflowHandler_(nullptr)
 {
 }
@@ -46,18 +46,18 @@ HcclResult ProfilerManagerImpl::InitProfiler()
     }
     CHK_RET(DlProfFunction::GetInstance().DlProfFunctionInit());
     CHK_RET(DlRtFunction::GetInstance().DlRtFunctionInit());
-    profiler_.reset(new (std::nothrow) TaskProfiling(deviceLogicId_, realUserRank_, rankSize_, true));
+    profiler_.reset(new (std::nothrow) TaskProfiling(userDevId_, realUserRank_, rankSize_, true));
     CHK_SMART_PTR_NULL(profiler_);
     PluginRunner profrunner(profiler_.get());
     RegisterCallBack(ProfilerType::TASK_PROFILING, profrunner);
 
-    taskExceptionHandler_.reset(new (std::nothrow) TaskExceptionHandler(static_cast<u32>(deviceLogicId_)));
+    taskExceptionHandler_.reset(new (std::nothrow) TaskExceptionHandler(static_cast<u32>(userDevId_)));
     CHK_SMART_PTR_NULL(taskExceptionHandler_);
     PluginRunner runner(taskExceptionHandler_.get());
     RegisterCallBack(ProfilerType::TASK_EXCEPTION, runner);
 
     // 记录可能导致算子溢出的task信息
-    taskOverflowHandler_.reset(new (std::nothrow) TaskOverflow(static_cast<u32>(deviceLogicId_)));
+    taskOverflowHandler_.reset(new (std::nothrow) TaskOverflow(static_cast<u32>(userDevId_)));
     CHK_SMART_PTR_NULL(taskOverflowHandler_);
     PluginRunner dumprunner(taskOverflowHandler_.get());
     RegisterCallBack(ProfilerType::TASK_OVERFLOW, dumprunner);
@@ -220,7 +220,7 @@ void ProfilerManagerImpl::TaskProfilerHandle(void *param, u32 length)
     if (taskPara->isFftsDispatcher) {
         profilingManager.SetFftsDispatcherMode();
     }
-    
+
     HandleTask(taskPara, ctxId, profTaskType);
 
     if (taskPara->isFftsDispatcher) {
@@ -246,7 +246,7 @@ void ProfilerManagerImpl::TaskAivProfilerHandle(void *param, u32 length)
     }
 
     TaskAivProfiler(ProfilerType::TASK_ALL, taskParaGeneral->stream, taskParaGeneral->aiv);
-    
+
     if (GetIfProfile()){
         auto &profilingManager = hccl::ProfilingManager::Instance();
         (void)profilingManager.CallMsprofReportTaskApi(taskParaGeneral->isMainStream, taskParaGeneral->beginTime, ProfTaskType::TASK_AIV);

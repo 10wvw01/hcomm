@@ -13,8 +13,8 @@
 
 namespace Hccl {
 
-CcuJettyCtxMgrV1::CcuJettyCtxMgrV1(const int32_t devLogicId, const uint8_t dieId, const uint32_t devPhyId)
-    : CcuJettyCtxMgr(devLogicId, dieId, devPhyId)
+CcuJettyCtxMgrV1::CcuJettyCtxMgrV1(const int32_t userDevId, const uint8_t dieId, const uint32_t devPhyId)
+    : CcuJettyCtxMgr(userDevId, dieId, devPhyId)
 {
 }
 
@@ -25,14 +25,14 @@ HcclResult CcuJettyCtxMgrV1::Alloc(const uint32_t feId, const uint32_t jettyNum,
     auto ret = GetJettyAllocator(feId, allocatorHandle);
     CHK_PRT_RET(ret != HcclResult::HCCL_SUCCESS,
         HCCL_WARNING("[CcuJettyCtxMgrV1][%s] failed, failed to get jetty allocator handle, "
-            "devLogicId[%d], dieId[%u], feId[%u].", __func__, devLogicId, dieId, feId),
+            "userDevId[%d], dieId[%u], feId[%u].", __func__, userDevId, dieId, feId),
         HcclResult::HCCL_E_INTERNAL);
 
     vector<ResInfo> jettyResInfos; // jettys分配必须要求连续，故返回一个元素
     ret = allocatorHandle->idAllocator->Alloc(jettyNum, true, jettyResInfos, "ResType::Jetty");
     CHK_PRT_RET(ret != HcclResult::HCCL_SUCCESS,
         HCCL_WARNING("[CcuJettyCtxMgrV1][%s] failed, allocator failed to allocate, "
-            "devLogicId[%d], dieId[%u], feId[%u].", __func__, devLogicId, dieId, feId),
+            "userDevId[%d], dieId[%u], feId[%u].", __func__, userDevId, dieId, feId),
         ret);
 
     const auto &strategy = allocatorHandle->strategy;
@@ -41,8 +41,8 @@ HcclResult CcuJettyCtxMgrV1::Alloc(const uint32_t feId, const uint32_t jettyNum,
     const uint32_t taJettyStartId = strategy.startTaJettyId + jettyResStartId;
     CHK_PRT_RET(jettyCtxStartId > jettySpecNum - jettyNum,
         HCCL_WARNING("[CcuJettyCtxMgrV1][%s] jetty resource is not enough, allocated "
-            "jettyCtxId[%u] should be less than %u, devLogicId[%d], dieId[%u], feId[%u].",
-            __func__, jettyCtxStartId, jettySpecNum, devLogicId, dieId, feId),
+            "jettyCtxId[%u] should be less than %u, userDevId[%d], dieId[%u], feId[%u].",
+            __func__, jettyCtxStartId, jettySpecNum, userDevId, dieId, feId),
         HcclResult::HCCL_E_UNAVAIL);
 
     constexpr CcuJettyType type_ = CcuJettyType::CCUM_CACHED_JETTY;
@@ -50,7 +50,7 @@ HcclResult CcuJettyCtxMgrV1::Alloc(const uint32_t feId, const uint32_t jettyNum,
     ret = TryAllocWqeBBResource(sqSize, jettyCtxStartId, taJettyStartId, type_, jettyInfos);
     if (ret != HcclResult::HCCL_SUCCESS) {
         HCCL_WARNING("[CcuJettyCtxMgrV1][%s] failed, try to release temp resource, "
-            "devLogicId[%d], dieId[%u], feId[%u].", __func__, devLogicId, dieId, feId);
+            "userDevId[%d], dieId[%u], feId[%u].", __func__, userDevId, dieId, feId);
         CHK_RET(ReleaseWqeBBResource(jettyInfos)); // jettyInfos已分配的wqeBB资源信息
         jettyInfos.clear(); // 清理wqebb资源信息
         CHK_RET(allocatorHandle->idAllocator->Release(jettyResStartId, jettyNum));
@@ -85,7 +85,7 @@ HcclResult CcuJettyCtxMgrV1::Config(const uint32_t feId,
     }
 
     const uint32_t startJettyCtxId = jettyInfos[0].jettyCtxId;
-    TRY_CATCH_RETURN(ConfigJettyCtxData(devLogicId, dieId, startJettyCtxId, jettyCtxData));
+    TRY_CATCH_RETURN(ConfigJettyCtxData(userDevId, dieId, startJettyCtxId, jettyCtxData));
     return HcclResult::HCCL_SUCCESS;
 }
 
@@ -93,7 +93,7 @@ HcclResult CcuJettyCtxMgrV1::Release(const uint32_t feId, const std::vector<Jett
 {
     if (jettyInfos.empty()) {
         HCCL_INFO("[CcuJettyCtxMgrV1][%s] passed, jettyInfos is empty, no need to release, ",
-            "devLogicId[%d], dieId[%u], feId[%u].", __func__, devLogicId, dieId, feId);
+            "userDevId[%d], dieId[%u], feId[%u].", __func__, userDevId, dieId, feId);
         return HcclResult::HCCL_SUCCESS;
     }
     JettyAllocator* allocatorHandle = nullptr;

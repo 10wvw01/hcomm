@@ -26,7 +26,7 @@
 namespace hccl {
 class WorkspaceResourceImpl {
 public:
-    WorkspaceResourceImpl(u32 devicePhyId, s32 deviceLogicId, CCLBufferManager *cclBufferManagerPtr);
+    WorkspaceResourceImpl(u32 devicePhyId, s32 userDevId, CCLBufferManager *cclBufferManagerPtr);
     ~WorkspaceResourceImpl();
 
     HcclResult GetWorkspaceMemSize(const std::string &opType, u64 count,
@@ -38,7 +38,7 @@ public:
     // 基于tag 初始设置资源，包含 Stream 资源 和 内存 资源
     HcclResult SetWorkspaceResource(const std::string &tag, void *memPtr,
         u64 &maxSize, std::vector<rtStream_t> &stream);
-    
+
     // 基于 tag 销毁资源，包含 Stream 资源 和 内存 资源
     void DestroyWorkspaceResource(const std::string &tag);
 
@@ -47,10 +47,10 @@ public:
 
     // 基于 tag 批量分配 Stream 资源
     std::vector<Stream> AllocSlaveStreams(const std::string &tag, u32 num);
-    
+
     // 基于 tag 释放 Stream 资源
     HcclResult DestroyStream(const std::string &tag);
-    
+
     // 基于 tag 分配 DeviceMem 资源
     DeviceMem AllocDeviceMem(const std::string &tag, u64 size);
 
@@ -80,7 +80,7 @@ private:
     std::map<std::string, std::vector<Stream>> remoteOpStreamMap_;  // 当前实际没什么用
     std::map<std::string, DeviceMem> opBaseDeviceMemMap_;
     u32 devicePhyId_;
-    s32 deviceLogicId_;
+    s32 userDevId_;
     u64 bufferQuota_ = 0;  // 可分配的buffer大小
     std::mutex memResMutex_;
     CCLBufferManager *cclBufferManagerPtr_;

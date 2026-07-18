@@ -111,7 +111,7 @@ struct HcclTopoAttr {
     std::vector<RankInfo> rankInfoList; // world group内rank的信息, 按照rank id递增依次排列
 
     u32 devicePhyId;
-    s32 deviceLogicId;
+    s32 userDevId;
     bool useSuperPodMode;    // 使用SDID作为DeviceId做相关查询操作
 
     DevType deviceType;
@@ -149,7 +149,7 @@ struct HcclTopoAttr {
         userRankSize(0),
         rankInfoList(0),
         devicePhyId(0),
-        deviceLogicId(0),
+        userDevId(0),
         useSuperPodMode(false),
         deviceType(DevType::DEV_TYPE_COUNT),
         isStandardCard(false),

@@ -20,42 +20,42 @@ HccpHdcManager &HccpHdcManager::GetInstance()
     return hccpHdcManager;
 }
 
-void HccpHdcManager::Init(u32 deviceLogicId)
+void HccpHdcManager::Init(u32 userDevId)
 {
     std::unique_lock<std::recursive_mutex> lock(managerMutex);
-    if (instances.count(deviceLogicId) != 0) {
+    if (instances.count(userDevId) != 0) {
         return;
     }
 
-    HrtOpenTsdProcess(deviceLogicId);
+    HrtOpenTsdProcess(userDevId);
 
     HRaInitConfig cfg;
-    cfg.phyId = HrtGetDevicePhyIdByIndex(deviceLogicId);
+    cfg.phyId = HrtGetDevicePhyIdByIndex(userDevId);
     cfg.mode  = HrtNetworkMode::HDC;
     HrtRaInit(cfg);
 
-    instances.insert(deviceLogicId);
+    instances.insert(userDevId);
 }
 
-void HccpHdcManager::DeInit(u32 deviceLogicId)
+void HccpHdcManager::DeInit(u32 userDevId)
 {
     if (destroyed.load()) {
         return;
     }
-    HCCL_INFO("[HccpHdcManager::%s] deviceLogicId [%u]", __func__, deviceLogicId);
+    HCCL_INFO("[HccpHdcManager::%s] userDevId [%u]", __func__, userDevId);
 
     std::lock_guard<std::recursive_mutex> lock(managerMutex);
-    if (instances.count(deviceLogicId) == 0) {
-        HCCL_WARNING("[HccpHdcManager::%s] deviceLogicId[%u] not ra init", __func__, deviceLogicId);
+    if (instances.count(userDevId) == 0) {
+        HCCL_WARNING("[HccpHdcManager::%s] userDevId[%u] not ra init", __func__, userDevId);
         return;
     }
-    instances.erase(deviceLogicId);
+    instances.erase(userDevId);
 
     HRaInitConfig cfg;
-    cfg.phyId = HrtGetDevicePhyIdByIndex(deviceLogicId);
+    cfg.phyId = HrtGetDevicePhyIdByIndex(userDevId);
     cfg.mode = HrtNetworkMode::HDC;
     DECTOR_TRY_CATCH("HccpHdcManager", HrtRaDeInit(cfg));
-    HCCL_INFO("[HccpHdcManager::%s] devLogicId [%u] ra deinit success.", __func__, deviceLogicId);
+    HCCL_INFO("[HccpHdcManager::%s] userDevId [%u] ra deinit success.", __func__, userDevId);
 }
 
 void HccpHdcManager::DestroyAll()
@@ -69,14 +69,14 @@ void HccpHdcManager::DestroyAll()
     UnregisterDeviceResetCallback();
 
     std::lock_guard<std::recursive_mutex> lock(managerMutex);
-    for (auto deviceLogicId : instances) {
+    for (auto userDevId : instances) {
         HCCL_INFO("HccpHdcManager deinit");
 
         HRaInitConfig cfg;
-        cfg.phyId = HrtGetDevicePhyIdByIndex(deviceLogicId);
+        cfg.phyId = HrtGetDevicePhyIdByIndex(userDevId);
         cfg.mode  = HrtNetworkMode::HDC;
         DECTOR_TRY_CATCH("HccpHdcManager", HrtRaDeInit(cfg));
-        DECTOR_TRY_CATCH("HccpHdcManager", HrtResetDevice(deviceLogicId));
+        DECTOR_TRY_CATCH("HccpHdcManager", HrtResetDevice(userDevId));
     }
     instances.clear();
 }

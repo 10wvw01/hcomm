@@ -38,27 +38,27 @@ void RegisterGetErrStatusVecCallBack(GetErrStatusVecCallBack p1)
     return;
 }
 
-void RegisterGetAicpuTaskExceptionCallBack(s32 streamId, u32 deviceLogicId, GetAicpuTaskExceptionCallBack p1)
+void RegisterGetAicpuTaskExceptionCallBack(s32 streamId, u32 userDevId, GetAicpuTaskExceptionCallBack p1)
 {
-    if (deviceLogicId >= MAX_MODULE_DEVICE_NUM) {
-        HCCL_ERROR("[RegisterGetAicpuTaskExceptionCallBack] deviceLogicId[%u] out of range, max is %u",
-            deviceLogicId, MAX_MODULE_DEVICE_NUM - 1);
+    if (userDevId >= MAX_MODULE_DEVICE_NUM) {
+        HCCL_ERROR("[RegisterGetAicpuTaskExceptionCallBack] userDevId[%u] out of range, max is %u",
+            userDevId, MAX_MODULE_DEVICE_NUM - 1);
         return;
     }
     lock_guard<mutex> lock(g_communicatorCallbackMapMutex);
-    g_communicatorCallbackMap[deviceLogicId][streamId] = p1;
+    g_communicatorCallbackMap[userDevId][streamId] = p1;
     return;
 }
 
-void UnregisterGetAicpuTaskExceptionCallBack(s32 streamId, u32 deviceLogicId)
+void UnregisterGetAicpuTaskExceptionCallBack(s32 streamId, u32 userDevId)
 {
-    if (deviceLogicId >= MAX_MODULE_DEVICE_NUM) {
-        HCCL_ERROR("[UnregisterGetAicpuTaskExceptionCallBack] deviceLogicId[%u] out of range, max is %u",
-            deviceLogicId, MAX_MODULE_DEVICE_NUM - 1);
+    if (userDevId >= MAX_MODULE_DEVICE_NUM) {
+        HCCL_ERROR("[UnregisterGetAicpuTaskExceptionCallBack] userDevId[%u] out of range, max is %u",
+            userDevId, MAX_MODULE_DEVICE_NUM - 1);
         return;
     }
     lock_guard<mutex> lock(g_communicatorCallbackMapMutex);
-    auto& deviceMap = g_communicatorCallbackMap[deviceLogicId];
+    auto& deviceMap = g_communicatorCallbackMap[userDevId];
     auto it = deviceMap.find(streamId);
     if (it != deviceMap.end()) {
         deviceMap.erase(it);
@@ -354,8 +354,8 @@ string TaskInfo::GetParaAiv()
     string retStr;
     stringstream paraStr;
     paraStr << "cmdType:[" << static_cast<int>(taskPara.Aiv.cmdType) << "], "
-            << "tag:[" << taskPara.Aiv.tag << "], " 
-            << "size:[" << taskPara.Aiv.size << "], " 
+            << "tag:[" << taskPara.Aiv.tag << "], "
+            << "size:[" << taskPara.Aiv.size << "], "
             << "numBlocks:[" << taskPara.Aiv.numBlocks << "], "
             << "rankSize:[" << taskPara.Aiv.rankSize << "], "
             << "aivRdmaStep:[" << taskPara.Aiv.aivRdmaStep <<"], "
@@ -625,7 +625,7 @@ string FFTSOpInfo::GetBaseInfoStr() // 防止tag字符串过长，base信息和p
     taskContent += GetAlgTypeStr(algType);
     return taskContent;
 }
-TaskExceptionHandler::TaskExceptionHandler(u32 deviceLogicId) : ProfilerBase(deviceLogicId) {}
+TaskExceptionHandler::TaskExceptionHandler(u32 userDevId) : ProfilerBase(userDevId) {}
 TaskExceptionHandler::~TaskExceptionHandler() {}
 std::string GetAndPrintHeartbeatErr(rtExceptionInfo *exceptionInfo, const std::string& group = HCCL_WORLD_GROUP)
 {
@@ -913,7 +913,7 @@ bool TaskExceptionHandler::ProcessContext(rtExceptionInfo *exceptionInfo, std::s
                     "base opInformation is %s", stageErrInfo.c_str(), fftsOpInfo.GetBaseInfoStr().c_str());
             } else if (exceptionInfo->expandInfo.u.fftsPlusInfo.contextId >= queIt->back().second->size()) {
                 HCCL_ERROR("%sTask run failed, contextId[%u] is out of vector "
-                    "size[%zu], base opInformation is %s", stageErrInfo.c_str(), 
+                    "size[%zu], base opInformation is %s", stageErrInfo.c_str(),
                     exceptionInfo->expandInfo.u.fftsPlusInfo.contextId, queIt->back().second->size(),
                     fftsOpInfo.GetBaseInfoStr().c_str());
             } else {
@@ -1023,7 +1023,7 @@ void TaskExceptionHandler::PrintTaskContextInfo(const std::shared_ptr<std::deque
 }
 
 void TaskExceptionHandler::ParseTaskSyncFlag(s32 *flagMem, u32 flagMemSize, u32 rankSize, u32 rank, u32 index)
-{    
+{
     u32 chips1v1 = std::min(rankSize * NUM_BLOCKS_PER_RANK, MAX_RANK_SIZE_SUPERPOD) * NOTIFY_NUM * INTERVAL_1V1;
     u32 cores1v1 = MAX_NUM_BLOCKS * NOTIFY_GROUPS_1V1 * INTERVAL_1V1;
     u32 chips1vN = PRINT_1VN_NUM * INTERVAL_1VN * NOTIFY_GROUPS_1V1;
@@ -1040,7 +1040,7 @@ void TaskExceptionHandler::ParseTaskSyncFlag(s32 *flagMem, u32 flagMemSize, u32 
 
     s32 *buf = flagMem;
     u32 offset = 0;
-    
+
     const std::string PREFIX[PING_PONG_NUM] = {"ping", "pong"};
     std::string str;
     for (u32 i = 0; i < PING_PONG_NUM; ++i) {
@@ -1090,7 +1090,7 @@ void TaskExceptionHandler::PrintTaskAivBuffer(const std::shared_ptr<std::deque<T
         return;
     }
     // width参考aiv_communication_base.cc的MAX_FLAG_SIZE_PER_KERNEL
-    
+
     u32 flagMemSize = 1024*1024;
     auto& taskInfo = taskQue->back();
     u32 realRankSize = taskInfo.taskPara.Aiv.rankSize;
@@ -1099,7 +1099,7 @@ void TaskExceptionHandler::PrintTaskAivBuffer(const std::shared_ptr<std::deque<T
         return;
     }
     s32* flagMem = static_cast<s32*>(tmpFlagMem);
-    hrtMemSyncCopy(flagMem, flagMemSize, reinterpret_cast<u8 *>(taskInfo.taskPara.Aiv.flagMem), flagMemSize, 
+    hrtMemSyncCopy(flagMem, flagMemSize, reinterpret_cast<u8 *>(taskInfo.taskPara.Aiv.flagMem), flagMemSize,
                    HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_DEVICE_TO_HOST);
 
     ParseTaskSyncFlag(flagMem, flagMemSize, realRankSize, taskInfo.taskPara.Aiv.rank, taskInfo.index);
@@ -1114,7 +1114,7 @@ void TaskExceptionHandler::PrintTaskAivInfo(const std::shared_ptr<std::deque<Tas
     for(auto it = taskQue->end()-1; it >= taskQue->begin(); --it){
         if(!it->isAlgInfo){
             continue;
-        }        
+        }
         if(cnt <= 0){
             break;
         }
@@ -1159,23 +1159,23 @@ HcclResult TaskExceptionHandler::PrintCommAivInfo()
     */
     u32 groupHasAivCount = 0;
     u32 groupNoAivCount = 0;
-    s32 deviceLogicId = -1;
+    s32 userDevId = -1;
     std::stringstream groupHasAivInfo;
     std::stringstream groupNoAivInfo;
 
-    HcclResult ret = hrtGetDevice(&deviceLogicId);
+    HcclResult ret = hrtGetDevice(&userDevId);
     if (ret != HCCL_SUCCESS) {
         HCCL_ERROR("[TaskExceptionHandler][PrintCommAivInfo]hrtGetDevice failed, ret[%d]", ret);
         return HCCL_E_PARA;
     }
 
-    // 轮询aivGroupIndexMap_[deviceLogicId]的group，确认是否此group内有aiv算子 对于存在aiv算子的，记录和打印group信息和aiv信息
-    if (aivGroupIndexMap_[deviceLogicId].size() == 0) {
+    // 轮询aivGroupIndexMap_[userDevId]的group，确认是否此group内有aiv算子 对于存在aiv算子的，记录和打印group信息和aiv信息
+    if (aivGroupIndexMap_[userDevId].size() == 0) {
         HCCL_ERROR("[TaskExceptionHandler][PrintCommAivInfo] aiv group not record");
         return HCCL_SUCCESS;
     }
 
-    for (auto it = aivGroupIndexMap_[deviceLogicId].begin(); it != aivGroupIndexMap_[deviceLogicId].end(); it++) {
+    for (auto it = aivGroupIndexMap_[userDevId].begin(); it != aivGroupIndexMap_[userDevId].end(); it++) {
         if (it->second == 0) {
             groupNoAivInfo << "[" << it->first.c_str() << "] ";
             groupNoAivCount++;
@@ -1212,13 +1212,13 @@ bool TaskExceptionHandler::DealExceptionTask(rtExceptionInfo *exceptionInfo)
         HCCL_RUN_INFO("stream not found. the fail task is not from HCCL. streamid[%u]", exceptionInfo->streamid), false);
     auto &queIt = mapIt->second;
     CHK_PRT_RET(queIt->size() == 0, HCCL_ERROR("[TaskExceptionHandler][Callback] TaskInfo queue size 0"), false);
-    
+
     // 从后往前匹配最后下发的相同taskId
     auto exceptionTaskInfo = queIt->back();
     while (queIt->size() > 0) {
         if (exceptionInfo->taskid == queIt->back().taskID) {
             exceptionTaskInfo = queIt->back();
-            taskFound = true;   
+            taskFound = true;
             break;
         }
         queIt->pop_back();
@@ -1249,7 +1249,7 @@ bool TaskExceptionHandler::DealExceptionTask(rtExceptionInfo *exceptionInfo)
     if (exceptionTaskInfo.isAlgInfo){
         PrintTaskAivBuffer(queIt);
         PrintTaskAivInfo(queIt);
-    }else if(exceptionTaskInfo.taskType == TaskType::TASK_NOTIFY_WAIT) { 
+    }else if(exceptionTaskInfo.taskType == TaskType::TASK_NOTIFY_WAIT) {
         queIt->pop_back();
         // 只在出错task为NotifyWait时打印前序task序列
         PrintTaskContextInfo(queIt, stageErrInfo);
@@ -1451,8 +1451,8 @@ HcclResult TaskExceptionHandler::Init()
     if (communicatorCount_.fetch_add(1) == 0){
         HCCL_RUN_INFO("[TaskExceptionHandler][%s] register taskFailCallback", __func__);
         CHK_RET(hrtRegTaskFailCallbackByModule(Callback));
-        CHK_RET(hrtGetStreamAvailableNum(maxStrCount));	 
-        maxStrCount = (maxStrCount < STREAM_COUNT_UPPER_LIMIT) ? maxStrCount : STREAM_COUNT_UPPER_LIMIT; 
+        CHK_RET(hrtGetStreamAvailableNum(maxStrCount));
+        maxStrCount = (maxStrCount < STREAM_COUNT_UPPER_LIMIT) ? maxStrCount : STREAM_COUNT_UPPER_LIMIT;
     }
     maxTaskCount = TASK_COUNT_UPPER_LIMIT;
     // 单算子模式task过多的特殊处理
@@ -1500,17 +1500,17 @@ HcclResult TaskExceptionHandler::Save(u32 captureStreamID, u32 streamID, u32 tas
 {
     u32 maxDeviceNum;
     CHK_RET(GetMaxDevNum(maxDeviceNum));
-    CHK_PRT_RET(deviceLogicId_ >= maxDeviceNum,
-        HCCL_ERROR("[TaskExceptionHandler][Save]deviceLogicId_[%u] is bigger than maxDeviceNum[%u]",
-            deviceLogicId_, maxDeviceNum), HCCL_E_INTERNAL);
+    CHK_PRT_RET(userDevId_ >= maxDeviceNum,
+        HCCL_ERROR("[TaskExceptionHandler][Save]userDevId_[%u] is bigger than maxDeviceNum[%u]",
+            userDevId_, maxDeviceNum), HCCL_E_INTERNAL);
     HCCL_INFO("[TaskExceptionHandler][%s]Save task info, streamId[%u], taskId[%u], taskType[%d]", __func__,
         streamID, taskID, taskType);
     if (GetExternalInputHcclEnableFfts() &&
         GetWorkflowMode() == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE &&
         GetExternalInputTaskExceptionSwitch() == 1 && !IsOneSideTask(captureStreamID)) {
-        std::unique_lock<std::mutex> lock(ctxInfoVectorMutex[deviceLogicId_]);  // 防止存入和读取冲突
+        std::unique_lock<std::mutex> lock(ctxInfoVectorMutex[userDevId_]);  // 防止存入和读取冲突
         CtxInfo tmpCtxInfo(taskType, para);
-        ctxInfoArray[deviceLogicId_].insert(ctxInfoArray[deviceLogicId_].end(), tmpCtxInfo);
+        ctxInfoArray[userDevId_].insert(ctxInfoArray[userDevId_].end(), tmpCtxInfo);
         return HCCL_SUCCESS;
     }
 
@@ -1538,17 +1538,17 @@ HcclResult TaskExceptionHandler::Save(u32 captureStreamID, u32 streamID, u32 tas
 {
     u32 maxDeviceNum;
     CHK_RET(GetMaxDevNum(maxDeviceNum));
-    CHK_PRT_RET(deviceLogicId_ >= maxDeviceNum,
-        HCCL_ERROR("[TaskExceptionHandler][Save]deviceLogicId_[%u] is bigger than maxDeviceNum[%u]",
-            deviceLogicId_, maxDeviceNum), HCCL_E_INTERNAL);
+    CHK_PRT_RET(userDevId_ >= maxDeviceNum,
+        HCCL_ERROR("[TaskExceptionHandler][Save]userDevId_[%u] is bigger than maxDeviceNum[%u]",
+            userDevId_, maxDeviceNum), HCCL_E_INTERNAL);
     HCCL_INFO("[TaskExceptionHandler][%s]Save task info, streamId[%u], taskId[%u], taskType[%d]", __func__,
         streamID, taskID, taskType);
     if (GetExternalInputHcclEnableFfts() &&
         GetWorkflowMode() == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE &&
         GetExternalInputTaskExceptionSwitch() == 1 && !IsOneSideTask(captureStreamID)) {
-        std::unique_lock<std::mutex> lock(ctxInfoVectorMutex[deviceLogicId_]);  // 防止存入和读取冲突
+        std::unique_lock<std::mutex> lock(ctxInfoVectorMutex[userDevId_]);  // 防止存入和读取冲突
         CtxInfo tmpCtxInfo(taskType, para);
-        ctxInfoArray[deviceLogicId_].insert(ctxInfoArray[deviceLogicId_].end(), tmpCtxInfo);
+        ctxInfoArray[userDevId_].insert(ctxInfoArray[userDevId_].end(), tmpCtxInfo);
         return HCCL_SUCCESS;
     }
 
@@ -1575,17 +1575,17 @@ HcclResult TaskExceptionHandler::Save(u32 captureStreamID, u32 streamID, u32 tas
 {
     u32 maxDeviceNum;
     CHK_RET(GetMaxDevNum(maxDeviceNum));
-    CHK_PRT_RET(deviceLogicId_ >= maxDeviceNum,
-        HCCL_ERROR("[TaskExceptionHandler][Save]deviceLogicId_[%u] is bigger than maxDeviceNum[%u]",
-            deviceLogicId_, maxDeviceNum), HCCL_E_INTERNAL);
+    CHK_PRT_RET(userDevId_ >= maxDeviceNum,
+        HCCL_ERROR("[TaskExceptionHandler][Save]userDevId_[%u] is bigger than maxDeviceNum[%u]",
+            userDevId_, maxDeviceNum), HCCL_E_INTERNAL);
     HCCL_INFO("[TaskExceptionHandler][%s]Save task info, streamId[%u], taskId[%u], taskType[%d]", __func__,
         streamID, taskID, taskType);
     if (GetExternalInputHcclEnableFfts() &&
         GetWorkflowMode() == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE &&
         GetExternalInputTaskExceptionSwitch() == 1 && !IsOneSideTask(captureStreamID)) {
-        std::unique_lock<std::mutex> lock(ctxInfoVectorMutex[deviceLogicId_]);  // 防止存入和读取冲突
+        std::unique_lock<std::mutex> lock(ctxInfoVectorMutex[userDevId_]);  // 防止存入和读取冲突
         CtxInfo tmpCtxInfo(taskType, para);
-        ctxInfoArray[deviceLogicId_].insert(ctxInfoArray[deviceLogicId_].end(), tmpCtxInfo);
+        ctxInfoArray[userDevId_].insert(ctxInfoArray[userDevId_].end(), tmpCtxInfo);
         return HCCL_SUCCESS;
     }
 
@@ -1607,9 +1607,9 @@ HcclResult TaskExceptionHandler::Save(u32 captureStreamID, u32 streamID, u32 tas
 {
     u32 maxDeviceNum;
     CHK_RET(GetMaxDevNum(maxDeviceNum));
-    CHK_PRT_RET(deviceLogicId_ >= maxDeviceNum,
-        HCCL_ERROR("[TaskExceptionHandler][Save]deviceLogicId_[%u] is bigger than maxDeviceNum[%u]",
-            deviceLogicId_, maxDeviceNum), HCCL_E_INTERNAL);
+    CHK_PRT_RET(userDevId_ >= maxDeviceNum,
+        HCCL_ERROR("[TaskExceptionHandler][Save]userDevId_[%u] is bigger than maxDeviceNum[%u]",
+            userDevId_, maxDeviceNum), HCCL_E_INTERNAL);
 
     std::string tag;
     CHK_RET(ProfilerBase::GetTagByStream(captureStreamID, tag));
@@ -1637,9 +1637,9 @@ HcclResult TaskExceptionHandler::Save(u32 captureStreamID, u32 streamID, u32 tas
 {
     u32 maxDeviceNum;
     CHK_RET(GetMaxDevNum(maxDeviceNum));
-    CHK_PRT_RET(deviceLogicId_ >= maxDeviceNum,
-        HCCL_ERROR("[TaskExceptionHandler][Save]deviceLogicId_[%u] is bigger than maxDeviceNum[%u]",
-            deviceLogicId_, maxDeviceNum), HCCL_E_INTERNAL);
+    CHK_PRT_RET(userDevId_ >= maxDeviceNum,
+        HCCL_ERROR("[TaskExceptionHandler][Save]userDevId_[%u] is bigger than maxDeviceNum[%u]",
+            userDevId_, maxDeviceNum), HCCL_E_INTERNAL);
     HCCL_INFO("[TaskExceptionHandler][%s]Save task info, streamId[%u], taskId[%u]", __func__, streamID, taskID);
     std::string tag;
     CHK_RET(ProfilerBase::GetTagByStream(captureStreamID, tag));
@@ -1671,17 +1671,17 @@ HcclResult TaskExceptionHandler::SaveToLog(const TaskParaHost &paraHost)
 
 HcclResult TaskExceptionHandler::InsertTaskMap(u32 &streamID, TaskInfo &tmpTaskInfo) const
 {
-    std::unique_lock<std::mutex> lock(taskMapMutex[deviceLogicId_]);
-    auto it = taskMap[deviceLogicId_].find(streamID);
-    if (it == taskMap[deviceLogicId_].end()) {
+    std::unique_lock<std::mutex> lock(taskMapMutex[userDevId_]);
+    auto it = taskMap[userDevId_].find(streamID);
+    if (it == taskMap[userDevId_].end()) {
         // streamID 复用且不会超过最大stream数量，因此Map的size超过最大stream数量属于异常场景
-        HCCL_INFO("streamID is [%u], deviceLogicId is [%u], taskMap size is [%u]",streamID, deviceLogicId_, taskMap[deviceLogicId_].size());
-        CHK_PRT_RET(taskMap[deviceLogicId_].size() >= maxStrCount, HCCL_ERROR("[Insert][TaskMap]taskMap size is "
+        HCCL_INFO("streamID is [%u], userDevId is [%u], taskMap size is [%u]",streamID, userDevId_, taskMap[userDevId_].size());
+        CHK_PRT_RET(taskMap[userDevId_].size() >= maxStrCount, HCCL_ERROR("[Insert][TaskMap]taskMap size is "
             "bigger than max stream count[%u]. stream add fail", maxStrCount), HCCL_E_INTERNAL);
         std::shared_ptr<deque<TaskInfo>> tmpTaskInfoQue = nullptr;
         EXCEPTION_CATCH((tmpTaskInfoQue = make_shared<deque<TaskInfo>>()), return HCCL_E_PTR);
         tmpTaskInfoQue->push_back(tmpTaskInfo);
-        taskMap[deviceLogicId_].insert({ streamID, tmpTaskInfoQue });
+        taskMap[userDevId_].insert({ streamID, tmpTaskInfoQue });
     } else { // 由于不允许多线程对同一stream操作，因此此处不需要保留锁，并且此处访问量最多，性能考虑也最好不要加锁
         lock.unlock();
         it->second->push_back(tmpTaskInfo);
@@ -1703,15 +1703,15 @@ HcclResult TaskExceptionHandler::InsertOpMap(u32 &streamID, u32 &taskID, string 
     tmpOpPara.taskID = taskID;
     tmpOpPara.algType = algType;
     tmpOpPara.index = index;
-    std::unique_lock<std::mutex> lock(opMapMutex[deviceLogicId_]); // 防止存入和读取冲突
-    auto it = opMap[deviceLogicId_].find(streamID);
-    if (it == opMap[deviceLogicId_].end()) {
-        CHK_PRT_RET(opMap[deviceLogicId_].size() >= maxStrCount, HCCL_ERROR("[Insert][OpMap]Map size is "
+    std::unique_lock<std::mutex> lock(opMapMutex[userDevId_]); // 防止存入和读取冲突
+    auto it = opMap[userDevId_].find(streamID);
+    if (it == opMap[userDevId_].end()) {
+        CHK_PRT_RET(opMap[userDevId_].size() >= maxStrCount, HCCL_ERROR("[Insert][OpMap]Map size is "
             "bigger than max stream count[%u]. stream add fail", maxStrCount), HCCL_E_INTERNAL);
         std::shared_ptr<deque<FFTSOpInfo>> tmpOpInfoQue = nullptr;
         EXCEPTION_CATCH((tmpOpInfoQue = make_shared<deque<FFTSOpInfo>>()), return HCCL_E_PTR);
         tmpOpInfoQue->push_back(tmpOpPara);
-        opMap[deviceLogicId_].insert({ streamID, tmpOpInfoQue });
+        opMap[userDevId_].insert({ streamID, tmpOpInfoQue });
     } else {
         it->second->push_back(tmpOpPara);
         if (it->second->size() > maxTaskCount) {
@@ -1744,27 +1744,27 @@ HcclResult TaskExceptionHandler::InsertOpCtxInfo(u32 &streamID, u32 &taskID, str
     *tmpOpInfoPtr = tmpOpInfo;
     std::shared_ptr<vector<CtxInfo>> tempCtxVectorPtr = nullptr;
     EXCEPTION_CATCH((tempCtxVectorPtr = std::make_shared<vector<CtxInfo>>()), return HCCL_E_PTR);
-    std::unique_lock<std::mutex> lock(ctxInfoVectorMutex[deviceLogicId_]);  // 防止存入和读取冲突
-    *tempCtxVectorPtr = ctxInfoArray[deviceLogicId_];
+    std::unique_lock<std::mutex> lock(ctxInfoVectorMutex[userDevId_]);  // 防止存入和读取冲突
+    *tempCtxVectorPtr = ctxInfoArray[userDevId_];
     auto tempPair = std::make_pair(tmpOpInfoPtr, tempCtxVectorPtr);
-    std::unique_lock<std::mutex> infoLock(opCtxInfoMutex[deviceLogicId_]); // 防止存入和读取冲突
-    auto tempDeque = opCtxInfo[deviceLogicId_].find(streamID);
-    if (tempDeque == opCtxInfo[deviceLogicId_].end()) {
-        CHK_PRT_RET(opCtxInfo[deviceLogicId_].size() >= maxStrCount, HCCL_ERROR("[Insert][opCtxInfo]Map size is "
+    std::unique_lock<std::mutex> infoLock(opCtxInfoMutex[userDevId_]); // 防止存入和读取冲突
+    auto tempDeque = opCtxInfo[userDevId_].find(streamID);
+    if (tempDeque == opCtxInfo[userDevId_].end()) {
+        CHK_PRT_RET(opCtxInfo[userDevId_].size() >= maxStrCount, HCCL_ERROR("[Insert][opCtxInfo]Map size is "
             "bigger than max stream count[%u]. stream add fail", maxStrCount), HCCL_E_INTERNAL);
         std::shared_ptr<std::deque<std::pair<std::shared_ptr<FFTSOpInfo>,
             std::shared_ptr<std::vector<CtxInfo>>>>> tmpOpInfoQue = nullptr;
         EXCEPTION_CATCH((tmpOpInfoQue = std::make_shared<std::deque<std::pair<std::shared_ptr<FFTSOpInfo>,
             std::shared_ptr<std::vector<CtxInfo>>>>>()), return HCCL_E_PTR);
         tmpOpInfoQue->push_back(tempPair);
-        opCtxInfo[deviceLogicId_].insert({ streamID, tmpOpInfoQue });
+        opCtxInfo[userDevId_].insert({ streamID, tmpOpInfoQue });
     } else {
         tempDeque->second->push_back(tempPair);
         if (tempDeque->second->size() > maxTaskCount) {
             tempDeque->second->pop_front();
         }
     }
-    ctxInfoArray[deviceLogicId_].clear();
+    ctxInfoArray[userDevId_].clear();
     return HCCL_SUCCESS;
 }
 
@@ -1780,24 +1780,24 @@ HcclResult TaskExceptionHandler::InsertRankInfo(std::string &tag) const
     HCCL_DEBUG("[TaskExceptionHandler][Callback]InsertRankInfo tag %s group %s",
         tag.c_str(), groupName.c_str());
     {
-        std::unique_lock<std::mutex> groupRankMapLock(groupRankMapMutex[deviceLogicId_]);
+        std::unique_lock<std::mutex> groupRankMapLock(groupRankMapMutex[userDevId_]);
         std::shared_ptr<GroupRankInfo> tmpRankInfo = nullptr;
         EXCEPTION_CATCH((tmpRankInfo = std::make_shared<GroupRankInfo>()), return HCCL_E_PTR);
         *tmpRankInfo = groupRankInfo;
-        auto groupRankIt = groupRankMap[deviceLogicId_].find(tag);
-        if (groupRankIt == groupRankMap[deviceLogicId_].end()) {
+        auto groupRankIt = groupRankMap[userDevId_].find(tag);
+        if (groupRankIt == groupRankMap[userDevId_].end()) {
             auto tempPair = std::make_pair(groupName, tmpRankInfo);
-            groupRankMap[deviceLogicId_].insert({ tag, tempPair });
+            groupRankMap[userDevId_].insert({ tag, tempPair });
         } else {
             groupRankIt->second.second = tmpRankInfo;
         }
     }
 
     {
-        std::lock_guard<std::mutex> groupUdiMapLock(groupUdiMapMutex[deviceLogicId_]);
-        auto groupUdiIt = groupUdiMap[deviceLogicId_].find(groupName);
-        if (groupUdiIt == groupUdiMap[deviceLogicId_].end()) {
-            groupUdiMap[deviceLogicId_].insert({ groupName, groupUdi });
+        std::lock_guard<std::mutex> groupUdiMapLock(groupUdiMapMutex[userDevId_]);
+        auto groupUdiIt = groupUdiMap[userDevId_].find(groupName);
+        if (groupUdiIt == groupUdiMap[userDevId_].end()) {
+            groupUdiMap[userDevId_].insert({ groupName, groupUdi });
         } else {
             groupUdiIt->second = groupUdi;
         }
@@ -1810,13 +1810,13 @@ HcclResult TaskExceptionHandler::InsertOpData(std::string &tag) const
 {
     OpDataInfo opDataInfo;
     CHK_RET(ProfilerBase::GetOpDataInfoByTag(tag, opDataInfo));
-    std::unique_lock<std::mutex> lock(tagOpDataMapMutex[deviceLogicId_]);
-    auto tempDeque = tagOpDataMap[deviceLogicId_].find(tag);
-    if (tempDeque == tagOpDataMap[deviceLogicId_].end()) {
+    std::unique_lock<std::mutex> lock(tagOpDataMapMutex[userDevId_]);
+    auto tempDeque = tagOpDataMap[userDevId_].find(tag);
+    if (tempDeque == tagOpDataMap[userDevId_].end()) {
         std::shared_ptr<queue<OpDataInfo>> tmpOpDataInfo = nullptr;
         EXCEPTION_CATCH((tmpOpDataInfo = std::make_shared<queue<OpDataInfo>>()), return HCCL_E_PTR);
         tmpOpDataInfo->push(opDataInfo);
-        tagOpDataMap[deviceLogicId_].insert({ tag, tmpOpDataInfo });
+        tagOpDataMap[userDevId_].insert({ tag, tmpOpDataInfo });
         HCCL_DEBUG("[TaskExceptionHandler][Callback]InsertOpData index %u tag %s",
             opDataInfo.index, tag.c_str());
     } else {

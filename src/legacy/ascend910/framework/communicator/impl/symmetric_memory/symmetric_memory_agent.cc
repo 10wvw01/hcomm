@@ -19,9 +19,9 @@ constexpr u32 USLEEP_ONE_THOUSAND = 1000;
 constexpr u32 RING_RANK_SIZE_MIN = 2;
 
 SymmetricMemoryAgent::SymmetricMemoryAgent(const std::unique_ptr<HcclSocketManager> &socketManager, u32 devicePhyId,
-    s32 deviceLogicId, const HcclIpAddress &localVnicIp, const std::vector<RankInfo> &rankInfoList, u32 userRank,
+    s32 userDevId, const HcclIpAddress &localVnicIp, const std::vector<RankInfo> &rankInfoList, u32 userRank,
     bool useSuperPodMode, const std::string &identifier)
-    : socketManager_(socketManager), devicePhyId_(devicePhyId), deviceLogicId_(deviceLogicId),
+    : socketManager_(socketManager), devicePhyId_(devicePhyId), userDevId_(userDevId),
       localVnicIp_(localVnicIp), rankInfoList_(rankInfoList), userRank_(userRank), rankSize_(rankInfoList.size()),
       useSuperPodMode_(useSuperPodMode), identifier_(identifier)
 {
@@ -61,7 +61,7 @@ HcclResult SymmetricMemoryAgent::EstablishSockets()
 {
     CHK_PRT_RET((vnicPortCtx_ != nullptr),
         HCCL_ERROR("[SymmetricMemoryAgent][Init] already initd"), HCCL_E_PARA);
-    CHK_RET(HcclNetOpenDev(&vnicPortCtx_, NicType::VNIC_TYPE, devicePhyId_, deviceLogicId_, localVnicIp_));
+    CHK_RET(HcclNetOpenDev(&vnicPortCtx_, NicType::VNIC_TYPE, devicePhyId_, userDevId_, localVnicIp_));
     CHK_PTR_NULL(vnicPortCtx_);
 
     HCCL_INFO("[SymmetricMemoryAgent][EstablishSockets] userRank[%u], leftRank_[%u], rightRank_[%u], rankSize_[%u]",
@@ -120,7 +120,7 @@ std::string SymmetricMemoryAgent::GenerateSocketTag(u32 localRank, u32 remoteRan
     }
 
     // Socket构造规则：前缀 + identifier + small + large
-    std::string tag = STR_IPC_MEM_EXCHANGE + "_" + identifier_ 
+    std::string tag = STR_IPC_MEM_EXCHANGE + "_" + identifier_
         + "_" + std::to_string(small) + ":" + std::to_string(large);
     return tag;
 }
@@ -131,7 +131,7 @@ HcclResult SymmetricMemoryAgent::ExchangeInfo(void *inputPtr, void *outputPtr, u
     CHK_PTR_NULL(outputPtr);
     CHK_PRT_RET(inputSize == 0, HCCL_ERROR("Input size is 0"), HCCL_E_PARA);
     // 校验 inputSize 是否超过协议载荷上限
-    CHK_PRT_RET(inputSize > PACKET_DATA_MAX_LEN, 
+    CHK_PRT_RET(inputSize > PACKET_DATA_MAX_LEN,
         HCCL_ERROR("Input size %lu exceeds max payload %u", inputSize, PACKET_DATA_MAX_LEN), HCCL_E_PARA);
     // 校验是否建链成功
     CHK_PRT_RET(mapRankIdconnectedSockets_.find(rightRank_) == mapRankIdconnectedSockets_.end(),
@@ -140,7 +140,7 @@ HcclResult SymmetricMemoryAgent::ExchangeInfo(void *inputPtr, void *outputPtr, u
         HCCL_ERROR("[ExchangeInfo] leftRank_%u socket not found in map", leftRank_), HCCL_E_INTERNAL);
 
     HCCL_INFO("[SymmetricMemoryAgent] start to ExchangeInfo, inputPtr[%p], outputPtr[%p], inputSize[%llu]", inputPtr, outputPtr, inputSize);
-    
+
     // 重置本轮状态
     outputDataPtr_ = static_cast<u8*>(outputPtr);
     currentInputSize_ = inputSize; // 记录实际有效长度
@@ -181,7 +181,7 @@ HcclResult SymmetricMemoryAgent::WaitForCollectionComplete()
 
 void SymmetricMemoryAgent::DealWithRequest()
 {
-    if (hrtSetDevice(deviceLogicId_) != HCCL_SUCCESS) {
+    if (hrtSetDevice(userDevId_) != HCCL_SUCCESS) {
         return;
     }
 
@@ -195,7 +195,7 @@ void SymmetricMemoryAgent::DealWithRequest()
                 std::unique_lock<std::mutex> lock(socketMutex_);
                 HcclResult ret = mapRankIdconnectedSockets_[leftRank_]->IRecv(
                     leftRecvBuf.data() + leftRecvLen, PACKET_TOTAL_LEN - leftRecvLen, received);
-                
+
                 CHK_PRT_CONT((ret != HCCL_SUCCESS) && (ret != HCCL_E_AGAIN),
                     HCCL_ERROR("[SymmetricMemoryAgent][DealWithRequest] IRecv failed, ret[%d] remoteRank[%u] receivedSize[%llu]",
                     ret, leftRank_, leftRecvLen));
@@ -228,8 +228,8 @@ void SymmetricMemoryAgent::DealWithRequest()
         }
         SaluSleep(USLEEP_ONE_THOUSAND);
     }
-    
-    hrtResetDevice(deviceLogicId_);
+
+    hrtResetDevice(userDevId_);
 }
 
 HcclResult SymmetricMemoryAgent::ProcessReceivedPacket(Packet& pkt) {

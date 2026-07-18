@@ -89,18 +89,18 @@ static HcclResult GetDieIdByChannel(const ChannelHandle channel, uint32_t &dieId
 static HcclResult GetDieIdByChannels(const std::unordered_set<ChannelHandle> &channels, uint32_t &dieId)
 {
     if (channels.empty()) {
-        int32_t devLogicId = HcclGetThreadDeviceId();
+        int32_t userDevId = HcclGetThreadDeviceId();
         for (uint32_t die = 0; die < CCU_MAX_IODIE_NUM; die++) {
             bool enableFlag = false;
-            CHK_RET(static_cast<HcclResult>(CcuGetDieEnableInfo(devLogicId, die, enableFlag)));
+            CHK_RET(static_cast<HcclResult>(CcuGetDieEnableInfo(userDevId, die, enableFlag)));
             if (enableFlag) {
                 dieId = die;
                 return HcclResult::HCCL_SUCCESS;
             }
         }
 
-        HCCL_ERROR("[CcuKernel][%s] failed, all dies are disable, devLogicId[%d].",
-            __func__, devLogicId);
+        HCCL_ERROR("[CcuKernel][%s] failed, all dies are disable, userDevId[%d].",
+            __func__, userDevId);
         return HcclResult::HCCL_E_INTERNAL;
     }
 
@@ -122,12 +122,12 @@ static HcclResult GetDieIdByChannels(const std::unordered_set<ChannelHandle> &ch
 static void MoveResourcesToDie(CcuRepResource &res, uint32_t targetDieId)
 {
     if (targetDieId == 0) return; // 初始资源位于die0，不用设置
-    
+
     auto moveAndSet = [&](auto &arr) {
         arr[targetDieId] = std::move(arr[0]);
         for (auto &item : arr[targetDieId]) item.SetDieId(targetDieId);
     };
-    
+
     moveAndSet(res.ccubufs);
     moveAndSet(res.blockCcubufs);
     moveAndSet(res.executor);
@@ -333,7 +333,7 @@ CcuResReq CcuKernel::GetResourceRequest()
 
 template<typename HandleType, typename ResourceType>
 static CcuResult GetResourceByHandle(
-    std::unordered_map<HandleType, ResourceType> &resourceMap, 
+    std::unordered_map<HandleType, ResourceType> &resourceMap,
     HandleType handle, ResourceType **resource, const char *resourceType)
 {
     auto iter = resourceMap.find(handle);
@@ -388,7 +388,7 @@ CcuResult CcuKernel::BufferAlloc(CcuBufferHandle *bufHandle)
 CcuResult CcuKernel::LocalAddrAlloc(CcuLocalAddrHandle *localAddrHandle, CcuAddressHandle *addrHandle, CcuVariableHandle *tokenHandle)
 {
     auto localAddr = CreateLocalAddr();
-    
+
     CcuAddressHandle aHandle = ccuAddrMap_.size();
     ccuAddrMap_.emplace(aHandle, localAddr.addr);
 
@@ -402,7 +402,7 @@ CcuResult CcuKernel::LocalAddrAlloc(CcuLocalAddrHandle *localAddrHandle, CcuAddr
     *addrHandle = aHandle;
     *tokenHandle = tHandle;
     return CcuResult::CCU_SUCCESS;
-    
+
 }
 CcuResult CcuKernel::RemoteAddrAlloc(CcuRemoteAddrHandle *remoteAddrHandle, CcuAddressHandle *addrHandle, CcuVariableHandle *tokenHandle)
 {
@@ -426,8 +426,8 @@ CcuResult CcuKernel::RemoteAddrAlloc(CcuRemoteAddrHandle *remoteAddrHandle, CcuA
 CcuResult CcuKernel::BlockVariableAlloc(CcuVariableHandle *varHandles, uint32_t count)
 {
     const auto& var = CreateBlockResAssist(count, res_.continuousVariable);
-    for (uint32_t i = 0; i < count; i++) {  
-        CcuVariableHandle handle = ccuVarMap_.size();   
+    for (uint32_t i = 0; i < count; i++) {
+        CcuVariableHandle handle = ccuVarMap_.size();
         ccuVarMap_.emplace(handle, var[i]);
         varHandles[i] = handle;
     }
@@ -437,7 +437,7 @@ CcuResult CcuKernel::BlockVariableAlloc(CcuVariableHandle *varHandles, uint32_t 
 CcuResult CcuKernel::BlockEventAlloc(CcuEventHandle *eventHandles, uint32_t count)
 {
     const auto& event = CreateBlockResAssist(count, res_.blockCompletedEvent);
-    for (uint32_t i = 0; i < count; i++) {  
+    for (uint32_t i = 0; i < count; i++) {
         CcuEventHandle handle = ccuEventMap_.size();
         ccuEventMap_.emplace(handle, event[i]);
         eventHandles[i] = handle;
@@ -448,7 +448,7 @@ CcuResult CcuKernel::BlockEventAlloc(CcuEventHandle *eventHandles, uint32_t coun
 CcuResult CcuKernel::BlockBufferAlloc(CcuBufferHandle *bufHandles, uint32_t count)
 {
     const auto& buffer = CreateBlockResAssist(count, res_.blockCcubufs);
-    for (uint32_t i = 0; i < count; i++) {  
+    for (uint32_t i = 0; i < count; i++) {
         CcuBufferHandle handle = ccuBufferMap_.size();
         ccuBufferMap_.emplace(handle, buffer[i]);
         bufHandles[i] = handle;
@@ -2318,7 +2318,7 @@ HcclResult CcuKernel::AddProfilingInfo(const ChannelHandle *channels, uint32_t c
     ccuProfilingInfoCache.inputDataType  = dataType;
     ccuProfilingInfoCache.outputDataType = outputDataType;
     ccuProfilingInfoCache.missionId      = GetMissionId();
-    
+
     CHK_SAFETY_FUNC_RET(memset_s(ccuProfilingInfoCache.channelId, sizeof(ccuProfilingInfoCache.channelId),
                                     INVALID_VALUE_CHANNELID, sizeof(ccuProfilingInfoCache.channelId)));
     for (uint32_t i = 0; i < channelNum; i++) {
@@ -2329,7 +2329,7 @@ HcclResult CcuKernel::AddProfilingInfo(const ChannelHandle *channels, uint32_t c
         ccuProfilingInfoCache.channelId[i] = channelImpl->GetChannelId();
         ccuProfilingInfoCache.channelHandle[i] = channels[i];
         HCCL_INFO("[%s]type[%d], name[%s], opType[%d], dataType[%d], outputDataType[%d], missionId[%u], "
-                "channelHandle[0x%llx], channelId[%u]", __func__, ccuProfilingInfoCache.type, 
+                "channelHandle[0x%llx], channelId[%u]", __func__, ccuProfilingInfoCache.type,
                 ccuProfilingInfoCache.name.c_str(), opType, dataType, outputDataType, ccuProfilingInfoCache.missionId,
                 ccuProfilingInfoCache.channelHandle[i], ccuProfilingInfoCache.channelId[i]);
     }

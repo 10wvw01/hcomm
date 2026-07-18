@@ -16,13 +16,13 @@ using namespace Hccl;
 namespace hccl {
 RankConsistencyCheckerV2::~RankConsistencyCheckerV2() = default;
 
-RankConsistencyCheckerV2& RankConsistencyCheckerV2::GetInstance(const s32 &deviceLogicId)
+RankConsistencyCheckerV2& RankConsistencyCheckerV2::GetInstance(const s32 &userDevId)
 {
     static RankConsistencyCheckerV2 instance[MAX_MODULE_DEVICE_NUM];
-    HCCL_INFO("[RankConsistencyCheckerV2][GetInstance] get deviceLogicId[%d]", deviceLogicId);
-    CHK_PRT_RET((static_cast<u32>(deviceLogicId) >= MAX_MODULE_DEVICE_NUM || deviceLogicId < 0),
-        HCCL_WARNING("[RankConsistencyCheckerV2::RankConsistencyCheckerV2]deviceLogicId[%d] is invalid", deviceLogicId), instance[0]);
-    return instance[deviceLogicId];
+    HCCL_INFO("[RankConsistencyCheckerV2][GetInstance] get userDevId[%d]", userDevId);
+    CHK_PRT_RET((static_cast<u32>(userDevId) >= MAX_MODULE_DEVICE_NUM || userDevId < 0),
+        HCCL_WARNING("[RankConsistencyCheckerV2::RankConsistencyCheckerV2]userDevId[%d] is invalid", userDevId), instance[0]);
+    return instance[userDevId];
 }
 
 HcclResult RankConsistencyCheckerV2::RecordRankTableCrcV2(u32 crc)

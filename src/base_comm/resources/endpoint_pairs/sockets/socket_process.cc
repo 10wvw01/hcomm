@@ -222,13 +222,13 @@ HcclResult SocketProcess::Init()
         return HCCL_SUCCESS;
     }
 
-    s32 devLogicId = 0;
-    CHK_RET(hrtGetDevice(&devLogicId));
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(devLogicId), devicePhyId_));
+    s32 deviceLogicId = 0;
+    CHK_RET(hrtGetDevice(&deviceLogicId));
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(deviceLogicId), devicePhyId_));
 
     isInit_.store(true, std::memory_order_release);
-    HCCL_RUN_INFO("[SocketProcess][%s] initialized successfully. deviceLogicId: %d, devicePhyId: %u, this: %p",
-        __func__, devLogicId, devicePhyId_, static_cast<void *>(this));
+    HCCL_RUN_INFO("[SocketProcess][%s] initialized successfully. devicePhyId: %d, devicePhyId: %u, this: %p",
+        __func__, deviceLogicId, devicePhyId_, static_cast<void *>(this));
 
     return HCCL_SUCCESS;
 }

@@ -24,9 +24,9 @@ namespace Hccl {
 class CcuCommunicator {
 public:
     explicit CcuCommunicator(CommunicatorImpl *comm)
-        : comm(comm), devLogicId(HrtGetDevice()), ccuResPackMgr(), ccuJettyMgr(devLogicId),
-          ccuTransportMgr(*comm, devLogicId), ccuTransportGroupMgr(*comm),
-          registeredCcuCtxMgr(devLogicId)
+        : comm(comm), userDevId(HrtGetDevice()), ccuResPackMgr(), ccuJettyMgr(userDevId),
+          ccuTransportMgr(*comm, userDevId), ccuTransportGroupMgr(*comm),
+          registeredCcuCtxMgr(userDevId)
     {
     }
 
@@ -35,11 +35,11 @@ public:
     CcuTransportMgr      *GetCcuTransportMgr();
     CcuTransportGroupMgr *GetCcuTransportGrpMgr();
     RegisteredCcuCtxMgr  *GetRegisteredCcuCtxMgr();
-    int32_t               GetDeviceLogicId() const;
+    int32_t               GetUserDevId() const;
     void                  AcceleratorFallback() const;
 private:
     CommunicatorImpl    *comm;
-    int32_t              devLogicId;
+    int32_t              userDevId;
     CcuResPackMgr        ccuResPackMgr;
     CcuJettyMgr          ccuJettyMgr;
     CcuTransportMgr      ccuTransportMgr;

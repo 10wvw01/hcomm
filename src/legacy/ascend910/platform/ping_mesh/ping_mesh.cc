@@ -7,7 +7,7 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
- 
+
 #include <thread>
 #include <chrono>
 #include "securec.h"
@@ -55,7 +55,7 @@ PingMesh::PingMesh()
 PingMesh::~PingMesh()
 {
     if (!isDeinited_) { // 如果没有主动释放过资源，析构时需要释放一下
-        HccnRpingDeinit(deviceLogicId_);
+        HccnRpingDeinit(userDevId_);
     }
 }
 
@@ -93,7 +93,7 @@ inline HcclResult GetUbToken(u32 devicePhyId, u32* client_qp_token, u32* client_
         }
         isInitialized = true;
     }
-    
+
     return HCCL_SUCCESS;
 }
 
@@ -282,7 +282,7 @@ inline HcclResult RpingstateCheck(RpingState currState, RpingState nextState)
             ret = HCCL_E_NOT_SUPPORT;
             break;
     }
- 
+
     return ret;
 }
 
@@ -361,7 +361,7 @@ inline HcclResult RpingUbAttrInit(u32 deviceId, HcclIpAddress ipAddr, u32 port, 
         return HCCL_E_NOT_FOUND;
     }
     initAttr.dev.ub.eidIndex = eidmap.at(ipAddr.GetEid());//从eid_list获取eidIndex
-    u32 ret = memcpy_s(initAttr.dev.ub.eid.raw, sizeof(initAttr.dev.ub.eid.raw), 
+    u32 ret = memcpy_s(initAttr.dev.ub.eid.raw, sizeof(initAttr.dev.ub.eid.raw),
             ipAddr.GetEid().raw, sizeof(ipAddr.GetEid().raw));
     if (ret != 0) {
         HCCL_ERROR("memcpy_s Eid failed");
@@ -447,7 +447,7 @@ inline HcclResult RaGetEidMap(std::map<Eid, uint32_t>& eidmap, const HRaInfo &ra
     //填充map
     for (u32 i = 0; i < num; i++) {
         Eid eid;
-        ret = memcpy_s(eid.raw, sizeof(eid.raw), 
+        ret = memcpy_s(eid.raw, sizeof(eid.raw),
             infoList[i].eid.raw, sizeof(infoList[i].eid.raw));
         if (ret != 0) {
             HCCL_ERROR("[RaGetEidMap]memcpy_s failed, error code = %d.", ret);
@@ -467,14 +467,14 @@ inline HcclResult RpingTargetAttrInitWithUb(PingTargetInfo &ubtarget, RpingInput
     ubtarget.remoteInfo.qpInfo.version = ubinfo->version;
     ubtarget.remoteInfo.qpInfo.ub.size = ubinfo->ub.size;
     u32 ret = 0;
-    ret = memcpy_s(ubtarget.remoteInfo.qpInfo.ub.key, sizeof(ubtarget.remoteInfo.qpInfo.ub.key), 
+    ret = memcpy_s(ubtarget.remoteInfo.qpInfo.ub.key, sizeof(ubtarget.remoteInfo.qpInfo.ub.key),
             ubinfo->ub.key, QPINFO_UB_KEY_LEN);
     if (ret != 0) {
         HCCL_ERROR("[RpingTargetAttrInitWithUb]memcpy_s key failed, error code = %d.", ret);
         return HCCL_E_INTERNAL;
     }
     ubtarget.remoteInfo.qpInfo.ub.tokenValue = ubinfo->ub.tokenValue;
-    ret = memcpy_s(ubtarget.remoteInfo.eid.raw, sizeof(ubtarget.remoteInfo.eid.raw), 
+    ret = memcpy_s(ubtarget.remoteInfo.eid.raw, sizeof(ubtarget.remoteInfo.eid.raw),
             ubinput.dip.GetEid().raw, URMA_EID_LEN);
     if (ret != 0) {
         HCCL_ERROR("[RpingTargetAttrInitWithUb]memcpy_s eid failed, error code = %d.", ret);
@@ -562,7 +562,7 @@ HcclResult PingMesh::RpingResultInfoInit(PingTargetResult *resultInfo,
         CHK_PTR_NULL(socNamePtr);
         if (addressType == HCCN_RPING_ADDR_TYPE_EID && IsSupportHCCLV2(socNamePtr)) {
             u32 ret = 0;
-            ret = memcpy_s(resultInfo[i].remoteInfo.eid.raw, sizeof(resultInfo[i].remoteInfo.eid.raw), 
+            ret = memcpy_s(resultInfo[i].remoteInfo.eid.raw, sizeof(resultInfo[i].remoteInfo.eid.raw),
                     input[i].dip.GetEid().raw, URMA_EID_LEN);
             if (ret != 0) {
                 HCCL_ERROR("[RpingResultInfoInit]memcpy_s eid failed, error code = %d.", ret);
@@ -570,7 +570,7 @@ HcclResult PingMesh::RpingResultInfoInit(PingTargetResult *resultInfo,
             }
             resultInfo[i].remoteInfo.qpInfo.version = 0;
             resultInfo[i].remoteInfo.qpInfo.ub.size = rdmainfo->ub.size;
-            ret = memcpy_s(resultInfo[i].remoteInfo.qpInfo.ub.key, sizeof(resultInfo[i].remoteInfo.qpInfo.ub.key), 
+            ret = memcpy_s(resultInfo[i].remoteInfo.qpInfo.ub.key, sizeof(resultInfo[i].remoteInfo.qpInfo.ub.key),
                     rdmainfo->ub.key, QPINFO_UB_KEY_LEN);
             if (ret != 0) {
                 HCCL_ERROR("[RpingResultInfoInit]memcpy_s key failed, error code = %d.", ret);
@@ -579,7 +579,7 @@ HcclResult PingMesh::RpingResultInfoInit(PingTargetResult *resultInfo,
             resultInfo[i].remoteInfo.qpInfo.ub.tokenValue = rdmainfo->ub.tokenValue;
         }
         HCCL_INFO("[HCCN][RpingResultInfoInit]Target[%s] info init success.", input[i].dip.GetReadableIP());
-        
+
     }
     return HCCL_SUCCESS;
 }
@@ -605,7 +605,7 @@ inline void LogRecordbyTimes(int &count)
     count++;
 }
 
-inline void RemoveMapInfo(RpingInput *input, u32 targetNum, 
+inline void RemoveMapInfo(RpingInput *input, u32 targetNum,
                           std::map<std::string, std::shared_ptr<HcclSocket>> &socketMaps,
                           UniversalConcurrentMap<std::string, PingQpInfo> &rdmaInfoMaps,
                           UniversalConcurrentMap<std::string, u32> &payloadLenMap)
@@ -702,7 +702,7 @@ HcclResult PingMesh::RpingRecvTargetInfo(void *clientNetCtx, u32 port, HcclIpAdd
             socket->SetStatus(HcclSocketStatus::SOCKET_TIMEOUT);
             return HCCL_E_TIMEOUT;
         }
- 
+
         auto status = socket->GetStatus();
         if (status == HcclSocketStatus::SOCKET_CONNECTING) {
             SaluSleep(ONE_MILLISEC);
@@ -758,7 +758,7 @@ HcclResult PingMesh::HccnRaInit(u32 deviceId)
     RaInitConfig config = { devicePhyId_, static_cast<u32>(NICDeployment::NIC_DEPLOYMENT_DEVICE),
         HDC_SERVICE_TYPE_RDMA_V2 };
     u32 rpingInterfaceVersion = 0;
-    CHK_RET(NetworkManager::GetInstance(deviceLogicId_).PingMeshRaPingInit(deviceLogicId_, devicePhyId_, &config));
+    CHK_RET(NetworkManager::GetInstance(userDevId_).PingMeshRaPingInit(userDevId_, devicePhyId_, &config));
     CHK_RET(hrtRaGetInterfaceVersion(devicePhyId_, RPING_INTERFACE_OPCODE, &rpingInterfaceVersion));
     if (rpingInterfaceVersion < RPING_INTERFACE_VERSION) {
         HCCL_ERROR("[HCCN][HccnRpingInit]this package[%u] does not support rpingInterface for device.",
@@ -798,13 +798,13 @@ HcclResult PingMesh::HccnSupportedAndGetphyid(u32 deviceId, LinkType netMode)
         return HCCL_E_NOT_SUPPORT;
     }
     // 获取并验证设备物理id
-    deviceLogicId_ = deviceId;
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(deviceLogicId_), devicePhyId_));
-    if (deviceId != static_cast<u32>(deviceLogicId_)) {
-        HCCL_ERROR("[HCCN][HccnSupportedAndGetphyid]Input device logicId[%u] don't match real logicId[%d].", deviceId, deviceLogicId_);
+    userDevId_ = deviceId;
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(userDevId_), devicePhyId_));
+    if (deviceId != static_cast<u32>(userDevId_)) {
+        HCCL_ERROR("[HCCN][HccnSupportedAndGetphyid]Input device logicId[%u] don't match real logicId[%d].", deviceId, userDevId_);
         return HCCL_E_PARA;
     }
-    HCCL_INFO("[HCCN][HccnSupportedAndGetphyid]Device logic id is [%d], phy id is [%u].", deviceLogicId_, devicePhyId_);
+    HCCL_INFO("[HCCN][HccnSupportedAndGetphyid]Device logic id is [%d], phy id is [%u].", userDevId_, devicePhyId_);
     return HCCL_SUCCESS;
 }
 
@@ -882,7 +882,7 @@ HcclResult PingMesh::HccnRpingInit(u32 deviceId, u32 mode, HcclIpAddress ipAddr,
         HCCL_INFO("[HCCN][HccnRpingInit]Device[%u] init success.", deviceId);
 
         // 建链并发送初始化信息
-        ret = HcclNetOpenDev(&netCtx_, NicType::DEVICE_NIC_TYPE, devicePhyId_, deviceLogicId_, ipAddr);
+        ret = HcclNetOpenDev(&netCtx_, NicType::DEVICE_NIC_TYPE, devicePhyId_, userDevId_, ipAddr);
         if (ret != HCCL_SUCCESS || netCtx_ == nullptr) {
             status = RpingInitState::HCCL_RAPING_NEED_DEINIT;
             HCCL_ERROR("[HCCN][HccnRpingInit]HcclNetOpenDev fail, deviceId[%u] ret[%d] netCtx_[%p].", deviceId, ret, netCtx_);
@@ -992,7 +992,7 @@ HcclResult PingMesh::HccnRpingDeinit(u32 deviceId)
     return HCCL_SUCCESS;
 }
 
-HcclResult PingMesh::HccnTargetAttrInter(u32 targetNumInter, RpingInput *inputInter, HccnRpingAddTargetConfig *configInter,PingTargetInfo *targetInter) 
+HcclResult PingMesh::HccnTargetAttrInter(u32 targetNumInter, RpingInput *inputInter, HccnRpingAddTargetConfig *configInter,PingTargetInfo *targetInter)
 {
     HcclResult ret = HCCL_SUCCESS;
     u32 addressType = 0;
@@ -1003,7 +1003,7 @@ HcclResult PingMesh::HccnTargetAttrInter(u32 targetNumInter, RpingInput *inputIn
     }
     for (u32 i = 0; i < targetNumInter; i++) {
         PingInitInfo recvInfo;
-        ret = RpingRecvTargetInfo(netCtx_, inputInter[i].port, inputInter[i].dip, recvInfo, configInter->connectTimeout); 
+        ret = RpingRecvTargetInfo(netCtx_, inputInter[i].port, inputInter[i].dip, recvInfo, configInter->connectTimeout);
         if (ret != HCCL_SUCCESS) {
             HCCL_ERROR("[HCCN][HccnRpingAddTarget]Target[%s] added failed because of error[%d].",
                 inputInter[i].dip.GetReadableIP(), ret);
@@ -1057,7 +1057,7 @@ HcclResult PingMesh::HccnRpingAddTarget(u32 deviceId, u32 targetNum, RpingInput 
     HCCL_INFO("[HccnRpingAddTarget]deviceId %u, targetNum %u", deviceId, targetNum);
     HcclResult ret = HCCL_SUCCESS;
     PingTargetInfo target[1] = { {0} }; // hccp侧只能一个一个处理，因此数组大小固定为1
-    
+
     ret = HccnTargetAttrInter(targetNum, input, config, target);
     if ((ret == HCCL_SUCCESS) && (rpingState_ == RpingState::INITED)) { // 从初始化完成的状态切换到ready to start的状态
         rpingState_ = RpingState::READY;
@@ -1109,7 +1109,7 @@ HcclResult PingMesh::HccnTarRemoveAttrInter(u32 targetNumInter, RpingInput *inpu
         if (addressType == HCCN_RPING_ADDR_TYPE_EID && IsSupportHCCLV2(socNamePtr)) {
             retInter = RpingTargetAttrInitWithUb(targetInfo, inputInter[i], rdmainfo, false);
         }
-        
+
         targetInter[i] = targetInfo.remoteInfo;
     }
     return retInter;
@@ -1268,7 +1268,7 @@ HcclResult PingMesh::HccnRpingRefillPayloadHead(u8 *originalHead, u32 payloadNum
             memRet, &ipHeadTmp, sizeof(RpingIpHead), ipHead, sizeof(RpingIpHead)), HCCL_E_MEMORY);
 
         // 重填payload头
-        RpingPayloadHead *head = reinterpret_cast<RpingPayloadHead*>(originalHead);   
+        RpingPayloadHead *head = reinterpret_cast<RpingPayloadHead*>(originalHead);
         // 清零要重填的内存
         memRet = memset_s(originalHead, RPING_PAYLOAD_REFILL_LEN, 0, RPING_PAYLOAD_REFILL_LEN);
         CHK_PRT_RET(memRet != EOK,
@@ -1276,7 +1276,7 @@ HcclResult PingMesh::HccnRpingRefillPayloadHead(u8 *originalHead, u32 payloadNum
             memRet, RPING_PAYLOAD_REFILL_LEN, RPING_PAYLOAD_REFILL_LEN), HCCL_E_MEMORY);
         // 清零payload头rsvd字段的内存
         memRet = memset_s(head->reserved, RPING_PAYLOAD_RSVD_LEN, 0, RPING_PAYLOAD_RSVD_LEN);
-        CHK_PRT_RET(memRet != EOK, 
+        CHK_PRT_RET(memRet != EOK,
             HCCL_ERROR("[HCCN][HccnRpingRefillPayloadHead]clear last 44B fail, ret %d, destMaxSize %u, count %u",
             memRet, RPING_PAYLOAD_RSVD_LEN, RPING_PAYLOAD_RSVD_LEN), HCCL_E_MEMORY);
         // 填充ip
@@ -1328,7 +1328,7 @@ HcclResult PingMesh::HccnRpingRefillUbPayloadHead(u8 *originalHead, u32 payloadN
             memRet, &EidHeadTmp, sizeof(RpingEidHead), EidHead, sizeof(RpingEidHead)), HCCL_E_MEMORY);
 
         // 重填payload头
-        RpingPayloadHead *head = reinterpret_cast<RpingPayloadHead*>(originalHead);   
+        RpingPayloadHead *head = reinterpret_cast<RpingPayloadHead*>(originalHead);
         // 清零要重填的内存
         memRet = memset_s(originalHead, RPING_PAYLOAD_UB_HEAD_LEN, 0, RPING_PAYLOAD_UB_HEAD_LEN);
         CHK_PRT_RET(memRet != EOK,
@@ -1343,14 +1343,14 @@ HcclResult PingMesh::HccnRpingRefillUbPayloadHead(u8 *originalHead, u32 payloadN
         Eid *dstEid6 = reinterpret_cast<Eid*>(EidHeadTmp.dstEid);
         srcEid = *dstEid6;
         dstEid = *srcEid6;
-        
+
         HcclIpAddress srcEidAddress = HcclIpAddress(srcEid);
         u32 srcEidAddrStrLen = std::string(srcEidAddress.Describe()).size();
         memRet = memcpy_s(head->srcEid, URMA_EID_LEN, srcEidAddress.Describe().c_str(), srcEidAddrStrLen);
         CHK_PRT_RET(memRet != EOK,
             HCCL_ERROR("[HCCN][HccnRpingRefillUbPayloadHead]Exchange eid fail. ret %d, dst:%p, dstMax:%u, src:%p, length:%u",
             memRet, head->srcEid, URMA_EID_LEN, srcEidAddress.Describe().c_str(), srcEidAddrStrLen), HCCL_E_MEMORY);
-        
+
         HcclIpAddress dstEidAddress = HcclIpAddress(dstEid);
         u32 dstEidAddrStrLen = std::string(dstEidAddress.Describe()).size();
         memRet = memcpy_s(head->dstEid, URMA_EID_LEN, dstEidAddress.Describe().c_str(), dstEidAddrStrLen);

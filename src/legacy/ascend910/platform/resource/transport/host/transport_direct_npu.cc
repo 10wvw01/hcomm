@@ -449,7 +449,7 @@ u32 TransportDirectNpu::GetQpsPerConnection()
 HcclResult TransportDirectNpu::GetNicHandle()
 {
     RaResourceInfo raResourceInfo;
-    CHK_RET(NetworkManager::GetInstance(machinePara_.deviceLogicId).GetRaResourceInfo(raResourceInfo));
+    CHK_RET(NetworkManager::GetInstance(machinePara_.userDevId).GetRaResourceInfo(raResourceInfo));
     std::map<HcclIpAddress, IpSocket> &tmpSocketMap = machinePara_.nicDeploy == NICDeployment::NIC_DEPLOYMENT_DEVICE ?
         raResourceInfo.nicSocketMap : raResourceInfo.hostNetSocketMap;
 
@@ -480,7 +480,7 @@ HcclResult TransportDirectNpu::CreateOneQp(
     std::string qpInfo = useAicpuTitle + std::string("rank:") + std::to_string(machinePara_.localWorldRank) +
         std::string(",localUserrank:") + std::to_string(machinePara_.localUserrank) +
         std::string(",localIpAddr: ") + std::string(machinePara_.localIpAddr.GetReadableAddress()) +
-        std::string(",deviceLogicId:") + std::to_string(machinePara_.deviceLogicId);
+        std::string(",userDevId:") + std::to_string(machinePara_.userDevId);
     struct QpExtAttrs attrs{};
     // 判断是否为NORMALQP需要使用qpMode_; hostnic场景的qpmode也是NORMALQP
     if (useAicpu || qpMode_ == QPMode::NORMAL) {
@@ -1071,14 +1071,14 @@ HcclResult TransportDirectNpu::GetTransportErrorCqe(const HcclNetDevCtx netDevCt
     }
 
     CHK_PTR_NULL(netDevCtx);
-    s32 deviceLogicId       = (static_cast<NetDevContext *>(netDevCtx))->GetLogicId();
+    s32 userDevId       = (static_cast<NetDevContext *>(netDevCtx))->GetLogicId();
     s32 devicePhyId         = (static_cast<NetDevContext *>(netDevCtx))->GetPhyId();
     HcclIpAddress localIp   = (static_cast<NetDevContext *>(netDevCtx))->GetLocalIp();
     NicType nicType         = (static_cast<NetDevContext *>(netDevCtx))->GetNicType();
     CHK_PRT_RET(nicType == NicType::HOST_NIC_TYPE,
         HCCL_WARNING("[TransportDirectNpu][GetTransportErrorCqe] nicType[%d] not support", nicType), HCCL_SUCCESS);
     RaResourceInfo raResourceInfo;
-    CHK_RET(NetworkManager::GetInstance(deviceLogicId).GetRaResourceInfo(raResourceInfo));
+    CHK_RET(NetworkManager::GetInstance(userDevId).GetRaResourceInfo(raResourceInfo));
     RdmaHandle rdmaHandle   = raResourceInfo.nicSocketMap[localIp].nicRdmaHandle;
     CHK_PTR_NULL(rdmaHandle);
 

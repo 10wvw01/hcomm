@@ -18,11 +18,11 @@
 #include "hccl_network.h"
 
 namespace hccl {
-HcclResult NetDevContext::Init(NicType nicType, s32 devicePhyId, s32 deviceLogicId, HcclIpAddress localIp,
+HcclResult NetDevContext::Init(NicType nicType, s32 devicePhyId, s32 userDevId, HcclIpAddress localIp,
     HcclIpAddress backupIp)
 {
     devicePhyId_ = devicePhyId;
-    deviceLogicId_ = deviceLogicId;
+    deviceLogicId_ = userDevId;
     localIp_ = localIp;
     backupIp_ = backupIp;
     nicType_ = nicType;
@@ -240,7 +240,7 @@ void NetDevContext::SetIsNotNeedGetTlsStatus(bool isNotNeedGetTlsStatus)
 }
 }
 
-HcclResult HcclNetInit(NICDeployment nicDeploy, s32 devicePhyId, s32 deviceLogicId, bool enableWhitelistFlag,
+HcclResult HcclNetInit(NICDeployment nicDeploy, s32 devicePhyId, s32 userDevId, bool enableWhitelistFlag,
     bool hasBackup)
 {
     CHK_RET(hccl::DlRaFunction::GetInstance().DlRaFunctionInit());
@@ -249,26 +249,26 @@ HcclResult HcclNetInit(NICDeployment nicDeploy, s32 devicePhyId, s32 deviceLogic
         bool isHostUseDevNic;
         CHK_RET(IsHostUseDevNic(isHostUseDevNic));
         u32 tempDevicePhyId = hasBackup ? static_cast<u32>(devicePhyId) : hccl::DEFAULT_PHY_ID;
-        HCCL_DEBUG("[%s]start NetworkManager Init, deviceLogicId[%u], devicePhyId[%u], nicDeploy[%d], hasBackup[%d],"
-            " tempDevicePhyId[%u]", __func__, deviceLogicId, devicePhyId, nicDeploy, hasBackup, tempDevicePhyId);
-        CHK_RET(hccl::NetworkManager::GetInstance(deviceLogicId).Init(
+        HCCL_DEBUG("[%s]start NetworkManager Init, userDevId[%u], devicePhyId[%u], nicDeploy[%d], hasBackup[%d],"
+            " tempDevicePhyId[%u]", __func__, userDevId, devicePhyId, nicDeploy, hasBackup, tempDevicePhyId);
+        CHK_RET(hccl::NetworkManager::GetInstance(userDevId).Init(
             NICDeployment::NIC_DEPLOYMENT_DEVICE, enableWhitelistFlag, tempDevicePhyId, isHostUseDevNic, hasBackup));
     } else {
-        CHK_RET(hccl::NetworkManager::GetInstance(deviceLogicId).Init(
+        CHK_RET(hccl::NetworkManager::GetInstance(userDevId).Init(
             NICDeployment::NIC_DEPLOYMENT_HOST, enableWhitelistFlag, devicePhyId));
     }
 
     return HCCL_SUCCESS;
 }
 
-HcclResult HcclNetDeInit(NICDeployment nicDeploy, s32 devicePhyId, s32 deviceLogicId, bool hasBackup)
+HcclResult HcclNetDeInit(NICDeployment nicDeploy, s32 devicePhyId, s32 userDevId, bool hasBackup)
 {
-    CHK_RET(hccl::NetworkManager::GetInstance(deviceLogicId).DeInit(nicDeploy, false, hasBackup));
+    CHK_RET(hccl::NetworkManager::GetInstance(userDevId).DeInit(nicDeploy, false, hasBackup));
     return HCCL_SUCCESS;
 }
 
 HcclResult HcclNetOpenDev(
-    HcclNetDevCtx *netDevCtx, NicType nicType, s32 devicePhyId, s32 deviceLogicId, hccl::HcclIpAddress localIp,
+    HcclNetDevCtx *netDevCtx, NicType nicType, s32 devicePhyId, s32 userDevId, hccl::HcclIpAddress localIp,
     hccl::HcclIpAddress backupIp)
 {
     CHK_PTR_NULL(netDevCtx);
@@ -276,7 +276,7 @@ HcclResult HcclNetOpenDev(
     hccl::NetDevContext *pNetDevCtx = new (std::nothrow) hccl::NetDevContext();
     CHK_PTR_NULL(pNetDevCtx);
 
-    HcclResult ret = pNetDevCtx->Init(nicType, devicePhyId, deviceLogicId, localIp, backupIp);
+    HcclResult ret = pNetDevCtx->Init(nicType, devicePhyId, userDevId, localIp, backupIp);
     if (ret != HCCL_SUCCESS) {
         HCCL_ERROR("[Init][Port]Init fail. ret[%u]", ret);
         delete pNetDevCtx;

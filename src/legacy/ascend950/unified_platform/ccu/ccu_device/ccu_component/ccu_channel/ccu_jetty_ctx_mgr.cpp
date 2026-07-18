@@ -96,12 +96,12 @@ void DumpJettyCtxData(const LocalJettyCtxData &tmp)
         tmp.startWqeBasicBlockIdxLow, tmp.startWqeBasicBlockIdxHigh, tmp.doorbellSendState);
 }
 
-void ConfigJettyCtxData(const int32_t devLogicId, const uint8_t dieId,
+void ConfigJettyCtxData(const int32_t userDevId, const uint8_t dieId,
     const uint16_t startJettyCtxId, std::vector<LocalJettyCtxData>& jettyCtxData)
 {
     const uint32_t jettyNum = jettyCtxData.size(); // 分配与配置前校验已保证不为0
-    auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(devLogicId);
-    CHECK_NULLPTR(tlvHandle, StringFormat("[CcuJettyCtxMgr][%s] tlvHandle is nullptr, devLogicId[%d]", __func__, devLogicId));
+    auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(userDevId);
+    CHECK_NULLPTR(tlvHandle, StringFormat("[CcuJettyCtxMgr][%s] tlvHandle is nullptr, userDevId[%d]", __func__, userDevId));
 
     struct CustomChannelInfoIn  inBuff;
     struct CustomChannelInfoOut outBuff;
@@ -130,17 +130,17 @@ void ConfigJettyCtxData(const int32_t devLogicId, const uint8_t dieId,
     HrtRaTlvRequestForCustomChannel(tlvHandle, MSG_TYPE_CCU_DISPATCH_CMD, static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
 }
 
-CcuJettyCtxMgr::CcuJettyCtxMgr(const int32_t devLogicId, const uint8_t dieId, const uint32_t devPhyId)
-    : devLogicId(devLogicId), dieId(dieId), devPhyId(devPhyId), wqeBBMgr(devLogicId, dieId)
+CcuJettyCtxMgr::CcuJettyCtxMgr(const int32_t userDevId, const uint8_t dieId, const uint32_t devPhyId)
+    : userDevId(userDevId), dieId(dieId), devPhyId(devPhyId), wqeBBMgr(userDevId, dieId)
 {
     // 获取失败或为0场景，分配将按资源不足操作
-    (void)CcuResSpecifications::GetInstance(devLogicId).GetJettyNum(dieId, jettySpecNum);
-    (void)CcuResSpecifications::GetInstance(devLogicId).GetResourceAddr(dieId, ccuResBaseVa);
+    (void)CcuResSpecifications::GetInstance(userDevId).GetJettyNum(dieId, jettySpecNum);
+    (void)CcuResSpecifications::GetInstance(userDevId).GetResourceAddr(dieId, ccuResBaseVa);
     if (UNLIKELY(ccuResBaseVa == 0)) { // 直接抛异常终止，避免访问非法地址
         THROW<ResourcesNotExistException>("[CcuJettyCtxMgr] init failed, ccu resource base addr is 0, "
-            "devLogicId[%d] dieId[%u].", devLogicId, dieId);
+            "userDevId[%d] dieId[%u].", userDevId, dieId);
     }
-    pfeMgr = CcuPfeMgr(devLogicId, dieId, devPhyId);
+    pfeMgr = CcuPfeMgr(userDevId, dieId, devPhyId);
 }
 
 static HcclResult GetSqeBuffVa(const uint64_t ccuResBaseVa, const uint32_t jettyCtxId, uint64_t &sqeBuffVa)
@@ -173,7 +173,7 @@ HcclResult CcuJettyCtxMgr::TryAllocWqeBBResource(const uint32_t sqSize,
     const uint32_t jettyNum = jettyInfos.size();
     if (jettyNum == 0) {
         HCCL_WARNING("[CcuJettyCtxMgr][%s] failed, jettyInfos size is 0, "
-            "devLogicId[%d], dieId[%u].", __func__, devLogicId, dieId);
+            "userDevId[%d], dieId[%u].", __func__, userDevId, dieId);
         return HcclResult::HCCL_E_PARA;
     }
 
@@ -182,7 +182,7 @@ HcclResult CcuJettyCtxMgr::TryAllocWqeBBResource(const uint32_t sqSize,
         HcclResult ret = wqeBBMgr.Alloc(sqSize, wqeBBInfo);
         if (ret != HcclResult::HCCL_SUCCESS) {
             HCCL_WARNING("[CcuJettyCtxMgr][%s] failed to alloc wqe basic block resource, "
-                "devLogicId[%d], dieId[%u].", __func__, devLogicId, dieId);
+                "userDevId[%d], dieId[%u].", __func__, userDevId, dieId);
             return ret;
         }
 
@@ -227,15 +227,15 @@ HcclResult CcuJettyCtxMgr::CheckIfJettyCfgsValid(const std::vector<JettyInfo> &j
     const uint32_t jettyCfgNum = jettyCfgs.size();
     CHK_PRT_RET(jettyCfgNum != jettyNum,
         HCCL_ERROR("[CcuJettyCtxMgr][%s] failed, jettyCfgs size[%u] is not expected, "
-            "which should be equal to jettyInfo size[%u], devLogicId[%d], dieId[%u].",
-            __func__, jettyCfgNum, jettyNum, devLogicId, dieId),
+            "which should be equal to jettyInfo size[%u], userDevId[%d], dieId[%u].",
+            __func__, jettyCfgNum, jettyNum, userDevId, dieId),
         HcclResult::HCCL_E_PARA);
 
     for (uint32_t i = 0; i < jettyNum; i++) {
         if (jettyInfos[i].jettyCtxId != jettyCfgs[i].jettyCtxId) {
             HCCL_ERROR("[CcuJettyCtxMgr][%s] failed, jettyCtxId of jettyInfo[%u] and "
-                "jettyCfg[%u] are not same, devLogicId[%d], dieId[%u].", __func__,
-                jettyInfos[i].jettyCtxId, jettyCfgs[i].jettyCtxId, devLogicId, dieId);
+                "jettyCfg[%u] are not same, userDevId[%d], dieId[%u].", __func__,
+                jettyInfos[i].jettyCtxId, jettyCfgs[i].jettyCtxId, userDevId, dieId);
             return HcclResult::HCCL_E_PARA;
         }
     }

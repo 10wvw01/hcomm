@@ -33,16 +33,16 @@ RdmaResourceManager::~RdmaResourceManager()
     DeInit();
 }
 
-RdmaResourceManager& RdmaResourceManager::GetInstance() 
+RdmaResourceManager& RdmaResourceManager::GetInstance()
 {
     static RdmaResourceManager rdmaInstance[MAX_MODULE_DEVICE_NUM + 1];
-    s32 deviceLogicId = INVALID_INT;
-    HcclResult ret = hrtGetDevice(&deviceLogicId);
-    if (ret == HCCL_SUCCESS && (static_cast<u32>(deviceLogicId) < MAX_MODULE_DEVICE_NUM)) {
-        HCCL_INFO("[RdmaResourceManager::GetInstance]deviceLogicID[%d]", deviceLogicId);
-        return rdmaInstance[deviceLogicId];
+    s32 userDevId = INVALID_INT;
+    HcclResult ret = hrtGetDevice(&userDevId);
+    if (ret == HCCL_SUCCESS && (static_cast<u32>(userDevId) < MAX_MODULE_DEVICE_NUM)) {
+        HCCL_INFO("[RdmaResourceManager::GetInstance]deviceLogicID[%d]", userDevId);
+        return rdmaInstance[userDevId];
     }
-    HCCL_WARNING("[RdmaResourceManager::GetInstance]deviceLogicID[%d] is invalid, ret[%d]", deviceLogicId, ret);
+    HCCL_WARNING("[RdmaResourceManager::GetInstance]deviceLogicID[%d] is invalid, ret[%d]", userDevId, ret);
     return rdmaInstance[MAX_MODULE_DEVICE_NUM];
 }
 
@@ -53,24 +53,24 @@ HcclResult RdmaResourceManager::Init()
         HCCL_ERROR_CODE(ret)), HCCL_E_PARA);
     HCCL_INFO("[RdmaResourceManager][Init] Init ExternalInput success!");
 
-    CHK_RET(hrtGetDevice(&deviceLogicId_));
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(deviceLogicId_), devicePhyId_, true));
-    CHK_RET(NetworkManager::GetInstance(deviceLogicId_).Init(nicDeploy_, false, devicePhyId_, true));
-    HCCL_DEBUG("[RdmaResourceManager][Init] NetworkManager Init, deviceLogicId[%d], devicePhyId[%u], nicDeployment_[%d]",
-        deviceLogicId_, devicePhyId_, nicDeploy_);
-        
+    CHK_RET(hrtGetDevice(&userDevId_));
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(userDevId_), devicePhyId_, true));
+    CHK_RET(NetworkManager::GetInstance(userDevId_).Init(nicDeploy_, false, devicePhyId_, true));
+    HCCL_DEBUG("[RdmaResourceManager][Init] NetworkManager Init, userDevId[%d], devicePhyId[%u], nicDeployment_[%d]",
+        userDevId_, devicePhyId_, nicDeploy_);
+
     std::vector<HcclIpAddress> deviceIPs;
     CHK_RET(hrtRaGetDeviceIP(devicePhyId_, deviceIPs));
     CHK_PRT_RET(deviceIPs.size() < 1,
-        HCCL_ERROR("[RdmaResourceManager][Init] Get ip address failed, deviceLogicId[%d], devicePhyId[%u]",
-        deviceLogicId_, devicePhyId_), HCCL_E_INTERNAL);
+        HCCL_ERROR("[RdmaResourceManager][Init] Get ip address failed, userDevId[%d], devicePhyId[%u]",
+        userDevId_, devicePhyId_), HCCL_E_INTERNAL);
 
     for (u32 ipIdex = 0; ipIdex < deviceIPs.size(); ipIdex++) {
         if (deviceIPs[ipIdex].IsInvalid()) {
             continue;
         }
         // port传入的值为无效值0xFFFFFFFF, 不启动监听
-        ret = NetworkManager::GetInstance(deviceLogicId_).StartNic(deviceIPs[ipIdex], port_, true);
+        ret = NetworkManager::GetInstance(userDevId_).StartNic(deviceIPs[ipIdex], port_, true);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_ERROR("[RdmaResourceManager][Init] Start nic ipaddr[%s] failed", deviceIPs[ipIdex].GetReadableAddress()),
             ret);
@@ -81,7 +81,7 @@ HcclResult RdmaResourceManager::Init()
         HCCL_ERROR("[RdmaResourceManager][Init] No valid ipAddr, devicePhyId is [%u].", devicePhyId_);
         return HCCL_E_NOT_FOUND;
     }
-    CHK_RET(NetworkManager::GetInstance(deviceLogicId_).GetRdmaHandleByIpAddr(ipAddr_, rdmaHandle_));
+    CHK_RET(NetworkManager::GetInstance(userDevId_).GetRdmaHandleByIpAddr(ipAddr_, rdmaHandle_));
     CHK_PTR_NULL(rdmaHandle_);
     HCCL_INFO("[RdmaResourceManager][Init] Start nic, devicePhyId is [%u], ip address[%s], port[%u].",
         devicePhyId_, this->ipAddr_.GetReadableAddress(), this->port_);
@@ -89,7 +89,7 @@ HcclResult RdmaResourceManager::Init()
     CHK_RET(HrtRaGetNotifyBaseAddr(rdmaHandle_, &notifyBaseVa_, &notifyTotalSize_));
     HCCL_INFO("[RdmaResourceManager][Init] NotifyBaseAddr addr[%llu] size[%llu].", notifyBaseVa_,
         notifyTotalSize_);
- 
+
     notifyMrInfo_.addr = reinterpret_cast<void*>(notifyBaseVa_);
     notifyMrInfo_.size = notifyTotalSize_;
     notifyMrInfo_.access = RA_ACCESS_REMOTE_WRITE | RA_ACCESS_LOCAL_WRITE | RA_ACCESS_REMOTE_READ;
@@ -102,9 +102,9 @@ HcclResult RdmaResourceManager::Init()
 
 void RdmaResourceManager::SetDisableLiteThread(bool disable)
 {
-    s32 deviceLogicId = INVALID_INT;
-    hrtGetDevice(&deviceLogicId);
-    NetworkManager::GetInstance(deviceLogicId).SetDisableLiteThread(disable);
+    s32 userDevId = INVALID_INT;
+    hrtGetDevice(&userDevId);
+    NetworkManager::GetInstance(userDevId).SetDisableLiteThread(disable);
 }
 
 HcclResult RdmaResourceManager::GetRdmaHandle(RdmaHandle& rdmaHandle)
@@ -122,11 +122,11 @@ HcclResult RdmaResourceManager::DeInit()
     }
     CHK_PTR_NULL(mrHandle_);
     CHK_RET(hrtRaDeRegGlobalMr(rdmaHandle_, mrHandle_));
-    CHK_RET(NetworkManager::GetInstance(deviceLogicId_).StopNic(ipAddr_, port_));
+    CHK_RET(NetworkManager::GetInstance(userDevId_).StopNic(ipAddr_, port_));
     rdmaHandle_ = nullptr;
     HCCL_INFO("[RdmaResourceManager][DeInit] Stop nic, devicePhyId is [%u], ip address[%s], port[%u].",
         devicePhyId_, ipAddr_.GetReadableAddress(), port_);
-    CHK_RET(NetworkManager::GetInstance(deviceLogicId_).DeInit(nicDeploy_));
+    CHK_RET(NetworkManager::GetInstance(userDevId_).DeInit(nicDeploy_));
     return HCCL_SUCCESS;
 }
 
@@ -155,7 +155,7 @@ HcclResult RdmaResourceManager::GetCqeErrInfoByQpn(u32 qpn, struct HcclErrCqeInf
         if (*num > listLen) {
             *num = listLen;
             HCCL_WARNING("[GetCqeErrInfoByQpn] GetCqeErrInfo num is larger than infoList user given.");
-        } 
+        }
         u32 i = 0;
         while (!cqeErrPerQP_[qpn].empty() && i < listLen) {
             errCqeList[i].qpn = cqeErrPerQP_[qpn].front().qpn;
@@ -164,7 +164,7 @@ HcclResult RdmaResourceManager::GetCqeErrInfoByQpn(u32 qpn, struct HcclErrCqeInf
             time_t tmpt = static_cast<time_t>(errCqeList[i].time.tv_sec);
             struct tm errTime;
             localtime_r(&tmpt, &errTime);
-            HCCL_INFO("[GetCqeErrInfoByQpn] Err Cqe status[%d], qpn[%d], time[%04u-%02d-%02d %02d:%0d:%02d.%06u]", 
+            HCCL_INFO("[GetCqeErrInfoByQpn] Err Cqe status[%d], qpn[%d], time[%04u-%02d-%02d %02d:%0d:%02d.%06u]",
                 errCqeList[i].status, errCqeList[i].qpn, errTime.tm_year + TIME_FROM_1900,
                 errTime.tm_mon + 1,
                 errTime.tm_mday,
@@ -172,7 +172,7 @@ HcclResult RdmaResourceManager::GetCqeErrInfoByQpn(u32 qpn, struct HcclErrCqeInf
                 errTime.tm_min,
                 errTime.tm_sec,
                 static_cast<u32>(errCqeList[i].time.tv_usec));
-            cqeErrPerQP_[qpn].pop();    
+            cqeErrPerQP_[qpn].pop();
             i++;
         }
     }

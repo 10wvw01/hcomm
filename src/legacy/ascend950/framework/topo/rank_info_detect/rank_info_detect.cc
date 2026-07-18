@@ -38,15 +38,15 @@ UniversalConcurrentMap<u32, volatile u32> RankInfoDetect::g_detectServerStatus_;
 
 RankInfoDetect::RankInfoDetect()
 {
-    devLogicId_ = HrtGetDevice();
+    userDevId_ = HrtGetDevice();
     s32 deviceNum = HrtGetDeviceCount();
-    CHK_PRT_THROW(devLogicId_ >= deviceNum,
-        HCCL_ERROR("[RankInfoDetect::%s] deviceLogicId[%d] is invalid, deviceNum[%d].", __func__, devLogicId_, deviceNum),
+    CHK_PRT_THROW(userDevId_ >= deviceNum,
+        HCCL_ERROR("[RankInfoDetect::%s] userDevId[%d] is invalid, deviceNum[%d].", __func__, userDevId_, deviceNum),
         InternalException, "get hostIp fail");
-    devPhyId_ = HrtGetDevicePhyIdByIndex(devLogicId_);
+    devPhyId_ = HrtGetDevicePhyIdByIndex(userDevId_);
 
-    HCCL_INFO("[RankInfoDetect::%s] end, deviceNum[%d], devLogicId_[%d], devPhyId_[%u].",
-        __func__, deviceNum, devLogicId_, devPhyId_);
+    HCCL_INFO("[RankInfoDetect::%s] end, deviceNum[%d], userDevId_[%d], devPhyId_[%u].",
+        __func__, deviceNum, userDevId_, devPhyId_);
 }
 
 void RankInfoDetect::SetupServer(HcclRootHandleV2 &rootHandle)
@@ -54,7 +54,7 @@ void RankInfoDetect::SetupServer(HcclRootHandleV2 &rootHandle)
     HCCL_DEBUG("[RankInfoDetect::%s] setup server start.", __func__);
 
     // host网卡使能
-    HccpPeerManager::GetInstance().Init(devLogicId_);
+    HccpPeerManager::GetInstance().Init(userDevId_);
 
     // 获取LocalHostIP
     hostIp_ = GetBootstrapIp(devPhyId_);
@@ -71,7 +71,7 @@ void RankInfoDetect::SetupServer(HcclRootHandleV2 &rootHandle)
     GetRootHandle(rootHandle);
 
     // 3. 拉起线程，调用RankInfoDetectService.Run()，注意新线程中需要HrtSetDevice
-    thread threadHandle(&RankInfoDetect::SetupRankInfoDetectService, this, serverSocket, devLogicId_, devPhyId_,
+    thread threadHandle(&RankInfoDetect::SetupRankInfoDetectService, this, serverSocket, userDevId_, devPhyId_,
                         identifier_, wlistInfo_);
     threadHandle.detach();
 
@@ -113,7 +113,7 @@ shared_ptr<Socket> RankInfoDetect::ServerInit()
             SocketPortRange defaultRange = {HOST_CONTROL_BASE_PORT, HOST_CONTROL_BASE_PORT + HOST_CONTROL_PORT_COUNT};
             portRange.push_back(defaultRange);
         }
-        PreemptPortManager::GetInstance(devLogicId_).ListenPreempt(serverSocket, portRange, hostPort_);
+        PreemptPortManager::GetInstance(userDevId_).ListenPreempt(serverSocket, portRange, hostPort_);
     } else {
         serverSocket->Listen();
     }
@@ -164,8 +164,8 @@ void RankInfoDetect::SetupAgent(u32 rankSize, u32 rankId, const HcclRootHandleV2
     HCCL_DEBUG("[RankInfoDetect::%s] setup agent start.", __func__);
 
     // 网卡使能
-    HccpPeerManager::GetInstance().Init(devLogicId_);
-    HccpHdcManager::GetInstance().Init(devLogicId_);
+    HccpPeerManager::GetInstance().Init(userDevId_);
+    HccpHdcManager::GetInstance().Init(userDevId_);
 
     // 获取LocalHostIP
     hostIp_ = GetBootstrapIp(devPhyId_);
@@ -184,11 +184,11 @@ void RankInfoDetect::SetupAgent(u32 rankSize, u32 rankId, const HcclRootHandleV2
     HCCL_INFO("[RankInfoDetect::%s] setup agent end.", __func__);
 }
 
-void RankInfoDetect::SetupRankInfoDetectService(shared_ptr<Socket> serverSocket, s32 devLogicId, u32 devPhyId,
+void RankInfoDetect::SetupRankInfoDetectService(shared_ptr<Socket> serverSocket, s32 userDevId, u32 devPhyId,
     std::string identifier, vector<RaSocketWhitelist> wlistInfo)
 {
-    HCCL_INFO("[RankInfoDetect::%s] start, devLogicId[%d], devPhyId[%u], identifier[%s].",
-        __func__, devLogicId, devPhyId, identifier.c_str());
+    HCCL_INFO("[RankInfoDetect::%s] start, userDevId[%d], devPhyId[%u], identifier[%s].",
+        __func__, userDevId, devPhyId, identifier.c_str());
 
     // 拓扑探测server开始状态
     u32 hostPort = serverSocket->GetListenPort();
@@ -197,7 +197,7 @@ void RankInfoDetect::SetupRankInfoDetectService(shared_ptr<Socket> serverSocket,
     g_detectServerStatus_.EmplaceAndUpdate(
         hostPort, [](volatile u32 &status) { status = RANKINFO_DETECT_SERVER_STATUS_RUNING; });
 
-    HrtSetDevice(devLogicId);
+    HrtSetDevice(userDevId);
     std::shared_ptr<RankInfoDetectService> rankInfoDetectService = make_shared<RankInfoDetectService>(devPhyId, serverSocket, identifier, wlistInfo);
 
     bool hasException = false;
@@ -205,7 +205,7 @@ void RankInfoDetect::SetupRankInfoDetectService(shared_ptr<Socket> serverSocket,
 
     // 若有异常则设置error状态退出
     if(hasException == true) {
-        g_detectServerStatus_.EmplaceAndUpdate(hostPort, 
+        g_detectServerStatus_.EmplaceAndUpdate(hostPort,
             [](volatile u32 &status) { status = RANKINFO_DETECT_SERVER_STATUS_ERROR; });
         HCCL_ERROR("[RankInfoDetect::%s] end, status error.", __func__);
         return;
@@ -220,16 +220,16 @@ void RankInfoDetect::SetupRankInfoDetectService(shared_ptr<Socket> serverSocket,
     // 确保root info流程先销毁server socket 再返回
     // 可能失败，需要将错误状态带出
     EXCEPTION_CATCH(serverSocket->Destroy(), hasException = true);
-    HrtResetDevice(devLogicId);
+    HrtResetDevice(userDevId);
 
     // 若有异常则设置error状态退出
     if(hasException == true) {
-        g_detectServerStatus_.EmplaceAndUpdate(hostPort, 
+        g_detectServerStatus_.EmplaceAndUpdate(hostPort,
             [](volatile u32 &status) { status = RANKINFO_DETECT_SERVER_STATUS_ERROR; });
         HCCL_ERROR("[RankInfoDetect::%s] Destroy end, status error.", __func__);
         return;
     }
-    
+
     HCCL_INFO("[RankInfoDetect::%s] end.", __func__);
 }
 

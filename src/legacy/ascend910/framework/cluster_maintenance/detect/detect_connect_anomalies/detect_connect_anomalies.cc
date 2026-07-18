@@ -50,7 +50,7 @@ void DetectConnectionAnomalies::Init(std::vector<RankInfo> &rankInfos, bool isNe
 
 // 添加ipQueue
 void DetectConnectionAnomalies::AddIpQueue(RankInfo &localRankInfo, RankInfo &remoteRankInfo, NicType nicType,
-    s32 deviceLogicId)
+    s32 userDevId)
 {
     // 检查是否需要进行连接异常检测
     if (GetExternalInputDfsConnectionFaultDetectionTime() == 0 || !threadExit_) {
@@ -83,12 +83,12 @@ void DetectConnectionAnomalies::AddIpQueue(RankInfo &localRankInfo, RankInfo &re
     auto ip = ipMap_.find(remoteIp);
     if (ip == ipMap_.end()) {
         ipMap_.insert(std::make_pair(remoteIp, localIp));
-        HCCL_INFO("[Add][IpQueue]localIp[%s], remoteIp[%s], nicType[%d], deviceLogicId[%d]", 
-            localIp.GetReadableAddress(), remoteIp.GetReadableAddress(), nicType, deviceLogicId);
+        HCCL_INFO("[Add][IpQueue]localIp[%s], remoteIp[%s], nicType[%d], userDevId[%d]",
+            localIp.GetReadableAddress(), remoteIp.GetReadableAddress(), nicType, userDevId);
         errInfo.localRankInfo = localRankInfo;
         errInfo.remoteRankInfo = remoteRankInfo;
         errInfo.nicType = nicType;
-        errInfo.deviceLogicId = deviceLogicId;
+        errInfo.userDevId = userDevId;
         ipNictypeQueue_.push(errInfo); // 记录报错卡信息
     }
     lock.unlock();
@@ -235,11 +235,11 @@ HcclResult DetectConnectionAnomalies::GetIpQueue()
 HcclResult DetectConnectionAnomalies::CreateDetectVnicLinks(struct ErrInfo  errInfo)
 {
     SetThreadName("Hccl_Detect_vnic");
-    if (errInfo.deviceLogicId != HOST_DEVICE_ID) {
-        hrtSetDevice(errInfo.deviceLogicId);
+    if (errInfo.userDevId != HOST_DEVICE_ID) {
+        hrtSetDevice(errInfo.userDevId);
     }
     CHK_RET(HcclNetOpenDev(&vnicCtx_, NicType::VNIC_TYPE, errInfo.localRankInfo.devicePhyId,
-        errInfo.deviceLogicId, errInfo.localRankInfo.deviceVnicIp));
+        errInfo.userDevId, errInfo.localRankInfo.deviceVnicIp));
     CHK_PTR_NULL(vnicCtx_);
     std::string tag = GetTag(errInfo.localRankInfo.deviceVnicIp);
     u32 port = (errInfo.localRankInfo.deviceVnicPort== HCCL_INVALID_PORT) ? HETEROG_CCL_PORT : port;
@@ -288,8 +288,8 @@ HcclResult DetectConnectionAnomalies::CreateDetectVnicLinks(struct ErrInfo  errI
     std::unique_lock<std::mutex> lock(whiteListMutex_);
     CHK_RET(DelWhiteList(errInfo.localRankInfo.deviceVnicIp, vnicWhiteListInfosVec_, vnicSocket_)); // 删除白名单
     lock.unlock();
-    if (errInfo.deviceLogicId != HOST_DEVICE_ID) {
-        hrtResetDevice(errInfo.deviceLogicId);
+    if (errInfo.userDevId != HOST_DEVICE_ID) {
+        hrtResetDevice(errInfo.userDevId);
     }
     HCCL_INFO("[CreateDetectVnicLinks] completed");
     return HCCL_SUCCESS;
@@ -298,11 +298,11 @@ HcclResult DetectConnectionAnomalies::CreateDetectVnicLinks(struct ErrInfo  errI
 HcclResult DetectConnectionAnomalies::CreateDetectNicLinks(struct ErrInfo errInfo)
 {
     SetThreadName("Hccl_Detect_Nic");
-    if (errInfo.deviceLogicId != HOST_DEVICE_ID) {
-        hrtSetDevice(errInfo.deviceLogicId);
+    if (errInfo.userDevId != HOST_DEVICE_ID) {
+        hrtSetDevice(errInfo.userDevId);
     }
     CHK_RET(HcclNetOpenDev(&nicCtx_, NicType::DEVICE_NIC_TYPE, errInfo.localRankInfo.devicePhyId,
-        errInfo.deviceLogicId, errInfo.localRankInfo.nicIp[0]));
+        errInfo.userDevId, errInfo.localRankInfo.nicIp[0]));
     CHK_PTR_NULL(nicCtx_);
     std::string tag = GetTag(errInfo.localRankInfo.nicIp[0]);
 
@@ -350,8 +350,8 @@ HcclResult DetectConnectionAnomalies::CreateDetectNicLinks(struct ErrInfo errInf
     std::unique_lock<std::mutex> lock(whiteListMutex_);
     CHK_RET(DelWhiteList(errInfo.localRankInfo.nicIp[0], nicWhiteListInfosVec_, nicSocket_)); // 删除白名单
     lock.unlock();
-    if (errInfo.deviceLogicId != HOST_DEVICE_ID) {
-        hrtResetDevice(errInfo.deviceLogicId);
+    if (errInfo.userDevId != HOST_DEVICE_ID) {
+        hrtResetDevice(errInfo.userDevId);
     }
     HCCL_INFO("[CreateDetectNicLinks] completed");
     return HCCL_SUCCESS;
@@ -384,7 +384,7 @@ std::string DetectConnectionAnomalies::GetTag(HcclIpAddress &Ip, int i)
 
 HcclResult DetectConnectionAnomalies::AddWhiteList(
     std::shared_ptr<HcclSocket> socket,
-    NicType nicType, 
+    NicType nicType,
     std::string& tag)
 {
     // 根据 NicType 处理白名单
@@ -417,7 +417,7 @@ HcclResult DetectConnectionAnomalies::AddWhiteList(
     return HCCL_SUCCESS;
 }
 
-HcclResult DetectConnectionAnomalies::DelWhiteList(HcclIpAddress &localIpAddr, 
+HcclResult DetectConnectionAnomalies::DelWhiteList(HcclIpAddress &localIpAddr,
     std::vector<struct SocketWlistInfo> whiteListInfos, std::shared_ptr<HcclSocket> socket)
 {
     if (!threadExit_ || whiteListInfos.size() == 0) {
@@ -498,7 +498,7 @@ HcclResult DetectConnectionAnomalies::Connect(struct ErrInfo errInfo, std::share
     HcclNetDevCtx Ctx = (errInfo.nicType == NicType::VNIC_TYPE) ? vnicCtx_ : nicCtx_;
     if (Ctx == nullptr) {
         CHK_RET(HcclNetOpenDev(&Ctx, errInfo.nicType, errInfo.localRankInfo.devicePhyId,
-            errInfo.deviceLogicId, localIp));
+            errInfo.userDevId, localIp));
         CHK_PTR_NULL(Ctx);
         std::lock_guard<std::mutex> lock(clientResourcesMutex_);
         clientNicCtxs_.push_back(Ctx);
@@ -524,8 +524,8 @@ HcclResult DetectConnectionAnomalies::Connect(struct ErrInfo errInfo, std::share
 HcclResult DetectConnectionAnomalies::CreateClient(struct ErrInfo errInfo)
 {
     SetThreadName("Hccl_Detect_Client");
-    if (errInfo.deviceLogicId != HOST_DEVICE_ID) {
-        hrtSetDevice(errInfo.deviceLogicId);
+    if (errInfo.userDevId != HOST_DEVICE_ID) {
+        hrtSetDevice(errInfo.userDevId);
     }
     std::shared_ptr<HcclSocket> clientSocket;
     CHK_RET(Connect(errInfo, clientSocket));
@@ -577,8 +577,8 @@ HcclResult DetectConnectionAnomalies::CreateClient(struct ErrInfo errInfo)
         }
         usleep(IRECV_TIME_OF_USLEEP); // 休眠500毫秒
     }
-    if (errInfo.deviceLogicId != HOST_DEVICE_ID) {
-        hrtResetDevice(errInfo.deviceLogicId);
+    if (errInfo.userDevId != HOST_DEVICE_ID) {
+        hrtResetDevice(errInfo.userDevId);
     }
     HCCL_INFO("[CreateClient]completed");
     return HCCL_SUCCESS;
@@ -595,7 +595,7 @@ HcclResult DetectConnectionAnomalies::CreateClients(struct ErrInfo errInfo, std:
 
 std::string DetectConnectionAnomalies::FormatDetectMessage(const std::string &localServerId, s32 localDeviceId, const DetectInfo &detectInfo)
 {
-    return std::string("This node (server ") + 
+    return std::string("This node (server ") +
         localServerId  + ", device ID " + std::to_string(localDeviceId) +
         ") detects that srcRank (server " + detectInfo.localServerId +
         ", device ID " + std::to_string(detectInfo.localDeviceId) +
@@ -701,10 +701,10 @@ void DetectConnectionAnomalies::Deinit()
 }
 
 void AddIpQueue(RankInfo &localRankInfo, RankInfo &remoteRankInfo, NicType nicType,
-    s32 deviceLogicId)
+    s32 userDevId)
 {
-    DetectConnectionAnomalies::GetInstance(deviceLogicId).AddIpQueue(localRankInfo, remoteRankInfo,
-        nicType, deviceLogicId);
+    DetectConnectionAnomalies::GetInstance(userDevId).AddIpQueue(localRankInfo, remoteRankInfo,
+        nicType, userDevId);
     return;
 }
 

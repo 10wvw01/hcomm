@@ -16,19 +16,19 @@
 
 namespace hcomm {
 
-HccpTlvHdcMgr &HccpTlvHdcMgr::GetInstance(const uint32_t devicePhyId)
+HccpTlvHdcMgr &HccpTlvHdcMgr::GetInstance(const uint32_t deviceLogicId)
 {
     static HccpTlvHdcMgr hccpTlvHdcMgr[MAX_MODULE_DEVICE_NUM + 1];
     
-    uint32_t devPhyId = devicePhyId;
-    if (devPhyId >= MAX_MODULE_DEVICE_NUM) {
-        HCCL_WARNING("[HccpTlvHdcMgr][%s] use the backup device, devPhyId[%u] should be "
-            "less than %u.", __func__, devPhyId, MAX_MODULE_DEVICE_NUM);
-        devPhyId = MAX_MODULE_DEVICE_NUM; // 使用备份设备
+    uint32_t devLogicId = deviceLogicId;
+    if (devLogicId >= MAX_MODULE_DEVICE_NUM) {
+        HCCL_WARNING("[HccpTlvHdcMgr][%s] use the backup device, devLogicId[%u] should be "
+            "less than %u.", __func__, devLogicId, MAX_MODULE_DEVICE_NUM);
+        devLogicId = MAX_MODULE_DEVICE_NUM; // 使用备份设备
     }
 
-    hccpTlvHdcMgr[devPhyId].devPhyId_ = devPhyId;
-    return hccpTlvHdcMgr[devPhyId];
+    hccpTlvHdcMgr[devLogicId].devLogicId_ = devLogicId;
+    return hccpTlvHdcMgr[devLogicId];
 }
 
 inline TlvInitInfo GetCfgInfo(const uint32_t devPhyId)

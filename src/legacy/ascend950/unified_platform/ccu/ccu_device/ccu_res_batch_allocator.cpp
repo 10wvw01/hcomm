@@ -38,11 +38,11 @@ CcuResBatchAllocator &CcuResBatchAllocator::GetInstance(const int32_t deviceLogi
 
     if (deviceLogicId < 0 || static_cast<uint32_t>(deviceLogicId) > MAX_MODULE_DEVICE_NUM) {
         THROW<InvalidParamsException>("[CcuResBatchAllocator][%s] failed, "
-            "devLogicId[%d] should be less than %u.",
+            "deviceLogicId[%d] should be less than %u.",
             __func__, deviceLogicId, MAX_MODULE_DEVICE_NUM);
     }
 
-    ccuResBatchAllocator[deviceLogicId].devLogicId = deviceLogicId;
+    ccuResBatchAllocator[deviceLogicId].deviceLogicId = deviceLogicId;
     return ccuResBatchAllocator[deviceLogicId];
 }
 
@@ -52,25 +52,25 @@ void CcuResBatchAllocator::Init()
         return;
     }
 
-    dieEnableFlags = CcuComponent::GetInstance(devLogicId).GetDieEnableFlags();
+    dieEnableFlags = CcuComponent::GetInstance(userDevId).GetDieEnableFlags();
     if (!dieEnableFlags[0] && !dieEnableFlags[1]) {
         THROW<InternalException>("[CcuResBatchAllocator][%s] failed, "
-            "CcuResBatchAllocator devLogicId[%d] no usable die.",
-            __func__, devLogicId);
+            "CcuResBatchAllocator userDevId[%d] no usable die.",
+            __func__, userDevId);
     }
 
     auto ret = PreAllocBlockRes();
     if (ret != HcclResult::HCCL_SUCCESS) {
         THROW<InternalException>("[CcuResBatchAllocator][%s] failed, "
-            "deviceLogicId[%d] pre-allocate block resource failed.",
-            __func__, devLogicId);
+            "userDevId[%d] pre-allocate block resource failed.",
+            __func__, userDevId);
     }
 
-    ret = missionMgr.PreAlloc(devLogicId, resStrategys[0].missionNum, dieEnableFlags);
+    ret = missionMgr.PreAlloc(userDevId, resStrategys[0].missionNum, dieEnableFlags);
     if (ret != HcclResult::HCCL_SUCCESS) {
         THROW<InternalException>("[CcuResBatchAllocator][%s] failed, "
-            "deviceLogicId[%d] pre-allocate mission block resource failed.",
-            __func__, devLogicId);
+            "userDevId[%d] pre-allocate mission block resource failed.",
+            __func__, userDevId);
     }
 
     preAllocated = true;
@@ -89,7 +89,7 @@ void CcuResBatchAllocator::Deinit()
 
 uint32_t CcuResBatchAllocator::GetPreAllocatedMaxBlockNum(const uint8_t dieId) const
 {
-    CcuResSpecifications &ccuResSepcs = CcuResSpecifications::GetInstance(devLogicId);
+    CcuResSpecifications &ccuResSepcs = CcuResSpecifications::GetInstance(userDevId);
 
     uint32_t loopNum = 0;
     (void)ccuResSepcs.GetLoopEngineNum(dieId, loopNum);
@@ -105,19 +105,19 @@ uint32_t CcuResBatchAllocator::GetPreAllocatedMaxBlockNum(const uint8_t dieId) c
 
     const uint32_t minBlockNum = std::min({maxLoopBlockNum, maxMsBlockNum, maxCkeBlockNum});
     HCCL_INFO("[CcuResBatchAllocator][%s] batch allocator will alloc [%u] "
-        "blocks ccu resoures, devLogicId[%d] dieId[%u].", __func__,
-        minBlockNum, devLogicId, dieId);
+        "blocks ccu resoures, userDevId[%d] dieId[%u].", __func__,
+        minBlockNum, userDevId, dieId);
     return minBlockNum;
 }
 
 HcclResult CcuResBatchAllocator::PreAllocBlockRes()
 {
-    CcuComponent &ccuComponent = CcuComponent::GetInstance(devLogicId);
-    const bool isAX = CcuResSpecifications::GetInstance(devLogicId).GetAXFlag();
+    CcuComponent &ccuComponent = CcuComponent::GetInstance(userDevId);
+    const bool isAX = CcuResSpecifications::GetInstance(userDevId).GetAXFlag();
     for (uint8_t i = 0; i < MAX_CCU_IODIE_NUM; i++) {
         if (!dieEnableFlags[i]) {
-            HCCL_WARNING("[CcuResBatchAllocator][%s] devLogicId[%d] dieId[%u] is not enable, "
-                "will not pre-allocate block resource.", __func__, devLogicId, i);
+            HCCL_WARNING("[CcuResBatchAllocator][%s] userDevId[%d] dieId[%u] is not enable, "
+                "will not pre-allocate block resource.", __func__, userDevId, i);
             continue;
         }
 
@@ -131,18 +131,18 @@ HcclResult CcuResBatchAllocator::PreAllocBlockRes()
         for (auto &resReq : blockResReqs) {
             const uint32_t reqNum = resReq.second;
             if (reqNum == 0) {
-                HCCL_WARNING("[CcuResBatchAllocator][%s] devLogicId[%d] dieId[%u], "
+                HCCL_WARNING("[CcuResBatchAllocator][%s] userDevId[%d] dieId[%u], "
                     "resType[%s], request num is 0, passed.", __func__,
-                    devLogicId, i, resReq.first.Describe().c_str());
+                    userDevId, i, resReq.first.Describe().c_str());
                 continue;
             }
 
             vector<ResInfo> tempResInfos;
             auto ret = ccuComponent.AllocRes(i, resReq.first, reqNum, true, tempResInfos);
             if (ret != HcclResult::HCCL_SUCCESS) {
-                HCCL_WARNING("[CcuResBatchAllocator][%s] failed, devLogicId[%d] dieId[%u], "
+                HCCL_WARNING("[CcuResBatchAllocator][%s] failed, userDevId[%d] dieId[%u], "
                     "failed to pre allocate block type resource, resType[%s], num[%u].",
-                    __func__, devLogicId, i, resReq.first.Describe().c_str(), reqNum);
+                    __func__, userDevId, i, resReq.first.Describe().c_str(), reqNum);
                 return ret;
             }
 
@@ -151,8 +151,8 @@ HcclResult CcuResBatchAllocator::PreAllocBlockRes()
             vector<BlockInfo> tempBlocks;
             const uint32_t startId = tempResInfos[0].startId;
             if (blockNum == 0) {
-                HCCL_ERROR("[CcuResBatchAllocator][%s] failed, devLogicId[%d] dieId[%u], "
-                           "the blockNum is zero.", __func__, devLogicId, i);
+                HCCL_ERROR("[CcuResBatchAllocator][%s] failed, userDevId[%d] dieId[%u], "
+                           "the blockNum is zero.", __func__, userDevId, i);
                 return HcclResult::HCCL_E_INTERNAL;
             }
             for (uint32_t k = 0; k < blockNum; k++) {
@@ -173,7 +173,7 @@ HcclResult CcuResBatchAllocator::PreAllocBlockRes()
     return HcclResult::HCCL_SUCCESS;
 }
 
-static bool CheckReqValid(const CcuResReq &req, int32_t devLogicId,
+static bool CheckReqValid(const CcuResReq &req, int32_t userDevId,
     std::array<bool, MAX_CCU_IODIE_NUM> &dieEnableFlags)
 {
     bool ifValid = false;
@@ -195,8 +195,8 @@ static bool CheckReqValid(const CcuResReq &req, int32_t devLogicId,
             [](uint32_t x) { return x == 0; });
         if (!dieEnableFlags[i] && !ifReqEmpty) { // 当前die未使能，但请求资源
             HCCL_WARNING("[CcuResBatchAllocator][%s] failed, dieId[%u] is not enable, "
-                "but resource request is not empty, devLogicId[%d].",
-                __func__, i, devLogicId);
+                "but resource request is not empty, userDevId[%d].",
+                __func__, i, userDevId);
             return false;
         }
 
@@ -208,7 +208,7 @@ static bool CheckReqValid(const CcuResReq &req, int32_t devLogicId,
 
     if (!ifValid) {
         HCCL_WARNING("[CcuResBatchAllocator][%s] all dies resource request is empty, "
-            "devLogicId[%d].", __func__, devLogicId);
+            "userDevId[%d].", __func__, userDevId);
     }
 
     return ifValid;
@@ -217,10 +217,10 @@ static bool CheckReqValid(const CcuResReq &req, int32_t devLogicId,
 HcclResult CcuResBatchAllocator::AllocResHandle(const CcuResReq &resReq,
     CcuResHandle &resHandle)
 {
-    if (!CheckReqValid(resReq, devLogicId, dieEnableFlags)) {
+    if (!CheckReqValid(resReq, userDevId, dieEnableFlags)) {
         resHandle = nullptr;
-        HCCL_ERROR("[CcuResBatchAllocator][%s] failed, devLogicId[%d], invalid resource "
-            "request, all resource request is empty.", __func__, devLogicId);
+        HCCL_ERROR("[CcuResBatchAllocator][%s] failed, userDevId[%d], invalid resource "
+            "request, all resource request is empty.", __func__, userDevId);
         return HcclResult::HCCL_E_PARA;
     }
 
@@ -230,21 +230,21 @@ HcclResult CcuResBatchAllocator::AllocResHandle(const CcuResReq &resReq,
     HcclResult ret = TryAllocResHandle(handleKey, resReq, resRepoPtr);
     if (ret != HcclResult::HCCL_SUCCESS) {
         resHandle = nullptr;
-        HCCL_WARNING("[CcuResBatchAllocator][%s] failed, devLogicId[%d], failed to "
+        HCCL_WARNING("[CcuResBatchAllocator][%s] failed, userDevId[%d], failed to "
             "allocate resource handle, release temporary resources of this request.",
-            __func__, devLogicId);
+            __func__, userDevId);
 
         // 释放申请的临时资源，由CcuResRepo对象对应的智能指针管理
         HcclResult releaseRet = ReleaseResource(resRepoPtr);
         if (releaseRet != HcclResult::HCCL_SUCCESS) {
-            HCCL_ERROR("[CcuResBatchAllocator][%s] failed, devLogicId[%d], "
+            HCCL_ERROR("[CcuResBatchAllocator][%s] failed, userDevId[%d], "
                 "failed to release temporary resources of this request.",
-                __func__, devLogicId);
+                __func__, userDevId);
             return releaseRet;
         }
 
-        HCCL_INFO("[CcuResBatchAllocator][%s] devLogicId[%d], "
-            "temporary resources released.", __func__, devLogicId);
+        HCCL_INFO("[CcuResBatchAllocator][%s] userDevId[%d], "
+            "temporary resources released.", __func__, userDevId);
         return ret;
     }
     // 保存资源信息
@@ -316,8 +316,8 @@ HcclResult CcuResBatchAllocator::AllocBlockRes(const uintptr_t handleKey,
 
     for (uint8_t i = 0; i < MAX_CCU_IODIE_NUM; i++) {
         if (!dieEnableFlags[i]) {
-            HCCL_WARNING("[CcuResBatchAllocator][%s] devLogicId[%d] dieId[%u] is not enable, "
-                "will not allocate block resource.", __func__, devLogicId, i);
+            HCCL_WARNING("[CcuResBatchAllocator][%s] userDevId[%d] dieId[%u] is not enable, "
+                "will not allocate block resource.", __func__, userDevId, i);
             continue;
         }
 
@@ -329,7 +329,7 @@ HcclResult CcuResBatchAllocator::AllocBlockRes(const uintptr_t handleKey,
             std::make_tuple(ResType::CKE, resReq.blockCkeReq[i],
                 resStrategys[i].ckeNum, std::ref(resRepoPtr->blockCke[i]))
         };
-        
+
         for (uint32_t j = 0; j < BLOCK_RES_TYPE_NUM; j++) {
             const auto &req = blockReqParas[j];
             const uint32_t num = std::get<1>(req);
@@ -343,9 +343,9 @@ HcclResult CcuResBatchAllocator::AllocBlockRes(const uintptr_t handleKey,
             auto &resInfos = std::get<3>(req);
             auto ret = HandleBlockRes(handleKey, num, blockSize, blocks, resInfos);
             if (ret != HcclResult::HCCL_SUCCESS) {
-                HCCL_WARNING("[CcuResBatchAllocator][%s] failed, devLogicId[%d] dieId[%u], "
+                HCCL_WARNING("[CcuResBatchAllocator][%s] failed, userDevId[%d] dieId[%u], "
                     "failed to allocate [%s] block resource, remaining block resources are "
-                    "not enough, request num[%u].", __func__, devLogicId, i,
+                    "not enough, request num[%u].", __func__, userDevId, i,
                     resType.Describe().c_str(), num);
                 DumpBlockResInfo(std::get<0>(req), resBlocks[i][j]);
                 return ret;
@@ -359,12 +359,12 @@ HcclResult CcuResBatchAllocator::AllocConsecutiveRes(const CcuResReq &resReq,
     std::unique_ptr<CcuResRepository> &resRepoPtr) const
 {
     using ResTypeReqNumResInfoTuple = std::tuple<ResType, uint32_t, std::vector<ResInfo>&>;
- 
-    CcuComponent &ccuComponent = CcuComponent::GetInstance(devLogicId);
+
+    CcuComponent &ccuComponent = CcuComponent::GetInstance(userDevId);
     for (uint8_t i = 0; i < MAX_CCU_IODIE_NUM; i++) {
         if (!dieEnableFlags[i]) {
-            HCCL_WARNING("[CcuResBatchAllocator][%s] devLogicId[%d] dieId[%u] is not enable, "
-                "will not allocate consecutive resource.", __func__, devLogicId, i);
+            HCCL_WARNING("[CcuResBatchAllocator][%s] userDevId[%d] dieId[%u] is not enable, "
+                "will not allocate consecutive resource.", __func__, userDevId, i);
             continue;
         }
 
@@ -382,8 +382,8 @@ HcclResult CcuResBatchAllocator::AllocConsecutiveRes(const CcuResReq &resReq,
             auto ret = ccuComponent.AllocRes(i, std::get<0>(req), std::get<1>(req),
                 true, resInfos);
             if (ret != HcclResult::HCCL_SUCCESS) {
-                HCCL_WARNING("[CcuResBatchAllocator][%s] failed, devLogicId[%d] dieId[%u], "
-                    "failed to allocate %s resource, num[%u].", __func__, devLogicId, i,
+                HCCL_WARNING("[CcuResBatchAllocator][%s] failed, userDevId[%d] dieId[%u], "
+                    "failed to allocate %s resource, num[%u].", __func__, userDevId, i,
                     std::get<0>(req).Describe().c_str(), std::get<1>(req));
                 return ret;
             }
@@ -399,11 +399,11 @@ HcclResult CcuResBatchAllocator::AllocDiscreteRes(const CcuResReq &resReq,
 {
     using ResTypeReqNumResInfoTuple = std::tuple<ResType, uint32_t, std::vector<ResInfo>&>;
 
-    CcuComponent &ccuComponent = CcuComponent::GetInstance(devLogicId);
+    CcuComponent &ccuComponent = CcuComponent::GetInstance(userDevId);
     for (uint8_t i = 0; i < MAX_CCU_IODIE_NUM; i++) {
         if (!dieEnableFlags[i]) {
-            HCCL_WARNING("[CcuResBatchAllocator][%s] devLogicId[%d] dieId[%u] is not enable, "
-                "will not allocate discrete resource.", __func__, devLogicId, i);
+            HCCL_WARNING("[CcuResBatchAllocator][%s] userDevId[%d] dieId[%u] is not enable, "
+                "will not allocate discrete resource.", __func__, userDevId, i);
             continue;
         }
 
@@ -425,8 +425,8 @@ HcclResult CcuResBatchAllocator::AllocDiscreteRes(const CcuResReq &resReq,
             auto ret = ccuComponent.AllocRes(i, std::get<0>(req), std::get<1>(req),
                 false, resInfos);
             if (ret != HcclResult::HCCL_SUCCESS) {
-                HCCL_WARNING("[CcuResBatchAllocator][%s] failed, devLogicId[%d] dieId[%u], "
-                    "failed to allocate %s resource, num[%u].", __func__, devLogicId, i,
+                HCCL_WARNING("[CcuResBatchAllocator][%s] failed, userDevId[%d] dieId[%u], "
+                    "failed to allocate %s resource, num[%u].", __func__, userDevId, i,
                     std::get<0>(req).Describe().c_str(), std::get<1>(req));
                 return ret;
             }
@@ -444,30 +444,30 @@ HcclResult CcuResBatchAllocator::TryAllocResHandle(const uintptr_t handleKey,
 
     HcclResult ret = AllocBlockRes(handleKey, resReq, resRepoPtr);
     if (ret != HcclResult::HCCL_SUCCESS) {
-        HCCL_WARNING("[CcuResBatchAllocator][%s] failed, devLogicId[%d], "
-            "failed to allocate block type resource.", __func__, devLogicId);
+        HCCL_WARNING("[CcuResBatchAllocator][%s] failed, userDevId[%d], "
+            "failed to allocate block type resource.", __func__, userDevId);
         return ret;
     }
 
     ret = missionMgr.Alloc(handleKey, resReq.missionReq, resRepoPtr->mission);
     if (ret != HcclResult::HCCL_SUCCESS) {
-        HCCL_WARNING("[CcuResBatchAllocator][%s] devLogicId[%d], failed to allocate "
+        HCCL_WARNING("[CcuResBatchAllocator][%s] userDevId[%d], failed to allocate "
             "mission resource, remaining block resources are not enough.",
-            __func__, devLogicId);
+            __func__, userDevId);
         return ret;
     }
 
     ret = AllocConsecutiveRes(resReq, resRepoPtr);
     if (ret != HcclResult::HCCL_SUCCESS) {
-        HCCL_WARNING("[CcuResBatchAllocator][%s] devLogicId[%d], failed to allocate "
-            "consecutive resource.", __func__, devLogicId);
+        HCCL_WARNING("[CcuResBatchAllocator][%s] userDevId[%d], failed to allocate "
+            "consecutive resource.", __func__, userDevId);
         return ret;
     }
 
     ret = AllocDiscreteRes(resReq, resRepoPtr);
     if (ret != HcclResult::HCCL_SUCCESS) {
-        HCCL_WARNING("[CcuResBatchAllocator][%s] devLogicId[%d], failed to allocate "
-            "discrete resource.", __func__, devLogicId);
+        HCCL_WARNING("[CcuResBatchAllocator][%s] userDevId[%d], failed to allocate "
+            "discrete resource.", __func__, userDevId);
         return ret;
     }
 
@@ -498,9 +498,9 @@ HcclResult CcuResBatchAllocator::ReleaseResHandle(const CcuResHandle &handle)
 
     uintptr_t handleKey = reinterpret_cast<uintptr_t>(handle);
     if (handleMap.find(handleKey) == handleMap.end()) {
-        HCCL_ERROR("[CcuResBatchAllocator][%s] failed, devLogicId[%d], "
+        HCCL_ERROR("[CcuResBatchAllocator][%s] failed, userDevId[%d], "
             "failed to find resource repository, invalid resource handle(uintptr_t)[%llu]",
-            __func__, devLogicId, handleKey);
+            __func__, userDevId, handleKey);
         return HcclResult::HCCL_E_PARA;
     }
 
@@ -508,8 +508,8 @@ HcclResult CcuResBatchAllocator::ReleaseResHandle(const CcuResHandle &handle)
 
     auto ret = ReleaseResource(resRepoPtr);
     if (ret != HcclResult::HCCL_SUCCESS) {
-        HCCL_ERROR("[CcuResBatchAllocator][%s] failed, devLogicId[%d], "
-            "failed[%u] to release resource.", __func__, devLogicId, ret);
+        HCCL_ERROR("[CcuResBatchAllocator][%s] failed, userDevId[%d], "
+            "failed[%u] to release resource.", __func__, userDevId, ret);
         return ret;
     }
 
@@ -523,8 +523,8 @@ HcclResult CcuResBatchAllocator::ReleaseResource(std::unique_ptr<CcuResRepositor
     missionMgr.Release(resRepoPtr->mission);
     HcclResult ret = ReleaseNonBlockTypeRes(resRepoPtr);
     if (ret != HcclResult::HCCL_SUCCESS) {
-        HCCL_ERROR("[CcuResBatchAllocator][%s] failed, devLogicId[%d], "
-            "failed[%u] to release discrete resource.", __func__, devLogicId, ret);
+        HCCL_ERROR("[CcuResBatchAllocator][%s] failed, userDevId[%d], "
+            "failed[%u] to release discrete resource.", __func__, userDevId, ret);
         return ret;
     }
 
@@ -569,10 +569,10 @@ static auto EraseReverse(std::vector<ResInfo>& vec,
 }
 
 static HcclResult DoReleaseNonBlockTypeRes(
-    int32_t devLogicId, uint8_t dieId,
+    int32_t userDevId, uint8_t dieId,
     std::array<ResTypeResInfo, NON_BLOCK_TYPE_NUM>& infoParas)
 {
-    CcuComponent& ccuComponent = CcuComponent::GetInstance(devLogicId);
+    CcuComponent& ccuComponent = CcuComponent::GetInstance(userDevId);
 
     for (auto& infos : infoParas) {
         const ResType resType = infos.first;
@@ -592,9 +592,9 @@ static HcclResult DoReleaseNonBlockTypeRes(
             const uint32_t startId = it->startId;
             auto ret = ccuComponent.ReleaseRes(dieId, resType, startId, num);
             if (ret != HcclResult::HCCL_SUCCESS) {
-                HCCL_ERROR("[CcuResBatchAllocator][%s] failed, devLogicId[%d] dieId[%u], "
+                HCCL_ERROR("[CcuResBatchAllocator][%s] failed, userDevId[%d] dieId[%u], "
                     "failed to release %s resource, startId[%u], num[%u].", __func__,
-                    devLogicId, dieId, resType.Describe().c_str(), startId, num);	 
+                    userDevId, dieId, resType.Describe().c_str(), startId, num);
                 return ret;
             }
 
@@ -620,8 +620,8 @@ HcclResult CcuResBatchAllocator::ReleaseNonBlockTypeRes(
             {ResType::XN, &resRepoPtr->xn[i]},
             {ResType::GSA, &resRepoPtr->gsa[i]}
         }};
-    
-        CHK_RET(DoReleaseNonBlockTypeRes(devLogicId, i, infoParas));
+
+        CHK_RET(DoReleaseNonBlockTypeRes(userDevId, i, infoParas));
     }
 
     return HcclResult::HCCL_SUCCESS;
@@ -634,9 +634,9 @@ HcclResult CcuResBatchAllocator::GetResource(const CcuResHandle &handle,
 
     uintptr_t handleKey = reinterpret_cast<uintptr_t>(handle);
     if (handleMap.find(handleKey) == handleMap.end()) {
-        HCCL_ERROR("[CcuResBatchAllocator][%s] devLogicId[%d], failed to find "
+        HCCL_ERROR("[CcuResBatchAllocator][%s] userDevId[%d], failed to find "
             "resource repository, invalid resource handle(uintptr_t)[%lu]",
-            __func__, devLogicId, handleKey);
+            __func__, userDevId, handleKey);
         return HcclResult::HCCL_E_PARA;
     }
 
@@ -644,13 +644,13 @@ HcclResult CcuResBatchAllocator::GetResource(const CcuResHandle &handle,
     return HcclResult::HCCL_SUCCESS;
 }
 
-static HcclResult PreAllocMissionRes(int32_t devLogicId,
+static HcclResult PreAllocMissionRes(int32_t userDevId,
     std::array<bool, MAX_CCU_IODIE_NUM> &dieEnableFlags,
     std::array<uint32_t, MAX_CCU_IODIE_NUM> &missionNums,
     std::array<uint32_t, MAX_CCU_IODIE_NUM> &missionStartIds)
 {
-    auto &ccuResSepcs = CcuResSpecifications::GetInstance(devLogicId);
-    auto &ccuComponent = CcuComponent::GetInstance(devLogicId);
+    auto &ccuResSepcs = CcuResSpecifications::GetInstance(userDevId);
+    auto &ccuComponent = CcuComponent::GetInstance(userDevId);
     for (uint8_t i = 0; i < MAX_CCU_IODIE_NUM; i++) {
         if (!dieEnableFlags[i]) {
             missionNums[i]     = 0;
@@ -663,8 +663,8 @@ static HcclResult PreAllocMissionRes(int32_t devLogicId,
         auto ret = ccuComponent.AllocRes(i, ResType::MISSION, missionNums[i],
             true, tempResInfos);
         if (ret != HcclResult::HCCL_SUCCESS) {
-            HCCL_WARNING("[CcuMissionMgr][%s] devLogicId[%d] dieId[%u], failed[%u] "
-                "to pre allocate mission resource, num[%u]", __func__, devLogicId,
+            HCCL_WARNING("[CcuMissionMgr][%s] userDevId[%d] dieId[%u], failed[%u] "
+                "to pre allocate mission resource, num[%u]", __func__, userDevId,
                 i, ret, missionNums[i]);
             return ret;
         }
@@ -674,14 +674,14 @@ static HcclResult PreAllocMissionRes(int32_t devLogicId,
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuResBatchAllocator::CcuMissionMgr::PreAlloc(const int32_t devLogicId,
+HcclResult CcuResBatchAllocator::CcuMissionMgr::PreAlloc(const int32_t userDevId,
     const uint32_t blockSize, const std::array<bool, MAX_CCU_IODIE_NUM> dieFlags)
 {
     dieEnableFlags = dieFlags;
     std::array<uint32_t, MAX_CCU_IODIE_NUM> missionNums;
     std::array<uint32_t, MAX_CCU_IODIE_NUM> missionStartIds;
 
-    auto ret = PreAllocMissionRes(devLogicId, dieEnableFlags,
+    auto ret = PreAllocMissionRes(userDevId, dieEnableFlags,
         missionNums, missionStartIds);
     if (ret != HcclResult::HCCL_SUCCESS) {
         return ret;
@@ -696,15 +696,15 @@ HcclResult CcuResBatchAllocator::CcuMissionMgr::PreAlloc(const int32_t devLogicI
 
     if (dieEnableFlags[0] && dieEnableFlags[1]) {
         missionNum = std::min(missionNums[0], missionNums[1]);
-        HCCL_WARNING("[CcuMissionMgr][%s] devLogicId[%d] die 0 has %u missions, "
+        HCCL_WARNING("[CcuMissionMgr][%s] userDevId[%d] die 0 has %u missions, "
             "die 1 has %u missions, the allocated size based on the less one.",
-            __func__, devLogicId, missionNums[0], missionNums[1]);
-        
+            __func__, userDevId, missionNums[0], missionNums[1]);
+
         // 当前 FUSION_MULTIPLE_DIE 要求多Die ID一致
         if (missionStartIds[0] != missionStartIds[1]) {
-            HCCL_WARNING("[CcuMissionMgr][%s] devLogicId[%d] die 0 allocated missions "
+            HCCL_WARNING("[CcuMissionMgr][%s] userDevId[%d] die 0 allocated missions "
                 "start with id %u, die 1 allocated missions start with id %u, the start "
-                "id should be same.", __func__, devLogicId, missionStartIds[0],
+                "id should be same.", __func__, userDevId, missionStartIds[0],
                 missionStartIds[1]);
             return HcclResult::HCCL_E_INTERNAL;
         }

@@ -7,10 +7,10 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
- 
+
 #ifndef PING_MESH_PUB_H
 #define PING_MESH_PUB_H
- 
+
 #include <map>
 #include <thread>
 #include <atomic>
@@ -23,7 +23,7 @@
 #include "orion_adapter_hccp.h"
 #include "dispatcher_task_types.h"
 #include "universal_concurrent_map.h"
- 
+
 namespace hccl
 {
 constexpr u32 ONE_MILLISEC = 1000;
@@ -98,7 +98,7 @@ union RpingIpHead {
         u8 	srcIp[16];         // sip的gid，128bit
         u8 	dstIp[16];         // dip的gid，128bit
     } ipv6;
-    
+
     struct {
         u8  rsvd[20];           // 前20字节为空
         u32 verIhlTosTlen;      // 4bit version, 4bit IHL, 8bit type of service, 16bit total length
@@ -116,7 +116,7 @@ struct RpingEidHead {
     u32  type;               // 32bit type
     u32  ser_version;        // 32bit serversion
     u32  padding1;           // 32bitpadding
-    u8   info_size1;         // 8bit的info_size 
+    u8   info_size1;         // 8bit的info_size
     u8   srcEid[16];         // sip的Eid，128bit
     u32  uasid1;             // 32bit的uasid
     u32  jetty_id1;          // 32bit的jetty_id值
@@ -126,7 +126,7 @@ struct RpingEidHead {
     u32  dst_version;        // 32bit的dst_version
     u32  padding3;           // 32bit的padding
     u8   info_size2;         // 4bit的info_size
-    u8   dstEid[16];         // dip的Eid，128bit  
+    u8   dstEid[16];         // dip的Eid，128bit
     u32  uasid2;             // 32bit的uasid2
     u32  jetty_id2;          // 32bit的jetty_id2
     u8   reserv[7];
@@ -174,7 +174,7 @@ private:
     std::unique_ptr<std::thread> connThread_;      // server端等待socket建链的背景线程
     HcclNetDevCtx netCtx_ = nullptr;               // 记录网络上下文信息
     std::shared_ptr<HDCommunicate> hdcD2H_ = nullptr; // 从device侧获取数据的接口
-    s32 deviceLogicId_ = 0;
+    s32 userDevId_ = 0;
     u32 devicePhyId_ = 0;
     bool isDeinited_ = false;
     bool isSocketClosed_ = false;
@@ -182,7 +182,7 @@ private:
     bool isUsePayload_ = false;
     UniversalConcurrentMap<std::string, u32> payloadLenMap_;     // 记录自定义payload的长度
     HccnRpingMode mode = HCCN_RPING_MODE_ROCE;     //ROCEorUB,
- 
+
     HcclResult RpingSendInitInfo(u32 deviceId, u32 port, HcclIpAddress ipAddr, PingInitInfo initInfo,
         std::shared_ptr<HcclSocket> socket);
     HcclResult RpingRecvTargetInfo(void *clientNetCtx, u32 port, HcclIpAddress ipAddr, PingInitInfo &recvInfo, u32 timeout);
@@ -211,14 +211,14 @@ public:
     HcclResult HccnRpingRefillUbPayloadHead(u8 *originalHead, u32 payloadNum);
     HcclResult HccnRpingGetPayload(u32 deviceId, void **payload, u32 *payloadLen, HccnRpingMode mode);
 
-    inline s32 GetDeviceLogicId() {
-        return deviceLogicId_;
+    inline s32 GetUserDevId() {
+        return userDevId_;
     }
     inline HccnRpingMode GetMode() {
         return mode;
     }
     inline void init(HccnRpingInitAttr* attr) {
-    this->mode = attr->mode;  
+    this->mode = attr->mode;
 }
 };
 }

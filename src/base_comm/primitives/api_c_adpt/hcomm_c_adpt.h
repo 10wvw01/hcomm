@@ -69,7 +69,8 @@ typedef struct {
 } HcommEndpointListenConfig;
 #endif
 
-HcommResult HcommResMgrInit(uint32_t devPhyId = UINT32_MAX);
+// 传入 deviceLogicId；传 UINT32_MAX 时内部通过 userDevId 解析出 logicDevId 作为单例 key
+HcommResult HcommResMgrInit(uint32_t devLogicId = UINT32_MAX);
 
 HcommResult HcommEndpointGet(EndpointHandle endpointHandle, void **endpoint);
 

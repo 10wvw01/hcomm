@@ -18,8 +18,8 @@
 
 namespace hcomm {
 
-CcuJettyCtxMgr::CcuJettyCtxMgr(const int32_t devLogicId, const uint8_t dieId, const uint32_t devPhyId)
-    : devLogicId_(devLogicId), dieId_(dieId), devPhyId_(devPhyId), pfeMgr_(devLogicId, dieId, devPhyId)
+CcuJettyCtxMgr::CcuJettyCtxMgr(const int32_t userDevId, const uint8_t dieId, const uint32_t devPhyId)
+    : userDevId_(userDevId), dieId_(dieId), devPhyId_(devPhyId), pfeMgr_(userDevId, dieId, devPhyId)
 {
 }
 
@@ -50,29 +50,29 @@ LocalJettyCtxData BuildJettyCtxData(const uint8_t dieId, const uint32_t pfeId,
     data.doorbellAddr[1] = dbAddr.dbAddr16[1];
     data.doorbellAddr[2] = dbAddr.dbAddr16[2]; // 2: doorbell 地址访问
     data.doorbellAddr[3] = dbAddr.dbAddr16[3]; // 3: doorbell 地址访问
-    
+
     data.pfeIdx = static_cast<uint8_t>(pfeId);
     data.ioDieId = dieId;
-    
+
     data.doorbellAddrType  = DB_ADDR_TYPE;
     data.tokenValueIsValid = TOKEN_VALUE_IS_VALIDE;
-    
+
     data.tokenIdLow = jettyCfg.dbTokenId & MASK_TK_ID_LOW;
     data.tokenIdHigh = (jettyCfg.dbTokenId >> Hccl::SHIFT_8BITS) & MASK_TK_ID_HIGH; // tokenId右移8位
-    
+
     data.tokenValueLow = jettyCfg.dbTokenValue & MASK_TK_VALUE_LOW;
     data.tokenValueMiddle =
         (jettyCfg.dbTokenValue >> Hccl::SHIFT_4BITS) & MASK_TK_VALUE_MID; // tokenValue右移4位
     data.tokenValueHigh =
         (jettyCfg.dbTokenValue >> Hccl::SHIFT_20BITS) & MASK_TK_VALUE_HIGH; // tokenValue右移20位
-    
+
     const uint16_t wqeBBShift = Log2OfPowerOfTwo(jettyInfo.sqDepth * CCU_WQE_NUM_PER_SQE);
     data.sqeBasicBlockLeftShifts = wqeBBShift;
 
     const uint16_t wqeBBIdx = jettyInfo.wqeBBStartId;
     data.startWqeBasicBlockIdxLow = wqeBBIdx & MASK_WQEBB_IDX_LOW;
     data.startWqeBasicBlockIdxHigh = (wqeBBIdx >> Hccl::SHIFT_4BITS) & MASK_WQEBB_IDX_HIGH; // 右移4位
-    
+
     data.pi = CCU_HARDWARE_DEFAULT_VALUE;
     data.ci = CCU_HARDWARE_DEFAULT_VALUE;
     data.maxCi = CCU_HARDWARE_DEFAULT_VALUE;
@@ -102,7 +102,7 @@ void DumpJettyCtxData(const LocalJettyCtxData &tmp)
         tmp.startWqeBasicBlockIdxLow, tmp.startWqeBasicBlockIdxHigh, tmp.doorbellSendState);
 }
 
-HcclResult ConfigJettyCtxData(const int32_t devLogicId, const uint8_t dieId, const uint32_t devPhyId,
+HcclResult ConfigJettyCtxData(const int32_t userDevId, const uint8_t dieId, const uint32_t devPhyId,
     const uint16_t startJettyCtxId, std::vector<LocalJettyCtxData>& jettyCtxData)
 {
     const uint32_t jettyNum = jettyCtxData.size(); // 分配与配置前校验已保证不为0
@@ -130,11 +130,11 @@ HcclResult ConfigJettyCtxData(const int32_t devLogicId, const uint8_t dieId, con
             &jettyCtxData[i], sizeof(struct LocalJettyCtxData));
     }
 
-    auto ret = HccpRaTlvCcuCustomChannel(devLogicId,
+    auto ret = HccpRaTlvCcuCustomChannel(userDevId,
         static_cast<void *>(&inBuff), static_cast<void *>(&outBuff));
     if (ret != HCCL_SUCCESS) {
         HCCL_ERROR("[CcuJettyCtxMgr][%s] failed to call ccu driver, "
-            "devLogicId[%d] devPhyId[%u] dieId[%d] op[%s] ret[%d].", __func__, devLogicId, devPhyId, dieId,
+            "userDevId[%d] devPhyId[%u] dieId[%d] op[%s] ret[%d].", __func__, userDevId, devPhyId, dieId,
             "SET_JETTY_CTX", ret);
         return ret;
     }
@@ -172,13 +172,13 @@ HcclResult CcuJettyCtxMgr::TryAllocWqeBBResource(uint32_t sqSize,
     const uint32_t jettyNum = jettyInfos.size();
     if (jettyNum == 0) {
         HCCL_ERROR("[CcuJettyCtxMgr][%s] failed, jettyInfos size is 0, "
-            "devLogicId[%d], dieId[%u].", __func__, devLogicId_, dieId_);
+            "userDevId[%d], dieId[%u].", __func__, userDevId_, dieId_);
         return HcclResult::HCCL_E_PARA;
     }
 
     if (UNLIKELY(ccuResBaseVa_ == 0)) { // 直接终止，避免访问非法地址
         HCCL_ERROR("[CcuJettyCtxMgr] init failed, ccu resource base addr is 0, "
-            "devLogicId[%d] dieId[%u].", devLogicId_, dieId_);
+            "userDevId[%d] dieId[%u].", userDevId_, dieId_);
         return HcclResult::HCCL_E_INTERNAL;
     }
 
@@ -190,8 +190,8 @@ HcclResult CcuJettyCtxMgr::TryAllocWqeBBResource(uint32_t sqSize,
         HcclResult ret = wqeBBMgr_->Alloc(wqeBBReq, wqeBBInfo);
         if (ret == HcclResult::HCCL_E_UNAVAIL) {
             HCCL_WARNING("[CcuJettyCtxMgr][%s] failed to alloc wqe basic block resource, "
-                "left resources are not enough, devLogicId[%d], dieId[%u].",
-                __func__, devLogicId_, dieId_);
+                "left resources are not enough, userDevId[%d], dieId[%u].",
+                __func__, userDevId_, dieId_);
             return ret;
         }
         CHK_RET(ret);
@@ -237,15 +237,15 @@ HcclResult CcuJettyCtxMgr::CheckIfJettyCfgsValid(const std::vector<JettyInfo> &j
     const uint32_t jettyCfgNum = jettyCfgs.size();
     CHK_PRT_RET(jettyCfgNum != jettyNum,
         HCCL_ERROR("[CcuJettyCtxMgr][%s] failed, jettyCfgs size[%u] is not expected, "
-            "which should be equal to jettyInfo size[%u], devLogicId[%d], dieId[%u].",
-            __func__, jettyCfgNum, jettyNum, devLogicId_, dieId_),
+            "which should be equal to jettyInfo size[%u], userDevId[%d], dieId[%u].",
+            __func__, jettyCfgNum, jettyNum, userDevId_, dieId_),
         HcclResult::HCCL_E_PARA);
 
     for (uint32_t i = 0; i < jettyNum; i++) {
         if (jettyInfos[i].jettyCtxId != jettyCfgs[i].jettyCtxId) {
             HCCL_ERROR("[CcuJettyCtxMgr][%s] failed, jettyCtxId of jettyInfo[%u] and "
-                "jettyCfg[%u] are not same, devLogicId[%d], dieId[%u].", __func__,
-                jettyInfos[i].jettyCtxId, jettyCfgs[i].jettyCtxId, devLogicId_, dieId_);
+                "jettyCfg[%u] are not same, userDevId[%d], dieId[%u].", __func__,
+                jettyInfos[i].jettyCtxId, jettyCfgs[i].jettyCtxId, userDevId_, dieId_);
             return HcclResult::HCCL_E_PARA;
         }
     }

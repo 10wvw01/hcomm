@@ -42,19 +42,19 @@ CollComm::~CollComm()
     }
 
     // 先注销TaskException，再销毁通信域资源，防止通信域资源销毁后rts回调TaskException
-    hcomm::TaskExceptionHost* handler = hcomm::TaskExceptionHost::GetInstance(deviceLogicId_);
+    hcomm::TaskExceptionHost* handler = hcomm::TaskExceptionHost::GetInstance(userDevId_);
     if (handler != nullptr) {
         (void)handler->UnRegister(reinterpret_cast<u64>(this));
     }
 
     CHK_PRT(HcclBinaryUnLoad());
-    
+
     // fullMode collComm正常析构，rankgraph_在fullMode下是自己new的，需要释放
     if (rankgraph_ != nullptr) {
         delete rankgraph_;
         rankgraph_ = nullptr;
     }
-    CollCommMgr::GetInstance()->UnRegisteCollComm(this); 
+    CollCommMgr::GetInstance()->UnRegisteCollComm(this);
     HCCL_INFO("[CollComm][~CollComm] collComm deinit");
     // dpu的兜底上报 - 异常退出时捕获异常避免二次崩溃
     if (hcclCommDfx_ != nullptr) {
@@ -131,15 +131,15 @@ HcclResult CollComm::InitFullMode(void* rankGraph, aclrtBinHandle binHandle, Hcc
         myRank_ = std::make_shared<MyRank>(binHandle, rankId_, config_, callbacks_, rankgraph_, rankIpPortMap_),
         return HCCL_E_PTR);
     CHK_RET(myRank_->Init(cclBuffer, opExpansionMode, rankNum));
-    CHK_RET(hrtGetDevice(&deviceLogicId_));
+    CHK_RET(hrtGetDevice(&userDevId_));
     CHK_RET(InitSymmetricMemory());
 
     CHK_RET(InitHDCommunicate());
 
- 	if (!hcclCommDfx_) {
+	if (!hcclCommDfx_) {
         EXCEPTION_CATCH(hcclCommDfx_ = std::make_unique<HcclCommDfx>(), return HCCL_E_PTR);
- 	}
- 	CHK_RET(hcclCommDfx_->Init(deviceLogicId_, commId_, rankId_));
+	}
+	CHK_RET(hcclCommDfx_->Init(userDevId_, commId_, rankId_));
     CHK_RET(InitTaskExceptionHandler());
 
     CHK_RET(InitKfcAndRegisterCollComm());
@@ -304,7 +304,7 @@ HcclResult CollComm::UpdateSymmetricRemoteMem(uint32_t remoteRank, const CommMem
 HcclResult CollComm::InitKfcAndRegisterCollComm()
 {
     myRank_->SetKfcControlTransfer(kfcControlTransferH2D_, kfcStatusTransferD2H_);
-    CollCommMgr::GetInstance()->RegisteCollComm(this); 
+    CollCommMgr::GetInstance()->RegisteCollComm(this);
     commStatus_ = HcclCommStatus::HCCL_COMM_STATUS_READY;
     return HCCL_SUCCESS;
 }
@@ -357,13 +357,13 @@ HcclResult CollComm::GetParentRankId(u32& parentRankId) const
 HcclResult CollComm::InitHDCommunicate()
 {
     // 初始化aicpu进程 host-device 共享内存
-    EXCEPTION_CATCH((kfcControlTransferH2D_ = 
-        std::make_shared<hccl::HDCommunicate>(deviceLogicId_, HCCL_HDC_TYPE_H2D, sizeof(Hccl::KfcCommand))),
+    EXCEPTION_CATCH((kfcControlTransferH2D_ =
+        std::make_shared<hccl::HDCommunicate>(userDevId_, HCCL_HDC_TYPE_H2D, sizeof(Hccl::KfcCommand))),
         return HCCL_E_PTR);
     CHK_RET(kfcControlTransferH2D_->InitHost());
 
-    EXCEPTION_CATCH((kfcStatusTransferD2H_ = 
-        std::make_shared<hccl::HDCommunicate>(deviceLogicId_, HCCL_HDC_TYPE_D2H, sizeof(Hccl::KfcExecStatus))),
+    EXCEPTION_CATCH((kfcStatusTransferD2H_ =
+        std::make_shared<hccl::HDCommunicate>(userDevId_, HCCL_HDC_TYPE_D2H, sizeof(Hccl::KfcExecStatus))),
         return HCCL_E_PTR);
     CHK_RET(kfcStatusTransferD2H_->InitHost());
 
@@ -405,7 +405,7 @@ HcclResult CollComm::Clean()
 {
     HCCL_RUN_INFO("[CollComm][Clean] commId[%s] start to clean.", commId_.c_str());
     if (commStatus_ != HcclCommStatus::HCCL_COMM_STATUS_SUSPENDING) {
-        HCCL_ERROR("[CollComm][Clean] The current communication is not suspended, cannot clean, status is [%u]", 
+        HCCL_ERROR("[CollComm][Clean] The current communication is not suspended, cannot clean, status is [%u]",
             static_cast<uint32_t>(commStatus_));
         return HcclResult::HCCL_E_NOT_SUPPORT;
     }
@@ -433,7 +433,7 @@ HcclResult CollComm::Resume()
             static_cast<uint32_t>(commStatus_));
         return HcclResult::HCCL_SUCCESS;
     }
-    
+
     HCCL_INFO("[CollComm][Resume] start to Resume.");
     CHK_SMART_PTR_NULL(myRank_);
     auto ret = myRank_->Resume();
@@ -450,7 +450,7 @@ HcclResult CollComm::Resume()
 
 HcclResult CollComm::InitTaskExceptionHandler()
 {
-    hcomm::TaskExceptionHost* handler = hcomm::TaskExceptionHost::GetInstance(deviceLogicId_);
+    hcomm::TaskExceptionHost* handler = hcomm::TaskExceptionHost::GetInstance(userDevId_);
     CHK_PTR_NULL(handler);
     CHK_RET(handler->Register(reinterpret_cast<u64>(this)));
     return HCCL_SUCCESS;
@@ -460,10 +460,10 @@ Hccl::ErrorMessageReport CollComm::GetAicpuTaskException()
 {
     Hccl::ErrorMessageReport errorMessage;
     CHK_PRT_RET(kfcStatusTransferD2H_ == nullptr, HCCL_ERROR("[%s]fail, d2h is nullptr", __func__), errorMessage);
-    
+
     HcclResult ret = kfcStatusTransferD2H_->Get(sizeof(Hccl::KfcStatus) + sizeof(Hccl::KfcErrType),
        sizeof(errorMessage),reinterpret_cast<uint8_t *>(&errorMessage));
-   
+
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_ERROR("[%s]fail, group [%s], ret[%u]", __func__, commId_.c_str() ,ret), errorMessage);
     HCCL_INFO("[%s]group[%s] success", __func__, commId_.c_str());

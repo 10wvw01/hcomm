@@ -16,13 +16,13 @@ namespace hccl {
 TypicalMrManager &TypicalMrManager::GetInstance()
 {
     static TypicalMrManager typicalMrManager[MAX_MODULE_DEVICE_NUM + 1];
-    s32 deviceLogicId = INVALID_INT;
-    HcclResult ret = hrtGetDevice(&deviceLogicId);
-    if (ret == HCCL_SUCCESS && (static_cast<u32>(deviceLogicId) < MAX_MODULE_DEVICE_NUM)) {
-        HCCL_INFO("[TypicalMrManager::GetInstance]deviceLogicID[%d]", deviceLogicId);
-        return typicalMrManager[deviceLogicId];
+    s32 userDevId = INVALID_INT;
+    HcclResult ret = hrtGetDevice(&userDevId);
+    if (ret == HCCL_SUCCESS && (static_cast<u32>(userDevId) < MAX_MODULE_DEVICE_NUM)) {
+        HCCL_INFO("[TypicalMrManager::GetInstance]deviceLogicID[%d]", userDevId);
+        return typicalMrManager[userDevId];
     }
-    HCCL_WARNING("[TypicalWindowMem::GetInstance]deviceLogicID[%d] is invalid, ret[%d]", deviceLogicId, ret);
+    HCCL_WARNING("[TypicalWindowMem::GetInstance]deviceLogicID[%d] is invalid, ret[%d]", userDevId, ret);
     return typicalMrManager[MAX_MODULE_DEVICE_NUM];
 }
 
