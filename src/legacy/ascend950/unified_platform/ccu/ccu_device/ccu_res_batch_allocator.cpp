@@ -229,7 +229,7 @@ static bool CheckReqValid(const CcuResReq &req, int32_t devLogicId,
         const bool ifReqEmpty = std::all_of(std::begin(reqs), std::end(reqs),
             [](uint32_t x) { return x == 0; });
         if (!dieEnableFlags[i] && !ifReqEmpty) { // 当前die未使能，但请求资源
-            HCCL_WARNING("[CcuResBatchAllocator][%s] failed, dieId[%u] is not enable, "
+            HCCL_ERROR("[CcuResBatchAllocator][%s] failed, dieId[%u] is not enable, "
                 "but resource request is not empty, devLogicId[%d].",
                 __func__, i, devLogicId);
             return false;
@@ -242,7 +242,7 @@ static bool CheckReqValid(const CcuResReq &req, int32_t devLogicId,
     }
 
     if (!ifValid) {
-        HCCL_WARNING("[CcuResBatchAllocator][%s] all dies resource request is empty, "
+        HCCL_ERROR("[CcuResBatchAllocator][%s] all dies resource request is empty, "
             "devLogicId[%d].", __func__, devLogicId);
     }
 

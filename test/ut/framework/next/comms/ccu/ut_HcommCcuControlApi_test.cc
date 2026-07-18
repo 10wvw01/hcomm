@@ -356,26 +356,15 @@ TEST_F(HcommCcuControlApiTest,
     Ut_HcommCcuKernelRegister_When_ChannelDieDiffersFromInputDie_Expect_ReturnIsCCU_E_PARA)
 {
     constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 2;
-    MOCKER(HcclGetThreadDeviceId).stubs().will(returnValue(fakeDevId));
-    int32_t fakeDeviceLogicId = static_cast<int32_t>(fakeDevId);
-    MOCKER(hrtGetDevice).stubs()
-        .with(outBoundP(&fakeDeviceLogicId))
-        .will(returnValue(HcclResult::HCCL_SUCCESS));
-    MOCKER(hrtGetDevicePhyIdByIndex).stubs()
-        .with(mockcpp::any(), outBound(static_cast<uint32_t>(fakeDeviceLogicId)), mockcpp::any())
-        .will(returnValue(HcclResult::HCCL_SUCCESS));
-    constexpr hcomm::CcuVersion fakeCcuVersion = hcomm::CcuVersion::CCU_V1;
-    MockCcuNetworkDeviceDefault(fakeDeviceLogicId);
-    ASSERT_EQ(MockCcuResourcesDefault(fakeDeviceLogicId, fakeCcuVersion), HcclResult::HCCL_SUCCESS);
-    MockCcuChannelGetRes();
-    MOCKER(hrtMemcpy).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
+    (void)MockCcuDeviceEnv(fakeDevId);
 
-    CcuResDesc resDesc{};
-    resDesc.dieId = hcomm::CCU_MAX_IODIE_NUM;
-    resDesc.insType = CcuInstanceType::CCU_MS;
+    // ccuInstance构建
+    HcommCcuResDescHandle resDescs[hcomm::CCU_MAX_IODIE_NUM] = {0, 0};
+    CreateCcuResDescsPair(resDescs);
+    constexpr uint32_t descNum = 2;
     CcuInsHandle insHandle{0};
-    ASSERT_EQ(HcommCcuInsCreateLegacy(static_cast<void *>(&resDesc), 1, &insHandle),
-        CcuResult::CCU_SUCCESS);
+    ccuRet = HcommCcuInsCreate(resDescs, descNum, &insHandle);
+    EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
     constexpr auto commEngine = CommEngine::COMM_ENGINE_CCU;
     constexpr uint32_t srcIp = 167772383; // mock EID 对应 die0
@@ -979,9 +968,9 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelAllGatherMesh1dMem2Mem_When_AllF
     DestroyCcuResDescs(resDescs);
 }
 
-// HcommCcuInsDestroyLegacy 接口在线程 DeviceId 与要析构的目标 DeviceId 不同时，
+// HcommCcuInsDestroy 接口在线程 DeviceId 与要析构的目标 DeviceId 不同时，
 // 内部正确切换 Device 完成销毁并恢复原 Device
-TEST_F(HcommCcuControlApiTest, Ut_HcommCcuInsDestroyLegacy_CrossDevice_Expect_Success)
+TEST_F(HcommCcuControlApiTest, Ut_HcommCcuInsDestroy_CrossDevice_Expect_Success)
 {
     CcuResult ccuRet = CcuResult::CCU_E_RESERVED;
     constexpr int32_t curThreadDevId = 0;   // 当前线程的 DeviceId
