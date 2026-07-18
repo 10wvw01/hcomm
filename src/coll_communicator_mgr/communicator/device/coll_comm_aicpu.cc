@@ -101,8 +101,6 @@ void CollCommAicpu::InitIndopEnv(CommAicpuParam *commAicpuParam)
 {
     hcomm::SetTaskExceptionEnable(commAicpuParam->commConfig.taskExceptionEnable);
     hccl::InitDebugConfigByValue(commAicpuParam->commConfig.debugConfig);
-    HCCL_INFO("[A5TASK_DIAG][COMM_INIT_DEVICE_SET] receivedDebugConfig[0x%llx], currentDebugConfig[0x%llx]",
-        commAicpuParam->commConfig.debugConfig, hccl::GetDebugConfig());
     HCCL_RUN_INFO("[%s]Env: taskExceptionEnable[%d], notifyWaitTimeout[%u]",
         __func__, commAicpuParam->commConfig.taskExceptionEnable, commAicpuParam->commConfig.notifyWaitTimeout);
 }
