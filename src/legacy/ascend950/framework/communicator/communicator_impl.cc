@@ -50,6 +50,7 @@
 #include "adapter_error_manager_pub.h"
 #include "ccu_context_all_to_all_v_mesh1d.h"
 #include "topo_addr_info.h"
+#include "order_launch_thread_mgr.h"
 
 namespace Hccl {
 constexpr u64 HCCL_CCL_COMM_FIXED_CALC_BUFFER_SIZE = (1 * 1024 * 1024); // 指定bufferSize的单位为MB
@@ -154,6 +155,7 @@ HcclResult CommunicatorImpl::InitCommResource(const CommParams &commParams)
     InitOneSidedService();
     RegisterKernel();
     InitDpuKernel();
+    CHK_RET(OrderLaunchThreadMgr::GetInstance(static_cast<s32>(devLogicId)).RegisterOrderLaunch(id));
     return HCCL_SUCCESS;
 }
 
@@ -306,6 +308,7 @@ HcclResult CommunicatorImpl::Init(const CommParams &commParams, std::unique_ptr<
             InitTaskExceptionHandler();
             RegisterKernel();
             InitDpuKernel();
+            CHK_RET(OrderLaunchThreadMgr::GetInstance(static_cast<s32>(devLogicId)).RegisterOrderLaunch(id));
             SetCommStatus(CommStatus::COMM_READY);
             SnapShotParser::GetInstance().SerializeSubCommInfo(commParams, subConfig, rankIdsVec, staticBinaryInfo);
         );
@@ -2402,6 +2405,7 @@ MirrorTaskManager &CommunicatorImpl::GetMirrorTaskManager() const
 CommunicatorImpl::~CommunicatorImpl()
 {
     HCCL_INFO("[~CommunicatorImpl] start CommunicatorImpl destroy, commId[%s]", id.c_str());
+    (void)OrderLaunchThreadMgr::GetInstance(static_cast<s32>(devLogicId)).UnRegisterOrderLaunch(id);
     (void)DestroyDpuKernelResource();
     (void)DestroyDpuTaskexpShmemInDevice();
     (void)DestroyKFCWorkSpaceVA();

@@ -65,7 +65,6 @@ typedef enum {
     THREAD_TYPE_INVALID = -1,
     THREAD_TYPE_TS = 0,
 } ThreadType;
-
 static const uint32_t HCOMM_THREAD_CONFIG_MAGIC_WORD = 0x0f0f0f2f;
 static const uint32_t HCOMM_THREAD_CONFIG_VERSION = 1;
 

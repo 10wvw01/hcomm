@@ -12,6 +12,7 @@
 #define THREAD_MANAGER_H
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <memory>
 #include <mutex>
 #include "hccl/hccl_res.h"
@@ -36,6 +37,8 @@ public:
     HcclResult HcclGetNotifyNumInThread(ThreadHandle thread, uint32_t *notifyNum);
     HcclResult HcclThreadExportToCommEngine(uint32_t threadNum, const ThreadHandle *threads, CommEngine dstCommEngine, ThreadHandle *exportedThreads);
     HcclResult HcclThreadResGetInfo(ThreadHandle thread, ThreadResType resType, uint32_t infoLen, void **info);
+
+    HcclResult RegisterOrderLaunchThread(ThreadHandle thread);
 
     u32 GetThreadNum() const { return threadNum_; }
     u32 GetNotifyNumPerThread() const { return notifyNumPerThread_; }
@@ -82,6 +85,8 @@ private:
 
     std::mutex threadhandleToThreadMutex_;
     std::unordered_map<ThreadHandle, std::shared_ptr<Thread>> threadMap_;
+
+    std::unordered_set<ThreadHandle> orderLaunchThreads_; // 保序流（非所有权，资源由 OrderLaunchThreadMgr 管理，同 comm 操作串行无需加锁）
 };
 }
 #endif

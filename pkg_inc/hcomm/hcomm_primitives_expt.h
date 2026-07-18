@@ -16,6 +16,7 @@
 #include <arpa/inet.h>
 #include "acl/acl_rt.h"
 #include "hcomm_primitives.h"
+#include "hccl/hccl_res.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -30,6 +31,7 @@ extern "C" {
  * WARNING: experimental API, No compatibility is currently guaranteed for this API
  */
 extern int32_t HcommThreadJoin(ThreadHandle thread, uint32_t timeout);
+
 #ifdef __cplusplus
 }
 #endif  // __cplusplus
