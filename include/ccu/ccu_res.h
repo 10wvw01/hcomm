@@ -17,6 +17,21 @@
 extern "C" {
 #endif // __cplusplus
 
+typedef enum {
+    RES_ADD_TYPE_CCU = 4, /**< CCUA MS address. resId 0..3 maps to CCUA0..CCUA3. */
+    RES_ADD_TYPE_RESERVED = 255
+} CcuResAddrType;
+
+/**
+ * @brief 将CCU设备资源映射为当前进程可访问的VA。
+ * @param[in]  resType 资源类型。当前支持RES_ADD_TYPE_CCU。
+ * @param[in]  resId   资源ID。RES_ADD_TYPE_CCU场景下，0..3分别表示CCUA0..CCUA3的MS地址。
+ * @param[out] va      输出映射后的VA，不可为nullptr。
+ * @return CcuResult。CCU_SUCCESS表示成功；CCU_E_PARA表示resType/resId非法；
+ *         CCU_E_PTR表示va为nullptr；其余为底层runtime错误。
+ */
+extern CcuResult HcommCcuResAddrGet(uint32_t resType, uint32_t resId, uint64_t *va);
+
 /**
  * @brief 查询/计算一段本端内存区域的 CCU 访问 token，供 host 端组装 LocalAddr/RemoteAddr 使用。
  * @param[in]  srcVa     内存区域起始虚地址（VA），必须为已注册的合法地址，不可为 0。
