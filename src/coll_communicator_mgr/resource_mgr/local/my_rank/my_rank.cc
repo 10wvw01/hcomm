@@ -16,12 +16,19 @@
 #include "config/env_config.h"
 #include "env_config/env_config.h"
 #include "channel_process.h"
+#include "ccu_dev_mgr_imp.h"
 #include "ccu_device_res.h"
 #include "ccu_res_desc.h"
+#include "ccu_device_pub.h"
+#include "ccu_res_desc_mgr.h"
 #include "ccu_log.h"
 #include "dlprof_function.h"
 #include "config_log.h"
 #include "comm_engine_utils.h"
+#include "hcom_common.h"
+#include "ccu_res.h"
+
+#include <acl/acl.h>
 
 using namespace hcomm;
 
@@ -108,9 +115,30 @@ MyRank::~MyRank()
     // 析构有时序要求
     rankPairMgr_ = nullptr; // 内部会销毁channel，可能需要返还endpoint与ccu资源
     endpointMgr_ = nullptr; // 内部会销毁endpoint，可能需要返回ccu资源
+
     if (ccuInsHandle_ != 0) {  // 内部清理CCU资源，关闭CCU通道
-        (void)HcommCcuInsDestroyLegacy(ccuInsHandle_, devLogicId_);
+        // 获取当前线程的 DeviceId（线程变量）
+        const int32_t threadDevId = HcclGetThreadDeviceId();
+        HCCL_INFO("[%s] curDeviceLogicId[%d], threadDevId[%d]", __func__, devLogicId_, threadDevId);
+        // 先切换为目标 curDeviceLogicId
+        bool isDiffDevId = false;
+        if (devLogicId_ != threadDevId) {
+            (void)hrtSetDevice(devLogicId_);
+            isDiffDevId = true;
+        }
+        // 销毁 CcuInstance
+        (void)HcommCcuInsDestroy(ccuInsHandle_);
+        // 切换回原来的 DeviceId
+        if (isDiffDevId) {
+            (void)hrtSetDevice(threadDevId);
+        }
         ccuInsHandle_ = 0;
+    }
+
+    if (!hcclIsOldVersion_ && ccuDrvHandle_) {
+        ccuDrvHandle_ = nullptr; // 先减少引用计数，再尝试关闭
+        (void)CcuDeinitFeature(devLogicId_);
+        // 尝试关闭CCU功能，最后一个调用时会关闭CCU驱动
     }
 
     commMems_ = nullptr;
@@ -149,8 +177,58 @@ inline CcuInstanceType OpExpansionModeToCcuInstanceType(uint32_t opExpansionMode
     return CcuInstanceType::CCU_UNUSED;
 }
 
+HcclResult MyRank::TryInitCcuInstanceLegacy()
+{
+    auto ccuInsType = OpExpansionModeToCcuInstanceType(opExpansionMode_);
+    if (ccuInsType == CcuInstanceType::CCU_UNUSED) {
+        ccuInsHandle_ = 0;
+        return HcclResult::HCCL_SUCCESS;
+    }
+
+    auto ccuInitRet = HcommCcuInsCreateLegacy(ccuInsType, &ccuInsHandle_);
+
+    // ccu驱动拉起失败，直接回退至aicpu ts
+    if (ccuInitRet == CcuResult::CCU_E_DRV_BUSY) {
+        opExpansionMode_ = AICPU_TS_MODE;
+        ccuInsHandle_ = 0;
+        HCCL_RUN_WARNING("[MyRank][%s] failed to init ccu driver, fallback to aicpu, rankId[%u].", __func__, rankId_);
+        return HcclResult::HCCL_SUCCESS;
+    }
+
+    // ccu通信域数量过多，导致资源不足	 
+    if (CCU_CHK_RES_UNAVAIL(ccuInitRet)) {
+        // 如果是ccu ms模式，回退至ccu调度模式重试
+        // 复用原有的ccuResContainer，回退到ccu sched时不需要重复拉起ccu驱动
+        if (opExpansionMode_ == CCU_MS_MODE) {
+            opExpansionMode_ = CCU_SCHED_MODE;
+            CHK_RET(TryInitCcuInstanceLegacy()); // 至多递归一次
+            return HcclResult::HCCL_SUCCESS;
+        }
+
+        // 其余模式资源不足回退至aicpu ts
+        opExpansionMode_ = AICPU_TS_MODE;
+        ccuInsHandle_ = 0;
+        HCCL_RUN_WARNING("[MyRank][%s] ccu resouces are unavailable, fallback to aicpu, rankId[%u].", __func__, rankId_);
+        return HcclResult::HCCL_SUCCESS;
+    }
+
+    // 预期外返回值属于错误
+    if (ccuInitRet != CcuResult::CCU_SUCCESS) {
+        HCCL_ERROR("[%s] failed, ret[%d] is not expected.", __func__, ccuInitRet);
+        ccuInsHandle_ = 0;
+        return static_cast<HcclResult>(ccuInitRet);
+    }
+
+    // ccu资源申请成功
+    return HcclResult::HCCL_SUCCESS;
+}
+
 HcclResult MyRank::TryInitCcuInstance()
 {
+    if (hcclIsOldVersion_) {
+        return TryInitCcuInstanceLegacy();
+    }
+
     // 以下为ccu新接口流程
     auto ccuInsType = OpExpansionModeToCcuInstanceType(opExpansionMode_);
     if (ccuInsType == CcuInstanceType::CCU_UNUSED) {
@@ -158,50 +236,29 @@ HcclResult MyRank::TryInitCcuInstance()
         return HcclResult::HCCL_SUCCESS;
     }
 
-    // ccu驱动未启动时，不能查询die，当前传递默认dieId，触发可用die资源申请
-    CcuResDesc resDesc{};
-    constexpr uint8_t CCU_ALL_IODIE = 2;
-    resDesc.dieId = CCU_ALL_IODIE;
-    resDesc.insType = ccuInsType;
-    constexpr uint32_t descNum = 1;
-    auto ccuInitRet = HcommCcuInsCreateLegacy(static_cast<void *>(&resDesc),
-        descNum, &ccuInsHandle_);
-    // ccu驱动拉起失败，直接回退至aicpu ts
-    if (ccuInitRet == CcuResult::CCU_E_DRV_BUSY) {
-        opExpansionMode_ = AICPU_TS_MODE;
-        ccuInsHandle_ = 0;
-        HCCL_RUN_WARNING("[MyRank][%s] failed to init ccu driver, "
-            "fallback to aicpu, rankId[%u].", __func__, rankId_);
-        return HcclResult::HCCL_SUCCESS;
-    }
+    // 拉起ccu驱动
+    if (!ccuDrvHandle_) {
+        auto ccuInitRet = CcuInitFeature(devLogicId_, ccuDrvHandle_);
 
-    // ccu通信域数量过多，导致资源不足
-    if (CCU_CHK_RES_UNAVAIL(ccuInitRet)) {
-        // 如果是ccu ms模式，回退至ccu调度模式重试
-        // 复用原有的ccuResContainer，回退到ccu sched时不需要重复拉起ccu驱动
-        if (opExpansionMode_ == CCU_MS_MODE) {
-            opExpansionMode_ = CCU_SCHED_MODE;
-            CHK_RET(TryInitCcuInstance()); // 至多递归一次
+        // ccu驱动拉起失败，直接回退至aicpu ts
+        if (ccuInitRet == CcuResult::CCU_E_DRV_BUSY) {
+            opExpansionMode_ = AICPU_TS_MODE;
+            ccuInsHandle_ = 0;
+            HCCL_RUN_WARNING("[MyRank][%s] failed to init ccu driver, "
+                "fallback to aicpu, rankId[%u].", __func__, rankId_);
             return HcclResult::HCCL_SUCCESS;
         }
 
-        // 其余模式资源不足回退至aicpu ts
-        opExpansionMode_ = AICPU_TS_MODE;
-        ccuInsHandle_ = 0;
-        HCCL_RUN_WARNING("[MyRank][%s] ccu resouces are unavailable, "
-            "fallback to aicpu, rankId[%u].", __func__, rankId_);
-        return HcclResult::HCCL_SUCCESS;
+        // 预期外返回值属于错误
+        if (ccuInitRet != CcuResult::CCU_SUCCESS) {
+            HCCL_ERROR("[%s] failed, ret[%d] is not expected.",
+                __func__, ccuInitRet);
+            ccuInsHandle_ = 0;
+            return static_cast<HcclResult>(ccuInitRet);
+        }
     }
 
-    // 预期外返回值属于错误
-    if (ccuInitRet != CcuResult::CCU_SUCCESS) {
-        HCCL_ERROR("[%s] failed, ret[%d] is not expected.",
-            __func__, ccuInitRet);
-        ccuInsHandle_ = 0;
-        return static_cast<HcclResult>(ccuInitRet);
-    }
-
-    // ccu资源申请成功
+    // ccu驱动拉起成功
     return HcclResult::HCCL_SUCCESS;
 }
 
@@ -223,10 +280,26 @@ HcclResult MyRank::GetDevicePortInternal(uint32_t rank, uint32_t *devPort, Endpo
     return HCCL_SUCCESS;
 }
 
+inline HcclResult GetHcclVersion(int &hcclVersion)
+{
+    char hcclPkgName[] = "hccl";
+    aclError aclRet = aclsysGetVersionNum(hcclPkgName, &hcclVersion);
+    CHK_PRT_RET(aclRet != ACL_SUCCESS,
+        HCCL_ERROR("[GetHcclVersion] aclsysGetVersionNum failed, aclRet[%d].", aclRet), HCCL_E_INTERNAL);
+    return HCCL_SUCCESS;
+}
+
+constexpr int HCCL_OLD_VERSION_THRESHOLD = 90100000;
 HcclResult MyRank::Init(HcclMem cclBuffer, const uint32_t opExpansionMode, uint32_t rankNum)
 {
     // EXCEPTION_HANDLE_BEGIN
     CHK_RET(hrtGetDevice(&devLogicId_));
+
+    // 获取hccl版本
+    int hcclVersion = 0;
+    CHK_RET(GetHcclVersion(hcclVersion));
+    hcclIsOldVersion_ = hcclVersion < HCCL_OLD_VERSION_THRESHOLD;
+
     // ns recovery processor初始化
     EXCEPTION_CATCH(nsRecoveryProcessor_ = std::make_unique<NsRecoveryProcessor>(), return HCCL_E_PTR);
     
@@ -246,6 +319,18 @@ HcclResult MyRank::Init(HcclMem cclBuffer, const uint32_t opExpansionMode, uint3
         HCCL_RUN_INFO("[MyRank][%s] set op expansion mode by env[%s].",
             __func__, accelerator.Describe().c_str());
         opExpansionMode_ = static_cast<uint32_t>(accelerator);
+    }
+
+    // 仅自定义算子ccu流程初始化资源
+    if (ccuInsHandle_ == 0 && rankNum != 1 &&
+        (opExpansionMode_ == CCU_MS_MODE || opExpansionMode_ == CCU_SCHED_MODE)) {
+        const uint32_t originOpExpansionMode = opExpansionMode_; // 记录原始加速模式，避免中间执行修改后丢失
+        auto ret = TryInitCcuInstance();
+        if (ret != HcclResult::HCCL_SUCCESS) { // 申请成功与回退成功都属于成功，其他均非预期
+            HCCL_ERROR("[MyRank][%s] failed to init ccu instance, op expansion mode[%u].",
+                __func__, originOpExpansionMode);
+            return ret;
+        }
     }
 
     // 创建端点管理器
@@ -537,7 +622,7 @@ HcclResult MyRank::BatchCreateChannels(CommEngine engine, const HcclChannelDesc*
         ret = endpointPair->CreateChannel(epHandle, engine, idx, &hcommDescs[i], channelHandles + i);
         if (ret == HCCL_E_TIMEOUT || ret == HCCL_E_INTERNAL) {
             Hccl::TlsStatus tlsStatus = Hccl::TlsStatus::UNKNOWN;
-            CHK_PRT_CONT(GetLocalTlsStatus(tlsStatus),
+            CHK_PRT_CONT(GetLocalTlsStatus(tlsStatus) != HCCL_SUCCESS,
                 HCCL_WARNING("[GetLocalTlsStatus] Can not get TlsStatus"));
         }
         if (ret == HCCL_E_UNAVAIL) {
@@ -621,7 +706,7 @@ HcclResult MyRank::BatchConnectChannels(const HcclChannelDesc* channelDescs, Cha
             RPT_INPUT_ERR(true, "EI0006", std::vector<std::string>({"reason"}), \
                 std::vector<std::string>({GET_SOCKET_TIMEOUT_REASON_CLOSE_DETECT}));
             Hccl::TlsStatus tlsStatus = Hccl::TlsStatus::UNKNOWN;
-            CHK_PRT_CONT(GetLocalTlsStatus(tlsStatus),
+            CHK_PRT_CONT(GetLocalTlsStatus(tlsStatus) != HCCL_SUCCESS,
                 HCCL_WARNING("[GetLocalTlsStatus] Can not get TlsStatus"));
             logger::ChannelLogger::PrintChannelErrorDetails(
                 rankId_, channelNum, channelDescs, channelHandles, statusList, elapsed, tlsStatus);
@@ -641,7 +726,7 @@ HcclResult MyRank::BatchConnectChannels(const HcclChannelDesc* channelDescs, Cha
             HCCL_ERROR("[%s] channel connect failed, channelNum[%u], ret[%d], elapsed[%lld]ms, retryCount[%u]",
                 __func__, channelNum, ret, elapsed, retryCount);
             Hccl::TlsStatus tlsStatus = Hccl::TlsStatus::UNKNOWN;
-            CHK_PRT_CONT(GetLocalTlsStatus(tlsStatus),
+            CHK_PRT_CONT(GetLocalTlsStatus(tlsStatus) != HCCL_SUCCESS,
                 HCCL_WARNING("[GetLocalTlsStatus] Can not get TlsStatus"));
             logger::ChannelLogger::PrintChannelErrorDetails(
                 rankId_, channelNum, channelDescs, channelHandles, statusList, elapsed, tlsStatus);

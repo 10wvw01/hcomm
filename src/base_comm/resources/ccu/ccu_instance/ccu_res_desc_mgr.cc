@@ -61,7 +61,7 @@ CcuResult CcuResDescMgr::Destroy(HcommCcuResDescHandle handle)
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult CcuResDescMgr::SetResNum(HcommCcuResDescHandle handle, Hccl::ResType resType, uint32_t resNum)
+CcuResult CcuResDescMgr::SetResNum(HcommCcuResDescHandle handle, ResType resType, uint32_t resNum)
 {
     std::unique_lock<std::shared_timed_mutex> lock(descMapMutex_);
     auto it = descMap_.find(handle);
@@ -73,7 +73,7 @@ CcuResult CcuResDescMgr::SetResNum(HcommCcuResDescHandle handle, Hccl::ResType r
     return it->second->SetResNum(resType, resNum);
 }
 
-CcuResult CcuResDescMgr::QueryResNum(HcommCcuResDescHandle handle, Hccl::ResType resType, uint32_t &resNum) const
+CcuResult CcuResDescMgr::QueryResNum(HcommCcuResDescHandle handle, ResType resType, uint32_t &resNum) const
 {
     std::shared_lock<std::shared_timed_mutex> lock(descMapMutex_);
     auto it = descMap_.find(handle);

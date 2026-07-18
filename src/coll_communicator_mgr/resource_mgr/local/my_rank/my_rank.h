@@ -40,6 +40,7 @@
 #include "exchange_info_mgr.h"
 
 #include "ccu_types.h"
+#include "ccu_drv_handle.h"
 
 namespace hccl {
 
@@ -104,6 +105,7 @@ private:
         const EndpointDesc &remoteEndpointDesc, uint32_t &listenPort, HcommChannelDesc &hcommDesc);
     HcclResult GetLocalTlsStatus(Hccl::TlsStatus &tlsStatus) const;
 
+    HcclResult TryInitCcuInstanceLegacy();
     HcclResult TryInitCcuInstance();
     HcclResult ConfigSqDepthByExpansionMode(CommEngine engine, HcommChannelDesc& hcommDesc) const;
     HcclResult DestroyNewChannels(CommEngine engine, const HcclChannelDesc* channelDescs);
@@ -142,6 +144,8 @@ private:
 
     CollCommConfigConsistency collCommConfigConsistency_;
     ExchangeInfoMgr exchangeInfoMgr_;
+    std::shared_ptr<hcomm::CcuDrvHandle> ccuDrvHandle_{};
+    bool hcclIsOldVersion_{false};
 };
 
 } // namespace hccl

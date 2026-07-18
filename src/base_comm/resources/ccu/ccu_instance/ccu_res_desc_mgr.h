@@ -15,12 +15,8 @@
 #include <shared_mutex>
 #include <unordered_map>
 
-#include "ccu_res_desc.h"
 #include "ccu_res_defs.h"
-
-namespace Hccl {
-class ResType;
-}
+#include "ccu_res_desc.h"
 
 namespace hcomm {
 
@@ -34,8 +30,8 @@ public:
     CcuResult Create(uint32_t dieId, HcommCcuResDescHandle &handle);
     const CcuResDesc *Get(HcommCcuResDescHandle handle) const;
     CcuResult Destroy(HcommCcuResDescHandle handle);
-    CcuResult SetResNum(HcommCcuResDescHandle handle, Hccl::ResType resType, uint32_t resNum);
-    CcuResult QueryResNum(HcommCcuResDescHandle handle, Hccl::ResType resType, uint32_t &resNum) const;
+    CcuResult SetResNum(HcommCcuResDescHandle handle, ResType resType, uint32_t resNum);
+    CcuResult QueryResNum(HcommCcuResDescHandle handle,  ResType resType, uint32_t &resNum) const;
     CcuResult QueryDieId(HcommCcuResDescHandle handle, uint32_t &dieId) const;
     CcuResult Deinit();
 

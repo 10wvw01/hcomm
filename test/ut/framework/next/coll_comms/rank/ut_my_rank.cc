@@ -17,6 +17,7 @@
 #undef private
 #include "hccl_comm_pub.h"
 #include "llt_hccl_stub_rank_graph.h"
+#include "ccu_res.h"
 
 using namespace hccl;
 
@@ -65,6 +66,7 @@ protected:
         MOCKER_CPP(&Hccl::SocketManager::GetConnectedSocket).stubs().with(mockcpp::any()).will(returnValue((Hccl::Socket*)0xab));
         MOCKER_CPP(&hccl::CommMems::GetTagMemoryHandles).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
         MOCKER_CPP(&hcomm::EndpointMgr::RegisterMemory).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+        MOCKER(HcommCcuInsCreate).stubs().with(mockcpp::any()).will(returnValue(CcuResult::CCU_SUCCESS));
         MOCKER(HcommCcuInsCreateLegacy).stubs().with(mockcpp::any()).will(returnValue(CcuResult::CCU_SUCCESS));
         MOCKER_CPP(&hccl::MyRank::TryInitCcuInstance).stubs().will(returnValue(HCCL_SUCCESS));
     }
@@ -235,6 +237,95 @@ TEST_F(MyRankTest, Ut_Init_When_Default_Mode_Expect_Set_By_Env)
     EXPECT_EQ(myRank.Init(cclBuffer, defaultOpExpansionMode, 2), HCCL_SUCCESS);
     EXPECT_EQ(myRank.opExpansionMode_, CCU_SCHED_MODE);
     unsetenv("HCCL_OP_EXPANSION_MODE");
+}
+
+// 测试Init时ccu驱动拉起失败回退到aicpu
+TEST_F(MyRankTest, Ut_Init_When_Ccu_Driver_Fail_Expect_Fallback_Aicpu)
+{
+    setenv("HCCL_CCU_CUSTOM_OP_MODE", "1", 1);
+    MOCKER(HcommCcuInsCreateLegacy).stubs().will(returnValue(CcuResult::CCU_E_DRV_BUSY));
+
+    aclrtBinHandle binHandle;
+    CommConfig config;
+    ManagerCallbacks callbacks;
+    void* rankGraphPtr = (void*)0x114514;
+    std::shared_ptr<RankGraph> rankGraph = std::make_shared<RankGraphV2>(rankGraphPtr);
+    MyRank myRank(binHandle, 0, config, callbacks, rankGraph.get(), rankIpPortMap);
+    
+    HcclMem cclBuffer;
+    CreateCclBuffer(cclBuffer);
+
+    uint32_t opExpansionModeMs = CCU_MS_MODE;
+    EXPECT_EQ(myRank.Init(cclBuffer, opExpansionModeMs, 2), HCCL_SUCCESS);
+    EXPECT_EQ(myRank.opExpansionMode_, AICPU_TS_MODE);
+    unsetenv("HCCL_CCU_CUSTOM_OP_MODE");
+}
+
+// 测试Init时ccu ms资源不足回退到sched
+TEST_F(MyRankTest, Ut_Init_When_Ccu_Ms_Insufficient_Expect_Fallback_Sched)
+{
+    setenv("HCCL_CCU_CUSTOM_OP_MODE", "1", 1);
+    MOCKER(HcommCcuInsCreateLegacy).stubs()
+        .will(returnValue(CcuResult::CCU_E_UNAVAIL))
+        .then(returnValue(CcuResult::CCU_SUCCESS));
+
+    aclrtBinHandle binHandle;
+    CommConfig config;
+    ManagerCallbacks callbacks;
+    void* rankGraphPtr = (void*)0x114514;
+    std::shared_ptr<RankGraph> rankGraph = std::make_shared<RankGraphV2>(rankGraphPtr);
+    MyRank myRank(binHandle, 0, config, callbacks, rankGraph.get(), rankIpPortMap);
+    
+    HcclMem cclBuffer;
+    CreateCclBuffer(cclBuffer);
+
+    uint32_t opExpansionModeMs = CCU_MS_MODE;
+    EXPECT_EQ(myRank.Init(cclBuffer, opExpansionModeMs, 2), HCCL_SUCCESS);
+    EXPECT_EQ(myRank.opExpansionMode_, CCU_SCHED_MODE);
+    unsetenv("HCCL_CCU_CUSTOM_OP_MODE");
+}
+
+// 测试Init时ccu ms和sched资源不足回退到aicpu
+TEST_F(MyRankTest, Ut_Init_When_Ccu_Ms_And_Sched_Insufficient_Expect_Fallback_Aicpu)
+{
+    setenv("HCCL_CCU_CUSTOM_OP_MODE", "1", 1);
+    MOCKER(HcommCcuInsCreateLegacy).stubs().will(returnValue(CcuResult::CCU_E_UNAVAIL));
+
+    aclrtBinHandle binHandle;
+    CommConfig config;
+    ManagerCallbacks callbacks;
+    void* rankGraphPtr = (void*)0x114514;
+    std::shared_ptr<RankGraph> rankGraph = std::make_shared<RankGraphV2>(rankGraphPtr);
+    MyRank myRank(binHandle, 0, config, callbacks, rankGraph.get(), rankIpPortMap);
+    
+    HcclMem cclBuffer;
+    CreateCclBuffer(cclBuffer);
+
+    uint32_t opExpansionModeMs = CCU_MS_MODE;
+    EXPECT_EQ(myRank.Init(cclBuffer, opExpansionModeMs, 2), HCCL_SUCCESS);
+    EXPECT_EQ(myRank.opExpansionMode_, AICPU_TS_MODE);
+    unsetenv("HCCL_CCU_CUSTOM_OP_MODE");
+}
+
+// 测试Init在申请资源时出现其他报错时失败
+TEST_F(MyRankTest, Ut_Init_When_Resource_Fail_Expect_Fail)
+{
+    setenv("HCCL_CCU_CUSTOM_OP_MODE", "1", 1);
+    MOCKER(HcommCcuInsCreateLegacy).stubs().will(returnValue(CcuResult::CCU_E_PARA));
+
+    aclrtBinHandle binHandle;
+    CommConfig config;
+    ManagerCallbacks callbacks;
+    void* rankGraphPtr = (void*)0x114514;
+    std::shared_ptr<RankGraph> rankGraph = std::make_shared<RankGraphV2>(rankGraphPtr);
+    MyRank myRank(binHandle, 0, config, callbacks, rankGraph.get(), rankIpPortMap);
+    
+    HcclMem cclBuffer;
+    CreateCclBuffer(cclBuffer);
+
+    uint32_t opExpansionModeMs = CCU_MS_MODE;
+    EXPECT_EQ(myRank.Init(cclBuffer, opExpansionModeMs, 2), HCCL_E_PARA);
+    unsetenv("HCCL_CCU_CUSTOM_OP_MODE");
 }
 
 // 测试BatchCreateChannels在资源不足时销毁新申请的channel

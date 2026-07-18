@@ -12,6 +12,7 @@
 #include "adapter_rts_common.h"
 #include "ccu_res.h"
 
+#include <array>
 #include <vector>
 
 #include "ccu_device_res.h"
@@ -24,6 +25,8 @@
 #include "ccu_kernel_mgr.h"
 #include "ccu_instance_mgr.h"
 #include "ccu_res_desc.h"
+#include "ccu_res_desc_mgr.h"
+#include "ccu_dev_mgr_imp.h"
 
 #include "thread.h"
 
@@ -36,81 +39,130 @@
 
 #include "ccu_assist_v1.h"
 
-
 // Deprecated: legacy internal CCU instance creation path.
-CcuResult HcommCcuInsCreateLegacy(const void *resDesc, uint32_t descNum, CcuInsHandle *insHandle)
+CcuResult HcommCcuInsCreateLegacy(const CcuInstanceType insType, CcuInsHandle *ccuInsHandle)
 {
-    CCU_CHK_PTR_NULL(resDesc);
-    CCU_CHK_PTR_NULL(insHandle);
-    if (descNum != 1) {
-        HCCL_ERROR("[%s] failed, desc num[%u] is more than expected[1].",
-            __func__, descNum);
-        return CcuResult::CCU_E_PARA;
-    }
-
-    auto *resDescPtr = static_cast<const CcuResDesc *>(resDesc);
-    if (resDescPtr->dieId != hcomm::CCU_MAX_IODIE_NUM) {
-        HCCL_ERROR("[%s] failed, ccu instance cannot be created with die id now.", __func__);
-        return CcuResult::CCU_E_PARA;
-    }
+    CCU_CHK_PTR_NULL(ccuInsHandle);
 
     const uint32_t devLogicId = HcclGetThreadDeviceId();
-    CCU_CHK_RET(hcomm::CcuInstanceMgr::GetInstance(devLogicId).Create(resDescPtr->insType, *insHandle));
+    auto &insMgr = hcomm::CcuInstanceMgr::GetInstance(devLogicId);
+
+    CCU_CHK_RET(insMgr.CreateByInsType(insType, *ccuInsHandle));
 
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult HcommCcuInsCreate(const HcommCcuResDescHandle *, uint32_t, CcuInsHandle *)
+CcuResult HcommCcuInsCreate(
+    const HcommCcuResDescHandle *resDescs, uint32_t resDescNum, CcuInsHandle *ccuInsHandle)
 {
-    return CcuResult::CCU_E_NOT_SUPPORT;
-}
-
-CcuResult HcommCcuInsCreateDefault(const uint32_t *, uint32_t, CcuInsHandle *)
-{
-    return CcuResult::CCU_E_NOT_SUPPORT;
-}
-
-CcuResult HcommCcuInsDestroy(CcuInsHandle)
-{
-    return CcuResult::CCU_E_NOT_SUPPORT;
-}
-
-CcuResult HcommCcuInsQueryResDesc(CcuInsHandle, HcommCcuResDescHandle)
-{
-    return CcuResult::CCU_E_NOT_SUPPORT;
-}
-
-/**
- * @brief 关闭CCU特性，解初始化CCU平台层
- *
- * @param deviceLogicId 设备逻辑ID
- * @return HcclResult 返回HcclResult类型的结果
- * @note 资源不足时返回HCCL_E_UNAVIL，其余非HCCL_SUCCESS结果属于错误
- */
-CcuResult HcommCcuInsDestroyLegacy(CcuInsHandle insHandle, int32_t curDeviceLogicId)
-{
-    // 获取当前线程的 DeviceId（线程变量）
-    const int32_t threadDevId = HcclGetThreadDeviceId();
-    HCCL_INFO("[%s] curDeviceLogicId[%d], threadDevId[%d]", __func__, curDeviceLogicId, threadDevId);
-
-    // 先切换为目标 curDeviceLogicId
-    bool isDiffDevId = false;
-    if (curDeviceLogicId != threadDevId) {
-        CCU_CHK_RET(hrtSetDevice(curDeviceLogicId));
-        isDiffDevId = true;
+    CCU_CHK_PTR_NULL(resDescs);
+    CCU_CHK_PTR_NULL(ccuInsHandle);
+    if (resDescNum == 0 || resDescNum > hcomm::CCU_MAX_IODIE_NUM) {
+        HCCL_ERROR("[%s] failed, resDescNum[%u] is invalid, should be in (0, %u].",
+            __func__, resDescNum, hcomm::CCU_MAX_IODIE_NUM);
+        return CcuResult::CCU_E_PARA;
     }
 
-    // 销毁 CcuInstance
-    CcuResult ret = hcomm::CcuInstanceMgr::GetInstance(curDeviceLogicId).Destroy(insHandle);
-    if (ret != CCU_SUCCESS) {
-        HCCL_ERROR("[%s] Destroy CcuInstance failed, ret[%d]", __func__, ret);
+    const uint32_t devLogicId = HcclGetThreadDeviceId();
+    auto &insMgr = hcomm::CcuInstanceMgr::GetInstance(devLogicId);
+
+    // 从 CcuResDescMgr 中用 resDesc 数组里的 Handle Get 获得 CcuResDesc，构造指针数组
+    std::array<const hcomm::CcuResDesc *, hcomm::CCU_MAX_IODIE_NUM> descPtrs{};
+    for (uint32_t i = 0; i < resDescNum; i++) {
+        descPtrs[i] = insMgr.GetResDescMgr().Get(resDescs[i]);
+        CCU_CHK_PTR_NULL(descPtrs[i]);
     }
 
-    /// 切换回原来的 DeviceId
-    if (isDiffDevId) {
-        CCU_CHK_RET(hrtSetDevice(threadDevId));
+    // 如果入参为 2 个 resDesc，里面的 dieId 不能重复
+    if (resDescNum == 2 && descPtrs[0]->dieId == descPtrs[1]->dieId) {
+        HCCL_ERROR("[%s] failed, dieId[%u] duplicated in resDescs.", __func__, descPtrs[0]->dieId);
+        return CcuResult::CCU_E_PARA;
     }
-    return ret;
+
+    CCU_CHK_RET(insMgr.CreateByResDescs(descPtrs.data(), resDescNum, *ccuInsHandle));
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult HcommCcuInsCreateDefault(
+    const uint32_t *dieIds, uint32_t dieNum, CcuInsHandle *ccuInsHandle)
+{
+    (void)dieIds;
+    (void)dieNum;
+    // 不管入参 dieIds/dieNum，直接申请两个 die 的全部资源
+    CCU_CHK_PTR_NULL(ccuInsHandle);
+
+    const uint32_t devLogicId = HcclGetThreadDeviceId();
+    CCU_CHK_RET(hcomm::CcuInstanceMgr::GetInstance(devLogicId).CreateByAllRes(*ccuInsHandle));
+    return CcuResult::CCU_SUCCESS;
+}
+
+// 累加某 die 上某资源 vector 中各 ResInfo::num，得到该 die 该资源的占用数量
+static uint32_t SumResNum(const std::vector<hcomm::ResInfo> &resInfos)
+{
+    uint32_t total = 0;
+    for (const auto &info : resInfos) {
+        total += info.num;
+    }
+    return total;
+}
+
+CcuResult HcommCcuInsQueryResDesc(CcuInsHandle ccuInsHandle, HcommCcuResDescHandle resDesc)
+{
+    if (ccuInsHandle == 0 || resDesc == 0) {
+        HCCL_ERROR("[%s] failed, invalid ccuInsHandle[%llu] resDesc[%llu].",
+            __func__, ccuInsHandle, resDesc);
+        return CcuResult::CCU_E_PARA;
+    }
+
+    const uint32_t devLogicId = HcclGetThreadDeviceId();
+    auto &insMgr = hcomm::CcuInstanceMgr::GetInstance(devLogicId);
+
+    auto *ccuIns = insMgr.Get(ccuInsHandle);
+    CCU_CHK_PTR_NULL(ccuIns);
+    auto *resPack = ccuIns->GetResPack();
+    if (resPack == nullptr) {
+        HCCL_ERROR("[%s] failed, resPack is nullptr, insHandle[%llu].", __func__, ccuInsHandle);
+        return CcuResult::CCU_E_INTERNAL;
+    }
+
+    // 根据 CcuResDesc 的 dieId，从 resPack_ 取该 die 的占用资源 CcuResRepository
+    auto &resDescMgr = insMgr.GetResDescMgr();
+    const auto *desc = resDescMgr.Get(resDesc);
+    CCU_CHK_PTR_NULL(desc);
+    uint8_t dieId = static_cast<uint8_t>(desc->dieId);
+    if (dieId >= hcomm::CCU_MAX_IODIE_NUM) {
+        HCCL_ERROR("[%s] failed, dieId[%u] is invalid.", __func__, dieId);
+        return CcuResult::CCU_E_PARA;
+    }
+
+    auto &resRepo = resPack->GetCcuResRepo();
+    // 把每项对应写入 resDesc（用 ResType 作为 SetResNum 的索引）
+    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::LOOP,
+        SumResNum(resRepo.blockLoopEngine[dieId]) + SumResNum(resRepo.loopEngine[dieId])));
+    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::MS,
+        SumResNum(resRepo.blockMs[dieId]) + SumResNum(resRepo.ms[dieId])));
+    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::CKE,
+        SumResNum(resRepo.blockCke[dieId]) + SumResNum(resRepo.cke[dieId])));
+    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::XN,
+        SumResNum(resRepo.continuousXn[dieId]) + SumResNum(resRepo.xn[dieId])));
+    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::GSA, SumResNum(resRepo.gsa[dieId])));
+    if (dieId < resRepo.mission.mission.size()) {
+        CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::MISSION, SumResNum(resRepo.mission.mission[dieId])));
+    } else {
+        CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::MISSION, 0));
+    }
+    // INS 当前无对应占用资源项，写 0
+    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::INS, 0));
+
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult HcommCcuInsDestroy(CcuInsHandle insHandle)
+{
+    const uint32_t devLogicId = HcclGetThreadDeviceId();
+    CCU_CHK_RET(hcomm::CcuInstanceMgr::GetInstance(devLogicId).Destroy(insHandle));
+
+    return CcuResult::CCU_SUCCESS;
 }
 
 CcuResult HcommCcuKernelRegisterStart(CcuInsHandle insHandle)

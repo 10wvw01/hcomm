@@ -60,17 +60,16 @@ CcuResult CcuInstanceMgr::Deinit()
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult CcuInstanceMgr::Create(
-    CcuInstanceType insType, CcuInsHandle &insHandle)
+CcuResult CcuInstanceMgr::CreateByInsType(const CcuInstanceType insType, CcuInsHandle &insHandle)
 {
     std::unique_lock<std::shared_timed_mutex> lock(insMapMutex_);
 
     std::unique_ptr<CcuInstance> instance{nullptr};
     EXCEPTION_CATCH(
-        instance = std::make_unique<CcuInstance>(insType),
+        instance = std::make_unique<CcuInstance>(),
         return CcuResult::CCU_E_PTR);
 
-    CCU_CHK_RET(instance->Init());
+    CCU_CHK_RET(instance->InitByInsType(insType));
 
     instanceId_ += 1;
     insMap_.emplace(instanceId_, std::move(instance));
@@ -102,6 +101,41 @@ CcuResult CcuInstanceMgr::Destroy(CcuInsHandle insHandle)
     }
 
     insMap_.erase(it);
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuInstanceMgr::CreateByResDescs(
+    const CcuResDesc *descs[], uint32_t descNum, CcuInsHandle &insHandle)
+{
+    std::unique_lock<std::shared_timed_mutex> lock(insMapMutex_);
+
+    std::unique_ptr<CcuInstance> instance{nullptr};
+    EXCEPTION_CATCH(
+        instance = std::make_unique<CcuInstance>(),
+        return CcuResult::CCU_E_PTR);
+
+    CCU_CHK_RET(instance->InitByResDescs(descs, descNum));
+
+    instanceId_ += 1;
+    insMap_.emplace(instanceId_, std::move(instance));
+    insHandle = instanceId_;
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuInstanceMgr::CreateByAllRes(CcuInsHandle &insHandle)
+{
+    std::unique_lock<std::shared_timed_mutex> lock(insMapMutex_);
+
+    std::unique_ptr<CcuInstance> instance{nullptr};
+    EXCEPTION_CATCH(
+        instance = std::make_unique<CcuInstance>(),
+        return CcuResult::CCU_E_PTR);
+
+    CCU_CHK_RET(instance->InitByAllRes());
+
+    instanceId_ += 1;
+    insMap_.emplace(instanceId_, std::move(instance));
+    insHandle = instanceId_;
     return CcuResult::CCU_SUCCESS;
 }
 
