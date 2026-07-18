@@ -27,13 +27,6 @@ public:
 
     std::string Describe() override;
 
-    ShiftSubType GetShiftSubType() { return subType; }
-    ShiftType GetShiftType() { return shiftType; }
-    Variable GetVarN() { return varN; }
-    Variable GetVarM() { return varM; }
-    Variable GetVarD() { return varD; }
-    Address GetAddressD() { return addrD; }
-
 private:
     ShiftSubType subType{ShiftSubType::INVALID};
     ShiftType    shiftType{ShiftType::INVALID};
@@ -43,6 +36,14 @@ private:
     Address      addrD;
 
     CcuInsGeneraterBase* insGenPtr{nullptr};
+
+public:
+    ShiftSubType GetShiftSubType() { return subType; }
+    ShiftType GetShiftType() { return shiftType; }
+    Variable GetVarN() { return varN; }
+    Variable GetVarM() { return varM; }
+    Variable GetVarD() { return varD; }
+    Address GetAddressD() { return addrD; }
 };
 
 };  // namespace CcuRep
