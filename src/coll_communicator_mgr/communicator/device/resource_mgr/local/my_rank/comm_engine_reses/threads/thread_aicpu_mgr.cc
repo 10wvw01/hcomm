@@ -12,7 +12,6 @@
 #include "aicpu_ts_thread.h"
 #include "hcclCommOp.h"
 #include "log.h"
-#include "aicpu_indop_env.h"
 
 ThreadAicpuMgr::~ThreadAicpuMgr()
 {
