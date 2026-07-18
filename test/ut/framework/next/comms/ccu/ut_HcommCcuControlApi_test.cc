@@ -285,7 +285,6 @@ TEST_F(HcommCcuControlApiTest, Ut_LoopObjectApi_Expect_Success)
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelRegister_When_AllFine_Expect_ReturnCcuSUCCESS)
 {
     // 整体打桩，处理ccu资源
-    HcommResult hcclRet = 0;
     CcuResult ccuRet = CcuResult::CCU_E_RESERVED;
     constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 2;
     (void)MockCcuDeviceEnv(fakeDevId);
@@ -355,6 +354,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelRegister_When_AllFine_Expect_Ret
 TEST_F(HcommCcuControlApiTest,
     Ut_HcommCcuKernelRegister_When_ChannelDieDiffersFromInputDie_Expect_ReturnIsCCU_E_PARA)
 {
+    CcuResult ccuRet = CcuResult::CCU_E_RESERVED;
     constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 2;
     (void)MockCcuDeviceEnv(fakeDevId);
 
@@ -387,12 +387,13 @@ TEST_F(HcommCcuControlApiTest,
     EXPECT_EQ(HcommCcuKernelRegisterEnd(insHandle), CcuResult::CCU_SUCCESS);
 
     MockChannelDestory(handlePair);
-    EXPECT_EQ(HcommCcuInsDestroyLegacy(insHandle, fakeDeviceLogicId), CcuResult::CCU_SUCCESS);
+    ccuRet = HcommCcuInsDestroy(insHandle);
+    EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+    DestroyCcuResDescs(resDescs);
 }
 
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelDoWhile_When_AllFine_Expect_ReturnCcuSUCCESS)
 {
-    HcommResult hcclRet = 0;
     CcuResult ccuRet = CcuResult::CCU_E_RESERVED;
     constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 3;
     (void)MockCcuDeviceEnv(fakeDevId);
@@ -440,7 +441,6 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelDoWhile_When_AllFine_Expect_Retu
 
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelNestedIfOuterElse_When_AllFine_Expect_ReturnCcuSUCCESS)
 {
-    HcommResult hcclRet = 0;
     CcuResult ccuRet = CcuResult::CCU_E_RESERVED;
     constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 4;
     (void)MockCcuDeviceEnv(fakeDevId);
@@ -491,7 +491,6 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelNestedIfOuterElse_When_AllFine_E
 
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelNestedIfInnerElse_When_AllFine_Expect_ReturnCcuSUCCESS)
 {
-    HcommResult hcclRet = 0;
     CcuResult ccuRet = CcuResult::CCU_E_RESERVED;
     constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 5;
     (void)MockCcuDeviceEnv(fakeDevId);
@@ -542,7 +541,6 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelNestedIfInnerElse_When_AllFine_E
 
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelDoWhileUnified_When_AllFine_Expect_ReturnCcuSUCCESS)
 {
-    HcommResult hcclRet = 0;
     CcuResult ccuRet = CcuResult::CCU_E_RESERVED;
     constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 6;
     (void)MockCcuDeviceEnv(fakeDevId);
@@ -590,7 +588,6 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelDoWhileUnified_When_AllFine_Expe
 
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelLoopAdd_When_AllFine_Expect_ReturnCcuSUCCESS)
 {
-    HcommResult hcclRet = 0;
     CcuResult ccuRet = CcuResult::CCU_E_RESERVED;
     constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 7;
     (void)MockCcuDeviceEnv(fakeDevId);
@@ -639,7 +636,6 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelLoopAdd_When_AllFine_Expect_Retu
 
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelRemoteRead_When_AllFine_Expect_ReturnCcuSUCCESS)
 {
-    HcommResult hcclRet = 0;
     CcuResult ccuRet = CcuResult::CCU_E_RESERVED;
     constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 8;
     (void)MockCcuDeviceEnv(fakeDevId);
@@ -687,7 +683,6 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelRemoteRead_When_AllFine_Expect_R
 
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelRemoteWrite_When_AllFine_Expect_ReturnCcuSUCCESS)
 {
-    HcommResult hcclRet = 0;
     CcuResult ccuRet = CcuResult::CCU_E_RESERVED;
     constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 9;
     (void)MockCcuDeviceEnv(fakeDevId);
@@ -735,7 +730,6 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelRemoteWrite_When_AllFine_Expect_
 
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelAlloc_When_AllFine_Expect_ReturnCcuSUCCESS)
 {
-    HcommResult hcclRet = 0;
     CcuResult ccuRet = CcuResult::CCU_E_RESERVED;
     constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 10;
     (void)MockCcuDeviceEnv(fakeDevId);
@@ -784,7 +778,6 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelAlloc_When_AllFine_Expect_Return
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelReduceScatterMesh1d_When_AllFine_Expect_ReturnCcuSUCCESS)
 {
     // 整体打桩，处理ccu资源
-    HcommResult hcclRet = 0;
     CcuResult ccuRet = CcuResult::CCU_E_RESERVED;
     constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 2;
     (void)MockCcuDeviceEnv(fakeDevId);
@@ -856,7 +849,6 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelReduceScatterMesh1d_When_AllFine
 
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelNestedInIfIf_When_AllFine_Expect_ReturnCcuSUCCESS)
 {
-    HcommResult hcclRet = 0;
     CcuResult ccuRet = CcuResult::CCU_E_RESERVED;
     constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 11;
     (void)MockCcuDeviceEnv(fakeDevId);
@@ -909,7 +901,6 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelNestedInIfIf_When_AllFine_Expect
 
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelAllGatherMesh1dMem2Mem_When_AllFine_Expect_ReturnCcuSUCCESS)
 {
-    HcommResult hcclRet = 0;
     CcuResult ccuRet = CcuResult::CCU_E_RESERVED;
     constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 12;
     (void)MockCcuDeviceEnv(fakeDevId);
@@ -1121,8 +1112,24 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuInsQueryResDesc_When_AllFine_Expect_Re
     // 用 resDescs[0]（归属 dieId 0）作为查询载体，查询该实例在 dieId 0 上的占用资源
     ccuRet = HcommCcuInsQueryResDesc(insHandle, resDescs[0]);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
-    uint32_t loopNum = 0;
-    ccuRet = HcommCcuInsResDescQueryNum(resDescs[0], HCOMM_CCU_RES_TYPE_LOOP, &loopNum);
+    uint32_t resNum = 0;
+    ccuRet = HcommCcuInsResDescQueryNum(resDescs[0], HCOMM_CCU_RES_TYPE_LOOP, &resNum);
+    EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+    EXPECT_EQ(resNum, 8 * 8 * 2);
+    ccuRet = HcommCcuInsResDescQueryNum(resDescs[0], HCOMM_CCU_RES_TYPE_CCU_BUF, &resNum);
+    EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+    EXPECT_EQ(resNum, 64 * 8 * 2);
+    ccuRet = HcommCcuInsResDescQueryNum(resDescs[0], HCOMM_CCU_RES_TYPE_VARIABLE, &resNum);
+    EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+    EXPECT_EQ(resNum, 400);
+    ccuRet = HcommCcuInsResDescQueryNum(resDescs[0], HCOMM_CCU_RES_TYPE_ADDRESS, &resNum);
+    EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+    EXPECT_EQ(resNum, 400);
+    ccuRet = HcommCcuInsResDescQueryNum(resDescs[0], HCOMM_CCU_RES_TYPE_EVENT, &resNum);
+    EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+    EXPECT_EQ(resNum, 32 + 8 * 8 * 2);
+    ccuRet = HcommCcuInsResDescQueryNum(resDescs[0], HCOMM_CCU_RES_TYPE_CCU_THREAD, &resNum);
+    EXPECT_EQ(resNum, 2);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
     ccuRet = HcommCcuInsDestroy(insHandle);
