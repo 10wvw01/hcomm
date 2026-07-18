@@ -430,11 +430,16 @@ HcclResult ThreadMgr::ThreadExportToCommEngineCpu(uint32_t threadNum, const Thre
 {
     std::lock_guard<std::mutex> lock(threadMapMutex_);
     for (u32 i = 0; i < threadNum; i++) {
-        if (threadHandleOthersToCpu_.find(threads[i]) == threadHandleOthersToCpu_.end()) {
-            HCCL_ERROR("[CommEngineResMgr]%s Unknown ThreadHandle[%lu]", __func__, threads[i]);
-            return HCCL_E_PARA;
+        if (threadHandleOthersToCpu_.find(threads[i]) != threadHandleOthersToCpu_.end()) {
+            exportedThreads[i] = threadHandleOthersToCpu_[threads[i]];
+            continue;
         }
-        exportedThreads[i] = threadHandleOthersToCpu_[threads[i]];
+        if (orderLaunchThreads_.find(threads[i]) != orderLaunchThreads_.end()) {
+            exportedThreads[i] = threads[i];
+            continue;
+        }
+        HCCL_ERROR("[CommEngineResMgr]%s Unknown ThreadHandle[%lu]", __func__, threads[i]);
+        return HCCL_E_PARA;
     }
     return HCCL_SUCCESS;
 }
@@ -458,14 +463,32 @@ HcclResult ThreadMgr::GetExportedThread(const ThreadHandle threadHandle, CommEng
         }
     }
 
+        if (orderLaunchThreads_.find(threadHandle) != orderLaunchThreads_.end()) {
+            exportedThread = threadPtr->FindThreadByCommEngine(commEngine);
+            threadOut = std::shared_ptr<Thread>(threadPtr, [](Thread *) {});
+            HCCL_INFO("[ThreadMgr][%s] found order launch thread[0x%llx] in comm[%s]",
+                __func__, threadHandle, commId_.c_str());
+            return HCCL_SUCCESS;
+        }
+
     HCCL_ERROR("[ThreadMgr][%s]Unknown ThreadHandle[%lu]", __func__, threadHandle);
     return HCCL_E_PARA;
+}
+
+HcclResult ThreadMgr::RegisterOrderLaunchThread(ThreadHandle thread)
+{
+    orderLaunchThreads_.insert(thread);
+    HCCL_INFO("[ThreadMgr][%s] register order launch thread[0x%llx], comm[%s], total[%zu]",
+        __func__, thread, commId_.c_str(), orderLaunchThreads_.size());
+    return HCCL_SUCCESS;
 }
 
 HcclResult ThreadMgr::ThreadExportToCommEngineAicpu(uint32_t threadNum, const ThreadHandle *threads, CommEngine dstCommEngine, ThreadHandle *exportedThreads)
 {
     std::vector<std::shared_ptr<Thread>> hostThreads;
+    std::vector<std::shared_ptr<Thread>> orderLaunchHostThreads;
     std::vector<u32> index;
+    std::vector<u32> orderLaunchIndex;
     Thread *exportedThread;
     for (u32 i = 0; i < threadNum; i++) {
         std::shared_ptr<Thread> handle;
@@ -474,10 +497,16 @@ HcclResult ThreadMgr::ThreadExportToCommEngineAicpu(uint32_t threadNum, const Th
             exportedThreads[i] = reinterpret_cast<ThreadHandle>(exportedThread);
             continue;
         } else {
-            hostThreads.push_back(handle);
-            index.push_back(i);
+            if (orderLaunchThreads_.find(threads[i]) != orderLaunchThreads_.end()) {
+                orderLaunchHostThreads.push_back(handle);
+                orderLaunchIndex.push_back(i);
+            } else {
+                hostThreads.push_back(handle);
+                index.push_back(i);
+            }
         }
     }
+
     if (!hostThreads.empty()) {
         std::lock_guard<std::mutex> lock(threadMapMutex_);
         if (!callbacks_.getAicpuCommState()) {
@@ -503,6 +532,21 @@ HcclResult ThreadMgr::ThreadExportToCommEngineAicpu(uint32_t threadNum, const Th
             CHK_RET(hostThreads[i]->AddThreadHandleToMap(dstCommEngine, aicpuHandle[i]));
             threadHandleOthersToCpu_[aicpuHandle[i]] = threads[index[i]];
             HCCL_INFO("[ThreadMgr][%s] aicpu threadArray[%u] = [%lu]", __func__, i, aicpuHandle[i]);
+        }
+    }
+
+    if (!orderLaunchHostThreads.empty()) {
+        std::unique_ptr<ThreadHandle[]> aicpuHandle;
+        EXCEPTION_CATCH(aicpuHandle = std::make_unique<ThreadHandle[]>(orderLaunchHostThreads.size()),
+                         return HCCL_E_PTR);
+        HcclResult ret = AicpuLaunchMgr::ThreadKernelLaunchForBase(orderLaunchHostThreads, aicpuHandle, binHandle_);
+        CHK_PRT_RET(ret != HCCL_SUCCESS,
+                    HCCL_ERROR("[ThreadMgr][HcclThreadExportToCommEngine] order launch ThreadKernelLaunchForBase failed, return [%d].", ret), ret);
+        for (size_t i = 0; i < orderLaunchHostThreads.size(); ++i) {
+            exportedThreads[orderLaunchIndex[i]] = aicpuHandle[i];
+            CHK_RET(orderLaunchHostThreads[i]->AddThreadHandleToMap(dstCommEngine, aicpuHandle[i]));
+            threadHandleOthersToCpu_[aicpuHandle[i]] = threads[orderLaunchIndex[i]];
+            HCCL_INFO("[ThreadMgr][%s] order launch aicpu threadArray[%u] = [%lu]", __func__, i, aicpuHandle[i]);
         }
     }
     return HCCL_SUCCESS;
