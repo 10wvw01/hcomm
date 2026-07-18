@@ -58,6 +58,10 @@ HcclResult ChannelManager::CheckChannelParam(CommEngine engine,
             HCCL_ERROR("[%s]Duplicate item found in hcclchanneldesc.", __func__), HCCL_E_PARA);
         descSet.insert(channelDesc[descIdx]);
         // 检查RemoteRank有效性
+        CHK_PRT_RET(channelDesc[descIdx].remoteRank >= rankInfoList_.size(),
+            HCCL_ERROR("[%s]Remote rank[%u] in channeldesc[%u] exceeds rank size[%zu].",
+                __func__, channelDesc[descIdx].remoteRank, descIdx, rankInfoList_.size()),
+            HCCL_E_PARA);
         CHK_PRT_RET(channelDesc[descIdx].remoteRank == userRank_,
             HCCL_ERROR("[%s]Local rank found in channeldesc, userRank_ = %u.", __func__, userRank_), 
             HCCL_E_PARA);
