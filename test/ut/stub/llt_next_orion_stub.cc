@@ -2047,7 +2047,7 @@ HcclResult ProfilingReporter::Init()
     return HCCL_SUCCESS;
 }
 
-void ProfilingReporter::SetCurrDfxOpInfo(std::shared_ptr<DfxOpInfo> dfxOpInfo)
+void ProfilingReporter::SetCurrDfxOpInfo(std::shared_ptr<DfxOpInfo> dfxOpInfo) const
 {
 }
 
@@ -2717,7 +2717,7 @@ HcclResult HcclGetCclBuffer(
     return HCCL_SUCCESS;
 }
 
-HcclResult HcclGetRankGraphV2(HcclComm *comm, void **rankGraph)
+HcclResult HcclGetRankGraphV2(const HcclComm *comm, void **rankGraph)
 {
     return HCCL_SUCCESS;
 }
