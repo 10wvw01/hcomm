@@ -27,8 +27,8 @@
 #include "kfc.h"
 #include "aicpu_hdc.h"
 #include "hccl/hccl_types.h"
-#include "resource_mgr/local/my_rank/comm_engine_reses/comm_engine_res_aicpu_mgr.h"
-#include "resource_mgr/remote/channel_aicpu_mgr.h"
+#include "comm_engine_res_aicpu_mgr.h"
+#include "channel_aicpu_mgr.h"
 
 using namespace hccl;
 
