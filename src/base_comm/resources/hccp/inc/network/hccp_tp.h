@@ -22,10 +22,6 @@ extern "C" {
 #define TP_ATTR_SMAC_MASK 0x10
 #define TP_ATTR_DMAC_MASK 0x20
 
-enum TransportModeT {
-    CONN_RM = 1, /**< only for UB, Reliable Message */
-};
-
 union GetTpCfgFlag {
     struct {
         uint32_t ctp : 1;
@@ -39,6 +35,20 @@ union GetTpCfgFlag {
         uint32_t reserved : 6;
     } bs;
     uint32_t value;
+};
+
+struct GetTpCfg {
+    union GetTpCfgFlag flag;
+    enum TransportModeT transMode;
+    union HccpEid localEid;
+    union HccpEid peerEid;
+};
+
+#define HCCP_MAX_TPID_INFO_NUM 128
+
+struct HccpTpInfo {
+    uint64_t tpHandle;
+    uint32_t resv;
 };
 
 #pragma pack(1)
@@ -67,13 +77,6 @@ struct TpAttr {
     uint8_t reserved[70];
 };
 #pragma pack()
-
-struct GetTpCfg {
-    union GetTpCfgFlag flag;
-    enum TransportModeT transMode;
-    union HccpEid localEid;
-    union HccpEid peerEid;
-};
 
 #ifdef __cplusplus
 }

@@ -120,6 +120,10 @@ enum ProtocolTypeT {
     PROTOCOL_UNSUPPORT,
 };
 
+enum TransportModeT {
+    CONN_RM = 1, /**< only for UB, Reliable Message */
+};
+
 /**
  * @ingroup libinit
  * rdma gid, aka infiniband ibv_gid
