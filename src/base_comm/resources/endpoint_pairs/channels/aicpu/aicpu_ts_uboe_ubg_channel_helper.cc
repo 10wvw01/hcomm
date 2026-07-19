@@ -212,7 +212,7 @@ void AicpuTsUboeUbgChannelHelper::NotifyVecPack(Hccl::BinaryStream &binaryStream
 {
     binaryStream << notifyNum_;
     u32 pos = 0;
-    HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] pack notify size[%d]", __func__, commonRes_.notifyVec.size());
+    HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] pack notify size[%zu]", __func__, commonRes_.notifyVec.size());
     for (auto &it : commonRes_.notifyVec) {
         binaryStream << pos;
         std::unique_ptr<Hccl::Serializable> dto = it->GetExchangeDto();
@@ -227,7 +227,7 @@ void AicpuTsUboeUbgChannelHelper::BufferVecPack(Hccl::BinaryStream &binaryStream
 {
     binaryStream << static_cast<u32>(bufferVec.size());
     u32 pos = 0;
-    HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] pack buffer size[%d]", __func__, bufferVec.size());
+    HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] pack buffer size[%zu]", __func__, bufferVec.size());
     for (auto &it : bufferVec) {
         binaryStream << pos;
         if (it != nullptr) {
@@ -249,7 +249,7 @@ void AicpuTsUboeUbgChannelHelper::ConnVecPack(Hccl::BinaryStream &binaryStream)
 {
     binaryStream << connNum_;
     u32 pos = 0;
-    HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] pack conn size[%d]", __func__, commonRes_.connVec.size());
+    HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] pack conn size[%zu]", __func__, commonRes_.connVec.size());
     for (auto &it : commonRes_.connVec) {
         binaryStream << pos;
         std::unique_ptr<Hccl::Serializable> dto = it->GetExchangeDto();
@@ -292,7 +292,7 @@ void AicpuTsUboeUbgChannelHelper::RecvDataSize()
 void AicpuTsUboeUbgChannelHelper::SendExchangeData()
 {
     socket_->SendAsync(sendData_.data(), sendData_.size());
-    HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] send data, size=%llu", __func__, sendData_.size());
+    HCCL_INFO("[AicpuTsUboeUbgChannelHelper::%s] send data, size=%zu", __func__, sendData_.size());
 }
 
 void AicpuTsUboeUbgChannelHelper::RecvExchangeData()
@@ -304,7 +304,7 @@ void AicpuTsUboeUbgChannelHelper::RecvExchangeData()
 
 bool AicpuTsUboeUbgChannelHelper::RecvDataProcess()
 {
-    HCCL_INFO("RecvDataProcess: size=%llu, recvDataSize=%u", recvData_.size(), recvDataSize_);
+    HCCL_INFO("RecvDataProcess: size=%zu, recvDataSize=%u", recvData_.size(), recvDataSize_);
     Hccl::BinaryStream binaryStream(recvData_);
     RmtBufferVecUnpackProc(notifyNum_, binaryStream, rmtNotifyVec_, UboeRmtBufType::NOTIFY);
     RmtBufferVecUnpackProc(bufferNum_, binaryStream, rmtBufferVec_, UboeRmtBufType::BUFFER);
