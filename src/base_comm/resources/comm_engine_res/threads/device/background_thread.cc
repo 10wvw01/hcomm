@@ -20,7 +20,7 @@
 #include "sal_pub.h"
 #include "executor_tracer.h"
 #include "aicpu_daemon_service.h"
-//#include "exception_callback_daemon.h"
+#include "exception_callback_daemon.h"
 
 using namespace hccl;
 
