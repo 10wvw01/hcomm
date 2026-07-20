@@ -632,6 +632,196 @@ TEST_F(AicpuTaskCacheEntryTest, RefreshAndLaunch_CountMismatch)
     EXPECT_EQ(entry.RefreshAndLaunch(baseAddrs, memSizes, 1), HCCL_E_INTERNAL);
 }
 
+// ===================== RefreshSqeTasks_ Tests =====================
+
+TEST_F(AicpuTaskCacheEntryTest, RefreshSqeTasks_NotifyWait_Success)
+{
+    hcomm::AicpuTaskCacheEntry entry;
+    ASSERT_EQ(InitEntryWithTwoAddrs(entry), HCCL_SUCCESS);
+    auto sqeArray = MakeSqeArray(Rt91095StarsSqeType::RT_91095_SQE_TYPE_NOTIFY_WAIT);
+    ASSERT_EQ(entry.AddSqeArray(rtsqPtr_, aicpuTsThread_.get(), 1, sqeArray.data(), 0), HCCL_SUCCESS);
+    ASSERT_EQ(entry.SubmitCacheEntry(), HCCL_SUCCESS);
+
+    uint64_t newBaseAddrs[] = {0x50000, 0x60000};
+    uint64_t newMemSizes[] = {TEST_MEM_SIZE_0, TEST_MEM_SIZE_1};
+    EXPECT_EQ(entry.RefreshSqeTasks_(entry.sqeArrayInfos_[0], newBaseAddrs, newMemSizes, 2), HCCL_SUCCESS);
+
+    Rt91095StarsSqeHeader *header =
+        reinterpret_cast<Rt91095StarsSqeHeader *>(entry.sqeArrayInfos_[0].sqeArray);
+    EXPECT_EQ(static_cast<Rt91095StarsSqeType>(header->type), Rt91095StarsSqeType::RT_91095_SQE_TYPE_NOTIFY_WAIT);
+}
+
+TEST_F(AicpuTaskCacheEntryTest, RefreshSqeTasks_NotifyRecord_Success)
+{
+    hcomm::AicpuTaskCacheEntry entry;
+    ASSERT_EQ(InitEntryWithTwoAddrs(entry), HCCL_SUCCESS);
+    auto sqeArray = MakeSqeArray(Rt91095StarsSqeType::RT_91095_SQE_TYPE_NOTIFY_RECORD);
+    ASSERT_EQ(entry.AddSqeArray(rtsqPtr_, aicpuTsThread_.get(), 1, sqeArray.data(), 0), HCCL_SUCCESS);
+    ASSERT_EQ(entry.SubmitCacheEntry(), HCCL_SUCCESS);
+
+    uint64_t newBaseAddrs[] = {0x50000, 0x60000};
+    uint64_t newMemSizes[] = {TEST_MEM_SIZE_0, TEST_MEM_SIZE_1};
+    EXPECT_EQ(entry.RefreshSqeTasks_(entry.sqeArrayInfos_[0], newBaseAddrs, newMemSizes, 2), HCCL_SUCCESS);
+}
+
+TEST_F(AicpuTaskCacheEntryTest, RefreshSqeTasks_Ubdma_Success)
+{
+    hcomm::AicpuTaskCacheEntry entry;
+    ASSERT_EQ(InitEntryWithTwoAddrs(entry), HCCL_SUCCESS);
+    auto sqeArray = MakeSqeArray(Rt91095StarsSqeType::RT_91095_SQE_TYPE_UBDMA);
+    ASSERT_EQ(entry.AddSqeArray(rtsqPtr_, aicpuTsThread_.get(), 1, sqeArray.data(), 0), HCCL_SUCCESS);
+    ASSERT_EQ(entry.SubmitCacheEntry(), HCCL_SUCCESS);
+
+    uint64_t newBaseAddrs[] = {0x50000, 0x60000};
+    uint64_t newMemSizes[] = {TEST_MEM_SIZE_0, TEST_MEM_SIZE_1};
+    EXPECT_EQ(entry.RefreshSqeTasks_(entry.sqeArrayInfos_[0], newBaseAddrs, newMemSizes, 2), HCCL_SUCCESS);
+}
+
+TEST_F(AicpuTaskCacheEntryTest, RefreshSqeTasks_Sdma_BothAddrsRefreshed)
+{
+    hcomm::AicpuTaskCacheEntry entry;
+    ASSERT_EQ(InitEntryWithTwoAddrs(entry), HCCL_SUCCESS);
+    uint64_t srcAddr = TEST_BASE_ADDR_0 + 0x100;
+    uint64_t dstAddr = TEST_BASE_ADDR_1 + 0x200;
+    auto sqeArray = MakeSqeArray(Rt91095StarsSqeType::RT_91095_SQE_TYPE_SDMA, srcAddr, dstAddr);
+    ASSERT_EQ(entry.AddSqeArray(rtsqPtr_, aicpuTsThread_.get(), 1, sqeArray.data(), 0), HCCL_SUCCESS);
+    ASSERT_EQ(entry.SubmitCacheEntry(), HCCL_SUCCESS);
+
+    uint64_t newBaseAddrs[] = {0x50000, 0x60000};
+    uint64_t newMemSizes[] = {TEST_MEM_SIZE_0, TEST_MEM_SIZE_1};
+    EXPECT_EQ(entry.RefreshSqeTasks_(entry.sqeArrayInfos_[0], newBaseAddrs, newMemSizes, 2), HCCL_SUCCESS);
+
+    Rt91095StarsMemcpySqe *sdmaSqe =
+        reinterpret_cast<Rt91095StarsMemcpySqe *>(entry.sqeArrayInfos_[0].sqeArray);
+    uint64_t newSrcAddr = 0;
+    hcomm::AicpuTaskCacheEntry::CombineUint32ToUint64(
+        newSrcAddr, sdmaSqe->u.strideMode0.srcAddrHigh, sdmaSqe->u.strideMode0.srcAddrLow);
+    EXPECT_EQ(newSrcAddr, 0x50000ULL + 0x100);
+
+    uint64_t newDstAddr = 0;
+    hcomm::AicpuTaskCacheEntry::CombineUint32ToUint64(
+        newDstAddr, sdmaSqe->u.strideMode0.dstAddrHigh, sdmaSqe->u.strideMode0.dstAddrLow);
+    EXPECT_EQ(newDstAddr, 0x60000ULL + 0x200);
+}
+
+TEST_F(AicpuTaskCacheEntryTest, RefreshSqeTasks_Sdma_AddrNotInRange)
+{
+    hcomm::AicpuTaskCacheEntry entry;
+    ASSERT_EQ(InitEntryWithTwoAddrs(entry), HCCL_SUCCESS);
+    uint64_t outOfRangeAddr = 0x999000;
+    auto sqeArray = MakeSqeArray(Rt91095StarsSqeType::RT_91095_SQE_TYPE_SDMA, outOfRangeAddr, outOfRangeAddr);
+    ASSERT_EQ(entry.AddSqeArray(rtsqPtr_, aicpuTsThread_.get(), 1, sqeArray.data(), 0), HCCL_SUCCESS);
+    ASSERT_EQ(entry.SubmitCacheEntry(), HCCL_SUCCESS);
+
+    uint64_t newBaseAddrs[] = {0x50000, 0x60000};
+    uint64_t newMemSizes[] = {TEST_MEM_SIZE_0, TEST_MEM_SIZE_1};
+    EXPECT_EQ(entry.RefreshSqeTasks_(entry.sqeArrayInfos_[0], newBaseAddrs, newMemSizes, 2), HCCL_SUCCESS);
+
+    Rt91095StarsMemcpySqe *sdmaSqe =
+        reinterpret_cast<Rt91095StarsMemcpySqe *>(entry.sqeArrayInfos_[0].sqeArray);
+    uint64_t newSrcAddr = 0;
+    hcomm::AicpuTaskCacheEntry::CombineUint32ToUint64(
+        newSrcAddr, sdmaSqe->u.strideMode0.srcAddrHigh, sdmaSqe->u.strideMode0.srcAddrLow);
+    EXPECT_EQ(newSrcAddr, outOfRangeAddr);
+
+    uint64_t newDstAddr = 0;
+    hcomm::AicpuTaskCacheEntry::CombineUint32ToUint64(
+        newDstAddr, sdmaSqe->u.strideMode0.dstAddrHigh, sdmaSqe->u.strideMode0.dstAddrLow);
+    EXPECT_EQ(newDstAddr, outOfRangeAddr);
+}
+
+TEST_F(AicpuTaskCacheEntryTest, RefreshSqeTasks_WriteValue_DstAddrRefreshed)
+{
+    hcomm::AicpuTaskCacheEntry entry;
+    ASSERT_EQ(InitEntryWithTwoAddrs(entry), HCCL_SUCCESS);
+    uint64_t dstAddr = TEST_BASE_ADDR_0 + 0x50;
+    auto sqeArray = MakeSqeArray(Rt91095StarsSqeType::RT_91095_SQE_TYPE_WRITE_VALUE, 0, dstAddr);
+    ASSERT_EQ(entry.AddSqeArray(rtsqPtr_, aicpuTsThread_.get(), 1, sqeArray.data(), 0), HCCL_SUCCESS);
+    ASSERT_EQ(entry.SubmitCacheEntry(), HCCL_SUCCESS);
+
+    uint64_t newBaseAddrs[] = {0x50000, 0x60000};
+    uint64_t newMemSizes[] = {TEST_MEM_SIZE_0, TEST_MEM_SIZE_1};
+    EXPECT_EQ(entry.RefreshSqeTasks_(entry.sqeArrayInfos_[0], newBaseAddrs, newMemSizes, 2), HCCL_SUCCESS);
+
+    Rt91095StarsWriteValueSqe *wvSqe =
+        reinterpret_cast<Rt91095StarsWriteValueSqe *>(entry.sqeArrayInfos_[0].sqeArray);
+    uint64_t newDstAddr = 0;
+    hcomm::AicpuTaskCacheEntry::CombineUint32ToUint64(newDstAddr, wvSqe->writeAddrHigh, wvSqe->writeAddrLow);
+    EXPECT_EQ(newDstAddr, 0x50000ULL + 0x50);
+}
+
+TEST_F(AicpuTaskCacheEntryTest, RefreshSqeTasks_MultipleSqes)
+{
+    hcomm::AicpuTaskCacheEntry entry;
+    ASSERT_EQ(InitEntryWithTwoAddrs(entry), HCCL_SUCCESS);
+
+    std::vector<uint8_t> sqeArray(3 * Hccl::AC_SQE_SIZE, 0);
+    auto sqe0 = MakeSqeArray(Rt91095StarsSqeType::RT_91095_SQE_TYPE_NOTIFY_WAIT);
+    memcpy(sqeArray.data(), sqe0.data(), Hccl::AC_SQE_SIZE);
+    uint64_t srcAddr = TEST_BASE_ADDR_0 + 0x100;
+    uint64_t dstAddr = TEST_BASE_ADDR_1 + 0x200;
+    auto sqe1 = MakeSqeArray(Rt91095StarsSqeType::RT_91095_SQE_TYPE_SDMA, srcAddr, dstAddr);
+    memcpy(sqeArray.data() + Hccl::AC_SQE_SIZE, sqe1.data(), Hccl::AC_SQE_SIZE);
+    uint64_t wvDstAddr = TEST_BASE_ADDR_0 + 0x50;
+    auto sqe2 = MakeSqeArray(Rt91095StarsSqeType::RT_91095_SQE_TYPE_WRITE_VALUE, 0, wvDstAddr);
+    memcpy(sqeArray.data() + 2 * Hccl::AC_SQE_SIZE, sqe2.data(), Hccl::AC_SQE_SIZE);
+
+    ASSERT_EQ(entry.AddSqeArray(rtsqPtr_, aicpuTsThread_.get(), 3, sqeArray.data(), 0), HCCL_SUCCESS);
+    ASSERT_EQ(entry.SubmitCacheEntry(), HCCL_SUCCESS);
+
+    uint64_t newBaseAddrs[] = {0x50000, 0x60000};
+    uint64_t newMemSizes[] = {TEST_MEM_SIZE_0, TEST_MEM_SIZE_1};
+    EXPECT_EQ(entry.RefreshSqeTasks_(entry.sqeArrayInfos_[0], newBaseAddrs, newMemSizes, 2), HCCL_SUCCESS);
+
+    uint8_t *base = entry.sqeArrayInfos_[0].sqeArray;
+
+    Rt91095StarsSqeHeader *header0 = reinterpret_cast<Rt91095StarsSqeHeader *>(base);
+    EXPECT_EQ(static_cast<Rt91095StarsSqeType>(header0->type), Rt91095StarsSqeType::RT_91095_SQE_TYPE_NOTIFY_WAIT);
+
+    Rt91095StarsMemcpySqe *sdmaSqe = reinterpret_cast<Rt91095StarsMemcpySqe *>(base + Hccl::AC_SQE_SIZE);
+    uint64_t newSrcAddr = 0;
+    hcomm::AicpuTaskCacheEntry::CombineUint32ToUint64(
+        newSrcAddr, sdmaSqe->u.strideMode0.srcAddrHigh, sdmaSqe->u.strideMode0.srcAddrLow);
+    EXPECT_EQ(newSrcAddr, 0x50000ULL + 0x100);
+    uint64_t newDstAddr = 0;
+    hcomm::AicpuTaskCacheEntry::CombineUint32ToUint64(
+        newDstAddr, sdmaSqe->u.strideMode0.dstAddrHigh, sdmaSqe->u.strideMode0.dstAddrLow);
+    EXPECT_EQ(newDstAddr, 0x60000ULL + 0x200);
+
+    Rt91095StarsWriteValueSqe *wvSqe =
+        reinterpret_cast<Rt91095StarsWriteValueSqe *>(base + 2 * Hccl::AC_SQE_SIZE);
+    uint64_t newWvDstAddr = 0;
+    hcomm::AicpuTaskCacheEntry::CombineUint32ToUint64(newWvDstAddr, wvSqe->writeAddrHigh, wvSqe->writeAddrLow);
+    EXPECT_EQ(newWvDstAddr, 0x50000ULL + 0x50);
+}
+
+TEST_F(AicpuTaskCacheEntryTest, RefreshSqeTasks_InvalidSqeType)
+{
+    hcomm::AicpuTaskCacheEntry entry;
+    ASSERT_EQ(InitEntryWithTwoAddrs(entry), HCCL_SUCCESS);
+    auto sqeArray = MakeSqeArray(Rt91095StarsSqeType::RT_91095_SQE_TYPE_AIC);
+    ASSERT_EQ(entry.AddSqeArray(rtsqPtr_, aicpuTsThread_.get(), 1, sqeArray.data(), 0), HCCL_SUCCESS);
+
+    uint64_t newBaseAddrs[] = {0x50000, 0x60000};
+    uint64_t newMemSizes[] = {TEST_MEM_SIZE_0, TEST_MEM_SIZE_1};
+    EXPECT_EQ(entry.RefreshSqeTasks_(entry.sqeArrayInfos_[0], newBaseAddrs, newMemSizes, 2), HCCL_E_INTERNAL);
+}
+
+TEST_F(AicpuTaskCacheEntryTest, RefreshSqeTasks_TaskConfigDebug)
+{
+    hcomm::AicpuTaskCacheEntry entry;
+    ASSERT_EQ(InitEntryWithTwoAddrs(entry), HCCL_SUCCESS);
+    auto sqeArray = MakeSqeArray(Rt91095StarsSqeType::RT_91095_SQE_TYPE_NOTIFY_WAIT);
+    ASSERT_EQ(entry.AddSqeArray(rtsqPtr_, aicpuTsThread_.get(), 1, sqeArray.data(), 0), HCCL_SUCCESS);
+    ASSERT_EQ(entry.SubmitCacheEntry(), HCCL_SUCCESS);
+
+    entry.isTaskConfigDebug_ = true;
+    uint64_t newBaseAddrs[] = {0x50000, 0x60000};
+    uint64_t newMemSizes[] = {TEST_MEM_SIZE_0, TEST_MEM_SIZE_1};
+    EXPECT_EQ(entry.RefreshSqeTasks_(entry.sqeArrayInfos_[0], newBaseAddrs, newMemSizes, 2), HCCL_SUCCESS);
+    entry.isTaskConfigDebug_ = false;
+}
+
 // ===================== ReportSqeArrayProfiling_ (profiling disabled path) =====================
 
 TEST_F(AicpuTaskCacheEntryTest, GetEntryBytes_AfterInit)
