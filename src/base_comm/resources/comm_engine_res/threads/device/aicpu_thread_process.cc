@@ -10,6 +10,8 @@
 
 #include "aicpu_thread_process.h"
 #include <iomanip>
+#include "background_thread.h"
+#include "exception_callback_daemon.h"
 
 using namespace hccl;
 
@@ -39,6 +41,10 @@ HcclResult AicpuThreadProcess::InitThreads(ThreadMgrAicpuParam *param)
     return HCCL_SUCCESS;
 }
 
+const std::vector<std::shared_ptr<hccl::Thread>>& AicpuThreadProcess::GetThreads() {
+    return threads_;
+}
+
 HcclResult AicpuThreadProcess::AicpuThreadInit(ThreadMgrAicpuParam *param)
 {
     CHK_RET(hrtSetWorkModeAicpu(true));
@@ -47,35 +53,65 @@ HcclResult AicpuThreadProcess::AicpuThreadInit(ThreadMgrAicpuParam *param)
     std::lock_guard<std::mutex> addLock(mutex_);
     HcclResult ret = InitThreads(param);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
-        HCCL_ERROR("[AicpuThreadProcess][AicpuIndOpThreadInit]errNo[0x%016llx] Failed to init threads",
+        HCCL_ERROR("[AicpuThreadProcess][AicpuThreadInit]errNo[0x%016llx] Failed to init threads",
         HCCL_ERROR_CODE(ret)), ret);
+    StartBackGroundThread();
     return HCCL_SUCCESS;
 }
 
 HcclResult AicpuThreadProcess::AicpuThreadDestroy(ThreadMgrAicpuParam *param)
 {
     HCCL_INFO("[AicpuThreadProcess][%s] threadNum[%u]", __func__, param->threadNum);
-    std::lock_guard<std::mutex> addLock(mutex_);
-    ThreadHandle *threadArray = static_cast<ThreadHandle*>(param->deviceHandle);
-    CHK_PTR_NULL(threadArray);
 
-    for (u32 i = 0; i < param->threadNum; ++i) {
-        ThreadHandle handle = threadArray[i];
-        auto it = std::find_if(threads_.begin(), threads_.end(),
-            [handle](const std::shared_ptr<Thread> &ptr) {
-                return reinterpret_cast<ThreadHandle>(ptr.get()) == handle;
-            });
-        if (it == threads_.end()) {
-            HCCL_WARNING("[AicpuThreadProcess][%s] thread handle[0x%llx] not found in threads_", __func__, handle);
-            continue; // 继续处理其他线程
+    bool needStopBg = false;
+    {
+        std::lock_guard<std::mutex> addLock(mutex_);
+        ThreadHandle *threadArray = static_cast<ThreadHandle*>(param->deviceHandle);
+        CHK_PTR_NULL(threadArray);
+
+        for (u32 i = 0; i < param->threadNum; ++i) {
+            ThreadHandle handle = threadArray[i];
+            auto it = std::find_if(threads_.begin(), threads_.end(),
+                [handle](const std::shared_ptr<Thread> &ptr) {
+                    return reinterpret_cast<ThreadHandle>(ptr.get()) == handle;
+                });
+            if (it == threads_.end()) {
+                HCCL_WARNING("[AicpuThreadProcess][%s] thread handle[0x%llx] not found in threads_", __func__, handle);
+                continue;
+            }
+            threads_.erase(it);
+            HCCL_DEBUG("[AicpuThreadProcess][%s] destroyed thread handle[0x%llx]", __func__, handle);
         }
-        // 从容器中移除，shared_ptr 自动释放对象
-        threads_.erase(it);
-        HCCL_DEBUG("[AicpuThreadProcess][%s] destroyed thread handle[0x%llx]", __func__, handle);
+
+        if (threads_.empty()) {
+            needStopBg = true;
+        }
+    }
+
+    if (needStopBg) {
+        StopBackGroundThread();
     }
 
     HCCL_INFO("[AicpuThreadProcess][%s] success", __func__);
     return HCCL_SUCCESS;
+}
+
+void AicpuThreadProcess::StartBackGroundThread()
+{
+    if (BackgroundThread::GetInstance().IsAlive()) {
+        return;
+    }
+    BackgroundThread::GetInstance().Register(&Hcomm::ExceptionCallBackDeamon::GetInstance());
+    HcclResult bgRet = BackgroundThread::GetInstance().Start();
+    if (bgRet != HCCL_SUCCESS) {
+        HCCL_WARNING("[AicpuThreadProcess][StartBackGroundThread] failed, ret[0x%016llx]",
+            HCCL_ERROR_CODE(bgRet));
+    }
+}
+
+void AicpuThreadProcess::StopBackGroundThread()
+{
+    (void)BackgroundThread::GetInstance().Stop();
 }
 
 HcclResult AicpuThreadProcess::ResumeThread(ThreadMgrAicpuParam *param,

@@ -35,6 +35,7 @@ target_include_directories(hcomm PRIVATE
 
     # src/pub_inc 头文件 (legacy/ascend910)
     ${HCOMM_DIR}/src/legacy/ascend910/pub_inc
+    ${HCOMM_DIR}/src/legacy/ascend910/pub_inc/aicpu
     ${HCOMM_DIR}/src/legacy/ascend910/pub_inc/inner
     ${HCOMM_DIR}/src/legacy/ascend910/pub_inc/new
 
@@ -52,6 +53,7 @@ target_include_directories(hcomm PRIVATE
 
     # src/framework/next 头文件 (已拆分到 base_comm 和 coll_communicator_mgr)
     ${HCOMM_DIR}/src/base_comm/common
+    ${HCOMM_DIR}/src/base_comm/dfx
     ${HCOMM_DIR}/src/base_comm/resources/ccu/pub_inc
     ${HCOMM_DIR}/src/base_comm/resources/ccu/ccu_device
     ${HCOMM_DIR}/src/base_comm/resources/ccu/ccu_device/ccu_comp
