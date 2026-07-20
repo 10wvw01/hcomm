@@ -556,7 +556,7 @@ string NetInstance::Link::Describe() const
         }
         linkProtocolsStr << protocol;
     }
-    return StringFormat("NetInstance::Link[sourceId=%llu, targetId=%llu, type=%s, hop=%u, direction=%s, linkProtocol=%s%s]",
+    return StringFormat("NetInstance::Link[srcId=%llu, dstId=%llu, type=%s, hop=%u, dir=%s, proto=%s%s]",
                         source_->GetNodeId(), target_->GetNodeId(), type_.Describe().c_str(), hop_,
                         direction_.Describe().c_str(), linkProtocolsStr.str().c_str(), iFace.str().c_str());
 }
@@ -625,7 +625,7 @@ u32 NetInstance::ConnInterface::GetTopoInstId() const
 
 std::string NetInstance::ConnInterface::Describe() const
 {
-    return StringFormat("ConnIface[addr=%s, pos=%s, topoInstId=%u, topoType=%d, locallocalDieId=%u]", addr.Describe().c_str(), pos.Describe().c_str(), topoInstId, topoType, localDieId_);
+    return StringFormat("Iface[addr=%s, pos=%s, topoInstId=%u, topoType=%d, localDieId=%u]", addr.Describe().c_str(), pos.Describe().c_str(), topoInstId, topoType, localDieId_);
 }
 
 bool NetInstance::ConnInterface::operator==(const NetInstance::ConnInterface &rhs) const
