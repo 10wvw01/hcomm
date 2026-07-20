@@ -15,7 +15,7 @@
 #include "task_info.h"
 #include "comm_engine_utils.h"
 #include "aicpu_launch_manager.h"
-#include "profiling_handler_lite.h"
+#include "new_profiling_handler_lite.h"
 #include "aicpu_indop_env.h"
 #include "adapter_rts_common.h"
 
@@ -555,7 +555,7 @@ HcclResult Thread::ReportHostLocalReduceTask(void *dst, const void *src, uint64_
 bool Thread::IsReportTask() const
 {
 #ifdef CCL_KERNEL_AICPU
-    return hcomm::GetTaskExceptionEnable() || Hccl::ProfilingHandlerLite::GetInstance().GetProfL1State();
+    return hcomm::GetTaskExceptionEnable() || Hccl::NewProfilingHandlerLite::GetInstance().GetProfL1State();
 #endif
     return true;
 }

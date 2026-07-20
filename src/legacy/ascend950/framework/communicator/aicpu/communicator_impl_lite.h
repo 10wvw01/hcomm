@@ -25,8 +25,8 @@
 #include "queue_notify_lite_mgr.h"
 #include "cnt_1ton_notify_lite_mgr.h"
 #include "host_device_sync_notify_lite_mgr.h"
-#include "profiling_reporter_lite.h"
-#include "profiling_handler_lite.h"
+#include "new_profiling_reporter_lite.h"
+#include "new_profiling_handler_lite.h"
 #include "data_buffer.h"
 #include "rmt_data_buffer_mgr.h"
 #include "aicpu_hdc_handler.h"
@@ -145,7 +145,7 @@ public:
         return isSuspended;
     }
 
-    const ProfilingReporterLite* GetProfilingReporterLite() const
+    const Hccl::NewProfilingReporterLite* GetProfilingReporterLite() const
     {
         return profilingReporterLite.get();
     }
@@ -180,7 +180,7 @@ public:
         return insExecutor.get();
     }
 
-    ProfilingReporterLite* GetProfilingReporterLite()
+    Hccl::NewProfilingReporterLite* GetProfilingReporterLite()
     {
         return profilingReporterLite.get();
     }
@@ -229,8 +229,8 @@ private:
     std::unique_ptr<PrimTranslator>          primTranslator          = std::make_unique<PrimTranslator>();
     std::unique_ptr<InsExecutor>             insExecutor             = std::make_unique<InsExecutor>(this);
     std::unique_ptr<MirrorTaskManagerLite>   mirrorTaskMgrLite       = std::make_unique<MirrorTaskManagerLite>();
-    std::unique_ptr<ProfilingReporterLite> profilingReporterLite
-        = std::make_unique<ProfilingReporterLite>(mirrorTaskMgrLite.get(), &ProfilingHandlerLite::GetInstance());
+    std::unique_ptr<Hccl::NewProfilingReporterLite> profilingReporterLite
+        = std::make_unique<Hccl::NewProfilingReporterLite>(&Hccl::NewProfilingHandlerLite::GetInstance());
 
     HcclResult InitProfilingReporterLite();
 

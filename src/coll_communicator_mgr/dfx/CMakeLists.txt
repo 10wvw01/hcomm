@@ -18,8 +18,10 @@ if(TARGET hcomm)
     )
     target_include_directories(hcomm PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
+        ${CMAKE_CURRENT_SOURCE_DIR}/common
         ${CMAKE_CURRENT_SOURCE_DIR}/profiling
         ${CMAKE_CURRENT_SOURCE_DIR}/profiling/aicpu
+        ${CMAKE_CURRENT_SOURCE_DIR}/profiling/aicpu/common
         ${CMAKE_CURRENT_SOURCE_DIR}/taskException
         ${CMAKE_CURRENT_SOURCE_DIR}/taskException/aicpu
     )
@@ -36,6 +38,9 @@ if(TARGET ccl_kernel)
     )
     target_include_directories(ccl_kernel PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
+        ${CMAKE_CURRENT_SOURCE_DIR}/common
+        ${CMAKE_CURRENT_SOURCE_DIR}/profiling/aicpu
+        ${CMAKE_CURRENT_SOURCE_DIR}/profiling/aicpu/common
     )
 endif()
 

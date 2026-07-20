@@ -28,7 +28,7 @@ constexpr int ALLTOALLV_DATA_INDEX_3 = 3; // rdispls在sendRecvInfos数组中的
 
 HcclResult CommunicatorImplLite::InitProfilingReporterLite()
 {
-    CHK_RET(Hccl::ProfilingHandlerLite::GetInstance().Init());
+    CHK_RET(Hccl::NewProfilingHandlerLite::GetInstance().Init());
     CHK_RET(profilingReporterLite->Init());
     return HCCL_SUCCESS;
 }
@@ -146,8 +146,10 @@ void CommunicatorImplLite::UnfoldOp(HcclKernelParamLite *kernelParam)
     if (devType == DevType::DEV_TYPE_950) {
         HCCL_INFO("CommunicatorImplLite::UnfoldOpBase DevType is DEV_TYPE_950.");
         insExecutor->ExecuteV82(*insQueue);
-        profilingReporterLite->ReportAllTasks();
-        ProfilingHandlerLite::GetInstance().ReportHcclOpInfo(*mirrorTaskMgrLite->GetCurrDfxOpInfo());
+        auto *currOpInfo = Hccl::NewProfilingHandlerLite::GetInstance().GetCurrDfxOpInfo();
+        if (currOpInfo != nullptr) {
+            Hccl::NewProfilingHandlerLite::GetInstance().ReportHcclOpInfo(*currOpInfo);
+        }
     } else if (devType == DevType::DEV_TYPE_910A2) {
         HCCL_INFO("CommunicatorImplLite::UnfoldOpBase DevType is DEV_TYPE_910A2.");
         insExecutor->Execute(*insQueue);

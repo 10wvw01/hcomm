@@ -15,7 +15,7 @@
 #include "internal_exception.h"
 #include "sal.h"
 #include "communicator_impl_lite_manager.h"
-#include "profiling_handler_lite.h"
+#include "new_profiling_handler_lite.h"
 
 namespace Hccl {
 constexpr u32 UB_WQE_MAX_SIZE      = 128; // 针对WriteWithNotify类型WQE，最大是128Byte
@@ -376,6 +376,20 @@ void UbTransportLiteImpl::Post(u32 index, const StreamLite &stream)
     HCCL_INFO("[UbTransportLiteImpl::%s] locEid[%s], rmtEid[%s]", __func__, GetLocEid().Describe().c_str(), GetRmtEid().Describe().c_str());
 
     AddTaskCallback(stream, taskId, taskParam);
+    NewTaskInfo *slot = stream.NextTaskSlot();
+    slot->taskType      = TaskParamTypeVal::TASK_UB_INLINE_WRITE;
+    slot->sqId          = static_cast<u16>(stream.GetSqId());
+    slot->taskId        = static_cast<u16>(taskId);
+    const void *opInfo = stream.GetLatestDfxOpInfo();
+    slot->dfxOpInfo     = (opInfo != nullptr) ? reinterpret_cast<u64>(opInfo) : INVALID_U64;
+    slot->linkType      = DfxLinkTypeVal::LINK_UB;
+    slot->transportType = 2;
+    slot->channelHandle = reinterpret_cast<u64>(this);
+    slot->taskPara.ubDma.sqeAddr   = stream.GetRtsq()->GetSqeAddr();
+    slot->taskPara.ubDma.srcAddr   = 0xff;
+    slot->taskPara.ubDma.dstAddr   = rmtBuffSliceLite.GetAddr();
+    slot->taskPara.ubDma.size      = rmtBuffSliceLite.GetSize();
+    slot->taskPara.ubDma.notifyId  = rmtBuffSliceLite.GetNotifyId();
 }
 
 void UbTransportLiteImpl::Wait(u32 index, const StreamLite &stream)
@@ -400,6 +414,16 @@ void UbTransportLiteImpl::WaitWithTimeout(u32 index, const StreamLite &stream, u
     taskParam.taskPara.Notify.value    = 1;
 
     AddTaskCallback(stream, taskId, taskParam);
+    NewTaskInfo *slot = stream.NextTaskSlot();
+    slot->taskType      = TaskParamTypeVal::TASK_NOTIFY_WAIT;
+    slot->sqId          = static_cast<u16>(stream.GetSqId());
+    slot->taskId        = static_cast<u16>(taskId);
+    const void *opInfo = stream.GetLatestDfxOpInfo();
+    slot->dfxOpInfo     = (opInfo != nullptr) ? reinterpret_cast<u64>(opInfo) : INVALID_U64;
+    slot->linkType      = DfxLinkTypeVal::LINK_UB;
+    slot->transportType = 2;
+    slot->channelHandle = reinterpret_cast<u64>(this);
+    slot->taskPara.Notify.sqeAddr = stream.GetRtsq()->GetSqeAddr();
 }
 
 void UbTransportLiteImpl::ProfilingProcess(void *src, void *dst, u64 size, const StreamLite &stream,
@@ -416,6 +440,20 @@ void UbTransportLiteImpl::ProfilingProcess(void *src, void *dst, u64 size, const
     taskParam.taskPara.DMA.src = src;
 
     AddTaskCallback(stream, taskId, taskParam);
+    NewTaskInfo *slot = stream.NextTaskSlot();
+    slot->taskType      = TaskParamTypeVal::TASK_UB;
+    slot->sqId          = static_cast<u16>(stream.GetSqId());
+    slot->taskId        = static_cast<u16>(taskId);
+    const void *opInfo = stream.GetLatestDfxOpInfo();
+    slot->dfxOpInfo     = (opInfo != nullptr) ? reinterpret_cast<u64>(opInfo) : INVALID_U64;
+    slot->linkType      = DfxLinkTypeVal::LINK_UB;
+    slot->transportType = 2;
+    slot->channelHandle = reinterpret_cast<u64>(this);
+    slot->taskPara.ubDma.sqeAddr   = stream.GetRtsq()->GetSqeAddr();
+    slot->taskPara.ubDma.srcAddr   = reinterpret_cast<u64>(src);
+    slot->taskPara.ubDma.dstAddr   = reinterpret_cast<u64>(dst);
+    slot->taskPara.ubDma.size      = size;
+    slot->taskPara.ubDma.notifyId  = 0xff;
 }
 
 void UbTransportLiteImpl::ReduceProfilingProcess(void *src, void *dst, u64 size,
@@ -440,6 +478,21 @@ void UbTransportLiteImpl::ReduceProfilingProcess(void *src, void *dst, u64 size,
     taskParam.taskPara.Reduce.rmtEid   = GetRmtEid();
 
     AddTaskCallback(stream, taskId, taskParam);
+    NewTaskInfo *slot = stream.NextTaskSlot();
+    slot->taskType      = TaskParamTypeVal::TASK_UB_REDUCE_INLINE;
+    slot->sqId          = static_cast<u16>(stream.GetSqId());
+    slot->taskId        = static_cast<u16>(taskId);
+    const void *opInfo = stream.GetLatestDfxOpInfo();
+    slot->dfxOpInfo     = (opInfo != nullptr) ? reinterpret_cast<u64>(opInfo) : INVALID_U64;
+    slot->linkType      = DfxLinkTypeVal::LINK_UB;
+    slot->transportType = 2;
+    slot->channelHandle = reinterpret_cast<u64>(this);
+    slot->taskPara.Reduce.sqeAddr   = stream.GetRtsq()->GetSqeAddr();
+    slot->taskPara.Reduce.srcAddr   = reinterpret_cast<u64>(src);
+    slot->taskPara.Reduce.dstAddr   = reinterpret_cast<u64>(dst);
+    slot->taskPara.Reduce.size      = size;
+    slot->taskPara.Reduce.notifyId  = 0xff;
+    slot->taskPara.Reduce.reduceOp  = static_cast<u8>(ConvertReduceOpToHcclReduceOp(reduceIn.reduceOp));
 }
 
 void UbTransportLiteImpl::WriteWithNotifyProfilingProcess(void *src, void *dst, u64 size, const StreamLite &stream,
@@ -458,6 +511,20 @@ void UbTransportLiteImpl::WriteWithNotifyProfilingProcess(void *src, void *dst, 
     taskParam.taskPara.DMA.notifyValue = 1;
 
     AddTaskCallback(stream, taskId, taskParam);
+    NewTaskInfo *slot = stream.NextTaskSlot();
+    slot->taskType      = TaskParamTypeVal::TASK_WRITE_WITH_NOTIFY;
+    slot->sqId          = static_cast<u16>(stream.GetSqId());
+    slot->taskId        = static_cast<u16>(taskId);
+    const void *opInfo = stream.GetLatestDfxOpInfo();
+    slot->dfxOpInfo     = (opInfo != nullptr) ? reinterpret_cast<u64>(opInfo) : INVALID_U64;
+    slot->linkType      = DfxLinkTypeVal::LINK_UB;
+    slot->transportType = 2;
+    slot->channelHandle = reinterpret_cast<u64>(this);
+    slot->taskPara.ubDma.sqeAddr   = stream.GetRtsq()->GetSqeAddr();
+    slot->taskPara.ubDma.srcAddr   = reinterpret_cast<u64>(src);
+    slot->taskPara.ubDma.dstAddr   = reinterpret_cast<u64>(dst);
+    slot->taskPara.ubDma.size      = size;
+    slot->taskPara.ubDma.notifyId  = static_cast<u32>(notifyId);
 }
 
 void UbTransportLiteImpl::WriteReduceWithNotifyProfilingProcess(void *src, void *dst, u64 size,
@@ -482,6 +549,21 @@ void UbTransportLiteImpl::WriteReduceWithNotifyProfilingProcess(void *src, void 
     taskParam.taskPara.Reduce.rmtEid   = GetRmtEid();
 
     AddTaskCallback(stream, taskId, taskParam);
+    NewTaskInfo *slot = stream.NextTaskSlot();
+    slot->taskType      = TaskParamTypeVal::TASK_WRITE_REDUCE_WITH_NOTIFY;
+    slot->sqId          = static_cast<u16>(stream.GetSqId());
+    slot->taskId        = static_cast<u16>(taskId);
+    const void *opInfo = stream.GetLatestDfxOpInfo();
+    slot->dfxOpInfo     = (opInfo != nullptr) ? reinterpret_cast<u64>(opInfo) : INVALID_U64;
+    slot->linkType      = DfxLinkTypeVal::LINK_UB;
+    slot->transportType = 2;
+    slot->channelHandle = reinterpret_cast<u64>(this);
+    slot->taskPara.Reduce.sqeAddr   = stream.GetRtsq()->GetSqeAddr();
+    slot->taskPara.Reduce.srcAddr   = reinterpret_cast<u64>(src);
+    slot->taskPara.Reduce.dstAddr   = reinterpret_cast<u64>(dst);
+    slot->taskPara.Reduce.size      = size;
+    slot->taskPara.Reduce.notifyId  = static_cast<u32>(notifyId);
+    slot->taskPara.Reduce.reduceOp  = static_cast<u8>(ConvertReduceOpToHcclReduceOp(reduceIn.reduceOp));
 }
 
 void UbTransportLiteImpl::NotifyRecordProfilingProcess(void *dst, u64 size,
@@ -499,6 +581,20 @@ void UbTransportLiteImpl::NotifyRecordProfilingProcess(void *dst, u64 size,
     taskParam.taskPara.DMA.notifyValue = 1;
 
     AddTaskCallback(stream, taskId, taskParam);
+    NewTaskInfo *slot = stream.NextTaskSlot();
+    slot->taskType      = TaskParamTypeVal::TASK_UB_INLINE_WRITE;
+    slot->sqId          = static_cast<u16>(stream.GetSqId());
+    slot->taskId        = static_cast<u16>(taskId);
+    const void *opInfo = stream.GetLatestDfxOpInfo();
+    slot->dfxOpInfo     = (opInfo != nullptr) ? reinterpret_cast<u64>(opInfo) : INVALID_U64;
+    slot->linkType      = DfxLinkTypeVal::LINK_UB;
+    slot->transportType = 2;
+    slot->channelHandle = reinterpret_cast<u64>(this);
+    slot->taskPara.ubDma.sqeAddr   = stream.GetRtsq()->GetSqeAddr();
+    slot->taskPara.ubDma.srcAddr   = 0xff;
+    slot->taskPara.ubDma.dstAddr   = reinterpret_cast<u64>(dst);
+    slot->taskPara.ubDma.size      = size;
+    slot->taskPara.ubDma.notifyId  = static_cast<u32>(notifyId);
 }
 
 void UbTransportLiteImpl::Read(const RmaBufferLite &loc, const Buffer &rmt, const StreamLite &stream)
@@ -923,6 +1019,20 @@ void UbTransportLiteImpl::WriteWithNotify(const RmaBufferLite &loc, const Buffer
     taskParam.taskPara.DMA.rmtEid = GetRmtEid();
 
     AddTaskCallback(stream, taskId, taskParam);
+    NewTaskInfo *slot = stream.NextTaskSlot();
+    slot->taskType      = TaskParamTypeVal::TASK_WRITE_WITH_NOTIFY;
+    slot->sqId          = static_cast<u16>(stream.GetSqId());
+    slot->taskId        = static_cast<u16>(taskId);
+    const void *opInfo = stream.GetLatestDfxOpInfo();
+    slot->dfxOpInfo     = (opInfo != nullptr) ? reinterpret_cast<u64>(opInfo) : INVALID_U64;
+    slot->linkType      = DfxLinkTypeVal::LINK_UB;
+    slot->transportType = 2;
+    slot->channelHandle = reinterpret_cast<u64>(this);
+    slot->taskPara.ubDma.sqeAddr   = stream.GetRtsq()->GetSqeAddr();
+    slot->taskPara.ubDma.srcAddr   = locRmaBufSlicelite.GetAddr();
+    slot->taskPara.ubDma.dstAddr   = rmtRmaBufSlicelite.GetAddr();
+    slot->taskPara.ubDma.size      = locRmaBufSlicelite.GetSize();
+    slot->taskPara.ubDma.notifyId  = rmtNotifySliceLite.GetNotifyId();
 }
 
 void UbTransportLiteImpl::WriteReduceWithNotify(const RmaBufferLite &loc, const Buffer &rmt, const ReduceIn &reduceIn,
@@ -960,6 +1070,21 @@ void UbTransportLiteImpl::WriteReduceWithNotify(const RmaBufferLite &loc, const 
     taskParam.taskPara.Reduce.rmtEid   = GetRmtEid();
 
     AddTaskCallback(stream, taskId, taskParam);
+    NewTaskInfo *slot = stream.NextTaskSlot();
+    slot->taskType      = TaskParamTypeVal::TASK_WRITE_REDUCE_WITH_NOTIFY;
+    slot->sqId          = static_cast<u16>(stream.GetSqId());
+    slot->taskId        = static_cast<u16>(taskId);
+    const void *opInfo = stream.GetLatestDfxOpInfo();
+    slot->dfxOpInfo     = (opInfo != nullptr) ? reinterpret_cast<u64>(opInfo) : INVALID_U64;
+    slot->linkType      = DfxLinkTypeVal::LINK_UB;
+    slot->transportType = 2;
+    slot->channelHandle = reinterpret_cast<u64>(this);
+    slot->taskPara.Reduce.sqeAddr   = stream.GetRtsq()->GetSqeAddr();
+    slot->taskPara.Reduce.srcAddr   = locRmaBufSlicelite.GetAddr();
+    slot->taskPara.Reduce.dstAddr   = rmtRmaBufSlicelite.GetAddr();
+    slot->taskPara.Reduce.size      = locRmaBufSlicelite.GetSize();
+    slot->taskPara.Reduce.notifyId  = rmtNotifySliceLite.GetNotifyId();
+    slot->taskPara.Reduce.reduceOp  = static_cast<u8>(ConvertReduceOpToHcclReduceOp(reduceIn.reduceOp));
 }
 
 void UbTransportLiteImpl::BatchOneSidedRead(const vector<RmaBufSliceLite> &loc, const vector<RmtRmaBufSliceLite> &rmt,
@@ -1038,7 +1163,7 @@ void UbTransportLiteImpl::SetFenceConfig(SqeConfigLite &cfg)
 
 bool UbTransportLiteImpl::IsReportTask()
 {
-    return (taskExceptionEnable_ || ProfilingHandlerLite::GetInstance().GetProfL1State()) &&
-           (callback_ != nullptr || newCallback_ != nullptr);
+    return (taskExceptionEnable_ || NewProfilingHandlerLite::GetInstance().GetProfL1State()) &&
+           (callback_ != nullptr);
 }
 } // namespace Hccl

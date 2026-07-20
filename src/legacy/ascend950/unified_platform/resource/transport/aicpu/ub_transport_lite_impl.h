@@ -175,10 +175,6 @@ private:
         if (callback_ != nullptr) {
             callback_(stream.GetSqId(), taskId, taskParam);
         }
-
-        if (newCallback_ != nullptr) {
-            newCallback_(stream.GetSqId(), taskId, taskParam, reinterpret_cast<u64>(this));
-        }
     }
 
     inline void FillTaskParamDmaPub(TaskParam &taskParam, void *dst, u64 size, DmaOp dmaOp) const
