@@ -1,5 +1,6 @@
 # 通信域资源管理
 
+- [HcclCommAssignCcuIns](HcclCommAssignCcuIns.md)
 - [HcclGetHcclBuffer](HcclGetHcclBuffer.md)  
 - [HcclThreadAcquire](HcclThreadAcquire.md)  
 - [HcclThreadAcquireWithStream](HcclThreadAcquireWithStream.md)  
