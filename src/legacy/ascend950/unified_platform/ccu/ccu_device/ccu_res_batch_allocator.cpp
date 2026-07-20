@@ -873,7 +873,7 @@ HcclResult CcuResBatchAllocator::CollectAllocatedRanges(uint8_t dieId,
     for (const auto &kv : handleMap) {
         if (kv.second == nullptr) continue;
         ForEachResRepoVector(*kv.second, dieId, resType, [&](const ResInfo &r) {
-            ranges.push_back(r);
+            ranges.emplace_back(r);
         });
     }
 
@@ -903,7 +903,7 @@ HcclResult CcuResBatchAllocator::QueryRemainRes(uint8_t dieId, Hccl::ResType res
 {
     auto &specs = CcuResSpecifications::GetInstance(devLogicId);
 
-    // [3a] 查询总容量
+    // 查询总容量
     uint32_t totalCapacity = 0;
     GetResSpecFunc getter = nullptr;
     for (const auto &pair : GET_RES_SPEC_FUNC_ARRAY) {
@@ -920,16 +920,16 @@ HcclResult CcuResBatchAllocator::QueryRemainRes(uint8_t dieId, Hccl::ResType res
     CHK_RET((specs.*getter)(dieId, totalCapacity));
     HCCL_INFO("[CcuResBatchAllocator][%s] resType[%s] totalCapacity[%u]", __func__, resType.Describe().c_str(), totalCapacity);
 
-    // [3b] 收集所有已分配区间
+    // 收集所有已分配区间
     std::vector<ResInfo> ranges;
     CHK_RET(CollectAllocatedRanges(dieId, resType, ranges));
 
-    // [3c] 按 startId 升序排列
+    // 按 startId 升序排列
     std::sort(ranges.begin(), ranges.end(), [](const ResInfo &a, const ResInfo &b) {
         return a.startId < b.startId;
     });
 
-    // [3d] 扫描区间计算最大连续空闲段
+    // 扫描区间计算最大连续空闲段
     uint32_t cursor = 0;
     uint32_t maxGap = 0;
     for (const auto &r : ranges) {

@@ -888,7 +888,7 @@ HcclResult CcuResBatchAllocator::CollectAllocatedRanges(uint8_t dieId,
     for (const auto &kv : handleMap_) {
         if (kv.second == nullptr) continue;
         ForEachResRepoVector(*kv.second, dieId, resType, [&](const ResInfo &r) {
-            ranges.push_back(r);
+            ranges.emplace_back(r);
         });
     }
 
@@ -918,24 +918,13 @@ HcclResult CcuResBatchAllocator::QueryRemainRes(uint8_t dieId, Hccl::ResType res
 {
     auto &specs = CcuResSpecifications::GetInstance(devLogicId_);
 
-    // 遍历全部 Hccl::ResType (LOOP..MISSION, 不含 INS)
-    constexpr Hccl::ResType kResTypes[] = {
-        Hccl::ResType::LOOP, Hccl::ResType::MS, Hccl::ResType::CKE,
-        Hccl::ResType::XN, Hccl::ResType::GSA, Hccl::ResType::MISSION
-    };
-
-    for (auto internalType : kResTypes) {
-        // [3a] 查询总容量
-        uint32_t totalCapacity = 0;
-        CcuResSpecifications::GetResSpecFunc getter = nullptr;
-        for (const auto &pair : CcuResSpecifications::GET_RES_SPEC_FUNC_ARRAY) {
-            if (pair.first == internalType) {
-                getter = pair.second;
-                break;
-            }
-        }
-        if (getter != nullptr) {
-            (specs.*getter)(dieId, totalCapacity);
+    // 查询总容量
+    uint32_t totalCapacity = 0;
+    CcuResSpecifications::GetResSpecFunc getter = nullptr;
+    for (const auto &pair : CcuResSpecifications::GET_RES_SPEC_FUNC_ARRAY) {
+        if (pair.first == resType) {
+            getter = pair.second;
+            break;
         }
     }
     if (getter == nullptr) {
@@ -946,14 +935,18 @@ HcclResult CcuResBatchAllocator::QueryRemainRes(uint8_t dieId, Hccl::ResType res
     CHK_RET((specs.*getter)(dieId, totalCapacity));
     HCCL_INFO("[CcuResBatchAllocator][%s] resType[%s] totalCapacity[%u]", __func__, resType.Describe().c_str(), totalCapacity);
 
-    // [3b] 收集所有已分配区间，并按 startId 升序排列
+    // 收集所有已分配区间，并按 startId 升序排列
     std::vector<ResInfo> ranges;
-    CHK_RET(CollectAllocatedRanges(dieId, resType, ranges));
+    EXCEPTION_CATCH(
+        CHK_RET(CollectAllocatedRanges(dieId, resType, ranges)),
+        return HCCL_E_INTERNAL);
+
+    // 按 startId 升序排列
     std::sort(ranges.begin(), ranges.end(), [](const ResInfo &a, const ResInfo &b) {
         return a.startId < b.startId;
     });
 
-    // [3d] 扫描区间计算最大连续空闲段
+    // 扫描区间计算最大连续空闲段
     uint32_t cursor = 0;
     uint32_t maxGap = 0;
     for (const auto &r : ranges) {
