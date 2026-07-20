@@ -358,13 +358,9 @@ protected:
     void Load(const CcuRep::Variable &var);
 
     // Variable src中存放内存地址，从地址中加载数据到Variable var中
-    void LoadVariable(const CcuRep::Variable &src, const CcuRep::Variable &var) {
-        Append(std::make_shared<CcuRep::CcuRepLoadVar>(src, var));
-    }
+    void LoadVariable(const CcuRep::Variable &src, const CcuRep::Variable &var);
 
-    void StoreVariable(const CcuRep::Variable &var, uint64_t addr) {
-        Append(std::make_shared<CcuRep::CcuRepStore>(var, addr));
-    }
+    void StoreVariable(const CcuRep::Variable &var, uint64_t addr);
     // 控制逻辑
     // 宏定义IF、WHILE
     CcuRep::FuncCall Func(const std::string &label) { return CcuRep::FuncCall(this, label); }
