@@ -15,4 +15,4 @@
 
 ## 代码路径
 
-`src/coll_communicator_mgr/communicator/`
+`src/framework/communicator/`

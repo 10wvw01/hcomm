@@ -9,4 +9,4 @@
 
 ## 代码路径
 
-`src/coll_communicator_mgr/`
+`src/framework/`

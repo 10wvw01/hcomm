@@ -21,7 +21,6 @@
   - [HcclCommSuspend](HcclCommSuspend.md)
   - [HcclCommResume](HcclCommResume.md)
   - [HcclCommGetStatus](HcclCommGetStatus.md)
-  - [HcclCommRegCommStateCallback](HcclCommRegCommStateCallback.md)
   - [HcclCreateSubCommConfig](HcclCreateSubCommConfig.md)
   - [HcclCommWorkingDevNicSet](HcclCommWorkingDevNicSet.md)
   - [HcclConfigGetInfo](HcclConfigGetInfo.md)
