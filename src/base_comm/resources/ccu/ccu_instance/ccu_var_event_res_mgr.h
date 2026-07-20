@@ -33,6 +33,8 @@ struct CcuVarEventRes {
     CcuVarEventType type{CcuVarEventType::VARIABLE};
     std::vector<ResInfo> resInfos{};
     CcuResRepository *resRepo{nullptr};
+    // 申请时对每个资源注册好的进程可访问 VA，下标与资源 index 一一对应
+    std::vector<uint64_t> vaList{};
 };
 
 class CcuVarEventResMgr {
@@ -44,7 +46,13 @@ public:
     CcuResult GetAddr(CcuVarEventType type, uint64_t handle, uint32_t index, uint64_t &va) const;
     CcuResult GetVariableXnId(uint64_t handle, uint32_t index, uint8_t &dieId, uint32_t &xnId) const;
     CcuResult GetEventCkeId(uint64_t handle, uint32_t index, uint8_t &dieId, uint32_t &ckeId) const;
+    // 保存 Alloc 阶段为该 handle 注册好的全部资源 VA（下标与资源 index 一一对应）
+    CcuResult SaveAddrs(CcuVarEventType type, uint64_t handle, const std::vector<uint64_t> &vaList);
+    // 返回 Alloc 阶段已注册的第 index 个资源 VA
+    CcuResult GetSavedAddr(CcuVarEventType type, uint64_t handle, uint32_t index, uint64_t &va) const;
+    CcuResult ReleaseByHandle(uint64_t handle);
     CcuResult ReleaseByInstance(CcuInsHandle insHandle);
+    CcuResult ExcludeAllocatedFromRepo(CcuInsHandle insHandle) const;
 
 private:
     explicit CcuVarEventResMgr() = default;

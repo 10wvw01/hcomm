@@ -342,6 +342,43 @@ CcuResult HcommCcuKernelLaunch(ThreadHandle threadHandle,
     return CcuResult::CCU_SUCCESS;
 }
 
+// 将CCU资源(resType + resId)通过runtime映射为当前进程可访问的VA
+static CcuResult CcuMapDevResAddress(uint32_t dieId, rtDevResType_t resType, uint32_t resId, uint64_t &va);
+
+// 为一次申请的 num 个资源逐个注册进程可访问 VA 并缓存到管理器，失败时回收该 handle
+static CcuResult CcuRegisterVarEventAddrs(hcomm::CcuVarEventResMgr &resMgr,
+    hcomm::CcuVarEventType type, rtDevResType_t resType, uint64_t handle, uint32_t num)
+{
+    std::vector<uint64_t> vaList{};
+    vaList.reserve(num);
+    for (uint32_t index = 0; index < num; index++) {
+        uint8_t dieId = 0;
+        uint32_t resId = 0;
+        CcuResult idRet = (type == hcomm::CcuVarEventType::VARIABLE)
+            ? resMgr.GetVariableXnId(handle, index, dieId, resId)
+            : resMgr.GetEventCkeId(handle, index, dieId, resId);
+        if (idRet != CcuResult::CCU_SUCCESS) {
+            (void)resMgr.ReleaseByHandle(handle);
+            return idRet;
+        }
+
+        uint64_t va = 0;
+        CcuResult mapRet = CcuMapDevResAddress(dieId, resType, resId, va);
+        if (mapRet != CcuResult::CCU_SUCCESS) {
+            (void)resMgr.ReleaseByHandle(handle);
+            return mapRet;
+        }
+        vaList.push_back(va);
+    }
+
+    CcuResult saveRet = resMgr.SaveAddrs(type, handle, vaList);
+    if (saveRet != CcuResult::CCU_SUCCESS) {
+        (void)resMgr.ReleaseByHandle(handle);
+        return saveRet;
+    }
+    return CcuResult::CCU_SUCCESS;
+}
+
 CcuResult HcommCcuVariableAlloc(CcuInsHandle insHandle, uint8_t dieId, uint32_t num,
     CcuVariableHandle *varHandle)
 {
@@ -354,8 +391,12 @@ CcuResult HcommCcuVariableAlloc(CcuInsHandle insHandle, uint8_t dieId, uint32_t 
     auto *resPack = ccuIns->GetResPack();
     CCU_CHK_PTR_NULL(resPack);
 
-    CCU_CHK_RET(hcomm::CcuVarEventResMgr::GetInstance(devLogicId).Acquire(
-        insHandle, resPack->GetCcuResRepo(), hcomm::CcuVarEventType::VARIABLE, dieId, num, *varHandle));
+    auto &resMgr = hcomm::CcuVarEventResMgr::GetInstance(devLogicId);
+    CCU_CHK_RET(resMgr.Acquire(insHandle, resPack->GetCcuResRepo(),
+        hcomm::CcuVarEventType::VARIABLE, dieId, num, *varHandle));
+
+    CCU_CHK_RET(CcuRegisterVarEventAddrs(resMgr, hcomm::CcuVarEventType::VARIABLE,
+        RT_RES_TYPE_CCU_XN, *varHandle, num));
 
     return CcuResult::CCU_SUCCESS;
 }
@@ -372,8 +413,12 @@ CcuResult HcommCcuEventAlloc(CcuInsHandle insHandle, uint8_t dieId, uint32_t num
     auto *resPack = ccuIns->GetResPack();
     CCU_CHK_PTR_NULL(resPack);
 
-    CCU_CHK_RET(hcomm::CcuVarEventResMgr::GetInstance(devLogicId).Acquire(
-        insHandle, resPack->GetCcuResRepo(), hcomm::CcuVarEventType::EVENT, dieId, num, *eventHandle));
+    auto &resMgr = hcomm::CcuVarEventResMgr::GetInstance(devLogicId);
+    CCU_CHK_RET(resMgr.Acquire(insHandle, resPack->GetCcuResRepo(),
+        hcomm::CcuVarEventType::EVENT, dieId, num, *eventHandle));
+
+    CCU_CHK_RET(CcuRegisterVarEventAddrs(resMgr, hcomm::CcuVarEventType::EVENT,
+        RT_RES_TYPE_CCU_CKE, *eventHandle, num));
 
     return CcuResult::CCU_SUCCESS;
 }
@@ -410,12 +455,8 @@ CcuResult HcommCcuVariableAddrGet(CcuVariableHandle varHandle, uint32_t index, u
     CCU_CHK_PTR_NULL(va);
 
     const uint32_t devLogicId = HcclGetThreadDeviceId();
-    uint8_t dieId = 0;
-    uint32_t xnId = 0;
-    CCU_CHK_RET(hcomm::CcuVarEventResMgr::GetInstance(devLogicId).GetVariableXnId(
-        varHandle, index, dieId, xnId));
-
-    CCU_CHK_RET(CcuMapDevResAddress(dieId, RT_RES_TYPE_CCU_XN, xnId, *va));
+    CCU_CHK_RET(hcomm::CcuVarEventResMgr::GetInstance(devLogicId).GetSavedAddr(
+        hcomm::CcuVarEventType::VARIABLE, varHandle, index, *va));
 
     return CcuResult::CCU_SUCCESS;
 }
@@ -425,12 +466,8 @@ CcuResult HcommCcuEventAddrGet(CcuEventHandle eventHandle, uint32_t index, uint6
     CCU_CHK_PTR_NULL(va);
 
     const uint32_t devLogicId = HcclGetThreadDeviceId();
-    uint8_t dieId = 0;
-    uint32_t ckeId = 0;
-    CCU_CHK_RET(hcomm::CcuVarEventResMgr::GetInstance(devLogicId).GetEventCkeId(
-        eventHandle, index, dieId, ckeId));
-
-    CCU_CHK_RET(CcuMapDevResAddress(dieId, RT_RES_TYPE_CCU_CKE, ckeId, *va));
+    CCU_CHK_RET(hcomm::CcuVarEventResMgr::GetInstance(devLogicId).GetSavedAddr(
+        hcomm::CcuVarEventType::EVENT, eventHandle, index, *va));
 
     return CcuResult::CCU_SUCCESS;
 }

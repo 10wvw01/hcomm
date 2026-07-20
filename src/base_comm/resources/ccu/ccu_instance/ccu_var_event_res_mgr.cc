@@ -272,6 +272,92 @@ CcuResult CcuVarEventResMgr::GetEventCkeId(uint64_t handle, uint32_t index, uint
     return CCU_SUCCESS;
 }
 
+CcuResult CcuVarEventResMgr::SaveAddrs(CcuVarEventType type, uint64_t handle,
+    const std::vector<uint64_t> &vaList)
+{
+    std::unique_lock<std::shared_timed_mutex> lock(mapMutex_);
+    auto it = resMap_.find(handle);
+    if (it == resMap_.end()) {
+        HCCL_ERROR("[CcuVarEventResMgr][%s] handle[0x%llx] is not existed.", __func__, handle);
+        return CCU_E_NOT_FOUND;
+    }
+
+    auto &res = it->second;
+    if (res.type != type) {
+        HCCL_ERROR("[CcuVarEventResMgr][%s] failed, handle[0x%llx] type mismatch, expect[%d] "
+            "actual[%d].", __func__, handle, static_cast<int32_t>(type),
+            static_cast<int32_t>(res.type));
+        return CCU_E_PARA;
+    }
+    if (res.resInfos.size() != 1) {
+        HCCL_ERROR("[CcuVarEventResMgr][%s] failed, resource is fragmented into %zu blocks.",
+            __func__, res.resInfos.size());
+        return CCU_E_NOT_SUPPORT;
+    }
+    if (vaList.size() != res.resInfos[0].num) {
+        HCCL_ERROR("[CcuVarEventResMgr][%s] failed, va count[%zu] mismatch resource num[%u].",
+            __func__, vaList.size(), res.resInfos[0].num);
+        return CCU_E_PARA;
+    }
+
+    res.vaList = vaList;
+    return CCU_SUCCESS;
+}
+
+CcuResult CcuVarEventResMgr::GetSavedAddr(CcuVarEventType type, uint64_t handle, uint32_t index,
+    uint64_t &va) const
+{
+    std::shared_lock<std::shared_timed_mutex> lock(mapMutex_);
+    auto it = resMap_.find(handle);
+    if (it == resMap_.end()) {
+        HCCL_ERROR("[CcuVarEventResMgr][%s] handle[0x%llx] is not existed.", __func__, handle);
+        return CCU_E_NOT_FOUND;
+    }
+
+    const auto &res = it->second;
+    if (res.type != type) {
+        HCCL_ERROR("[CcuVarEventResMgr][%s] failed, handle[0x%llx] type mismatch, expect[%d] "
+            "actual[%d].", __func__, handle, static_cast<int32_t>(type),
+            static_cast<int32_t>(res.type));
+        return CCU_E_PARA;
+    }
+    if (index >= res.vaList.size()) {
+        HCCL_ERROR("[CcuVarEventResMgr][%s] failed, index[%u] out of range, registered num[%zu].",
+            __func__, index, res.vaList.size());
+        return CCU_E_PARA;
+    }
+
+    va = res.vaList[index];
+    return CCU_SUCCESS;
+}
+
+CcuResult CcuVarEventResMgr::ReleaseByHandle(uint64_t handle)
+{
+    CcuVarEventRes res{};
+    {
+        std::unique_lock<std::shared_timed_mutex> lock(mapMutex_);
+        auto it = resMap_.find(handle);
+        if (it == resMap_.end()) {
+            HCCL_ERROR("[CcuVarEventResMgr][%s] handle[0x%llx] is not existed.", __func__, handle);
+            return CCU_E_NOT_FOUND;
+        }
+        res = std::move(it->second);
+        resMap_.erase(it);
+    }
+
+    if (res.resRepo == nullptr) {
+        return CCU_SUCCESS;
+    }
+    std::vector<ResInfo> *pool = SelectPool(*res.resRepo, res.type, res.dieId);
+    if (pool == nullptr) {
+        HCCL_ERROR("[CcuVarEventResMgr][%s] failed to return, handle[0x%llx] type[%d].",
+            __func__, handle, static_cast<int32_t>(res.type));
+        return CCU_E_INTERNAL;
+    }
+    ReturnToPool(*pool, res.resInfos);
+    return CCU_SUCCESS;
+}
+
 CcuResult CcuVarEventResMgr::ReleaseByInstance(CcuInsHandle insHandle)
 {
     std::vector<CcuVarEventRes> toRelease{};
@@ -298,6 +384,58 @@ CcuResult CcuVarEventResMgr::ReleaseByInstance(CcuInsHandle insHandle)
             continue;
         }
         ReturnToPool(*pool, res.resInfos);
+    }
+    return CCU_SUCCESS;
+}
+
+// 从空闲块列表 pool 中扣除区间 [start, start+num)必要时把命中的空闲块拆分成左右两段。
+static void RemoveRangeFromPool(std::vector<ResInfo> &pool, uint32_t start, uint32_t num)
+{
+    if (num == 0) {
+        return;
+    }
+    const uint32_t end = start + num;
+    std::vector<ResInfo> result{};
+    result.reserve(pool.size() + 1);
+    for (const auto &block : pool) {
+        const uint32_t blockStart = block.startId;
+        const uint32_t blockEnd = block.startId + block.num;
+        // 无交集，原样保留
+        if (end <= blockStart || start >= blockEnd) {
+            result.push_back(block);
+            continue;
+        }
+        // 有交集，保留待扣除区间左右两侧剩余的空闲段
+        if (blockStart < start) {
+            result.emplace_back(blockStart, start - blockStart);
+        }
+        if (end < blockEnd) {
+            result.emplace_back(end, blockEnd - end);
+        }
+    }
+    pool.swap(result);
+}
+
+CcuResult CcuVarEventResMgr::ExcludeAllocatedFromRepo(CcuInsHandle insHandle) const
+{
+    std::shared_lock<std::shared_timed_mutex> lock(mapMutex_);
+    for (const auto &kv : resMap_) {
+        const CcuVarEventRes &res = kv.second;
+        if (res.insHandle != insHandle || res.resRepo == nullptr) {
+            continue;
+        }
+        std::vector<ResInfo> *pool = SelectPool(*res.resRepo, res.type, res.dieId);
+        if (pool == nullptr) {
+            HCCL_ERROR("[CcuVarEventResMgr][%s] failed, insHandle[0x%llx] type[%d].",
+                __func__, insHandle, static_cast<int32_t>(res.type));
+            continue;
+        }
+        for (const auto &info : res.resInfos) {
+            RemoveRangeFromPool(*pool, info.startId, info.num);
+            HCCL_INFO("[CcuVarEventResMgr][%s] exclude acquired res, insHandle[0x%llx] type[%d] "
+                "dieId[%u] startId[%u] num[%u].", __func__, insHandle,
+                static_cast<int32_t>(res.type), res.dieId, info.startId, info.num);
+        }
     }
     return CCU_SUCCESS;
 }

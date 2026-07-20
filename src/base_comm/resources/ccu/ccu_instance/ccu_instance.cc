@@ -75,6 +75,8 @@ CcuResult CcuInstance::Reset()
 
     untranslatedKernelHandles_.clear();
     CCU_CHK_RET(resPack_->Reset());
+
+    CCU_CHK_RET(CcuVarEventResMgr::GetInstance(devLogicId_).ExcludeAllocatedFromRepo(insHandle_));
     return CcuResult::CCU_SUCCESS;
 }
 
