@@ -146,10 +146,12 @@ HcclResult HcclCommTaskExceptionLite::HandleExceptionCqe()
         }
         CHK_RET(HandleDpuTaskexception(aicpuComm)); // dpu taskexception
 
-        ReadWriteLockBase &commThreadMutex = aicpuComm->GetThreadMutex();
+        CommEngineResAicpuMgr* engineResMgr = aicpuComm->GetCommEngineResMgr();
+        CHK_PTR_NULL(engineResMgr);
+        ReadWriteLockBase &commThreadMutex = engineResMgr->GetThreadMutex();
         ReadWriteLock threadRwlock(commThreadMutex);
         threadRwlock.readLock();
-        const std::vector<std::shared_ptr<hccl::Thread>> threads = aicpuComm->GetAllThread();
+        const std::vector<std::shared_ptr<hccl::Thread>> threads = engineResMgr->GetAllThread();
         for (auto thread : threads) {
             rtLogicCqReport_t cqeException;
             dfx::CqeStatus cqeStatus = dfx::CqeStatus::kDefault;
@@ -198,10 +200,12 @@ HcclResult HcclCommTaskExceptionLite::PrintCommTaskException(CollCommAicpu *aicp
     CHK_PTR_NULL(aicpuComm);
     HcclResult ret = HCCL_SUCCESS;
     HCCL_RUN_INFO("[TaskException][AICPU]%s comm[%s] start", __func__, aicpuComm->GetIdentifier().c_str());
-    ReadWriteLockBase &commThreadMutex = aicpuComm->GetThreadMutex();
+    CommEngineResAicpuMgr* engineResMgr = aicpuComm->GetCommEngineResMgr();
+    CHK_PTR_NULL(engineResMgr);
+    ReadWriteLockBase &commThreadMutex = engineResMgr->GetThreadMutex();
     ReadWriteLock threadRwlock(commThreadMutex);
     threadRwlock.readLock();
-    const std::vector<std::shared_ptr<hccl::Thread>> threads = aicpuComm->GetAllThread();
+    const std::vector<std::shared_ptr<hccl::Thread>> threads = engineResMgr->GetAllThread();
     for (auto thread : threads) {
         CHK_SMART_PTR_NULL(thread);
         Hccl::StreamLite *streamLite = static_cast<Hccl::StreamLite *>(thread->GetStreamLitePtr());

@@ -114,68 +114,9 @@ void CollCommAicpu::SetCommmStatus(HcclCommStatus status)
     commStatus_ = status;
 }
 
-HcclResult CollCommAicpu::InitThreads(ThreadMgrAicpuParam *param)
-{
-    CHK_PTR_NULL(commEngineResAicpuMgr_);
-    return commEngineResAicpuMgr_->InitThreads(param);
-}
-
-const std::vector<std::shared_ptr<Thread>>& CollCommAicpu::GetAllThread()
-{
-    return commEngineResAicpuMgr_->GetAllThread();
-}
-
-ReadWriteLockBase& CollCommAicpu::GetThreadMutex()
-{
-    return commEngineResAicpuMgr_->GetThreadMutex();
-}
-
-HcclResult CollCommAicpu::AllocChannelResource(HcclChannelUrmaRes *commParam)
-{
-    HCCL_INFO("[CollCommAicpu][%s] deviceLogicId[%d], devicePhyId[%u], deviceType[%d], commParam->channelList[%p], "
-              "commParam->listNum[%u], commParam->uniqueIdAddr[%p], commParam->uniqueIdSize[%u]",
-              __func__, topoInfo_.deviceLogicId, topoInfo_.devicePhyId, topoInfo_.deviceType, commParam->channelList,
-              commParam->listNum, commParam->uniqueIdAddr, commParam->uniqueIdSize);
-    CHK_PTR_NULL(channelAicpuMgr_);
-    return channelAicpuMgr_->AllocChannelResource(commParam);
-}
-
-HcclResult CollCommAicpu::Resume(HcclChannelUrmaRes *commParam)
-{
-    CHK_PTR_NULL(commParam);
-    CHK_PTR_NULL(channelAicpuMgr_);
-    CHK_RET(channelAicpuMgr_->Resume(commParam));
-    nsRecoveryLitePtr_->SetNeedClean(false);
-
-    SetErrorReported(false);
-    commStatus_ = HcclCommStatus::HCCL_COMM_STATUS_READY;
-
-    return HCCL_SUCCESS;
-}
-
-HcclResult CollCommAicpu::NotifyFree(NotifyMgrAicpuParam *param)
-{
-    CHK_PTR_NULL(commEngineResAicpuMgr_);
-    return commEngineResAicpuMgr_->NotifyFree(param);
-}
-
-HcclResult CollCommAicpu::NotifyAlloc(NotifyMgrAicpuParam *param)
-{
-    CHK_PTR_NULL(commEngineResAicpuMgr_);
-    return commEngineResAicpuMgr_->NotifyAlloc(param);
-}
-
 hccl::NsRecoveryLitePtr CollCommAicpu::GetNsRecoveryLitePtr()
 {
     return nsRecoveryLitePtr_;
-}
-
-HcclResult CollCommAicpu::Clean()
-{
-    CHK_PTR_NULL(channelAicpuMgr_);
-    CHK_RET(channelAicpuMgr_->Clean());
-    HCCL_INFO("CollCommAicpu::Clean() finished");
-    return HCCL_SUCCESS;
 }
 
 HcclResult CollCommAicpu::CheckIndOpExecStatus(bool timeout)

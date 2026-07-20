@@ -36,35 +36,30 @@ class CollCommAicpu {
 public:
     ~CollCommAicpu();
     HcclResult InitAicpuIndOp(CommAicpuParam *commAicpuParam);
-    HcclResult InitThreads(ThreadMgrAicpuParam *param);
-    HcclResult AllocChannelResource(HcclChannelUrmaRes *commParam);
-    HcclResult Resume(HcclChannelUrmaRes *commParam);
-    HcclResult NotifyFree(NotifyMgrAicpuParam *param);
-    HcclResult NotifyAlloc(NotifyMgrAicpuParam *param);
-    const std::vector<std::shared_ptr<Thread>>& GetAllThread();
-    const HcclTopoInfo& GetTopoInfo() { return topoInfo_; }
-    const std::string& GetIdentifier() { return identifier_; }
+    inline const HcclTopoInfo& GetTopoInfo() { return topoInfo_; }
+    inline const std::string& GetIdentifier() { return identifier_; }
+
+    inline CommEngineResAicpuMgr* GetCommEngineResMgr() { return commEngineResAicpuMgr_.get(); }
+    inline ChannelAicpuMgr* GetChannelMgr() { return channelAicpuMgr_.get(); }
 
     // taskException
-    bool IsErrorReported() { return isErrorReported_; }
-    void SetErrorReported(bool isErrorReported) { isErrorReported_ = isErrorReported; }
+    inline bool IsErrorReported() { return isErrorReported_; }
+    inline void SetErrorReported(bool isErrorReported) { isErrorReported_ = isErrorReported; }
     HcclResult SendErrorMessageReportToHost(Hccl::ErrorMessageReport& errMsgInfo);
     HcclResult RegisterProfCallBack();
-    HcclCommDfxLite* GetHcclCommDfxLite() { return &dfx_; };
-    ReadWriteLockBase& GetThreadMutex();
-    u32 GetDevId() { return devId_; }
+    inline HcclCommDfxLite* GetHcclCommDfxLite() { return &dfx_; }
+    inline u32 GetDevId() { return devId_; }
 
     // h2d - d2h通道信息交互
     HcclResult BackGroundGetCmd(Hccl::KfcCommand &cmd);
     HcclResult BackGroundSetStatus(Hccl::KfcStatus state);
     u32 UpdateIndex();
 
-    HcclCommStatus GetCommmStatus() { return commStatus_; }
+    inline HcclCommStatus GetCommmStatus() { return commStatus_; }
     void SetCommmStatus(HcclCommStatus status);
 
     // N秒快恢
     hccl::NsRecoveryLitePtr GetNsRecoveryLitePtr();
-    HcclResult Clean();
 
     HcclResult CheckIndOpExecStatus(bool timeout);
 
@@ -85,8 +80,8 @@ private:
     HcclTopoInfo topoInfo_;
 
     // 资源管理器
-    std::unique_ptr<CommEngineResAicpuMgr> commEngineResAicpuMgr_;
-    std::unique_ptr<ChannelAicpuMgr> channelAicpuMgr_;
+    std::unique_ptr<CommEngineResAicpuMgr> commEngineResAicpuMgr_{nullptr};
+    std::unique_ptr<ChannelAicpuMgr> channelAicpuMgr_{nullptr};
 
     // N秒快恢相关
     hccl::NsRecoveryLitePtr nsRecoveryLitePtr_{nullptr};
