@@ -940,6 +940,19 @@ HCCP_ATTRI_VISI_DEF int RaCtxGetCrErrInfoList(void *ctxHandle, struct CrErrInfo 
  * @retval #non-zero Failure
 */
 HCCP_ATTRI_VISI_DEF int RaCtxGetJettyContext(void *qpHandle, uint8_t context[], unsigned int *len);
+
+struct CtxNotifyEvent {
+    uint8_t serviceType;
+    uint8_t errorType;
+    union HccpEid srcEid;
+    union HccpEid dstEid;
+    union {
+        uint32_t tpn; // corresponding serviceType URMA_TYPE:0
+        uint64_t hpa; // corresponding serviceType UBMEM_TYPE:1
+    } errorInfo;
+}; 
+
+HCCP_ATTRI_VISI_DEF int RaCtxNotifyEvent(void *ctxHandle, struct CtxNotifyEvent *event);
 #ifdef __cplusplus
 }
 #endif
