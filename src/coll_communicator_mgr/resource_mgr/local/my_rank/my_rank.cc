@@ -127,7 +127,10 @@ MyRank::~MyRank()
             isDiffDevId = true;
         }
         // 销毁 CcuInstance
-        CHK_RET_NULL(static_cast<HcclResult>(HcommCcuInsDestroy(ccuInsHandle_)));
+        CcuResult ret = HcommCcuInsDestroy(ccuInsHandle_);
+        if (ret != CCU_SUCCESS) {
+            HCCL_ERROR("[%s] HcommCcuInsDestroy failed, ret[%d]", __func__, ret);
+        }
         // 切换回原来的 DeviceId
         if (isDiffDevId) {
             CHK_RET_NULL(hrtSetDevice(threadDevId));
