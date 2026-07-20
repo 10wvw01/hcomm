@@ -126,13 +126,13 @@ CcuResult HcommCcuInsQueryResDesc(CcuInsHandle ccuInsHandle, HcommCcuResDescHand
 
     // 根据 CcuResDesc 的 dieId，从 resPack_ 取该 die 的占用资源 CcuResRepository
     auto &resDescMgr = insMgr.GetResDescMgr();
-    const auto *desc = resDescMgr.Get(resDesc);
-    CCU_CHK_PTR_NULL(desc);
-    uint8_t dieId = static_cast<uint8_t>(desc->dieId);
-    if (dieId >= hcomm::CCU_MAX_IODIE_NUM) {
-        HCCL_ERROR("[%s] failed, dieId[%u] is invalid.", __func__, dieId);
+    uint32_t descriptorDieId = hcomm::CCU_MAX_IODIE_NUM;
+    CCU_CHK_RET(resDescMgr.QueryDieId(resDesc, descriptorDieId));
+    if (descriptorDieId >= hcomm::CCU_MAX_IODIE_NUM) {
+        HCCL_ERROR("[%s] failed, dieId[%u] is invalid.", __func__, descriptorDieId);
         return CcuResult::CCU_E_PARA;
     }
+    const uint8_t dieId = static_cast<uint8_t>(descriptorDieId);
 
     auto &resRepo = resPack->GetCcuResRepo();
     // 把每项对应写入 resDesc（用 ResType 作为 SetResNum 的索引）
