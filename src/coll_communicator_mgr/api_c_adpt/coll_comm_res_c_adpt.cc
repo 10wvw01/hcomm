@@ -67,12 +67,15 @@ static uint32_t ResolveRoceDevPhyId(const HcclChannelDesc &channelDesc)
         return channelDesc.localEndpoint.loc.device.devPhyId;
     }
     s32 deviceLogicId = 0;
-    u32 devicePhyId = 0U;
+    u32 devicePhyId = INVALID_UINT;
     if (hrtGetDevice(&deviceLogicId) != HCCL_SUCCESS) {
-        return 0U;
+        HCCL_WARNING("[ResolveRoceDevPhyId] hrtGetDevice failed, use default dscp.");
+        return INVALID_UINT;
     }
     if (hrtGetDevicePhyIdByIndex(static_cast<u32>(deviceLogicId), devicePhyId) != HCCL_SUCCESS) {
-        return 0U;
+        HCCL_WARNING("[ResolveRoceDevPhyId] hrtGetDevicePhyIdByIndex failed, deviceLogicId[%d], use default dscp.",
+            deviceLogicId);
+        return INVALID_UINT;
     }
     return devicePhyId;
 }
@@ -92,7 +95,12 @@ static void FillRoceQos(const hccl::CommConfig &commConfig, const Hccl::EnvRdmaC
     slOut = static_cast<uint8_t>(hcclQos & 0xFFU);
     const uint32_t devPhyId = ResolveRoceDevPhyId(channelDesc);
     uint8_t dscp = Hccl::kUboeDefaultDscp;
-    (void)Hccl::TpQosGetDscpByQosFromHccnCfg(devPhyId, slOut, dscp);
+    if (devPhyId == INVALID_UINT) {
+        HCCL_WARNING("[FillRoceQos] invalid devPhyId, fallback to default dscp[%u].",
+            static_cast<unsigned>(dscp));
+    } else {
+        (void)Hccl::TpQosGetDscpByQosFromHccnCfg(devPhyId, slOut, dscp);
+    }
     tcOut = static_cast<uint8_t>((static_cast<uint32_t>(dscp) << kDscpToRoceTcShift) & 0xFFU);
     HCCL_INFO("[FillRoceQos] hcclQos compat: hcclQos[%u] devPhyId[%u] dscp[%u] sl[%u] tc[%u].",
         hcclQos, devPhyId, static_cast<unsigned>(dscp), static_cast<unsigned>(slOut),
