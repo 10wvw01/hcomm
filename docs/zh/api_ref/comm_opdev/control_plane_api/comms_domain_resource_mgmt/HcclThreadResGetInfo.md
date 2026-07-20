@@ -53,6 +53,6 @@ HcclComm comm;
 ThreadHandle thread;          //HcclThreadAcquire创建出来的thread的句柄
 ThreadResTypeStream stream;   //info缓冲区必须按资源类型对齐且可写
 uint32_t size = sizeof(ThreadResTypeStream);  // 必须等于目标类型大小  
-CHK_RET(HcclThreadResGetInfo(comm, thread, ThreadResType::THREAD_RES_TYPE_STREAM, size, &stream));
+HcclResult ret = HcclThreadResGetInfo(comm, thread, THREAD_RES_TYPE_STREAM, size, &stream);
 //使用stream资源
 ```
