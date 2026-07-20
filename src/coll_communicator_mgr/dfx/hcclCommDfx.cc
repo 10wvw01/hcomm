@@ -9,7 +9,6 @@
  */
 #include "hcclCommDfx.h"
 #include "ccu_rep_context_v1.h"
-#include "unified_platform/pub_inc/config_plf_log.h"
 #include "task_info.h"
 
 namespace hccl {
