@@ -252,7 +252,7 @@ void P2PTransportLiteImpl::BuildP2PRead(const StreamLite &stream, const RmaBuffe
         HCCL_INFO("P2PTransportLiteImpl::%s, srcA:0x%llx dstA:0x%llx,size=0x%llx, taskId=%u",
             __func__, src, dst, blockSize, taskId);
 
-        if (callback_ || newCallback_) {
+        if (callback_) {
             TaskParam taskParam{};
             taskParam.taskType              = TaskParamType::TASK_SDMA;
             taskParam.beginTime             = ProfGetCurCpuTimestamp();
@@ -262,15 +262,18 @@ void P2PTransportLiteImpl::BuildP2PRead(const StreamLite &stream, const RmaBuffe
             taskParam.taskPara.DMA.notifyID = INVALID_VALUE_NOTIFYID;
             taskParam.taskPara.DMA.linkType = DfxLinkType::PCIE;
             taskParam.taskPara.DMA.dmaOp    = DmaOp::HCCL_DMA_READ;
-            if (callback_) {
-                callback_(stream.GetSqId(), taskId, taskParam);
-            }
-            if (newCallback_) {
-                newCallback_(stream.GetSqId(), taskId, taskParam, reinterpret_cast<u64>(this));
-            }
-        } else {
-            HCCL_WARNING("[P2PTransportLiteImpl][%s] callback_ is nullptr.", __func__);
+            callback_(stream.GetSqId(), taskId, taskParam);
         }
+        NewTaskInfo *slot = stream.NextTaskSlot();
+        slot->taskType      = TaskParamTypeVal::TASK_SDMA;
+        slot->sqId          = static_cast<u16>(stream.GetSqId());
+        slot->taskId        = static_cast<u16>(taskId);
+        const void *opInfo = stream.GetLatestDfxOpInfo();
+        slot->dfxOpInfo     = (opInfo != nullptr) ? reinterpret_cast<u64>(opInfo) : INVALID_U64;
+        slot->linkType      = DfxLinkTypeVal::LINK_PCIE;
+        slot->transportType = 0;
+        slot->channelHandle = reinterpret_cast<u64>(this);
+        slot->taskPara.Dma.sqeAddr = stream.GetRtsq()->GetSqeAddr();
         src += offset;
         dst += offset;
     }
@@ -314,7 +317,7 @@ void P2PTransportLiteImpl::BuildP2PReadReduce(const StreamLite &stream, const Rm
         HCCL_INFO("P2PTransportLiteImpl::%s, srcA:0x%llx dstA:0x%llx,size=0x%llx, reduceIn=%s, taskId=%u",
             __func__, src, dst, blockSize, reduceIn.Describe(), taskId);
 
-        if (callback_ || newCallback_) {
+        if (callback_) {
             TaskParam taskParam{};
             taskParam.taskType = TaskParamType::TASK_REDUCE_INLINE;
             taskParam.beginTime = ProfGetCurCpuTimestamp();
@@ -325,15 +328,23 @@ void P2PTransportLiteImpl::BuildP2PReadReduce(const StreamLite &stream, const Rm
             taskParam.taskPara.Reduce.linkType = DfxLinkType::PCIE;
             taskParam.taskPara.Reduce.reduceOp = ConvertReduceOpToHcclReduceOp(reduceIn.reduceOp);
             taskParam.taskPara.Reduce.dataType = DataTypeToHcclDataType(reduceIn.dataType);
-            if (callback_) {
-                callback_(stream.GetSqId(), taskId, taskParam);
-            }
-            if (newCallback_) {
-                newCallback_(stream.GetSqId(), taskId, taskParam, reinterpret_cast<u64>(this));
-            }
-        } else {
-            HCCL_WARNING("[P2PTransportLiteImpl][%s] callback_ is nullptr.", __func__);
+            callback_(stream.GetSqId(), taskId, taskParam);
         }
+        NewTaskInfo *slot = stream.NextTaskSlot();
+        slot->taskType      = TaskParamTypeVal::TASK_REDUCE_INLINE;
+        slot->sqId          = static_cast<u16>(stream.GetSqId());
+        slot->taskId        = static_cast<u16>(taskId);
+        const void *opInfo = stream.GetLatestDfxOpInfo();
+        slot->dfxOpInfo     = (opInfo != nullptr) ? reinterpret_cast<u64>(opInfo) : INVALID_U64;
+        slot->linkType      = DfxLinkTypeVal::LINK_PCIE;
+        slot->transportType = 0;
+        slot->channelHandle = reinterpret_cast<u64>(this);
+        slot->taskPara.Reduce.sqeAddr   = stream.GetRtsq()->GetSqeAddr();
+        slot->taskPara.Reduce.srcAddr   = src;
+        slot->taskPara.Reduce.dstAddr   = dst;
+        slot->taskPara.Reduce.size      = blockSize;
+        slot->taskPara.Reduce.notifyId  = 0xff;
+        slot->taskPara.Reduce.reduceOp  = static_cast<u8>(ConvertReduceOpToHcclReduceOp(reduceIn.reduceOp));
         src += offset;
         dst += offset;
     }
@@ -356,21 +367,24 @@ void P2PTransportLiteImpl::Post(u32 index, const StreamLite &stream)
     HCCL_INFO("P2PTransportLiteImpl::Post rmtNotifyAddr[0x%llx], notifyId[%u], taskId[%u]",
         rmtNotifyAddr, rmtNotifyVec[index].id, taskId);
 
-    if (callback_ || newCallback_) {
+    if (callback_) {
         TaskParam taskParam{};
         taskParam.taskType                 = TaskParamType::TASK_NOTIFY_RECORD;
         taskParam.beginTime                = ProfGetCurCpuTimestamp();
         taskParam.taskPara.Notify.notifyID = rmtNotifyVec[index].id;
         taskParam.taskPara.Notify.value    = 1;
-        if (callback_) {
-            callback_(stream.GetSqId(), taskId, taskParam);
-        }
-        if (newCallback_) {
-            newCallback_(stream.GetSqId(), taskId, taskParam, reinterpret_cast<u64>(this));
-        }
-    } else {
-        HCCL_WARNING("[P2PTransportLiteImpl] callback_ is nullptr.");
+        callback_(stream.GetSqId(), taskId, taskParam);
     }
+    NewTaskInfo *slot = stream.NextTaskSlot();
+    slot->taskType      = TaskParamTypeVal::TASK_NOTIFY_RECORD;
+    slot->sqId          = static_cast<u16>(stream.GetSqId());
+    slot->taskId        = static_cast<u16>(taskId);
+    const void *opInfo = stream.GetLatestDfxOpInfo();
+    slot->dfxOpInfo     = (opInfo != nullptr) ? reinterpret_cast<u64>(opInfo) : INVALID_U64;
+    slot->linkType      = DfxLinkTypeVal::LINK_PCIE;
+    slot->transportType = 0;
+    slot->channelHandle = reinterpret_cast<u64>(this);
+    slot->taskPara.Notify.sqeAddr  = stream.GetRtsq()->GetSqeAddr();
     return;
 }
 
@@ -386,21 +400,24 @@ void P2PTransportLiteImpl::WaitWithTimeout(u32 index, const StreamLite &stream, 
     stream.GetRtsq()->NotifyWait(notifyId, timeout);
 
     HCCL_INFO("P2PTransportLiteImpl::WaitWithTimeout notifyId[%u], taskId[%u], timeout[%u]", notifyId, taskId, timeout);
-    if (callback_ || newCallback_) {
+    if (callback_) {
         TaskParam taskParam{};
         taskParam.taskType                 = TaskParamType::TASK_NOTIFY_WAIT;
         taskParam.beginTime                = ProfGetCurCpuTimestamp();
         taskParam.taskPara.Notify.notifyID = notifyId;
         taskParam.taskPara.Notify.value    = 1;
-        if (callback_) {
-            callback_(stream.GetSqId(), taskId, taskParam);
-        }
-        if (newCallback_) {
-            newCallback_(stream.GetSqId(), taskId, taskParam, reinterpret_cast<u64>(this));
-        }
-    } else {
-        HCCL_WARNING("[P2PTransportLiteImpl] callback_ is nullptr.");
+        callback_(stream.GetSqId(), taskId, taskParam);
     }
+    NewTaskInfo *slot = stream.NextTaskSlot();
+    slot->taskType      = TaskParamTypeVal::TASK_NOTIFY_WAIT;
+    slot->sqId          = static_cast<u16>(stream.GetSqId());
+    slot->taskId        = static_cast<u16>(taskId);
+    const void *opInfo = stream.GetLatestDfxOpInfo();
+    slot->dfxOpInfo     = (opInfo != nullptr) ? reinterpret_cast<u64>(opInfo) : INVALID_U64;
+    slot->linkType      = DfxLinkTypeVal::LINK_PCIE;
+    slot->transportType = 0;
+    slot->channelHandle = reinterpret_cast<u64>(this);
+    slot->taskPara.Notify.sqeAddr = stream.GetRtsq()->GetSqeAddr();
     return;
 }
 
