@@ -901,7 +901,7 @@ HcclResult ResumeServerCheckAllLink::WaitAgentCheckLinkResult(RetryContext *retr
                 HCCL_ERROR("[OpRetry][Server][Resume]WaitAgentCheckLinkResult WaitLinkPortCheckResult Failed"), ret);
             if (ret == HCCL_SUCCESS) {
                 recvVaild.insert(agentId);
-                HCCL_RUN_INFO("[OpRetry][Server][Resume]WaitAgentCheckLinkResult recv valid from agentId[%u], group[%s],remoteRank[%d]", agentId, retryCtx->group_.c_str(), rank.second.linkPortStatus.rankList[0]);
+                HCCL_RUN_INFO("[OpRetry][Server][Resume]WaitAgentCheckLinkResult recv valid from agentId[%u], group[%s],remoteRank[%u]", agentId, retryCtx->group_.c_str(), rank.second.linkPortStatus.rankList[0]);
             }
         }
     }
