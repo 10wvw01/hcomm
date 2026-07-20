@@ -186,7 +186,6 @@ int32_t HcommThreadNotifyRecordOnThread(ThreadHandle thread, ThreadHandle dstThr
 
 int32_t HcommThreadNotifyWaitOnThread(ThreadHandle thread, uint32_t notifyIdx, uint32_t timeOut)
 {
-    HCCL_RUN_INFO("[DBG] GetPlfDebugConfigValue() = 0x%llx", Hccl::GetPlfDebugConfigValue());
     PLF_CONFIG_INFO(PLF_DATA_OP, "[%s] START. thread[0x%llx], notifyIdx[%u], timeOut[%u].", __func__, thread, notifyIdx, timeOut);
 
     AddThread(thread);

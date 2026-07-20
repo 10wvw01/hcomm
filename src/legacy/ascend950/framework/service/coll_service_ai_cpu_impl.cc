@@ -335,8 +335,6 @@ void CollServiceAiCpuImpl::SetDeviceEnvConfigParam(HcclKernelLaunchParam &param)
 {
     param.kernel.envConfig.hcclExecTimeout = EnvConfig::GetInstance().GetRtsConfig().GetExecTimeOut();
     param.kernel.envConfig.taskExceptionEnable = EnvConfig::GetInstance().GetLogConfig().GetDfsConfig().taskExceptionEnable;
-    param.kernel.envConfig.plfDebugConfig = EnvConfig::GetInstance().GetPlfDebugConfig().GetConfigValue();
-    HCCL_RUN_INFO("[DBG] set plfDebugConfig[0x%llx]", param.kernel.envConfig.plfDebugConfig);
 }
 
 void CollServiceAiCpuImpl::AicpuKernelEntranceLaunch(Stream &stream, const CollOperator &op, const string &algName,

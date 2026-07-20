@@ -37,8 +37,6 @@ void AicpuUtils::CreateSingleInstance(void *args) const
     UbConnLiteMgr::GetInstance();
     AicpuDaemonService::GetInstance();
     TaskExceptionFunc::GetInstance().SetEnable(kernelParam->envConfig.taskExceptionEnable); // 根据环境变量使能TaskException
-    SetPlfDebugConfigValue(kernelParam->envConfig.plfDebugConfig); // 设置PLF_DEBUG_CONFIG值
-    HCCL_RUN_INFO("[DBG] plfDebugConfig from kernelParam = 0x%llx", kernelParam->envConfig.plfDebugConfig);
     AicpuCommDestroyFunc::GetInstance();
     TaskExceptionHandlerLite::GetInstance();
     ProfilingHandlerLite::GetInstance();
