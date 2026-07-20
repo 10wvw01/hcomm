@@ -49,6 +49,7 @@
 #include "endpoint_monitor.h"
 #include "hcomm_adapter_runtime.h"
 #include "adapter_rts_common.h"
+#include "ccu_dataplane_adapter.h"
 
 
 namespace hcomm {
@@ -610,7 +611,10 @@ HcommResult HcommChannelUpdateMemInfo(HcommMemHandle *memHandles, uint32_t memHa
     }
 #endif
 
-    return ChannelProcess::ChannelUpdateMemInfo(memHandles, memHandleNum, channelHandle);
+    HcclResult result = ChannelProcess::ChannelUpdateMemInfo(memHandles, memHandleNum, channelHandle);
+    if (result != HCCL_SUCCESS) return result;
+    (void)HcommCcuChannelSnapshotUpsert(channelHandle);
+    return HCCL_SUCCESS;
 }
 
 HcommResult HcommChannelCreate(EndpointHandle endpointHandle, CommEngine engine,
@@ -723,6 +727,7 @@ HcommResult HcommChannelDestroy(const ChannelHandle *channels, uint32_t channelN
     std::vector<ChannelHandle> builtinChannels;
     builtinChannels.reserve(channelNum);
     for (uint32_t idx = 0; idx < channelNum; ++idx) {
+        HcommCcuChannelSnapshotRemove(channels[idx]);
 #ifdef ENABLE_EXPERIMENTAL
         bool handled = false;
         CHK_RET(static_cast<HcclResult>(PluginChannelDestroy(channels[idx], handled)));

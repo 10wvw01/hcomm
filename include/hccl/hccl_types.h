@@ -109,6 +109,7 @@ union HcclConfigValue {
     int32_t value;
 };
 
+#ifdef __cplusplus
 const uint32_t HCCL_ROOT_INFO_BYTES =  4108; // 4108: root info length
 const uint32_t COMM_NAME_MAX_LENGTH = 128; // group name max length
 const uint32_t BUFFER_NAME_MAX_LENGTH = 128; // cclbuffer name max length
@@ -116,6 +117,17 @@ const uint32_t UDI_MAX_LENGTH = 128; // UDI max length
 const uint32_t HCCL_COMM_ALGO_MAX_LENGTH = 1600; // hccl algo max length
 const uint32_t HCCL_COMM_RETRY_ENABLE_MAX_LENGTH = 50; // hccl_retry_enable max length
 const uint32_t HCCL_COMM_RETRY_PARAMS_MAX_LENGTH = 128; // hccl_retry_params max length
+#else
+enum {
+    HCCL_ROOT_INFO_BYTES = 4108,
+    COMM_NAME_MAX_LENGTH = 128,
+    BUFFER_NAME_MAX_LENGTH = 128,
+    UDI_MAX_LENGTH = 128,
+    HCCL_COMM_ALGO_MAX_LENGTH = 1600,
+    HCCL_COMM_RETRY_ENABLE_MAX_LENGTH = 50,
+    HCCL_COMM_RETRY_PARAMS_MAX_LENGTH = 128
+};
+#endif
 /**
  * @brief HCCL root info
  */
@@ -123,7 +135,11 @@ typedef struct HcclRootInfoDef {
     char internal[HCCL_ROOT_INFO_BYTES];
 } HcclRootInfo;
 
+#ifdef __cplusplus
 const uint32_t HCCL_COMM_CONFIG_INFO_BYTES = 24;
+#else
+enum { HCCL_COMM_CONFIG_INFO_BYTES = 24 };
+#endif
 const uint32_t HCCL_COMM_CONFIG_MAGIC_WORD = 0xf0f0f0f0;
 const uint32_t HCCL_COMM_CONFIG_VERSION = 10;
 const uint32_t HCCL_COMM_DEFAULT_BUFFSIZE = 200;

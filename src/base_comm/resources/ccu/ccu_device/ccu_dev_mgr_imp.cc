@@ -193,8 +193,8 @@ inline void ConfigCcuResReqCcuSched(CcuResReq &resReq, uint8_t dieId, CcuVersion
 }
 
 // CCU设备管理对集合通信提供的接口
-CcuResult CcuAllocResHandleByInsType(int32_t deviceLogicId,
-    CcuInstanceType ccuInsType, CcuResHandle &resHandle)
+CcuResult CcuGetResRequestByInsType(int32_t deviceLogicId,
+    CcuInstanceType ccuInsType, CcuResReq &resReq)
 {
     if (ccuInsType >= CcuInstanceType::CCU_UNUSED) {
         HCCL_ERROR("[%s] failed, error ccu instance type[%d], devLogicId[%d].",
@@ -221,7 +221,7 @@ CcuResult CcuAllocResHandleByInsType(int32_t deviceLogicId,
         return CcuResult::CCU_E_UNAVAIL;
     }
 
-    CcuResReq resReq{};
+    resReq = {};
     for (uint8_t dieId = 0; dieId < CCU_MAX_IODIE_NUM; dieId++) {
         if (!dieEnableFlags[dieId]) {
             continue;
@@ -245,6 +245,14 @@ CcuResult CcuAllocResHandleByInsType(int32_t deviceLogicId,
         return CcuResult::CCU_E_NOT_SUPPORT;
     }
 
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuAllocResHandleByInsType(int32_t deviceLogicId,
+    CcuInstanceType ccuInsType, CcuResHandle &resHandle)
+{
+    CcuResReq resReq{};
+    CCU_CHK_RET(CcuGetResRequestByInsType(deviceLogicId, ccuInsType, resReq));
     CCU_CHK_RET(CcuDevMgrImp::AllocResHandle(deviceLogicId, resReq, resHandle));
 
     HCCL_INFO("[%s] succeed, get res handle[%llx], devLogicId[%d]",

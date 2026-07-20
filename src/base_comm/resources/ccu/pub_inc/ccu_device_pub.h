@@ -119,6 +119,9 @@ CcuResult CcuGetDieEnableInfo(int32_t deviceLogicId, uint8_t dieId, bool &enable
 CcuResult CcuAllocResHandleByInsType(int32_t deviceLogicId,
     CcuInstanceType ccuInsType, CcuResHandle &resHandle);
 
+CcuResult CcuGetResRequestByInsType(int32_t deviceLogicId,
+    CcuInstanceType ccuInsType, CcuResReq &resReq);
+
 /**
  * @brief 根据资源句柄查看对应资源信息
  *

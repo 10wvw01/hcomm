@@ -8,7 +8,6 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "hcclCommDfx.h"
-#include "ccu_rep_context_v1.h"
 
 namespace hccl {
 
@@ -68,8 +67,8 @@ void HcclCommDfx::AddTaskInfoCallbackLog(const Hccl::TaskParam &taskParam, const
     }
     for (size_t i = 0; i < taskParam.ccuDetailInfo->size(); ++i) {
         const Hccl::CcuProfilingInfo &profInfo = (*taskParam.ccuDetailInfo)[i];
-        for (int idx = 0; idx < hcomm::CCU_MAX_CHANNEL_NUM; idx++) {
-            if (profInfo.channelId[idx] == hcomm::INVALID_VALUE_CHANNELID) {
+        for (int idx = 0; idx < Hccl::CCU_MAX_CHANNEL_NUM; idx++) {
+            if (profInfo.channelId[idx] == Hccl::INVALID_VALUE_CHANNELID) {
                 break;
             }
             auto handleIt = handleMap.find(profInfo.channelHandle[idx]);
@@ -98,8 +97,8 @@ HcclResult HcclCommDfx::AddTaskInfoCallback(u32 streamId, u32 taskId, const Hccl
         AddTaskInfoCallbackLog(taskParam, handleMap);
         for (size_t i = 0; i < taskParam.ccuDetailInfo->size(); ++i) {
             Hccl::CcuProfilingInfo &profInfo = (*taskParam.ccuDetailInfo)[i];
-            for (int idx = 0; idx < hcomm::CCU_MAX_CHANNEL_NUM; idx++) {
-                if (profInfo.channelId[idx] == hcomm::INVALID_VALUE_CHANNELID) {
+            for (int idx = 0; idx < Hccl::CCU_MAX_CHANNEL_NUM; idx++) {
+                if (profInfo.channelId[idx] == Hccl::INVALID_VALUE_CHANNELID) {
                     break;
                 }
                 auto handleIt = handleMap.find(profInfo.channelHandle[idx]);

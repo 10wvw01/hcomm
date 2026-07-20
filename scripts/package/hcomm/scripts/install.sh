@@ -494,6 +494,7 @@ cleanup_asccomm_ccu_residue() {
         "$root_dir"/*-linux/lib64/libasccomm_ccu_dataplane.so \
         "$root_dir"/*-linux/include/ccu/ccu_types.h \
         "$root_dir"/*-linux/include/ccu/ccu_launch.h \
+        "$root_dir"/*-linux/include/ccu/ccu_res_defs.h \
         "$root_dir"/*-linux/include/ccu/ccu_res.h; do
         if [ -e "$residue_file" ] || [ -L "$residue_file" ]; then
             rm -f "$residue_file" 2> /dev/null

@@ -14,7 +14,6 @@
 #include "log.h"
 
 #include "hcclCommTaskException.h"
-#include "ccuTaskException.h"
 #include "coll_comm_mgr.h"
 #include "heartbeat.h"
 #include "comm_addr_logger.h"
@@ -958,9 +957,7 @@ std::vector<std::string> GetErrStatusVecFromCluserMonitor(s32 deviceLogicID)
 __attribute__((constructor)) void ClusterMonitorCallBackInit()
 {
     hcomm::RegisterGetAicpuCqeErrInfoCallBackHcomm(GetCqeErrInfoFromTaskException);
-    hcomm::RegisterGetCcuCqeErrInfoCallBackHcomm(GetCqeErrInfoFromTaskException);
     hcomm::RegisterAicpuGetErrStatusVecCallBack(GetErrStatusVecFromCluserMonitor);
-    hcomm::RegisterCcuGetErrStatusVecCallBack(GetErrStatusVecFromCluserMonitor);
 }
 
 

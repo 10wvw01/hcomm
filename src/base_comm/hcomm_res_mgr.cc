@@ -33,8 +33,6 @@
 #include "tp_mgr.h"
 #include "ccu_comp.h"
 #include "ccu_res_batch_allocator.h"
-#include "ccu_kernel_mgr.h"
-#include "ccu_instance_mgr.h"
 #include "../endpoint_pairs/sockets/socket_process.h"
 #include "dpu_notify/dpu_notify_manager.h"
 #include "server_socket_mgr.h"
@@ -81,8 +79,6 @@ HcommResMgr& HcommResMgr::GetInstance(const uint32_t devicePhyId)
         TpMgr::GetInstance(devicePhyId);
         CcuComponent::GetInstance(devicePhyId);
         CcuResBatchAllocator::GetInstance(devicePhyId);
-        CcuKernelMgr::GetInstance(devicePhyId);
-        CcuInstanceMgr::GetInstance(devicePhyId);
         SocketProcess::GetInstance(devicePhyId);
     }
 
