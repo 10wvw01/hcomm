@@ -12,11 +12,6 @@ set(src_list
     coll_comm_aicpu_mgr.cc
     coll_comm_aicpu.cc
     hccl_aicpu_hdc_handler.cc
-    independent_op_aicpu_interface.cc
-    resource_mgr/local/my_rank/comm_engine_reses/threads/thread_aicpu_mgr.cc
-    resource_mgr/local/my_rank/comm_engine_reses/notify/notify_aicpu_mgr.cc
-    resource_mgr/local/my_rank/comm_engine_reses/comm_engine_res_aicpu_mgr.cc
-    resource_mgr/remote/channel_aicpu_mgr.cc
 )
 
 if(TARGET ccl_kernel)
@@ -31,6 +26,7 @@ if(TARGET ccl_kernel)
     )
 endif()
 
+add_subdirectory(c_adpt)
 add_subdirectory(resource_mgr)
 
 if(TARGET hcomm)
