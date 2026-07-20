@@ -1,0 +1,65 @@
+# HcclCommRegCommStateCallback
+
+## 产品支持情况
+
+<!-- npu="950" id1 -->
+- Ascend 950PR/Ascend 950DT：支持
+<!-- end id1 -->
+<!-- npu="A3" id2 -->
+- Atlas A3 训练系列产品/Atlas A3 推理系列产品：不支持
+<!-- end id2 -->
+<!-- npu="910b" id3 -->
+- Atlas A2 训练系列产品/Atlas A2 推理系列产品：不支持
+<!-- end id3 -->
+<!-- npu="310p" id4 -->
+- Atlas 推理系列产品：不支持
+<!-- end id4 -->
+<!-- npu="910" id5 -->
+- Atlas 训练系列产品：不支持
+<!-- end id5 -->
+
+## 功能说明
+
+将hccl仓定义的类型为 `HcclCommStateCallback` 的回调函数注册到hcomm仓，在进程级快恢的不同阶段进行回调函数调用。
+
+## 函数原型
+
+```c
+extern HcclResult HcclCommRegCommStateCallback(const char *regName, HcclCommStateCallback cb, void *args);
+```
+
+## 参数说明
+
+| 参数名 | 输入/输出 | 描述 |
+| --- | --- | --- |
+| regName | 输入 | 注册的名称。<br>const char*类型，最大长度支持160。 |
+| cb | 输入 | 需要注册到hcomm回调函数的类型，HcclCommStateCallback类型的定义可参见[HcclCommStateCallback](./data_type_definition/HcclCommStateCallback.md)。 |
+| args | 输入 | 回调函数传入的用户上下文指针。 |
+
+## 返回值
+
+[HcclResult](./data_type_definition/HcclResult.md)：接口成功返回HCCL_SUCCESS，其他失败。
+
+## 约束说明
+
+在调用`HcclCommResume`后，根据不同的恢复阶段调用回调函数。
+
+## 调用示例
+
+```c
+uint32_t rankSize = 8;
+uint32_t deviceId = 0;
+// 生成root节点的rank标识信息
+HcclRootInfo rootInfo;
+HCCLCHECK(HcclGetRootInfo(&rootInfo));
+// 初始化通信域
+HcclComm hcclComm;
+HCCLCHECK(HcclCommInitRootInfo(rankSize, &rootInfo, deviceId, &hcclComm));
+
+// 注册快恢过程中需要进行回调的函数cb，regName为要注册回调函数的名字，userPtr为回调函数要传入上下文参数的指针
+HcclCommRegCommStateCallback(regName, cb, userPtr);
+// 假设通信域已通过HcclCommSuspend接口或者acl提供的aclrtDeviceTaskAbort接口被挂起，恢复通信域
+HCCLCHECK(HcclCommResume(hcclComm));
+// 销毁通信域
+HCCLCHECK(HcclCommDestroy(hcclComm));
+```
