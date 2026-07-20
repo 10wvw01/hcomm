@@ -1,0 +1,40 @@
+/**
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
+
+#ifndef HCOMM_EXCEPTION_CALLBACK_DAEMON_H
+#define HCOMM_EXCEPTION_CALLBACK_DAEMON_H
+
+#include "daemon_func.h"
+#include "hcomm/hcomm_exception_notify.h"
+#include "aicpu_hccl_sqcq.h"
+
+namespace hccl {
+class Thread;
+}
+
+namespace Hcomm {
+
+class ExceptionCallBackDeamon : public Hccl::DaemonFunc {
+public:
+    static ExceptionCallBackDeamon& GetInstance();
+    int32_t HandleExceptionCqe();
+    void Call() override;
+
+private:
+    int32_t CheckExceptionCqe(hccl::Thread *thread, uint32_t devId, HcommExceptionInfo &exceptionInfo);
+    void FillExceptionInfo(HcommExceptionInfo &exceptionInfo, hccl::Thread *thread, uint32_t channel,
+        const rtLogicCqReport_t &cqeException);
+
+    bool stopCall_{false};
+};
+
+}  // namespace Hcomm
+
+#endif  // HCOMM_EXCEPTION_CALLBACK_DAEMON_H
