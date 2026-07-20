@@ -41,7 +41,6 @@ using namespace hcomm;
 class HcommCcuResDescApiTest : public BaseInit {
 public:
     void SetUp() override {
-        GlobalMockObject::verify();
         BaseInit::SetUp();
         // 将 enableEntryLog 默认返回 true
         MOCKER(GetExternalInputHcclEnableEntryLog)
@@ -60,18 +59,6 @@ public:
         MOCKER(hrtGetDevicePhyIdByIndex).stubs()
             .with(mockcpp::any(), outBound(static_cast<uint32_t>(fakeDeviceLogicId)), mockcpp::any())
             .will(returnValue(HcclResult::HCCL_SUCCESS));
-        // MockCcuNetworkDeviceDefault(fakeDeviceLogicId);
-        // EXPECT_EQ(MockCcuResourcesDefault(fakeDeviceLogicId, fakeCcuVersion), HcclResult::HCCL_SUCCESS);
-        auto &specs = hcomm::CcuResSpecifications::GetInstance(0);
-        specs.Init();
-        specs.dieEnableFlags_[0] = true;
-        specs.resSpecs_[0].loopEngineNum = 200;
-        specs.resSpecs_[0].msNum = 1536;
-        specs.resSpecs_[0].ckeNum = 1024;
-        specs.resSpecs_[0].xnNum = 400;
-        specs.resSpecs_[0].gsaNum = 400;
-        specs.resSpecs_[0].missionNum = 64;
-        specs.resSpecs_[0].instructionNum = 65536;
 
         // 清除残留描述符
         auto &mgr = CcuInstanceMgr::GetInstance(0).GetResDescMgr();
@@ -80,7 +67,6 @@ public:
     void TearDown() override {
         auto &mgr = CcuInstanceMgr::GetInstance(0).GetResDescMgr();
         mgr.Deinit();
-        hcomm::CcuResSpecifications::GetInstance(0).Deinit();
         BaseInit::TearDown();
         GlobalMockObject::verify();
     }
@@ -290,17 +276,15 @@ TEST_F(HcommCcuResDescApiTest, Ut_HcommCcuInsResDescQueryDieId_When_HandleUnregi
 // ═══════════════════════════════════════════════════════════
 // 6. HcommCcuQueryRemainResDesc
 // ═══════════════════════════════════════════════════════════
-
 TEST_F(HcommCcuResDescApiTest, Ut_HcommCcuQueryRemainResDesc_When_NoAllocations_Expect_ResNumFilled)
 {
-    // CcuResult CcuGetDieEnableInfo(int32_t deviceLogicId, uint8_t dieId, bool &enableFlag)
     MOCKER(CcuGetDieEnableInfo)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), outBound(true))
         .will(returnValue(CCU_SUCCESS));
-    MOCKER_CPP(&CcuResBatchAllocator::QueryRemainRes)
+    MOCKER_CPP(&CcuDevMgrImp::QueryRemainRes)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), outBound(0u))
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_SUCCESS));
     HcommCcuResDescHandle handle = 0;
     HcommCcuInsResDescCreate(0, &handle);
@@ -319,16 +303,16 @@ TEST_F(HcommCcuResDescApiTest, Ut_HcommCcuQueryRemainResDesc_When_HandleUnregist
     EXPECT_NE(ret, CCU_SUCCESS);
 }
 
-// TODOgzq: 这个用例有问题
-// TEST_F(HcommCcuResDescApiTest, Ut_HcommCcuQueryRemainResDesc_When_DieIdInvalid_Expect_CCU_E_PARA)
-// {
-//     MOCKER(CcuGetDieEnableInfo)
-//         .stubs()
-//         .with(mockcpp::any(), mockcpp::any(), outBound(false))
-//         .will(returnValue(CCU_SUCCESS));
-//     HcommCcuResDescHandle handle = 0;
-//     HcommCcuInsResDescCreate(0, &handle);
-//     CcuResult ret = HcommCcuQueryRemainResDesc(handle);
-//     EXPECT_NE(ret, CCU_SUCCESS);
-//     HcommCcuInsResDescDestroy(handle);
-// }
+TEST_F(HcommCcuResDescApiTest, Ut_HcommCcuQueryRemainResDesc_When_DieEnableFlagFalse_Expect_CCU_E_PARA)
+{
+    bool enableFlag = false;
+    MOCKER(CcuGetDieEnableInfo)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), outBound(enableFlag))
+        .will(returnValue(CCU_SUCCESS));
+    HcommCcuResDescHandle handle = 0;
+    HcommCcuInsResDescCreate(0, &handle);
+    CcuResult ret = HcommCcuQueryRemainResDesc(handle);
+    EXPECT_NE(ret, CCU_SUCCESS);
+    HcommCcuInsResDescDestroy(handle);
+}

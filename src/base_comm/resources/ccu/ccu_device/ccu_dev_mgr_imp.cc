@@ -580,7 +580,9 @@ HcclResult CcuDevMgrImp::QueryRemainRes(const int32_t deviceLogicId, const uint8
 {
     HcclResult ret;
     EXCEPTION_HANDLE_BEGIN
-    ret = Hccl::CcuResBatchAllocator::GetInstance(deviceLogicId).QueryRemainRes(dieId, internalType, remainNum);
+    ret = CheckCcuOpenSourceEnable() ?
+        CcuResBatchAllocator::GetInstance(deviceLogicId).QueryRemainRes(dieId, internalType, remainNum) :
+        Hccl::CcuResBatchAllocator::GetInstance(deviceLogicId).QueryRemainRes(dieId, internalType, remainNum);
     EXCEPTION_HANDLE_END
     return ret;
 }
