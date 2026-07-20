@@ -15,11 +15,8 @@
 #include <errno.h>
 #include "securec.h"
 #include "user_log.h"
-#include "dl_hal_function.h"
-#include "hccp.h"
 #include "hccp_ctx.h"
 #include "ra.h"
-#include "ra_comm.h"
 #include "ra_ctx.h"
 #include "ra_ctx_comm.h"
 #include "ra_rs_err.h"
@@ -745,22 +742,6 @@ int RaHdcCtxUpdateCi(struct RaCtxQpHandle *qpHandle, uint16_t ci)
     CHK_PRT_RETURN(ret, hccp_err("[update][ra_qp]hdc message process failed ret[%d], phyId[%u] devIndex[%u]",
         ret, phyId, qpHandle->devIndex), ret);
 
-    return 0;
-}
-
-int RaHdcCustomChannel(unsigned int phyId, struct CustomChanInfoIn *in, struct CustomChanInfoOut *out)
-{
-    union OpCustomChannelData opData = {0};
-    int ret;
-
-    opData.txData.phyId = phyId;
-    (void)memcpy_s(&opData.txData.info, sizeof(struct CustomChanInfoIn), in, sizeof(struct CustomChanInfoIn));
-
-    ret = RaHdcProcessMsg(RA_RS_CUSTOM_CHANNEL, phyId, (char *)&opData, sizeof(union OpCustomChannelData));
-    CHK_PRT_RETURN(ret != 0, hccp_err("[custom]hdc message process failed ret[%d], phyId[%u]", ret, phyId), ret);
-
-    (void)memcpy_s(out, sizeof(struct CustomChanInfoOut), &opData.rxData.info,
-        sizeof(struct CustomChanInfoOut));
     return 0;
 }
 

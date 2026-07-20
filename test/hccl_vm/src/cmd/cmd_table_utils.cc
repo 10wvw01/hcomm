@@ -265,9 +265,9 @@ void CmdTableShow(std::string &tableName)
             });
     } else if (tableName == "IpcMemRecord") {
         auto tables = RunnerDB::GetByPred<sim::IpcMemRecord>([](const sim::IpcMemRecord &) { return true; });
-        PrintTable<sim::IpcMemRecord>("| id | vir_mem_id | create_pid |", tables, [](const sim::IpcMemRecord &tmp) {
+        PrintTable<sim::IpcMemRecord>("| id | vir_mem_id | offset | create_pid |", tables, [](const sim::IpcMemRecord &tmp) {
             return "| " + std::to_string(tmp.id) + " | " + std::to_string(tmp.vir_mem_id) + " | " +
-                std::to_string(tmp.create_pid) + " |";
+                std::to_string(tmp.offset) + " | " + std::to_string(tmp.create_pid) + " |";
         });
     } else if (tableName == "IpcMemWhiteList") {
         auto tables = RunnerDB::GetByPred<sim::IpcMemWhiteList>([](const sim::IpcMemWhiteList &) { return true; });
@@ -443,8 +443,13 @@ void CmdTableShow(std::string &tableName)
                 std::to_string(tmp.user_ctx) + " | " + std::to_string(tmp.status) + " | " +
                 std::to_string(tmp.opcode) + " | " + std::to_string(tmp.byte_len) + " |";
         });
+    }  else if (tableName == "RaTlv") {
+        auto tables = RunnerDB::GetByPred<sim::RaTlv>([](const sim::RaTlv &) { return true; });
+        PrintTable<sim::RaTlv>("| id | physical_id |", tables, [](const sim::RaTlv &tmp) {
+            return "| " + std::to_string(tmp.id) + " | " + std::to_string(tmp.physical_id) + " |";
+        });
     } else {
-        std::cout << "undefine table " << tableName << std::endl;
+        HCCL_VM_ERROR("undefine table {}", tableName);
     }
 }
 
@@ -455,7 +460,7 @@ bool CmdTableUpdate(const std::string &table, const uint64_t id, const std::stri
                                     [value](sim::Device &d) { memcpy(d.soc_version, value.data(), value.size()); });
         return true;
     } else {
-        std::cout << "undefine update " << table << " [id=" << id << "]." << column << " = \"" << value << "\"" << std::endl;
+        HCCL_VM_ERROR("undefine update {} [id={}].{} = \"{}\"", table, id, column, value);
         return false;
     }
 }

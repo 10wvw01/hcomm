@@ -9,6 +9,7 @@
  */
 
 #include "ccu_launch.h"
+#include "adapter_rts_common.h"
 #include "ccu_res.h"
 
 #include <vector>
@@ -17,30 +18,24 @@
 
 #include "ccu_log.h"
 #include "ccu_types.h"
-#include "ccu_kernel_func.h"
 
 #include "hcom_common.h"
-#include "exception_handler.h"
 
 #include "ccu_kernel_mgr.h"
 #include "ccu_instance_mgr.h"
 #include "ccu_var_event_res_mgr.h"
 
 #include "thread.h"
-#include "rt_external.h"
 
 #include "env_config/env_config.h" // 暂时引用orion的环境变量处理模块
 
-#include "ccu_device_pub.h"
 
 #include "hcomm_adapter_rts.h"
 
 #include "task_param.h"
-#include "hcclCommOp.h"
 
 #include "ccu_assist_v1.h"
 
-#include "profiling_handler_lite.h"
 
 CcuResult HcommCcuInsCreate(const void *resDesc, uint32_t descNum, CcuInsHandle *insHandle)
 {
@@ -71,22 +66,59 @@ CcuResult HcommCcuInsCreate(const void *resDesc, uint32_t descNum, CcuInsHandle 
  * @return HcclResult 返回HcclResult类型的结果
  * @note 资源不足时返回HCCL_E_UNAVIL，其余非HCCL_SUCCESS结果属于错误
  */
-CcuResult HcommCcuInsDestroy(CcuInsHandle insHandle)
+CcuResult HcommCcuInsDestroy(CcuInsHandle insHandle, int32_t curDeviceLogicId)
 {
-    const uint32_t devLogicId = HcclGetThreadDeviceId();
-    CCU_CHK_RET(hcomm::CcuInstanceMgr::GetInstance(devLogicId).Destroy(insHandle));
+    // 获取当前线程的 DeviceId（线程变量）
+    const int32_t threadDevId = HcclGetThreadDeviceId();
+    HCCL_INFO("[%s] curDeviceLogicId[%d], threadDevId[%d]", __func__, curDeviceLogicId, threadDevId);
 
-    return CcuResult::CCU_SUCCESS;
+    // 先切换为目标 curDeviceLogicId
+    bool isDiffDevId = false;
+    if (curDeviceLogicId != threadDevId) {
+        CCU_CHK_RET(hrtSetDevice(curDeviceLogicId));
+        isDiffDevId = true;
+    }
+
+    // 销毁 CcuInstance
+    CcuResult ret = hcomm::CcuInstanceMgr::GetInstance(curDeviceLogicId).Destroy(insHandle);
+    if (ret != CCU_SUCCESS) {
+        HCCL_ERROR("[%s] Destroy CcuInstance failed, ret[%d]", __func__, ret);
+    }
+
+    /// 切换回原来的 DeviceId
+    if (isDiffDevId) {
+        CCU_CHK_RET(hrtSetDevice(threadDevId));
+    }
+    return ret;
 }
 
 CcuResult HcommCcuKernelRegisterStart(CcuInsHandle insHandle)
 {
-    // todo: 需要考虑怎么拦截start调用之前没有end
     const uint32_t devLogicId = HcclGetThreadDeviceId();
     auto *ccuIns = hcomm::CcuInstanceMgr::GetInstance(devLogicId).Get(insHandle);
     CCU_CHK_PTR_NULL(ccuIns);
 
-    CCU_CHK_RET(ccuIns->Reset());
+    CCU_CHK_RET(ccuIns->BeginRegister());
+
+    CcuResult ret = ccuIns->Reset();
+    if (ret != CcuResult::CCU_SUCCESS) {
+        (void)ccuIns->EndRegister();
+        HCCL_ERROR("[%s] failed, Reset failed[%d], rollback register state.", __func__, ret);
+        return ret;
+    }
+    return CcuResult::CCU_SUCCESS;
+}
+
+static CcuResult CcuKernelTryRegister(hcomm::CcuInstance *ccuIns, hcomm::CcuResPack *resPack,
+    uint32_t devLogicId, const char *kernelFuncName, const void *kernelFunc,
+    const void **kernelArgs, uint32_t argNum, CcuKernelHandle &newHandle)
+{
+    CCU_EXCEPTION_HANDLE_BEGIN
+    auto &kernelMgr = hcomm::CcuKernelMgr::GetInstance(devLogicId);
+    CCU_CHK_RET(kernelMgr.Register(*resPack, kernelFuncName,
+        kernelFunc, kernelArgs, argNum, newHandle));
+    CCU_CHK_RET(ccuIns->SaveKernel(newHandle));
+    CCU_EXCEPTION_HANDLE_END
     return CcuResult::CCU_SUCCESS;
 }
 
@@ -111,16 +143,26 @@ CcuResult HcommCcuKernelRegister(CcuInsHandle insHandle, uint32_t dieId,
     auto *ccuIns = hcomm::CcuInstanceMgr::GetInstance(devLogicId).Get(insHandle);
     CCU_CHK_PTR_NULL(ccuIns);
 
+    CCU_CHK_RET(ccuIns->CheckRegistering());
+
     auto *resPack = ccuIns->GetResPack();
     CCU_CHK_PTR_NULL(resPack);
 
     CcuKernelHandle newHandle{0};
-    CCU_EXCEPTION_HANDLE_BEGIN
-    auto &kernelMgr = hcomm::CcuKernelMgr::GetInstance(devLogicId);
-    CCU_CHK_RET(kernelMgr.Register(*resPack, kernelFuncName,
-        kernelFunc, kernelArgs, argNum, newHandle));
-    CCU_CHK_RET(ccuIns->SaveKernel(newHandle));
-    CCU_EXCEPTION_HANDLE_END
+    CcuResult ret = CcuKernelTryRegister(ccuIns, resPack, devLogicId, kernelFuncName,
+        kernelFunc, kernelArgs, argNum, newHandle);
+    if (ret != CcuResult::CCU_SUCCESS) {
+        ccuIns->AbortRegister();
+        if (CCU_CHK_RES_UNAVAIL(ret)) {
+            HCCL_WARNING("[%s] register kernel resource unavailable[%d], current register round aborted.",
+                __func__, ret);
+            return CcuResult::CCU_E_UNAVAIL;
+        } else {
+            HCCL_ERROR("[%s] failed, register kernel failed[%d], current register round aborted.",
+                __func__, ret);
+            return ret;
+        }
+    }
 
     *kernelHandle = newHandle;
     HCCL_INFO("[%s] success, take time [%lld]us.",
@@ -130,10 +172,11 @@ CcuResult HcommCcuKernelRegister(CcuInsHandle insHandle, uint32_t dieId,
 
 CcuResult HcommCcuKernelRegisterEnd(CcuInsHandle insHandle)
 {
-    // todo: 需要拦截是否start
     const uint32_t devLogicId = HcclGetThreadDeviceId();
     auto *ccuIns = hcomm::CcuInstanceMgr::GetInstance(devLogicId).Get(insHandle);
     CCU_CHK_PTR_NULL(ccuIns);
+
+    CCU_CHK_RET(ccuIns->EndRegister());
     const auto &newKernels = ccuIns->GetUntranslatedKernels();
 
     auto &kernelMgr = hcomm::CcuKernelMgr::GetInstance(devLogicId);
@@ -288,13 +331,9 @@ CcuResult HcommCcuKernelLaunch(ThreadHandle threadHandle,
 {
     const auto &startus = TIME_NOW();
 
-    CHK_PRT_RET(threadHandle == 0,
-        HCCL_ERROR("[%s] failed, thread handle is empty.", __func__),
-        CcuResult::CCU_E_PARA);
-
-    CHK_PRT_RET(kernelHandle == 0,
-        HCCL_ERROR("[%s] failed, kernel handle is empty.", __func__),
-        CcuResult::CCU_E_PARA);
+    CHK_PRT_RET(threadHandle == 0, HCCL_ERROR("[%s] failed, thread handle is empty.", __func__), CcuResult::CCU_E_PARA);
+    CHK_PRT_RET(kernelHandle == 0, HCCL_ERROR("[%s] failed, kernel handle is empty.", __func__), CcuResult::CCU_E_PARA);
+    CHK_PRT_RET(argNum > 0 && taskArgs == nullptr, HCCL_ERROR("[%s] failed, taskArgs is nullptr while argNum[%u] > 0.", __func__, argNum), CcuResult::CCU_E_PTR);
 
     const auto *rtsThread = reinterpret_cast<hccl::Thread *>(threadHandle);
     const auto *threadStream = rtsThread->GetStream();

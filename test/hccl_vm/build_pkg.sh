@@ -9,6 +9,21 @@
 
 set -e
 
+function usage() {
+  echo "Usage:"
+  echo "  sh build_pkg.sh [-h | --help]"
+  echo "                  [--install <hccl|hcomm>]"
+  echo "                  [--tool_path <PATH>]"
+  echo ""
+  echo "Options:"
+  echo "    -h, --help     Print usage"
+  echo "    --install <hccl|hcomm>"
+  echo "                   Specify which component to build/install, default: both"
+  echo "    --tool_path <PATH>"
+  echo "                   Set HCCL_VM_PATH, default: current directory"
+  echo ""
+}
+
 # ==========================================
 # 第一步：解析脚本参数和环境变量
 # ==========================================
@@ -21,6 +36,10 @@ TOOL_PATH=""
 # 2.解析命令行参数
 while [[ $# -gt 0 ]]; do
     case $1 in
+        -h | --help)
+            usage
+            exit 0
+            ;;
         --install)
             if [ "$2" == "hccl" ]; then
                 BUILD_HCCL=true
@@ -45,6 +64,7 @@ while [[ $# -gt 0 ]]; do
             ;;
         *)
             echo "错误: 未知参数 $1"
+            usage
             exit 1
             ;;
     esac
@@ -63,7 +83,7 @@ fi
 
 # 4.校验并获取 CANN 安装目录
 if [ -z "$ASCEND_HOME_PATH" ]; then
-    echo "错误: 环境变量 ASCEND_HOME_PATH 未设置，请参照source /home/myuser/workspace/Ascend/cann/set_env.sh设置"
+    echo "错误: 环境变量 ASCEND_HOME_PATH 未设置，请参照source /home/workspace/Ascend/cann/set_env.sh设置"
     exit 1
 fi
 
@@ -160,37 +180,14 @@ else
 fi
 
 # ==========================================
-# 第四步：拷贝驱动依赖库文件
-# ==========================================
-echo "正在拷贝驱动依赖库文件..."
-
-# 1.定义源路径和目标路径
-SOURCE_DIR="$ASCEND_INSTALL_PATH/cann/x86_64-linux/devlib/device"
-TARGET_DIR="$HCCL_VM_PATH/hccl_vm_install/device/lib64"
-
-# 2.检查目标目录是否存在，不存在则创建
-if [ ! -d "$TARGET_DIR" ]; then
-    echo "目录 $TARGET_DIR 不存在，正在创建..."
-    mkdir -p "$TARGET_DIR"
-fi
-
-# 3.拷贝指定的动态库文件 (libascend_hal.so, libc_sec.so, libmmpa.so)
-# 使用 -f 确保覆盖，-v 显示拷贝过程
-if [ -d "$SOURCE_DIR" ]; then
-    cp -fv "$SOURCE_DIR/libascend_hal.so" "$SOURCE_DIR/libc_sec.so" "$SOURCE_DIR/libmmpa.so" "$TARGET_DIR/"
-else
-    echo "错误: 源目录 $SOURCE_DIR 不存在，请检查 CANN 是否正确安装。"
-    exit 1
-fi
-
-# ==========================================
-# 第五步：拷贝并解压 aicpu 相关的 tar.gz 包
+# 第四步：拷贝并解压 aicpu 相关的 tar.gz 包
 # ==========================================
 echo "正在处理 aicpu 相关的构建产物..."
 
-# 1. 定义源文件路径
+# 1. 定义源文件路径和目标文件夹路径
 HCCL_AICPU_TAR=$(find "$HCCL_CODE_HOME" -name "aicpu_hccl.tar.gz" -type f | head -n 1)
 HCOMM_AICPU_TAR=$(find "$HCOMM_CODE_HOME" -name "aicpu_hcomm.tar.gz" -type f | head -n 1)
+TARGET_DIR="$HCCL_VM_PATH/hccl_vm_install/lib/aarch64"
 
 # 2.确保目标目录存在
 mkdir -p "$TARGET_DIR"

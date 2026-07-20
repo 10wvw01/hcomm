@@ -17,7 +17,9 @@
 #include <vector>
 
 #include "checker_def.h"
-#include "log.h"
+#include "sim_log.h"
+#include "utils/dump/dump_json_utils.h"
+#include "utils/error_codes.h"
 
 namespace HcclSim {
 void GenSendOffsetForOneRank(All2AllDataDesTagInner &all2AllDataDes, u32 rankSize, RankId targetRank, std::vector<u64> &sendOffsets)
@@ -42,7 +44,9 @@ HcclResult TaskCheckAll2AllSemantics(std::map<RankId, RankMemorySemantics> &allR
     for (RankId rankId = 0; rankId < rankSize; rankId++) {
         // 对应的rank不存在需要报错
         if (allRankMemSemantics.count(rankId) == 0) {
-            HCCL_ERROR("Missing rank %d mem semantics", rankId);
+            HCCL_VM_ERROR("{} AllToAll produced no output data for rank {}, but it should receive data "
+                "from all {} participating ranks.",
+                MakeErrorCodeText(ErrorCode::SEMANTIC_FINAL_MISSING), rankId, rankSize);
             return HcclResult::HCCL_E_PARA;
         }
 
@@ -52,46 +56,76 @@ HcclResult TaskCheckAll2AllSemantics(std::map<RankId, RankMemorySemantics> &allR
         u64    totalSize   = 0;
         RankId curRankId   = 0;
         u64    curDataSize = 0;
- 
+
         // curRankId向rankId发送的数据量是0 直接跳过
         while (curRankId < rankSize && all2AllDataDes.sendCountMatrix[curRankId * rankSize + rankId] == 0) {
             curRankId++;
         }
- 
+
         for (auto &ele : allRankMemSemantics[rankId][BufferType::OUTPUT]) {
+            const u64 rangeEnd = ele.startAddr + ele.size;
             if (ele.startAddr != totalSize) {
-                HCCL_ERROR("[rankId:%u]Missing buffer semantic: "
-                    "exepected startAddr is %llu, while cur buffer semantic startAddr is %llu, cur buffer semantic is %s",
-                    rankId, totalSize, ele.startAddr, ele.Describe().c_str());
+                HCCL_VM_ERROR("{} AllToAll output for rank {} should continue at 0x{:x}, "
+                    "but the next actual range starts at 0x{:x} (actual range: [0x{:x},0x{:x}))."
+                    "\nCurrent result range detail:\n{}",
+                    MakeErrorCodeText(ErrorCode::SEMANTIC_FINAL_MISSING),
+                    rankId, totalSize, ele.startAddr,
+                    ele.startAddr, rangeEnd, ele.Describe());
                 return HcclResult::HCCL_E_PARA;
             }
 
             if (ele.srcBufs.size() != 1) {
-                HCCL_ERROR("[rankId:%u]Cur buffer semantic should not be reduce, which mean srcBufs size should be 1, "
-                    "while cur buffer semantic is %s", rankId, ele.Describe().c_str());
+                HCCL_VM_ERROR("{} AllToAll output range [0x{:x},0x{:x}) for rank {} should "
+                    "come from exactly one source, but it actually comes from {} sources."
+                    "\nCurrent result range detail:\n{}",
+                    MakeErrorCodeText(ErrorCode::SEMANTIC_FINAL_REDUCE_ERROR),
+                    ele.startAddr, rangeEnd, rankId, ele.srcBufs.size(), ele.Describe());
                 return HcclResult::HCCL_E_PARA;
             }
 
             if (curRankId >= rankSize) {
-                HCCL_ERROR("[rankId:%u]Extra buffer semantic found", rankId);
-                return HcclResult::HCCL_E_PARA;
-            }
- 
-            if (ele.srcBufs.begin()->rankId != curRankId) {
-                HCCL_ERROR("[rankId:%u]Cur buffer semantic should come from rank %u, while it come from rank %u, "
-                    "cur buffer semantic is %s", rankId, curRankId, ele.srcBufs.begin()->rankId, ele.Describe().c_str());
+                HCCL_VM_ERROR("{} AllToAll expected output for rank {} has already ended, "
+                    "but outputRange [0x{:x},0x{:x}) is still present.\nCurrent result range detail:\n{}",
+                    MakeErrorCodeText(ErrorCode::CHECKER_RUNTIME_ERROR),
+                    rankId, ele.startAddr, rangeEnd, ele.Describe());
                 return HcclResult::HCCL_E_PARA;
             }
 
-            if (ele.srcBufs.begin()->bufType != BufferType::INPUT) {
-                HCCL_ERROR("[rankId:%u]Cur buffer semantic srcBufs bufType is not INPUT, cur buffer semantic is %s",
-                    rankId, ele.Describe().c_str());
+            const auto &srcBuf = *ele.srcBufs.begin();
+            const u64 expectedSrcAddr = sendOffsets[curRankId] + curDataSize;
+            const u64 expectedSrcEnd = expectedSrcAddr + ele.size;
+            const u64 actualSrcAddr = srcBuf.srcAddr;
+            const u64 actualSrcEnd = actualSrcAddr + ele.size;
+
+            if (srcBuf.rankId != curRankId) {
+                HCCL_VM_ERROR("{} AllToAll output range [0x{:x},0x{:x}) should come from "
+                    "rank{}.INPUT[0x{:x},0x{:x}), but it actually comes from rank{}.{}[0x{:x},0x{:x})."
+                    "\nCurrent result range detail:\n{}",
+                    MakeErrorCodeText(ErrorCode::SEMANTIC_FINAL_SRC_ERROR),
+                    ele.startAddr, rangeEnd, curRankId, expectedSrcAddr, expectedSrcEnd,
+                    srcBuf.rankId, BufferTypeToString(srcBuf.bufType), actualSrcAddr, actualSrcEnd,
+                    ele.Describe());
                 return HcclResult::HCCL_E_PARA;
             }
 
-            if (ele.srcBufs.begin()->srcAddr != sendOffsets[curRankId] + curDataSize) {
-                HCCL_ERROR("[rankId:%u]Cur buffer semantic srcBufs srcAddr should be %llu, while it is %llu, cur buffer semantic is %s",
-                    rankId, sendOffsets[curRankId] + curDataSize, ele.srcBufs.begin()->srcAddr, ele.Describe().c_str());
+            if (srcBuf.bufType != BufferType::INPUT) {
+                HCCL_VM_ERROR("{} AllToAll output range [0x{:x},0x{:x}) should come from "
+                    "rank{}.INPUT[0x{:x},0x{:x}), but it actually comes from rank{}.{}[0x{:x},0x{:x})."
+                    "\nCurrent result range detail:\n{}",
+                    MakeErrorCodeText(ErrorCode::SEMANTIC_FINAL_SRC_ERROR),
+                    ele.startAddr, rangeEnd, curRankId, expectedSrcAddr, expectedSrcEnd,
+                    srcBuf.rankId, BufferTypeToString(srcBuf.bufType), actualSrcAddr, actualSrcEnd,
+                    ele.Describe());
+                return HcclResult::HCCL_E_PARA;
+            }
+
+            if (srcBuf.srcAddr != expectedSrcAddr) {
+                HCCL_VM_ERROR("{} AllToAll output range [0x{:x},0x{:x}) should come from "
+                    "rank{}.INPUT[0x{:x},0x{:x}), but it actually comes from rank{}.INPUT[0x{:x},0x{:x})."
+                    "\nCurrent result range detail:\n{}",
+                    MakeErrorCodeText(ErrorCode::SEMANTIC_FINAL_SRC_ERROR),
+                    ele.startAddr, rangeEnd, curRankId, expectedSrcAddr, expectedSrcEnd, srcBuf.rankId,
+                    actualSrcAddr, actualSrcEnd, ele.Describe());
                 return HcclResult::HCCL_E_PARA;
             }
 
@@ -106,17 +140,26 @@ HcclResult TaskCheckAll2AllSemantics(std::map<RankId, RankMemorySemantics> &allR
                     curRankId++;
                 }
             } else if (curDataSize > recvDataSizeFromCurRank) {
-                HCCL_ERROR("[rankId:%u]Accumulated semantic size from rank %u is %llu, greater than expected %llu",
-                    rankId, curRankId, curDataSize, recvDataSizeFromCurRank);
+                HCCL_VM_ERROR("{} AllToAll data collected from rank{}.INPUT for rank {} becomes larger "
+                    "than expected after outputRange [0x{:x},0x{:x}). The accumulated size is 0x{:x}, "
+                    "but the expected size from this source rank is 0x{:x}.\nCurrent result range detail:\n{}",
+                    MakeErrorCodeText(ErrorCode::SEMANTIC_FINAL_SIZE_ERROR),
+                    curRankId, rankId, ele.startAddr, rangeEnd, curDataSize,
+                    recvDataSizeFromCurRank, ele.Describe());
                 return HcclResult::HCCL_E_PARA;
             }
             totalSize += ele.size;
         }
         // 如果curRankId等于rankSize，表示已经接受到其他所有rank的数据
         if (curRankId != rankSize) {
-            HCCL_ERROR("[rankId:%u]Missing buffer semantics in tail: already checked total size is %llu, "
-                "accumulated semantic size from rank %u is %llu, while rankSize is %u",
-                rankId, totalSize, curRankId, curDataSize, rankSize);
+            const u64 expectedDataSizeFromCurRank =
+                all2AllDataDes.sendCountMatrix[curRankId * rankSize + rankId] * CHECK_SIZE_TABLE[all2AllDataDes.recvType];
+            const u64 missingSizeFromCurRank = expectedDataSizeFromCurRank - curDataSize;
+            HCCL_VM_ERROR("{} AllToAll output for rank {} ends too early. The checker has "
+                "validated 0x{:x} bytes in total, but data from rank{} is still incomplete: "
+                "0x{:x} bytes are missing (received 0x{:x}, expected 0x{:x}).",
+                MakeErrorCodeText(ErrorCode::SEMANTIC_FINAL_MISSING),
+                rankId, totalSize, curRankId, missingSizeFromCurRank, curDataSize, expectedDataSizeFromCurRank);
             return HcclResult::HCCL_E_PARA;
         }
     }

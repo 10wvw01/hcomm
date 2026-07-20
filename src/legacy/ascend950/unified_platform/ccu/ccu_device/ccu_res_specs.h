@@ -39,7 +39,6 @@ constexpr uint16_t CCU_RESOURCE_XN_PER_SIZE    = 8;
 constexpr uint32_t MOVE_16_BITS = 16;
 constexpr uint32_t MOVE_24_BITS = 24;
 
-
 // CcuBlockResStrategy 定义了资源管理块资源类型的块大小
 struct CcuBlockResStrategy {
     uint32_t loopNum{16};

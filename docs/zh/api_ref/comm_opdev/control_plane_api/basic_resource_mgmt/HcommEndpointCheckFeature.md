@@ -2,9 +2,21 @@
 
 ## 产品支持情况
 
+<!-- npu="950" id1 -->
 - Ascend 950PR/Ascend 950DT：支持
+<!-- end id1 -->
+<!-- npu="A3" id2 -->
 - Atlas A3 训练系列产品/Atlas A3 推理系列产品：不支持
+<!-- end id2 -->
+<!-- npu="910b" id3 -->
 - Atlas A2 训练系列产品/Atlas A2 推理系列产品：不支持
+<!-- end id3 -->
+<!-- npu="910" id4 -->
+- Atlas 训练系列产品：不支持
+<!-- end id4 -->
+<!-- npu="310p" id5 -->
+- Atlas 推理系列产品：不支持
+<!-- end id5 -->
 
 ## 功能说明
 
@@ -22,7 +34,7 @@ HcommResult HcommEndpointCheckFeature(HcommEndpointFeatureType featureType, cons
 
 ## 参数说明
 
-| 参数名 | 输入/输出 | 说明 |
+| 参数名 | 输入/输出 | 描述 |
 | --- | --- | --- |
 | featureType | 输入 | 待查询的特性类型。<br>HcommEndpointFeatureType类型的定义请参见[HcommEndpointFeatureType](../../datatype_definition/HcommEndpointFeatureType.md)。 |
 | endpointDesc | 输入 | 端点描述信息，用于指定待查询的端点属性（协议、地址、位置等），无需实际创建端点即可查询。<br>EndpointDesc类型的定义请参见[EndpointDesc](../../datatype_definition/EndpointDesc.md)。<br>该参数不能为空指针。 |

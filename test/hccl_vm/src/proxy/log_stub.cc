@@ -8,14 +8,17 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+// 日志染色: 模块 tag (须在 include sim_log.h 之前)
+#undef  HCCL_VM_MODULE
+#define HCCL_VM_MODULE "HCCL_LOG"
+
 #include <cstdarg>
 #include <cstdint>
 #include <cstdio>
-#include <map>
 #include <mutex>
-#include <string>
 
 #include "sim_log.h"
+
 
 constexpr size_t LOG_MSG_BUFFER_SIZE = 1024;
 
@@ -32,62 +35,54 @@ int32_t CheckLogLevel(int32_t moduleId, int32_t logLevel)
     return static_cast<int32_t>(true);
 }
 
-void DlogPrintStub(int level, const char *msgBuffer)
+void DlogPrintStub(int level, int moduleId, const char *msgBuffer)
 {
     std::call_once(log_initialized_flag, []() {
-        LogConfig config;
-        config.fileBaseName = "hccl_proxy";
-        // auto* proxyConfig = SHMManager::GetProxyConfig();
-        // if (proxyConfig != nullptr) {
-        //     config.consoleLevel = proxyConfig->consoleLogLevel;
-        //     config.fileLevel = proxyConfig->fileLogLevel;
-        // }
-        config.filePath = "logs/proxy";
+        if (g_logger != nullptr) {
+            return;
+        }
+        LogConfig config = LoadLogConfig("proxy");
         InitLogger(config);
     });
 
     switch (level) {
     case 0:
-        HCCL_VM_DEBUG("[HCCL_LOG]{}", msgBuffer);
+        HCCL_VM_DEBUG("[{}]{}", moduleId & 0xFF, msgBuffer);
         break;
     case 1:
-        HCCL_VM_INFO("[HCCL_LOG]{}", msgBuffer);
+        HCCL_VM_INFO("[{}]{}", moduleId & 0xFF, msgBuffer);
         break;
     case 2:
-        HCCL_VM_WARN("[HCCL_LOG]{}", msgBuffer);
+        HCCL_VM_WARN("[{}]{}", moduleId & 0xFF, msgBuffer);
         break;
     case 3:
-        HCCL_VM_ERROR("[HCCL_LOG]{}", msgBuffer);
+        HCCL_VM_ERROR("[{}]{}", moduleId & 0xFF, msgBuffer);
         break;
     default:
-        HCCL_VM_TRACE("[HCCL_LOG]{}", msgBuffer);
+        HCCL_VM_TRACE("[{}]{}", moduleId & 0xFF, msgBuffer);
     }
 }
 
 void DlogRecord(int moduleId, int level, const char *fmt, ...)
 {
-    (void) moduleId;
-    // 定义一个缓冲区，用于存储格式化后的字符串
     char buffer[LOG_MSG_BUFFER_SIZE] = {0};
     va_list args;
     va_start(args, fmt);
-    vsnprintf(buffer, sizeof(buffer), fmt, args); 
+    vsnprintf(buffer, sizeof(buffer), fmt, args);
     va_end(args);
 
-    DlogPrintStub(level, buffer);
+    DlogPrintStub(level, moduleId, buffer);
 }
 
 void _Z10DlogRecordiiPKcz(int moduleId, int level, const char *fmt, ...)
 {
-    (void) moduleId;
-    // 定义一个缓冲区，用于存储格式化后的字符串
     char buffer[LOG_MSG_BUFFER_SIZE] = {0};
     va_list args;
     va_start(args, fmt);
-    vsnprintf(buffer, sizeof(buffer), fmt, args); 
+    vsnprintf(buffer, sizeof(buffer), fmt, args);
     va_end(args);
 
-    DlogPrintStub(level, buffer);
+    DlogPrintStub(level, moduleId, buffer);
 }
 
 #ifdef __cplusplus

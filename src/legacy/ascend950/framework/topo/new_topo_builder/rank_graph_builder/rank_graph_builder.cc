@@ -12,8 +12,6 @@
 #include <array>
 #include "rank_graph_builder.h"
 #include "detour_service.h"
-#include "env_func.h"
-#include "env_config.h"
 #include "json_parser.h"
 #include "phy_topo_builder.h"
 
@@ -131,10 +129,13 @@ void RankGraphBuilder::AddPeer2NetLink(const u32 netLayer,  const string &netIns
         // 将rank插入到当前netInstance对应的topoInstance中
         tempNetInsts_[netLayer][netInstId]->UpdateTopoInst(topoInstId, topoType, rankId);
 
-        HCCL_INFO("[RankGraphBuilder][AddPeer2NetLink] Add Peer2NetLink Net2PeerLink success. level[%u] "
-                   "netInstId[%s] rankId[%u] planeId[%s] AddrStr[%s],topoInstId[%u],topoType[%u]",
-            netLayer,  netInstId.c_str(), rankId, fabNode->GetPlaneId().c_str(), addrInfo.addr.Describe().c_str(),
-            topoInstId, topoType);
+        // 只打印当前卡的rank_id和eid对应关系
+        if (rankId == myRank_) {
+            HCCL_RUN_INFO("[RankGraphBuilder][AddPeer2NetLink] Add Peer2NetLink Net2PeerLink success. level[%u] "
+                       "netInstId[%s] rankId[%u] planeId[%s] AddrStr[%s],topoInstId[%u],topoType[%u]",
+                netLayer,  netInstId.c_str(), rankId, fabNode->GetPlaneId().c_str(), addrInfo.addr.Describe().c_str(),
+                topoInstId, topoType);
+        }
     }
 }
 
@@ -452,7 +453,7 @@ void RankGraphBuilder::BuildPeer2PeerLinks()
                 if (sourceIfaces.empty() || targetIfaces.empty()) {
                     // 没有可用的接口。
                     HCCL_WARNING("[RankGraphBuilder][BuildPeer2PeerLinks] no available interface, "
-                        "srcRankId[%u] dstRankId[%u].", srcRankId, dstRankId);
+                        "srcRankId[%d] dstRankId[%d].", srcRankId, dstRankId);
                     continue;
                 }
                 srcPeer->AddConnInterfaces(0, sourceIfaces);
@@ -510,7 +511,7 @@ void RankGraphBuilder::UpdateTopoInstForMyRankOnly()
 }
 
 std::vector<std::shared_ptr<NetInstance::ConnInterface>> ConstructConnIFromPhyTopoConnIAndPortMap(
-        std::shared_ptr<PhyTopo::ConnInterface> phyConnIFace, const std::map<std::string, IpAddress>& portAddrMap, 
+        std::shared_ptr<PhyTopo::ConnInterface> phyConnIFace, const std::map<std::string, std::vector<IpAddress>>& portAddrMap, 
         const TopoType topoType, const u32 topoInstId, u32 localDeviceId) {
     std::vector<std::shared_ptr<NetInstance::ConnInterface>> netConnIFaces;
     std::set<string> phyPorts = phyConnIFace->GetPorts();
@@ -533,13 +534,15 @@ std::vector<std::shared_ptr<NetInstance::ConnInterface>> ConstructConnIFromPhyTo
                 HCCL_WARNING("[RankGraphBuilder][ConstructConnIFromPhyTopoConnIAndPortMap] topo use port [%s] not find addrs in ranktable.", port.c_str());
                 continue;
             }
-            auto it = addr2Ports.find(itPort->second);
-            if (it == addr2Ports.end()) {
-                std::set<std::string> newPorts;
-                newPorts.insert(port);
-                addr2Ports[itPort->second] = newPorts;
-            } else {
-                it->second.insert("8080");
+            for (auto addr : itPort->second) {
+                auto it = addr2Ports.find(addr);
+                if (it == addr2Ports.end()) {
+                    std::set<std::string> newPorts;
+                    newPorts.insert(port);
+                    addr2Ports[addr] = newPorts;
+                } else {
+                    it->second.insert("8080");
+                }
             }
         }
     }

@@ -11,6 +11,12 @@
 <!-- npu="910b" id3 -->
 - Atlas A2 训练系列产品/Atlas A2 推理系列产品：不支持
 <!-- end id3 -->
+<!-- npu="910" id4 -->
+- Atlas 训练系列产品：不支持
+<!-- end id4 -->
+<!-- npu="310p" id5 -->
+- Atlas 推理系列产品：不支持
+<!-- end id5 -->
 
 ## 功能说明
 
@@ -37,11 +43,11 @@ CCU_DO {
 
 ## 参数说明
 
-| 参数名 | 说明 |
+| 参数名 | 描述 |
 | --- | --- |
 | condExpr | 条件表达式，类型为`AscendC::ccu::CondExpr`。通过`ccu::Variable`的`operator==(uint64_t)`或`operator!=(uint64_t)`产生。条件在运行期由CCU硬件计算。 |
 
-`CondExpr`的定义与生成方式请参见[CCU_IF](CCU_IF.md#condexpr)。
+`CondExpr`的定义与生成方式请参见[CCU_IF](CCU_IF.md#参数说明)。
 
 ## 返回值
 
@@ -49,6 +55,8 @@ CCU_DO {
 
 ## 约束说明
 
+- `CCU_WHILE（condExpr）`后必须紧跟{}包裹的循环代码块
+- A5代际的`CCU_WHILE`当前的`condExpr`只支持==和！=两种判断模式
 - `condExpr`中比较的立即数（`imm`）必须为`uint64_t`类型。
 - 作为独立while循环使用时，`CCU_WHILE`可以嵌套，内层`CCU_WHILE`可在外层`CCU_WHILE`的body内使用。
 - `CCU_WHILE`（独立while）可以与`CCU_IF`组合嵌套。

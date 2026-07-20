@@ -10,13 +10,13 @@
 
 #include "ccu_instance.h"
 
+#include <algorithm>
+
 #include "log.h"
 #include "ccu_log.h"
 
 #include "hcom_common.h"
-#include "exception_handler.h"
 
-#include "ccu_dev_mgr.h"
 #include "ccu_res_pack.h"
 #include "ccu_kernel_mgr.h"
 #include "ccu_var_event_res_mgr.h"
@@ -100,6 +100,58 @@ CcuResult CcuInstance::SaveKernel(const CcuKernelHandle kernelHandle)
 const std::vector<CcuKernelHandle> &CcuInstance::GetUntranslatedKernels()
 {
     return untranslatedKernelHandles_;
+}
+
+CcuResult CcuInstance::BeginRegister()
+{
+    if (registerState_ == RegisterState::REGISTERING) {
+        HCCL_ERROR("[CcuInstance][%s] failed, previous register round is not ended, "
+            "HcommCcuKernelRegisterEnd is missing before a new HcommCcuKernelRegisterStart.", __func__);
+        return CcuResult::CCU_E_INTERNAL;
+    }
+    registerState_ = RegisterState::REGISTERING;
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuInstance::CheckRegistering() const
+{
+    if (registerState_ != RegisterState::REGISTERING) {
+        HCCL_ERROR("[CcuInstance][%s] failed, HcommCcuKernelRegister must be called between "
+            "HcommCcuKernelRegisterStart and HcommCcuKernelRegisterEnd.", __func__);
+        return CcuResult::CCU_E_INTERNAL;
+    }
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuInstance::EndRegister()
+{
+    if (registerState_ == RegisterState::IDLE) {
+        HCCL_ERROR("[CcuInstance][%s] failed, HcommCcuKernelRegisterEnd is called without a matching "
+            "HcommCcuKernelRegisterStart.", __func__);
+        return CcuResult::CCU_E_INTERNAL;
+    }
+    if (registerState_ == RegisterState::REGISTER_ABORTED) {
+        HCCL_WARNING("[CcuInstance][%s] previous register round was aborted due to error, "
+            "close it to keep Start/End paired, no kernel will be translated.", __func__);
+    }
+    registerState_ = RegisterState::IDLE;
+    return CcuResult::CCU_SUCCESS;
+}
+
+void CcuInstance::AbortRegister()
+{
+    for (auto kernelHandle : untranslatedKernelHandles_) {
+        if (kernelHandle == 0) {
+            continue;
+        }
+        (void)CcuKernelMgr::GetInstance(devLogicId_).UnRegister(kernelHandle);
+        auto it = std::find(kernelHandles_.begin(), kernelHandles_.end(), kernelHandle);
+        if (it != kernelHandles_.end()) {
+            kernelHandles_.erase(it);
+        }
+    }
+    untranslatedKernelHandles_.clear();
+    registerState_ = RegisterState::REGISTER_ABORTED;
 }
 
 } // namespace hcomm

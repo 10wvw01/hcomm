@@ -20,6 +20,7 @@ extern "C" {
 
 HcclResult HcclLegacyGroupStart();
 HcclResult HcclLegacyGroupEnd();
+HcclResult HcclLegacyAsyncJobLaunch();
 
 #ifdef __cplusplus
 }
@@ -40,4 +41,8 @@ HcclResult taskAppend(HcclComm comm, hcclOpInfo& info);
 
 
 }// namespace hccl
+
+u64 calcOpDataVolume(const hccl::hcclOpInfo& info);
+std::vector<hccl::hcclOpInfo> sortGroupTasks(const std::deque<hccl::hcclOpInfo>& tasks);
+
 #endif

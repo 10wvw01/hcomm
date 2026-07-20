@@ -19,28 +19,26 @@
 #include "aiv_resource_manager.h"
 #include "hccl_types.h"
 #include "sim_log.h"
+#include "sim_common_defs.h"
 
 using HcclSim::HcclVmResult;
 
-static constexpr uint64_t HCCL_AIV_FLAG_SLOT_BYTES = 128ULL;
-
-static AivSim::flag_t* GetFlagSlotPtr(const AivBufferResource& flagBuffer, uint64_t flagSlotOffset, uint32_t taskId)
+static AivSim::flag_t* GetCommInfoCellPtr(
+    const AivBufferResource& aivCommInfoBuffer, uint64_t commInfoOffset, uint32_t taskId)
 {
-    if (flagBuffer.realAddr == nullptr || flagBuffer.size < sizeof(AivSim::flag_t)) {
-        HCCL_VM_ERROR("Flag buffer invalid, taskId={:d}, flagBufferSize={:d}", taskId, flagBuffer.size);
+    if (aivCommInfoBuffer.realAddr == nullptr || aivCommInfoBuffer.size < sizeof(AivSim::flag_t)) {
+        HCCL_VM_ERROR("AIV commInfo buffer invalid, taskId={:d}, aivCommInfoSize={:d}", taskId,
+            aivCommInfoBuffer.size);
         return nullptr;
     }
-
-    const uint64_t maxSlotOffset = (flagBuffer.size - sizeof(AivSim::flag_t)) / HCCL_AIV_FLAG_SLOT_BYTES;
-    if (flagSlotOffset > maxSlotOffset) {
-        HCCL_VM_ERROR("Flag offset out-of-bounds, taskId={:d}, flagSlotOffset={:d}, flagBufferSize={:d}",
-            taskId, flagSlotOffset, flagBuffer.size);
+    if (commInfoOffset % AivCommInfoLayout::SYNC_CELL_BYTES != 0 ||
+        commInfoOffset > aivCommInfoBuffer.size - sizeof(AivSim::flag_t)) {
+        HCCL_VM_ERROR("AIV commInfo cell offset invalid, taskId={:d}, commInfoOffset={:d}, aivCommInfoSize={:d}",
+            taskId, commInfoOffset, aivCommInfoBuffer.size);
         return nullptr;
     }
-
-    const uint64_t flagByteOffset = flagSlotOffset * HCCL_AIV_FLAG_SLOT_BYTES;
-    auto* flagBufferBytes = static_cast<uint8_t*>(flagBuffer.realAddr);
-    return reinterpret_cast<AivSim::flag_t*>(flagBufferBytes + flagByteOffset);
+    auto* commInfoBytes = static_cast<uint8_t*>(aivCommInfoBuffer.realAddr);
+    return reinterpret_cast<AivSim::flag_t*>(commInfoBytes + commInfoOffset);
 }
 
 static void AppendPipeTasksToQueue(
@@ -78,7 +76,7 @@ AivBlock::~AivBlock() {
 }
 
 bool AivGraphExecutor::Init(uint32_t rankId, uint32_t launchIdx) {
-    HCCL_VM_DEBUG("[AivGraphExecutor][Init] begin, launchIdx={}, rankId={}", launchIdx_, rankId_);
+    HCCL_VM_DEBUG("begin, launchIdx={}, rankId={}", launchIdx_, rankId_);
     rankId_ = rankId;
     launchIdx_ = launchIdx;
 
@@ -86,7 +84,7 @@ bool AivGraphExecutor::Init(uint32_t rankId, uint32_t launchIdx) {
     std::string errorMessage;
     if (!AivTaskSnapshotLoader::LoadRuntimeTaskSnapshotByLaunchDirect(
             rankId_, static_cast<uint32_t>(launchIdx_), taskSnapshot, &errorMessage)) {
-        HCCL_VM_ERROR("[AivGraphExecutor][Init] failed to load runtime snapshot, launchIdx={}, rankId={}, reason={}",
+        HCCL_VM_ERROR("failed to load runtime snapshot, launchIdx={}, rankId={}, reason={}",
                   launchIdx_, rankId_, errorMessage);
         return false;
     }
@@ -99,7 +97,7 @@ bool AivGraphExecutor::Init(uint32_t rankId, uint32_t launchIdx) {
 
     rankId_ = taskSnapshot.rankId;
     rankSize_ = taskSnapshot.rankSize;
-    HCCL_VM_DEBUG("[AivGraphExecutor][Init] snapshot loaded, launchIdx={}, rankId={}, rankSize={}, file={}, aivBlockNum={}",
+    HCCL_VM_DEBUG("snapshot loaded, launchIdx={}, rankId={}, rankSize={}, file={}, aivBlockNum={}",
               launchIdx_, rankId_, rankSize_, taskSnapshot.filePath, taskSnapshot.blocks.size());
 
     uint32_t maxTaskId = 0;
@@ -116,7 +114,7 @@ bool AivGraphExecutor::Init(uint32_t rankId, uint32_t launchIdx) {
         aivTaskQueues_.emplace_back();
         AppendPipeTasksToQueue(block.mte3Tasks, aivTaskQueues_.back(), maxTaskId, maxEventId, maxSyncRound);
 
-        HCCL_VM_TRACE("[AivGraphExecutor][Init] blockIdx={}, scalarTaskCount={}, mte2TaskCount={}, mte3TaskCount={}, maxEventId={}",
+        HCCL_VM_TRACE("blockIdx={}, scalarTaskCount={}, mte2TaskCount={}, mte3TaskCount={}, maxEventId={}",
                   block.blockIdx, block.scalarTasks.size(), block.mte2Tasks.size(), block.mte3Tasks.size(), maxEventId);
         aivBlocks_.emplace_back(std::make_unique<AivBlock>(block.blockIdx, maxEventId, AivSim::AIV_UB_SIZE));
     }
@@ -129,11 +127,11 @@ bool AivGraphExecutor::Init(uint32_t rankId, uint32_t launchIdx) {
         syncAllRegisters_.emplace_back(pipeSize, false);
     }
 
-    HCCL_VM_DEBUG("[AivGraphExecutor][Init] queueCount={}, maxTaskId={}, pipeBarrierRegisterCount={}, syncAllRegisterCount={}, aivBlockNum={}",
+    HCCL_VM_DEBUG("queueCount={}, maxTaskId={}, pipeBarrierRegisterCount={}, syncAllRegisterCount={}, aivBlockNum={}",
               aivTaskQueues_.size(), maxTaskId, pipeBarrierRegisters_.size(), syncAllRegisters_.size(), aivBlocks_.size());
 
     isInitialized_ = true;
-    HCCL_VM_INFO("[AivGraphExecutor][Init] success, launchIdx={}, rankId={}", launchIdx_, rankId_);
+    HCCL_VM_INFO("success, launchIdx={}, rankId={}", launchIdx_, rankId_);
     return true;
 }
 
@@ -204,7 +202,7 @@ HcclVmResult AivGraphExecutor::ExecuteTask(std::shared_ptr<AivSim::AivTask> task
 }
 
 HcclVmResult AivGraphExecutor::ExecuteTask(std::shared_ptr<AivSim::AivTaskMemCopy> task) {
-    HCCL_VM_DEBUG(task->Describe());
+    HCCL_VM_DEBUG("{}", task->Describe());
 
     if (task->GetSrc().GetSize() != task->GetDst().GetSize()) {
         HCCL_VM_ERROR("task invalid, len not match, taskId={:d}", task->GetTaskId());
@@ -254,8 +252,8 @@ void* AivGraphExecutor::GetMemPtr(std::shared_ptr<T> task, bool isSrc) {
             rankMem = &rankResource->outputBuffer;
         } else if (slice.GetType() == AivSim::AivBufferType::CCL) {
             rankMem = &rankResource->cclBuffer;
-        } else if (slice.GetType() == AivSim::AivBufferType::FLAG) {
-            rankMem = &rankResource->flagBuffer;
+        } else if (slice.GetType() == AivSim::AivBufferType::AIV_COMM) {
+            rankMem = &rankResource->aivCommInfoBuffer;
         } else {
             HCCL_VM_ERROR("Mem type invalid, taskId={:d} sliceType={:d}", task->GetTaskId(), static_cast<uint32_t>(slice.GetType()));
             return nullptr;
@@ -270,7 +268,7 @@ void* AivGraphExecutor::GetMemPtr(std::shared_ptr<T> task, bool isSrc) {
 }
 
 HcclVmResult AivGraphExecutor::ExecuteTask(std::shared_ptr<AivSim::AivTaskReduce> task) {
-    HCCL_VM_DEBUG(task->Describe());
+    HCCL_VM_DEBUG("{}", task->Describe());
 
     if (task->GetSrc().GetSize() != task->GetDst().GetSize()) {
         HCCL_VM_ERROR("task invalid, len not match, taskId={:d}", task->GetTaskId());
@@ -399,7 +397,7 @@ HcclVmResult AivGraphExecutor::ExecuteTask(std::shared_ptr<AivSim::AivTaskSyncAl
 }
 
 HcclVmResult AivGraphExecutor::ExecuteTask(std::shared_ptr<AivSim::AivTaskSendFlag> task) {
-    HCCL_VM_DEBUG(task->Describe());
+    HCCL_VM_DEBUG("{}", task->Describe());
 
     auto* rankResource = AivResourceManager::GetInstance().GetRankResource(task->GetRank());
     if (rankResource == nullptr) {
@@ -407,7 +405,7 @@ HcclVmResult AivGraphExecutor::ExecuteTask(std::shared_ptr<AivSim::AivTaskSendFl
         return HcclVmResult::HCCL_SIM_VRT_ERROR_CMD;
     }
 
-    auto* flagPtr = GetFlagSlotPtr(rankResource->flagBuffer, task->GetFlagOffset(), task->GetTaskId());
+    auto* flagPtr = GetCommInfoCellPtr(rankResource->aivCommInfoBuffer, task->GetCommInfoOffset(), task->GetTaskId());
     if (flagPtr == nullptr) {
         return HcclVmResult::HCCL_SIM_VRT_ERROR_CMD;
     }
@@ -417,7 +415,7 @@ HcclVmResult AivGraphExecutor::ExecuteTask(std::shared_ptr<AivSim::AivTaskSendFl
 }
 
 HcclVmResult AivGraphExecutor::ExecuteTask(std::shared_ptr<AivSim::AivTaskRecvFlag> task) {
-    HCCL_VM_DEBUG(task->Describe());
+    HCCL_VM_DEBUG("{}", task->Describe());
 
     auto* rankResource = AivResourceManager::GetInstance().GetRankResource(task->GetRank());
     if (rankResource == nullptr) {
@@ -425,7 +423,7 @@ HcclVmResult AivGraphExecutor::ExecuteTask(std::shared_ptr<AivSim::AivTaskRecvFl
         return HcclVmResult::HCCL_SIM_VRT_ERROR_CMD;
     }
 
-    auto* flagPtr = GetFlagSlotPtr(rankResource->flagBuffer, task->GetFlagOffset(), task->GetTaskId());
+    auto* flagPtr = GetCommInfoCellPtr(rankResource->aivCommInfoBuffer, task->GetCommInfoOffset(), task->GetTaskId());
     if (flagPtr == nullptr) {
         return HcclVmResult::HCCL_SIM_VRT_ERROR_CMD;
     }
@@ -456,5 +454,5 @@ void AivGraphExecutor::ShowCurrentTaskStatus() {
         ss << "]";
     }
     ss << "}";
-    HCCL_VM_DEBUG(ss.str());
+    HCCL_VM_DEBUG("{}", ss.str());
 }

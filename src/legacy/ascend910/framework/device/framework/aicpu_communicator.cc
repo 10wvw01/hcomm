@@ -18,6 +18,7 @@
 #include "executor_tracer.h"
 #include "profiling_manager_device.h"
 #include "utils/aicpu_hdc_utils.h"
+#include "comm_engine_utils.h"
 #include "utils/hccl_aicpu_utils.h"
 #include "framework/aicpu_hdc.h"
 #include "common/aicpu_sqe_context.h"
@@ -172,7 +173,7 @@ HcclResult HcclCommAicpu::InitUtraceInfo(const HcclOpResParam *commParam)
 
 HcclResult HcclCommAicpu::InitProfResource()
 {
-    groupHashId_ = dfx::ProfilingManager::GetProfHashId(identifier_.c_str(), identifier_.length());
+    groupHashId_ = dfx::ProfilingManager::GetProfHashId(identifier_.c_str(), identifier_.length());	 
     HCCL_RUN_INFO("[Init][ProfResource]group[%s], groupHashId_[%llu].", identifier_.c_str(), groupHashId_);
 
     dfx::ProfCommInfo profInfo{ groupHashId_, topoInfo_.userRankSize, topoInfo_.userRank };
@@ -3333,9 +3334,7 @@ HcclResult HcclCommAicpu::PrintTaskExceptionAllThreads()
 
 void HcclCommAicpu::PrintTaskExceptionAllComm()
 {
-    ReadWriteLockBase &commAicpuMapMutex = AicpuHcclProcess::AicpuGetCommMutex();
-    ReadWriteLock rwlock(commAicpuMapMutex);
-    rwlock.readLock();
+    std::shared_lock<std::shared_mutex> rwlock(AicpuHcclProcess::AicpuGetCommMutex());
 
     // 先打印本通信域的taskException
     (void)PrintTaskExceptionAllStreams();
@@ -3352,14 +3351,11 @@ void HcclCommAicpu::PrintTaskExceptionAllComm()
         (void)hcclAicpu->PrintTaskExceptionAllThreads();
         (void)hcclAicpu->PrintTaskExceptionAllStreams();
     }
-    rwlock.readUnlock();
 }
 
 void HcclCommAicpu::PrintAicpuCommExecStatus()
 {
-    ReadWriteLockBase &commAicpuMapMutex = AicpuHcclProcess::AicpuGetCommMutex();
-    ReadWriteLock rwlock(commAicpuMapMutex);
-    rwlock.readLock();
+    std::shared_lock<std::shared_mutex> rwlock(AicpuHcclProcess::AicpuGetCommMutex());
 
     // 记录通信域占核情况
     int64_t inExecGroupNum = 0;
@@ -3388,7 +3384,6 @@ void HcclCommAicpu::PrintAicpuCommExecStatus()
             "Aicpu core being fully utilized may cause tasks to get stuck, and it is necessary to reduce the num of comm.",
             inExecGroupNum, aicpuCommInfo.size(), aicpuCoreNum);
     }
-    rwlock.readUnlock();
 }
 
 HcclResult HcclCommAicpu::PrintTaskExceptionAllStreams()
@@ -4943,8 +4938,7 @@ HcclResult HcclCommAicpu::SendTaskExceptionByMBox(const uint16_t &rsErrorCode)
 void HcclCommAicpu::HandleIndOpCqe()
 {
     std::unique_lock<std::mutex> lock(queryCqeMutex_);
-    ReadWriteLock rwLock(threadAicpuMutex_);
-    rwLock.readLock();
+    std::shared_lock<std::shared_mutex> rwLock(threadAicpuMutex_);
     for (auto &thread : threads_) {
         if (thread == nullptr) {
             continue;
@@ -4969,7 +4963,6 @@ void HcclCommAicpu::HandleIndOpCqe()
         }
         ReportIndOpCqe(stream, cqeException, cqeStatus);
     }
-    rwLock.readUnlock();
 }
 
 void HcclCommAicpu::ReportIndOpCqe(hccl::Stream &stream, const rtLogicCqReport_t &cqeException, CqeStatus cqeStatus)
@@ -5300,7 +5293,7 @@ HcclResult HcclCommAicpu::InitAicpuIndOp(CommAicpuParam *commAicpuParam)
     CHK_RET(taskExecption_.Init(devId_, topoInfo_.userRank, identifier_));
     CHK_RET(RegisterProfCallBack());
 
-    if (topoInfo_.deviceType == DevType::DEV_TYPE_950) {
+    if (topoInfo_.deviceType == DevType::DEV_TYPE_950 || topoInfo_.deviceType == DevType::DEV_TYPE_960) {
         HCCL_INFO("[HcclCommAicpu][InitAicpuIndOp] InitAicpuIndOpV2 start");
         indOpCommInitialized_ = true;
         return HCCL_SUCCESS;
@@ -5374,22 +5367,20 @@ HcclResult HcclCommAicpu::InitThreads(ThreadMgrAicpuParam *param)
         threadArray[i] = reinterpret_cast<ThreadHandle>(outThreads[i].get());  // 拷贝裸指针
         HCCL_INFO("[HcclCommAicpu][%s] threadArray[%u] = [%lu]", __func__, i, threadArray[i]);
     }
-    ReadWriteLock rwLock(threadAicpuMutex_);
-    rwLock.writeLock();
+    std::unique_lock<std::shared_mutex> rwLock(threadAicpuMutex_);
     threads_.insert(threads_.end(), std::make_move_iterator(outThreads.begin()),
         std::make_move_iterator(outThreads.end()));
-    rwLock.writeUnlock();
     HCCL_INFO("[HcclCommAicpu][%s] comm identifier[%s], init threads num[%u] success",
         __func__, hcomId.c_str(), threadNum);
     // 为上报翻转初始化资源
-    if (topoInfo_.deviceType != DevType::DEV_TYPE_950) {
+    if (topoInfo_.deviceType != DevType::DEV_TYPE_950 && topoInfo_.deviceType != DevType::DEV_TYPE_960) {
         CHK_RET(InitProfthreadResource(threadNum));
     }
     return HCCL_SUCCESS;
 }
 
 HcclResult HcclCommAicpu::InitProfthreadResource(u32 threadNum) {
-    groupHashId_ = dfx::ProfilingManager::GetProfHashId(identifier_.c_str(), identifier_.length());
+    groupHashId_ = dfx::ProfilingManager::GetProfHashId(identifier_.c_str(), identifier_.length());	 
     HCCL_INFO("[%s], group[%s], groupHash[%llu], threadNum[%u] ", __func__, identifier_.c_str(), groupHashId_, threadNum);
     dfx::ProfCommInfo profInfo{ groupHashId_, topoInfo_.userRankSize, topoInfo_.userRank };
     // 添加检查确保 threadNum 不超过线程总数
@@ -5412,7 +5403,7 @@ HcclResult HcclCommAicpu::AllocChannelResource(HcclIndOpChannelRemoteResV3 *comm
     CHK_PTR_NULL(commParam);
     if (commParam->engine != COMM_ENGINE_AICPU &&
         commParam->engine != COMM_ENGINE_AICPU_TS) {
-        HCCL_ERROR("[HcclCommAicpu][%s] engine type[%d] is not supported", __func__, commParam->engine);
+        HCCL_ERROR("[HcclCommAicpu][%s] engine type[%s] is not supported", __func__, GetEnumToString(GetCommEngineStatusStrMap(), commParam->engine).c_str());
         return HCCL_E_PARA;
     }
 

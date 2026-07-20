@@ -11,15 +11,11 @@
 #include "host_cpu_urma_channel.h"
 #include "endpoint.h"
 #include "orion_adpt_utils.h"
-#include "hcomm_res.h"
 #include "hcomm_adapter_urma.h"
-#include "urma_api.h"
 
 // Orion
-#include "coll_alg_param.h"
 #include "topo_common_types.h"
 #include "virtual_topo.h"
-#include "aicpu_res_package_helper.h"
 
 namespace hcomm {
 constexpr u32 FENCE_TIMEOUT_MS = 30 * 1000; // 定义最大等待30秒
@@ -49,6 +45,7 @@ HcclResult HostCpuUrmaChannel::ParseInputParam()
     // 2. 从 channelDesc_，获得 remoteEp_, socket_ 和 notifyNum
     remoteEp_ = channelDesc_.remoteEndpoint;
     socket_ = reinterpret_cast<Hccl::Socket*>(channelDesc_.socket);
+    commonRes_.bufferVec.clear();
 
     if (channelDesc_.exchangeAllMems) {
         // 3. Get memHandles from endpoint
@@ -65,9 +62,7 @@ HcclResult HostCpuUrmaChannel::ParseInputParam()
                 static_cast<unsigned long long>(localUbRmaBuffer->GetSize()),
                 static_cast<int>(localUbRmaBuffer->GetBuf()->GetMemType()),
                 localUbRmaBuffer->GetBuf()->GetMemInfo().c_str());
-            bufs_.emplace_back(std::move(std::make_shared<Hccl::Buffer>(
-                localUbRmaBuffer->GetAddr(), localUbRmaBuffer->GetSize(), localUbRmaBuffer->GetBuf()->GetMemInfo().c_str())
-            ));
+            commonRes_.bufferVec.push_back(localUbRmaBuffer.get());
         }
     } else {
         // 3. 从 channelDesc 的 memHandle，获得 bufs_
@@ -106,7 +101,8 @@ HcclResult HostCpuUrmaChannel::BuildSocket()
         HCCL_INFO("[HostCpuUrmaChannel::%s] channelDesc port is 0, use default port [%u]", __func__, port);
     }
     
-    std::string socketTag = "AUTOMATIC_SOCKET_TAG";
+    std::string socketTag = (channelDesc_.channelName != nullptr)
+        ? std::string(channelDesc_.channelName) : "AUTOMATIC_SOCKET_TAG";
     Hccl::SocketConfig socketConfig = (channelDesc_.role != HCOMM_SOCKET_ROLE_RESERVED)
         ? Hccl::SocketConfig(linkData, port, socketTag, channelDesc_.role == HCOMM_SOCKET_ROLE_SERVER)
         : Hccl::SocketConfig(linkData, socketTag, true);
@@ -118,35 +114,28 @@ HcclResult HostCpuUrmaChannel::BuildSocket()
 
 HcclResult HostCpuUrmaChannel::BuildConnection()
 {
-    Hccl::OpMode        opMode = Hccl::OpMode::OPBASE;
-    Hccl::LinkProtocol  protocol;
-    CHK_RET(CommProtocolToLinkProtocol(localEp_.protocol, protocol));
+    UbConnBuildContext ctx;
+    CHK_RET(PrepareUbConnBuildContext(localEp_, remoteEp_, channelDesc_.qos, ctx));
 
-    Hccl::IpAddress     locAddr;
-    Hccl::IpAddress     rmtAddr;
-    CHK_RET(CommAddrToIpAddress(localEp_.commAddr, locAddr));
-    CHK_RET(CommAddrToIpAddress(remoteEp_.commAddr, rmtAddr));
-
-    s32 deviceLogicId;
-    CHK_RET(hrtGetDevice(&deviceLogicId));
-    Hccl::TpManager::GetInstance(deviceLogicId).Init();
-
+    Hccl::OpMode opMode = Hccl::OpMode::OPBASE;
     std::unique_ptr<Hccl::HostUbConnection> ubConn = nullptr;
-    switch (protocol) {
+    switch (ctx.protocol) {
         case Hccl::LinkProtocol::UB_TP:
             EXCEPTION_CATCH(
-                ubConn = std::make_unique<Hccl::HostUbTpConnection>(rdmaHandle_, locAddr, rmtAddr, opMode),
+                ubConn = std::make_unique<Hccl::HostUbTpConnection>(rdmaHandle_, ctx.locAddr, ctx.rmtAddr, opMode,
+                    Hccl::HrtUbJfcMode::NORMAL, ctx.qosPre),
                 return HCCL_E_PTR
             );
             break;
         case Hccl::LinkProtocol::UB_CTP:
             EXCEPTION_CATCH(
-                ubConn = std::make_unique<Hccl::HostUbCtpConnection>(rdmaHandle_, locAddr, rmtAddr, opMode),
+                ubConn = std::make_unique<Hccl::HostUbCtpConnection>(rdmaHandle_, ctx.locAddr, ctx.rmtAddr, opMode,
+                    Hccl::HrtUbJfcMode::NORMAL, ctx.qosPre),
                 return HCCL_E_PTR
             );
             break;
         default:
-            HCCL_ERROR("%s No LinkProtocol protocol[%s] to match", __func__, protocol.Describe().c_str());
+            HCCL_ERROR("%s No LinkProtocol protocol[%s] to match", __func__, ctx.protocol.Describe().c_str());
             break;
     }
     CHK_SMART_PTR_NULL(ubConn);
@@ -156,22 +145,6 @@ HcclResult HostCpuUrmaChannel::BuildConnection()
     connections_.clear();
     connections_.push_back(std::move(ubConn));
 
-    return HCCL_SUCCESS;
-}
-
-HcclResult HostCpuUrmaChannel::BuildBuffer()
-{
-    localRmaBuffers_.clear();
-    commonRes_.bufferVec.clear();
-    for (size_t i = 0; i < bufs_.size(); i++) {
-        std::unique_ptr<Hccl::LocalUbRmaBuffer> bufferPtr = nullptr;
-        EXCEPTION_CATCH(
-            bufferPtr = std::make_unique<Hccl::LocalUbRmaBuffer>(bufs_[i], rdmaHandle_),
-            return HCCL_E_PTR
-        );
-        commonRes_.bufferVec.push_back(bufferPtr.get());
-        localRmaBuffers_.push_back(std::move(bufferPtr));
-    }
     return HCCL_SUCCESS;
 }
 
@@ -205,7 +178,6 @@ HcclResult HostCpuUrmaChannel::Init()
     }
     CHK_RET(BuildSocket());
     CHK_RET(BuildConnection());
-    CHK_RET(BuildBuffer());
     CHK_RET(BuildUbMemTransport());
     // urma函数初始化
     CHK_RET(DlUrmaFunction::GetInstance().DlUrmaFunctionInit());
@@ -230,9 +202,6 @@ ChannelStatus HostCpuUrmaChannel::GetStatus()
 {
     memTransport_->SetIsHost();
     ChannelStatus out = Channel::TransportStatusToChannelStatus(memTransport_->GetStatus());
-    if (out == ChannelStatus::READY && channelDesc_.socket == nullptr && socket_ != nullptr) {
-        SocketMgr::GetInstance(devicePhyId_).PutSocket(socketConfig_, socket_);
-    }
     return out;
 }
 
@@ -256,23 +225,26 @@ HcclResult hcomm::HostCpuUrmaChannel::WriteWithNotify(void *dst, const void *src
 
 HcclResult HostCpuUrmaChannel::GetLocSeg(const void *addr, const size_t size, u64 *seg)
 {
-    if (localRmaBuffers_.empty()) {
-        HCCL_ERROR("[HostCpuUrmaChannel::%s] localRmaBuffers is empty.", __func__);
+    if (commonRes_.bufferVec.empty()) {
+        HCCL_ERROR("[HostCpuUrmaChannel::%s] commonRes_.bufferVec is empty.", __func__);
         return HCCL_E_INTERNAL;
     }
 
     bool isAddrInRange = false;
-    for (auto &it : localRmaBuffers_) {
-        Hccl::Buffer iterBuf(it->GetBufferInfo().first, it->GetBufferInfo().second);
+    for (auto &it : commonRes_.bufferVec) {
+        CHK_PTR_NULL(it);
+        Hccl::Buffer iterBuf(it->GetAddr(), it->GetSize());
         if (iterBuf.Contains(reinterpret_cast<uintptr_t>(addr), size)) {
-            *seg = it->GetTargetSeg();
+            auto localUbRmaBuffer = dynamic_cast<Hccl::LocalUbRmaBuffer *>(it);
+            CHK_PTR_NULL(localUbRmaBuffer);
+            *seg = localUbRmaBuffer->GetTargetSeg();
             isAddrInRange = true;
             break;
         }
     }
 
     if (!isAddrInRange) {
-        HCCL_ERROR("GetLocSeg addr[%p] size[%llu] is not in localRmaBuffers_", addr, size);
+        HCCL_ERROR("GetLocSeg addr[%p] size[%llu] is not in commonRes_.bufferVec", addr, size);
         return HCCL_E_INTERNAL;
     }
     return HCCL_SUCCESS;

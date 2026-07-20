@@ -12,12 +12,13 @@
 #include "coll_comm_aicpu_mgr.h"
 #include "hcclCommOp.h"
 #include "hcclCommDfxLite.h"
+#include <shared_mutex>
 
 using namespace hccl;
 
 namespace {
 struct CollCommAicpuInfo {
-    ReadWriteLockBase commAicpuMgrMapMutex;  // 读写锁单例，维护全局的读写信息
+    std::shared_mutex commAicpuMgrMapMutex;  // 读写锁单例，维护全局的读写信息
     std::unordered_map<std::string, std::unique_ptr<CollCommAicpuMgr>> commMgrMap;
 };
 CollCommAicpuInfo g_commAicpuInfo;
@@ -47,8 +48,7 @@ HcclResult AicpuIndopProcess::AicpuIndOpCommInit(CommAicpuParam *commAicpuParam)
 
 HcclResult AicpuIndopProcess::AcquireAicpuCommMgr(const std::string &group, CollCommAicpuMgr **aicpuCommMgrPtr)
 {
-    ReadWriteLock rwlock(g_commAicpuInfo.commAicpuMgrMapMutex);
-    rwlock.writeLock();
+    std::unique_lock<std::shared_mutex> rwlock(g_commAicpuInfo.commAicpuMgrMapMutex);
     // 查找是否已存在该group的通信实例
     auto iter = g_commAicpuInfo.commMgrMap.find(group);
     if (iter != g_commAicpuInfo.commMgrMap.end()) {
@@ -56,7 +56,6 @@ HcclResult AicpuIndopProcess::AcquireAicpuCommMgr(const std::string &group, Coll
         // 创建aicpu通信域
         CHK_RET(iter->second->AcquireCollCommAicpu());
         HCCL_INFO("[%s]Reuse existing comm group [%s]", __func__, group.c_str());
-        rwlock.writeUnlock();
         return HCCL_SUCCESS;
     }
     
@@ -70,7 +69,6 @@ HcclResult AicpuIndopProcess::AcquireAicpuCommMgr(const std::string &group, Coll
     *aicpuCommMgrPtr = aicpuCommMgr.get();
     g_commAicpuInfo.commMgrMap.insert({group, std::move(aicpuCommMgr)});
     HCCL_RUN_INFO("[%s]Created new comm group [%s]", __func__, group.c_str());
-    rwlock.writeUnlock();
     return HCCL_SUCCESS;
 }
 
@@ -97,10 +95,9 @@ CollCommAicpuMgr *AicpuIndopProcess::AicpuGetCommMgrbyGroup(const std::string &g
     constexpr u32 pollIntervalUs = 10; // 轮询间隔10us
     constexpr u32 pollTimeoutMs = 10000; //临时规避host侧在临时流下发kernel获取锁超时的问题
     auto waitPollTimeOutMs = std::chrono::milliseconds(pollTimeoutMs);
-    ReadWriteLock rwlock(g_commAicpuInfo.commAicpuMgrMapMutex);
 
     while (true) {
-        rwlock.readLock();
+        std::shared_lock<std::shared_mutex> rwlock(g_commAicpuInfo.commAicpuMgrMapMutex);
         auto iter = g_commAicpuInfo.commMgrMap.find(group);
         if (iter == g_commAicpuInfo.commMgrMap.end()) {
             HCCL_ERROR("[AicpuIndopProcess] exist group size is [%u]", g_commAicpuInfo.commMgrMap.size());
@@ -110,23 +107,20 @@ CollCommAicpuMgr *AicpuIndopProcess::AicpuGetCommMgrbyGroup(const std::string &g
                 HCCL_ERROR("[AicpuIndopProcess] exist group idx is [%d] key[%s] value", i, curIter->first.c_str());
                 curIter++;
             }
-            rwlock.readUnlock();
             return nullptr;
         }
         if (iter->second->IsUsed()) {
             if ((std::chrono::steady_clock::now() - startTime) >= waitPollTimeOutMs) {
                 HCCL_ERROR("[AicpuIndopProcess][%s]poll timeout, comm group [%s] has been used", __func__, group.c_str());
-                rwlock.readUnlock();
                 return nullptr;
             }
-            rwlock.readUnlock();
+            rwlock.unlock();
             usleep(pollIntervalUs);
             continue;
         }
         g_hcclComm = iter->second.get();
         iter->second->SetUsed(true);
         HCCL_INFO("[AicpuIndopProcess][%s]success, group[%s]", __func__, group.c_str());
-        rwlock.readUnlock();
         return iter->second.get();
     }
     return nullptr;
@@ -134,16 +128,13 @@ CollCommAicpuMgr *AicpuIndopProcess::AicpuGetCommMgrbyGroup(const std::string &g
 
 void AicpuIndopProcess::AicpuReleaseCommMgrbyGroup(const std::string &group)
 {
-    ReadWriteLock rwlock(g_commAicpuInfo.commAicpuMgrMapMutex);
-    rwlock.readLock();
+    std::shared_lock<std::shared_mutex> rwlock(g_commAicpuInfo.commAicpuMgrMapMutex);
     auto iter = g_commAicpuInfo.commMgrMap.find(group);
     if (iter == g_commAicpuInfo.commMgrMap.end()) {
-        rwlock.readUnlock();
         return;
     }
     g_hcclComm = nullptr;
     iter->second->SetUsed(false);
-    rwlock.readUnlock();
 }
 
 CollCommAicpuMgr *AicpuIndopProcess::AicpuGetComm(const std::string &group)
@@ -164,7 +155,7 @@ CollCommAicpuMgr *AicpuIndopProcess::AicpuGetComm(const std::string &group)
     return g_hcclComm;
 }
 
-ReadWriteLockBase& AicpuIndopProcess::AicpuGetCommMutex()
+std::shared_mutex& AicpuIndopProcess::AicpuGetCommMutex()
 {
     return g_commAicpuInfo.commAicpuMgrMapMutex;
 }
@@ -252,8 +243,7 @@ HcclResult AicpuIndopProcess::AicpuGetCommAll(std::vector<std::pair<std::string,
 
 HcclResult AicpuIndopProcess::AicpuDestroyCommbyGroup(const std::string &group)
 {
-    ReadWriteLock rwlock(g_commAicpuInfo.commAicpuMgrMapMutex);
-    rwlock.writeLock();
+    std::unique_lock<std::shared_mutex> rwlock(g_commAicpuInfo.commAicpuMgrMapMutex);
     auto iter = g_commAicpuInfo.commMgrMap.find(group);
     if (iter == g_commAicpuInfo.commMgrMap.end()) {
         HCCL_ERROR("[AicpuIndopProcess][%s]group[%s] is not exist", __func__, group.c_str());
@@ -271,13 +261,11 @@ HcclResult AicpuIndopProcess::AicpuDestroyCommbyGroup(const std::string &group)
 
     g_commAicpuInfo.commMgrMap.erase(group);
     HCCL_RUN_INFO("[AicpuIndopProcess][%s]Destroy comm group [%s] success.", __func__, group.c_str());
-    rwlock.writeUnlock();
     return HCCL_SUCCESS;
 }
 
 HcclResult AicpuIndopProcess::AicpuDfxOpInfoInit(HcclDfxOpInfo *aicpuDfxInfo, const std::string& commTag)
 {
-    CHK_PTR_NULL(aicpuDfxInfo);
     HCCL_INFO("[%s]group[%s], algTag[%s], profiling L0[%d], L1[%d]", __func__, commTag.c_str(), aicpuDfxInfo->algTag,
         Hccl::ProfilingHandlerLite::GetInstance().GetProfL0State(),
         Hccl::ProfilingHandlerLite::GetInstance().GetProfL1State());
@@ -292,57 +280,34 @@ HcclResult AicpuIndopProcess::AicpuDfxOpInfoInit(HcclDfxOpInfo *aicpuDfxInfo, co
     dfxOpInfoOnce->opIndex_ = collComm->UpdateIndex();
     dfxOpInfoOnce->comm_ = reinterpret_cast<void *>(collComm);
     dfxOpInfoOnce->isIndop_ = true;
-    dfxOpInfoOnce->groupName_ = collComm->GetIdentifier();
     dfxOpInfoOnce->rankSize_ = collComm->GetTopoInfo().userRankSize;
-    //单算子模式，覆盖opTag
-    bool opBased = true;
-    if (opBased) {
-        dfxOpInfoOnce->op_.opTag = collComm->GetIdentifier();
-    }
     dfxOpInfoOnce->op_.myRank = static_cast<Hccl::RankId>(collComm->GetTopoInfo().userRank);
 
     // 注册
     HcclCommDfxLite* hcclCommDfxLite = collComm->GetHcclCommDfxLite();
     CHK_PTR_NULL(hcclCommDfxLite);
-    Hccl::MirrorTaskManagerLite* mirrorTaskMgrLite = hcclCommDfxLite->GetMirrorTaskManagerLite();
-    CHK_PTR_NULL(mirrorTaskMgrLite);
-    mirrorTaskMgrLite->SetCurrDfxOpInfo(dfxOpInfoOnce);
+    CHK_RET(hcclCommDfxLite->SetCurrDfxOpInfo(dfxOpInfoOnce));
     return HCCL_SUCCESS;
 }
 
-HcclResult AicpuIndopProcess::ProfilingReportDeviceOp(const std::string &group)
+HcclResult AicpuIndopProcess::ProfilingReportDeviceOp()
 {
-    HCCL_INFO("ProfilingReportDeviceOp group:%s", group.c_str());
     // 获取device侧的通信域
     CHK_PTR_NULL(g_hcclComm);
     CollCommAicpu* collCommAicpu = g_hcclComm->GetCollCommAicpu();
     CHK_PTR_NULL(collCommAicpu);
     // 注册
     HcclCommDfxLite* hcclCommDfxLite = collCommAicpu->GetHcclCommDfxLite();
-    CHK_PTR_NULL(hcclCommDfxLite);
     Hccl::MirrorTaskManagerLite* mirrorTaskMgrLite = hcclCommDfxLite->GetMirrorTaskManagerLite();
-    CHK_PTR_NULL(mirrorTaskMgrLite);
     auto currDfxOpInfo = mirrorTaskMgrLite->GetCurrDfxOpInfo();
     if (currDfxOpInfo == nullptr) {
-        HCCL_WARNING("[%s] no op info registered in comm[%s], skip ProfilingReportDeviceOp.", __func__, group.c_str());
+        HCCL_WARNING("[%s] no op info registered , skip ProfilingReportDeviceOp.", __func__);
         return HCCL_SUCCESS;
     }
-    CHK_RET(AicpuIndopProcess::ReportAllTasks(group));
-    EXCEPTION_CATCH(Hccl::ProfilingHandlerLite::GetInstance().ReportHcclOpInfo(*currDfxOpInfo),
-        return HCCL_E_INTERNAL);
-    return HCCL_SUCCESS;
-}
-
-HcclResult AicpuIndopProcess::ReportAllTasks(const std::string &group)
-{
-    CHK_PTR_NULL(g_hcclComm);
-    CollCommAicpu* collCommAicpu = g_hcclComm->GetCollCommAicpu();
-    CHK_PTR_NULL(collCommAicpu);
-    // 注册
-    HcclCommDfxLite* hcclCommDfxLite = collCommAicpu->GetHcclCommDfxLite();
-    CHK_PTR_NULL(hcclCommDfxLite);
 
     CHK_RET(hcclCommDfxLite->ReportAllTasks());
+    EXCEPTION_CATCH(Hccl::ProfilingHandlerLite::GetInstance().ReportHcclOpInfo(*currDfxOpInfo),
+        return HCCL_E_INTERNAL);
     return HCCL_SUCCESS;
 }
 

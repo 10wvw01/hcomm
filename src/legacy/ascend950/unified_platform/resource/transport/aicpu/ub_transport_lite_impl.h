@@ -100,8 +100,7 @@ private:
         u32         notifyId;
         std::string Describe() const
         {
-            return StringFormat("RmtUbBufLite[addr=0x%llx, size=0x%llx, tokenId=%u, tokenValue=%u, notifyId=%u]",
-                addr, size, tokenId, tokenValue, notifyId);
+            return StringFormat("RmtUbBufLite[addr=0x%llx, size=%llu, notifyId=%u]", addr, size, notifyId);
         }
     };
 
@@ -112,7 +111,7 @@ private:
         u32         tokenValue;
         std::string Describe() const
         {
-            return StringFormat("LocUbBufLite[addr=0x%llx, size=0x%llx]", addr, size);
+            return StringFormat("LocUbBufLite[addr=0x%llx, size=%llu]", addr, size);
         }
     };
 
@@ -182,7 +181,7 @@ private:
         }
     }
 
-    inline void FillTaskParamDmaPub(TaskParam &taskParam, void *dst, u64 size, DmaOp dmaOp)
+    inline void FillTaskParamDmaPub(TaskParam &taskParam, void *dst, u64 size, DmaOp dmaOp) const
     {
         taskParam.taskPara.DMA.dst      = dst;
         taskParam.taskPara.DMA.size     = size;

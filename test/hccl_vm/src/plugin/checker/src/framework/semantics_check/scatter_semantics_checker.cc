@@ -14,6 +14,9 @@
 
 #include "base.h"
 #include "check_utils.h"
+#include "sim_log.h"
+#include "utils/dump/dump_json_utils.h"
+#include "utils/error_codes.h"
 
 namespace HcclSim {
 HcclResult TaskCheckScatterSemantics(std::map<RankId, RankMemorySemantics> &allRankMemSemantics, u64 dataSize,
@@ -24,45 +27,69 @@ HcclResult TaskCheckScatterSemantics(std::map<RankId, RankMemorySemantics> &allR
     for (RankId rankId = 0; rankId < rankSize; rankId++) {
         // 对应的rank不存在需要报错
         if (allRankMemSemantics.count(rankId) == 0) {
-            HCCL_ERROR("Missing rank %d mem semantics", rankId);
+            HCCL_VM_ERROR("{} Scatter produced no result data for rank {}, but this rank is "
+                "expected to receive one shard from root rank {} with expected size 0x{:x}.",
+                MakeErrorCodeText(ErrorCode::SEMANTIC_FINAL_MISSING), rankId, root, dataSize);
             return HcclResult::HCCL_E_PARA;
         }
 
         u64 totalSize = 0;
         for (auto &ele : allRankMemSemantics[rankId][BufferType::OUTPUT]) {
+            const u64 rangeEnd = ele.startAddr + ele.size;
             if (ele.startAddr != totalSize) {
-                HCCL_ERROR("[rankId:%u]Missing buffer semantic:     exepected startAddr is %llu, while cur buffer semantic startAddr is %llu, cur buffer semantic is %s",
-                    rankId, totalSize, ele.startAddr, ele.Describe().c_str());
+                HCCL_VM_ERROR("{} Scatter output for rank {} should continue at 0x{:x}, "
+                    "but the next actual range starts at 0x{:x} (actual range: [0x{:x},0x{:x}))."
+                    "\nCurrent result range detail:\n{}",
+                    MakeErrorCodeText(ErrorCode::SEMANTIC_FINAL_MISSING),
+                    rankId, totalSize, ele.startAddr,
+                    ele.startAddr, rangeEnd, ele.Describe());
                 return HcclResult::HCCL_E_PARA;
             }
 
             if (ele.srcBufs.size() != 1) {
-                HCCL_ERROR("[rankId:%u]Cur buffer semantic should not be reduce, which mean srcBufs size should be 1,     while cur buffer semantic is %s", rankId, ele.Describe().c_str());
+                HCCL_VM_ERROR("{} Scatter output range [0x{:x},0x{:x}) for rank {} should "
+                    "come from exactly one source, but it actually comes from {} sources."
+                    "\nCurrent result range detail:\n{}",
+                    MakeErrorCodeText(ErrorCode::SEMANTIC_FINAL_REDUCE_ERROR),
+                    ele.startAddr, rangeEnd, rankId, ele.srcBufs.size(), ele.Describe());
                 return HcclResult::HCCL_E_PARA;
             }
 
-            if (ele.srcBufs.begin()->rankId != root) {
-                HCCL_ERROR("[rankId:%u]Buffer semantic srcBuf rank[%u] is not from root[%u],     cur buffer semantic is %s, cur rank is %u",
-                    rankId, ele.srcBufs.begin()->rankId, root, ele.Describe().c_str(), rankId);
+            const auto &srcBuf = *ele.srcBufs.begin();
+            if (srcBuf.rankId != root) {
+                HCCL_VM_ERROR("{} Scatter output range [0x{:x},0x{:x}) for rank {} should come "
+                    "from root {}, but it actually comes from rank {}."
+                    "\nCurrent result range detail:\n{}",
+                    MakeErrorCodeText(ErrorCode::SEMANTIC_FINAL_SRC_ERROR),
+                    ele.startAddr, rangeEnd, rankId, root, srcBuf.rankId, ele.Describe());
                 return HcclResult::HCCL_E_PARA;
             }
 
-            if (ele.srcBufs.begin()->bufType != BufferType::INPUT) {
-                HCCL_ERROR("[rankId:%u]Cur buffer semantic srcBufs bufType is not INPUT, cur buffer semantic is %s",
-                    rankId, ele.Describe().c_str());
+            if (srcBuf.bufType != BufferType::INPUT) {
+                HCCL_VM_ERROR("{} Scatter output range [0x{:x},0x{:x}) for rank {} should come "
+                    "from INPUT, but it actually comes from rank {} with buffer type {}."
+                    "\nCurrent result range detail:\n{}",
+                    MakeErrorCodeText(ErrorCode::SEMANTIC_FINAL_SRC_ERROR),
+                    ele.startAddr, rangeEnd, rankId, srcBuf.rankId,
+                    BufferTypeToString(srcBuf.bufType), ele.Describe());
                 return HcclResult::HCCL_E_PARA;
             }
 
-            if (ele.srcBufs.begin()->srcAddr != rankId * dataSize + totalSize) {
-                HCCL_ERROR("[rankId:%u]Cur buffer semantic srcBufs srcAddr should be %llu,"
-                    "while it is %llu, cur buffer semantic is %s",
-                    rankId, rankId * dataSize + totalSize, ele.srcBufs.begin()->srcAddr, ele.Describe().c_str());
+            if (srcBuf.srcAddr != rankId * dataSize + totalSize) {
+                HCCL_VM_ERROR("{} Scatter output range [0x{:x},0x{:x}) for rank {} should come "
+                    "from root {} at source address 0x{:x}, but it actually comes from address 0x{:x}."
+                    "\nCurrent result range detail:\n{}",
+                    MakeErrorCodeText(ErrorCode::SEMANTIC_FINAL_SRC_ERROR),
+                    ele.startAddr, rangeEnd, rankId, srcBuf.rankId,
+                    rankId * dataSize + totalSize, srcBuf.srcAddr, ele.Describe());
                 return HcclResult::HCCL_E_PARA;
             }
             totalSize += ele.size;
         }
         if (totalSize != dataSize) {
-            HCCL_ERROR("[rankId:%u]Missing buffer semantics in tail: already checked total size is %llu,     which should be %llu, cur rank is %u", rankId, totalSize, dataSize, rankId);
+            HCCL_VM_ERROR("{} Scatter output for rank {} ends too early. The checker has "
+                "validated 0x{:x} bytes in total, but the expected size is 0x{:x}.",
+                MakeErrorCodeText(ErrorCode::SEMANTIC_FINAL_MISSING), rankId, totalSize, dataSize);
             return HcclResult::HCCL_E_PARA;
         }
     }

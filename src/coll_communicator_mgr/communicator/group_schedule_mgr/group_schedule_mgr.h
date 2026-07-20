@@ -10,7 +10,6 @@
 #ifndef GROUP_SCHEDULE_MGR_H
 #define GROUP_SCHEDULE_MGR_H
 
-#include <cstddef>
 #include <deque>
 #include <vector>
 #include <string>
@@ -34,7 +33,7 @@ struct HcclP2pTask {
     aclrtStream stream;
     aclrtStream usrStream;
     HcclKernelFuncInfo funcInfo;
-    uint8_t args[MAX_ARG_SIZE];
+    uint8_t args[P2P_MAX_ARG_SIZE];
     uint32_t argSize;
 };
 
@@ -43,13 +42,14 @@ struct HcclP2pSendRecvQueue {
     std::deque<HcclP2pTask> recvQue;
 };
 
+void ClearHcclGroupCommList();
 std::vector<HcclComm> &GetHcclGroupCommList();
 int32_t GetHcclP2pTaskNums();
 void SetHcclP2pTaskNums(int32_t targetP2pTaskNums);
 
 class GroupScheduleMgr {
 public:
-    GroupScheduleMgr() : nTasksP2p_(-1), usrStream_(nullptr) {};
+    GroupScheduleMgr() : serverNum_(0), nTasksP2p_(-1), usrStream_(nullptr) {};
     ~GroupScheduleMgr();
 
     HcclResult GetUsrStream(aclrtStream &usrStream);

@@ -22,6 +22,7 @@
 #include "dlhal_function_v2.h"
 #include "hcclCommTaskException.h"
 #include "rtsq_base.h"
+#include "kernel_entrance.h"
 
 using namespace hccl;
 using namespace hcomm;
@@ -35,7 +36,6 @@ class hcclCommTaskExceptionLiteTest : public testing::Test
 protected:
     virtual void SetUp() override
     {
-        g_communicatorCallbackMapV2.fill({});
         MOCKER(::getpid)
             .stubs()
             .will(returnValue(12345));
@@ -46,11 +46,12 @@ protected:
             return DRV_ERROR_NONE;
         };
         HcclCommTaskExceptionLite::GetInstance().Init(0);
+        g_taskExpDevMemMap.clear();
     }
 
     virtual void TearDown() override
     {
-        g_communicatorCallbackMapV2.fill({});
+        g_taskExpDevMemMap.clear();
         GlobalMockObject::verify();
     }
 private:
@@ -129,146 +130,6 @@ TEST_F(hcclCommTaskExceptionLiteTest, Ut_SendTaskExceptionByMBox_When_OtherSqeTy
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
 
-TEST_F(hcclCommTaskExceptionLiteTest, Ut_RegisterGetAicpuTaskExceptionCallBack_When_Normal_Expect_SUCCESS)
-{
-    s32 streamId = 1;
-    u32 deviceLogicId = 0;
-    auto callback = []() -> Hccl::ErrorMessageReport {
-        Hccl::ErrorMessageReport report;
-        return report;
-    };
-
-    TaskExceptionHostManager::RegisterGetAicpuTaskExceptionCallBack(streamId, deviceLogicId, callback);
-    EXPECT_TRUE(g_communicatorCallbackMapV2[deviceLogicId].find(streamId) !=
-                g_communicatorCallbackMapV2[deviceLogicId].end());
-}
-
-TEST_F(hcclCommTaskExceptionLiteTest, Ut_UnregisterGetAicpuTaskExceptionCallBack_When_Registered_Expect_Removed)
-{
-    s32 streamId = 2;
-    u32 deviceLogicId = 1;
-    auto callback = []() -> Hccl::ErrorMessageReport {
-        Hccl::ErrorMessageReport report;
-        return report;
-    };
-
-    TaskExceptionHostManager::RegisterGetAicpuTaskExceptionCallBack(streamId, deviceLogicId, callback);
-    EXPECT_TRUE(g_communicatorCallbackMapV2[deviceLogicId].find(streamId) !=
-                g_communicatorCallbackMapV2[deviceLogicId].end());
-    TaskExceptionHostManager::UnregisterGetAicpuTaskExceptionCallBack(streamId, deviceLogicId);
-    EXPECT_FALSE(g_communicatorCallbackMapV2[deviceLogicId].find(streamId) !=
-                 g_communicatorCallbackMapV2[deviceLogicId].end());
-}
-
-TEST_F(hcclCommTaskExceptionLiteTest, Ut_UnregisterGetAicpuTaskExceptionCallBack_When_NoRegistered_Expect_NoCrash)
-{
-    s32 streamId = 999;
-    u32 deviceLogicId = 0;
-
-    TaskExceptionHostManager::UnregisterGetAicpuTaskExceptionCallBack(streamId, deviceLogicId);
-    EXPECT_TRUE(true);
-}
-
-TEST_F(hcclCommTaskExceptionLiteTest, Ut_RegisterMultipleCallBacks_SameDevice_DifferentStream_Expect_AllStored)
-{
-    u32 deviceLogicId = 2;
-    s32 streamId1 = 10;
-    s32 streamId2 = 20;
-    s32 streamId3 = 30;
-    auto callback1 = []() -> Hccl::ErrorMessageReport {
-        Hccl::ErrorMessageReport report;
-        return report;
-    };
-    auto callback2 = []() -> Hccl::ErrorMessageReport {
-        Hccl::ErrorMessageReport report;
-        return report;
-    };
-    auto callback3 = []() -> Hccl::ErrorMessageReport {
-        Hccl::ErrorMessageReport report;
-        return report;
-    };
-
-    TaskExceptionHostManager::RegisterGetAicpuTaskExceptionCallBack(streamId1, deviceLogicId, callback1);
-    TaskExceptionHostManager::RegisterGetAicpuTaskExceptionCallBack(streamId2, deviceLogicId, callback2);
-    TaskExceptionHostManager::RegisterGetAicpuTaskExceptionCallBack(streamId3, deviceLogicId, callback3);
-
-    EXPECT_EQ(g_communicatorCallbackMapV2[deviceLogicId].size(), 3u);
-    EXPECT_TRUE(g_communicatorCallbackMapV2[deviceLogicId].find(streamId1) !=
-                g_communicatorCallbackMapV2[deviceLogicId].end());
-    EXPECT_TRUE(g_communicatorCallbackMapV2[deviceLogicId].find(streamId2) !=
-                g_communicatorCallbackMapV2[deviceLogicId].end());
-    EXPECT_TRUE(g_communicatorCallbackMapV2[deviceLogicId].find(streamId3) !=
-                g_communicatorCallbackMapV2[deviceLogicId].end());
-}
-
-TEST_F(hcclCommTaskExceptionLiteTest, Ut_UnregisterOneCallBack_OtherCallbacksPreserved_Expect_Correct)
-{
-    u32 deviceLogicId = 3;
-    s32 streamId1 = 100;
-    s32 streamId2 = 200;
-    auto callback1 = []() -> Hccl::ErrorMessageReport {
-        Hccl::ErrorMessageReport report;
-        return report;
-    };
-    auto callback2 = []() -> Hccl::ErrorMessageReport {
-        Hccl::ErrorMessageReport report;
-        return report;
-    };
-
-    TaskExceptionHostManager::RegisterGetAicpuTaskExceptionCallBack(streamId1, deviceLogicId, callback1);
-    TaskExceptionHostManager::RegisterGetAicpuTaskExceptionCallBack(streamId2, deviceLogicId, callback2);
-    EXPECT_EQ(g_communicatorCallbackMapV2[deviceLogicId].size(), 2u);
-    TaskExceptionHostManager::UnregisterGetAicpuTaskExceptionCallBack(streamId1, deviceLogicId);
-    EXPECT_EQ(g_communicatorCallbackMapV2[deviceLogicId].size(), 1u);
-    EXPECT_TRUE(g_communicatorCallbackMapV2[deviceLogicId].find(streamId2) !=
-                g_communicatorCallbackMapV2[deviceLogicId].end());
-    EXPECT_FALSE(g_communicatorCallbackMapV2[deviceLogicId].find(streamId1) !=
-                 g_communicatorCallbackMapV2[deviceLogicId].end());
-}
-
-TEST_F(hcclCommTaskExceptionLiteTest, Ut_CallbackOverwrite_SameStreamId_Expect_Updated)
-{
-    u32 deviceLogicId = 4;
-    s32 streamId = 500;
-    bool callback1Called = false;
-    bool callback2Called = false;
-
-    auto callback1 = [&callback1Called]() -> Hccl::ErrorMessageReport {
-        callback1Called = true;
-        Hccl::ErrorMessageReport report;
-        return report;
-    };
-    auto callback2 = [&callback2Called]() -> Hccl::ErrorMessageReport {
-        callback2Called = true;
-        Hccl::ErrorMessageReport report;
-        return report;
-    };
-
-    TaskExceptionHostManager::RegisterGetAicpuTaskExceptionCallBack(streamId, deviceLogicId, callback1);
-    TaskExceptionHostManager::RegisterGetAicpuTaskExceptionCallBack(streamId, deviceLogicId, callback2);
-    EXPECT_EQ(g_communicatorCallbackMapV2[deviceLogicId].size(), 1u);
-    auto it = g_communicatorCallbackMapV2[deviceLogicId].find(streamId);
-    ASSERT_TRUE(it != g_communicatorCallbackMapV2[deviceLogicId].end());
-    it->second();
-    EXPECT_TRUE(callback2Called);
-    EXPECT_FALSE(callback1Called);
-}
-
-TEST_F(hcclCommTaskExceptionLiteTest, Ut_RegisterGetAicpuTaskExceptionCallBack_When_InvaildDeviceId_Expect_NoRegister)
-{
-    u32 invalidDeviceLogicId = MAX_MODULE_DEVICE_NUM + 1;
-    s32 streamId = 1;
-
-    auto callback = []() -> Hccl::ErrorMessageReport {
-        Hccl::ErrorMessageReport report;
-        return report;
-    };
-
-    TaskExceptionHostManager::RegisterGetAicpuTaskExceptionCallBack(streamId, invalidDeviceLogicId, callback);
-    EXPECT_FALSE(g_communicatorCallbackMapV2[invalidDeviceLogicId].find(streamId) !=
-                 g_communicatorCallbackMapV2[invalidDeviceLogicId].end());
-}
-
 TEST_F(hcclCommTaskExceptionLiteTest, Ut_PrintAllCommTaskException)
 {
     MOCKER_CPP(&CollCommAicpuMgr::InitAicpuIndOp).stubs().will(returnValue(HCCL_SUCCESS));
@@ -301,7 +162,7 @@ TEST_F(hcclCommTaskExceptionLiteTest, Ut_PrintCommTaskException)
     EXPECT_EQ(thread->InitStreamLite(streamParam, 0), HCCL_SUCCESS);
 
     aicpuComm.threads_.push_back(thread);
-    EXPECT_EQ(aicpuComm.dfx_.Init(aicpuComm.devId_, aicpuComm.identifier_), HCCL_SUCCESS);
+    EXPECT_EQ(aicpuComm.dfx_.Init(aicpuComm.devId_, aicpuComm.identifier_, 0), HCCL_SUCCESS);
     auto dfxOpInfoOnce = std::make_shared<Hccl::DfxOpInfo>();
     aicpuComm.dfx_.mirrorTaskManagerLite_->SetCurrDfxOpInfo(dfxOpInfoOnce);
 
@@ -311,7 +172,7 @@ TEST_F(hcclCommTaskExceptionLiteTest, Ut_PrintCommTaskException)
     taskParam.taskPara.Notify.value = 1;
 
     auto taskInfo = std::make_shared<Hccl::TaskInfo>(streamId, taskId, INVALID_U64, taskParam, dfxOpInfoOnce);
-    MOCKER_CPP(&Hccl::MirrorTaskManagerLite::GetTaskInfo).stubs().will(returnValue(taskInfo));
+    MOCKER_CPP(&Hccl::MirrorTaskManagerLite::GetTaskInfo).stubs().will(returnValue(taskInfo.get()));
 
     EXPECT_EQ(hcomm::HcclCommTaskExceptionLite::GetInstance().PrintCommTaskException(&aicpuComm), HCCL_SUCCESS);
 }
@@ -321,3 +182,142 @@ TEST_F(hcclCommTaskExceptionLiteTest, Ut_GetGroupInfo_When_AicpuCommNullptr_Expe
     std::string result = HcclCommTaskExceptionLite::GetInstance().GetGroupInfo(nullptr);
     EXPECT_EQ(result, "");
 }
+
+TEST_F(hcclCommTaskExceptionLiteTest, Ut_HandleDpuTaskexception_When_CommIdNotInMap_Expect_ReturnSuccess)
+{
+    std::string testCommId = "dpuExpTest";
+    CollCommAicpu aicpuComm;
+    aicpuComm.identifier_ = testCommId;
+
+    HcclResult ret = HcclCommTaskExceptionLite::GetInstance().HandleDpuTaskexception(&aicpuComm);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(hcclCommTaskExceptionLiteTest, Ut_HandleDpuTaskexception_When_TaskexceptionVaNull_Expect_ReturnSuccess)
+{
+    std::string testCommId = "dpuExpTest";
+    CollCommAicpu aicpuComm;
+    aicpuComm.identifier_ = testCommId;
+    g_taskExpDevMemMap[testCommId] = nullptr;
+
+    HcclResult ret = HcclCommTaskExceptionLite::GetInstance().HandleDpuTaskexception(&aicpuComm);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(hcclCommTaskExceptionLiteTest, Ut_HandleDpuTaskexception_When_StopFlagIsOne_Expect_ClearFlagAndSetNullptr)
+{
+    std::string testCommId = "dpuExpTest";
+    std::vector<uint8_t> shmem(10, 0);
+    shmem[0] = 1;
+
+    CollCommAicpu aicpuComm;
+    aicpuComm.identifier_ = testCommId;
+    g_taskExpDevMemMap[testCommId] = shmem.data();
+
+    HcclResult ret = HcclCommTaskExceptionLite::GetInstance().HandleDpuTaskexception(&aicpuComm);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(shmem[0], 0);
+    EXPECT_EQ(g_taskExpDevMemMap[testCommId], nullptr);
+}
+
+TEST_F(hcclCommTaskExceptionLiteTest, Ut_HandleDpuTaskexception_When_ErrorFlagZero_Expect_ReturnSuccess)
+{
+    std::string testCommId = "dpuExpTest";
+    std::vector<uint8_t> shmem(10, 0);
+    shmem[0] = 0;
+
+    CollCommAicpu aicpuComm;
+    aicpuComm.identifier_ = testCommId;
+    g_taskExpDevMemMap[testCommId] = shmem.data();
+
+    HcclResult ret = HcclCommTaskExceptionLite::GetInstance().HandleDpuTaskexception(&aicpuComm);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(hcclCommTaskExceptionLiteTest, Ut_HandleDpuTaskexception_When_ErrorFlagNonZeroAndDfxLiteNull_Expect_ReturnPtrNull)
+{
+    std::string testCommId = "dpuExpTest";
+    std::vector<uint8_t> shmem(10, 0);
+    shmem[0] = 0;
+    uint16_t errVal = 1;
+    memcpy(shmem.data() + 1, &errVal, sizeof(uint16_t));
+
+    CollCommAicpu aicpuComm;
+    aicpuComm.identifier_ = testCommId;
+    g_taskExpDevMemMap[testCommId] = shmem.data();
+
+    HcclResult ret = HcclCommTaskExceptionLite::GetInstance().HandleDpuTaskexception(&aicpuComm);
+    EXPECT_EQ(ret, HCCL_E_PTR);
+}
+
+TEST_F(hcclCommTaskExceptionLiteTest, Ut_HandleDpuTaskexception_When_ErrorFlagNonZeroAndMirrorTaskMgrNull_Expect_ReturnPtrNull)
+{
+    std::string testCommId = "dpuExpTest";
+    std::vector<uint8_t> shmem(10, 0);
+    shmem[0] = 0;
+    uint16_t errVal = 1;
+    memcpy(shmem.data() + 1, &errVal, sizeof(uint16_t));
+
+    CollCommAicpu aicpuComm;
+    aicpuComm.identifier_ = testCommId;
+    aicpuComm.dfx_ = HcclCommDfxLite();
+    aicpuComm.dfx_.mirrorTaskManagerLite_.reset();
+    g_taskExpDevMemMap[testCommId] = shmem.data();
+
+    HcclResult ret = HcclCommTaskExceptionLite::GetInstance().HandleDpuTaskexception(&aicpuComm);
+    EXPECT_EQ(ret, HCCL_E_PTR);
+}
+
+TEST_F(hcclCommTaskExceptionLiteTest, Ut_HandleDpuTaskexception_When_ErrorFlagNonZeroAndDfxOpInfoNull_Expect_ReturnPtrNull)
+{
+    std::string testCommId = "dpuExpTest";
+    std::vector<uint8_t> shmem(10, 0);
+    shmem[0] = 0;
+    uint16_t errVal = 1;
+    memcpy(shmem.data() + 1, &errVal, sizeof(uint16_t));
+
+    CollCommAicpu aicpuComm;
+    aicpuComm.identifier_ = testCommId;
+    aicpuComm.dfx_.Init(0, testCommId, 0);
+    g_taskExpDevMemMap[testCommId] = shmem.data();
+
+    HcclResult ret = HcclCommTaskExceptionLite::GetInstance().HandleDpuTaskexception(&aicpuComm);
+    EXPECT_EQ(ret, HCCL_E_PTR);
+}
+
+TEST_F(hcclCommTaskExceptionLiteTest, Ut_HandleDpuTaskexception_When_ErrorFlagNonZero_Expect_SendTaskExceptionAndClearFlag)
+{
+    std::string testCommId = "dpuExpTest";
+    std::vector<uint8_t> shmem(10, 0);
+    shmem[0] = 0;
+    uint16_t errVal = 1;
+    memcpy(shmem.data() + 1, &errVal, sizeof(uint16_t));
+
+    CollCommAicpu aicpuComm;
+    aicpuComm.identifier_ = testCommId;
+    aicpuComm.dfx_.Init(0, testCommId, 0);
+    auto dfxOpInfo = std::make_shared<Hccl::DfxOpInfo>();
+    dfxOpInfo->cpuWaitAicpuNotifyId_ = 10;
+    MOCKER_CPP(&Hccl::MirrorTaskManagerLite::GetCurrDfxOpInfo).stubs().will(returnValue(dfxOpInfo));
+    g_taskExpDevMemMap[testCommId] = shmem.data();
+
+    HcclResult ret = HcclCommTaskExceptionLite::GetInstance().HandleDpuTaskexception(&aicpuComm);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    uint16_t clearedFlag = 0xFFFF;
+    memcpy(&clearedFlag, shmem.data() + 1, sizeof(uint16_t));
+    EXPECT_EQ(clearedFlag, 0);
+}
+
+TEST_F(hcclCommTaskExceptionLiteTest, Ut_Call_ReturnHCCL_SUCCESS_When_CommStatusSuSpending)
+{
+    MOCKER_CPP(&CollCommAicpuMgr::InitAicpuIndOp).stubs().will(returnValue(HCCL_SUCCESS));
+
+    CommAicpuParam commAicpuParam;
+    std::string commName = "taskException_test_group";
+    strncpy(commAicpuParam.hcomId, commName.c_str(), HCOMID_MAX_SIZE - 1);
+    EXPECT_EQ(AicpuIndopProcess::AicpuIndOpCommInit(&commAicpuParam), HCCL_SUCCESS);
+    MOCKER_CPP(&CollCommAicpu::GetCommmStatus).stubs().will(returnValue(HcclCommStatus::HCCL_COMM_STATUS_SUSPENDING));
+    hcomm::HcclCommTaskExceptionLite::GetInstance().Call();
+}
+

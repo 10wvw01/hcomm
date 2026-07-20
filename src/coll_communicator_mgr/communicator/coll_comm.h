@@ -10,7 +10,11 @@
 #ifndef COLL_COMM_H
 #define COLL_COMM_H
 
+#include <cstddef>
+#include <cstdint>
+#include <functional>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <vector>
 #include "my_rank.h"
@@ -49,7 +53,7 @@ public:
     ~CollComm();
     
     // 初始化通信域
-    HcclResult Init(void * rankGraph, aclrtBinHandle binHandle, HcclMem cclBuffer, HcclCommConfig *config);
+    HcclResult Init(void *rankGraph, aclrtBinHandle binHandle, HcclMem cclBuffer, uint32_t opExpansionMode = 0);
 
     inline CommConfig& GetCommConfig() { return config_;}
     inline RankGraph* GetRankGraph() { return rankgraph_; }
@@ -69,7 +73,7 @@ public:
     s32 GetDeviceLogicId() const { return deviceLogicId_; }
 
     // 获取Rank数量
-    uint32_t GetRankSize() {
+    uint32_t GetRankSize() const {
         if (rankgraph_ == nullptr) {
             HCCL_ERROR("[CollComm]get ranksize failed");
             return 0;
@@ -95,9 +99,8 @@ public:
     const std::string& GetCommId() const {return commId_;}
     HcclResult GetHDCommunicate(
         HDCommunicateParams &kfcControlTransferH2DParams, HDCommunicateParams &kfcStatusTransferD2HParams);
-    void RegisterAicpuTaskExceptionCallback(u32 streamId);
     Hccl::ErrorMessageReport GetAicpuTaskException();
-    HcclResult GetParentRankId(u32& parentRankId);
+    HcclResult GetParentRankId(u32& parentRankId) const;
     uint32_t UpdateIndex();
     
     // Todo:在这里做N秒快恢
@@ -109,18 +112,18 @@ public:
     HcclResult DeregisterWindow(HcclCommSymWindow winHandle);
     HcclResult GetCommSymWin(void* ptr, size_t size, HcclCommSymWindow *winHandle, size_t *offset);
     HcclResult RegisterPendingSymmetricMemHandles(std::vector<HcclMemHandle> &memHandles);
-    HcclResult UpdateSymmetricRemoteMem(uint32_t remoteRank, const CommMem *remoteMems, char **memTags, uint32_t memNum);
+    HcclResult UpdateSymmetricRemoteMem(uint32_t remoteRank, const CommMem *remoteMems,
+        const std::vector<std::string> &memTags);
+    HcclResult GetHcclBinHandle(aclrtBinHandle &binHcclHandle);
     std::shared_ptr<class GroupScheduleMgr> groupScheduleMgr {nullptr}; //for group
 
 private:
-    HcclResult ValidateConfig(const HcclCommConfig *config);
     HcclResult DestroyAicpuComm();
     HcclResult InitHDCommunicate();   
     HcclResult InitTaskExceptionHandler();
     HcclResult InitKfcAndRegisterCollComm();
     HcclResult GetRankIpPortMap();
-    HcclResult ApplyUserCommConfig(HcclCommConfig *config, uint32_t &opExpansionMode);
-    HcclResult InitSymmetricMemory(HcclCommConfig *config);
+    HcclResult InitSymmetricMemory();
     HcclResult RegisterSymmetricMemoryResource(void* ptr, size_t size, SymmetricMemoryResource &resource);
     void UnregisterSymmetricMemoryResource(const SymmetricMemoryResource &resource);
 
@@ -129,13 +132,14 @@ private:
      *      fullMode：给A5及后续新架构使用，完整的CollComm初始化和资源管理
      *      SimpleMode：给A2/A3老芯片使用，由于架构限制，仅将RankGraph、MyRank等放入CollComm管理，简化CollComm实现
      */
-    HcclResult InitFullMode(void* rankGraph, aclrtBinHandle binHandle, HcclMem cclBuffer, HcclCommConfig* config);
-    HcclResult InitSimpleMode(void* rankGraph, aclrtBinHandle binHandle, HcclMem cclBuffer, HcclCommConfig* config);
+    HcclResult InitFullMode(void* rankGraph, aclrtBinHandle binHandle, HcclMem cclBuffer, uint32_t opExpansionMode);
+    HcclResult InitSimpleMode(void* rankGraph, aclrtBinHandle binHandle, HcclMem cclBuffer, uint32_t opExpansionMode);
 
     /* A2/A3：使用simpleMode兼容模式没有CommV2，使用简化版的CollComm代理rankgraph、myrank对象，其他功能暂不实现
      * A5&&下一代：使用fullMode全功能collComm模式
      */
     bool IsFullMode() const { return initMode_ == CollCommInitMode::fullMode; }
+    HcclResult HcclBinaryUnLoad();
 
     void* comm_{nullptr};
     uint32_t rankId_{};
@@ -146,7 +150,6 @@ private:
     ManagerCallbacks callbacks_; 
     s32 deviceLogicId_{0};
     uint32_t index_{0};
-    std::unordered_set<s32> aicpuStreamIds_;
 
     RankGraph* rankgraph_{nullptr};
     std::unique_ptr<CommEngineResMgr> commEngineResMgr_{nullptr};
@@ -168,6 +171,8 @@ private:
 
     CollCommInitMode initMode_{CollCommInitMode::fullMode};  // 初始化模式
     std::unique_ptr<SymmetricMemory, SymmetricMemoryDeleter> symmetricMemory_{nullptr};
+    aclrtBinHandle binHcclHandle_{nullptr};
+    std::mutex binHcclmutex_;
 };
 }  // namespace hccl
 

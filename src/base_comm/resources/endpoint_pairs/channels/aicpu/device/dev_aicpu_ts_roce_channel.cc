@@ -18,7 +18,6 @@
 #include "adapter_hal_pub.h"
 #include "adapter_rts_common.h"
 #include "dispatcher_ctx.h"
-#include "externalinput_pub.h"
 #include "hccl_dispatcher_ctx.h"
 #include "log.h"
 #include "transport_pub.h"
@@ -46,7 +45,7 @@ namespace {
 constexpr u32 RDMA_QP_MAX_NUM = 32U;
 constexpr u32 HCCL_MULTI_QP_THRESHOLD_DEFAULT = 0U;
 
-constexpr u32 DEFAULT_TIMEOUT_MS = 120000;
+constexpr u32 DEFAULT_TIMEOUT_MS = 10000;
 
 HcclResult FillIbverbsDataFromRes(const HcommRoceChannelRes *res, TransportDeviceIbverbsData &ibd)
 {

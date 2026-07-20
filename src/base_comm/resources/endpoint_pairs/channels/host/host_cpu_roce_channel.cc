@@ -169,7 +169,8 @@ HcclResult HostCpuRoceChannel::BuildSocket()
         port = DEFAULT_LISTENING_PORT;
         HCCL_INFO("[HostCpuRoceChannel::%s] channelDesc port is 0, use default port [%u]", __func__, port);
     }
-    std::string socketTag = "AUTOMATIC_SOCKET_TAG";
+    std::string socketTag = (channelDesc_.channelName != nullptr)
+        ? std::string(channelDesc_.channelName) : "AUTOMATIC_SOCKET_TAG";
     Hccl::SocketConfig socketConfig = (channelDesc_.role != HCOMM_SOCKET_ROLE_RESERVED)
         ? Hccl::SocketConfig(linkData, port, socketTag, channelDesc_.role == HCOMM_SOCKET_ROLE_SERVER)
         : Hccl::SocketConfig(linkData, port, socketTag);
@@ -263,9 +264,6 @@ HcclResult HostCpuRoceChannel::ProcessStatus()
 {
     switch (channelStatus_) {
         case ChannelStatus::READY:
-            if (channelDesc_.socket == nullptr && socket_ != nullptr) {
-                SocketMgr::GetInstance(devicePhyId_).PutSocket(socketConfig_, socket_);
-            }
             return HCCL_SUCCESS;
         case ChannelStatus::SOCKET_TIMEOUT:
             HCCL_ERROR("[HostCpuRoceChannel::ProcessStatus] get socket timeout");
@@ -307,6 +305,7 @@ HcclResult HostCpuRoceChannel::GetStatus(ChannelStatus &status) {
             }
             rdmaStatus_ = RdmaStatus::QP_MODIFIED;
             // modify完就不需要再轮询状态了，直接向下走准备Rqe的流程。
+            [[fallthrough]];
         case RdmaStatus::QP_MODIFIED:
             // Prepare Rqes
             if (!isHybridMode_) {
@@ -314,6 +313,7 @@ HcclResult HostCpuRoceChannel::GetStatus(ChannelStatus &status) {
                     CHK_RET(IbvPostRecv());
                 }
             }
+            [[fallthrough]];
         default:
             rdmaStatus_ = RdmaStatus::CONN_OK;
             channelStatus_ = ChannelStatus::READY;
@@ -700,17 +700,6 @@ HcclResult HostCpuRoceChannel::PrepareNotifyWrResource(
     taskParam.taskPara.DMA.notifyValue = 1;
     taskParam.taskPara.DMA.linkType    = Hccl::DfxLinkType::ROCE;
     taskParam.taskPara.DMA.dmaOp       = Hccl::DmaOp::HCCL_DMA_WRITE;
-    Hccl::IpAddress locIpAddr{};
-    CHK_RET(CommAddrToIpAddress(localEp_.commAddr, locIpAddr));
-    std::string locAddrStr = locIpAddr.GetIpStr();
-    CHK_SAFETY_FUNC_RET(memcpy_s(taskParam.taskPara.DMA.locAddr, sizeof(taskParam.taskPara.DMA.locAddr),
-        locAddrStr.c_str(), locAddrStr.size()));
-    Hccl::IpAddress rmtIpAddr{};
-    CHK_RET(CommAddrToIpAddress(remoteEp_.commAddr, rmtIpAddr));
-    std::string rmtAddrStr = rmtIpAddr.GetIpStr();
-    CHK_SAFETY_FUNC_RET(memcpy_s(taskParam.taskPara.DMA.rmtAddr, sizeof(taskParam.taskPara.DMA.rmtAddr),
-        rmtAddrStr.c_str(), rmtAddrStr.size()));
-
     return HCCL_SUCCESS;
 }
 
@@ -831,7 +820,8 @@ HcclResult HostCpuRoceChannel::NotifyWait(const uint32_t localNotifyIdx, const u
 
             if (actualNum > 0 && wc.imm_data == dpuNotifyId) {
                 if (wc.status != IBV_WC_SUCCESS) {
-                    HCCL_ERROR("[HostCpuRoceChannel][%s] ibv_poll_cq return wc.status[%d].", __func__, wc.status);
+                    HCCL_ERROR("[HostCpuRoceChannel][%s] ibv_poll_cq return wc.status[%d], wc.opcode[%d], wc.vendorErr[%u], wc.byteLen[%u], wc.wcFlags[%u], wc.sl[%u], qpInfo[%u].qp->qp_num[%u]",
+                        __func__, wc.status, wc.opcode, wc.vendor_err, wc.byte_len, wc.wc_flags, wc.sl, i, qpInfo[i].qp->qp_num);
                     return ReportWcStatusError(wc.status);
                 }
                 HCCL_INFO("[HostCpuRoceChannel::NotifyWait] poll cq success");
@@ -918,17 +908,6 @@ HcclResult HostCpuRoceChannel::PrepareWriteWrResource(const void *dst, const voi
     taskParam.taskPara.DMA.notifyValue = 1;
     taskParam.taskPara.DMA.linkType = Hccl::DfxLinkType::ROCE;
     taskParam.taskPara.DMA.dmaOp    = Hccl::DmaOp::HCCL_DMA_WRITE;
-    Hccl::IpAddress locIpAddr{};
-    CHK_RET(CommAddrToIpAddress(localEp_.commAddr, locIpAddr));
-    std::string locAddrStr = locIpAddr.GetIpStr();
-    CHK_SAFETY_FUNC_RET(memcpy_s(taskParam.taskPara.DMA.locAddr, sizeof(taskParam.taskPara.DMA.locAddr),
-        locAddrStr.c_str(), locAddrStr.size()));
-    Hccl::IpAddress rmtIpAddr{};
-    CHK_RET(CommAddrToIpAddress(remoteEp_.commAddr, rmtIpAddr));
-    std::string rmtAddrStr = rmtIpAddr.GetIpStr();
-    CHK_SAFETY_FUNC_RET(memcpy_s(taskParam.taskPara.DMA.rmtAddr, sizeof(taskParam.taskPara.DMA.rmtAddr),
-        rmtAddrStr.c_str(), rmtAddrStr.size()));
-
     return HCCL_SUCCESS;
 }
 
@@ -996,7 +975,10 @@ HcclResult HostCpuRoceChannel::WriteWithNotify(
         struct ibv_send_wr writeWithNotifyWr{};
         struct ibv_sge sgList{};
         writeWithNotifyWr.sg_list = &sgList;
-        CHK_RET(PrepareWriteWrResource(static_cast<char *>(tailDst) + tileLen * i, static_cast<const char *>(tailSrc) + tileLen * i, wrLen, remoteNotifyIdx, writeWithNotifyWr, taskParam));
+        uint64_t offset = (wrLen == 0) ? 0 : (tileLen * i);
+        CHK_RET(PrepareWriteWrResource(static_cast<char *>(tailDst) + offset,
+            static_cast<const char *>(tailSrc) + offset, wrLen, remoteNotifyIdx,
+            writeWithNotifyWr, taskParam));
         CHK_RET(PostAndCheckSend(qpInfo[i].qp, i, __func__, writeWithNotifyWr));
         HCCL_INFO("[HostCpuRoceChannel::%s] SUCCESS. qp[%u], wrlen[0x%llx], newWqe[%u], wqeNums_[%u].",
                   __func__, i, wrLen, wqeNums_[i] - wqeNumBefore[i], wqeNums_[i]);
@@ -1106,6 +1088,12 @@ HcclResult HostCpuRoceChannel::PostRdmaOp(const char *caller, ibv_wr_opcode opco
         } else {
             wrLen = 0;
         }
+
+        if (wrLen == 0) {
+            HCCL_DEBUG("[HostCpuRoceChannel::%s] wrLen is 0, qp[%u] qpn[%u] skip post send.", __func__, i, qpInfo[i].qp->qp_num);
+            continue;
+        }
+
         struct ibv_send_wr wr{};
         struct ibv_sge sg;
         BuildRdmaWr(caller, opcode, static_cast<char*>(localAddr) + tileLen * i, static_cast<const char*>(remoteAddr) + tileLen * i, wrLen, localIdx, rmtIdx, wr, sg);
@@ -1236,7 +1224,8 @@ HcclResult HostCpuRoceChannel::WaitForFenceCompletion()
             } else if (actualNum > 0) {
                 for (int j = 0; j < actualNum; j++) {
                     if (wc[j].status != IBV_WC_SUCCESS) {
-                        HCCL_ERROR("[HostCpuRoceChannel::%s] ibv_poll_cq error. wc[%d] status: %d.", __func__, j, wc[j].status);
+                        HCCL_ERROR("[HostCpuRoceChannel::%s] ibv_poll_cq error. wc[%d] status[%d], opcode[%d], vendorErr[%u], byteLen[%u], wcFlags[%u], sl[%u]. qpInfo[%d].qp->qp_num[%u]",
+                            __func__, j, wc[j].status, wc[j].opcode, wc[j].vendor_err, wc[j].byte_len, wc[j].wc_flags, wc[j].sl, i, qpInfo[i].qp->qp_num);
                         return HCCL_E_NETWORK;
                     }
                 }

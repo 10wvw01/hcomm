@@ -94,6 +94,7 @@ target_sources(hccl_v2_utest
         ${HCCL_V2_CODE_ROOT}/unified_platform/common/dev_capability.cc
         ${HCCL_V2_CODE_ROOT}/unified_platform/common/dlprof_func.cc
         ${HCCL_V2_CODE_ROOT}/unified_platform/common/tp_manager.cc
+        ${HCCL_V2_CODE_ROOT}/unified_platform/common/tp_qos.cc
         
         ${HCCL_V2_CODE_ROOT}/unified_platform/common/inner_net_dev_manager.cc
         ${HCCL_V2_CODE_ROOT}/unified_platform/common/inner_net_dev.cc
@@ -293,8 +294,6 @@ target_sources(hccl_v2_utest
 
         ${HCCL_V2_CODE_ROOT}/framework/topo/topo_addr_info/src/eid_util.c
         ${HCCL_V2_CODE_ROOT}/framework/topo/topo_addr_info/src/hal.c
-        ${HCCL_V2_CODE_ROOT}/framework/topo/topo_addr_info/src/host_rdma.c
-        ${HCCL_V2_CODE_ROOT}/framework/topo/topo_addr_info/src/pcie_nic.c
         ${HCCL_V2_CODE_ROOT}/framework/topo/topo_addr_info/src/product_card.c
         ${HCCL_V2_CODE_ROOT}/framework/topo/topo_addr_info/src/product_server.c
         ${HCCL_V2_CODE_ROOT}/framework/topo/topo_addr_info/src/product_pod.c

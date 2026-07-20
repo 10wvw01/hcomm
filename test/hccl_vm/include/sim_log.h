@@ -16,50 +16,57 @@
 #include <iostream>
 #include <memory>
 #include <sstream>
+#include <sys/types.h>
 
 #include "spdlog/spdlog.h"
 
 extern spdlog::logger* g_logger;
 
+#ifdef HCCL_VM_MODULE
+#define HCCL_VM_TAG "[HCCL-VM-" HCCL_VM_MODULE "]"
+#else
+#define HCCL_VM_TAG "[HCCL-VM]"
+#endif
+
 #define HCCL_VM_TRACE(...)                                  \
     do {                                                    \
         if (g_logger != nullptr) {                          \
-            SPDLOG_LOGGER_TRACE(g_logger, __VA_ARGS__);     \
+            SPDLOG_LOGGER_TRACE(g_logger, HCCL_VM_TAG __VA_ARGS__);     \
         }                                                   \
     } while(0)
 
 #define HCCL_VM_DEBUG(...)                                  \
     do {                                                    \
         if (g_logger != nullptr) {                          \
-            SPDLOG_LOGGER_DEBUG(g_logger, __VA_ARGS__);     \
+            SPDLOG_LOGGER_DEBUG(g_logger, HCCL_VM_TAG __VA_ARGS__);     \
         }                                                   \
     } while(0)
 
 #define HCCL_VM_INFO(...)                                   \
     do {                                                    \
         if (g_logger != nullptr) {                          \
-            SPDLOG_LOGGER_INFO(g_logger, __VA_ARGS__);      \
+            SPDLOG_LOGGER_INFO(g_logger, HCCL_VM_TAG __VA_ARGS__);      \
         }                                                   \
     } while(0)
 
 #define HCCL_VM_WARN(...)                                   \
     do {                                                    \
         if (g_logger != nullptr) {                          \
-            SPDLOG_LOGGER_WARN(g_logger, __VA_ARGS__);      \
+            SPDLOG_LOGGER_WARN(g_logger, HCCL_VM_TAG __VA_ARGS__);      \
         }                                                   \
     } while(0)
 
 #define HCCL_VM_ERROR(...)                                  \
     do {                                                    \
         if (g_logger != nullptr) {                          \
-            SPDLOG_LOGGER_ERROR(g_logger, __VA_ARGS__);     \
+            SPDLOG_LOGGER_ERROR(g_logger, HCCL_VM_TAG __VA_ARGS__);     \
         }                                                   \
     } while(0)
 
 #define HCCL_VM_CRITICAL(...)                               \
     do {                                                    \
         if (g_logger != nullptr) {                          \
-            SPDLOG_LOGGER_CRITICAL(g_logger, __VA_ARGS__);  \
+            SPDLOG_LOGGER_CRITICAL(g_logger, HCCL_VM_TAG __VA_ARGS__);  \
         }                                                   \
     } while(0)
 
@@ -75,6 +82,7 @@ struct LogConfig
     bool enableCompress{false};
 };
 
+LogConfig LoadLogConfig(const std::string& process_name);
 void InitLogger(const LogConfig& config);
 void FlushLog();
 void DeInitLogger();

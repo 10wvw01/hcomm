@@ -40,7 +40,7 @@ HcclResult MockCcuResourcesDefault(int32_t devLogicId, hcomm::CcuVersion ccuVers
     auto &ccuResSpecs = hcomm::CcuResSpecifications::GetInstance(devLogicId);
     ccuResSpecs.initFlag_ = true;
     ccuResSpecs.ccuVersion_ = ccuVersion;
-    ccuResSpecs.armX86Flag_ = false;
+    ccuResSpecs.serveMode_ = hcomm::ServeMode::NORMAL;
     for (uint8_t dieId = 0; dieId < hcomm::CCU_MAX_IODIE_NUM; dieId++) {
         ccuResSpecs.dieEnableFlags_[dieId] = true;
 
@@ -119,6 +119,9 @@ void MockCcuNetworkDeviceDefault(int32_t devPhyId)
 
     MOCKER_CPP(&Hccl::RdmaHandleManager::GetByIp).stubs()
         .will(returnValue((void*)0x12345678)); // 大部分场景ctxHandle非空即可
+
+    MOCKER_CPP(&Hccl::RdmaHandleManager::IsHandleValid).stubs()
+        .will(returnValue(true));
 
     std::pair<Hccl::TokenIdHandle, uint32_t> fakeTokenInfo = std::make_pair(0x12345678, 1);
     MOCKER_CPP(&Hccl::RdmaHandleManager::GetTokenIdInfo).stubs()

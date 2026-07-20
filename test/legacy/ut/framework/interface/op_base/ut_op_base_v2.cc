@@ -12,6 +12,7 @@
 #include <mockcpp/mockcpp.hpp>
 #include <mockcpp/MockObject.h>
 #include <algorithm>
+#include <chrono>
 #include <future>
 #include <map>
 #include <fstream>
@@ -34,6 +35,8 @@
 #include "communicator_callback.h"
 #include "task_abort_handler.h"
 #include "internal_exception.h"
+#include "task_service.h"
+#include "hostdpu/dpu_kernel_entrance.h"
 #undef private
  
 using namespace Hccl;
@@ -785,7 +788,6 @@ TEST_F(OpbaseTestV2, HcclAllocComResourceByTilingV2)
     void *stream = static_cast<void *>(&dd);
     void *mc2Tiling = static_cast<void *>(&dd);
     void *commContext = static_cast<void *>(&dd);
-    MOCKER_CPP(&HcclCommunicator::GetCcuMc2ServerNum).stubs().with().will(returnValue(10));
     MOCKER_CPP(&HcclCommunicator::AllocCommResource).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     HcclResult ret = HcclAllocComResourceByTilingV2(comm, stream, mc2Tiling, &commContext);
     EXPECT_EQ(ret, HCCL_SUCCESS);
@@ -804,55 +806,11 @@ TEST_F(OpbaseTestV2, HcclAllocComResourceByTilingV2_With_Log)
     void *stream = static_cast<void *>(&dd);
     void *mc2Tiling = static_cast<void *>(&dd);
     void *commContext = static_cast<void *>(&dd);
-    MOCKER_CPP(&HcclCommunicator::GetCcuMc2ServerNum).stubs().with().will(returnValue(10));
     MOCKER_CPP(&HcclCommunicator::AllocCommResource).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     HcclResult ret = HcclAllocComResourceByTilingV2(comm, stream, mc2Tiling, &commContext);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
     EnvConfig::GetInstance().logCfg.entryLogEnable.value = false;
-}
-
-TEST_F(OpbaseTestV2, Ut_HcclAllocComResourceByTilingV2_When_server_num_exceed_20_Expect_HCCL_E_NOT_SUPPORT)
-{
-    // 前置条件
-    
-
-    Hccl::CommParams commParams;
-    std::shared_ptr<Hccl::HcclCommunicator> hcclComm = std::make_shared<Hccl::HcclCommunicator>(commParams);
-    HcclComm comm = static_cast<HcclComm>(hcclComm.get());
-    int dd = 0;
-    void *stream = static_cast<void *>(&dd);
-    void *mc2Tiling = static_cast<void *>(&dd);
-    void *commContext = static_cast<void *>(&dd);
-    MOCKER_CPP(&HcclCommunicator::GetCcuMc2ServerNum).stubs().with().will(returnValue(21));
-
-    // 执行测试步骤
-    HcclResult ret = HcclAllocComResourceByTilingV2(comm, stream, mc2Tiling, &commContext);
-
-    // 后置验证
-    EXPECT_EQ(ret, HCCL_E_NOT_SUPPORT);
-}
-
-TEST_F(OpbaseTestV2, Ut_HcclAllocComResourceByTilingV2_When_server_num_is_not_exceed_20_Expect_HCCL_SUCCESS)
-{
-    // 前置条件
-    
-
-    Hccl::CommParams commParams;
-    std::shared_ptr<Hccl::HcclCommunicator> hcclComm = std::make_shared<Hccl::HcclCommunicator>(commParams);
-    HcclComm comm = static_cast<HcclComm>(hcclComm.get());
-    int dd = 0;
-    void *stream = static_cast<void *>(&dd);
-    void *mc2Tiling = static_cast<void *>(&dd);
-    void *commContext = static_cast<void *>(&dd);
-    MOCKER_CPP(&HcclCommunicator::GetCcuMc2ServerNum).stubs().with().will(returnValue(10));
-    MOCKER_CPP(&HcclCommunicator::AllocCommResource).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
-
-    // 执行测试步骤
-    HcclResult ret = HcclAllocComResourceByTilingV2(comm, stream, mc2Tiling, &commContext);
-
-    // 后置验证
-    EXPECT_EQ(ret, HCCL_SUCCESS);
 }
 
 TEST_F(OpbaseTestV2, Ut_HcclCommSuspendV2_When_InputComm_Expect_ReturnHCCL_E_NOT_SUPPORT)
@@ -2733,6 +2691,99 @@ TEST_F(OpbaseTestV2, Ut_HcclRankGraphGetEndpointDescV2_When_Valid_Expect_ReturnH
     delete[] endPointDesc;
 }
 
+// HcclTaskRegisterV2 Tests
+
+TEST_F(OpbaseTestV2, Ut_HcclTaskRegisterV2_When_CommIdNotFound_Expect_ReturnHCCL_E_NOT_FOUND)
+{
+    Hccl::CommParams commParams;
+    std::shared_ptr<Hccl::HcclCommunicator> hcclComm = std::make_shared<Hccl::HcclCommunicator>(commParams);
+    HcclComm comm = static_cast<HcclComm>(hcclComm.get());
+    g_taskServiceMap.clear();
+
+    HcclResult ret = HcclTaskRegisterV2(comm, "test_tag", [](uint64_t, int32_t) -> int32_t { return 0; });
+    EXPECT_EQ(ret, HCCL_E_NOT_FOUND);
+}
+
+TEST_F(OpbaseTestV2, Ut_HcclTaskRegisterV2_When_DeviceIdNotFound_Expect_ReturnHCCL_E_NOT_FOUND)
+{
+    Hccl::CommParams commParams;
+    std::shared_ptr<Hccl::HcclCommunicator> hcclComm = std::make_shared<Hccl::HcclCommunicator>(commParams);
+    HcclComm comm = static_cast<HcclComm>(hcclComm.get());
+    g_taskServiceMap.clear();
+
+    std::string commId = hcclComm->GetId();
+    auto taskService = std::make_unique<Hccl::TaskService>();
+    g_taskServiceMap[commId][9999] = std::move(taskService);
+
+    HcclResult ret = HcclTaskRegisterV2(comm, "test_tag", [](uint64_t, int32_t) -> int32_t { return 0; });
+    EXPECT_EQ(ret, HCCL_E_NOT_FOUND);
+    g_taskServiceMap.clear();
+}
+
+// HcclTaskRegisterProfV2 Tests
+
+TEST_F(OpbaseTestV2, Ut_HcclTaskRegisterProfV2_When_CommIdNotFound_Expect_ReturnHCCL_E_NOT_FOUND)
+{
+    Hccl::CommParams commParams;
+    std::shared_ptr<Hccl::HcclCommunicator> hcclComm = std::make_shared<Hccl::HcclCommunicator>(commParams);
+    HcclComm comm = static_cast<HcclComm>(hcclComm.get());
+    g_taskServiceMap.clear();
+
+    Hccl::ProfCallbackTemplate callback = [](const Hccl::TaskParam&, uint64_t) -> HcclResult {
+        return HCCL_SUCCESS;
+    };
+    HcclResult ret = HcclTaskRegisterProfV2(comm, callback);
+    EXPECT_EQ(ret, HCCL_E_NOT_FOUND);
+}
+
+TEST_F(OpbaseTestV2, Ut_HcclTaskRegisterProfV2_When_DeviceIdNotFound_Expect_ReturnHCCL_E_NOT_FOUND)
+{
+    Hccl::CommParams commParams;
+    std::shared_ptr<Hccl::HcclCommunicator> hcclComm = std::make_shared<Hccl::HcclCommunicator>(commParams);
+    HcclComm comm = static_cast<HcclComm>(hcclComm.get());
+    g_taskServiceMap.clear();
+
+    std::string commId = hcclComm->GetId();
+    auto taskService = std::make_unique<Hccl::TaskService>();
+    g_taskServiceMap[commId][9999] = std::move(taskService);
+
+    Hccl::ProfCallbackTemplate callback = [](const Hccl::TaskParam&, uint64_t) -> HcclResult {
+        return HCCL_SUCCESS;
+    };
+    HcclResult ret = HcclTaskRegisterProfV2(comm, callback);
+    EXPECT_EQ(ret, HCCL_E_NOT_FOUND);
+    g_taskServiceMap.clear();
+}
+
+// HcclTaskUnRegisterV2 Tests
+
+TEST_F(OpbaseTestV2, Ut_HcclTaskUnRegisterV2_When_CommIdNotFound_Expect_ReturnHCCL_E_NOT_FOUND)
+{
+    Hccl::CommParams commParams;
+    std::shared_ptr<Hccl::HcclCommunicator> hcclComm = std::make_shared<Hccl::HcclCommunicator>(commParams);
+    HcclComm comm = static_cast<HcclComm>(hcclComm.get());
+    g_taskServiceMap.clear();
+
+    HcclResult ret = HcclTaskUnRegisterV2(comm, "test_tag");
+    EXPECT_EQ(ret, HCCL_E_NOT_FOUND);
+}
+
+TEST_F(OpbaseTestV2, Ut_HcclTaskUnRegisterV2_When_DeviceIdNotFound_Expect_ReturnHCCL_E_NOT_FOUND)
+{
+    Hccl::CommParams commParams;
+    std::shared_ptr<Hccl::HcclCommunicator> hcclComm = std::make_shared<Hccl::HcclCommunicator>(commParams);
+    HcclComm comm = static_cast<HcclComm>(hcclComm.get());
+    g_taskServiceMap.clear();
+
+    std::string commId = hcclComm->GetId();
+    auto taskService = std::make_unique<Hccl::TaskService>();
+    g_taskServiceMap[commId][9999] = std::move(taskService);
+
+    HcclResult ret = HcclTaskUnRegisterV2(comm, "test_tag");
+    EXPECT_EQ(ret, HCCL_E_NOT_FOUND);
+    g_taskServiceMap.clear();
+}
+
 TEST_F(OpbaseTestV2, Ut_HcclRankGraphGetEndpointDescV2_When_InValid_Expect_ReturnHCCL_E_NOT_FOUND)
 {
     Hccl::CommParams commParams;
@@ -2767,4 +2818,143 @@ TEST_F(OpbaseTestV2, Ut_HcclRankGraphGetEndpointInfoV2_When_Valid_Expect_ReturnH
     ret = HcclRankGraphGetEndpointInfoV2(comm, 0, endPointDesc, ENDPOINT_ATTR_BW_COEFF, infoLen, &bwCoeff);
     EXPECT_EQ(ret, HCCL_SUCCESS);
     delete[] endPointDesc;
+}
+
+TEST_F(OpbaseTestV2, Ut_WaitAllCommReady_When_Timeout_Expect_Return_HCCL_E_TIMEOUT)
+{
+    HcclGroupParamsV2 hcclGroupParamsV2;
+    Hccl::CommParams commParams;
+    std::shared_ptr<Hccl::HcclCommunicator> hcclComm_1 = std::make_shared<Hccl::HcclCommunicator>(commParams);
+    hcclGroupParamsV2.pComm = hcclComm_1;
+    std::map<std::string, HcclGroupParamsV2> hcclGroupMap = {{"hccl_world_group", hcclGroupParamsV2}};
+    CommManager::GetInstance(0).GetCommInfoV2().hcclGroupMap = hcclGroupMap;
+    CommManager::GetInstance(0).GetCommInfoV2().pComm = hcclComm_1;
+    CommManager::GetInstance(0).GetCommInfoV2().isUsed = true;
+
+    MOCKER(HrtSetDevice).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+    MOCKER_CPP(&HcclCommunicator::IsCommReady).stubs().with().will(returnValue(false));
+    MOCKER_CPP(&std::chrono::steady_clock::now)
+        .stubs()
+        .will(returnValue(std::chrono::time_point<std::chrono::steady_clock>(std::chrono::seconds(0))))
+        .then(returnValue(std::chrono::time_point<std::chrono::steady_clock>(std::chrono::seconds(11))));
+
+    HcclResult ret = WaitAllCommReady(0);
+    EXPECT_EQ(ret, HCCL_E_TIMEOUT);
+
+    CommManager::GetInstance(0).GetCommInfoV2().hcclGroupMap.clear();
+    CommManager::GetInstance(0).GetCommInfoV2().pComm = nullptr;
+}
+
+TEST_F(OpbaseTestV2, Ut_HcclAllocComResourceByTilingV2_When_CommIsNull_Expect_ReturnHCCL_E_PTR)
+{
+    int dd = 0;
+    void *stream = static_cast<void *>(&dd);
+    void *mc2Tiling = static_cast<void *>(&dd);
+    void *commContext = static_cast<void *>(&dd);
+    HcclResult ret = HcclAllocComResourceByTilingV2(nullptr, stream, mc2Tiling, &commContext);
+    EXPECT_EQ(ret, HCCL_E_PTR);
+}
+
+TEST_F(OpbaseTestV2, Ut_HcclAllocComResourceByTilingV2_When_StreamIsNull_Expect_ReturnHCCL_E_PTR)
+{
+    Hccl::CommParams commParams;
+    std::shared_ptr<Hccl::HcclCommunicator> hcclComm = std::make_shared<Hccl::HcclCommunicator>(commParams);
+    HcclComm comm = static_cast<HcclComm>(hcclComm.get());
+    int dd = 0;
+    void *mc2Tiling = static_cast<void *>(&dd);
+    void *commContext = static_cast<void *>(&dd);
+    HcclResult ret = HcclAllocComResourceByTilingV2(comm, nullptr, mc2Tiling, &commContext);
+    EXPECT_EQ(ret, HCCL_E_PTR);
+}
+
+TEST_F(OpbaseTestV2, Ut_HcclAllocComResourceByTilingV2_When_Mc2TilingIsNull_Expect_ReturnHCCL_E_PTR)
+{
+    Hccl::CommParams commParams;
+    std::shared_ptr<Hccl::HcclCommunicator> hcclComm = std::make_shared<Hccl::HcclCommunicator>(commParams);
+    HcclComm comm = static_cast<HcclComm>(hcclComm.get());
+    int dd = 0;
+    void *stream = static_cast<void *>(&dd);
+    void *commContext = static_cast<void *>(&dd);
+    HcclResult ret = HcclAllocComResourceByTilingV2(comm, stream, nullptr, &commContext);
+    EXPECT_EQ(ret, HCCL_E_PTR);
+}
+
+TEST_F(OpbaseTestV2, Ut_HcclAllocComResourceByTilingV2_When_CommContextIsNull_Expect_ReturnHCCL_E_PTR)
+{
+    Hccl::CommParams commParams;
+    std::shared_ptr<Hccl::HcclCommunicator> hcclComm = std::make_shared<Hccl::HcclCommunicator>(commParams);
+    HcclComm comm = static_cast<HcclComm>(hcclComm.get());
+    int dd = 0;
+    void *stream = static_cast<void *>(&dd);
+    void *mc2Tiling = static_cast<void *>(&dd);
+    HcclResult ret = HcclAllocComResourceByTilingV2(comm, stream, mc2Tiling, nullptr);
+    EXPECT_EQ(ret, HCCL_E_PTR);
+}
+
+TEST_F(OpbaseTestV2, Ut_HcclGetRankGraphV2_When_RankGraphIsValid_Expect_ReturnHCCL_SUCCESS)
+{
+    Hccl::CommParams commParams;
+    std::shared_ptr<Hccl::HcclCommunicator> hcclComm = std::make_shared<Hccl::HcclCommunicator>(commParams);
+    HcclComm comm = static_cast<HcclComm>(hcclComm.get());
+    hcclComm->pimpl->rankGraph = std::make_shared<Hccl::RankGraph>(0);
+    void *rankGraph = nullptr;
+    HcclResult ret = HcclGetRankGraphV2(&comm, &rankGraph);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_NE(rankGraph, nullptr);
+}
+
+TEST_F(OpbaseTestV2, Ut_HcclCommWorkingDevNicSetV2_When_Call_Expect_ReturnHCCL_E_NOT_SUPPORT)
+{
+    Hccl::CommParams commParams;
+    std::shared_ptr<Hccl::HcclCommunicator> hcclComm = std::make_shared<Hccl::HcclCommunicator>(commParams);
+    HcclComm comm = static_cast<HcclComm>(hcclComm.get());
+    uint32_t ranks = 0;
+    bool useBackup = false;
+    HcclResult ret = HcclCommWorkingDevNicSetV2(comm, &ranks, &useBackup, 1);
+    EXPECT_EQ(ret, HCCL_E_NOT_SUPPORT);
+}
+
+TEST_F(OpbaseTestV2, Ut_HcclCommSetMemoryRangeV2_When_Call_Expect_ReturnHCCL_E_NOT_SUPPORT)
+{
+    Hccl::CommParams commParams;
+    std::shared_ptr<Hccl::HcclCommunicator> hcclComm = std::make_shared<Hccl::HcclCommunicator>(commParams);
+    HcclComm comm = static_cast<HcclComm>(hcclComm.get());
+    int dd = 0;
+    void *baseVirPtr = static_cast<void *>(&dd);
+    HcclResult ret = HcclCommSetMemoryRangeV2(comm, baseVirPtr, 1024, 64, 0);
+    EXPECT_EQ(ret, HCCL_E_NOT_SUPPORT);
+}
+
+TEST_F(OpbaseTestV2, Ut_HcclCommUnsetMemoryRangeV2_When_Call_Expect_ReturnHCCL_E_NOT_SUPPORT)
+{
+    Hccl::CommParams commParams;
+    std::shared_ptr<Hccl::HcclCommunicator> hcclComm = std::make_shared<Hccl::HcclCommunicator>(commParams);
+    HcclComm comm = static_cast<HcclComm>(hcclComm.get());
+    int dd = 0;
+    void *baseVirPtr = static_cast<void *>(&dd);
+    HcclResult ret = HcclCommUnsetMemoryRangeV2(comm, baseVirPtr);
+    EXPECT_EQ(ret, HCCL_E_NOT_SUPPORT);
+}
+
+TEST_F(OpbaseTestV2, Ut_HcclCommActivateCommMemoryV2_When_Call_Expect_ReturnHCCL_E_NOT_SUPPORT)
+{
+    Hccl::CommParams commParams;
+    std::shared_ptr<Hccl::HcclCommunicator> hcclComm = std::make_shared<Hccl::HcclCommunicator>(commParams);
+    HcclComm comm = static_cast<HcclComm>(hcclComm.get());
+    int dd = 0;
+    void *virPtr = static_cast<void *>(&dd);
+    void *handle = static_cast<void *>(&dd);
+    HcclResult ret = HcclCommActivateCommMemoryV2(comm, virPtr, 1024, 0, handle, 0);
+    EXPECT_EQ(ret, HCCL_E_NOT_SUPPORT);
+}
+
+TEST_F(OpbaseTestV2, Ut_HcclCommDeactivateCommMemoryV2_When_Call_Expect_ReturnHCCL_E_NOT_SUPPORT)
+{
+    Hccl::CommParams commParams;
+    std::shared_ptr<Hccl::HcclCommunicator> hcclComm = std::make_shared<Hccl::HcclCommunicator>(commParams);
+    HcclComm comm = static_cast<HcclComm>(hcclComm.get());
+    int dd = 0;
+    void *virPtr = static_cast<void *>(&dd);
+    HcclResult ret = HcclCommDeactivateCommMemoryV2(comm, virPtr);
+    EXPECT_EQ(ret, HCCL_E_NOT_SUPPORT);
 }

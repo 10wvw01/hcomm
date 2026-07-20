@@ -25,15 +25,10 @@
 #include "profiling_manager_pub.h"
 #include "topoinfo_ranktableParser_pub.h"
 #include "stream_pub.h"
-#include "mmpa/mmpa_api.h"
 #include "hcom_common.h"
 #include "comm_configer.h"
 #include "hcom_private_v2.h"
-#include "hcom_common_v2.h"
 
-#include "comm_base_pub.h"
-#include "coll_alg_utils.h"
-#include "json_utils.h"
 #include "hcom_pub.h"
 
 using namespace std;
@@ -46,6 +41,7 @@ using namespace hccl;
 // DEV_TYPE_V51_310_P1 对应 DevType::DEV_TYPE_310P1
 // DEV_TYPE_V81 对应 DevType::DEV_TYPE_V81
 // DEV_TYPE_950 对应 DevType::DEV_TYPE_950
+// DEV_TYPE_960 对应 DevType::DEV_TYPE_960
 // DEV_TYPE_NOSOC 对应 DevType::DEV_TYPE_NOSOC
 
 DevType MakeEnumToDevType(int makeEnum)
@@ -57,7 +53,8 @@ DevType MakeEnumToDevType(int makeEnum)
         {3, DevType::DEV_TYPE_310P1},
         {4, DevType::DEV_TYPE_910_93},
         {5, DevType::DEV_TYPE_950},
-        {6, DevType::DEV_TYPE_NOSOC}};
+        {6, DevType::DEV_TYPE_960},
+        {7, DevType::DEV_TYPE_NOSOC}};
 
     auto it = makeEnumToDevType.find(makeEnum);
     if (it != makeEnumToDevType.end()) {
@@ -493,7 +490,6 @@ HcclResult HcomCreateGroup(const char *group, u32 rankNum, u32 *rankIds)
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
     HCCLV2_FUNC_RUN(
         [&]() -> HcclResult {
-            CheckCcuMc2CompatMode();
             CHK_RET(HcomCreateGroupImplV2(group, rankNum, ranks));
             HcclGroupParams groupParams{};
             void *commV2 = nullptr;
@@ -1481,7 +1477,6 @@ HcclResult HcomInitByFile(const char *rankTablePath, const char *identify)
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
     HCCLV2_FUNC_RUN(
         [&]() -> HcclResult {
-            CheckCcuMc2CompatMode();
             CHK_RET(HcomInitByFileV2(rankTablePath, identify));
             u32 rankNum = 0;
             CHK_RET(HcomGetRankSize(HCCL_WORLD_GROUP, &rankNum));
@@ -1533,9 +1528,9 @@ DevType HcomGetDeviceType()
 {
     DevType devType;
     hrtGetDeviceType(devType);
-    if(devType == DevType::DEV_TYPE_950 ){
+    if(devType == DevType::DEV_TYPE_950 || devType == DevType::DEV_TYPE_960){
         HcomGetDevTypeV2(devType);
-        HCCL_INFO("LaunchHcomKernel: devType is DEV_TYPE_950");
+        HCCL_INFO("LaunchHcomKernel: devType is DEV_TYPE_950 or DEV_TYPE_960");
         return MakeEnumToDevType(static_cast<int>(devType));
     }
 
@@ -1563,7 +1558,7 @@ HcclResult HcomCreateCommCCLbuffer(const char *group)
         HCCL_ERROR("[Get][HcomGetDevType]errNo[0x%016llx] group name is invalid", HCOM_ERROR_CODE(ret)), ret);
 
     DevType devType = HcomGetDeviceType();
-    if(devType == DevType::DEV_TYPE_950){
+    if(devType == DevType::DEV_TYPE_950 || devType == DevType::DEV_TYPE_960){
         HCCL_INFO("HcomCreateCommCclBufV2 start.");
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
         HCCLV2_FUNC_RUN(HcomCreateCommCclBufV2(group));
@@ -1599,7 +1594,7 @@ HcclResult HcomGetInCCLbuffer(const char *group, void** buffer, u64 *size)
         HCCL_ERROR("[Get][HcomGetInCCLbuffer]errNo[0x%016llx] group name is invalid", HCOM_ERROR_CODE(ret)), ret);
 
     DevType devType = HcomGetDeviceType();
-    if(devType == DevType::DEV_TYPE_950){
+    if(devType == DevType::DEV_TYPE_950 || devType == DevType::DEV_TYPE_960){
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
         HCCLV2_FUNC_RUN(HcomGetInCclBufV2(group, *buffer, *size));
 #endif
@@ -1634,7 +1629,7 @@ HcclResult HcomGetOutCCLbuffer(const char *group, void** buffer, u64 *size)
         HCCL_ERROR("[Get][HcomGetOutCCLbuffer]errNo[0x%016llx] group name is invalid", HCOM_ERROR_CODE(ret)), ret);
 
     DevType devType = HcomGetDeviceType();
-    if(devType == DevType::DEV_TYPE_950){
+    if(devType == DevType::DEV_TYPE_950 || devType == DevType::DEV_TYPE_960){
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
         HCCLV2_FUNC_RUN(HcomGetOutCclBufV2(group, *buffer, *size));
 #endif

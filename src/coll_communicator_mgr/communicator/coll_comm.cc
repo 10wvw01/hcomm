@@ -14,19 +14,13 @@
 #include "kfc.h"
 #include "dlhal_function.h"
 #include "hcclCommTaskException.h"
-#include "hcom_common.h"
 #include "symmetric_memory/symmetric_memory.h"
-#include "env_config.h"
 
 #include <cstdint>
 #include <exception>
 #include "group_schedule_mgr.h"
-
-constexpr uint32_t MULTIPLE = 4;               // 用于A5判断TC是否为4的倍数
-constexpr uint32_t TC_MAX = 255;               // TC的最大值（不区分芯片类型）
-constexpr uint32_t SL_MAX = 7u;                // sl范围的最大值，sl即serviceLevel（不区分芯片类型）
-constexpr uint32_t TC_DEFAULT = 0xFFFFFFFFu;   // TC的默认值（不区分芯片类型）
-constexpr uint32_t SL_DEFAULT = 0xFFFFFFFFu;   // SL的默认值（不区分芯片类型）
+#include "launch_aicpu.h"
+#include "launch_device.h"
 
 namespace hccl {
 void SymmetricMemoryDeleter::operator()(SymmetricMemory *ptr) const
@@ -47,6 +41,14 @@ CollComm::~CollComm()
         return;
     }
 
+    // 先注销TaskException，再销毁通信域资源，防止通信域资源销毁后rts回调TaskException
+    hcomm::TaskExceptionHost* handler = hcomm::TaskExceptionHost::GetInstance(deviceLogicId_);
+    if (handler != nullptr) {
+        (void)handler->UnRegister(reinterpret_cast<u64>(this));
+    }
+
+    CHK_PRT(HcclBinaryUnLoad());
+    
     // fullMode collComm正常析构，rankgraph_在fullMode下是自己new的，需要释放
     if (rankgraph_ != nullptr) {
         delete rankgraph_;
@@ -59,73 +61,20 @@ CollComm::~CollComm()
         // 析构属于最终阶段，不再存储数据，直接上报
         DECTOR_TRY_CATCH("CollComm", hcclCommDfx_->ReportAllTasks(false));
     }
-    for (auto streamId : aicpuStreamIds_) {
-        hcomm::TaskExceptionHostManager::UnregisterGetAicpuTaskExceptionCallBack(streamId, deviceLogicId_);
-    }
-    aicpuStreamIds_.clear();
     (void)DestroyAicpuComm();
 }
 
-HcclResult CollComm::ValidateConfig(const HcclCommConfig *config)
-{
-    if (config == nullptr) {
-        return HCCL_SUCCESS;
-    }
-    u32 tc = config->hcclRdmaTrafficClass;
-    CHK_PRT_RET((tc != TC_DEFAULT) && (tc > TC_MAX || (tc % MULTIPLE != 0)),
-        HCCL_ERROR("[InitCollComm]errNo[0x%016llx] invalid hcclRdmaTrafficClass[%u], must be 0xFFFFFFFF or in [0,255] "
-            "and a multiple of 4",
-            HCCL_ERROR_CODE(HCCL_E_PARA), tc),
-        HCCL_E_PARA);
-    CHK_RET(config_.SetConfigTrafficClass(tc));
-
-    u32 sl = config->hcclRdmaServiceLevel;
-    CHK_PRT_RET((sl != SL_DEFAULT) && (sl > SL_MAX),
-        HCCL_ERROR("[InitCollComm]errNo[0x%016llx] invalid hcclRdmaServiceLevel[%u], must be 0xFFFFFFFF or in [0,7]",
-            HCCL_ERROR_CODE(HCCL_E_PARA), sl),
-        HCCL_E_PARA);
-    CHK_RET(config_.SetConfigServiceLevel(sl));
-    return HCCL_SUCCESS;
-}
-
-HcclResult CollComm::ApplyUserCommConfig(HcclCommConfig *config, uint32_t &opExpansionMode)
-{
-    if (config) {
-        opExpansionMode = config->hcclOpExpansionMode;
-        u32 tc = config->hcclRdmaTrafficClass;
-        CHK_PRT_RET((tc != TC_DEFAULT) && (tc > TC_MAX || (tc % MULTIPLE != 0)),
-            HCCL_ERROR("[InitCollComm]errNo[0x%016llx] invalid hcclRdmaTrafficClass[%u], must be 0xFFFFFFFF or in [0,255] and a multiple of 4",
-                HCCL_ERROR_CODE(HCCL_E_PARA), tc),
-            HCCL_E_PARA);
-        CHK_RET(config_.SetConfigTrafficClass(tc));
-
-        u32 sl = config->hcclRdmaServiceLevel;
-        CHK_PRT_RET((sl != SL_DEFAULT) && (sl > SL_MAX),
-            HCCL_ERROR("[InitCollComm]errNo[0x%016llx] invalid hcclRdmaServiceLevel[%u], must be 0xFFFFFFFF or in [0,7]",
-                HCCL_ERROR_CODE(HCCL_E_PARA), sl),
-            HCCL_E_PARA);
-        CHK_RET(config_.SetConfigServiceLevel(sl));
-
-        u32 qos = config->hcclQos;
-        CHK_PRT_RET((qos != 0xFFFFFFFFu) && (qos > 7u),
-            HCCL_ERROR("[InitCollComm]errNo[0x%016llx] invalid hcclQos[%u], must be 0xFFFFFFFF or in [0,7]",
-                HCCL_ERROR_CODE(HCCL_E_PARA), qos),
-            HCCL_E_PARA);
-        CHK_RET(config_.SetConfigHcclQos(qos));
-    }
-    return HCCL_SUCCESS;
-}
-
-HcclResult CollComm::Init(void * rankGraph, aclrtBinHandle binHandle, HcclMem cclBuffer, HcclCommConfig *config)
+HcclResult CollComm::Init(void *rankGraph, aclrtBinHandle binHandle, HcclMem cclBuffer, uint32_t opExpansionMode)
 {
     if (IsFullMode()) { // A5和下一代
-        return InitFullMode(rankGraph, binHandle, cclBuffer, config);
+        return InitFullMode(rankGraph, binHandle, cclBuffer, opExpansionMode);
     } else { // A2/A3使用简化版CollComm
-        return InitSimpleMode(rankGraph, binHandle, cclBuffer, config);
+        return InitSimpleMode(rankGraph, binHandle, cclBuffer, opExpansionMode);
     }
 }
 
-HcclResult CollComm::InitSimpleMode(void* rankGraph, aclrtBinHandle binHandle, HcclMem cclBuffer, HcclCommConfig* config)
+HcclResult CollComm::InitSimpleMode(void* rankGraph, aclrtBinHandle binHandle, HcclMem cclBuffer,
+    uint32_t opExpansionMode)
 {
     CHK_PTR_NULL(rankGraph);
 
@@ -144,8 +93,6 @@ HcclResult CollComm::InitSimpleMode(void* rankGraph, aclrtBinHandle binHandle, H
         myRank_ = std::make_shared<MyRank>(binHandle, rankId_, config_, callbacks_, rankgraph_, rankIpPortMap_),
         return HCCL_E_PTR);
 
-    uint32_t opExpansionMode = (config != nullptr) ? config->hcclOpExpansionMode : 0;
-    CHK_RET(ValidateConfig(config));
     CHK_RET(myRank_->Init(cclBuffer, opExpansionMode, rankNum));
 
     commStatus_ = HcclCommStatus::HCCL_COMM_STATUS_READY;
@@ -154,14 +101,15 @@ HcclResult CollComm::InitSimpleMode(void* rankGraph, aclrtBinHandle binHandle, H
     return HCCL_SUCCESS;
 }
 
-HcclResult CollComm::InitFullMode(void* rankGraph, aclrtBinHandle binHandle, HcclMem cclBuffer, HcclCommConfig* config)
+HcclResult CollComm::InitFullMode(void* rankGraph, aclrtBinHandle binHandle, HcclMem cclBuffer,
+    uint32_t opExpansionMode)
 {
     CHK_PTR_NULL(rankGraph);
 
     EXCEPTION_HANDLE_BEGIN
 
     CHK_RET(DlHalFunction::GetInstance().DlHalFunctionInit());
-    rankgraph_ = new RankGraphV2(rankGraph);
+    rankgraph_ = new (std::nothrow) RankGraphV2(rankGraph);
     uint32_t rankNum = 0;
     CHK_PTR_NULL(rankgraph_);
     CHK_RET(rankgraph_->GetRankSize(&rankNum));
@@ -179,15 +127,12 @@ HcclResult CollComm::InitFullMode(void* rankGraph, aclrtBinHandle binHandle, Hcc
         EXCEPTION_CATCH(contextMgr_ = std::make_unique<ContextManager>(), return HCCL_E_PTR);
     }
 
-    uint32_t opExpansionMode = 0;
-    CHK_RET(ApplyUserCommConfig(config, opExpansionMode));
-
     EXCEPTION_CATCH(
         myRank_ = std::make_shared<MyRank>(binHandle, rankId_, config_, callbacks_, rankgraph_, rankIpPortMap_),
         return HCCL_E_PTR);
     CHK_RET(myRank_->Init(cclBuffer, opExpansionMode, rankNum));
     CHK_RET(hrtGetDevice(&deviceLogicId_));
-    CHK_RET(InitSymmetricMemory(config));
+    CHK_RET(InitSymmetricMemory());
 
     CHK_RET(InitHDCommunicate());
 
@@ -203,9 +148,8 @@ HcclResult CollComm::InitFullMode(void* rankGraph, aclrtBinHandle binHandle, Hcc
     return HCCL_SUCCESS;
 }
 
-HcclResult CollComm::InitSymmetricMemory(HcclCommConfig *config)
+HcclResult CollComm::InitSymmetricMemory()
 {
-    (void)config;
     uint32_t rankSize = GetRankSize();
     HCCL_RUN_INFO("[CollComm][InitSymmetricMemory] commId[%s], rank[%u], rankSize[%u].",
         commId_.c_str(), rankId_, rankSize);
@@ -348,13 +292,13 @@ HcclResult CollComm::RegisterPendingSymmetricMemHandles(std::vector<HcclMemHandl
     return HCCL_SUCCESS;
 }
 
-HcclResult CollComm::UpdateSymmetricRemoteMem(uint32_t remoteRank, const CommMem *remoteMems, char **memTags,
-    uint32_t memNum)
+HcclResult CollComm::UpdateSymmetricRemoteMem(uint32_t remoteRank, const CommMem *remoteMems,
+    const std::vector<std::string> &memTags)
 {
     if (symmetricMemory_ == nullptr) {
         return HCCL_SUCCESS;
     }
-    return symmetricMemory_->UpdateRemoteMem(remoteRank, remoteMems, memTags, memNum);
+    return symmetricMemory_->UpdateRemoteMem(remoteRank, remoteMems, memTags);
 }
 
 HcclResult CollComm::InitKfcAndRegisterCollComm()
@@ -402,7 +346,7 @@ uint32_t CollComm::GetMyRankId() const
     return rankId_;
 }
 
-HcclResult CollComm::GetParentRankId(u32& parentRankId)
+HcclResult CollComm::GetParentRankId(u32& parentRankId) const
 {
     Hccl::HcclCommunicator* comV2 = static_cast<Hccl::HcclCommunicator*>(comm_);
     CHK_PTR_NULL(comV2);
@@ -506,20 +450,10 @@ HcclResult CollComm::Resume()
 
 HcclResult CollComm::InitTaskExceptionHandler()
 {
-    hcomm::TaskExceptionHost* handler = hcomm::TaskExceptionHostManager::GetHandler(static_cast<size_t>(deviceLogicId_));
+    hcomm::TaskExceptionHost* handler = hcomm::TaskExceptionHost::GetInstance(deviceLogicId_);
     CHK_PTR_NULL(handler);
-    CHK_RET(handler->Register());
+    CHK_RET(handler->Register(reinterpret_cast<u64>(this)));
     return HCCL_SUCCESS;
-}
-
-void CollComm::RegisterAicpuTaskExceptionCallback(u32 streamId)
-{
-    HCCL_INFO("[%s] start, commId[%s], streamId[%u]", __func__, commId_.c_str(), streamId);
-    auto getAicpuTaskExceptionCallBack = [this]() {return this->GetAicpuTaskException();};
-    hcomm::TaskExceptionHostManager::RegisterGetAicpuTaskExceptionCallBack(streamId, deviceLogicId_,
-        getAicpuTaskExceptionCallBack);
-    aicpuStreamIds_.insert(static_cast<s32>(streamId));
-    return ;
 }
 
 Hccl::ErrorMessageReport CollComm::GetAicpuTaskException()
@@ -549,6 +483,46 @@ HcclResult CollComm::GetRankIpPortMap()
     CHK_PTR_NULL(rankIpPortMap_);
     // rankIpPortMap_ 在单卡多进程场景下，用于保证端口不冲突
     // 该映射表记录了：Rank ID -> (IP地址 -> 已占用的端口号)
+    return HCCL_SUCCESS;
+}
+
+HcclResult CollComm::GetHcclBinHandle(aclrtBinHandle &binHcclHandle)
+{
+    std::lock_guard<std::mutex> lock(binHcclmutex_);
+    HCCL_DEBUG("[%s] GetHcclBinHandle", __func__);
+    if (binHcclHandle_ == nullptr) {
+        std::string hcclJsonPath;
+        CHK_RET(GetKernelFilePath(hcclJsonPath));
+        hcclJsonPath += "libscatter_aicpu_kernel.json";
+        HcclResult ret
+            = LoadBinaryFromFile(hcclJsonPath.c_str(), ACL_RT_BINARY_LOAD_OPT_CPU_KERNEL_MODE, 0, binHcclHandle_);
+        CHK_PRT_RET(ret != HCCL_SUCCESS,
+            HCCL_ERROR("[%s]errNo[0x%016llx]load aicpu file fail, path[%s] optionType[%u] cpuKernelMode[%u].", __func__,
+                ret, hcclJsonPath.c_str(), ACL_RT_BINARY_LOAD_OPT_CPU_KERNEL_MODE, 0),
+            ret);
+
+        HCCL_INFO("[%s]load aicpu file success, path[%s] optionType[%u] cpuKernelMode[%u].", __func__,
+            hcclJsonPath.c_str(), ACL_RT_BINARY_LOAD_OPT_CPU_KERNEL_MODE, 0);
+    }
+    binHcclHandle = binHcclHandle_;
+    return HCCL_SUCCESS;
+}
+
+HcclResult CollComm::HcclBinaryUnLoad()
+{
+    std::lock_guard<std::mutex> lock(binHcclmutex_);
+    if (binHcclHandle_ == nullptr) {
+        HCCL_RUN_WARNING("[%s] binHcclHandle is nullptr", __func__);
+        return HCCL_SUCCESS;
+    }
+
+    HCCL_DEBUG("[%s]aclrtBinaryUnLoad binHcclHandle", __func__);
+    aclError ret = aclrtBinaryUnLoad(binHcclHandle_);
+    binHcclHandle_ = nullptr;
+    if (ret != 0) {
+        HCCL_RUN_WARNING("[%s]aclrtBinaryUnLoad failed, aclRet[%d]", __func__, ret);
+        return HCCL_E_INTERNAL;
+    }
     return HCCL_SUCCESS;
 }
 

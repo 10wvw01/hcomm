@@ -9,6 +9,7 @@
  */
 
 #include "aiv_task_snapshot_loader.h"
+#include "sim_common_api.h"
 
 #include <cstdint>
 #include <cstdlib>
@@ -33,13 +34,7 @@ static void SetCommonError(std::string *errorMessage, const std::string &message
 
 static bool ResolveAivSnapshotDirectory(fs::path &snapshotDir, std::string *errorMessage)
 {
-    const char *installDirEnv = std::getenv("HCCL_VM_INSTALL_DIR");
-    if (installDirEnv == nullptr || installDirEnv[0] == '\0') {
-        SetCommonError(errorMessage, "HCCL_VM_INSTALL_DIR is not set");
-        return false;
-    }
-
-    snapshotDir = fs::path(installDirEnv) / "data";
+    snapshotDir = fs::path(InstallPath::ResolveToInstallRoot("data"));
     std::error_code ec;
     if (!fs::exists(snapshotDir, ec) || ec || !fs::is_directory(snapshotDir, ec)) {
         SetCommonError(errorMessage, "AIV data directory does not exist: " + snapshotDir.string());
@@ -178,13 +173,13 @@ static bool ParseRuntimeTaskArray(
             case AivSim::AivTaskType::SEND_FLAG:
                 task = std::make_shared<AivSim::AivTaskSendFlag>(
                     payload.value("rank", UINT32_MAX),
-                    payload.value("flagOffset", 0ULL),
+                    payload.value("commInfoOffset", 0ULL),
                     payload.value("flagValue", 0));
                 break;
             case AivSim::AivTaskType::RECV_FLAG:
                 task = std::make_shared<AivSim::AivTaskRecvFlag>(
                     payload.value("rank", UINT32_MAX),
-                    payload.value("flagOffset", 0ULL),
+                    payload.value("commInfoOffset", 0ULL),
                     payload.value("targetValue", 0));
                 break;
             default:

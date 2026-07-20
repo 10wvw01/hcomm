@@ -35,7 +35,7 @@ bool InsertRunner(uint64_t serverKey)
     try {
         auto curServer = RunnerDB::GetById<sim::Server>(serverKey);
         if (!curServer.has_value()) {
-            HCCL_VM_ERROR("[{}] can not get server by key: {:d}", __func__, serverKey);
+            HCCL_VM_ERROR("can not get server by key: {:d}", serverKey);
             return false;
         }
 
@@ -43,8 +43,8 @@ bool InsertRunner(uint64_t serverKey)
             return d.server_id == serverKey;
         });
         if (!ret.second) {
-            HCCL_VM_ERROR("[{}] cannot find host by server key: {:d}", __func__, serverKey);
-            return HCCL_SIM_E_NOT_FOUND;
+            HCCL_VM_ERROR("cannot find host by server key: {:d}", serverKey);
+            return false;
         }
         auto hostKey = ret.first.id;
 
@@ -60,12 +60,12 @@ bool InsertRunner(uint64_t serverKey)
         g_runner.thread_id = pthread_self();
 
         g_cur_server_key = serverKey;
-        HCCL_VM_INFO("[InsertRunner] Init host ip= {}, server key= {}.", ret.first.ip_addr, g_cur_server_key);
+        HCCL_VM_INFO("Init host ip= {}, server key= {}.", ret.first.ip_addr, g_cur_server_key);
 
         g_runner.id = RunnerDB::Add<sim::Runner>(runner);
         return true;
     } catch (const std::exception &e) {
-        HCCL_VM_ERROR("[InsertRunner] SQLite exception: {}", e.what());
+        HCCL_VM_ERROR("SQLite exception: {}", e.what());
         return false;
     }
 }
@@ -74,7 +74,7 @@ bool GetCurrRunnerTls(uint64_t serverKey, Runner &runner)
 {
     if (g_runner.id == 0 && serverKey == 0)
     {
-        HCCL_VM_ERROR("[{}] can not get runner by server key: {:d}", __func__, serverKey);
+        HCCL_VM_ERROR("can not get runner by server key: {:d}", serverKey);
         return false;
     }
     if (g_runner.id == 0) {
@@ -93,7 +93,7 @@ bool SetCurrCtxTls(uint64_t ctx)
                                        [currRunnerId, ctx](sim::Runner &runner) { runner.current_ctx_id = ctx; });
         return true;
     } catch (const std::exception &e) {
-        HCCL_VM_ERROR("[SetCurrCtxTls] SQLite exception: {}", e.what());
+        HCCL_VM_ERROR("SQLite exception: {}", e.what());
         return false;
     }
 }
@@ -123,14 +123,14 @@ uint64_t GetCurrRankId()
     auto currCtx = RunnerDB::GetById<sim::Context>(g_runner.current_ctx_id);
     if (!currCtx.has_value()) {
         // not find
-        HCCL_VM_ERROR("[{}] can not get CurrContext: {:d}", __func__, g_runner.current_ctx_id);
+        HCCL_VM_ERROR("can not get CurrContext: {:d}", g_runner.current_ctx_id);
         return 0;
     }
 
     auto dev = RunnerDB::GetById<sim::Device>(currCtx->device_id);
     if (!dev.has_value()) {
         // not find
-        HCCL_VM_ERROR("[{}] can not get device: {:d}", __func__, currCtx->device_id);
+        HCCL_VM_ERROR("can not get device: {:d}", currCtx->device_id);
         return 0;
     }
 
@@ -139,7 +139,7 @@ uint64_t GetCurrRankId()
         return r.device_id == devKey;
     });
     if (!rank.second) {
-        HCCL_VM_ERROR("[GetCurrRankId] can not find any rank");
+        HCCL_VM_ERROR("can not find any rank");
         return 0;
     }
 
@@ -151,7 +151,7 @@ uint64_t GetCurrDeviceKey()
     auto currCtx = RunnerDB::GetById<sim::Context>(g_runner.current_ctx_id);
     if (!currCtx.has_value()) {
         // not find
-        HCCL_VM_ERROR("[{}] can not get CurrContext: {:d}", __func__, g_runner.current_ctx_id);
+        HCCL_VM_ERROR("can not get CurrContext: {:d}", g_runner.current_ctx_id);
         return 0;
     }
 
@@ -163,14 +163,14 @@ uint64_t GetRankIdByCtxId(uint64_t ctxId)
     auto currCtx = RunnerDB::GetById<sim::Context>(ctxId);
     if (!currCtx.has_value()) {
         // not find
-        HCCL_VM_ERROR("[{}] can not get CurrContext: {:d}", __func__, ctxId);
+        HCCL_VM_ERROR("can not get CurrContext: {:d}", ctxId);
         return 0;
     }
 
     auto dev = RunnerDB::GetById<sim::Device>(currCtx->device_id);
     if (!dev.has_value()) {
         // not find
-        HCCL_VM_ERROR("[{}] can not get device: {:d}", __func__, currCtx->device_id);
+        HCCL_VM_ERROR("can not get device: {:d}", currCtx->device_id);
         return 0;
     }
 
@@ -216,7 +216,7 @@ uint64_t GetServerKeyById(uint32_t superPodIdx, uint32_t serverIdx)
         return r.pod_id == superPodIdx && r.server_id == serverIdx;
     });
     if (!serverRet.second) {
-        HCCL_VM_ERROR("[GetServerKeyById] can not find server by id: {:d}, {:d}", superPodIdx, serverIdx);
+        HCCL_VM_ERROR("can not find server by id: {:d}, {:d}", superPodIdx, serverIdx);
         return 0;
     }
     return serverRet.first.id;

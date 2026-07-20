@@ -27,6 +27,11 @@ typedef struct {
 } Server;
 
 typedef struct {
+    uint64_t id;    // PK
+    uint8_t mode;   // 0=normal,1=check-only
+} RunModeConfig;
+
+typedef struct {
     uint64_t id;  // PK
     uint64_t server_id;
     char ip_addr[40]; // ip地址
@@ -279,6 +284,7 @@ typedef struct {
 typedef struct {
     uint64_t id;
     uint64_t vir_mem_id;
+    uint64_t offset;
     uint8_t create_pid;
 } IpcMemRecord;
 
@@ -512,5 +518,10 @@ typedef struct {
     uint32_t opcode; 
     uint64_t byte_len;
 } RaCr;
+
+typedef struct {
+    uint64_t id;         // PK
+    uint32_t physical_id;
+} RaTlv;
 }
 #endif

@@ -11,8 +11,6 @@
 #include "ins_to_sqe_rule.h"
 #include "null_ptr_exception.h"
 #include "ins_executor.h"
-#include "hccl_sqe_v82.h"
-#include "sal.h"
 #include "communicator_impl_lite_manager.h"
 
 namespace Hccl {
@@ -34,6 +32,11 @@ void InsExecutor::Execute(const InsQueue &insQueue)
 void InsExecutor::AddOpCounter(const StreamLite &stream, bool isHead) const
 {
     CHECK_NULLPTR(resMgrFetcher_, "[InsExecutor::AddOpCounter] resMgrFetcher_ is nullptr!");
+    auto rtsq = stream.GetRtsq();
+    if (rtsq == nullptr) {
+        HCCL_ERROR("[InsExecutor::%s] stream.GetRtsq() is nullptr", __func__);
+        return;
+    }
     u64 counterSrcAddr = resMgrFetcher_->GetCounterAddr();
     if (counterSrcAddr == 0) {
         HCCL_ERROR("InsExecutor::%s counter addr is null.", __func__);
@@ -42,8 +45,8 @@ void InsExecutor::AddOpCounter(const StreamLite &stream, bool isHead) const
     u64 dstAddr = isHead == true ? counterSrcAddr + FOUR_BYTES : counterSrcAddr + FOUR_BYTES * 2;
     u64 count = FOUR_BYTES;
     HCCL_INFO("%s AddOpCounter start", __func__);
-    auto taskId = stream.GetRtsq()->GetTaskId();
-    stream.GetRtsq()->SdmaReduce(counterSrcAddr, dstAddr, count, 0, ReduceIn(DataType::FP32, ReduceOp::SUM));
+    auto taskId = rtsq->GetTaskId();
+    rtsq->SdmaReduce(counterSrcAddr, dstAddr, count, 0, ReduceIn(DataType::FP32, ReduceOp::SUM));
 
     TaskParam taskParam {};
     taskParam.taskType                 = TaskParamType::TASK_REDUCE_INLINE;
@@ -55,8 +58,8 @@ void InsExecutor::AddOpCounter(const StreamLite &stream, bool isHead) const
     taskParam.taskPara.Reduce.linkType = DfxLinkType::ONCHIP;
     taskParam.taskPara.Reduce.reduceOp = HcclReduceOp::HCCL_REDUCE_SUM;
     taskParam.taskPara.Reduce.dataType = HcclDataType::HCCL_DATA_TYPE_FP32;
-    auto taskInfo = std::make_shared<TaskInfo>(stream.GetSqId(), taskId, INVALID_VALUE_RANKID, taskParam);
-    resMgrFetcher_->GetMirrorTaskMgrLite()->AddTaskInfo(taskInfo);
+    auto taskInfo = std::make_unique<TaskInfo>(stream.GetSqId(), taskId, INVALID_VALUE_RANKID, taskParam);
+    resMgrFetcher_->GetMirrorTaskMgrLite()->AddTaskInfo(std::move(taskInfo));
 }
 
 void InsExecutor::ExecuteV82(const InsQueue &insQueue, bool isMc2)
@@ -88,8 +91,8 @@ void InsExecutor::ExecuteV82(const InsQueue &insQueue, bool isMc2)
         taskParam.beginTime                = ProfGetCurCpuTimestamp();
         taskParam.taskPara.Notify.notifyID = deviceWaitNotifyId;
         taskParam.taskPara.Notify.value    = 1;
-        auto taskInfo = std::make_shared<TaskInfo>(masterStream->GetSqId(), taskId, INVALID_VALUE_RANKID, taskParam);
-        resMgrFetcher_->GetMirrorTaskMgrLite()->AddTaskInfo(taskInfo);
+        auto taskInfo = std::make_unique<TaskInfo>(masterStream->GetSqId(), taskId, INVALID_VALUE_RANKID, taskParam);
+        resMgrFetcher_->GetMirrorTaskMgrLite()->AddTaskInfo(std::move(taskInfo));
     }
     AddOpCounter(*masterStream, true);
 
@@ -109,8 +112,8 @@ void InsExecutor::ExecuteV82(const InsQueue &insQueue, bool isMc2)
         taskParam.beginTime                = ProfGetCurCpuTimestamp();
         taskParam.taskPara.Notify.notifyID = hostWaitNotifyId;
         taskParam.taskPara.Notify.value    = 1;
-        auto taskInfo = std::make_shared<TaskInfo>(masterStream->GetSqId(), taskId, INVALID_VALUE_RANKID, taskParam);
-        resMgrFetcher_->GetMirrorTaskMgrLite()->AddTaskInfo(taskInfo);
+        auto taskInfo = std::make_unique<TaskInfo>(masterStream->GetSqId(), taskId, INVALID_VALUE_RANKID, taskParam);
+        resMgrFetcher_->GetMirrorTaskMgrLite()->AddTaskInfo(std::move(taskInfo));
     }
     masterStream->GetRtsq()->LaunchTask();
 }
@@ -118,10 +121,9 @@ void InsExecutor::ExecuteV82(const InsQueue &insQueue, bool isMc2)
 void InsExecutor::ReportMainStreamTask(const StreamLite &stream, MainStreamTaskType type) const
 {
     FlagTaskInfo flagTaskInfo;
-    flagTaskInfo.streamId = stream.GetId();
     flagTaskInfo.taskId   = stream.GetRtsq()->GetTaskId();
     flagTaskInfo.type     = type;
-    HCCL_INFO("[%s] TaskInfo yaskId %u streamId %u", __func__, flagTaskInfo.taskId, flagTaskInfo.streamId);
+    HCCL_INFO("[%s] TaskInfo taskId %u", __func__, flagTaskInfo.taskId);
     ProfilingHandlerLite::GetInstance().ReportMainStreamTask(flagTaskInfo);
 }
 

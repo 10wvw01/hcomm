@@ -9,10 +9,8 @@
  */
 #include "host_rdma_connection.h"
 #include "dtype_common.h"
-#include "orion_adapter_rts.h"
 #include "exchange_rdma_conn_dto.h"
 #include "hccp.h"
-#include "sal.h"
 
 namespace hcomm {
 constexpr u32 WAIT_US_COUNT = 1000;
@@ -35,7 +33,7 @@ HcclResult HostRdmaConnection::Init()
     int qpMode = 0;
     DevType devType;
     CHK_RET(hrtGetDeviceType(devType));
-    if (devType == DevType::DEV_TYPE_950) {
+    if (devType == DevType::DEV_TYPE_950 || devType == DevType::DEV_TYPE_960) {
         qpMode = Hccl::OPBASE_QP_MODE;
     } else if (devType == DevType::DEV_TYPE_910B) {
         qpMode = Hccl::QP_FLAG_RC;

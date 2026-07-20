@@ -117,6 +117,21 @@ int RaCtxSetTpAttr(void *ctxHandle, uint64_t tpHandle, uint32_t attrBitmap, stru
     return 0;
 }
 
+int RaCtxGetTpAttr(void *ctxHandle, uint64_t tpHandle, uint32_t *attrBitmap, struct TpAttr *attr)
+{
+    (void)ctxHandle;
+    (void)tpHandle;
+    if (attrBitmap != nullptr) {
+        *attrBitmap = 0x3U;
+    }
+    if (attr != nullptr) {
+        (void)std::memset(attr, 0, sizeof(struct TpAttr));
+        attr->slBitmap = 0x7U;
+        attr->dscpConfigMode = 1U;
+    }
+    return 0;
+}
+
 int RaGetHccnCfg(struct RaInfo *info, enum HccnCfgKey key, char *value, unsigned int *valueLen)
 {
     (void)info;
@@ -132,9 +147,12 @@ int RaGetHccnCfg(struct RaInfo *info, enum HccnCfgKey key, char *value, unsigned
 
 } // extern "C"
  
-int RaCustomChannel(struct RaInfo info, struct CustomChanInfoIn *in,
-    struct CustomChanInfoOut *out)
+int RaTlvRequest(void *tlvHandle, unsigned int moduleType, struct TlvMsg *sendMsg, struct TlvMsg *recvMsg)
 {
+    if (recvMsg != nullptr && sendMsg != nullptr) {
+        recvMsg->type = sendMsg->type;
+        recvMsg->length = sendMsg->length;
+    }
     return 0;
 }
  
@@ -198,11 +216,6 @@ HcclResult HrtRaGetTlsStatus(struct RaInfo *info, TlsStatus &tlsStatus)
     (void)info;
     tlsStatus = TlsStatus::DISABLE;
     return HCCL_SUCCESS;
-}
-
-void HrtRaCustomChannel(const HRaInfo &raInfo, void *customIn, void *customOut)
-{
-    return;
 }
 
 void HrtDeviceAbortRegCallBack(aclrtDeviceTaskAbortCallback callback, void *args, const std::string& name)

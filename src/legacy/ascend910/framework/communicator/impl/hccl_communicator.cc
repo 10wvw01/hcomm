@@ -17,29 +17,19 @@
 #include <unordered_set>
 #include <memory>
 #include "externalinput_pub.h"
-#include "env_config.h"
-#include "p2p_mgmt_pub.h"
 #include "opexecounter_pub.h"
 // ltm指定config路径
 #include "common/src/config.h"
 #include "stream_active_manager.h"
-#include "device_capacity.h"
 #include "profiling_manager_pub.h"
-#include "task_exception_handler_pub.h"
-#include "rank_consistentcy_checker.h"
 #include "hccl_aiv.h"
-#include "task_abort_handler_pub.h"
 #include "adapter_rts_common.h"
 #include "coll_alg_utils.h"
 #include "../common/src/state_guard.h"
-#include "detect_connect_anomalies.h"
 #include "alg_profiling.h"
 #include "preempt_port_manager.h"
-#include "mmpa_api.h"
-#include "config_log.h"
 #include "../nslbdp/hccl_nslbdp.h"
 #include "dispatcher_ctx.h"
-#include "launch_device.h"
 
 using namespace std;
 
@@ -339,7 +329,7 @@ namespace hccl
         std::vector<u32> &vnicRanksPorts = groupVnicRanksPort_.empty() ? vnicRanksPort_ : groupVnicRanksPort_;
         transportManager_.reset(static_cast<TransportManager *>(new (std::nothrow) TransportManager(
             cclBufferManager_, socketManager_, dispatcher_, notifyPool_,
-            rankInfoList_, userRank_, identifier_, commName_,
+            rankInfoList_, userRank_, identifier_,
             deviceLogicId_, nicDeployment_, isHaveCpuRank_,
             isUseRankPort_, isUsedRdmaLevel0_, nicRanksPorts, vnicRanksPorts, useSuperPodMode_,
             devIpAddr_, hostIp_, localVnicIp_, netDevCtxMap_)));
@@ -351,7 +341,7 @@ namespace hccl
         CHK_PTR_NULL(ctx);
         indptOpTransportManager_.reset(static_cast<TransportManager *>(new (std::nothrow) TransportManager(
             cclBufferManager_, socketManager_, ctx->GetDispatcher(), notifyPool_,
-            rankInfoList_, userRank_, identifier_, commName_,
+            rankInfoList_, userRank_, identifier_,
             deviceLogicId_, nicDeployment_, isHaveCpuRank_,
             isUseRankPort_, isUsedRdmaLevel0_, nicRanksPorts, vnicRanksPorts, useSuperPodMode_,
             devIpAddr_, hostIp_, localVnicIp_, netDevCtxMap_)));

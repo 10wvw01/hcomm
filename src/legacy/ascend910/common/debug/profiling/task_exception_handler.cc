@@ -13,7 +13,6 @@
 #include <cstdint>
 #include <iomanip>
 #include <array>
-#include "rt_external.h"
 #include "adapter_rts_common.h"
 #include "externalinput_pub.h"
 #include "sal_pub.h"
@@ -305,9 +304,9 @@ string TaskInfo::GetParaDMA()
     string retStr;
     stringstream paraStr;
     paraStr << "src:" << "[0x"
-            << std::hex << static_cast<const u64>(reinterpret_cast<const uintptr_t>(taskPara.DMA.src)) << "], dst:"
+            << std::hex << static_cast<u64>(reinterpret_cast<uintptr_t>(taskPara.DMA.src)) << "], dst:"
             << "[0x"
-            << std::hex << static_cast<const u64>(reinterpret_cast<const uintptr_t>(taskPara.DMA.dst)) << "], size:"
+            << std::hex << static_cast<u64>(reinterpret_cast<uintptr_t>(taskPara.DMA.dst)) << "], size:"
             << "[0x" << std::hex << static_cast<u64>(taskPara.DMA.size) << "], notify id:"
             << "[0x" << std::hex << std::setw(16) // 16字符长度对齐
             << std::setfill('0') << taskPara.DMA.notifyID << "], link type:["
@@ -336,9 +335,9 @@ string TaskInfo::GetParaReduce()
     string retStr;
     stringstream paraStr;
     paraStr << "src:" << "[0x"
-            << std::hex << static_cast<const u64>(reinterpret_cast<const uintptr_t>(taskPara.Reduce.src)) << "], dst:"
+            << std::hex << static_cast<u64>(reinterpret_cast<uintptr_t>(taskPara.Reduce.src)) << "], dst:"
             << "[0x"
-            << std::hex << static_cast<const u64>(reinterpret_cast<const uintptr_t>(taskPara.Reduce.dst)) << "], size:"
+            << std::hex << static_cast<u64>(reinterpret_cast<uintptr_t>(taskPara.Reduce.dst)) << "], size:"
             << "[0x"
             << std::hex << static_cast<u64>(taskPara.Reduce.size * ProfilerBase::sizeOf[taskPara.Reduce.dataType])
             << "], op:[" << GetReduceOpString(taskPara.Reduce.op) << "], data type:["
@@ -360,7 +359,7 @@ string TaskInfo::GetParaAiv()
             << "numBlocks:[" << taskPara.Aiv.numBlocks << "], "
             << "rankSize:[" << taskPara.Aiv.rankSize << "], "
             << "aivRdmaStep:[" << taskPara.Aiv.aivRdmaStep <<"], "
-            << "flagMem:[0x" << std::hex << static_cast<const u64>(reinterpret_cast<const uintptr_t>(taskPara.Aiv.flagMem)) <<"], "
+            << "flagMem:[0x" << std::hex << static_cast<u64>(reinterpret_cast<uintptr_t>(taskPara.Aiv.flagMem)) <<"], "
             << "isOpbase:[" << taskPara.Aiv.isOpbase
             << "]";
 
@@ -451,9 +450,9 @@ string CtxInfo::GetCtxParaDMA()
     string retStr;
     stringstream paraStr;
     paraStr << "src:" << "[0x"
-            << std::hex << static_cast<const u64>(reinterpret_cast<const uintptr_t>(ctxPara.DMA.src)) << "], dst:"
+            << std::hex << static_cast<u64>(reinterpret_cast<uintptr_t>(ctxPara.DMA.src)) << "], dst:"
             << "[0x"
-            << std::hex << static_cast<const u64>(reinterpret_cast<const uintptr_t>(ctxPara.DMA.dst)) << "], size:"
+            << std::hex << static_cast<u64>(reinterpret_cast<uintptr_t>(ctxPara.DMA.dst)) << "], size:"
             << "[0x" << std::hex << static_cast<u64>(ctxPara.DMA.size) << "], notify id:"
             << "[0x" << std::hex << std::setw(16) // 16字符长度对齐
             << std::setfill('0') << ctxPara.DMA.notifyID << "], link type:["
@@ -482,9 +481,9 @@ string CtxInfo::GetCtxParaReduce()
     string retStr;
     stringstream paraStr;
     paraStr << "src:" << "[0x"
-            << std::hex << static_cast<const u64>(reinterpret_cast<const uintptr_t>(ctxPara.Reduce.src)) << "], dst:"
+            << std::hex << static_cast<u64>(reinterpret_cast<uintptr_t>(ctxPara.Reduce.src)) << "], dst:"
             << "[0x"
-            << std::hex << static_cast<const u64>(reinterpret_cast<const uintptr_t>(ctxPara.Reduce.dst)) << "], size:"
+            << std::hex << static_cast<u64>(reinterpret_cast<uintptr_t>(ctxPara.Reduce.dst)) << "], size:"
             << "[0x"
             << std::hex << static_cast<u64>(ctxPara.Reduce.size * ProfilerBase::sizeOf[ctxPara.Reduce.dataType])
             << "], op:[" << GetReduceOpString(ctxPara.Reduce.op) << "], data type:["
@@ -710,8 +709,8 @@ void TaskExceptionHandler::PrintOpDataInfo(OpDataInfo &opDataInfo, bool isFftsPl
 {
     stringstream opDataStr;
     opDataStr << "src" << "[0x"
-            << std::hex << static_cast<const u64>(reinterpret_cast<const uintptr_t>(opDataInfo.src)) << "], dst[0x"
-            << std::hex << static_cast<const u64>(reinterpret_cast<const uintptr_t>(opDataInfo.dst)) << "], ";
+            << std::hex << static_cast<u64>(reinterpret_cast<uintptr_t>(opDataInfo.src)) << "], dst[0x"
+            << std::hex << static_cast<u64>(reinterpret_cast<uintptr_t>(opDataInfo.dst)) << "], ";
 
     string opStr;
     if (opDataInfo.reduceType != HcclReduceOp::HCCL_REDUCE_RESERVED) {
@@ -1452,16 +1451,15 @@ HcclResult TaskExceptionHandler::Init()
     if (communicatorCount_.fetch_add(1) == 0){
         HCCL_RUN_INFO("[TaskExceptionHandler][%s] register taskFailCallback", __func__);
         CHK_RET(hrtRegTaskFailCallbackByModule(Callback));
+        CHK_RET(hrtGetStreamAvailableNum(maxStrCount));	 
+        maxStrCount = (maxStrCount < STREAM_COUNT_UPPER_LIMIT) ? maxStrCount : STREAM_COUNT_UPPER_LIMIT; 
     }
-
-    CHK_RET(hrtGetStreamAvailableNum(maxStrCount));
-
-    maxStrCount = (maxStrCount < STREAM_COUNT_UPPER_LIMIT) ? maxStrCount : STREAM_COUNT_UPPER_LIMIT;
     maxTaskCount = TASK_COUNT_UPPER_LIMIT;
     // 单算子模式task过多的特殊处理
     if (GetWorkflowMode() == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE) {
         maxTaskCount = TASK_COUNT_UPPER_LIMIT_OP_BASE;
     }
+
     HCCL_INFO("get from RTS the max stream count[%u] the max task count[%u]", maxStrCount, maxTaskCount);
 
     if (GetExternalInputHcclEnableFfts() &&
@@ -1677,6 +1675,7 @@ HcclResult TaskExceptionHandler::InsertTaskMap(u32 &streamID, TaskInfo &tmpTaskI
     auto it = taskMap[deviceLogicId_].find(streamID);
     if (it == taskMap[deviceLogicId_].end()) {
         // streamID 复用且不会超过最大stream数量，因此Map的size超过最大stream数量属于异常场景
+        HCCL_INFO("streamID is [%u], deviceLogicId is [%u], taskMap size is [%u]",streamID, deviceLogicId_, taskMap[deviceLogicId_].size());
         CHK_PRT_RET(taskMap[deviceLogicId_].size() >= maxStrCount, HCCL_ERROR("[Insert][TaskMap]taskMap size is "
             "bigger than max stream count[%u]. stream add fail", maxStrCount), HCCL_E_INTERNAL);
         std::shared_ptr<deque<TaskInfo>> tmpTaskInfoQue = nullptr;

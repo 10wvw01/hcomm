@@ -89,6 +89,9 @@ public:
     u32          GetCiVal() const;
     u32          GetSqDepth() const;
 
+    void SetMaxReadSize(u32 value);
+    void SetMaxWriteSize(u32 value);
+
 protected:
     TpProtocol     tpProtocol{TpProtocol::INVALID};
     void           GetTimeOut();
@@ -113,7 +116,7 @@ private:
     u32          tokenValue{GetUbToken()};
     Eid          rmtEid{};
     Eid          locEid{};
-    u8           qos_{static_cast<u8>(UB_QOS_DEFAULT)};
+    u8           qos_{static_cast<u8>(UB_QOS_DEFAULT)}; // 业务 QoS，GetTpInfo / ReleaseTpInfo 缓存键
 
     bool         devUsed_{false};
 
@@ -145,9 +148,6 @@ private:
     u32                 localTpnStart{0};
     u32                 localTpNum{0};
     TpInfo              tpInfo{};
-    /// 与 `TpManager` 缓存键一致：首次成功 `GetTpInfo` 时的 `p.qos`（须在改写 `qos_` 为 mapped priority 之前记录）
-    uint32_t            tpMgrReleaseQos_{0};
-    bool                tpMgrReleaseQosCaptured_{false};
 
     u32 piVal{0};
     u32 ciVal{0};
@@ -155,6 +155,10 @@ private:
     CqCreateInfo cqInfo_{0};
 
     bool isdevUsed{false};
+
+    // 最大传输size，切片使用
+    u32 maxReadSize{0};
+    u32 maxWriteSize{0};
 
     bool CheckRequestResult();
     void ThrowAbnormalStatus(std::string funcName);
@@ -188,10 +192,6 @@ private:
     
     std::unique_ptr<BaseTask> ConstructTaskUbSend(const HrtRaUbSendWrRespParam &sendWrResp, const SqeConfig &config);
     void                      UpdateCiVal(u32 ci);
-    HcclResult                SetTpAttrAsync(uint32_t attrBitmapCurrent, struct TpAttr& tpAttrCurrent);
-    HcclResult                GetTpAttrAsync(uint32_t& attrBitmap, struct TpAttr& tpAttr);
-    HcclResult                Ipv4ToIpArray(const char *ipv4Str, uint8_t ipArr[16U]) const;
-    bool                      IpArrayCompare(uint8_t ipArrLeft[16U], uint8_t ipArrRight[16U]) const;
     HcclResult                CalcTotalTimeout(uint32_t &outTotalTimeoutMs);
 };
 
@@ -217,6 +217,13 @@ public:
                         const OpMode opMode, const bool devUsed = false, const HrtUbJfcMode jfcMode = HrtUbJfcMode::STARS_POLL,
                         const IpAddress &locIpv4Addr = IpAddress(), const IpAddress &rmtIpv4Addr = IpAddress(),
                         u8 qos = static_cast<u8>(UB_QOS_DEFAULT));
+};
+
+class DevUbUbgConnection : public DevUbConnection {
+public:
+    DevUbUbgConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
+                       const OpMode opMode, const bool devUsed = false, const HrtUbJfcMode jfcMode = HrtUbJfcMode::STARS_POLL,
+                       const IpAddress &locAddrEid = IpAddress(), const IpAddress &rmtAddrEid = IpAddress());
 };
 
 std::vector<DevUbConnection *> GetStarsPollUbConns(const std::vector<RmaConnection *> &rmaConns);

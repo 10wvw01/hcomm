@@ -11,7 +11,6 @@
 #include "dev_capability.h"
 #include "orion_adapter_rts.h"
 #include "rdma_handle_manager.h"
-#include "log.h"
 #include "exception_util.h"
 #include "resources_not_exist_exception.h"
 #include "local_ub_rma_buffer.h"
@@ -20,7 +19,9 @@ namespace Hccl {
 constexpr u32 V82_NOTIFY_SIZE = 8;
 NotifyFixedValue::NotifyFixedValue() : size(DevCapability::GetInstance().GetNotifySize())
 {
-    size = HrtGetDeviceType() == DevType::DEV_TYPE_950 ? V82_NOTIFY_SIZE : DevCapability::GetInstance().GetNotifySize();
+    DevType devType = HrtGetDeviceType();
+    size = (devType == DevType::DEV_TYPE_950 || devType == DevType::DEV_TYPE_960) ? V82_NOTIFY_SIZE
+                                                                                  : DevCapability::GetInstance().GetNotifySize();
     u64   notifyValueSize = LARGE_PAGE_MEMORY_MIN_SIZE; // 避免申请小页内存。最小2*1024*1024
     void *ptr             = HrtMalloc(notifyValueSize, static_cast<int>(ACL_MEM_TYPE_HIGH_BAND_WIDTH));
     u32   notifyValue     = 1; // notify值写1表示record

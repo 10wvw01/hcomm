@@ -30,14 +30,13 @@ set(RS_SOURCE_LIST
     ctx/dl_ccu_function.c
     ctx/dl_urma_function.c
     ctx/rs_ping_urma.c
-    ctx/rs_ccu.c
     ctx/rs_ctx.c
     ctx/rs_esched.c
     ctx/rs_ub.c
     ctx/rs_ub_dfx.c
     ctx/rs_ub_tp.c
-    ctx/product/ascend910_95/rs_ub_jetty.c
-    ctx/product/ascend910_95/rs_ub_jfc.c
+    ctx/rs_ub_jetty.c
+    ctx/rs_ub_jfc.c
     ${CMAKE_CURRENT_SOURCE_DIR}/../common/dl_hal_function.c
     ${CMAKE_CURRENT_SOURCE_DIR}/../common/ascend_hal_dl.c
     ${CMAKE_CURRENT_SOURCE_DIR}/../common/file_opt.c
@@ -52,17 +51,21 @@ add_library(rs SHARED ${RS_SOURCE_LIST})
 
 # 编译选项
 target_compile_options(rs PRIVATE
-    -Werror -fvisibility=hidden -fno-strict-aliasing -fsigned-char -fno-common -Wfloat-equal
-    -Wextra -Wno-unused-parameter -std=gnu11
-    -fstack-protector-strong
-    $<$<CONFIG:Debug>:-g>
+    -Werror
+    -Wno-unused-parameter
+    -Wno-missing-field-initializers
+    -fvisibility=hidden
+    -fsigned-char
+    -fno-common
+    -fno-strict-aliasing
+    -std=gnu11
+    $<$<CONFIG:Debug>:-Og -g>
 )
 
 # 链接选项
 target_link_options(rs PRIVATE
-    -Wl,-Bsymbolic -Wl,--exclude-libs,ALL
-    -Wl,-z,now
-    $<$<CONFIG:Release>:-s>
+    -Wl,-Bsymbolic
+    -Wl,--exclude-libs,ALL
 )
 
 # 宏定义
@@ -76,6 +79,7 @@ target_compile_definitions(rs PRIVATE
 
 # 链接库
 target_link_libraries(rs PRIVATE
+    $<BUILD_INTERFACE:intf_pub>
     $<BUILD_INTERFACE:ascend_hal_headers>
     $<BUILD_INTERFACE:msprof_headers>
     $<BUILD_INTERFACE:slog_headers>
@@ -107,7 +111,6 @@ target_include_directories(rs PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../external_depends/nda
     # HCCP Legacy
     ${CMAKE_CURRENT_SOURCE_DIR}/ctx
-    ${CMAKE_CURRENT_SOURCE_DIR}/ctx/product
     ${CMAKE_CURRENT_SOURCE_DIR}/../external_depends/ccu
     ${CMAKE_CURRENT_SOURCE_DIR}/../external_depends/net_adapt
     ${URMA_INCLUDE_DIR}

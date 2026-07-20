@@ -9,7 +9,6 @@
  */
 
 #include "hccl/hccl_res.h"
-#include "channel_manager.h"
 #include "log.h"
 #include "hccl_comm_pub.h"
 #include "independent_op.h"
@@ -99,7 +98,7 @@ HcclResult HcclChannelGetHcclBuffer(HcclComm comm, ChannelHandle channel, void *
     if (collComm != nullptr) {
         myRank = collComm->GetMyRank();
     }
-    if (collComm != nullptr && hcclComm->GetConnectMode() && myRank != nullptr) {
+    if (collComm != nullptr && hcclComm->GetConnectMode() != 0 && myRank != nullptr) {
         CHK_RET(myRank->ChannelGetHcclBuffer(channel, buffer, size));
         return HCCL_SUCCESS;
     }

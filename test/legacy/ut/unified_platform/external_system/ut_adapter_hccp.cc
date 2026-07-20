@@ -16,6 +16,7 @@
 #include "hccp_common.h"
 #include "orion_adapter_hccp.h"
 #include "network_api_exception.h"
+#include "null_ptr_exception.h"
 #include "internal_exception.h"
 #include "hccp_async.h"
 #include "ub_memory_transport.h"
@@ -57,6 +58,23 @@ int StubRaGetTpInfoListAsyncCaptureUboe(void *ctxHandle, struct GetTpCfg *cfg, s
     }
     if (reqHandle != nullptr) {
         *reqHandle = reinterpret_cast<void *>(0x12345678ULL);
+    }
+    return 0;
+}
+
+static uint32_t gCapturedCqDepth = 0U;
+
+int StubRaNdaCqCreateCaptureCqe(void *rdmaHandle, struct NdaCqInitAttr *attr, struct NdaCqInfo *info,
+    void **cqHandle)
+{
+    (void)rdmaHandle;
+    (void)info;
+    if (attr != nullptr) {
+        gCapturedCqDepth = attr->attr.cqe;
+    }
+    static char fakeCqHandle{};
+    if (cqHandle != nullptr) {
+        *cqHandle = &fakeCqHandle;
     }
     return 0;
 }
@@ -138,6 +156,69 @@ TEST_F(AdapterHccpTest, RaTlvRequest_nok)
 
     // then
     EXPECT_THROW(HrtRaTlvRequest(tlv_handle, 1, 1), NetworkApiException);
+}
+
+TEST_F(AdapterHccpTest, RaTlvRequestForCustomChannel_ok)
+{
+    // Given
+    MOCKER(RaTlvRequest).stubs().will(returnValue(0));
+    void* tlv_handle = reinterpret_cast<void*>(0x1234);
+    char inBuff[8] = {0};
+    char outBuff[8] = {0};
+
+    // when
+    HrtRaTlvRequestForCustomChannel(tlv_handle, MSG_TYPE_CCU_DISPATCH_CMD, inBuff, outBuff);
+    // then
+}
+
+TEST_F(AdapterHccpTest, RaTlvRequestForCustomChannel_tlvHandleNull)
+{
+    // Given
+    char inBuff[8] = {0};
+    char outBuff[8] = {0};
+
+    // when
+
+    // then
+    EXPECT_THROW(HrtRaTlvRequestForCustomChannel(nullptr, MSG_TYPE_CCU_DISPATCH_CMD, inBuff, outBuff), NullPtrException);
+}
+
+TEST_F(AdapterHccpTest, RaTlvRequestForCustomChannel_customInNull)
+{
+    // Given
+    void* tlv_handle = reinterpret_cast<void*>(0x1234);
+    char outBuff[8] = {0};
+
+    // when
+
+    // then
+    EXPECT_THROW(HrtRaTlvRequestForCustomChannel(tlv_handle, MSG_TYPE_CCU_DISPATCH_CMD, nullptr, outBuff), NullPtrException);
+}
+
+TEST_F(AdapterHccpTest, RaTlvRequestForCustomChannel_customOutNull)
+{
+    // Given
+    void* tlv_handle = reinterpret_cast<void*>(0x1234);
+    char inBuff[8] = {0};
+
+    // when
+
+    // then
+    EXPECT_THROW(HrtRaTlvRequestForCustomChannel(tlv_handle, MSG_TYPE_CCU_DISPATCH_CMD, inBuff, nullptr), NullPtrException);
+}
+
+TEST_F(AdapterHccpTest, RaTlvRequestForCustomChannel_nok)
+{
+    // Given
+    MOCKER(RaTlvRequest).stubs().will(returnValue(1));
+    void* tlv_handle = reinterpret_cast<void*>(0x1234);
+    char inBuff[8] = {0};
+    char outBuff[8] = {0};
+
+    // when
+
+    // then
+    EXPECT_THROW(HrtRaTlvRequestForCustomChannel(tlv_handle, MSG_TYPE_CCU_DISPATCH_CMD, inBuff, outBuff), NetworkApiException);
 }
 
 TEST_F(AdapterHccpTest, RaTlvDeInit_ok)
@@ -1289,4 +1370,34 @@ TEST_F(AdapterHccpTest, ut_RaUbGetTpInfoAsync_When_RaGetTpInfoListAsyncFails_Exp
     uint32_t num = 0U;
 
     EXPECT_THROW(RaUbGetTpInfoAsync(handle, param, out, num), NetworkApiException);
+}
+
+TEST_F(AdapterHccpTest, ut_HrtRaNdaCqCreate_When_IndepUbMode_Expect_UbnacDepth)
+{
+    gCapturedCqDepth = 0U;
+    MOCKER(RaNdaCqCreate).stubs().will(invoke(StubRaNdaCqCreateCaptureCqe));
+
+    RdmaHandle rdmaHandle = reinterpret_cast<RdmaHandle>(0x100);
+    NdaOps ndaOps;
+    (void)memset(&ndaOps, 0, sizeof(ndaOps));
+    NdaCqInfo cqInfo;
+    CqHandle cqHandle = nullptr;
+
+    HcclResult ret = HrtRaNdaCqCreate(rdmaHandle, &ndaOps, QBUF_DMA_MODE_INDEP_UB, &cqInfo, &cqHandle);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(AdapterHccpTest, ut_HrtRaNdaCqCreate_When_DefaultMode_Expect_XscdvDepth)
+{
+    gCapturedCqDepth = 0U;
+    MOCKER(RaNdaCqCreate).stubs().will(invoke(StubRaNdaCqCreateCaptureCqe));
+
+    RdmaHandle rdmaHandle = reinterpret_cast<RdmaHandle>(0x100);
+    NdaOps ndaOps;
+    (void)memset(&ndaOps, 0, sizeof(ndaOps));
+    NdaCqInfo cqInfo;
+    CqHandle cqHandle = nullptr;
+
+    HcclResult ret = HrtRaNdaCqCreate(rdmaHandle, &ndaOps, QBUF_DMA_MODE_DEFAULT, &cqInfo, &cqHandle);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
 }

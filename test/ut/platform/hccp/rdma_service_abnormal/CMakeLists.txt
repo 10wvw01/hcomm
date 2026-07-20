@@ -50,14 +50,13 @@ set(rs_ut_abnormal_list
     ${CTX_DIR}/dl_ccu_function.c
     ${CTX_DIR}/dl_urma_function.c
     ${CTX_DIR}/dl_net_function.c
-    ${CTX_DIR}/rs_ccu.c
     ${CTX_DIR}/rs_ub_dfx.c
     ${CTX_DIR}/rs_ub_tp.c
     ${CTX_DIR}/rs_ub.c
     ${CTX_DIR}/rs_ctx.c
     ${CTX_DIR}/rs_esched.c
-    ${CTX_DIR}/product/ascend910_96/rs_ub_jetty.c
-    ${CTX_DIR}/product/ascend910_96/rs_ub_jfc.c
+    ${CTX_DIR}/rs_ub_jetty.c
+    ${CTX_DIR}/rs_ub_jfc.c
     main.cc
     ut_test.cc
     ${SRC_DIR}/test/ut/platform/hccp/stub/ut_dispatch.cc
@@ -76,13 +75,13 @@ target_include_directories(rs_ut_abnormal BEFORE PRIVATE
     ${SRC_DIR}/test/stub/depends/include
     ${SRC_DIR}/src/base_comm/resources/hccp/rdma_service/
     ${SRC_DIR}/src/base_comm/resources/hccp/rdma_service/tlv
-    ${SRC_DIR}/src/base_comm/resources/hccp/rdma_service/ctx/product
     ${SRC_DIR}/src/base_comm/resources/hccp/rdma_service/ctx
     ${SRC_DIR}/src/base_comm/resources/hccp/inc/private/network
     ${SRC_DIR}/src/base_comm/resources/hccp/inc/network
     ${SRC_DIR}/src/base_comm/resources/hccp/common
     ${SRC_DIR}/src/base_comm/resources/hccp/external_depends/net_adapt
     ${SRC_DIR}/src/base_comm/resources/hccp/external_depends/inc
+    ${ASCEND_CANN_PACKAGE_PATH}/pkg_inc/driver/
     ${ASCEND_CANN_PACKAGE_PATH}/include/driver/
     ${SRC_DIR}/src/base_comm/resources/hccp/external_depends/ubengine
     ${SRC_DIR}/src/base_comm/resources/hccp/external_depends/ccu
@@ -103,7 +102,7 @@ target_link_options(rs_ut_abnormal PRIVATE
 )
 
 target_link_libraries(rs_ut_abnormal PRIVATE
-    $<BUILD_INTERFACE:intf_pub>
+    $<BUILD_INTERFACE:intf_llt_pub>
     $<BUILD_INTERFACE:rdma_core_headers>
     $<BUILD_INTERFACE:tls_adp_headers>
     -lrt

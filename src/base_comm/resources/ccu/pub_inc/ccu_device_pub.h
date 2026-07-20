@@ -48,7 +48,7 @@ struct CcuChannelPara {
 using CcuJettyType = Hccl::CcuJettyType;
 /* 开源自定义算子CCU设备管理实现，当前支持新老通信域混跑，
  * 暂时改用legacy数据结构，避免反向依赖
- * MAKE_ENUM(CcuJettyType, CCUM_CACHED_JETTY, INVALID_JETTY);
+ * MAKE_ENUM(CcuJettyType, CCUM_CACHED_JETTY, TA_CACHED_JETTY, INVALID_JETTY);
  */
 
 using CcuJettyInfo = Hccl::CcuJettyInfo;
@@ -163,6 +163,15 @@ HcclResult CcuAllocChannels(const int32_t deviceLogicId, const CcuChannelPara &c
  * @note 无
  */
 HcclResult CcuReleaseChannel(const int32_t deviceLogicId, const uint8_t dieId, const uint32_t ccuChannelId);
+
+/**
+ * @brief 查询CCU设备是否已完成初始化
+ *
+ * @param deviceLogicId 设备逻辑ID
+ * @return bool true表示已初始化，false表示未初始化或入参非法
+ * @note 无
+ */
+bool CcuIsInited(const int32_t deviceLogicId);
 
 /**
  * @brief 触发CCU Task Kill

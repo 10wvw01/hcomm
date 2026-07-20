@@ -13,8 +13,12 @@
 #include "log.h"
 #include "channel.h"
 #include "./aicpu/aicpu_ts_urma_channel.h"
+#include "comm_engine_utils.h"
+#include "protocol_utils.h"
+
 #include "./aicpu/aicpu_ts_p2p_channel.h"
 #include "./aicpu/aicpu_ts_uboe_channel.h"
+#include "./aicpu/aicpu_ts_ubg_channel.h"
 #include "./aicpu/aicpu_ts_roce_channel.h"
 #include "./host/host_cpu_roce_channel.h"
 #include "./host/host_cpu_urma_channel.h"
@@ -57,10 +61,17 @@ HcclResult Channel::CreateChannel(
         case COMM_ENGINE_AICPU_TS:
             if (channelDesc.remoteEndpoint.protocol == COMM_PROTOCOL_UBOE) {
                 uniqueChannelPtr.reset(new (std::nothrow) AicpuTsUboeChannel(endpointHandle, channelDesc));
+            } else if (channelDesc.remoteEndpoint.protocol == COMM_PROTOCOL_UBG) {
+                if (deviceType != DevType::DEV_TYPE_950 && deviceType != DevType::DEV_TYPE_960) {
+                    HCCL_ERROR("[Channel][%s] UBG protocol only support DEV_TYPE_950/960, current deviceType=%d",
+                        __func__, static_cast<int>(deviceType));
+                    return HCCL_E_NOT_SUPPORT;
+                }
+                uniqueChannelPtr.reset(new (std::nothrow) AicpuTsUbgChannel(endpointHandle, channelDesc));
             } else if (channelDesc.remoteEndpoint.protocol == COMM_PROTOCOL_PCIE) {
                 uniqueChannelPtr.reset(new (std::nothrow) AicpuTsP2pChannel(endpointHandle, channelDesc));
             } else if (channelDesc.remoteEndpoint.protocol == COMM_PROTOCOL_ROCE) {
-                if (deviceType == DevType::DEV_TYPE_950) {
+                if (deviceType == DevType::DEV_TYPE_950 || deviceType == DevType::DEV_TYPE_960) {
                     uniqueChannelPtr = std::make_unique<AicpuTsRoceChannelV2>(endpointHandle, channelDesc, engine);
                 } else {
                     uniqueChannelPtr = std::make_unique<AicpuTsRoceChannel>(endpointHandle, channelDesc);
@@ -72,13 +83,15 @@ HcclResult Channel::CreateChannel(
                 uniqueChannelPtr.reset(
                     new (std::nothrow) AicpuTsHccsChannel(endpointHandle, channelDesc));
             } else {
-                HCCL_ERROR("[Channel][%s] invalid protocol for engine %d, protocol=%d",
-                    __func__, engine, channelDesc.remoteEndpoint.protocol);
+                HCCL_ERROR("[Channel][%s] invalid protocol for engine[%s], protocol[%s]",
+                    __func__, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(),
+                    GetEnumToString(GetCommProtocolStrMap(), channelDesc.remoteEndpoint.protocol).c_str());
                 return HCCL_E_NOT_SUPPORT;
             }
             break;
         case COMM_ENGINE_AIV:
-            if (channelDesc.remoteEndpoint.protocol == COMM_PROTOCOL_ROCE && deviceType == DevType::DEV_TYPE_950) {
+            if (channelDesc.remoteEndpoint.protocol == COMM_PROTOCOL_ROCE &&
+                (deviceType == DevType::DEV_TYPE_950 || deviceType == DevType::DEV_TYPE_960)) {
                 uniqueChannelPtr = std::make_unique<AicpuTsRoceChannelV2>(endpointHandle, channelDesc, engine);
             } else if (channelDesc.remoteEndpoint.protocol == COMM_PROTOCOL_UBC_CTP ||
                        channelDesc.remoteEndpoint.protocol == COMM_PROTOCOL_UBC_TP) {
@@ -96,6 +109,7 @@ HcclResult Channel::CreateChannel(
             return HCCL_E_NOT_FOUND;
     }
     CHK_PTR_NULL(uniqueChannelPtr);
+    uniqueChannelPtr->engine_ = engine;
     CHK_RET_UNAVAIL(uniqueChannelPtr->Init());
     channelPtr = std::move(uniqueChannelPtr);
     return HCCL_SUCCESS;

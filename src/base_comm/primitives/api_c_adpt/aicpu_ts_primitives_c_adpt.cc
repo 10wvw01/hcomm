@@ -9,7 +9,6 @@
  */
 
 #include "hccl_api_data.h"
-#include "dispatcher.h"
 #include "new/hccl_primitive_local.h"
 #include "new/hccl_primitive_remote.h"
 #include "thread.h"
@@ -20,13 +19,13 @@
 #include "coll_comm_aicpu_mgr.h"
 #include "aicpu_indop_process.h"
 #include "aicpu_indop_env.h"
-#include "hcclCommDfxLite.h"
-#include "hcclCommProfilingLite.h"
 #include "profiling_handler_lite.h"
 #include "hcclCommOp.h"
 #include "hcomm_diag.h"
 #include "aicpu_ts_primitives_c_adpt.h"
 #include "hccl_diag.h"
+#include "channel.h"
+#include "aicpu_ts_channel_helper.h"
 
 using namespace hccl;
 thread_local LaunchContext g_threadLaunchCtx;
@@ -39,17 +38,10 @@ uint32_t GetSqFullTimeOut() {
     return g_threadLaunchCtx.GetSqFullTimeOut();
 }
 
-static bool ShouldSkipAicpuDfx()
-{
-    const bool l0State = Hccl::ProfilingHandlerLite::GetInstance().GetProfL0State();
-    const bool l1State = Hccl::ProfilingHandlerLite::GetInstance().GetProfL1State();
-    const bool taskExceptionEnable = hcomm::GetTaskExceptionEnable();
-    if (!(l0State || l1State || taskExceptionEnable)) {
-        HCCL_INFO("[%s] l0State[%d], l1State[%d], taskExceptionEnable[%d], skip aicpu dfx",
-            __func__, l0State, l1State, taskExceptionEnable);
-        return true;
-    }
-    return false;
+
+inline bool GetProfilingEnable() {
+    return Hccl::ProfilingHandlerLite::GetInstance().GetProfL0State() ||
+           Hccl::ProfilingHandlerLite::GetInstance().GetProfL1State();
 }
 
 void AddThread(ThreadHandle thread) {
@@ -83,7 +75,7 @@ HcclResult HcommThreadGetNotifyId(ThreadHandle thread, uint32_t notifyIdx, uint3
 
 HcclResult HcclDfxRegOpInfoByCommId(char* commId, void* hcclDfxOpInfo)
 {
-    if (ShouldSkipAicpuDfx()) {
+    if (!GetProfilingEnable() && !hcomm::GetTaskExceptionEnable()) {
         return HCCL_SUCCESS;
     }
     CHK_PTR_NULL(commId);
@@ -373,16 +365,26 @@ inline HcclResult CheckDataTypeAndReduceOp(HcommDataType dataType, HcommReduceOp
 } // namespace
 
 // 设置notify wait的等待超时时间，默认单位为秒
-int32_t HcommSetNotifyWaitTimeOut(uint32_t timeOut)
+int32_t HcommSetNotifyWaitTimeOut(float timeOut)
 {
-    HCCL_INFO("[%s] START. timeOut[%u].", __func__, timeOut);
-    return g_threadLaunchCtx.SetNotifyWaitTimeOut(timeOut);
+    if (std::isnan(timeOut) || timeOut < 0.0f || timeOut > static_cast<float>(UINT32_MAX)) {
+        HCCL_ERROR("[%s] in aicpu_ts timeOut[%f] is invalid.", __func__, timeOut);
+        return HCCL_E_PARA;
+    }
+    uint32_t timeOutInt = static_cast<uint32_t>(timeOut);
+    HCCL_INFO("[%s] START in aicpu_ts. timeOut[%u].", __func__, timeOutInt);
+    return g_threadLaunchCtx.SetNotifyWaitTimeOut(timeOutInt);
 }
 
-int32_t HcommThreadResAcquireTimeOut(uint32_t timeOut)
+int32_t HcommThreadResAcquireTimeOut(float timeOut)
 {
-    HCCL_INFO("[%s] START. timeOut[%u].", __func__, timeOut);
-    return g_threadLaunchCtx.SetSqFullTimeOut(timeOut);
+    if (std::isnan(timeOut) || timeOut < 0.0f || timeOut > static_cast<float>(UINT32_MAX)) {
+        HCCL_ERROR("[%s] in aicpu_ts timeOut[%f] is invalid.", __func__, timeOut);
+        return HCCL_E_PARA;
+    }
+    uint32_t timeOutInt = static_cast<uint32_t>(timeOut);
+    HCCL_INFO("[%s] START in aicpu_ts. timeOut[%u].", __func__, timeOutInt);
+    return g_threadLaunchCtx.SetSqFullTimeOut(timeOutInt);
 }
 
 int32_t HcommChannelNotifyWaitOnThreadWithDefaultTimeout(ThreadHandle thread, ChannelHandle channel, uint32_t localNotifyIdx)
@@ -433,6 +435,7 @@ int32_t HcommWriteOnThread(ThreadHandle thread, ChannelHandle channel, void *dst
 
     CHK_PTR_NULL(dst);
     CHK_PTR_NULL(src);
+    CHK_RET(UnwrapChannelHandle(channel));
     AddThread(thread);
 
     Thread *const threadPtr = reinterpret_cast<Thread *>(thread);
@@ -477,6 +480,7 @@ int32_t HcommWriteReduceOnThread(ThreadHandle thread, ChannelHandle channel, voi
 
     CHK_PTR_NULL(dst);
     CHK_PTR_NULL(src);
+    CHK_RET(UnwrapChannelHandle(channel));
     AddThread(thread);
 
     Thread *const threadPtr = reinterpret_cast<Thread *>(thread);
@@ -529,6 +533,7 @@ HcclResult CommWriteReduceWithNotify(ThreadHandle thread, ChannelHandle channel,
 {
     CHK_PTR_NULL(src);
     CHK_PTR_NULL(dst);
+    CHK_RET(UnwrapChannelHandle(channel));
     AddThread(thread);
     CHK_PRT_RET((IsSupportReduce(dataType, reduceOp) == false), HCCL_ERROR("[%s] Not support reduce, "
         "dst[0x%llx], src[0x%llx], count[%llu], dataType[%d], reduceOp[%d]", __func__, dst, src, count, dataType, reduceOp), HCCL_E_PARA);
@@ -551,6 +556,7 @@ int32_t HcommWriteWithNotifyOnThread(ThreadHandle thread, ChannelHandle channel,
 
     CHK_PTR_NULL(dst);
     CHK_PTR_NULL(src);
+    CHK_RET(UnwrapChannelHandle(channel));
     AddThread(thread);
 
     Thread *const threadPtr = reinterpret_cast<Thread *>(thread);
@@ -593,11 +599,13 @@ int32_t HcommWriteWithNotifyOnThread(ThreadHandle thread, ChannelHandle channel,
 int32_t HcommWriteReduceWithNotifyOnThread(ThreadHandle thread, ChannelHandle channel, void *dst,
     const void *src, uint64_t count, HcommDataType dataType, HcommReduceOp reduceOp, uint32_t remoteNotifyIdx)
 {
+    CHK_PTR_NULL(dst);
+    CHK_PTR_NULL(src);
+    CHK_RET(UnwrapChannelHandle(channel));
+
     HCCL_INFO("[%s] START. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], count[%llu], dataType[%d], reduceOp[%d], remoteNotifyIdx[%u].", 
         __func__, thread, channel, dst, src, count, dataType, reduceOp, remoteNotifyIdx);
 
-    CHK_PTR_NULL(dst);
-    CHK_PTR_NULL(src);
     AddThread(thread);
 
     Thread *const threadPtr = reinterpret_cast<Thread *>(thread);
@@ -641,11 +649,13 @@ int32_t HcommWriteReduceWithNotifyOnThread(ThreadHandle thread, ChannelHandle ch
 
 int32_t HcommReadOnThread(ThreadHandle thread, ChannelHandle channel, void *dst, const void *src, uint64_t len)
 {
+    CHK_PTR_NULL(dst);
+    CHK_PTR_NULL(src);
+    CHK_RET(UnwrapChannelHandle(channel));
+
     HCCL_INFO("[%s] START. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu].",
         __func__, thread, channel, dst, src, len);
 
-    CHK_PTR_NULL(dst);
-    CHK_PTR_NULL(src);
     AddThread(thread);
 
     Thread *const threadPtr = reinterpret_cast<Thread *>(thread);
@@ -685,11 +695,13 @@ int32_t HcommReadOnThread(ThreadHandle thread, ChannelHandle channel, void *dst,
 int32_t HcommReadReduceOnThread(ThreadHandle thread, ChannelHandle channel, void *dst, const void *src,
     uint64_t count, HcommDataType dataType, HcommReduceOp reduceOp)
 {
+    CHK_PTR_NULL(dst);
+    CHK_PTR_NULL(src);
+    CHK_RET(UnwrapChannelHandle(channel));
+
     HCCL_INFO("[%s] START. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], count[%llu], dataType[%d], reduceOp[%d].",
         __func__, thread, channel, dst, src, count, dataType, reduceOp);
 
-    CHK_PTR_NULL(dst);
-    CHK_PTR_NULL(src);
     AddThread(thread);
 
     Thread *const threadPtr = reinterpret_cast<Thread *>(thread);
@@ -740,10 +752,12 @@ int32_t HcommReadReduceOnThread(ThreadHandle thread, ChannelHandle channel, void
 int32_t HcommBatchTransferOnThread(ThreadHandle thread, ChannelHandle channel,
     const HcommBatchTransferDesc *transferDescs, uint32_t transferDescNum)
 {
+    CHK_PTR_NULL(transferDescs);
+    CHK_RET(UnwrapChannelHandle(channel));
+
     HCCL_INFO("[%s] START. thread[0x%llx], channel[0x%llx], transferDescNum[%u].",
         __func__, thread, channel, transferDescNum);
 
-    CHK_PTR_NULL(transferDescs);
     CHK_PRT_RET(transferDescNum == 0,
         HCCL_ERROR("[%s] transferDescNum is 0.", __func__), HCCL_E_PARA);
 
@@ -828,6 +842,8 @@ int32_t HcommReadNbi(ChannelHandle channel, void *dst, const void *src, uint64_t
 
 int32_t HcommChannelNotifyRecordOnThread(ThreadHandle thread, ChannelHandle channel, uint32_t remoteNotifyIdx)
 {
+    CHK_RET(UnwrapChannelHandle(channel));
+
     HCCL_INFO("[%s] START. thread[0x%llx], channel[0x%llx], remoteNotifyIdx[%u].", __func__, thread, channel, remoteNotifyIdx);
 
     AddThread(thread);
@@ -864,6 +880,8 @@ int32_t HcommChannelNotifyRecord(ChannelHandle channel, uint32_t remoteNotifyIdx
 
 int32_t HcommChannelNotifyWaitOnThread(ThreadHandle thread, ChannelHandle channel, uint32_t localNotifyIdx, uint32_t timeOut)
 {
+    CHK_RET(UnwrapChannelHandle(channel));
+
     HCCL_INFO("[%s] START. thread[0x%llx], channel[0x%llx], localNotifyIdx[%u], timeOut[%u].", __func__, thread, channel, localNotifyIdx, timeOut);
 
     AddThread(thread);
@@ -899,6 +917,8 @@ int32_t HcommChannelNotifyWait(ChannelHandle channel, uint32_t localNotifyIdx, u
 
 HcclResult CommFence(ThreadHandle thread, ChannelHandle channel) // 控制前后的任务保序
 {
+    CHK_RET(UnwrapChannelHandle(channel));
+
     HCCL_DEBUG("[CommFence] thread[0x%llx], channel[0x%llx].", thread, channel);
     Stream *stream = GetStream(thread);
     CHK_PTR_NULL(stream);
@@ -928,7 +948,7 @@ int32_t HcommAcquireComm(const char* commId)
     DevType deviceType;
     CHK_RET(hrtGetDeviceType(deviceType));
     HCCL_INFO("[%s]comId[%s], devType[%d]", __func__, commId, deviceType);
-    if (deviceType != DevType::DEV_TYPE_950) {
+    if (deviceType != DevType::DEV_TYPE_950 && deviceType != DevType::DEV_TYPE_960) {
         HcclCommAicpu *hcclComm = AicpuHcclProcess::AicpuGetCommbyGroup(commId);
         CHK_PRT_RET(!hcclComm, HCCL_ERROR("%s AicpuGetCommbyGroup is null, commId[%s]", __func__, commId), HCCL_E_PTR);
         CHK_RET(hcclComm->SetDispatcherCtxOnThread());
@@ -940,20 +960,20 @@ int32_t HcommAcquireComm(const char* commId)
 }
 
 int32_t HcommChannelRegisterDfx(ChannelHandle channel, std::function<HcclResult(u32, u32, const Hccl::TaskParam&, u64)> callback) {
-    HCCL_INFO("[HcommChannelRegisterDfx] Init begin");
+    CHK_RET(UnwrapChannelHandle(channel));
+
     auto *const transportLitePtr = reinterpret_cast<Hccl::BaseTransportLiteImpl *>(channel);
     CHK_PTR_NULL(transportLitePtr);
     CHK_RET(transportLitePtr->SetAddTaskInfoCallback(callback));
-    HCCL_INFO("[HcommChannelRegisterDfx] Init success");
+    HCCL_INFO("[HcommChannelRegisterDfx] ChannelHandle[0x%llx] Init success", channel);
     return HCCL_SUCCESS;
 }
 
 int32_t HcommThreadRegisterDfx(ThreadHandle thread, std::function<HcclResult(u32, u32, const Hccl::TaskParam&, u64)> callback) {
-    HCCL_INFO("[HcommThreadRegisterDfx] Init begin");
     Thread *threadPtr = reinterpret_cast<Thread *>(thread);
     CHK_PTR_NULL(threadPtr);
     CHK_RET(threadPtr->SetAddTaskInfoCallback(callback));
-    HCCL_INFO("[HcommThreadRegisterDfx] Init success");
+    HCCL_INFO("[HcommThreadRegisterDfx] ThreadHandle[0x%llx] Init success", thread);
     return HCCL_SUCCESS;
 }
 
@@ -971,7 +991,7 @@ int32_t HcommReleaseComm(const char* commId)
     DevType deviceType;
     CHK_RET(hrtGetDeviceType(deviceType));
     HCCL_INFO("[%s]comId[%s], devType[%d]", __func__, commId, deviceType);
-    if (deviceType != DevType::DEV_TYPE_950) {
+    if (deviceType != DevType::DEV_TYPE_950 && deviceType != DevType::DEV_TYPE_960) {
         AicpuHcclProcess::AicpuReleaseCommbyGroup(commId);
     } else {
         AicpuIndopProcess::AicpuReleaseCommMgrbyGroup(commId);
@@ -995,6 +1015,8 @@ int32_t HcommFlush()
 
 int32_t HcommChannelFenceOnThread(ThreadHandle thread, ChannelHandle channel)
 {
+    CHK_RET(UnwrapChannelHandle(channel));
+
     HCCL_DEBUG("[%s] thread[0x%llx], channel[0x%llx].", __func__, thread, channel);
     Thread *const threadPtr = reinterpret_cast<Thread *>(thread);
     CHK_PTR_NULL(threadPtr);
@@ -1063,6 +1085,8 @@ int32_t HcommThreadJoin(ThreadHandle thread, uint32_t timeout)
 
 int32_t HcommChannelDrainOnThread(ThreadHandle thread, ChannelHandle channel)
 {
+    CHK_RET(UnwrapChannelHandle(channel));
+
     AddThread(thread);
     Thread *const threadPtr = reinterpret_cast<Thread *>(thread);
     CHK_PTR_NULL(threadPtr);
@@ -1080,52 +1104,49 @@ int32_t HcommChannelDrainOnThread(ThreadHandle thread, ChannelHandle channel)
 #endif  // __cplusplus
 
 HcclResult HcommProfilingReportDeviceOp(const char* groupname) {
-    if (ShouldSkipAicpuDfx()) {
+    if (!GetProfilingEnable()) {
         return HCCL_SUCCESS;
     }
-    HCCL_INFO("[%s] START.", __func__);
     CHK_PTR_NULL(groupname);
 
     DevType deviceType;
     CHK_RET(hrtGetDeviceType(deviceType));
-    if (deviceType != DevType::DEV_TYPE_950) {
+    if (deviceType != DevType::DEV_TYPE_950 && deviceType != DevType::DEV_TYPE_960) {
         return HCCL_SUCCESS;
     }
 
-    CHK_RET(AicpuIndopProcess::ProfilingReportDeviceOp(groupname));
+    CHK_RET(AicpuIndopProcess::ProfilingReportDeviceOp());
     return HCCL_SUCCESS;
 }
 
 HcclResult HcommProfilingReportKernelStartTask(uint64_t thread, const char* groupname)
 {
-    if (ShouldSkipAicpuDfx()) {
+    if (!GetProfilingEnable()) {
         return HCCL_SUCCESS;
     }
 
     DevType deviceType;
     CHK_RET(hrtGetDeviceType(deviceType));
-    if (deviceType != DevType::DEV_TYPE_950) {
+    if (deviceType != DevType::DEV_TYPE_950 && deviceType != DevType::DEV_TYPE_960) {
         return HCCL_SUCCESS;
     }
     CHK_PTR_NULL(groupname);
-    HCCL_INFO("[%s] START, thread [%llu], groupname[%s].", __func__, thread, groupname);
     CHK_RET(AicpuIndopProcess::UpdateTask(groupname));
     Thread *const threadPtr = reinterpret_cast<Thread *>(thread);
     CHK_PTR_NULL(threadPtr);
     auto *const streamLitePtr = static_cast<Hccl::StreamLite *>(threadPtr->GetStreamLitePtr());
     CHK_PTR_NULL(streamLitePtr);
     Hccl::FlagTaskInfo flagTaskInfo;
-    flagTaskInfo.streamId = streamLitePtr->GetSqId();
     flagTaskInfo.taskId = streamLitePtr->GetRtsq()->GetTaskId();
     flagTaskInfo.type = Hccl::MainStreamTaskType::HEAD;
     Hccl::ProfilingHandlerLite::GetInstance().ReportMainStreamTask(flagTaskInfo);
-    HCCL_INFO("[%s] SUCCESS. TaskInfo taskId:[%u] streamId:[%u].", __func__, flagTaskInfo.taskId, flagTaskInfo.streamId);
+    HCCL_INFO("[%s] END, thread [%llu], groupname[%s], taskId[%u].", __func__, thread, groupname, flagTaskInfo.taskId);
     return HCCL_SUCCESS;
 }
 
 HcclResult HcommProfilingReportKernelEndTask(uint64_t thread, const char* groupname)
 {
-    if (ShouldSkipAicpuDfx()) {
+    if (!GetProfilingEnable()) {
         return HCCL_SUCCESS;
     }
     CHK_PTR_NULL(groupname);
@@ -1133,7 +1154,7 @@ HcclResult HcommProfilingReportKernelEndTask(uint64_t thread, const char* groupn
 
     DevType deviceType;
     CHK_RET(hrtGetDeviceType(deviceType));
-    if (deviceType != DevType::DEV_TYPE_950) {
+    if (deviceType != DevType::DEV_TYPE_950 && deviceType != DevType::DEV_TYPE_960) {
         return HCCL_SUCCESS;
     }
 
@@ -1143,11 +1164,9 @@ HcclResult HcommProfilingReportKernelEndTask(uint64_t thread, const char* groupn
     CHK_PRT_RET(streamLitePtr == nullptr, HCCL_ERROR("[%s] streamLitePtr is null", __func__), HCCL_E_PTR);
     //FlagTaskInfo Report
     Hccl::FlagTaskInfo flagTaskInfo;
-    flagTaskInfo.streamId = streamLitePtr->GetSqId();
     flagTaskInfo.taskId = streamLitePtr->GetRtsq()->GetTaskId();
     flagTaskInfo.type = Hccl::MainStreamTaskType::TAIL;
     
     Hccl::ProfilingHandlerLite::GetInstance().ReportMainStreamTask(flagTaskInfo);
-    HCCL_INFO("[%s] SUCCESS.", __func__);
     return HCCL_SUCCESS;
 }

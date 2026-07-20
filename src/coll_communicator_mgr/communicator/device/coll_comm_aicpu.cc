@@ -9,13 +9,11 @@
  */
 
 #include "coll_comm_aicpu.h"
-#include "aicpu_operator_pub.h"
 #include "adapter_hal_pub.h"
 #include "aicpu_ts_thread.h"
 #include "aicpu_res_package_helper.h"
 #include "ub_transport_lite_impl.h"
 #include "notify_manager.h"
-#include "aicpu_hccl_def.h"
 #include "ns_recovery/aicpu/ns_recovery_func_lite.h"
 #include "dlhal_function_v2.h"
 #include "profiling_command_handle_lite.h"
@@ -28,13 +26,11 @@ constexpr u32 NOTIFY_SIZE_EIGHT = 8;
 
 CollCommAicpu::~CollCommAicpu()
 {
-    ReadWriteLock rwLock(threadMutex_);
-    rwLock.writeLock();
+    std::unique_lock<std::shared_mutex> rwLock(threadMutex_);
     for (auto& thread : threads_) {
         HcommThreadRegisterCheckExecStatus(reinterpret_cast<ThreadHandle>(thread.get()), nullptr);
     }
     threads_.clear();
-    rwLock.writeUnlock();
     HCCL_RUN_INFO("[CollCommAicpu][%s]Group[%s] destroy success", __func__, identifier_.c_str());
 }
 
@@ -58,7 +54,7 @@ HcclResult CollCommAicpu::InitAicpuIndOp(CommAicpuParam *commAicpuParam)
     CHK_RET(hrtSetlocalDevice(topoInfo_.deviceLogicId));
     CHK_RET(hrtSetlocalDeviceType(topoInfo_.deviceType));
     CHK_RET(hrtDrvGetLocalDevIDByHostDevID(topoInfo_.devicePhyId, &devId_));
-    CHK_RET(dfx_.Init(devId_, identifier_));
+    CHK_RET(dfx_.Init(devId_, identifier_, topoInfo_.userRankSize));
     CHK_RET(RegisterProfCallBack());
     CHK_RET(InitHDCommunicate(commAicpuParam));
 
@@ -144,11 +140,9 @@ HcclResult CollCommAicpu::InitThreads(ThreadMgrAicpuParam *param)
         HCCL_INFO("[CollCommAicpu][%s] threadArray[%u] = [%lu]", __func__, i, threadArray[i]);
         CHK_RET(RegisterThreadAddDfxTaskInfo(threadArray[i]));
     }
-    ReadWriteLock rwLock(threadMutex_);
-    rwLock.writeLock();
+    std::unique_lock<std::shared_mutex> rwLock(threadMutex_);
     threads_.insert(threads_.end(), std::make_move_iterator(outThreads.begin()),
         std::make_move_iterator(outThreads.end()));
-    rwLock.writeUnlock();
     HCCL_INFO("[CollCommAicpu][%s] comm identifier[%s], init threads num[%u] success",
         __func__, hcomId.c_str(), threadNum);
     return HCCL_SUCCESS;
@@ -402,6 +396,9 @@ HcclResult CollCommAicpu::CheckIndOpExecStatus(bool timeout)
         hcomm::HcclCommTaskExceptionLite::GetInstance().PrintCommTaskException(this);
         hcomm::HcclCommTaskExceptionLite::GetInstance().PrintAllCommTaskException();
         return HCCL_E_INTERNAL;
+    } else if (commStatus_ == HCCL_COMM_STATUS_SUSPENDING) {
+        HCCL_WARNING("[%s]comm[%s] commStatus[%d] is suspending", __func__, identifier_.c_str(), commStatus_);
+        return HCCL_E_SUSPENDING;
     } else if (commStatus_ != HCCL_COMM_STATUS_READY) {
         HCCL_ERROR("[%s]comm[%s] commStatus[%d] is not ready, return fail", __func__, identifier_.c_str(), commStatus_);
         return HCCL_E_INTERNAL;

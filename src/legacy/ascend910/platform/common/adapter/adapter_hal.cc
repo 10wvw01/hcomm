@@ -13,7 +13,6 @@
 #include "dlhal_function.h"
 #include "log.h"
 #include "sal_pub.h"
-#include "rt_external.h"
 #include "aicpu_schedule/aicpu_mc2_maintenance_thread.h"
 
 using namespace hccl;
@@ -520,6 +519,18 @@ HcclResult hrtHalGetDeviceType(const uint32_t devId, DevType &devType)
         return ret;
     }
     HCCL_INFO("[Get][DeviceType]Chip name[%s].", chipName.c_str());
+
+    if (chipName.find("Ascend950") != std::string::npos) {
+        devType = DevType::DEV_TYPE_950;
+        return HCCL_SUCCESS;
+    }
+
+    if (chipName.find("Ascend910_96") != std::string::npos
+        || chipName.find("Ascend960") != std::string::npos
+        || chipName.find("ascend960") != std::string::npos) {
+        devType = DevType::DEV_TYPE_960;
+        return HCCL_SUCCESS;
+    }
 
     auto iter = SOC_VER_CONVERT.find(chipName);
     if (iter == SOC_VER_CONVERT.end()) {

@@ -15,7 +15,9 @@
 
 #include "base.h"
 #include "checker_def.h"
-#include "log.h"
+#include "sim_log.h"
+#include "utils/dump/dump_json_utils.h"
+#include "utils/error_codes.h"
 
 namespace HcclSim {
 HcclResult TaskCheckReduceScatterVSemantics(std::map<RankId, RankMemorySemantics> &allRankMemSemantics,
@@ -27,51 +29,73 @@ HcclResult TaskCheckReduceScatterVSemantics(std::map<RankId, RankMemorySemantics
     for (u32 rankId = 0; rankId < rankSize; rankId++) {
         // 对应的rank不存在需要报错
         if (allRankMemSemantics.count(rankId) == 0) {
-            HCCL_ERROR("Missing rank %d mem semantics", rankId);
+            HCCL_VM_ERROR("{} ReduceScatterV produced no result data for rank {}, but this rank is "
+                "expected to have one reduced shard (expected {} source ranks, expected result size 0x{:x}).",
+                MakeErrorCodeText(ErrorCode::SEMANTIC_FINAL_MISSING), rankId, rankSize,
+                vDataDes.counts[rankId] * CHECK_SIZE_TABLE[vDataDes.dataType]);
             return HcclResult::HCCL_E_PARA;
         }
 
         u64 totalSize = 0;
         for (auto &ele : allRankMemSemantics[rankId][BufferType::OUTPUT]) {
+            const u64 rangeEnd = ele.startAddr + ele.size;
             if (ele.startAddr != totalSize) {
-                HCCL_ERROR("[rankId:%u]Missing buffer semantic: exepected startAddr is %llu, "
-                    "while cur buffer semantic startAddr is %llu, cur buffer semantic is %s",
-                    rankId, totalSize, ele.startAddr, ele.Describe().c_str());
+                HCCL_VM_ERROR("{} ReduceScatterV output for rank {} should continue at 0x{:x}, "
+                    "but the next actual range starts at 0x{:x} (actual range: [0x{:x},0x{:x}))."
+                    "\nCurrent result range detail:\n{}",
+                    MakeErrorCodeText(ErrorCode::SEMANTIC_FINAL_MISSING),
+                    rankId, totalSize, ele.startAddr,
+                    ele.startAddr, rangeEnd, ele.Describe());
                 return HcclResult::HCCL_E_PARA;
             }
 
             if (ele.srcBufs.size() > 1 && ele.reduceType != reduceType) {
-                HCCL_ERROR("[rankId:%u]cur buffer semantic reduceType %d is unequal to expected reduceType %d, "
-                    "cur buffer semantic is %s",
-                    rankId, ele.reduceType, reduceType, ele.Describe().c_str());
+                HCCL_VM_ERROR("{} ReduceScatterV output range [0x{:x},0x{:x}) for rank {} uses reduce "
+                    "mode {}, but the operator is set to reduce mode {}."
+                    "\nCurrent result range detail:\n{}",
+                    MakeErrorCodeText(ErrorCode::SEMANTIC_FINAL_REDUCE_ERROR),
+                    ele.startAddr, rangeEnd, rankId, DumpReduceOpToString(ele.reduceType),
+                    DumpReduceOpToString(reduceType), ele.Describe());
                 return HcclResult::HCCL_E_PARA;
             }
 
             if (ele.srcBufs.size() != rankSize) {
-                HCCL_ERROR("[rankId:%u]buffer semantic srcBufs size %u is unequal to rankSize %u, "
-                    "cur buffer semantic is %s",
-                    rankId, ele.srcBufs.size(), rankSize, ele.Describe().c_str());
+                HCCL_VM_ERROR("{} ReduceScatterV output range [0x{:x},0x{:x}) for rank {} expected "
+                    "{} source ranks but got {}."
+                    "\nCurrent result range detail:\n{}",
+                    MakeErrorCodeText(ErrorCode::SEMANTIC_FINAL_REDUCE_ERROR),
+                    ele.startAddr, rangeEnd, rankId, rankSize, ele.srcBufs.size(), ele.Describe());
                 return HcclResult::HCCL_E_PARA;
             }
             if (ele.srcBufs.begin()->rankId != 0 or ele.srcBufs.rbegin()->rankId != static_cast<int>(rankSize - 1)) {
-                HCCL_ERROR("[rankId:%u]cur buffer semantic srcBufs is invalid, cur buffer semantic is %s",
-                    rankId, ele.Describe().c_str());
+                HCCL_VM_ERROR("{} ReduceScatterV output range [0x{:x},0x{:x}) for rank {} expected "
+                    "source ranks [0,{}] but got [{},{}]."
+                    "\nCurrent result range detail:\n{}",
+                    MakeErrorCodeText(ErrorCode::SEMANTIC_FINAL_SRC_ERROR),
+                    ele.startAddr, rangeEnd, rankId, rankSize - 1,
+                    ele.srcBufs.begin()->rankId, ele.srcBufs.rbegin()->rankId, ele.Describe());
                 return HcclResult::HCCL_E_PARA;
             }
 
             for (auto &srcBuf : ele.srcBufs) {
                 if (srcBuf.bufType != BufferType::INPUT) {
-                    HCCL_ERROR("[rankId:%u]Cur buffer semantic srcBufs bufType is not INPUT, "
-                        "cur buffer semantic is %s",
-                        rankId, ele.Describe().c_str());
-                    HcclResult::HCCL_E_PARA;
+                    HCCL_VM_ERROR("{} ReduceScatterV output range [0x{:x},0x{:x}) for rank {} comes "
+                        "from rank {} with buffer type {}, but it should come from INPUT."
+                        "\nCurrent result range detail:\n{}",
+                        MakeErrorCodeText(ErrorCode::SEMANTIC_FINAL_SRC_ERROR),
+                        ele.startAddr, rangeEnd, rankId, srcBuf.rankId,
+                        BufferTypeToString(srcBuf.bufType), ele.Describe());
+                    return HcclResult::HCCL_E_PARA;
                 }
 
                 const u64 outputOffset = vDataDes.displs[rankId] * CHECK_SIZE_TABLE[vDataDes.dataType];
                 if (srcBuf.srcAddr != outputOffset + totalSize) {
-                    HCCL_ERROR("[rankId:%u]Exepected semantic srcBuf srcAddr is %llu, "
-                        "while cur srcBuf srcAddr is %llu, cur buffer semantic is %s",
-                        rankId, outputOffset + totalSize, srcBuf.srcAddr, ele.Describe().c_str());
+                    HCCL_VM_ERROR("{} ReduceScatterV output range [0x{:x},0x{:x}) for rank {} should "
+                        "come from rank {}.INPUT at 0x{:x}, but it actually comes from rank {}.INPUT "
+                        "at 0x{:x}.\nCurrent result range detail:\n{}",
+                        MakeErrorCodeText(ErrorCode::SEMANTIC_FINAL_SRC_ERROR),
+                        ele.startAddr, rangeEnd, rankId, srcBuf.rankId,
+                        outputOffset + totalSize, srcBuf.rankId, srcBuf.srcAddr, ele.Describe());
                     return HcclResult::HCCL_E_PARA;
                 }
             }
@@ -80,8 +104,9 @@ HcclResult TaskCheckReduceScatterVSemantics(std::map<RankId, RankMemorySemantics
         outputSize = vDataDes.counts[rankId] * CHECK_SIZE_TABLE[vDataDes.dataType];
 
         if (totalSize != outputSize) {
-            HCCL_ERROR("[rankId:%u]Missing buffer semantics in tail: already checked total size is %llu, "
-                "while expected output size is %lu", rankId, totalSize, outputSize);
+            HCCL_VM_ERROR("{} ReduceScatterV output for rank {} ends too early: the checker "
+                "validated 0x{:x} bytes in total, but the expected result size is 0x{:x}.",
+                MakeErrorCodeText(ErrorCode::SEMANTIC_FINAL_MISSING), rankId, totalSize, outputSize);
             return HcclResult::HCCL_E_PARA;
         }
     }

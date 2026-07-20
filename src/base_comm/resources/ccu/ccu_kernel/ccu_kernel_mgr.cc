@@ -15,6 +15,8 @@
 #include "adapter_rts.h"
 #include "ccu_assist_v1.h"
 #include "dev_buffer.h"
+#include "hcomm_adapter_hccp.h"
+#include "hccp_tlv_hdc_manager.h"
 
 #include "ccu_log.h"
 #include "ccu_kernel_func.h"
@@ -507,8 +509,8 @@ CcuResult CcuKernelMgr::Translate(const std::vector<CcuKernelHandle> &kernelHand
         return CcuResult::CCU_SUCCESS;
     }
 
-    std::unique_lock<std::mutex> lock(translateMutex_);
     std::vector<CcuKernel *> kernels{};
+    std::unique_lock<std::mutex> mapLock(kernelMapMutex_);
     for (const auto kernelHandle : kernelHandles) {
         const auto &iter = kernelMap_.find(kernelHandle);
         if (iter == kernelMap_.end()) {
@@ -519,9 +521,11 @@ CcuResult CcuKernelMgr::Translate(const std::vector<CcuKernelHandle> &kernelHand
 
         kernels.push_back(iter->second.get());
     }
+    mapLock.unlock();
 
     constexpr bool isFuncBlock = false; // 当前不支持MC2
 
+    std::unique_lock<std::mutex> translateLock(translateMutex_);
     CCU_CHK_RET(TransRepResToPhyRes(kernels, devLogicId_));
     CCU_CHK_RET(TransRepSequenceToMicrocode(kernels, isFuncBlock));
 
@@ -679,7 +683,8 @@ HcclResult CcuKernelMgr::LoadInstruction(const CcuRep::CcuInstrInfo &instrInfo, 
     uint32_t devPhyId = 0;
     CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<uint32_t>(devLogicId_), devPhyId));
 
-    const RaInfo info{NetworkMode::NETWORK_OFFLINE, devPhyId};
+    auto tlvHandle = Hccl::HccpTlvHdcManager::GetInstance().GetTlvHandle(devLogicId_);
+    CHK_PTR_NULL(tlvHandle);
     CustomChannelInfoIn  inBuff{};
     CustomChannelInfoOut outBuff{};
 
@@ -694,14 +699,14 @@ HcclResult CcuKernelMgr::LoadInstruction(const CcuRep::CcuInstrInfo &instrInfo, 
     tmp.insinfo.resourceAddr = reinterpret_cast<uint64_t>(instructionLoadDevMem_);
     (void)memcpy_s(inBuff.data.dataInfo.dataArray, sizeof(CcuDataTypeUnion), &tmp, sizeof(CcuDataTypeUnion));
 
-    auto ret = RaCustomChannel(info,
-        reinterpret_cast<CustomChanInfoIn *>(&inBuff),
-        reinterpret_cast<CustomChanInfoOut *>(&outBuff));
-    if (ret != 0) {
+    auto ret = HccpRaTlvRequestForCustomChannel(tlvHandle, MSG_TYPE_CCU_DISPATCH_CMD,
+        static_cast<void *>(&inBuff),
+        static_cast<void *>(&outBuff));
+    if (ret != HCCL_SUCCESS) {
         HCCL_ERROR("[CcuResSpecifications][%s] failed to call ccu driver, "
-            "devPhyId[%u] dieId[%d] op[%s].", __func__, devPhyId, dieId,
-            "SET_INSTRUCTION");
-        return HcclResult::HCCL_E_NETWORK;
+            "devLogicId[%d] devPhyId[%u] dieId[%d] op[%s] ret[%d].", __func__, devLogicId_, devPhyId, dieId,
+            "SET_INSTRUCTION", ret);
+        return ret;
     }
 
     return HcclResult::HCCL_SUCCESS;
@@ -729,6 +734,7 @@ HcclResult CcuKernelMgr::TransRepSequenceToMicrocode(
 
 CcuKernel *CcuKernelMgr::GetKernel(const CcuKernelHandle kernelHandle)
 {
+    std::unique_lock<std::mutex> lock(kernelMapMutex_);
     auto it = kernelMap_.find(kernelHandle);
     if (it == kernelMap_.end()) {
         HCCL_ERROR("[CcuKernelMgr][%s] handle[%llx] is not existed.",

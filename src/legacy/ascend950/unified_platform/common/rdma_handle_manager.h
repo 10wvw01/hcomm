@@ -14,6 +14,7 @@
 #include <atomic>
 #include <vector>
 #include <unordered_map>
+#include <unordered_set>
 #include "port.h"
 #include "orion_adapter_hccp.h"
 #include "ip_address.h"
@@ -54,6 +55,7 @@ public:
     RdmaHandleManager &operator=(const RdmaHandleManager &rdmaHandleManager) = delete;
     void DestroyAll();
     void DeInit(u32 devPhyId);
+    bool IsHandleValid(RdmaHandle handle);
 
     HcclResult GetEidByIpv4Addr(const IpAddress& addr, IpAddress& eidAddr);
     void UboeIpv4ToEid(const IpAddress& ipV4Address, IpAddress& eidAddress, u32 devPhyId);
@@ -66,6 +68,8 @@ private:
 
     std::unordered_map<RdmaHandle, std::unordered_map<HrtUbJfcMode, JfcHandle, EnumClassHash>> jfcHandleMap;
 
+    std::unordered_map<JfcHandle, CqCreateInfo> cqInfoMap;
+
     std::unordered_map<RdmaHandle, std::pair<uint32_t, uint32_t>> DieAndFuncIdMap;
 
     std::unordered_map<RdmaHandle, bool> RtpEnableMap;
@@ -76,7 +80,11 @@ private:
 
     std::unordered_map<IpAddress, IpAddress> uboeIpv4EidMap;
 
+    std::unordered_set<RdmaHandle> activeHandles_;
+
     RdmaHandleManager();
+
+    bool FindCachedJfcHandle(RdmaHandle rdmaHandle, HrtUbJfcMode jfcMode, JfcHandle &handle, CqCreateInfo &cqInfo);
 
     RdmaHandle Create(u32 devPhyId, const PortData &localPort);
     RdmaHandle Create(u32 devPhyId, const LinkProtoType &localProtocolType, const IpAddress &localIp, PortDeploymentType type);

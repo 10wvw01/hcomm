@@ -8,12 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "ub_memory_transport.h"
-#include "sal.h"
-#include "network_api_exception.h"
 #include "exchange_ipc_buffer_dto.h"
-#include "orion_adapter_hccp.h"
-#include "env_config.h"
-#include "hccp_async.h"
 #include "coll_operator_check.h"
 
 namespace Hccl {
@@ -128,7 +123,7 @@ void UbMemoryTransport::SendMemInfo()
 
     std::vector<char> data;
     binaryStream.Dump(data);
-    socket->SendAsync(reinterpret_cast<u8 *>(&data[0]), data.size());
+    socket->SendAsync(&data[0], data.size());
     exchangeDataSize = data.size();
     HCCL_INFO("[%s] finished", __func__);
 }

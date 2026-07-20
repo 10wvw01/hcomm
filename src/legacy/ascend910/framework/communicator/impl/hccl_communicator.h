@@ -257,7 +257,7 @@ public:
     virtual HcclResult GetAlltoAllStagedWorkSpaceMemSize(std::vector<SendRecvInfo> &allMeshAggregationSendRecvInfo,
         u64 &memSize);
 
-    virtual HcclResult GetAllReduceScratchSize(const u32 count, const HcclDataType dataType, u64 &scratchSize) const;
+    virtual HcclResult GetAllReduceScratchSize(const u64 count, const HcclDataType dataType, u64 &scratchSize) const;
 
     virtual bool IsStandardCard();
 
@@ -728,7 +728,6 @@ private:
     std::map<OpParam, HcclCacheInfo> hcclCacheMap_; //存储aiv cache信息
     std::string cclBuffName_;
     bool isShareComm_ = false; // 是否共享cclbuffer
-    std::string commName_; // 通信域名称
 private:
 
     bool IsAtomicInit();
@@ -913,7 +912,7 @@ private:
     HcclResult RegisterToSnapshot();
     HcclResult UnRegisterFromSnapshot();
 
-    bool EnableAicpuUnfold();
+    bool EnableAicpuUnfold(bool isCapture = false);
 
     // reduce类算子的prod操作或者int64数据类型不支持重执行
     bool IsReduceWithInt64OrProd(HcclCMDType opType, const OpParam &opParam) const;
@@ -1059,14 +1058,17 @@ private:
     std::unordered_map<std::string, std::string> newTagToTagMap_;
     // zerocopy hex prefix tag + cnt 副本 _CaptureN tag，跨 iter 累积新 entry
     std::unordered_set<std::string> tagsRequiringHostCleanup_;
+    // 保护 rankTagRemoteRes_ / hostMemVec_ / deviceMemVec_ / tagsRequiringHostCleanup_ /
+    // ibverbsLocalNotify_ / ibverbsRemoteNotify_ / resMap_ 的并发访问
+    std::mutex commResMutex_;
     static std::mutex linkResMapMutex_;
     static std::unordered_map<Transport*, LinkInfo> linkResMap_;
     std::shared_ptr<HostMem> transDevIbverbsDataMem_ = nullptr;
     bool isA2MC2MultiServer_{false};
     bool isA2MC2IntraHie_{false};
     DeviceMem ibverbsDataBuffer_;
-    std::list<DeviceMem> ibverbsLocalNotify_;
-    std::list<DeviceMem> ibverbsRemoteNotify_;
+    std::unordered_map<std::string, std::list<DeviceMem>> ibverbsLocalNotify_;
+    std::unordered_map<std::string, std::list<DeviceMem>> ibverbsRemoteNotify_;
 
     // 按序下发notify的工作区
     DeviceMem aicpuOrderNotifyAddr_;

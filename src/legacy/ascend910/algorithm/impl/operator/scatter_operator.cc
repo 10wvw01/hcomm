@@ -9,10 +9,6 @@
  */
 
 #include "scatter_operator.h"
-#include "device_capacity.h"
-#include "rank_consistentcy_checker.h"
-#include "executor_impl.h"
-#include "hccl_alg.h"
 #include "coll_alg_utils.h"
 
 namespace hccl {
@@ -42,8 +38,9 @@ HcclResult ScatterOperator::SelectAlg(const std::string& tag, const OpParam& par
         HCCL_ERROR("[ScatterOperator][SelectAlg] Scatter not support diffDeviceType");
         return HCCL_E_NOT_SUPPORT;
     }
-    if (userRankSize_ == 1 && GetWorkflowMode() == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE) {
+    if (userRankSize_ == 1) {
         algName = "ScatterSingleExecutor";
+        HCCL_INFO("[SelectAlg] Scatter SelectAlg is algName [%s]", algName.c_str());
         return HCCL_SUCCESS;
     }
     newTag = param.tag;

@@ -128,6 +128,16 @@ HcclResult hrtGetHcclV2Support(bool *isSupport)
         *isSupport = true;
         return HcclResult::HCCL_SUCCESS;
     }
+    if (strstr(socNamePtr, "Ascend910_96") != nullptr) {
+        g_socV2SupportStatus = HcclV2SupportStatus::SUPPORTED;
+        *isSupport = true;
+        return HcclResult::HCCL_SUCCESS;
+    }
+    if (strstr(socNamePtr, "Ascend960") != nullptr || strstr(socNamePtr, "ascend960") != nullptr) {
+        g_socV2SupportStatus = HcclV2SupportStatus::SUPPORTED;
+        *isSupport = true;
+        return HcclResult::HCCL_SUCCESS;
+    }
 
     g_socV2SupportStatus = HcclV2SupportStatus::NOT_SUPPORTED;
     *isSupport = false;
@@ -147,18 +157,22 @@ HcclResult hrtGetDeviceCount(u32 *count)
     // 参数有效性检查
     CHK_PTR_NULL(count);
 
+    aclError ret = aclrtGetDeviceCount(count);
+
+    HCCL_DEBUG("Call rtGetDeviceCount, return value[%d], para: count[%u].", ret, *count);
+    CHK_PRT_RET(ret != ACL_SUCCESS, HCCL_ERROR("[hrtGetDeviceCount]errNo[0x%016llx] aclGet device count fail, "\
+        "return[%d], para:count[%u]", HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, *count), HCCL_E_RUNTIME);
+
+    if (*count == 0) {
+        return HCCL_SUCCESS;
+    }
+
     DevType deviceType;
     CHK_RET(hrtGetDeviceType(deviceType));
     if (deviceType == DevType::DEV_TYPE_NOSOC) {
         *count = 0;
         return HCCL_SUCCESS;
     }
-
-    aclError ret = aclrtGetDeviceCount(count);
-
-    HCCL_DEBUG("Call rtGetDeviceCount, return value[%d], para: count[%u].", ret, *count);
-    CHK_PRT_RET(ret != ACL_SUCCESS, HCCL_ERROR("[hrtGetDeviceCount]errNo[0x%016llx] aclGet device count fail, "\
-        "return[%d], para:count[%u]", HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, *count), HCCL_E_RUNTIME);
 
     return HCCL_SUCCESS;
 #else
@@ -468,10 +482,19 @@ HcclResult hrtGetDeviceTypeBySocVersion(std::string &socVersion, DevType &devTyp
     if (socVersion == "Ascend310B1") {
         HCCL_WARNING("hrtGetDeviceTypeBySocVersion Ascend310B1 not support! please check usage");
     }
+
     if (socVersion.find("Ascend950") != std::string::npos) {
         devType = DevType::DEV_TYPE_950;
         return HCCL_SUCCESS;
     }
+
+    if (socVersion.find("Ascend910_96") != std::string::npos
+        || socVersion.find("Ascend960") != std::string::npos
+        || socVersion.find("ascend960") != std::string::npos) {
+        devType = DevType::DEV_TYPE_960;
+        return HCCL_SUCCESS;
+    }
+
     auto iter = SOC_VER_CONVERT.find(socVersion);
     if (iter == SOC_VER_CONVERT.end()) {
         HCCL_ERROR("[Get][DeviceType]errNo[0x%016llx] rtGetSocVersion get illegal chipver, chip_ver[%s].",
@@ -500,7 +523,6 @@ HcclResult hrtSetlocalDeviceType(DevType devType)
 
 HcclResult __hrtGetDeviceType(DevType &devType)
 {
-    HCCL_DEBUG("[hrtGetDeviceType]g_deviceType = %d.", static_cast<s32>(g_deviceType));
     if (LIKELY((g_deviceType != DevType::DEV_TYPE_COUNT))) {
         devType = g_deviceType;
         return HCCL_SUCCESS;
@@ -511,7 +533,6 @@ HcclResult __hrtGetDeviceType(DevType &devType)
     CHK_RET(hrtGetSocVer(socName));
 #else
     if (g_workModeAicpu) {
-        HCCL_DEBUG("[hrtGetDeviceType]DeviceType = %d.", static_cast<s32>(g_localDeviceType));
         devType = g_localDeviceType;
         return HCCL_SUCCESS;
     }
@@ -528,6 +549,15 @@ HcclResult __hrtGetDeviceType(DevType &devType)
     HCCL_DEBUG("[hrtGetDeviceType]socName = %s.", socName.c_str());
     if (socName.find("Ascend950") != std::string::npos) {
         devType = DevType::DEV_TYPE_950;
+        g_deviceType = devType;
+        HCCL_DEBUG("[hrtGetDeviceType]DeviceType = %d.", static_cast<s32>(g_deviceType));
+        return HCCL_SUCCESS;
+    }
+
+    if (socName.find("Ascend910_96") != std::string::npos
+        || socName.find("Ascend960") != std::string::npos
+        || socName.find("ascend960") != std::string::npos) {
+        devType = DevType::DEV_TYPE_960;
         g_deviceType = devType;
         HCCL_DEBUG("[hrtGetDeviceType]DeviceType = %d.", static_cast<s32>(g_deviceType));
         return HCCL_SUCCESS;
@@ -652,7 +682,7 @@ HcclResult hrtMalloc(void **devPtr, u64 size, bool level2Address)
         HCCL_E_OOM);
 
     RPT_ENV_ERR((ret != ACL_SUCCESS), "EI0007", std::vector<std::string>({"resource_type", "resource_info"}), \
-        std::vector<std::string>({"DeviceMemory", std::string("hrtMalloc, size:") + std::to_string(size)+ " Byte"}));
+        std::vector<std::string>({"DeviceMemory", std::string("hrtMalloc, size:") + std::to_string(size)+ " bytes"}));
 
     CHK_PRT_RET((ret != ACL_SUCCESS), HCCL_ERROR("[%s][%s]errNo[0x%016llx] rtMalloc failed, "\
         "return[%d], para: devPtrAddr[%p], size[%llu Byte].", LOG_KEYWORDS_INIT_GROUP.c_str(),
@@ -1254,7 +1284,7 @@ HcclResult hrtMallocHost(void **hostPtr, u64 size)
     aclError ret = funcPtr(hostPtr, size, &cfg);
 #endif
     RPT_ENV_ERR((ret != ACL_SUCCESS), "EI0007", std::vector<std::string>({"resource_type", "resource_info"}), \
-        std::vector<std::string>({"HostMemory", std::string("hrtMallocHost, size:") + std::to_string(size)+ " Byte"}));
+        std::vector<std::string>({"HostMemory", std::string("hrtMallocHost, size:") + std::to_string(size)+ " bytes"}));
 
     CHK_PRT_RET(ret != ACL_SUCCESS, HCCL_ERROR("[%s][%s]errNo[0x%016llx] rt malloc host fail. return[%d], "\
         "para: hostPtr[%p], size[%llu Byte].", LOG_KEYWORDS_INIT_GROUP.c_str(), LOG_KEYWORDS_RESOURCE.c_str(),
@@ -1548,8 +1578,9 @@ HcclResult hrtNotifyDestroy(rtNotify_t notify)
     REPLACE_NOTIFY_WITH_EVENT(aclrtGetNotifyId(notify, &notifyId), aclrtGetEventId(notify, &notifyId));
     s32 deviceId = GetDeviceLogicalId();
     PLF_CONFIG_INFO(PLF_RES, "Destroy Notify para: deviceId[%d] notifyId[%u]", deviceId, notifyId);
-
+    HCCL_INFO("Destroy Notify begin, para: deviceId[%d] notifyId[%u]", deviceId, notifyId);
     REPLACE_NOTIFY_WITH_EVENT(aclrtDestroyNotify(notify), aclrtDestroyEvent(notify));
+    HCCL_INFO("Destroy Notify end, para: deviceId[%d] notifyId[%u]", deviceId, notifyId);
     return HCCL_SUCCESS;
 #else
     HCCL_ERROR("[hrtNotifyDestroy]Does not support this interface.");
@@ -1968,9 +1999,9 @@ HcclResult hrtStreamDestroy(rtStream_t stream)
     CHK_RET(hrtGetStreamId(stream, streamId));
     s32 deviceId = GetDeviceLogicalId();
     PLF_CONFIG_DEBUG(PLF_RES, "Destroy Stream para: deviceId[%d] streamId[%d]", deviceId, streamId);
-
+    HCCL_INFO("Destroy Stream begin, para: deviceId[%d] streamId[%d]", deviceId, streamId);
     aclError ret = aclrtDestroyStreamForce(stream);
-    HCCL_DEBUG("Call aclrtDestroyStreamForce, return value[%d].", ret);
+    HCCL_INFO("Call aclrtDestroyStreamForce, return value[%d].", ret);
     CHK_PRT_RET(ret != ACL_SUCCESS, HCCL_ERROR("[Stream][Destroy]errNo[0x%016llx] rt stream Destroy fail, "
         "return[%d]", HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
@@ -2581,4 +2612,24 @@ __attribute__((constructor)) void CallBackInitRts()
     g_devicePhyId = INVALID_UINT;
     HCCL_RUN_INFO("[adapter_rts.cc][CallBackInitRts] g_deviceType [%d] g_deviceLogicId [%d] g_devicePhyId [%d]",
         g_deviceType, g_deviceLogicId, g_devicePhyId);
+}
+
+HcclResult hrtMemcpyEx(void *dst, uint64_t destMax, void *src, uint64_t count, rtMemcpyKind_t kind)
+{
+#ifndef HCCD
+    CHK_PTR_NULL(dst);
+    CHK_PTR_NULL(src);
+    CHK_PRT_RET(count > destMax, HCCL_ERROR("[hrtMemcpyEx] count[%llu] exceeds destMax[%llu].",
+        count, destMax), HCCL_E_PARA);
+    rtError_t ret = rtMemcpyEx(dst, destMax, src, count, kind);
+    HCCL_DEBUG("[hrtMemcpyEx] Call rtMemcpyEx, ret[%d], dstAddr[%p], destMax[%llu], srcAddr[%p], count[%llu], "
+        "rtKind[%d]", ret, dst, destMax, src, count, kind);
+    CHK_PRT_RET(ret != RT_ERROR_NONE,
+        HCCL_ERROR("[hrtMemcpyEx] rtMemcpyEx failed, return[%d], dstAddr[%p], destMax[%llu], srcAddr[%p], count[%llu], "
+        "rtKind[%d].", ret, dst, destMax, src, count, kind), HCCL_E_RUNTIME);
+    return HCCL_SUCCESS;
+#else
+    HCCL_ERROR("[hrtMemcpyEx] Does not support this interface.");
+    return HCCL_E_NOT_SUPPORT;
+#endif
 }

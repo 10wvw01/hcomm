@@ -4,9 +4,11 @@
 
 HCCL-VM是面向华为昇腾NPU卡的高性能集合通信的虚拟执行环境，该工具旨在无真实昇腾硬件的条件下，实现HCCL集合通信算子的开发和功能验证。
 
+![hccl-vm GIF](docs/hccl-vm.gif)
+
 ## 2. 前置依赖
 
-|          |               |
+|   依赖项   |     版本要求     |
 | -------- | ------------- |
 | 系统架构  | x86_64 Ubuntu22.04及以上 |
 | 规格约束  | Ascend950，其余参照[约束详情](#45-工具规格约束) |
@@ -16,21 +18,57 @@ HCCL-VM是面向华为昇腾NPU卡的高性能集合通信的虚拟执行环境�
 安装最新版本CANN Toolkit开发套件包和CANN ops算子包 [下载链接](https://ascend.devcloud.huaweicloud.com/artifactory/cann-run-mirror/software/master/)
 
 ```bash
-./Ascend-cann-toolkit_9.1.0_linux-x86_64.run --install --install-path=/home/Ascend
-./Ascend-cann-950-ops_9.1.0_linux-x86_64.run --install --install-path=/home/Ascend
+# 确保安装包具有可执行权限
+chmod +x Ascend-cann-toolkit_9.1.0_linux-x86_64.run
+chmod +x Ascend-cann-950-ops_9.1.0_linux-x86_64.run
+# 安装命令
+./Ascend-cann-toolkit_9.1.0_linux-x86_64.run --install --install-path=/home/workspace/Ascend
+./Ascend-cann-950-ops_9.1.0_linux-x86_64.run --install --install-path=/home/workspace/Ascend
 ```
+
 
 ### 2.2 hccl_test编译
 
 hccl_test是昇腾官方提供的HCCL性能测试工具，详见[HCCL性能测试工具](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/devaids/hccltool/HCCLpertest_16_0001.html)，HCCL-VM支持在虚拟环境中运行hccl_test用例。请先参照[hccl_test用例构建](#42-hccl-test用例构建)章节进行用例二进制程序的编译。
 
-备注：可选，未来支持Pytorch用例
+备注：可选，未来支持Pytorch用例。
 
 ---
 
 ## 3. 快速上手
 
-### 3.1 工具构建&安装
+### 3.1 一键安装
+
+一行完成依赖安装、源码拉取、CANN 检测与编译（默认 `campus-2026` 配套方案）。工作目录与手动安装保持一致，用 `/home/workspace`（后文示例路径均以此为准）：
+
+```bash
+# 创建并进入工作目录（脚本默认装到当前目录）
+mkdir -p /home/workspace && cd /home/workspace
+curl -fsSL https://raw.gitcode.com/cann/hcomm/raw/competition%2Fcampus-2026/test/hccl_vm/hccl_vm_installer | bash
+```
+
+也可下载后本地运行（便于先审阅或离线分发）：`bash hccl_vm_installer`；或用 `--workspace` 显式指定：`... | bash -s -- --workspace /home/workspace`。
+
+**前提**：x86_64 Linux；工具链需满足 hcomm build.md 要求——gcc/g++ 7.3.0–13.3.x、cmake ≥ 3.16.0（同时约束宿主与 aarch64 交叉编译器）。Ubuntu 22.04 / 24.04 开箱即用；更高版本默认 gcc（14/15）超范围，脚本会告警并继续尝试，建议在满足范围的环境编译。
+
+**CANN**：脚本只在工作目录 `<workspace>/Ascend`（或 `--ascend-path` 指定的路径）探测 CANN；未找到即自动下载配套版本并安装到该处，root 与普通用户行为一致。`--offline` 只检测、从不下载；内网无公网时自动回退为打印自备 CANN 引导。
+
+**hccl_test**：默认一并编译 OpenMPI 与 hccl_test 性能测试工具，`--skip-hccl-test` 可关闭。
+
+**常用参数**：
+- `--profile <名>`：配套方案（默认 `campus-2026`，`--list-profiles` 列全部）
+- `--workspace <路径>`：工作目录，源码／编译／产物所在（默认当前目录）
+- `--ascend-path <路径>`：指定 CANN 目录，有则复用、无则装到此处
+- `--reinstall-cann`：重新下载覆盖现有 CANN（版本不匹配时用；默认保留）
+- `--offline`：只用现有 CANN、从不下载
+- `--skip-hccl-test`：跳过 hccl_test 编译
+- `-h`：完整帮助
+
+完成后工具位于 `/home/workspace/hcomm/test/hccl_vm/hccl_vm_install/bin/hccl-vm`。删除工作目录即可清理本工具产物（apt 安装的系统依赖如需卸载请自行 `apt remove`），本工具不改动 CANN。（若用 `--workspace` 指定了别的目录，后文示例中的 `/home/workspace` 请相应替换。）
+
+> 一键安装已自动完成 `build.sh` 编译与 `build_pkg.sh` 子包安装（含 AICPU/AIV 所需的设备侧符号），装完后 [使用示例](#33-使用示例) 中 CCU/AICPU/AIV 各模式均可直接运行，无需再单独执行 `build_pkg.sh`。
+
+### 3.2 手动构建&安装
 
 ```bash
 # 1. 创建工作目录
@@ -40,43 +78,44 @@ cd /home/workspace
 # 2. 下载依赖源码
 git clone https://gitcode.com/cann/hccl.git
 git clone https://gitcode.com/cann/hcomm.git
-git clone https://gitcode.com/zhupc158/CheckerL2.git
 
 # 3. 安装第三方依赖
 sudo apt-get update
-sudo apt install build-essential cmake libsqlite3-dev rdma-core libibverbs-dev pkg-config gcc-aarch64-linux-gnu g++-aarch64-linux-gnu qemu-user-static binfmt-support
+sudo apt install build-essential cmake libsqlite3-dev libboost-all-dev rdma-core libibverbs-dev pkg-config gcc-aarch64-linux-gnu g++-aarch64-linux-gnu qemu-user-static binfmt-support
 
-# 4. 编译HCCL-VM工具
-source /home/Ascend/cann/set_env.sh
+# 4. 编译HCCL-VM工具，下载hcomm代码之后，工具源码所在路径：/home/workspace/hcomm/test/hccl_vm
+cd /home/workspace/hcomm/test/hccl_vm
+source /home/workspace/Ascend/cann/set_env.sh
 export HCCL_CODE_HOME=/home/workspace/hccl
 export HCOMM_CODE_HOME=/home/workspace/hcomm
-./build.sh --full
+bash ./build.sh --full
 ```
 
-### 3.2 使用示例
+### 3.3 使用示例
 
-#### 3.2.1 环境配置
+#### 3.3.1 环境配置
 
-请参照[hccl_rootinfo文件内容](#47-hccl_rootinfojson文件)，创建并配置hccl_rootinfo.json文件，
+请参照[hccl_rootinfo文件内容](#47-hccl_rootinfojson文件)，创建并配置hccl_rootinfo.json文件。
 
-#### 3.2.2 CCU模式
+#### 3.3.2 CCU模式
 
-1. 环境变量配置
+1. 环境变量配置。
 
 ```bash
 # 进入工具安装目录
-cd /home/workspace/CheckerL2/hccl_vm_install
-source /home/Ascend/cann/set_env.sh
+cd /home/workspace/hcomm/test/hccl_vm/hccl_vm_install
+source /home/workspace/Ascend/cann/set_env.sh
 export LD_LIBRARY_PATH=$ASCEND_HOME_PATH/lib64:$ASCEND_HOME_PATH/devlib:$LD_LIBRARY_PATH
-export RANK_TABLE_FILE=$(pwd)/ranktable.json
+export RANK_TABLE_FILE=$(pwd)/data/ranktable.json
 export HCCL_OP_EXPANSION_MODE="CCU_SCHED"
 ```
 
 2. 执行
 
+
 ```bash
-# 进入工具安装目录
-cd /home/workspace/CheckerL2/hccl_vm_install
+# 需要进入到新的bin文件目录下执行hccl-vm
+cd /home/workspace/hcomm/test/hccl_vm/hccl_vm_install/bin
 
 # 选择昇腾集群拓扑配置文件，启动工具，初始化集群环境，进入工具命令行
 ./hccl-vm start ascend950_cluster_32_server_normal.yaml
@@ -95,37 +134,39 @@ cd /home/workspace/CheckerL2/hccl_vm_install
 (hvm)$> exit
 ```
 
-3. 验证hccl_test用例运行结果 [Runner结果查看](#491-runner插件结果) [Checker结果查看](#492-checker插件结果)
+3. 验证hccl_test用例运行结果
+[Runner结果查看](#491-runner插件结果) 
+[Checker结果查看](#492-checker插件结果)
 
-#### 3.2.3 AICPU模式
+#### 3.3.3 AICPU模式
 
-AICPU展开模式需要将算法展开步骤放到设备侧执行，因此hccl-vm工具需要将HCCL的设备侧的符号编译并模拟执行。由于设备侧符号是ARM架构的，因此在X86环境上编译时需要借助交叉编译器，运行时需要借助QEMU实现AICPU模式的模拟运行
+AICPU展开模式需要将算法展开步骤放到设备侧执行，因此hccl-vm工具需要将HCCL的设备侧的符号编译并模拟执行。由于设备侧符号是ARM架构的，因此在X86环境上编译时需要借助交叉编译器，运行时需要借助QEMU实现AICPU模式的模拟运行。
 
-设备侧符号使用hccl和hcomm的源码编译，为了保证Host与Device通信协议正确，需要同时编译Host侧的安装包并进行替换安装
+设备侧符号使用hccl和hcomm的源码编译，为了保证Host与Device通信协议正确，需要同时编译Host侧的安装包并进行替换安装。
 
-1. HCCL设备侧符号编译、安装、拷贝等
+1. HCCL设备侧符号编译、安装、拷贝等（若已用 [3.1 一键安装](#31-一键安装)，此步已自动完成，可跳过）。
 
 ```bash
-cd /home/workspace/CheckerL2
+cd /home/workspace/hcomm/test/hccl_vm/
 bash ./build_pkg.sh
 ```
 
-2. 环境变量配置
+2. 环境变量配置。
 
 ```bash
 # 进入工具安装目录
-cd /home/workspace/CheckerL2/hccl_vm_install
-source /home/Ascend/cann/set_env.sh
+cd /home/workspace/hcomm/test/hccl_vm/hccl_vm_install
+source /home/workspace/Ascend/cann/set_env.sh
 export LD_LIBRARY_PATH=$ASCEND_HOME_PATH/lib64:$ASCEND_HOME_PATH/devlib:$LD_LIBRARY_PATH
-export RANK_TABLE_FILE=$(pwd)/ranktable.json
+export RANK_TABLE_FILE=$(pwd)/data/ranktable.json
 export HCCL_OP_EXPANSION_MODE="AI_CPU"
 ```
 
 3. 执行
 
 ```bash
-# 进入工具安装目录
-cd /home/workspace/CheckerL2/hccl_vm_install
+# 需要进入到新的bin文件目录下执行hccl-vm
+cd /home/workspace/hcomm/test/hccl_vm/hccl_vm_install/bin
 
 # 选择昇腾集群拓扑配置文件，启动工具，初始化集群环境，进入工具命令行
 ./hccl-vm start ascend950_cluster_32_server_normal.yaml
@@ -146,26 +187,24 @@ cd /home/workspace/CheckerL2/hccl_vm_install
 
 4. 验证hccl_test用例运行结果 [Runner结果查看](#491-runner插件结果) [Checker结果查看](#492-checker插件结果)
 
-#### 3.2.4 AIV模式
+#### 3.3.4 AIV模式
 
-**当前仅支持Runner插件**
-
-1. 环境变量配置
+1. 环境变量配置。
 
 ```bash
 # 进入工具安装目录
-cd /home/workspace/CheckerL2/hccl_vm_install
-source /home/Ascend/cann/set_env.sh
+cd /home/workspace/hcomm/test/hccl_vm/hccl_vm_install
+source /home/workspace/Ascend/cann/set_env.sh
 export LD_LIBRARY_PATH=$ASCEND_HOME_PATH/lib64:$ASCEND_HOME_PATH/devlib:$LD_LIBRARY_PATH
-export RANK_TABLE_FILE=$(pwd)/ranktable.json
+export RANK_TABLE_FILE=$(pwd)/data/ranktable.json
 export HCCL_OP_EXPANSION_MODE="AIV"
 ```
 
 2. 执行
 
 ```bash
-# 进入工具安装目录
-cd /home/workspace/CheckerL2/hccl_vm_install
+# 需要进入到新的bin文件目录下执行hccl-vm
+cd /home/workspace/hcomm/test/hccl_vm/hccl_vm_install/bin
 
 # 选择昇腾集群拓扑配置文件，启动工具，初始化集群环境，进入工具命令行
 ./hccl-vm start ascend950_cluster_32_server_normal.yaml
@@ -177,32 +216,35 @@ cd /home/workspace/CheckerL2/hccl_vm_install
 (hvm)$> hccl-vm mock-comm 112
 (hvm)$> mpirun --allow-run-as-root --oversubscribe -np 2 ${ASCEND_HOME_PATH}/tools/hccl_test/bin/reduce_scatter_test -b 64 -e 64 -d int32 -o sum -w 0 -n 1 -c 1 > log.txt
 
+# 执行checker校验
+(hvm)$> hccl-vm plugin run @checker
+
 # 退出工具终端
 (hvm)$> exit
 ```
 
-3. 验证hccl_test用例运行结果 [Runner结果查看](#491-runner插件结果)
+3. 验证hccl_test用例运行结果 [Runner结果查看](#491-runner插件结果) [Checker结果查看](#492-checker插件结果)
 
-### 3.3 Pytorch用例示例
+### 3.4 Pytorch用例示例
 
-暂不支持
+暂不支持。
 
-### 3.4 hccl代码修改验证示例
+### 3.5 hccl代码修改验证示例
 
 若您修改了CANN的算子包代码，如新增了算法类型，为保证您的修改生效，需要按照如下步骤操作执行。build_pkg.sh脚本帮助用户执行编包、装包、拷贝Device侧依赖符号，执行前需设置环境变量:
 
 ```bash
-# 假设您的CANN安装目录为：/home/Ascend
-source /home/Ascend/cann/set_env.sh
+# 假设您的CANN安装目录为：/home/workspace/Ascend
+source /home/workspace/Ascend/cann/set_env.sh
 # 配置hccl代码仓路径
 export HCCL_CODE_HOME=/home/workspace/hccl
 # 配置hcomm代码仓路径
 export HCOMM_CODE_HOME=/home/workspace/hcomm
 ```
 
-1. 若您修改了CANN hccl仓代码，请执行bash build_pkg.sh --install hccl
-2. 若您修改了CANN hcomm仓代码，请执行bash build_pkg.sh --install hcomm
-3. 参考[使用示例](#32-使用示例)步骤，重新运行用例。
+1. 若您修改了CANN hccl仓代码，请执行bash build_pkg.sh --install hccl。
+2. 若您修改了CANN hcomm仓代码，请执行bash build_pkg.sh --install hcomm。
+3. 参考[使用示例](#33-使用示例)步骤，重新运行用例。
 
 ---
 
@@ -235,13 +277,13 @@ sudo apt install openmpi-bin libopenmpi-dev
 
 ```bash
 # 修改CANN安装目录权限
-chmod -R 755 /home/Ascend
+chmod -R 755 /home/workspace/Ascend
 
 # 进入hccl_test用例源码目录
-cd /home/Ascend/cann/tools/hccl_test
+cd /home/workspace/Ascend/cann/tools/hccl_test
 
 # 设置CANN环境变量
-source /home/Ascend/cann/set_env.sh
+source /home/workspace/Ascend/cann/set_env.sh
 
 # 临时修改Makefile脚本
 if ! grep -q '\-lmpi_cxx' Makefile; then
@@ -254,14 +296,14 @@ MPI_HOME=/usr/lib/x86_64-linux-gnu/openmpi make ASCEND_DIR=${ASCEND_HOME_PATH}
 
 #### 4.2.2 MPICH环境编译
 
-假设mpich的路径为: `/usr/lib/mpich`
+假设mpich的路径为: `/usr/lib/mpich`。
 
 ```bash
 # 进入hccl_test用例源码目录
-cd /home/Ascend/cann/tools/hccl_test
+cd /home/workspace/Ascend/cann/tools/hccl_test
 
 # 设置CANN环境变量
-source /home/Ascend/cann/set_env.sh
+source /home/workspace/Ascend/cann/set_env.sh
 
 # 配置环境变量
 export LD_LIBRARY_PATH=/usr/lib/mpich/lib/:${ASCEND_HOME_PATH}/lib64/:${ASCEND_HOME_PATH}/x86_64-linux/devlib:$LD_LIBRARY_PATH
@@ -373,7 +415,7 @@ server_list:
 
 用户在昇腾集群环境中，需要根据待执行算子所需的通信域不同，选择不同的通信域配置文件。
 
-工具提供了hccl-vm mock-comm命令读取和配置算子通信域配置文件。通信域配置文件格式为yaml，路径为hccl_vm_install/cluster_model/topo_meta。若目录中没有对应的通信域配置文件，则用户需要先创建一个。
+工具提供了hccl-vm mock-comm命令读取和配置算子通信域配置文件。通信域配置文件格式为yaml，路径为hccl_vm_install/config/topo_meta。若目录中没有对应的通信域配置文件，则用户需要先创建一个。
 
 hccl-vm工具支持非对称拓扑通信域配置。如下所示：
 
@@ -406,7 +448,7 @@ topology:
 `topo.json` 和 `ranktable.json` 文件不需要手动创建，工具会根据以下信息自动生成：
 
 - **拓扑配置编号**：用户在启动时指定的编号（如 112、113 等）
-- **芯片类型**：根据运行环境自动识别的芯片类型
+- **芯片类型**：根据运行环境自动识别的芯片类型。
 
 虽然配置文件由工具自动生成，但了解其结构有助于理解拓扑配置。
 
@@ -470,11 +512,11 @@ topology:
 
 **字段说明**：
 
-- `server.device_count`：设备总数
-- `server.groups`：设备分组信息
-- `ports`：端口配置
+- `server.device_count`：设备总数。
+- `server.groups`：设备分组信息。
+- `ports`：端口配置。
   - `usage`：端口用途（`peer2peer` 表示设备间连接，`peer2net` 表示与外部连接）
-- `links`：链路配置
+- `links`：链路配置。
   - `link_type`：链路类型（`PEER2PEER` 或 `PEER2NET`）
   - `topo_type`：拓扑类型（`1DMESH`、`CLOS` 等）
 
@@ -500,11 +542,11 @@ topology:
 
 **字段说明**：
 
-- `server_count`：服务器数量
-- `device_count`：设备总数
-- `server_list`：服务器和设备列表
-  - `device_ip`：设备 IP 地址
-  - `port`：设备端口号
+- `server_count`：服务器数量。
+- `device_count`：设备总数。
+- `server_list`：服务器和设备列表。
+  - `device_ip`：设备 IP 地址。
+  - `port`：设备端口号。
 
 ### 4.4 hccl\_config.sh文件说明
 
@@ -539,19 +581,37 @@ remove_files_by_prefix() {
   return 0
 }
 
-# 清理执行目录的冗余文件
-remove_files_by_prefix "sqe_info_rank_"
-remove_files_by_prefix "mc_instr_info_rank_"
-rm -f "all_rank_input_output.txt"
+# 清理 data/ 目录的冗余文件（CCU 模式下生成的临时文件）
+cd "${HCCL_VM_INSTALL_DIR}/data" 2>/dev/null && {
+  remove_files_by_prefix "sqe_info_rank_"
+  remove_files_by_prefix "mc_instr_info_rank_"
+  rm -f "all_rank_input_output.txt"
+  cd "${HCCL_VM_INSTALL_DIR}"
+}
 
 # 设置CANN环境变量
-source /home/Ascend/cann/set_env.sh
+source /home/workspace/Ascend/cann/set_env.sh
+
+# 关闭hccl心跳功能
+export HCCL_DFS_CONFIG=cluster_heartbeat:off
+
+# 设置 HCCL-VM 安装路径，基于脚本自身位置推断（兼容 bin/ 与 script/ 子目录）
+_INSTALL_SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+case "$(basename "${_INSTALL_SCRIPT_DIR}")" in
+    bin|script)
+        export HCCL_VM_INSTALL_DIR="$(dirname "${_INSTALL_SCRIPT_DIR}")"
+        ;;
+    *)
+        export HCCL_VM_INSTALL_DIR="${_INSTALL_SCRIPT_DIR}"
+        ;;
+esac
+unset _INSTALL_SCRIPT_DIR
 
 # 配置LD_LIBRARY_PATH
 export LD_LIBRARY_PATH=$ASCEND_HOME_PATH/lib64:$ASCEND_HOME_PATH/devlib:$LD_LIBRARY_PATH
 
-# 设置 ranktable.json文件路径
-export RANK_TABLE_FILE=$(pwd)/ranktable.json
+# 设置 ranktable.json文件路径 (与 mock-comm 生成路径保持一致)
+export RANK_TABLE_FILE=${HCCL_VM_INSTALL_DIR}/data/ranktable.json
 
 # 设置日志级别
 export ASCEND_GLOBAL_LOG_LEVEL=1
@@ -620,7 +680,8 @@ Checker插件，即算法分析器插件：功能是将hccl生成的所有task�
 Checker插件正处于新旧交替阶段，Checker V3为原Checker的重构版，主要提高了校验性能，在默认情况下将会运行新Checker（Checker V3），可以通过修改Checker的`manifest.json`文件中的配置参数进行调整。
 
 ```bash
-# 配置文件位于 /pathto/hccl_vm_install/plugin/validate/checker/manifest.json
+
+# 配置文件位于 /pathto/hccl_vm_install/plugin/checker/manifest.json
 
 {
   "name": "checker",        // Checker插件名
@@ -646,7 +707,7 @@ Checker插件正处于新旧交替阶段，Checker V3为原Checker的重构版�
 ```json
 {
   "version": "2.0",
-  "topo_file_path": "/home/myuser/workspace/CheckerL2/hccl_vm_install/topo.json"
+  "topo_file_path": "/home/workspace/hcomm/test/hccl_vm/hccl_vm_install/data/topo.json"
 }
 ```
 
@@ -670,7 +731,7 @@ export PATH=/usr/lib/mpich/bin:$PATH
 OpenMPI环境，用户按照如下命令运行hccl_test用例：
 
 ```bash
-export HCCL_TEST_PATH=/home/myuser/workspace/Ascend/cann/tools/hccl_test
+export HCCL_TEST_PATH=/home/workspace/Ascend/cann/tools/hccl_test
 mpirun --allow-run-as-root --oversubscribe -np 2 ${HCCL_TEST_PATH}/bin/reduce_scatter_test -b 64 -e 64 -d int32 -o sum -w 0 -n 1 -c 1
 ```
 
@@ -683,7 +744,7 @@ mpirun --allow-run-as-root --oversubscribe -np 2 ${HCCL_TEST_PATH}/bin/reduce_sc
 MPICH环境，用户按照如下命令运行hccl_test用例：
 
 ```bash
-export HCCL_TEST_PATH=/home/myuser/workspace/Ascend/cann/tools/hccl_test
+export HCCL_TEST_PATH=/home/workspace/Ascend/cann/tools/hccl_test
 mpirun -np 2 ${HCCL_TEST_PATH}/bin/reduce_scatter_test -b 64 -e 64 -d int32 -o sum -w 0 -n 1 -c 1
 ```
 
@@ -711,12 +772,25 @@ data_size(Bytes): | aveg_time(us): | alg_bandwidth(GB/s): | check_result:
 ```
 
 ---
+### 4.10 大块内存复用（仅校验模式）
+
+仅校验模式用于大规模集群仅运行 Checker 校验的场景。开启后，单块 200MB 到 4GB 的大内存申请复用同一块 4GB 共享区 `HcclCommPool`，各 rank 共享、允许互相覆盖，以此大幅降低 `/dev/shm` 占用。此时大块内容不保证正确，仅适用于不读取缓冲区数据的 Checker V3 校验链路，需要数值正确的结果时请勿开启。
+
+仅校验模式是会话级开关，在 `start` 子命令后追加 `--check-only` 显式开启；不加时为默认的普通模式，大块走真实独立分配，正确性无损。小于 200MB 的申请始终走真实分配，单块大于 4GB 在仅校验模式下直接报错拒绝。仅校验模式与 Runner 不互斥，但在仅校验模式开启时安装 Runner，大块复用仍会生效、可能覆盖 Runner 数据，工具会打印告警。
+
+```bash
+
+# 启动工具时开启仅校验模式
+./hccl-vm start ascend950_cluster_32_server_normal.yaml --check-only
+```
+
+***
 
 ## 5 附录
 
 ### 开源第三方软件依赖
 
-编译本项目时，依赖的第三方开源软件列表如下，离线编译场景可下载并重命名软件包后放置在本项目内的third_party目录下
+编译本项目时，依赖的第三方开源软件列表如下，离线编译场景可下载并重命名软件包后放置在本项目内的third_party目录下。
 
 | 开源软件       | 版本          |下载地址 |
 | ------------  | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -741,5 +815,5 @@ data_size(Bytes): | aveg_time(us): | alg_bandwidth(GB/s): | check_result:
 
 ---
 
-**文档版本**：v1.0
-**最后更新**：2026-06-22
+**文档版本**：v1.1。
+**最后更新**：2026-06-30。

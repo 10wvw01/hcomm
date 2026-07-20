@@ -89,6 +89,8 @@ private:
     sim::SqliteTable<sim::RaJetty> m_raJettyTbl;
     sim::SqliteTable<sim::RaJfc> m_raJfcTbl;
     sim::SqliteTable<sim::RaCr> m_raCrTbl;
+    sim::SqliteTable<sim::RaTlv> m_raTlvTbl;
+    sim::SqliteTable<sim::RunModeConfig> m_runModeConfigTbl;
 
     std::mutex m_lazyMutex;
     std::unordered_map<std::type_index, sim::TableBase*> m_tableMap;
@@ -154,6 +156,8 @@ public:
         , m_raJettyTbl(m_db.GetDb(), "RaJetty")
         , m_raJfcTbl(m_db.GetDb(), "RaJfc")
         , m_raCrTbl(m_db.GetDb(), "RaCr")
+        , m_raTlvTbl(m_db.GetDb(), "RaTlv")
+        , m_runModeConfigTbl(m_db.GetDb(), "RunModeConfig")
     {
         RegisterTable(m_serverTbl, "Server");
         RegisterTable(m_hostTbl, "Host");
@@ -206,6 +210,8 @@ public:
         RegisterTable(m_raJettyTbl, "RaJetty");
         RegisterTable(m_raJfcTbl, "RaJfc");
         RegisterTable(m_raCrTbl, "RaCr");
+        RegisterTable(m_raTlvTbl, "RaTlv");
+        RegisterTable(m_runModeConfigTbl, "RunModeConfig");
     }
 
     SimRunnerSqliteDB(const SimRunnerSqliteDB&) = delete;
@@ -232,7 +238,7 @@ public:
             return *static_cast<sim::SqliteTable<T>*>(it->second);
         }
         std::string name = std::string("Unregistered_") + typeid(T).name();
-        fprintf(stderr, "[SimRunnerSqliteDB::GetTable] Lazily registering unregistered type: %s\n", name.c_str());
+        HCCL_VM_WARN("[SimRunnerSqliteDB::GetTable] Lazily registering unregistered type: {}", name.c_str());
         auto table = std::make_unique<sim::SqliteTable<T>>(m_db.GetDb(), name);
         auto* rawPtr = table.get();
         m_lazyTables.push_back(std::move(table));

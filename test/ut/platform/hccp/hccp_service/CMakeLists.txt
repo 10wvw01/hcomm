@@ -44,6 +44,7 @@ target_include_directories(hccp_utest BEFORE PRIVATE
     ${SRC_DIR}/src/base_comm/resources/hccp/inc/private/network
     ${SRC_DIR}/src/base_comm/resources/hccp/inc/network
     ${SRC_DIR}/src/base_comm/resources/hccp/external_depends/inc
+    ${ASCEND_CANN_PACKAGE_PATH}/pkg_inc/driver/
     ${ASCEND_CANN_PACKAGE_PATH}/include/driver/
     ${SRC_DIR}/src/base_comm/resources/hccp/external_depends/host_lite
     ${SRC_DIR}/src/base_comm/resources/hccp/external_depends/rdma-core/providers/hns
@@ -73,7 +74,7 @@ target_link_options(hccp_utest PRIVATE
 )
 
 target_link_libraries(hccp_utest PRIVATE
-    $<BUILD_INTERFACE:intf_pub>
+    $<BUILD_INTERFACE:intf_llt_pub>
     $<BUILD_INTERFACE:rdma_core_headers>
     -lrt
     -pthread

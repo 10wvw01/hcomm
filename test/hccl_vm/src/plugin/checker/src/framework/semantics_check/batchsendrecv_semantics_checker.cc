@@ -14,6 +14,9 @@
 
 #include "base.h"
 #include "check_utils.h"
+#include "sim_log.h"
+#include "utils/dump/dump_json_utils.h"
+#include "utils/error_codes.h"
 
 namespace HcclSim {
 HcclResult TaskCheckBatchSendRecvSemantics(std::map<RankId, RankMemorySemantics> &allRankMemSemantics, u64 dataSize)
@@ -23,7 +26,11 @@ HcclResult TaskCheckBatchSendRecvSemantics(std::map<RankId, RankMemorySemantics>
     for (RankId rankId = 0; rankId < rankSize; rankId++) {
         // 对应的rank不存在需要报错
         if (allRankMemSemantics.count(rankId) == 0) {
-            HCCL_ERROR("Missing rank %d mem semantics", rankId);
+            HCCL_VM_ERROR("{} BatchSendRecv produced no result data for rank {}, but this rank is "
+                "expected to receive one segment from each of the {} participating ranks "
+                "(expected total size 0x{:x}).",
+                MakeErrorCodeText(ErrorCode::SEMANTIC_FINAL_MISSING), rankId,
+                rankSize, dataSize * rankSize);
             return HcclResult::HCCL_E_PARA;
         }
 
@@ -31,31 +38,54 @@ HcclResult TaskCheckBatchSendRecvSemantics(std::map<RankId, RankMemorySemantics>
         RankId curRankId   = 0;
         u64    curDataSize = 0;
         for (auto &ele : allRankMemSemantics[rankId][BufferType::OUTPUT]) {
+            const u64 rangeEnd = ele.startAddr + ele.size;
             if (ele.startAddr != totalSize) {
-                HCCL_ERROR("[rankId:%u]Missing buffer semantic: expected startAddr is %llu, while cur buffer semantic startAddr is %llu, cur buffer semantic is %s",
-                    rankId, totalSize, ele.startAddr, ele.Describe().c_str());
+                HCCL_VM_ERROR("{} BatchSendRecv output for rank {} should continue at 0x{:x}, "
+                    "but the next actual range starts at 0x{:x} (actual range: [0x{:x},0x{:x}))."
+                    "\nCurrent result range detail:\n{}",
+                    MakeErrorCodeText(ErrorCode::SEMANTIC_FINAL_MISSING),
+                    rankId, totalSize, ele.startAddr,
+                    ele.startAddr, rangeEnd, ele.Describe());
                 return HcclResult::HCCL_E_PARA;
             }
 
             if (ele.srcBufs.size() != 1) {
-                HCCL_ERROR("[rankId:%u]Cur buffer semantic should not be reduce, which mean srcBufs size should be 1, while cur buffer semantic is %s", rankId, ele.Describe().c_str());
+                HCCL_VM_ERROR("{} BatchSendRecv output range [0x{:x},0x{:x}) for rank {} should "
+                    "come from exactly one source, but it actually comes from {} sources."
+                    "\nCurrent result range detail:\n{}",
+                    MakeErrorCodeText(ErrorCode::SEMANTIC_FINAL_REDUCE_ERROR),
+                    ele.startAddr, rangeEnd, rankId, ele.srcBufs.size(), ele.Describe());
                 return HcclResult::HCCL_E_PARA;
             }
 
-            if (ele.srcBufs.begin()->rankId != curRankId) {
-                HCCL_ERROR("[rankId:%u]Cur buffer semantic should come from rank %u, while it come from rank %u, cur buffer semantic is %s", rankId, curRankId, ele.srcBufs.begin()->rankId, ele.Describe().c_str());
+            const auto &srcBuf = *ele.srcBufs.begin();
+            if (srcBuf.rankId != curRankId) {
+                HCCL_VM_ERROR("{} BatchSendRecv output range [0x{:x},0x{:x}) for rank {} should come "
+                    "from rank {}, but it actually comes from rank {}."
+                    "\nCurrent result range detail:\n{}",
+                    MakeErrorCodeText(ErrorCode::SEMANTIC_FINAL_SRC_ERROR),
+                    ele.startAddr, rangeEnd, rankId, curRankId, srcBuf.rankId, ele.Describe());
                 return HcclResult::HCCL_E_PARA;
             }
 
-            if (ele.srcBufs.begin()->bufType != BufferType::INPUT) {
-                HCCL_ERROR("[rankId:%u]Cur buffer semantic srcBufs bufType is not INPUT, cur buffer semantic is %s",
-                    rankId, ele.Describe().c_str());
+            if (srcBuf.bufType != BufferType::INPUT) {
+                HCCL_VM_ERROR("{} BatchSendRecv output range [0x{:x},0x{:x}) for rank {} should come "
+                    "from rank{}.INPUT, but it actually comes from rank{}.{}."
+                    "\nCurrent result range detail:\n{}",
+                    MakeErrorCodeText(ErrorCode::SEMANTIC_FINAL_SRC_ERROR),
+                    ele.startAddr, rangeEnd, rankId, curRankId, srcBuf.rankId,
+                    BufferTypeToString(srcBuf.bufType), ele.Describe());
                 return HcclResult::HCCL_E_PARA;
             }
 
-            if (ele.srcBufs.begin()->srcAddr != dataSize * rankId + curDataSize) {
-                HCCL_ERROR("[rankId:%u]Cur buffer semantic srcBufs srcAddr should be %llu, while it is %llu, cur buffer semantic is %s",
-                    rankId, dataSize * rankId + curDataSize, ele.srcBufs.begin()->srcAddr, ele.Describe().c_str());
+            if (srcBuf.srcAddr != dataSize * rankId + curDataSize) {
+                HCCL_VM_ERROR("{} BatchSendRecv output range [0x{:x},0x{:x}) for rank {} should take "
+                    "data from source rank {} at input address 0x{:x}, but it actually takes data "
+                    "from source rank {} at input address 0x{:x}."
+                    "\nCurrent result range detail:\n{}",
+                    MakeErrorCodeText(ErrorCode::SEMANTIC_FINAL_SRC_ERROR),
+                    ele.startAddr, rangeEnd, rankId, curRankId, dataSize * rankId + curDataSize,
+                    srcBuf.rankId, srcBuf.srcAddr, ele.Describe());
                 return HcclResult::HCCL_E_PARA;
             }
             curDataSize += ele.size;
@@ -63,16 +93,22 @@ HcclResult TaskCheckBatchSendRecvSemantics(std::map<RankId, RankMemorySemantics>
                 curDataSize = 0;
                 curRankId++;
             } else if (curDataSize > dataSize) {
-                HCCL_ERROR("[rankId:%u]Accumulated semantic size from rank %u is %llu, greater than expected %llu",
-                    rankId, curRankId, curDataSize, dataSize);
+                HCCL_VM_ERROR("{} BatchSendRecv data collected from rank{} for rank {} becomes "
+                    "larger than expected after outputRange [0x{:x},0x{:x}). The accumulated size is "
+                    "0x{:x}, but the expected size from this source rank is 0x{:x}."
+                    "\nCurrent result range detail:\n{}",
+                    MakeErrorCodeText(ErrorCode::SEMANTIC_FINAL_SIZE_ERROR),
+                    curRankId, rankId, ele.startAddr, rangeEnd, curDataSize,
+                    dataSize, ele.Describe());
                 return HcclResult::HCCL_E_PARA;
             }
             totalSize += ele.size;
         }
         // 如果curRankId等于rankSize，表示已经接受到其他所有rank的数据
         if (curRankId != rankSize) {
-            HCCL_ERROR("[rankId:%u]Missing buffer semantics in tail: already checked total size is %llu, accumulated semantic size from rank %u is %llu, while rankSize is %u",
-                rankId, totalSize, curRankId, curDataSize, rankSize);
+            HCCL_VM_ERROR("{} BatchSendRecv output for rank {} ends too early. The checker has "
+                "validated 0x{:x} bytes in total, but the expected total size is 0x{:x}.",
+                MakeErrorCodeText(ErrorCode::SEMANTIC_FINAL_MISSING), rankId, totalSize, dataSize * rankSize);
             return HcclResult::HCCL_E_PARA;
         }
     }

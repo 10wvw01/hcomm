@@ -12,10 +12,7 @@
 #include "endpoint.h"
 #include "orion_adpt_utils.h"
 #include "hcomm_c_adpt.h"
-#include "exception_handler.h"
 
-#include "coll_alg_param.h"
-#include "topo_common_types.h"
 #include "virtual_topo.h"
 #include "p2p_connection.h"
 #include "makebufs_helper.h"
@@ -33,12 +30,6 @@ AicpuTsP2pChannel::~AicpuTsP2pChannel()
     }
 }
 
-HcclResult AicpuTsP2pChannel::Makebufs(HcommMemHandle *memHandles, uint32_t memHandleNum,
-    std::vector<std::shared_ptr<Hccl::Buffer>> &bufs)
-{
-    return MakebufsFromLocalRmaBuffer(memHandles, memHandleNum, bufs, "AicpuTsP2pChannel");
-}
-
 HcclResult AicpuTsP2pChannel::ParseInputParam()
 {
     Endpoint* localEpPtr = reinterpret_cast<Endpoint*>(endpointHandle_);
@@ -50,6 +41,7 @@ HcclResult AicpuTsP2pChannel::ParseInputParam()
     remoteEp_ = channelDesc_.remoteEndpoint;
     socket_ = reinterpret_cast<Hccl::Socket*>(channelDesc_.socket);
     notifyNum_ = channelDesc_.notifyNum;
+    commonRes_.bufferVec.clear();
 
     if (channelDesc_.exchangeAllMems) {
         HCCL_INFO("[AicpuTsP2pChannel][%s] exchangeAllMems == True. Get memHandles from endpoint.", __func__);
@@ -68,13 +60,12 @@ HcclResult AicpuTsP2pChannel::ParseInputParam()
                 __func__, i, static_cast<unsigned long long>(buf->GetAddr()),
                 static_cast<unsigned long long>(buf->GetSize()), static_cast<int>(buf->GetMemType()),
                 buf->GetMemInfo().c_str());
-            bufs_.emplace_back(std::move(std::make_shared<Hccl::Buffer>(
-                buf->GetAddr(), buf->GetSize(), buf->GetMemType(), buf->GetMemInfo().c_str())
-            ));
+            commonRes_.bufferVec.push_back(localIpcRmaBuffer.get());
         }
     } else {
         HCCL_INFO("[AicpuTsP2pChannel][%s] exchangeAllMems == false. Get memHandles from channelDesc.", __func__);
-        CHK_RET(Makebufs(channelDesc_.memHandles, channelDesc_.memHandleNum, bufs_));
+        CHK_RET(MakeRmaBufferVecFromMemHandles(
+            channelDesc_.memHandles, channelDesc_.memHandleNum, commonRes_.bufferVec, "AicpuTsP2pChannel"));
     }
 
     return HCCL_SUCCESS;
@@ -123,22 +114,6 @@ HcclResult AicpuTsP2pChannel::BuildNotify()
     return HCCL_SUCCESS;
 }
 
-HcclResult AicpuTsP2pChannel::BuildBuffer(std::vector<std::shared_ptr<Hccl::Buffer>> &bufs)
-{
-    bufferVecTemp_.clear();
-    for (size_t i = 0; i < bufs.size(); i++) {
-        std::unique_ptr<Hccl::LocalIpcRmaBuffer> bufferPtr = nullptr;
-        EXCEPTION_CATCH(
-            bufferPtr = std::make_unique<Hccl::LocalIpcRmaBuffer>(bufs[i]),
-            return HCCL_E_PTR
-        );
-        bufferVecTemp_.push_back(bufferPtr.get());
-        commonRes_.bufferVec.push_back(bufferPtr.get());
-        localRmaBuffers_.push_back(std::move(bufferPtr));
-    }
-    return HCCL_SUCCESS;
-}
-
 HcclResult AicpuTsP2pChannel::BuildP2pMemTransport()
 {
     const Hccl::Socket &socket = *socket_;
@@ -175,7 +150,8 @@ HcclResult AicpuTsP2pChannel::BuildSocket()
     Hccl::LinkData linkData = BuildDefaultLinkData();
     CHK_RET(EndpointDescPairToLinkData(localEp_, remoteEp_, linkData));
     HCCL_INFO("[AicpuTsP2pChannel][%s] built linkData: %s", __func__, linkData.Describe().c_str());
-    std::string socketTag = "AUTOMATIC_SOCKET_TAG";
+    std::string socketTag = (channelDesc_.channelName != nullptr)
+        ? std::string(channelDesc_.channelName) : "AUTOMATIC_SOCKET_TAG";
     bool noRankId = true;
     Hccl::SocketConfig socketConfig = Hccl::SocketConfig(linkData, socketTag, noRankId);
     CHK_RET(SocketMgr::GetInstance(devicePhyId_).GetSocket(socketConfig, socket_));
@@ -193,9 +169,6 @@ HcclResult AicpuTsP2pChannel::Init()
     CHK_RET(BuildAttr());
     CHK_RET(BuildConnection());
     CHK_RET(BuildNotify());
-    localRmaBuffers_.clear();
-    commonRes_.bufferVec.clear();
-    CHK_RET(BuildBuffer(bufs_));
     CHK_RET(BuildP2pMemTransport());
     
     return HCCL_SUCCESS;
@@ -215,9 +188,6 @@ HcclResult AicpuTsP2pChannel::GetRemoteMems(uint32_t *memNum, CommMem **remoteMe
 ChannelStatus AicpuTsP2pChannel::GetStatus()
 {
     ChannelStatus out = Channel::TransportStatusToChannelStatus(memTransport_->GetStatus());
-    if (out == ChannelStatus::READY && channelDesc_.socket == nullptr && socket_ != nullptr) {
-        SocketMgr::GetInstance(devicePhyId_).PutSocket(socketConfig_, socket_);
-    }
     return out;
 }
 

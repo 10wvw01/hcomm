@@ -2,9 +2,21 @@
 
 ## 产品支持情况
 
+<!-- npu="950" id1 -->
 - Ascend 950PR/Ascend 950DT：支持
+<!-- end id1 -->
+<!-- npu="A3" id2 -->
 - Atlas A3 训练系列产品/Atlas A3 推理系列产品：支持
+<!-- end id2 -->
+<!-- npu="910b" id3 -->
 - Atlas A2 训练系列产品/Atlas A2 推理系列产品：支持
+<!-- end id3 -->
+<!-- npu="910" id4 -->
+- Atlas 训练系列产品：不支持
+<!-- end id4 -->
+<!-- npu="310p" id5 -->
+- Atlas 推理系列产品：不支持
+<!-- end id5 -->
 
 ## 功能说明
 
@@ -38,13 +50,14 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine, const HcclChanne
 
 2. 当前CommEngine配置为CCU时，不支持交换额外自定义内存，仅支持交换通信域的HcclBuffer。
 
-3. 当前各CommEngine支持的接口协议：
+3. 当前各CommEngine支持的通信协议与芯片型号有关，具体如下：
+
+  <!-- npu="950" id6 -->
+  针对Ascend 950PR/Ascend 950DT，各通信引擎支持的通信协议如下：
 
   - COMM_ENGINE_CPU
     - COMM_PROTOCOL_ROCE
-    - COMM_PROTOCOL_UBC_CTP
-    - COMM_PROTOCOL_UBC_TP
-  - COMM_ENGINE_AICPU & COMM_ENGINE_AICPU_TS
+  - COMM_ENGINE_AICPU_TS
     - COMM_PROTOCOL_UBOE
     - COMM_PROTOCOL_UBC_CTP
     - COMM_PROTOCOL_UBC_TP
@@ -57,6 +70,25 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine, const HcclChanne
   - COMM_ENGINE_CCU
     - COMM_PROTOCOL_UBC_CTP
     - COMM_PROTOCOL_UBC_TP
+  <!-- end id6 -->
+
+  <!-- npu="A3" id7 -->
+  针对Atlas A3 训练系列产品/Atlas A3 推理系列产品，各通信引擎支持的通信协议如下：
+
+  - COMM_ENGINE_AICPU_TS
+    - COMM_PROTOCOL_ROCE
+    - COMM_PROTOCOL_HCCS
+    - COMM_PROTOCOL_HCCS_ONLY
+  <!-- end id7 -->
+
+  <!-- npu="910b" id8 -->
+  针对Atlas A2 训练系列产品/Atlas A2 推理系列产品，各通信引擎支持的通信协议如下：
+
+  - COMM_ENGINE_CPU_TS
+    - COMM_PROTOCOL_ROCE
+    - COMM_PROTOCOL_HCCS
+    - COMM_PROTOCOL_HCCS_ONLY
+  <!-- end id8 -->
 
 ## 调用示例
 
@@ -86,7 +118,7 @@ for (uint32_t idx = 0; idx < listSize; idx++) {
   channelDesc.remoteEndpoint.commAddr = link.dstEndpointDesc.commAddr;
   channelDesc.remoteEndpoint.loc   = link.dstEndpointDesc.loc;
   channelDesc.channelProtocol     = link.linkAttr.linkProtocol;
-  channelDesc.notifyNum = NORMAL_NOTIFY_NUM;
+  channelDesc.notifyNum = 8; // 由用户按需指定Notify数量
 
   channelDescVec[idx] = channelDesc;
 }

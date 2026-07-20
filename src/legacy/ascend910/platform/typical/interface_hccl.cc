@@ -14,10 +14,7 @@
 
 #include "interface_hccl.h"
 #include "typical_param_check.h"
-#include "dltdt_function.h"
-#include "adapter_tdt.h"
 #include "hccl_common.h"
-#include "network_manager_pub.h"
 #include "externalinput.h"
 #include "rdma_resource_manager.h"
 #include "typical_mr_manager.h"
@@ -104,6 +101,9 @@ HcclResult hcclCreateAscendQPWithAttr(AscendQPInfo* ascendQPInfo)
 HcclResult hcclCreateAscendCQWithAttr(AscendCQInfo* ascendCQInfo)
 {
     CHK_PTR_NULL(ascendCQInfo);
+    if (ascendCQInfo->cqDepth == 0) {
+        ascendCQInfo->cqDepth = HOST_SQ_CQ_DEPTH;
+    }
     CHK_RET(CheckDepth(ascendCQInfo->cqDepth));
     
     s32 deviceLogicId = 0;
@@ -156,19 +156,21 @@ HcclResult hcclCreateAscendQPWithCQWithAttr(AscendCQInfo* ascendSendCQInfo, Asce
     CHK_RET(TypicalQpManager::GetInstance().ValidateCq(ascendSendCQInfo->cqn));
     CHK_RET(TypicalQpManager::GetInstance().ValidateCq(ascendRecvCQInfo->cqn));
 
-    struct TypicalQp qpInfo;
-    QpConfigWithCQInfo qpConfigInfo;
+    struct TypicalQp qpInfo { 0 };
+    QpConfigWithCQInfo qpConfigInfo { 0 };
     qpConfigInfo.sendCqn = ascendSendCQInfo->cqn;
     qpConfigInfo.recvCqn = ascendRecvCQInfo->cqn;
 
     if (ascendQPInfo->cap.maxSendWr == 0) {
         qpConfigInfo.sq_depth = DEFAULT_OPBASE_MAX_SEND_WR;
     } else {
+        CHK_RET(CheckDepth(ascendQPInfo->cap.maxSendWr));
         qpConfigInfo.sq_depth = ascendQPInfo->cap.maxSendWr;
     }
     if (ascendQPInfo->cap.maxRecvWr == 0) {
         qpConfigInfo.rq_depth = DEFAULT_MAX_RECV_WR;
     } else {
+        CHK_RET(CheckDepth(ascendQPInfo->cap.maxRecvWr));
         qpConfigInfo.rq_depth = ascendQPInfo->cap.maxRecvWr;
     }
 
@@ -250,10 +252,10 @@ HcclResult hcclModifyAscendQPEx(AscendQPInfo* localQPInfo, AscendQPInfo* remoteQ
     CHK_PTR_NULL(localQPInfo);
     CHK_PTR_NULL(remoteQPInfo);
     CHK_PTR_NULL(qpQos);
-    CHK_PRT_RET((qpQos->sl < HCCL_RDMA_SL_MIN || qpQos->sl > HCCL_RDMA_SL_MAX),
+    CHK_PRT_RET((qpQos->sl > HCCL_RDMA_SL_MAX),
         HCCL_ERROR("[hcclModifyAscendQPEx]The value of sl[%u] is invalid. except: [%u, %u].",
         qpQos->sl, HCCL_RDMA_SL_MIN, HCCL_RDMA_SL_MAX), HCCL_E_PARA);
-    CHK_PRT_RET((qpQos->tc < HCCL_RDMA_TC_MIN || qpQos->tc > HCCL_RDMA_TC_MAX),
+    CHK_PRT_RET((qpQos->tc > HCCL_RDMA_TC_MAX),
         HCCL_ERROR("[hcclModifyAscendQPEx]The value of tc[%u] is invalid. except: [%u, %u].",
         qpQos->tc, HCCL_RDMA_TC_MIN, HCCL_RDMA_TC_MAX), HCCL_E_PARA);
 
@@ -301,10 +303,10 @@ HcclResult hcclModifyAscendVerbsQPEx(AscendVerbsQPInfo* localQPVerbsInfo, Ascend
     CHK_PTR_NULL(localQPVerbsInfo);
     CHK_PTR_NULL(remoteQPVerbsInfo);
     CHK_PTR_NULL(qpQos);
-    CHK_PRT_RET((qpQos->sl < HCCL_RDMA_SL_MIN || qpQos->sl > HCCL_RDMA_SL_MAX),
+    CHK_PRT_RET((qpQos->sl > HCCL_RDMA_SL_MAX),
         HCCL_ERROR("[hcclModifyAscendVerbsQPEx]The value of sl[%u] is invalid. except: [%u, %u].",
         qpQos->sl, HCCL_RDMA_SL_MIN, HCCL_RDMA_SL_MAX), HCCL_E_PARA);
-    CHK_PRT_RET((qpQos->tc < HCCL_RDMA_TC_MIN || qpQos->tc > HCCL_RDMA_TC_MAX),
+    CHK_PRT_RET((qpQos->tc > HCCL_RDMA_TC_MAX),
         HCCL_ERROR("[hcclModifyAscendVerbsQPEx]The value of tc[%u] is invalid. except: [%u, %u].",
         qpQos->tc, HCCL_RDMA_TC_MIN, HCCL_RDMA_TC_MAX), HCCL_E_PARA);
 
@@ -329,7 +331,7 @@ HcclResult hcclModifyAscendVerbsQPEx(AscendVerbsQPInfo* localQPVerbsInfo, Ascend
         remoteQp.gid[i] = remoteQPVerbsInfo->gid[i];
     }
     remoteQp.psn = remoteQPVerbsInfo->psn;
-    CHK_RET(TypicalQpManager::GetInstance().ModifyQp(localQp, remoteQp));
+    CHK_RET(TypicalQpManager::GetInstance().ModifyVerbsQp(localQp, remoteQp));
     return HCCL_SUCCESS;
 }
 
@@ -450,7 +452,7 @@ HcclResult hcclAscendPostSend(AscendVerbsQPInfo* qpInfo, struct AscendSendWr *se
     CHK_PTR_NULL(stream);
 
     QpHandle qpHandle;
-    CHK_RET(TypicalQpManager::GetInstance().GetQpHandleByQpn(qpInfo->qpn, qpHandle));
+    CHK_RET(TypicalQpManager::GetInstance().GetVerbsQpHandleByQpn(qpInfo->qpn, qpHandle));
 
     constexpr u32 MAX_SGLIST_VERBS = 16;
     struct AscendSendWr *curWr = sendWr;
@@ -501,7 +503,7 @@ HcclResult hcclAscendPostRecv(AscendVerbsQPInfo* qpInfo, struct AscendRecvWr *re
     CHK_PTR_NULL(stream);
 
     QpHandle qpHandle;
-    CHK_RET(TypicalQpManager::GetInstance().GetQpHandleByQpn(qpInfo->qpn, qpHandle));
+    CHK_RET(TypicalQpManager::GetInstance().GetVerbsQpHandleByQpn(qpInfo->qpn, qpHandle));
 
     constexpr u32 MAX_SGLIST_RECV = 16;
     struct AscendRecvWr *curWr = recvWr;

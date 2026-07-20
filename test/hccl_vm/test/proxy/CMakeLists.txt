@@ -34,6 +34,7 @@ include_directories(
     ${ASCEND_CANN_PACKAGE_PATH}/include
     ${ASCEND_CANN_PACKAGE_PATH}/include/hccl
     ${ASCEND_CANN_PACKAGE_PATH}/x86_64-linux/include
+    ${ASCEND_CANN_PACKAGE_PATH}/x86_64-linux/pkg_inc/hccl
     ${ASCEND_CANN_PACKAGE_PATH}/x86_64-linux/asc/include/adv_api
     ${ASCEND_TOOLKIT_HOME}/x86_64-linux/include
     ${HCOMM_CODE_ROOT}/test/ut/depends/include
@@ -41,6 +42,7 @@ include_directories(
     ${HCOMM_CODE_ROOT}/include/hccl
     ${HCOMM_CODE_ROOT}/pkg_inc
     ${HCOMM_CODE_ROOT}/pkg_inc/hccl
+    ${ASCEND_CANN_PACKAGE_PATH}/x86_64-linux/pkg_inc/hccl
     ${HCOMM_CODE_ROOT}/src/pub_inc
     ${HCOMM_CODE_ROOT}/src/framework/communicator/impl/independent_op/rank_graph
     ${HCOMM_CODE_ROOT}/src/framework/inc
@@ -146,6 +148,18 @@ set_target_properties(test_aclrt_stub PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/output/bin"
 )
 target_link_libraries(test_aclrt_stub gtest_main)
+
+# test_aclrt_memory_stub —— 主机侧大块引流/上界/FreeHost 行为单测
+# InsertTaskToCollection 由 link_libraries 的 store 库提供，无需额外编 device_arm 源。
+add_executable(test_aclrt_memory_stub aclrt_memory_stub_test.cc)
+target_sources(test_aclrt_memory_stub PRIVATE
+    ${CMAKE_SOURCE_DIR}/src/proxy/aclrt_memory_stub.cc
+    ${CMAKE_SOURCE_DIR}/src/proxy/hccl_proxy_common.cc
+)
+set_target_properties(test_aclrt_memory_stub PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/output/bin"
+)
+target_link_libraries(test_aclrt_memory_stub gtest_main)
 
 add_executable(test_hccl_comm_stub hccl_comm_stub_test.cc)
 target_sources(test_hccl_comm_stub PRIVATE

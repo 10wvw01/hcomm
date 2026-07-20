@@ -2,9 +2,21 @@
 
 ## 产品支持情况
 
+<!-- npu="950" id1 -->
 - Ascend 950PR/Ascend 950DT：支持
+<!-- end id1 -->
+<!-- npu="A3" id2 -->
 - Atlas A3 训练系列产品/Atlas A3 推理系列产品：支持
+<!-- end id2 -->
+<!-- npu="910b" id3 -->
 - Atlas A2 训练系列产品/Atlas A2 推理系列产品：支持
+<!-- end id3 -->
+<!-- npu="910" id4 -->
+- Atlas 训练系列产品：不支持
+<!-- end id4 -->
+<!-- npu="310p" id5 -->
+- Atlas 推理系列产品：不支持
+<!-- end id5 -->
 
 ## 功能说明
 
@@ -32,7 +44,16 @@ int32_t：接口成功返回0，其他失败。
 
 ## 约束说明
 
-当前仅支持Atlas A3/Atlas A2的Device RoCE，并使用HCOMM_TRANSFER_TYPE_WRITE和HCOMM_TRANSFER_TYPE_READ类型，其他类型返回HCCL_E_NOT_SUPPORT。
+<!-- npu="A3,910b" id6 -->
+针对如下产品，该接口仅支持通信协议RoCE，且transType仅支持HCOMM_TRANSFER_TYPE_WRITE和HCOMM_TRANSFER_TYPE_READ类型，其他类型返回HCCL_E_NOT_SUPPORT。
+
+<!-- npu="A3" id7 -->
+- Atlas A3 训练系列产品/Atlas A3 推理系列产品
+<!-- end id7 -->
+<!-- npu="910b" id8 -->
+- Atlas A2 训练系列产品/Atlas A2 推理系列产品
+<!-- end id8 -->
+<!-- end id6 -->
 
 ## 调用示例
 
@@ -49,11 +70,12 @@ descs[0].transferInfo.write.len = 4096;
 descs[0].transferInfo.write.dst = remoteBuffer;    // 远端地址
 descs[0].transferInfo.write.src = localBuffer;     // 本地地址
 
-// 描述符3：单边读
+// 描述符2：单边写（带通知）
 descs[1].transType = HCOMM_TRANSFER_TYPE_WRITE_WITH_NOTIFY;
-descs[1].transferInfo.read.len = 8192;
-descs[1].transferInfo.read.dst = localBuffer2;     // 本地地址
-descs[1].transferInfo.read.src = remoteBuffer2;    // 远端地址
+descs[1].transferInfo.writeWithNotify.len = 8192;
+descs[1].transferInfo.writeWithNotify.dst = remoteBuffer2;    // 远端地址
+descs[1].transferInfo.writeWithNotify.src = localBuffer2;     // 本地地址
+descs[1].transferInfo.writeWithNotify.notifyIdx = 0;          // 通知索引
 
 // 提交批量传输
 HcommBatchTransferOnThread(thread, channel, descs, 2);

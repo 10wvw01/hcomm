@@ -94,6 +94,7 @@ struct HRaTlvInitConfig  {
 
 void* HrtRaTlvInit(HRaTlvInitConfig &cfg);
 HcclResult HrtRaTlvRequest(void* tlv_handle, u32 tlv_module_type, u32 tlv_ccu_msg_type);
+void HrtRaTlvRequestForCustomChannel(void* tlvHandle, u32 msgType, void *customIn, void *customOut);
 void HrtRaTlvDeInit(void* tlv_handle);
 
 u32 HrtRaGetInterfaceVersion(u32 phyId, u32 interfaceOpcode);
@@ -405,8 +406,8 @@ JfcHandle HrtRaUbCreateJfcUserCtl(RdmaHandle handle, CqCreateInfo& cqInfo);
 
 void HrtRaUbDestroyJfc(RdmaHandle handle, JfcHandle jfcHandle);
 
-MAKE_ENUM(HrtTransportMode, RM, RC)
-MAKE_ENUM(TpProtocol, CTP, TP, UBOE);
+MAKE_ENUM(HrtTransportMode, RM);
+MAKE_ENUM(TpProtocol, CTP, TP, UBOE, UBG);
 
 // STANDARD: URMA标准CreateJetty
 // HOST_OFFLOAD: HOST侧展开下沉算子，需要指定sqeBbNum
@@ -558,8 +559,6 @@ struct HRaInfo {
     }
 };
 
-void HrtRaCustomChannel(const HRaInfo &raInfo, void *customIn, void *customOut);
-
 void RaUbUpdateCi(JettyHandle jettyHandle, u32 ci);
 
 struct HrtDevEidInfo {
@@ -611,6 +610,9 @@ using RaUbGetTpInfoParam = struct RaUbGetTpInfoParamDef {
     bool loopFirstTpLowestSl{false};
     /// 与 Next `GetTpInfoParam::ccuLoopbackGetTpInfo` 对齐：标识 CCU 设备环回 GetTpInfo（便于日志/后续分支）
     bool ccuLoopbackGetTpInfo{false};
+    /// UBOE SetTpAttr sip/dip 用 IPv4 地址（GetTpInfo 写回 SL/DSCP 后再设置）
+    IpAddress locIpv4Addr{};
+    IpAddress rmtIpv4Addr{};
 
     explicit RaUbGetTpInfoParamDef() = default;
     RaUbGetTpInfoParamDef(const IpAddress &locAddr, const IpAddress &rmtAddr, TpProtocol tpProtocol)
@@ -731,6 +733,7 @@ HcclResult HrtGetCcuMemInfo(void* tlv_handle, uint32_t udieIdx, uint64_t memType
 
 HcclResult HrtRaGetEidByIp(RdmaHandle handle, const vector<IpAddress>& ipV4AddrList, vector<IpAddress>& eidAddrList);
 
+/// 发起 RaSetTpAttrAsync 后 WaitRequestResult 阻塞至完成；对调用方为同步语义。
 HcclResult HrtRaSetTpAttrAsync(RdmaHandle handle, uint64_t tpHandle, uint32_t attrBitmap, TpAttr& attr, RequestHandle& reqHandle);
 HcclResult HrtRaGetTpAttrAsync(u32 phyId, RdmaHandle handle, uint64_t tpHandle, uint32_t& attrBitmap, TpAttr& attr, RequestHandle& reqHandle);
 

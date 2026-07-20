@@ -2,9 +2,21 @@
 
 ## 产品支持情况
 
+<!-- npu="950" id1 -->
 - Ascend 950PR/Ascend 950DT：支持
+<!-- end id1 -->
+<!-- npu="A3" id2 -->
 - Atlas A3 训练系列产品/Atlas A3 推理系列产品：支持
+<!-- end id2 -->
+<!-- npu="910b" id3 -->
 - Atlas A2 训练系列产品/Atlas A2 推理系列产品：支持
+<!-- end id3 -->
+<!-- npu="910" id4 -->
+- Atlas 训练系列产品：不支持
+<!-- end id4 -->
+<!-- npu="310p" id5 -->
+- Atlas 推理系列产品：不支持
+<!-- end id5 -->
 
 ## 功能说明
 
@@ -22,8 +34,8 @@ HcclResult HcclThreadAcquire(HcclComm comm, CommEngine engine, uint32_t threadNu
 | --- | --- | --- |
 | comm | 输入 | 通信域。<br>HcclComm类型的定义如下：<br>typedef void *HcclComm; |
 | engine | 输入 | 通信引擎类型。<br>CommEngine类型的定义可参见[CommEngine](../../datatype_definition/CommEngine.md)。 |
-| threadNum | 输入 | 通信线程数量。一个通信域内最多申请40条流。 |
-| notifyNumPerThread | 输入 | 每个通信线程中的同步资源（Notify）数量。一个通信域内最多申请640个同步资源。 |
+| threadNum | 输入 | 通信线程数量。 |
+| notifyNumPerThread | 输入 | 每个通信线程中的同步资源（Notify）数量。 |
 | threads | 输出 | 返回的通信线程句柄。需传入threadNum大小的ThreadHandle类型数组。<br>ThreadHandle类型的定义可参见[ThreadHandle](../../datatype_definition/ThreadHandle.md)。 |
 
 ## 返回值
@@ -32,7 +44,29 @@ HcclResult HcclThreadAcquire(HcclComm comm, CommEngine engine, uint32_t threadNu
 
 ## 约束说明
 
-返回的通信线程与同步资源由库内管理，调用者严禁释放。
+1. 返回的通信线程与同步资源由库内管理，调用者严禁释放。
+
+2. 当前各产品形态支持的CommEngine范围：
+
+  <!-- npu="950" id6 -->
+  - Ascend 950PR/Ascend 950DT：
+    - COMM_ENGINE_CPU_TS
+    - COMM_ENGINE_AICPU_TS
+  <!-- end id6 -->
+
+  <!-- npu="A3" id7 -->
+  - Atlas A3 训练系列产品/Atlas A3 推理系列产品：
+    - COMM_ENGINE_CPU_TS
+    - COMM_ENGINE_AICPU_TS
+  <!-- end id7 -->
+
+  <!-- npu="910b" id8 -->
+  - Atlas A2 训练系列产品/Atlas A2 推理系列产品：
+    - COMM_ENGINE_CPU_TS
+    - COMM_ENGINE_AICPU_TS
+  <!-- end id8 -->
+
+3. 该接口不支持COMM_ENGINE_AIV和COMM_ENGINE_CCU两种通信引擎。
 
 ## 调用示例
 
@@ -54,7 +88,7 @@ aclrtStream stream;
 aclrtCreateStream(&stream);
 // 根据申请的流创建CPU_TS类型thread
 ThreadHandle cpuThread;
-HcclThreadAcquireWithStream(comm, COMM_ENGINE_CPU_TS, streams, 1, &cpuThread);
+HcclThreadAcquireWithStream(comm, COMM_ENGINE_CPU_TS, stream, 1, &cpuThread);
 // 任务编排
 // ...
 // 流同步
@@ -70,7 +104,7 @@ aclrtStream stream;
 aclrtCreateStream(&stream);
 // 根据申请的流创建CPU_TS类型thread
 ThreadHandle cpuThread;
-HcclThreadAcquireWithStream(comm, COMM_ENGINE_CPU_TS, streams, 1, &cpuThread);
+HcclThreadAcquireWithStream(comm, COMM_ENGINE_CPU_TS, stream, 1, &cpuThread);
 
 // 创建一个AICPU_TS类型的thread
 ThreadHandle aicpuThread;

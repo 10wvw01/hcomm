@@ -18,7 +18,6 @@
 #include <adapter_error_manager_pub.h>
 
 #include "hccl/base.h"
-#include "hccl/hccl_res.h"
 #include "mc2_type.h"
 #include "param_check_v2.h"
 #include "orion_adapter_rts.h"
@@ -26,14 +25,12 @@
 #include "hccl_common_v2.h"
 #include "log.h"
 #include "sal.h"
-#include "diff_rank_updater.h"
 #include "communicator_callback.h"
 #include "root_handle_v2.h"
 #include "rank_info_detect.h"
-#include "stream.h"
 #include "env_config.h"
 #include "stream_utils.h"
-#include "socket_manager.h"
+
 
 #include "hostdpu/dpu_kernel_entrance.h"
 #include "hostdpu/flush_manager.h"
@@ -41,7 +38,6 @@
 using namespace std;
 using namespace Hccl;
 std::map<std::string, Hccl::HcclCommunicator *> g_hcclCommunicators[MAX_MODULE_DEVICE_NUM + 1];
-constexpr u32 MAX_CCU_MC2_SERVER_NUM       = 20;
 
 static OpType GetOpTypeV2(std::string opTypeName) {
     HCCL_INFO("GetOpTypeV2 start, opTypeName %s", opTypeName.c_str());
@@ -134,7 +130,7 @@ HcclResult CreateCommConfig(uint32_t rank, HcclCommConfig *config, HcclComm *com
     bool devUsed = false;
     bool isWorldGroup = true;
     Hccl::CommParams commParams{commId, static_cast<Hccl::RankId>(rank), 0,
-        static_cast<Hccl::RankId>(rank), Hccl::DevType::DEV_TYPE_950, devUsed, isWorldGroup};
+        static_cast<Hccl::RankId>(rank), Hccl::HrtGetDeviceType(), devUsed, isWorldGroup};
 
     shared_ptr<HcclCommConfig> hcclConf;
     EXCEPTION_CATCH((hcclConf = make_shared<HcclCommConfig>()), return HCCL_E_PTR);
@@ -206,7 +202,7 @@ HcclResult CreateCommConfigRootInfo(uint32_t rank, const HcclCommConfig *config,
     bool devUsed = false;
     bool isWorldGroup = true;
     Hccl::CommParams commParams{identifier, static_cast<Hccl::RankId>(rank), 0,
-        static_cast<Hccl::RankId>(rank), Hccl::DevType::DEV_TYPE_950, devUsed, isWorldGroup};
+        static_cast<Hccl::RankId>(rank), Hccl::HrtGetDeviceType(), devUsed, isWorldGroup};
 
     shared_ptr<HcclCommConfig> hcclConf;
     EXCEPTION_CATCH((hcclConf = make_shared<HcclCommConfig>()), return HCCL_E_PTR);
@@ -318,7 +314,7 @@ HcclResult HcclCommInitClusterInfoV2(const char *clusterInfo, uint32_t rank, Hcc
     bool devUsed = false;
     bool isWorldGroup = true;
     Hccl::CommParams commParams{commId, static_cast<Hccl::RankId>(rank), 0,
-        static_cast<Hccl::RankId>(rank), Hccl::DevType::DEV_TYPE_950, devUsed, isWorldGroup};
+        static_cast<Hccl::RankId>(rank), Hccl::HrtGetDeviceType(), devUsed, isWorldGroup};
     opbasedCommInfoV2.pComm.reset(new (std::nothrow) Hccl::HcclCommunicator(commParams));
     CHK_PTR_NULL(opbasedCommInfoV2.pComm);
     /* --------------初始化------------------------- */
@@ -449,17 +445,31 @@ HcclResult HcclCommInitClusterInfoConfigV2(
     return HCCL_SUCCESS;
 }
 
+HcclResult HcclCheckTaskServiceExist(const std::string &commId, s32 deviceId)
+{
+    auto outerIt = g_taskServiceMap.find(commId);
+    if (outerIt == g_taskServiceMap.end()) {
+        HCCL_ERROR("[CheckTaskServiceExist] TaskService of CommId[%s] deviceId[%d],CommId  Not Found", commId.c_str(), deviceId);
+        return HCCL_E_NOT_FOUND;
+    }
+    auto innerIt = outerIt->second.find(deviceId);
+    if (innerIt == outerIt->second.end()) {
+        HCCL_ERROR("[CheckTaskServiceExist] TaskService of CommId[%s] deviceId[%d],deviceId Not Found", commId.c_str(), deviceId);
+        return HCCL_E_NOT_FOUND;
+    }
+    return HCCL_SUCCESS;
+}
+
 HcclResult HcclTaskRegisterV2(HcclComm comm, const char *msgTag, Callback cb)
 {
     HCCL_RUN_INFO("[HcclTaskRegisterV2] start to register task");
     CHK_PTR_NULL(comm);
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
     std::string commId = communicator->GetId();
-    if (g_taskServiceMap.find(commId) == g_taskServiceMap.end()) {
-        HCCL_ERROR("[HcclTaskRegisterV2] TaskService of CommId[%s] Not Found, g_taskServiceMap size[%zu]", commId.c_str(), g_taskServiceMap.size());
-        return HCCL_E_NOT_FOUND;
-    }
-    return g_taskServiceMap[commId]->TaskRegister(msgTag, cb);
+    s32 deviceId = communicator->GetDeviceLogicId();
+    CHK_RET(HcclCheckTaskServiceExist(commId, deviceId));
+
+    return g_taskServiceMap[commId][deviceId]->TaskRegister(msgTag, cb);
 }
 
 HcclResult HcclTaskRegisterProfV2(HcclComm comm, ProfCallbackTemplate profCallback)
@@ -468,11 +478,9 @@ HcclResult HcclTaskRegisterProfV2(HcclComm comm, ProfCallbackTemplate profCallba
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
     std::string commId = communicator->GetId();
     HCCL_INFO("[HcclTaskRegisterProfV2] commId[%s]", commId.c_str());
-    if (g_taskServiceMap.find(commId) == g_taskServiceMap.end()) {
-        HCCL_ERROR("[HcclTaskRegisterProfV2] TaskService of CommId[%s] Not Found, g_taskServiceMap size[%zu]", commId.c_str(), g_taskServiceMap.size());
-        return HCCL_E_NOT_FOUND;
-    }
-    return g_taskServiceMap[commId]->TaskProfRegister(profCallback);
+    s32 deviceId = communicator->GetDeviceLogicId();
+    CHK_RET(HcclCheckTaskServiceExist(commId, deviceId));
+    return g_taskServiceMap[commId][deviceId]->TaskProfRegister(profCallback);
 }
 
 HcclResult HcclGetDpuSteamIdV2(HcclComm comm, u32 &dpuStreamId) {
@@ -493,11 +501,9 @@ HcclResult HcclTaskUnRegisterV2(HcclComm comm, const char *msgTag)
     CHK_PTR_NULL(comm);
     Hccl::HcclCommunicator *communicator = static_cast<Hccl::HcclCommunicator *>(comm);
     std::string commId = communicator->GetId();
-    if (g_taskServiceMap.find(commId) == g_taskServiceMap.end()) {
-        HCCL_ERROR("[HcclTaskUnRegisterV2] TaskService of CommId[%s] Not Found, g_taskServiceMap size[%zu]", commId.c_str(), g_taskServiceMap.size());
-        return HCCL_E_NOT_FOUND;
-    }
-    return g_taskServiceMap[commId]->TaskUnRegister(msgTag);
+    s32 deviceId = communicator->GetDeviceLogicId();
+    CHK_RET(HcclCheckTaskServiceExist(commId, deviceId));
+    return g_taskServiceMap[commId][deviceId]->TaskUnRegister(msgTag);
 }
 
 HcclResult HcclGetRootInfoV2(HcclRootInfo *rootInfo)
@@ -669,7 +675,6 @@ HcclResult HcclCommDestroyV2(HcclComm comm)
     opbasedCommInfoV2.ccuStatus.RemoveCommId(commId);
     auto iter = opbasedCommInfoV2.hcclGroupMap.find(commId);
     if (iter != opbasedCommInfoV2.hcclGroupMap.end()) {
-        // 这里做的其实是兜底销毁，增加channel与engineCtx部分的销毁，解除依赖，搬家到hcomm中实现，同时优先级降低。
         opbasedCommInfoV2.hcclGroupMap.erase(commId); // 删除通信域实例，在communicatorImpl类的析构函数中有dpu与npu之间共享内存的销毁
         // 通信域销毁，更新ccu使用情况
         opbasedCommInfoV2.ccuStatus.RemoveCommId(commId);
@@ -916,7 +921,7 @@ HcclResult HcclCreateSubCommConfigV2(const HcclComm *comm, uint32_t rankNum, uin
 
     /* 创建子通信域 */
     Hccl::CommParams commParams{subCommIdStr, static_cast<Hccl::RankId>(subCommRankId),
-        rankNum, opbasedCommInfoV2.commParams.myRank, Hccl::DevType::DEV_TYPE_950};
+        rankNum, opbasedCommInfoV2.commParams.myRank, opbasedCommInfoV2.commParams.devType};
     CheckHcclDeterministic(config->hcclDeterministic);
     // 默认全都开启确定性计算
     config->hcclDeterministic = 1;
@@ -1341,7 +1346,7 @@ HcclResult HcclCommSuspendV2(HcclComm comm)
     return HCCL_E_NOT_SUPPORT;
 }
 
-HcclResult HcclAllocComResourceByTilingV2(HcclComm comm, void *stream, void *mc2Tiling, void **commContext)
+HcclResult HcclAllocComResourceByTilingV2(HcclComm comm, const void *stream, void *mc2Tiling, void **commContext)
 {
     CHK_PTR_NULL(comm);
     CHK_PTR_NULL(stream);
@@ -1367,23 +1372,11 @@ HcclResult HcclAllocComResourceByTilingV2(HcclComm comm, void *stream, void *mc2
         communicator->GetTrace().Save(logInfo);
     }
 
-    HcclCommInfoV2 &opbasedCommInfoV2 = GetCommInfoV2();
-
     HcclResult ret = communicator->AllocCommResource(mc2Tiling, commContext);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_ERROR("[HcclAllocComResourceByTilingV2]AllocCommResource fail, errNo[%d], commIdentifier[%s]", ret,
         commIdentifier.c_str()), ret);
 
-    u32 totalServerNum = 0;
-    for (auto hcclGroupMap : opbasedCommInfoV2.hcclGroupMap) {
-        totalServerNum += hcclGroupMap.second.pComm->GetCcuMc2ServerNum(); // 获取通信域的CCU MC2 server数量
-    }
-
-    CHK_PRT_RET(totalServerNum > MAX_CCU_MC2_SERVER_NUM,
-        HCCL_ERROR("[%s] the number of operators is %u, "
-            "which exceeds the maximum operator specification of %u supported by CCU MC2, commIdentifier[%s].",
-            __func__, totalServerNum, MAX_CCU_MC2_SERVER_NUM, commIdentifier.c_str()), HCCL_E_NOT_SUPPORT);
-    
     if (EnvConfig::GetInstance().GetLogConfig().GetEntryLogEnable()) {
         HcclUs endut = TIME_NOW();
         /* 关键状态记录 */
@@ -1699,7 +1692,7 @@ HcclResult CommInitRootInfo(u32 nRanks, u32 rank, const HcclRootHandleV2 &rootHa
     bool devUsed = false;
     bool isWorldGroup = true;
     Hccl::CommParams commParams{identifier, static_cast<Hccl::RankId>(rank), nRanks,
-        static_cast<Hccl::RankId>(rank), Hccl::DevType::DEV_TYPE_950, devUsed, isWorldGroup};
+        static_cast<Hccl::RankId>(rank), Hccl::HrtGetDeviceType(), devUsed, isWorldGroup};
     opbasedCommInfoV2.pComm.reset(new (std::nothrow) Hccl::HcclCommunicator(commParams));
     opbasedCommInfoV2.commParams = commParams;
 
@@ -2450,7 +2443,7 @@ HcclResult WaitAllCommReady(s32 deviceLogicId)
 
             // 超时判断
             if ((std::chrono::steady_clock::now() - startTime) >= timeout) {
-                HCCL_ERROR("[%s]WaitAllCommReady timeout, deviceLogicId[%u].", __func__, deviceLogicId);
+                HCCL_ERROR("[%s]WaitAllCommReady timeout, deviceLogicId[%d].", __func__, deviceLogicId);
                 return HCCL_E_TIMEOUT;
             }
         }
@@ -2787,7 +2780,7 @@ HcclResult HcclSnapshotGetBufSize(uint32_t step, uint32_t *size)
     // 校验DevType
     HCCL_INFO("[%s] start", __func__);
     Hccl::DevType devType = HrtGetDeviceType();
-    if (devType != DevType::DEV_TYPE_950) {
+    if (devType != DevType::DEV_TYPE_950 && devType != DevType::DEV_TYPE_960) {
         HCCL_INFO("[%s] Get buffer size not support in this device type[%d]", __func__, devType);
         return HCCL_E_NOT_SUPPORT;
     }
@@ -2831,7 +2824,7 @@ HcclResult HcclGetConfigV2(HcclConfig config, HcclConfigValue *configValue)
     return HCCL_SUCCESS;
 }
 
-HcclResult HcclGetRankGraphV2(HcclComm *comm, void **rankGraph)
+HcclResult HcclGetRankGraphV2(const HcclComm *comm, void **rankGraph)
 {
     Hccl::HcclCommunicator* communicatorV2 = (static_cast<Hccl::HcclCommunicator*>(*comm));
     communicatorV2->GetRankGraphV2(*rankGraph);
@@ -3027,7 +3020,7 @@ HcclResult HcclRankGraphGetEndpointInfoV2(HcclComm comm, uint32_t rankId, const 
     return HCCL_SUCCESS;
 }
 
-HcclResult HcclCommWorkingDevNicSetV2(HcclComm comm, uint32_t *ranks, bool *useBackup, uint32_t nRanks)
+HcclResult HcclCommWorkingDevNicSetV2(const HcclComm comm, uint32_t *ranks, bool *useBackup, uint32_t nRanks)
 {
     (void) comm;
     (void) ranks;
@@ -3037,7 +3030,7 @@ HcclResult HcclCommWorkingDevNicSetV2(HcclComm comm, uint32_t *ranks, bool *useB
     return HCCL_E_NOT_SUPPORT;
 }
 
-HcclResult HcclCommSetMemoryRangeV2(HcclComm comm, void *baseVirPtr, size_t size, size_t alignment, uint64_t flags)
+HcclResult HcclCommSetMemoryRangeV2(const HcclComm comm, void *baseVirPtr, size_t size, size_t alignment, uint64_t flags)
 {
     (void) comm;
     (void) baseVirPtr;
@@ -3048,7 +3041,7 @@ HcclResult HcclCommSetMemoryRangeV2(HcclComm comm, void *baseVirPtr, size_t size
     return HCCL_E_NOT_SUPPORT;
 }
 
-HcclResult HcclCommUnsetMemoryRangeV2(HcclComm comm, void *baseVirPtr)
+HcclResult HcclCommUnsetMemoryRangeV2(const HcclComm comm, void *baseVirPtr)
 {
     (void) comm;
     (void) baseVirPtr;
@@ -3056,7 +3049,7 @@ HcclResult HcclCommUnsetMemoryRangeV2(HcclComm comm, void *baseVirPtr)
     return HCCL_E_NOT_SUPPORT;
 }
 
-HcclResult HcclCommActivateCommMemoryV2(HcclComm comm, void *virPtr, size_t size, size_t offset, void* handle, uint64_t flags)
+HcclResult HcclCommActivateCommMemoryV2(const HcclComm comm, void *virPtr, size_t size, size_t offset, void* handle, uint64_t flags)
 {
     (void) comm;
     (void) virPtr;
@@ -3068,7 +3061,7 @@ HcclResult HcclCommActivateCommMemoryV2(HcclComm comm, void *virPtr, size_t size
     return HCCL_E_NOT_SUPPORT;
 }
 
-HcclResult HcclCommDeactivateCommMemoryV2(HcclComm comm, void *virPtr)
+HcclResult HcclCommDeactivateCommMemoryV2(const HcclComm comm, void *virPtr)
 {
     (void) comm;
     (void) virPtr;

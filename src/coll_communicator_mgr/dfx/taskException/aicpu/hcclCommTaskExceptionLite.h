@@ -29,7 +29,7 @@ public:
 
 private:
     HcclCommTaskExceptionLite() = default;
-    ~HcclCommTaskExceptionLite() = default;
+    ~HcclCommTaskExceptionLite() override = default;
 
     // 检测流上的异常cqe并进行打印和上报
     HcclResult HandleExceptionCqe();
@@ -60,10 +60,14 @@ private:
     HcclResult PrintTaskExceptionBySqeId(CollCommAicpu *aicpuComm, u32 sqId, u32 sqeId);
     HcclResult PrintTaskContextInfo(CollCommAicpu *aicpuComm, u32 sqId, u32 taskId);
     HcclResult CollectTaskContext(CollCommAicpu *aicpuComm, u32 sqId, u32 taskId,
-        std::vector<std::shared_ptr<Hccl::TaskInfo>> &taskContext);
+        std::vector<Hccl::TaskInfo*> &taskContext);
     void PrintEid(const Hccl::TaskInfo& taskInfo);
     std::string GetGroupInfo(CollCommAicpu *aicpuComm);
     u32 GetSqeId(uint16_t taskId, uint16_t streamId);
+
+    // dpu相关
+    HcclResult HandleDpuTaskexception(CollCommAicpu *aicpuComm);
+    HcclResult IsHandleDpuStop(uint8_t *taskexceptionVa, bool &isStop);
 
 private:
     bool stopCall_{false}; // 避免taskException失败后刷屏

@@ -2,15 +2,27 @@
 
 ## 产品支持情况
 
+<!-- npu="950" id1 -->
 - Ascend 950PR/Ascend 950DT：支持
+<!-- end id1 -->
+<!-- npu="A3" id2 -->
 - Atlas A3 训练系列产品/Atlas A3 推理系列产品：支持
+<!-- end id2 -->
+<!-- npu="910b" id3 -->
 - Atlas A2 训练系列产品/Atlas A2 推理系列产品：支持
+<!-- end id3 -->
+<!-- npu="910" id4 -->
+- Atlas 训练系列产品：不支持
+<!-- end id4 -->
+<!-- npu="310p" id5 -->
+- Atlas 推理系列产品：不支持
+<!-- end id5 -->
 
 ## 功能说明
 
 基于已有runtime stream获取指定notifyNum的通信线程资源。
 
-当前适用于通信引擎为HOST CPU+TS、CCU的场景。
+当前适用于通信引擎为HOST CPU+TS的场景。
 
 ## 函数原型
 
@@ -34,7 +46,8 @@ HcclResult HcclThreadAcquireWithStream(HcclComm comm, CommEngine engine, aclrtSt
 
 ## 约束说明
 
-无
+1. 该接口不支持COMM_ENGINE_AIV和COMM_ENGINE_CCU两种通信引擎。
+2. comm、stream、thread不能为NULL，否则返回HCCL_E_PTR。
 
 ## 调用示例
 

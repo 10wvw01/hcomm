@@ -12,7 +12,6 @@
 
 #include "hccl_common_v2.h"
 #include "rdma_handle_manager.h"
-#include "network_api_exception.h"
 
 #include "ccu_component.h"
 #include "ccu_res_specs.h"
@@ -69,6 +68,15 @@ HcclResult CcuGetChannelSpecNum(const int32_t deviceLogicId, const uint8_t dieId
     TRY_CATCH_RETURN(
         return CcuResSpecifications::GetInstance(deviceLogicId).GetChannelNum(dieId, channelNum);
     );
+}
+
+bool CcuIsInited(const int32_t deviceLogicId)
+{
+    HCCL_INFO("[CcuIsInited] Input params: deviceLogicId[%d]", deviceLogicId);
+    CHK_PRT_RET((deviceLogicId < 0 || static_cast<u32>(deviceLogicId) >= MAX_MODULE_DEVICE_NUM),
+        HCCL_ERROR("[CcuIsInited]deviceLogicId[%d] error, MAX_MODULE_DEVICE_NUM[%u]", deviceLogicId, MAX_MODULE_DEVICE_NUM),
+        false);
+    return CcuComponent::GetInstance(deviceLogicId).IsInited();
 }
 
 HcclResult CcuSetTaskKill(const int32_t deviceLogicId)

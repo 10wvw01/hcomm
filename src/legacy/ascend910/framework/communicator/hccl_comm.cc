@@ -15,13 +15,10 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <hccl/hccl_types.h>
-#include "device_capacity.h"
 #include "hccl_communicator.h"
 #include "hccl_comm_pub.h"
-#include "task_abort_handler_pub.h"
 #include "coll_alg_utils.h"
 #include "env_config.h"
-#include "independent_op.h"
 #include "comm_configer.h"
 #include "hccl_group_utils.h"
 #include "hccl_dispatcher_ctx.h"
@@ -208,7 +205,7 @@ HcclResult hcclComm::SetQpQosAttr(u32 trafficClass, u32 serviceLevel)
     }
 
     // 若转换出错或者设置的RDMATrafficClass不在有效范围内，则报错
-    if (trafficClass < EnvConfig::HCCL_RDMA_TC_MIN || trafficClass > EnvConfig::HCCL_RDMA_TC_MAX) {
+    if (trafficClass > EnvConfig::HCCL_RDMA_TC_MAX) {
         HCCL_ERROR("[SetQpQosAttr]rdmaTrafficClass is invalid. except:[%u, %u], actual:[%u]",
             EnvConfig::HCCL_RDMA_TC_MIN, EnvConfig::HCCL_RDMA_TC_MAX, trafficClass);
         return HCCL_E_PARA;
@@ -221,7 +218,7 @@ HcclResult hcclComm::SetQpQosAttr(u32 trafficClass, u32 serviceLevel)
     }
 
     // 校验config中SL是否合法
-    if (serviceLevel < EnvConfig::HCCL_RDMA_SL_MIN || serviceLevel > EnvConfig::HCCL_RDMA_SL_MAX) {
+    if (serviceLevel > EnvConfig::HCCL_RDMA_SL_MAX) {
         HCCL_ERROR("[SetQpQosAttr]rdmaServiceLevel is invalid. except:[%u, %u], actual:[%u]",
             EnvConfig::HCCL_RDMA_SL_MIN, EnvConfig::HCCL_RDMA_SL_MAX, serviceLevel);
         return HCCL_E_PARA;
@@ -1044,7 +1041,7 @@ HcclResult hcclComm::GetWorkspaceMemSize(const std::string &opType, u64 count, H
     return communicator_->GetWorkspaceMemSize(opType, count, dataType, rankSize, size, deviceType_);
 }
 
-HcclResult hcclComm::GetAllReduceScratchSize(const u32 count, const HcclDataType dataType, u64 &scratchSize) const
+HcclResult hcclComm::GetAllReduceScratchSize(const u64 count, const HcclDataType dataType, u64 &scratchSize) const
 {
     return communicator_->GetAllReduceScratchSize(count, dataType, scratchSize);
 }
@@ -1251,6 +1248,7 @@ HcclResult hcclComm::Mc2AiCpuStreamAllocAndGet(u32 streamMode, rtStream_t &aiCpu
     HCCL_INFO("HCCL_KEY_INFO: Mc2AiCpuStreamAllocAndGet streamMode[%u]", streamMode);
 
     CHK_RET(communicator_->Mc2AiCpuStreamAllocAndGet(streamMode, aiCpuStream));
+    CHK_PTR_NULL(aiCpuStream);
 
     return HCCL_SUCCESS;
 }
@@ -1468,7 +1466,7 @@ HcclResult hcclComm::GetKFCWorkSpace(void **addr, uint64_t *size)
 
 bool hcclComm::IsCommunicatorV2()
 {
-    if (devType_ == DevType::DEV_TYPE_950) {
+    if (devType_ == DevType::DEV_TYPE_950 || devType_ == DevType::DEV_TYPE_960) {
         return true;
     }
     return false;
@@ -1486,7 +1484,7 @@ HcclResult hcclComm::SetHcclQos(u32 hcclQos)
     }
 
     // 若设置的hcclQos不在有效范围内，则使用默认值
-    if (hcclQos < EnvConfig::HCCL_QOS_MIN || hcclQos > EnvConfig::HCCL_QOS_MAX) {
+    if (hcclQos > EnvConfig::HCCL_QOS_MAX) {
         HCCL_INFO("[SetHcclQos]hcclQos is invalid, expect[%u, %u], actual[%u]. "
                   "It will use the default value. QoS[%u]", EnvConfig::HCCL_QOS_MIN, EnvConfig::HCCL_QOS_MAX, hcclQos,
                    EnvConfig::HCCL_QOS_DEFAULT);
@@ -1531,11 +1529,6 @@ HcclResult hcclComm::GetCommSymWin(void* ptr, size_t size, HcclCommSymWindow *wi
 aclrtBinHandle hcclComm::GetBinHandle()
 {
     return binHandle_;
-}
-
-aclrtBinHandle hcclComm::GetBinHcclHandle()
-{
-    return binHcclHandle_;
 }
 
 }  // namespace hccl

@@ -148,7 +148,7 @@ CcuResult CcuVarEventResMgr::ComputeVariableAddr(const CcuVarEventRes &res, uint
     }
 
     uint64_t xnBaseAddr = 0;
-    CCU_CHK_RET(CcuDevMgrImp::GetXnBaseAddr(static_cast<uint32_t>(res.devLogicId), res.dieId, xnBaseAddr));
+    CCU_CHK_RET(CcuDevMgrImp::GetXnBaseAddr(res.devLogicId, res.dieId, xnBaseAddr));
 
     va = xnBaseAddr + static_cast<uint64_t>(CCU_RESOURCE_XN_PER_SIZE) * (info.startId + index);
     return CCU_SUCCESS;
@@ -170,7 +170,7 @@ CcuResult CcuVarEventResMgr::ComputeEventAddr(const CcuVarEventRes &res, uint32_
     }
 
     uint64_t ckeBaseAddr = 0;
-    CCU_CHK_RET(CcuDevMgrImp::GetCkeBaseAddr(static_cast<uint32_t>(res.devLogicId), res.dieId, ckeBaseAddr));
+    CCU_CHK_RET(CcuDevMgrImp::GetCkeBaseAddr(res.devLogicId, res.dieId, ckeBaseAddr));
 
     va = ckeBaseAddr + static_cast<uint64_t>(CCU_RESOURCE_CKE_PER_SIZE) * (info.startId + index);
     return CCU_SUCCESS;

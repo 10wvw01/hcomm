@@ -29,6 +29,8 @@
 #include "topo_common_types.h"
 #include "virtual_topo.h"
 
+class AicpuTsChannelHelper;
+
 namespace hcomm {
 
 MAKE_ENUM(ChannelStatus, INIT, SOCKET_OK, SOCKET_TIMEOUT, READY, FAILED)
@@ -46,6 +48,7 @@ enum class HcommChannelKind : uint32_t {
     AICPU_TS_UBOE = 6U,
     AICPU_TS_ROCE_V2 = 7U,
     AIV_URMA = 8U,
+    AICPU_TS_UBG = 9U,
 };
 
 inline const char *HcommChannelKindToString(HcommChannelKind kind)
@@ -69,6 +72,8 @@ inline const char *HcommChannelKindToString(HcommChannelKind kind)
             return "AICPU_TS_ROCE_V2";
         case HcommChannelKind::AIV_URMA:
             return "AIV_URMA";
+        case HcommChannelKind::AICPU_TS_UBG:
+            return "AICPU_TS_UBG";
         default:
             return "UNKNOWN";
     }
@@ -102,6 +107,8 @@ public:
     virtual HcclResult Resume()       = 0;
 
     virtual HcommChannelKind GetChannelKind() const;
+    CommEngine GetEngine() const { return engine_; }
+    virtual const HcommChannelDesc& GetChannelDesc() const = 0;
     virtual HcclResult Serialize(std::shared_ptr<hccl::DeviceMem> &out);
     virtual void AddPtrArrayDevMem(std::shared_ptr<hccl::DeviceMem> ptrArrayMem);
     // ------------------ 数据面接口 ------------------
@@ -121,11 +128,18 @@ public:
                                     HcommChannelDesc channelDesc,
                                     std::shared_ptr<Channel>& out);
 
+    virtual AicpuTsChannelHelper *GetAicpuTsHelper() { return nullptr; }
+
+    bool IsDeviceEntityReady() const { return deviceEntityReady_; }
+    void SetDeviceEntityReady() { deviceEntityReady_ = true; }
+
 protected:
     void ReleasePtrArrayDevMems();
 
     HcommChannelKind channelKind_{HcommChannelKind::INVALID};
+    CommEngine engine_{COMM_ENGINE_RESERVED};
     std::vector<std::shared_ptr<hccl::DeviceMem>> ptrArrayDevMems_{};
+    bool deviceEntityReady_{false};
 };
 
 } // namespace hcomm

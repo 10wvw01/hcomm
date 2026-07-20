@@ -46,7 +46,6 @@ target_include_directories(aiv_executor
         ${ASCEND_CANN_PACKAGE_PATH}/pkg_inc/runtime
         ${ASCEND_CANN_PACKAGE_PATH}/pkg_inc/profiling
 
-        ${THRID_PARTY_DIR}
         ${THRID_PARTY_DIR}/nlohmann_json
         ${THRID_PARTY_DIR}/dbg_macro   # for debug
 )
@@ -57,3 +56,6 @@ target_link_libraries(aiv_executor
         log
         rt
 )
+
+# 日志染色: 模块 tag
+target_compile_definitions(aiv_executor PRIVATE HCCL_VM_MODULE="RUNNER")

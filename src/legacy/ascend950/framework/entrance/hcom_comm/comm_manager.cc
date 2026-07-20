@@ -36,7 +36,6 @@
 #include "socket_handle_manager.h"
 #include "host_socket_handle_manager.h"
 
-#include "env_config.h"
 #include "ccu_context_mgr_imp.h"
 #include "ccu_res_batch_allocator.h"
 #include "ccu_component.h"
@@ -302,7 +301,7 @@ HcclResult HcomCreateGroupImplV2(const std::string &group, u32 rankNum, const st
 
     /* 创建子通信域 */
     Hccl::CommParams subCommParams{group, static_cast<Hccl::RankId>(groupParamsV2Tem.groupRank),
-        rankNum, static_cast<Hccl::RankId>(groupParamsV2Tem.worldRank), Hccl::DevType::DEV_TYPE_950};
+        rankNum, static_cast<Hccl::RankId>(groupParamsV2Tem.worldRank), hcomCommInfoV2.commParams.devType};
     auto ret = hcomCommInfoV2.pComm->CreateSubComm(subCommParams, groupParamsV2Tem.groupRanks, groupParamsV2Tem.pComm);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_ERROR("[Create][Group]errNo[0x%016llx] create group failed.", HCOM_ERROR_CODE(ret)), ret);
@@ -591,7 +590,7 @@ HcclResult HcomInitByFileV2(const char *rankTablePath, const char *identify)
     bool isWorldGroup = true;
     // 临时修改这个为4，后边要改掉这个，在初始流程中，解析完虚拟拓扑后，添加ranksize
     Hccl::CommParams commParams{commId, static_cast<Hccl::RankId>(myRank), 0, static_cast<Hccl::RankId>(myRank),
-        Hccl::DevType::DEV_TYPE_950, devUsed, isWorldGroup};
+        Hccl::HrtGetDeviceType(), devUsed, isWorldGroup};
     hcomCommInfoV2.pComm.reset(new (std::nothrow) Hccl::HcclCommunicator(commParams));
     CHK_PTR_NULL(hcomCommInfoV2.pComm);
     auto res = hcomCommInfoV2.pComm->Init(ranktableInfo);
@@ -649,7 +648,7 @@ HcclResult HcomInitByStringV2(const char *rankTableM, const char *identify)
     bool isWorldGroup = true;
     // 临时修改这个为4，后边要改掉这个，在初始流程中，解析完虚拟拓扑后，添加ranksize
     Hccl::CommParams commParams{commId, static_cast<Hccl::RankId>(myRank), 0, static_cast<Hccl::RankId>(myRank),
-        Hccl::DevType::DEV_TYPE_950, devUsed, isWorldGroup};
+        Hccl::HrtGetDeviceType(), devUsed, isWorldGroup};
     hcomCommInfoV2.pComm.reset(new (std::nothrow) Hccl::HcclCommunicator(commParams));
     CHK_PTR_NULL(hcomCommInfoV2.pComm);
     auto res = hcomCommInfoV2.pComm->Init(rankTableM);
@@ -786,7 +785,7 @@ HcclResult HcomGetCcuTaskInfo(const std::string &group, void *tilingData, void *
     CHK_PRT_RET(group.empty(), HCCL_ERROR("[HcomGetCcuTaskInfo] group is null"), HCCL_E_PARA);
 
     /* 接口交互信息日志 */
-    HCCL_RUN_INFO("Entry-HcomDestroyGroup:group[%s]", group.c_str());
+    HCCL_RUN_INFO("HcomGetCcuTaskInfo:group[%s]", group.c_str());
 
     HcclCommInfoV2 &hcomCommInfoV2 = GetCommInfoV2();
 
@@ -794,7 +793,7 @@ HcclResult HcomGetCcuTaskInfo(const std::string &group, void *tilingData, void *
     auto iter = hcomCommInfoV2.hcclGroupMap.find(group);
     if (iter == hcomCommInfoV2.hcclGroupMap.end()) {
         HCCL_ERROR(
-            "[Destroy][Group]errNo[0x%016llx] group[%s] is not exist", HCOM_ERROR_CODE(HCCL_E_PARA), group.c_str());
+             "[HcomGetCcuTaskInfo]errNo[0x%016llx] group[%s] is not exist", HCOM_ERROR_CODE(HCCL_E_PARA), group.c_str());
         return HCCL_E_PARA;
     }
     HcclGroupParamsV2 &groupParam = iter->second;
@@ -806,6 +805,6 @@ HcclResult HcomGetCcuTaskInfo(const std::string &group, void *tilingData, void *
         return HCCL_E_INTERNAL;
     }
 
-    HCCL_RUN_INFO("HcomDestroyGroup success group[%s]", group.c_str());
+    HCCL_RUN_INFO("HcomGetCcuTaskInfo success group[%s]", group.c_str());
     return HCCL_SUCCESS;
 }

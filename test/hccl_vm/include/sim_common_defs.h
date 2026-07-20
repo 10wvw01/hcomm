@@ -141,6 +141,18 @@ enum CcuVersion {
 
 }   // namespace HcclSim
 
+// AIV communication information buffer layout shared by the proxy, runner and checker.
+namespace AivCommInfoLayout {
+constexpr uint64_t SIZE_BYTES = 33ULL * 1024ULL * 1024ULL;
+constexpr uint64_t GM_IN_TABLE_OFFSET = 0;
+constexpr uint64_t GM_OUT_TABLE_OFFSET = 16ULL * 1024ULL;
+constexpr uint64_t FLAG_ADDR_OFFSET = 40ULL * 1024ULL;
+constexpr uint64_t TAG_OFFSET = 16ULL * 1024ULL * 1024ULL;
+constexpr uint64_t EMPTY_CLEAR_OFFSET = 17ULL * 1024ULL * 1024ULL;
+constexpr uint64_t SYNC_CELL_BYTES = 128ULL;
+constexpr uint32_t FIXED_TAG = 1;
+} // namespace AivCommInfoLayout
+
 using PhyDeviceId = uint32_t;
 using ServerMeta = std::vector<PhyDeviceId>;
 using SuperPodMeta = std::vector<ServerMeta>;
@@ -227,11 +239,11 @@ typedef struct {
     uint64_t commId;
     uint64_t streamId;
     uint64_t inputAddr;
-    uint32_t inputSize;
+    uint64_t inputSize;
     uint64_t outputAddr;
-    uint32_t outputSize;
+    uint64_t outputSize;
     uint64_t cclAddr;
-    uint32_t cclSize;
+    uint64_t cclSize;
 } OpStartTask;
 
 typedef struct {
@@ -351,5 +363,23 @@ private:
     uint64_t   offset_;
     uint64_t   size_;
 };
+
+/**
+ * @brief 获取当前编译目标架构字符串
+ *
+ * 返回值为编译期常量, 用于拼接 lib/<arch>/ 目录下的动态库路径.
+ * 与运行时 uname() 不同, 编译期宏不受 QEMU 用户态仿真影响:
+ *   - Host 侧 (hccl-vm):   本地 gcc 编译,  返回 "x86_64"
+ *   - Device 侧 (device):  交叉编译 aarch64, 返回 "aarch64"
+ *
+ * @return "x86_64" 或 "aarch64"
+ */
+inline std::string GetArchStr() {
+#if defined(__aarch64__)
+    return "aarch64";
+#else
+    return "x86_64";
+#endif
+}
 
 #endif

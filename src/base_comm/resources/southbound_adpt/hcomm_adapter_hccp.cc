@@ -12,10 +12,15 @@
 
 #include "log.h"
 #include "orion_adpt_utils.h"
+#include "hccp_tlv.h"
+#include "hccp_common.h"
 
 #include "hccp_async.h"
 #include "hccp_async_ctx.h"
 #include "enum_factory.h"
+
+#include "hccp_tlv_hdc_manager.h"
+#include "exception_handler.h"
 
 namespace hcomm {
 
@@ -142,14 +147,15 @@ RequestResult HccpGetAsyncReqResult(RequestHandle &reqHandle)
 }
 
 const std::map<HrtTransportMode, TransportModeT> HRT_TRANSPORT_MODE_MAP
-    = {{HrtTransportMode::RC, TransportModeT::CONN_RC}, {HrtTransportMode::RM, TransportModeT::CONN_RM}};
+    = {{HrtTransportMode::RM, TransportModeT::CONN_RM}};
 const std::map<HrtJettyMode, JettyMode> HRT_JETTY_MODE_MAP
-    = {{HrtJettyMode::STANDARD, JettyMode::JETTY_MODE_URMA_NORMAL},
-       {HrtJettyMode::HOST_OFFLOAD, JettyMode::JETTY_MODE_USER_CTL_NORMAL},
-       {HrtJettyMode::HOST_OPBASE, JettyMode::JETTY_MODE_USER_CTL_NORMAL},
-       {HrtJettyMode::DEV_USED, JettyMode::JETTY_MODE_USER_CTL_NORMAL},
-       {HrtJettyMode::CACHE_LOCK_DWQE, JettyMode::JETTY_MODE_CACHE_LOCK_DWQE},
-       {HrtJettyMode::CCU_CCUM_CACHE, JettyMode::JETTY_MODE_CCU}};
+    =  {{HrtJettyMode::STANDARD, JettyMode::JETTY_MODE_URMA_NORMAL},
+        {HrtJettyMode::HOST_OFFLOAD, JettyMode::JETTY_MODE_USER_CTL_NORMAL},
+        {HrtJettyMode::HOST_OPBASE, JettyMode::JETTY_MODE_USER_CTL_NORMAL},
+        {HrtJettyMode::DEV_USED, JettyMode::JETTY_MODE_USER_CTL_NORMAL},
+        {HrtJettyMode::CACHE_LOCK_DWQE, JettyMode::JETTY_MODE_CACHE_LOCK_DWQE},
+        {HrtJettyMode::CCU_CCUM_CACHE, JettyMode::JETTY_MODE_CCU},
+        {HrtJettyMode::CCU_TA_CACHE, JettyMode::JETTY_MODE_CCU_TA_CACHE}};
 
 constexpr uint8_t  RNR_RETRY = 7;
 constexpr uint32_t RQ_DEPTH  = 256;
@@ -183,12 +189,19 @@ HcclResult HccpUbCreateJetty(const CtxHandle ctxHandle, const HrtRaUbCreateJetty
     // jfs_flag 的 error_suspend 设置为 1，
     attr.ub.jfsFlag.bs.errorSuspend = 1;
 
-    attr.ub.extMode.sqebbNum = in.sqDepth;
+    if (in.jettyMode == HrtJettyMode::CCU_TA_CACHE) {
+        attr.ub.tokenValue                = in.tokenValue;
+        attr.ub.taCacheMode.lockFlag      = true;
+        attr.ub.taCacheMode.sqeBufIdx     = in.sqeBufIndex;
+    } else {
+        attr.ub.extMode.sqebbNum = in.sqDepth;
+    }
+
     if (in.jettyMode == HrtJettyMode::HOST_OFFLOAD) {
         attr.ub.extMode.piType = 1;
     } else if (in.jettyMode == HrtJettyMode::CCU_CCUM_CACHE) {
-        attr.ub.tokenValue                   = in.tokenValue;
-        attr.ub.extMode.cstmFlag.bs.sqCstm = 1;
+        attr.ub.tokenValue                  = in.tokenValue;
+        attr.ub.extMode.cstmFlag.bs.sqCstm  = 1;
         attr.ub.extMode.sq.buffSize         = in.sqBufSize;
         attr.ub.extMode.sq.buffVa           = in.sqBufVa;
     } else if (in.jettyMode == HrtJettyMode::DEV_USED) {
@@ -201,10 +214,12 @@ HcclResult HccpUbCreateJetty(const CtxHandle ctxHandle, const HrtRaUbCreateJetty
     HCCL_INFO("Create jetty, input params: attr.ub.jettyId[%u], attr.rqDepth[%u], "
         "attr.sqDepth[%u], attr.transportMode[%d], attr.ub.mode[%d], "
         "attr.ub.extMode.sqebbNum[%u], attr.ub.extMode.sq.buffVa[%llx], "
-        "attr.ub.extMode.sq.buffSize[%u], attr.ub.extMode.piType[%u], attr.ub.priority[%u], timeout[%u].",
+        "attr.ub.extMode.sq.buffSize[%u], attr.ub.extMode.piType[%u], "
+        "attr.ub.priority[%u], timeout[%u], attr.ub.taCacheMode.sqeBufIdx[%u].",
         attr.ub.jettyId, attr.rqDepth, attr.sqDepth, attr.transportMode,
         attr.ub.mode, attr.ub.extMode.sqebbNum, attr.ub.extMode.sq.buffVa,
-        attr.ub.extMode.sq.buffSize, attr.ub.extMode.piType, attr.ub.priority, attr.ub.errTimeout);
+        attr.ub.extMode.sq.buffSize, attr.ub.extMode.piType,
+        attr.ub.priority, attr.ub.errTimeout, attr.ub.taCacheMode.sqeBufIdx);
 
     struct QpCreateInfo info {};
     void *qpHandle = nullptr;
@@ -270,28 +285,37 @@ HcclResult HccpUbCreateJettyAsync(const CtxHandle ctxhandle, const HrtRaUbCreate
     // jfs_flag 的 error_suspend 设置为 1，
     attr.ub.jfsFlag.bs.errorSuspend = 1;
 
-    attr.ub.extMode.sqebbNum = in.sqDepth;
+    if (in.jettyMode == HrtJettyMode::CCU_TA_CACHE) {
+        attr.ub.tokenValue            = in.tokenValue;
+        attr.ub.taCacheMode.lockFlag  = true;
+        attr.ub.taCacheMode.sqeBufIdx = in.sqeBufIndex;
+    } else {
+        attr.ub.extMode.sqebbNum = in.sqDepth;
+    }
+
     if (in.jettyMode == HrtJettyMode::HOST_OFFLOAD) {
         attr.ub.extMode.piType = 1;
     } else if (in.jettyMode == HrtJettyMode::CCU_CCUM_CACHE) {
-        attr.ub.tokenValue                   = in.tokenValue;
+        attr.ub.tokenValue                 = in.tokenValue;
         attr.ub.extMode.cstmFlag.bs.sqCstm = 1;
-        attr.ub.extMode.sq.buffSize         = in.sqBufSize;
-        attr.ub.extMode.sq.buffVa           = in.sqBufVa;
+        attr.ub.extMode.sq.buffSize        = in.sqBufSize;
+        attr.ub.extMode.sq.buffVa          = in.sqBufVa;
     } else if (in.jettyMode == HrtJettyMode::DEV_USED) {
         attr.ub.extMode.cstmFlag.bs.sqCstm = 1;
-        attr.ub.extMode.sq.buffSize         = in.sqBufSize;
-        attr.ub.extMode.sq.buffVa           = in.sqBufVa;
+        attr.ub.extMode.sq.buffSize        = in.sqBufSize;
+        attr.ub.extMode.sq.buffVa          = in.sqBufVa;
     }
 
     // 其他Mode暂时不需要额外更新特定字段
     HCCL_INFO("Create jetty, input params: attr.ub.jettyId[%u], attr.rqDepth[%u], "
               "attr.sqDepth[%u], attr.transportMode[%d], attr.ub.mode[%d], "
               "attr.ub.extMode.sqebbNum[%u], attr.ub.extMode.sq.buffVa[%llx], "
-              "attr.ub.extMode.sq.buffSize[%u], attr.ub.extMode.piType[%u], attr.ub.priority[%u], timeout[%u].",
+              "attr.ub.extMode.sq.buffSize[%u], attr.ub.extMode.piType[%u], "
+              "attr.ub.priority[%u], timeout[%u], attr.ub.taCacheMode.sqeBufIdx[%u].",
               attr.ub.jettyId, attr.rqDepth, attr.sqDepth, attr.transportMode, attr.ub.mode,
               attr.ub.extMode.sqebbNum, attr.ub.extMode.sq.buffVa, attr.ub.extMode.sq.buffSize,
-              attr.ub.extMode.piType, attr.ub.priority, attr.ub.errTimeout);
+              attr.ub.extMode.piType, attr.ub.priority, attr.ub.errTimeout,
+              attr.ub.taCacheMode.sqeBufIdx);
 
     void *raReqHandle = nullptr;
     out.resize(sizeof(QpCreateInfo));
@@ -351,7 +375,7 @@ static HcclResult ImportJetty(const CtxHandle ctxHandle, u8 *key,
         HCCL_ERROR("[%s] failed, ctxHandle[%p] loc tp handle[%llx] "
             "rmt tp handle[%llx] loc tag[%llu] loc psn[%u] rmt psn[%u]"
             "protocol[%s].", __func__, ctxHandle, cfg.tpHandle, cfg.peerTpHandle,
-            cfg.tag, cfg.txPsn, cfg.rxPsn);
+            cfg.tag, cfg.txPsn, cfg.rxPsn, protocol.Describe().c_str());
         return HcclResult::HCCL_E_NETWORK;
     }
 
@@ -445,30 +469,38 @@ HcclResult HccpUbTpImportJettyAsync(const CtxHandle ctxHandle, const HccpUbJetty
         cfg, mode, in.jettyImportCfg.protocol, reqHandle);
 }
 
-HcclResult HccpRaCustomChannel(HrtNetworkMode mode, uint32_t phyId, void *customIn, void *customOut)
+HcclResult HccpRaTlvCcuCustomChannel(int32_t devLogicId, void *customIn, void *customOut)
 {
-    HCCL_INFO("[%s]mode[%s], phyId[%u], customIn[%p], customOut[%p]",
-        __func__, mode.Describe().c_str(), phyId, customIn, customOut);
+    // 当前复用legacy流程单例，后续需整改
+    EXCEPTION_HANDLE_BEGIN
+    auto tlvHandle = Hccl::HccpTlvHdcManager::GetInstance().GetTlvHandle(devLogicId);
+    CHK_RET(HccpRaTlvRequestForCustomChannel(tlvHandle, MSG_TYPE_CCU_DISPATCH_CMD, customIn, customOut));
+    EXCEPTION_HANDLE_END
+    return HcclResult::HCCL_SUCCESS;
+}
+
+HcclResult HccpRaTlvRequestForCustomChannel(void *tlvHandle, unsigned int msgType, void *customIn, void *customOut)
+{
+    CHK_PTR_NULL(tlvHandle);
     CHK_PTR_NULL(customIn);
     CHK_PTR_NULL(customOut);
-    struct RaInfo info {};
 
-    static std::unordered_map<HrtNetworkMode, NetworkMode, std::EnumClassHash> HRT_NETWORK_MODE_MAP = {
-        {HrtNetworkMode::PEER, NetworkMode::NETWORK_PEER_ONLINE},
-        {HrtNetworkMode::HDC, NetworkMode::NETWORK_OFFLINE}};
+    struct TlvMsg sendMsg {};
+    sendMsg.type = msgType;
+    sendMsg.length = sizeof(CustomChanInfoIn);
+    sendMsg.data = static_cast<char *>(customIn);
 
-    auto it = HRT_NETWORK_MODE_MAP.find(mode);
-    CHK_PRT_RET(it == HRT_NETWORK_MODE_MAP.end(),
-        HCCL_ERROR("[%s]fail, mode[%s] is invalid", __func__, mode.Describe().c_str()), HCCL_E_PARA);
-    info.mode = it->second;
-    info.phyId = phyId;
-    
-    struct CustomChanInfoIn  *in  = reinterpret_cast<struct CustomChanInfoIn *>(customIn);
-    struct CustomChanInfoOut *out = reinterpret_cast<struct CustomChanInfoOut *>(customOut);
+    struct TlvMsg recvMsg {};
+    recvMsg.type = msgType;
+    recvMsg.length = sizeof(CustomChanInfoOut);
+    recvMsg.data = static_cast<char *>(customOut);
 
-    int ret = RaCustomChannel(info, in, out);
-    CHK_PRT_RET(ret != 0, HCCL_ERROR("[%s]RaCustomChannel fail, mode[%s], phyId[%u], customIn[%p], customOut[%p]",
-        __func__, mode.Describe().c_str(), phyId, customIn, customOut), HCCL_E_NETWORK);
+    int ret = RaTlvRequest(tlvHandle, TLV_MODULE_TYPE_CCU, &sendMsg, &recvMsg);
+    if (ret != 0) {
+        HCCL_ERROR("[%s] RaTlvRequest fail, tlvHandle[%p], ret[%d]",
+            __func__, tlvHandle, ret);
+        return HCCL_E_NETWORK;
+    }
     return HCCL_SUCCESS;
 }
 

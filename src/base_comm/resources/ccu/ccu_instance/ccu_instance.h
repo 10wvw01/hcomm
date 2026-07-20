@@ -31,11 +31,18 @@ public:
     CcuResult Init();
     CcuResult Reset();
     CcuResPack *GetResPack();
-    CcuResult SaveKernel(CcuKernelHandle kernelHandle);
+    CcuResult SaveKernel(const CcuKernelHandle kernelHandle);
     const std::vector<CcuKernelHandle> &GetUntranslatedKernels();
     void SetHandle(CcuInsHandle insHandle);
 
+    CcuResult BeginRegister();
+    CcuResult CheckRegistering() const;
+    CcuResult EndRegister();
+    void AbortRegister();
+
 private:
+    enum class RegisterState { IDLE, REGISTERING, REGISTER_ABORTED };
+    RegisterState registerState_{RegisterState::IDLE};
     CcuInstanceType insType_{CcuInstanceType::CCU_UNUSED};
     int32_t devLogicId_{INT32_MAX};
     CcuInsHandle insHandle_{0};

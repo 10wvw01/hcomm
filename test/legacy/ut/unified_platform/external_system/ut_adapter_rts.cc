@@ -933,6 +933,26 @@ TEST_F(AdapterRtsTest, HrtCcuLaunch_run_fail)
     EXPECT_THROW(HrtCcuLaunch(taskInfo, ptr), RuntimeApiException);
 }
 
+TEST_F(AdapterRtsTest, HrtCcuLaunch_run_fail_rts_task_full)
+{
+    // Given
+    rtCcuTaskInfo_t taskInfo;
+    aclrtStream ptr = (aclrtStream *)0x1000000;
+
+    // Runtime 接口报错：Task 队列满
+    MOCKER(rtCCULaunch).stubs().will(returnValue(ACL_ERROR_RT_STREAM_TASK_FULL));
+
+    // then
+    try {
+        HrtCcuLaunch(taskInfo, ptr);
+        FAIL() << "Expected RuntimeApiException but no exception was thrown.";
+    } catch (const RuntimeApiException& e) {
+        std::string msg = e.what();
+        EXPECT_TRUE(msg.find("the task queue on the stream is full") != std::string::npos); // 报错提示 task 队列满
+        EXPECT_TRUE(msg.find("Possible causes") != std::string::npos);  // 提供可能的问题原因
+    }
+}
+
 TEST_F(AdapterRtsTest, HrtUbDevQueryInfo_run_fail)
 {
     // Given
@@ -1115,6 +1135,43 @@ TEST_F(AdapterRtsTest, HrtUbDevQueryToken_run_NOK)
     std::pair<u32, u32> res = HrtUbDevQueryToken(0xffff, 20);
     EXPECT_EQ(res.first, 0);
     EXPECT_EQ(res.second, 0);
+}
+
+TEST_F(AdapterRtsTest, HrtEnableP2P_return_ok)
+{
+    // Given
+    MOCKER(rtEnableP2P).stubs().will(returnValue(0));
+
+    // then
+    u32 deviceLogicId = 0;
+    u32 devicePhyId = 1;
+
+    EXPECT_EQ(HrtEnableP2P(deviceLogicId, devicePhyId), HCCL_SUCCESS);
+}
+
+TEST_F(AdapterRtsTest, HrtDisableP2P_return_ok)
+{
+    // Given
+    MOCKER(rtDisableP2P).stubs().will(returnValue(0));
+
+    // then
+    u32 deviceLogicId = 0;
+    u32 devicePhyId = 1;
+
+    EXPECT_EQ(HrtDisableP2P(deviceLogicId, devicePhyId), HCCL_SUCCESS);
+}
+
+TEST_F(AdapterRtsTest, HrtGetP2PStatus_return_ok)
+{
+    // Given
+    MOCKER(rtGetP2PStatus).stubs().will(returnValue(0));
+
+    // then
+    u32 deviceLogicId = 0;
+    u32 devicePhyId = 1;
+    uint32_t status;
+
+    EXPECT_EQ(rtGetP2PStatus(deviceLogicId, devicePhyId, &status), HCCL_SUCCESS);
 }
 
 TEST_F(AdapterRtsTest, HrtGetDeviceType_950_return_ok)

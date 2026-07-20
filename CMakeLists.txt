@@ -11,6 +11,7 @@ cmake_minimum_required(VERSION 3.16.0)
 option(BUILD_OPEN_PROJECT   "Build open hcomm project."     ON)
 option(ENABLE_BUILD_DEVICE  "Build hcomm device project."   OFF)
 option(ENABLE_BUILD_AARCH   "Build hcomm aarch project."    OFF)
+option(ENABLE_EXPERIMENTAL  "Build experimental components." OFF)
 
 # 默认只编译 host 侧
 if(NOT DEFINED PRODUCT_SIDE)
@@ -30,6 +31,7 @@ message(STATUS "PRODUCT_SIDE=${PRODUCT_SIDE}")
 message(STATUS "BUILD_OPEN_PROJECT=${BUILD_OPEN_PROJECT}")
 message(STATUS "ENABLE_BUILD_DEVICE=${ENABLE_BUILD_DEVICE}")
 message(STATUS "ENABLE_BUILD_AARCH=${ENABLE_BUILD_AARCH}")
+message(STATUS "ENABLE_EXPERIMENTAL=${ENABLE_EXPERIMENTAL}")
 
 set(HCOMM_DIR         "${CMAKE_CURRENT_SOURCE_DIR}")
 set(HCC_TOOLCHAIN_DIR "${ASCEND_CANN_PACKAGE_PATH}/toolkit/toolchain/hcc")
@@ -53,12 +55,18 @@ project(hcomm)
 
 # 初始化 CANN 项目配置
 init_cann_project(PREPEND_MODULE_PATH)
+add_cann_target_options()
 
 # 采用 C++17 标准
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_C_FLAGS_RELEASE "")
 set(CMAKE_CXX_FLAGS_RELEASE "")
+
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL "12.0.0" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS "13.0.0")
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wno-error=stringop-overread")
+    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Wno-error=stringop-overread")
+endif()
 
 # 获取 CPU 核心数
 if(${CMAKE_SYSTEM_NAME} STREQUAL "Linux")
@@ -203,17 +211,17 @@ elseif(BUILD_OPEN_PROJECT)
     )
 
     set(HCCL_PKG_HEAD
-        pkg_inc/hccl/base.h
-        pkg_inc/hccl/hccl_ex.h
-        pkg_inc/hccl/hccl_one_sided_services.h
         pkg_inc/hccl/hccl_res_expt.h
-        pkg_inc/hccl/hcom.h
         pkg_inc/hccl/hccl_diag.h
         pkg_inc/hccl/hcomm_diag.h
-        pkg_inc/hccl/dtype_common.h
-        pkg_inc/hccl/workflow.h
-        pkg_inc/hccl/hccl_inner.h
-        pkg_inc/hccl/hccl_ctrl_plane.h
+        pkg_inc/legacy/hccl/base.h
+        pkg_inc/legacy/hccl/dtype_common.h
+        pkg_inc/legacy/hccl/hccl_ctrl_plane.h
+        pkg_inc/legacy/hccl/hccl_ex.h
+        pkg_inc/legacy/hccl/hccl_inner.h
+        pkg_inc/legacy/hccl/hccl_one_sided_services.h
+        pkg_inc/legacy/hccl/hcom.h
+        pkg_inc/legacy/hccl/workflow.h
     )
     install(FILES
         ${HCCL_PKG_HEAD}
@@ -261,4 +269,8 @@ elseif(BUILD_OPEN_PROJECT)
         DESTINATION ${INSTALL_PKG_INCLUDE_DIR}/hcomm/ ${INSTALL_OPTIONAL}
         COMPONENT hcomm
     )
+
+    if(ENABLE_EXPERIMENTAL AND EXISTS "${HCOMM_DIR}/experimental/base_comm/nic_plugin/CMakeLists.txt")
+        add_subdirectory(experimental/base_comm/nic_plugin)
+    endif()
 endif()
