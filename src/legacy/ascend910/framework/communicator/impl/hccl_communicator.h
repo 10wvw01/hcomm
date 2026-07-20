@@ -1051,7 +1051,7 @@ private:
     // aicpu进程使用的host-device共享内存 (用于aicpu异步展开单算子)
     bool hasMc2_ = false; // 是否存在MC2算子
     bool isUseRdma_ = false; // 是否使用RDMA
-    bool asyncUnfoldEnable_ = false; // AICPU异步展开开关 (host侧检测到当前算子为图模式/图下沉, 关闭开关)
+    bool asyncUnfoldEnable_ = true; // AICPU异步展开开关 (host侧检测到当前算子为图模式/图下沉, 关闭开关)
     uint64_t opBaseOpIdx_ = 0; // HCCL单算子模式下的aicpu算子索引 (异步展开只支持纯单算子模式)
     std::shared_ptr<HDCommunicate> kfcTailH2D_; // uint64_t
     std::shared_ptr<HDCommunicate> kfcHeadD2H_; // uint64_t
