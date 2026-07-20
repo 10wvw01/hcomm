@@ -481,7 +481,7 @@ get_pinglist();
 void set_pinglist(const PingList& pinglist);
 PingpongRawResult get_pingpong_res(int times);
 PingpongMetricMatrix reduce_pingpong_res(
-    const PingpongRawResult&, PingpongMetric, int times) const;
+    const PingpongRawResult&, PingpongMetric, int times);
 LinkMetricVector solve_pingpong_res(
     const PingpongMetricMatrix&, const PingList&);
 ```
@@ -536,7 +536,7 @@ std::vector<std::vector<uint64_t>> get_metrics_counter_value();
 
 ### 8.2 进一步评估
 
-对每个RNIC，假设每轮1ms发送500B探针包，在100Gbps网络下，其带宽占用率小于千分之一。方案进一步通过hccl_test多机测试说明，是否存在探针流对hccl任务的完成时间影响小于1%。当前方案默认探测周期为每1ms发送探针包，连续探测50轮（跟times一致）。
+对每个RNIC，假设每轮1ms发送500B探针包，在100Gbps网络下，其带宽占用率小于千分之一。方案进一步通过hccl_test多机测试说明，是否存在探针流对hccl任务的完成时间影响小于1%。当前方案默认探测周期为每1ms发送探针包，连续探测 `turns` 轮，每轮 `times` 次采样。
 
 ### 8.3 失败模式与降级
 
@@ -642,7 +642,7 @@ T1、T2、T3、T4、T5、T6 已在 `tests/` 下实现，并由 `tests/CMakeLists
 | --- | --- | --- | --- |
 | `traffic_tc/dscp` 仅源端生效，返回方向 TC/DSCP 和源端口不可控 | 探测路径与业务路径不一致，可能误测丢包或时延 | 通过 Issue 261 推动接口能力；在解决前标记置信度并使用多源端口/业务 A/B 校准 | 已知，跟踪中 |
 | L2 目前是路径级而非物理链路级 | 无法唯一定位 Spine/Leaf 间具体边 | 产物命名为 path，输出 Top-10 Pair和路径，结合交换机 Telemetry 二次定位 | 已缓解但能力有限 |
-| 简单的基于Z-Score异常分析对非平稳、重尾分布敏感 | 误报或漏报 | 连续三轮、分层基线、预热期；评估 MAD/分位数方案 | 目前采用EWMA+2sigma的滤噪算法，已16卡验证通过；更大的拓扑规模需进一步验证。 |
+| 简单的基于Z-Score异常分析对非平稳、重尾分布敏感 | 误报或漏报 | 连续三轮、分层基线；评估 MAD/分位数方案 | 目前采用EWMA+2sigma的滤噪算法，已16卡验证通过；更大的拓扑规模需进一步验证。 |
 
 ## 12. 替代方案
 
@@ -651,7 +651,7 @@ T1、T2、T3、T4、T5、T6 已在 `tests/` 下实现，并由 `tests/CMakeLists
 | R-pingmesh | 中等，依赖仿真业务五元组的 Traceroute | 可观察更接近业务的路径 | 高；依赖 eBPF，并需在 RDMA QP 创建处获取五元组 | 若 RoCE 五元组生成移到用户态，内核侧获取困难 | 暂不采用 |
 | NetBouncer | 取决于探测频率 | 偏路径/设备级 | 需要特殊报文处理 | 依赖 IP-in-IP，不适合当前 RoCE 环境 | 不采用 |
 | RDMA Pingmesh | 全互联时 `O(N²)` | 端到端异常可见，链路定位有限 | 中等 | 原生 RDMA/RoCE，但大规模探测周期长 | 仅作基线对照 |
-| 本方案 | L1 近 `O(N)`；L2 当前为相邻域 FullMesh `Σn_i n_(i+1)` | L1 链路级，L2 路径/Pair 级 | 中高；需要拓扑发现、RPC、求解与分析 | 使用 HCCN/Rping，面向当前昇腾 RoCE 环境 | 推荐继续推进，但需满足发布门槛 |
+| 本方案 | L1 近 `O(N)`；L2 当前为相邻域 FullMesh `Σn_i n_(i+1)` | L1 链路级，L2 路径/Pair 级 | 中高；需要拓扑发现、RPC、求解与分析 | 使用 HCCN/Rping，面向当前昇腾 RoCE 环境 | 推荐继续推进 |
 
 ## 13. 开放问题
 
