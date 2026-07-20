@@ -1,17 +1,22 @@
 # 简介
 
-本节包含CCU Kernel主机侧生命周期管理接口及内存Token查询接口。
+本节包含CCU Kernel主机侧生命周期管理及内存Token查询接口。
 
-通过这些接口，用户可以完成CCU实例的创建与销毁、Kernel的注册与翻译、Kernel的启动执行，以及进程虚拟地址到CCU访问Token的转换。
+通过这些接口，用户可以完成Kernel的注册、翻译与启动执行，以及将进程虚拟地址转换为CCU访问Token。
 
 ## 前置条件
 
-本节接口需要传入 `CcuInsHandle`（CCU 实例句柄），获取步骤如下：
+Kernel注册和启动接口需要传入`CcuInsHandle`（CCU实例句柄）。可使用通信域已有的CCU实例，也可以创建自定义CCU实例并绑定到通信域。
 
 1. **创建 HcclComm 通信域**：参见 [HcclCommInitClusterInfo](../../../comm_mgr_c/HcclCommInitClusterInfo.md)
    或 [HcclCommInitRootInfo](../../../comm_mgr_c/HcclCommInitRootInfo.md)。
 
-2. **从通信域查询 CCU 实例句柄**：调用 `HcclCommQueryCcuIns`（声明于 `include/hccl/hccl_ccu_res.h`）：
+2. **获取 CCU 实例句柄**：
+
+   - 调用`HcclCommQueryCcuIns`查询通信域已有的CCU实例。
+   - 根据[HcommCcuKernelQueryResReq](../ccu_resource_mgmt/HcommCcuKernelQueryResReq.md)的结果创建CCU实例，再通过[HcclCommAssignCcuIns](../comms_domain_resource_mgmt/HcclCommAssignCcuIns.md)将实例绑定到通信域。
+
+   `HcclCommQueryCcuIns`声明于`include/hccl/hccl_ccu_res.h`：
 
     ```c
     extern HcclResult HcclCommQueryCcuIns(HcclComm comm,
@@ -35,7 +40,7 @@
 
 ## 接口调用顺序
 
-接口调用的标准顺序如下：
+Kernel注册与启动接口的标准顺序如下：
 
 1. [HcommCcuKernelRegisterStart](HcommCcuKernelRegisterStart.md)：开始一轮Kernel注册。
 2. [HcommCcuKernelRegister](HcommCcuKernelRegister.md)：注册Kernel函数，记录其操作序列。
