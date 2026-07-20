@@ -6,4 +6,4 @@
 
 ## 代码路径
 
-`src/base_comm/`
+`src/platform/`
