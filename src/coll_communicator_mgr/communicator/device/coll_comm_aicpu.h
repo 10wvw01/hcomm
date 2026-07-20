@@ -34,7 +34,7 @@ using namespace hccl;
 
 class CollCommAicpu {
 public:
-    ~CollCommAicpu();
+    ~CollCommAicpu() = default;
     HcclResult InitAicpuIndOp(CommAicpuParam *commAicpuParam);
     inline const HcclTopoInfo& GetTopoInfo() { return topoInfo_; }
     inline const std::string& GetIdentifier() { return identifier_; }

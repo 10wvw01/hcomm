@@ -16,6 +16,7 @@ constexpr u32 NOTIFY_SIZE_EIGHT = 8;
 
 HcclResult NotifyAicpuMgr::NotifyAlloc(NotifyMgrAicpuParam *param)
 {
+    CHK_PTR_NULL(param);
     u32 notifyNum = param->notifyNum;
     std::string notifysStr = std::string(param->notifyParam, NOTIFY_UNIQUE_ID_MAX_SIZE);
     std::string hcomId(param->hcomId);
@@ -53,6 +54,7 @@ HcclResult NotifyAicpuMgr::NotifyAlloc(NotifyMgrAicpuParam *param)
 
 HcclResult NotifyAicpuMgr::NotifyFree(NotifyMgrAicpuParam *param)
 {
+    CHK_PTR_NULL(param);
     u32 notifyNum = param->notifyNum;
     NotifyHandle *notifyArray = static_cast<NotifyHandle*>(param->deviceHandle);
     std::string hcomId(param->hcomId);

@@ -13,9 +13,7 @@
 
 #include "common.h"
 #include "channel_param.h"
-#include "ub_transport_lite_impl.h"
-#include "p2p_transport_lite_impl.h"
-#include "roce_transport_lite_impl.h"
+#include "base_transport_lite_impl.h"
 #include <unordered_map>
 #include <memory>
 #include <functional>
@@ -43,9 +41,7 @@ private:
     HcclResult ResumePackData(std::vector<char> &data, ChannelHandle &handle);
     HcclResult RegisterChannelAddDfxTaskInfo(ChannelHandle channel);
 
-    std::unordered_map<ChannelHandle, std::unique_ptr<Hccl::UbTransportLiteImpl>> ubTransportMap_;
-    std::unordered_map<ChannelHandle, std::unique_ptr<Hccl::P2PTransportLiteImpl>> p2pTransportMap_;
-    std::unordered_map<ChannelHandle, std::unique_ptr<Hccl::RoceTransportLiteImpl>> roceTransportMap_;
+    std::unordered_map<ChannelHandle, std::unique_ptr<Hccl::BaseTransportLiteImpl>> transportMap_;
     DfxCallback dfxCallback_;
     AddChannelRemoteRankIdCallback addChannelRemoteRankIdCallback_;
 };

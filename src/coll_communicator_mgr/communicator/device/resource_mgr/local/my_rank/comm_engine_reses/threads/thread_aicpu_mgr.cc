@@ -26,6 +26,7 @@ ThreadAicpuMgr::~ThreadAicpuMgr()
 
 HcclResult ThreadAicpuMgr::InitThreads(ThreadMgrAicpuParam *param)
 {
+    CHK_PTR_NULL(param);
     u32 threadNum = param->threadNum;
     std::vector<std::shared_ptr<Thread>> outThreads;
     outThreads.reserve(threadNum);

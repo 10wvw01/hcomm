@@ -13,6 +13,9 @@
 #include "hcclCommOp.h"
 #include "log.h"
 #include "aicpu_indop_env.h"
+#include "ub_transport_lite_impl.h"
+#include "p2p_transport_lite_impl.h"
+#include "roce_transport_lite_impl.h"
 
 HcclResult ChannelAicpuMgr::AllocChannelResource(HcclChannelUrmaRes *commParam)
 {
@@ -72,7 +75,7 @@ HcclResult ChannelAicpuMgr::ProcessUrmaRes(HcclChannelUrmaRes *commParam, bool i
             }
         } else {
             channelHandle = channelList[index];
-            if (!ubTransportMap_.count(channelHandle)) {
+            if (!transportMap_.count(channelHandle)) {
                 HCCL_ERROR("[ChannelAicpuMgr][%s] fail, resType[%d], current ChannelHandle nullptr", __func__, resType);
                 return HCCL_E_PARA;
             }
@@ -105,21 +108,21 @@ HcclResult ChannelAicpuMgr::ParsePackData(std::vector<char> &data, ChannelHandle
         CHK_SMART_PTR_NULL(ubTransportLiteImpl);
         ubTransportLiteImpl->SetTaskExceptionEnable(hcomm::GetTaskExceptionEnable());
         handle = reinterpret_cast<uint64_t>(ubTransportLiteImpl.get());
-        ubTransportMap_.insert({handle, std::move(ubTransportLiteImpl)});
+        transportMap_.insert({handle, std::move(ubTransportLiteImpl)});
     } else if (transType == Hccl::TransportType::P2P) {
         std::unique_ptr<Hccl::P2PTransportLiteImpl> p2pTransportLiteImpl;
         EXCEPTION_CATCH((p2pTransportLiteImpl = std::make_unique<Hccl::P2PTransportLiteImpl>(transpUniqueId)),
             return HCCL_E_PTR);
         CHK_SMART_PTR_NULL(p2pTransportLiteImpl);
         handle = reinterpret_cast<uint64_t>(p2pTransportLiteImpl.get());
-        p2pTransportMap_.insert({handle, std::move(p2pTransportLiteImpl)});
+        transportMap_.insert({handle, std::move(p2pTransportLiteImpl)});
     } else if (transType == Hccl::TransportType::ROCE) {
         std::unique_ptr<Hccl::RoceTransportLiteImpl> roceTransportLiteImpl;
         EXCEPTION_CATCH((roceTransportLiteImpl = std::make_unique<Hccl::RoceTransportLiteImpl>(transpUniqueId)),
             return HCCL_E_PTR);
         CHK_SMART_PTR_NULL(roceTransportLiteImpl);
         handle = reinterpret_cast<uint64_t>(roceTransportLiteImpl.get());
-        roceTransportMap_.insert({handle, std::move(roceTransportLiteImpl)});
+        transportMap_.insert({handle, std::move(roceTransportLiteImpl)});
     } else {
         HCCL_ERROR("[ChannelAicpuMgr][ParsePackData] unsupported transportType[%u]", transType);
         return HCCL_E_INTERNAL;
@@ -134,8 +137,10 @@ HcclResult ChannelAicpuMgr::ResumePackData(std::vector<char> &data, ChannelHandl
     std::vector<char> transpUniqueId;
     binaryStream >> transpUniqueId;
 
-    auto& transPortPtr = ubTransportMap_[handle];
-    CHK_RET(transPortPtr->Resume(transpUniqueId));
+    auto& transPortPtr = transportMap_[handle];
+    auto* ubTransport = dynamic_cast<Hccl::UbTransportLiteImpl*>(transPortPtr.get());
+    CHK_PTR_NULL(ubTransport);
+    CHK_RET(ubTransport->Resume(transpUniqueId));
     return HCCL_SUCCESS;
 }
 
@@ -150,8 +155,11 @@ HcclResult ChannelAicpuMgr::RegisterChannelAddDfxTaskInfo(ChannelHandle channel)
 
 HcclResult ChannelAicpuMgr::Clean()
 {
-    for (auto& transPort : ubTransportMap_) {
-        CHK_RET(transPort.second->Clean());
+    for (auto& transPort : transportMap_) {
+        auto* ubTransport = dynamic_cast<Hccl::UbTransportLiteImpl*>(transPort.second.get());
+        if (ubTransport != nullptr) {
+            CHK_RET(ubTransport->Clean());
+        }
     }
     HCCL_INFO("ChannelAicpuMgr::Clean() finished");
     return HCCL_SUCCESS;
