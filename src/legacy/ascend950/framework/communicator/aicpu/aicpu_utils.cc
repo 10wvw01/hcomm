@@ -18,6 +18,7 @@
 #include "task_exception_func.h"
 #include "task_exception_handler_lite.h"
 #include "coll_operator.h"
+#include "unified_platform/pub_inc/config_plf_log.h"
 using namespace Hccl;
 
 AicpuUtils::AicpuUtils()
