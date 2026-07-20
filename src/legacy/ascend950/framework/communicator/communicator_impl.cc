@@ -94,6 +94,16 @@ static void PrintBackTrace(HcclException &e)
     });
 }
 
+CommunicatorImpl::~CommunicatorImpl()
+{
+    // TODOAR1: 注销OpRetryManager (if any)
+    if (opRetryManager_ != nullptr) {
+        OpRetryManager::DeleteLinkInfoByIdentifier(devLogicId, identifier_);
+        opRetryManager_->UnRegisterOpRetryManager(identifier_);
+        opRetryManager_ = nullptr;
+    }
+}
+
 HcclResult CommunicatorImpl::Init(const CommParams &commParams, const std::string &ranktableM, 
     const HcclCommConfig &config)
 {
@@ -104,6 +114,7 @@ HcclResult CommunicatorImpl::Init(const CommParams &commParams, const std::strin
             InitHccpHdc();    // tsdOpen + rainit
             InitRankGraph(ranktableM);
             CHK_RET(InitCommResource(commParams));
+            CHK_RET(InitOpRetry(commParams));
         } catch (HcclException &e) {
             HCCL_ERROR(e.what());
             PrintBackTrace(e);
@@ -201,6 +212,7 @@ HcclResult CommunicatorImpl::Init(const CommParams &commParams, const RankTableI
             InitHccpHdc();    // tsdOpen + rainit
             InitRankGraph(ranktable);
             CHK_RET(InitCommResource(commParams));
+            CHK_RET(InitOpRetry(commParams));
         } catch (HcclException &e) {
             HCCL_ERROR(e.what());
             PrintBackTrace(e);
@@ -253,6 +265,7 @@ HcclResult CommunicatorImpl::Init(const CommParams &commParams, std::unique_ptr<
             RegisterKernel();
             InitDpuKernel();
             SetCommStatus(CommStatus::COMM_READY);
+            CHK_RET(InitOpRetry(commParams));
         } catch (HcclException &e) {
             HCCL_ERROR(e.what());
             PrintBackTrace(e);
@@ -308,6 +321,7 @@ HcclResult CommunicatorImpl::Init(const CommParams &commParams, std::unique_ptr<
             InitDpuKernel();
             SetCommStatus(CommStatus::COMM_READY);
             SnapShotParser::GetInstance().SerializeSubCommInfo(commParams, subConfig, rankIdsVec, staticBinaryInfo);
+            CHK_RET(InitOpRetry(commParams));
         );
         return HcclResult::HCCL_SUCCESS;
     } else {
@@ -4205,6 +4219,12 @@ HcclResult CommunicatorImpl::SetRankIpPortMap(const RankIpPortMapPtr& rankIpPort
     CHK_PTR_NULL(rankIpPortMap);
     rankIpPortMap_ = rankIpPortMap;
     return HCCL_SUCCESS;
+}
+
+HcclResult CommunicatorImpl::InitOpRetry(const CommParams &commParams)
+{
+    // TODOAR1: 初始化OpRetryManager (END HERE)
+    // TODOAR1: 注册重执行host侧状态机 
 }
 
 } // namespace Hccl

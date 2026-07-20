@@ -52,12 +52,16 @@
 #include "hccp.h"
 #include "aicpu/launch_device.h"
 #include "communicator_dpu_types.h"
+#include "op_retry_manager.h"
 
 namespace Hccl {
 
 using HcclUs = std::chrono::steady_clock::time_point;
 class CommunicatorImpl {
 public:
+    CommunicatorImpl() = default;
+    ~CommunicatorImpl();
+
     HcclResult Init(const CommParams &commParams, const std::string &rankTablePath);
     HcclResult Init(const CommParams &commParams, const std::string &ranktableM, const HcclCommConfig &config);
     HcclResult Init(const CommParams &commParams, const RankTableInfo &ranktable, const HcclCommConfig &config);
@@ -618,6 +622,10 @@ private:
     HcclResult OffloadResourcePre(std::string &opTag, const CollOpParams &opParams);
     
     RankIpPortMapPtr rankIpPortMap_;
+
+    // A5重执行相关
+    HcclResult InitOpRetry(const CommParams &commParams);
+    std::unique_ptr<hcomm::OpRetryManager> opRetryManager_ = { nullptr };
 };
 } // namespace Hccl
 
