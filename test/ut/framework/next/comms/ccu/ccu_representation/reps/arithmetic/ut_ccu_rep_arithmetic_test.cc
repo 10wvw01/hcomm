@@ -758,6 +758,82 @@ TEST_F(CcuRepSubTest, Getters)
     EXPECT_EQ(sAddrImmed.GetAddrA().Id(), addrA.Id());
 }
 
+TEST_F(CcuRepMulTest, Translate_AllSubTypes)
+{
+    Variable varA, varB, varC;
+    varA.Reset(1); varB.Reset(2); varC.Reset(3);
+    Address addrA, addrB, addrC;
+    addrA.Reset(4); addrB.Reset(5); addrC.Reset(6);
+
+    CcuInstr instr[20] = {};
+    CcuInstr *instrPtr = instr;
+    uint16_t instrId = 0;
+    TransDep dep = {};
+    dep.reserveGsaId = 1;
+    dep.reserveXnId = 2;
+
+    CcuRepMul m1(&insGen, varC, varA, varB);
+    EXPECT_TRUE(m1.Translate(nullptr, instrPtr, instrId, dep));
+    EXPECT_TRUE(m1.Translated());
+    EXPECT_EQ(instrId, 1);
+    instrPtr = instr;
+    instrId = 0;
+
+    CcuRepMul m2(&insGen, addrC, varA, varB);
+    EXPECT_TRUE(m2.Translate(nullptr, instrPtr, instrId, dep));
+    EXPECT_EQ(instrId, 1);
+    instrPtr = instr;
+    instrId = 0;
+
+    CcuRepMul m3(&insGen, addrA, varB);
+    EXPECT_TRUE(m3.Translate(nullptr, instrPtr, instrId, dep));
+    EXPECT_EQ(instrId, 1);
+    instrPtr = instr;
+    instrId = 0;
+
+    CcuRepMul m4(&insGen, varC, addrA, uint16_t(10));
+    EXPECT_TRUE(m4.Translate(nullptr, instrPtr, instrId, dep));
+    EXPECT_EQ(instrId, 1);
+}
+
+TEST_F(CcuRepSubTest, Translate_AllSubTypes)
+{
+    Variable varA, varB, varC;
+    varA.Reset(1); varB.Reset(2); varC.Reset(3);
+    Address addrA, addrB, addrC;
+    addrA.Reset(4); addrB.Reset(5); addrC.Reset(6);
+
+    CcuInstr instr[20] = {};
+    CcuInstr *instrPtr = instr;
+    uint16_t instrId = 0;
+    TransDep dep = {};
+    dep.reserveGsaId = 1;
+    dep.reserveXnId = 2;
+
+    CcuRepSub s1(&insGen, varC, varA, varB);
+    EXPECT_TRUE(s1.Translate(nullptr, instrPtr, instrId, dep));
+    EXPECT_TRUE(s1.Translated());
+    EXPECT_EQ(instrId, 1);
+    instrPtr = instr;
+    instrId = 0;
+
+    CcuRepSub s2(&insGen, addrC, addrA, varB);
+    EXPECT_TRUE(s2.Translate(nullptr, instrPtr, instrId, dep));
+    EXPECT_EQ(instrId, 1);
+    instrPtr = instr;
+    instrId = 0;
+
+    CcuRepSub s3(&insGen, addrA, varB);
+    EXPECT_TRUE(s3.Translate(nullptr, instrPtr, instrId, dep));
+    EXPECT_EQ(instrId, 1);
+    instrPtr = instr;
+    instrId = 0;
+
+    CcuRepSub s4(&insGen, varC, addrA, uint16_t(10));
+    EXPECT_TRUE(s4.Translate(nullptr, instrPtr, instrId, dep));
+    EXPECT_EQ(instrId, 1);
+}
+
 }
 }
 }
