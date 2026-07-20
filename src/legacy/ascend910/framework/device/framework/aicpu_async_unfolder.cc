@@ -171,6 +171,8 @@ namespace hccl {
         // 检查约束条件, 确认是否需要关闭局部重执行
         // 注意: 如果已经关闭局部重执行, 则无需检查约束
         if (!asyncUnfoldEnable_) {
+            HCCL_RUN_INFO("[AicpuAsyncUnfolder][UpdateAsyncUnfoldFlag] asyncUnfoldEnable_[%d]: disable async unfold",
+                asyncUnfoldEnable_);
             return HCCL_SUCCESS;
         }
 
