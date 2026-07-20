@@ -60,18 +60,18 @@ public:
         MOCKER(hrtGetDevicePhyIdByIndex).stubs()
             .with(mockcpp::any(), outBound(static_cast<uint32_t>(fakeDeviceLogicId)), mockcpp::any())
             .will(returnValue(HcclResult::HCCL_SUCCESS));
-        MockCcuNetworkDeviceDefault(fakeDeviceLogicId);
-        EXPECT_EQ(MockCcuResourcesDefault(fakeDeviceLogicId, fakeCcuVersion), HcclResult::HCCL_SUCCESS);
-        // auto &specs = Hccl::CcuResSpecifications::GetInstance(0);
-        // specs.Init();
-        // specs.dieEnableFlags[0] = true;
-        // specs.resSpecs[0].loopEngineNum = 200;
-        // specs.resSpecs[0].msNum = 1536;
-        // specs.resSpecs[0].ckeNum = 1024;
-        // specs.resSpecs[0].xnNum = 400;
-        // specs.resSpecs[0].gsaNum = 400;
-        // specs.resSpecs[0].missionNum = 64;
-        // specs.resSpecs[0].instructionNum = 65536;
+        // MockCcuNetworkDeviceDefault(fakeDeviceLogicId);
+        // EXPECT_EQ(MockCcuResourcesDefault(fakeDeviceLogicId, fakeCcuVersion), HcclResult::HCCL_SUCCESS);
+        auto &specs = hcomm::CcuResSpecifications::GetInstance(0);
+        specs.Init();
+        specs.dieEnableFlags_[0] = true;
+        specs.resSpecs_[0].loopEngineNum = 200;
+        specs.resSpecs_[0].msNum = 1536;
+        specs.resSpecs_[0].ckeNum = 1024;
+        specs.resSpecs_[0].xnNum = 400;
+        specs.resSpecs_[0].gsaNum = 400;
+        specs.resSpecs_[0].missionNum = 64;
+        specs.resSpecs_[0].instructionNum = 65536;
 
         // 清除残留描述符
         auto &mgr = CcuInstanceMgr::GetInstance(0).GetResDescMgr();
@@ -80,6 +80,7 @@ public:
     void TearDown() override {
         auto &mgr = CcuInstanceMgr::GetInstance(0).GetResDescMgr();
         mgr.Deinit();
+        hcomm::CcuResSpecifications::GetInstance(0).Deinit();
         BaseInit::TearDown();
         GlobalMockObject::verify();
     }
