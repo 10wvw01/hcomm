@@ -342,9 +342,9 @@ extern HcclResult HcclGroupStatusGet(bool *isGroupEnabled);
  *
  * @param comm A pointer identifying the communication resource based on.
  * @param addr A pointer identifying the user memory address.
- * @param size A size_t identifying the size of memory window.
+ * @param size A uint64_t identifying the size of memory window.
  * @param winHandle A pointer identifying the registered memory window handle.
- * @param flag The flag of this memory window, now only support 0
+ * @param flag The flag of this memory window, now only support 1
  * @return HcclResult
  */
 extern HcclResult HcclCommSymWinRegister(HcclComm comm, void *addr, uint64_t size, HcclCommSymWindow *winHandle, uint32_t flag);

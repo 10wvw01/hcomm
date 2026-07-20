@@ -42,6 +42,8 @@ HcclResult HcclGroupEnd()
 
 [HcclResult](./data_type_definition/HcclResult.md)：接口成功返回HCCL_SUCCESS，其他失败。
 
+若未先调用[HcclGroupStart](HcclGroupStart.md)直接调用本接口，将返回HCCL_E_NOT_SUPPORT。
+
 ## 约束说明
 
 - 仅支持在单机环境中使用组调用接口进行通信域管理。

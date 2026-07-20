@@ -30,6 +30,8 @@
 HcclResult HcclAicpuKernelLaunch(HcclComm comm, const HcclOpDesc *opInfo, const HcclKernelFuncInfo *funcInfo, ThreadHandle aicpuThreadHandle, aclrtStream userStream, const HcclKernelLaunchCfg *kernelLaunchCfg);
 ```
 
+> 声明于 `<hccl/hccl_launch.h>`
+
 ## 参数说明
 
 | 参数名 | 输入/输出 | 描述 |

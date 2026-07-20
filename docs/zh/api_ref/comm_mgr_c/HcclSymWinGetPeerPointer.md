@@ -32,6 +32,8 @@
 HcclResult HcclSymWinGetPeerPointer(HcclCommSymWindow winHandle, size_t offset, uint32_t peerRank, void** ptr)
 ```
 
+> 声明于 `<hccl/hccl_sym_win.h>`
+
 ## 参数说明
 
 | 参数名 | 输入/输出 | 描述 |

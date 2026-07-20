@@ -45,7 +45,8 @@ HcclResult HcclSetConfig(HcclConfig config, HcclConfigValue configValue)
 
 ## 约束说明
 
-无
+- 当configValue配置为2（保序功能）时，仅Atlas A2训练系列产品/Atlas A2推理系列产品支持，其他产品调用会返回HCCL_E_NOT_SUPPORT。
+- 若已通过环境变量HCCL_DETERMINISTIC设置了确定性计算配置，则调用此接口不会覆盖环境变量的设置，接口直接返回HCCL_SUCCESS。
 
 ## 调用示例
 
