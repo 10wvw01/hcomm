@@ -187,10 +187,10 @@ TEST_F(HcommCcuResDescApiTest, Ut_HcommCcuInsResDescSetNum_When_InvalidType_Expe
     HcommCcuInsResDescDestroy(handle);
 }
 
-TEST_F(HcommCcuResDescApiTest, Ut_HcommCcuInsResDescSetNum_When_HandleUnregistered_Expect_Error)
+TEST_F(HcommCcuResDescApiTest, Ut_HcommCcuInsResDescSetNum_When_HandleUnregistered_Expect_CCU_E_NOT_FOUND)
 {
     CcuResult ret = HcommCcuInsResDescSetNum(9999, HCOMM_CCU_RES_TYPE_LOOP, 10);
-    EXPECT_NE(ret, CCU_SUCCESS);
+    EXPECT_EQ(ret, CCU_E_NOT_FOUND);
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -293,17 +293,17 @@ TEST_F(HcommCcuResDescApiTest, Ut_HcommCcuQueryRemainResDesc_When_NoAllocations_
     EXPECT_EQ(ret, CCU_SUCCESS);
 }
 
-TEST_F(HcommCcuResDescApiTest, Ut_HcommCcuQueryRemainResDesc_When_HandleUnregistered_Expect_Error)
+TEST_F(HcommCcuResDescApiTest, Ut_HcommCcuQueryRemainResDesc_When_HandleUnregistered_Expect_CCU_E_NOT_FOUND)
 {
     MOCKER(CcuGetDieEnableInfo)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), outBound(true))
         .will(returnValue(CCU_SUCCESS));
     CcuResult ret = HcommCcuQueryRemainResDesc(9999);
-    EXPECT_NE(ret, CCU_SUCCESS);
+    EXPECT_EQ(ret, CCU_E_NOT_FOUND);
 }
 
-TEST_F(HcommCcuResDescApiTest, Ut_HcommCcuQueryRemainResDesc_When_DieEnableFlagFalse_Expect_CCU_E_PARA)
+TEST_F(HcommCcuResDescApiTest, Ut_HcommCcuQueryRemainResDesc_When_DieEnableFlagFalse_Expect_CCU_E_UNAVAIL)
 {
     bool enableFlag = false;
     MOCKER(CcuGetDieEnableInfo)
@@ -313,6 +313,6 @@ TEST_F(HcommCcuResDescApiTest, Ut_HcommCcuQueryRemainResDesc_When_DieEnableFlagF
     HcommCcuResDescHandle handle = 0;
     HcommCcuInsResDescCreate(0, &handle);
     CcuResult ret = HcommCcuQueryRemainResDesc(handle);
-    EXPECT_NE(ret, CCU_SUCCESS);
+    EXPECT_EQ(ret, CCU_E_UNAVAIL);
     HcommCcuInsResDescDestroy(handle);
 }

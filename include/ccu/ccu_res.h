@@ -21,20 +21,19 @@ extern "C" {
 /**
  * @brief 创建 CCU 实例资源描述符
  * @param[in]  dieId    IO Die 编号，取值范围 [0, CCU_MAX_IODIE_NUM)
- * @param[out] resDesc  输出指针，成功时写入 CcuResDescHandle 句柄；调用方负责通过
- *                      HcommDestroyCcuInsResDesc 释放
+ * @param[out] resDesc  输出指针，成功时写入 HcommCcuResDescHandle 句柄；调用方负责通过
+ *                      HcommCcuInsResDescDestroy 释放
  * @return CCU_SUCCESS  创建成功
  *         CCU_E_PARA   dieId 超出合法范围
- *         CCU_E_PTR    resDesc 为 nullptr
- *         CCU_E_UNAVAIL 指定的 Die 未使能或不可用
+ *         CCU_E_PTR    resDesc 为 nullptr 或内部对象分配失败
  */
 extern CcuResult HcommCcuInsResDescCreate(uint32_t dieId, HcommCcuResDescHandle *resDesc);
 
 /**
  * @brief 销毁 CCU 实例资源描述符
- * @param[in] resDesc 资源描述符句柄，由 HcommCreateCcuInsResDesc 创建
+ * @param[in] resDesc 资源描述符句柄，由 HcommCcuInsResDescCreate 创建
  * @return CCU_SUCCESS  销毁成功
- *         CCU_E_PTR    未注册
+ *         CCU_E_NOT_FOUND resDesc 未注册
  */
 extern CcuResult HcommCcuInsResDescDestroy(HcommCcuResDescHandle resDesc);
 
@@ -43,30 +42,31 @@ extern CcuResult HcommCcuInsResDescDestroy(HcommCcuResDescHandle resDesc);
  * @param[in]  resDesc  资源描述符句柄
  * @param[out] dieId    输出指针，接收已设置的 Die ID
  * @return CCU_SUCCESS  查询成功
- *         CCU_E_PARA   resType 超出合法范围
  *         CCU_E_PTR    dieId 为 nullptr
+ *         CCU_E_NOT_FOUND resDesc 未注册
  */
 extern CcuResult HcommCcuInsResDescQueryDieId(HcommCcuResDescHandle resDesc, uint32_t *dieId);
 
 /**
  * @brief 按资源类型设置 CCU 资源描述符中的资源数量
  * @param[in] resDesc  资源描述符句柄
- * @param[in] resType  资源类型，取 CcuResType 枚举值
+ * @param[in] resType  资源类型，取 HcommCcuResType 枚举值
  * @param[in] resNum   期望的资源数量；设置为 0 表示不申请该类型资源
  * @return CCU_SUCCESS  设置成功
- *         CCU_E_PARA   resType 超出合法范围（>= CCU_RESTYPE_COUNT）
- *         CCU_E_PTR    未注册
+ *         CCU_E_PARA   resType 不是合法的 HcommCcuResType 枚举值
+ *         CCU_E_NOT_FOUND resDesc 未注册
  */
 extern CcuResult HcommCcuInsResDescSetNum(HcommCcuResDescHandle resDesc, HcommCcuResType resType, uint32_t resNum);
 
 /**
  * @brief 按资源类型查询 CCU 资源描述符中已设置的资源数量
  * @param[in]  resDesc  资源描述符句柄
- * @param[in]  resType  资源类型，取 CcuResType 枚举值
+ * @param[in]  resType  资源类型，取 HcommCcuResType 枚举值
  * @param[out] resNum   输出指针，接收已设置的资源数量
  * @return CCU_SUCCESS  查询成功
  *         CCU_E_PARA   resType 超出合法范围
  *         CCU_E_PTR    resNum 为 nullptr
+ *         CCU_E_NOT_FOUND resDesc 未注册
  */
 extern CcuResult HcommCcuInsResDescQueryNum(
     HcommCcuResDescHandle resDesc, HcommCcuResType resType, uint32_t *resNum);
@@ -110,9 +110,10 @@ extern CcuResult HcommCcuInsQueryResDesc(CcuInsHandle ccuInsHandle, HcommCcuResD
  * @brief 查询指定 Die 上的剩余 CCU 资源（查询最大连续资源）
  * @param[in] resDesc     输入句柄，查询对应的desc，从中取出dieId去查询剩余资源，成功时写入CcuResDesc::resNum[] 已填充各资源类型的剩余数量；
  * @return CCU_SUCCESS     查询成功
+ *         CCU_E_NOT_FOUND resDesc 未注册
  *         CCU_E_PARA      dieId 超出合法范围
- *         CCU_E_PTR       resDesc 或 instrCount 为 nullptr
  *         CCU_E_UNAVAIL   指定的 Die 未使能
+ *         CCU_E_INTERNAL  底层资源查询失败
  */
 extern CcuResult HcommCcuQueryRemainResDesc(HcommCcuResDescHandle resDesc);
 
