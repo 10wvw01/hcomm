@@ -249,7 +249,7 @@ HcclResult HostRdmaConnection::ModifyQp()
         ret = RaSetQpLbValue(qpInfo_.qpHandle, qpInfo_.lbValue);
         CHK_PRT_RET(ret != 0,
             HCCL_ERROR("[HostRdmaConnection::ModifyQp][SetQpLbValue]errNo[0x%016llx] RaSetQpLbValue fail. "
-            "return[%d], params: qpHandle[%p], lbValue[%u]",
+            "return[%d], params: qpHandle[%p], lbValue[%d]",
             HCCL_ERROR_CODE(HCCL_E_NETWORK), ret, qpInfo_.qpHandle, qpInfo_.lbValue),
             HCCL_E_NETWORK);
     }
