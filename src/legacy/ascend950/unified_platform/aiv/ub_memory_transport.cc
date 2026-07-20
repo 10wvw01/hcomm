@@ -30,7 +30,7 @@ LocalIpcRmaBuffer *UbMemoryTransport::GetLocMemBuffer(const u32 bufIndex) const
 {
     HCCL_INFO("[%s] start", __func__);
     if (bufIndex >= localBufferVec.size()) {
-        HCCL_ERROR("[%s] bufIndex[%u] is invalid, size[%u]", __func__, bufIndex, localBufferVec.size());
+        HCCL_ERROR("[%s] bufIndex[%zu] is invalid, size[%u]", __func__, bufIndex, localBufferVec.size());
         THROW<InternalException>(
             StringFormat("[%s] bufIndex[%u] is invalid, size[%u]", __func__, bufIndex, localBufferVec.size()));
     }
@@ -41,7 +41,7 @@ RemoteIpcRmaBuffer *UbMemoryTransport::GetRmtMemBuffer(const u32 bufIndex) const
 {
     HCCL_INFO("[%s] start", __func__);
     if (bufIndex >= rmtBufferVec.size()) {
-        HCCL_ERROR("[%s] bufIndex[%u] is invalid, size[%u]", __func__, bufIndex, rmtBufferVec.size());
+        HCCL_ERROR("[%s] bufIndex[%zu] is invalid, size[%u]", __func__, bufIndex, rmtBufferVec.size());
         THROW<InternalException>(
             StringFormat("[%s] bufIndex[%u] is invalid, size[%u]", __func__, bufIndex, rmtBufferVec.size()));
     }
@@ -139,7 +139,7 @@ void UbMemoryTransport::RecvMemInfo()
 {
     recvDataMsg.resize(exchangeDataSize);
     socket->RecvAsync(reinterpret_cast<u8 *>(&recvDataMsg[0]), recvDataMsg.size());
-    HCCL_INFO("recv data, size=%llu, data=%s", recvDataMsg.size(), Bytes2hex(recvDataMsg.data(), recvDataMsg.size()).c_str());
+    HCCL_INFO("recv data, size=%zu, data=%s", recvDataMsg.size(), Bytes2hex(recvDataMsg.data(), recvDataMsg.size()).c_str());
 }
 
 void UbMemoryTransport::RecvMemProcess()

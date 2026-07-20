@@ -180,7 +180,7 @@ void UrmaDirectTransport::RecvExchangeData()
     recvData.resize(exchangeDataSize);
     socket->RecvAsync(reinterpret_cast<u8 *>(recvData.data()), recvData.size());
 
-    HCCL_INFO("recv data %s, size=%llu", GetLinkDescInfo().c_str(), recvData.size());
+    HCCL_INFO("recv data %s, size=%zu", GetLinkDescInfo().c_str(), recvData.size());
 }
 
 bool UrmaDirectTransport::ConnVecUnpackProc(BinaryStream &binaryStream)
@@ -247,7 +247,7 @@ void UrmaDirectTransport::RmtBufferVecUnpackProc(u32 locNum, BinaryStream &binar
 
 bool UrmaDirectTransport::RecvDataProcess()
 {
-    HCCL_INFO("RecvDataProcess: link=%s, size=%llu, exchangeDataSize=%u", GetLinkDescInfo().c_str(), recvData.size(),
+    HCCL_INFO("RecvDataProcess: link=%s, size=%zu, exchangeDataSize=%u", GetLinkDescInfo().c_str(), recvData.size(),
             exchangeDataSize);
     BinaryStream binaryStream(recvData);
     HandshakeMsgUnpack(binaryStream);
