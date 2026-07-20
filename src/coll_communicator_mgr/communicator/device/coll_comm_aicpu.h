@@ -68,13 +68,12 @@ public:
 
     HcclResult CheckIndOpExecStatus(bool timeout);
 
+    bool IsUsed();
+    void SetUsed(bool used);
+
 private:
-    // 初始化
-    void InitIndopEnv(CommAicpuParam *commAicpuParam);
     HcclResult InitHDCommunicate(CommAicpuParam *commAicpuParam);
     HcclResult InitManagers();
-
-    void InitBackGroundThread();
 
     u32 devId_{0};
     //通用的通道
@@ -96,6 +95,9 @@ private:
     bool isErrorReported_{false}; // 是否上报了taskException信息
     HcclCommDfxLite dfx_;
     u32 index_{0};
+
+    ReadWriteLockBase isUsedMutex_;
+    bool isUsed_{false};
 };
 
 #endif // __COLL_COMM_AICPU_H__

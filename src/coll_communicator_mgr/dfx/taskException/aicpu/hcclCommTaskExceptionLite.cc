@@ -14,6 +14,7 @@
 #include "dlhal_function_v2.h"
 #include "read_write_lock.h"
 #include "aicpu_indop_env.h"
+#include "coll_comm_aicpu_mgr.h"
 #include "kernel_entrance.h"
 
 namespace hcomm {
@@ -128,15 +129,15 @@ HcclResult HcclCommTaskExceptionLite::HandleDpuTaskexception(CollCommAicpu *aicp
 
 HcclResult HcclCommTaskExceptionLite::HandleExceptionCqe()
 {
-    ReadWriteLockBase &commAicpuMapMutex = AicpuIndopProcess::AicpuGetCommMutex();
+    ReadWriteLockBase &commAicpuMapMutex = CollCommAicpuMgr::GetInstance().GetCommMutex();
     ReadWriteLock rwlock(commAicpuMapMutex);
     rwlock.readLock();
 
-    std::vector<std::pair<std::string, CollCommAicpuMgr *>> aicpuCommInfo;
-    CHK_RET(AicpuIndopProcess::AicpuGetCommAll(aicpuCommInfo));
+    std::vector<std::pair<std::string, CollCommAicpu *>> aicpuCommInfo;
+    CHK_RET(CollCommAicpuMgr::GetInstance().GetCommAll(aicpuCommInfo));
 
     for (auto &commInfo : aicpuCommInfo) {
-        CollCommAicpu *aicpuComm = commInfo.second->GetCollCommAicpu();
+        CollCommAicpu *aicpuComm = commInfo.second;
         CHK_PTR_NULL(aicpuComm);
 
         if ((aicpuComm->GetCommmStatus() == HcclCommStatus::HCCL_COMM_STATUS_INVALID) ||
@@ -171,17 +172,17 @@ HcclResult HcclCommTaskExceptionLite::HandleExceptionCqe()
 
 HcclResult HcclCommTaskExceptionLite::PrintAllCommTaskException()
 {
-    ReadWriteLockBase &commAicpuMapMutex = AicpuIndopProcess::AicpuGetCommMutex();
+    ReadWriteLockBase &commAicpuMapMutex = CollCommAicpuMgr::GetInstance().GetCommMutex();
     ReadWriteLock rwlock(commAicpuMapMutex);
     rwlock.readLock();
 
-    std::vector<std::pair<std::string, CollCommAicpuMgr *>> aicpuCommInfo;
-    CHK_RET(AicpuIndopProcess::AicpuGetCommAll(aicpuCommInfo));
+    std::vector<std::pair<std::string, CollCommAicpu *>> aicpuCommInfo;
+    CHK_RET(CollCommAicpuMgr::GetInstance().GetCommAll(aicpuCommInfo));
 
     HCCL_RUN_INFO("[TaskException][AICPU]%s start, comm size[%u]", __func__, aicpuCommInfo.size());
     HcclResult ret = HCCL_SUCCESS;
     for (auto &commInfo : aicpuCommInfo) {
-        CollCommAicpu *aicpuComm = commInfo.second->GetCollCommAicpu();
+        CollCommAicpu *aicpuComm = commInfo.second;
         HcclResult pRet = PrintCommTaskException(aicpuComm);
         CHK_PRT_CONT(pRet != HCCL_SUCCESS, HCCL_ERROR("PrintCommTaskException fail, comm[%s]",
             aicpuComm->GetIdentifier().c_str()));
@@ -255,7 +256,7 @@ HcclResult HcclCommTaskExceptionLite::GetThreadCqe(hccl::Thread* thread, rtLogic
 }
 
 HcclResult HcclCommTaskExceptionLite::ProcessCqe(CollCommAicpu *aicpuComm, const rtLogicCqReport_t &exceptionInfo,
-    const CqeStatus &cqeStatus, const std::vector<std::pair<std::string, CollCommAicpuMgr *>> &aicpuCommInfo)
+    const CqeStatus &cqeStatus, const std::vector<std::pair<std::string, CollCommAicpu *>> &aicpuCommInfo)
 {
     if (cqeStatus == dfx::CqeStatus::kDefault) {
         return HCCL_SUCCESS;
@@ -280,7 +281,7 @@ HcclResult HcclCommTaskExceptionLite::ProcessCqe(CollCommAicpu *aicpuComm, const
     if (cqeStatus == dfx::CqeStatus::kCqeException && exceptionInfo.sqeType == RT_STARS_SQE_TYPE_PLACE_HOLDER) {
         CHK_RET(PrintCommTaskException(aicpuComm));
         for (auto &commInfo : aicpuCommInfo) {
-            CollCommAicpu *comm = commInfo.second->GetCollCommAicpu();
+            CollCommAicpu *comm = commInfo.second;
             if (comm != nullptr && comm->GetIdentifier() != aicpuComm->GetIdentifier()) {
                 CHK_RET(PrintCommTaskException(comm));
             }

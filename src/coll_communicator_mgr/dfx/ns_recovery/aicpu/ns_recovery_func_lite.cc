@@ -11,7 +11,7 @@
 #include "kfc.h"
 #include "sal_pub.h"
 #include "ns_recovery_lite.h"
-#include "aicpu_indop_process.h"
+#include "coll_comm_aicpu_mgr.h"
 
 namespace hccl {
 NsRecoveryFuncLite &NsRecoveryFuncLite::GetInstance()
@@ -22,19 +22,19 @@ NsRecoveryFuncLite &NsRecoveryFuncLite::GetInstance()
 
 void NsRecoveryFuncLite::Call()
 {
-    ReadWriteLockBase &commAicpuMapMutex = AicpuIndopProcess::AicpuGetCommMutex();
+    ReadWriteLockBase &commAicpuMapMutex = CollCommAicpuMgr::GetInstance().GetCommMutex();
     ReadWriteLock rwlock(commAicpuMapMutex);
     rwlock.readLock();
 
-    std::vector<std::pair<std::string, CollCommAicpuMgr *>> aicpuCommInfo;
-    auto ret = AicpuIndopProcess::AicpuGetCommAll(aicpuCommInfo);
+    std::vector<std::pair<std::string, CollCommAicpu *>> aicpuCommInfo;
+    auto ret = CollCommAicpuMgr::GetInstance().GetCommAll(aicpuCommInfo);
     if (ret != HCCL_SUCCESS) {
         HCCL_ERROR("[NsRecovery][BackGround] AicpuGetCommAll failed, errNo[0x%016llx]", ret);
         rwlock.readUnlock();
         return;
     }
     for (auto &commInfo : aicpuCommInfo) {
-        CollCommAicpu* deviceComm = commInfo.second->GetCollCommAicpu();
+        CollCommAicpu* deviceComm = commInfo.second;
         if (deviceComm->GetCommmStatus() == HcclCommStatus::HCCL_COMM_STATUS_INVALID) {
             continue;
         }

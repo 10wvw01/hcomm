@@ -15,10 +15,9 @@
 #include "profiling_command_handle_lite.h"
 #include "aicpu_daemon_service.h"
 #include "hcclCommTaskExceptionLite.h"
-#include "coll_comm_aicpu_destroy_func.h"
-#include "aicpu_indop_env.h"
 #include "ns_recovery/aicpu/ns_recovery_func_lite.h"
 #include "notify_manager.h"
+#include "coll_comm_aicpu_mgr.h"
 
 CollCommAicpu::~CollCommAicpu()
 {
@@ -84,10 +83,10 @@ HcclResult CollCommAicpu::InitAicpuIndOp(CommAicpuParam *commAicpuParam)
     commStatus_ = HcclCommStatus::HCCL_COMM_STATUS_READY;
 
     static std::once_flag initBackGround;
-    std::call_once(initBackGround, [this]() { this->InitBackGroundThread();} );
+    std::call_once(initBackGround, [this]() { CollCommAicpuMgr::GetInstance().InitBackGroundThread(this->devId_); });
 
     static std::once_flag initEnv;
-    std::call_once(initEnv, [this, commAicpuParam]() { this->InitIndopEnv(commAicpuParam);} );
+    std::call_once(initEnv, [this, commAicpuParam]() { CollCommAicpuMgr::GetInstance().InitIndopEnv(commAicpuParam); });
     HCCL_RUN_INFO("[%s]success, group[%s], deviceLogicId[%u], devicePhyId[%u], deviceType[%u], rankSize[%u] "\
         "userRank[%u], devId[%u]", __func__, identifier_.c_str(), topoInfo_.deviceLogicId, topoInfo_.devicePhyId,
         topoInfo_.deviceType, topoInfo_.userRankSize, topoInfo_.userRank, devId_);
@@ -107,13 +106,6 @@ HcclResult CollCommAicpu::InitHDCommunicate(CommAicpuParam *commAicpuParam)
         CHK_RET(kfcStatusTransferD2H_->InitDevice(commAicpuParam->kfcStatusTransferD2HParams));
     }
     return HCCL_SUCCESS;
-}
-
-void CollCommAicpu::InitIndopEnv(CommAicpuParam *commAicpuParam)
-{
-    hcomm::SetTaskExceptionEnable(commAicpuParam->commConfig.taskExceptionEnable);
-    HCCL_RUN_INFO("[%s]Env: taskExceptionEnable[%d], notifyWaitTimeout[%u]",
-        __func__, commAicpuParam->commConfig.taskExceptionEnable, commAicpuParam->commConfig.notifyWaitTimeout);
 }
 
 void CollCommAicpu::SetCommmStatus(HcclCommStatus status)
@@ -204,31 +196,6 @@ HcclResult CollCommAicpu::CheckIndOpExecStatus(bool timeout)
     return HCCL_SUCCESS;
 }
 
-void CollCommAicpu::InitBackGroundThread()
-{
-    static auto commandToBackGroud = Hccl::CommandToBackGroud::Default;
-    static auto daemonServiceRun = [](void *info) {
-        Hccl::AicpuDaemonService::GetInstance().ServiceRun(info);
-    };
-    static auto daemonServiceStop = [](void *info) {
-        Hccl::AicpuDaemonService::GetInstance().ServiceStop(info);
-    };
-
-    // 注册守护进程函数
-    hcomm::HcclCommTaskExceptionLite::GetInstance().Init(devId_);
-    Hccl::AicpuDaemonService::GetInstance().Register(&hcomm::HcclCommTaskExceptionLite::GetInstance());
-    Hccl::AicpuDaemonService::GetInstance().Register(&hccl::CollCommAicpuDestroyFunc::GetInstance());
-    Hccl::AicpuDaemonService::GetInstance().Register(&NsRecoveryFuncLite::GetInstance());
-
-    // 启动背景线程
-    if (Hccl::StartMC2MaintenanceThread != nullptr) {
-        Hccl::StartMC2MaintenanceThread(daemonServiceRun, &commandToBackGroud, daemonServiceStop, &commandToBackGroud);
-        HCCL_RUN_INFO("[%s]start BackGround thread success.", __func__);
-    } else {
-        HCCL_WARNING("[%s]StartMC2MaintenanceThread func is nullptr", __func__);
-    }
-}
-
 HcclResult CollCommAicpu::BackGroundGetCmd(Hccl::KfcCommand &cmd)
 {
     CHK_SMART_PTR_NULL(kfcControlTransferH2D_);
@@ -270,4 +237,18 @@ HcclResult CollCommAicpu::RegisterProfCallBack()
 u32 CollCommAicpu::UpdateIndex()
 {
     return index_+=1;
+}
+
+bool CollCommAicpu::IsUsed()
+{
+    ReadWriteLock rwlock(isUsedMutex_);
+    rwlock.readLock();
+    return isUsed_;
+}
+
+void CollCommAicpu::SetUsed(bool used)
+{
+    ReadWriteLock rwlock(isUsedMutex_);
+    rwlock.writeLock();
+    isUsed_ = used;
 }
