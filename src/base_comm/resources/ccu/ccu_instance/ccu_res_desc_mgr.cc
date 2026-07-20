@@ -31,7 +31,9 @@ CcuResult CcuResDescMgr::Create(uint32_t dieId, HcommCcuResDescHandle &handle)
 
     desc->dieId = dieId;
     nextHandle_ += 1;
-    descMap_.emplace(nextHandle_, std::move(desc));
+    EXCEPTION_CATCH(
+        descMap_.emplace(nextHandle_, std::move(desc)),
+        return CcuResult::CCU_E_PTR);
     handle = nextHandle_;
     return CcuResult::CCU_SUCCESS;
 }

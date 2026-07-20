@@ -139,8 +139,12 @@ CcuResult HcommCcuKernelQueryResReq(const void *kernelFunc, const void **kernelA
         return CcuResult::CCU_E_PARA;
     }
     if (argNum == 1) {
-        CCU_CHK_PTR_NULL(kernelArgs);
-        CCU_CHK_PTR_NULL(kernelArgs[0]);
+        CHK_PRT_RET(kernelArgs == nullptr,
+            HCCL_ERROR("[%s] failed, kernelArgs is nullptr while argNum[%u].", __func__, argNum),
+            CcuResult::CCU_E_PTR);
+        CHK_PRT_RET(kernelArgs[0] == nullptr,
+            HCCL_ERROR("[%s] failed, kernelArgs[0] is nullptr while argNum[%u].", __func__, argNum),
+            CcuResult::CCU_E_PTR);
     }
 
     const uint32_t devLogicId = HcclGetThreadDeviceId();
