@@ -141,6 +141,12 @@ CcuResult CcuInstance::InitByAllRes()
     return CcuResult::CCU_SUCCESS;
 }
 
+
+const CcuResRepository &CcuInstance::GetResRepo()
+{
+    return resPack_->GetCcuResRepo();
+}
+
 CcuResult CcuInstance::Reset()
 {
     if (!resPack_) {

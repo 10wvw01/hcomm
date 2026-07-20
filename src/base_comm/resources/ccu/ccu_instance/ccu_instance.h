@@ -34,6 +34,8 @@ public:
     CcuResult InitByResDescs(const CcuResDesc *descs[], uint32_t descNum);
     // 用全部资源初始化（当前不管入参 dieIds/dieNum，直接申请两个 die 的全部资源）
     CcuResult InitByAllRes();
+    // 查询实例持有的资源描述符
+    const CcuResRepository &GetResRepo();
     CcuResult Reset();
     CcuResPack *GetResPack();
     CcuResult SaveKernel(const CcuKernelHandle kernelHandle);

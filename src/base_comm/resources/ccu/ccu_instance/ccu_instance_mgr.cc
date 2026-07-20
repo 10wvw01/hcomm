@@ -139,6 +139,50 @@ CcuResult CcuInstanceMgr::CreateByAllRes(CcuInsHandle &insHandle)
     return CcuResult::CCU_SUCCESS;
 }
 
+// 累加某 die 上某资源 vector 中各 ResInfo::num，得到该 die 该资源的占用数量
+static uint32_t SumResNum(const std::vector<hcomm::ResInfo> &resInfos)
+{
+    uint32_t total = 0;
+    for (const auto &info : resInfos) {
+        total += info.num;
+    }
+    return total;
+}
+
+CcuResult CcuInstanceMgr::QueryInsResDesc(CcuInsHandle &ccuInsHandle, uint8_t dieId, HcommCcuResDescHandle &resDesc)
+{
+    std::shared_lock<std::shared_timed_mutex> lock(insMapMutex_);
+
+    auto it = insMap_.find(ccuInsHandle);
+    if (it == insMap_.end()) {
+        HCCL_ERROR("[CcuInstanceMgr][%s] handle[%llx] is not existed.",
+            __func__, ccuInsHandle);
+        return CcuResult::CCU_E_NOT_FOUND;
+    }
+
+    const CcuResRepository &resRepo = it->second->GetResRepo();
+    
+    // 把每项对应写入 resDesc（用 ResType 作为 SetResNum 的索引）
+    CCU_CHK_RET(resDescMgr_.SetResNum(resDesc, ResType::LOOP,
+        SumResNum(resRepo.blockLoopEngine[dieId]) + SumResNum(resRepo.loopEngine[dieId])));
+    CCU_CHK_RET(resDescMgr_.SetResNum(resDesc, ResType::MS,
+        SumResNum(resRepo.blockMs[dieId]) + SumResNum(resRepo.ms[dieId])));
+    CCU_CHK_RET(resDescMgr_.SetResNum(resDesc, ResType::CKE,
+        SumResNum(resRepo.blockCke[dieId]) + SumResNum(resRepo.cke[dieId])));
+    CCU_CHK_RET(resDescMgr_.SetResNum(resDesc, ResType::XN,
+        SumResNum(resRepo.continuousXn[dieId]) + SumResNum(resRepo.xn[dieId])));
+    CCU_CHK_RET(resDescMgr_.SetResNum(resDesc, ResType::GSA, SumResNum(resRepo.gsa[dieId])));
+    if (dieId < resRepo.mission.mission.size()) {
+        CCU_CHK_RET(resDescMgr_.SetResNum(resDesc, ResType::MISSION, SumResNum(resRepo.mission.mission[dieId])));
+    } else {
+        CCU_CHK_RET(resDescMgr_.SetResNum(resDesc, ResType::MISSION, 0));
+    }
+    // INS 当前无对应占用资源项，写 0
+    CCU_CHK_RET(resDescMgr_.SetResNum(resDesc, ResType::INS, 0));
+
+    return CcuResult::CCU_SUCCESS;
+}
+
 CcuResDescMgr &CcuInstanceMgr::GetResDescMgr()
 {
     return resDescMgr_;
