@@ -47,7 +47,7 @@ public:
 | --- | --- |
 | `Event e;` | 申请1个CKE虚拟句柄。只能在kernel注册阶段（`HcommCcuKernelRegister`执行的kernel函数体内）调用。 |
 
-> [!CAUTION]注意
+> [!CAUTION] 注意
 > `Event` 类有copy/move构造函数，它们只拷贝`handle`字段、不申请新的CKE——`Event e2 = e1;` 后`e1`和`e2`指向同一个CKE，对任一对象`EventRecord`/`EventWait`操作的是同一份硬件状态位。如需独立Event，必须显式`Event e2;`默认构造（或用`Array<Event>`）。
 
 构造失败时抛出异常（携带[CcuResult](../../../datatype_definition/CcuResult.md)错误码）。

@@ -24,7 +24,7 @@
 
 本接口是让同一份已注册kernel运行期可配置的核心机制：注册时只写入模板逻辑，由`LoadArg`声明哪些Variable的值在每次Launch时由host注入，从而避免重复注册。
 
-> [!NOTE]说明
+> [!NOTE] 说明
 > `LoadArg`在注册阶段并不执行实际加载。实际加载发生在`HcommCcuKernelLaunch`后、CCU kernel开始执行前，由硬件自动从`taskArgs[argId]`取值写入Variable对应的硬件寄存器。
 
 ## 函数原型
@@ -54,12 +54,12 @@ CcuResult LoadArg(Variable v, uint32_t argId);
 | `CCU_E_PTR` | 当前不存在处于注册中的kernel（接口在kernel注册阶段之外被调用）。 |
 | `CCU_E_NOT_FOUND` | 传入的`v`句柄未在当前kernel注册。 |
 
-> [!NOTE]说明
+> [!NOTE] 说明
 > 本接口不会返回 `CCU_E_PARA`。argId 相关的所有约束错误（重复、跳号、与 `argNum` 不匹配）不在本接口处返回，而是在 `HcommCcuKernelLaunch` 阶段统一校验后返回 `CCU_E_INTERNAL`，详见下节"约束说明"。
 
 ## 约束说明
 
-> [!CAUTION]注意
+> [!CAUTION] 注意
 > 同一kernel内所有 `LoadArg` 调用使用的不同 `argId` 总数，必须与 `HcommCcuKernelLaunch` 的 `argNum` 参数严格相等；且 `argId` 必须覆盖 `0..argNum-1` 全部值。两条都在 `HcommCcuKernelLaunch` 阶段统一校验，违反时返回 `CCU_E_INTERNAL`。
 
 - `argId` 须从0 连续编号（0、1、2、…），不可跳过或乱序——Launch 阶段强校验。
@@ -84,7 +84,7 @@ CcuResult MyKernel(CcuKernelArg arg) {
     return CCU_SUCCESS;
 }
 
-// host侧对应的Launch调用（示意）：
+// Host侧对应的Launch调用（示意）：
 // uint64_t taskArgs[] = {100, 4096};   // n=100轮，offset=4096字节
 // HcommCcuKernelLaunch(..., taskArgs, /*argNum=*/2);
 ```

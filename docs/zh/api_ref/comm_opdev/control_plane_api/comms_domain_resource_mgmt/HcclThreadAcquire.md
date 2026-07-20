@@ -98,8 +98,8 @@ aclrtSynchronizeStream(stream);
 同步AICPU线程资源示例如下：
 
 ```c
-// --host侧调用流程--
-// 申请1条host流
+// --Host侧调用流程--
+// 申请1条Host流
 aclrtStream stream;
 aclrtCreateStream(&stream);
 // 根据申请的流创建CPU_TS类型thread
@@ -110,29 +110,8 @@ HcclThreadAcquireWithStream(comm, COMM_ENGINE_CPU_TS, stream, 1, &cpuThread);
 ThreadHandle aicpuThread;
 HcclThreadAcquire(comm, COMM_ENGINE_AICPU_TS, 1, 1, &aicpuThread);
 
-// 把创建的AICPU_TS类型的thread导出为CPU上可用的thread
-ThreadHandle exportedCpuThread;
-HcclThreadExportToCommEngine(comm, 1, &aicpuThread, COMM_ENGINE_CPU_TS, &exportedCpuThread);
-// 把创建的CPU类型的thread导出为AICPU上可用的thread
-ThreadHandle exportedAicpuThread;
-HcclThreadExportToCommEngine(comm, 1, &cpuThread, COMM_ENGINE_AICPU_TS, &exportedAicpuThread);
-
-// 发送同步信号
-HcommThreadNotifyRecordOnThread(cpuThread, exportedCpuThread, 0);
-// 下发kernel，把exportedAicpuThread，aicpuThread带到aicpu侧
+// 下发kernel，将aicpuThread带到aicpu侧使用
 // ...
-uint32_t timeout = 1;
-// 等待同步信号
-HcommThreadNotifyWaitOnThread(cpuThread, 0, timeout);
-
-// --aicpu侧调用流程--
-// 等待同步信号
-uint32_t timeout = 1;
-HcommThreadNotifyWaitOnThread(aicpuThread, 0, timeout);
-// 任务编排，将任务下发到aicpuThread
-// ...
-// 发送同步信号
-HcommThreadNotifyRecordOnThread(aicpuThread, exportedAicpuThread, 0);
 
 // 流同步
 aclrtSynchronizeStream(stream);

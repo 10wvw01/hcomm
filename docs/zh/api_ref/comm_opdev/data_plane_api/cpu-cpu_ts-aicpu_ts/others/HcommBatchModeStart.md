@@ -20,7 +20,7 @@
 
 ## 功能说明
 
-该接口用于开启批量模式，在HcommBatchModeStart和HcommBatchModeEnd之间的所有数据面接口调用（如HcommLocalCopy、HcommWrite等）将被缓存，不会立即执行。所有操作将在调用HcommBatchModeEnd时统一提交并执行。
+该接口用于开启批量模式，在HcommBatchModeStart和HcommBatchModeEnd之间的所有数据面接口调用（如HcommLocalCopyOnThread、HcommWriteOnThread等）将被缓存，不会立即执行。所有操作将在调用HcommBatchModeEnd时统一提交并执行。
 
 ## 函数原型
 

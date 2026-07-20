@@ -26,7 +26,7 @@
 - 析构不释放：析构函数不释放硬件资源；虚拟句柄在翻译完成后失效，物理资源随CCU实例生命周期统一管理、回收。
 - 运算符即device操作：Variable上的赋值与算术运算符描述的是device端（硬件）执行的操作，运行期操作对应的XN寄存器，而非在host端立即计算。
 
-> [!NOTE]说明
+> [!NOTE] 说明
 > CCU资源分配采用"先虚后实"两阶段模型：注册阶段的`Variable()`构造仅产生虚拟句柄，真正的物理XN 分配在 `HcommCcuKernelRegister` 阶段（kernel 函数执行完后）完成。
 
 ## 类声明
@@ -77,7 +77,7 @@ public:
 | `r = a + b;` | `XN_r ← XN_a + XN_b`（单条双源加法指令）。`operator+`返回表达式模板对象，被`operator=`消费时生成一条device加法，不产生临时Variable。 |
 | `r += b;` | `XN_r ← XN_r + XN_b`。与`r = r + b`语义相同，无临时对象。 |
 
-> [!CAUTION]注意
+> [!CAUTION] 注意
 > `r = a + b`使用表达式模板（内部类型）以避免产生临时Variable占用额外XN寄存器。不要把`a + b`的结果存入普通C++变量，否则不会生成对应的device操作。
 
 ### 条件运算符
@@ -87,7 +87,7 @@ public:
 | `n == imm` | `CondExpr` | 产出条件表达式对象，不产生任何device操作，专供`CCU_IF`/`CCU_WHILE`/`CCU_DO...CCU_WHILE()`宏消费。 |
 | `n != imm` | `CondExpr` | 同上。 |
 
-> [!CAUTION]注意
+> [!CAUTION] 注意
 > `CondExpr`只能被控制流宏消费，不能用作普通C++布尔表达式（如`if (n == 0)`）。塞入普通`if`不会产生任何CCU控制流，表达式被直接丢弃。
 
 ## 约束说明

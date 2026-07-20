@@ -28,7 +28,7 @@
 
 与`Variable`（标量值）不同，`Address`专门承载地址值（HBM物理地址）。典型用法是将基地址与偏移量相加得到目标地址，供数据搬运接口使用。
 
-> [!NOTE]说明
+> [!NOTE] 说明
 > `Address`承载device端地址值，不能在host端直接解引用。Address不能被赋值到Variable（不提供反向赋值API），但Variable可以赋值到Address（`addr = var;`）。
 
 ## 类声明
@@ -60,7 +60,7 @@ public:
 | --- | --- |
 | `Address a;` | 申请1个GSA虚拟句柄。只能在kernel注册阶段（`HcommCcuKernelRegister`执行的kernel函数体内）调用。 |
 
-> [!CAUTION]注意
+> [!CAUTION] 注意
 > `Address`类有copy/move构造函数，它们只拷贝`handle`字段、不申请新的GSA——`Address a2 = a1;` 后`a1`和`a2`指向同一个地址寄存器。如需独立的Address，必须显式`Address a2;`默认构造。`operator=(const Address&)`则会发出device端寄存器赋值指令，操作的是两个独立寄存器之间的值搬移。
 
 构造失败时抛出异常（携带[CcuResult](../../../datatype_definition/CcuResult.md)错误码）。
@@ -84,7 +84,7 @@ public:
 | `addr += var;`（`var`为`Variable`） | `GSA_addr ← GSA_addr + XN_var`（就地操作，比`addr = addr + var`节省一条指令）。 |
 | `addr += other;`（`other`为`Address`） | `GSA_addr ← GSA_addr + GSA_other`。 |
 
-> [!NOTE]说明
+> [!NOTE] 说明
 > `r = addr + var`与`r = var + addr`均合法（后者使用全局`operator+(Variable, Address)`友元函数），两种写法语义相同（交换律），参数顺序由运算符重载内部统一处理。
 
 ## 约束说明

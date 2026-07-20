@@ -30,12 +30,12 @@ Mesh算法的硬件拓扑如下图所示，每个rank与其他所有rank直接�
     uint64_t size = 需要申请的Context内存的大小;
     void *ctx = nullptr;
     char *tag = 保存资源需要用到的tag;
-    CommEngine engine = COMM_ENGINE_CPU_TS; // 使用Host侧内存缓存资源
+    CommEngine engine = CommEngine::COMM_ENGINE_CPU_TS; // 使用Host侧内存缓存资源
     HcclResult ret = HcclEngineCtxGet(comm, tag, engine, &ctx, &size);
     if (ret != HCCL_SUCCESS) {
        // 即之前没有创建过tag表示的资源
        HcclEngineCtxCreate(comm, tag, engine, size, ctx); 
-    }else {
+    } else {
        // 说明之前创建过资源，直接用ctx就好
     }
     ```

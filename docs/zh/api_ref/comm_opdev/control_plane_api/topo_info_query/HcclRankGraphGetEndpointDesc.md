@@ -55,5 +55,6 @@ uint32_t topoInstId = 0;
 uint32_t num = 0;
 HcclRankGraphGetEndpointNum(comm, layer, topoInstId, &num);
 uint32_t descNum = num;
+EndpointDesc endpointDesc[8]; // 调用方分配内存，数组大小需不小于num
 HcclRankGraphGetEndpointDesc(comm, layer, topoInstId, &descNum, endpointDesc);
 ```

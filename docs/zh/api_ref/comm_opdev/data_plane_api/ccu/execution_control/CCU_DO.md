@@ -28,7 +28,7 @@
 CCU_DO { body } CCU_WHILE(condExpr);
 ```
 
-> [!CAUTION]注意
+> [!CAUTION] 注意
 > `CCU_DO`必须配`CCU_WHILE(cond);`收尾。漏写收尾不会产生编译错误，但运行期行为错误：body仅执行一次后顺序向下，且会影响后续的`CCU_WHILE`，导致循环跳转错乱，极难调试。
 
 ## 宏语法
