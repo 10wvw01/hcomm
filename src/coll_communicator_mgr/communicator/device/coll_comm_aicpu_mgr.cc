@@ -14,7 +14,6 @@
 #include "profiling_handler_lite.h"
 #include "aicpu_daemon_service.h"
 #include "hcclCommTaskExceptionLite.h"
-#include "coll_comm_aicpu_destroy_func.h"
 #include "aicpu_indop_env.h"
 #include "ns_recovery/aicpu/ns_recovery_func_lite.h"
 #include "kernel_entrance.h"
@@ -378,6 +377,19 @@ HcclResult CollCommAicpuMgr::ProcessPendingDestroys()
     return HCCL_SUCCESS;
 }
 
+void CollCommAicpuMgr::DestroyFunc::Call()
+{
+    if (stopCall_ == true) {
+        return;
+    }
+
+    HcclResult ret = CollCommAicpuMgr::GetInstance().ProcessPendingDestroys();
+    if (ret != HCCL_SUCCESS) {
+        stopCall_ = true;
+        HCCL_ERROR("[%s]ProcessPendingDestroys fail, set stopCall_[%d] ret[%d]", __func__, stopCall_, ret);
+    }
+}
+
 void CollCommAicpuMgr::SetOldA5Comm(const std::string &group, void *oldA5Comm)
 {
     if (oldA5CommMap_.find(group) == oldA5CommMap_.end()) {
@@ -397,7 +409,7 @@ void CollCommAicpuMgr::InitBackGroundThread(u32 devId)
 
     hcomm::HcclCommTaskExceptionLite::GetInstance().Init(devId);
     Hccl::AicpuDaemonService::GetInstance().Register(&hcomm::HcclCommTaskExceptionLite::GetInstance());
-    Hccl::AicpuDaemonService::GetInstance().Register(&hccl::CollCommAicpuDestroyFunc::GetInstance());
+    Hccl::AicpuDaemonService::GetInstance().Register(&destroyFunc_);
     Hccl::AicpuDaemonService::GetInstance().Register(&NsRecoveryFuncLite::GetInstance());
 
     if (Hccl::StartMC2MaintenanceThread != nullptr) {
