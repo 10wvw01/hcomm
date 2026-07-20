@@ -88,7 +88,7 @@ CcuResult HcommCcuInsCreateDefault(
 {
     (void)dieIds;
     (void)dieNum;
-    // 不管入参 dieIds/dieNum，直接申请两个 die 的全部资源
+    // 当前不管入参 dieIds/dieNum，直接申请两个 die 的全部资源
     CCU_CHK_PTR_NULL(ccuInsHandle);
 
     const uint32_t devLogicId = HcclGetThreadDeviceId();
