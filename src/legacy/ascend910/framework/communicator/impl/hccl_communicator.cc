@@ -2403,7 +2403,7 @@ bool HcclCommunicator::IsEnableRoce()
     {
         HcclUs startut = TIME_NOW();
         bool isChangedLink = false;
-        HCCL_DEBUG("HcclCommunicator Resume begin.");
+        HCCL_RUN_INFO("HcclCommunicator Resume begin, group[%s].", identifier_.c_str());
         // 发生N秒快恢, 头尾计数可能不对，需要将头尾计数清零
         CHK_RET(ClearOpCounterMem());
         for (auto &it : tagCommInfo_)
