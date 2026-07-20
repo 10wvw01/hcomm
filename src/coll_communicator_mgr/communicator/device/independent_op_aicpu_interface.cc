@@ -10,7 +10,7 @@
 
 #include "independent_op_aicpu_interface.h"
 #include "framework/aicpu_hccl_process.h"
-#include "aicpu_indop_process.h"
+#include "coll_comm_aicpu_mgr.h"
 
 extern "C" {
 __attribute__((visibility("default"))) uint32_t RunAicpuIndOpCommInit(void *args)
@@ -22,7 +22,7 @@ __attribute__((visibility("default"))) uint32_t RunAicpuIndOpCommInit(void *args
     if (devType == DevType::DEV_TYPE_950 || devType == DevType::DEV_TYPE_960) {
         HCCL_INFO("[RunAicpuIndOpCommInit] group[%s], deviceLogicId[%u], devicePhyId[%u], deviceType[%u]",
                 commAicpuParam->hcomId, commAicpuParam->deviceLogicId, commAicpuParam->devicePhyId, commAicpuParam->deviceType);
-        return AicpuIndopProcess::AicpuIndOpCommInit(commAicpuParam);
+        return CollCommAicpuMgr::GetInstance().InitComm(commAicpuParam);
     }
     return AicpuHcclProcess::AicpuIndOpCommInit(commAicpuParam);
 }
