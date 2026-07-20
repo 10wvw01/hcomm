@@ -1079,3 +1079,56 @@ TEST_F(DevUbConnectionTest, Ut_CreateJetty_PassesConfiguredQos)
     EXPECT_EQ(gCapturedJettyCreateQos, static_cast<u8>(5U));
     GlobalMockObject::verify();
 }
+
+// ===================== CommEngine 参数 / AIV JFC 路径 =====================
+
+// TEST_F(DevUbConnectionTest, aiv_engine_constructor_calls_get_aiv_urma_jfc_handle)
+// {
+//     GlobalMockObject::verify();
+//     RdmaHandle rdmaHandle = reinterpret_cast<void *>(0x2000000);
+//     BasePortType portType(PortDeploymentType::DEV_NET, ConnectProtoType::UB);
+//     LinkData linkData(portType, 10, 11, 10, 11);
+
+//     JfcHandle aivJfc = 0xA1A1;
+//     MOCKER(HrtRaUbCreateJfcUserCtl).stubs().will(returnValue(aivJfc));
+
+//     // devUsed=true 延迟 CreateJetty，jfcMode 传入 USER_CTL 但 AIV 优先走 GetAivUrmaJfcHandle
+//     DevUbTpConnection conn(rdmaHandle, linkData.GetLocalAddr(), linkData.GetRemoteAddr(),
+//         OpMode::OPBASE, true, HrtUbJfcMode::USER_CTL, IpAddress(), IpAddress(),
+//         static_cast<u8>(UB_QOS_DEFAULT), COMM_ENGINE_AIV);
+
+//     EXPECT_EQ(conn.engine_, COMM_ENGINE_AIV);
+//     EXPECT_EQ(conn.jfcHandle, aivJfc);
+//     EXPECT_EQ(conn.tpProtocol, TpProtocol::TP);
+
+//     // 清理 aivUrmaJfcHandleMap 避免影响后续用例
+//     RdmaHandleManager::GetInstance().aivUrmaJfcHandleMap.clear();
+//     GlobalMockObject::verify();
+// }
+
+// TEST_F(DevUbConnectionTest, default_engine_not_aiv_uses_original_jfc_path)
+// {
+//     GlobalMockObject::verify();
+//     RdmaHandle rdmaHandle = reinterpret_cast<void *>(0x3000000);
+//     BasePortType portType(PortDeploymentType::DEV_NET, ConnectProtoType::UB);
+//     LinkData linkData(portType, 10, 11, 10, 11);
+
+//     // STARS_POLL 走 GetJfcHandle -> HrtRaUbCreateJfc
+//     JfcHandle normalJfc = 0xB1B1;
+//     MOCKER(HrtRaUbCreateJfc).stubs().will(returnValue(normalJfc));
+
+//     // 不传 engine 参数，默认 COMM_ENGINE_RESERVED，devUsed=true 延迟 CreateJetty
+//     DevUbCtpConnection conn(rdmaHandle, linkData.GetLocalAddr(), linkData.GetRemoteAddr(),
+//         OpMode::OPBASE, true, HrtUbJfcMode::STARS_POLL, IpAddress(), IpAddress(),
+//         static_cast<u8>(UB_QOS_DEFAULT));
+
+//     EXPECT_EQ(conn.engine_, COMM_ENGINE_RESERVED);
+//     EXPECT_EQ(conn.jfcHandle, normalJfc);
+//     EXPECT_EQ(conn.tpProtocol, TpProtocol::CTP);
+
+//     // aivUrmaJfcHandleMap 不应被写入
+//     EXPECT_EQ(RdmaHandleManager::GetInstance().aivUrmaJfcHandleMap.count(rdmaHandle), 0U);
+//     RdmaHandleManager::GetInstance().jfcHandleMap.clear();
+//     RdmaHandleManager::GetInstance().cqInfoMap.clear();
+//     GlobalMockObject::verify();
+// }

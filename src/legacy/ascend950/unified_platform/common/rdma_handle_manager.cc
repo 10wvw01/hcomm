@@ -234,6 +234,22 @@ JfcHandle  RdmaHandleManager::GetJfcHandleAndCqInfo(RdmaHandle rdmaHandle, CqCre
     return ref;
 }
 
+JfcHandle RdmaHandleManager::GetAivUrmaJfcHandle(RdmaHandle rdmaHandle, CqCreateInfo& cqInfo)
+{
+    std::lock_guard<std::mutex> lock(managerMutex);
+
+    if (rdmaHandle == nullptr) {
+        THROW<InvalidParamsException>("[RdmaHandleManager][GetAivUrmaJfcHandle]rdmaHandle is nullptr, please check input.");
+    }
+
+    // 无复用机制：每次调用都创建新的JFC并返回
+    JfcHandle newHandle = HrtRaUbCreateJfcUserCtl(rdmaHandle, cqInfo);
+    aivUrmaJfcHandleMap[rdmaHandle].emplace_back(newHandle);
+    HCCL_INFO("[RdmaHandleManager][GetAivUrmaJfcHandle] create new jfcHandle[%p] for rdmaHandle[%p], "
+        "aiv jfc total[%zu].", newHandle, rdmaHandle, aivUrmaJfcHandleMap[rdmaHandle].size());
+    return newHandle;
+}
+
 std::pair<uint32_t, uint32_t> RdmaHandleManager::GetDieAndFuncId(RdmaHandle rdmaHandle)
 {
     std::lock_guard<std::mutex> lock(managerMutex);
@@ -305,6 +321,13 @@ void RdmaHandleManager::DestroyAll()
             DECTOR_TRY_CATCH("jfc handle destroy", HrtRaUbDestroyJfc(handleIter.first, modeIter.second));
         }
     }
+
+    for (auto &handleIter : aivUrmaJfcHandleMap) {
+        for (auto &jfc : handleIter.second) {
+            DECTOR_TRY_CATCH("aiv urma jfc handle destroy", HrtRaUbDestroyJfc(handleIter.first, jfc));
+        }
+    }
+    aivUrmaJfcHandleMap.clear();
 
     for (u32 i = 0; i < rdmaHandleMap.size(); ++i) {
         for (u32 j = 0; j < rdmaHandleMap[i].size(); ++j) {
@@ -421,6 +444,14 @@ void RdmaHandleManager::CleanupJfcHandles(RdmaHandle handle)
             cqInfoMap.erase(modeIter.second);
         }
         jfcHandleMap.erase(jfcIt);
+    }
+
+    auto aivIt = aivUrmaJfcHandleMap.find(handle);
+    if (aivIt != aivUrmaJfcHandleMap.end()) {
+        for (auto &jfc : aivIt->second) {
+            DECTOR_TRY_CATCH("aiv urma jfc handle destroy", HrtRaUbDestroyJfc(handle, jfc));
+        }
+        aivUrmaJfcHandleMap.erase(aivIt);
     }
 }
 
