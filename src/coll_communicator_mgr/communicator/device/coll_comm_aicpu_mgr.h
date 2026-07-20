@@ -14,6 +14,7 @@
 
 #include "coll_comm_aicpu.h"
 #include "hccl_diag.h"
+#include "daemon_func.h"
 
 class CollCommAicpuMgr {
 public:
@@ -45,6 +46,15 @@ public:
     void SetOldA5Comm(const std::string &group, void *oldA5Comm);
 
 private:
+    class DestroyFunc : public Hccl::DaemonFunc {
+    public:
+        DestroyFunc() = default;
+        DestroyFunc(const DestroyFunc&) = delete;
+        DestroyFunc& operator=(const DestroyFunc&) = delete;
+        void Call() override;
+        bool stopCall_{false};
+    };
+
     CollCommAicpuMgr() = default;
     CollCommAicpuMgr(const CollCommAicpuMgr&) = delete;
     CollCommAicpuMgr& operator=(const CollCommAicpuMgr&) = delete;
@@ -52,6 +62,7 @@ private:
     ReadWriteLockBase commMapMutex_;
     std::unordered_map<std::string, std::unique_ptr<CollCommAicpu>> commMap_;
     std::unordered_map<std::string, void*> oldA5CommMap_;
+    DestroyFunc destroyFunc_;
 };
 
 #endif // __COLL_COMM_AICPU_MGR_H__
