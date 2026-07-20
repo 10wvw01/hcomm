@@ -15,6 +15,16 @@
 #include "comm_engine_utils.h"
 #include "adapter_rts_common.h"
 
+#include <chrono>
+
+// 本 TU 走 mem_device_pub.h -> hccl_common.h(legacy ascend910)，未拉入 TIME_NOW/HcclUs/DURATION_US
+// 在此提供本地回退定义，已定义则不覆盖
+#ifndef TIME_NOW
+using HcclUs = std::chrono::steady_clock::time_point;
+#define TIME_NOW() ({ std::chrono::steady_clock::now(); })
+#define DURATION_US(x) (std::chrono::duration_cast<std::chrono::microseconds>(x))
+#endif
+
 using namespace hcomm;
 
 aclrtBinHandle AicpuTsChannelHelper::g_BinHandle = nullptr;
