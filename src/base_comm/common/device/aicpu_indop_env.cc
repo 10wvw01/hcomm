@@ -24,4 +24,15 @@ const bool& GetTaskExceptionEnable()
     return g_configEnv.taskExceptionEnable;
 }
 
+void SetOpRetryEnable(bool opRetryEnable)
+{
+    g_configEnv.opRetryEnable = opRetryEnable;
+    HCCL_INFO("[%s] opRetryEnable[%d]", __func__, opRetryEnable);
+}
+
+const bool& GetOpRetryEnable()
+{
+    return g_configEnv.opRetryEnable;
+}
+
 }  // namespace hcomm

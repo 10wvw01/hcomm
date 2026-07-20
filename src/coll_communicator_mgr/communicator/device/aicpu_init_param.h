@@ -18,6 +18,7 @@ constexpr uint32_t HCOMID_MAX_SIZE = 128;
 struct DevAicpuCommConfig {
     bool taskExceptionEnable{true};
     u32 notifyWaitTimeout{1836};
+    bool opRetryEnable{false};
     // 如要新增配置类字段，在此处添加
 };
 

@@ -18,5 +18,9 @@ namespace hcomm {
 void SetTaskExceptionEnable(bool taskExceptionEnable);
 
 const bool& GetTaskExceptionEnable();
+
+void SetOpRetryEnable(bool opRetyEnable);
+
+const bool& GetOpRetryEnable();
 }
 #endif

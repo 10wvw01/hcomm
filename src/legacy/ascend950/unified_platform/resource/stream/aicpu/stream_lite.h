@@ -12,6 +12,7 @@
 #include <vector>
 #include <string>
 #include <memory>
+#include <atomic>
 #include "types.h"
 #include "rtsq_base.h"
 namespace Hccl {
@@ -46,6 +47,21 @@ public:
 
     std::string Describe() const;
 
+    void setOpRetryStopFlag() noexcept
+    {
+        opRetryStopFlag.store(true);
+    }
+
+    void clearOpRetryStopFlag() noexcept
+    {
+        opRetryStopFlag.store(false);
+    }
+
+    [[nodiscard]] bool isOpRetryStop() const noexcept
+    {
+        return opRetryStopFlag.load();
+    }
+
 private:
     u32 id;
     u32 sqId;
@@ -53,6 +69,7 @@ private:
     u32 cqId{0};
 
     std::unique_ptr<RtsqBase> rtsq;
+    std::atomic<bool> opRetryStopFlag{false};
 };
 
 } // namespace Hccl
