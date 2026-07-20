@@ -565,7 +565,7 @@ private:
     std::unordered_set<IpAddress> GetHostIpFromRankGraph();
     HcclResult LaunchDpuKernel(aclrtFuncHandle &funcHandle);
     HcclResult PrepareDpuKernelResource(aclrtFuncHandle &funcHandle);
-    HcclResult DestroyDpuKernelResource();
+    HcclResult DestroyDpuKernelResource() noexcept;
     HcclResult WaitDpuKernelThreadTerminate();
     HcclResult InitAndLaunchDpuKernel();
     HcclResult InitAndLaunchAicpuKernel(); // 保存dpu taskexception共享内存到aicpu全局map中
