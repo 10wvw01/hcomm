@@ -130,7 +130,7 @@ CcuResult CcuResDescMgr::QueryRemainRes(HcommCcuResDescHandle handle, int32_t de
         HCCL_INFO("[CcuResDescMgr][%s] devLogicId[%d] dieId[%u] resType[%s] remainNum[%u]",
             __func__, devLogicId, dieId, internalType.Describe().c_str(), remainNum);
         // 写入最大连续剩余
-        desc.SetResNum(internalType, remainNum);
+        CCU_CHK_RET(desc.SetResNum(internalType, remainNum));
     }
 
     // 单独处理 INSTRUCTION
@@ -140,7 +140,7 @@ CcuResult CcuResDescMgr::QueryRemainRes(HcommCcuResDescHandle handle, int32_t de
             __func__, devLogicId, dieId);
         return CcuResult::CCU_E_INTERNAL;
     }
-    desc.SetResNum(Hccl::ResType::INS, instrTotal);
+    CCU_CHK_RET(desc.SetResNum(Hccl::ResType::INS, instrTotal));
 
     return CcuResult::CCU_SUCCESS;
 }
