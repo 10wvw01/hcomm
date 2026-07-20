@@ -299,11 +299,6 @@ HcclResult CcuKernel::CreateVariable(const ChannelHandle channel, uint32_t varIn
     return HcclResult::HCCL_SUCCESS;
 }
 
-CcuRepResource &CcuKernel::GetResource()
-{
-    return res_;
-}
-
 CcuResReq CcuKernel::GetResourceRequest()
 {
     CcuResReq req;
@@ -1216,10 +1211,6 @@ CcuResult CcuKernel::DoWhileEnd(CcuVariableHandle varHandle, uint64_t immediate,
 }
 
 // 控制流标签栈实体
-void CcuKernel::IfLabelStackPush(const char *label)
-{
-    iflabelStack_.push_back({label, false});
-}
 void CcuKernel::IfLabelStackMarkBodyDone()
 {
     if (iflabelStack_.empty()) {
@@ -1388,16 +1379,6 @@ void CcuKernel::Load(const CcuRep::Variable &var)
     GetLGProfilingInfo().loadRep2ArgIdxMap[loadArgRep] = loadArgIndex_;
     Append(loadArgRep);
     loadArgIndex_++;
-}
-
-void CcuKernel::StoreVariable(const CcuRep::Variable &var, uint64_t addr)
-{
-    Append(std::make_shared<CcuRep::CcuRepStore>(var, addr));
-}
-
-void CcuKernel::LoadVariable(const CcuRep::Variable &src, const CcuRep::Variable &var)
-{
-    Append(std::make_shared<CcuRep::CcuRepLoadVar>(src, var));
 }
 
 HcclResult CcuKernel::RecordEvent(CcuRep::CompletedEvent event, uint32_t mask)
@@ -1627,21 +1608,6 @@ HcclResult CcuKernel::LocalReduceNb(const CcuRep::LocalAddr &dst, const CcuRep::
     Append(std::make_shared<CcuRep::CcuRepLocCpy>(dst, src, len, CcuRep::GetUBDataType(dataType_), CcuRep::GetUBReduceType(opType_),
                                                   event, mask));
     return HCCL_SUCCESS;
-}
-
-CcuRep::FuncCall CcuKernel::Func(const std::string &label)
-{
-    return CcuRep::FuncCall(this, label);
-}
-
-CcuRep::FuncCall CcuKernel::Func(const CcuRep::Variable &funcAddr)
-{
-    return CcuRep::FuncCall(this, funcAddr);
-}
-
-CcuRep::LoopCall CcuKernel::Loop(const std::string &label)
-{
-    return CcuRep::LoopCall(this, label);
 }
 
 CcuResult CcuKernel::LoopCreate(CcuLoop *loop)
@@ -2060,16 +2026,6 @@ CcuResult CcuKernel::LoopGroupAddLoopFromVar(CcuLoopGroup group,
     return CcuResult::CCU_SUCCESS;
 }
 
-void CcuKernel::SetInstrId(uint32_t instrId)
-{
-    instrInfo_.startInstrId = instrId;
-}
-
-uint32_t CcuKernel::GetInstrId() const
-{
-    return instrInfo_.startInstrId;
-}
-
 uint32_t CcuKernel::GetInstrCount()
 {
     uint32_t instrCount = 0;
@@ -2079,11 +2035,6 @@ uint32_t CcuKernel::GetInstrCount()
     instrInfo_.instrCount = instrCount;
     HCCL_INFO("Kernel inst %u", instrCount);
     return instrCount;
-}
-
-void CcuKernel::SetCcuInstrInfo(const CcuRep::CcuInstrInfo &instrInfo)
-{
-    this->instrInfo_ = instrInfo;
 }
 
 CcuRep::Variable CcuKernel::CreateVariable()
@@ -2178,26 +2129,6 @@ HcclResult CcuKernel::CreateBlockCompletedEvent(const uint32_t count, CcuRep::Co
     return HcclResult::HCCL_SUCCESS;
 }
 
-
-void CcuKernel::SetResRepository(const CcuResRepository &resRepo)
-{
-    resRepo_ = resRepo;
-}
-
-CcuResRepository  &CcuKernel::GetResRepository()
-{
-    return resRepo_;
-}
-
-CcuSharedResource &CcuKernel::GetExportedRes()
-{
-    return exportedRes_;
-}
-
-CcuSharedResource &CcuKernel::GetImportedRes()
-{
-    return importedRes_;
-}
 
 static HcclResult GetArgIndex(const std::unordered_map<uint16_t, uint16_t> &varId2VarIdMap,
                                  const std::unordered_map<uint16_t, uint32_t> &varId2ArgIndexMap,

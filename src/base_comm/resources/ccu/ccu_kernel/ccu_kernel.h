@@ -73,16 +73,16 @@ public:
     HcclResult SelectDie();
 
     CcuResReq          GetResourceRequest();
-    CcuResRepository  &GetResRepository();
-    CcuRepResource    &GetResource();
-    CcuSharedResource &GetExportedRes();
-    CcuSharedResource &GetImportedRes();
+    CcuResRepository  &GetResRepository() { return resRepo_; }
+    CcuRepResource    &GetResource() { return res_; }
+    CcuSharedResource &GetExportedRes() { return exportedRes_; }
+    CcuSharedResource &GetImportedRes() { return importedRes_; }
 
-    void        SetResRepository(const CcuResRepository &resRepo);
-    void        SetInstrId(uint32_t instrId);
-    uint32_t    GetInstrId() const;
+    void        SetResRepository(const CcuResRepository &resRepo) { resRepo_ = resRepo; }
+    void        SetInstrId(uint32_t instrId) { instrInfo_.startInstrId = instrId; }
+    uint32_t    GetInstrId() const { return instrInfo_.startInstrId; }
     uint32_t    GetInstrCount();
-    void        SetCcuInstrInfo(const CcuRep::CcuInstrInfo &instrInfo);
+    void        SetCcuInstrInfo(const CcuRep::CcuInstrInfo &instrInfo) { this->instrInfo_ = instrInfo; }
 
     CcuResult GeneTaskParams(const uint64_t *taskArgs, uint32_t argsNum,
         std::vector<CcuTaskParam> &taskParams);
@@ -175,7 +175,7 @@ public:
     CcuResult IfEnd(const char *label);
 
     // 控制流标签栈嵌套类型：作为 CcuKernel 的成员，与 kernel 同生命周期。
-    void        IfLabelStackPush(const char *label);
+    void        IfLabelStackPush(const char *label) { iflabelStack_.push_back({label, false}); }
     void        IfLabelStackMarkBodyDone();
     const char *IfLabelStackPopForElse();
     bool        IfLabelStackTopIsClosable();
@@ -358,14 +358,18 @@ protected:
     void Load(const CcuRep::Variable &var);
 
     // Variable src中存放内存地址，从地址中加载数据到Variable var中
-    void LoadVariable(const CcuRep::Variable &src, const CcuRep::Variable &var);
+    void LoadVariable(const CcuRep::Variable &src, const CcuRep::Variable &var) {
+        Append(std::make_shared<CcuRep::CcuRepLoadVar>(src, var));
+    }
 
-    void StoreVariable(const CcuRep::Variable &var, uint64_t addr);
+    void StoreVariable(const CcuRep::Variable &var, uint64_t addr) {
+        Append(std::make_shared<CcuRep::CcuRepStore>(var, addr));
+    }
     // 控制逻辑
     // 宏定义IF、WHILE
-    CcuRep::FuncCall Func(const std::string &label);
-    CcuRep::FuncCall Func(const CcuRep::Variable &funcAddr);
-    CcuRep::LoopCall Loop(const std::string &label);
+    CcuRep::FuncCall Func(const std::string &label) { return CcuRep::FuncCall(this, label); }
+    CcuRep::FuncCall Func(const CcuRep::Variable &funcAddr) { return CcuRep::FuncCall(this, funcAddr); }
+    CcuRep::LoopCall Loop(const std::string &label) { return CcuRep::LoopCall(this, label); }
 
 private:
     CcuRep::Address CreateAddress();

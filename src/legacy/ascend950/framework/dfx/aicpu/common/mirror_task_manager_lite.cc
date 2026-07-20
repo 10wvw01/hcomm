@@ -8,7 +8,6 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "mirror_task_manager_lite.h"
-#include "unified_platform/pub_inc/config_plf_log.h"
 
 namespace Hccl {
 
