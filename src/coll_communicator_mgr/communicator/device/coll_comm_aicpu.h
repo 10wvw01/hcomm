@@ -33,6 +33,7 @@
 #include "aicpu_hdc.h"
 #include "roce_transport_lite_impl.h"
 #include "hccl/hccl_types.h"
+#include "aicpu_hccl_def.h"
 
 using namespace hccl;
 
@@ -72,6 +73,13 @@ public:
 
     HcclResult CheckIndOpExecStatus(bool timeout);
 
+    // 重执行相关
+    HcclResult GetDfxExtendInfo(DfxExtendInfo &dfxExtendInfo) const;
+    void UpdateCqeDfxExtendInfo(
+        const rtLogicCqReport_t &exceptionInfo,
+        dfx::CqeStatus cqeStatus);
+    void ResetCqeDfxExtendInfo();
+
 private:
     // 初始化
     void InitIndopEnv(CommAicpuParam *commAicpuParam);
@@ -108,6 +116,14 @@ private:
     bool isErrorReported_{false}; // 是否上报了taskException信息
     HcclCommDfxLite dfx_;
     u32 index_{0};
+
+    // 重执行相关
+    bool retryEnable_;
+    mutable ReadWriteLockBase dfxExtendInfoMutex_;
+    DfxExtendInfo dfxExtendInfo_ {};
+    bool hasDfxExtendInfo_ {false};
+    bool IsTaskExceptionForHccs();
+    HcclResult CheckOpExecStatus();
 };
 
 #endif // __COLL_COMM_AICPU_H__

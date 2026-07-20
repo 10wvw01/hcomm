@@ -16,17 +16,9 @@
 #include "read_write_lock.h"
 #include "aicpu_indop_env.h"
 #include "kernel_entrance.h"
+#include "log_control.h"
 
 namespace hcomm {
-constexpr u32 RT_SDMA_COMPERR = 0x9; // A3 sdma error类型为0x9时，表示写拷贝发生超时代答，或者数据搬移时地址译码错误
-constexpr u32 RT_SDMA_COMPDATAERR = 0xa; // A3 sdma error类型为0xa时，表示读拷贝发生超时代答，或者读HBM返回ERROR
-constexpr u32 RT_SDMA_DATAERR = 0x8; // A3 sdma error类型为0x8时，表示读HBM返回ERROR
-constexpr u32 RT_UB_LOCAL_OPERATIOINERR = 0x2; // A5 ub error类型为0x2时，表示UB本端返回ERROR
-constexpr u32 RT_UB_REMOTE_OPERATIOINERR = 0x3; // A5 ub error类型为0x3时，表示UB远端返回ERROR
-constexpr u32 RT_UB_LINK_FAILEDERR = 0x5; // A5 ub error类型为0x5时，表示网络异常，taack超时
-constexpr uint8_t ubSqeType = 9; // A5 sqeType为9表示UBDMA任务
-constexpr uint8_t sdmaSqeType = 11; // A5 sqeType为11表示SDMA任务
-
 constexpr uint32_t TASK_CONTEXT_SIZE = 50; // task 执行失败时打印前序task信息的数量
 constexpr uint32_t TASK_CONTEXT_INFO_SIZE = LOG_TMPBUF_SIZE - TASK_CONTEXT_SIZE; // task 执行失败时打印前序task信息的长度限制
 constexpr u32 MAX_NAME_LEN = 64;
@@ -159,7 +151,7 @@ HcclResult HcclCommTaskExceptionLite::HandleExceptionCqe()
             CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[%s]GetThreadCqe fail, aicpuComm[%s], streamId[%u]",
                 __func__, aicpuComm->GetIdentifier().c_str(), streamLite->GetId()), ret);
 
-            ret = ProcessCqe(aicpuComm, cqeException, cqeStatus, aicpuCommInfo);
+            ret = ProcessCqe(aicpuComm, cqeException, cqeStatus, aicpuCommInfo, streamLite);
             CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[%s]ProcessCqe fail, aicpuComm[%s], streamId[%u], "
                 "cqeStatus[%d]", __func__, aicpuComm->GetIdentifier().c_str(), streamLite->GetId(), cqeStatus), ret);
         }
@@ -255,7 +247,8 @@ HcclResult HcclCommTaskExceptionLite::GetThreadCqe(hccl::Thread* thread, rtLogic
 }
 
 HcclResult HcclCommTaskExceptionLite::ProcessCqe(CollCommAicpu *aicpuComm, const rtLogicCqReport_t &exceptionInfo,
-    const CqeStatus &cqeStatus, const std::vector<std::pair<std::string, CollCommAicpuMgr *>> &aicpuCommInfo)
+    const CqeStatus &cqeStatus, const std::vector<std::pair<std::string, CollCommAicpuMgr *>> &aicpuCommInfo,
+    Hccl::StreamLite *streamLite)
 {
     if (cqeStatus == dfx::CqeStatus::kDefault) {
         return HCCL_SUCCESS;
@@ -266,15 +259,38 @@ HcclResult HcclCommTaskExceptionLite::ProcessCqe(CollCommAicpu *aicpuComm, const
         return HCCL_SUCCESS;
     }
 
+    // A3 Ns快恢不包含RT_SDMA_DATAERR， A5当前包含
+    bool isSdmaTypeErr = cqeStatus == CqeStatus::kCqeException &&
+                        exceptionInfo.sqeType == sdmaSqeType;
+    bool isSdmaDataErr = exceptionInfo.errorCode == RT_SDMA_COMPDATAERR ||
+                        exceptionInfo.errorCode == RT_SDMA_COMPERR;
+    
+    bool isUbTypeErr = cqeStatus == CqeStatus::kCqeException &&
+                    exceptionInfo.sqeType == ubSqeType;
+    bool isUbDataErr = exceptionInfo.errorCode == RT_UB_LOCAL_OPERATIOINERR ||
+                    exceptionInfo.errorCode == RT_UB_REMOTE_OPERATIOINERR ||
+                    exceptionInfo.errorCode == RT_UB_LINK_FAILEDERR;
+    bool retryEnable = hcomm::GetOpRetryEnable();
+    bool canRetry = retryEnable && ((isSdmaTypeErr && isSdmaDataErr) || (isUbTypeErr && isUbDataErr));
+    LogControl retryLog(false, canRetry);
+
+    if (canRetry) {
+        streamLite->setOpRetryStopFlag();
+    }
+
     HcclResult ret = HCCL_SUCCESS;
     const u32 sqeId = GetSqeId(exceptionInfo.taskId, exceptionInfo.streamId);
     ret = PrintTaskExceptionBySqeId(aicpuComm, exceptionInfo.sqId, sqeId);
     CHK_PRT_CONT(ret != HCCL_SUCCESS, HCCL_ERROR("[PrintTaskExceptionBySqeId]fail, ret[%d], group[%s], sqId[%u], taskId[%u]",
         ret, aicpuComm->GetIdentifier().c_str(), exceptionInfo.sqId, exceptionInfo.taskId)); // 如果上报失败，继续打印taskException
 
-    ret = ReportErrMsg(aicpuComm, exceptionInfo);
+    ret = ReportErrMsg(aicpuComm, exceptionInfo, canRetry);
     CHK_PRT_CONT(ret != HCCL_SUCCESS, HCCL_ERROR("[ReportErrMsg]fail, ret[%d], group[%s], sqId[%u], taskId[%u]",
         ret, aicpuComm->GetIdentifier().c_str(), exceptionInfo.sqId, exceptionInfo.taskId)); // 如果上报失败，继续打印taskException
+
+    aicpuComm->UpdateCqeDfxExtendInfo(exceptionInfo, cqeStatus);
+    CHK_PRT_CONT(hcomm::GetTaskExceptionEnable() == false,
+                 HCCL_ERROR("[UpdateCqeDfxExtendInfo] get DfxExtendInfo failed"));
 
     // notify超时场景：step1 打印当前流信息；step2 打印当前通信域信息；step3 打印其他通信域信息
     if (cqeStatus == dfx::CqeStatus::kCqeException && exceptionInfo.sqeType == RT_STARS_SQE_TYPE_PLACE_HOLDER) {
@@ -294,7 +310,8 @@ u32 HcclCommTaskExceptionLite::GetSqeId(uint16_t taskId, uint16_t streamId)
     return (static_cast<u32>(taskId) << TASK_ID_SHIFT_BITS) | static_cast<u32>(streamId);
 }
  	 
-HcclResult HcclCommTaskExceptionLite::ReportErrMsg(CollCommAicpu *aicpuComm, const rtLogicCqReport_t &exceptionInfo)
+HcclResult HcclCommTaskExceptionLite::ReportErrMsg(CollCommAicpu *aicpuComm, const rtLogicCqReport_t &exceptionInfo,
+                                                   const bool canRetry)
 {
     CHK_PTR_NULL(aicpuComm);
     CHK_PTR_NULL(aicpuComm->GetHcclCommDfxLite());
@@ -314,9 +331,12 @@ HcclResult HcclCommTaskExceptionLite::ReportErrMsg(CollCommAicpu *aicpuComm, con
         CHK_RET(GenerateErrorMessageReport(aicpuComm, *curTask, exceptionInfo, errMsgInfo));
         CHK_RET(aicpuComm->SendErrorMessageReportToHost(errMsgInfo));
 
+        // 触发非SDMA/UB错误、不使能重执行触发SDMA/UB错误、使能重执行触发无法重执行的错误时，进行故障上报
         // 2) send mbox to tsfw
-        u32 notifyId = curTask->dfxOpInfo_->cpuWaitAicpuNotifyId_;
-        CHK_RET(SendTaskExceptionByMBox(notifyId, 0, exceptionInfo));
+        if (!canRetry) {
+            u32 notifyId = curTask->dfxOpInfo_->cpuWaitAicpuNotifyId_;
+            CHK_RET(SendTaskExceptionByMBox(notifyId, 0, exceptionInfo));
+        }
         aicpuComm->SetErrorReported(true);
     }
     return HCCL_SUCCESS;
