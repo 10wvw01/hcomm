@@ -2420,14 +2420,20 @@ CommunicatorImpl::~CommunicatorImpl()
     HCCL_RUN_INFO("[~CommunicatorImpl] cclBuffer free, commId[%s] ", id.c_str());
 }
 
-HcclResult CommunicatorImpl::DestroyDpuKernelResource()
+HcclResult CommunicatorImpl::DestroyDpuKernelResource() noexcept
 {
     // 终止Dpu Kernel的TaskRun
     if (!isDpuKernelLaunched) {
         return HCCL_SUCCESS;
     }
 
-    CHK_RET(WaitDpuKernelThreadTerminate());
+    HcclResult ret = HCCL_SUCCESS;
+    try {
+        ret = WaitDpuKernelThreadTerminate();
+    } catch (...) {
+        ret = HCCL_E_INTERNAL;
+    }
+    CHK_RET(ret);
 
     // 切换回 dpu ctx
     aclError aclRet = aclrtSetCurrentContext(dpuContext);
@@ -2447,7 +2453,7 @@ HcclResult CommunicatorImpl::DestroyDpuKernelResource()
         g_commNum--;
     } else {
         // reset DPU kernel 线程
-        HcclResult ret = HrtResetXpuDevice(TEMP_DEV_TYPE_DPU, 0);
+        ret = HrtResetXpuDevice(TEMP_DEV_TYPE_DPU, 0);
         if (HCCL_SUCCESS != ret) {
             HCCL_ERROR("ResetXpuDevice Failed, return[%d]", ret);
             aclRet = aclrtSetCurrentContext(npuContext);
