@@ -66,6 +66,8 @@ private:
     static void ReturnToPool(std::vector<ResInfo> &pool, const std::vector<ResInfo> &res);
     CcuResult ComputeVariableAddr(const CcuVarEventRes &res, uint32_t index, uint64_t &va) const;
     static CcuResult ComputeEventAddr(const CcuVarEventRes &res, uint32_t index, uint64_t &va);
+    // 释放资源前，将 Alloc 阶段映射的进程可访问 VA 逐个 unmap（仅处理已保存 VA 的资源）
+    static void UnmapSavedAddrs(const CcuVarEventRes &res);
 
     int32_t devLogicId_{-1};
     uint64_t handleSeed_{0};

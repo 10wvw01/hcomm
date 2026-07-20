@@ -345,12 +345,30 @@ CcuResult HcommCcuKernelLaunch(ThreadHandle threadHandle,
 // 将CCU资源(resType + resId)通过runtime映射为当前进程可访问的VA
 static CcuResult CcuMapDevResAddress(uint32_t dieId, rtDevResType_t resType, uint32_t resId, uint64_t &va);
 
-// 为一次申请的 num 个资源逐个注册进程可访问 VA 并缓存到管理器，失败时回收该 handle
+// 解除CcuMapDevResAddress映射的进程可访问VA，与映射一一对应
+static CcuResult CcuUnmapDevResAddress(uint32_t dieId, rtDevResType_t resType, uint32_t resId);
+
+// 为一次申请的 num 个资源逐个注册进程可访问 VA 并缓存到管理器，失败时解除已映射并回收该 handle
 static CcuResult CcuRegisterVarEventAddrs(hcomm::CcuVarEventResMgr &resMgr,
     hcomm::CcuVarEventType type, rtDevResType_t resType, uint64_t handle, uint32_t num)
 {
+    struct MappedRes {
+        uint32_t dieId;
+        uint32_t resId;
+    };
     std::vector<uint64_t> vaList{};
+    std::vector<MappedRes> mapped{};
     vaList.reserve(num);
+    mapped.reserve(num);
+
+    // 失败回滚：先解除本次已成功映射的资源，再归还资源池
+    auto rollback = [&]() {
+        for (auto it = mapped.rbegin(); it != mapped.rend(); ++it) {
+            (void)CcuUnmapDevResAddress(it->dieId, resType, it->resId);
+        }
+        (void)resMgr.ReleaseByHandle(handle);
+    };
+
     for (uint32_t index = 0; index < num; index++) {
         uint8_t dieId = 0;
         uint32_t resId = 0;
@@ -358,22 +376,23 @@ static CcuResult CcuRegisterVarEventAddrs(hcomm::CcuVarEventResMgr &resMgr,
             ? resMgr.GetVariableXnId(handle, index, dieId, resId)
             : resMgr.GetEventCkeId(handle, index, dieId, resId);
         if (idRet != CcuResult::CCU_SUCCESS) {
-            (void)resMgr.ReleaseByHandle(handle);
+            rollback();
             return idRet;
         }
 
         uint64_t va = 0;
         CcuResult mapRet = CcuMapDevResAddress(dieId, resType, resId, va);
         if (mapRet != CcuResult::CCU_SUCCESS) {
-            (void)resMgr.ReleaseByHandle(handle);
+            rollback();
             return mapRet;
         }
         vaList.push_back(va);
+        mapped.push_back({dieId, resId});
     }
 
     CcuResult saveRet = resMgr.SaveAddrs(type, handle, vaList);
     if (saveRet != CcuResult::CCU_SUCCESS) {
-        (void)resMgr.ReleaseByHandle(handle);
+        rollback();
         return saveRet;
     }
     return CcuResult::CCU_SUCCESS;
@@ -423,7 +442,6 @@ CcuResult HcommCcuEventAlloc(CcuInsHandle insHandle, uint8_t dieId, uint32_t num
     return CcuResult::CCU_SUCCESS;
 }
 
-// 将CCU资源(resType + resId)通过runtime映射为当前进程可访问的VA
 static CcuResult CcuMapDevResAddress(uint32_t dieId, rtDevResType_t resType, uint32_t resId, uint64_t &va)
 {
     rtDevResInfo resInfo{};
@@ -447,6 +465,25 @@ static CcuResult CcuMapDevResAddress(uint32_t dieId, rtDevResType_t resType, uin
     }
 
     va = mappedAddr;
+    return CcuResult::CCU_SUCCESS;
+}
+
+static CcuResult CcuUnmapDevResAddress(uint32_t dieId, rtDevResType_t resType, uint32_t resId)
+{
+    rtDevResInfo resInfo{};
+    resInfo.dieId    = dieId;
+    resInfo.procType = RT_PROCESS_CP1;
+    resInfo.resType  = resType;
+    resInfo.resId    = resId;
+    resInfo.flag     = 0;
+
+    auto ret = rtReleaseDevResAddress(&resInfo);
+    if (ret != RT_ERROR_NONE) {
+        HCCL_ERROR("[%s] failed[%d], dieId[%u] resType[%d] resId[%u].",
+            __func__, ret, dieId, resType, resId);
+        return CcuResult::CCU_E_INTERNAL;
+    }
+
     return CcuResult::CCU_SUCCESS;
 }
 

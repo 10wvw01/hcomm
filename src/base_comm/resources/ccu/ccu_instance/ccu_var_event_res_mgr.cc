@@ -19,6 +19,8 @@
 #include "ccu_dev_mgr_imp.h"
 #include "../ccu_device/ccu_res_specs.h"
 
+#include "rt_external.h"
+
 namespace hcomm {
 
 CcuVarEventResMgr &CcuVarEventResMgr::GetInstance(const int32_t deviceLogicId)
@@ -331,6 +333,33 @@ CcuResult CcuVarEventResMgr::GetSavedAddr(CcuVarEventType type, uint64_t handle,
     return CCU_SUCCESS;
 }
 
+void CcuVarEventResMgr::UnmapSavedAddrs(const CcuVarEventRes &res)
+{
+    // 仅 unmap Alloc 阶段已成功映射并保存 VA 的资源；错误回滚路径中 vaList 为空，天然跳过
+    if (res.vaList.empty() || res.resInfos.empty()) {
+        return;
+    }
+
+    const rtDevResType_t resType = (res.type == CcuVarEventType::VARIABLE)
+        ? RT_RES_TYPE_CCU_XN : RT_RES_TYPE_CCU_CKE;
+    const uint32_t startId = res.resInfos[0].startId;
+    for (uint32_t index = 0; index < res.vaList.size(); index++) {
+        rtDevResInfo resInfo{};
+        resInfo.dieId    = res.dieId;
+        resInfo.procType = RT_PROCESS_CP1;
+        resInfo.resType  = resType;
+        resInfo.resId    = startId + index;
+        resInfo.flag     = 0;
+
+        rtError_t ret = rtReleaseDevResAddress(&resInfo);
+        if (ret != RT_ERROR_NONE) {
+            HCCL_ERROR("[CcuVarEventResMgr][%s] rtReleaseDevResAddress failed[%d], dieId[%u] "
+                "resType[%d] resId[%u].", __func__, ret, res.dieId,
+                static_cast<int32_t>(resType), startId + index);
+        }
+    }
+}
+
 CcuResult CcuVarEventResMgr::ReleaseByHandle(uint64_t handle)
 {
     CcuVarEventRes res{};
@@ -344,6 +373,9 @@ CcuResult CcuVarEventResMgr::ReleaseByHandle(uint64_t handle)
         res = std::move(it->second);
         resMap_.erase(it);
     }
+
+    // 归还资源池前，先解除该 handle 已映射的进程可访问 VA
+    UnmapSavedAddrs(res);
 
     if (res.resRepo == nullptr) {
         return CCU_SUCCESS;
@@ -374,6 +406,9 @@ CcuResult CcuVarEventResMgr::ReleaseByInstance(CcuInsHandle insHandle)
     }
 
     for (auto &res : toRelease) {
+        // ccu_instance 析构释放资源前，先解除 Alloc 阶段映射的进程可访问 VA
+        UnmapSavedAddrs(res);
+
         if (res.resRepo == nullptr) {
             continue;
         }
