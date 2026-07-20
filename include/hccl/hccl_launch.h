@@ -128,7 +128,9 @@ static inline HcclResult HcclKernelLaunchCfgInit(HcclKernelLaunchCfg *kernelLaun
  * @param HcclKernelLaunchCfg kernel launch cfg
  * @return HcclResult
  *   HCCL_SUCCESS: success
- *   HCCL_E_NOT_SUPPORT: HcclGroupStart not called
+ *   HCCL_E_PTR: null pointer (comm, opInfo, funcInfo, userStream, or kernelLaunchCfg is null,
+ *                or args is null when argSize > 0)
+ *   HCCL_E_PARA: parameter error (argSize exceeds P2P_MAX_ARG_SIZE)
  *   HCCL_E_INTERNAL: internal error (async task failure, communication task failure)
  */
 
