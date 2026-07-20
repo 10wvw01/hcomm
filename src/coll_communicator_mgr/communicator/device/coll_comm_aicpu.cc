@@ -19,17 +19,6 @@
 #include "notify_manager.h"
 #include "coll_comm_aicpu_mgr.h"
 
-CollCommAicpu::~CollCommAicpu()
-{
-    if (commEngineResAicpuMgr_ != nullptr) {
-        std::unique_lock<std::shared_mutex> rwLock(commEngineResAicpuMgr_->GetThreadMutex());
-        for (auto& thread : commEngineResAicpuMgr_->GetAllThread()) {
-            HcommThreadRegisterCheckExecStatus(reinterpret_cast<ThreadHandle>(thread.get()), nullptr);
-        }
-    }
-    HCCL_RUN_INFO("[CollCommAicpu][%s]Group[%s] destroy success", __func__, identifier_.c_str());
-}
-
 HcclResult CollCommAicpu::InitManagers()
 {
     // 初始化 CommEngineResAicpuMgr（管理 Thread + Notify）
