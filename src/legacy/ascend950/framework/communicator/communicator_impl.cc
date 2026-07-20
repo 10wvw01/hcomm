@@ -536,12 +536,11 @@ void CommunicatorImpl::ExecuteFastCcuLaunch(const CollOpParams &opParams, aclrtS
         (void)memcpy_s(&ccuParams[0].args[1], sizeof(ccuParams[0].args[1]), &opParams.recvBuf,
                     sizeof(ccuParams[0].args[1]));
     }
+
     auto vector_zero_count = params.count[0];
-
     auto &opbaseStream = GetStreamManager().opbase;
-    auto  mStream      = params.isSlave ? opbaseStream->GetSlave(slaveIndex)->GetPtr() : stream;
-    u32   streamNum    = params.count.size();
-
+    auto mStream = params.isSlave ? opbaseStream->GetSlave(slaveIndex)->GetPtr() : stream;
+    u32 streamNum = params.count.size();
     if (streamNum > 1) {
         timeout = notifyTimeoutCfg.GetNotifyTimeout();
         mStreamId = params.isSlave ? opbaseStream->GetSlave(slaveIndex++)->GetId() : HrtGetStreamId(mStream);
@@ -2472,18 +2471,6 @@ MirrorTaskManager &CommunicatorImpl::GetMirrorTaskManager() const
 CommunicatorImpl::~CommunicatorImpl()
 {
     HCCL_INFO("[~CommunicatorImpl] start CommunicatorImpl destroy, commId[%s]", id.c_str());
-    if (isDpuKernelLaunched) { // 如果仍有dpu资源，进行销毁，避免多次调用
-        (void)DeinitDpuKernel();
-    }
-    (void)NotifyAicpuDestroyComm();
-    ccuDrvHandle = nullptr;
-
-    DeInitPreResource();
-    HCCL_RUN_INFO("[~CommunicatorImpl] cclBuffer free, commId[%s] ", id.c_str());
-}
-
-HcclResult CommunicatorImpl::DeinitDpuKernel()
-{
     (void)DestroyDpuKernelResource();
     (void)DestroyDpuTaskexpShmemInDevice();
     (void)DestroyKFCWorkSpaceVA();
@@ -2500,8 +2487,11 @@ HcclResult CommunicatorImpl::DeinitDpuKernel()
         }
     }
     g_taskExpMemMap.erase(id);
-    isDpuKernelLaunched = false;
-    return HCCL_SUCCESS;
+    (void)NotifyAicpuDestroyComm();
+    ccuDrvHandle = nullptr;
+
+    DeInitPreResource();
+    HCCL_RUN_INFO("[~CommunicatorImpl] cclBuffer free, commId[%s] ", id.c_str());
 }
 
 HcclResult CommunicatorImpl::DestroyDpuKernelResource()
@@ -3575,7 +3565,7 @@ HcclResult CommunicatorImpl::AllocAndRegKFCWorkSpace(uint64_t size, const std::s
     int32_t deviceLogicId = 0;
     aclError aclRet = aclrtGetLogicDevIdByUserDevId(devLogicId, &deviceLogicId);  // userDevId 转 logicDevId
     if (aclRet != ACL_SUCCESS) {
-        HCCL_ERROR("[CommunicatorImpl::%s] aclrtGetLogicDevIdByUserDevId failed, devLogicId: %d, ret: %d", __func__, devLogicId, aclRet);
+        HCCL_ERROR("[CommunicatorImpl::%s] aclrtGetLogicDevIdByUserDevId failed, devLogicId: %u, ret: %d", __func__, devLogicId, aclRet);
         return HCCL_E_RUNTIME;
     }
     CHK_RET(HrtHalGetDeviceInfo(deviceLogicId, MODULE_TYPE_SYSTEM, INFO_TYPE_HD_CONNECT_TYPE, it->second.connectType_));
@@ -3611,7 +3601,7 @@ HcclResult CommunicatorImpl::AllocAndRegKFCWorkSpace(uint64_t size, const std::s
         it->second.accessVA_ = nullptr;
         return ret;
     }
-    HCCL_INFO("CommunicatorImpl::AllocAndRegKFCWorkSpace va_[0x%llx], accessVA_[0x%llx]", it->second.va_, it->second.accessVA_);
+    HCCL_INFO("CommunicatorImpl::AllocAndRegKFCWorkSpace va_[%p], accessVA_[%p]", it->second.va_, it->second.accessVA_);
     return HCCL_SUCCESS;
 }
 
@@ -3656,17 +3646,19 @@ HcclResult CommunicatorImpl::DestroyKFCWorkSpaceVA()
         int32_t deviceLogicId = 0;
         aclError aclRet = aclrtGetLogicDevIdByUserDevId(devLogicId, &deviceLogicId); // userDevId 转 logicDevId
         if (aclRet != ACL_SUCCESS) {
-            HCCL_ERROR("[CommunicatorImpl::%s] aclrtGetLogicDevIdByUserDevId failed, devLogicId: %d, ret: %d", __func__, devLogicId, aclRet);
+            HCCL_ERROR("[CommunicatorImpl::%s] aclrtGetLogicDevIdByUserDevId failed, devLogicId: %u, ret: %d", __func__, devLogicId, aclRet);
             return HCCL_E_RUNTIME;
         }
 
         // 必须先halHostUnregister解除映射，再释放设备内存，否则HrtFree会因内存被pin住而异常
-        if (tmpShmem.second.va_ != nullptr) {
-            HcclResult ret = HrtHalHostUnregister(tmpShmem.second.va_, deviceLogicId);
+        if (tmpShmem.second.accessVA_ != nullptr) {
+            HcclResult ret = HrtHalHostUnregister(tmpShmem.second.accessVA_, deviceLogicId);
             if (ret != HCCL_SUCCESS) {
                 HCCL_ERROR("[CommunicatorImpl::%s] HrtHalHostUnregister failed, ret[%d]", __func__, ret);
             }
+        }
 
+        if (tmpShmem.second.va_ != nullptr) {
             if (tmpShmem.second.connectType_ == HOST_DEVICE_CONNECT_TYPE_PCIE) {
                 DECTOR_TRY_CATCH("CommunicatorImpl", HrtFree(tmpShmem.second.va_));
             } else if (tmpShmem.second.connectType_ == HOST_DEVICE_CONNECT_TYPE_UB) {

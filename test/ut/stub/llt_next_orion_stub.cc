@@ -185,7 +185,7 @@ HcclResult Socket::IRecvWithHeart(void *data, u64 size, u64& compSize) const
     return HCCL_SUCCESS;
 }
  
-void Socket::SendAsync(const u8 *sendBuf, u32 size)
+void Socket::SendAsync(const void *sendBuf, u32 size)
 {
     return;
 }
@@ -2058,7 +2058,7 @@ HcclResult ProfilingReporter::Init()
     return HCCL_SUCCESS;
 }
 
-void ProfilingReporter::SetCurrDfxOpInfo(std::shared_ptr<DfxOpInfo> dfxOpInfo)
+void ProfilingReporter::SetCurrDfxOpInfo(std::shared_ptr<DfxOpInfo> dfxOpInfo) const
 {
 }
 
@@ -2728,7 +2728,7 @@ HcclResult HcclGetCclBuffer(
     return HCCL_SUCCESS;
 }
 
-HcclResult HcclGetRankGraphV2(HcclComm *comm, void **rankGraph)
+HcclResult HcclGetRankGraphV2(const HcclComm *comm, void **rankGraph)
 {
     return HCCL_SUCCESS;
 }
