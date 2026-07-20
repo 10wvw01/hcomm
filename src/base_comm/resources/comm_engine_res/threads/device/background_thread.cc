@@ -172,7 +172,7 @@ HcclResult BackgroundThread::Start()
     };
 
     // 注册守护进程函数
-    //Hccl::AicpuDaemonService::GetInstance().Register(&Hcomm::ExceptionCallBackDeamon::GetInstance());
+    Hccl::AicpuDaemonService::GetInstance().Register(&Hcomm::ExceptionCallBackDeamon::GetInstance());
 
 
     // 启动背景线程
