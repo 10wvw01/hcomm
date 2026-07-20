@@ -511,16 +511,12 @@ void RoceTransportLiteImpl::WaitWithTimeout(u32 index, const StreamLite &stream,
 void RoceTransportLiteImpl::BuildRdmaDbSendTask(const StreamLite &stream, u64 remoteAddr, u64 dbValue) const
 {
     stream.GetRtsq()->RdmaDbSend(remoteAddr, dbValue);
-    stream.GetRtsq()->LaunchTask();
-    HCCL_INFO("[RoceTransportLiteImpl::%s] Rtsq RdmaDbSend Sqe LaunchTask Immediately. ", __func__);
 }
 
 // 下发Rtsq sqe, NotifyWait
 void RoceTransportLiteImpl::BuildNotifyWaitTask(u32 notifyId, const StreamLite &stream, u32 timeout) const
 {
     stream.GetRtsq()->NotifyWait(notifyId, timeout);
-    stream.GetRtsq()->LaunchTask();
-    HCCL_INFO("[RoceTransportLiteImpl::%s] Rtsq NotifyWait Sqe LaunchTask Immediately. ", __func__);
 }
 
 void RoceTransportLiteImpl::SetFenceConfig(SqeConfigLite &cfg)
