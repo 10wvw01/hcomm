@@ -12,7 +12,6 @@ set(src_list
     coll_comm_aicpu_mgr.cc
     coll_comm_aicpu.cc
     hccl_aicpu_hdc_handler.cc
-    independent_op_aicpu_interface.cc
 )
 
 if(TARGET ccl_kernel)
@@ -25,6 +24,7 @@ if(TARGET ccl_kernel)
     )
 endif()
 
+add_subdirectory(c_adpt)
 add_subdirectory(resource_mgr)
 
 if(TARGET hcomm)
