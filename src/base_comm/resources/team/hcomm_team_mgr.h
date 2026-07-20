@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <memory>
+#include <mutex>
 #include <unordered_map>
 #include <vector>
 #include "hccl/hccl_types.h"
@@ -27,21 +28,36 @@ typedef struct {
     CommEngine engine;
     uint32_t memberNum;
     uint32_t selfMemberId;
+    uint64_t **channels;
+    uint64_t *channelNumPerMember;
     uint32_t netLayer;
     uint32_t *worldTeamIds;
-    uint64_t *channelNumPerMember;
-    uint64_t **channels;
-    CommMem *remoteMems;
-    uint64_t remoteMemNum;
-    void *devSymWin;
-    void *devRemoteMems;
-    uint32_t bindType;
-    uint64_t reserved[8];
+    HcommTeamWorkSpace workspace;
+    uint64_t reserved[6];
 } HcommTeam;
 
 typedef struct {
-    uint64_t reserved[8];
+    CommAbiHeader header;
+    uint64_t memsNum;
+    CommMem *mems;
+    uint64_t reserved[6];
 } HcommWindow;
+
+typedef struct {
+    CommMem *remoteMems;
+    uint64_t remoteMemNum;
+    HcommTeamWorkSpaceRequirement workSpaceRequirement;
+    uint64_t workspaceSize;
+    uint64_t reserved[6];
+} HcommTeamWorkSpace;
+
+struct WindowEntry {
+    HcommWindow hostWindow{};
+    void *devWindow{nullptr};
+    void *devMems{nullptr};
+    CommMem *hostMems{nullptr};
+    HcommTeamHandle teamHandle{nullptr};
+};
 
 struct TeamEntry {
     HcommTeam hostTeam{};
@@ -56,16 +72,7 @@ struct TeamEntry {
     std::vector<uint64_t> hostChannelNums;
     std::vector<std::vector<uint64_t>> channelsList;
 
-    struct WindowEntry {
-        HcommWindow *hostWindow{nullptr};
-        HcommWindowBindType bindType{HCOMM_WINDOW_BIND_SYM_WIN};
-        void *devSymWin{nullptr};
-        void *devRemoteMems{nullptr};
-    };
-    std::vector<WindowEntry> windows;
-
     CommMem *hostRemoteMems{nullptr};
-    uint64_t remoteMemNum{0};
 
     HcommTeamHandle worldTeamHandle{nullptr};
     bool isSubTeam{false};
@@ -98,16 +105,19 @@ private:
     HcommTeamMgr &operator=(const HcommTeamMgr &) = delete;
 
     TeamEntry *FindTeamByHandle(HcommTeamHandle handle);
-    TeamEntry *FindTeamByWindowHandle(HcommWindowHandle handle);
+    WindowEntry *FindWindowByHandle(HcommWindowHandle handle);
     HcclResult SyncTeamToDevice(TeamEntry *entry);
+    HcclResult SyncWindowToDevice(WindowEntry *entry);
     HcclResult AllocAndCopyWorldTeamIds(TeamEntry *entry, const uint32_t *src, uint32_t memberNum);
     HcclResult AllocAndCopyChannels(TeamEntry *entry);
     HcclResult AllocAndCopyRemoteMems(TeamEntry *entry, const CommMem *src, uint32_t memberNum);
     void FreeTeamResources(TeamEntry *entry);
-    void FreeWindowResources(TeamEntry *entry, TeamEntry::WindowEntry &winEntry);
+    void FreeWindowResources(WindowEntry *entry);
     void FreeDeviceChannels(TeamEntry *entry);
 
+    std::mutex mutex_;
     std::unordered_map<HcommTeamHandle, std::unique_ptr<TeamEntry>> teams_;
+    std::unordered_map<HcommWindowHandle, std::unique_ptr<WindowEntry>> windows_;
     std::unordered_map<HcommWindowHandle, HcommTeamHandle> windowToTeamMap_;
 };
 

@@ -17,48 +17,79 @@ using namespace hcomm;
 HcommResult HcommTeamCreate(HcommTeamHandle worldTeam, const HcommTeamCreateDesc *desc,
                                HcommTeamHandle *team, uint64_t *outWorkSpaceSize)
 {
+    CHK_PTR_NULL(desc);
+    CHK_PTR_NULL(team);
+    CHK_PTR_NULL(outWorkSpaceSize);
+    CHK_PRT_RET(desc->memberNum == 0,
+        HCCL_ERROR("[HcommTeamCreate] memberNum is 0"), HCCL_E_PARA);
+    CHK_PRT_RET(desc->selfMemberId >= desc->memberNum,
+        HCCL_ERROR("[HcommTeamCreate] selfMemberId[%u] >= memberNum[%u]",
+            desc->selfMemberId, desc->memberNum), HCCL_E_PARA);
+    CHK_PRT_RET(desc->worldMemberIds == nullptr,
+        HCCL_ERROR("[HcommTeamCreate] worldMemberIds is null"), HCCL_E_PARA);
     return static_cast<HcommResult>(
         HcommTeamMgr::GetInstance().TeamCreate(worldTeam, desc, team, outWorkSpaceSize));
 }
 
 HcommResult HcommTeamDestroy(HcommTeamHandle team)
 {
+    CHK_PTR_NULL(team);
     return static_cast<HcommResult>(HcommTeamMgr::GetInstance().TeamDestroy(team));
 }
 
 HcommResult HcommTeamBindChannels(HcommTeamHandle team, const HcommTeamBindChannelsDesc *desc)
 {
+    CHK_PTR_NULL(team);
+    CHK_PTR_NULL(desc);
+    CHK_PTR_NULL(desc->channelNumPerMember);
+    CHK_PTR_NULL(desc->channelsByMemberId);
     return static_cast<HcommResult>(HcommTeamMgr::GetInstance().BindChannels(team, desc));
 }
 
 HcommResult HcommTeamBindWorkSpace(HcommTeamHandle team, const HcommTeamBindWorkSpaceDesc *desc)
 {
+    CHK_PTR_NULL(team);
+    CHK_PTR_NULL(desc);
+    CHK_PTR_NULL(desc->remoteMems);
     return static_cast<HcommResult>(HcommTeamMgr::GetInstance().BindWorkSpace(team, desc));
 }
 
 HcommResult HcommTeamWindowRegister(HcommTeamHandle team, HcommWindowHandle *handle)
 {
+    CHK_PTR_NULL(team);
+    CHK_PTR_NULL(handle);
     return static_cast<HcommResult>(HcommTeamMgr::GetInstance().WindowRegister(team, handle));
 }
 
 HcommResult HcommTeamBindWindow(HcommTeamHandle team, HcommWindowHandle handle,
                                    const HcommTeamBindWindowDesc *desc)
 {
+    CHK_PTR_NULL(team);
+    CHK_PTR_NULL(handle);
+    CHK_PTR_NULL(desc);
+    CHK_PTR_NULL(desc->devSymWin);
+    CHK_PTR_NULL(desc->devRemoteMems);
     return static_cast<HcommResult>(HcommTeamMgr::GetInstance().BindWindow(team, handle, desc));
 }
 
 HcommResult HcommTeamWindowDestroy(HcommWindowHandle handle)
 {
+    CHK_PTR_NULL(handle);
     return static_cast<HcommResult>(HcommTeamMgr::GetInstance().WindowDestroy(handle));
 }
 
 HcommResult HcommTeamGetWorldTeamIds(HcommTeamHandle team, const uint32_t **worldTeamIds,
                                         uint32_t *memberNum)
 {
+    CHK_PTR_NULL(team);
+    CHK_PTR_NULL(worldTeamIds);
+    CHK_PTR_NULL(memberNum);
     return static_cast<HcommResult>(HcommTeamMgr::GetInstance().GetWorldTeamIds(team, worldTeamIds, memberNum));
 }
 
 HcommResult HcommTeamGetNetLayer(HcommTeamHandle team, uint32_t *netLayer)
 {
+    CHK_PTR_NULL(team);
+    CHK_PTR_NULL(netLayer);
     return static_cast<HcommResult>(HcommTeamMgr::GetInstance().GetNetLayer(team, netLayer));
 }
