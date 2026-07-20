@@ -56,8 +56,10 @@ uint32_t topoInstId = 0;
 uint32_t num = 0;
 HcclRankGraphGetEndpointNum(comm, netLayer, topoInstId, &num);
 uint32_t descNum = num;
+EndpointDesc endpointDesc[8]; // 调用方分配内存，数组大小需不小于num
 HcclRankGraphGetEndpointDesc(comm, netLayer, topoInstId, &descNum, endpointDesc);
-EndpointAttrBwCoeff bwCoeff{};
+uint32_t rankId = 0; // 需要查询的端点所属的rank ID
+EndpointAttrBwCoeff bwCoeff = {0};
 uint32_t size = sizeof(EndpointAttrBwCoeff); //必须等于目标类型大小
 HcclRankGraphGetEndpointInfo(comm, rankId, endpointDesc, ENDPOINT_ATTR_BW_COEFF, size, &bwCoeff);
 ```
