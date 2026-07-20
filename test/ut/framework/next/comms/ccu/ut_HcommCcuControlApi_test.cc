@@ -1007,6 +1007,25 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuInsCreate_When_AllFine_Expect_ReturnCc
     DestroyCcuResDescs(resDescs);
 }
 
+// HcommCcuInsCreate 内部实例创建或登记失败时返回 CCU_E_INTERNAL，且不产生实例句柄
+TEST_F(HcommCcuControlApiTest, Ut_HcommCcuInsCreate_When_ManagerInternalError_Expect_ReturnCcuEINTERNAL)
+{
+    constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 2;
+    MOCKER(HcclGetThreadDeviceId).stubs().will(returnValue(fakeDevId));
+
+    HcommCcuResDescHandle resDescs[hcomm::CCU_MAX_IODIE_NUM] = {0, 0};
+    CreateCcuResDescsPair(resDescs);
+    MOCKER_CPP(&hcomm::CcuInstanceMgr::CreateByResDescs).stubs()
+        .will(returnValue(CcuResult::CCU_E_INTERNAL));
+
+    CcuInsHandle insHandle{0};
+    EXPECT_EQ(HcommCcuInsCreate(resDescs, hcomm::CCU_MAX_IODIE_NUM, &insHandle),
+        CcuResult::CCU_E_INTERNAL);
+    EXPECT_EQ(insHandle, 0);
+
+    DestroyCcuResDescs(resDescs);
+}
+
 // HcommCcuInsCreate 入参 ccuInsHandle 为空指针，返回 CCU_E_PTR
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuInsCreate_When_NullInsHandle_Expect_ReturnCcuEPTR)
 {
@@ -1112,14 +1131,14 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuInsCreate_When_ResUnavail_Expect_Retur
     DestroyCcuResDescs(resDescs);
 }
 
-// HcommCcuInsCreateDefault 忽略入参 dieIds/dieNum，申请两个 die 全部资源，返回 CCU_SUCCESS
+// HcommCcuInsCreateDefault 使用当前 Device 上所有已使能 ioDie 的全部资源，返回 CCU_SUCCESS
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuInsCreateDefault_When_AllFine_Expect_ReturnCcuSUCCESS)
 {
     CcuResult ccuRet = CcuResult::CCU_E_RESERVED;
     constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 14;
     (void)MockCcuDeviceEnv(fakeDevId);
 
-    // 入参 dieIds/dieNum 应被忽略，这里故意传入空数组/0 验证不影响结果
+    // dieIds/dieNum 为保留参数，调用方按契约传入 nullptr/0
     CcuInsHandle insHandle{0};
     ccuRet = HcommCcuInsCreateDefault(nullptr, 0, &insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
@@ -1138,6 +1157,20 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuInsCreateDefault_When_NullInsHandle_Ex
 
     ccuRet = HcommCcuInsCreateDefault(nullptr, 0, nullptr);
     EXPECT_EQ(ccuRet, CcuResult::CCU_E_PTR);
+}
+
+// HcommCcuInsCreateDefault 内部实例创建或登记失败时返回 CCU_E_INTERNAL，且不产生实例句柄
+TEST_F(HcommCcuControlApiTest,
+    Ut_HcommCcuInsCreateDefault_When_ManagerInternalError_Expect_ReturnCcuEINTERNAL)
+{
+    constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 2;
+    MOCKER(HcclGetThreadDeviceId).stubs().will(returnValue(fakeDevId));
+    MOCKER_CPP(&hcomm::CcuInstanceMgr::CreateByAllRes).stubs()
+        .will(returnValue(CcuResult::CCU_E_INTERNAL));
+
+    CcuInsHandle insHandle{0};
+    EXPECT_EQ(HcommCcuInsCreateDefault(nullptr, 0, &insHandle), CcuResult::CCU_E_INTERNAL);
+    EXPECT_EQ(insHandle, 0);
 }
 
 // HcommCcuInsQueryResDesc 查询实例在指定 die 上的占用资源，正常路径返回 CCU_SUCCESS，
@@ -1222,4 +1255,3 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuInsQueryResDesc_When_NullResDesc_Expec
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
     DestroyCcuResDescs(resDescs);
 }
-

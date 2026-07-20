@@ -64,9 +64,9 @@ HcclResult HcclCommAssignCcuIns(HcclComm comm, CcuInsHandle insHandle);
 ## 调用示例
 
 ```c
-uint32_t dieIds[] = { 0 };
 CcuInsHandle insHandle = 0;
-CcuResult ccuRet = HcommCcuInsCreateDefault(dieIds, 1, &insHandle);
+// dieIds和dieNum为保留参数，当前版本分别传入NULL和0。
+CcuResult ccuRet = HcommCcuInsCreateDefault(NULL, 0, &insHandle);
 if (ccuRet != CCU_SUCCESS) {
     return ccuRet;
 }
