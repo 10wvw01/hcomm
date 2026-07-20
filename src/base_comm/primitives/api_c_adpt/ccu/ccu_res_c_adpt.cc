@@ -92,7 +92,7 @@ CcuResult HcommCcuQueryRemainResDesc(HcommCcuResDescHandle handle)
 {
     const uint32_t devLogicId = HcclGetThreadDeviceId();
 
-    // [1] die 合法性前置校验
+    // die 合法性前置校验
     uint32_t dieId = 0;
     CCU_CHK_RET(HcommCcuInsResDescQueryDieId(handle, &dieId));
     if (dieId >= hcomm::CCU_MAX_IODIE_NUM) {
@@ -105,7 +105,7 @@ CcuResult HcommCcuQueryRemainResDesc(HcommCcuResDescHandle handle)
         return CCU_E_UNAVAIL;
     }
 
-    // [2] 委托 CcuResDescMgr 在锁内查询剩余资源，防止 Get→Destroy 的 use-after-free
+    // 委托 CcuResDescMgr 在锁内查询剩余资源，防止 Get→Destroy 的 use-after-free
     auto &resDescMgr = hcomm::CcuInstanceMgr::GetInstance(devLogicId).GetResDescMgr();
     CCU_CHK_RET(resDescMgr.QueryRemainRes(handle, devLogicId));
 
