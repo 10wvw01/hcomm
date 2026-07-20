@@ -7883,7 +7883,7 @@ namespace hccl
             // 异步展开下发前, 校验dynamicSize与分配空间的大小, 如果大于分配空间, 则跳过 (不进行异步展开)
             if (dynamicDataSize > ASYNC_UNFOLD_MAX_DYNAMIC_SIZE) {
                 HCCL_WARNING("[HcclCommunicator][TryAsyncUnfold] opType[%d] opBaseOpIdx[%llu]: "
-                    "dynamicDataSize[%llu] > ASYNC_UNFOLD_MAX_DYNAMIC_SIZE[%llu]",
+                    "dynamicDataSize[%llu] > ASYNC_UNFOLD_MAX_DYNAMIC_SIZE[%u]",
                     opType, opBaseOpIdx_, dynamicDataSize, ASYNC_UNFOLD_MAX_DYNAMIC_SIZE);
 
                 // 根据op_async_unfold_info.h中的分析, 如果dynamicDataSize多大, 一定是由BSR/alltoallvc导致

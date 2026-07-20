@@ -17,7 +17,7 @@ namespace hccl {
 
 constexpr uint32_t ASYNC_UNFOLD_MAX_BSR_ITEM_NUM = 128;
 constexpr uint32_t ASYNC_UNFOLD_MAX_RANK_SIZE = 128;
-constexpr uint32_t ASYNC_UNFOLD_MAX_DYNAMIC_SIZE = 5 * 1024;
+constexpr uint32_t ASYNC_UNFOLD_MAX_DYNAMIC_SIZE = 10 * 1024; // 32P alltoallv requires 8200 B dynamic data
 
 // 定义结构体封装算子信息, 用于aicpu异步展开单算子 (< 1 + 129 = 130 KiB)
 // Part 1: static part of tiling data (~576 B < 1 KiB)
