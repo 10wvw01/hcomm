@@ -34,6 +34,10 @@ void NsRecoveryFuncLite::Call()
     }
     for (auto &commInfo : aicpuCommInfo) {
         CollCommAicpu* deviceComm = commInfo.second;
+        if (deviceComm == nullptr) {
+            HCCL_ERROR("[NsRecovery][BackGround] %s deviceComm is null", __func__);
+            continue;
+        }
         if (deviceComm->GetCommmStatus() == HcclCommStatus::HCCL_COMM_STATUS_INVALID) {
             continue;
         }
@@ -44,6 +48,10 @@ void NsRecoveryFuncLite::Call()
 
 void NsRecoveryFuncLite::HandleStopLaunch(CollCommAicpu *deviceComm) const
 {
+    if (deviceComm == nullptr) {
+        HCCL_ERROR("%s deviceComm is null", __func__);
+        return;
+    }
     if (deviceComm->GetCommmStatus() == HcclCommStatus::HCCL_COMM_STATUS_SUSPENDING) {
         return;
     }
@@ -61,6 +69,10 @@ void NsRecoveryFuncLite::HandleStopLaunch(CollCommAicpu *deviceComm) const
 
 void NsRecoveryFuncLite::HandleClean(CollCommAicpu *deviceComm)
 {
+    if (deviceComm == nullptr) {
+        HCCL_ERROR("%s deviceComm is null", __func__);
+        return;
+    }
     if (!deviceComm->GetNsRecoveryLitePtr()->IsNeedClean()) {
         return;
     }
@@ -70,7 +82,12 @@ void NsRecoveryFuncLite::HandleClean(CollCommAicpu *deviceComm)
     }
     HCCL_INFO("[NsRecovery][BackGround] received KfcCommand[NS_CLEAN]");
     StreamClean(deviceComm);
-    deviceComm->Clean();
+    ChannelAicpuMgr* channelMgr = deviceComm->GetChannelMgr();
+    if (channelMgr == nullptr) {
+        HCCL_ERROR("%s channelMgr is null, comm[%s]", __func__, deviceComm->GetIdentifier().c_str());
+        return;
+    }
+    channelMgr->Clean();
     deviceComm->GetNsRecoveryLitePtr()->SetNeedClean(false);
     deviceComm->GetNsRecoveryLitePtr()->BackGroundSetStatus(Hccl::KfcStatus::CLEAN_DONE);
     HCCL_INFO("[NsRecovery][BackGround] commId[%s] send KfcStatus[CLEAN_DONE]", deviceComm->GetIdentifier().c_str());
@@ -78,6 +95,10 @@ void NsRecoveryFuncLite::HandleClean(CollCommAicpu *deviceComm)
 
 void NsRecoveryFuncLite::StreamClean(CollCommAicpu *deviceComm)
 {
+    if (deviceComm == nullptr) {
+        HCCL_ERROR("%s deviceComm is null", __func__);
+        return;
+    }
     // 查询停流是否完成
     u32 localDevId{0};
     auto ret = drvGetLocalDevIDByHostDevID(deviceComm->GetTopoInfo().devicePhyId, &localDevId);
@@ -93,7 +114,12 @@ void NsRecoveryFuncLite::StreamClean(CollCommAicpu *deviceComm)
     }
 
     // 通过thread获得streamlite信息，清理资源
-    std::vector<std::shared_ptr<hccl::Thread>> threads = deviceComm->GetAllThread();
+    CommEngineResAicpuMgr* engineResMgr = deviceComm->GetCommEngineResMgr();
+    if (engineResMgr == nullptr) {
+        HCCL_ERROR("%s engineResMgr is null, comm[%s]", __func__, deviceComm->GetIdentifier().c_str());
+        return;
+    }
+    std::vector<std::shared_ptr<hccl::Thread>> threads = engineResMgr->GetAllThread();
     for (auto &thread : threads) {
         Hccl::StreamLite *streamLitePtr = reinterpret_cast<Hccl::StreamLite *>(thread->GetStreamLitePtr());
         streamLitePtr->GetRtsq()->Reset();
