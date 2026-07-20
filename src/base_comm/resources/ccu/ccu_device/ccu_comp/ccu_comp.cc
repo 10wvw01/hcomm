@@ -29,7 +29,6 @@
 namespace hcomm {
 
 constexpr TpProtocol LOOP_JETTY_PROTOCOL = TpProtocol::RTP; // 环回使用RTP避免被环境link down阻塞
-constexpr uint8_t CCU_MAX_MISSION_NUM = 16;
 
 // 设置为0，分配数量由channelCtxMgr决定，v1 默认1个
 constexpr uint32_t LOOP_CHANNEL_USE_JETTY  = 0;

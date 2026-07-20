@@ -11,27 +11,19 @@
 #ifndef CCU_PRIMITIVES_H
 #define CCU_PRIMITIVES_H
 
+#ifdef __cplusplus
+#include <cstddef>
+#else
+#include <stddef.h>
+#endif
+
 #include "ccu_types.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif // __cplusplus
 
-typedef enum {
-    CCU_DEFAULT = 0,   /**< default, now is scheduler mode */
-    CCU_SCHED   = 1,   /**< scheduler mode, with less loop resource */
-    CCU_MS      = 2,   /**< memory slices mode, with more loop resouce */
-    CCU_UNUSED  = 254,
-    CCU_RESERVED = 255 /**< reserved */
-} CcuInstanceType;
-
-// 以下接口当前平台层实现预埋，后续对外开放
-// 该数据结构当前内部使用，未对外
-struct CcuResDesc {
-    uint32_t dieId;
-    CcuInstanceType insType;
-};
-
+//todo: 注释待修改
 /**
  * @brief 启用CCU特性，初始化CCU平台层
  *
@@ -53,6 +45,18 @@ extern CcuResult HcommCcuInsDestroyLegacy(CcuInsHandle insHandle, int32_t curDev
 
 #ifdef __cplusplus
 }
+
+static_assert(sizeof(CcuResult) == sizeof(uint32_t), "CcuResult ABI changed");
+static_assert(sizeof(CcuInsHandle) == sizeof(uint64_t), "CcuInsHandle ABI changed");
+static_assert(sizeof(CcuKernelHandle) == sizeof(uint64_t), "CcuKernelHandle ABI changed");
+static_assert(sizeof(CcuInstanceType) == sizeof(uint32_t), "CcuInstanceType ABI changed");
+static_assert(sizeof(CcuResDesc) == 8, "CcuResDesc ABI changed");
+static_assert(offsetof(CcuResDesc, dieId) == 0, "CcuResDesc ABI changed");
+static_assert(offsetof(CcuResDesc, insType) == 4, "CcuResDesc ABI changed");
+static_assert(CCU_SUCCESS == 0 && CCU_E_NOT_INITIALIZED == 3 && CCU_E_NOT_SUPPORT == 5,
+    "CcuResult values changed");
+static_assert(CCU_DEFAULT == 0 && CCU_SCHED == 1 && CCU_MS == 2 && CCU_UNUSED == 254 && CCU_RESERVED == 255,
+    "CcuInstanceType values changed");
 #endif // __cplusplus
 
 #endif // CCU_PRIMITIVES_H

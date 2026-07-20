@@ -19,8 +19,6 @@
 #include "ccu_pfe_cfg_mgr.h"
 #include "ccu_comp.h"
 #include "ccu_res_batch_allocator.h"
-#include "ccu_kernel_mgr.h"
-
 
 // 支持ccu新老通信域混跑临时添加
 #include "unified_platform/ccu/ccu_device/ccu_res_specs.h"
@@ -111,10 +109,7 @@ CcuResult CcuDrvHandle::Init()
         CCU_CHK_RET(CcuResBatchAllocator::GetInstance(devLogicId_).Init());
     }
 
-    CCU_CHK_RET(CcuKernelMgr::GetInstance(devLogicId_).Init());
-
     CCU_EXCEPTION_HANDLE_END
-
     return CcuResult::CCU_SUCCESS;
 }
 
@@ -136,8 +131,6 @@ CcuResult CcuDrvHandle::Deinit()
     // 释放流程不打断，不抛异常，尽量尝试释放所有资源
     // 释放有时序要求
     HCCL_RUN_INFO("[CcuDrvHandle] start to deinit ccu driver, deviceLogicId[%d].", devLogicId_);
-    (void)CcuKernelMgr::GetInstance(devLogicId_).Deinit();
-
     if (!CheckCcuOpenSourceEnable()) {
         (void)CcuLegacyMgrDeinit(devLogicId_);
     } else {

@@ -16,7 +16,6 @@
 #include <adapter_error_manager_pub.h>
 #include "op_type.h"
 #include "task_exception_handler.h"
-#include "ccuTaskException.h"
 #include "hccl_types.h"
 #include "dpu_kernel_entrance.h"
 
@@ -264,7 +263,7 @@ void TaskExceptionHost::Process(rtExceptionInfo_t* exceptionInfo)
     }
 
     if (curTask->taskParam_.taskType == Hccl::TaskParamType::TASK_CCU) {
-        CcuTaskException::ProcessCcuException(exceptionInfo, *curTask); 
+        Hccl::TaskExceptionHandler::Process(exceptionInfo);
     } else {
         ProcessException(exceptionInfo, *curTask);
     }

@@ -34,6 +34,7 @@ message(STATUS "PRODUCT_SIDE=${PRODUCT_SIDE}")
 add_library(hcomm_headers INTERFACE)
 target_include_directories(hcomm_headers INTERFACE
     $<BUILD_INTERFACE:${HCOMM_DIR}/include>
+    $<BUILD_INTERFACE:${HCOMM_DIR}/include/ccu>
     $<BUILD_INTERFACE:${HCOMM_DIR}/include/hccl>
     $<BUILD_INTERFACE:${HCOMM_DIR}/pkg_inc>
     $<BUILD_INTERFACE:${HCOMM_DIR}/pkg_inc/hccl>
@@ -48,6 +49,7 @@ target_include_directories(hcomm_headers INTERFACE
 add_library(hccl_headers INTERFACE)
 target_include_directories(hccl_headers INTERFACE
     $<BUILD_INTERFACE:${HCOMM_DIR}/include>
+    $<BUILD_INTERFACE:${HCOMM_DIR}/include/ccu>
     $<BUILD_INTERFACE:${HCOMM_DIR}/include/hccl>
     $<BUILD_INTERFACE:${HCOMM_DIR}/pkg_inc>
     $<BUILD_INTERFACE:${HCOMM_DIR}/pkg_inc/hccl>
