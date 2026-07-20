@@ -12,60 +12,49 @@
 #define HCOMM_TEAM_MGR_H
 
 #include <cstdint>
+#include <cstdlib>
+#include <memory>
+#include <unordered_map>
 #include <vector>
 #include "hccl/hccl_types.h"
 #include "hcomm_res.h"
 #include "hcomm_team.h"
 
 namespace hcomm {
+
+typedef struct {
+    CommAbiHeader header;
+    CommEngine engine;
+    uint32_t memberNum;
+    uint32_t selfMemberId;
+    uint32_t netLayer;
+    uint32_t *worldTeamIds;
+    uint64_t *channelNumPerMember;
+    uint64_t **channels;
+    CommMem *remoteMems;
+    uint64_t remoteMemNum;
+    void *devSymWin;
+    void *devRemoteMems;
+    uint32_t bindType;
+    uint64_t reserved[8];
+} HcommTeam;
+
 typedef struct {
     uint64_t reserved[8];
 } HcommWindow;
 
-typedef struct {
-    CommMem *remoteMems;
-    uint64_t remoteMemNum;
-    HcommTeamWorkSpaceRequirement workSpaceRequirement;
-    uint64_t workspaceSize;
-    uint64_t reserved[6];
-} HcommTeamWorkSpace;
+struct TeamEntry {
+    HcommTeam hostTeam{};
+    void *devTeam{nullptr};
+    void *devWorldTeamIds{nullptr};
+    void *devChannelNums{nullptr};
+    void *devChannels{nullptr};
+    std::vector<void *> devChannelRows;
+    void *devRemoteMems{nullptr};
 
-class HcommTeamMgr {
-public:
-    HcommTeamMgr() = default;
-    ~HcommTeamMgr();
-
-    HcommTeamMgr(const HcommTeamMgr &) = delete;
-    HcommTeamMgr &operator=(const HcommTeamMgr &) = delete;
-
-    HcclResult Create(HcommTeamMgr *worldTeam, const HcommTeamCreateDesc *desc, uint64_t *outWorkSpaceSize);
-    HcclResult Destroy();
-    HcclResult WindowRegister(HcommWindowHandle *handle);
-    HcclResult BindWindow(HcommWindowHandle handle, const HcommTeamBindWindowDesc *desc);
-    HcclResult WindowDestroy(HcommWindowHandle handle);
-    HcclResult BindChannels(const HcommTeamBindChannelsDesc *desc);
-    HcclResult BindWorkSpace(const HcommTeamBindWorkSpaceDesc *desc);
-
-    uint32_t GetMemberNum() const { return memberNum_; }
-    uint32_t GetSelfMemberId() const { return selfMemberId_; }
-    const uint32_t *GetWorldTeamIds() const { return worldTeamIds_; }
-    uint32_t GetNetLayer() const { return netLayer_; }
-
-private:
-    HcommWindow *FindWindowByHandle(HcommWindowHandle handle, uint32_t &idx);
-    void FreeWindows();
-    void FreeWorkspace();
-
-    uint32_t memberNum_{0};
-    uint32_t selfMemberId_{0};
-    uint32_t *worldTeamIds_{nullptr};
-    uint32_t netLayer_{0};
-    CommEngine engine_{COMM_ENGINE_RESERVED};
-
-    HcommTeamMgr *worldTeam_{nullptr};
-    bool isSubTeam_{false};
-
-    std::vector<std::vector<uint64_t>> channelsList_;
+    uint32_t *hostWorldTeamIds{nullptr};
+    std::vector<uint64_t> hostChannelNums;
+    std::vector<std::vector<uint64_t>> channelsList;
 
     struct WindowEntry {
         HcommWindow *hostWindow{nullptr};
@@ -73,9 +62,53 @@ private:
         void *devSymWin{nullptr};
         void *devRemoteMems{nullptr};
     };
-    std::vector<WindowEntry> windows_;
+    std::vector<WindowEntry> windows;
 
-    HcommTeamWorkSpace workspace_{};
+    CommMem *hostRemoteMems{nullptr};
+    uint64_t remoteMemNum{0};
+
+    HcommTeamHandle worldTeamHandle{nullptr};
+    bool isSubTeam{false};
+
+    HcommTeamWorkSpaceRequirement workSpaceRequirement{};
+    uint64_t workspaceSize{0};
+};
+
+class HcommTeamMgr {
+public:
+    static HcommTeamMgr &GetInstance();
+
+    HcclResult TeamCreate(HcommTeamHandle worldTeam, const HcommTeamCreateDesc *desc,
+                          HcommTeamHandle *team, uint64_t *outWorkSpaceSize);
+    HcclResult TeamDestroy(HcommTeamHandle team);
+    HcclResult WindowRegister(HcommTeamHandle team, HcommWindowHandle *handle);
+    HcclResult BindWindow(HcommTeamHandle team, HcommWindowHandle handle,
+                          const HcommTeamBindWindowDesc *desc);
+    HcclResult WindowDestroy(HcommWindowHandle handle);
+    HcclResult BindChannels(HcommTeamHandle team, const HcommTeamBindChannelsDesc *desc);
+    HcclResult BindWorkSpace(HcommTeamHandle team, const HcommTeamBindWorkSpaceDesc *desc);
+    HcclResult GetWorldTeamIds(HcommTeamHandle team, const uint32_t **worldTeamIds,
+                               uint32_t *memberNum);
+    HcclResult GetNetLayer(HcommTeamHandle team, uint32_t *netLayer);
+
+private:
+    HcommTeamMgr() = default;
+    ~HcommTeamMgr();
+    HcommTeamMgr(const HcommTeamMgr &) = delete;
+    HcommTeamMgr &operator=(const HcommTeamMgr &) = delete;
+
+    TeamEntry *FindTeamByHandle(HcommTeamHandle handle);
+    TeamEntry *FindTeamByWindowHandle(HcommWindowHandle handle);
+    HcclResult SyncTeamToDevice(TeamEntry *entry);
+    HcclResult AllocAndCopyWorldTeamIds(TeamEntry *entry, const uint32_t *src, uint32_t memberNum);
+    HcclResult AllocAndCopyChannels(TeamEntry *entry);
+    HcclResult AllocAndCopyRemoteMems(TeamEntry *entry, const CommMem *src, uint32_t memberNum);
+    void FreeTeamResources(TeamEntry *entry);
+    void FreeWindowResources(TeamEntry *entry, TeamEntry::WindowEntry &winEntry);
+    void FreeDeviceChannels(TeamEntry *entry);
+
+    std::unordered_map<HcommTeamHandle, std::unique_ptr<TeamEntry>> teams_;
+    std::unordered_map<HcommWindowHandle, HcommTeamHandle> windowToTeamMap_;
 };
 
 } // namespace hcomm

@@ -19,6 +19,7 @@
 extern "C" {
 #endif  // __cplusplus
 
+// device 侧 HcommTeam 结构体的地址，可在 device 上直接解引用
 typedef void *HcommTeamHandle;
 
 typedef void *HcommWindowHandle;

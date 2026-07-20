@@ -11,7 +11,6 @@
 #include "hcomm_team_mgr.h"
 
 #include <cstdlib>
-#include <unordered_map>
 
 #include "log.h"
 #include "adapter_rts_common.h"
@@ -19,337 +18,617 @@
 
 namespace hcomm {
 
-// 注意：g_windowHandleMap 非线程安全，当前假定 HCCL 侧单线程调用；
-// 如需多线程支持，需加 mutex 保护
-static std::unordered_map<HcommWindowHandle, HcommTeamMgr *> g_windowHandleMap;
-
-static inline HcommTeamMgr *ToMgr(HcommTeamHandle handle)
+HcommTeamMgr &HcommTeamMgr::GetInstance()
 {
-    return reinterpret_cast<HcommTeamMgr *>(handle);
+    static HcommTeamMgr instance;
+    return instance;
 }
 
 HcommTeamMgr::~HcommTeamMgr()
 {
-    (void)Destroy();
+    for (auto &pair : teams_) {
+        if (pair.second != nullptr) {
+            FreeTeamResources(pair.second.get());
+        }
+    }
+    teams_.clear();
+    windowToTeamMap_.clear();
 }
 
-HcclResult HcommTeamMgr::Create(HcommTeamMgr *worldTeam, const HcommTeamCreateDesc *desc,
-                                  uint64_t *outWorkSpaceSize)
+TeamEntry *HcommTeamMgr::FindTeamByHandle(HcommTeamHandle handle)
 {
-    memberNum_ = desc->memberNum;
-    selfMemberId_ = desc->selfMemberId;
-    netLayer_ = desc->netLayer;
+    auto it = teams_.find(handle);
+    if (it == teams_.end()) {
+        HCCL_ERROR("[FindTeamByHandle] team handle[%p] not found", handle);
+        return nullptr;
+    }
+    return it->second.get();
+}
 
-    if (worldTeam != nullptr) {
-        worldTeam_ = worldTeam;
-        isSubTeam_ = true;
+TeamEntry *HcommTeamMgr::FindTeamByWindowHandle(HcommWindowHandle handle)
+{
+    auto it = windowToTeamMap_.find(handle);
+    if (it == windowToTeamMap_.end()) {
+        return nullptr;
+    }
+    return FindTeamByHandle(it->second);
+}
+
+HcclResult HcommTeamMgr::SyncTeamToDevice(TeamEntry *entry)
+{
+    if (entry->devTeam == nullptr) {
+        HCCL_ERROR("[SyncTeamToDevice] devTeam is null");
+        return HCCL_E_INTERNAL;
+    }
+    return hrtMemSyncCopy(entry->devTeam, sizeof(HcommTeam), &entry->hostTeam, sizeof(HcommTeam),
+        HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE);
+}
+
+HcclResult HcommTeamMgr::AllocAndCopyWorldTeamIds(TeamEntry *entry, const uint32_t *src,
+                                                     uint32_t memberNum)
+{
+    void *devPtr = nullptr;
+    HcclResult ret = hrtMalloc(&devPtr, static_cast<uint64_t>(memberNum * sizeof(uint32_t)));
+    CHK_PRT_RET(ret != HCCL_SUCCESS,
+        HCCL_ERROR("[AllocAndCopyWorldTeamIds] hrtMalloc failed, ret[%d]", ret), ret);
+
+    ret = hrtMemSyncCopy(devPtr, static_cast<uint64_t>(memberNum * sizeof(uint32_t)),
+        src, static_cast<uint64_t>(memberNum * sizeof(uint32_t)),
+        HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[AllocAndCopyWorldTeamIds] hrtMemSyncCopy failed, ret[%d]", ret);
+        (void)hrtFree(devPtr);
+        return ret;
     }
 
-    CHK_PRT_RET(desc->worldMemberIds == nullptr,
-        HCCL_ERROR("[HcommTeamCreate] worldMemberIds is null"), HCCL_E_PARA);
+    entry->devWorldTeamIds = devPtr;
+    entry->hostTeam.worldTeamIds = static_cast<uint32_t *>(devPtr);
 
-    worldTeamIds_ = static_cast<uint32_t *>(malloc(memberNum_ * sizeof(uint32_t)));
-    CHK_SMART_PTR_NULL(worldTeamIds_);
-    errno_t memRet = memcpy_s(worldTeamIds_, memberNum_ * sizeof(uint32_t),
-        desc->worldMemberIds, memberNum_ * sizeof(uint32_t));
+    entry->hostWorldTeamIds = static_cast<uint32_t *>(malloc(memberNum * sizeof(uint32_t)));
+    if (entry->hostWorldTeamIds == nullptr) {
+        HCCL_ERROR("[AllocAndCopyWorldTeamIds] malloc hostWorldTeamIds failed");
+        (void)hrtFree(devPtr);
+        entry->devWorldTeamIds = nullptr;
+        entry->hostTeam.worldTeamIds = nullptr;
+        return HCCL_E_PTR;
+    }
+    errno_t memRet = memcpy_s(entry->hostWorldTeamIds, memberNum * sizeof(uint32_t),
+        src, memberNum * sizeof(uint32_t));
     if (memRet != EOK) {
-        HCCL_ERROR("[HcommTeamCreate] memcpy_s worldMemberIds failed, ret[%d]", memRet);
-        free(worldTeamIds_);
-        worldTeamIds_ = nullptr;
+        HCCL_ERROR("[AllocAndCopyWorldTeamIds] memcpy_s hostWorldTeamIds failed, ret[%d]", memRet);
+        free(entry->hostWorldTeamIds);
+        entry->hostWorldTeamIds = nullptr;
+        (void)hrtFree(devPtr);
+        entry->devWorldTeamIds = nullptr;
+        entry->hostTeam.worldTeamIds = nullptr;
         return HCCL_E_INTERNAL;
     }
 
-    if (isSubTeam_) {
-        uint32_t worldMemberNum = worldTeam_->GetMemberNum();
-        for (uint32_t i = 0; i < memberNum_; i++) {
-            CHK_PRT_RET(worldTeamIds_[i] >= worldMemberNum,
-                HCCL_ERROR("[HcommTeamCreate] worldMemberIds[%u]=%u >= world team memberNum[%u]",
-                    i, worldTeamIds_[i], worldMemberNum), HCCL_E_PARA);
+    return HCCL_SUCCESS;
+}
+
+HcclResult HcommTeamMgr::AllocAndCopyChannels(TeamEntry *entry)
+{
+    uint32_t memberNum = entry->hostTeam.memberNum;
+    if (memberNum == 0 || entry->channelsList.empty()) {
+        return HCCL_SUCCESS;
+    }
+
+    FreeDeviceChannels(entry);
+
+    entry->hostChannelNums.resize(memberNum, 0);
+    std::vector<uint64_t *> hostRowPtrs(memberNum, nullptr);
+    std::vector<void *> newDevRows;
+    newDevRows.reserve(memberNum);
+
+    for (uint32_t i = 0; i < memberNum; i++) {
+        uint64_t chNum = static_cast<uint64_t>(entry->channelsList[i].size());
+        entry->hostChannelNums[i] = chNum;
+        if (chNum == 0) {
+            hostRowPtrs[i] = nullptr;
+            newDevRows.push_back(nullptr);
+            continue;
         }
-    }
 
-    workspace_.workSpaceRequirement = desc->requirement;
-    workspace_.workspaceSize = static_cast<uint64_t>(workspace_.workSpaceRequirement.signalCount
-        + workspace_.workSpaceRequirement.counterCount
-        + workspace_.workSpaceRequirement.barrierCount) * sizeof(uint64_t) * memberNum_;
-    *outWorkSpaceSize = workspace_.workspaceSize;
+        void *devRowPtr = nullptr;
+        HcclResult ret = hrtMalloc(&devRowPtr, chNum * sizeof(uint64_t));
+        CHK_PRT_RET(ret != HCCL_SUCCESS,
+            HCCL_ERROR("[AllocAndCopyChannels] hrtMalloc channels[%u] failed, ret[%d]", i, ret), ret);
 
-    HCCL_INFO("[HcommTeamCreate] team created, memberNum[%u], selfMemberId[%u], "
-        "netLayer[%u], workspaceSize[%llu], isSubTeam[%d]",
-        memberNum_, selfMemberId_, netLayer_,
-        static_cast<unsigned long long>(workspace_.workspaceSize),
-        static_cast<int32_t>(isSubTeam_));
-
-    return HCCL_SUCCESS;
-}
-
-HcclResult HcommTeamMgr::WindowRegister(HcommWindowHandle *handle)
-{
-    HcommWindow *window = static_cast<HcommWindow *>(calloc(1, sizeof(HcommWindow)));
-    CHK_SMART_PTR_NULL(window);
-
-    WindowEntry entry;
-    entry.hostWindow = window;
-    entry.bindType = HCOMM_WINDOW_BIND_SYM_WIN;
-    entry.devSymWin = nullptr;
-    entry.devRemoteMems = nullptr;
-    windows_.push_back(entry);
-
-    *handle = reinterpret_cast<HcommWindowHandle>(window);
-    g_windowHandleMap[*handle] = this;
-
-    HCCL_INFO("[WindowRegister] window shell created, winIdx[%zu]", windows_.size() - 1);
-
-    return HCCL_SUCCESS;
-}
-
-HcclResult HcommTeamMgr::BindWindow(HcommWindowHandle handle, const HcommTeamBindWindowDesc *desc)
-{
-    uint32_t idx = 0;
-    HcommWindow *window = FindWindowByHandle(handle, idx);
-    CHK_PRT_RET(window == nullptr,
-        HCCL_ERROR("[BindWindow] window handle[%p] not found", handle), HCCL_E_PARA);
-    CHK_PRT_RET(windows_[idx].devSymWin != nullptr,
-        HCCL_ERROR("[BindWindow] window already bound"), HCCL_E_PARA);
-    CHK_PRT_RET(desc->memberNum != memberNum_,
-        HCCL_ERROR("[BindWindow] memberNum[%u] != team memberNum[%u]",
-            desc->memberNum, memberNum_), HCCL_E_PARA);
-
-    windows_[idx].bindType = desc->bindType;
-    windows_[idx].devSymWin = desc->devSymWin;
-    windows_[idx].devRemoteMems = desc->devRemoteMems;
-
-    HCCL_INFO("[BindWindow] window bound, winIdx[%u], bindType[%d], devSymWin[%p], devRemoteMems[%p]",
-        idx, static_cast<int32_t>(desc->bindType), desc->devSymWin, desc->devRemoteMems);
-
-    return HCCL_SUCCESS;
-}
-
-HcclResult HcommTeamMgr::BindChannels(const HcommTeamBindChannelsDesc *desc)
-{
-    CHK_PRT_RET(desc->memberNum != memberNum_,
-        HCCL_ERROR("[BindChannels] memberNum[%u] != team memberNum[%u]",
-            desc->memberNum, memberNum_), HCCL_E_PARA);
-
-    if (channelsList_.empty()) {
-        channelsList_.resize(memberNum_);
-    }
-
-    for (uint32_t i = 0; i < memberNum_; i++) {
-        uint64_t chNum = desc->channelNumPerMember[i];
-        uint64_t *chSrc = desc->channelsByMemberId[i];
-        CHK_PRT_RET(chNum == 0 || chSrc == nullptr,
-            HCCL_ERROR("[BindChannels] member[%u] channelNum or channels is invalid", i), HCCL_E_PARA);
-        for (uint64_t j = 0; j < chNum; j++) {
-            channelsList_[i].push_back(chSrc[j]);
+        ret = hrtMemSyncCopy(devRowPtr, chNum * sizeof(uint64_t),
+            entry->channelsList[i].data(), chNum * sizeof(uint64_t),
+            HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE);
+        if (ret != HCCL_SUCCESS) {
+            HCCL_ERROR("[AllocAndCopyChannels] hrtMemSyncCopy channels[%u] failed, ret[%d]", i, ret);
+            (void)hrtFree(devRowPtr);
+            for (auto &ptr : newDevRows) {
+                if (ptr != nullptr) {
+                    (void)hrtFree(ptr);
+                }
+            }
+            return ret;
         }
+
+        hostRowPtrs[i] = static_cast<uint64_t *>(devRowPtr);
+        newDevRows.push_back(devRowPtr);
     }
 
-    HCCL_INFO("[BindChannels] channels appended, memberNum[%u], isSubTeam[%d]",
-        memberNum_, static_cast<int32_t>(isSubTeam_));
+    entry->devChannelRows = std::move(newDevRows);
+
+    void *devChannelNumsPtr = nullptr;
+    HcclResult ret = hrtMalloc(&devChannelNumsPtr, static_cast<uint64_t>(memberNum * sizeof(uint64_t)));
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[AllocAndCopyChannels] hrtMalloc channelNums failed, ret[%d]", ret);
+        for (auto &ptr : entry->devChannelRows) {
+            if (ptr != nullptr) {
+                (void)hrtFree(ptr);
+            }
+        }
+        entry->devChannelRows.clear();
+        return ret;
+    }
+
+    ret = hrtMemSyncCopy(devChannelNumsPtr, static_cast<uint64_t>(memberNum * sizeof(uint64_t)),
+        entry->hostChannelNums.data(), static_cast<uint64_t>(memberNum * sizeof(uint64_t)),
+        HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[AllocAndCopyChannels] hrtMemSyncCopy channelNums failed, ret[%d]", ret);
+        (void)hrtFree(devChannelNumsPtr);
+        for (auto &ptr : entry->devChannelRows) {
+            if (ptr != nullptr) {
+                (void)hrtFree(ptr);
+            }
+        }
+        entry->devChannelRows.clear();
+        return ret;
+    }
+    entry->devChannelNums = devChannelNumsPtr;
+    entry->hostTeam.channelNumPerMember = static_cast<uint64_t *>(devChannelNumsPtr);
+
+    void *devChannelsPtr = nullptr;
+    ret = hrtMalloc(&devChannelsPtr, static_cast<uint64_t>(memberNum * sizeof(uint64_t *)));
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[AllocAndCopyChannels] hrtMalloc channels array failed, ret[%d]", ret);
+        (void)hrtFree(devChannelNumsPtr);
+        entry->devChannelNums = nullptr;
+        for (auto &ptr : entry->devChannelRows) {
+            if (ptr != nullptr) {
+                (void)hrtFree(ptr);
+            }
+        }
+        entry->devChannelRows.clear();
+        return ret;
+    }
+
+    ret = hrtMemSyncCopy(devChannelsPtr, static_cast<uint64_t>(memberNum * sizeof(uint64_t *)),
+        hostRowPtrs.data(), static_cast<uint64_t>(memberNum * sizeof(uint64_t *)),
+        HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[AllocAndCopyChannels] hrtMemSyncCopy channels array failed, ret[%d]", ret);
+        (void)hrtFree(devChannelsPtr);
+        (void)hrtFree(devChannelNumsPtr);
+        entry->devChannelNums = nullptr;
+        for (auto &ptr : entry->devChannelRows) {
+            if (ptr != nullptr) {
+                (void)hrtFree(ptr);
+            }
+        }
+        entry->devChannelRows.clear();
+        return ret;
+    }
+    entry->devChannels = devChannelsPtr;
+    entry->hostTeam.channels = static_cast<uint64_t **>(devChannelsPtr);
 
     return HCCL_SUCCESS;
 }
 
-HcclResult HcommTeamMgr::BindWorkSpace(const HcommTeamBindWorkSpaceDesc *desc)
+HcclResult HcommTeamMgr::AllocAndCopyRemoteMems(TeamEntry *entry, const CommMem *src,
+                                                    uint32_t memberNum)
 {
-    CHK_PRT_RET(desc->remoteMemNum != memberNum_,
-        HCCL_ERROR("[BindWorkSpace] remoteMemNum[%llu] != memberNum[%u]",
-            static_cast<unsigned long long>(desc->remoteMemNum), memberNum_), HCCL_E_PARA);
-    CHK_PTR_NULL(desc->remoteMems);
-
-    if (workspace_.remoteMems != nullptr) {
-        free(workspace_.remoteMems);
-        workspace_.remoteMems = nullptr;
+    if (entry->devRemoteMems != nullptr) {
+        (void)hrtFree(entry->devRemoteMems);
+        entry->devRemoteMems = nullptr;
+    }
+    if (entry->hostRemoteMems != nullptr) {
+        free(entry->hostRemoteMems);
+        entry->hostRemoteMems = nullptr;
     }
 
-    workspace_.remoteMems = static_cast<CommMem *>(calloc(memberNum_, sizeof(CommMem)));
-    CHK_SMART_PTR_NULL(workspace_.remoteMems);
-    errno_t memRet = memcpy_s(workspace_.remoteMems, memberNum_ * sizeof(CommMem),
-        desc->remoteMems, memberNum_ * sizeof(CommMem));
+    entry->hostRemoteMems = static_cast<CommMem *>(calloc(memberNum, sizeof(CommMem)));
+    CHK_SMART_PTR_NULL(entry->hostRemoteMems);
+    errno_t memRet = memcpy_s(entry->hostRemoteMems, memberNum * sizeof(CommMem),
+        src, memberNum * sizeof(CommMem));
     if (memRet != EOK) {
-        HCCL_ERROR("[BindWorkSpace] memcpy_s remoteMems failed, ret[%d]", memRet);
-        free(workspace_.remoteMems);
-        workspace_.remoteMems = nullptr;
+        HCCL_ERROR("[AllocAndCopyRemoteMems] memcpy_s failed, ret[%d]", memRet);
+        free(entry->hostRemoteMems);
+        entry->hostRemoteMems = nullptr;
         return HCCL_E_INTERNAL;
     }
-    workspace_.remoteMemNum = memberNum_;
 
-    HCCL_INFO("[BindWorkSpace] workspace bound, remoteMemNum[%llu]",
-        static_cast<unsigned long long>(workspace_.remoteMemNum));
+    void *devPtr = nullptr;
+    HcclResult ret = hrtMalloc(&devPtr, static_cast<uint64_t>(memberNum * sizeof(CommMem)));
+    CHK_PRT_RET(ret != HCCL_SUCCESS,
+        HCCL_ERROR("[AllocAndCopyRemoteMems] hrtMalloc failed, ret[%d]", ret), ret);
 
-    return HCCL_SUCCESS;
-}
-
-HcclResult HcommTeamMgr::Destroy()
-{
-    FreeWindows();
-    FreeWorkspace();
-    channelsList_.clear();
-
-    if (worldTeamIds_ != nullptr) {
-        free(worldTeamIds_);
-        worldTeamIds_ = nullptr;
+    ret = hrtMemSyncCopy(devPtr, static_cast<uint64_t>(memberNum * sizeof(CommMem)),
+        src, static_cast<uint64_t>(memberNum * sizeof(CommMem)),
+        HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[AllocAndCopyRemoteMems] hrtMemSyncCopy failed, ret[%d]", ret);
+        (void)hrtFree(devPtr);
+        return ret;
     }
 
-    worldTeam_ = nullptr;
-    isSubTeam_ = false;
-
+    entry->devRemoteMems = devPtr;
+    entry->hostTeam.remoteMems = static_cast<CommMem *>(devPtr);
+    entry->hostTeam.remoteMemNum = memberNum;
+    entry->remoteMemNum = memberNum;
     return HCCL_SUCCESS;
 }
 
-void HcommTeamMgr::FreeWindows()
+void HcommTeamMgr::FreeDeviceChannels(TeamEntry *entry)
 {
-    for (auto &entry : windows_) {
-        if (entry.hostWindow != nullptr) {
-            g_windowHandleMap.erase(reinterpret_cast<HcommWindowHandle>(entry.hostWindow));
-            free(entry.hostWindow);
+    for (auto &ptr : entry->devChannelRows) {
+        if (ptr != nullptr) {
+            (void)hrtFree(ptr);
         }
     }
-    windows_.clear();
-}
+    entry->devChannelRows.clear();
 
-void HcommTeamMgr::FreeWorkspace()
-{
-    if (workspace_.remoteMems != nullptr) {
-        free(workspace_.remoteMems);
-        workspace_.remoteMems = nullptr;
+    if (entry->devChannels != nullptr) {
+        (void)hrtFree(entry->devChannels);
+        entry->devChannels = nullptr;
     }
-    workspace_.remoteMemNum = 0;
-}
-
-HcommWindow *HcommTeamMgr::FindWindowByHandle(HcommWindowHandle handle, uint32_t &idx)
-{
-    for (uint32_t i = 0; i < static_cast<uint32_t>(windows_.size()); i++) {
-        if (reinterpret_cast<HcommWindowHandle>(windows_[i].hostWindow) == handle) {
-            idx = i;
-            return windows_[i].hostWindow;
-        }
+    if (entry->devChannelNums != nullptr) {
+        (void)hrtFree(entry->devChannelNums);
+        entry->devChannelNums = nullptr;
     }
-    return nullptr;
+    entry->hostTeam.channels = nullptr;
+    entry->hostTeam.channelNumPerMember = nullptr;
 }
 
-HcclResult HcommTeamMgr::WindowDestroy(HcommWindowHandle handle)
+void HcommTeamMgr::FreeTeamResources(TeamEntry *entry)
 {
-    uint32_t idx = 0;
-    HcommWindow *window = FindWindowByHandle(handle, idx);
-    CHK_PRT_RET(window == nullptr,
-        HCCL_ERROR("[WindowDestroy] window handle[%p] not found", handle), HCCL_E_PARA);
+    for (auto &winEntry : entry->windows) {
+        FreeWindowResources(entry, winEntry);
+    }
+    entry->windows.clear();
 
-    g_windowHandleMap.erase(handle);
-    free(window);
-    windows_.erase(windows_.begin() + idx);
+    if (entry->devRemoteMems != nullptr) {
+        (void)hrtFree(entry->devRemoteMems);
+        entry->devRemoteMems = nullptr;
+    }
+    if (entry->hostRemoteMems != nullptr) {
+        free(entry->hostRemoteMems);
+        entry->hostRemoteMems = nullptr;
+    }
 
-    return HCCL_SUCCESS;
+    FreeDeviceChannels(entry);
+
+    if (entry->devWorldTeamIds != nullptr) {
+        (void)hrtFree(entry->devWorldTeamIds);
+        entry->devWorldTeamIds = nullptr;
+    }
+    if (entry->hostWorldTeamIds != nullptr) {
+        free(entry->hostWorldTeamIds);
+        entry->hostWorldTeamIds = nullptr;
+    }
+
+    if (entry->devTeam != nullptr) {
+        (void)hrtFree(entry->devTeam);
+        entry->devTeam = nullptr;
+    }
+
+    entry->channelsList.clear();
+    entry->hostChannelNums.clear();
 }
 
-} // namespace hcomm
+void HcommTeamMgr::FreeWindowResources(TeamEntry *entry, TeamEntry::WindowEntry &winEntry)
+{
+    (void)entry;
+    if (winEntry.hostWindow != nullptr) {
+        windowToTeamMap_.erase(reinterpret_cast<HcommWindowHandle>(winEntry.hostWindow));
+        free(winEntry.hostWindow);
+        winEntry.hostWindow = nullptr;
+    }
+}
 
-using namespace hcomm;
-
-HcommResult HcommTeamCreate(HcommTeamHandle worldTeam, const HcommTeamCreateDesc *desc,
-                               HcommTeamHandle *team, uint64_t *outWorkSpaceSize)
+HcclResult HcommTeamMgr::TeamCreate(HcommTeamHandle worldTeam, const HcommTeamCreateDesc *desc,
+                                      HcommTeamHandle *team, uint64_t *outWorkSpaceSize)
 {
     CHK_PTR_NULL(desc);
     CHK_PTR_NULL(team);
     CHK_PTR_NULL(outWorkSpaceSize);
     CHK_PRT_RET(desc->memberNum == 0,
-        HCCL_ERROR("[HcommTeamCreate] memberNum is 0"), HCCL_E_PARA);
+        HCCL_ERROR("[TeamCreate] memberNum is 0"), HCCL_E_PARA);
     CHK_PRT_RET(desc->selfMemberId >= desc->memberNum,
-        HCCL_ERROR("[HcommTeamCreate] selfMemberId[%u] >= memberNum[%u]",
+        HCCL_ERROR("[TeamCreate] selfMemberId[%u] >= memberNum[%u]",
             desc->selfMemberId, desc->memberNum), HCCL_E_PARA);
+    CHK_PRT_RET(desc->worldMemberIds == nullptr,
+        HCCL_ERROR("[TeamCreate] worldMemberIds is null"), HCCL_E_PARA);
 
-    HcommTeamMgr *worldMgr = nullptr;
+    TeamEntry *worldEntry = nullptr;
     if (worldTeam != nullptr) {
-        worldMgr = ToMgr(worldTeam);
-        CHK_PTR_NULL(worldMgr);
-        CHK_PRT_RET(desc->memberNum > worldMgr->GetMemberNum(),
-            HCCL_ERROR("[HcommTeamCreate] sub team memberNum[%u] > world team memberNum[%u]",
-                desc->memberNum, worldMgr->GetMemberNum()), HCCL_E_PARA);
+        worldEntry = FindTeamByHandle(worldTeam);
+        CHK_PRT_RET(worldEntry == nullptr,
+            HCCL_ERROR("[TeamCreate] worldTeam handle[%p] not found", worldTeam), HCCL_E_PARA);
+        CHK_PRT_RET(desc->memberNum > worldEntry->hostTeam.memberNum,
+            HCCL_ERROR("[TeamCreate] sub team memberNum[%u] > world team memberNum[%u]",
+                desc->memberNum, worldEntry->hostTeam.memberNum), HCCL_E_PARA);
     }
 
-    HcommTeamMgr *mgr = new (std::nothrow) HcommTeamMgr();
-    CHK_SMART_PTR_NULL(mgr);
-    HcclResult ret = mgr->Create(worldMgr, desc, outWorkSpaceSize);
+    auto entry = std::make_unique<TeamEntry>();
+
+    entry->hostTeam.memberNum = desc->memberNum;
+    entry->hostTeam.selfMemberId = desc->selfMemberId;
+    entry->hostTeam.netLayer = desc->netLayer;
+    entry->hostTeam.engine = COMM_ENGINE_RESERVED;
+    entry->workSpaceRequirement = desc->requirement;
+    entry->workspaceSize = static_cast<uint64_t>(desc->requirement.signalCount
+        + desc->requirement.counterCount + desc->requirement.barrierCount)
+        * sizeof(uint64_t) * desc->memberNum;
+
+    if (worldTeam != nullptr) {
+        entry->worldTeamHandle = worldTeam;
+        entry->isSubTeam = true;
+    }
+
+    if (entry->isSubTeam) {
+        uint32_t worldMemberNum = worldEntry->hostTeam.memberNum;
+        for (uint32_t i = 0; i < desc->memberNum; i++) {
+            CHK_PRT_RET(desc->worldMemberIds[i] >= worldMemberNum,
+                HCCL_ERROR("[TeamCreate] worldMemberIds[%u]=%u >= world team memberNum[%u]",
+                    i, desc->worldMemberIds[i], worldMemberNum), HCCL_E_PARA);
+        }
+    }
+
+    HcclResult ret = AllocAndCopyWorldTeamIds(entry.get(), desc->worldMemberIds, desc->memberNum);
     if (ret != HCCL_SUCCESS) {
-        delete mgr;
-        return static_cast<HcommResult>(ret);
+        HCCL_ERROR("[TeamCreate] AllocAndCopyWorldTeamIds failed");
+        FreeTeamResources(entry.get());
+        return ret;
     }
 
-    *team = reinterpret_cast<HcommTeamHandle>(mgr);
-    return static_cast<HcommResult>(HCCL_SUCCESS);
+    void *devTeamPtr = nullptr;
+    ret = hrtMalloc(&devTeamPtr, static_cast<uint64_t>(sizeof(HcommTeam)));
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[TeamCreate] hrtMalloc devTeam failed, ret[%d]", ret);
+        FreeTeamResources(entry.get());
+        return ret;
+    }
+    entry->devTeam = devTeamPtr;
+
+    ret = SyncTeamToDevice(entry.get());
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[TeamCreate] SyncTeamToDevice failed, ret[%d]", ret);
+        FreeTeamResources(entry.get());
+        return ret;
+    }
+
+    *outWorkSpaceSize = entry->workspaceSize;
+    HcommTeamHandle teamHandle = reinterpret_cast<HcommTeamHandle>(devTeamPtr);
+    *team = teamHandle;
+
+    uint64_t wsSize = entry->workspaceSize;
+    teams_[teamHandle] = std::move(entry);
+
+    HCCL_INFO("[TeamCreate] team created, memberNum[%u], selfMemberId[%u], "
+        "netLayer[%u], workspaceSize[%llu], isSubTeam[%d], devTeam[%p]",
+        desc->memberNum, desc->selfMemberId, desc->netLayer,
+        static_cast<unsigned long long>(wsSize),
+        static_cast<int32_t>(worldTeam != nullptr), devTeamPtr);
+
+    return HCCL_SUCCESS;
 }
 
-HcommResult HcommTeamDestroy(HcommTeamHandle team)
+HcclResult HcommTeamMgr::TeamDestroy(HcommTeamHandle team)
 {
     CHK_PTR_NULL(team);
-    HcommTeamMgr *mgr = ToMgr(team);
-    delete mgr;
-    return static_cast<HcommResult>(HCCL_SUCCESS);
+    auto it = teams_.find(team);
+    CHK_PRT_RET(it == teams_.end(),
+        HCCL_ERROR("[TeamDestroy] team handle[%p] not found", team), HCCL_E_PARA);
+
+    TeamEntry *entry = it->second.get();
+    FreeTeamResources(entry);
+    teams_.erase(it);
+
+    HCCL_INFO("[TeamDestroy] team[%p] destroyed", team);
+    return HCCL_SUCCESS;
 }
 
-HcommResult HcommTeamBindChannels(HcommTeamHandle team, const HcommTeamBindChannelsDesc *desc)
+HcclResult HcommTeamMgr::WindowRegister(HcommTeamHandle team, HcommWindowHandle *handle)
+{
+    CHK_PTR_NULL(team);
+    CHK_PTR_NULL(handle);
+    TeamEntry *entry = FindTeamByHandle(team);
+    CHK_PRT_RET(entry == nullptr,
+        HCCL_ERROR("[WindowRegister] team handle[%p] not found", team), HCCL_E_PARA);
+
+    HcommWindow *window = static_cast<HcommWindow *>(calloc(1, sizeof(HcommWindow)));
+    CHK_SMART_PTR_NULL(window);
+
+    TeamEntry::WindowEntry winEntry;
+    winEntry.hostWindow = window;
+    winEntry.bindType = HCOMM_WINDOW_BIND_SYM_WIN;
+    winEntry.devSymWin = nullptr;
+    winEntry.devRemoteMems = nullptr;
+    entry->windows.push_back(winEntry);
+
+    *handle = reinterpret_cast<HcommWindowHandle>(window);
+    windowToTeamMap_[*handle] = team;
+
+    HCCL_INFO("[WindowRegister] window shell created, winIdx[%zu]", entry->windows.size() - 1);
+    return HCCL_SUCCESS;
+}
+
+HcclResult HcommTeamMgr::BindWindow(HcommTeamHandle team, HcommWindowHandle handle,
+                                      const HcommTeamBindWindowDesc *desc)
+{
+    CHK_PTR_NULL(team);
+    CHK_PTR_NULL(handle);
+    CHK_PTR_NULL(desc);
+    TeamEntry *entry = FindTeamByHandle(team);
+    CHK_PRT_RET(entry == nullptr,
+        HCCL_ERROR("[BindWindow] team handle[%p] not found", team), HCCL_E_PARA);
+    CHK_PRT_RET(desc->memberNum != entry->hostTeam.memberNum,
+        HCCL_ERROR("[BindWindow] memberNum[%u] != team memberNum[%u]",
+            desc->memberNum, entry->hostTeam.memberNum), HCCL_E_PARA);
+
+    uint32_t idx = 0;
+    bool found = false;
+    for (uint32_t i = 0; i < static_cast<uint32_t>(entry->windows.size()); i++) {
+        if (reinterpret_cast<HcommWindowHandle>(entry->windows[i].hostWindow) == handle) {
+            idx = i;
+            found = true;
+            break;
+        }
+    }
+    CHK_PRT_RET(!found,
+        HCCL_ERROR("[BindWindow] window handle[%p] not found", handle), HCCL_E_PARA);
+    CHK_PRT_RET(entry->windows[idx].devSymWin != nullptr,
+        HCCL_ERROR("[BindWindow] window already bound"), HCCL_E_PARA);
+
+    entry->windows[idx].bindType = desc->bindType;
+    entry->windows[idx].devSymWin = desc->devSymWin;
+    entry->windows[idx].devRemoteMems = desc->devRemoteMems;
+
+    entry->hostTeam.bindType = static_cast<uint32_t>(desc->bindType);
+    entry->hostTeam.devSymWin = desc->devSymWin;
+    entry->hostTeam.devRemoteMems = desc->devRemoteMems;
+
+    HcclResult ret = SyncTeamToDevice(entry);
+    CHK_PRT_RET(ret != HCCL_SUCCESS,
+        HCCL_ERROR("[BindWindow] SyncTeamToDevice failed"), ret);
+
+    HCCL_INFO("[BindWindow] window bound, winIdx[%u], bindType[%d], devSymWin[%p], devRemoteMems[%p]",
+        idx, static_cast<int32_t>(desc->bindType), desc->devSymWin, desc->devRemoteMems);
+    return HCCL_SUCCESS;
+}
+
+HcclResult HcommTeamMgr::WindowDestroy(HcommWindowHandle handle)
+{
+    CHK_PTR_NULL(handle);
+    auto mapIt = windowToTeamMap_.find(handle);
+    CHK_PRT_RET(mapIt == windowToTeamMap_.end(),
+        HCCL_ERROR("[WindowDestroy] window handle[%p] not found in map", handle), HCCL_E_PARA);
+
+    TeamEntry *entry = FindTeamByHandle(mapIt->second);
+    CHK_PRT_RET(entry == nullptr,
+        HCCL_ERROR("[WindowDestroy] team not found for window[%p]", handle), HCCL_E_PARA);
+
+    for (auto it = entry->windows.begin(); it != entry->windows.end(); ++it) {
+        if (reinterpret_cast<HcommWindowHandle>(it->hostWindow) == handle) {
+            FreeWindowResources(entry, *it);
+            entry->windows.erase(it);
+            HCCL_INFO("[WindowDestroy] window[%p] destroyed", handle);
+            return HCCL_SUCCESS;
+        }
+    }
+
+    HCCL_ERROR("[WindowDestroy] window handle[%p] not found in team windows", handle);
+    return HCCL_E_PARA;
+}
+
+HcclResult HcommTeamMgr::BindChannels(HcommTeamHandle team, const HcommTeamBindChannelsDesc *desc)
 {
     CHK_PTR_NULL(team);
     CHK_PTR_NULL(desc);
     CHK_PTR_NULL(desc->channelNumPerMember);
     CHK_PTR_NULL(desc->channelsByMemberId);
-    HcommTeamMgr *mgr = ToMgr(team);
-    return static_cast<HcommResult>(mgr->BindChannels(desc));
+    TeamEntry *entry = FindTeamByHandle(team);
+    CHK_PRT_RET(entry == nullptr,
+        HCCL_ERROR("[BindChannels] team handle[%p] not found", team), HCCL_E_PARA);
+    CHK_PRT_RET(desc->memberNum != entry->hostTeam.memberNum,
+        HCCL_ERROR("[BindChannels] memberNum[%u] != team memberNum[%u]",
+            desc->memberNum, entry->hostTeam.memberNum), HCCL_E_PARA);
+
+    std::vector<std::vector<uint64_t>> newChannels;
+    if (entry->channelsList.empty()) {
+        newChannels.resize(entry->hostTeam.memberNum);
+    } else {
+        newChannels = entry->channelsList;
+    }
+
+    for (uint32_t i = 0; i < entry->hostTeam.memberNum; i++) {
+        uint64_t chNum = desc->channelNumPerMember[i];
+        uint64_t *chSrc = desc->channelsByMemberId[i];
+        CHK_PRT_RET(chNum == 0 || chSrc == nullptr,
+            HCCL_ERROR("[BindChannels] member[%u] channelNum or channels is invalid", i), HCCL_E_PARA);
+        for (uint64_t j = 0; j < chNum; j++) {
+            newChannels[i].push_back(chSrc[j]);
+        }
+    }
+
+    std::vector<std::vector<uint64_t>> oldChannels = std::move(entry->channelsList);
+    entry->channelsList = std::move(newChannels);
+
+    HcclResult ret = AllocAndCopyChannels(entry);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[BindChannels] AllocAndCopyChannels failed, rolling back");
+        entry->channelsList = std::move(oldChannels);
+        return ret;
+    }
+
+    ret = SyncTeamToDevice(entry);
+    CHK_PRT_RET(ret != HCCL_SUCCESS,
+        HCCL_ERROR("[BindChannels] SyncTeamToDevice failed"), ret);
+
+    HCCL_INFO("[BindChannels] channels appended and synced, memberNum[%u], isSubTeam[%d]",
+        entry->hostTeam.memberNum, static_cast<int32_t>(entry->isSubTeam));
+    return HCCL_SUCCESS;
 }
 
-HcommResult HcommTeamBindWorkSpace(HcommTeamHandle team, const HcommTeamBindWorkSpaceDesc *desc)
+HcclResult HcommTeamMgr::BindWorkSpace(HcommTeamHandle team, const HcommTeamBindWorkSpaceDesc *desc)
 {
     CHK_PTR_NULL(team);
     CHK_PTR_NULL(desc);
-    HcommTeamMgr *mgr = ToMgr(team);
-    return static_cast<HcommResult>(mgr->BindWorkSpace(desc));
+    CHK_PTR_NULL(desc->remoteMems);
+    TeamEntry *entry = FindTeamByHandle(team);
+    CHK_PRT_RET(entry == nullptr,
+        HCCL_ERROR("[BindWorkSpace] team handle[%p] not found", team), HCCL_E_PARA);
+    CHK_PRT_RET(desc->remoteMemNum != entry->hostTeam.memberNum,
+        HCCL_ERROR("[BindWorkSpace] remoteMemNum[%llu] != memberNum[%u]",
+            static_cast<unsigned long long>(desc->remoteMemNum), entry->hostTeam.memberNum),
+        HCCL_E_PARA);
+
+    HcclResult ret = AllocAndCopyRemoteMems(entry, desc->remoteMems, entry->hostTeam.memberNum);
+    CHK_PRT_RET(ret != HCCL_SUCCESS,
+        HCCL_ERROR("[BindWorkSpace] AllocAndCopyRemoteMems failed"), ret);
+
+    ret = SyncTeamToDevice(entry);
+    CHK_PRT_RET(ret != HCCL_SUCCESS,
+        HCCL_ERROR("[BindWorkSpace] SyncTeamToDevice failed"), ret);
+
+    HCCL_INFO("[BindWorkSpace] workspace bound, remoteMemNum[%llu]",
+        static_cast<unsigned long long>(entry->remoteMemNum));
+    return HCCL_SUCCESS;
 }
 
-HcommResult HcommTeamWindowRegister(HcommTeamHandle team, HcommWindowHandle *handle)
-{
-    CHK_PTR_NULL(team);
-    CHK_PTR_NULL(handle);
-    HcommTeamMgr *mgr = ToMgr(team);
-    return static_cast<HcommResult>(mgr->WindowRegister(handle));
-}
-
-HcommResult HcommTeamBindWindow(HcommTeamHandle team, HcommWindowHandle handle,
-                                   const HcommTeamBindWindowDesc *desc)
-{
-    CHK_PTR_NULL(team);
-    CHK_PTR_NULL(handle);
-    CHK_PTR_NULL(desc);
-    HcommTeamMgr *mgr = ToMgr(team);
-    return static_cast<HcommResult>(mgr->BindWindow(handle, desc));
-}
-
-HcommResult HcommTeamWindowDestroy(HcommWindowHandle handle)
-{
-    CHK_PTR_NULL(handle);
-    auto it = g_windowHandleMap.find(handle);
-    CHK_PRT_RET(it == g_windowHandleMap.end(),
-        HCCL_ERROR("[HcommTeamWindowDestroy] handle[%p] not found in global map", handle), HCCL_E_PARA);
-    HcommTeamMgr *mgr = it->second;
-    return static_cast<HcommResult>(mgr->WindowDestroy(handle));
-}
-
-HcommResult HcommTeamGetWorldTeamIds(HcommTeamHandle team, const uint32_t **worldTeamIds, uint32_t *memberNum)
+HcclResult HcommTeamMgr::GetWorldTeamIds(HcommTeamHandle team, const uint32_t **worldTeamIds,
+                                            uint32_t *memberNum)
 {
     CHK_PTR_NULL(team);
     CHK_PTR_NULL(worldTeamIds);
     CHK_PTR_NULL(memberNum);
-    HcommTeamMgr *mgr = ToMgr(team);
-    *worldTeamIds = mgr->GetWorldTeamIds();
-    *memberNum = mgr->GetMemberNum();
-    return static_cast<HcommResult>(HCCL_SUCCESS);
+    TeamEntry *entry = FindTeamByHandle(team);
+    CHK_PRT_RET(entry == nullptr,
+        HCCL_ERROR("[GetWorldTeamIds] team handle[%p] not found", team), HCCL_E_PARA);
+
+    *worldTeamIds = entry->hostWorldTeamIds;
+    *memberNum = entry->hostTeam.memberNum;
+    return HCCL_SUCCESS;
 }
 
-HcommResult HcommTeamGetNetLayer(HcommTeamHandle team, uint32_t *netLayer)
+HcclResult HcommTeamMgr::GetNetLayer(HcommTeamHandle team, uint32_t *netLayer)
 {
     CHK_PTR_NULL(team);
     CHK_PTR_NULL(netLayer);
-    HcommTeamMgr *mgr = ToMgr(team);
-    *netLayer = mgr->GetNetLayer();
-    return static_cast<HcommResult>(HCCL_SUCCESS);
+    TeamEntry *entry = FindTeamByHandle(team);
+    CHK_PRT_RET(entry == nullptr,
+        HCCL_ERROR("[GetNetLayer] team handle[%p] not found", team), HCCL_E_PARA);
+
+    *netLayer = entry->hostTeam.netLayer;
+    return HCCL_SUCCESS;
 }
+
+} // namespace hcomm
