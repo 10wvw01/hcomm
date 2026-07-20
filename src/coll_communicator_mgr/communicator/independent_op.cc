@@ -14,6 +14,7 @@
 #include "comm_configer.h"
 #include "adapter_prof.h"
 #include "hcom_host_profiling.h"
+#include "unified_platform/pub_inc/config_plf_log.h"
 
 namespace hccl {
 
@@ -49,11 +50,14 @@ HcclResult IndependentOp::SetIndependentOpConfig(const CommConfig &commConfig, c
     commAicpuParam_.kfcStatusTransferD2HParams = kfcStatusTransferD2HParams;
     commAicpuParam_.userRank = topoAttr.userRank;
     commAicpuParam_.userRankSize = topoAttr.userRankSize;
+    commAicpuParam_.commConfig.plfDebugConfig = Hccl::GetPlfDebugConfigValue();
     CHK_PRT(channelMgr_.SetHcclQos(commConfig.GetConfigHcclQos()));
     HCCL_INFO("[IndependentOp][%s] Hcom[%s] threadNum[%u], notifyPerThread[%u], cclBufferSize[%llu], deviceLogicId[%u], "
-        "devicePhyId[%u], deviceType[%u], userRank[%u], userRankSize[%u]", __func__, commId_.c_str(), threadNum_, notifyNumPerThread_,
+        "devicePhyId[%u], deviceType[%u], userRank[%u], userRankSize[%u], plfDebugConfig[0x%llx]",
+        __func__, commId_.c_str(), threadNum_, notifyNumPerThread_,
         cclBufferSize_, commAicpuParam_.deviceLogicId, commAicpuParam_.devicePhyId,
-        commAicpuParam_.deviceType, commAicpuParam_.userRank, commAicpuParam_.userRankSize);
+        commAicpuParam_.deviceType, commAicpuParam_.userRank, commAicpuParam_.userRankSize,
+        commAicpuParam_.commConfig.plfDebugConfig);
     return HCCL_SUCCESS;
 }
 
