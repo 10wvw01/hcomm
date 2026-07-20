@@ -95,16 +95,6 @@ CcuResult HcommCcuInsCreateDefault(
     return CcuResult::CCU_SUCCESS;
 }
 
-// 累加某 die 上某资源 vector 中各 ResInfo::num，得到该 die 该资源的占用数量
-static uint32_t SumResNum(const std::vector<hcomm::ResInfo> &resInfos)
-{
-    uint32_t total = 0;
-    for (const auto &info : resInfos) {
-        total += info.num;
-    }
-    return total;
-}
-
 CcuResult HcommCcuInsQueryResDesc(CcuInsHandle ccuInsHandle, HcommCcuResDescHandle resDesc)
 {
     if (ccuInsHandle == 0 || resDesc == 0) {
@@ -116,42 +106,17 @@ CcuResult HcommCcuInsQueryResDesc(CcuInsHandle ccuInsHandle, HcommCcuResDescHand
     const uint32_t devLogicId = HcclGetThreadDeviceId();
     auto &insMgr = hcomm::CcuInstanceMgr::GetInstance(devLogicId);
 
-    auto *ccuIns = insMgr.Get(ccuInsHandle);
-    CCU_CHK_PTR_NULL(ccuIns);
-    auto *resPack = ccuIns->GetResPack();
-    if (resPack == nullptr) {
-        HCCL_ERROR("[%s] failed, resPack is nullptr, insHandle[%llu].", __func__, ccuInsHandle);
-        return CcuResult::CCU_E_INTERNAL;
-    }
-
     // 根据 CcuResDesc 的 dieId，从 resPack_ 取该 die 的占用资源 CcuResRepository
     auto &resDescMgr = insMgr.GetResDescMgr();
     uint32_t descriptorDieId = hcomm::CCU_MAX_IODIE_NUM;
     CCU_CHK_RET(resDescMgr.QueryDieId(resDesc, descriptorDieId));
-    if (descriptorDieId >= hcomm::CCU_MAX_IODIE_NUM) {
-        HCCL_ERROR("[%s] failed, dieId[%u] is invalid.", __func__, descriptorDieId);
+    const uint8_t dieId = static_cast<uint8_t>(descriptorDieId);
+    if (dieId >= hcomm::CCU_MAX_IODIE_NUM) {
+        HCCL_ERROR("[%s] failed, dieId[%u] is invalid.", __func__, dieId);
         return CcuResult::CCU_E_PARA;
     }
-    const uint8_t dieId = static_cast<uint8_t>(descriptorDieId);
 
-    auto &resRepo = resPack->GetCcuResRepo();
-    // 把每项对应写入 resDesc（用 ResType 作为 SetResNum 的索引）
-    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::LOOP,
-        SumResNum(resRepo.blockLoopEngine[dieId]) + SumResNum(resRepo.loopEngine[dieId])));
-    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::MS,
-        SumResNum(resRepo.blockMs[dieId]) + SumResNum(resRepo.ms[dieId])));
-    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::CKE,
-        SumResNum(resRepo.blockCke[dieId]) + SumResNum(resRepo.cke[dieId])));
-    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::XN,
-        SumResNum(resRepo.continuousXn[dieId]) + SumResNum(resRepo.xn[dieId])));
-    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::GSA, SumResNum(resRepo.gsa[dieId])));
-    if (dieId < resRepo.mission.mission.size()) {
-        CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::MISSION, SumResNum(resRepo.mission.mission[dieId])));
-    } else {
-        CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::MISSION, 0));
-    }
-    // INS 当前无对应占用资源项，写 0
-    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::INS, 0));
+    CCU_CHK_RET(insMgr.QueryInsResDesc(ccuInsHandle, dieId, resDesc));
 
     return CcuResult::CCU_SUCCESS;
 }

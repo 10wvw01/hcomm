@@ -121,14 +121,14 @@ MyRank::~MyRank()
         // 先切换为目标 curDeviceLogicId
         bool isDiffDevId = false;
         if (devLogicId_ != threadDevId) {
-            (void)hrtSetDevice(devLogicId_);
+            CHK_RET_NULL(hrtSetDevice(devLogicId_));
             isDiffDevId = true;
         }
         // 销毁 CcuInstance
-        (void)HcommCcuInsDestroy(ccuInsHandle_);
+        CHK_RET_NULL(static_cast<HcclResult>(HcommCcuInsDestroy(ccuInsHandle_)));
         // 切换回原来的 DeviceId
         if (isDiffDevId) {
-            (void)hrtSetDevice(threadDevId);
+            CHK_RET_NULL(hrtSetDevice(threadDevId));
         }
         ccuInsHandle_ = 0;
     }
