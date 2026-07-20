@@ -308,12 +308,15 @@ HcommResult HcommResMgrInit(uint32_t devPhyId)
       if (devPhyId == UINT32_MAX) {
           CHK_RET(ResolveRuntimeDevicePhyId(devPhyId, noDevice));
       }
+    HcclUs tBegin = TIME_NOW();
 
     // 临时方案：触发统一平台层单例触发静态对象声明
     // 内部流程触发各种单例声明，保证时序
     EXCEPTION_HANDLE_BEGIN
     if (noDevice) {
         (void)HcommResMgr::GetInstance(devPhyId);
+        HCCL_ERROR("[HcommResMgrInit][TIMING] devPhyId[%u] noDevice[true] GetInstance[%lld]us",
+            devPhyId, DURATION_US(TIME_NOW() - tBegin).count());
         return HCCL_SUCCESS;
     }
 
@@ -322,6 +325,8 @@ HcommResult HcommResMgrInit(uint32_t devPhyId)
         return HcclResult::HCCL_SUCCESS;
     }());
     EXCEPTION_HANDLE_END
+    HCCL_ERROR("[HcommResMgrInit][TIMING] devPhyId[%u] noDevice[false] GetInstance[%lld]us",
+        devPhyId, DURATION_US(TIME_NOW() - tBegin).count());
     return HCCL_SUCCESS;
 }
 
@@ -623,13 +628,20 @@ HcommResult HcommChannelCreate(EndpointHandle endpointHandle, CommEngine engine,
         __func__, channelNum), HCCL_E_PARA);
     HCCL_INFO("[%s] START. endpointHandle[0x%llx], engine[%s], channelNum[%u].",
         __func__, endpointHandle, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), channelNum);
+    HcclUs tTotalBegin = TIME_NOW();
+    HcclUs tResEpBegin = TIME_NOW();
     auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
     if (endpoint != nullptr) {
         CHK_RET(RefreshEndpointContext(endpoint->GetEndpointDesc()));
     }
+    HcclUs tResEpEnd = TIME_NOW();
+    HcclUs tResMgrBegin = TIME_NOW();
     (void)HcommResMgrInit();
+    HcclUs tResMgrEnd = TIME_NOW();
     std::vector<HcommChannelDesc> channelDescFinals;
+    HcclUs tNormalizeBegin = TIME_NOW();
     CHK_RET(static_cast<HcclResult>(NormalizeHcommChannelDescs(channelDescs, channelNum, channelDescFinals)));
+    HcclUs tNormalizeEnd = TIME_NOW();
 
 #ifdef ENABLE_EXPERIMENTAL
     bool pluginHandled = false;
@@ -643,10 +655,23 @@ HcommResult HcommChannelCreate(EndpointHandle endpointHandle, CommEngine engine,
     std::vector<ChannelHandle> hostChannelHandles(channelNum);
     ChannelHandle* targetChannels = hostChannelHandles.data();
 
+    HcclUs tLoopBegin = TIME_NOW();
     CHK_RET(ChannelProcess::CreateChannelsLoop(endpointHandle, engine, channelDescFinals.data(), channelNum,
         targetChannels));
+    HcclUs tLoopEnd = TIME_NOW();
+    HcclUs tPrepBegin = TIME_NOW();
     CHK_RET(ChannelProcess::PrepareUserChannels(targetChannels, channels, channelDescFinals.data(), channelNum, engine));
-   
+    HcclUs tPrepEnd = TIME_NOW();
+    HcclUs tTotalEnd = TIME_NOW();
+    HCCL_ERROR("[HcommChannelCreate][TIMING] channelNum[%u] total[%lld]us | GetEp+Refresh[%lld]us | "
+        "HcommResMgrInit[%lld]us | Normalize[%lld]us | CreateLoop[%lld]us | PrepareUser[%lld]us",
+        channelNum,
+        DURATION_US(tTotalEnd - tTotalBegin).count(),
+        DURATION_US(tResEpEnd - tResEpBegin).count(),
+        DURATION_US(tResMgrEnd - tResMgrBegin).count(),
+        DURATION_US(tNormalizeEnd - tNormalizeBegin).count(),
+        DURATION_US(tLoopEnd - tLoopBegin).count(),
+        DURATION_US(tPrepEnd - tPrepBegin).count());
     return HCCL_SUCCESS;
 }
 

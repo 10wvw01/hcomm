@@ -154,16 +154,33 @@ HcclResult AicpuTsChannelHelper::PreAllocChannels(
     CHK_PRT_RET(
         (channelNum == 0), HCCL_ERROR("[%s]Invalid channelNum, channelNum[%u]", __func__, channelNum), HCCL_E_PARA);
 
+    HcclUs tBegin = TIME_NOW();
+
     for (uint32_t i = 0; i < channelNum; i++) {
         auto *channel = reinterpret_cast<Channel *>(targetChannels[i]);
         CHK_PTR_NULL(channel);
         auto *helper = channel->GetAicpuTsHelper();
         CHK_PTR_NULL(helper);
+        HcclUs tPreAllocBegin = TIME_NOW();
         CHK_RET(helper->PreAllocCtx(userChannels[i]));
+        HcclUs tPreAllocEnd = TIME_NOW();
         // 清零 ctx device 内存，防止脏数据 magic 误匹配
+        HcclUs tMemSetBegin = TIME_NOW();
         CHK_RET(hrtMemSet(helper->GetCtxPtr(), sizeof(HcommAicpuChannelCtx), sizeof(HcommAicpuChannelCtx)));
+        HcclUs tMemSetEnd = TIME_NOW();
+        HCCL_ERROR("[PreAllocChannels][TIMING] idx[%u/%u] PreAllocCtx[%lld]us MemSet[%lld]us",
+            i, channelNum,
+            DURATION_US(tPreAllocEnd - tPreAllocBegin).count(),
+            DURATION_US(tMemSetEnd - tMemSetBegin).count());
     }
 
+    HcclUs tFillBegin = TIME_NOW();
     CHK_RET(ChannelProcess::FillChannelD2HMap(userChannels, targetChannels, channelNum));
+    HcclUs tFillEnd = TIME_NOW();
+    HcclUs tEnd = TIME_NOW();
+    HCCL_ERROR("[PreAllocChannels][TIMING] total[%lld]us FillD2H[%lld]us channelNum[%u]",
+        DURATION_US(tEnd - tBegin).count(),
+        DURATION_US(tFillEnd - tFillBegin).count(),
+        channelNum);
     return HCCL_SUCCESS;
 }

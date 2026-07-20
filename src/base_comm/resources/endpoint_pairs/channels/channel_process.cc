@@ -87,16 +87,20 @@ HcclResult ChannelProcess::CreateChannelsLoop(EndpointHandle endpointHandle, Com
 
     int32_t deviceId = 0;
     CHK_RET(hrtGetDevice(&deviceId));
+    HcclUs tLoopBegin = TIME_NOW();
 
     for (uint32_t i = 0; i < channelNum; ++i) {
         std::shared_ptr<Channel> tmpPtr = nullptr;
+        HcclUs tCreateBegin = TIME_NOW();
         CHK_RET_UNAVAIL(Channel::CreateChannel(endpointHandle, engine, channelDescs[i], tmpPtr));
+        HcclUs tCreateEnd = TIME_NOW();
         CHK_SMART_PTR_NULL(tmpPtr);
 
         ChannelHandle handle = reinterpret_cast<ChannelHandle>(tmpPtr.get());
         outHandles[i] = handle;
         HCCL_INFO("%s deviceId[%d], handle[0x%llx], ptr[%p]", __func__, deviceId, handle, tmpPtr.get());
 
+        HcclUs tMapBegin = TIME_NOW();
         // 仅在修改全局表时持锁
         {
             std::lock_guard<std::mutex> lock(g_ChannelMapMtx);
@@ -114,7 +118,16 @@ HcclResult ChannelProcess::CreateChannelsLoop(EndpointHandle endpointHandle, Com
             g_ChannelMap.emplace(handle, std::move(tmpPtr));
             g_ChannelD2HMap.emplace(key, handle);
         }
+        HcclUs tMapEnd = TIME_NOW();
+        HCCL_ERROR("[CreateChannelsLoop][TIMING] idx[%u/%u] CreateChannel[%lld]us MapLock[%lld]us",
+            i, channelNum,
+            DURATION_US(tCreateEnd - tCreateBegin).count(),
+            DURATION_US(tMapEnd - tMapBegin).count());
     }
+    HcclUs tLoopEnd = TIME_NOW();
+    HCCL_ERROR("[CreateChannelsLoop][TIMING] total[%lld]us channelNum[%u]",
+        DURATION_US(tLoopEnd - tLoopBegin).count(),
+        channelNum);
     return HCCL_SUCCESS;
 }
 
@@ -349,6 +362,7 @@ HcclResult ChannelProcess::FillChannelD2HMap(ChannelHandle *deviceChannelHandles
 
     int32_t deviceId = 0;
     CHK_RET(hrtGetDevice(&deviceId));
+    HcclUs tBegin = TIME_NOW();
 
     std::lock_guard<std::mutex> lock(g_ChannelMapMtx);
     for (uint32_t idx = 0; idx < listNum; idx++) {
@@ -362,6 +376,10 @@ HcclResult ChannelProcess::FillChannelD2HMap(ChannelHandle *deviceChannelHandles
         DeviceChannelKey key{deviceId, deviceChannelHandle};
         g_ChannelD2HMap[key] = hostChannelHandle;
     }
+    HcclUs tEnd = TIME_NOW();
+    HCCL_ERROR("[FillChannelD2HMap][TIMING] listNum[%u] total[%lld]us",
+        listNum,
+        DURATION_US(tEnd - tBegin).count());
 
     return HCCL_SUCCESS;
 }
