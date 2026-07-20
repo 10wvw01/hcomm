@@ -241,3 +241,68 @@ TEST_F(RdmaHandleManagerTest, get_jfc_handle_create_and_cache_on_miss)
 
     ClearJfcCqCache(mgr);
 }
+
+// ===================== GetAivUrmaJfcHandle (无复用机制) =====================
+
+static void ClearAivUrmaJfcCache(RdmaHandleManager &mgr)
+{
+    mgr.aivUrmaJfcHandleMap.clear();
+}
+
+TEST_F(RdmaHandleManagerTest, get_aiv_urma_jfc_handle_throw_when_rdma_handle_null)
+{
+    RdmaHandle rdmaHandle = nullptr;
+    Hccl::CqCreateInfo cqInfo{};
+    EXPECT_THROW(RdmaHandleManager::GetInstance().GetAivUrmaJfcHandle(rdmaHandle, cqInfo),
+        InvalidParamsException);
+}
+
+TEST_F(RdmaHandleManagerTest, get_aiv_urma_jfc_handle_create_new_jfc_each_call_no_reuse)
+{
+    auto &mgr = RdmaHandleManager::GetInstance();
+    ClearAivUrmaJfcCache(mgr);
+
+    RdmaHandle handle = (void *)0x8888;
+
+    JfcHandle firstJfc = 0xAAA1;
+    JfcHandle secondJfc = 0xAAA2;
+    MOCKER(HrtRaUbCreateJfcUserCtl).stubs().will(returnValue(firstJfc)).then(returnValue(secondJfc));
+
+    Hccl::CqCreateInfo cqInfo1{};
+    JfcHandle ret1 = mgr.GetAivUrmaJfcHandle(handle, cqInfo1);
+    EXPECT_EQ(ret1, firstJfc);
+
+    Hccl::CqCreateInfo cqInfo2{};
+    JfcHandle ret2 = mgr.GetAivUrmaJfcHandle(handle, cqInfo2);
+    EXPECT_EQ(ret2, secondJfc);
+
+    EXPECT_NE(ret1, ret2);
+
+    EXPECT_EQ(mgr.aivUrmaJfcHandleMap[handle].size(), 2U);
+    EXPECT_EQ(mgr.aivUrmaJfcHandleMap[handle][0], firstJfc);
+    EXPECT_EQ(mgr.aivUrmaJfcHandleMap[handle][1], secondJfc);
+
+    GlobalMockObject::verify();
+    ClearAivUrmaJfcCache(mgr);
+}
+
+TEST_F(RdmaHandleManagerTest, cleanup_jfc_handles_destroys_aiv_urma_jfc)
+{
+    auto &mgr = RdmaHandleManager::GetInstance();
+    ClearAivUrmaJfcCache(mgr);
+
+    RdmaHandle handle = (void *)0x7777;
+    JfcHandle jfc1 = 0xBBB1;
+    JfcHandle jfc2 = 0xBBB2;
+
+    mgr.aivUrmaJfcHandleMap[handle] = {jfc1, jfc2};
+
+    MOCKER(HrtRaUbDestroyJfc).stubs().will(ignoreReturnValue());
+
+    mgr.CleanupJfcHandles(handle);
+
+    EXPECT_EQ(mgr.aivUrmaJfcHandleMap.count(handle), 0U);
+
+    GlobalMockObject::verify();
+    ClearAivUrmaJfcCache(mgr);
+}
