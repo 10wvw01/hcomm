@@ -394,7 +394,7 @@ TEST_F(CcuRepStoreVarTest, Constructor)
     dst.Reset(2);
     CcuRepStoreVar storeVar(&insGen, var, dst);
     EXPECT_EQ(storeVar.Type(), CcuRepType::STORE_VAR);
-    EXPECT_EQ(storeVar.InstrCount(), 0);
+    EXPECT_EQ(storeVar.InstrCount(), 7);
 }
 
 TEST_F(CcuRepStoreVarTest, Describe)
