@@ -21,7 +21,7 @@ IndependentOp::IndependentOp(){};
 
 HcclResult IndependentOp::SetIndependentOpConfig(const CommConfig &commConfig, const RankTable_t &rankTable,
     const HcclTopoAttr &topoAttr, const aclrtBinHandle binHandle, HDCommunicateParams &kfcControlTransferH2DParams,
-    HDCommunicateParams &kfcStatusTransferD2HParams, CCLBufferManager &bufferManager, u64 debugConfig)
+    HDCommunicateParams &kfcStatusTransferD2HParams, CCLBufferManager &bufferManager)
 {
     commEngine_ = HCCL_COMM_ENGINE_CONFIG_NOT_SET;
     threadNum_ = HCCL_COMM_THREADNUM_CONFIG_NOT_SET;
@@ -49,7 +49,6 @@ HcclResult IndependentOp::SetIndependentOpConfig(const CommConfig &commConfig, c
     commAicpuParam_.kfcStatusTransferD2HParams = kfcStatusTransferD2HParams;
     commAicpuParam_.userRank = topoAttr.userRank;
     commAicpuParam_.userRankSize = topoAttr.userRankSize;
-    commAicpuParam_.commConfig.debugConfig = debugConfig;
     CHK_PRT(channelMgr_.SetHcclQos(commConfig.GetConfigHcclQos()));
     HCCL_INFO("[IndependentOp][%s] Hcom[%s] threadNum[%u], notifyPerThread[%u], cclBufferSize[%llu], deviceLogicId[%u], "
         "devicePhyId[%u], deviceType[%u], userRank[%u], userRankSize[%u]", __func__, commId_.c_str(), threadNum_, notifyNumPerThread_,

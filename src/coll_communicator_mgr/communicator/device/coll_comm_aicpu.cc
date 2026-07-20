@@ -100,6 +100,7 @@ HcclResult CollCommAicpu::InitHDCommunicate(CommAicpuParam *commAicpuParam)
 void CollCommAicpu::InitIndopEnv(CommAicpuParam *commAicpuParam)
 {
     hcomm::SetTaskExceptionEnable(commAicpuParam->commConfig.taskExceptionEnable);
+    // A5 ccl_kernel复用Ascend910/common中的Device调试配置实现，因此这里使用小写hccl命名空间。
     hccl::InitDebugConfigByValue(commAicpuParam->commConfig.debugConfig);
     HCCL_RUN_INFO("[%s]Env: taskExceptionEnable[%d], notifyWaitTimeout[%u]",
         __func__, commAicpuParam->commConfig.taskExceptionEnable, commAicpuParam->commConfig.notifyWaitTimeout);

@@ -163,10 +163,8 @@ namespace {
         std::function<bool()> getAicpuCommState = [this]() { return this->GetIndependentOp().GetAicpuCommState(); };
         CHK_RET(communicator_->GetHDCommunicate(kfcControlTransferH2DParams, kfcStatusTransferD2HParams));
         CHK_RET(communicator_->SetGetAicpuCommState(getAicpuCommState));
-        const u64 debugConfig = GetA5DebugConfig(topoAttr.deviceType);
         CHK_RET(GetIndependentOp().SetIndependentOpConfig(commConfig, rankTable, topoAttr, binHandle,
-            kfcControlTransferH2DParams, kfcStatusTransferD2HParams, communicator_->GetCCLbufferManager(),
-            debugConfig));
+            kfcControlTransferH2DParams, kfcStatusTransferD2HParams, communicator_->GetCCLbufferManager()));
         return HCCL_SUCCESS;
     }
 
