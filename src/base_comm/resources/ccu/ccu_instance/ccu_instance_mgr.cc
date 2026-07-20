@@ -67,7 +67,7 @@ CcuResult CcuInstanceMgr::CreateByInsType(const CcuInstanceType insType, CcuInsH
     std::unique_ptr<CcuInstance> instance{nullptr};
     EXCEPTION_CATCH(
         instance = std::make_unique<CcuInstance>(),
-        return CcuResult::CCU_E_PTR);
+        return CcuResult::CCU_E_INTERNAL);
 
     CCU_CHK_RET(instance->InitByInsType(insType));
 
@@ -114,7 +114,7 @@ CcuResult CcuInstanceMgr::CreateByResDescs(
     std::unique_ptr<CcuInstance> instance{nullptr};
     EXCEPTION_CATCH(
         instance = std::make_unique<CcuInstance>(),
-        return CcuResult::CCU_E_PTR);
+        return CcuResult::CCU_E_INTERNAL);
 
     CCU_CHK_RET(instance->InitByResDescs(descs, descNum));
 
@@ -133,7 +133,7 @@ CcuResult CcuInstanceMgr::CreateByAllRes(CcuInsHandle &insHandle)
     std::unique_ptr<CcuInstance> instance{nullptr};
     EXCEPTION_CATCH(
         instance = std::make_unique<CcuInstance>(),
-        return CcuResult::CCU_E_PTR);
+        return CcuResult::CCU_E_INTERNAL);
 
     CCU_CHK_RET(instance->InitByAllRes());
 

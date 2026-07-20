@@ -97,8 +97,8 @@ CcuResult CcuInstance::InitByAllRes()
         CCU_CHK_RET(CcuInitFeature(devLogicId_, ccuDrvHandle_));
     }
 
-    // 不管入参 dieIds/dieNum，直接申请两个 die 的全部资源：
-    // 先查询各 die 是否启用，仅对启用的 die 调用 CcuGetXXXNum 获取资源总量，
+    // 申请当前 Device 上所有已使能 ioDie 的全部资源：
+    // 先查询各 die 是否启用，仅对已使能的 die 调用 CcuGetXXXNum 获取资源总量，
     // 未启用的 die 其 resNum 保持 0（resNum 默认初始化为 0）
     std::array<hcomm::CcuResDesc, hcomm::CCU_MAX_IODIE_NUM> descs{};
     std::array<const hcomm::CcuResDesc *, hcomm::CCU_MAX_IODIE_NUM> descPtrs{};

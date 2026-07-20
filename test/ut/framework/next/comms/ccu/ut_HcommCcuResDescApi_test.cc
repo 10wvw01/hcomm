@@ -108,6 +108,15 @@ TEST_F(HcommCcuResDescApiTest, Ut_HcommCcuInsResDescCreate_When_Multiple_Expect_
     HcommCcuInsResDescDestroy(h2);
 }
 
+TEST_F(HcommCcuResDescApiTest, Ut_HcommCcuInsResDescCreate_When_ManagerInternalError_Expect_CCU_E_INTERNAL)
+{
+    MOCKER_CPP(&CcuResDescMgr::Create).stubs().will(returnValue(CCU_E_INTERNAL));
+
+    HcommCcuResDescHandle handle = 0;
+    EXPECT_EQ(HcommCcuInsResDescCreate(0, &handle), CCU_E_INTERNAL);
+    EXPECT_EQ(handle, 0u);
+}
+
 // ═══════════════════════════════════════════════════════════
 // 2. HcommCcuInsResDescDestroy
 // ═══════════════════════════════════════════════════════════

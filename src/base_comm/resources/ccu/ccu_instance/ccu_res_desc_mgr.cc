@@ -24,7 +24,7 @@ CcuResult CcuResDescMgr::Create(uint32_t dieId, HcommCcuResDescHandle &handle)
     std::unique_ptr<CcuResDesc> desc{nullptr};
     EXCEPTION_CATCH(
         desc = std::make_unique<CcuResDesc>(),
-        return CcuResult::CCU_E_PTR);
+        return CcuResult::CCU_E_INTERNAL);
 
     desc->dieId = dieId;
     nextHandle_ += 1;

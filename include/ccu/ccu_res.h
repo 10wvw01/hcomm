@@ -25,7 +25,8 @@ extern "C" {
  *                      HcommCcuInsResDescDestroy 释放
  * @return CCU_SUCCESS  创建成功
  *         CCU_E_PARA   dieId 超出合法范围
- *         CCU_E_PTR    resDesc 为 nullptr 或内部对象分配失败
+ *         CCU_E_PTR    resDesc 为 nullptr
+ *         CCU_E_INTERNAL 内部资源描述符创建或登记失败
  */
 extern CcuResult HcommCcuInsResDescCreate(uint32_t dieId, HcommCcuResDescHandle *resDesc);
 
@@ -49,7 +50,7 @@ extern CcuResult HcommCcuInsResDescQueryDieId(HcommCcuResDescHandle resDesc, uin
 
 /**
  * @brief 按资源类型设置 CCU 资源描述符中的资源数量
- * @param[in] resDesc  资源描述符句柄
+ * @param[in,out] resDesc  由 HcommCcuInsResDescCreate 创建的资源描述符句柄，成功时更新指定资源类型的资源数量
  * @param[in] resType  资源类型，取 HcommCcuResType 枚举值
  * @param[in] resNum   期望的资源数量；设置为 0 表示不申请该类型资源
  * @return CCU_SUCCESS  设置成功
@@ -77,17 +78,22 @@ extern CcuResult HcommCcuInsResDescQueryNum(
  * @param[in] resDescs 资源描述符句柄数组。
  * @param[in] resDescNum 资源描述符数量。
  * @param[out] ccuInsHandle 创建成功后返回的 CCU 实例句柄，不可为 nullptr。
- * @return CcuResult。
+ * @return CCU_SUCCESS  创建成功
+ *         CCU_E_PTR    resDescs 或 ccuInsHandle 为 nullptr，或内部资源包分配失败
+ *         CCU_E_PARA   resDescNum 超出合法范围，或资源描述符中的 ioDie ID 重复
+ *         CCU_E_INTERNAL 内部 CCU 实例创建或登记失败
  */
 extern CcuResult HcommCcuInsCreate(
     const HcommCcuResDescHandle *resDescs, uint32_t resDescNum, CcuInsHandle *ccuInsHandle);
 
 /**
- * @brief 使用指定 ioDie 上的默认资源创建 CCU 实例。（当前实现为使用全部ioDie的所有资源创建CCU实例）
- * @param[in] dieIds ioDie ID 数组。
- * @param[in] dieNum ioDie 数量。
+ * @brief 使用当前 Device 上所有已使能 ioDie 的全部资源创建 CCU 实例。
+ * @param[in] dieIds 保留参数，当前版本不读取，调用方应传入 nullptr。
+ * @param[in] dieNum 保留参数，当前版本不读取，调用方应传入 0。
  * @param[out] ccuInsHandle 创建成功后返回的 CCU 实例句柄，不可为 nullptr。
- * @return CcuResult。
+ * @return CCU_SUCCESS  创建成功
+ *         CCU_E_PTR    ccuInsHandle 为 nullptr，或内部资源包分配失败
+ *         CCU_E_INTERNAL 内部 CCU 实例创建或登记失败
  */
 extern CcuResult HcommCcuInsCreateDefault(
     const uint32_t *dieIds, uint32_t dieNum, CcuInsHandle *ccuInsHandle);
@@ -102,14 +108,16 @@ extern CcuResult HcommCcuInsDestroy(CcuInsHandle ccuInsHandle);
 /**
  * @brief 查询 CCU 实例在资源描述符所属 ioDie 上占用的资源。
  * @param[in] ccuInsHandle CCU 实例句柄。
- * @param[in] resDesc 调用方基于待查询 ioDie 创建的资源描述符句柄，查询成功后写入该 ioDie 上的占用资源数量。
+ * @param[in,out] resDesc 由 HcommCcuInsResDescCreate 创建的资源描述符句柄；接口读取创建 resDesc 时设置的
+ *                        dieId 作为待查询 ioDie，查询成功后写入该 ioDie 上的占用资源数量。
  * @return CcuResult。
  */
 extern CcuResult HcommCcuInsQueryResDesc(CcuInsHandle ccuInsHandle, HcommCcuResDescHandle resDesc);
 
 /**
  * @brief 查询指定 Die 上的剩余 CCU 资源（查询最大连续资源）
- * @param[in] resDesc     输入句柄，查询对应的desc，从中取出dieId去查询剩余资源，成功时写入CcuResDesc::resNum[] 已填充各资源类型的剩余数量；
+ * @param[in,out] resDesc 由 HcommCcuInsResDescCreate 创建的资源描述符句柄；接口读取创建 resDesc 时设置的
+ *                        dieId 作为待查询 ioDie，查询成功后写入各资源类型的最大连续剩余数量
  * @return CCU_SUCCESS     查询成功
  *         CCU_E_NOT_FOUND resDesc 未注册
  *         CCU_E_PARA      dieId 超出合法范围
@@ -123,7 +131,8 @@ extern CcuResult HcommCcuQueryRemainResDesc(HcommCcuResDescHandle resDesc);
  * @param[in] kernelFunc CCU Kernel 函数指针，不可为 nullptr。
  * @param[in] kernelArgs CCU Kernel 参数数组；argNum 为 0 时可为 nullptr。
  * @param[in] argNum CCU Kernel 参数数量。
- * @param[in] resDesc 调用方创建的资源描述符句柄，查询成功后写入资源诉求。
+ * @param[in,out] resDesc 由 HcommCcuInsResDescCreate 创建的资源描述符句柄；接口读取创建 resDesc 时设置的
+ *                        dieId 作为资源统计的目标 ioDie，查询成功后写入资源诉求。
  * @return CcuResult。
  */
 extern CcuResult HcommCcuKernelQueryResReq(

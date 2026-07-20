@@ -33,7 +33,7 @@ public:
     CcuResult CreateByInsType(const CcuInstanceType insType, CcuInsHandle &insHandle);
     // 基于资源描述符数组创建实例
     CcuResult CreateByResDescs(const CcuResDesc *descs[], uint32_t descNum, CcuInsHandle &insHandle);
-    // 用全部资源创建实例（申请两个 die 的全部资源）
+    // 使用当前 Device 上所有已使能 ioDie 的全部资源创建实例
     CcuResult CreateByAllRes(CcuInsHandle &insHandle);
     // 查询实例持有的资源描述符
     CcuResult QueryInsResDesc(CcuInsHandle &ccuInsHandle, uint8_t dieId, HcommCcuResDescHandle &resDesc);
