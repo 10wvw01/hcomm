@@ -31,6 +31,7 @@ struct HccpDevEidInfo {
     uint32_t chipId;
     uint32_t funcId;
     uint32_t devFeature;
+    uint32_t rtpEnable; /* 1: priority info supports RTP; 0: RTP is not supported */
 };
 
 struct CtxInitCfg {

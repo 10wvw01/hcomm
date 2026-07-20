@@ -104,6 +104,8 @@ HcclResult RaGetDevEidInfos(const RaInfo &raInfo, std::vector<DevEidInfo> &devEi
         devEidInfos[i].dieId = infoList[i].dieId;
         devEidInfos[i].chipId = infoList[i].chipId;
         devEidInfos[i].funcId = infoList[i].funcId;
+        devEidInfos[i].devFeature = infoList[i].devFeature;
+        devEidInfos[i].rtpEnable = infoList[i].rtpEnable;
     }
 
     return HcclResult::HCCL_SUCCESS;
@@ -543,6 +545,14 @@ HcclResult HccpGetUboeFlagEnable(const u32 devPhyId)
         HCCL_ERROR("[%s] this package does not support to get uboe flag, "
             "please change new package. uboeVersion[%u].", __func__, uboeVersion), HCCL_E_NOT_SUPPORT);
     return HCCL_SUCCESS;
+}
+
+HcclResult HccpGetIpByEid(uint32_t devPhyId, const CommAddr &eidAddr, CommAddr &ipAddr)
+{
+    (void)eidAddr;
+    (void)ipAddr;
+    HCCL_ERROR("[%s] HCCP GetIpByEid is not available, devPhyId[%u].", __func__, devPhyId);
+    return HCCL_E_NOT_SUPPORT;
 }
 
 HcclResult HccpRaGetDevBaseAttr(void *ctxHandle, struct DevBaseAttr *attr)

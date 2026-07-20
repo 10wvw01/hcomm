@@ -68,6 +68,7 @@ extern int RsInitRscbCfg(struct rs_cb *rscb, struct RsInitConfig *cfg);
 extern int RsUbCreateCtx(urma_device_t *urmaDev, unsigned int eidIndex, urma_context_t **urmaCtx);
 extern int RsUbGetUeInfo(urma_context_t *urmaCtx, struct DevBaseAttr *devBaseAttr);
 extern int RsUbGetDevAttr(struct RsUbDevCb *devCb, struct DevBaseAttr *devAttr, unsigned int *devIndex);
+extern unsigned int RsUbGetRtpEnable(const urma_device_attr_t *attr);
 extern int RsUbGetJfcCb(struct RsUbDevCb *devCb, unsigned long long addr, struct RsCtxJfcCb **jfcCb);
 extern void RsUbFreeSegCbList(struct RsUbDevCb *devCb, struct RsListHead *lsegList,
     struct RsListHead *rsegList);
@@ -316,6 +317,15 @@ urma_eid_info_t *RsUrmaGetEidListStub2(urma_device_t *dev, uint32_t *cnt)
 {
     *cnt = 2;
     return tcUrmaEidList2;
+}
+
+void TcRsUbGetRtpEnable()
+{
+    urma_device_attr_t attr = {0};
+    EXPECT_INT_EQ(0, RsUbGetRtpEnable(&attr));
+
+    attr.dev_cap.priority_info[0].tp_type.bs.rtp = 1;
+    EXPECT_INT_EQ(1, RsUbGetRtpEnable(&attr));
 }
 
 void TcRsUbGetDevEidInfoList()

@@ -134,6 +134,18 @@ free_ctx:
     return ret;
 }
 
+STATIC unsigned int RsUbGetRtpEnable(const urma_device_attr_t *attr)
+{
+    unsigned int i;
+
+    for (i = 0; i < URMA_MAX_PRIORITY_CNT; i++) {
+        if (attr->dev_cap.priority_info[i].tp_type.bs.rtp == 1) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 STATIC int RsUbFillInfoByEidList(urma_device_t *currDev, unsigned int *index, struct HccpDevEidInfo *totalList,
     unsigned int totalNum)
 {
@@ -165,6 +177,7 @@ STATIC int RsUbFillInfoByEidList(urma_device_t *currDev, unsigned int *index, st
             goto free_eid_list;
         }
         totalList[*index].devFeature = attr.dev_cap.feature.value;
+        totalList[*index].rtpEnable = RsUbGetRtpEnable(&attr);
         *index += 1;
     }
 

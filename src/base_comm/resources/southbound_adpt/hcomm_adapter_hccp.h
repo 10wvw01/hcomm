@@ -41,6 +41,7 @@ struct DevEidInfo {
     uint32_t chipId{0};
     uint32_t funcId{0};
     uint32_t devFeature{0};
+    uint32_t rtpEnable{0}; // 1: priority info supports RTP; 0: RTP is not supported
 };
 
 HcclResult IpAddressToHccpEid(const Hccl::IpAddress &ipAddr, Eid &eid);
@@ -183,6 +184,12 @@ constexpr u32 GET_UBOE_FLAG_ENABLE_VERSION = 2;
 constexpr u32 UBOE_DEV_FLAG_RIGHT_SHIFT = 19;
 
 HcclResult HccpGetUboeFlagEnable(const u32 devPhyId);
+
+/**
+ * @brief 将Device上的UBoE EID转换为IPv4地址
+ * @note 当前HCCP南向能力尚未就绪，适配层暂返回HCCL_E_NOT_SUPPORT
+ */
+HcclResult HccpGetIpByEid(uint32_t devPhyId, const CommAddr &eidAddr, CommAddr &ipAddr);
 
 inline bool HccpCheckUboeSupported(const u32 devFeature)
 {

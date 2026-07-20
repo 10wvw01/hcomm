@@ -47,6 +47,14 @@ union OpGetDevEidInfoListData {
     } rxData;
 };
 
+#ifdef __cplusplus
+static_assert(sizeof(union OpGetDevEidInfoListData) <= MAX_HDC_MSG_DATA,
+    "OpGetDevEidInfoListData exceeds the HDC message payload");
+#else
+_Static_assert(sizeof(union OpGetDevEidInfoListData) <= MAX_HDC_MSG_DATA,
+    "OpGetDevEidInfoListData exceeds the HDC message payload");
+#endif
+
 union OpCtxInitData {
     struct {
         struct CtxInitAttr attr;

@@ -21,6 +21,7 @@ void TcRsUrmaApiInitAbnormal();
 void TcRsUbV2();
 void TcRsUbGetDevEidInfoNum();
 void TcRsUbGetDevEidInfoList();
+void TcRsUbGetRtpEnable();
 struct rs_cb *TcRsUbV2Init(int mode, unsigned int *devIndex);
 void TcRsUbV2Deinit(struct rs_cb *rsCb, int mode, unsigned int devIndex);
 void TcRsUbCtxTokenIdAlloc();

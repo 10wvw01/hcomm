@@ -137,6 +137,7 @@ TEST_M(RS, TcRsJfcCallbackProcess);
 
 TEST_M(RS, TcRsUbGetRdevCb);
 TEST_M(RS, TcRsUrmaApiInitAbnormal);
+TEST_M(RS, TcRsUbGetRtpEnable);
 
 TEST_M(RS, TcRsGetDevEidInfoNum);
 TEST_M(RS, TcRsGetDevEidInfoList);
