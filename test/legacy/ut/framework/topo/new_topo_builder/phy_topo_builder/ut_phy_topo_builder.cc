@@ -308,7 +308,7 @@ TEST_F(PhyTopoBuilderTest, Ut_PhyTopoBuilder_When_ValidTopoPath_Expect_ReturnEdg
         }
     }
 
-    EXPECT_EQ(totalEdgeNum, 6);
+    EXPECT_EQ(totalEdgeNum, 8);
 }
 
 

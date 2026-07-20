@@ -120,8 +120,10 @@ void UpdaterFor64Plus1::AddPeer2BackupLinks(shared_ptr<NetInstance::Peer> peer,
     // 先获取phyTopoGraph中备份面和备份D的连接，因为只有一个fabric，所以会获取到全量16条备份面和备份D的连接
     // Edges中可能包含多个连接，但是在phytopo中保存为一条连接，内部有多个连接的端口
     // 拿到物理边后，根据backupPlaneId匹配，选择对应的一条物理边
-    std::shared_ptr<PhyTopo::Link> backD2PlaneEdges = GetPeer2PlaneEdges(backupPlaneId, backupPeer, phyTopoGraph);
-    std::shared_ptr<PhyTopo::Link> peer2PlaneEdges = GetPeer2PlaneEdges(backupPlaneId, peer, phyTopoGraph);
+    std::shared_ptr<PhyTopo::Link> backD2PlaneEdges =
+        GetPeer2PlaneEdges(backupPlaneId, backupPeer, phyTopoGraph, BACKUP_TO_PLANE_ADDR_NUM);
+    std::shared_ptr<PhyTopo::Link> peer2PlaneEdges =
+        GetPeer2PlaneEdges(backupPlaneId, peer, phyTopoGraph, 1, backD2PlaneEdges->GetLinkProtocols());
 
     // 取得端口列表，根据backupLinkIdx去选择对应的端口
     std::set<std::string> backD2PlanePorts = backD2PlaneEdges->GetSourceIFace()->GetPorts();
@@ -180,20 +182,32 @@ void UpdaterFor64Plus1::AddPeer2BackupLinks(shared_ptr<NetInstance::Peer> peer,
     }
 }
 
-std::shared_ptr<PhyTopo::Link> UpdaterFor64Plus1::GetPeer2PlaneEdges(u32 backupPlaneId, shared_ptr<NetInstance::Peer> peer, 
-    std::shared_ptr<Graph<PhyTopo::Node, PhyTopo::Link>> phyTopoGraph) const{
+std::shared_ptr<PhyTopo::Link> UpdaterFor64Plus1::GetPeer2PlaneEdges(u32 backupPlaneId,
+    shared_ptr<NetInstance::Peer> peer, std::shared_ptr<Graph<PhyTopo::Node, PhyTopo::Link>> phyTopoGraph,
+    u32 expectedPortNum, const std::set<LinkProtocol> &expectedProtocols) const
+{
     std::shared_ptr<PhyTopo::Link> peer2PlaneEdges = nullptr;
     auto peer2AllPlaneEdges = phyTopoGraph->GetEdges(
         PhyTopo::Peer::GetId(peer->GetLocalId()), PhyTopo::Fabric::GetId());
-    if (peer2AllPlaneEdges.size() != BACKUP_PLANE_NUM) {
+    std::set<u32> backupPlaneIds;
+    for (const auto &edge : peer2AllPlaneEdges) {
+        if (edge == nullptr || edge->GetType() != LinkType::PEER2NET || edge->GetSourceIFace() == nullptr ||
+            edge->GetSourceIFace()->GetPorts().size() != expectedPortNum ||
+            (!expectedProtocols.empty() && edge->GetLinkProtocols() != expectedProtocols)) {
+            continue;
+        }
+        backupPlaneIds.insert(edge->GetTopoInstId());
+        if (edge->GetTopoInstId() == backupPlaneId) {
+            if (peer2PlaneEdges != nullptr) {
+                THROW<InvalidParamsException>("[UpdaterFor64Plus1][%s] BackupPlane[%u] is ambiguous", __func__,
+                    backupPlaneId);
+            }
+            peer2PlaneEdges = edge;
+        }
+    }
+    if (backupPlaneIds.size() != BACKUP_PLANE_NUM) {
         THROW<InvalidParamsException>("[UpdaterFor64Plus1][%s] BackupPlane num error",
             __func__);
-    }
-    for (auto &edges : peer2AllPlaneEdges) {
-        if (edges->GetTopoInstId() == backupPlaneId) {
-            peer2PlaneEdges = edges;
-            break;
-        }
     }
     if (peer2PlaneEdges == nullptr) {
         THROW<NullPtrException>(StringFormat("[UpdaterFor64Plus1][%s] peer2PlaneEdges is nullptr", __func__));

@@ -79,12 +79,30 @@ private:
     void CheckMyRankInRankTable() const;
     void BuildRankGraph();
     void BuildFromRankTable();
+    void AddRankToGraph(const NewRankInfo &rankInfo, bool hasLayer0);
+    void AddFabricsForMyRank(const std::set<u32> &myLevels);
     void BuildPeer2PeerLinks();
+    void BuildPeer2PeerLinksForLayer(u32 netLayer, NetInstance *topoDescNetInstance,
+        const std::shared_ptr<Graph<PhyTopo::Node, PhyTopo::Link>> &phyTopoGraph, u32 localDeviceId);
+    void BuildPeer2PeerLinksForRanks(u32 netLayer, NetInstance *topoDescNetInstance, RankId srcRankId,
+        RankId dstRankId, const std::shared_ptr<Graph<PhyTopo::Node, PhyTopo::Link>> &phyTopoGraph,
+        u32 localDeviceId);
     void AddFabricInfo(u32 level);
     void AddPeer2NetLink(const u32 netLayer,  const string &netInstId, RankId rankId, const AddressInfo &addrInfo,
                         const shared_ptr<NetInstance::Fabric> &fabNode, const vector<shared_ptr<PhyTopo::Link>> &links);
     void AddTopoDescFabricInfo(u32 netLayer);
+    void AddTopoDescFabricLinks(u32 netLayer, const std::string &netInstId, RankId rankId,
+        NetInstance *topoDescNetInstance, const std::shared_ptr<PhyTopo::Link> &link,
+        std::map<u32, std::shared_ptr<NetInstance::Fabric>> &fabNodes, u32 localDeviceId);
     void UpdateTopoInstForMyRankOnly();
+    void UpdateTopoInstForLayer(u32 netLayer, NetInstance *topoDescNetInstance,
+        const std::shared_ptr<Graph<PhyTopo::Node, PhyTopo::Link>> &phyTopoGraph, u32 localDeviceId);
+    void UpdateTopoInstForRanks(u32 netLayer, const std::string &netInstId, RankId srcRankId, RankId dstRankId,
+        const std::shared_ptr<Graph<PhyTopo::Node, PhyTopo::Link>> &phyTopoGraph, u32 localDeviceId);
+    bool GetPeer2PeerConnInterfaces(u32 netLayer, RankId srcRankId, RankId dstRankId,
+        const std::shared_ptr<PhyTopo::Link> &phyLink, u32 localDeviceId,
+        std::vector<std::shared_ptr<NetInstance::ConnInterface>> &sourceIfaces,
+        std::vector<std::shared_ptr<NetInstance::ConnInterface>> &targetIfaces) const;
     const NewRankInfo &GetRankInfo(RankId rankId) const;
     const RankLevelInfo &GetRankLevelInfoByNetLayer(const NewRankInfo &rankInfo, u32 netLayer) const;
     // 新增创建NetInstance

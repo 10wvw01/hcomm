@@ -11,7 +11,6 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
-#include <cstring>
 
 #include <hccl/hccl_comm.h>
 #include "rank_graph_builder.h"
@@ -35,7 +34,9 @@ bool GetCommConfigHeader(const HcclCommConfig &config, HcclCommConfigInfoHeader 
 {
     static_assert(sizeof(HcclCommConfigInfoHeader) == HCCL_COMM_CONFIG_INFO_BYTES,
         "HcclCommConfig header size does not match reserved area");
-    std::memcpy(&header, config.reserved, sizeof(header));
+    if (memcpy_s(&header, sizeof(header), config.reserved, sizeof(header)) != EOK) {
+        THROW<InternalException>("[NetLayerConfig] failed to copy HcclCommConfig header.");
+    }
     return header.magicWord == HCCL_COMM_CONFIG_MAGIC_WORD && header.size >= HCCL_COMM_CONFIG_INFO_BYTES;
 }
 
@@ -199,8 +200,12 @@ void SetHcclCommConfigNetLayer(HcclCommConfig &config, const std::string &expres
             "[NetLayerConfig] expression length[%zu] exceeds hccl_use_net_layer capacity[%zu].", expression.size(),
             sizeof(config.hccl_use_net_layer) - 1));
     }
-    std::memset(config.hccl_use_net_layer, 0, sizeof(config.hccl_use_net_layer));
-    std::memcpy(config.hccl_use_net_layer, expression.data(), expression.size());
+    if (memset_s(config.hccl_use_net_layer, sizeof(config.hccl_use_net_layer), 0,
+        sizeof(config.hccl_use_net_layer)) != EOK ||
+        memcpy_s(config.hccl_use_net_layer, sizeof(config.hccl_use_net_layer), expression.data(),
+        expression.size()) != EOK) {
+        THROW<InternalException>("[NetLayerConfig] failed to set hccl_use_net_layer.");
+    }
 }
 
 HcclCommConfig NormalizeHcclCommConfig(const HcclCommConfig *config)
@@ -214,8 +219,11 @@ HcclCommConfig NormalizeHcclCommConfig(const HcclCommConfig *config)
     const std::string expression = GetHcclCommConfigNetLayer(*config);
     size_t readableSize = GetCommConfigReadableSize(*config);
     HcclCommConfig defaults = normalized;
-    std::memcpy(&normalized, config, readableSize);
-    std::memcpy(normalized.reserved, defaults.reserved, sizeof(normalized.reserved));
+    if (memcpy_s(&normalized, sizeof(normalized), config, readableSize) != EOK ||
+        memcpy_s(normalized.reserved, sizeof(normalized.reserved), defaults.reserved,
+        sizeof(defaults.reserved)) != EOK) {
+        THROW<InternalException>("[NetLayerConfig] failed to normalize HcclCommConfig.");
+    }
     SetHcclCommConfigNetLayer(normalized, expression);
     return normalized;
 }
@@ -421,6 +429,46 @@ void RankGraphBuilder::AddFabricInfo(u32 netLayer)
                netInstId.c_str());
 }
 
+void RankGraphBuilder::AddTopoDescFabricLinks(u32 netLayer, const std::string &netInstId, RankId rankId,
+    NetInstance *topoDescNetInstance, const std::shared_ptr<PhyTopo::Link> &link,
+    std::map<u32, std::shared_ptr<NetInstance::Fabric>> &fabNodes, u32 localDeviceId)
+{
+    const u32 topoInstId = link->GetTopoInstId();
+    const TopoType topoType = link->GetTopoType();
+    auto fabricIter = fabNodes.find(topoInstId);
+    if (fabricIter == fabNodes.end()) {
+        auto fabric = std::make_shared<NetInstance::Fabric>(topoInstId);
+        topoDescNetInstance->AddNode(fabric);
+        fabricIter = fabNodes.emplace(topoInstId, fabric).first;
+        HCCL_INFO("[RankGraphBuilder][AddTopoDescFabricInfo] Created new Fabric node for topoInstId: %u",
+                  topoInstId);
+    }
+
+    auto peerNode = peers_.at(rankId);
+    const auto &levelInfo = GetRankLevelInfoByNetLayer(GetRankInfo(rankId), netLayer);
+    auto peerIfaces = ConstructConnIFromPhyTopoConnIAndPortMap(
+        link->GetSourceIFace(), levelInfo.portAddrMap, topoType, topoInstId, localDeviceId);
+    for (const auto &iface : peerIfaces) {
+        peerNode->AddConnInterface(netLayer, iface);
+    }
+
+    for (const auto &iface : peerIfaces) {
+        auto peer2netLink = std::make_shared<NetInstance::Link>(
+            peerNode, fabricIter->second, iface, nullptr, LinkType::PEER2NET, link->GetLinkProtocols(),
+            LinkDirection::BOTH, 2);
+        auto net2peerLink = std::make_shared<NetInstance::Link>(
+            fabricIter->second, peerNode, nullptr, iface, LinkType::PEER2NET, link->GetLinkProtocols(),
+            LinkDirection::BOTH, 2);
+        tempNetInsts_[netLayer][netInstId]->AddLink(peer2netLink);
+        tempNetInsts_[netLayer][netInstId]->AddLink(net2peerLink);
+        tempNetInsts_[netLayer][netInstId]->UpdateTopoInst(topoInstId, topoType, rankId);
+        HCCL_RUN_INFO(
+            "[RankGraphBuilder][AddTopoDescFabricInfo] netLayer[%u] rankId[%u] netInstId[%s] Add Fabric Info "
+            "success!",
+            netLayer, rankId, netInstId.c_str());
+    }
+}
+
 void RankGraphBuilder::AddTopoDescFabricInfo(u32 netLayer)
 {
     // 1. 获取物理拓扑图
@@ -455,49 +503,8 @@ void RankGraphBuilder::AddTopoDescFabricInfo(u32 netLayer)
             rankId, localId, peer2netEdges.size());
 
         for (const auto& link : peer2netEdges) {
-            u32 topoInstId = link->GetTopoInstId();
-            auto topoType = link->GetTopoType();
-
-            // 创建Fabric节点
-            if (fabNodes.find(topoInstId) == fabNodes.end()) {
-                auto fabNodePtr = std::make_shared<NetInstance::Fabric>(topoInstId);
-                topoDescNetInstance->AddNode(fabNodePtr);
-                fabNodes[topoInstId] = fabNodePtr;
-                HCCL_INFO("[RankGraphBuilder][AddTopoDescFabricInfo] Created new Fabric node for topoInstId: %u",
-                          topoInstId);
-            }
-
-            // 获取 peer 节点
-            auto peerNode = peers_.at(rankId);
-
-            // 构造连接接口
-            const auto &levelInfo = GetRankLevelInfoByNetLayer(GetRankInfo(rankId), netLayer);
-            auto peerIfaces = ConstructConnIFromPhyTopoConnIAndPortMap(
-                link->GetSourceIFace(), levelInfo.portAddrMap, topoType, topoInstId, localDeviceId);
-
-            for (const auto& iface : peerIfaces) {
-                peerNode->AddConnInterface(netLayer, iface);
-            }
-            auto fabNodePtr = fabNodes[topoInstId];
-            // 构造 peer2netLink 和 net2peerLink（双向）
-            for (const auto& iface : peerIfaces) {
-                auto peer2netLink = std::make_shared<NetInstance::Link>(peerNode, fabNodePtr, iface, nullptr,
-                                                                        LinkType::PEER2NET, link->GetLinkProtocols(),
-                                                                        LinkDirection::BOTH, 2);
-
-                auto net2peerLink = std::make_shared<NetInstance::Link>(fabNodePtr, peerNode, nullptr, iface,
-                                                                        LinkType::PEER2NET, link->GetLinkProtocols(),
-                                                                        LinkDirection::BOTH, 2);
-
-                // 插入 link
-                tempNetInsts_[netLayer][netInstId]->AddLink(peer2netLink);
-                tempNetInsts_[netLayer][netInstId]->AddLink(net2peerLink);
-                tempNetInsts_[netLayer][netInstId]->UpdateTopoInst(topoInstId, topoType, rankId);
-                HCCL_RUN_INFO(
-                    "[RankGraphBuilder][AddTopoDescFabricInfo] netLayer[%u] rankId[%u] netInstId[%s] Add Fabric "
-                    "Info success!",
-                    netLayer, rankId, netInstId.c_str());
-            }
+            AddTopoDescFabricLinks(
+                netLayer, netInstId, rankId, topoDescNetInstance, link, fabNodes, localDeviceId);
         }
     }
     HCCL_INFO("[RankGraphBuilder][AddTopoDescFabricInfo] Successfully completed fabric link construction");
@@ -515,6 +522,53 @@ std::map<PlaneId, FabricId> GetFabricsFromAddrInfo(const std::vector<AddressInfo
     return planeId2FabricId;
 }
 
+void RankGraphBuilder::AddRankToGraph(const NewRankInfo &rankInfo, bool hasLayer0)
+{
+    if (hasLayer0) {
+        updaterFor64Plus1_.SaveReplaceInfo(rankInfo);
+    }
+    const RankId rankId = rankInfo.rankId;
+    if (!rankInfos_.emplace(rankId, &rankInfo).second) {
+        THROW<InvalidParamsException>(StringFormat(
+            "[RankGraphBuilder][BuildFromRankTable] duplicated rankId[%u] in ranktable.", rankId));
+    }
+
+    auto peer = make_shared<NetInstance::Peer>(
+        rankId, rankInfo.localId, rankInfo.replacedLocalId, rankInfo.deviceId, rankInfo.devicePort, rankInfo.hostPort);
+    rankGraph_->AddPeer(peer);
+    peers_.emplace(rankId, peer);
+    for (const auto &levelInfo : rankInfo.rankLevelInfos) {
+        auto curNetInstance = GetOrCreateNetInstance(levelInfo.netLayer, levelInfo.netInstId, levelInfo.netType,
+            tempNetInsts_, rankGraph_.get());
+        if (curNetInstance == nullptr) {
+            continue;
+        }
+        curNetInstance->AddRankId(rankId);
+        curNetInstance->AddNode(peer);
+        peer->AddNetInstance(curNetInstance);
+        if (levelInfo.netLayer == 0) {
+            peer->SetPortPortAddrMapLayer0(levelInfo.portAddrMap);
+        }
+        HCCL_DEBUG("[RankGraphBuilder][BuildFromRankTable] rankLevelInfo : rankId[%d] level[%u] "
+                   "netInstId[%s] fabricType[%s].",
+                   rankId, levelInfo.netLayer, levelInfo.netInstId.c_str(),
+                   levelInfo.netType.Describe().c_str());
+    }
+}
+
+void RankGraphBuilder::AddFabricsForMyRank(const std::set<u32> &myLevels)
+{
+    HCCL_DEBUG("myRank netType: level size %u", myLevels.size());
+    for (u32 level : myLevels) {
+        NetInstance *netInstance = rankGraph_->GetNetInstanceByRankId(level, myRank_);
+        if (netInstance->GetNetType() == NetType::TOPO_FILE_DESC) {
+            AddTopoDescFabricInfo(level);
+        } else {
+            AddFabricInfo(level);
+        }
+    }
+}
+
 // 根据ranktable构造添加peers和NetInstances, NetInstance添加nodes和links(peer2net)
 // 1. 创建NetInstance ( 每个NetInstance 添加 Rank， Node， Link)；
 // 2. RankGraph中添加NetInstance， Peer， Fabric，
@@ -528,38 +582,7 @@ void RankGraphBuilder::BuildFromRankTable()
 
     // 遍历rankTable每一个rank, virtualTopo添加Peers
     for (const auto &rankInfo : rankTable_->ranks) {
-        if (hasLayer0) {
-            updaterFor64Plus1_.SaveReplaceInfo(rankInfo); // 暂存备份替换信息
-        }
-        RankId rankId = rankInfo.rankId;
-        if (!rankInfos_.emplace(rankId, &rankInfo).second) {
-            THROW<InvalidParamsException>(StringFormat(
-                "[RankGraphBuilder][BuildFromRankTable] duplicated rankId[%u] in ranktable.", rankId));
-        }
-        shared_ptr<NetInstance::Peer> peer = make_shared<NetInstance::Peer>(rankId, rankInfo.localId, rankInfo.replacedLocalId, rankInfo.deviceId, rankInfo.devicePort, rankInfo.hostPort);
-        rankGraph_->AddPeer(peer);
-        peers_.emplace(rankId, peer);  // rankid2peer
-
-        // 构造当前rank的每个LevelInfo所在NetInstance, 添加 RankId 和 Peer
-        for (const auto &levelInfo : rankInfo.rankLevelInfos) {
-            // rankLevelInfo.level、id对应NetInstance，若不存在则创建
-            auto curNetInstance = GetOrCreateNetInstance(levelInfo.netLayer, levelInfo.netInstId, levelInfo.netType, tempNetInsts_, rankGraph_.get());
-            if (curNetInstance == nullptr) {
-                continue;
-            }
-            // NetInstance add Peer
-            curNetInstance->AddRankId(rankId);
-            curNetInstance->AddNode(peer);
-            // Peer add NetInstance
-            peer->AddNetInstance(curNetInstance);
-            if (levelInfo.netLayer == 0) {
-                peer->SetPortPortAddrMapLayer0(levelInfo.portAddrMap);
-            }
-            HCCL_DEBUG("[RankGraphBuilder][BuildFromRankTable] rankLevelInfo : rankId[%d] level[%u] "
-                       "netInstId[%s] fabricType[%s].",
-                       rankId, levelInfo.netLayer, levelInfo.netInstId.c_str(),
-                       levelInfo.netType.Describe().c_str());
-        }
+        AddRankToGraph(rankInfo, hasLayer0);
     }
 
     // 对 myrank 所在每个level的NetInstance 添加 Fabrics 和 links(peer2net)
@@ -568,15 +591,7 @@ void RankGraphBuilder::BuildFromRankTable()
         THROW<InvalidParamsException>(StringFormat(
             "[RankGraphBuilder][BuildFromRankTable] rankId[%u] has no selected net layer.", myRank_));
     }
-    HCCL_DEBUG("myRank netType: level size %u", myLevels.size());
-    for (u32 level : myLevels) {
-        NetInstance *netInstance = rankGraph_->GetNetInstanceByRankId(level, myRank_);
-        if (netInstance->GetNetType() == NetType::TOPO_FILE_DESC) {
-            AddTopoDescFabricInfo(level);
-        } else {
-            AddFabricInfo(level);
-        }
-    }
+    AddFabricsForMyRank(myLevels);
 
     // layer 0 表示 inner group；没有 layer 0 时不初始化 innerRanks。
     if (myLevels.count(0) != 0) {
@@ -642,6 +657,69 @@ std::shared_ptr<NetInstance> RankGraphBuilder::CreateNetInstance(const RankLevel
     return netInst;
 }
 
+bool RankGraphBuilder::GetPeer2PeerConnInterfaces(u32 netLayer, RankId srcRankId, RankId dstRankId,
+    const std::shared_ptr<PhyTopo::Link> &phyLink, u32 localDeviceId,
+    std::vector<std::shared_ptr<NetInstance::ConnInterface>> &sourceIfaces,
+    std::vector<std::shared_ptr<NetInstance::ConnInterface>> &targetIfaces) const
+{
+    const auto &srcLevelInfo = GetRankLevelInfoByNetLayer(GetRankInfo(srcRankId), netLayer);
+    const auto &dstLevelInfo = GetRankLevelInfoByNetLayer(GetRankInfo(dstRankId), netLayer);
+    sourceIfaces = ConstructConnIFromPhyTopoConnIAndPortMap(
+        phyLink->GetSourceIFace(), srcLevelInfo.portAddrMap, phyLink->GetTopoType(),
+        phyLink->GetTopoInstId(), localDeviceId);
+    targetIfaces = ConstructConnIFromPhyTopoConnIAndPortMap(
+        phyLink->GetTargetIFace(), dstLevelInfo.portAddrMap, phyLink->GetTopoType(),
+        phyLink->GetTopoInstId(), localDeviceId);
+    return !sourceIfaces.empty() && !targetIfaces.empty();
+}
+
+void RankGraphBuilder::BuildPeer2PeerLinksForRanks(u32 netLayer, NetInstance *topoDescNetInstance,
+    RankId srcRankId, RankId dstRankId,
+    const std::shared_ptr<Graph<PhyTopo::Node, PhyTopo::Link>> &phyTopoGraph, u32 localDeviceId)
+{
+    const LocalId srcLocalId = rankGraph_->GetLocalId(srcRankId);
+    const LocalId dstLocalId = rankGraph_->GetLocalId(dstRankId);
+    if (srcLocalId == BACKUP_LOCAL_ID || dstLocalId == BACKUP_LOCAL_ID) {
+        return;
+    }
+
+    auto srcPeer = peers_.at(srcRankId);
+    auto dstPeer = peers_.at(dstRankId);
+    const auto phyLinks = GetPeer2PeerPhyLinks(phyTopoGraph, srcLocalId, dstLocalId);
+    for (const auto &phyLink : phyLinks) {
+        std::vector<std::shared_ptr<NetInstance::ConnInterface>> sourceIfaces;
+        std::vector<std::shared_ptr<NetInstance::ConnInterface>> targetIfaces;
+        if (!GetPeer2PeerConnInterfaces(
+            netLayer, srcRankId, dstRankId, phyLink, localDeviceId, sourceIfaces, targetIfaces)) {
+            HCCL_WARNING("[RankGraphBuilder][BuildPeer2PeerLinks] no available interface, "
+                         "netLayer[%u] srcRankId[%d] dstRankId[%d].",
+                         netLayer, srcRankId, dstRankId);
+            continue;
+        }
+        srcPeer->AddConnInterfaces(netLayer, sourceIfaces);
+        dstPeer->AddConnInterfaces(netLayer, targetIfaces);
+        auto links = ConstructLinks(srcPeer, dstPeer, sourceIfaces, targetIfaces, phyLink);
+        for (const auto &link : links) {
+            topoDescNetInstance->AddLink(link);
+        }
+    }
+}
+
+void RankGraphBuilder::BuildPeer2PeerLinksForLayer(u32 netLayer, NetInstance *topoDescNetInstance,
+    const std::shared_ptr<Graph<PhyTopo::Node, PhyTopo::Link>> &phyTopoGraph, u32 localDeviceId)
+{
+    const std::set<RankId> rankIds = topoDescNetInstance->GetRankIds();
+    for (RankId srcRankId : rankIds) {
+        for (RankId dstRankId : rankIds) {
+            if (srcRankId == dstRankId) {
+                continue;
+            }
+            BuildPeer2PeerLinksForRanks(
+                netLayer, topoDescNetInstance, srcRankId, dstRankId, phyTopoGraph, localDeviceId);
+        }
+    }
+}
+
 // 从phytopo和ranktable中读取数据共同构建peer2peer的边。
 void RankGraphBuilder::BuildPeer2PeerLinks()
 {
@@ -657,48 +735,49 @@ void RankGraphBuilder::BuildPeer2PeerLinks()
         if (topoDescNetInstance->GetNetType() != NetType::TOPO_FILE_DESC) {
             continue;
         }
-        set<RankId> rankIds = topoDescNetInstance->GetRankIds();
-        for (const auto srcRankId : rankIds) {
-            for (const auto dstRankId : rankIds) {
-                if (srcRankId == dstRankId) {
-                    continue;
-                }
+        BuildPeer2PeerLinksForLayer(netLayer, topoDescNetInstance, phyTopoGraph, localDeviceId);
+    }
+}
 
-                LocalId srcLocalId = rankGraph_->GetLocalId(srcRankId);
-                LocalId dstLocalId = rankGraph_->GetLocalId(dstRankId);
-                if (srcLocalId == BACKUP_LOCAL_ID || dstLocalId == BACKUP_LOCAL_ID) {
-                    continue;
-                }
+void RankGraphBuilder::UpdateTopoInstForRanks(u32 netLayer, const std::string &netInstId, RankId srcRankId,
+    RankId dstRankId, const std::shared_ptr<Graph<PhyTopo::Node, PhyTopo::Link>> &phyTopoGraph, u32 localDeviceId)
+{
+    const LocalId srcLocalId = rankGraph_->GetLocalId(srcRankId);
+    const LocalId dstLocalId = rankGraph_->GetLocalId(dstRankId);
+    if (srcLocalId == BACKUP_LOCAL_ID || dstLocalId == BACKUP_LOCAL_ID) {
+        return;
+    }
 
-                std::vector<shared_ptr<PhyTopo::Link>> phyLinks =
-                    GetPeer2PeerPhyLinks(phyTopoGraph, srcLocalId, dstLocalId);
-                shared_ptr<NetInstance::Peer> srcPeer = peers_.at(srcRankId);
-                shared_ptr<NetInstance::Peer> dstPeer = peers_.at(dstRankId);
-                const auto &srcLevelInfo = GetRankLevelInfoByNetLayer(GetRankInfo(srcRankId), netLayer);
-                const auto &dstLevelInfo = GetRankLevelInfoByNetLayer(GetRankInfo(dstRankId), netLayer);
+    const auto phyLinks = GetPeer2PeerPhyLinks(phyTopoGraph, srcLocalId, dstLocalId);
+    for (const auto &phyLink : phyLinks) {
+        std::vector<std::shared_ptr<NetInstance::ConnInterface>> sourceIfaces;
+        std::vector<std::shared_ptr<NetInstance::ConnInterface>> targetIfaces;
+        if (!GetPeer2PeerConnInterfaces(
+            netLayer, srcRankId, dstRankId, phyLink, localDeviceId, sourceIfaces, targetIfaces)) {
+            continue;
+        }
+        tempNetInsts_[netLayer][netInstId]->UpdateTopoInst(
+            phyLink->GetTopoInstId(), phyLink->GetTopoType(), dstRankId);
+    }
+}
 
-                for (shared_ptr<PhyTopo::Link> phyLink : phyLinks) {
-                    auto sourceIfaces = ConstructConnIFromPhyTopoConnIAndPortMap(
-                        phyLink->GetSourceIFace(), srcLevelInfo.portAddrMap, phyLink->GetTopoType(),
-                        phyLink->GetTopoInstId(), localDeviceId);
-                    auto targetIfaces = ConstructConnIFromPhyTopoConnIAndPortMap(
-                        phyLink->GetTargetIFace(), dstLevelInfo.portAddrMap, phyLink->GetTopoType(),
-                        phyLink->GetTopoInstId(), localDeviceId);
-                    if (sourceIfaces.empty() || targetIfaces.empty()) {
-                        HCCL_WARNING("[RankGraphBuilder][BuildPeer2PeerLinks] no available interface, "
-                                     "netLayer[%u] srcRankId[%d] dstRankId[%d].",
-                                     netLayer, srcRankId, dstRankId);
-                        continue;
-                    }
-                    srcPeer->AddConnInterfaces(netLayer, sourceIfaces);
-                    dstPeer->AddConnInterfaces(netLayer, targetIfaces);
-                    std::vector<shared_ptr<NetInstance::Link>> links =
-                        ConstructLinks(srcPeer, dstPeer, sourceIfaces, targetIfaces, phyLink);
-                    for (auto link : links) {
-                        topoDescNetInstance->AddLink(link);
-                    }
-                }
+void RankGraphBuilder::UpdateTopoInstForLayer(u32 netLayer, NetInstance *topoDescNetInstance,
+    const std::shared_ptr<Graph<PhyTopo::Node, PhyTopo::Link>> &phyTopoGraph, u32 localDeviceId)
+{
+    const std::string netInstId = topoDescNetInstance->GetNetInstId();
+    const std::set<RankId> rankIds = topoDescNetInstance->GetRankIds();
+    if (rankIds.size() == 1) {
+        const RankId singleId = *rankIds.begin();
+        tempNetInsts_[netLayer][netInstId]->UpdateTopoInst(0, TopoType::MESH_1D, singleId);
+        return;
+    }
+
+    for (RankId srcRankId : rankIds) {
+        for (RankId dstRankId : rankIds) {
+            if (srcRankId == dstRankId || (srcRankId != myRank_ && dstRankId != myRank_)) {
+                continue;
             }
+            UpdateTopoInstForRanks(netLayer, netInstId, srcRankId, dstRankId, phyTopoGraph, localDeviceId);
         }
     }
 }
@@ -717,45 +796,7 @@ void RankGraphBuilder::UpdateTopoInstForMyRankOnly()
         if (topoDescNetInstance->GetNetType() != NetType::TOPO_FILE_DESC) {
             continue;
         }
-        auto netInstId = topoDescNetInstance->GetNetInstId();
-        set<RankId> rankIds = topoDescNetInstance->GetRankIds();
-        if (rankIds.size() == 1) {
-            RankId singleId = *rankIds.begin();
-            tempNetInsts_[netLayer][netInstId]->UpdateTopoInst(0, TopoType::MESH_1D, singleId);
-            continue;
-        }
-
-        for (const auto srcRankId : rankIds) {
-            for (const auto dstRankId : rankIds) {
-                if (srcRankId == dstRankId || (srcRankId != myRank_ && dstRankId != myRank_)) {
-                    continue;
-                }
-
-                LocalId srcLocalId = rankGraph_->GetLocalId(srcRankId);
-                LocalId dstLocalId = rankGraph_->GetLocalId(dstRankId);
-                if (srcLocalId == BACKUP_LOCAL_ID || dstLocalId == BACKUP_LOCAL_ID) {
-                    continue;
-                }
-                std::vector<shared_ptr<PhyTopo::Link>> phyLinks =
-                    GetPeer2PeerPhyLinks(phyTopoGraph, srcLocalId, dstLocalId);
-                const auto &srcLevelInfo = GetRankLevelInfoByNetLayer(GetRankInfo(srcRankId), netLayer);
-                const auto &dstLevelInfo = GetRankLevelInfoByNetLayer(GetRankInfo(dstRankId), netLayer);
-
-                for (shared_ptr<PhyTopo::Link> phyLink : phyLinks) {
-                    auto sourceIfaces = ConstructConnIFromPhyTopoConnIAndPortMap(
-                        phyLink->GetSourceIFace(), srcLevelInfo.portAddrMap, phyLink->GetTopoType(),
-                        phyLink->GetTopoInstId(), localDeviceId);
-                    auto targetIfaces = ConstructConnIFromPhyTopoConnIAndPortMap(
-                        phyLink->GetTargetIFace(), dstLevelInfo.portAddrMap, phyLink->GetTopoType(),
-                        phyLink->GetTopoInstId(), localDeviceId);
-                    if (sourceIfaces.empty() || targetIfaces.empty()) {
-                        continue;
-                    }
-                    tempNetInsts_[netLayer][netInstId]->UpdateTopoInst(
-                        phyLink->GetTopoInstId(), phyLink->GetTopoType(), dstRankId);
-                }
-            }
-        }
+        UpdateTopoInstForLayer(netLayer, topoDescNetInstance, phyTopoGraph, localDeviceId);
     }
 }
 

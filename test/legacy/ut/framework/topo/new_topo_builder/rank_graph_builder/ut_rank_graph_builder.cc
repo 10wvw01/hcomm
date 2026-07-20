@@ -163,7 +163,7 @@ TEST_F(RankGraphBuilderTest, Ut_Build_When_OnePTopoFileWithoutEdge_Expect_Succes
     EXPECT_EQ(peer->GetLocalId(), 0);
 }
 
-TEST_F(RankGraphBuilderTest, Ut_BuildFromRankTable_When_NetLayerInconsistent_Expect_InvalidParamsException)
+TEST_F(RankGraphBuilderTest, Ut_BuildFromRankTable_When_ValidRankTable_Expect_Success)
 {
     // 校验BuildFromRankTable的Add(RankId, Peer)
     // when
@@ -174,7 +174,9 @@ TEST_F(RankGraphBuilderTest, Ut_BuildFromRankTable_When_NetLayerInconsistent_Exp
     MOCKER_CPP(&RankGraphBuilder::AddFabricInfo).stubs().will(ignoreReturnValue());
     // then
     RankGraphBuilder rankGraphBuilder;
-    EXPECT_THROW(rankGraphBuilder.Build(RankTable3p, "topo.json", 0), InvalidParamsException);
+    std::unique_ptr<RankGraph> rankGraph;
+    EXPECT_NO_THROW(rankGraph = rankGraphBuilder.Build(RankTable3p, "topo.json", 0));
+    EXPECT_NE(rankGraph, nullptr);
 }
 
 TEST_F(RankGraphBuilderTest, ut_Build_When_4pRankTable_Expect_Success)

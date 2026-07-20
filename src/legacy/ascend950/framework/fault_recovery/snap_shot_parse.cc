@@ -9,7 +9,6 @@
  */
 
 #include "snap_shot_parse.h"
-#include <cstring>
 #include <hccl/hccl_comm.h>
 #include "rank_graph_builder.h"
 #include "checkcrc.h"
@@ -326,7 +325,10 @@ void SnapShotParser::SerializeCommConfigInfo(const HcclCommConfig &config, Binar
     HCCL_INFO("[%s]Snapshot saving: Start to serial commConfig info, hcclBufferSize[%u] MB", __func__, config.hcclBufferSize);
     char netLayerExpression[HCCL_COMM_USE_NET_LAYER_MAX_LENGTH] = {0};
     const std::string expression = GetHcclCommConfigNetLayer(config);
-    std::memcpy(netLayerExpression, expression.data(), expression.size());
+    if (memcpy_s(netLayerExpression, sizeof(netLayerExpression), expression.data(), expression.size()) != EOK) {
+        THROW<InternalException>(
+            "[SnapShotParser][SerializeCommConfigInfo] failed to copy net layer expression.");
+    }
     binStream << config.reserved << config.hcclBufferSize << config.hcclDeterministic << config.hcclCommName
               << config.hcclUdi << netLayerExpression;
 }
@@ -458,7 +460,10 @@ void SnapShotParser::SerializeSubCommConfigInfo(const HcclCommConfig &subConfig,
     subConfig.hcclBufferSize, subConfig.hcclDeterministic, subConfig.hcclCommName, subConfig.hcclUdi);
     char netLayerExpression[HCCL_COMM_USE_NET_LAYER_MAX_LENGTH] = {0};
     const std::string expression = GetHcclCommConfigNetLayer(subConfig);
-    std::memcpy(netLayerExpression, expression.data(), expression.size());
+    if (memcpy_s(netLayerExpression, sizeof(netLayerExpression), expression.data(), expression.size()) != EOK) {
+        THROW<InternalException>(
+            "[SnapShotParser][SerializeSubCommConfigInfo] failed to copy net layer expression.");
+    }
     binStream << subConfig.reserved << subConfig.hcclBufferSize << subConfig.hcclDeterministic << subConfig.hcclCommName
               << subConfig.hcclUdi << netLayerExpression;
 }
