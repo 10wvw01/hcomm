@@ -22,6 +22,7 @@ if(TARGET hcomm)
     target_include_directories(hcomm PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
         ${CMAKE_CURRENT_SOURCE_DIR}/device
+        ${HCOMM_DIR}/src/coll_communicator_mgr/dfx/common
     )
 endif()
 
@@ -32,5 +33,6 @@ if(TARGET ccl_kernel)
     )
     target_include_directories(ccl_kernel PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
+        ${HCOMM_DIR}/src/coll_communicator_mgr/dfx/common
     )
 endif()

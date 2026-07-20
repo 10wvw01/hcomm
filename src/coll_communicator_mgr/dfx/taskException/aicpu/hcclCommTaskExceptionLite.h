@@ -11,11 +11,15 @@
 #define HCCL_COMM_TASKEXCEPTION_LIFT_H
 
 #include "daemon_func.h"
-#include "mirror_task_manager.h"
+#include "res_pub.h"
 #include "coll_comm_aicpu.h"
 #include "aicpu_hccl_sqcq.h"
 #include "error_message_v2.h"
 #include "aicpu_indop_process.h"
+
+namespace Hccl {
+template<typename T, uint32_t CAPACITY> class NewCircularQueue;
+}
 
 namespace hcomm {
 
@@ -39,19 +43,19 @@ private:
 
     // errMsg上报到host
     HcclResult ReportErrMsg(CollCommAicpu *aicpuComm, const rtLogicCqReport_t &exceptionInfo);
-    HcclResult GenerateErrorMessageReport(CollCommAicpu *aicpuComm, const Hccl::TaskInfo& taskInfo,
+    HcclResult GenerateErrorMessageReport(CollCommAicpu *aicpuComm, const Hccl::NewTaskInfo& taskInfo,
         const rtLogicCqReport_t &exceptionInfo, Hccl::ErrorMessageReport &errMsgInfo);
-    void GenerateTaskErrMsg(const Hccl::TaskInfo& taskInfo, Hccl::ErrorMessageReport &errMsgInfo,
+    void GenerateTaskErrMsg(const Hccl::NewTaskInfo& taskInfo, Hccl::ErrorMessageReport &errMsgInfo,
         const rtLogicCqReport_t &exceptionInfo);
-    void FillNotifyErrMsg(const Hccl::TaskInfo& taskInfo, Hccl::ErrorMessageReport &errMsgInfo);
-    void FillReduceErrMsg(const Hccl::TaskInfo& taskInfo, Hccl::ErrorMessageReport &errMsgInfo,
+    void FillNotifyErrMsg(const Hccl::NewTaskInfo& taskInfo, Hccl::ErrorMessageReport &errMsgInfo);
+    void FillReduceErrMsg(const Hccl::NewTaskInfo& taskInfo, Hccl::ErrorMessageReport &errMsgInfo,
         const rtLogicCqReport_t &exceptionInfo);
-    void FillDmaErrMsg(const Hccl::TaskInfo& taskInfo, Hccl::ErrorMessageReport &errMsgInfo,
+    void FillDmaErrMsg(const Hccl::NewTaskInfo& taskInfo, Hccl::ErrorMessageReport &errMsgInfo,
         const rtLogicCqReport_t &exceptionInfo);
-    void FillSdmaErrMsg(const Hccl::TaskInfo& taskInfo, Hccl::ErrorMessageReport &errMsgInfo);
-    void FillUbErrMsg(const Hccl::TaskInfo& taskInfo, Hccl::ErrorMessageReport &errMsgInfo,
+    void FillSdmaErrMsg(const Hccl::NewTaskInfo& taskInfo, Hccl::ErrorMessageReport &errMsgInfo);
+    void FillUbErrMsg(const Hccl::NewTaskInfo& taskInfo, Hccl::ErrorMessageReport &errMsgInfo,
         const rtLogicCqReport_t &exceptionInfo);
-    void FillReduceInlineErrMsg(const Hccl::TaskInfo& taskInfo, Hccl::ErrorMessageReport &errMsgInfo);
+    void FillReduceInlineErrMsg(const Hccl::NewTaskInfo& taskInfo, Hccl::ErrorMessageReport &errMsgInfo);
     HcclResult SendTaskExceptionByMBox(const u32 notifyId, const u32 tsId, const rtLogicCqReport_t &exceptionInfo);
     uint16_t SwitchUBCqeErrCodeToTsErrCode(u32 cqeErrCode);
     uint16_t SwitchSdmaCqeErrCodeToTsErrCode(u32 cqeErrCode);
@@ -60,20 +64,26 @@ private:
     HcclResult PrintTaskExceptionBySqeId(CollCommAicpu *aicpuComm, u32 sqId, u32 sqeId);
     HcclResult PrintTaskContextInfo(CollCommAicpu *aicpuComm, u32 sqId, u32 taskId);
     HcclResult CollectTaskContext(CollCommAicpu *aicpuComm, u32 sqId, u32 taskId,
-        std::vector<Hccl::TaskInfo*> &taskContext);
-    void PrintEid(const Hccl::TaskInfo& taskInfo);
+        std::vector<Hccl::NewTaskInfo*> &taskContext);
+    void PrintEid(const Hccl::NewTaskInfo& taskInfo);
     std::string GetGroupInfo(CollCommAicpu *aicpuComm);
     u32 GetSqeId(uint16_t taskId, uint16_t streamId);
 
+    Hccl::NewTaskInfo* FindNewTaskInfo(CollCommAicpu *aicpuComm, u32 sqId, u32 sqeId);
+    Hccl::NewCircularQueue<Hccl::NewTaskInfo, 2048 + 128>* GetTaskQueueBySqId(CollCommAicpu *aicpuComm, u32 sqId);
+    void GetEidFromChannelHandle(const Hccl::NewTaskInfo& taskInfo, Hccl::Eid& locEid, Hccl::Eid& rmtEid);
+    u32 GetRemoteRankId(const Hccl::NewTaskInfo& taskInfo);
+    std::string GetConciseTaskName(const Hccl::NewTaskInfo& taskInfo);
+    u32 GetOpIndex(const Hccl::NewTaskInfo* taskInfo);
+    void PrintOpDataInfo(const Hccl::NewTaskInfo* taskInfo);
     // dpu相关
     HcclResult HandleDpuTaskexception(CollCommAicpu *aicpuComm);
     HcclResult IsHandleDpuStop(uint8_t *taskexceptionVa, bool &isStop);
 
 private:
-    bool stopCall_{false}; // 避免taskException失败后刷屏
+    bool stopCall_{false};
     u32 devId_{INVALID_UINT};
-    Hccl::MirrorTaskManager* mirrorTaskManager_{nullptr};  // 使用原始指针，不管理生命周期
-    std::unordered_map<u32, u32> threadsPrinted_; // sqId -> sqeId, 记录已经打印过taskException的流信息
+    std::unordered_map<u32, u32> threadsPrinted_;
 };
 
 }
