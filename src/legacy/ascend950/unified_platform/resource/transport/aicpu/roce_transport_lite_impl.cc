@@ -525,6 +525,7 @@ void RoceTransportLiteImpl::BuildNotifyWaitTask(u32 notifyId, const StreamLite &
 
 void RoceTransportLiteImpl::SetFenceConfig(SqeConfigLite &cfg)
 {
+    cfg.cqeEn = true;
     cfg.fence = fence_ ? 1 : 0;
     fence_ = false;
 }
