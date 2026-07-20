@@ -33,7 +33,7 @@ CcuResult CcuResDescMgr::Create(uint32_t dieId, HcommCcuResDescHandle &handle)
     nextHandle_ += 1;
     EXCEPTION_CATCH(
         descMap_.emplace(nextHandle_, std::move(desc)),
-        return CcuResult::CCU_E_PTR);
+        return CcuResult::CCU_E_INTERNAL);
     handle = nextHandle_;
     return CcuResult::CCU_SUCCESS;
 }
@@ -102,7 +102,7 @@ CcuResult CcuResDescMgr::QueryDieId(HcommCcuResDescHandle handle, uint32_t &dieI
 
 CcuResult CcuResDescMgr::QueryRemainRes(HcommCcuResDescHandle handle, int32_t devLogicId) const
 {
-    std::shared_lock<std::shared_timed_mutex> lock(descMapMutex_);
+    std::unique_lock<std::shared_timed_mutex> lock(descMapMutex_);
     auto it = descMap_.find(handle);
     if (it == descMap_.end()) {
         HCCL_ERROR("[CcuResDescMgr][%s] handle[%llx] is not existed.", __func__, handle);
