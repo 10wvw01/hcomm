@@ -68,10 +68,9 @@ public:
 
     inline bool IsIntersect(const BufferKey& other) const 
     {
-        // 检查是否有交集：两个区域重叠。
-        return (addr_ < other.addr_ + other.size_ && addr_ + size_ > other.addr_) ||
-            (other.addr_ < addr_ + size_ && other.addr_ + other.size_ > addr_) || 
-            (addr_ == other.addr_ && size_ == other.size_);
+        // 只判断有交集，排除区间完全相同的场景
+        return (addr_ < other.addr_ + other.size_ && addr_ + size_ > other.addr_) &&
+            !(addr_ == other.addr_ && size_ == other.size_);
     }
 
     inline bool IsDisjoint(const BufferKey& other) const 
