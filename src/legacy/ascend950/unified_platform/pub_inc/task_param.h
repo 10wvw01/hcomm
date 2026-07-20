@@ -38,7 +38,10 @@ constexpr uint16_t  CCU_MAX_CHANNEL_NUM     = 16;     // 最多16条link
 constexpr uint16_t  INVALID_CKE_ID          = 0xFFFF; // CKE ID非法值
 constexpr uint16_t  INVALID_VALUE_CHANNELID = 0xFFFF; // channel id非法值
 constexpr u64       INVALID_VALUE_NOTIFYID  = 0xFFFFFFFFFFFFFFFF; // NOTIFY id非法值
+#ifndef INVALID_VALUE_RANKID_DEFINED
+#define INVALID_VALUE_RANKID_DEFINED
 constexpr u32       INVALID_VALUE_RANKID    = 0xFFFFFFFF;               // rank id非法值
+#endif
 struct CcuProfilingInfo {
     std::string name;          // CCU任务名或微码名
     uint8_t type;              // 枚举，0为Task粒度，1为WaitCKE，2为LoopGroup，3为channelId->RemoteRankId的映射

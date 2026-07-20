@@ -12,6 +12,7 @@
 #include "new/hccl_primitive_local.h"
 #include "new/hccl_primitive_remote.h"
 #include "thread.h"
+#include "aicpu_ts_thread.h"
 #include "launch_context.h"
 
 #include "ub_transport_lite_impl.h"
@@ -19,7 +20,9 @@
 #include "coll_comm_aicpu_mgr.h"
 #include "aicpu_indop_process.h"
 #include "aicpu_indop_env.h"
-#include "profiling_handler_lite.h"
+#include "hcclCommDfxLite.h"
+#include "hcclCommProfilingLite.h"
+#include "new_profiling_handler_lite.h"
 #include "hcclCommOp.h"
 #include "hcomm_diag.h"
 #include "aicpu_ts_primitives_c_adpt.h"
@@ -40,8 +43,8 @@ uint32_t GetSqFullTimeOut() {
 
 
 inline bool GetProfilingEnable() {
-    return Hccl::ProfilingHandlerLite::GetInstance().GetProfL0State() ||
-           Hccl::ProfilingHandlerLite::GetInstance().GetProfL1State();
+    return Hccl::NewProfilingHandlerLite::GetInstance().GetProfL0State() ||
+           Hccl::NewProfilingHandlerLite::GetInstance().GetProfL1State();
 }
 
 void AddThread(ThreadHandle thread) {
@@ -985,6 +988,25 @@ int32_t HcommThreadRegisterCheckExecStatus(ThreadHandle thread, std::function<Hc
     return HCCL_SUCCESS;
 }
 
+int32_t HcommNewThreadRegisterDfx(ThreadHandle thread, std::function<void(Hccl::TaskInfoCircularQueue *)> callback)
+{
+    hccl::AicpuTsThread *tsThread = reinterpret_cast<hccl::AicpuTsThread *>(thread);
+    CHK_PTR_NULL(tsThread);
+    tsThread->SetReportStreamTaskCallback(std::move(callback));
+    HCCL_INFO("[HcommNewThreadRegisterDfx] ThreadHandle[0x%llx] Init success", thread);
+    return HCCL_SUCCESS;
+}
+
+int32_t HcommNewThreadRegisterGetLatestDfxOpInfo(ThreadHandle thread,
+    std::function<const void *()> callback)
+{
+    hccl::AicpuTsThread *tsThread = reinterpret_cast<hccl::AicpuTsThread *>(thread);
+    CHK_PTR_NULL(tsThread);
+    tsThread->SetGetLatestDfxOpInfoCallback(std::move(callback));
+    HCCL_INFO("[HcommNewThreadRegisterGetLatestDfxOpInfo] ThreadHandle[0x%llx] Init success", thread);
+    return HCCL_SUCCESS;
+}
+
 int32_t HcommReleaseComm(const char* commId)
 {
     CHK_PTR_NULL(commId);
@@ -1151,7 +1173,7 @@ HcclResult HcommProfilingReportKernelStartTask(uint64_t thread, const char* grou
     Hccl::FlagTaskInfo flagTaskInfo;
     flagTaskInfo.taskId = streamLitePtr->GetRtsq()->GetTaskId();
     flagTaskInfo.type = Hccl::MainStreamTaskType::HEAD;
-    Hccl::ProfilingHandlerLite::GetInstance().ReportMainStreamTask(flagTaskInfo);
+    Hccl::NewProfilingHandlerLite::GetInstance().ReportMainStreamTask(flagTaskInfo);
     HCCL_INFO("[%s] END, thread [%llu], groupname[%s], taskId[%u].", __func__, thread, groupname, flagTaskInfo.taskId);
     return HCCL_SUCCESS;
 }
@@ -1179,6 +1201,6 @@ HcclResult HcommProfilingReportKernelEndTask(uint64_t thread, const char* groupn
     flagTaskInfo.taskId = streamLitePtr->GetRtsq()->GetTaskId();
     flagTaskInfo.type = Hccl::MainStreamTaskType::TAIL;
     
-    Hccl::ProfilingHandlerLite::GetInstance().ReportMainStreamTask(flagTaskInfo);
+    Hccl::NewProfilingHandlerLite::GetInstance().ReportMainStreamTask(flagTaskInfo);
     return HCCL_SUCCESS;
 }

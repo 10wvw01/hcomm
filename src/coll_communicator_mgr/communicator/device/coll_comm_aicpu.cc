@@ -11,6 +11,7 @@
 #include "coll_comm_aicpu.h"
 #include "adapter_hal_pub.h"
 #include "aicpu_ts_thread.h"
+#include "hcclCommOp.h"
 #include "aicpu_res_package_helper.h"
 #include "ub_transport_lite_impl.h"
 #include "notify_manager.h"
@@ -54,7 +55,7 @@ HcclResult CollCommAicpu::InitAicpuIndOp(CommAicpuParam *commAicpuParam)
     CHK_RET(hrtSetlocalDevice(topoInfo_.deviceLogicId));
     CHK_RET(hrtSetlocalDeviceType(topoInfo_.deviceType));
     CHK_RET(hrtDrvGetLocalDevIDByHostDevID(topoInfo_.devicePhyId, &devId_));
-    CHK_RET(dfx_.Init(devId_, identifier_, topoInfo_.userRankSize));
+    CHK_RET(dfx_.Init(devId_, identifier_, topoInfo_.userRankSize, topoInfo_.userRank));
     CHK_RET(RegisterProfCallBack());
     CHK_RET(InitHDCommunicate(commAicpuParam));
 
@@ -150,23 +151,39 @@ HcclResult CollCommAicpu::InitThreads(ThreadMgrAicpuParam *param)
 
 HcclResult CollCommAicpu::RegisterThreadAddDfxTaskInfo(ThreadHandle thread) 
 {
-    int32_t ret = HcommThreadRegisterDfx(thread, dfx_.GetCallback());
-    if (ret != 0) {
-        HCCL_ERROR("[%s] HcommThreadRegisterDfx failed, ret[%d], thread[0x%llx], dfx_.GetCallback[%p]",
-            __func__, ret, thread, dfx_.GetCallback());
-        return HCCL_E_PTR;
-    }
-
     std::function<HcclResult(bool)> checkExecStatusCallback = [this](bool isTimeout) {
         return this->CheckIndOpExecStatus(isTimeout);
     };
-    ret = HcommThreadRegisterCheckExecStatus(thread, checkExecStatusCallback);
+    int32_t ret = HcommThreadRegisterCheckExecStatus(thread, checkExecStatusCallback);
     if (ret != 0) {
         HCCL_ERROR("[%s]HcommThreadRegisterCheckExecStatus failed, ret[%d], thread[0x%llx], checkExecStatusCallback[%p]",
             __func__, ret, thread, checkExecStatusCallback);
         return HCCL_E_PTR;
     }
- 	return HCCL_SUCCESS;
+
+    std::function<void(Hccl::TaskInfoCircularQueue *)> reportCallback =
+        [this](Hccl::TaskInfoCircularQueue *taskQueue) {
+            dfx_.ReportStreamTask(taskQueue);
+        };
+    ret = HcommNewThreadRegisterDfx(thread, reportCallback);
+    if (ret != 0) {
+        HCCL_ERROR("[%s] HcommNewThreadRegisterDfx failed, ret[%d], thread[0x%llx]",
+            __func__, ret, thread);
+        return HCCL_E_PTR;
+    }
+
+    std::function<const void *()> getLatestOpInfoCallback =
+        [this]() -> const void * {
+            return dfx_.GetLatestDfxOpInfo();
+        };
+    ret = HcommNewThreadRegisterGetLatestDfxOpInfo(thread, getLatestOpInfoCallback);
+    if (ret != 0) {
+        HCCL_ERROR("[%s] HcommNewThreadRegisterGetLatestDfxOpInfo failed, ret[%d], thread[0x%llx]",
+            __func__, ret, thread);
+        return HCCL_E_PTR;
+    }
+
+    return HCCL_SUCCESS;
 }
 
 HcclResult CollCommAicpu::AllocChannelResource(HcclChannelUrmaRes *commParam)
@@ -210,9 +227,7 @@ HcclResult CollCommAicpu::ProcessUrmaRes(HcclChannelUrmaRes *commParam, bool isI
         ChannelHandle channelHandle{0};
         if (isInit) {
             CHK_RET(ParsePackData(dataVec[resType].data, channelHandle));
-            // 恢复出的channelHandle回填到commParam中
             channelList[index] = channelHandle;
-            CHK_RET(RegisterChannelAddDfxTaskInfo(channelHandle));
             dfx_.AddChannelRemoteRankId(channelHandle, commParam->remoteRankList[index]);
         } else {
             channelHandle = channelList[index];
@@ -277,11 +292,6 @@ HcclResult CollCommAicpu::ParsePackData(std::vector<char> &data, ChannelHandle &
     }
 
     return HCCL_SUCCESS;
-}
-
-HcclResult CollCommAicpu::RegisterChannelAddDfxTaskInfo(ChannelHandle channel) {
-    int hert = HcommChannelRegisterDfx(channel, dfx_.GetCallback());
-    return static_cast<HcclResult>(hert);
 }
 
 HcclResult CollCommAicpu::NotifyFree(NotifyMgrAicpuParam *param)

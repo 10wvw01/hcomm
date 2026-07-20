@@ -30,19 +30,31 @@ __attribute__((weak)) uint64_t MsprofStr2Id(const char *hashInfo, size_t length)
 };
 
 namespace aicpu {
+#ifndef AICPU_STATUS_T_DEFINED
+#define AICPU_STATUS_T_DEFINED
 MAKE_ENUM (status_t, AICPU_ERROR_NONE = 0, AICPU_ERROR_FAILED = 1)
+#endif
 status_t __attribute__((weak)) GetTaskAndStreamId(uint64_t &taskId, uint32_t &streamId);
 }
  
 namespace Hccl {
+#ifndef HCCL_MAIN_STREAM_TASK_TYPE_DEFINED
+#define HCCL_MAIN_STREAM_TASK_TYPE_DEFINED
 MAKE_ENUM(MainStreamTaskType, HEAD = 0, TAIL = 1)
+#endif
 
+#ifndef HCCL_PROFILING_LEVEL_DEFINED
+#define HCCL_PROFILING_LEVEL_DEFINED
 MAKE_ENUM(ProfilingLevel, L0, L1)
+#endif
 
+#ifndef HCCL_FLAG_TASK_INFO_DEFINED
+#define HCCL_FLAG_TASK_INFO_DEFINED
 struct FlagTaskInfo {
     uint32_t           taskId;
     MainStreamTaskType type;
 };
+#endif
 
 class ProfilingHandlerLite {
 public:
