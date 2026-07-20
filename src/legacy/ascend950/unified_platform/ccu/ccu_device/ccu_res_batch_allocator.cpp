@@ -922,7 +922,7 @@ HcclResult CcuResBatchAllocator::QueryRemainRes(uint8_t dieId, Hccl::ResType res
 
     // [3b] 收集所有已分配区间
     std::vector<ResInfo> ranges;
-    CollectAllocatedRanges(dieId, resType, ranges);
+    CHK_RET(CollectAllocatedRanges(dieId, resType, ranges));
 
     // [3c] 按 startId 升序排列
     std::sort(ranges.begin(), ranges.end(), [](const ResInfo &a, const ResInfo &b) {
