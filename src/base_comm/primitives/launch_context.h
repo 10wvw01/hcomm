@@ -21,6 +21,7 @@
 #include "rtsq_base.h"
 
 constexpr uint32_t NOTIFY_WAIT_TIMEOUT_DEFAULT = 1836;
+constexpr uint32_t ACQUIRE_COMM_TIMEOUT_DEFAULT = 1836 + 23;
 
 class LaunchContext {
 public:
@@ -74,6 +75,11 @@ private:
         uint32_t sqFullTimeout = Hccl::RTSQ_FULL_TIMEOUT_DEFAULT;
         bool isSet = false;
     } sqFullTimeoutConfig_;
+
+    struct AcquireCommTimeoutConfig {
+        uint32_t acquireTimeout = ACQUIRE_COMM_TIMEOUT_DEFAULT;
+        bool isSet = false;
+    } acquireCommTimeoutConfig_;
 
     HcommLaunchMode mode_ = HCOMM_LAUNCH_MODE_EAGER;
 };
