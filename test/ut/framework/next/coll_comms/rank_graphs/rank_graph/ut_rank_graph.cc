@@ -123,15 +123,13 @@ TEST_F(RankGraphTest, ut_AddNetInstance_When_Not_Include_NetInstance_RankId_Expe
 
 TEST_F(RankGraphTest, ut_Dump_When_LinkHasLongDescription_Expect_LogComplete) {
     RankGraph rankGraph(myRank);
-    auto netInstance = std::make_shared<InnerNetInstance>(0, "test");
-    auto source = createPeer(0, 0, 0);
-    auto target = createPeer(1, 1, 1);
-    netInstance->AddRankId(source->GetRankId());
-    netInstance->AddRankId(target->GetRankId());
-    netInstance->AddNode(source);
-    netInstance->AddNode(target);
-    rankGraph.AddPeer(source);
-    rankGraph.AddPeer(target);
+    auto netInstance = std::make_shared<ClosNetInstance>(0, "test");
+    auto peer = createPeer(0, 0, 0);
+    auto fabric = std::make_shared<NetInstance::Fabric>(0, "plane0");
+    netInstance->AddRankId(peer->GetRankId());
+    netInstance->AddNode(peer);
+    netInstance->AddNode(fabric);
+    rankGraph.AddPeer(peer);
     rankGraph.AddNetInstance(netInstance);
 
     std::set<std::string> ports = {"0/0"};
@@ -145,7 +143,9 @@ TEST_F(RankGraphTest, ut_Dump_When_LinkHasLongDescription_Expect_LogComplete) {
     sourceIface->SetLocalDieId(111);
     targetIface->SetLocalDieId(222);
     netInstance->AddLink(std::make_shared<NetInstance::Link>(
-        source, target, sourceIface, targetIface, LinkType::PEER2PEER, protocols));
+        peer, fabric, sourceIface, nullptr, LinkType::PEER2NET, protocols));
+    netInstance->AddLink(std::make_shared<NetInstance::Link>(
+        fabric, peer, nullptr, targetIface, LinkType::PEER2NET, protocols));
 
     extern s32 log_level_get_stub();
     extern void log_level_set_stub(s32 logLevel);
@@ -156,11 +156,12 @@ TEST_F(RankGraphTest, ut_Dump_When_LinkHasLongDescription_Expect_LogComplete) {
     const std::string output = testing::internal::GetCapturedStdout();
     log_level_set_stub(originalLogLevel);
 
-    EXPECT_NE(output.find("NetInstance::Link[sourceId=0, targetId=1, type=LinkType::PEER2PEER"), std::string::npos);
-    EXPECT_NE(output.find("srcIface=ConnIface"), std::string::npos);
-    EXPECT_NE(output.find("locallocalDieId=111]"), std::string::npos);
-    EXPECT_NE(output.find("dstIface=ConnIface"), std::string::npos);
-    EXPECT_NE(output.find("locallocalDieId=222]"), std::string::npos);
+    EXPECT_NE(output.find("NetInstance::Link[srcId=0, dstId=4294967296, type=LinkType::PEER2NET"), std::string::npos);
+    EXPECT_NE(output.find("srcIface=Iface"), std::string::npos);
+    EXPECT_NE(output.find("localDieId=111]"), std::string::npos);
+    EXPECT_NE(output.find("NetInstance::Link[srcId=4294967296, dstId=0, type=LinkType::PEER2NET"), std::string::npos);
+    EXPECT_NE(output.find("dstIface=Iface"), std::string::npos);
+    EXPECT_NE(output.find("localDieId=222]"), std::string::npos);
 }
 
 TEST_F(RankGraphTest, ut_InitInnerRanks_When_NullPeer_Expect_NullPtrException) {
