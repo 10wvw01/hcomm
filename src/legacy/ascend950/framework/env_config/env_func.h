@@ -49,6 +49,21 @@ constexpr char HCCL_AUTO_PORT_CONFIG[] = "auto";
 constexpr u32 HCCL_SOCKET_PORT_RANGE_AUTO = 0;
 constexpr u32 MAX_PORT_NUMBER = 65535;
 
+enum class NetLayerConfigMode : u32 {
+    UNCONFIGURED = 0,
+    INCLUDE,
+    EXCLUDE
+};
+
+struct NetLayerConfig {
+    NetLayerConfigMode mode{NetLayerConfigMode::UNCONFIGURED};
+    std::set<u32> layers{};
+};
+
+NetLayerConfig ParseNetLayerConfig(const std::string &expression);
+std::string NetLayersToString(const std::set<u32> &layers);
+std::string NetLayerConfigToString(const NetLayerConfig &config);
+
 struct SocketIfName {
     std::vector<std::string> configIfNames{};  // 用户输入的网卡名列表
     bool                     searchNot{false}; // 匹配还是不匹配，TRUE：不匹配，FALSE：匹配

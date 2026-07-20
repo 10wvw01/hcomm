@@ -375,6 +375,27 @@ TEST_F(EnvConfigTest, parse_env_config_HCCL_WHITELIST_FILE_should_fail)
 }
 */
 
+TEST_F(EnvConfigTest, parse_env_config_use_net_layer_should_success)
+{
+    ResetEnvCfgMap();
+    envCfgMap["HCCL_USE_NET_LAYER"] = " not(0, 0) ";
+    MockFunc();
+
+    EnvNetLayerConfig netLayerConfig;
+    EXPECT_NO_THROW(netLayerConfig.Parse());
+    EXPECT_EQ(NetLayerConfigMode::EXCLUDE, netLayerConfig.GetUseNetLayerConfig().mode);
+    EXPECT_EQ((std::set<u32>{0}), netLayerConfig.GetUseNetLayerConfig().layers);
+}
+
+TEST_F(EnvConfigTest, parse_env_config_use_net_layer_invalid_should_fail)
+{
+    ResetEnvCfgMap();
+    envCfgMap["HCCL_USE_NET_LAYER"] = "not()";
+    MockFunc();
+
+    EnvNetLayerConfig netLayerConfig;
+    EXPECT_THROW(netLayerConfig.Parse(), InvalidParamsException);
+}
 TEST_F(EnvConfigTest, parse_env_config_hccl_algo_invalid_test)
 {
     setenv("HCCL_ALGO", "level0:yyy;level1:xxxx", 1);

@@ -9,6 +9,9 @@
  */
 
 #include "snap_shot_parse.h"
+#include <cstring>
+#include <hccl/hccl_comm.h>
+#include "rank_graph_builder.h"
 #include "checkcrc.h"
 #include "ip_address.h"
 #include "comm_manager.h"
@@ -79,11 +82,19 @@ HcclResult SnapShotParser::DeAllSnapShotStaticBuf(BinaryStream &buf, SnapShotBuf
 {
     HCCL_INFO("[%s] start", __func__);
     // 解析 静态流公共数据 SnapShotPub
-    DeserializeCommVersionInfo(buf, localBuff.snapShotPub); 
+    CHK_RET(DeserializeCommVersionInfo(buf, localBuff.snapShotPub));
+    const std::string snapshotVersion(localBuff.snapShotPub.snapshotVersion);
+    bool hasNetLayerConfig = false;
+    if (snapshotVersion == SNAPSHOT_VERSION_V2) {
+        hasNetLayerConfig = true;
+    } else if (snapshotVersion != SNAPSHOT_VERSION_V1) {
+        HCCL_ERROR("[%s] unsupported snapshot version[%s].", __func__, snapshotVersion.c_str());
+        return HcclResult::HCCL_E_PARA;
+    }
     // 解析  全局通信域
     string tmpGroupName;
     buf >> tmpGroupName;
-    DeserializeCommInfo(buf, localBuff.snapshot);
+    CHK_RET(DeserializeCommInfo(buf, localBuff.snapshot, hasNetLayerConfig));
     s32 ret = memcpy_s(localBuff.snapshot.groupName, sizeof(localBuff.snapshot.groupName) ,tmpGroupName.c_str(), tmpGroupName.size());
     if (ret != 0) {
         THROW<InternalException>(StringFormat("[%s] memcpy_s failed, ret=%d", __func__, ret));
@@ -101,7 +112,7 @@ HcclResult SnapShotParser::DeAllSnapShotStaticBuf(BinaryStream &buf, SnapShotBuf
             // 解析  子通信域
             string subComGroupName;
             buf >> subComGroupName;
-            DeserializeSubCommInfo(buf, subSnapshot);
+            CHK_RET(DeserializeSubCommInfo(buf, subSnapshot, hasNetLayerConfig));
             s32 tmpRet = memcpy_s(subSnapshot.groupName, sizeof(subSnapshot.groupName),subComGroupName.c_str(), subComGroupName.size());
             if (tmpRet != 0) {
                 THROW<InternalException>(StringFormat("[%s] memcpy_s failed, ret=%d", __func__, tmpRet));
@@ -302,7 +313,7 @@ void SnapShotParser::SerializeCommonInfo(const CommParams &commParams, const Hcc
 void SnapShotParser::SerializeCommVersionInfo(BinaryStream &binStream) const
 {
     HCCL_INFO("[%s]Snapshot saving: Start to serialize comm version info.", __func__);
-    char snapshotVersion[SNAPSHOT_VERSION_SIZE] = "snapshotVersionIsFixNow";
+    char snapshotVersion[SNAPSHOT_VERSION_SIZE] = "snapshotVersionNetLayerV2";
     char cannVersion[SNAPSHOT_VERSION_SIZE] = "cannVersionIsFixNow";
     char hcclVersion[SNAPSHOT_VERSION_SIZE] = "hcclVersionIsFixNow";
     binStream << snapshotVersion
@@ -313,8 +324,11 @@ void SnapShotParser::SerializeCommVersionInfo(BinaryStream &binStream) const
 void SnapShotParser::SerializeCommConfigInfo(const HcclCommConfig &config, BinaryStream &binStream) const
 {
     HCCL_INFO("[%s]Snapshot saving: Start to serial commConfig info, hcclBufferSize[%u] MB", __func__, config.hcclBufferSize);
+    char netLayerExpression[HCCL_COMM_USE_NET_LAYER_MAX_LENGTH] = {0};
+    const std::string expression = GetHcclCommConfigNetLayer(config);
+    std::memcpy(netLayerExpression, expression.data(), expression.size());
     binStream << config.reserved << config.hcclBufferSize << config.hcclDeterministic << config.hcclCommName
-              << config.hcclUdi;
+              << config.hcclUdi << netLayerExpression;
 }
 
 void SnapShotParser::SerializeParamsInfo(const CommParams &commParams, BinaryStream &binStream) const
@@ -348,10 +362,10 @@ void SnapShotParser::SerializeTopoInfo(const std::shared_ptr<TopoInfo>& topoInfo
 }
 
 /* 全局通信域静态信息的反序列化 */
-HcclResult SnapShotParser::DeserializeCommInfo(BinaryStream &binaryStream, Snapshot &snapShot)
+HcclResult SnapShotParser::DeserializeCommInfo(BinaryStream &binaryStream, Snapshot &snapShot, bool hasNetLayerConfig)
 {
     HCCL_INFO("[%s]Snapshot recovering: Start to deserialize static info.", __func__);
-    CHK_RET(DeserializeCommConfigInfo(binaryStream, snapShot.snapShotComm.config));
+    CHK_RET(DeserializeCommConfigInfo(binaryStream, snapShot.snapShotComm.config, hasNetLayerConfig));
     CHK_RET(DeserializeParamsInfo(binaryStream, snapShot.snapShotComm.commParams));
     CHK_RET(
         DeserializeRankTableInfo(binaryStream, snapShot.snapShotComm.rankTableInfo));
@@ -363,14 +377,23 @@ HcclResult SnapShotParser::DeserializeCommVersionInfo(BinaryStream &binaryStream
 {
     HCCL_INFO("[%s]Snapshot recovering: Start to deserialize commConfig info.", __func__);
     binaryStream >> snapshotPub.snapshotVersion >> snapshotPub.cannVersion >> snapshotPub.hcclVersion;
+    snapshotPub.snapshotVersion[SNAPSHOT_VERSION_SIZE - 1] = '\0';
+    snapshotPub.cannVersion[SNAPSHOT_VERSION_SIZE - 1] = '\0';
+    snapshotPub.hcclVersion[SNAPSHOT_VERSION_SIZE - 1] = '\0';
     return HCCL_SUCCESS;
 }
 
-HcclResult SnapShotParser::DeserializeCommConfigInfo(BinaryStream &binaryStream, HcclCommConfig &config) const
+HcclResult SnapShotParser::DeserializeCommConfigInfo(BinaryStream &binaryStream, HcclCommConfig &config,
+                                                      bool hasNetLayerConfig) const
 {
     HCCL_INFO("[%s]Snapshot recovering: Start to deserialize commConfig info.", __func__);
+    HcclCommConfigInit(&config);
     binaryStream >> config.reserved >> config.hcclBufferSize >> config.hcclDeterministic >> config.hcclCommName
         >> config.hcclUdi;
+    if (hasNetLayerConfig) {
+        binaryStream >> config.hccl_use_net_layer;
+        config.hccl_use_net_layer[HCCL_COMM_USE_NET_LAYER_MAX_LENGTH - 1] = '\0';
+    }
     config.hcclBufferSize = 0;
     HCCL_INFO("Snapshot recovering: hcclBufferSize[%u] MB, hcclDeterministic[%u], hcclCommName[%s], "
               "hcclUdi[%s]",
@@ -433,8 +456,11 @@ void SnapShotParser::SerializeSubCommConfigInfo(const HcclCommConfig &subConfig,
 {
     HCCL_INFO("Snapshot recovering: hcclBufferSize[%u] MB, hcclDeterministic[%u], hcclCommName[%s], hcclUdi[%s]", 
     subConfig.hcclBufferSize, subConfig.hcclDeterministic, subConfig.hcclCommName, subConfig.hcclUdi);
+    char netLayerExpression[HCCL_COMM_USE_NET_LAYER_MAX_LENGTH] = {0};
+    const std::string expression = GetHcclCommConfigNetLayer(subConfig);
+    std::memcpy(netLayerExpression, expression.data(), expression.size());
     binStream << subConfig.reserved << subConfig.hcclBufferSize << subConfig.hcclDeterministic << subConfig.hcclCommName
-              << subConfig.hcclUdi;
+              << subConfig.hcclUdi << netLayerExpression;
 }
 
 void SnapShotParser::SerializeRankIds(const std::vector<u32> &rankIds, BinaryStream &binStream) const
@@ -448,22 +474,29 @@ void SnapShotParser::SerializeRankIds(const std::vector<u32> &rankIds, BinaryStr
 }
 
 /* 子通信域静态信息的反序列化 */
-HcclResult SnapShotParser::DeserializeSubCommInfo(BinaryStream& stream, SubSnapshot& subSnapShot)
+HcclResult SnapShotParser::DeserializeSubCommInfo(BinaryStream& stream, SubSnapshot& subSnapShot,
+                                                   bool hasNetLayerConfig)
 {
     // 参数信息反序列化
     CHK_RET(DeserializeSubCommParamsInfo(stream, subSnapShot.snapShotSubComm.commParams));
     // 配置信息反序列化
-    CHK_RET(DeserializeSubCommConfigInfo(stream, subSnapShot.snapShotSubComm.config));
+    CHK_RET(DeserializeSubCommConfigInfo(stream, subSnapShot.snapShotSubComm.config, hasNetLayerConfig));
     // rankIds反序列化
     CHK_RET(DeserializeRankIds(stream, subSnapShot.snapShotSubComm.rankIds));
     return HCCL_SUCCESS;
 }
 
-HcclResult SnapShotParser::DeserializeSubCommConfigInfo(BinaryStream& binaryStream, HcclCommConfig& subConfig) const
+HcclResult SnapShotParser::DeserializeSubCommConfigInfo(BinaryStream& binaryStream, HcclCommConfig& subConfig,
+                                                         bool hasNetLayerConfig) const
 {
     HCCL_INFO("[%s]Snapshot recovering: Start to deserial sub commConfig info.", __func__);
+    HcclCommConfigInit(&subConfig);
     binaryStream >> subConfig.reserved >> subConfig.hcclBufferSize >> subConfig.hcclDeterministic
         >> subConfig.hcclCommName >> subConfig.hcclUdi;
+    if (hasNetLayerConfig) {
+        binaryStream >> subConfig.hccl_use_net_layer;
+        subConfig.hccl_use_net_layer[HCCL_COMM_USE_NET_LAYER_MAX_LENGTH - 1] = '\0';
+    }
     HCCL_INFO("Snapshot recovering: hcclReserved[%s], hcclBufferSize[%u] MB, hcclDeterministic[%u], hcclCommName[%s], "
               "hcclUdi[%s]", subConfig.reserved, subConfig.hcclBufferSize, subConfig.hcclDeterministic,
               subConfig.hcclCommName, subConfig.hcclUdi);

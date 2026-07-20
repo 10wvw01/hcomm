@@ -12,6 +12,7 @@
 #include <memory>
 #include <utility>
 #include "communicator_impl.h"
+#include "rank_graph_builder.h"
 #include "snap_shot_parse.h"
 #include "task_abort_handler.h"
 #include "ccu_dev_mgr.h"
@@ -24,13 +25,14 @@ namespace Hccl {
 HcclCommunicator::HcclCommunicator(const CommParams &commParams) : commParams(std::move(commParams))
 {
     pimpl                    = std::make_unique<CommunicatorImpl>();
+    config                    = NormalizeHcclCommConfig(nullptr);
     config.hcclBufferSize    = 0;
     config.hcclDeterministic = 0;
     RegistTaskAbortHandler();
 }
 
 HcclCommunicator::HcclCommunicator(const CommParams &commParams, const HcclCommConfig *config)
-    : commParams(std::move(commParams)), config(*config)
+    : commParams(std::move(commParams)), config(NormalizeHcclCommConfig(config))
 {
     pimpl = std::make_unique<CommunicatorImpl>();
     RegistTaskAbortHandler();

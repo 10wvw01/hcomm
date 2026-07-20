@@ -27,6 +27,116 @@ namespace Hccl {
 
 /*----------------------------- cast functions -------------------------*/
 
+namespace {
+constexpr u32 HCCL_NET_LAYER_NUM = 8;
+
+std::string RemoveWhitespace(const std::string &expression)
+{
+    std::string normalized;
+    normalized.reserve(expression.size());
+    for (char ch : expression) {
+        if (!std::isspace(static_cast<unsigned char>(ch))) {
+            normalized.push_back(ch);
+        }
+    }
+    return normalized;
+}
+
+std::set<u32> ParseLayerList(const std::string &layerList, const std::string &expression)
+{
+    if (layerList.empty()) {
+        THROW<InvalidParamsException>(
+            StringFormat("[NetLayerConfig] expression[%s] contains an empty layer list.", expression.c_str()));
+    }
+
+    std::set<u32> layers;
+    size_t start = 0;
+    while (start <= layerList.size()) {
+        size_t end = layerList.find(',', start);
+        std::string token = layerList.substr(start, end == std::string::npos ? std::string::npos : end - start);
+        if (token.empty()) {
+            THROW<InvalidParamsException>(
+                StringFormat("[NetLayerConfig] expression[%s] contains an empty layer item.", expression.c_str()));
+        }
+        if (token.size() != 1 || !std::isdigit(static_cast<unsigned char>(token[0]))) {
+            THROW<InvalidParamsException>(
+                StringFormat("[NetLayerConfig] expression[%s] has invalid layer token[%s].", expression.c_str(),
+                    token.c_str()));
+        }
+        u32 layer = static_cast<u32>(token[0] - '0');
+        if (layer >= HCCL_NET_LAYER_NUM) {
+            THROW<InvalidParamsException>(StringFormat(
+                "[NetLayerConfig] expression[%s] layer[%u] is outside range[0,7].", expression.c_str(), layer));
+        }
+        layers.insert(layer);
+        if (end == std::string::npos) {
+            break;
+        }
+        start = end + 1;
+    }
+    return layers;
+}
+} // namespace
+
+std::string NetLayersToString(const std::set<u32> &layers)
+{
+    std::ostringstream output;
+    bool first = true;
+    for (u32 layer : layers) {
+        if (!first) {
+            output << ',';
+        }
+        output << layer;
+        first = false;
+    }
+    return output.str();
+}
+
+std::string NetLayerConfigToString(const NetLayerConfig &config)
+{
+    if (config.mode == NetLayerConfigMode::UNCONFIGURED) {
+        return "";
+    }
+    const std::string layers = NetLayersToString(config.layers);
+    return config.mode == NetLayerConfigMode::EXCLUDE ? "not(" + layers + ")" : layers;
+}
+
+NetLayerConfig ParseNetLayerConfig(const std::string &expression)
+{
+    std::string normalized = RemoveWhitespace(expression);
+    if (normalized.empty()) {
+        return {};
+    }
+
+    NetLayerConfig config;
+    if (normalized.compare(0, 4, "not(") == 0) {
+        if (normalized.size() < 6 || normalized.back() != ')') {
+            THROW<InvalidParamsException>(
+                StringFormat("[NetLayerConfig] expression[%s] has invalid not(...) syntax.", normalized.c_str()));
+        }
+        std::string inner = normalized.substr(4, normalized.size() - 5);
+        if (inner.find('(') != std::string::npos || inner.find(')') != std::string::npos ||
+            inner.find("not") != std::string::npos) {
+            THROW<InvalidParamsException>(StringFormat(
+                "[NetLayerConfig] expression[%s] contains nested or multiple not(...).", normalized.c_str()));
+        }
+        config.mode = NetLayerConfigMode::EXCLUDE;
+        config.layers = ParseLayerList(inner, normalized);
+    } else {
+        if (normalized.find("not") != std::string::npos || normalized.find('(') != std::string::npos ||
+            normalized.find(')') != std::string::npos) {
+            THROW<InvalidParamsException>(StringFormat(
+                "[NetLayerConfig] expression[%s] mixes include and not(...) syntax.", normalized.c_str()));
+        }
+        config.mode = NetLayerConfigMode::INCLUDE;
+        config.layers = ParseLayerList(normalized, normalized);
+    }
+    HCCL_DEBUG("[NetLayerConfig] parsed expression[%s] mode[%u] layers[%s].",
+        NetLayerConfigToString(config).c_str(), static_cast<u32>(config.mode),
+        NetLayersToString(config.layers).c_str());
+    return config;
+}
+
 bool CastBin2Bool(const std::string &s)
 {
     bool b = true;

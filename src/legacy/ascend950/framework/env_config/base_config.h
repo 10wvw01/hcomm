@@ -192,6 +192,17 @@ private:
                                               CastHcclAccelerator};
 };
 
+// 通信域网络层配置
+class EnvNetLayerConfig : public BaseConfig {
+public:
+    void Parse() override;
+    const NetLayerConfig &GetUseNetLayerConfig() const;
+
+private:
+    CfgField<NetLayerConfig> useNetLayer{
+        "HCCL_USE_NET_LAYER", NetLayerConfig{}, ParseNetLayerConfig};
+};
+
 // 日志/DFX配置
 class EnvLogConfig : public BaseConfig {
 public:

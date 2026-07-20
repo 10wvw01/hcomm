@@ -19,6 +19,8 @@
 namespace Hccl {
 constexpr u32 SNAPSHOT_VERSION_SIZE = 128;
 constexpr u32 GROUP_NAME_SIZE = 128;
+constexpr char SNAPSHOT_VERSION_V1[] = "snapshotVersionIsFixNow";
+constexpr char SNAPSHOT_VERSION_V2[] = "snapshotVersionNetLayerV2";
 
 struct SnapShotDynamic {
     vector<std::pair<u32, RankId>> levelRankPairs{};
@@ -126,10 +128,10 @@ public:
 
 private:
     // 全局通信域反序列化
-    HcclResult DeserializeCommInfo(BinaryStream &binaryStream, Snapshot &snapShot); 
+    HcclResult DeserializeCommInfo(BinaryStream &binaryStream, Snapshot &snapShot, bool hasNetLayerConfig = true);
 
     // 单个子通信域反序列化
-    HcclResult DeserializeSubCommInfo(BinaryStream &stream, SubSnapshot &subSnapShot);
+    HcclResult DeserializeSubCommInfo(BinaryStream &stream, SubSnapshot &subSnapShot, bool hasNetLayerConfig = true);
     // 单个通信域动态buf解析
     HcclResult DeSnapShotDynamicBuf(BinaryStream &buf, SnapShotDynamic &dynamicInfo) const;
     // 解析 所有通信域 快照动态buf
@@ -147,7 +149,8 @@ private:
 
     // 全局通信域静态信息的反序列化
     HcclResult DeserializeParamsInfo(BinaryStream& binaryStream, Hccl::CommParams& commParams) const;
-    HcclResult DeserializeCommConfigInfo(BinaryStream &binaryStream, HcclCommConfig &config) const;
+    HcclResult DeserializeCommConfigInfo(BinaryStream &binaryStream, HcclCommConfig &config,
+                                         bool hasNetLayerConfig = true) const;
     HcclResult DeserializeRankTableInfo(BinaryStream &binaryStream, RankTableInfo &rankTableInfo) const;
     HcclResult DeserializeTopoInfo(BinaryStream &binaryStream, TopoInfo &topoInfo) const;
 
@@ -158,7 +161,8 @@ private:
 
     // 子通信域静态信息的反序列化
     HcclResult DeserializeSubCommParamsInfo(BinaryStream &binaryStream, CommParams &subCommParam) const;
-    HcclResult DeserializeSubCommConfigInfo(BinaryStream &binaryStream, HcclCommConfig &subConfig) const;
+    HcclResult DeserializeSubCommConfigInfo(BinaryStream &binaryStream, HcclCommConfig &subConfig,
+                                            bool hasNetLayerConfig = true) const;
     HcclResult DeserializeRankIds(BinaryStream &binaryStream, vector<RankId> &rankIds) const;
 
     //  公共版本信息序列化和反序列化

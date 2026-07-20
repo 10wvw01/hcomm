@@ -14,6 +14,10 @@
 #include <stdexcept>
 #include <string>
 
+#include <hccl/hccl_comm.h>
+
+#include "rank_graph_builder.h"
+
 #define private public
 #define protected public
 #include "snap_shot_parse.h"
@@ -86,6 +90,7 @@ TEST_F(SnapShotParserTest, SerializeCommonInfoTest) {
     // 创建示例输入参数
     CommParams commParams("test_comm_id", 0, 4, 0, DevType::DEV_TYPE_950, false, true);
     HcclCommConfig config;
+    HcclCommConfigInit(&config);
     strcpy(config.reserved, "test_reserved");
     config.hcclBufferSize = 1024;
     config.hcclDeterministic = 1;
@@ -177,6 +182,7 @@ TEST_F(SnapShotParserTest, SerializeSubCommInfoTest) {
     // 创建示例输入参数
     CommParams commParams("test_comm_id", 0, 4, 0, DevType::DEV_TYPE_950, false, true);
     HcclCommConfig config;
+    HcclCommConfigInit(&config);
     strcpy(config.reserved, "test_reserved");
     config.hcclBufferSize = 1024;
     config.hcclDeterministic = 1;
@@ -313,6 +319,7 @@ TEST_F(SnapShotParserTest, DeSerializeSubCommInfoTest) {
     BinaryStream buf;
     SubSnapshot snapShot;
     HcclCommConfig config;
+    HcclCommConfigInit(&config);
     strcpy(config.reserved, "t");
     config.hcclBufferSize = 1024;
     config.hcclDeterministic = 1;
@@ -362,7 +369,7 @@ TEST_F(SnapShotParserTest, DeSerializeSubCommInfoTest) {
     buf << family << scopeID;
     buf << dst;
     buf << rankTableCrcVal;
-    HcclResult result = parser.DeserializeSubCommInfo(buf, snapShot);
+    HcclResult result = parser.DeserializeSubCommInfo(buf, snapShot, false);
     
     // 检查返回结果是否为成功
     EXPECT_EQ(result, HCCL_SUCCESS);
@@ -374,7 +381,8 @@ TEST_F(SnapShotParserTest, DeSerializeSubCommInfoTest2) {
     
     // 创建示例输入参数
     CommParams commParams("test_comm_id", 0, 4, 0, DevType::DEV_TYPE_950, false, true);
-    HcclCommConfig config; 
+    HcclCommConfig config;
+    HcclCommConfigInit(&config);
     strcpy(config.reserved, "t");
     config.hcclBufferSize = 1024;
     config.hcclDeterministic = 1;
@@ -400,16 +408,21 @@ TEST_F(SnapShotParserTest, DeAllSnapShotStaticBufTest){
     SnapShotParser& parser = SnapShotParser::GetInstance();
     BinaryStream buf;
     SnapShotBuf localBuff;
-    char snapshotVersion[128];
-    char cannVersion[128];
-    char hcclVersion[128];
+    char snapshotVersion[128] = "snapshotVersionIsFixNow";
+    char cannVersion[128] = "cannVersionIsFixNow";
+    char hcclVersion[128] = "hcclVersionIsFixNow";
     buf << snapshotVersion;
     buf << cannVersion;
     buf << hcclVersion;
 
+    std::string groupName = "world";
+    buf << groupName;
     size_t groupNum = 0;
     buf << groupNum;
-    MOCKER_CPP(&SnapShotParser::DeserializeCommInfo).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&SnapShotParser::DeserializeCommInfo)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .will(returnValue(HCCL_SUCCESS));
     HcclResult ret = parser.DeAllSnapShotStaticBuf(buf, localBuff);
     EXPECT_EQ(HCCL_SUCCESS, ret);
     buf.Clear();
@@ -419,9 +432,9 @@ TEST_F(SnapShotParserTest, DeAllSnapShotStaticBufTest_2){
     SnapShotParser& parser = SnapShotParser::GetInstance();
     BinaryStream buf;
     SnapShotBuf localBuff;
-    char snapshotVersion[128] = "1";
-    char cannVersion[128] = "1";
-    char hcclVersion[128] = "1";
+    char snapshotVersion[128] = "snapshotVersionNetLayerV2";
+    char cannVersion[128] = "cannVersionIsFixNow";
+    char hcclVersion[128] = "hcclVersionIsFixNow";
     buf << snapshotVersion;
     buf << cannVersion;
     buf << hcclVersion;
@@ -430,14 +443,32 @@ TEST_F(SnapShotParserTest, DeAllSnapShotStaticBufTest_2){
     size_t groupNum = 1;
     buf << groupNum;
     buf << a;
-    MOCKER_CPP(&SnapShotParser::DeserializeCommInfo).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&SnapShotParser::DeserializeSubCommInfo).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&SnapShotParser::DeserializeCommInfo)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&SnapShotParser::DeserializeSubCommInfo)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .will(returnValue(HCCL_SUCCESS));
     
     HcclResult ret = parser.DeAllSnapShotStaticBuf(buf, localBuff);
     EXPECT_EQ(HCCL_SUCCESS, ret);
     buf.Clear();
 }
 
+TEST_F(SnapShotParserTest, DeAllSnapShotStaticBufUnsupportedVersionExpectPara)
+{
+    SnapShotParser &parser = SnapShotParser::GetInstance();
+    BinaryStream buf;
+    SnapShotBuf localBuff;
+    char snapshotVersion[128] = "unsupportedSnapshotVersion";
+    char cannVersion[128] = "cannVersionIsFixNow";
+    char hcclVersion[128] = "hcclVersionIsFixNow";
+    buf << snapshotVersion << cannVersion << hcclVersion;
+
+    EXPECT_EQ(HCCL_E_PARA, parser.DeAllSnapShotStaticBuf(buf, localBuff));
+}
 TEST_F(SnapShotParserTest, TestSuccessfulParse_ParseSnapshotToLocalBuff)
 {
     void* snapshotBuf = reinterpret_cast<void*>(new uint32_t[2]{0, 0});
@@ -563,5 +594,37 @@ TEST_F(SnapShotParserTest, ut_DeSnapShotDynamicBuf_with_all_elements_ReturnHCCL_
     SnapShotParser& parser = SnapShotParser::GetInstance();
     EXPECT_EQ(HCCL_SUCCESS, parser.DeSnapShotDynamicBuf(buf, info));       
 }
-    
-    
+TEST_F(SnapShotParserTest, NetLayerConfigSnapshotRoundTripTest)
+{
+    SnapShotParser &parser = SnapShotParser::GetInstance();
+    HcclCommConfig config{};
+    HcclCommConfigInit(&config);
+    SetHcclCommConfigNetLayer(config, "1,2");
+
+    BinaryStream commStream;
+    parser.SerializeCommConfigInfo(config, commStream);
+    HcclCommConfig restoredConfig{};
+    EXPECT_EQ(HCCL_SUCCESS, parser.DeserializeCommConfigInfo(commStream, restoredConfig, true));
+    EXPECT_EQ("1,2", GetHcclCommConfigNetLayer(restoredConfig));
+
+    BinaryStream subCommStream;
+    parser.SerializeSubCommConfigInfo(config, subCommStream);
+    HcclCommConfig restoredSubConfig{};
+    EXPECT_EQ(HCCL_SUCCESS, parser.DeserializeSubCommConfigInfo(subCommStream, restoredSubConfig, true));
+    EXPECT_EQ("1,2", GetHcclCommConfigNetLayer(restoredSubConfig));
+}
+
+TEST_F(SnapShotParserTest, NetLayerConfigOldSnapshotExpectEmptySelectionTest)
+{
+    SnapShotParser &parser = SnapShotParser::GetInstance();
+    HcclCommConfig config{};
+    HcclCommConfigInit(&config);
+    SetHcclCommConfigNetLayer(config, "2");
+
+    BinaryStream oldStream;
+    oldStream << config.reserved << config.hcclBufferSize << config.hcclDeterministic << config.hcclCommName
+              << config.hcclUdi;
+    HcclCommConfig restoredConfig{};
+    EXPECT_EQ(HCCL_SUCCESS, parser.DeserializeCommConfigInfo(oldStream, restoredConfig, false));
+    EXPECT_TRUE(GetHcclCommConfigNetLayer(restoredConfig).empty());
+}

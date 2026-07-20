@@ -261,6 +261,18 @@ HcclAccelerator EnvAlgoConfig::GetHcclAccelerator() const
     return hcclAccelerator_.Get();
 }
  
+void EnvNetLayerConfig::Parse()
+{
+    useNetLayer.Parse();
+    HCCL_DEBUG("[HCCL_ENV] HCCL_USE_NET_LAYER set by %s to [%s].", useNetLayer.GetSource(),
+        NetLayerConfigToString(GetUseNetLayerConfig()).c_str());
+}
+
+const NetLayerConfig &EnvNetLayerConfig::GetUseNetLayerConfig() const
+{
+    return useNetLayer.Get();
+}
+
 // EnvLogConfig
 void EnvLogConfig::Parse()
 {

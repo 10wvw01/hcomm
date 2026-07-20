@@ -10,6 +10,10 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
+#include <cstring>
+
+#include <hccl/hccl_comm.h>
 #include "rank_graph_builder.h"
 #include "detour_service.h"
 #include "json_parser.h"
@@ -19,6 +23,202 @@ namespace Hccl {
 
 using namespace std;
 
+namespace {
+struct HcclCommConfigInfoHeader {
+    size_t size;
+    uint32_t magicWord;
+    uint32_t version;
+    uint64_t reserved;
+};
+
+bool GetCommConfigHeader(const HcclCommConfig &config, HcclCommConfigInfoHeader &header)
+{
+    static_assert(sizeof(HcclCommConfigInfoHeader) == HCCL_COMM_CONFIG_INFO_BYTES,
+        "HcclCommConfig header size does not match reserved area");
+    std::memcpy(&header, config.reserved, sizeof(header));
+    return header.magicWord == HCCL_COMM_CONFIG_MAGIC_WORD && header.size >= HCCL_COMM_CONFIG_INFO_BYTES;
+}
+
+size_t GetCommConfigReadableSize(const HcclCommConfig &config)
+{
+    HcclCommConfigInfoHeader header{};
+    if (GetCommConfigHeader(config, header)) {
+        return std::min(header.size, sizeof(HcclCommConfig));
+    }
+    return offsetof(HcclCommConfig, hccl_use_net_layer);
+}
+
+std::set<u32> ResolveParsedNetLayerConfig(const NetLayerConfig &config, const std::set<u32> &availableLayers)
+{
+    if (availableLayers.empty()) {
+        THROW<InvalidParamsException>("[NetLayerConfig] available layer set is empty.");
+    }
+    if (config.mode == NetLayerConfigMode::UNCONFIGURED) {
+        return availableLayers;
+    }
+    for (u32 layer : config.layers) {
+        if (availableLayers.count(layer) == 0) {
+            THROW<InvalidParamsException>(StringFormat(
+                "[NetLayerConfig] requested layer[%u] is not available, available[%s].", layer,
+                NetLayersToString(availableLayers).c_str()));
+        }
+    }
+
+    std::set<u32> selectedLayers;
+    if (config.mode == NetLayerConfigMode::INCLUDE) {
+        selectedLayers = config.layers;
+    } else {
+        std::set_difference(availableLayers.begin(), availableLayers.end(), config.layers.begin(), config.layers.end(),
+            std::inserter(selectedLayers, selectedLayers.begin()));
+    }
+    if (selectedLayers.empty()) {
+        THROW<InvalidParamsException>(StringFormat(
+            "[NetLayerConfig] expression[%s] produces an empty layer set.", NetLayerConfigToString(config).c_str()));
+    }
+    return selectedLayers;
+}
+} // namespace
+
+std::string NetLayerConfigSourceToString(NetLayerConfigSource source)
+{
+    switch (source) {
+        case NetLayerConfigSource::ENV:
+            return "ENV";
+        case NetLayerConfigSource::COMM_CONFIG:
+            return "COMM_CONFIG";
+        case NetLayerConfigSource::INHERITED:
+            return "INHERITED";
+        default:
+            return "UNCONFIGURED";
+    }
+}
+
+NetLayerSelection ResolveNetLayerSelection(const std::string &commConfigExpression,
+    const std::string &envExpression, const std::set<u32> &availableLayers)
+{
+    const NetLayerConfig commConfig = ParseNetLayerConfig(commConfigExpression);
+    if (commConfig.mode != NetLayerConfigMode::UNCONFIGURED) {
+        return ResolveNetLayerSelection(commConfigExpression, NetLayerConfig{}, availableLayers);
+    }
+
+    const std::string normalizedEnvExpression = envExpression == "EmptyString" ? "" : envExpression;
+    return ResolveNetLayerSelection(
+        commConfigExpression, ParseNetLayerConfig(normalizedEnvExpression), availableLayers);
+}
+
+NetLayerSelection ResolveNetLayerSelection(const std::string &commConfigExpression,
+    const NetLayerConfig &envConfig, const std::set<u32> &availableLayers)
+{
+    if (availableLayers.empty()) {
+        THROW<InvalidParamsException>("[NetLayerConfig] no available layer can be selected.");
+    }
+
+    NetLayerConfig commConfig = ParseNetLayerConfig(commConfigExpression);
+    if (commConfig.mode != NetLayerConfigMode::UNCONFIGURED) {
+        return {NetLayerConfigSource::COMM_CONFIG, NetLayerConfigToString(commConfig),
+            ResolveParsedNetLayerConfig(commConfig, availableLayers)};
+    }
+
+    if (envConfig.mode != NetLayerConfigMode::UNCONFIGURED) {
+        return {NetLayerConfigSource::ENV, NetLayerConfigToString(envConfig),
+            ResolveParsedNetLayerConfig(envConfig, availableLayers)};
+    }
+    return {NetLayerConfigSource::UNCONFIGURED, "", availableLayers};
+}
+
+std::set<u32> GetRankTableNetLayers(const RankTableInfo &rankTable)
+{
+    if (rankTable.ranks.empty()) {
+        THROW<InvalidParamsException>("[NetLayerConfig] rankTable has no rank.");
+    }
+
+    std::set<u32> availableLayers;
+    for (const NewRankInfo &rankInfo : rankTable.ranks) {
+        std::set<u32> rankLayers;
+        for (const RankLevelInfo &levelInfo : rankInfo.rankLevelInfos) {
+            if (levelInfo.netLayer >= MAX_NET_LAYER || !rankLayers.insert(levelInfo.netLayer).second) {
+                THROW<InvalidParamsException>(StringFormat(
+                    "[NetLayerConfig] rank[%u] contains invalid or duplicated layer[%u].",
+                    rankInfo.rankId, levelInfo.netLayer));
+            }
+            availableLayers.insert(levelInfo.netLayer);
+        }
+    }
+    if (availableLayers.empty()) {
+        THROW<InvalidParamsException>("[NetLayerConfig] rankTable has no available layer.");
+    }
+    return availableLayers;
+}
+RankTableInfo FilterRankTableByNetLayers(const RankTableInfo &rankTable, const std::set<u32> &selectedLayers)
+{
+    if (selectedLayers.empty()) {
+        THROW<InvalidParamsException>("[NetLayerConfig] selected layer set is empty.");
+    }
+    std::set<u32> availableLayers = GetRankTableNetLayers(rankTable);
+    for (u32 layer : selectedLayers) {
+        if (availableLayers.count(layer) == 0) {
+            THROW<InvalidParamsException>(StringFormat(
+                "[NetLayerConfig] selected layer[%u] is not in rankTable layers[%s].", layer,
+                NetLayersToString(availableLayers).c_str()));
+        }
+    }
+
+    RankTableInfo filteredRankTable = rankTable;
+    for (NewRankInfo &rankInfo : filteredRankTable.ranks) {
+        auto &levelInfos = rankInfo.rankLevelInfos;
+        levelInfos.erase(
+            std::remove_if(levelInfos.begin(), levelInfos.end(), [&selectedLayers](const RankLevelInfo &info) {
+                return selectedLayers.count(info.netLayer) == 0;
+            }),
+            levelInfos.end());
+    }
+    return filteredRankTable;
+}
+
+std::string GetHcclCommConfigNetLayer(const HcclCommConfig &config)
+{
+    HcclCommConfigInfoHeader header{};
+    constexpr size_t fieldOffset = offsetof(HcclCommConfig, hccl_use_net_layer);
+    constexpr size_t fieldEnd = fieldOffset + sizeof(config.hccl_use_net_layer);
+    if (!GetCommConfigHeader(config, header) || header.version < 11 || header.size < fieldEnd) {
+        return "";
+    }
+
+    const char *begin = reinterpret_cast<const char *>(&config) + fieldOffset;
+    const char *end = std::find(begin, begin + sizeof(config.hccl_use_net_layer), '\0');
+    if (end == begin + sizeof(config.hccl_use_net_layer)) {
+        THROW<InvalidParamsException>("[NetLayerConfig] hccl_use_net_layer is not null-terminated.");
+    }
+    return std::string(begin, end);
+}
+
+void SetHcclCommConfigNetLayer(HcclCommConfig &config, const std::string &expression)
+{
+    if (expression.size() >= sizeof(config.hccl_use_net_layer)) {
+        THROW<InvalidParamsException>(StringFormat(
+            "[NetLayerConfig] expression length[%zu] exceeds hccl_use_net_layer capacity[%zu].", expression.size(),
+            sizeof(config.hccl_use_net_layer) - 1));
+    }
+    std::memset(config.hccl_use_net_layer, 0, sizeof(config.hccl_use_net_layer));
+    std::memcpy(config.hccl_use_net_layer, expression.data(), expression.size());
+}
+
+HcclCommConfig NormalizeHcclCommConfig(const HcclCommConfig *config)
+{
+    HcclCommConfig normalized{};
+    HcclCommConfigInit(&normalized);
+    if (config == nullptr) {
+        return normalized;
+    }
+
+    const std::string expression = GetHcclCommConfigNetLayer(*config);
+    size_t readableSize = GetCommConfigReadableSize(*config);
+    HcclCommConfig defaults = normalized;
+    std::memcpy(&normalized, config, readableSize);
+    std::memcpy(normalized.reserved, defaults.reserved, sizeof(normalized.reserved));
+    SetHcclCommConfigNetLayer(normalized, expression);
+    return normalized;
+}
 unique_ptr<RankGraph> RankGraphBuilder::Build(const string &ranktableM, const string &topoPath, RankId myRank)
 {
     PhyTopoBuilder::GetInstance().Build(topoPath);
@@ -51,6 +251,21 @@ unique_ptr<RankGraph> RankGraphBuilder::Build(const RankTableInfo &ranktable, co
     return std::move(rankGraph_);
 }
 
+unique_ptr<RankGraph> RankGraphBuilder::Build(const string &ranktableM, const string &topoPath, RankId myRank,
+                                              const set<u32> &selectedLayers)
+{
+    JsonParser rankTableParser;
+    RankTableInfo rankTableInfo;
+    rankTableParser.ParseString(ranktableM, rankTableInfo);
+    return Build(rankTableInfo, topoPath, myRank, selectedLayers);
+}
+
+unique_ptr<RankGraph> RankGraphBuilder::Build(const RankTableInfo &ranktable, const string &topoPath, RankId myRank,
+                                              const set<u32> &selectedLayers)
+{
+    RankTableInfo filteredRankTable = FilterRankTableByNetLayers(ranktable, selectedLayers);
+    return Build(filteredRankTable, topoPath, myRank);
+}
 const RankLevelInfo &RankGraphBuilder::GetRankLevelInfoByNetLayer(const NewRankInfo &rankInfo, u32 netLayer) const
 {
     auto it = std::find_if(rankInfo.rankLevelInfos.begin(), rankInfo.rankLevelInfos.end(),
@@ -63,6 +278,16 @@ const RankLevelInfo &RankGraphBuilder::GetRankLevelInfoByNetLayer(const NewRankI
             rankInfo.rankId, netLayer));
     }
     return *it;
+}
+
+const NewRankInfo &RankGraphBuilder::GetRankInfo(RankId rankId) const
+{
+    auto it = rankInfos_.find(rankId);
+    if (it == rankInfos_.end() || it->second == nullptr) {
+        THROW<InvalidParamsException>(StringFormat(
+            "[RankGraphBuilder][GetRankInfo] rankId[%u] does not exist in ranktable.", rankId));
+    }
+    return *(it->second);
 }
 
 std::vector<shared_ptr<PhyTopo::Link>> GetPeer2NetPhyLinks(LocalId localId)
@@ -150,7 +375,7 @@ void RankGraphBuilder::AddFabricInfo(u32 netLayer)
     }
     set<RankId> inRanks = netInst->GetRankIds();
     string      netInstId = netInst->GetNetInstId();
-    const auto &myLevelInfo = GetRankLevelInfoByNetLayer(rankTable_->ranks[myRank_], netLayer);
+    const auto &myLevelInfo = GetRankLevelInfoByNetLayer(GetRankInfo(myRank_), netLayer);
     // 根据planeId确认Fabric个数，每个fabricId对应一个planeId
     std::map<PlaneId, FabricId> planeId2Node = GetFabricsFromAddrInfo(myLevelInfo.rankAddrs);
 
@@ -162,7 +387,7 @@ void RankGraphBuilder::AddFabricInfo(u32 netLayer)
 
     // 遍历每一个rankId，每个rankId都增加 peer2net 和 net2peer 两条链路
     for (RankId srcRankId : inRanks) {
-        const auto &srcLevelInfo = GetRankLevelInfoByNetLayer(rankTable_->ranks[srcRankId], netLayer);
+        const auto &srcLevelInfo = GetRankLevelInfoByNetLayer(GetRankInfo(srcRankId), netLayer);
         const vector<AddressInfo> &addrs = srcLevelInfo.rankAddrs;
         // rankId对应的物理逻辑localId
         LocalId localId  = rankGraph_->GetLocalId(srcRankId);
@@ -246,7 +471,7 @@ void RankGraphBuilder::AddTopoDescFabricInfo(u32 netLayer)
             auto peerNode = peers_.at(rankId);
 
             // 构造连接接口
-            const auto &levelInfo = GetRankLevelInfoByNetLayer(rankTable_->ranks[rankId], netLayer);
+            const auto &levelInfo = GetRankLevelInfoByNetLayer(GetRankInfo(rankId), netLayer);
             auto peerIfaces = ConstructConnIFromPhyTopoConnIAndPortMap(
                 link->GetSourceIFace(), levelInfo.portAddrMap, topoType, topoInstId, localDeviceId);
 
@@ -295,13 +520,22 @@ std::map<PlaneId, FabricId> GetFabricsFromAddrInfo(const std::vector<AddressInfo
 // 2. RankGraph中添加NetInstance， Peer， Fabric，
 void RankGraphBuilder::BuildFromRankTable()
 {
+    rankInfos_.clear();
+    const std::set<u32> selectedLayers = GetRankTableNetLayers(*rankTable_);
+    const bool hasLayer0 = selectedLayers.count(0) != 0;
     // 保存NetInstance指针以便后续执行Add操作
     tempNetInsts_.resize(MAX_NET_LAYER);   //为了方便修改RankGraph的NetInstance，共享指针。
 
     // 遍历rankTable每一个rank, virtualTopo添加Peers
     for (const auto &rankInfo : rankTable_->ranks) {
-        updaterFor64Plus1_.SaveReplaceInfo(rankInfo);   // 暂存备份替换信息
+        if (hasLayer0) {
+            updaterFor64Plus1_.SaveReplaceInfo(rankInfo); // 暂存备份替换信息
+        }
         RankId rankId = rankInfo.rankId;
+        if (!rankInfos_.emplace(rankId, &rankInfo).second) {
+            THROW<InvalidParamsException>(StringFormat(
+                "[RankGraphBuilder][BuildFromRankTable] duplicated rankId[%u] in ranktable.", rankId));
+        }
         shared_ptr<NetInstance::Peer> peer = make_shared<NetInstance::Peer>(rankId, rankInfo.localId, rankInfo.replacedLocalId, rankInfo.deviceId, rankInfo.devicePort, rankInfo.hostPort);
         rankGraph_->AddPeer(peer);
         peers_.emplace(rankId, peer);  // rankid2peer
@@ -330,6 +564,10 @@ void RankGraphBuilder::BuildFromRankTable()
 
     // 对 myrank 所在每个level的NetInstance 添加 Fabrics 和 links(peer2net)
     set<u32> myLevels = rankGraph_->GetLevels(myRank_);
+    if (myLevels.empty()) {
+        THROW<InvalidParamsException>(StringFormat(
+            "[RankGraphBuilder][BuildFromRankTable] rankId[%u] has no selected net layer.", myRank_));
+    }
     HCCL_DEBUG("myRank netType: level size %u", myLevels.size());
     for (u32 level : myLevels) {
         NetInstance *netInstance = rankGraph_->GetNetInstanceByRankId(level, myRank_);
@@ -436,8 +674,8 @@ void RankGraphBuilder::BuildPeer2PeerLinks()
                     GetPeer2PeerPhyLinks(phyTopoGraph, srcLocalId, dstLocalId);
                 shared_ptr<NetInstance::Peer> srcPeer = peers_.at(srcRankId);
                 shared_ptr<NetInstance::Peer> dstPeer = peers_.at(dstRankId);
-                const auto &srcLevelInfo = GetRankLevelInfoByNetLayer(rankTable_->ranks[srcRankId], netLayer);
-                const auto &dstLevelInfo = GetRankLevelInfoByNetLayer(rankTable_->ranks[dstRankId], netLayer);
+                const auto &srcLevelInfo = GetRankLevelInfoByNetLayer(GetRankInfo(srcRankId), netLayer);
+                const auto &dstLevelInfo = GetRankLevelInfoByNetLayer(GetRankInfo(dstRankId), netLayer);
 
                 for (shared_ptr<PhyTopo::Link> phyLink : phyLinks) {
                     auto sourceIfaces = ConstructConnIFromPhyTopoConnIAndPortMap(
@@ -500,8 +738,8 @@ void RankGraphBuilder::UpdateTopoInstForMyRankOnly()
                 }
                 std::vector<shared_ptr<PhyTopo::Link>> phyLinks =
                     GetPeer2PeerPhyLinks(phyTopoGraph, srcLocalId, dstLocalId);
-                const auto &srcLevelInfo = GetRankLevelInfoByNetLayer(rankTable_->ranks[srcRankId], netLayer);
-                const auto &dstLevelInfo = GetRankLevelInfoByNetLayer(rankTable_->ranks[dstRankId], netLayer);
+                const auto &srcLevelInfo = GetRankLevelInfoByNetLayer(GetRankInfo(srcRankId), netLayer);
+                const auto &dstLevelInfo = GetRankLevelInfoByNetLayer(GetRankInfo(dstRankId), netLayer);
 
                 for (shared_ptr<PhyTopo::Link> phyLink : phyLinks) {
                     auto sourceIfaces = ConstructConnIFromPhyTopoConnIAndPortMap(

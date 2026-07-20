@@ -22,6 +22,7 @@
 #include "hccp_peer_manager.h"
 #include "rdma_handle_manager.h"
 #include "env_config.h"
+#include "sal.h"
 #include "coll_service_ai_cpu_impl.h"
 #include "checkcrc.h"
 #include "task_exception_handler.h"
@@ -318,7 +319,13 @@ HcclResult CommunicatorImpl::CreateSubComm(const CommParams &subCommParams, cons
     TRY_CATCH_RETURN(
         if (initFlag) {
             // 创建子虚拟拓扑
-            std::unique_ptr<RankGraph> subRankGraph = rankGraph->CreateSubRankGraph(rankIds);
+            const std::set<u32> availableLayers = rankGraph->GetSupportedNetLayers(rankIds);
+            NetLayerSelection selection = ResolveNetLayerSelection("", "", availableLayers);
+            selection.source = NetLayerConfigSource::INHERITED;
+            HCCL_INFO("[NetLayerConfig] subComm[%s] source[%s] parentAndRanks[%s] selected[%s].",
+                subCommParams.commId.c_str(), NetLayerConfigSourceToString(selection.source).c_str(),
+                NetLayersToString(availableLayers).c_str(), NetLayersToString(selection.layers).c_str());
+            std::unique_ptr<RankGraph> subRankGraph = rankGraph->CreateSubRankGraph(rankIds, selection.layers);
             // 初始化子通信域
             CHK_RET(subCommImpl->Init(subCommParams, subRankGraph, devLogicId));
             auto rankIpPortMap = GetSocketManager().GetSubCommDeviceServerListenPortMap(rankIds);
@@ -341,7 +348,17 @@ HcclResult CommunicatorImpl::CreateSubComm(const CommParams &subCommParams, cons
     TRY_CATCH_RETURN(
         if (initFlag) {
             // 创建子虚拟拓扑
-            std::unique_ptr<RankGraph> subRankGraph = rankGraph->CreateSubRankGraph(rankIds);
+            const std::set<u32> availableLayers = rankGraph->GetSupportedNetLayers(rankIds);
+            NetLayerSelection selection =
+                ResolveNetLayerSelection(GetHcclCommConfigNetLayer(subConfig), "", availableLayers);
+            if (selection.source == NetLayerConfigSource::UNCONFIGURED) {
+                selection.source = NetLayerConfigSource::INHERITED;
+            }
+            SetHcclCommConfigNetLayer(subConfig, NetLayersToString(selection.layers));
+            HCCL_INFO("[NetLayerConfig] subComm[%s] source[%s] parentAndRanks[%s] selected[%s].",
+                subCommParams.commId.c_str(), NetLayerConfigSourceToString(selection.source).c_str(),
+                NetLayersToString(availableLayers).c_str(), NetLayersToString(selection.layers).c_str());
+            std::unique_ptr<RankGraph> subRankGraph = rankGraph->CreateSubRankGraph(rankIds, selection.layers);
             subCommImpl->rankIdsVec = rankIds;
             HCCL_INFO("[%s]rankIds size[%u], rankIdsVec size[%u]", __func__, rankIds.size(), subCommImpl->rankIdsVec.size());
             // 初始化子通信域
@@ -1332,9 +1349,24 @@ std::string CommunicatorImpl::GetTopoFilePath()
 
 void CommunicatorImpl::InitRankGraph(const RankTableInfo &ranktable)
 {
+    const std::set<u32> availableLayers = GetRankTableNetLayers(ranktable);
+    const std::string commConfigExpression = GetHcclCommConfigNetLayer(config);
+    NetLayerConfig envConfig{};
+    if (ParseNetLayerConfig(commConfigExpression).mode == NetLayerConfigMode::UNCONFIGURED) {
+        EnvNetLayerConfig envNetLayerConfig;
+        envNetLayerConfig.Parse();
+        envConfig = envNetLayerConfig.GetUseNetLayerConfig();
+    }
+    const NetLayerSelection selection =
+        ResolveNetLayerSelection(commConfigExpression, envConfig, availableLayers);
+    SetHcclCommConfigNetLayer(config, NetLayersToString(selection.layers));
+    HCCL_INFO("[NetLayerConfig] comm[%s] source[%s] expression[%s] available[%s] selected[%s].", id.c_str(),
+        NetLayerConfigSourceToString(selection.source).c_str(), selection.expression.c_str(),
+        NetLayersToString(availableLayers).c_str(), NetLayersToString(selection.layers).c_str());
+
     string topoPath = GetTopoFilePath();
     RankGraphBuilder rankGraphBuilder;
-    rankGraph = rankGraphBuilder.Build(ranktable, topoPath, myRank);
+    rankGraph = rankGraphBuilder.Build(ranktable, topoPath, myRank, selection.layers);
     ranktableInfo = rankGraphBuilder.GetRankTableInfo(); // 获取ranktable信息
     HCCL_RUN_INFO("[CommunicatorImpl::%s] rankTableInfo: %s", __func__, ranktableInfo->Describe().c_str());
     topoInfo = rankGraphBuilder.GetTopoInfo(); // 获取topo信息
@@ -2275,8 +2307,11 @@ HcclResult CommunicatorImpl::RecoverSubComm(const SnapShotSubComm &snapShotSubCo
     }
     try {
         if (initFlag) {
-            // 创建子虚拟拓扑
-            std::unique_ptr<RankGraph> subRankGraph = rankGraph->CreateSubRankGraph(rankIds);
+            // 创建子虚拟拓扑。恢复只使用快照中的最终选择，不读取当前环境变量。
+            const std::set<u32> availableLayers = rankGraph->GetSupportedNetLayers(rankIds);
+            const NetLayerSelection selection = ResolveNetLayerSelection(
+                GetHcclCommConfigNetLayer(snapShotSubComm.config), "", availableLayers);
+            std::unique_ptr<RankGraph> subRankGraph = rankGraph->CreateSubRankGraph(rankIds, selection.layers);
             // 初始化子通信域
             return subCommImpl->RecoverComm(snapShotSubComm, subRankGraph, step);
         } else {

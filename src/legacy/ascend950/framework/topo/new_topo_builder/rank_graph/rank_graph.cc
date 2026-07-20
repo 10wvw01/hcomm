@@ -720,14 +720,18 @@ RankId GetSubRankId(const vector<RankId> &rankIds, RankId rank)
 * 1. 创建子NetInstance
 * 2. peer添加对应netInstance
 */
-void RankGraph::CreateSubNetInstances(const std::vector<RankId> rankIds, Level2Id2NetInst &subNetInstances,
-                                        RankId2PeerMap &peers, RankGraph *subRankGraph) const
+void RankGraph::CreateSubNetInstances(const std::vector<RankId> &rankIds, const std::set<u32> &selectedLayers,
+                                      Level2Id2NetInst &subNetInstances, RankId2PeerMap &peers,
+                                      RankGraph *subRankGraph) const
 {
     // 遍历rankIds, 获取每个rankId所在的oldNetInstance, 创建subNetInstance
     RankId rankSize = rankIds.size();
     for (RankId subRankId = 0; subRankId < rankSize; ++subRankId) {
         set<u32> curLevels = GetLevels(rankIds[subRankId]);
         for (u32 netLayer : curLevels) {
+            if (selectedLayers.count(netLayer) == 0) {
+                continue;
+            }
             const NetInstance *oldNetInstance = GetNetInstanceByRankId(netLayer, rankIds[subRankId]);
             if (oldNetInstance == nullptr) {
                 THROW<NullPtrException>(
@@ -767,8 +771,79 @@ void RankGraph::AddSubLinks(const std::vector<RankId> &rankIds, RankId2PeerMap &
     }
 }
 
+std::set<u32> RankGraph::GetSupportedNetLayers(const std::vector<u32> &rankIds) const
+{
+    if (rankIds.empty()) {
+        THROW<InvalidParamsException>("[RankGraph][GetSupportedNetLayers] rankIds is empty.");
+    }
+
+    std::set<RankId> uniqueRanks;
+    std::vector<RankId> parentRanks;
+    parentRanks.reserve(rankIds.size());
+    for (u32 rankIdValue : rankIds) {
+        RankId rankId = static_cast<RankId>(rankIdValue);
+        if (!HasRank(rankId)) {
+            THROW<InvalidParamsException>(StringFormat(
+                "[RankGraph][GetSupportedNetLayers] rankId[%d] does not exist in parent RankGraph.", rankId));
+        }
+        if (!uniqueRanks.insert(rankId).second) {
+            THROW<InvalidParamsException>(StringFormat(
+                "[RankGraph][GetSupportedNetLayers] duplicated rankId[%d].", rankId));
+        }
+        parentRanks.push_back(rankId);
+    }
+    if (uniqueRanks.count(myRank_) == 0) {
+        THROW<InvalidParamsException>(StringFormat(
+            "[RankGraph][GetSupportedNetLayers] rankIds does not contain parent myRank[%d].", myRank_));
+    }
+
+    const RankId anchorRank = parentRanks.front();
+    std::set<u32> supportedLayers;
+    for (u32 layer : GetLevels(anchorRank)) {
+        const NetInstance *anchorInstance = GetNetInstanceByRankId(layer, anchorRank);
+        if (anchorInstance == nullptr) {
+            continue;
+        }
+        bool supported = true;
+        for (RankId rankId : parentRanks) {
+            const NetInstance *rankInstance = GetNetInstanceByRankId(layer, rankId);
+            if (rankInstance != anchorInstance) {
+                supported = false;
+                break;
+            }
+            if (rankId != anchorRank &&
+                (anchorInstance->GetPaths(anchorRank, rankId).empty() ||
+                 anchorInstance->GetPaths(rankId, anchorRank).empty())) {
+                supported = false;
+                break;
+            }
+        }
+        if (supported) {
+            supportedLayers.insert(layer);
+        }
+    }
+    return supportedLayers;
+}
+
 unique_ptr<RankGraph> RankGraph::CreateSubRankGraph(const std::vector<u32> &rankIds) const
 {
+    return CreateSubRankGraph(rankIds, GetSupportedNetLayers(rankIds));
+}
+
+unique_ptr<RankGraph> RankGraph::CreateSubRankGraph(const std::vector<u32> &rankIds,
+                                                  const std::set<u32> &selectedLayers) const
+{
+    std::set<u32> supportedLayers = GetSupportedNetLayers(rankIds);
+    if (selectedLayers.empty()) {
+        THROW<InvalidParamsException>("[RankGraph][CreateSubRankGraph] selectedLayers is empty.");
+    }
+    for (u32 layer : selectedLayers) {
+        if (supportedLayers.count(layer) == 0) {
+            THROW<InvalidParamsException>(StringFormat(
+                "[RankGraph][CreateSubRankGraph] selected layer[%u] is not supported by selected ranks.", layer));
+        }
+    }
+
     // 参数类型转换
     vector<RankId> subRankIds;
     for_each(rankIds.begin(), rankIds.end(), [&](u32 rankId) {
@@ -793,7 +868,7 @@ unique_ptr<RankGraph> RankGraph::CreateSubRankGraph(const std::vector<u32> &rank
 
     // step3: 构造subNetInstances, NetInstance添加RankId和Peer, Peer添加NetInstance
     Level2Id2NetInst subNetInstances(MAX_NET_LAYER); // 保存NetInstance指针以便后续执行Add操作
-    CreateSubNetInstances(subRankIds, subNetInstances, peers, subRankGraph.get());
+    CreateSubNetInstances(subRankIds, selectedLayers, subNetInstances, peers, subRankGraph.get());
 
     // step4: subNetInstances添加Links, Peer添加ConnIfaces
     AddSubLinks(subRankIds, peers, subNetInstances, myRank_);

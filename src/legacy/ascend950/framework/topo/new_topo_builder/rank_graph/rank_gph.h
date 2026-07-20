@@ -74,7 +74,10 @@ public:
                                      uint32_t infoLen, void* info) const;
 
     // 创建子虚拟拓扑
+    std::set<u32> GetSupportedNetLayers(const std::vector<u32> &rankIds) const;
     std::unique_ptr<RankGraph> CreateSubRankGraph(const std::vector<u32> &rankIds) const; // 外部接口传入类型为u32
+    std::unique_ptr<RankGraph> CreateSubRankGraph(const std::vector<u32> &rankIds,
+                                                  const std::set<u32> &selectedLayers) const;
     // 打包接口
     std::vector<char> GetPackedData(const std::vector<std::pair<u32, RankId>> &levelRankPairs) const;
     void Dump() const;
@@ -86,8 +89,9 @@ private:
     RankId           myRank_;
     bool             initFlag_{false};
 
-    void CreateSubNetInstances(const std::vector<RankId> rankIds, Level2Id2NetInst &subNetInsts, 
-                             RankId2PeerMap &peers, RankGraph *subRankGraph) const;
+    void CreateSubNetInstances(const std::vector<RankId> &rankIds, const std::set<u32> &selectedLayers,
+                               Level2Id2NetInst &subNetInsts, RankId2PeerMap &peers,
+                               RankGraph *subRankGraph) const;
     void AddSubPeers(const std::vector<RankId> &rankIds, RankGraph *subRankGraph, RankId2PeerMap &peers) const;
     void AddSubLinks(const std::vector<RankId> &rankIds, RankId2PeerMap &peers, Level2Id2NetInst &subNetInsts,
                      RankId parentMyRank) const;

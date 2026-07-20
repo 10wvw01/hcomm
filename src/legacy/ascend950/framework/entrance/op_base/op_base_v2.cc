@@ -22,6 +22,7 @@
 #include "param_check_v2.h"
 #include "orion_adapter_rts.h"
 #include "hccl_communicator.h"
+#include "rank_graph_builder.h"
 #include "hccl_common_v2.h"
 #include "log.h"
 #include "sal.h"
@@ -132,9 +133,10 @@ HcclResult CreateCommConfig(uint32_t rank, HcclCommConfig *config, HcclComm *com
     Hccl::CommParams commParams{commId, static_cast<Hccl::RankId>(rank), 0,
         static_cast<Hccl::RankId>(rank), Hccl::DevType::DEV_TYPE_950, devUsed, isWorldGroup};
 
+    HcclCommConfig normalizedConfig{};
+    EXCEPTION_CATCH((normalizedConfig = NormalizeHcclCommConfig(config)), return HCCL_E_PARA);
     shared_ptr<HcclCommConfig> hcclConf;
-    EXCEPTION_CATCH((hcclConf = make_shared<HcclCommConfig>()), return HCCL_E_PTR);
-    CHK_SAFETY_FUNC_RET(memcpy_s(hcclConf->reserved, sizeof(hcclConf->reserved), config->reserved, sizeof(config->reserved)));
+    EXCEPTION_CATCH((hcclConf = make_shared<HcclCommConfig>(normalizedConfig)), return HCCL_E_PTR);
 
     hcclConf->hcclBufferSize = config->hcclBufferSize;
     if (config->hcclBufferSize == HCCL_COMM_BUFFSIZE_CONFIG_NOT_SET) {
@@ -204,9 +206,10 @@ HcclResult CreateCommConfigRootInfo(uint32_t rank, const HcclCommConfig *config,
     Hccl::CommParams commParams{identifier, static_cast<Hccl::RankId>(rank), 0,
         static_cast<Hccl::RankId>(rank), Hccl::DevType::DEV_TYPE_950, devUsed, isWorldGroup};
 
+    HcclCommConfig normalizedConfig{};
+    EXCEPTION_CATCH((normalizedConfig = NormalizeHcclCommConfig(config)), return HCCL_E_PARA);
     shared_ptr<HcclCommConfig> hcclConf;
-    EXCEPTION_CATCH((hcclConf = make_shared<HcclCommConfig>()), return HCCL_E_PTR);
-    CHK_SAFETY_FUNC_RET(memcpy_s(hcclConf->reserved, sizeof(hcclConf->reserved), config->reserved, sizeof(config->reserved)));
+    EXCEPTION_CATCH((hcclConf = make_shared<HcclCommConfig>(normalizedConfig)), return HCCL_E_PTR);
 
     hcclConf->hcclBufferSize = config->hcclBufferSize;
     if (config->hcclBufferSize == HCCL_COMM_BUFFSIZE_CONFIG_NOT_SET) {
@@ -933,7 +936,8 @@ HcclResult HcclCreateSubCommConfigV2(const HcclComm *comm, uint32_t rankNum, uin
     CheckHcclDeterministic(config->hcclDeterministic);
     // 默认全都开启确定性计算
     config->hcclDeterministic = 1;
-    HcclCommConfig hcclConf = *config;
+    HcclCommConfig hcclConf{};
+    EXCEPTION_CATCH((hcclConf = NormalizeHcclCommConfig(config)), return HCCL_E_PARA);
     std::shared_ptr<Hccl::HcclCommunicator> subCommunicator =
         make_shared<Hccl::HcclCommunicator>(commParams, &hcclConf);
 

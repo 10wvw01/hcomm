@@ -13,7 +13,11 @@
 
 #include <memory>
 #include <map>
+#include <set>
 
+#include <hccl/hccl_types.h>
+
+#include "env_func.h"
 #include "json_parser.h"
 #include "rank_gph.h"
 #include "rank_table_info.h"
@@ -25,10 +29,38 @@
 
 namespace Hccl {
 
+enum class NetLayerConfigSource : u32 {
+    UNCONFIGURED = 0,
+    ENV,
+    COMM_CONFIG,
+    INHERITED
+};
+
+struct NetLayerSelection {
+    NetLayerConfigSource source{NetLayerConfigSource::UNCONFIGURED};
+    std::string expression{};
+    std::set<u32> layers{};
+};
+
+NetLayerSelection ResolveNetLayerSelection(const std::string &commConfigExpression,
+    const std::string &envExpression, const std::set<u32> &availableLayers);
+NetLayerSelection ResolveNetLayerSelection(const std::string &commConfigExpression,
+    const NetLayerConfig &envConfig, const std::set<u32> &availableLayers);
+std::set<u32> GetRankTableNetLayers(const RankTableInfo &rankTable);
+RankTableInfo FilterRankTableByNetLayers(const RankTableInfo &rankTable, const std::set<u32> &selectedLayers);
+std::string NetLayerConfigSourceToString(NetLayerConfigSource source);
+std::string GetHcclCommConfigNetLayer(const HcclCommConfig &config);
+void SetHcclCommConfigNetLayer(HcclCommConfig &config, const std::string &expression);
+HcclCommConfig NormalizeHcclCommConfig(const HcclCommConfig *config);
+
 class RankGraphBuilder {
 public:
     std::unique_ptr<RankGraph> Build(const std::string &ranktableM, const std::string &topoPath, RankId myRank);
+    std::unique_ptr<RankGraph> Build(const std::string &ranktableM, const std::string &topoPath, RankId myRank,
+                                     const std::set<u32> &selectedLayers);
     unique_ptr<RankGraph>      Build(const RankTableInfo &ranktable, const string &topoPath, RankId myRank);
+    unique_ptr<RankGraph>      Build(const RankTableInfo &ranktable, const string &topoPath, RankId myRank,
+                                     const std::set<u32> &selectedLayers);
     std::unique_ptr<RankTableInfo> GetRankTableInfo();
     std::shared_ptr<TopoInfo>      GetTopoInfo();
     unique_ptr<RankGraph> RecoverBuild(const RankTableInfo &rankTableInfo,const TopoInfo &topoInfo, RankId myRank);
@@ -38,6 +70,7 @@ private:
     std::unique_ptr<RankTableInfo>  rankTable_;
     std::unique_ptr<RankGraph>      rankGraph_;
     RankId2PeerMap                  peers_;
+    std::map<RankId, const NewRankInfo *> rankInfos_;
     Level2Id2NetInst                tempNetInsts_;
     RankId                          myRank_;
     std::shared_ptr<TopoInfo>       topoInfo_;
@@ -52,6 +85,7 @@ private:
                         const shared_ptr<NetInstance::Fabric> &fabNode, const vector<shared_ptr<PhyTopo::Link>> &links);
     void AddTopoDescFabricInfo(u32 netLayer);
     void UpdateTopoInstForMyRankOnly();
+    const NewRankInfo &GetRankInfo(RankId rankId) const;
     const RankLevelInfo &GetRankLevelInfoByNetLayer(const NewRankInfo &rankInfo, u32 netLayer) const;
     // 新增创建NetInstance
     std::shared_ptr<NetInstance> GetNetInstance(const RankLevelInfo &levelInfo);

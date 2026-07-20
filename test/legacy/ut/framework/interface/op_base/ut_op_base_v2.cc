@@ -1289,6 +1289,11 @@ TEST_F(OpbaseTestV2, HcclSnapshotGetBufSize_HCCL_SUCCESS)
     hcclComm_1 = nullptr;
 }
 
+TEST_F(OpbaseTestV2, HcclGetCommConfigCapabilityV2_NetLayerWithinCapabilityBoundary)
+{
+    EXPECT_EQ(static_cast<uint32_t>(HCCL_COMM_CONFIG_RETRY), HcclGetCommConfigCapabilityV2());
+    EXPECT_LT(HCCL_COMM_CONFIG_USE_NET_LAYER, HCCL_COMM_CONFIG_RETRY);
+}
 TEST_F(OpbaseTestV2, HcclGetTopoDescV2)
 {
     HcclResult ret = HcclGetTopoDescV2();

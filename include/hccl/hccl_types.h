@@ -125,7 +125,7 @@ typedef struct HcclRootInfoDef {
 
 const uint32_t HCCL_COMM_CONFIG_INFO_BYTES = 24;
 const uint32_t HCCL_COMM_CONFIG_MAGIC_WORD = 0xf0f0f0f0;
-const uint32_t HCCL_COMM_CONFIG_VERSION = 10;
+const uint32_t HCCL_COMM_CONFIG_VERSION = 11;
 const uint32_t HCCL_COMM_DEFAULT_BUFFSIZE = 200;
 const uint32_t HCCL_COMM_BUFFSIZE_CONFIG_NOT_SET = 0xffffffff;
 const uint32_t HCCL_COMM_DEFAULT_DETERMINISTIC = 0;
@@ -138,6 +138,7 @@ const int32_t HCCL_COMM_EXECTIMEOUT_CONFIG_NOT_SET = 0xffffffff;
 // 0xffffffff表示用户未配置QoS
 const uint32_t HCCL_COMM_QOS_CONFIG_NOT_SET = 0xffffffff;
 const uint64_t HCCL_DEFAULT_SYMMETRIC_MEMORY_STRIDE = 16ULL;
+const uint32_t HCCL_COMM_USE_NET_LAYER_MAX_LENGTH = 32;
 
 typedef struct HcclCommConfigDef {
     char reserved[HCCL_COMM_CONFIG_INFO_BYTES];
@@ -158,6 +159,7 @@ typedef struct HcclCommConfigDef {
     char hcclBufferName[BUFFER_NAME_MAX_LENGTH];
     uint32_t hcclQos;
     uint64_t hcclSymWinMaxMemSizePerRank; // 对称内存预留VA大小, 单位GB
+    char hccl_use_net_layer[HCCL_COMM_USE_NET_LAYER_MAX_LENGTH];
 } HcclCommConfig;
 
 typedef enum {
@@ -171,8 +173,9 @@ typedef enum {
     HCCL_COMM_CONFIG_ACLGRAPH_ZEROCOPY_ENABLE = 7,
     HCCL_COMM_CONFIG_EXEC_TIMEOUT = 8,
     HCCL_COMM_CONFIG_ALGO = 9,
-    HCCL_COMM_CONFIG_RETRY = 10,
-    HCCL_COMM_CONFIG_BUFFER_NAME = 11,
+    HCCL_COMM_CONFIG_USE_NET_LAYER = 10,
+    HCCL_COMM_CONFIG_RETRY = 11,
+    HCCL_COMM_CONFIG_BUFFER_NAME = 12,
     HCCL_COMM_CONFIG_RESERVED
 } HcclCommConfigCapability;
 
