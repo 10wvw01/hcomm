@@ -121,9 +121,6 @@ TEST_F(RetryTest, ut_retry_ServerCheckOp_When_CheckFail_Expect_RetryErrTrue)
     GlobalMockObject::verify();
 }
 
-// 覆盖 ResumeServerCheckAllLink::WaitAgentCheckLinkResult 中
-// opretry_server.cc:904 的 HCCL_RUN_INFO 日志分支
-// 触发条件: WaitLinkPortCheckResult 返回 HCCL_SUCCESS, 即成功收到 agent 上报的 linkPortStatus
 TEST_F(RetryTest, ut_retry_ResumeServer_WaitAgentCheckLinkResult_RecvSuccess_Log)
 {
     HcclIpAddress localIp = HcclIpAddress("192.168.100.110");
@@ -142,13 +139,11 @@ TEST_F(RetryTest, ut_retry_ResumeServer_WaitAgentCheckLinkResult_RecvSuccess_Log
     RetryContext context(serverSockets, resumeServer, agentInfo);
     context.group_ = "ut_test_group";
 
-    // 让 WaitLinkPortCheckResult 直接成功, 触发 904 行的新 HCCL_RUN_INFO
     MOCKER_CPP(&OpRetryBase::WaitLinkPortCheckResult)
         .stubs()
         .with(mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_SUCCESS));
 
-    // 设置 rankList[0] 的值用于打印
     context.serverSockets_[1].linkPortStatus.rankList[0] = 7;
 
     HcclResult ret = resumeServer->WaitAgentCheckLinkResult(&context);
