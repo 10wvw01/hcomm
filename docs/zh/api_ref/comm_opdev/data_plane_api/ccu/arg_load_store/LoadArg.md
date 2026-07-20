@@ -59,7 +59,7 @@ CcuResult LoadArg(Variable v, uint32_t argId);
 
 ## 约束说明
 
-> [!CAUTION]注意
+> [!CAUTION] 注意
 > 同一kernel内所有 `LoadArg` 调用使用的不同 `argId` 总数，必须与 `HcommCcuKernelLaunch` 的 `argNum` 参数严格相等；且 `argId` 必须覆盖 `0..argNum-1` 全部值。两条都在 `HcommCcuKernelLaunch` 阶段统一校验，违反时返回 `CCU_E_INTERNAL`。
 
 - `argId` 须从0 连续编号（0、1、2、…），不可跳过或乱序——Launch 阶段强校验。
@@ -84,7 +84,7 @@ CcuResult MyKernel(CcuKernelArg arg) {
     return CCU_SUCCESS;
 }
 
-// host侧对应的Launch调用（示意）：
+// Host侧对应的Launch调用（示意）：
 // uint64_t taskArgs[] = {100, 4096};   // n=100轮，offset=4096字节
 // HcommCcuKernelLaunch(..., taskArgs, /*argNum=*/2);
 ```

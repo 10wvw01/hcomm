@@ -77,7 +77,7 @@ public:
 | `r = a + b;` | `XN_r ← XN_a + XN_b`（单条双源加法指令）。`operator+`返回表达式模板对象，被`operator=`消费时生成一条device加法，不产生临时Variable。 |
 | `r += b;` | `XN_r ← XN_r + XN_b`。与`r = r + b`语义相同，无临时对象。 |
 
-> [!CAUTION]注意
+> [!CAUTION] 注意
 > `r = a + b`使用表达式模板（内部类型）以避免产生临时Variable占用额外XN寄存器。不要把`a + b`的结果存入普通C++变量，否则不会生成对应的device操作。
 
 ### 条件运算符
@@ -87,7 +87,7 @@ public:
 | `n == imm` | `CondExpr` | 产出条件表达式对象，不产生任何device操作，专供`CCU_IF`/`CCU_WHILE`/`CCU_DO...CCU_WHILE()`宏消费。 |
 | `n != imm` | `CondExpr` | 同上。 |
 
-> [!CAUTION]注意
+> [!CAUTION] 注意
 > `CondExpr`只能被控制流宏消费，不能用作普通C++布尔表达式（如`if (n == 0)`）。塞入普通`if`不会产生任何CCU控制流，表达式被直接丢弃。
 
 ## 约束说明

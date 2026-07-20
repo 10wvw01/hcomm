@@ -19,7 +19,7 @@ AICPU通信算法选择示意图如下所示：
 ## 代码示例
 
 ```c
-CommEngine engine;
+CommEngine engine = CommEngine::COMM_ENGINE_AICPU_TS;
 if (engine == CommEngine::COMM_ENGINE_AICPU_TS) {
     algName = "AicpuMesh";  // 选择使用aicpu展开的Mesh算法
 } else {
