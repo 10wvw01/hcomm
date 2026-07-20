@@ -19,6 +19,8 @@
 #include "adapter_rts_common.h"
 #include "sal_pub.h"
 #include "executor_tracer.h"
+#include "aicpu_daemon_service.h"
+#include "exception_callback_daemon.h"
 
 using namespace hccl;
 
@@ -157,13 +159,29 @@ HcclResult BackgroundThread::Start()
     std::lock_guard<std::mutex> lock(mutex_);
     HCCL_INFO("[BackgroundThread][Start] begin");
 
-    AicpuComContext *ctx = AicpuGetComContext();
+    // AicpuComContext *ctx = AicpuGetComContext();
 
-    hrtHalStartMC2MaintenanceThread(
-        dfx_tracer::ExecutorTracer::BackGroundDfx, ctx, dfx_tracer::ExecutorTracer::StopBackGroundDfx, ctx);
+    // hrtHalStartMC2MaintenanceThread(
+    //     dfx_tracer::ExecutorTracer::BackGroundDfx, ctx, dfx_tracer::ExecutorTracer::StopBackGroundDfx, ctx);
+    static auto commandToBackGroud = Hccl::CommandToBackGroud::Default;
+    static auto daemonServiceRun = [](void *info) {
+        Hccl::AicpuDaemonService::GetInstance().ServiceRun(info);
+    };
+    static auto daemonServiceStop = [](void *info) {
+        Hccl::AicpuDaemonService::GetInstance().ServiceStop(info);
+    };
 
-    EXCEPTION_CATCH(thread_ = std::make_unique<std::thread>(&BackgroundThread::MonitorThread, this),
-        return HCCL_E_INTERNAL);
+    // 注册守护进程函数
+    Hccl::AicpuDaemonService::GetInstance().Register(&Hcomm::ExceptionCallBackDeamon::GetInstance());
+
+
+    // 启动背景线程
+    if (Hccl::StartMC2MaintenanceThread != nullptr) {
+        Hccl::StartMC2MaintenanceThread(daemonServiceRun, &commandToBackGroud, daemonServiceStop, &commandToBackGroud);
+        HCCL_RUN_INFO("[%s]start BackGround thread success.", __func__);
+    } else {
+        HCCL_WARNING("[%s]StartMC2MaintenanceThread func is nullptr", __func__);
+    }
 
 
     HCCL_INFO("[BackgroundThread][Start] success");

@@ -56,6 +56,7 @@ void ExceptionCallbackMgr::NotifyAll(const HcommExceptionInfo &exceptionInfo)
         snapshot = callbacks_;
     }
     for (const auto &entry : snapshot) {
+
         entry.cb(&exceptionInfo, entry.userData);
     }
 }
