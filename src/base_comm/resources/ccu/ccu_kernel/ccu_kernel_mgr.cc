@@ -629,6 +629,14 @@ HcclResult CcuKernelMgr::InstantiationTranslator(const uint16_t dieId)
     std::pair<uint64_t, uint64_t> ccuTokenInfo(tokenId, tokenValue);
     Hccl::DevBuffer tmpDevMem{1}; // 临时申请device hbm内存用于查询token信息
     auto hbmTokenInfo = GetTokenInfo(tmpDevMem.GetAddr(), 1);
+    HCCL_INFO(
+        "[CcuTokenTrace][Translator] deviceId[%d], dieId[%u], tmpHbmAddr[0x%llx], size[1], "
+        "hbmToken[0x%llx], ccuTokenId[0x%llx], ccuTokenValue[0x%llx]",
+        devLogicId_, dieId,
+        static_cast<unsigned long long>(tmpDevMem.GetAddr()),
+        static_cast<unsigned long long>(hbmTokenInfo),
+        static_cast<unsigned long long>(tokenId),
+        static_cast<unsigned long long>(tokenValue));
 
     CcuResReq totalResReq{};
     // 实例化CcuRepReferenceManager和CcuRepTranslator，并为CcuRepReferenceManager绑定物理资源

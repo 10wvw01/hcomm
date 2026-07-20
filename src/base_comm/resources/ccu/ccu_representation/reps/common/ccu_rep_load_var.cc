@@ -22,6 +22,16 @@ bool CcuRepLoadVar::Translate(CcuInstr *&instr, uint16_t &instrId, const TransDe
     this->instrId    = instrId;
     translated       = true;
     uint64_t varAddr = dep.xnBaseAddr + CCU_RESOURCE_XN_PER_SIZE * var.Id();
+    constexpr uint16_t transInstrOffset = 5U;
+    constexpr uint16_t setCkeInstrOffset = 6U;
+    HCCL_INFO(
+        "[CcuTokenTrace][LoadVar] startInstrId[%u], transInstrId[%u], setCkeInstrId[%u], "
+        "srcAddrVarId[%u], dstVarId[%u], dstXnAddr[0x%llx], num[%u], memToken[0x%llx], "
+        "ccuResToken[0x%llx], dieId[%u]",
+        instrId, instrId + transInstrOffset, instrId + setCkeInstrOffset, src.Id(), var.Id(),
+        static_cast<unsigned long long>(varAddr), num,
+        static_cast<unsigned long long>(dep.memTokenInfo),
+        static_cast<unsigned long long>(dep.ccuResSpaceTokenInfo), dep.dieId);
     LoadImdToGSAInstr(instr++, dep.commGsa[0], varAddr);
     LoadGSAXnInstr(instr++, dep.commGsa[1], dep.reserveGsaId, src.Id());
     LoadImdToXnInstr(instr++, dep.commXn[0], dep.ccuResSpaceTokenInfo, CCU_LOAD_TO_XN_SEC_INFO);
