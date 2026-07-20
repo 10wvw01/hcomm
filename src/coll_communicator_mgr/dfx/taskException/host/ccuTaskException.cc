@@ -1098,6 +1098,7 @@ HcclResult CcuTaskException::PrintCcuUbRegisters(const std::vector<CcuErrorInfo>
     for (const CcuErrorInfo& errorInfo : errorInfos) {
         std::pair<CcuChannelInfo, std::vector<CcuJetty *>> ctx;
         (void)GetCcuJettys(errorInfo, ctx);
+        HCCL_ERROR("[DBG] GetCcuJettys repType=%d, jettyCount=%zu", errorInfo.repType, ctx.second.size());
         ccuJettys.insert(ccuJettys.end(), ctx.second.begin(), ctx.second.end());
     }
 
@@ -1111,12 +1112,18 @@ HcclResult CcuTaskException::PrintCcuUbRegisters(const std::vector<CcuErrorInfo>
 
     std::vector<JettyStatus> jettyStatusVec;
     CHK_RET(RaBatchQueryJettyStatus(jettyHandles, jettyStatusVec, jettyNum));
+    for (u32 i = 0; i < jettyNum; ++i) {
+        HCCL_ERROR("[DBG] RaBatchQueryJettyStatus jetty[%u] id=%u, status=%d",
+                   i, ccuJettys[i]->GetJettyId(), static_cast<int>(jettyStatusVec[i]));
+    }
 
     for (u32 i = 0; i < jettyNum; ++i) {
         if (jettyStatusVec[i] == JettyStatus::ERROR) {
             auto rdmaHandle = ccuJettys[i]->GetRdmaHandle();
             HCCL_ERROR("[%s]jettyId[%u]", __func__, ccuJettys[i]->GetJettyId());
             PrintUbRegisters(devLogicId, rdmaHandle);
+            HCCL_ERROR("[DBG] Calling HrtRaDumpJettyContext jettyId=%u, handle=%p",
+                       ccuJettys[i]->GetJettyId(), ccuJettys[i]->GetJettyHandle());
             HrtRaDumpJettyContext(ccuJettys[i]->GetJettyHandle(), ccuJettys[i]->GetJettyId());
             break;
         }
