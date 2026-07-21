@@ -27,7 +27,7 @@ ThreadMgr::~ThreadMgr()
     if (dedicatedThreadMap_.find(DED_THREAD_TYPE_AICPU_UNFOLD) != dedicatedThreadMap_.end()) { 
         ThreadHandle thread = dedicatedThreadMap_.find(DED_THREAD_TYPE_AICPU_UNFOLD)->second;
         HcommThreadFree(&thread, 1);  
-    }    
+    }
 }
 
 uint64_t ThreadMgr::GetMaxNotifyTotal()
@@ -563,23 +563,27 @@ HcclResult ThreadMgr::HcclThreadResGetInfo(ThreadHandle thread, ThreadResType re
     return HCCL_SUCCESS;
 }
 
-HcclResult ThreadMgr::HcclUnfoldThreadAcquire(uint32_t notifyNumPerThread, ThreadHandle *thread)
+HcclResult ThreadMgr::HcclUnfoldThreadAcquire(HcclDedicatedThreadType useType, uint32_t notifyNumPerThread, ThreadHandle *thread)
 {
     CHK_PRT_RET(thread == nullptr, HCCL_ERROR("[%s] thread is null", __func__), HCCL_E_PTR);
-    HcclDedicatedThreadType useType = DED_THREAD_TYPE_AICPU_UNFOLD;
     if (dedicatedThreadMap_.find(useType) != dedicatedThreadMap_.end()) {
         *thread = dedicatedThreadMap_.find(useType)->second;
         HCCL_INFO("[%s] reuse dedicated thread, dedThreadType[%u], thread[0x%llx]", __func__, useType, *thread);
         CHK_RET(SupplementThreadNotify(*thread, notifyNumPerThread));
     } else {
-        CommEngine engine = CommEngine::COMM_ENGINE_CPU; 
-        uint32_t notifyNumPerThreadVec[1] = { notifyNumPerThread }; 
-        HcclResult ret = static_cast<HcclResult>(HcommThreadAlloc(engine, 1, notifyNumPerThreadVec, thread)); 
-        if (ret != HCCL_SUCCESS) { 
-            HCCL_ERROR("[%s] Failed to cache dedicated thread, dedThreadType[%u], ret[%d]", __func__, useType, ret); 
-            return ret; 
-        } 
-        dedicatedThreadMap_[useType] = *thread; 
+        if (useType == DED_THREAD_TYPE_AICPU_UNFOLD_GE) {
+            *thread = 0;
+            HCCL_INFO("[%s] dedicated thread not found, dedThreadType[%u], return threadHandle[0]", __func__, useType);
+            return HCCL_SUCCESS;
+        }
+        CommEngine engine = CommEngine::COMM_ENGINE_CPU;
+        uint32_t notifyNumPerThreadVec[1] = { notifyNumPerThread };
+        HcclResult ret = static_cast<HcclResult>(HcommThreadAlloc(engine, 1, notifyNumPerThreadVec, thread));
+        if (ret != HCCL_SUCCESS) {
+            HCCL_ERROR("[%s] Failed to cache dedicated thread, dedThreadType[%u], ret[%d]", __func__, useType, ret);
+            return ret;
+        }
+        dedicatedThreadMap_[useType] = *thread;
     }
     return HCCL_SUCCESS;
 }
@@ -591,16 +595,8 @@ HcclResult ThreadMgr::HcclDedicatedThreadAcquire(HcclDedicatedThreadType useType
     HCCL_INFO("Entry-%s: dedThreadType[%u] notifyNumPerThread[%u]", __func__, useType, notifyNumPerThread); 
 
     std::lock_guard<std::mutex> lock(dedicatedThreadMutex_);
-    if (useType == DED_THREAD_TYPE_AICPU_UNFOLD) {
-        CHK_RET(HcclUnfoldThreadAcquire(notifyNumPerThread, thread));
-    } else if (useType == DED_THREAD_TYPE_AICPU_UNFOLD_GE) {
-        if (dedicatedThreadMap_.find(useType) != dedicatedThreadMap_.end()) { 
-            *thread = dedicatedThreadMap_.find(useType)->second; 
-            HCCL_INFO("[%s] reuse dedicated thread, dedThreadType[%u], thread[0x%llx]", __func__, useType, *thread); 
-            return HCCL_SUCCESS; 
-        } else {
-            return HCCL_E_NOT_FOUND;
-        }
+    if (useType == DED_THREAD_TYPE_AICPU_UNFOLD || useType == DED_THREAD_TYPE_AICPU_UNFOLD_GE) {
+        CHK_RET(HcclUnfoldThreadAcquire(useType, notifyNumPerThread, thread));
     } else {
         HCCL_ERROR("[%s] unsupport dedThreadType[%u]", __func__, useType);
         return HCCL_E_NOT_SUPPORT;

@@ -1304,7 +1304,7 @@ TEST_F(TestHcclThread, Ut_HcclDedicatedThreadAcquire_When_MultiComm_Acquire_Retu
     EXPECT_NE(thread1, thread2);
 }
 
-TEST_F(TestHcclThread, Ut_HcclDedicatedThreadAcquire_When_UseTypeAicpuUnfoldGe_NotInMap_Return_HCCL_E_NOT_FOUND)
+TEST_F(TestHcclThread, Ut_HcclDedicatedThreadAcquire_When_UseTypeAicpuUnfoldGe_NotInMap_Return_HCCL_SUCCESS)
 {
     MOCKER(hrtGetDeviceType).stubs().with(outBound(DevType::DEV_TYPE_950)).will(returnValue(HCCL_SUCCESS));
     bool isDeviceSide{false};
@@ -1331,5 +1331,98 @@ TEST_F(TestHcclThread, Ut_HcclDedicatedThreadAcquire_When_UseTypeAicpuUnfoldGe_N
 
     ThreadHandle thread;
     ret = HcclDedicatedThreadAcquire(comm, DED_THREAD_TYPE_AICPU_UNFOLD_GE, 3, &thread);
-    EXPECT_EQ(ret, HCCL_E_NOT_FOUND);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(TestHcclThread, Ut_HcclDedicatedThreadAcquire_When_UseTypeAicpuUnfoldGe_InMap_Return_SameThread)
+{
+    MOCKER(hrtGetDeviceType).stubs().with(outBound(DevType::DEV_TYPE_950)).will(returnValue(HCCL_SUCCESS));
+    bool isDeviceSide{false};
+    MOCKER(GetRunSideIsDevice).stubs().with(outBound(isDeviceSide)).will(returnValue(HCCL_SUCCESS));
+
+    void *commV2 = (void *)0x2000;
+    RankGraphStub rankGraphStub;
+    std::shared_ptr<Hccl::RankGraph> rankGraphV2 = rankGraphStub.Create2PGraph();
+    u32 rank = 1;
+    HcclMem cclBuffer;
+    cclBuffer.size = 1;
+    cclBuffer.type = HcclMemType::HCCL_MEM_TYPE_HOST;
+    cclBuffer.addr = (void *)0x1000;
+    char commName[ROOTINFO_INDENTIFIER_MAX_LENGTH] = {};
+    std::shared_ptr<hccl::hcclComm> hcclCommPtr = make_shared<hccl::hcclComm>(1, 1, commName);
+    HcclCommConfig config;
+    UtInitHcclCommConfig(config);
+    config.hcclOpExpansionMode = 1;           // 非CCU模式，避免拉起CCU平台层
+    config.hcclRdmaTrafficClass = 0xFFFFFFFF; // 不配置RDMA Traffic Class
+    config.hcclRdmaServiceLevel = 0xFFFFFFFF; // 不配置RDMA Service Level
+    HcclResult ret = hcclCommPtr->InitCollComm(commV2, rankGraphV2.get(), rank, cclBuffer, commName, &config);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    void *comm = static_cast<HcclComm>(hcclCommPtr.get());
+
+    // 先通过 AICPU_UNFOLD 创建专用线程，再将句柄复制到 AICPU_UNFOLD_GE 槽位，模拟已存在场景
+    ThreadHandle unfoldThread;
+    ret = HcclDedicatedThreadAcquire(comm, DED_THREAD_TYPE_AICPU_UNFOLD, 3, &unfoldThread);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_NE(unfoldThread, 0ULL);
+
+    hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);
+    auto &threadMgr = hcclComm->GetIndependentOp().GetCommEngineResMgr().threadMgr_;
+    threadMgr->dedicatedThreadMap_[DED_THREAD_TYPE_AICPU_UNFOLD_GE] = unfoldThread;
+
+    ThreadHandle thread;
+    ret = HcclDedicatedThreadAcquire(comm, DED_THREAD_TYPE_AICPU_UNFOLD_GE, 3, &thread);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(thread, unfoldThread);
+}
+
+TEST_F(TestHcclThread, Ut_HcclDedicatedThreadAcquire_When_UseTypeAicpuUnfoldGe_RepeatedAcquire_Return_SameThreadAndNotifyPlus)
+{
+    MOCKER(hrtGetDeviceType).stubs().with(outBound(DevType::DEV_TYPE_950)).will(returnValue(HCCL_SUCCESS));
+    bool isDeviceSide{false};
+    MOCKER(GetRunSideIsDevice).stubs().with(outBound(isDeviceSide)).will(returnValue(HCCL_SUCCESS));
+
+    void *commV2 = (void *)0x2000;
+    RankGraphStub rankGraphStub;
+    std::shared_ptr<Hccl::RankGraph> rankGraphV2 = rankGraphStub.Create2PGraph();
+    u32 rank = 1;
+    HcclMem cclBuffer;
+    cclBuffer.size = 1;
+    cclBuffer.type = HcclMemType::HCCL_MEM_TYPE_HOST;
+    cclBuffer.addr = (void *)0x1000;
+    char commName[ROOTINFO_INDENTIFIER_MAX_LENGTH] = {};
+    std::shared_ptr<hccl::hcclComm> hcclCommPtr = make_shared<hccl::hcclComm>(1, 1, commName);
+    HcclCommConfig config;
+    UtInitHcclCommConfig(config);
+    config.hcclOpExpansionMode = 1;           // 非CCU模式，避免拉起CCU平台层
+    config.hcclRdmaTrafficClass = 0xFFFFFFFF; // 不配置RDMA Traffic Class
+    config.hcclRdmaServiceLevel = 0xFFFFFFFF; // 不配置RDMA Service Level
+    HcclResult ret = hcclCommPtr->InitCollComm(commV2, rankGraphV2.get(), rank, cclBuffer, commName, &config);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    void *comm = static_cast<HcclComm>(hcclCommPtr.get());
+
+    // 先通过 AICPU_UNFOLD 创建专用线程（notifyNum=2），再将句柄复制到 AICPU_UNFOLD_GE 槽位
+    ThreadHandle unfoldThread;
+    ret = HcclDedicatedThreadAcquire(comm, DED_THREAD_TYPE_AICPU_UNFOLD, 2, &unfoldThread);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_NE(unfoldThread, 0ULL);
+
+    hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);
+    auto &threadMgr = hcclComm->GetIndependentOp().GetCommEngineResMgr().threadMgr_;
+    threadMgr->dedicatedThreadMap_[DED_THREAD_TYPE_AICPU_UNFOLD_GE] = unfoldThread;
+
+    // 第一次获取 GE 线程，notifyNum=3，需补充1个notify
+    ThreadHandle thread1;
+    ret = HcclDedicatedThreadAcquire(comm, DED_THREAD_TYPE_AICPU_UNFOLD_GE, 3, &thread1);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(thread1, unfoldThread);
+    Thread *threadPtr1 = reinterpret_cast<Thread *>(thread1);
+    EXPECT_EQ(threadPtr1->GetNotifyNum(), 3U);
+
+    // 第二次获取 GE 线程，notifyNum=5，需补充2个notify
+    ThreadHandle thread2;
+    ret = HcclDedicatedThreadAcquire(comm, DED_THREAD_TYPE_AICPU_UNFOLD_GE, 5, &thread2);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(thread2, thread1);
+    Thread *threadPtr2 = reinterpret_cast<Thread *>(thread2);
+    EXPECT_EQ(threadPtr2->GetNotifyNum(), 5U);
 }
