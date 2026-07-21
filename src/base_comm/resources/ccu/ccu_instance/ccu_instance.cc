@@ -97,9 +97,8 @@ CcuResult CcuInstance::InitByAllRes()
         CCU_CHK_RET(CcuInitFeature(devLogicId_, ccuDrvHandle_));
     }
 
-    // 申请当前 Device 上所有已使能 ioDie 的全部资源：
-    // 先查询各 die 是否启用，仅对已使能的 die 调用 CcuGetXXXNum 获取资源总量，
-    // 未启用的 die 其 resNum 保持 0（resNum 默认初始化为 0）
+    // 申请当前 Device 上所有已使能 ioDie 的最大连续可分配资源；
+    // 未启用的 die 其 resNum 保持 0（resNum 默认初始化为 0）。
     std::array<hcomm::CcuResDesc, hcomm::CCU_MAX_IODIE_NUM> descs{};
     std::array<const hcomm::CcuResDesc *, hcomm::CCU_MAX_IODIE_NUM> descPtrs{};
     for (uint8_t i = 0; i < hcomm::CCU_MAX_IODIE_NUM; i++) {
@@ -107,6 +106,10 @@ CcuResult CcuInstance::InitByAllRes()
         descPtrs[i] = &descs[i];
     }
 
+    constexpr std::array<ResType, 6> resTypes = {
+        ResType::LOOP, ResType::MS, ResType::CKE,
+        ResType::XN, ResType::GSA, ResType::MISSION
+    };
     for (uint8_t dieId = 0; dieId < hcomm::CCU_MAX_IODIE_NUM; dieId++) {
         bool dieEnable = false;
         CCU_CHK_RET(CcuGetDieEnableInfo(devLogicId_, dieId, dieEnable));
@@ -115,21 +118,20 @@ CcuResult CcuInstance::InitByAllRes()
         }
 
         uint32_t num = 0;
-        // 各资源类型总量查询（per-die），通过 CcuGetXXXNum 查询、CcuResDesc::SetResNum 设置
-        CCU_CHK_RET(CcuGetLoopEngineNum(devLogicId_, dieId, num));
-        CCU_CHK_RET(descs[dieId].SetResNum(ResType::LOOP, num));
-        CCU_CHK_RET(CcuGetMsNum(devLogicId_, dieId, num));
-        CCU_CHK_RET(descs[dieId].SetResNum(ResType::MS, num));
-        CCU_CHK_RET(CcuGetCkeNum(devLogicId_, dieId, num));
-        CCU_CHK_RET(descs[dieId].SetResNum(ResType::CKE, num));
-        CCU_CHK_RET(CcuGetXnNum(devLogicId_, dieId, num));
-        CCU_CHK_RET(descs[dieId].SetResNum(ResType::XN, num));
-        CCU_CHK_RET(CcuGetGsaNum(devLogicId_, dieId, num));
-        CCU_CHK_RET(descs[dieId].SetResNum(ResType::GSA, num));
+        for (const auto resType : resTypes) {
+            const auto ret = CcuDevMgrImp::QueryRemainRes(devLogicId_, dieId, resType, num);
+            if (ret != HcclResult::HCCL_SUCCESS) {
+                HCCL_ERROR("[CcuInstance][%s] failed to query remaining resource, "
+                    "devLogicId[%d] dieId[%u] resType[%s] ret[%d].",
+                    __func__, devLogicId_, dieId, resType.Describe().c_str(), ret);
+                return CcuResult::CCU_E_INTERNAL;
+            }
+            CCU_CHK_RET(descs[dieId].SetResNum(resType, num));
+        }
+
+        // 指令资源不由 CcuResBatchAllocator 分配，仍使用设备规格总量。
         CCU_CHK_RET(CcuGetInstructionNum(devLogicId_, dieId, num));
         CCU_CHK_RET(descs[dieId].SetResNum(ResType::INS, num));
-        CCU_CHK_RET(CcuGetMissionNum(devLogicId_, dieId, num));
-        CCU_CHK_RET(descs[dieId].SetResNum(ResType::MISSION, num));
     }
 
     if (!resPack_) {

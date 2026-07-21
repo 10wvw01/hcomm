@@ -914,8 +914,56 @@ HcclResult CcuResBatchAllocator::CollectAllocatedRanges(uint8_t dieId,
     return HCCL_SUCCESS;
 }
 
+static bool GetBlockResIndex(const Hccl::ResType resType, size_t &blockIdx)
+{
+    switch (resType) {
+    case Hccl::ResType::LOOP:
+        blockIdx = 0;
+        return true;
+    case Hccl::ResType::MS:
+        blockIdx = 1;
+        return true;
+    case Hccl::ResType::CKE:
+        blockIdx = 2;
+        return true;
+    default:
+        return false;
+    }
+}
+
+static uint32_t GetMaxContinuousFreeBlockNum(const std::vector<BlockInfo> &blocks)
+{
+    uint32_t continuousNum = 0;
+    uint32_t maxContinuousNum = 0;
+    for (const auto &block : blocks) {
+        if (block.allocated) {
+            continuousNum = 0;
+            continue;
+        }
+        continuousNum += block.num;
+        maxContinuousNum = std::max(maxContinuousNum, continuousNum);
+    }
+    return maxContinuousNum;
+}
+
 HcclResult CcuResBatchAllocator::QueryRemainRes(uint8_t dieId, Hccl::ResType resType, uint32_t &remainNum) const
 {
+    if (static_cast<uint32_t>(dieId) >= CCU_MAX_IODIE_NUM) {
+        HCCL_ERROR("[CcuResBatchAllocator][%s] failed, devLogicId[%d], "
+            "invalid dieId[%u], dieId should be in [0, %u).", __func__, devLogicId_,
+            dieId, CCU_MAX_IODIE_NUM);
+        return HCCL_E_PARA;
+    }
+
+    size_t blockIdx = 0;
+    if (GetBlockResIndex(resType, blockIdx)) {
+        std::lock_guard<std::mutex> lock(innerMutex_);
+        const auto &dieBlocks = resBlocks_[dieId];
+        remainNum = blockIdx < dieBlocks.size() ?
+            GetMaxContinuousFreeBlockNum(dieBlocks[blockIdx]) : 0;
+        return HCCL_SUCCESS;
+    }
+
     auto &specs = CcuResSpecifications::GetInstance(devLogicId_);
 
     // 查询总容量
