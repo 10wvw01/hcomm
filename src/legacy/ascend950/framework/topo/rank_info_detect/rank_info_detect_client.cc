@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include <algorithm>
 #include <thread>
 #include "rank_info_detect_client.h"
 #include "root_handle_v2.h"
@@ -486,17 +487,27 @@ void RankInfoDetectClient::HostListenPortDetect(NewRankInfo &rankInfo)
         }
         std::vector<std::shared_ptr<PhyTopo::Link>> links = graph->GetEdges(rankInfo.localId);
         for (auto &link : links) {
-            if (link->GetSourceIFace()->GetPos() != AddrPosition::HOST) {
+            auto sourceIface = link->GetSourceIFace();
+            if (sourceIface == nullptr || sourceIface->GetPos() != AddrPosition::HOST) {
                 continue;
             }
             const std::set<LinkProtocol> &protocols = link->GetLinkProtocols();
             for (auto &protocol : protocols) {
                 LinkProtoType protoType = LinkProtocol2LinkProtoType(protocol);
-                if (protoType != LinkProtoType::RDMA || rankLevelInfo.rankAddrs.empty()) {
+                if (protoType != LinkProtoType::RDMA) {
+                    continue;
+                }
+                const auto &phyPorts = sourceIface->GetPorts();
+                auto addrIt = std::find_if(rankLevelInfo.rankAddrs.begin(), rankLevelInfo.rankAddrs.end(),
+                    [&phyPorts](const AddressInfo &addrInfo) {
+                        return std::any_of(addrInfo.ports.begin(), addrInfo.ports.end(),
+                            [&phyPorts](const std::string &port) { return phyPorts.count(port) != 0; });
+                    });
+                if (addrIt == rankLevelInfo.rankAddrs.end()) {
                     continue;
                 }
                 HCCL_DEBUG("[SocketManager::%s] find the host rdma link %s", __func__, link->Describe().c_str());
-                const IpAddress& hostIp = rankLevelInfo.rankAddrs[0].addr;
+                const IpAddress &hostIp = addrIt->addr;
                 uint32_t hostPort = 0;
                 SetupHostListenPort(devLogicId, devPhyId, hostIp, hostPort);
                 rankInfo.hostPort = hostPort;
