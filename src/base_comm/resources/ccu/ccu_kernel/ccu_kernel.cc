@@ -298,9 +298,8 @@ CcuResReq CcuKernel::GetResourceRequest()
     uint32_t dieId = GetDieId();
     req.msReq[dieId]              = res_.ccubufs[dieId].size();
     req.blockMsReq[dieId]         = res_.blockCcubufs[dieId].size();
-    req.ckeReq[dieId]             = res_.completedEvent[dieId].size()
-                                    + res_.localNotify[dieId].size();
-    req.blockCkeReq[dieId]        = res_.blockCompletedEvent[dieId].size();
+    req.ckeReq[dieId]             = res_.completedEvent[dieId].size();
+    req.blockCkeReq[dieId]        = res_.blockCompletedEvent[dieId].size() + res_.localNotify[dieId].size();
     req.loopEngineReq[dieId]      = res_.executor[dieId].size();
     req.blockLoopEngineReq[dieId] = res_.blockExecutor[dieId].size();
     req.gsaReq[dieId]             = res_.address[dieId].size();
@@ -362,7 +361,7 @@ CcuResult CcuKernel::AddressAlloc(CcuAddressHandle *addrHandle)
 }
 CcuResult CcuKernel::EventAlloc(CcuEventHandle *eventHandle)
 {
-    const auto &event = CreateResAssist(res_.completedEvent);
+    const auto &event = CreateResAssist(res_.blockCompletedEvent);
     CcuEventHandle handle = ccuEventMap_.size();
     ccuEventMap_.emplace(handle, event);
     *eventHandle = handle;
@@ -370,7 +369,7 @@ CcuResult CcuKernel::EventAlloc(CcuEventHandle *eventHandle)
 }
 CcuResult CcuKernel::BufferAlloc(CcuBufferHandle *bufHandle)
 {
-    const auto &buf = CreateResAssist(res_.ccubufs);
+    const auto &buf = CreateResAssist(res_.blockCcubufs);
     CcuBufferHandle handle = ccuBufferMap_.size();
     ccuBufferMap_.emplace(handle, buf);
     *bufHandle = handle;
@@ -1993,19 +1992,17 @@ CcuRep::LocalNotify CcuKernel::CreateLocalNotify()
 
 CcuRep::CompletedEvent CcuKernel::CreateCompletedEvent()
 {
-    return CreateResAssist(res_.completedEvent);
+    return CreateResAssist(res_.blockCompletedEvent);
 }
-
-
 
 CcuRep::CcuBuf CcuKernel::CreateCcuBuf()
 {
-    return CreateResAssist(res_.ccubufs);
+    return CreateResAssist(res_.blockCcubufs);
 }
 
 CcuRep::Executor CcuKernel::CreateExecutor()
 {
-    return CreateResAssist(res_.executor);
+    return CreateResAssist(res_.blockExecutor);
 }
 
 CcuRep::LocalAddr CcuKernel::CreateLocalAddr()
