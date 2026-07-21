@@ -1174,6 +1174,23 @@ HcclResult AicpuTaskCacheEntry::ReportDbSqeProfiling_(uint8_t *dbSqePtr, size_t 
 {
     // 注意: 参考ub_transport_lite_impl.cc构造并上报TaskParam
 
+    DbSqeLocation dbSqeLocation;
+    dbSqeLocation.sqeArrayIdx = arrayIdx;
+    dbSqeLocation.dbSqeIdx = dbSqeIdx;
+    auto it = dbSqeLocInfoMap_.find(dbSqeLocation);
+
+    // 注意: 少数场景下DbSqe不需要构造对应的TaskParam, 例如Drain, BatchOneSidedRead, BatchOneSidedWrite
+    if (UNLIKELY(it == dbSqeLocInfoMap_.end())) {
+        HCCL_INFO("[AicpuTaskCacheEntry][ReportDbSqeProfiling_] dbSqeLocInfoMap_[%u, %u] is not found",
+            dbSqeLocation.sqeArrayIdx, dbSqeLocation.dbSqeIdx);
+        return HCCL_SUCCESS;
+    }
+
+    CHK_PRT_RET(it->second.dbSqeProfInfo.isValid == false,
+        HCCL_ERROR("[AicpuTaskCacheEntry][ReportDbSqeProfiling_] dbSqeLocInfoMap_[%u, %u] is invalid",
+            dbSqeLocation.sqeArrayIdx, dbSqeLocation.dbSqeIdx),
+        HCCL_E_INTERNAL);
+
     // 获取DbSqe对应的taskId
     Rt91095StarsSqeHeader *sqeHeaderPtr = (Rt91095StarsSqeHeader*)dbSqePtr; // 已在AddSqeArray校验, 无需再校验
     CHK_PRT_RET(static_cast<Rt91095StarsSqeType>(sqeHeaderPtr->type) != Rt91095StarsSqeType::RT_91095_SQE_TYPE_UBDMA,
@@ -1190,17 +1207,6 @@ HcclResult AicpuTaskCacheEntry::ReportDbSqeProfiling_(uint8_t *dbSqePtr, size_t 
 
     HCCL_INFO("[AicpuTaskCacheEntry][ReportDbSqeProfiling_] report %lluth DbSqe profiling in %lluth SQE array: dbSqeType[%u], taskId[%u], sqId[%u]",
         dbSqeIdx, arrayIdx, sqeHeaderPtr->type, taskId, sqId);
-
-    DbSqeLocation dbSqeLocation;
-    dbSqeLocation.sqeArrayIdx = arrayIdx;
-    dbSqeLocation.dbSqeIdx = dbSqeIdx;
-    auto it = dbSqeLocInfoMap_.find(dbSqeLocation);
-    CHK_PRT_RET(it == dbSqeLocInfoMap_.end(),
-        HCCL_ERROR("[AicpuTaskCacheEntry][ReportDbSqeProfiling_] dbSqeLocation is not found"),
-        HCCL_E_INTERNAL);
-    CHK_PRT_RET(it->second.dbSqeProfInfo.isValid == false,
-        HCCL_ERROR("[AicpuTaskCacheEntry][ReportDbSqeProfiling_] dbSqeProfInfo is invalid"),
-        HCCL_E_INTERNAL);
 
     CHK_RET(RefreshDbSqeProfAddrs_(it->second, baseAddrs, memSizes, count));
 

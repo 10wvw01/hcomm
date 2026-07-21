@@ -1117,13 +1117,34 @@ void UbTransportLiteImpl::Drain(const StreamLite &stream)
     Fence();
     SetFenceConfig(cfg);
 
-    // 当前使用1个connection,下标为0
+    // 下发DbSqe前, 备份相关信息
+    auto taskId = stream.GetRtsq()->GetTaskId();
+    const uint32_t pendingSqeCnt = dynamic_cast<RtsqA5*>(stream.GetRtsq())->GetPendingSqeCnt();
+
+    // 当前使用1个connection，下标为0 (当前只有一个connection，对应一个jetty)
+    RmaConnLite* conn = connVec[0];
+
+    // 展开下发WQE前, 按需设置cache context
+    UbConnLite* ubConnLitePtr = nullptr;
+    bool needCacheTask = false;
+    PreLaunchWqe(ubConnLitePtr, needCacheTask, conn);
+
+    // 展开下发WQE
     auto drainNotifyBufSlice = RmaBufSliceLite(drainNotify_.addr, drainNotify_.size, 0,
         drainNotify_.tokenId);
     auto drainConstBufSlice = RmtRmaBufSliceLite(rmtDrainBuffer_.addr, rmtDrainBuffer_.size, 0,
         rmtDrainBuffer_.tokenId, rmtDrainBuffer_.tokenValue, UINT32_MAX);
-    connVec[0]->Read(drainNotifyBufSlice, drainConstBufSlice, cfg, stream, connOut);
-    BuildUbDbSendTask(stream, connVec[0]->GetUbJettyLiteId(), connOut.pi);
+    conn->Read(drainNotifyBufSlice, drainConstBufSlice, cfg, stream, connOut);
+
+    const bool isReportTask = false; // Drain操作当前不构造TaskParam
+    // 展开下发WQE后, 展开下发DbSqe前, 按需缓存wqe及DbSqeIdx
+    // 注意: pendingSqeCnt在下发DbSqe前已备份
+    // 注意: 一定要在展开下发DbSqe前调用PostLaunchWqe, 否则如果下发DbSqe触发LaunchTask, 而尚未调用PostLaunchWqe插入当前WQE数组，
+    //     会导致AicpuTaskCache找不到当前WQE数组, 无法正确更新对应的DbSqeLocation
+    DbSqeProfInfo dbSqeProfInfo;
+    PostLaunchWqe(stream, ubConnLitePtr, needCacheTask, pendingSqeCnt, isReportTask, dbSqeProfInfo);
+
+    BuildUbDbSendTask(stream, conn->GetUbJettyLiteId(), connOut.pi);
 
     BuildNotifyWaitTask(stream, drainNotify_.notifyId);
 }
