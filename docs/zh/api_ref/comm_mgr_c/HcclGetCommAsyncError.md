@@ -42,7 +42,7 @@ HcclResult HcclGetCommAsyncError(HcclComm comm, HcclResult *asyncError)
 
 ## 返回值
 
-参见[HcclResult](./data_type_definition/HcclResult.md)类型，当前版本仅返回HCCL_E_REMOTE错误类型。
+参见[HcclResult](./data_type_definition/HcclResult.md)类型。接口成功返回HCCL_SUCCESS，失败返回对应错误码。当前版本asyncError输出参数仅可能返回HCCL_E_REMOTE错误类型。
 
 ## 约束说明
 
