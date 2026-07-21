@@ -88,17 +88,11 @@ void TopoInfo::VerifyEdges(EdgeInfo &edge)
                 edge.localB,
                 idSet.size()));
     }
-    //  检查edge.netLayer这一层级是否存在，不存在则初始化
-    if (edges.find(edge.netLayer) == edges.end()) {
-        edges[edge.netLayer] = vector<EdgeInfo>();
-    }
-    //  判断edge.netLayer该层级是否存在重复edge
-    if (find(edges[edge.netLayer].begin(), edges[edge.netLayer].end(), edge) != edges[edge.netLayer].end()) {
+    if (find(edges.begin(), edges.end(), edge) != edges.end()) {
         THROW<InvalidParamsException>(StringFormat(
-            "[TopoInfo::%s] exist duplicate edges. Location information:{edge.netLayer=%u, edge.linkType=%s, "
-            "edge.topoType=%s, edge.topoInstanceId=%u, localA=%u, localB=%u}",
+            "[TopoInfo::%s] exist duplicate edges. Location information:{edge.linkType=%s, edge.topoType=%s, "
+            "edge.topoInstanceId=%u, localA=%u, localB=%u}",
             __func__,
-            edge.netLayer,
             edge.linkType.Describe().c_str(),
             edge.topoType.Describe().c_str(),
             edge.topoInstId,
@@ -106,7 +100,7 @@ void TopoInfo::VerifyEdges(EdgeInfo &edge)
             edge.localB));
     }
 
-    edges[edge.netLayer].emplace_back(edge);
+    edges.emplace_back(edge);
 }
 
 void TopoInfo::DeserializeEdges(const nlohmann::json &topoInfoJson)
@@ -131,16 +125,12 @@ void TopoInfo::DeserializeEdges(const nlohmann::json &topoInfoJson)
         VerifyEdges(edge);
     }
 
-    size_t sumEdge = 0;
-    for (const auto &entry : edges) {
-        sumEdge += entry.second.size();
-    }
-    if (sumEdge != edgeCount) {
+    if (edges.size() != edgeCount) {
         THROW<InvalidParamsException>(StringFormat(
             "[TopoInfo::%s] Value of edge_count[%u] is inconsistent with the size of edge_list[%zu].",
             __func__,
             edgeCount,
-            sumEdge));
+            edges.size()));
     }
 }
 
@@ -165,11 +155,8 @@ void TopoInfo::Dump() const
         HCCL_DEBUG("%s", peer.Describe().c_str());
     }
     HCCL_DEBUG("edges:");
-    for (const auto& itor : edges) {
-        HCCL_DEBUG("netLayer[%u]:", itor.first);
-        for (const auto& edge : itor.second) {
-            HCCL_DEBUG("    %s", edge.Describe().c_str());
-        }
+    for (const auto &edge : edges) {
+        HCCL_DEBUG("    %s", edge.Describe().c_str());
     }
 }
 
@@ -188,15 +175,8 @@ TopoInfo::TopoInfo(BinaryStream &binaryStream)
     HCCL_INFO("[TopoInfo] version is [%s], peerCount is [%u], edgeCount is [%u], peers size is [%u], edges size is [%u]", 
     version.c_str(), peerCount, edgeCount, peers.size(), edgesSize);
     for (u32 i = 0; i < edgesSize; i++) {
-        u32 edgeInfoIndex = 0;
-        binaryStream >> edgeInfoIndex; // key
-        size_t edgeSize = 0;
-        binaryStream >> edgeSize;
-        HCCL_INFO("[TopoInfo] edges key is [%u], value size is [%u]", edgeInfoIndex, edgeSize);
-        for (u32 j = 0; j < edgeSize; j++) { // value
-            EdgeInfo edge(binaryStream);
-            edges[edgeInfoIndex].emplace_back(edge);
-        }
+        EdgeInfo edge(binaryStream);
+        edges.emplace_back(edge);
     }
 }
 
@@ -210,13 +190,8 @@ void TopoInfo::GetBinStream(BinaryStream &binaryStream) const
     binaryStream << edges.size();
     HCCL_INFO("[TopoInfo::GetBinStream] version is [%s], peerCount is [%u], edgeCount is [%u], peers size is [%u], edges size is [%u]", 
     version.c_str(), peerCount, edgeCount, peers.size(), edges.size());
-    for (auto &it : edges) {
-        binaryStream << it.first;
-        binaryStream << it.second.size();
-        HCCL_INFO("[TopoInfo::GetBinStream] edges key is [%u], value size is [%u]", it.first, it.second.size());
-        for (auto &edge : it.second) {
-            edge.GetBinStream(binaryStream);
-        }
+    for (const auto &edge : edges) {
+        edge.GetBinStream(binaryStream);
     }
 }
 

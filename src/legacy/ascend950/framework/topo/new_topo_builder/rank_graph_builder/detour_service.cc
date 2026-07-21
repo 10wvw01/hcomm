@@ -298,7 +298,7 @@ void AddDetourLinks(const PhyTopo *phyTopo, RankGraph *rankGraph,
                     std::unordered_map<LocalId, u32>                                     &tableIds, 
                     const RankTableInfo                                                  *rankTable)
 {
-    auto phyTopoGraph = phyTopo->GetTopoGraph(0);
+    auto phyTopoGraph = phyTopo->GetTopoGraph();
     NetInstance *innerNetInst = rankGraph->GetNetInstanceByRankId(0, rankGraph->GetMyRank());
     if (innerNetInst == nullptr) {
         THROW<NullPtrException>(StringFormat("[DetourService] innerNetInst is nullptr"));

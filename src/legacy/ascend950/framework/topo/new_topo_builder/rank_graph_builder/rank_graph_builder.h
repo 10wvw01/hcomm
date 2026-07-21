@@ -44,14 +44,13 @@ private:
     UpdaterFor64Plus1               updaterFor64Plus1_{};
 
     void CheckMyRankInRankTable() const;
-    void CheckNetLayerFromPhyTopo(const u32 netLayer) const;
     void BuildRankGraph();
     void BuildFromRankTable();
     void BuildPeer2PeerLinks();
     void AddFabricInfo(u32 level);
     void AddPeer2NetLink(const u32 netLayer,  const string &netInstId, RankId rankId, const AddressInfo &addrInfo,
                         const shared_ptr<NetInstance::Fabric> &fabNode, const vector<shared_ptr<PhyTopo::Link>> &links);
-    void AddTopoDescFabricInfo();
+    void AddTopoDescFabricInfo(u32 netLayer);
     void UpdateTopoInstForMyRankOnly();
     const RankLevelInfo &GetRankLevelInfoByNetLayer(const NewRankInfo &rankInfo, u32 netLayer) const;
     // 新增创建NetInstance
@@ -60,7 +59,7 @@ private:
 };
 
 std::map<PlaneId, FabricId> GetFabricsFromAddrInfo(const std::vector<AddressInfo>& rankAddrs);
-std::vector<shared_ptr<PhyTopo::Link>> GetPeer2NetPhyLinks(u32 netLayer, LocalId localId);
+std::vector<shared_ptr<PhyTopo::Link>> GetPeer2NetPhyLinks(LocalId localId);
 std::vector<std::shared_ptr<NetInstance::ConnInterface>> ConstructConnIFromPhyTopoConnIAndPortMap(
     std::shared_ptr<PhyTopo::ConnInterface> phyConnIFace, const std::map<std::string, std::vector<IpAddress>>& portAddrMap,
     const TopoType topoType, const u32 topoInstId, u32 localDeviceId);
