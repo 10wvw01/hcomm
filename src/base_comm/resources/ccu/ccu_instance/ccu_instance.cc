@@ -115,7 +115,7 @@ CcuResult CcuInstance::InitByAllRes()
         }
 
         uint32_t num = 0;
-        // 各资源类型总量查询（per-die），通过 CcuGetXXXNum 查询、CcuResDesc::SetResNum 设置
+        // 各资源类型总量查询（per-die），按块分的资源查的是块大小*块总数
         CCU_CHK_RET(CcuGetLoopEngineNum(devLogicId_, dieId, num));
         CCU_CHK_RET(descs[dieId].SetResNum(ResType::LOOP, num));
         CCU_CHK_RET(CcuGetMsNum(devLogicId_, dieId, num));
@@ -139,12 +139,6 @@ CcuResult CcuInstance::InitByAllRes()
     }
 
     return CcuResult::CCU_SUCCESS;
-}
-
-
-const CcuResRepository &CcuInstance::GetResRepo()
-{
-    return resPack_->GetCcuResRepo();
 }
 
 CcuResult CcuInstance::Reset()

@@ -166,8 +166,10 @@ CcuResult CcuInstanceMgr::QueryInsResDesc(CcuInsHandle &ccuInsHandle, uint8_t di
         return CcuResult::CCU_E_NOT_FOUND;
     }
 
-    const CcuResRepository &resRepo = it->second->GetResRepo();
-    
+    auto *resPack = it->second->GetResPack();
+    CCU_CHK_PTR_NULL(resPack);
+    const auto &resRepo = resPack->GetCcuResRepo();
+
     // 把每项对应写入 resDesc（用 ResType 作为 SetResNum 的索引）
     CCU_CHK_RET(resDescMgr_.SetResNum(resDesc, ResType::LOOP,
         SumResNum(resRepo.blockLoopEngine[dieId]) + SumResNum(resRepo.loopEngine[dieId])));

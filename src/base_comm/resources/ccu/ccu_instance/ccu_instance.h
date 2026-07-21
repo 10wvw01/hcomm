@@ -34,7 +34,6 @@ public:
     CcuResult InitByResDescs(const CcuResDesc *descs[], uint32_t descNum);
     // 使用当前 Device 上所有已使能 ioDie 的全部资源初始化
     CcuResult InitByAllRes();
-    const CcuResRepository &GetResRepo();
     CcuResult Reset();
     CcuResPack *GetResPack();
     CcuResult SaveKernel(const CcuKernelHandle kernelHandle);
