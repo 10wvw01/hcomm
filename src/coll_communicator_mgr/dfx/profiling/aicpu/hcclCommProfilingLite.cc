@@ -9,6 +9,7 @@
  */
 #include "hcclCommProfilingLite.h"
 #include "new_profiling_reporter_lite.h"
+#include "log.h"
 
 namespace hccl {
 HcclCommProfilingLite::HcclCommProfilingLite(u32 deviceId)

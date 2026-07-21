@@ -165,7 +165,7 @@ private:
 
     void SetFenceConfig(SqeConfigLite &cfg);
 
-    bool IsReportTask();
+    bool IsReportTask(const StreamLite &stream);
 
     void ExecProfiling(const std::vector<RmaBufferLite> &loc, const std::vector<Buffer> &rmt, 
                  const std::vector<BaseTransportLiteImpl::TransferOp> &transferOp, const StreamLite &stream, u32 taskId);

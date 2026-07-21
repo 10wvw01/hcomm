@@ -430,6 +430,7 @@ void HcclCommTaskExceptionLite::FillReduceErrMsg(const Hccl::NewTaskInfo& taskIn
 {
     errMsgInfo.reduceType = taskInfo.taskPara.Reduce.reduceOp;
     errMsgInfo.notifyId = taskInfo.taskPara.Reduce.notifyId;
+    errMsgInfo.notifyValue = INVALID_U32;
     GetEidFromChannelHandle(taskInfo, errMsgInfo.locEid, errMsgInfo.rmtEid);
     errMsgInfo.ubCqeStatus = exceptionInfo.errorCode & 0xFF;
     errMsgInfo.linkType = Hccl::DfxLinkType(static_cast<Hccl::DfxLinkType::Value>(taskInfo.linkType));
@@ -444,6 +445,7 @@ void HcclCommTaskExceptionLite::FillDmaErrMsg(const Hccl::NewTaskInfo& taskInfo,
     const rtLogicCqReport_t &exceptionInfo)
 {
     errMsgInfo.notifyId = taskInfo.taskPara.ubDma.notifyId;
+    errMsgInfo.notifyValue = INVALID_U32;
     FillUbErrMsg(taskInfo, errMsgInfo, exceptionInfo);
 }
 
@@ -572,7 +574,7 @@ HcclResult HcclCommTaskExceptionLite::CollectTaskContext(CollCommAicpu *aicpuCom
         return HCCL_E_PARA;
     }
 
-    u16 targetTaskId = static_cast<u16>(taskId >> 16);
+    u32 targetTaskId = taskId >> 16;
     u16 begin = queue->GetBegin();
     u16 count = queue->GetCount();
     Hccl::NewTaskInfo *found = nullptr;
@@ -674,7 +676,7 @@ Hccl::NewTaskInfo* HcclCommTaskExceptionLite::FindNewTaskInfo(CollCommAicpu *aic
     if (queue == nullptr || queue->IsEmpty()) {
         return nullptr;
     }
-    u16 targetTaskId = static_cast<u16>(sqeId >> 16);
+    u32 targetTaskId = sqeId >> 16;
     u16 begin = queue->GetBegin();
     u16 count = queue->GetCount();
     for (u16 idx = begin, i = 0; i < count; idx = (idx + 1) % Hccl::TaskInfoCircularQueue::GetCapacity(), i++) {
