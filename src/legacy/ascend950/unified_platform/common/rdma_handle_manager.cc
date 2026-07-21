@@ -19,6 +19,8 @@
 
 namespace Hccl {
 
+static std::atomic<bool> g_rdmaGloballyDestroyed{false};
+
 RdmaHandleManager::RdmaHandleManager()
 {
     rdmaHandleMap.resize(MAX_DEVICE_NUM);
@@ -294,6 +296,7 @@ void RdmaHandleManager::DestroyAll()
         return;
     }
     destroyed.store(true);
+    g_rdmaGloballyDestroyed.store(true);
 
     std::lock_guard<std::mutex> lock(managerMutex);
     HCCL_INFO("[RdmaHandleManager::%s] destroy all", __func__);
@@ -496,11 +499,19 @@ bool RdmaHandleManager::IsHandleValid(RdmaHandle handle)
     if (handle == nullptr) {
         return false;
     }
+    if (g_rdmaGloballyDestroyed.load()) {
+        return false;
+    }
     std::lock_guard<std::mutex> lock(managerMutex);
     if (destroyed.load()) {
         return false;
     }
     return activeHandles_.find(handle) != activeHandles_.end();
+}
+
+bool RdmaHandleManager::IsRdmaGloballyDestroyed()
+{
+    return g_rdmaGloballyDestroyed.load();
 }
 
 } // namespace Hccl

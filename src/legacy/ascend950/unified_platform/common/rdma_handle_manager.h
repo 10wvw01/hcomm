@@ -56,6 +56,7 @@ public:
     void DestroyAll();
     void DeInit(u32 devPhyId);
     bool IsHandleValid(RdmaHandle handle);
+    static bool IsRdmaGloballyDestroyed();
 
     HcclResult GetEidByIpv4Addr(const IpAddress& addr, IpAddress& eidAddr);
     void UboeIpv4ToEid(const IpAddress& ipV4Address, IpAddress& eidAddress, u32 devPhyId);

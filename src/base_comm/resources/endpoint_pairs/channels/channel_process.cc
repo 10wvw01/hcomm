@@ -830,16 +830,8 @@ HcclResult ChannelProcess::ChannelDestroy(const ChannelHandle *channels, uint32_
     return HCCL_SUCCESS;
 }
 
-HcclResult ChannelProcess::ChannelDestroyByDevice(u32 devPhyId)
+HcclResult ChannelProcess::ChannelDestroyByDevice(int32_t deviceId)
 {
-    u32 deviceLogicId = 0;
-    HcclResult ret = hrtGetDeviceIndexByPhyId(devPhyId, deviceLogicId);
-    if (ret != HCCL_SUCCESS) {
-        HCCL_WARNING("[ChannelDestroyByDevice] hrtGetDeviceIndexByPhyId failed, devPhyId[%u] ret[%d]", devPhyId, ret);
-        return ret;
-    }
-    int32_t deviceId = static_cast<int32_t>(deviceLogicId);
-
     std::vector<ChannelHandle> handlesToClean;
     {
         std::lock_guard<std::mutex> lock(g_ChannelMapMtx);
@@ -867,7 +859,7 @@ HcclResult ChannelProcess::ChannelDestroyByDevice(u32 devPhyId)
         }
     }
 
-    HCCL_INFO("[ChannelDestroyByDevice] devPhyId[%u] cleaned[%zu] channels", devPhyId, handlesToClean.size());
+    HCCL_INFO("[ChannelDestroyByDevice] deviceId[%d] cleaned[%zu] channels", deviceId, handlesToClean.size());
     return HCCL_SUCCESS;
 }
 

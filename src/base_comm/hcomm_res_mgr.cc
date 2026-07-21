@@ -120,7 +120,7 @@ static void OnDeviceResetPre(int32_t deviceId, aclrtDeviceState state, void *arg
             HCCL_WARNING("[OnDeviceResetPre] hrtGetDevicePhyIdByIndex failed, deviceId[%d] ret[%d]", deviceId, ret);
             return;
         }
-        ChannelProcess::ChannelDestroyByDevice(devPhyId);
+        ChannelProcess::ChannelDestroyByDevice(deviceId);
         EndpointMonitor::GetInstance(deviceId).UnRegisterToEndpointMonitor();
         SocketMgr::DeInit(devPhyId);
         ServerSocketMgr::DeInit(devPhyId);

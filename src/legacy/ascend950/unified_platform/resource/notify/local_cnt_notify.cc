@@ -48,7 +48,12 @@ std::string LocalCntNotify::Describe() const
 LocalCntNotify::~LocalCntNotify()
 {
     if (rdmaHandle && memHandle != 0) {
-        DECTOR_TRY_CATCH("LocalCntNotify", HrtRaUbLocalMemUnreg(rdmaHandle, memHandle));
+        if (RdmaHandleManager::IsRdmaGloballyDestroyed() ||
+            !RdmaHandleManager::GetInstance().IsHandleValid(rdmaHandle)) {
+            HCCL_WARNING("[LocalCntNotify] rdmaHandle[%p] is invalid, skip HrtRaUbLocalMemUnreg", rdmaHandle);
+        } else {
+            DECTOR_TRY_CATCH("LocalCntNotify", HrtRaUbLocalMemUnreg(rdmaHandle, memHandle));
+        }
     }
 }
 } // namespace Hccl

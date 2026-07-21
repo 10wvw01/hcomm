@@ -78,6 +78,13 @@ std::unique_ptr<Serializable> UbLocalNotify::GetExchangeDto()
 void UbLocalNotify::ReleaseResource()
 {
     if (rdmaHandle && memHandle != 0) {
+        if (RdmaHandleManager::IsRdmaGloballyDestroyed() ||
+            !RdmaHandleManager::GetInstance().IsHandleValid(rdmaHandle)) {
+            HCCL_WARNING("[UbLocalNotify] rdmaHandle[%p] is invalid, skip HrtRaUbLocalMemUnreg", rdmaHandle);
+            memHandle = 0;
+            rdmaHandle = nullptr;
+            return;
+        }
         HrtRaUbLocalMemUnreg(rdmaHandle, memHandle);
         memHandle = 0;
         rdmaHandle = nullptr;

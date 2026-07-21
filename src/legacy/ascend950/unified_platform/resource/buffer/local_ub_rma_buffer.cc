@@ -121,8 +121,13 @@ std::unique_ptr<Serializable> LocalUbRmaBuffer::GetExchangeDto()
 LocalUbRmaBuffer::~LocalUbRmaBuffer()
 {
     if (rdmaHandle != nullptr && reqReg.handle != 0 && !isAlias_) {
-        HCCL_INFO("[LocalUbRmaBuffer::%s] rdmaHandle[%p], lmemHandle[0x%llx]", __func__, rdmaHandle, reqReg.handle);
-        DECTOR_TRY_CATCH("LocalUbRmaBuffer", HrtRaUbLocalMemUnreg(rdmaHandle, reqReg.handle));
+        if (RdmaHandleManager::IsRdmaGloballyDestroyed() ||
+            !RdmaHandleManager::GetInstance().IsHandleValid(rdmaHandle)) {
+            HCCL_WARNING("[LocalUbRmaBuffer] rdmaHandle[%p] is invalid, skip HrtRaUbLocalMemUnreg", rdmaHandle);
+        } else {
+            HCCL_INFO("[LocalUbRmaBuffer::%s] rdmaHandle[%p], lmemHandle[0x%llx]", __func__, rdmaHandle, reqReg.handle);
+            DECTOR_TRY_CATCH("LocalUbRmaBuffer", HrtRaUbLocalMemUnreg(rdmaHandle, reqReg.handle));
+        }
     }
 }
 

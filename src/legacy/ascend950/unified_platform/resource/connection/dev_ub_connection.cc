@@ -536,8 +536,14 @@ void DevUbConnection::ReleaseTp()
 void DevUbConnection::ReleaseResource()
 {
     if (rdmaHandle && remoteJettyHandle != 0) {
-        HrtRaUbUnimportJetty(rdmaHandle, remoteJettyHandle);
-        remoteJettyHandle = 0;
+        if (RdmaHandleManager::IsRdmaGloballyDestroyed() ||
+            !RdmaHandleManager::GetInstance().IsHandleValid(rdmaHandle)) {
+            HCCL_WARNING("[DevUbConnection] rdmaHandle[%p] is invalid, skip HrtRaUbUnimportJetty", rdmaHandle);
+            remoteJettyHandle = 0;
+        } else {
+            HrtRaUbUnimportJetty(rdmaHandle, remoteJettyHandle);
+            remoteJettyHandle = 0;
+        }
     }
 
     ReleaseTp();
