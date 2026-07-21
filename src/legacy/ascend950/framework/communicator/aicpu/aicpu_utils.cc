@@ -18,7 +18,7 @@
 #include "task_exception_func.h"
 #include "task_exception_handler_lite.h"
 #include "coll_operator.h"
-#include "new_profiling_handler_lite.h"
+#include "profiling_handler_lite.h"
 using namespace Hccl;
 
 AicpuUtils::AicpuUtils()
@@ -39,14 +39,14 @@ void AicpuUtils::CreateSingleInstance(void *args) const
     TaskExceptionFunc::GetInstance().SetEnable(kernelParam->envConfig.taskExceptionEnable); // 根据环境变量使能TaskException
     AicpuCommDestroyFunc::GetInstance();
     TaskExceptionHandlerLite::GetInstance();
-    Hccl::NewProfilingHandlerLite::GetInstance();
+    ProfilingHandlerLite::GetInstance();
     DevCapability::GetInstance();
     CommunicatorImplLiteMgr::GetInstance().SetEnvConfig(kernelParam->envConfig); // 初始化并设置Device侧环境变量
 }
 
 HcclResult AicpuUtils::Init() const
 {
-    CHK_RET(Hccl::NewProfilingHandlerLite::GetInstance().Init());
+    CHK_RET(ProfilingHandlerLite::GetInstance().Init());
     return HCCL_SUCCESS;
 }
 
@@ -477,12 +477,10 @@ HcclResult AicpuUtils::ExecuteOp(CommunicatorImplLite *communicatorImplLite)
 
     auto *reporter = communicatorImplLite->GetProfilingReporterLite();
     CHK_PTR_NULL(reporter);
+    reporter->ReportAllTasks();
 
     auto *taskMgr = communicatorImplLite->GetMirrorTaskMgrLite();
     CHK_PTR_NULL(taskMgr);
-    auto *currOpInfo = Hccl::NewProfilingHandlerLite::GetInstance().GetCurrDfxOpInfo();
-    if (currOpInfo != nullptr) {
-        Hccl::NewProfilingHandlerLite::GetInstance().ReportHcclOpInfo(*currOpInfo);
-    }
+    ProfilingHandlerLite::GetInstance().ReportHcclOpInfo(*(taskMgr->GetCurrDfxOpInfo()));
     return HCCL_SUCCESS;
 }

@@ -112,7 +112,6 @@ target_include_directories(hccd PRIVATE
     ${HCOMM_DIR}/src/base_comm/resources/comm_engine_res/engine_ctxs
     ${HCOMM_DIR}/src/base_comm/resources/comm_engine_res/launch
     ${HCOMM_DIR}/src/base_comm/resources/comm_engine_res/threads
-    ${HCOMM_DIR}/src/coll_communicator_mgr/dfx/common
 
     # src/platform 头文件
     ${HCOMM_DIR}/src/legacy/ascend910/platform/inc

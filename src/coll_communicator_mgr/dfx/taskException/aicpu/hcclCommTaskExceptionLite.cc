@@ -430,6 +430,7 @@ void HcclCommTaskExceptionLite::FillReduceErrMsg(const Hccl::NewTaskInfo& taskIn
 {
     errMsgInfo.reduceType = taskInfo.taskPara.Reduce.reduceOp;
     errMsgInfo.notifyId = taskInfo.taskPara.Reduce.notifyId;
+    errMsgInfo.notifyValue = INVALID_U32;
     GetEidFromChannelHandle(taskInfo, errMsgInfo.locEid, errMsgInfo.rmtEid);
     errMsgInfo.ubCqeStatus = exceptionInfo.errorCode & 0xFF;
     errMsgInfo.linkType = Hccl::DfxLinkType(static_cast<Hccl::DfxLinkType::Value>(taskInfo.linkType));
@@ -444,6 +445,7 @@ void HcclCommTaskExceptionLite::FillDmaErrMsg(const Hccl::NewTaskInfo& taskInfo,
     const rtLogicCqReport_t &exceptionInfo)
 {
     errMsgInfo.notifyId = taskInfo.taskPara.ubDma.notifyId;
+    errMsgInfo.notifyValue = INVALID_U32;
     FillUbErrMsg(taskInfo, errMsgInfo, exceptionInfo);
 }
 
@@ -572,12 +574,11 @@ HcclResult HcclCommTaskExceptionLite::CollectTaskContext(CollCommAicpu *aicpuCom
         return HCCL_E_PARA;
     }
 
-    u16 targetTaskId = static_cast<u16>(taskId >> 16);
+    u32 targetTaskId = taskId;
     u16 begin = queue->GetBegin();
-    u16 count = queue->GetCount();
     Hccl::NewTaskInfo *found = nullptr;
     u16 foundIdx = 0;
-    for (u16 idx = begin, i = 0; i < count; idx = (idx + 1) % Hccl::TaskInfoCircularQueue::GetCapacity(), i++) {
+    for (u16 idx = 0; idx < Hccl::TaskInfoCircularQueue::GetCapacity(); idx++) {
         Hccl::NewTaskInfo *slot = queue->GetSlot(idx);
         if (slot != nullptr && slot->taskId == targetTaskId) {
             found = slot;
@@ -672,17 +673,17 @@ Hccl::NewTaskInfo* HcclCommTaskExceptionLite::FindNewTaskInfo(CollCommAicpu *aic
 {
     Hccl::TaskInfoCircularQueue *queue = GetTaskQueueBySqId(aicpuComm, sqId);
     if (queue == nullptr || queue->IsEmpty()) {
+        HCCL_ERROR("[%s]GetTaskQueueBySqId nullptr or queue is empty, devId[%u], sqId[%u].", __func__, devId_, sqId);
         return nullptr;
     }
-    u16 targetTaskId = static_cast<u16>(sqeId >> 16);
-    u16 begin = queue->GetBegin();
-    u16 count = queue->GetCount();
-    for (u16 idx = begin, i = 0; i < count; idx = (idx + 1) % Hccl::TaskInfoCircularQueue::GetCapacity(), i++) {
+    u32 targetTaskId = sqeId;
+    for (u16 idx = 0; idx < Hccl::TaskInfoCircularQueue::GetCapacity(); idx++) {
         Hccl::NewTaskInfo *slot = queue->GetSlot(idx);
         if (slot != nullptr && slot->taskId == targetTaskId) {
             return slot;
         }
     }
+    HCCL_ERROR("[%s]exception task not found, devId[%u], sqId[%u], sqeId[%u]", __func__, devId_, sqId, sqeId);
     return nullptr;
 }
 

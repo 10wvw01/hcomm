@@ -4,7 +4,7 @@
 #include <vector>
 #include <functional>
 #include "hccl/hccl_types.h"
-#include "log.h"
+#include "hccl/base.h"
 constexpr u32 INVALID_U32 = UINT32_MAX;
 #ifndef INVALID_U64_DEFINED
 #define INVALID_U64_DEFINED
@@ -209,9 +209,9 @@ struct NewTaskInfo {
         NewTaskParaWriteValue writeValue;
     } taskPara;
 
-    // 2B 对齐字段
-    u16                 sqId;          // Stream Queue ID device和host不一样  host是u32  目前taskinfo无法归一
-    u16                 taskId;        // Stream Queue Entry ID
+    // 4B 对齐字段
+    u32                 sqId;          // Stream Queue ID
+    u32                 taskId;        // Stream Queue Entry ID
 
     // 1B 对齐字段
     u8  taskType;                    // 任务类型枚举值 (TaskParamType MAKE_ENUM 底层 uint8_t)

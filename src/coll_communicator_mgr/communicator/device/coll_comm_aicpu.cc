@@ -17,7 +17,7 @@
 #include "notify_manager.h"
 #include "ns_recovery/aicpu/ns_recovery_func_lite.h"
 #include "dlhal_function_v2.h"
-#include "profiling_command_handle_lite.h"
+#include "new_profiling_command_handle_lite.h"
 #include "aicpu_daemon_service.h"
 #include "hcclCommTaskExceptionLite.h"
 #include "coll_comm_aicpu_destroy_func.h"
@@ -471,7 +471,7 @@ HcclResult CollCommAicpu::RegisterProfCallBack()
 {
     if (MsprofRegisterCallback != nullptr) {
         HCCL_INFO("RegisterProfCallBack not null");
-        int32_t ret = MsprofRegisterCallback(AICPU, &Hccl::DeviceCommandHandle);
+        int32_t ret = MsprofRegisterCallback(AICPU, &Hccl::NewDeviceCommandHandle);
         CHK_PRT_RET((ret != 0), HCCL_ERROR("[%s] failed. ret = [%d]", __func__, ret), HCCL_E_PARA);
     } else {
         HCCL_INFO("RegisterProfCallBack is null");
