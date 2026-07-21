@@ -19,9 +19,9 @@ constexpr u32 USLEEP_ONE_THOUSAND = 1000;
 constexpr u32 RING_RANK_SIZE_MIN = 2;
 
 SymmetricMemoryAgent::SymmetricMemoryAgent(const std::unique_ptr<HcclSocketManager> &socketManager, u32 devicePhyId,
-    s32 deviceLogicId, const HcclIpAddress &localVnicIp, const std::vector<RankInfo> &rankInfoList, u32 userRank,
+    s32 userDevId, const HcclIpAddress &localVnicIp, const std::vector<RankInfo> &rankInfoList, u32 userRank,
     bool useSuperPodMode, const std::string &identifier)
-    : socketManager_(socketManager), devicePhyId_(devicePhyId), deviceLogicId_(deviceLogicId),
+    : socketManager_(socketManager), devicePhyId_(devicePhyId), userDevId_(userDevId),
       localVnicIp_(localVnicIp), rankInfoList_(rankInfoList), userRank_(userRank), rankSize_(rankInfoList.size()),
       useSuperPodMode_(useSuperPodMode), identifier_(identifier)
 {
@@ -61,7 +61,7 @@ HcclResult SymmetricMemoryAgent::EstablishSockets()
 {
     CHK_PRT_RET((vnicPortCtx_ != nullptr),
         HCCL_ERROR("[SymmetricMemoryAgent][Init] already initd"), HCCL_E_PARA);
-    CHK_RET(HcclNetOpenDev(&vnicPortCtx_, NicType::VNIC_TYPE, devicePhyId_, deviceLogicId_, localVnicIp_));
+    CHK_RET(HcclNetOpenDev(&vnicPortCtx_, NicType::VNIC_TYPE, devicePhyId_, userDevId_, localVnicIp_));
     CHK_PTR_NULL(vnicPortCtx_);
 
     HCCL_INFO("[SymmetricMemoryAgent][EstablishSockets] userRank[%u], leftRank_[%u], rightRank_[%u], rankSize_[%u]",
@@ -181,7 +181,7 @@ HcclResult SymmetricMemoryAgent::WaitForCollectionComplete()
 
 void SymmetricMemoryAgent::DealWithRequest()
 {
-    if (hrtSetDevice(deviceLogicId_) != HCCL_SUCCESS) {
+    if (hrtSetDevice(userDevId_) != HCCL_SUCCESS) {
         return;
     }
 
@@ -229,7 +229,7 @@ void SymmetricMemoryAgent::DealWithRequest()
         SaluSleep(USLEEP_ONE_THOUSAND);
     }
     
-    hrtResetDevice(deviceLogicId_);
+    hrtResetDevice(userDevId_);
 }
 
 HcclResult SymmetricMemoryAgent::ProcessReceivedPacket(Packet& pkt) {

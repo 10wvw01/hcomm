@@ -58,9 +58,9 @@ HcclResult ParseData(u8* &exchangeDataPtr, u32 &exchangeDataBlankSize, T& value)
 }
 
 ZeroCopyMemoryAgent::ZeroCopyMemoryAgent(const std::unique_ptr<HcclSocketManager> &socketManager, u32 devicePhyId,
-    s32 deviceLogicId, const HcclIpAddress &localVnicIp, const std::vector<RankInfo> &rankInfoList, RankId userRank,
+    s32 userDevId, const HcclIpAddress &localVnicIp, const std::vector<RankInfo> &rankInfoList, RankId userRank,
     bool useSuperPodMode, const std::string &identifier)
-    : initiated_(false), socketManager_(socketManager), devicePhyId_(devicePhyId), deviceLogicId_(deviceLogicId),
+    : initiated_(false), socketManager_(socketManager), devicePhyId_(devicePhyId), userDevId_(userDevId),
       localVnicIp_(localVnicIp), rankInfoList_(rankInfoList), userRank_(userRank), rankSize_(rankInfoList.size()),
       useSuperPodMode_(useSuperPodMode), identifier_(identifier)
 {}
@@ -106,7 +106,7 @@ HcclResult ZeroCopyMemoryAgent::EstablishSockets()
 {
     CHK_PRT_RET((vnicPortCtx_ != nullptr),
         HCCL_ERROR("[ZeroCopyMemoryAgent][Init] already initd"), HCCL_E_PARA);
-    CHK_RET(HcclNetOpenDev(&vnicPortCtx_, NicType::VNIC_TYPE, devicePhyId_, deviceLogicId_, localVnicIp_));
+    CHK_RET(HcclNetOpenDev(&vnicPortCtx_, NicType::VNIC_TYPE, devicePhyId_, userDevId_, localVnicIp_));
     CHK_PTR_NULL(vnicPortCtx_);
 
     isSocketSupportAsync_ = HcclSocket::IsSupportAsync();
@@ -458,7 +458,7 @@ void ZeroCopyMemoryAgent::RequestBatchRecvSync()
 void ZeroCopyMemoryAgent::InnerThread()
 {
     // 新线程，更新一下使用的设备
-    if (hrtSetDevice(deviceLogicId_) != HCCL_SUCCESS) {
+    if (hrtSetDevice(userDevId_) != HCCL_SUCCESS) {
         HCCL_ERROR("[ZeroCopyMemoryAgent][InnerThread] set device failed");
         return;
     }
@@ -491,7 +491,7 @@ void ZeroCopyMemoryAgent::InnerThread()
         }
     }
 
-    if (hrtResetDevice(deviceLogicId_) != HCCL_SUCCESS) {
+    if (hrtResetDevice(userDevId_) != HCCL_SUCCESS) {
         HCCL_ERROR("[ZeroCopyMemoryAgent][InnerThread] reset device failed");
         return;
     }
@@ -967,9 +967,9 @@ HcclResult ZeroCopyMemoryAgent::ParseActivateCommMemory(u8* &exchangeDataPtr, u3
     aclError ret = ACL_SUCCESS;
     void* pHandle = nullptr;
     CHK_RET(addressMgr_->ActivateCommMemoryAddr(devPtr, size));
-    ret = aclrtMemImportFromShareableHandle(shareableHandle, deviceLogicId_, &pHandle);
+    ret = aclrtMemImportFromShareableHandle(shareableHandle, userDevId_, &pHandle);
     CHK_PRT_RET(ret != ACL_SUCCESS, HCCL_ERROR("[ZeroCopyMemoryAgent][ParseActivateCommMemory] import shareableHandle[%llu] dev[%d] failed, ret[%d]",
-        shareableHandle, deviceLogicId_, ret), HCCL_E_RUNTIME);
+        shareableHandle, userDevId_, ret), HCCL_E_RUNTIME);
 
     ret = aclrtMapMem(devPtr, size, offset, pHandle, flags);
     CHK_PRT_RET(ret != ACL_SUCCESS, HCCL_ERROR("[ZeroCopyMemoryAgent][ParseActivateCommMemory] map dev[%p] size[%llu] offset[%llu] handle[%p]",
@@ -1113,15 +1113,15 @@ bool ZeroCopyMemoryAgent::IsResumed() const
 
 void ZeroCopyMemoryAgent::CheckSnapshotStatus()
 {
-    auto snapshotStatus = SnapshotControl::GetInstance(deviceLogicId_).GetStatus();
+    auto snapshotStatus = SnapshotControl::GetInstance(userDevId_).GetStatus();
     if (isPaused_ && snapshotStatus == SnapshotStatus::POST_SNAPSHOT) {
         isPaused_ = false;
         HCCL_RUN_INFO("[ZeroCopyMemoryAgent][CheckSnapshotStatus] detect snapshot post-processing, "
-            "zero-copy memory agent is resumed, deviceLogicId[%d].", deviceLogicId_);
+            "zero-copy memory agent is resumed, userDevId[%d].", userDevId_);
     } else if (!isPaused_ && snapshotStatus == SnapshotStatus::PRE_SNAPSHOT) {
         isPaused_ = true;
         HCCL_RUN_INFO("[ZeroCopyMemoryAgent][CheckSnapshotStatus] detect snapshot pre-processing, "
-            "zero-copy memory agent is paused, deviceLogicId[%d].", deviceLogicId_);
+            "zero-copy memory agent is paused, userDevId[%d].", userDevId_);
     }
 }
 

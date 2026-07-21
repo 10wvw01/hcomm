@@ -16,7 +16,7 @@ using namespace std;
 
 CommRemoteAccess::CommRemoteAccess(u32 rank, u32 devicePhyId, const std::map<u32, std::vector<HcclIpAddress>>& rankInfo,
     const std::vector<MemRegisterAddr>& addrInfos)
-    : remoteTransportMap_(), rank_(rank), deviceLogicId_(0), devicePhyId_(devicePhyId), rankSize_(0),
+    : remoteTransportMap_(), rank_(rank), userDevId_(0), devicePhyId_(devicePhyId), rankSize_(0),
       nicDeployment_(NICDeployment::NIC_DEPLOYMENT_DEVICE), rankInfo_(rankInfo), addrInfos_(addrInfos),
       dstInterServerMap_(), dstInterClientMap_(), nicSocketHandle_(), tag_("RemoteAccess"), threadsApplyNum_(0),
       dispatcher_(nullptr), notifyPool_(nullptr)
@@ -32,9 +32,9 @@ CommRemoteAccess::~CommRemoteAccess()
                 HCCL_DEBUG("Joining Link Thread[%u]", index);
                 linkThreads_[index]->join();  // 等待线程执行后释放资源
             }
-            ret = hrtResetDevice(deviceLogicId_);  // 防止线程里面异常退出，在进程中reset
+            ret = hrtResetDevice(userDevId_);  // 防止线程里面异常退出，在进程中reset
             if (ret != HCCL_SUCCESS) {
-                HCCL_ERROR("[Comm][RemoteAccess]CommRemoteAccess reset device[%d] failed", deviceLogicId_);
+                HCCL_ERROR("[Comm][RemoteAccess]CommRemoteAccess reset device[%d] failed", userDevId_);
             }
         }
     }
@@ -75,12 +75,12 @@ HcclResult CommRemoteAccess::Init()
 {
     HCCL_INFO("CommRemoteAccess Init start");
     // 获取当前线程操作的设备ID
-    CHK_RET(hrtGetDevice(&deviceLogicId_));
+    CHK_RET(hrtGetDevice(&userDevId_));
     // dispatcher 资源初始化
     CHK_RET(RescoucePrepare());
     // 初始化ra资源，若hcom_init则不会进行再初始化
     CHK_RET(CommRemoteInitRa());
-    CHK_RET(NetworkManager::GetInstance(deviceLogicId_).GetRaResourceInfo(raResourceInfo_));
+    CHK_RET(NetworkManager::GetInstance(userDevId_).GetRaResourceInfo(raResourceInfo_));
     // 建链关系计算，只和统一平面和本端rank建单向链
     CHK_RET(CalcRemoteLink());
     // socket资源准备（白名单、batch connect
@@ -127,7 +127,7 @@ HcclResult CommRemoteAccess::RescoucePrepare()
 
 HcclResult CommRemoteAccess::CommRemoteInitRa()
 {
-    CHK_RET(NetworkManager::GetInstance(deviceLogicId_).Init(nicDeployment_));
+    CHK_RET(NetworkManager::GetInstance(userDevId_).Init(nicDeployment_));
 
     auto iter = rankInfo_.find(rank_);
     bool check = (iter == rankInfo_.end());
@@ -138,7 +138,7 @@ HcclResult CommRemoteAccess::CommRemoteInitRa()
             continue;
         }
         u32 port = HETEROG_CCL_PORT;
-        HcclResult ret = NetworkManager::GetInstance(deviceLogicId_).StartNic(iter->second[ipIdex], port, true);
+        HcclResult ret = NetworkManager::GetInstance(userDevId_).StartNic(iter->second[ipIdex], port, true);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
             HCCL_ERROR("[InitRa][CommRemote]start nic ipaddr[%s] failed", iter->second[ipIdex].GetReadableAddress()),
             ret);
@@ -156,9 +156,9 @@ HcclResult CommRemoteAccess::CommRemoteDeInitRa()
         if (iter->second[ipIdex].IsInvalid()) {
             continue;
         }
-        CHK_RET(NetworkManager::GetInstance(deviceLogicId_).StopNic(iter->second[ipIdex], 0));
+        CHK_RET(NetworkManager::GetInstance(userDevId_).StopNic(iter->second[ipIdex], 0));
     }
-    CHK_RET(NetworkManager::GetInstance(deviceLogicId_).DeInit(nicDeployment_));
+    CHK_RET(NetworkManager::GetInstance(userDevId_).DeInit(nicDeployment_));
     return HCCL_SUCCESS;
 }
 
@@ -334,7 +334,7 @@ HcclResult CommRemoteAccess::CreateLinks()
 
     for (u32 index = 0; index < linkThreads_.size(); index++) {
         linkThreads_[index]->join();  // 等待线程执行完毕
-        CHK_RET(hrtResetDevice(deviceLogicId_));  // 防止线程里面异常退出，在进程中reset
+        CHK_RET(hrtResetDevice(userDevId_));  // 防止线程里面异常退出，在进程中reset
     }
     for (u32 index = 0; index < threadsStatus_.size(); index++) {
         CHK_PRT_RET(threadsStatus_[index] != 0, HCCL_ERROR("[Create][Links]execute the thread[%u] function failed",
@@ -496,7 +496,7 @@ void CommRemoteAccess::PrintErrorConnection(const u32 role, const u32 num)
 
     HCCL_ERROR("Some NPUs get socket timeout, the details are as follows:");
     HCCL_ERROR("   _________________________LINK_ERROR_INFO___________________________");
-    HCCL_ERROR("   |  comm error, device[%d] num[%u] ", deviceLogicId_, num);
+    HCCL_ERROR("   |  comm error, device[%d] num[%u] ", userDevId_, num);
     HCCL_ERROR("   |  dest_ip(user_rank)  |   dest_port   |  src_ip(user_rank)   |   src_port   |   MyRole   "
         "|   Status   |");
     HCCL_ERROR("   |--------------------|--------------------|----------|------------|-----------------"
@@ -659,7 +659,7 @@ HcclResult CommRemoteAccess::InitDestTransport(const ErrContext &error_context, 
 
     // 给当前线程添加名字
     SetThreadName(threadStr);
-    CHK_RET(hrtSetDevice(deviceLogicId_));
+    CHK_RET(hrtSetDevice(userDevId_));
     SetWorkflowMode(workflowMode_);
 
     RemoteAccessPara accessPara;
@@ -671,7 +671,7 @@ HcclResult CommRemoteAccess::InitDestTransport(const ErrContext &error_context, 
 
     std::shared_ptr<TransportRemoteAccess> transportPtr;
     transportPtr.reset(new (std::nothrow) TransportRemoteAccess(tag_, dispatcher_, notifyPool_, accessPara, addrInfos_,
-        deviceLogicId_));
+        userDevId_));
     CHK_PRT_RET(!transportPtr, HCCL_ERROR("[Init][DestTransport]InitDestTransport failed"), HCCL_E_PTR);
 
     std::unique_lock<std::mutex> remoteTransportMapLock(remoteTransportMapLock_);

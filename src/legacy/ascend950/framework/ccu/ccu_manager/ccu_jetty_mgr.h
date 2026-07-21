@@ -23,7 +23,7 @@ namespace Hccl {
 
 class CcuJettyMgr final {
 public:
-    explicit CcuJettyMgr(int32_t devLogicId);
+    explicit CcuJettyMgr(int32_t userDevId);
     ~CcuJettyMgr();
 
     HcclResult PrepareCreate(const std::vector<LinkData> &links);
@@ -39,7 +39,7 @@ public:
     std::pair<IpAddress, IpAddress> GetAddrPairByChannelId(const uint8_t dieId, const uint32_t channelId);
 
 private:
-    int32_t devLogicId_{0};
+    int32_t userDevId_{0};
     bool    isReleased{true};
 
     struct ResIdHash {

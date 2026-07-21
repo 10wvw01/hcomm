@@ -107,7 +107,7 @@ static HcclResult PrepareThreadMgrParam(const std::vector<std::shared_ptr<Thread
 
     // 基础通信需要设备信息
     if (config.needDeviceInfo) {
-        CHK_RET(hrtGetDevice(&opParam.deviceLogicId));
+        CHK_RET(hrtGetDevice(&opParam.userDevId));
         DevType devType;
         CHK_RET(hrtGetDeviceType(devType));
         opParam.deviceType = static_cast<u32>(devType);

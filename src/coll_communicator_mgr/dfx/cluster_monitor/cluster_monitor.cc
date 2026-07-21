@@ -340,13 +340,13 @@ void ClusterMonitor::CreateLinkWithRemotePonit(
     // 给当前线程添加名字
     const std::string threadName = "hb" + GetUID(rem);
     SetThreadName(threadName);
-    hrtSetDevice(deviceLogicId_);
+    hrtSetDevice(userDevId_);
 
     HcclResult ret = CreateTransportHandle(needConnectRank);
     if (ret != HCCL_SUCCESS) {
         HCCL_RUN_WARNING("[CreateLinkWithRemote] CreateTransportHandle ret[%d], commId[%s], remote uid[%s].", ret,
             commId.c_str(), GetUID(rem).c_str());
-        hrtResetDevice(deviceLogicId_);
+        hrtResetDevice(userDevId_);
         return;
     }
 
@@ -387,7 +387,7 @@ void ClusterMonitor::CreateLinkWithRemotePonit(
  	    }
         break;
     }
-    hrtResetDevice(deviceLogicId_);
+    hrtResetDevice(userDevId_);
 
     HCCL_INFO("[%s] Thread [%s] end...", __func__, threadName.c_str());
     return;
@@ -615,7 +615,7 @@ void ClusterMonitor::MonitorThread()
     // 给当前线程添加名字
     SetThreadName("Hccl_HeartBeat");
 
-    hrtSetDevice(deviceLogicId_);
+    hrtSetDevice(userDevId_);
     HcclResult ret = HCCL_SUCCESS;
     uint32_t count = 0;
     while (clusterMonitorThreadFlag_) {
@@ -659,7 +659,7 @@ void ClusterMonitor::MonitorThread()
         }
     }
 
-    hrtResetDevice(deviceLogicId_);
+    hrtResetDevice(userDevId_);
 }
 
 HcclResult ClusterMonitor::RunMonitorThread()
@@ -682,7 +682,7 @@ HcclResult ClusterMonitor::RegisterToClusterMonitor(HcclComm comm)
     CHK_PTR_NULL(hcclComm);
     hccl::CollComm* collComm = hcclComm->GetCollComm();
     CHK_PTR_NULL(collComm);
-    deviceLogicId_ = collComm->GetDeviceLogicId();
+    userDevId_ = collComm->GetDeviceLogicId();
 
     // 单rank无对端，不支持心跳检测
     const std::string &commId = collComm->GetCommId();
@@ -950,9 +950,9 @@ std::vector<std::string> ClusterMonitor::GetErrStatusVecFromCluserMonitor()
     return PrintEvents(keyEvents);
 }
 
-std::vector<std::string> GetErrStatusVecFromCluserMonitor(s32 deviceLogicID)
+std::vector<std::string> GetErrStatusVecFromCluserMonitor(s32 userDevId)
 {
-    return hccl::CollCommMgr::GetInstance()->GetClusterMonitor(deviceLogicID).GetErrStatusVecFromCluserMonitor();
+    return hccl::CollCommMgr::GetInstance()->GetClusterMonitor(userDevId).GetErrStatusVecFromCluserMonitor();
 }
 
 __attribute__((constructor)) void ClusterMonitorCallBackInit()

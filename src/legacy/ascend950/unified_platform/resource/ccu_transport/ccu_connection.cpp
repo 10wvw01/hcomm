@@ -42,8 +42,8 @@ CcuCtpConnection::CcuCtpConnection(const IpAddress &locAddr, const IpAddress &rm
 HcclResult CcuConnection::Init()
 {
     TRY_CATCH_RETURN(
-        devLogicId = HrtGetDevice();
-        uint32_t devPhyId = HrtGetDevicePhyIdByIndex(devLogicId);
+        userDevId = HrtGetDevice();
+        uint32_t devPhyId = HrtGetDevicePhyIdByIndex(userDevId);
 
         auto &rdmaHandleMgr = RdmaHandleManager::GetInstance();
         rdmaHandle = rdmaHandleMgr.GetByIp(devPhyId, locAddr_);
@@ -82,12 +82,12 @@ HcclResult CcuConnection::GetLocalCcuRmaBufferInfo()
 {
     uint64_t ccuBufSize = 0; // 暂未使用
     CHK_RET(CcuDeviceManager::GetCcuResourceSpaceBufInfo(
-        devLogicId, dieId, ccuBufAddr, ccuBufSize));
+        userDevId, dieId, ccuBufAddr, ccuBufSize));
 
     uint64_t tokenId = 0;
     uint64_t tokenValue = 0;
     CHK_RET(CcuDeviceManager::GetCcuResourceSpaceTokenInfo(
-        devLogicId, dieId, tokenId, tokenValue));
+        userDevId, dieId, tokenId, tokenValue));
     ccuBufTokenId = static_cast<uint32_t>(tokenId);
     ccuBufTokenValue = static_cast<uint32_t>(tokenValue);
     return HcclResult::HCCL_SUCCESS;
@@ -185,7 +185,7 @@ bool CcuConnection::GetTpInfo()
         ThrowAbnormalStatus(std::string(__func__));
     }
 
-    HcclResult ret = TpManager::GetInstance(devLogicId)
+    HcclResult ret = TpManager::GetInstance(userDevId)
         .GetTpInfo({locAddr_, rmtAddr_, tpProtocol}, tpInfo);
     if (ret == HcclResult::HCCL_E_AGAIN) {
         // 此处可能刷屏，非必要勿加日志
@@ -415,9 +415,9 @@ void CcuConnection::ConfigChannel()
             inParam.tokenValue}); // 安全问题，禁止打印token相关信息
     }
 
-    if (CcuDeviceManager::ConfigChannel(devLogicId, dieId, cfg) != HcclResult::HCCL_SUCCESS) {
-        HCCL_ERROR("[CcuConnection][%s] failed, devLogicId[%d], dieId[%u] channelId[%u].",
-            __func__, devLogicId, dieId, cfg.channelId);
+    if (CcuDeviceManager::ConfigChannel(userDevId, dieId, cfg) != HcclResult::HCCL_SUCCESS) {
+        HCCL_ERROR("[CcuConnection][%s] failed, userDevId[%d], dieId[%u] channelId[%u].",
+            __func__, userDevId, dieId, cfg.channelId);
         ThrowAbnormalStatus(std::string(__func__));
     }
 }
@@ -437,7 +437,7 @@ HcclResult CcuConnection::ReleaseConnRes()
     }
 
     if (tpInfo.tpHandle != 0) { // tp handle 复用，只释放一次
-        (void)TpManager::GetInstance(devLogicId)
+        (void)TpManager::GetInstance(userDevId)
             .ReleaseTpInfo({locAddr_, rmtAddr_, tpProtocol}, tpInfo);
         tpInfo.tpHandle = 0;
     }
@@ -477,7 +477,7 @@ uint32_t CcuConnection::GetChannelId() const
 
 int32_t CcuConnection::GetDevLogicId() const
 {
-    return devLogicId;
+    return userDevId;
 }
 
 std::vector<ConnJettyInfo> CcuConnection::GetDeleteJettyInfo()

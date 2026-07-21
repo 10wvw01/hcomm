@@ -149,7 +149,7 @@ private:
     bool isHaveCpuRank_;
     // 复用Socket时, 复用SocketManager
     std::shared_ptr<HcclSocketManager> reusedSocketManager_;
-    s32 deviceLogicId_;
+    s32 userDevId_;
 
     bool isUsedInterHccsMode_;
     bool useSuperPodMode_;

@@ -214,7 +214,7 @@ private:
     uint32_t        myRankLocalId_;
     std::string     myRankNetInstId_;
     ClusterUIDType  myRankUID_;
-    s32             deviceLogicId_{0};
+    s32             userDevId_{0};
 
     bool clusterMonitorThreadFlag_ = false;
     std::unique_ptr<std::thread> clusterMonitorThread_;

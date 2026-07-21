@@ -21,19 +21,19 @@ RankConsistentcyChecker::RankConsistentcyChecker() : cannVersion_{0}, cannVerChe
 
 RankConsistentcyChecker::~RankConsistentcyChecker() = default;
 
-RankConsistentcyChecker& RankConsistentcyChecker::GetInstance(s32 deviceLogicId)
+RankConsistentcyChecker& RankConsistentcyChecker::GetInstance(s32 userDevId)
 {
     static RankConsistentcyChecker instance[MAX_MODULE_DEVICE_NUM];
-    if (deviceLogicId == HOST_DEVICE_ID) {
-        HCCL_INFO("[GetInstance] deviceLogicId[-1] is HOST_DEVICE_ID");
+    if (userDevId == HOST_DEVICE_ID) {
+        HCCL_INFO("[GetInstance] userDevId[-1] is HOST_DEVICE_ID");
         return instance[0];
     }
-    hrtGetDeviceRefresh(&deviceLogicId);
-    HCCL_INFO("[GetInstance] get deviceLogicId[%d]", deviceLogicId);
-    CHK_PRT_RET((static_cast<u32>(deviceLogicId) >= MAX_MODULE_DEVICE_NUM || deviceLogicId < 0),
-        HCCL_WARNING("[R]deviceLogicId[%d] is invalid", deviceLogicId), instance[0]);
+    hrtGetDeviceRefresh(&userDevId);
+    HCCL_INFO("[GetInstance] get userDevId[%d]", userDevId);
+    CHK_PRT_RET((static_cast<u32>(userDevId) >= MAX_MODULE_DEVICE_NUM || userDevId < 0),
+        HCCL_WARNING("[R]userDevId[%d] is invalid", userDevId), instance[0]);
 
-    return instance[deviceLogicId];
+    return instance[userDevId];
 }
 
 // gather

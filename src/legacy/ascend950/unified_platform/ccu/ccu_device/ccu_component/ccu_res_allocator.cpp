@@ -206,10 +206,10 @@ void CcuResIdAllocator::ReleaseResInfo(const size_t resIndex,
     resInfos.emplace(resInfos.begin() + resIndex + 1, startId + num, rightNum);
 }
 
-CcuResAllocator::CcuResAllocator(const int32_t devLogicId, const uint8_t dieId)
-    : devLogicId_(devLogicId), dieId_(dieId)
+CcuResAllocator::CcuResAllocator(const int32_t userDevId, const uint8_t dieId)
+    : userDevId_(userDevId), dieId_(dieId)
 {
-    auto& ccuResSpecs = CcuResSpecifications::GetInstance(devLogicId);
+    auto& ccuResSpecs = CcuResSpecifications::GetInstance(userDevId);
     // 获取静态定义的资源规格查询函数列表，遍历构造
     for (const auto &pair : GET_RES_SPEC_FUNC_ARRAY) {
         const ResType resType = pair.first;
@@ -253,8 +253,8 @@ std::string CcuResIdAllocator::Describe() const
 
 std::string CcuResAllocator::Describe() const
 {
-    return StringFormat("CcuResAllocator[devLogicId=%u, dieId=%u, "
-        "idAllocatorSize=[%u]]", devLogicId_, dieId_, idAllocatorMap.size());
+    return StringFormat("CcuResAllocator[userDevId=%u, dieId=%u, "
+        "idAllocatorSize=[%u]]", userDevId_, dieId_, idAllocatorMap.size());
 }
 
 }; // namespace Hccl

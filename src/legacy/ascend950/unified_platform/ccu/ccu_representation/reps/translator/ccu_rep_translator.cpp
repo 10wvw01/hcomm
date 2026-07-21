@@ -52,23 +52,23 @@ template <typename T1, typename T2> void CcuRepTranslator::BuildReference(const 
     }
 }
 
-CcuRepTranslator::CcuRepTranslator(int32_t deviceLogicId, uint8_t dieId,
+CcuRepTranslator::CcuRepTranslator(int32_t userDevId, uint8_t dieId,
                                    std::shared_ptr<CcuRepReferenceManager> refManager,
                                    std::array<uint16_t, MAX_CCU_IODIE_NUM>& reserverChannalId,
                                    std::pair<uint64_t, uint64_t>& ccuTokenInfo, uint64_t hbmTokenInfo)
     : refManager(refManager)
 {
-    transDep.logicalId = deviceLogicId;
+    transDep.logicalId = userDevId;
     transDep.dieId     = dieId;
     s32 result = memcpy_s(transDep.reserveChannalId, sizeof(transDep.reserveChannalId), reserverChannalId.data(), sizeof(reserverChannalId));
     if (result != 0) {
         THROW<InternalException>(StringFormat("[NsRecovery] CcuRepTranslator::CcuRepTranslator: memcpy_s failed, ret = %d", result));
     }
     // 获取xn起始地址
-    HcclResult ret = CcuDeviceManager::GetXnBaseAddr(deviceLogicId, dieId, transDep.xnBaseAddr);
+    HcclResult ret = CcuDeviceManager::GetXnBaseAddr(userDevId, dieId, transDep.xnBaseAddr);
     if (ret != HcclResult::HCCL_SUCCESS) {
-        THROW<CcuApiException>("Failed to get xn base address. deviceLogicId = %d, dieId = %u, ret = %d",
-                               deviceLogicId, dieId, ret);
+        THROW<CcuApiException>("Failed to get xn base address. userDevId = %d, dieId = %u, ret = %d",
+                               userDevId, dieId, ret);
     }
     transDep.ccuResSpaceTokenInfo = CcuRep::GetToken(ccuTokenInfo.first, ccuTokenInfo.second, 1);
     // 获取hbm token信息

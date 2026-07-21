@@ -18,8 +18,8 @@ namespace Hccl {
 class HccpHdcManager {
 public:
     static HccpHdcManager &GetInstance();
-    void                   Init(u32 deviceLogicId);
-    void                   DeInit(u32 deviceLogicId);
+    void                   Init(u32 userDevId);
+    void                   DeInit(u32 userDevId);
     HccpHdcManager(const HccpHdcManager &hccpHdcManager)            = delete;
     HccpHdcManager &operator=(const HccpHdcManager &hccpHdcManager) = delete;
     // 测试使用，待修改: 添加编译宏，仅在单元测试时提供此接口
@@ -30,7 +30,7 @@ public:
     ~HccpHdcManager();
 
 private:
-    std::set<u32> instances; // key: deviceLogicId
+    std::set<u32> instances; // key: userDevId
     std::recursive_mutex    managerMutex;
     std::atomic<bool>          destroyed{false};
     HccpHdcManager() = default;

@@ -230,7 +230,7 @@ HcclResult OpRetryAgentRunning::ParseRdmaErr(RetryContext* retryCtx, RetryState 
     }
     // 1. 获取 Rdma Err 信息
     std::set<std::tuple<u32, u32, u32>> infoSet;
-    Heartbeat::GetInstance(retryCtx->deviceLogicId_).GetQpnErr(retryCtx->group_, infoSet);
+    Heartbeat::GetInstance(retryCtx->userDevId_).GetQpnErr(retryCtx->group_, infoSet);
     bool isExistQPErr = (infoSet.size() > 0);
     if (!isExistQPErr) {
         return HCCL_SUCCESS;
@@ -490,11 +490,11 @@ HcclResult OpRetryAgentWaitCmd::ParseCommandWithOpId(RetryContext* retryCtx, Ret
                     u32 dstRank = retryCtx->localRetryInfo_.rankId == retryCtx->localRetryInfo_.opInfo.opId.detRank ? 
                         retryCtx->localRetryInfo_.opInfo.opId.srcRank : retryCtx->localRetryInfo_.opInfo.opId.detRank;
                 if (isSendRecv) {
-                        Heartbeat::GetInstance(retryCtx->deviceLogicId_).ClearCqeErr(retryCtx->group_, dstRank);
+                        Heartbeat::GetInstance(retryCtx->userDevId_).ClearCqeErr(retryCtx->group_, dstRank);
                 } else if (HcclCMDType::HCCL_CMD_BATCH_SEND_RECV == retryCtx->localRetryInfo_.opInfo.opId.opType){
                     ResetBatchSendRecvRdmaErr(retryCtx, dstRank);
                 } else {
-                    Heartbeat::GetInstance(retryCtx->deviceLogicId_).ClearAllCqeErr(retryCtx->group_);
+                    Heartbeat::GetInstance(retryCtx->userDevId_).ClearAllCqeErr(retryCtx->group_);
                 }
                 CHK_RET(SetOpExecCmdWithOpId(retryCtx->GetH2dPtr(), KfcCommand::kRetry, commandinfo.opId));
                 nextState = RETRY_STATE_POLL_AICPU_RETRYEND;
@@ -527,14 +527,14 @@ void OpRetryAgentWaitCmd::ResetBatchSendRecvRdmaErr(RetryContext* retryCtx, u32 
             retryCtx->isBSRRdmaSendError_ = false;
             HCCL_INFO("[OpRetry][Agent] bsr send clear cqe err, remoterank[%u], qpn[%u]", 
                 dstRank, retryCtx->RemainSendOpId_.bsrInfo[HCCL_SEND].tpQpn);
-            Heartbeat::GetInstance(retryCtx->deviceLogicId_).ClearCqeErr(retryCtx->group_, dstRank,
+            Heartbeat::GetInstance(retryCtx->userDevId_).ClearCqeErr(retryCtx->group_, dstRank,
                 retryCtx->RemainSendOpId_.bsrInfo[HCCL_SEND].tpQpn);
         }
         if (curOpIdTag == remainRecvOpIdTag && curOpIdindex == retryCtx->RemainRecvOpId_.index){
             retryCtx->isBSRRdmaRecvError_ = false;
             HCCL_INFO("[OpRetry][Agent] bsr recv clear cqe err, remoterank[%u], qpn[%u]",
                 dstRank, retryCtx->RemainRecvOpId_.bsrInfo[HCCL_RECV].tpQpn);
-            Heartbeat::GetInstance(retryCtx->deviceLogicId_).ClearCqeErr(retryCtx->group_, dstRank,
+            Heartbeat::GetInstance(retryCtx->userDevId_).ClearCqeErr(retryCtx->group_, dstRank,
                 retryCtx->RemainRecvOpId_.bsrInfo[HCCL_RECV].tpQpn);
         }
     }
@@ -726,7 +726,7 @@ HcclResult OpRetryAgentRetryFail::ProcessEvent(RetryContext* retryCtx)
         CHK_RET(SetOpExecCmd(retryCtx->GetH2dPtr(), KfcCommand::kExit));
     }
     CHK_RET(CreateOpRetryAgentByState(RETRY_STATE_AGENT_RUNNING, retryCtx));
-    Heartbeat::GetInstance(retryCtx->deviceLogicId_).BroadcastCqeErr(retryCtx->group_);
+    Heartbeat::GetInstance(retryCtx->userDevId_).BroadcastCqeErr(retryCtx->group_);
     return HCCL_SUCCESS;
 }
 

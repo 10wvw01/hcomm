@@ -22,24 +22,24 @@ P2PEnableManager &P2PEnableManager::GetInstance()
 
 HcclResult P2PEnableManager::EnableP2P(std::vector<uint32_t> remoteDevices)
 {
-    auto localDeviceLogicID = HrtGetDevice();
+    auto localUserDevId = HrtGetDevice();
 
     for (auto remoteDevicePhysicID : remoteDevices) {
-        CHK_RET(EnableP2P(localDeviceLogicID, remoteDevicePhysicID));
+        CHK_RET(EnableP2P(localUserDevId, remoteDevicePhysicID));
     }
     return HCCL_SUCCESS;
 }
 
-HcclResult P2PEnableManager::EnableP2P(uint32_t localDeviceLogicID, uint32_t remoteDevicePhysicID)
+HcclResult P2PEnableManager::EnableP2P(uint32_t localUserDevId, uint32_t remoteDevicePhysicID)
 {
-    std::unique_lock<std::mutex> lock(connectionsLock_[localDeviceLogicID]);
-    auto &iterLocalDevice = connectionsInfo_[localDeviceLogicID];
+    std::unique_lock<std::mutex> lock(connectionsLock_[localUserDevId]);
+    auto &iterLocalDevice = connectionsInfo_[localUserDevId];
     auto iterRemoteDevice = iterLocalDevice.find(remoteDevicePhysicID);
     if ((iterRemoteDevice == iterLocalDevice.end()) || (iterRemoteDevice->second.reference == 0)) {
-        auto localDevicePhysicID = HrtGetDevicePhyIdByIndex(localDeviceLogicID);
-        CHK_RET(HrtEnableP2P(localDeviceLogicID, remoteDevicePhysicID));
+        auto localDevicePhysicID = HrtGetDevicePhyIdByIndex(localUserDevId);
+        CHK_RET(HrtEnableP2P(localUserDevId, remoteDevicePhysicID));
         HCCL_INFO("[EnableP2P]enable p2p: local logic id:%u, local physic id:%u, remote physic id:%u.",
-            localDeviceLogicID, localDevicePhysicID, remoteDevicePhysicID);
+            localUserDevId, localDevicePhysicID, remoteDevicePhysicID);
         iterLocalDevice[remoteDevicePhysicID].status = P2PStatus::P2P_STATUS_ENABLING;
         iterLocalDevice[remoteDevicePhysicID].reference++;
         return HCCL_SUCCESS;
@@ -52,40 +52,40 @@ HcclResult P2PEnableManager::EnableP2P(uint32_t localDeviceLogicID, uint32_t rem
 
 HcclResult P2PEnableManager::WaitP2PEnabled(std::vector<uint32_t> remoteDevices)
 {
-    auto localDeviceLogicID = HrtGetDevice();
+    auto localUserDevId = HrtGetDevice();
 
     for (auto &remoteDevicePhysicID : remoteDevices) {
-        CHK_RET(WaitP2PEnabled(localDeviceLogicID, remoteDevicePhysicID));
+        CHK_RET(WaitP2PEnabled(localUserDevId, remoteDevicePhysicID));
     }
     return HCCL_SUCCESS;
 }
 
-HcclResult P2PEnableManager::WaitP2PEnabled(uint32_t localDeviceLogicID, uint32_t remoteDevicePhysicID)
+HcclResult P2PEnableManager::WaitP2PEnabled(uint32_t localUserDevId, uint32_t remoteDevicePhysicID)
 {
-    std::unique_lock<std::mutex> lock(connectionsLock_[localDeviceLogicID]);
+    std::unique_lock<std::mutex> lock(connectionsLock_[localUserDevId]);
 
-    auto &iterLocalDevice = connectionsInfo_[localDeviceLogicID];
+    auto &iterLocalDevice = connectionsInfo_[localUserDevId];
     auto iterRemoteDevice = iterLocalDevice.find(remoteDevicePhysicID);
     bool bErr = (iterRemoteDevice == iterLocalDevice.end()) || (iterRemoteDevice->second.reference == 0) ||
         (iterRemoteDevice->second.status == P2PStatus::P2P_STATUS_DISABLED);
     CHK_PRT_RET(bErr, HCCL_ERROR("[Wait][P2PEnabled]wait p2p enabled failed. enable operation has not been executed, "\
-        "ret[%u]. device info: local logic id:%u, remote physic id:%u.", HCCL_E_INTERNAL, localDeviceLogicID,
+        "ret[%u]. device info: local logic id:%u, remote physic id:%u.", HCCL_E_INTERNAL, localUserDevId,
         remoteDevicePhysicID), HCCL_E_INTERNAL);
 
     if (iterRemoteDevice->second.status == P2PStatus::P2P_STATUS_ENABLED) {
         return HCCL_SUCCESS;
     } else {
-        auto localDevicePhysicID = HrtGetDevicePhyIdByIndex(localDeviceLogicID);
+        auto localDevicePhysicID = HrtGetDevicePhyIdByIndex(localUserDevId);
 
-        CHK_RET(WaitP2PConnected(localDeviceLogicID, remoteDevicePhysicID));
+        CHK_RET(WaitP2PConnected(localUserDevId, remoteDevicePhysicID));
         HCCL_INFO("[Wait]enable p2p: local logic id:%u, local physic id:%u, remote physic id:%u.",
-            localDeviceLogicID, localDevicePhysicID, remoteDevicePhysicID);
+            localUserDevId, localDevicePhysicID, remoteDevicePhysicID);
         iterLocalDevice[remoteDevicePhysicID].status = P2PStatus::P2P_STATUS_ENABLED;
     }
     return HCCL_SUCCESS;
 }
 
-HcclResult P2PEnableManager::WaitP2PConnected(uint32_t localDeviceLogicID, uint32_t remoteDevicePhysicID)
+HcclResult P2PEnableManager::WaitP2PConnected(uint32_t localUserDevId, uint32_t remoteDevicePhysicID)
 {
     // 读取P2P状态超时时间
     const std::chrono::seconds timeout(EnvConfig::GetInstance().GetSocketConfig().GetLinkTimeOut());
@@ -94,11 +94,11 @@ HcclResult P2PEnableManager::WaitP2PConnected(uint32_t localDeviceLogicID, uint3
 
     while (true) {
         uint32_t status = DRV_P2P_STATUS_DISABLE;
-        CHK_RET(HrtGetP2PStatus(localDeviceLogicID, remoteDevicePhysicID, &status));
+        CHK_RET(HrtGetP2PStatus(localUserDevId, remoteDevicePhysicID, &status));
 
         if (status == DRV_P2P_STATUS_ENABLE) {
             HCCL_INFO("connected p2p success, take time [%lld]us. device info: local logic id:%u, remote physic id:%u.",
-                DURATION_US(TIME_NOW() - start), localDeviceLogicID, remoteDevicePhysicID);
+                DURATION_US(TIME_NOW() - start), localUserDevId, remoteDevicePhysicID);
             return HCCL_SUCCESS;
         }
         std::this_thread::sleep_for(checkP2PTimeInterval);
@@ -108,18 +108,18 @@ HcclResult P2PEnableManager::WaitP2PConnected(uint32_t localDeviceLogicID, uint3
         if (elapsed > timeout) {
             HCCL_ERROR("[Wait][P2PConnected]connected p2p timeout, timeout:%d s. local logicDevid:%u, "\
                 "remote physic id:%u.", EnvConfig::GetInstance().GetSocketConfig().GetLinkTimeOut(),
-                localDeviceLogicID, remoteDevicePhysicID);
+                localUserDevId, remoteDevicePhysicID);
             return HCCL_E_DRV;
         }
     }
     return HCCL_SUCCESS;
 }
 
-HcclResult P2PEnableManager::DisableP2P(uint32_t localDeviceLogicID, std::vector<uint32_t> remoteDevices)
+HcclResult P2PEnableManager::DisableP2P(uint32_t localUserDevId, std::vector<uint32_t> remoteDevices)
 {
     try {
         for (auto &remoteDevicePhysicID : remoteDevices) {
-            CHK_RET(DisableP2P(localDeviceLogicID, remoteDevicePhysicID));
+            CHK_RET(DisableP2P(localUserDevId, remoteDevicePhysicID));
         }
     } catch (HcclException &e) {
         HCCL_ERROR(e.what());
@@ -131,23 +131,23 @@ HcclResult P2PEnableManager::DisableP2P(uint32_t localDeviceLogicID, std::vector
     return HCCL_SUCCESS;
 }
 
-HcclResult P2PEnableManager::DisableP2P(uint32_t localDeviceLogicID, uint32_t remoteDevicePhysicID)
+HcclResult P2PEnableManager::DisableP2P(uint32_t localUserDevId, uint32_t remoteDevicePhysicID)
 {
-    std::unique_lock<std::mutex> lock(connectionsLock_[localDeviceLogicID]);
-    auto &iterLocalDevice = connectionsInfo_[localDeviceLogicID];
+    std::unique_lock<std::mutex> lock(connectionsLock_[localUserDevId]);
+    auto &iterLocalDevice = connectionsInfo_[localUserDevId];
     auto iterRemoteDevice = iterLocalDevice.find(remoteDevicePhysicID);
     if ((iterRemoteDevice == iterLocalDevice.end()) || (iterRemoteDevice->second.reference == 0)) {
         HCCL_WARNING("there is no p2p connections, no need to disable p2p. "\
-            "device info: local logic id:%u, remote physic id:%u.", localDeviceLogicID, remoteDevicePhysicID);
+            "device info: local logic id:%u, remote physic id:%u.", localUserDevId, remoteDevicePhysicID);
         return HCCL_SUCCESS;
     }
 
     iterRemoteDevice->second.reference--;
     if (iterRemoteDevice->second.reference == 0) {
-        auto localDevicePhysicID = HrtGetDevicePhyIdByIndex(localDeviceLogicID);
-        HCCL_INFO("disable p2p: local logic id:%u, local physic id:%u, remote physic id:%u.", localDeviceLogicID,
+        auto localDevicePhysicID = HrtGetDevicePhyIdByIndex(localUserDevId);
+        HCCL_INFO("disable p2p: local logic id:%u, local physic id:%u, remote physic id:%u.", localUserDevId,
             localDevicePhysicID, remoteDevicePhysicID);
-        CHK_RET(HrtDisableP2P(localDeviceLogicID, remoteDevicePhysicID));
+        CHK_RET(HrtDisableP2P(localUserDevId, remoteDevicePhysicID));
         iterLocalDevice[remoteDevicePhysicID].status = P2PStatus::P2P_STATUS_DISABLED;
     }
     return HCCL_SUCCESS;

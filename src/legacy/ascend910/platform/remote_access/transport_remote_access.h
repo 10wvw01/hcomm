@@ -73,7 +73,7 @@ public:
     explicit TransportRemoteAccess(const std::string tag, const HcclDispatcher dispatcher,
                                    const std::unique_ptr<NotifyPool> &notifyPool_,
                                    const RemoteAccessPara &remoteAccessPara,
-                                   const std::vector<MemRegisterAddr> &memRegistInfos, s32 deviceLogicId);
+                                   const std::vector<MemRegisterAddr> &memRegistInfos, s32 userDevId);
     ~TransportRemoteAccess();
     HcclResult Init();
     HcclResult RemoteRead(const std::vector<HcomRemoteAccessAddrInfo>& addrInfos, Stream &stream);
@@ -106,7 +106,7 @@ private:
     static std::array<Referenced, MAX_MODULE_DEVICE_NUM> instanceRef_; // 实例计数，用于释放静态资源
     const std::string tag_;
     const std::chrono::seconds timeout_;
-    s32 deviceLogicId_;
+    s32 userDevId_;
 };
 }
 

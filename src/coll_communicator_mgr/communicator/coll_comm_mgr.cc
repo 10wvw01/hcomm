@@ -24,14 +24,14 @@ CollCommMgr* CollCommMgr::GetInstance()
     return instance_;
 }
 
-hcomm::ClusterMonitor &CollCommMgr::GetClusterMonitor(s32 deviceLogicId)
+hcomm::ClusterMonitor &CollCommMgr::GetClusterMonitor(s32 userDevId)
 {
-    if (static_cast<u32>(deviceLogicId) >= MAX_MODULE_DEVICE_NUM) {
-	    HCCL_WARNING("[ClusterMonitor][%s]deviceLogicId[%d] >= %u, invalid",
-	        __func__, deviceLogicId, MAX_MODULE_DEVICE_NUM);
+    if (static_cast<u32>(userDevId) >= MAX_MODULE_DEVICE_NUM) {
+	    HCCL_WARNING("[ClusterMonitor][%s]userDevId[%d] >= %u, invalid",
+	        __func__, userDevId, MAX_MODULE_DEVICE_NUM);
 	    return clusterMonitor_[0];
 	}
-	return clusterMonitor_[deviceLogicId];
+	return clusterMonitor_[userDevId];
 }
 
 void CollCommMgr::RegisteCollComm(CollComm* collComm)

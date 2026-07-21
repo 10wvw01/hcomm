@@ -85,7 +85,7 @@ HcclResult HcclMc2ComResourceByTiling(HcclComm comm, uint32_t *pVersion, void *m
 HcclResult HcclCreateComResourceByComm(HcclComm comm, u32 streamMode, bool isOpbaseMode,
     void** commContext, bool isMC2 = false, void* mc2Tiling = nullptr);
 
-HcclResult HcclDeviceRefresh(s32 &deviceLogicId);
+HcclResult HcclDeviceRefresh(s32 &userDevId);
 
 HcclResult HcclBatchSendRecvGroup(HcclSendRecvItem* sendRecvInfo, uint32_t itemNum, HcclComm comm, aclrtStream stream);
 

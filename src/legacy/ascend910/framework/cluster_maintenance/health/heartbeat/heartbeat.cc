@@ -21,14 +21,14 @@
 #include "snapshot_control.h"
 
 namespace hccl {
-Heartbeat &Heartbeat::GetInstance(s32 deviceLogicID)
+Heartbeat &Heartbeat::GetInstance(s32 userDevId)
 {
     static Heartbeat hb[MAX_MODULE_DEVICE_NUM];
-    if (static_cast<u32>(deviceLogicID) >= MAX_MODULE_DEVICE_NUM) {
-        HCCL_WARNING("[Heartbeat][%s]deviceLogicID[%d] is invalid", __func__, deviceLogicID);
+    if (static_cast<u32>(userDevId) >= MAX_MODULE_DEVICE_NUM) {
+        HCCL_WARNING("[Heartbeat][%s]userDevId[%d] is invalid", __func__, userDevId);
         return hb[0];
     }
-    return hb[deviceLogicID];
+    return hb[userDevId];
 }
 
 Heartbeat::~Heartbeat()
@@ -59,11 +59,11 @@ bool Heartbeat::IsEnableBackupLink()
     return !isEmpty;
 }
 
-HcclResult Heartbeat::InitNic(const NicType nicType, const s32 devicePhyId, const s32 deviceLogicId,
+HcclResult Heartbeat::InitNic(const NicType nicType, const s32 devicePhyId, const s32 userDevId,
     const hccl::HcclIpAddress ip, const u32 port, const bool isBackUp)
 {
     HcclNetDevCtx nicCtx;
-    CHK_RET(HcclNetOpenDev(&nicCtx, nicType, devicePhyId, deviceLogicId, ip));
+    CHK_RET(HcclNetOpenDev(&nicCtx, nicType, devicePhyId, userDevId, ip));
     CHK_PTR_NULL(nicCtx);
     netDevCtxMap_.insert(std::make_pair(ip, nicCtx));
 
@@ -76,8 +76,8 @@ HcclResult Heartbeat::InitNic(const NicType nicType, const s32 devicePhyId, cons
         listenSocketMap_.insert(std::make_pair(ip, tempSocket));
     }
 
-    HCCL_INFO("[Heartbeat][%s]NicType[%d], devicePhyId[%d], deviceLogicId[%d], ip[%s], port[%u], isBackUp[%d].",
-        __func__, nicType, devicePhyId, deviceLogicId, ip.GetReadableAddress(), port, isBackUp);
+    HCCL_INFO("[Heartbeat][%s]NicType[%d], devicePhyId[%d], userDevId[%d], ip[%s], port[%u], isBackUp[%d].",
+        __func__, nicType, devicePhyId, userDevId, ip.GetReadableAddress(), port, isBackUp);
     return HCCL_SUCCESS;
 }
 
@@ -2082,41 +2082,41 @@ void Heartbeat::CheckSnapshotStatus()
     if (isPaused_ && snapshotStatus == SnapshotStatus::POST_SNAPSHOT) {
         isPaused_ = false;
         HCCL_RUN_INFO("[Heartbeat][CheckSnapshotStatus] detect snapshot post-processing, heart is resumed, "
-            "deviceLogicId[%u].", deviceLogicId_);
+            "userDevId[%u].", deviceLogicId_);
     } else if (!isPaused_ && snapshotStatus == SnapshotStatus::PRE_SNAPSHOT) {
         isPaused_ = true;
         HCCL_RUN_INFO("[Heartbeat][CheckSnapshotStatus] detect snapshot pre-processing, heart is paused, "
-            "deviceLogicId[%u].", deviceLogicId_);
+            "userDevId[%u].", deviceLogicId_);
     }
 }
 
-HcclResult RegisterToHeartBeat(s32 deviceLogicID, u32 userRank, DevType devType, std::vector<RankInfo> &rankInfoList,
+HcclResult RegisterToHeartBeat(s32 userDevId, u32 userRank, DevType devType, std::vector<RankInfo> &rankInfoList,
     const u32 port, const bool isNeedNic, u32 peerRankId, const std::string &commIdentifier, const std::string &tag,
     bool useSuperPodMode, bool isUsedRdmaLevel0)
 {
-    return peerRankId == INVALID_VALUE_RANKID ? Heartbeat::GetInstance(deviceLogicID)
+    return peerRankId == INVALID_VALUE_RANKID ? Heartbeat::GetInstance(userDevId)
                                                     .RegisterToHeartBeat(userRank, devType, rankInfoList, port,
         isNeedNic, commIdentifier, useSuperPodMode, isUsedRdmaLevel0) :
-                                                Heartbeat::GetInstance(deviceLogicID)
+                                                Heartbeat::GetInstance(userDevId)
                                                     .RegisterToHeartBeat(userRank, devType, rankInfoList, port,
         isNeedNic, peerRankId, commIdentifier, tag, useSuperPodMode, isUsedRdmaLevel0);
 }
 
-void UnRegisterRanks(s32 deviceLogicID, DevType devType, const std::string &commIdentifier, const std::string &tag)
+void UnRegisterRanks(s32 userDevId, DevType devType, const std::string &commIdentifier, const std::string &tag)
 {
-    return tag.empty() ? Heartbeat::GetInstance(deviceLogicID).UnRegisterToHeartBeat(devType, commIdentifier) :
-                         Heartbeat::GetInstance(deviceLogicID).UnRegisterToHeartBeat(devType, commIdentifier, tag);
+    return tag.empty() ? Heartbeat::GetInstance(userDevId).UnRegisterToHeartBeat(devType, commIdentifier) :
+                         Heartbeat::GetInstance(userDevId).UnRegisterToHeartBeat(devType, commIdentifier, tag);
 }
 
-HcclResult SetRankPortInfo(s32 deviceLogicID, bool isUseRankPort, std::vector<u32> &ranksPort)
+HcclResult SetRankPortInfo(s32 userDevId, bool isUseRankPort, std::vector<u32> &ranksPort)
 {
-    return Heartbeat::GetInstance(deviceLogicID).SetRankPortInfo(isUseRankPort, ranksPort, ranksPort, false);
+    return Heartbeat::GetInstance(userDevId).SetRankPortInfo(isUseRankPort, ranksPort, ranksPort, false);
 }
 
 
-std::vector<std::string> GetErrStatusVec(s32 deviceLogicID, const std::string &group)
+std::vector<std::string> GetErrStatusVec(s32 userDevId, const std::string &group)
 {
-    return Heartbeat::GetInstance(deviceLogicID).GetErrStatusVec(group);
+    return Heartbeat::GetInstance(userDevId).GetErrStatusVec(group);
 }
 
 __attribute__((constructor)) void HeartBeatCallBackInit()
