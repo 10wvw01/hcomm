@@ -44,7 +44,6 @@ HcclResult HcclCommDfxLite::Init(u32 deviceId, const std::string& commTag, u32 r
     opInfoQueue_ = new Hccl::DfxOpInfoCircularQueue();
     queueInitialized_ = true;
 
-    Hccl::NewProfilingHandlerLite::GetInstance().SetCachedGroupName(commTag_, rankSize_);
     Hccl::NewProfilingHandlerLite::GetInstance().SetCachedCommInfo(
         Hccl::NewProfilingHandlerLite::GetInstance().GetProfHashId(commTag_.c_str(), commTag_.length()),
         localRank_, rankSize_);

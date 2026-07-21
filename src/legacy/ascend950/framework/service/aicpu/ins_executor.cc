@@ -124,7 +124,7 @@ void InsExecutor::ReportMainStreamTask(const StreamLite &stream, MainStreamTaskT
     flagTaskInfo.taskId   = stream.GetRtsq()->GetTaskId();
     flagTaskInfo.type     = type;
     HCCL_INFO("[%s] TaskInfo taskId %u", __func__, flagTaskInfo.taskId);
-    NewProfilingHandlerLite::GetInstance().ReportMainStreamTask(flagTaskInfo);
+    ProfilingHandlerLite::GetInstance().ReportMainStreamTask(flagTaskInfo);
 }
 
 void InsExecutor::ExecuteAllQueues950(const InsQueue &insQueue, StreamLiteMgr *streamLiteMgr)

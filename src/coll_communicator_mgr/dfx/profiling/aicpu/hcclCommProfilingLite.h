@@ -10,7 +10,7 @@
 #ifndef HCCL_COMM_PROFILING_LITE_H
 #define HCCL_COMM_PROFILING_LITE_H
 #include "new_profiling_reporter_lite.h"
-#include "aicpu_ts_thread.h"
+#include "hccl/hccl_types.h"
 #include <vector>
 
 namespace hccl {
@@ -30,4 +30,4 @@ private:
 };
 }
 
-#endif 
+#endif

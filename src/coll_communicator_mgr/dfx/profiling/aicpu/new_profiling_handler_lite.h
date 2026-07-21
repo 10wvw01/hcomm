@@ -65,7 +65,6 @@ public:
     HcclResult                   Init();
     void                         ReportHcclOpInfo(const NewDfxOpInfo &opInfo) const;
     void                         ReportMainStreamTask(const FlagTaskInfo &flagTaskInfo) const;
-    void                         SetCachedGroupName(const std::string &groupName, u32 rankSize);
     uint64_t                     GetCachedAlgTypeHashId() const;
     void                         UpdateProfSwitch();
     void                         SetProL0On(bool val);
