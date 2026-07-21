@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -7,10 +7,15 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-#include "host_rdma.h"
-#include "pcie_nic.h"
+#ifndef COLL_COMM_CONFIG_H
+#define COLL_COMM_CONFIG_H
 
-int GetNpuHostRdmaIp(int npu_id, char* ip_addr, size_t ip_addr_len)
-{
-    return GetNpuRoceIp(npu_id, ip_addr, ip_addr_len);
-}
+#include "comm_config_pub.h"
+#include "hccl/hccl_types.h"
+
+namespace hccl {
+HcclResult ApplyHcclCommConfig(const HcclCommConfig *hcclCommConfig, CommConfig &commConfig,
+    uint32_t &opExpansionMode);
+}  // namespace hccl
+
+#endif /* COLL_COMM_CONFIG_H */

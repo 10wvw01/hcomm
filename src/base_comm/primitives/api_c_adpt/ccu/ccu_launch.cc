@@ -107,7 +107,6 @@ CcuResult HcommCcuInsQueryResDesc(CcuInsHandle ccuInsHandle, HcommCcuResDescHand
     const uint32_t devLogicId = HcclGetThreadDeviceId();
     auto &insMgr = hcomm::CcuInstanceMgr::GetInstance(devLogicId);
 
-    // 根据 CcuResDesc 的 dieId，从 resPack_ 取该 die 的占用资源 CcuResRepository
     auto &resDescMgr = insMgr.GetResDescMgr();
     uint32_t descriptorDieId = hcomm::CCU_MAX_IODIE_NUM;
     CCU_CHK_RET(resDescMgr.QueryDieId(resDesc, descriptorDieId));

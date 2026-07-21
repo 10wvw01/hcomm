@@ -23,6 +23,7 @@ extern "C" {
  * @param[in] comm HCCL 通信域句柄，不可为 nullptr。
  * @param[in] insHandle CCU 实例句柄。
  * @return HcclResult。
+ * @note 一个通信域最多绑定一个 CCU 实例。重复绑定相同或不同实例均返回 HCCL_E_PARA，且不修改原绑定。
  * @note 绑定成功后，insHandle 的所有权和销毁责任转移给通信域，调用方不得再调用
  *       HcommCcuInsDestroy，也不得将同一 insHandle 绑定到其他通信域；绑定失败时所有权仍归调用方。
  * @note 本接口仅保证多个 HcclCommAssignCcuIns 调用之间的并发安全。调用方必须保证本接口不与
