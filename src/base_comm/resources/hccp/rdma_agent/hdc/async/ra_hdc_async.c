@@ -17,7 +17,6 @@
 #include "ra_async.h"
 #include "ra_rs_comm.h"
 #include "ra_rs_err.h"
-#include "ra_rs_opcode.h"
 #include "ra_hdc.h"
 #include "ra_hdc_socket.h"
 #include "ra_hdc_async_socket.h"

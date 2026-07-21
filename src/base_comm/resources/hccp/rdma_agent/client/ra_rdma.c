@@ -14,7 +14,6 @@
 #include "hccp.h"
 #include "ra.h"
 #include "ra_rs_comm.h"
-#include "ra_rs_opcode.h"
 #include "ra_client_host.h"
 #include "ra_rdma.h"
 

@@ -15,7 +15,6 @@
 #include "ra.h"
 #include "ra_hdc_ctx.h"
 #include "ra_peer_ctx.h"
-#include "ra_rs_opcode.h"
 #include "ra_ctx.h"
 
 struct RaCtxOps gRaHdcCtxOps = {

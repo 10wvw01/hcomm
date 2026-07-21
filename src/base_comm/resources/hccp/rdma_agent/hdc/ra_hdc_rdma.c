@@ -19,7 +19,6 @@
 #include "ra.h"
 #include "ra_rs_comm.h"
 #include "ra_rs_err.h"
-#include "ra_rs_opcode.h"
 #include "dl_hal_function.h"
 #include "ra_rdma_lite.h"
 #include "ra_hdc_lite.h"

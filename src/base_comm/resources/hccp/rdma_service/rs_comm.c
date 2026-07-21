@@ -10,7 +10,7 @@
 
 #include "dl_ibverbs_function.h"
 #include "dl_net_function.h"
-#include "ra_rs_opcode.h"
+#include "ra_rs_comm.h"
 #include "rs.h"
 
 struct OpcodeInterfaceInfo gInterfaceInfoList[] = {

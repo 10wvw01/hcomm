@@ -13,7 +13,6 @@
 #include "ra_hdc.h"
 #include "ra_hdc_tlv.h"
 #include "ra_rs_err.h"
-#include "ra_rs_opcode.h"
 #include "ra.h"
 #include "ra_tlv.h"
 

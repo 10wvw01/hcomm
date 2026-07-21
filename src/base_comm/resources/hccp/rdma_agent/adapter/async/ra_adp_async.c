@@ -14,7 +14,6 @@
 #include "ra_hdc_async.h"
 #include "ra_rs_comm.h"
 #include "ra_rs_err.h"
-#include "ra_rs_opcode.h"
 #include "ra_adp.h"
 #include "ra_adp_pool.h"
 #include "ra_adp_async.h"

@@ -27,7 +27,6 @@
 #include "ra_peer_socket.h"
 #include "ra_rs_comm.h"
 #include "ra_rs_err.h"
-#include "ra_rs_opcode.h"
 
 static unsigned int gWhiteListSwitch = 0;
 

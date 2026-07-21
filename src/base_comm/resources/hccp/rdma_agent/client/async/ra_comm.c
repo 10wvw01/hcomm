@@ -11,7 +11,6 @@
 #include "user_log.h"
 #include "ra_async.h"
 #include "ra_rs_comm.h"
-#include "ra_rs_opcode.h"
 #include "ra_hdc_async.h"
 #include "hccp_async.h"
 
