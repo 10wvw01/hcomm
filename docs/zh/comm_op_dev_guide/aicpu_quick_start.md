@@ -74,7 +74,7 @@ bash build.sh --vendor=cust --ops=p2p --custom_ops_path=./examples/04_custom_ops
     npu-smi set -t custom-op-secverify-mode -i 0 -d 0      # 关闭自定义验签
     ```
 
-    > [!NOTE]说明
+    > [!NOTE] 说明
     > - 关闭驱动安全验签机制存在一定的安全风险，需要用户自行确保自定义通信算子的安全可靠，防止恶意攻击行为。
     > - 更多命令可参考Ascend HDK配套版本的《[npu-smi 命令参考](https://support.huawei.com/enterprise/zh/ascend-computing/ascend-hdk-pid-252764743?category=reference-guides&subcategory=command-reference)》中“AI CPU算子验签”相关章节。
 

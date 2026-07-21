@@ -195,7 +195,7 @@ clean:
     npu-smi set -t custom-op-secverify-mode -i 0 -d 0      # 关闭自定义验签
     ```
 
-    > [!NOTE]说明
+    > [!NOTE] 说明
     > 关闭驱动安全验签机制存在一定的安全风险，需要用户自行确保自定义通信算子的安全可靠，防止恶意攻击行为。
 
 2. 修改AI CPU白名单。

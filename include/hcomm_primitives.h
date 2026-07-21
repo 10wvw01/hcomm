@@ -207,7 +207,7 @@ extern int32_t HcommAclrtNotifyRecordOnThread(ThreadHandle thread, uint64_t dstN
  * @brief 等待通知事件（消费者）
  * @param[in] streamHandle 异步流句柄
  * @param[in] notifyId 通知id
- * @param[in] timeOut 超时时间
+ * @param[in] timeOut 超时时间，单位：毫秒
  * @return 执行状态码 int32_t
  */
 extern int32_t HcommAclrtNotifyWaitOnThread(ThreadHandle thread, uint64_t notifyId, uint32_t timeOut);

@@ -68,7 +68,7 @@ CcuResult Write(ChannelHandle ch, RemoteAddr remote, CcuBuffer local,
 | `CCU_E_PTR` | 当前不存在处于注册中的kernel（接口在kernel注册阶段之外被调用）。 |
 | `CCU_E_NOT_FOUND` | 传入的`remote`/`local`/`len`/`event`句柄未在当前kernel注册。 |
 
-> [!NOTE]说明
+> [!NOTE] 说明
 > 本接口不会返回 `CCU_E_PARA`；channel die不一致由`HcommCcuKernelRegister`返回`CCU_E_PARA`，详见[功能说明](#功能说明)。
 
 ## 约束说明

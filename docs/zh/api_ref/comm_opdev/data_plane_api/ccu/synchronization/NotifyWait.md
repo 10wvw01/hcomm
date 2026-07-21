@@ -51,7 +51,7 @@ CcuResult NotifyWait(ChannelHandle channel, uint32_t localNotifyIdx, uint16_t ma
 | `CCU_SUCCESS` | 操作成功。 |
 | `CCU_E_PTR` | 当前不存在处于注册中的kernel（接口在kernel注册阶段之外被调用）。 |
 
-> [!NOTE]说明
+> [!NOTE] 说明
 > 本接口在调用处不校验channel/`localNotifyIdx`；channel绑定die的一致性由`HcommCcuKernelRegister`统一校验（依据本kernel期间用到的全部channel），不一致时返回`CCU_E_PARA`。
 
 ## 约束说明

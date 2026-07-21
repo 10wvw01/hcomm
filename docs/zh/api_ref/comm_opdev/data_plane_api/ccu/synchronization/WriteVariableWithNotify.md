@@ -22,7 +22,7 @@
 
 在CCU kernel内将"写远端Variable值"与"触发远端Notify信号"合并为单条原子操作，硬件保证"先写值后发Notify"的完成顺序。
 
-> [!CAUTION]注意
+> [!CAUTION] 注意
 > 不可将本接口拆分为独立的"写Variable"与"NotifyRecord"两步调用。硬件层不保证两条独立操作的到达顺序，消费侧收到Notify信号后读取远端Variable时，存在读到旧值的风险。仅本接口能从硬件层保证顺序。
 
 消费侧通过[NotifyWait](NotifyWait.md)等待信号，再通过`AscendC::ccu::GetResByChannel<Variable>(channel, remoteVarIdx)`读取写入的新值。
@@ -59,7 +59,7 @@ CcuResult WriteVariableWithNotify(ChannelHandle channel, Variable var,
 | `CCU_E_NOT_FOUND` | `var`对应的Variable句柄未在当前kernel注册（句柄无效）。 |
 | `CCU_E_PTR` | 当前不存在处于注册中的kernel（接口在kernel注册阶段之外被调用）。 |
 
-> [!NOTE]说明
+> [!NOTE] 说明
 > 本接口在调用处不校验channel/`remoteVarIdx`/`remoteNotifyIdx`；channel绑定die的一致性由`HcommCcuKernelRegister`统一校验（依据本kernel期间用到的全部channel），不一致时返回 `CCU_E_PARA`。本接口不拦截硬件Loop body内调用，请勿在Loop body内使用。
 
 ## 约束说明

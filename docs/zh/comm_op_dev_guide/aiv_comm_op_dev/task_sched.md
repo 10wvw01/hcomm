@@ -18,7 +18,7 @@
 
 1. 获取本端通信内存，在HCCL中称其为HCCL Buffer。
 
-   > [!NOTE]说明
+   > [!NOTE] 说明
    > HCCL Buffer是HCCL每个通信域所管理的一块Device上的锁页内存（Pinned Memory），由于通信任务是异步执行的，为确保用户输入的数据在通信任务实际执行时依然有效，因此需要先将输入数据拷贝到拥有固定内存地址的HCCL Buffer中。
 
 2. 切分输入数据，计算偏移量。

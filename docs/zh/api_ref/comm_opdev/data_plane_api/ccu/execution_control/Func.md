@@ -73,7 +73,7 @@ CcuResult CallFunc(Args... args);
 | `CCU_E_PARA` | 实参个数与`Obj.NumIn()`不一致（该校验在最前，直接返回）。 |
 | `CCU_E_PTR` | 当前不存在处于注册中的kernel（接口在kernel注册阶段之外被调用）。 |
 
-> [!NOTE]说明
+> [!NOTE] 说明
 > 其余失败情形（如在硬件Loop body 内调用、嵌套CallFunc 等）会抛出异常（携带错误码），不通过返回值反馈（见下节"异常"）。
 
 ## 异常（CallFunc）

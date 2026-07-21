@@ -28,7 +28,7 @@
 | 重载2 | 本端HBM（`LocalAddr`） | 本端MS Buffer（`CcuBuffer`） |
 | 重载3 | 本端MS Buffer（`CcuBuffer`） | 本端HBM（`LocalAddr`） |
 
-> [!NOTE]说明
+> [!NOTE] 说明
 > 本接口为异步接口，调用后须通过`EventWait(event, mask)`等待搬运完成，否则目标内存数据不确定。与`EventRecord`不同，硬件搬运完成时自动置位`event[mask]`，无需显式调用`EventRecord`。
 
 ## 函数原型
@@ -66,7 +66,7 @@ CcuResult LocalCopy(LocalAddr dst, CcuBuffer src, Variable len, Event event, uin
 | `CCU_E_PTR` | 当前不存在处于注册中的kernel（接口在kernel注册阶段之外被调用）。 |
 | `CCU_E_NOT_FOUND` | 传入的`dst`/`src`/`len`/`event`句柄未在当前kernel注册。 |
 
-> [!NOTE]说明
+> [!NOTE] 说明
 > 本接口不会返回`CCU_E_PARA`。`len`超过`CcuBuffer`单片4096字节时不会报错（详见"约束说明"），但运行期行为未定义。
 
 ## 约束说明

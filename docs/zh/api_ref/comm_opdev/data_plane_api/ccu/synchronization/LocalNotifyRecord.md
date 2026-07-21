@@ -22,7 +22,7 @@
 
 在CCU kernel内发出同die内跨kernel同步信号的生产者侧接口，以字符串tag标识配对：相同tag的生产/消费两侧自动绑定到同一同步资源。
 
-> [!NOTE]说明
+> [!NOTE] 说明
 > 本接口在C++层实现为`AscendC::ccu::EventRecord(const char* notifyTag, uint16_t mask)`重载，与`EventRecord(Event, mask)`共用同一函数名，通过入参类型区分。适用于同一die内不同kernel之间的顺序同步（同device跨kernel），不适用于跨die或跨rank场景，跨die场景请使用[NotifyRecord](NotifyRecord.md)。
 
 ## 函数原型

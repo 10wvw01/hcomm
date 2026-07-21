@@ -141,7 +141,7 @@ extern HcclResult HcclGetRankSize(HcclComm comm, uint32_t *rankSize) HCOMM_WEAK_
  * @brief Get the rank id of this comm.
  *
  * @param comm A pointer identifying the communication resource based on.
- * @param rankSize  A pointer identifying the rank id.
+ * @param rank  A pointer identifying the rank id.
  * @return HcclResult
  */
 extern HcclResult HcclGetRankId(HcclComm comm, uint32_t *rank) HCOMM_WEAK_SYMBOL;
