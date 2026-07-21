@@ -213,6 +213,11 @@ public:
 
    
 private:
+    // LoopGroupAddLoop / LoopGroupAddLoopFromVar 的公共实现：
+    // config != nullptr 为 config 型 loop（内部 CreateVariable）；否则为 var 型 loop（用 loopParamVar）。
+    CcuResult AddLoopToGroupImpl(const char *tag, CcuLoopGroup group, CcuLoop loop,
+        const CcuLoopConfig *config, const CcuRep::Variable *loopParamVar);
+
     CcuResult GetVariableByHandle(CcuVariableHandle varHandle, CcuRep::Variable **variable);
     CcuResult GetEventByHandle(CcuEventHandle eventHandle, CcuRep::CompletedEvent **event);
     CcuResult LatchBodyError(CcuResult err);

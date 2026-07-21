@@ -1880,30 +1880,25 @@ CcuResult CcuKernel::LoopGroupCreateFromVar(CcuLoopGroup *group, uint32_t maxLoo
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult CcuKernel::LoopGroupAddLoop(CcuLoopGroup group,
-    CcuLoop loop, const CcuLoopConfig *config)
+CcuResult CcuKernel::AddLoopToGroupImpl(const char *tag, CcuLoopGroup group, CcuLoop loop,
+    const CcuLoopConfig *config, const CcuRep::Variable *loopParamVar)
 {
-    if (config == nullptr) {
-        HCCL_ERROR("[CcuKernel::LoopGroupAddLoop] null pointer for config");
-        return CcuResult::CCU_E_PTR;
-    }
-
     auto grpIt = loopGroupMap_.find(group);
     if (grpIt == loopGroupMap_.end()) {
-        HCCL_ERROR("[CcuKernel::LoopGroupAddLoop] invalid group handle %lu", group);
+        HCCL_ERROR("[CcuKernel::%s] invalid group handle %lu", tag, group);
         return CcuResult::CCU_E_PARA;
     }
     auto &grpDesc = grpIt->second;
 
     auto loopIt = loopMap_.find(loop);
     if (loopIt == loopMap_.end()) {
-        HCCL_ERROR("[CcuKernel::LoopGroupAddLoop] invalid loop handle %lu", loop);
+        HCCL_ERROR("[CcuKernel::%s] invalid loop handle %lu", tag, loop);
         return CcuResult::CCU_E_PARA;
     }
     auto &loopDesc = loopIt->second;
 
     if (!loopDesc.bodyDefined) {
-        HCCL_ERROR("[CcuKernel::LoopGroupAddLoop] loop %lu body not defined", loop);
+        HCCL_ERROR("[CcuKernel::%s] loop %lu body not defined", tag, loop);
         return CcuResult::CCU_E_INTERNAL; // CCU_E_LOOP_BODY_UNDEFINED
     }
 
@@ -1912,10 +1907,9 @@ CcuResult CcuKernel::LoopGroupAddLoop(CcuLoopGroup group,
     auto &loopEnginePool = res_.blockExecutor[poolDieId];
     const uint32_t loopIdx = grpDesc.loopCount;
     if (loopIdx >= loopEnginePool.size()) {
-        HCCL_ERROR("[CcuKernel::LoopGroupAddLoop] loopEngine pool exhausted "
-                   "(pool size %zu, loopIdx %u). Pass a larger maxLoopNum to "
-                   "CcuLoopGroupCreate so the pool can be extended at create time.",
-                   loopEnginePool.size(), loopIdx);
+        HCCL_ERROR("[CcuKernel::%s] loopEngine pool exhausted (pool size %zu, loopIdx %u). "
+                   "Pass a larger maxLoopNum at LoopGroup create time to extend the pool.",
+                   tag, loopEnginePool.size(), loopIdx);
         return CcuResult::CCU_E_PARA;
     }
 
@@ -1923,11 +1917,15 @@ CcuResult CcuKernel::LoopGroupAddLoop(CcuLoopGroup group,
     grpDesc.totalLoopNum = grpDesc.loopCount;
 
     CcuRep::CcuRepLoopGroupBundle::LoopEntry entry;
-    entry.config = *config;
     entry.executor = loopEnginePool[loopIdx];
     entry.repLoopBlock = loopDesc.repLoopBlock;
-    entry.loopParamVar = CreateVariable();
-    entry.isVarBased = false;
+    entry.isVarBased = (config == nullptr);
+    if (config != nullptr) {
+        entry.config = *config;
+        entry.loopParamVar = CreateVariable();
+    } else {
+        entry.loopParamVar = CcuRep::Variable(*loopParamVar);
+    }
 
     auto bundle = std::static_pointer_cast<CcuRep::CcuRepLoopGroupBundle>(grpDesc.bundleRep);
     bundle->AddLoop(entry);
@@ -1940,55 +1938,22 @@ CcuResult CcuKernel::LoopGroupAddLoop(CcuLoopGroup group,
     return CcuResult::CCU_SUCCESS;
 }
 
+CcuResult CcuKernel::LoopGroupAddLoop(CcuLoopGroup group,
+    CcuLoop loop, const CcuLoopConfig *config)
+{
+    if (config == nullptr) {
+        HCCL_ERROR("[CcuKernel::LoopGroupAddLoop] null pointer for config");
+        return CcuResult::CCU_E_PTR;
+    }
+    return AddLoopToGroupImpl("LoopGroupAddLoop", group, loop, config, nullptr);
+}
+
 CcuResult CcuKernel::LoopGroupAddLoopFromVar(CcuLoopGroup group,
     CcuLoop loop, CcuVariableHandle loopParamVarHandle)
 {
-    auto grpIt = loopGroupMap_.find(group);
-    if (grpIt == loopGroupMap_.end()) {
-        HCCL_ERROR("[CcuKernel::LoopGroupAddLoopFromVar] invalid group handle %lu", group);
-        return CcuResult::CCU_E_PARA;
-    }
-    auto &grpDesc = grpIt->second;
-
-    auto loopIt = loopMap_.find(loop);
-    if (loopIt == loopMap_.end()) {
-        HCCL_ERROR("[CcuKernel::LoopGroupAddLoopFromVar] invalid loop handle %lu", loop);
-        return CcuResult::CCU_E_PARA;
-    }
-    auto &loopDesc = loopIt->second;
-
-    if (!loopDesc.bodyDefined) {
-        HCCL_ERROR("[CcuKernel::LoopGroupAddLoopFromVar] loop %lu body not defined", loop);
-        return CcuResult::CCU_E_INTERNAL; // CCU_E_LOOP_BODY_UNDEFINED
-    }
-
-    // 资源池统一在 die0 上申请，SelectDie 后由 MoveResourcesToDie 迁移
-    constexpr uint32_t poolDieId = 0;
-    auto &loopEnginePool = res_.blockExecutor[poolDieId];
-    const uint32_t loopIdx = grpDesc.loopCount;
-    if (loopIdx >= loopEnginePool.size()) {
-        HCCL_ERROR("[CcuKernel::LoopGroupAddLoopFromVar] loopEngine pool exhausted "
-                   "(pool size %zu, loopIdx %u). Pass a larger maxLoopNum to "
-                   "CcuLoopGroupCreateFromVar so the pool can be extended at create time.",
-                   loopEnginePool.size(), loopIdx);
-        return CcuResult::CCU_E_PARA;
-    }
-
     CcuRep::Variable *loopParamVarPtr = nullptr;
     CCU_CHK_RET(GetVariableByHandle(loopParamVarHandle, &loopParamVarPtr));
-
-    grpDesc.loopCount++;
-
-    CcuRep::CcuRepLoopGroupBundle::LoopEntry entry;
-    entry.executor = loopEnginePool[loopIdx];
-    entry.repLoopBlock = loopDesc.repLoopBlock;
-    entry.loopParamVar = CcuRep::Variable(*loopParamVarPtr);
-    entry.isVarBased = true;
-
-    auto bundle = std::static_pointer_cast<CcuRep::CcuRepLoopGroupBundle>(grpDesc.bundleRep);
-    bundle->AddLoop(entry);
-
-    return CcuResult::CCU_SUCCESS;
+    return AddLoopToGroupImpl("LoopGroupAddLoopFromVar", group, loop, nullptr, loopParamVarPtr);
 }
 
 void CcuKernel::SetInstrId(uint32_t instrId)
