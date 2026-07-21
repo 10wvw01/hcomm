@@ -45,7 +45,7 @@ void AicpuDaemonService::ServiceRun(void *info)
             HCCL_RUN_INFO("Background thread needBreak");
             break;
         }
-        SaluSleep(TEN_MILLISECOND_OF_USLEEP);
+        SaluSleep(TEN_MILLISECOND_OF_USLEEP * 100);
     }
     HCCL_RUN_INFO("Exit background thread");
 }
