@@ -25,7 +25,7 @@
 ## 函数原型
 
 ```c
-HcommResult HcommMemReg(EndpointHandle endpointHandle, const char *memTag, const CommMem *mem, HcommMemHandle *memHandle)
+HcommResult HcommMemReg(EndpointHandle endpointHandle, const char *memTag, const CommMem *mem, HcommMemHandle *memHandle)
 ```
 
 ## 参数说明
@@ -75,6 +75,6 @@ CommMem mem = {
     .addr = reinterpret_cast<void*>(0x1111),
     .size = 100
 };
-HcommMemHandle memHandle;
+HcommMemHandle memHandle;
 result = HcommMemReg(endpointHandle, memTag, &mem, &memHandle);
 ```

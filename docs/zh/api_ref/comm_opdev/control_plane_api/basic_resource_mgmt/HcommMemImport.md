@@ -74,7 +74,7 @@ CommMem mem = {
     .addr = reinterpret_cast<void*>(0x1111),
     .size = 100
 };
-HcommMemHandle memHandle;
+HcommMemHandle memHandle;
 result = HcommMemReg(endpointHandle, memTag, &mem, &memHandle);
 
 uint32_t memDescLen = 0;
