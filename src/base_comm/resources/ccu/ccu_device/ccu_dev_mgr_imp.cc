@@ -573,7 +573,7 @@ HcclResult CcuDevMgrImp::ReleaseResHandle(const int32_t deviceLogicId,
     return ret;
 }
 
-HcclResult CcuDevMgrImp::QueryRemainRes(const int32_t deviceLogicId, const uint8_t dieId, const Hccl::ResType &internalType, uint32_t &remainNum)
+HcclResult CcuDevMgrImp::QueryRemainRes(const int32_t deviceLogicId, const uint8_t dieId, const ResType &internalType, uint32_t &remainNum)
 {
     HcclResult ret;
     EXCEPTION_HANDLE_BEGIN

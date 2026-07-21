@@ -112,16 +112,15 @@ CcuResult CcuResDescMgr::QueryRemainRes(HcommCcuResDescHandle handle, int32_t de
     auto &desc = *it->second;
     const uint8_t dieId = static_cast<uint8_t>(desc.dieId);
 
-    // 遍历全部 Hccl::ResType (LOOP..MISSION, 不含 INS)
-    constexpr Hccl::ResType kResTypes[] = {
-        Hccl::ResType::LOOP, Hccl::ResType::MS, Hccl::ResType::CKE,
-        Hccl::ResType::XN, Hccl::ResType::GSA, Hccl::ResType::MISSION, Hccl::ResType::INS
+    // 遍历全部 ResType (LOOP..MISSION, 不含 INS)
+    constexpr ResType kResTypes[] = {
+        ResType::LOOP, ResType::MS, ResType::CKE,
+        ResType::XN, ResType::GSA, ResType::MISSION, ResType::INS
     };
 
     uint32_t remainNum = 0;
     for (auto internalType : kResTypes) {
         // 查询最大连续剩余
-        // Hccl::CcuResBatchAllocator::GetInstance(devLogicId).QueryRemainRes(dieId, internalType, remainNum);
         if (CcuDevMgrImp::QueryRemainRes(devLogicId, dieId, internalType, remainNum) != HCCL_SUCCESS) {
             HCCL_ERROR("[CcuResDescMgr][%s] devLogicId[%d] dieId[%u] resType[%s] query failed",
                 __func__, devLogicId, dieId, internalType.Describe().c_str());

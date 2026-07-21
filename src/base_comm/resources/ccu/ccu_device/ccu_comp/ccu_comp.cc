@@ -814,7 +814,7 @@ HcclResult CcuComponent::ReleaseRes(const uint8_t dieId, const ResType resType, 
 }
 
 HcclResult CcuComponent::GetAllocatedRanges(const uint8_t dieId,
-    const Hccl::ResType resType, std::vector<ResInfo> &ranges) const
+    const ResType resType, std::vector<ResInfo> &ranges) const
 {
     CHK_RET(CheckDieValid(__func__, devLogicId_, dieId, dieEnableFlags_));
 

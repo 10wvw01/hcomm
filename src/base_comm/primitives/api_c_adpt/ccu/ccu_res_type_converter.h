@@ -20,16 +20,16 @@
 
 namespace hcomm {
 
-inline CcuResult ConvertHcommCcuResTypeToHcclResType(HcommCcuResType ccuResType, Hccl::ResType &hcclResType)
+inline CcuResult ConvertHcommCcuResTypeToHcclResType(HcommCcuResType ccuResType, ResType &hcclResType)
 {
-    static constexpr std::array<Hccl::ResType::Value, 7> RES_TYPE_MAP = {
-        Hccl::ResType::LOOP,     // <- HCOMM_CCU_RES_TYPE_LOOP
-        Hccl::ResType::MS,       // <- HCOMM_CCU_RES_TYPE_CCU_BUF
-        Hccl::ResType::XN,       // <- HCOMM_CCU_RES_TYPE_VARIABLE
-        Hccl::ResType::GSA,      // <- HCOMM_CCU_RES_TYPE_ADDRESS
-        Hccl::ResType::CKE,      // <- HCOMM_CCU_RES_TYPE_EVENT
-        Hccl::ResType::MISSION,  // <- HCOMM_CCU_RES_TYPE_CCU_THREAD
-        Hccl::ResType::INS       // <- HCOMM_CCU_RES_TYPE_INSTRUCTION
+    static constexpr std::array<ResType::Value, 7> RES_TYPE_MAP = {
+        ResType::LOOP,     // <- HCOMM_CCU_RES_TYPE_LOOP
+        ResType::MS,       // <- HCOMM_CCU_RES_TYPE_CCU_BUF
+        ResType::XN,       // <- HCOMM_CCU_RES_TYPE_VARIABLE
+        ResType::GSA,      // <- HCOMM_CCU_RES_TYPE_ADDRESS
+        ResType::CKE,      // <- HCOMM_CCU_RES_TYPE_EVENT
+        ResType::MISSION,  // <- HCOMM_CCU_RES_TYPE_CCU_THREAD
+        ResType::INS       // <- HCOMM_CCU_RES_TYPE_INSTRUCTION
     };
     const int32_t resTypeIndex = static_cast<int32_t>(ccuResType);
     if ((resTypeIndex < 0) || (static_cast<std::size_t>(resTypeIndex) >= RES_TYPE_MAP.size())) {
@@ -39,20 +39,20 @@ inline CcuResult ConvertHcommCcuResTypeToHcclResType(HcommCcuResType ccuResType,
     return CcuResult::CCU_SUCCESS;
 }
 
-inline CcuResult ConvertHcclResTypeToHcommCcuResType(Hccl::ResType hcclResType, HcommCcuResType &ccuResType)
+inline CcuResult ConvertHcclResTypeToHcommCcuResType(ResType hcclResType, HcommCcuResType &ccuResType)
 {
-    static constexpr std::array<HcommCcuResType, static_cast<std::size_t>(Hccl::ResType::__COUNT__)>
+    static constexpr std::array<HcommCcuResType, static_cast<std::size_t>(ResType::__COUNT__)>
         RES_TYPE_MAP = {
-            HCOMM_CCU_RES_TYPE_LOOP,         // <- Hccl::ResType::LOOP
-            HCOMM_CCU_RES_TYPE_CCU_BUF,      // <- Hccl::ResType::MS
-            HCOMM_CCU_RES_TYPE_EVENT,        // <- Hccl::ResType::CKE
-            HCOMM_CCU_RES_TYPE_VARIABLE,     // <- Hccl::ResType::XN
-            HCOMM_CCU_RES_TYPE_INVALID,      // <- Hccl::ResType::COUNT_XN
-            HCOMM_CCU_RES_TYPE_ADDRESS,      // <- Hccl::ResType::GSA
-            HCOMM_CCU_RES_TYPE_INSTRUCTION,  // <- Hccl::ResType::INS
-            HCOMM_CCU_RES_TYPE_CCU_THREAD    // <- Hccl::ResType::MISSION
+            HCOMM_CCU_RES_TYPE_LOOP,         // <- ResType::LOOP
+            HCOMM_CCU_RES_TYPE_CCU_BUF,      // <- ResType::MS
+            HCOMM_CCU_RES_TYPE_EVENT,        // <- ResType::CKE
+            HCOMM_CCU_RES_TYPE_VARIABLE,     // <- ResType::XN
+            HCOMM_CCU_RES_TYPE_INVALID,      // <- ResType::COUNT_XN
+            HCOMM_CCU_RES_TYPE_ADDRESS,      // <- ResType::GSA
+            HCOMM_CCU_RES_TYPE_INSTRUCTION,  // <- ResType::INS
+            HCOMM_CCU_RES_TYPE_CCU_THREAD    // <- ResType::MISSION
         };
-    const auto resTypeIndex = static_cast<std::size_t>(static_cast<Hccl::ResType::Value>(hcclResType));
+    const auto resTypeIndex = static_cast<std::size_t>(static_cast<ResType::Value>(hcclResType));
     if ((resTypeIndex >= RES_TYPE_MAP.size()) || (RES_TYPE_MAP[resTypeIndex] == HCOMM_CCU_RES_TYPE_INVALID)) {
         return CcuResult::CCU_E_PARA;
     }

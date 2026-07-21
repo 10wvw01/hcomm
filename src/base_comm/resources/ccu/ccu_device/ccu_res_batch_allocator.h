@@ -42,7 +42,7 @@ public:
     HcclResult AllocResHandle(const CcuResReq& resReq, CcuResHandle &resHandle);
     HcclResult ReleaseResHandle(const CcuResHandle& handle);
     HcclResult GetResource(const CcuResHandle& handle, CcuResRepository &ccuResRepo);
-    HcclResult QueryRemainRes(uint8_t dieId, Hccl::ResType resType, uint32_t &remainNum) const;
+    HcclResult QueryRemainRes(uint8_t dieId, ResType resType, uint32_t &remainNum) const;
 private:
     class CcuMissionMgr {
     public:
@@ -80,7 +80,7 @@ private:
     HcclResult ReleaseResource(std::unique_ptr<CcuResRepository>& resRepoPtr);
     void ReleaseBlockResource(std::unique_ptr<CcuResRepository> &resRepoPtr);
     HcclResult ReleaseNonBlockTypeRes(std::unique_ptr<CcuResRepository>& resRepoPtr) const;
-    HcclResult CollectAllocatedRanges(uint8_t dieId, Hccl::ResType resType,
+    HcclResult CollectAllocatedRanges(uint8_t dieId, ResType resType,
         std::vector<ResInfo> &ranges) const;
     void CollectReservedBlockRanges(size_t idx, const std::vector<std::vector<BlockInfo>> &dieBlocks,
         std::vector<ResInfo> &ranges) const;

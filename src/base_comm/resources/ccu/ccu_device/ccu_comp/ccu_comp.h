@@ -64,7 +64,7 @@ public:
     HcclResult AllocXn(const uint8_t dieId, const uint32_t num, std::vector<ResInfo> &xnInfos);
     HcclResult ReleaseXn(const uint8_t dieId, const std::vector<ResInfo> &xnInfos);
 
-    HcclResult GetAllocatedRanges(const uint8_t dieId, const Hccl::ResType resType,
+    HcclResult GetAllocatedRanges(const uint8_t dieId, const ResType resType,
         std::vector<ResInfo> &ranges) const;
     
     // 0.5rtt专用接口

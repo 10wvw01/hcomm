@@ -61,7 +61,7 @@ CcuResult HcommCcuInsResDescDestroy(HcommCcuResDescHandle handle)
 
 CcuResult HcommCcuInsResDescSetNum(HcommCcuResDescHandle handle, HcommCcuResType resType, uint32_t resNum)
 {
-    Hccl::ResType ccuResType;
+    hcomm::ResType ccuResType;
     CCU_CHK_RET(hcomm::ConvertHcommCcuResTypeToHcclResType(resType, ccuResType));
 
     const uint32_t devLogicId = HcclGetThreadDeviceId();
@@ -72,7 +72,7 @@ CcuResult HcommCcuInsResDescSetNum(HcommCcuResDescHandle handle, HcommCcuResType
 CcuResult HcommCcuInsResDescQueryNum(HcommCcuResDescHandle handle, HcommCcuResType resType, uint32_t *num)
 {
     CCU_CHK_PTR_NULL(num);
-    Hccl::ResType ccuResType;
+    hcomm::ResType ccuResType;
     CCU_CHK_RET(hcomm::ConvertHcommCcuResTypeToHcclResType(resType, ccuResType));
 
     const uint32_t devLogicId = HcclGetThreadDeviceId();
@@ -116,17 +116,17 @@ CcuResult HcommCcuQueryRemainResDesc(HcommCcuResDescHandle handle)
 static CcuResult ConvertCcuResReqToResDesc(hcomm::CcuResDescMgr &resDescMgr,
     HcommCcuResDescHandle resDesc, const hcomm::CcuResReq &resReq, uint32_t instrCount, uint32_t selectedDie)
 {
-    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, Hccl::ResType::LOOP,
+    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::LOOP,
         resReq.loopEngineReq[selectedDie] + resReq.blockLoopEngineReq[selectedDie]));
-    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, Hccl::ResType::MS,
+    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::MS,
         resReq.msReq[selectedDie] + resReq.blockMsReq[selectedDie]));
-    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, Hccl::ResType::XN,
+    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::XN,
         resReq.xnReq[selectedDie] + resReq.continuousXnReq[selectedDie]));
-    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, Hccl::ResType::GSA, resReq.gsaReq[selectedDie]));
-    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, Hccl::ResType::CKE,
+    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::GSA, resReq.gsaReq[selectedDie]));
+    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::CKE,
         resReq.ckeReq[selectedDie] + resReq.blockCkeReq[selectedDie]));
-    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, Hccl::ResType::MISSION, resReq.missionReq.req[selectedDie]));
-    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, Hccl::ResType::INS, instrCount));
+    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::MISSION, resReq.missionReq.req[selectedDie]));
+    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::INS, instrCount));
     return CcuResult::CCU_SUCCESS;
 }
 
