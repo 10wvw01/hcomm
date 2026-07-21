@@ -400,7 +400,10 @@ TEST_F(CcuErrorHandlerTest, test_error_info_when_rep_type_is_read)
     locToken.Reset(2);  // locToken id
     Memory loc{locAddr, locToken};
     MOCKER(CcuErrorHandler::GetCcuGSAValue).stubs().with(mockcpp::any(), mockcpp::any(), eq(1)).will(returnValue(0xa));
-    MOCKER(CcuErrorHandler::GetCcuXnValue).stubs().with(mockcpp::any(), mockcpp::any(), eq(2)).will(returnValue(0xb));
+    MOCKER(CcuErrorHandler::GetCcuXnValue)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), eq(2))
+        .will(returnValue(static_cast<uint64_t>(0xb)));
 
     Address remAddr;
     remAddr.Reset(3);  // remAddr id
@@ -408,11 +411,17 @@ TEST_F(CcuErrorHandlerTest, test_error_info_when_rep_type_is_read)
     remToken.Reset(4);  // remToken id
     Memory rem{remAddr, remToken};
     MOCKER(CcuErrorHandler::GetCcuGSAValue).stubs().with(mockcpp::any(), mockcpp::any(), eq(3)).will(returnValue(0xc));
-    MOCKER(CcuErrorHandler::GetCcuXnValue).stubs().with(mockcpp::any(), mockcpp::any(), eq(4)).will(returnValue(0xd));
+    MOCKER(CcuErrorHandler::GetCcuXnValue)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), eq(4))
+        .will(returnValue(static_cast<uint64_t>(0xd)));
 
     Variable len;
     len.Reset(5);
-    MOCKER(CcuErrorHandler::GetCcuXnValue).stubs().with(mockcpp::any(), mockcpp::any(), eq(5)).will(returnValue(0xe));
+    MOCKER(CcuErrorHandler::GetCcuXnValue)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), eq(5))
+        .will(returnValue(static_cast<uint64_t>(0xe)));
 
     MaskSignal sem;
     sem.Reset(5);  // sem id
@@ -448,7 +457,10 @@ TEST_F(CcuErrorHandlerTest, test_error_info_when_rep_type_is_write)
     locToken.Reset(2);  // locToken id
     Memory loc{locAddr, locToken};
     MOCKER(CcuErrorHandler::GetCcuGSAValue).stubs().with(mockcpp::any(), mockcpp::any(), eq(1)).will(returnValue(0xa));
-    MOCKER(CcuErrorHandler::GetCcuXnValue).stubs().with(mockcpp::any(), mockcpp::any(), eq(2)).will(returnValue(0xb));
+    MOCKER(CcuErrorHandler::GetCcuXnValue)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), eq(2))
+        .will(returnValue(static_cast<uint64_t>(0xb)));
 
     Address remAddr;
     remAddr.Reset(3);  // remAddr id
@@ -456,11 +468,17 @@ TEST_F(CcuErrorHandlerTest, test_error_info_when_rep_type_is_write)
     remToken.Reset(4);  // remToken id
     Memory rem{remAddr, remToken};
     MOCKER(CcuErrorHandler::GetCcuGSAValue).stubs().with(mockcpp::any(), mockcpp::any(), eq(3)).will(returnValue(0xc));
-    MOCKER(CcuErrorHandler::GetCcuXnValue).stubs().with(mockcpp::any(), mockcpp::any(), eq(4)).will(returnValue(0xd));
+    MOCKER(CcuErrorHandler::GetCcuXnValue)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), eq(4))
+        .will(returnValue(static_cast<uint64_t>(0xd)));
 
     Variable len;
     len.Reset(5);
-    MOCKER(CcuErrorHandler::GetCcuXnValue).stubs().with(mockcpp::any(), mockcpp::any(), eq(5)).will(returnValue(0xe));
+    MOCKER(CcuErrorHandler::GetCcuXnValue)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), eq(5))
+        .will(returnValue(static_cast<uint64_t>(0xe)));
 
     MaskSignal sem;
     sem.Reset(5);  // sem id
