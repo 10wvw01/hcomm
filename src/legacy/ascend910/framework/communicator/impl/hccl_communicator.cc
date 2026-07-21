@@ -1230,7 +1230,7 @@ bool HcclCommunicator::IsEnableRoce()
             if (opInfo.execStatus.kfcStatus == KfcStatus::kStoplaunch)
             {
                 KfcCommand opCmd = KfcCommand::NsStopExec;
-                HCCL_RUN_INFO("[NsRecovery][SetOpExecCmd]set KfcCommand [%d]", opCmd);
+                HCCL_RUN_INFO("[NsRecovery][SetOpExecCmd]set KfcCommand [%d], group[%s]", opCmd, identifier_.c_str());
                 CHK_RET(controlH2D->Put(0, sizeof(KfcCommand), reinterpret_cast<uint8_t *>(&opCmd)));
                 auto waitStopExecCmdTimeoutMs = HcclGetCmdTimeout();
                 auto waitStopExecCmdTimeout = std::chrono::milliseconds(waitStopExecCmdTimeoutMs);
@@ -1293,7 +1293,7 @@ bool HcclCommunicator::IsEnableRoce()
             if (opInfo.execStatus.kfcStatus == KfcStatus::kStopExec || opInfo.execStatus.kfcStatus == KfcStatus::kEnd)
             {
                 KfcCommand opCmd = KfcCommand::NsClear;
-                HCCL_RUN_INFO("[NsRecovery][SetOpExecCmd]set KfcCommand [%d]", opCmd);
+                HCCL_RUN_INFO("[NsRecovery][SetOpExecCmd]set KfcCommand [%d], group[%s]", opCmd, identifier_.c_str());
                 CHK_RET(controlH2D->Put(0, sizeof(KfcCommand), reinterpret_cast<uint8_t *>(&opCmd)));
                 auto waitStopExecCmdTimeoutMs = HcclGetCmdTimeout();
                 auto waitStopExecCmdTimeout = std::chrono::milliseconds(waitStopExecCmdTimeoutMs);
