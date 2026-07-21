@@ -355,19 +355,17 @@ HcclResult FreeThreads(const ThreadHandle *threads, uint32_t threadNum, aclrtBin
 
 HcclResult SupplementThreadNotify(ThreadHandle handle, uint32_t notifyNum)
 {
-    shared_ptr<Thread> threadPtr;
     lock_guard<mutex> lock(g_ThreadMapMtx);
     auto it = g_ThreadMap.find(handle);
     CHK_PRT_RET(it == g_ThreadMap.end(),
         HCCL_ERROR("[%s] thread handle[0x%llx] not found in g_ThreadMap.", __func__, handle), HCCL_E_NOT_FOUND);
-    threadPtr = it->second;
-    if (threadPtr->GetNotifyNum() >= notifyNum) {
+    if (it->second->GetNotifyNum() >= notifyNum) {
         return HCCL_SUCCESS;
     }
-    u32 supplementNum = notifyNum - threadPtr->GetNotifyNum();
-    HCCL_INFO("[%s] supplement notify[%u], current[%u], target[%u]",
-        __func__, supplementNum, threadPtr->GetNotifyNum(), notifyNum);
-    return threadPtr->SupplementNotify(supplementNum);
+    u32 supplementNum = notifyNum - it->second->GetNotifyNum();
+    HCCL_INFO("[%s] supplement notify num:[%u], current notify num:[%u], target notify num:[%u]", __func__,
+        supplementNum, it->second->GetNotifyNum(), notifyNum);
+    return it->second->SupplementNotify(supplementNum);
 }
 #endif
 

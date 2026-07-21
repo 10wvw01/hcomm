@@ -313,10 +313,10 @@ HcclResult HcclDedicatedThreadAcquire(
 {
     CHK_PRT_RET(comm == nullptr, HCCL_ERROR("[%s] comm is null", __func__), HCCL_E_PTR);
     CHK_PRT_RET(thread == nullptr, HCCL_ERROR("[%s] thread is null", __func__), HCCL_E_PTR);
-    CHK_PRT_RET(useType == DED_THREAD_TYPE_INVALID, HCCL_ERROR("[%s] dedThreadType is invalid", __func__), HCCL_E_PARA);
+    CHK_PRT_RET(useType == HCCL_DED_THREAD_TYPE_INVALID, HCCL_ERROR("[%s] dedThreadType is invalid", __func__), HCCL_E_PARA);
 
     auto *hcclComm = static_cast<hccl::hcclComm *>(comm);
-    std::string commId = hcclComm->GetIdentifier();
+    const std::string& commId = hcclComm->GetIdentifier();
     HCCL_INFO("Entry-%s:comm[%s] dedThreadType[%u] notifyNumPerThread[%u]", __func__, commId.c_str(), useType,
         notifyNumPerThread);
     hccl::CollComm *collComm = hcclComm->GetCollComm();
