@@ -24,6 +24,14 @@
 namespace hcomm {
 
 typedef struct {
+    CommMem *remoteMems;
+    uint64_t remoteMemNum;
+    HcommTeamWorkSpaceRequirement workSpaceRequirement;
+    uint64_t workspaceSize;
+    uint64_t reserved[6];
+} HcommTeamWorkSpace;
+
+typedef struct {
     CommAbiHeader header;
     CommEngine engine;
     uint32_t memberNum;
@@ -42,14 +50,6 @@ typedef struct {
     CommMem *mems;
     uint64_t reserved[6];
 } HcommWindow;
-
-typedef struct {
-    CommMem *remoteMems;
-    uint64_t remoteMemNum;
-    HcommTeamWorkSpaceRequirement workSpaceRequirement;
-    uint64_t workspaceSize;
-    uint64_t reserved[6];
-} HcommTeamWorkSpace;
 
 struct WindowEntry {
     HcommWindow hostWindow{};
