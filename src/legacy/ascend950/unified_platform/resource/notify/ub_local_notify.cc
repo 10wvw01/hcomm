@@ -75,10 +75,19 @@ std::unique_ptr<Serializable> UbLocalNotify::GetExchangeDto()
     return std::unique_ptr<Serializable>(dto.release());
 }
 
-void UbLocalNotify::ReleaseResource() const
+void UbLocalNotify::ReleaseResource()
 {
     if (rdmaHandle && memHandle != 0) {
-        HrtRaUbLocalMemUnreg(rdmaHandle, memHandle);
+        if (!RdmaHandleManager::GetInstance().IsHandleValid(rdmaHandle)) {
+            HCCL_WARNING("[UbLocalNotify][%s] skip HrtRaUbLocalMemUnreg, "
+                         "rdmaHandle=%p already invalid (likely DeInit/CtxDestroy done), "
+                         "memHandle=0x%llx",
+                         __func__, rdmaHandle, memHandle);
+            memHandle = 0;
+        } else {
+            HrtRaUbLocalMemUnreg(rdmaHandle, memHandle);
+            memHandle = 0;
+        }
     }
 
     HrtDevResInfo devResInfo;
