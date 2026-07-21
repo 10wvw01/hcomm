@@ -13,7 +13,6 @@
 #include "thread.h"
 #include "stream_lite.h"
 #include "aicpu_thread_process.h"
-#include "read_write_lock.h"
 #include "exception_callback_mgr.h"
 
 namespace Hcomm {
