@@ -50,7 +50,7 @@ constexpr s32 HCCL_EXEC_TIME_OUT_OFFSET_S = 5; // 避免与notifywait timeout时
 
 HcclResult hrtGetSocVer(std::string &socName);
 
-HcclResult stubSetDevice(u32 deviceLogicId);
+HcclResult stubSetDevice(u32 userDevId);
 #endif
 
 #if T_DESC("DeviceMemory管理", true)
@@ -106,9 +106,9 @@ typedef enum tagRtPhyDeviceInfoType {
     RT_PHY_INFO_TYPE_MASTER_ID
 } rtPhyDeviceInfoType_t;
 
-HcclResult hrtEnableP2P(u32 deviceLogicId, u32 devicePhyId);
-HcclResult hrtDisableP2P(u32 deviceLogicId, u32 devicePhyId);
-HcclResult hrtGetP2PStatus(u32 deviceLogicId, u32 devicePhyId, uint32_t *status);
+HcclResult hrtEnableP2P(u32 userDevId, u32 devicePhyId);
+HcclResult hrtDisableP2P(u32 userDevId, u32 devicePhyId);
+HcclResult hrtGetP2PStatus(u32 userDevId, u32 devicePhyId, uint32_t *status);
 
 #endif
 #if T_DESC("RtsTaskCallBack", true)
@@ -142,7 +142,7 @@ HcclResult hrtStreamGetSqid(const rtStream_t stm, uint32_t *sqId);
 HcclResult hrtStreamGetCqid(const rtStream_t stm, uint32_t *cqId, uint32_t *logicCqId);
 HcclResult hrtTaskAbortHandleCallback(aclrtDeviceTaskAbortCallback callback, void *args);
 HcclResult hrtResourceClean();
-HcclResult hrtGetHccsPortNum(u32 deviceLogicId, s32 &num);
+HcclResult hrtGetHccsPortNum(u32 userDevId, s32 &num);
 
 HcclResult hrtGetHcclV2Support(bool *isSupport);
 #endif

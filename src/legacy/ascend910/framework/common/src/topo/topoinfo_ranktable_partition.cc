@@ -137,7 +137,7 @@ HcclResult TopoinfoRanktablePartition::GenerateSubParams(const hccl::RankTable_t
     subParams.rank = subCommRankId;
     subParams.userRank = subRankTable.rankList[subCommRankId].rankId;
     subParams.totalRanks = subRankTable.rankList.size();
-    subParams.logicDevId = globalParams_.logicDevId;
+    subParams.userDevId = globalParams_.userDevId;
     subParams.serverId = subRankTable.rankList[subCommRankId].serverId;
     subParams.deviceType = globalParams_.deviceType;
     subParams.commPortConfig.devPortSwitchOn = globalParams_.commPortConfig.devPortSwitchOn;

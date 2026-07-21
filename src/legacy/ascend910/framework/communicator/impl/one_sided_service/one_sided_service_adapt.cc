@@ -394,9 +394,9 @@ inline static HcclResult HcclBatchParaCheck(HcclBatchData &paraData, std::string
                 HCCL_ERROR("[%s] the remoteRank can't be equal to localRank, please check.", batchString.c_str()), HCCL_E_PARA);
 
     if (GetExternalInputHcclEnableEntryLog()) {
-        s32 deviceLogicId = 0;
+        s32 userDevId = 0;
         s32 streamId = 0;
-        CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+        CHK_RET(hrtGetDeviceRefresh(&userDevId));
         CHK_RET(hrtGetStreamId(paraData.stream, streamId));
         // 记录接口交互信息日志
         std::string logInfo = "Entry-";
@@ -407,8 +407,8 @@ inline static HcclResult HcclBatchParaCheck(HcclBatchData &paraData, std::string
         logInfo.append(std::to_string(paraData.descNum));
         logInfo.append("], streamId[");
         logInfo.append(std::to_string(streamId));
-        logInfo.append("], deviceLogicId[");
-        logInfo.append(std::to_string(deviceLogicId));
+        logInfo.append("], userDevId[");
+        logInfo.append(std::to_string(userDevId));
         logInfo.append("].");
         CHK_RET(hcclComm->SaveTraceInfo(logInfo));
         CHK_RET(AddDescTraceInfo(hcclComm, paraData.desc, paraData.descNum, tag));
@@ -692,4 +692,3 @@ HcclResult HcclCommPrepare(HcclComm comm, const HcclPrepareConfig* prepareConfig
     EXCEPTION_HANDLE_END
     return HCCL_SUCCESS;
 }
-

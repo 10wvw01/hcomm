@@ -42,7 +42,7 @@ public:
     }
 
 private:
-    s32         deviceLogicId{-1};
+    s32         userDevId{-1};
     RdmaHandle  rdmaHandle{nullptr};
     MrHandle    mrHandle{nullptr};
     u32         lkey{0};

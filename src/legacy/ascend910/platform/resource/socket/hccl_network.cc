@@ -22,7 +22,7 @@ HcclResult NetDevContext::Init(NicType nicType, s32 devicePhyId, s32 deviceLogic
     HcclIpAddress backupIp)
 {
     devicePhyId_ = devicePhyId;
-    deviceLogicId_ = deviceLogicId;
+    userDevId_ = deviceLogicId;
     localIp_ = localIp;
     backupIp_ = backupIp;
     nicType_ = nicType;
@@ -34,11 +34,11 @@ HcclResult NetDevContext::Init(NicType nicType, s32 devicePhyId, s32 deviceLogic
     }
 
     if (static_cast<s32>(devicePhyId) == HOST_DEVICE_ID) {
-        deviceLogicId_ = 0;
+        userDevId_ = 0;
     }
 
     if (nicDeployment_ == NICDeployment::NIC_DEPLOYMENT_HOST) {
-        CHK_RET(NetworkManager::GetInstance(deviceLogicId_).StartHostNet(localIp, hostSocketHandle_));
+        CHK_RET(NetworkManager::GetInstance(userDevId_).StartHostNet(localIp, hostSocketHandle_));
     }
 
     return HCCL_SUCCESS;
@@ -50,7 +50,7 @@ HcclResult NetDevContext::GetinfoConfig(const HcclNetDevInfos *info) {
     isBackup_ = info->isBackup;
     u32 deviceLogicId = 0;
     CHK_RET(hrtGetDeviceIndexByPhyId(devicePhyId_, deviceLogicId));
-    deviceLogicId_ = deviceLogicId;
+    userDevId_ = deviceLogicId;
     CHK_RET(ConvertIP(info->addr));
     netDevDeployment_ = info->netdevDeployment;
     protoType_ = info->addr.protoType;
@@ -95,12 +95,12 @@ HcclResult NetDevContext::InitV2(const HcclNetDevInfos *info)
                     return  HCCL_E_PARA;
                 }
                 NetworkMode netMode;
-                NetworkManager::GetInstance(deviceLogicId_).GetNetworkMode(netMode);
+                NetworkManager::GetInstance(userDevId_).GetNetworkMode(netMode);
                 NotifyTypeT notifyType;
-                NetworkManager::GetInstance(deviceLogicId_).GetNotifyType(notifyType);
-                CHK_RET(NetworkManager::GetInstance(deviceLogicId_).CreateRdmaHandle(localIp_, isBackup_, netMode, notifyType, netDevDeployment_));
-                CHK_RET(NetworkManager::GetInstance(deviceLogicId_).CreateNicSocketHandle(localIp_));
-                NetworkManager::GetInstance(deviceLogicId_).GetRdmaHandleByIpAddr(localIp_, handle_);
+                NetworkManager::GetInstance(userDevId_).GetNotifyType(notifyType);
+                CHK_RET(NetworkManager::GetInstance(userDevId_).CreateRdmaHandle(localIp_, isBackup_, netMode, notifyType, netDevDeployment_));
+                CHK_RET(NetworkManager::GetInstance(userDevId_).CreateNicSocketHandle(localIp_));
+                NetworkManager::GetInstance(userDevId_).GetRdmaHandleByIpAddr(localIp_, handle_);
 
                 CHK_PTR_NULL(handle_);
                 HCCL_INFO("[NetDevContext][InitV2]Deployment is device and proto is roce");
@@ -110,9 +110,9 @@ HcclResult NetDevContext::InitV2(const HcclNetDevInfos *info)
             {
                 nicType_ = NicType::VNIC_TYPE;
                 nicDeployment_ = NICDeployment::NIC_DEPLOYMENT_DEVICE;
-                CHK_RET(NetworkManager::GetInstance(deviceLogicId_).CreateVnicSocketHandle(localIp_));
+                CHK_RET(NetworkManager::GetInstance(userDevId_).CreateVnicSocketHandle(localIp_));
                 RaResourceInfo raResourceInfo;
-                NetworkManager::GetInstance(deviceLogicId_).GetRaResourceInfo(raResourceInfo);
+                NetworkManager::GetInstance(userDevId_).GetRaResourceInfo(raResourceInfo);
                 IpSocket &sock = raResourceInfo.vnicSocketMap[localIp_];
                 handle_ = sock.nicSocketHandle;
                 CHK_PTR_NULL(handle_);
@@ -129,8 +129,8 @@ HcclResult NetDevContext::InitV2(const HcclNetDevInfos *info)
                     HCCL_ERROR("[NetDevContext][InitV2]rdmaFlag is ERROR, please check the configuration.");
                     return  HCCL_E_PARA;
                 }
-                CHK_RET(NetworkManager::GetInstance(deviceLogicId_).CreateNicSocketHandle(localIp_));
-                NetworkManager::GetInstance(deviceLogicId_).GetNicHandleByIpAddr(localIp_, handle_);
+                CHK_RET(NetworkManager::GetInstance(userDevId_).CreateNicSocketHandle(localIp_));
+                NetworkManager::GetInstance(userDevId_).GetNicHandleByIpAddr(localIp_, handle_);
                 CHK_PTR_NULL(handle_);
                 HCCL_INFO("[NetDevContext][InitV2]Deployment is device and proto is tcp");
                 break;
@@ -147,9 +147,9 @@ HcclResult NetDevContext::InitV2(const HcclNetDevInfos *info)
             {
                 nicType_ = NicType::HOST_NIC_TYPE;
                 nicDeployment_ = NICDeployment::NIC_DEPLOYMENT_HOST;
-                CHK_RET(NetworkManager::GetInstance(deviceLogicId_).CreateHostSocketHandle(localIp_, handle_));
+                CHK_RET(NetworkManager::GetInstance(userDevId_).CreateHostSocketHandle(localIp_, handle_));
                 RaResourceInfo raResourceInfo;
-                NetworkManager::GetInstance(deviceLogicId_).GetRaResourceInfo(raResourceInfo);
+                NetworkManager::GetInstance(userDevId_).GetRaResourceInfo(raResourceInfo);
                 IpSocket &sock = raResourceInfo.hostNetSocketMap[localIp_];
                 handle_ = sock.nicSocketHandle;
                 CHK_PTR_NULL(handle_);
@@ -162,8 +162,8 @@ HcclResult NetDevContext::InitV2(const HcclNetDevInfos *info)
                 nicDeployment_ = NICDeployment::NIC_DEPLOYMENT_HOST;
                 NetworkMode netMode = NETWORK_PEER_ONLINE;
                 NotifyTypeT notifyType = NOTIFY;
-                CHK_RET(NetworkManager::GetInstance(deviceLogicId_).CreateRdmaHandle(localIp_, isBackup_, netMode, notifyType, netDevDeployment_));
-                NetworkManager::GetInstance(deviceLogicId_).GetRdmaHandleByIpAddr(localIp_, handle_);
+                CHK_RET(NetworkManager::GetInstance(userDevId_).CreateRdmaHandle(localIp_, isBackup_, netMode, notifyType, netDevDeployment_));
+                NetworkManager::GetInstance(userDevId_).GetRdmaHandleByIpAddr(localIp_, handle_);
                 CHK_PTR_NULL(handle_);
                 HCCL_INFO("[NetDevContext][InitV2]Deployment is host and proto is roce");
                 break;
@@ -184,7 +184,7 @@ HcclResult NetDevContext::InitV2(const HcclNetDevInfos *info)
 HcclResult NetDevContext::Deinit()
 {
     if (nicDeployment_ == NICDeployment::NIC_DEPLOYMENT_HOST) {
-        CHK_RET(NetworkManager::GetInstance(deviceLogicId_).StopHostNet(hostSocketHandle_, localIp_));
+        CHK_RET(NetworkManager::GetInstance(userDevId_).StopHostNet(hostSocketHandle_, localIp_));
     }
     return HCCL_SUCCESS;
 }
@@ -194,13 +194,13 @@ HcclResult NetDevContext::DeinitV2()
     if (netDevDeployment_ == HcclNetDevDeployment::HCCL_NETDEV_DEPLOYMENT_DEVICE) {
         switch (protoType_) {
             case HCCL_PROTO_TYPE_ROCE:
-                CHK_RET(NetworkManager::GetInstance(deviceLogicId_).StopRdmaHandle(localIp_, netDevDeployment_));
+                CHK_RET(NetworkManager::GetInstance(userDevId_).StopRdmaHandle(localIp_, netDevDeployment_));
                 break;
             case HCCL_PROTO_TYPE_BUS:
-                CHK_RET(NetworkManager::GetInstance(deviceLogicId_).StopVnicSocketHandle(localIp_));
+                CHK_RET(NetworkManager::GetInstance(userDevId_).StopVnicSocketHandle(localIp_));
                 break;
             case HCCL_PROTO_TYPE_TCP:
-                CHK_RET(NetworkManager::GetInstance(deviceLogicId_).StopNicSocketHandle( localIp_));
+                CHK_RET(NetworkManager::GetInstance(userDevId_).StopNicSocketHandle( localIp_));
                 break;
             default: // 保留
                 HCCL_ERROR("[NetDevContext][DeinitV2]this prototype [%u] is not supported in host mode, please check the configuration.", protoType_);
@@ -210,10 +210,10 @@ HcclResult NetDevContext::DeinitV2()
     else if(netDevDeployment_ == HcclNetDevDeployment::HCCL_NETDEV_DEPLOYMENT_HOST) {
         switch (protoType_) {
             case HCCL_PROTO_TYPE_TCP:
-                CHK_RET(NetworkManager::GetInstance(deviceLogicId_).StopHostSocketHandle(localIp_));
+                CHK_RET(NetworkManager::GetInstance(userDevId_).StopHostSocketHandle(localIp_));
                 break;
             case HCCL_PROTO_TYPE_ROCE:
-                CHK_RET(NetworkManager::GetInstance(deviceLogicId_).StopRdmaHandle(localIp_, netDevDeployment_));
+                CHK_RET(NetworkManager::GetInstance(userDevId_).StopRdmaHandle(localIp_, netDevDeployment_));
                 break;
             default: // 保留
                 HCCL_ERROR("[NetDevContext][DeinitV2]this prototype [%u] is not supported in device mode, please check the configuration.", protoType_);

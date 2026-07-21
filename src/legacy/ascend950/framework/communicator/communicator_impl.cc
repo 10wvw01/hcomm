@@ -119,7 +119,7 @@ HcclResult CommunicatorImpl::Init(const CommParams &commParams, const std::strin
 
 HcclResult CommunicatorImpl::InitCommResource(const CommParams &commParams)
 {
-    HrtSetDevice(devLogicId);
+    HrtSetDevice(userDevId);
     if (IsNeedDpu()) {
         InitHccpPeer();
     }
@@ -222,7 +222,7 @@ HcclResult CommunicatorImpl::Init(const CommParams &commParams, std::unique_ptr<
             HrtSetDevice(inputDevLogicId);
             InitCommonData(commParams);
             InitRankGraph(inputRankGraph);
-            HrtSetDevice(devLogicId);
+            HrtSetDevice(userDevId);
             if (IsNeedDpu()) {
                 InitHccpPeer();
             }
@@ -320,7 +320,7 @@ HcclResult CommunicatorImpl::CreateSubComm(const CommParams &subCommParams, cons
             // 创建子虚拟拓扑
             std::unique_ptr<RankGraph> subRankGraph = rankGraph->CreateSubRankGraph(rankIds);
             // 初始化子通信域
-            CHK_RET(subCommImpl->Init(subCommParams, subRankGraph, devLogicId));
+            CHK_RET(subCommImpl->Init(subCommParams, subRankGraph, userDevId));
             auto rankIpPortMap = GetSocketManager().GetSubCommDeviceServerListenPortMap(rankIds);
             RankIpPortMapPtr rankIpPortMapPtr = std::make_shared<decltype(rankIpPortMap)>(std::move(rankIpPortMap));
             CHK_RET(subCommImpl->SetRankIpPortMap(rankIpPortMapPtr));
@@ -345,7 +345,7 @@ HcclResult CommunicatorImpl::CreateSubComm(const CommParams &subCommParams, cons
             subCommImpl->rankIdsVec = rankIds;
             HCCL_INFO("[%s]rankIds size[%u], rankIdsVec size[%u]", __func__, rankIds.size(), subCommImpl->rankIdsVec.size());
             // 初始化子通信域
-            CHK_RET(subCommImpl->Init(subCommParams, subRankGraph, subConfig, devLogicId));
+            CHK_RET(subCommImpl->Init(subCommParams, subRankGraph, subConfig, userDevId));
             auto rankIpPortMap = GetSocketManager().GetSubCommDeviceServerListenPortMap(rankIds);
             RankIpPortMapPtr rankIpPortMapPtr = std::make_shared<decltype(rankIpPortMap)>(std::move(rankIpPortMap));
             CHK_RET(subCommImpl->SetRankIpPortMap(rankIpPortMapPtr));
@@ -1201,8 +1201,8 @@ void CommunicatorImpl::InitCommonData(const CommParams &commParams)
     rankInParentComm       = commParams.rankInParentComm;
     devType                = commParams.devType;
     isWorldGroup           = commParams.isWorldGroup;
-    devLogicId             = HrtGetDevice();
-    devPhyId               = HrtGetDevicePhyIdByIndex(devLogicId);
+    userDevId              = HrtGetDevice();
+    devPhyId               = HrtGetDevicePhyIdByIndex(userDevId);
 }
 
 void CommunicatorImpl::CheckRankGraph() const
@@ -1276,8 +1276,8 @@ void CommunicatorImpl::CheckRankGraphAddrs() const
 
 u32 GetLocalDieId(PortData&& port, LinkProtocol linkProtocol)
 {
-    auto     devLogicId = HrtGetDevice();
-    uint32_t devPhyId   = HrtGetDevicePhyIdByIndex(devLogicId);
+    auto     userDevId = HrtGetDevice();
+    uint32_t devPhyId   = HrtGetDevicePhyIdByIndex(userDevId);
  
     auto &rdmaHandleMgr = RdmaHandleManager::GetInstance();
     auto  rdmaHandle    = rdmaHandleMgr.Get(devPhyId, port, linkProtocol);
@@ -1310,8 +1310,8 @@ std::string CommunicatorImpl::GetTopoFilePath()
         TRY_CATCH_THROW(InvalidParamsException, msgRankTopoFile, topoFilePath = GetJsonProperty(parseJson, "topo_file_path"););
     } else {
         const size_t bufSize = 1024;
-        auto devLogicId  = HrtGetDevice();
-        auto devPhyId = HrtGetDevicePhyIdByIndex(devLogicId);
+        auto userDevId  = HrtGetDevice();
+        auto devPhyId = HrtGetDevicePhyIdByIndex(userDevId);
         std::vector<char> buffer(bufSize, '\0');
         int result = TopoAddrInfoGetTopoFilePath(devPhyId, buffer.data(), buffer.size());
         CHK_PRT_THROW(result != 0,
@@ -1445,7 +1445,7 @@ HcclResult CommunicatorImpl::InitTraceManager()
     std::string logInfo = "HCCL_";
     logInfo.append(std::to_string(SalGetTid()));
     logInfo.append("_");
-    logInfo.append(std::to_string(GetDeviceLogicId()));
+    logInfo.append(std::to_string(GetUserDeviceId()));
     logInfo.append("_");
     logInfo.append(std::to_string(idIndex));
     trace = std::make_unique<Trace>();
@@ -1458,20 +1458,20 @@ void CommunicatorImpl::InitHDCommunicate()
 {
     // 不管是aicpu还是ccu都初始化
     HCCL_INFO("Enter [CommunicatorImpl::InitHDCommunicate]");
-    kfcControlTransferH2D = std::make_unique<HDCommunicate>(devLogicId, HCCLV2_HDC_TYPE_H2D, sizeof(KfcCommand));
+    kfcControlTransferH2D = std::make_unique<HDCommunicate>(userDevId, HCCLV2_HDC_TYPE_H2D, sizeof(KfcCommand));
     kfcControlTransferH2D->Init();
-    kfcStatusTransferD2H = std::make_unique<HDCommunicate>(devLogicId, HCCLV2_HDC_TYPE_D2H, sizeof(KfcExecStatus));
+    kfcStatusTransferD2H = std::make_unique<HDCommunicate>(userDevId, HCCLV2_HDC_TYPE_D2H, sizeof(KfcExecStatus));
     kfcStatusTransferD2H->Init();
 }
 
 void CommunicatorImpl::InitHccpHdc() const
 {
-    HccpHdcManager::GetInstance().Init(devLogicId);
+    HccpHdcManager::GetInstance().Init(userDevId);
 }
 
 void CommunicatorImpl::TryInitCcuFeature() const
 {
-    TpManager::GetInstance(devLogicId).Init();
+    TpManager::GetInstance(userDevId).Init();
     HCCL_RUN_INFO("[CommunicatorImpl][%s] passed, "
         "will use open source ccu feature.", __func__);
     return;
@@ -1508,12 +1508,12 @@ void CommunicatorImpl::InitPreResource()
 
 void CommunicatorImpl::DeInitPreResource()
 {
-    (void)P2PEnableManager::GetInstance().DisableP2P(devLogicId, enableP2PDevices_);
+    (void)P2PEnableManager::GetInstance().DisableP2P(userDevId, enableP2PDevices_);
 }
 
 void CommunicatorImpl::InitSocketManager()
 {
-    socketManager = std::make_unique<SocketManager>(*this, myRank, devPhyId, devLogicId);
+    socketManager = std::make_unique<SocketManager>(*this, myRank, devPhyId, userDevId);
     if (ranktableInfo != nullptr) {
         auto rankIpPortMap = ranktableInfo->GetRankDeviceListenPortMap();
         rankIpPortMap_ = std::make_shared<decltype(rankIpPortMap)>(std::move(rankIpPortMap));
@@ -1566,9 +1566,9 @@ u32 CommunicatorImpl::GetRankSize() const
     return rankSize;
 }
 
-u32 CommunicatorImpl::GetDeviceLogicId() const
+u32 CommunicatorImpl::GetUserDeviceId() const
 {
-    return devLogicId;
+    return userDevId;
 }
 
 u32 CommunicatorImpl::GetDevicePhyId() const
@@ -2145,7 +2145,7 @@ HcclResult CommunicatorImpl::RecoverComm(SnapShotComm &snapShotComm, u32 stepPar
             }
             RecoverOpMode(snapShotComm.opMode);
             InitCommonData(snapShotComm.commParams, snapShotComm.config);
-            HrtSetDevice(devLogicId);
+            HrtSetDevice(userDevId);
             InitHccpHdc(); // 选择ccu加速模式依赖hdc通道打开ccu驱动
             RecoverExeCfgData(snapShotComm.opExecuteConfig, snapShotComm.commExecuteConfig, snapShotComm.isLoadOp); // 算子粒度 和 通信域粒度都恢复
             RecoverRankGraphData(snapShotComm, changeInfo);
@@ -2209,7 +2209,7 @@ HcclResult CommunicatorImpl::RecoverComm(const SnapShotSubComm &snapShotSubComm,
             }
             RecoverOpMode(snapShotSubComm.opMode);
             InitCommonDataNotInitDevType(snapShotSubComm.commParams, snapShotSubComm.config);
-            HrtSetDevice(devLogicId);
+            HrtSetDevice(userDevId);
             InitHccpHdc(); // 选择ccu加速模式依赖hdc通道打开ccu驱动
             RecoverExeCfgData(snapShotSubComm.opExecuteConfig, snapShotSubComm.commExecuteConfig, snapShotSubComm.isLoadOp); // 算子粒度 和 通信域粒度都恢复
             InitRankGraph(inputRankGraph);
@@ -2384,7 +2384,7 @@ std::set<RankId> CommunicatorImpl::GetNeighboorRanks() const
 
 void CommunicatorImpl::InitMirrorTaskManager()
 {
-    mirrorTaskManager = std::make_unique<MirrorTaskManager>(devLogicId,
+    mirrorTaskManager = std::make_unique<MirrorTaskManager>(userDevId,
         &GlobalMirrorTasks::Instance(), false); // host侧写死
 }
 
@@ -2407,7 +2407,7 @@ CommunicatorImpl::~CommunicatorImpl()
     }
     auto outerIt = g_taskServiceMap.find(id);
     if (outerIt != g_taskServiceMap.end()) {
-        outerIt->second.erase(devLogicId);
+        outerIt->second.erase(userDevId);
         if (outerIt->second.empty()) {
             g_taskServiceMap.erase(id);
         }
@@ -2608,7 +2608,7 @@ void CommunicatorImpl::ReportProfInfo(uint64_t beginTime, bool cachedReq, bool o
 
 void CommunicatorImpl::InitTaskExceptionHandler() const
 {
-    TaskExceptionHandler* handler = TaskExceptionHandlerManager::GetHandler(static_cast<size_t>(devLogicId));
+    TaskExceptionHandler* handler = TaskExceptionHandlerManager::GetHandler(static_cast<size_t>(userDevId));
     CHECK_NULLPTR(handler, "handler is nullptr!");
 }
 
@@ -2740,7 +2740,7 @@ void CommunicatorImpl::SelectCollService()
 void CommunicatorImpl::CollAlgComponentInit()
 {
     HcclMainboardId hcclMainboardId;
-    HrtGetMainboardId(devLogicId, hcclMainboardId);
+    HrtGetMainboardId(userDevId, hcclMainboardId);
     CollAlgComponentBuilder collAlgComponentBuilder;
     collAlgComponent = collAlgComponentBuilder.SetRankGraph(GetRankGraph().get())
                            .SetDevType(GetDevType())
@@ -2771,7 +2771,7 @@ HcclResult CommunicatorImpl::SetAccelerator(HcclAccelerator hcclAccelerator, boo
         HCCL_RUN_INFO("[CommunicatorImpl][%s] env OpExpansionMode is [%s]", __func__, hcclAccelerator.Describe().c_str());
     }
     HcclMainboardId hcclMainboardId;
-    CHK_RET(HrtGetMainboardId(devLogicId, hcclMainboardId));
+    CHK_RET(HrtGetMainboardId(userDevId, hcclMainboardId));
 
     // 开启新流程时，仅mc2场景走回legacy通信域，此时不允许使用ms模式
     HCCL_WARNING("[CommunicatorImpl][%s] legacy communicator not support ccu ms mode for mc2.",
@@ -3195,7 +3195,7 @@ bool CommunicatorImpl::IsNeedDpu()
 void CommunicatorImpl::InitHccpPeer() const
 {
     RaSocketSetWhiteListStatus(1); // PEER模式需要手动开启白名单模式
-    HccpPeerManager::GetInstance().Init(devLogicId);
+    HccpPeerManager::GetInstance().Init(userDevId);
 }
 
 HcclResult CommunicatorImpl::PrepareDpuKernelResource(aclrtFuncHandle &funcHandle)
@@ -3264,7 +3264,7 @@ HcclResult CommunicatorImpl::LaunchDpuKernel(aclrtFuncHandle &funcHandle)
     hostArgs.memorySize = SHARE_HBM_MEMORY_SIZE;
     hostArgs.hostMem    = hostShareBuf;
     hostArgs.shareHBM = tagDpuShmemArgsMap_[DPUTAG].connectType_ == HOST_DEVICE_CONNECT_TYPE_UB ? tagDpuShmemArgsMap_[DPUTAG].va_ : tagDpuShmemArgsMap_[DPUTAG].accessVA_;
-    hostArgs.deviceId = devLogicId;
+    hostArgs.deviceId = userDevId;
     hostArgs.taskexceptionVa = tagDpuShmemArgsMap_[DPUTASKEXCEPTION].connectType_ == HOST_DEVICE_CONNECT_TYPE_UB ? tagDpuShmemArgsMap_[DPUTASKEXCEPTION].va_ : tagDpuShmemArgsMap_[DPUTASKEXCEPTION].accessVA_;
     HCCL_INFO("[CommunicatorImpl::%s] DpuKernelLaunchParam{commId:%s; memorySize:%u; shareHBM:%p; taskexceptionVa:%p}",
               __func__, hostArgs.commId.c_str(), hostArgs.memorySize, hostArgs.shareHBM, hostArgs.taskexceptionVa);
@@ -3375,7 +3375,7 @@ HcclResult CommunicatorImpl::InitAndLaunchAicpuKernel()
     }
     hostArgsTmp.taskexceptionVa = tagDpuShmemArgsMap_[DPUTASKEXCEPTION].accessVA_;
     hostArgsTmp.memorySize = DPU_TASKEXCEPTION_MEMORY_SIZE;
-    hostArgsTmp.deviceId = devLogicId;
+    hostArgsTmp.deviceId = userDevId;
     size_t               argsSize = sizeof(hostArgsTmp);
     aclrtPlaceHolderInfo placeHolderArrays;
     size_t               placeHolderNum = 0;
@@ -3488,9 +3488,9 @@ HcclResult CommunicatorImpl::AllocAndRegKFCWorkSpace(uint64_t size, const std::s
         CHK_RET(DestroyKFCWorkSpaceVA());
     }
     int32_t deviceLogicId = 0;
-    aclError aclRet = aclrtGetLogicDevIdByUserDevId(devLogicId, &deviceLogicId);  // userDevId 转 logicDevId
+    aclError aclRet = aclrtGetLogicDevIdByUserDevId(userDevId, &deviceLogicId);  // userDevId 转 logicDevId
     if (aclRet != ACL_SUCCESS) {
-        HCCL_ERROR("[CommunicatorImpl::%s] aclrtGetLogicDevIdByUserDevId failed, devLogicId: %u, ret: %d", __func__, devLogicId, aclRet);
+        HCCL_ERROR("[CommunicatorImpl::%s] aclrtGetLogicDevIdByUserDevId failed, userDevId: %u, ret: %d", __func__, userDevId, aclRet);
         return HCCL_E_RUNTIME;
     }
     CHK_RET(HrtHalGetDeviceInfo(deviceLogicId, MODULE_TYPE_SYSTEM, INFO_TYPE_HD_CONNECT_TYPE, it->second.connectType_));
@@ -3569,9 +3569,9 @@ HcclResult CommunicatorImpl::DestroyKFCWorkSpaceVA()
             continue;
         }
         int32_t deviceLogicId = 0;
-        aclError aclRet = aclrtGetLogicDevIdByUserDevId(devLogicId, &deviceLogicId); // userDevId 转 logicDevId
+        aclError aclRet = aclrtGetLogicDevIdByUserDevId(userDevId, &deviceLogicId); // userDevId 转 logicDevId
         if (aclRet != ACL_SUCCESS) {
-            HCCL_ERROR("[CommunicatorImpl::%s] aclrtGetLogicDevIdByUserDevId failed, devLogicId: %u, ret: %d", __func__, devLogicId, aclRet);
+            HCCL_ERROR("[CommunicatorImpl::%s] aclrtGetLogicDevIdByUserDevId failed, userDevId: %u, ret: %d", __func__, userDevId, aclRet);
             return HCCL_E_RUNTIME;
         }
 

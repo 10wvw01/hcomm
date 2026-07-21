@@ -33,18 +33,18 @@ PreemptPortManager::~PreemptPortManager()
     initialized = false;
 }
 
-PreemptPortManager& PreemptPortManager::GetInstance(s32 deviceLogicId)
+PreemptPortManager& PreemptPortManager::GetInstance(s32 userDevId)
 {
     static PreemptPortManager instance[MAX_MODULE_DEVICE_NUM];
-    if (deviceLogicId == HOST_DEVICE_ID) {
-        HCCL_INFO("[GetInstance] deviceLogicId[-1] is HOST_DEVICE_ID");
+    if (userDevId == HOST_DEVICE_ID) {
+        HCCL_INFO("[GetInstance] userDevId[-1] is HOST_DEVICE_ID");
         return instance[0];
     }
-    CHK_PRT_RET((static_cast<u32>(deviceLogicId) >= MAX_MODULE_DEVICE_NUM || deviceLogicId < 0),
-        HCCL_RUN_WARNING("[PreemptPortManager][GetInstance]deviceLogicId[%d] is invalid",
-        deviceLogicId), instance[0]);
+    CHK_PRT_RET((static_cast<u32>(userDevId) >= MAX_MODULE_DEVICE_NUM || userDevId < 0),
+        HCCL_RUN_WARNING("[PreemptPortManager][GetInstance]userDevId[%d] is invalid",
+        userDevId), instance[0]);
 
-    return instance[deviceLogicId];
+    return instance[userDevId];
 }
 
 HcclResult PreemptPortManager::ListenPreempt(const std::shared_ptr<HcclSocket> &listenSocket,

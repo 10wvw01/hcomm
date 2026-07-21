@@ -31,14 +31,14 @@ class CommunicatorImpl;
 class SocketManager {
 public:
     SocketManager() = default;
-    SocketManager(const CommunicatorImpl &communicator, u32 localRank, u32 devicePhyId, u32 deviceLogicId,
+    SocketManager(const CommunicatorImpl &communicator, u32 localRank, u32 devicePhyId, u32 userDevId,
                   std::function<shared_ptr<Socket>(IpAddress &localIpAddress, IpAddress &remoteIpAddress,
                                                    u32 listenPort, SocketHandle socketHandle, const std::string &tag,
                                                    SocketRole socketRole, NicType nicType)>
                       socketProducer
                   = nullptr);
 
-    SocketManager(u32 localRank, u32 devicePhyId, u32 deviceLogicId, const std::string &socketTag);
+    SocketManager(u32 localRank, u32 devicePhyId, u32 userDevId, const std::string &socketTag);
 
     void SetDeviceServerListenPortMap(const std::unordered_map<u32, std::unordered_map<IpAddress, u32>> &rankListenPortMap);
 
@@ -86,7 +86,7 @@ private:
     static std::unordered_map<PortData, shared_ptr<Socket>>& GetServerSocketMap();
     u32               localRank;
     u32               devicePhyId;
-    u32               deviceLogicId_;
+    u32               userDevId_;
     std::unordered_map<u32, std::unordered_map<IpAddress, u32>> rankListenPortMap_{};
     std::function<shared_ptr<Socket>(IpAddress &localIpAddress, IpAddress &remoteIpAddress, u32 listenPort,
                                      SocketHandle socketHandle, const std::string &tag, SocketRole socketRole,

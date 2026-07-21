@@ -54,10 +54,10 @@ void RegisterAicpuGetErrStatusVecCallBack(AicpuGetErrStatusVecCallBack p1)
     return;
 }
 
-std::vector<std::string> AicpuGetErrStatusVec(s32 deviceLogicID)
+std::vector<std::string> AicpuGetErrStatusVec(s32 userDevId)
 {
     if (g_AicpuGetErrStatusVecCallBack != nullptr) {
-        return g_AicpuGetErrStatusVecCallBack(deviceLogicID);
+        return g_AicpuGetErrStatusVecCallBack(userDevId);
     } else {
         HCCL_RUN_WARNING("[AicpuGetErrStatusVec]g_AicpuGetErrStatusVecCallBack is nullptr.");
     }
@@ -88,13 +88,13 @@ std::string AicpuGetAndPrintClusterMonitorErr(const rtExceptionInfo *exceptionIn
     return errMsg;
 }
 
-TaskExceptionHost *TaskExceptionHost::GetInstance(s32 deviceLogicID)
+TaskExceptionHost *TaskExceptionHost::GetInstance(s32 userDevId)
 {
-    if (deviceLogicID < 0 || static_cast<u32>(deviceLogicID) >= MAX_MODULE_DEVICE_NUM_V2) {
-        HCCL_ERROR("[TaskExceptionHost][GetInstance] deviceLogicID[%d] is invalid", deviceLogicID);
+    if (userDevId < 0 || static_cast<u32>(userDevId) >= MAX_MODULE_DEVICE_NUM_V2) {
+        HCCL_ERROR("[TaskExceptionHost][GetInstance] userDevId[%d] is invalid", userDevId);
         return nullptr;
     }
-    return &handlers_[deviceLogicID];
+    return &handlers_[userDevId];
 }
 
 TaskExceptionHost::~TaskExceptionHost()
@@ -151,9 +151,9 @@ HcclResult TaskExceptionHost::UnRegister(u64 commHandle)
     return HCCL_SUCCESS;
 }
 
-HcclResult TaskExceptionHost::PrintUbRegisters(s32 devLogicId, const RdmaHandle rdmaHandle) const
+HcclResult TaskExceptionHost::PrintUbRegisters(s32 userDevId, const RdmaHandle rdmaHandle) const
 {
-    HCCL_INFO("[PrintUbRegister] start, devLogicId[%d], rdmaHandle[%p]", devLogicId, rdmaHandle);
+    HCCL_INFO("[PrintUbRegister] start, userDevId[%d], rdmaHandle[%p]", userDevId, rdmaHandle);
     Hccl::AuxInfoIn in;
     in.cqe.status = 0xffffffff; // 0xffffffff代表查询所有寄存器
     in.auxInfoInType = Hccl::AuxInfoInType::AUX_INFO_IN_TYPE_CQE;
@@ -161,7 +161,7 @@ HcclResult TaskExceptionHost::PrintUbRegisters(s32 devLogicId, const RdmaHandle 
     Hccl::AuxInfoOut auxInfo;
     auto ret = Hccl::RaGetAuxInfo(rdmaHandle, in, auxInfo);
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[PrintUbRegister]GetUbRegisterInfo failed, devLogicId[%d], rdmaHandle[%p]", devLogicId, rdmaHandle);
+        HCCL_ERROR("[PrintUbRegister]GetUbRegisterInfo failed, userDevId[%d], rdmaHandle[%p]", userDevId, rdmaHandle);
         return ret;
     }
 
@@ -169,15 +169,15 @@ HcclResult TaskExceptionHost::PrintUbRegisters(s32 devLogicId, const RdmaHandle 
     for (u32 i = 0; i < auxInfo.auxInfoNum; i++) {
         if (auxInfo.auxInfoValues[i] != 0) { // 非零进行打印
             isAuxInfoExisted = true;
-            HCCL_ERROR("devLogicId[%d], cqe_aux_info_type[%u], cqe_aux_info_value[0x%x]",
- 	  	            devLogicId, auxInfo.auxInfoTypes[i], auxInfo.auxInfoValues[i]);
- 	    } else {
- 	        HCCL_INFO("devLogicId[%d], cqe_aux_info_type[%u], cqe_aux_info_value[0x%x]",
- 	            devLogicId, auxInfo.auxInfoTypes[i], auxInfo.auxInfoValues[i]);
+            HCCL_ERROR("userDevId[%d], cqe_aux_info_type[%u], cqe_aux_info_value[0x%x]",
+                       userDevId, auxInfo.auxInfoTypes[i], auxInfo.auxInfoValues[i]);
+         } else {
+             HCCL_INFO("userDevId[%d], cqe_aux_info_type[%u], cqe_aux_info_value[0x%x]",
+                 userDevId, auxInfo.auxInfoTypes[i], auxInfo.auxInfoValues[i]);
         }
     }
     if (!isAuxInfoExisted) {
-        HCCL_ERROR("devLogicId[%d], all aux_info values are zero.", devLogicId);
+        HCCL_ERROR("userDevId[%d], all aux_info values are zero.", userDevId);
     }
     return HCCL_SUCCESS;
 }
@@ -540,8 +540,8 @@ inline std::string GetDataTypeEnumStr(u32 dataType)
 }
 inline std::string GetOpTypeEnumStr(u32 opType)
 {
- 	Hccl::OpType hcclOpType = static_cast<Hccl::OpType::Value>(opType);
- 	return hcclOpType.Describe();
+     Hccl::OpType hcclOpType = static_cast<Hccl::OpType::Value>(opType);
+     return hcclOpType.Describe();
 }
 
 void TaskExceptionHost::PrintOpDataErrorMessage(u32 deviceId, const Hccl::ErrorMessageReport &errorMessage,
@@ -651,7 +651,7 @@ void GetTaskParam(Hccl::TaskParam &taskParam, const Hccl::ErrorMessageReport &er
             taskParam.taskPara.DMA.linkType = errMsgInfo.linkType;
             taskParam.taskPara.DMA.size = errMsgInfo.size;
             taskParam.taskPara.DMA.src = reinterpret_cast<void *>(errMsgInfo.taskSrcAddr);
- 	        taskParam.taskPara.DMA.dst = reinterpret_cast<void *>(errMsgInfo.taskDstAddr);
+             taskParam.taskPara.DMA.dst = reinterpret_cast<void *>(errMsgInfo.taskDstAddr);
             break;
         case Hccl::TaskParamType::TASK_UB:
             taskParam.taskPara.DMA.locEid = errMsgInfo.locEid;
@@ -659,7 +659,7 @@ void GetTaskParam(Hccl::TaskParam &taskParam, const Hccl::ErrorMessageReport &er
             taskParam.taskPara.DMA.linkType = errMsgInfo.linkType;
             taskParam.taskPara.DMA.size = errMsgInfo.size;
             taskParam.taskPara.DMA.src = reinterpret_cast<void *>(errMsgInfo.taskSrcAddr);
- 	        taskParam.taskPara.DMA.dst = reinterpret_cast<void *>(errMsgInfo.taskDstAddr);
+             taskParam.taskPara.DMA.dst = reinterpret_cast<void *>(errMsgInfo.taskDstAddr);
             break;
         case Hccl::TaskParamType::TASK_SDMA:
             taskParam.taskPara.DMA.linkType = errMsgInfo.linkType;

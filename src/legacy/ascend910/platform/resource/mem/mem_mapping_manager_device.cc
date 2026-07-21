@@ -15,20 +15,20 @@
 #include "dlhal_function.h"
 
 namespace hccl {
-HcclResult MemMappingManager::MapMem(s32 deviceLogicID, void *addr, u64 size, void *&devVA)
+HcclResult MemMappingManager::MapMem(s32 userDevId, void *addr, u64 size, void *&devVA)
 {
     if (IsRequireMapping(addr, size, devVA)) {
         DevType devType;
-        CHK_RET(hrtHalGetDeviceType(deviceLogicID, devType));
+        CHK_RET(hrtHalGetDeviceType(userDevId, devType));
         drvRegisterTpye registerTpye = HOST_MEM_MAP_DEV;
         if ((devType == DevType::DEV_TYPE_910B) || (devType == DevType::DEV_TYPE_910_93)) {
             // 910B环境传参要特殊处理
             registerTpye = HOST_MEM_MAP_DEV_PCIE_TH;
             HCCL_INFO("[MemMappingManager][MapMem]hrtHalHostRegister addr[%p], size[%llu], flag[%u], devId[%u]",
-                addr, size, HOST_MEM_MAP_DEV_PCIE_TH, deviceLogicID);
-            CHK_RET(hrtHalHostRegister(addr, size, HOST_MEM_MAP_DEV_PCIE_TH, deviceLogicID, devVA));
+                addr, size, HOST_MEM_MAP_DEV_PCIE_TH, userDevId);
+            CHK_RET(hrtHalHostRegister(addr, size, HOST_MEM_MAP_DEV_PCIE_TH, userDevId, devVA));
         } else {
-            CHK_RET(hrtHalHostRegister(addr, size, HOST_MEM_MAP_DEV, deviceLogicID, devVA));
+            CHK_RET(hrtHalHostRegister(addr, size, HOST_MEM_MAP_DEV, userDevId, devVA));
         }
         HostMappingKey hostMappingKey(reinterpret_cast<u64>(addr), size);
         mappedHostToDevMap_[hostMappingKey].devVA = devVA;
@@ -39,18 +39,18 @@ HcclResult MemMappingManager::MapMem(s32 deviceLogicID, void *addr, u64 size, vo
 }
 
 // 先去map找内存，找到后引用计数--，减到0后做解映射，从map移除
-HcclResult MemMappingManager::ReleaseDevVA(s32 deviceLogicID, void *addr, u64 size)
+HcclResult MemMappingManager::ReleaseDevVA(s32 userDevId, void *addr, u64 size)
 {
     std::unique_lock<std::mutex> lockMapping(mappedHostToDevMutex_);
     DevType devType;
-    CHK_RET(hrtHalGetDeviceType(deviceLogicID, devType));
+    CHK_RET(hrtHalGetDeviceType(userDevId, devType));
     u64 userAddr = reinterpret_cast<u64>(addr);
     auto iter = SearchMappingMap(userAddr, size);
     CHK_PRT_RET((iter == mappedHostToDevMap_.end()),
         HCCL_ERROR("[MemMappingManager][ReleaseDevVA]the memory dereged isn't been reged"), HCCL_E_PARA);
     if (iter->second.ref.Unref() == 0) {
         // 解除内存映射，注册与解注册的 flag 保持一致
-        CHK_RET(hrtHalHostUnregisterEx(addr, deviceLogicID, iter->second.registerTpye));
+        CHK_RET(hrtHalHostUnregisterEx(addr, userDevId, iter->second.registerTpye));
         mappedHostToDevMap_.erase(iter->first);
         HCCL_INFO("[MemMappingManager][ReleaseDevVA]addr[%p], size[%llu] unregister success.", addr, size);
     }

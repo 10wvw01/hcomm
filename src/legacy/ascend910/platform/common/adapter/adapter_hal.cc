@@ -84,7 +84,7 @@ HcclResult hrtHalSubmitEvent(u32 devId, u32 eventId, u32 groupId)
 
     drvError_t ret = DlHalFunction::GetInstance().dlHalEschedSubmitEvent(devId, &event);
     CHK_PRT_RET(ret != DRV_ERROR_NONE, HCCL_ERROR("[Submit][Event]errNo[0x%016llx] halEschedSubmitEvent fail,"
-        "return[%d], para: deviceLogicId[%u] group[%u] eventId[%u].", HCCL_ERROR_CODE(HCCL_E_DRV),
+        "return[%d], para: userDevId[%u] group[%u] eventId[%u].", HCCL_ERROR_CODE(HCCL_E_DRV),
         ret, devId, event.grp_id, eventId), HCCL_E_DRV);
     return HCCL_SUCCESS;
 }
@@ -93,7 +93,7 @@ HcclResult hrtHalEschedAttachDevice(unsigned int devId)
 {
     drvError_t ret = DlHalFunction::GetInstance().dlHalEschedAttachDevice(devId);
     CHK_PRT_RET(ret != DRV_ERROR_NONE, HCCL_ERROR("[Attach][Device]errNo[0x%016llx] hrtHalEschedAttachDevice fail,"
-        "return[%d], para: deviceLogicId[%u].", HCCL_ERROR_CODE(HCCL_E_DRV), ret, devId), HCCL_E_DRV);
+        "return[%d], para: userDevId[%u].", HCCL_ERROR_CODE(HCCL_E_DRV), ret, devId), HCCL_E_DRV);
     return HCCL_SUCCESS;
 }
 
@@ -101,7 +101,7 @@ HcclResult hrtHalEschedDettachDevice(unsigned int devId)
 {
     drvError_t ret = DlHalFunction::GetInstance().dlHalEschedDettachDevice(devId);
     CHK_PRT_RET(ret != DRV_ERROR_NONE, HCCL_ERROR("[Detach][Device]errNo[0x%016llx] hrtHalEschedDettachDevice fail,"
-        "return[%d], para: deviceLogicId[%u].", HCCL_ERROR_CODE(HCCL_E_DRV), ret, devId), HCCL_E_DRV);
+        "return[%d], para: userDevId[%u].", HCCL_ERROR_CODE(HCCL_E_DRV), ret, devId), HCCL_E_DRV);
     return HCCL_SUCCESS;
 }
 
@@ -297,7 +297,7 @@ HcclResult hrtHalBindCgroup(BIND_CGROUP_TYPE bindType)
     return HCCL_SUCCESS;
 }
 
-HcclResult hrtDrvDeviceGetPhyIdByIndex(u32 deviceLogicId, u32 &devicePhyId)
+HcclResult hrtDrvDeviceGetPhyIdByIndex(u32 userDevId, u32 &devicePhyId)
 {
     return HCCL_SUCCESS;
 }

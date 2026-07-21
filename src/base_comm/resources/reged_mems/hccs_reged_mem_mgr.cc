@@ -360,11 +360,11 @@ HcclResult HccsRegedMemMgr::MemoryEnableP2P(const EndpointDesc &localEndpointDes
 {
     HCCL_INFO("[%s] Begin", __FUNCTION__);
     if (localEndpointDesc.loc.device.serverIdx == remoteEndpointDesc.loc.device.serverIdx) {
-        u32 deviceLogicId;
-        CHK_RET(hrtGetDeviceIndexByPhyId(localEndpointDesc.loc.device.devPhyId, deviceLogicId));
-        HCCL_INFO("Need do hrtEnableP2P for device[%u] with deviceLogicId[%u]",
-            remoteEndpointDesc.loc.device.devPhyId, deviceLogicId);
-        CHK_RET(hrtEnableP2P(deviceLogicId, remoteEndpointDesc.loc.device.devPhyId));
+        u32 userDevId;
+        CHK_RET(hrtGetDeviceIndexByPhyId(localEndpointDesc.loc.device.devPhyId, userDevId));
+        HCCL_INFO("Need do hrtEnableP2P for device[%u] with userDevId[%u]",
+            remoteEndpointDesc.loc.device.devPhyId, userDevId);
+        CHK_RET(hrtEnableP2P(userDevId, remoteEndpointDesc.loc.device.devPhyId));
     }
     return HCCL_SUCCESS;
 }
@@ -373,11 +373,11 @@ HcclResult HccsRegedMemMgr::MemoryDisableP2P(const EndpointDesc &localEndpointDe
 {
     HCCL_INFO("[%s] Begin", __FUNCTION__);
     if (localEndpointDesc.loc.device.serverIdx == remoteEndpointDesc.loc.device.serverIdx) {
-        u32 deviceLogicId;
-        CHK_RET(hrtGetDeviceIndexByPhyId(localEndpointDesc.loc.device.devPhyId, deviceLogicId));
-        HCCL_INFO("Need do hrtDisableP2P for device[%u] with deviceLogicId[%u]",
-            remoteEndpointDesc.loc.device.devPhyId, deviceLogicId);
-        CHK_RET(hrtDisableP2P(deviceLogicId, remoteEndpointDesc.loc.device.devPhyId));
+        u32 userDevId;
+        CHK_RET(hrtGetDeviceIndexByPhyId(localEndpointDesc.loc.device.devPhyId, userDevId));
+        HCCL_INFO("Need do hrtDisableP2P for device[%u] with userDevId[%u]",
+            remoteEndpointDesc.loc.device.devPhyId, userDevId);
+        CHK_RET(hrtDisableP2P(userDevId, remoteEndpointDesc.loc.device.devPhyId));
     }
     return HCCL_SUCCESS;
 }

@@ -261,16 +261,16 @@ HcclResult ProfilingManager::CallMsprofReportHostNodeBasicInfo(
     // 图下沉场景或者acl graph场景，缓存对应数据
     auto mode = GetWorkflowMode();
     if ((mode == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OPS_KERNEL_INFO_LIB) || GetThreadCaptureStatus()) {
-        s32 deviceLogicId = -1;
-        CHK_RET(hrtGetDevice(&deviceLogicId));
-        HCCL_INFO("CallMsprofReportHostNodeBasicInfo, storageCompactInfo, The used deviceLogicId is [%d]", deviceLogicId);
+        s32 userDevId = -1;
+        CHK_RET(hrtGetDevice(&userDevId));
+        HCCL_INFO("CallMsprofReportHostNodeBasicInfo, storageCompactInfo, The used userDevId is [%d]", userDevId);
         u32 maxDeviceNum;
         CHK_RET(GetMaxDevNum(maxDeviceNum));
-        CHK_PRT_RET(static_cast<u32>(deviceLogicId) >= maxDeviceNum,
-            HCCL_ERROR("[ReportHostNodeBasicInfo]deviceLogicId_[%u] is bigger than maxDeviceNum[%u]",
-            static_cast<u32>(deviceLogicId), maxDeviceNum), HCCL_E_INTERNAL);
-        std::unique_lock<std::mutex> lock(reportCompactInfoMutex_[deviceLogicId]);
-        storageCompactInfo_[deviceLogicId].push(reporterData);
+        CHK_PRT_RET(static_cast<u32>(userDevId) >= maxDeviceNum,
+            HCCL_ERROR("[ReportHostNodeBasicInfo]userDevId_[%u] is bigger than maxDeviceNum[%u]",
+            static_cast<u32>(userDevId), maxDeviceNum), HCCL_E_INTERNAL);
+        std::unique_lock<std::mutex> lock(reportCompactInfoMutex_[userDevId]);
+        storageCompactInfo_[userDevId].push(reporterData);
         if (!isAdditionInfoSubscribe_) {
             return HCCL_SUCCESS;
         }
@@ -346,16 +346,16 @@ HcclResult ProfilingManager::CallMsprofReportHostHcclOpInfo(
     // 图下沉场景或者acl graph场景，缓存对应数据
     if ( (GetWorkflowMode() == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OPS_KERNEL_INFO_LIB) || GetThreadCaptureStatus()) {
         // 缓存对应数据
-        s32 deviceLogicId = -1;
-        CHK_RET(hrtGetDevice(&deviceLogicId));
-        HCCL_INFO("CallMsprofReportHostHcclOpInfo, storageCompactInfo, The used deviceLogicId is [%d]", deviceLogicId);
+        s32 userDevId = -1;
+        CHK_RET(hrtGetDevice(&userDevId));
+        HCCL_INFO("CallMsprofReportHostHcclOpInfo, storageCompactInfo, The used userDevId is [%d]", userDevId);
         u32 maxDeviceNum;
         CHK_RET(GetMaxDevNum(maxDeviceNum));
-        CHK_PRT_RET(static_cast<u32>(deviceLogicId) >= maxDeviceNum,
-            HCCL_ERROR("[ReportAdditionInfo]deviceLogicId_[%u] is bigger than maxDeviceNum[%u]",
-            static_cast<u32>(deviceLogicId), maxDeviceNum), HCCL_E_INTERNAL);
-        std::unique_lock<std::mutex> lock(reportCompactInfoMutex_[deviceLogicId]);
-        storageCompactInfo_[deviceLogicId].push(reporterData);
+        CHK_PRT_RET(static_cast<u32>(userDevId) >= maxDeviceNum,
+            HCCL_ERROR("[ReportAdditionInfo]userDevId_[%u] is bigger than maxDeviceNum[%u]",
+            static_cast<u32>(userDevId), maxDeviceNum), HCCL_E_INTERNAL);
+        std::unique_lock<std::mutex> lock(reportCompactInfoMutex_[userDevId]);
+        storageCompactInfo_[userDevId].push(reporterData);
         if (!isHostApiSubscribe_) {
             return HCCL_SUCCESS;
         }
@@ -386,16 +386,16 @@ HcclResult ProfilingManager::CallMsprofReportMc2CommInfo(uint64_t timeStamp, con
 
     if (!isHostApiSubscribe_ || GetThreadCaptureStatus()) {
         // 缓存对应数据
-        s32 deviceLogicId = -1;
-        CHK_RET(hrtGetDevice(&deviceLogicId));
-        HCCL_INFO("CallMsprofReportAdditionInfo, storageAdditionInfo, The used deviceLogicId is [%d]", deviceLogicId);
+        s32 userDevId = -1;
+        CHK_RET(hrtGetDevice(&userDevId));
+        HCCL_INFO("CallMsprofReportAdditionInfo, storageAdditionInfo, The used userDevId is [%d]", userDevId);
         u32 maxDeviceNum;
         CHK_RET(GetMaxDevNum(maxDeviceNum));
-        CHK_PRT_RET(static_cast<u32>(deviceLogicId) >= maxDeviceNum,
-            HCCL_ERROR("[ReportAdditionInfo]deviceLogicId_[%u] is bigger than maxDeviceNum[%u]",
-            static_cast<u32>(deviceLogicId), maxDeviceNum), HCCL_E_INTERNAL);
-        std::unique_lock<std::mutex> lock(reportAddInfoMutex_[deviceLogicId]);
-        storageAdditionInfo_[deviceLogicId].push(reporterData);
+        CHK_PRT_RET(static_cast<u32>(userDevId) >= maxDeviceNum,
+            HCCL_ERROR("[ReportAdditionInfo]userDevId_[%u] is bigger than maxDeviceNum[%u]",
+            static_cast<u32>(userDevId), maxDeviceNum), HCCL_E_INTERNAL);
+        std::unique_lock<std::mutex> lock(reportAddInfoMutex_[userDevId]);
+        storageAdditionInfo_[userDevId].push(reporterData);
         return HCCL_SUCCESS;
     }
     HCCL_INFO("CallMsprofReportMc2CommInfo, Mc2CommInfoType[%u]", MSPROF_REPORT_NODE_MC2_COMMINFO_TYPE);
@@ -483,30 +483,30 @@ HcclResult ProfilingManager::ClearStoragedProfilingInfo()
     std::queue<MsprofApi> emptyOpApi;
     std::swap(storageOpApi_, emptyOpApi);
 
-    s32 deviceLogicId = -1;
-    CHK_RET(hrtGetDevice(&deviceLogicId));
+    s32 userDevId = -1;
+    CHK_RET(hrtGetDevice(&userDevId));
     HCCL_INFO("[ClearStoragedAdditionInfo] The size of the storageAdditionInfo_[%d] is [%u]",
-        deviceLogicId, storageAdditionInfo_[deviceLogicId].size());
+        userDevId, storageAdditionInfo_[userDevId].size());
     u32 maxDeviceNum;
     CHK_RET(GetMaxDevNum(maxDeviceNum));
-    CHK_PRT_RET(static_cast<u32>(deviceLogicId) >= maxDeviceNum,
-        HCCL_ERROR("[ReportStoragedAdditionInfo]deviceLogicId_[%u] is bigger than maxDeviceNum[%u]",
-            static_cast<u32>(deviceLogicId), maxDeviceNum), HCCL_E_INTERNAL);
-    std::unique_lock<std::mutex> lockAddInfo(reportAddInfoMutex_[deviceLogicId]);
+    CHK_PRT_RET(static_cast<u32>(userDevId) >= maxDeviceNum,
+        HCCL_ERROR("[ReportStoragedAdditionInfo]userDevId_[%u] is bigger than maxDeviceNum[%u]",
+            static_cast<u32>(userDevId), maxDeviceNum), HCCL_E_INTERNAL);
+    std::unique_lock<std::mutex> lockAddInfo(reportAddInfoMutex_[userDevId]);
     std::queue<MsprofAdditionalInfo> emptyAddition;
-    std::swap(storageAdditionInfo_[deviceLogicId], emptyAddition);
+    std::swap(storageAdditionInfo_[userDevId], emptyAddition);
 
     HCCL_INFO("[ClearStoragedCompactInfo] The size of the storageCompactInfo_[%d] is [%u]",
-        deviceLogicId, storageCompactInfo_[deviceLogicId].size());
-    std::unique_lock<std::mutex> lockCompactInfo(reportCompactInfoMutex_[deviceLogicId]);
+        userDevId, storageCompactInfo_[userDevId].size());
+    std::unique_lock<std::mutex> lockCompactInfo(reportCompactInfoMutex_[userDevId]);
     std::queue<MsprofCompactInfo> emptyCompactInfo;
-    std::swap(storageCompactInfo_[deviceLogicId], emptyCompactInfo);
+    std::swap(storageCompactInfo_[userDevId], emptyCompactInfo);
 
     HCCL_INFO("[ClearStorageAdditionInfoFftsCapture_] The size of the storageAdditionInfoFftsCapture_[%d] is [%u]",
-        deviceLogicId, storageAdditionInfoFftsCapture_[deviceLogicId].size());
-    std::unique_lock<std::mutex> lockAddInfoCapture(reportAddInfoFftsCaptureMutex_[deviceLogicId]);
+        userDevId, storageAdditionInfoFftsCapture_[userDevId].size());
+    std::unique_lock<std::mutex> lockAddInfoCapture(reportAddInfoFftsCaptureMutex_[userDevId]);
     std::queue<MsprofAdditionalInfo> emptyAdditionCapture;
-    std::swap(storageAdditionInfoFftsCapture_[deviceLogicId], emptyAdditionCapture);
+    std::swap(storageAdditionInfoFftsCapture_[userDevId], emptyAdditionCapture);
     return HCCL_SUCCESS;
 }
 
@@ -537,16 +537,16 @@ HcclResult ProfilingManager::ReportAdditionInfo(
         (mode == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE) &&
         (isAdditionInfoSubscribe_))) {
         // 缓存对应数据
-        s32 deviceLogicId = -1;
-        CHK_RET(hrtGetDevice(&deviceLogicId));
-        HCCL_INFO("CallMsprofReportAdditionInfo, storageAdditionInfo, The used deviceLogicId is [%d]", deviceLogicId);
+        s32 userDevId = -1;
+        CHK_RET(hrtGetDevice(&userDevId));
+        HCCL_INFO("CallMsprofReportAdditionInfo, storageAdditionInfo, The used userDevId is [%d]", userDevId);
         u32 maxDeviceNum;
         CHK_RET(GetMaxDevNum(maxDeviceNum));
-        CHK_PRT_RET(static_cast<u32>(deviceLogicId) >= maxDeviceNum,
-            HCCL_ERROR("[ReportAdditionInfo]deviceLogicId_[%u] is bigger than maxDeviceNum[%u]",
-            static_cast<u32>(deviceLogicId), maxDeviceNum), HCCL_E_INTERNAL);
-        std::unique_lock<std::mutex> lock(reportAddInfoMutex_[deviceLogicId]);
-        storageAdditionInfo_[deviceLogicId].push(reporterData);
+        CHK_PRT_RET(static_cast<u32>(userDevId) >= maxDeviceNum,
+            HCCL_ERROR("[ReportAdditionInfo]userDevId_[%u] is bigger than maxDeviceNum[%u]",
+            static_cast<u32>(userDevId), maxDeviceNum), HCCL_E_INTERNAL);
+        std::unique_lock<std::mutex> lock(reportAddInfoMutex_[userDevId]);
+        storageAdditionInfo_[userDevId].push(reporterData);
         if (isFftsDispatcher_ || !isAdditionInfoSubscribe_) {
             return HCCL_SUCCESS;
         }
@@ -779,28 +779,28 @@ HcclResult ProfilingManager::ReportStoragedFftsInfo()
 {
     uint64_t ts = hrtMsprofSysCycleTime();
 
-    s32 deviceLogicId = -1;
-    if (hrtGetDevice(&deviceLogicId) != HCCL_SUCCESS) {
-        deviceLogicId = 0;
-        HCCL_WARNING("[ReportStoragedAdditionInfo]deviceLogicId[%d]", deviceLogicId);
+    s32 userDevId = -1;
+    if (hrtGetDevice(&userDevId) != HCCL_SUCCESS) {
+        userDevId = 0;
+        HCCL_WARNING("[ReportStoragedAdditionInfo]userDevId[%d]", userDevId);
     }
     u32 maxDeviceNum;
     CHK_RET(GetMaxDevNum(maxDeviceNum));
-    CHK_PRT_RET(static_cast<u32>(deviceLogicId) >= maxDeviceNum,
-        HCCL_ERROR("[ReportStoragedAdditionInfo]deviceLogicId_[%u] is bigger than maxDeviceNum[%u]",
-        static_cast<u32>(deviceLogicId), maxDeviceNum), HCCL_E_INTERNAL);
-    std::unique_lock<std::mutex> lock(reportAddInfoMutex_[deviceLogicId]);
-    HCCL_INFO("[ReportStoragedFftsInfo] The size of the storageAdditionInfo_[%d] is [%u] ", deviceLogicId,
-        storageAdditionInfo_[deviceLogicId].size());
+    CHK_PRT_RET(static_cast<u32>(userDevId) >= maxDeviceNum,
+        HCCL_ERROR("[ReportStoragedAdditionInfo]userDevId_[%u] is bigger than maxDeviceNum[%u]",
+        static_cast<u32>(userDevId), maxDeviceNum), HCCL_E_INTERNAL);
+    std::unique_lock<std::mutex> lock(reportAddInfoMutex_[userDevId]);
+    HCCL_INFO("[ReportStoragedFftsInfo] The size of the storageAdditionInfo_[%d] is [%u] ", userDevId,
+        storageAdditionInfo_[userDevId].size());
 
-    while (!storageAdditionInfo_[deviceLogicId].empty()) {
-        MsprofAdditionalInfo reportData = storageAdditionInfo_[deviceLogicId].front();
-        storageAdditionInfo_[deviceLogicId].pop();
+    while (!storageAdditionInfo_[userDevId].empty()) {
+        MsprofAdditionalInfo reportData = storageAdditionInfo_[userDevId].front();
+        storageAdditionInfo_[userDevId].pop();
         reportData.timeStamp = ts;
         if (GetThreadCaptureStatus()) {
             // acl graph ffts+ 场景下， 下发的task信息进行保存以便后续多次使用
-            std::unique_lock<std::mutex> lockCapture(reportAddInfoFftsCaptureMutex_[deviceLogicId]);
-            storageAdditionInfoFftsCapture_[deviceLogicId].push(reportData);
+            std::unique_lock<std::mutex> lockCapture(reportAddInfoFftsCaptureMutex_[userDevId]);
+            storageAdditionInfoFftsCapture_[userDevId].push(reportData);
             lockCapture.unlock();
         }
         if (isFftsLaunchSubscribe_ && isTaskApiSubscribe_) {

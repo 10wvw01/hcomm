@@ -20,7 +20,7 @@ namespace Hccl {
 
 class CcuWqeBBMgr {
 public:
-    CcuWqeBBMgr(const int32_t devLogicId, const uint8_t dieId);
+    CcuWqeBBMgr(const int32_t userDevId, const uint8_t dieId);
     CcuWqeBBMgr() = default;
     ~CcuWqeBBMgr() = default;
 
@@ -28,7 +28,7 @@ public:
     HcclResult Release(const ResInfo &wqeBBInfo);
 
 private:
-    int32_t devLogicId{0};
+    int32_t userDevId{0};
     uint8_t dieId{0};
 
     std::unique_ptr<CcuResIdAllocator> idAllocator{nullptr};

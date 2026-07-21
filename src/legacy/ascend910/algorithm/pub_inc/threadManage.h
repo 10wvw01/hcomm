@@ -32,7 +32,7 @@ enum class ExecutorType {
 
 class ThreadManage {
 public:
-    explicit ThreadManage(s32 deviceLogicId, u32 userRank, const HcclDispatcher dispatcher);
+    explicit ThreadManage(s32 userDevId, u32 userRank, const HcclDispatcher dispatcher);
 
     ~ThreadManage();
 
@@ -63,7 +63,7 @@ private:
     HcclResult ExecuteService();
     std::shared_ptr<std::thread>ringThread_;
     uint32_t threadId_ = 0;
-    s32 deviceLogicId_;
+    s32 userDevId_;
     u32 userRank_;
     const HcclDispatcher dispatcher_;
 

@@ -42,7 +42,7 @@ CollComm::~CollComm()
     }
 
     // 先注销TaskException，再销毁通信域资源，防止通信域资源销毁后rts回调TaskException
-    hcomm::TaskExceptionHost* handler = hcomm::TaskExceptionHost::GetInstance(deviceLogicId_);
+    hcomm::TaskExceptionHost* handler = hcomm::TaskExceptionHost::GetInstance(userDevId_);
     if (handler != nullptr) {
         (void)handler->UnRegister(reinterpret_cast<u64>(this));
     }
@@ -132,15 +132,15 @@ HcclResult CollComm::InitFullMode(void* rankGraph, aclrtBinHandle binHandle, Hcc
         myRank_ = std::make_shared<MyRank>(binHandle, rankId_, config_, callbacks_, rankgraph_, rankIpPortMap_),
         return HCCL_E_PTR);
     CHK_RET(myRank_->Init(cclBuffer, opExpansionMode, rankNum));
-    CHK_RET(hrtGetDevice(&deviceLogicId_));
+    CHK_RET(hrtGetDevice(&userDevId_));
     CHK_RET(InitSymmetricMemory());
 
     CHK_RET(InitHDCommunicate());
 
- 	if (!hcclCommDfx_) {
+     if (!hcclCommDfx_) {
         EXCEPTION_CATCH(hcclCommDfx_ = std::make_unique<HcclCommDfx>(), return HCCL_E_PTR);
- 	}
- 	CHK_RET(hcclCommDfx_->Init(deviceLogicId_, commId_, rankId_));
+     }
+     CHK_RET(hcclCommDfx_->Init(userDevId_, commId_, rankId_));
     CHK_RET(InitTaskExceptionHandler());
 
     CHK_RET(InitKfcAndRegisterCollComm());
@@ -363,12 +363,12 @@ HcclResult CollComm::InitHDCommunicate()
 {
     // 初始化aicpu进程 host-device 共享内存
     EXCEPTION_CATCH((kfcControlTransferH2D_ = 
-        std::make_shared<hccl::HDCommunicate>(deviceLogicId_, HCCL_HDC_TYPE_H2D, sizeof(Hccl::KfcCommand))),
+        std::make_shared<hccl::HDCommunicate>(userDevId_, HCCL_HDC_TYPE_H2D, sizeof(Hccl::KfcCommand))),
         return HCCL_E_PTR);
     CHK_RET(kfcControlTransferH2D_->InitHost());
 
     EXCEPTION_CATCH((kfcStatusTransferD2H_ = 
-        std::make_shared<hccl::HDCommunicate>(deviceLogicId_, HCCL_HDC_TYPE_D2H, sizeof(Hccl::KfcExecStatus))),
+        std::make_shared<hccl::HDCommunicate>(userDevId_, HCCL_HDC_TYPE_D2H, sizeof(Hccl::KfcExecStatus))),
         return HCCL_E_PTR);
     CHK_RET(kfcStatusTransferD2H_->InitHost());
 
@@ -455,7 +455,7 @@ HcclResult CollComm::Resume()
 
 HcclResult CollComm::InitTaskExceptionHandler()
 {
-    hcomm::TaskExceptionHost* handler = hcomm::TaskExceptionHost::GetInstance(deviceLogicId_);
+    hcomm::TaskExceptionHost* handler = hcomm::TaskExceptionHost::GetInstance(userDevId_);
     CHK_PTR_NULL(handler);
     CHK_RET(handler->Register(reinterpret_cast<u64>(this)));
     return HCCL_SUCCESS;

@@ -12,6 +12,6 @@
 #define HCCLV2_ADAPTER_TSD_H
 #include "types.h"
 namespace Hccl {
-HcclResult HrtOpenTsdProcess(u32 deviceLogicId);
+HcclResult HrtOpenTsdProcess(u32 userDevId);
 } // namespace Hccl
 #endif

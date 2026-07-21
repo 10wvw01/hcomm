@@ -63,7 +63,7 @@ CcuTransport::CcuTransport(Socket *socket, std::unique_ptr<CcuConnection> &&conn
 HcclResult CcuTransport::Init()
 {
     dieId      = ccuConnection->GetDieId();
-    devLogicId = ccuConnection->GetDevLogicId();
+    userDevId = ccuConnection->GetDevLogicId();
     auto ret   = AppendCkes(INIT_CKE_NUM);
     if (ret == HcclResult::HCCL_E_UNAVAIL) {
         HCCL_WARNING("[AppendCkes] UNAVAIL.");
@@ -129,7 +129,7 @@ HcclResult CcuTransport::AppendRes(uint32_t ckesNum, uint32_t xnsNum)
 HcclResult CcuTransport::AppendCkes(uint32_t ckesNum)
 {
     vector<ResInfo> resInfo;
-    auto            ret = CcuDeviceManager::AllocCke(devLogicId, dieId, ckesNum, resInfo);
+    auto            ret = CcuDeviceManager::AllocCke(userDevId, dieId, ckesNum, resInfo);
     if (ret == HcclResult::HCCL_E_UNAVAIL) {
         HCCL_WARNING("[AppendCkes] UNAVAIL.");
         return ret;
@@ -154,7 +154,7 @@ HcclResult CcuTransport::AppendCkes(uint32_t ckesNum)
 HcclResult CcuTransport::AppendXns(uint32_t xnsNum)
 {
     vector<ResInfo> resInfo;
-    auto            ret = CcuDeviceManager::AllocXn(devLogicId, dieId, xnsNum, resInfo);
+    auto            ret = CcuDeviceManager::AllocXn(userDevId, dieId, xnsNum, resInfo);
     if (ret == HcclResult::HCCL_E_UNAVAIL) {
         HCCL_WARNING("[AppendXns] UNAVAIL.");
         return ret;
@@ -468,14 +468,14 @@ void CcuTransport::CheckFinish()
 void CcuTransport::ReleaseTransRes()
 {
     for (uint32_t i = 0; i < ckesRes.size(); i++) {
-        auto ret = CcuDeviceManager::ReleaseCke(devLogicId, dieId, ckesRes[i]);
+        auto ret = CcuDeviceManager::ReleaseCke(userDevId, dieId, ckesRes[i]);
         if (ret != HcclResult::HCCL_SUCCESS) {
             THROW<InternalException>("errNo[0x%016llx]:Release ckesRes failed.", ret);
         }
     }
 
     for (uint32_t i = 0; i < xnsRes.size(); i++) {
-        auto ret = CcuDeviceManager::ReleaseXn(devLogicId, dieId, xnsRes[i]);
+        auto ret = CcuDeviceManager::ReleaseXn(userDevId, dieId, xnsRes[i]);
         if (ret != HcclResult::HCCL_SUCCESS) {
             THROW<InternalException>("errNo[0x%016llx]:Release xnsRes failed.", ret);
         }

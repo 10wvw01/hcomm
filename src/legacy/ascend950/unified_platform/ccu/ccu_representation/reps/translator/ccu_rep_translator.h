@@ -26,7 +26,7 @@ namespace CcuRep {
 
 class CcuRepTranslator {
 public:
-    CcuRepTranslator(int32_t deviceLogicId, uint8_t dieId, std::shared_ptr<CcuRepReferenceManager> refManager,
+    CcuRepTranslator(int32_t userDevId, uint8_t dieId, std::shared_ptr<CcuRepReferenceManager> refManager,
                      std::array<uint16_t, MAX_CCU_IODIE_NUM> &reserverChannalId,
                      std::pair<uint64_t, uint64_t> &ccuTokenInfo, uint64_t hbmTokenInfo);
     CcuRepTranslator(std::shared_ptr<CcuRepReferenceManager> refManager, const TransDep &transDep);
