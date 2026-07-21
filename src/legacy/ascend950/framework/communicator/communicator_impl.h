@@ -107,7 +107,7 @@ public:
 
     u32 GetRankSize() const;
 
-    u32 GetDeviceLogicId() const;
+    u32 GetUserDeviceId() const;
 
     u32 GetDevicePhyId() const;
 
@@ -413,7 +413,7 @@ private:
     RankId                                     rankInParentComm;
     DevType                                    devType;
     DevId                                      devPhyId;
-    DevId                                      devLogicId;
+    DevId                                      userDevId;
     HcclCommConfig                             config;
     std::shared_ptr<RankGraph>                 rankGraph;
     uint32_t                                   dpuStreamId{0};

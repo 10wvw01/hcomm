@@ -32,21 +32,21 @@ public:
 
     /**
      * @brief 获取CtxMgrImp的实例
-     * @param deviceLogicId 设备逻辑ID
-     * @return 返回对应deviceLogicId的CtxMgrImp实例
+     * @param userDevId 用户设备ID
+     * @return 返回对应userDevId的CtxMgrImp实例
      */
-    static CtxMgrImp &GetInstance(s32 deviceLogicId);
+    static CtxMgrImp &GetInstance(s32 userDevId);
 
     /**
      * @brief 初始化CtxMgrImp的实例
-     * @param deviceLogicId 设备逻辑ID
+     * @param userDevId 设备逻辑ID
      * @return void
      */
     void Init();
 
     /**
      * @brief 解初始化CtxMgrImp的实例
-     * @param deviceLogicId 设备逻辑ID
+     * @param userDevId 设备逻辑ID
      * @return void
      */
     void Deinit();
@@ -192,7 +192,7 @@ private:
 
     uint64_t executorId_ = 0;
 
-    s32 deviceLogicId_ = -1;
+    s32 userDevId_ = -1;
 
     // 指令模块加载使用的device的内存地址
     void *instructionLoadDevMem_ = nullptr;

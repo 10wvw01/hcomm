@@ -146,7 +146,7 @@ u32 GetCtxRemoteUserRank();
 };
 class TaskExceptionHandler : public ProfilerBase {
 public:
-    explicit TaskExceptionHandler(u32 deviceLogicId);
+    explicit TaskExceptionHandler(u32 userDevId);
     ~TaskExceptionHandler() override;
     static HcclResult Init();
     static HcclResult DeInit();
@@ -218,14 +218,14 @@ private:
     static std::atomic<bool> errMsgFlag_; // errorMsg只上报一次, 控制上报频次
 };
 
-using GetErrStatusVecCallBack = std::vector<std::string> (*)(s32 deviceLogicID, const std::string& group);
+using GetErrStatusVecCallBack = std::vector<std::string> (*)(s32 userDevId, const std::string& group);
 using GetAicpuTaskExceptionCallBack = std::function<ErrorMessageReport()>;
 #ifdef __cplusplus
 extern "C" {
 #endif // __cplusplus
 extern void RegisterGetErrStatusVecCallBack(GetErrStatusVecCallBack);
-extern void RegisterGetAicpuTaskExceptionCallBack(s32 streamId, u32 deviceLogicId, GetAicpuTaskExceptionCallBack p1);
-extern void UnregisterGetAicpuTaskExceptionCallBack(s32 streamId, u32 deviceLogicId);
+extern void RegisterGetAicpuTaskExceptionCallBack(s32 streamId, u32 userDevId, GetAicpuTaskExceptionCallBack p1);
+extern void UnregisterGetAicpuTaskExceptionCallBack(s32 streamId, u32 userDevId);
 #ifdef __cplusplus
 }
 #endif // __cplusplus

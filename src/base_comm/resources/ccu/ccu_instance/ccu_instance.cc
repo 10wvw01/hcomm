@@ -27,7 +27,7 @@ CcuInstance::~CcuInstance()
     // 主动释放资源保证时序，不得随意调整顺序
     for (auto &kernelHandle : kernelHandles_) {
         if (kernelHandle != 0) {
-            (void)CcuKernelMgr::GetInstance(devLogicId_).UnRegister(kernelHandle);
+            (void)CcuKernelMgr::GetInstance(userDevId_).UnRegister(kernelHandle);
             kernelHandle = 0;
         }
     }
@@ -36,7 +36,7 @@ CcuInstance::~CcuInstance()
     resPack_ = nullptr; // 释放通信域持有CCU资源
     if (ccuDrvHandle_) {
         ccuDrvHandle_ = nullptr; // 先减少引用计数，再尝试关闭
-        (void)CcuDeinitFeature(devLogicId_);
+        (void)CcuDeinitFeature(userDevId_);
         // 尝试关闭CCU功能，最后一个通信域调用时会关闭CCU驱动
     }
 }
@@ -49,10 +49,10 @@ CcuResult CcuInstance::Init()
         return CcuResult::CCU_E_PARA;
     }
 
-    devLogicId_ = HcclGetThreadDeviceId();
+    userDevId_ = HcclGetThreadDeviceId();
 
     if (!ccuDrvHandle_) {
-        CCU_CHK_RET(CcuInitFeature(devLogicId_, ccuDrvHandle_));
+        CCU_CHK_RET(CcuInitFeature(userDevId_, ccuDrvHandle_));
     }
 
     if (!resPack_) {
@@ -134,7 +134,7 @@ void CcuInstance::AbortRegister()
         if (kernelHandle == 0) {
             continue;
         }
-        (void)CcuKernelMgr::GetInstance(devLogicId_).UnRegister(kernelHandle);
+        (void)CcuKernelMgr::GetInstance(userDevId_).UnRegister(kernelHandle);
         auto it = std::find(kernelHandles_.begin(), kernelHandles_.end(), kernelHandle);
         if (it != kernelHandles_.end()) {
             kernelHandles_.erase(it);

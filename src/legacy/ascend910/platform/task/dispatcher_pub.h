@@ -64,16 +64,16 @@ struct RaSocketParams {
     HostNicTaskInfo taskInfo;
     void *dispatcherPtr = nullptr;
     HcclWorkflowMode workMode = HcclWorkflowMode::HCCL_WORKFLOW_MODE_RESERVED;
-    s32 deviceLogicId;    // 当前设备的device id
+    s32 userDevId;    // 当前设备的device id
     NICDeployment nicDeploy = NICDeployment::NIC_DEPLOYMENT_RESERVED;
     LoadTaskCallBack callback = nullptr;
     void *callBackUserPtr = nullptr;
 
     RaSocketParams(FdHandle &socketFdHandle, const void *constSocketBufferPtr, u64 socketBufferLen,
         const void *constPtr, u64 len, void *dispatcherPtr, u32 &streamId, u32 &taskId, HcclWorkflowMode &workMode,
-        s32 deviceLogicId, NICDeployment nicDeploy, LoadTaskCallBack callback, void *callBackUserPtr)
+        s32 userDevId, NICDeployment nicDeploy, LoadTaskCallBack callback, void *callBackUserPtr)
         : socketFdHandle(socketFdHandle), socketBufferLen(socketBufferLen), len(len), dispatcherPtr(dispatcherPtr),
-        workMode(workMode), deviceLogicId(deviceLogicId), nicDeploy(nicDeploy),
+        workMode(workMode), userDevId(userDevId), nicDeploy(nicDeploy),
         callback(callback), callBackUserPtr(callBackUserPtr)
     {
         ptr = const_cast<void *>(constPtr);
@@ -84,14 +84,14 @@ struct RaSocketParams {
     RaSocketParams(const RaSocketParams& that) : socketFdHandle(that.socketFdHandle),
         socketBufferPtr(that.socketBufferPtr), socketBufferLen(that.socketBufferLen), ptr(that.ptr), len(that.len),
         taskInfo(that.taskInfo), dispatcherPtr(that.dispatcherPtr), workMode(that.workMode),
-        deviceLogicId(that.deviceLogicId), nicDeploy(that.nicDeploy),
+        userDevId(that.userDevId), nicDeploy(that.nicDeploy),
         callback(that.callback), callBackUserPtr(that.callBackUserPtr)
     {
     }
     RaSocketParams(const RaSocketParams&& that) : socketFdHandle(that.socketFdHandle),
         socketBufferPtr(that.socketBufferPtr), socketBufferLen(that.socketBufferLen), ptr(that.ptr), len(that.len),
         taskInfo(that.taskInfo), dispatcherPtr(that.dispatcherPtr), workMode(that.workMode),
-        deviceLogicId(that.deviceLogicId), nicDeploy(that.nicDeploy),
+        userDevId(that.userDevId), nicDeploy(that.nicDeploy),
         callback(that.callback), callBackUserPtr(that.callBackUserPtr)
     {
     }
@@ -115,7 +115,7 @@ struct RdmaTaskInfo {
 
 class DispatcherPub {
 public:
-    explicit DispatcherPub(const s32 deviceLogicId);
+    explicit DispatcherPub(const s32 userDevId);
     virtual ~DispatcherPub();
 
     virtual HcclResult Init();  // 初始化必要信息
@@ -298,7 +298,7 @@ protected:
     HcclResult JudgeIsTail(const void *src1, const void *src2, const void *dst, u64 count, const HcclDataType dataType,
         u64 &headCount, u64 &tailCount, void *&tailSrc1, void *&tailSrc2, void *&tailDst);
 
-    s32 deviceLogicId_;    // 当前设备的device id
+    s32 userDevId_;    // 当前设备的device id
     std::mutex mutex_;
 
     SyncMode notifyWaitMode_;

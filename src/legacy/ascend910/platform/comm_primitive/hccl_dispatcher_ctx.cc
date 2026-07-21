@@ -211,10 +211,10 @@ HcclResult AcquireDispatcherCtx(DispatcherCtxPtr *ctx, const char* commId)
         HCCL_INFO("[AcquireCtx] CTX get success, ctx[%p] commId[%s]", *ctx, commId);
         return HCCL_SUCCESS;
     }
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDevice(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDevice(&userDevId));
     u32 devPhyId = INVALID_UINT;
-    CHK_RET(hrtGetDevicePhyIdByIndex(deviceLogicId, devPhyId));
+    CHK_RET(hrtGetDevicePhyIdByIndex(userDevId, devPhyId));
     CHK_PRT_RET(devPhyId == INVALID_UINT, HCCL_ERROR("[CreateCtx] devPhyId invalid"), HCCL_E_PARA);
     CHK_PTR_NULL(ctx);
     hccl::DispatcherCtx *Ctx_tmp = new (std::nothrow) hccl::DispatcherCtx(devPhyId);

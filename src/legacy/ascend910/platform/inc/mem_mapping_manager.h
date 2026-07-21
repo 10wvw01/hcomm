@@ -23,10 +23,10 @@ class MemMappingManager
 public:
     ~MemMappingManager();
 
-    static MemMappingManager &GetInstance(s32 deviceLogicID);
+    static MemMappingManager &GetInstance(s32 userDevId);
 
-    HcclResult GetDevVA(s32 deviceLogicID, void *addr, u64 size, void *&devVA);
-    HcclResult ReleaseDevVA(s32 deviceLogicID, void *addr, u64 size);
+    HcclResult GetDevVA(s32 userDevId, void *addr, u64 size, void *&devVA);
+    HcclResult ReleaseDevVA(s32 userDevId, void *addr, u64 size);
 
     // delete copy and move constructors and assign operators
     MemMappingManager(MemMappingManager const&) = delete;             // Copy construct
@@ -66,7 +66,7 @@ private:
     using HostMappingIter = std::map<MemMappingManager::HostMappingKey, MemMappingManager::HostMappingInfo>::iterator;
 
     MemMappingManager() {}
-    HcclResult MapMem(s32 deviceLogicID, void *addr, u64 size, void *&devVA);
+    HcclResult MapMem(s32 userDevId, void *addr, u64 size, void *&devVA);
     bool IsRequireMapping(void *addr, u64 size, void *&devVA);
     HostMappingIter SearchMappingMap(u64 userAddr, u64 userSize);
 

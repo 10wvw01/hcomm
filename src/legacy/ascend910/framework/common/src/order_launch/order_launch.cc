@@ -16,15 +16,15 @@
 #include "adapter_rts_common.h"
 
 namespace hccl {
-OrderLaunch &OrderLaunch::GetInstance(s32 deviceLogicID)
+OrderLaunch &OrderLaunch::GetInstance(s32 userDevId)
 {
     static OrderLaunch orderLaunch[MAX_MODULE_DEVICE_NUM];
-    if (static_cast<u32>(deviceLogicID) >= MAX_MODULE_DEVICE_NUM) {
-        HCCL_WARNING("[OrderLaunch][GetInstance]Invalid deviceLogicID[%d]", deviceLogicID);
+    if (static_cast<u32>(userDevId) >= MAX_MODULE_DEVICE_NUM) {
+        HCCL_WARNING("[OrderLaunch][GetInstance]Invalid userDevId[%d]", userDevId);
         return orderLaunch[0];
     }
-    HCCL_DEBUG("[OrderLaunch][GetInstance]Valid deviceLogicID[%d]", deviceLogicID);
-    return orderLaunch[deviceLogicID];
+    HCCL_DEBUG("[OrderLaunch][GetInstance]Valid userDevId[%d]", userDevId);
+    return orderLaunch[userDevId];
 }
 
 OrderLaunch::OrderLaunch() : initialized_(true) {}

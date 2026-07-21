@@ -431,12 +431,12 @@ void CollServiceDeviceMode::Resume()
     ccuTransportMgr->Confirm();
     HCCL_INFO("[CollServiceDeviceMode][%s] resource confirm end.", __func__);
 
-    int32_t devLogicId = HrtGetDevice();
+    int32_t userDevId = HrtGetDevice();
     for (uint8_t dieId = 0; dieId < MAX_CCU_IODIE_NUM; ++dieId) {
         CHK_RET_THROW(InternalException,
             StringFormat("[CollServiceDeviceMode][%s]Error occurs when call CcuCleanDieCkes, "
-                "die[%u], devLogicId[%d].", __func__, dieId, devLogicId),
-            CcuCleanDieCkes(devLogicId, dieId));
+                "die[%u], userDevId[%d].", __func__, dieId, userDevId),
+            CcuCleanDieCkes(userDevId, dieId));
     }
 }
 

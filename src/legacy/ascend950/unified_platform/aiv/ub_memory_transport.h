@@ -23,7 +23,7 @@ public:
               SOCKET_TIMEOUT, READY)
 
     UbMemoryTransport(const std::shared_ptr<Buffer> cclBuffer, const std::shared_ptr<Buffer> aivTagBuffer, 
-                const std::shared_ptr<Buffer> aivOffloadTagBuffer, Socket *socket, int32_t deviceLogicId);
+                const std::shared_ptr<Buffer> aivOffloadTagBuffer, Socket *socket, int32_t userDevId);
 
     UbMemoryTransport(const UbMemoryTransport &that)             = delete;
     UbMemoryTransport &operator=(const UbMemoryTransport &other) = delete;
@@ -101,7 +101,7 @@ private:
     std::shared_ptr<Buffer> aivTagBuffer;
     std::shared_ptr<Buffer> aivOffloadTagBuffer;
     Socket                 *socket{};
-    int32_t                 deviceLogicId{0};
+    int32_t                 userDevId{0};
 
     std::vector<std::unique_ptr<RemoteIpcRmaBuffer>> rmtBufferVec;
     std::vector<std::unique_ptr<LocalIpcRmaBuffer>>  localBufferVec;

@@ -83,9 +83,9 @@ HcclResult ExchangeInfoMgr::CheckHcommInfo(
     const std::vector<std::pair<u32, u32>> &newChannels,
     bool isAsync) const
 {
-    s32 deviceLogicId = 0;
-    (void)hrtGetDeviceRefresh(&deviceLogicId);
-    auto &checker = RankConsistencyCheckerV2::GetInstance(deviceLogicId);
+    s32 userDevId = 0;
+    (void)hrtGetDeviceRefresh(&userDevId);
+    auto &checker = RankConsistencyCheckerV2::GetInstance(userDevId);
     u64 frameLenV2 = checker.GetCheckFrameLengthV2();
     std::vector<Hccl::Socket*> newSockets; //新建链的
     std::vector<u32> newRemoteRanks;

@@ -178,7 +178,7 @@ protected:
     std::vector<u32> ranksPort_;
     std::vector<u32> vnicRanksPort_;
 
-    s32 deviceLogicId_;
+    s32 userDevId_;
     u32 devicePhyId_;
     std::map<u32, std::unique_ptr<HcclSocketManager>> pyhIdResourseSockets_{};
 protected:

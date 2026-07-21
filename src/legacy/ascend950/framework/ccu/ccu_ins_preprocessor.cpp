@@ -199,7 +199,7 @@ void CcuInsPreprocessor::InsPreprocess(InsIterator &insIter, u32 resPackIndex, b
 
         // 调用平台层接口，为CcuContext实例分配本地CCU资源
         HcclResult res
-            = CcuCtxMgr::AllocRes(ccuComm.GetDeviceLogicId(), *(ccuCtxGroups[ctxSignature][resPackIndex]), ccuResPack);
+            = CcuCtxMgr::AllocRes(ccuComm.GetUserDeviceId(), *(ccuCtxGroups[ctxSignature][resPackIndex]), ccuResPack);
         if (res != HcclResult::HCCL_SUCCESS) {
             if (res != HcclResult::HCCL_E_UNAVAIL) {
                 THROW<InternalException>("[CcuCtxMgr::AllocRes]AllocRes failed, unexpected error, please check.");

@@ -43,7 +43,7 @@ private:
     enum class RegisterState { IDLE, REGISTERING, REGISTER_ABORTED };
     RegisterState registerState_{RegisterState::IDLE};
     CcuInstanceType insType_{CcuInstanceType::CCU_UNUSED};
-    int32_t devLogicId_{INT32_MAX};
+    int32_t userDevId_{INT32_MAX};
     std::shared_ptr<hcomm::CcuDrvHandle> ccuDrvHandle_{};
     std::unique_ptr<CcuResPack> resPack_{};
     std::vector<CcuKernelHandle> kernelHandles_{};

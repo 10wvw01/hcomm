@@ -171,7 +171,7 @@ private:
     void                                     TransResUnpackProc(BinaryStream &binaryStream);
     void                                     CclBufferInfoUnpack(BinaryStream &binaryStream);
     uint32_t                                 dieId{0};
-    int32_t                                  devLogicId{0};
+    int32_t                                  userDevId{0};
     Attribution                              attr;
     std::vector<char>                        rmtHandshakeMsg{0}; // 远端握手消息
     AcceleratorState                         rmtOpAcceState{AcceleratorState::CCU_SCHED};

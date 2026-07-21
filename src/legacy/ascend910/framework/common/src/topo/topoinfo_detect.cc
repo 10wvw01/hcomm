@@ -24,7 +24,7 @@ const u32 TOPO_EXCHANGE_SERVER_STATUS_RUNING = 1;
 const u32 TOPO_EXCHANGE_SERVER_STATUS_ERROR = 2;
 UniversalConcurrentMap<u32, volatile u32> TopoInfoDetect::g_topoExchangeServerStatus_;
 
-TopoInfoDetect::TopoInfoDetect() : deviceLogicID_(INVALID_INT), localRankInfo_(),
+TopoInfoDetect::TopoInfoDetect() : userDevId_(INVALID_INT), localRankInfo_(),
     clusterTopoInfo_(), isInterSuperPodRetryEnable_(GetExternalInputInterSuperPodRetryEnable())
 {
 }
@@ -72,19 +72,19 @@ HcclResult TopoInfoDetect::SendGroupLeaderPort(std::shared_ptr<HcclSocket> &conn
     return HCCL_SUCCESS;
 }
 
-void TopoInfoDetect::SetupTopoGroupLeader(s32 devicePhysicID, s32 deviceLogicID, HcclIpAddress hostIP, u32 hostPort,
+void TopoInfoDetect::SetupTopoGroupLeader(s32 devicePhysicID, s32 userDevId, HcclIpAddress hostIP, u32 hostPort,
     vector<HcclIpAddress> whitelist, HcclNetDevCtx netDevCtx, std::shared_ptr<HcclSocket> listenSocket,
     std::shared_ptr<HcclSocket> grpLeaderToRoot, bool isMasterInfo)
 {
     //给当前线程添加名字
     SetThreadName("Hccl_TopoDetect_GroupLeader");
  
-    HcclResult ret = hrtSetDevice(deviceLogicID);
+    HcclResult ret = hrtSetDevice(userDevId);
     if (ret != HCCL_SUCCESS) {
         g_topoExchangeServerStatus_.EmplaceAndUpdate(hostPort, [] (volatile u32 &status) {
             status = TOPO_EXCHANGE_SERVER_STATUS_ERROR;
         });
-        HCCL_ERROR("[Setup][TopoExchangeServer]set device[%d] failed, ret[%u]", deviceLogicID, ret);
+        HCCL_ERROR("[Setup][TopoExchangeServer]set device[%d] failed, ret[%u]", userDevId, ret);
         return;
     }
  
@@ -105,12 +105,12 @@ void TopoInfoDetect::SetupTopoGroupLeader(s32 devicePhysicID, s32 deviceLogicID,
         }
     }
  
-    ret = hrtResetDevice(deviceLogicID);
+    ret = hrtResetDevice(userDevId);
     if (ret != HCCL_SUCCESS) {
         g_topoExchangeServerStatus_.EmplaceAndUpdate(hostPort, [] (volatile u32 &status) {
             status = TOPO_EXCHANGE_SERVER_STATUS_ERROR;
         });
-        HCCL_ERROR("[Setup][TopoExchangeServer]reset device[%d] failed, ret[%u]", deviceLogicID, ret);
+        HCCL_ERROR("[Setup][TopoExchangeServer]reset device[%d] failed, ret[%u]", userDevId, ret);
         return;
     }
     g_topoExchangeServerStatus_.EmplaceAndUpdate(hostPort, [] (volatile u32 &status) {
@@ -118,19 +118,19 @@ void TopoInfoDetect::SetupTopoGroupLeader(s32 devicePhysicID, s32 deviceLogicID,
     });
 }
 
-void TopoInfoDetect::SetupTopoExchangeServer(s32 devicePhysicID, s32 deviceLogicID, HcclIpAddress hostIP, u32 hostPort,
+void TopoInfoDetect::SetupTopoExchangeServer(s32 devicePhysicID, s32 userDevId, HcclIpAddress hostIP, u32 hostPort,
     vector<HcclIpAddress> whitelist, HcclNetDevCtx netDevCtx,
     std::shared_ptr<HcclSocket> listenSocket, bool isMasterInfo)
 {
     //给当前线程添加名字
     SetThreadName("Hccl_TopoDetect");
 
-    HcclResult ret = hrtSetDevice(deviceLogicID);
+    HcclResult ret = hrtSetDevice(userDevId);
     if (ret != HCCL_SUCCESS) {
         g_topoExchangeServerStatus_.EmplaceAndUpdate(hostPort, [] (volatile u32 &status) {
             status = TOPO_EXCHANGE_SERVER_STATUS_ERROR;
         });
-        HCCL_ERROR("[Setup][TopoExchangeServer]set device[%d] failed, ret[%u]", deviceLogicID, ret);
+        HCCL_ERROR("[Setup][TopoExchangeServer]set device[%d] failed, ret[%u]", userDevId, ret);
         return;
     }
 
@@ -151,12 +151,12 @@ void TopoInfoDetect::SetupTopoExchangeServer(s32 devicePhysicID, s32 deviceLogic
         }
     }
 
-    ret = hrtResetDevice(deviceLogicID);
+    ret = hrtResetDevice(userDevId);
     if (ret != HCCL_SUCCESS) {
         g_topoExchangeServerStatus_.EmplaceAndUpdate(hostPort, [] (volatile u32 &status) {
             status = TOPO_EXCHANGE_SERVER_STATUS_ERROR;
         });
-        HCCL_ERROR("[Setup][TopoExchangeServer]reset device[%d] failed, ret[%u]", deviceLogicID, ret);
+        HCCL_ERROR("[Setup][TopoExchangeServer]reset device[%d] failed, ret[%u]", userDevId, ret);
         return;
     }
     g_topoExchangeServerStatus_.EmplaceAndUpdate(hostPort, [] (volatile u32 &status) {
@@ -165,14 +165,14 @@ void TopoInfoDetect::SetupTopoExchangeServer(s32 devicePhysicID, s32 deviceLogic
 }
 HcclResult TopoInfoDetect::SetupServerByMasterInfo(const HcclIpAddress& masterIP, u32 masterPort, const HcclRootHandle &rootInfo)
 {
-    CHK_RET(hrtGetDevice(&deviceLogicID_));
-    CHK_RET(hrtGetDevicePhyIdByIndex(deviceLogicID_, devicePhysicID_));
+    CHK_RET(hrtGetDevice(&userDevId_));
+    CHK_RET(hrtGetDevicePhyIdByIndex(userDevId_, devicePhysicID_));
     vector<HcclIpAddress> whitelist;
     if (GetExternalInputHcclEnableWhitelist() == HCCL_WHITELIST_ON) {
         CHK_RET(ReadHostSocketWhitelist(whitelist));
     }
     rootInfo_ = rootInfo;
-    CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_HOST, devicePhysicID_, deviceLogicID_, true));
+    CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_HOST, devicePhysicID_, userDevId_, true));
     HcclResult ret = StartRootNetwork(masterIP, masterPort, GetExternalInputHostSocketPortRange());
     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[%s][%s]%s failed, masterIP[%s] and masterPort[%u] ret[%u]",
         LOG_KEYWORDS_INIT_GROUP.c_str(), LOG_KEYWORDS_RANKTABLE_DETECT.c_str(), __func__,
@@ -187,7 +187,7 @@ HcclResult TopoInfoDetect::SetupServerByMasterInfo(const HcclIpAddress& masterIP
         status = TOPO_EXCHANGE_SERVER_STATUS_RUNING;
     });
 
-    thread threadHandle(&TopoInfoDetect::SetupTopoExchangeServer, this, devicePhysicID_, deviceLogicID_,
+    thread threadHandle(&TopoInfoDetect::SetupTopoExchangeServer, this, devicePhysicID_, userDevId_,
         masterIP, GetExternalInputMasterInfo().port, whitelist, serverPortCtx_, listenSocket_, true);
     threadHandle.detach();
 
@@ -196,26 +196,26 @@ HcclResult TopoInfoDetect::SetupServerByMasterInfo(const HcclIpAddress& masterIP
 
 HcclResult TopoInfoDetect::SetupServer(HcclRootHandle &rootInfo)
 {
-    CHK_RET(hrtGetDevice(&deviceLogicID_));
+    CHK_RET(hrtGetDevice(&userDevId_));
 
     vector<HcclIpAddress> whitelist;
     if (GetExternalInputHcclEnableWhitelist() == HCCL_WHITELIST_ON) {
         CHK_RET(ReadHostSocketWhitelist(whitelist));
     }
     HcclIpAddress hostIP = GetBootstrapHostIP();
-    CHK_RET(hrtGetDevicePhyIdByIndex(deviceLogicID_, devicePhysicID_, true));
-    HCCL_INFO("[Setup][hcclIfBasePort]deviceLogicID_[%u], devicePhysicID_[%u]", deviceLogicID_, devicePhysicID_);
+    CHK_RET(hrtGetDevicePhyIdByIndex(userDevId_, devicePhysicID_, true));
+    HCCL_INFO("[Setup][hcclIfBasePort]userDevId_[%u], devicePhysicID_[%u]", userDevId_, devicePhysicID_);
 
     // true代表感知白名单disable配置
-    CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_HOST, devicePhysicID_, deviceLogicID_, true));
+    CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_HOST, devicePhysicID_, userDevId_, true));
 
     CHK_RET(GetRootHostIP(whitelist, hostIP, devicePhysicID_));
     SetBootstrapHostIP(hostIP);
 
     u32 deviceNum = 0;
     CHK_RET(hrtGetDeviceCount(&deviceNum));
-    CHK_PRT_RET((static_cast<u32>(deviceLogicID_) >= deviceNum),
-        HCCL_ERROR("[Setup][Server]deviceLogicID[%d] is invalid,deviceNum[%d].", deviceLogicID_, deviceNum),
+    CHK_PRT_RET((static_cast<u32>(userDevId_) >= deviceNum),
+        HCCL_ERROR("[Setup][Server]userDevId[%d] is invalid,deviceNum[%d].", userDevId_, deviceNum),
         HCCL_E_PARA);
 
     u32 hostPort = HCCL_INVALID_PORT;
@@ -244,7 +244,7 @@ HcclResult TopoInfoDetect::SetupServer(HcclRootHandle &rootInfo)
         status = TOPO_EXCHANGE_SERVER_STATUS_RUNING;
     });
     exchangeServerThreadPtr_.reset(new (nothrow) thread(&TopoInfoDetect::SetupTopoExchangeServer, this,
-        devicePhysicID_, deviceLogicID_, hostIP, hostPort, whitelist, serverPortCtx_, listenSocket_, false));
+        devicePhysicID_, userDevId_, hostIP, hostPort, whitelist, serverPortCtx_, listenSocket_, false));
     CHK_SMART_PTR_NULL(exchangeServerThreadPtr_);
 
     rootInfo = rootInfo_;
@@ -254,25 +254,25 @@ HcclResult TopoInfoDetect::SetupServer(HcclRootHandle &rootInfo)
 
 HcclResult TopoInfoDetect::GroupLeaderListen(HcclRankHandle &rankHandle, vector<HcclIpAddress> &whitelist)
 {
-    CHK_RET(hrtGetDevice(&deviceLogicID_));
+    CHK_RET(hrtGetDevice(&userDevId_));
  
     if (GetExternalInputHcclEnableWhitelist() == HCCL_WHITELIST_ON) {
         CHK_RET(ReadHostSocketWhitelist(whitelist));
     }
     HcclIpAddress hostIP = GetBootstrapHostIP();
-    CHK_RET(hrtGetDevicePhyIdByIndex(deviceLogicID_, devicePhysicID_, true));
-    HCCL_INFO("[Setup][hcclIfBasePort]deviceLogicID_[%u], devicePhysicID_[%u]", deviceLogicID_, devicePhysicID_);
+    CHK_RET(hrtGetDevicePhyIdByIndex(userDevId_, devicePhysicID_, true));
+    HCCL_INFO("[Setup][hcclIfBasePort]userDevId_[%u], devicePhysicID_[%u]", userDevId_, devicePhysicID_);
  
     // true代表感知白名单disable配置
-    CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_HOST, devicePhysicID_, deviceLogicID_, true));
+    CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_HOST, devicePhysicID_, userDevId_, true));
  
     CHK_RET(GetRootHostIP(whitelist, hostIP, devicePhysicID_));
     SetBootstrapHostIP(hostIP);
  
     u32 deviceNum = INVALID_INT;
     CHK_RET(hrtGetDeviceCount(&deviceNum));
-    CHK_PRT_RET((static_cast<u32>(deviceLogicID_) >= deviceNum),
-        HCCL_ERROR("[Setup][GroupLeader]deviceLogicID[%d] is invalid,deviceNum[%d].", deviceLogicID_, deviceNum),
+    CHK_PRT_RET((static_cast<u32>(userDevId_) >= deviceNum),
+        HCCL_ERROR("[Setup][GroupLeader]userDevId[%d] is invalid,deviceNum[%d].", userDevId_, deviceNum),
         HCCL_E_PARA);
     
     u32 hostPort = HCCL_INVALID_PORT ;
@@ -303,7 +303,7 @@ HcclResult TopoInfoDetect::GroupLeaderAccept(HcclRankHandle &grpLeaderInfo, vect
 {
     rootInfo_ = grpLeaderInfo;
     exchangeServerThreadPtr_.reset(new (nothrow) thread(&TopoInfoDetect::SetupTopoGroupLeader, this,
-        devicePhysicID_, deviceLogicID_, bootstrapHostIP_, rootInfo_.port, whitelist, serverPortCtx_, listenSocket_,
+        devicePhysicID_, userDevId_, bootstrapHostIP_, rootInfo_.port, whitelist, serverPortCtx_, listenSocket_,
         grpLeaderToRoot, false));
     CHK_SMART_PTR_NULL(exchangeServerThreadPtr_);
 
@@ -351,13 +351,13 @@ HcclResult TopoInfoDetect::CalcGroupSizeAndRank(const u32 nRanks, const u32 rank
 
 HcclResult TopoInfoDetect::SetupGroupMember(u32 rankSize, u32 myrank, const HcclRootHandle &rootInfo)
 {
-    CHK_RET(hrtGetDevice(&deviceLogicID_));
+    CHK_RET(hrtGetDevice(&userDevId_));
  
     HcclIpAddress rootIP(rootInfo.ip);
     CHK_PRT_RET(rootIP.IsInvalid(), HCCL_ERROR("string[%s] is invalid ip", rootInfo.ip), HCCL_E_PARA);
-    CHK_RET(hrtGetDevicePhyIdByIndex(deviceLogicID_, devicePhysicID_, true));
+    CHK_RET(hrtGetDevicePhyIdByIndex(userDevId_, devicePhysicID_, true));
  
-    CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_HOST, devicePhysicID_, deviceLogicID_, true));
+    CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_HOST, devicePhysicID_, userDevId_, true));
  
     HcclIpAddress hostIP = GetBootstrapHostIP();
     CHK_RET(GetLocalHostIP(hostIP, devicePhysicID_));
@@ -379,8 +379,8 @@ HcclResult TopoInfoDetect::SetupGroupMember(u32 rankSize, u32 myrank, const Hccl
  
     /* 首节点日志，建链失败属常见问题，在建链前记录相关信息 */
     HCCL_RUN_INFO("[HCCL_TRACE]SetupGroupMember rankNum[%u], rank[%u], rootInfo identifier[%s], server[%s], "
-        "deviceType[%d], logicDevId[%d], phydevId[%d], deviceIp[%s]", rankSize, myrank, rootInfo.identifier,
-        localRankInfo_.hostIP.GetReadableAddress(), localRankInfo_.deviceType, localRankInfo_.deviceLogicID,
+        "deviceType[%d], userDevId[%d], phydevId[%d], deviceIp[%s]", rankSize, myrank, rootInfo.identifier,
+        localRankInfo_.hostIP.GetReadableAddress(), localRankInfo_.deviceType, localRankInfo_.userDevId,
         localRankInfo_.devicePhysicID, localRankInfo_.deviceIP[0].GetReadableIP()) ;
  
     pTopoExchangeAgent_.reset(new (nothrow) TopoInfoExchangeAgent(rootIP, rootInfo.port,
@@ -406,7 +406,7 @@ HcclResult TopoInfoDetect::TeardownServer()
     if (serverPortCtx_) {
         HcclNetCloseDev(serverPortCtx_);
         serverPortCtx_ = nullptr;
-        CHK_RET(HcclNetDeInit(NICDeployment::NIC_DEPLOYMENT_HOST, devicePhysicID_, deviceLogicID_));
+        CHK_RET(HcclNetDeInit(NICDeployment::NIC_DEPLOYMENT_HOST, devicePhysicID_, userDevId_));
     }
     HCCL_INFO("TopoInfoDetect TeardownServer ok, identifier[%s].", rootInfo_.identifier);
     return HCCL_SUCCESS;
@@ -450,25 +450,25 @@ HcclResult TopoInfoDetect::WaitTopoExchangeServerCompelte(u32 idx) const
 
 HcclResult TopoInfoDetect::PrepareHandle(HcclRankHandle &rankHandle, std::vector<HcclIpAddress> &whitelist)
 {
-    CHK_RET(hrtGetDevice(&deviceLogicID_));
+    CHK_RET(hrtGetDevice(&userDevId_));
  
     if (GetExternalInputHcclEnableWhitelist() == HCCL_WHITELIST_ON) {
         CHK_RET(ReadHostSocketWhitelist(whitelist));
     }
     HcclIpAddress hostIP = GetBootstrapHostIP();
-    CHK_RET(hrtGetDevicePhyIdByIndex(deviceLogicID_, devicePhysicID_, true));
-    HCCL_INFO("[Setup][hcclIfBasePort]deviceLogicID_[%u], devicePhysicID_[%u]", deviceLogicID_, devicePhysicID_);
+    CHK_RET(hrtGetDevicePhyIdByIndex(userDevId_, devicePhysicID_, true));
+    HCCL_INFO("[Setup][hcclIfBasePort]userDevId_[%u], devicePhysicID_[%u]", userDevId_, devicePhysicID_);
  
     // true代表感知白名单disable配置
-    CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_HOST, devicePhysicID_, deviceLogicID_, true));
+    CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_HOST, devicePhysicID_, userDevId_, true));
  
     CHK_RET(GetRootHostIP(whitelist, hostIP, devicePhysicID_));
     SetBootstrapHostIP(hostIP);
  
     u32 deviceNum = 0;
     CHK_RET(hrtGetDeviceCount(&deviceNum));
-    CHK_PRT_RET((static_cast<u32>(deviceLogicID_) >= deviceNum),
-        HCCL_ERROR("[Setup][GroupLeader]deviceLogicID[%d] is invalid,deviceNum[%d].", deviceLogicID_, deviceNum),
+    CHK_PRT_RET((static_cast<u32>(userDevId_) >= deviceNum),
+        HCCL_ERROR("[Setup][GroupLeader]userDevId[%d] is invalid,deviceNum[%d].", userDevId_, deviceNum),
         HCCL_E_PARA);
     
     u32 hostPort = HCCL_INVALID_PORT ;
@@ -484,13 +484,13 @@ HcclResult TopoInfoDetect::SetupAgent(u32 rankSize, u32 myrank, const HcclRootHa
     CHK_PRT_RET((rootInfo.nicDeploy == NICDeployment::NIC_DEPLOYMENT_HOST),
         HCCL_ERROR("[Setup][Agent]hcclDeviceNicDisable is [%u] when nicDeploy form root is NIC_DEPLOYMENT_HOST",
         rootInfo.nicDeploy), HCCL_E_PARA);
-    CHK_RET(hrtGetDevice(&deviceLogicID_));
+    CHK_RET(hrtGetDevice(&userDevId_));
 
     HcclIpAddress rootIP(rootInfo.ip);
     CHK_PRT_RET(rootIP.IsInvalid(), HCCL_ERROR("string[%s] is invalid ip", rootInfo.ip), HCCL_E_PARA);
-    CHK_RET(hrtGetDevicePhyIdByIndex(deviceLogicID_, devicePhysicID_, true));
+    CHK_RET(hrtGetDevicePhyIdByIndex(userDevId_, devicePhysicID_, true));
 
-    CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_HOST, devicePhysicID_, deviceLogicID_, true));
+    CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_HOST, devicePhysicID_, userDevId_, true));
 
     HcclIpAddress hostIP = GetBootstrapHostIP();
     CHK_RET(GetLocalHostIP(hostIP, devicePhysicID_));
@@ -509,9 +509,9 @@ HcclResult TopoInfoDetect::SetupAgent(u32 rankSize, u32 myrank, const HcclRootHa
     if (rankSize > TOPO_HIERARCHICAL_ENABLE_THRESHOLD) {
         /* 首节点日志，建链失败属常见问题，在建链前记录相关信息 */
         HCCL_RUN_INFO("[HCCL_TRACE][Hierarchical]SetupAgent rankNum[%u], rank[%u], rootInfo identifier[%s], server[%s], serverPort[%u]"
-            "deviceType[%d], logicDevId[%d], phydevId[%d], deviceIp[%s]", rankSize, myrank, rootInfo.identifier,
+            "deviceType[%d], userDevId[%d], phydevId[%d], deviceIp[%s]", rankSize, myrank, rootInfo.identifier,
             localRankInfo_.hostIP.GetReadableAddress(), rootInfo.port, localRankInfo_.deviceType,
-            localRankInfo_.deviceLogicID, localRankInfo_.devicePhysicID, localRankInfo_.deviceIP[0].GetReadableIP()) ;
+            localRankInfo_.userDevId, localRankInfo_.devicePhysicID, localRankInfo_.deviceIP[0].GetReadableIP()) ;
 
         pTopoExchangeAgent_.reset(new (nothrow) TopoInfoExchangeAgent(rootIP, rootInfo.port,
             rootInfo.identifier, agentPortCtx_, localRankInfo_, rankHandle));
@@ -522,9 +522,9 @@ HcclResult TopoInfoDetect::SetupAgent(u32 rankSize, u32 myrank, const HcclRootHa
     } else {
         /* 首节点日志，建链失败属常见问题，在建链前记录相关信息 */
         HCCL_RUN_INFO("[HCCL_TRACE][Flat]SetupAgent rankNum[%u], rank[%u], rootInfo identifier[%s], server[%s], serverPort[%u]"
-            "deviceType[%d], logicDevId[%d], phydevId[%d], deviceIp[%s]", rankSize, myrank, rootInfo.identifier,
+            "deviceType[%d], userDevId[%d], phydevId[%d], deviceIp[%s]", rankSize, myrank, rootInfo.identifier,
             localRankInfo_.hostIP.GetReadableAddress(), rootInfo.port, localRankInfo_.deviceType,
-            localRankInfo_.deviceLogicID, localRankInfo_.devicePhysicID, localRankInfo_.deviceIP[0].GetReadableIP()) ;
+            localRankInfo_.userDevId, localRankInfo_.devicePhysicID, localRankInfo_.deviceIP[0].GetReadableIP()) ;
 
         pTopoExchangeAgent_.reset(new (nothrow) TopoInfoExchangeAgent(rootIP, rootInfo.port,
             rootInfo.identifier, agentPortCtx_, localRankInfo_));
@@ -567,9 +567,9 @@ HcclResult TopoInfoDetect::TeardownAgent()
 
 HcclResult TopoInfoDetect::SetupAgentByMasterInfo(HcclIpAddress &localHostIp, const HcclRootHandle &rootInfo)
 {
-    CHK_RET(hrtGetDevice(&deviceLogicID_));
+    CHK_RET(hrtGetDevice(&userDevId_));
     SetBootstrapHostIP(localHostIp);
-    CHK_RET(hrtGetDevicePhyIdByIndex(deviceLogicID_, devicePhysicID_));
+    CHK_RET(hrtGetDevicePhyIdByIndex(userDevId_, devicePhysicID_));
     rootInfo_ = rootInfo;
     bool bInitDevNic = GetExternalInputMasterInfo().rankSize != 1 ? true : false;
     HcclResult ret = StartNetwork(localHostIp, bInitDevNic);
@@ -611,8 +611,8 @@ HcclResult TopoInfoDetect::SetupAgentByMasterInfo(HcclIpAddress &localHostIp, co
     CHK_RET(pTopoExchangeAgent_->GetClusterTopoInfo(clusterTopoInfo_));
     CHK_RET(pTopoExchangeAgent_->GetIdentifier(identifierNum_));
 
-    HCCL_INFO("topo detect completed. deviceLogicID[%u] totalranks[%u], myhost[%s], totalservers[%u].",
-        deviceLogicID_, GetExternalInputMasterInfo().rankSize, localRankInfo_.hostIP.GetReadableAddress(),
+    HCCL_INFO("topo detect completed. userDevId[%u] totalranks[%u], myhost[%s], totalservers[%u].",
+        userDevId_, GetExternalInputMasterInfo().rankSize, localRankInfo_.hostIP.GetReadableAddress(),
         clusterTopoInfo_.serverNum);
     return HCCL_SUCCESS;
 }
@@ -727,7 +727,7 @@ HcclResult TopoInfoDetect::SetIsInterSuperPodRetryEnable(bool isRetry)
 
 HcclResult TopoInfoDetect::StartRootNetwork(const HcclIpAddress& hostIP, u32 &usePort, const std::vector<HcclSocketPortRange> &portRanges)
 {
-    CHK_RET(HcclNetOpenDev(&serverPortCtx_, NicType::HOST_NIC_TYPE, devicePhysicID_, deviceLogicID_, hostIP));
+    CHK_RET(HcclNetOpenDev(&serverPortCtx_, NicType::HOST_NIC_TYPE, devicePhysicID_, userDevId_, hostIP));
     CHK_PTR_NULL(serverPortCtx_);
 
     if (usePort == HCCL_INVALID_PORT) {
@@ -735,12 +735,12 @@ HcclResult TopoInfoDetect::StartRootNetwork(const HcclIpAddress& hostIP, u32 &us
         listenSocket_.reset(new (nothrow) HcclSocket(serverPortCtx_));
         CHK_SMART_PTR_NULL(listenSocket_);
         CHK_RET(listenSocket_->Init());
-        HcclResult ret = PreemptPortManager::GetInstance(deviceLogicID_).ListenPreempt(listenSocket_,
+        HcclResult ret = PreemptPortManager::GetInstance(userDevId_).ListenPreempt(listenSocket_,
             portRanges, usePort);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
-            HCCL_ERROR("[TopoInfoDetect][StartRootNetwork] devPhyId[%u], devLogicId[%u], host ip[%s], "
+            HCCL_ERROR("[TopoInfoDetect][StartRootNetwork] devPhyId[%u], userDevId[%u], host ip[%s], "
             "try to preempt port on host nic fail.",
-            devicePhysicID_, deviceLogicID_, hostIP.GetReadableAddress()), ret);
+            devicePhysicID_, userDevId_, hostIP.GetReadableAddress()), ret);
     } else {
         // 1. 使用MasterInfo初始化时，不支持抢占master节点的监听端口
         // 2. 未配置port range时，不支持抢占监听端口
@@ -760,19 +760,19 @@ HcclResult TopoInfoDetect::StartRootNetwork(const HcclIpAddress& hostIP, u32 &us
 HcclResult TopoInfoDetect::StartGroupLeaderNetwork(const vector<HcclIpAddress> &whitelist, const HcclIpAddress& hostIP,
     u32 &bindPort, const std::vector<HcclSocketPortRange> &portRanges)
 {
-    CHK_RET(HcclNetOpenDev(&serverPortCtx_, NicType::HOST_NIC_TYPE, devicePhysicID_, deviceLogicID_, hostIP));
+    CHK_RET(HcclNetOpenDev(&serverPortCtx_, NicType::HOST_NIC_TYPE, devicePhysicID_, userDevId_, hostIP));
     CHK_PTR_NULL(serverPortCtx_);
     if (bindPort == HCCL_INVALID_PORT) {
         // 通过抢占的方式获得GroupLeader节点监听的host端口
         listenSocket_.reset(new (nothrow) HcclSocket(serverPortCtx_));
         CHK_SMART_PTR_NULL(listenSocket_);
         CHK_RET(listenSocket_->Init());
-        HcclResult ret = PreemptPortManager::GetInstance(deviceLogicID_).ListenPreempt(listenSocket_,
+        HcclResult ret = PreemptPortManager::GetInstance(userDevId_).ListenPreempt(listenSocket_,
             portRanges, bindPort);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
-            HCCL_ERROR("[TopoInfoDetect][StartGroupLeaderNetwork] devPhyId[%u], devLogicId[%u], host ip[%s], "
+            HCCL_ERROR("[TopoInfoDetect][StartGroupLeaderNetwork] devPhyId[%u], userDevId[%u], host ip[%s], "
             "try to preempt port on host nic fail.",
-            devicePhysicID_, deviceLogicID_, hostIP.GetReadableAddress()), ret);
+            devicePhysicID_, userDevId_, hostIP.GetReadableAddress()), ret);
     } else {
         // 1. 使用MasterInfo初始化时，不支持抢占master节点的监听端口
         // 2. 未配置port range时，不支持抢占监听端口
@@ -819,13 +819,13 @@ HcclResult TopoInfoDetect::AddSocketWhiteList(u32 port,
 
 HcclResult TopoInfoDetect::StartNetwork(HcclIpAddress &hostIP, bool bInitDevNic)
 {
-    CHK_RET(HcclNetOpenDev(&agentPortCtx_, NicType::HOST_NIC_TYPE, devicePhysicID_, deviceLogicID_, hostIP));
+    CHK_RET(HcclNetOpenDev(&agentPortCtx_, NicType::HOST_NIC_TYPE, devicePhysicID_, userDevId_, hostIP));
     CHK_PTR_NULL(agentPortCtx_);
 
     if (bInitDevNic) {
-        CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, devicePhysicID_, deviceLogicID_, false));
+        CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, devicePhysicID_, userDevId_, false));
         CHK_RET(
-            HcclNetOpenDev(&devNicCtx_, NicType::DEVICE_NIC_TYPE, devicePhysicID_, deviceLogicID_, HcclIpAddress(0)));
+            HcclNetOpenDev(&devNicCtx_, NicType::DEVICE_NIC_TYPE, devicePhysicID_, userDevId_, HcclIpAddress(0)));
         CHK_PTR_NULL(devNicCtx_);
     }
 
@@ -839,14 +839,14 @@ HcclResult TopoInfoDetect::StopNetwork(HcclIpAddress &hostIP, bool bInitDevNic)
     if (agentPortCtx_) {
         HcclNetCloseDev(agentPortCtx_);
         agentPortCtx_ = nullptr;
-        CHK_RET(HcclNetDeInit(NICDeployment::NIC_DEPLOYMENT_HOST, devicePhysicID_, deviceLogicID_));
+        CHK_RET(HcclNetDeInit(NICDeployment::NIC_DEPLOYMENT_HOST, devicePhysicID_, userDevId_));
     }
 
     if (bInitDevNic) {
         if (devNicCtx_) {
             HcclNetCloseDev(devNicCtx_);
             devNicCtx_ = nullptr;
-            CHK_RET(HcclNetDeInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, devicePhysicID_, deviceLogicID_));
+            CHK_RET(HcclNetDeInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, devicePhysicID_, userDevId_));
         }
     }
 
@@ -881,13 +881,13 @@ HcclResult TopoInfoDetect::FilterDevIPs(std::vector<HcclIpAddress> &sourceDevice
     return HCCL_SUCCESS;
 }
 
-HcclResult TopoInfoDetect::PreemptDeviceNicPort(const u32 devPhyId, const s32 devLogicId,
+HcclResult TopoInfoDetect::PreemptDeviceNicPort(const u32 devPhyId, const s32 userDevId,
     const HcclIpAddress &deviceIp, u32 &usePort)
 {
     HcclIpAddress devIp(std::string(deviceIp.GetReadableIP()));
     HcclNetDevCtx netCtx{nullptr};
-    CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, devPhyId, devLogicId, false, false));
-    CHK_RET(HcclNetOpenDev(&netCtx, NicType::DEVICE_NIC_TYPE, devPhyId, devLogicId, devIp));
+    CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, devPhyId, userDevId, false, false));
+    CHK_RET(HcclNetOpenDev(&netCtx, NicType::DEVICE_NIC_TYPE, devPhyId, userDevId, devIp));
     CHK_PTR_NULL(netCtx);
     commPortConfig_.devNicListen = std::make_pair(nullptr, netCtx);
 
@@ -895,21 +895,21 @@ HcclResult TopoInfoDetect::PreemptDeviceNicPort(const u32 devPhyId, const s32 de
     CHK_SMART_PTR_NULL(commPortConfig_.devNicListen.first);
     CHK_RET(commPortConfig_.devNicListen.first->Init());
 
-    HcclResult ret = PreemptPortManager::GetInstance(devLogicId).ListenPreempt(commPortConfig_.devNicListen.first,
+    HcclResult ret = PreemptPortManager::GetInstance(userDevId).ListenPreempt(commPortConfig_.devNicListen.first,
         GetExternalInputNpuSocketPortRange(), usePort);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
-        HCCL_ERROR("[TopoInfoDetect][PreemptDeviceNicPort] devPhyId[%u], devLogicId[%u], device ip[%s], "
-        "try to preempt port on device nic fail.", devPhyId, devLogicId, devIp.GetReadableAddress()), ret);
+        HCCL_ERROR("[TopoInfoDetect][PreemptDeviceNicPort] devPhyId[%u], userDevId[%u], device ip[%s], "
+        "try to preempt port on device nic fail.", devPhyId, userDevId, devIp.GetReadableAddress()), ret);
 
-    HCCL_INFO("[TopoInfoDetect][PreemptDeviceNicPort]devPhyId[%u], devLogicId[%d], "
-        "preempt port[%u] on ip[%s] success.", devPhyId, devLogicId, usePort, devIp.GetReadableAddress());
+    HCCL_INFO("[TopoInfoDetect][PreemptDeviceNicPort]devPhyId[%u], userDevId[%d], "
+        "preempt port[%u] on ip[%s] success.", devPhyId, userDevId, usePort, devIp.GetReadableAddress());
     return HCCL_SUCCESS;
 }
 
 HcclResult TopoInfoDetect::PreemptDeviceVnicPort(HcclBasicRankInfo &localRankInfo)
 {
     u32 devPhyId = localRankInfo.devicePhysicID;
-    s32 devLogicId = localRankInfo.deviceLogicID;
+    s32 userDevId = localRankInfo.userDevId;
     HcclIpAddress vnicIp(devPhyId);
     bool useSuperPodMode = false;
     if (localRankInfo.superDeviceId != INVALID_UINT) {
@@ -926,8 +926,8 @@ HcclResult TopoInfoDetect::PreemptDeviceVnicPort(HcclBasicRankInfo &localRankInf
     HCCL_INFO("[TopoInfoDetect][PreemptDeviceVnicPort] vnicIp is [%s]", vnicIp.GetReadableAddress());
 
     HcclNetDevCtx netCtx{nullptr};
-    CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, devPhyId, devLogicId, false, false));
-    CHK_RET(HcclNetOpenDev(&netCtx, NicType::VNIC_TYPE, devPhyId, devLogicId, vnicIp));
+    CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, devPhyId, userDevId, false, false));
+    CHK_RET(HcclNetOpenDev(&netCtx, NicType::VNIC_TYPE, devPhyId, userDevId, vnicIp));
     CHK_PTR_NULL(netCtx);
     commPortConfig_.devVnicListen = std::make_pair(nullptr, netCtx);
 
@@ -935,26 +935,26 @@ HcclResult TopoInfoDetect::PreemptDeviceVnicPort(HcclBasicRankInfo &localRankInf
     CHK_SMART_PTR_NULL(commPortConfig_.devVnicListen.first);
     CHK_RET(commPortConfig_.devVnicListen.first->Init());
 
-    HcclResult ret = PreemptPortManager::GetInstance(devLogicId).ListenPreempt(commPortConfig_.devVnicListen.first,
+    HcclResult ret = PreemptPortManager::GetInstance(userDevId).ListenPreempt(commPortConfig_.devVnicListen.first,
         GetExternalInputNpuSocketPortRange(), localRankInfo.deviceVnicPort);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
-        HCCL_ERROR("[TopoInfoDetect][PreemptDeviceVnicPort] devPhyId[%u], devLogicId[%u], vnicIp[%s], "
-        "try to preempt port on vnic fail.", devPhyId, devLogicId, vnicIp.GetReadableAddress()), ret);
+        HCCL_ERROR("[TopoInfoDetect][PreemptDeviceVnicPort] devPhyId[%u], userDevId[%u], vnicIp[%s], "
+        "try to preempt port on vnic fail.", devPhyId, userDevId, vnicIp.GetReadableAddress()), ret);
 
-    HCCL_INFO("[TopoInfoDetect][PreemptDeviceVnicPort] devPhyId[%u], devLogicId[%d], "
+    HCCL_INFO("[TopoInfoDetect][PreemptDeviceVnicPort] devPhyId[%u], userDevId[%d], "
         "preempt vnic on ip[%s], port[%u] success.",
-        devPhyId, devLogicId, vnicIp.GetReadableAddress(), localRankInfo.deviceVnicPort);
+        devPhyId, userDevId, vnicIp.GetReadableAddress(), localRankInfo.deviceVnicPort);
     return HCCL_SUCCESS;
 }
 
-HcclResult TopoInfoDetect::PreemptBackupDeviceNicPort(const u32 devPhyId, const s32 devLogicId,
+HcclResult TopoInfoDetect::PreemptBackupDeviceNicPort(const u32 devPhyId, const s32 userDevId,
     const HcclIpAddress &deviceIp, const HcclIpAddress &backupDeviceIp, u32 &usePort)
 {
     HcclIpAddress devIp(std::string(deviceIp.GetReadableIP()));
     HcclIpAddress backupDevIp(std::string(backupDeviceIp.GetReadableIP()));
     HcclNetDevCtx netCtx{nullptr};
-    CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, devPhyId, devLogicId, false, true));
-    CHK_RET(HcclNetOpenDev(&netCtx, NicType::DEVICE_NIC_TYPE, devPhyId, devLogicId, backupDevIp, devIp));
+    CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, devPhyId, userDevId, false, true));
+    CHK_RET(HcclNetOpenDev(&netCtx, NicType::DEVICE_NIC_TYPE, devPhyId, userDevId, backupDevIp, devIp));
     CHK_PTR_NULL(netCtx);
     commPortConfig_.backupDevNicListen = std::make_pair(nullptr, netCtx);
 
@@ -962,16 +962,16 @@ HcclResult TopoInfoDetect::PreemptBackupDeviceNicPort(const u32 devPhyId, const 
     CHK_SMART_PTR_NULL(commPortConfig_.backupDevNicListen.first);
     CHK_RET(commPortConfig_.backupDevNicListen.first->Init());
 
-    HcclResult ret = PreemptPortManager::GetInstance(devLogicId).ListenPreempt(commPortConfig_.backupDevNicListen.first,
+    HcclResult ret = PreemptPortManager::GetInstance(userDevId).ListenPreempt(commPortConfig_.backupDevNicListen.first,
         GetExternalInputNpuSocketPortRange(), usePort);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
-        HCCL_ERROR("[TopoInfoDetect][PreemptBackupDeviceNicPort] devPhyId[%u], devLogicId[%u], device ip[%s], "
+        HCCL_ERROR("[TopoInfoDetect][PreemptBackupDeviceNicPort] devPhyId[%u], userDevId[%u], device ip[%s], "
         "backup device ip[%s], try to preempt port on device nic fail.",
-        devPhyId, devLogicId, devIp.GetReadableAddress(), backupDevIp.GetReadableAddress()), ret);
+        devPhyId, userDevId, devIp.GetReadableAddress(), backupDevIp.GetReadableAddress()), ret);
 
-    HCCL_INFO("[TopoInfoDetect][PreemptBackupDeviceNicPort]devPhyId[%u], devLogicId[%d], local ip[%s]"
+    HCCL_INFO("[TopoInfoDetect][PreemptBackupDeviceNicPort]devPhyId[%u], userDevId[%d], local ip[%s]"
         "preempt port[%u] on backup device ip[%s] success[%u].",
-        devPhyId, devLogicId, devIp.GetReadableAddress(), usePort, backupDevIp.GetReadableAddress());
+        devPhyId, userDevId, devIp.GetReadableAddress(), usePort, backupDevIp.GetReadableAddress());
     return HCCL_SUCCESS;
 }
 
@@ -993,10 +993,10 @@ HcclResult TopoInfoDetect::GetDeviceBackupNicInfo(HcclBasicRankInfo &localRankIn
         // 开启device侧端口配置，并且存在备用网卡时，抢占一个备用网卡上的端口
         if (GetExternalInputNpuPortSwitch() && localRankInfo.backupDeviceIP.size() > 0) {
             u32 backupDevPhyId = INVALID_INT;
-            u32 backupDevLogicId = INVALID_INT;
+            u32 backupUserDevId = INVALID_INT;
             CHK_RET(hrtGetPairDevicePhyId(localRankInfo.devicePhysicID, backupDevPhyId));
-            CHK_RET(hrtGetDeviceIndexByPhyId(backupDevPhyId, backupDevLogicId));
-            CHK_RET(PreemptBackupDeviceNicPort(backupDevPhyId, backupDevLogicId, localRankInfo.deviceIP[0],
+            CHK_RET(hrtGetDeviceIndexByPhyId(backupDevPhyId, backupUserDevId));
+            CHK_RET(PreemptBackupDeviceNicPort(backupDevPhyId, backupUserDevId, localRankInfo.deviceIP[0],
                 localRankInfo.backupDeviceIP[0], localRankInfo.backupDevicePort));
         }
     }
@@ -1018,11 +1018,11 @@ HcclResult TopoInfoDetect::GenerateLocalRankInfo(u32 rankSize, u32 rankID, HcclB
     }
 
     CHK_RET(hrtGetDeviceType(localRankInfo.deviceType));
-    CHK_RET(hrtGetDevice(reinterpret_cast<s32 *>(&localRankInfo.deviceLogicID)));
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(localRankInfo.deviceLogicID), localRankInfo.devicePhysicID));
+    CHK_RET(hrtGetDevice(reinterpret_cast<s32 *>(&localRankInfo.userDevId)));
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(localRankInfo.userDevId), localRankInfo.devicePhysicID));
 
     if (localRankInfo.deviceType == DevType::DEV_TYPE_910_93) {
-        CHK_RET(GetSuperPodInfo(localRankInfo.deviceLogicID, localRankInfo.superPodId, localRankInfo.superDeviceId));
+        CHK_RET(GetSuperPodInfo(localRankInfo.userDevId, localRankInfo.superPodId, localRankInfo.superDeviceId));
     }
 
     localRankInfo.deviceIP.clear();
@@ -1034,7 +1034,7 @@ HcclResult TopoInfoDetect::GenerateLocalRankInfo(u32 rankSize, u32 rankID, HcclB
         if (GetExternalInputNpuPortSwitch()) {
             // 如果有device nic，则抢占device nic的port
             if (localRankInfo.deviceIP.size() > 0) {
-                CHK_RET(PreemptDeviceNicPort(localRankInfo.devicePhysicID, localRankInfo.deviceLogicID,
+                CHK_RET(PreemptDeviceNicPort(localRankInfo.devicePhysicID, localRankInfo.userDevId,
                     localRankInfo.deviceIP[0], localRankInfo.deviceNicPort));
             }
             // 使用device网卡时，必定抢占vnic上的port
@@ -1065,24 +1065,24 @@ HcclResult TopoInfoDetect::GenerateLocalRankInfo(u32 rankSize, u32 rankID, HcclB
     return HCCL_SUCCESS;
 }
 
-HcclResult TopoInfoDetect::GetSuperPodInfo(s32 deviceLogicId, std::string &superPodId, u32 &superDeviceId)
+HcclResult TopoInfoDetect::GetSuperPodInfo(s32 userDevId, std::string &superPodId, u32 &superDeviceId)
 {
     // 解析super_pod_id
     superPodId = GetExternalInputLogicSuperPodId(); // 逻辑super pod id
     if (superPodId.empty()) {
         s64 val = 0;
-        CHK_RET(hrtGetDeviceInfo(deviceLogicId, HcclRtDeviceModuleType::HCCL_RT_MODULE_TYPE_SYSTEM,
+        CHK_RET(hrtGetDeviceInfo(userDevId, HcclRtDeviceModuleType::HCCL_RT_MODULE_TYPE_SYSTEM,
             HcclRtDeviceInfoType::HCCL_INFO_TYPE_SUPER_POD_ID, val));
         superPodId = std::to_string(val); // 真实super pod id
     }
 
     // 解析sdid
     s64 sdid = 0;
-    CHK_RET(hrtGetDeviceInfo(deviceLogicId, HcclRtDeviceModuleType::HCCL_RT_MODULE_TYPE_SYSTEM,
+    CHK_RET(hrtGetDeviceInfo(userDevId, HcclRtDeviceModuleType::HCCL_RT_MODULE_TYPE_SYSTEM,
         HcclRtDeviceInfoType::HCCL_INFO_TYPE_SDID, sdid));
     superDeviceId = static_cast<u32>(sdid);
-    HCCL_INFO("[Get][SuperPodInfo]deviceLogicID[%d], superPodId[%s], superDeviceId[%u]",
-        deviceLogicId, superPodId.c_str(), superDeviceId);
+    HCCL_INFO("[Get][SuperPodInfo]userDevId[%d], superPodId[%s], superDeviceId[%u]",
+        userDevId, superPodId.c_str(), superDeviceId);
     return HCCL_SUCCESS;
 }
 

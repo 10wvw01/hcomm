@@ -62,11 +62,11 @@ namespace {
 
 HcclResult RefreshCurrentDeviceContext()
 {
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     u32 devicePhyId = 0;
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(deviceLogicId), devicePhyId, true));
-    HCCL_INFO("[RefreshCurrentDeviceContext] deviceLogicId[%d], devicePhyId[%u].", deviceLogicId, devicePhyId);
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(userDevId), devicePhyId, true));
+    HCCL_INFO("[RefreshCurrentDeviceContext] userDevId[%d], devicePhyId[%u].", userDevId, devicePhyId);
     return HCCL_SUCCESS;
 }
 
@@ -109,10 +109,10 @@ HcclResult RegisterDeviceEndpointMonitorIfNeeded(const EndpointDesc *endpoint, E
         return HCCL_SUCCESS;
     }
 
-    s32 devLogicIdSigned = HcclGetThreadDeviceId();
-    CHK_PRT_RET(devLogicIdSigned < 0,
-        HCCL_ERROR("[%s] HcclGetThreadDeviceId failed, ret[%d]", __func__, devLogicIdSigned), HCCL_E_INTERNAL);
-    EndpointMonitor::GetInstance(devLogicIdSigned).RegisterToEndpointMonitor(devLogicIdSigned, handle);
+    s32 userDevId = HcclGetThreadDeviceId();
+    CHK_PRT_RET(userDevId < 0,
+        HCCL_ERROR("[%s] HcclGetThreadDeviceId failed, ret[%d]", __func__, userDevId), HCCL_E_INTERNAL);
+    EndpointMonitor::GetInstance(userDevId).RegisterToEndpointMonitor(userDevId, handle);
     return HCCL_SUCCESS;
 }
 
@@ -302,12 +302,13 @@ HcommResult NormalizeHcommChannelDescs(HcommChannelDesc *channelDescs, uint32_t 
 
 } // namespace
 
-HcommResult HcommResMgrInit(uint32_t devPhyId)
+HcommResult HcommResMgrInit(uint32_t userDevId)
 {
     bool noDevice = false;
-      if (devPhyId == UINT32_MAX) {
-          CHK_RET(ResolveRuntimeDevicePhyId(devPhyId, noDevice));
-      }
+    uint32_t devPhyId = UINT32_MAX;
+    if (userDevId == UINT32_MAX) {
+        CHK_RET(ResolveRuntimeDevicePhyId(devPhyId, noDevice));
+    }
 
     // 临时方案：触发统一平台层单例触发静态对象声明
     // 内部流程触发各种单例声明，保证时序
@@ -381,10 +382,10 @@ HcommResult HcommEndpointDestroy(EndpointHandle endpointHandle)
     if (endpoint != nullptr) {
         CHK_RET(RefreshEndpointContext(endpoint->GetEndpointDesc()));
     }
-    s32 devLogicIdSigned = HcclGetThreadDeviceId();
-    CHK_PRT_RET(devLogicIdSigned < 0,
-        HCCL_ERROR("[%s] HcclGetThreadDeviceId failed, ret[%d]", __func__, devLogicIdSigned), HCCL_E_INTERNAL);
-    EndpointMonitor::GetInstance(devLogicIdSigned).RemoveEpHandleFromEndpointMonitor(endpointHandle);
+    s32 userDevId = HcclGetThreadDeviceId();
+    CHK_PRT_RET(userDevId < 0,
+        HCCL_ERROR("[%s] HcclGetThreadDeviceId failed, ret[%d]", __func__, userDevId), HCCL_E_INTERNAL);
+    EndpointMonitor::GetInstance(userDevId).RemoveEpHandleFromEndpointMonitor(endpointHandle);
     auto ret = g_EndpointMap.RemoveEndpoint(endpointHandle);
     CHK_PRT_RET(ret == false, HCCL_ERROR("[%s] endpoint not found, endpointHandle[0x%llx]",
         __func__, endpointHandle), HCCL_E_NOT_FOUND);

@@ -152,9 +152,9 @@ HcclResult AicpuTsHccsChannel::SetMachinePara(hccl::MachinePara &machinePara)
 {
     CHK_RET(hrtGetDeviceType(machinePara.deviceType));
 
-    u32 deviceLogicId;
-    CHK_RET(hrtGetDeviceIndexByPhyId(localEp_.loc.device.devPhyId, deviceLogicId));
-    machinePara.deviceLogicId = static_cast<s32>(deviceLogicId);
+    u32 userDevId;
+    CHK_RET(hrtGetDeviceIndexByPhyId(localEp_.loc.device.devPhyId, userDevId));
+    machinePara.userDevId = static_cast<s32>(userDevId);
     machinePara.tag = socketTag_;
     machinePara.notifyNum = channelDesc_.notifyNum;
     machinePara.linkMode = hccl::LinkMode::LINK_DUPLEX_MODE;;
@@ -370,9 +370,9 @@ HcclResult AicpuTsHccsChannel::BuildHcclChannelHccsRes(HcclChannelHccsRes &chann
     channelHccsRes.localDevicePhyId = localEp_.loc.device.devPhyId;
     channelHccsRes.machineType = isSocketServer_ ? hccl::MachineType::MACHINE_SERVER_TYPE :
         hccl::MachineType::MACHINE_CLIENT_TYPE;
-    u32 deviceLogicId;
-    CHK_RET(hrtGetDeviceIndexByPhyId(localEp_.loc.device.devPhyId, deviceLogicId));
-    channelHccsRes.localDeviceLogicId = static_cast<s32>(deviceLogicId);
+    u32 userDevId;
+    CHK_RET(hrtGetDeviceIndexByPhyId(localEp_.loc.device.devPhyId, userDevId));
+    channelHccsRes.localUserDevId = static_cast<s32>(userDevId);
 
     remoteIpcRmaBufferVecEx_.clear();
     CHK_RET(localEpPtr_->GetRemoteIpcRmaBufferEx(remoteIpcRmaBufferVecEx_));
