@@ -60,7 +60,7 @@ private:
     HcclResult StoreThreadsAndBuildHandleMap(CommEngine engine,
         std::vector<std::shared_ptr<Thread>> &newThreads,
         std::unique_ptr<ThreadHandle[]> &hostHandle);
-    HcclResult HcclUnfoldThreadAcquire(uint32_t notifyNumPerThread, ThreadHandle *thread);
+    HcclResult HcclUnfoldThreadAcquire(HcclDedicatedThreadType useType, uint32_t notifyNumPerThread, ThreadHandle *thread);
 
     u32 threadNum_ = 0;
     u32 notifyNumPerThread_ = 0;
