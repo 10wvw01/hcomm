@@ -84,9 +84,9 @@ void ExceptionCallBackDeamon::FillExceptionInfo(HcommExceptionInfo &exceptionInf
     exceptionInfo.retCode = cqeException.errorCode;
 
     exceptionInfo.expandInfo.type = HCOMM_EXCEPTION_STARS;
-    exceptionInfo.expandInfo.detail.starsInfo.starsErrcode = cqeException.errorCode;
+    exceptionInfo.expandInfo.detail.starsInfo.starsErrcode = cqeException.errorType;
     exceptionInfo.expandInfo.detail.starsInfo.seqType = cqeException.sqeType;
-    exceptionInfo.expandInfo.detail.starsInfo.statusMerged = cqeException.errorType;
+    exceptionInfo.expandInfo.detail.starsInfo.statusMerged = cqeException.errorCode & 0xFF;
 }
 
 int32_t ExceptionCallBackDeamon::HandleExceptionCqe() {
