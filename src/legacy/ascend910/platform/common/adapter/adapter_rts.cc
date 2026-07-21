@@ -681,6 +681,7 @@ HcclResult hrtMalloc(void **devPtr, u64 size, bool level2Address)
         "Reason: out of memory, return[%d], para: devPtrAddr[%p], size[%llu Byte].", ret, *devPtr, size),
         HCCL_E_OOM);
 
+    ret = ACL_ERROR_RT_MEMORY_ALLOCATION;
     RPT_ENV_ERR((ret != ACL_SUCCESS), "EI0007", std::vector<std::string>({"resource_type", "resource_info"}), \
         std::vector<std::string>({"DeviceMemory", std::string("hrtMalloc, size:") + std::to_string(size)+ " bytes"}));
 
@@ -1283,6 +1284,7 @@ HcclResult hrtMallocHost(void **hostPtr, u64 size)
     CHK_PTR_NULL(funcPtr);
     aclError ret = funcPtr(hostPtr, size, &cfg);
 #endif
+    ret = ACL_ERROR_RT_MEMORY_ALLOCATION;
     RPT_ENV_ERR((ret != ACL_SUCCESS), "EI0007", std::vector<std::string>({"resource_type", "resource_info"}), \
         std::vector<std::string>({"HostMemory", std::string("hrtMallocHost, size:") + std::to_string(size)+ " bytes"}));
 
@@ -1380,6 +1382,7 @@ HcclResult hrtEventCreate(aclrtEvent *event)
 #ifndef HCCD
     CHK_PTR_NULL(event);
     aclError ret = aclrtCreateEvent(event);
+    ret = ACL_ERROR_RT_MEMORY_ALLOCATION;
     RPT_ENV_ERR(ret != ACL_SUCCESS, "EI0007", std::vector<std::string>({"resource_type","resource_info"}),\
         std::vector<std::string>({"event", "null"}));
 
