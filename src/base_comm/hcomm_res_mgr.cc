@@ -40,6 +40,7 @@
 #include "server_socket_mgr.h"
 #include "server_socket_manager.h"
 #include "adapter_rts_common.h"
+#include "channel_process.h"
 
 namespace hcomm {
 
@@ -119,6 +120,8 @@ static void OnDeviceResetPre(int32_t deviceId, aclrtDeviceState state, void *arg
             HCCL_WARNING("[OnDeviceResetPre] hrtGetDevicePhyIdByIndex failed, deviceId[%d] ret[%d]", deviceId, ret);
             return;
         }
+        // 先拆 Channel 叶子（LmemUnreg / UnimportJetty），再毁 UbCtx，避免析构期 UAF
+        (void)ChannelProcess::ChannelDestroyAllByDevice(deviceId);
         SocketMgr::DeInit(devPhyId);
         ServerSocketMgr::DeInit(devPhyId);
         ServerSocketManager::GetInstance().DeInit(devPhyId);
