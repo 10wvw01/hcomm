@@ -48,6 +48,9 @@ void NewProfilingReporterLite::ReportStreamTask(TaskInfoCircularQueue *taskQueue
 
 void NewProfilingReporterLite::ReportAllTasksLog(const std::vector<hccl::Thread*> &threads) const
 {
+    if (LIKELY(HcclCheckLogLevel(HCCL_LOG_INFO) == 0)) {
+        return;
+    }
     for (auto *thread : threads) {
         auto *aicpuThread = static_cast<hccl::AicpuTsThread *>(thread);
         if (aicpuThread == nullptr) {

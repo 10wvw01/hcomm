@@ -11,9 +11,8 @@
 #ifndef NEW_CIRCULAR_QUEUE_H
 #define NEW_CIRCULAR_QUEUE_H
 #include <cstring>
-#include "hccl/hccl_types.h"
-#include "log.h"
-#include "../profiling/aicpu/common/res_pub.h"
+#include "hccl/base.h"
+#include "res_pub.h"
 
 namespace Hccl {
 
@@ -67,7 +66,7 @@ public:
             u16 secondPart = count - firstPart;
             memcpy(buffer_, static_cast<u8*>(ptr) + static_cast<size_t>(firstPart) * ITEM_SIZE,
                    static_cast<size_t>(secondPart) * ITEM_SIZE);
-            head_ = secondPart;
+            head_ = static_cast<u16>(secondPart % CAPACITY);
         }
         end_ = head_;
         u16 coverCount = 0;

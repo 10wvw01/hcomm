@@ -51,6 +51,7 @@ public:
     TaskInfoCircularQueue *GetTaskInfos() const;
     NewTaskInfo *NextTaskSlot() const;
     void SetReportStreamTaskCallback(std::function<void(TaskInfoCircularQueue *)> callback);
+    bool HasReportStreamTaskCallback() const;
     void ReportStreamTask() const;
 
     void SetGetLatestDfxOpInfoCallback(std::function<const void *()> callback);

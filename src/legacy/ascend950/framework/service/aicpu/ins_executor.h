@@ -16,7 +16,7 @@
 #include "connected_link_mgr.h"
 #include "lite_res_mgr_fetcher.h"
 #include "kernel_param_lite.h"
-#include "new_profiling_handler_lite.h"
+#include "profiling_handler_lite.h"
 
 namespace Hccl {
 

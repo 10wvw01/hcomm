@@ -16,11 +16,11 @@
 namespace Hccl {
 #ifdef CCL_KERNEL_AICPU
 
-void __attribute__((weak)) RegisterProfCallBack()
+void __attribute__((weak)) NewRegisterProfCallBack()
 {
     if (MsprofRegisterCallback != nullptr) {
         HCCL_INFO("RegisterProfCallBack not null");
-        int32_t ret = MsprofRegisterCallback(AICPU, &DeviceCommandHandle);
+        int32_t ret = MsprofRegisterCallback(AICPU, &NewDeviceCommandHandle);
         if (ret != 0) {
             HCCL_ERROR("CommunicatorImplLite::MsprofRegisterCallback failed, ret = %d", ret);
         }
@@ -29,7 +29,7 @@ void __attribute__((weak)) RegisterProfCallBack()
     }
 }
 
-int32_t __attribute__((weak)) DeviceCommandHandle(uint32_t profType, void *data, uint32_t len) {
+int32_t __attribute__((weak)) NewDeviceCommandHandle(uint32_t profType, void *data, uint32_t len) {
     HCCL_INFO("[%s] start", __func__);
     (void)len;
     if (data == nullptr) {
