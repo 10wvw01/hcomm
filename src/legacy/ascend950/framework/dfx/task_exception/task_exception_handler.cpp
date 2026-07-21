@@ -17,6 +17,7 @@
 #include "ccu_dev_mgr.h"
 #include "acl/acl_rt.h"
 #include "orion_adapter_hccp.h"
+#include "runtime_api_exception.h"
 #include <adapter_error_manager_pub.h>
 #include "hccl_common_v2.h"
 #include "hal.h"
@@ -240,40 +241,35 @@ void TaskExceptionHandler::ProcessAivException(rtExceptionInfo_t* exceptionInfo,
 
     // 打印算子flag 区域, flag区域比较大，需要通过LOG_TMPBUF_SIZE控制打印的长度
     void *flag_buff_temp = nullptr;
-    aclError aclRet = 0;
-    aclRet = aclrtMallocHost(&flag_buff_temp, taskInfo.taskParam_.taskPara.Aiv.flagMemSize);
-    if (aclRet != ACL_SUCCESS) {
-        HCCL_ERROR("[TaskExceptionHandler] [%s] error[%d].", __func__, aclRet);
-        return;
-    }
-    aclRet = aclrtMemcpy(flag_buff_temp, taskInfo.taskParam_.taskPara.Aiv.flagMemSize, taskInfo.taskParam_.taskPara.Aiv.flagMem, taskInfo.taskParam_.taskPara.Aiv.flagMemSize, ACL_MEMCPY_DEVICE_TO_HOST);
-    if (aclRet != ACL_SUCCESS) {
-        HCCL_ERROR("[TaskExceptionHandler] [%s] error[%d].", __func__, aclRet);
-        aclrtFreeHost(flag_buff_temp);
-        return;
-    }
-
-    std::stringstream flagStr;
-    int32_t          *flagMemInt32 = static_cast<int32_t*>(flag_buff_temp);
-    u64               flagCount    = taskInfo.taskParam_.taskPara.Aiv.flagMemSize / sizeof(int32_t);
-    //aiv 内部是32 byte对齐,即每32字节首位存放一个4字节的有效flag
-    u64               alignstep = AIV_FLAG_UB_ALIGN_SIZE/sizeof(int32_t);
-    flagStr << "[TaskExceptionHandler][AIV]Task run failed, para information is deviceId["
-            << exceptionInfo->deviceid << "], streamId[" << exceptionInfo->streamid << "], TaskId["
-            << exceptionInfo->taskid << "], flag:";
-    for (u64 i = 0; (flag_buff_temp != nullptr) && (i < flagCount) && (flagStr.str().size() <= LOG_TMPBUF_SIZE); i++) {
-        if (i % alignstep == 0) {
-            flagStr << flagMemInt32[i] << " ";
-        }
-    }
-    HCCL_ERROR(flagStr.str().c_str());
-    
-    if (flag_buff_temp != nullptr) {
-        aclRet = aclrtFreeHost(flag_buff_temp);
+    try {
+        flag_buff_temp = Hccl::HrtMallocHost(taskInfo.taskParam_.taskPara.Aiv.flagMemSize);
+        aclError aclRet = aclrtMemcpy(flag_buff_temp, taskInfo.taskParam_.taskPara.Aiv.flagMemSize,
+            taskInfo.taskParam_.taskPara.Aiv.flagMem, taskInfo.taskParam_.taskPara.Aiv.flagMemSize,
+            ACL_MEMCPY_DEVICE_TO_HOST);
         if (aclRet != ACL_SUCCESS) {
             HCCL_ERROR("[TaskExceptionHandler] [%s] error[%d].", __func__, aclRet);
+            Hccl::HrtFreeHost(flag_buff_temp);
             return;
         }
+
+        std::stringstream flagStr;
+        int32_t          *flagMemInt32 = static_cast<int32_t*>(flag_buff_temp);
+        u64               flagCount    = taskInfo.taskParam_.taskPara.Aiv.flagMemSize / sizeof(int32_t);
+        //aiv 内部是32 byte对齐,即每32字节首位存放一个4字节的有效flag
+        u64               alignstep = AIV_FLAG_UB_ALIGN_SIZE/sizeof(int32_t);
+        flagStr << "[TaskExceptionHandler][AIV]Task run failed, para information is deviceId["
+                << exceptionInfo->deviceid << "], streamId[" << exceptionInfo->streamid << "], TaskId["
+                << exceptionInfo->taskid << "], flag:";
+        for (u64 i = 0; (flag_buff_temp != nullptr) && (i < flagCount) && (flagStr.str().size() <= LOG_TMPBUF_SIZE); i++) {
+            if (i % alignstep == 0) {
+                flagStr << flagMemInt32[i] << " ";
+            }
+        }
+        HCCL_ERROR(flagStr.str().c_str());
+        Hccl::HrtFreeHost(flag_buff_temp);
+    } catch (const RuntimeApiException &e) {
+        HCCL_ERROR("[TaskExceptionHandler] [%s] host memory operation fail: %s", __func__, e.what());
+        return;
     }
     PrintAivPreviousTaskException(exceptionInfo);
 }

@@ -58,10 +58,7 @@ public:
     ~AclDeviceSlabGuard()
     {
         if (ptr_ != nullptr) {
-            aclError ret = aclrtFree(ptr_);
-            if (ret != ACL_SUCCESS) {
-                HCCL_WARNING("[AclDeviceSlabGuard] aclrtFree failed, ptr[%p], size[%zu], ret[%d]", ptr_, size_, ret);
-            }
+            Hccl::HrtFree(ptr_);
         }
     }
 
@@ -163,10 +160,7 @@ HcclResult BuildDeviceChannelEntityLayout(const ChannelEntity &hostChannel, Devi
 
 HcclResult AllocDeviceEntitySlab(size_t slabSize, AclDeviceSlabGuard &slabGuard, void *&slabPtr)
 {
-    aclError aclRet = aclrtMalloc(&slabPtr, slabSize, static_cast<aclrtMemMallocPolicy>(ACL_MEM_MALLOC_HUGE_ONLY));
-    CHK_PRT_RET(aclRet != ACL_SUCCESS || slabPtr == nullptr,
-        HCCL_ERROR("[AicpuTsRoceChannelV2::%s] aclrtMalloc huge-only slab failed, ret[%d], size[%zu]",
-            __func__, aclRet, slabSize), HCCL_E_MEMORY);
+    slabPtr = Hccl::HrtMalloc(slabSize, static_cast<int>(ACL_MEM_MALLOC_HUGE_ONLY));
     slabGuard.Reset(slabPtr, slabSize);
     return HCCL_SUCCESS;
 }
@@ -962,11 +956,7 @@ HcclResult AicpuTsRoceChannelV2::FillDevChannelEntity()
 void AicpuTsRoceChannelV2::ReleaseDeviceEntitySlab()
 {
     if (devChannelEntitySlab_ != nullptr) {
-        aclError ret = aclrtFree(devChannelEntitySlab_);
-        if (ret != ACL_SUCCESS) {
-            HCCL_WARNING("[AicpuTsRoceChannelV2::%s] aclrtFree devChannelEntitySlab failed, ptr[%p], size[%zu], ret[%d]",
-                __func__, devChannelEntitySlab_, devChannelEntitySlabSize_, ret);
-        }
+        Hccl::HrtFree(devChannelEntitySlab_);
         devChannelEntitySlab_ = nullptr;
         devChannelEntitySlabSize_ = 0;
     }
