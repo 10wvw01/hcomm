@@ -85,8 +85,8 @@ static const uint32_t Roce3ReduceDataTypeMap[] = {
     /* [DINT8]   = */ 0x0,              // INT8
     /* [DINT16]  = */ 0x1,              // INT16
     /* [DINT32]  = */ 0x2,              // INT32
-    /* [DINT16]  = */ 0x6,              // FP16_NORMAL
-    /* [DINT32]  = */ 0x7,              // FP32
+    /* [DFP16]   = */ 0x6,              // FP16_NORMAL
+    /* [DFP32]   = */ 0x7,              // FP32
     /* [DINT64]  = */ DTYPE_INVALID,    // 硬件不支持
     /* [DUINT32] = */ DTYPE_INVALID,    // 硬件不支持
 };
