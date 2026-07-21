@@ -32,6 +32,7 @@ public:
     void                       ServiceRun(void *info);
     void                       ServiceStop(void *info) const;
     void                       Register(DaemonFunc *daemonFunc);
+    void                       Unregister(DaemonFunc *daemonFunc);
     void                       Break(); // 强制停止
 
 private:

@@ -10,8 +10,8 @@
 
 #include "aicpu_thread_process.h"
 #include <iomanip>
-#include "background_thread.h"
-//#include "exception_callback_daemon.h"
+#include "aicpu_daemon_service.h"
+#include "exception_callback_daemon.h"
 
 using namespace hccl;
 
@@ -55,7 +55,7 @@ HcclResult AicpuThreadProcess::AicpuThreadInit(ThreadMgrAicpuParam *param)
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_ERROR("[AicpuThreadProcess][AicpuThreadInit]errNo[0x%016llx] Failed to init threads",
         HCCL_ERROR_CODE(ret)), ret);
-    StartBackGroundThread();
+    InitBackGroundThread();
     return HCCL_SUCCESS;
 }
 
@@ -96,22 +96,31 @@ HcclResult AicpuThreadProcess::AicpuThreadDestroy(ThreadMgrAicpuParam *param)
     return HCCL_SUCCESS;
 }
 
-void AicpuThreadProcess::StartBackGroundThread()
+void AicpuThreadProcess::InitBackGroundThread()
 {
-    if (BackgroundThread::GetInstance().IsAlive()) {
-        return;
-    }
-    //BackgroundThread::GetInstance().Register(&Hcomm::ExceptionCallBackDeamon::GetInstance());
-    HcclResult bgRet = BackgroundThread::GetInstance().Start();
-    if (bgRet != HCCL_SUCCESS) {
-        HCCL_WARNING("[AicpuThreadProcess][StartBackGroundThread] failed, ret[0x%016llx]",
-            HCCL_ERROR_CODE(bgRet));
+    static auto commandToBackGroud = Hccl::CommandToBackGroud::Default;
+    static auto daemonServiceRun = [](void *info) {
+        Hccl::AicpuDaemonService::GetInstance().ServiceRun(info);
+    };
+    static auto daemonServiceStop = [](void *info) {
+        Hccl::AicpuDaemonService::GetInstance().ServiceStop(info);
+    };
+
+    // 注册守护进程函数
+    Hccl::AicpuDaemonService::GetInstance().Register(&Hcomm::ExceptionCallBackDeamon::GetInstance());
+
+    // 启动背景线程
+    if (Hccl::StartMC2MaintenanceThread != nullptr) {
+        Hccl::StartMC2MaintenanceThread(daemonServiceRun, &commandToBackGroud, daemonServiceStop, &commandToBackGroud);
+        HCCL_RUN_INFO("[%s]start BackGround thread success.", __func__);
+    } else {
+        HCCL_WARNING("[%s]StartMC2MaintenanceThread func is nullptr", __func__);
     }
 }
 
 void AicpuThreadProcess::StopBackGroundThread()
 {
-    (void)BackgroundThread::GetInstance().Stop();
+    Hccl::AicpuDaemonService::GetInstance().Unregister(&Hcomm::ExceptionCallBackDeamon::GetInstance());
 }
 
 HcclResult AicpuThreadProcess::ResumeThread(ThreadMgrAicpuParam *param,
