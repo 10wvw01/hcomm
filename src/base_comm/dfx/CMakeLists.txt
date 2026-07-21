@@ -16,4 +16,8 @@ if(TARGET ccl_kernel)
     target_sources(ccl_kernel PRIVATE
         ${src_list}
     )
+    target_include_directories(ccl_kernel PRIVATE
+        ${HCOMM_DIR}/src/legacy/ascend910/pub_inc
+        ${HCOMM_DIR}/src/base_comm/resources/hccp/common
+    )
 endif()

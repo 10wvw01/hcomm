@@ -14,6 +14,7 @@
 #include "stream_lite.h"
 #include "aicpu_thread_process.h"
 #include "exception_callback_mgr.h"
+#include "dl_hal_function.h"
 
 namespace Hcomm {
 
@@ -99,7 +100,15 @@ int32_t ExceptionCallBackDeamon::HandleExceptionCqe() {
         if (streamLite == nullptr) {
             continue;
         }
-        uint32_t devId = streamLite->GetDevPhyId();
+        uint32_t phyId = streamLite->GetDevPhyId();
+
+        uint32_t devId = 0;
+        int32_t drvRet = DlDrvGetLocalDevIdByHostDevId(phyId, &devId);
+        if (drvRet != 0) {
+            HCCL_ERROR("[ExceptionCallBackDeamon][HandleExceptionCqe] DlDrvGetLocalDevIdByHostDevId failed, "
+                       "devId=%u, ret=%d", phyId, drvRet);
+            continue;
+        }
 
         HcommExceptionInfo exceptionInfo{};
         int32_t pollRet = CheckExceptionCqe(thread.get(), devId, exceptionInfo);
