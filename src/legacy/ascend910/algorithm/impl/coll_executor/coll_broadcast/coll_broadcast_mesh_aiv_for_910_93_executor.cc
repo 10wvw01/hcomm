@@ -212,9 +212,6 @@ HcclResult CollBroadcastMeshAivFor91093Executor::KernelRun(const OpParam &param,
  
     struct AivProfilingInfo aivProfilingInfo;
     aivProfilingInfo.counter = opCounter_;
-    if (aivClearEnable_) {
-        ClearAivSyncBuf(buffersOut, resourceArgs, topoArgs, algArgs);
-    }
     ret = ExecuteKernelLaunch(opArgs, topoArgs, resourceArgs, algArgs, aivProfilingInfo);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_ERROR("[CollBroadcastMeshAivFor91093Executor][KernelRun]broadcast aiv failed, return[%d]", ret),

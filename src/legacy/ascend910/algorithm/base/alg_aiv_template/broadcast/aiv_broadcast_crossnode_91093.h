@@ -20,9 +20,6 @@ public:
     template<typename T>
     __aicore__ inline void ProcessSmallData(GM_ADDR buffIn0, GM_ADDR buffOut0, GM_ADDR commInfoAddr,
         GM_ADDR input, GM_ADDR output, int32_t tag, uint64_t len, uint64_t maxCountPerLoop, uint32_t root);
-    // template<typename T>
-    // __aicore__ inline void ProcessBigData(GM_ADDR buffIn0, GM_ADDR buffOut0, GM_ADDR commInfoAddr,
-    //     GM_ADDR input, GM_ADDR output, int32_t tag, uint64_t len, uint64_t maxCountPerLoop, uint32_t root);
 
     __aicore__ inline void InitSelf(GM_ADDR buffOut0, GM_ADDR buffOut1, uint32_t rank, uint32_t rankSize,
     int32_t tag, uint32_t numBlocks, bool useDoubleBuffer, uint32_t root, bool isOpBase);
@@ -109,17 +106,11 @@ __aicore__ inline void AivBroadcastCrossNode91093::WaitRecordSync(int32_t tag, u
     for (uint32_t i = 0; i < numTargets; ++i) {
         int32_t targetRank = targetRanks[i];
         if (rank_ != root && targetRank == rank_) {
-            // for(uint32_t remoteRank = 0; remoteRank < rankSize_; remoteRank++){
-            //     if (remoteRank != root && remoteRank != rank_) {
-            //         Wait(tag, remoteRank, AivNotifyType::DataSignal);
-            //     }
-            // }
             Wait1vN(tag * (rankSize_ - 2), CommPattern::interRank, true, AivNotifyType::DataSignal); // 等待n个对端拿走数据
             PipeBarrier<PIPE_ALL>();
             Record(tag, rootAddr, AivNotifyType::DataSignal);
         } else if(rank_ != root) {
             RecordNv1(tag, buffersOut[i], false, AivNotifyType::DataSignal); // 告诉对端已经拿来数据了
-            // Record(tag, buffersOut[i], AivNotifyType::DataSignal);
             PipeBarrier<PIPE_ALL>();
         } else {
             Wait(tag, targetRank, AivNotifyType::DataSignal);
@@ -206,76 +197,6 @@ __aicore__ inline void AivBroadcastCrossNode91093::ProcessSmallData(GM_ADDR buff
     }
 }
 
-// template<typename T>
-// __aicore__ inline void AivBroadcastCrossNode91093::ProcessBigData(GM_ADDR buffIn0, GM_ADDR buffOut0, GM_ADDR commInfoAddr,
-//     GM_ADDR input, GM_ADDR output, int32_t tag, uint64_t len, uint64_t maxCountPerLoop, uint32_t root)
-// {
-//     // 内存准备
-//     __gm__ T *inputGM = (__gm__ T *)input;
-//     __gm__ T *outputGM = (__gm__ T *)output;
-//     __gm__ T *cclGMSelf = (__gm__ T *)buffIn0;
-
-//     GlobalTensor<uint64_t> bufferArgsGT;
-//     __gm__ uint64_t *buffersGmAddr = (__gm__ uint64_t *)(commInfoAddr);
-//     bufferArgsGT.SetGlobalBuffer(buffersGmAddr, FLAG_SIZE * rankSize_ / sizeof(uint64_t));
-
-//     DataCopy(bufferArgsTensor[numTargets * IDX_4], bufferArgsGT[2 * root], IDX_4);
-//     SyncFunc<HardEvent::MTE2_S>();
-
-//     uint32_t rootIdx = numTargets * IDX_4;
-//     __gm__ T *cclGMRoot = (__gm__ T *)((GM_ADDR)(bufferArgsTensor.GetValue(rootIdx)));
-//     GM_ADDR ctrlFlagGMRoot =  (GM_ADDR)(bufferArgsTensor.GetValue(rootIdx + 1));
-
-//     int32_t curTag = (tag << TAG_MOVE_LEFT_BITS);
-//     uint64_t curOffset = 0;
-//     uint64_t curCount = 0;
-
-//     uint64_t bufferLoopNum = CeilDiv(len, maxCountPerLoop);
-//     for (uint64_t loop = 0; loop < bufferLoopNum; loop++) {
-//         if (loop == bufferLoopNum - 1){
-//             curCount = countTail;
-//         } else {
-//             curCount = countMid;
-//         }
-
-//         for (uint32_t i = 0; i < numTargets; ++i) {
-//             __gm__ T *cclGMOther = (__gm__ T*)(buffersIn[i]);
-//             GM_ADDR ctrlFlagGMOther = buffersOut[i];
-
-//             uint32_t targetRank = targetRanks[i];
-//             uint64_t dataCopyOffset = targetRank * curCount;
-//             if (targetRank > root) {
-//                 dataCopyOffset = (targetRank - 1) * curCount;
-//             }
-
-//             if (loop == bufferLoopNum - 1) {
-//                 if ((root == rankSize_ - 1 && targetRank == rankSize_ - 2) ||
-//                     (root < rankSize_ - 1 && targetRank == rankSize_ - 1 )) {
-//                     curCount = countTailLast_;
-//                 }
-//             }
-
-//             // root卡cclBuffer -> 本端(cclbuffer && output)
-//             if(rank_ != root) { // 对应卡的cclbuffer -> 本端output
-//                 CountWaitGE(ctrlFlagGMRoot, curTag, targetRank);
-//                 CpGM2GM(outputGM + curOffset + dataCopyOffset, cclGMOther + dataCopyOffset, curCount);
-//                 PipeBarrier<PIPE_ALL>();
-//             } else { // root卡userInput -> 对应卡的cclBuffer
-//                 CpGM2GM(cclGMOther + dataCopyOffset, inputGM + curOffset + dataCopyOffset, curCount);
-//                 PipeBarrier<PIPE_ALL>();
-//                 // root已把数据搬到对应卡的cclbuffer
-//                 CountRecord(curTag, targetRank);
-//                 PipeBarrier<PIPE_ALL>();
-//             }
-//         }
-//         // 尾同步
-//         WaitRecordSync(curTag, root, ctrlFlagGMRoot, buffersOut);
-
-//         curOffset += maxCountPerLoop;
-//         curTag += 1;
-//     }
-// }
-
 template<typename T>
 __aicore__ inline void aiv_broadcast_crossnode_91093(KERNEL_ARGS_DEF_A3)
 {
@@ -292,11 +213,6 @@ __aicore__ inline void aiv_broadcast_crossnode_91093(KERNEL_ARGS_DEF_A3)
     op.InitDataCopyOffset(len, maxCountPerLoop);
     op.InitOpCounter(headCountMem, tailCountMem, addOneMem, SIZE_OF_INT32, isEnableCounter);
     op.HeadCounter();
-    // if(len <= 1024 * 1024) {
-        op.ProcessSmallData<T>(buffIn0, buffOut0, buffOut1, input, output, tag, len, maxCountPerLoop, root);
-    // } else {
-        // op.ProcessBigData<T>(buffIn0, buffOut0, buffOut1, input, output, tag, len, maxCountPerLoop, root);
-    // }
-    
+    op.ProcessSmallData<T>(buffIn0, buffOut0, buffOut1, input, output, tag, len, maxCountPerLoop, root);
     op.TailCounter();
 }
