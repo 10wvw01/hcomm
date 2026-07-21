@@ -43,7 +43,6 @@ public:
 
     CcuResult Acquire(CcuInsHandle insHandle, CcuResRepository &resRepo, CcuVarEventType type,
         uint8_t dieId, uint32_t num, uint64_t &handle);
-    CcuResult GetAddr(CcuVarEventType type, uint64_t handle, uint32_t index, uint64_t &va) const;
     CcuResult GetVariableXnId(uint64_t handle, uint32_t index, uint8_t &dieId, uint32_t &xnId) const;
     CcuResult GetEventCkeId(uint64_t handle, uint32_t index, uint8_t &dieId, uint32_t &ckeId) const;
     // 保存 Alloc 阶段为该 handle 注册好的全部资源 VA（下标与资源 index 一一对应）
@@ -64,8 +63,6 @@ private:
     static CcuResult AllocFromPool(std::vector<ResInfo> &pool, uint32_t num,
         std::vector<ResInfo> &out);
     static void ReturnToPool(std::vector<ResInfo> &pool, const std::vector<ResInfo> &res);
-    CcuResult ComputeVariableAddr(const CcuVarEventRes &res, uint32_t index, uint64_t &va) const;
-    static CcuResult ComputeEventAddr(const CcuVarEventRes &res, uint32_t index, uint64_t &va);
     // 释放资源前，将 Alloc 阶段映射的进程可访问 VA 逐个 unmap（仅处理已保存 VA 的资源）
     static void UnmapSavedAddrs(const CcuVarEventRes &res);
 

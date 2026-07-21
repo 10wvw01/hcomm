@@ -380,46 +380,6 @@ HcclResult CcuResSpecifications::GetXnBaseAddr(const uint8_t dieId, uint64_t &xn
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuResSpecifications::GetCkeBaseAddr(const uint8_t dieId, uint64_t &ckeBaseAddr) const
-{
-    constexpr uint64_t instrRevserveSize = CCU_RESOURCE_INS_RESERVE_SIZE;
-    constexpr uint64_t gsaReserveSize = CCU_V1_RESOURCE_GSA_RESERVE_SIZE;
-    constexpr uint64_t xnReserveSizeV1 = CCU_RESOURCE_XN_V1_RESERVE_SIZE;
-    constexpr uint64_t xnReserveSizeV2 = CCU_RESOURCE_XN_V2_RESERVE_SIZE;
-
-    CHK_RET(CheckDieValid(__func__, devLogicId_, dieId, dieEnableFlags_));
-    const uint64_t ccuResAddr = resSpecs_[dieId].resourceAddr;
-    if (ccuResAddr == 0) {
-        HCCL_ERROR("[CcuResSpecifications][%s] failed, CCU resource base address is 0, "
-            "devLogicId[%d] dieId[%u].", __func__, devLogicId_, dieId);
-        return HcclResult::HCCL_E_INTERNAL;
-    }
-    
-    uint64_t ccum_offset = CCU_V1_CCUM_OFFSET;
-    uint32_t ccuCkeOffset = 0;
-    // ccuCkeOffset 为常量计算，不涉及溢出
-    if (ccuVersion_ == CcuVersion::CCU_V1) {
-        ccuCkeOffset = ccum_offset + instrRevserveSize + gsaReserveSize + xnReserveSizeV1;
-    } else if (ccuVersion_ == CcuVersion::CCU_V2) {
-        ccum_offset = CCU_V2_CCUM_OFFSET;
-        ccuCkeOffset = ccum_offset + instrRevserveSize + xnReserveSizeV2;
-    } else {
-        HCCL_ERROR("[CcuResSpecifications][%s]current version[%s] not support", __func__, ccuVersion_.Describe().c_str());
-        return HcclResult::HCCL_E_INTERNAL;
-    }
-
-    if (ccuResAddr > UINT64_MAX - ccuCkeOffset) {
-        HCCL_ERROR("[CcuResSpecifications][%s] failed, CCU resource base address[%llx] is "
-            "greater than expected, ccu cke offset[%llx], their sum will exceed the range "
-            "of uint64_t.", __func__, ccuResAddr, ccuCkeOffset);
-        return HcclResult::HCCL_E_INTERNAL;
-    }
-    ckeBaseAddr = ccuResAddr + ccuCkeOffset;
-    HCCL_DEBUG("[CcuResSpecifications][%s] devLogicId[%d], dieId[%u], ckeBaseAddr[0x%llx]", __func__, devLogicId_, dieId,
-        ckeBaseAddr);
-    return HcclResult::HCCL_SUCCESS;
-}
-
 uint64_t CcuResSpecifications::GetXnOffsetCcumBaseAddr(const uint8_t dieId) const
 {
     CHK_PRT_RET(

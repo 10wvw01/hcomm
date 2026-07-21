@@ -589,16 +589,6 @@ HcclResult CcuDevMgrImp::GetXnBaseAddr(const int32_t devLogicId, const uint8_t d
     EXCEPTION_HANDLE_END
     return ret;
 }
-HcclResult CcuDevMgrImp::GetCkeBaseAddr(const int32_t devLogicId, const uint8_t dieId,
-    uint64_t& ckeBaseAddr)
-{
-    if (!CheckCcuOpenSourceEnable()) {
-        HCCL_WARNING("[CcuDevMgrImp][%s] is not supported for legacy interface.", __func__);
-        return HcclResult::HCCL_E_NOT_SUPPORT;
-    }
-
-    return CcuResSpecifications::GetInstance(devLogicId).GetCkeBaseAddr(dieId, ckeBaseAddr);
-}
 
 HcclResult CcuDevMgrImp::GetXnOffsetCcumAddrById(const int32_t devLogicId, const uint8_t dieId, uint16_t id,
     uint64_t& xnAddr)

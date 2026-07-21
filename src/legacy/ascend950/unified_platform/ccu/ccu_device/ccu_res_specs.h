@@ -129,7 +129,6 @@ public:
 
     HcclResult GetResourceAddr(const uint8_t dieId, uint64_t &resourceAddr) const;
     HcclResult GetXnBaseAddr(const uint8_t dieId, uint64_t &xnBaseAddr) const;
-    HcclResult GetCkeBaseAddr(const uint8_t dieId, uint64_t &ckeBaseAddr) const;
 
     HcclResult GetMsId(const uint8_t dieId, uint32_t &msId) const;
     HcclResult GetMissionKey(const uint8_t dieId, uint32_t &missionKey) const;
