@@ -74,6 +74,7 @@ private:
     void GetEidFromChannelHandle(const Hccl::NewTaskInfo& taskInfo, Hccl::Eid& locEid, Hccl::Eid& rmtEid);
     u32 GetRemoteRankId(const Hccl::NewTaskInfo& taskInfo);
     std::string GetConciseTaskName(const Hccl::NewTaskInfo& taskInfo);
+    std::string GetNotifyInfo(const Hccl::NewTaskInfo& taskInfo);
     u32 GetOpIndex(const Hccl::NewTaskInfo* taskInfo);
     void PrintOpDataInfo(const Hccl::NewTaskInfo* taskInfo);
     // dpu相关

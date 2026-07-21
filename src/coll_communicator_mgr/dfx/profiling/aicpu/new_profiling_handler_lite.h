@@ -65,7 +65,6 @@ public:
     HcclResult                   Init();
     void                         ReportHcclOpInfo(const NewDfxOpInfo &opInfo) const;
     void                         ReportMainStreamTask(const FlagTaskInfo &flagTaskInfo) const;
-    void                         SetCachedGroupName(const std::string &groupName, u32 rankSize);
     uint64_t                     GetCachedAlgTypeHashId() const;
     void                         UpdateProfSwitch();
     void                         SetProL0On(bool val);
@@ -77,6 +76,7 @@ public:
     void                         ReportStreamTaskDetails(TaskInfoCircularQueue &taskQueue) const;
     void                         ReportStreamTaskDetailsLog(TaskInfoCircularQueue &taskQueue) const;
     void                         SetCachedCommInfo(u64 groupName, u32 localRank, u32 rankSize);
+    void                         SetCachedChannelRemoteRankIdMap(const std::unordered_map<u64, u32> *mapPtr);
     HcclResult                   SetCurrDfxOpInfo(const NewDfxOpInfo *dfxOpInfo);
     const NewDfxOpInfo          *GetCurrDfxOpInfo() const;
 
@@ -108,6 +108,7 @@ private:
     std::unordered_map<u8, uint64_t> opTypeHashCache_;
     std::unordered_map<u8, uint64_t> algTypeHashCache_;
     uint64_t                    cachedAlgTypeHashId_{0};
+    const std::unordered_map<u64, u32> *cachedChannelRemoteRankIdMap_{nullptr};
     const NewDfxOpInfo         *currDfxOpInfo_{nullptr};
     using ReportAdditionalInfoHandle = int32_t (*)(uint32_t, const void*, uint32_t);
     ReportAdditionalInfoHandle reportAdditionalInfo_{nullptr};

@@ -13,6 +13,7 @@
 #include "binary_stream.h"
 #include "exception_util.h"
 #include "communicator_impl_lite_manager.h"
+#include "res_pub.h"
 
 namespace Hccl {
 constexpr u32 NOTIFY_RECORD_WRITE_VALUE = 1;
@@ -266,8 +267,8 @@ void P2PTransportLiteImpl::BuildP2PRead(const StreamLite &stream, const RmaBuffe
         }
         NewTaskInfo *slot = stream.NextTaskSlot();
         slot->taskType      = TaskParamTypeVal::TASK_SDMA;
-        slot->sqId          = static_cast<u16>(stream.GetSqId());
-        slot->taskId        = static_cast<u16>(taskId);
+        slot->sqId          = stream.GetSqId();
+        slot->taskId        = taskId;
         const void *opInfo = stream.GetLatestDfxOpInfo();
         slot->dfxOpInfo     = (opInfo != nullptr) ? reinterpret_cast<u64>(opInfo) : INVALID_U64;
         slot->linkType      = DfxLinkTypeVal::LINK_PCIE;
@@ -332,8 +333,8 @@ void P2PTransportLiteImpl::BuildP2PReadReduce(const StreamLite &stream, const Rm
         }
         NewTaskInfo *slot = stream.NextTaskSlot();
         slot->taskType      = TaskParamTypeVal::TASK_REDUCE_INLINE;
-        slot->sqId          = static_cast<u16>(stream.GetSqId());
-        slot->taskId        = static_cast<u16>(taskId);
+        slot->sqId          = stream.GetSqId();
+        slot->taskId        = taskId;
         const void *opInfo = stream.GetLatestDfxOpInfo();
         slot->dfxOpInfo     = (opInfo != nullptr) ? reinterpret_cast<u64>(opInfo) : INVALID_U64;
         slot->linkType      = DfxLinkTypeVal::LINK_PCIE;
@@ -343,7 +344,7 @@ void P2PTransportLiteImpl::BuildP2PReadReduce(const StreamLite &stream, const Rm
         slot->taskPara.Reduce.srcAddr   = src;
         slot->taskPara.Reduce.dstAddr   = dst;
         slot->taskPara.Reduce.size      = blockSize;
-        slot->taskPara.Reduce.notifyId  = 0xff;
+        slot->taskPara.Reduce.notifyId  = INVALID_U32;
         slot->taskPara.Reduce.reduceOp  = static_cast<u8>(ConvertReduceOpToHcclReduceOp(reduceIn.reduceOp));
         src += offset;
         dst += offset;
@@ -377,8 +378,8 @@ void P2PTransportLiteImpl::Post(u32 index, const StreamLite &stream)
     }
     NewTaskInfo *slot = stream.NextTaskSlot();
     slot->taskType      = TaskParamTypeVal::TASK_NOTIFY_RECORD;
-    slot->sqId          = static_cast<u16>(stream.GetSqId());
-    slot->taskId        = static_cast<u16>(taskId);
+    slot->sqId          = stream.GetSqId();
+    slot->taskId        = taskId;
     const void *opInfo = stream.GetLatestDfxOpInfo();
     slot->dfxOpInfo     = (opInfo != nullptr) ? reinterpret_cast<u64>(opInfo) : INVALID_U64;
     slot->linkType      = DfxLinkTypeVal::LINK_PCIE;
@@ -410,8 +411,8 @@ void P2PTransportLiteImpl::WaitWithTimeout(u32 index, const StreamLite &stream, 
     }
     NewTaskInfo *slot = stream.NextTaskSlot();
     slot->taskType      = TaskParamTypeVal::TASK_NOTIFY_WAIT;
-    slot->sqId          = static_cast<u16>(stream.GetSqId());
-    slot->taskId        = static_cast<u16>(taskId);
+    slot->sqId          = stream.GetSqId();
+    slot->taskId        = taskId;
     const void *opInfo = stream.GetLatestDfxOpInfo();
     slot->dfxOpInfo     = (opInfo != nullptr) ? reinterpret_cast<u64>(opInfo) : INVALID_U64;
     slot->linkType      = DfxLinkTypeVal::LINK_PCIE;

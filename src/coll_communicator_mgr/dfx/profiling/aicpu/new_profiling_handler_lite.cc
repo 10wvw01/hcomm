@@ -9,9 +9,10 @@
  */
 #include "new_profiling_handler_lite.h"
 #include "res_pub.h"
-#include "hcclCommDfxLite.h"
+#include "log.h"
 #include "sqe_a5.h"
 #include "prof_sal_lite.h"
+#include <map>
 
 namespace Hccl {
 
@@ -95,6 +96,11 @@ void NewProfilingHandlerLite::SetCachedCommInfo(u64 groupName, u32 localRank, u3
     cachedGroupName_ = groupName;
     cachedLocalRank_ = localRank;
     cachedRankSize_ = rankSize;
+}
+
+void NewProfilingHandlerLite::SetCachedChannelRemoteRankIdMap(const std::unordered_map<u64, u32> *mapPtr)
+{
+    cachedChannelRemoteRankIdMap_ = mapPtr;
 }
 
 HcclResult NewProfilingHandlerLite::SetCurrDfxOpInfo(const NewDfxOpInfo *dfxOpInfo)
@@ -204,9 +210,9 @@ void NewProfilingHandlerLite::ReportHcclOpInfo(const NewDfxOpInfo &opInfo) const
     hcclOpInfo->groupName  = cachedGroupName_;
     hcclOpInfo->ranksize   = cachedRankSize_;
     HCCL_INFO("[NewProfilingHandlerLite][ReportHcclOpInfo] relay:%u, retry:%u, dataType:%u, algType:%u, count:%llu, "
-              "groupName:%lu, ranksize:%u, taskId:%u, streamId:%u",
-              hcclOpInfo->relay, hcclOpInfo->retry, hcclOpInfo->dataType, hcclOpInfo->algType, hcclOpInfo->count,
-              hcclOpInfo->groupName, hcclOpInfo->ranksize, hcclOpInfo->taskId, hcclOpInfo->streamId);
+                "groupName:%lu, ranksize:%u, taskId:%u, streamId:%u",
+                hcclOpInfo->relay, hcclOpInfo->retry, hcclOpInfo->dataType, hcclOpInfo->algType, hcclOpInfo->count,
+                hcclOpInfo->groupName, hcclOpInfo->ranksize, hcclOpInfo->taskId, hcclOpInfo->streamId);
     ReportAdditionInfo(reporterData);
 }
 
@@ -244,8 +250,8 @@ void NewProfilingHandlerLite::ReportMainStreamTask(const FlagTaskInfo &flagTaskI
     flagtask->aicpuTaskId   = static_cast<uint16_t>(aicpuKernelTaskIdLow32 >> 16);
     flagtask->aicpuStreamId = static_cast<uint16_t>(aicpuKernelTaskIdLow32);
     HCCL_INFO("[NewProfilingHandlerLite][ReportMainStreamTask] streamId:%u, taskId:%u, type:%u,"
-              "aicpuStreamId:%u, aicpuTaskId:%u",
-              flagtask->streamId, flagtask->taskId, flagtask->type, flagtask->aicpuStreamId, flagtask->aicpuTaskId);
+                "aicpuStreamId:%u, aicpuTaskId:%u",
+                flagtask->streamId, flagtask->taskId, flagtask->type, flagtask->aicpuStreamId, flagtask->aicpuTaskId);
     ReportAdditionInfo(reporterData);
 }
 
@@ -376,9 +382,13 @@ void NewProfilingHandlerLite::GetTaskDetailInfosFromNewTaskInfo(
         auto *opInfo = reinterpret_cast<const NewDfxOpInfo*>(it->dfxOpInfo);
         auto opTypeCclTagIt = opTypeHashCache_.find(opInfo->opType);
         taskDetailsInfos.cclTag = (opTypeCclTagIt != opTypeHashCache_.end()) ? opTypeCclTagIt->second : INVALID_U64;
-        taskDetailsInfos.remoteRank = opInfo->hcclCommDfxLite
-            ? static_cast<hccl::HcclCommDfxLite*>(opInfo->hcclCommDfxLite)->GetChannelRemoteRankId(it->channelHandle)
-            : INVALID_U32;
+        taskDetailsInfos.remoteRank = INVALID_U32;
+        if (cachedChannelRemoteRankIdMap_ != nullptr && it->channelHandle != INVALID_U64) {
+            auto rankIt = cachedChannelRemoteRankIdMap_->find(it->channelHandle);
+            if (rankIt != cachedChannelRemoteRankIdMap_->end()) {
+                taskDetailsInfos.remoteRank = rankIt->second;
+            }
+        }
     } else {
         taskDetailsInfos.cclTag = INVALID_U64;
         taskDetailsInfos.remoteRank = INVALID_U32;
@@ -477,6 +487,9 @@ void NewProfilingHandlerLite::GetTaskDetailInfosFromNewTaskInfo(
 
 void NewProfilingHandlerLite::ReportStreamTaskDetailsLog(TaskInfoCircularQueue &taskQueue) const
 {
+    if (LIKELY(HcclCheckLogLevel(HCCL_LOG_INFO) == 0)) {
+        return;
+    }
     u16 begin = taskQueue.GetBegin();
     u16 count = taskQueue.GetCount();
     for (u16 idx = begin, i = 0; i < count; idx = (idx + 1) % TaskInfoCircularQueue::GetCapacity(), i++) {
