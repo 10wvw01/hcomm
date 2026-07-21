@@ -524,10 +524,10 @@ HcclResult HcclTeamChannelsCreate(HcclComm comm, HcommTeamHandle team, const Hcc
         winDesc.memberNum = memberNum;
         winDesc.flags = 0;
         HcommWindowHandle winHandle = windows[w].handle;
-        HcommResult bindWinRet = HcommTeamBindWindow(worldTeam, winHandle, &winDesc);
+        HcommResult bindWinRet = HcommTeamBindWindow(team, winHandle, &winDesc);
         CHK_PRT_RET(bindWinRet != 0,
-            HCCL_ERROR("[%s] HcommTeamBindWindow failed, comm[%s] worldTeam[%p] window[%p] ret[%d]", __func__,
-                commId.c_str(), worldTeam, windows[w].handle, bindWinRet),
+            HCCL_ERROR("[%s] HcommTeamBindWindow failed, comm[%s] team[%p] window[%p] ret[%d]", __func__,
+                commId.c_str(), team, windows[w].handle, bindWinRet),
             static_cast<HcclResult>(bindWinRet));
     }
 
@@ -540,10 +540,10 @@ HcclResult HcclTeamChannelsCreate(HcclComm comm, HcommTeamHandle team, const Hcc
     wsDesc.remoteMems = wsRemoteMems.data();
     wsDesc.remoteMemNum = wsRemoteMems.size();
     wsDesc.flags = 0;
-    HcommResult bindWsRet = HcommTeamBindWorkSpace(worldTeam, &wsDesc);
+    HcommResult bindWsRet = HcommTeamBindWorkSpace(team, &wsDesc);
     CHK_PRT_RET(bindWsRet != 0,
-        HCCL_ERROR("[%s] HcommTeamBindWorkSpace failed, comm[%s] worldTeam[%p] ret[%d] remoteMemNum[%zu]", __func__,
-            commId.c_str(), worldTeam, bindWsRet, wsRemoteMems.size()),
+        HCCL_ERROR("[%s] HcommTeamBindWorkSpace failed, comm[%s] team[%p] ret[%d] remoteMemNum[%zu]", __func__,
+            commId.c_str(), team, bindWsRet, wsRemoteMems.size()),
         static_cast<HcclResult>(bindWsRet));
 
     HCCL_INFO("[%s] success, comm[%s] team[%p] memberNum[%u] channelCnt[%u] windowNum[%zu] wsRemoteMemNum[%zu]",
