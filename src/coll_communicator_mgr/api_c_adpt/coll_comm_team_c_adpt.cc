@@ -84,7 +84,7 @@ HcclResult HcclWorldTeamCreate(HcclComm comm, const HcclTeamCreateDesc *desc, Hc
     auto *hcclComm = static_cast<hccl::hcclComm *>(comm);
     CollComm *collComm = hcclComm->GetCollComm();
     CHK_PTR_NULL(collComm);
-    const std::string commId = hcclComm->GetIdentifier();
+    const std::string commId = collComm->GetCommId();
 
     /* 0. 校验 desc 与通信域匹配：rankNum 等于通信域 rank 数，selfRankId 等于本 rank 在通信域的 rankId。 */
     uint32_t commRankSize = collComm->GetRankSize();
@@ -217,25 +217,30 @@ HcclResult HcclTeamWindowRegister(HcclComm comm, HcommTeamHandle team, const Com
     CHK_PTR_NULL(comm);
     CHK_PTR_NULL(team);
     CHK_PTR_NULL(window);
+    CHK_PRT_RET((localMem.type != COMM_MEM_TYPE_DEVICE) && (localMem.type != COMM_MEM_TYPE_HOST),
+        HCCL_ERROR("[%s] localMem type[%d] must be device or host", __func__, localMem.type), HCCL_E_PARA);
     CHK_PRT_RET(localMem.addr == nullptr, HCCL_ERROR("[%s] localMem addr is null", __func__), HCCL_E_PTR);
     CHK_PRT_RET(localMem.size == 0, HCCL_ERROR("[%s] localMem size is 0", __func__), HCCL_E_PARA);
 
     auto *hcclComm = static_cast<hccl::hcclComm *>(comm);
     CollComm *collComm = hcclComm->GetCollComm();
     CHK_PTR_NULL(collComm);
-    const std::string commId = hcclComm->GetIdentifier();
+    const std::string commId = collComm->GetCommId();
 
     /* 1. 取入参 team 对应的 worldTeam，并校验 team 属于 comm 对应的 worldTeam。 */
     HcommTeamHandle worldTeam = HcclTeamMgr::GetInstance().FindWorldTeam(team);
     CHK_PRT_RET(worldTeam == nullptr,
         HCCL_ERROR("[%s] FindWorldTeam failed, team[%p] not registered", __func__, team), HCCL_E_PARA);
     CollComm *worldCollComm = HcclTeamMgr::GetInstance().FindCollComm(worldTeam);
-    CHK_PRT_RET(worldCollComm->GetCommId() != collComm->GetCommId(),
+    CHK_PRT_RET(worldCollComm->GetCommId() != commId,
         HCCL_ERROR("[%s] team[%p] not belong to comm[%s] worldTeam[%p]", __func__, team, commId.c_str(), worldTeam),
         HCCL_E_PARA);
 
     /* 2. 注册 team 的 workspace 内存（team 粒度，仅首次注册一次）。
      *    复用与非复用路径均执行；wsMemHandle 已存在则跳过。 */
+    auto myRank = collComm->GetMyRank();
+    CHK_PTR_NULL(myRank);
+    CommMems *commMem = myRank->GetCommMems();
     HcclMemHandle wsHandle = HcclTeamMgr::GetInstance().GetTeamWsMemHandle(team);
     if (wsHandle == nullptr) {
         void *wsPtr = HcclTeamMgr::GetInstance().GetWorkSpacePtr(team);
@@ -245,10 +250,10 @@ HcclResult HcclTeamWindowRegister(HcclComm comm, HcommTeamHandle team, const Com
             wsMem.type = COMM_MEM_TYPE_DEVICE;
             wsMem.addr = wsPtr;
             wsMem.size = wsSize;
-            std::string wsTag = HCCL_TEAM_WORKSPACE_TAG_PREFIX + commId + "_team_" +
+            const std::string wsTag = HCCL_TEAM_WORKSPACE_TAG_PREFIX + commId + "_team_" +
                 std::to_string(reinterpret_cast<uintptr_t>(team)) + "_addr_" +
                 std::to_string(reinterpret_cast<uintptr_t>(wsPtr)) + "_size_" + std::to_string(wsSize);
-            HcclResult ret = HcclCommMemReg(comm, wsTag.c_str(), &wsMem, &wsHandle);
+            HcclResult ret = commMem->CommRegMem(wsTag, wsMem, &wsHandle);
             CHK_PRT_RET(ret != HCCL_SUCCESS,
                 HCCL_ERROR("[%s] register workspace failed, comm[%s] ret[%d] size[%llu]", __func__, commId.c_str(),
                     ret, wsSize),
@@ -277,10 +282,10 @@ HcclResult HcclTeamWindowRegister(HcclComm comm, HcommTeamHandle team, const Com
     }
 
     /* 5. 注册入参 localMem（内部 memTag，前缀 __hccl_team_usermem__）。失败回滚 window。 */
-    std::string userTag = HCCL_TEAM_USERMEM_TAG_PREFIX + commId + "_addr_" +
+    const std::string userTag = HCCL_TEAM_USERMEM_TAG_PREFIX + commId + "_addr_" +
         std::to_string(reinterpret_cast<uintptr_t>(localMem.addr)) + "_size_" + std::to_string(localMem.size);
     HcclMemHandle userHandle = nullptr;
-    HcclResult ret = HcclCommMemReg(comm, userTag.c_str(), &localMem, &userHandle);
+    HcclResult ret = commMem->CommRegMem(userTag, localMem, &userHandle);
     if (ret != HCCL_SUCCESS) {
         HCCL_ERROR("[%s] register localMem failed, comm[%s] ret[%d]", __func__, commId.c_str(), ret);
         (void)HcommTeamWindowDestroy(*window);
@@ -353,7 +358,7 @@ HcclResult HcclTeamChannelsCreate(HcclComm comm, HcommTeamHandle team, const Hcc
     auto *hcclComm = static_cast<hccl::hcclComm *>(comm);
     CollComm *collComm = hcclComm->GetCollComm();
     CHK_PTR_NULL(collComm);
-    const std::string commId = hcclComm->GetIdentifier();
+    const std::string commId = collComm->GetCommId();
 
     /* 1. 从 Hcomm 层取 team 成员信息：memberNum、worldTeamIds（下标=memberId，值=rankId）、selfMemberId。 */
     uint32_t *worldTeamIds = nullptr;
