@@ -813,6 +813,15 @@ HcclResult CcuComponent::ReleaseRes(const uint8_t dieId, const ResType resType, 
     return HcclResult::HCCL_SUCCESS;
 }
 
+HcclResult CcuComponent::GetAllocatedRanges(const uint8_t dieId,
+    const Hccl::ResType resType, std::vector<ResInfo> &ranges) const
+{
+    CHK_RET(CheckDieValid(__func__, devLogicId_, dieId, dieEnableFlags_));
+
+    CHK_PTR_NULL(resAllocators_[dieId]);
+    return resAllocators_[dieId]->GetAllocatedRanges(resType, ranges);
+}
+
 HcclResult CcuComponent::AllocIns(const uint8_t dieId, const uint32_t num, ResInfo &insInfo)
 {
     CHK_RET(CheckDieValid(__func__, devLogicId_, dieId, dieEnableFlags_));

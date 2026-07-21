@@ -61,6 +61,9 @@ public:
     HcclResult AllocXn(const uint8_t dieId, const uint32_t num, vector<ResInfo> &xnInfos);
     HcclResult ReleaseXn(const uint8_t dieId, const vector<ResInfo> &xnInfos);
 
+    HcclResult GetAllocatedRanges(const uint8_t dieId, const ResType resType,
+        std::vector<ResInfo> &ranges) const;
+
     HcclResult CleanDieCkes(const uint8_t dieId) const;
     HcclResult SetTaskKill();
     HcclResult SetTaskKillDone();

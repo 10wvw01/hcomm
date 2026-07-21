@@ -245,10 +245,29 @@ HcclResult CcuResAllocator::Release(const ResType resType, const uint32_t startI
     return resTypeIter->second->Release(startId, num);
 }
 
+HcclResult CcuResIdAllocator::GetAllocatedRanges(std::vector<ResInfo> &ranges) const
+{
+    std::unique_lock<std::mutex> lock(innerMutex);
+    ranges = resInfos;
+    return HcclResult::HCCL_SUCCESS;
+}
+
 std::string CcuResIdAllocator::Describe() const
 {
     return StringFormat("CcuResIdAllocator[capacity=%u, allocatedSize=%u, "
         "resInfos_size=%u]", capacity_, allocatedSize, resInfos.size());
+}
+
+HcclResult CcuResAllocator::GetAllocatedRanges(const ResType resType,
+    std::vector<ResInfo> &ranges) const
+{
+    auto resTypeIter = idAllocatorMap.find(static_cast<uint8_t>(resType));
+    if (resTypeIter == idAllocatorMap.end()) {
+        HCCL_ERROR("[CcuResAllocator][%s] failed, invalid resource type[%s].",
+            __func__, resType.Describe().c_str());
+        return HcclResult::HCCL_E_PARA;
+    }
+    return resTypeIter->second->GetAllocatedRanges(ranges);
 }
 
 std::string CcuResAllocator::Describe() const

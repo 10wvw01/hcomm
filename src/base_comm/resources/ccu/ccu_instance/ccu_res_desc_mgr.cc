@@ -115,7 +115,7 @@ CcuResult CcuResDescMgr::QueryRemainRes(HcommCcuResDescHandle handle, int32_t de
     // 遍历全部 Hccl::ResType (LOOP..MISSION, 不含 INS)
     constexpr Hccl::ResType kResTypes[] = {
         Hccl::ResType::LOOP, Hccl::ResType::MS, Hccl::ResType::CKE,
-        Hccl::ResType::XN, Hccl::ResType::GSA, Hccl::ResType::MISSION
+        Hccl::ResType::XN, Hccl::ResType::GSA, Hccl::ResType::MISSION, Hccl::ResType::INS
     };
 
     uint32_t remainNum = 0;
@@ -132,15 +132,6 @@ CcuResult CcuResDescMgr::QueryRemainRes(HcommCcuResDescHandle handle, int32_t de
         // 写入最大连续剩余
         CCU_CHK_RET(desc.SetResNum(internalType, remainNum));
     }
-
-    // 单独处理 INSTRUCTION
-    uint32_t instrTotal = 0;
-    if (CcuDevMgrImp::GetInstructionNum(devLogicId, dieId, instrTotal) != HCCL_SUCCESS) {
-        HCCL_ERROR("[CcuResDescMgr][%s] devLogicId[%d] dieId[%u] query instruction num failed",
-            __func__, devLogicId, dieId);
-        return CcuResult::CCU_E_INTERNAL;
-    }
-    CCU_CHK_RET(desc.SetResNum(Hccl::ResType::INS, instrTotal));
 
     return CcuResult::CCU_SUCCESS;
 }

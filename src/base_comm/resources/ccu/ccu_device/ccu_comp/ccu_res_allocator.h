@@ -29,6 +29,7 @@ public:
     HcclResult Alloc(const uint32_t num, const bool consecutive,
         std::vector<ResInfo> &allocatedResInfos, const std::string &dfxInfo = "");
     HcclResult Release(const uint32_t startId, const uint32_t num);
+    HcclResult GetAllocatedRanges(std::vector<ResInfo> &ranges) const;
 
     std::string Describe() const;
 
@@ -36,7 +37,7 @@ private:
     uint32_t capacity_{0};
     uint32_t allocatedSize_{0};
     std::vector<ResInfo> resInfos_{};
-    std::mutex innerMutex_;
+    mutable std::mutex innerMutex_;
 
     size_t FindReleaseResIndex(const uint32_t startId) const;
     void AllocResInfo(std::vector<ResInfo> newResInfos);
@@ -53,6 +54,7 @@ public:
     HcclResult Alloc(const ResType resType, const uint32_t num, const bool consecutive,
         std::vector<ResInfo>& resInfos);
     HcclResult Release(const ResType resType, const uint32_t startId, const uint32_t num);
+    HcclResult GetAllocatedRanges(const ResType resType, std::vector<ResInfo> &ranges) const;
 
     // 0.5rtt专用
     HcclResult AllocCountXn(const uint32_t num, ResInfo &resInfo);

@@ -896,6 +896,23 @@ HcclResult CcuResBatchAllocator::CollectAllocatedRanges(uint8_t dieId,
         }
     }
 
+    // CKE/XN/INS 存在绕过BatchAllocator直接从CcuComponent分配的路径:
+    //   CKE/XN → CcuTransport 直接分配, INS → CcuKernelMgr 直接分配
+    if (resType == Hccl::ResType::CKE || resType == Hccl::ResType::XN ||
+        resType == Hccl::ResType::INS) {
+        std::vector<ResInfo> compRanges;
+        auto ret = CcuComponent::GetInstance(devLogicId).GetAllocatedRanges(dieId, resType, compRanges);
+        if (ret == HcclResult::HCCL_SUCCESS) {
+            for (const auto &r : compRanges) {
+                ranges.emplace_back(r);
+            }
+        } else {
+            HCCL_WARNING("[CcuResBatchAllocator][%s] failed to get allocated ranges "
+                "from CcuComponent, resType[%s], dieId[%u], ret[%u].",
+                __func__, resType.Describe().c_str(), dieId, ret);
+        }
+    }
+
     return HCCL_SUCCESS;
 }
 

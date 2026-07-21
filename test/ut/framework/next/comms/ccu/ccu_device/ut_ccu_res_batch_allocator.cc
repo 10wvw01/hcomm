@@ -199,3 +199,101 @@ TEST_F(CcuResBatchAllocatorTest, Ut_QueryRemainRes_When_UnsortedRanges_Expect_Co
     EXPECT_EQ(ret, HCCL_SUCCESS);
     EXPECT_EQ(remainNum, 400u) << "unsorted input should still produce correct max gap 400";
 }
+
+// 预预留Block (A+X CCUA0 MS blocks, allocated=true, handle=0) ──
+TEST_F(CcuResBatchAllocatorTest, Ut_CollectReservedBlockRanges_When_PreReservedMSBlocks_Expect_RangesIncludeReserved)
+{
+    CcuResBatchAllocator allocator;
+    allocator.devLogicId_ = 0;
+
+    // 构造 dieBlocks 中 MS (index=1): Block0 预预留, Block1/2 空闲
+    std::vector<std::vector<BlockInfo>> dieBlocks(3); // LOOP, MS, CKE
+    dieBlocks[1] = {
+        {0, 0,   64, 0, true},   // pre-reserved
+        {1, 64,  64, 0, false},
+        {2, 128, 64, 0, false},
+    };
+
+    std::vector<ResInfo> ranges;
+    allocator.CollectReservedBlockRanges(1, dieBlocks, ranges); // idx=1 (MS)
+
+    ASSERT_EQ(ranges.size(), 1u);
+    EXPECT_EQ(ranges[0].startId, 0u);
+    EXPECT_EQ(ranges[0].num, 64u);
+}
+
+TEST_F(CcuResBatchAllocatorTest, Ut_CollectReservedBlockRanges_When_NoReservedBlocks_Expect_EmptyRanges)
+{
+    CcuResBatchAllocator allocator;
+    allocator.devLogicId_ = 0;
+
+    // 所有 Block 空闲，无预预留
+    std::vector<std::vector<BlockInfo>> dieBlocks(3);
+    dieBlocks[1] = {
+        {0, 0,  64, 0, false},
+        {1, 64, 64, 0, false},
+    };
+
+    std::vector<ResInfo> ranges;
+    allocator.CollectReservedBlockRanges(1, dieBlocks, ranges);
+
+    EXPECT_EQ(ranges.size(), 0u);
+}
+
+TEST_F(CcuResBatchAllocatorTest, Ut_QueryRemainRes_When_PreReservedMSBlocks_Expect_MaxGapReducedByReserved)
+{
+    CcuResBatchAllocator allocator;
+    allocator.dieEnableFlags_[0] = true;
+    allocator.devLogicId_ = 0;
+
+    auto &specs = CcuResSpecifications::GetInstance(0);
+    specs.Init();
+    specs.dieEnableFlags_[0] = true;
+    specs.resSpecs_[0].msNum = 256; // MS 总量 256
+
+    // 预分配 4 个 Block，每个 64
+    // Block0: pre-reserved (handle=0), Block1: 空闲, Block2: 已分配, Block3: 空闲
+    allocator.resBlocks_[0].resize(3);
+    allocator.resBlocks_[0][1] = {
+        {0, 0,   64, 0, true},
+        {1, 64,  64, 0, false},
+        {2, 128, 64, 0, false},
+        {3, 192, 64, 0, false},
+    };
+
+    // handleMap_ 中有 Block2 已分配给某 handle
+    auto repo = std::make_unique<CcuResRepository>();
+    repo->blockMs[0] = {{128, 64}};
+    allocator.handleMap_.emplace(reinterpret_cast<uintptr_t>(repo.get()), std::move(repo));
+
+    uint32_t remainNum = 0;
+    HcclResult ret = allocator.QueryRemainRes(0, Hccl::ResType::MS, remainNum);
+
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    // 已分配区间: pre-reserved {0,64}, handleMap {128,64}
+    // 空闲段: [64,128)=64, [192,256)=64 → maxGap = 64
+    EXPECT_EQ(remainNum, 64u) << "pre-reserved block + handleMap allocation should leave max gap 64";
+}
+
+TEST_F(CcuResBatchAllocatorTest, Ut_CollectAllocatedRanges_When_PreReservedBlockWithHandle_Expect_NotDoubleCollected)
+{
+    // 验证: allocated=true 且 handle!=0 的 Block 不会被 CollectReservedBlockRanges 收集
+    // (它们已在 handleMap 中体现，避免与预预留 Block 混淆)
+    CcuResBatchAllocator allocator;
+    allocator.devLogicId_ = 0;
+
+    // Block0: 已分配给 handle (handle!=0), Block1: pre-reserved (handle=0)
+    std::vector<std::vector<BlockInfo>> dieBlocks(3);
+    dieBlocks[1] = {
+        {0, 0,   64, 0x1234, true},  // has handle → 不应被预预留扫描收集
+        {1, 64,  64, 0,      true},  // handle=0 → 预预留，应被收集
+    };
+
+    std::vector<ResInfo> ranges;
+    allocator.CollectReservedBlockRanges(1, dieBlocks, ranges);
+
+    // 只应收集 handle=0 的 Block1，不应收集 handle!=0 的 Block0
+    ASSERT_EQ(ranges.size(), 1u);
+    EXPECT_EQ(ranges[0].startId, 64u);
+    EXPECT_EQ(ranges[0].num, 64u);
+}
