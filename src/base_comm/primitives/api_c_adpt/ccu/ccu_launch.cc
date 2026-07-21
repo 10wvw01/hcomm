@@ -40,14 +40,24 @@
 #include "ccu_assist_v1.h"
 
 // Deprecated: legacy internal CCU instance creation path.
-CcuResult HcommCcuInsCreateLegacy(const CcuInstanceType insType, CcuInsHandle *ccuInsHandle)
+CcuResult HcommCcuInsCreateLegacy(const void *resDesc, uint32_t descNum, CcuInsHandle *insHandle)
 {
-    CCU_CHK_PTR_NULL(ccuInsHandle);
+    CCU_CHK_PTR_NULL(resDesc);
+    CCU_CHK_PTR_NULL(insHandle);
+    if (descNum != 1) {
+        HCCL_ERROR("[%s] failed, desc num[%u] is more than expected[1].", __func__, descNum);
+        return CcuResult::CCU_E_PARA;
+    }
+
+    auto *resDescPtr = static_cast<const CcuResDesc *>(resDesc);
+    if (resDescPtr->dieId != hcomm::CCU_MAX_IODIE_NUM) {
+        HCCL_ERROR("[%s] failed, ccu instance cannot be created with die id now.", __func__);
+        return CcuResult::CCU_E_PARA;
+    }
 
     const uint32_t devLogicId = HcclGetThreadDeviceId();
     auto &insMgr = hcomm::CcuInstanceMgr::GetInstance(devLogicId);
-
-    CCU_CHK_RET(insMgr.CreateByInsType(insType, *ccuInsHandle));
+    CCU_CHK_RET(insMgr.CreateByInsType(resDescPtr->insType, *insHandle));
 
     return CcuResult::CCU_SUCCESS;
 }
@@ -128,6 +138,28 @@ CcuResult HcommCcuInsDestroy(CcuInsHandle insHandle)
     CCU_CHK_RET(hcomm::CcuInstanceMgr::GetInstance(devLogicId).Destroy(insHandle));
 
     return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult HcommCcuInsDestroyLegacy(CcuInsHandle insHandle, int32_t curDeviceLogicId)
+{
+    const int32_t threadDevId = HcclGetThreadDeviceId();
+    HCCL_INFO("[%s] curDeviceLogicId[%d], threadDevId[%d]", __func__, curDeviceLogicId, threadDevId);
+
+    bool isDiffDevId = false;
+    if (curDeviceLogicId != threadDevId) {
+        CCU_CHK_RET(hrtSetDevice(curDeviceLogicId));
+        isDiffDevId = true;
+    }
+
+    CcuResult ret = hcomm::CcuInstanceMgr::GetInstance(curDeviceLogicId).Destroy(insHandle);
+    if (ret != CcuResult::CCU_SUCCESS) {
+        HCCL_ERROR("[%s] Destroy CcuInstance failed, ret[%d]", __func__, ret);
+    }
+
+    if (isDiffDevId) {
+        CCU_CHK_RET(hrtSetDevice(threadDevId));
+    }
+    return ret;
 }
 
 CcuResult HcommCcuKernelRegisterStart(CcuInsHandle insHandle)

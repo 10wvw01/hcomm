@@ -26,13 +26,28 @@ typedef enum {
     CCU_RESERVED = 255 /**< reserved */
 } CcuInstanceType;
 
+// Legacy CCU resource description retained for compatibility with older HCCL callers.
+struct CcuResDesc {
+    uint32_t dieId;
+    CcuInstanceType insType;
+};
+
 /**
  * @brief 创建ccu实例旧接口，兼容hccl旧版本
- * @param[in] insType CCU实例类型。
- * @param[out] ccuInsHandle 创建成功后返回的 CCU 实例句柄，不可为 nullptr。
+ * @param[in] resDesc CCU资源描述
+ * @param[in] descNum CCU资源描述数量
+ * @param[out] insHandle 创建成功后返回的 CCU 实例句柄，不可为 nullptr。
  * @return CcuResult。
  */
-extern CcuResult HcommCcuInsCreateLegacy(const CcuInstanceType insType, CcuInsHandle *ccuInsHandle);
+extern CcuResult HcommCcuInsCreateLegacy(const void *resDesc, uint32_t descNum, CcuInsHandle *insHandle);
+
+/**
+ * @brief 关闭CCU特性，解初始化CCU平台层
+ * @param[in] insHandle CCU实例句柄
+ * @param[in] curDeviceLogicId 当前设备逻辑ID
+ * @return CcuResult。
+ */
+extern CcuResult HcommCcuInsDestroyLegacy(CcuInsHandle insHandle, int32_t curDeviceLogicId);
 
 #ifdef __cplusplus
 }
