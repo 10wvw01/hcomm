@@ -478,20 +478,22 @@ HcclResult HcclTeamChannelsCreate(HcclComm comm, HcommTeamHandle team, const Hcc
             HcclResult gRet = HcclChannelGetRemoteMems(comm, channel, &memNum, &remoteMems, &memTags);
             CHK_PRT_RET(gRet != HCCL_SUCCESS,
                 HCCL_ERROR("[%s] HcclChannelGetRemoteMems failed, member[%u] ret[%d]", __func__, m, gRet), gRet);
+            // 远端 rank 的 memTag 含远端 team 指针/addr，与本 rank 不同，不能精确匹配本 rank 的 wsMemTag/
+            // localMemTag。按保留前缀区分：workspace 前缀 → wsRemoteMems；usermem 前缀 → 按 peer 取首个填入
+            uint32_t userMemFilled = 0; // 该 peer 已填入的 usermem 远端内存计数，对应 window 下标
             for (uint32_t r = 0; r < memNum; r++) {
                 std::string tag = (memTags != nullptr && memTags[r] != nullptr) ? std::string(memTags[r]) : std::string();
-                if (!wsMemTag.empty() && tag == wsMemTag) {
+                if (!wsMemTag.empty() &&
+                    tag.compare(0, strlen(HCCL_TEAM_WORKSPACE_TAG_PREFIX), HCCL_TEAM_WORKSPACE_TAG_PREFIX) == 0) {
                     wsRemoteMems.push_back(remoteMems[r]); // workspace 远端地址
                     continue;
                 }
                 // 匹配各 window 的 localMemTag
-                for (size_t w = 0; w < windows.size(); w++) {
-                    if (!windows[w].localMemTag.empty() && tag == windows[w].localMemTag) {
-                        if (remoteMemsByWindow[w][m].addr == nullptr) {
-                            remoteMemsByWindow[w][m] = remoteMems[r];
-                        }
-                        break;
-                    }
+                if (userMemFilled < windows.size() &&
+                    tag.compare(0, strlen(HCCL_TEAM_USERMEM_TAG_PREFIX), HCCL_TEAM_USERMEM_TAG_PREFIX) == 0) {
+                    // 按peer遍历到的usermem远端内存顺序填入各window（集合一致性保证各rank window数相同）
+                    remoteMemsByWindow[userMemFilled][m] = remoteMems[r];
+                    userMemFilled++;
                 }
             }
         }
@@ -524,10 +526,10 @@ HcclResult HcclTeamChannelsCreate(HcclComm comm, HcommTeamHandle team, const Hcc
         winDesc.memberNum = memberNum;
         winDesc.flags = 0;
         HcommWindowHandle winHandle = windows[w].handle;
-        HcommResult bindWinRet = HcommTeamBindWindow(worldTeam, winHandle, &winDesc);
+        HcommResult bindWinRet = HcommTeamBindWindow(team, winHandle, &winDesc);
         CHK_PRT_RET(bindWinRet != 0,
-            HCCL_ERROR("[%s] HcommTeamBindWindow failed, comm[%s] worldTeam[%p] window[%p] ret[%d]", __func__,
-                commId.c_str(), worldTeam, windows[w].handle, bindWinRet),
+            HCCL_ERROR("[%s] HcommTeamBindWindow failed, comm[%s] team[%p] window[%p] ret[%d]", __func__,
+                commId.c_str(), team, windows[w].handle, bindWinRet),
             static_cast<HcclResult>(bindWinRet));
     }
 
@@ -540,10 +542,10 @@ HcclResult HcclTeamChannelsCreate(HcclComm comm, HcommTeamHandle team, const Hcc
     wsDesc.remoteMems = wsRemoteMems.data();
     wsDesc.remoteMemNum = wsRemoteMems.size();
     wsDesc.flags = 0;
-    HcommResult bindWsRet = HcommTeamBindWorkSpace(worldTeam, &wsDesc);
+    HcommResult bindWsRet = HcommTeamBindWorkSpace(team, &wsDesc);
     CHK_PRT_RET(bindWsRet != 0,
-        HCCL_ERROR("[%s] HcommTeamBindWorkSpace failed, comm[%s] worldTeam[%p] ret[%d] remoteMemNum[%zu]", __func__,
-            commId.c_str(), worldTeam, bindWsRet, wsRemoteMems.size()),
+        HCCL_ERROR("[%s] HcommTeamBindWorkSpace failed, comm[%s] team[%p] ret[%d] remoteMemNum[%zu]", __func__,
+            commId.c_str(), team, bindWsRet, wsRemoteMems.size()),
         static_cast<HcclResult>(bindWsRet));
 
     HCCL_INFO("[%s] success, comm[%s] team[%p] memberNum[%u] channelCnt[%u] windowNum[%zu] wsRemoteMemNum[%zu]",
