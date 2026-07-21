@@ -46,11 +46,13 @@ HcommResult：接口成功返回0，其他失败。
 ## 调用示例
 
 ```c
+struct in_addr ipAddr;
+inet_pton(AF_INET, "192.168.1.100", &ipAddr);
 const EndpointDesc endpointDesc = {
     .protocol = COMM_PROTOCOL_ROCE,
     .commAddr = {
         .type = COMM_ADDR_TYPE_IP_V4,
-        .addr = {{192, 168, 1, 100}}
+        .addr = ipAddr
     },
     .loc = {
         .locType = ENDPOINT_LOC_TYPE_DEVICE,

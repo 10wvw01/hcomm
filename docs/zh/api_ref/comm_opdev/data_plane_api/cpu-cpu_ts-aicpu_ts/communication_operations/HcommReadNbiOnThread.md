@@ -97,11 +97,13 @@ Client端为读发起端，提供Host目的内存；Server端为读取源端，�
 
 ```c
 // 申请Server端Endpoint资源
+struct in_addr serverIpAddr;
+inet_pton(AF_INET, "192.168.1.101", &serverIpAddr);
 const EndpointDesc serverEndpointDesc = {
     .protocol = COMM_PROTOCOL_ROCE,
     .commAddr = {
         .type = COMM_ADDR_TYPE_IP_V4,
-        .addr = {{192, 168, 1, 101}}
+        .addr = serverIpAddr
     },
     .loc = {
         .locType = ENDPOINT_LOC_TYPE_HOST
@@ -145,11 +147,13 @@ result = HcommChannelCreate(serverEndpointHandle, COMM_ENGINE_CPU, &serverChanne
 
 ```c
 // 申请Client端Endpoint资源
+struct in_addr clientIpAddr;
+inet_pton(AF_INET, "192.168.1.100", &clientIpAddr);
 const EndpointDesc clientEndpointDesc = {
     .protocol = COMM_PROTOCOL_ROCE,
     .commAddr = {
         .type = COMM_ADDR_TYPE_IP_V4,
-        .addr = {{192, 168, 1, 100}}
+        .addr = clientIpAddr
     },
     .loc = {
         .locType = ENDPOINT_LOC_TYPE_HOST
