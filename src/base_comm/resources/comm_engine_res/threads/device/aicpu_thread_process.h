@@ -28,7 +28,7 @@ public:
 private:
     static HcclResult ResumeThread(ThreadMgrAicpuParam *param,
         std::vector<std::shared_ptr<hccl::Thread>> &outThreads, bool isSupplementNotify);
-    static void StartBackGroundThread();
+    static void InitBackGroundThread();
     static void StopBackGroundThread();
     static std::mutex mutex_;
     static std::vector<std::shared_ptr<hccl::Thread>> threads_;
