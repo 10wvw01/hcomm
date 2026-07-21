@@ -130,7 +130,7 @@ namespace hccl
         CHK_RET(InitTcpMode(rankTable));
         SetAttrs();
         localRank_ = attrCollector_.GetLocalRank();
-        deviceLogicId_ = attrCollector_.GetDeviceLogicId();
+        userDevId_ = attrCollector_.GetUserDeviceId();
         // 按通信域配置是否使用算子级重执行
         HcclIpAddress serverIp = !rankInfoList_.empty() ? rankInfoList_[0].hostIp : HcclIpAddress();
         HcclIpAddress localIp = rankInfoList_.size() > userRank_ ? rankInfoList_[userRank_].hostIp : HcclIpAddress();
@@ -235,7 +235,7 @@ namespace hccl
         std::string logInfo = "HCCL_";
         logInfo.append(to_string(SalGetTid()));
         logInfo.append("_");
-        logInfo.append(to_string(deviceLogicId_));
+        logInfo.append(to_string(userDevId_));
         opBaseAtraceInfo_.reset(new (std::nothrow) HcclTraceInfo());
         CHK_PTR_NULL(opBaseAtraceInfo_);
         CHK_RET(opBaseAtraceInfo_->Init(logInfo));
@@ -304,7 +304,7 @@ namespace hccl
 
         (void)RegisterLoadTaskCallBack(dispatcher_, static_cast<void *>(profilerManager_.get()), TaskProfilerCallBack);
         // 此时要确保identify已经全部构造完成
-        AlgWrap::GetInstance().RegisterAlgCallBack(identifier_, static_cast<void *>(profilerManager_.get()), TaskAivProfilerCallBack, deviceLogicId_);
+        AlgWrap::GetInstance().RegisterAlgCallBack(identifier_, static_cast<void *>(profilerManager_.get()), TaskAivProfilerCallBack, userDevId_);
         return HCCL_SUCCESS;
     }
 
@@ -312,13 +312,13 @@ namespace hccl
     {
         opStreamManager_.reset(static_cast<OpBaseStreamManager *>(new (std::nothrow) OpBaseStreamManager));
         CHK_SMART_PTR_NULL(opStreamManager_);
-        CHK_RET(StreamActiveManager::GetInstance(deviceLogicId_).Init());
+        CHK_RET(StreamActiveManager::GetInstance(userDevId_).Init());
         return HCCL_SUCCESS;
     }
 
     HcclResult HcclCommunicator::InitSocketManager()
     {
-        socketManager_.reset(new (std::nothrow) HcclSocketManager(nicDeployment_, deviceLogicId_, devicePhyId_, userRank_));
+        socketManager_.reset(new (std::nothrow) HcclSocketManager(nicDeployment_, userDevId_, devicePhyId_, userRank_));
         CHK_PTR_NULL(socketManager_);
         return HCCL_SUCCESS;
     }
@@ -330,7 +330,7 @@ namespace hccl
         transportManager_.reset(static_cast<TransportManager *>(new (std::nothrow) TransportManager(
             cclBufferManager_, socketManager_, dispatcher_, notifyPool_,
             rankInfoList_, userRank_, identifier_,
-            deviceLogicId_, nicDeployment_, isHaveCpuRank_,
+            userDevId_, nicDeployment_, isHaveCpuRank_,
             isUseRankPort_, isUsedRdmaLevel0_, nicRanksPorts, vnicRanksPorts, useSuperPodMode_,
             devIpAddr_, hostIp_, localVnicIp_, netDevCtxMap_)));
         CHK_SMART_PTR_NULL(transportManager_);
@@ -342,7 +342,7 @@ namespace hccl
         indptOpTransportManager_.reset(static_cast<TransportManager *>(new (std::nothrow) TransportManager(
             cclBufferManager_, socketManager_, ctx->GetDispatcher(), notifyPool_,
             rankInfoList_, userRank_, identifier_,
-            deviceLogicId_, nicDeployment_, isHaveCpuRank_,
+            userDevId_, nicDeployment_, isHaveCpuRank_,
             isUseRankPort_, isUsedRdmaLevel0_, nicRanksPorts, vnicRanksPorts, useSuperPodMode_,
             devIpAddr_, hostIp_, localVnicIp_, netDevCtxMap_)));
         CHK_SMART_PTR_NULL(indptOpTransportManager_);
@@ -353,17 +353,17 @@ namespace hccl
 
     HcclResult HcclCommunicator::InitHcclAlg()
     {
-        CHK_RET(OpExeCounter::GetInstance(deviceLogicId_).InitCounter());
+        CHK_RET(OpExeCounter::GetInstance(userDevId_).InitCounter());
 
         notifyPool_.reset(new (std::nothrow) NotifyPool());
         CHK_SMART_PTR_NULL(notifyPool_);
         CHK_RET(notifyPool_->Init(devicePhyId_));
 
-        callbackTask_.reset(new (std::nothrow) HcclCallbackTask(devicePhyId_, deviceLogicId_,
+        callbackTask_.reset(new (std::nothrow) HcclCallbackTask(devicePhyId_, userDevId_,
                                                                 dispatcher_, nicDeployment_));
         CHK_SMART_PTR_NULL(callbackTask_);
 
-        workSpaceRes_.reset(new (std::nothrow) WorkspaceResource(devicePhyId_, deviceLogicId_));
+        workSpaceRes_.reset(new (std::nothrow) WorkspaceResource(devicePhyId_, userDevId_));
         CHK_SMART_PTR_NULL(workSpaceRes_);
 
         CHK_RET(InitAlgResource());
@@ -558,12 +558,12 @@ namespace hccl
         {
             // 初始化aicpu进程host-device共享内存
             EXCEPTION_CATCH((kfcControlTransferH2D_ =
-                                  std::make_shared<hccl::HDCommunicate>(deviceLogicId_, HCCL_HDC_TYPE_H2D, sizeof(KfcExecControl))),
+                                  std::make_shared<hccl::HDCommunicate>(userDevId_, HCCL_HDC_TYPE_H2D, sizeof(KfcExecControl))),
                              return HCCL_E_PTR);
             CHK_RET(kfcControlTransferH2D_->InitHost());
 
             EXCEPTION_CATCH((kfcStatusTransferD2H_ =
-                                  std::make_shared<hccl::HDCommunicate>(deviceLogicId_, HCCL_HDC_TYPE_D2H, sizeof(KfcExecStatus))),
+                                  std::make_shared<hccl::HDCommunicate>(userDevId_, HCCL_HDC_TYPE_D2H, sizeof(KfcExecStatus))),
                              return HCCL_E_PTR);
             CHK_RET(kfcStatusTransferD2H_->InitHost());
 
@@ -571,12 +571,12 @@ namespace hccl
             {
                 // 初始化custom进程host-device共享内存
                 EXCEPTION_CATCH((customControlTransferH2D_ =
-                                      std::make_shared<hccl::HDCommunicate>(deviceLogicId_, HCCL_HDC_TYPE_H2D, sizeof(KfcExecControl))),
+                                      std::make_shared<hccl::HDCommunicate>(userDevId_, HCCL_HDC_TYPE_H2D, sizeof(KfcExecControl))),
                                  return HCCL_E_PTR);
                 CHK_RET(customControlTransferH2D_->InitHost());
 
                 EXCEPTION_CATCH((customStatusTransferD2H_ =
-                                      std::make_shared<hccl::HDCommunicate>(deviceLogicId_, HCCL_HDC_TYPE_D2H, sizeof(KfcExecStatus))),
+                                      std::make_shared<hccl::HDCommunicate>(userDevId_, HCCL_HDC_TYPE_D2H, sizeof(KfcExecStatus))),
                                  return HCCL_E_PTR);
                 CHK_RET(customStatusTransferD2H_->InitHost());
             }
@@ -679,14 +679,14 @@ bool HcclCommunicator::IsEnableRoce()
     {
         if (commPortConfig_.devNicListen.first)
         {
-            CHK_RET(PreemptPortManager::GetInstance(deviceLogicId_).Release(commPortConfig_.devNicListen.first));
+            CHK_RET(PreemptPortManager::GetInstance(userDevId_).Release(commPortConfig_.devNicListen.first));
             commPortConfig_.devNicListen.first.reset();
             if (commPortConfig_.devNicListen.second)
             {
                 HcclNetCloseDev(commPortConfig_.devNicListen.second);
                 commPortConfig_.devNicListen.second = nullptr;
             }
-            CHK_RET(HcclNetDeInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, devicePhyId_, deviceLogicId_));
+            CHK_RET(HcclNetDeInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, devicePhyId_, userDevId_));
             HCCL_INFO("[HcclCommunicator][ReleasePreemptSocket] release preempt socket of device nic success, "
                       "comm id[%s].",
                       identifier_.c_str());
@@ -694,14 +694,14 @@ bool HcclCommunicator::IsEnableRoce()
 
         if (commPortConfig_.devVnicListen.first)
         {
-            CHK_RET(PreemptPortManager::GetInstance(deviceLogicId_).Release(commPortConfig_.devVnicListen.first));
+            CHK_RET(PreemptPortManager::GetInstance(userDevId_).Release(commPortConfig_.devVnicListen.first));
             commPortConfig_.devVnicListen.first.reset();
             if (commPortConfig_.devVnicListen.second)
             {
                 HcclNetCloseDev(commPortConfig_.devVnicListen.second);
                 commPortConfig_.devVnicListen.second = nullptr;
             }
-            CHK_RET(HcclNetDeInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, devicePhyId_, deviceLogicId_));
+            CHK_RET(HcclNetDeInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, devicePhyId_, userDevId_));
             HCCL_INFO("[HcclCommunicator][ReleasePreemptSocket] release preempt socket of device vnic success, "
                       "comm id[%s].",
                       identifier_.c_str());
@@ -710,9 +710,9 @@ bool HcclCommunicator::IsEnableRoce()
         if (commPortConfig_.backupDevNicListen.first)
         {
             CHK_RET(hrtGetPairDevicePhyId(devicePhyId_, deviceBackUpPhyId_));
-            if (hrtGetDeviceIndexByPhyId(deviceBackUpPhyId_, deviceBackUpLogicId_) == HCCL_SUCCESS)
+            if (hrtGetDeviceIndexByPhyId(deviceBackUpPhyId_, deviceBackupUserDevId_) == HCCL_SUCCESS)
             {
-                CHK_RET(PreemptPortManager::GetInstance(deviceBackUpLogicId_)
+                CHK_RET(PreemptPortManager::GetInstance(deviceBackupUserDevId_)
                             .Release(commPortConfig_.backupDevNicListen.first));
                 commPortConfig_.backupDevNicListen.first.reset();
                 if (commPortConfig_.backupDevNicListen.second)
@@ -721,7 +721,7 @@ bool HcclCommunicator::IsEnableRoce()
                     commPortConfig_.backupDevNicListen.second = nullptr;
                 }
                 CHK_RET(HcclNetDeInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, deviceBackUpPhyId_,
-                                      deviceBackUpLogicId_, true));
+                                      deviceBackupUserDevId_, true));
                 HCCL_INFO("[HcclCommunicator][ReleasePreemptSocket] release preempt socket of backup nic success, "
                           "comm id[%s].",
                           identifier_.c_str());
@@ -742,7 +742,7 @@ bool HcclCommunicator::IsEnableRoce()
         {
             CHK_PRT_RET(isInvalidComm_,
                 HCCL_ERROR("[HcclCommunicator][%s] comm[%s], rank[%u], devId[%d], snapshot recoverying, "
-                "this comm is invalid.", __func__, identifier_.c_str(), userRank_, deviceLogicId_), errorMessage);
+                "this comm is invalid.", __func__, identifier_.c_str(), userRank_, userDevId_), errorMessage);
             ret = kfcStatusTransferD2H_->Get(sizeof(HcclOpIdentifier) + sizeof(ExecStatusDef),
                                              sizeof(errorMessage), reinterpret_cast<uint8_t *>(&errorMessage));
             if (ret != HCCL_SUCCESS)
@@ -757,7 +757,7 @@ bool HcclCommunicator::IsEnableRoce()
     {
         CHK_PRT_RET(isInvalidComm_,
             HCCL_ERROR("[HcclCommunicator][%s] comm[%s], rank[%u], devId[%d], snapshot recoverying, "
-            "this comm is invalid.", __func__, identifier_.c_str(), userRank_, deviceLogicId_), HCCL_E_UNAVAIL);
+            "this comm is invalid.", __func__, identifier_.c_str(), userRank_, userDevId_), HCCL_E_UNAVAIL);
         CHK_RET(UnRegisterBackGroundThread(kfcControlTransferH2D_, kfcStatusTransferD2H_));
         if (IsEnableCustom())
         {
@@ -809,7 +809,7 @@ bool HcclCommunicator::IsEnableRoce()
     {
         CHK_PRT_RET(isInvalidComm_,
             HCCL_ERROR("[HcclCommunicator][%s] comm[%s], rank[%u], devId[%d], snapshot recoverying, "
-            "this comm is invalid.", __func__, identifier_.c_str(), userRank_, deviceLogicId_), HCCL_E_UNAVAIL);
+            "this comm is invalid.", __func__, identifier_.c_str(), userRank_, userDevId_), HCCL_E_UNAVAIL);
         CHK_RET(DestroyAicpuComm(kfcControlTransferH2D_, kfcStatusTransferD2H_));
         if (IsEnableCustom())
         {
@@ -1154,7 +1154,7 @@ bool HcclCommunicator::IsEnableRoce()
     {
         CHK_PRT_RET(isInvalidComm_,
             HCCL_ERROR("[HcclCommunicator][%s] comm[%s], rank[%u], devId[%d], snapshot recoverying, "
-            "this comm is invalid.", __func__, identifier_.c_str(), userRank_, deviceLogicId_), HCCL_E_UNAVAIL);
+            "this comm is invalid.", __func__, identifier_.c_str(), userRank_, userDevId_), HCCL_E_UNAVAIL);
         return Suspend(kfcControlTransferH2D_, kfcStatusTransferD2H_);
     }
 
@@ -1214,7 +1214,7 @@ bool HcclCommunicator::IsEnableRoce()
     {
         CHK_PRT_RET(isInvalidComm_,
             HCCL_ERROR("[HcclCommunicator][%s] comm[%s], rank[%u], devId[%d], snapshot recoverying, "
-            "this comm is invalid.", __func__, identifier_.c_str(), userRank_, deviceLogicId_), HCCL_E_UNAVAIL);
+            "this comm is invalid.", __func__, identifier_.c_str(), userRank_, userDevId_), HCCL_E_UNAVAIL);
         return StopExec(kfcControlTransferH2D_, kfcStatusTransferD2H_);
     }
 

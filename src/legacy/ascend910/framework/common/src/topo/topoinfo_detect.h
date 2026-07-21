@@ -65,7 +65,7 @@ private:
     HcclResult AddSocketWhiteList(u32 port,
         const std::vector<HcclIpAddress> &whitelist) const;
     HcclResult GenerateLocalRankInfo(u32 rankSize, u32 rankID, HcclBasicRankInfo &localRankInfo);
-    HcclResult GetSuperPodInfo(s32 deviceLogicId, std::string &superPodId, u32 &superDeviceId);
+    HcclResult GetSuperPodInfo(s32 userDevId, std::string &superPodId, u32 &superDeviceId);
     HcclResult ReadHostSocketWhitelist(std::vector<HcclIpAddress> &whitelist) const;
     HcclResult GetAllHostIfInfos(std::vector<std::pair<std::string, HcclIpAddress>> &ifInfos, u32 devPhyId) const;
     HcclResult GetAllValidHostIfInfos(const std::vector<HcclIpAddress> &whitelist,
@@ -73,10 +73,10 @@ private:
     HcclResult TransformDeviceList(const RankTable_t &clusterInfo, std::vector<RankInfo_t> &tmpRankList,
         nlohmann::json &perServerJson, u32 serverIndex);
     HcclResult TransformSuperPodList(const std::vector<RankInfo_t> &rankInfo, nlohmann::json &superPodListJson) const;
-    void SetupTopoExchangeServer(s32 devicePhysicID, s32 deviceLogicID, HcclIpAddress hostIP, u32 hostPort,
+    void SetupTopoExchangeServer(s32 devicePhysicID, s32 userDevId, HcclIpAddress hostIP, u32 hostPort,
         std::vector<HcclIpAddress> whitelist, HcclNetDevCtx netDevCtx,
        std::shared_ptr<HcclSocket> listenSocket, bool isMasterInfo = false);
-    void SetupTopoGroupLeader(s32 devicePhysicID, s32 deviceLogicID, HcclIpAddress hostIP, u32 hostPort,
+    void SetupTopoGroupLeader(s32 devicePhysicID, s32 userDevId, HcclIpAddress hostIP, u32 hostPort,
         std::vector<HcclIpAddress> whitelist, HcclNetDevCtx netDevCtx, std::shared_ptr<HcclSocket> listenSocket,
         std::shared_ptr<HcclSocket> grpLeaderToRoot, bool isMasterInfo = false);
     HcclResult WaitTopoExchangeServerCompelte(u32 idx) const;
@@ -85,13 +85,13 @@ private:
     HcclResult FilterDevIPs(std::vector<HcclIpAddress> &sourceDeviceIPs,
         std::vector<HcclIpAddress> &targetDeviceIPs) const;
     HcclResult CalcGroupSizeAndRank(const u32 nRanks, const u32 rank, u32 &groupSize, u32 &groupRank);
-    HcclResult PreemptDeviceNicPort(const u32 devPhyId, const s32 devLogicId, const HcclIpAddress &deviceIp,
+    HcclResult PreemptDeviceNicPort(const u32 devPhyId, const s32 userDevId, const HcclIpAddress &deviceIp,
         u32 &usePort);
-    HcclResult PreemptBackupDeviceNicPort(const u32 devPhyId, const s32 devLogicId, const HcclIpAddress &deviceIp,
+    HcclResult PreemptBackupDeviceNicPort(const u32 devPhyId, const s32 userDevId, const HcclIpAddress &deviceIp,
         const HcclIpAddress &backupDeviceIp, u32 &usePort);
     HcclResult PreemptDeviceVnicPort(HcclBasicRankInfo &localRankInfo);
     HcclResult GetDeviceBackupNicInfo(HcclBasicRankInfo &localRankInfo);
-    s32 deviceLogicID_;
+    s32 userDevId_;
     HcclBasicRankInfo localRankInfo_;
     RankTable_t clusterTopoInfo_;
     u32 identifierNum_;

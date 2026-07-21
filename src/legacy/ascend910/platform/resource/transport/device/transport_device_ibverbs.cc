@@ -75,10 +75,10 @@ TransportDeviceIbverbs::~TransportDeviceIbverbs()
 
     (void)DeInit();
 
-    if (machinePara_.deviceLogicId >= 0 && (static_cast<u32>(machinePara_.deviceLogicId) < MAX_MODULE_DEVICE_NUM)) {
-        if ( instanceRef_[machinePara_.deviceLogicId].Unref() == 0) {
-            std::unique_lock<std::mutex> lock(notifyValueMutex_[machinePara_.deviceLogicId]);
-            notifyValueMem_[machinePara_.deviceLogicId].free();
+    if (machinePara_.userDevId >= 0 && (static_cast<u32>(machinePara_.userDevId) < MAX_MODULE_DEVICE_NUM)) {
+        if ( instanceRef_[machinePara_.userDevId].Unref() == 0) {
+            std::unique_lock<std::mutex> lock(notifyValueMutex_[machinePara_.userDevId]);
+            notifyValueMem_[machinePara_.userDevId].free();
         }
     }
     HCCL_DEBUG("~TransportDeviceIbverbs Success!");

@@ -82,7 +82,7 @@ HcclResult hrtHalGrpQuery(GroupQueryCmdType cmd, void *inBuff, unsigned int inLe
 HcclResult hrtEschedQueryInfo(unsigned int devId, ESCHED_QUERY_TYPE type, struct esched_input_info *inPut,
     struct esched_output_info *outPut);
 HcclResult hrtHalBindCgroup(BIND_CGROUP_TYPE bindType);
-HcclResult hrtDrvDeviceGetPhyIdByIndex(u32 deviceLogicId, u32 &devicePhyId);
+HcclResult hrtDrvDeviceGetPhyIdByIndex(u32 userDevId, u32 &devicePhyId);
 HcclResult hrtHalHostRegister(void *hostPtr, u64 size, u32 flag, u32 devid, void *&devPtr);
 HcclResult hrtHalHostUnregister(void *hostPtr, u32 devid);
 HcclResult hrtHalHostUnregisterEx(void *hostPtr, u32 devid, u32 flag);

@@ -19,8 +19,8 @@ public:
     static RankTableCrcBridge &GetInstance();
     ~RankTableCrcBridge();
 
-    void RecordRankTableJsonCrc(s32 deviceLogicId, const std::string &rankTableJson);
-    u32 ConsumeRankTableJsonCrc(s32 deviceLogicId);
+    void RecordRankTableJsonCrc(s32 userDevId, const std::string &rankTableJson);
+    u32 ConsumeRankTableJsonCrc(s32 userDevId);
 private:
     std::unordered_map<s32, u32> rankTableJsonCrcMap_;
 };

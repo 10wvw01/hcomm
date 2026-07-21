@@ -35,7 +35,7 @@ struct UbConnBuildContext {
     Hccl::LinkProtocol protocol{};
     Hccl::IpAddress    locAddr{};
     Hccl::IpAddress    rmtAddr{};
-    s32                deviceLogicId{0};
+    s32                userDevId{0};
     u8                 qosPre{0};
 };
 

@@ -57,12 +57,12 @@ u64 GetFileSize(const std::string& path) {
     return static_cast<u64>(fileStat.st_size);
 }
 
-HcclResult CcuResAllocAndCtxMgrInit(s32 deviceLogicId)
+HcclResult CcuResAllocAndCtxMgrInit(s32 userDevId)
 {
     try {
-        CcuComponent::GetInstance(deviceLogicId);
-        CcuResBatchAllocator::GetInstance(deviceLogicId);
-        CtxMgrImp::GetInstance(deviceLogicId);
+        CcuComponent::GetInstance(userDevId);
+        CcuResBatchAllocator::GetInstance(userDevId);
+        CtxMgrImp::GetInstance(userDevId);
     } catch (HcclException &e) {
         HCCL_ERROR(e.what());
         return e.GetErrorCode();
@@ -81,12 +81,12 @@ HcclResult CcuResAllocAndCtxMgrInit(s32 deviceLogicId)
 // 声明顺序与期望析构顺序相反
 HcclResult CallSingletons()
 {
-    s32 deviceLogicId = 0;
+    s32 userDevId = 0;
     try {
-        deviceLogicId = HrtGetDevice();
+        userDevId = HrtGetDevice();
         // 避免设备粒度单例访问错误设备
-        if (deviceLogicId < 0 || static_cast<uint32_t>(deviceLogicId) >= ::MAX_MODULE_DEVICE_NUM) {
-            HCCL_WARNING("[CallSingletons] deviceLogicId[%d] may not have device, passed.", deviceLogicId);
+        if (userDevId < 0 || static_cast<uint32_t>(userDevId) >= ::MAX_MODULE_DEVICE_NUM) {
+            HCCL_WARNING("[CallSingletons] userDevId[%d] may not have device, passed.", userDevId);
             return HCCL_E_RUNTIME;
         }
         
@@ -98,7 +98,7 @@ HcclResult CallSingletons()
         InnerNetDevManager::GetInstance();
         SocketHandleManager::GetInstance();
         HostSocketHandleManager::GetInstance(); // host网卡需要
-        TpManager::GetInstance(deviceLogicId);
+        TpManager::GetInstance(userDevId);
     } catch (HcclException &e) {
         HCCL_ERROR(e.what());
         return e.GetErrorCode();
@@ -110,7 +110,7 @@ HcclResult CallSingletons()
         return HcclResult::HCCL_E_INTERNAL;
     }
 
-    if (CcuResAllocAndCtxMgrInit(deviceLogicId) != HCCL_SUCCESS) {
+    if (CcuResAllocAndCtxMgrInit(userDevId) != HCCL_SUCCESS) {
         // 遗留问题,处理ccu资源申请失败,走aicpu流程
         HCCL_ERROR("Ccu res batch allocator or ctx mgr init failed.");
         return HcclResult::HCCL_E_INTERNAL;
@@ -118,17 +118,17 @@ HcclResult CallSingletons()
     return HcclResult::HCCL_SUCCESS;
 }
 
-CommManager &CommManager::GetInstance(s32 deviceLogicId)
+CommManager &CommManager::GetInstance(s32 userDevId)
 {
     // 预留额外一个作为兜底通信域
     static CommManager commManager[::MAX_MODULE_DEVICE_NUM + 1]; // 使用全局命名空间变量
 
-    if (deviceLogicId < 0 || static_cast<uint32_t>(deviceLogicId) > ::MAX_MODULE_DEVICE_NUM) {
-        HCCL_WARNING("[GetInstance] deviceLogicId[%d] is invalid, use backup comm instead.", deviceLogicId);
-        deviceLogicId = ::MAX_MODULE_DEVICE_NUM;
+    if (userDevId < 0 || static_cast<uint32_t>(userDevId) > ::MAX_MODULE_DEVICE_NUM) {
+        HCCL_WARNING("[GetInstance] userDevId[%d] is invalid, use backup comm instead.", userDevId);
+        userDevId = ::MAX_MODULE_DEVICE_NUM;
     }
-    commManager[deviceLogicId].deviceLogicId = deviceLogicId;
-    return commManager[deviceLogicId];
+    commManager[userDevId].userDevId = userDevId;
+    return commManager[userDevId];
 };
 
 HcclCommInfoV2 &CommManager::GetCommInfoV2()
@@ -140,16 +140,16 @@ void CommManager::PrintChannelInfo()
 {
     std::lock_guard<std::mutex> lock(commInfoV2.groupParamsLock);
     u32 channelNum = 0;
-    s32 logicDevId = HrtGetDevice();
-    HCCL_INFO("[CommManager][PrintChannelInfo]devId[%d].", logicDevId);
+    s32 userDevId = HrtGetDevice();
+    HCCL_INFO("[CommManager][PrintChannelInfo]devId[%d].", userDevId);
     for (u32 dieId = 0; dieId < MAX_CCU_IODIE_NUM; dieId++) {
-        auto ret = CcuGetChannelSpecNum(logicDevId, dieId, channelNum);
+        auto ret = CcuGetChannelSpecNum(userDevId, dieId, channelNum);
         if (ret != HCCL_SUCCESS) {
             HCCL_WARNING("[CommManager][PrintChannelInfo]Get channel num  failed, devId[%d], dieId[%u]",
-                         logicDevId, dieId);
+                         userDevId, dieId);
             return;
         }
-        HCCL_RUN_INFO("[CommManager][PrintChannelInfo]devId[%d], dieId[%u], Channel num[%u].", logicDevId, dieId, channelNum);
+        HCCL_RUN_INFO("[CommManager][PrintChannelInfo]devId[%d], dieId[%u], Channel num[%u].", userDevId, dieId, channelNum);
     }
 
     for (const auto &group : commInfoV2.hcclGroupMap) {
@@ -174,13 +174,13 @@ std::function<void()> CommManager::GetPrintChannelInfoCallback()
 HcclCommInfoV2 &GetCommInfoV2(void)
 {
     std::lock_guard<std::mutex> lock(g_commInfoV2CtxMutex);
-    s32 logicDevId = 0;
-    aclError ret = aclrtGetDevice(&logicDevId);
-    if (ret == ACL_SUCCESS && (static_cast<u32>(logicDevId) < ::MAX_MODULE_DEVICE_NUM)) {
+    s32 userDevId = 0;
+    aclError ret = aclrtGetDevice(&userDevId);
+    if (ret == ACL_SUCCESS && (static_cast<u32>(userDevId) < ::MAX_MODULE_DEVICE_NUM)) {
         /* 当前线程获取到deviceId, 如果是首次使用该deviceId的HcomInfo, 先判断之前是否已经配置过 */
-        HcclCommInfoV2 &commInfoV2 = CommManager::GetInstance(logicDevId).GetCommInfoV2();
+        HcclCommInfoV2 &commInfoV2 = CommManager::GetInstance(userDevId).GetCommInfoV2();
         if (!commInfoV2.isUsed) {
-            HCCL_WARNING("[GetCommInfoV2] logicDevId[%d] is not Used.", logicDevId);
+            HCCL_WARNING("[GetCommInfoV2] userDevId[%d] is not Used.", userDevId);
 
             HcclCommInfoV2 &backupCommInfoV2 = CommManager::GetInstance(::MAX_MODULE_DEVICE_NUM).GetCommInfoV2();
             if (backupCommInfoV2.isUsed) {
@@ -195,7 +195,7 @@ HcclCommInfoV2 &GetCommInfoV2(void)
     for (u32 i = 0; i <= ::MAX_MODULE_DEVICE_NUM; i++) {
         HcclCommInfoV2 &commInfoV2 = CommManager::GetInstance(i).GetCommInfoV2();
         if (commInfoV2.isUsed) {
-            HCCL_WARNING("[GetCommInfoV2] no set device Used logicDevId[%u].", i);
+            HCCL_WARNING("[GetCommInfoV2] no set device Used userDevId[%u].", i);
             return commInfoV2;
         }
     }
@@ -308,15 +308,15 @@ HcclResult HcomCreateGroupImplV2(const std::string &group, u32 rankNum, const st
 
     CHK_SMART_PTR_NULL(groupParamsV2Tem.pComm);
     groupParamsV2Tem.pComm->RegisterAcceStateCallBack(CommunicatorCallback());
-    s32 logicDevId = HrtGetDevice();
-    CHK_RET(CommManager::GetInstance(logicDevId).SetCommAcceleratorV2(groupParamsV2Tem.pComm.get(), 0)); // 子通信域创建，设置默认accelerator
+    s32 userDevId = HrtGetDevice();
+    CHK_RET(CommManager::GetInstance(userDevId).SetCommAcceleratorV2(groupParamsV2Tem.pComm.get(), 0)); // 子通信域创建，设置默认accelerator
 
     groupParaLock.lock();
     hcomCommInfoV2.hcclGroupMap.insert(std::make_pair(group, groupParamsV2Tem));
     groupParaLock.unlock();
 
     groupParamsV2Tem.pComm->RegisterPrintChannelInfoCallback(
-        CommManager::GetInstance(logicDevId).GetPrintChannelInfoCallback());
+        CommManager::GetInstance(userDevId).GetPrintChannelInfoCallback());
     HCCL_RUN_INFO(
         "hcom create group[%s] success, take time [%lld]us", group.c_str(), DURATION_US(TIME_NOW() - startut));
 
@@ -501,8 +501,8 @@ HcclResult HcomDestroyV2(void)
     if (hcomCommInfoV2.pComm != nullptr) {
         bool isSetDeviceByHcomm = false;
         if (hcomCommInfoV2.devId != HOST_DEVICE_ID) {
-            s32 logicDevId = 0;
-            aclError ret = aclrtGetDevice(&logicDevId);
+            s32 userDevId = 0;
+            aclError ret = aclrtGetDevice(&userDevId);
             if (ret == ACL_ERROR_RT_CONTEXT_NULL) {
                 // 若当前线程获取不到context，则由hccl进行setDevice，并在通信域析构完成后resetDevice
                 HrtSetDevice(hcomCommInfoV2.devId);
@@ -598,8 +598,8 @@ HcclResult HcomInitByFileV2(const char *rankTablePath, const char *identify)
         HCCL_ERROR("[HcomInitByFile] Hccl::Communicator Init failed, res %d", res), HCCL_E_INTERNAL);
 
     hcomCommInfoV2.pComm->RegisterAcceStateCallBack(CommunicatorCallback());
-    s32 logicDevId = HrtGetDevice();
-    CHK_RET(CommManager::GetInstance(logicDevId).SetCommAcceleratorV2(hcomCommInfoV2.pComm.get(), 0)); // 全局通信域创建，设置默认accelerator
+    s32 userDevId = HrtGetDevice();
+    CHK_RET(CommManager::GetInstance(userDevId).SetCommAcceleratorV2(hcomCommInfoV2.pComm.get(), 0)); // 全局通信域创建，设置默认accelerator
 
     res = hcomCommInfoV2.pComm->GetRankSize(&commParams.rankSize);
     CHK_PRT_RET(res != HCCL_SUCCESS,
@@ -613,10 +613,10 @@ HcclResult HcomInitByFileV2(const char *rankTablePath, const char *identify)
     groupParaLock.unlock();
 
     hcomCommInfoV2.pComm->RegisterPrintChannelInfoCallback(
-        CommManager::GetInstance(logicDevId).GetPrintChannelInfoCallback());
+        CommManager::GetInstance(userDevId).GetPrintChannelInfoCallback());
 
     HCCL_INFO(
-        "[HcomInitByFile] HcomInitByFile success! logicDevId[%d], commId[%s]", logicDevId, commParams.commId.c_str());
+        "[HcomInitByFile] HcomInitByFile success! userDevId[%d], commId[%s]", userDevId, commParams.commId.c_str());
 
     return HCCL_SUCCESS;
 }
@@ -656,9 +656,9 @@ HcclResult HcomInitByStringV2(const char *rankTableM, const char *identify)
         HCCL_ERROR("[HcomInitByString] Hccl::Communicator Init failed, res %d", res), HCCL_E_INTERNAL);
 
     hcomCommInfoV2.pComm->RegisterAcceStateCallBack(CommunicatorCallback());
-    s32 logicDevId = HrtGetDevice();
-    hcomCommInfoV2.devId = logicDevId;
-    CHK_RET(CommManager::GetInstance(logicDevId).SetCommAcceleratorV2(hcomCommInfoV2.pComm.get(), 0)); // 全局通信域创建，设置默认accelerator
+    s32 userDevId = HrtGetDevice();
+    hcomCommInfoV2.devId = userDevId;
+    CHK_RET(CommManager::GetInstance(userDevId).SetCommAcceleratorV2(hcomCommInfoV2.pComm.get(), 0)); // 全局通信域创建，设置默认accelerator
 
     res = hcomCommInfoV2.pComm->GetRankSize(&commParams.rankSize);
     CHK_PRT_RET(res != HCCL_SUCCESS,
@@ -672,10 +672,10 @@ HcclResult HcomInitByStringV2(const char *rankTableM, const char *identify)
     groupParaLock.unlock();
 
     hcomCommInfoV2.pComm->RegisterPrintChannelInfoCallback(
-        CommManager::GetInstance(logicDevId).GetPrintChannelInfoCallback());
+        CommManager::GetInstance(userDevId).GetPrintChannelInfoCallback());
 
     HCCL_INFO(
-        "[HcomInitByString] HcomInitByString success! logicDevId[%d], commId[%s]", logicDevId, commParams.commId.c_str());
+        "[HcomInitByString] HcomInitByString success! userDevId[%d], commId[%s]", userDevId, commParams.commId.c_str());
 
     return HCCL_SUCCESS;
 }
@@ -762,7 +762,7 @@ HcclResult CommManager::SetCommAcceleratorV2(Hccl::HcclCommunicator *communicato
 std::shared_ptr<Hccl::CcuDriverHandle> CommManager::GetCcuDriver()
 {
     if (isCcuAvailable == true && ccuDriverHandle == nullptr) {
-        ccuDriverHandle = std::make_shared<Hccl::CcuDriverHandle>(deviceLogicId);
+        ccuDriverHandle = std::make_shared<Hccl::CcuDriverHandle>(userDevId);
         if (ccuDriverHandle->Init() == HCCL_E_UNAVAIL) {
             isCcuAvailable = false;
             ccuDriverHandle = nullptr;

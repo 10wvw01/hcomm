@@ -31,7 +31,7 @@ public:
     CcuComponent(const CcuComponent &that) = delete;
     CcuComponent &operator=(const CcuComponent &that) = delete;
 
-    static CcuComponent &GetInstance(const int32_t deviceLogicId);
+    static CcuComponent &GetInstance(const int32_t userDevId);
     void Init();
     void Deinit();
 
@@ -72,7 +72,7 @@ public:
 private:
     static constexpr uint32_t INVALID_DEV_ID = 0xFFFFFFFF;
     bool ifInit{false};
-    int32_t devLogicId{static_cast<int32_t>(INVALID_DEV_ID)};
+    int32_t userDevId{static_cast<int32_t>(INVALID_DEV_ID)};
     uint32_t devPhyId{INVALID_DEV_ID};
     CcuVersion ccuVersion{CcuVersion::CCU_INVALID};
     std::array<bool, MAX_CCU_IODIE_NUM> dieEnableFlags{}; // 根据资源规格的记录可用的die
@@ -127,7 +127,7 @@ private:
     void DestroyAllJetty();
 
     void SetProcess(CcuOpcodeType opCode) const;
-    void PrintCcuMissionStatus(int32_t devLogicId) const;
+    void PrintCcuMissionStatus(int32_t userDevId) const;
 };
 
 }; // namespace Hccl

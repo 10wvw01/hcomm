@@ -14,13 +14,13 @@ namespace hccl {
 TypicalWindowMem &TypicalWindowMem::GetInstance()
 {
     static TypicalWindowMem typicalWindowMem[MAX_MODULE_DEVICE_NUM + 1];
-    s32 deviceLogicId = INVALID_INT;
-    HcclResult ret = hrtGetDevice(&deviceLogicId);
-    if (ret == HCCL_SUCCESS && (static_cast<u32>(deviceLogicId) < MAX_MODULE_DEVICE_NUM)) {
-        HCCL_INFO("[TypicalWindowMem::GetInstance]deviceLogicID[%d]", deviceLogicId);
-        return typicalWindowMem[deviceLogicId];
+    s32 userDevId = INVALID_INT;
+    HcclResult ret = hrtGetDevice(&userDevId);
+    if (ret == HCCL_SUCCESS && (static_cast<u32>(userDevId) < MAX_MODULE_DEVICE_NUM)) {
+        HCCL_INFO("[TypicalWindowMem::GetInstance]userDevId[%d]", userDevId);
+        return typicalWindowMem[userDevId];
     }
-    HCCL_WARNING("[TypicalWindowMem::GetInstance]deviceLogicID[%d] is invalid, ret[%d]", deviceLogicId, ret);
+    HCCL_WARNING("[TypicalWindowMem::GetInstance]userDevId[%d] is invalid, ret[%d]", userDevId, ret);
     return typicalWindowMem[MAX_MODULE_DEVICE_NUM];
 }
 

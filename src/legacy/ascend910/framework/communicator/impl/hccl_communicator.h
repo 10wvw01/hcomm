@@ -499,8 +499,8 @@ private:
 
     bool IsEnableRoce();
     bool IsEnableBackupLink();
-    HcclResult CheckOneSidedBackupAndSetDevId(u32 &backupDevPhyId, u32 &backupDevLogicId, std::vector<HcclIpAddress> &localIpList, bool &isOneSidedTaskAndBackupInitA3);
-    HcclResult OneSidedBackupInitNetResource(HcclNetDevCtx &nicPortBackUpCtx, u32 &backupDevPhyId, u32 &backupDevLogicId, std::vector<HcclIpAddress> &localIpList);
+    HcclResult CheckOneSidedBackupAndSetDevId(u32 &backupDevPhyId, u32 &backupUserDevId, std::vector<HcclIpAddress> &localIpList, bool &isOneSidedTaskAndBackupInitA3);
+    HcclResult OneSidedBackupInitNetResource(HcclNetDevCtx &nicPortBackUpCtx, u32 &backupDevPhyId, u32 &backupUserDevId, std::vector<HcclIpAddress> &localIpList);
     HcclResult OneSidedBackupServerInit(HcclNetDevCtx &nicPortBackUpCtx);
     void SetAttrs();
     u32 HcclGetCmdTimeout();
@@ -538,9 +538,9 @@ private:
     HcclResult InitRaNetResource();
     HcclResult InitRaNic();
     HcclResult InitDevicePrimaryNic(bool isMC2ReInit, bool isOneSidedTaskAndBackupInitA3);
-    HcclResult InitDeviceBackupNic(u32 backupDevPhyId, u32 backupDevLogicId,
+    HcclResult InitDeviceBackupNic(u32 backupDevPhyId, u32 backupUserDevId,
         std::vector<HcclIpAddress> &localIpList, bool isOneSidedTaskAndBackupInitA3);
-    HcclResult InitNicDeviceDeploy(bool isMC2ReInit, u32 backupDevPhyId, u32 backupDevLogicId,
+    HcclResult InitNicDeviceDeploy(bool isMC2ReInit, u32 backupDevPhyId, u32 backupUserDevId,
         std::vector<HcclIpAddress> &localIpList, bool isOneSidedTaskAndBackupInitA3);
     HcclResult InitNicHostDeploy();
     bool IsNeedNicInit();
@@ -661,8 +661,8 @@ private:
     NICDeployment nicDeployment_;
     u32 devicePhyId_;
     u32 deviceBackUpPhyId_;
-    s32 deviceLogicId_;
-    u32 deviceBackUpLogicId_;
+    s32 userDevId_;
+    u32 deviceBackupUserDevId_;
     std::unordered_set<s32> aicpuStreamIds_;
     std::vector<HcclIpAddress> devIpAddr_;
     std::vector<HcclIpAddress> devBackupIpAddr_;

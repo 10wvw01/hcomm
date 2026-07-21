@@ -103,12 +103,12 @@ MyRank::MyRank(aclrtBinHandle binHandle, uint32_t rankId, const CommConfig &conf
 
 MyRank::~MyRank()
 {
-    HCCL_INFO("[MyRank][~MyRank] MyRank deinit, rankId_[%u], devLogicId_[%d]", rankId_, devLogicId_);
+    HCCL_INFO("[MyRank][~MyRank] MyRank deinit, rankId_[%u], userDevId_[%d]", rankId_, userDevId_);
     // 析构有时序要求
     rankPairMgr_ = nullptr; // 内部会销毁channel，可能需要返还endpoint与ccu资源
     endpointMgr_ = nullptr; // 内部会销毁endpoint，可能需要返回ccu资源
     if (ccuInsHandle_ != 0) {  // 内部清理CCU资源，关闭CCU通道
-        (void)HcommCcuInsDestroyLegacy(ccuInsHandle_, devLogicId_);
+        (void)HcommCcuInsDestroyLegacy(ccuInsHandle_, userDevId_);
         ccuInsHandle_ = 0;
     }
 
@@ -119,10 +119,10 @@ MyRank::~MyRank()
 HcclResult MyRank::GetLocalTlsStatus(Hccl::TlsStatus &tlsStatus) const
 {
     tlsStatus = Hccl::TlsStatus::UNKNOWN;
-    s32 deviceLogicId = -1;
+    s32 userDevId = -1;
     u32 devicePhyId = INVALID_UINT;
-    CHK_RET(hrtGetDevice(&deviceLogicId));
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(deviceLogicId), devicePhyId));
+    CHK_RET(hrtGetDevice(&userDevId));
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(userDevId), devicePhyId));
 
     RaInfo info{};
     info.mode = NetworkMode::NETWORK_OFFLINE;
@@ -225,7 +225,7 @@ HcclResult MyRank::GetDevicePortInternal(uint32_t rank, uint32_t *devPort, Endpo
 HcclResult MyRank::Init(HcclMem cclBuffer, const uint32_t opExpansionMode, uint32_t rankNum)
 {
     // EXCEPTION_HANDLE_BEGIN
-    CHK_RET(hrtGetDevice(&devLogicId_));
+    CHK_RET(hrtGetDevice(&userDevId_));
     // ns recovery processor初始化
     EXCEPTION_CATCH(nsRecoveryProcessor_ = std::make_unique<NsRecoveryProcessor>(), return HCCL_E_PTR);
     
@@ -945,4 +945,3 @@ CollCommConfigConsistency &MyRank::GetCollCommConfigConsistency()
 }
 
 } // namespace hccl
-

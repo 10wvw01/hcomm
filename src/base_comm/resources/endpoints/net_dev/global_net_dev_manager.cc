@@ -42,29 +42,29 @@ GlobalNetDevMgr::~GlobalNetDevMgr()
 
 GlobalNetDevMgr& GlobalNetDevMgr::GetInstance(u32 devicePhyId)
 {
-    u32 deviceLogicId;
-    HcclResult hcclRet = hrtGetDeviceIndexByPhyId(devicePhyId, deviceLogicId);
+    u32 userDevId;
+    HcclResult hcclRet = hrtGetDeviceIndexByPhyId(devicePhyId, userDevId);
     if (hcclRet != HCCL_SUCCESS) {
         HCCL_RUN_WARNING("GlobalNetDevMgr::GetInstance hrtGetDeviceIndexByPhyId failed, ret[%d], "
             "return reserve instance", hcclRet);
         return netDevMgrInstance[MAX_MODULE_DEVICE_NUM];
     }
 
-    if (deviceLogicId >= MAX_MODULE_DEVICE_NUM) {
-        HCCL_RUN_WARNING("[Get][Instance]deviceLogicId[%u] is invalid, return reserve instance", deviceLogicId);
+    if (userDevId >= MAX_MODULE_DEVICE_NUM) {
+        HCCL_RUN_WARNING("[Get][Instance]userDevId[%u] is invalid, return reserve instance", userDevId);
         return netDevMgrInstance[MAX_MODULE_DEVICE_NUM];
     }
 
-    if (!netDevMgrInstance[deviceLogicId].isInited_) {
-        hcclRet = Init(devicePhyId, deviceLogicId);
+    if (!netDevMgrInstance[userDevId].isInited_) {
+        hcclRet = Init(devicePhyId, userDevId);
         if (hcclRet != HCCL_SUCCESS) {
-            HCCL_RUN_WARNING("[Get][Instance]Init deviceLogicId[%u]fail, return reserve instance", deviceLogicId);
+            HCCL_RUN_WARNING("[Get][Instance]Init userDevId[%u]fail, return reserve instance", userDevId);
             return netDevMgrInstance[MAX_MODULE_DEVICE_NUM];
         }
     }
 
-    HCCL_DEBUG("GlobalNetDevMgr::GetInstance deviceLogicId[%u], devicePhyId[%u] done.", deviceLogicId, devicePhyId);
-    return netDevMgrInstance[deviceLogicId];
+    HCCL_DEBUG("GlobalNetDevMgr::GetInstance userDevId[%u], devicePhyId[%u] done.", userDevId, devicePhyId);
+    return netDevMgrInstance[userDevId];
 }
 
 HcclResult GlobalNetDevMgr::Init(u32 devicePhyId, u32 deviceLogicId)
@@ -89,7 +89,7 @@ HcclResult GlobalNetDevMgr::Init(u32 devicePhyId, u32 deviceLogicId)
     }
 
     netDevMgrInstance[deviceLogicId].devicePhyId_ = devicePhyId;
-    netDevMgrInstance[deviceLogicId].deviceLogicId_ = deviceLogicId;
+    netDevMgrInstance[deviceLogicId].userDevId_ = deviceLogicId;
     CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, devicePhyId, static_cast<u32>(deviceLogicId), false));
     netDevMgrInstance[deviceLogicId].isInited_ = true;
     HCCL_INFO("[GlobalNetDevMgr][Init]Init success, devicePhyId[%u], deviceLogicId[%d]",
@@ -102,23 +102,23 @@ void GlobalNetDevMgr::UnInit()
     if (!isInited_) {
         HCCL_INFO(
             "[GlobalNetDevMgr][UnInit]has been deinited. devicePhyId[%u], deviceLogicId[%d]",
-            devicePhyId_, deviceLogicId_);
+            devicePhyId_, userDevId_);
         return;
     }
 
-    (void)HcclNetDeInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, devicePhyId_, static_cast<u32>(deviceLogicId_));
+    (void)HcclNetDeInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, devicePhyId_, static_cast<u32>(userDevId_));
     netDevCtx_ = nullptr;
     isInited_ = false;
     HCCL_INFO("[GlobalNetDevMgr][UnInit]UnInit success. devicePhyId[%u], deviceLogicId[%d]",
-        devicePhyId_, deviceLogicId_);
+        devicePhyId_, userDevId_);
 }
 
 HcclResult GlobalNetDevMgr::GetDeviceVnicIP(u32 devicePhyId, u32 superDeviceId, hccl::HcclIpAddress &vnicIP)
 {
-    s32 localDeviceLogicId;
+    s32 localUserDevId;
     u32 localDeviceId;
-    CHK_RET(hrtGetDevice(&localDeviceLogicId));
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(localDeviceLogicId), localDeviceId));
+    CHK_RET(hrtGetDevice(&localUserDevId));
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(localUserDevId), localDeviceId));
 
     // 先创建进程
     bool isHostUseDevNic;
@@ -127,12 +127,12 @@ HcclResult GlobalNetDevMgr::GetDeviceVnicIP(u32 devicePhyId, u32 superDeviceId, 
     HCCL_DEBUG("[GlobalNetDevMgr][%s]GetDeviceVnicIP, deviceLogicId[%u], devicePhyId[%u], "
             "nicDeploy[%d], hasBackup[%d], tempDevicePhyId[%u]",
         __func__,
-        localDeviceLogicId,
+        localUserDevId,
         devicePhyId,
         NICDeployment::NIC_DEPLOYMENT_DEVICE,
         false,
         tempDevicePhyId);
-    CHK_RET(hccl::NetworkManager::GetInstance(localDeviceLogicId)
+    CHK_RET(hccl::NetworkManager::GetInstance(localUserDevId)
                 .InitV2(NICDeployment::NIC_DEPLOYMENT_DEVICE, false, tempDevicePhyId, isHostUseDevNic));
  
     // 参考 Heartbeat::GetConnInfo
@@ -149,7 +149,7 @@ HcclResult GlobalNetDevMgr::GetDeviceVnicIP(u32 devicePhyId, u32 superDeviceId, 
         vnicIP.GetReadableAddress(), devicePhyId, superDeviceId);
 
     // 销毁进程
-    CHK_RET(hccl::NetworkManager::GetInstance(localDeviceLogicId)
+    CHK_RET(hccl::NetworkManager::GetInstance(localUserDevId)
                 .DeInitV2(NICDeployment::NIC_DEPLOYMENT_DEVICE, false, false));
     return HCCL_SUCCESS;
 }
@@ -177,7 +177,7 @@ HcclResult GlobalNetDevMgr::RefNetDevCtx(NicType nicType, const HcclIpAddress &i
     }
 
     HcclNetDevCtx tempNetDevCtx;
-    CHK_RET(HcclNetOpenDev(&tempNetDevCtx, nicType, devicePhyId_, deviceLogicId_, ipAddr));
+    CHK_RET(HcclNetOpenDev(&tempNetDevCtx, nicType, devicePhyId_, userDevId_, ipAddr));
     CHK_PTR_NULL(tempNetDevCtx);
 
     try {

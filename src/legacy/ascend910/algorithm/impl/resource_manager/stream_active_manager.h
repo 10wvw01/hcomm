@@ -18,7 +18,7 @@
 namespace hccl {
 class StreamActiveManager {
 public:
-    static StreamActiveManager& GetInstance(s32 deviceLogicID);
+    static StreamActiveManager& GetInstance(s32 userDevId);
     HcclResult Init();
     HcclResult StreamActive(HcclRtStream activeStream, HcclRtStream stream);
     HcclResult StreamsUnactive(const std::vector<Stream> &streams);

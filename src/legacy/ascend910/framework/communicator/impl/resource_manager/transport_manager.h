@@ -202,7 +202,7 @@ public:
         const std::vector<RankInfo> &rankInfoList,
         RankId userRank,
         const std::string &identifier,
-        s32 deviceLogicId,
+        s32 userDevId,
         NICDeployment nicDeployment,
         bool isHaveCpuRank,
         bool isUseRankPort,
@@ -316,7 +316,7 @@ private:
     const std::vector<RankInfo> &rankInfoList_;
     RankId userRank_;
     std::string identifier_;
-    s32 deviceLogicId_;
+    s32 userDevId_;
     NICDeployment nicDeployment_;
     bool isHaveCpuRank_{ false };
     bool isUseRankPort_{ false };

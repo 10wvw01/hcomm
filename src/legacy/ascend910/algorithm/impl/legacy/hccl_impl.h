@@ -177,7 +177,7 @@ namespace hccl
                                            bool isAicpuModeEn = false, bool isBatchSendRecv = false, u32 ringNum = 0);
 
         HcclResult WaitCommThread(std::unique_ptr<std::thread> &ThreadPtr) const;
-        HcclResult SetRankPortInfo(s32 deviceLogicID, bool isUseRankPort, std::vector<u32> &ranksPort);
+        HcclResult SetRankPortInfo(s32 userDevId, bool isUseRankPort, std::vector<u32> &ranksPort);
 
         /* ---------------以下为私有成员变量定义领域-------------------------- */
         TopoType topoType_ = TopoType::TOPO_TYPE_COMMON;
@@ -237,7 +237,7 @@ namespace hccl
         bool inlineReduceSwitchOn_;
         NICDeployment nicDeployment_;
         u32 devicePhyId_;
-        s32 deviceLogicId_;
+        s32 userDevId_;
         bool isUsedRdmaLevel0_;
         std::unique_ptr<WorkspaceResource> &workSpaceRes_;
         CCLBufferManager &cclBufferManager_;

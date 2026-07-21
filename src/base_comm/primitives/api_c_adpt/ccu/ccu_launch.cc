@@ -52,8 +52,8 @@ CcuResult HcommCcuInsCreateLegacy(const void *resDesc, uint32_t descNum, CcuInsH
         return CcuResult::CCU_E_PARA;
     }
 
-    const uint32_t devLogicId = HcclGetThreadDeviceId();
-    CCU_CHK_RET(hcomm::CcuInstanceMgr::GetInstance(devLogicId).Create(resDescPtr->insType, *insHandle));
+    const uint32_t userDevId = HcclGetThreadDeviceId();
+    CCU_CHK_RET(hcomm::CcuInstanceMgr::GetInstance(userDevId).Create(resDescPtr->insType, *insHandle));
 
     return CcuResult::CCU_SUCCESS;
 }
@@ -82,24 +82,24 @@ CcuResult HcommCcuInsQueryResDesc(CcuInsHandle, HcommCcuResDescHandle)
  * @brief 关闭CCU特性，解初始化CCU平台层
  *
  * @param insHandle CCU实例句柄
- * @param curDeviceLogicId 当前设备逻辑ID
+ * @param userDevId 用户设备ID
  * @return CcuResult 执行结果状态码，CCU_SUCCESS表示成功，其他值表示失败
  */
-CcuResult HcommCcuInsDestroyLegacy(CcuInsHandle insHandle, int32_t curDeviceLogicId)
+CcuResult HcommCcuInsDestroyLegacy(CcuInsHandle insHandle, int32_t userDevId)
 {
     // 获取当前线程的 DeviceId（线程变量）
     const int32_t threadDevId = HcclGetThreadDeviceId();
-    HCCL_INFO("[%s] curDeviceLogicId[%d], threadDevId[%d]", __func__, curDeviceLogicId, threadDevId);
+    HCCL_INFO("[%s] userDevId[%d], threadDevId[%d]", __func__, userDevId, threadDevId);
 
     // 先切换为目标 curDeviceLogicId
     bool isDiffDevId = false;
-    if (curDeviceLogicId != threadDevId) {
-        CCU_CHK_RET(hrtSetDevice(curDeviceLogicId));
+    if (userDevId != threadDevId) {
+        CCU_CHK_RET(hrtSetDevice(userDevId));
         isDiffDevId = true;
     }
 
     // 销毁 CcuInstance
-    CcuResult ret = hcomm::CcuInstanceMgr::GetInstance(curDeviceLogicId).Destroy(insHandle);
+    CcuResult ret = hcomm::CcuInstanceMgr::GetInstance(userDevId).Destroy(insHandle);
     if (ret != CCU_SUCCESS) {
         HCCL_ERROR("[%s] Destroy CcuInstance failed, ret[%d]", __func__, ret);
     }
@@ -113,8 +113,8 @@ CcuResult HcommCcuInsDestroyLegacy(CcuInsHandle insHandle, int32_t curDeviceLogi
 
 CcuResult HcommCcuKernelRegisterStart(CcuInsHandle insHandle)
 {
-    const uint32_t devLogicId = HcclGetThreadDeviceId();
-    auto *ccuIns = hcomm::CcuInstanceMgr::GetInstance(devLogicId).Get(insHandle);
+    const uint32_t userDevId = HcclGetThreadDeviceId();
+    auto *ccuIns = hcomm::CcuInstanceMgr::GetInstance(userDevId).Get(insHandle);
     CCU_CHK_PTR_NULL(ccuIns);
 
     CCU_CHK_RET(ccuIns->BeginRegister());
@@ -129,11 +129,11 @@ CcuResult HcommCcuKernelRegisterStart(CcuInsHandle insHandle)
 }
 
 static CcuResult CcuKernelTryRegister(hcomm::CcuInstance *ccuIns, hcomm::CcuResPack *resPack,
-    uint32_t devLogicId, const char *kernelFuncName, const void *kernelFunc,
+    uint32_t userDevId, const char *kernelFuncName, const void *kernelFunc,
     const void **kernelArgs, uint32_t argNum, CcuKernelHandle &newHandle)
 {
     CCU_EXCEPTION_HANDLE_BEGIN
-    auto &kernelMgr = hcomm::CcuKernelMgr::GetInstance(devLogicId);
+    auto &kernelMgr = hcomm::CcuKernelMgr::GetInstance(userDevId);
     CCU_CHK_RET(kernelMgr.Register(*resPack, kernelFuncName,
         kernelFunc, kernelArgs, argNum, newHandle));
     CCU_CHK_RET(ccuIns->SaveKernel(newHandle));
@@ -158,8 +158,8 @@ CcuResult HcommCcuKernelRegister(CcuInsHandle insHandle, uint32_t dieId,
 
     (void)dieId; // dieId 当前预留不使用
 
-    const uint32_t devLogicId = HcclGetThreadDeviceId();
-    auto *ccuIns = hcomm::CcuInstanceMgr::GetInstance(devLogicId).Get(insHandle);
+    const uint32_t userDevId = HcclGetThreadDeviceId();
+    auto *ccuIns = hcomm::CcuInstanceMgr::GetInstance(userDevId).Get(insHandle);
     CCU_CHK_PTR_NULL(ccuIns);
 
     CCU_CHK_RET(ccuIns->CheckRegistering());
@@ -168,7 +168,7 @@ CcuResult HcommCcuKernelRegister(CcuInsHandle insHandle, uint32_t dieId,
     CCU_CHK_PTR_NULL(resPack);
 
     CcuKernelHandle newHandle{0};
-    CcuResult ret = CcuKernelTryRegister(ccuIns, resPack, devLogicId, kernelFuncName,
+    CcuResult ret = CcuKernelTryRegister(ccuIns, resPack, userDevId, kernelFuncName,
         kernelFunc, kernelArgs, argNum, newHandle);
     if (ret != CcuResult::CCU_SUCCESS) {
         ccuIns->AbortRegister();
@@ -191,14 +191,14 @@ CcuResult HcommCcuKernelRegister(CcuInsHandle insHandle, uint32_t dieId,
 
 CcuResult HcommCcuKernelRegisterEnd(CcuInsHandle insHandle)
 {
-    const uint32_t devLogicId = HcclGetThreadDeviceId();
-    auto *ccuIns = hcomm::CcuInstanceMgr::GetInstance(devLogicId).Get(insHandle);
+    const uint32_t userDevId = HcclGetThreadDeviceId();
+    auto *ccuIns = hcomm::CcuInstanceMgr::GetInstance(userDevId).Get(insHandle);
     CCU_CHK_PTR_NULL(ccuIns);
 
     CCU_CHK_RET(ccuIns->EndRegister());
     const auto &newKernels = ccuIns->GetUntranslatedKernels();
 
-    auto &kernelMgr = hcomm::CcuKernelMgr::GetInstance(devLogicId);
+    auto &kernelMgr = hcomm::CcuKernelMgr::GetInstance(userDevId);
     // 当前翻译内部流程可能抛异常
     CCU_EXCEPTION_HANDLE_BEGIN
     CCU_CHK_RET(kernelMgr.Translate(newKernels));
@@ -360,8 +360,8 @@ CcuResult HcommCcuKernelLaunch(ThreadHandle threadHandle,
     auto *streamPtr = threadStream->ptr();
     CCU_CHK_PTR_NULL(streamPtr);
 
-    const uint32_t devLogicId = HcclGetThreadDeviceId();
-    auto &kernelMgr = hcomm::CcuKernelMgr::GetInstance(devLogicId);
+    const uint32_t userDevId = HcclGetThreadDeviceId();
+    auto &kernelMgr = hcomm::CcuKernelMgr::GetInstance(userDevId);
     auto *kernel = kernelMgr.GetKernel(kernelHandle);
     CCU_CHK_PTR_NULL(kernel);
 
