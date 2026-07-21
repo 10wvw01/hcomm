@@ -28,11 +28,11 @@
 
 using namespace hcomm;
 
-static HcommEndpointMap g_endpointMap;
+static HcommEndpointMap g_EndpointMap;
 
 HcommEndpointMap &GetEndpointMap()
 {
-    return g_endpointMap;
+    return g_EndpointMap;
 }
 
 namespace {
