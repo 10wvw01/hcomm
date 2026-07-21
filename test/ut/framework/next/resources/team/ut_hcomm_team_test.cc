@@ -180,8 +180,7 @@ public:
         }
         HcommTeamBindWindowDesc desc{};
         desc.bindType = HCOMM_WINDOW_BIND_SYM_WIN;
-        desc.devSymWin = reinterpret_cast<void *>(0x1000);
-        desc.devRemoteMems = mems.data();
+        desc.mems = mems.data();
         desc.memberNum = memberNum;
         HcommTeamBindWindow(team, handle, &desc);
         for (uint32_t i = 0; i < memberNum; i++) {
@@ -420,8 +419,7 @@ TEST_F(TestHcommTeam, Ut_HcommTeamBindWindow_When_Valid_Expect_ReturnSuccess)
     }
     HcommTeamBindWindowDesc desc{};
     desc.bindType = HCOMM_WINDOW_BIND_SYM_WIN;
-    desc.devSymWin = reinterpret_cast<void *>(0x1000);
-    desc.devRemoteMems = mems.data();
+    desc.mems = mems.data();
     desc.memberNum = 4;
     EXPECT_EQ(ToHcclResult(HcommTeamBindWindow(team, handle, &desc)), HCCL_SUCCESS);
 
@@ -452,23 +450,12 @@ TEST_F(TestHcommTeam, Ut_HcommTeamBindWindow_When_DescNull_Expect_ReturnPtrError
     EXPECT_EQ(ToHcclResult(HcommTeamBindWindow(team, handle, nullptr)), HCCL_E_PTR);
 }
 
-TEST_F(TestHcommTeam, Ut_HcommTeamBindWindow_When_DevSymWinNull_Expect_ReturnPtrError)
+TEST_F(TestHcommTeam, Ut_HcommTeamBindWindow_When_MemsNull_Expect_ReturnPtrError)
 {
     HcommTeamHandle team = reinterpret_cast<HcommTeamHandle>(0x1000);
     HcommWindowHandle handle = reinterpret_cast<HcommWindowHandle>(0x2000);
     HcommTeamBindWindowDesc desc{};
-    desc.devSymWin = nullptr;
-    desc.devRemoteMems = reinterpret_cast<void *>(0x3000);
-    EXPECT_EQ(ToHcclResult(HcommTeamBindWindow(team, handle, &desc)), HCCL_E_PTR);
-}
-
-TEST_F(TestHcommTeam, Ut_HcommTeamBindWindow_When_DevRemoteMemsNull_Expect_ReturnPtrError)
-{
-    HcommTeamHandle team = reinterpret_cast<HcommTeamHandle>(0x1000);
-    HcommWindowHandle handle = reinterpret_cast<HcommWindowHandle>(0x2000);
-    HcommTeamBindWindowDesc desc{};
-    desc.devSymWin = reinterpret_cast<void *>(0x1000);
-    desc.devRemoteMems = nullptr;
+    desc.mems = nullptr;
     EXPECT_EQ(ToHcclResult(HcommTeamBindWindow(team, handle, &desc)), HCCL_E_PTR);
 }
 
@@ -485,8 +472,7 @@ TEST_F(TestHcommTeam, Ut_HcommTeamBindWindow_When_MemberNumMismatch_Expect_Retur
     std::vector<CommMem> mems(8);
     HcommTeamBindWindowDesc desc{};
     desc.bindType = HCOMM_WINDOW_BIND_SYM_WIN;
-    desc.devSymWin = reinterpret_cast<void *>(0x1000);
-    desc.devRemoteMems = mems.data();
+    desc.mems = mems.data();
     desc.memberNum = 8;
     EXPECT_EQ(ToHcclResult(HcommTeamBindWindow(team, handle, &desc)), HCCL_E_PARA);
 }
@@ -509,8 +495,7 @@ TEST_F(TestHcommTeam, Ut_HcommTeamBindWindow_When_DuplicateBind_Expect_ReturnPar
     }
     HcommTeamBindWindowDesc desc{};
     desc.bindType = HCOMM_WINDOW_BIND_SYM_WIN;
-    desc.devSymWin = reinterpret_cast<void *>(0x1000);
-    desc.devRemoteMems = mems.data();
+    desc.mems = mems.data();
     desc.memberNum = 4;
     ASSERT_EQ(ToHcclResult(HcommTeamBindWindow(team, handle, &desc)), HCCL_SUCCESS);
     EXPECT_EQ(ToHcclResult(HcommTeamBindWindow(team, handle, &desc)), HCCL_E_PARA);
@@ -1102,8 +1087,7 @@ TEST_F(TestHcommTeam, Ut_HcommTeamBindWindow_When_AfterBind_Expect_DeviceMemsPtr
     }
     HcommTeamBindWindowDesc desc{};
     desc.bindType = HCOMM_WINDOW_BIND_SYM_WIN;
-    desc.devSymWin = reinterpret_cast<void *>(0x1000);
-    desc.devRemoteMems = mems.data();
+    desc.mems = mems.data();
     desc.memberNum = 4;
     ASSERT_EQ(ToHcclResult(HcommTeamBindWindow(team, handle, &desc)), HCCL_SUCCESS);
 
@@ -1310,8 +1294,7 @@ TEST_F(TestHcommTeam, Ut_HcommTeamBindWindow_When_HrtMallocDevMemsFail_Expect_Re
     }
     HcommTeamBindWindowDesc desc{};
     desc.bindType = HCOMM_WINDOW_BIND_SYM_WIN;
-    desc.devSymWin = reinterpret_cast<void *>(0x1000);
-    desc.devRemoteMems = mems.data();
+    desc.mems = mems.data();
     desc.memberNum = 4;
     EXPECT_NE(ToHcclResult(HcommTeamBindWindow(team, handle, &desc)), HCCL_SUCCESS);
 
@@ -1337,8 +1320,7 @@ TEST_F(TestHcommTeam, Ut_HcommTeamBindWindow_When_SyncWindowToDeviceFail_Expect_
     }
     HcommTeamBindWindowDesc desc{};
     desc.bindType = HCOMM_WINDOW_BIND_SYM_WIN;
-    desc.devSymWin = reinterpret_cast<void *>(0x1000);
-    desc.devRemoteMems = mems.data();
+    desc.mems = mems.data();
     desc.memberNum = 4;
 
     g_hrtMemSyncCopyCallCount = 0;
@@ -1424,8 +1406,7 @@ TEST_F(TestHcommTeam, Ut_HcommTeamBindWindow_When_InvalidHandles_Expect_ReturnPa
     HcommWindowHandle fakeWin = reinterpret_cast<HcommWindowHandle>(0xDEADBEEF);
     std::vector<CommMem> mems(4);
     HcommTeamBindWindowDesc desc{};
-    desc.devSymWin = reinterpret_cast<void *>(0x1000);
-    desc.devRemoteMems = mems.data();
+    desc.mems = mems.data();
     desc.memberNum = 4;
     EXPECT_EQ(ToHcclResult(HcommTeamBindWindow(team, fakeWin, &desc)), HCCL_E_PARA);
 }

@@ -110,7 +110,16 @@ private:
     HcclResult SyncWindowToDevice(WindowEntry *entry);
     HcclResult AllocAndCopyWorldTeamIds(TeamEntry *entry, const uint32_t *src, uint32_t memberNum);
     HcclResult AllocAndCopyChannels(TeamEntry *entry);
+    HcclResult AllocChannelRows(TeamEntry *entry, std::vector<uint64_t *> &hostRowPtrs);
+    HcclResult AllocChannelNumsArray(TeamEntry *entry);
+    HcclResult AllocChannelsPtrArray(TeamEntry *entry, const std::vector<uint64_t *> &hostRowPtrs);
     HcclResult AllocAndCopyRemoteMems(TeamEntry *entry, const CommMem *src, uint32_t memberNum);
+    HcclResult ValidateSubTeam(TeamEntry *worldEntry, const HcommTeamCreateDesc *desc);
+    void InitTeamEntry(TeamEntry *entry, const HcommTeamCreateDesc *desc, HcommTeamHandle worldTeam);
+    HcclResult AllocAndSyncTeam(TeamEntry *entry, const HcommTeamCreateDesc *desc);
+    HcclResult AllocAndCopyWindowMems(WindowEntry *winEntry, uint64_t memberNum, const CommMem *src);
+    void MergeChannelLists(TeamEntry *entry, const HcommTeamBindChannelsDesc *desc,
+                           std::vector<std::vector<uint64_t>> &newChannels);
     void FreeTeamResources(TeamEntry *entry);
     void FreeWindowResources(WindowEntry *entry);
     void FreeDeviceChannels(TeamEntry *entry);

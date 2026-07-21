@@ -67,8 +67,7 @@ HcommResult HcommTeamBindWindow(HcommTeamHandle team, HcommWindowHandle handle,
     CHK_PTR_NULL(team);
     CHK_PTR_NULL(handle);
     CHK_PTR_NULL(desc);
-    CHK_PTR_NULL(desc->devSymWin);
-    CHK_PTR_NULL(desc->devRemoteMems);
+    CHK_PTR_NULL(desc->mems);
     return static_cast<HcommResult>(HcommTeamMgr::GetInstance().BindWindow(team, handle, desc));
 }
 

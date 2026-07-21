@@ -60,9 +60,8 @@ typedef enum {
 typedef struct {
     CommAbiHeader header;
     HcommWindowBindType bindType;
-    void *devSymWin;        // HCCL 已构建设备侧 SymmetricWindow 的地址
-    void *devRemoteMems;    // HCCL 已构建设备侧 CommMem 数组的地址
-    uint32_t memberNum;
+    CommMem *mems;              // 下标是成员id，长度是memberNum
+    uint64_t memberNum;
     uint64_t flags;
     uint64_t reserved[6];
 } HcommTeamBindWindowDesc;
