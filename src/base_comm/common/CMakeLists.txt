@@ -18,6 +18,7 @@ set(src_list
     hccl_next_dl.cc
 )
 
+
 if(TARGET hcomm)
     target_sources(hcomm PRIVATE
         ${src_list}
