@@ -193,6 +193,7 @@ enum rtStarsSqeType {
     RT_STARS_SQE_TYPE_NOTIFY_RECORD = 6,  // NOTIFY_RECORD
     RT_STARS_SQE_TYPE_NOTIFY_WAIT = 7,    // NOTIFY_WAIT
     RT_STARS_SQE_TYPE_WRITE_VALUE = 8,    // for EVENT_RESET task
+    RT_STARS_SQE_TYPE_UDMA = 9,           // UDMA
     RT_STARS_SQE_TYPE_SDMA = 11,          // SDMA
     RT_STARS_SQE_TYPE_VPC = 12,           // VPC
     RT_STARS_SQE_TYPE_JPEGE = 13,         // JPEGE
