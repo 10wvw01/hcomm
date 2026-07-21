@@ -255,6 +255,13 @@ HcclResult HcommTeamMgr::AllocAndCopyRemoteMems(TeamEntry *entry, const CommMem 
         entry->hostRemoteMems = nullptr;
     }
 
+    // 远端内存数为 0（无 peer 或远端未交换）时，仅清空 workspace 远端字段，不分配。
+    if (memberNum == 0) {
+        entry->hostTeam.workspace.remoteMems = nullptr;
+        entry->hostTeam.workspace.remoteMemNum = 0;
+        return HCCL_SUCCESS;
+    }
+
     entry->hostRemoteMems = static_cast<CommMem *>(calloc(memberNum, sizeof(CommMem)));
     CHK_SMART_PTR_NULL(entry->hostRemoteMems);
     errno_t memRet = memcpy_s(entry->hostRemoteMems, memberNum * sizeof(CommMem),
@@ -636,8 +643,11 @@ HcclResult HcommTeamMgr::BindChannels(HcommTeamHandle team, const HcommTeamBindC
             desc->memberNum, entry->hostTeam.memberNum), HCCL_E_PARA);
 
     for (uint32_t i = 0; i < entry->hostTeam.memberNum; i++) {
-        CHK_PRT_RET(desc->channelNumPerMember[i] == 0 || desc->channelsByMemberId[i] == nullptr,
-            HCCL_ERROR("[BindChannels] member[%u] channelNum or channels is invalid", i), HCCL_E_PARA);
+        // self member 不建到自己的 channel，channelNumPerMember[i]==0 合法；仅当声明了 channelNum>0
+        // 但 channelsByMemberId[i] 为空时才视为非法。
+        CHK_PRT_RET(desc->channelNumPerMember[i] != 0 && desc->channelsByMemberId[i] == nullptr,
+            HCCL_ERROR("[BindChannels] member[%u] channelNum[%llu] > 0 but channels is null",
+                i, static_cast<unsigned long long>(desc->channelNumPerMember[i])), HCCL_E_PARA);
     }
 
     std::vector<std::vector<uint64_t>> newChannels;
@@ -674,12 +684,14 @@ HcclResult HcommTeamMgr::BindWorkSpace(HcommTeamHandle team, const HcommTeamBind
             HCCL_ERROR("[BindWorkSpace] team handle[%p] not found", team), HCCL_E_PARA);
     }
 
-    CHK_PRT_RET(desc->remoteMemNum != entry->hostTeam.memberNum,
-        HCCL_ERROR("[BindWorkSpace] remoteMemNum[%llu] != memberNum[%u]",
+    // remoteMemNum是peer数（通常 = memberNum-1，self 无远端 workspace），不要求等于memberNum。
+    // 仅校验上限：远端内存数不得超过memberNum。
+    CHK_PRT_RET(desc->remoteMemNum > entry->hostTeam.memberNum,
+        HCCL_ERROR("[BindWorkSpace] remoteMemNum[%llu] > memberNum[%u]",
             static_cast<unsigned long long>(desc->remoteMemNum), entry->hostTeam.memberNum),
         HCCL_E_PARA);
 
-    HcclResult ret = AllocAndCopyRemoteMems(entry, desc->remoteMems, entry->hostTeam.memberNum);
+    HcclResult ret = AllocAndCopyRemoteMems(entry, desc->remoteMems, static_cast<uint32_t>(desc->remoteMemNum));
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_ERROR("[BindWorkSpace] AllocAndCopyRemoteMems failed"), ret);
 

@@ -50,7 +50,10 @@ HcommResult HcommTeamBindWorkSpace(HcommTeamHandle team, const HcommTeamBindWork
 {
     CHK_PTR_NULL(team);
     CHK_PTR_NULL(desc);
-    CHK_PTR_NULL(desc->remoteMems);
+    // remoteMemNum==0（无peer或远端未交换）时remoteMems允许为nullptr，不视为非法。
+    CHK_PRT_RET(desc->remoteMemNum > 0 && desc->remoteMems == nullptr,
+        HCCL_ERROR("[HcommTeamBindWorkSpace] remoteMemNum[%llu] > 0 but remoteMems is null",
+            static_cast<unsigned long long>(desc->remoteMemNum)), HCCL_E_PTR);
     return static_cast<HcommResult>(HcommTeamMgr::GetInstance().BindWorkSpace(team, desc));
 }
 
