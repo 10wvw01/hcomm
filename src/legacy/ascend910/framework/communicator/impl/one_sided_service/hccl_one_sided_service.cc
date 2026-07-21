@@ -643,7 +643,7 @@ HcclResult HcclOneSidedService::Prepare(const std::string &commIdentifier, const
         HCCL_WARNING("[HcclOneSidedService][Prepare] This comm[%s] has prepared.", commIdentifier.c_str()),
         HCCL_SUCCESS);
 
-    CHK_RET(hrtGetDevice(&deviceLogicId_));
+    CHK_RET(hrtGetDevice(&userDevId_));
 
     if (needRegIpcMem_) {
         SalGetBareTgid(&localProcess_.pid);
@@ -714,8 +714,8 @@ HcclResult HcclOneSidedService::InitIsUsedRdmaMap(bool& needInitNic, bool& needI
 void HcclOneSidedService::ConnectByThread(std::shared_ptr<HcclOneSidedConn>& conn, const std::string &commIdentifier,
     s32 timeoutSec, HcclResult &retOut)
 {
-    if (deviceLogicId_ != HOST_DEVICE_ID) {
-        hrtSetDevice(deviceLogicId_);
+    if (userDevId_ != HOST_DEVICE_ID) {
+        hrtSetDevice(userDevId_);
     }
     HcclResult ret = conn->ConnectWithRemote(commIdentifier, localProcess_, timeoutSec);
     retOut = ret;
@@ -726,7 +726,7 @@ void HcclOneSidedService::ConnectByThread(std::shared_ptr<HcclOneSidedConn>& con
         }
         HCCL_ERROR("[ConnectByThread] Connect failed. userrank[%u], ret[%d].", localRankInfo_.userRank, ret);
     }
-    hrtResetDevice(deviceLogicId_);
+    hrtResetDevice(userDevId_);
 }
 
 
@@ -882,8 +882,8 @@ HcclResult HcclOneSidedService::ExchangeMemDescFullMesh()
 
 HcclResult HcclOneSidedService::ExchangeMemDescByThread(std::shared_ptr<HcclOneSidedConn>& conn, bool isUseRdma)
 {
-    if (deviceLogicId_ != HOST_DEVICE_ID) {
-        hrtSetDevice(deviceLogicId_);
+    if (userDevId_ != HOST_DEVICE_ID) {
+        hrtSetDevice(userDevId_);
     }
 
     HcclMemDescs localMemDescs;
@@ -901,17 +901,17 @@ HcclResult HcclOneSidedService::ExchangeMemDescByThread(std::shared_ptr<HcclOneS
         HCCL_ERROR("[ExchangeMemDescByThread] ExchangeMemDescByThread failed. userRank[%u], ret[%d].",
             localRankInfo_.userRank, ret);
     }
-    CHK_RET(hrtResetDevice(deviceLogicId_));
+    CHK_RET(hrtResetDevice(userDevId_));
     return HCCL_SUCCESS;
 }
 
 HcclResult HcclOneSidedService::EnableMemAccessByThread()
 {
-    if (deviceLogicId_ != HOST_DEVICE_ID) {
-        hrtSetDevice(deviceLogicId_);
+    if (userDevId_ != HOST_DEVICE_ID) {
+        hrtSetDevice(userDevId_);
     }
     CHK_RET(EnableMemAccess());
-    CHK_RET(hrtResetDevice(deviceLogicId_));
+    CHK_RET(hrtResetDevice(userDevId_));
     return HCCL_SUCCESS;
 }
 

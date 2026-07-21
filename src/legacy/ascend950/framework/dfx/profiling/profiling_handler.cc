@@ -976,7 +976,7 @@ int32_t ProfilingHandler::CommandHandle(uint32_t rtType, void *data, uint32_t le
     auto type = profConfigParam->type;
     auto profconfig = profConfigParam->profSwitch;
     HCCL_RUN_INFO("[Profiling][CommandHandle] CommandHandle's rtType is %u. CommandHandle_switch type[%u], " \
-            "profconfig[%u], deviceLogicId[%u]", rtType, type, profconfig, profConfigParam->devIdList[0]);
+            "profconfig[%u], userDevId[%u]", rtType, type, profconfig, profConfigParam->devIdList[0]);
     switch (type) {
         case PROF_COMMANDHANDLE_TYPE_START:
             instance_.StartSubscribe(profconfig);

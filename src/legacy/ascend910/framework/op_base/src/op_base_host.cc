@@ -126,8 +126,8 @@ HcclResult HcclAllReduceInner(void *sendBuf, void *recvBuf, uint64_t count, Hccl
     /* 接口交互信息日志 */
     char stackLogBuffer[LOG_TMPBUF_SIZE];
     if (GetExternalInputHcclEnableEntryLog()) {
-        s32 deviceLogicId = 0;
-        CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+        s32 userDevId = 0;
+        CHK_RET(hrtGetDeviceRefresh(&userDevId));
 
         u32 localRank = INVALID_VALUE_RANKID;
         CHK_RET_AND_PRINT_IDE(hcclComm->GetUserRank(localRank), tag.c_str());
@@ -137,9 +137,9 @@ HcclResult HcclAllReduceInner(void *sendBuf, void *recvBuf, uint64_t count, Hccl
 
         s32 ret = snprintf_s(stackLogBuffer, LOG_TMPBUF_SIZE, LOG_TMPBUF_SIZE - 1U,
                              "tag[%s], sendBuf[%p], recvBuf[%p], count[%llu], dataType[%s], op[%s], localRank[%u], streamId[%d], "
-                             "comm[%p], deviceLogicId[%d]",
+                             "comm[%p], userDevId[%d]",
                              tag.c_str(), sendBuf, recvBuf, count, GetDataTypeEnumStr(dataType).c_str(), GetReduceOpEnumStr(op).c_str(),
-                             localRank, streamId, comm, deviceLogicId);
+                             localRank, streamId, comm, userDevId);
 
         CHK_PRT_CONT(ret == -1, HCCL_WARNING("Failed to build log info, tag[%s].", tag.c_str()));
 
@@ -207,8 +207,8 @@ HcclResult HcclBarrier(HcclComm comm, aclrtStream stream)
     /* 接口交互信息日志 */
     char stackLogBuffer[LOG_TMPBUF_SIZE];
     if (GetExternalInputHcclEnableEntryLog()) {
-        s32 deviceLogicId = 0;
-        CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+        s32 userDevId = 0;
+        CHK_RET(hrtGetDeviceRefresh(&userDevId));
 
         u32 localRank = INVALID_VALUE_RANKID;
         CHK_RET_AND_PRINT_IDE(hcclComm->GetUserRank(localRank), tag.c_str());
@@ -218,9 +218,9 @@ HcclResult HcclBarrier(HcclComm comm, aclrtStream stream)
 
         s32 ret = snprintf_s(stackLogBuffer, LOG_TMPBUF_SIZE, LOG_TMPBUF_SIZE - 1U,
                              "tag[%s], sendBuf[%p], recvBuf[%p], count[%d], dataType[%s], op[%s], localRank[%u], streamId[%d], "
-                             "deviceLogicId[%d]",
+                             "userDevId[%d]",
                              tag.c_str(), hcclComm->barrierSendBuf, hcclComm->barrierRecvBuf, HCCL_BARRIER_DEFAULT_COUNT,
-                             GetDataTypeEnumStr(dataType).c_str(), GetReduceOpEnumStr(op).c_str(), localRank, streamId, deviceLogicId);
+                             GetDataTypeEnumStr(dataType).c_str(), GetReduceOpEnumStr(op).c_str(), localRank, streamId, userDevId);
 
         CHK_PRT_CONT(ret == -1, HCCL_WARNING("Failed to build log info, tag[%s].", tag.c_str()));
         std::string logInfo = "Entry-HcclBarrier:" + std::string(stackLogBuffer) +

@@ -44,7 +44,7 @@ constexpr s32 BACKUP_DEVICE_LOG_DEV_VERSION = 0x72318; // MAJOR:0x07, MINOR:0x23
 class NetworkManager {
 public:
     class InitTool;
-    static NetworkManager &GetInstance(s32 deviceLogicID);
+    static NetworkManager &GetInstance(s32 userDevId);
     // 初始化网卡，enableWhitelistFlag决定是否感知白名单disable配置
     HcclResult Init(NICDeployment nicDeploy, bool enableWhitelistFlag = false, u32 devicePhyId = DEFAULT_PHY_ID,
         bool isHostUseDevNic = false, bool hasBackup = false);
@@ -71,7 +71,7 @@ public:
     HcclResult PsWorkerRaDeinit(u32 devId, const HcclIpAddress &ipAddr, u32 port);
     HcclResult InitRdmaHandle(u32 devId, const HcclIpAddress &ipAddr, bool disabledLiteThread = false,
         bool enable910ALite = false);
-    HcclResult PingMeshRaPingInit(u32 devLogicId, u32 devPhyId, RaInitConfig *config);
+    HcclResult PingMeshRaPingInit(u32 userDevId, u32 devPhyId, RaInitConfig *config);
     HcclResult PingMeshRaPingDeinit();
     bool GetRdmaLiteStatus();
     HcclResult GetRdmaHandleByIpAddr(const HcclIpAddress &ipAddr, RdmaHandle &rdmaHandle);
@@ -139,7 +139,7 @@ private:
     // device的rdma区分是否是rdmalite的模式, host不需要
     HcclResult RdmaSupportLite(RdmaHandle rdmaHandle);
 
-    s32 deviceLogicId_;
+    s32 userDevId_;
     u32 devicePhyId_;
     bool isHostUseDevNic_ = false;
     bool isRdmaLiteEn_ = false;

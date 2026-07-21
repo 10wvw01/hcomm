@@ -165,24 +165,24 @@ void OpRetryManager::RetryStateMonitor(const std::string &group, std::shared_ptr
         group.c_str(), ret, initialized_, startExec);
 }
 
-HcclResult OpRetryManager::AddLinkInfoByIdentifier(s32 deviceLogicID, const std::string &identifier, 
+HcclResult OpRetryManager::AddLinkInfoByIdentifier(s32 userDevId, const std::string &identifier, 
         const std::string &newTag, std::vector<u32> &remoteRankList, bool incre)
 {
-    return OpretryLinkManage::GetInstance(deviceLogicID).AddLinkInfoByIdentifier(identifier, newTag, remoteRankList, incre);
+    return OpretryLinkManage::GetInstance(userDevId).AddLinkInfoByIdentifier(identifier, newTag, remoteRankList, incre);
 }
 
-HcclResult OpRetryManager::GetLinkInfoByIdentifier(s32 deviceLogicID, const std::string &identifier, 
+HcclResult OpRetryManager::GetLinkInfoByIdentifier(s32 userDevId, const std::string &identifier, 
     const std::string &newTag, std::vector<u32> &remoteRankList, bool isGetGroupAllRemoteRank)
 {
     if (isGetGroupAllRemoteRank) {
-        return OpretryLinkManage::GetInstance(deviceLogicID).GetLinkInfoByIdentifier(identifier, remoteRankList);
+        return OpretryLinkManage::GetInstance(userDevId).GetLinkInfoByIdentifier(identifier, remoteRankList);
     }
-    return OpretryLinkManage::GetInstance(deviceLogicID).GetLinkInfoByIdentifier(identifier, newTag, remoteRankList);
+    return OpretryLinkManage::GetInstance(userDevId).GetLinkInfoByIdentifier(identifier, newTag, remoteRankList);
 }
 
-HcclResult OpRetryManager::DeleteLinkInfoByIdentifier(s32 deviceLogicID, const std::string &identifier)
+HcclResult OpRetryManager::DeleteLinkInfoByIdentifier(s32 userDevId, const std::string &identifier)
 {
-    return OpretryLinkManage::GetInstance(deviceLogicID).DeleteLinkInfoByIdentifier(identifier);
+    return OpretryLinkManage::GetInstance(userDevId).DeleteLinkInfoByIdentifier(identifier);
 }
 
 HcclResult OpRetryManager::SetRetryStateToWaitResume(const std::string &group, bool isRoot)

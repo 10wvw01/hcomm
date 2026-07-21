@@ -231,9 +231,9 @@ HcclResult HostCpuRoceChannel::BuildBuffer()
 
 HcclResult HostCpuRoceChannel::Init()
 {
-    s32 devLogicId;
-    CHK_RET(hrtGetDevice(&devLogicId));
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(devLogicId), devicePhyId_));
+    s32 userDevId;
+    CHK_RET(hrtGetDevice(&userDevId));
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(userDevId), devicePhyId_));
 
     CHK_RET(ParseInputParam());
     // true for HIXL, false for HCCL

@@ -50,7 +50,7 @@ private:
     std::mutex hostSocketLock_;
     std::shared_ptr<Socket> hostSocket_ = nullptr;
     
-    void SetupHostListenPort(u32 devLogicId, u32 devPhyId, const IpAddress &hostIp, uint32_t &hostPort);
+    void SetupHostListenPort(u32 userDevId, u32 devPhyId, const IpAddress &hostIp, uint32_t &hostPort);
     void SocketTearDown(u32 devPhyId);
     void Connect();
     void CheckStatus();

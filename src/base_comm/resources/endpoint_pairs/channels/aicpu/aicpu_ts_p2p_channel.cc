@@ -162,9 +162,9 @@ HcclResult AicpuTsP2pChannel::BuildSocket()
 HcclResult AicpuTsP2pChannel::Init()
 {
     CHK_RET(ParseInputParam());
-    s32 devLogicId;
-    CHK_RET(hrtGetDevice(&devLogicId));
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(devLogicId), devicePhyId_));
+    s32 userDevId;
+    CHK_RET(hrtGetDevice(&userDevId));
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(userDevId), devicePhyId_));
     CHK_RET(BuildSocket());
     CHK_RET(BuildAttr());
     CHK_RET(BuildConnection());

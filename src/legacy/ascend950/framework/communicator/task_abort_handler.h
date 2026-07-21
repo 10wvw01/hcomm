@@ -13,7 +13,7 @@
 #include "orion_adapter_rts.h"
 
 namespace Hccl {
-int32_t ProcessTaskAbortHandleCallback(int32_t deviceLogicId, aclrtDeviceTaskAbortStage stage, uint32_t timeout,
+int32_t ProcessTaskAbortHandleCallback(int32_t userDevId, aclrtDeviceTaskAbortStage stage, uint32_t timeout,
                                        void* args);
 MAKE_ENUM(TaskAbortResult,
     TASK_ABORT_SUCCESS = 0,  // taskabortSuccess

@@ -330,7 +330,7 @@ void CollAlgOperator::SetTopoAttr(AlgConfigurator* algConfigurator)
     userRankSize_ = topoAttr.userRankSize;
 
     devicePhyId_ = topoAttr.devicePhyId;
-    deviceLogicId_ = topoAttr.deviceLogicId;
+    userDevId_ = agentInfo.userDevId;
     deviceType_ = topoAttr.deviceType;
 
     nicList_ = topoAttr.nicList;

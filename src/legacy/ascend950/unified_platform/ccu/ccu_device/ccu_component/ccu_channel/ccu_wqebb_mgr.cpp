@@ -53,11 +53,11 @@ static uint32_t GetWqeBBReqSizeBySqSize(uint32_t sqSize)
     return wqeBBReqNum;
 }
 
-CcuWqeBBMgr::CcuWqeBBMgr(const int32_t devLogicId, const uint8_t dieId)
-    : devLogicId(devLogicId), dieId(dieId)
+CcuWqeBBMgr::CcuWqeBBMgr(const int32_t userDevId, const uint8_t dieId)
+    : userDevId(userDevId), dieId(dieId)
 {
     uint32_t wqeBBNum = 0; // 获取失败或为0场景，分配将按资源不足操作
-    (void)CcuResSpecifications::GetInstance(devLogicId).GetWqeBBNum(dieId, wqeBBNum);
+    (void)CcuResSpecifications::GetInstance(userDevId).GetWqeBBNum(dieId, wqeBBNum);
     idAllocator = std::make_unique<CcuResIdAllocator>(wqeBBNum);
 }
 

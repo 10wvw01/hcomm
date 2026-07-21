@@ -20,18 +20,18 @@ MemNameRepository::~MemNameRepository()
     ClearMemNameRepository();
 }
 
-MemNameRepository* MemNameRepository::GetInstance(s32 deviceLogicID)
+MemNameRepository* MemNameRepository::GetInstance(s32 userDevId)
 {
     static MemNameRepository instances[MAX_DEV_NUM_IPC_MEM];
-    if (deviceLogicID == HOST_DEVICE_ID) {
+    if (userDevId == HOST_DEVICE_ID) {
         return &instances[0];
     }
 
-    if (static_cast<u32>(deviceLogicID) >= MAX_DEV_NUM_IPC_MEM || deviceLogicID < 0) {
-        HCCL_WARNING("[Get][Instance]deviceLogicID[%d] is invalid", deviceLogicID);
+    if (static_cast<u32>(userDevId) >= MAX_DEV_NUM_IPC_MEM || userDevId < 0) {
+        HCCL_WARNING("[Get][Instance]userDevId[%d] is invalid", userDevId);
         return &instances[0];
     }
-    return &instances[deviceLogicID];
+    return &instances[userDevId];
 }
 
 HcclResult MemNameRepository::SetDeviceUnavailable(bool unavailable)

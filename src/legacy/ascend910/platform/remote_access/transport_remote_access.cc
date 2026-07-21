@@ -18,13 +18,13 @@ std::array<std::mutex, MAX_MODULE_DEVICE_NUM> TransportRemoteAccess::notifyValue
 std::array<Referenced, MAX_MODULE_DEVICE_NUM> TransportRemoteAccess::instanceRef_; // 实例计数，用于释放静态资源
 TransportRemoteAccess::TransportRemoteAccess(const std::string tag, const HcclDispatcher dispatcher,
     const std::unique_ptr<NotifyPool> &notifyPool,
-    const RemoteAccessPara &remoteAccessPara, const std::vector<MemRegisterAddr> &memRegistInfos, s32 deviceLogicId)
+    const RemoteAccessPara &remoteAccessPara, const std::vector<MemRegisterAddr> &memRegistInfos, s32 userDevId)
     : dispatcher_(dispatcher), notifyPool_(notifyPool), MemRegistInfos_(memRegistInfos),
       RemoteAccessPara_(remoteAccessPara), handle_(nullptr), ackNotify_(nullptr),
       access_(RA_ACCESS_LOCAL_WRITE | RA_ACCESS_REMOTE_WRITE | RA_ACCESS_REMOTE_READ),
-      notifySize_(NOTIFY_BUFFER_SIZE), tag_(tag), timeout_(HCCL_LINK_TIME_OUT_S), deviceLogicId_(deviceLogicId)
+      notifySize_(NOTIFY_BUFFER_SIZE), tag_(tag), timeout_(HCCL_LINK_TIME_OUT_S), userDevId_(userDevId)
 {
-    instanceRef_[deviceLogicId_].Ref();
+    instanceRef_[userDevId_].Ref();
 }
 
 TransportRemoteAccess::~TransportRemoteAccess()
@@ -50,9 +50,9 @@ TransportRemoteAccess::~TransportRemoteAccess()
                 HCCL_ERROR_CODE(ret));
         }
     }
-    if (instanceRef_[deviceLogicId_].Unref() == 0) {
-        std::unique_lock<std::mutex> lock(notifyValueMutex_[deviceLogicId_]);
-        notifyValueMem_[deviceLogicId_].free();
+    if (instanceRef_[userDevId_].Unref() == 0) {
+        std::unique_lock<std::mutex> lock(notifyValueMutex_[userDevId_]);
+        notifyValueMem_[userDevId_].free();
     }
     HCCL_DEBUG("~TransportRemoteAccess Success!");
 }
@@ -130,7 +130,7 @@ HcclResult TransportRemoteAccess::CreateNotify()
     u64 notifyTotalSize = 0;
 
     /* 申请Notify Group ID */
-    RemoteRankInfo info(deviceLogicId_, RemoteAccessPara_.remoteRank);
+    RemoteRankInfo info(userDevId_, RemoteAccessPara_.remoteRank);
     CHK_RET(SalGetBareTgid(&info.remotePid)); // 当前进程id
     CHK_RET(notifyPool_->Alloc(tag_, info, ackNotify_));
     // 设置remote id
@@ -180,26 +180,26 @@ HcclResult TransportRemoteAccess::GetRemoteNotifyInfo()
 
 HcclResult TransportRemoteAccess::CreateNotifyValueBuffer()
 {
-    std::unique_lock<std::mutex> lock(notifyValueMutex_[deviceLogicId_]);
-    if (notifyValueMem_[deviceLogicId_].ptr() == nullptr) {
+    std::unique_lock<std::mutex> lock(notifyValueMutex_[userDevId_]);
+    if (notifyValueMem_[userDevId_].ptr() == nullptr) {
         u64 notifyVaule = 1; // notify值写1表示record
-        CHK_RET(DeviceMem::alloc(notifyValueMem_[deviceLogicId_], notifyValueSize_));
+        CHK_RET(DeviceMem::alloc(notifyValueMem_[userDevId_], notifyValueSize_));
         HCCL_DEBUG("create notify value size[%u]", notifySize_);
 
-        CHK_RET(hrtMemSyncCopy(notifyValueMem_[deviceLogicId_].ptr(), notifyValueMem_[deviceLogicId_].size(),
+        CHK_RET(hrtMemSyncCopy(notifyValueMem_[userDevId_].ptr(), notifyValueMem_[userDevId_].size(),
             &notifyVaule, notifySize_, HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE));
     }
     lock.unlock();
     struct MrInfoT mrInfo = {nullptr};
-    mrInfo.addr = notifyValueMem_[deviceLogicId_].ptr();
+    mrInfo.addr = notifyValueMem_[userDevId_].ptr();
     mrInfo.size = notifySize_;
     mrInfo.access = access_;
     CHK_RET(HrtRaMrReg(handle_, &mrInfo));
     // 将notify buffer地址保存
-    localRegMem_.push_back(notifyValueMem_[deviceLogicId_].ptr());
+    localRegMem_.push_back(notifyValueMem_[userDevId_].ptr());
     NotifyMsg msg = {};
     msg.mrRegFlag = REG_VALID;
-    msg.addr = notifyValueMem_[deviceLogicId_].ptr();
+    msg.addr = notifyValueMem_[userDevId_].ptr();
     msg.len = notifySize_;
 
     /* 发送mem消息给对端 */

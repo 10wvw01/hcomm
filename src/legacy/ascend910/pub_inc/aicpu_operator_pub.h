@@ -557,7 +557,7 @@ struct CommonTlv {
 struct AlgoTopoInfo {
     u32 userRank;      // 通信域 RankID
     u32 userRankSize;  // 通信域的 Rank数量
-    s32 deviceLogicId;
+    s32 userDevId;
     bool isSingleMeshAggregation;
     u32 deviceNumPerAggregation;  // 每个module中的Device数量
     u32 superPodNum;           // 集群中总的超节点数

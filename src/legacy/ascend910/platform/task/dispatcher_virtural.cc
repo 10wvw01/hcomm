@@ -12,8 +12,8 @@
 #include "hccl_tbe_task.h"
  
 namespace hccl {
-DispatcherVirtural::DispatcherVirtural(const s32 deviceLogicId)
-    : DispatcherPub(deviceLogicId)
+DispatcherVirtural::DispatcherVirtural(const s32 userDevId)
+    : DispatcherPub(userDevId)
 {}
  
 DispatcherVirtural::~DispatcherVirtural() {}
@@ -21,18 +21,18 @@ DispatcherVirtural::~DispatcherVirtural() {}
 HcclResult DispatcherVirtural::Init()
 {
 #ifndef HCCD
-    if (deviceLogicId_ == HOST_DEVICE_ID) {
+    if (userDevId_ == HOST_DEVICE_ID) {
         return HCCL_SUCCESS;
     }
 
     aclrtContext ctx = nullptr;
     CHK_RET(hrtCtxGetCurrent(&ctx));
     if (ctx == nullptr) {
-        CHK_RET(hrtSetDevice(deviceLogicId_));
+        CHK_RET(hrtSetDevice(userDevId_));
         setDeviceFlag_ = true;
     }
 
-    CHK_RET(HcclTbeTaskInit(deviceLogicId_));
+    CHK_RET(HcclTbeTaskInit(userDevId_));
 #else
     HCCL_ERROR("does not support this interface.");
     return HCCL_E_PARA;

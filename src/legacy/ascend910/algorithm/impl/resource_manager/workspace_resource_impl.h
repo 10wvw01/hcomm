@@ -26,7 +26,7 @@
 namespace hccl {
 class WorkspaceResourceImpl {
 public:
-    WorkspaceResourceImpl(u32 devicePhyId, s32 deviceLogicId, CCLBufferManager *cclBufferManagerPtr);
+    WorkspaceResourceImpl(u32 devicePhyId, s32 userDevId, CCLBufferManager *cclBufferManagerPtr);
     ~WorkspaceResourceImpl();
 
     HcclResult GetWorkspaceMemSize(const std::string &opType, u64 count,
@@ -80,7 +80,7 @@ private:
     std::map<std::string, std::vector<Stream>> remoteOpStreamMap_;  // 当前实际没什么用
     std::map<std::string, DeviceMem> opBaseDeviceMemMap_;
     u32 devicePhyId_;
-    s32 deviceLogicId_;
+    s32 userDevId_;
     u64 bufferQuota_ = 0;  // 可分配的buffer大小
     std::mutex memResMutex_;
     CCLBufferManager *cclBufferManagerPtr_;

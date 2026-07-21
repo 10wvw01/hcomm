@@ -90,13 +90,13 @@ namespace {
     constexpr char ACL_RT_CACHE_LAST_TASK_EXTEND_INFO[] = "aclrtCacheLastTaskExtendInfo";
 }
 u32 g_stubDeviceId = 0;
-static std::unordered_map<s32, s64> g_deviceChipIdMap; // 记录 devLogID 和 chipID 的关系，避免重复查询
+static std::unordered_map<s32, s64> g_deviceChipIdMap; // 记录 userDevId 和 chipID 的关系，避免重复查询
 bool g_workModeAicpu = false;                          // AI场景下aicpu工作模式
 DevType g_localDeviceType = DevType::DEV_TYPE_COUNT;
-s32 g_localDeviceLogicId = INVALID_INT;
+s32 g_localDeviceUserId = INVALID_INT;
 aclrtFloatOverflowMode g_deviceSatMode = ACL_RT_OVERFLOW_MODE_UNDEF;
 namespace {
-static thread_local s32 g_deviceLogicId = INVALID_INT;
+static thread_local s32 g_userDevId = INVALID_INT;
 static thread_local u32 g_devicePhyId = INVALID_UINT;
 static thread_local DevType g_deviceType = DevType::DEV_TYPE_COUNT;
 }
@@ -182,70 +182,70 @@ HcclResult hrtGetDeviceCount(u32 *count)
 };
 
 /* 设定当前线程操作的目标设备编号 */
-HcclResult hrtSetDevice(s32 deviceLogicId)
+HcclResult hrtSetDevice(s32 userDevId)
 {
 #ifndef HCCD
-    aclError ret = aclrtSetDevice(deviceLogicId);
-    HCCL_DEBUG("Call aclrtSetDevice, return value[%d], para: device_id[%d], g_deviceLogicId = %d.",
-        ret, deviceLogicId, g_deviceLogicId);
+    aclError ret = aclrtSetDevice(userDevId);
+    HCCL_DEBUG("Call aclrtSetDevice, return value[%d], para: device_id[%d], g_userDevId = %d.",
+        ret, userDevId, g_userDevId);
     CHK_PRT_RET(ret != ACL_SUCCESS, HCCL_ERROR("[Set][Device]errNo[0x%016llx] rtSet device fail, return[%d], "\
-        "para:deviceLogicId[%d]", HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, deviceLogicId), HCCL_E_RUNTIME);
-    g_deviceLogicId = INVALID_INT;
+        "para:userDevId[%d]", HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, userDevId), HCCL_E_RUNTIME);
+    g_userDevId = INVALID_INT;
     return HCCL_SUCCESS;
 #else
     static auto funcPtr = (aclError(*)(int32_t))g_dlAcl.Handle<ACL_RT_SET_DEVICE>();
     CHK_PTR_NULL(funcPtr);
-    aclError ret = funcPtr(deviceLogicId);
-    HCCL_DEBUG("Call aclrtSetDevice, return value[%d], para: device_id[%d], g_deviceLogicId = %d.",
-        ret, deviceLogicId, g_deviceLogicId);
+    aclError ret = funcPtr(userDevId);
+    HCCL_DEBUG("Call aclrtSetDevice, return value[%d], para: device_id[%d], g_userDevId = %d.",
+        ret, userDevId, g_userDevId);
     CHK_PRT_RET(ret != ACL_SUCCESS, HCCL_ERROR("[Set][Device]errNo[0x%016llx] rtSet device fail, return[%d], "\
-        "para:deviceLogicId[%d]", HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, deviceLogicId), HCCL_E_RUNTIME);
+        "para:userDevId[%d]", HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, userDevId), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #endif
 }
 
 /* 释放当前线程操作的目标设备编号,释放前必须先释放设备资源 */
-HcclResult hrtResetDevice(s32 deviceLogicId)
+HcclResult hrtResetDevice(s32 userDevId)
 {
 #ifndef HCCD
-    aclError ret = aclrtResetDevice(deviceLogicId);
+    aclError ret = aclrtResetDevice(userDevId);
 
-    HCCL_DEBUG("Call aclrtResetDevice, return value[%d], para: device_id[%d].", ret, deviceLogicId);
+    HCCL_DEBUG("Call aclrtResetDevice, return value[%d], para: device_id[%d].", ret, userDevId);
     CHK_PRT_RET(ret != ACL_SUCCESS, HCCL_ERROR("[Reset][Device]errNo[0x%016llx] rtReset device fail, return[%d], "\
-        "para: deviceLogicId[%d]", HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, deviceLogicId), HCCL_E_RUNTIME);
+        "para: userDevId[%d]", HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, userDevId), HCCL_E_RUNTIME);
 
     return HCCL_SUCCESS;
 #else
     static auto funcPtr = (aclError(*)(int32_t))g_dlAcl.Handle<ACL_RT_RESET_DEVICE>();
     CHK_PTR_NULL(funcPtr);
-    aclError ret = funcPtr(deviceLogicId);
+    aclError ret = funcPtr(userDevId);
 
-    HCCL_DEBUG("Call aclrtResetDevice, return value[%d], para: device_id[%d].", ret, deviceLogicId);
+    HCCL_DEBUG("Call aclrtResetDevice, return value[%d], para: device_id[%d].", ret, userDevId);
     CHK_PRT_RET(ret != ACL_SUCCESS, HCCL_ERROR("[Reset][Device]errNo[0x%016llx] rtReset device fail, return[%d], "\
-        "para: deviceLogicId[%d]", HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, deviceLogicId), HCCL_E_RUNTIME);
+        "para: userDevId[%d]", HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, userDevId), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #endif
 }
 
-HcclResult stubSetDevice(u32 deviceLogicId)
+HcclResult stubSetDevice(u32 userDevId)
 {
-    g_stubDeviceId = deviceLogicId;
+    g_stubDeviceId = userDevId;
     return HCCL_SUCCESS;
 }
 
-HcclResult hrtGetDeviceRefresh(s32 *deviceLogicId)
+HcclResult hrtGetDeviceRefresh(s32 *userDevId)
 {
 #ifndef HCCD
     // 参数有效性检查
-    CHK_PTR_NULL(deviceLogicId);
+    CHK_PTR_NULL(userDevId);
 
     aclError ret = 0;
-    ret = aclrtGetDevice(deviceLogicId);
+    ret = aclrtGetDevice(userDevId);
     CHK_PRT_RET(ret != ACL_SUCCESS, HCCL_ERROR("[Get][DeviceRefresh]errNo[0x%016llx] rtGet device fail, "\
-        "please make sure that device is set. return[%d], para:deviceLogicId[%d]",
-        HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, *deviceLogicId), HCCL_E_RUNTIME);
-    g_deviceLogicId = *deviceLogicId;
-    HCCL_INFO("[hrtGetDeviceRefresh]deviceLogicId[%d]", *deviceLogicId);
+        "please make sure that device is set. return[%d], para:userDevId[%d]",
+        HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, *userDevId), HCCL_E_RUNTIME);
+    g_userDevId = *userDevId;
+    HCCL_INFO("[hrtGetDeviceRefresh]userDevId[%d]", *userDevId);
     return HCCL_SUCCESS;
 #else
     HCCL_WARNING("[hrtGetDeviceRefresh]Does not support this interface.");
@@ -253,10 +253,10 @@ HcclResult hrtGetDeviceRefresh(s32 *deviceLogicId)
 #endif
 }
 
-HcclResult hrtSetlocalDevice(s32 deviceLogicId)
+HcclResult hrtSetlocalDevice(s32 userDevId)
 {
 #ifdef HCCD
-    g_localDeviceLogicId = deviceLogicId;
+    g_localDeviceUserId = userDevId;
 #endif
     return HCCL_SUCCESS;
 }
@@ -265,31 +265,31 @@ HcclResult hrtSetlocalDevice(s32 deviceLogicId)
 #ifdef __cplusplus
 extern "C" {
 #endif
-HcclResult __hrtGetDevice(s32 *deviceLogicId)
+HcclResult __hrtGetDevice(s32 *userDevId)
 {
     // 参数有效性检查
-    CHK_PTR_NULL(deviceLogicId);
+    CHK_PTR_NULL(userDevId);
 #ifndef HCCD
 
-    if (LIKELY(g_deviceLogicId != INVALID_INT)) {
-        *deviceLogicId = g_deviceLogicId;
+    if (LIKELY(g_userDevId != INVALID_INT)) {
+        *userDevId = g_userDevId;
         return HCCL_SUCCESS;
     }
     aclError ret = 0;
-    ret = aclrtGetDevice(deviceLogicId);
+    ret = aclrtGetDevice(userDevId);
     CHK_PRT_RET(ret != ACL_SUCCESS, HCCL_WARNING("[Get][Device]errNo[0x%016llx] rtGet device fail, "\
-        "please make sure that device is set. return[%d], para:deviceLogicId[%d]",
-        HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, *deviceLogicId), HCCL_E_RUNTIME);
-    g_deviceLogicId = *deviceLogicId;
-    HCCL_INFO("[hrtGetDevice]deviceLogicId[%d]", *deviceLogicId);
+        "please make sure that device is set. return[%d], para:userDevId[%d]",
+        HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, *userDevId), HCCL_E_RUNTIME);
+    g_userDevId = *userDevId;
+    HCCL_INFO("[hrtGetDevice]userDevId[%d]", *userDevId);
     return HCCL_SUCCESS;
 #else
     if (g_workModeAicpu) {
-        HCCL_DEBUG("[hrtGetDevice]Device logicId = %d.", g_localDeviceLogicId);
-        *deviceLogicId = g_localDeviceLogicId;
+        HCCL_DEBUG("[hrtGetDevice]Device userId = %d.", g_localDeviceUserId);
+        *userDevId = g_localDeviceUserId;
         return HCCL_SUCCESS;
     }
-    *deviceLogicId = 0;
+    *userDevId = 0;
     HCCL_WARNING("[hrtGetDevice]Does does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
@@ -315,7 +315,7 @@ HcclResult hrtCtxCreate(aclrtContext *createCtx, uint32_t flags, int32_t devId)
     CHK_PRT_RET(ret != ACL_SUCCESS && ret != ACL_ERROR_RT_CONTEXT_NULL, HCCL_ERROR(
         "[Get][Device]errNo[0x%016llx] aclrtCreateContext fail, return[%d], para:flags[%u], devId[%d]",
         HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, flags, devId), HCCL_E_RUNTIME);
-    HCCL_INFO("[hrtCtxCreate]deviceLogicId[%d]", devId);
+    HCCL_INFO("[hrtCtxCreate]userDevId[%d]", devId);
     return HCCL_SUCCESS;
 }
 
@@ -377,7 +377,7 @@ HcclResult hrtCtxSetCurrent(HcclRtContext ctx)
 #ifdef __cplusplus
 extern "C" {
 #endif
-HcclResult __hrtGetDevicePhyIdByIndex(u32 deviceLogicId, u32 &devicePhyId, bool isRefresh)
+HcclResult __hrtGetDevicePhyIdByIndex(u32 userDevId, u32 &devicePhyId, bool isRefresh)
 {
 #ifndef HCCD
     if (LIKELY(g_devicePhyId != INVALID_UINT) && (!isRefresh)) {
@@ -393,12 +393,12 @@ HcclResult __hrtGetDevicePhyIdByIndex(u32 deviceLogicId, u32 &devicePhyId, bool 
         return HCCL_SUCCESS;
     }
 
-    s32 logicDevId = static_cast<s32>(deviceLogicId);
+    s32 userDeviceId = static_cast<s32>(userDevId);
     s32 phyDevId;
-    aclError ret = aclrtGetPhyDevIdByLogicDevId(logicDevId, &phyDevId);
+    aclError ret = aclrtGetPhyDevIdByUserDevId(userDeviceId, &phyDevId);
     if (ret != ACL_SUCCESS) {
         HCCL_ERROR("[Get][DevicePhyId]errNo[0x%016llx] rtGet device PhyId by index failed, return[%d], "\
-            "para: devIndex[%d], phyId[%d]", HCCL_ERROR_CODE(HCCL_E_DRV), ret, logicDevId, phyDevId);
+            "para: devIndex[%d], phyId[%d]", HCCL_ERROR_CODE(HCCL_E_DRV), ret, userDeviceId, phyDevId);
         return HCCL_E_RUNTIME;
     }
     devicePhyId = static_cast<u32>(phyDevId);
@@ -1644,15 +1644,16 @@ HcclResult hrtNotifyReset(aclrtNotify notify)
 
 #if T_DESC("EnableP2P", true)
 
-HcclResult hrtEnableP2P(u32 deviceLogicId, u32 devicePhyId)
+HcclResult hrtEnableP2P(u32 userDevId, u32 devicePhyId)
 {
 #ifndef HCCD
-    rtError_t ret = rtEnableP2P(deviceLogicId, devicePhyId, 0);
+    s32 userDeviceId = static_cast<s32>(userDevId);
+    rtError_t ret = rtEnableP2P(userDeviceId, devicePhyId, 0);
 
-    HCCL_INFO("rt enableP2P deviceLogicId[%u] and devicePhyId[%u] fail[%d]", deviceLogicId, devicePhyId, ret);
+    HCCL_INFO("rt enableP2P userDeviceId[%u] and devicePhyId[%u] fail[%d]", userDeviceId, devicePhyId, ret);
 
-    CHK_PRT_RET(ret != RT_ERROR_NONE, HCCL_ERROR("[Enable][P2P]errNo[0x%016llx] rt enableP2P deviceLogicId[%u] and "\
-        "devicePhyId[%u] fail[%d]", HCCL_ERROR_CODE(HCCL_E_RUNTIME), deviceLogicId, devicePhyId, ret), HCCL_E_RUNTIME);
+    CHK_PRT_RET(ret != RT_ERROR_NONE, HCCL_ERROR("[Enable][P2P]errNo[0x%016llx] rt enableP2P userDeviceId[%u] and "\
+        "devicePhyId[%u] fail[%d]", HCCL_ERROR_CODE(HCCL_E_RUNTIME), userDeviceId, devicePhyId, ret), HCCL_E_RUNTIME);
 
     return HCCL_SUCCESS;
 #else
@@ -1661,15 +1662,16 @@ HcclResult hrtEnableP2P(u32 deviceLogicId, u32 devicePhyId)
 #endif
 }
 
-HcclResult hrtDisableP2P(u32 deviceLogicId, u32 devicePhyId)
+HcclResult hrtDisableP2P(u32 userDevId, u32 devicePhyId)
 {
 #ifndef HCCD
-    rtError_t ret = rtDisableP2P(deviceLogicId, devicePhyId);
+    s32 userDeviceId = static_cast<s32>(userDevId);
+    rtError_t ret = rtDisableP2P(userDeviceId, devicePhyId);
 
-    HCCL_INFO("rt disableP2P deviceLogicId[%u] and devicePhyId[%u] fail[%d]", deviceLogicId, devicePhyId, ret);
+    HCCL_INFO("rt disableP2P userDeviceId[%u] and devicePhyId[%u] fail[%d]", userDeviceId, devicePhyId, ret);
 
-    CHK_PRT_RET(ret != RT_ERROR_NONE, HCCL_ERROR("[Disable][P2P]errNo[0x%016llx] rt disableP2P deviceLogicId[%u] and "\
-        "devicePhyId[%u] fail[%d]", HCCL_ERROR_CODE(HCCL_E_RUNTIME), deviceLogicId, devicePhyId, ret), HCCL_E_RUNTIME);
+    CHK_PRT_RET(ret != RT_ERROR_NONE, HCCL_ERROR("[Disable][P2P]errNo[0x%016llx] rt disableP2P userDeviceId[%u] and "\
+        "devicePhyId[%u] fail[%d]", HCCL_ERROR_CODE(HCCL_E_RUNTIME), userDeviceId, devicePhyId, ret), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
     HCCL_ERROR("[hrtDisableP2P]Does not support this interface.");
@@ -1677,16 +1679,17 @@ HcclResult hrtDisableP2P(u32 deviceLogicId, u32 devicePhyId)
 #endif
 }
 
-HcclResult hrtGetP2PStatus(u32 deviceLogicId, u32 devicePhyId, uint32_t *status)
+HcclResult hrtGetP2PStatus(u32 userDevId, u32 devicePhyId, uint32_t *status)
 {
 #ifndef HCCD
-    rtError_t ret = rtGetP2PStatus(deviceLogicId, devicePhyId, status);
+    s32 userDeviceId = static_cast<s32>(userDevId);
+    rtError_t ret = rtGetP2PStatus(userDeviceId, devicePhyId, status);
 
-    HCCL_DEBUG("rt getp2pstatus deviceLogicId[%u] and devicePhyId[%u] fail[%d], status[%u]",
-        deviceLogicId, devicePhyId, ret, *status);
+    HCCL_DEBUG("rt getp2pstatus userDeviceId[%u] and devicePhyId[%u] fail[%d], status[%u]",
+        userDeviceId, devicePhyId, ret, *status);
     CHK_PRT_RET(ret != RT_ERROR_NONE, HCCL_ERROR("[Get][P2PStatus]errNo[0x%016llx]Call rtGetP2PStatus failed, "
-            "ret[%d], deviceLogicId[%u], devicePhyId[%u]",
-            HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, deviceLogicId, devicePhyId), HCCL_E_RUNTIME);
+            "ret[%d], userDeviceId[%u], devicePhyId[%u]",
+            HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, userDeviceId, devicePhyId), HCCL_E_RUNTIME);
     return HCCL_SUCCESS;
 #else
     HCCL_ERROR("[hrtGetP2PStatus]Does not support this interface.");
@@ -2250,22 +2253,22 @@ HcclResult hrtGetDeviceInfo(u32 deviceId, HcclRtDeviceModuleType hcclModuleType,
 HcclResult hrtGetRdmaDoorbellAddr(u32 dbIndex, u64 &dbAddr)
 {
 #ifndef HCCD
-    s32 devLogID = 0;
+    s32 userDevId = 0;
     s64 chipID = 0;
-    static std::mutex devChipIdMapSpinMutex; // devLogID 和 chipID 关系表的读写互斥锁
+    static std::mutex devChipIdMapSpinMutex; // userDevId 和 chipID 关系表的读写互斥锁
 
-    CHK_RET(hrtGetDevice(&devLogID));
+    CHK_RET(hrtGetDevice(&userDevId));
 
     // 读写表前先加锁
     std::unique_lock<std::mutex> lockDevChipIdMap(devChipIdMapSpinMutex);
 
-    if (g_deviceChipIdMap.find(devLogID) != g_deviceChipIdMap.end()) {
+    if (g_deviceChipIdMap.find(userDevId) != g_deviceChipIdMap.end()) {
         // 若已有记录，则直接获取chipID
-        chipID = g_deviceChipIdMap[devLogID];
+        chipID = g_deviceChipIdMap[userDevId];
     } else {
-        CHK_RET(hrtGetDeviceInfo(devLogID, HcclRtDeviceModuleType::HCCL_RT_MODULE_TYPE_SYSTEM,
+        CHK_RET(hrtGetDeviceInfo(userDevId, HcclRtDeviceModuleType::HCCL_RT_MODULE_TYPE_SYSTEM,
             HcclRtDeviceInfoType::HCCL_INFO_TYPE_PHY_CHIP_ID, chipID));
-        g_deviceChipIdMap[devLogID] = chipID;
+        g_deviceChipIdMap[userDevId] = chipID;
     }
     // 解锁
     lockDevChipIdMap.unlock();
@@ -2525,7 +2528,7 @@ HcclResult hrtResourceClean()
 #endif
 }
 
-HcclResult hrtGetHccsPortNum(u32 deviceLogicId, s32 &num)
+HcclResult hrtGetHccsPortNum(u32 userDevId, s32 &num)
 {
 #ifndef HCCD
     constexpr s32 HCCS_PORT_NUM_UNKNOWN = -1;
@@ -2546,10 +2549,11 @@ HcclResult hrtGetHccsPortNum(u32 deviceLogicId, s32 &num)
         return HCCL_E_NOT_SUPPORT;
     }
     int64_t val = 0;
-    aclError ret = aclrtGetDeviceInfo(deviceLogicId, ACL_DEV_ATTR_MAINBOARD_ID, &val);
-    HCCL_DEBUG("Call aclrtGetDeviceInfo deviceLogicId:%u, val: %lld, ret:%d.", deviceLogicId, val, ret);
-    CHK_PRT_RET(ret != ACL_SUCCESS, HCCL_ERROR("[rtGetHccsPortNum]rtGet Hccs Port Num failed deviceLogicId:%u, "
-        "return value[%d].", deviceLogicId, ret), HCCL_E_RUNTIME);
+    s32 userDeviceId = static_cast<s32>(userDevId);
+    aclError ret = aclrtGetDeviceInfo(userDeviceId, ACL_DEV_ATTR_MAINBOARD_ID, &val);
+    HCCL_DEBUG("Call aclrtGetDeviceInfo userDeviceId:%u, val: %lld, ret:%d.", userDeviceId, val, ret);
+    CHK_PRT_RET(ret != ACL_SUCCESS, HCCL_ERROR("[rtGetHccsPortNum]rtGet Hccs Port Num failed userDeviceId:%u, "
+        "return value[%d].", userDeviceId, ret), HCCL_E_RUNTIME);
     switch (val) {
         case MAINBORDID_910_93_PRODUCT_V1_2_4_4: num = HCCS_PORT_NUM_910_93_6; break;
         case MAINBORDID_910_93_PRODUCT_V1_4_8_8: num = HCCS_PORT_NUM_910_93_6; break;
@@ -2608,10 +2612,10 @@ HcclResult hrtCacheLastTaskExtendInfo(const char *tag, size_t tagLen)
 __attribute__((constructor)) void CallBackInitRts()
 {
     g_deviceType = DevType::DEV_TYPE_COUNT;
-    g_deviceLogicId = INVALID_INT;
+    g_userDevId = INVALID_INT;
     g_devicePhyId = INVALID_UINT;
-    HCCL_RUN_INFO("[adapter_rts.cc][CallBackInitRts] g_deviceType [%d] g_deviceLogicId [%d] g_devicePhyId [%d]",
-        g_deviceType, g_deviceLogicId, g_devicePhyId);
+    HCCL_RUN_INFO("[adapter_rts.cc][CallBackInitRts] g_deviceType [%d] g_userDevId [%d] g_devicePhyId [%d]",
+        g_deviceType, g_userDevId, g_devicePhyId);
 }
 
 HcclResult hrtMemcpyEx(void *dst, uint64_t destMax, void *src, uint64_t count, rtMemcpyKind_t kind)

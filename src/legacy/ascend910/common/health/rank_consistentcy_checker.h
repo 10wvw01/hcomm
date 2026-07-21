@@ -85,7 +85,7 @@ class RankConsistentcyChecker {
 public:
     ~RankConsistentcyChecker();
 
-    static RankConsistentcyChecker& GetInstance(s32 deviceLogicId = 0xFF);
+    static RankConsistentcyChecker& GetInstance(s32 userDevId = 0xFF);
 
     // gather
     HcclResult RecordOpPara(HcclCMDType opCMD, const std::string &tag, u64 count, HcclDataType dataType, u32 root,

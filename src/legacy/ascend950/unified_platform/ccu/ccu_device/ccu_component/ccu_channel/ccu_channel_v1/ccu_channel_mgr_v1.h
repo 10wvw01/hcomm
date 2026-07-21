@@ -95,7 +95,7 @@ struct ChannelDataV1 {
 
 class CcuChannelMgrV1 : public CcuChannelMgr {
 public:
-    CcuChannelMgrV1(const int32_t devLogicId, const uint8_t dieId, const uint32_t devPhyId);
+    CcuChannelMgrV1(const int32_t userDevId, const uint8_t dieId, const uint32_t devPhyId);
 
     CcuChannelMgrV1() = default;
     ~CcuChannelMgrV1() override = default;

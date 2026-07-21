@@ -18,7 +18,7 @@ constexpr u32 SUBTASK_DEFAULT_VALUE = 10; // subTaskType默认参数
 constexpr u32 REDUCE_INLINE = 0;
 constexpr u32 REDUCE_TBE = 1;
 
-TaskOverflow::TaskOverflow(u32 deviceLogicId) : ProfilerBase(deviceLogicId) {}
+TaskOverflow::TaskOverflow(u32 userDevId) : ProfilerBase(userDevId) {}
 TaskOverflow::~TaskOverflow() {}
 
 uint32_t TaskOverflow::GetTaskName(TaskType taskType) const

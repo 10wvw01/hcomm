@@ -138,7 +138,7 @@ HcclResult hcclComm::init(HcclCommParams &params, const CommConfig &commConfig, 
     }
 
     HCCL_USER_CRITICAL_LOG("hcclCommInitInfo:commId[%s], rank[%u], totalRanks[%u], serverId[%s], deviceType[%d]," \
-        "logicDevId[%d], identifier[%s]", params.id.internal, params.rank, params.totalRanks, params.serverId.c_str(),
+        "userDevId[%d], identifier[%s]", params.id.internal, params.rank, params.totalRanks, params.serverId.c_str(),
         params.deviceType, params.logicDevId, params.identifier.c_str());
 
     InitIndependentOp();
@@ -153,7 +153,7 @@ HcclResult hcclComm::init(HcclCommParams &params, const CommConfig &commConfig, 
     /* 强行将最后一个字符置0, 确保其可以做字符串操作 */
     params.id.internal[HCCL_ROOT_INFO_BYTES - 1] = '\0';
 
-    HCCL_USER_CRITICAL_LOG("rootInfo[%s], rank[%u], totalRanks[%u], chip[%d], logicDevId[%d]", params.id.internal,
+    HCCL_USER_CRITICAL_LOG("rootInfo[%s], rank[%u], totalRanks[%u], chip[%d], userDevId[%d]", params.id.internal,
         params.rank, params.totalRanks, params.deviceType, params.logicDevId);
 
     HCCL_INFO("rootInfo init group workmode[%d]", params.commWorkMode);
@@ -266,7 +266,7 @@ HcclResult hcclComm::CreateGroup(const std::string &group, const u32 &groupRank,
     WorldGroupInfo groupCommonData;
 
     CHK_RET(communicator_->GetGroupCommonData(groupCommonData));
-    params.logicDevId = groupCommonData.deviceLogicId;
+    params.logicDevId = groupCommonData.userDevId;
     params.profilingInitiated = groupCommonData.profilingInitiated;
     params.deviceType = deviceType_;
     params.hcomGroupNicInit = communicator_->GetNicInitialized();

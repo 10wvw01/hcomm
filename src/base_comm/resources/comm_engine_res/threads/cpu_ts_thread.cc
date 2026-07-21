@@ -48,9 +48,9 @@ HcclResult CpuTsThread::Init()
     CHK_RET(GetRunSideIsDevice(isDeviceSide_));
     CHK_RET(hrtGetDeviceType(devType_));
     if (!isDeviceSide_) {
-        s32 deviceLogicId;
-        CHK_RET(hrtGetDevice(&deviceLogicId));
-        CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<uint32_t>(deviceLogicId), devId_));
+        s32 userDevId;
+        CHK_RET(hrtGetDevice(&userDevId));
+        CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<uint32_t>(userDevId), devId_));
         if (streamType_ == StreamType::STREAM_TYPE_DEVICE || notifyLoadType_ == NotifyLoadType::DEVICE_NOTIFY) {
             return HCCL_E_NOT_SUPPORT;
         }

@@ -546,11 +546,11 @@ HcclResult OpRetryBase::InitChangeLinkInfo(RetryContext* retryCtx, bool incre, b
 {
     std::string newTag = std::string(reinterpret_cast<const char*>(retryCtx->localRetryInfo_.opInfo.opId.newTag));
     std::vector<u32> rankList;
-    auto ret = OpRetryManager::GetLinkInfoByIdentifier(retryCtx->deviceLogicId_, retryCtx->group_, newTag,
+    auto ret = OpRetryManager::GetLinkInfoByIdentifier(retryCtx->userDevId_, retryCtx->group_, newTag,
         rankList, isGetGroupAllRemoteRank);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
-        HCCL_ERROR("[OpRetry][Agent][InitChangeLinkInfo] GetLinkInfoByIdentifier failed: deviceLogicId[%d], "
-        "identify[%s], tag[%s], isGetGroupAllRemoteRank[%d]", retryCtx->deviceLogicId_,
+        HCCL_ERROR("[OpRetry][Agent][InitChangeLinkInfo] GetLinkInfoByIdentifier failed: userDevId[%d], "
+        "identify[%s], tag[%s], isGetGroupAllRemoteRank[%d]", retryCtx->userDevId_,
         retryCtx->group_.c_str(), newTag.c_str(), isGetGroupAllRemoteRank), ret);
     if (retryCtx->localRetryInfo_.opInfo.opId.isSendRecv) {
         // send/recv场景下仅需校验对端
@@ -601,15 +601,15 @@ HcclResult OpRetryBase::GetLinkPortStatus(RetryContext* retryCtx, LinkPortStatus
     bool isGetGroupAllRemoteRank)
 {
     std::string newTag = std::string(reinterpret_cast<const char*>(retryCtx->localRetryInfo_.opInfo.opId.newTag));
-    HCCL_RUN_INFO("[OpRetry][Agent]begin to GetLinkPortStatus from: deviceLogicId[%d], identifier[%s] tag[%s]",
-        retryCtx->deviceLogicId_, retryCtx->group_.c_str(), newTag.c_str());
+    HCCL_RUN_INFO("[OpRetry][Agent]begin to GetLinkPortStatus from: userDevId[%d], identifier[%s] tag[%s]",
+        retryCtx->userDevId_, retryCtx->group_.c_str(), newTag.c_str());
 
     std::vector<u32> rankList;
-    auto ret = OpRetryManager::GetLinkInfoByIdentifier(retryCtx->deviceLogicId_, retryCtx->group_, newTag,
+    auto ret = OpRetryManager::GetLinkInfoByIdentifier(retryCtx->userDevId_, retryCtx->group_, newTag,
         rankList, isGetGroupAllRemoteRank);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
-        HCCL_ERROR("[OpRetry][Agent][GetLinkPortStatus] GetLinkInfoByIdentifier failed: deviceLogicId[%d], "
-        "identify[%s], tag[%s], isGetGroupAllRemoteRank[%d]", retryCtx->deviceLogicId_, retryCtx->group_.c_str(),
+        HCCL_ERROR("[OpRetry][Agent][GetLinkPortStatus] GetLinkInfoByIdentifier failed: userDevId[%d], "
+        "identify[%s], tag[%s], isGetGroupAllRemoteRank[%d]", retryCtx->userDevId_, retryCtx->group_.c_str(),
         newTag.c_str(), isGetGroupAllRemoteRank), ret);
     if (retryCtx->localRetryInfo_.opInfo.opId.isSendRecv) {
         // send/recv场景下仅需校验对端
@@ -626,8 +626,8 @@ HcclResult OpRetryBase::GetLinkPortStatus(RetryContext* retryCtx, LinkPortStatus
 
     if (rankList.size() == 0) {
         // 若rankList为空，则说明当前无roce连接，无需获取主备网口link状态
-        HCCL_RUN_INFO("[OpRetry][Agent]deviceLogicId[%d], rankSize[%d], not need to get link port, identifier[%s], tag[%s]",
-            retryCtx->deviceLogicId_, linkPortStatus.rankSize, retryCtx->group_.c_str(), newTag.c_str());
+        HCCL_RUN_INFO("[OpRetry][Agent]userDevId[%d], rankSize[%d], not need to get link port, identifier[%s], tag[%s]",
+            retryCtx->userDevId_, linkPortStatus.rankSize, retryCtx->group_.c_str(), newTag.c_str());
         return HCCL_SUCCESS;
     }
 
@@ -652,8 +652,8 @@ HcclResult OpRetryBase::GetLinkPortStatus(RetryContext* retryCtx, LinkPortStatus
         HCCL_RUN_INFO("[OpRetry][Agent]backUpLink is not enable, set backupPort to false");
     }
 
-    HCCL_RUN_INFO("[OpRetry][Agent]GetLinkPortStatus success: deviceLogicId[%d], rankSize[%d], identifier[%s], tag[%s]",
-        retryCtx->deviceLogicId_, linkPortStatus.rankSize, retryCtx->group_.c_str(), newTag.c_str());
+    HCCL_RUN_INFO("[OpRetry][Agent]GetLinkPortStatus success: userDevId[%d], rankSize[%d], identifier[%s], tag[%s]",
+        retryCtx->userDevId_, linkPortStatus.rankSize, retryCtx->group_.c_str(), newTag.c_str());
     return HCCL_SUCCESS;
 }
 HcclResult OpRetryBase::SetBsrOpId(RetryContext* retryCtx, HcclSendRecvType type)
@@ -758,17 +758,17 @@ void OpRetryBase::SetEnableSendRecv(bool enable){
 }
 
 void OpRetryBase::CheckSnapshotStatus(RetryContext* retryCtx) {
-    auto snapshotStatus = SnapshotControl::GetInstance(retryCtx->deviceLogicId_).GetStatus();
+    auto snapshotStatus = SnapshotControl::GetInstance(retryCtx->userDevId_).GetStatus();
     if (retryCtx->isPaused_ && snapshotStatus == SnapshotStatus::POST_SNAPSHOT) {
         retryCtx->isPaused_ = false;
         HCCL_RUN_INFO("[OpRetryBase][CheckSnapshotStatus] detect snapshot post-processing, "
-            "opretry is resumed, curState[%s], deviceLogicId[%d].",
-            retryCtx->GetReadableCtxState(), retryCtx->deviceLogicId_);
+            "opretry is resumed, curState[%s], userDevId[%d].",
+            retryCtx->GetReadableCtxState(), retryCtx->userDevId_);
     } else if (!retryCtx->isPaused_ && snapshotStatus == SnapshotStatus::PRE_SNAPSHOT) {
         retryCtx->isPaused_ = true;
         HCCL_RUN_INFO("[OpRetryBase][CheckSnapshotStatus] detect snapshot pre-processing, "
-            "opretry is paused, curState[%s], deviceLogicId[%d].",
-            retryCtx->GetReadableCtxState(), retryCtx->deviceLogicId_);
+            "opretry is paused, curState[%s], userDevId[%d].",
+            retryCtx->GetReadableCtxState(), retryCtx->userDevId_);
     }
 }
 }

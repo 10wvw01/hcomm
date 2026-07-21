@@ -34,7 +34,7 @@ DevUbConnection::DevUbConnection(const RdmaHandle rdmaHandle, const IpAddress &l
       rmtEid(rmtAddr.GetReverseEid()), locEid(locAddr.GetReverseEid()), qos_(qos), devUsed_(devUsed)
 {
     HCCL_INFO("[DevUbConnection::DevUbConnection] rmtEid=%s", rmtEid.Describe().c_str());
-    devLogicId = HrtGetDevice();
+    userDevId = HrtGetDevice();
 
     auto dieIdAndFuncId = RdmaHandleManager::GetInstance().GetDieAndFuncId(rdmaHandle); // 获取dieId和FuncId
     dieId               = dieIdAndFuncId.first;
@@ -185,7 +185,7 @@ HcclResult DevUbConnection::CalcTotalTimeout(uint32_t &outTotalTimeoutMs)
     TpHandle tpHandle = tpInfo.tpHandle;
     uint32_t attrBitmap = 0;
     struct TpAttr tpAttr = {0};
-    u32 devicePhyId = HrtGetDevicePhyIdByIndex(devLogicId);
+    u32 devicePhyId = HrtGetDevicePhyIdByIndex(userDevId);
     CHK_RET(HrtRaGetTpAttrAsync(devicePhyId, rdmaHandle, tpHandle, attrBitmap, tpAttr, reqHandle));
     TpAttrInfo tpAttrInfo = TpAttrInfo(tpAttr);
     CHK_RET(TpManager::GetTpTotalTimeout(tpAttrInfo, outTotalTimeoutMs));
@@ -479,7 +479,7 @@ bool DevUbConnection::GetTpInfo()
     p.locIpv4Addr = locIpv4Addr;
     p.rmtIpv4Addr = rmtIpv4Addr;
 
-    auto ret = TpManager::GetInstance(devLogicId).GetTpInfo(p, tpInfo);
+    auto ret = TpManager::GetInstance(userDevId).GetTpInfo(p, tpInfo);
 
     switch (ret) {
         case HcclResult::HCCL_SUCCESS:
@@ -530,7 +530,7 @@ void DevUbConnection::SetImportInfo()
 
 void DevUbConnection::ReleaseTp()
 {
-    ReleaseUbConnectionTp(devLogicId, locAddr, rmtAddr, tpProtocol, tpInfo, static_cast<uint32_t>(qos_));
+    ReleaseUbConnectionTp(userDevId, locAddr, rmtAddr, tpProtocol, tpInfo, static_cast<uint32_t>(qos_));
 }
 
 void DevUbConnection::ReleaseResource()
@@ -954,7 +954,7 @@ HcclResult DevUbConnection::Describe(std::string &dfxMsg)
         struct TpAttr tpAttr {0};
         uint32_t attrBitmap = 1 << 13; // 13对应dataUdpSrcport
         TRY_CATCH_PRINT_ERROR(
-            u32 devicePhyId = HrtGetDevicePhyIdByIndex(devLogicId);
+            u32 devicePhyId = HrtGetDevicePhyIdByIndex(userDevId);
             HcclResult ret = HrtRaGetTpAttrAsync(devicePhyId, rdmaHandle, tpInfo.tpHandle, attrBitmap, tpAttr, reqHandle);
             if (ret == HCCL_E_NOT_SUPPORT) {
                 HCCL_ERROR("[DevUbConnection::%s] this package does not support RaGetTpAttrAsync for device,"
@@ -971,7 +971,7 @@ HcclResult DevUbConnection::Describe(std::string &dfxMsg)
 
     std::string dfxStr = StringFormat("chip id[%u] die id[%u] func id[%u] jetty id[%u] "
         "local %s remote %s udp sport[%u]",
-        devLogicId, dieId, funcId, jettyId, locEid.Describe().c_str(), rmtEid.Describe().c_str(), udpSport);
+        userDevId, dieId, funcId, jettyId, locEid.Describe().c_str(), rmtEid.Describe().c_str(), udpSport);
     dfxMsg += dfxStr;
     HCCL_INFO("[DevUbConnection::%s] %s", __func__, dfxStr.c_str());
     return HCCL_SUCCESS;
