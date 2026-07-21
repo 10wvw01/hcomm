@@ -20,6 +20,7 @@
 #include "ra_ctx.h"
 #include "ra_ctx_comm.h"
 #include "ra_rs_err.h"
+#include "ra_rs_opcode.h"
 #include "ra_hdc.h"
 #include "ra_hdc_ctx.h"
 
