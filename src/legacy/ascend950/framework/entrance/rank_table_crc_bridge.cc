@@ -21,7 +21,7 @@ RankTableCrcBridge& RankTableCrcBridge::GetInstance()
     return instance;
 }
 
-void RankTableCrcBridge::RecordRankTableJsonCrc(s32 deviceLogicId, const std::string &rankTableJson)
+void RankTableCrcBridge::RecordRankTableJsonCrc(s32 userDevId, const std::string &rankTableJson)
 {
     Hccl::CheckCrc checkCrc;
     u32 crc = 0;
@@ -30,13 +30,13 @@ void RankTableCrcBridge::RecordRankTableJsonCrc(s32 deviceLogicId, const std::st
         HCCL_ERROR("[RecordRankTableJsonCrc] CalcStringCrc failed, ret[%d]", ret);
         return;
     }
-    rankTableJsonCrcMap_[deviceLogicId] = crc;
-    HCCL_INFO("[RecordRankTableJsonCrc] deviceLogicId[%d], crc[0x%08x] recorded.", deviceLogicId, crc);
+    rankTableJsonCrcMap_[userDevId] = crc;
+    HCCL_INFO("[RecordRankTableJsonCrc] userDevId[%d], crc[0x%08x] recorded.", userDevId, crc);
 }
 
-u32 RankTableCrcBridge::ConsumeRankTableJsonCrc(s32 deviceLogicId)
+u32 RankTableCrcBridge::ConsumeRankTableJsonCrc(s32 userDevId)
 {
-    auto it = rankTableJsonCrcMap_.find(deviceLogicId);
+    auto it = rankTableJsonCrcMap_.find(userDevId);
     if (it == rankTableJsonCrcMap_.end()) {
         return 0;
     }

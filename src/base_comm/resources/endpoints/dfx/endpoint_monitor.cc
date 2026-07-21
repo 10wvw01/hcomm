@@ -16,55 +16,55 @@ constexpr u32 EndpointMonitor::MONITOR_INTERVAL;
 
 EndpointMonitor::~EndpointMonitor()
 {
-    DeInit(deviceLogicId_);
+    DeInit(userDevId_);
 }
 
-EndpointMonitor &EndpointMonitor::GetInstance(s32 deviceLogicId)
+EndpointMonitor &EndpointMonitor::GetInstance(s32 userDevId)
 {
     static std::array<EndpointMonitor, MAX_MODULE_DEVICE_NUM + 1> instances;
     uint32_t deviceId;
-    if ((deviceLogicId < 0) || (static_cast<u32>(deviceLogicId) > MAX_MODULE_DEVICE_NUM)) {
-        HCCL_ERROR("[EndpointMonitor][%s] deviceLogicId[%d] not in range [0,%u]", __func__, deviceLogicId,
+    if ((userDevId < 0) || (static_cast<u32>(userDevId) > MAX_MODULE_DEVICE_NUM)) {
+        HCCL_ERROR("[EndpointMonitor][%s] userDevId[%d] not in range [0,%u]", __func__, userDevId,
             MAX_MODULE_DEVICE_NUM);
         deviceId = MAX_MODULE_DEVICE_NUM;
     } else {
-        deviceId = static_cast<u32>(deviceLogicId);
+        deviceId = static_cast<u32>(userDevId);
     }
     return instances[deviceId];
 }
 
-HcclResult EndpointMonitor::RegisterToEndpointMonitor(s32 deviceLogicId, EndpointHandle epHandle)
+HcclResult EndpointMonitor::RegisterToEndpointMonitor(s32 userDevId, EndpointHandle epHandle)
 {
-    if ((deviceLogicId < 0) || (static_cast<u32>(deviceLogicId) >= MAX_MODULE_DEVICE_NUM)) {
-        HCCL_ERROR("[EndpointMonitor][%s] deviceLogicId[%d] not in range [0,%u)", __func__, deviceLogicId,
+    if ((userDevId < 0) || (static_cast<u32>(userDevId) >= MAX_MODULE_DEVICE_NUM)) {
+        HCCL_ERROR("[EndpointMonitor][%s] userDevId[%d] not in range [0,%u)", __func__, userDevId,
             MAX_MODULE_DEVICE_NUM);
         return HCCL_E_PARA;
     }
     CHK_PRT_RET(epHandle == nullptr, HCCL_ERROR("[EndpointMonitor][%s] epHandle is null", __func__), HCCL_E_PTR);
 
-    HCCL_INFO("[EndpointMonitor] deviceLogicId[%d] epHandle[%p] RegisterToEndpointMonitor begin.", deviceLogicId,
+    HCCL_INFO("[EndpointMonitor] userDevId[%d] epHandle[%p] RegisterToEndpointMonitor begin.", userDevId,
         epHandle);
     u32 devPhyId{0};
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(deviceLogicId), devPhyId));
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(userDevId), devPhyId));
 
     {
         std::lock_guard<std::mutex> lock(threadLock_);
         epHandleSet_.emplace(reinterpret_cast<u64>(epHandle));
         if (!initialized_) {
-            deviceLogicId_ = deviceLogicId;
+            userDevId_ = userDevId;
             devPhyId_ = devPhyId;
             CHK_RET(RunMonitorThread());
         }
     }
 
-    HCCL_INFO("[EndpointMonitor] deviceLogicId[%d] epHandle[%p] RegisterToEndpointMonitor Completed.", deviceLogicId,
+    HCCL_INFO("[EndpointMonitor] userDevId[%d] epHandle[%p] RegisterToEndpointMonitor Completed.", userDevId,
         epHandle);
     return HCCL_SUCCESS;
 }
 
 HcclResult EndpointMonitor::RunMonitorThread()
 {
-    HCCL_INFO("[EndpointMonitor][%s] deviceLogicId[%d] Start Thread.", __func__, deviceLogicId_);
+    HCCL_INFO("[EndpointMonitor][%s] userDevId[%d] Start Thread.", __func__, userDevId_);
     endpointMonitorThreadFlag_ = true;
     EXCEPTION_CATCH(endpointMonitorThread_ = std::make_unique<std::thread>(&EndpointMonitor::MonitorThread, this),
         return HCCL_E_INTERNAL);
@@ -77,10 +77,10 @@ void EndpointMonitor::MonitorThread()
 {
     SetThreadName("Hccl_Ub_Event_Monitor");
 
-    HcclResult ret = hrtSetDevice(deviceLogicId_);
+    HcclResult ret = hrtSetDevice(userDevId_);
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[EndpointMonitor][%s] hrtSetDevice failed, deviceLogicId[%d], ret[%d]",
-            __func__, deviceLogicId_, ret);
+        HCCL_ERROR("[EndpointMonitor][%s] hrtSetDevice failed, userDevId[%d], ret[%d]",
+            __func__, userDevId_, ret);
         return;
     }
 
@@ -89,32 +89,32 @@ void EndpointMonitor::MonitorThread()
         std::this_thread::sleep_for(std::chrono::milliseconds(MONITOR_INTERVAL));
     }
 
-    ret = hrtResetDevice(deviceLogicId_);
+    ret = hrtResetDevice(userDevId_);
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[EndpointMonitor][%s] hrtResetDevice failed, deviceLogicId[%d], ret[%d]",
-            __func__, deviceLogicId_, ret);
+        HCCL_ERROR("[EndpointMonitor][%s] hrtResetDevice failed, userDevId[%d], ret[%d]",
+            __func__, userDevId_, ret);
     }
 }
 
 HcclResult EndpointMonitor::UnRegisterToEndpointMonitor()
 {
-    s32 deviceLogicId = deviceLogicId_;
-    HCCL_INFO("[EndpointMonitor] deviceId[%d] UnRegisterToEndpointMonitor begin.", deviceLogicId);
+    s32 userDevId = userDevId_;
+    HCCL_INFO("[EndpointMonitor] deviceId[%d] UnRegisterToEndpointMonitor begin.", userDevId);
     {
         std::lock_guard<std::mutex> lock(threadLock_);
         CHK_PRT_RET(!initialized_,
             HCCL_WARNING("[EndpointMonitor] deviceId[%d] hcclUbEventMonitor has been destroyed, or not initialized",
-                deviceLogicId),
+                userDevId),
             HCCL_SUCCESS);
         epHandleSet_.clear();
     }
 
-    CHK_RET(DeInit(deviceLogicId_));
-    deviceLogicId_ = 0;
+    CHK_RET(DeInit(userDevId_));
+    userDevId_ = 0;
     devPhyId_ = 0;
     initialized_ = false;
 
-    HCCL_INFO("[EndpointMonitor] deviceId[%d] UnRegisterToEndpointMonitor completed.", deviceLogicId);
+    HCCL_INFO("[EndpointMonitor] deviceId[%d] UnRegisterToEndpointMonitor completed.", userDevId);
     return HCCL_SUCCESS;
 }
 
@@ -131,22 +131,22 @@ void EndpointMonitor::RemoveEpHandleFromEndpointMonitor(EndpointHandle epHandle)
         if (it != epHandleSet_.end()) {
             epHandleSet_.erase(it);
             HCCL_INFO("[EndpointMonitor][%s] epHandle[%p] is remove from deviceId[%d]",
-                __func__, epHandle, deviceLogicId_);
+                __func__, epHandle, userDevId_);
         }
     }
 }
 
-HcclResult EndpointMonitor::DeInit(s32 deviceLogicId)
+HcclResult EndpointMonitor::DeInit(s32 userDevId)
 {
     endpointMonitorThreadFlag_ = false;
     if (endpointMonitorThread_) {
         if (endpointMonitorThread_->joinable()) {
             try {
-                HCCL_INFO("[EndpointMonitor][%s] deviceId[%d] thread join", __func__, deviceLogicId);
+                HCCL_INFO("[EndpointMonitor][%s] deviceId[%d] thread join", __func__, userDevId);
                 endpointMonitorThread_->join();
                 endpointMonitorThread_.reset();
             } catch (const std::exception &e) {
-                HCCL_ERROR("[EndpointMonitor][%s] deviceId[%d] join failed: %s", __func__, deviceLogicId, e.what());
+                HCCL_ERROR("[EndpointMonitor][%s] deviceId[%d] join failed: %s", __func__, userDevId, e.what());
                 return HCCL_E_INTERNAL;
             }
         }
@@ -165,7 +165,7 @@ void EndpointMonitor::ProcessUbAsyncEvents()
             it = epHandleSet_.erase(it);
             HCCL_ERROR("[EndpointMonitor][%s] deviceId[%d] HcommGetAsyncEvents failed ret[%d], "
                        "epHandle[%p] removed from monitor",
-                __func__, deviceLogicId_, ret, localEpPtr);
+                __func__, userDevId_, ret, localEpPtr);
             continue;
         }
 
@@ -184,13 +184,13 @@ void EndpointMonitor::PrintUbAsyncEventsContext(void *epHandle, u32 seq, const s
     u32 contextLen = event.len;
     if (contextLen > CONTEXT_MAX_LEN) {
         HCCL_ERROR("[EndpointMonitor][%s] deviceId[%d] epHandle[%p] seq[%u] context len[%u] exceed max[%u]",
-            __func__, deviceLogicId_, epHandle, seq, contextLen, CONTEXT_MAX_LEN);
+            __func__, userDevId_, epHandle, seq, contextLen, CONTEXT_MAX_LEN);
         return;
     }
 
     HCCL_ERROR("************************************** ub async event **************************************");
     HCCL_ERROR("deviceId[%d] epHandle[%p] seq[%u] resId[%u] eventType[%u] contextLen[%u]",
-        deviceLogicId_, epHandle, seq, event.resId, event.eventType, event.len);
+        userDevId_, epHandle, seq, event.resId, event.eventType, event.len);
     if (contextLen != 0) {
         HCCL_ERROR("  bytes   order  : high -> low");
     }

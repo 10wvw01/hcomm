@@ -38,17 +38,17 @@ HcclResult CpuUrmaEndpoint::Init()
     Hccl::IpAddress ipAddr{};
     CHK_RET(CommAddrToIpAddress(endpointDesc_.commAddr, ipAddr));
     u32 devPhyId;
-    s32 deviceLogicId;
-    HcclResult ret = hrtGetDevice(&deviceLogicId);
+    s32 userDevId;
+    HcclResult ret = hrtGetDevice(&userDevId);
     if(ret != HCCL_SUCCESS){
-        HCCL_ERROR("call hrtGetDevice failed, deviceLogicId[%d]", deviceLogicId);
+        HCCL_ERROR("call hrtGetDevice failed, userDevId[%d]", userDevId);
         return ret;
     }
     RaSocketSetWhiteListStatus(1); // PEER模式需要手动开启白名单模式
-    Hccl::HccpPeerManager::GetInstance().Init(deviceLogicId);
-    ret = hrtGetDevicePhyIdByIndex(static_cast<uint32_t>(deviceLogicId), devPhyId);
+    Hccl::HccpPeerManager::GetInstance().Init(userDevId);
+    ret = hrtGetDevicePhyIdByIndex(static_cast<uint32_t>(userDevId), devPhyId);
     if(ret != HCCL_SUCCESS){
-        HCCL_ERROR("call hrtGetDevicePhyIdByIndex failed, deviceLogicId[%d], devPhyId[%u]", deviceLogicId, devPhyId);
+        HCCL_ERROR("call hrtGetDevicePhyIdByIndex failed, userDevId[%d], devPhyId[%u]", userDevId, devPhyId);
         return ret;
     }
     auto &rdmaHandleMgr = Hccl::RdmaHandleManager::GetInstance();

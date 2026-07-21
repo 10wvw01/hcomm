@@ -42,7 +42,7 @@ HcclResult AicpuThreadProcess::InitThreads(ThreadMgrAicpuParam *param)
 HcclResult AicpuThreadProcess::AicpuThreadInit(ThreadMgrAicpuParam *param)
 {
     CHK_RET(hrtSetWorkModeAicpu(true));
-    CHK_RET(hrtSetlocalDevice(param->deviceLogicId));
+    CHK_RET(hrtSetlocalDevice(param->userDevId));
     CHK_RET(hrtSetlocalDeviceType(static_cast<DevType>(param->deviceType)));
     std::lock_guard<std::mutex> addLock(mutex_);
     HcclResult ret = InitThreads(param);

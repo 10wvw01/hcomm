@@ -54,7 +54,7 @@ HcclResult TopoinfoRanktableHeterog::GetSelfClusterInfo(HcclCommParams &params)
     params.rank = params_.rank;
     params.userRank = params_.rank;
     params.totalRanks = params_.totalRanks;
-    params.logicDevId = params_.logicDevId;
+    params.userDevId = params_.userDevId;
     params.serverId = params_.serverId;
     params.deviceType = params_.deviceType;
     return HCCL_SUCCESS;
@@ -151,7 +151,7 @@ HcclResult TopoinfoRanktableHeterog::ParserClusterInfo(hccl::HcclCommParams &par
 
         // params内容填入
         params.rank = rankId;
-        params.logicDevId = rankTable.rankList[rankId].deviceInfo.devicePhyId;
+        CHK_RET(hrtGetDevice(&params.userDevId));
         params.serverId = rankTable.rankList[rankId].serverId;
         params.totalRanks = rankTable.rankNum;
         params.deviceType = deviceType_;

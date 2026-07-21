@@ -523,14 +523,14 @@ HcclResult HcomAlltoAllVCV2(const void *sendBuf, const void *sendCountMatrix, Hc
 
     std::string strGroup = (group == nullptr) ? HCCL_WORLD_GROUP : group;
     s32 streamId = HrtGetStreamId(stream);
-    s32 deviceLogicId = HrtGetDevice();
+    s32 userDevId = HrtGetDevice();
     u64 sendCountMatrixHash;
     HcomGetHashFromSendCountMatrixV2(sendCountMatrixHash, sendCountMatrix, rankSize, tag);
     /* 接口交互信息日志 */
     HCCL_RUN_INFO("Entry-HcomAlltoAllVC:tag[%s], sendBuf[%p], sendCountMatrixHash[%llu], sendType[%s], "\
-               "recvBuf[%p], recvType[%s], group[%s], streamId[%d], deviceLogicId[%d]",
+               "recvBuf[%p], recvType[%s], group[%s], streamId[%d], userDevId[%d]",
                tag, sendBuf, sendCountMatrixHash, GetDataTypeEnumStrV2(sendType).c_str(),
-               recvBuf, GetDataTypeEnumStrV2(recvType).c_str(), strGroup.c_str(), streamId, deviceLogicId);
+               recvBuf, GetDataTypeEnumStrV2(recvType).c_str(), strGroup.c_str(), streamId, userDevId);
 
     /* 入参的正确性由HCCL确保 */
     Hccl::CollOpParams opParams = GetHcclOpParams(const_cast<void*>(sendBuf), const_cast<void*>(recvBuf), 
@@ -1109,7 +1109,7 @@ HcclResult HcomGetDevIdV2(const char *group, s32 *devId)
     CHK_PRT_RET(GetHcclCommV2(group, hcclComm) == HCCL_E_NOT_FOUND, 
             HCCL_ERROR("comm with group name [%s] is not found", group == nullptr ? HCCL_WORLD_GROUP : group),
             HCCL_E_NOT_FOUND);
-    auto retDevId = static_cast<s32>(hcclComm->GetDeviceLogicId());
+    auto retDevId = static_cast<s32>(hcclComm->GetUserDeviceId());
     *devId = retDevId;
     HCCL_INFO("HcomGetDeviceIdV2, devId[%d]", *devId);
     return HCCL_SUCCESS;

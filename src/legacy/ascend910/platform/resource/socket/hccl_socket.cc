@@ -47,7 +47,7 @@ HcclResult HcclSocket::Init()
     CHK_PTR_NULL(netDevCtx_);
     socketType_ = (static_cast<hccl::NetDevContext *>(netDevCtx_))->GetNicType();
     localDevicePhyId_ = (static_cast<hccl::NetDevContext *>(netDevCtx_))->GetPhyId();
-    localDeviceLogicId_ = (static_cast<hccl::NetDevContext *>(netDevCtx_))->GetLogicId();
+    localuserDevId_ = (static_cast<hccl::NetDevContext *>(netDevCtx_))->GetLogicId();
     localIp_ = (static_cast<hccl::NetDevContext *>(netDevCtx_))->GetLocalIp();
     backupIp_ = (static_cast<hccl::NetDevContext *>(netDevCtx_))->GetBackupIp();
 
@@ -62,17 +62,17 @@ HcclResult HcclSocket::DeInit()
     Close();
     if (listened_) {
         if (socketType_ == NicType::VNIC_TYPE) {
-            CHK_RET(NetworkManager::GetInstance(localDeviceLogicId_).StopVnic(localIp_, localPort_));
+            CHK_RET(NetworkManager::GetInstance(localuserDevId_).StopVnic(localIp_, localPort_));
         } else if (socketType_ == NicType::DEVICE_NIC_TYPE) {
-            CHK_RET(NetworkManager::GetInstance(localDeviceLogicId_).StopNic(localIp_, localPort_));
+            CHK_RET(NetworkManager::GetInstance(localuserDevId_).StopNic(localIp_, localPort_));
         } else {
-            CHK_RET(NetworkManager::GetInstance(localDeviceLogicId_).StopHostNetAndListen(
+            CHK_RET(NetworkManager::GetInstance(localuserDevId_).StopHostNetAndListen(
                 nicSocketHandle_, localIp_, localPort_));
         }
 
         listened_ = false;
         HCCL_INFO("[HcclSocket][DeInit] device[%d] stops listen on ip[%s], port[%u] success, socketType[%u].",
-            localDeviceLogicId_, localIp_.GetReadableAddress(), localPort_, socketType_);
+            localuserDevId_, localIp_.GetReadableAddress(), localPort_, socketType_);
     }
 
     return HCCL_SUCCESS;
@@ -89,7 +89,7 @@ HcclResult HcclSocket::ListenHostNet(HcclResult &ret, std::string &errormessage,
     } else {
         rdmaFlag = false;
     }
-    ret = NetworkManager::GetInstance(localDeviceLogicId_).StartHostNetAndListen(localIp_, hostSocketHandle,
+    ret = NetworkManager::GetInstance(localuserDevId_).StartHostNetAndListen(localIp_, hostSocketHandle,
         port, rdmaFlag);
     errormessage = "The IP address " + std::string(localIp_.GetReadableIP()) + " and port " +
         std::to_string(port) + " have already been bound.";
@@ -107,18 +107,18 @@ HcclResult HcclSocket::Listen()
     HcclResult ret = HCCL_E_RESERVED;
     std::string errormessage = "";
     if (socketType_ == NicType::VNIC_TYPE) {
-        ret = NetworkManager::GetInstance(localDeviceLogicId_).StartVnic(localIp_, localPort_);
+        ret = NetworkManager::GetInstance(localuserDevId_).StartVnic(localIp_, localPort_);
         errormessage = "The IP address " + std::string(localIp_.GetReadableIP()) +
                                 " and port " + std::to_string(localPort_) + " have already been bound.";
         RPT_INPUT_ERR(ret == HCCL_E_UNAVAIL, "EI0020", std::vector<std::string>({"reason"}),
             std::vector<std::string>({errormessage}));
     } else if (socketType_ == NicType::DEVICE_NIC_TYPE) {
         bool rdmaFlag = !GetExternalInputHcclIsTcpMode();
-        HCCL_DEBUG("[%s]StartNic localDeviceLogicId_[%d], localIp_[%s], localPort_[%u], rdmaFlag[%d], "
-            "socketType_[%d], backupIp_[%s]", __func__, localDeviceLogicId_, localIp_.GetReadableIP(),
+        HCCL_DEBUG("[%s]StartNic localuserDevId_[%d], localIp_[%s], localPort_[%u], rdmaFlag[%d], "
+            "socketType_[%d], backupIp_[%s]", __func__, localuserDevId_, localIp_.GetReadableIP(),
             localPort_, rdmaFlag, socketType_, backupIp_.GetReadableIP());
         // 如果是backup，传入额外的rdev信息
-        ret = NetworkManager::GetInstance(localDeviceLogicId_).StartNic(localIp_, localPort_, rdmaFlag, backupIp_);
+        ret = NetworkManager::GetInstance(localuserDevId_).StartNic(localIp_, localPort_, rdmaFlag, backupIp_);
         errormessage = "The IP address " + std::string(localIp_.GetReadableIP()) + " and port " +
             std::to_string(localPort_) + " have already been bound.";
         RPT_INPUT_ERR(ret == HCCL_E_UNAVAIL, "EI0020", std::vector<std::string>({"reason"}),
@@ -139,7 +139,7 @@ HcclResult HcclSocket::Listen()
 
     listened_ = true;
     HCCL_INFO("[HcclSocket][Listen] device[%d] listens on ip[%s] port[%u] success, socketType[%u].",
-        localDeviceLogicId_, localIp_.GetReadableAddress(), localPort_, socketType_);
+        localuserDevId_, localIp_.GetReadableAddress(), localPort_, socketType_);
 
     return HCCL_SUCCESS;
 }
@@ -150,20 +150,20 @@ HcclResult HcclSocket::Listen(u32 port)
 
     HcclResult ret = HCCL_E_RESERVED;
     std::string errormessage = "";
-    HCCL_INFO("[HcclSocket][Listen] device[%d] trying to listen on port[%u]", localDeviceLogicId_, port);
+    HCCL_INFO("[HcclSocket][Listen] device[%d] trying to listen on port[%u]", localuserDevId_, port);
     if (socketType_ == NicType::VNIC_TYPE) {
-        ret = NetworkManager::GetInstance(localDeviceLogicId_).StartVnic(localIp_, port);
+        ret = NetworkManager::GetInstance(localuserDevId_).StartVnic(localIp_, port);
         errormessage = "The IP address " + std::string(localIp_.GetReadableIP()) +
                                 " and port " + std::to_string(localPort_) + " have already been bound.";
         RPT_INPUT_ERR(ret == HCCL_E_UNAVAIL, "EI0020", std::vector<std::string>({"reason"}),
             std::vector<std::string>({errormessage}));
     } else if (socketType_ == NicType::DEVICE_NIC_TYPE) {
         bool rdmaFlag = false;
-        HCCL_DEBUG("[%s]StartNic localDeviceLogicId_[%d], localIp_[%s], localPort_[%u], rdmaFlag[%d], "
-            "socketType_[%d], backupIp_[%s]", __func__, localDeviceLogicId_, localIp_.GetReadableIP(),
+        HCCL_DEBUG("[%s]StartNic localuserDevId_[%d], localIp_[%s], localPort_[%u], rdmaFlag[%d], "
+            "socketType_[%d], backupIp_[%s]", __func__, localuserDevId_, localIp_.GetReadableIP(),
             port, rdmaFlag, socketType_, backupIp_.GetReadableIP());
         // 如果是backup，传入额外的rdev信息
-        ret = NetworkManager::GetInstance(localDeviceLogicId_).StartNic(localIp_, port, rdmaFlag, backupIp_);
+        ret = NetworkManager::GetInstance(localuserDevId_).StartNic(localIp_, port, rdmaFlag, backupIp_);
         errormessage = "The IP address " + std::string(localIp_.GetReadableIP()) +
                                 " and port " + std::to_string(localPort_) + " have already been bound.";
         RPT_INPUT_ERR(ret == HCCL_E_UNAVAIL, "EI0020", std::vector<std::string>({"reason"}),
@@ -187,7 +187,7 @@ HcclResult HcclSocket::Listen(u32 port)
     localPort_ = port;
     listened_ = true;
     HCCL_INFO("[HcclSocket][Listen] device[%d] listens on ip[%s] port[%u] success, socketType[%u].",
-        localDeviceLogicId_, localIp_.GetReadableAddress(), localPort_, socketType_);
+        localuserDevId_, localIp_.GetReadableAddress(), localPort_, socketType_);
 
     return HCCL_SUCCESS;
 }
@@ -648,24 +648,24 @@ HcclResult HcclSocket::GetNicSocketHandle()
         return HCCL_SUCCESS;
     }
     RaResourceInfo raResourceInfo;
-    CHK_RET(NetworkManager::GetInstance(localDeviceLogicId_).GetRaResourceInfo(raResourceInfo));
+    CHK_RET(NetworkManager::GetInstance(localuserDevId_).GetRaResourceInfo(raResourceInfo));
 
     std::map<HcclIpAddress, IpSocket> tempSocketMap;
 
     if (socketType_ == NicType::DEVICE_NIC_TYPE) {
         tempSocketMap = raResourceInfo.nicSocketMap;
         HCCL_INFO("[Get][NicHandleInfo]phyId[%u], nicSocketMap[%u] localIp[[%s]",
-            localDeviceLogicId_, tempSocketMap.size(), localIp_.GetReadableAddress());
+            localuserDevId_, tempSocketMap.size(), localIp_.GetReadableAddress());
         CHK_RET(GetNicSocketHandle(tempSocketMap, localIp_, nicSocketHandle_));
     } else if (socketType_ == NicType::HOST_NIC_TYPE) {
         tempSocketMap = raResourceInfo.hostNetSocketMap;
         HCCL_INFO("[Get][NicHandleInfo]phyId[%u], nicSocketMap[%u] localIp[[%s]",
-            localDeviceLogicId_, tempSocketMap.size(), localIp_.GetReadableAddress());
+            localuserDevId_, tempSocketMap.size(), localIp_.GetReadableAddress());
         CHK_RET(GetNicSocketHandle(tempSocketMap, localIp_, nicSocketHandle_));
     } else if (socketType_ == NicType::VNIC_TYPE) {
         tempSocketMap = raResourceInfo.vnicSocketMap;
         HCCL_INFO("[Get][NicHandleInfo]phyId[%u], vnicSocketMap size[%u] localIp[[%s]",
-            localDeviceLogicId_, tempSocketMap.size(), localIp_.GetReadableAddress());
+            localuserDevId_, tempSocketMap.size(), localIp_.GetReadableAddress());
         CHK_RET(GetNicSocketHandle(tempSocketMap, localIp_, nicSocketHandle_));
     } else {
         return HCCL_E_INTERNAL;

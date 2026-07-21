@@ -111,7 +111,7 @@ struct HcclTopoAttr {
     std::vector<RankInfo> rankInfoList; // world group内rank的信息, 按照rank id递增依次排列
 
     u32 devicePhyId;
-    s32 deviceLogicId;
+    s32 userDevId;
     bool useSuperPodMode;    // 使用SDID作为DeviceId做相关查询操作
 
     DevType deviceType;
@@ -149,7 +149,7 @@ struct HcclTopoAttr {
         userRankSize(0),
         rankInfoList(0),
         devicePhyId(0),
-        deviceLogicId(0),
+        userDevId(0),
         useSuperPodMode(false),
         deviceType(DevType::DEV_TYPE_COUNT),
         isStandardCard(false),
@@ -168,13 +168,13 @@ struct HcclTopoAttr {
 };
 
 using RegisterToHeartBeatCallBack =
-    HcclResult (*)(s32 deviceLogicID, u32 userRank, DevType devType, std::vector<RankInfo> &rankInfoList,
+    HcclResult (*)(s32 userDevId, u32 userRank, DevType devType, std::vector<RankInfo> &rankInfoList,
         const u32 port, const bool isNeedNic, u32 peerRankId, const std::string &commIdentifier, const std::string &tag,
         bool useSuperPodMode, bool isUsedRdmaLevel0);
 using UnRegisterToHeartBeatCallBack =
-    void (*)(s32 deviceLogicID, DevType devType, const std::string &commIdentifier, const std::string &tag);
+    void (*)(s32 userDevId, DevType devType, const std::string &commIdentifier, const std::string &tag);
 using SetRankPortInfoCallBack =
-    HcclResult (*)(s32 deviceLogicID, bool isUseRankPort, std::vector<u32> &ranksPort);
+    HcclResult (*)(s32 userDevId, bool isUseRankPort, std::vector<u32> &ranksPort);
 #ifdef __cplusplus
 extern "C" {
 #endif // __cplusplus

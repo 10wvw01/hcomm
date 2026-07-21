@@ -18,8 +18,8 @@ namespace Hccl {
 
 constexpr uint32_t CCU_V1_CHANNEL_DEFAULT_JETTY_NUM = 1;
 
-CcuChannelMgrV1::CcuChannelMgrV1(const int32_t devLogicId, const uint8_t dieId, const uint32_t devPhyId)
-    : CcuChannelMgr(devLogicId, dieId, devPhyId), jettyCtxMgr(devLogicId, dieId, devPhyId)
+CcuChannelMgrV1::CcuChannelMgrV1(const int32_t userDevId, const uint8_t dieId, const uint32_t devPhyId)
+    : CcuChannelMgr(userDevId, dieId, devPhyId), jettyCtxMgr(userDevId, dieId, devPhyId)
 {
 }
 
@@ -46,7 +46,7 @@ HcclResult CcuChannelMgrV1::Alloc(const ChannelPara &channelPara,
     if (jettyNum == 0) {
         jettyNum = CCU_V1_CHANNEL_DEFAULT_JETTY_NUM;
         HCCL_INFO("[CcuJettyCtxMgrV1][%s] jettyNum is 0, reset to default[%u], "
-            "feId[%u], devLogicId[%d], dieId[%u].", __func__, jettyNum, feId, devLogicId, dieId);
+            "feId[%u], userDevId[%d], dieId[%u].", __func__, jettyNum, feId, userDevId, dieId);
     }
 
     std::lock_guard<std::mutex> lock(innerMutex);
@@ -54,8 +54,8 @@ HcclResult CcuChannelMgrV1::Alloc(const ChannelPara &channelPara,
     auto ret = FindFreeChannelId(channelResInfos, channelId);
     CHK_PRT_RET(ret != HcclResult::HCCL_SUCCESS,
         HCCL_WARNING("[CcuChannelMgrV1][%s] failed to find free channel, channel strategy[%zu], "
-            "feId[%u], devLogicId[%d], dieId[%u].", __func__, channelResInfos.size(),
-            feId, devLogicId, dieId),
+            "feId[%u], userDevId[%d], dieId[%u].", __func__, channelResInfos.size(),
+            feId, userDevId, dieId),
         ret);
 
     ChannelInfo channelInfo = {};
@@ -63,7 +63,7 @@ HcclResult CcuChannelMgrV1::Alloc(const ChannelPara &channelPara,
         channelInfo.jettyInfos);
     CHK_PRT_RET(ret != HcclResult::HCCL_SUCCESS,
         HCCL_WARNING("[CcuChannelMgrV1][%s] failed to allocate jetty contexts to channelId[%u], "
-            "feId[%u], devLogicId[%d], dieId[%u].", __func__, channelId, feId, devLogicId, dieId),
+            "feId[%u], userDevId[%d], dieId[%u].", __func__, channelId, feId, userDevId, dieId),
         ret);
 
     channelInfo.channelId = channelId;
@@ -140,11 +140,11 @@ static void DumpChannelDataV1(const struct ChannelDataV1 &data)
         data.dstTokenValueValid);
 }
 
-static void ConfigChannelDataV1(const int32_t devLogicId, const uint32_t devPhyId, const uint8_t dieId,
+static void ConfigChannelDataV1(const int32_t userDevId, const uint32_t devPhyId, const uint8_t dieId,
     const uint32_t channelId, const ChannelDataV1 &channelData)
 {
-    auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(devLogicId);
-    CHECK_NULLPTR(tlvHandle, StringFormat("[CcuChannelMgrV1][%s] tlvHandle is nullptr, devLogicId[%d]", __func__, devLogicId));
+    auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(userDevId);
+    CHECK_NULLPTR(tlvHandle, StringFormat("[CcuChannelMgrV1][%s] tlvHandle is nullptr, userDevId[%d]", __func__, userDevId));
 
     struct CustomChannelInfoIn  inBuff;
     struct CustomChannelInfoOut outBuff;
@@ -180,14 +180,14 @@ HcclResult CcuChannelMgrV1::Config(const ChannelCfg &channelCfg)
     auto ret = jettyCtxMgr.Config(feId, jettyInfos, channelCfg.jettyCfgs);
     if (ret != HcclResult::HCCL_SUCCESS) {
         HCCL_ERROR("[CcuChannelMgrV1][%s] failed to config jetty contexts of channelId[%u], "
-            "feId[%u], devLogicId[%d], dieId[%u].", __func__, channelId, feId,
-            devLogicId, dieId);
+            "feId[%u], userDevId[%d], dieId[%u].", __func__, channelId, feId,
+            userDevId, dieId);
         return ret;
     }
     // 因jettyCtx连续，从起始jettyCtx配置
     const uint16_t startTaJettyId = jettyInfos[0].taJettyId;
     const ChannelDataV1 &data = BuildChannelDataV1(channelCfg, feId, dieId, startTaJettyId);
-    TRY_CATCH_RETURN(ConfigChannelDataV1(devLogicId, devPhyId, dieId, channelId, data));
+    TRY_CATCH_RETURN(ConfigChannelDataV1(userDevId, devPhyId, dieId, channelId, data));
     return HcclResult::HCCL_SUCCESS;
 }
 
@@ -203,13 +203,13 @@ HcclResult CcuChannelMgrV1::Release(const uint32_t channelId)
         channelResInfo.channelInfo.jettyInfos);
     CHK_PRT_RET(ret != HcclResult::HCCL_SUCCESS,
         HCCL_WARNING("[CcuChannelMgrV1][%s] failed to release jetty contexts "
-            "of channelId[%u], feId[%u], devLogicId[%d], dieId[%u].", __func__,
-            channelId, channelResInfos[channelId].feId, devLogicId, dieId),
+            "of channelId[%u], feId[%u], userDevId[%d], dieId[%u].", __func__,
+            channelId, channelResInfos[channelId].feId, userDevId, dieId),
         ret);
     // 重置并配置Channel表，避免错误复用
     channelResInfos[channelId] = ChannelResInfo{};
     ChannelDataV1 data = {};
-    TRY_CATCH_RETURN(ConfigChannelDataV1(devLogicId, devPhyId, dieId, channelId, data));
+    TRY_CATCH_RETURN(ConfigChannelDataV1(userDevId, devPhyId, dieId, channelId, data));
     return HcclResult::HCCL_SUCCESS;
 }
 

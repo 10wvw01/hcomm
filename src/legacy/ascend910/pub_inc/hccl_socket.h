@@ -115,7 +115,7 @@ private:
     HcclNetDevCtx netDevCtx_;
     NICDeployment nicDeployment_;
     NicType socketType_;
-    s32 localDeviceLogicId_;
+    s32 localuserDevId_;
     SocketHandle nicSocketHandle_{nullptr};
     s32 localDevicePhyId_;
     HcclIpAddress remoteIp_;

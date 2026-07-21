@@ -215,17 +215,17 @@ enum class HcclRtMemcpyKind {
     HCCL_RT_MEMCPY_ADDR_DEVICE_TO_DEVICE, /**< Level-2 address copy, device to device */
     HCCL_RT_MEMCPY_KIND_RESERVED,
 };
-DevId     HrtGetDevicePhyIdByIndex(s32 deviceLogicId);
+DevId     HrtGetDevicePhyIdByIndex(s32 userDevId);
 DevType HrtGetDeviceType();
 s32     HrtDeviceGetBareTgid();
 void    HrtGetSocVer(std::string &socName);
 s32     HrtGetDevice();
 // 非主线程使用rts添加task情况下，需要先使用该函数通知RTS，将线程和 device logic id绑定
-void                  HrtSetDevice(s32 deviceLogicId);
-void                  HrtResetDevice(s32 deviceLogicId);
+void                  HrtSetDevice(s32 userDevId);
+void                  HrtResetDevice(s32 userDevId);
 u32                   HrtGetDeviceCount();
-HcclResult HrtGetDeviceInfo(uint32_t deviceLogicId, int32_t moduleType, aclrtDevAttr infoType, int64_t &val);
-HcclResult HrtGetMainboardId(uint32_t deviceLogicId, HcclMainboardId &hcclMainboardId);
+HcclResult HrtGetDeviceInfo(uint32_t userDevId, int32_t moduleType, aclrtDevAttr infoType, int64_t &val);
+HcclResult HrtGetMainboardId(uint32_t userDevId, HcclMainboardId &hcclMainboardId);
 aclrtStream HrtStreamCreateWithFlags(uint32_t priority, uint32_t flag);
 void       HrtStreamDestroy(aclrtStream ptr);
 void       HrtStreamSetMode(HcclRtStream streamPtr, const uint64_t stmMode);
@@ -253,7 +253,7 @@ void *HrtMallocHost(u64 size);
 void  HrtFreeHost(void *hostPtr);
 
 // rts notify manager api
-aclrtNotify HrtNotifyCreate(s32 deviceLogicId);
+aclrtNotify HrtNotifyCreate(s32 userDevId);
 aclrtNotify HrtNotifyCreateWithFlag(u32 devId, u32 flag);
 void       HrtNotifyDestroy(RtNotify_t ptr);
 void       HrtIpcSetNotifyName(RtNotify_t ptr, char_t *name, uint32_t len);
@@ -290,7 +290,7 @@ void HrtRegTaskFailCallbackByModule(aclrtExceptionInfoCallback callback);
 
 // 添加任一task后可获取得到 taskId, streamId
 void HrtGetTaskIdAndStreamID(u32 &taskId, u32 &streamId);
-u64  HrtGetRdmaDoorbellAddr(s32 deviceLogicId, u32 dbIndex);
+u64  HrtGetRdmaDoorbellAddr(s32 userDevId, u32 dbIndex);
 u32  HrtStreamGetSqId(const aclrtStream ptr);
 u32  HrtStreamGetCqId(const aclrtStream ptr);
 
@@ -370,9 +370,9 @@ HrtEventStatus HrtEventQueryStatus(RtEvent_t eventPtr);
 
 void HrtWriteValue(u64 addr, u32 piVal, const aclrtStream streamPtr);
 void HrtDeviceAbortRegCallBack(aclrtDeviceTaskAbortCallback callback, void *args, const std::string& name);
-HcclResult HrtEnableP2P(u32 deviceLogicId, u32 devicePhyId);
-HcclResult HrtDisableP2P(u32 deviceLogicId, u32 devicePhyId);
-HcclResult HrtGetP2PStatus(u32 deviceLogicId, u32 devicePhyId, uint32_t *status);
+HcclResult HrtEnableP2P(u32 userDevId, u32 devicePhyId);
+HcclResult HrtDisableP2P(u32 userDevId, u32 devicePhyId);
+HcclResult HrtGetP2PStatus(u32 userDevId, u32 devicePhyId, uint32_t *status);
 } // namespace Hccl
 
 #endif // HCCL_ADAPTER_RTS_H

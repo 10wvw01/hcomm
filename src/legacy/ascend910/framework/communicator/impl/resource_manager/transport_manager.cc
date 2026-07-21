@@ -27,7 +27,7 @@ TransportManager::TransportManager(CCLBufferManager &cclBufferManager,
                                    const std::vector<RankInfo> &rankInfoList,
                                    RankId userRank,
                                    const std::string &identifier,
-                                   s32 deviceLogicId,
+                                   s32 userDevId,
                                    NICDeployment nicDeployment,
                                    bool isHaveCpuRank,
                                    bool isUseRankPort,
@@ -41,7 +41,7 @@ TransportManager::TransportManager(CCLBufferManager &cclBufferManager,
                                    std::map<HcclIpAddress, HcclNetDevCtx> &netDevCtxMap)
     : cclBufferManager_(cclBufferManager), socketManager_(socketManager), dispatcher_(dispatcher),
     notifyPool_(notifyPool), rankInfoList_(rankInfoList), userRank_(userRank), identifier_(identifier),
-    deviceLogicId_(deviceLogicId), nicDeployment_(nicDeployment), isHaveCpuRank_(isHaveCpuRank),
+    userDevId_(userDevId), nicDeployment_(nicDeployment), isHaveCpuRank_(isHaveCpuRank),
     isUseRankPort_(isUseRankPort), isUsedRdmaLevel0_(isUsedRdmaLevel0), nicRanksPort_(nicRanksPort),
     vnicRanksPort_(vnicRanksPort), useSuperPodMode_(useSuperPodMode), devIpAddr_(devIpAddr), hostIp_(hostIp),
     localVnicIp_(localVnicIp), netDevCtxMap_(netDevCtxMap), trafficClass_(HCCL_COMM_TRAFFIC_CLASS_CONFIG_NOT_SET),
@@ -230,7 +230,7 @@ HcclResult TransportManager::waitSubCommLinkThreadsComplete(struct SubCommLinkPa
             continue;
         }
         subCommLinkPara.linkThreads[i]->join(); // 等待线程执行完毕
-        CHK_RET(hrtResetDevice(deviceLogicId_)); // 防止线程里面异常退出，在进程中reset
+        CHK_RET(hrtResetDevice(userDevId_)); // 防止线程里面异常退出，在进程中reset
     }
     subCommLinkPara.linkThreads.clear();
     CHK_PRT_RET(GetStopFlag(), HCCL_ERROR("Terminating operation due to external request"), HCCL_E_INTERNAL);
@@ -369,7 +369,7 @@ HcclResult TransportManager::CreateBatchSendRecvLinks(const std::string &tag, co
     struct LinkPoolPara &linkPoolPara, bool isAicpuModeEn, bool isBackup, u32 subCommIndex, bool isCapture,
     const HcclCMDType &opType, bool isIndOp)
 {
-    HcclResult ret = hrtSetDevice(deviceLogicId_);
+    HcclResult ret = hrtSetDevice(userDevId_);
     if (ret != HCCL_SUCCESS) {
         HCCL_ERROR("[CreateBatchSendRecvLinks]hrtSetDevice failed, ret[%d]", ret);
         linkPoolPara.abortFlag = true;
@@ -443,11 +443,11 @@ HcclResult TransportManager::CreateBatchSendRecvLinks(const std::string &tag, co
         if (ret != HCCL_SUCCESS) {
             HCCL_ERROR("[CreateBatchSendRecvLinks]Create Link failed");
             linkPoolPara.linkResults[currentIdx] = ret;
-            (void)hrtResetDevice(deviceLogicId_);   // CreateLink会调用一次hrtSetDevice
+            (void)hrtResetDevice(userDevId_);   // CreateLink会调用一次hrtSetDevice
             linkPoolPara.abortFlag = true;
             return ret;
         }
-        ret = hrtResetDevice(deviceLogicId_);
+        ret = hrtResetDevice(userDevId_);
         if (ret != HCCL_SUCCESS) {
             HCCL_ERROR("[CreateBatchSendRecvLinks]hrtResetDevice failed");
             linkPoolPara.linkResults[currentIdx] = ret;
@@ -466,7 +466,7 @@ HcclResult TransportManager::WaitBatchSendRecvThreadsComplete(struct LinkPoolPar
             continue;
         }
         linkPoolPara.linkThreads[i]->join(); // 等待线程执行完毕
-        CHK_RET(hrtResetDevice(deviceLogicId_)); // 防止线程里面异常退出，在进程中reset
+        CHK_RET(hrtResetDevice(userDevId_)); // 防止线程里面异常退出，在进程中reset
     }
     linkPoolPara.linkThreads.clear();
     CHK_PRT_RET(GetStopFlag(), HCCL_ERROR("Terminating operation due to external request"), HCCL_E_INTERNAL);
@@ -746,7 +746,7 @@ HcclResult TransportManager::Alloc(const std::string &tag, const TransportIOMem 
                     continue;
                 }
                 linkThreads[index]->join(); // 等待线程执行完毕
-                CHK_RET(hrtResetDevice(deviceLogicId_)); // 防止线程里面异常退出，在进程中reset
+                CHK_RET(hrtResetDevice(userDevId_)); // 防止线程里面异常退出，在进程中reset
             }
             linkThreads.clear();
             CHK_PRT_RET(GetStopFlag(), HCCL_ERROR("Terminating operation due to external request"), HCCL_E_INTERNAL);
@@ -896,7 +896,7 @@ HcclResult TransportManager::IncreAlloc(const std::string &tag, const TransportI
             for (u32 index = 0; index < linkThreads.size(); index++) {
                 if (linkThreads[index] != nullptr && linkThreads[index]->joinable()) {
                     linkThreads[index]->join();
-                    CHK_RET(hrtResetDevice(deviceLogicId_)); // 防止线程里面异常退出，在进程中reset
+                    CHK_RET(hrtResetDevice(userDevId_)); // 防止线程里面异常退出，在进程中reset
                 }
             }
             linkThreads.clear();
@@ -1128,8 +1128,8 @@ HcclResult TransportManager::CreateDestSockets(const std::string &tag, RankId re
                 if (ret == HCCL_E_DRV) {
                     RankInfo loaclRankInfo = rankInfoList_[userRank_];
                     RankInfo remoteRankInfo  = rankInfoList_[remoteRank];
-                    DetectConnectionAnomalies::GetInstance(deviceLogicId_).AddIpQueue(loaclRankInfo, remoteRankInfo,
-                        NicType::VNIC_TYPE, deviceLogicId_);
+                    DetectConnectionAnomalies::GetInstance(userDevId_).AddIpQueue(loaclRankInfo, remoteRankInfo,
+                        NicType::VNIC_TYPE, userDevId_);
                 }
                 CHK_PRT_RET(true,
                     HCCL_ERROR("[Create][DestSockets]Wait Enable P2P Failed, src devicePhyId[%d], dst devicePhyId[%d], ret[%u]",
@@ -1210,7 +1210,7 @@ HcclResult TransportManager::PrintErrorInfo(NicType nicType)
             nicTypeStr = "unknown";
     }
     s64 phySuperPodId;
-    CHK_RET(hrtGetDeviceInfo(deviceLogicId_, HcclRtDeviceModuleType::HCCL_RT_MODULE_TYPE_SYSTEM,
+    CHK_RET(hrtGetDeviceInfo(userDevId_, HcclRtDeviceModuleType::HCCL_RT_MODULE_TYPE_SYSTEM,
                              HcclRtDeviceInfoType::HCCL_INFO_TYPE_SUPER_POD_ID, phySuperPodId));
     std::string logicSuperPodId = GetExternalInputLogicSuperPodId();
     if (logicSuperPodId.empty()) {
@@ -1238,7 +1238,7 @@ HcclResult TransportManager::CreateLink(const std::string &tag, const ErrContext
     // 给当前线程添加名字
     SetThreadName(threadStr);
     link = nullptr;
-    retOut = hrtSetDevice(deviceLogicId_);
+    retOut = hrtSetDevice(userDevId_);
     CHK_RET(retOut);
 
     SetWorkflowMode(workflowMode_); // 更新本线程的workflow
@@ -1313,8 +1313,8 @@ HcclResult TransportManager::CreateLink(const std::string &tag, const ErrContext
         }
 
         NicType nicType = sockets[0]->GetSocketType();
-        DetectConnectionAnomalies::GetInstance(deviceLogicId_).AddIpQueue(loaclRankInfo, remoteRankInfo, nicType,
-            deviceLogicId_);
+        DetectConnectionAnomalies::GetInstance(userDevId_).AddIpQueue(loaclRankInfo, remoteRankInfo, nicType,
+            userDevId_);
 
         char errorLogBuffer[LOG_TMPBUF_SIZE];
         s32 stringRet = snprintf_s(errorLogBuffer, LOG_TMPBUF_SIZE, LOG_TMPBUF_SIZE - 1U,
@@ -1418,11 +1418,11 @@ HcclResult TransportManager::SetMachinePara(const std::string &tag, MachineType 
         CHK_RET(hrtGetPairDevicePhyId(rankInfoList_[userRank_].devicePhyId, tempDevBackUpPhyId));
         u32 tempDevBackUpLogicId;
         CHK_RET(hrtGetDeviceIndexByPhyId(tempDevBackUpPhyId, tempDevBackUpLogicId));
-        machinePara.deviceLogicId = static_cast<s32>(tempDevBackUpLogicId);
-        HCCL_DEBUG("[%s]isBackup[%d], machinePara.deviceLogicId[%d].", __func__, isBackup, machinePara.deviceLogicId);
+        machinePara.userDevId = static_cast<s32>(tempDevBackUpLogicId);
+        HCCL_DEBUG("[%s]isBackup[%d], machinePara.userDevId[%d].", __func__, isBackup, machinePara.userDevId);
     } else {
-        machinePara.deviceLogicId = deviceLogicId_;
-        HCCL_DEBUG("[%s]isBackup[%d], machinePara.deviceLogicId[%d].", __func__, isBackup, machinePara.deviceLogicId);
+        machinePara.userDevId = userDevId_;
+        HCCL_DEBUG("[%s]isBackup[%d], machinePara.userDevId[%d].", __func__, isBackup, machinePara.userDevId);
     }
     
     machinePara.srcPorts = std::vector<std::uint16_t>(1, 0); /* 默认填充一个元素，0代表默认不配置 */

@@ -60,7 +60,7 @@ public:
 
     s32 GetLogicId() const
     {
-        return deviceLogicId_;
+        return userDevId_;
     }
     HcclNetDevDeployment GetNetDevDeployment() const
     {
@@ -113,7 +113,7 @@ public:
 private:
     NICDeployment nicDeployment_;
     s32 devicePhyId_;
-    s32 deviceLogicId_;
+    s32 userDevId_;
     HcclIpAddress localIp_;
     HcclIpAddress backupIp_;
     NicType nicType_;

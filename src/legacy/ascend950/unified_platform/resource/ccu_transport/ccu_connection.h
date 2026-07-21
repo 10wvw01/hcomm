@@ -77,7 +77,7 @@ private:
     CcuChannelInfo          channelInfo_{};
     std::vector<CcuJetty *> ccuJettys_;
 
-    int32_t       devLogicId{0};
+    int32_t       userDevId{0};
     uint32_t      dieId{0};
     uint32_t      funcId{0};
     RdmaHandle    rdmaHandle{nullptr};

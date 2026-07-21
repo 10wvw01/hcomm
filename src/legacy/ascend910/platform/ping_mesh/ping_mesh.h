@@ -174,7 +174,7 @@ private:
     std::unique_ptr<std::thread> connThread_;      // server端等待socket建链的背景线程
     HcclNetDevCtx netCtx_ = nullptr;               // 记录网络上下文信息
     std::shared_ptr<HDCommunicate> hdcD2H_ = nullptr; // 从device侧获取数据的接口
-    s32 deviceLogicId_ = 0;
+    s32 userDevId_ = 0;
     u32 devicePhyId_ = 0;
     bool isDeinited_ = false;
     bool isSocketClosed_ = false;
@@ -211,8 +211,8 @@ public:
     HcclResult HccnRpingRefillUbPayloadHead(u8 *originalHead, u32 payloadNum);
     HcclResult HccnRpingGetPayload(u32 deviceId, void **payload, u32 *payloadLen, HccnRpingMode mode);
 
-    inline s32 GetDeviceLogicId() {
-        return deviceLogicId_;
+    inline s32 GetUserDeviceId() {
+        return userDevId_;
     }
     inline HccnRpingMode GetMode() {
         return mode;

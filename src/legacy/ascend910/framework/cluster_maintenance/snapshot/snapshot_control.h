@@ -36,7 +36,7 @@ struct SnapshotCallbacks {
 
 class SnapshotControl {
 public:
-    static SnapshotControl& GetInstance(s32 deviceLogicId);
+    static SnapshotControl& GetInstance(s32 userDevId);
     SnapshotStatus GetStatus();
     HcclResult RegisterComm(const std::string &identifier, SnapshotSetInvalidComm setInvalidCommCallback,
         SnapshotCheckPreProcess preProcessCallback, SnapshotCheckPostProcess postProcessCallback);
@@ -64,7 +64,7 @@ private:
     SnapshotStatus status_{ SnapshotStatus::DEFAULT };
     std::mutex commMutex_;
     std::map<const std::string, SnapshotCallbacks> commCallbacks_;
-    s32 deviceLogicId_ { INVALID_INT };
+    s32 userDevId_ { INVALID_INT };
     u32 devicePhyId_ { INVALID_UINT };
     std::map<u32, Referenced> backupDeviceCount_; // key是backupDevPhyId
 };

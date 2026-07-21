@@ -42,19 +42,19 @@ public:
 
     CcuPfeCfgGenerator &operator=(const CcuPfeCfgGenerator &that) = delete;
 
-    static CcuPfeCfgGenerator &GetInstance(const int32_t deviceLogicId);
+    static CcuPfeCfgGenerator &GetInstance(const int32_t userDevId);
     std::vector<PfeJettyCtxCfg> GetPfeJettyCtxCfg(const uint8_t dieId);
 
 private:
     bool initFlag{false};
-    int32_t devLogicId{0};
+    int32_t userDevId{0};
     std::array<std::vector<PfeJettyCtxCfg>, MAX_CCU_IODIE_NUM> pfeJettyCtxCfgs; // 每个iodie上PfeJettyCtxCfg的映射关系
 
     explicit CcuPfeCfgGenerator() = default;
     ~CcuPfeCfgGenerator() = default;
 
-    void Init(const int32_t deviceLogicId);
-    HcclResult SetPfeJettyCtxCfgMap(const int32_t logicDeviceId);
+    void Init(const int32_t userDevId);
+    HcclResult SetPfeJettyCtxCfgMap(const int32_t userDevId);
 };
 
 }; // Hccl

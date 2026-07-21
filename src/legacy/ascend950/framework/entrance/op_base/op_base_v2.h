@@ -153,7 +153,7 @@ HcclResult HcclGetRankGraphV2(const HcclComm *comm, void **rankGraph);
 
 HcclResult HcclBarrierV2(HcclComm comm, aclrtStream stream);
 HcclResult HcclGetHeterogModeV2(HcclComm comm, HcclHeterogMode *mode);
-HcclResult WaitAllCommReady(s32 deviceLogicId);
+HcclResult WaitAllCommReady(s32 userDevId);
 
 HcclResult CommGetCCLBufSizeCfgV2(HcclComm comm, uint64_t *cclBufSize);
 
