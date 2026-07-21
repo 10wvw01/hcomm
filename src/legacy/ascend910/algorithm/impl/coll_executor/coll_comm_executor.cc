@@ -74,7 +74,7 @@ HcclResult CollCommExecutor::MultiRingAllReduce(const std::string &tag, DeviceMe
 
         if (ringIndex != (ringNum - 1)) {  // 0~ringNum-2的环
             if (workflowMode_ == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OPS_KERNEL_INFO_LIB) { // offline
-                CHK_RET(StreamActiveManager::GetInstance(topoAttr_.deviceLogicId).StreamActive(
+                CHK_RET(StreamActiveManager::GetInstance(topoAttr_.userDevId).StreamActive(
                     algResResp_->slaveStreams[ringIndex].ptr(), stream.ptr()));
             }
 
@@ -818,7 +818,7 @@ HcclResult CollCommExecutor::MultiRingReduceScatter(const std::string &tag, Devi
         }
         if (ringIndex != (ringNum - 1)) {  // 0~ringNum-2的环
             if (workflowMode_ == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OPS_KERNEL_INFO_LIB) { // offline
-                ret = StreamActiveManager::GetInstance(topoAttr_.deviceLogicId).StreamActive(
+                ret = StreamActiveManager::GetInstance(topoAttr_.userDevId).StreamActive(
                     algResResp_->slaveStreams[ringIndex].ptr(), stream.ptr());
                 CHK_PRT_RET(ret != HCCL_SUCCESS,
                     HCCL_ERROR("[CollCommExecutor][MultiRingReduceScatter]active stream[%u], failed",
@@ -978,7 +978,7 @@ HcclResult CollCommExecutor::MultiRingGather(const std::string &tag, DeviceMem i
 
         if (ringIndex != (ringNum - 1)) {  // 0~ringNum-2的环
             if (workflowMode_ == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OPS_KERNEL_INFO_LIB) { // offline
-                CHK_RET(StreamActiveManager::GetInstance(topoAttr_.deviceLogicId).StreamActive(
+                CHK_RET(StreamActiveManager::GetInstance(topoAttr_.userDevId).StreamActive(
                     algResResp_->slaveStreams[ringIndex].ptr(), stream.ptr()));
             }
             ret = LocalNotify::Wait(algResResp_->slaveStreams[ringIndex], dispatcher_,
@@ -1108,7 +1108,7 @@ HcclResult CollCommExecutor::MultiRingReduceScatterConcurrent(const std::string 
         bool isSdma = multRingsSliceZero[ringIndex].first;
         if (ringIndex != (ringNum - 1)) {  // 0~ringNum-2的环
             if (workflowMode_ == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OPS_KERNEL_INFO_LIB) { // offline
-                ret = StreamActiveManager::GetInstance(topoAttr_.deviceLogicId).StreamActive(
+                ret = StreamActiveManager::GetInstance(topoAttr_.userDevId).StreamActive(
                     algResResp_->slaveStreams[ringIndex].ptr(), stream.ptr());
                 CHK_PRT_RET(ret != HCCL_SUCCESS,
                     HCCL_ERROR("[CollCommExecutor][MultiRingReduceScatterConcurrent]active stream[%u], failed",
@@ -1368,7 +1368,7 @@ HcclResult CollCommExecutor::MultiRingMultiRootScatter(const std::string &tag, D
 
         if (ringIndex != (ringNum - 1)) {
             if (workflowMode_ == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OPS_KERNEL_INFO_LIB) { // offline
-                CHK_RET(StreamActiveManager::GetInstance(topoAttr_.deviceLogicId).StreamActive(
+                CHK_RET(StreamActiveManager::GetInstance(topoAttr_.userDevId).StreamActive(
                     algResResp_->slaveStreams[ringIndex].ptr(), stream.ptr()));
             }
         }
@@ -2067,7 +2067,7 @@ HcclResult CollCommExecutor::MultiRingScatter(const std::string &tag, DeviceMem 
 
         if (ringIndex != (ringNum - 1)) {
             if (workflowMode_ == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OPS_KERNEL_INFO_LIB) { // offline
-                ret = StreamActiveManager::GetInstance(topoAttr_.deviceLogicId).StreamActive(
+                ret = StreamActiveManager::GetInstance(topoAttr_.userDevId).StreamActive(
                     algResResp_->slaveStreams[ringIndex].ptr(), stream.ptr());
                 CHK_PRT_RET(ret != HCCL_SUCCESS,
                     HCCL_ERROR("[CollCommExecutor][MultiRingScatter]stream[%u],active stream failed", ringIndex), ret);

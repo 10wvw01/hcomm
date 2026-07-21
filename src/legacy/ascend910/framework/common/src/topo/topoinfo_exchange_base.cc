@@ -126,15 +126,15 @@ HcclResult TopoInfoExchangeBase::RecvClusterInfoMsg(std::shared_ptr<HcclSocket> 
     CHK_PRT_RET(step != currentStep_, HCCL_ERROR("[Recv][ClusterInfoMsg]RecvClusterInfo step failed "\
         "step[%u] vs currentStep_[%u]", step, currentStep_), HCCL_E_INTERNAL);
 
-    s32 logicDevId = 0;
+    s32 userDevId = 0;
     u32 devPhyId = 0;
-    CHK_RET(hrtGetDevice(&logicDevId));
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(logicDevId), devPhyId));
+    CHK_RET(hrtGetDevice(&userDevId));
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(userDevId), devPhyId));
     HcclIpAddress localHostIp;
     CHK_RET(GetLocalHostIP(localHostIp, devPhyId));
 
     bool isRoot = (localHostIp == GetExternalInputMasterInfo().serverIp &&
-        logicDevId == static_cast<s32>(GetExternalInputMasterInfo().serverDeviceId));
+        userDevId == static_cast<s32>(GetExternalInputMasterInfo().serverDeviceId));
     errormessage = "No rank in the communicator can connect to the root node within the timeout period. List of unconnected ranks: " + 
                    std::string(jClusterJson["fault_info"].dump().c_str());
     if (!isRoot && jClusterJson.find("fault_type") != jClusterJson.end() &&

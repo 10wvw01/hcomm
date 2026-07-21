@@ -34,7 +34,7 @@ LocalRdmaRmaBufferImpl::LocalRdmaRmaBufferImpl(
 LocalRdmaRmaBufferImpl::LocalRdmaRmaBufferImpl(const HcclNetDevCtx netDevCtx, void* addr, u64 size,
     const RmaMemType memType, const LocalRdmaRmaBufferImpl& parent)
     : RmaBuffer(netDevCtx, addr, size, memType, RmaType::RDMA_RMA, true),
-      deviceLogicId(parent.deviceLogicId), rdmaHandle(parent.rdmaHandle),
+      userDevId(parent.userDevId), rdmaHandle(parent.rdmaHandle),
       mrHandle(parent.mrHandle), lkey(parent.lkey), devAddrID(parent.devAddrID),
       initialized_(true)
 {
@@ -55,50 +55,50 @@ LocalRdmaRmaBufferImpl::~LocalRdmaRmaBufferImpl()
 std::unordered_map<s32, std::unordered_map<std::string, u32>> g_devAddrIdentifierMap;
 std::mutex g_devAddrIdentifierMutex;
 
-bool IsDevAddrExistInDevAddrIdentifierMap(s32 deviceLogicId, const std::string &devAddrID)
+bool IsDevAddrExistInDevAddrIdentifierMap(s32 userDevId, const std::string &devAddrID)
 {
     std::lock_guard<std::mutex> lock(g_devAddrIdentifierMutex);
-    if (g_devAddrIdentifierMap.find(deviceLogicId) != g_devAddrIdentifierMap.end()) {
-        return (g_devAddrIdentifierMap[deviceLogicId].find(devAddrID) != g_devAddrIdentifierMap[deviceLogicId].end());
+    if (g_devAddrIdentifierMap.find(userDevId) != g_devAddrIdentifierMap.end()) {
+        return (g_devAddrIdentifierMap[userDevId].find(devAddrID) != g_devAddrIdentifierMap[userDevId].end());
     }
     return false;
 }
 
-HcclResult AddDevAddrIdentifierMap(s32 deviceLogicId, const std::string &devAddrID)
+HcclResult AddDevAddrIdentifierMap(s32 userDevId, const std::string &devAddrID)
 {
-    CHK_PRT_RET(deviceLogicId == INVALID_INT,
-        HCCL_ERROR("[AddDevAddrIdentifierMap] deviceLogicId is error."),
+    CHK_PRT_RET(userDevId == INVALID_INT,
+        HCCL_ERROR("[AddDevAddrIdentifierMap] userDevId is error."),
         HCCL_E_PARA);
     CHK_PRT_RET(devAddrID.empty(),
         HCCL_ERROR("[AddDevAddrIdentifierMap] devAddrID is error."),
         HCCL_E_PARA);
     // devAddrID exit
-    bool isDevAddrExist = IsDevAddrExistInDevAddrIdentifierMap(deviceLogicId, devAddrID);
+    bool isDevAddrExist = IsDevAddrExistInDevAddrIdentifierMap(userDevId, devAddrID);
     std::lock_guard<std::mutex> lock(g_devAddrIdentifierMutex);
     if (isDevAddrExist) {
-        g_devAddrIdentifierMap[deviceLogicId][devAddrID] += 1;
+        g_devAddrIdentifierMap[userDevId][devAddrID] += 1;
         return HCCL_SUCCESS;
     }
-    // 确保 deviceLogicId 和 devAddrID 的 map 已经被初始化
-    if (g_devAddrIdentifierMap.find(deviceLogicId) == g_devAddrIdentifierMap.end()) {
-        g_devAddrIdentifierMap[deviceLogicId] = {};
+    // 确保 userDevId 和 devAddrID 的 map 已经被初始化
+    if (g_devAddrIdentifierMap.find(userDevId) == g_devAddrIdentifierMap.end()) {
+        g_devAddrIdentifierMap[userDevId] = {};
     }
-    g_devAddrIdentifierMap[deviceLogicId][devAddrID] = 1;
+    g_devAddrIdentifierMap[userDevId][devAddrID] = 1;
     return HCCL_SUCCESS;
 }
 
-HcclResult DeDevAddrIdentifierMap(s32 deviceLogicId, const std::string &devAddrID)
+HcclResult DeDevAddrIdentifierMap(s32 userDevId, const std::string &devAddrID)
 {
-    bool isDevAddrExist = IsDevAddrExistInDevAddrIdentifierMap(deviceLogicId, devAddrID);
+    bool isDevAddrExist = IsDevAddrExistInDevAddrIdentifierMap(userDevId, devAddrID);
     CHK_PRT_RET(!isDevAddrExist,
         HCCL_ERROR("[LocalRdmaRmaBufferImpl][DeDevAddrIdentifierMap]devAddrID is not existed."),
         HCCL_E_PARA);
     std::lock_guard<std::mutex> lock(g_devAddrIdentifierMutex);
-    if (g_devAddrIdentifierMap[deviceLogicId][devAddrID] > 0) {
-        g_devAddrIdentifierMap[deviceLogicId][devAddrID]--;
-        if (g_devAddrIdentifierMap[deviceLogicId][devAddrID] == 0) {
-            g_devAddrIdentifierMap[deviceLogicId].erase(devAddrID);
-            HCCL_RUN_INFO("Entry-%s: deviceLogicId[%d] erased.", __func__, deviceLogicId);
+    if (g_devAddrIdentifierMap[userDevId][devAddrID] > 0) {
+        g_devAddrIdentifierMap[userDevId][devAddrID]--;
+        if (g_devAddrIdentifierMap[userDevId][devAddrID] == 0) {
+            g_devAddrIdentifierMap[userDevId].erase(devAddrID);
+            HCCL_RUN_INFO("Entry-%s: userDevId[%d] erased.", __func__, userDevId);
         }
     }
     return HCCL_SUCCESS;
@@ -107,22 +107,22 @@ HcclResult DeDevAddrIdentifierMap(s32 deviceLogicId, const std::string &devAddrI
 HcclResult LocalRdmaRmaBufferImpl::Init()
 {
     CHK_PTR_NULL(netDevCtx);
-    deviceLogicId           = (static_cast<NetDevContext *>(netDevCtx))->GetLogicId();
+    userDevId           = (static_cast<NetDevContext *>(netDevCtx))->GetLogicId();
     HcclIpAddress localIp   = (static_cast<NetDevContext *>(netDevCtx))->GetLocalIp();
     bool isBackupIpValid = !(static_cast<NetDevContext *>(netDevCtx))->GetBackupIp().IsInvalid();
     RaResourceInfo raResourceInfo;
-    CHK_RET(NetworkManager::GetInstance(deviceLogicId).GetRaResourceInfo(raResourceInfo));
+    CHK_RET(NetworkManager::GetInstance(userDevId).GetRaResourceInfo(raResourceInfo));
     rdmaHandle = raResourceInfo.nicSocketMap[localIp].nicRdmaHandle;
     CHK_PTR_NULL(rdmaHandle);
     if (isBackupIpValid) {
-        HCCL_INFO("[%s] before hrtGetDevice deviceLogicId[%d], isBackupIpValid[%d]", __func__, deviceLogicId, isBackupIpValid);
-        CHK_RET(hrtGetDevice(&deviceLogicId));
-        HCCL_INFO("[%s] after hrtGetDevice deviceLogiID[%d]", __func__, deviceLogicId);
+        HCCL_INFO("[%s] before hrtGetDevice userDevId[%d], isBackupIpValid[%d]", __func__, userDevId, isBackupIpValid);
+        CHK_RET(hrtGetDevice(&userDevId));
+        HCCL_INFO("[%s] after hrtGetDevice deviceLogiID[%d]", __func__, userDevId);
     }
     // host内存地址映射
     devAddr = addr;
     if (memType == RmaMemType::HOST) {
-        CHK_RET(MemMappingManager::GetInstance(deviceLogicId).GetDevVA(deviceLogicId, addr, size, devAddr));
+        CHK_RET(MemMappingManager::GetInstance(userDevId).GetDevVA(userDevId, addr, size, devAddr));
     }
     HCCL_DEBUG("[Init]addr[%p], size[%llu], devAddr[%p], memType[%d]", addr, size, devAddr, memType);
 
@@ -141,7 +141,7 @@ HcclResult LocalRdmaRmaBufferImpl::Init()
     CHK_RET(hrtRaRegGlobalMr(rdmaHandle, info, mrHandle));
     HCCL_DEBUG("[Init][RegMr] LocalRdmaRmaBuffer rdmaHandle[%p], mrHandle[%p].", rdmaHandle, mrHandle);
     // 信息保存
-    CHK_RET(AddDevAddrIdentifierMap(deviceLogicId, devAddrID));
+    CHK_RET(AddDevAddrIdentifierMap(userDevId, devAddrID));
     this->lkey  = info.lkey;
     initialized_ = true;
     return HCCL_SUCCESS;
@@ -176,26 +176,26 @@ HcclResult LocalRdmaRmaBufferImpl::Destroy()
 
             // 防止重复释放内存，仅在内存使用个数 = 0 时，释放内存
             HcclResult retDe = HCCL_SUCCESS;
-            retDe = DeDevAddrIdentifierMap(deviceLogicId, devAddrID);
+            retDe = DeDevAddrIdentifierMap(userDevId, devAddrID);
             if (retDe != HCCL_SUCCESS) {
                 HCCL_WARNING("[Destroy][DeRegMr][DeDevAddrIdentifierMap]err[%d] deDevAddrIdentifierMap failed.", retDe);
             }
-            if (!IsDevAddrExistInDevAddrIdentifierMap(deviceLogicId, devAddrID)) {
+            if (!IsDevAddrExistInDevAddrIdentifierMap(userDevId, devAddrID)) {
                 ret = hrtRaDeRegGlobalMr(rdmaHandle, mrHandle);
             }
 
             if (ret != HCCL_SUCCESS) {
                 HCCL_ERROR("[LocalRdmaRmaBufferImpl][Destroy]deReg Global Mr failed, "
-                    "ret[%d], dev[%d], ptr[%p], size[%llu]", ret, deviceLogicId, addr, size);
+                    "ret[%d], dev[%d], ptr[%p], size[%llu]", ret, userDevId, addr, size);
             }
         }
 
         // host内存解映射
         if (memType == RmaMemType::HOST) {
-            ret = MemMappingManager::GetInstance(deviceLogicId).ReleaseDevVA(deviceLogicId, addr, size);
+            ret = MemMappingManager::GetInstance(userDevId).ReleaseDevVA(userDevId, addr, size);
             if (ret != HCCL_SUCCESS) {
                 HCCL_ERROR("[LocalRdmaRmaBufferImpl][Destroy]release dev va failed, "
-                    "ret[%d], dev[%d], ptr[%p], size[%llu]", ret, deviceLogicId, addr, size);
+                    "ret[%d], dev[%d], ptr[%p], size[%llu]", ret, userDevId, addr, size);
             }
         }
 

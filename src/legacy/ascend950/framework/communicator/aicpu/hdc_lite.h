@@ -35,7 +35,7 @@ private:
     HcclResult UpdateCache(u32 timeoutSec);
 
     std::unique_ptr<Buffer> devMem;
-    u32 deviceLogicId{ 0xFFFFFFFF };
+    u32 userDevId{ 0xFFFFFFFF };
     u32 flag{ HCCLV2_HDC_TYPE_D2H };
     u32 buffLen{ 0 };
 

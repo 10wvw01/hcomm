@@ -64,7 +64,7 @@ struct OrderLaunchResMgr
 
 class OrderLaunch {
 public:
-    static OrderLaunch& GetInstance(s32 deviceLogicID);
+    static OrderLaunch& GetInstance(s32 userDevId);
     HcclResult RegisterOrderLaunch(const std::string &group);
     HcclResult UnRegisterOrderLaunch(const std::string &group);
 

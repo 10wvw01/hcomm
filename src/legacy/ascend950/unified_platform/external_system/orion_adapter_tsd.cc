@@ -16,7 +16,7 @@ namespace Hccl {
 
 const std::string HDC_TYPE_EXT_PAM = "--hdcType=18";
 
-HcclResult HrtOpenTsdProcess(u32 deviceLogicId)
+HcclResult HrtOpenTsdProcess(u32 userDevId)
 {
     rtNetServiceOpenArgs openArgs;
     rtProcExtParam extParam{};
@@ -26,10 +26,10 @@ HcclResult HrtOpenTsdProcess(u32 deviceLogicId)
     openArgs.extParamList = &extParam;
     rtError_t aclret = rtOpenNetService(&openArgs);
     if (aclret != 0) {
-        HCCL_INFO("deviceLogicId = %u TsdProcessOpen fail aclret:%d\n", deviceLogicId, aclret);
+        HCCL_INFO("userDevId = %u TsdProcessOpen fail aclret:%d\n", userDevId, aclret);
         return HcclResult::HCCL_E_UNAVAIL;
     } else {
-        HCCL_INFO("deviceLogicId = %u TsdProcessOpen success\n", deviceLogicId);
+        HCCL_INFO("userDevId = %u TsdProcessOpen success\n", userDevId);
         return HcclResult::HCCL_SUCCESS;
     }
 }

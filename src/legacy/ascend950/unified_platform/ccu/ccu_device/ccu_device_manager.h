@@ -228,38 +228,38 @@ public:
     CcuDeviceManager() = delete;
     ~CcuDeviceManager() = delete;
 
-    static HcclResult GetCcuVersion(const int32_t deviceLogicId, CcuVersion &ccuVersion);
+    static HcclResult GetCcuVersion(const int32_t userDevId, CcuVersion &ccuVersion);
 
-    static HcclResult GetCcuResourceSpaceBufInfo(const int32_t deviceLogicId, const uint8_t dieId,
+    static HcclResult GetCcuResourceSpaceBufInfo(const int32_t userDevId, const uint8_t dieId,
         uint64_t &addr, uint64_t &size);
-    static HcclResult GetCcuResourceSpaceTokenInfo(const int32_t deviceLogicId, const uint8_t dieId,
+    static HcclResult GetCcuResourceSpaceTokenInfo(const int32_t userDevId, const uint8_t dieId,
         uint64_t &tokenId, uint64_t &tokenValue);
-    static HcclResult GetCcuResourceSpaceTokenInfoForLocal(const int32_t deviceLogicId, const uint8_t dieId,
+    static HcclResult GetCcuResourceSpaceTokenInfoForLocal(const int32_t userDevId, const uint8_t dieId,
         uint64_t &tokenId, uint64_t &tokenValue);
     
-    static HcclResult ConfigChannel(const int32_t deviceLogicId, const uint8_t dieId, ChannelCfg &cfg);
-    static HcclResult GetLoopChannelId(const int32_t deviceLogicId, const uint8_t srcDieId, const uint8_t dstDieId,
+    static HcclResult ConfigChannel(const int32_t userDevId, const uint8_t dieId, ChannelCfg &cfg);
+    static HcclResult GetLoopChannelId(const int32_t userDevId, const uint8_t srcDieId, const uint8_t dstDieId,
         uint32_t &channIdx);
 
-    static HcclResult GetResource(const int32_t deviceLogicId, const CcuResHandle handle, CcuResRepository &ccuResRepo);
-    static HcclResult AllocResHandle(const int32_t deviceLogicId, const CcuResReq resReq, CcuResHandle &handle);
-    static HcclResult ReleaseResHandle(const int32_t deviceLogicId, const CcuResHandle handle);
+    static HcclResult GetResource(const int32_t userDevId, const CcuResHandle handle, CcuResRepository &ccuResRepo);
+    static HcclResult AllocResHandle(const int32_t userDevId, const CcuResReq resReq, CcuResHandle &handle);
+    static HcclResult ReleaseResHandle(const int32_t userDevId, const CcuResHandle handle);
 
-    static HcclResult AllocIns(const int32_t deviceLogicId, const uint8_t dieId, const uint32_t num, ResInfo &insInfo);
-    static HcclResult ReleaseIns(const int32_t deviceLogicId, const uint8_t dieId, ResInfo &insInfo);
-    static HcclResult AllocCke(const int32_t deviceLogicId, const uint8_t dieId, const uint32_t num,
+    static HcclResult AllocIns(const int32_t userDevId, const uint8_t dieId, const uint32_t num, ResInfo &insInfo);
+    static HcclResult ReleaseIns(const int32_t userDevId, const uint8_t dieId, ResInfo &insInfo);
+    static HcclResult AllocCke(const int32_t userDevId, const uint8_t dieId, const uint32_t num,
         std::vector<ResInfo>& ckeInfos);
-    static HcclResult ReleaseCke(const int32_t deviceLogicId, const uint8_t dieId, std::vector<ResInfo> &ckeInfos);
-    static HcclResult AllocXn(const int32_t deviceLogicId, const uint8_t dieId, const uint32_t num,
+    static HcclResult ReleaseCke(const int32_t userDevId, const uint8_t dieId, std::vector<ResInfo> &ckeInfos);
+    static HcclResult AllocXn(const int32_t userDevId, const uint8_t dieId, const uint32_t num,
         std::vector<ResInfo>& xnInfos);
-    static HcclResult ReleaseXn(const int32_t deviceLogicId, const uint8_t dieId, std::vector<ResInfo> &xnInfos);
+    static HcclResult ReleaseXn(const int32_t userDevId, const uint8_t dieId, std::vector<ResInfo> &xnInfos);
 
-    static HcclResult GetMissionKey(const int32_t deviceLogicId, const uint8_t dieId, uint32_t &missionKey);
-    static HcclResult GetInstructionNum(const int32_t deviceLogicId, const uint8_t dieId, uint32_t &instrNum);
-    static HcclResult GetXnBaseAddr(const uint32_t devLogicId, const uint8_t dieId, uint64_t &xnBaseAddr);
+    static HcclResult GetMissionKey(const int32_t userDevId, const uint8_t dieId, uint32_t &missionKey);
+    static HcclResult GetInstructionNum(const int32_t userDevId, const uint8_t dieId, uint32_t &instrNum);
+    static HcclResult GetXnBaseAddr(const uint32_t userDevId, const uint8_t dieId, uint64_t &xnBaseAddr);
 };
 
-HcclResult CheckDieValid(const char *funcName, const int32_t devLogicId, const uint8_t dieId,
+HcclResult CheckDieValid(const char *funcName, const int32_t userDevId, const uint8_t dieId,
     const std::array<bool, MAX_CCU_IODIE_NUM> &dieEnableFlags);
 
 }; // namespace Hccl

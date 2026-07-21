@@ -17,7 +17,7 @@
 namespace hccl {
 class HcclCallbackTask {
 public:
-    HcclCallbackTask(u32 devicePhyId, u32 deviceLogicId,
+    HcclCallbackTask(u32 devicePhyId, u32 userDevId,
         HcclDispatcher dispatcher, NICDeployment nicDeployment);
     ~HcclCallbackTask();
     HcclResult CallbackRegStream(rtStream_t stream);
@@ -25,7 +25,7 @@ private:
     void CallbackThread();
     HcclResult CloseCallbackThread();
     u32 devicePhyId_;
-    s32 deviceLogicId_;
+    s32 userDevId_;
     HcclDispatcher dispatcher_;
     NICDeployment nicDeployment_;
     std::unique_ptr<std::thread> callbackThread_;

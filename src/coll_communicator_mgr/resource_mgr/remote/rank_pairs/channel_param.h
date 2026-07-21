@@ -82,7 +82,7 @@ struct HcclChannelUrmaRes {
     void* channelSizeAddr;            // 存放序列化后deivce channel size的指针
     u32*  remoteRankList;            // 序列化后返回给host侧的device侧rankList地址
     u32*  remoteRankId;              // 记录每个channel的对端rank
-    s32   deviceLogicId{0};          // 基础通信使用
+    s32   userDevId{0};          // 基础通信使用
     u32   deviceType{0};             // 基础通信使用
     DevAicpuChannelConfig channelConfig; // 收编channel配置类变量
     void* ctxList{nullptr};          // device侧ctx指针数组，非null时kernel写ctx->deviceChannel
@@ -114,7 +114,7 @@ struct HcclChannelHccsRes {
     u32 localRank{0};
     u32 remoteDevicePhyId{0};      // 远端 PhyId
     u32 localDevicePhyId{0};
-    s32 localDeviceLogicId{0};
+    s32 localUserDevId{0};
     hccl::MachineType machineType{hccl::MachineType::MACHINE_RESERVED_TYPE};  // client或者server
     u32 localBufSize{0};
     u32 remoteBufSize{0};
@@ -123,7 +123,7 @@ struct HcclChannelHccsRes {
 };
 
 struct HcommDeviceInfo {
-    s32 deviceLogicId{0};
+    s32 userDevId{0};
     u32 devicePhyId{0};
     u32 deviceType{0};
 };

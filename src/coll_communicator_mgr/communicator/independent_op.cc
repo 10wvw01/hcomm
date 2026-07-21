@@ -42,7 +42,7 @@ HcclResult IndependentOp::SetIndependentOpConfig(const CommConfig &commConfig, c
 
     // Aicpu通信域初始化参数
     snprintf_s(commAicpuParam_.hcomId, HCOMID_MAX_SIZE, HCOMID_MAX_SIZE - 1, "%s", commId_.c_str());
-    commAicpuParam_.deviceLogicId = topoAttr.deviceLogicId;
+    commAicpuParam_.userDevId = topoAttr.userDevId;
     commAicpuParam_.devicePhyId = topoAttr.devicePhyId;
     commAicpuParam_.deviceType = static_cast<u32>(topoAttr.deviceType);
     commAicpuParam_.kfcControlTransferH2DParams = kfcControlTransferH2DParams;
@@ -50,9 +50,9 @@ HcclResult IndependentOp::SetIndependentOpConfig(const CommConfig &commConfig, c
     commAicpuParam_.userRank = topoAttr.userRank;
     commAicpuParam_.userRankSize = topoAttr.userRankSize;
     CHK_PRT(channelMgr_.SetHcclQos(commConfig.GetConfigHcclQos()));
-    HCCL_INFO("[IndependentOp][%s] Hcom[%s] threadNum[%u], notifyPerThread[%u], cclBufferSize[%llu], deviceLogicId[%u], "
+    HCCL_INFO("[IndependentOp][%s] Hcom[%s] threadNum[%u], notifyPerThread[%u], cclBufferSize[%llu], userDevId[%u], "
         "devicePhyId[%u], deviceType[%u], userRank[%u], userRankSize[%u]", __func__, commId_.c_str(), threadNum_, notifyNumPerThread_,
-        cclBufferSize_, commAicpuParam_.deviceLogicId, commAicpuParam_.devicePhyId,
+        cclBufferSize_, commAicpuParam_.userDevId, commAicpuParam_.devicePhyId,
         commAicpuParam_.deviceType, commAicpuParam_.userRank, commAicpuParam_.userRankSize);
     return HCCL_SUCCESS;
 }

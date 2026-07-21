@@ -24,7 +24,7 @@ struct DevAicpuCommConfig {
 // 自定义算子aicpu通信域公共初始化参数
 struct CommAicpuParam {
     char hcomId[HCOMID_MAX_SIZE];
-    s32 deviceLogicId;
+    s32 userDevId;
     u32 devicePhyId;
     u32 deviceType;
     u32 userRankSize;

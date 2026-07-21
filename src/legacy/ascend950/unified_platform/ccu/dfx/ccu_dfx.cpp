@@ -35,10 +35,10 @@ HcclResult GetCcuErrorMsg(s32 deviceId, uint16_t status, const ParaCcu &ccuTaskP
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult GetCcuJettys(s32 deviceLogicId, const ParaCcu& ccuTaskParam, std::vector<CcuJetty *>& ccuJettys)
+HcclResult GetCcuJettys(s32 userDevId, const ParaCcu& ccuTaskParam, std::vector<CcuJetty *>& ccuJettys)
 {
     TRY_CATCH_RETURN(
-        CcuErrorHandler::GetCcuJettys(deviceLogicId, ccuTaskParam, ccuJettys);
+        CcuErrorHandler::GetCcuJettys(userDevId, ccuTaskParam, ccuJettys);
     );
     return HcclResult::HCCL_SUCCESS;
 }

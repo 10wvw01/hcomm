@@ -33,7 +33,7 @@ constexpr u32 LINK_TYPE_MODE_UB = 7;
 constexpr u32 RPING_RESULT_STATE_VALID = 2;
 constexpr u32 TARGET_NUM_MAX = 16;
 
-inline HccnResult HccnRpingInitInter(uint32_t &devLogicIdInter, HccnRpingInitAttr *initAttrInter,
+inline HccnResult HccnRpingInitInter(uint32_t &userDevIdInter, HccnRpingInitAttr *initAttrInter,
         PingMesh *rpingInter, u32 &npuNumInter,std::string &ipAddrDesInter)
 {
     u32 bufferSizeInter = 0;
@@ -58,7 +58,7 @@ inline HccnResult HccnRpingInitInter(uint32_t &devLogicIdInter, HccnRpingInitAtt
  	        return HCCN_E_PARA;
  	    }
         ipAddr = HcclIpAddress(std::string(initAttrInter->ipAddr));
-        ret = rpingInter->HccnRpingInit(devLogicIdInter, LINK_TYPE_MODE_ROCE, ipAddr, initAttrInter->port,
+        ret = rpingInter->HccnRpingInit(userDevIdInter, LINK_TYPE_MODE_ROCE, ipAddr, initAttrInter->port,
             npuNumInter, bufferSizeInter, initAttrInter->sl, initAttrInter->tc);
         if (ret != HCCL_SUCCESS) {
             HCCL_ERROR("[HccnRpingInitInter] init fail, bufferSize:%u", bufferSizeInter);
@@ -75,7 +75,7 @@ inline HccnResult HccnRpingInitInter(uint32_t &devLogicIdInter, HccnRpingInitAtt
         }
         Eid eid = HcclIpAddress::StrToEID(std::string(initAttrInter->eid));
         ipAddr = HcclIpAddress(eid);
-        ret = rpingInter->HccnRpingInit(devLogicIdInter, LINK_TYPE_MODE_UB, ipAddr, initAttrInter->port,
+        ret = rpingInter->HccnRpingInit(userDevIdInter, LINK_TYPE_MODE_UB, ipAddr, initAttrInter->port,
             npuNumInter, bufferSizeInter, initAttrInter->sl, initAttrInter->tc);
         if (ret != HCCL_SUCCESS) {
             HCCL_ERROR("[HccnRpingInitInter] init fail, bufferSize:%u, ret:%d", bufferSizeInter, ret);
@@ -88,7 +88,7 @@ inline HccnResult HccnRpingInitInter(uint32_t &devLogicIdInter, HccnRpingInitAtt
 }
 
 
-HccnResult HccnRpingInit(uint32_t devLogicId, HccnRpingInitAttr *initAttr, HccnRpingCtx *rpingCtx)
+HccnResult HccnRpingInit(uint32_t userDevId, HccnRpingInitAttr *initAttr, HccnRpingCtx *rpingCtx)
 {
     // 校验入参
     CHK_PRT_RET(initAttr == nullptr, HCCL_ERROR("[HccnRpingInit]initAttr is null."), HCCN_E_PARA);
@@ -107,17 +107,17 @@ HccnResult HccnRpingInit(uint32_t devLogicId, HccnRpingInitAttr *initAttr, HccnR
     if (initAttr->mode == HCCN_RPING_MODE_UB && IsSupportHCCLV2(socNamePtr)) {
         initAttrDes = std::string(initAttr->eid).c_str();
     }
-    HCCL_RUN_INFO("[HccnRpingInit]devLogicId:%u, mode:%d port:%u npuNum:%u bufferSize:%u sl:%u tc:%u ip:%s", devLogicId,
+    HCCL_RUN_INFO("[HccnRpingInit]userDevId:%u, mode:%d port:%u npuNum:%u bufferSize:%u sl:%u tc:%u ip:%s", userDevId,
     initAttr->mode, initAttr->port, initAttr->npuNum, initAttr->bufferSize, initAttr->sl, initAttr->tc, initAttrDes);
     // 获取device id
-    s32 currDevLogicId = 0;
-    HcclResult ret = hrtGetDeviceRefresh(&currDevLogicId);
+    s32 currUserDevId = 0;
+    HcclResult ret = hrtGetDeviceRefresh(&currUserDevId);
     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[HccnRpingInit]cannot get device logic id, ret[%d].", ret), HCCN_E_FAIL);
 
     // 判断devLogicId与pingmesh所记录的是否一致
-    if (devLogicId != static_cast<u32>(currDevLogicId)) {
+    if (userDevId != static_cast<u32>(currUserDevId)) {
         HCCL_ERROR("[HccnRpingInit]Input device logicId[%u] don't match current logicId[%d].",
-            devLogicId, currDevLogicId);
+            userDevId, currUserDevId);
         return HCCN_E_FAIL;
     }
     // 构造一个pingmesh实例, 用于存放初始化的pingmesh信息
@@ -128,16 +128,16 @@ HccnResult HccnRpingInit(uint32_t devLogicId, HccnRpingInitAttr *initAttr, HccnR
     u32 npuNum = 0;
     std::string ipAddrDes;
 
-    if (HccnRpingInitInter(devLogicId, initAttr, rping, npuNum, ipAddrDes) != 0) {
-        HCCL_ERROR("[HccnRpingInit]Pingmesh init failed, devLogicId:%u, port:%u, npuNum:%u, sl:%u"
-        " tc:%u ip:%s", devLogicId, initAttr->port, npuNum, initAttr->sl, initAttr->tc,
+    if (HccnRpingInitInter(userDevId, initAttr, rping, npuNum, ipAddrDes) != 0) {
+        HCCL_ERROR("[HccnRpingInit]Pingmesh init failed, userDevId:%u, port:%u, npuNum:%u, sl:%u"
+        " tc:%u ip:%s", userDevId, initAttr->port, npuNum, initAttr->sl, initAttr->tc,
         ipAddrDes);
         delete rping; // 初始化失败释放内存
         return HCCN_E_FAIL;
     }
 
-    HCCL_RUN_INFO("[HccnRpingInit]Pingmesh init success, devLogicId:%u, mode:%d port:%u npuNum:%u sl:%u"
-        " tc:%u ip:%s", devLogicId, initAttr->mode, initAttr->port, npuNum, initAttr->sl, initAttr->tc, ipAddrDes);
+    HCCL_RUN_INFO("[HccnRpingInit]Pingmesh init success, userDevId:%u, mode:%d port:%u npuNum:%u sl:%u"
+        " tc:%u ip:%s", userDevId, initAttr->mode, initAttr->port, npuNum, initAttr->sl, initAttr->tc, ipAddrDes);
     // 记录pingmesh指针
     *rpingCtx = rping;
     return HCCN_SUCCESS;
@@ -152,25 +152,25 @@ HccnResult HccnRpingDeinit(HccnRpingCtx rpingCtx)
     CHK_PRT_RET(rpingCtx == nullptr, HCCL_ERROR("[HccnRpingDeinit]rpingCtx is null."), HCCN_E_PARA);
     PingMesh *rping = static_cast<PingMesh*>(rpingCtx);
     // 获取device id
-    s32 devLogicId = 0;
-    HcclResult ret = hrtGetDeviceRefresh(&devLogicId);
+    s32 userDevId = 0;
+    HcclResult ret = hrtGetDeviceRefresh(&userDevId);
     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[HccnRpingDeinit]cannot get device logic id, ret[%d].", ret), HCCN_E_FAIL);
 
     // 判断devLogicId与pingmesh所记录的是否一致
-    if (devLogicId != rping->GetDeviceLogicId()) {
+    if (userDevId != rping->GetUserDeviceId()) {
         HCCL_ERROR("[HccnRpingDeinit]curr devId[%d] don't match record logicId[%d].",
-            devLogicId, rping->GetDeviceLogicId());
+            userDevId, rping->GetUserDeviceId());
         return HCCN_E_PARA;
     }
 
-    ret = rping->HccnRpingDeinit(static_cast<u32>(devLogicId));
+    ret = rping->HccnRpingDeinit(static_cast<u32>(userDevId));
     delete rping; // 先释放资源
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[HccnRpingDeinit]Device[%d] deinit fail, ret[%d]", devLogicId, ret);
+        HCCL_ERROR("[HccnRpingDeinit]Device[%d] deinit fail, ret[%d]", userDevId, ret);
         return HCCN_E_FAIL;
     }
 
-    HCCL_RUN_INFO("[HccnRpingDeinit]Device[%d] deinit success", devLogicId);
+    HCCL_RUN_INFO("[HccnRpingDeinit]Device[%d] deinit success", userDevId);
     return HCCN_SUCCESS;
 }
 
@@ -254,17 +254,17 @@ HccnResult HccnRpingAddTargetWithCfg(HccnRpingCtx rpingCtx, uint32_t targetNum, 
     HCCL_DEBUG("[HccnRpingAddTargetWithCfg]targetNum:%u connectTimeout:%u", targetNum, config->connectTimeout);
     PingMesh *rping = static_cast<PingMesh*>(rpingCtx);
     // 获取device id
-    s32 devLogicId = 0;
-    HcclResult ret = hrtGetDeviceRefresh(&devLogicId);
+    s32 userDevId = 0;
+    HcclResult ret = hrtGetDeviceRefresh(&userDevId);
     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[HccnRpingAddTargetWithCfg]cannot get device logic id, ret[%d].", ret), HCCN_E_FAIL);
 
     // 判断devLogicId与pingmesh所记录的是否一致
-    if (devLogicId != rping->GetDeviceLogicId()) {
+    if (userDevId != rping->GetUserDeviceId()) {
         HCCL_ERROR("[HccnRpingAddTargetWithCfg]curr devId[%d] don't match record logicId[%d].",
-            devLogicId, rping->GetDeviceLogicId());
+            userDevId, rping->GetUserDeviceId());
         return HCCN_E_PARA;
     }
-    HCCL_DEBUG("[HccnRpingAddTargetWithCfg] device id is %d.", devLogicId);
+    HCCL_DEBUG("[HccnRpingAddTargetWithCfg] device id is %d.", userDevId);
 
     // 将入参转换为内部接口可以使用的类型
     RpingInput *input = new (std::nothrow) RpingInput[targetNum];
@@ -284,15 +284,15 @@ HccnResult HccnRpingAddTargetWithCfg(HccnRpingCtx rpingCtx, uint32_t targetNum, 
             return HCCN_E_MEM;
         }
     }
-    ret = rping->HccnRpingAddTarget(static_cast<u32>(devLogicId), targetNum, input, config);
+    ret = rping->HccnRpingAddTarget(static_cast<u32>(userDevId), targetNum, input, config);
     if (ret != 0) {
-        HCCL_ERROR("[HccnRpingAddTarget]Device[%d] add targetNum %u fail, ret[%d]", devLogicId, targetNum, ret);
+        HCCL_ERROR("[HccnRpingAddTarget]Device[%d] add targetNum %u fail, ret[%d]", userDevId, targetNum, ret);
         delete[] input;
         return HCCN_E_FAIL;
     }
 
     delete[] input;
-    HCCL_RUN_INFO("[HccnRpingAddTargetWithCfg]Device[%d] add targetNum %u success.", devLogicId, targetNum);
+    HCCL_RUN_INFO("[HccnRpingAddTargetWithCfg]Device[%d] add targetNum %u success.", userDevId, targetNum);
     return HCCN_SUCCESS;
 }
  
@@ -307,17 +307,17 @@ HccnResult HccnRpingRemoveTarget(HccnRpingCtx rpingCtx, uint32_t targetNum, Hccn
     HCCL_DEBUG("[HccnRpingRemoveTarget]targetNum:%u", targetNum);
     PingMesh *rping = static_cast<PingMesh*>(rpingCtx);
     // 获取device id
-    s32 devLogicId = 0;
-    HcclResult ret = hrtGetDeviceRefresh(&devLogicId);
+    s32 userDevId = 0;
+    HcclResult ret = hrtGetDeviceRefresh(&userDevId);
     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[HccnRpingRemoveTarget]cannot get device logic id, ret[%d].", ret), HCCN_E_FAIL);
 
     // 判断devLogicId与pingmesh所记录的是否一致
-    if (devLogicId != rping->GetDeviceLogicId()) {
+    if (userDevId != rping->GetUserDeviceId()) {
         HCCL_ERROR("[HccnRpingRemoveTarget]curr devId[%d] don't match record logicId[%d].",
-            devLogicId, rping->GetDeviceLogicId());
+            userDevId, rping->GetUserDeviceId());
         return HCCN_E_PARA;
     }
-    HCCL_DEBUG("[HccnRpingRemoveTarget] device id is %d", devLogicId);
+    HCCL_DEBUG("[HccnRpingRemoveTarget] device id is %d", userDevId);
 
     // 将入参转换为内部接口可以使用的类型
     RpingInput *input = new (std::nothrow) RpingInput[targetNum];
@@ -334,15 +334,15 @@ HccnResult HccnRpingRemoveTarget(HccnRpingCtx rpingCtx, uint32_t targetNum, Hccn
         input[in].addrType = target[in].addrType;
     }
 
-    ret = rping->HccnRpingRemoveTarget(static_cast<u32>(devLogicId), targetNum, input);
+    ret = rping->HccnRpingRemoveTarget(static_cast<u32>(userDevId), targetNum, input);
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[HccnRpingRemoveTarget]Device[%d] remove targetNum %u fail, ret[%d]", devLogicId, targetNum, ret);
+        HCCL_ERROR("[HccnRpingRemoveTarget]Device[%d] remove targetNum %u fail, ret[%d]", userDevId, targetNum, ret);
         delete[] input;
         return HCCN_E_FAIL;
     }
 
     delete[] input;
-    HCCL_RUN_INFO("[HccnRpingRemoveTarget]Device[%d] remove targetNum %u success.", devLogicId, targetNum);
+    HCCL_RUN_INFO("[HccnRpingRemoveTarget]Device[%d] remove targetNum %u success.", userDevId, targetNum);
     return HCCN_SUCCESS;
 }
 
@@ -382,16 +382,16 @@ HccnResult HccnRpingGetTarget(HccnRpingCtx rpingCtx, uint32_t targetNum, HccnRpi
     HCCL_DEBUG("[HccnRpingGetTarget]targetNum:%u", targetNum);
     PingMesh *rping = static_cast<PingMesh*>(rpingCtx);
     // 获取device id
-    s32 devLogicId = 0;
-    HcclResult ret = hrtGetDeviceRefresh(&devLogicId);
+    s32 userDevId = 0;
+    HcclResult ret = hrtGetDeviceRefresh(&userDevId);
     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[HccnRpingGetTarget]cannot get device logic id, ret[%d].", ret), HCCN_E_FAIL);
 
     // 判断devLogicId与pingmesh所记录的是否一致
-    if (devLogicId != rping->GetDeviceLogicId()) {
-        HCCL_ERROR("[HccnRpingGetTarget]curr devId[%d] don't match record logicId[%d].", devLogicId, rping->GetDeviceLogicId());
+    if (userDevId != rping->GetUserDeviceId()) {
+        HCCL_ERROR("[HccnRpingGetTarget]curr devId[%d] don't match record logicId[%d].", userDevId, rping->GetUserDeviceId());
         return HCCN_E_PARA;
     }
-    HCCL_DEBUG("[HccnRpingGetTarget] device id is %d", devLogicId);
+    HCCL_DEBUG("[HccnRpingGetTarget] device id is %d", userDevId);
 
     // 将入参转换为内部接口可以使用的类型
     RpingInput *input = new (std::nothrow) RpingInput[targetNum];
@@ -411,9 +411,9 @@ HccnResult HccnRpingGetTarget(HccnRpingCtx rpingCtx, uint32_t targetNum, HccnRpi
         delete[] input;
         return HCCN_E_MEM;
     }
-    ret = rping->HccnRpingGetTarget(static_cast<u32>(devLogicId), targetNum, input, state);
+    ret = rping->HccnRpingGetTarget(static_cast<u32>(userDevId), targetNum, input, state);
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[HccnRpingGetTarget]Device[%d] get targetNum %u fail, ret[%d]", devLogicId, targetNum, ret);
+        HCCL_ERROR("[HccnRpingGetTarget]Device[%d] get targetNum %u fail, ret[%d]", userDevId, targetNum, ret);
         delete[] input;
         delete[] state;
         return HCCN_E_FAIL;
@@ -422,7 +422,7 @@ HccnResult HccnRpingGetTarget(HccnRpingCtx rpingCtx, uint32_t targetNum, HccnRpi
     ConvertTargetState(targetNum, state, targetState);
     delete[] input;
     delete[] state;
-    HCCL_RUN_INFO("[HccnRpingGetTarget]Device[%d] get targetNum %u success.", devLogicId, targetNum);
+    HCCL_RUN_INFO("[HccnRpingGetTarget]Device[%d] get targetNum %u success.", userDevId, targetNum);
     return HCCN_SUCCESS;
 }
 
@@ -433,24 +433,24 @@ HccnResult HccnRpingBatchPingStart(HccnRpingCtx rpingCtx, uint32_t pktNum, uint3
     HCCL_DEBUG("[HccnRpingBatchPingStart]pktNum:%u, interval:%u, timeout:%u", pktNum, interval, timeout);
     PingMesh *rping = static_cast<PingMesh*>(rpingCtx);
     // 获取device id
-    s32 devLogicId = 0;
-    HcclResult ret = hrtGetDeviceRefresh(&devLogicId);
+    s32 userDevId = 0;
+    HcclResult ret = hrtGetDeviceRefresh(&userDevId);
     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[HccnRpingBatchPingStart]cannot get device logic id, ret[%d].", ret), HCCN_E_PARA);
 
     // 判断devLogicId与pingmesh所记录的是否一致
-    if (devLogicId != rping->GetDeviceLogicId()) {
+    if (userDevId != rping->GetUserDeviceId()) {
         HCCL_ERROR("[HccnRpingBatchPingStart]curr devId[%d] don't match record logicId[%d].",
-            devLogicId, rping->GetDeviceLogicId());
+            userDevId, rping->GetUserDeviceId());
         return HCCN_E_PARA;
     }
 
-    ret = rping->HccnRpingBatchPingStart(static_cast<u32>(devLogicId), pktNum, interval, timeout);
+    ret = rping->HccnRpingBatchPingStart(static_cast<u32>(userDevId), pktNum, interval, timeout);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
-        HCCL_ERROR("[HccnRpingBatchPingStart]task start failed, devLogicId[%d], ret[%d], pktNum:%u, interval:%u, timeout:%u.",
-        devLogicId, ret, pktNum, interval, timeout), HCCN_E_FAIL);
+        HCCL_ERROR("[HccnRpingBatchPingStart]task start failed, userDevId[%d], ret[%d], pktNum:%u, interval:%u, timeout:%u.",
+        userDevId, ret, pktNum, interval, timeout), HCCN_E_FAIL);
 
-    HCCL_RUN_INFO("[HccnRpingBatchPingStart]task start success, devLogicId:%d, pktNum:%u, interval:%u, timeout:%u.",
-        devLogicId, pktNum, interval, timeout);
+    HCCL_RUN_INFO("[HccnRpingBatchPingStart]task start success, userDevId:%d, pktNum:%u, interval:%u, timeout:%u.",
+        userDevId, pktNum, interval, timeout);
     return HCCN_SUCCESS;
 }
 
@@ -460,22 +460,22 @@ HccnResult HccnRpingBatchPingStop(HccnRpingCtx rpingCtx)
     CHK_PRT_RET(rpingCtx == nullptr, HCCL_ERROR("[HccnRpingBatchPingStop]rpingCtx is null.", rpingCtx), HCCN_E_PARA);
     PingMesh *rping = static_cast<PingMesh*>(rpingCtx);
     // 获取device id
-    s32 devLogicId = 0;
-    HcclResult ret = hrtGetDeviceRefresh(&devLogicId);
+    s32 userDevId = 0;
+    HcclResult ret = hrtGetDeviceRefresh(&userDevId);
     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[HccnRpingBatchPingStop]cannot get device logic id, ret[%d].", ret), HCCN_E_PARA);
 
     // 判断devLogicId与pingmesh所记录的是否一致
-    if (devLogicId != rping->GetDeviceLogicId()) {
+    if (userDevId != rping->GetUserDeviceId()) {
         HCCL_ERROR("[HccnRpingBatchPingStop]curr devId[%d] don't match record logicId[%d].",
-            devLogicId, rping->GetDeviceLogicId());
+            userDevId, rping->GetUserDeviceId());
         return HCCN_E_PARA;
     }
 
-    ret = rping->HccnRpingBatchPingStop(static_cast<u32>(devLogicId));
+    ret = rping->HccnRpingBatchPingStop(static_cast<u32>(userDevId));
     CHK_PRT_RET(ret != HCCL_SUCCESS,
-        HCCL_ERROR("[HccnRpingBatchPingStop]task stop failed, devLogicId[%d] ret[%d].", devLogicId, ret), HCCN_E_FAIL);
+        HCCL_ERROR("[HccnRpingBatchPingStop]task stop failed, userDevId[%d] ret[%d].", userDevId, ret), HCCN_E_FAIL);
 
-    HCCL_RUN_INFO("[HccnRpingBatchPingStop]task stop success, devLogicId[%d].", devLogicId);
+    HCCL_RUN_INFO("[HccnRpingBatchPingStop]task stop success, userDevId[%d].", userDevId);
     return HCCN_SUCCESS;
 }
 
@@ -528,13 +528,13 @@ HccnResult HccnRpingGetResult(HccnRpingCtx rpingCtx, uint32_t targetNum, HccnRpi
     HCCL_DEBUG("[HccnRpingGetResult]targetNum:%u", targetNum);
     PingMesh *rping = static_cast<PingMesh*>(rpingCtx);
     // 获取device id
-    s32 devLogicId = 0;
-    HcclResult ret = hrtGetDeviceRefresh(&devLogicId);
+    s32 userDevId = 0;
+    HcclResult ret = hrtGetDeviceRefresh(&userDevId);
     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[HccnRpingGetResult]cannot get device logic id, ret[%d].", ret), HCCN_E_FAIL);
 
     // 判断devLogicId与pingmesh所记录的是否一致
-    if (devLogicId != rping->GetDeviceLogicId()) {
-        HCCL_ERROR("[HccnRpingGetResult]curr devId[%d] not match record[%d].", devLogicId, rping->GetDeviceLogicId());
+    if (userDevId != rping->GetUserDeviceId()) {
+        HCCL_ERROR("[HccnRpingGetResult]curr devId[%d] not match record[%d].", userDevId, rping->GetUserDeviceId());
         return HCCN_E_PARA;
     }
 
@@ -553,14 +553,14 @@ HccnResult HccnRpingGetResult(HccnRpingCtx rpingCtx, uint32_t targetNum, HccnRpi
         delete[] output;
         return HCCN_E_FAIL;
     }
-    ret = rping->HccnRpingGetResult(static_cast<u32>(devLogicId), targetNum, input, output);
+    ret = rping->HccnRpingGetResult(static_cast<u32>(userDevId), targetNum, input, output);
     if (ret == HCCL_E_AGAIN) {
         delete[] input;
         delete[] output;
         return HCCN_E_AGAIN;
     }
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[HccnRpingGetResult]Device[%d] get result fail, targetNum[%u] ret[%d]", devLogicId, targetNum, ret);
+        HCCL_ERROR("[HccnRpingGetResult]Device[%d] get result fail, targetNum[%u] ret[%d]", userDevId, targetNum, ret);
         delete[] input;
         delete[] output;
         return HCCN_E_FAIL;
@@ -568,7 +568,7 @@ HccnResult HccnRpingGetResult(HccnRpingCtx rpingCtx, uint32_t targetNum, HccnRpi
     PutResult(targetNum, result, output); 
     delete[] input;
     delete[] output;
-    HCCL_RUN_INFO("[HccnRpingGetResult]Device[%d] get result success, targetNum[%u].", devLogicId, targetNum);
+    HCCL_RUN_INFO("[HccnRpingGetResult]Device[%d] get result success, targetNum[%u].", userDevId, targetNum);
     return HCCN_SUCCESS;
 }
 
@@ -581,21 +581,21 @@ HccnResult HccnRpingGetPayload(HccnRpingCtx rpingCtx, void **payload, uint32_t *
     CHK_PRT_RET(rpingCtx == nullptr, HCCL_ERROR("[HccnRpingGetPayload]rpingCtx is null."), HCCN_E_PARA);
     PingMesh *rping = static_cast<PingMesh*>(rpingCtx);
     // 获取device id
-    s32 devLogicId = 0;
-    HcclResult ret = hrtGetDeviceRefresh(&devLogicId);
+    s32 userDevId = 0;
+    HcclResult ret = hrtGetDeviceRefresh(&userDevId);
     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[HccnRpingGetPayload]cannot get device logic id, ret[%d].", ret), HCCN_E_FAIL);
 
     // 判断devLogicId与pingmesh所记录的是否一致
-    if (devLogicId != rping->GetDeviceLogicId()) {
-        HCCL_ERROR("[HccnRpingGetPayload]curr devId[%d] not match record[%d].", devLogicId, rping->GetDeviceLogicId());
+    if (userDevId != rping->GetUserDeviceId()) {
+        HCCL_ERROR("[HccnRpingGetPayload]curr devId[%d] not match record[%d].", userDevId, rping->GetUserDeviceId());
         return HCCN_E_PARA;
     }
 
-    ret = rping->HccnRpingGetPayload(static_cast<u32>(devLogicId), payload, payloadLen, rping->GetMode());
-    CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[HccnRpingGetPayload]Device[%d] get payload fail, ret[%d]", devLogicId, ret),
+    ret = rping->HccnRpingGetPayload(static_cast<u32>(userDevId), payload, payloadLen, rping->GetMode());
+    CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[HccnRpingGetPayload]Device[%d] get payload fail, ret[%d]", userDevId, ret),
         HCCN_E_FAIL);
 
-    HCCL_RUN_INFO("[HccnRpingGetPayload]Device[%d] get payload success, payloadLen[%u].", devLogicId, *payloadLen);
+    HCCL_RUN_INFO("[HccnRpingGetPayload]Device[%d] get payload success, payloadLen[%u].", userDevId, *payloadLen);
     return HCCN_SUCCESS;
 }
 

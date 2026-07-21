@@ -35,7 +35,7 @@ u64 RegisteredCcuCtxMgr::Register(std::unique_ptr<CcuCtxGroup> ccuCtxGroupPtr, c
     InsExeQue::ExtInsExeEntity   entity;
     entity.isFuncBlock = isFuncBlock; //  是否需要将ctxGroup翻译为FuncBlock
     entity.ctxGroup    = std::move(*ccuCtxGroupPtr);
-    HcclResult res     = InsExeQue::RegisterExtendInstruction(devLogicId, entity, execId);
+    HcclResult res     = InsExeQue::RegisterExtendInstruction(userDevId, entity, execId);
     if (res != HcclResult::HCCL_SUCCESS) {
         THROW<InternalException>(
             StringFormat("[RegisteredCcuCtxMgr::%s] errNo[0x%016llx] Register fail.", __func__, HCCL_ERROR_CODE(res)));
@@ -56,7 +56,7 @@ RegisteredCcuCtxMgr::~RegisteredCcuCtxMgr()
     for (auto &registeredId : registeredIds) {
         for (auto &execIdInfo : registeredId.second) {
             InsExeQue::ExtInsExeEntityId entityId = static_cast<InsExeQue::ExtInsExeEntityId>(execIdInfo.second);
-            InsExeQue::DeregisterExtendInstruction(devLogicId, entityId);
+            InsExeQue::DeregisterExtendInstruction(userDevId, entityId);
             HCCL_INFO("[RegisteredCcuCtxMgr:%s]Destroy execId[%u]", __func__, entityId);
         }
     }
