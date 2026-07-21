@@ -69,8 +69,6 @@ public:
     static HcclResult ChannelGetRemoteMems(ChannelHandle channelHandle, uint32_t *memNum, CommMem **remoteMem, char ***memInfos);
     static HcclResult ChannelKernelDestroy(ChannelHandle *channelHandles, uint32_t listNum, aclrtBinHandle binHandle);
     static HcclResult ChannelDestroy(const ChannelHandle *channels, uint32_t channelNum, aclrtBinHandle binHandle = nullptr);
-    // Device Reset：在 Rdma/UbCtx DeInit 前按 logic device 拆掉 Channel，使叶子 Unreg/Unimport 时 ctx 仍有效
-    static HcclResult ChannelDestroyAllByDevice(int32_t deviceLogicId);
     static HcclResult ChannelGet(const ChannelHandle channelHandle, void **channel);
 
     static HcclResult ChannelClean(const ChannelHandle *channelList, uint32_t channelNum);

@@ -12,7 +12,6 @@
 #include <cstdint>
 #include <map>
 #include <memory>
-#include <unordered_set>
 #include <vector>
 #include "exception_handler.h"
 #include "channel_param.h"
@@ -827,44 +826,6 @@ HcclResult ChannelProcess::ChannelDestroy(const ChannelHandle *channels, uint32_
         CHK_RET(ChannelKernelDestroy(deviceHandles.data(), deviceHandles.size(), binHandle));
     }
     HCCL_INFO("[%s] SUCCESS.", __func__);
-    return HCCL_SUCCESS;
-}
-
-HcclResult ChannelProcess::ChannelDestroyAllByDevice(int32_t deviceLogicId)
-{
-    HCCL_INFO("[%s] START. deviceLogicId[%d].", __func__, deviceLogicId);
-
-    // 先挪出 shared_ptr，锁外再释放，避免 ~Channel 重入 g_ChannelMapMtx
-    std::vector<std::shared_ptr<Channel>> channelsToRelease;
-    {
-        std::lock_guard<std::mutex> lock(g_ChannelMapMtx);
-        std::unordered_set<ChannelHandle> hostHandles;
-
-        for (auto it = g_ChannelD2HMap.begin(); it != g_ChannelD2HMap.end();) {
-            if (it->first.deviceId == deviceLogicId) {
-                hostHandles.insert(it->second);
-                it = g_ChannelD2HMap.erase(it);
-            } else {
-                ++it;
-            }
-        }
-
-        channelsToRelease.reserve(hostHandles.size());
-        for (ChannelHandle hostHandle : hostHandles) {
-            auto itC = g_ChannelMap.find(hostHandle);
-            if (itC == g_ChannelMap.end()) {
-                continue;
-            }
-            HCCL_INFO("[%s] erase channel: deviceLogicId[%d], hostHandle[0x%llx], ptr[%p]",
-                __func__, deviceLogicId, hostHandle, itC->second.get());
-            channelsToRelease.push_back(std::move(itC->second));
-            g_ChannelMap.erase(itC);
-        }
-    }
-
-    const size_t n = channelsToRelease.size();
-    channelsToRelease.clear(); // ~AicpuTsUrmaChannel → Notify/Connection Unreg（此时 UbCtx 应仍有效）
-    HCCL_INFO("[%s] SUCCESS. destroyed channel num[%zu], deviceLogicId[%d].", __func__, n, deviceLogicId);
     return HCCL_SUCCESS;
 }
 

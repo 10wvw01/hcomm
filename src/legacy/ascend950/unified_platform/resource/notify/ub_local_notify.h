@@ -52,7 +52,7 @@ private:
     HrtRaUbLocalMemRegOutParam    reqReg;
     void*                         lmemHandle{nullptr};
 
-    void ReleaseResource() const;
+    void ReleaseResource();
 };
 
 } // namespace Hccl
