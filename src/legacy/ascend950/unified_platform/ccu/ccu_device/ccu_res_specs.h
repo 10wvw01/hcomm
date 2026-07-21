@@ -33,7 +33,6 @@ constexpr uint32_t CCU_MEM_INFO_SIZE = 64;
 
 constexpr uint64_t CCU_RESOURCE_INS_RESERVE_SIZE = 0x100000;  // INS预留空间1M
 constexpr uint64_t CCU_V1_RESOURCE_GSA_RESERVE_SIZE = 0x8000; // v1 GSA预留空间32K
-constexpr uint64_t CCU_V1_RESOURCE_XN_RESERVE_SIZE = 0x8000;  // v1 XN预留空间32K
 constexpr uint16_t CCU_RESOURCE_XN_PER_SIZE    = 8;
 
 constexpr uint32_t MOVE_16_BITS = 16;
