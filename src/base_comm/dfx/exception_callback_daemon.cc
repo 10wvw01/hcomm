@@ -14,10 +14,7 @@
 #include "stream_lite.h"
 #include "aicpu_thread_process.h"
 #include "exception_callback_mgr.h"
-
-extern "C" {
-int drvGetLocalDevIDByHostDevID(uint32_t host_dev_id, uint32_t* local_dev_id);
-}
+#include "ascend_hal.h"
 
 namespace Hcomm {
 
@@ -106,8 +103,8 @@ int32_t ExceptionCallBackDeamon::HandleExceptionCqe() {
         uint32_t phyId = streamLite->GetDevPhyId();
 
         uint32_t localDevId = 0;
-        int32_t drvRet = drvGetLocalDevIDByHostDevID(phyId, &localDevId);
-        if (drvRet != 0) {
+        drvError_t drvRet = drvGetLocalDevIDByHostDevID(phyId, &localDevId);
+        if (drvRet != DRV_ERROR_NONE) {
             HCCL_ERROR("[ExceptionCallBackDeamon][HandleExceptionCqe] drvGetLocalDevIDByHostDevID failed, "
                        "phyId=%u, ret=%d", phyId, drvRet);
             continue;
