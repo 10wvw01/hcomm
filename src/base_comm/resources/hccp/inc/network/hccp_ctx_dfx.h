@@ -12,7 +12,7 @@
 #define HCCP_CTX_DFX_H
 
 #include <stdint.h>
-#include <stdbool.h>
+#include <sys/time.h>
 
 #ifdef __cplusplus
 extern "C" {
