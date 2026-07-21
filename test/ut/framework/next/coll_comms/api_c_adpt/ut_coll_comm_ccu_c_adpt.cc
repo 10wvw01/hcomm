@@ -96,7 +96,7 @@ TEST_F(HcclCommAssignCcuInsTest,
     MockCcuInstanceFound();
     MOCKER(HcommCcuInsDestroy)
         .expects(once())
-        .with(insHandle, 0)
+        .with(insHandle)
         .will(returnValue(CcuResult::CCU_SUCCESS));
 
     HcclResult ret = HcclCommAssignCcuIns(comm, insHandle);
