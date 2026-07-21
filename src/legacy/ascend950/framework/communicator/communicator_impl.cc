@@ -3554,7 +3554,7 @@ HcclResult CommunicatorImpl::GetKFCWorkSpaceVA(const std::string &memTag, const 
     }
 
     CHK_RET(AllocAndRegKFCWorkSpace(*size, memTag));
-    shared_ptr<DevBuffer> newWorkspace = DevBuffer::Create(reinterpret_cast<uintptr_t>(it->second.accessVA_), *size);
+    shared_ptr<DevBuffer> newWorkspace = DevBuffer::Create(static_cast<uintptr_t>(it->second.accessVA_), *size);
     tagWorkspaceVAMap_.insert(make_pair(memTag, newWorkspace));
     if (newCreated != nullptr) {
         *newCreated = true;
