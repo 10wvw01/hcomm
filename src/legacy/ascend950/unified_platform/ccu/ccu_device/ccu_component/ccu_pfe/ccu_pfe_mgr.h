@@ -44,14 +44,14 @@ struct PfeCtx {
 
 class CcuPfeMgr {
 public:
-    CcuPfeMgr(const int32_t devLogicId, const uint8_t dieId, const uint32_t devPhyId);
+    CcuPfeMgr(const int32_t userDevId, const uint8_t dieId, const uint32_t devPhyId);
     CcuPfeMgr() = default;
     ~CcuPfeMgr() = default;
 
     HcclResult GetPfeStrategy(uint32_t feId, PfeJettyStrategy &pfeJettyStrategy) const;
 
 private:
-    int32_t devLogicId_{0};
+    int32_t userDevId_{0};
     uint8_t dieId_{0};
     uint32_t devPhyId_{0};
 

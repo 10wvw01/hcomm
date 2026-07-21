@@ -55,7 +55,7 @@ PingMesh::PingMesh()
 PingMesh::~PingMesh()
 {
     if (!isDeinited_) { // 如果没有主动释放过资源，析构时需要释放一下
-        HccnRpingDeinit(deviceLogicId_);
+        HccnRpingDeinit(userDevId_);
     }
 }
 
@@ -758,7 +758,7 @@ HcclResult PingMesh::HccnRaInit(u32 deviceId)
     RaInitConfig config = { devicePhyId_, static_cast<u32>(NICDeployment::NIC_DEPLOYMENT_DEVICE),
         HDC_SERVICE_TYPE_RDMA_V2 };
     u32 rpingInterfaceVersion = 0;
-    CHK_RET(NetworkManager::GetInstance(deviceLogicId_).PingMeshRaPingInit(deviceLogicId_, devicePhyId_, &config));
+    CHK_RET(NetworkManager::GetInstance(userDevId_).PingMeshRaPingInit(userDevId_, devicePhyId_, &config));
     CHK_RET(hrtRaGetInterfaceVersion(devicePhyId_, RPING_INTERFACE_OPCODE, &rpingInterfaceVersion));
     if (rpingInterfaceVersion < RPING_INTERFACE_VERSION) {
         HCCL_ERROR("[HCCN][HccnRpingInit]this package[%u] does not support rpingInterface for device.",
@@ -798,13 +798,13 @@ HcclResult PingMesh::HccnSupportedAndGetphyid(u32 deviceId, LinkType netMode)
         return HCCL_E_NOT_SUPPORT;
     }
     // 获取并验证设备物理id
-    deviceLogicId_ = deviceId;
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(deviceLogicId_), devicePhyId_));
-    if (deviceId != static_cast<u32>(deviceLogicId_)) {
-        HCCL_ERROR("[HCCN][HccnSupportedAndGetphyid]Input device logicId[%u] don't match real logicId[%d].", deviceId, deviceLogicId_);
+    userDevId_ = deviceId;
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(userDevId_), devicePhyId_));
+    if (deviceId != static_cast<u32>(userDevId_)) {
+        HCCL_ERROR("[HCCN][HccnSupportedAndGetphyid]Input device logicId[%u] don't match real logicId[%d].", deviceId, userDevId_);
         return HCCL_E_PARA;
     }
-    HCCL_INFO("[HCCN][HccnSupportedAndGetphyid]Device logic id is [%d], phy id is [%u].", deviceLogicId_, devicePhyId_);
+    HCCL_INFO("[HCCN][HccnSupportedAndGetphyid]Device logic id is [%d], phy id is [%u].", userDevId_, devicePhyId_);
     return HCCL_SUCCESS;
 }
 
@@ -882,7 +882,7 @@ HcclResult PingMesh::HccnRpingInit(u32 deviceId, u32 mode, HcclIpAddress ipAddr,
         HCCL_INFO("[HCCN][HccnRpingInit]Device[%u] init success.", deviceId);
 
         // 建链并发送初始化信息
-        ret = HcclNetOpenDev(&netCtx_, NicType::DEVICE_NIC_TYPE, devicePhyId_, deviceLogicId_, ipAddr);
+        ret = HcclNetOpenDev(&netCtx_, NicType::DEVICE_NIC_TYPE, devicePhyId_, userDevId_, ipAddr);
         if (ret != HCCL_SUCCESS || netCtx_ == nullptr) {
             status = RpingInitState::HCCL_RAPING_NEED_DEINIT;
             HCCL_ERROR("[HCCN][HccnRpingInit]HcclNetOpenDev fail, deviceId[%u] ret[%d] netCtx_[%p].", deviceId, ret, netCtx_);

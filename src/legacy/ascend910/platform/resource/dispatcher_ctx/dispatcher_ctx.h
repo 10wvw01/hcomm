@@ -47,7 +47,7 @@ class DispatcherCtx {
         HcclDispatcher dispatcher_{nullptr};
 
         u32 devicePhyId_ = INVALID_UINT;
-        u32 deviceLogicId_ = INVALID_UINT;
+        u32 userDevId_ = INVALID_UINT;
         DevType deviceType_ = DevType::DEV_TYPE_COUNT;
         u32 waitTimeOut_ = INVALID_UINT;
         HcclResult DispatcherInit(CtxDispatcherType type, const s32 devicePhyId, HcclDispatcher *dispatcher);

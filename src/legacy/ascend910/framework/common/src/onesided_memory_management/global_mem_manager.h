@@ -45,14 +45,14 @@ public:
 
 private:
     HcclResult CheckOverlapAndInsert(GlobalMemRecord& memRecord, void** memRecordHandle);
-    HcclResult CheckOneSidedBackupAndSetDevId(const HcclIpAddress &ipAddr, u32 &backupDevPhyId, u32 &backupDevLogicId, std::vector<HcclIpAddress> &localIpList, bool &isOneSidedTaskAndBackupInitA3);
+    HcclResult CheckOneSidedBackupAndSetDevId(const HcclIpAddress &ipAddr, u32 &backupDevPhyId, u32 &backupUserDevId, std::vector<HcclIpAddress> &localIpList, bool &isOneSidedTaskAndBackupInitA3);
 
     std::set<GlobalMemRecord> memRecordSet_{}; // 内存记录，按照type>addr>size排序
     std::unordered_set<void*> validHandlePtrSet{}; // 记录handle地址，用于校验用户传入的是否是handle的地址
     std::mutex lock_;   // 锁保证多线程访问安全
     std::map<PortInfo, std::pair<NicType, HcclNetDevCtx>> netDevCtxMap_{};
     u32 devicePhyId_{INVALID_UINT};
-    s32 deviceLogicId_{INVALID_INT};
+    s32 userDevId_{INVALID_INT};
     bool nicInited_{false};
     bool isInited_{false};
     std::unique_ptr<HcclSocketManager> socketManager_;

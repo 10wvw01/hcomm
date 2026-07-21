@@ -123,7 +123,7 @@ public:
     u32 realUserRank_;  // world group中的userrank
     u32 userRankSize_;
     u32 devicePhyId_;
-    s32 deviceLogicId_;
+    s32 userDevId_;
     bool hcomGroupNicInit_;
     bool heterogRaInit_;
     bool hostRdmaInitFlag_;

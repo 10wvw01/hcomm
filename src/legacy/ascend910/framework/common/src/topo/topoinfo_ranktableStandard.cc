@@ -55,7 +55,7 @@ HcclResult TopoinfoRanktableStandard::GetSelfClusterInfo(HcclCommParams &params)
     CHK_RET(hrtGetDeviceType(params.deviceType));
     params.rank = params_.rank;
     params.userRank = params_.rank;
-    params.logicDevId = params_.logicDevId;
+    params.userDevId = params_.userDevId;
     params.totalRanks = params_.totalRanks;
     params.serverId = params_.serverId;
     return HCCL_SUCCESS;
@@ -126,10 +126,10 @@ HcclResult TopoinfoRanktableStandard::ParserClusterInfo(hccl::HcclCommParams &pa
             HCCL_ERROR("[Parse][ClusterInfo]check rankList[%u] rankId[%u] failed",
                 rankId, rankTable.rankList[rankId].rankId), HCCL_E_UNAVAIL);
         u32 devId = rankTable.rankList[rankId].deviceInfo.devicePhyId;
-        CHK_RET(hrtGetDevice(&params.logicDevId));
+        CHK_RET(hrtGetDevice(&params.userDevId));
 
         u32 devicePhyId = 0;
-        CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(params.logicDevId), devicePhyId));
+        CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(params.userDevId), devicePhyId));
 
         CHK_PRT_RET(devicePhyId != static_cast<u32>(devId),
             HCCL_ERROR("[Parse][ClusterInfo]ranktable config devId[%d],but local devId[%u]", devId,
@@ -285,11 +285,11 @@ HcclResult TopoinfoRanktableStandard::GetCloudHcomInfo(hccl::HcclCommParams &par
 
     if (!IsTaskNumCalMode()) {
         // 获取当前操作的逻辑ID并转换为物理ID
-        s32 deviceLogicId = -1; // device logic id 的无效值
-        CHK_RET(hrtGetDevice(&deviceLogicId));
+        s32 userDevId = -1; // device logic id 的无效值
+        CHK_RET(hrtGetDevice(&userDevId));
 
         u32 devicePhyId = INVALID_UINT; // device phy id 的无效值
-        CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(deviceLogicId), devicePhyId));
+        CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(userDevId), devicePhyId));
 
         for (u32 index = 0; index < rankTable.rankList.size(); index++) {
             HCCL_INFO(" rank: %u  phyId:%u identify:%s podName:%s", rank, devicePhyId, identify.c_str(),

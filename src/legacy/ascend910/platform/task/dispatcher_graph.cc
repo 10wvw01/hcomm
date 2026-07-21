@@ -26,8 +26,8 @@ __attribute__((weak)) HcclResult LaunchGraphAndGetGraphInfo(void *fftsPubInfo, v
     uint32_t timeout, uint32_t *ctxNum, void **descBuf, size_t *descBufLen);
 
 namespace hccl {
-DispatcherGraph::DispatcherGraph(const s32 deviceLogicId)
-    : DispatcherPub(deviceLogicId), fftsCtxsPtr(nullptr), disableFfts_(true), multiQpMode_(false)
+DispatcherGraph::DispatcherGraph(const s32 userDevId)
+    : DispatcherPub(userDevId), fftsCtxsPtr(nullptr), disableFfts_(true), multiQpMode_(false)
 {}
 
 DispatcherGraph::~DispatcherGraph()
@@ -492,7 +492,7 @@ HcclResult DispatcherGraph::VectorReduce(const void *src1, const void *src2, u64
         param.dataType = dataType;
         param.redOp = redOp;
         CHK_RET(HcclTbeReduceGenArgs(&param, stream.ptr(), overflowAddrs.data(), overflowAddrs.size(),
-            &args, deviceLogicId_));
+            &args, userDevId_));
 #else
         HCCL_ERROR("[DispatcherGraph][VectorReduce] does not support this interface.");
         return HCCL_E_PARA;
@@ -631,7 +631,7 @@ HcclResult DispatcherGraph::TailVectorReduce(const void *tailSrc1, const void *t
         param.dataType = dataType;
         param.redOp = redOp;
         CHK_RET(HcclTbeReduceGenArgs(&param, stream.ptr(), overflowAddrs.data(), overflowAddrs.size(),
-            &args, deviceLogicId_));
+            &args, userDevId_));
 #else
         HCCL_ERROR("[DispatcherGraph][VectorReduce] does not support this interface.");
         return HCCL_E_PARA;

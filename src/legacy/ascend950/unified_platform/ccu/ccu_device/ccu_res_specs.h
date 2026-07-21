@@ -120,7 +120,7 @@ public:
     void Deinit();
     void Init();
 
-    static CcuResSpecifications& GetInstance(const int32_t deviceLogicId);
+    static CcuResSpecifications& GetInstance(const int32_t userDevId);
 
     CcuVersion GetCcuVersion() const;
     bool GetAXFlag() const;
@@ -152,7 +152,7 @@ public:
     HcclResult GetCcuMemInfoList(const uint8_t dieId, struct CcuMemInfo *memInfoList, uint32_t &count);
 
 private:
-    int32_t devLogicId{0};
+    int32_t userDevId{0};
     uint32_t devPhyId{0};
     std::array<bool, MAX_CCU_IODIE_NUM> dieEnableFlags{}; // 根据资源规格的记录可用的die
     std::array<CcuResSpecInfo, MAX_CCU_IODIE_NUM> resSpecs{};
@@ -165,7 +165,7 @@ private:
     HcclResult Init_();
 };
 
-HcclResult CheckDieValid(const std::string &funcName, const int32_t devLogicId, const uint8_t dieId,
+HcclResult CheckDieValid(const std::string &funcName, const int32_t userDevId, const uint8_t dieId,
     bool dieEnableFlag);
 
 using GetResSpecFunc = HcclResult (CcuResSpecifications::*)(const uint8_t, uint32_t&) const;

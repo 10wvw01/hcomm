@@ -22,14 +22,14 @@ namespace Hccl {
 class HccpPeerManager {
 public:
     static HccpPeerManager &GetInstance();
-    void                    Init(s32 deviceLogicId);
-    void                    DeInit(s32 deviceLogicId);
+    void                    Init(s32 userDevId);
+    void                    DeInit(s32 userDevId);
 
     HccpPeerManager(const HccpPeerManager &hccpPeerManager)            = delete;
     HccpPeerManager &operator=(const HccpPeerManager &hccpPeerManager) = delete;
 
 private:
-    std::unordered_map<s32, Referenced> instances_; // key: deviceLogicId
+    std::unordered_map<s32, Referenced> instances_; // key: userDevId
     std::mutex                          managerMutex_;
     bool isDestroy{false};
 

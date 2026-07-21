@@ -15,8 +15,8 @@
 #include "hccl_socket_manager.h"
 
 namespace hccl {
-HcclSocketManager::HcclSocketManager(NICDeployment nicDeployment, s32 deviceLogicId, u32 devicePhyId, u32 userRank)
-    : nicDeployment_(nicDeployment), deviceLogicId_(deviceLogicId), devicePhyId_(devicePhyId), userRank_(userRank),
+HcclSocketManager::HcclSocketManager(NICDeployment nicDeployment, s32 userDevId, u32 devicePhyId, u32 userRank)
+    : nicDeployment_(nicDeployment), userDevId_(userDevId), devicePhyId_(devicePhyId), userRank_(userRank),
       wlistInfosMap_(), commSocketsMap_()
 {
 }
@@ -616,7 +616,7 @@ void HcclSocketManager::PrintErrorConnection(HcclSocketRole localRole,
 {
     // 原实现中，打印输出了一个num，而实际调用中，这个num都是1，所以当前删除了
     HCCL_ERROR("   _________________________LINK_ERROR_INFO___________________________");
-    HCCL_ERROR("   |  comm error, device[%d] ", deviceLogicId_);
+    HCCL_ERROR("   |  comm error, device[%d] ", userDevId_);
     HCCL_ERROR("   |  dest_ip(user_rank)  |   dest_port   |  src_ip(user_rank)   |   src_port   |   MyRole   "
         "|   Status   |    TlsStatus   |");
     HCCL_ERROR("   |----------------------|---------------|----------------------|--------------|------------"
@@ -839,10 +839,10 @@ HcclResult HcclSocketManager::WaitLinksEstablishCompleted(HcclSocketRole localRo
     return HCCL_SUCCESS;
 }
 
-void HcclSocketManager::AddIpQueue(RankInfo &localRankInfo, RankInfo &remoteRankInfo, NicType nicType, s32 deviceLogicId)
+void HcclSocketManager::AddIpQueue(RankInfo &localRankInfo, RankInfo &remoteRankInfo, NicType nicType, s32 userDevId)
 {
     if (g_RegisterDetectCallBack != nullptr) {
-        g_RegisterDetectCallBack(localRankInfo, remoteRankInfo, nicType, deviceLogicId);
+        g_RegisterDetectCallBack(localRankInfo, remoteRankInfo, nicType, userDevId);
     } else {
         HCCL_RUN_WARNING("[AddIpQueue] g_RegisterDetectCallBack is nullptr");
     }

@@ -88,7 +88,7 @@ HcclResult HcclAlg::Init(HcclAlgoAttr &algoAttr, HcclTopoAttr &topoAttr, bool is
     CHK_SMART_PTR_NULL(topoMatcher_);
 
     parallelTaskLoader_.reset(static_cast<ParallelTaskLoader *>(new (std::nothrow) ParallelTaskLoader(
-        topoAttr_.deviceLogicId, dispatcher_)));
+        topoAttr_.userDevId, dispatcher_)));
     CHK_SMART_PTR_NULL(parallelTaskLoader_);
 
 #ifndef OPEN_HCCL_TEST
@@ -271,7 +271,7 @@ HcclResult HcclAlg::InitTopoInfo(HcclTopoInfo& topoInfo, HcclTopoAttr &topoAttr)
     topoInfo.userRank = topoAttr.userRank;
     topoInfo.userRankSize = topoAttr.userRankSize;
     topoInfo.devicePhyId = topoAttr.devicePhyId;
-    topoInfo.deviceLogicId = topoAttr.deviceLogicId;
+    topoInfo.userDevId = topoAttr.userDevId;
     topoInfo.nicList = topoAttr.nicList;
     topoInfo.isSingleMeshAggregation = topoAttr.isSingleMeshAggregation;
     topoInfo.deviceNumPerAggregation = topoAttr.deviceNumPerAggregation;

@@ -50,16 +50,16 @@ HcclResult UrmaEndpoint::Init()
     }
 
     u32 devPhyId;
-    s32 deviceLogicId;
-    ret = hrtGetDevice(&deviceLogicId);
+    s32 userDevId;
+    ret = hrtGetDevice(&userDevId);
     if(ret != HCCL_SUCCESS){
-        HCCL_ERROR("call hrtGetDevice failed, deviceLogicId[%d]", deviceLogicId);
+        HCCL_ERROR("call hrtGetDevice failed, userDevId[%d]", userDevId);
         return ret;
     }
-    Hccl::HccpHdcManager::GetInstance().Init(deviceLogicId);
-    ret = hrtGetDevicePhyIdByIndex(static_cast<uint32_t>(deviceLogicId), devPhyId);
+    Hccl::HccpHdcManager::GetInstance().Init(userDevId);
+    ret = hrtGetDevicePhyIdByIndex(static_cast<uint32_t>(userDevId), devPhyId);
     if(ret!= HCCL_SUCCESS){
-        HCCL_ERROR("call hrtGetDevicePhyIdByIndex failed, deviceLogicId[%d], devPhyId[%u]",deviceLogicId, devPhyId);
+        HCCL_ERROR("call hrtGetDevicePhyIdByIndex failed, userDevId[%d], devPhyId[%u]",userDevId, devPhyId);
         return ret;
     }
 
@@ -78,7 +78,7 @@ HcclResult UrmaEndpoint::Init()
     this->regedMemMgr_->rdmaHandle_ = this->ctxHandle_;
 
     // ccu模式专用的资源分配器
-    ccuChannelCtxPool_.reset(new (std::nothrow) CcuChannelCtxPool(deviceLogicId));
+    ccuChannelCtxPool_.reset(new (std::nothrow) CcuChannelCtxPool(userDevId));
     CHK_PTR_NULL(ccuChannelCtxPool_);
 
     return HcclResult::HCCL_SUCCESS;

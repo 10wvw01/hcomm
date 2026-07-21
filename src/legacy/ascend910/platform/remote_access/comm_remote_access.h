@@ -77,7 +77,7 @@ private:
     std::multimap<u32, std::shared_ptr<TransportRemoteAccess>> remoteTransportMap_;
 
     u32 rank_;  // 当前通信域的rank
-    s32 deviceLogicId_;
+    s32 userDevId_;
     u32 devicePhyId_;
     u32 rankSize_;  // 当前通信域的ranksize
     NICDeployment nicDeployment_; // 网卡部署位置 0:host 1:device
