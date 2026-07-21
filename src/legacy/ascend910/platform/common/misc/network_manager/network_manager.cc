@@ -54,7 +54,7 @@ NetworkManager::InitTool::~InitTool()
 }
 
 NetworkManager::NetworkManager()
-    : deviceLogicId_(INVALID_INT),
+    : userDevId_(INVALID_INT),
       devicePhyId_(INVALID_UINT),
       isHostUseDevNic_(false),
       notifyType_(NO_USE)
@@ -67,28 +67,28 @@ NetworkManager::~NetworkManager()
     isRaDeInit_ = false;
 }
 
-NetworkManager &NetworkManager::GetInstance(s32 deviceLogicID)
+NetworkManager &NetworkManager::GetInstance(s32 userDevId)
 {
-    HCCL_INFO("NetworkManager::GetInstance deviceLogicID[%u].", deviceLogicID);
-    if (deviceLogicID == HOST_DEVICE_ID) {
-        nmInstance[DEFAULT_DEVICE_LOGIC_ID]->deviceLogicId_ = DEFAULT_DEVICE_LOGIC_ID;
+    HCCL_INFO("NetworkManager::GetInstance userDevId[%u].", userDevId);
+    if (userDevId == HOST_DEVICE_ID) {
+        nmInstance[DEFAULT_DEVICE_LOGIC_ID]->userDevId_ = DEFAULT_DEVICE_LOGIC_ID;
         return *(nmInstance[DEFAULT_DEVICE_LOGIC_ID]);
     }
 
-    if (static_cast<u32>(deviceLogicID) >= MAX_DEV_NUM || deviceLogicID <= HOST_DEVICE_ID) {
-        HCCL_WARNING("[Get][Instance]deviceLogicID[%d] is invalid", deviceLogicID);
-        nmInstance[DEFAULT_DEVICE_LOGIC_ID]->deviceLogicId_ = DEFAULT_DEVICE_LOGIC_ID;
+    if (static_cast<u32>(userDevId) >= MAX_DEV_NUM || userDevId <= HOST_DEVICE_ID) {
+        HCCL_WARNING("[Get][Instance]userDevId[%d] is invalid", userDevId);
+        nmInstance[DEFAULT_DEVICE_LOGIC_ID]->userDevId_ = DEFAULT_DEVICE_LOGIC_ID;
         return *(nmInstance[DEFAULT_DEVICE_LOGIC_ID]);
     }
-    nmInstance[deviceLogicID]->deviceLogicId_ = deviceLogicID;
-    return *(nmInstance[deviceLogicID]);
+    nmInstance[userDevId]->userDevId_ = userDevId;
+    return *(nmInstance[userDevId]);
 }
 
 HcclResult NetworkManager::TsdCapabilityGet(bool &supportMultiProcHCCP)
 {
     int32_t type = TSD_CAPABILITY_MUTIPLE_HCCP;
     bool *resultPtr = &supportMultiProcHCCP;
-    CHK_RET(hrtTsdCapabilityGet(deviceLogicId_, type, static_cast<uint64_t>(reinterpret_cast<uintptr_t>(resultPtr))));
+    CHK_RET(hrtTsdCapabilityGet(userDevId_, type, static_cast<uint64_t>(reinterpret_cast<uintptr_t>(resultPtr))));
     return HCCL_SUCCESS;
 }
 
@@ -111,10 +111,10 @@ HcclResult NetworkManager::GetNicIp(uint32_t devicePhyId, HcclAddress** addr, ui
 
 HcclResult NetworkManager::TsdProcessOpen(bool hasBackup)
 {
-    s32 locaLogDevid = 0;
-    hrtGetDevice(&locaLogDevid);
-    if (locaLogDevid != deviceLogicId_) {
-        hrtSetDevice(deviceLogicId_);
+    s32 locaUserDevid = 0;
+    hrtGetDevice(&locaUserDevid);
+    if (locaUserDevid != userDevId_) {
+        hrtSetDevice(userDevId_);
     }
     // 校验是否为新版本驱动，旧版本驱动不支持配置backupPhyId，报错返回
     s32 halAPIVersion = 0;
@@ -137,8 +137,8 @@ HcclResult NetworkManager::TsdProcessOpen(bool hasBackup)
         openArgs.extParamCnt = 1UL;
         // 根据pid粒度拉起hccp的rs进程
         CHK_RET(hrtOpenNetService(&openArgs));
-        HCCL_INFO("[%s]hrtOpenNetService success, subPid[%d], devicePhyId_[%u], deviceLogicId_[%d], hasBackup[%u]",
-            __func__, subPid_, devicePhyId_, deviceLogicId_, hasBackup);
+        HCCL_INFO("[%s]hrtOpenNetService success, subPid[%d], devicePhyId_[%u], userDevId_[%d], hasBackup[%u]",
+            __func__, subPid_, devicePhyId_, userDevId_, hasBackup);
     } else {
         // 获取chip上另一个die的logicalID
         u32 deviceBackUpPhyId = 0;
@@ -157,12 +157,12 @@ HcclResult NetworkManager::TsdProcessOpen(bool hasBackup)
         // 根据pid粒度拉起hccp的rs进程
         CHK_RET(hrtOpenNetService(&openArgs));
         HCCL_INFO("[%s]hrtOpenNetService success, subPid[%u], "
-            "devicePhyId_[%u], deviceLogicId_[%d], deviceBackUpPhyId[%u], hasBackup[%u]",
-            __func__, subPid_, devicePhyId_, deviceLogicId_, deviceBackUpPhyId, hasBackup);
+            "devicePhyId_[%u], userDevId_[%d], deviceBackUpPhyId[%u], hasBackup[%u]",
+            __func__, subPid_, devicePhyId_, userDevId_, deviceBackUpPhyId, hasBackup);
     }
 
-    if (locaLogDevid != deviceLogicId_) {
-        hrtSetDevice(locaLogDevid);
+    if (locaUserDevid != userDevId_) {
+        hrtSetDevice(locaUserDevid);
     }
     return HCCL_SUCCESS;
 }
@@ -188,8 +188,8 @@ HcclResult NetworkManager::PrepareInit(NICDeployment nicDeploy, u32 devicePhyId,
         devicePhyId_ = devicePhyId;
     } else {
         // 初始化ra资源(dev信息带入逻辑ID)
-        CHK_RET(hrtGetDevice(&deviceLogicId_));
-        CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(deviceLogicId_), devicePhyId_));
+        CHK_RET(hrtGetDevice(&userDevId_));
+        CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(userDevId_), devicePhyId_));
     }
     return HCCL_SUCCESS;
 }
@@ -203,7 +203,7 @@ HcclResult NetworkManager::GetConfigAndRaInit(struct RaInitConfig &config, bool 
         // 使用HDC_SERVICE_TYPE_RDMA_V2指定进程粒度
         config.hdcType = HDC_SERVICE_TYPE_RDMA_V2;
         HCCL_DEBUG("[%s]hdcType is set to HDC_SERVICE_TYPE_RDMA_V2"
-            "devicePhyId[%u], deviceLogicId_[%d]", __func__, devicePhyId_, deviceLogicId_);
+            "devicePhyId[%u], userDevId_[%d]", __func__, devicePhyId_, userDevId_);
     }
     HcclResult ret = HrtRaInit(&config);
     RPT_CALL_ERR(ret != HCCL_SUCCESS,
@@ -225,13 +225,13 @@ HcclResult NetworkManager:: GetTsdOpen(NICDeployment nicDeploy, bool hasBackup, 
         if (supportMultiProcHCCP || hasBackup) {
             // 根据pid粒度拉起hccp的rs进程
             CHK_RET(TsdProcessOpen(hasBackup));
-            HCCL_INFO("[NetworkManager][Init]open tsd by process success, devicePhyId[%u], deviceLogicId_[%d].",
-                devicePhyId_, deviceLogicId_);
+            HCCL_INFO("[NetworkManager][Init]open tsd by process success, devicePhyId[%u], userDevId_[%d].",
+                devicePhyId_, userDevId_);
         } else {
             // device 网卡初始化前需要拉起 hccp.
             CHK_RET(hrtOpenTsd());
-            HCCL_INFO("[%s]NetworkManager open tsd success, devicePhyId[%u], deviceLogicId_[%d]",
-                __func__, devicePhyId_, deviceLogicId_);
+            HCCL_INFO("[%s]NetworkManager open tsd success, devicePhyId[%u], userDevId_[%d]",
+                __func__, devicePhyId_, userDevId_);
         }
     }
     return HCCL_SUCCESS;
@@ -259,11 +259,11 @@ HcclResult NetworkManager::Init(NICDeployment nicDeploy, bool enableWhitelistFla
         devicePhyId_ = devicePhyId;
     } else {
         // 初始化ra资源(dev信息带入逻辑ID)
-        CHK_RET(hrtGetDevice(&deviceLogicId_));
-        CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(deviceLogicId_), devicePhyId_));
+        CHK_RET(hrtGetDevice(&userDevId_));
+        CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(userDevId_), devicePhyId_));
     }
-    HCCL_INFO("NetworkManager: devicePhyId[%u], devicePhyId_[%u] deviceLogicId_[%u], hasBackup[%d]", devicePhyId,
-        devicePhyId_, deviceLogicId_, hasBackup);
+    HCCL_INFO("NetworkManager: devicePhyId[%u], devicePhyId_[%u] userDevId_[%u], hasBackup[%d]", devicePhyId,
+        devicePhyId_, userDevId_, hasBackup);
 
     bool supportMultiProcHCCP = false;
     if (nicDeploy == NICDeployment::NIC_DEPLOYMENT_DEVICE && !Is310PDevice()) { // DC场景不需要拉起tsd
@@ -273,13 +273,13 @@ HcclResult NetworkManager::Init(NICDeployment nicDeploy, bool enableWhitelistFla
         if (supportMultiProcHCCP || hasBackup) {
             // 根据pid粒度拉起hccp的rs进程
             CHK_RET(TsdProcessOpen(hasBackup));
-            HCCL_INFO("[NetworkManager][Init]open tsd by process success, devicePhyId[%u], deviceLogicId_[%d].",
-                devicePhyId_, deviceLogicId_);
+            HCCL_INFO("[NetworkManager][Init]open tsd by process success, devicePhyId[%u], userDevId_[%d].",
+                devicePhyId_, userDevId_);
         } else {
             // device 网卡初始化前需要拉起 hccp.
             CHK_RET(hrtOpenTsd());
-            HCCL_INFO("[%s]NetworkManager open tsd success, devicePhyId[%u], deviceLogicId_[%d]",
-                __func__, devicePhyId_, deviceLogicId_);
+            HCCL_INFO("[%s]NetworkManager open tsd success, devicePhyId[%u], userDevId_[%d]",
+                __func__, devicePhyId_, userDevId_);
         }
     }
 
@@ -296,15 +296,15 @@ HcclResult NetworkManager::Init(NICDeployment nicDeploy, bool enableWhitelistFla
     // DC场景网卡与进程在同一侧，需要设置为类似host网卡模式
     config.nicPosition = Is310PDevice() ? 0 : static_cast<u32>(nicDeploy);
     config.phyId = devicePhyId_;
-    HCCL_DEBUG("[%s]config.phyId = %u, nicPosition[%u], hasBackup[%d], devicePhyId_[%u], deviceLogicId_[%d], "
-        "devicePhyId[%u]", __func__, config.phyId, config.nicPosition, hasBackup, devicePhyId_, deviceLogicId_,
+    HCCL_DEBUG("[%s]config.phyId = %u, nicPosition[%u], hasBackup[%d], devicePhyId_[%u], userDevId_[%d], "
+        "devicePhyId[%u]", __func__, config.phyId, config.nicPosition, hasBackup, devicePhyId_, userDevId_,
         devicePhyId);
 
     if (nicDeploy == NICDeployment::NIC_DEPLOYMENT_DEVICE && !Is310PDevice() && (supportMultiProcHCCP || hasBackup)) {
         // 使用HDC_SERVICE_TYPE_RDMA_V2指定进程粒度
         config.hdcType = HDC_SERVICE_TYPE_RDMA_V2;
         HCCL_DEBUG("[%s]hdcType is set to HDC_SERVICE_TYPE_RDMA_V2, hasBackup[%d], nicDeploy[%d], "
-            "devicePhyId[%u], deviceLogicId_[%d]", __func__, hasBackup, nicDeploy, devicePhyId_, deviceLogicId_);
+            "devicePhyId[%u], userDevId_[%d]", __func__, hasBackup, nicDeploy, devicePhyId_, userDevId_);
     }
     DevType devType;
     CHK_RET(hrtGetDeviceType(devType));
@@ -322,8 +322,8 @@ HcclResult NetworkManager::Init(NICDeployment nicDeploy, bool enableWhitelistFla
         HCCL_ERROR("[NetworkManager][Init]errNo[0x%016llx] ra init failed,return[%d] devicePhyId_[%u], "
             "nicPosition[%u]", HCCL_ERROR_CODE(ret), ret, devicePhyId_, static_cast<u32>(nicDeploy)), HCCL_E_NETWORK);
 
-    HCCL_INFO("NetworkManager nicDeploy[%u] deviceLogicId_[%d] devicePhyId_[%u] init ra OK, nicSocketMap size[%u], "
-        "isHostUseDevNic[%d]", static_cast<u32>(nicDeploy), deviceLogicId_, devicePhyId_,
+    HCCL_INFO("NetworkManager nicDeploy[%u] userDevId_[%d] devicePhyId_[%u] init ra OK, nicSocketMap size[%u], "
+        "isHostUseDevNic[%d]", static_cast<u32>(nicDeploy), userDevId_, devicePhyId_,
         raResourceInfo_.nicSocketMap.size(), isHostUseDevNic);
     return HCCL_SUCCESS;
 }
@@ -336,8 +336,8 @@ HcclResult NetworkManager::InitV2(NICDeployment nicDeploy, bool isBackup, u32 de
         HCCL_INFO("NetworkManager: initv2 nic, nicPosition[%u] ref[%u], skip.", static_cast<u32>(nicDeploy), ref);
         return HCCL_SUCCESS;
     }
-    HCCL_INFO("NetworkManager InitV2: devicePhyId[%u], devicePhyId_[%u] deviceLogicId_[%u], isBackup[%d]", devicePhyId,
-        devicePhyId_, deviceLogicId_, isBackup);
+    HCCL_INFO("NetworkManager InitV2: devicePhyId[%u], devicePhyId_[%u] userDevId_[%u], isBackup[%d]", devicePhyId,
+        devicePhyId_, userDevId_, isBackup);
 
     bool supportMultiProcHCCP = false;
     CHK_RET(GetTsdOpen(nicDeploy, isBackup, supportMultiProcHCCP));
@@ -346,12 +346,12 @@ HcclResult NetworkManager::InitV2(NICDeployment nicDeploy, bool isBackup, u32 de
     bool isHdcV2 = (nicDeploy == NICDeployment::NIC_DEPLOYMENT_DEVICE && !Is310PDevice() && (supportMultiProcHCCP || isBackup));
     if (isHdcV2) {
         HCCL_DEBUG("[%s]hdcType is set to HDC_SERVICE_TYPE_RDMA_V2, isBackup[%d], nicDeploy[%d], "
-            "devicePhyId[%u], deviceLogicId_[%d]", __func__, isBackup, nicDeploy, devicePhyId_, deviceLogicId_);
+            "devicePhyId[%u], userDevId_[%d]", __func__, isBackup, nicDeploy, devicePhyId_, userDevId_);
     }
     CHK_RET(GetConfigAndRaInit(config, isHdcV2, nicDeploy));
 
-    HCCL_INFO("NetworkManager nicDeploy[%u] deviceLogicId_[%d] devicePhyId_[%u] init ra OK, nicSocketMap size[%u], "
-        "isHostUseDevNic[%d]", static_cast<u32>(nicDeploy), deviceLogicId_, devicePhyId_,
+    HCCL_INFO("NetworkManager nicDeploy[%u] userDevId_[%d] devicePhyId_[%u] init ra OK, nicSocketMap size[%u], "
+        "isHostUseDevNic[%d]", static_cast<u32>(nicDeploy), userDevId_, devicePhyId_,
         raResourceInfo_.nicSocketMap.size(), isHostUseDevNic);
     return HCCL_SUCCESS;
 }
@@ -503,12 +503,12 @@ HcclResult NetworkManager::CloseHccpProcess()
     if (isTsdProcessOpen_ == true) {
         s32 locaLogDevid = 0;
         hrtGetDevice(&locaLogDevid);
-        if (locaLogDevid != deviceLogicId_) {
-            hrtSetDevice(deviceLogicId_);
+        if (locaLogDevid != userDevId_) {
+            hrtSetDevice(userDevId_);
         }
         CHK_RET(hrtCloseNetService());
         isTsdProcessOpen_ = false;
-        if (locaLogDevid != deviceLogicId_) {
+        if (locaLogDevid != userDevId_) {
             hrtSetDevice(locaLogDevid);
         }
     }
@@ -685,8 +685,8 @@ HcclResult NetworkManager::StartVnic(HcclIpAddress localIp, u32 &port)
             "devid[%u], ip[%s], port[%u], return[%d]",
             HCCL_ERROR_CODE(ret), devicePhyId_, localIp.GetReadableAddress(), port, ret), ret);
         sock.listenedPort.insert(port);
-        HCCL_RUN_INFO("[Start][Vnic]Listen on ip[%s], port[%u] success, devPhyId[%u], devLogicId[%u], isAutoPort[%d]",
-            localIp.GetReadableAddress(), port, devicePhyId_, deviceLogicId_, isAutoPort);
+        HCCL_RUN_INFO("[Start][Vnic]Listen on ip[%s], port[%u] success, devPhyId[%u], userDevId[%u], isAutoPort[%d]",
+            localIp.GetReadableAddress(), port, devicePhyId_, userDevId_, isAutoPort);
     }
     int refCount = IPPortListenRefMapVnicDevice_[localIp][port].Ref();
     HCCL_INFO("NetworkManager devicePhyId_[%u] ip[%s] port[%u] start vnic OK. refCount[%d]",
@@ -851,8 +851,8 @@ HcclResult NetworkManager::StartNic(const HcclIpAddress &ipAddr, u32 &port, bool
             HCCL_E_TCP_CONNECT);
         HCCL_INFO("port[%u] listen start OK", port);
         sock.listenedPort.insert(port);
-        HCCL_RUN_INFO("[Start][Nic]Listen on ip[%s], port[%u] success, devPhyId[%u], devLogicId[%u], isAutoPort[%d]",
-            ipAddr.GetReadableAddress(), port, devicePhyId_, deviceLogicId_, isAutoPort);
+        HCCL_RUN_INFO("[Start][Nic]Listen on ip[%s], port[%u] success, devPhyId[%u], userDevId[%u], isAutoPort[%d]",
+            ipAddr.GetReadableAddress(), port, devicePhyId_, userDevId_, isAutoPort);
     }
     int refCount = IPPortListenRefMapDevice_[ipAddr][port].Ref();
     HCCL_INFO("Nic ip[%s] port[%u] refcount is [%d]", ipAddr.GetReadableAddress(), port, refCount);
@@ -1293,8 +1293,8 @@ HcclResult NetworkManager::StartHostNetAndListen(const HcclIpAddress &ipAddr, So
             ret);
         sock.listenedPort.insert(port);
         HCCL_RUN_INFO("[Start][HostNetAndListen]Listen on ip[%s], port[%u] success, "
-            "devPhyId[%u], devLogicId[%u], isAutoPort[%d]",
-            ipAddr.GetReadableAddress(), port, devicePhyId_, deviceLogicId_, isAutoPort);
+            "devPhyId[%u], userDevId[%u], isAutoPort[%d]",
+            ipAddr.GetReadableAddress(), port, devicePhyId_, userDevId_, isAutoPort);
     }
     int refCount = IPPortListenRefMapHost_[ipAddr][port].Ref();
     HCCL_INFO("host ip[%s] port[%u] refcount is [%d]", ipAddr.GetReadableAddress(), port, refCount);
@@ -1523,7 +1523,7 @@ HcclResult NetworkManager::GetRaResourceInfo(RaResourceInfo &raResourceInfo)
 HcclResult NetworkManager::PsWorkerRaInit(u32 devId, const HcclIpAddress &ipAddr, u32 port, bool isHostUseDevNic,
     bool remoteIsHdc, bool isBoardVersion)
 {
-    HCCL_INFO("PsWorkerRaInit, devicePhyId[%u], deviceLogicId_[%d]", devicePhyId_, deviceLogicId_);
+    HCCL_INFO("PsWorkerRaInit, devicePhyId[%u], userDevId_[%d]", devicePhyId_, userDevId_);
     // 引用计数
     u32 devicePhyId = ((static_cast<s32>(devId) == HOST_DEVICE_ID) ? 0 : devId);
     std::string ipAddrStr(ipAddr.GetReadableAddress());
@@ -1554,8 +1554,8 @@ HcclResult NetworkManager::PsWorkerRaInit(u32 devId, const HcclIpAddress &ipAddr
             devicePhyId_ = devId;
         } else {
             // 初始化ra资源(dev信息带入逻辑ID)
-            CHK_RET(hrtGetDevice(&deviceLogicId_));
-            CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(deviceLogicId_), devicePhyId_));
+            CHK_RET(hrtGetDevice(&userDevId_));
+            CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(userDevId_), devicePhyId_));
         }
 
         // device 网卡初始化前需要拉起 hccp .
@@ -1569,8 +1569,8 @@ HcclResult NetworkManager::PsWorkerRaInit(u32 devId, const HcclIpAddress &ipAddr
         openArgs.extParamCnt = 1UL;
         isTsdProcessOpen_ = true;
         CHK_RET(hrtOpenNetService(&openArgs));
-        HCCL_INFO("NetworkManager open tsd success, devicePhyId[%u], deviceLogicId_[%d], subPid[%lld]",
-            devicePhyId_, deviceLogicId_, static_cast<s64>(subPid_));
+        HCCL_INFO("NetworkManager open tsd success, devicePhyId[%u], userDevId_[%d], subPid[%lld]",
+            devicePhyId_, userDevId_, static_cast<s64>(subPid_));
     }
 
     bool isOpenWhiteList = false;
@@ -1661,16 +1661,16 @@ HcclResult NetworkManager::CloseHccpSubProc()
             devicePhyId_, subPid_);
         return HCCL_SUCCESS;
     }
-    HCCL_INFO("NetworkManager ProcessCloseSubProcList HDC devicePhyId[%u], deviceLogicId_[%d], subPid[%lld]",
-        devicePhyId_, deviceLogicId_, static_cast<s64>(subPid_));
-    s32 locaLogDevid = 0;
-    hrtGetDevice(&locaLogDevid);
-    if (locaLogDevid != deviceLogicId_) {
-        hrtSetDevice(deviceLogicId_);
+    HCCL_INFO("NetworkManager ProcessCloseSubProcList HDC devicePhyId[%u], userDevId_[%d], subPid[%lld]",
+        devicePhyId_, userDevId_, static_cast<s64>(subPid_));
+    s32 locaUserDevid = 0;
+    hrtGetDevice(&locaUserDevid);
+    if (locaUserDevid != userDevId_) {
+        hrtSetDevice(userDevId_);
     }
     HcclResult ret = hrtCloseNetService();
-    if (locaLogDevid != deviceLogicId_) {
-        hrtSetDevice(locaLogDevid);
+    if (locaUserDevid != userDevId_) {
+        hrtSetDevice(locaUserDevid);
     }
     CHK_RET(ret);
     subPid_ = 0;
@@ -1678,10 +1678,10 @@ HcclResult NetworkManager::CloseHccpSubProc()
     return HCCL_SUCCESS;
 }
 
-HcclResult NetworkManager::PingMeshRaPingInit(u32 devLogicId, u32 devPhyId, RaInitConfig *config)
+HcclResult NetworkManager::PingMeshRaPingInit(u32 userDevId, u32 devPhyId, RaInitConfig *config)
 {
     // 引用计数
-    deviceLogicId_ = static_cast<s32>(devLogicId);
+    userDevId_ = static_cast<s32>(userDevId);
     devicePhyId_ = ((static_cast<s32>(devPhyId) == HOST_DEVICE_ID) ? 0 : devPhyId);
     isHostUseDevNic_ = true;
     isRaInitRepeated_ = false;
@@ -1689,7 +1689,7 @@ HcclResult NetworkManager::PingMeshRaPingInit(u32 devLogicId, u32 devPhyId, RaIn
     // hccp侧初始化ping mesh资源
     CHK_RET(HrtRaInit(config));
     HCCL_INFO("[HCCN][PingMeshRaPingInit]Device[%u] config.hdcType[%d], config.nicPosition[%u], config.phyId[%u].",
-        deviceLogicId_, config->hdcType, config->nicPosition, config->phyId);
+        userDevId_, config->hdcType, config->nicPosition, config->phyId);
     deviceNicInitRef_.Ref();
  
     return HCCL_SUCCESS;

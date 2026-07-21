@@ -34,17 +34,17 @@ private:
     // 以下接口暂无外部使用场景，置为私有。根据需要再进行公开。
     HcclResult EnableP2P(uint32_t remoteDevicePhysicID);
     HcclResult DisableAllP2P();
-    HcclResult DisableP2P(uint32_t localDeviceLogicID, uint32_t remoteDevicePhysicID);
+    HcclResult DisableP2P(uint32_t localUserDevId, uint32_t remoteDevicePhysicID);
     HcclResult WaitP2PEnabled(uint32_t remoteDevicePhysicID, std::function<bool()> needStop = []() { return false; });
 
     HcclResult CheckP2P(uint32_t remoteDevicePhysicID, bool &enabled);
-    HcclResult WaitP2PConnected(int32_t localDeviceLogicID, uint32_t remoteDevicePhysicID,
+    HcclResult WaitP2PConnected(int32_t localUserDevId, uint32_t remoteDevicePhysicID,
         std::function<bool()> needStop = []() { return false; });
     HcclResult CheckMarsterId(uint32_t remoteDevicePhysicID, uint32_t localDevicePhysicID, bool &isMarsterIdDiff);
     bool IsNeedEstablishP2Pconnection(uint32_t remoteDevicePhysicID);
     bool IsStandardCardFor910B(std::vector<uint32_t>& remoteDevicePhysicIDs);
 
-    // <<remoteDevicePhsicID, P2PConnectionInfo>, localDeviceLogicID >
+    // <<remoteDevicePhsicID, P2PConnectionInfo>, localUserDevId >
     std::array<std::map<uint32_t, P2PConnectionInfo>, MAX_MODULE_DEVICE_NUM> connectionsInfo_;
     std::array<std::mutex, MAX_MODULE_DEVICE_NUM> connectionsLock_;
     DevType deviceType_;

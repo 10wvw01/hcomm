@@ -29,7 +29,7 @@
 namespace hccl {
 class ProfilerManagerImpl {
 public:
-    ProfilerManagerImpl(s32 devicePhyId, s32 deviceLogicId, u32 realUserRank, u32 rankSize);
+    ProfilerManagerImpl(s32 devicePhyId, s32 userDevId, u32 realUserRank, u32 rankSize);
     ~ProfilerManagerImpl();
     HcclResult InitProfiler();
     HcclResult GetandClearOverFlowTasks(std::vector<HcclDumpInfo> &hcclDumpInfo);
@@ -47,7 +47,7 @@ public:
 
 private:
     s32 devicePhyId_;
-    s32 deviceLogicId_;
+    s32 userDevId_;
     u32 realUserRank_;
     u32 rankSize_;
     // profiling 相关资源

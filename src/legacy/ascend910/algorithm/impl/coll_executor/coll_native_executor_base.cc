@@ -323,7 +323,7 @@ HcclResult CollNativeExecutorBase::ActiveSlaveStreams(const Stream &stream)
     HcclResult ret = HCCL_SUCCESS;
     if (workflowMode_ == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OPS_KERNEL_INFO_LIB) { // offline
         for (u32 streamIndex = 0; streamIndex < algResResp_->slaveStreams.size(); streamIndex++) {
-            ret = StreamActiveManager::GetInstance(topoAttr_.deviceLogicId).StreamActive(
+            ret = StreamActiveManager::GetInstance(topoAttr_.userDevId).StreamActive(
                 algResResp_->slaveStreams[streamIndex].ptr(), stream.ptr());
             CHK_PRT_RET(ret != HCCL_SUCCESS,
                 HCCL_ERROR("[CollNativeExecutorBase][ActiveSlaveStreams]tag[%s], stream[%u] active failed,return[%d]",

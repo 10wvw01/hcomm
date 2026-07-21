@@ -613,7 +613,7 @@ HcclResult OpRetryServerRetryFail::ProcessEvent(RetryContext* retryCtx)
     }
 
     // 重执行异常，通知心跳存在异常 -> 广播异常给整个集群
-    Heartbeat::GetInstance(retryCtx->deviceLogicId_).SetOpretryErr();
+    Heartbeat::GetInstance(retryCtx->userDevId_).SetOpretryErr();
 
     RetryState nextState = RETRY_STATE_SERVER_RUNNING;
     CHK_RET(CreateOpRetryServerByState(nextState, retryCtx));

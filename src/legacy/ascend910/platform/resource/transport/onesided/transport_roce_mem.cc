@@ -72,7 +72,7 @@ HcclResult TransportRoceMem::CheckRaSendNormalWrlistSupport()
         return HCCL_E_NOT_SUPPORT;
     } else {
         // 判断是否支持
-        bool isSupportRDMALite = IsSupportRDMALite(deviceLogicId_);
+        bool isSupportRDMALite = IsSupportRDMALite(userDevId_);
         if (isSupportRDMALite) {
             // 支持RDMALite场景可直接支持
             isSupportRaSendNormalWrlist_ = SupportStatus::SUPPORT;
@@ -283,7 +283,7 @@ HcclResult TransportRoceMem::SetSocket(const std::shared_ptr<HcclSocket> &socket
 HcclResult TransportRoceMem::GetRdmaHandle()
 {
     RaResourceInfo raResourceInfo;
-    CHK_RET(NetworkManager::GetInstance(deviceLogicId_).GetRaResourceInfo(raResourceInfo));
+    CHK_RET(NetworkManager::GetInstance(userDevId_).GetRaResourceInfo(raResourceInfo));
     auto it = raResourceInfo.nicSocketMap.find(socket_->GetLocalIp());
     if (it == raResourceInfo.nicSocketMap.end()) {
         HCCL_ERROR("[TransportRoceMem][GetRdmaHandle]nic socket handle did not found");
@@ -292,7 +292,7 @@ HcclResult TransportRoceMem::GetRdmaHandle()
     nicRdmaHandle_ = it->second.nicRdmaHandle;
     CHK_PTR_NULL(nicRdmaHandle_);
     HCCL_INFO(
-        "TransportRoceMem GetNetworkResource deviceLogicId_[%d] nicRdmaHandle_[%p]", deviceLogicId_, nicRdmaHandle_);
+        "TransportRoceMem GetNetworkResource userDevId_[%d] nicRdmaHandle_[%p]", userDevId_, nicRdmaHandle_);
     return HCCL_SUCCESS;
 }
 
@@ -334,8 +334,8 @@ HcclResult TransportRoceMem::Connect(s32 timeoutSec)
 {
     devicePhyId_ = (static_cast<NetDevContext *>(netDevCtx_))->GetPhyId();
     CHK_PRT_RET(devicePhyId_ == HOST_DEVICE_ID, HCCL_ERROR("[Connect] devicePhyId is invalid"), HCCL_E_INTERNAL);
-    deviceLogicId_ = (static_cast<NetDevContext *>(netDevCtx_))->GetLogicId();
-    CHK_PRT_RET(deviceLogicId_ == HOST_DEVICE_ID, HCCL_ERROR("deviceLogicId is same as host device id"), HCCL_E_INTERNAL);
+    userDevId_ = (static_cast<NetDevContext *>(netDevCtx_))->GetLogicId();
+    CHK_PRT_RET(userDevId_ == HOST_DEVICE_ID, HCCL_ERROR("userDevId is same as host device id"), HCCL_E_INTERNAL);
     CHK_RET(CheckRdmaVal());
     CHK_PTR_NULL(dispatcher_);
     CHK_SMART_PTR_NULL(notifyPool_);
@@ -667,7 +667,7 @@ HcclResult TransportRoceMem::CreatSignalMesg()
 HcclResult TransportRoceMem::GetNotifySize()
 {
     DevType devType;
-    CHK_RET(hrtHalGetDeviceType(deviceLogicId_, devType));
+    CHK_RET(hrtHalGetDeviceType(userDevId_, devType));
     if ((devType == DevType::DEV_TYPE_910B) || (devType == DevType::DEV_TYPE_910_93)) {
         notifySize_ = 4;  // 910B/910_93 每个notify占4个字节
     } else {

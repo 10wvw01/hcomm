@@ -27,7 +27,7 @@ using RdmaHandle = void*;
 using GetAicpuCqeErrInfoCallBackHcomm = void (*)(u32 RemoteLocalId, u32 LocDeviceId, uint16_t status, std::string LocalEid, std::string RemoteEid, std::string RemoteInsId); // 获取远端rankId的回调函数类型
 void RegisterGetAicpuCqeErrInfoCallBackHcomm(GetAicpuCqeErrInfoCallBackHcomm p1); // 注册获取远端rankId的回调函数   
 
-using AicpuGetErrStatusVecCallBack = std::vector<std::string> (*)(s32 deviceLogicID);
+using AicpuGetErrStatusVecCallBack = std::vector<std::string> (*)(s32 userDevId);
 void RegisterAicpuGetErrStatusVecCallBack(AicpuGetErrStatusVecCallBack p1);
 
 struct DpuTaskexceptionParams {
@@ -38,7 +38,7 @@ struct DpuTaskexceptionParams {
 
 class TaskExceptionHost {
 public:
-    static TaskExceptionHost* GetInstance(s32 deviceLogicID);
+    static TaskExceptionHost* GetInstance(s32 userDevId);
     TaskExceptionHost() = default;
     ~TaskExceptionHost();
 
@@ -59,7 +59,7 @@ private:
     void PrintUbDfxInfo(rtExceptionInfo_t *exceptionInfo, const Hccl::ErrorMessageReport &errorMessage) const;
     void PrintGroupErrorMessage(const Hccl::ErrorMessageReport &errorMessage, const Hccl::TaskInfo &exceptionTaskInfo, std::string &groupRankContent, std::string &stageErrInfo) const;
     void PrintOpDataErrorMessage(u32 deviceId, const Hccl::ErrorMessageReport &errorMessage, std::string &stageErrInfo) const;
-    HcclResult PrintUbRegisters(s32 devLogicId, const RdmaHandle rdmaHandle) const;
+    HcclResult PrintUbRegisters(s32 userDevId, const RdmaHandle rdmaHandle) const;
     void ClusterMoniterGetAicpuCqeErrInfo(u32 remoteLocalId, u32 locDeviceId, uint16_t status, std::string localEid, std::string remoteEid, std::string remoteInsId) const;
     void GetAicpuCqeErrInfo(rtExceptionInfo_t* exceptionInfo, const Hccl::ErrorMessageReport &errorMessage, const Hccl::TaskInfo& taskInfo) const;
     void GetAicpuCqeErrRemoteLocalIdByRankId(hccl::CollComm* collComm, uint32_t rankid, u32 &remoteLocalId) const;

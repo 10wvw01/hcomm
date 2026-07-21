@@ -20,14 +20,14 @@ using namespace std;
 
 namespace hcomm {
 
-SocketProcess &SocketProcess::GetInstance(s32 deviceLogicId)
+SocketProcess &SocketProcess::GetInstance(s32 userDevId)
 {
     static SocketProcess socketProcess[MAX_MODULE_DEVICE_NUM];
-    if (static_cast<u32>(deviceLogicId) >= MAX_MODULE_DEVICE_NUM) {
-        HCCL_WARNING("[SocketProcess][%s] invalid deviceLogicId: %d", __func__, deviceLogicId);
+    if (static_cast<u32>(userDevId) >= MAX_MODULE_DEVICE_NUM) {
+        HCCL_WARNING("[SocketProcess][%s] invalid userDevId: %d", __func__, userDevId);
         return socketProcess[0];
     }
-    return socketProcess[deviceLogicId];
+    return socketProcess[userDevId];
 }
 
 SocketProcess::~SocketProcess()
@@ -222,13 +222,13 @@ HcclResult SocketProcess::Init()
         return HCCL_SUCCESS;
     }
 
-    s32 devLogicId = 0;
-    CHK_RET(hrtGetDevice(&devLogicId));
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(devLogicId), devicePhyId_));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDevice(&userDevId));
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(userDevId), devicePhyId_));
 
     isInit_.store(true, std::memory_order_release);
-    HCCL_RUN_INFO("[SocketProcess][%s] initialized successfully. deviceLogicId: %d, devicePhyId: %u, this: %p",
-        __func__, devLogicId, devicePhyId_, static_cast<void *>(this));
+    HCCL_RUN_INFO("[SocketProcess][%s] initialized successfully. userDevId: %d, devicePhyId: %u, this: %p",
+        __func__, userDevId, devicePhyId_, static_cast<void *>(this));
 
     return HCCL_SUCCESS;
 }

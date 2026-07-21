@@ -46,10 +46,10 @@ static constexpr uint32_t kPcieStdMappedSl = 2U;
 static HcclResult IsPcieStdMainboardByPhyId(uint32_t devPhyId, bool &isPcieStd)
 {
     isPcieStd = false;
-    u32 devLogicId = 0U;
-    CHK_RET(hrtGetDeviceIndexByPhyId(devPhyId, devLogicId));
+    u32 userDevId = 0U;
+    CHK_RET(hrtGetDeviceIndexByPhyId(devPhyId, userDevId));
     Hccl::HcclMainboardId mainboardId = Hccl::HcclMainboardId::MAINBOARD_OTHERS;
-    CHK_RET(Hccl::HrtGetMainboardId(devLogicId, mainboardId));
+    CHK_RET(Hccl::HrtGetMainboardId(userDevId, mainboardId));
     isPcieStd = (mainboardId == Hccl::HcclMainboardId::MAINBOARD_PCIE_STD);
     return HcclResult::HCCL_SUCCESS;
 }

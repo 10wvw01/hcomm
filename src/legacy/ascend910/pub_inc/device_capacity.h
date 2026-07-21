@@ -34,7 +34,7 @@ constexpr u32 MAX_DEVICE_NUM_SIXTEEN = 16;
     bool Is310PDevice();
     bool IsUseSdidForDeviceId(const u32 superDeviceId = INVALID_UINT);  // deprecated
     HcclResult IsSuperPodMode(bool &useSuperPodMode);
-    bool IsSupportRDMALite(const s32 deviceLogicId);                    // 是否支持rdma lite
+    bool IsSupportRDMALite(const s32 userDevId);                    // 是否支持rdma lite
     HcclResult IsSupportHccsAndSio(bool &flag);                         // 是否支持hccs sio并发
     HcclResult GetMemBlockNum(const u32 devicePhyId, u32& memBlockNum);
     HcclResult IsSupportAicpuNormalQP(const u32& devicePhyId, bool &isSupportNormalQP); // 是否支持AICPU的Normal QP

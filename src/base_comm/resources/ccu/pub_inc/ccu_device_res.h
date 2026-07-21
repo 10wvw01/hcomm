@@ -46,10 +46,10 @@ extern CcuResult HcommCcuInsCreateLegacy(const void *resDesc, uint32_t descNum, 
  * @brief 关闭CCU特性，解初始化CCU平台层
  *
  * @param insHandle CCU实例句柄
- * @param curDeviceLogicId 当前设备逻辑ID
+ * @param userDevId 用户设备ID
  * @return CcuResult 执行结果状态码，CCU_SUCCESS表示成功，其他值表示失败
  */
-extern CcuResult HcommCcuInsDestroyLegacy(CcuInsHandle insHandle, int32_t curDeviceLogicId);
+extern CcuResult HcommCcuInsDestroyLegacy(CcuInsHandle insHandle, int32_t userDevId);
 
 #ifdef __cplusplus
 }

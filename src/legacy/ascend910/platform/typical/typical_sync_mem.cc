@@ -16,13 +16,13 @@ namespace hccl {
 TypicalSyncMem &TypicalSyncMem::GetInstance()
 {
     static TypicalSyncMem typicalSyncMem[MAX_MODULE_DEVICE_NUM + 1];
-    s32 deviceLogicId = INVALID_INT;
-    s32 ret = hrtGetDevice(&deviceLogicId);
-    if (ret == HCCL_SUCCESS && (static_cast<u32>(deviceLogicId) < MAX_MODULE_DEVICE_NUM)) {
-        HCCL_INFO("[TypicalSyncMem::GetInstance]deviceLogicID[%d]", deviceLogicId);
-        return typicalSyncMem[deviceLogicId];
+    s32 userDevId = INVALID_INT;
+    s32 ret = hrtGetDevice(&userDevId);
+    if (ret == HCCL_SUCCESS && (static_cast<u32>(userDevId) < MAX_MODULE_DEVICE_NUM)) {
+        HCCL_INFO("[TypicalSyncMem::GetInstance]userDevId[%d]", userDevId);
+        return typicalSyncMem[userDevId];
     }
-    HCCL_WARNING("[TypicalSyncMem::GetInstance]deviceLogicID[%d] is invalid, ret[%d].", deviceLogicId, ret);
+    HCCL_WARNING("[TypicalSyncMem::GetInstance]userDevId[%d] is invalid, ret[%d].", userDevId, ret);
     return typicalSyncMem[MAX_MODULE_DEVICE_NUM];
 }
 
@@ -175,7 +175,7 @@ HcclResult TypicalSyncMem::CreateEmptyNotify(HcclRtNotify &notifyHandle)
     CHK_RET(hrtGetDevice(&deviceId));
     HcclResult ret = hrtNotifyCreate(deviceId, &notifyHandle);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
-        HCCL_ERROR("[TypicalSyncMem][CreateNotify]errNo[0x%016llx] Notify create failed. return[%d], deviceLogicId[%d]",
+        HCCL_ERROR("[TypicalSyncMem][CreateNotify]errNo[0x%016llx] Notify create failed. return[%d], userDevId[%d]",
         HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, deviceId), HCCL_E_RUNTIME);
     CHK_PRT_RET(notifyHandle == nullptr,
         HCCL_ERROR("[TypicalSyncMem][CreateNotify]errNo[0x%016llx] Notify create failed. notifyHandle is NULL",

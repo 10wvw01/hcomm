@@ -16,13 +16,13 @@ namespace hccl {
 ShareCCLbufferMgr& ShareCCLbufferMgr::GetInstance()
 {
     static ShareCCLbufferMgr shareCCLbufferMgr[MAX_MODULE_DEVICE_NUM];
-    s32 deviceLogicId;
-    hrtGetDevice(&deviceLogicId);
-    if (static_cast<u32>(deviceLogicId) >= MAX_MODULE_DEVICE_NUM) {
-        HCCL_WARNING("[ShareCCLbufferMgr][GetInstance] deviceLogicID[%d] is invalid", deviceLogicId);
+    s32 userDevId;
+    hrtGetDevice(&userDevId);
+    if (static_cast<u32>(userDevId) >= MAX_MODULE_DEVICE_NUM) {
+        HCCL_WARNING("[ShareCCLbufferMgr][GetInstance] userDevId[%d] is invalid", userDevId);
         return shareCCLbufferMgr[0];
     }
-    return shareCCLbufferMgr[deviceLogicId];
+    return shareCCLbufferMgr[userDevId];
 }
 
 HcclResult ShareCCLbufferMgr::CreateDevMem(u64 size, DeviceMem &buffer)

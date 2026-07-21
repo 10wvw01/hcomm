@@ -92,7 +92,7 @@ public:
     static const std::array<uint32_t, HCCL_DATA_TYPE_RESERVED> dataTypeString;
     static const std::array<s32, HCCL_DATA_TYPE_RESERVED> sizeOf;
 
-    explicit ProfilerBase(u32 deviceLogicId);
+    explicit ProfilerBase(u32 userDevId);
     virtual ~ProfilerBase();
 
     virtual HcclResult Run(const StepData &stepData) = 0;
@@ -140,7 +140,7 @@ protected:
     static std::array<std::map<const std::string, u32>, MAX_MODULE_DEVICE_NUM> aivGroupIndexMap_;
     static std::array<std::map<const std::string, u32>, MAX_MODULE_DEVICE_NUM> sendRecvGroupIndexMap_;
     static std::array<std::map<const std::string, std::string>, MAX_MODULE_DEVICE_NUM> groupUdiMap_;
-    const u32 deviceLogicId_;
+    const u32 userDevId_;
     static bool isSendRecv_[MAX_MODULE_DEVICE_NUM];
     static u32 index_[MAX_MODULE_DEVICE_NUM];
 

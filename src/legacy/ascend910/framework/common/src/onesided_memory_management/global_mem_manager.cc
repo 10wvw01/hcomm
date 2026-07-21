@@ -22,22 +22,22 @@ GlobalMemRegMgr& GlobalMemRegMgr::GetInstance()
 {
     // reserve 1 instance for invalid deviceid and host
     static GlobalMemRegMgr instance[MAX_MODULE_DEVICE_NUM + 1];
-    s32 deviceLogicID = 0;
+    s32 userDevId = 0;
 
-    HcclResult hcclRet = hrtGetDeviceRefresh(&deviceLogicID);
+    HcclResult hcclRet = hrtGetDeviceRefresh(&userDevId);
     if (hcclRet != HCCL_SUCCESS) {
         HCCL_RUN_WARNING("GlobalMemRegMgr::GetInstance hrtGetDeviceRefresh failed, ret[%d], "
             "return reserve instance", hcclRet);
         return instance[MAX_MODULE_DEVICE_NUM];
     }
 
-    if (static_cast<u32>(deviceLogicID) >= MAX_MODULE_DEVICE_NUM || deviceLogicID <= HOST_DEVICE_ID) {
-        HCCL_RUN_WARNING("[Get][Instance]deviceLogicID[%d] is invalid, return reserve instance", deviceLogicID);
+    if (static_cast<u32>(userDevId) >= MAX_MODULE_DEVICE_NUM || userDevId <= HOST_DEVICE_ID) {
+        HCCL_RUN_WARNING("[Get][Instance]userDevId[%d] is invalid, return reserve instance", userDevId);
         return instance[MAX_MODULE_DEVICE_NUM];
     }
 
-    HCCL_INFO("GlobalMemRegMgr::GetInstance deviceLogicID[%d].", deviceLogicID);
-    return instance[deviceLogicID];
+    HCCL_INFO("GlobalMemRegMgr::GetInstance userDevId[%d].", userDevId);
+    return instance[userDevId];
 }
 
 HcclResult GlobalMemRegMgr::Destroy()
@@ -185,19 +185,19 @@ HcclResult GlobalMemRegMgr::InitNic()
 {
     std::lock_guard<std::mutex> lock(netDevCtxMtx_);
     if (nicInited_) {
-        HCCL_INFO("[InitNic] Nic has been inited. devicePhyId[%u], deviceLogicId[%d]", devicePhyId_, deviceLogicId_);
+        HCCL_INFO("[InitNic] Nic has been inited. devicePhyId[%u], userDevId[%d]", devicePhyId_, userDevId_);
         return HCCL_SUCCESS;
     }
 
-    if (devicePhyId_ == INVALID_UINT || deviceLogicId_ == INVALID_INT) {
-        CHK_RET(hrtGetDevice(&deviceLogicId_));
-        CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(deviceLogicId_), devicePhyId_));
+    if (devicePhyId_ == INVALID_UINT || userDevId_ == INVALID_INT) {
+        CHK_RET(hrtGetDevice(&userDevId_));
+        CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(userDevId_), devicePhyId_));
     }
-    CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, devicePhyId_, static_cast<u32>(deviceLogicId_), false));
+    CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, devicePhyId_, static_cast<u32>(userDevId_), false));
     nicInited_ = true;
-    socketManager_.reset(new (std::nothrow) HcclSocketManager(NICDeployment::NIC_DEPLOYMENT_DEVICE, deviceLogicId_, devicePhyId_, 0));
+    socketManager_.reset(new (std::nothrow) HcclSocketManager(NICDeployment::NIC_DEPLOYMENT_DEVICE, userDevId_, devicePhyId_, 0));
     CHK_PTR_NULL(socketManager_);
-    HCCL_INFO("[InitNic] Nic init success, devicePhyId[%u], deviceLogicId[%d]", devicePhyId_, deviceLogicId_);
+    HCCL_INFO("[InitNic] Nic init success, devicePhyId[%u], userDevId[%d]", devicePhyId_, userDevId_);
     return HCCL_SUCCESS;
 }
 
@@ -205,21 +205,21 @@ HcclResult GlobalMemRegMgr::DeInitNic()
 {
     if (!nicInited_) {
         HCCL_INFO(
-            "[DeInitNic] Nic has been deinited. devicePhyId[%u], deviceLogicId[%d]", devicePhyId_, deviceLogicId_);
+            "[DeInitNic] Nic has been deinited. devicePhyId[%u], userDevId[%d]", devicePhyId_, userDevId_);
         return HCCL_SUCCESS;
     }
 
-    if (devicePhyId_ == INVALID_UINT || deviceLogicId_ == INVALID_INT) {
-        CHK_RET(hrtGetDevice(&deviceLogicId_));
-        CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(deviceLogicId_), devicePhyId_));
+    if (devicePhyId_ == INVALID_UINT || userDevId_ == INVALID_INT) {
+        CHK_RET(hrtGetDevice(&userDevId_));
+        CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(userDevId_), devicePhyId_));
     }
-    CHK_RET(HcclNetDeInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, devicePhyId_, static_cast<u32>(deviceLogicId_)));
+    CHK_RET(HcclNetDeInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, devicePhyId_, static_cast<u32>(userDevId_)));
     nicInited_ = false;
-    HCCL_INFO("[DeInitNic] Nic deinit success. devicePhyId[%u], deviceLogicId[%d]", devicePhyId_, deviceLogicId_);
+    HCCL_INFO("[DeInitNic] Nic deinit success. devicePhyId[%u], userDevId[%d]", devicePhyId_, userDevId_);
     return HCCL_SUCCESS;
 }
 
-HcclResult GlobalMemRegMgr::CheckOneSidedBackupAndSetDevId(const HcclIpAddress &ipAddr, u32 &backupDevPhyId, u32 &backupDevLogicId,
+HcclResult GlobalMemRegMgr::CheckOneSidedBackupAndSetDevId(const HcclIpAddress &ipAddr, u32 &backupDevPhyId, u32 &backupUserDevId,
     std::vector<HcclIpAddress> &localIpList, bool &isOneSidedTaskAndBackupInitA3)
 {
     DevType deviceType = DevType::DEV_TYPE_COUNT;
@@ -247,7 +247,7 @@ HcclResult GlobalMemRegMgr::CheckOneSidedBackupAndSetDevId(const HcclIpAddress &
     isOneSidedTaskAndBackupInitA3 = !std::any_of(localIpList.begin(), localIpList.end(), equalToLocal) &&
                                     std::any_of(backupIpList.begin(), backupIpList.end(), equalToLocal);
     if (isOneSidedTaskAndBackupInitA3) {
-        CHK_RET(hrtGetDeviceIndexByPhyId(backupDevPhyId, backupDevLogicId));
+        CHK_RET(hrtGetDeviceIndexByPhyId(backupDevPhyId, backupUserDevId));
     }
     HCCL_INFO("[GlobalMemRegMgr::CheckOneSidedBackupAndSetDevI]devicePhysicID[%u], localIpList[%s], backupDevPhyId[%d], backupDeviceIP[0]:[%s],"
         "isOneSidedTaskAndBackupInitA3[%s]", devicePhyId_, localIpList[0].GetReadableAddress(), backupDevPhyId, backupIpList[0].GetReadableAddress(),
@@ -259,17 +259,17 @@ HcclResult GlobalMemRegMgr::CheckOneSidedBackupAndSetDevId(const HcclIpAddress &
 HcclResult GlobalMemRegMgr::GetNetDevCtx(NicType nicType, const HcclIpAddress &ipAddr, u32 port,
     HcclNetDevCtx &netDevCtx)
 {
-    if (devicePhyId_ == INVALID_UINT || deviceLogicId_ == INVALID_INT) {
-        CHK_RET(hrtGetDevice(&deviceLogicId_));
-        CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(deviceLogicId_), devicePhyId_));
+    if (devicePhyId_ == INVALID_UINT || userDevId_ == INVALID_INT) {
+        CHK_RET(hrtGetDevice(&userDevId_));
+        CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(userDevId_), devicePhyId_));
     }
     HCCL_INFO("[GlobalMemRegMgr][GetNetDevCtx] nicType[%d], ip[%s]", nicType, ipAddr.GetReadableAddress());
 
     u32 backupDevPhyId = INVALID_INT;
-    u32 backupDevLogicId = INVALID_INT;
+    u32 backupUserDevId = INVALID_INT;
     bool isOneSidedTaskAndBackupInitA3 = false;
     std::vector<HcclIpAddress> localIpList;
-    CHK_RET(CheckOneSidedBackupAndSetDevId(ipAddr, backupDevPhyId, backupDevLogicId, localIpList, isOneSidedTaskAndBackupInitA3));
+    CHK_RET(CheckOneSidedBackupAndSetDevId(ipAddr, backupDevPhyId, backupUserDevId, localIpList, isOneSidedTaskAndBackupInitA3));
     HCCL_INFO("[GlobalMemRegMgr][GetNetDevCtx] nicType[%d], ip[%s], port[%u]", nicType, ipAddr.GetReadableAddress(),
         port);
 
@@ -286,10 +286,10 @@ HcclResult GlobalMemRegMgr::GetNetDevCtx(NicType nicType, const HcclIpAddress &i
         HCCL_INFO("[GlobalMemRegMgr::GetNetDevCtx] OneSeidedService backupInit: backupDevPhyId[%d], backupDevLogicId[%d], localIp[%s], backupIp[%s]",
                 backupDevPhyId, backupDevLogicId, localIpList[0].GetReadableAddress(), ipAddr.GetReadableAddress());
         CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, backupDevPhyId, backupDevLogicId, false, true));
-        CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, devicePhyId_, static_cast<u32>(deviceLogicId_), false));
+        CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, devicePhyId_, static_cast<u32>(userDevId_), false));
         CHK_RET(HcclNetOpenDev(&tempNetDevCtx, nicType, backupDevPhyId, backupDevLogicId, ipAddr, localIpList[0]));
     } else {
-        CHK_RET(HcclNetOpenDev(&tempNetDevCtx, nicType, devicePhyId_, deviceLogicId_, ipAddr));
+        CHK_RET(HcclNetOpenDev(&tempNetDevCtx, nicType, devicePhyId_, userDevId_, ipAddr));
     }
     CHK_PTR_NULL(tempNetDevCtx);
     netDevCtxMap_.insert(std::make_pair(portInfo, std::make_pair(nicType, tempNetDevCtx)));
