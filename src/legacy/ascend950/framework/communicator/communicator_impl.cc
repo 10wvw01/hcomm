@@ -2396,7 +2396,10 @@ MirrorTaskManager &CommunicatorImpl::GetMirrorTaskManager() const
 
 CommunicatorImpl::~CommunicatorImpl()
 {
-    HCCL_INFO("[~CommunicatorImpl] start CommunicatorImpl destroy, commId[%s]", id.c_str());
+    try {
+        HCCL_INFO("[~CommunicatorImpl] start CommunicatorImpl destroy, commId[%s]", id.c_str());
+    } catch (...) {
+    }
     (void)DestroyDpuKernelResource();
     (void)DestroyDpuTaskexpShmemInDevice();
     (void)DestroyKFCWorkSpaceVA();
