@@ -8,25 +8,33 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef READ_WRITE_LOCK_H
-#define READ_WRITE_LOCK_H
+#ifndef CCU_WQEBB_MGR_V1_H
+#define CCU_WQEBB_MGR_V1_H
 
-#include <atomic>
-#include "read_write_lock_base.h"
+#include "ccu_wqebb_mgr.h"
 
-class ReadWriteLock {
+#include <memory>
+
+#include "ccu_res_allocator.h"
+
+
+namespace hcomm {
+
+class CcuWqeBBMgrV1 : public CcuWqeBBMgr {
 public:
-    ReadWriteLock(ReadWriteLockBase &rwlock) : rwlock_(rwlock), readersNum_(0), writersNum_(0) {}
-    ~ReadWriteLock();
-    void readLock();
-    void readUnlock();
-    void writeLock();
-    void writeUnlock();
+    CcuWqeBBMgrV1(const int32_t devLogicId, const uint8_t dieId)
+        : CcuWqeBBMgr(devLogicId, dieId) {}
+    CcuWqeBBMgrV1() = default;
+    ~CcuWqeBBMgrV1() override final = default;
+
+    HcclResult Init() override final;
+    HcclResult Alloc(const WqeBBReq& wqeBBReq, ResInfo &wqeBBInfo) override final;
+    HcclResult Release(const ResInfo &wqeBBInfo) override final;
 
 private:
-    ReadWriteLockBase &rwlock_;
-    std::atomic<int> readersNum_{0};  // num of readers
-    std::atomic<int> writersNum_{0};  // num of waiting readers
+    std::unique_ptr<CcuResIdAllocator> idAllocator_{nullptr};
 };
 
-#endif  // READ_WRITE_LOCK_H
+}; // namespace hcomm
+
+#endif
