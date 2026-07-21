@@ -18,7 +18,7 @@ namespace hccl {
 
 class TaskOverflow : public ProfilerBase {
 public:
-    explicit TaskOverflow(u32 deviceLogicId);
+    explicit TaskOverflow(u32 userDevId);
     ~TaskOverflow() override;
     HcclResult Save(u32 &streamID, u32 &taskID, TaskType &taskType, const TaskParaDMA &paraDMA) override;
     HcclResult Save(u32 &streamID, u32 &taskID, TaskType &taskType, const TaskParaReduce &paraReduce) override;

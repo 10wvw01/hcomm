@@ -13,8 +13,8 @@
 
 namespace Hccl {
 constexpr u32 ONE_HUNDRED_MICROSECOND_OF_USLEEP = 100;
-UbMemoryTransport::UbMemoryTransport(const std::shared_ptr<Buffer> cclBuffer, const std::shared_ptr<Buffer> aivTagBuffer, const std::shared_ptr<Buffer> aivOffloadTagBuffer, Socket *socket, int32_t deviceLogicId)
-    : cclBuffer(cclBuffer), aivTagBuffer(aivTagBuffer), aivOffloadTagBuffer(aivOffloadTagBuffer), socket(socket), deviceLogicId(deviceLogicId)
+UbMemoryTransport::UbMemoryTransport(const std::shared_ptr<Buffer> cclBuffer, const std::shared_ptr<Buffer> aivTagBuffer, const std::shared_ptr<Buffer> aivOffloadTagBuffer, Socket *socket, int32_t userDevId)
+    : cclBuffer(cclBuffer), aivTagBuffer(aivTagBuffer), aivOffloadTagBuffer(aivOffloadTagBuffer), socket(socket), userDevId(userDevId)
 {
 }
 
@@ -221,7 +221,7 @@ std::string UbMemoryTransport::Describe() const
 {
     std::string description = "";
 
-    description = StringFormat("deviceLogicId:%d,", deviceLogicId);
+    description = StringFormat("userDevId:%d,", userDevId);
     description += StringFormat("UBTransportStatus:%u", static_cast<u32>(ubStatus));
     return description;
 }

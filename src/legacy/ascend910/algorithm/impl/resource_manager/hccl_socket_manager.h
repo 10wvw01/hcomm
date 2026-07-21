@@ -84,7 +84,7 @@ using NicHandleInfo = struct NicHandleInfoDef {
 
 class HcclSocketManager {
 public:
-    explicit HcclSocketManager(NICDeployment nicDeployment, s32 deviceLogicId, u32 devicePhyId, u32 userRank);
+    explicit HcclSocketManager(NICDeployment nicDeployment, s32 userDevId, u32 devicePhyId, u32 userRank);
     virtual ~HcclSocketManager();
 
     HcclResult AddWhiteList(const std::string &commTag,
@@ -172,9 +172,9 @@ private:
     HcclResult WaitLinksEstablishCompleted(HcclSocketRole localRole,
         std::map<u32, std::vector<std::shared_ptr<HcclSocket> > > &rankSocketsMap, s32 timeout = 0);
 
-    void AddIpQueue(RankInfo &localRankInfo, RankInfo &remoteRankInfo, NicType nicType, s32 deviceLogicId);
+    void AddIpQueue(RankInfo &localRankInfo, RankInfo &remoteRankInfo, NicType nicType, s32 userDevId);
     NICDeployment nicDeployment_;
-    s32 deviceLogicId_;
+    s32 userDevId_;
     u32 devicePhyId_;
     u32 userRank_;
 
@@ -201,7 +201,7 @@ using IntraExchanger = struct IntraExchangerDef {
 
 using RegisterDetectCallBack =
     void (*)(RankInfo &localRankInfo, RankInfo &remoteRankInfo, NicType nicType,
-    s32 deviceLogicId);
+    s32 userDevId);
 #ifdef __cplusplus
 extern "C" {
 #endif // __cplusplus

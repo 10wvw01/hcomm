@@ -71,7 +71,7 @@ using HcclCommParams = struct TagHCCLCollectiveParams {
     u32 rank;        /* * 用于标识通信域内不同节点 */
     u32 userRank;
     u32 totalRanks; /* * 用于指示通信域内的节点总数, rank范围[0, totalRanks-1] */
-    s32 logicDevId;
+    s32 userDevId;
     std::string serverId;
     DevType deviceType;  // 芯片类型信息
     HcomProfilingMode profilingMode;
@@ -89,7 +89,7 @@ using HcclCommParams = struct TagHCCLCollectiveParams {
     HcclSocketPortConfig commPortConfig;
     TagHCCLCollectiveParams()
         : id{0}, rank(INVALID_VALUE_RANKID), userRank(INVALID_VALUE_RANKID), totalRanks(0xFFFFFFFF),
-          logicDevId(-1), deviceType(DevType::DEV_TYPE_COUNT), profilingMode(HcomProfilingMode::PROFILING_CLOSE),
+          userDevId(-1), deviceType(DevType::DEV_TYPE_COUNT), profilingMode(HcomProfilingMode::PROFILING_CLOSE),
           profilingInitiated(false), commHandle(nullptr), isHeterogComm(false), hcomGroupNicInit(false),
           identifier(""), cclBuffName(""), ranktableCrc(0)
     {
@@ -99,7 +99,7 @@ using HcclCommParams = struct TagHCCLCollectiveParams {
 using WorldGroupInfo = struct worldGroupInfo {
     bool inlineReduceSwitchOn;
     DevType deviceType;
-    s32 deviceLogicId;
+    s32 userDevId;
     bool profilingInitiated;
     std::string serverId;
     std::unordered_map<std::string, std::map<u32, HcclIpAddress>> phyIdNicInfoMap;
@@ -109,7 +109,7 @@ using WorldGroupInfo = struct worldGroupInfo {
     bool devPortSwitchOn{ false };
     bool useSuperPodMode;
     worldGroupInfo()
-        :inlineReduceSwitchOn(true), deviceType(DevType::DEV_TYPE_COUNT), deviceLogicId(-1), profilingInitiated(false),
+        :inlineReduceSwitchOn(true), deviceType(DevType::DEV_TYPE_COUNT), userDevId(-1), profilingInitiated(false),
         useSuperPodMode(false)
     {
     }

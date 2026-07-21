@@ -13,14 +13,14 @@
 #include "env_config.h"
 #include "dispatcher.h"
 namespace hccl {
-OpExeCounter& OpExeCounter::GetInstance(s32 deviceLogicID)
+OpExeCounter& OpExeCounter::GetInstance(s32 userDevId)
 {
     static OpExeCounter opCounter[MAX_MODULE_DEVICE_NUM];
-    if (static_cast<u32>(deviceLogicID) >= MAX_MODULE_DEVICE_NUM - 1) {
-        HCCL_WARNING("[OpExeCounter][GetInstance] deviceLogicID[%d] is invalid", deviceLogicID);
+    if (static_cast<u32>(userDevId) >= MAX_MODULE_DEVICE_NUM - 1) {
+        HCCL_WARNING("[OpExeCounter][GetInstance] userDevId[%d] is invalid", userDevId);
         return opCounter[MAX_MODULE_DEVICE_NUM - 1];
     }
-    return opCounter[deviceLogicID];
+    return opCounter[userDevId];
 }
 
 HcclResult OpExeCounter::InitCounter()
@@ -178,9 +178,9 @@ HcclResult FftsHeadCounter(const HcclDispatcher &dispatcher, Stream &stream)
         HCCL_DEBUG("do not need add ffts mode counter");
         return HCCL_SUCCESS;
     }
-    s32 devLogicID = 0;
-    CHK_RET(hrtGetDevice(&devLogicID));
-    return OpExeCounter::GetInstance(devLogicID).AddCounter(dispatcher, stream, HEAD);
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDevice(&userDevId));
+    return OpExeCounter::GetInstance(userDevId).AddCounter(dispatcher, stream, HEAD);
 }
 
 HcclResult FftsTailCounter(const HcclDispatcher &dispatcher, Stream &stream)
@@ -189,9 +189,9 @@ HcclResult FftsTailCounter(const HcclDispatcher &dispatcher, Stream &stream)
         HCCL_DEBUG("do not need add ffts mode counter");
         return HCCL_SUCCESS;
     }
-    s32 devLogicID = 0;
-    CHK_RET(hrtGetDevice(&devLogicID));
-    return OpExeCounter::GetInstance(devLogicID).AddCounter(dispatcher, stream, TAIL);
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDevice(&userDevId));
+    return OpExeCounter::GetInstance(userDevId).AddCounter(dispatcher, stream, TAIL);
 }
 
 HcclResult StarsCounter(const HcclDispatcher &dispatcher, Stream &stream, int flag, bool isAicpuMode, bool isRetry, bool isAivMode)
@@ -203,23 +203,23 @@ HcclResult StarsCounter(const HcclDispatcher &dispatcher, Stream &stream, int fl
         return HCCL_SUCCESS;
     }
     // 需要添加STARS头尾计数的场景: AICPU开启重执行 或者 非AICPU展开 单算子STARS、图模式
-    s32 devLogicID = 0;
-    CHK_RET(hrtGetDevice(&devLogicID));
-    return OpExeCounter::GetInstance(devLogicID).AddCounter(dispatcher, stream, flag);
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDevice(&userDevId));
+    return OpExeCounter::GetInstance(userDevId).AddCounter(dispatcher, stream, flag);
 }
 
 HcclResult GetOpCountInfo(OpCounterInfo &opCounterInfo)
 {
-    s32 devLogicID = 0;
-    CHK_RET(hrtGetDevice(&devLogicID));
-    return OpExeCounter::GetInstance(devLogicID).GetOpCountInfo(opCounterInfo);
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDevice(&userDevId));
+    return OpExeCounter::GetInstance(userDevId).GetOpCountInfo(opCounterInfo);
 }
 
 HcclResult ClearOpCounterMem()
 {
-    s32 devLogicID = 0;
-    CHK_RET(hrtGetDevice(&devLogicID));
-    return OpExeCounter::GetInstance(devLogicID).ClearOpCounterMem();
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDevice(&userDevId));
+    return OpExeCounter::GetInstance(userDevId).ClearOpCounterMem();
 }
 
 __attribute__((constructor)) void CallBackInit()

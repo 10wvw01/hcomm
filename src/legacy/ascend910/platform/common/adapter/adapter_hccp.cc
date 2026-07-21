@@ -1205,10 +1205,10 @@ HcclResult hrtRaSocketNonBlockBatchAbort(SocketConnectInfoT  conn[], u32 num)
 HcclResult IsSupportRaSocketAbort(bool& isSupportRaSocketAbort)
 {
     isSupportRaSocketAbort = false;
-    s32 deviceLogicID = -1;
+    s32 userDevId = -1;
     u32 devicePhyId = 0;
-    CHK_RET(hrtGetDevice(&deviceLogicID));
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(deviceLogicID), devicePhyId));
+    CHK_RET(hrtGetDevice(&userDevId));
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(userDevId), devicePhyId));
     u32 configVersion = 0;
  
     // 获取版本号查看是否兼容
@@ -1605,10 +1605,10 @@ HcclResult hrtRaSocketBlockRecv(const FdHandle fdHandle, void *data, u64 size, s
 HcclResult IsSupportHdcAsync(bool &isSupportHdcAsync)
 {
     isSupportHdcAsync = false;
-    s32 deviceLogicID = -1;
+    s32 userDevId = -1;
     u32 devicePhyId = 0;
-    CHK_RET(hrtGetDevice(&deviceLogicID));
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(deviceLogicID), devicePhyId));
+    CHK_RET(hrtGetDevice(&userDevId));
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(userDevId), devicePhyId));
     u32 version = 0;
  
     // 获取版本号查看是否兼容
@@ -1865,10 +1865,10 @@ HcclResult hrtRaGetDeviceIP(u32 devicePhyId, vector<HcclIpAddress> &ipAddr)
 
 HcclResult hrtRaGetDeviceAllNicIP(vector<vector<HcclIpAddress>> &ipAddr)
 {
-    s32 deviceLogicID = -1;
+    s32 userDevId = -1;
     u32 devicePhyId = 0;
-    CHK_RET(hrtGetDevice(&deviceLogicID));
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(deviceLogicID), devicePhyId));
+    CHK_RET(hrtGetDevice(&userDevId));
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(userDevId), devicePhyId));
     // 获取版本号查看是否兼容
     u32 ifnumVersion = 0;
     HcclResult vRet = hrtRaGetInterfaceVersion(devicePhyId, IFADDRS_V2_INTERFACE, &ifnumVersion);
@@ -2532,10 +2532,10 @@ HcclResult IsSuppCqeErrInfoListConfig(bool& supCqeErrInfoListConfig)
 
 HcclResult IsSupportRaSendNormalWrlist(bool& isSupportRaSendNormalWrlist)
 {
-    s32 deviceLogicID = -1;
+    s32 userDevId = -1;
     u32 devicePhyId = 0;
-    CHK_RET(hrtGetDevice(&deviceLogicID));
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(deviceLogicID), devicePhyId));
+    CHK_RET(hrtGetDevice(&userDevId));
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(userDevId), devicePhyId));
     u32 configVersion = 0;
     isSupportRaSendNormalWrlist = false;
  
@@ -3075,11 +3075,11 @@ HcclResult CreateQpWithDepthConfig(RdmaHandle rdmaHandle, s32 qpMode, const QpCo
     ext_attrs.udpSport = 0x0;
     ext_attrs.cstmFlag.bs.useResvMem = qpConfig.use_resv_mem;
     ext_attrs.resvMemPoolId = qpConfig.resv_mem_pool_id;
-    s32 deviceLogicID = -1;
+    s32 userDevId = -1;
     u32 devicePhyId = 0;
-    CHK_RET(hrtGetDevice(&deviceLogicID));
+    CHK_RET(hrtGetDevice(&userDevId));
     u32 typicalQpModifyVersion = 0;
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(deviceLogicID), devicePhyId));
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(userDevId), devicePhyId));
     // ra_qp_create_with_attrs创建的QP, 后续要使用ra_typical_qp_modify 需要判断ra_typical_qp_modify对应opcode:RA_RS_TYPICAL_QP_MODIFY是否支持支持QP解耦socket建链
     HcclResult vRet = hrtRaGetInterfaceVersion(devicePhyId, TYPICAL_QP_MODIFY, &typicalQpModifyVersion);
     if (vRet != HCCL_SUCCESS || typicalQpModifyVersion < TYPICAL_QP_MODIFY_VERSION) {

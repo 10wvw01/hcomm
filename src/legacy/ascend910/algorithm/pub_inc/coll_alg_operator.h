@@ -133,7 +133,7 @@ protected:
     u32 realUserRank_; // world group中的userrank
     u32 userRankSize_;
     u32 devicePhyId_;
-    s32 deviceLogicId_;
+    s32 userDevId_;
     DevType deviceType_;
     std::vector<u32> nicList_;
     std::unordered_map<u32, u32> pairLinkCounter_; // server内所有device间的链路类型计数

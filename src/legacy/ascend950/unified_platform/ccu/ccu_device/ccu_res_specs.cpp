@@ -18,17 +18,17 @@
 
 namespace Hccl {
 
-CcuResSpecifications &CcuResSpecifications::GetInstance(const int32_t deviceLogicId)
+CcuResSpecifications &CcuResSpecifications::GetInstance(const int32_t userDevId)
 {
     static CcuResSpecifications ccuResSpecifications[MAX_MODULE_DEVICE_NUM + 1];
-    if (deviceLogicId < 0 || static_cast<uint32_t>(deviceLogicId) > MAX_MODULE_DEVICE_NUM) {
+    if (userDevId < 0 || static_cast<uint32_t>(userDevId) > MAX_MODULE_DEVICE_NUM) {
         THROW<InvalidParamsException>(StringFormat("[CcuResSpecifications][GetInstance] Failed to get instance. "
-            "devLogicId should be less than %u.", MAX_MODULE_DEVICE_NUM));
+            "userDevId should be less than %u.", MAX_MODULE_DEVICE_NUM));
     }
 
-    ccuResSpecifications[deviceLogicId].devLogicId = deviceLogicId;
+    ccuResSpecifications[userDevId].userDevId = userDevId;
 
-    return ccuResSpecifications[deviceLogicId];
+    return ccuResSpecifications[userDevId];
 }
 
 void CcuResSpecifications::Init()
@@ -64,10 +64,10 @@ static CcuVersion CheckCcuVersion()
     return CcuVersion::CCU_V1; // CCU驱动未更新前临时使用
 }
 
-static bool CheckDieEnable(const int32_t devLogicId, const uint8_t dieId)
+static bool CheckDieEnable(const int32_t userDevId, const uint8_t dieId)
 {
-    auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(devLogicId);
-    CHECK_NULLPTR(tlvHandle, StringFormat("[%s] tlvHandle is nullptr, devLogicId[%d]", __func__, devLogicId));
+    auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(userDevId);
+    CHECK_NULLPTR(tlvHandle, StringFormat("[%s] tlvHandle is nullptr, userDevId[%d]", __func__, userDevId));
     struct CustomChannelInfoIn  inBuff;
     struct CustomChannelInfoOut outBuff;
     inBuff.op                    = CcuOpcodeType::CCU_U_OP_GET_DIE_WORKING;
@@ -123,11 +123,11 @@ static CcuResSpecInfo ParseOutBuffToResSpecInfo(const CcuVersion ccuVersion, con
     return ccuResSpecInfo;
 }
 
-static CcuResSpecInfo CheckResSpecifications(const int32_t devLogicId,
+static CcuResSpecInfo CheckResSpecifications(const int32_t userDevId,
     const uint8_t dieId, const CcuVersion ccuVersion)
 {
-    auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(devLogicId);
-    CHECK_NULLPTR(tlvHandle, StringFormat("[%s] tlvHandle is nullptr, devLogicId[%d]", __func__, devLogicId));
+    auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(userDevId);
+    CHECK_NULLPTR(tlvHandle, StringFormat("[%s] tlvHandle is nullptr, userDevId[%d]", __func__, userDevId));
     struct CustomChannelInfoIn  inBuff;
     struct CustomChannelInfoOut outBuff;
     inBuff.op                    = CcuOpcodeType::CCU_U_OP_GET_BASIC_INFO;
@@ -141,26 +141,26 @@ static CcuResSpecInfo CheckResSpecifications(const int32_t devLogicId,
 HcclResult CcuResSpecifications::Init_()
 {
     TRY_CATCH_RETURN(
-        devPhyId = HrtGetDevicePhyIdByIndex(devLogicId);
+        devPhyId = HrtGetDevicePhyIdByIndex(userDevId);
         ccuVersion = CheckCcuVersion();
-        auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(devLogicId);
+        auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(userDevId);
         auto memTypeBitmap = GetCombinedMemTypeBitmap();
         auto count = GetMemTypeVector().size();
         for (uint8_t dieId = 0; dieId < MAX_CCU_IODIE_NUM; dieId++) {
-            dieEnableFlags[dieId] = CheckDieEnable(devLogicId, dieId);
+            dieEnableFlags[dieId] = CheckDieEnable(userDevId, dieId);
             if (!dieEnableFlags[dieId]) {
                 resSpecs[dieId] = CcuResSpecInfo{};
                 continue;
             }
-            resSpecs[dieId] = CheckResSpecifications(devLogicId, dieId, ccuVersion);
+            resSpecs[dieId] = CheckResSpecifications(userDevId, dieId, ccuVersion);
             HrtGetCcuMemInfo(tlvHandle, dieId, memTypeBitmap, resSpecs[dieId].memInfoList.data(), count);
         }
         HcclMainboardId hcclMainboardId;
-        CHK_RET(HrtGetMainboardId(devLogicId, hcclMainboardId));
+        CHK_RET(HrtGetMainboardId(userDevId, hcclMainboardId));
         isAX = (hcclMainboardId == HcclMainboardId::MAINBOARD_A_X_SERVER
                 || hcclMainboardId == HcclMainboardId::MAINBOARD_PCIE_STD);
-        HCCL_INFO("[CcuResSpecifications]HrtGetMainboardId devLogicId[%d] hcclMainboardId[%s] isAX[%d].",
-                  devLogicId, hcclMainboardId.Describe().c_str(), static_cast<int>(isAX));
+        HCCL_INFO("[CcuResSpecifications]HrtGetMainboardId userDevId[%d] hcclMainboardId[%s] isAX[%d].",
+                  userDevId, hcclMainboardId.Describe().c_str(), static_cast<int>(isAX));
     );
 
     return HcclResult::HCCL_SUCCESS;
@@ -179,14 +179,14 @@ bool CcuResSpecifications::GetAXFlag() const
 HcclResult CcuResSpecifications::GetDieEnableFlag(const uint8_t dieId, bool &dieEnableFlag) const
 {
     // 只校验dieId合法性，不校验die是否使能
-    CHK_RET(CheckDieValid(__func__, devLogicId, dieId, {true, true}));
+    CHK_RET(CheckDieValid(__func__, userDevId, dieId, {true, true}));
     dieEnableFlag = dieEnableFlags[dieId];
     return HcclResult::HCCL_SUCCESS;
 }
 
 HcclResult CcuResSpecifications::GetCcuMemInfoList(const uint8_t dieId, struct CcuMemInfo *memInfoList, uint32_t &count)
 {
-    CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_RET(CheckDieValid(__func__, userDevId, dieId, dieEnableFlags));
     count = static_cast<uint32_t>(GetMemTypeVector().size());
     // 使用 std::copy 将 std::array 的内容拷贝到 C 风格指针数组
     std::copy_n(resSpecs[dieId].memInfoList.begin(), count, memInfoList);
@@ -196,19 +196,19 @@ HcclResult CcuResSpecifications::GetCcuMemInfoList(const uint8_t dieId, struct C
 
 HcclResult CcuResSpecifications::GetResourceAddr(const uint8_t dieId, uint64_t &resourceAddr) const
 {
-    CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_RET(CheckDieValid(__func__, userDevId, dieId, dieEnableFlags));
     resourceAddr = resSpecs[dieId].resourceAddr;
     return HcclResult::HCCL_SUCCESS;
 }
 
 HcclResult CcuResSpecifications::GetXnBaseAddr(const uint8_t dieId, uint64_t &xnBaseAddr) const
 {
-    CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_RET(CheckDieValid(__func__, userDevId, dieId, dieEnableFlags));
 
     const uint64_t ccuResAddr = resSpecs[dieId].resourceAddr;
     if (ccuResAddr == 0) {
         HCCL_WARNING("[CcuResSpecifications][%s] failed, CCU resource base address is 0, "
-            "devLogicId[%d] dieId[%u].", __func__, devLogicId, dieId);
+            "userDevId[%d] dieId[%u].", __func__, userDevId, dieId);
         return HcclResult::HCCL_E_INTERNAL;
     }
 
@@ -229,98 +229,98 @@ HcclResult CcuResSpecifications::GetXnBaseAddr(const uint8_t dieId, uint64_t &xn
 
 HcclResult CcuResSpecifications::GetMsId(const uint8_t dieId, uint32_t &msId) const
 {
-    CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_RET(CheckDieValid(__func__, userDevId, dieId, dieEnableFlags));
     msId = resSpecs[dieId].msId;
     return HcclResult::HCCL_SUCCESS;
 }
 
 HcclResult CcuResSpecifications::GetMissionKey(const uint8_t dieId, uint32_t &missionKey) const
 {
-    CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_RET(CheckDieValid(__func__, userDevId, dieId, dieEnableFlags));
     missionKey = resSpecs[dieId].missionKey;
     return HcclResult::HCCL_SUCCESS;
 }
 
 HcclResult CcuResSpecifications::GetInstructionNum(const uint8_t dieId, uint32_t &instrNum) const
 {
-    CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_RET(CheckDieValid(__func__, userDevId, dieId, dieEnableFlags));
     instrNum = resSpecs[dieId].instructionNum;
     return HcclResult::HCCL_SUCCESS;
 }
 
 HcclResult CcuResSpecifications::GetMissionNum(const uint8_t dieId, uint32_t &missionNum) const
 {
-    CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_RET(CheckDieValid(__func__, userDevId, dieId, dieEnableFlags));
     missionNum = resSpecs[dieId].missionNum;
     return HcclResult::HCCL_SUCCESS;
 }
 
 HcclResult CcuResSpecifications::GetLoopEngineNum(const uint8_t dieId, uint32_t &loopNum) const
 {
-    CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_RET(CheckDieValid(__func__, userDevId, dieId, dieEnableFlags));
     loopNum = resSpecs[dieId].loopEngineNum;
     return HcclResult::HCCL_SUCCESS;
 }
 
 HcclResult CcuResSpecifications::GetGsaNum(const uint8_t dieId, uint32_t &gsaNum) const
 {
-    CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_RET(CheckDieValid(__func__, userDevId, dieId, dieEnableFlags));
     gsaNum = resSpecs[dieId].gsaNum;
     return HcclResult::HCCL_SUCCESS;
 }
 
 HcclResult CcuResSpecifications::GetXnNum(const uint8_t dieId, uint32_t &xnNum) const
 {
-    CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_RET(CheckDieValid(__func__, userDevId, dieId, dieEnableFlags));
     xnNum = resSpecs[dieId].xnNum;
     return HcclResult::HCCL_SUCCESS;
 }
 
 HcclResult CcuResSpecifications::GetCkeNum(const uint8_t dieId, uint32_t &ckeNum) const
 {
-    CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_RET(CheckDieValid(__func__, userDevId, dieId, dieEnableFlags));
     ckeNum = resSpecs[dieId].ckeNum;
     return HcclResult::HCCL_SUCCESS;
 }
 
 HcclResult CcuResSpecifications::GetMsNum(const uint8_t dieId, uint32_t &msNum) const
 {
-    CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_RET(CheckDieValid(__func__, userDevId, dieId, dieEnableFlags));
     msNum = resSpecs[dieId].msNum;
     return HcclResult::HCCL_SUCCESS;
 }
 
 HcclResult CcuResSpecifications::GetChannelNum(const uint8_t dieId, uint32_t &channelNum) const
 {
-    CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_RET(CheckDieValid(__func__, userDevId, dieId, dieEnableFlags));
     channelNum = resSpecs[dieId].channelNum;
     return HcclResult::HCCL_SUCCESS;
 }
 
 HcclResult CcuResSpecifications::GetJettyNum(const uint8_t dieId, uint32_t &jettyNum) const
 {
-    CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_RET(CheckDieValid(__func__, userDevId, dieId, dieEnableFlags));
     jettyNum = resSpecs[dieId].jettyNum;
     return HcclResult::HCCL_SUCCESS;
 }
 
 HcclResult CcuResSpecifications::GetPfeReservedNum(const uint8_t dieId, uint32_t &pfeNum) const
 {
-    CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_RET(CheckDieValid(__func__, userDevId, dieId, dieEnableFlags));
     pfeNum = CCU_V1_PER_DIE_PFE_RESERVED_NUM;
     return HcclResult::HCCL_SUCCESS;
 }
 
 HcclResult CcuResSpecifications::GetPfeNum(const uint8_t dieId, uint32_t &pfeNum) const
 {
-    CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_RET(CheckDieValid(__func__, userDevId, dieId, dieEnableFlags));
     pfeNum = resSpecs[dieId].pfeNum;
     return HcclResult::HCCL_SUCCESS;
 }
 
 HcclResult CcuResSpecifications::GetWqeBBNum(const uint8_t dieId, uint32_t &wqeBBNum) const
 {
-    CHK_RET(CheckDieValid(__func__, devLogicId, dieId, dieEnableFlags));
+    CHK_RET(CheckDieValid(__func__, userDevId, dieId, dieEnableFlags));
     wqeBBNum = resSpecs[dieId].wqeBBNum;
     return HcclResult::HCCL_SUCCESS;
 }

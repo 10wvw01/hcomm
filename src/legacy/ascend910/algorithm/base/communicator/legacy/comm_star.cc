@@ -134,7 +134,7 @@ HcclResult CommStar::CreateInterLinks()
 {
     HcclResult ret = HCCL_SUCCESS;
     u32 targetDevicePhyId;
-    u32 deviceLogicId;
+    u32 userDevId;
     std::map <u32, std::vector<std::shared_ptr<HcclSocket> > > serverSocketsMap;
     std::map <u32, std::vector<std::shared_ptr<HcclSocket> > > clientSocketsMap;
 
@@ -147,10 +147,10 @@ HcclResult CommStar::CreateInterLinks()
         std::string hostIp(paraVector_[rank_].hostIp.GetReadableAddress());
         for (auto phyNicInfo : rankDevicePhyIdNicInfoMap_[hostIp]) {
             targetDevicePhyId = phyNicInfo.first;
-            CHK_RET(hrtGetDeviceIndexByPhyId(targetDevicePhyId, deviceLogicId));
+            CHK_RET(hrtGetDeviceIndexByPhyId(targetDevicePhyId, userDevId));
 
             pyhIdResourseSockets_[targetDevicePhyId].reset(
-                new (std::nothrow) HcclSocketManager(nicDeployInner_, deviceLogicId, targetDevicePhyId, userRank_));
+                new (std::nothrow) HcclSocketManager(nicDeployInner_, userDevId_, targetDevicePhyId, userRank_));
             CHK_PTR_NULL(pyhIdResourseSockets_[targetDevicePhyId]);
             HCCL_DEBUG("[Create][InterLinks] dstInterServerMap size[%u], dstInterClientMap size[%u]",
                 dstInterServerMap_.size(), dstInterClientMap_.size());
@@ -171,7 +171,7 @@ HcclResult CommStar::CreateInterLinks()
         }
     } else {
         interSocketManager_.reset(
-            new (std::nothrow) HcclSocketManager(nicDeployInner_, deviceLogicId_, devicePhyId_, userRank_));
+            new (std::nothrow) HcclSocketManager(nicDeployInner_, userDevId_, devicePhyId_, userRank_));
         CHK_PTR_NULL(interSocketManager_);
 
         HCCL_INFO("[Create][InterLinks] dstInterServerMap size[%u], dstInterClientMap size[%u]",
@@ -238,7 +238,7 @@ HcclResult CommStar::SetMachinePara(MachineType machineType, const std::string &
         u32 deviceLogicId;
         u32 phyId = static_cast<u32>(paraVector_[dstRank].devicePhyId);
         CHK_RET(hrtGetDeviceIndexByPhyId(phyId, deviceLogicId));
-        machinePara.deviceLogicId = deviceLogicId;
+        machinePara.userDevId = deviceLogicId;
     }
     if (paraVector_[dstRank].devicePhyId == HOST_DEVICE_ID &&
         paraVector_[rank_].devicePhyId != HOST_DEVICE_ID &&
@@ -249,7 +249,7 @@ HcclResult CommStar::SetMachinePara(MachineType machineType, const std::string &
 
     HCCL_INFO("selfIp[%s] selfPort[%u] peerIp[%s] peerPort[%u] deviceLogicId[%d].",
         machinePara.localIpAddr.GetReadableAddress(), machinePara.localSocketPort,
-        machinePara.remoteIpAddr.GetReadableAddress(), machinePara.localSocketPort, machinePara.deviceLogicId);
+        machinePara.remoteIpAddr.GetReadableAddress(), machinePara.localSocketPort, machinePara.userDevId);
     return HCCL_SUCCESS;
 }
 
@@ -260,13 +260,13 @@ void CommStar::SetTransportParam(TransportPara &para, MachinePara &machinePara)
     para.selfPort = machinePara.localSocketPort;
     para.peerIp = &machinePara.remoteIpAddr;
     para.peerPort = machinePara.remoteSocketPort;
-    para.proxyDevLogicId = machinePara.deviceLogicId;
+    para.proxyDevLogicId = machinePara.userDevId;
     HCCL_INFO("SetTransportParam proxyDevLogicId[%u] deviceType is %u",
         para.proxyDevLogicId, paraVector_[rank_].deviceType);
 
     if (paraVector_[rank_].deviceType == DevType::DEV_TYPE_NOSOC) {
         para.qpMode = NORMAL_QP_MODE;
-        para.devLogicId = HOST_DEVICE_ID;
+        para.userDevId = HOST_DEVICE_ID;
         para.isHdcMode = false;
         para.remoteIsHdc = GetRemoteIsHdc();
         para.isESPs = true;
@@ -281,7 +281,7 @@ void CommStar::SetTransportParam(TransportPara &para, MachinePara &machinePara)
         } else {
             para.qpMode = OPBASE_QP_MODE;
         }
-        para.devLogicId = HOST_DEVICE_ID;
+        para.userDevId = HOST_DEVICE_ID;
         para.remoteIsHdc = GetRemoteIsHdc();
         para.isESPs = true;
     } else {
@@ -292,7 +292,7 @@ void CommStar::SetTransportParam(TransportPara &para, MachinePara &machinePara)
             para.qpMode = (GetWorkflowMode() ==
                 HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE ? OPBASE_QP_MODE : OFFLINE_QP_MODE);
         }
-        para.devLogicId = machinePara.deviceLogicId;
+        para.userDevId = machinePara.userDevId;
     }
     para.isHdcMode = true;
     HCCL_INFO("selfIp[%s] selfPort[%u] peerIp[%s] peerPort[%u] qpMode[%d].", para.selfIp->GetReadableAddress(),

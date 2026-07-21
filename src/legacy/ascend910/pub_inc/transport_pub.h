@@ -219,7 +219,7 @@ public:
 
     s32 localDeviceId{-1};                      // 本端device physical id
     s32 remoteDeviceId{-1};                     // 对端device physical id
-    s32 deviceLogicId{0};
+    s32 userDevId{0};
 
     u32 localUserrank{INVALID_VALUE_RANKID};    // 本端user rank
     u32 remoteUserrank{INVALID_VALUE_RANKID};   // 对端user rank
@@ -297,7 +297,7 @@ public:
         localSocketPort = that.localSocketPort;
         remoteSocketPort = that.remoteSocketPort;
         isAicpuModeEn = that.isAicpuModeEn;
-        deviceLogicId = that.deviceLogicId;
+        userDevId = that.userDevId;
         srcPorts = that.srcPorts;
         notifyNum = that.notifyNum;
         qpMode = that.qpMode;
@@ -346,7 +346,7 @@ public:
             localSocketPort = that.localSocketPort;
             remoteSocketPort = that.remoteSocketPort;
             isAicpuModeEn = that.isAicpuModeEn;
-            deviceLogicId = that.deviceLogicId;
+            userDevId = that.userDevId;
             srcPorts = that.srcPorts;
             notifyNum = that.notifyNum;
             qpMode = that.qpMode;
@@ -380,7 +380,7 @@ struct TransportPara {
     u32 selfPort;
     u32 index;
     bool isRootRank;
-    u32 devLogicId;
+    u32 userDevId;
     u32 proxyDevLogicId;
     s32 qpMode = 0;
     bool isHdcMode = false;

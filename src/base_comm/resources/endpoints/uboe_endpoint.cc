@@ -29,13 +29,13 @@ HcclResult UboeEndpoint::Init()
     Hccl::IpAddress ipAddr{};
     CHK_RET(CommAddrToIpAddress(endpointDesc_.commAddr, ipAddr));
 
-    s32 deviceLogicId;
+    s32 userDevId;
     u32 devPhyId;
-    CHK_RET(hrtGetDevice(&deviceLogicId));
-    CHK_RET(hrtGetDevicePhyIdByIndex(deviceLogicId, devPhyId));
+    CHK_RET(hrtGetDevice(&userDevId));
+    CHK_RET(hrtGetDevicePhyIdByIndex(userDevId, devPhyId));
     endpointDesc_.loc.device.devPhyId = devPhyId;
 
-    Hccl::HccpHdcManager::GetInstance().Init(deviceLogicId);
+    Hccl::HccpHdcManager::GetInstance().Init(userDevId);
     auto &rdmaHandleMgr = Hccl::RdmaHandleManager::GetInstance();
     Hccl::IpAddress eidAddress{};
     rdmaHandleMgr.UboeIpv4ToEid(ipAddr, eidAddress, devPhyId);
@@ -52,4 +52,3 @@ HcclResult UboeEndpoint::Init()
 }
 
 }
-

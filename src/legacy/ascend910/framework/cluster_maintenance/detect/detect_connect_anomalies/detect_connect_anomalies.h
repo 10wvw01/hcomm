@@ -47,7 +47,7 @@ struct ErrInfo {
     RankInfo localRankInfo;
     RankInfo remoteRankInfo;
     NicType nicType;
-    s32 deviceLogicId;
+    s32 userDevId;
 };
 
 // 统一处理 IP 插入逻辑
@@ -79,9 +79,9 @@ HcclResult AddWlistEntry(
 
 class DetectConnectionAnomalies {
 public:
-    static DetectConnectionAnomalies &GetInstance(s32 deviceLogicID);
+    static DetectConnectionAnomalies &GetInstance(s32 userDevId);
     void Init(std::vector<RankInfo> &rankInfos, bool isNeedNic);
-    void AddIpQueue(RankInfo &localRankInfo, RankInfo &remoteRankInfo, NicType nicType, s32 deviceLogicId);
+    void AddIpQueue(RankInfo &localRankInfo, RankInfo &remoteRankInfo, NicType nicType, s32 userDevId);
     HcclResult Detect();
     void Deinit();
 private:

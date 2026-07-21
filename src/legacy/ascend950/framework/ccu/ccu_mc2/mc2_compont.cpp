@@ -21,9 +21,9 @@ namespace Hccl {
 
 Mc2Compont::~Mc2Compont()
 {
-    auto deviceLogicId = comm->GetDeviceLogicId();
+    auto userDevId = comm->GetUserDeviceId();
     for (const auto &server : ccuServerMap) {
-        auto ret = InsExeQue::DeregisterExtendInstruction(deviceLogicId, server.first);
+        auto ret = InsExeQue::DeregisterExtendInstruction(userDevId, server.first);
         HCCL_INFO("[Mc2Compont:%s]Destroy ccuServer execId[%u]", __func__, server.first);
         if (ret != HcclResult::HCCL_SUCCESS) {
             HCCL_ERROR("DeregisterExtendInstruction execId[%u] failed, ret[%d]", server.first, ret);
@@ -130,7 +130,7 @@ std::vector<CcuTaskParam> Mc2Compont::GetCcuTaskInfo(void *tilingData)
     }
 
     CcuTaskArgMc2 ccuTaskArg(tokenInfo);
-    HcclResult ret = CcuCtxMgr::GetTaskParam(comm->GetDeviceLogicId(), ccuTaskArg, curExecId, taskParams);
+    HcclResult ret = CcuCtxMgr::GetTaskParam(comm->GetUserDeviceId(), ccuTaskArg, curExecId, taskParams);
     if (ret != HcclResult::HCCL_SUCCESS) {
         THROW<CcuApiException>(StringFormat("GetTaskParam failed, ret[%u]", ret));
     }
@@ -539,7 +539,7 @@ void Mc2Compont::GenerateCcuServer(const std::unordered_set<uint64_t> &algoTempl
     }
 
     // 申请资源
-    HcclResult ret = CcuCtxMgr::AllocRes(comm->GetDeviceLogicId(), ctxGroup, ccuResPack);
+    HcclResult ret = CcuCtxMgr::AllocRes(comm->GetUserDeviceId(), ctxGroup, ccuResPack);
     if (ret != HcclResult::HCCL_SUCCESS) {
         THROW<CcuApiException>("GenerateCcuServer AllocRes failed, ret[%d]", ret);
     }
@@ -556,7 +556,7 @@ void Mc2Compont::GenerateCcuServer(const std::unordered_set<uint64_t> &algoTempl
     // 指令注册
     InsExeQue::ExtInsExeEntity entity;
     entity.ctxGroup = std::move(ctxGroup);
-    ret = InsExeQue::RegisterExtendInstruction(comm->GetDeviceLogicId(), entity, execId);
+    ret = InsExeQue::RegisterExtendInstruction(comm->GetUserDeviceId(), entity, execId);
     if (ret != HcclResult::HCCL_SUCCESS) {
         THROW<CcuApiException>("GenerateCcuServer RegisterExtendInstruction failed, ret[%d]", ret);
     }
@@ -738,7 +738,7 @@ void Mc2Compont::SaveMc2DfxTaskInfo(const CcuTaskParam& ccuTaskParam, uint64_t e
 
     shared_ptr<TaskInfo> taskInfo = std::make_shared<TaskInfo>(0, 0, 0, taskParam, dfxOpInfo);
 
-    MC2GlobalMirrorTasks::GetInstance().AddTaskInfo(comm->GetDeviceLogicId(), taskInfo);
+    MC2GlobalMirrorTasks::GetInstance().AddTaskInfo(comm->GetUserDeviceId(), taskInfo);
 }
 
 std::vector<CcuTaskParam> Mc2Compont::GetAlgoCcuTaskInfo(InsExeQue::ExtInsExeEntityId execId) const

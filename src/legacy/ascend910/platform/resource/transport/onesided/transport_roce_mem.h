@@ -112,7 +112,7 @@ private:
     MrHandle rdmaSignalMrHandle_{nullptr};
     MrHandle notifyValueMemMrHandle_{nullptr};
     u32 notifySize_{0};
-    s32 deviceLogicId_{-1};
+    s32 userDevId_{-1};
     s32 devicePhyId_{-1};
     s32 index_{-1};
     static std::atomic<uint64_t> sendWrHandle;

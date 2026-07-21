@@ -90,14 +90,14 @@ struct LocalJettyCtxData {
 LocalJettyCtxData BuildJettyCtxData(const uint8_t dieId, const uint32_t pfeId,
     const JettyInfo& jettyInfo, const JettyCfg& jettyCfg);
 
-void ConfigJettyCtxData(const int32_t devLogicId, const uint8_t dieId,
+void ConfigJettyCtxData(const int32_t userDevId, const uint8_t dieId,
     const uint16_t startJettyCtxId, std::vector<LocalJettyCtxData>& jettyCtxData);
 
 void DumpJettyCtxData(const LocalJettyCtxData &tmp);
 
 class CcuJettyCtxMgr {
 public:
-    CcuJettyCtxMgr(const int32_t devLogicId, const uint8_t dieId, const uint32_t devPhyId);
+    CcuJettyCtxMgr(const int32_t userDevId, const uint8_t dieId, const uint32_t devPhyId);
     CcuJettyCtxMgr() = default;
     virtual ~CcuJettyCtxMgr() = default;
 
@@ -108,7 +108,7 @@ public:
     virtual HcclResult Release(const uint32_t feId, const std::vector<JettyInfo> &jettyInfos) = 0;
 
 protected:
-    int32_t  devLogicId{0};
+    int32_t  userDevId{0};
     uint8_t  dieId{0};
     uint32_t devPhyId{0};
 

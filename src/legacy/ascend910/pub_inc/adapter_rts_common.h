@@ -33,8 +33,8 @@ HcclResult hrtGetNotifyID(HcclRtNotify signal, u32 *notifyID);
 HcclResult hrtNotifyReset(aclrtNotify notify);
 
 #if T_DESC("Device管理", true)
-HcclResult hrtResetDevice(s32 deviceLogicId);
-HcclResult hrtSetDevice(s32 deviceLogicId);
+HcclResult hrtResetDevice(s32 userDevId);
+HcclResult hrtSetDevice(s32 userDevId);
 HcclResult hrtGetPairDeviceLinkType(u32 phyDevId, u32 otherPhyDevId, LinkTypeInServer &linkType);
 
 enum class HcclReduceType {
@@ -76,19 +76,19 @@ enum class HcclRtStreamClearStep {
 #ifdef __cplusplus
 extern "C" {
 #endif
-HcclResult hrtGetDevice(s32 *deviceLogicId);
-HcclResult hrtGetDeviceRefresh(s32 *deviceLogicId);
+HcclResult hrtGetDevice(s32 *userDevId);
+HcclResult hrtGetDeviceRefresh(s32 *userDevId);
 HcclResult hrtGetDeviceCount(u32 *count);
 HcclResult hrtGetDeviceInfo(u32 deviceId, HcclRtDeviceModuleType hcclModuleType,
     HcclRtDeviceInfoType hcclInfoType, s64 &val);
 HcclResult hrtGetDeviceType(DevType &devType);
 HcclResult hrtSetlocalDeviceType(DevType devType);
-HcclResult hrtSetlocalDevice(s32 deviceLogicId);
+HcclResult hrtSetlocalDevice(s32 userDevId);
 HcclResult hrtSetLocalDeviceSatMode(aclrtFloatOverflowMode floatOverflowMode);
 HcclResult hrtSetWorkModeAicpu(bool workModeAicpu);
 HcclResult hrtGetDeviceSatMode(aclrtFloatOverflowMode *floatOverflowMode);
-HcclResult hrtGetDevicePhyIdByIndex(u32 deviceLogicId, u32 &devicePhyId, bool isRefresh = false);
-HcclResult hrtGetDeviceIndexByPhyId(u32 devicePhyId, u32 &deviceLogicId);
+HcclResult hrtGetDevicePhyIdByIndex(u32 userDevId, u32 &devicePhyId, bool isRefresh = false);
+HcclResult hrtGetDeviceIndexByPhyId(u32 devicePhyId, u32 &userDevId);
 HcclResult hrtGetPairDevicePhyId(u32 localDevPhyId, u32 &pairDevPhyId);
 HcclResult PrintMemoryAttr(const void *memAddr);
 HcclResult hrtCtxGetOverflowAddr(void **overflowAddr);
@@ -109,7 +109,7 @@ HcclResult hrtSubscribeReport(u64 threadId, rtStream_t &stream);
 HcclResult hrtProcessReport(s32 timeout);
 HcclResult hrtTaskAbortHandleCallback(aclrtDeviceTaskAbortCallback callback, void *args);
 HcclResult hrtResourceClean();
-HcclResult hrtGetHccsPortNum(u32 deviceLogicId, s32 &num);
+HcclResult hrtGetHccsPortNum(u32 userDevId, s32 &num);
 #endif
 
 HcclResult hrtGetTaskIdAndStreamID(u32 &taskId, u32 &streamId);

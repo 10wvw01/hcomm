@@ -47,7 +47,7 @@ struct Packet {
 class SymmetricMemoryAgent {
 public:
     SymmetricMemoryAgent(const std::unique_ptr<HcclSocketManager> &socketManager, u32 devicePhyId,
-        s32 deviceLogicId, const HcclIpAddress &localVnicIp, const std::vector<RankInfo> &rankInfoList, u32 userRank,
+        s32 userDevId, const HcclIpAddress &localVnicIp, const std::vector<RankInfo> &rankInfoList, u32 userRank,
         bool useSuperPodMode, const std::string &identifier);
     virtual ~SymmetricMemoryAgent();
 
@@ -66,7 +66,7 @@ private:
     HcclNetDevCtx vnicPortCtx_{nullptr};
     const std::unique_ptr<HcclSocketManager> &socketManager_;
     u32 devicePhyId_;
-    s32 deviceLogicId_;
+    s32 userDevId_;
     HcclIpAddress localVnicIp_;
     const std::vector<RankInfo> &rankInfoList_;
     u32 userRank_;

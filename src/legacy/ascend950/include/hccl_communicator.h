@@ -133,7 +133,7 @@ public:
                        void* info);
     Trace& GetTrace() const;
 
-    u32 GetDeviceLogicId() const;
+    u32 GetUserDeviceId() const;
     u32 GetRankInParentComm();
     HcclResult Mc2AiCpuStreamAllocAndGetV2(rtStream_t *aiCpuStream);
     HcclResult GetStreamId(u32 &streamId);
@@ -150,17 +150,17 @@ private:
 /*
  * @brief 通知ccu做mission task kill
  */
-HcclResult HcclCcuTaskKillPreProcess(u32 deviceLogicId);
+HcclResult HcclCcuTaskKillPreProcess(u32 userDevId);
  
 /*
  * @brief ccu task kill之后通知ccu清除寄存器和配置表项
  */
-HcclResult HcclCcuTaskKillPostProcess(u32 deviceLogicId);
+HcclResult HcclCcuTaskKillPostProcess(u32 userDevId);
  
 /*
  * @brief 恢复通信域时配置ccu Pfe表项
  */
-HcclResult HcclCcuResumePfeTableProcess(u32 deviceLogicId);
+HcclResult HcclCcuResumePfeTableProcess(u32 userDevId);
  
 } // namespace Hccl
  

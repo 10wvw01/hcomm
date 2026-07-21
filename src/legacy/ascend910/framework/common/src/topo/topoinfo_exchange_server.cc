@@ -566,9 +566,9 @@ HcclResult TopoInfoExchangeServer::StopSocketListen(const std::vector<HcclIpAddr
         if (isByMasterInfo_ || !GetExternalInputHostPortSwitch()) {
             CHK_RET(listenSocket_->DeInit());
         } else {
-            s32 deviceLogicId = INVALID_INT;
-            CHK_RET(hrtGetDevice(&deviceLogicId));
-            CHK_RET(PreemptPortManager::GetInstance(deviceLogicId).Release(listenSocket_));
+            s32 userDevId = INVALID_INT;
+            CHK_RET(hrtGetDevice(&userDevId));
+            CHK_RET(PreemptPortManager::GetInstance(userDevId).Release(listenSocket_));
         }
         listenSocket_ = nullptr;
     }

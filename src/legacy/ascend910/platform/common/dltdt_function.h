@@ -25,7 +25,7 @@ public:
     HcclResult DlTdtFunctionHeterogInit();
 
 #ifndef HCCD
-    std::function<uint32_t(uint32_t deviceLogicId, int32_t type, uint64_t ptr)> dlTsdCapabilityGet;
+    std::function<uint32_t(uint32_t userDevId, int32_t type, uint64_t ptr)> dlTsdCapabilityGet;
 #endif
 
 protected:

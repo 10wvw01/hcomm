@@ -40,9 +40,9 @@ HcclCommunicator::~HcclCommunicator()
 {
     DECTOR_TRY_CATCH("HcclCommunicator", {
         UnRegistTaskAbortHandler();
-        u32 devLogicId = GetDeviceLogicId();
+        u32 userDevId = GetUserDeviceId();
         pimpl = nullptr;
-        CommManager::GetInstance(static_cast<s32>(devLogicId)).DeinitCcuDriver();
+        CommManager::GetInstance(static_cast<s32>(userDevId)).DeinitCcuDriver();
     });
 }
 
@@ -210,18 +210,18 @@ bool HcclCommunicator::IsWorldGroup() const
     return pimpl->IsWorldGroup();
 }
 
-HcclResult HcclCcuTaskKillPreProcess(u32 deviceLogicId)
+HcclResult HcclCcuTaskKillPreProcess(u32 userDevId)
 {
     // 有没有使能ccu都尝试执行
-    return CcuSetTaskKill(deviceLogicId);
+    return CcuSetTaskKill(userDevId);
 }
 
-HcclResult HcclCcuTaskKillPostProcess(u32 deviceLogicId)
+HcclResult HcclCcuTaskKillPostProcess(u32 userDevId)
 {
-    return CcuSetTaskKillDone(deviceLogicId);
+    return CcuSetTaskKillDone(userDevId);
 }
 
-HcclResult HcclCcuResumePfeTableProcess(u32 deviceLogicId)
+HcclResult HcclCcuResumePfeTableProcess(u32 userDevId)
 {
     // 待修改
     return HcclResult::HCCL_SUCCESS;
@@ -510,9 +510,9 @@ HcclResult HcclCommunicator::ClearOpResource(const std::string &opTag)
     return pimpl->ClearOpResource(opTag);
 }
 
-u32 HcclCommunicator::GetDeviceLogicId() const
+u32 HcclCommunicator::GetUserDeviceId() const
 {
-    return pimpl->GetDeviceLogicId();
+    return pimpl->GetUserDeviceId();
 }
 
 HcclResult HcclCommunicator::GetEndpointNum(uint32_t layer, uint32_t topoInstId, uint32_t* num)
