@@ -25,7 +25,7 @@ HcclResult HrtDrvMemCpy(void *dst, uint64_t destMax, const void *src, uint64_t c
 class HDCommunicate {
 public:
     HDCommunicate() = default;
-    HDCommunicate(u32 deviceLogicId, u32 flag, u32 buffLen = 4096);
+    HDCommunicate(u32 userDevId, u32 flag, u32 buffLen = 4096);
     ~HDCommunicate();
 
     HcclResult Init();
@@ -48,7 +48,7 @@ private:
     std::unique_ptr<HostBuffer> hostMem;
     std::unique_ptr<DevBuffer> devCache;
     std::unique_ptr<HostBuffer> hostCache;
-    u32 deviceLogicId{ 0xFFFFFFFF };
+    u32 userDevId{ 0xFFFFFFFF };
     u32 flag{ HCCLV2_HDC_TYPE_D2H };
     u32 buffLen{ 0 };
 

@@ -45,7 +45,7 @@ using FftsSdmaSqeHeader = union {
 
 class DispatcherGraph : public DispatcherPub {
 public:
-    explicit DispatcherGraph(const s32 deviceLogicId);
+    explicit DispatcherGraph(const s32 userDevId);
     ~DispatcherGraph() override;
 
     HcclResult SignalRecord(HcclRtNotify signal, hccl::Stream &stream, u32 userRank, u64 offset = INVALID_U64,

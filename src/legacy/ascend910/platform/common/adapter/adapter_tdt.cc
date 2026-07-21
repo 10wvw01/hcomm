@@ -71,17 +71,17 @@ HcclResult __hrtCloseNetService()
 }
 weak_alias(__hrtCloseNetService, hrtCloseNetService);
 
-HcclResult hrtTsdCapabilityGet(uint32_t deviceLogicId, int32_t type, uint64_t ptr)
+HcclResult hrtTsdCapabilityGet(uint32_t userDevId, int32_t type, uint64_t ptr)
 {
 #ifndef HCCD
     uint32_t tdtStatus = DlTdtFunction::GetInstance().\
-        dlTsdCapabilityGet(deviceLogicId, type, ptr);
+        dlTsdCapabilityGet(userDevId, type, ptr);
     if (tdtStatus != 0) {
-        HCCL_ERROR("[Get][TsdCapability]Get TsdCapability failed, tdt error code: %u, error deviceLogicId[%u], ",
-            tdtStatus, deviceLogicId);
+        HCCL_ERROR("[Get][TsdCapability]Get TsdCapability failed, tdt error code: %u, error userDevId[%u], ",
+            tdtStatus, userDevId);
         return HCCL_E_UNAVAIL;
     }
-    HCCL_INFO("Get TsdCapability success. deviceLogicId[%u]", deviceLogicId);
+    HCCL_INFO("Get TsdCapability success. userDevId[%u]", userDevId);
     return HCCL_SUCCESS;
 #else
     HCCL_ERROR("[hrtTsdCapabilityGet]Does not support this interface.");

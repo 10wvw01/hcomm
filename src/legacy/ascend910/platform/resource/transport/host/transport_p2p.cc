@@ -33,8 +33,8 @@ TransportP2p::TransportP2p(DispatcherPub *dispatcher, const std::unique_ptr<Noti
       remoteOutputMemName_(),
       remoteInputMemName_()
 {
-    if (machinePara_.deviceLogicId >= 0 && (static_cast<u32>(machinePara_.deviceLogicId) < MAX_MODULE_DEVICE_NUM)) {
-        instanceRef_[machinePara_.deviceLogicId].Ref();
+    if (machinePara_.userDevId >= 0 && (static_cast<u32>(machinePara_.userDevId) < MAX_MODULE_DEVICE_NUM)) {
+        instanceRef_[machinePara_.userDevId].Ref();
     }
     userLocalNotify_.resize(notifyNum_);
     userRemoteNotify_.resize(notifyNum_);
@@ -52,30 +52,30 @@ TransportP2p::~TransportP2p()
 
     // 关闭rtIpcOpenMemory打开的对端共享内存和内存名称映射
     if (!isMemInclude_) {
-        MemNameRepository::GetInstance(machinePara_.deviceLogicId)
+        MemNameRepository::GetInstance(machinePara_.userDevId)
             ->CloseIpcMem(static_cast<const u8 *>(remoteOutputMemName_.ipcName));
         HCCL_DEBUG("remoteOutputMemName_.ipcName[%d]", remoteOutputMemName_.ipcName);
-        MemNameRepository::GetInstance(machinePara_.deviceLogicId)
+        MemNameRepository::GetInstance(machinePara_.userDevId)
             ->CloseIpcMem(static_cast<const u8 *>(remoteInputMemName_.ipcName));
         HCCL_DEBUG("remoteInputMemName_.ipcName[%d]", remoteInputMemName_.ipcName);
     }
     for (u32 i = 0; i < machinePara_.mem.size(); i++) {
-        MemNameRepository::GetInstance(machinePara_.deviceLogicId)
+        MemNameRepository::GetInstance(machinePara_.userDevId)
             ->CloseIpcMem(static_cast<const u8 *>(remoteIpcMemNameVector_[i].ipcName));
         HCCL_DEBUG("remoteIpcMemNameVector_[%u].ipcName[%s]", i, remoteIpcMemNameVector_[i].ipcName);
     }
 
     // 关闭rtIpcSetMemoryName 设置的内存名
     if (!isMemInclude_) {
-        MemNameRepository::GetInstance(machinePara_.deviceLogicId)
+        MemNameRepository::GetInstance(machinePara_.userDevId)
             ->DestroyIpcMem(machinePara_.outputMem.ptr(), machinePara_.outputMem.size(), isSioToHccs_);
         HCCL_DEBUG("machinePara_.outputMem addr:[%p], size:[%llu]", machinePara_.outputMem.ptr(), machinePara_.outputMem.size());
-        MemNameRepository::GetInstance(machinePara_.deviceLogicId)
+        MemNameRepository::GetInstance(machinePara_.userDevId)
             ->DestroyIpcMem(machinePara_.inputMem.ptr(), machinePara_.inputMem.size(), isSioToHccs_);
         HCCL_DEBUG("machinePara_.inputMem addr:[%p], size:[%llu]", machinePara_.inputMem.ptr(), machinePara_.inputMem.size());
     }
     for (u32 i = 0; i < machinePara_.mem.size(); i++) {
-        MemNameRepository::GetInstance(machinePara_.deviceLogicId)
+        MemNameRepository::GetInstance(machinePara_.userDevId)
             ->DestroyIpcMem(machinePara_.mem[i].ptr(), machinePara_.mem[i].size(), isSioToHccs_);
         HCCL_DEBUG("machinePara_.mem[%u] addr:[%p], size:[%llu]",
                    machinePara_.mem[i].ptr(), machinePara_.mem[i].size());
@@ -83,10 +83,10 @@ TransportP2p::~TransportP2p()
 
     SignalDestroy();
 
-    if (machinePara_.deviceLogicId >= 0 && (static_cast<u32>(machinePara_.deviceLogicId) < MAX_MODULE_DEVICE_NUM)) {
-        if ( instanceRef_[machinePara_.deviceLogicId].Unref() == 0) {
-            std::unique_lock<std::mutex> lock(notifyValueMutex_[machinePara_.deviceLogicId]);
-            notifyValueMem_[machinePara_.deviceLogicId].free();
+    if (machinePara_.userDevId >= 0 && (static_cast<u32>(machinePara_.userDevId) < MAX_MODULE_DEVICE_NUM)) {
+        if ( instanceRef_[machinePara_.userDevId].Unref() == 0) {
+            std::unique_lock<std::mutex> lock(notifyValueMutex_[machinePara_.userDevId]);
+            notifyValueMem_[machinePara_.userDevId].free();
         }
     }
     HCCL_DEBUG("~TransportP2p Success!");
@@ -235,18 +235,18 @@ HcclResult TransportP2p::CreateNotifyValueBuffer()
 
     u32 notifySize = 0;
     CHK_RET(hrtGetNotifySize(notifySize));
-    std::unique_lock<std::mutex> lock(notifyValueMutex_[machinePara_.deviceLogicId]);
-    if (notifyValueMem_[machinePara_.deviceLogicId].ptr() == nullptr) {
+    std::unique_lock<std::mutex> lock(notifyValueMutex_[machinePara_.userDevId]);
+    if (notifyValueMem_[machinePara_.userDevId].ptr() == nullptr) {
         u64 notifyVaule = 1; // notify值写1表示record
-        CHK_RET(DeviceMem::alloc(notifyValueMem_[machinePara_.deviceLogicId], notifyValueSize_));
-        HCCL_DEBUG("create notify value buffer[%p], size[%u]", notifyValueMem_[machinePara_.deviceLogicId].ptr(),
+        CHK_RET(DeviceMem::alloc(notifyValueMem_[machinePara_.userDevId], notifyValueSize_));
+        HCCL_DEBUG("create notify value buffer[%p], size[%u]", notifyValueMem_[machinePara_.userDevId].ptr(),
             notifySize);
 
-        CHK_RET(hrtMemSyncCopy(notifyValueMem_[machinePara_.deviceLogicId].ptr(),
-            notifyValueMem_[machinePara_.deviceLogicId].size(), &notifyVaule, notifySize,
+        CHK_RET(hrtMemSyncCopy(notifyValueMem_[machinePara_.userDevId].ptr(),
+            notifyValueMem_[machinePara_.userDevId].size(), &notifyVaule, notifySize,
             HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE));
     }
-    transportAttr_.signalRecordBuff.address = reinterpret_cast<u64>(notifyValueMem_[machinePara_.deviceLogicId].ptr());
+    transportAttr_.signalRecordBuff.address = reinterpret_cast<u64>(notifyValueMem_[machinePara_.userDevId].ptr());
     transportAttr_.signalRecordBuff.length = notifySize;
 
     HCCL_DEBUG("[TransportP2p] transportattr signalRecordBuff.address[%p], signalRecordBuff.length[%llu]",
@@ -414,7 +414,7 @@ HcclResult TransportP2p::ConstructIpcMemInfoForSend(void *ptr, u64 size, u8 *&ex
     SecIpcName_t memName;
 
     if (!machinePara_.isNewOneSide) {
-        ret = MemNameRepository::GetInstance(machinePara_.deviceLogicId)
+        ret = MemNameRepository::GetInstance(machinePara_.userDevId)
                 ->SetIpcMem(ptr, size, memName.ipcName, HCCL_IPC_MEM_NAME_LEN, memOffset, recvPid_, recvSdid_, isSioToHccs_);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
             HCCL_ERROR("[Send][IpcMemMesg]errNo[0x%016llx], In send ipc mesg, get para mem name failed. "\
@@ -1081,7 +1081,7 @@ HcclResult TransportP2p::SendIpcMemMesg(void *ptr, u64 size) const
     /* make memory shared interprocess and assigned a name */
     u64 offset;
     SecIpcName_t memName;
-    ret = MemNameRepository::GetInstance(machinePara_.deviceLogicId)
+    ret = MemNameRepository::GetInstance(machinePara_.userDevId)
               ->SetIpcMem(ptr, size, memName.ipcName, HCCL_IPC_MEM_NAME_LEN, offset, recvPid_, recvSdid_, isSioToHccs_);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_ERROR("[Send][IpcMemMesg]errNo[0x%016llx], In send ipc mesg, get para mem name failed. "\
@@ -1495,7 +1495,7 @@ HcclResult TransportP2p::WaitPeerMemConfig(void **memPtr, const u8 *memName, uin
 
     bool firstOpened = false;
     // 支持进程间、进程内都可以通过name获取对端内存
-    HcclResult ret = MemNameRepository::GetInstance(machinePara_.deviceLogicId)
+    HcclResult ret = MemNameRepository::GetInstance(machinePara_.userDevId)
                          ->OpenIpcMem(memPtr, size, memName, HCCL_IPC_MEM_NAME_LEN, offset, firstOpened, isSioToHccs_);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_ERROR("[Wait][WaitPeerMemConfig]errNo[0x%016llx]In link pcie, open mem failed. "

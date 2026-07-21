@@ -56,7 +56,7 @@ struct TaskParaGeneral{
 class AlgWrap{
 public:
     static AlgWrap& GetInstance();
-    HcclResult RegisterAlgCallBack(const std::string& comm, void* userPtr, TaskCallBack callback, s32 deviceLogicID);
+    HcclResult RegisterAlgCallBack(const std::string& comm, void* userPtr, TaskCallBack callback, s32 userDevId);
     void UnregisterAlgCallBack(const std::string& comm);
     HcclResult TaskAivProfiler(const std::string& comm, struct TaskParaGeneral& taskParaGeneral);
 

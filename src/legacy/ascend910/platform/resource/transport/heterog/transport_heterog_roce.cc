@@ -100,7 +100,7 @@ u64 HostAddrToDev(const u64 &hostAddr, u64 hostAddrBegin, u64 devAddrBegin)
 
 HcclResult TransportHeterogRoce::Init()
 {
-    if (!isHdcMode_ && (remoteIsHdc_ && (deviceLogicId_ == HOST_DEVICE_ID))) {
+    if (!isHdcMode_ && (remoteIsHdc_ && (userDevId_ == HOST_DEVICE_ID))) {
         HCCL_INFO("TransportHeterogRoce no useDevMem_");
         useDevMem_ = false;
     }
@@ -125,7 +125,7 @@ HcclResult TransportHeterogRoce::Deinit()
     }
 
     if (isHdcMode_) {
-        if (deviceLogicId_ == HOST_DEVICE_ID) {
+        if (userDevId_ == HOST_DEVICE_ID) {
             CHK_PRT(MemBlocksManagerDeInit());
         }
         CHK_PRT(MrManagerDeInit());
@@ -248,7 +248,7 @@ HcclResult TransportHeterogRoce::Iwrite(const TransData &sendData, const HcclEnv
             GetDataTypeEnumStr(envelope.transData.dataType).c_str(), dataWriteWr_.wr_id);
         CHK_RET(hrtIbvPostSend(dataQpInfo_.qp, &dataWriteWr_, &badWr));
         // 写notify
-        if (deviceLogicId_ == HOST_DEVICE_ID) {
+        if (userDevId_ == HOST_DEVICE_ID) {
             Stream tmpStream(nullptr);
             CHK_RET(RecordNotify(tmpStream, RdmaNotifyOp::SEND_NOTIFY, dataWriteWr_.wr_id));
         }
@@ -276,7 +276,7 @@ HcclResult TransportHeterogRoce::Iwrite(const TransData &sendData, const HcclEnv
         CHK_RET(DoorBellSend(dataQpInfo_.qpMode, opRsp));
 
         // 写notify
-        if (deviceLogicId_ == HOST_DEVICE_ID) {
+        if (userDevId_ == HOST_DEVICE_ID) {
             Stream tmpStream(nullptr);
             CHK_RET(RecordNotify(tmpStream, RdmaNotifyOp::SEND_NOTIFY, wr.wrId));
         }
@@ -314,7 +314,7 @@ HcclResult TransportHeterogRoce::Imrecv(const TransData &recvData, HcclMessageIn
         dataReadWr_.wr.rdma.rkey = envelope.key;
         dataReadWr_.next = nullptr;
 
-        if (!(remoteIsHdc_ && (deviceLogicId_ == HOST_DEVICE_ID))) {
+        if (!(remoteIsHdc_ && (userDevId_ == HOST_DEVICE_ID))) {
             HCCL_INFO("general server not load ack ");
             dataReadWr_.next = &dataAckWr_;
             dataAckSge_.addr = reinterpret_cast<uint64_t>(&envelope.msn);
@@ -516,7 +516,7 @@ HcclResult TransportHeterogRoce::ParseTagRqes(const struct ibv_wc *wc, int num)
         CHK_PTR_NULL(transportPtr);
         CHK_RET(transportPtr->SupplyTagRecvWqe());
         HcclEnvelope *envelope = nullptr;
-        if (useDevMem_ && (deviceLogicId_ == HOST_DEVICE_ID)) {
+        if (useDevMem_ && (userDevId_ == HOST_DEVICE_ID)) {
 #ifndef CCL_KERNEL
             // 根据device内存求host内存
             CHK_RET(hrtSetDevice(index_));
@@ -634,7 +634,7 @@ HcclResult TransportHeterogRoce::ParseDataSqes(const struct ibv_wc *wc, int num)
             wrPtr->transportRequest.msn, wrPtr), HCCL_E_PTR);
         wrPtr->transportRequest.status = wc[i].status;
 
-        if (!isHdcMode_ && !(remoteIsHdc_ && (deviceLogicId_ == HOST_DEVICE_ID))) {
+        if (!isHdcMode_ && !(remoteIsHdc_ && (userDevId_ == HOST_DEVICE_ID))) {
             CHK_RET(transportPtr->DeregMr(reinterpret_cast<void *>(wrPtr->transportRequest.transData.dstBuf),
             static_cast<u64>(wrPtr->transportRequest.transData.count *
             SIZE_TABLE[wrPtr->transportRequest.transData.dataType]), false));
@@ -917,7 +917,7 @@ HcclResult TransportHeterogRoce::PreQpConnect()
     } else {
         // 下发post recv, 注：HCCP完成QP建链后需要两端握手确认QP状态OK后才能发起通信
         CHK_RET(InitTagRecvWqe());
-        if (!(remoteIsHdc_ && (deviceLogicId_ == HOST_DEVICE_ID))) {
+        if (!(remoteIsHdc_ && (userDevId_ == HOST_DEVICE_ID))) {
             CHK_RET(InitDataRecvWqe());
         }
     }
@@ -1179,16 +1179,16 @@ void TransportHeterogRoce::GetTransportResourceInfo(const TransportResourceInfo 
     dataQpInfo_.flag = transportResourceInfo.flag;
     dataQpInfo_.qpMode = transportResourceInfo.qpMode;
     isHdcMode_ = transportResourceInfo.isHdcMode;
-    deviceLogicId_ = transportResourceInfo.deviceLogicId;
+    userDevId_ = agentInfo.userDevId;
     memBlockNum_ = transportResourceInfo.memBlockNum;
     remoteIsHdc_ = transportResourceInfo.remoteIsHdc;
     isESMode_ = transportResourceInfo.isESMode;
     isGlobalMrmanagerInit_ = transportResourceInfo.isGlobalMrmanagerInit;
     hdcHostWqeBatchNum_ = transportResourceInfo.hdcHostWqeBatchNum;
     HCCL_INFO("tagQpInfo_.flag[%d] tagQpInfo_.qpMode[%d] dataQpInfo_.flag[%d] dataQpInfo_.qpMode[%d] isHdcMode_[%d] "
-        "deviceLogicId_[%d] memBlockNum_[%u] remoteIsHdc_[%d] isESMode_[%d] isGlobalMrmanagerInit_[%d] "
+        "userDevId_[%d] memBlockNum_[%u] remoteIsHdc_[%d] isESMode_[%d] isGlobalMrmanagerInit_[%d] "
         "hdcHostWqeBatchNum_[%u]",
-        tagQpInfo_.flag, tagQpInfo_.qpMode, dataQpInfo_.flag, dataQpInfo_.qpMode, isHdcMode_, deviceLogicId_,
+        tagQpInfo_.flag, tagQpInfo_.qpMode, dataQpInfo_.flag, dataQpInfo_.qpMode, isHdcMode_, userDevId_,
         memBlockNum_, remoteIsHdc_, isESMode_, isGlobalMrmanagerInit_, hdcHostWqeBatchNum_);
 }
 
@@ -1249,7 +1249,7 @@ HcclResult TransportHeterogRoce::CreateRdmaSignal(std::shared_ptr<LocalIpcNotify
     CHK_SMART_PTR_NULL(localNotify);
     s32 pid = 0;
     CHK_RET(SalGetBareTgid(&pid)); // 当前进程id
-    CHK_RET(localNotify->Init(deviceLogicId_, deviceLogicId_));
+    CHK_RET(localNotify->Init(userDevId_, userDevId_));
     s64 recvId = 0xFFFFFFFF00000000 | (static_cast<s64>(pid) & 0xFFFFFFFF);
     CHK_RET(localNotify->Grant(recvId));
 
@@ -1281,7 +1281,7 @@ HcclResult TransportHeterogRoce::PsRdmaDbSend(uint32_t dbindex, uint64_t dbinfo,
     CHK_PRT_RET(ret != RT_ERROR_NONE, HCCL_ERROR("[rtRDMADBSend]errNo[0x%016llx] rt rdma send fail, "
         "return[%d]. para: dbindex[%u]dbinfo[%llu].", HCCL_ERROR_CODE(HCCL_E_RUNTIME), ret, dbindex,
         dbinfo), HCCL_E_RUNTIME);
-    if (deviceLogicId_ == HOST_DEVICE_ID) {
+    if (userDevId_ == HOST_DEVICE_ID) {
         // ps侧DbSend对当前线程SetDevice后，改变了原GE通信域初始化时setdevice 0
         // 若后面使用本线程save会导致getctx失败获取不到通信域句柄，所以需要在此处重新set回默认
         CHK_RET(hrtSetDevice(0));
@@ -1342,7 +1342,7 @@ HcclResult TransportHeterogRoce::CreateNotifyValueBuffer()
     if (notifyMem_.ptr() == nullptr) {
         u32 notifyVaule = 1;
 
-        if (deviceLogicId_ == HOST_DEVICE_ID && isHdcMode_ && (dataQpInfo_.qpMode != NORMAL_QP_MODE)) {
+        if (userDevId_ == HOST_DEVICE_ID && isHdcMode_ && (dataQpInfo_.qpMode != NORMAL_QP_MODE)) {
             // ES多机AI server的PS，申请device内存
             CHK_RET(CreateDevMemForNotify(notifyMem_, notifyValueSize_, notifyVaule));
         } else {
@@ -1410,7 +1410,7 @@ HcclResult TransportHeterogRoce::RecoverNotifyMsg(HcclRdmaSignalInfo *remoteRdma
 
 HcclResult TransportHeterogRoce::CreatSignalMesg()
 {
-    if (deviceLogicId_ == HOST_DEVICE_ID) {
+    if (userDevId_ == HOST_DEVICE_ID) {
         // ps
         // 310soc的ps不需要申请notify value，直接返回
         if (!isHdcMode_ && !remoteIsHdc_) {
@@ -1438,7 +1438,7 @@ HcclResult TransportHeterogRoce::CreatSignalMesg()
 
 HcclResult TransportHeterogRoce::ExchangeSignalMesg()
 {
-    if (deviceLogicId_ == HOST_DEVICE_ID) {
+    if (userDevId_ == HOST_DEVICE_ID) {
         // ps
         // Notify start
         HcclRdmaSignalInfo remoteRdmaSignal[REMOTE_RDMA_SIGNAL_SIZE];
@@ -1553,13 +1553,13 @@ HcclResult TransportHeterogRoce::MrManagerInit()
     mrManager_ = new(nothrow) MrManager();
     CHK_PTR_NULL(mrManager_);
     std::map<MrMapKey, MrInfo> unRegMrMap = MrManager::GetInstance().GetUnregMap();
-    CHK_PRT(mrManager_->Init(tagQpInfo_.qpHandle, index_, deviceLogicId_ == HOST_DEVICE_ID, unRegMrMap));
+    CHK_PRT(mrManager_->Init(tagQpInfo_.qpHandle, index_, userDevId_ == HOST_DEVICE_ID, unRegMrMap));
 
     // dataQpManager_管理数据收发内存
     dataQpMrManager_ = new(nothrow) MrManager();
     CHK_PTR_NULL(dataQpMrManager_);
     unRegMrMap = MrManager::GetInstance().GetUnregMap();
-    CHK_PRT(dataQpMrManager_->Init(dataQpInfo_.qpHandle, index_, deviceLogicId_ == HOST_DEVICE_ID, unRegMrMap));
+    CHK_PRT(dataQpMrManager_->Init(dataQpInfo_.qpHandle, index_, userDevId_ == HOST_DEVICE_ID, unRegMrMap));
 
     return HCCL_SUCCESS;
 }
@@ -1588,7 +1588,7 @@ HcclResult TransportHeterogRoce::PreHdcResource()
     // hdc模式下在通信类内部注册内存
     CHK_PRT(MrManagerInit());
     // worker侧不做信封内存注册
-    if (deviceLogicId_ == HOST_DEVICE_ID) {
+    if (userDevId_ == HOST_DEVICE_ID) {
         if (!IsRamdHandleLevelMr()) {
             CHK_PRT(MemBlocksManagerInit());
             CHK_RET(mrManager_->GetKey(tagMemBlocksManager_->GetMemAddr(), tagMemBlocksManager_->GetMemSize(),

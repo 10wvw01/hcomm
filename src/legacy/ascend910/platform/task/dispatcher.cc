@@ -42,8 +42,8 @@ const std::map<HcclReduceOp, aclrtReduceKind> HCCL_RT_REDUCE_OP_MAP = {
 
 bool DispatcherPub::isForce_ = false;
 
-DispatcherPub::DispatcherPub(const s32 deviceLogicId)
-    : deviceLogicId_(deviceLogicId), notifyWaitMode_(SyncMode::DEFAULT_TIMEWAITSYNCMODE),
+DispatcherPub::DispatcherPub(const s32 userDevId)
+    : userDevId_(userDevId), notifyWaitMode_(SyncMode::DEFAULT_TIMEWAITSYNCMODE),
     hostNicTcpSendThreadState_(true), overflowAddr_(nullptr), setDeviceFlag_(false),
     execTimeOut_(NOTIFY_DEFAULT_WAIT_TIME), execTimeOutByConfig_(false)
 {
@@ -64,10 +64,10 @@ DispatcherPub::~DispatcherPub()
         }
     }
     devMemMap_.clear();
-    if (deviceLogicId_ != HOST_DEVICE_ID) {
-        ret = HcclTbeTaskDeInit(deviceLogicId_);
+    if (userDevId_ != HOST_DEVICE_ID) {
+        ret = HcclTbeTaskDeInit(userDevId_);
         if (ret != HCCL_SUCCESS) {
-            HCCL_ERROR("tbe task deinit failed. ret[%d] device id[%d]", ret, deviceLogicId_);
+            HCCL_ERROR("tbe task deinit failed. ret[%d] device id[%d]", ret, userDevId_);
         }
     }
     lock.unlock();
@@ -87,10 +87,10 @@ DispatcherPub::~DispatcherPub()
     ClearHostNicTcpRecvParamsVec();
 
     if (setDeviceFlag_) {
-        ret = hrtResetDevice(deviceLogicId_);
+        ret = hrtResetDevice(userDevId_);
         if (ret != HCCL_SUCCESS) {
             HCCL_ERROR("[DispatcherPub][Destroy]In dispathcer enhanced destruct, reset device failed.errno[%d] "\
-                "device id[%d]", ret, deviceLogicId_);
+                "device id[%d]", ret, userDevId_);
         }
     }
 }
@@ -203,18 +203,18 @@ bool DispatcherPub::GetExecTimeOutSet()
 HcclResult DispatcherPub::Init()
 {
 #ifndef HCCD
-    if (deviceLogicId_ == HOST_DEVICE_ID) {
+    if (userDevId_ == HOST_DEVICE_ID) {
         return HCCL_SUCCESS;
     }
 
     aclrtContext ctx = nullptr;
     CHK_RET(hrtCtxGetCurrent(&ctx));
     if (ctx == nullptr) {
-        CHK_RET(hrtSetDevice(deviceLogicId_));
+        CHK_RET(hrtSetDevice(userDevId_));
         setDeviceFlag_ = true;
     }
 
-    CHK_RET(HcclTbeTaskInit(deviceLogicId_));
+    CHK_RET(HcclTbeTaskInit(userDevId_));
 
     fftsPubInfo_ = GraphMgrInit();
     CHK_PTR_NULL(fftsPubInfo_);
@@ -548,7 +548,7 @@ HcclResult DispatcherPub::DevMemMalloc(void *stream, void *&devMem1, void *&devM
     int32_t streamId;
     u32 blockSize;
     CHK_RET(hrtGetStreamId(stream, streamId));
-    CHK_RET(HcclGetVectorBlockSize(&blockSize, deviceLogicId_));
+    CHK_RET(HcclGetVectorBlockSize(&blockSize, userDevId_));
 
     std::unique_lock<std::mutex> lock(devMemMutex_);
     if (devMemMap_.find(streamId) == devMemMap_.end()) {
@@ -572,7 +572,7 @@ HcclResult DispatcherPub::JudgeIsTail(const void *src1, const void *src2, const 
 #ifndef HCCD
     CHK_PRT_RET(dataType >= HCCL_DATA_TYPE_RESERVED, HCCL_ERROR("dataType is failed."), HCCL_E_PARA);
     u32 blockSize = 0;
-    CHK_RET(HcclGetVectorBlockSize(&blockSize, deviceLogicId_));
+    CHK_RET(HcclGetVectorBlockSize(&blockSize, userDevId_));
     // 获取总的数据量
     u64 dataSize = SIZE_TABLE[dataType] * count;                            // 计算总的字节数
     headCount = dataSize / blockSize * blockSize / SIZE_TABLE[dataType];    // 计算出32字节整倍数的数据数量
@@ -610,7 +610,7 @@ HcclResult DispatcherPub::DealTbeReduce(const void *src1, const void *src2, u64 
         param.count = headCount;
         // 对满足32字节整倍数的数据进行reduce
         ret = HcclTbeReduce(&param, stream.ptr(), overflowAddrs.data(),
-            overflowAddrs.size(), deviceLogicId_);
+            overflowAddrs.size(), userDevId_);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
             HCCL_ERROR("[DispatcherPub][ReduceAsync]errNo[0x%016llx] tbe vector Reduce fail,return[%d]. "\
                 "para: src1[%p] src2[%p] count_reduce[%llu] datatype[%s] op[%s] stream[%p] dst_reduce[%p].",
@@ -622,7 +622,7 @@ HcclResult DispatcherPub::DealTbeReduce(const void *src1, const void *src2, u64 
         void *devMem1 = nullptr;
         void *devMem2 = nullptr;
         u32 blockSize = 0;
-        CHK_RET(HcclGetVectorBlockSize(&blockSize, deviceLogicId_));
+        CHK_RET(HcclGetVectorBlockSize(&blockSize, userDevId_));
         CHK_RET(DevMemMalloc(stream.ptr(), devMem1, devMem2));
         CHK_RET(hrtMemAsyncCopy(devMem1, blockSize, tailSrc1, tailCount * SIZE_TABLE[datatype],
             HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_DEVICE_TO_DEVICE, stream.ptr()));
@@ -633,7 +633,7 @@ HcclResult DispatcherPub::DealTbeReduce(const void *src1, const void *src2, u64 
         param.dst = devMem2;
         param.count = tailCount;
         ret = HcclTbeReduce(&param, stream.ptr(), overflowAddrs.data(),
-            overflowAddrs.size(), deviceLogicId_);
+            overflowAddrs.size(), userDevId_);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
             HCCL_ERROR("[DispatcherPub][ReduceAsync]errNo[0x%016llx] tbe vector Reduce fail,return[%d]. "\
                 "para: src1[%p] src2[%p] count_reduce[%llu] datatype[%s] op[%s] stream[%p] dst_reduce[%p].",
@@ -840,9 +840,9 @@ void HostNicCallbackTcpSend(void *fnData)
     u64 sendCount = params->len / bufferSize + (params->len % bufferSize != 0); // 要发送buffer的次数
     u64 totalSentSize = 0; // 已发送大小
     HcclResult ret = HCCL_SUCCESS;
-    ret = hrtSetDevice(params->deviceLogicId);
+    ret = hrtSetDevice(params->userDevId);
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[Socket][Send] set deviceId[%d] failed", params->deviceLogicId);
+        HCCL_ERROR("[Socket][Send] set deviceId[%d] failed", params->userDevId);
         g_callBackResult = ret;
         return;
     }
@@ -869,9 +869,9 @@ void HostNicCallbackTcpSend(void *fnData)
         }
         totalSentSize += curSendSize;
     }
-    ret = hrtResetDevice(params->deviceLogicId);
+    ret = hrtResetDevice(params->userDevId);
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[Socket][Send] reset deviceId[%d] failed", params->deviceLogicId);
+        HCCL_ERROR("[Socket][Send] reset deviceId[%d] failed", params->userDevId);
         g_callBackResult = ret;
     }
     HostNicTcpCallBackProfiling(params, DURATION_US(TIME_NOW() - startut));
@@ -883,9 +883,9 @@ void HostNicCallbackTcpRecv(void *fnData)
     u64 bufferSize = params->socketBufferLen;
     u64 recvCount = params->len / bufferSize + (params->len % bufferSize != 0); // 要接收buffer的次数
     u64 totalRecvSize = 0; // 已接收大小
-    HcclResult ret = hrtSetDevice(params->deviceLogicId);
+    HcclResult ret = hrtSetDevice(params->userDevId);
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[Socket][Recv] set deviceId[%d] failed", params->deviceLogicId);
+        HCCL_ERROR("[Socket][Recv] set deviceId[%d] failed", params->userDevId);
         g_callBackResult = ret;
     }
     HcclUs startut = TIME_NOW();
@@ -911,9 +911,9 @@ void HostNicCallbackTcpRecv(void *fnData)
         }
         totalRecvSize += curRecvSize;
     }
-    ret = hrtResetDevice(params->deviceLogicId);
+    ret = hrtResetDevice(params->userDevId);
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[Socket][Reset] reset deviceId[%d] failed", params->deviceLogicId);
+        HCCL_ERROR("[Socket][Reset] reset deviceId[%d] failed", params->userDevId);
         g_callBackResult = ret;
     }
     HostNicTcpCallBackProfiling(params, DURATION_US(TIME_NOW() - startut));
@@ -1005,7 +1005,7 @@ HcclResult DispatcherPub::HostNicTcpSend(FdHandle socketFdHandle, const void *so
     HcclWorkflowMode workflowMode = GetWorkflowMode();
     std::unique_ptr<RaSocketParams> params = nullptr;
     params.reset(new (std::nothrow) RaSocketParams(socketFdHandle, socketBufferPtr, socketBufferLen, src, len,
-        static_cast<void *>(this), streamID, taskID, workflowMode, deviceLogicId_, nicDeploy,
+        static_cast<void *>(this), streamID, taskID, workflowMode, userDevId_, nicDeploy,
         callback_, callBackUserPtr_));
     std::unique_lock<std::mutex> taskLock(hostNicMutex_);
     hostNicTcpSendParamsVec_[streamID].push(move(params));
@@ -1038,7 +1038,7 @@ HcclResult DispatcherPub::HostNicTcpRecv(FdHandle socketFdHandle, const void *so
     HcclWorkflowMode workflowMode = GetWorkflowMode();
     std::unique_ptr<RaSocketParams> params = nullptr;
     params.reset(new (std::nothrow) RaSocketParams(socketFdHandle, socketBufferPtr, socketBufferLen, src, len,
-        static_cast<void *>(this), streamID, taskID, workflowMode, deviceLogicId_, nicDeploy,
+        static_cast<void *>(this), streamID, taskID, workflowMode, userDevId_, nicDeploy,
         callback_, callBackUserPtr_));
     CHK_SMART_PTR_NULL(params);
 

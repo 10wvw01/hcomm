@@ -42,7 +42,7 @@ class PreemptPortManager {
 public:
     ~PreemptPortManager();
 
-    static PreemptPortManager& GetInstance(s32 deviceLogicId);
+    static PreemptPortManager& GetInstance(s32 userDevId);
 
     // 尝试在给定范围内抢占一个端口
     HcclResult ListenPreempt(const std::shared_ptr<HcclSocket> &listenSocket,
@@ -62,7 +62,7 @@ private:
     std::string GetRangeStr(const std::vector<HcclSocketPortRange> &portRangeVec);
 
     static bool initialized;
-    s32 deviceLogicId_;
+    s32 userDevId_;
     u32 devicePhyId_;
 
     std::mutex preemptMutex_;

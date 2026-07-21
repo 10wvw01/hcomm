@@ -42,7 +42,7 @@ HcclResult CollCommAicpu::InitAicpuIndOp(CommAicpuParam *commAicpuParam)
         return HCCL_SUCCESS;
     }
     CHK_PTR_NULL(commAicpuParam);
-    topoInfo_.deviceLogicId = commAicpuParam->deviceLogicId;
+    topoInfo_.userDevId = commAicpuParam->userDevId;
     topoInfo_.devicePhyId = commAicpuParam->devicePhyId;
     topoInfo_.deviceType = static_cast<DevType>(commAicpuParam->deviceType);
     identifier_ = std::string(commAicpuParam->hcomId);
@@ -51,7 +51,7 @@ HcclResult CollCommAicpu::InitAicpuIndOp(CommAicpuParam *commAicpuParam)
     notifys_.reserve(hccl::HCCL_THREAD_NOTIFY_MAX_NUM);
 
     CHK_RET(hrtSetWorkModeAicpu(true));
-    CHK_RET(hrtSetlocalDevice(topoInfo_.deviceLogicId));
+    CHK_RET(hrtSetlocalDevice(topoInfo_.userDevId));
     CHK_RET(hrtSetlocalDeviceType(topoInfo_.deviceType));
     CHK_RET(hrtDrvGetLocalDevIDByHostDevID(topoInfo_.devicePhyId, &devId_));
     CHK_RET(dfx_.Init(devId_, identifier_, topoInfo_.userRankSize));
@@ -70,8 +70,8 @@ HcclResult CollCommAicpu::InitAicpuIndOp(CommAicpuParam *commAicpuParam)
 
     static std::once_flag initEnv;
     std::call_once(initEnv, [this, commAicpuParam]() { this->InitIndopEnv(commAicpuParam);} );
-    HCCL_RUN_INFO("[%s]success, group[%s], deviceLogicId[%u], devicePhyId[%u], deviceType[%u], rankSize[%u] "\
-        "userRank[%u], devId[%u]", __func__, identifier_.c_str(), topoInfo_.deviceLogicId, topoInfo_.devicePhyId,
+    HCCL_RUN_INFO("[%s]success, group[%s], userDevId[%u], devicePhyId[%u], deviceType[%u], rankSize[%u] "\
+        "userRank[%u], devId[%u]", __func__, identifier_.c_str(), topoInfo_.userDevId, topoInfo_.devicePhyId,
         topoInfo_.deviceType, topoInfo_.userRankSize, topoInfo_.userRank, devId_);
     return HCCL_SUCCESS;
 }
@@ -171,9 +171,9 @@ HcclResult CollCommAicpu::RegisterThreadAddDfxTaskInfo(ThreadHandle thread)
 
 HcclResult CollCommAicpu::AllocChannelResource(HcclChannelUrmaRes *commParam)
 {
-    HCCL_INFO("[CollCommAicpu][%s] deviceLogicId[%d], devicePhyId[%u], deviceType[%d], commParam->channelList[%p], "
+    HCCL_INFO("[CollCommAicpu][%s] userDevId[%d], devicePhyId[%u], deviceType[%d], commParam->channelList[%p], "
               "commParam->listNum[%u], commParam->uniqueIdAddr[%p], commParam->uniqueIdSize[%u]",
-              __func__, topoInfo_.deviceLogicId, topoInfo_.devicePhyId, topoInfo_.deviceType, commParam->channelList,
+              __func__, topoInfo_.userDevId, topoInfo_.devicePhyId, topoInfo_.deviceType, commParam->channelList,
               commParam->listNum, commParam->uniqueIdAddr, commParam->uniqueIdSize);
     CHK_RET(InitUrmaChannel(commParam));
     return HCCL_SUCCESS;

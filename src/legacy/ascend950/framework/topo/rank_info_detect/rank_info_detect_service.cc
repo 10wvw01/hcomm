@@ -428,11 +428,11 @@ void RankInfoDetectService::TearDown()
         HrtRaSocketWhiteListDel(hostSocketHandle, wlistInfo_);
     }
 
-    s32 deviceLogicId = HrtGetDevice();
+    s32 userDevId = HrtGetDevice();
     if (EnvConfig::GetInstance().GetHostNicConfig().GetHostSocketPortRange().size() > 0 || 
         EnvConfig::GetInstance().GetHostNicConfig().GetIfBasePort() == HCCL_INVALID_PORT) {
         // 若开启抢占监听端口
-        PreemptPortManager::GetInstance(deviceLogicId).Release(serverSocket_);
+        PreemptPortManager::GetInstance(userDevId).Release(serverSocket_);
     } else {
         // 停止监听
         serverSocket_->StopListen();
@@ -442,7 +442,7 @@ void RankInfoDetectService::TearDown()
     HostSocketHandleManager::GetInstance().Destroy(devPhyId_, hostIp_);
 
     // deinit ra
-    HccpPeerManager::GetInstance().DeInit(deviceLogicId);
+    HccpPeerManager::GetInstance().DeInit(userDevId);
 
     HCCL_INFO("[RankInfoDetectService::%s] end.", __func__);
 }

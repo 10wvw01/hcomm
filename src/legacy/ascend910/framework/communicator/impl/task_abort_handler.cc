@@ -26,12 +26,12 @@ struct TaskAbortCbArgs {
 TaskAbortHandler::TaskAbortHandler() {}
 TaskAbortHandler::~TaskAbortHandler() {}
  
-int32_t ProcessTaskAbortHandleCallback(int32_t deviceLogicId, aclrtDeviceTaskAbortStage stage, uint32_t timeout, void *args)
+int32_t ProcessTaskAbortHandleCallback(int32_t userDevId, aclrtDeviceTaskAbortStage stage, uint32_t timeout, void *args)
 {
     HcclUs startut = TIME_NOW();
     CHK_PTR_NULL(args);
-    HCCL_INFO("ProcessTaskAbortHandleCallback begin, deviceLogicId [%d], stage [%d], args [%p], commVector v1 size [%u], ref_ count is [%d]", 
-        deviceLogicId, stage, args, commVector.size(), ref_.Count());
+    HCCL_INFO("ProcessTaskAbortHandleCallback begin, userDevId [%d], stage [%d], args [%p], commVector v1 size [%u], ref_ count is [%d]", 
+        userDevId, stage, args, commVector.size(), ref_.Count());
     const std::chrono::seconds localtimeout = std::chrono::seconds(timeout);
     HcclResult ret = HCCL_SUCCESS;
     if (localtimeout != std::chrono::seconds(0)) {
@@ -121,8 +121,8 @@ int32_t ProcessTaskAbortHandleCallback(int32_t deviceLogicId, aclrtDeviceTaskAbo
 
     HcclUs endut = TIME_NOW();
     HCCL_RUN_INFO(
-        "TaskAbortHandler:ProcessTaskAbortHandleCallback, deviceLogicId [%d], stage [%d], total take time:[%lld]us", 
-        deviceLogicId, stage, DURATION_US(endut - startut).count());
+        "TaskAbortHandler:ProcessTaskAbortHandleCallback, userDevId [%d], stage [%d], total take time:[%lld]us", 
+        userDevId, stage, DURATION_US(endut - startut).count());
     return static_cast<int>(TaskAbortResult::TaskAbort_Success);
 }
 

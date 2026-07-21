@@ -34,7 +34,7 @@ HccdImplPml::HccdImplPml()
     : initializedFlag_(ATOMIC_FLAG_INIT),
       userRank_(INVALID_VALUE_RANKID), realUserRank_(INVALID_VALUE_RANKID), userRankSize_(INVALID_VALUE_RANKSIZE),
       devicePhyId_(INVALID_UINT),
-      deviceLogicId_(-1),
+      userDevId_(-1),
       hcomGroupNicInit_(false),
       heterogRaInit_(false), hostRdmaInitFlag_(false),
       commHandle_(nullptr), mrManager_(nullptr),
@@ -129,7 +129,7 @@ HcclResult HccdImplPml::InitCommParams(HcclCommParams &params)
     userRank_ = params.rank;
     realUserRank_ = params.userRank;
     userRankSize_ = params.totalRanks;
-    deviceLogicId_ = params.logicDevId;
+    userDevId_ = params.logicDevId;
     profilingOption_ = params.profilingOption;
     profilingInitiated_ = params.profilingInitiated;
     hcomGroupNicInit_ = params.hcomGroupNicInit;
@@ -285,7 +285,7 @@ HcclResult HccdImplPml::InitPara(const std::string &colectiveId)
     }
     collectiveId_ = colectiveId;
 
-    workSpaceRes_.reset(new (std::nothrow) WorkspaceResource(devicePhyId_, deviceLogicId_));
+    workSpaceRes_.reset(new (std::nothrow) WorkspaceResource(devicePhyId_, userDevId_));
     CHK_SMART_PTR_NULL(workSpaceRes_);
 
     return HCCL_SUCCESS;
@@ -302,7 +302,7 @@ HcclResult HccdImplPml::InitHeterogRaResource(const RankTable_t &rankTable)
     }
 
     heterogRaInit_ = true;
-    CHK_RET(NetworkManager::GetInstance(deviceLogicId_).HeterogInit(devicePhyId_, devIpAddr_[0],
+    CHK_RET(NetworkManager::GetInstance(userDevId_).HeterogInit(devicePhyId_, devIpAddr_[0],
         ranksPort_[userRank_]));
     if (!GetExternalInputHcclIsTcpMode()) {
         hostRdmaInitFlag_ = true;
@@ -373,7 +373,7 @@ HcclResult HccdImplPml::CreateSrq()
 
     if (!srqInit_ && !GetExternalInputHcclIsTcpMode()) {
         RaResourceInfo raResourceInfo;
-        CHK_RET(NetworkManager::GetInstance(deviceLogicId_).GetRaResourceInfo(raResourceInfo));
+        CHK_RET(NetworkManager::GetInstance(userDevId_).GetRaResourceInfo(raResourceInfo));
         void *nicRdmaHandle = raResourceInfo.nicSocketMap[devIpAddr_[0]].nicRdmaHandle;
 
         // 创建srq
@@ -509,7 +509,7 @@ HcclResult HccdImplPml::BuildHeterogeneousTransport(u32 commId, u32 peerRank, s3
         transportPtr.reset(new (std::nothrow) TransportHeterogEventRoce(transTag, rankInfoList_[userRank_].nicIp[0],
             rankInfoList_[peerRank].nicIp[0], ranksPort_[peerRank], ranksPort_[userRank_], transportResourceInfo_));
         CHK_SMART_PTR_NULL(transportPtr);
-        CHK_RET(transportPtr->SetDeviceIndex(deviceLogicId_));
+        CHK_RET(transportPtr->SetDeviceIndex(userDevId_));
         CHK_RET(transportPtr->Init());
         transportInfo = std::move(transportPtr);
     }
@@ -584,7 +584,7 @@ HcclResult HccdImplPml::DestroySrq()
 {
     if (srqInit_) {
         RaResourceInfo raResourceInfo;
-        CHK_RET(NetworkManager::GetInstance(deviceLogicId_).GetRaResourceInfo(raResourceInfo));
+        CHK_RET(NetworkManager::GetInstance(userDevId_).GetRaResourceInfo(raResourceInfo));
         void *nicRdmaHandle = raResourceInfo.nicSocketMap[devIpAddr_[0]].nicRdmaHandle;
 
         // 销毁srq
@@ -631,7 +631,7 @@ HcclResult HccdImplPml::MrManagerInit()
         CHK_SMART_PTR_NULL(mrManager_);
 
         RaResourceInfo raResourceInfo;
-        CHK_RET(NetworkManager::GetInstance(deviceLogicId_).GetRaResourceInfo(raResourceInfo));
+        CHK_RET(NetworkManager::GetInstance(userDevId_).GetRaResourceInfo(raResourceInfo));
         void *nicRdmaHandle = raResourceInfo.nicSocketMap[devIpAddr_[0]].nicRdmaHandle;
 
         CHK_RET(mrManager_->Init(nicRdmaHandle));
@@ -644,7 +644,7 @@ HcclResult HccdImplPml::MrManagerDeInit()
 {
     if (mrManagerInit_) {
         RaResourceInfo raResourceInfo;
-        CHK_RET(NetworkManager::GetInstance(deviceLogicId_).GetRaResourceInfo(raResourceInfo));
+        CHK_RET(NetworkManager::GetInstance(userDevId_).GetRaResourceInfo(raResourceInfo));
         void *nicRdmaHandle = raResourceInfo.nicSocketMap[devIpAddr_[0]].nicRdmaHandle;
 
         CHK_SMART_PTR_NULL(mrManager_);
@@ -659,7 +659,7 @@ HcclResult HccdImplPml::DeinitHeterogRaResource()
 {
     if (heterogRaInit_) {
         HCCL_INFO("deinit heterog ra resource!");
-        CHK_RET(NetworkManager::GetInstance(deviceLogicId_).HeterogDeinit(devicePhyId_, devIpAddr_[0],
+        CHK_RET(NetworkManager::GetInstance(userDevId_).HeterogDeinit(devicePhyId_, devIpAddr_[0],
             ranksPort_[userRank_]));
         heterogRaInit_ = false;
     }
@@ -676,10 +676,10 @@ HcclResult HccdImplPml::InitHeterogRecvExecutor() const
     }
 
     RaResourceInfo raResourceInfo;
-    CHK_RET(NetworkManager::GetInstance(deviceLogicId_).GetRaResourceInfo(raResourceInfo));
+    CHK_RET(NetworkManager::GetInstance(userDevId_).GetRaResourceInfo(raResourceInfo));
     SocketHandle nicSocketHandle = raResourceInfo.nicSocketMap[devIpAddr_[0]].nicSocketHandle;
 
-    HCCL_DEBUG("ip[%s] device[%d]", devIpAddr_[0].GetReadableAddress(), deviceLogicId_);
+    HCCL_DEBUG("ip[%s] device[%d]", devIpAddr_[0].GetReadableAddress(), userDevId_);
 
     CHK_RET(hrtRaSocketWhiteListAdd(nicSocketHandle, whiteList.data(), userRankSize_));
 

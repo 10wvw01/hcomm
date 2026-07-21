@@ -58,28 +58,28 @@ HcclResult P2PMgmt::EnableP2P(uint32_t remoteDevicePhysicID)
     if (Is310PDevice()) {
         return HCCL_SUCCESS;
     }
-    int32_t localDeviceLogicID;
-    CHK_RET(hrtGetDevice(&localDeviceLogicID));
+    int32_t localUserDevId;
+    CHK_RET(hrtGetDevice(&localUserDevId));
     u32 maxDeviceNum;
     CHK_RET(GetMaxDevNum(maxDeviceNum));
-    CHK_PRT_RET(static_cast<u32>(localDeviceLogicID) >= maxDeviceNum,
-        HCCL_ERROR("[EnableP2P]localDeviceLogicID[%d] is bigger than maxDeviceNum[%u]",
-        localDeviceLogicID, maxDeviceNum), HCCL_E_INTERNAL);
+    CHK_PRT_RET(static_cast<u32>(localUserDevId) >= maxDeviceNum,
+        HCCL_ERROR("[EnableP2P]localUserDevId[%d] is bigger than maxDeviceNum[%u]",
+        localUserDevId, maxDeviceNum), HCCL_E_INTERNAL);
 
-    std::unique_lock<std::mutex> lock(connectionsLock_[localDeviceLogicID]);
-    auto &iterLocalDevice = connectionsInfo_[localDeviceLogicID];
+    std::unique_lock<std::mutex> lock(connectionsLock_[localUserDevId]);
+    auto &iterLocalDevice = connectionsInfo_[localUserDevId];
     auto iterRemoteDevice = iterLocalDevice.find(remoteDevicePhysicID);
     if ((iterRemoteDevice == iterLocalDevice.end()) || (iterRemoteDevice->second.reference == 0)) {
         bool isMarsterIdDiff = false;
         u32 localDevicePhysicID = 0;
-        CHK_RET(hrtGetDevicePhyIdByIndex(localDeviceLogicID, localDevicePhysicID));
+        CHK_RET(hrtGetDevicePhyIdByIndex(localUserDevId, localDevicePhysicID));
         CHK_RET(CheckMarsterId(remoteDevicePhysicID, localDevicePhysicID, isMarsterIdDiff));
         HCCL_INFO("[EnableP2P][CheckMarsterId]localDevicePhysicID[%u], remoteDevicePhysicID[%u], isMarsterIdDiff[%s]",
             localDevicePhysicID, remoteDevicePhysicID, isMarsterIdDiff ? "true" : "false");
         if (isMarsterIdDiff) {
-            CHK_RET(hrtEnableP2P(localDeviceLogicID, remoteDevicePhysicID));
+            CHK_RET(hrtEnableP2P(localUserDevId, remoteDevicePhysicID));
             HCCL_INFO("[EnableP2P]enable p2p: local logic id:%d, local physic id:%u, remote physic id:%u.",
-                localDeviceLogicID, localDevicePhysicID, remoteDevicePhysicID);
+                localUserDevId, localDevicePhysicID, remoteDevicePhysicID);
         }
         iterLocalDevice[remoteDevicePhysicID].status = P2PStatus::P2P_STATUS_ENABLING;
         iterLocalDevice[remoteDevicePhysicID].reference++;
@@ -93,17 +93,17 @@ HcclResult P2PMgmt::EnableP2P(uint32_t remoteDevicePhysicID)
 
 HcclResult P2PMgmt::DisableAllP2P()
 {
-    int32_t localDeviceLogicID;
-    CHK_RET(hrtGetDevice(&localDeviceLogicID));
+    int32_t localUserDevId;
+    CHK_RET(hrtGetDevice(&localUserDevId));
     u32 maxDeviceNum;
     CHK_RET(GetMaxDevNum(maxDeviceNum));
-    CHK_PRT_RET(static_cast<u32>(localDeviceLogicID) >= maxDeviceNum,
-        HCCL_ERROR("[DisableAllP2P]localDeviceLogicID[%d] is bigger than maxDeviceNum[%u]",
-        localDeviceLogicID, maxDeviceNum), HCCL_E_INTERNAL);
+    CHK_PRT_RET(static_cast<u32>(localUserDevId) >= maxDeviceNum,
+        HCCL_ERROR("[DisableAllP2P]localUserDevId[%d] is bigger than maxDeviceNum[%u]",
+        localUserDevId, maxDeviceNum), HCCL_E_INTERNAL);
 
     std::map<uint32_t, P2PConnectionInfo> localP2PInfo;
-    std::unique_lock<std::mutex> lock(connectionsLock_[localDeviceLogicID]);
-    auto &iterLocalDevice = connectionsInfo_[localDeviceLogicID];
+    std::unique_lock<std::mutex> lock(connectionsLock_[localUserDevId]);
+    auto &iterLocalDevice = connectionsInfo_[localUserDevId];
     if (iterLocalDevice.empty()) {
         return HCCL_SUCCESS;
     } else {
@@ -118,20 +118,20 @@ HcclResult P2PMgmt::DisableAllP2P()
 
         bool isMarsterIdDiff = false;
         u32 localDevicePhysicID = 0;
-        CHK_RET(hrtGetDevicePhyIdByIndex(localDeviceLogicID, localDevicePhysicID));
+        CHK_RET(hrtGetDevicePhyIdByIndex(localUserDevId, localDevicePhysicID));
         HcclResult ret = CheckMarsterId(iterRemoteDevice.first, localDevicePhysicID, isMarsterIdDiff);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
             HCCL_ERROR("[Disable][AllP2P]check pcie connection failed. device info: local logic id:%d, "\
-                "remote physic id:%u.", localDeviceLogicID, iterRemoteDevice.first), ret);
+                "remote physic id:%u.", localUserDevId, iterRemoteDevice.first), ret);
         if (isMarsterIdDiff) {
             HCCL_INFO("there is active p2p connections. in P2PMgmt disable all p2p, it is forced to disable p2p. "
-                "device info: local logic id:%d, remote physic id:%u.", localDeviceLogicID, iterRemoteDevice.first);
-            CHK_RET(hrtDisableP2P(localDeviceLogicID, iterRemoteDevice.first));
+                "device info: local logic id:%d, remote physic id:%u.", localUserDevId, iterRemoteDevice.first);
+            CHK_RET(hrtDisableP2P(localUserDevId, iterRemoteDevice.first));
         }
     }
 
     lock.lock();
-    connectionsInfo_[localDeviceLogicID].clear();
+    connectionsInfo_[localUserDevId].clear();
     lock.unlock();
     return HCCL_SUCCESS;
 }
@@ -142,36 +142,36 @@ HcclResult P2PMgmt::DisableP2P(std::vector<uint32_t> remoteDevices)
         if (Is310PDevice()) {
             return HCCL_SUCCESS;
         }
-        int32_t localDeviceLogicID;
-        CHK_RET(hrtGetDevice(&localDeviceLogicID));
+        int32_t localUserDevId;
+        CHK_RET(hrtGetDevice(&localUserDevId));
         u32 maxDeviceNum;
         CHK_RET(GetMaxDevNum(maxDeviceNum));
-        CHK_PRT_RET(static_cast<u32>(localDeviceLogicID) >= maxDeviceNum,
-            HCCL_ERROR("[DisableP2P]localDeviceLogicID[%d] is bigger than maxDeviceNum[%u]",
-            localDeviceLogicID, maxDeviceNum), HCCL_E_INTERNAL);
+        CHK_PRT_RET(static_cast<u32>(localUserDevId) >= maxDeviceNum,
+            HCCL_ERROR("[DisableP2P]localUserDevId[%d] is bigger than maxDeviceNum[%u]",
+            localUserDevId, maxDeviceNum), HCCL_E_INTERNAL);
 
         HcclWorkflowMode mode = GetWorkflowMode();
         if (mode == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OPS_KERNEL_INFO_LIB) {
-            MemNameRepository::GetInstance(localDeviceLogicID)->ClearMemNameRepository();
+            MemNameRepository::GetInstance(localUserDevId)->ClearMemNameRepository();
         }
 
         for (auto &remoteDevicePhysicID : remoteDevices) {
             if (IsNeedEstablishP2Pconnection(remoteDevicePhysicID)) {
-                CHK_RET(DisableP2P(localDeviceLogicID, remoteDevicePhysicID));
+                CHK_RET(DisableP2P(localUserDevId, remoteDevicePhysicID));
             }
         }
     }
     return HCCL_SUCCESS;
 }
 
-HcclResult P2PMgmt::DisableP2P(uint32_t localDeviceLogicID, uint32_t remoteDevicePhysicID)
+HcclResult P2PMgmt::DisableP2P(uint32_t localUserDevId, uint32_t remoteDevicePhysicID)
 {
-    std::unique_lock<std::mutex> lock(connectionsLock_[localDeviceLogicID]);
-    auto &iterLocalDevice = connectionsInfo_[localDeviceLogicID];
+    std::unique_lock<std::mutex> lock(connectionsLock_[localUserDevId]);
+    auto &iterLocalDevice = connectionsInfo_[localUserDevId];
     auto iterRemoteDevice = iterLocalDevice.find(remoteDevicePhysicID);
     if ((iterRemoteDevice == iterLocalDevice.end()) || (iterRemoteDevice->second.reference == 0)) {
         HCCL_WARNING("there is no p2p connections, no need to disable p2p. "\
-            "device info: local logic id:%d, remote physic id:%u.", localDeviceLogicID, remoteDevicePhysicID);
+            "device info: local logic id:%d, remote physic id:%u.", localUserDevId, remoteDevicePhysicID);
         return HCCL_SUCCESS;
     }
 
@@ -179,16 +179,16 @@ HcclResult P2PMgmt::DisableP2P(uint32_t localDeviceLogicID, uint32_t remoteDevic
     if (iterRemoteDevice->second.reference == 0) {
         bool isMarsterIdDiff = false;
         u32 localDevicePhysicID = 0;
-        CHK_RET(hrtGetDevicePhyIdByIndex(localDeviceLogicID, localDevicePhysicID, true));
-        HCCL_INFO("local logic id:%d, local physic id:%u.", localDeviceLogicID, localDevicePhysicID);
+        CHK_RET(hrtGetDevicePhyIdByIndex(localUserDevId, localDevicePhysicID, true));
+        HCCL_INFO("local logic id:%d, local physic id:%u.", localUserDevId, localDevicePhysicID);
         HcclResult ret = CheckMarsterId(remoteDevicePhysicID, localDevicePhysicID, isMarsterIdDiff);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
             HCCL_ERROR("[Disable][P2P]check pcie connection failed. device info: local logic id:%d, "\
-                "remote physic id:%u.", localDeviceLogicID, remoteDevicePhysicID), ret);
+                "remote physic id:%u.", localUserDevId, remoteDevicePhysicID), ret);
         if (isMarsterIdDiff) {
-            HCCL_INFO("disable p2p: local logic id:%d, remote physic id:%u.", localDeviceLogicID,
+            HCCL_INFO("disable p2p: local logic id:%d, remote physic id:%u.", localUserDevId,
                 remoteDevicePhysicID);
-            CHK_RET(hrtDisableP2P(localDeviceLogicID, remoteDevicePhysicID));
+            CHK_RET(hrtDisableP2P(localUserDevId, remoteDevicePhysicID));
         }
         iterLocalDevice[remoteDevicePhysicID].status = P2PStatus::P2P_STATUS_DISABLED;
     }
@@ -240,21 +240,21 @@ HcclResult P2PMgmt::WaitP2PEnabled(uint32_t remoteDevicePhysicID, std::function<
     if (Is310PDevice()) {
         return HCCL_SUCCESS;
     }
-    int32_t localDeviceLogicID;
-    CHK_RET(hrtGetDevice(&localDeviceLogicID));
+    int32_t localUserDevId;
+    CHK_RET(hrtGetDevice(&localUserDevId));
     u32 maxDeviceNum;
     CHK_RET(GetMaxDevNum(maxDeviceNum));
-    CHK_PRT_RET(static_cast<u32>(localDeviceLogicID) >= maxDeviceNum,
-        HCCL_ERROR("[WaitP2PEnabled]localDeviceLogicID[%d] is bigger than maxDeviceNum[%u]",
-        localDeviceLogicID, maxDeviceNum), HCCL_E_INTERNAL);
-    std::unique_lock<std::mutex> lock(connectionsLock_[localDeviceLogicID]);
+    CHK_PRT_RET(static_cast<u32>(localUserDevId) >= maxDeviceNum,
+        HCCL_ERROR("[WaitP2PEnabled]localUserDevId[%d] is bigger than maxDeviceNum[%u]",
+        localUserDevId, maxDeviceNum), HCCL_E_INTERNAL);
+    std::unique_lock<std::mutex> lock(connectionsLock_[localUserDevId]);
 
-    auto &iterLocalDevice = connectionsInfo_[localDeviceLogicID];
+    auto &iterLocalDevice = connectionsInfo_[localUserDevId];
     auto iterRemoteDevice = iterLocalDevice.find(remoteDevicePhysicID);
     bool bErr = (iterRemoteDevice == iterLocalDevice.end()) || (iterRemoteDevice->second.reference == 0) ||
         (iterRemoteDevice->second.status == P2PStatus::P2P_STATUS_DISABLED);
     CHK_PRT_RET(bErr, HCCL_ERROR("[Wait][P2PEnabled]wait p2p enabled failed. enable operation has not been executed, "\
-        "ret[%u]. device info: local logic id:%d, remote physic id:%u.", HCCL_E_INTERNAL, localDeviceLogicID,
+        "ret[%u]. device info: local logic id:%d, remote physic id:%u.", HCCL_E_INTERNAL, localUserDevId,
         remoteDevicePhysicID), HCCL_E_INTERNAL);
 
     if (iterRemoteDevice->second.status == P2PStatus::P2P_STATUS_ENABLED) {
@@ -262,24 +262,24 @@ HcclResult P2PMgmt::WaitP2PEnabled(uint32_t remoteDevicePhysicID, std::function<
     } else {
         bool isMarsterIdDiff = false;
         u32 localDevicePhysicID = 0;
-        CHK_RET(hrtGetDevicePhyIdByIndex(localDeviceLogicID, localDevicePhysicID));
+        CHK_RET(hrtGetDevicePhyIdByIndex(localUserDevId, localDevicePhysicID));
         HcclResult ret = CheckMarsterId(remoteDevicePhysicID, localDevicePhysicID, isMarsterIdDiff);
         HCCL_INFO("[WaitP2PEnabled][CheckMarsterId]localDevicePhysicID[%u], remoteDevicePhysicID[%u], isMarsterIdDiff[%s]",
             localDevicePhysicID, remoteDevicePhysicID, isMarsterIdDiff ? "true" : "false");
         CHK_PRT_RET(ret != HCCL_SUCCESS,
             HCCL_ERROR("[Wait][P2PEnabled]check pcie connection failed. device info: local logic id:%d, "\
-                "remote physic id:%u.", localDeviceLogicID, remoteDevicePhysicID), ret);
+                "remote physic id:%u.", localUserDevId, remoteDevicePhysicID), ret);
         if (isMarsterIdDiff) {
-            CHK_RET(WaitP2PConnected(localDeviceLogicID, remoteDevicePhysicID, needStop));
+            CHK_RET(WaitP2PConnected(localUserDevId, remoteDevicePhysicID, needStop));
             HCCL_INFO("[Wait]enable p2p: local logic id:%d, local physic id:%u, remote physic id:%u.",
-                localDeviceLogicID, localDevicePhysicID, remoteDevicePhysicID);
+                localUserDevId, localDevicePhysicID, remoteDevicePhysicID);
         }
         iterLocalDevice[remoteDevicePhysicID].status = P2PStatus::P2P_STATUS_ENABLED;
     }
     return HCCL_SUCCESS;
 }
 
-HcclResult P2PMgmt::WaitP2PConnected(int32_t localDeviceLogicID, uint32_t remoteDevicePhysicID, std::function<bool()> needStop)
+HcclResult P2PMgmt::WaitP2PConnected(int32_t localUserDevId, uint32_t remoteDevicePhysicID, std::function<bool()> needStop)
 {
     // 读取P2P状态超时时间
     const std::chrono::seconds timeout(GetExternalInputHcclLinkTimeOut());
@@ -294,7 +294,7 @@ HcclResult P2PMgmt::WaitP2PConnected(int32_t localDeviceLogicID, uint32_t remote
 
         if (enabled) {
             HCCL_INFO("connected p2p success, take time [%lld]us. device info: local logic id:%d, remote physic id:%u.",
-                DURATION_US(TIME_NOW() - start), localDeviceLogicID, remoteDevicePhysicID);
+                DURATION_US(TIME_NOW() - start), localUserDevId, remoteDevicePhysicID);
             return HCCL_SUCCESS;
         }
         std::this_thread::sleep_for(checkP2PTimeInterval);
@@ -307,11 +307,11 @@ HcclResult P2PMgmt::WaitP2PConnected(int32_t localDeviceLogicID, uint32_t remote
             "between this device and the target device is abnormal 2.an exception occurred "\
             "at the target devices 3.The ranktable is not matched.",\
                 GetExternalInputHcclLinkTimeOut(),
-                localDeviceLogicID, remoteDevicePhysicID);
+                localUserDevId, remoteDevicePhysicID);
 
             HCCL_ERROR("[Wait][P2PConnected]connected p2p timeout, timeout:%d s. local logicDevid:%d, "\
                 "remote physic id:%u.", GetExternalInputHcclLinkTimeOut(),
-                localDeviceLogicID, remoteDevicePhysicID);
+                localUserDevId, remoteDevicePhysicID);
             return HCCL_E_DRV;
         }
     }
@@ -321,10 +321,10 @@ HcclResult P2PMgmt::WaitP2PConnected(int32_t localDeviceLogicID, uint32_t remote
 HcclResult P2PMgmt::CheckP2P(uint32_t remoteDevicePhysicID, bool &enabled)
 {
     uint32_t status = DRV_P2P_STATUS_DISABLE;
-    int32_t localDeviceLogicID;
-    CHK_RET(hrtGetDevice(&localDeviceLogicID));
+    int32_t localUserDevId;
+    CHK_RET(hrtGetDevice(&localUserDevId));
 
-    CHK_RET(hrtGetP2PStatus(localDeviceLogicID, remoteDevicePhysicID, &status));
+    CHK_RET(hrtGetP2PStatus(localUserDevId, remoteDevicePhysicID, &status));
 
     enabled = (status == DRV_P2P_STATUS_ENABLE);
     return HCCL_SUCCESS;
@@ -339,10 +339,10 @@ bool P2PMgmt::IsNeedEstablishP2Pconnection(uint32_t remoteDevicePhysicID)
 {
     if (static_cast<s32>(remoteDevicePhysicID) == HOST_DEVICE_ID) return false;
 
-    int32_t localDeviceLogicID;
-    CHK_RET(hrtGetDevice(&localDeviceLogicID));
+    int32_t localUserDevId;
+    CHK_RET(hrtGetDevice(&localUserDevId));
     u32 localDevicePhysicID = 0;
-    CHK_RET(hrtGetDevicePhyIdByIndex(localDeviceLogicID, localDevicePhysicID));
+    CHK_RET(hrtGetDevicePhyIdByIndex(localUserDevId, localDevicePhysicID));
     CHK_RET(hrtGetDeviceType(deviceType_));
     if (deviceType_ == DevType::DEV_TYPE_310P3 || isStandardCardFor910B_) {
         return true;
@@ -360,10 +360,10 @@ bool P2PMgmt::IsStandardCardFor910B(std::vector<uint32_t>& remoteDevicePhysicIDs
         return false;
     }
 
-    int32_t localDeviceLogicID;
-    CHK_RET(hrtGetDevice(&localDeviceLogicID));
+    int32_t localUserDevId;
+    CHK_RET(hrtGetDevice(&localUserDevId));
     u32 localDevicePhysicID = 0;
-    CHK_RET(hrtGetDevicePhyIdByIndex(localDeviceLogicID, localDevicePhysicID));
+    CHK_RET(hrtGetDevicePhyIdByIndex(localUserDevId, localDevicePhysicID));
     LinkTypeInServer linkType;
     for (auto remoteDevicePhysicID : remoteDevicePhysicIDs){
         CHK_RET(hrtGetPairDeviceLinkType(localDevicePhysicID, remoteDevicePhysicID, linkType));

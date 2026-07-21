@@ -166,10 +166,10 @@ HcclResult TopoinfoRanktableConcise::ParserClusterInfo(hccl::HcclCommParams &par
     CHK_RET(CheckNicDeployConsistence(rankTable, rankTable.nicDeploy));
 
     u32 devId = rankTable.rankList[rankId].deviceInfo.devicePhyId;
-    CHK_RET(hrtGetDevice(&params.logicDevId));
+    CHK_RET(hrtGetDevice(&params.userDevId));
 
     u32 phyId = 0;
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(params.logicDevId), phyId));
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(params.userDevId), phyId));
     RPT_ENV_ERR(phyId != static_cast<u32>(devId), "EI0014", std::vector<std::string>({"value", "variable" ,"expect"}),
         std::vector<std::string>({std::to_string(phyId), "devicePhyId",
         std::to_string(static_cast<u32>(devId)) }));

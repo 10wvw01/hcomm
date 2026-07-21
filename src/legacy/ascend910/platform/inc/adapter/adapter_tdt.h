@@ -23,7 +23,7 @@ extern "C" {
 HcclResult hrtOpenTsd();
 HcclResult hrtOpenNetService(rtNetServiceOpenArgs *openArgs);
 HcclResult hrtCloseNetService();
-HcclResult hrtTsdCapabilityGet(uint32_t deviceLogicId, int32_t type, uint64_t ptr);
+HcclResult hrtTsdCapabilityGet(uint32_t userDevId, int32_t type, uint64_t ptr);
 #ifdef __cplusplus
 }  // extern "C"
 #endif

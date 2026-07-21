@@ -221,10 +221,10 @@ HcclResult AicpuTsUrmaChannel::Init()
         Attention: const 和引用
     */
     // TODO: 处理抛异常
-    s32 devLogicId;
+    s32 userDevId;
     CHK_RET(ParseInputParam());
-    CHK_RET(hrtGetDevice(&devLogicId));
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(devLogicId), devicePhyId_));
+    CHK_RET(hrtGetDevice(&userDevId));
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(userDevId), devicePhyId_));
     CHK_RET(StartListen());
     CHK_RET(BuildSocket());
     CHK_RET(BuildAttr());

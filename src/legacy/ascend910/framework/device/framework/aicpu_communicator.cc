@@ -202,7 +202,7 @@ HcclResult HcclCommAicpu::StreamRestore(u32 streamId)
 HcclResult HcclCommAicpu::SetHrtWorkMode(const HcclOpResParam *commParam)
 {
     CHK_RET(hrtSetWorkModeAicpu(true));
-    CHK_RET(hrtSetlocalDevice(commParam->topoInfo.deviceLogicId));
+    CHK_RET(hrtSetlocalDevice(commParam->topoInfo.userDevId));
     CHK_RET(hrtSetlocalDeviceType(static_cast<DevType>(commParam->topoInfo.deviceType)));
     return HCCL_SUCCESS;
 }
@@ -777,7 +777,7 @@ HcclResult HcclCommAicpu::InitTopoInfo(const HcclOpResParam *commParam)
 {
     topoInfo_.userRank = commParam->topoInfo.userRank;
     topoInfo_.userRankSize = commParam->topoInfo.userRankSize;
-    topoInfo_.deviceLogicId = commParam->topoInfo.deviceLogicId;
+    topoInfo_.userDevId = commParam->topoInfo.userDevId;
     topoInfo_.isSingleMeshAggregation = commParam->topoInfo.isSingleMeshAggregation;
     topoInfo_.deviceNumPerAggregation = commParam->topoInfo.deviceNumPerAggregation;
     topoInfo_.superPodNum = commParam->topoInfo.superPodNum;
@@ -1039,7 +1039,7 @@ HcclResult HcclCommAicpu::SetTransportMachinePara(MachinePara &machinePara, u32 
     machinePara.localUserrank = localUserRank_;
     machinePara.remoteWorldRank = rankData_[rankId].remoteWorldRank;
     machinePara.remoteUserrank = rankData_[rankId].remoteUsrRankId;
-    machinePara.deviceLogicId = topoInfo_.deviceLogicId;
+    machinePara.userDevId = topoInfo_.userDevId;
     machinePara.localDeviceId = topoInfo_.devicePhyId;
     machinePara.deviceType = topoInfo_.deviceType;
     machinePara.tag = newTag;
@@ -1056,10 +1056,10 @@ HcclResult HcclCommAicpu::SetTransportMachinePara(MachinePara &machinePara, u32 
     }
 
     HCCL_INFO("%s success, group[%s], rankId[%u], linkAttribute[%x], localUserRank[%u], remoteWorldRank[%u], "
-        "remoteUserrank[%u], deviceLogicId[%d], localDeviceId[%d], deviceType[%d], newTag[%s], specifyLink[%d], "
+        "remoteUserrank[%u], userDevId[%d], localDeviceId[%d], deviceType[%d], newTag[%s], specifyLink[%d], "
         "isAicpuModeEn[%d]",
         __func__, identifier_.c_str(), rankId, machinePara.linkAttribute, machinePara.localUserrank,
-        machinePara.remoteWorldRank, machinePara.remoteUserrank, machinePara.deviceLogicId, machinePara.localDeviceId,
+        machinePara.remoteWorldRank, machinePara.remoteUserrank, machinePara.userDevId, machinePara.localDeviceId,
         machinePara.deviceType, machinePara.tag.c_str(), machinePara.specifyLink, machinePara.isAicpuModeEn);
     return HCCL_SUCCESS;
 }
@@ -1465,9 +1465,9 @@ HcclResult HcclCommAicpu::RefreshTransportsResForRank(const HcclOpResParam *comm
 HcclResult HcclCommAicpu::GetRdmaLinksByRankAndTag(const HcclOpResParam *commParam, CommTransportsType type, u32 rankId,
     const std::string &newTag, LINK &link, bool isBackup, u32 notifyNum, bool isSecond)
 {
-    HCCL_INFO("[%s] Start to rdma get Link group[%s], rankId[%u], newTag[%s], isBackup[%d], deviceLogicId[%d],"
+    HCCL_INFO("[%s] Start to rdma get Link group[%s], rankId[%u], newTag[%s], isBackup[%d], userDevId[%d],"
         "notifyNum[%u], isSecond[%d]",
-        __func__, identifier_.c_str(), rankId, newTag.c_str(), isBackup, commParam->topoInfo.deviceLogicId,
+        __func__, identifier_.c_str(), rankId, newTag.c_str(), isBackup, commParam->topoInfo.userDevId,
         notifyNum, isSecond);
 
     auto *linkRes = isBackup ? &linkRdmaResBackUp_ : &linkRdmaRes_;
@@ -1506,9 +1506,9 @@ HcclResult HcclCommAicpu::GetRdmaLinksByRankAndTag(const HcclOpResParam *commPar
 HcclResult HcclCommAicpu::GetSdmaLinksByRankAndTag(const HcclOpResParam *commParam, CommTransportsType type, u32 rankId,
     const std::string &newTag, LINK &link, bool isBackup, u32 notifyNum, TransportLinkType linkType)
 {
-    HCCL_INFO("[%s] Start to get sdma Link group[%s], rankId[%u], newTag[%s], isBackup[%d], deviceLogicId[%d], "
+    HCCL_INFO("[%s] Start to get sdma Link group[%s], rankId[%u], newTag[%s], isBackup[%d], userDevId[%d], "
         "notifyNum[%u], linkType[%d]",
-        __func__, identifier_.c_str(), rankId, newTag.c_str(), isBackup, commParam->topoInfo.deviceLogicId, notifyNum,
+        __func__, identifier_.c_str(), rankId, newTag.c_str(), isBackup, commParam->topoInfo.userDevId, notifyNum,
         linkType);
 
     auto *linkRes = &linkRes_;
@@ -5273,7 +5273,7 @@ HcclResult HcclCommAicpu::InitAicpuIndOp(CommAicpuParam *commAicpuParam)
         return HCCL_SUCCESS;
     }
     CHK_PTR_NULL(commAicpuParam);
-    topoInfo_.deviceLogicId = commAicpuParam->deviceLogicId;
+    topoInfo_.userDevId = commAicpuParam->userDevId;
     topoInfo_.devicePhyId = commAicpuParam->devicePhyId;
     topoInfo_.deviceType = static_cast<DevType>(commAicpuParam->deviceType);
     identifier_ = std::string(commAicpuParam->hcomId);
@@ -5287,7 +5287,7 @@ HcclResult HcclCommAicpu::InitAicpuIndOp(CommAicpuParam *commAicpuParam)
     }
 
     CHK_RET(hrtSetWorkModeAicpu(true));
-    CHK_RET(hrtSetlocalDevice(topoInfo_.deviceLogicId));
+    CHK_RET(hrtSetlocalDevice(topoInfo_.userDevId));
     CHK_RET(hrtSetlocalDeviceType(topoInfo_.deviceType));
     CHK_RET(hrtDrvGetLocalDevIDByHostDevID(topoInfo_.devicePhyId, &devId_));
     CHK_RET(taskExecption_.Init(devId_, topoInfo_.userRank, identifier_));
@@ -5324,8 +5324,8 @@ HcclResult HcclCommAicpu::InitAicpuIndOp(CommAicpuParam *commAicpuParam)
     AicpuComContext *ctx = AicpuGetComContext();
     AicpuHcclProcess::CallMC2MaintenanceThread(ctx);
     
-    HCCL_RUN_INFO("%s group[%s] success!, deviceLogicId[%u], devicePhyId[%u], deviceType[%u], notifySize[%u], "
-    "dispatcherCtx[%p]", __func__, identifier_.c_str(), topoInfo_.deviceLogicId, topoInfo_.devicePhyId,
+    HCCL_RUN_INFO("%s group[%s] success!, userDevId[%u], devicePhyId[%u], deviceType[%u], notifySize[%u], "
+    "dispatcherCtx[%p]", __func__, identifier_.c_str(), topoInfo_.userDevId, topoInfo_.devicePhyId,
     topoInfo_.deviceType, notifySize_, dispatcherCtx_);
     
     return HCCL_SUCCESS;
@@ -5414,8 +5414,8 @@ HcclResult HcclCommAicpu::AllocChannelResource(HcclIndOpChannelRemoteResV3 *comm
 
     multiQpThreshold_ = commParam->multiQpThreshold;
     localUserRank_ = commParam->localUserRank;
-    HCCL_INFO("%s multiQpThreshold[%u], localUserRank[%u], deviceLogicId[%d], devicePhyId[%u], deviceType[%d], "
-        "listNum[%u]", __func__, multiQpThreshold_, localUserRank_, topoInfo_.deviceLogicId, topoInfo_.devicePhyId,
+    HCCL_INFO("%s multiQpThreshold[%u], localUserRank[%u], userDevId[%d], devicePhyId[%u], deviceType[%d], "
+        "listNum[%u]", __func__, multiQpThreshold_, localUserRank_, topoInfo_.userDevId, topoInfo_.devicePhyId,
         topoInfo_.deviceType, commParam->listNum);
     for (u32 idx = 0; idx < commParam->listNum; idx++) {
         HCCL_INFO("%s listNum[%u], listIdx[%u], remoteWorldRank[%u], remoteRank[%u], isUsedRdma[%d]",

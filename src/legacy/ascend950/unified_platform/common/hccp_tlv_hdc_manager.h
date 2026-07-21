@@ -18,7 +18,7 @@ namespace Hccl {
 class HccpTlvHdcManager {
 public:
     static HccpTlvHdcManager &GetInstance();
-    void*                  GetTlvHandle(s32 deviceLogicId);
+    void*                  GetTlvHandle(s32 userDevId);
     HccpTlvHdcManager(const HccpTlvHdcManager &HccpTlvHdcManager)            = delete;
     HccpTlvHdcManager &operator=(const HccpTlvHdcManager &HccpTlvHdcManager) = delete;
     // 测试使用，待修改: 添加编译宏，仅在单元测试时提供此接口
@@ -29,10 +29,10 @@ public:
     ~HccpTlvHdcManager();
 
 private:
-    void                   Init(s32 deviceLogicId);
+    void                   Init(s32 userDevId);
     
-    std::vector<void *> tlvHandleMap; // key: deviceLogicId
-    std::set<s32> instances; // key: deviceLogicId
+    std::vector<void *> tlvHandleMap; // key: userDevId
+    std::set<s32> instances; // key: userDevId
     std::mutex    managerMutex;
     HccpTlvHdcManager();
     void DestroyAll();

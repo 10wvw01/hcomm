@@ -38,7 +38,7 @@ struct CheckFrameV2 {
 class RankConsistencyCheckerV2 {
 public:
     ~RankConsistencyCheckerV2();
-    static RankConsistencyCheckerV2& GetInstance(const s32 &deviceLogicId);
+    static RankConsistencyCheckerV2& GetInstance(const s32 &userDevId);
     
     HcclResult RecordRankTableCrcV2(u32 crc);
     HcclResult RecordCannVersionV2(const std::string &version);

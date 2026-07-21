@@ -37,14 +37,14 @@ HcclResult RemoteIpcRmaBufferImpl::Open()
         return HCCL_E_PARA;
     }
 
-    s32 deviceLogicId = 0;
+    s32 userDevId = 0;
     if (netDevCtx != nullptr) {
-        deviceLogicId = (static_cast<NetDevContext *>(netDevCtx))->GetLogicId();
+        userDevId = (static_cast<NetDevContext *>(netDevCtx))->GetLogicId();
     } else {
-        CHK_RET(hrtGetDevice(&deviceLogicId));
+        CHK_RET(hrtGetDevice(&userDevId));
     }
     bool firstOpened = false;
-    HcclResult ret = MemNameRepository::GetInstance(deviceLogicId)
+    HcclResult ret = MemNameRepository::GetInstance(userDevId)
         ->OpenIpcMem(&devAddr, size, memName.ipcName, HCCL_IPC_MEM_NAME_LEN, memOffset, firstOpened);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_ERROR("[RemoteIpcRmaBufferImpl][Open]errNo[0x%016llx] Open ipc mem failed. memName[%s], offset[%llu]",
@@ -54,13 +54,13 @@ HcclResult RemoteIpcRmaBufferImpl::Open()
 
 HcclResult RemoteIpcRmaBufferImpl::Close()
 {
-    s32 deviceLogicId = 0;
+    s32 userDevId = 0;
     if (netDevCtx != nullptr) {
-        deviceLogicId = (static_cast<NetDevContext *>(netDevCtx))->GetLogicId();
+        userDevId = (static_cast<NetDevContext *>(netDevCtx))->GetLogicId();
     } else {
-        CHK_RET(hrtGetDevice(&deviceLogicId));
+        CHK_RET(hrtGetDevice(&userDevId));
     }
-    MemNameRepository::GetInstance(deviceLogicId)
+    MemNameRepository::GetInstance(userDevId)
         ->CloseIpcMem(static_cast<const u8 *>(memName.ipcName));
     HCCL_DEBUG("[RemoteIpcRmaBufferImpl][Close]memName[%s]", memName.ipcName);
     return HCCL_SUCCESS;

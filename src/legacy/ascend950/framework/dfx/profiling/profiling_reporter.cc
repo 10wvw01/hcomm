@@ -35,9 +35,9 @@ HcclResult ProfilingReporter::Init()
         return HCCL_E_PTR;
     }
     mirrorTaskMgr_->RegFullyCallBack([this]() { ReportCallBackAllTasks(); });
-    deviceLogicId_ = HrtGetDevice();
-    if (deviceLogicId_ >= static_cast<s32>(MAX_MODULE_DEVICE_NUM) || deviceLogicId_ < 0) {
-        HCCL_ERROR("[ProfilingReporter][Init] deviceLogicId_[%d] out of range", deviceLogicId_);
+    userDevId_ = HrtGetDevice();
+    if (userDevId_ >= static_cast<s32>(MAX_MODULE_DEVICE_NUM) || userDevId_ < 0) {
+        HCCL_ERROR("[ProfilingReporter][Init] userDevId_[%d] out of range", userDevId_);
         return HCCL_E_INTERNAL;
     }
     initializedFlag_ = true;
@@ -102,7 +102,7 @@ void ProfilingReporter::ReportAllTasksLog() const
     if (LIKELY(HcclCheckLogLevel(HCCL_LOG_INFO) == 0)) {
         return;
     }
-    auto& curLastPoses = allLastPoses_[deviceLogicId_];
+    auto& curLastPoses = allLastPoses_[userDevId_];
     for (auto it = mirrorTaskMgr_->Begin(); it != mirrorTaskMgr_->End(); ++it) {
         u32 streamId = it->first;
         Queue<std::unique_ptr<TaskInfo>> *currQueue = it->second.queue;
@@ -143,7 +143,7 @@ void ProfilingReporter::ReportAllTasks(bool cachedReq)
 {
     std::lock_guard<std::mutex> lock(mirrorTaskMgr_->GetTaskMutex());
     ReportAllTasksLog();
-    auto& curLastPoses = allLastPoses_[deviceLogicId_];
+    auto& curLastPoses = allLastPoses_[userDevId_];
     taskInfoBatch_.clear();
     for (auto it = mirrorTaskMgr_->Begin(); it != mirrorTaskMgr_->End(); ++it) {
         u32  streamId     = it->first;
@@ -190,7 +190,7 @@ void ProfilingReporter::UpdateProfStat(void)
     bool newEnableHcclL1 = profilingHandler_->GetHcclL1State();
     if (enableHcclL1_ != newEnableHcclL1) {
         enableHcclL1_ = newEnableHcclL1;
-        auto& curLastPoses = allLastPoses_[deviceLogicId_];
+        auto& curLastPoses = allLastPoses_[userDevId_];
         for (auto it = mirrorTaskMgr_->Begin(); it != mirrorTaskMgr_->End(); ++it) {
             u32 streamId = it->first;
             if (it->second.queue == nullptr) {

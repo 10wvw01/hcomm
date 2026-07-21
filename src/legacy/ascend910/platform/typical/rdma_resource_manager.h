@@ -38,7 +38,7 @@ private:
     RdmaResourceManager& operator=(RdmaResourceManager &&) = delete;
     HcclResult InitResvMemInfo();
 private:
-    s32 deviceLogicId_{};
+    s32 userDevId_{};
     u32 devicePhyId_{};
     NICDeployment nicDeploy_ = NICDeployment::NIC_DEPLOYMENT_DEVICE;
     HcclIpAddress ipAddr_{};
