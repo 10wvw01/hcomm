@@ -290,8 +290,7 @@ CcuResult CcuAllocResHandleByResDescs(int32_t deviceLogicId,
 
 constexpr u32 CCU_MS_DEFAULT_BLOCK_LOOP_ENGINE_REQ = 8 * 8 * 2;
 constexpr u32 CCU_MS_DEFAULT_BLOCK_MS_REQ = 64 * 8 * 2;
-constexpr u32 CCU_MS_DEFAULT_CKE_REQ = 32;
-constexpr u32 CCU_MS_DEFAULT_BLOCK_CKE_REQ = 8 * 8 * 2;
+constexpr u32 CCU_MS_DEFAULT_BLOCK_CKE_REQ = 32 + 8 * 8 * 2;
 constexpr u32 CCU_MS_DEFAULT_CONTINUOUS_XN_REQ = 400;
 constexpr u32 CCU_MS_DEFAULT_GSA_REQ = 400;
 constexpr u32 CCU_MS_DEFAULT_MISSIONREQ_REQ = 2;
@@ -301,7 +300,7 @@ inline void ConfigCcuResReqCcuMs(CcuResReq &resReq, uint8_t dieId, CcuVersion ve
     resReq.blockLoopEngineReq[dieId] = CCU_MS_DEFAULT_BLOCK_LOOP_ENGINE_REQ;
     resReq.msReq[dieId] = 0;
     resReq.blockMsReq[dieId] = CCU_MS_DEFAULT_BLOCK_MS_REQ;
-    resReq.ckeReq[dieId] = CCU_MS_DEFAULT_CKE_REQ;
+    resReq.ckeReq[dieId] = 0;
     resReq.blockCkeReq[dieId] = CCU_MS_DEFAULT_BLOCK_CKE_REQ;
     resReq.xnReq[dieId] = 0;
     if (version == CcuVersion::CCU_V2) {
@@ -317,8 +316,7 @@ inline void ConfigCcuResReqCcuMs(CcuResReq &resReq, uint8_t dieId, CcuVersion ve
 
 constexpr u32 CCU_SCHED_DEFAULT_BLOCK_LOOP_ENGINE_REQ = 16;
 constexpr u32 CCU_SCHED_DEFAULT_BLOCK_MS_REQ = 128;
-constexpr u32 CCU_SCHED_DEFAULT_CKE_REQ = 32;
-constexpr u32 CCU_SCHED_DEFAULT_BLOCK_CKE_REQ = 16;
+constexpr u32 CCU_SCHED_DEFAULT_BLOCK_CKE_REQ = 32 + 16;
 constexpr u32 CCU_SCHED_DEFAULT_CONTINUOUS_XN_REQ = 400;
 constexpr u32 CCU_SCHED_DEFAULT_GSA_REQ = 400;
 constexpr u32 CCU_SCHED_DEFAULT_MISSIONREQ_REQ = 2;
@@ -328,7 +326,7 @@ inline void ConfigCcuResReqCcuSched(CcuResReq &resReq, uint8_t dieId, CcuVersion
     resReq.blockLoopEngineReq[dieId] = CCU_SCHED_DEFAULT_BLOCK_LOOP_ENGINE_REQ;
     resReq.msReq[dieId] = 0;
     resReq.blockMsReq[dieId] = CCU_SCHED_DEFAULT_BLOCK_MS_REQ;
-    resReq.ckeReq[dieId] = CCU_SCHED_DEFAULT_CKE_REQ;
+    resReq.ckeReq[dieId] = 0;
     resReq.blockCkeReq[dieId] = CCU_SCHED_DEFAULT_BLOCK_CKE_REQ;
     resReq.xnReq[dieId] = 0;
     if (version == CcuVersion::CCU_V2) {
