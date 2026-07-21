@@ -185,16 +185,17 @@ extern HcclResult HcclThreadAcquireWithStream(HcclComm comm, CommEngine engine, 
   * @param[out] thread 返回的线程句柄 
   * @return HcclResult 执行结果状态码 
   * @note 内部逻辑：先判断通信域中是否已存在该useType对应的专用线程， 
-  *       若存在则直接返回，不存在则调用HcclThreadAcquire创建并缓存 
+  *       若存在则直接返回，不存在则调用HcclThreadAcquire创建并缓存(图模式下不创建直接返回0) 
   */ 
  
 typedef enum { 
-    DED_THREAD_TYPE_INVALID = -1,
-    DED_THREAD_TYPE_AICPU_UNFOLD = 0,
-    DED_THREAD_TYPE_AICPU_UNFOLD_GE = 1,
-    DED_THREAD_TYPE_AICPU_ORDER_LAUNCH_OPBASE = 2,
-    DED_THREAD_TYPE_AICPU_ORDER_LAUNCH_ACLGRAPH = 3,
-    DED_THREAD_TYPE_AICPU_ORDER_LAUNCH_GE = 4
+    HCCL_DED_THREAD_TYPE_INVALID = -1,
+    HCCL_DED_THREAD_TYPE_AICPU_LAUNCH = 0,
+    HCCL_DED_THREAD_TYPE_AICPU_LAUNCH_GE = 1,
+    HCCL_DED_THREAD_TYPE_AICPU_ORDER_LAUNCH_OPBASE = 2,
+    HCCL_DED_THREAD_TYPE_AICPU_ORDER_LAUNCH_ACLGRAPH = 3,
+    HCCL_DED_THREAD_TYPE_AICPU_ORDER_LAUNCH_GE = 4,
+    HCCL_DED_THREAD_TYPE_AICPU_ORDER_LAUNCH_DEVICE = 5
 } HcclDedicatedThreadType; 
 
 extern HcclResult HcclDedicatedThreadAcquire(
