@@ -378,10 +378,6 @@ namespace {
         commAicpuParam_.commConfig.taskExceptionEnable = Hccl::EnvConfig::GetInstance().GetLogConfig().GetDfsConfig().taskExceptionEnable;
         commAicpuParam_.commConfig.notifyWaitTimeout = Hccl::EnvConfig::GetInstance().GetRtsConfig().GetExecTimeOut();
         commAicpuParam_.commConfig.debugConfig = GetA5DebugConfig(devType_);
-        if (devType_ == DevType::DEV_TYPE_950) {
-            HCCL_INFO("[A5TASK_DIAG][COMM_INIT_HOST_PACK] entry[InitCollComm], deviceType[%u], debugConfig[0x%llx]",
-                static_cast<u32>(devType_), commAicpuParam_.commConfig.debugConfig);
-        }
         const auto opExpansionMode = GetCollCommOpExpansionMode(collComm_.get());
         HCCL_RUN_INFO("[%s]success, commId[%s], deviceLogicId[%u], devicePhyId[%u], devType[%u], "
             "userRank[%u], userRankSize[%u], opExpansionMode[%u], taskExceptionEnable[%d], notifyWaitTimeout[%u].",

@@ -200,12 +200,6 @@ void RtsqA5::LaunchTask()
 {
     // FUNCTION_TRACE;
     HCCL_INFO("RtsqA5::%s: START, pendingSqeCnt[%u]", __func__, pendingSqeCnt);
-    const u64 currentDebugConfig = GetDebugConfig();
-    HCCL_INFO("[A5TASK_DIAG][LAUNCH_TASK] currentDebugConfig[0x%llx], taskEnabled[%d], "
-        "globalDebugEnabled[%d], pendingSqeCnt[%u], streamId[%u]",
-        currentDebugConfig, (currentDebugConfig & HCCL_TASK) != 0, HcclCheckLogLevel(HCCL_LOG_DEBUG),
-        pendingSqeCnt, streamId_);
-
     if (pendingSqeCnt == 0) { // 没有SQE ，直接返回
         HCCL_INFO("RtsqA5::%s: pendingSqeCnt is %u, return", __func__, pendingSqeCnt);
         return;
