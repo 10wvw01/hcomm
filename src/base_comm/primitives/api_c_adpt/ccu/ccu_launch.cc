@@ -35,6 +35,8 @@
 
 #include "ccu_assist_v1.h"
 
+#include "unified_platform/pub_inc/config_plf_log.h"
+using Hccl::PLF_TASK;
 
 CcuResult HcommCcuInsCreateLegacy(const void *resDesc, uint32_t descNum, CcuInsHandle *insHandle)
 {
@@ -353,6 +355,9 @@ CcuResult HcommCcuKernelLaunch(ThreadHandle threadHandle,
     CHK_PRT_RET(threadHandle == 0, HCCL_ERROR("[%s] failed, thread handle is empty.", __func__), CcuResult::CCU_E_PARA);
     CHK_PRT_RET(kernelHandle == 0, HCCL_ERROR("[%s] failed, kernel handle is empty.", __func__), CcuResult::CCU_E_PARA);
     CHK_PRT_RET(argNum > 0 && taskArgs == nullptr, HCCL_ERROR("[%s] failed, taskArgs is nullptr while argNum[%u] > 0.", __func__, argNum), CcuResult::CCU_E_PTR);
+
+    PLF_CONFIG_INFO(PLF_TASK, "[HcommCcuKernelLaunch] start, threadHandle[0x%llx] kernelHandle[0x%llx].",
+                    threadHandle, kernelHandle);
 
     const auto *rtsThread = reinterpret_cast<hccl::Thread *>(threadHandle);
     const auto *threadStream = rtsThread->GetStream();
