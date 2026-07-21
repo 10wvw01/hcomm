@@ -36,6 +36,7 @@
 #include "ccu_kernel_mgr.h"
 #include "ccu_instance_mgr.h"
 #include "../endpoint_pairs/sockets/socket_process.h"
+#include "../endpoint_pairs/channels/channel_process.h"
 #include "dpu_notify/dpu_notify_manager.h"
 #include "server_socket_mgr.h"
 #include "server_socket_manager.h"
@@ -122,6 +123,7 @@ static void OnDeviceResetPre(int32_t deviceId, aclrtDeviceState state, void *arg
         SocketMgr::DeInit(devPhyId);
         ServerSocketMgr::DeInit(devPhyId);
         ServerSocketManager::GetInstance().DeInit(devPhyId);
+        ChannelProcess::DestroyAll(deviceId);
         Hccl::RdmaHandleManager::GetInstance().DeInit(devPhyId);
         Hccl::SocketHandleManager::GetInstance().DeInit(devPhyId);
         Hccl::HccpHdcManager::GetInstance().DeInit(deviceId);

@@ -36,6 +36,13 @@ namespace hcomm {
 std::unordered_map<ChannelHandle, std::shared_ptr<Channel>> ChannelProcess::g_ChannelMap;
 std::unordered_map<DeviceChannelKey, ChannelHandle, DeviceChannelKeyHash> ChannelProcess::g_ChannelD2HMap;
 std::mutex ChannelProcess::g_ChannelMapMtx;
+std::atomic<bool> ChannelProcess::g_destroyed{false};
+
+static bool g_channelCleanupRegistered = false;
+static void ChannelCleanupAtExit()
+{
+    ChannelProcess::DestroyAll();
+}
 
 template <typename Func>
 HcclResult ChannelProcess::WithChannelByHandleLocked(ChannelHandle inHandle, Func &&func)
@@ -84,6 +91,11 @@ HcclResult ChannelProcess::CreateChannelsLoop(EndpointHandle endpointHandle, Com
     HcommChannelDesc *channelDescs, uint32_t channelNum, ChannelHandle *outHandles)
 {
     CHK_PTR_NULL(endpointHandle);
+
+    if (!g_channelCleanupRegistered) {
+        std::atexit(ChannelCleanupAtExit);
+        g_channelCleanupRegistered = true;
+    }
 
     int32_t deviceId = 0;
     CHK_RET(hrtGetDevice(&deviceId));
@@ -983,6 +995,43 @@ HcclResult ChannelProcess::ChannelUpdateKernelLaunch(ChannelHandle* deviceChanne
 
     HCCL_INFO("[%s] channel kernel launch success.", __func__);
     return HCCL_SUCCESS;
+}
+
+void ChannelProcess::DestroyAll(int32_t deviceId)
+{
+    if (g_destroyed.load()) {
+        return;
+    }
+    HCCL_INFO("[ChannelProcess][%s] deviceId[%d]", __func__, deviceId);
+
+    std::vector<ChannelHandle> deviceHandles;
+    {
+        std::lock_guard<std::mutex> lock(g_ChannelMapMtx);
+        for (auto it = g_ChannelD2HMap.begin(); it != g_ChannelD2HMap.end();) {
+            if (it->first.deviceId == deviceId) {
+                deviceHandles.push_back(it->first.handle);
+                it = g_ChannelD2HMap.erase(it);
+            } else {
+                ++it;
+            }
+        }
+        for (auto handle : deviceHandles) {
+            g_ChannelMap.erase(handle);
+        }
+    }
+}
+
+void ChannelProcess::DestroyAll()
+{
+    if (g_destroyed.load()) {
+        return;
+    }
+    g_destroyed.store(true);
+    HCCL_INFO("[ChannelProcess][%s] destroy all channels", __func__);
+
+    std::lock_guard<std::mutex> lock(g_ChannelMapMtx);
+    g_ChannelMap.clear();
+    g_ChannelD2HMap.clear();
 }
 
 }
