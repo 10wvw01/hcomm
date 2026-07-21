@@ -751,8 +751,19 @@ HcclResult ClusterMonitor::DeInit()
     }
     {
         std::unique_lock<std::mutex> lock(threadLock_);
+        for (SocketHandle handler : pendingDestroySockets_) {
+            if (handler == nullptr) {
+                continue;
+            }
+            HcclResult ret = SocketDestroy(handler);
+            if (ret != HCCL_SUCCESS) {
+                HCCL_WARNING("[DeInit] pending SocketDestroy failed, ret[%d]", ret);
+            }
+        }
+        pendingDestroySockets_.clear();
+
         for (auto iter = uid2SocketRefMap_.begin(); iter != uid2SocketRefMap_.end(); iter++) {
-            HcclResult ret = (SocketDestroy(iter->second.socketHandler)); // 销毁socket句柄不判断返回值
+            HcclResult ret = SocketDestroy(iter->second.socketHandler);
             if (ret != HCCL_SUCCESS) {
                 HCCL_WARNING("[DeInit] SocketDestroy failed, ret[%d]", ret);
             }
@@ -804,7 +815,11 @@ HcclResult ClusterMonitor::UnRegisterToClusterMonitor(hccl::CollComm* collComm)
             uid2FrameStatusMap_.erase(rem);
             if (remRank.second) {
                 if (uid2SocketRefMap_.count(rem) == 1) {
-                    CHK_RET(SocketDestroy(uid2SocketRefMap_[rem].socketHandler));
+                    // 不在此处 SocketDestroy；摘入 pending，等 DeInit join 后再销毁
+                    SocketHandle handler = uid2SocketRefMap_[rem].socketHandler;
+                    if (handler != nullptr) {
+                        pendingDestroySockets_.push_back(handler);
+                    }
                     monitorLinkStatusMap_[rem] = MonitorLinkStatus::MONITOR_LINK_NOT_START;
                 }
                 HCCL_INFO("[%s]commId[%s] socket erase remote:%s", __func__, commId.c_str(), GetUID(rem).c_str());
