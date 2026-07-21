@@ -8,6 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include <algorithm>
+
 #include "../rank_graph_builder/updater_for_64_plus_1.h"
 #include "topo_common_types.h"
 #include "exception_util.h"
@@ -16,6 +18,64 @@
 namespace Hccl {
 
 using namespace std;
+
+namespace {
+
+bool IsLayer0PortSet(const shared_ptr<NetInstance::Peer> &peer, const set<string> &ports)
+{
+    if (peer == nullptr || ports.empty()) {
+        return false;
+    }
+    const auto &portAddrMap = peer->GetPortAddrMapLayer0();
+    return all_of(ports.begin(), ports.end(), [&portAddrMap](const string &port) {
+        auto addrIt = portAddrMap.find(port);
+        return addrIt != portAddrMap.end() && !addrIt->second.empty();
+    });
+}
+
+bool IsLayer0Peer2NetLink(const shared_ptr<NetInstance::Peer> &peer, const shared_ptr<PhyTopo::Link> &link)
+{
+    return link != nullptr && link->GetType() == LinkType::PEER2NET && link->GetSourceIFace() != nullptr &&
+           IsLayer0PortSet(peer, link->GetSourceIFace()->GetPorts());
+}
+
+bool HasLayer0Peer2PeerLink(const shared_ptr<Graph<PhyTopo::Node, PhyTopo::Link>> &phyTopoGraph,
+                            const shared_ptr<NetInstance::Peer> &peer, LocalId replacedLocalId)
+{
+    if (phyTopoGraph == nullptr || peer == nullptr) {
+        return false;
+    }
+    bool matched = false;
+    phyTopoGraph->TraverseEdge(PhyTopo::Peer::GetId(peer->GetLocalId()), PhyTopo::Peer::GetId(replacedLocalId),
+        [&peer, &matched](const shared_ptr<PhyTopo::Link> &link) {
+            if (link == nullptr || link->GetType() != LinkType::PEER2PEER || link->GetSourceIFace() == nullptr) {
+                return;
+            }
+            const auto &ports = link->GetSourceIFace()->GetPorts();
+            const auto &portAddrMap = peer->GetPortAddrMapLayer0();
+            matched = matched || any_of(ports.begin(), ports.end(), [&portAddrMap](const string &port) {
+                auto addrIt = portAddrMap.find(port);
+                return addrIt != portAddrMap.end() && !addrIt->second.empty();
+            });
+        });
+    return matched;
+}
+
+bool GetLayer0Address(const shared_ptr<NetInstance::Peer> &peer, const string &port, IpAddress &addr)
+{
+    if (peer == nullptr) {
+        return false;
+    }
+    const auto &portAddrMap = peer->GetPortAddrMapLayer0();
+    auto addrIt = portAddrMap.find(port);
+    if (addrIt == portAddrMap.end() || addrIt->second.empty()) {
+        return false;
+    }
+    addr = addrIt->second.front();
+    return true;
+}
+
+} // namespace
 
 void UpdaterFor64Plus1::SaveReplaceInfo(const NewRankInfo& rank)
 {
@@ -84,7 +144,7 @@ void UpdaterFor64Plus1::UpdateNetInstance(NetInstance* netInstance, LocalId loca
         if (!IsSameX(peer->GetLocalId(), replacedLocalId) && !IsSameY(peer->GetLocalId(), replacedLocalId)) {
             continue;
         }
-        if (!phyTopoGraph->HasEdge(PhyTopo::Peer::GetId(peer->GetLocalId()), PhyTopo::Peer::GetId(replacedLocalId))) {
+        if (!HasLayer0Peer2PeerLink(phyTopoGraph, peer, replacedLocalId)) {
             continue;
         }
         backupLinkedPeers.emplace_back(peer);
@@ -106,6 +166,9 @@ void UpdaterFor64Plus1::AddPeer2BackupLinks(shared_ptr<NetInstance::Peer> peer,
     auto peer2AllPlaneEdges =
         phyTopoGraph->GetEdges(PhyTopo::Peer::GetId(backupPeer->GetLocalId()), PhyTopo::Fabric::GetId());
     for (auto edge : peer2AllPlaneEdges) {
+        if (!IsLayer0Peer2NetLink(backupPeer, edge)) {
+            continue;
+        }
         auto topoInstId = edge->GetTopoInstId();
         auto fabricId = static_cast<u64>(topoInstId) | (static_cast<u64>(1) << 32);
         fabricIds[topoInstId] = fabricId;
@@ -145,8 +208,13 @@ void UpdaterFor64Plus1::AddPeer2BackupLinks(shared_ptr<NetInstance::Peer> peer,
 
     // 匹配了对应的端口后，去ranktableinfo中查对应端口的地址信息
     // todo 加一下peer->GetPortAddrMapLayer0()是否能找到port对应的地址。
-    IpAddress backD2PlaneAddr = backupPeer->GetPortAddrMapLayer0()[backD2PlanePort][0];
-    IpAddress peer2PlaneAddr = peer->GetPortAddrMapLayer0()[peer2PlanePort][0];
+    IpAddress backD2PlaneAddr;
+    IpAddress peer2PlaneAddr;
+    if (!GetLayer0Address(backupPeer, backD2PlanePort, backD2PlaneAddr) ||
+        !GetLayer0Address(peer, peer2PlanePort, peer2PlaneAddr)) {
+        THROW<InvalidParamsException>(
+            StringFormat("[UpdaterFor64Plus1][%s] selected port does not belong to layer0", __func__));
+    }
 
     // 组装成NetInstance的conninterface，加入peer和backupPeer
     if (backD2PlaneEdges->GetSourceIFace() == nullptr || peer2PlaneEdges->GetSourceIFace() == nullptr) {
@@ -192,6 +260,7 @@ std::shared_ptr<PhyTopo::Link> UpdaterFor64Plus1::GetPeer2PlaneEdges(u32 backupP
     std::set<u32> backupPlaneIds;
     for (const auto &edge : peer2AllPlaneEdges) {
         if (edge == nullptr || edge->GetType() != LinkType::PEER2NET || edge->GetSourceIFace() == nullptr ||
+            !IsLayer0PortSet(peer, edge->GetSourceIFace()->GetPorts()) ||
             edge->GetSourceIFace()->GetPorts().size() != expectedPortNum ||
             (!expectedProtocols.empty() && edge->GetLinkProtocols() != expectedProtocols)) {
             continue;

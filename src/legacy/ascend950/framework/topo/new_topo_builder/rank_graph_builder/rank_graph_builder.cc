@@ -86,11 +86,21 @@ std::vector<shared_ptr<PhyTopo::Link>> GetPeer2NetPhyLinks(LocalId localId)
     return links;
 }
 
+bool IsPeer2NetLinkMatched(const shared_ptr<PhyTopo::Link> &link, const AddressInfo &addrInfo)
+{
+    if (link == nullptr || link->GetType() != LinkType::PEER2NET || link->GetSourceIFace() == nullptr) {
+        return false;
+    }
+    const auto &phyPorts = link->GetSourceIFace()->GetPorts();
+    return std::any_of(addrInfo.ports.begin(), addrInfo.ports.end(),
+        [&phyPorts](const std::string &port) { return phyPorts.count(port) != 0; });
+}
+
 void RankGraphBuilder::AddPeer2NetLink(const u32 netLayer,  const string &netInstId, RankId rankId, const AddressInfo &addrInfo,
                                       const shared_ptr<NetInstance::Fabric> &fabNode, const vector<shared_ptr<PhyTopo::Link>> &links)
 {
     for (shared_ptr<PhyTopo::Link> link : links) {
-        if (link->GetSourceIFace() == nullptr) {
+        if (!IsPeer2NetLinkMatched(link, addrInfo)) {
             continue;
         }
         std::set<std::string> ports = link->GetSourceIFace()->GetPorts();
@@ -177,6 +187,12 @@ void RankGraphBuilder::AddFabricInfo(u32 netLayer)
             if (planeId2Node.count(addrInfo.planeId) == 0) {
                 continue;
             }
+            if (std::none_of(links.begin(), links.end(),
+                    [&addrInfo](const shared_ptr<PhyTopo::Link> &link) {
+                        return IsPeer2NetLinkMatched(link, addrInfo);
+                    })) {
+                continue;
+            }
             FabricId fabId = planeId2Node[addrInfo.planeId];
             // 若 fabNodes[fabId] 不存在则创建 如果存在则获取fabNode
             shared_ptr<NetInstance::Fabric> fabNode;
@@ -230,8 +246,18 @@ void RankGraphBuilder::AddTopoDescFabricInfo()
             rankId, localId, peer2netEdges.size());
 
         for (const auto& link : peer2netEdges) {
+            if (link == nullptr || link->GetType() != LinkType::PEER2NET || link->GetSourceIFace() == nullptr) {
+                continue;
+            }
             u32 topoInstId = link->GetTopoInstId();
             auto topoType = link->GetTopoType();
+
+            auto peerNode = peers_.at(rankId);
+            auto peerIfaces = ConstructConnIFromPhyTopoConnIAndPortMap(
+                link->GetSourceIFace(), peerNode->GetPortAddrMapLayer0(), topoType, topoInstId, localDeviceId);
+            if (peerIfaces.empty()) {
+                continue;
+            }
 
             // 创建Fabric节点
             if (fabNodes.find(topoInstId) == fabNodes.end()) {
@@ -241,13 +267,6 @@ void RankGraphBuilder::AddTopoDescFabricInfo()
                 HCCL_INFO("[RankGraphBuilder][AddTopoDescFabricInfo] Created new Fabric node for topoInstId: %u",
                           topoInstId);
             }
-
-            // 获取 peer 节点
-            auto peerNode = peers_.at(rankId);
-
-            // 构造连接接口
-            auto peerIfaces =
-                ConstructConnIFromPhyTopoConnIAndPortMap(link->GetSourceIFace(), peerNode->GetPortAddrMapLayer0(), topoType, topoInstId, localDeviceId);
 
             for (const auto& iface : peerIfaces) {
                 peerNode->AddConnInterface(0, iface);
