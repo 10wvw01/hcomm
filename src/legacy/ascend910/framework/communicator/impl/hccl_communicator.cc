@@ -2437,8 +2437,8 @@ bool HcclCommunicator::IsEnableRoce()
         isSuspending = false;
 
         HcclUs endut = TIME_NOW();
-        HCCL_RUN_INFO("HcclCommunicator::Resume, Resume take time:[%lld]us",
-                      DURATION_US(endut - startut).count());
+        HCCL_RUN_INFO("HcclCommunicator::Resume, Resume take time:[%lld]us, group[%s]",
+                      DURATION_US(endut - startut).count(), identifier_.c_str());
 
         return HCCL_SUCCESS;
     }
