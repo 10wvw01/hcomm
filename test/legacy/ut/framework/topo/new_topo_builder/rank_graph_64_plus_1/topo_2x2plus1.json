@@ -8,7 +8,7 @@
 		{ "local_id" : 9 },
 		{ "local_id" : 64 }
 	],
-	"edge_count" : 29,
+	"edge_count" : 30,
 	"edge_list": [
 		{
 			"net_layer": 0,
@@ -273,6 +273,15 @@
 			"topo_instance_id": 0,
             "local_a": 64,
             "local_a_ports": ["0/8"],
+            "position": "DEVICE"
+		},
+		{
+			"net_layer": 99,
+            "link_type": "PEER2NET",
+			"protocols": ["UB_CTP"],
+			"topo_instance_id": 0,
+            "local_a": 0,
+            "local_a_ports": ["0/9"],
             "position": "DEVICE"
 		}
 	]

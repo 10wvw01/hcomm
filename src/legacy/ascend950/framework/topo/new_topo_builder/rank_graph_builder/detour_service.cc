@@ -48,13 +48,27 @@ vector<shared_ptr<PhyTopo::Link>> GetLinks(NodeId srcId, NodeId dstId,
         THROW<NullPtrException>(StringFormat("[GetLinks] phyTopoGraphis nullptr"));
     }
     phyTopoGraph->TraverseEdge(srcId, dstId, [&](shared_ptr<PhyTopo::Link> link) {
-        if (link != nullptr) {
+        if (link != nullptr && link->GetType() == LinkType::PEER2PEER) {
             links.emplace_back(link);
             return;
         }
     });
 
     return links;
+}
+
+bool GetLayer0Address(const shared_ptr<NetInstance::Peer> &peer, const string &port, IpAddress &addr)
+{
+    if (peer == nullptr) {
+        return false;
+    }
+    const auto &portAddrMap = peer->GetPortAddrMapLayer0();
+    auto addrIt = portAddrMap.find(port);
+    if (addrIt == portAddrMap.end() || addrIt->second.empty()) {
+        return false;
+    }
+    addr = addrIt->second.front();
+    return true;
 }
 
 void AddDetourLink(NetInstance *innerNetInst, const DetourData &data,
@@ -66,8 +80,12 @@ void AddDetourLink(NetInstance *innerNetInst, const DetourData &data,
     if (src2detVec.size() == 0 || det2dstVec.size() == 0) {
         return;
     }
-    if(innerNetInst == nullptr) {
+    if (innerNetInst == nullptr) {
         THROW<NullPtrException>(StringFormat("[AddDetourLink] innerGroup is nullptr"));
+    }
+    if (data.srcNetInstPeer == nullptr || data.dstNetInstPeer == nullptr) {
+        THROW<NullPtrException>(
+            StringFormat("[DetourService][InsertDetourLinks][AddDetourLink] virtual peer is nullptr"));
     }
     u32 hop = 2; // 目前绕路hop一定是2
     for (const auto &src2detLink : src2detVec) {
@@ -98,13 +116,21 @@ void AddDetourLink(NetInstance *innerNetInst, const DetourData &data,
             std::set<string> src2detPorts = src2detLink->GetSourceIFace()->GetPorts();
             std::set<string> det2dstPorts = det2dstLink->GetTargetIFace()->GetPorts();
             if (src2detPorts.size() != 1 || det2dstPorts.size() != 1) {
-                THROW<InvalidParamsException>("[DetourService][InsertDetourLinks][AddDetourLink] Peer to Peer port num error");
+                HCCL_WARNING(
+                    "[DetourService][InsertDetourLinks][AddDetourLink] Ignore unmatched P2P candidate, "
+                    "srcPortNum[%zu] dstPortNum[%zu]", src2detPorts.size(), det2dstPorts.size());
+                continue;
             }
             
             // 取出对应的端口，然后去ranktableInfo中查对应端口的地址信息
             // todo 逻辑判断一下只取第一个端口是否正确？ 
-            IpAddress src2detAddr = data.srcNetInstPeer->GetPortAddrMapLayer0()[*src2detPorts.begin()][0];
-            IpAddress det2dstAddr = data.dstNetInstPeer->GetPortAddrMapLayer0()[*det2dstPorts.begin()][0];
+            IpAddress src2detAddr;
+            IpAddress det2dstAddr;
+            if (!GetLayer0Address(data.srcNetInstPeer, *src2detPorts.begin(), src2detAddr) ||
+                !GetLayer0Address(data.dstNetInstPeer, *det2dstPorts.begin(), det2dstAddr)) {
+                HCCL_WARNING("[DetourService][InsertDetourLinks][AddDetourLink] Ignore P2P candidate not in layer0");
+                continue;
+            }
 
             // 构造InterFace对象用于后续生成Link
             shared_ptr<NetInstance::ConnInterface> sourceIface = make_shared<NetInstance::ConnInterface>(src2detAddr, 
@@ -123,9 +149,6 @@ void AddDetourLink(NetInstance *innerNetInst, const DetourData &data,
             innerNetInst->AddLink(recvEdge);
 
             data.srcNetInstPeer->AddConnInterface(0, sourceIface);
-            if(data.dstNetInstPeer == nullptr) {
-                THROW<NullPtrException>(StringFormat("[DetourService][InsertDetourLinks][AddDetourLink] dstVirtPeer is nullptr"));
-            }
             data.dstNetInstPeer->AddConnInterface(0, targetIface);
 
             HCCL_DEBUG("[DetourService][AddDetourLink] add SEND_ONLY and RECV_ONLY two links: linkType[%s]"

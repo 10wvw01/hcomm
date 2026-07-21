@@ -145,11 +145,15 @@ TEST_F(RankGraphBuilderTest, Ut_Build_When_TopoWithoutNetLayer_Expect_UseRankTab
     PhyTopo::GetInstance()->Clear();
     RankGraphBuilder rankGraphBuilder;
     std::unique_ptr<RankGraph> rankGraph = rankGraphBuilder.Build(RankTable_4p, "topo.json", 0);
-    EXPECT_NE(nullptr, rankGraph);
+    ASSERT_NE(nullptr, rankGraph);
+    const std::set<u32> expectedLevels = {0, 1, 2};
+    EXPECT_EQ(3, rankGraph->GetLevelNum());
+    EXPECT_EQ(expectedLevels, rankGraph->GetLevels(0));
     std::vector<std::string> netIds = {"az0-rack0", "az0", "all"};
-    for (s32 rankId = 0; rankId < 3; rankId++) {
-                for (u32 netLayer = 0; netLayer < 3; netLayer++) {
+    for (s32 rankId = 0; rankId < 4; rankId++) {
+        for (u32 netLayer = 0; netLayer < 3; netLayer++) {
             const NetInstance *fabGroup = rankGraph->GetNetInstanceByRankId(netLayer, rankId);
+            ASSERT_NE(nullptr, fabGroup);
             EXPECT_EQ(netIds[netLayer], fabGroup->GetNetInstId());
 
             EXPECT_EQ(true, fabGroup->HasNode(NetInstance::Peer(rankId, 0, 0, 0).GetLocalId()));
@@ -162,6 +166,11 @@ TEST_F(RankGraphBuilderTest, Ut_Build_When_TopoWithoutNetLayer_Expect_UseRankTab
             }
         }
     }
+
+    const NetInstance *layer0 = rankGraph->GetNetInstanceByNetInstId(0, "az0-rack0");
+    ASSERT_NE(nullptr, layer0);
+    EXPECT_TRUE(layer0->fabrics.empty());
+    EXPECT_EQ(4, layer0->vGraph.nodes.size());
 
     std::vector<NetInstance::Path> pathsLayer0 = rankGraph->GetPaths(0, 0, 1);
     EXPECT_EQ(1, pathsLayer0.size());
