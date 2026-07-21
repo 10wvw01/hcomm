@@ -1127,7 +1127,6 @@ void UbTransportLiteImpl::Drain(const StreamLite &stream)
     SetFenceConfig(cfg);
 
     // 下发DbSqe前, 备份相关信息
-    auto taskId = stream.GetRtsq()->GetTaskId();
     const uint32_t pendingSqeCnt = dynamic_cast<RtsqA5*>(stream.GetRtsq())->GetPendingSqeCnt();
 
     // 当前使用1个connection，下标为0 (当前只有一个connection，对应一个jetty)
