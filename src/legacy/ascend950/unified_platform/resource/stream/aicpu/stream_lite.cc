@@ -65,6 +65,11 @@ void StreamLite::SetReportStreamTaskCallback(std::function<void(TaskInfoCircular
     reportStreamTaskCallback_ = std::move(callback);
 }
 
+bool StreamLite::HasReportStreamTaskCallback() const
+{
+    return reportStreamTaskCallback_ != nullptr;
+}
+
 void StreamLite::ReportStreamTask() const
 {
     if (reportStreamTaskCallback_ != nullptr) {

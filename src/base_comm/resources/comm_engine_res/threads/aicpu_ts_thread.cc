@@ -236,8 +236,8 @@ HcclResult AicpuTsThread::LocalNotifyRecord(uint32_t notifyId) const
 
     auto *slot = streamLite->NextTaskSlot();
     slot->taskType      = Hccl::TaskParamTypeVal::TASK_NOTIFY_RECORD;
-    slot->sqId          = static_cast<u16>(streamLite->GetSqId());
-    slot->taskId        = static_cast<u16>(taskId);
+    slot->sqId          = streamLite->GetSqId();
+    slot->taskId        = taskId;
     const void *notifyRecordOpInfo = streamLite->GetLatestDfxOpInfo();
     slot->dfxOpInfo     = (notifyRecordOpInfo != nullptr) ? reinterpret_cast<u64>(notifyRecordOpInfo) : INVALID_U64;
     slot->linkType      = Hccl::DfxLinkTypeVal::LINK_ONCHIP;
@@ -268,8 +268,8 @@ HcclResult AicpuTsThread::LocalNotifyWait(uint32_t notifyId, uint32_t timeout) c
 
     auto *slot = streamLite->NextTaskSlot();
     slot->taskType      = Hccl::TaskParamTypeVal::TASK_NOTIFY_WAIT;
-    slot->sqId          = static_cast<u16>(streamLite->GetSqId());
-    slot->taskId        = static_cast<u16>(taskId);
+    slot->sqId          = streamLite->GetSqId();
+    slot->taskId        = taskId;
     const void *notifyWaitOpInfo = streamLite->GetLatestDfxOpInfo();
     slot->dfxOpInfo     = (notifyWaitOpInfo != nullptr) ? reinterpret_cast<u64>(notifyWaitOpInfo) : INVALID_U64;
     slot->linkType      = Hccl::DfxLinkTypeVal::LINK_ONCHIP;
@@ -321,8 +321,8 @@ HcclResult AicpuTsThread::LocalCopy(void *dst, const void *src, uint64_t size) c
             Hccl::StreamLite *sl = static_cast<Hccl::StreamLite *>(GetStreamLitePtr());
             auto *slot = sl->NextTaskSlot();
             slot->taskType      = Hccl::TaskParamTypeVal::TASK_SDMA;
-            slot->sqId          = static_cast<u16>(sqId);
-            slot->taskId        = static_cast<u16>(taskId);
+            slot->sqId          = sqId;
+            slot->taskId        = taskId;
             const void *copyOpInfo = sl->GetLatestDfxOpInfo();
             slot->dfxOpInfo     = (copyOpInfo != nullptr) ? reinterpret_cast<u64>(copyOpInfo) : INVALID_U64;
             slot->linkType      = Hccl::DfxLinkTypeVal::LINK_ONCHIP;
@@ -347,8 +347,8 @@ HcclResult AicpuTsThread::LocalReduce(
             Hccl::StreamLite *sl = static_cast<Hccl::StreamLite *>(GetStreamLitePtr());
             auto *slot = sl->NextTaskSlot();
             slot->taskType      = Hccl::TaskParamTypeVal::TASK_REDUCE_INLINE;
-            slot->sqId          = static_cast<u16>(sqId);
-            slot->taskId        = static_cast<u16>(taskId);
+            slot->sqId          = sqId;
+            slot->taskId        = taskId;
             const void *reduceOpInfo = sl->GetLatestDfxOpInfo();
             slot->dfxOpInfo     = (reduceOpInfo != nullptr) ? reinterpret_cast<u64>(reduceOpInfo) : INVALID_U64;
             slot->linkType      = Hccl::DfxLinkTypeVal::LINK_ONCHIP;
