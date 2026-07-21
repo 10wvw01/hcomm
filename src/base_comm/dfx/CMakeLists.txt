@@ -8,12 +8,12 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-#et(src_list
-#    exception_callback_daemon.cc
-#)
+set(src_list
+    exception_callback_daemon.cc
+)
 
-#if(TARGET ccl_kernel)
-#    target_sources(ccl_kernel PRIVATE
-#        ${src_list}
-#    )
-#endif()
+if(TARGET ccl_kernel)
+    target_sources(ccl_kernel PRIVATE
+        ${src_list}
+    )
+endif()
