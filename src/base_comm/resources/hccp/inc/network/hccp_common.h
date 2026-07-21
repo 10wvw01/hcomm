@@ -107,6 +107,7 @@ enum NetworkMode {
 
 enum {
     RA_CAP_DRV_SHAREPOOL_NON_PIN = 0,
+    RA_CAP_UDMA_NOTIFY_EVENT = 1,
     RA_CAP_INVALID,
 };
 
