@@ -199,6 +199,21 @@ HcclResult AllGatherRingConcurrentDirect::RunInitStep(const u32 rank, const u32 
     return HCCL_SUCCESS;
 }
 
+// 从流单个slice的拷贝任务：本端cclout -> 本端userout
+HcclResult AllGatherRingConcurrentDirect::RunSubStreamSlice(const u32 step, const u32 sliceIdx,
+    const std::vector<Slice> &txSliceVector, const std::vector<Slice> &subSliceVector)
+{
+    DeviceMem src = outputMem_.range(txSliceVector[sliceIdx].offset, txSliceVector[sliceIdx].size);
+    DeviceMem dst = DeviceMem::create(static_cast<u8 *>(opInfo_->outputAddr) +
+        subSliceVector[sliceIdx].offset, subSliceVector[sliceIdx].size);
+    HCCL_DEBUG("Memcpy operation: step[%u] stream[sub], src rank[%u] starts to send offset[%llu] size[%llu], "
+        "dst rank starts to rcv offset[%llu] size[%llu] at userMemOutput_",
+        step, userRank_, subSliceVector[sliceIdx].offset, subSliceVector[sliceIdx].size,
+        txSliceVector[sliceIdx].offset, txSliceVector[sliceIdx].size);
+    CHK_RET(HcclD2DMemcpyAsync(dispatcher_, dst, src, subStreams_[0]));
+    return HCCL_SUCCESS;
+}
+
 HcclResult AllGatherRingConcurrentDirect::RunAllGather(const u32 rank, const u32 rankSize)
 {
     HCCL_INFO("AllGatherRingConcurrentDirect starts, the input param rank[%u]", rank);
@@ -283,14 +298,7 @@ HcclResult AllGatherRingConcurrentDirect::RunAllGather(const u32 rank, const u32
             CHK_RET(LocalNotify::Wait(subStreams_[0], dispatcher_, subSignals_[0], profilerInput_.stage));
             // 从流：本端cclout -> 本端userout
             for (u32 sliceIdx = 0; sliceIdx < sliceSize; sliceIdx++) {
-                DeviceMem src = outputMem_.range(txSliceVector[sliceIdx].offset, txSliceVector[sliceIdx].size);
-                DeviceMem dst = DeviceMem::create(static_cast<u8 *>(opInfo_->outputAddr) +
-                    subSliceVector[sliceIdx].offset, subSliceVector[sliceIdx].size);
-                HCCL_DEBUG("Memcpy operation: step[%u] stream[sub], src rank[%u] starts to send offset[%llu] "
-                    "size[%llu], dst rank starts to rcv offset[%llu] size[%llu] at userMemOutput_",
-                    step, userRank_, subSliceVector[sliceIdx].offset, subSliceVector[sliceIdx].size,
-                    txSliceVector[sliceIdx].offset, txSliceVector[sliceIdx].size);
-                CHK_RET(HcclD2DMemcpyAsync(dispatcher_, dst, src, subStreams_[0]));
+                CHK_RET(RunSubStreamSlice(step, sliceIdx, txSliceVector, subSliceVector));
             }
         } else {
             CHK_RET(leftLink_->RxDataSignal(stream_));
@@ -302,14 +310,7 @@ HcclResult AllGatherRingConcurrentDirect::RunAllGather(const u32 rank, const u32
                 CHK_RET(LocalNotify::Post(stream_, dispatcher_, subSignals_[0], profilerInput_.stage));
                 CHK_RET(LocalNotify::Wait(subStreams_[0], dispatcher_, subSignals_[0], profilerInput_.stage));
                 // 从流：本端cclout -> 本端userout
-                DeviceMem src = outputMem_.range(txSliceVector[sliceIdx].offset, txSliceVector[sliceIdx].size);
-                DeviceMem dst = DeviceMem::create(static_cast<u8 *>(opInfo_->outputAddr) +
-                    subSliceVector[sliceIdx].offset, subSliceVector[sliceIdx].size);
-                HCCL_DEBUG("Memcpy operation: step[%u] stream[sub], src rank[%u] starts to send offset[%llu] "
-                    "size[%llu], dst rank starts to rcv offset[%llu] size[%llu] at userMemOutput_",
-                    step, userRank_, subSliceVector[sliceIdx].offset, subSliceVector[sliceIdx].size,
-                    txSliceVector[sliceIdx].offset, txSliceVector[sliceIdx].size);
-                CHK_RET(HcclD2DMemcpyAsync(dispatcher_, dst, src, subStreams_[0]));
+                CHK_RET(RunSubStreamSlice(step, sliceIdx, txSliceVector, subSliceVector));
                 // 主流：对端cclout -> 本端（远端读）
                 auto &mem = rxMems[sliceIdx];
                 CHK_PTR_NULL(mem.dst);
