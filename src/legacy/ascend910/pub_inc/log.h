@@ -139,96 +139,96 @@ const u64 HCCL_MODULE_ID = 5;
     ((static_cast<u64>(HcclSubModuleID::LOG_SUB_MODULE_ID_HCOM)) << 16) + static_cast<u64>(error))
 #endif
 
-#ifndef CCL_KERNEL_AICPU
-/*================= 性能打点 ===================*/
-struct TimerEntry {
-    uint64_t startTime;
-    uint64_t endTime;
-    uint32_t timerLevel;
-    std::string name;
+// #ifndef CCL_KERNEL_AICPU
+// /*================= 性能打点 ===================*/
+// struct TimerEntry {
+//     uint64_t startTime;
+//     uint64_t endTime;
+//     uint32_t timerLevel;
+//     std::string name;
  
-    TimerEntry(uint64_t startTime, uint32_t timerLevel, const std::string &name) :
-        startTime(startTime), timerLevel(timerLevel), name(name) {
-    }
+//     TimerEntry(uint64_t startTime, uint32_t timerLevel, const std::string &name) :
+//         startTime(startTime), timerLevel(timerLevel), name(name) {
+//     }
  
-    void PrintLog()
-    {
-        uint64_t elapsedNano = endTime - startTime;
-        HCCL_ERROR("TIMER: Level: %lu, Timer: %s, Start: %llu, End: %llu, Duration: %zu ns",
-            timerLevel, name.c_str(), startTime, endTime, elapsedNano);
-    }
-};
+//     void PrintLog()
+//     {
+//         uint64_t elapsedNano = endTime - startTime;
+//         HCCL_ERROR("TIMER: Level: %lu, Timer: %s, Start: %llu, End: %llu, Duration: %zu ns",
+//             timerLevel, name.c_str(), startTime, endTime, elapsedNano);
+//     }
+// };
 
-class HcclTimerEntries {
-public:
-    std::vector<TimerEntry> timerEntries;
+// class HcclTimerEntries {
+// public:
+//     std::vector<TimerEntry> timerEntries;
 
-    HcclTimerEntries() {
-        timerEntries.reserve(20000);
-    };
-    ~HcclTimerEntries() {
-        HCCL_ERROR("~HcclTimerEntries: timerEntries.size=%d", timerEntries.size());
-        for (auto &entry : timerEntries) {
-            entry.PrintLog();
-        }
-        timerEntries.clear();
-    }
+//     HcclTimerEntries() {
+//         timerEntries.reserve(20000);
+//     };
+//     ~HcclTimerEntries() {
+//         HCCL_ERROR("~HcclTimerEntries: timerEntries.size=%d", timerEntries.size());
+//         for (auto &entry : timerEntries) {
+//             entry.PrintLog();
+//         }
+//         timerEntries.clear();
+//     }
 
-    std::vector<TimerEntry>& GetTimerEntries() {
-        return timerEntries;
-    }
+//     std::vector<TimerEntry>& GetTimerEntries() {
+//         return timerEntries;
+//     }
 
-    void DumpTimerEntries() {
-        HCCL_ERROR("DumpTimerEntries: timerEntries.size=%d", timerEntries.size());
-        for (auto &entry : timerEntries) {
-            entry.PrintLog();
-        }
-        timerEntries.clear();
-    }
-};
+//     void DumpTimerEntries() {
+//         HCCL_ERROR("DumpTimerEntries: timerEntries.size=%d", timerEntries.size());
+//         for (auto &entry : timerEntries) {
+//             entry.PrintLog();
+//         }
+//         timerEntries.clear();
+//     }
+// };
  
-class HcclTimer {
-  public:
-    static bool startTrack;
-    static uint64_t timerCounter;
-    static HcclTimerEntries timerEntries;
+// class HcclTimer {
+//   public:
+//     static bool startTrack;
+//     static uint64_t timerCounter;
+//     static HcclTimerEntries timerEntries;
 
-    u64 GetCurAicpuTimestamp()
-    {
-        struct timespec timestamp;
-        (void)clock_gettime(1, &timestamp);
-        return static_cast<u64>((timestamp.tv_sec * 1000000000U) + (timestamp.tv_nsec));
-    }
+//     u64 GetCurAicpuTimestamp()
+//     {
+//         struct timespec timestamp;
+//         (void)clock_gettime(1, &timestamp);
+//         return static_cast<u64>((timestamp.tv_sec * 1000000000U) + (timestamp.tv_nsec));
+//     }
 
-    explicit HcclTimer(const std::string &name)
-    {
-        if (startTrack) {
-            timerCounter++;
-            timerIdx = timerEntries.GetTimerEntries().size();
-            timerEntries.GetTimerEntries().emplace_back(GetCurAicpuTimestamp(), timerCounter, name);
-        }
-    }
+//     explicit HcclTimer(const std::string &name)
+//     {
+//         if (startTrack) {
+//             timerCounter++;
+//             timerIdx = timerEntries.GetTimerEntries().size();
+//             timerEntries.GetTimerEntries().emplace_back(GetCurAicpuTimestamp(), timerCounter, name);
+//         }
+//     }
  
-    ~HcclTimer()
-    {
-        if (startTrack && timerIdx < timerEntries.GetTimerEntries().size()) {
-            timerEntries.GetTimerEntries()[timerIdx].endTime = GetCurAicpuTimestamp();
-            timerCounter--;
-        }
-    }
-  private:
-    size_t timerIdx = 0;
-};
+//     ~HcclTimer()
+//     {
+//         if (startTrack && timerIdx < timerEntries.GetTimerEntries().size()) {
+//             timerEntries.GetTimerEntries()[timerIdx].endTime = GetCurAicpuTimestamp();
+//             timerCounter--;
+//         }
+//     }
+//   private:
+//     size_t timerIdx = 0;
+// };
 
-#define CURRENT_FUNCTION_LOCATION std::string(__FILE__) + ":" + std::string(__func__)
-#define MY_TIMER2(name, counter) HcclTimer myTimer##counter(name)
-#define MY_TIMER1(name, counter) MY_TIMER2(name, counter)
-#define MY_TIMER(name) MY_TIMER1(name, __COUNTER__)
-#define FUNCTION_TRACE_COUNTER2(counter) HcclTimer timer##counter(CURRENT_FUNCTION_LOCATION)
-#define FUNCTION_TRACE_COUNTER(counter) FUNCTION_TRACE_COUNTER2(counter)
-#define FUNCTION_TRACE FUNCTION_TRACE_COUNTER(__COUNTER__)
+// #define CURRENT_FUNCTION_LOCATION std::string(__FILE__) + ":" + std::string(__func__)
+// #define MY_TIMER2(name, counter) HcclTimer myTimer##counter(name)
+// #define MY_TIMER1(name, counter) MY_TIMER2(name, counter)
+// #define MY_TIMER(name) MY_TIMER1(name, __COUNTER__)
+// #define FUNCTION_TRACE_COUNTER2(counter) HcclTimer timer##counter(CURRENT_FUNCTION_LOCATION)
+// #define FUNCTION_TRACE_COUNTER(counter) FUNCTION_TRACE_COUNTER2(counter)
+// #define FUNCTION_TRACE FUNCTION_TRACE_COUNTER(__COUNTER__)
 
-#endif
+// #endif
 #if T_DESC("公共代码宏", true)
 
 // 检查C++11的智能指针, 若为空, 则记录日志, 并返回错误

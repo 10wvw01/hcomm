@@ -38,11 +38,11 @@
 using namespace std;
 using namespace Hccl;
 
-#ifndef CCL_KERNEL_AICPU
-bool HcclTimer::startTrack = false;
-uint64_t HcclTimer::timerCounter = 0;
-HcclTimerEntries HcclTimer::timerEntries;
-#endif
+// #ifndef CCL_KERNEL_AICPU
+// bool HcclTimer::startTrack = false;
+// uint64_t HcclTimer::timerCounter = 0;
+// HcclTimerEntries HcclTimer::timerEntries;
+// #endif
 
 std::map<std::string, Hccl::HcclCommunicator *> g_hcclCommunicators[MAX_MODULE_DEVICE_NUM + 1];
 

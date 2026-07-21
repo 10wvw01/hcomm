@@ -20,26 +20,26 @@
 
 using namespace hcomm;
 
-HcommResult HcommTimerStartTrack(bool startTrack)
-{
-#ifdef CCL_KERNEL_AICPU
-    HcclTimerAICPU::startTrack = startTrack;
-#else
-    HcclTimer::startTrack = startTrack;
-#endif
-    return HCCL_SUCCESS;
-}
+// HcommResult HcommTimerStartTrack(bool startTrack)
+// {
+// #ifdef CCL_KERNEL_AICPU
+//     HcclTimerAICPU::startTrack = startTrack;
+// #else
+//     HcclTimer::startTrack = startTrack;
+// #endif
+//     return HCCL_SUCCESS;
+// }
 
-HcommResult HcommTimerDump(bool dump)
-{
-    (void)dump;
-#ifdef CCL_KERNEL_AICPU
-    HcclTimerAICPU::timerEntries.DumpTimerEntries();
-#else
-    HcclTimer::timerEntries.DumpTimerEntries();
-#endif
-    return HCCL_SUCCESS;
-}
+// HcommResult HcommTimerDump(bool dump)
+// {
+//     (void)dump;
+// #ifdef CCL_KERNEL_AICPU
+//     HcclTimerAICPU::timerEntries.DumpTimerEntries();
+// #else
+//     HcclTimer::timerEntries.DumpTimerEntries();
+// #endif
+//     return HCCL_SUCCESS;
+// }
 
 HcommResult HcommAicpuTsTaskCacheLookup(const char* tag, bool* isHit)
 {
