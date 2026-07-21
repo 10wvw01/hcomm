@@ -15,14 +15,14 @@ set(device_src_list
     ${CMAKE_CURRENT_SOURCE_DIR}/new_profiling_command_handle_lite.cc
 )
 
-if(TARGET hccl_v2)
-    target_sources(hccl_v2 PRIVATE
-        ${device_src_list}
-    )
-endif()
-
 if(TARGET ccl_kernel)
     target_sources(ccl_kernel PRIVATE
         ${device_src_list}
+    )
+    target_include_directories(ccl_kernel PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../../../base_comm/resources/comm_engine_res/threads
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../..
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../../communicator/device
     )
 endif()

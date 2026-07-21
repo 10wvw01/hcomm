@@ -25,6 +25,7 @@ if(TARGET hcomm)
         ${CMAKE_CURRENT_SOURCE_DIR}/taskException
         ${CMAKE_CURRENT_SOURCE_DIR}/taskException/aicpu
         ${CMAKE_CURRENT_SOURCE_DIR}/taskException/common
+        ${HCOMM_DIR}/src/base_comm/resources/comm_engine_res/threads
     )
 endif()
 
@@ -43,6 +44,7 @@ if(TARGET ccl_kernel)
         ${CMAKE_CURRENT_SOURCE_DIR}/profiling/aicpu
         ${CMAKE_CURRENT_SOURCE_DIR}/profiling/aicpu/common
         ${CMAKE_CURRENT_SOURCE_DIR}/taskException/common
+        ${HCOMM_DIR}/src/base_comm/resources/comm_engine_res/threads
     )
 endif()
 
