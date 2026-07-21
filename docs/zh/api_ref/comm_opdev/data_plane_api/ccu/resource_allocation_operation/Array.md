@@ -87,7 +87,7 @@ public:
 - `Array<T>`仅特化`Variable/Event/CcuBuffer`三种类型，对其他类型实例化将在编译期失败。
 - 多个单独声明的`Variable`/`Event`/`CcuBuffer`对象不保证物理连续，不可用于需要物理连续资源的接口（如批量`Load`/`Store`、多Buffer`LocalReduce`）。
 
-> [!NOTE]说明
+> [!NOTE] 说明
 > `Load`/`Store`会对Variable数组做连续性校验（不连续返回`CCU_E_PARA`）；而`LocalReduce`的多Buffer重载不校验CcuBuffer是否物理连续，须由调用方自行保证。用非`Array`申请的多个Buffer时不会立即报错，但运行期行为未定义。
 
 - C++ 构造只申请虚拟句柄，恒成功；资源池无法凑出N个连续物理资源时，在`HcommCcuKernelRegister`阶段返回`CCU_E_UNAVAIL`，不是在构造时抛出。

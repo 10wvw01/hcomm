@@ -22,7 +22,7 @@
 
 在CCU kernel内阻塞等待同die内跨kernel同步信号的消费者侧接口，以字符串tag标识配对。硬件执行到此处会阻塞，直到对应bit被置位后继续。
 
-> [!NOTE]说明
+> [!NOTE] 说明
 > 本接口在C++层实现为`AscendC::ccu::EventWait(const char* notifyTag, uint16_t mask)`重载，与`EventWait(Event, mask)`共用同一函数名，通过入参类型区分。适用于同一die内不同kernel之间的顺序同步，不适用于跨die或跨rank场景，跨die场景请使用[NotifyWait](NotifyWait.md)。
 
 ## 函数原型

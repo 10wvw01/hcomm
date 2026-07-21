@@ -22,7 +22,7 @@
 
 在CCU kernel内显式标记本地Event的指定掩码位完成。
 
-> [!NOTE]说明
+> [!NOTE] 说明
 > 绝大多数场景下无需显式调用本接口。[数据搬运接口](../data_movement/README.md)（如`LocalCopy`、`Read`、`Write`等）末位的`(event, mask)`参数由硬件在搬运完成时自动置位，等价于隐式的`EventRecord`。仅在需要将控制流的某个分支结束或无搬运操作的位置作为同步点时，才需要显式调用本接口。
 
 ## 函数原型
@@ -53,7 +53,7 @@ CcuResult EventRecord(Event e, uint16_t mask = 1);
 | `CCU_E_NOT_FOUND` | 传入的`e`句柄未在当前kernel注册。 |
 | `CCU_E_NOT_SUPPORT` | 在硬件Loop body内调用，不支持。 |
 
-> [!NOTE]说明
+> [!NOTE] 说明
 > 本接口不会返回 `CCU_E_PARA`。
 
 ## 约束说明

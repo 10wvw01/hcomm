@@ -9,6 +9,7 @@
 - [HcclOpExpansionMode](HcclOpExpansionMode.md)
 - [HcclRootInfo](HcclRootInfo.md)
 - [HcclComm](HcclComm.md)
+- [HcclConn](HcclConn.md)
 - [HcclSendRecvType](HcclSendRecvType.md)
 - [HcclSendRecvItem](HcclSendRecvItem.md)
 - [HcclCommConfig](HcclCommConfig.md)
@@ -18,3 +19,4 @@
 - [HcclKernelFuncInfo](HcclKernelFuncInfo.md)
 - [HcclKernelLaunchCfg](HcclKernelLaunchCfg.md)
 - [HcclOpDesc](HcclOpDesc.md)
+- [HcclOpP2pDesc](HcclOpP2pDesc.md)

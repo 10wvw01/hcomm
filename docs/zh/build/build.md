@@ -158,7 +158,7 @@ bash build.sh --ut
 
 ### 上板测试
 
-> [!NOTE]说明
+> [!NOTE] 说明
 > 上板测试前，请确保已安装驱动固件、CANN Toolkit开发套件包与CANN ops算子包。
 
 开发者可通过HCCL Test工具进行集合通信功能与性能的上板测试，HCCL Test工具的使用流程如下：

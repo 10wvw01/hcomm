@@ -20,7 +20,7 @@
 
 ## 功能说明
 
-获取指定channel对端的HCCL通信内存。
+获取指定channel的HCCL通信缓存。
 
 ## 函数原型
 
@@ -61,7 +61,7 @@ CommEngine engine = CommEngine::COMM_ENGINE_CPU_TS;
 std::vector<ChannelHandle> channels(channelNum);
 HcclChannelAcquire(comm, engine, channelDesc.data(), channelNum, channels.data());
 
-void *remoteBufferAddr;
-uint64_t remoteBufferSize;
-HcclChannelGetHcclBuffer(comm, channels[0], &remoteBufferAddr, &remoteBufferSize);
+void *hcclBufferAddr;
+uint64_t hcclBufferSize;
+HcclChannelGetHcclBuffer(comm, channels[0], &hcclBufferAddr, &hcclBufferSize);
 ```

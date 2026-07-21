@@ -10,9 +10,9 @@
 如上图所示，CCU通信算子支持多种算法实现，开发者可以根据拓扑信息选择最优通信算法：
 
 - Mesh算法实现：适用于Server内物理拓扑为Mesh的场景。
-- NHR算法实现：使用于多Server，且每个Server中取一个rank进行通信的场景。
+- NHR算法实现：适用于多Server，且每个Server中取一个rank进行通信的场景。
 
-> [!NOTE]说明
+> [!NOTE] 说明
 >
 >1. 如果通信算子只有一种算法实现，那么可以跳过本节的算法选择步骤。
 >2. 本章所述的算法是开发者自行实现的算法，HCCL\_ALGO环境变量配置的算法是HCCL内置算法。HCCL内置算法可参考《[HCCL集合通信库用户指南](https://gitcode.com/cann/hccl/blob/master/docs/zh/user_guide/README.md)》的相关参考 \> 集合通信算法介绍。

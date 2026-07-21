@@ -52,6 +52,6 @@ HcclResult HcclGetHcclBuffer(HcclComm comm, void **buffer, uint64_t *size)
 ```c
 HcclComm comm;
 void *hcclBuffer = nullptr;
-uint64_t hcclBufferSize = 1 * 1024;   // 1KB
+uint64_t hcclBufferSize = 0;
 HcclResult result = HcclGetHcclBuffer(comm, &hcclBuffer, &hcclBufferSize);
 ```

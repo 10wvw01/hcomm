@@ -26,7 +26,7 @@
 
 典型场景：对端rank通过[WriteVariableWithNotify](../synchronization/WriteVariableWithNotify.md)将值写入本端channel的共享Variable槽位N，本端kernel用`GetResByChannel<Variable>(ch, N)`取到指向同一槽位的句柄，即可读到对端发来的值。
 
-> [!NOTE]说明
+> [!NOTE] 说明
 > 当前仅支持`Variable`特化（`GetResByChannel<Variable>`）。对其他类型的模板实例化会在编译期报错。
 
 ## 函数原型

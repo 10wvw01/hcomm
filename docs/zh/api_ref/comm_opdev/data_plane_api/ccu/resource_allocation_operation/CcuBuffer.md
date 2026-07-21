@@ -27,7 +27,7 @@
 
 MS切片是CCU die内的片上高速暂存区，用于在HBM与对端之间中转数据，或作为多Buffer归约（一次最多8 路MS）的操作数。
 
-> [!NOTE]说明
+> [!NOTE] 说明
 > C++类名保留`Ccu`前缀（类名为`CcuBuffer`而非`Buffer`），与命名空间合写为`ccu::CcuBuffer`。
 
 ## 类声明
@@ -50,7 +50,7 @@ public:
 | --- | --- |
 | `CcuBuffer buf;` | 申请1块4KB MS虚拟句柄。只能在kernel注册阶段（`HcommCcuKernelRegister`执行的kernel函数体内）调用。 |
 
-> [!CAUTION]注意
+> [!CAUTION] 注意
 > `CcuBuffer` 类有copy / move 构造函数，它们只拷贝 `handle` 字段、不申请新的MS 切片——`CcuBuffer b2 = b1;` 后 `b1` 和 `b2` 指向同一块MS 切片。如需独立的CcuBuffer，必须显式 `CcuBuffer b2;` 默认构造（或用 `Array<CcuBuffer>` 申请物理连续的多块）。
 
 构造失败时抛出异常（携带[CcuResult](../../../datatype_definition/CcuResult.md)错误码）。
