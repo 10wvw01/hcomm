@@ -241,6 +241,9 @@ private:
     
     // uid与thread的维护关系，不同的remote起不同的异步建链线程，原linkThreadMap_
     std::map<ClusterUIDType, std::unique_ptr<std::thread>> linkThreadMap_{};
+
+    // UnRegister 摘下、延后到 DeInit(join 之后) 再 SocketDestroy 的句柄
+    std::vector<SocketHandle> pendingDestroySockets_;
     
     // 保存错误的节点
     std::queue<ClusterUIDType> errRankQueue_;
