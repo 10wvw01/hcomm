@@ -187,7 +187,7 @@ HcclResult MyRank::TryInitCcuInstance()
         // 其余模式资源不足回退至aicpu ts
         opExpansionMode_ = AICPU_TS_MODE;
         ccuInsHandle_ = 0;
-        HCCL_RUN_WARNING("[MyRank][%s] ccu resouces are unavailable, "
+        HCCL_RUN_WARNING("[MyRank][%s] ccu resources are unavailable, "
             "fallback to aicpu, rankId[%u].", __func__, rankId_);
         return HcclResult::HCCL_SUCCESS;
     }
@@ -829,6 +829,26 @@ HcclResult MyRank::ChannelGetRemoteMems(ChannelHandle channel, uint32_t *memNum,
     if (*memNum > 0) {
         CHK_PTR_NULL(*remoteMem);
         CHK_PTR_NULL(*memTags);
+    }
+    HCCL_INFO("[%s] success. memNum[%u]", __func__, *memNum);
+    return HCCL_SUCCESS;
+}
+
+HcclResult MyRank::ChannelGetRemoteMems(ChannelHandle channel, uint32_t *memNum, CommMem **remoteMem,
+    std::vector<std::string> &memTags) const
+{
+    CHK_PTR_NULL(remoteMem);
+    CHK_PTR_NULL(memNum);
+    char **rawTags = nullptr;
+    CHK_RET(static_cast<HcclResult>(HcommChannelGetRemoteMems(channel, memNum, remoteMem, &rawTags)));
+    // 添加空指针检查，防止返回的指针为空
+    if (*memNum > 0) {
+        CHK_PTR_NULL(*remoteMem);
+        CHK_PTR_NULL(rawTags);
+        memTags.reserve(*memNum);
+        for (uint32_t i = 0; i < *memNum; ++i) {
+            memTags.emplace_back(rawTags[i] == nullptr ? "" : rawTags[i]);
+        }
     }
     HCCL_INFO("[%s] success. memNum[%u]", __func__, *memNum);
     return HCCL_SUCCESS;
