@@ -29,9 +29,9 @@ struct RankGraphBuildResult {
 };
 
 // hccl_v2 与 hcomm 之间的函数指针表，本结构只描述调用签名，不包含 RankGraphBuilder 实现。
-// 注册链：hcomm 加载 provider -> provider 构造 RANK_GRAPH_BUILDER_BRIDGE -> RegisterRankGraphBuilderBridge
-//         将四个 provider 函数地址保存到 hccl_v2 的槽位。
-// 调用链：legacy 获取槽位 -> 调用 bridge->buildFrom* / recoverBuild -> 通过函数指针进入 hcomm provider。
+// 链接方向为 hcomm -> hccl_v2：Register/Get 与槽位符号归属 hccl_v2；运行时回调方向为
+// hccl_v2 -> hcomm：legacy 从槽位取得 provider 函数地址后间接调用。不得通过移动槽位引入 hccl_v2 对 hcomm
+// 的直接链接；若后续需要解除现有链接，应改用 dlsym 或独立注册层替换 Register/Get 直接符号。
 struct RankGraphBuilderBridge {
     // 从序列化 rank table 构建拓扑，对应 provider 的 BuildFromStringImpl。
     using BuildFromStringFunc = HcclResult (*)(const std::string &rankTable, const std::string &topoPath,
@@ -42,13 +42,14 @@ struct RankGraphBuilderBridge {
     // 从故障恢复快照重建拓扑，对应 provider 的 RecoverBuildImpl。
     using RecoverBuildFunc = HcclResult (*)(const RankTableInfo &rankTable, const TopoInfo &topoInfo, RankId myRank,
         RankGraphBuildResult &result);
-    // 回到创建 RankGraph 的 hcomm 中执行析构，对应 provider 的 DestroyRankGraphImpl。
-    using DestroyRankGraphFunc = void (*)(RankGraph *rankGraph);
+    // 将 unique_ptr 所有权交给 hcomm，并返回携带 hcomm 侧 deleter 的 shared_ptr。
+    using AdoptRankGraphFunc = HcclResult (*)(std::unique_ptr<RankGraph> rankGraph,
+        std::shared_ptr<RankGraph> &sharedRankGraph);
 
     BuildFromStringFunc buildFromString{nullptr};
     BuildFromRankTableFunc buildFromRankTable{nullptr};
     RecoverBuildFunc recoverBuild{nullptr};
-    DestroyRankGraphFunc destroyRankGraph{nullptr};
+    AdoptRankGraphFunc adoptRankGraph{nullptr};
 };
 
 // provider 的静态 registrar 在 hcomm 装载阶段调用 Register；legacy 在运行阶段通过 Get 取得已注册的函数表。

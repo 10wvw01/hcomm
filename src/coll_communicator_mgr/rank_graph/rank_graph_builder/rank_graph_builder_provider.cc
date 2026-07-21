@@ -11,6 +11,7 @@
 #include "rank_graph_builder_bridge.h"
 
 #include <exception>
+#include <new>
 
 #include "hccl_exception.h"
 #include "log.h"
@@ -25,17 +26,23 @@ void DestroyRankGraphImpl(RankGraph *rankGraph)
     delete rankGraph;
 }
 
-std::shared_ptr<RankGraph> MakeSharedRankGraph(std::unique_ptr<RankGraph> rankGraph)
+HcclResult AdoptRankGraphImpl(std::unique_ptr<RankGraph> rankGraph, std::shared_ptr<RankGraph> &sharedRankGraph)
 {
-    // 自定义 deleter 随 shared_ptr 控制块传递，使 hccl_v2 调用方无需直接 delete hcomm 创建的对象。
+    if (rankGraph == nullptr) {
+        HCCL_ERROR("[%s] input rankGraph is nullptr.", __func__);
+        return HCCL_E_PTR;
+    }
+
     RankGraph *rawRankGraph = rankGraph.release();
     try {
-        return std::shared_ptr<RankGraph>(rawRankGraph, DestroyRankGraphImpl);
-    } catch (...) {
-        // shared_ptr 控制块分配失败时，unique_ptr 已释放所有权，需要显式回收原对象。
-        DestroyRankGraphImpl(rawRankGraph);
-        throw;
+        // shared_ptr 构造失败时会自行调用 deleter，禁止在 catch 中再次释放 rawRankGraph。
+        std::shared_ptr<RankGraph> adoptedRankGraph(rawRankGraph, DestroyRankGraphImpl);
+        sharedRankGraph = std::move(adoptedRankGraph);
+    } catch (const std::bad_alloc &e) {
+        HCCL_ERROR("[%s] create shared RankGraph failed: %s", __func__, e.what());
+        return HCCL_E_MEMORY;
     }
+    return HCCL_SUCCESS;
 }
 
 HcclResult FillBuildResult(RankGraphBuilder &rankGraphBuilder, std::unique_ptr<RankGraph> rankGraph,
@@ -49,7 +56,7 @@ HcclResult FillBuildResult(RankGraphBuilder &rankGraphBuilder, std::unique_ptr<R
         return HCCL_E_INTERNAL;
     }
 
-    result.rankGraph = MakeSharedRankGraph(std::move(rankGraph));
+    CHK_RET(AdoptRankGraphImpl(std::move(rankGraph), result.rankGraph));
     result.rankTableInfo = std::move(*rankTableInfo);
     result.topoInfo = *topoInfo;
     return HCCL_SUCCESS;
@@ -68,10 +75,13 @@ HcclResult RunBuild(const char *funcName, BuildFunc &&buildFunc, RankGraphBuildR
 {
     try {
         return BuildRankGraph(buildFunc, result);
-    } catch (HcclException &e) {
+    } catch (const HcclException &e) {
         HCCL_ERROR("[%s] failed: %s", funcName, e.what());
         return e.GetErrorCode();
-    } catch (std::exception &e) {
+    } catch (const std::bad_alloc &e) {
+        HCCL_ERROR("[%s] failed: %s", funcName, e.what());
+        return HCCL_E_MEMORY;
+    } catch (const std::exception &e) {
         HCCL_ERROR("[%s] failed: %s", funcName, e.what());
         return HCCL_E_INTERNAL;
     } catch (...) {
@@ -84,15 +94,21 @@ HcclResult RunBuild(const char *funcName, BuildFunc &&buildFunc, RankGraphBuildR
 HcclResult BuildFromStringImpl(const std::string &rankTable, const std::string &topoPath, RankId myRank,
     RankGraphBuildResult &result)
 {
-    return BuildRankGraph(
-        [&](RankGraphBuilder &rankGraphBuilder) { return rankGraphBuilder.Build(rankTable, topoPath, myRank); }, result);
+    return RunBuild(__func__,
+        [&](RankGraphBuilder &rankGraphBuilder) {
+            return rankGraphBuilder.Build(rankTable, topoPath, myRank);
+        },
+        result);
 }
 
 HcclResult BuildFromRankTableImpl(const RankTableInfo &rankTable, const std::string &topoPath, RankId myRank,
     RankGraphBuildResult &result)
 {
-    return BuildRankGraph(
-        [&](RankGraphBuilder &rankGraphBuilder) { return rankGraphBuilder.Build(rankTable, topoPath, myRank); }, result);
+    return RunBuild(__func__,
+        [&](RankGraphBuilder &rankGraphBuilder) {
+            return rankGraphBuilder.Build(rankTable, topoPath, myRank);
+        },
+        result);
 }
 
 HcclResult RecoverBuildImpl(const RankTableInfo &rankTable, const TopoInfo &topoInfo, RankId myRank,
@@ -110,7 +126,7 @@ const RankGraphBuilderBridge RANK_GRAPH_BUILDER_BRIDGE = {
     BuildFromStringImpl,
     BuildFromRankTableImpl,
     RecoverBuildImpl,
-    DestroyRankGraphImpl,
+    AdoptRankGraphImpl,
 };
 
 // hcomm 装载时向 hccl_v2 发布窄回调接口，legacy 调用方无需链接 RankGraphBuilder 的具体实现。

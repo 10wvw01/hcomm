@@ -10,7 +10,6 @@
 
 #include "communicator_impl.h"
 #include <memory>
-#include <new>
 #include <op_type.h>
 #include <adapter_error_manager_pub.h>
 #include "orion_adapter_rts.h"
@@ -99,20 +98,29 @@ static std::shared_ptr<RankGraph> TakeRankGraphOwnership(std::unique_ptr<RankGra
         NullPtrException, "input rankGraph is nullptr.");
 
     const RankGraphBuilderBridge *bridge = GetRankGraphBuilderBridge();
-    CHK_PRT_THROW(bridge == nullptr || bridge->destroyRankGraph == nullptr,
-        HCCL_ERROR("[%s] RankGraphBuilder destroy bridge is not registered.", __func__),
-        InternalException, "RankGraphBuilder destroy bridge is not registered.");
+    CHK_PRT_THROW(bridge == nullptr || bridge->adoptRankGraph == nullptr,
+        HCCL_ERROR("[%s] RankGraphBuilder ownership bridge is not registered.", __func__),
+        InternalException, "RankGraphBuilder ownership bridge is not registered.");
 
-    auto destroyRankGraph = bridge->destroyRankGraph;
-    // RankGraph 实现已迁入 hcomm；转换为携带 provider deleter 的 shared_ptr，确保最终在创建侧析构。
-    RankGraph *rawRankGraph = rankGraph.release();
-    try {
-        return std::shared_ptr<RankGraph>(rawRankGraph, destroyRankGraph);
-    } catch (...) {
-        // 控制块申请失败后 unique_ptr 已放弃所有权，仍需通过同一 provider 回调释放对象。
-        destroyRankGraph(rawRankGraph);
-        throw;
-    }
+    std::shared_ptr<RankGraph> sharedRankGraph;
+    HcclResult ret = bridge->adoptRankGraph(std::move(rankGraph), sharedRankGraph);
+    CHK_PRT_THROW(ret != HCCL_SUCCESS,
+        HCCL_ERROR("[%s] adopt RankGraph failed, errNo[0x%016llx].", __func__, HCCL_ERROR_CODE(ret)),
+        InternalException, "adopt RankGraph failed.");
+    CHK_PRT_THROW(sharedRankGraph == nullptr,
+        HCCL_ERROR("[%s] adopted RankGraph is nullptr.", __func__),
+        InternalException, "adopted RankGraph is nullptr.");
+    return sharedRankGraph;
+}
+
+static void PrepareRankGraphMetadata(const RankTableInfo &inputRankTableInfo, const TopoInfo &inputTopoInfo,
+    std::unique_ptr<RankTableInfo> &outputRankTableInfo, std::shared_ptr<TopoInfo> &outputTopoInfo)
+{
+    auto preparedRankTableInfo = std::make_unique<RankTableInfo>(inputRankTableInfo);
+    auto preparedTopoInfo = std::make_shared<TopoInfo>(inputTopoInfo);
+
+    outputRankTableInfo = std::move(preparedRankTableInfo);
+    outputTopoInfo = std::move(preparedTopoInfo);
 }
 
 HcclResult CommunicatorImpl::Init(const CommParams &commParams, const std::string &ranktableM, 
@@ -1401,15 +1409,18 @@ void CommunicatorImpl::InitRankGraph(std::shared_ptr<RankGraph> inputRankGraph,
         THROW<NullPtrException>("Init RankGraph failed, inputRankGraph is nullptr");
     }
 
-    // provider 返回的 shared_ptr 已携带 hcomm 侧 deleter，移动赋值不会改变其销毁策略。
+    std::unique_ptr<RankTableInfo> preparedRankTableInfo;
+    std::shared_ptr<TopoInfo> preparedTopoInfo;
+    PrepareRankGraphMetadata(inputRankTableInfo, inputTopoInfo, preparedRankTableInfo, preparedTopoInfo);
+
+    const u32 preparedRankSize = inputRankGraph->GetRankSize();
+    // 以下移动赋值均不分配内存，确保三个拓扑对象只在准备完整后一起发布。
     rankGraph = std::move(inputRankGraph);
-    ranktableInfo.reset(new (std::nothrow) RankTableInfo(inputRankTableInfo));
-    CHK_PRT_THROW(ranktableInfo == nullptr,
-        HCCL_ERROR("[%s] create rankTableInfo failed.", __func__), InternalException, "create rankTableInfo failed.");
+    ranktableInfo = std::move(preparedRankTableInfo);
+    topoInfo = std::move(preparedTopoInfo);
+    rankSize = preparedRankSize;
     HCCL_RUN_INFO("[CommunicatorImpl::%s] rankTableInfo: %s", __func__, ranktableInfo->Describe().c_str());
-    topoInfo = std::make_shared<TopoInfo>(inputTopoInfo);
     HCCL_RUN_INFO("[CommunicatorImpl][%s] topoInfo[%s]", __func__, topoInfo->Describe().c_str());
-    rankSize = rankGraph->GetRankSize();
     CheckRankGraph();
     SaveTopoDesc(id);
     std::vector<LinkData> fullLinks = GetFullMeshLinks();
@@ -2208,7 +2219,11 @@ HcclResult CommunicatorImpl::RecoverComm(SnapShotComm &snapShotComm, u32 stepPar
             HrtSetDevice(devLogicId);
             InitHccpHdc(); // 选择ccu加速模式依赖hdc通道打开ccu驱动
             RecoverExeCfgData(snapShotComm.opExecuteConfig, snapShotComm.commExecuteConfig, snapShotComm.isLoadOp); // 算子粒度 和 通信域粒度都恢复
-            RecoverRankGraphData(snapShotComm, changeInfo);
+            HcclResult recoverRet = RecoverRankGraphData(snapShotComm, changeInfo);
+            if (recoverRet != HCCL_SUCCESS) {
+                SetCommStatus(CommStatus::COMM_IDLE);
+                return recoverRet;
+            }
             InitNotifyManager();
             InitStreamManager();
             InitSocketManager();
@@ -2386,16 +2401,20 @@ HcclResult CommunicatorImpl::RecoverRankGraphData(SnapShotComm &snapShotComm, co
     CHK_PRT_RET(buildResult.rankGraph == nullptr,
         HCCL_ERROR("[%s] recover rank graph result is invalid.", __func__), HCCL_E_INTERNAL);
 
-    // 仅在恢复构建完整成功后整体替换通信域拓扑状态。
+    std::unique_ptr<RankTableInfo> preparedRankTableInfo;
+    std::shared_ptr<TopoInfo> preparedTopoInfo;
+    PrepareRankGraphMetadata(
+        buildResult.rankTableInfo, buildResult.topoInfo, preparedRankTableInfo, preparedTopoInfo);
+
+    const u32 preparedRankSize = buildResult.rankGraph->GetRankSize();
+    // 仅在恢复结果和两份元数据准备完整后，用不分配内存的移动赋值整体替换拓扑状态。
     rankGraph = std::move(buildResult.rankGraph);
-    ranktableInfo.reset(new (std::nothrow) RankTableInfo(buildResult.rankTableInfo));
-    CHK_PRT_RET(ranktableInfo == nullptr,
-        HCCL_ERROR("[%s] create rankTableInfo failed.", __func__), HCCL_E_MEMORY);
+    ranktableInfo = std::move(preparedRankTableInfo);
+    topoInfo = std::move(preparedTopoInfo);
+    rankSize = preparedRankSize;
     HCCL_INFO(
         "[CommunicatorImpl][%s] Recover topo data from snapshot, rank[%d], id[%s], idIndex[%u],  RankTableInfo[%s]", __func__,
         myRank, id.c_str(), idIndex, ranktableInfo->Describe().c_str());
-    topoInfo = std::make_shared<TopoInfo>(buildResult.topoInfo);
-    rankSize = rankGraph->GetRankSize();
 
     CheckRankGraph();
     HCCL_INFO("Recover topo data from snapshot success.");

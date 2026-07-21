@@ -26,6 +26,7 @@
 #include "snap_shot_parse.h"
 #include "op_base_v2.h"
 #include "orion_adapter_rts.h"
+#include "rank_graph_builder_bridge.h"
 #include "root_info_detect_bridge.h"
 #include "hccl_comm.h"
 #define private public
@@ -96,6 +97,20 @@ protected:
         GlobalMockObject::verify();
     }
 };
+
+TEST_F(OpbaseTestV2, Ut_RankGraphBuilderBridgeAdoptRankGraph_WhenValid_ExpectSuccess)
+{
+    const RankGraphBuilderBridge *bridge = GetRankGraphBuilderBridge();
+    ASSERT_NE(bridge, nullptr);
+    ASSERT_NE(bridge->adoptRankGraph, nullptr);
+
+    std::unique_ptr<RankGraph> uniqueRankGraph = std::make_unique<RankGraph>(0);
+    std::shared_ptr<RankGraph> sharedRankGraph;
+    EXPECT_EQ(bridge->adoptRankGraph(std::move(uniqueRankGraph), sharedRankGraph), HCCL_SUCCESS);
+    EXPECT_EQ(uniqueRankGraph, nullptr);
+    ASSERT_NE(sharedRankGraph, nullptr);
+    EXPECT_EQ(sharedRankGraph->GetMyRank(), 0);
+}
 
 const std::string rankTable_ut_stub_4p = R"(
     {

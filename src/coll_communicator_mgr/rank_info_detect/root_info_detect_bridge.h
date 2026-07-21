@@ -19,7 +19,9 @@
 
 namespace Hccl {
 
-// hccl_v2 保留兼容入口，hcomm 通过该内部回调表提供 RootInfoDetect 实现，避免入口层直接依赖实现类。
+// 链接方向为 hcomm -> hccl_v2：Register/Get 与槽位符号归属 hccl_v2；运行时回调方向为
+// hccl_v2 -> hcomm：兼容入口通过该内部函数表调用 RootInfoDetect provider。不得将槽位移入 hcomm 而引入
+// hccl_v2 -> hcomm 的直接链接；待后续legacy功能全部迁移，可以考虑去掉bridge和provider
 struct RootInfoDetectBridge {
     // 调用方持有该类型擦除的所有权句柄，保证探测对象在通信域初始化结束前不被析构。
     using DetectContext = std::shared_ptr<void>;
