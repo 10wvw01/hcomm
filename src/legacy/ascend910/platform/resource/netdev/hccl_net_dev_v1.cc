@@ -133,10 +133,10 @@ HcclResult HcclNetDevGetBusAddrV1(HcclDeviceId dstDevId, HcclAddress *busAddr)
 {
     CHK_PTR_NULL(busAddr);
  
-    s32 localDeviceLogicId;
+    s32 localUserDevId;
     u32 localDeviceId;
-    CHK_RET(hrtGetDevice(&localDeviceLogicId));
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(localDeviceLogicId), localDeviceId));
+    CHK_RET(hrtGetDevice(&localUserDevId));
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(localUserDevId), localDeviceId));
     // 先创建进程
     bool isHostUseDevNic;
     CHK_RET(IsHostUseDevNic(isHostUseDevNic));
@@ -144,12 +144,12 @@ HcclResult HcclNetDevGetBusAddrV1(HcclDeviceId dstDevId, HcclAddress *busAddr)
     HCCL_DEBUG("[%s]HcclNetDevGetBusAddr, deviceLogicId[%u], devicePhyId[%u], nicDeploy[%d], hasBackup[%d],"
                " tempDevicePhyId[%u]",
         __func__,
-        localDeviceLogicId,
+        localUserDevId,
         dstDevId.devicePhyId,
         NICDeployment::NIC_DEPLOYMENT_DEVICE,
         false,
         tempDevicePhyId);
-    CHK_RET(hccl::NetworkManager::GetInstance(localDeviceLogicId)
+    CHK_RET(hccl::NetworkManager::GetInstance(localUserDevId)
                 .InitV2(NICDeployment::NIC_DEPLOYMENT_DEVICE, false, tempDevicePhyId, isHostUseDevNic));
  
     // 参考 Heartbeat::GetConnInfo
@@ -160,11 +160,11 @@ HcclResult HcclNetDevGetBusAddrV1(HcclDeviceId dstDevId, HcclAddress *busAddr)
         CHK_RET(hrtRaGetSingleSocketVnicIpInfo(localDeviceId, DeviceIdType::DEVICE_ID_TYPE_PHY_ID, dstDevId.devicePhyId, vnicIP));
     }
     
-    hccl::NetworkManager::GetInstance(localDeviceLogicId).HcclIpAddressConvertHcclAddr(busAddr, &vnicIP);
+    hccl::NetworkManager::GetInstance(localUserDevId).HcclIpAddressConvertHcclAddr(busAddr, &vnicIP);
     busAddr->protoType = HCCL_PROTO_TYPE_BUS;
     HCCL_INFO("[HcclNetDevGetBusAddr] vnicIP [%s] ", vnicIP.GetReadableAddress());
     // 销毁进程
-    CHK_RET(hccl::NetworkManager::GetInstance(localDeviceLogicId)
+    CHK_RET(hccl::NetworkManager::GetInstance(localUserDevId)
                 .DeInitV2(NICDeployment::NIC_DEPLOYMENT_DEVICE, false, false));
  
     return HCCL_SUCCESS;

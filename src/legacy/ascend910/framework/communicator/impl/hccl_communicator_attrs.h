@@ -168,7 +168,7 @@ private:
     u32 realUserRank_{INVALID_VALUE_RANKID};
     u32 userRankSize_{INVALID_VALUE_RANKSIZE};
     u32 devicePhyId_{INVALID_UINT};
-    s32 deviceLogicId_{HCCL_DEVICE_NOT_SET};
+    s32 userDevId_{HCCL_DEVICE_NOT_SET};
     DevType deviceType_{DevType::DEV_TYPE_COUNT};
     bool isSingleMeshAggregation_{false};
     u32 meshAggregationRankSize_{0};

@@ -229,7 +229,7 @@ struct OpRetryServerInfo {
 };
 struct OpRetryAgentInfo {
     u32 userRank;  // 本group中的userrank
-    s32 deviceLogicId;
+    s32 userDevId;
     HcclIpAddress hostIP;   // 当前rank对应的hostIP
     HcclIpAddress deviceIP; // 当前rank对应的deviceIP
     HcclNetDevCtx netDevCtx;

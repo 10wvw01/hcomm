@@ -48,7 +48,7 @@ public:
     void CloseSocket(std::shared_ptr<hccl::HcclSocket> &socket);
 
 private:
-    static HcclResult Init(u32 devicePhyId, u32 deviceLogicId);
+    static HcclResult Init(u32 devicePhyId, u32 userDevId);
     void UnInit();
     HcclResult ServerDeInit(const HcclIpAddress& localIp, u32 port);
     HcclResult AddListenSocketWhiteList(const HcclIpAddress& localIp, uint32_t port,
@@ -68,7 +68,7 @@ private:
     static std::map<PortInfo, Referenced> serverSocketRefMap_;
 
     u32 devicePhyId_{INVALID_UINT};
-    s32 deviceLogicId_{INVALID_INT};
+    s32 userDevId_{INVALID_INT};
 
     bool isInited_{false};
     HcclNetDevCtx netDevCtx_{nullptr};

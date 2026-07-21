@@ -53,7 +53,7 @@ struct IpcMemInfo {
 class MemNameRepository {
 public:
     ~MemNameRepository();
-    static MemNameRepository* GetInstance(s32 deviceLogicID);
+    static MemNameRepository* GetInstance(s32 userDevId);
     // 设置一个ipc mem, 并且返回ipc 名字
     HcclResult SetIpcMem(void *ptr, u64 size, u8 *name, u32 nameLen, u64 &offset, bool isSioToHccs = false);
 

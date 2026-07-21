@@ -43,7 +43,7 @@ HcclResult DlTdtFunction::DlTdtFunctionInit()
             (errMsg == nullptr) ? "please check the file exist or permission denied." : errMsg),\
             HCCL_E_OPEN_FILE_FAILURE);
     }
-    dlTsdCapabilityGet = (uint32_t(*)(uint32_t deviceLogicId, int32_t type, uint64_t ptr))\
+    dlTsdCapabilityGet = (uint32_t(*)(uint32_t userDevId, int32_t type, uint64_t ptr))\
         HcclDlsym(handle_, "TsdCapabilityGet");
     CHK_SMART_PTR_NULL(dlTsdCapabilityGet);
     return HCCL_SUCCESS;

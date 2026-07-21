@@ -154,7 +154,7 @@ HcclResult AicpuTsHccsChannel::SetMachinePara(hccl::MachinePara &machinePara)
 
     u32 deviceLogicId;
     CHK_RET(hrtGetDeviceIndexByPhyId(localEp_.loc.device.devPhyId, deviceLogicId));
-    machinePara.deviceLogicId = static_cast<s32>(deviceLogicId);
+    machinePara.userDevId = static_cast<s32>(deviceLogicId);
     machinePara.tag = socketTag_;
     machinePara.notifyNum = channelDesc_.notifyNum;
     machinePara.linkMode = hccl::LinkMode::LINK_DUPLEX_MODE;;
@@ -372,7 +372,7 @@ HcclResult AicpuTsHccsChannel::BuildHcclChannelHccsRes(HcclChannelHccsRes &chann
         hccl::MachineType::MACHINE_CLIENT_TYPE;
     u32 deviceLogicId;
     CHK_RET(hrtGetDeviceIndexByPhyId(localEp_.loc.device.devPhyId, deviceLogicId));
-    channelHccsRes.localDeviceLogicId = static_cast<s32>(deviceLogicId);
+    channelHccsRes.localUserDevId = static_cast<s32>(deviceLogicId);
 
     remoteIpcRmaBufferVecEx_.clear();
     CHK_RET(localEpPtr_->GetRemoteIpcRmaBufferEx(remoteIpcRmaBufferVecEx_));

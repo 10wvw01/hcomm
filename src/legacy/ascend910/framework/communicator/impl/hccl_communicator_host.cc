@@ -113,7 +113,7 @@ namespace hccl
           initializedFlag_(ATOMIC_FLAG_INIT), userRank_(INVALID_VALUE_RANKID), realUserRank_(INVALID_VALUE_RANKID),
           userRankSize_(INVALID_VALUE_RANKSIZE), drvInit_(false), inlineReduceSwitchOn_(true),
           nicDeployment_(NICDeployment::NIC_DEPLOYMENT_DEVICE), devicePhyId_(INVALID_UINT),
-          deviceLogicId_(-1), localRank_(INVALID_VALUE_RANKID), hostSocketHandle_(nullptr),
+          userDevId_(-1), localRank_(INVALID_VALUE_RANKID), hostSocketHandle_(nullptr),
           isUsedRdmaLevel0_(false), nicInitialized_(0), hcomGroupNicInit_(false),
           profilingMode_(HcomProfilingMode::PROFILING_CLOSE), raResourceInit_(false),
           interServer_(false), isSingleMeshAggregation_(false), cclBufferManager_(CCLBufferManager()),
@@ -144,7 +144,7 @@ namespace hccl
           initializedFlag_(ATOMIC_FLAG_INIT), userRank_(INVALID_VALUE_RANKID), realUserRank_(INVALID_VALUE_RANKID),
           userRankSize_(INVALID_VALUE_RANKSIZE), drvInit_(false), inlineReduceSwitchOn_(true),
           nicDeployment_(NICDeployment::NIC_DEPLOYMENT_DEVICE), devicePhyId_(INVALID_UINT),
-          deviceLogicId_(-1), localRank_(INVALID_VALUE_RANKID), hostSocketHandle_(nullptr),
+          userDevId_(-1), localRank_(INVALID_VALUE_RANKID), hostSocketHandle_(nullptr),
           isUsedRdmaLevel0_(false), nicInitialized_(0), hcomGroupNicInit_(false),
           profilingMode_(HcomProfilingMode::PROFILING_CLOSE), raResourceInit_(false),
           interServer_(false), isSingleMeshAggregation_(false), cclBufferManager_(CCLBufferManager()),
@@ -179,9 +179,9 @@ namespace hccl
             (void)DestroyAicpuComm();
             (void)UnRegisterBackGroundThread();
         } else {
-            HCCL_WARNING("The comm[%s] is invalid in snapshot, rank[%u]. deviceLogicId[%u]. "
+            HCCL_WARNING("The comm[%s] is invalid in snapshot, rank[%u]. userDevId[%u]. "
                 "There is no aicpu comm in device, skip aicpu comm destroy in destructor.",
-                identifier_.c_str(), userRank_, deviceLogicId_);
+                identifier_.c_str(), userRank_, userDevId_);
         }
 
         if (dpuManager_ != nullptr) {
@@ -192,7 +192,7 @@ namespace hccl
         UnRegisterToHeartBeat();
         DeleteOpInfoToHeartBeat();
         AlgWrap::GetInstance().UnregisterAlgCallBack(identifier_);
-        DetectConnectionAnomalies::GetInstance(deviceLogicId_).Deinit();
+        DetectConnectionAnomalies::GetInstance(userDevId_).Deinit();
         UnRegisterToCommConfiger();
         AclgraphCallback::GetInstance().CleanCaptureRes(this);
 
@@ -213,7 +213,7 @@ namespace hccl
         }
 
         if (opRetryManager_ != nullptr) {
-            OpRetryManager::DeleteLinkInfoByIdentifier(deviceLogicId_, identifier_);
+            OpRetryManager::DeleteLinkInfoByIdentifier(userDevId_, identifier_);
             opRetryManager_->UnRegisterOpRetryManager(identifier_);
             opRetryManager_ = nullptr;
         }
@@ -238,7 +238,7 @@ namespace hccl
             opRetryStreamPtr_ = nullptr;
         }
 
-        OrderLaunch::GetInstance(deviceLogicId_).UnRegisterOrderLaunch(identifier_);
+        OrderLaunch::GetInstance(userDevId_).UnRegisterOrderLaunch(identifier_);
         for (u32 i = 0; i < AICPU_LOCAL_EVENT_SIZE; ++i) {
             if (localAicpuOpEvent_[i] != nullptr) {
                 (void)hrtEventDestroy(localAicpuOpEvent_[i]);
@@ -248,7 +248,7 @@ namespace hccl
 
         (void)UnRegistTaskExceptionHandler();
         for (auto streamId : aicpuStreamIds_) {
-            UnregisterGetAicpuTaskExceptionCallBack(streamId, deviceLogicId_);
+            UnregisterGetAicpuTaskExceptionCallBack(streamId, userDevId_);
         }
         aicpuStreamIds_.clear();
         kfcControlTransferH2D_ = nullptr;
@@ -276,7 +276,7 @@ namespace hccl
             (void)DeinitProfiling();
         }
 
-        if (OpExeCounter::GetInstance(deviceLogicId_).DeInitCounter() != HCCL_SUCCESS) {
+        if (OpExeCounter::GetInstance(userDevId_).DeInitCounter() != HCCL_SUCCESS) {
             HCCL_WARNING("op exec counter resource free failed");
         }
 
@@ -381,7 +381,7 @@ namespace hccl
         CHK_RET(InitOpResPara());
         
         CHK_RET(InitOneSidedService(rankTable));
-        CHK_RET(OrderLaunch::GetInstance(deviceLogicId_).RegisterOrderLaunch(identifier_));
+        CHK_RET(OrderLaunch::GetInstance(userDevId_).RegisterOrderLaunch(identifier_));
         HcclTopoAttr topoAttr;
         attrCollector_.GetTopoAttr(topoAttr);
         CHK_RET(rankGraph_.Init(rankTable, topoAttr));
@@ -391,7 +391,7 @@ namespace hccl
 
         CHK_RET(InitMyRankConnectMode(params, rankTable));
         if (dpuManager_ != nullptr && myRankConnectMode_) { /* 当前只有host nic--device nic使用 */
-            CHK_RET(dpuManager_->Init(identifier_, deviceLogicId_));
+            CHK_RET(dpuManager_->Init(identifier_, userDevId_));
         }
 
         return HCCL_SUCCESS;
@@ -416,7 +416,7 @@ namespace hccl
         CHK_RET(InitOpRetry());
         CHK_RET(InitOpResPara());
         CHK_RET(RegisterRanksToDca());
-        CHK_RET(OrderLaunch::GetInstance(deviceLogicId_).RegisterOrderLaunch(identifier_));
+        CHK_RET(OrderLaunch::GetInstance(userDevId_).RegisterOrderLaunch(identifier_));
         HcclTopoAttr topoAttr;
         attrCollector_.GetTopoAttr(topoAttr);
         CHK_RET(rankGraph_.Init(topoAttr));
@@ -800,7 +800,7 @@ namespace hccl
         userRank_ = params.rank;
         realUserRank_ = params.userRank;
         userRankSize_ = params.totalRanks;
-        deviceLogicId_ = params.logicDevId;
+        userDevId_ = params.logicDevId;
         profilingOption_ = params.profilingOption;
         profilingInitiated_ = params.profilingInitiated;
         deviceType_ = params.deviceType;
@@ -815,11 +815,11 @@ namespace hccl
         isShareComm_ = !cclBuffName_.empty();
 
         HCCL_DEBUG(
-            " userRank_: %u realUserRank_: %u userRankSize_: %u deviceLogicId_: %u deviceType_: %u commWorkMode_: %u.",
+            " userRank_: %u realUserRank_: %u userRankSize_: %u userDevId_: %u deviceType_: %u commWorkMode_: %u.",
             userRank_,
             realUserRank_,
             userRankSize_,
-            deviceLogicId_,
+            userDevId_,
             deviceType_,
             commWorkMode_);
 
@@ -959,7 +959,7 @@ namespace hccl
         implAlg_->GetCommPlaneVector(commPlaneVector);
         rankInfoListIntraServer_ = commPlaneVector[COMM_LEVEL0][COMM_INDEX_0];
         zeroCopyMemoryAgent_.reset(static_cast<ZeroCopyMemoryAgent *>(new (std::nothrow) ZeroCopyMemoryAgent(socketManager_, devicePhyId_,
-                                                                                                             deviceLogicId_, localVnicIp_, rankInfoListIntraServer_, userRank_, useSuperPodMode_, identifier_)));
+                                                                                                             userDevId_, localVnicIp_, rankInfoListIntraServer_, userRank_, useSuperPodMode_, identifier_)));
         CHK_PTR_NULL(zeroCopyMemoryAgent_);
         CHK_RET(zeroCopyMemoryAgent_->Init());
         return HCCL_SUCCESS;
@@ -989,7 +989,7 @@ namespace hccl
         if (resIter != resMap_.end()) {
             findTag = true;
             DestroyAlgResource(resIter->second, aclGraphDestroyCbk);
-            CHK_RET(StreamActiveManager::GetInstance(deviceLogicId_).StreamsUnactive(resIter->second.slaveStreams));
+            CHK_RET(StreamActiveManager::GetInstance(userDevId_).StreamsUnactive(resIter->second.slaveStreams));
             resMap_.erase(resIter);
             HCCL_INFO("[%s] clear resMap[%s]", __func__, tag.c_str());
         }
@@ -1049,7 +1049,7 @@ namespace hccl
         // stream解绑定
         auto iterStream = tagStreamInfo_.find(tag);
         if (iterStream != tagStreamInfo_.end()) {
-            CHK_RET(StreamActiveManager::GetInstance(deviceLogicId_).StreamsUnactive(iterStream->second.ringStreams));
+            CHK_RET(StreamActiveManager::GetInstance(userDevId_).StreamsUnactive(iterStream->second.ringStreams));
         }
         tagStreamInfo_.erase(tag);
         if (opRetryStreamPtr_ != nullptr) {
@@ -1188,7 +1188,7 @@ namespace hccl
         params.rank = userRank_;
         params.userRank = realUserRank_;
         params.totalRanks = userRankSize_;
-        params.logicDevId = deviceLogicId_;
+        params.logicDevId = userDevId_;
         params.deviceType = deviceType_;
         params.hcomGroupNicInit = hcomGroupNicInit_;
         params.identifier = identifier_;
@@ -1220,18 +1220,18 @@ namespace hccl
         meshAggregationRankSize_ = attrCollector_.GetMeshAggregationRankSize();
 
         // 初始化计数任务
-        CHK_RET(OpExeCounter::GetInstance(deviceLogicId_).InitCounter());
+        CHK_RET(OpExeCounter::GetInstance(userDevId_).InitCounter());
 
         notifyPool_.reset(new (std::nothrow) NotifyPool());
         CHK_SMART_PTR_NULL(notifyPool_);
         CHK_RET(notifyPool_->Init(devicePhyId_));
 
-        callbackTask_.reset(new (std::nothrow) HcclCallbackTask(devicePhyId_, deviceLogicId_,
+        callbackTask_.reset(new (std::nothrow) HcclCallbackTask(devicePhyId_, userDevId_,
                                                                 dispatcher_, nicDeployment_));
         CHK_SMART_PTR_NULL(callbackTask_);
 
         workSpaceRes_.reset(new (std::nothrow)
-                                WorkspaceResource(devicePhyId_, deviceLogicId_, &cclBufferManager_));
+                                WorkspaceResource(devicePhyId_, userDevId_, &cclBufferManager_));
         CHK_SMART_PTR_NULL(workSpaceRes_);
 
         CHK_RET(InitAlgResource());
@@ -1286,7 +1286,7 @@ namespace hccl
                 backUpNetDevCtx = netDevCtxMap_[devBackupIpAddr_[0]];
             }
             OpRetryServerInfo serverInfo = {hostIp, hostPort, hostDevId};
-            OpRetryAgentInfo agentInfo = {userRank_, deviceLogicId_, localIp, devIpAddr_[0], netDevCtx, backUpNetDevCtx};
+            OpRetryAgentInfo agentInfo = {userRank_, userDevId_, localIp, devIpAddr_[0], netDevCtx, backUpNetDevCtx};
 
             OpRetryAgentParam agentParam;
             agentParam.group = identifier_;
@@ -1375,7 +1375,7 @@ namespace hccl
         HCCL_INFO("[Init][PreResource]Current deviceType[%d], isStandardCard[%s]", deviceType_, isStandardCard_ ? "true" : "false");
         if (deviceType_ != DevType::DEV_TYPE_310P3 && !isStandardCard_) {
             HcclResult ret = P2PMgmtPub::EnableP2P(enableP2PDevices_);
-            CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[Init][PreResource]Enable P2P Failed, deviceLogicId[%d], ret[%u]", deviceLogicId_, ret), ret);
+            CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[Init][PreResource]Enable P2P Failed, userDevId[%d], ret[%u]", userDevId_, ret), ret);
         }
 
         drvInit_ = true;
@@ -1444,24 +1444,24 @@ namespace hccl
 
         if (static_cast<s32>(devicePhyId_) != HOST_DEVICE_ID ||
             nicDeployment_ == NICDeployment::NIC_DEPLOYMENT_DEVICE) {
-            CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, devicePhyId_, deviceLogicId_, false));
+            CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, devicePhyId_, userDevId_, false));
             if (IsEnableBackupLink()) {
                 // 超节点 && level2支持重执行 && Aicpu -> 初始化主备hccp资源(Pid粒度)
                 CHK_RET(hrtGetPairDevicePhyId(devicePhyId_, deviceBackUpPhyId_));
                 if (hrtGetDeviceIndexByPhyId(deviceBackUpPhyId_, deviceBackUpLogicId_) != HCCL_SUCCESS) {
                     rtsSupportChangeLink_ = false;
-                    HCCL_ERROR("[%s]Runtime does not support changelink, deviceLogicId_[%d], devicePhyId_[%u], "
+                    HCCL_ERROR("[%s]Runtime does not support changelink, userDevId_[%d], devicePhyId_[%u], "
                                "deviceBackUpPhyId_[%u], deviceBackUpLogicId_[%u], nicDeployment_[%d], IsEnableBackupLink[%d]"
                                "rtsSupportChangeLink_[%d]",
-                               __func__, deviceLogicId_, devicePhyId_, deviceBackUpPhyId_,
+                               __func__, userDevId_, devicePhyId_, deviceBackUpPhyId_,
                                deviceBackUpLogicId_, nicDeployment_, IsEnableBackupLink(), rtsSupportChangeLink_);
                     return HCCL_E_NOT_SUPPORT;
                 } else {
                     CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, deviceBackUpPhyId_, deviceBackUpLogicId_,
                                         false, true));
-                    HCCL_DEBUG("[%s]Default & backup NetworkManager Init, deviceLogicId[%d], devicePhyId[%u], "
+                    HCCL_DEBUG("[%s]Default & backup NetworkManager Init, userDevId[%d], devicePhyId[%u], "
                                "deviceBackUpPhyId_[%u], deviceBackUpLogicId_[%u], nicDeployment_[%d], IsEnableBackupLink[%d]",
-                               __func__, deviceLogicId_, devicePhyId_, deviceBackUpPhyId_, deviceBackUpLogicId_,
+                               __func__, userDevId_, devicePhyId_, deviceBackUpPhyId_, deviceBackUpLogicId_,
                                nicDeployment_, IsEnableBackupLink());
                 }
             }
@@ -1472,7 +1472,7 @@ namespace hccl
             (Is310PDevice() && nicDeployment_ == NICDeployment::NIC_DEPLOYMENT_HOST)) {
             u32 devicePhyID = (static_cast<s32>(devicePhyId_) == HOST_DEVICE_ID) ? 0 : devicePhyId_;
             u32 whiteListEn = (GetExternalInputHcclEnableWhitelist() == HCCL_WHITELIST_ON ? 1 : 0);
-            CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_HOST, devicePhyID, deviceLogicId_, whiteListEn));
+            CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_HOST, devicePhyID, userDevId_, whiteListEn));
         }
         return HCCL_SUCCESS;
     }
@@ -1508,7 +1508,7 @@ namespace hccl
                 }
 
                 HcclNetDevCtx vnicPortCtx;
-                CHK_RET(HcclNetOpenDev(&vnicPortCtx, NicType::VNIC_TYPE, devicePhyId_, deviceLogicId_, localVnicIp_));
+                CHK_RET(HcclNetOpenDev(&vnicPortCtx, NicType::VNIC_TYPE, devicePhyId_, userDevId_, localVnicIp_));
                 CHK_PTR_NULL(vnicPortCtx);
                 netDevCtxMap_.insert(std::make_pair(localVnicIp_, vnicPortCtx));
                 CHK_RET(socketManager_->ServerInit(vnicPortCtx, localVnicListenPort_));
@@ -1554,8 +1554,8 @@ namespace hccl
                     HCCL_E_NOT_FOUND);
         HcclResult ret = P2PMgmtPub::DisableP2P(enableP2PDevices_);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
-                    HCCL_ERROR("[Disable][PreResource]Disable all P2P Failed, deviceLogicId[%d], ret[%u]",
-                               deviceLogicId_, ret),
+                    HCCL_ERROR("[Disable][PreResource]Disable all P2P Failed, userDevId[%d], ret[%u]",
+                               userDevId_, ret),
                     ret);
         enableP2PDevices_.clear();
         enableP2PRankIds_.clear();
@@ -1748,16 +1748,16 @@ namespace hccl
                 nicDeployment_ == NICDeployment::NIC_DEPLOYMENT_DEVICE) {
                 if (IsEnableBackupLink()) {
                     // 超节点 && level2支持重执行 && Aicpu -> 释放主备hccp资源
-                    CHK_RET(HcclNetDeInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, devicePhyId_, deviceLogicId_));
+                    CHK_RET(HcclNetDeInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, devicePhyId_, userDevId_));
                     CHK_RET(HcclNetDeInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, deviceBackUpPhyId_,
                                           deviceBackUpLogicId_, true));
-                    HCCL_DEBUG("[%s]Default & backup HcclNetDeInit, deviceLogicId[%d], devicePhyId[%u], "
+                    HCCL_DEBUG("[%s]Default & backup HcclNetDeInit, userDevId[%d], devicePhyId[%u], "
                                "deviceBackUpPhyId_[%u], deviceBackUpLogicId_[%u], nicDeployment_[%d], IsEnableBackupLink[%d]",
-                               __func__, deviceLogicId_, devicePhyId_, deviceBackUpPhyId_, deviceBackUpLogicId_,
+                               __func__, userDevId_, devicePhyId_, deviceBackUpPhyId_, deviceBackUpLogicId_,
                                nicDeployment_, IsEnableBackupLink());
                 }
                 else {
-                    CHK_RET(HcclNetDeInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, devicePhyId_, deviceLogicId_));
+                    CHK_RET(HcclNetDeInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, devicePhyId_, userDevId_));
                 }
             }
 
@@ -1765,7 +1765,7 @@ namespace hccl
                 (IsEnableRoce() && nicDeployment_ == NICDeployment::NIC_DEPLOYMENT_HOST) ||
                 (Is310PDevice() && nicDeployment_ == NICDeployment::NIC_DEPLOYMENT_HOST)) {
                 u32 devicePhyID = (static_cast<s32>(devicePhyId_) == HOST_DEVICE_ID) ? 0 : devicePhyId_;
-                CHK_RET(HcclNetDeInit(NICDeployment::NIC_DEPLOYMENT_HOST, devicePhyID, deviceLogicId_));
+                CHK_RET(HcclNetDeInit(NICDeployment::NIC_DEPLOYMENT_HOST, devicePhyID, userDevId_));
             }
 
             socketManager_ = nullptr;
@@ -2102,7 +2102,7 @@ namespace hccl
     {
         groupCommonData.inlineReduceSwitchOn = inlineReduceSwitchOn_;
         groupCommonData.deviceType = deviceType_;
-        groupCommonData.deviceLogicId = deviceLogicId_;
+        groupCommonData.userDevId = userDevId_;
         groupCommonData.profilingInitiated = profilingInitiated_;
         groupCommonData.serverId = serverId_;
         groupCommonData.phyIdNicInfoMap = rankDevicePhyIdNicInfoMap_;
@@ -2196,7 +2196,7 @@ namespace hccl
 
     HcclResult HcclCommunicator::InitProfiler()
     {
-        profilerManager_.reset(new (std::nothrow) ProfilerManager(devicePhyId_, deviceLogicId_, realUserRank_, userRankSize_));
+        profilerManager_.reset(new (std::nothrow) ProfilerManager(devicePhyId_, userDevId_, realUserRank_, userRankSize_));
         CHK_SMART_PTR_NULL(profilerManager_);
         HcclResult ret = profilerManager_->InitProfiler();
         CHK_PRT_RET((ret != HCCL_SUCCESS), HCCL_ERROR("[BASE][InitProfiler]profilerManager_ InitProfiler failed."),
@@ -2335,7 +2335,7 @@ namespace hccl
                     continue;
                 }
                 HcclNetDevCtx nicPortCtx;
-                CHK_RET(HcclNetOpenDev(&nicPortCtx, NicType::DEVICE_NIC_TYPE, devicePhyId_, deviceLogicId_, devIpAddr_[i]));
+                CHK_RET(HcclNetOpenDev(&nicPortCtx, NicType::DEVICE_NIC_TYPE, devicePhyId_, userDevId_, devIpAddr_[i]));
                 CHK_PTR_NULL(nicPortCtx);
                 netDevCtxMap_.insert(std::make_pair(devIpAddr_[i], nicPortCtx));
                 CHK_RET(socketManager_->ServerInit(nicPortCtx, port));
@@ -2416,7 +2416,7 @@ namespace hccl
             }
             std::vector<u32> &ranksPorts = groupNicRanksPort_.empty() ? nicRanksPort_ : groupNicRanksPort_;
             port = GetNicPort(devicePhyId_, ranksPorts, userRank_, isUseRankPort_);
-            CHK_RET(HcclNetOpenDev(&nicPortCtx, NicType::HOST_NIC_TYPE, devicePhyId_, deviceLogicId_, devIpAddr_[i]));
+            CHK_RET(HcclNetOpenDev(&nicPortCtx, NicType::HOST_NIC_TYPE, devicePhyId_, userDevId_, devIpAddr_[i]));
             CHK_PTR_NULL(nicPortCtx);
             netDevCtxMap_.insert(std::make_pair(devIpAddr_[i], nicPortCtx));
             HcclNetDevSetProtoType(nicPortCtx, HCCL_PROTO_TYPE_ROCE);
@@ -2425,7 +2425,7 @@ namespace hccl
 
         if (i == devIpAddr_.size()) {
             port = GetLocalNicPort(NicType::HOST_NIC_TYPE);
-            CHK_RET(HcclNetOpenDev(&nicPortCtx, NicType::HOST_NIC_TYPE, devicePhyId_, deviceLogicId_, hostIp_));
+            CHK_RET(HcclNetOpenDev(&nicPortCtx, NicType::HOST_NIC_TYPE, devicePhyId_, userDevId_, hostIp_));
             CHK_PTR_NULL(nicPortCtx);
             netDevCtxMap_.insert(std::make_pair(hostIp_, nicPortCtx));
         }
@@ -2538,7 +2538,7 @@ namespace hccl
             return HCCL_SUCCESS;
         }
         CHK_RET(setVnicIpToRankInfoList());
-        DetectConnectionAnomalies::GetInstance(deviceLogicId_).Init(rankInfoList_, isNeedInitNic_);
+        DetectConnectionAnomalies::GetInstance(userDevId_).Init(rankInfoList_, isNeedInitNic_);
         return HCCL_SUCCESS;
     }
 
@@ -2548,7 +2548,7 @@ namespace hccl
             GetWorkflowMode() == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OPS_KERNEL_INFO_LIB) {
             return HCCL_SUCCESS;
         }
-        return Heartbeat::GetInstance(deviceLogicId_).AddOpInfoToHeartBeat(identifier_, opInfo, tag);
+        return Heartbeat::GetInstance(userDevId_).AddOpInfoToHeartBeat(identifier_, opInfo, tag);
     }
 
     void HcclCommunicator::DeleteOpInfoToHeartBeat()
@@ -2558,9 +2558,9 @@ namespace hccl
             return ;
         }
         for (const auto &tag : hbSendRecvTags_) {
-            Heartbeat::GetInstance(deviceLogicId_).DeleteOpInfoToHeartBeat(identifier_, tag);
+            Heartbeat::GetInstance(userDevId_).DeleteOpInfoToHeartBeat(identifier_, tag);
         }
-        Heartbeat::GetInstance(deviceLogicId_).DeleteOpInfoToHeartBeat(identifier_, "");
+        Heartbeat::GetInstance(userDevId_).DeleteOpInfoToHeartBeat(identifier_, "");
     }
 
     HcclResult HcclCommunicator::RegisterToHeartBeat()
@@ -2569,21 +2569,21 @@ namespace hccl
             return HCCL_SUCCESS;
         }
         u32 localPort = commPortConfig_.devPortSwitchOn ? HCCL_INVALID_PORT : GetLocalNicPort(NicType::DEVICE_NIC_TYPE);
-        return Heartbeat::GetInstance(deviceLogicId_).RegisterToHeartBeat(userRank_, deviceType_, rankInfoList_, localPort, isNeedInitNic_, identifier_,useSuperPodMode_, isUsedRdmaLevel0_, retryEnable_, IsEnableBackupLink());
+        return Heartbeat::GetInstance(userDevId_).RegisterToHeartBeat(userRank_, deviceType_, rankInfoList_, localPort, isNeedInitNic_, identifier_,useSuperPodMode_, isUsedRdmaLevel0_, retryEnable_, IsEnableBackupLink());
     }
 
     HcclResult HcclCommunicator::RegisterToHeartBeat(u32 peerRankId, string &tag)
     {
         u32 localPort = commPortConfig_.devPortSwitchOn ? HCCL_INVALID_PORT : GetLocalNicPort(NicType::DEVICE_NIC_TYPE);
-        return Heartbeat::GetInstance(deviceLogicId_).RegisterToHeartBeat(userRank_, deviceType_, rankInfoList_, localPort, isNeedInitNic_, peerRankId, identifier_, tag, useSuperPodMode_, isUsedRdmaLevel0_, retryEnable_, IsEnableBackupLink());
+        return Heartbeat::GetInstance(userDevId_).RegisterToHeartBeat(userRank_, deviceType_, rankInfoList_, localPort, isNeedInitNic_, peerRankId, identifier_, tag, useSuperPodMode_, isUsedRdmaLevel0_, retryEnable_, IsEnableBackupLink());
     }
 
     void HcclCommunicator::UnRegisterToHeartBeat()
     {
         for (auto tag : hbSendRecvTags_) {
-            Heartbeat::GetInstance(deviceLogicId_).UnRegisterToHeartBeat(deviceType_, identifier_, tag);
+            Heartbeat::GetInstance(userDevId_).UnRegisterToHeartBeat(deviceType_, identifier_, tag);
         }
-        Heartbeat::GetInstance(deviceLogicId_).UnRegisterToHeartBeat(deviceType_, identifier_);
+        Heartbeat::GetInstance(userDevId_).UnRegisterToHeartBeat(deviceType_, identifier_);
     }
 
     void HcclCommunicator::UnRegisterToCommConfiger()
@@ -2609,19 +2609,19 @@ namespace hccl
 
     HcclResult HcclCommunicator::GetDeviceId(s32 &deviceId) const
     {
-        deviceId = deviceLogicId_;
+        deviceId = userDevId_;
         return HCCL_SUCCESS;
     }
 
     HcclResult HcclCommunicator::GetCqeError(HcclResult &result)
     {
-        CHK_RET(Heartbeat::GetInstance(deviceLogicId_).CheckErrorCqe(identifier_, result));
+        CHK_RET(Heartbeat::GetInstance(userDevId_).CheckErrorCqe(identifier_, result));
         return HCCL_SUCCESS;
     }
 
     HcclResult HcclCommunicator::GetOpInconsistentError(HcclResult &result)
     {
-        CHK_RET(Heartbeat::GetInstance(deviceLogicId_).CheckOpInconsistentError(identifier_, result));
+        CHK_RET(Heartbeat::GetInstance(userDevId_).CheckOpInconsistentError(identifier_, result));
         return HCCL_SUCCESS;
     }
 
@@ -4409,7 +4409,7 @@ namespace hccl
         CHK_PRT_RET(isInvalidComm_,
             HCCL_ERROR("[HcclCommunicator][%s] comm[%s], rank[%u], devId[%d], snapshot recoverying, "
             "this comm is invalid, no operator is allowed to execute.",
-            __func__, identifier_.c_str(), userRank_, deviceLogicId_), HCCL_E_UNAVAIL);
+            __func__, identifier_.c_str(), userRank_, userDevId_), HCCL_E_UNAVAIL);
 
         if (retryEnable_ && needWarnAboutReduceProdInt64_ && IsReduceWithInt64OrProd(opType, opParam)) {
             HCCL_RUN_WARNING("[HcclCommunicator][%s]comm[%s], opType[%d], reduceType[%d]. Reduce operators with prod operation or int64 data type. This operator type unsupportd for AICPU mode, retry disabled",
@@ -4542,7 +4542,7 @@ namespace hccl
                 if (isUseRankPort_) {
                     std::vector<u32> &nicPorts = groupNicRanksPort_.empty() ? nicRanksPort_ : groupNicRanksPort_;
                     std::vector<u32> &vnicPorts = groupVnicRanksPort_.empty() ? vnicRanksPort_ : groupVnicRanksPort_;
-                    Heartbeat::GetInstance(deviceLogicId_).SetRankPortInfo(isUseRankPort_, nicPorts, vnicPorts, commPortConfig_.devPortSwitchOn);
+                    Heartbeat::GetInstance(userDevId_).SetRankPortInfo(isUseRankPort_, nicPorts, vnicPorts, commPortConfig_.devPortSwitchOn);
                 }
                 // 开始注册心跳
                 if (opType == HcclCMDType::HCCL_CMD_SEND) {
@@ -4721,7 +4721,7 @@ namespace hccl
                     if (isUseRankPort_) {
                         std::vector<u32>& nicPorts = groupNicRanksPort_.empty() ? nicRanksPort_ : groupNicRanksPort_;
                         std::vector<u32>& vnicPorts = groupVnicRanksPort_.empty() ? vnicRanksPort_ : groupVnicRanksPort_;
-                        Heartbeat::GetInstance(deviceLogicId_).SetRankPortInfo(
+                        Heartbeat::GetInstance(userDevId_).SetRankPortInfo(
                             isUseRankPort_, nicPorts, vnicPorts, commPortConfig_.devPortSwitchOn);
                     }
                     CHK_RET(RegisterToHeartBeat());
@@ -4740,7 +4740,7 @@ namespace hccl
         CHK_PRT_RET(isInvalidComm_,
             HCCL_ERROR("[HcclCommunicator][%s] comm[%s], rank[%u], devId[%d], snapshot recoverying, "
             "this comm is invalid, no operator is allowed to execute.",
-            __func__, identifier_.c_str(), userRank_, deviceLogicId_), HCCL_E_UNAVAIL);
+            __func__, identifier_.c_str(), userRank_, userDevId_), HCCL_E_UNAVAIL);
 
         std::string &tag = opParam.tag;
         u32 aivCoreLimit = numBlocks_;
@@ -4894,7 +4894,7 @@ namespace hccl
                 if (isUseRankPort_) {
                     std::vector<u32> &nicPorts = groupNicRanksPort_.empty() ? nicRanksPort_ : groupNicRanksPort_;
                     std::vector<u32> &vnicPorts = groupVnicRanksPort_.empty() ? vnicRanksPort_ : groupVnicRanksPort_;
-                    Heartbeat::GetInstance(deviceLogicId_).SetRankPortInfo(isUseRankPort_, nicPorts, vnicPorts, commPortConfig_.devPortSwitchOn);
+                    Heartbeat::GetInstance(userDevId_).SetRankPortInfo(isUseRankPort_, nicPorts, vnicPorts, commPortConfig_.devPortSwitchOn);
                 }
                 CHK_RET(RegisterToHeartBeat());
             }
@@ -5690,7 +5690,7 @@ namespace hccl
     {
         opResPara_.topoInfo.userRank = userRank_;
         opResPara_.topoInfo.userRankSize = userRankSize_;
-        opResPara_.topoInfo.deviceLogicId = deviceLogicId_;
+        opResPara_.topoInfo.userDevId = userDevId_;
         opResPara_.topoInfo.isSingleMeshAggregation = isSingleMeshAggregation_;
         opResPara_.topoInfo.deviceNumPerAggregation = deviceNumPerAggregation_;
         opResPara_.topoInfo.superPodNum = superPodNum_;
@@ -6660,7 +6660,7 @@ namespace hccl
             u32 slaveNum = algResResponse.slaveStreams.size();
             algResResponse.threadManage.resize(slaveNum);
             for (u32 ringIndex = 0; ringIndex < slaveNum; ringIndex++) {
-                algResResponse.threadManage[ringIndex].reset(new (std::nothrow) ThreadManage(deviceLogicId_,
+                algResResponse.threadManage[ringIndex].reset(new (std::nothrow) ThreadManage(userDevId_,
                                                                                              userRank_,
                                                                                              dispatcher_));
                 CHK_SMART_PTR_NULL(algResResponse.threadManage[ringIndex]);
@@ -6698,7 +6698,7 @@ namespace hccl
                 rankListStr += (std::to_string(remoteRank) + ";");
             }
             HCCL_DEBUG("identifier[%s] newTag[%s] rankList[%s]", identifier_.c_str(), newTag.c_str(), rankListStr.c_str());
-            CHK_RET(OpRetryManager::AddLinkInfoByIdentifier(deviceLogicId_, identifier_, newTag, rankList));
+            CHK_RET(OpRetryManager::AddLinkInfoByIdentifier(userDevId_, identifier_, newTag, rankList));
         }
 
         if (IsEnableBackupLink()) {
@@ -6775,7 +6775,7 @@ namespace hccl
                 rankListStr += (std::to_string(remoteRank) + ";");
             }
             HCCL_DEBUG("identifier[%s] newTag[%s] rankList[%s]", identifier_.c_str(), newTag.c_str(), rankListStr.c_str());
-            CHK_RET(OpRetryManager::AddLinkInfoByIdentifier(deviceLogicId_, identifier_, newTag, rankList, true));
+            CHK_RET(OpRetryManager::AddLinkInfoByIdentifier(userDevId_, identifier_, newTag, rankList, true));
         }
         if (IsEnableBackupLink()) {
             StateGuard<HcclCommunicator, HcclCommState> guard(this, HcclCommState::BUILDING);
@@ -7606,10 +7606,10 @@ namespace hccl
         auto getAicpuTaskExceptionCallBack = [this]() {
             return this->GetAicpuTaskException();
         };
-        RegisterGetAicpuTaskExceptionCallBack(streamId, deviceLogicId_, getAicpuTaskExceptionCallBack);
+        RegisterGetAicpuTaskExceptionCallBack(streamId, userDevId_, getAicpuTaskExceptionCallBack);
         aicpuStreamIds_.insert(streamId);
         if (streamId != opParam.stream.id()) {
-            RegisterGetAicpuTaskExceptionCallBack(opParam.stream.id(), deviceLogicId_, getAicpuTaskExceptionCallBack);
+            RegisterGetAicpuTaskExceptionCallBack(opParam.stream.id(), userDevId_, getAicpuTaskExceptionCallBack);
             aicpuStreamIds_.insert(opParam.stream.id());
         }
 
@@ -7632,7 +7632,7 @@ namespace hccl
 
         u32 timeOut = (opResPara_.config.notifyWaitTime == 0) ? opResPara_.config.notifyWaitTime :
                                                                (opResPara_.config.notifyWaitTime + AICPU_H2D_TIMEOUT_INC);
-        OrderLaunch& orderLaunch = OrderLaunch::GetInstance(deviceLogicId_);
+        OrderLaunch& orderLaunch = OrderLaunch::GetInstance(userDevId_);
         std::shared_ptr<LocalNotify> notify0;
         std::shared_ptr<LocalNotify> notify1;
         if (opParam.isCapture) {
@@ -7685,7 +7685,7 @@ namespace hccl
 
         // 向GE申请流的时候，图粒度的流排在第一个，所以在streams列表中，第一条流是图粒度的附属从流
         s32 graphAttachedStreamId = 0;
-        OrderLaunch& orderLaunch = OrderLaunch::GetInstance(deviceLogicId_);
+        OrderLaunch& orderLaunch = OrderLaunch::GetInstance(userDevId_);
         auto& graphStream = streams[GRAPH_ATTACHED_STREAM_INDEX];
         CHK_RET(hrtGetStreamId(graphStream, graphAttachedStreamId));
         orderLaunch.SetHcomStream(graphId, Stream(graphStream, false));
@@ -8088,7 +8088,7 @@ namespace hccl
         if (commPortConfig_.devPortSwitchOn) {
             std::vector<u32> &nicPorts = groupNicRanksPort_.empty() ? nicRanksPort_ : groupNicRanksPort_;
             std::vector<u32> &vnicPorts = groupVnicRanksPort_.empty() ? vnicRanksPort_ : groupVnicRanksPort_;
-            Heartbeat::GetInstance(deviceLogicId_).SetRankPortInfo(isUseRankPort_, nicPorts, vnicPorts,
+            Heartbeat::GetInstance(userDevId_).SetRankPortInfo(isUseRankPort_, nicPorts, vnicPorts,
                 commPortConfig_.devPortSwitchOn);
         }
         CHK_RET(RegisterToHeartBeat());
@@ -9160,9 +9160,9 @@ namespace hccl
             return HCCL_SUCCESS;
         }
         if (userRankSize_ <= 1) {
-            HCCL_RUN_INFO("[HcclCommunicator][RegisterToSnapshot]comm identifier[%s], deviceLogicId[%d], "
+            HCCL_RUN_INFO("[HcclCommunicator][RegisterToSnapshot]comm identifier[%s], userDevId[%d], "
                 "rank size[%u] is no greater than 1, and then will not register to snapshot",
-                identifier_.c_str(), deviceLogicId_, userRankSize_);
+                identifier_.c_str(), userDevId_, userRankSize_);
             return HCCL_SUCCESS;
         }
         auto setInvalidCommCallback = [this](bool isInvalid) {
@@ -9174,10 +9174,10 @@ namespace hccl
         auto postProcessCallback = [this]() {
             return this->SnapshotCheckPostProcess();
         };
-        CHK_RET(SnapshotControl::GetInstance(deviceLogicId_).RegisterComm(identifier_, setInvalidCommCallback,
+        CHK_RET(SnapshotControl::GetInstance(userDevId_).RegisterComm(identifier_, setInvalidCommCallback,
             preProcessCallback, postProcessCallback));
         if (IsEnableBackupLink()) {
-            CHK_RET(SnapshotControl::GetInstance(deviceLogicId_).RegisterBackup(identifier_, deviceBackUpPhyId_));
+            CHK_RET(SnapshotControl::GetInstance(userDevId_).RegisterBackup(identifier_, deviceBackUpPhyId_));
         }
         return HCCL_SUCCESS;
     }
@@ -9188,22 +9188,22 @@ namespace hccl
             return HCCL_SUCCESS;
         }
         if (userRankSize_ <= 1) {
-            HCCL_RUN_INFO("[HcclCommunicator][UnRegisterFromSnapshot]comm identifier[%s], deviceLogicId[%d], "
+            HCCL_RUN_INFO("[HcclCommunicator][UnRegisterFromSnapshot]comm identifier[%s], userDevId[%d], "
                 "rank size[%u] is no greater than 1, and then will not unregister from snapshot",
-                identifier_.c_str(), deviceLogicId_, userRankSize_);
+                identifier_.c_str(), userDevId_, userRankSize_);
             return HCCL_SUCCESS;
         }
-        CHK_RET(SnapshotControl::GetInstance(deviceLogicId_).UnRegisterComm(identifier_));
+        CHK_RET(SnapshotControl::GetInstance(userDevId_).UnRegisterComm(identifier_));
         if (IsEnableBackupLink()) {
-            CHK_RET(SnapshotControl::GetInstance(deviceLogicId_).UnRegisterBackup(identifier_, deviceBackUpPhyId_));
+            CHK_RET(SnapshotControl::GetInstance(userDevId_).UnRegisterBackup(identifier_, deviceBackUpPhyId_));
         }
         return HCCL_SUCCESS;
     }
 
     HcclResult HcclCommunicator::SetInvalidComm(bool isInvalid) {
         isInvalidComm_ = isInvalid;
-        HCCL_INFO("[HcclCommunicator][SetInvalidComm] comm[%s] is set to invalid, rank[%u], deviceLogicId[%d]",
-            identifier_.c_str(), userRank_, deviceLogicId_);
+        HCCL_INFO("[HcclCommunicator][SetInvalidComm] comm[%s] is set to invalid, rank[%u], userDevId[%d]",
+            identifier_.c_str(), userRank_, userDevId_);
         return HCCL_SUCCESS;
     }
 
@@ -9213,39 +9213,39 @@ namespace hccl
         auto pauseTimeout = std::chrono::seconds(GetExternalInputHcclLinkTimeOut());
         auto startTime = std::chrono::steady_clock::now();
         while (true) {
-            CHK_PRT_BREAK(Heartbeat::GetInstance(deviceLogicId_).IsPaused(),
-                HCCL_INFO("[HcclCommunicator][SnapshotCheckPreProcess] comm[%s], rank[%u], deviceLogicId[%d], "
-                "heartbeat thread has been paused.", identifier_.c_str(), userRank_, deviceLogicId_),);
+            CHK_PRT_BREAK(Heartbeat::GetInstance(userDevId_).IsPaused(),
+                HCCL_INFO("[HcclCommunicator][SnapshotCheckPreProcess] comm[%s], rank[%u], userDevId[%d], "
+                "heartbeat thread has been paused.", identifier_.c_str(), userRank_, userDevId_),);
             CHK_PRT_BREAK((std::chrono::steady_clock::now() - startTime) >= pauseTimeout,
-                HCCL_ERROR("[HcclCommunicator][SnapshotCheckPreProcess] comm[%s], rank[%u], deviceLogicId[%d], "
+                HCCL_ERROR("[HcclCommunicator][SnapshotCheckPreProcess] comm[%s], rank[%u], userDevId[%d], "
                 "pause heartbeat thread timeout[%u s].",
-                identifier_.c_str(), userRank_, deviceLogicId_, GetExternalInputHcclLinkTimeOut()), errorFlag = true);
+                identifier_.c_str(), userRank_, userDevId_, GetExternalInputHcclLinkTimeOut()), errorFlag = true);
         }
         startTime = std::chrono::steady_clock::now();
         while (retryEnable_ && opRetryManager_) {
             CHK_PRT_BREAK(opRetryManager_->IsPaused(identifier_),
-                HCCL_INFO("[HcclCommunicator][SnapshotCheckPreProcess] comm[%s], rank[%u], deviceLogicId[%d], "
-                "opretry threads have been paused.", identifier_.c_str(), userRank_, deviceLogicId_),);
+                HCCL_INFO("[HcclCommunicator][SnapshotCheckPreProcess] comm[%s], rank[%u], userDevId[%d], "
+                "opretry threads have been paused.", identifier_.c_str(), userRank_, userDevId_),);
             CHK_PRT_BREAK((std::chrono::steady_clock::now() - startTime) >= pauseTimeout,
-                HCCL_ERROR("[HcclCommunicator][SnapshotCheckPreProcess] comm[%s], rank[%u], deviceLogicId[%d], "
+                HCCL_ERROR("[HcclCommunicator][SnapshotCheckPreProcess] comm[%s], rank[%u], userDevId[%d], "
                 "pause opretry threads timeout[%u s].",
-                identifier_.c_str(), userRank_, deviceLogicId_, GetExternalInputHcclLinkTimeOut()), errorFlag = true);
+                identifier_.c_str(), userRank_, userDevId_, GetExternalInputHcclLinkTimeOut()), errorFlag = true);
         }
         startTime = std::chrono::steady_clock::now();
         while (zeroCopyMemoryAgent_) {
             CHK_PRT_BREAK(zeroCopyMemoryAgent_->IsPaused(),
-                HCCL_INFO("[HcclCommunicator][SnapshotCheckPreProcess] comm[%s], rank[%u], deviceLogicId[%d], "
-                "zero-copy memory agent thread has been paused.", identifier_.c_str(), userRank_, deviceLogicId_),);
+                HCCL_INFO("[HcclCommunicator][SnapshotCheckPreProcess] comm[%s], rank[%u], userDevId[%d], "
+                "zero-copy memory agent thread has been paused.", identifier_.c_str(), userRank_, userDevId_),);
             CHK_PRT_BREAK((std::chrono::steady_clock::now() - startTime) >= pauseTimeout,
-                HCCL_ERROR("[HcclCommunicator][SnapshotCheckPreProcess] comm[%s], rank[%u], deviceLogicId[%d], "
+                HCCL_ERROR("[HcclCommunicator][SnapshotCheckPreProcess] comm[%s], rank[%u], userDevId[%d], "
                 "pause zero-copy memory agent thread timeout[%u s].",
-                identifier_.c_str(), userRank_, deviceLogicId_, GetExternalInputHcclLinkTimeOut()), errorFlag = true);
+                identifier_.c_str(), userRank_, userDevId_, GetExternalInputHcclLinkTimeOut()), errorFlag = true);
         }
         CHK_PRT_RET(errorFlag, HCCL_ERROR("[HcclCommunicator][SnapshotCheckPreProcess] comm[%s], rank[%u], "
-            "deviceLogicId[%d], snapshot pre-process fail due to some background threads pause timeout, please check.",
-            identifier_.c_str(), userRank_, deviceLogicId_), HCCL_E_INTERNAL);
-        HCCL_INFO("[HcclCommunicator][SnapshotCheckPreProcess] comm[%s], rank[%u], deviceLogicId[%d], "
-            "snapshot pre-process success.", identifier_.c_str(), userRank_, deviceLogicId_);
+            "userDevId[%d], snapshot pre-process fail due to some background threads pause timeout, please check.",
+            identifier_.c_str(), userRank_, userDevId_), HCCL_E_INTERNAL);
+        HCCL_INFO("[HcclCommunicator][SnapshotCheckPreProcess] comm[%s], rank[%u], userDevId[%d], "
+            "snapshot pre-process success.", identifier_.c_str(), userRank_, userDevId_);
         return HCCL_SUCCESS;
     }
 
@@ -9255,39 +9255,39 @@ namespace hccl
         auto resumeTimeout = std::chrono::seconds(GetExternalInputHcclLinkTimeOut());
         auto startTime = std::chrono::steady_clock::now();
         while (true) {
-            CHK_PRT_BREAK(Heartbeat::GetInstance(deviceLogicId_).IsResumed(),
-                HCCL_INFO("[HcclCommunicator][SnapshotCheckPostProcess] comm[%s], rank[%u], deviceLogicId[%d], "
-                "heartbeat thread has been resumed.", identifier_.c_str(), userRank_, deviceLogicId_),);
+            CHK_PRT_BREAK(Heartbeat::GetInstance(userDevId_).IsResumed(),
+                HCCL_INFO("[HcclCommunicator][SnapshotCheckPostProcess] comm[%s], rank[%u], userDevId[%d], "
+                "heartbeat thread has been resumed.", identifier_.c_str(), userRank_, userDevId_),);
             CHK_PRT_BREAK((std::chrono::steady_clock::now() - startTime) >= resumeTimeout,
-                HCCL_ERROR("[HcclCommunicator][SnapshotCheckPostProcess] comm[%s], rank[%u], deviceLogicId[%d], "
+                HCCL_ERROR("[HcclCommunicator][SnapshotCheckPostProcess] comm[%s], rank[%u], userDevId[%d], "
                 "resume heartbeat thread timeout[%u s].",
-                identifier_.c_str(), userRank_, deviceLogicId_, GetExternalInputHcclLinkTimeOut()), errorFlag = true);
+                identifier_.c_str(), userRank_, userDevId_, GetExternalInputHcclLinkTimeOut()), errorFlag = true);
         }
         startTime = std::chrono::steady_clock::now();
         while (retryEnable_ && opRetryManager_) {
             CHK_PRT_BREAK(opRetryManager_->IsResumed(identifier_),
-                HCCL_INFO("[HcclCommunicator][SnapshotCheckPostProcess] comm[%s], rank[%u], deviceLogicId[%d], "
-                "opretry threads have been resumed.", identifier_.c_str(), userRank_, deviceLogicId_),);
+                HCCL_INFO("[HcclCommunicator][SnapshotCheckPostProcess] comm[%s], rank[%u], userDevId[%d], "
+                "opretry threads have been resumed.", identifier_.c_str(), userRank_, userDevId_),);
             CHK_PRT_BREAK((std::chrono::steady_clock::now() - startTime) >= resumeTimeout,
-                HCCL_ERROR("[HcclCommunicator][SnapshotCheckPostProcess] comm[%s], rank[%u], deviceLogicId[%d], "
+                HCCL_ERROR("[HcclCommunicator][SnapshotCheckPostProcess] comm[%s], rank[%u], userDevId[%d], "
                 "resume opretry threads timeout[%u s].",
-                identifier_.c_str(), userRank_, deviceLogicId_, GetExternalInputHcclLinkTimeOut()), errorFlag = true);
+                identifier_.c_str(), userRank_, userDevId_, GetExternalInputHcclLinkTimeOut()), errorFlag = true);
         }
         startTime = std::chrono::steady_clock::now();
         while (zeroCopyMemoryAgent_) {
             CHK_PRT_BREAK(zeroCopyMemoryAgent_->IsResumed(),
-                HCCL_INFO("[HcclCommunicator][SnapshotCheckPostProcess] comm[%s], rank[%u], deviceLogicId[%d], "
-                "zero-copy memory agent thread has been resumed.", identifier_.c_str(), userRank_, deviceLogicId_),);
+                HCCL_INFO("[HcclCommunicator][SnapshotCheckPostProcess] comm[%s], rank[%u], userDevId[%d], "
+                "zero-copy memory agent thread has been resumed.", identifier_.c_str(), userRank_, userDevId_),);
             CHK_PRT_BREAK((std::chrono::steady_clock::now() - startTime) >= resumeTimeout,
-                HCCL_ERROR("[HcclCommunicator][SnapshotCheckPostProcess] comm[%s], rank[%u], deviceLogicId[%d], "
+                HCCL_ERROR("[HcclCommunicator][SnapshotCheckPostProcess] comm[%s], rank[%u], userDevId[%d], "
                 "resume zero-copy memory agent thread timeout[%u s].",
-                identifier_.c_str(), userRank_, deviceLogicId_, GetExternalInputHcclLinkTimeOut()), errorFlag = true);
+                identifier_.c_str(), userRank_, userDevId_, GetExternalInputHcclLinkTimeOut()), errorFlag = true);
         }
         CHK_PRT_RET(errorFlag, HCCL_ERROR("[HcclCommunicator][SnapshotCheckPostProcess] comm[%s], rank[%u], "
-            "deviceLogicId[%d], snapshot post-process check fail due to some background threads resume timeout, "
-            "please check.", identifier_.c_str(), userRank_, deviceLogicId_), HCCL_E_INTERNAL);
-        HCCL_INFO("[HcclCommunicator][SnapshotCheckPostProcess] comm[%s], rank[%u], deviceLogicId[%d], "
-            "snapshot post-process check success.", identifier_.c_str(), userRank_, deviceLogicId_);
+            "userDevId[%d], snapshot post-process check fail due to some background threads resume timeout, "
+            "please check.", identifier_.c_str(), userRank_, userDevId_), HCCL_E_INTERNAL);
+        HCCL_INFO("[HcclCommunicator][SnapshotCheckPostProcess] comm[%s], rank[%u], userDevId[%d], "
+            "snapshot post-process check success.", identifier_.c_str(), userRank_, userDevId_);
         return HCCL_SUCCESS;
     }
 
@@ -9330,7 +9330,7 @@ namespace hccl
             identifier_.c_str(), realUserRank_, userRankSize_, stride, devicePhyId_);
         
         symmetricMemoryAgent_ = std::make_shared<SymmetricMemoryAgent>(socketManager_, devicePhyId_,
-            deviceLogicId_, localVnicIp_, rankInfoList_, realUserRank_, useSuperPodMode_, identifier_);
+            userDevId_, localVnicIp_, rankInfoList_, realUserRank_, useSuperPodMode_, identifier_);
         CHK_SMART_PTR_NULL(symmetricMemoryAgent_);
 
         symmetricMemory_ = std::make_unique<SymmetricMemory>(realUserRank_, userRankSize_, stride, symmetricMemoryAgent_);

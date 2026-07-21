@@ -106,7 +106,7 @@ private:
 #ifdef __cplusplus
 extern "C" {
 #endif // __cplusplus
-extern void RegisterGetAicpuTaskExceptionCallBackV2(s32 streamId, u32 deviceLogicId, Hccl::GetAicpuTaskExceptionCallBack p1);
+extern void RegisterGetAicpuTaskExceptionCallBackV2(s32 streamId, u32 userDevId, Hccl::GetAicpuTaskExceptionCallBack p1);
 #ifdef __cplusplus
 }
 #endif // __cplusplus

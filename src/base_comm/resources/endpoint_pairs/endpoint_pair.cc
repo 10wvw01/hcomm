@@ -35,9 +35,9 @@ HcclResult EndpointPair::Init()
 {
     EXCEPTION_CATCH(socketMgr_ = std::make_unique<SocketMgr>(), return HCCL_E_PTR);
     channelHandles_.clear();
-    s32 devLogicId;
-    CHK_RET(hrtGetDevice(&devLogicId));
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(devLogicId), devicePhyId_));
+    s32 userDevId;
+    CHK_RET(hrtGetDevice(&userDevId));
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(userDevId), devicePhyId_));
 
     return HCCL_SUCCESS;
 }
@@ -69,11 +69,11 @@ HcclResult EndpointPair::GetHostSocketWithRank(const uint32_t myRank, const uint
 HcclResult EndpointPair::EnsureSocketMgrCompat(const uint32_t myRank, const std::string &socketTag)
 {
     if (!socketMgrCompat_) {
-        int32_t devLogicId = HcclGetThreadDeviceId();
+        int32_t userDevId = HcclGetThreadDeviceId();
         uint32_t devPhyId{0};
-        CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<uint32_t>(devLogicId), devPhyId));
+        CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<uint32_t>(userDevId), devPhyId));
         EXCEPTION_CATCH(socketMgrCompat_ =
-            std::make_unique<Hccl::SocketManager>(myRank, devPhyId, devLogicId, socketTag),
+            std::make_unique<Hccl::SocketManager>(myRank, devPhyId, userDevId, socketTag),
             return HCCL_E_PTR);
         CHK_PTR_NULL(rankIpPortMap_);
         socketMgrCompat_->SetDeviceServerListenPortMap(*rankIpPortMap_);

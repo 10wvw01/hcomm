@@ -89,18 +89,18 @@ static HcclResult GetDieIdByChannel(const ChannelHandle channel, uint32_t &dieId
 static HcclResult GetDieIdByChannels(const std::unordered_set<ChannelHandle> &channels, uint32_t &dieId)
 {
     if (channels.empty()) {
-        int32_t devLogicId = HcclGetThreadDeviceId();
+        int32_t userDevId = HcclGetThreadDeviceId();
         for (uint32_t die = 0; die < CCU_MAX_IODIE_NUM; die++) {
             bool enableFlag = false;
-            CHK_RET(static_cast<HcclResult>(CcuGetDieEnableInfo(devLogicId, die, enableFlag)));
+            CHK_RET(static_cast<HcclResult>(CcuGetDieEnableInfo(userDevId, die, enableFlag)));
             if (enableFlag) {
                 dieId = die;
                 return HcclResult::HCCL_SUCCESS;
             }
         }
 
-        HCCL_ERROR("[CcuKernel][%s] failed, all dies are disable, devLogicId[%d].",
-            __func__, devLogicId);
+        HCCL_ERROR("[CcuKernel][%s] failed, all dies are disable, userDevId[%d].",
+            __func__, userDevId);
         return HcclResult::HCCL_E_INTERNAL;
     }
 

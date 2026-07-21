@@ -24,8 +24,8 @@
 
 namespace Hccl {
 
-CcuTransportMgr::CcuTransportMgr(const CommunicatorImpl &comm, const int32_t devLogicId)
-    : comm(&comm), devLogicId_(devLogicId)
+CcuTransportMgr::CcuTransportMgr(const CommunicatorImpl &comm, const int32_t userDevId)
+    : comm(&comm), userDevId_(userDevId)
 {
 }
 

@@ -247,7 +247,7 @@ void SocketManager::ServerInitAll(NewRankInfo &rankInfo)
     PhyTopoBuilder::GetInstance().Build(topoPath);
 
     std::lock_guard<std::mutex> lock(socketLock);
-    auto devLogicId = HrtGetDevice();
+    auto userDevId = HrtGetDevice();
     auto &serverSocketMap = SocketManager::GetServerSocketMap();
     u32 rankId = rankInfo.rankId;
     u32 localId = rankInfo.localId;
@@ -288,7 +288,7 @@ void SocketManager::ServerInitAll(NewRankInfo &rankInfo)
                         IpAddress ipAddress = localPort.GetAddr();
                         NicType nicType = localPort.GetType() == PortDeploymentType::P2P ? NicType::DEVICE_VNIC_TYPE : NicType::DEVICE_NIC_TYPE;
                         auto serverSocket = std::make_shared<Socket>(hccpSocketHandle, ipAddress, listenPort, ipAddress, "server", SocketRole::SERVER, nicType);
-                        PreemptPortManager::GetInstance(devLogicId).ListenPreempt(serverSocket, listenPortRanges, listenPort);
+                        PreemptPortManager::GetInstance(userDevId).ListenPreempt(serverSocket, listenPortRanges, listenPort);
                         serverSocketMap[localPort] = std::move(serverSocket);
                         HCCL_RUN_INFO("[SocketManager::%s] Device %s listen the preempt port %u", __func__, localPort.Describe().c_str(), listenPort);
                     }
@@ -393,12 +393,12 @@ Socket *SocketManager::GetServerListenSocket(const PortData &localPort) const
 }
 
 SocketManager::SocketManager(
-    const CommunicatorImpl &communicator, u32 localRank, u32 devicePhyId, u32 deviceLogicId,
+    const CommunicatorImpl &communicator, u32 localRank, u32 devicePhyId, u32 userDevId,
     std::function<shared_ptr<Socket>(IpAddress &localIpAddress, IpAddress &remoteIpAddress, u32 listenPort,
                                      SocketHandle socketHandle, const std::string &tag, SocketRole socketRole,
                                      NicType nicType)>
         socketProducer)
-    : comm(&communicator), localRank(localRank), devicePhyId(devicePhyId), deviceLogicId_(deviceLogicId)
+    : comm(&communicator), localRank(localRank), devicePhyId(devicePhyId), userDevId_(userDevId)
 {
     if (socketProducer != nullptr) {
         this->socketProducer = socketProducer;
@@ -409,8 +409,8 @@ SocketManager::SocketManager(
     }
 }
 
-SocketManager::SocketManager(u32 localRank, u32 devicePhyId, u32 deviceLogicId, const std::string &socketTag)
-    : comm(nullptr), localRank(localRank), devicePhyId(devicePhyId), deviceLogicId_(deviceLogicId)
+SocketManager::SocketManager(u32 localRank, u32 devicePhyId, u32 userDevId, const std::string &socketTag)
+    : comm(nullptr), localRank(localRank), devicePhyId(devicePhyId), userDevId_(userDevId)
 {
     socketTag_ = socketTag;
 }

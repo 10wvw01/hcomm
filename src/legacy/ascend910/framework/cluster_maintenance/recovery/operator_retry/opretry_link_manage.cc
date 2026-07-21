@@ -12,14 +12,14 @@
  
 namespace hccl {
  
-OpretryLinkManage &OpretryLinkManage::GetInstance(s32 deviceLogicID)
+OpretryLinkManage &OpretryLinkManage::GetInstance(s32 userDevId)
 {
     static OpretryLinkManage opretryLinkManage[MAX_DEV_NUM];
-    if (static_cast<u32>(deviceLogicID) >= MAX_DEV_NUM) {
-        HCCL_WARNING("[OpretryLinkManage][GetInstance] deviceLogicID[%d] is invalid", deviceLogicID);
+    if (static_cast<u32>(userDevId) >= MAX_DEV_NUM) {
+        HCCL_WARNING("[OpretryLinkManage][GetInstance] userDevId[%d] is invalid", userDevId);
         return opretryLinkManage[0];
     }
-    return opretryLinkManage[deviceLogicID];
+    return opretryLinkManage[userDevId];
 }
 
 OpretryLinkManage::~OpretryLinkManage()

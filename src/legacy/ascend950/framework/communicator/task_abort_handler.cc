@@ -48,15 +48,15 @@ static int32_t TaskAbortPre(const std::vector<HcclCommunicator *> &commVector,
 }
 
 static int32_t TaskAbortPost(const std::vector<HcclCommunicator *> &commVector,
-                             int32_t deviceLogicId,
+                             int32_t userDevId,
                              const std::chrono::seconds &localtimeout) {
   HcclResult ret = HCCL_SUCCESS;
   bool isUseTimeOut = localtimeout != std::chrono::seconds(0);
   std::chrono::seconds elapsed{};
-  if (CcuIsInited(deviceLogicId)) {
-    CHK_RET(HcclCcuTaskKillPreProcess(deviceLogicId));
+  if (CcuIsInited(userDevId)) {
+    CHK_RET(HcclCcuTaskKillPreProcess(userDevId));
   } else {
-    HCCL_INFO("[NsRecovery][Callback] CCU not inited, skip TaskKillPreProcess, deviceLogicId[%d]", deviceLogicId);
+    HCCL_INFO("[NsRecovery][Callback] CCU not inited, skip TaskKillPreProcess, userDevId[%d]", userDevId);
   }
   for (const auto& comm : commVector) {
     if (isUseTimeOut) {
@@ -79,23 +79,23 @@ static int32_t TaskAbortPost(const std::vector<HcclCommunicator *> &commVector,
                   static_cast<int>(TaskAbortResult::TASK_ABORT_TIMEOUT));
     }
   }
-  if (CcuIsInited(deviceLogicId)) {
-    CHK_RET(HcclCcuTaskKillPostProcess(deviceLogicId));
+  if (CcuIsInited(userDevId)) {
+    CHK_RET(HcclCcuTaskKillPostProcess(userDevId));
   } else {
-    HCCL_INFO("[NsRecovery][Callback] CCU not inited, skip TaskKillPostProcess, deviceLogicId[%d]", deviceLogicId);
+    HCCL_INFO("[NsRecovery][Callback] CCU not inited, skip TaskKillPostProcess, userDevId[%d]", userDevId);
   }
   return static_cast<int>(TaskAbortResult::TASK_ABORT_SUCCESS);
 }
 
-int32_t ProcessTaskAbortHandleCallback(int32_t deviceLogicId, aclrtDeviceTaskAbortStage stage, uint32_t timeout,
+int32_t ProcessTaskAbortHandleCallback(int32_t userDevId, aclrtDeviceTaskAbortStage stage, uint32_t timeout,
                                        void* args)
 {
     HcclUs startut = std::chrono::steady_clock::now();
     CHK_PTR_NULL(args);
     auto &commVector = *(static_cast<std::vector<HcclCommunicator *> *>(args));
-    HCCL_INFO("[NsRecovery][Callback] ProcessTaskAbortHandleCallback begin, deviceLogicId [%d], stage [%d], commVector "
+    HCCL_INFO("[NsRecovery][Callback] ProcessTaskAbortHandleCallback begin, userDevId [%d], stage [%d], commVector "
               "size [%lu]",
-              deviceLogicId, stage, commVector.size());
+              userDevId, stage, commVector.size());
     const std::chrono::seconds localtimeout = std::chrono::seconds(timeout);
 
     if (stage == aclrtDeviceTaskAbortStage::ACL_RT_DEVICE_TASK_ABORT_PRE) {
@@ -105,7 +105,7 @@ int32_t ProcessTaskAbortHandleCallback(int32_t deviceLogicId, aclrtDeviceTaskAbo
         }
     }
     else if (stage == aclrtDeviceTaskAbortStage::ACL_RT_DEVICE_TASK_ABORT_POST) {
-        auto result = TaskAbortPost(commVector, deviceLogicId, localtimeout);
+        auto result = TaskAbortPost(commVector, userDevId, localtimeout);
         if (result != static_cast<int>(TaskAbortResult::TASK_ABORT_SUCCESS)) {
           return result;
         }

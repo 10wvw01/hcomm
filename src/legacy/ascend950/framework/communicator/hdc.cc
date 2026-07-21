@@ -16,15 +16,15 @@
 
 namespace Hccl {
 
-HDCommunicate::HDCommunicate(u32 deviceLogicId, u32 flag, u32 buffLen)
-    : deviceLogicId(deviceLogicId), flag(flag), buffLen(buffLen)
+HDCommunicate::HDCommunicate(u32 userDevId, u32 flag, u32 buffLen)
+    : userDevId(userDevId), flag(flag), buffLen(buffLen)
 {}
 
 HDCommunicate::~HDCommunicate()
 {
     HCCL_INFO("[~HDCommunicate]start hdc destroy");
     if ((devMem->GetAddr() != 0) && supportDevMemReg) {
-        (void)halHostUnregister(reinterpret_cast<void *>(devMem->GetAddr()), deviceLogicId);
+        (void)halHostUnregister(reinterpret_cast<void *>(devMem->GetAddr()), userDevId);
     }
 }
 
@@ -270,7 +270,7 @@ HcclResult HDCommunicate::AllocShm()
 
     if (supportDevMemReg) {
         void *hostAddr = nullptr;
-        halHostRegister(reinterpret_cast<void *>(devMem->GetAddr()), devMem->GetSize(), DEV_SVM_MAP_HOST, deviceLogicId, &hostAddr);
+        halHostRegister(reinterpret_cast<void *>(devMem->GetAddr()), devMem->GetSize(), DEV_SVM_MAP_HOST, userDevId, &hostAddr);
 
         hostMem = std::make_unique<HostBuffer>(reinterpret_cast<uintptr_t>(hostAddr), devMem->GetSize());
     } else {

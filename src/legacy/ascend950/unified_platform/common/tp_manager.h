@@ -84,7 +84,7 @@ struct GetTpAttrParam {
 
 class TpManager {
 public:
-    static TpManager &GetInstance(const int32_t deviceLogicId);
+    static TpManager &GetInstance(const int32_t userDevId);
     void Init();
     /// `isSync==true`：同步路径（HOST_NET ctx + RaCtx* 接口），一次返回 SUCCESS。
     /// `isSync==false`：异步三阶段，轮询返回 HCCL_E_AGAIN。
@@ -101,7 +101,7 @@ public:
 
 private:
     bool initFlag{false};
-    uint32_t devLogicId{0};
+    uint32_t userDevId{0};
     uint32_t devPhyId{0};
 
     struct TpInfoCtx {
@@ -217,7 +217,7 @@ private:
 };
 
 /// UbConnection 释放 TpInfo：Release 键须与 GetTpInfo 时的业务 QoS 一致
-void ReleaseUbConnectionTp(int32_t devLogicId, const IpAddress &locAddr, const IpAddress &rmtAddr,
+void ReleaseUbConnectionTp(int32_t userDevId, const IpAddress &locAddr, const IpAddress &rmtAddr,
     TpProtocol tpProtocol, TpInfo &tpInfo, uint32_t requestQos);
 
 } // namespace Hccl
