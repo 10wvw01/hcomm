@@ -50,7 +50,7 @@ private:
     void AddFabricInfo(u32 level);
     void AddPeer2NetLink(const u32 netLayer,  const string &netInstId, RankId rankId, const AddressInfo &addrInfo,
                         const shared_ptr<NetInstance::Fabric> &fabNode, const vector<shared_ptr<PhyTopo::Link>> &links);
-    void AddTopoDescFabricInfo(u32 netLayer);
+    void AddTopoDescFabricInfo();
     void UpdateTopoInstForMyRankOnly();
     const RankLevelInfo &GetRankLevelInfoByNetLayer(const NewRankInfo &rankInfo, u32 netLayer) const;
     // 新增创建NetInstance
