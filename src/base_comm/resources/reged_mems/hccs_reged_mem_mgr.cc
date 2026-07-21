@@ -373,11 +373,11 @@ HcclResult HccsRegedMemMgr::MemoryDisableP2P(const EndpointDesc &localEndpointDe
 {
     HCCL_INFO("[%s] Begin", __FUNCTION__);
     if (localEndpointDesc.loc.device.serverIdx == remoteEndpointDesc.loc.device.serverIdx) {
-        u32 deviceLogicId;
-        CHK_RET(hrtGetDeviceIndexByPhyId(localEndpointDesc.loc.device.devPhyId, deviceLogicId));
-        HCCL_INFO("Need do hrtDisableP2P for device[%u] with deviceLogicId[%u]",
-            remoteEndpointDesc.loc.device.devPhyId, deviceLogicId);
-        CHK_RET(hrtDisableP2P(deviceLogicId, remoteEndpointDesc.loc.device.devPhyId));
+        u32 deviceUserId;
+        CHK_RET(hrtGetDeviceIndexByPhyId(localEndpointDesc.loc.device.devPhyId, deviceUserId));
+        HCCL_INFO("Need do hrtDisableP2P for device[%u] with deviceUserId[%u]",
+            remoteEndpointDesc.loc.device.devPhyId, deviceUserId);
+        CHK_RET(hrtDisableP2P(deviceUserId, remoteEndpointDesc.loc.device.devPhyId));
     }
     return HCCL_SUCCESS;
 }

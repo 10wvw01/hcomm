@@ -29,24 +29,24 @@ public:
     /**
      * @brief 注册扩展指令
      *
-     * @param deviceLogicId device逻辑ID
+     * @param userDevId device逻辑ID
      * @param entity 扩展指令执行实体
      * @param entityId 扩展指令执行实体ID
      * @return HcclResult 返回HcclResult类型的结果
      * @note 无
      */
-    static HcclResult RegisterExtendInstruction(s32 deviceLogicId, ExtInsExeEntity &entity,
+    static HcclResult RegisterExtendInstruction(s32 userDevId, ExtInsExeEntity &entity,
                                                 ExtInsExeEntityId &entityId);
 
     /**
      * @brief 注销扩展指令
      *
-     * @param deviceLogicId device逻辑ID
+     * @param userDevId device逻辑ID
      * @param entityId 扩展指令执行实体ID
      * @return HcclResult 返回HcclResult类型的结果
      * @note 此函数用于注销扩展指令
      */
-    static HcclResult DeregisterExtendInstruction(s32 deviceLogicId, const ExtInsExeEntityId &entityId);
+    static HcclResult DeregisterExtendInstruction(s32 userDevId, const ExtInsExeEntityId &entityId);
 
 private:
 };

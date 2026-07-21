@@ -482,8 +482,8 @@ void TopoInfoExchangeAgent::GenerateAgentID(HcclBasicRankInfo &localRankInfo, st
         }
     }
     agentID.append("/");
-    std::string devID = std::to_string(localRankInfo.deviceLogicID);
-    CHK_PRT_RET(devID.size() > DEVICE_LOGIC_ID_LENGTH, HCCL_ERROR("deviceLogicID[%s] is invalid", devID.c_str()),);
+    std::string devID = std::to_string(localRankInfo.userDevId);
+    CHK_PRT_RET(devID.size() > DEVICE_LOGIC_ID_LENGTH, HCCL_ERROR("userDevId[%s] is invalid", devID.c_str()),);
     // device id转换为4位十进制数字，左对齐补零
     agentID.append(std::string((DEVICE_LOGIC_ID_LENGTH - devID.size()), '0') + devID);
     HCCL_INFO("GenerateAgentID agentID[%s]", agentID.c_str());

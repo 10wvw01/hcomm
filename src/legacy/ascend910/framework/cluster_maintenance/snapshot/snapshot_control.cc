@@ -80,14 +80,14 @@ HcclResult UnResgisterSnapshotCallback()
     return HCCL_SUCCESS;
 }
 
-SnapshotControl &SnapshotControl::GetInstance(s32 deviceLogicId)
+SnapshotControl &SnapshotControl::GetInstance(s32 userDevId)
 {
     static SnapshotControl instances[MAX_MODULE_DEVICE_NUM];
-    if (static_cast<u32>(deviceLogicId) >= MAX_MODULE_DEVICE_NUM) {
+    if (static_cast<u32>(userDevId) >= MAX_MODULE_DEVICE_NUM) {
         return instances[0];
     }
-    instances[deviceLogicId].deviceLogicId_ = deviceLogicId;
-    return instances[deviceLogicId];
+    instances[userDevId].userDevId_ = userDevId;
+    return instances[userDevId];
 }
 
 SnapshotControl::SnapshotControl()
@@ -118,10 +118,10 @@ HcclResult SnapshotControl::SetStatus(SnapshotStatus status)
 {
     std::lock_guard<std::mutex> lock(statusMutex_);
     CHK_PRT_RET(status_ == status,
-        HCCL_DEBUG("[SnapshotControl][SetStatus]status has already been set to [%u], deviceLogicId[%d]",
-            status_, deviceLogicId_), HCCL_SUCCESS);
+        HCCL_DEBUG("[SnapshotControl][SetStatus]status has already been set to [%u], userDevId[%d]",
+            status_, userDevId_), HCCL_SUCCESS);
     status_ = status;
-    HCCL_RUN_INFO("[SnapshotControl][SetStatus]set status to [%u], deviceLogicId[%d]", status_, deviceLogicId_);
+    HCCL_RUN_INFO("[SnapshotControl][SetStatus]set status to [%u], userDevId[%d]", status_, userDevId_);
     return HCCL_SUCCESS;
 }
 
@@ -137,13 +137,13 @@ HcclResult SnapshotControl::RegisterComm(const std::string &identifier, Snapshot
     std::lock_guard<std::mutex> lock(commMutex_);
     if (commCallbacks_.find(identifier) != commCallbacks_.end()) {
         HCCL_WARNING("[SnapshotControl][RegisterComm] comm[%s] has already registered, devId[%d].",
-            identifier.c_str(), deviceLogicId_);
+            identifier.c_str(), userDevId_);
         return HCCL_SUCCESS;
     }
     SnapshotCallbacks callbacks = {setInvalidCommCallback, preProcessCallback, postProcessCallback};
     commCallbacks_.emplace(identifier, callbacks);
     HCCL_RUN_INFO("[SnapshotControl][RegisterComm] comm[%s] register to snapshot control, devId[%d].",
-        identifier.c_str(), deviceLogicId_);
+        identifier.c_str(), userDevId_);
     return HCCL_SUCCESS;
 }
 
@@ -152,7 +152,7 @@ HcclResult SnapshotControl::RegisterBackup(const std::string &identifier, u32 ba
     std::lock_guard<std::mutex> lock(commMutex_);
     backupDeviceCount_[backupDevicePhyId].Ref();
     HCCL_RUN_INFO("[SnapshotControl][RegisterBackup] comm[%s] register backup device to snapshot control, "
-        "devId[%d], backupDevPhyId[%u].", identifier.c_str(), deviceLogicId_, backupDevicePhyId);
+        "devId[%d], backupDevPhyId[%u].", identifier.c_str(), userDevId_, backupDevicePhyId);
     return HCCL_SUCCESS;
 }
 
@@ -162,15 +162,15 @@ HcclResult SnapshotControl::UnRegisterComm(const std::string &identifier)
     auto callbackIter = commCallbacks_.find(identifier);
     if (callbackIter == commCallbacks_.end()) {
         HCCL_RUN_WARNING("[SnapshotControl][UnRegisterComm] "
-            "comm[%s] has not registered and cannot be unregistered, devId[%d].", identifier.c_str(), deviceLogicId_);
+            "comm[%s] has not registered and cannot be unregistered, devId[%d].", identifier.c_str(), userDevId_);
         return HCCL_SUCCESS;
     }
     commCallbacks_.erase(callbackIter);
     HCCL_RUN_INFO("[SnapshotControl][UnRegisterComm] comm[%s] unregister from snapshot control, devId[%d].",
-        identifier.c_str(), deviceLogicId_);
+        identifier.c_str(), userDevId_);
     if (commCallbacks_.empty()) {
         HCCL_RUN_INFO("[SnapshotControl][UnRegisterComm] all comms have unregistered from snapshot control, devId[%d].",
-            deviceLogicId_);
+            userDevId_);
     }
     return HCCL_SUCCESS;
 }
@@ -181,21 +181,21 @@ HcclResult SnapshotControl::UnRegisterBackup(const std::string &identifier, u32 
     auto backupIter = backupDeviceCount_.find(backupDevicePhyId);
     if (backupIter == backupDeviceCount_.end()) {
         HCCL_WARNING("[SnapshotControl][UnRegisterBackup] comm[%s] backupDevicePhyId[%u] has not been registered, "
-            "devId[%d]", identifier.c_str(), backupDevicePhyId, deviceLogicId_);
+            "devId[%d]", identifier.c_str(), backupDevicePhyId, userDevId_);
         return HCCL_SUCCESS;
     }
     int count = backupDeviceCount_[backupDevicePhyId].Unref();
     if (count < 0) {
         HCCL_WARNING("[SnapshotControl][UnRegisterBackup] comm[%s] unregister backup device exceed, "
-            "devId[%d], count[%d]", identifier.c_str(), deviceLogicId_, count);
+            "devId[%d], count[%d]", identifier.c_str(), userDevId_, count);
         return HCCL_SUCCESS;
     }
     HCCL_RUN_INFO("[SnapshotControl][UnRegisterBackup] release backup device phydId[%u], comm[%s], "
-            "devId[%d], count[%d]", backupDevicePhyId, identifier.c_str(), deviceLogicId_, count);
+            "devId[%d], count[%d]", backupDevicePhyId, identifier.c_str(), userDevId_, count);
     if (count == 0) {
         backupDeviceCount_.erase(backupIter);
         HCCL_RUN_INFO("[SnapshotControl][UnRegisterBackup] backup device phydId[%u] is totally released, "
-            "devId[%d], count[%d]", backupDevicePhyId, deviceLogicId_, count);
+            "devId[%d], count[%d]", backupDevicePhyId, userDevId_, count);
     }
     return HCCL_SUCCESS;
 }
@@ -206,16 +206,16 @@ HcclResult SnapshotControl::CheckCommsPreProcess()
     for (auto callbackIter : commCallbacks_) {
         CHK_RET(callbackIter.second.preProcessCallback());
         HCCL_RUN_INFO("[SnapshotControl][CheckCommsPreProcess] comm[%s] check pre-process success, devId[%d].",
-            callbackIter.first.c_str(), deviceLogicId_);
+            callbackIter.first.c_str(), userDevId_);
     }
-    HCCL_INFO("[SnapshotControl][CheckCommsPreProcess] devId[%d], check pre-process success finish.", deviceLogicId_);
+    HCCL_INFO("[SnapshotControl][CheckCommsPreProcess] devId[%d], check pre-process success finish.", userDevId_);
     return HCCL_SUCCESS;
 }
 
 HcclResult SnapshotControl::DevicePreProcess()
 {
     std::lock_guard<std::mutex> lock(commMutex_);
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(deviceLogicId_), devicePhyId_, true));
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(userDevId_), devicePhyId_, true));
 
     HcclResult ret = SnapShotSaveAction(static_cast<s32>(NICDeployment::NIC_DEPLOYMENT_DEVICE), devicePhyId_,
         HcclSaveSnapShotAction::HCCL_SAVE_SNAPSHOT_ACTION_PRE_PROCESSING);
@@ -223,7 +223,7 @@ HcclResult SnapshotControl::DevicePreProcess()
         HCCL_ERROR("[SnapshotControl][DevicePreProcess] call SnapShotSaveAction fail, devicePhyId[%u], action[%u]",
         devicePhyId_, HcclSaveSnapShotAction::HCCL_SAVE_SNAPSHOT_ACTION_PRE_PROCESSING), ret);
     HCCL_INFO("[SnapshotControl][DevicePreProcess] device[%u] do device pre-process success, devId[%d].",
-        devicePhyId_, deviceLogicId_);
+        devicePhyId_, userDevId_);
 
     for (auto backupIter : backupDeviceCount_) {
         ret = SnapShotSaveAction(static_cast<s32>(NICDeployment::NIC_DEPLOYMENT_DEVICE), backupIter.first,
@@ -232,7 +232,7 @@ HcclResult SnapshotControl::DevicePreProcess()
             HCCL_ERROR("[SnapshotControl][DevicePreProcess] call SnapShotSaveAction fail, backup devicePhyId[%u], "
             "action[%u]", backupIter.first, HcclSaveSnapShotAction::HCCL_SAVE_SNAPSHOT_ACTION_PRE_PROCESSING), ret);
         HCCL_INFO("[SnapshotControl][DevicePreProcess] backup device[%u] do device pre-process success, devId[%d].",
-            backupIter.first, deviceLogicId_);
+            backupIter.first, userDevId_);
     }
     return HCCL_SUCCESS;
 }
@@ -247,7 +247,7 @@ HcclResult SnapshotControl::PreProcess()
     }
 
     HCCL_INFO("[SnapshotControl][PreProcess] snapshot pre-process success, devId[%d], devPhyId[%u].",
-        deviceLogicId_, devicePhyId_);
+        userDevId_, devicePhyId_);
     return HCCL_SUCCESS;
 }
 
@@ -257,16 +257,16 @@ HcclResult SnapshotControl::CheckCommsPostProcess()
     for (auto callbackIter : commCallbacks_) {
         CHK_RET(callbackIter.second.postProcessCallback());
         HCCL_RUN_INFO("[SnapshotControl][CheckCommsPostProcess] comm[%s] check post-process success, devId[%d].",
-            callbackIter.first.c_str(), deviceLogicId_);
+            callbackIter.first.c_str(), userDevId_);
     }
-    HCCL_INFO("[SnapshotControl][CheckCommsPostProcess] devId[%d], check post-process finish.", deviceLogicId_);
+    HCCL_INFO("[SnapshotControl][CheckCommsPostProcess] devId[%d], check post-process finish.", userDevId_);
     return HCCL_SUCCESS;
 }
 
 HcclResult SnapshotControl::DevicePostProcess()
 {
     std::lock_guard<std::mutex> lock(commMutex_);
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(deviceLogicId_), devicePhyId_, true));
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(userDevId_), devicePhyId_, true));
 
     HcclResult ret = SnapShotSaveAction(static_cast<s32>(NICDeployment::NIC_DEPLOYMENT_DEVICE), devicePhyId_,
         HcclSaveSnapShotAction::HCCL_SAVE_SNAPSHOT_ACTION_POST_PROCESSING);
@@ -274,7 +274,7 @@ HcclResult SnapshotControl::DevicePostProcess()
         HCCL_ERROR("[SnapshotControl][DevicePostProcess] call SnapShotSaveAction fail, devicePhyId[%u], action[%u]",
         devicePhyId_, HcclSaveSnapShotAction::HCCL_SAVE_SNAPSHOT_ACTION_POST_PROCESSING), ret);
     HCCL_INFO("[SnapshotControl][DevicePostProcess] device[%u] do device post-process success, devId[%d].",
-        devicePhyId_, deviceLogicId_);
+        devicePhyId_, userDevId_);
     
     for (auto backupIter : backupDeviceCount_) {
         ret = SnapShotSaveAction(static_cast<s32>(NICDeployment::NIC_DEPLOYMENT_DEVICE), backupIter.first,
@@ -283,7 +283,7 @@ HcclResult SnapshotControl::DevicePostProcess()
             HCCL_ERROR("[SnapshotControl][DevicePostProcess] call SnapShotSaveAction fail, backup devicePhyId[%u], "
             "action[%u]", backupIter.first, HcclSaveSnapShotAction::HCCL_SAVE_SNAPSHOT_ACTION_POST_PROCESSING), ret);
         HCCL_INFO("[SnapshotControl][DevicePostProcess] backup device[%u] do device post-process success, devId[%d].",
-            backupIter.first, deviceLogicId_);
+            backupIter.first, userDevId_);
     }
     return HCCL_SUCCESS;
 }
@@ -301,7 +301,7 @@ HcclResult SnapshotControl::PostProcess()
     CHK_RET(SetStatus(SnapshotStatus::DEFAULT));
 
     HCCL_INFO("[SnapshotControl][PostProcess] snapshot post-process success, devId[%d], devPhyId[%u].",
-        deviceLogicId_, devicePhyId_);
+        userDevId_, devicePhyId_);
     return HCCL_SUCCESS;
 }
 
@@ -311,29 +311,29 @@ HcclResult SnapshotControl::MarkInvalidComms()
     for (auto callbackIter : commCallbacks_) {
         CHK_RET(callbackIter.second.setInvalidCommCallback(true));
         HCCL_RUN_INFO("[SnapshotControl][MarkInvalidComms] comm[%s] has been marked as invalid comm, devId[%d].",
-            callbackIter.first.c_str(), deviceLogicId_);
+            callbackIter.first.c_str(), userDevId_);
     }
-    HCCL_INFO("[SnapshotControl][MarkInvalidComms] devId[%d], mark invalid comms finish.", deviceLogicId_);
+    HCCL_INFO("[SnapshotControl][MarkInvalidComms] devId[%d], mark invalid comms finish.", userDevId_);
     return HCCL_SUCCESS;
 }
 
 HcclResult SnapshotControl::DeviceRestore()
 {
     std::lock_guard<std::mutex> lock(commMutex_);
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(deviceLogicId_), devicePhyId_, true));
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(userDevId_), devicePhyId_, true));
 
     HcclResult ret = SnapShotRestoreAction(static_cast<s32>(NICDeployment::NIC_DEPLOYMENT_DEVICE), devicePhyId_);
     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[SnapshotControl][DeviceRestore] call SnapShotRestoreAction fail, "
         "devicePhyId[%u]", devicePhyId_), ret);
     HCCL_INFO("[SnapshotControl][DeviceRestore] device[%u] do SnapShotRestoreAction success, devId[%d].",
-        devicePhyId_, deviceLogicId_);
+        devicePhyId_, userDevId_);
     
     for (auto backupIter : backupDeviceCount_) {
         ret = SnapShotRestoreAction(static_cast<s32>(NICDeployment::NIC_DEPLOYMENT_DEVICE), backupIter.first);
         CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[SnapshotControl][DeviceRestore] call SnapShotRestoreAction fail, "
             "backup devicePhyId[%u]", backupIter.first), ret);
         HCCL_INFO("[SnapshotControl][DeviceRestore] backup device[%u] do SnapShotRestoreAction success, devId[%d].",
-            backupIter.first, deviceLogicId_);
+            backupIter.first, userDevId_);
     }
     return HCCL_SUCCESS;
 }
@@ -349,10 +349,10 @@ HcclResult SnapshotControl::Recovery()
     // set device status to stopped, need to skip device operations
     CHK_RET(MarkInvalidComms());
     CHK_RET(SetStatus(SnapshotStatus::RESTORE_SNAPSHOT));
-    CHK_RET(Transport::SetDeviceUnavailable(deviceLogicId_));
+    CHK_RET(Transport::SetDeviceUnavailable(userDevId_));
     CHK_RET(ResetInitState());
     HCCL_INFO("[SnapshotControl][PostProcess] snapshot recovery success, devId[%d], devPhyId[%u].",
-        deviceLogicId_, devicePhyId_);
+        userDevId_, devicePhyId_);
     return HCCL_SUCCESS;
 }
 }

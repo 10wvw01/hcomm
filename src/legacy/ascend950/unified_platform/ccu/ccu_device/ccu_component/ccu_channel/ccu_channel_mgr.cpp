@@ -50,11 +50,11 @@ bool IsEidEmpty(const uint8_t (&eidRaw)[URMA_EID_LEN])
     return true;
 }
 
-CcuChannelMgr::CcuChannelMgr(const int32_t devLogicId, const uint8_t dieId, const uint32_t devPhyId)
-    : devLogicId(devLogicId), dieId(dieId), devPhyId(devPhyId)
+CcuChannelMgr::CcuChannelMgr(const int32_t userDevId, const uint8_t dieId, const uint32_t devPhyId)
+    : userDevId(userDevId), dieId(dieId), devPhyId(devPhyId)
 {
     uint32_t strategy = 0; // 获取失败或为0场景，分配将按资源不足操作
-    (void)CcuResSpecifications::GetInstance(devLogicId).GetChannelNum(dieId, strategy);
+    (void)CcuResSpecifications::GetInstance(userDevId).GetChannelNum(dieId, strategy);
     channelResInfos.resize(strategy);
 }
 
@@ -63,15 +63,15 @@ bool CcuChannelMgr::CheckIfChannelAllocated(const uint32_t channelId) const
     const uint32_t strategy = channelResInfos.size();
     if (channelId >= strategy) {
         HCCL_ERROR("[CcuChannelMgrV1][%s] failed, channelId[%u] is invalid, "
-            "should be less than the channel strategy[%u], devLogicId[%d], dieId[%u].",
-            __func__, channelId, strategy, devLogicId, dieId);
+            "should be less than the channel strategy[%u], userDevId[%d], dieId[%u].",
+            __func__, channelId, strategy, userDevId, dieId);
         return false;
     }
 
     if (channelResInfos[channelId].allocated == false) {
         HCCL_ERROR("[CcuChannelMgrV1][%s] failed, channelId[%u] has not been "
-            "allocated yet, devLogicId[%d], dieId[%u].", __func__, channelId,
-            devLogicId, dieId);
+            "allocated yet, userDevId[%d], dieId[%u].", __func__, channelId,
+            userDevId, dieId);
         return false;
     }
 

@@ -12,8 +12,8 @@
 #include "profiling_manager_pub.h"
 
 namespace hccl {
-ParallelTaskLoader::ParallelTaskLoader(const s32 deviceLogicId, const HcclDispatcher dispatcher)
-    : deviceLogicId_(deviceLogicId), dispatcher_(dispatcher), taskLoaderNum_(0)
+ParallelTaskLoader::ParallelTaskLoader(const s32 userDevId, const HcclDispatcher dispatcher)
+    : userDevId_(userDevId), dispatcher_(dispatcher), taskLoaderNum_(0)
 {}
 
 ParallelTaskLoader::~ParallelTaskLoader()
@@ -38,7 +38,7 @@ HcclResult ParallelTaskLoader::Prepare(std::vector<Stream *> streamsPtr, SubComm
     streamTaskLoader_.resize(streamsPtr_.size());
     // 当前现有的taskLoader无法满足业务多流的使用，需要扩展多流资源
     for (u32 streamIndex = taskLoaderNum_; streamIndex < streamsPtr_.size(); streamIndex++) {
-        streamTaskLoader_[streamIndex].reset(new (std::nothrow) TaskLoader(deviceLogicId_, dispatcher_));
+        streamTaskLoader_[streamIndex].reset(new (std::nothrow) TaskLoader(userDevId_, dispatcher_));
         CHK_SMART_PTR_NULL(streamTaskLoader_[streamIndex]);
         HcclResult ret = streamTaskLoader_[streamIndex]->Init();
         CHK_PRT_RET(ret != HCCL_SUCCESS,

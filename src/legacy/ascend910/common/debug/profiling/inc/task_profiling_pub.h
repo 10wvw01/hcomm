@@ -273,7 +273,7 @@ public:
     static std::mutex mutex_;
 
 public:
-    explicit TaskProfiling(u32 deviceLogicId_, u32 localRank_, u32 rankSize_, bool profilingOn = true);
+    explicit TaskProfiling(u32 userDevId_, u32 localRank_, u32 rankSize_, bool profilingOn = true);
     ~TaskProfiling() override;
 
 public:

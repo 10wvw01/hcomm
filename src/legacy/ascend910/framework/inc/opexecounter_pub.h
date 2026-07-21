@@ -31,7 +31,7 @@ HcclResult ClearOpCounterMem();
 
 class OpExeCounter {
 public:
-    static OpExeCounter& GetInstance(s32 deviceLogicID);
+    static OpExeCounter& GetInstance(s32 userDevId);
     HcclResult AddCounter(const HcclDispatcher &dispatcher, Stream &stream, int flag);
     HcclResult GetCounter(std::pair<int32_t, int32_t> &counter);
     HcclResult InitCounter();

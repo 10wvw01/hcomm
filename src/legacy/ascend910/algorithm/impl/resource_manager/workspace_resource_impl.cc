@@ -19,8 +19,8 @@ const std::string HCCL_KERNEL_OP_TYPE_REDUCESCATTER = "HcomReduceScatter";
 const std::string HCCL_KERNEL_OP_TYPE_ALLTOALL = "HcomAllToAll";
 
 constexpr s64 HCCL_SUB_STREAM_NUM_THREE = 3; // 最大subStream 数量为3
-WorkspaceResourceImpl::WorkspaceResourceImpl(u32 devicePhyId, s32 deviceLogicId, CCLBufferManager *cclBufferManagerPtr)
-    : devicePhyId_(devicePhyId), deviceLogicId_(deviceLogicId), cclBufferManagerPtr_(cclBufferManagerPtr)
+WorkspaceResourceImpl::WorkspaceResourceImpl(u32 devicePhyId, s32 userDevId, CCLBufferManager *cclBufferManagerPtr)
+    : devicePhyId_(devicePhyId), userDevId_(userDevId), cclBufferManagerPtr_(cclBufferManagerPtr)
 {
 }
 

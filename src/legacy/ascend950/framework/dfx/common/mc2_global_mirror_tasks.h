@@ -23,8 +23,8 @@ public:
     static MC2GlobalMirrorTasks &GetInstance();
 
     void Clear();
-    void AddTaskInfo(u32 devLogicId, std::shared_ptr<TaskInfo> taskInfo);
-    std::shared_ptr<TaskInfo> GetTaskInfo(u32 devLogicId, u8 dieId, u8 missionId, u32 instrId) const;
+    void AddTaskInfo(u32 userDevId, std::shared_ptr<TaskInfo> taskInfo);
+    std::shared_ptr<TaskInfo> GetTaskInfo(u32 userDevId, u8 dieId, u8 missionId, u32 instrId) const;
 
 private:
     MC2GlobalMirrorTasks() = default;

@@ -38,7 +38,7 @@ protected:
         const std::vector<std::shared_ptr<HcclSocket> > &sockets, MachinePara &machinePara) override;
     void SetTransportParam(TransportPara &para, MachinePara &machinePara) override;
     HcclResult CreateExchangerNetwork() override; // server间HCCS通信模式下，创建节点间的建链关系
-    HcclResult GetChipType(int64_t &devType, u32 devLogicId);
+    HcclResult GetChipType(int64_t &devType, u32 userDevId);
 
     HcclResult GetDevIP(const HcclIpAddress& hostIp, const u32& devicePhyId,
         HcclIpAddress& ip);

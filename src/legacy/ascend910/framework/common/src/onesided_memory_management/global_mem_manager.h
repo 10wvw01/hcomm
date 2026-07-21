@@ -52,7 +52,7 @@ private:
     std::mutex lock_;   // 锁保证多线程访问安全
     std::map<PortInfo, std::pair<NicType, HcclNetDevCtx>> netDevCtxMap_{};
     u32 devicePhyId_{INVALID_UINT};
-    s32 deviceLogicId_{INVALID_INT};
+    s32 userDevId_{INVALID_INT};
     bool nicInited_{false};
     bool isInited_{false};
     std::unique_ptr<HcclSocketManager> socketManager_;

@@ -19,45 +19,45 @@
 
 namespace Hccl {
 
-CcuDriverHandle::CcuDriverHandle(s32 deviceLogicId) : devLogicId(deviceLogicId)
+CcuDriverHandle::CcuDriverHandle(s32 userDevId) : userDevId(userDevId)
 {
 }                                                                                                                                   
 
 CcuDriverHandle::~CcuDriverHandle()
 {
-    HCCL_RUN_INFO("Start destorying CCU, deviceLogicId: %d", devLogicId);
+    HCCL_RUN_INFO("Start destorying CCU, userDevId: %d", userDevId);
 
-    HCCL_INFO("Start destorying CCU, deviceLogicId: %d", devLogicId);
+    HCCL_INFO("Start destorying CCU, userDevId: %d", userDevId);
 
     DECTOR_TRY_CATCH("CcuDriverHandle", {
         // 清理ccu平台层持有的资源与缓存信息
-        CtxMgrImp::GetInstance(devLogicId).Deinit();
-        CcuResBatchAllocator::GetInstance(devLogicId).Deinit();
-        CcuComponent::GetInstance(devLogicId).Deinit();
-        CcuResSpecifications::GetInstance(devLogicId).Deinit();
+        CtxMgrImp::GetInstance(userDevId).Deinit();
+        CcuResBatchAllocator::GetInstance(userDevId).Deinit();
+        CcuComponent::GetInstance(userDevId).Deinit();
+        CcuResSpecifications::GetInstance(userDevId).Deinit();
         // 关闭ccu驱动通道
-        auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(devLogicId);
+        auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(userDevId);
         HrtRaTlvRequest(tlvHandle, TLV_MODULE_TYPE_CCU, MSG_TYPE_CCU_UNINIT);
     });
 
-    HCCL_INFO("Destory CCU success, deviceLogicId: %d", devLogicId);
+    HCCL_INFO("Destory CCU success, userDevId: %d", userDevId);
 }
 
 HcclResult CcuDriverHandle::Init() const
 {
-    HCCL_RUN_INFO("Start initiating CCU, deviceLogicId: %d", devLogicId);
+    HCCL_RUN_INFO("Start initiating CCU, userDevId: %d", userDevId);
 
-    auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(devLogicId);
+    auto tlvHandle = HccpTlvHdcManager::GetInstance().GetTlvHandle(userDevId);
     if (HrtRaTlvRequest(tlvHandle, TLV_MODULE_TYPE_CCU, MSG_TYPE_CCU_INIT) == HCCL_E_UNAVAIL) {
         return HCCL_E_UNAVAIL;
     }
 
-    CcuResSpecifications::GetInstance(devLogicId).Init();
-    CcuComponent::GetInstance(devLogicId).Init();
-    CcuResBatchAllocator::GetInstance(devLogicId).Init();
-    CtxMgrImp::GetInstance(devLogicId).Init();
+    CcuResSpecifications::GetInstance(userDevId).Init();
+    CcuComponent::GetInstance(userDevId).Init();
+    CcuResBatchAllocator::GetInstance(userDevId).Init();
+    CtxMgrImp::GetInstance(userDevId).Init();
 
-    HCCL_INFO("Init CCU success, deviceLogicId: %d", devLogicId);
+    HCCL_INFO("Init CCU success, userDevId: %d", userDevId);
     return HcclResult::HCCL_SUCCESS;
 }
 

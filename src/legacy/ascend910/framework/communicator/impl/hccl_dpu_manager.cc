@@ -70,7 +70,7 @@ HcclResult DpuManager::AllocAndRegKFCWorkSpace(uint64_t size)
     drvError_t ret = DRV_ERROR_NONE;
 
     va_ = Hccl::HrtMalloc(size, ACL_MEM_TYPE_HIGH_BAND_WIDTH);
-    ret = halHostRegister(va_, size, DEV_SVM_MAP_HOST, devLogicId_, &accessVA_);
+    ret = halHostRegister(va_, size, DEV_SVM_MAP_HOST, userDevId_, &accessVA_);
     if (ret != DRV_ERROR_NONE) {
         HCCL_ERROR("DpuManager halHostRegister failed, ret: %d", ret);
         if (va_ != nullptr) {
@@ -91,7 +91,7 @@ HcclResult DpuManager::DestroyKFCWorkSpaceVA()
 
     // 必须先halHostUnregister解除映射，再释放设备内存，否则HrtFree会因内存被pin住而异常
     if (accessVA_ != nullptr) {
-        drvError_t drvRet = halHostUnregister(accessVA_, devLogicId_);
+        drvError_t drvRet = halHostUnregister(accessVA_, userDevId_);
         if (drvRet != DRV_ERROR_NONE) {
             HCCL_ERROR("DpuManager halHostUnregister failed, drvRet[%d]", drvRet);
         }
@@ -169,10 +169,10 @@ HcclResult DpuManager::GetDevMemWorkSpace(const std::string &memTag, uint64_t *s
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult DpuManager::Init(const std::string &commId, u32 deviceLogicId)
+HcclResult DpuManager::Init(const std::string &commId, u32 userDevId)
 {
     commId_ = commId;
-    devLogicId_ = deviceLogicId;
+    userDevId_ = userDevId;
     return InitDpuKernel();
 }
 
@@ -193,7 +193,7 @@ HcclResult DpuManager::LaunchDpuKernel(aclrtFuncHandle &funcHandle)
     g_hostArgsTemp.memorySize = SHARE_HBM_MEMORY_SIZE;
     g_hostArgsTemp.hostMem = hostShareBuf_;
     g_hostArgsTemp.deviceMem = accessVA_;
-    g_hostArgsTemp.deviceId = devLogicId_;
+    g_hostArgsTemp.deviceId = userDevId_;
 
     HCCL_INFO("[DpuManager::%s] DpuKernelLaunchParam{commId:%s; memorySize:%u; deviceMem:%p; hostMem:%p}", __func__,
         g_hostArgsTemp.commId.c_str(), g_hostArgsTemp.memorySize, g_hostArgsTemp.deviceMem, g_hostArgsTemp.hostMem);

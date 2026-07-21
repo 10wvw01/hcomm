@@ -218,10 +218,10 @@ HcclResult IsSuperPodMode(bool &useSuperPodMode)
     CHK_RET(hrtGetDeviceType(devType));
     s64 serverId = INVALID_SUPERPOD_SERVERID;
     if (devType == DevType::DEV_TYPE_910_93) {
-        s32 deviceLogicId;
-        HcclResult ret = hrtGetDevice(&deviceLogicId);
+        s32 userDevId;
+        HcclResult ret = hrtGetDevice(&userDevId);
         CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[IsSuperPodMode]Get device id fail"), ret);
-        CHK_RET(hrtGetDeviceInfo(deviceLogicId, HcclRtDeviceModuleType::HCCL_RT_MODULE_TYPE_SYSTEM,
+        CHK_RET(hrtGetDeviceInfo(userDevId, HcclRtDeviceModuleType::HCCL_RT_MODULE_TYPE_SYSTEM,
             HcclRtDeviceInfoType::HCCL_INFO_TYPE_SERVER_ID, serverId));
         useSuperPodMode = (serverId != INVALID_SUPERPOD_SERVERID);
         if (!useSuperPodMode) {
@@ -306,9 +306,9 @@ HcclResult IsSupportAIVNormalQP(const u32& devicePhyId, bool &isSupport)
 #endif
 
 #ifndef OPEN_HCCL_TEST
-bool IsSupportRDMALite(const s32 deviceLogicId)
+bool IsSupportRDMALite(const s32 userDevId)
 {
-    return NetworkManager::GetInstance(deviceLogicId).GetRdmaLiteStatus();
+    return NetworkManager::GetInstance(userDevId).GetRdmaLiteStatus();
 }
 HcclResult IsSupportHccsAndSio(bool &flag)
 {

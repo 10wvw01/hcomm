@@ -17,9 +17,9 @@
 namespace hccl {
 constexpr u32 HOST_NIC_THREAD_WAIT = 10000;    // 等待hostnic监控线程时间1s(10000 * 100us);
 
-HcclCallbackTask::HcclCallbackTask(u32 devicePhyId, u32 deviceLogicId,
+HcclCallbackTask::HcclCallbackTask(u32 devicePhyId, u32 userDevId,
     HcclDispatcher dispatcher, NICDeployment nicDeployment)
-    : devicePhyId_(devicePhyId), deviceLogicId_(deviceLogicId),
+    : devicePhyId_(devicePhyId), userDevId_(userDevId),
     dispatcher_(dispatcher), nicDeployment_(nicDeployment),
     callbackThread_(nullptr), callbackThreadId_(INVALID_U64),
     callbackThreadShutDown_(false)
@@ -37,7 +37,7 @@ void HcclCallbackTask::CallbackThread()
     //给当前线程添加名字
     SetThreadName("Hccl_Callback");
 
-    CHK_PRT(hrtSetDevice(deviceLogicId_));
+    CHK_PRT(hrtSetDevice(userDevId_));
     callbackThreadId_ = pthread_self();
     while (!callbackThreadShutDown_) {
         // 等待1000ms，等待callback函数的返回
@@ -46,7 +46,7 @@ void HcclCallbackTask::CallbackThread()
             SaluSleep(ONE_MILLISECOND_OF_USLEEP);
         }
     }
-    CHK_PRT(hrtResetDevice(deviceLogicId_));
+    CHK_PRT(hrtResetDevice(userDevId_));
 }
 
 HcclResult HcclCallbackTask::CallbackRegStream(rtStream_t stream)

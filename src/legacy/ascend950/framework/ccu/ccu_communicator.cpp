@@ -40,7 +40,7 @@ RegisteredCcuCtxMgr  *CcuCommunicator::GetRegisteredCcuCtxMgr()
 
 int32_t CcuCommunicator::GetDeviceLogicId() const
 {
-    return devLogicId;
+    return userDevId;
 }
 
 void CcuCommunicator::AcceleratorFallback() const

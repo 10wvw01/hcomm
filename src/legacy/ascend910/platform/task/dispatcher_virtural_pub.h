@@ -17,7 +17,7 @@
 namespace hccl {
 class DispatcherVirtural : public DispatcherPub {
 public:
-    explicit DispatcherVirtural(const s32 deviceLogicId);
+    explicit DispatcherVirtural(const s32 userDevId);
     ~DispatcherVirtural() override;
     HcclResult Init() override;
     HcclResult SignalRecord(HcclRtNotify signal, hccl::Stream &stream, u32 userRank, u64 offset = INVALID_U64,

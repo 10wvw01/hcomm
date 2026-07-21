@@ -413,7 +413,7 @@ private:
     RankId                                     rankInParentComm;
     DevType                                    devType;
     DevId                                      devPhyId;
-    DevId                                      devLogicId;
+    DevId                                      userDevId;
     HcclCommConfig                             config;
     std::shared_ptr<RankGraph>                 rankGraph;
     uint32_t                                   dpuStreamId{0};

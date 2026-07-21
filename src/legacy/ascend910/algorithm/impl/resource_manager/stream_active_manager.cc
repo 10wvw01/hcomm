@@ -25,14 +25,14 @@ StreamActiveManager::~StreamActiveManager()
     lock.unlock();
 }
 
-StreamActiveManager &StreamActiveManager::GetInstance(s32 deviceLogicID)
+StreamActiveManager &StreamActiveManager::GetInstance(s32 userDevId)
 {
     static StreamActiveManager streamActiveManager[MAX_MODULE_DEVICE_NUM];
-    if (static_cast<u32>(deviceLogicID) >= MAX_MODULE_DEVICE_NUM) {
-        HCCL_WARNING("[HcomGetCtxHomInfo][GetInstance] deviceLogicID[%d] is invalid", deviceLogicID);
+    if (static_cast<u32>(userDevId) >= MAX_MODULE_DEVICE_NUM) {
+        HCCL_WARNING("[HcomGetCtxHomInfo][GetInstance] userDevId[%d] is invalid", userDevId);
         return streamActiveManager[0];
     }
-    return streamActiveManager[deviceLogicID];
+    return streamActiveManager[userDevId];
 }
 
 HcclResult StreamActiveManager::Init()

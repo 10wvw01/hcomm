@@ -38,13 +38,13 @@ HcclResult UbgEndpoint::Init()
     Hccl::IpAddress eidAddr{};
     CHK_RET(CommAddrToIpAddress(endpointDesc_.commAddr, eidAddr));
 
-    s32 deviceLogicId;
+    s32 userDevId;
     u32 devPhyId;
-    CHK_RET(hrtGetDevice(&deviceLogicId));
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(deviceLogicId), devPhyId));
+    CHK_RET(hrtGetDevice(&userDevId));
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(userDevId), devPhyId));
     endpointDesc_.loc.device.devPhyId = devPhyId;
 
-    Hccl::HccpHdcManager::GetInstance().Init(deviceLogicId);
+    Hccl::HccpHdcManager::GetInstance().Init(userDevId);
     // UBG 直接用 EID 地址获取 rdmaHandle，不做 IP→EID 查询
     auto &rdmaHandleMgr = Hccl::RdmaHandleManager::GetInstance();
     EXCEPTION_CATCH(ctxHandle_ = static_cast<void *>(rdmaHandleMgr.GetByIp(endpointDesc_.loc.device.devPhyId, eidAddr)), 

@@ -42,8 +42,8 @@ struct MrInfoT AscendMrInfo2MrInfo(AscendMrInfo* ascendMrInfo)
 
 HcclResult hcclCreateAscendQP(AscendQPInfo* ascendQPInfo)
 {
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     CHK_PTR_NULL(ascendQPInfo);
     struct TypicalQp qpInfo = {};
     CHK_RET(TypicalQpManager::GetInstance().CreateQp(qpInfo));
@@ -71,8 +71,8 @@ HcclResult CheckDepth(uint32_t depth)
 
 HcclResult hcclCreateAscendQPWithAttr(AscendQPInfo* ascendQPInfo)
 {
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     CHK_PTR_NULL(ascendQPInfo);
     CHK_RET(CheckDepth(ascendQPInfo->sq_depth));
     CHK_RET(CheckDepth(ascendQPInfo->scq_depth));
@@ -106,8 +106,8 @@ HcclResult hcclCreateAscendCQWithAttr(AscendCQInfo* ascendCQInfo)
     }
     CHK_RET(CheckDepth(ascendCQInfo->cqDepth));
     
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     CHK_RET(TypicalQpManager::GetInstance().CreateCq(*ascendCQInfo));
     HCCL_INFO("hcclCreateAscendCQWithAttr success! cqn[%u], cqDepth[%u]",
         ascendCQInfo->cqn, ascendCQInfo->cqDepth);
@@ -117,8 +117,8 @@ HcclResult hcclCreateAscendCQWithAttr(AscendCQInfo* ascendCQInfo)
 HcclResult hcclDestroyAscendCQ(AscendCQInfo* ascendCQInfo)
 {
     CHK_PTR_NULL(ascendCQInfo);
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     CHK_RET(TypicalQpManager::GetInstance().DestroyCq(ascendCQInfo->cqn));
     HCCL_INFO("hcclDestroyAscendCQ success! cqn[%u]", ascendCQInfo->cqn);
     return HCCL_SUCCESS;
@@ -130,8 +130,8 @@ HcclResult hcclPollAscendCQ(AscendCQInfo* cqInfo, uint32_t num, uint32_t *polled
     CHK_PTR_NULL(polledNum);
     CHK_PTR_NULL(wc);
     
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     void* cqHandle = nullptr;
     CHK_RET(TypicalQpManager::GetInstance().GetCqHandle(cqInfo->cqn, cqHandle));
 
@@ -147,8 +147,8 @@ HcclResult hcclPollAscendCQ(AscendCQInfo* cqInfo, uint32_t num, uint32_t *polled
 HcclResult hcclCreateAscendQPWithCQWithAttr(AscendCQInfo* ascendSendCQInfo, AscendCQInfo* ascendRecvCQInfo,
     AscendVerbsQPInfo* ascendQPInfo)
 {
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     CHK_PTR_NULL(ascendSendCQInfo);
     CHK_PTR_NULL(ascendRecvCQInfo);
     CHK_PTR_NULL(ascendQPInfo);
@@ -219,8 +219,8 @@ HcclResult hcclCreateAscendQPWithCQWithAttr(AscendCQInfo* ascendSendCQInfo, Asce
 
 HcclResult hcclDestroyAscendVerbsQP(AscendVerbsQPInfo* ascendQPVerbsInfo)
 {
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     CHK_PTR_NULL(ascendQPVerbsInfo);
     struct TypicalQp qpInfo;
     qpInfo.qpn = ascendQPVerbsInfo->qpn;
@@ -236,8 +236,8 @@ HcclResult hcclDestroyAscendVerbsQP(AscendVerbsQPInfo* ascendQPVerbsInfo)
 
 HcclResult hcclModifyAscendQP(AscendQPInfo* localQPInfo, AscendQPInfo* remoteQPInfo)
 {
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     AscendQPQos qpQos;
     qpQos.sl = GetExternalInputRdmaServerLevel();
     qpQos.tc = GetExternalInputRdmaTrafficClass();
@@ -247,8 +247,8 @@ HcclResult hcclModifyAscendQP(AscendQPInfo* localQPInfo, AscendQPInfo* remoteQPI
 
 HcclResult hcclModifyAscendQPEx(AscendQPInfo* localQPInfo, AscendQPInfo* remoteQPInfo, AscendQPQos* qpQos)
 {
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     CHK_PTR_NULL(localQPInfo);
     CHK_PTR_NULL(remoteQPInfo);
     CHK_PTR_NULL(qpQos);
@@ -287,8 +287,8 @@ HcclResult hcclModifyAscendQPEx(AscendQPInfo* localQPInfo, AscendQPInfo* remoteQ
 
 HcclResult hcclModifyAscendVerbsQP(AscendVerbsQPInfo* localQPInfo, AscendVerbsQPInfo* remoteQPInfo)
 {
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     AscendQPQos qpQos;
     qpQos.sl = GetExternalInputRdmaServerLevel();
     qpQos.tc = GetExternalInputRdmaTrafficClass();
@@ -298,8 +298,8 @@ HcclResult hcclModifyAscendVerbsQP(AscendVerbsQPInfo* localQPInfo, AscendVerbsQP
 
 HcclResult hcclModifyAscendVerbsQPEx(AscendVerbsQPInfo* localQPVerbsInfo, AscendVerbsQPInfo* remoteQPVerbsInfo, AscendQPQos* qpQos)
 {
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     CHK_PTR_NULL(localQPVerbsInfo);
     CHK_PTR_NULL(remoteQPVerbsInfo);
     CHK_PTR_NULL(qpQos);
@@ -337,8 +337,8 @@ HcclResult hcclModifyAscendVerbsQPEx(AscendVerbsQPInfo* localQPVerbsInfo, Ascend
 
 HcclResult hcclDestroyAscendQP(AscendQPInfo* ascendQPInfo)
 {
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     CHK_PTR_NULL(ascendQPInfo);
     struct TypicalQp qpInfo;
     qpInfo.qpn = ascendQPInfo->qpn;
@@ -353,36 +353,36 @@ HcclResult hcclDestroyAscendQP(AscendQPInfo* ascendQPInfo)
 
 HcclResult hcclAllocWindowMem(void **ptr, size_t len)
 {
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     return TypicalWindowMem::GetInstance().AllocWindowMem(ptr, len);
 }
 
 HcclResult hcclFreeWindowMem(void *ptr)
 {
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     return TypicalWindowMem::GetInstance().FreeWindowMem(ptr);
 }
 
 HcclResult hcclAllocSyncMem(int32_t **ptr)
 {
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     return TypicalSyncMem::GetInstance().AllocSyncMem(ptr);
 }
 
 HcclResult hcclFreeSyncMem(int32_t *ptr)
 {
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     return TypicalSyncMem::GetInstance().FreeSyncMem(ptr);
 }
 
 HcclResult hcclRegisterMem(AscendMrInfo* memInfo)
 {
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     CHK_PTR_NULL(memInfo);
     MrInfoT mrInfo = {};
     mrInfo.addr = reinterpret_cast<void *>(static_cast<uintptr_t>(memInfo->addr));
@@ -396,8 +396,8 @@ HcclResult hcclRegisterMem(AscendMrInfo* memInfo)
 
 HcclResult hcclDeRegisterMem(AscendMrInfo* memInfo)
 {
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     CHK_PTR_NULL(memInfo);
     MrInfoT mrInfo = {};
     mrInfo.addr = reinterpret_cast<void *>(static_cast<uintptr_t>(memInfo->addr));
@@ -411,8 +411,8 @@ HcclResult hcclDeRegisterMem(AscendMrInfo* memInfo)
 
 HcclResult hcclRdmaMemRegister(AscendMrAttr* memInfo)
 {
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     CHK_PTR_NULL(memInfo);
     MrInfoT mrInfo = {};
     mrInfo.addr = reinterpret_cast<void *>(static_cast<uintptr_t>(memInfo->addr));
@@ -428,8 +428,8 @@ HcclResult hcclRdmaMemRegister(AscendMrAttr* memInfo)
 
 HcclResult hcclRdmaMemDeRegister(AscendMrAttr* memInfo)
 {
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     CHK_PTR_NULL(memInfo);
     MrInfoT mrInfo = {};
     mrInfo.addr = reinterpret_cast<void *>(static_cast<uintptr_t>(memInfo->addr));
@@ -444,8 +444,8 @@ HcclResult hcclRdmaMemDeRegister(AscendMrAttr* memInfo)
 
 HcclResult hcclAscendPostSend(AscendVerbsQPInfo* qpInfo, struct AscendSendWr *sendWr, aclrtStream stream, struct AscendSendWr **badWr)
 {
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     CHK_PTR_NULL(qpInfo);
     CHK_PTR_NULL(sendWr);
     CHK_PTR_NULL(badWr);
@@ -495,8 +495,8 @@ HcclResult hcclAscendPostSend(AscendVerbsQPInfo* qpInfo, struct AscendSendWr *se
 
 HcclResult hcclAscendPostRecv(AscendVerbsQPInfo* qpInfo, struct AscendRecvWr *recvWr, aclrtStream stream, struct AscendRecvWr **badWr)
 {
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     CHK_PTR_NULL(qpInfo);
     CHK_PTR_NULL(recvWr);
     CHK_PTR_NULL(badWr);
@@ -537,8 +537,8 @@ HcclResult hcclAscendPostRecv(AscendVerbsQPInfo* qpInfo, struct AscendRecvWr *re
 HcclResult HcclSendByAscendQP(void* sendBuf, uint64_t count, HcclDataType dataType,
     AscendSendRecvInfo* sendRecvInfo, aclrtStream stream)
 {
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     CHK_RET(CheckParam(sendBuf, count, dataType, stream));
     CHK_RET(CheckSendRecvInfo(sendRecvInfo));
     QpHandle qpHandle;
@@ -560,8 +560,8 @@ HcclResult HcclSendByAscendQP(void* sendBuf, uint64_t count, HcclDataType dataTy
 HcclResult HcclRecvByAscendQP(void* recvBuf, uint64_t count, HcclDataType dataType,
     AscendSendRecvInfo* sendRecvInfo, aclrtStream stream)
 {
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     CHK_RET(CheckParam(recvBuf, count, dataType, stream));
     CHK_RET(CheckSendRecvInfo(sendRecvInfo));
     QpHandle qpHandle;
@@ -583,31 +583,31 @@ HcclResult HcclRecvByAscendQP(void* recvBuf, uint64_t count, HcclDataType dataTy
 
 HcclResult hcclAscendRdmaInit()
 {
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     CHK_RET(RdmaResourceManager::GetInstance().Init());
     return HCCL_SUCCESS;
 }
 HcclResult hcclAscendRdmaInitV2()
 {
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     RdmaResourceManager::GetInstance().SetDisableLiteThread(true);
     CHK_RET(RdmaResourceManager::GetInstance().Init());
     return HCCL_SUCCESS;
 }
 HcclResult hcclAscendRdmaDeInit()
 {
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     CHK_RET(RdmaResourceManager::GetInstance().DeInit());
     return HCCL_SUCCESS;
 }
 
 HcclResult HcclGetCqeErrInfoList(struct HcclErrCqeInfo *infoList, uint32_t *num)
 {
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     CHK_PTR_NULL(infoList);
     CHK_PTR_NULL(num);
     u32 arrLen = *num;
@@ -637,8 +637,8 @@ HcclResult HcclGetCqeErrInfoList(struct HcclErrCqeInfo *infoList, uint32_t *num)
 
 HcclResult HcclGetCqeErrInfoListByQpn(uint32_t qpn, struct HcclErrCqeInfo *infoList, uint32_t *num)
 {
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     CHK_PTR_NULL(infoList);
     CHK_PTR_NULL(num);
     CHK_RET(RdmaResourceManager::GetInstance().GetCqeErrInfoByQpn(qpn, infoList, num));
@@ -649,8 +649,8 @@ HcclResult HcclPutByAscendQP(void* putBuf, uint64_t count, HcclDataType dataType
     AscendSendRecvInfo* sendRecvInfo, aclrtStream stream)
 {
     CHK_PTR_NULL(stream);
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     CHK_RET(CheckParam(putBuf, count, dataType, stream));
     QpHandle qpHandle;
     CHK_RET(TypicalQpManager::GetInstance().GetQpHandleByQpn(sendRecvInfo->localQPinfo->qpn, qpHandle));
@@ -671,8 +671,8 @@ HcclResult HcclPutByAscendQP(void* putBuf, uint64_t count, HcclDataType dataType
 HcclResult HcclBatchPutMRByAscendQP(unsigned int num, AscendMrInfo* putMRList, AscendMrInfo* remoteMRList,
     AscendSendRecvLinkInfo* sendRecvLinkInfo, aclrtStream stream)
 {
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     CHK_PRT_RET(num == 0, HCCL_INFO("[HcclBatchPutMRByAscendQP] mr list len is 0. No need to send data."), HCCL_SUCCESS);
     CHK_PTR_NULL(putMRList);
     CHK_PTR_NULL(remoteMRList);
@@ -695,8 +695,8 @@ HcclResult HcclBatchPutMRByAscendQP(unsigned int num, AscendMrInfo* putMRList, A
 
 HcclResult HcclWaitPutMRByAscendQP(AscendSendRecvLinkInfo* sendRecvLinkInfo, aclrtStream stream)
 {
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     CHK_PTR_NULL(sendRecvLinkInfo);
     CHK_PTR_NULL(stream);
     CHK_PTR_NULL(sendRecvLinkInfo->remoteSyncMemAck);
@@ -712,8 +712,8 @@ HcclResult HcclWaitPutMRByAscendQP(AscendSendRecvLinkInfo* sendRecvLinkInfo, acl
 
 HcclResult HcclWaitPutMRDoWait(AscendSendRecvLinkInfo* sendRecvLinkInfo, aclrtStream stream)
 {
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     CHK_PTR_NULL(sendRecvLinkInfo);
     CHK_PTR_NULL(stream);
     CHK_PTR_NULL(sendRecvLinkInfo->remoteSyncMemAck);
@@ -729,8 +729,8 @@ HcclResult HcclWaitPutMRDoWait(AscendSendRecvLinkInfo* sendRecvLinkInfo, aclrtSt
 
 HcclResult HcclWaitPutMRDoRecord(AscendSendRecvLinkInfo* sendRecvLinkInfo, aclrtStream stream)
 {
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     CHK_PTR_NULL(sendRecvLinkInfo);
     CHK_PTR_NULL(stream);
     CHK_PTR_NULL(sendRecvLinkInfo->remoteSyncMemAck);
@@ -746,8 +746,8 @@ HcclResult HcclWaitPutMRDoRecord(AscendSendRecvLinkInfo* sendRecvLinkInfo, aclrt
 
 HcclResult hcclGetSyncMemRegKey(AscendMrInfo* memInfo)
 {
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     CHK_PTR_NULL(memInfo);
     struct MrInfoT mrInfo{};
     CHK_RET(RdmaResourceManager::GetInstance().GetNotifyMrInfo(mrInfo));
@@ -759,8 +759,8 @@ HcclResult hcclGetSyncMemRegKey(AscendMrInfo* memInfo)
 HcclResult HcclOneSideBatchPutByAscendQP(unsigned int num, AscendMrInfo* putMRList, AscendMrInfo* remoteMRList,
     AscendSendLinkInfo* sendlinkInfo, aclrtStream stream)
 {
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDeviceRefresh(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDeviceRefresh(&userDevId));
     CHK_PRT_RET(num == 0, HCCL_INFO("[HcclOneSideBatchPutByAscendQP] mr list len is 0. No need to send data."), HCCL_SUCCESS);
     CHK_PTR_NULL(putMRList);
     CHK_PTR_NULL(remoteMRList);

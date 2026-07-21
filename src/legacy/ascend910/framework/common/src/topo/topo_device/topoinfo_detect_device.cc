@@ -21,7 +21,7 @@ using namespace std;
 namespace hccl {
 UniversalConcurrentMap<u32, volatile u32> TopoInfoDetect::g_topoExchangeServerStatus_;
 
-TopoInfoDetect::TopoInfoDetect() : deviceLogicID_(INVALID_INT), localRankInfo_(),
+TopoInfoDetect::TopoInfoDetect() : userDevId_(INVALID_INT), localRankInfo_(),
     clusterTopoInfo_(), isInterSuperPodRetryEnable_(GetExternalInputInterSuperPodRetryEnable())
 {
 }
@@ -50,14 +50,14 @@ HcclResult TopoInfoDetect::SendGroupLeaderPort(std::shared_ptr<HcclSocket> &conn
     return HCCL_E_NOT_SUPPORT;
 }
 
-void TopoInfoDetect::SetupTopoGroupLeader(s32 devicePhysicID, s32 deviceLogicID, HcclIpAddress hostIP, u32 hostPort,
+void TopoInfoDetect::SetupTopoGroupLeader(s32 devicePhysicID, s32 userDevId, HcclIpAddress hostIP, u32 hostPort,
     vector<HcclIpAddress> whitelist, HcclNetDevCtx netDevCtx, std::shared_ptr<HcclSocket> listenSocket,
     std::shared_ptr<HcclSocket> grpLeaderToRoot, bool isMasterInfo)
 {
     return;
 }
 
-void TopoInfoDetect::SetupTopoExchangeServer(s32 devicePhysicID, s32 deviceLogicID, HcclIpAddress hostIP, u32 hostPort,
+void TopoInfoDetect::SetupTopoExchangeServer(s32 devicePhysicID, s32 userDevId, HcclIpAddress hostIP, u32 hostPort,
     vector<HcclIpAddress> whitelist, HcclNetDevCtx netDevCtx,
     std::shared_ptr<HcclSocket> listenSocket, bool isMasterInfo)
 {
@@ -208,7 +208,7 @@ HcclResult TopoInfoDetect::FilterDevIPs(std::vector<HcclIpAddress> &sourceDevice
     return HCCL_E_NOT_SUPPORT;
 }
 
-HcclResult TopoInfoDetect::PreemptDeviceNicPort(const u32 devPhyId, const s32 devLogicId,
+HcclResult TopoInfoDetect::PreemptDeviceNicPort(const u32 devPhyId, const s32 userDevId,
     const HcclIpAddress &deviceIp, u32 &usePort)
 {
     return HCCL_E_NOT_SUPPORT;
@@ -219,7 +219,7 @@ HcclResult TopoInfoDetect::PreemptDeviceVnicPort(HcclBasicRankInfo &localRankInf
     return HCCL_E_NOT_SUPPORT;
 }
 
-HcclResult TopoInfoDetect::PreemptBackupDeviceNicPort(const u32 devPhyId, const s32 devLogicId,
+HcclResult TopoInfoDetect::PreemptBackupDeviceNicPort(const u32 devPhyId, const s32 userDevId,
     const HcclIpAddress &deviceIp, const HcclIpAddress &backupDeviceIp, u32 &usePort)
 {
     return HCCL_E_NOT_SUPPORT;
@@ -235,7 +235,7 @@ HcclResult TopoInfoDetect::GenerateLocalRankInfo(u32 rankSize, u32 rankID, HcclB
     return HCCL_E_NOT_SUPPORT;
 }
 
-HcclResult TopoInfoDetect::GetSuperPodInfo(s32 deviceLogicId, std::string &superPodId, u32 &superDeviceId)
+HcclResult TopoInfoDetect::GetSuperPodInfo(s32 userDevId, std::string &superPodId, u32 &superDeviceId)
 {
     return HCCL_E_NOT_SUPPORT;
 }

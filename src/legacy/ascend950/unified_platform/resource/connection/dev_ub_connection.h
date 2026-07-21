@@ -120,7 +120,7 @@ private:
 
     bool         devUsed_{false};
 
-    int32_t   devLogicId{0};
+    int32_t   userDevId{0};
     u32       dieId{0};
     u32       funcId{0};
     JfcHandle jfcHandle{0};

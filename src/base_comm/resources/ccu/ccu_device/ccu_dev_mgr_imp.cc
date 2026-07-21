@@ -56,11 +56,11 @@ inline bool CheckCcuOpenSourceEnable()
     return devType == DevType::DEV_TYPE_960;
 }
 
-CcuResult CcuInitFeature(const int32_t devLogicId, std::shared_ptr<CcuDrvHandle> &ccuDrvHandle)
+CcuResult CcuInitFeature(const int32_t userDevId, std::shared_ptr<CcuDrvHandle> &ccuDrvHandle)
 {
-    if (devLogicId >= static_cast<int32_t>(MAX_MODULE_DEVICE_NUM)) {
-        HCCL_ERROR("[%s] failed, devLogicId[%d] is too large, should be less than %u.",
-            __func__, devLogicId, MAX_MODULE_DEVICE_NUM);
+    if (userDevId >= static_cast<int32_t>(MAX_MODULE_DEVICE_NUM)) {
+        HCCL_ERROR("[%s] failed, userDevId[%d] is too large, should be less than %u.",
+            __func__, userDevId, MAX_MODULE_DEVICE_NUM);
         return CcuResult::CCU_E_PARA;
     }
 
@@ -70,68 +70,68 @@ CcuResult CcuInitFeature(const int32_t devLogicId, std::shared_ptr<CcuDrvHandle>
         return CcuResult::CCU_E_DRV_BUSY;
     }
 
-    auto iter = ccuDrvHandleMap.find(devLogicId);
+    auto iter = ccuDrvHandleMap.find(userDevId);
     if (iter != ccuDrvHandleMap.end()) {
         ccuDrvHandle = iter->second;
-        HCCL_RUN_INFO("[%s] devLogicId[%d] init ccu feature, handle[0x%llx].",
-            __func__, devLogicId, ccuDrvHandle.get());
+        HCCL_RUN_INFO("[%s] userDevId[%d] init ccu feature, handle[0x%llx].",
+            __func__, userDevId, ccuDrvHandle.get());
         return CcuResult::CCU_SUCCESS;
     }
 
     std::shared_ptr<CcuDrvHandle> drvHandle = nullptr;
-    drvHandle.reset(new (std::nothrow) CcuDrvHandle(devLogicId));
+    drvHandle.reset(new (std::nothrow) CcuDrvHandle(userDevId));
     CCU_CHK_PTR_NULL(drvHandle);
 
     auto ret = drvHandle->Init();
     if (ret == CcuResult::CCU_E_DRV_BUSY) {
-        HCCL_RUN_WARNING("[%s] failed but passed, devLogicId[%d] ccu driver has been "
+        HCCL_RUN_WARNING("[%s] failed but passed, userDevId[%d] ccu driver has been "
             "inited by another process, this process will not try to init anymore.",
-            __func__, devLogicId);
+            __func__, userDevId);
         ccuDriverInitAgainFlag = true; // 记录该进程ccu驱动已拉起失败
         drvHandle = nullptr; // 主动置空触发资源销毁，控制释放时序
         return ret;
     }
     CCU_CHK_RET(ret);
 
-    ccuDrvHandleMap[devLogicId] = drvHandle;
-    ccuDrvHandle = ccuDrvHandleMap[devLogicId];
-    HCCL_RUN_INFO("[%s] devLogicId[%d] init ccu feature, handle[0x%llx].",
-        __func__, devLogicId, ccuDrvHandle.get());
+    ccuDrvHandleMap[userDevId] = drvHandle;
+    ccuDrvHandle = ccuDrvHandleMap[userDevId];
+    HCCL_RUN_INFO("[%s] userDevId[%d] init ccu feature, handle[0x%llx].",
+        __func__, userDevId, ccuDrvHandle.get());
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult CcuDeinitFeature(const int32_t devLogicId)
+CcuResult CcuDeinitFeature(const int32_t userDevId)
 {
     std::lock_guard<std::mutex> lock(ccuDrvHandleMutex);
-    auto iter = ccuDrvHandleMap.find(devLogicId);
+    auto iter = ccuDrvHandleMap.find(userDevId);
     if (iter == ccuDrvHandleMap.end()) {
-        HCCL_INFO("[%s] passed, ccu feature was not inited, devLogicId[%d].",
-            __func__, devLogicId);
+        HCCL_INFO("[%s] passed, ccu feature was not inited, userDevId[%d].",
+            __func__, userDevId);
         return CcuResult::CCU_SUCCESS;
     }
 
-    auto &ccuDrvHandle = ccuDrvHandleMap[devLogicId];
+    auto &ccuDrvHandle = ccuDrvHandleMap[userDevId];
     if (ccuDrvHandle.use_count() == 1) {
         HCCL_RUN_INFO("[%s] entry, start to deinit ccu feature, "
-            "handle[0x%llx] devLogicId[%d].",
-            __func__, ccuDrvHandle.get(), devLogicId);
+            "handle[0x%llx] userDevId[%d].",
+            __func__, ccuDrvHandle.get(), userDevId);
         ccuDrvHandle = nullptr;
-        ccuDrvHandleMap.erase(devLogicId);
+        ccuDrvHandleMap.erase(userDevId);
     }
 
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult CcuGetDieEnableInfo(int32_t deviceLogicId, uint8_t dieId, bool &enableFlag)
+CcuResult CcuGetDieEnableInfo(int32_t userDevId, uint8_t dieId, bool &enableFlag)
 {
     CHK_PRT_RET(dieId >= CCU_MAX_IODIE_NUM,
-        HCCL_ERROR("[%s] failed, dieId[%u] is invalid, shoudle be in [0-%u), devLogicId[%d].",
-            __func__, dieId, CCU_MAX_IODIE_NUM, deviceLogicId),
+        HCCL_ERROR("[%s] failed, dieId[%u] is invalid, shoudle be in [0-%u), userDevId[%d].",
+            __func__, dieId, CCU_MAX_IODIE_NUM, userDevId),
         CcuResult::CCU_E_PARA);
 
     const auto &dieEnableFlags = CheckCcuOpenSourceEnable() ?
-        CcuComponent::GetInstance(deviceLogicId).GetDieEnableFlags() :
-        Hccl::CcuComponent::GetInstance(deviceLogicId).GetDieEnableFlags();
+        CcuComponent::GetInstance(userDevId).GetDieEnableFlags() :
+        Hccl::CcuComponent::GetInstance(userDevId).GetDieEnableFlags();
 
     enableFlag = dieEnableFlags[dieId];
     return CcuResult::CCU_SUCCESS;
@@ -193,31 +193,31 @@ inline void ConfigCcuResReqCcuSched(CcuResReq &resReq, uint8_t dieId, CcuVersion
 }
 
 // CCU设备管理对集合通信提供的接口
-CcuResult CcuAllocResHandleByInsType(int32_t deviceLogicId,
+CcuResult CcuAllocResHandleByInsType(int32_t userDevId,
     CcuInstanceType ccuInsType, CcuResHandle &resHandle)
 {
     if (ccuInsType >= CcuInstanceType::CCU_UNUSED) {
-        HCCL_ERROR("[%s] failed, error ccu instance type[%d], devLogicId[%d].",
-            __func__, ccuInsType, deviceLogicId);
+        HCCL_ERROR("[%s] failed, error ccu instance type[%d], userDevId[%d].",
+            __func__, ccuInsType, userDevId);
         return CcuResult::CCU_E_PARA;
     }
 
     std::array<bool, CCU_MAX_IODIE_NUM> dieEnableFlags = {false, false};
     for (uint8_t dieId = 0; dieId < CCU_MAX_IODIE_NUM; dieId++) {
-        CCU_CHK_RET(CcuGetDieEnableInfo(deviceLogicId, dieId, dieEnableFlags[dieId]));
+        CCU_CHK_RET(CcuGetDieEnableInfo(userDevId, dieId, dieEnableFlags[dieId]));
     }
 
     if (!dieEnableFlags[0] && !dieEnableFlags[1]) {
-        HCCL_ERROR("[%s] failed, all ccu dies are disable, devLogicId[%d].",
-            __func__, deviceLogicId);
+        HCCL_ERROR("[%s] failed, all ccu dies are disable, userDevId[%d].",
+            __func__, userDevId);
         return CcuResult::CCU_E_INTERNAL;
     }
 
     CcuVersion ccuVersion = CcuVersion::INVALID;
-    CCU_CHK_RET(CcuDevMgrImp::GetCcuVersion(deviceLogicId, ccuVersion));
+    CCU_CHK_RET(CcuDevMgrImp::GetCcuVersion(userDevId, ccuVersion));
     if (ccuVersion == CcuVersion::INVALID) {
-        HCCL_RUN_WARNING("[%s] failed, deviceLogicId[%d] ccu version is invalid, "
-            "should fallback to aicpu.", __func__, deviceLogicId);
+        HCCL_RUN_WARNING("[%s] failed, userDevId[%d] ccu version is invalid, "
+            "should fallback to aicpu.", __func__, userDevId);
         return CcuResult::CCU_E_UNAVAIL;
     }
 
@@ -235,7 +235,7 @@ CcuResult CcuAllocResHandleByInsType(int32_t deviceLogicId,
     }
 
     if (mainBoardType == Hccl::HcclMainboardId::MAINBOARD_OTHERS) {
-        CCU_CHK_RET(CcuGetMainboardId(deviceLogicId, mainBoardType));
+        CCU_CHK_RET(CcuGetMainboardId(userDevId, mainBoardType));
     }
 
     if (mainBoardType == Hccl::HcclMainboardId::MAINBOARD_PCIE_STD &&
@@ -245,39 +245,39 @@ CcuResult CcuAllocResHandleByInsType(int32_t deviceLogicId,
         return CcuResult::CCU_E_NOT_SUPPORT;
     }
 
-    CCU_CHK_RET(CcuDevMgrImp::AllocResHandle(deviceLogicId, resReq, resHandle));
+    CCU_CHK_RET(CcuDevMgrImp::AllocResHandle(userDevId, resReq, resHandle));
 
-    HCCL_INFO("[%s] succeed, get res handle[%llx], devLogicId[%d]",
-        __func__, resHandle, deviceLogicId);
+    HCCL_INFO("[%s] succeed, get res handle[%llx], userDevId[%d]",
+        __func__, resHandle, userDevId);
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult CcuCheckResource(const int32_t deviceLogicId, const CcuResHandle resHandle,
+CcuResult CcuCheckResource(const int32_t userDevId, const CcuResHandle resHandle,
         CcuResRepository &resRepo)
 {
-    CCU_CHK_RET(CcuDevMgrImp::GetResource(deviceLogicId, resHandle, resRepo));
+    CCU_CHK_RET(CcuDevMgrImp::GetResource(userDevId, resHandle, resRepo));
     return CcuResult::CCU_SUCCESS;
 }
 
-HcclResult CcuReleaseResHandle(const int32_t deviceLogicId, const CcuResHandle resHandle)
+HcclResult CcuReleaseResHandle(const int32_t userDevId, const CcuResHandle resHandle)
 {
-    CHK_RET(CcuDevMgrImp::ReleaseResHandle(deviceLogicId, resHandle));
+    CHK_RET(CcuDevMgrImp::ReleaseResHandle(userDevId, resHandle));
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuAllocChannels(const int32_t deviceLogicId,
+HcclResult CcuAllocChannels(const int32_t userDevId,
     const CcuChannelPara &ccuChannelPara,
     std::vector<CcuChannelInfo> &ccuChannelInfos)
 {
     Hccl::IpAddress ipAddr{};
     CHK_RET(CommAddrToIpAddress(ccuChannelPara.commAddr, ipAddr)); // 为了打印信息暂时添加
-    HCCL_INFO("[%s] new allocation request: deviceLogicId[%d], ipAddr[%s], "
-        "channelnum[%u], jettyNum[%u], sqSize[%u].", __func__, deviceLogicId,
+    HCCL_INFO("[%s] new allocation request: userDevId[%d], ipAddr[%s], "
+        "channelnum[%u], jettyNum[%u], sqSize[%u].", __func__, userDevId,
         ipAddr.Describe().c_str(), ccuChannelPara.channelNum,
         ccuChannelPara.jettyNum, ccuChannelPara.sqSize);
 
     uint32_t devPhyId{0};
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<uint32_t>(deviceLogicId), devPhyId));
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<uint32_t>(userDevId), devPhyId));
 
     DevEidInfo eidInfo{};
     CHK_RET(EidInfoMgr::GetInstance(devPhyId)
@@ -292,211 +292,211 @@ HcclResult CcuAllocChannels(const int32_t deviceLogicId,
     HcclResult ret;
     EXCEPTION_HANDLE_BEGIN
     ret = CheckCcuOpenSourceEnable() ?
-        CcuComponent::GetInstance(deviceLogicId)
+        CcuComponent::GetInstance(userDevId)
             .AllocChannels(dieId, para, ccuChannelInfos) :
-        Hccl::CcuComponent::GetInstance(deviceLogicId)
+        Hccl::CcuComponent::GetInstance(userDevId)
             .AllocChannels(dieId, para, ccuChannelInfos);
     EXCEPTION_HANDLE_END
     return ret;
 }
 
-HcclResult CcuReleaseChannel(const int32_t deviceLogicId, const uint8_t dieId,
+HcclResult CcuReleaseChannel(const int32_t userDevId, const uint8_t dieId,
     const uint32_t ccuChannelId)
 {
-    HCCL_INFO("[%s] new release request: deviceLogicId[%d], dieId[%u], "
-        "ccuChannelId[%u].", __func__, deviceLogicId, dieId, ccuChannelId);
+    HCCL_INFO("[%s] new release request: userDevId[%d], dieId[%u], "
+        "ccuChannelId[%u].", __func__, userDevId, dieId, ccuChannelId);
 
     HcclResult ret;
     EXCEPTION_HANDLE_BEGIN
     ret = CheckCcuOpenSourceEnable() ?
-        CcuComponent::GetInstance(deviceLogicId)
+        CcuComponent::GetInstance(userDevId)
             .ReleaseChannel(dieId, ccuChannelId) :
-        Hccl::CcuComponent::GetInstance(deviceLogicId)
+        Hccl::CcuComponent::GetInstance(userDevId)
             .ReleaseChannel(dieId, ccuChannelId);
     EXCEPTION_HANDLE_END
     return ret;
 }
 
 // 以下为hcomm基础通信内部CCU流程使用的接口
-HcclResult CcuDevMgrImp::GetCcuVersion(const int32_t deviceLogicId, CcuVersion &ccuVersion)
+HcclResult CcuDevMgrImp::GetCcuVersion(const int32_t userDevId, CcuVersion &ccuVersion)
 {
     EXCEPTION_HANDLE_BEGIN
     ccuVersion = CheckCcuOpenSourceEnable() ?
-        CcuResSpecifications::GetInstance(deviceLogicId).GetCcuVersion() :
-        Hccl::CcuResSpecifications::GetInstance(deviceLogicId).GetCcuVersion();
+        CcuResSpecifications::GetInstance(userDevId).GetCcuVersion() :
+        Hccl::CcuResSpecifications::GetInstance(userDevId).GetCcuVersion();
     EXCEPTION_HANDLE_END
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuDevMgrImp::GetCcuResourceSpaceBufInfo(const int32_t deviceLogicId, const uint8_t dieId,
+HcclResult CcuDevMgrImp::GetCcuResourceSpaceBufInfo(const int32_t userDevId, const uint8_t dieId,
     uint64_t &addr, uint64_t &size)
 {
     HcclResult ret;
     EXCEPTION_HANDLE_BEGIN
     ret = CheckCcuOpenSourceEnable() ?
-        CcuComponent::GetInstance(deviceLogicId)
+        CcuComponent::GetInstance(userDevId)
             .GetCcuResourceSpaceBufInfo(dieId, addr, size) :
-        Hccl::CcuComponent::GetInstance(deviceLogicId)
+        Hccl::CcuComponent::GetInstance(userDevId)
             .GetCcuResourceSpaceBufInfo(dieId, addr, size);
     EXCEPTION_HANDLE_END
     return ret;
 }
 
-HcclResult CcuDevMgrImp::GetCcuResourceSpaceTokenInfo(const int32_t deviceLogicId, const uint8_t dieId,
+HcclResult CcuDevMgrImp::GetCcuResourceSpaceTokenInfo(const int32_t userDevId, const uint8_t dieId,
     uint64_t &tokenId, uint64_t &tokenValue)
 {
     HcclResult ret;
     EXCEPTION_HANDLE_BEGIN
     ret = CheckCcuOpenSourceEnable() ?
-        CcuComponent::GetInstance(deviceLogicId)
+        CcuComponent::GetInstance(userDevId)
             .GetCcuResourceSpaceTokenInfo(dieId, tokenId, tokenValue) :
-        Hccl::CcuComponent::GetInstance(deviceLogicId)
+        Hccl::CcuComponent::GetInstance(userDevId)
             .GetCcuResourceSpaceTokenInfo(dieId, tokenId, tokenValue);
     EXCEPTION_HANDLE_END
     return ret;
 }
 
-HcclResult CcuDevMgrImp::ConfigChannel(const int32_t deviceLogicId, const uint8_t dieId,
+HcclResult CcuDevMgrImp::ConfigChannel(const int32_t userDevId, const uint8_t dieId,
     ChannelCfg &cfg)
 {
     HcclResult ret;
     EXCEPTION_HANDLE_BEGIN
     ret = CheckCcuOpenSourceEnable() ?
-        CcuComponent::GetInstance(deviceLogicId).ConfigChannel(dieId, cfg) :
-        Hccl::CcuComponent::GetInstance(deviceLogicId).ConfigChannel(dieId, cfg);
+        CcuComponent::GetInstance(userDevId).ConfigChannel(dieId, cfg) :
+        Hccl::CcuComponent::GetInstance(userDevId).ConfigChannel(dieId, cfg);
     EXCEPTION_HANDLE_END
     return ret;
 }
 
-HcclResult CcuDevMgrImp::GetLoopChannelId(const int32_t deviceLogicId, const uint8_t srcDieId,
+HcclResult CcuDevMgrImp::GetLoopChannelId(const int32_t userDevId, const uint8_t srcDieId,
     const uint8_t dstDieId, uint32_t &channIdx)
 {
     HcclResult ret;
     EXCEPTION_HANDLE_BEGIN
     ret = CheckCcuOpenSourceEnable() ?
-        CcuComponent::GetInstance(deviceLogicId)
+        CcuComponent::GetInstance(userDevId)
             .GetLoopChannelId(srcDieId, dstDieId, channIdx) :
-        Hccl::CcuComponent::GetInstance(deviceLogicId)
+        Hccl::CcuComponent::GetInstance(userDevId)
             .GetLoopChannelId(srcDieId, dstDieId, channIdx);
     EXCEPTION_HANDLE_END
     return ret;
 }
 
-HcclResult CcuDevMgrImp::GetResource(const int32_t deviceLogicId,
+HcclResult CcuDevMgrImp::GetResource(const int32_t userDevId,
     const CcuResHandle handle, CcuResRepository &ccuResRepo)
 {
     HcclResult ret;
     EXCEPTION_HANDLE_BEGIN
     ret = CheckCcuOpenSourceEnable() ?
-        CcuResBatchAllocator::GetInstance(deviceLogicId)
+        CcuResBatchAllocator::GetInstance(userDevId)
             .GetResource(handle, ccuResRepo) :
-        Hccl::CcuResBatchAllocator::GetInstance(deviceLogicId)
+        Hccl::CcuResBatchAllocator::GetInstance(userDevId)
             .GetResource(handle, ccuResRepo);
     EXCEPTION_HANDLE_END
     return ret;
 }
 
-HcclResult CcuDevMgrImp::AllocResHandle(const int32_t deviceLogicId, const CcuResReq resReq,
+HcclResult CcuDevMgrImp::AllocResHandle(const int32_t userDevId, const CcuResReq resReq,
     CcuResHandle &handle)
 {
     HcclResult ret;
     EXCEPTION_HANDLE_BEGIN
     ret = CheckCcuOpenSourceEnable() ?
-        CcuResBatchAllocator::GetInstance(deviceLogicId)
+        CcuResBatchAllocator::GetInstance(userDevId)
             .AllocResHandle(resReq, handle) :
-        Hccl::CcuResBatchAllocator::GetInstance(deviceLogicId)
+        Hccl::CcuResBatchAllocator::GetInstance(userDevId)
             .AllocResHandle(resReq, handle);
     EXCEPTION_HANDLE_END
     return ret;
 }
 
-HcclResult CcuDevMgrImp::ReleaseResHandle(const int32_t deviceLogicId,
+HcclResult CcuDevMgrImp::ReleaseResHandle(const int32_t userDevId,
         const CcuResHandle handle)
 {
     HcclResult ret;
     EXCEPTION_HANDLE_BEGIN
     ret = CheckCcuOpenSourceEnable() ?
-        CcuResBatchAllocator::GetInstance(deviceLogicId)
+        CcuResBatchAllocator::GetInstance(userDevId)
             .ReleaseResHandle(handle) :
-        Hccl::CcuResBatchAllocator::GetInstance(deviceLogicId)
+        Hccl::CcuResBatchAllocator::GetInstance(userDevId)
             .ReleaseResHandle(handle);
     EXCEPTION_HANDLE_END
     return ret;
 }
 
-HcclResult CcuDevMgrImp::AllocIns(const int32_t deviceLogicId, const uint8_t dieId,
+HcclResult CcuDevMgrImp::AllocIns(const int32_t userDevId, const uint8_t dieId,
     const uint32_t num, ResInfo &insInfo)
 {
     HcclResult ret;
     EXCEPTION_HANDLE_BEGIN
     ret = CheckCcuOpenSourceEnable() ?
-        CcuComponent::GetInstance(deviceLogicId).AllocIns(dieId, num, insInfo) :
-        Hccl::CcuComponent::GetInstance(deviceLogicId).AllocIns(dieId, num, insInfo);
+        CcuComponent::GetInstance(userDevId).AllocIns(dieId, num, insInfo) :
+        Hccl::CcuComponent::GetInstance(userDevId).AllocIns(dieId, num, insInfo);
     EXCEPTION_HANDLE_END
     return ret;
 }
 
-HcclResult CcuDevMgrImp::ReleaseIns(const int32_t deviceLogicId, const uint8_t dieId,
+HcclResult CcuDevMgrImp::ReleaseIns(const int32_t userDevId, const uint8_t dieId,
     const ResInfo &insInfo)
 {
     HcclResult ret;
     EXCEPTION_HANDLE_BEGIN
     ret = CheckCcuOpenSourceEnable() ?
-        CcuComponent::GetInstance(deviceLogicId).ReleaseIns(dieId, insInfo) :
-        Hccl::CcuComponent::GetInstance(deviceLogicId).ReleaseIns(dieId, insInfo);
+        CcuComponent::GetInstance(userDevId).ReleaseIns(dieId, insInfo) :
+        Hccl::CcuComponent::GetInstance(userDevId).ReleaseIns(dieId, insInfo);
     EXCEPTION_HANDLE_END
     return ret;
 }
 
-HcclResult CcuDevMgrImp::AllocCke(const int32_t deviceLogicId, const uint8_t dieId,
+HcclResult CcuDevMgrImp::AllocCke(const int32_t userDevId, const uint8_t dieId,
     const uint32_t num, std::vector<ResInfo> &ckeInfos)
 {
     HcclResult ret;
     EXCEPTION_HANDLE_BEGIN
     ret = CheckCcuOpenSourceEnable() ?
-        CcuComponent::GetInstance(deviceLogicId).AllocCke(dieId, num, ckeInfos) :
-        Hccl::CcuComponent::GetInstance(deviceLogicId).AllocCke(dieId, num, ckeInfos);
+        CcuComponent::GetInstance(userDevId).AllocCke(dieId, num, ckeInfos) :
+        Hccl::CcuComponent::GetInstance(userDevId).AllocCke(dieId, num, ckeInfos);
     EXCEPTION_HANDLE_END
     return ret;
 }
 
-HcclResult CcuDevMgrImp::ReleaseCke(const int32_t deviceLogicId, const uint8_t dieId,
+HcclResult CcuDevMgrImp::ReleaseCke(const int32_t userDevId, const uint8_t dieId,
     const std::vector<ResInfo> &ckeInfos)
 {
     HcclResult ret;
     EXCEPTION_HANDLE_BEGIN
     ret = CheckCcuOpenSourceEnable() ?
-        CcuComponent::GetInstance(deviceLogicId).ReleaseCke(dieId, ckeInfos) : 
-        Hccl::CcuComponent::GetInstance(deviceLogicId).ReleaseCke(dieId, ckeInfos);
+        CcuComponent::GetInstance(userDevId).ReleaseCke(dieId, ckeInfos) : 
+        Hccl::CcuComponent::GetInstance(userDevId).ReleaseCke(dieId, ckeInfos);
     EXCEPTION_HANDLE_END
     return ret;
 }
 
-HcclResult CcuDevMgrImp::AllocXn(const int32_t deviceLogicId, const uint8_t dieId,
+HcclResult CcuDevMgrImp::AllocXn(const int32_t userDevId, const uint8_t dieId,
     const uint32_t num, std::vector<ResInfo>& xnInfos)
 {
     HcclResult ret;
     EXCEPTION_HANDLE_BEGIN
     ret = CheckCcuOpenSourceEnable() ?
-        CcuComponent::GetInstance(deviceLogicId).AllocXn(dieId, num, xnInfos) :
-        Hccl::CcuComponent::GetInstance(deviceLogicId).AllocXn(dieId, num, xnInfos);
+        CcuComponent::GetInstance(userDevId).AllocXn(dieId, num, xnInfos) :
+        Hccl::CcuComponent::GetInstance(userDevId).AllocXn(dieId, num, xnInfos);
     EXCEPTION_HANDLE_END
     return ret;
 }
 
-HcclResult CcuDevMgrImp::ReleaseXn(const int32_t deviceLogicId, const uint8_t dieId,
+HcclResult CcuDevMgrImp::ReleaseXn(const int32_t userDevId, const uint8_t dieId,
     const std::vector<ResInfo> &xnInfos)
 {
     HcclResult ret;
     EXCEPTION_HANDLE_BEGIN
     ret = CheckCcuOpenSourceEnable() ?
-        CcuComponent::GetInstance(deviceLogicId).ReleaseXn(dieId, xnInfos) :
-        Hccl::CcuComponent::GetInstance(deviceLogicId).ReleaseXn(dieId, xnInfos);
+        CcuComponent::GetInstance(userDevId).ReleaseXn(dieId, xnInfos) :
+        Hccl::CcuComponent::GetInstance(userDevId).ReleaseXn(dieId, xnInfos);
     EXCEPTION_HANDLE_END
     return ret;
 }
 
-HcclResult CcuDevMgrImp::AllocWishCntXn(const int32_t deviceLogicId, const uint8_t dieId, const std::string &resGroupTag,
+HcclResult CcuDevMgrImp::AllocWishCntXn(const int32_t userDevId, const uint8_t dieId, const std::string &resGroupTag,
     uint32_t &wishCntXn)
 {
     if (!CheckCcuOpenSourceEnable()) {
@@ -504,12 +504,12 @@ HcclResult CcuDevMgrImp::AllocWishCntXn(const int32_t deviceLogicId, const uint8
         return HcclResult::HCCL_E_NOT_SUPPORT;
     }
 
-    HCCL_INFO("[%s] new alloc count xn request: deviceLogicId[%d], dieId[%u], resGroupTag[%s].",
-        __func__, deviceLogicId, dieId, resGroupTag.c_str());
-    return CcuComponent::GetInstance(deviceLogicId).AllocWishCntXn(dieId, resGroupTag, wishCntXn);
+    HCCL_INFO("[%s] new alloc count xn request: userDevId[%d], dieId[%u], resGroupTag[%s].",
+        __func__, userDevId, dieId, resGroupTag.c_str());
+    return CcuComponent::GetInstance(userDevId).AllocWishCntXn(dieId, resGroupTag, wishCntXn);
 }
 
-HcclResult CcuDevMgrImp::ReleaseWishCntXn(const int32_t deviceLogicId, const uint8_t dieId,
+HcclResult CcuDevMgrImp::ReleaseWishCntXn(const int32_t userDevId, const uint8_t dieId,
     const std::string &resGroupTag, uint32_t wishCntXn)
 {
     if (!CheckCcuOpenSourceEnable()) {
@@ -517,12 +517,12 @@ HcclResult CcuDevMgrImp::ReleaseWishCntXn(const int32_t deviceLogicId, const uin
         return HcclResult::HCCL_E_NOT_SUPPORT;
     }
 
-    HCCL_INFO("[%s] new release count xn request: deviceLogicId[%d], dieId[%u], resGroupTag[%s], wishCntXn[%u].",
-        __func__, deviceLogicId, dieId, resGroupTag.c_str(), wishCntXn);
-    return CcuComponent::GetInstance(deviceLogicId).ReleaseWishCntXn(dieId, resGroupTag, wishCntXn);
+    HCCL_INFO("[%s] new release count xn request: userDevId[%d], dieId[%u], resGroupTag[%s], wishCntXn[%u].",
+        __func__, userDevId, dieId, resGroupTag.c_str(), wishCntXn);
+    return CcuComponent::GetInstance(userDevId).ReleaseWishCntXn(dieId, resGroupTag, wishCntXn);
 }
 
-HcclResult CcuDevMgrImp::GetCntXnBlock(const int32_t deviceLogicId, const uint8_t dieId,
+HcclResult CcuDevMgrImp::GetCntXnBlock(const int32_t userDevId, const uint8_t dieId,
     const std::string &resGroupTag, std::pair<uint32_t, uint32_t> &cntXnPair)
 {
     if (!CheckCcuOpenSourceEnable()) {
@@ -530,12 +530,12 @@ HcclResult CcuDevMgrImp::GetCntXnBlock(const int32_t deviceLogicId, const uint8_
         return HcclResult::HCCL_E_NOT_SUPPORT;
     }
 
-    HCCL_INFO("[%s] get count xn request: deviceLogicId[%d], dieId[%u], resGroupTag[%s].",
-        __func__, deviceLogicId, dieId, resGroupTag.c_str());
-    return CcuComponent::GetInstance(deviceLogicId).GetCntXnBlock(dieId, resGroupTag, cntXnPair);
+    HCCL_INFO("[%s] get count xn request: userDevId[%d], dieId[%u], resGroupTag[%s].",
+        __func__, userDevId, dieId, resGroupTag.c_str());
+    return CcuComponent::GetInstance(userDevId).GetCntXnBlock(dieId, resGroupTag, cntXnPair);
 }
 
-HcclResult CcuDevMgrImp::GetTotalCntXn(const int32_t deviceLogicId, const uint8_t dieId,
+HcclResult CcuDevMgrImp::GetTotalCntXn(const int32_t userDevId, const uint8_t dieId,
     const std::string &resGroupTag, uint32_t &totalCntXn)
 {
     if (!CheckCcuOpenSourceEnable()) {
@@ -543,53 +543,53 @@ HcclResult CcuDevMgrImp::GetTotalCntXn(const int32_t deviceLogicId, const uint8_
         return HcclResult::HCCL_E_NOT_SUPPORT;
     }
 
-    HCCL_INFO("[%s] get count xn request: deviceLogicId[%d], dieId[%u], resGroupTag[%s].",
-        __func__, deviceLogicId, dieId, resGroupTag.c_str());
-    return CcuComponent::GetInstance(deviceLogicId).GetTotalCntXn(dieId, resGroupTag, totalCntXn);
+    HCCL_INFO("[%s] get count xn request: userDevId[%d], dieId[%u], resGroupTag[%s].",
+        __func__, userDevId, dieId, resGroupTag.c_str());
+    return CcuComponent::GetInstance(userDevId).GetTotalCntXn(dieId, resGroupTag, totalCntXn);
 }
 
-HcclResult CcuDevMgrImp::GetMissionKey(const int32_t deviceLogicId, const uint8_t dieId,
+HcclResult CcuDevMgrImp::GetMissionKey(const int32_t userDevId, const uint8_t dieId,
     uint32_t &missionKey)
 {
     HcclResult ret;
     EXCEPTION_HANDLE_BEGIN
     ret = CheckCcuOpenSourceEnable() ?
-        CcuResSpecifications::GetInstance(deviceLogicId)
+        CcuResSpecifications::GetInstance(userDevId)
             .GetMissionKey(dieId, missionKey) :
-        Hccl::CcuResSpecifications::GetInstance(deviceLogicId)
+        Hccl::CcuResSpecifications::GetInstance(userDevId)
             .GetMissionKey(dieId, missionKey);
     EXCEPTION_HANDLE_END
     return ret;
 }
 
-HcclResult CcuDevMgrImp::GetInstructionNum(const int32_t deviceLogicId, const uint8_t dieId,
+HcclResult CcuDevMgrImp::GetInstructionNum(const int32_t userDevId, const uint8_t dieId,
     uint32_t &instrNum)
 {
     HcclResult ret;
     EXCEPTION_HANDLE_BEGIN
     ret = CheckCcuOpenSourceEnable() ?
-        CcuResSpecifications::GetInstance(deviceLogicId)
+        CcuResSpecifications::GetInstance(userDevId)
             .GetInstructionNum(dieId, instrNum) :
-        Hccl::CcuResSpecifications::GetInstance(deviceLogicId)
+        Hccl::CcuResSpecifications::GetInstance(userDevId)
             .GetInstructionNum(dieId, instrNum);
     EXCEPTION_HANDLE_END
     return ret;
 }
 
-HcclResult CcuDevMgrImp::GetXnBaseAddr(const int32_t devLogicId, const uint8_t dieId,
+HcclResult CcuDevMgrImp::GetXnBaseAddr(const int32_t userDevId, const uint8_t dieId,
     uint64_t& xnBaseAddr)
 {
     HcclResult ret;
     EXCEPTION_HANDLE_BEGIN
     ret = CheckCcuOpenSourceEnable() ?
-        CcuResSpecifications::GetInstance(devLogicId)
+        CcuResSpecifications::GetInstance(userDevId)
             .GetXnBaseAddr(dieId, xnBaseAddr) :
-        Hccl::CcuResSpecifications::GetInstance(devLogicId)
+        Hccl::CcuResSpecifications::GetInstance(userDevId)
             .GetXnBaseAddr(dieId, xnBaseAddr);
     EXCEPTION_HANDLE_END
     return ret;
 }
-HcclResult CcuDevMgrImp::GetCkeBaseAddr(const int32_t devLogicId, const uint8_t dieId,
+HcclResult CcuDevMgrImp::GetCkeBaseAddr(const int32_t userDevId, const uint8_t dieId,
     uint64_t& ckeBaseAddr)
 {
     if (!CheckCcuOpenSourceEnable()) {
@@ -597,10 +597,10 @@ HcclResult CcuDevMgrImp::GetCkeBaseAddr(const int32_t devLogicId, const uint8_t 
         return HcclResult::HCCL_E_NOT_SUPPORT;
     }
 
-    return CcuResSpecifications::GetInstance(devLogicId).GetCkeBaseAddr(dieId, ckeBaseAddr);
+    return CcuResSpecifications::GetInstance(userDevId).GetCkeBaseAddr(dieId, ckeBaseAddr);
 }
 
-HcclResult CcuDevMgrImp::GetXnOffsetCcumAddrById(const int32_t devLogicId, const uint8_t dieId, uint16_t id,
+HcclResult CcuDevMgrImp::GetXnOffsetCcumAddrById(const int32_t userDevId, const uint8_t dieId, uint16_t id,
     uint64_t& xnAddr)
 {
     if (!CheckCcuOpenSourceEnable()) {
@@ -608,10 +608,10 @@ HcclResult CcuDevMgrImp::GetXnOffsetCcumAddrById(const int32_t devLogicId, const
         return HcclResult::HCCL_E_NOT_SUPPORT;
     }
 
-    return CcuResSpecifications::GetInstance(devLogicId).GetXnOffsetCcumAddrById(dieId, id, xnAddr);
+    return CcuResSpecifications::GetInstance(userDevId).GetXnOffsetCcumAddrById(dieId, id, xnAddr);
 }
 
-HcclResult CcuDevMgrImp::GetCkeOffsetCcumAddrById(const int32_t devLogicId, const uint8_t dieId, uint16_t id,
+HcclResult CcuDevMgrImp::GetCkeOffsetCcumAddrById(const int32_t userDevId, const uint8_t dieId, uint16_t id,
     uint64_t& ckeAddr)
 {
     if (!CheckCcuOpenSourceEnable()) {
@@ -619,34 +619,34 @@ HcclResult CcuDevMgrImp::GetCkeOffsetCcumAddrById(const int32_t devLogicId, cons
         return HcclResult::HCCL_E_NOT_SUPPORT;
     }
 
-    return CcuResSpecifications::GetInstance(devLogicId).GetCkeOffsetCcumAddrById(dieId, id, ckeAddr);
+    return CcuResSpecifications::GetInstance(userDevId).GetCkeOffsetCcumAddrById(dieId, id, ckeAddr);
 }
 
-HcclResult CheckDieValid(const char *funcName, const int32_t devLogicId, const uint8_t dieId,
+HcclResult CheckDieValid(const char *funcName, const int32_t userDevId, const uint8_t dieId,
     const std::array<bool, CCU_MAX_IODIE_NUM> &dieEnableFlags)
 {
     CHK_PRT_RET(dieId >= CCU_MAX_IODIE_NUM,
-        HCCL_ERROR("[%s] failed, dieId[%u] is invalid, shoudle be in [0-%u), devLogicId[%d].",
-            funcName, dieId, CCU_MAX_IODIE_NUM, devLogicId),
+        HCCL_ERROR("[%s] failed, dieId[%u] is invalid, shoudle be in [0-%u), userDevId[%d].",
+            funcName, dieId, CCU_MAX_IODIE_NUM, userDevId),
         HcclResult::HCCL_E_PARA);
 
     CHK_PRT_RET(!dieEnableFlags[dieId],
-        HCCL_ERROR("[%s] failed, dieId[%u] is disable, devLogicId[%d].",
-            funcName, dieId, devLogicId),
+        HCCL_ERROR("[%s] failed, dieId[%u] is disable, userDevId[%d].",
+            funcName, dieId, userDevId),
         HcclResult::HCCL_E_PARA);
 
     return HcclResult::HCCL_SUCCESS;
 }
 
-bool CcuIsInited(const int32_t deviceLogicId)
+bool CcuIsInited(const int32_t userDevId)
 {
-    HCCL_INFO("[CcuIsInited] Input params: deviceLogicId[%d]", deviceLogicId);
-    CHK_PRT_RET((deviceLogicId < 0 || static_cast<u32>(deviceLogicId) >= MAX_MODULE_DEVICE_NUM),
-        HCCL_ERROR("[CcuIsInited]deviceLogicId[%d] error, MAX_MODULE_DEVICE_NUM[%u]", deviceLogicId, MAX_MODULE_DEVICE_NUM),
+    HCCL_INFO("[CcuIsInited] Input params: userDevId[%d]", userDevId);
+    CHK_PRT_RET((userDevId < 0 || static_cast<u32>(userDevId) >= MAX_MODULE_DEVICE_NUM),
+        HCCL_ERROR("[CcuIsInited]userDevId[%d] error, MAX_MODULE_DEVICE_NUM[%u]", userDevId, MAX_MODULE_DEVICE_NUM),
         false);
 
     if (!CheckCcuOpenSourceEnable()) {
-        return Hccl::CcuComponent::GetInstance(deviceLogicId).IsInited();
+        return Hccl::CcuComponent::GetInstance(userDevId).IsInited();
     }
 
     std::lock_guard<std::mutex> lock(ccuDrvHandleMutex);
@@ -655,7 +655,7 @@ bool CcuIsInited(const int32_t deviceLogicId)
         return false;
     }
 
-    auto iter = ccuDrvHandleMap.find(deviceLogicId);
+    auto iter = ccuDrvHandleMap.find(userDevId);
     if (iter == ccuDrvHandleMap.end()) {
         return false;
     }
@@ -663,66 +663,66 @@ bool CcuIsInited(const int32_t deviceLogicId)
     return true;
 }
 
-HcclResult CcuSetTaskKill(const int32_t deviceLogicId)
+HcclResult CcuSetTaskKill(const int32_t userDevId)
 {
-    HCCL_INFO("[CcuSetTaskKill] Input params: deviceLogicId[%d]", deviceLogicId);
+    HCCL_INFO("[CcuSetTaskKill] Input params: userDevId[%d]", userDevId);
     // 入参校验拦截
-    CHK_PRT_RET((deviceLogicId < 0 || static_cast<u32>(deviceLogicId) >= MAX_MODULE_DEVICE_NUM),
-        HCCL_ERROR("[CcuSetTaskKill]deviceLogicId[%d] error, MAX_MODULE_DEVICE_NUM[%u]", deviceLogicId, MAX_MODULE_DEVICE_NUM),
+    CHK_PRT_RET((userDevId < 0 || static_cast<u32>(userDevId) >= MAX_MODULE_DEVICE_NUM),
+        HCCL_ERROR("[CcuSetTaskKill]userDevId[%d] error, MAX_MODULE_DEVICE_NUM[%u]", userDevId, MAX_MODULE_DEVICE_NUM),
             HcclResult::HCCL_E_PARA);
     HcclResult ret;
     EXCEPTION_HANDLE_BEGIN
     ret = CheckCcuOpenSourceEnable() ?
-        CcuComponent::GetInstance(deviceLogicId).SetTaskKill() :
-        Hccl::CcuComponent::GetInstance(deviceLogicId).SetTaskKill();
+        CcuComponent::GetInstance(userDevId).SetTaskKill() :
+        Hccl::CcuComponent::GetInstance(userDevId).SetTaskKill();
     EXCEPTION_HANDLE_END
     return ret;
 }
 
-HcclResult CcuSetTaskKillDone(const int32_t deviceLogicId)
+HcclResult CcuSetTaskKillDone(const int32_t userDevId)
 {
-    HCCL_INFO("[CcuSetTaskKillDone] Input params: deviceLogicId[%d]", deviceLogicId);
+    HCCL_INFO("[CcuSetTaskKillDone] Input params: userDevId[%d]", userDevId);
     // 入参校验拦截
-    CHK_PRT_RET((deviceLogicId < 0 || static_cast<u32>(deviceLogicId) >= MAX_MODULE_DEVICE_NUM),
-        HCCL_ERROR("[CcuSetTaskKillDone]deviceLogicId[%d] error, MAX_MODULE_DEVICE_NUM[%u]", deviceLogicId, MAX_MODULE_DEVICE_NUM),
+    CHK_PRT_RET((userDevId < 0 || static_cast<u32>(userDevId) >= MAX_MODULE_DEVICE_NUM),
+        HCCL_ERROR("[CcuSetTaskKillDone]userDevId[%d] error, MAX_MODULE_DEVICE_NUM[%u]", userDevId, MAX_MODULE_DEVICE_NUM),
             HcclResult::HCCL_E_PARA);
     HcclResult ret;
     EXCEPTION_HANDLE_BEGIN
     ret = CheckCcuOpenSourceEnable() ?
-        CcuComponent::GetInstance(deviceLogicId).SetTaskKillDone() :
-        Hccl::CcuComponent::GetInstance(deviceLogicId).SetTaskKillDone();
+        CcuComponent::GetInstance(userDevId).SetTaskKillDone() :
+        Hccl::CcuComponent::GetInstance(userDevId).SetTaskKillDone();
     EXCEPTION_HANDLE_END
     return ret;
 }
 
-HcclResult CcuCleanTaskKillState(const int32_t deviceLogicId)
+HcclResult CcuCleanTaskKillState(const int32_t userDevId)
 {
-    HCCL_INFO("[CcuCleanTaskKillState] Input params: deviceLogicId[%u]", deviceLogicId);
+    HCCL_INFO("[CcuCleanTaskKillState] Input params: userDevId[%u]", userDevId);
     // 入参校验拦截
-    CHK_PRT_RET((deviceLogicId < 0 || static_cast<u32>(deviceLogicId) >= MAX_MODULE_DEVICE_NUM),
-        HCCL_ERROR("[CcuCleanTaskKillState]deviceLogicId[%d] error, MAX_MODULE_DEVICE_NUM[%u]", deviceLogicId, MAX_MODULE_DEVICE_NUM),
+    CHK_PRT_RET((userDevId < 0 || static_cast<u32>(userDevId) >= MAX_MODULE_DEVICE_NUM),
+        HCCL_ERROR("[CcuCleanTaskKillState]userDevId[%d] error, MAX_MODULE_DEVICE_NUM[%u]", userDevId, MAX_MODULE_DEVICE_NUM),
             HcclResult::HCCL_E_PARA);
     HcclResult ret;
     EXCEPTION_HANDLE_BEGIN
     ret = CheckCcuOpenSourceEnable() ?
-        CcuComponent::GetInstance(deviceLogicId).CleanTaskKillState() :
-        Hccl::CcuComponent::GetInstance(deviceLogicId).CleanTaskKillState();
+        CcuComponent::GetInstance(userDevId).CleanTaskKillState() :
+        Hccl::CcuComponent::GetInstance(userDevId).CleanTaskKillState();
     EXCEPTION_HANDLE_END
     return ret;
 }
 
-HcclResult CcuCleanDieCkes(const int32_t deviceLogicId, const uint8_t dieId)
+HcclResult CcuCleanDieCkes(const int32_t userDevId, const uint8_t dieId)
 {
-    HCCL_INFO("[CcuCleanDieCkes] Input params: deviceLogicId[%u], dieId[%u]", deviceLogicId, dieId);
+    HCCL_INFO("[CcuCleanDieCkes] Input params: userDevId[%u], dieId[%u]", userDevId, dieId);
     // 入参校验拦截
-    CHK_PRT_RET((deviceLogicId < 0 || static_cast<u32>(deviceLogicId) >= MAX_MODULE_DEVICE_NUM),
-        HCCL_ERROR("[CcuCleanDieCkes]deviceLogicId[%d] error, MAX_MODULE_DEVICE_NUM[%u]", deviceLogicId, MAX_MODULE_DEVICE_NUM),
+    CHK_PRT_RET((userDevId < 0 || static_cast<u32>(userDevId) >= MAX_MODULE_DEVICE_NUM),
+        HCCL_ERROR("[CcuCleanDieCkes]userDevId[%d] error, MAX_MODULE_DEVICE_NUM[%u]", userDevId, MAX_MODULE_DEVICE_NUM),
             HcclResult::HCCL_E_PARA);
     HcclResult ret;
     EXCEPTION_HANDLE_BEGIN
     ret = CheckCcuOpenSourceEnable() ?
-        CcuComponent::GetInstance(deviceLogicId).CleanDieCkes(dieId) :
-        Hccl::CcuComponent::GetInstance(deviceLogicId).CleanDieCkes(dieId);
+        CcuComponent::GetInstance(userDevId).CleanDieCkes(dieId) :
+        Hccl::CcuComponent::GetInstance(userDevId).CleanDieCkes(dieId);
     EXCEPTION_HANDLE_END
     return ret;
 }

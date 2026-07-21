@@ -33,7 +33,7 @@ struct BlockInfo {
 
 class CcuResBatchAllocator {
 public:
-    static CcuResBatchAllocator& GetInstance(const int32_t deviceLogicId);
+    static CcuResBatchAllocator& GetInstance(const int32_t userDevId);
     HcclResult Init();
     HcclResult Deinit();
 
@@ -48,7 +48,7 @@ private:
         ~CcuMissionMgr() = default;
 
         void Reset();
-        HcclResult PreAlloc(const int32_t devLogicId, const uint32_t blockSize,
+        HcclResult PreAlloc(const int32_t userDevId, const uint32_t blockSize,
             const std::array<bool, CCU_MAX_IODIE_NUM> &dieFlags);
         HcclResult Alloc(const uintptr_t handleKey, const MissionReq &missionReq,
             MissionResInfo &missionInfos);
@@ -81,7 +81,7 @@ private:
 
 private:
     std::mutex innerMutex_;
-    int32_t devLogicId_{0};
+    int32_t userDevId_{0};
     bool initFlag_{false};
     std::array<bool, CCU_MAX_IODIE_NUM> dieEnableFlags_{};
     std::array<CcuBlockResStrategy, CCU_MAX_IODIE_NUM> resStrategys_{};

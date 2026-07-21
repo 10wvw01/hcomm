@@ -29,7 +29,7 @@ constexpr u32 MAX_DEV_NUM = 16;
 
 class OpretryLinkManage {
 public:
-    static OpretryLinkManage& GetInstance(s32 deviceLogicID);
+    static OpretryLinkManage& GetInstance(s32 userDevId);
 
     HcclResult AddLinkInfoByIdentifier(const std::string &identifier, const std::string &newTag, std::vector<u32> &remoteRankList, bool incre);
     HcclResult GetLinkInfoByIdentifier(const std::string &identifier, const std::string &newTag, std::vector<u32> &remoteRankList);

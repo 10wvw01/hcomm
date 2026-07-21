@@ -69,7 +69,7 @@ typedef struct {
 } HcommEndpointListenConfig;
 #endif
 
-HcommResult HcommResMgrInit(uint32_t devPhyId = UINT32_MAX);
+HcommResult HcommResMgrInit(uint32_t userDevId = UINT32_MAX);
 
 HcommResult HcommEndpointGet(EndpointHandle endpointHandle, void **endpoint);
 
