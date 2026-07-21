@@ -54,8 +54,8 @@ TransportIbverbs::TransportIbverbs(DispatcherPub *dispatcher,
       sqeCounter_(0), currentQP_(0), qpMode_(machinePara.qpMode)
 {
     dataNotify_ = nullptr;
-    if (machinePara_.deviceLogicId >= 0 && (static_cast<u32>(machinePara_.deviceLogicId) < MAX_MODULE_DEVICE_NUM)) {
-        instanceRef_[machinePara_.deviceLogicId].Ref();
+    if (machinePara_.userDevId >= 0 && (static_cast<u32>(machinePara_.userDevId) < MAX_MODULE_DEVICE_NUM)) {
+        instanceRef_[machinePara_.userDevId].Ref();
     }
 }
 
@@ -65,10 +65,10 @@ TransportIbverbs::~TransportIbverbs()
 
     (void)DeInit();
 
-    if (machinePara_.deviceLogicId >= 0 && (static_cast<u32>(machinePara_.deviceLogicId) < MAX_MODULE_DEVICE_NUM)) {
-        if ( instanceRef_[machinePara_.deviceLogicId].Unref() == 0) {
-            std::unique_lock<std::mutex> lock(notifyValueMutex_[machinePara_.deviceLogicId]);
-            notifyValueMem_[machinePara_.deviceLogicId].free();
+    if (machinePara_.userDevId >= 0 && (static_cast<u32>(machinePara_.userDevId) < MAX_MODULE_DEVICE_NUM)) {
+        if ( instanceRef_[machinePara_.userDevId].Unref() == 0) {
+            std::unique_lock<std::mutex> lock(notifyValueMutex_[machinePara_.userDevId]);
+            notifyValueMem_[machinePara_.userDevId].free();
         }
     }
     HCCL_DEBUG("~TransportIbverbs Success!");
@@ -581,7 +581,7 @@ u32 TransportIbverbs::GetQpsPerConnection()
 HcclResult TransportIbverbs::GetNicHandle()
 {
     RaResourceInfo raResourceInfo;
-    CHK_RET(NetworkManager::GetInstance(machinePara_.deviceLogicId).GetRaResourceInfo(raResourceInfo));
+    CHK_RET(NetworkManager::GetInstance(machinePara_.userDevId).GetRaResourceInfo(raResourceInfo));
     std::map<HcclIpAddress, IpSocket> &tmpSocketMap = machinePara_.nicDeploy == NICDeployment::NIC_DEPLOYMENT_DEVICE ?
         raResourceInfo.nicSocketMap : raResourceInfo.hostNetSocketMap;
  
@@ -619,7 +619,7 @@ HcclResult TransportIbverbs::CreateOneQp(
     std::string qpInfo = useAicpuTitle + std::string("rank:") + std::to_string(machinePara_.localWorldRank) +
         std::string(",localUserrank:") + std::to_string(machinePara_.localUserrank) +
         std::string(",localIpAddr: ") + std::string(machinePara_.localIpAddr.GetReadableAddress()) +
-        std::string(",deviceLogicId:") + std::to_string(machinePara_.deviceLogicId);
+        std::string(",userDevId:") + std::to_string(machinePara_.userDevId);
     struct QpExtAttrs attrs{};
     // 判断是否为NORMALQP需要使用qpMode_; hostnic场景的qpmode也是NORMALQP
     if (useAicpu || qpMode_ == QPMode::NORMAL) {
@@ -1219,7 +1219,7 @@ HcclResult TransportIbverbs::TxSendDataAndNotifyWithSingleQP(
         // 发送data notify同步信息
         struct WrAuxInfo aux = {0};
         void *remoteNotifyaddr = remoteDataNotifyMsg_.addr;
-        CHK_RET(AddWqeList(remoteNotifyaddr, notifyValueMem_[machinePara_.deviceLogicId].ptr(), notifySize_,
+        CHK_RET(AddWqeList(remoteNotifyaddr, notifyValueMem_[machinePara_.userDevId].ptr(), notifySize_,
             WqeType::WQE_TYPE_DATA_NOTIFY, aux, wqeInfoVec));
     }
 
@@ -1308,7 +1308,7 @@ HcclResult TransportIbverbs::TxSendDataAndNotifyWithMultiQP(std::vector<WqeInfo>
     for (u32 qpIndex = 0; qpIndex < actualMultiQpNum; qpIndex++) {
         struct WrAuxInfo aux = {0};
         void *remoteNotifyaddr = multiQpDataNotifyRemoteMemMsg_[qpIndex].addr;
-        CHK_RET(AddWqeList(remoteNotifyaddr, notifyValueMem_[machinePara_.deviceLogicId].ptr(), notifySize_,
+        CHK_RET(AddWqeList(remoteNotifyaddr, notifyValueMem_[machinePara_.userDevId].ptr(), notifySize_,
             WqeType::WQE_TYPE_DATA_NOTIFY, aux, multiQpWqeInfoVct[qpIndex]));
     }
     // useOneDoorbell 配置成true。最后一个payload去按doorbell
@@ -1778,7 +1778,7 @@ HcclResult TransportIbverbs::TxWaitDone(Stream &stream)
 HcclResult TransportIbverbs::TxAck(Stream &stream)
 {
     CHK_RET(TxSendWqe(remoteMemMsg_[static_cast<u32>(MemType::ACK_NOTIFY_MEM)].addr,
-        notifyValueMem_[machinePara_.deviceLogicId].ptr(), notifySize_,
+        notifyValueMem_[machinePara_.userDevId].ptr(), notifySize_,
         stream, WqeType::WQE_TYPE_ACK_NOTIFY));
     return HCCL_SUCCESS;
 }
@@ -1799,12 +1799,12 @@ HcclResult TransportIbverbs::TxDataSignal(Stream &stream)
 {
     // 发送data notify同步信息
     void *remoteNotifyaddr = remoteDataNotifyMsg_.addr;
-    HcclResult ret = TxSendWqe(remoteNotifyaddr, notifyValueMem_[machinePara_.deviceLogicId].ptr(), notifySize_, stream,
+    HcclResult ret = TxSendWqe(remoteNotifyaddr, notifyValueMem_[machinePara_.userDevId].ptr(), notifySize_, stream,
         WqeType::WQE_TYPE_DATA_NOTIFY);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_ERROR("[TransportIbverbs][TxDataSignal]errNo[0x%016llx] In ibv tx data signal, send notify "\
         "wqe failed. dstMemPtr[%p], srcMemPtr[%p], srcMemSize[%llu Byte]", HCCL_ERROR_CODE(ret), remoteNotifyaddr,
-        notifyValueMem_[machinePara_.deviceLogicId].ptr(), notifySize_), ret);
+        notifyValueMem_[machinePara_.userDevId].ptr(), notifySize_), ret);
     // 每发送一个data notify wqe, count 自增
     return HCCL_SUCCESS;
 }
@@ -2163,21 +2163,21 @@ HcclResult TransportIbverbs::CreateNotifyValueBuffer()
         HCCL_INFO("userMemEnable is false, no need to create notify value buffer");
         return HCCL_SUCCESS;
     }
-    std::unique_lock<std::mutex> lock(notifyValueMutex_[machinePara_.deviceLogicId]);
-    if (notifyValueMem_[machinePara_.deviceLogicId].ptr() == nullptr) {
+    std::unique_lock<std::mutex> lock(notifyValueMutex_[machinePara_.userDevId]);
+    if (notifyValueMem_[machinePara_.userDevId].ptr() == nullptr) {
         u64 notifyVaule = 1; // notify值写1表示record
-        CHK_RET(DeviceMem::alloc(notifyValueMem_[machinePara_.deviceLogicId], notifyValueSize_));
-        HCCL_DEBUG("create notify value buffer[%p], size[%u]", notifyValueMem_[machinePara_.deviceLogicId].ptr(),
+        CHK_RET(DeviceMem::alloc(notifyValueMem_[machinePara_.userDevId], notifyValueSize_));
+        HCCL_DEBUG("create notify value buffer[%p], size[%u]", notifyValueMem_[machinePara_.userDevId].ptr(),
             notifySize_);
 
-        CHK_RET(hrtMemSyncCopy(notifyValueMem_[machinePara_.deviceLogicId].ptr(),
-            notifyValueMem_[machinePara_.deviceLogicId].size(), &notifyVaule,
+        CHK_RET(hrtMemSyncCopy(notifyValueMem_[machinePara_.userDevId].ptr(),
+            notifyValueMem_[machinePara_.userDevId].size(), &notifyVaule,
             notifySize_, HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE));
     }
     lock.unlock();
 
     struct MrInfoT mrInfo = {nullptr};
-    mrInfo.addr = notifyValueMem_[machinePara_.deviceLogicId].ptr();
+    mrInfo.addr = notifyValueMem_[machinePara_.userDevId].ptr();
     mrInfo.size = notifySize_;
     mrInfo.access = access_;
     
@@ -2191,12 +2191,12 @@ HcclResult TransportIbverbs::CreateNotifyValueBuffer()
         }
     }
     memMsg_[static_cast<u32>(MemType::NOTIFY_SRC_MEM)].mrRegFlag = REG_VALID;
-    memMsg_[static_cast<u32>(MemType::NOTIFY_SRC_MEM)].addr = notifyValueMem_[machinePara_.deviceLogicId].ptr();
+    memMsg_[static_cast<u32>(MemType::NOTIFY_SRC_MEM)].addr = notifyValueMem_[machinePara_.userDevId].ptr();
     memMsg_[static_cast<u32>(MemType::NOTIFY_SRC_MEM)].len = notifySize_;
     memMsg_[static_cast<u32>(MemType::NOTIFY_SRC_MEM)].memType = MemType::NOTIFY_SRC_MEM;
     memMsg_[static_cast<u32>(MemType::NOTIFY_SRC_MEM)].lkey = mrInfo.lkey;
 
-    HCCL_DEBUG("notifyValueMem_=%p", notifyValueMem_[machinePara_.deviceLogicId].ptr());
+    HCCL_DEBUG("notifyValueMem_=%p", notifyValueMem_[machinePara_.userDevId].ptr());
 
     return HCCL_SUCCESS;
 }
@@ -2227,7 +2227,7 @@ HcclResult TransportIbverbs::TxPrepare(Stream &stream)
 HcclResult TransportIbverbs::RxPrepare(Stream &stream)
 {
     CHK_RET(TxSendWqe(remoteMemMsg_[static_cast<u32>(MemType::ACK_NOTIFY_MEM)].addr,
-        notifyValueMem_[machinePara_.deviceLogicId].ptr(), notifySize_,
+        notifyValueMem_[machinePara_.userDevId].ptr(), notifySize_,
         stream, WqeType::WQE_TYPE_ACK_NOTIFY));
     return HCCL_SUCCESS;
 }
@@ -2259,7 +2259,7 @@ HcclResult TransportIbverbs::TxDone(Stream &stream)
 {
     // 发送数据接收确认notify
     CHK_RET(TxSendWqe(remoteMemMsg_[static_cast<u32>(MemType::DATA_NOTIFY_MEM)].addr,
-        notifyValueMem_[machinePara_.deviceLogicId].ptr(), notifySize_, stream, WqeType::WQE_TYPE_DATA_NOTIFY));
+        notifyValueMem_[machinePara_.userDevId].ptr(), notifySize_, stream, WqeType::WQE_TYPE_DATA_NOTIFY));
     // 接收数据接收确认notify
     CHK_RET(LocalIpcNotify::Wait(stream, dispatcher_, dataAckNotify_, INVALID_VALUE_STAGE,
         NOTIFY_INVALID_WAIT_TIME, machinePara_.localUserrank, machinePara_.remoteWorldRank));
@@ -2274,14 +2274,14 @@ HcclResult TransportIbverbs::RxDone(Stream &stream)
 
     // 发送数据接收确认notify
     CHK_RET(TxSendWqe(remoteMemMsg_[static_cast<u32>(MemType::DATA_ACK_NOTIFY_MEM)].addr,
-        notifyValueMem_[machinePara_.deviceLogicId].ptr(), notifySize_, stream, WqeType::WQE_TYPE_DATA_ACK_NOTIFY));
+        notifyValueMem_[machinePara_.userDevId].ptr(), notifySize_, stream, WqeType::WQE_TYPE_DATA_ACK_NOTIFY));
     return HCCL_SUCCESS;
 }
 
 HcclResult TransportIbverbs::PostReady(Stream &stream)
 {
     CHK_RET(TxSendWqe(remoteMemMsg_[static_cast<u32>(MemType::ACK_NOTIFY_MEM)].addr,
-        notifyValueMem_[machinePara_.deviceLogicId].ptr(), notifySize_,
+        notifyValueMem_[machinePara_.userDevId].ptr(), notifySize_,
         stream, WqeType::WQE_TYPE_ACK_NOTIFY));
     return HCCL_SUCCESS;
 }
@@ -2297,12 +2297,12 @@ HcclResult TransportIbverbs::PostFin(Stream &stream)
 {
     // 发送data notify同步信息
     void *remoteNotifyaddr = remoteDataNotifyMsg_.addr;
-    HcclResult ret = TxSendWqe(remoteNotifyaddr, notifyValueMem_[machinePara_.deviceLogicId].ptr(), notifySize_, stream,
+    HcclResult ret = TxSendWqe(remoteNotifyaddr, notifyValueMem_[machinePara_.userDevId].ptr(), notifySize_, stream,
         WqeType::WQE_TYPE_DATA_NOTIFY);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_ERROR("[TransportIbverbs][PostFin]errNo[0x%016llx] In ibv tx data signal, send notify "\
         "wqe failed. dstMemPtr[%p], srcMemPtr[%p], srcMemSize[%llu]", HCCL_ERROR_CODE(ret), remoteNotifyaddr,
-        notifyValueMem_[machinePara_.deviceLogicId].ptr(), notifySize_), ret);
+        notifyValueMem_[machinePara_.userDevId].ptr(), notifySize_), ret);
     // 每发送一个data notify wqe, count 自增
     return HCCL_SUCCESS;
 }
@@ -2317,7 +2317,7 @@ HcclResult TransportIbverbs::WaitFin(Stream &stream)
 HcclResult TransportIbverbs::PostFinAck(Stream &stream)
 {
     CHK_RET(TxSendWqe(remoteMemMsg_[static_cast<u32>(MemType::DATA_ACK_NOTIFY_MEM)].addr,
-        notifyValueMem_[machinePara_.deviceLogicId].ptr(), notifySize_, stream, WqeType::WQE_TYPE_DATA_ACK_NOTIFY));
+        notifyValueMem_[machinePara_.userDevId].ptr(), notifySize_, stream, WqeType::WQE_TYPE_DATA_ACK_NOTIFY));
     return HCCL_SUCCESS;
 }
 
@@ -2339,7 +2339,7 @@ HcclResult TransportIbverbs::Post(u32 notifyIdx, Stream &stream)
     // 每个QP发送一个指定idx的notify
     for (u32 i = 0; i < qpsPerConnection_; i++) {
         CHK_RET(TxSendNotifyWqe(userMultiQpRemoteNotifyMsg_[i][notifyIdx],
-            notifyValueMem_[machinePara_.deviceLogicId].ptr(), notifySize_, stream));
+            notifyValueMem_[machinePara_.userDevId].ptr(), notifySize_, stream));
     }
     return HCCL_SUCCESS;
 }

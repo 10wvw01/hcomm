@@ -12,9 +12,9 @@
 #include "workspace_resource.h"
 
 namespace hccl {
-WorkspaceResource::WorkspaceResource(u32 devicePhyId, s32 deviceLogicId, CCLBufferManager *cclBufferManagerPtr)
+WorkspaceResource::WorkspaceResource(u32 devicePhyId, s32 userDevId, CCLBufferManager *cclBufferManagerPtr)
 {
-    pimpl_.reset((new (std::nothrow)WorkspaceResourceImpl(devicePhyId, deviceLogicId, cclBufferManagerPtr)));
+    pimpl_.reset((new (std::nothrow)WorkspaceResourceImpl(devicePhyId, userDevId, cclBufferManagerPtr)));
 }
 
 WorkspaceResource::~WorkspaceResource()

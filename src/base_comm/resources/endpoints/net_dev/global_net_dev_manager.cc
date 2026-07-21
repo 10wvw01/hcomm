@@ -89,7 +89,7 @@ HcclResult GlobalNetDevMgr::Init(u32 devicePhyId, u32 deviceLogicId)
     }
 
     netDevMgrInstance[deviceLogicId].devicePhyId_ = devicePhyId;
-    netDevMgrInstance[deviceLogicId].deviceLogicId_ = deviceLogicId;
+    netDevMgrInstance[deviceLogicId].userDevId_ = deviceLogicId;
     CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, devicePhyId, static_cast<u32>(deviceLogicId), false));
     netDevMgrInstance[deviceLogicId].isInited_ = true;
     HCCL_INFO("[GlobalNetDevMgr][Init]Init success, devicePhyId[%u], deviceLogicId[%d]",
@@ -115,10 +115,10 @@ void GlobalNetDevMgr::UnInit()
 
 HcclResult GlobalNetDevMgr::GetDeviceVnicIP(u32 devicePhyId, u32 superDeviceId, hccl::HcclIpAddress &vnicIP)
 {
-    s32 localDeviceLogicId;
+    s32 localUserDevId;
     u32 localDeviceId;
-    CHK_RET(hrtGetDevice(&localDeviceLogicId));
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(localDeviceLogicId), localDeviceId));
+    CHK_RET(hrtGetDevice(&localUserDevId));
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(localUserDevId), localDeviceId));
 
     // 先创建进程
     bool isHostUseDevNic;
@@ -127,12 +127,12 @@ HcclResult GlobalNetDevMgr::GetDeviceVnicIP(u32 devicePhyId, u32 superDeviceId, 
     HCCL_DEBUG("[GlobalNetDevMgr][%s]GetDeviceVnicIP, deviceLogicId[%u], devicePhyId[%u], "
             "nicDeploy[%d], hasBackup[%d], tempDevicePhyId[%u]",
         __func__,
-        localDeviceLogicId,
+        localUserDevId,
         devicePhyId,
         NICDeployment::NIC_DEPLOYMENT_DEVICE,
         false,
         tempDevicePhyId);
-    CHK_RET(hccl::NetworkManager::GetInstance(localDeviceLogicId)
+    CHK_RET(hccl::NetworkManager::GetInstance(localUserDevId)
                 .InitV2(NICDeployment::NIC_DEPLOYMENT_DEVICE, false, tempDevicePhyId, isHostUseDevNic));
  
     // 参考 Heartbeat::GetConnInfo
@@ -149,7 +149,7 @@ HcclResult GlobalNetDevMgr::GetDeviceVnicIP(u32 devicePhyId, u32 superDeviceId, 
         vnicIP.GetReadableAddress(), devicePhyId, superDeviceId);
 
     // 销毁进程
-    CHK_RET(hccl::NetworkManager::GetInstance(localDeviceLogicId)
+    CHK_RET(hccl::NetworkManager::GetInstance(localUserDevId)
                 .DeInitV2(NICDeployment::NIC_DEPLOYMENT_DEVICE, false, false));
     return HCCL_SUCCESS;
 }

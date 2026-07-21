@@ -136,12 +136,12 @@ typedef struct HccnRpingPayloadHeadDef {
 
 /**
  * @brief Init rping resource on a device.
- * @param devLogicId : Device logic ID.
+ * @param userDevId : Device logic ID.
  * @param initAttr: init attribute.
  * @param rpingCtx: context of rping resource.
  * @return HccnResult
  */
-extern HccnResult HccnRpingInit(uint32_t devLogicId, HccnRpingInitAttr *initAttr, HccnRpingCtx *rpingCtx);
+extern HccnResult HccnRpingInit(uint32_t userDevId, HccnRpingInitAttr *initAttr, HccnRpingCtx *rpingCtx);
  
 /**
  * @brief Release rping resource on a device.

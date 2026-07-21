@@ -34,11 +34,11 @@ public:
         std::map<u32, std::shared_ptr<HcclSocket> > &serverConnections, const OpRetryServerInfo& serverInfo);
     HcclResult UnRegisterOpRetryManager(const std::string& group);
 
-    static HcclResult AddLinkInfoByIdentifier(s32 deviceLogicID, const std::string &identifier, 
+    static HcclResult AddLinkInfoByIdentifier(s32 userDevId, const std::string &identifier, 
         const std::string &newTag, std::vector<u32> &remoteRankList, bool incre = false);
-    static HcclResult GetLinkInfoByIdentifier(s32 deviceLogicID, const std::string &identifier, 
+    static HcclResult GetLinkInfoByIdentifier(s32 userDevId, const std::string &identifier, 
         const std::string &newTag, std::vector<u32> &remoteRankList, bool isGetGroupAllRemoteRank = false);
-    static HcclResult DeleteLinkInfoByIdentifier(s32 deviceLogicID, const std::string &identifier);
+    static HcclResult DeleteLinkInfoByIdentifier(s32 userDevId, const std::string &identifier);
     HcclResult SetRetryStateToWaitResume(const std::string& group, bool isRoot);
     HcclResult ExitWaitResumeState(const std::string& group, bool isRoot, bool haveCommEnableBackupLink, bool& isChangedLink);
     bool IsPaused(const std::string &group);

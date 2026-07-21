@@ -34,12 +34,12 @@ HcclResult ResolveRuntimeDevicePhyId(uint32_t &devicePhyId, bool &noDevice)
         return HCCL_SUCCESS;
     }
 
-    int32_t devLogicId = 0;
-    CHK_RET(hrtGetDevice(&devLogicId));
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<uint32_t>(devLogicId), devicePhyId));
+    int32_t userDevId = 0;
+    CHK_RET(hrtGetDevice(&userDevId));
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<uint32_t>(userDevId), devicePhyId));
     noDevice = false;
-    HCCL_INFO("[HcommAdapterRuntime][%s] deviceCount[%u], devLogicId[%d], devicePhyId[%u].",
-        __func__, deviceCount, devLogicId, devicePhyId);
+    HCCL_INFO("[HcommAdapterRuntime][%s] deviceCount[%u], userDevId[%d], devicePhyId[%u].",
+        __func__, deviceCount, userDevId, devicePhyId);
     return HCCL_SUCCESS;
 }
 

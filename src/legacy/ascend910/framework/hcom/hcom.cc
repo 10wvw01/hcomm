@@ -84,7 +84,7 @@ HcclResult HcomInit(const char *rankTableM, const char *identify, WorkMode commW
 
     /* --------------初始化------------------------- */
     bool errorFlag = false;
-    s32 logicDevId = 0;
+    s32 userDevId = 0;
     hcomInfo.params.commWorkMode = commWorkMode;
     do {
         ret = InitHcomMiscInfo(hcomInfo.params, rankTableM);
@@ -93,7 +93,7 @@ HcclResult HcomInit(const char *rankTableM, const char *identify, WorkMode commW
 
         DevType deviceType;
         if (commWorkMode != HCCL_MODE_SCHED_OS) {
-            CHK_PRT_BREAK(hrtGetDevice(&logicDevId) != HCCL_SUCCESS, , errorFlag = true);
+            CHK_PRT_BREAK(hrtGetDevice(&userDevId) != HCCL_SUCCESS, , errorFlag = true);
             CHK_RET(hrtGetDeviceType(deviceType));
             // 为适配12包，做此修改
             (void)HcomCheckrtMemcpyAddrAsync(identify);
@@ -156,7 +156,7 @@ HcclResult HcomInit(const char *rankTableM, const char *identify, WorkMode commW
     if (errorFlag) {
         HCCL_ERROR("[Init][Result]hcom init failed, rankNum[%u], rank[%u], server[%s], device[%d], return[0x%016llx]",
             hcomInfo.rankTable.rankNum, hcomInfo.params.rank, hcomInfo.params.serverId.c_str(),
-            logicDevId, HCOM_ERROR_CODE(ret));
+            userDevId, HCOM_ERROR_CODE(ret));
         (void)HcomDestroy();
         return ret;
     }
@@ -237,13 +237,13 @@ HcclResult GenerateRootInfo(HcclRootHandle &rootInfo)
 
 HcclResult HcomGenerteRanktable(std::string &rankTableM, std::string &rankId)
 {
-    s32 logicDevId = 0;
+    s32 userDevId = 0;
     u32 devPhyId = 0;
-    CHK_RET(hrtGetDevice(&logicDevId));
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(logicDevId), devPhyId));
+    CHK_RET(hrtGetDevice(&userDevId));
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(userDevId), devPhyId));
 
     // true代表感知白名单disable配置
-    CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_HOST, devPhyId, logicDevId, true));
+    CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_HOST, devPhyId, userDevId, true));
 
     HcclIpAddress localHostIp;
     CHK_RET(GetLocalHostIP(localHostIp, devPhyId));
@@ -263,7 +263,7 @@ HcclResult HcomGenerteRanktable(std::string &rankTableM, std::string &rankId)
     HcomInfo &hcomInfo = HcomGetCtxHomInfo();
 
     bool isRoot = (localHostIp == GetExternalInputMasterInfo().serverIp &&
-        logicDevId == static_cast<s32>(GetExternalInputMasterInfo().serverDeviceId));
+        userDevId == static_cast<s32>(GetExternalInputMasterInfo().serverDeviceId));
     if (isRoot) {
         HcclResult ret =
             topoDetectServer->SetupServerByMasterInfo(localHostIp, GetExternalInputMasterInfo().port, rootHandle);
@@ -322,20 +322,20 @@ HcclResult HcomInitByMasterInfo(const char *masterIp, const char *masterPort, co
         }
     }
 
-    s32 logicDevId = 0;
-    CHK_RET(hrtGetDevice(&logicDevId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDevice(&userDevId));
     // 读取rankTable文件到内存
     std::string rankTableM;
     std::string identify;
     HCCL_RUN_INFO("Entry-HcomInitByMasterInfo:masterIp[%s], masterPort[%s], master device id[%s], rankSize[%s], rankIp[%s], "
-        "deviceId[%d]", masterIp, masterPort, masterDeviceId, rankSize, rankIp, logicDevId);
+        "deviceId[%d]", masterIp, masterPort, masterDeviceId, rankSize, rankIp, userDevId);
 
     CHK_RET(InitExternalInput()); // 生成ranktable前需要提前感知部分配置
     CHK_RET(InitEnvConfig());
     ret = HcomGenerteRanktable(rankTableM, identify);
     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[HcomInitByMasterInfo]errNo[0x%016llx] masterIp[%s], masterPort[%s], "
         "masterDeviceId[%s] rankSize[%s] deviceId[%d] load rankTable error.", HCCL_ERROR_CODE(HCCL_E_INTERNAL),
-        masterIp, masterPort,  masterDeviceId, rankSize, logicDevId), HCCL_E_INTERNAL);
+        masterIp, masterPort,  masterDeviceId, rankSize, userDevId), HCCL_E_INTERNAL);
     CHK_RET(HcomCheckInitClusterInfo(rankTableM.c_str(), identify.c_str()));
 
     // 调用初始化接口
@@ -372,8 +372,8 @@ HcclResult HcomAllGather(const char *tag, void *inputPtr, void *outputPtr, u64 i
     HcclUs startut = TIME_NOW();
     uint64_t beginTime = hrtMsprofSysCycleTime();
 
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDevice(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDevice(&userDevId));
 
     CHK_PRT_RET(inputCount == 0, HCCL_WARNING("input count is 0, return AllGather success"), HCCL_SUCCESS);
     // 参数合法性校验
@@ -395,8 +395,8 @@ HcclResult HcomAllGather(const char *tag, void *inputPtr, void *outputPtr, u64 i
         ret), HCCL_E_RUNTIME);
     /* 接口交互信息日志 */
     HCCL_USER_CRITICAL_LOG("Entry-HcomAllGather:tag[%s], inputPtr[%p], outputPtr[%p], inputCount[%llu], dataType[%s], "\
-        "group[%s], streamId[%d], deviceLogicId[%d]", tag, inputPtr, outputPtr, inputCount, GetDataTypeEnumStr(dataType).c_str(),
-        strGroup.c_str(), streamId, deviceLogicId);
+        "group[%s], streamId[%d], userDevId[%d]", tag, inputPtr, outputPtr, inputCount, GetDataTypeEnumStr(dataType).c_str(),
+        strGroup.c_str(), streamId, userDevId);
     CHK_RET(PrintMemoryAttr(inputPtr));
     CHK_RET(PrintMemoryAttr(outputPtr));
 
@@ -426,8 +426,8 @@ HcclResult HcomAllGatherV(const char *tag, const void *sendBuf, u64 sendCount, c
     HcclUs startut = TIME_NOW();
     uint64_t beginTime = hrtMsprofSysCycleTime();
 
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDevice(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDevice(&userDevId));
 
     // 参数合法性校验
     RPT_INPUT_ERR(recvCounts == nullptr, "EI0003", std::vector<std::string>({"ccl_op", "value", "parameter", "value"}),\
@@ -453,8 +453,8 @@ HcclResult HcomAllGatherV(const char *tag, const void *sendBuf, u64 sendCount, c
         ret), HCCL_E_RUNTIME);
     /* 接口交互信息日志 */
     HCCL_USER_CRITICAL_LOG("Entry-HcomAllGatherV:tag[%s], inputPtr[%p], outputPtr[%p], sendCount[%llu], dataType[%s], "\
-        "recvCounts[%p], rdispls[%p], group[%s], streamId[%d], deviceLogicId[%d]", tag, sendBuf, recvBuf, sendCount,
-        GetDataTypeEnumStr(dataType).c_str(), recvCounts, rdispls, strGroup.c_str(), streamId, deviceLogicId);
+        "recvCounts[%p], rdispls[%p], group[%s], streamId[%d], userDevId[%d]", tag, sendBuf, recvBuf, sendCount,
+        GetDataTypeEnumStr(dataType).c_str(), recvCounts, rdispls, strGroup.c_str(), streamId, userDevId);
     if (sendBuf != nullptr) {
         CHK_RET(PrintMemoryAttr(sendBuf));
     } 
@@ -496,8 +496,8 @@ HcclResult HcomAllReduce(const char *tag, void *inputPtr, void *outputPtr, u64 c
     HcclUs startut = TIME_NOW();
     uint64_t beginTime = hrtMsprofSysCycleTime();
 
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDevice(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDevice(&userDevId));
 
     CHK_PRT_RET(count == 0, HCCL_WARNING("input count is 0, return AllReduce success"), HCCL_SUCCESS);
     // 入参合法性校验
@@ -519,9 +519,9 @@ HcclResult HcomAllReduce(const char *tag, void *inputPtr, void *outputPtr, u64 c
     std::string strGroup = (group == nullptr) ? HCCL_WORLD_GROUP : group;
     /* 接口交互信息日志 */
     HCCL_USER_CRITICAL_LOG("Entry-HcomAllReduce:tag[%s], inputPtr[%p], outputPtr[%p], count[%llu], dataType[%s], op[%s], "\
-        "group[%s], streamId[%d], deviceLogicId[%d]",
+        "group[%s], streamId[%d], userDevId[%d]",
         tag, inputPtr, outputPtr, count, GetDataTypeEnumStr(dataType).c_str(), GetReduceOpEnumStr(op).c_str(),
-        strGroup.c_str(), streamId, deviceLogicId);
+        strGroup.c_str(), streamId, userDevId);
     CHK_RET(PrintMemoryAttr(inputPtr));
     CHK_RET(PrintMemoryAttr(outputPtr));
 
@@ -550,8 +550,8 @@ HcclResult HcomBroadcast(const char *tag, void *ptr, u64 count, HcclDataType dat
     HcclUs startut = TIME_NOW();
     uint64_t beginTime = hrtMsprofSysCycleTime();
 
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDevice(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDevice(&userDevId));
 
     CHK_PRT_RET(count == 0, HCCL_WARNING("input count is 0, return BroadCast success"), HCCL_SUCCESS);
     // 入参合法性校验
@@ -567,8 +567,8 @@ HcclResult HcomBroadcast(const char *tag, void *ptr, u64 count, HcclDataType dat
     std::string strGroup = (group == nullptr) ? HCCL_WORLD_GROUP : group;
     /* 接口交互信息日志 */
     HCCL_USER_CRITICAL_LOG("Entry-HcomBroadcast:tag[%s], ptr[%p], count[%llu], dataType[%s], root[%u], "\
-        "group[%s], streamId[%d], deviceLogicId[%d]", tag, ptr, count, GetDataTypeEnumStr(dataType).c_str(), root, strGroup.c_str(),
-        streamId, deviceLogicId);
+        "group[%s], streamId[%d], userDevId[%d]", tag, ptr, count, GetDataTypeEnumStr(dataType).c_str(), root, strGroup.c_str(),
+        streamId, userDevId);
     CHK_RET(PrintMemoryAttr(ptr));
 
     // HcomBroadcastV2
@@ -600,8 +600,8 @@ HcclResult HcomReduce(const char *tag, void *inputPtr, void *outputPtr, u64 coun
     HcclUs startut = TIME_NOW();
     uint64_t beginTime = hrtMsprofSysCycleTime();
 
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDevice(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDevice(&userDevId));
 
     CHK_PRT_RET(count == 0, HCCL_WARNING("input count is 0, return Reduce success"), HCCL_SUCCESS);
 
@@ -625,9 +625,9 @@ HcclResult HcomReduce(const char *tag, void *inputPtr, void *outputPtr, u64 coun
     std::string strGroup = (group == nullptr) ? HCCL_WORLD_GROUP : group;
     /* 接口交互信息日志 */
     HCCL_USER_CRITICAL_LOG("Entry-HcomReduce:tag[%s], inputPtr[%p], outputPtr[%p], count[%llu], dataType[%s], op[%s], "
-        "root[%u], group[%s], streamId[%d], deviceLogicId[%d]",
+        "root[%u], group[%s], streamId[%d], userDevId[%d]",
         tag, inputPtr, outputPtr, count, GetDataTypeEnumStr(dataType).c_str(), GetReduceOpEnumStr(op).c_str(), root,
-        strGroup.c_str(), streamId, deviceLogicId);
+        strGroup.c_str(), streamId, userDevId);
     CHK_RET(PrintMemoryAttr(inputPtr));
     CHK_RET(PrintMemoryAttr(outputPtr));
 
@@ -662,8 +662,8 @@ HcclResult HcomReduceScatter(const char *tag, void *inputPtr, void *outputPtr, u
     HcclUs startut = TIME_NOW();
     uint64_t beginTime = hrtMsprofSysCycleTime();
 
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDevice(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDevice(&userDevId));
 
     CHK_PRT_RET(count == 0, HCCL_WARNING("input count is 0, return ReduceScatter success"), HCCL_SUCCESS);
     // 入参合法性校验
@@ -684,8 +684,8 @@ HcclResult HcomReduceScatter(const char *tag, void *inputPtr, void *outputPtr, u
     std::string strGroup = (group == nullptr) ? HCCL_WORLD_GROUP : group;
     /* 接口交互信息日志 */
     HCCL_USER_CRITICAL_LOG("Entry-HcomReduceScatter:tag[%s], inputPtr[%p], outputPtr[%p], count[%llu], dataType[%s], op[%s], "\
-        "group[%s], streamId[%d], deviceLogicId[%d]", tag, inputPtr, outputPtr, count, GetDataTypeEnumStr(dataType).c_str(),
-        GetReduceOpEnumStr(op).c_str(), strGroup.c_str(), streamId, deviceLogicId);
+        "group[%s], streamId[%d], userDevId[%d]", tag, inputPtr, outputPtr, count, GetDataTypeEnumStr(dataType).c_str(),
+        GetReduceOpEnumStr(op).c_str(), strGroup.c_str(), streamId, userDevId);
     CHK_RET(PrintMemoryAttr(inputPtr));
     CHK_RET(PrintMemoryAttr(outputPtr));
 
@@ -776,8 +776,8 @@ HcclResult HcomSend(const char *tag, void *inputPtr, u64 count, HcclDataType dat
     HcclUs startut = TIME_NOW();
     uint64_t beginTime = hrtMsprofSysCycleTime();
 
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDevice(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDevice(&userDevId));
 
     CHK_PRT_RET(count == 0, HCCL_WARNING("input count is 0, return send success"), HCCL_SUCCESS);
 
@@ -794,8 +794,8 @@ HcclResult HcomSend(const char *tag, void *inputPtr, u64 count, HcclDataType dat
     std::string strGroup = (group == nullptr) ? HCCL_WORLD_GROUP : group;
     /* 接口交互信息日志 */
     HCCL_USER_CRITICAL_LOG("Entry-HcomSend:tag[%s], inputPtr[%p], count[%llu], dataType[%s], destRank[%u], srTag[%u], "\
-        "group[%s], streamId[%d], deviceLogicId[%d]", tag, inputPtr,  count, GetDataTypeEnumStr(dataType).c_str(), destRank, srTag,
-        strGroup.c_str(), streamId, deviceLogicId);
+        "group[%s], streamId[%d], userDevId[%d]", tag, inputPtr,  count, GetDataTypeEnumStr(dataType).c_str(), destRank, srTag,
+        strGroup.c_str(), streamId, userDevId);
     CHK_RET(PrintMemoryAttr(inputPtr));
 
     // HcomSendV2
@@ -834,8 +834,8 @@ HcclResult HcomReceive(const char *tag, void *outputPtr, u64 count, HcclDataType
     HcclUs startut = TIME_NOW();
     uint64_t beginTime = hrtMsprofSysCycleTime();
 
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDevice(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDevice(&userDevId));
     CHK_PRT_RET(count == 0, HCCL_WARNING("input count is 0, return receive success"), HCCL_SUCCESS);
 
     // 入参合法性校验
@@ -851,8 +851,8 @@ HcclResult HcomReceive(const char *tag, void *outputPtr, u64 count, HcclDataType
     std::string strGroup = (group == nullptr) ? HCCL_WORLD_GROUP : group;
     /* 接口交互信息日志 */
     HCCL_USER_CRITICAL_LOG("Entry-HcomReceive:tag[%s], outputPtr[%p], count[%llu], dataType[%s], srcRank[%u], srTag[%u],"\
-        "group[%s], streamId[%d], deviceLogicId[%d]", tag, outputPtr,  count, GetDataTypeEnumStr(dataType).c_str(), srcRank, srTag,
-        strGroup.c_str(), streamId, deviceLogicId);
+        "group[%s], streamId[%d], userDevId[%d]", tag, outputPtr,  count, GetDataTypeEnumStr(dataType).c_str(), srcRank, srTag,
+        strGroup.c_str(), streamId, userDevId);
     CHK_RET(PrintMemoryAttr(outputPtr));
 
     // HcomReceiveV2
@@ -2261,8 +2261,8 @@ HcclResult HcomAlltoAllV(const void *sendBuf, const void *sendCounts, const void
     CHK_PTR_NULL(stream);
     s32 streamId = 0;
     CHK_RET(hrtGetStreamId(stream, streamId));
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDevice(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDevice(&userDevId));
 
     std::string strGroup = (group == nullptr) ? HCCL_WORLD_GROUP : group;
     if (sendBuf != nullptr) {
@@ -2274,9 +2274,9 @@ HcclResult HcomAlltoAllV(const void *sendBuf, const void *sendCounts, const void
 
     /* 接口交互信息日志 */
     HCCL_USER_CRITICAL_LOG("Entry-HcomAlltoAllV:tag[%s], sendBuf[%p], recvBuf[%p], sendCounts[%p], recvCounts[%p],"
-        "sendType[%s], recvType[%s], group[%s], streamId[%d], deviceLogicId[%d]",
+        "sendType[%s], recvType[%s], group[%s], streamId[%d], userDevId[%d]",
         tag, sendBuf, recvBuf, sendCounts, recvCounts, GetDataTypeEnumStr(sendType).c_str(),
-        GetDataTypeEnumStr(recvType).c_str(), strGroup.c_str(), streamId, deviceLogicId);
+        GetDataTypeEnumStr(recvType).c_str(), strGroup.c_str(), streamId, userDevId);
 
     // HcomAlltoAllV2
     HCCLV2_FUNC_RUN(HcomAlltoAllVV2(sendBuf, sendCounts, sdispls, sendType, recvBuf, recvCounts, rdispls, recvType,
@@ -2326,8 +2326,8 @@ HcclResult HcomAlltoAllVC(const void *sendBuf, const void *sendCountMatrix, Hccl
     CHK_PTR_NULL(stream);
     s32 streamId = 0;
     CHK_RET(hrtGetStreamId(stream, streamId));
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDevice(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDevice(&userDevId));
 
     std::string strGroup = (group == nullptr) ? HCCL_WORLD_GROUP : group;
     if (sendBuf != nullptr) {
@@ -2357,9 +2357,9 @@ HcclResult HcomAlltoAllVC(const void *sendBuf, const void *sendCountMatrix, Hccl
 
     /* 接口交互信息日志 */
     HCCL_USER_CRITICAL_LOG("Entry-HcomAlltoAllVC:tag[%s], sendBuf[%p], sendCountMatrixHash[%llu], sendType[%s], "\
-               "recvBuf[%p], recvType[%s], group[%s], streamId[%d], deviceLogicId[%d]",
+               "recvBuf[%p], recvType[%s], group[%s], streamId[%d], userDevId[%d]",
                tag, sendBuf, sendCountMatrixHash, GetDataTypeEnumStr(sendType).c_str(),
-               recvBuf, GetDataTypeEnumStr(recvType).c_str(), strGroup.c_str(), streamId, deviceLogicId);
+               recvBuf, GetDataTypeEnumStr(recvType).c_str(), strGroup.c_str(), streamId, userDevId);
 
     u32 aivCoreLimit = 0;
     CHK_RET(hcclComm->GetNumBlocks(aivCoreLimit));
@@ -2399,8 +2399,8 @@ HcclResult HcclCommGraphAlltoAllV(const void *sendBuf, const void *sendCounts, c
     CHK_RET(HcomCheckDataType(recvType));
     s32 streamId = 0;
     CHK_RET(hrtGetStreamId(stream, streamId));
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDevice(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDevice(&userDevId));
 
     // 根据ranksize校验相关入参
     hccl::hcclComm* hcclComm = reinterpret_cast<hccl::hcclComm*>(opBaseHcom);
@@ -2420,9 +2420,9 @@ HcclResult HcclCommGraphAlltoAllV(const void *sendBuf, const void *sendCounts, c
 
     /* 接口交互信息日志 */
     HCCL_USER_CRITICAL_LOG("Entry-HcomAlltoAllV:tag[%s], sendBuf[%p], recvBuf[%p], sendCounts[%p], recvCounts[%p],"
-        "sendType[%s], recvType[%s], streamId[%d], deviceLogicId[%d]",
+        "sendType[%s], recvType[%s], streamId[%d], userDevId[%d]",
         tag, sendBuf, recvBuf, sendCounts, recvCounts, GetDataTypeEnumStr(sendType).c_str(),
-        GetDataTypeEnumStr(recvType).c_str(), streamId, deviceLogicId);
+        GetDataTypeEnumStr(recvType).c_str(), streamId, userDevId);
 
     u32 aivCoreLimit = 0;
     CHK_RET(hcclComm->GetNumBlocks(aivCoreLimit));
@@ -2458,8 +2458,8 @@ HcclResult HcclCommGraphAlltoAllVC(const void *sendBuf, const void *sendCountMat
     CHK_RET(HcomCheckDataType(recvType));
     s32 streamId = 0;
     CHK_RET(hrtGetStreamId(stream, streamId));
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDevice(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDevice(&userDevId));
 
     // 根据ranksize校验相关入参
     hccl::hcclComm* hcclComm = reinterpret_cast<hccl::hcclComm*>(opBaseHcom);
@@ -2484,9 +2484,9 @@ HcclResult HcclCommGraphAlltoAllVC(const void *sendBuf, const void *sendCountMat
 
     /* 接口交互信息日志 */
     HCCL_USER_CRITICAL_LOG("Entry-HcomAlltoAllVC:tag[%s], sendBuf[%p], sendCountMatrixHash[%llu], sendType[%s], "\
-               "recvBuf[%p], recvType[%s], streamId[%d], deviceLogicId[%d]",
+               "recvBuf[%p], recvType[%s], streamId[%d], userDevId[%d]",
                tag, sendBuf, sendCountMatrixHash, GetDataTypeEnumStr(sendType).c_str(), recvBuf,
-               GetDataTypeEnumStr(recvType).c_str(), streamId, deviceLogicId);
+               GetDataTypeEnumStr(recvType).c_str(), streamId, userDevId);
 
     u32 aivCoreLimit = 0;
     CHK_RET(hcclComm->GetNumBlocks(aivCoreLimit));
@@ -2713,8 +2713,8 @@ HcclResult HcomAllToAll(const void *sendBuf, u64 sendCount, HcclDataType sendTyp
 
     s32 streamId = 0;
     CHK_RET(hrtGetStreamId(stream, streamId));
-    s32 deviceLogicId = 0;
-    CHK_RET(hrtGetDevice(&deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(hrtGetDevice(&userDevId));
 
     if (sendBuf != nullptr) {
         CHK_RET(PrintMemoryAttr(sendBuf));
@@ -2729,9 +2729,9 @@ HcclResult HcomAllToAll(const void *sendBuf, u64 sendCount, HcclDataType sendTyp
     std::string strGroup = (group == nullptr) ? HCCL_WORLD_GROUP : group;
     /* 接口交互信息日志 */
     HCCL_USER_CRITICAL_LOG("Entry-HcomAllToAll:tag[%s], sendBuf[%p], recvBuf[%p], sendCount[%llu], recvCount[%llu],"
-        "sendType[%s], recvType[%s], group[%s], streamId[%d], deviceLogicId[%d]",
+        "sendType[%s], recvType[%s], group[%s], streamId[%d], userDevId[%d]",
         tag, sendBuf, recvBuf, sendCount, recvCount, GetDataTypeEnumStr(sendType).c_str(),
-        GetDataTypeEnumStr(recvType).c_str(), strGroup.c_str(), streamId, deviceLogicId);
+        GetDataTypeEnumStr(recvType).c_str(), strGroup.c_str(), streamId, userDevId);
 
     // HcomAlltoAllV2
     HCCLV2_FUNC_RUN(HcomAlltoAllV2(sendBuf, sendCount, sendType, recvBuf, recvCount, recvType, group, stream, tag));
@@ -2807,8 +2807,8 @@ HcclResult HcomGetTopoDesc(const char *group, HcclTopoDescs *topoDescs, uint32_t
     HCCLV2_FUNC_RUN(HcomGetTopoDescV2(group, topoDescs, topoSize));
 
     std::shared_ptr<hcclComm> hcclComm;
-    s32 deviceLogicId = 0;
-    CHK_RET(HcclDeviceRefresh(deviceLogicId));
+    s32 userDevId = 0;
+    CHK_RET(HcclDeviceRefresh(userDevId));
     if (HcomGetCommByGroup(group, hcclComm)==HCCL_SUCCESS) {
         CHK_RET(hcclComm->GetTopoDesc(topoDescs, topoSize));
     } else {
@@ -3442,11 +3442,11 @@ HcclResult GetOpScratchMemSize(bool isOfflineCompilation, HcclCMDType hcclOpType
                 return HCCL_E_PARA;
             }
         }
-        s32 deviceLogicId = 0;
+        s32 userDevId = 0;
         if (!isOfflineCompilation) {
             // 获取deviceLogicID
-            CHK_RET(HcomGetDevId(hcomOpParam->group, &deviceLogicId));
-            CHK_RET(hrtSetDevice(deviceLogicId));
+            CHK_RET(HcomGetDevId(hcomOpParam->group, &userDevId));
+            CHK_RET(hrtSetDevice(userDevId));
         }
         if (hcclOpType == HCCL_CMD_ALLTOALLV) {
             CHK_RET(GetAlltoAllvStagedScratchMemSize(hcomOpParam, rankSize, opMemSize));
@@ -3454,7 +3454,7 @@ HcclResult GetOpScratchMemSize(bool isOfflineCompilation, HcclCMDType hcclOpType
             CHK_RET(GetAlltoAllvcStagedScratchMemSize(hcomOpParam, rankSize, opMemSize));
         }
         if (!isOfflineCompilation) {
-            CHK_RET(hrtResetDevice(deviceLogicId));
+            CHK_RET(hrtResetDevice(userDevId));
         }
     } else if (hcclOpType == HCCL_CMD_ALLREDUCE) {
         // 判断 aiv_only
@@ -4238,8 +4238,8 @@ void HcomSetLaunchKernelMode(bool state)
 }
 
 HcclResult HcomTbeMemClean(int64_t addrList[], int64_t sizeList[], uint32_t count,
-    aclrtStream stream, int32_t deviceLogicId)
+    aclrtStream stream, int32_t userDevId)
 {
-    CHK_RET(HcclTbeMemClean(addrList, sizeList, count, stream,deviceLogicId));
+    CHK_RET(HcclTbeMemClean(addrList, sizeList, count, stream,userDevId));
     return HCCL_SUCCESS;
 }

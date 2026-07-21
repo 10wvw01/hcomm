@@ -661,7 +661,7 @@ private:
     NICDeployment nicDeployment_;
     u32 devicePhyId_;
     u32 deviceBackUpPhyId_;
-    s32 deviceLogicId_;
+    s32 userDevId_;
     u32 deviceBackUpLogicId_;
     std::unordered_set<s32> aicpuStreamIds_;
     std::vector<HcclIpAddress> devIpAddr_;

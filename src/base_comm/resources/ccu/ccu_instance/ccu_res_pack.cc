@@ -21,17 +21,17 @@ CcuResPack::~CcuResPack()
         return;
     }
 
-    auto ret = CcuReleaseResHandle(devLogicId_, resHandle_);
+    auto ret = CcuReleaseResHandle(userDevId_, resHandle_);
     if (ret != HcclResult::HCCL_SUCCESS) {
-        HCCL_ERROR("[CcuResPack][%s] failed, resHandle[0x%llx] devLogicId[%d].",
-            __func__, resHandle_, devLogicId_);
+        HCCL_ERROR("[CcuResPack][%s] failed, resHandle[0x%llx] userDevId[%d].",
+            __func__, resHandle_, userDevId_);
     }
     resHandle_ = 0;
 }
 
 CcuResult CcuResPack::Init()
 {
-    devLogicId_ = HcclGetThreadDeviceId();
+    userDevId_ = HcclGetThreadDeviceId();
     if (insType_ == CcuInstanceType::CCU_UNUSED) {
         HCCL_ERROR("[CcuResPack][%s] failed, error ccu instance type[%d].",
             __func__, static_cast<int32_t>(insType_));
@@ -40,10 +40,10 @@ CcuResult CcuResPack::Init()
 
     // 根据通信域算子展开模式申请资源
     // 如果资源不足，返回HCCL_E_UNAVAIL，表示需要回退
-    auto ret = CcuAllocResHandleByInsType(devLogicId_, insType_, resHandle_);
+    auto ret = CcuAllocResHandleByInsType(userDevId_, insType_, resHandle_);
     if (ret == CcuResult::CCU_E_UNAVAIL) {
         HCCL_RUN_WARNING("[%s] failed but passed, resource is not enough, "
-            "devLogicId[%d], ccuInsType[%d].", __func__, devLogicId_, insType_);
+            "userDevId[%d], ccuInsType[%d].", __func__, userDevId_, insType_);
         return ret;
     }
     CCU_CHK_RET(ret);
@@ -57,7 +57,7 @@ CcuResult CcuResPack::Reset()
         return CcuResult::CCU_SUCCESS;
     }
 
-    CCU_CHK_RET(CcuCheckResource(devLogicId_, resHandle_, resRepo_));
+    CCU_CHK_RET(CcuCheckResource(userDevId_, resHandle_, resRepo_));
     return CcuResult::CCU_SUCCESS;
 }
 

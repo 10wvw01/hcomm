@@ -23,7 +23,7 @@ constexpr uint32_t CCU_CLOS_REQUEST_SQ_SIZE = 16;  // CLOS场景的默认SQ大�
 constexpr uint32_t CCU_DEFAULT_REQUEST_CHANNEL_NUM = 1;
 constexpr uint32_t CCU_DEFAULT_REQUEST_JETTY_NUM = 0; // 申请数量为0时，由平台层决定提供数量
 
-CcuJettyMgr::CcuJettyMgr(int32_t devLogicId) : devLogicId_(devLogicId)
+CcuJettyMgr::CcuJettyMgr(int32_t userDevId) : userDevId_(userDevId)
 {
 }
 
@@ -36,15 +36,15 @@ CcuJettyMgr::~CcuJettyMgr()
 HcclResult CcuJettyMgr::PrepareCreate(const std::vector<LinkData> &links)
 {
     CHK_PRT_RET(links.empty(),
-        HCCL_INFO("[CcuJettyMgr][%s] passed, links is empty, devLogicId[%d].",
-            __func__, devLogicId_),
+        HCCL_INFO("[CcuJettyMgr][%s] passed, links is empty, userDevId[%d].",
+            __func__, userDevId_),
         HcclResult::HCCL_SUCCESS);
 
     for (const auto &link : links) {
         auto it = allocatedChannelIdMap_.find(link);
         if (it != allocatedChannelIdMap_.end()) {
             HCCL_INFO("[CcuJettyMgr][%s] passed, link[%s] is already allocated, "
-                "devLogicId[%d].", __func__, link.Describe().c_str(), devLogicId_);
+                "userDevId[%d].", __func__, link.Describe().c_str(), userDevId_);
             continue;
         }
 
@@ -56,8 +56,8 @@ HcclResult CcuJettyMgr::PrepareCreate(const std::vector<LinkData> &links)
         auto ret = GetAvailableBatch(locAddr, batchPtr, sqSize);
         CHK_PRT_RET(ret == HcclResult::HCCL_E_UNAVAIL,
             HCCL_WARNING("[CcuJettyMgr][%s] failed to alloc ccu channels, ccu resources "
-                "are unavaialble, locAddr[%s], devLogicId[%d].",
-                __func__, locAddr.Describe().c_str(), devLogicId_),
+                "are unavaialble, locAddr[%s], userDevId[%d].",
+                __func__, locAddr.Describe().c_str(), userDevId_),
             ret);
         CHK_RET(ret);
     
@@ -69,8 +69,8 @@ HcclResult CcuJettyMgr::PrepareCreate(const std::vector<LinkData> &links)
         channelIpAddressMap_[channelIdKey] = {link.GetLocalAddr(), link.GetRemoteAddr()};
 
         HCCL_INFO("[CcuJettyMgr][%s] allocated new channelId[%u] of die[%u] to link[%s], "
-            "devLogicId[%d].", __func__, channelIdKey.second, channelIdKey.first,
-            link.Describe().c_str(), devLogicId_);
+            "userDevId[%d].", __func__, channelIdKey.second, channelIdKey.first,
+            link.Describe().c_str(), userDevId_);
     }
 
     isReleased = false;
@@ -88,29 +88,29 @@ HcclResult CcuJettyMgr::GetAvailableBatch(const BatchKey &batchKey, ResourceBatc
     const CcuChannelPara channelPara{batchKey, CCU_DEFAULT_REQUEST_CHANNEL_NUM,
         CCU_DEFAULT_REQUEST_JETTY_NUM, sqSize};
     HCCL_INFO("[CcuJettyMgr][%s] try to alloc ccu channels with channelPara[channelNum=%u, jettyNum=%u, sqSize=%u], "
-        "locAddr[%s], devLogicId[%d].", __func__, channelPara.channelNum, channelPara.jettyNum,
-        channelPara.sqSize, batchKey.Describe().c_str(), devLogicId_);
+        "locAddr[%s], userDevId[%d].", __func__, channelPara.channelNum, channelPara.jettyNum,
+        channelPara.sqSize, batchKey.Describe().c_str(), userDevId_);
     std::vector<CcuChannelInfo> channelInfos;
-    auto ret = CcuAllocChannels(devLogicId_, channelPara, channelInfos);
+    auto ret = CcuAllocChannels(userDevId_, channelPara, channelInfos);
     // 如果资源不足，平台层返回不可用错误，需要上层感知不可用进行降级处理
     CHK_PRT_RET(ret == HcclResult::HCCL_E_UNAVAIL,
         HCCL_WARNING("[CcuJettyMgr][%s] failed to alloc ccu channels, ccu resources "
-            "are unavaialble, locAddr[%s], sqSize[%u], devLogicId[%d].", __func__,
-            batchKey.Describe().c_str(), sqSize, devLogicId_), ret);
+            "are unavaialble, locAddr[%s], sqSize[%u], userDevId[%d].", __func__,
+            batchKey.Describe().c_str(), sqSize, userDevId_), ret);
     // 其他错误直接返回错误码
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_ERROR("[CcuJettyMgr][%s] failed to alloc ccu channels, ccu resources "
-            "are unavaialble, locAddr[%s], sqSize[%u], devLogicId[%d].", __func__,
-            batchKey.Describe().c_str(), sqSize, devLogicId_), ret);
+            "are unavaialble, locAddr[%s], sqSize[%u], userDevId[%d].", __func__,
+            batchKey.Describe().c_str(), sqSize, userDevId_), ret);
     // 如果新增资源保存失败，手动释放避免泄露
     ret = CreateAndSaveNewBatch(batchKey, channelInfos, batchPtr);
     if (ret != HcclResult::HCCL_SUCCESS) {
         HCCL_ERROR("[CcuJettyMgr][%s] failed, try to release temp ccu resources, locAddr[%s], "
-            "devLogicId[%d], .", __func__, batchKey.Describe().c_str(), devLogicId_);
+            "userDevId[%d], .", __func__, batchKey.Describe().c_str(), userDevId_);
         for (const auto &channelInfo : channelInfos) {
             const auto dieId = channelInfo.dieId;
             const auto channelId = channelInfo.channelId;
-            CHK_RET(CcuReleaseChannel(devLogicId_, dieId, channelId));
+            CHK_RET(CcuReleaseChannel(userDevId_, dieId, channelId));
         }
         return ret;
     }
@@ -173,7 +173,7 @@ CcuJettyMgr::CcuChannelJettyInfo CcuJettyMgr::GetChannelJettys(const LinkData &l
     const auto &it = allocatedChannelIdMap_.find(link);
     CHK_RET_THROW(InternalException,
         StringFormat("[CcuJettyMgr][%s] failed to find allocated channelId of link[%s], ",
-            "devLogicId[%d].", __func__, link.Describe().c_str(), devLogicId_),
+            "userDevId[%d].", __func__, link.Describe().c_str(), userDevId_),
         it == allocatedChannelIdMap_.end());
     // 内部维护数据保证channelJettyInfoMap_记录的资源存在
     return channelJettyInfoMap_.at(it->second);
@@ -222,8 +222,8 @@ void CcuJettyMgr::FallbackAndRemoveBatches()
                 const auto channelId = channelIdKey.second;
                 CHK_RET_THROW(InternalException,
                     StringFormat("[CcuJettyMgr][%s] failed to release channelId[%u] of "
-                        "die[%u], devLogicId[%d].", __func__, channelId, dieId, devLogicId_),
-                    CcuReleaseChannel(devLogicId_, dieId, channelId));
+                        "die[%u], userDevId[%d].", __func__, channelId, dieId, userDevId_),
+                    CcuReleaseChannel(userDevId_, dieId, channelId));
 
                 channelJettyInfoMap_.erase(channelIdKey); // 清理新增但未分配的资源信息
                 usedChannelCntMap_[dieId] -= 1;
@@ -277,8 +277,8 @@ void CcuJettyMgr::ReleaseConfirmedChannelRes()
         const auto channelId = channelIdKey.second;
         CHK_RET_THROW(InternalException,
             StringFormat("[CcuJettyMgr][%s] failed to release channelId[%u] of "
-                "die[%u], devLogicId[%d].", __func__, channelId, dieId, devLogicId_),
-            CcuReleaseChannel(devLogicId_, dieId, channelId));
+                "die[%u], userDevId[%d].", __func__, channelId, dieId, userDevId_),
+            CcuReleaseChannel(userDevId_, dieId, channelId));
     }
     isReleased = true;
 }
@@ -287,7 +287,7 @@ void CcuJettyMgr::Resume()
 {
     if (!isReleased) {
         THROW<InternalException>("[CcuJettyMgr][%s] failed, the ccu resources "
-            "have not been released yet, devLogicId[%d].", __func__, devLogicId_);
+            "have not been released yet, userDevId[%d].", __func__, userDevId_);
     }
 
     std::vector<LinkData> links;
@@ -298,8 +298,8 @@ void CcuJettyMgr::Resume()
     allocatedChannelIdMap_.clear();
 
     CHK_RET_THROW(InternalException,
-        StringFormat("[CcuJettyMgr][%s] failed to resume ccu jettys, devLogicId[%d].",
-            __func__, devLogicId_),
+        StringFormat("[CcuJettyMgr][%s] failed to resume ccu jettys, userDevId[%d].",
+            __func__, userDevId_),
         PrepareCreate(links));
 }
 
@@ -317,8 +317,8 @@ RankId CcuJettyMgr::GetRemoteRankIdByChannelId(const uint8_t dieId, const uint32
     const auto &iter = channelRemoteRankIdMap_.find({dieId, channelId});
     if (iter == channelRemoteRankIdMap_.end()) {
         THROW<InvalidParamsException>("[CcuJettyMgr][%s] failed to find remoteRankId by "
-            "dieId[%u] channelId[%u], devLogicId[%d].", __func__, dieId, channelId,
-            devLogicId_);
+            "dieId[%u] channelId[%u], userDevId[%d].", __func__, dieId, channelId,
+            userDevId_);
     }
 
     return iter->second;
@@ -329,8 +329,8 @@ std::pair<IpAddress, IpAddress> CcuJettyMgr::GetAddrPairByChannelId(const uint8_
     const auto &iter = channelIpAddressMap_.find({dieId, channelId});
     if (iter == channelIpAddressMap_.end()) {
         THROW<InvalidParamsException>("[CcuJettyMgr][%s] failed to find addrPair by "
-            "dieId[%u] channelId[%u], devLogicId[%d].", __func__, dieId, channelId,
-            devLogicId_);
+            "dieId[%u] channelId[%u], userDevId[%d].", __func__, dieId, channelId,
+            userDevId_);
     }
 
     return iter->second;

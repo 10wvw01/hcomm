@@ -49,8 +49,8 @@ HcclResult HccdComm::init(HcclCommParams &params, const RankTable_t &rankTable)
     }
 
     HCCL_RUN_INFO("hccdCommInitInfo:commId[%s], rank[%u], totalRanks[%u], serverId[%s], deviceType[%d]," \
-        "logicDevId[%d], identifier[%s]", params.id.internal, params.rank, params.totalRanks, params.serverId.c_str(),
-        params.deviceType, params.logicDevId, params.identifier.c_str());
+        "userDevId[%d], identifier[%s]", params.id.internal, params.rank, params.totalRanks, params.serverId.c_str(),
+        params.deviceType, params.userDevId, params.identifier.c_str());
     return HCCL_SUCCESS;
 }
 

@@ -12,24 +12,24 @@
 #include "dlhal_function.h"
 
 namespace hccl {
-MemMappingManager &MemMappingManager::GetInstance(s32 deviceLogicID)
+MemMappingManager &MemMappingManager::GetInstance(s32 userDevId)
 {
     static MemMappingManager instance[MAX_DEV_NUM];
-    if (deviceLogicID == HOST_DEVICE_ID) {
+    if (userDevId == HOST_DEVICE_ID) {
         return instance[DEFAULT_DEVICE_LOGIC_ID];
     }
 
-    if (static_cast<u32>(deviceLogicID) >= MAX_DEV_NUM || deviceLogicID <= HOST_DEVICE_ID) {
-        HCCL_WARNING("[Get][Instance]deviceLogicID[%d] is invalid", deviceLogicID);
+    if (static_cast<u32>(userDevId) >= MAX_DEV_NUM || userDevId <= HOST_DEVICE_ID) {
+        HCCL_WARNING("[Get][Instance]userDevId[%d] is invalid", userDevId);
         return instance[DEFAULT_DEVICE_LOGIC_ID];
     }
-    return instance[deviceLogicID];
+    return instance[userDevId];
 }
 MemMappingManager::~MemMappingManager()
 {
 }
 // 获取映射后的devVa，先去map找，找不到则新建映射关系
-HcclResult MemMappingManager::GetDevVA(s32 deviceLogicID, void *addr, u64 size, void *&devVA)
+HcclResult MemMappingManager::GetDevVA(s32 userDevId, void *addr, u64 size, void *&devVA)
 {
     std::unique_lock<std::mutex> lockMapping(mappedHostToDevMutex_);
     if (!DlHalFunction::GetInstance().DlHalFunctionIsInit()) {
@@ -37,7 +37,7 @@ HcclResult MemMappingManager::GetDevVA(s32 deviceLogicID, void *addr, u64 size, 
         HCCL_INFO("[MemMappingManager] hal function init success.");
     }
 
-    CHK_RET(MapMem(deviceLogicID, addr, size, devVA));
+    CHK_RET(MapMem(userDevId, addr, size, devVA));
     HCCL_INFO("[MemMappingManager][GetDevVA]addr[%p] size[%llu] mapping success, devVa[%p]",
         addr, size, devVA);
     return HCCL_SUCCESS;

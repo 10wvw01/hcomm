@@ -31,7 +31,7 @@ HcclResult DevAicpuTsHccsChannel::SetTransportMachinePara(hccl::MachinePara &mac
 
     machinePara.remoteDeviceId = channelHccsRes.remoteDevicePhyId;
     machinePara.localDeviceId = channelHccsRes.localDevicePhyId;
-    machinePara.deviceLogicId = channelHccsRes.localDeviceLogicId;
+    machinePara.userDevId = channelHccsRes.localUserDevId;
 
     machinePara.deviceType = static_cast<DevType>(channelHccsRes.deviceType);
     machinePara.tag = channelHccsRes.channelTag;
@@ -47,10 +47,10 @@ HcclResult DevAicpuTsHccsChannel::SetTransportMachinePara(hccl::MachinePara &mac
     machinePara.remoteBufMem = channelHccsRes.remoteBufMem;
 
     HCCL_INFO("%s success, linkAttribute[%x], localUserRank[%u], remoteWorldRank[%u], "
-        "remoteUserrank[%u], deviceLogicId[%d], localDeviceId[%d], deviceType[%d], newTag[%s], "
+        "remoteUserrank[%u], userDevId[%d], localDeviceId[%d], deviceType[%d], newTag[%s], "
         "specifyLink[%d], machineType[%u], localBufSize[%u],remoteBufSize[%u], localBufMem[%p], remoteBufMem[%p]",
         __func__, machinePara.linkAttribute, machinePara.localUserrank,
-        machinePara.remoteWorldRank, machinePara.remoteUserrank, machinePara.deviceLogicId, machinePara.localDeviceId,
+        machinePara.remoteWorldRank, machinePara.remoteUserrank, machinePara.userDevId, machinePara.localDeviceId,
         machinePara.deviceType, machinePara.tag.c_str(), machinePara.specifyLink,
         static_cast<u32>(machinePara.machineType), machinePara.localBufSize,
         machinePara.remoteBufSize, machinePara.localBufMem, machinePara.remoteBufMem);

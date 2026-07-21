@@ -104,7 +104,7 @@ HcclResult OpenDispatcherForTsRoce(const HcommDeviceInfo &deviceInfo, char *comm
     outDevId = INVALID_UINT;
     CHK_RET(hrtDrvGetLocalDevIDByHostDevID(deviceInfo.devicePhyId, &outDevId));
     CHK_PRT_RET(outDevId == INVALID_UINT,
-        HCCL_ERROR("[DevAicpuTsRoceChannel][Create] invalid devId for logicId[%d]", deviceInfo.deviceLogicId),
+        HCCL_ERROR("[DevAicpuTsRoceChannel][Create] invalid devId for logicId[%d]", deviceInfo.userDevId),
         HCCL_E_PARA);
 
     DispatcherCtxPtr dctxPtr = nullptr;
@@ -127,7 +127,7 @@ HcclResult CreateAndInitTsRoceTransport(const HcommDeviceInfo &deviceInfo, Dispa
     std::shared_ptr<Transport> &outLink)
 {
     MachinePara machinePara{};
-    machinePara.deviceLogicId = deviceInfo.deviceLogicId;
+    machinePara.userDevId = deviceInfo.userDevId;
     machinePara.localDeviceId = deviceInfo.devicePhyId;
     DevType devType = DevType::DEV_TYPE_COUNT;
     CHK_RET(hrtGetDeviceType(devType));
@@ -196,7 +196,7 @@ HcclResult DevAicpuTsRoceChannel::Create(const void *blob, u64 blobBytes,
         std::lock_guard<std::mutex> lock(mutex_);
         ++commSeq_;
         int nc = snprintf_s(commId, sizeof(commId), sizeof(commId) - 1U, "hcomm_ts_roce_%d_%llu",
-            deviceInfo.deviceLogicId, static_cast<unsigned long long>(commSeq_));
+            deviceInfo.userDevId, static_cast<unsigned long long>(commSeq_));
         CHK_PRT_RET(nc < 0, HCCL_ERROR("[DevAicpuTsRoceChannel][Create] snprintf_s failed"), HCCL_E_INTERNAL);
     }
 
@@ -218,7 +218,7 @@ HcclResult DevAicpuTsRoceChannel::Create(const void *blob, u64 blobBytes,
 
     HCCL_INFO("[DevAicpuTsRoceChannel][Create] success logicId[%d] phyId[%u] devId[%u] blobBytes[%llu] "
         "localMem[%u] remoteMem[%u] qpsPerConn[%u] qpNum[%u] chipId[%lld] commId[%s] handle[0x%llx]",
-        deviceInfo.deviceLogicId, deviceInfo.devicePhyId, devId,
+        deviceInfo.userDevId, deviceInfo.devicePhyId, devId,
         static_cast<unsigned long long>(blobBytes), res->localMemCount, res->remoteMemCount, res->qpsPerConnection,
         qpInfoSize, static_cast<long long>(res->chipId), commId,
         static_cast<unsigned long long>(reinterpret_cast<uintptr_t>(outHandle)));

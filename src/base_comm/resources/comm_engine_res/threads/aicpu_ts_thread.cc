@@ -319,9 +319,9 @@ HcclResult AicpuTsThread::HostInit()
 {
     CHK_PRT_RET(!uniqueIdStr_.empty(), HCCL_ERROR("[AicpuTsThread][Init]not support init with uniqueId on host"),
         HCCL_E_NOT_SUPPORT);
-    s32 deviceLogicId;
-    CHK_RET(hrtGetDevice(&deviceLogicId));
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<uint32_t>(deviceLogicId), devId_));
+    s32 userDevId;
+    CHK_RET(hrtGetDevice(&userDevId));
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<uint32_t>(userDevId), devId_));
     CHK_RET(hrtGetDeviceType(devType_));
     if (rtStream_ == nullptr) {
         stream_.reset(new (std::nothrow) Stream(streamType_));

@@ -79,13 +79,13 @@ public:
     CommManager(const CommManager &that) = delete;
     CommManager &operator=(const CommManager &that) = delete;
  
-    static CommManager &GetInstance(s32 deviceLogicId);
+    static CommManager &GetInstance(s32 userDevId);
     HcclCommInfoV2 &GetCommInfoV2();
     void PrintChannelInfo();
     std::function<void()> GetPrintChannelInfoCallback();
     std::shared_ptr<Hccl::CcuDriverHandle> GetCcuDriver();
     void DeinitCcuDriver();
-    s32 deviceLogicId{0};
+    s32 userDevId{0};
     HcclResult SetCommAcceleratorV2(Hccl::HcclCommunicator *communicator, int32_t accelerator);
 
 private:
@@ -112,7 +112,7 @@ HcclResult HcomGetGroupParamsV2(const char *group, void* groupParams, void **com
 HcclResult HcomInitByFileV2(const char *rankTablePath, const char *identify);
 HcclResult HcomInitByStringV2(const char *rankTableM, const char *identify);
 HcclResult CallSingletons();
-HcclResult CcuResAllocAndCtxMgrInit(s32 deviceLogicId);
+HcclResult CcuResAllocAndCtxMgrInit(s32 userDevId);
 HcclResult HcomGetCcuTaskInfo(const std::string &group, void *tilingData, void *ccuTaskGroup);
 #ifdef __cplusplus
 }

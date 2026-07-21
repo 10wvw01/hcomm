@@ -21,9 +21,9 @@ namespace Hccl {
 
 Mc2Compont::~Mc2Compont()
 {
-    auto deviceLogicId = comm->GetDeviceLogicId();
+    auto userDevId = comm->GetDeviceLogicId();
     for (const auto &server : ccuServerMap) {
-        auto ret = InsExeQue::DeregisterExtendInstruction(deviceLogicId, server.first);
+        auto ret = InsExeQue::DeregisterExtendInstruction(userDevId, server.first);
         HCCL_INFO("[Mc2Compont:%s]Destroy ccuServer execId[%u]", __func__, server.first);
         if (ret != HcclResult::HCCL_SUCCESS) {
             HCCL_ERROR("DeregisterExtendInstruction execId[%u] failed, ret[%d]", server.first, ret);
