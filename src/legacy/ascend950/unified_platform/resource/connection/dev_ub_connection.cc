@@ -535,17 +535,27 @@ void DevUbConnection::ReleaseTp()
 
 void DevUbConnection::ReleaseResource()
 {
-    if (rdmaHandle && remoteJettyHandle != 0) {
-        HrtRaUbUnimportJetty(rdmaHandle, remoteJettyHandle);
-        remoteJettyHandle = 0;
+    const bool rdmaValid =
+        rdmaHandle != nullptr && RdmaHandleManager::GetInstance().IsHandleValid(rdmaHandle);
+    if (rdmaHandle != nullptr && !rdmaValid) {
+        HCCL_WARNING("[DevUbConnection][%s] skip Unimport/DestroyJetty, "
+                     "rdmaHandle=%p already invalid (likely DeInit/CtxDestroy done), "
+                     "remoteJettyHandle=0x%llx, jettyHandle=0x%llx",
+                     __func__, rdmaHandle, remoteJettyHandle, jettyHandle);
     }
+
+    if (rdmaValid && remoteJettyHandle != 0) {
+        HrtRaUbUnimportJetty(rdmaHandle, remoteJettyHandle);
+    }
+    remoteJettyHandle = 0;
 
     ReleaseTp();
 
-    if (jettyHandle != 0) {
+    // jetty 随 UbCtx 失效；ctx 已毁时再 DestroyJetty 仍可能 UAF
+    if (rdmaValid && jettyHandle != 0) {
         HrtRaUbDestroyJetty(jettyHandle);
-        jettyHandle = 0;
     }
+    jettyHandle = 0;
 }
 
 DevUbConnection::~DevUbConnection()
