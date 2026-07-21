@@ -12,7 +12,7 @@
 #include "hccl_network.h"
 #include "hccl_socket.h"
 #include "network_manager_pub.h"
-#include "reged_mems/reged_mem_mgr.h"
+#include "reged_mem_mgr.h"
 #include "mem_name_repository_pub.h"
 #include "global_net_dev_manager.h"
 #include "transport_p2p_pub.h"
@@ -140,15 +140,15 @@ class TestHcommHccsChannel : public TestHcommCAdptBase {
 public:
     void SetUp() override {
         TestHcommCAdptBase::SetUp();
-        MOCKER(hrtEnableP2P).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
-        MOCKER(hrtDisableP2P).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
-        MOCKER(hrtCtxSetCurrent).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
-        MOCKER(hrtIpcSetMemoryPid).stubs().with(any()).will(invoke(StubHrtIpcSetMemoryPid));
-        MOCKER(hrtDeviceGetBareTgid).stubs().with(any()).will(invoke(StubHrtDeviceGetBareTgid));
-        MOCKER(hrtGetDevice).stubs().with(any()).will(invoke(StubHrtGetDevice));
-        MOCKER(hrtGetDeviceRefresh).stubs().with(any()).will(invoke(StubHrtGetDeviceRefresh));
-        MOCKER(hrtGetDevicePhyIdByIndex).stubs().with(any(), outBound(0U)).will(invoke(StubHrtGetDevicePhyIdByIndex));
-        MOCKER(hrtGetDeviceIndexByPhyId).stubs().with(any(), outBound(0U)).will(invoke(StubHrtGetDeviceIndexByPhyId));
+        MOCKER(hrtEnableP2P).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+        MOCKER(hrtDisableP2P).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+        MOCKER(hrtCtxSetCurrent).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+        MOCKER(hrtIpcSetMemoryPid).stubs().with(mockcpp::any()).will(invoke(StubHrtIpcSetMemoryPid));
+        MOCKER(hrtDeviceGetBareTgid).stubs().with(mockcpp::any()).will(invoke(StubHrtDeviceGetBareTgid));
+        MOCKER(hrtGetDevice).stubs().with(mockcpp::any()).will(invoke(StubHrtGetDevice));
+        MOCKER(hrtGetDeviceRefresh).stubs().with(mockcpp::any()).will(invoke(StubHrtGetDeviceRefresh));
+        MOCKER(hrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(), outBound(0U)).will(invoke(StubHrtGetDevicePhyIdByIndex));
+        MOCKER(hrtGetDeviceIndexByPhyId).stubs().with(mockcpp::any(), outBound(0U)).will(invoke(StubHrtGetDeviceIndexByPhyId));
         MOCKER(HcclNetOpenDev).stubs().will(invoke(StubHcclNetOpenDev));
         MOCKER(HcclNetCloseDev).stubs().will(invoke(StubHcclNetCloseDev));
         MOCKER(&hccl::HcclSocket::Accept).stubs().will(invoke(StubHcclSocketAcceptForEp));
@@ -162,7 +162,6 @@ public:
         MOCKER_CPP(&MemNameRepository::OpenIpcMem).stubs().will(returnValue(HCCL_SUCCESS));
         MOCKER_CPP(&MemNameRepository::CloseIpcMem).stubs().will(returnValue(HCCL_SUCCESS));
 
-        MOCKER_CPP(&ChannelProcess::ConnectChannels).stubs().will(returnValue(HCCL_SUCCESS));
         MOCKER_CPP(&hccl::AicpuAclKernelLaunch).stubs().will(invoke(StubAicpuAclKernelLaunch));
         socket_data_len = 0;
     }

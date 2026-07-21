@@ -37,9 +37,9 @@ protected:
 
     virtual void SetUp()
     {
-        MOCKER_CPP(&RtsqBase::QuerySqBaseAddr).stubs().with(any()).will(returnValue(reinterpret_cast<u64>(&mockSq)));
-        MOCKER_CPP(&RtsqBase::QuerySqDepth).stubs().with(any()).will(returnValue(static_cast<u32>(AC_SQE_MAX_CNT)));
-        MOCKER_CPP(&RtsqBase::QuerySqStatusByType).stubs().with(any()).will(returnValue(static_cast<u32>(1)));
+        MOCKER_CPP(&RtsqBase::QuerySqBaseAddr).stubs().with(mockcpp::any()).will(returnValue(reinterpret_cast<u64>(&mockSq)));
+        MOCKER_CPP(&RtsqBase::QuerySqDepth).stubs().with(mockcpp::any()).will(returnValue(static_cast<u32>(AC_SQE_MAX_CNT)));
+        MOCKER_CPP(&RtsqBase::QuerySqStatusByType).stubs().with(mockcpp::any()).will(returnValue(static_cast<u32>(1)));
         MOCKER_CPP(&RtsqBase::ConfigSqStatusByType).stubs();
 
         std::cout << "A Test case in RtsqA5 SetUP" << std::endl;
@@ -135,7 +135,7 @@ TEST_F(RtsqA5Test, launch_task_with_loop_back)
     rtsq.sqHead_  = oldHead;
     rtsq.sqDepth_ = AC_SQE_MAX_CNT;
 
-    MOCKER_CPP(&RtsqBase::QuerySqHead).stubs().with(any()).will(returnValue(oldHead));
+    MOCKER_CPP(&RtsqBase::QuerySqHead).stubs().with(mockcpp::any()).will(returnValue(oldHead));
     rtsq.RefreshInfo();
     rtsq.RefreshInfo();
     u32 newTail = (rtsq.sqTail_ + rtsq.pendingSqeCnt) % rtsq.sqDepth_;
@@ -277,7 +277,7 @@ TEST_F(RtsqA5Test, query_sq_status_by_type)
     RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
 
     GlobalMockObject::reset();
-    MOCKER(halSqCqQuery).stubs().with(any(), any()).will(returnValue(1));
+    MOCKER(halSqCqQuery).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(1));
     EXPECT_THROW(rtsq.QuerySqStatusByType(drvSqCqPropType_t::DRV_SQCQ_PROP_SQ_CQE_STATUS), DrvApiException);
 }
 
@@ -286,7 +286,7 @@ TEST_F(RtsqA5Test, query_sq_base_addr)
     RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
 
     GlobalMockObject::reset();
-    MOCKER(halSqCqQuery).stubs().with(any(), any()).will(returnValue(1));
+    MOCKER(halSqCqQuery).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(1));
     EXPECT_THROW(rtsq.QuerySqBaseAddr(), DrvApiException);
 }
 
@@ -295,29 +295,29 @@ TEST_F(RtsqA5Test, config_sq_status_by_type)
     RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
 
     GlobalMockObject::reset();
-    MOCKER(halSqCqConfig).stubs().with(any(), any()).will(returnValue(1));
+    MOCKER(halSqCqConfig).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(1));
     EXPECT_THROW(rtsq.ConfigSqStatusByType(drvSqCqPropType_t::DRV_SQCQ_PROP_SQ_TAIL, 1), DrvApiException);
 }
 
 TEST_F(RtsqA5Test, Ut_CopyLocBufToSq_THROW)
 {
     RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
-    MOCKER_CPP(&RtsqA5::QuerySqHead).stubs().with(any()).will(returnValue(2));
+    MOCKER_CPP(&RtsqA5::QuerySqHead).stubs().with(mockcpp::any()).will(returnValue(2));
     rtsq.sqTail_ = 6;
     rtsq.sqDepth_ = 16;
     rtsq.pendingSqeCnt = 8;
-    MOCKER(memcpy_s).stubs().with(any()).will(returnValue(1));
+    MOCKER(memcpy_s).stubs().with(mockcpp::any()).will(returnValue(1));
     EXPECT_THROW(rtsq.CopyLocBufToSq(), InternalException);
 
     rtsq.pendingSqeCnt = 11;
-    MOCKER(memcpy_s).stubs().with(any()).will(returnValue(1));
+    MOCKER(memcpy_s).stubs().with(mockcpp::any()).will(returnValue(1));
     EXPECT_THROW(rtsq.CopyLocBufToSq(), InternalException);
 
-    MOCKER_CPP(&RtsqA5::QuerySqHead).stubs().with(any()).will(returnValue(10));
+    MOCKER_CPP(&RtsqA5::QuerySqHead).stubs().with(mockcpp::any()).will(returnValue(10));
     rtsq.sqTail_ = 1;
     rtsq.sqDepth_ = 16;
     rtsq.pendingSqeCnt = 8;
-    MOCKER(memcpy_s).stubs().with(any()).will(returnValue(1));
+    MOCKER(memcpy_s).stubs().with(mockcpp::any()).will(returnValue(1));
     EXPECT_THROW(rtsq.CopyLocBufToSq(), InternalException);
 }
 
@@ -345,4 +345,83 @@ TEST_F(RtsqA5Test, Ut_TryLaunchTask_When_HasEnoughSpace_Expect_LaunchTask)
     rtsq.TryLaunchTask();
 
     EXPECT_EQ(rtsq.pendingSqeCnt, 0);
+}
+
+TEST_F(RtsqA5Test,
+       UT_CheckLaunchTaskStatus_CallbackReturnSuspending_Expect_PendingSqeCntResetAndNoThrow)
+{
+    RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
+    rtsq.sqTail_ = 8;
+    rtsq.sqHead_ = 16;
+    rtsq.sqDepth_ = AC_SQE_MAX_CNT;
+    rtsq.pendingSqeCnt = 16;
+    rtsq.sqFullTimeout_ = 10;
+
+    auto startTime = std::chrono::steady_clock::now();
+    auto curTime = startTime + std::chrono::seconds(5);
+    rtsq.checkExecStatusCallback_ = [](bool isTimeout) { return HCCL_E_SUSPENDING; };
+
+    EXPECT_NO_THROW(rtsq.CheckLaunchTaskStatus(startTime, curTime));
+    EXPECT_EQ(rtsq.pendingSqeCnt, 0);
+}
+
+TEST_F(RtsqA5Test,
+       UT_CheckLaunchTaskStatus_CallbackReturnSuspendingWithTimeout_Expect_NoThrow)
+{
+    RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
+    rtsq.sqTail_ = 8;
+    rtsq.sqHead_ = 16;
+    rtsq.sqDepth_ = AC_SQE_MAX_CNT;
+    rtsq.pendingSqeCnt = 16;
+    rtsq.sqFullTimeout_ = 1;
+
+    auto startTime = std::chrono::steady_clock::now() - std::chrono::seconds(10);
+    auto curTime = std::chrono::steady_clock::now();
+    rtsq.checkExecStatusCallback_ = [](bool isTimeout) { return HCCL_E_SUSPENDING; };
+
+    EXPECT_NO_THROW(rtsq.CheckLaunchTaskStatus(startTime, curTime));
+    EXPECT_EQ(rtsq.pendingSqeCnt, 0);
+}
+
+TEST_F(RtsqA5Test,
+       UT_CheckLaunchTaskStatus_CallbackReturnSuspendingZeroPending_Expect_NormalReturn)
+{
+    RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
+    rtsq.pendingSqeCnt = 0;
+    rtsq.sqFullTimeout_ = 10;
+
+    auto startTime = std::chrono::steady_clock::now();
+    auto curTime = startTime + std::chrono::seconds(5);
+    rtsq.checkExecStatusCallback_ = [](bool isTimeout) { return HCCL_E_SUSPENDING; };
+
+    EXPECT_NO_THROW(rtsq.CheckLaunchTaskStatus(startTime, curTime));
+    EXPECT_EQ(rtsq.pendingSqeCnt, 0);
+}
+
+TEST_F(RtsqA5Test,
+       UT_CheckLaunchTaskStatus_CallbackReturnErrorWithNoTimeout_Expect_ThrowException)
+{
+    RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
+    rtsq.pendingSqeCnt = 16;
+    rtsq.sqFullTimeout_ = 10;
+
+    auto startTime = std::chrono::steady_clock::now();
+    auto curTime = startTime + std::chrono::seconds(5);
+    rtsq.checkExecStatusCallback_ = [](bool isTimeout) { return HCCL_E_INTERNAL; };
+
+    EXPECT_THROW(rtsq.CheckLaunchTaskStatus(startTime, curTime), Hccl::InternalException);
+}
+
+TEST_F(RtsqA5Test,
+       UT_CheckLaunchTaskStatus_CallbackNullWithTimeout_Expect_ThrowException)
+{
+    RtsqA5 rtsq(fakedevPhyId, fakeStreamId, fakeSqId);
+    rtsq.pendingSqeCnt = 16;
+    rtsq.sqFullTimeout_ = 1;
+    rtsq.checkExecStatusCallback_ = nullptr;
+
+    auto startTime = std::chrono::steady_clock::now() - std::chrono::seconds(10);
+    auto curTime = std::chrono::steady_clock::now();
+
+    EXPECT_THROW(rtsq.CheckLaunchTaskStatus(startTime, curTime), Hccl::InternalException);
 }

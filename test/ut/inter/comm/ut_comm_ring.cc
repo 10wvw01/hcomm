@@ -53,12 +53,12 @@ protected:
         std::cout << "A Test SetUP" << std::endl;
         MOCKER(hrtRaGetSingleSocketVnicIpInfo)
         .stubs()
-        .with(any())
+        .with(mockcpp::any())
         .will(invoke(stub_hrtRaGetSingleSocketVnicIpInfo));
         s32 portNum = -1;
         MOCKER(hrtGetHccsPortNum)
             .stubs()
-            .with(any(), outBound(portNum))
+            .with(mockcpp::any(), outBound(portNum))
             .will(returnValue(HCCL_SUCCESS));
     }
     virtual void TearDown()
@@ -158,7 +158,6 @@ void* comm_ring_task_handle(void* para)
                                 para_info->inputMem,
                                 para_info->outputMem,
                                 false,
-                                nullptr, 0,
                                 para_info->tag));
     ret = para_info->notifyPool->RegisterOp(para_info->tag);
     EXPECT_EQ(ret, HCCL_SUCCESS);
@@ -288,7 +287,7 @@ TEST_F(CommRingTest, ut_comminter_init_4_thread)
 
     MOCKER(&P2PMgmtPub::WaitP2PEnabled)
     .stubs()
-    .with(any())
+    .with(mockcpp::any())
     .will(returnValue(HCCL_SUCCESS));
 
     tid[0] = sal_thread_create("commRing rank0 thread", comm_ring_task_handle, (void*)&para_info[0]);
@@ -442,7 +441,7 @@ TEST_F(CommRingTest, ut_comminter_init_5_thread)
 
     MOCKER(&P2PMgmtPub::WaitP2PEnabled)
     .stubs()
-    .with(any())
+    .with(mockcpp::any())
     .will(returnValue(HCCL_SUCCESS));
 
     tid[0] = sal_thread_create("commRing rank0 thread", comm_ring_task_handle, (void*)&para_info[0]);
@@ -486,7 +485,7 @@ TEST_F(CommRingTest, ut_comminter_get_sockets_per_link)
     // 补充覆盖率
     MOCKER(GetWorkflowMode)
     .stubs()
-    .with(any())
+    .with(mockcpp::any())
     .will(returnValue(HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE));
 
     setenv("HCCL_RDMA_QP_PORT_CONFIG_PATH", "/tmp/", 1);
@@ -502,9 +501,7 @@ TEST_F(CommRingTest, ut_comminter_get_sockets_per_link)
 
     TopoType topoFlag = TopoType::TOPO_TYPE_8P_RING;
     std::map<HcclIpAddress, HcclNetDevCtx> netDevCtxMap;
-    u32 mem[1024] {0};
-    void* transportResourceInfoAddr = mem;
-    CommRing comm_ring(rootInfo, 0, 1, 0, 1, topoFlag, dispatcher, nullptr, netDevCtxMap, exchanger, para_vector, DeviceMem(), DeviceMem(), true, transportResourceInfoAddr, 1024);
+    CommRing comm_ring(rootInfo, 0, 1, 0, 1, topoFlag, dispatcher, nullptr, netDevCtxMap, exchanger, para_vector, DeviceMem(), DeviceMem(), true);
     comm_ring.GetSocketsPerLink();
 
     unsetenv("HCCL_RDMA_QP_PORT_CONFIG_PATH");

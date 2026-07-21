@@ -50,7 +50,7 @@ protected:
         s32 portNum = 7;
         MOCKER(hrtGetHccsPortNum)
             .stubs()
-            .with(any(), outBound(portNum))
+            .with(mockcpp::any(), outBound(portNum))
             .will(returnValue(HCCL_SUCCESS));
         std::cout << "A Test SetUP" << std::endl;
     }
@@ -82,7 +82,7 @@ TEST_F(OpCounterTest, ut_op_counter)
     ret = hrtSetDevice(0);
     EXPECT_EQ(ret, HCCL_SUCCESS);
     std::shared_ptr<hccl::ProfilerManager> profilerManager;
-    profilerManager.reset(new (std::nothrow) ProfilerManager(0, 0, 2));
+    profilerManager.reset(new (std::nothrow) ProfilerManager(0, 0, 2, 2));
     profilerManager->InitProfiler();
     DevType chipType = DevType::DEV_TYPE_910;
     void *dispatcherPtr = nullptr;
@@ -154,12 +154,12 @@ TEST_F(OpCounterTest, ut_clear_opCounter)
     
     MOCKER(hrtMemSet)
     .stubs()
-    .with(any())
+    .with(mockcpp::any())
     .will(returnValue(HCCL_SUCCESS));
 
     MOCKER(hrtGetDevice)
     .stubs()
-    .with(any())
+    .with(mockcpp::any())
     .will(returnValue(0));
 
     HcclResult ret = OpExeCounter::GetInstance(0).InitCounter();

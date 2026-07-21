@@ -11,6 +11,7 @@ cmake_minimum_required(VERSION 3.16.0)
 option(BUILD_OPEN_PROJECT   "Build open hcomm project."     ON)
 option(ENABLE_BUILD_DEVICE  "Build hcomm device project."   OFF)
 option(ENABLE_BUILD_AARCH   "Build hcomm aarch project."    OFF)
+option(ENABLE_EXPERIMENTAL  "Build experimental components." OFF)
 
 # 默认只编译 host 侧
 if(NOT DEFINED PRODUCT_SIDE)
@@ -30,6 +31,7 @@ message(STATUS "PRODUCT_SIDE=${PRODUCT_SIDE}")
 message(STATUS "BUILD_OPEN_PROJECT=${BUILD_OPEN_PROJECT}")
 message(STATUS "ENABLE_BUILD_DEVICE=${ENABLE_BUILD_DEVICE}")
 message(STATUS "ENABLE_BUILD_AARCH=${ENABLE_BUILD_AARCH}")
+message(STATUS "ENABLE_EXPERIMENTAL=${ENABLE_EXPERIMENTAL}")
 
 set(HCOMM_DIR         "${CMAKE_CURRENT_SOURCE_DIR}")
 set(HCC_TOOLCHAIN_DIR "${ASCEND_CANN_PACKAGE_PATH}/toolkit/toolchain/hcc")
@@ -53,12 +55,18 @@ project(hcomm)
 
 # 初始化 CANN 项目配置
 init_cann_project(PREPEND_MODULE_PATH)
+add_cann_target_options()
 
-# 采用 C++14 标准
-set(CMAKE_CXX_STANDARD 14)
+# 采用 C++17 标准
+set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_C_FLAGS_RELEASE "")
 set(CMAKE_CXX_FLAGS_RELEASE "")
+
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL "12.0.0" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS "13.0.0")
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wno-error=stringop-overread")
+    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Wno-error=stringop-overread")
+endif()
 
 # 获取 CPU 核心数
 if(${CMAKE_SYSTEM_NAME} STREQUAL "Linux")
@@ -88,12 +96,13 @@ set(CMAKE_JOB_POOL_LINK "${JOBS}")
 if(ENABLE_TEST)
     enable_testing()
     include(cmake/config.cmake)
-    include(cmake/function.cmake)
     include(cmake/intf_pub_gccnative.cmake)
+    # 三方件
+    include(cmake/third_party/mockcpp.cmake)
     add_cann_third_party(json)
     add_cann_third_party(gtest)
-    include(cmake/third_party/mockcpp.cmake)
     add_cann_third_party(rdma-core)
+    # 添加子目录
     add_subdirectory(test)
 
 elseif(BUILD_OPEN_PROJECT)
@@ -103,10 +112,10 @@ elseif(BUILD_OPEN_PROJECT)
     include(version.cmake)
     # 三方件
     include(cmake/hcomm_utils.cmake)
-    include(cmake/third_party/openssl.cmake)
     include(cmake/third_party/ubengine.cmake)
-    add_cann_third_party(rdma-core)
     add_cann_third_party(json)
+    add_cann_third_party(openssl)
+    add_cann_third_party(rdma-core)
     # 查找依赖包
     find_cann_package(acl_rt MODULE REQUIRED)
     find_cann_package(asc_devkit MODULE REQUIRED)
@@ -153,9 +162,6 @@ elseif(BUILD_OPEN_PROJECT)
             INSTALL_COMMAND ${CMAKE_CPACK_COMMAND}
             BUILD_ALWAYS TRUE
         )
-        if(TARGET hcomm_utils)
-            add_dependencies(hcomm_device hcomm_utils)
-        endif()
 
         # 安装 device 侧编译产物
         install(FILES
@@ -168,10 +174,12 @@ elseif(BUILD_OPEN_PROJECT)
     set(HCCL_HEAD
         include/hccl/hccl_comm.h
         include/hccl/hccl_types.h
-        src/pub_inc/hccn_rping.h
+        src/legacy/ascend910/pub_inc/hccn_rping.h
         include/hccl/hccl_rank_graph.h
+        include/hccl/hccl_ccu_res.h
         include/hccl/hccl_res.h
         include/hccl/hccl_sym_win.h
+        include/hccl/hccl_launch.h
     )
 
     set(HCOMM_HEAD
@@ -203,63 +211,56 @@ elseif(BUILD_OPEN_PROJECT)
     )
 
     set(HCCL_PKG_HEAD
-        pkg_inc/hccl/base.h
-        pkg_inc/hccl/hccl_ex.h
-        pkg_inc/hccl/hccl_one_sided_services.h
         pkg_inc/hccl/hccl_res_expt.h
-        pkg_inc/hccl/hcom.h
         pkg_inc/hccl/hccl_diag.h
         pkg_inc/hccl/hcomm_diag.h
-        pkg_inc/hccl/dtype_common.h
-        pkg_inc/hccl/workflow.h
-        pkg_inc/hccl/hccl_inner.h
-        pkg_inc/hccl/hccl_ctrl_plane.h
+        pkg_inc/legacy/hccl/base.h
+        pkg_inc/legacy/hccl/dtype_common.h
+        pkg_inc/legacy/hccl/hccl_ctrl_plane.h
+        pkg_inc/legacy/hccl/hccl_ex.h
+        pkg_inc/legacy/hccl/hccl_inner.h
+        pkg_inc/legacy/hccl/hccl_one_sided_services.h
+        pkg_inc/legacy/hccl/hcom.h
+        pkg_inc/legacy/hccl/workflow.h
     )
     install(FILES
         ${HCCL_PKG_HEAD}
         DESTINATION ${INSTALL_PKG_INCLUDE_DIR}/hccl/ ${INSTALL_OPTIONAL}
         COMPONENT hcomm
     )
-    set(HCCL_PKG_CCU_HEAD
-        pkg_inc/hcomm/ccu/ccu_assist_pub.h
-        pkg_inc/hcomm/ccu/ccu_common.h
-        pkg_inc/hcomm/ccu/ccu_condition_v1.h
-        pkg_inc/hcomm/ccu/ccu_kernel_resource.h
-        pkg_inc/hcomm/ccu/ccu_datatype_v1.h
-        pkg_inc/hcomm/ccu/ccu_funccall_v1.h
-        pkg_inc/hcomm/ccu/ccu_instr_info_v1.h
-        pkg_inc/hcomm/ccu/ccu_interface_assist_v1.h
-        pkg_inc/hcomm/ccu/ccu_kernel_arg.h
-        pkg_inc/hcomm/ccu/ccu_kernel_signature.h
-        pkg_inc/hcomm/ccu/ccu_kernel.h
-        pkg_inc/hcomm/ccu/ccu_loopblock_v1.h
-        pkg_inc/hcomm/ccu/ccu_loopcall_v1.h
-        pkg_inc/hcomm/ccu/ccu_loopgroupcall_v1.h
-        pkg_inc/hcomm/ccu/ccu_microcode_v1.h
-        pkg_inc/hcomm/ccu/ccu_operator_v1.h
-        pkg_inc/hcomm/ccu/ccu_rep_arg_v1.h
-        pkg_inc/hcomm/ccu/ccu_rep_base_v1.h
-        pkg_inc/hcomm/ccu/ccu_rep_block_v1.h
-        pkg_inc/hcomm/ccu/ccu_rep_context_v1.h
-        pkg_inc/hcomm/ccu/ccu_rep_funcblock_v1.h
-        pkg_inc/hcomm/ccu/ccu_rep_funccall_v1.h
-        pkg_inc/hcomm/ccu/ccu_rep_jump_v1.h
-        pkg_inc/hcomm/ccu/ccu_rep_jumplabel_v1.h
-        pkg_inc/hcomm/ccu/ccu_rep_loopblock_v1.h
-        pkg_inc/hcomm/ccu/ccu_rep_loopcall_v1.h
-        pkg_inc/hcomm/ccu/ccu_rep_reference_manager_v1.h
-        pkg_inc/hcomm/ccu/ccu_rep_type_v1.h
-        pkg_inc/hcomm/ccu/ccu_repeat_v1.h
-        pkg_inc/hcomm/ccu/ccu_res_repo.h
-        pkg_inc/hcomm/ccu/ccu_task_arg_v1.h
-        pkg_inc/hcomm/ccu/ccu_task_param_v1.h
-        pkg_inc/hcomm/ccu/hccl_ccu_res.h
+    set(HCCL_INC_CCU_HEAD
+        include/ccu/ccu_address.hpp
+        include/ccu/ccu_array.hpp
+        include/ccu/ccu_buffer.hpp
+        include/ccu/ccu_control_flow_macro.h
+        include/ccu/ccu_event.hpp
+        include/ccu/ccu_func.hpp
+        include/ccu/ccu_launch.h
+        include/ccu/ccu_local_addr.hpp
+        include/ccu/ccu_loop.hpp
+        include/ccu/ccu_primitives.hpp
+        include/ccu/ccu_remote_addr.hpp
+        include/ccu/ccu_res.h
+        include/ccu/ccu_res_defs.h
+        include/ccu/ccu_types.h
+        include/ccu/ccu_utils.hpp
+        include/ccu/ccu_variable.hpp
     )
     install(FILES
-        ${HCCL_PKG_CCU_HEAD}
+        ${HCCL_INC_CCU_HEAD}
+        DESTINATION ${INSTALL_INCLUDE_DIR}/hcomm/ccu/ ${INSTALL_OPTIONAL}
+        COMPONENT hcomm
+    )
+
+    set(HCCL_PKG_INC_CCU_HEAD
+        pkg_inc/hcomm/ccu/ccu_primitives_impl.h
+    )
+    install(FILES
+        ${HCCL_PKG_INC_CCU_HEAD}
         DESTINATION ${INSTALL_PKG_INCLUDE_DIR}/hcomm/ccu/ ${INSTALL_OPTIONAL}
         COMPONENT hcomm
     )
+
     set(HCOMM_PKG_HEAD
         pkg_inc/hcomm/hcomm_primitives_expt.h
         pkg_inc/hcomm/hcomm_res_entity_defs.h
@@ -269,4 +270,8 @@ elseif(BUILD_OPEN_PROJECT)
         DESTINATION ${INSTALL_PKG_INCLUDE_DIR}/hcomm/ ${INSTALL_OPTIONAL}
         COMPONENT hcomm
     )
+
+    if(ENABLE_EXPERIMENTAL AND EXISTS "${HCOMM_DIR}/experimental/base_comm/nic_plugin/CMakeLists.txt")
+        add_subdirectory(experimental/base_comm/nic_plugin)
+    endif()
 endif()

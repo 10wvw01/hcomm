@@ -73,7 +73,7 @@ protected:
         s32 portNum = 7;
         MOCKER(hrtGetHccsPortNum)
             .stubs()
-            .with(any(), outBound(portNum))
+            .with(mockcpp::any(), outBound(portNum))
             .will(returnValue(HCCL_SUCCESS));
         MOCKER_CPP(&Heartbeat::Init)
         .stubs()
@@ -83,15 +83,15 @@ protected:
         .will(returnValue(HCCL_SUCCESS));
         MOCKER_CPP(&Stream::ptr)
         .stubs()
-        .with(any())
+        .with(mockcpp::any())
         .will(returnValue((void*)0x12345678));
         MOCKER_CPP(&Stream::IsMainStream)
         .stubs()
-        .with(any())
+        .with(mockcpp::any())
         .will(returnValue(false));
         MOCKER(hrtNotifyWaitWithTimeOut)
             .stubs()
-            .with(any())
+            .with(mockcpp::any())
             .will(returnValue(HCCL_SUCCESS));
         setenv("HCCL_OP_RETRY_ENABLE", "L0:0, L1:0, L2:0", 1);
         std::cout << "A Test SetUP" << std::endl;
@@ -188,7 +188,7 @@ TEST_F(HcclImplAlgTestDoubleRing, ut_CollReduceScatterDoubleRingExecutor_Ring)
 
     MOCKER_CPP(&HcclCommunicator::InitRaResource)
     .stubs()
-    .with(any())
+    .with(mockcpp::any())
     .will(returnValue(HCCL_SUCCESS));
 
     ret = implBase->Init(params, rankTable);
@@ -286,7 +286,7 @@ TEST_F(HcclImplAlgTestDoubleRing, ut_CollReduceScatterFastDoubleRingFor91093Exec
 
     MOCKER_CPP(&HcclCommunicator::InitRaResource)
     .stubs()
-    .with(any())
+    .with(mockcpp::any())
     .will(returnValue(HCCL_SUCCESS));
 
     ret = implBase->Init(params, rankTable);
@@ -381,7 +381,7 @@ TEST_F(HcclImplAlgTestDoubleRing, ut_SuperPod_CollReduceScatterDoubleRingExecuto
 
     MOCKER_CPP(&HcclCommunicator::InitRaResource)
     .stubs()
-    .with(any())
+    .with(mockcpp::any())
     .will(returnValue(HCCL_SUCCESS));
 
     ret = implBase->Init(params, rankTable);
@@ -482,7 +482,7 @@ TEST_F(HcclImplAlgTestDoubleRing, ut_CollReduceDoubleRingExecutor_Ring)
 
     MOCKER_CPP(&HcclCommunicator::InitRaResource)
     .stubs()
-    .with(any())
+    .with(mockcpp::any())
     .will(returnValue(HCCL_SUCCESS));
 
     MOCKER_CPP(&CollNativeExecutorBase::CheckCommSize)
@@ -548,7 +548,7 @@ TEST_F(HcclImplAlgTestDoubleRing, ut_CollReduceDoubleRingExecutor_Ring_level2)
 
     MOCKER_CPP(&HcclCommunicator::InitRaResource)
     .stubs()
-    .with(any())
+    .with(mockcpp::any())
     .will(returnValue(HCCL_SUCCESS));
 
     MOCKER_CPP(&CollNativeExecutorBase::CheckCommSize)
@@ -639,18 +639,18 @@ TEST_F(HcclImplAlgTestDoubleRing, ut_AllGatherDoubleRingExecutor_Ring_SuperPod)
     tmpComm.commLevel1.resize(1);
     std::map<HcclIpAddress, HcclNetDevCtx> netDevCtxMap;
     tmpComm.commLevel1[0].reset(new (std::nothrow) CommRing(tag, 0, 2, 0, 2, TopoType::TOPO_TYPE_NP_DOUBLE_RING,
-        implBase->dispatcher_, nullptr, netDevCtxMap, exchanger, paraVector, inputMem, outputMem, false, nullptr, 0));
+        implBase->dispatcher_, nullptr, netDevCtxMap, exchanger, paraVector, inputMem, outputMem, false));
     tmpComm.commLevel1[0]->rankMap_ = { 0, 1};
     tmpComm.commLevel0.resize(2);
     for (int i = 0; i < 2; i++) {
         tmpComm.commLevel0[i].reset(new (std::nothrow) CommRing(tag, i, 2, i, 2, TopoType::TOPO_TYPE_NP_DOUBLE_RING,
-            implBase->dispatcher_, nullptr, netDevCtxMap, exchanger, paraVector, inputMem, outputMem, false, nullptr, 0));
+            implBase->dispatcher_, nullptr, netDevCtxMap, exchanger, paraVector, inputMem, outputMem, false));
         tmpComm.commLevel0[i]->rankMap_ ={ 0, 1};
     }
     tmpComm.commLevel2.resize(2);
     for (int i = 0; i < 2; i++) {
         tmpComm.commLevel2[i].reset(new (std::nothrow) CommRing(tag, i, 2, i, 2, TopoType::TOPO_TYPE_NP_DOUBLE_RING,
-            implBase->dispatcher_, nullptr, netDevCtxMap, exchanger, paraVector, inputMem, outputMem, false, nullptr, 0));
+            implBase->dispatcher_, nullptr, netDevCtxMap, exchanger, paraVector, inputMem, outputMem, false));
         tmpComm.commLevel2[i]->rankMap_ ={ 0, 1};
     }
     impl->tagCommInfo_.insert(std::pair<std::string, CommInfo>(tag, std::move(tmpComm)));
@@ -750,7 +750,7 @@ TEST_F(HcclImplAlgTestDoubleRing, ut_CollAllGatherDoubleRingExecutor_Ring)
 
     MOCKER_CPP(&HcclCommunicator::InitRaResource)
     .stubs()
-    .with(any())
+    .with(mockcpp::any())
     .will(returnValue(HCCL_SUCCESS));
 
     MOCKER_CPP(&CollNativeExecutorBase::CheckCommSize)
@@ -828,7 +828,7 @@ TEST_F(HcclImplAlgTestDoubleRing, ut_SelectAlg)
 
     MOCKER_CPP(&HcclCommunicator::InitRaResource)
     .stubs()
-    .with(any())
+    .with(mockcpp::any())
     .will(returnValue(HCCL_SUCCESS));
 
     ret = implBase->AtomicInitSet();
@@ -880,7 +880,7 @@ TEST_F(HcclImplAlgTestDoubleRing, ut_CollReduceScatterDoubleRingExecutor_UpdateO
 
     MOCKER_CPP(&HcclCommunicator::InitRaResource)
     .stubs()
-    .with(any())
+    .with(mockcpp::any())
     .will(returnValue(HCCL_SUCCESS));
 
     ret = implBase->Init(params, rankTable);

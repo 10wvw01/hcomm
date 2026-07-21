@@ -20,12 +20,12 @@
 #include "hccl_network.h"
 #include "hccl_socket.h"
 #include "network_manager_pub.h"
-#include "reged_mems/reged_mem_mgr.h"
+#include "reged_mem_mgr.h"
 #include "endpoint.h"
 
 #define private public
 #include "aicpu_ts_roce_endpoint.h"
-#include "reged_mems/aicpu_ts_roce_mem.h"
+#include "aicpu_ts_roce_mem.h"
 #undef private
 
 using namespace hcomm;
@@ -308,8 +308,8 @@ TEST_F(AicpuTsRoceEndpointTest, Ut_UnregisterMemory_Delegates_Returns_SUCCESS) {
 }
 
 TEST_F(AicpuTsRoceEndpointTest, Ut_TwoInitsSameDevicePhyId_ShareOneNetDevSlot) {
-    MOCKER(hrtGetDevice).stubs().with(any()).will(invoke(StubHrtGetDeviceWriteZeroEp));
-    MOCKER(hrtGetDevicePhyIdByIndex).stubs().with(any(), outBound(0U)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtGetDevice).stubs().with(mockcpp::any()).will(invoke(StubHrtGetDeviceWriteZeroEp));
+    MOCKER(hrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(), outBound(0U)).will(returnValue(HCCL_SUCCESS));
     MOCKER(HcclNetDevOpen).stubs().will(invoke(StubHcclNetDevOpenForEp));
     MOCKER(HcclNetDevClose).stubs().will(invoke(StubHcclNetDevCloseForEp));
     MOCKER_CPP(&hccl::NetworkManager::CreateRdmaHandle).stubs().will(invoke(StubCreateRdmaHandleEp));
@@ -339,8 +339,8 @@ TEST_F(AicpuTsRoceEndpointTest, Ut_TwoInitsSameDevicePhyId_ShareOneNetDevSlot) {
 }
 
 TEST_F(AicpuTsRoceEndpointTest, Ut_Init_DeviceRoce_WhenDepsMocked_Returns_SUCCESS) {
-    MOCKER(hrtGetDevice).stubs().with(any()).will(invoke(StubHrtGetDeviceWriteZeroEp));
-    MOCKER(hrtGetDevicePhyIdByIndex).stubs().with(any(), outBound(0U)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtGetDevice).stubs().with(mockcpp::any()).will(invoke(StubHrtGetDeviceWriteZeroEp));
+    MOCKER(hrtGetDevicePhyIdByIndex).stubs().with(mockcpp::any(), outBound(0U)).will(returnValue(HCCL_SUCCESS));
     MOCKER(HcclNetDevOpen).stubs().will(invoke(StubHcclNetDevOpenForEp));
     MOCKER(HcclNetDevClose).stubs().will(invoke(StubHcclNetDevCloseForEp));
     MOCKER_CPP(&hccl::NetworkManager::CreateRdmaHandle).stubs().will(invoke(StubCreateRdmaHandleEp));
@@ -373,6 +373,34 @@ TEST_F(AicpuTsRoceEndpointTest, Ut_ServerSocketListen_WhenReuse_Returns_SUCCESS)
     sockMap[key] = AicpuTsListenSocketSlot{std::make_shared<hccl::HcclSocket>(static_cast<HcclNetDevCtx>(nullptr), 16666U),
         1U};
     ASSERT_EQ(ep.ServerSocketListen(16666U), HCCL_SUCCESS);
+}
+
+TEST_F(AicpuTsRoceEndpointTest, Ut_ServerSocketListen_WhenNoExistingSocket_InsertMapSuccess) {
+    MOCKER(hrtGetDevice).stubs().with(any()).will(invoke(StubHrtGetDeviceWriteZeroEp));
+    MOCKER(hrtGetDevicePhyIdByIndex).stubs().with(any(), outBound(0U)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(HcclNetDevOpen).stubs().will(invoke(StubHcclNetDevOpenForEp));
+    MOCKER(HcclNetDevClose).stubs().will(invoke(StubHcclNetDevCloseForEp));
+    MOCKER_CPP(&hccl::NetworkManager::GetRdmaHandleByIpAddr).stubs().will(invoke(StubGetRdmaHandleByIpAddrEp));
+    MOCKER_CPP(&hccl::HcclSocket::Listen, HcclResult (hccl::HcclSocket::*)())
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+
+    EndpointDesc desc{};
+    desc.protocol = COMM_PROTOCOL_ROCE;
+    desc.loc.locType = ENDPOINT_LOC_TYPE_DEVICE;
+    desc.commAddr.type = COMM_ADDR_TYPE_IP_V4;
+    AicpuTsRoceEndpoint ep(desc);
+    ASSERT_EQ(ep.Init(), HCCL_SUCCESS);
+
+    ASSERT_EQ(ep.ServerSocketListen(16666U), HCCL_SUCCESS);
+
+    auto &sockMap = AicpuTsRoceEndpoint::GetServerSocketMap();
+    const SocketMapKey key{0U, 16666U};
+    ASSERT_EQ(sockMap.size(), 1U);
+    ASSERT_NE(sockMap.at(key).socket, nullptr);
+    ASSERT_EQ(sockMap.at(key).refCount, 1U);
+    ASSERT_TRUE(ep.hasListenSocketRef_);
+    ASSERT_EQ(ep.listenRefKeys_.size(), 1U);
 }
 
 TEST_F(AicpuTsRoceEndpointTest, Ut_AddListenSocketWhiteList_WhenListenPresent_Returns_SUCCESS) {

@@ -27,10 +27,10 @@ protected:
         std::cout << "A Test case in HostRdmaConnectionTest SetUP" << std::endl;
         fakeSocket = new Hccl::Socket(nullptr, localIp, listenPort, remoteIp, tag, Hccl::SocketRole::SERVER, 
                                         Hccl::NicType::HOST_NIC_TYPE);
-        MOCKER(Hccl::HrtGetRaQpStatus).stubs().with(any()).will(returnValue(1));
-        MOCKER(Hccl::HrtRaDestroyQpWithCq).stubs().with(any(), any()).will(returnValue(HCCL_SUCCESS));
-        MOCKER(RaCreateCompChannel).stubs().with(any(), any()).will(returnValue(0));
-        MOCKER(RaDestroyCompChannel).stubs().with(any(), any()).will(returnValue(0));
+        MOCKER(Hccl::HrtGetRaQpStatus).stubs().with(mockcpp::any()).will(returnValue(1));
+        MOCKER(Hccl::HrtRaDestroyQpWithCq).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+        MOCKER(RaCreateCompChannel).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(0));
+        MOCKER(RaDestroyCompChannel).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(0));
     }
 
     virtual void TearDown()
@@ -53,7 +53,7 @@ TEST_F(HostRdmaConnectionTest, Ut_When_Normal_Call_Expect_Status_Consisitent)
                             .with(outBound(devType))
                             .will(returnValue(HCCL_SUCCESS));
     MOCKER(Hccl::HrtRaCreateQpWithCq).stubs()
-                                .with(any(), any(), any(), any(), any(), any(), any())
+                                .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
                                 .will(returnValue(HCCL_SUCCESS));
     std::cout << "start" << std::endl;
     // socket 打桩
@@ -61,10 +61,10 @@ TEST_F(HostRdmaConnectionTest, Ut_When_Normal_Call_Expect_Status_Consisitent)
     char targetChipVer[Hccl::CHIP_VERSION_MAX_LEN] = "Ascend910_9591";
     MOCKER(Hccl::HrtGetSocVer)
         .stubs()
-        .with(outBoundP(&targetChipVer[0], sizeof(targetChipVer)), any())
+        .with(outBoundP(&targetChipVer[0], sizeof(targetChipVer)), mockcpp::any())
         .will(returnValue(RT_ERROR_NONE));
     QpHandle fakeQpHandle = (void *)0x1000000;
-    MOCKER(Hccl::HrtRaQpCreate, QpHandle(*)(RdmaHandle, int, int)).stubs().with(any(), any(), any()).will(returnValue(fakeQpHandle));
+    MOCKER(Hccl::HrtRaQpCreate, QpHandle(*)(RdmaHandle, int, int)).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(fakeQpHandle));
 
     RdmaHandle   rdmaHandle = (void *)0x1000000;
     std::string  tag = "test";
@@ -117,7 +117,7 @@ TEST_F(HostRdmaConnectionTest, Ut_When_DevType_NotExpected_Expect_ERROR)
                             .with(outBound(devType))
                             .will(returnValue(HCCL_SUCCESS));
     MOCKER(Hccl::HrtRaCreateQpWithCq).stubs()
-                                .with(any(), any(), any(), any(), any(), any(), any())
+                                .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
                                 .will(returnValue(HCCL_SUCCESS));
     std::cout << "start" << std::endl;
 
@@ -150,7 +150,7 @@ TEST_F(HostRdmaConnectionTest, Ut_When_Socket_TIMEOUT_Expect_ERROR)
     char targetChipVer[Hccl::CHIP_VERSION_MAX_LEN] = "Ascend910_9591";
     MOCKER(Hccl::HrtGetSocVer)
         .stubs()
-        .with(outBoundP(&targetChipVer[0], sizeof(targetChipVer)), any())
+        .with(outBoundP(&targetChipVer[0], sizeof(targetChipVer)), mockcpp::any())
         .will(returnValue(RT_ERROR_NONE));
 
     RdmaHandle   rdmaHandle = (void *)0x1000000;
@@ -188,10 +188,10 @@ TEST_F(HostRdmaConnectionTest, Ut_When_Call_GetStatus_Expect_Return_Ready)
     char targetChipVer[Hccl::CHIP_VERSION_MAX_LEN] = "Ascend910_9591";
     MOCKER(Hccl::HrtGetSocVer)
         .stubs()
-        .with(outBoundP(&targetChipVer[0], sizeof(targetChipVer)), any())
+        .with(outBoundP(&targetChipVer[0], sizeof(targetChipVer)), mockcpp::any())
         .will(returnValue(RT_ERROR_NONE));
     MOCKER(Hccl::HrtRaCreateQpWithCq).stubs()
-                                .with(any(), any(), any(), any(), any(), any(), any())
+                                .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
                                 .will(returnValue(HCCL_E_INTERNAL));
 
     RdmaHandle   rdmaHandle = (void *)0x1000000;
@@ -219,16 +219,16 @@ TEST_F(HostRdmaConnectionTest, Ut_When_Call_GetStatus_Expect_Return_Ready)
 TEST_F(HostRdmaConnectionTest, Ut_RaSetQpAttr_Qos_TimeOut_RetryCnt_Success)
 {
     MOCKER(RaSetQpAttrQos).stubs()
-                          .with(any(), any())
+                          .with(mockcpp::any(), mockcpp::any())
                           .will(returnValue(0));
     MOCKER(RaSetQpAttrTimeout).stubs()
-                              .with(any(), any())
+                              .with(mockcpp::any(), mockcpp::any())
                               .will(returnValue(0));
     MOCKER(RaSetQpAttrRetryCnt).stubs()
-                               .with(any(), any())
+                               .with(mockcpp::any(), mockcpp::any())
                                .will(returnValue(0));
     MOCKER(Hccl::HrtRaCreateQpWithCq).stubs()
-                                     .with(any(), any(), any(), any(), any(), any(), any())
+                                     .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
                                      .will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&Hccl::Socket::GetStatus).stubs().will(returnValue((Hccl::SocketStatus)Hccl::SocketStatus::OK));
     RdmaHandle rdmaHandle = (void *)0x1000000;
@@ -245,16 +245,16 @@ TEST_F(HostRdmaConnectionTest, Ut_RaSetQpAttr_Qos_TimeOut_RetryCnt_Success)
 TEST_F(HostRdmaConnectionTest, Ut_RaSetQpAttrQos_Fail)
 {
     MOCKER(RaSetQpAttrQos).stubs()
-                          .with(any(), any())
+                          .with(mockcpp::any(), mockcpp::any())
                           .will(returnValue(-1));
     MOCKER(RaSetQpAttrTimeout).stubs()
-                              .with(any(), any())
+                              .with(mockcpp::any(), mockcpp::any())
                               .will(returnValue(0));
     MOCKER(RaSetQpAttrRetryCnt).stubs()
-                               .with(any(), any())
+                               .with(mockcpp::any(), mockcpp::any())
                                .will(returnValue(0));
     MOCKER(Hccl::HrtRaCreateQpWithCq).stubs()
-                                     .with(any(), any(), any(), any(), any(), any(), any())
+                                     .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
                                      .will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&Hccl::Socket::GetStatus).stubs().will(returnValue((Hccl::SocketStatus)Hccl::SocketStatus::OK));
     RdmaHandle rdmaHandle = (void *)0x1000000;
@@ -271,16 +271,16 @@ TEST_F(HostRdmaConnectionTest, Ut_RaSetQpAttrQos_Fail)
 TEST_F(HostRdmaConnectionTest, Ut_RaSetQpAttrTimeout_Fail)
 {
     MOCKER(RaSetQpAttrQos).stubs()
-                          .with(any(), any())
+                          .with(mockcpp::any(), mockcpp::any())
                           .will(returnValue(0));
     MOCKER(RaSetQpAttrTimeout).stubs()
-                              .with(any(), any())
+                              .with(mockcpp::any(), mockcpp::any())
                               .will(returnValue(-1));
     MOCKER(RaSetQpAttrRetryCnt).stubs()
-                               .with(any(), any())
+                               .with(mockcpp::any(), mockcpp::any())
                                .will(returnValue(0));
     MOCKER(Hccl::HrtRaCreateQpWithCq).stubs()
-                                     .with(any(), any(), any(), any(), any(), any(), any())
+                                     .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
                                      .will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&Hccl::Socket::GetStatus).stubs().will(returnValue((Hccl::SocketStatus)Hccl::SocketStatus::OK));
     RdmaHandle rdmaHandle = (void *)0x1000000;
@@ -297,16 +297,16 @@ TEST_F(HostRdmaConnectionTest, Ut_RaSetQpAttrTimeout_Fail)
 TEST_F(HostRdmaConnectionTest, Ut_RaSetQpAttrRetryCnt_Fail)
 {
     MOCKER(RaSetQpAttrQos).stubs()
-                          .with(any(), any())
+                          .with(mockcpp::any(), mockcpp::any())
                           .will(returnValue(0));
     MOCKER(RaSetQpAttrTimeout).stubs()
-                              .with(any(), any())
+                              .with(mockcpp::any(), mockcpp::any())
                               .will(returnValue(0));
     MOCKER(RaSetQpAttrRetryCnt).stubs()
-                               .with(any(), any())
+                               .with(mockcpp::any(), mockcpp::any())
                                .will(returnValue(-1));
     MOCKER(Hccl::HrtRaCreateQpWithCq).stubs()
-                                     .with(any(), any(), any(), any(), any(), any(), any())
+                                     .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
                                      .will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&Hccl::Socket::GetStatus).stubs().will(returnValue((Hccl::SocketStatus)Hccl::SocketStatus::OK));
     RdmaHandle rdmaHandle = (void *)0x1000000;
@@ -318,4 +318,56 @@ TEST_F(HostRdmaConnectionTest, Ut_RaSetQpAttrRetryCnt_Fail)
     conn.qpInfo_.retryCnt = 3;
     HcclResult ret = conn.CreateQp();
     EXPECT_EQ(ret, HCCL_E_NETWORK);
+}
+
+// 覆盖 host_rdma_connection.cc ModifyQp 中 RaSetQpLbValue 分支
+// 前置依赖：rdmaConnStatus_==QP_CREATED、rmtQpAttr_ 有效、RaGetQpAttr/RaTypicalQpModify 成功
+// 用例1: lbValue >= 0 且 RaSetQpLbValue 成功 -> ModifyQp 返回 HCCL_SUCCESS
+TEST_F(HostRdmaConnectionTest, Ut_RaSetQpLbValue_Success_When_LbValue_NonNegative)
+{
+    MOCKER(RaGetQpAttr).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(0));
+    MOCKER(RaTypicalQpModify).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(0));
+    MOCKER(RaSetQpLbValue).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(0));
+
+    RdmaHandle rdmaHandle = (void *)0x1000000;
+    hcomm::HostRdmaConnection conn(fakeSocket, rdmaHandle);
+    // 直接构造 QP_CREATED 状态，跳过 CreateQp
+    conn.rdmaConnStatus_ = hcomm::HostRdmaConnection::RdmaConnStatus::QP_CREATED;
+    // rmtQpAttr_ 必须有效：qpn/psn != UINT32_MAX
+    conn.rmtQpAttr_.qpn = 100;
+    conn.rmtQpAttr_.psn = 200;
+    // qpInfo_.qp 必须非空，避免 L247 qp_num 解引用段错误
+    struct ibv_qp fakeQp{};
+    fakeQp.qp_num = 12345;
+    conn.qpInfo_.qp = &fakeQp;
+    conn.qpInfo_.qpHandle = (void *)0x2000000;
+    conn.qpInfo_.lbValue = 5;
+
+    HcclResult ret = conn.ModifyQp();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(conn.rdmaConnStatus_, hcomm::HostRdmaConnection::RdmaConnStatus::QP_MODIFIED);
+}
+
+// 用例2: lbValue >= 0 且 RaSetQpLbValue 失败 -> ModifyQp 返回 HCCL_E_NETWORK
+TEST_F(HostRdmaConnectionTest, Ut_RaSetQpLbValue_Fail_When_LbValue_NonNegative)
+{
+    MOCKER(RaGetQpAttr).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(0));
+    MOCKER(RaTypicalQpModify).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(0));
+    MOCKER(RaSetQpLbValue).stubs().with(mockcpp::any(), mockcpp::any()).will(returnValue(-1));
+
+    RdmaHandle rdmaHandle = (void *)0x1000000;
+    hcomm::HostRdmaConnection conn(fakeSocket, rdmaHandle);
+    conn.rdmaConnStatus_ = hcomm::HostRdmaConnection::RdmaConnStatus::QP_CREATED;
+    conn.rmtQpAttr_.qpn = 100;
+    conn.rmtQpAttr_.psn = 200;
+    struct ibv_qp fakeQp{};
+    fakeQp.qp_num = 12345;
+    conn.qpInfo_.qp = &fakeQp;
+    conn.qpInfo_.qpHandle = (void *)0x2000000;
+    conn.qpInfo_.lbValue = 5;
+
+    HcclResult ret = conn.ModifyQp();
+    EXPECT_EQ(ret, HCCL_E_NETWORK);
+    // 失败路径不更新状态
+    EXPECT_EQ(conn.rdmaConnStatus_, hcomm::HostRdmaConnection::RdmaConnStatus::QP_CREATED);
 }

@@ -11,6 +11,8 @@
 set(hccl_ut_task_exception_list
     main.cc
     ut_task_exception.cc
+    ut_task_profiling.cc
+    ut_error_message.cc
 )
 add_executable(hccl_ut_task_exception ${hccl_ut_task_exception_list})
 
@@ -37,7 +39,7 @@ target_compile_options(hccl_ut_task_exception PRIVATE
 )
 
 target_link_libraries(hccl_ut_task_exception PRIVATE
-    $<BUILD_INTERFACE:intf_pub>
+    $<BUILD_INTERFACE:intf_llt_pub>
     $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address>
     -pthread
     hccl_llt

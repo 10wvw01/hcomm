@@ -68,7 +68,7 @@ protected:
         s32 portNum = -1;
         MOCKER(hrtGetHccsPortNum)
             .stubs()
-            .with(any(), outBound(portNum))
+            .with(mockcpp::any(), outBound(portNum))
             .will(returnValue(HCCL_SUCCESS));
         std::cout << "A Test SetUP" << std::endl;
     }
@@ -257,7 +257,7 @@ TEST_F(CommFactoryTest, ut_create_comm)
 
     MOCKER_CPP(&CommBase::IsSupportMC2)
     .stubs()  
-    .with(any())
+    .with(mockcpp::any())
     .will(returnValue(2));
 
     commParaInfo = CommParaInfo(COMM_COMBINE_ORDER, CommType::COMM_TAG_MESH_COMBINED);
@@ -588,17 +588,17 @@ TEST_F(CommFactoryTest, ut_create_comm_suppod)
 
     MOCKER_CPP(&CommBase::IsSupportInterHccs)
     .stubs()
-    .with(any())
+    .with(mockcpp::any())
     .will(returnValue(true));
 
     MOCKER_CPP(&CommBase::CreateDestLink)
     .stubs()
-    .with(any())
+    .with(mockcpp::any())
     .will(returnValue(HCCL_SUCCESS));
 
     MOCKER_CPP(&CommBase::GetSuperNodeIntraRankIPInfo)
     .stubs()
-    .with(any())
+    .with(mockcpp::any())
     .will(returnValue(HCCL_SUCCESS));
 
     MOCKER(GetIsSupSockBatchCloseImmed)
@@ -695,7 +695,7 @@ TEST_F(CommFactoryTest, ut_create_comm_suppod)
 
     CommFactory* comm_factory = new CommFactory(collective_id_tmp, userRank, user_rank_size, dispatcher, nullptr,  netDevCtxMap, topoInfoExt, true,
         TopoType::TOPO_TYPE_NP_DOUBLE_RING, DevType::DEV_TYPE_910_93, rank_vector,
-        NICDeployment::NIC_DEPLOYMENT_DEVICE, false, nullptr, 0, 0, false, true);
+        NICDeployment::NIC_DEPLOYMENT_DEVICE, false, 0, false, true);
 
     ret = comm_factory->Init();
     EXPECT_EQ(ret, HCCL_SUCCESS);

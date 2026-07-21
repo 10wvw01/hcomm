@@ -13,6 +13,8 @@
 #include "rs_tlv.h"
 #include "ra_adp_tlv.h"
 #include "ra_rs_err.h"
+#include <stdlib.h>
+#include "securec.h"
 
 #define TC_TLV_HDC_MSG_SIZE    (32 * 1024)
 
@@ -21,8 +23,8 @@ void TcRaRsTlvInit()
     union OpTlvInitData dataIn;
     union OpTlvInitData dataOut;
     int rcvBufLen = 0;
-    int opResult;
-    int outLen;
+    int opResult = 0;
+    int outLen = 0;
     int ret;
 
     char* inBuf = calloc(1, sizeof(struct MsgHead) + sizeof(union OpTlvInitData));
@@ -57,8 +59,8 @@ void TcRaRsTlvDeinit()
     union OpTlvDeinitData dataIn;
     union OpTlvDeinitData dataOut;
     int rcvBufLen = 0;
-    int opResult;
-    int outLen;
+    int opResult = 0;
+    int outLen = 0;
     int ret;
 
     char* inBuf = calloc(1, sizeof(struct MsgHead) + sizeof(union OpTlvDeinitData));
@@ -88,8 +90,8 @@ void TcRaRsTlvRequest()
     union OpTlvRequestData dataIn;
     union OpTlvRequestData dataOut;
     int rcvBufLen = 0;
-    int opResult;
-    int outLen;
+    int opResult = 0;
+    int outLen = 0;
     int ret;
 
     char* inBuf = calloc(1, sizeof(struct MsgHead) + sizeof(union OpTlvRequestData));
@@ -100,6 +102,38 @@ void TcRaRsTlvRequest()
     mocker((stub_fn_t)RsTlvRequest, 1, 0);
     memcpy_s(inBuf + sizeof(struct MsgHead), sizeof(union OpTlvRequestData),
         &dataIn, sizeof(union OpTlvRequestData));
+    ret = RaRsTlvRequest(inBuf, outBuf, &outLen, &opResult, rcvBufLen);
+    EXPECT_INT_EQ(ret, 0);
+    mocker_clean();
+
+    mocker((stub_fn_t)RsTlvRequest, 1, -1);
+    ret = RaRsTlvRequest(inBuf, outBuf, &outLen, &opResult, rcvBufLen);
+    EXPECT_INT_EQ(ret, 0);
+    mocker_clean();
+
+    free(inBuf);
+    inBuf = NULL;
+    free(outBuf);
+    outBuf = NULL;
+}
+
+void TcRaRsTlvRequestV2()
+{
+    union OpTlvRequestDataV2 dataIn;
+    union OpTlvRequestDataV2 dataOut;
+    int rcvBufLen = 0;
+    int opResult = 0;
+    int outLen = 0;
+    int ret;
+
+    char* inBuf = calloc(1, sizeof(struct MsgHead) + sizeof(union OpTlvRequestDataV2));
+    char* outBuf = calloc(1, sizeof(struct MsgHead) + sizeof(union OpTlvRequestDataV2));
+
+    dataIn.txData.head.moduleType = TLV_MODULE_TYPE_CCU;
+    dataIn.txData.head.phyId = 0;
+    mocker((stub_fn_t)RsTlvRequest, 1, 0);
+    memcpy_s(inBuf + sizeof(struct MsgHead), sizeof(union OpTlvRequestDataV2),
+        &dataIn, sizeof(union OpTlvRequestDataV2));
     ret = RaRsTlvRequest(inBuf, outBuf, &outLen, &opResult, rcvBufLen);
     EXPECT_INT_EQ(ret, 0);
     mocker_clean();

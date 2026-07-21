@@ -14,10 +14,10 @@ set(hccp_utest_list
     stub/mm.c
     stub/hccp_pub.c
     ${SRC_DIR}/test/ut/platform/hccp/stub/ut_dispatch.cc
-    ${SRC_DIR}/src/platform/hccp/hccp_service/param.c
-    ${SRC_DIR}/src/platform/hccp/common/dl_hal_function.c
-    ${SRC_DIR}/src/platform/hccp/common/ascend_hal_dl.c
-    ${SRC_DIR}/src/platform/hccp/hccp_service/main.c
+    ${SRC_DIR}/src/base_comm/resources/hccp/hccp_service/param.c
+    ${SRC_DIR}/src/base_comm/resources/hccp/common/dl_hal_function.c
+    ${SRC_DIR}/src/base_comm/resources/hccp/common/ascend_hal_dl.c
+    ${SRC_DIR}/src/base_comm/resources/hccp/hccp_service/main.c
     st_test.cc
     tc_hccp.c
     )
@@ -25,35 +25,36 @@ set(hccp_utest_list
 add_executable(hccp_utest ${hccp_utest_list})
 
 set_property(TARGET hccp_utest PROPERTY C_STANDARD 11)
-target_include_directories(hccp_utest PRIVATE
+target_include_directories(hccp_utest BEFORE PRIVATE
+    ${SHADOW_OUT_DIR}
     stub
     ${SRC_DIR}/test/ut/platform/hccp/ut_include
-    ${SRC_DIR}/test/ut/depends/include
-    ${SRC_DIR}/test/ut/depends/pkg_inc/aicpu/tsd
-    ${SRC_DIR}/test/ut/depends/pkg_inc/aicpu/
+    ${SRC_DIR}/test/stub/depends/include
+    ${SRC_DIR}/test/stub/depends/pkg_inc/aicpu/tsd
+    ${SRC_DIR}/test/stub/depends/pkg_inc/aicpu/
     ${SRC_DIR}/test/ut/hccp/rdma_service_normal/rdma_service_normal/include
-    ${SRC_DIR}/test/ut/depends/include
-    ${SRC_DIR}/src/platform/hccp/hccp_service
-    ${SRC_DIR}/src/platform/hccp/rdma_agent/adapter
-    ${SRC_DIR}/src/platform/hccp/rdma_agent/adapter/async
-    ${SRC_DIR}/src/platform/hccp/rdma_agent/hdc
-    ${SRC_DIR}/src/platform/hccp/rdma_agent/inc
-    ${SRC_DIR}/src/platform/hccp/rdma_service
-    ${SRC_DIR}/src/platform/hccp/common
-    ${SRC_DIR}/src/platform/hccp/inc/private/network
-    ${SRC_DIR}/src/platform/hccp/inc/network
-    ${SRC_DIR}/src/platform/hccp/external_depends/inc
+    ${SRC_DIR}/test/stub/depends/include
+    ${SRC_DIR}/src/base_comm/resources/hccp/hccp_service
+    ${SRC_DIR}/src/base_comm/resources/hccp/rdma_agent/adapter
+    ${SRC_DIR}/src/base_comm/resources/hccp/rdma_agent/adapter/async
+    ${SRC_DIR}/src/base_comm/resources/hccp/rdma_agent/hdc
+    ${SRC_DIR}/src/base_comm/resources/hccp/rdma_agent/inc
+    ${SRC_DIR}/src/base_comm/resources/hccp/rdma_service
+    ${SRC_DIR}/src/base_comm/resources/hccp/common
+    ${SRC_DIR}/src/base_comm/resources/hccp/inc/private/network
+    ${SRC_DIR}/src/base_comm/resources/hccp/inc/network
+    ${SRC_DIR}/src/base_comm/resources/hccp/external_depends/inc
+    ${ASCEND_CANN_PACKAGE_PATH}/pkg_inc/driver/
     ${ASCEND_CANN_PACKAGE_PATH}/include/driver/
-    ${SRC_DIR}/src/platform/hccp/external_depends/host_lite
-    ${RDMA_CORE_INCLUDE_DIR}
-    ${SRC_DIR}/src/platform/hccp/external_depends/rdma-core/providers/hns
-    ${SRC_DIR}/src/platform/hccp/external_depends/rdma-core/include
+    ${SRC_DIR}/src/base_comm/resources/hccp/external_depends/host_lite
+    ${SRC_DIR}/src/base_comm/resources/hccp/external_depends/rdma-core/providers/hns
+    ${SRC_DIR}/src/base_comm/resources/hccp/external_depends/rdma-core/include
 )
 
 target_compile_options(hccp_utest PRIVATE
     -U_FORTIFY_SOURCE
     -O0 -g --coverage -fprofile-arcs -ftest-coverage -fno-access-control
-    $<$<COMPILE_LANGUAGE:CXX>:-std=c++14>
+    $<$<COMPILE_LANGUAGE:CXX>:-std=c++17>
     -Wall
     -Wextra
     -Werror
@@ -65,7 +66,6 @@ target_compile_options(hccp_utest PRIVATE
 target_compile_definitions(hccp_utest PRIVATE
     HNS_ROCE_LLT
     USE_DISPATCH_EXPECT
-    CONFIG_CGROUP
     CONFIG_HCCP_LLT
 )
 
@@ -74,7 +74,8 @@ target_link_options(hccp_utest PRIVATE
 )
 
 target_link_libraries(hccp_utest PRIVATE
-    $<BUILD_INTERFACE:intf_pub>
+    $<BUILD_INTERFACE:intf_llt_pub>
+    $<BUILD_INTERFACE:rdma_core_headers>
     -lrt
     -pthread
     -lgcov

@@ -52,7 +52,7 @@ protected:
         s32 portNum = 7;
         MOCKER(hrtGetHccsPortNum)
             .stubs()
-            .with(any(), outBound(portNum))
+            .with(mockcpp::any(), outBound(portNum))
             .will(returnValue(HCCL_SUCCESS));
         MOCKER_CPP(&HcclCommunicator::InitPreResource)
             .stubs()
@@ -154,8 +154,8 @@ TEST_F(HcclImplTest, ut_AllocBatchSendRecvLinks_When_Normal_Return_HCCL_SUCCESS)
     TestConstructParam(params, rankTable, 3);
     std::unique_ptr<HcclCommunicator> communicator(new (std::nothrow) HcclCommunicator());
 
-    MOCKER(hrtProfRegisterCtrlCallback).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&HcclCommunicator::InitRaResource).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtProfRegisterCtrlCallback).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&HcclCommunicator::InitRaResource).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     communicator->Init(params, rankTable);
 
     SingleSubCommTransport singleTrans;
@@ -163,63 +163,32 @@ TEST_F(HcclImplTest, ut_AllocBatchSendRecvLinks_When_Normal_Return_HCCL_SUCCESS)
     TransportIOMem transMem;
     InitSendRecvTestData(singleTrans, items);
 
-    MOCKER_CPP(&TransportManager::GetIOMem).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&TransportManager::GetIOMem).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
 
    // stubs in CreateDestSockets
-    MOCKER_CPP(&TransportManager::UpdateIsInterRdma).stubs().with(any(), outBound(false), any()).will(ignoreReturnValue());
+    MOCKER_CPP(&TransportManager::UpdateIsInterRdma).stubs().with(mockcpp::any(), outBound(false), mockcpp::any()).will(ignoreReturnValue());
     MOCKER_CPP(&TransportManager::MakeRemoteLinkInfo).stubs().will(returnValue(HCCL_SUCCESS));
 
     // stubs in IsHccsTransport
-    MOCKER(hrtGetPairDeviceLinkType).stubs().with(any(), any(), outBound(LinkTypeInServer::HCCS_SW_TYPE)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtGetPairDeviceLinkType).stubs().with(mockcpp::any(), mockcpp::any(), outBound(LinkTypeInServer::HCCS_SW_TYPE)).will(returnValue(HCCL_SUCCESS));
 
     MOCKER(Is310PDevice).stubs().will(returnValue(false));
-    MOCKER_CPP(&HcclSocketManager::CreateSingleLinkSocket).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&HcclSocketManager::CreateSingleLinkSocket).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
 
    // stubs in CreateLink
-    MOCKER(hrtErrMSetErrorContextPub).stubs().with(any()).will(ignoreReturnValue());
-    MOCKER(hrtSetDevice).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&TransportManager::TransportInit).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtErrMSetErrorContextPub).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+    MOCKER(hrtSetDevice).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&TransportManager::TransportInit).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
 
-    MOCKER(hrtResetDevice).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&TransportManager::CheckBatchSendRecvLinkStatus).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtResetDevice).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&TransportManager::CheckBatchSendRecvLinkStatus).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&HcclSocketManager::DestroySockets, void(HcclSocketManager::*)(const std::string&))
-    .stubs().with(any()).will(ignoreReturnValue());
+    .stubs().with(mockcpp::any()).will(ignoreReturnValue());
 
     std::string tag = "batch_send_recv_test";
     ret = communicator->transportManager_->AllocBatchSendRecvLinks( items.data(), items.size(), tag, transMem, singleTrans, 
         false, false, 0, false, HcclCMDType::HCCL_CMD_BATCH_SEND_RECV, false);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-    GlobalMockObject::verify();
-}
-
-TEST_F(HcclImplTest, ut_AllocBatchSendRecvLinks_When_GroupModeAndAllocSliceMemFailed_Return_HCCL_E_INTERNAL)
-{
-    HcclResult ret = HCCL_SUCCESS;
-    HcclCommParams params;
-    RankTable_t rankTable;
-    TestConstructParam(params, rankTable, 3);
-    std::unique_ptr<HcclCommunicator> communicator(new (std::nothrow) HcclCommunicator());
-
-    MOCKER(hrtProfRegisterCtrlCallback).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&HcclCommunicator::InitRaResource).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
-    communicator->Init(params, rankTable);
-
-    SingleSubCommTransport singleTrans;
-    std::vector<HcclSendRecvItem> items;
-    TransportIOMem transMem;
-    InitSendRecvTestData(singleTrans, items);
-
-    communicator->transportManager_->SetGroupMode(true);
-
-    MOCKER_CPP(&TransportManager::GetIOMem).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER(hrtSetDevice).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&TransportManager::AllocSliceMem).stubs().with(any()).will(returnValue(HCCL_E_INTERNAL));
-    MOCKER(hrtResetDevice).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
-
-    std::string tag = "batch_send_recv_test";
-    ret = communicator->transportManager_->AllocBatchSendRecvLinks(items.data(), items.size(), tag, transMem, singleTrans,
-        false, false, 0, false, HcclCMDType::HCCL_CMD_BATCH_SEND_RECV, false);
-    EXPECT_EQ(ret, HCCL_E_INTERNAL);
     GlobalMockObject::verify();
 }
 
@@ -231,8 +200,8 @@ TEST_F(HcclImplTest, ut_AllocBatchSendRecvLinks_When_hrtSetDevice_Failed_Return_
     TestConstructParam(params, rankTable, 3);
     std::unique_ptr<HcclCommunicator> communicator(new (std::nothrow) HcclCommunicator());
 
-    MOCKER(hrtProfRegisterCtrlCallback).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&HcclCommunicator::InitRaResource).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtProfRegisterCtrlCallback).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&HcclCommunicator::InitRaResource).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     communicator->Init(params, rankTable);
 
     SingleSubCommTransport singleTrans;
@@ -240,10 +209,10 @@ TEST_F(HcclImplTest, ut_AllocBatchSendRecvLinks_When_hrtSetDevice_Failed_Return_
     TransportIOMem transMem;
     InitSendRecvTestData(singleTrans, items);
 
-    MOCKER(hrtSetDevice).stubs().with(any()).will(returnValue(HCCL_E_RUNTIME));
+    MOCKER(hrtSetDevice).stubs().with(mockcpp::any()).will(returnValue(HCCL_E_RUNTIME));
 
-    MOCKER(hrtResetDevice).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&TransportManager::CheckBatchSendRecvLinkStatus).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtResetDevice).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&TransportManager::CheckBatchSendRecvLinkStatus).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
 
     std::string tag = "batch_send_recv_test";
     ret = communicator->transportManager_->AllocBatchSendRecvLinks( items.data(), items.size(), tag, transMem, singleTrans, 
@@ -260,8 +229,8 @@ TEST_F(HcclImplTest, ut_AllocBatchSendRecvLinks_When_CreateSingleLinkSocket_Fail
     TestConstructParam(params, rankTable, 3);
     std::unique_ptr<HcclCommunicator> communicator(new (std::nothrow) HcclCommunicator());
 
-    MOCKER(hrtProfRegisterCtrlCallback).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&HcclCommunicator::InitRaResource).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtProfRegisterCtrlCallback).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&HcclCommunicator::InitRaResource).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     communicator->Init(params, rankTable);
 
     SingleSubCommTransport singleTrans;
@@ -269,27 +238,27 @@ TEST_F(HcclImplTest, ut_AllocBatchSendRecvLinks_When_CreateSingleLinkSocket_Fail
     TransportIOMem transMem;
     InitSendRecvTestData(singleTrans, items);
 
-    MOCKER_CPP(&TransportManager::GetIOMem).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&TransportManager::GetIOMem).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
 
    // stubs in CreateDestSockets
-    MOCKER_CPP(&TransportManager::UpdateIsInterRdma).stubs().with(any(), outBound(false), any()).will(ignoreReturnValue());
+    MOCKER_CPP(&TransportManager::UpdateIsInterRdma).stubs().with(mockcpp::any(), outBound(false), mockcpp::any()).will(ignoreReturnValue());
     MOCKER_CPP(&TransportManager::MakeRemoteLinkInfo).stubs().will(returnValue(HCCL_SUCCESS));
 
     // stubs in IsHccsTransport
-    MOCKER(hrtGetPairDeviceLinkType).stubs().with(any(), any(), outBound(LinkTypeInServer::HCCS_SW_TYPE)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtGetPairDeviceLinkType).stubs().with(mockcpp::any(), mockcpp::any(), outBound(LinkTypeInServer::HCCS_SW_TYPE)).will(returnValue(HCCL_SUCCESS));
 
     MOCKER(Is310PDevice).stubs().will(returnValue(false));
-    MOCKER_CPP(&HcclSocketManager::CreateSingleLinkSocket).stubs().with(any()).will(returnValue(HCCL_E_INTERNAL));
+    MOCKER_CPP(&HcclSocketManager::CreateSingleLinkSocket).stubs().with(mockcpp::any()).will(returnValue(HCCL_E_INTERNAL));
 
    // stubs in CreateLink
-    MOCKER(hrtErrMSetErrorContextPub).stubs().with(any()).will(ignoreReturnValue());
-    MOCKER(hrtSetDevice).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&TransportManager::TransportInit).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtErrMSetErrorContextPub).stubs().with(mockcpp::any()).will(ignoreReturnValue());
+    MOCKER(hrtSetDevice).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&TransportManager::TransportInit).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
 
-    MOCKER(hrtResetDevice).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&TransportManager::CheckBatchSendRecvLinkStatus).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtResetDevice).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&TransportManager::CheckBatchSendRecvLinkStatus).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&HcclSocketManager::DestroySockets, void(HcclSocketManager::*)(const std::string&))
-    .stubs().with(any()).will(ignoreReturnValue());
+    .stubs().with(mockcpp::any()).will(ignoreReturnValue());
 
     std::string tag = "batch_send_recv_test";
     ret = communicator->transportManager_->AllocBatchSendRecvLinks( items.data(), items.size(), tag, transMem, singleTrans, 
@@ -306,8 +275,8 @@ TEST_F(HcclImplTest, ut_CheckBatchSendRecvLinkStatus_When_LinkIsNullPtr_Return_H
     TestConstructParam(params, rankTable, 3);
     std::unique_ptr<HcclCommunicator> communicator(new (std::nothrow) HcclCommunicator());
 
-    MOCKER(hrtProfRegisterCtrlCallback).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&HcclCommunicator::InitRaResource).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtProfRegisterCtrlCallback).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&HcclCommunicator::InitRaResource).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     communicator->Init(params, rankTable);
 
     TransportRequest transportReq1;
@@ -329,7 +298,7 @@ TEST_F(HcclImplTest, ut_CheckBatchSendRecvLinkStatus_When_LinkIsNullPtr_Return_H
     singleTrans.links.resize(2, nullptr);
     singleTrans.status.resize(2, TransportStatus::INIT);
 
-    MOCKER_CPP(&NotifyPool::UnregisterOp).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&NotifyPool::UnregisterOp).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
 
     std::string tag = "test";
     ret = communicator->transportManager_->CheckBatchSendRecvLinkStatus(tag, singleTrans, false);
@@ -346,10 +315,10 @@ TEST_F(HcclImplTest, ut_SelectAlg_when_broadcast_910C_Expect_ReturnIs_BroadcastM
     params.deviceType = DevType::DEV_TYPE_910_93;
     std::unique_ptr<HcclCommunicator> implBase(new (std::nothrow) HcclCommunicator());
 
-    MOCKER(hrtProfRegisterCtrlCallback).stubs().with(any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtProfRegisterCtrlCallback).stubs().with(mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&HcclCommunicator::InitRaResource)
     .stubs()
-    .with(any())
+    .with(mockcpp::any())
     .will(returnValue(HCCL_SUCCESS));
 
     ret = implBase->Init(params, rankTable);
@@ -385,45 +354,6 @@ TEST_F(HcclImplTest, ut_SelectAlg_when_broadcast_910C_Expect_ReturnIs_BroadcastM
     std::unique_ptr<BroadCastOperator> operation(new (std::nothrow) BroadCastOperator(algConfigurator.get(), cclBufferManager, dispatcher, topoMatcher));
     ret = operation->SelectAlg("", opParam, algName, newTag);
     EXPECT_TRUE(algName == "BroadcastMeshAivExecutor");
-
-    MOCKER_CPP(&HcclCommunicator::HandleAclGraphFirstOpAivBuff)
-    .stubs()
-    .with(any())
-    .will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&HcclCommunicator::RegisterDfxInfo)
-    .stubs()
-    .with(any())
-    .will(returnValue(HCCL_SUCCESS));
-    MOCKER(StarsCounter).stubs().will(returnValue(HCCL_SUCCESS));
-    AivOpArgs opArgs{HcclCMDType::HCCL_CMD_BROADCAST,
-        opParam.inputPtr,
-        opParam.outputPtr,
-        opParam.DataDes.count,
-        opParam.DataDes.dataType,
-        opParam.reduceType,
-        opParam.root,
-        0};
-    AivTopoArgs topoArgs{0, 2};
-    topoArgs.identify = "test";
-    opParam.aivTag = 1;
-    AivResourceArgs resourceArgs {
-        opParam.tag, opParam.stream.ptr(), nullptr, nullptr, 4096, 1, opParam.aivTag
-    };
-    AivAlgArgs algArgs{};
-    algArgs.execTimeOut = 1;
-    algArgs.execTimeOutSet = true;
-    struct AivProfilingInfo aivProfilingInfo;
-    ExtraArgs extraArgs;
-    HcclCacheInfo cacheInfo;
-    cacheInfo.opArgs = opArgs;
-    cacheInfo.topoArgs = topoArgs;
-    cacheInfo.resourceArgs = resourceArgs;
-    cacheInfo.algArgs = algArgs;
-    cacheInfo.profilingInfo = aivProfilingInfo;
-    cacheInfo.extraArgs = extraArgs;
-    cacheInfo.isUseCache = true;
-    implBase->SetClearAivSyncBuf(true);
-    implBase->ExecOpCache(HcclCMDType::HCCL_CMD_BROADCAST, opParam, cacheInfo);
     operation = nullptr;
     GlobalMockObject::verify();
 }

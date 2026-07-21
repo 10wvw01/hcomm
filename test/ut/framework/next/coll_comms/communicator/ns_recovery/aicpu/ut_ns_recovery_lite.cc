@@ -1,7 +1,7 @@
 #include "gtest/gtest.h"
 #include <memory>
 
-#include "ns_recovery_lite.h"
+#include "ns_recovery/aicpu/ns_recovery_lite.h"
 #include "hdc_pub.h"
 
 using namespace hccl;
@@ -33,14 +33,6 @@ TEST_F(NsRecoveryLiteTest, Ut_IsNeedCleanWhenDefaultAndToggledExpectReflect)
     // 取消需要清理
     lite.SetNeedClean(false);
     EXPECT_FALSE(lite.IsNeedClean());
-}
-
-TEST_F(NsRecoveryLiteTest, Ut_ResetErrorReportedWhenCalledExpectNoCrash)
-{
-    NsRecoveryLite lite;
-    // ResetErrorReported 只是将内部标识复位，不应引发异常或崩溃
-    lite.ResetErrorReported();
-    SUCCEED();
 }
 
 TEST_F(NsRecoveryLiteTest, Ut_BackGroundGetCmdWhenHdcGetFailsExpectNoneReturned)

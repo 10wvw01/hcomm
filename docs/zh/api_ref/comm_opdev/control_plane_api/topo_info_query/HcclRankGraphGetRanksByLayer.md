@@ -2,9 +2,21 @@
 
 ## 产品支持情况
 
+<!-- npu="950" id1 -->
 - Ascend 950PR/Ascend 950DT：支持
+<!-- end id1 -->
+<!-- npu="A3" id2 -->
 - Atlas A3 训练系列产品/Atlas A3 推理系列产品：支持
+<!-- end id2 -->
+<!-- npu="910b" id3 -->
 - Atlas A2 训练系列产品/Atlas A2 推理系列产品：支持
+<!-- end id3 -->
+<!-- npu="910" id4 -->
+- Atlas 训练系列产品：不支持
+<!-- end id4 -->
+<!-- npu="310p" id5 -->
+- Atlas 推理系列产品：不支持
+<!-- end id5 -->
 
 ## 功能说明
 
@@ -40,7 +52,8 @@ HcclResult HcclRankGraphGetRanksByLayer(HcclComm comm, uint32_t netLayer, uint32
 
 ## 约束说明
 
-无
+- 返回的内存由库内管理，调用者严禁释放。
+- 应及时复制返回数据，同一通信域重复调用可能使前次结果失效。
 
 ## 调用示例
 
@@ -50,7 +63,7 @@ HcclResult HcclRankGraphGetRanksByLayer(HcclComm comm, uint32_t netLayer, uint32
 
 ```c
 HcclComm commTp;
-vector<uint32_t> ranks;
+uint32_t* ranks = nullptr;
 uint32_t rankNum;
 HcclRankGraphGetRanksByLayer(commTp, netLayer=0, &ranks, &rankNum);
 // 对于0级拓扑，ranks=[0,1,2], rankNum=3
@@ -62,7 +75,7 @@ HcclRankGraphGetRanksByLayer(commTp, netLayer=1, &ranks, &rankNum);
 
 ```c
 HcclComm commTp;
-vector<uint32_t> ranks;
+uint32_t* ranks = nullptr;
 uint32_t rankNum;
 HcclRankGraphGetRanksByLayer(commTp, netLayer=0, &ranks, &rankNum);
 // 对于0级拓扑，ranks=[3,4,5], rankNum=3

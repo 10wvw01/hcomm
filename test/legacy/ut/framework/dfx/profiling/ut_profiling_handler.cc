@@ -151,7 +151,7 @@ TEST_F(ProfilingHandlerTest, ReportHcclTaskDetails_test)
     CommunicatorImpl* comm  =new CommunicatorImpl;
     dfxOpInfo->comm_ = comm;
     mirrorTaskManager.SetCurrDfxOpInfo(dfxOpInfo);
-    std::shared_ptr<TaskInfo> taskInfo = std::make_shared<TaskInfo>(3, 0, 0, taskParam, dfxOpInfo);
+    auto taskInfo = std::make_unique<TaskInfo>(3, 0, 0, taskParam, dfxOpInfo);
     handler.ReportHcclTaskDetails(*taskInfo,cachedReq);
     delete comm;
 }
@@ -194,7 +194,7 @@ TEST_F(ProfilingHandlerTest, GetHCCLReportData_test){
     CommunicatorImpl* comm  =new CommunicatorImpl;
     dfxOpInfo->comm_ = comm;
     mirrorTaskManager.SetCurrDfxOpInfo(dfxOpInfo);
-    std::shared_ptr<TaskInfo> taskInfo = std::make_shared<TaskInfo>(3, 0, 0, taskParam, dfxOpInfo);
+    auto taskInfo = std::make_unique<TaskInfo>(3, 0, 0, taskParam, dfxOpInfo);
     HCCLReportData hcclReportData;
     handler.GetHCCLReportData(*taskInfo,hcclReportData);
     delete comm;
@@ -219,7 +219,7 @@ TEST_F(ProfilingHandlerTest, GetHCCLReportData1_test){
     CommunicatorImpl* comm  =new CommunicatorImpl;
     dfxOpInfo->comm_ = comm;
     mirrorTaskManager.SetCurrDfxOpInfo(dfxOpInfo);
-    std::shared_ptr<TaskInfo> taskInfo = std::make_shared<TaskInfo>(3, 0, 0, taskParam, dfxOpInfo);
+    auto taskInfo = std::make_unique<TaskInfo>(3, 0, 0, taskParam, dfxOpInfo);
     HCCLReportData hcclReportData;
     handler.GetHCCLReportData(*taskInfo,hcclReportData);
     delete comm;
@@ -244,7 +244,7 @@ TEST_F(ProfilingHandlerTest, GetHCCLReportData2_test){
     CommunicatorImpl* comm  =new CommunicatorImpl;
     dfxOpInfo->comm_ = comm;
     mirrorTaskManager.SetCurrDfxOpInfo(dfxOpInfo);
-    std::shared_ptr<TaskInfo> taskInfo = std::make_shared<TaskInfo>(3, 0, 0, taskParam, dfxOpInfo);
+    auto taskInfo = std::make_unique<TaskInfo>(3, 0, 0, taskParam, dfxOpInfo);
     HCCLReportData hcclReportData;
     handler.GetHCCLReportData(*taskInfo,hcclReportData);
     delete comm;
@@ -290,7 +290,7 @@ TEST_F(ProfilingHandlerTest, GetHCCLReportData3_test){
     CommunicatorImpl* comm  = new CommunicatorImpl;
     dfxOpInfo->comm_ = comm;
     mirrorTaskManager.SetCurrDfxOpInfo(dfxOpInfo);
-    std::shared_ptr<TaskInfo> taskInfo = std::make_shared<TaskInfo>(3, 0, 0, taskParam, dfxOpInfo);
+    auto taskInfo = std::make_unique<TaskInfo>(3, 0, 0, taskParam, dfxOpInfo);
     HCCLReportData hcclReportData;
     handler.GetHCCLReportData(*taskInfo,hcclReportData);
     delete comm;
@@ -338,7 +338,7 @@ TEST_F(ProfilingHandlerTest, GetHCCLReportData4_test){
     CommunicatorImpl* comm  =new CommunicatorImpl;
     dfxOpInfo->comm_ = comm;
     mirrorTaskManager.SetCurrDfxOpInfo(dfxOpInfo);
-    std::shared_ptr<TaskInfo> taskInfo = std::make_shared<TaskInfo>(3, 0, 0, taskParam, dfxOpInfo);
+    auto taskInfo = std::make_unique<TaskInfo>(3, 0, 0, taskParam, dfxOpInfo);
     CcuProfilingInfo info;
     handler.GetCcuGroupInfo(*taskInfo, info);
     delete comm;
@@ -365,7 +365,7 @@ TEST_F(ProfilingHandlerTest, GetHCCLReportData_DpuInlineWrite_test){
     CommunicatorImpl* comm  = new CommunicatorImpl;
     dfxOpInfo->comm_ = comm;
     mirrorTaskManager.SetCurrDfxOpInfo(dfxOpInfo);
-    std::shared_ptr<TaskInfo> taskInfo = std::make_shared<TaskInfo>(3, 0, 0, taskParam, dfxOpInfo);
+    auto taskInfo = std::make_unique<TaskInfo>(3, 0, 0, taskParam, dfxOpInfo);
     HCCLReportData hcclReportData;
     handler.GetHCCLReportData(*taskInfo, hcclReportData);
     delete comm;
@@ -392,7 +392,7 @@ TEST_F(ProfilingHandlerTest, GetHCCLReportData_DpuWriteWithNotify_test){
     CommunicatorImpl* comm  = new CommunicatorImpl;
     dfxOpInfo->comm_ = comm;
     mirrorTaskManager.SetCurrDfxOpInfo(dfxOpInfo);
-    std::shared_ptr<TaskInfo> taskInfo = std::make_shared<TaskInfo>(4, 1, 0, taskParam, dfxOpInfo);
+    auto taskInfo = std::make_unique<TaskInfo>(4, 1, 0, taskParam, dfxOpInfo);
     HCCLReportData hcclReportData;
     handler.GetHCCLReportData(*taskInfo, hcclReportData);
     delete comm;
@@ -419,7 +419,7 @@ TEST_F(ProfilingHandlerTest, GetHCCLReportData_DpuNotifyWait_test){
     CommunicatorImpl* comm  = new CommunicatorImpl;
     dfxOpInfo->comm_ = comm;
     mirrorTaskManager.SetCurrDfxOpInfo(dfxOpInfo);
-    std::shared_ptr<TaskInfo> taskInfo = std::make_shared<TaskInfo>(5, 2, 0, taskParam, dfxOpInfo);
+    auto taskInfo = std::make_unique<TaskInfo>(5, 2, 0, taskParam, dfxOpInfo);
     HCCLReportData hcclReportData;
     handler.GetHCCLReportData(*taskInfo, hcclReportData);
     delete comm;
@@ -446,7 +446,7 @@ TEST_F(ProfilingHandlerTest, GetHCCLReportData_DpuChannelFence_test){
     CommunicatorImpl* comm  = new CommunicatorImpl;
     dfxOpInfo->comm_ = comm;
     mirrorTaskManager.SetCurrDfxOpInfo(dfxOpInfo);
-    std::shared_ptr<TaskInfo> taskInfo = std::make_shared<TaskInfo>(6, 3, 0, taskParam, dfxOpInfo);
+    auto taskInfo = std::make_unique<TaskInfo>(6, 3, 0, taskParam, dfxOpInfo);
     HCCLReportData hcclReportData;
     handler.GetHCCLReportData(*taskInfo, hcclReportData);
     delete comm;
@@ -494,7 +494,7 @@ TEST_F(ProfilingHandlerTest, GetCcuWaitSignalInfo_test){
     CommunicatorImpl* comm  =new CommunicatorImpl;
     dfxOpInfo->comm_ = comm;
     mirrorTaskManager.SetCurrDfxOpInfo(dfxOpInfo);
-    std::shared_ptr<TaskInfo> taskInfo = std::make_shared<TaskInfo>(3, 0, 0, taskParam, dfxOpInfo);
+    auto taskInfo = std::make_unique<TaskInfo>(3, 0, 0, taskParam, dfxOpInfo);
     CcuProfilingInfo info;
     handler.GetCcuWaitSignalInfo(*taskInfo, info);
     delete comm;
@@ -624,4 +624,161 @@ TEST_F(ProfilingHandlerTest, Ut_ReportCcuInfo_When_ReportAllType)
     TaskInfo fakeTaskInfo(0, 0, 0, fakeTaskParam, nullptr, true);
     fakeTaskInfo.taskParam_.ccuDetailInfo = ccuDetailInfo;
     handler.ReportCcuInfo(fakeTaskInfo);
+}
+
+TEST_F(ProfilingHandlerTest, Ut_ReportHcclTaskDetails_When_DfxOpInfoNullptr_Expect_ReturnNormally)
+{
+    ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
+    handler.enableHcclL1_ = true;
+    TaskParam taskParam{};
+    TaskInfo taskInfo(0, 0, 0, taskParam, nullptr);
+    bool cachedReq = true;
+    EXPECT_NO_THROW(handler.ReportHcclTaskDetails(taskInfo, cachedReq));
+}
+
+TEST_F(ProfilingHandlerTest, Ut_ReportHcclTaskDetails_When_CommNullptr_Expect_ReturnNormally)
+{
+    ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
+    handler.enableHcclL1_ = true;
+    std::shared_ptr<DfxOpInfo> dfxOpInfo = std::make_shared<DfxOpInfo>();
+    dfxOpInfo->comm_ = nullptr;
+    CollOperator op;
+    op.opType = OpType::ALLREDUCE;
+    op.staticAddr = false;
+    dfxOpInfo->op_ = op;
+    TaskParam taskParam{};
+    TaskInfo taskInfo(0, 0, 0, taskParam, dfxOpInfo);
+    bool cachedReq = true;
+    EXPECT_NO_THROW(handler.ReportHcclTaskDetails(taskInfo, cachedReq));
+}
+
+TEST_F(ProfilingHandlerTest, Ut_GetHCCLReportData_When_DfxOpInfoNullptr_Expect_ReturnNormally)
+{
+    ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
+    TaskParam taskParam{};
+    TaskInfo taskInfo(0, 0, 0, taskParam, nullptr);
+    HCCLReportData hcclReportData;
+    EXPECT_NO_THROW(handler.GetHCCLReportData(taskInfo, hcclReportData));
+}
+
+TEST_F(ProfilingHandlerTest, Ut_ReportCcuInfo_When_DfxOpInfoNullptr_Expect_ReturnNormally)
+{
+    ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
+    handler.enableHcclL1_ = true;
+    TaskParam taskParam{};
+    TaskInfo taskInfo(0, 0, 0, taskParam, nullptr);
+    EXPECT_NO_THROW(handler.ReportCcuInfo(taskInfo));
+}
+
+TEST_F(ProfilingHandlerTest, Ut_ReportHcclMC2CommInfoLog_When_Normal_Expect_Success)
+{
+    ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
+    u32 kfcStreamId = 0;
+    std::vector<u32> aicpuStreamsId = {1, 2, 3};
+    std::string id = "test_comm_group";
+    RankId myRank = 0;
+    u32 rankSize = 4;
+    RankId rankInParentComm = 0;
+    EXPECT_NO_THROW(handler.ReportHcclMC2CommInfoLog(kfcStreamId, aicpuStreamsId, id, myRank, rankSize,
+        rankInParentComm));
+}
+
+TEST_F(ProfilingHandlerTest, Ut_ReportHcclTaskDetailsBatch_When_TaskInfosEmpty_Expect_ReturnNormally)
+{
+    ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
+    std::vector<TaskInfo*> taskInfos;
+    bool cachedReq = true;
+    EXPECT_NO_THROW(handler.ReportHcclTaskDetailsBatch(taskInfos, cachedReq));
+}
+
+TEST_F(ProfilingHandlerTest, Ut_ReportHcclTaskDetailsBatch_When_DfxOpInfoNullptr_Expect_ReturnNormally)
+{
+    ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
+    handler.enableHcclL1_ = true;
+    TaskParam taskParam{};
+    auto taskInfo = std::make_unique<TaskInfo>(0, 0, 0, taskParam, nullptr);
+    std::vector<TaskInfo*> taskInfos{taskInfo.get()};
+    bool cachedReq = true;
+    EXPECT_NO_THROW(handler.ReportHcclTaskDetailsBatch(taskInfos, cachedReq));
+}
+
+TEST_F(ProfilingHandlerTest, Ut_ReportHcclTaskDetailsBatch_When_CommNullptr_Expect_ReturnNormally)
+{
+    ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
+    handler.enableHcclL1_ = true;
+    std::shared_ptr<DfxOpInfo> dfxOpInfo = std::make_shared<DfxOpInfo>();
+    dfxOpInfo->comm_ = nullptr;
+    CollOperator op;
+    op.opType = OpType::ALLREDUCE;
+    op.staticAddr = false;
+    dfxOpInfo->op_ = op;
+    TaskParam taskParam{};
+    auto taskInfo = std::make_unique<TaskInfo>(0, 0, 0, taskParam, dfxOpInfo);
+    std::vector<TaskInfo*> taskInfos{taskInfo.get()};
+    bool cachedReq = true;
+    EXPECT_NO_THROW(handler.ReportHcclTaskDetailsBatch(taskInfos, cachedReq));
+}
+
+TEST_F(ProfilingHandlerTest, Ut_ReportHcclTaskDetailsBatch_When_L1DisabledAndNotCached_Expect_ReturnEarly)
+{
+    ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
+    handler.enableHcclL1_ = false;
+    std::shared_ptr<DfxOpInfo> dfxOpInfo = std::make_shared<DfxOpInfo>();
+    CommunicatorImpl *comm = new CommunicatorImpl;
+    dfxOpInfo->comm_ = comm;
+    CollOperator op;
+    op.opType = OpType::ALLREDUCE;
+    op.staticAddr = false;
+    dfxOpInfo->op_ = op;
+    TaskParam taskParam{};
+    auto taskInfo = std::make_unique<TaskInfo>(0, 0, 0, taskParam, dfxOpInfo);
+    std::vector<TaskInfo*> taskInfos{taskInfo.get()};
+    bool cachedReq = false;
+    EXPECT_NO_THROW(handler.ReportHcclTaskDetailsBatch(taskInfos, cachedReq));
+    delete comm;
+}
+
+TEST_F(ProfilingHandlerTest, Ut_ReportHcclTaskDetailsBatch_When_CachedReq_Expect_CacheTaskInfos)
+{
+    ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
+    handler.enableHcclL1_ = false;
+    std::shared_ptr<DfxOpInfo> dfxOpInfo = std::make_shared<DfxOpInfo>();
+    CommunicatorImpl *comm = new CommunicatorImpl;
+    dfxOpInfo->comm_ = comm;
+    CollOperator op;
+    op.opType = OpType::ALLREDUCE;
+    op.staticAddr = false;
+    dfxOpInfo->op_ = op;
+    TaskParam taskParam{};
+    auto taskInfo = std::make_unique<TaskInfo>(0, 0, 0, taskParam, dfxOpInfo);
+    std::vector<TaskInfo*> taskInfos{taskInfo.get()};
+    bool cachedReq = true;
+    size_t beforeSize = handler.cacheTaskInfos_.size();
+    EXPECT_NO_THROW(handler.ReportHcclTaskDetailsBatch(taskInfos, cachedReq));
+    EXPECT_EQ(handler.cacheTaskInfos_.size(), beforeSize + taskInfos.size());
+    delete comm;
+}
+
+TEST_F(ProfilingHandlerTest, Ut_ReportHcclTaskDetailsBatch_When_L1EnabledAndCached_Expect_ReportNormally)
+{
+    MOCKER_CPP(&Hccl::ProfilingHandler::CallAdditionInfo).stubs().will(ignoreReturnValue());
+    ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
+    handler.enableHcclL1_ = true;
+    std::shared_ptr<DfxOpInfo> dfxOpInfo = std::make_shared<DfxOpInfo>();
+    CommunicatorImpl *comm = new CommunicatorImpl;
+    dfxOpInfo->comm_ = comm;
+    CollOperator op;
+    op.opType = OpType::ALLREDUCE;
+    op.staticAddr = false;
+    dfxOpInfo->op_ = op;
+    TaskParam taskParam = {.taskType = TaskParamType::TASK_NOTIFY_RECORD,
+        .beginTime = 0,
+        .endTime = 0,
+        .taskPara = {.Notify = {.notifyID = 123, .value = 456}}};
+    auto taskInfo1 = std::make_unique<TaskInfo>(1, 0, 0, taskParam, dfxOpInfo);
+    auto taskInfo2 = std::make_unique<TaskInfo>(2, 1, 0, taskParam, dfxOpInfo);
+    std::vector<TaskInfo*> taskInfos{taskInfo1.get(), taskInfo2.get()};
+    bool cachedReq = true;
+    EXPECT_NO_THROW(handler.ReportHcclTaskDetailsBatch(taskInfos, cachedReq));
+    delete comm;
 }

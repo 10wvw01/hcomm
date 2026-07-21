@@ -2,9 +2,21 @@
 
 ## 产品支持情况
 
-- Ascend 950PR/Ascend 950DT：不支持
+<!-- npu="950" id1 -->
+- Ascend 950PR/Ascend 950DT：支持
+<!-- end id1 -->
+<!-- npu="A3" id2 -->
 - Atlas A3 训练系列产品/Atlas A3 推理系列产品：支持
+<!-- end id2 -->
+<!-- npu="910b" id3 -->
 - Atlas A2 训练系列产品/Atlas A2 推理系列产品：支持
+<!-- end id3 -->
+<!-- npu="910" id4 -->
+- Atlas 训练系列产品：不支持
+<!-- end id4 -->
+<!-- npu="310p" id5 -->
+- Atlas 推理系列产品：不支持
+<!-- end id5 -->
 
 ## 功能说明
 
@@ -20,7 +32,7 @@ HcclResult HcclChannelDescInit(HcclChannelDesc *channelDesc, uint32_t descNum)
 
 | 参数名 | 输入/输出 | 描述 |
 | --- | --- | --- |
-| channelDesc | 输入 | 通信通道描述列表，列表长度为descNum。<br>HcclChannelDesc类型的定义可参见[HcclChannelDesc](../../datatype_definition/HcclChannelDesc.md)。 |
+| channelDesc | 输出 | 通信通道描述列表，列表长度为descNum，函数会初始化该结构体。<br>HcclChannelDesc类型的定义可参见[HcclChannelDesc](../../datatype_definition/HcclChannelDesc.md)。 |
 | descNum | 输入 | 通信通道描述数量。 |
 
 ## 返回值

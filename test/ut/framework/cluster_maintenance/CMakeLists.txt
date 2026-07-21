@@ -15,6 +15,8 @@ set(src_to_test_list
     recovery/operator_retry/ut_opretry_base.cc
     recovery/operator_retry/ut_opretry_link_manage.cc
     heartbeat/ut_error_cqe.cc
+    heartbeat/ut_heartbeat_lost_report.cc
+    detect/ut_detect_connect_anomalies.cc
 )
 
 add_executable(hccl_utest_framework_cluster_maintenance ${src_to_test_list})
@@ -44,7 +46,8 @@ target_compile_options(hccl_utest_framework_cluster_maintenance PRIVATE
 )
 
 target_link_libraries(hccl_utest_framework_cluster_maintenance PRIVATE
-    $<BUILD_INTERFACE:intf_pub>
+    $<BUILD_INTERFACE:intf_llt_pub>
+    $<BUILD_INTERFACE:rdma_core_headers>
     $<$<STREQUAL:${ENABLE_ASAN},true>:-fsanitize=address>
     -pthread
     hccl_llt

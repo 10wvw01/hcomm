@@ -39,7 +39,7 @@
 #ifndef __LLT_HCCL_STUB_PUB_H__
 #define __LLT_HCCL_STUB_PUB_H__
 
-#include "../../../src/platform/common/sal.h" //include private .h files
+#include "../../../src/legacy/ascend910/platform/common/sal.h" //include private .h files
 #include "topoinfo_struct.h"
 #include "llt_hccl_stub_sal_pub.h"
 #include "llt_hccl_stub_fp16.h"
@@ -140,9 +140,6 @@ __attribute__((constructor)) void CallBackInitRts();
 namespace hccl {
 class TransportHeterogStub : public TransportHeterog {
 public:
-// TransportHeterogStub() : TransportHeterog("12315", invalidIp, invalidIp, 0, 0, TransportResourceInfo())
-// {
-// }
 explicit TransportHeterogStub();
 ~TransportHeterogStub() = default;
 virtual HcclResult Init() override
@@ -222,9 +219,6 @@ HcclRequestInfo request_;
 
 class TransportShmEventStub : public TransportHeterog {
 public:
-// TransportShmEventStub() : TransportHeterog("12315", invalidIp, invalidIp, 0, 0, TransportResourceInfo())
-// {
-// }
 explicit TransportShmEventStub();
 ~TransportShmEventStub()
 {

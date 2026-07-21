@@ -256,7 +256,7 @@ protected:
         s32 portNum = 7;
         MOCKER(hrtGetHccsPortNum)
             .stubs()
-            .with(any(), outBound(portNum))
+            .with(mockcpp::any(), outBound(portNum))
             .will(returnValue(HCCL_SUCCESS));
         static s32  call_cnt = 0;
         string name = std::to_string(call_cnt++) +"_" + __PRETTY_FUNCTION__;
@@ -2693,7 +2693,7 @@ TEST_F(HcclImplCommonTest, ut_hccl_host_shm_test)
     s32 mem_size = 256;
     DeviceMem mem = DeviceMem::alloc(mem_size);
     std::shared_ptr<ProfilerManager> profilerManager;
-    profilerManager.reset(new (std::nothrow) ProfilerManager(0, 0, 2));
+    profilerManager.reset(new (std::nothrow) ProfilerManager(0, 0, 2, 2));
     profilerManager->InitProfiler();
     std::unique_ptr<Dispatcher> dispatcherPtr;
     dispatcherPtr.reset(static_cast<Dispatcher*>(new(std::nothrow) Dispatcher(DispatcherType::DISPATCHER_NORMAL, 0, profilerManager)));
@@ -2768,7 +2768,7 @@ TEST_F(HcclImplCommonTest, ut_hccl_get_shm_name_test)
     s32 mem_size = 256;
     DeviceMem mem = DeviceMem::alloc(mem_size);
     std::shared_ptr<ProfilerManager> profilerManager;
-    profilerManager.reset(new (std::nothrow) ProfilerManager(0, 0, 2));
+    profilerManager.reset(new (std::nothrow) ProfilerManager(0, 0, 2, 2));
     profilerManager->InitProfiler();
     std::unique_ptr<Dispatcher> dispatcherPtr;
     dispatcherPtr.reset(static_cast<Dispatcher*>(new(std::nothrow) Dispatcher(DispatcherType::DISPATCHER_NORMAL, 0, profilerManager)));

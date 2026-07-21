@@ -53,7 +53,7 @@ protected:
         s32 portNum = -1;
         MOCKER(hrtGetHccsPortNum)
             .stubs()
-            .with(any(), outBound(portNum))
+            .with(mockcpp::any(), outBound(portNum))
             .will(returnValue(HCCL_SUCCESS));
         std::cout << "A Test SetUP" << std::endl;
     }
@@ -141,7 +141,6 @@ void* comm_p2p_task_handle(void* para)
                                     para_info->inputMem,
                                     para_info->outputMem,
                                     false,
-                                    nullptr, 0,
                                     para_info->tag,
                                     1));
     }
@@ -161,7 +160,7 @@ void* comm_p2p_task_handle(void* para)
                                     para_info->inputMem,
                                     para_info->outputMem,
                                     false,
-                                    nullptr, 0,
+
                                     para_info->tag,
                                     0));
     }
@@ -217,7 +216,6 @@ void* comm_p2p_errtask_handle(void* para)
                                 para_info->inputMem,
                                 para_info->outputMem,
                                 false,
-                                nullptr, 0,
                                 para_info->tag,
                                 para_info->userRank));
 
@@ -273,7 +271,7 @@ void* comm_p2p_errtask_handle1(void* para)
                                     para_info->inputMem,
                                     para_info->outputMem,
                                     false,
-                                    nullptr, 0,
+
                                     para_info->tag,
                                     1));
     }
@@ -293,7 +291,7 @@ void* comm_p2p_errtask_handle1(void* para)
                                     para_info->inputMem,
                                     para_info->outputMem,
                                     false,
-                                    nullptr, 0,
+
                                     para_info->tag,
                                     0));
     }
@@ -334,7 +332,7 @@ TEST_F(CommP2PTest, ut_CommP2P_init)
     u32 ifnumVersion = 3;
     MOCKER(hrtRaGetInterfaceVersion)
     .stubs()
-    .with(any(), any(), outBoundP(&ifnumVersion))
+    .with(mockcpp::any(), mockcpp::any(), outBoundP(&ifnumVersion))
     .will(returnValue(HCCL_SUCCESS));
 
     char collectiveId[SAL_UNIQUE_ID_BYTES];
@@ -353,7 +351,7 @@ TEST_F(CommP2PTest, ut_CommP2P_init)
     TopoType topoFlag = TopoType::TOPO_TYPE_8P_RING;
     std::map<HcclIpAddress, HcclNetDevCtx> netDevCtxMap;
     CommP2P* comm_p2p = new CommP2P(collective_id_tmp, userRank, user_rank_size, 0, 1, topoFlag, dispatcher, nullptr, netDevCtxMap, exchanger,
-        para_vector,inputMem,outputMem, false, nullptr, 0);
+        para_vector,inputMem,outputMem, false);
 
     ret = comm_p2p->Init();
     EXPECT_EQ(ret, HCCL_SUCCESS);
@@ -372,7 +370,7 @@ TEST_F(CommP2PTest, ut_CommP2P_init_err0)
     u32 ifnumVersion = 3;
     MOCKER(hrtRaGetInterfaceVersion)
     .stubs()
-    .with(any(), any(), outBoundP(&ifnumVersion))
+    .with(mockcpp::any(), mockcpp::any(), outBoundP(&ifnumVersion))
     .will(returnValue(HCCL_SUCCESS));
     RankInfo tmp_para_0;
     tmp_para_0.userRank = 0;
@@ -478,7 +476,7 @@ TEST_F(CommP2PTest, ut_CommP2P_init_err1)
     u32 ifnumVersion = 3;
     MOCKER(hrtRaGetInterfaceVersion)
     .stubs()
-    .with(any(), any(), outBoundP(&ifnumVersion))
+    .with(mockcpp::any(), mockcpp::any(), outBoundP(&ifnumVersion))
     .will(returnValue(HCCL_SUCCESS));
 
     RankInfo tmp_para_0;
@@ -584,7 +582,7 @@ TEST_F(CommP2PTest, ut_CommP2P_init_err2)
     u32 ifnumVersion = 3;
     MOCKER(hrtRaGetInterfaceVersion)
     .stubs()
-    .with(any(), any(), outBoundP(&ifnumVersion))
+    .with(mockcpp::any(), mockcpp::any(), outBoundP(&ifnumVersion))
     .will(returnValue(HCCL_SUCCESS));
 
     RankInfo tmp_para_0;

@@ -33,7 +33,6 @@
 #include "hccl_communicator.h"
 #include "transport_heterog.h"
 #include "transport_heterog_roce_pub.h"
-#include "transport_roce_pub.h"
 #undef private
 
 #include <hccl/hccl_comm.h>
@@ -82,7 +81,7 @@ protected:
         s32 portNum = -1;
         MOCKER(hrtGetHccsPortNum)
             .stubs()
-            .with(any(), outBound(portNum))
+            .with(mockcpp::any(), outBound(portNum))
             .will(returnValue(HCCL_SUCCESS));
         std::cout << "A TestCase SetUP" << std::endl;
     }

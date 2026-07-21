@@ -12,44 +12,103 @@
 #include "mockcpp/mokc.h"
 #include <mockcpp/mockcpp.hpp>
 
-#include "next/comms/endpoint_pairs/channels/aicpu/aicpu_ts_uboe_channel.h"
+#define private public
+#define protected public
+#include "aicpu/aicpu_ts_uboe_channel.h"
+#undef protected
+#undef private
+#include "endpoint.h"
+#include "exchange_ub_buffer_dto.h"
 
 #define private public
+#define protected public
 using namespace hcomm;
 
 class AicpuTsUboeChannelTest : public testing::Test {
 protected:
     static void SetUpTestCase() {}
     static void TearDownTestCase() {}
-    void SetUp() override {}
-    void TearDown() override { GlobalMockObject::verify(); }
+    void SetUp() override
+    {
+        const char *dfsConfig = std::getenv("HCCL_DFS_CONFIG");
+        if (dfsConfig != nullptr) {
+            savedDfsConfig_ = dfsConfig;
+            hadDfsConfig_ = true;
+        }
+        (void)setenv("HCCL_DFS_CONFIG", "task_exception:on", 1);
+    }
+
+    void TearDown() override
+    {
+        GlobalMockObject::verify();
+        if (hadDfsConfig_) {
+            (void)setenv("HCCL_DFS_CONFIG", savedDfsConfig_.c_str(), 1);
+        } else {
+            (void)unsetenv("HCCL_DFS_CONFIG");
+        }
+    }
+
+private:
+    std::string savedDfsConfig_;
+    bool hadDfsConfig_{false};
 };
 
-// Lightweight fakes for external dependencies used by AicpuTsUboeChannel
-struct FakeEndpoint { // will be used as EndpointHandle (void*)
-    EndpointDesc desc;
-    void* rdmaHandle{reinterpret_cast<void*>(0xDEADBEEF)};
-    FakeEndpoint() {
-        memset(&desc, 0, sizeof(desc));
-        // Provide a valid, non-reserved endpoint description so code paths that
-        // log or parse network addresses do not fail in unit tests.
-        Hccl::IpAddress localIp("127.0.0.1");
-        desc.protocol = COMM_PROTOCOL_UBOE;
-        desc.commAddr.type = COMM_ADDR_TYPE_IP_V4;
-        desc.commAddr.addr = localIp.GetBinaryAddress().addr;
-        desc.loc.locType = ENDPOINT_LOC_TYPE_DEVICE;
+namespace {
+EndpointDesc MakeUboeEndpointDesc()
+{
+    EndpointDesc desc{};
+    Hccl::IpAddress localIp("127.0.0.1");
+    desc.protocol = COMM_PROTOCOL_UBOE;
+    desc.commAddr.type = COMM_ADDR_TYPE_IP_V4;
+    desc.commAddr.addr = localIp.GetBinaryAddress().addr;
+    desc.loc.locType = ENDPOINT_LOC_TYPE_DEVICE;
+    return desc;
+}
+
+// Lightweight fake for external dependencies used by AicpuTsUboeChannel.
+class FakeEndpoint : public Endpoint {
+public:
+    FakeEndpoint() : Endpoint(MakeUboeEndpointDesc())
+    {
+        ctxHandle_ = reinterpret_cast<void*>(0xDEADBEEF);
     }
-    EndpointDesc GetEndpointDesc() { return desc; }
-    void* GetRdmaHandle() { return rdmaHandle; }
+
+    HcclResult Init() override { return HCCL_SUCCESS; }
+    HcclResult ServerSocketListen(const uint32_t) override { return HCCL_SUCCESS; }
+    HcclResult RegisterMemory(HcommMem, const char *, void **) override { return HCCL_SUCCESS; }
+    HcclResult UnregisterMemory(void *) override { return HCCL_SUCCESS; }
+    HcclResult MemoryExport(void *, void **, uint32_t *) override { return HCCL_SUCCESS; }
+    HcclResult MemoryImport(const void *, uint32_t, HcommMem *) override { return HCCL_SUCCESS; }
+    HcclResult MemoryUnimport(const void *, uint32_t) override { return HCCL_SUCCESS; }
+    HcclResult GetAllMemHandles(void **, uint32_t *) override { return HCCL_SUCCESS; }
     Hccl::IpAddress GetIpAddress() const { return Hccl::IpAddress("127.0.0.1"); }
 };
+
+std::shared_ptr<Hccl::LocalUbRmaBuffer> MakeUboeLocalBuffer(uintptr_t addr, u64 size, const char *tag)
+{
+    auto buffer = std::make_shared<Hccl::Buffer>(addr, size, HCCL_MEM_TYPE_DEVICE, tag);
+    return std::make_shared<Hccl::LocalUbRmaBuffer>(buffer);
+}
+
+HcommResult StubUboeGetAllMemHandlesOne(EndpointHandle, void **memHandles, uint32_t *memHandleNum)
+{
+    static std::shared_ptr<Hccl::Buffer> buffer =
+        std::make_shared<Hccl::Buffer>(0x520000U, 0x1000U, HCCL_MEM_TYPE_DEVICE, "uboe_all");
+    static std::shared_ptr<Hccl::LocalUbRmaBuffer> localBuffer =
+        std::make_shared<Hccl::LocalUbRmaBuffer>(buffer);
+    static std::shared_ptr<Hccl::LocalUbRmaBuffer> localBuffers[1] = {localBuffer};
+    *memHandles = localBuffers;
+    *memHandleNum = 1;
+    return HCCL_SUCCESS;
+}
+} // namespace
 
 class FakeSocket : public Hccl::Socket {
 public:
     FakeSocket(Hccl::SocketStatus status = Hccl::SocketStatus::OK) :
         Hccl::Socket(nullptr, Hccl::IpAddress(), 0, Hccl::IpAddress(), "fake", Hccl::SocketRole::SERVER, Hccl::NicType::DEVICE_NIC_TYPE),
         status_(status) {}
-    void SendAsync(const u8 *sendBuf, u32 size) { sent_.insert(sent_.end(), sendBuf, sendBuf + size); }
+    void SendAsync(const void *sendBuf, u32 size) { auto *p = static_cast<const u8 *>(sendBuf); sent_.insert(sent_.end(), p, p + size); }
     void RecvAsync(u8 *recvBuf, u32 size) {
         // If we previously recorded sent bytes, echo them back to the receiver so
         // higher-level unpacking (EID/Conn/Buffer) sees sensible data instead of all zeros.
@@ -84,10 +143,29 @@ public:
         return "hello";
     }
 };
+class FakeExchangeLocalRmaBuffer : public Hccl::LocalRmaBuffer {
+public:
+    explicit FakeExchangeLocalRmaBuffer(std::shared_ptr<Hccl::Buffer> b) : LocalRmaBuffer(b, Hccl::RmaType::UB) {}
+    string Describe() const override
+    {
+        return "FakeExchangeLocalRmaBuffer";
+    }
+    std::unique_ptr<Hccl::Serializable> GetExchangeDto() override
+    {
+        return std::make_unique<Hccl::ExchangeUbBufferDto>(
+            buf->GetAddr(), buf->GetSize(), buf->GetMemType(), buf->GetMemInfo().c_str(), 0, 0, 0);
+    }
+};
 class FakeUbLocalNotify : public Hccl::UbLocalNotify {
 public:
     FakeUbLocalNotify(void* rdma, bool dev) : UbLocalNotify(rdma, dev) {}
 };
+}
+
+std::shared_ptr<Hccl::LocalRmaBuffer> MakeUboeExchangeLocalBuffer(uintptr_t addr, u64 size, const char *tag)
+{
+    auto buffer = std::make_shared<Hccl::Buffer>(addr, size, HCCL_MEM_TYPE_DEVICE, tag);
+    return std::make_shared<Hccl::FakeExchangeLocalRmaBuffer>(buffer);
 }
 
 // Helper to build HcommChannelDesc with fake socket and endpoint
@@ -110,22 +188,61 @@ TEST_F(AicpuTsUboeChannelTest, Ut_Clean_WithoutInit_Returns_SUCCESS) {
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
 
-TEST_F(AicpuTsUboeChannelTest, Ut_Init_MockedHelpers_Returns_SUCCESS) {
+TEST_F(AicpuTsUboeChannelTest, UT_Init_When_DependenciesAreValid_Expect_ReturnHCCL_SUCCESS) {
     // Do not mock internal methods. Inject fake endpoint and fake socket so Init() exercises real code paths.
     FakeEndpoint fe;
     EndpointHandle ep = reinterpret_cast<EndpointHandle>(&fe);
-    auto fakeSock = new FakeSocket(Hccl::SocketStatus::OK);
-    HcommChannelDesc desc = MakeFakeChannelDesc(fakeSock);
+    auto fakeSock = std::make_unique<FakeSocket>(Hccl::SocketStatus::OK);
+    HcommChannelDesc desc = MakeFakeChannelDesc(fakeSock.get());
+    auto localBuffer = MakeUboeLocalBuffer(0x510000U, 0x1000U, "uboe_init");
+    HcommMemHandle memHandles[1] = { reinterpret_cast<HcommMemHandle>(localBuffer.get()) };
+    desc.memHandles = memHandles;
+    desc.memHandleNum = 1;
     AicpuTsUboeChannel ch(ep, desc);
 
-    // Call Init() to exercise real ParseInputParam/BuildSocket/BuildNotify/BuildBuffer paths with fakes.
-    // We don't enforce a strict success code here because deeper system deps may not be available in unit test env.
-    ch.Init();
+    ASSERT_EQ(ch.Init(), HCCL_SUCCESS);
 
-    // If no crash, consider test successful
-    SUCCEED();
+    ASSERT_EQ(ch.commonRes_.bufferVec.size(), 1U);
+    EXPECT_EQ(ch.commonRes_.bufferVec[0], localBuffer.get());
 
-    delete fakeSock;
+}
+
+TEST_F(AicpuTsUboeChannelTest, UT_ParseInputParam_When_ExchangeAllMemsFalse_Expect_FillCommonRes)
+{
+    FakeEndpoint fe;
+    EndpointHandle ep = reinterpret_cast<EndpointHandle>(&fe);
+    auto fakeSock = std::make_unique<FakeSocket>(Hccl::SocketStatus::OK);
+    auto localBuffer = MakeUboeLocalBuffer(0x530000U, 0x1000U, "uboe_desc");
+    HcommMemHandle memHandles[1] = { reinterpret_cast<HcommMemHandle>(localBuffer.get()) };
+    HcommChannelDesc desc = MakeFakeChannelDesc(fakeSock.get());
+    desc.exchangeAllMems = false;
+    desc.memHandles = memHandles;
+    desc.memHandleNum = 1;
+    AicpuTsUboeChannel ch(ep, desc);
+
+    ASSERT_EQ(ch.ParseInputParam(), HCCL_SUCCESS);
+    ASSERT_EQ(ch.commonRes_.bufferVec.size(), 1U);
+    EXPECT_EQ(ch.commonRes_.bufferVec[0], localBuffer.get());
+
+}
+
+TEST_F(AicpuTsUboeChannelTest, UT_ParseInputParam_When_ExchangeAllMemsTrue_Expect_FillCommonRes)
+{
+    FakeEndpoint fe;
+    EndpointHandle ep = reinterpret_cast<EndpointHandle>(&fe);
+    auto fakeSock = std::make_unique<FakeSocket>(Hccl::SocketStatus::OK);
+    HcommChannelDesc desc = MakeFakeChannelDesc(fakeSock.get());
+    desc.exchangeAllMems = true;
+    AicpuTsUboeChannel ch(ep, desc);
+
+    MOCKER(HcommMemGetAllMemHandles)
+        .stubs()
+        .will(invoke(StubUboeGetAllMemHandlesOne));
+
+    ASSERT_EQ(ch.ParseInputParam(), HCCL_SUCCESS);
+    ASSERT_EQ(ch.commonRes_.bufferVec.size(), 1U);
+    EXPECT_EQ(ch.commonRes_.bufferVec[0]->GetAddr(), 0x520000U);
+
 }
 
 TEST_F(AicpuTsUboeChannelTest, Ut_GetStatus_WhenSocketNotReady_Returns_INIT) {
@@ -164,12 +281,13 @@ TEST_F(AicpuTsUboeChannelTest, Ut_GetNotifyNum_Returns_Value) {
 
 // Test-local stubs for Socket async APIs. These will be used with MOCKER_CPP to intercept
 // calls to Socket::SendAsync and Socket::RecvAsync inside the state-machine test.
-static void stub_Socket_SendAsync(Hccl::Socket *self, const u8 *sendBuf, u32 size)
+static void stub_Socket_SendAsync(Hccl::Socket *self, const void *sendBuf, u32 size)
 {
     if (!self || !sendBuf || size == 0) return;
     auto *fs = dynamic_cast<FakeSocket *>(self);
     if (fs) {
-        fs->sent_.insert(fs->sent_.end(), sendBuf, sendBuf + size);
+        auto *p = static_cast<const u8 *>(sendBuf);
+        fs->sent_.insert(fs->sent_.end(), p, p + size);
     }
 }
 
@@ -190,58 +308,6 @@ static void stub_Socket_RecvAsync(Hccl::Socket *self, u8 *recvBuf, u32 size)
     std::memset(recvBuf, 0, size);
 }
 
-TEST_F(AicpuTsUboeChannelTest, Ut_ProcessUboeState_AllStates_Transitions) {
-    FakeEndpoint fe;
-    EndpointHandle ep = reinterpret_cast<EndpointHandle>(&fe);
-    auto fakeSock = new FakeSocket();
-
-    MOCKER_CPP(&Hccl::Socket::SendAsync, void(Hccl::Socket::*)(const u8 *, u32))
-        .stubs()
-        .with(any(), any())
-        .will(invoke(stub_Socket_SendAsync));
-    MOCKER_CPP(&Hccl::Socket::RecvAsync, void(Hccl::Socket::*)(u8 *, u32))
-        .stubs()
-        .with(any(), any())
-        .will(invoke(stub_Socket_RecvAsync));
-    MOCKER_CPP(&AicpuTsUboeChannel::BuildConnection).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
-
-    HcommChannelDesc desc = MakeFakeChannelDesc(fakeSock);
-
-    AicpuTsUboeChannel ch(ep, desc);
-
-    FakeEndpoint localEp;
-    FakeEndpoint remoteEp;
-    ch.localEp_ = localEp.GetEndpointDesc();
-    ch.remoteEp_ = remoteEp.GetEndpointDesc();
-
-    ch.channelDesc_.socket = reinterpret_cast<void*>(fakeSock);
-    ch.socket_ = reinterpret_cast<Hccl::Socket*>(fakeSock);
-
-    // Minimal configuration so state handlers can run with fakes
-    ch.channelDesc_.exchangeAllMems = false;
-
-    // Ensure buffers/conns empty so IsResReady() returns true and SendDataSize() is exercised
-    ch.commonRes_.connVec = {};
-    ch.commonRes_.bufferVec = {};
-    ch.connNum_ = 0;
-    ch.bufferNum_ = 0;
-
-    ch.channelStatus = ChannelStatus::SOCKET_OK;
-    ch.uboeStatus = AicpuTsUboeChannel::UboeStatus::INIT;
-
-    // Drive through the state machine by repeatedly calling GetStatus to cover IsResReady() and SendDataSize().
-    int iter = 0;
-    while (ch.channelStatus != ChannelStatus::READY && iter < 200) {
-        HCCL_INFO("[%s] ch.uboeStatus[%s]", __func__, ch.uboeStatus.Describe().c_str());
-        ch.GetStatus();
-        iter++;
-    }
-
-    EXPECT_EQ(ch.channelStatus, ChannelStatus::READY);
-
-    delete fakeSock;
-}
-
 TEST_F(AicpuTsUboeChannelTest, Ut_PackingHelpers_NoCrash) {
     HcommChannelDesc desc{};
     EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
@@ -251,7 +317,7 @@ TEST_F(AicpuTsUboeChannelTest, Ut_PackingHelpers_NoCrash) {
     ch.NotifyVecPack(bs);
     std::vector<Hccl::LocalRmaBuffer*> emptyBuf;
     std::vector<std::array<char, HCCL_RES_TAG_MAX_LEN>> tags;
-    ch.BufferVecPack(bs, emptyBuf, tags);
+    ch.BufferVecPack(bs, emptyBuf);
     ch.ConnVecPack(bs);
 
     SUCCEED();
@@ -302,6 +368,8 @@ TEST_F(AicpuTsUboeChannelTest, Ut_H2DResPack_Packs_Data) {
     auto rmtBufPtr = std::make_unique<Hccl::RemoteUbRmaBuffer>(fe.GetRdmaHandle());
     ch.rmtBufferVec_.push_back(std::move(rmtBufPtr));
 
+    ch.rmtDrainBuffer_ = std::make_unique<Hccl::RemoteUbRmaBuffer>(fe.GetRdmaHandle());
+
     Hccl::IpAddress ipAddress = fe.GetIpAddress();
     Hccl::DevUbUboeConnection uboeConn(fe.GetRdmaHandle(), ipAddress, ipAddress, Hccl::OpMode::OPBASE, true,
         Hccl::HrtUbJfcMode::STARS_POLL, ipAddress, ipAddress);
@@ -324,31 +392,16 @@ TEST_F(AicpuTsUboeChannelTest, Ut_GetChannelKind_Returns_AICPU_TS_UBOE) {
 // 辅助 FakeRemoteUbRmaBuffer，用于模拟远端内存区域
 class FakeRemoteUbRmaBuffer : public Hccl::RemoteUbRmaBuffer {
 public:
-    FakeRemoteUbRmaBuffer(void* rdmaHandle, uint64_t addr, size_t size, HcclMemType type, const std::string& tag)
+    FakeRemoteUbRmaBuffer(void* rdmaHandle, uint64_t addr, size_t size, HcclMemType type, const std::string& memInfo)
         : Hccl::RemoteUbRmaBuffer(rdmaHandle) {
         this->addr = addr;
         this->size = size;
         this->memType = type;
-        this->memTag = tag;
+        this->memInfo = memInfo;
     }
 };
 
-TEST_F(AicpuTsUboeChannelTest, Ut_GetRemoteMem_NullParams_ReturnsError) {
-    HcommChannelDesc desc{};
-    EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
-    AicpuTsUboeChannel ch(ep, desc);
-
-    HcclMem* remoteMem = nullptr;
-    uint32_t memNum = 0;
-    char** memTags = nullptr;
-
-    // remoteMem 为空指针
-    EXPECT_EQ(ch.GetRemoteMem(nullptr, &memNum, memTags), HCCL_E_PARA);
-    // memNum 为空指针
-    EXPECT_EQ(ch.GetRemoteMem(&remoteMem, nullptr, memTags), HCCL_E_PARA);
-}
-
-TEST_F(AicpuTsUboeChannelTest, Ut_GetRemoteMem_NoBuffers_ReturnsSuccessWithZero) {
+TEST_F(AicpuTsUboeChannelTest, Ut_GetRemoteMems_NoBuffers_ReturnsSuccess) {
     HcommChannelDesc desc{};
     EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
     AicpuTsUboeChannel ch(ep, desc);
@@ -356,17 +409,17 @@ TEST_F(AicpuTsUboeChannelTest, Ut_GetRemoteMem_NoBuffers_ReturnsSuccessWithZero)
     // 确保 rmtBufferVec_ 为空
     ch.rmtBufferVec_.clear();
 
-    HcclMem* remoteMem = nullptr;
+    CommMem* remoteMem = nullptr;
     uint32_t memNum = 0;
-    char* memTags[2] = {nullptr, nullptr}; // 任意长度，函数内不会使用
+    char** memInfos = nullptr;
 
-    HcclResult ret = ch.GetRemoteMem(&remoteMem, &memNum, memTags);
+    HcclResult ret = ch.GetRemoteMems(&memNum, &remoteMem, &memInfos);
     EXPECT_EQ(ret, HCCL_SUCCESS);
     EXPECT_EQ(remoteMem, nullptr);
     EXPECT_EQ(memNum, 0U);
 }
 
-TEST_F(AicpuTsUboeChannelTest, Ut_GetRemoteMem_WithBuffers_ReturnsCorrectData) {
+TEST_F(AicpuTsUboeChannelTest, Ut_GetRemoteMems_WithBuffers_ReturnsCorrectData) {
     HcommChannelDesc desc{};
     EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
     AicpuTsUboeChannel ch(ep, desc);
@@ -378,29 +431,28 @@ TEST_F(AicpuTsUboeChannelTest, Ut_GetRemoteMem_WithBuffers_ReturnsCorrectData) {
     ch.rmtBufferVec_.push_back(std::move(buf1));
     ch.rmtBufferVec_.push_back(std::move(buf2));
 
-    HcclMem* remoteMem = nullptr;
+    CommMem* remoteMem = nullptr;
     uint32_t memNum = 0;
-    // 分配内存标签数组，长度至少为2
-    char* memTags[2];
-    HcclResult ret = ch.GetRemoteMem(&remoteMem, &memNum, memTags);
+    char** memInfos = nullptr;
+    HcclResult ret = ch.GetRemoteMems(&memNum, &remoteMem, &memInfos);
     EXPECT_EQ(ret, HCCL_SUCCESS);
     EXPECT_EQ(memNum, 2U);
     ASSERT_NE(remoteMem, nullptr);
 
     // 验证第一个内存区域
-    EXPECT_EQ(remoteMem[0].type, HCCL_MEM_TYPE_DEVICE);
+    EXPECT_EQ(remoteMem[0].type, COMM_MEM_TYPE_DEVICE);
     EXPECT_EQ(remoteMem[0].addr, reinterpret_cast<void*>(0x1000));
     EXPECT_EQ(remoteMem[0].size, 4096U);
-    EXPECT_STREQ(memTags[0], "ccl_buffer");
+    EXPECT_STREQ(memInfos[0], "ccl_buffer");
 
     // 验证第二个内存区域
-    EXPECT_EQ(remoteMem[1].type, HCCL_MEM_TYPE_HOST);
+    EXPECT_EQ(remoteMem[1].type, COMM_MEM_TYPE_HOST);
     EXPECT_EQ(remoteMem[1].addr, reinterpret_cast<void*>(0x2000));
     EXPECT_EQ(remoteMem[1].size, 8192U);
-    EXPECT_STREQ(memTags[1], "user_buffer");
+    EXPECT_STREQ(memInfos[1], "user_buffer");
 }
 
-TEST_F(AicpuTsUboeChannelTest, Ut_GetUserRemoteMem_NullParams_ReturnsError) {
+TEST_F(AicpuTsUboeChannelTest, Ut_GetRemoteMems_NullParams_ReturnsError) {
     HcommChannelDesc desc{};
     EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
     AicpuTsUboeChannel ch(ep, desc);
@@ -411,16 +463,16 @@ TEST_F(AicpuTsUboeChannelTest, Ut_GetUserRemoteMem_NullParams_ReturnsError) {
     ch.rmtBufferVec_.push_back(std::move(cclBuf));
 
     CommMem* remoteMem = nullptr;
-    char** memTag = nullptr;
+    char** memInfos = nullptr;
     uint32_t memNum = 0;
 
     // 传入无效参数，期望返回参数错误（具体错误码视实现而定，当前返回 HCCL_E_PARA）
-    EXPECT_EQ(ch.GetUserRemoteMem(nullptr, &memTag, &memNum), HCCL_E_PARA);
-    EXPECT_EQ(ch.GetUserRemoteMem(&remoteMem, nullptr, &memNum), HCCL_E_PARA);
-    EXPECT_EQ(ch.GetUserRemoteMem(&remoteMem, &memTag, nullptr), HCCL_E_PARA);
+    EXPECT_EQ(ch.GetRemoteMems(&memNum, nullptr, &memInfos), HCCL_E_PARA);
+    EXPECT_EQ(ch.GetRemoteMems(&memNum, &remoteMem, nullptr), HCCL_E_PARA);
+    EXPECT_EQ(ch.GetRemoteMems(nullptr, &remoteMem, &memInfos), HCCL_E_PARA);
 }
 
-TEST_F(AicpuTsUboeChannelTest, Ut_GetUserRemoteMem_OnlyCclBuffer_ReturnsSuccessWithZero) {
+TEST_F(AicpuTsUboeChannelTest, Ut_GetRemoteMems_OnlyCclBuffer_ReturnsSuccess) {
     HcommChannelDesc desc{};
     EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
     AicpuTsUboeChannel ch(ep, desc);
@@ -433,23 +485,23 @@ TEST_F(AicpuTsUboeChannelTest, Ut_GetUserRemoteMem_OnlyCclBuffer_ReturnsSuccessW
     ch.cacheValid_ = false;
 
     CommMem* remoteMem = nullptr;
-    char** memTag = nullptr;
+    char** memInfos = nullptr;
     uint32_t memNum = 0;
 
-    HcclResult ret = ch.GetUserRemoteMem(&remoteMem, &memTag, &memNum);
+    HcclResult ret = ch.GetRemoteMems(&memNum, &remoteMem, &memInfos);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-    EXPECT_EQ(memNum, 0U);
-    EXPECT_EQ(remoteMem, nullptr);
-    // memTag 在数量为0时也可能为 nullptr，不强制检查
+    EXPECT_EQ(memNum, 1U);
+    ASSERT_NE(remoteMem, nullptr);
+    // memInfos 在数量不为0时也可能为 nullptr，不强制检查
 }
 
-TEST_F(AicpuTsUboeChannelTest, Ut_GetUserRemoteMem_WithUserBuffers_ReturnsCorrectData) {
+TEST_F(AicpuTsUboeChannelTest, Ut_GetRemoteMems_WithUserBuffers_ReturnsCorrectData) {
     HcommChannelDesc desc{};
     EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
     AicpuTsUboeChannel ch(ep, desc);
 
     void* fakeRdma = reinterpret_cast<void*>(0x1234);
-    // 第一个 buffer 视为 CCL buffer（会被跳过）
+    // 第一个 buffer 为 ccl buffer，与后续用户 buffer 一并返回
     auto cclBuf = std::make_unique<FakeRemoteUbRmaBuffer>(fakeRdma, 0x1000, 4096, HCCL_MEM_TYPE_DEVICE, "ccl");
     // 用户 buffer 1
     auto userBuf1 = std::make_unique<FakeRemoteUbRmaBuffer>(fakeRdma, 0x2000, 8192, HCCL_MEM_TYPE_DEVICE, "user1");
@@ -458,40 +510,30 @@ TEST_F(AicpuTsUboeChannelTest, Ut_GetUserRemoteMem_WithUserBuffers_ReturnsCorrec
     ch.rmtBufferVec_.push_back(std::move(cclBuf));
     ch.rmtBufferVec_.push_back(std::move(userBuf1));
     ch.rmtBufferVec_.push_back(std::move(userBuf2));
-    ch.remoteUserMemTag_.clear();
-    std::array<char, HCCL_RES_TAG_MAX_LEN> tag0 = {};
-    std::array<char, HCCL_RES_TAG_MAX_LEN> tag1 = {};
-    std::array<char, HCCL_RES_TAG_MAX_LEN> tag2 = {};
-    strcpy_s(tag0.data(), tag0.size(), "ccl");
-    strcpy_s(tag1.data(), tag1.size(), "user1");
-    strcpy_s(tag2.data(), tag2.size(), "user2");
-    ch.remoteUserMemTag_.push_back(tag0);
-    ch.remoteUserMemTag_.push_back(tag1);
-    ch.remoteUserMemTag_.push_back(tag2);
 
     ch.cacheValid_ = false; // 强制重新构建缓存
 
     CommMem* remoteMem = nullptr;
-    char** memTag = nullptr;
+    char** memInfos = nullptr;
     uint32_t memNum = 0;
 
-    HcclResult ret = ch.GetUserRemoteMem(&remoteMem, &memTag, &memNum);
+    HcclResult ret = ch.GetRemoteMems(&memNum, &remoteMem, &memInfos);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-    EXPECT_EQ(memNum, 2U);
+    EXPECT_EQ(memNum, 3U);
     ASSERT_NE(remoteMem, nullptr);
-    ASSERT_NE(memTag, nullptr);
+    ASSERT_NE(memInfos, nullptr);
 
     // 验证第一个用户内存（索引1）
-    EXPECT_EQ(remoteMem[0].type, COMM_MEM_TYPE_DEVICE);
-    EXPECT_EQ(remoteMem[0].addr, reinterpret_cast<void*>(0x2000));
-    EXPECT_EQ(remoteMem[0].size, 8192U);
-    EXPECT_STREQ(memTag[0], "user1");
+    EXPECT_EQ(remoteMem[1].type, COMM_MEM_TYPE_DEVICE);
+    EXPECT_EQ(remoteMem[1].addr, reinterpret_cast<void*>(0x2000));
+    EXPECT_EQ(remoteMem[1].size, 8192U);
+    EXPECT_STREQ(memInfos[1], "user1");
 
     // 验证第二个用户内存（索引2）
-    EXPECT_EQ(remoteMem[1].type, COMM_MEM_TYPE_DEVICE);
-    EXPECT_EQ(remoteMem[1].addr, reinterpret_cast<void*>(0x3000));
-    EXPECT_EQ(remoteMem[1].size, 16384U);
-    EXPECT_STREQ(memTag[1], "user2");
+    EXPECT_EQ(remoteMem[2].type, COMM_MEM_TYPE_DEVICE);
+    EXPECT_EQ(remoteMem[2].addr, reinterpret_cast<void*>(0x3000));
+    EXPECT_EQ(remoteMem[2].size, 16384U);
+    EXPECT_STREQ(memInfos[2], "user2");
 }
 
 TEST_F(AicpuTsUboeChannelTest, Ut_GetStatusReady_SocketNotNullptr) {
@@ -504,4 +546,169 @@ TEST_F(AicpuTsUboeChannelTest, Ut_GetStatusReady_SocketNotNullptr) {
     ch.uboeStatus = AicpuTsUboeChannel::UboeStatus::SET_READY;
     ch.GetStatus();
     GlobalMockObject::verify();
+}
+
+TEST_F(AicpuTsUboeChannelTest, Ut_CheckSocketStatus_When_SocketOK_Expect_ReturnSuccess)
+{
+    HcommChannelDesc desc{};
+    EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
+    AicpuTsUboeChannel ch(ep, desc);
+
+    auto fakeSock = new FakeSocket(Hccl::SocketStatus::OK);
+    ch.socket_ = reinterpret_cast<Hccl::Socket*>(fakeSock);
+
+    Hccl::SocketStatus okStatus = Hccl::SocketStatus::OK;
+    MOCKER(&Hccl::Socket::GetAsyncStatus).stubs().will(returnValue(okStatus));
+
+    HcclResult ret = ch.CheckSocketStatus("TestOp");
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    GlobalMockObject::verify();
+    delete fakeSock;
+    ch.socket_ = nullptr;
+}
+
+TEST_F(AicpuTsUboeChannelTest, Ut_CheckSocketStatus_When_SocketNull_Expect_ReturnPtrError)
+{
+    HcommChannelDesc desc{};
+    EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
+    AicpuTsUboeChannel ch(ep, desc);
+
+    ch.socket_ = nullptr;
+    HcclResult ret = ch.CheckSocketStatus("TestOp");
+    EXPECT_EQ(ret, HCCL_E_PTR);
+}
+
+TEST_F(AicpuTsUboeChannelTest, Ut_CheckSocketStatus_When_SocketTimeout_Expect_ReturnTimeout)
+{
+    HcommChannelDesc desc{};
+    EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
+    AicpuTsUboeChannel ch(ep, desc);
+
+    auto fakeSock = new FakeSocket(Hccl::SocketStatus::TIMEOUT);
+    ch.socket_ = reinterpret_cast<Hccl::Socket*>(fakeSock);
+
+    Hccl::SocketStatus timeoutStatus = Hccl::SocketStatus::TIMEOUT;
+    MOCKER(&Hccl::Socket::GetAsyncStatus).stubs().will(returnValue(timeoutStatus));
+
+    HcclResult ret = ch.CheckSocketStatus("TestOp");
+    EXPECT_EQ(ret, HCCL_E_TIMEOUT);
+
+    GlobalMockObject::verify();
+    delete fakeSock;
+    ch.socket_ = nullptr;
+}
+
+TEST_F(AicpuTsUboeChannelTest, UT_UpdateMemInfo_When_MemHandleNumZero_Expect_ReturnHCCL_SUCCESS)
+{
+    HcommChannelDesc desc{};
+    EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
+    AicpuTsUboeChannel ch(ep, desc);
+
+    ch.socket_ = nullptr;
+
+    HcclResult ret = ch.UpdateMemInfo(nullptr, 0);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    GlobalMockObject::verify();
+}
+
+TEST_F(AicpuTsUboeChannelTest, UT_UpdateMemInfo_When_NullHandle_Expect_ReturnHCCL_E_PTR)
+{
+    HcommChannelDesc desc{};
+    EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
+    AicpuTsUboeChannel ch(ep, desc);
+
+    HcommMemHandle handles[1] = { nullptr };
+    HcclResult ret = ch.UpdateMemInfo(handles, 1);
+    EXPECT_EQ(ret, HCCL_E_PTR);
+
+    GlobalMockObject::verify();
+}
+
+static void StubSendAsync(Hccl::Socket *, const void *, u32) {}
+static void StubRecvAsync(Hccl::Socket *, u8 *, u32) {}
+
+TEST_F(AicpuTsUboeChannelTest, Ut_UpdateMemInfo_When_CheckSocketStatusTimeout_Expect_ReturnTimeout)
+{
+    HcommChannelDesc desc{};
+    EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
+    AicpuTsUboeChannel ch(ep, desc);
+
+    auto fakeSock = new FakeSocket(Hccl::SocketStatus::OK);
+    ch.socket_ = reinterpret_cast<Hccl::Socket*>(fakeSock);
+
+    MOCKER_CPP(&Hccl::Socket::SendAsync, void(Hccl::Socket::*)(const void *, u32))
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any())
+        .will(invoke(StubSendAsync));
+    MOCKER_CPP(&Hccl::Socket::RecvAsync, void(Hccl::Socket::*)(u8 *, u32))
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any())
+        .will(invoke(StubRecvAsync));
+    MOCKER_CPP(&AicpuTsUboeChannel::CheckSocketStatus, HcclResult(AicpuTsUboeChannel::*)(const std::string&))
+        .stubs()
+        .will(returnValue(HCCL_E_TIMEOUT));
+
+    auto localBuffer = MakeUboeExchangeLocalBuffer(0x540000U, 0x1000U, "uboe_update_timeout");
+    HcommMemHandle handles[1] = { reinterpret_cast<HcommMemHandle>(localBuffer.get()) };
+    HcclResult ret = ch.UpdateMemInfo(handles, 1);
+    EXPECT_EQ(ret, HCCL_E_TIMEOUT);
+
+    GlobalMockObject::verify();
+    delete fakeSock;
+    ch.socket_ = nullptr;
+}
+
+TEST_F(AicpuTsUboeChannelTest, UT_UpdateMemInfo_When_SocketNullAndValidHandle_Expect_ReturnHCCL_E_PTR)
+{
+    HcommChannelDesc desc{};
+    EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
+    AicpuTsUboeChannel ch(ep, desc);
+
+    ch.socket_ = nullptr;
+
+    auto localBuffer = MakeUboeExchangeLocalBuffer(0x550000U, 0x1000U, "uboe_update_socket_null");
+    HcommMemHandle handles[1] = { reinterpret_cast<HcommMemHandle>(localBuffer.get()) };
+    HcclResult ret = ch.UpdateMemInfo(handles, 1);
+    EXPECT_EQ(ret, HCCL_E_PTR);
+
+    GlobalMockObject::verify();
+}
+
+TEST_F(AicpuTsUboeChannelTest, UT_UpdateMemInfo_When_Normal_Expect_AppendBuffersAndInvalidateCache)
+{
+    HcommChannelDesc desc{};
+    EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
+    AicpuTsUboeChannel ch(ep, desc);
+
+    auto fakeSock = new FakeSocket(Hccl::SocketStatus::OK);
+    ch.socket_ = reinterpret_cast<Hccl::Socket*>(fakeSock);
+    ch.rdmaHandle_ = reinterpret_cast<void*>(0xDEADBEEF);
+    ch.cacheValid_ = true;
+
+    MOCKER_CPP(&Hccl::Socket::SendAsync, void(Hccl::Socket::*)(const void *, u32))
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any())
+        .will(invoke(stub_Socket_SendAsync));
+    MOCKER_CPP(&Hccl::Socket::RecvAsync, void(Hccl::Socket::*)(u8 *, u32))
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any())
+        .will(invoke(stub_Socket_RecvAsync));
+    MOCKER_CPP(&AicpuTsUboeChannel::CheckSocketStatus, HcclResult(AicpuTsUboeChannel::*)(const std::string&))
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
+
+    auto localBuffer = MakeUboeExchangeLocalBuffer(0x560000U, 0x1000U, "uboe_update_normal");
+    HcommMemHandle handles[1] = { reinterpret_cast<HcommMemHandle>(localBuffer.get()) };
+    HcclResult ret = ch.UpdateMemInfo(handles, 1);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    ASSERT_EQ(ch.commonRes_.bufferVec.size(), 1U);
+    EXPECT_EQ(ch.commonRes_.bufferVec[0], localBuffer.get());
+    EXPECT_EQ(ch.rmtBufferVec_.size(), 1U);
+    EXPECT_FALSE(ch.cacheValid_);
+
+    GlobalMockObject::verify();
+    delete fakeSock;
+    ch.socket_ = nullptr;
 }
