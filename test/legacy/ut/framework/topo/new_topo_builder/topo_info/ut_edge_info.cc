@@ -44,7 +44,6 @@ TEST_F(EdgeParserTest, Ut_Deserialize_When_Normal_Expect_Success) {
     MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
 
     std::string edgeString = R"({
-            "net_layer": 0,
             "link_type": "PEER2PEER",
 			"protocols": ["UB_CTP"],   
             "topo_type": "1DMESH",
@@ -61,7 +60,6 @@ TEST_F(EdgeParserTest, Ut_Deserialize_When_Normal_Expect_Success) {
 	topoParser.ParseString(edgeString, edgeInfo);
 
     EdgeInfo edge0;
-    edge0.netLayer = 0;
     edge0.protocols.emplace(LinkProtocol::UB_CTP);
     edge0.linkType = LinkType::PEER2PEER;
     edge0.topoType = TopoType::MESH_1D;
@@ -96,7 +94,6 @@ TEST_F(EdgeParserTest, Ut_Deserialize_When_OptionalFieldsMissing_Expect_Success)
 	topoParser.ParseString(edgeString, edgeInfo);
 
     EdgeInfo edge0;
-    edge0.netLayer = 0;
     edge0.protocols.emplace(LinkProtocol::UB_CTP);
     edge0.linkType = LinkType::PEER2PEER;
     edge0.topoType = TopoType::CLOS;
@@ -133,7 +130,6 @@ TEST_F(EdgeParserTest, Ut_Deserialize_When_PEER2NET_ExistB_Expect_Warning) {
 	topoParser.ParseString(edgeString, edgeInfo);
 
     EdgeInfo edge0;
-    edge0.netLayer = 0;
     edge0.protocols.emplace(LinkProtocol::UB_CTP);
     edge0.linkType = LinkType::PEER2NET;
     edge0.topoType = TopoType::MESH_1D;
@@ -166,7 +162,6 @@ TEST_F(EdgeParserTest, Ut_Deserialize_When_NormalPeer2Net_Expect_Success) {
 	topoParser.ParseString(edgeString, edgeInfo);
 
     EdgeInfo edge0;
-    edge0.netLayer = 0;
     edge0.protocols.emplace(LinkProtocol::UB_CTP);
     edge0.linkType = LinkType::PEER2NET;
     edge0.topoType = TopoType::MESH_1D;
@@ -194,8 +189,8 @@ TEST_F(EdgeParserTest, Ut_Deserialize_When_NeededFieldMissing_Expect_Exception) 
     EXPECT_THROW(edgeParser.ParseString(edgeString, edgeInfo), InvalidParamsException);
 }
 
-// net_layer = 8
-TEST_F(EdgeParserTest, Ut_Deserialize_When_InvalidNetLayer_Expect_Exception) {
+// 旧 topo.json 中的 net_layer 即使越界也应被忽略
+TEST_F(EdgeParserTest, Ut_Deserialize_When_LegacyNetLayerOutOfRange_Expect_Success) {
     DevType devType = DevType::DEV_TYPE_910A;
     MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
     
@@ -214,7 +209,7 @@ TEST_F(EdgeParserTest, Ut_Deserialize_When_InvalidNetLayer_Expect_Exception) {
     
     JsonParser  edgeParser;
     EdgeInfo edgeInfo;
-    EXPECT_THROW(edgeParser.ParseString(edgeString, edgeInfo), InvalidParamsException);
+    EXPECT_NO_THROW(edgeParser.ParseString(edgeString, edgeInfo));
 }
 
 // 无效的LinkProtocol
@@ -429,7 +424,6 @@ TEST_F(EdgeParserTest, Ut_Deserialize_When_InvalidPosition_Expect_Exception) {
 
 TEST_F(EdgeParserTest, Ut_BinaryStream_When_GetBinStreamToReBuild_Expect_Success) {
     EdgeInfo edge0;
-    edge0.netLayer = 0;
     edge0.protocols.emplace(LinkProtocol::UB_CTP);
     edge0.linkType = LinkType::PEER2PEER;
     edge0.topoType = TopoType::MESH_1D;

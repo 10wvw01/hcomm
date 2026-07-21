@@ -253,9 +253,9 @@ void SocketManager::ServerInitAll(NewRankInfo &rankInfo)
     u32 localId = rankInfo.localId;
     u32 devicePhyId = rankInfo.deviceId;
     for (auto &rankLevelInfo : rankInfo.rankLevelInfos) {
-        shared_ptr<Graph<PhyTopo::Node, PhyTopo::Link>> graph = PhyTopo::GetInstance()->GetTopoGraph(rankLevelInfo.netLayer);
+        auto graph = PhyTopo::GetInstance()->GetTopoGraph();
         if (graph == nullptr) {
-            HCCL_DEBUG("[SocketManager::%s]Can't find the layout %u Graph!", __func__, rankLevelInfo.netLayer);
+            HCCL_DEBUG("[SocketManager::%s] Physical topo graph is nullptr.", __func__);
             continue;
         }
         std::vector<std::shared_ptr<PhyTopo::Link>> links = graph->GetEdges(localId);
