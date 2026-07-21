@@ -7,6 +7,8 @@
 ## 定义原型
 
 ```c
+static const uint32_t HCOMM_CHANNEL_NAME_MAX_LEN = 191U;
+
 typedef struct {
     CommAbiHeader header;             /* ABI头部，包含版本等信息 */
     EndpointDesc remoteEndpoint;      /* 远端网络设备端侧描述 */
@@ -36,6 +38,7 @@ typedef struct {
             uint32_t sqDepth;         /* UB队列深度，0表示使用默认值 */
         } ubAttr;
     };
-    uint32_t qos;             /* 通信域QoS与协议解耦 */
+    uint32_t qos;                    /* 通信域QoS与协议解耦 */
+    const char *channelName;         /* channel业务匹配标识，最大长度为191字节；两端需相同，NULL表示匿名channel */
 } HcommChannelDesc;
 ```
