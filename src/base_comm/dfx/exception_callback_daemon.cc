@@ -14,7 +14,10 @@
 #include "stream_lite.h"
 #include "aicpu_thread_process.h"
 #include "exception_callback_mgr.h"
-#include "dl_hal_function.h"
+
+extern "C" {
+int drvGetLocalDevIDByHostDevID(uint32_t host_dev_id, uint32_t* local_dev_id);
+}
 
 namespace Hcomm {
 
@@ -102,16 +105,16 @@ int32_t ExceptionCallBackDeamon::HandleExceptionCqe() {
         }
         uint32_t phyId = streamLite->GetDevPhyId();
 
-        uint32_t devId = 0;
-        int32_t drvRet = DlDrvGetLocalDevIdByHostDevId(phyId, &devId);
+        uint32_t localDevId = 0;
+        int32_t drvRet = drvGetLocalDevIDByHostDevID(phyId, &localDevId);
         if (drvRet != 0) {
-            HCCL_ERROR("[ExceptionCallBackDeamon][HandleExceptionCqe] DlDrvGetLocalDevIdByHostDevId failed, "
-                       "devId=%u, ret=%d", phyId, drvRet);
+            HCCL_ERROR("[ExceptionCallBackDeamon][HandleExceptionCqe] drvGetLocalDevIDByHostDevID failed, "
+                       "phyId=%u, ret=%d", phyId, drvRet);
             continue;
         }
 
         HcommExceptionInfo exceptionInfo{};
-        int32_t pollRet = CheckExceptionCqe(thread.get(), devId, exceptionInfo);
+        int32_t pollRet = CheckExceptionCqe(thread.get(), localDevId, exceptionInfo);
         if (pollRet > 0) {
             exceptionCount++;
             ExceptionCallbackMgr::GetInstance().NotifyAll(exceptionInfo);
