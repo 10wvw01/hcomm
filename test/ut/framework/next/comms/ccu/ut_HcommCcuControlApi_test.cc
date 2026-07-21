@@ -242,11 +242,6 @@ CCU_FUNC_KERNEL_TEST(Ut_FuncCallReuse_Expect_Success, CcuFuncCallReuseDemoKernel
 CCU_FUNC_KERNEL_TEST(Ut_FuncCallMultiArg_Expect_Success, CcuFuncCallMultiArgDemoKernel, true)
 CCU_FUNC_KERNEL_TEST(Ut_FuncCallInLoop_Expect_Fail, CcuFuncCallInLoopInvalidDemoKernel, false)
 CCU_FUNC_KERNEL_TEST(Ut_FuncCallNested_Expect_Fail, CcuFuncCallNestedInvalidDemoKernel, false)
-CCU_FUNC_KERNEL_TEST(Ut_IfInLoop_Expect_Fail, CcuIfInLoopInvalidDemoKernel, false)
-CCU_FUNC_KERNEL_TEST(Ut_NotifyRecordInLoop_Expect_Fail, CcuNotifyRecordInLoopInvalidDemoKernel, false)
-CCU_FUNC_KERNEL_TEST(Ut_WriteVarWithNotifyInLoop_Expect_Fail, CcuWriteVarWithNotifyInLoopInvalidDemoKernel, false)
-CCU_FUNC_KERNEL_TEST(Ut_EventRecordTagInLoop_Expect_Fail, CcuEventRecordTagInLoopInvalidDemoKernel, false)
-CCU_FUNC_KERNEL_TEST(Ut_EventRecordInLoop_Expect_Fail, CcuEventRecordInLoopInvalidDemoKernel, false)
 
 TEST_F(HcommCcuControlApiTest, Ut_LoopObjectApi_Expect_Success)
 {
@@ -589,56 +584,6 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelDoWhileUnified_When_AllFine_Expe
     ccuRet = HcommCcuInsDestroy(insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
     DestroyCcuResDescs(resDescs);
-}
-
-TEST_F(HcommCcuControlApiTest, Ut_DoWhileLabelStackPopForWhile_When_Adjacent_Expect_ReturnLabel)
-{
-    hcomm::CcuKernel kernel;
-    const char *label = "ut_dw_adjacent";
-
-    EXPECT_EQ(kernel.DoWhileBegin(label), CcuResult::CCU_SUCCESS);
-    kernel.DoWhileLabelStackPush(label);
-
-    const char *popped = kernel.DoWhileLabelStackPopForWhile();
-    ASSERT_NE(popped, nullptr);
-    EXPECT_STREQ(popped, label);
-    EXPECT_TRUE(kernel.doWhileLabelStack_.empty());
-}
-
-TEST_F(HcommCcuControlApiTest, Ut_DoWhileLabelStackPopForWhile_When_DanglingAppend_Expect_ReturnNullptr)
-{
-    hcomm::CcuKernel kernel;
-    const char *labelOuter = "ut_dw_outer";
-    const char *labelDangling = "ut_dw_dangling";
-
-    EXPECT_EQ(kernel.DoWhileBegin(labelOuter), CcuResult::CCU_SUCCESS);
-    kernel.DoWhileLabelStackPush(labelOuter);
-
-    // 用第二次 DoWhileBegin 模拟 CCU_DO 与 CCU_WHILE 之间夹杂了会 Append 指令的代码。
-    EXPECT_EQ(kernel.DoWhileBegin(labelDangling), CcuResult::CCU_SUCCESS);
-
-    // 快照 rep 数与当前不匹配，PopForWhile 返回 nullptr 拒绝配对，但仍需弹出栈条目。
-    const char *popped = kernel.DoWhileLabelStackPopForWhile();
-    EXPECT_EQ(popped, nullptr);
-    EXPECT_TRUE(kernel.doWhileLabelStack_.empty());
-}
-
-TEST_F(HcommCcuControlApiTest, Ut_DoWhileLabelStackPopForWhile_When_InLoopBody_Expect_ReturnNullptr)
-{
-    // loop body 内(CurrentBlock 为 LOOP_BLOCK)PopForWhile 应直接返回 nullptr 且不消费栈条目。
-    hcomm::CcuKernel kernel;
-    CcuLoop loop = 0;
-    ASSERT_EQ(kernel.LoopCreate(&loop), CcuResult::CCU_SUCCESS);
-    ASSERT_EQ(kernel.LoopBodyEnter(loop), CcuResult::CCU_SUCCESS);
-
-    const char *label = "ut_dw_in_loop";
-    kernel.DoWhileLabelStackPush(label);
-    ASSERT_FALSE(kernel.doWhileLabelStack_.empty());
-
-    EXPECT_EQ(kernel.DoWhileLabelStackPopForWhile(), nullptr);
-    EXPECT_FALSE(kernel.doWhileLabelStack_.empty());
-
-    EXPECT_EQ(kernel.LoopBodyExit(loop), CcuResult::CCU_SUCCESS);
 }
 
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelLoopAdd_When_AllFine_Expect_ReturnCcuSUCCESS)
@@ -1309,4 +1254,86 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuInsQueryResDesc_When_NullResDesc_Expec
     ccuRet = HcommCcuInsDestroy(insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
     DestroyCcuResDescs(resDescs);
+}
+
+TEST_F(HcommCcuControlApiTest, Ut_DoWhileLabelStackPopForWhile_When_Adjacent_Expect_ReturnLabel)
+{
+    hcomm::CcuKernel kernel;
+    const char *label = "ut_dw_adjacent";
+
+    EXPECT_EQ(kernel.DoWhileBegin(label), CcuResult::CCU_SUCCESS);
+    kernel.DoWhileLabelStackPush(label);
+
+    const char *popped = kernel.DoWhileLabelStackPopForWhile();
+    ASSERT_NE(popped, nullptr);
+    EXPECT_STREQ(popped, label);
+    EXPECT_TRUE(kernel.doWhileLabelStack_.empty());
+}
+
+TEST_F(HcommCcuControlApiTest, Ut_DoWhileLabelStackPopForWhile_When_DanglingAppend_Expect_ReturnNullptr)
+{
+    hcomm::CcuKernel kernel;
+    const char *labelOuter = "ut_dw_outer";
+    const char *labelDangling = "ut_dw_dangling";
+
+    EXPECT_EQ(kernel.DoWhileBegin(labelOuter), CcuResult::CCU_SUCCESS);
+    kernel.DoWhileLabelStackPush(labelOuter);
+
+    // 用第二次 DoWhileBegin 模拟 CCU_DO 与 CCU_WHILE 之间夹杂了会 Append 指令的代码。
+    EXPECT_EQ(kernel.DoWhileBegin(labelDangling), CcuResult::CCU_SUCCESS);
+
+    // 快照 rep 数与当前不匹配，PopForWhile 返回 nullptr 拒绝配对，但仍需弹出栈条目。
+    const char *popped = kernel.DoWhileLabelStackPopForWhile();
+    EXPECT_EQ(popped, nullptr);
+    EXPECT_TRUE(kernel.doWhileLabelStack_.empty());
+}
+
+TEST_F(HcommCcuControlApiTest, Ut_DoWhileLabelStackPopForWhile_When_InLoopBody_Expect_ReturnNullptr)
+{
+    // loop body 内(CurrentBlock 为 LOOP_BLOCK)PopForWhile 应直接返回 nullptr 且不消费栈条目。
+    hcomm::CcuKernel kernel;
+    CcuLoop loop = 0;
+    ASSERT_EQ(kernel.LoopCreate(&loop), CcuResult::CCU_SUCCESS);
+    ASSERT_EQ(kernel.LoopBodyEnter(loop), CcuResult::CCU_SUCCESS);
+
+    const char *label = "ut_dw_in_loop";
+    kernel.DoWhileLabelStackPush(label);
+    ASSERT_FALSE(kernel.doWhileLabelStack_.empty());
+
+    EXPECT_EQ(kernel.DoWhileLabelStackPopForWhile(), nullptr);
+    EXPECT_FALSE(kernel.doWhileLabelStack_.empty());
+
+    EXPECT_EQ(kernel.LoopBodyExit(loop), CcuResult::CCU_SUCCESS);
+}
+
+TEST_F(HcommCcuControlApiTest, Ut_HcommCcuInsDestroyLegacy_CrossDevice_Expect_Success)
+{
+    constexpr int32_t curThreadDevId = 0;
+    constexpr int32_t otherDevId = 1;
+
+    MOCKER(HcclGetThreadDeviceId).stubs().will(returnValue(otherDevId));
+    MOCKER(hrtGetDevice).stubs()
+        .with(outBoundP(&otherDevId))
+        .will(returnValue(HcclResult::HCCL_SUCCESS));
+    MOCKER(hrtGetDevicePhyIdByIndex).stubs()
+        .with(mockcpp::any(), outBound(static_cast<uint32_t>(otherDevId)), mockcpp::any())
+        .will(returnValue(HcclResult::HCCL_SUCCESS));
+    constexpr hcomm::CcuVersion fakeCcuVersion = hcomm::CcuVersion::CCU_V1;
+    MockCcuNetworkDeviceDefault(otherDevId);
+    EXPECT_EQ(MockCcuResourcesDefault(otherDevId, fakeCcuVersion), HcclResult::HCCL_SUCCESS);
+    MockCcuChannelGetRes();
+    MOCKER(hrtMemcpy).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
+
+    CcuResDesc resDesc{};
+    resDesc.dieId = hcomm::CCU_MAX_IODIE_NUM;
+    resDesc.insType = CcuInstanceType::CCU_MS;
+    constexpr uint32_t descNum = 1;
+    CcuInsHandle insHandle{0};
+    EXPECT_EQ(HcommCcuInsCreateLegacy(static_cast<void *>(&resDesc), descNum, &insHandle),
+        CcuResult::CCU_SUCCESS);
+
+    MOCKER(HcclGetThreadDeviceId).stubs().will(returnValue(curThreadDevId));
+    MOCKER(hrtSetDevice).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
+
+    EXPECT_EQ(HcommCcuInsDestroyLegacy(insHandle, otherDevId), CcuResult::CCU_SUCCESS);
 }

@@ -142,6 +142,18 @@ CcuResult CcuAllocResHandleByResDescs(int32_t deviceLogicId,
     const CcuResDesc *descs[], uint32_t descNum, CcuResHandle &resHandle);
 
 /**
+ * @brief 按加速引擎模式申请批量资源
+ *
+ * @param deviceLogicId 设备逻辑ID
+ * @param ccuEngine CCU通信引擎类型
+ * @param resHandle 返回的CCU批量资源句柄
+ * @return HcclResult 返回HcclResult类型的结果
+ * @note 资源不足时返回HCCL_E_UNAVIL，其余非HCCL_SUCCESS结果属于错误
+ */
+CcuResult CcuAllocResHandleByInsType(int32_t deviceLogicId,
+    CcuInstanceType ccuInsType, CcuResHandle &resHandle);
+
+/**
  * @brief 根据资源句柄查看对应资源信息
  *
  * @param deviceLogicId 设备逻辑ID

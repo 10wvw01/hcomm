@@ -57,8 +57,7 @@ extern CcuResult HcommCcuInsResDescQueryDieId(HcommCcuResDescHandle resDesc, uin
  *         CCU_E_PARA   resType 不是合法的 HcommCcuResType 枚举值
  *         CCU_E_NOT_FOUND resDesc 未注册
  */
-extern CcuResult HcommCcuInsResDescSetNum(
-    HcommCcuResDescHandle resDesc, HcommCcuResType resType, uint32_t resNum);
+extern CcuResult HcommCcuInsResDescSetNum(HcommCcuResDescHandle resDesc, HcommCcuResType resType, uint32_t resNum);
 
 /**
  * @brief 按资源类型查询 CCU 资源描述符中已设置的资源数量

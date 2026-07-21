@@ -16,7 +16,9 @@
 #include "config/env_config.h"
 #include "env_config/env_config.h"
 #include "channel_process.h"
+#include "ccu_dev_mgr_imp.h"
 #include "ccu_device_res.h"
+#include "ccu_res_desc.h"
 #include "ccu_device_pub.h"
 #include "ccu_res_desc_mgr.h"
 #include "ccu_log.h"
@@ -114,7 +116,10 @@ MyRank::~MyRank()
     rankPairMgr_ = nullptr; // 内部会销毁channel，可能需要返还endpoint与ccu资源
     endpointMgr_ = nullptr; // 内部会销毁endpoint，可能需要返回ccu资源
 
-    if (ccuInsHandle_ != 0) {  // 内部清理CCU资源，关闭CCU通道
+    if (ccuInsHandle_ != 0 && hcclIsOldVersion_) {
+        (void)HcommCcuInsDestroyLegacy(ccuInsHandle_, devLogicId_);
+        ccuInsHandle_ = 0;
+    } else if (ccuInsHandle_ != 0) {  // 内部清理CCU资源，关闭CCU通道
         // 获取当前线程的 DeviceId（线程变量）
         const int32_t threadDevId = HcclGetThreadDeviceId();
         HCCL_INFO("[%s] curDeviceLogicId[%d], threadDevId[%d]", __func__, devLogicId_, threadDevId);
@@ -178,52 +183,6 @@ inline CcuInstanceType OpExpansionModeToCcuInstanceType(uint32_t opExpansionMode
     return CcuInstanceType::CCU_UNUSED;
 }
 
-constexpr uint32_t CCU_MS_DEFAULT_LOOP_REQ = 8 * 8 * 2;
-constexpr uint32_t CCU_MS_DEFAULT_MS_REQ = 64 * 8 * 2;
-constexpr uint32_t CCU_MS_DEFAULT_XN_REQ = 400;
-constexpr uint32_t CCU_MS_DEFAULT_GSA_REQ = 400;
-constexpr uint32_t CCU_MS_DEFAULT_CKE_REQ = 32 + 8 * 8 * 2;
-constexpr uint32_t CCU_MS_DEFAULT_MISSION_REQ = 2;
-inline HcclResult SetCcuResDescNumCcuMs(HcommCcuResDescHandle resDescHandle)
-{
-    CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
-        HCOMM_CCU_RES_TYPE_LOOP, CCU_MS_DEFAULT_LOOP_REQ)));
-    CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
-        HCOMM_CCU_RES_TYPE_CCU_BUF, CCU_MS_DEFAULT_MS_REQ))); // MS
-    CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
-        HCOMM_CCU_RES_TYPE_VARIABLE, CCU_MS_DEFAULT_XN_REQ))); // Xn
-    CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
-        HCOMM_CCU_RES_TYPE_ADDRESS, CCU_MS_DEFAULT_GSA_REQ))); // GSA
-    CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
-        HCOMM_CCU_RES_TYPE_EVENT, CCU_MS_DEFAULT_CKE_REQ))); // CKE
-    CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
-        HCOMM_CCU_RES_TYPE_CCU_THREAD, CCU_MS_DEFAULT_MISSION_REQ))); // mission
-    return HcclResult::HCCL_SUCCESS;
-}
-
-constexpr uint32_t CCU_SCHED_DEFAULT_LOOP_REQ = 16;
-constexpr uint32_t CCU_SCHED_DEFAULT_MS_REQ = 128;
-constexpr uint32_t CCU_SCHED_DEFAULT_XN_REQ = 400;
-constexpr uint32_t CCU_SCHED_DEFAULT_GSA_REQ = 400;
-constexpr uint32_t CCU_SCHED_DEFAULT_CKE_REQ = 32 + 16;
-constexpr uint32_t CCU_SCHED_DEFAULT_MISSION_REQ = 2;
-inline HcclResult SetCcuResDescNumCcuSched(HcommCcuResDescHandle resDescHandle)
-{
-    CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
-        HCOMM_CCU_RES_TYPE_LOOP, CCU_SCHED_DEFAULT_LOOP_REQ)));
-    CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
-        HCOMM_CCU_RES_TYPE_CCU_BUF, CCU_SCHED_DEFAULT_MS_REQ))); // MS
-    CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
-        HCOMM_CCU_RES_TYPE_VARIABLE, CCU_SCHED_DEFAULT_XN_REQ))); // Xn
-    CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
-        HCOMM_CCU_RES_TYPE_ADDRESS, CCU_SCHED_DEFAULT_GSA_REQ))); // GSA
-    CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
-        HCOMM_CCU_RES_TYPE_EVENT, CCU_SCHED_DEFAULT_CKE_REQ))); // CKE
-    CHK_RET(static_cast<HcclResult>(HcommCcuInsResDescSetNum(resDescHandle,
-        HCOMM_CCU_RES_TYPE_CCU_THREAD, CCU_SCHED_DEFAULT_MISSION_REQ))); // mission
-    return HcclResult::HCCL_SUCCESS;
-}
-
 HcclResult MyRank::TryInitCcuInstanceLegacy()
 {
     auto ccuInsType = OpExpansionModeToCcuInstanceType(opExpansionMode_);
@@ -232,7 +191,11 @@ HcclResult MyRank::TryInitCcuInstanceLegacy()
         return HcclResult::HCCL_SUCCESS;
     }
 
-    auto ccuInitRet = HcommCcuInsCreateLegacy(ccuInsType, &ccuInsHandle_);
+    CcuResDesc resDesc{};
+    resDesc.dieId = hcomm::CCU_MAX_IODIE_NUM;
+    resDesc.insType = ccuInsType;
+    constexpr uint32_t descNum = 1;
+    auto ccuInitRet = HcommCcuInsCreateLegacy(static_cast<void *>(&resDesc), descNum, &ccuInsHandle_);
 
     // ccu驱动拉起失败，直接回退至aicpu ts
     if (ccuInitRet == CcuResult::CCU_E_DRV_BUSY) {
@@ -255,7 +218,7 @@ HcclResult MyRank::TryInitCcuInstanceLegacy()
         // 其余模式资源不足回退至aicpu ts
         opExpansionMode_ = AICPU_TS_MODE;
         ccuInsHandle_ = 0;
-        HCCL_RUN_WARNING("[MyRank][%s] ccu resouces are unavailable, fallback to aicpu, rankId[%u].", __func__, rankId_);
+        HCCL_RUN_WARNING("[MyRank][%s] ccu resources are unavailable, fallback to aicpu, rankId[%u].", __func__, rankId_);
         return HcclResult::HCCL_SUCCESS;
     }
 

@@ -10,13 +10,16 @@
 
 #include "ccu_res_desc_mgr.h"
 
+#include <algorithm>
 #include <mutex>
+#include <vector>
 
 #include "ccu_dev_mgr_imp.h"
 #include "ccu_log.h"
 #include "exception_handler.h"
 
 namespace hcomm {
+
 CcuResult CcuResDescMgr::Create(uint32_t dieId, HcommCcuResDescHandle &handle)
 {
     std::unique_lock<std::shared_timed_mutex> lock(descMapMutex_);
@@ -60,7 +63,7 @@ CcuResult CcuResDescMgr::Destroy(HcommCcuResDescHandle handle)
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult CcuResDescMgr::SetResNum(HcommCcuResDescHandle handle, Hccl::ResType resType, uint32_t resNum)
+CcuResult CcuResDescMgr::SetResNum(HcommCcuResDescHandle handle, ResType resType, uint32_t resNum)
 {
     std::unique_lock<std::shared_timed_mutex> lock(descMapMutex_);
     auto it = descMap_.find(handle);
@@ -72,7 +75,7 @@ CcuResult CcuResDescMgr::SetResNum(HcommCcuResDescHandle handle, Hccl::ResType r
     return it->second->SetResNum(resType, resNum);
 }
 
-CcuResult CcuResDescMgr::QueryResNum(HcommCcuResDescHandle handle, Hccl::ResType resType, uint32_t &resNum) const
+CcuResult CcuResDescMgr::QueryResNum(HcommCcuResDescHandle handle, ResType resType, uint32_t &resNum) const
 {
     std::shared_lock<std::shared_timed_mutex> lock(descMapMutex_);
     auto it = descMap_.find(handle);

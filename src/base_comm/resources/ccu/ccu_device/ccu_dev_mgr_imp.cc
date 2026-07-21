@@ -138,7 +138,7 @@ CcuResult CcuGetDieEnableInfo(int32_t deviceLogicId, uint8_t dieId, bool &enable
     return CcuResult::CCU_SUCCESS;
 }
 
-// 查询指定 die 上各资源类型的总量，委托给 CcuDevMgrImp::GetXXXNum
+// 查询指定 die 上各资源类型的总量
 CcuResult CcuGetLoopEngineNum(int32_t deviceLogicId, uint8_t dieId, uint32_t &num)
 {
     CCU_CHK_RET(CcuDevMgrImp::GetLoopEngineNum(deviceLogicId, dieId, num));
@@ -181,7 +181,7 @@ CcuResult CcuGetMissionNum(int32_t deviceLogicId, uint8_t dieId, uint32_t &num)
     return CcuResult::CCU_SUCCESS;
 }
 
-// 单个描述符的资源数量映射到 CcuResReq 的 block 字段（per-die）
+// 单个描述符的资源数量映射到 CcuResReq 的 block 字段
 static CcuResult FillResReqByResDesc(CcuResReq &resReq, uint8_t dieId, const CcuResDesc &desc)
 {
     uint32_t num = 0;
@@ -263,7 +263,6 @@ static CcuResult BuildResReqByDescs(const CcuResDesc *descs[], uint32_t descNum,
     return CcuResult::CCU_SUCCESS;
 }
 
-// CCU设备管理对集合通信提供的接口
 CcuResult CcuAllocResHandleByResDescs(int32_t deviceLogicId,
     const CcuResDesc *descs[], uint32_t descNum, CcuResHandle &resHandle)
 {
@@ -744,7 +743,11 @@ HcclResult CcuDevMgrImp::GetLoopEngineNum(const int32_t deviceLogicId, const uin
 {
     HcclResult ret;
     EXCEPTION_HANDLE_BEGIN
-    ret = Hccl::CcuResSpecifications::GetInstance(deviceLogicId).GetLoopEngineNum(dieId, loopNum);
+    ret = CheckCcuOpenSourceEnable() ?
+        CcuResSpecifications::GetInstance(deviceLogicId)
+            .GetLoopEngineNum(dieId, loopNum) :
+        Hccl::CcuResSpecifications::GetInstance(deviceLogicId)
+            .GetLoopEngineNum(dieId, loopNum);
     EXCEPTION_HANDLE_END
     return ret;
 }
@@ -753,7 +756,11 @@ HcclResult CcuDevMgrImp::GetMsNum(const int32_t deviceLogicId, const uint8_t die
 {
     HcclResult ret;
     EXCEPTION_HANDLE_BEGIN
-    ret = Hccl::CcuResSpecifications::GetInstance(deviceLogicId).GetMsNum(dieId, msNum);
+    ret = CheckCcuOpenSourceEnable() ?
+        CcuResSpecifications::GetInstance(deviceLogicId)
+            .GetMsNum(dieId, msNum) :
+        Hccl::CcuResSpecifications::GetInstance(deviceLogicId)
+            .GetMsNum(dieId, msNum);
     EXCEPTION_HANDLE_END
     return ret;
 }
@@ -762,7 +769,11 @@ HcclResult CcuDevMgrImp::GetCkeNum(const int32_t deviceLogicId, const uint8_t di
 {
     HcclResult ret;
     EXCEPTION_HANDLE_BEGIN
-    ret = Hccl::CcuResSpecifications::GetInstance(deviceLogicId).GetCkeNum(dieId, ckeNum);
+    ret = CheckCcuOpenSourceEnable() ?
+        CcuResSpecifications::GetInstance(deviceLogicId)
+            .GetCkeNum(dieId, ckeNum) :
+        Hccl::CcuResSpecifications::GetInstance(deviceLogicId)
+            .GetCkeNum(dieId, ckeNum);
     EXCEPTION_HANDLE_END
     return ret;
 }
@@ -771,7 +782,11 @@ HcclResult CcuDevMgrImp::GetXnNum(const int32_t deviceLogicId, const uint8_t die
 {
     HcclResult ret;
     EXCEPTION_HANDLE_BEGIN
-    ret = Hccl::CcuResSpecifications::GetInstance(deviceLogicId).GetXnNum(dieId, xnNum);
+    ret = CheckCcuOpenSourceEnable() ?
+        CcuResSpecifications::GetInstance(deviceLogicId)
+            .GetXnNum(dieId, xnNum) :
+        Hccl::CcuResSpecifications::GetInstance(deviceLogicId)
+            .GetXnNum(dieId, xnNum);
     EXCEPTION_HANDLE_END
     return ret;
 }
@@ -780,7 +795,11 @@ HcclResult CcuDevMgrImp::GetGsaNum(const int32_t deviceLogicId, const uint8_t di
 {
     HcclResult ret;
     EXCEPTION_HANDLE_BEGIN
-    ret = Hccl::CcuResSpecifications::GetInstance(deviceLogicId).GetGsaNum(dieId, gsaNum);
+    ret = CheckCcuOpenSourceEnable() ?
+        CcuResSpecifications::GetInstance(deviceLogicId)
+            .GetGsaNum(dieId, gsaNum) :
+        Hccl::CcuResSpecifications::GetInstance(deviceLogicId)
+            .GetGsaNum(dieId, gsaNum);
     EXCEPTION_HANDLE_END
     return ret;
 }
@@ -790,12 +809,16 @@ HcclResult CcuDevMgrImp::GetMissionNum(const int32_t deviceLogicId, const uint8_
 {
     HcclResult ret;
     EXCEPTION_HANDLE_BEGIN
-    ret = Hccl::CcuResSpecifications::GetInstance(deviceLogicId).GetMissionNum(dieId, missionNum);
+    ret = CheckCcuOpenSourceEnable() ?
+        CcuResSpecifications::GetInstance(deviceLogicId)
+            .GetMissionNum(dieId, missionNum) :
+        Hccl::CcuResSpecifications::GetInstance(deviceLogicId)
+            .GetMissionNum(dieId, missionNum);
     EXCEPTION_HANDLE_END
     return ret;
 }
 
-HcclResult CcuDevMgrImp::GetXnBaseAddr(const uint32_t devLogicId, const uint8_t dieId,
+HcclResult CcuDevMgrImp::GetXnBaseAddr(const int32_t devLogicId, const uint8_t dieId,
     uint64_t& xnBaseAddr)
 {
     HcclResult ret;
