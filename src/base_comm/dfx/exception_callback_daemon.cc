@@ -92,12 +92,10 @@ int32_t ExceptionCallBackDeamon::HandleExceptionCqe() {
     int32_t exceptionCount = 0;
     const auto &threads = AicpuThreadProcess::GetThreads();
     for (auto &thread : threads) {
-        HCCL_INFO("[ExceptionCallBackDeamon] thread");
         if (thread == nullptr) {
             continue;
         }
         Hccl::StreamLite *streamLite = static_cast<Hccl::StreamLite *>(thread->GetStreamLitePtr());
-        HCCL_INFO("[ExceptionCallBackDeamon] streamLite");
         if (streamLite == nullptr) {
             continue;
         }
@@ -105,7 +103,6 @@ int32_t ExceptionCallBackDeamon::HandleExceptionCqe() {
 
         HcommExceptionInfo exceptionInfo{};
         int32_t pollRet = CheckExceptionCqe(thread.get(), devId, exceptionInfo);
-        HCCL_INFO("[ExceptionCallBackDeamon] CheckExceptionCqe");
         if (pollRet > 0) {
             exceptionCount++;
             ExceptionCallbackMgr::GetInstance().NotifyAll(exceptionInfo);
@@ -118,7 +115,7 @@ void ExceptionCallBackDeamon::Call() {
     if (stopCall_) {
         return;
     }
-    HCCL_INFO("[ExceptionCallBackDeamon] Call()");
+
     int32_t ret = HandleExceptionCqe();
     if (ret > 0) {
         stopCall_ = true;
