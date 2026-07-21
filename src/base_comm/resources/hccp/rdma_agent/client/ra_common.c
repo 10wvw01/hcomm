@@ -19,6 +19,7 @@
 #include "ra_hdc.h"
 #include "ra_hdc_rdma.h"
 #include "ra_rs_err.h"
+#include "ra_rs_opcode.h"
 #include "ra_rs_comm.h"
 
 /* rdma ops for ra_restore_snapshot: The use of RDMA-lite related interfaces is prohibited. */

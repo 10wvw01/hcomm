@@ -14,6 +14,7 @@
 #include "ra.h"
 #include "ra_hdc_async_socket.h"
 #include "ra_client_host.h"
+#include "ra_rs_opcode.h"
 
 HCCP_ATTRI_VISI_DEF int RaSocketBatchConnectAsync(struct SocketConnectInfoT conn[], unsigned int num,
     void **reqHandle)

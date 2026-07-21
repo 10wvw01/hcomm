@@ -17,6 +17,7 @@
 #include "ra_hdc_socket.h"
 #include "ra_rs_comm.h"
 #include "ra_rs_err.h"
+#include "ra_rs_opcode.h"
 #include "rs.h"
 #include "ra_adp.h"
 #include "ra_adp_socket.h"

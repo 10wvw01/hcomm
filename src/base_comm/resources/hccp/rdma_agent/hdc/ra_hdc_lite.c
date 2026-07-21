@@ -24,6 +24,7 @@
 #include "dl_hal_function.h"
 #include "ra_rs_comm.h"
 #include "ra_rs_err.h"
+#include "ra_rs_opcode.h"
 #include "ra_hdc_lite.h"
 
 struct RaCqeErrInfo gRaCqeErr[RA_MAX_PHY_ID_NUM];

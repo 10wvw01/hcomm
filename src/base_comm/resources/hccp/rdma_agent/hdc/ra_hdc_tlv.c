@@ -12,6 +12,7 @@
 #include "user_log.h"
 #include "ra_rs_comm.h"
 #include "ra_rs_err.h"
+#include "ra_rs_opcode.h"
 #include "hccp_tlv.h"
 #include "ra_hdc_tlv.h"
 

@@ -8,9 +8,9 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "ra_rs_comm.h"
 #include "dl_ibverbs_function.h"
 #include "dl_net_function.h"
+#include "ra_rs_opcode.h"
 #include "rs.h"
 
 struct OpcodeInterfaceInfo gInterfaceInfoList[] = {
