@@ -624,8 +624,10 @@ private:
     RankIpPortMapPtr rankIpPortMap_;
 
     // A5重执行相关
+    HcclResult SetRetryEnable(); // TODOAR6: 按通信域配置是否使用算子级重执行
     HcclResult InitOpRetry(const CommParams &commParams);
     std::unique_ptr<hcomm::OpRetryManager> opRetryManager_ = { nullptr };
+    bool retryEnable_{false};
 };
 } // namespace Hccl
 

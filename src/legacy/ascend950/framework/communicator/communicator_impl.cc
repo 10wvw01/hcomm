@@ -98,8 +98,8 @@ CommunicatorImpl::~CommunicatorImpl()
 {
     // TODOAR1: 注销OpRetryManager (if any)
     if (opRetryManager_ != nullptr) {
-        OpRetryManager::DeleteLinkInfoByIdentifier(devLogicId, identifier_);
-        opRetryManager_->UnRegisterOpRetryManager(identifier_);
+        // OpRetryManager::DeleteLinkInfoByIdentifier(devLogicId, identifier_);
+        // opRetryManager_->UnRegisterOpRetryManager(identifier_);
         opRetryManager_ = nullptr;
     }
 }
@@ -1363,6 +1363,14 @@ void CommunicatorImpl::InitRankGraph(const RankTableInfo &ranktable)
     for (auto link : fullLinks) {
         HCCL_RUN_INFO("[CommunicatorImpl][InitRankGraph] link[%s]", link.Describe().c_str());
     }
+
+    // TODOAR6: 按通信域配置是否使用算子级重执行
+    // HcclIpAddress serverIp = !rankInfoList_.empty() ? rankInfoList_[0].hostIp : HcclIpAddress();
+    // HcclIpAddress localIp = rankInfoList_.size() > userRank_ ? rankInfoList_[userRank_].hostIp : HcclIpAddress();
+    // bool isAivMode = GetAivModeConfig() || GetConfigIsOnlyAivMode();
+    // SetRetryEnable(deviceType_, superPodNum_, serverNum_, deviceNumPerAggregation_,
+    //     isDiffDeviceType_, isAivMode, serverIp, localIp, retryEnable_,
+    //     commConfig_.GetConfigInterServerRetryEnable(), commConfig_.GetConfigInterSuperPodRetryEnable());
 }
 
 void CommunicatorImpl::InitRankGraph(std::unique_ptr<RankGraph> &inputRankGraph)
@@ -1375,6 +1383,14 @@ void CommunicatorImpl::InitRankGraph(std::unique_ptr<RankGraph> &inputRankGraph)
     }
     CheckRankGraph();
     SaveTopoDesc(id);
+
+    // TODOAR6: 按通信域配置是否使用算子级重执行
+    // HcclIpAddress serverIp = !rankInfoList_.empty() ? rankInfoList_[0].hostIp : HcclIpAddress();
+    // HcclIpAddress localIp = rankInfoList_.size() > userRank_ ? rankInfoList_[userRank_].hostIp : HcclIpAddress();
+    // bool isAivMode = GetAivModeConfig() || GetConfigIsOnlyAivMode();
+    // SetRetryEnable(deviceType_, superPodNum_, serverNum_, deviceNumPerAggregation_,
+    //     isDiffDeviceType_, isAivMode, serverIp, localIp, retryEnable_,
+    //     commConfig_.GetConfigInterServerRetryEnable(), commConfig_.GetConfigInterSuperPodRetryEnable());
 }
 
 void CommunicatorImpl::InitDataBufferManager()
@@ -4221,10 +4237,105 @@ HcclResult CommunicatorImpl::SetRankIpPortMap(const RankIpPortMapPtr& rankIpPort
     return HCCL_SUCCESS;
 }
 
+HcclResult CommunicatorImpl::SetRetryEnable()
+{
+    // TODOAR6: 按通信域配置是否使用算子级重执行
+
+    // retryEnable_ = false;
+    // if (deviceType != DevType::DEV_TYPE_910_93 || isDiffDeviceType) {
+    //     retryEnable_ = false;
+    // } else if (superPodNum > 1) { // L2重执行
+    //     retryEnable_ = isInterSuperPodRetry  || isInterServerRetry;
+    // } else if (serverNum > 1) { // L1重执行
+    //     retryEnable_ = isInterServerRetry;
+    // }
+
+    // if (retryEnable_ && isAivMode) {
+    //     retryEnable_ = false;
+    //     HCCL_RUN_WARNING("[Config][SetRetryEnable] AivMode[%d] and OpRetry configuration conflict. "
+    //         "Enable Aiv, disable OpRetry", isAivMode);
+    // }
+
+    // if (retryEnable_ && (serverIp.IsInvalid() || localIp.IsInvalid())) {
+    //     retryEnable_ = false;
+    //     HCCL_RUN_WARNING("[Config][SetRetryEnable] serverIp [%s] or localIp [%s] is invalid, disable OpRetry",
+    //         serverIp.GetReadableIP(), localIp.GetReadableIP());
+    // }
+
+    // HCCL_INFO("[Config][SetRetryEnable]deviceType[%d], superPodNum[%u], serverNum[%u], deviceNum[%u],"
+    //             "isDiffDeviceType[%d], isAivMode[%d], retryEnable_[%d].",
+    //     deviceType, superPodNum, serverNum, deviceNumPerAggregation, isDiffDeviceType, isAivMode, retryEnable_);
+
+    return HCCL_SUCCESS;
+}
+
 HcclResult CommunicatorImpl::InitOpRetry(const CommParams &commParams)
 {
     // TODOAR1: 初始化OpRetryManager (END HERE)
-    // TODOAR1: 注册重执行host侧状态机 
+    // TODOAR1: 注册重执行host侧状态机 (END HERE)
+
+    // TODOARX: 待识别opRetryStreamPtr_作用
+    // EXCEPTION_CATCH((opRetryStreamPtr_ = std::make_shared<HcclOpStreamRes>()), return HCCL_E_PTR);
+
+    if (retryEnable_) {
+        opRetryManager_.reset(new (std::nothrow) OpRetryManager());
+        CHK_SMART_PTR_NULL(opRetryManager_);
+
+        // TODOARX: 待识别相关callback作用
+
+    //     HcclIpAddress hostIp = !rankInfoList_.empty() ? rankInfoList_[0].hostIp : HcclIpAddress();
+    //     u32 hostPort = !rankInfoList_.empty() ? rankInfoList_[0].hostPort : HCCL_INVALID_PORT;
+    //     s32 hostDevId = !rankInfoList_.empty() ? rankInfoList_[0].devicePhyId : 0;
+    //     HcclIpAddress localIp = rankInfoList_.size() > userRank_ ? rankInfoList_[userRank_].hostIp : HcclIpAddress();
+    //     auto notifyResetCallback = [this](bool isSendRecv, s64 destRank) {
+    //         return isSendRecv ? this->ResetNotifyForDestRank(destRank) : this->ResetNotify();
+    //     };
+
+    //     auto setTransportStatusCallback = [this](const HcclOpIdentifier &opId, bool statusStop,
+    //         const std::map<u32, bool> &remoteRankPortMap, const std::map<u32, bool> &isChangeLinkMap, bool isChangeLinkFlag) {
+    //             return this->SetTransportStatus(opId, statusStop, remoteRankPortMap, isChangeLinkMap, isChangeLinkFlag);
+    //     };
+    //     auto getSwitchRanksCallback =
+    //         [this](u32 *distSwitchRankList, bool *distSwitchUseBackup, u32 &distSwitchRankNum,
+    //                 u8 *distRemoteRankNicStatus, u32 &distRankSize, bool &needCheckDefaultNic, bool &needCheckBackupNic) {
+    //         return this->GetSwitchRanks(distSwitchRankList, distSwitchUseBackup, distSwitchRankNum,
+    //                                     distRemoteRankNicStatus, distRankSize, needCheckDefaultNic, needCheckBackupNic);
+    //     };
+    //     auto setTransportResumeStatusCallback = [this](const std::map<u32, bool> &remoteRankPortMap,
+    //         const std::map<u32, bool> &isChangeLinkMap, bool isChangeLinkFlag, bool statusStop){
+    //             return this->SetTransportResumeStatus(remoteRankPortMap, isChangeLinkMap, isChangeLinkFlag, statusStop); };
+    //     HcclNetDevCtx netDevCtx = netDevCtxMap_[devIpAddr_[0]];
+    //     HcclNetDevCtx backUpNetDevCtx = {};
+    //     if (IsEnableBackupLink()) {
+    //         g_enableBackupLinkCommCount++;
+    //     }
+    //     if (IsEnableBackupLink() && netDevCtxMap_.find(devBackupIpAddr_[0]) != netDevCtxMap_.end()) {
+    //         backUpNetDevCtx = netDevCtxMap_[devBackupIpAddr_[0]];
+    //     }
+
+    //     OpRetryServerInfo serverInfo = {hostIp, hostPort, hostDevId};
+    //     OpRetryAgentInfo agentInfo = {userRank_, deviceLogicId_, localIp, devIpAddr_[0], netDevCtx, backUpNetDevCtx};
+
+    //     OpRetryAgentParam agentParam;
+    //     agentParam.group = identifier_;
+    //     agentParam.agentConnection = commConnections_.agentConnection;
+    //     agentParam.h2dPtr = kfcControlTransferH2D_;
+    //     agentParam.d2hPtr = kfcStatusTransferD2H_;
+    //     agentParam.opStreamPtr = opRetryStreamPtr_;
+    //     agentParam.notifyResetCallback = notifyResetCallback;
+    //     agentParam.setTransportStatusCallback = setTransportStatusCallback;
+    //     agentParam.setTransportResumeStatusCallback = setTransportResumeStatusCallback;
+    //     agentParam.getSwitchRanksCallback = getSwitchRanksCallback;
+    //     agentParam.isEnableBackupLink = IsEnableBackupLink();
+    //     agentParam.isEnableSdmaRetry = commConfig_.GetConfigInterServerRetryEnable();
+    //     agentParam.agentInfo = agentInfo;
+
+    //     CHK_RET(opRetryManager_->RegisterOpRetryMachine(agentParam, userRankSize_, commConnections_.isRoot,
+    //                                                     commConnections_.serverConnections, serverInfo));
+        HCCL_RUN_INFO("[InitOpRetry] group[%s], isEnableBackupLink[%d], g_enableBackupLinkCommCount[%u]",
+                        identifier_.c_str(), IsEnableBackupLink(), g_enableBackupLinkCommCount.load());
+    }
+    return HCCL_SUCCESS;
 }
 
 } // namespace Hccl
