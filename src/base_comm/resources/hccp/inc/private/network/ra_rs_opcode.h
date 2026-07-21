@@ -11,6 +11,7 @@
 #ifndef RA_RS_OPCODE_H
 #define RA_RS_OPCODE_H
 
+#include <stdbool.h>
 #include "hccp_opcode.h"
 
 enum OpType {
