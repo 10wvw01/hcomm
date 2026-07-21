@@ -121,6 +121,7 @@ static void OnDeviceResetPre(int32_t deviceId, aclrtDeviceState state, void *arg
             return;
         }
         ChannelProcess::ChannelDestroyByDevice(devPhyId);
+        EndpointMonitor::GetInstance(deviceId).UnRegisterToEndpointMonitor();
         SocketMgr::DeInit(devPhyId);
         ServerSocketMgr::DeInit(devPhyId);
         ServerSocketManager::GetInstance().DeInit(devPhyId);
