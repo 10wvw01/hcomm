@@ -1978,6 +1978,7 @@ CcuResult CcuKernel::LoopGroupAddLoopFromVar(CcuLoopGroup group,
     CCU_CHK_RET(GetVariableByHandle(loopParamVarHandle, &loopParamVarPtr));
 
     grpDesc.loopCount++;
+    grpDesc.totalLoopNum = grpDesc.loopCount;
 
     CcuRep::CcuRepLoopGroupBundle::LoopEntry entry;
     entry.executor = loopEnginePool[loopIdx];
@@ -1987,6 +1988,11 @@ CcuResult CcuKernel::LoopGroupAddLoopFromVar(CcuLoopGroup group,
 
     auto bundle = std::static_pointer_cast<CcuRep::CcuRepLoopGroupBundle>(grpDesc.bundleRep);
     bundle->AddLoop(entry);
+
+    if (!grpDesc.isVarBased) {
+        bundle->SetRepeatLoopIdx(grpDesc.config.cloneLoopOffset);
+        bundle->SetTotalLoopNum(grpDesc.totalLoopNum);
+    }
 
     return CcuResult::CCU_SUCCESS;
 }
