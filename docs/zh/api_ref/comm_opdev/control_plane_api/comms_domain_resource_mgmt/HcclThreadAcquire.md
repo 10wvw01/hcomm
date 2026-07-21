@@ -98,8 +98,8 @@ aclrtSynchronizeStream(stream);
 同步AICPU线程资源示例如下：
 
 ```c
-// --host侧调用流程--
-// 申请1条host流
+// --Host侧调用流程--
+// 申请1条Host流
 aclrtStream stream;
 aclrtCreateStream(&stream);
 // 根据申请的流创建CPU_TS类型thread

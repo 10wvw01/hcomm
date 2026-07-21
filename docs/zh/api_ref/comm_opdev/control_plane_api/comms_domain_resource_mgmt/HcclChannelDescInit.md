@@ -32,7 +32,7 @@ HcclResult HcclChannelDescInit(HcclChannelDesc *channelDesc, uint32_t descNum)
 
 | 参数名 | 输入/输出 | 描述 |
 | --- | --- | --- |
-| channelDesc | 输出 | 通信通道描述列表，列表长度为descNum，函数会初始化该结构体。<br>HcclChannelDesc类型的定义可参见[HcclChannelDesc](../../datatype_definition/HcclChannelDesc.md)。 |
+| channelDesc | 输入/输出 | 通信通道描述列表，列表长度为descNum，函数会初始化该结构体。<br>HcclChannelDesc类型的定义可参见[HcclChannelDesc](../../datatype_definition/HcclChannelDesc.md)。 |
 | descNum | 输入 | 通信通道描述数量。 |
 
 ## 返回值

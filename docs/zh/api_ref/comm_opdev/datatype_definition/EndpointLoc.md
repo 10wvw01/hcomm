@@ -18,7 +18,7 @@ typedef struct {
             uint32_t superPodIdx;   /* 超节点位置索引 */
         } device;                   /* 当locType为DEVICE时使用 */
         struct {
-            uint32_t id;            /* 普通ID，当locType为HOST等时使用 */
+            uint32_t id;            /* 普通ID，当locType为HOST等时可能使用 */
         } host;
     };
 } EndpointLoc;

@@ -13,12 +13,12 @@ typedef struct {
     uint32_t notifyNum;               /* channel上使用的同步信号数量 */
 
     // exchangeAllMems = True时不需要配置memHandle
-    bool exchangeAllMems;             /* 表示是否交换本地网络设备端注册的内存信息 */
-    HcommMemHandle *memHandles;       /* 注册到通信域的待交换内存句柄，exchangeAllMems为True时无效 */
-    uint32_t memHandleNum;            /* 注册到通信域的待交换内存句柄数量，exchangeAllMems为True时无效 */
-    HcommSocket socket;               /* Socket句柄 */
+    bool exchangeAllMems;             /* true表示无需显式传入memHandles */
+    HcommMemHandle *memHandles;       /* 注册到通信域的待交换内存句柄 */
+    uint32_t memHandleNum;            /* 待交换内存句柄数量 */
+    HcommSocket socket;               /* 预创建socket句柄 */
     HcommSocketRole role;             /* 本端角色(SERVER或CLIENT) */
-    uint16_t port;                    /* Socket监听指定端口*/
+    uint16_t port;                    /* 监听端口或目标端口*/
     union {
         uint8_t raws[128];            /* 通用缓存 */
         struct {
@@ -37,5 +37,6 @@ typedef struct {
         } ubAttr;
     };
     uint32_t qos;             /* 通信域QoS与协议解耦 */
+    const char *channelName;  /* channel业务匹配标识，两端需相同；NULL表示匿名channel */
 } HcommChannelDesc;
 ```

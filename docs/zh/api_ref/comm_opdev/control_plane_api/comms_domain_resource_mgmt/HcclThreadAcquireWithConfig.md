@@ -36,7 +36,7 @@ HcclResult HcclThreadAcquireWithConfig(HcclComm comm, CommEngine engine, uint32_
 | engine | 输入 | 通信引擎类型。<br>CommEngine类型的定义可参见[CommEngine](../../datatype_definition/CommEngine.md)。 |
 | threadNum | 输入 | 通信线程数量。一个通信域内最多申请40条流。 |
 | type | 输入 | 线程类型。当前支持THREAD_TYPE_TS。 |
-| config | 输入 | 每线程的配置信息，数组长度须与threadNum一致。调用前须使用ThreadConfigInit初始化。<br>ThreadConfig结构体定义如下：<br>```c typedef struct { CommAbiHeader header; uint16_t notifyNumPerThread; uint8_t reserved[14]; } ThreadConfig; ```<br>其中notifyNumPerThread表示每个通信线程中的同步资源（Notify）数量，取值范围0~65535。一个通信域内所有线程的同步资源总量不超过65536个。 |
+| config | 输入 | 每线程的配置信息，数组长度须与threadNum一致。调用前须使用ThreadConfigInit初始化。<br>ThreadConfig结构体定义参见下方"ThreadConfig结构体定义"。<br>其中notifyNumPerThread表示每个通信线程中的同步资源（Notify）数量，取值范围0~65535。一个通信域内所有线程的同步资源总量不超过65536个。 |
 | threads | 输出 | 返回的通信线程句柄。需传入threadNum大小的ThreadHandle类型数组。<br>ThreadHandle类型的定义可参见[ThreadHandle](../../datatype_definition/ThreadHandle.md)。 |
 
 ## 返回值
@@ -51,6 +51,16 @@ HcclResult HcclThreadAcquireWithConfig(HcclComm comm, CommEngine engine, uint32_
 | HCCL_E_INTERNAL | 内部错误。 |
 
 ## 约束说明
+
+### ThreadConfig结构体定义
+
+```c
+typedef struct {
+    CommAbiHeader header;
+    uint16_t notifyNumPerThread;
+    uint8_t reserved[14];
+} ThreadConfig;
+```
 
 1. config数组必须使用ThreadConfigInit函数进行初始化，否则接口返回参数错误。
 
