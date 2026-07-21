@@ -30,6 +30,7 @@
 #include "aiv_urma_channel.h"
 #include "mem_device_pub.h"
 #include "comm_engine_utils.h"
+#include "adapter_rts_common.h"
 
 namespace hcomm {
 
@@ -826,6 +827,47 @@ HcclResult ChannelProcess::ChannelDestroy(const ChannelHandle *channels, uint32_
         CHK_RET(ChannelKernelDestroy(deviceHandles.data(), deviceHandles.size(), binHandle));
     }
     HCCL_INFO("[%s] SUCCESS.", __func__);
+    return HCCL_SUCCESS;
+}
+
+HcclResult ChannelProcess::ChannelDestroyByDevice(u32 devPhyId)
+{
+    u32 deviceLogicId = 0;
+    HcclResult ret = hrtGetDeviceIndexByPhyId(devPhyId, deviceLogicId);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_WARNING("[ChannelDestroyByDevice] hrtGetDeviceIndexByPhyId failed, devPhyId[%u] ret[%d]", devPhyId, ret);
+        return ret;
+    }
+    int32_t deviceId = static_cast<int32_t>(deviceLogicId);
+
+    std::vector<ChannelHandle> handlesToClean;
+    {
+        std::lock_guard<std::mutex> lock(g_ChannelMapMtx);
+        for (auto it = g_ChannelD2HMap.begin(); it != g_ChannelD2HMap.end(); ++it) {
+            if (it->first.deviceId == deviceId) {
+                auto itC = g_ChannelMap.find(it->second);
+                if (itC != g_ChannelMap.end() && itC->second) {
+                    HcclResult cleanRet = itC->second->Clean();
+                    if (cleanRet != HCCL_SUCCESS) {
+                        HCCL_WARNING("[ChannelDestroyByDevice] Clean failed, handle[0x%llx] ret[%d]", it->second, cleanRet);
+                    }
+                }
+                handlesToClean.push_back(it->second);
+            }
+        }
+        for (auto &handle : handlesToClean) {
+            g_ChannelMap.erase(handle);
+        }
+        for (auto it = g_ChannelD2HMap.begin(); it != g_ChannelD2HMap.end();) {
+            if (it->first.deviceId == deviceId) {
+                it = g_ChannelD2HMap.erase(it);
+            } else {
+                ++it;
+            }
+        }
+    }
+
+    HCCL_INFO("[ChannelDestroyByDevice] devPhyId[%u] cleaned[%zu] channels", devPhyId, handlesToClean.size());
     return HCCL_SUCCESS;
 }
 

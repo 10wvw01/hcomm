@@ -75,10 +75,12 @@ std::unique_ptr<Serializable> UbLocalNotify::GetExchangeDto()
     return std::unique_ptr<Serializable>(dto.release());
 }
 
-void UbLocalNotify::ReleaseResource() const
+void UbLocalNotify::ReleaseResource()
 {
     if (rdmaHandle && memHandle != 0) {
         HrtRaUbLocalMemUnreg(rdmaHandle, memHandle);
+        memHandle = 0;
+        rdmaHandle = nullptr;
     }
 
     HrtDevResInfo devResInfo;

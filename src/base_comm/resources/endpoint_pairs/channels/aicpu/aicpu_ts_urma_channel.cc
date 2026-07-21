@@ -316,6 +316,8 @@ HcclResult AicpuTsUrmaChannel::H2DResPack(std::vector<char>& buffer)
 
 HcclResult AicpuTsUrmaChannel::Clean()
 {
+    localNotifies_.clear();
+    connections_.clear();
     memTransport_.reset();
     return HCCL_SUCCESS;
 }

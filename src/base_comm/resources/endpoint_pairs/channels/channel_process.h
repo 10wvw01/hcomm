@@ -73,6 +73,7 @@ public:
 
     static HcclResult ChannelClean(const ChannelHandle *channelList, uint32_t channelNum);
     static HcclResult ChannelResume(const ChannelHandle *channelList, uint32_t channelNum);
+    static HcclResult ChannelDestroyByDevice(u32 devPhyId);
     static HcclResult ChannelUpdateKernelLaunch(ChannelHandle* deviceChannelHandles, ChannelHandle* hostChannelHandles, 
         uint32_t listNum, const std::string &commTag, aclrtBinHandle binHandle);
     static HcclResult RegisterChannelD2HMap(ChannelHandle *deviceChannelHandles, ChannelHandle *hostChannelHandles,
