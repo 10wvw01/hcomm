@@ -29,10 +29,10 @@ void MC2GlobalMirrorTasks::Clear()
     }
 }
 
-void MC2GlobalMirrorTasks::AddTaskInfo(u32 devLogicId, shared_ptr<TaskInfo> taskInfo)
+void MC2GlobalMirrorTasks::AddTaskInfo(u32 userDevId, shared_ptr<TaskInfo> taskInfo)
 {
-    if (devLogicId >= DEVICE_MAX_NUM) {
-        THROW<InternalException>(StringFormat("MC2GlobalMirrorTasks::AddTaskInfo devId[%u] out of range", devLogicId));
+    if (userDevId >= DEVICE_MAX_NUM) {
+        THROW<InternalException>(StringFormat("MC2GlobalMirrorTasks::AddTaskInfo devId[%u] out of range", userDevId));
     }
 
     if (taskInfo == nullptr) {
@@ -40,23 +40,23 @@ void MC2GlobalMirrorTasks::AddTaskInfo(u32 devLogicId, shared_ptr<TaskInfo> task
     }
 
     const auto& ccuPara = taskInfo->taskParam_.taskPara.Ccu;
-    if (GetTaskInfo(devLogicId, ccuPara.dieId, ccuPara.missionId, ccuPara.instrId) != nullptr) {
+    if (GetTaskInfo(userDevId, ccuPara.dieId, ccuPara.missionId, ccuPara.instrId) != nullptr) {
         return;
     }
 
-    taskQueues_[devLogicId].push_back(taskInfo);
+    taskQueues_[userDevId].push_back(taskInfo);
 
     HCCL_INFO("[MC2GlobalMirrorTasks][%s] deviceId[%u], dieId[%u], missionId[%u], instrId[%u], executeId[%llu]", __func__,
-        devLogicId, static_cast<u32>(ccuPara.dieId), static_cast<u32>(ccuPara.missionId), ccuPara.instrId, ccuPara.executeId);
+        userDevId, static_cast<u32>(ccuPara.dieId), static_cast<u32>(ccuPara.missionId), ccuPara.instrId, ccuPara.executeId);
 }
 
-shared_ptr<TaskInfo> MC2GlobalMirrorTasks::GetTaskInfo(u32 devLogicId, u8 dieId, u8 missionId, u32 instrId) const
+shared_ptr<TaskInfo> MC2GlobalMirrorTasks::GetTaskInfo(u32 userDevId, u8 dieId, u8 missionId, u32 instrId) const
 {
-    if (devLogicId >= DEVICE_MAX_NUM) {
-        HCCL_ERROR("MC2GlobalMirrorTasks::GetTaskInfo devId[%u] out of range", devLogicId);
+    if (userDevId >= DEVICE_MAX_NUM) {
+        HCCL_ERROR("MC2GlobalMirrorTasks::GetTaskInfo devId[%u] out of range", userDevId);
         return nullptr;
     }
-    for (const auto& taskInfoPtr : taskQueues_[devLogicId]) {
+    for (const auto& taskInfoPtr : taskQueues_[userDevId]) {
         const auto& ccuPara = taskInfoPtr->taskParam_.taskPara.Ccu;
         if (ccuPara.dieId == dieId && ccuPara.missionId == missionId && ccuPara.instrId == instrId) {
             return taskInfoPtr;

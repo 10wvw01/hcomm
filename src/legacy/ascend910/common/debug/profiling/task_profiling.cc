@@ -16,8 +16,8 @@
 namespace hccl {
 std::mutex TaskProfiling::mutex_;
 
-TaskProfiling::TaskProfiling(u32 deviceLogicId_, u32 localRank_, u32 rankSize_, bool profilingOn)
-    : ProfilerBase(deviceLogicId_), localRank_(localRank_), rankSize_(rankSize_), profilingOn_(profilingOn)
+TaskProfiling::TaskProfiling(u32 userDevId_, u32 localRank_, u32 rankSize_, bool profilingOn)
+    : ProfilerBase(userDevId_), localRank_(localRank_), rankSize_(rankSize_), profilingOn_(profilingOn)
 {}
 
 TaskProfiling::~TaskProfiling()
@@ -228,8 +228,8 @@ HcclResult TaskProfiling::Run(const TaskData &taskData, bool isCapture)
     }
     std::unique_lock<std::mutex> lock(mutex_);
 
-    std::unique_lock<std::mutex> streamLock(streamMutex_[deviceLogicId_]);
-    if (streamRecordInfoMap_[deviceLogicId_].find(taskData.streamID) == streamRecordInfoMap_[deviceLogicId_].end()) {
+    std::unique_lock<std::mutex> streamLock(streamMutex_[userDevId_]);
+    if (streamRecordInfoMap_[userDevId_].find(taskData.streamID) == streamRecordInfoMap_[userDevId_].end()) {
         // 找不到对应的tag则认为该stream不参与profiling, 返回SUCCESS
         HCCL_DEBUG("streamID[%u] not found in profiler", taskData.streamID);
         hcclReportData.tag = "unknown";
@@ -237,11 +237,11 @@ HcclResult TaskProfiling::Run(const TaskData &taskData, bool isCapture)
         hcclReportData.groupName = "unknown";
         hcclReportData.profInfo.workFlowMode = 0;
     } else {
-        StreamRecordInfo &streamInfo = streamRecordInfoMap_[deviceLogicId_][taskData.streamID];
+        StreamRecordInfo &streamInfo = streamRecordInfoMap_[userDevId_][taskData.streamID];
         hcclReportData.tag = streamInfo.tag;
         hcclReportData.profInfo.planeID = streamInfo.planeId;
-        hcclReportData.groupName = tagGroupMap_[deviceLogicId_][hcclReportData.tag];
-        hcclReportData.profInfo.workFlowMode = static_cast<uint32_t>(tagModeMap_[deviceLogicId_][hcclReportData.tag]);
+        hcclReportData.groupName = tagGroupMap_[userDevId_][hcclReportData.tag];
+        hcclReportData.profInfo.workFlowMode = static_cast<uint32_t>(tagModeMap_[userDevId_][hcclReportData.tag]);
     }
     streamLock.unlock();
 
@@ -331,9 +331,9 @@ HcclResult TaskProfiling::Save(u32 captureStreamID, u32 streamID, u32 taskID, co
     }
     std::unique_lock<std::mutex> lock(mutex_);
 
-    std::unique_lock<std::mutex> streamLock(streamMutex_[deviceLogicId_]);
+    std::unique_lock<std::mutex> streamLock(streamMutex_[userDevId_]);
 
-    if (streamRecordInfoMap_[deviceLogicId_].find(captureStreamID) == streamRecordInfoMap_[deviceLogicId_].end()) {
+    if (streamRecordInfoMap_[userDevId_].find(captureStreamID) == streamRecordInfoMap_[userDevId_].end()) {
         // 找不到对应的tag则认为该stream不参与profiling, 返回SUCCESS
         HCCL_DEBUG("streamID[%u] not found in profiler", captureStreamID);
         hcclReportData.tag = "unknown";
@@ -341,11 +341,11 @@ HcclResult TaskProfiling::Save(u32 captureStreamID, u32 streamID, u32 taskID, co
         hcclReportData.groupName = "unknown";
         hcclReportData.profInfo.workFlowMode = 0;
     } else {
-        StreamRecordInfo &streamInfo = streamRecordInfoMap_[deviceLogicId_][captureStreamID];
+        StreamRecordInfo &streamInfo = streamRecordInfoMap_[userDevId_][captureStreamID];
         hcclReportData.tag = streamInfo.tag;
         hcclReportData.profInfo.planeID = streamInfo.planeId;
-        hcclReportData.groupName = tagGroupMap_[deviceLogicId_][hcclReportData.tag];
-        hcclReportData.profInfo.workFlowMode = static_cast<uint32_t>(tagModeMap_[deviceLogicId_][hcclReportData.tag]);
+        hcclReportData.groupName = tagGroupMap_[userDevId_][hcclReportData.tag];
+        hcclReportData.profInfo.workFlowMode = static_cast<uint32_t>(tagModeMap_[userDevId_][hcclReportData.tag]);
     }
     streamLock.unlock();
 

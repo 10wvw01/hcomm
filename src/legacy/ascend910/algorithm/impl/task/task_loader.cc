@@ -14,8 +14,8 @@
 #include "task_loader.h"
 
 namespace hccl {
-TaskLoader::TaskLoader(const s32 deviceLogicId, const HcclDispatcher dispatcher)
-    : deviceLogicId_(deviceLogicId), dispatcher_(dispatcher)
+TaskLoader::TaskLoader(const s32 userDevId, const HcclDispatcher dispatcher)
+    : userDevId_(userDevId), dispatcher_(dispatcher)
 {}
 TaskLoader::~TaskLoader()
 {
@@ -207,13 +207,13 @@ HcclResult TaskLoader::ThreadExecuteFn()
     SetThreadName("Hccl_TaskLoader");
 
     threadId_ = SalGetTid();
-    HCCL_INFO("[TaskLoader][ThreadExecuteFn]deviceLogicId_[%d], threadId_[%u]", deviceLogicId_, threadId_);
-    CHK_RET(hrtSetDevice(deviceLogicId_));
+    HCCL_INFO("[TaskLoader][ThreadExecuteFn]userDevId_[%d], threadId_[%u]", userDevId_, threadId_);
+    CHK_RET(hrtSetDevice(userDevId_));
 
     while (true) {
         WaitStart(); // 等待线程执行通知
         if (threadExit) {
-            HCCL_INFO("[TaskLoader][ThreadExecuteFn]threadExit deviceLogicId_[%d]", deviceLogicId_);
+            HCCL_INFO("[TaskLoader][ThreadExecuteFn]threadExit userDevId_[%d]", userDevId_);
             break;
         }
         HcclResult ret = ExecuteService();
@@ -223,7 +223,7 @@ HcclResult TaskLoader::ThreadExecuteFn()
         }
         NotifyDone(); // 通知主进程本线程执行完成
     }
-    CHK_RET(hrtResetDevice(deviceLogicId_));
+    CHK_RET(hrtResetDevice(userDevId_));
 
     return HCCL_SUCCESS;
 }
@@ -233,7 +233,7 @@ uint32_t TaskLoader::GetTid()
     if (threadId_ == 0) {
         threadId_ = SalGetTid();
     }
-    HCCL_INFO("[TaskLoader][GetTid]deviceLogicId_[%d], threadId_[%u]", deviceLogicId_, threadId_);
+    HCCL_INFO("[TaskLoader][GetTid]userDevId_[%d], threadId_[%u]", userDevId_, threadId_);
     return threadId_;
 }
 

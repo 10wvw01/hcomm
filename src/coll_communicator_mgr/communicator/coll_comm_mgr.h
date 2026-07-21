@@ -28,7 +28,7 @@ public:
     void RegisteCollComm(CollComm* collComm);
     void UnRegisteCollComm(CollComm* collComm);
     std::unordered_map<std::string, CollComm*> GetAllCollComms();
-    hcomm::ClusterMonitor &GetClusterMonitor(s32 deviceLogicId);
+    hcomm::ClusterMonitor &GetClusterMonitor(s32 userDevId);
 
 private:
     static CollCommMgr* instance_;

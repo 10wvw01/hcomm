@@ -263,7 +263,7 @@ using ErrCqeInfo = struct TagErrCqeInfo {
 
 class Heartbeat {
 public:
-    static Heartbeat& GetInstance(s32 deviceLogicID);
+    static Heartbeat& GetInstance(s32 userDevId);
     HcclResult RegisterToHeartBeat(u32 userRank, DevType devType, std::vector<RankInfo> &rankInfoList, const u32 port,
         const bool isNeedNic, const std::string &commIdentifier, bool useSuperPodMode, bool isUsedRdmaLevel0,
         bool retryEnable = false, bool backupEnable = false);
@@ -335,7 +335,7 @@ private:
     void ProcessCqeErrInfoByNetDevCtx(const HcclIpAddress &nicIp);
     bool IsEnableBackupLink();
     void RegisterRetryInfo(const std::string &commIdentifier, bool retryEnable, bool backupEnable);
-    HcclResult InitNic(const NicType nicType, const s32 devicePhyId, const s32 deviceLogicId,
+    HcclResult InitNic(const NicType nicType, const s32 devicePhyId, const s32 userDevId,
         const hccl::HcclIpAddress ip, const u32 port, const bool isBackUp = false);
     HcclResult InitDeviceNic(const RankInfo &locRank, bool isNeedNic, u32 port);
     HcclResult InitHostNic(const RankInfo &locRank, bool isNeedNic, u32 port);
@@ -392,7 +392,7 @@ private:
     std::queue<HeartBeatFrame> errStatusQueue_;
     std::queue<UIDType> errRankQueue_;
     std::mutex ProcessLock_;
-    u32 deviceLogicId_;
+    u32 userDevId_;
     u32 deviceBackupLogicId_;
     std::map<std::string, std::set<ErrCqeInfo>> remoteIpMap;
     std::set<u32> qpnDissociativeSet;

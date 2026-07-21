@@ -36,7 +36,7 @@ struct HDCommunicateParams {
 
 class HDCommunicate {
 public:
-    HDCommunicate(u32 deviceLogicId, u32 flag, u32 buffLen = 4096);
+    HDCommunicate(u32 userDevId, u32 flag, u32 buffLen = 4096);
     HDCommunicate();
     ~HDCommunicate();
 
@@ -61,7 +61,7 @@ private:
     HostMem hostMem_;
     DeviceMem devCache_;
     HostMem hostCache_;
-    u32 deviceLogicId_;
+    u32 userDevId_;
     u32 flag_;
     u32 buffLen_;
 

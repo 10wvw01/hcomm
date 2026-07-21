@@ -196,7 +196,7 @@ HcclResult CollBroadcastMeshExecutor::KernelRun(const OpParam &param, ExecMem &e
     {
         if (workflowMode_ == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OPS_KERNEL_INFO_LIB) { // offline
             for (u32 streamIndex = 0; streamIndex < algResResp_->slaveStreams.size(); streamIndex++) {
-                CHK_RET(StreamActiveManager::GetInstance(topoAttr_.deviceLogicId).StreamActive(
+                CHK_RET(StreamActiveManager::GetInstance(topoAttr_.userDevId).StreamActive(
                     algResResp_->slaveStreams[streamIndex].ptr(), param.stream.ptr()));
             }
         }

@@ -21,7 +21,7 @@ constexpr uint32_t CCU_DEFAULT_REQUEST_SQ_SIZE = 128;
 constexpr uint32_t CCU_DEFAULT_REQUEST_CHANNEL_NUM = 1;
 constexpr uint32_t CCU_DEFAULT_REQUEST_JETTY_NUM = 0; // 申请数量为0时，由平台层决定提供数量
 
-CcuChannelCtxPool::CcuChannelCtxPool(int32_t devLogicId): devLogicId_(devLogicId)
+CcuChannelCtxPool::CcuChannelCtxPool(int32_t userDevId): userDevId_(userDevId)
 {
 }
 
@@ -62,15 +62,15 @@ HcclResult CcuChannelCtxPool::ResourceBatch::Init(const std::vector<CcuChannelIn
 HcclResult CcuChannelCtxPool::PrepareCreate(const std::vector<Hccl::LinkData> &links, uint32_t sqSize)
 {
     CHK_PRT_RET(links.empty(),
-        HCCL_INFO("[CcuChannelCtxPool][%s] passed, links is empty, devLogicId[%d].",
-            __func__, devLogicId_),
+        HCCL_INFO("[CcuChannelCtxPool][%s] passed, links is empty, userDevId[%d].",
+            __func__, userDevId_),
         HcclResult::HCCL_SUCCESS);
 
     for (const auto &link : links) {
         auto it = allocatedChannelIdMap_.find(link);
         if (it != allocatedChannelIdMap_.end()) {
             HCCL_INFO("[CcuChannelCtxPool][%s] passed, link[%s] is already allocated, "
-                "devLogicId[%d].", __func__, link.Describe().c_str(), devLogicId_);
+                "userDevId[%d].", __func__, link.Describe().c_str(), userDevId_);
             continue;
         }
 
@@ -79,8 +79,8 @@ HcclResult CcuChannelCtxPool::PrepareCreate(const std::vector<Hccl::LinkData> &l
         auto ret = GetAvailableBatch(locAddr, batchPtr, sqSize);
         CHK_PRT_RET(ret == HcclResult::HCCL_E_UNAVAIL,
             HCCL_WARNING("[CcuChannelCtxPool][%s] failed to alloc ccu channels, ccu resources "
-                         "are unavailable, locAddr[%s], devLogicId[%d], sqSize[%u].",
-                __func__, locAddr.Describe().c_str(), devLogicId_, sqSize),
+                         "are unavailable, locAddr[%s], userDevId[%d], sqSize[%u].",
+                __func__, locAddr.Describe().c_str(), userDevId_, sqSize),
             ret);
         CHK_RET(ret);
 
@@ -91,8 +91,8 @@ HcclResult CcuChannelCtxPool::PrepareCreate(const std::vector<Hccl::LinkData> &l
         channelRemoteRankIdMap_[channelIdKey] = link.GetRemoteRankId();
 
         HCCL_INFO("[CcuChannelCtxPool][%s] allocated new channelId[%u] of die[%u] to link[%s], "
-            "devLogicId[%d], sqSize[%u].", __func__, channelIdKey.second, channelIdKey.first,
-            link.Describe().c_str(), devLogicId_, sqSize);
+            "userDevId[%d], sqSize[%u].", __func__, channelIdKey.second, channelIdKey.first,
+            link.Describe().c_str(), userDevId_, sqSize);
     }
 
     isReleased_ = false;
@@ -114,22 +114,22 @@ HcclResult CcuChannelCtxPool::GetAvailableBatch(const BatchKey &batchKey, Resour
     const CcuChannelPara channelPara{commAddr, CCU_DEFAULT_REQUEST_CHANNEL_NUM,
             CCU_DEFAULT_REQUEST_JETTY_NUM, actualSqSize};
     std::vector<CcuChannelInfo> channelInfos;
-    auto ret = CcuAllocChannels(devLogicId_, channelPara, channelInfos);  
+    auto ret = CcuAllocChannels(userDevId_, channelPara, channelInfos);  
     CHK_PRT_RET(ret == HcclResult::HCCL_E_UNAVAIL,
         HCCL_WARNING("[CcuChannelCtxPool][%s] failed to alloc ccu channels, ccu resources "
-            "are unavailable, locAddr[%s] devLogicId[%d].", __func__,
-            batchKey.Describe().c_str(), devLogicId_),
+            "are unavailable, locAddr[%s] userDevId[%d].", __func__,
+            batchKey.Describe().c_str(), userDevId_),
         ret);
     CHK_RET(ret);
     // 如果新增资源保存失败，手动释放避免泄露
     ret = CreateAndSaveNewBatch(batchKey, channelInfos, batchPtr);
     if (ret != HcclResult::HCCL_SUCCESS) {
         HCCL_ERROR("[CcuChannelCtxPool][%s] failed, try to release temp ccu resources, locAddr[%s], "
-            "devLogicId[%d], .", __func__, batchKey.Describe().c_str(), devLogicId_);
+            "userDevId[%d], .", __func__, batchKey.Describe().c_str(), userDevId_);
         for (const auto &channelInfo : channelInfos) {
             const auto dieId = channelInfo.dieId;
             const auto channelId = channelInfo.channelId;
-            CHK_RET(CcuReleaseChannel(devLogicId_, dieId, channelId));
+            CHK_RET(CcuReleaseChannel(userDevId_, dieId, channelId));
         }
         return ret;
     }
@@ -194,7 +194,7 @@ HcclResult CcuChannelCtxPool::GetChannelCtx(const Hccl::LinkData &link,
     const auto &it = allocatedChannelIdMap_.find(link);
     CHK_PRT_RET(it == allocatedChannelIdMap_.end(),
         HCCL_ERROR("[CcuChannelCtxPool][%s] failed to find allocated channelId of link[%s], ",
-            "devLogicId[%d].", __func__, link.Describe().c_str(), devLogicId_),
+            "userDevId[%d].", __func__, link.Describe().c_str(), userDevId_),
         HcclResult::HCCL_E_NOT_FOUND);
     // 内部维护数据保证channelJettyInfoMap_记录的资源存在
     channelCtx = channelJettyInfoMap_.at(it->second);
@@ -207,7 +207,7 @@ HcclResult CcuChannelCtxPool::ReleaseConfirmedChannelRes()
         const auto &channelIdKey = infoEntry.first;
         const auto dieId = channelIdKey.first;
         const auto channelId = channelIdKey.second;
-        CHK_RET(CcuReleaseChannel(devLogicId_, dieId, channelId));
+        CHK_RET(CcuReleaseChannel(userDevId_, dieId, channelId));
     }
     isReleased_ = true;
     return HcclResult::HCCL_SUCCESS;

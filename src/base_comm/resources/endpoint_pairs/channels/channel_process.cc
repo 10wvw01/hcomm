@@ -390,7 +390,7 @@ static HcclResult FillChannelParam(HcclChannelUrmaRes &channelParam,
     channelParam.uniqueIdSize = totalListNum;
     channelParam.channelSizeAddr = static_cast<void *>(channelSizeAddr.ptr());
 
-    CHK_RET(hrtGetDevice(&channelParam.deviceLogicId));
+    CHK_RET(hrtGetDevice(&channelParam.userDevId));
     DevType devType;
     CHK_RET(hrtGetDeviceType(devType));
     channelParam.deviceType = static_cast<u32>(devType);
@@ -629,8 +629,8 @@ HcclResult ChannelProcess::LaunchCommonChannelKernel(ChannelHandle *channelHandl
     channelParam.channelDataListAddr = static_cast<void *>(dev.data.ptr());
     channelParam.channelDataSizeListAddr = static_cast<void *>(dev.size.ptr());
     channelParam.channelTypeListAddr = static_cast<void *>(dev.type.ptr());
-    CHK_RET(hrtGetDevice(&channelParam.deviceInfo.deviceLogicId));
-    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(channelParam.deviceInfo.deviceLogicId), channelParam.deviceInfo.devicePhyId));
+    CHK_RET(hrtGetDevice(&channelParam.deviceInfo.userDevId));
+    CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(channelParam.deviceInfo.userDevId), channelParam.deviceInfo.devicePhyId));
     DevType devType;
     CHK_RET(hrtGetDeviceType(devType));
     channelParam.deviceInfo.deviceType = static_cast<u32>(devType);

@@ -41,7 +41,7 @@ struct HcclTopoInfo {
     u32 userRank;                    // 通信域 RankID
     u32 userRankSize;                // 通信域的 Rank数量
     u32 devicePhyId;
-    s32 deviceLogicId;
+    s32 userDevId;
     std::vector<u32> nicList;
     bool isSingleMeshAggregation;
     u32 deviceNumPerAggregation;     // 每个module中的Device数量
@@ -71,7 +71,7 @@ struct HcclTopoInfo {
         : userRank(0),
         userRankSize(0),
         devicePhyId(0),
-        deviceLogicId(0),
+        userDevId(0),
         nicList(0),
         isSingleMeshAggregation(false),
         deviceNumPerAggregation(0),

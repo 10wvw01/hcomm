@@ -476,7 +476,7 @@ void RankInfoDetectClient::HostListenPortDetect(NewRankInfo &rankInfo)
 {
     const std::string &topoPath = CommunicatorImpl::GetTopoFilePath();
     PhyTopoBuilder::GetInstance().Build(topoPath);
-    auto devLogicId = HrtGetDevice();
+    auto userDevId = HrtGetDevice();
     u32 devPhyId = rankInfo.deviceId;
     for (auto &rankLevelInfo : rankInfo.rankLevelInfos) {
         shared_ptr<Graph<PhyTopo::Node, PhyTopo::Link>> graph = PhyTopo::GetInstance()->GetTopoGraph(rankLevelInfo.netLayer);
@@ -498,7 +498,7 @@ void RankInfoDetectClient::HostListenPortDetect(NewRankInfo &rankInfo)
                 HCCL_DEBUG("[SocketManager::%s] find the host rdma link %s", __func__, link->Describe().c_str());
                 const IpAddress& hostIp = rankLevelInfo.rankAddrs[0].addr;
                 uint32_t hostPort = 0;
-                SetupHostListenPort(devLogicId, devPhyId, hostIp, hostPort);
+                SetupHostListenPort(userDevId, devPhyId, hostIp, hostPort);
                 rankInfo.hostPort = hostPort;
                 return;
             }
@@ -506,7 +506,7 @@ void RankInfoDetectClient::HostListenPortDetect(NewRankInfo &rankInfo)
     }
 }
 
-void RankInfoDetectClient::SetupHostListenPort(u32 devLogicId, u32 devPhyId, const IpAddress &hostIp, uint32_t &hostPort)
+void RankInfoDetectClient::SetupHostListenPort(u32 userDevId, u32 devPhyId, const IpAddress &hostIp, uint32_t &hostPort)
 {
     std::lock_guard<std::mutex> lock(hostSocketLock_);
     u32 listenPort = HCCL_INVALID_PORT;
@@ -530,7 +530,7 @@ void RankInfoDetectClient::SetupHostListenPort(u32 devLogicId, u32 devPhyId, con
     SocketHandle hostSocketHandle = HostSocketHandleManager::GetInstance().Create(devPhyId, hostIp);
     hostSocket_ = std::make_shared<Socket>(hostSocketHandle, hostIp, HCCL_INVALID_PORT, hostIp,
         "hostport_preempt", SocketRole::SERVER, NicType::HOST_NIC_TYPE);
-    PreemptPortManager::GetInstance(devLogicId).ListenPreempt(hostSocket_, portRange, listenPort);
+    PreemptPortManager::GetInstance(userDevId).ListenPreempt(hostSocket_, portRange, listenPort);
     HCCL_INFO("[RankInfoDetectClient::%s] preempt hostPort[%u] success.", __func__, listenPort);
     hostPort = listenPort;
 }
@@ -542,11 +542,11 @@ void RankInfoDetectClient::SocketTearDown(u32 devPhyId)
         return;
     }
     const IpAddress& hostIp = hostSocket_->GetLocalIp();
-    auto devLogicId = HrtGetDevice();
+    auto userDevId = HrtGetDevice();
     if (EnvConfig::GetInstance().GetHostNicConfig().GetHostSocketPortRange().size() > 0 || 
         EnvConfig::GetInstance().GetHostNicConfig().GetIfBasePort() == HCCL_INVALID_PORT) {
         // 若开启抢占监听端口
-        PreemptPortManager::GetInstance(devLogicId).Release(hostSocket_);
+        PreemptPortManager::GetInstance(userDevId).Release(hostSocket_);
     }
     hostSocket_ = nullptr;
     HostSocketHandleManager::GetInstance().Destroy(devPhyId, hostIp);
@@ -564,9 +564,9 @@ void RankInfoDetectClient::TearDown()
     HostSocketHandleManager::GetInstance().Destroy(devPhyId_, clientSocket_->GetLocalIp());
 
     // deinit ra in detach thread to avoid block main thread
-    s32 deviceLogicId = HrtGetDevice();
-    std::thread{[deviceLogicId](){
-        EXCEPTION_CATCH(HccpPeerManager::GetInstance().DeInit(deviceLogicId),
+    s32 userDevId = HrtGetDevice();
+    std::thread{[userDevId](){
+        EXCEPTION_CATCH(HccpPeerManager::GetInstance().DeInit(userDevId),
             HCCL_ERROR("[RankInfoDetectClient::TearDown] DeInit exception"));
     }}.detach();
 

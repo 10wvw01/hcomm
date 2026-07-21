@@ -24,19 +24,19 @@ CcuInstanceMgr::~CcuInstanceMgr()
     (void)Deinit();
 }
 
-CcuInstanceMgr &CcuInstanceMgr::GetInstance(const int32_t deviceLogicId)
+CcuInstanceMgr &CcuInstanceMgr::GetInstance(const int32_t userDevId)
 {
     static CcuInstanceMgr instanceMgrs[MAX_MODULE_DEVICE_NUM + 1];
 
-    int32_t devLogicId = deviceLogicId;
-    if (devLogicId < 0 || static_cast<uint32_t>(devLogicId) >= MAX_MODULE_DEVICE_NUM) {
-        HCCL_WARNING("[CcuInstanceMgr][%s] use the backup device, devLogicId[%d] should be "
-            "less than %u.", __func__, devLogicId, MAX_MODULE_DEVICE_NUM);
-        devLogicId = MAX_MODULE_DEVICE_NUM; // 使用备份设备
+    int32_t devId = userDevId;
+    if (devId < 0 || static_cast<uint32_t>(devId) >= MAX_MODULE_DEVICE_NUM) {
+        HCCL_WARNING("[CcuInstanceMgr][%s] use the backup device, devId[%d] should be "
+            "less than %u.", __func__, devId, MAX_MODULE_DEVICE_NUM);
+        devId = MAX_MODULE_DEVICE_NUM; // 使用备份设备
     }
 
-    instanceMgrs[devLogicId].devLogicId_ = devLogicId;
-    return instanceMgrs[devLogicId];
+    instanceMgrs[devId].userDevId_ = devId;
+    return instanceMgrs[devId];
 }
 
 CcuResult CcuInstanceMgr::Init()

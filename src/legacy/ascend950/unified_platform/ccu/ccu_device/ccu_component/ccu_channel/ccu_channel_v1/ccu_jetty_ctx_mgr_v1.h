@@ -22,7 +22,7 @@ namespace Hccl {
 
 class CcuJettyCtxMgrV1 : public CcuJettyCtxMgr {
 public:
-    CcuJettyCtxMgrV1(const int32_t devLogicId, const uint8_t dieId, const uint32_t devPhyId);
+    CcuJettyCtxMgrV1(const int32_t userDevId, const uint8_t dieId, const uint32_t devPhyId);
 
     CcuJettyCtxMgrV1() = default;
     ~CcuJettyCtxMgrV1() override = default;

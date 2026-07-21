@@ -28,7 +28,7 @@ using HcclBasicRankInfo = struct HcclBasicRankInfoDef {
     u32 rankSize{0};
     NICDeployment nicDeploy{NICDeployment::NIC_DEPLOYMENT_DEVICE};
     DevType deviceType{DevType::DEV_TYPE_910};
-    s32 deviceLogicID{0};
+    s32 userDevId{0};
     u32 devicePhysicID{0};
     std::vector<HcclIpAddress> deviceIP;
     std::vector<HcclIpAddress> backupDeviceIP;

@@ -19,17 +19,17 @@ AlgWrap &AlgWrap::GetInstance()
     return algWrap;
 }
 
-HcclResult AlgWrap::RegisterAlgCallBack(const std::string &comm, void *userPtr, TaskCallBack callback, s32 deviceLogicID)
+HcclResult AlgWrap::RegisterAlgCallBack(const std::string &comm, void *userPtr, TaskCallBack callback, s32 userDevId)
 {
     CHK_PRT_RET(initialized_ == false, HCCL_WARNING("[alg_profiling][RegisterAlgCallBack] AlgWrap has not initialized"), HCCL_SUCCESS);
 
-    if (deviceLogicID < 0 || static_cast<u32>(deviceLogicID) >= MAX_MODULE_DEVICE_NUM) {
-        HCCL_ERROR("[alg_profiling][RegisteralgCallBack] deviceLogicID %d is invalid", deviceLogicID);
+    if (userDevId < 0 || static_cast<u32>(userDevId) >= MAX_MODULE_DEVICE_NUM) {
+        HCCL_ERROR("[alg_profiling][RegisteralgCallBack] userDevId %d is invalid", userDevId);
         return HCCL_E_PARA;
     }
     std::lock_guard<std::mutex> lock(aivCallBackMutex_);
-    aivCallBackMap_[comm][deviceLogicID] = callback;
-    aivCallBackUserPtrMap_[comm][deviceLogicID] = userPtr;
+    aivCallBackMap_[comm][userDevId] = callback;
+    aivCallBackUserPtrMap_[comm][userDevId] = userPtr;
     return HCCL_SUCCESS;
 }
 
@@ -49,10 +49,10 @@ HcclResult AlgWrap::TaskAivProfiler(const std::string &comm, struct TaskParaGene
 {
     CHK_PRT_RET(initialized_ == false, HCCL_WARNING("[alg_profiling][RegisterAlgCallBack] AlgWrap has not initialized"), HCCL_SUCCESS);
 
-    s32 deviceLogicID = INVALID_INT;
-    CHK_RET(hrtGetDevice(&deviceLogicID));
-    if (deviceLogicID < 0 || static_cast<u32>(deviceLogicID) >= MAX_MODULE_DEVICE_NUM) {
-        HCCL_ERROR("[alg_profiling][TaskAivProfiler] deviceLogicID %d is invalid", deviceLogicID);
+    s32 userDevId = INVALID_INT;
+    CHK_RET(hrtGetDevice(&userDevId));
+    if (userDevId < 0 || static_cast<u32>(userDevId) >= MAX_MODULE_DEVICE_NUM) {
+        HCCL_ERROR("[alg_profiling][TaskAivProfiler] userDevId %d is invalid", userDevId);
         return HCCL_E_PARA;
     }
 
@@ -63,8 +63,8 @@ HcclResult AlgWrap::TaskAivProfiler(const std::string &comm, struct TaskParaGene
         return HCCL_E_PARA;
     }
 
-    auto *aivCallBack = aivCallBackMap_[comm][deviceLogicID];
-    auto *aivCallBackUserPtr = aivCallBackUserPtrMap_[comm][deviceLogicID];
+    auto *aivCallBack = aivCallBackMap_[comm][userDevId];
+    auto *aivCallBackUserPtr = aivCallBackUserPtrMap_[comm][userDevId];
     if (aivCallBack == nullptr || aivCallBackUserPtr == nullptr) {
         HCCL_ERROR("[alg_profiling][TaskAivProfiler] aivCallBack or aivCallBackUserPtr is invalid");
         return HCCL_E_PTR;

@@ -54,7 +54,7 @@ HcclResult TopoinfoRanktableHeterog::GetSelfClusterInfo(HcclCommParams &params)
     params.rank = params_.rank;
     params.userRank = params_.rank;
     params.totalRanks = params_.totalRanks;
-    params.logicDevId = params_.logicDevId;
+    params.userDevId = params_.userDevId;
     params.serverId = params_.serverId;
     params.deviceType = params_.deviceType;
     return HCCL_SUCCESS;

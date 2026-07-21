@@ -19,7 +19,7 @@ namespace Hccl {
 
 class RegisteredCcuCtxMgr {
 public:
-    explicit RegisteredCcuCtxMgr(DevId devLogicId) : devLogicId(devLogicId)
+    explicit RegisteredCcuCtxMgr(DevId userDevId) : userDevId(userDevId)
     {
     }
 
@@ -31,7 +31,7 @@ public:
     ~RegisteredCcuCtxMgr();
 
 private:
-    DevId                                                         devLogicId;
+    DevId                                                         userDevId;
     unordered_map<CcuCtxSignature, unordered_map<uintptr_t, u64>> registeredIds;
 };
 

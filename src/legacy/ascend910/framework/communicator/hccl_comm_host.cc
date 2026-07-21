@@ -343,8 +343,8 @@ namespace hccl
             return HCCL_E_PARA;
         }
   
-        CHK_RET(hrtGetDevice(&(commAicpuParam_.deviceLogicId)));
-        CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(commAicpuParam_.deviceLogicId), commAicpuParam_.devicePhyId));
+        CHK_RET(hrtGetDevice(&(commAicpuParam_.userDevId)));
+        CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(commAicpuParam_.userDevId), commAicpuParam_.devicePhyId));
         CHK_RET(hrtGetDeviceType(devType_));
         commAicpuParam_.deviceType = static_cast<u32>(devType_);
         CHK_RET(InitBinHandle());
@@ -365,9 +365,9 @@ namespace hccl
         commAicpuParam_.commConfig.taskExceptionEnable = Hccl::EnvConfig::GetInstance().GetLogConfig().GetDfsConfig().taskExceptionEnable;
         commAicpuParam_.commConfig.notifyWaitTimeout = Hccl::EnvConfig::GetInstance().GetRtsConfig().GetExecTimeOut();
         const auto opExpansionMode = GetCollCommOpExpansionMode(collComm_.get());
-        HCCL_RUN_INFO("[%s]success, commId[%s], deviceLogicId[%u], devicePhyId[%u], devType[%u], "
+        HCCL_RUN_INFO("[%s]success, commId[%s], userDevId[%u], devicePhyId[%u], devType[%u], "
             "userRank[%u], userRankSize[%u], opExpansionMode[%u], taskExceptionEnable[%d], notifyWaitTimeout[%u].",
-            __func__, collComm_->GetCommId().c_str(), commAicpuParam_.deviceLogicId, commAicpuParam_.devicePhyId,
+            __func__, collComm_->GetCommId().c_str(), commAicpuParam_.userDevId, commAicpuParam_.devicePhyId,
             commAicpuParam_.deviceType, commAicpuParam_.userRank, commAicpuParam_.userRankSize, opExpansionMode,
             commAicpuParam_.commConfig.taskExceptionEnable, commAicpuParam_.commConfig.notifyWaitTimeout);
 

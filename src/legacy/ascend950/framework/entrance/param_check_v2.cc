@@ -480,9 +480,9 @@ HcclResult HcomLoadRankTableFileV2(const char *clusterInfo, std::string &rankTab
         HCCL_ERROR("[RankTable]load ranktable failed, file is empty");
         return HCCL_E_PARA;
     }
-    s32 deviceLogicId = 0;
-    aclrtGetDevice(&deviceLogicId);
-    RankTableCrcBridge::GetInstance().RecordRankTableJsonCrc(deviceLogicId, rankTableM);
+    s32 userDevId = 0;
+    aclrtGetDevice(&userDevId);
+    RankTableCrcBridge::GetInstance().RecordRankTableJsonCrc(userDevId, rankTableM);
     return HCCL_SUCCESS;
 }
 

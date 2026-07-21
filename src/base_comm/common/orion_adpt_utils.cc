@@ -233,8 +233,8 @@ HcclResult PrepareUbConnBuildContext(const EndpointDesc &locEp, const EndpointDe
     CHK_RET(CommProtocolToLinkProtocol(locEp.protocol, ctx.protocol));
     CHK_RET(CommAddrToIpAddress(locEp.commAddr, ctx.locAddr));
     CHK_RET(CommAddrToIpAddress(rmtEp.commAddr, ctx.rmtAddr));
-    CHK_RET(hrtGetDevice(&ctx.deviceLogicId));
-    Hccl::TpManager::GetInstance(ctx.deviceLogicId).Init();
+    CHK_RET(hrtGetDevice(&ctx.userDevId));
+    Hccl::TpManager::GetInstance(ctx.userDevId).Init();
     if (channelQos > 7U) {
         HCCL_WARNING("[PrepareUbConnBuildContext] invalid channelQos[%u], expect [0, 7], use default qos[%u].",
             channelQos, Hccl::kRaUbGetTpInfoParamDefaultQos);

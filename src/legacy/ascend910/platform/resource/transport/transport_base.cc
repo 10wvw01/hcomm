@@ -55,9 +55,9 @@ HcclResult TransportBase::CheckDeviceId()
     u32 maxDeviceNum;
     CHK_RET(GetMaxDevNum(maxDeviceNum));
     bool invalidDevId =
-        machinePara_.deviceLogicId < 0 || (static_cast<u32>(machinePara_.deviceLogicId) >= maxDeviceNum);
+        machinePara_.userDevId < 0 || (static_cast<u32>(machinePara_.userDevId) >= maxDeviceNum);
     CHK_PRT_RET(invalidDevId,
-        HCCL_ERROR("[TransportBase][CheckDeviceId] deviceLogicId[%d] is invalid", machinePara_.deviceLogicId),
+        HCCL_ERROR("[TransportBase][CheckDeviceId] userDevId[%d] is invalid", machinePara_.userDevId),
         HCCL_E_INTERNAL);
     return HCCL_SUCCESS;
 }
@@ -408,7 +408,7 @@ HcclResult TransportBase::ParseReceivedExchangeData()
 
 HcclResult TransportBase::GetChipId(s64 &chipId)
 {
-    CHK_RET(hrtGetDeviceInfo(machinePara_.deviceLogicId, HcclRtDeviceModuleType::HCCL_RT_MODULE_TYPE_SYSTEM,
+    CHK_RET(hrtGetDeviceInfo(machinePara_.userDevId, HcclRtDeviceModuleType::HCCL_RT_MODULE_TYPE_SYSTEM,
         HcclRtDeviceInfoType::HCCL_INFO_TYPE_PHY_CHIP_ID, chipId));
     HCCL_DEBUG("[GetChipId]chipId: %ld", chipId);
     return HCCL_SUCCESS;
@@ -420,12 +420,12 @@ HcclResult TransportBase::ExchangeTgidMesg()
     CHK_RET(SalGetBareTgid(&sendInfo.pid)); // 当前进程id
     if (machinePara_.deviceType == DevType::DEV_TYPE_910_93) {
         s64 sdid = 0;
-        CHK_RET(hrtGetDeviceInfo(machinePara_.deviceLogicId, HcclRtDeviceModuleType::HCCL_RT_MODULE_TYPE_SYSTEM,
+        CHK_RET(hrtGetDeviceInfo(machinePara_.userDevId, HcclRtDeviceModuleType::HCCL_RT_MODULE_TYPE_SYSTEM,
             HcclRtDeviceInfoType::HCCL_INFO_TYPE_SDID, sdid));
         sendInfo.sdid = static_cast<s32>(sdid);
 
         s64 serverPhyIdx = 0;
-        CHK_RET(hrtGetDeviceInfo(machinePara_.deviceLogicId, HcclRtDeviceModuleType::HCCL_RT_MODULE_TYPE_SYSTEM,
+        CHK_RET(hrtGetDeviceInfo(machinePara_.userDevId, HcclRtDeviceModuleType::HCCL_RT_MODULE_TYPE_SYSTEM,
             HcclRtDeviceInfoType::HCCL_INFO_TYPE_SERVER_ID, serverPhyIdx));
         sendInfo.serverPhyIdx = static_cast<s32>(serverPhyIdx);
     }

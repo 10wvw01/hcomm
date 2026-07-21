@@ -305,13 +305,13 @@ bool HostUbConnection::GetTpInfo()
         ThrowAbnormalStatus(std::string(__func__));
     }
 
-    int32_t devLogicId = HrtGetDevice();
+    int32_t userDevId = HrtGetDevice();
     RaUbGetTpInfoParam p{};
     p.locAddr = locAddr;
     p.rmtAddr = rmtAddr;
     p.tpProtocol = tpProtocol;
     p.qos = static_cast<uint32_t>(qos_);
-    auto ret = TpManager::GetInstance(devLogicId).GetTpInfo(p, tpInfo, true);
+    auto ret = TpManager::GetInstance(userDevId).GetTpInfo(p, tpInfo, true);
 
     switch (ret) {
         case HcclResult::HCCL_E_AGAIN:

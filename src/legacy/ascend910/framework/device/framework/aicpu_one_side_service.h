@@ -78,7 +78,7 @@ private:
     HcclComStreamInfo execComStreamInfo_;
     u32 rankSize_{0};
     u32 rankId_{0};
-    u32 logicDevId_{0};
+    u32 userDevId_{0};
     u32 devId_{0};
     DevType devType_{DevType::DEV_TYPE_COUNT};
     int64_t chipId_{0};

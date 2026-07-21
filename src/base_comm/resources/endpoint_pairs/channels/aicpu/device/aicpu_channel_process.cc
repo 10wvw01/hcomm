@@ -103,7 +103,7 @@ HcclResult AicpuChannelProcess::AicpuChannelInit(HcclChannelUrmaRes *commParam)
         commParam->uniqueIdSize);
 
     CHK_RET(hrtSetWorkModeAicpu(true));
-    CHK_RET(hrtSetlocalDevice(commParam->deviceLogicId));
+    CHK_RET(hrtSetlocalDevice(commParam->userDevId));
     CHK_RET(hrtSetlocalDeviceType(static_cast<DevType>(commParam->deviceType)));
 
     std::lock_guard<std::mutex> addLock(mutex_);
@@ -177,7 +177,7 @@ HcclResult AicpuChannelProcess::InitHcommChannelRes(HcommChannelRes *commParam)
     CHK_PTR_NULL(commParam->channelTypeListAddr);
 
     CHK_RET(hrtSetWorkModeAicpu(true));
-    CHK_RET(hrtSetlocalDevice(commParam->deviceInfo.deviceLogicId));
+    CHK_RET(hrtSetlocalDevice(commParam->deviceInfo.userDevId));
     CHK_RET(hrtSetlocalDeviceType(static_cast<DevType>(commParam->deviceInfo.deviceType)));
 
     void **dataList = reinterpret_cast<void **>(commParam->channelDataListAddr);

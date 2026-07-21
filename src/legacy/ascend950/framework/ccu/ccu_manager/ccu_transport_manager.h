@@ -22,7 +22,7 @@ namespace Hccl {
 
 class CcuTransportMgr {
 public:
-    CcuTransportMgr(const CommunicatorImpl &comm, const int32_t devLogicId);
+    CcuTransportMgr(const CommunicatorImpl &comm, const int32_t userDevId);
     virtual ~CcuTransportMgr();
     CcuTransport       *Get(const LinkData &link);
     set<CcuTransport *> Get(RankId rank);
@@ -39,7 +39,7 @@ public:
 
 private:
     const CommunicatorImpl *comm{nullptr};
-    const int32_t devLogicId_{0};
+    const int32_t userDevId_{0};
     bool isDestroyed{false};
 
     unordered_map<LinkData, unique_ptr<CcuTransport>> ccuLink2TransportMap;

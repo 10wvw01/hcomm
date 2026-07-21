@@ -28,7 +28,7 @@ public:
     DpuManager();
     ~DpuManager();
 
-    HcclResult Init(const std::string &commId, u32 deviceLogicId);
+    HcclResult Init(const std::string &commId, u32 userDevId);
     HcclResult InitDpuKernel();
     HcclResult DeInitDpuKernel();
 
@@ -52,7 +52,7 @@ private:
     HcclResult WaitDpuKernelThreadTerminate();
 
     std::string commId_;
-    u32 devLogicId_{0};
+    u32 userDevId_{0};
     void *hostShareBuf_{nullptr};
     void* va_{nullptr};
     void* accessVA_{nullptr};

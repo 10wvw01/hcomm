@@ -70,7 +70,7 @@ public:
     uint32_t GetMyRankId() const;
 
     // 获取devicelogicId
-    s32 GetDeviceLogicId() const { return deviceLogicId_; }
+    s32 GetDeviceLogicId() const { return userDevId_; }
 
     // 获取Rank数量
     uint32_t GetRankSize() const {
@@ -148,7 +148,7 @@ private:
     HcclCommStatus commStatus_{HcclCommStatus::HCCL_COMM_STATUS_INVALID};
     
     ManagerCallbacks callbacks_; 
-    s32 deviceLogicId_{0};
+    s32 userDevId_{0};
     uint32_t index_{0};
 
     RankGraph* rankgraph_{nullptr};

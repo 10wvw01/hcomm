@@ -335,7 +335,7 @@ HcclResult TransportRoceMem::Connect(s32 timeoutSec)
     devicePhyId_ = (static_cast<NetDevContext *>(netDevCtx_))->GetPhyId();
     CHK_PRT_RET(devicePhyId_ == HOST_DEVICE_ID, HCCL_ERROR("[Connect] devicePhyId is invalid"), HCCL_E_INTERNAL);
     deviceLogicId_ = (static_cast<NetDevContext *>(netDevCtx_))->GetLogicId();
-    CHK_PRT_RET(deviceLogicId_ == HOST_DEVICE_ID, HCCL_ERROR("deviceLogicId is same as host device id"), HCCL_E_INTERNAL);
+    CHK_PRT_RET(deviceLogicId_ == HOST_DEVICE_ID, HCCL_ERROR("userDevId is same as host device id"), HCCL_E_INTERNAL);
     CHK_RET(CheckRdmaVal());
     CHK_PTR_NULL(dispatcher_);
     CHK_SMART_PTR_NULL(notifyPool_);

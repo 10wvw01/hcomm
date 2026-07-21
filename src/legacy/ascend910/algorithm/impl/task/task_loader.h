@@ -22,7 +22,7 @@
 namespace hccl {
 class TaskLoader {
 public:
-    explicit TaskLoader(const s32 deviceLogicId, const HcclDispatcher dispatcher);
+    explicit TaskLoader(const s32 userDevId, const HcclDispatcher dispatcher);
     ~TaskLoader();
 
     void Prepare(Stream *stream, SubCommInfo level0CommInfo);
@@ -47,7 +47,7 @@ private:
 
     std::shared_ptr<std::thread> ringThread_;
     uint32_t threadId_ = 0;
-    s32 deviceLogicId_;
+    s32 userDevId_;
     u32 userRank_ = 0;
     const HcclDispatcher dispatcher_;  // dispatcher引用
     Stream *stream_;                           // 执行线程对应的stream
