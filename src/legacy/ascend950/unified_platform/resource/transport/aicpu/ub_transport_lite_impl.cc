@@ -452,7 +452,7 @@ void UbTransportLiteImpl::ProfilingProcess(void *src, void *dst, u64 size, const
     slot->taskPara.ubDma.srcAddr   = reinterpret_cast<u64>(src);
     slot->taskPara.ubDma.dstAddr   = reinterpret_cast<u64>(dst);
     slot->taskPara.ubDma.size      = size;
-    slot->taskPara.ubDma.notifyId  = 0xff;
+    slot->taskPara.ubDma.notifyId  = INVALID_U32;
 }
 
 void UbTransportLiteImpl::ReduceProfilingProcess(void *src, void *dst, u64 size,
@@ -490,7 +490,7 @@ void UbTransportLiteImpl::ReduceProfilingProcess(void *src, void *dst, u64 size,
     slot->taskPara.Reduce.srcAddr   = reinterpret_cast<u64>(src);
     slot->taskPara.Reduce.dstAddr   = reinterpret_cast<u64>(dst);
     slot->taskPara.Reduce.size      = size;
-    slot->taskPara.Reduce.notifyId  = 0xff;
+    slot->taskPara.Reduce.notifyId  = INVALID_U32;
     slot->taskPara.Reduce.reduceOp  = static_cast<u8>(ConvertReduceOpToHcclReduceOp(reduceIn.reduceOp));
 }
 

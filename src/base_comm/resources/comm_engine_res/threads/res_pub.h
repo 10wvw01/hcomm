@@ -4,7 +4,7 @@
 #include <vector>
 #include <functional>
 #include "hccl/hccl_types.h"
-#include "log.h"
+#include "hccl/base.h"
 constexpr u32 INVALID_U32 = UINT32_MAX;
 #ifndef INVALID_U64_DEFINED
 #define INVALID_U64_DEFINED

@@ -430,6 +430,7 @@ void HcclCommTaskExceptionLite::FillReduceErrMsg(const Hccl::NewTaskInfo& taskIn
 {
     errMsgInfo.reduceType = taskInfo.taskPara.Reduce.reduceOp;
     errMsgInfo.notifyId = taskInfo.taskPara.Reduce.notifyId;
+    errMsgInfo.notifyValue = INVALID_U32;
     GetEidFromChannelHandle(taskInfo, errMsgInfo.locEid, errMsgInfo.rmtEid);
     errMsgInfo.ubCqeStatus = exceptionInfo.errorCode & 0xFF;
     errMsgInfo.linkType = Hccl::DfxLinkType(static_cast<Hccl::DfxLinkType::Value>(taskInfo.linkType));
@@ -444,6 +445,7 @@ void HcclCommTaskExceptionLite::FillDmaErrMsg(const Hccl::NewTaskInfo& taskInfo,
     const rtLogicCqReport_t &exceptionInfo)
 {
     errMsgInfo.notifyId = taskInfo.taskPara.ubDma.notifyId;
+    errMsgInfo.notifyValue = INVALID_U32;
     FillUbErrMsg(taskInfo, errMsgInfo, exceptionInfo);
 }
 
