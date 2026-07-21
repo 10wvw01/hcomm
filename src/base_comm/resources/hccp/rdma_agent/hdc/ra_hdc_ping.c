@@ -11,7 +11,6 @@
 #include "securec.h"
 #include "user_log.h"
 #include "ra_rs_err.h"
-#include "ra_rs_opcode.h"
 #include "ra_hdc_ping.h"
 
 int RaHdcPingInit(struct RaPingHandle *pingHandle, struct PingInitAttr *initAttr,

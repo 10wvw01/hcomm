@@ -13,7 +13,6 @@
 #include "hccp_nda.h"
 #include "ra_peer_nda.h"
 #include "ra_rs_comm.h"
-#include "ra_rs_opcode.h"
 
 HCCP_ATTRI_VISI_DEF int RaNdaGetDirectFlag(void *rdmaHandle, int *directFlag)
 {

@@ -15,6 +15,7 @@
 #include <infiniband/verbs.h>
 #include "hccp_common.h"
 #include "rdma_lite_common.h"
+#include "ra_rs_opcode.h"
 
 #define HOST_LITE_RESERVED 4
 #define RA_MR_MAX_NUM 8

@@ -24,7 +24,6 @@
 #include "rs.h"
 #include "ra_rs_err.h"
 #include "ra_rs_comm.h"
-#include "ra_rs_opcode.h"
 #include "rs_inner.h"
 #include "rs_epoll.h"
 #include "rs_ub.h"

@@ -13,7 +13,6 @@
 #include "hccp_ctx.h"
 #include "hccp_async_ctx.h"
 #include "ra_hdc_async_ctx.h"
-#include "ra_rs_opcode.h"
 #include "ra_ctx.h"
 
 HCCP_ATTRI_VISI_DEF int RaGetEidByIpAsync(void *ctxHandle, struct IpInfo ip[], union HccpEid eid[],

@@ -19,7 +19,6 @@
 #include "ra_rs_comm.h"
 #include "ra_ping.h"
 #include "ra_rs_err.h"
-#include "ra_rs_opcode.h"
 
 struct RaPingOps gRaHdcPingOps = {
     .raPingInit = RaHdcPingInit,
