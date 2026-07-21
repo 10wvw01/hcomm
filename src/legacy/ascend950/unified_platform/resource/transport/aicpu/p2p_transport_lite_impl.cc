@@ -13,6 +13,7 @@
 #include "binary_stream.h"
 #include "exception_util.h"
 #include "communicator_impl_lite_manager.h"
+#include "res_pub.h"
 
 namespace Hccl {
 constexpr u32 NOTIFY_RECORD_WRITE_VALUE = 1;
@@ -343,7 +344,7 @@ void P2PTransportLiteImpl::BuildP2PReadReduce(const StreamLite &stream, const Rm
         slot->taskPara.Reduce.srcAddr   = src;
         slot->taskPara.Reduce.dstAddr   = dst;
         slot->taskPara.Reduce.size      = blockSize;
-        slot->taskPara.Reduce.notifyId  = 0xff;
+        slot->taskPara.Reduce.notifyId  = INVALID_U32;
         slot->taskPara.Reduce.reduceOp  = static_cast<u8>(ConvertReduceOpToHcclReduceOp(reduceIn.reduceOp));
         src += offset;
         dst += offset;

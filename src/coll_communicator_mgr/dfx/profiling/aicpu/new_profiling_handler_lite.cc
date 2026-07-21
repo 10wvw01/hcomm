@@ -203,10 +203,12 @@ void NewProfilingHandlerLite::ReportHcclOpInfo(const NewDfxOpInfo &opInfo) const
     hcclOpInfo->dataType   = opInfo.dataType;
     hcclOpInfo->groupName  = cachedGroupName_;
     hcclOpInfo->ranksize   = cachedRankSize_;
-    HCCL_INFO("[NewProfilingHandlerLite][ReportHcclOpInfo] relay:%u, retry:%u, dataType:%u, algType:%u, count:%llu, "
-              "groupName:%lu, ranksize:%u, taskId:%u, streamId:%u",
-              hcclOpInfo->relay, hcclOpInfo->retry, hcclOpInfo->dataType, hcclOpInfo->algType, hcclOpInfo->count,
-              hcclOpInfo->groupName, hcclOpInfo->ranksize, hcclOpInfo->taskId, hcclOpInfo->streamId);
+    if (LIKELY(HcclCheckLogLevel(HCCL_LOG_INFO) == 0)) {
+        HCCL_INFO("[NewProfilingHandlerLite][ReportHcclOpInfo] relay:%u, retry:%u, dataType:%u, algType:%u, count:%llu, "
+                  "groupName:%lu, ranksize:%u, taskId:%u, streamId:%u",
+                  hcclOpInfo->relay, hcclOpInfo->retry, hcclOpInfo->dataType, hcclOpInfo->algType, hcclOpInfo->count,
+                  hcclOpInfo->groupName, hcclOpInfo->ranksize, hcclOpInfo->taskId, hcclOpInfo->streamId);
+    }
     ReportAdditionInfo(reporterData);
 }
 
@@ -243,9 +245,11 @@ void NewProfilingHandlerLite::ReportMainStreamTask(const FlagTaskInfo &flagTaskI
     uint32_t aicpuKernelTaskIdLow32 = static_cast<uint32_t>(aicpuKernelTaskId);
     flagtask->aicpuTaskId   = static_cast<uint16_t>(aicpuKernelTaskIdLow32 >> 16);
     flagtask->aicpuStreamId = static_cast<uint16_t>(aicpuKernelTaskIdLow32);
-    HCCL_INFO("[NewProfilingHandlerLite][ReportMainStreamTask] streamId:%u, taskId:%u, type:%u,"
-              "aicpuStreamId:%u, aicpuTaskId:%u",
-              flagtask->streamId, flagtask->taskId, flagtask->type, flagtask->aicpuStreamId, flagtask->aicpuTaskId);
+    if (LIKELY(HcclCheckLogLevel(HCCL_LOG_INFO) == 0)) {
+        HCCL_INFO("[NewProfilingHandlerLite][ReportMainStreamTask] streamId:%u, taskId:%u, type:%u,"
+                  "aicpuStreamId:%u, aicpuTaskId:%u",
+                  flagtask->streamId, flagtask->taskId, flagtask->type, flagtask->aicpuStreamId, flagtask->aicpuTaskId);
+    }
     ReportAdditionInfo(reporterData);
 }
 
@@ -477,6 +481,9 @@ void NewProfilingHandlerLite::GetTaskDetailInfosFromNewTaskInfo(
 
 void NewProfilingHandlerLite::ReportStreamTaskDetailsLog(TaskInfoCircularQueue &taskQueue) const
 {
+    if (LIKELY(HcclCheckLogLevel(HCCL_LOG_INFO) == 0)) {
+        return;
+    }
     u16 begin = taskQueue.GetBegin();
     u16 count = taskQueue.GetCount();
     for (u16 idx = begin, i = 0; i < count; idx = (idx + 1) % TaskInfoCircularQueue::GetCapacity(), i++) {
