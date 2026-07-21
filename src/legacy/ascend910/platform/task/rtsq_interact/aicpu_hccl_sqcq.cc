@@ -307,6 +307,9 @@ CqeStatus CqReportRecv(const CqeQueryInput &cqeQueryInput, rtLogicCqReport_t &cq
         const auto &reportOfOne =
             *((reinterpret_cast<rtLogicCqReport_t *>(recvInfo.cqe_addr)) + idx);  // 外部保证是有效的地址
         if (IsExceptionCqe(reportOfOne)) {
+            if (reportOfOne.sqeType != RT_STARS_SQE_TYPE_UDMA) {
+                continue;
+            }
             HCCL_ERROR("Task {%s} run failed of exception, idx:[%u], info:[%s]",
                        cqeQueryInput.ToString().c_str(),
                        idx,
