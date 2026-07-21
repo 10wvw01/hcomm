@@ -636,8 +636,11 @@ HcclResult HcommTeamMgr::BindChannels(HcommTeamHandle team, const HcommTeamBindC
             desc->memberNum, entry->hostTeam.memberNum), HCCL_E_PARA);
 
     for (uint32_t i = 0; i < entry->hostTeam.memberNum; i++) {
-        CHK_PRT_RET(desc->channelNumPerMember[i] == 0 || desc->channelsByMemberId[i] == nullptr,
-            HCCL_ERROR("[BindChannels] member[%u] channelNum or channels is invalid", i), HCCL_E_PARA);
+        // self member 不建到自己的 channel，channelNumPerMember[i]==0 合法；仅当声明了 channelNum>0
+        // 但 channelsByMemberId[i] 为空时才视为非法。
+        CHK_PRT_RET(desc->channelNumPerMember[i] != 0 && desc->channelsByMemberId[i] == nullptr,
+            HCCL_ERROR("[BindChannels] member[%u] channelNum[%llu] > 0 but channels is null",
+                i, static_cast<unsigned long long>(desc->channelNumPerMember[i])), HCCL_E_PARA);
     }
 
     std::vector<std::vector<uint64_t>> newChannels;
