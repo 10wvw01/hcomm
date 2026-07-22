@@ -54,7 +54,7 @@ STATIC void *RaHdcWorkerThread(void *arg)
         task.args.recvBuf = NULL;
     }
 
-    hccp_run_info("tidp:%ld exit", tidp);
+    hccp_run_info("tidp:%lu exit", (unsigned long)tidp);
     return NULL;
 }
 

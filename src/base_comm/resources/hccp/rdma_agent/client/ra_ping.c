@@ -367,8 +367,8 @@ STATIC int RaPingDeinitParaCheck(struct RaPingHandle *pingHandle)
             phyId, pingHandle->devIndex, devInfo.rdma.family, localIp, pingHandle->targetCnt,
             pingHandle->taskCnt);
     } else if (pingHandle->protocol == PROTOCOL_UDMA) {
-        hccp_run_info("Input parameters: eid_index[%u] eid[0x%016llx%016llx] target_cnt[%u] task_cnt[%u]",
-            devInfo.ub.eidIndex, devInfo.ub.eid.in6.subnetPrefix, devInfo.ub.eid.in6.interfaceId,
+        hccp_run_info("Input parameters: eid_index[%u] eid[0x%016llx:0x%016llx] target_cnt[%u] task_cnt[%u]",
+            devInfo.ub.eidIndex, (unsigned long long)devInfo.ub.eid.in6.subnetPrefix, (unsigned long long)devInfo.ub.eid.in6.interfaceId,
             pingHandle->targetCnt, pingHandle->taskCnt);
     } else {
         hccp_err("[deinit][ra_ping]protocol:%d do not support", pingHandle->protocol);

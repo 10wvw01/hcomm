@@ -1144,7 +1144,7 @@ STATIC int RsPingRoceGetTargetResult(struct RsPingCtxCb *pingCb, struct PingTarg
         result->state = PING_RESULT_STATE_INVALID;
     }
 
-    hccp_dbg("ip:0x%llx qpn:%u, state:%d sendCnt:%u recvCnt:%u timeoutCnt:%u rttMin:%u rttMax:%u rttAvg:%u",
+    hccp_dbg("ip:0x%08x qpn:%u, state:%d sendCnt:%u recvCnt:%u timeoutCnt:%u rttMin:%u rttMax:%u rttAvg:%u",
         target->ip.addr.s_addr, target->qpInfo.rdma.qpn, result->state, result->summary.sendCnt,
         result->summary.recvCnt, result->summary.timeoutCnt, result->summary.rttMin, result->summary.rttMax,
         result->summary.rttAvg);
@@ -1237,7 +1237,7 @@ STATIC void RsPingRocePingCbDeinit(unsigned int phyId, struct RsPingCtxCb *pingC
 
 STATIC void RsPingRoceAddTargetSuccess(struct PingTargetInfo *target, struct RsPingTargetInfo *targetInfo)
 {
-    hccp_info("target ip:0x%llx payload_size:%u add success, qpn:%u uuid:0x%llx",
+    hccp_info("target ip:0x%08x payload_size:%u add success, qpn:%u uuid:0x%llx",
         target->remoteInfo.ip.addr.s_addr, target->payload.size, targetInfo->qpInfo.rdma.qpn, targetInfo->uuid);
 }
 
@@ -1250,7 +1250,7 @@ STATIC void RsPingRocePingCbInitSuccess(unsigned int phyId, struct PingInitAttr 
 STATIC void RsPingRoceCannotFindTargetNode(unsigned int i, int ret, struct PingTargetCommInfo target,
     unsigned int phyId)
 {
-    hccp_err("rs_ping_roce_find_target_node i:%u failed, ret:%d ip:0x%llx qpn:%u phyId:%u",i, ret,
+    hccp_err("rs_ping_roce_find_target_node i:%u failed, ret:%d ip:0x%08x qpn:%u phyId:%u",i, ret,
         target.ip.addr.s_addr, target.qpInfo.rdma.qpn, phyId);
 }
 

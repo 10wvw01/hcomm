@@ -30,7 +30,7 @@ HcclResult HccsRegedMemMgr::RegisterMemory(HcommMem mem, const char *memTag, voi
 {
     HCCL_INFO("[%s] Begin", __FUNCTION__);
     CHK_RET(ValidateMemParams(mem, memHandle));
-    HCCL_INFO("[%s] addr[%p] size[%u] start", __FUNCTION__, mem.addr, mem.size);
+    HCCL_INFO("[%s] addr[%p] size[%llu] start", __FUNCTION__, mem.addr, (unsigned long long)mem.size);
 
     NetDevContext *netDevCtx = static_cast<NetDevContext *>(netDevCtx_);
     std::shared_ptr<LocalIpcRmaBufferMgr> localIpcRmaBufferMgr = netDevCtx->GetlocalIpcRmaBufferMgr();
@@ -65,8 +65,8 @@ HcclResult HccsRegedMemMgr::RegisterMemory(HcommMem mem, const char *memTag, voi
     *memHandle = static_cast<void *>(localIpcRmaBuffer.get());
     allRegisteredBuffers_.emplace_back(localIpcRmaBuffer, false);
 
-    HCCL_INFO("[%s] addr[%p] size[%u] memHandle[%p] allRegisteredBuffers_.size[%d]done",
-        __FUNCTION__, mem.addr, mem.size, *memHandle, allRegisteredBuffers_.size());
+    HCCL_INFO("[%s] addr[%p] size[%llu] memHandle[%p] allRegisteredBuffers_.size[%d]done",
+        __FUNCTION__, mem.addr, (unsigned long long)mem.size, *memHandle, allRegisteredBuffers_.size());
     return HCCL_SUCCESS;
 }
 
@@ -82,7 +82,7 @@ HcclResult HccsRegedMemMgr::UnregisterMemory(void* memHandle)
     hccl::LocalIpcRmaBuffer* buffer = static_cast<hccl::LocalIpcRmaBuffer*>(memHandle);
     void *addr = buffer->GetAddr();
     uint64_t size = buffer->GetSize();
-    HCCL_INFO("[%s] addr[%p] size[%u] memHandle[%p] start", __FUNCTION__, addr, size, memHandle);
+    HCCL_INFO("[%s] addr[%p] size[%llu] memHandle[%p] start", __FUNCTION__, addr, (unsigned long long)size, memHandle);
 
     // IsAlias() 直接区分父子buffer：
     //   - 父buffer (IsAlias()=false): 自己的key在tree中 → Del(ownKey)
@@ -108,7 +108,7 @@ HcclResult HccsRegedMemMgr::UnregisterMemory(void* memHandle)
     bool found = false;
     for (auto it = allRegisteredBuffers_.begin(); it != allRegisteredBuffers_.end(); it++) {
         if (it->first.get() == buffer) {
-            HCCL_INFO("[%s] addr[%p] size[%u] memHandle[%p]", __FUNCTION__, addr, size, memHandle);
+            HCCL_INFO("[%s] addr[%p] size[%llu] memHandle[%p]", __FUNCTION__, addr, (unsigned long long)size, memHandle);
             // IsInTree判断tree中是否还有该key的引用
             if (!localIpcRmaBufferMgr->IsInTree(ownKey)) {
                 it = allRegisteredBuffers_.erase(it);
@@ -139,13 +139,13 @@ HcclResult HccsRegedMemMgr::SerializeToMemDesc(const EndpointDesc &endpointDesc,
     CHK_PTR_NULL(descLen);
 
     std::string &ipcRmaBufferDesc = localIpcRmaBuffer->Serialize();
-    HCCL_INFO("[%s] ipcRmaBufferDesc.len[%u]", __FUNCTION__, ipcRmaBufferDesc.length());
+    HCCL_INFO("[%s] ipcRmaBufferDesc.len[%zu]", __FUNCTION__, ipcRmaBufferDesc.length());
 
     ipcRmaBufferDesc.resize(ipcRmaBufferDesc.length() + sizeof(EndpointDesc));
     // put the EndpointDesc at the end of the Serialize-ed buf
     if(memcpy_s(const_cast<char *>(ipcRmaBufferDesc.c_str()) + (ipcRmaBufferDesc.length() - sizeof(EndpointDesc)),
         sizeof(EndpointDesc), &endpointDesc, sizeof(EndpointDesc)) != EOK) {
-        HCCL_ERROR("[RoceRegedMemMgr][SerializeToMemDesc] [%s] endpointDesc memcpy_s failed.", __func__);
+        HCCL_ERROR("[HccsRegedMemMgr][SerializeToMemDesc] [%s] endpointDesc memcpy_s failed.", __func__);
         return HCCL_E_INTERNAL;
     }
 
@@ -186,15 +186,15 @@ HcclResult HccsRegedMemMgr::DeSerializeFromMemDesc(const void *memDesc, uint32_t
     HCCL_INFO("[%s] descLen[%u] memDesc[%s]", __FUNCTION__, descLen, description);
 
     if (descLen <= sizeof(EndpointDesc)) {
-        HCCL_ERROR("[HccsRegedMemMgr][DeSerializeFromMemDesc] [%s] descLen :%u too small error. need more than size:[%llu]",
-            __func__, sizeof(EndpointDesc));
+        HCCL_ERROR("[HccsRegedMemMgr][DeSerializeFromMemDesc] [%s] descLen :%u too small error. need more than size:[%zu]",
+            __func__, descLen, (size_t)sizeof(EndpointDesc));
         return HCCL_E_INTERNAL;
     }
 
     uint32_t ipcRmaBufferDescLen = descLen - sizeof(EndpointDesc);
     if (memcpy_s(&endpointDesc, sizeof(EndpointDesc), description + ipcRmaBufferDescLen, sizeof(EndpointDesc)) != EOK) {
-        HCCL_ERROR("[HccsRegedMemMgr][DeSerializeFromMemDesc] [%s] endpointDesc copy error. aim size:[%llu]",
-            __func__, sizeof(EndpointDesc));
+        HCCL_ERROR("[HccsRegedMemMgr][DeSerializeFromMemDesc] [%s] endpointDesc copy error. aim size:[%zu]",
+            __func__, (size_t)sizeof(EndpointDesc));
         return HCCL_E_INTERNAL;
     }
 
@@ -202,7 +202,7 @@ HcclResult HccsRegedMemMgr::DeSerializeFromMemDesc(const void *memDesc, uint32_t
     ipcRmaBufferDesc.resize(ipcRmaBufferDescLen);
     if (memcpy_s(const_cast<char *>(ipcRmaBufferDesc.c_str()), ipcRmaBufferDescLen,
                 description, ipcRmaBufferDescLen) != EOK) {
-        HCCL_ERROR("[HccsRegedMemMgr][DeSerializeFromMemDesc] [%s] ipcRmaBufferDesc copy error. aim size:[%llu]",
+        HCCL_ERROR("[HccsRegedMemMgr][DeSerializeFromMemDesc] [%s] ipcRmaBufferDesc copy error. aim size:[%u]",
             __func__, ipcRmaBufferDescLen);
         return HCCL_E_INTERNAL;
     }
@@ -280,7 +280,7 @@ HcclResult HccsRegedMemMgr::MemoryImport(const void *memDesc, uint32_t descLen, 
     auto resultPair = remoteIpcRmaBufferMgr_.Find(memKey);
     if(!resultPair.first) {
         HCCL_INFO("[HccsRegedMemMgr][%s] addr[%p], size[%lu] has Not Found!",
-            __FUNCTION__, memKey.Addr(), memKey.Size());
+            __FUNCTION__, reinterpret_cast<void*>(memKey.Addr()), memKey.Size());
         CHK_RET(AddMem(memKey, remoteIpcRmaBuffer));
     }
 
@@ -309,7 +309,7 @@ HcclResult HccsRegedMemMgr::MemoryUnimport(const void *memDesc, uint32_t descLen
     auto resultPair = remoteIpcRmaBufferMgr_.Find(memKey);
     if(!resultPair.first) {
         HCCL_ERROR("[HccsRegedMemMgr][%s] addr[%p], size[%lu] has Not Found!",
-            __FUNCTION__, memKey.Addr(), memKey.Size());
+            __FUNCTION__, reinterpret_cast<void*>(memKey.Addr()), memKey.Size());
         return HCCL_E_NOT_FOUND;
     }
     remoteIpcRmaBuffer = resultPair.second;

@@ -61,7 +61,7 @@ STATIC void RaRdevCheckNotifyMr(struct RaRdmaHandle *rdmaHandle, uint64_t va, ui
 {
     if ((rdmaHandle->notifyVa <= (va + size)) && (va <= (rdmaHandle->notifyVa + rdmaHandle->notifySize))) {
         hccp_run_warn("[check][ra_mr]phyId:%u notify{va:0x%llx size:0x%llx} overlap input{va:0x%llx size:0x%llx}",
-            rdmaHandle->rdevInfo.phyId, rdmaHandle->notifyVa, rdmaHandle->notifySize, va, size);
+            rdmaHandle->rdevInfo.phyId, (unsigned long long)rdmaHandle->notifyVa, (unsigned long long)rdmaHandle->notifySize, (unsigned long long)va, (unsigned long long)size);
     }
 }
 

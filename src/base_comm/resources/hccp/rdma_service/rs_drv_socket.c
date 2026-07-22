@@ -113,7 +113,7 @@ enum RsHardwareType RsGetDeviceType(unsigned int phyId)
 
     ret = DlHalGetDeviceInfo(logicId, MODULE_TYPE_SYSTEM, INFO_TYPE_BOARD_ID, &boardId);
     CHK_PRT_RETURN(ret != 0, hccp_err("dl_hal_get_device_info board_id failed, ret[%d]", ret), RS_HARDWARE_UNKNOWN);
-    hccp_info("board_id is (0x%llx)", boardId);
+    hccp_info("board_id is (0x%llx)", (unsigned long long)boardId);
     boardType = (unsigned int)((uint64_t)boardId & (0xfff0));
     ret = DlHalGetDeviceInfo(logicId, MODULE_TYPE_SYSTEM, INFO_TYPE_VERSION, &deviceInfo);
     CHK_PRT_RETURN(ret != 0, hccp_err("dl_hal_get_device_info device_info failed, ret(%d), phyId(%u)", ret, phyId),
