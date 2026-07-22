@@ -204,7 +204,7 @@ bool TaskExceptionHost::ProcessDpuException(const rtExceptionInfo_t* exceptionIn
         }
         if (hcclRet != 0) { // 有dpu任务出错
             HCCL_ERROR("[TaskExceptionHost][ProcessDpuException] Task from HCCL run failed.");
-            HCCL_ERROR("[TaskExceptionHost][ProcessDpuException] errorCode[%d], devId[%u], commId[%s]", hcclRet, exceptionInfo->deviceid, commId.c_str());
+            HCCL_ERROR("[TaskExceptionHost][ProcessDpuException] errorCode[%u], devId[%u], commId[%s]", hcclRet, exceptionInfo->deviceid, commId.c_str());
             ret = memset_s(reinterpret_cast<uint8_t *>(pairMap.second[exceptionInfo->deviceid]) + sizeof(uint8_t) + sizeof(uint16_t), sizeof(uint16_t), 0, sizeof(uint16_t)); // 清空 dpu taskexception共享内存内容
             if (ret != EOK) {
                 HCCL_ERROR("memset_s clean dpu taskexception failed: %d", ret);

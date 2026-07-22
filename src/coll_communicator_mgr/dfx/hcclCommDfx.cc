@@ -76,7 +76,7 @@ void HcclCommDfx::AddTaskInfoCallbackLog(const Hccl::TaskParam &taskParam, const
             if (handleIt == handleMap.end()) {
                 continue;
             }
-            HCCL_INFO("[%s]idx[%u]: channelId[%u], remoteRankId[%u], channelHandle[0x%llx]",
+            HCCL_INFO("[%s]idx[%d]: channelId[%u], remoteRankId[%u], channelHandle[0x%llx]",
                 __func__, idx, profInfo.channelId[idx], handleIt->second, profInfo.channelHandle[idx]);
         }
     }

@@ -137,7 +137,7 @@ HcclResult CollCommAicpu::InitThreads(ThreadMgrAicpuParam *param)
     CHK_PTR_NULL(threadArray);
     for (size_t i = 0; i < outThreads.size(); ++i) {
         threadArray[i] = reinterpret_cast<ThreadHandle>(outThreads[i].get());  // 拷贝裸指针
-        HCCL_INFO("[CollCommAicpu][%s] threadArray[%u] = [%lu]", __func__, i, threadArray[i]);
+        HCCL_INFO("[CollCommAicpu][%s] threadArray[%zu] = [%lu]", __func__, i, threadArray[i]);
         CHK_RET(RegisterThreadAddDfxTaskInfo(threadArray[i]));
     }
     std::unique_lock<std::shared_mutex> rwLock(threadMutex_);
@@ -293,7 +293,7 @@ HcclResult CollCommAicpu::NotifyFree(NotifyMgrAicpuParam *param)
     CHK_PTR_NULL(notifyArray);
     for (size_t i = 0; i < notifyNum; ++i) {
         LocalNotify* notify = reinterpret_cast<LocalNotify*>(notifyArray[i]);
-        HCCL_INFO("[CollCommAicpu][%s] notifyArray[%u]=[%lu]", __func__, i, notifyArray[i]);
+        HCCL_INFO("[CollCommAicpu][%s] notifyArray[%zu]=[%lu]", __func__, i, notifyArray[i]);
         auto it = std::find_if(notifys_.begin(), notifys_.end(),
             [notify](const std::unique_ptr<LocalNotify>& ptr) {
             return ptr.get() == notify;
@@ -318,7 +318,7 @@ HcclResult CollCommAicpu::NotifyAlloc(NotifyMgrAicpuParam *param)
     std::string notifysStr = std::string(param->notifyParam, NOTIFY_UNIQUE_ID_MAX_SIZE);
     std::string hcomId(param->hcomId);
     size_t notifySize = notifys_.size();
-    HCCL_INFO("[CollCommAicpu][%s] comm identifier[%s], alloc notifys num[%u] begin, before notifySize[%u]",
+    HCCL_INFO("[CollCommAicpu][%s] comm identifier[%s], alloc notifys num[%u] begin, before notifySize[%zu]",
         __func__, hcomId.c_str(), notifyNum, notifySize);
     if (UNLIKELY(HcclCheckLogLevel(HCCL_LOG_INFO))) {
         std::ostringstream oss;

@@ -66,7 +66,7 @@ HcclResult ThreadMgr::CheckThreadNum(CommEngine engine, uint32_t threadNum, uint
         return HCCL_E_UNAVAIL;
     }
 
-    HCCL_INFO("[ThreadMgr][%s] Hcom[%s] HcclThreadAcquire quota: engine[%s] threadNum[%llu].",
+    HCCL_INFO("[ThreadMgr][%s] Hcom[%s] HcclThreadAcquire quota: engine[%s] threadNum[%u].",
         __func__, commId_.c_str(), GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), remainQuota);
     return CheckNotifyNum(engine, threadNum, notifyNumPerThread);
 }
@@ -126,7 +126,7 @@ HcclResult ThreadMgr::SupplementNotify(CommEngine engine, uint32_t threadNum, Th
             CHK_RET(CheckNotifyNum(engine, 1, supplementNotifyNum));
             ret = threads[i]->SupplementNotify(supplementNotifyNum);
             if (ret != HCCL_SUCCESS) {
-                HCCL_ERROR("[ThreadMgr][%s] Failed to supplement notify[%u] on thread index[%u], ret[%d]",
+                HCCL_ERROR("[ThreadMgr][%s] Failed to supplement notify[%u] on thread index[%zu], ret[%d]",
                     __func__, supplementNotifyNum, i, ret);
                 return ret;
             }
@@ -306,12 +306,12 @@ HcclResult ThreadMgr::AssignThreadHandles(CommEngine engine,
         CHK_RET(SupplementThread(engine, newThreads, hostHandle));
         for (size_t i = 0; i < newThreads.size(); ++i) {
             threads[i] = hostHandle[i];
-            HCCL_INFO("[ThreadMgr][%s] aicpu threadArray[%u] = [%lu]", __func__, i, threads[i]);
+            HCCL_INFO("[ThreadMgr][%s] aicpu threadArray[%zu] = [%lu]", __func__, i, threads[i]);
         }
     } else {
         for (size_t i = 0; i < newThreads.size(); ++i) {
             threads[i] = reinterpret_cast<ThreadHandle>(newThreads[i].get());
-            HCCL_INFO("[ThreadMgr][%s] host threadArray[%u] = [%lu]", __func__, i, threads[i]);
+            HCCL_INFO("[ThreadMgr][%s] host threadArray[%zu] = [%lu]", __func__, i, threads[i]);
         }
     }
     return HCCL_SUCCESS;
@@ -502,7 +502,7 @@ HcclResult ThreadMgr::ThreadExportToCommEngineAicpu(uint32_t threadNum, const Th
             exportedThreads[index[i]] = aicpuHandle[i];
             CHK_RET(hostThreads[i]->AddThreadHandleToMap(dstCommEngine, aicpuHandle[i]));
             threadHandleOthersToCpu_[aicpuHandle[i]] = threads[index[i]];
-            HCCL_INFO("[ThreadMgr][%s] aicpu threadArray[%u] = [%lu]", __func__, i, aicpuHandle[i]);
+            HCCL_INFO("[ThreadMgr][%s] aicpu threadArray[%zu] = [%lu]", __func__, i, aicpuHandle[i]);
         }
     }
     return HCCL_SUCCESS;

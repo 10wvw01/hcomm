@@ -66,7 +66,7 @@ HcclResult ChannelManager::CheckChannelParam(CommEngine engine,
             channelDesc[descIdx].channelProtocol != COMM_PROTOCOL_ROCE &&
             channelDesc[descIdx].channelProtocol != COMM_PROTOCOL_HCCS_ONLY &&
             channelDesc[descIdx].channelProtocol != COMM_PROTOCOL_SIO,
-            HCCL_ERROR("[%s]Unsupported protocol[%d] found in channeldesc, protocol: %d.", __func__,
+            HCCL_ERROR("[%s]Unsupported protocol[%u] found in channeldesc, protocol: %d.", __func__,
                 descIdx, channelDesc[descIdx].channelProtocol), HCCL_E_PARA);
         
         // 检查engine支持情况
