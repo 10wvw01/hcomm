@@ -122,13 +122,13 @@ HcclResult CreateBuiltinEndpoint(const EndpointDesc *endpoint, EndpointHandle *e
     std::unique_ptr<Endpoint> endpointPtr = nullptr;
     HcclResult ret = Endpoint::CreateEndpoint(*endpoint, endpointPtr);
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("call Endpoint::CreateEndpoint failed");
+        HCCL_ERROR("[%s] call Endpoint::CreateEndpoint failed", __func__);
         return ret;
     }
     CHK_PTR_NULL(endpointPtr);
     ret = endpointPtr->Init();
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("call endpointPtr->Init failed");
+        HCCL_ERROR("[%s] call endpointPtr->Init failed", __func__);
         return ret;
     }
 
@@ -260,7 +260,7 @@ HcommResult ProcessHcommChannelDescs(const HcommChannelDesc &channelDesc, HcommC
     if (channelDescFinal.channelName != nullptr) {
         size_t nameLen = strnlen(channelDescFinal.channelName, HCOMM_CHANNEL_NAME_MAX_LEN + 1);
         if (nameLen > HCOMM_CHANNEL_NAME_MAX_LEN) {
-            HCCL_ERROR("[%s] channelName too long, max len[%u].", __func__, HCOMM_CHANNEL_NAME_MAX_LEN);
+            HCCL_ERROR("[%s] channelName too long, max len[%u B].", __func__, HCOMM_CHANNEL_NAME_MAX_LEN);
             return HCCL_E_PARA;
         }
     }
@@ -341,7 +341,7 @@ HcommResult HcommEndpointGet(EndpointHandle endpointHandle, void **endpoint)  //
         __func__, endpointHandle), HCCL_E_NOT_FOUND);
 
     *endpoint = static_cast<void *>(it);
-    HCCL_INFO("[%s] START. endpointHandle[0x%llx] endpoint[0x%llx].",__func__, endpointHandle, endpoint);
+    HCCL_INFO("[%s] START. endpointHandle[%p] endpoint[%p].",__func__, endpointHandle, endpoint);
     return HCCL_SUCCESS;
 }
 
@@ -368,7 +368,7 @@ HcommResult HcommEndpointCreate(const EndpointDesc *endpoint, EndpointHandle *en
 HcommResult HcommEndpointDestroy(EndpointHandle endpointHandle)
 {
     (void)HcommResMgrInit();
-    HCCL_INFO("[%s] START. endpointHandle[0x%llx].",__func__, endpointHandle);
+    HCCL_INFO("[%s] START. endpointHandle[%p].",__func__, endpointHandle);
 #ifdef ENABLE_EXPERIMENTAL
     bool handled = false;
     CHK_RET(static_cast<HcclResult>(PluginEndpointDestroy(endpointHandle, handled)));
@@ -386,7 +386,7 @@ HcommResult HcommEndpointDestroy(EndpointHandle endpointHandle)
         HCCL_ERROR("[%s] HcclGetThreadDeviceId failed, ret[%d]", __func__, devLogicIdSigned), HCCL_E_INTERNAL);
     EndpointMonitor::GetInstance(devLogicIdSigned).RemoveEpHandleFromEndpointMonitor(endpointHandle);
     auto ret = g_EndpointMap.RemoveEndpoint(endpointHandle);
-    CHK_PRT_RET(ret == false, HCCL_ERROR("[%s] endpoint not found, endpointHandle[0x%llx]",
+    CHK_PRT_RET(ret == false, HCCL_ERROR("[%s] endpoint not found, endpointHandle[%p]",
         __func__, endpointHandle), HCCL_E_NOT_FOUND);
     endpointHandle = nullptr;
 
@@ -438,7 +438,7 @@ HcommResult HcommMemReg(EndpointHandle endpointHandle, const char *memTag, const
     CHK_PTR_NULL(mem);
     CHK_PTR_NULL(memHandle);
     (void)HcommResMgrInit();
-    HCCL_INFO("[%s] START. endpointHandle[0x%llx].",__func__, endpointHandle);
+    HCCL_INFO("[%s] START. endpointHandle[%p].",__func__, endpointHandle);
 #ifdef ENABLE_EXPERIMENTAL
     bool handled = false;
     CHK_RET(static_cast<HcclResult>(PluginMemReg(endpointHandle, memTag, mem, memHandle, handled)));
@@ -448,7 +448,7 @@ HcommResult HcommMemReg(EndpointHandle endpointHandle, const char *memTag, const
 #endif
 
     auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
-    CHK_PRT_RET(endpoint == nullptr, HCCL_ERROR("[%s] endpoint not found, endpointHandle[0x%llx]",
+    CHK_PRT_RET(endpoint == nullptr, HCCL_ERROR("[%s] endpoint not found, endpointHandle[%p]",
         __func__, endpointHandle), HCCL_E_NOT_FOUND);
     CHK_RET(RefreshEndpointContext(endpoint->GetEndpointDesc()));
     CHK_RET(endpoint->RegisterMemory(*mem, memTag, reinterpret_cast<void **>(memHandle)));
@@ -461,7 +461,7 @@ HcommResult HcommMemUnreg(EndpointHandle endpointHandle, HcommMemHandle memHandl
     CHK_PTR_NULL(memHandle);
     (void)HcommResMgrInit();
     EXCEPTION_HANDLE_BEGIN
-    HCCL_INFO("[%s] START. endpointHandle[0x%llx].",__func__, endpointHandle);
+    HCCL_INFO("[%s] START. endpointHandle[%p].",__func__, endpointHandle);
 #ifdef ENABLE_EXPERIMENTAL
     bool handled = false;
     CHK_RET(static_cast<HcclResult>(PluginMemUnreg(endpointHandle, memHandle, handled)));
@@ -471,7 +471,7 @@ HcommResult HcommMemUnreg(EndpointHandle endpointHandle, HcommMemHandle memHandl
 #endif
 
     auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
-    CHK_PRT_RET(endpoint == nullptr, HCCL_ERROR("[%s] endpoint not found, endpointHandle[0x%llx]",
+    CHK_PRT_RET(endpoint == nullptr, HCCL_ERROR("[%s] endpoint not found, endpointHandle[%p]",
         __func__, endpointHandle), HCCL_E_NOT_FOUND);
     CHK_RET(RefreshEndpointContext(endpoint->GetEndpointDesc()));
     CHK_RET(endpoint->UnregisterMemory(memHandle));
@@ -486,7 +486,7 @@ HcommResult HcommMemExport(EndpointHandle endpointHandle, HcommMemHandle memHand
     CHK_PTR_NULL(memDesc);
     CHK_PTR_NULL(memDescLen);
     (void)HcommResMgrInit();
-    HCCL_INFO("[%s] START. endpointHandle[0x%llx].",__func__, endpointHandle);
+    HCCL_INFO("[%s] START. endpointHandle[%p].",__func__, endpointHandle);
 #ifdef ENABLE_EXPERIMENTAL
     bool handled = false;
     CHK_RET(static_cast<HcclResult>(PluginMemExport(endpointHandle, memHandle, memDesc, memDescLen, handled)));
@@ -496,7 +496,7 @@ HcommResult HcommMemExport(EndpointHandle endpointHandle, HcommMemHandle memHand
 #endif
 
     auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
-    CHK_PRT_RET(endpoint == nullptr, HCCL_ERROR("[%s] endpoint not found, endpointHandle[0x%llx]",
+    CHK_PRT_RET(endpoint == nullptr, HCCL_ERROR("[%s] endpoint not found, endpointHandle[%p]",
         __func__, endpointHandle), HCCL_E_NOT_FOUND);
     CHK_RET(RefreshEndpointContext(endpoint->GetEndpointDesc()));
     CHK_RET(endpoint->MemoryExport(memHandle, memDesc, memDescLen));
@@ -507,9 +507,9 @@ HcommResult HcommMemImport(EndpointHandle endpointHandle, const void *memDesc, u
 {
     CHK_PTR_NULL(memDesc);
     CHK_PTR_NULL(outMem);
-    CHK_PRT_RET(descLen == 0, HCCL_ERROR("[%s] descLen[0] is invalid", __func__), HCCL_E_PARA);
+    CHK_PRT_RET(descLen == 0, HCCL_ERROR("[%s] descLen[%u] is invalid", __func__, static_cast<unsigned>(descLen)), HCCL_E_PARA);
     (void)HcommResMgrInit();
-    HCCL_INFO("[%s] START. endpointHandle[0x%llx].",__func__, endpointHandle);
+    HCCL_INFO("[%s] START. endpointHandle[%p].",__func__, endpointHandle);
 #ifdef ENABLE_EXPERIMENTAL
     bool handled = false;
     CHK_RET(static_cast<HcclResult>(PluginMemImport(endpointHandle, memDesc, descLen, outMem, handled)));
@@ -519,7 +519,7 @@ HcommResult HcommMemImport(EndpointHandle endpointHandle, const void *memDesc, u
 #endif
 
     auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
-    CHK_PRT_RET(endpoint == nullptr, HCCL_ERROR("[%s] endpoint not found, endpointHandle[0x%llx]",
+    CHK_PRT_RET(endpoint == nullptr, HCCL_ERROR("[%s] endpoint not found, endpointHandle[%p]",
         __func__, endpointHandle), HCCL_E_NOT_FOUND);
     CHK_RET(RefreshEndpointContext(endpoint->GetEndpointDesc()));
     CHK_PTR_NULL(outMem);
@@ -533,7 +533,7 @@ HcommResult HcommMemUnimport(EndpointHandle endpointHandle, const void *memDesc,
 {
     CHK_PTR_NULL(memDesc);
     (void)HcommResMgrInit();
-    HCCL_INFO("[%s] START. endpointHandle[0x%llx].",__func__, endpointHandle);
+    HCCL_INFO("[%s] START. endpointHandle[%p].",__func__, endpointHandle);
 #ifdef ENABLE_EXPERIMENTAL
     bool handled = false;
     CHK_RET(static_cast<HcclResult>(PluginMemUnimport(endpointHandle, memDesc, descLen, handled)));
@@ -543,7 +543,7 @@ HcommResult HcommMemUnimport(EndpointHandle endpointHandle, const void *memDesc,
 #endif
 
     auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
-    CHK_PRT_RET(endpoint == nullptr, HCCL_ERROR("[%s] endpoint not found, endpointHandle[0x%llx]",
+    CHK_PRT_RET(endpoint == nullptr, HCCL_ERROR("[%s] endpoint not found, endpointHandle[%p]",
         __func__, endpointHandle), HCCL_E_NOT_FOUND);
     CHK_RET(RefreshEndpointContext(endpoint->GetEndpointDesc()));
     CHK_RET(endpoint->MemoryUnimport(memDesc, descLen));
@@ -554,10 +554,10 @@ HcommResult HcommMemUnimport(EndpointHandle endpointHandle, const void *memDesc,
 HcommResult HcommMemGrant(EndpointHandle endpointHandle, const HcommMemGrantInfo *remoteGrantInfo)
 {
     CHK_PTR_NULL(remoteGrantInfo);
-    HCCL_INFO("[%s] START. endpointHandle[0x%llx].",__func__, endpointHandle);
+    HCCL_INFO("[%s] START. endpointHandle[%p].",__func__, endpointHandle);
 
     auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
-    CHK_PRT_RET(endpoint == nullptr, HCCL_ERROR("[%s] endpoint not found, endpointHandle[0x%llx]",
+    CHK_PRT_RET(endpoint == nullptr, HCCL_ERROR("[%s] endpoint not found, endpointHandle[%p]",
         __func__, endpointHandle), HCCL_E_NOT_FOUND);
     CHK_RET(endpoint->MemoryGrant(remoteGrantInfo));
     return HCCL_SUCCESS;
@@ -575,7 +575,7 @@ HcommResult HcommMemGetAllMemHandles(EndpointHandle endpointHandle, void **memHa
     CHK_PTR_NULL(memHandleNum);
 
     auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
-    CHK_PRT_RET(endpoint == nullptr, HCCL_ERROR("[%s] endpoint not found, endpointHandle[0x%llx]",
+    CHK_PRT_RET(endpoint == nullptr, HCCL_ERROR("[%s] endpoint not found, endpointHandle[%p]",
         __func__, endpointHandle), HCCL_E_NOT_FOUND);
     CHK_RET(endpoint->GetAllMemHandles(memHandles, memHandleNum));
     return HCCL_SUCCESS;
@@ -587,9 +587,9 @@ HcommResult HcommCollectiveChannelCreate(EndpointHandle endpointHandle, CommEngi
 {
     CHK_PTR_NULL(channelDescs);
     CHK_PTR_NULL(channels);
-    CHK_PRT_RET((channelNum == 0), HCCL_ERROR("[%s]Invalid channelNum, channelNum[%u]",
+    CHK_PRT_RET((channelNum == 0), HCCL_ERROR("[%s] Invalid channelNum, channelNum[%u]",
         __func__, channelNum), HCCL_E_PARA);
-    HCCL_INFO("[%s] START. endpointHandle[0x%llx], engine[%s], channelNum[%u].",
+    HCCL_INFO("[%s] START. endpointHandle[%p], engine[%s], channelNum[%u].",
         __func__, endpointHandle, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), channelNum);
 
     std::vector<HcommChannelDesc> channelDescFinals;
@@ -600,7 +600,7 @@ HcommResult HcommCollectiveChannelCreate(EndpointHandle endpointHandle, CommEngi
 HcommResult HcommChannelUpdateMemInfo(HcommMemHandle *memHandles, uint32_t memHandleNum, ChannelHandle channelHandle)
 {
     CHK_PTR_NULL(memHandles);
-    CHK_PRT_RET((memHandleNum == 0), HCCL_ERROR("[%s]Invalid memHandleNum, memHandleNum is 0.", __func__),
+    CHK_PRT_RET((memHandleNum == 0), HCCL_ERROR("[%s] Invalid memHandleNum, memHandleNum is 0.", __func__),
         HCCL_E_PARA);
 #ifdef ENABLE_EXPERIMENTAL
     bool handled = false;
@@ -619,9 +619,9 @@ HcommResult HcommChannelCreate(EndpointHandle endpointHandle, CommEngine engine,
     CHK_PTR_NULL(endpointHandle);
     CHK_PTR_NULL(channelDescs);
     CHK_PTR_NULL(channels);
-    CHK_PRT_RET((channelNum == 0), HCCL_ERROR("[%s]Invalid channelNum, channelNum[%u]",
+    CHK_PRT_RET((channelNum == 0), HCCL_ERROR("[%s] Invalid channelNum, channelNum[%u]",
         __func__, channelNum), HCCL_E_PARA);
-    HCCL_INFO("[%s] START. endpointHandle[0x%llx], engine[%s], channelNum[%u].",
+    HCCL_INFO("[%s] START. endpointHandle[%p], engine[%s], channelNum[%u].",
         __func__, endpointHandle, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), channelNum);
     auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
     if (endpoint != nullptr) {
@@ -667,7 +667,7 @@ HcommResult HcommChannelGetStatus(const ChannelHandle *channelList, uint32_t lis
 {
     CHK_PTR_NULL(channelList);
     CHK_PTR_NULL(statusList);
-    CHK_PRT_RET((listNum == 0), HCCL_ERROR("[%s]Invalid listNum, listNum[%u]",
+    CHK_PRT_RET((listNum == 0), HCCL_ERROR("[%s] Invalid listNum, listNum[%u]",
         __func__, listNum), HCCL_E_PARA);
     (void)HcommResMgrInit();
 #ifdef ENABLE_EXPERIMENTAL
@@ -718,7 +718,7 @@ HcommResult HcommChannelDestroy(const ChannelHandle *channels, uint32_t channelN
 {
     CHK_PTR_NULL(channels);
     (void)HcommResMgrInit();
-    CHK_PRT_RET((channelNum == 0), HCCL_ERROR("[%s]Invalid channelNum, channelNum[%u]",
+    CHK_PRT_RET((channelNum == 0), HCCL_ERROR("[%s] Invalid channelNum, channelNum[%u]",
         __func__, channelNum), HCCL_E_PARA);
     std::vector<ChannelHandle> builtinChannels;
     builtinChannels.reserve(channelNum);
@@ -808,11 +808,11 @@ HcommResult HcommThreadAllocWithConfig(CommEngine engine, uint32_t threadNum,
     CHK_PRT_RET(type == THREAD_TYPE_INVALID, HCCL_ERROR("[%s] thread type[%d] is invalid",
         __func__, static_cast<int32_t>(type)), (HcommResult)HCCL_E_PARA);
     CHK_PRT_RET(engine == COMM_ENGINE_AICPU_TS || engine == COMM_ENGINE_CPU_TS,
-        HCCL_ERROR("[%s] commEngine[%d] CPU_TS/AICPU_TS not supported, use engine with ThreadType instead",
-        __func__, static_cast<int32_t>(engine)), (HcommResult)HCCL_E_PARA);
+        HCCL_ERROR("[%s] commEngine[%s] CPU_TS/AICPU_TS not supported, use engine with ThreadType instead",
+        __func__, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str()), (HcommResult)HCCL_E_PARA);
     CHK_PRT_RET(engine == COMM_ENGINE_AIV || engine == COMM_ENGINE_CCU,
-        HCCL_ERROR("[%s] commEngine[%d] AIV/CCU not supported, supported engines: CPU/AICPU",
-        __func__, static_cast<int32_t>(engine)), (HcommResult)HCCL_E_PARA);
+        HCCL_ERROR("[%s] commEngine[%s] AIV/CCU not supported, supported engines: CPU/AICPU",
+        __func__, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str()), (HcommResult)HCCL_E_PARA);
     CHK_PRT_RET(threadNum == 0,
         HCCL_ERROR("[%s] threadNum[%u] is invalid", __func__, threadNum), (HcommResult)HCCL_E_PARA);
     HcommResult hcommRet = HcommResMgrInit();
@@ -875,7 +875,7 @@ HcommResult HcommThreadAllocWithStream(CommEngine engine,
     *thread = reinterpret_cast<ThreadHandle>(handle.get());
     hcomm::g_ThreadMap.emplace(*thread , handle);
  
-    HCCL_INFO("[ThreadMgr]  ThreadAcquireWithStream done: engine[%s] stream[%p],"
+    HCCL_INFO("[ThreadMgr] ThreadAcquireWithStream done: engine[%s] stream[%p], "
         "notifyNum[%u]", GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), stream, notifyNum);
     return HCCL_SUCCESS;
 }
@@ -933,10 +933,10 @@ HcommResult HcommEngineCtxCopy(CommEngine engine, void *dstCtx, const void *srcC
         || engine == COMM_ENGINE_CCU) {
         CHK_SAFETY_FUNC_RET(memcpy_s(reinterpret_cast<uint8_t*>(dstCtx), size, srcCtx, size));
     } else {
-        HCCL_ERROR("[%s]copy engine ctx failed, Unsupported engine[%s]", __func__, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str());
+        HCCL_ERROR("[%s] copy engine ctx failed, Unsupported engine[%s]", __func__, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str());
         return HCCL_E_PARA;
     }
-    HCCL_INFO("[%s]copy engine ctx success, engine[%s]", __func__, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str());
+    HCCL_INFO("[%s] copy engine ctx success, engine[%s]", __func__, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str());
     return HCCL_SUCCESS;
 }
 

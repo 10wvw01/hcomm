@@ -42,14 +42,14 @@ int NetCoSlogApiInit(void)
     g_nslb_slog_api_ops.DlogRecord = (void (*)(int moduleId, int level, const char *fmt, ...))
         dlsym(g_slog_api_handle, "DlogRecord");
     if (g_nslb_slog_api_ops.DlogRecord == NULL) {
-        printf("DlogRecord is NULL!");
+        printf("DlogRecord is NULL!\n");
         return -1;
     }
 
     g_nslb_slog_api_ops.CheckLogLevel = (int (*)(int moduleId, int logLevel))
         dlsym(g_slog_api_handle, "CheckLogLevel");
     if (g_nslb_slog_api_ops.CheckLogLevel == NULL) {
-        printf("CheckLogLevel is NULL!");
+        printf("CheckLogLevel is NULL!\n");
         return -1;
     }
     return 0;

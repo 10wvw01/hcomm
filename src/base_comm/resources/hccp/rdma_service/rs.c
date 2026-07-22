@@ -1669,7 +1669,7 @@ RS_ATTRI_VISI_DEF int RsSocketDeinit(struct rdev rdevInfo)
         unsigned int *localIp = NULL;
         localIp = &(rdevInfo.localIp.addr.s_addr);
         ret = RsSocketNodeid2vnic(*localIp, localIp);
-        hccp_info("socket deinit local IP is 0x%llx, ret:%d", *localIp, ret);
+        hccp_info("socket deinit local IP is 0x%08x, ret:%d", *localIp, ret);
     }
 
     struct RsIpAddrInfo localIp;
@@ -1848,7 +1848,7 @@ RS_ATTRI_VISI_DEF int RsDeinit(struct RsInitConfig *cfg)
         event = 1;
         /* send event to eventfd to waking up epoll handle thread */
         ret = (int)write(rscb->connCb.eventfd, &event, sizeof(eventfd_t));
-        CHK_PRT_RETURN(ret != sizeof(eventfd_t), hccp_err("eventfd_write failed(0x%x), chipId:%u, errno:%d",
+        CHK_PRT_RETURN(ret != sizeof(eventfd_t), hccp_err("eventfd_write failed(%d), chipId:%u, errno:%d",
             ret, chipId, errno), -EFILEOPER);
 
         hccp_info("epoll wait up ok, rscb->connFlag:%d", rscb->connFlag);
@@ -2124,7 +2124,7 @@ int RsQueryMrCb(struct RsRdevCb *devCb, uint64_t addr, struct RsMrCb **mrCb,
     *mrCb = NULL;
     RS_PTHREAD_MUTEX_ULOCK(&devCb->rdevMutex);
 
-    hccp_info("cannot find mrcb for addr@0x%lx !", addr);
+    hccp_info("cannot find mrcb for addr@0x%llx !", (unsigned long long)addr);
 
     return -ENODEV;
 }

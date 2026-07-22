@@ -186,7 +186,7 @@ protected:
             [&](auto& parent) { return makeAlias(localBufferPtr, parent); },
             [&]() { return makeNew(localBufferPtr); }));
 
-        HCCL_INFO("[%s][RegisterMemory] success, key {%p, %llu}", logTag, mem.addr, mem.size);
+        HCCL_INFO("[%s][RegisterMemory] success, key {%p, %llu}", logTag, mem.addr, (unsigned long long)mem.size);
         *memHandle = static_cast<void *>(rmaBuffer.get());
         allBuffers.emplace_back(rmaBuffer, false);
         return HCCL_SUCCESS;

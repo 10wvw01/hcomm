@@ -562,7 +562,7 @@ STATIC int RsSocketListenBindListen(int listenFd, struct RsConnCb *connCb,
     ret = setsockopt(listenFd, SOL_SOCKET, SO_REUSEADDR, &isReuseAddr, sizeof(isReuseAddr));
     if (ret) {
         errNo = errno;
-        hccp_err("set socket op failed! IP:%s, port:%u, sock:%d, ret:0x%x, error:%d",
+        hccp_err("set socket op failed! IP:%s, port:%u, sock:%d, ret:%d, error:%d",
             listenInfo->serverIpAddr.readAddr, serverPort, listenFd, ret, errNo);
         conn->phase = LISTEN_BIND_ERR;
         return -ESYSFUNC;
@@ -580,7 +580,7 @@ STATIC int RsSocketListenBindListen(int listenFd, struct RsConnCb *connCb,
         addr.sin_family = conn->family;
         addr.sin_port = htons(serverPort);
         addr.sin_addr.s_addr = listenInfo->serverIpAddr.binAddr.addr.s_addr;
-        hccp_info("socket bind: family %d, port %d, addr 0x%08x", addr.sin_family, addr.sin_port, addr.sin_addr.s_addr);
+        hccp_info("socket bind: family %d, port %u, addr 0x%08x", addr.sin_family, addr.sin_port, addr.sin_addr.s_addr);
         ret = bind(listenFd, &addr, sizeof(addr));
     } else {
         struct sockaddr_in6 addr = {0};
@@ -598,11 +598,11 @@ STATIC int RsSocketListenBindListen(int listenFd, struct RsConnCb *connCb,
     if (ret) {
         errNo = errno;
         if (errNo == EADDRINUSE) {
-            hccp_run_warn("bind unsuccessful! family:%d, IP:%s, port:%u, sock:%d, ret:0x%x, error:%d, Possible Cause: "\
+            hccp_run_warn("bind unsuccessful! family:%d, IP:%s, port:%u, sock:%d, ret:%d, error:%d, Possible Cause: "\
                 "the IP address and port have been bound already", conn->family, listenInfo->serverIpAddr.readAddr,
                 serverPort, listenFd, ret, errNo);
         } else {
-            hccp_err("bind failed! family:%d, IP:%s, port:%u, sock:%d, ret:0x%x, error:%d", conn->family,
+            hccp_err("bind failed! family:%d, IP:%s, port:%u, sock:%d, ret:%d, error:%d", conn->family,
                 listenInfo->serverIpAddr.readAddr, serverPort, listenFd, ret, errNo);
         }
         conn->phase = LISTEN_BIND_ERR;
@@ -616,10 +616,10 @@ STATIC int RsSocketListenBindListen(int listenFd, struct RsConnCb *connCb,
     if (ret) {
         errNo = errno;
         if (errNo == EADDRINUSE) {
-            hccp_run_warn("listen unsuccessful! IP:%s, port:%u, sock:%d, ret:0x%x, errno:%d",
+            hccp_run_warn("listen unsuccessful! IP:%s, port:%u, sock:%d, ret:%d, errno:%d",
                 listenInfo->serverIpAddr.readAddr, serverPort, listenFd, ret, errNo);
         } else {
-            hccp_err("listen failed! IP:%s, port:%u, sock:%d, ret:0x%x, errno:%d",
+            hccp_err("listen failed! IP:%s, port:%u, sock:%d, ret:%d, errno:%d",
                 listenInfo->serverIpAddr.readAddr, serverPort, listenFd, ret, errNo);
         }
         conn->phase = LISTEN_BEGIN_ERR;
@@ -642,7 +642,7 @@ static int RsSocketInitListen(struct SocketListenInfo *conn, uint32_t i, struct 
         uint32_t *localIp = NULL;
         localIp = &(conn[i].localIp.addr.s_addr);
         ret = RsSocketNodeid2vnic(*localIp, localIp);
-        hccp_info("listen [%u] IP 0x%llx, ret_vnic %d", i, *localIp, ret);
+        hccp_info("listen [%u] IP 0x%08x, ret_vnic %d", i, *localIp, ret);
     }
 
     ret = rsGetLocalDevIDByHostDevID(conn[i].phyId, &chipId);
@@ -867,7 +867,7 @@ RS_ATTRI_VISI_DEF int RsSocketListenStop(struct SocketListenInfo conn[], uint32_
             uint32_t *localIp = NULL;
             localIp = &(conn[i].localIp.addr.s_addr);
             ret = RsSocketNodeid2vnic(*localIp, localIp);
-            hccp_info("listen [%d] IP 0x%llx, ret_vnic %d", i, *localIp, ret);
+            hccp_info("listen [%d] IP 0x%08x, ret_vnic %d", i, *localIp, ret);
         }
         ret = rsGetLocalDevIDByHostDevID(conn[i].phyId, &chipId);
         CHK_PRT_RETURN(ret, hccp_err("phyId invalid, ret %d", ret), ret);
@@ -927,7 +927,7 @@ STATIC int RsAllocClientConnNode(struct RsConnCb *connCb,
 
     ret = strcpy_s(connInfo->tag, SOCK_CONN_TAG_SIZE, socketConn->tag);
     if (ret) {
-        hccp_err("strcpy_s err, ret:%d, size of dest:%u, size of src:%u", ret, sizeof(connInfo->tag),
+        hccp_err("strcpy_s err, ret:%d, size of dest:%zu, size of src:%zu", ret, sizeof(connInfo->tag),
             sizeof(socketConn->tag));
         goto out;
     }
@@ -1398,7 +1398,7 @@ STATIC int rs_socket_IP_convert(struct SocketConnectInfo *connInfo, struct RsIpA
         uint32_t *localIpTmp = &(connInfo->localIp.addr.s_addr);
         retVal = RsSocketNodeid2vnic(*remoteIpTmp, remoteIpTmp);
         ret = RsSocketNodeid2vnic(*localIpTmp, localIpTmp);
-        hccp_info("local IP[0x%llx], ret:%d, remote IP[0x%llx], ret:%d", *localIpTmp, ret, *remoteIpTmp, retVal);
+        hccp_info("local IP[0x%08x], ret:%d, remote IP[0x%08x], ret:%d", *localIpTmp, ret, *remoteIpTmp, retVal);
     }
 
     ret = RsConvertIpAddr(connInfo->family, &connInfo->remoteIp, remoteIp);
@@ -1781,7 +1781,7 @@ RS_ATTRI_VISI_DEF int RsGetSockets(uint32_t role, struct SocketFdData conn[], ui
             conn[j].phyId >= RS_MAX_DEV_NUM,
             hccp_err("family[%d] invalid, or phyId[%u] invalid, j:%u", conn[j].family, conn[j].phyId, j), -EINVAL);
 
-        CHK_PRT_RETURN(strlen(conn[j].tag) >= SOCK_CONN_TAG_SIZE, hccp_err("conn tag len:%u more than max len:%d",
+        CHK_PRT_RETURN(strlen(conn[j].tag) >= SOCK_CONN_TAG_SIZE, hccp_err("conn tag len:%zu more than max len:%d",
             strlen(conn[j].tag), SOCK_CONN_TAG_SIZE), -EINVAL);
 
         if (conn[j].family == AF_INET) {
@@ -1989,10 +1989,10 @@ static void RsSocketGetIpInfo(unsigned int *serverIp, unsigned int *clientIp)
     int ret;
 
     ret = RsSocketNodeid2vnic(serverNodeId, serverIp);
-    hccp_info("white list listen IP 0x%llx, ret_vnic %d", *serverIp, ret);
+    hccp_info("white list listen IP 0x%08x, ret_vnic %d", *serverIp, ret);
 
     ret = RsSocketNodeid2vnic(clientNodeId, clientIp);
-    hccp_info("white list client IP 0x%llx, ret_vnic %d", *clientIp, ret);
+    hccp_info("white list client IP 0x%08x, ret_vnic %d", *clientIp, ret);
 
     return;
 }
@@ -2089,7 +2089,7 @@ RS_ATTRI_VISI_DEF int RsSocketWhiteListAdd(struct rdev rdevInfo, struct SocketWl
 
     for (i = 0; i < num; ++i) {
         CHK_PRT_RETURN(strnlen(whiteList[i].tag, SOCK_CONN_TAG_SIZE) >= SOCK_CONN_TAG_SIZE,
-            hccp_err("white_list tag len:%u more than max len:%d", strlen(whiteList[i].tag), SOCK_CONN_TAG_SIZE),
+            hccp_err("white_list tag len:%zu more than max len:%d", strlen(whiteList[i].tag), SOCK_CONN_TAG_SIZE),
             -EINVAL);
         ret = RsSocketWhiteListAlloc(connCb, &whiteList[i], &serverIp);
         if (ret) {
@@ -2122,9 +2122,9 @@ STATIC int RsSocketWhiteListNodeDestroy(struct RsConnCb *connCb,
 
     if (serverIp->family == AF_INET) {
         ret = RsSocketNodeid2vnic(serverIp->binAddr.addr.s_addr, &serverIp->binAddr.addr.s_addr);
-        hccp_info("listen IP 0x%llx, ret_vnic %d", serverIp->binAddr.addr.s_addr, ret);
+        hccp_info("listen IP 0x%08x, ret_vnic %d", serverIp->binAddr.addr.s_addr, ret);
         ret = RsSocketNodeid2vnic(wlist.remoteIp.addr.s_addr, &(wlist.remoteIp.addr.s_addr));
-        hccp_info("client IP 0x%llx, ret_vnic %d", wlist.remoteIp.addr.s_addr, ret);
+        hccp_info("client IP 0x%08x, ret_vnic %d", wlist.remoteIp.addr.s_addr, ret);
     }
 
     ret = RsFindWhiteList(connCb, serverIp, &whiteListTmp);
@@ -2164,7 +2164,7 @@ RS_ATTRI_VISI_DEF int RsSocketWhiteListDel(struct rdev rdevInfo,
     CHK_PRT_RETURN(ret, hccp_err("phyId invalid, ret %d", ret), ret);
 
     for (i = 0; i < num; ++i) {
-        CHK_PRT_RETURN(strlen(whiteList[i].tag) >= SOCK_CONN_TAG_SIZE, hccp_err("white_list tag len:%u more than"
+        CHK_PRT_RETURN(strlen(whiteList[i].tag) >= SOCK_CONN_TAG_SIZE, hccp_err("white_list tag len:%zu more than"
             "max len:%d", strlen(whiteList[i].tag), SOCK_CONN_TAG_SIZE), -EINVAL);
         ret = RsSocketWhiteListNodeDestroy(connCb, &whiteList[i], &serverIp);
         if (ret) {

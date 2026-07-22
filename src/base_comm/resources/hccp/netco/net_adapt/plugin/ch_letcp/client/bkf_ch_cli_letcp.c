@@ -287,7 +287,7 @@ STATIC int32_t BkfChCliLetcpRead(BkfChCliConnId *connId, void *dataBuf, int32_t 
     if (ret == 0) { /* 上层判断断开依赖事件通知，不依赖读返回0 */
         BKF_LOG_WARN(BKF_LOG_HND, "fd(%d), ret(%d), ng\n", connId->connFd, ret);
     } else if (ret < 0) {
-        BKF_LOG_WARN(BKF_LOG_HND, "fd(%d), ret(%d)/errno(%u)\n", connId->connFd, ret, errno);
+        BKF_LOG_WARN(BKF_LOG_HND, "fd(%d), ret(%d)/errno(%d)\n", connId->connFd, ret, errno);
     }
     return ret;
 }
@@ -310,7 +310,7 @@ STATIC int32_t BkfChCliLetcpSend(BkfChCliConnId *connId, void *dataBuf, int32_t 
         (void)BkfChCliLetcpStartConnTmrWriteErr(connId);
         return 0;
     }
-    BKF_LOG_INFO(BKF_LOG_HND, "LetcpSend succ dataLen %d", dataLen);
+    BKF_LOG_INFO(BKF_LOG_HND, "LetcpSend succ dataLen %d\n", dataLen);
     return dataLen;
 }
 
@@ -333,7 +333,7 @@ STATIC int32_t BkfChCliLetcpWrite(BkfChCliConnId *connId, void *dataBuf, int32_t
         return 0;
     }
     if (connId->tcpState != BKF_CLI_LETCPSTATE_ESTABLISHED) {
-        BKF_LOG_INFO(BKF_LOG_HND, "ChCliLetcpWrite: fd %d, tcp not ready", connId->connFd);
+        BKF_LOG_INFO(BKF_LOG_HND, "ChCliLetcpWrite: fd %d, tcp not ready\n", connId->connFd);
         return 0;
     }
     int32_t lenRet = BkfChCliLetcpSend(connId, dataBuf, dataLen);
@@ -511,43 +511,43 @@ uint32_t BkfChCliLetcpSetFdOptKa(BkfChCliConnId *connId)
     int32_t optval = 1;
     int32_t ret = setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &optval, sizeof(optval));
     if (ret == VOS_ERROR) {
-        BKF_LOG_WARN(BKF_LOG_HND, "fd(%d), ret(%d)/errno(%u), ng\n", fd, ret, errno);
+        BKF_LOG_WARN(BKF_LOG_HND, "fd(%d), ret(%d)/errno(%d), ng\n", fd, ret, errno);
         return BKF_ERR;
     }
     int32_t recvBuf = BKF_CH_CLI_LETCP_MAX_BUF;
     ret = setsockopt(fd, SOL_SOCKET, SO_RCVBUF, &recvBuf, sizeof(recvBuf));
     if (ret == VOS_ERROR) {
-        BKF_LOG_WARN(BKF_LOG_HND, "fd(%d), ret(%d)/errno(%u), ng\n", fd, ret, errno);
+        BKF_LOG_WARN(BKF_LOG_HND, "fd(%d), ret(%d)/errno(%d), ng\n", fd, ret, errno);
         return BKF_ERR;
     }
     int32_t sendBuf = BKF_CH_CLI_LETCP_MAX_BUF;
     ret = setsockopt(fd, SOL_SOCKET, SO_SNDBUF, &sendBuf, sizeof(sendBuf));
     if (ret == VOS_ERROR) {
-        BKF_LOG_WARN(BKF_LOG_HND, "fd(%d), ret(%d)/errno(%u), ng\n", fd, ret, errno);
+        BKF_LOG_WARN(BKF_LOG_HND, "fd(%d), ret(%d)/errno(%d), ng\n", fd, ret, errno);
         return BKF_ERR;
     }
     int32_t keepSwitch = 1;
     ret = setsockopt(fd, SOL_SOCKET, SO_KEEPALIVE, &keepSwitch, sizeof(keepSwitch));
     if (ret < 0) {
-        BKF_LOG_WARN(BKF_LOG_HND, "fd(%d), ret(%d)/errno(%u), ng\n", fd, ret, errno);
+        BKF_LOG_WARN(BKF_LOG_HND, "fd(%d), ret(%d)/errno(%d), ng\n", fd, ret, errno);
         return BKF_ERR;
     }
     int32_t keepIdle = BKF_CH_CLI_LETCP_KA_IDLE;
     ret = setsockopt(fd, IPPROTO_TCP, TCP_KEEPIDLE, &keepIdle, sizeof(keepIdle));
     if (ret == VOS_ERROR) {
-        BKF_LOG_WARN(BKF_LOG_HND, "fd(%d), ret(%d)/errno(%u), ng\n", fd, ret, errno);
+        BKF_LOG_WARN(BKF_LOG_HND, "fd(%d), ret(%d)/errno(%d), ng\n", fd, ret, errno);
         return BKF_ERR;
     }
     int32_t keepIntvl = BKF_CH_CLI_LETCP_KA_INTVL;
     ret = setsockopt(fd, IPPROTO_TCP, TCP_KEEPINTVL, &keepIntvl, sizeof(keepIntvl));
     if (ret == VOS_ERROR) {
-        BKF_LOG_WARN(BKF_LOG_HND, "fd(%d), ret(%d)/errno(%u), ng\n", fd, ret, errno);
+        BKF_LOG_WARN(BKF_LOG_HND, "fd(%d), ret(%d)/errno(%d), ng\n", fd, ret, errno);
         return BKF_ERR;
     }
     int32_t keepCnt = BKF_CH_CLI_LETCP_KA_CNT;
     ret = setsockopt(fd, IPPROTO_TCP, TCP_KEEPCNT, &keepCnt, sizeof(keepCnt));
     if (ret == VOS_ERROR) {
-        BKF_LOG_WARN(BKF_LOG_HND, "fd(%d), ret(%d)/errno(%u), ng\n", fd, ret, errno);
+        BKF_LOG_WARN(BKF_LOG_HND, "fd(%d), ret(%d)/errno(%d), ng\n", fd, ret, errno);
         return BKF_ERR;
     }
     return BKF_OK;

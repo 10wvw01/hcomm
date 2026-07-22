@@ -189,10 +189,10 @@ uint32_t BkfSuberCreateSvcInst(BkfSuber *suber, uint32_t instId)
     }
     uint64_t instIdVal = instId;
 
-    BKF_LOG_DEBUG(suber->log, "create inst, name %s, inst id %llu\n", suber->env.name, instIdVal);
+    BKF_LOG_DEBUG(suber->log, "create inst, name %s, inst id %llu\n", suber->env.name, (unsigned long long)instIdVal);
     BkfSuberInst *inst = BkfSuberDataAddInst(suber->dataMng, instIdVal);
     if (inst == VOS_NULL) {
-        BKF_LOG_ERROR(suber->log, "create inst fail, name %s, inst id %llu\n", suber->env.name, instIdVal);
+        BKF_LOG_ERROR(suber->log, "create inst fail, name %s, inst id %llu\n", suber->env.name, (unsigned long long)instIdVal);
         return BKF_ERR;
     }
 
@@ -204,10 +204,10 @@ uint32_t BkfSuberCreateSvcInstEx(BkfSuber *suber, uint64_t instId)
     if (suber == VOS_NULL) {
         return BKF_ERR;
     }
-    BKF_LOG_DEBUG(suber->log, "create inst, name %s, inst id %llu\n", suber->env.name, instId);
+    BKF_LOG_DEBUG(suber->log, "create inst, name %s, inst id %llu\n", suber->env.name, (unsigned long long)instId);
     BkfSuberInst *inst = BkfSuberDataAddInst(suber->dataMng, instId);
     if (inst == VOS_NULL) {
-        BKF_LOG_ERROR(suber->log, "create inst fail, name %s, inst id %llu\n", suber->env.name, instId);
+        BKF_LOG_ERROR(suber->log, "create inst fail, name %s, inst id %llu\n", suber->env.name, (unsigned long long)instId);
         return BKF_ERR;
     }
 
@@ -220,7 +220,7 @@ void BkfSuberDeleteSvcInst(BkfSuber *suber, uint32_t instId)
         return;
     }
     uint64_t instIdVal = instId;
-    BKF_LOG_DEBUG(suber->log, "del inst, name %s, inst id %llu\n", suber->env.name, instIdVal);
+    BKF_LOG_DEBUG(suber->log, "del inst, name %s, inst id %llu\n", suber->env.name, (unsigned long long)instIdVal);
     BkfSuberDataDelInstByKey(suber->dataMng, instIdVal);
 }
 
@@ -229,7 +229,7 @@ void BkfSuberDeleteSvcInstEx(BkfSuber *suber, uint64_t instId)
     if (suber == VOS_NULL) {
         return;
     }
-    BKF_LOG_DEBUG(suber->log, "del inst, name %s, inst id %llu\n", suber->env.name, instId);
+    BKF_LOG_DEBUG(suber->log, "del inst, name %s, inst id %llu\n", suber->env.name, (unsigned long long)instId);
     BkfSuberDataDelInstByKey(suber->dataMng, instId);
 }
 
@@ -240,12 +240,12 @@ uint32_t BkfSuberSetSvcInstUrl(BkfSuber *suber, uint32_t instId, BkfUrl *puberUr
     }
     uint64_t instIdVal = instId;
     uint8_t urlStr[BKF_URL_STR_LEN_MAX];
-    BKF_LOG_DEBUG(suber->log, "set inst url, name %s, inst id %llu, url %s\n", suber->env.name, instIdVal,
+    BKF_LOG_DEBUG(suber->log, "set inst url, name %s, inst id %llu, url %s\n", suber->env.name, (unsigned long long)instIdVal,
         BkfUrlGetStr(puberUrl, urlStr, sizeof(urlStr)));
     BkfSuberInst *inst = BkfSuberDataFindInst(suber->dataMng, instIdVal);
     if (inst == VOS_NULL) {
         BKF_LOG_ERROR(suber->log, "set inst url fail because no inst, name %s, inst id %llu, url %s\n", suber->env.name,
-            instIdVal, BkfUrlGetStr(puberUrl, urlStr, sizeof(urlStr)));
+            (unsigned long long)instIdVal, BkfUrlGetStr(puberUrl, urlStr, sizeof(urlStr)));
         return BKF_ERR;
     }
 
@@ -258,12 +258,12 @@ uint32_t BkfSuberSetSvcInstUrlEx(BkfSuber *suber, uint64_t instId, BkfUrl *puber
         return BKF_ERR;
     }
     uint8_t urlStr[BKF_URL_STR_LEN_MAX];
-    BKF_LOG_DEBUG(suber->log, "set inst urlEx, name %s, inst id %llu, url %s\n", suber->env.name, instId,
+    BKF_LOG_DEBUG(suber->log, "set inst urlEx, name %s, inst id %llu, url %s\n", suber->env.name, (unsigned long long)instId,
         BkfUrlGetStr(puberUrl, urlStr, sizeof(urlStr)));
     BkfSuberInst *inst = BkfSuberDataFindInst(suber->dataMng, instId);
     if (inst == VOS_NULL) {
         BKF_LOG_ERROR(suber->log, "set inst urlEx fail because no inst, name %s, inst id %llu, url %s\n",
-            suber->env.name, instId, BkfUrlGetStr(puberUrl, urlStr, sizeof(urlStr)));
+            suber->env.name, (unsigned long long)instId, BkfUrlGetStr(puberUrl, urlStr, sizeof(urlStr)));
         return BKF_ERR;
     }
 
@@ -280,12 +280,12 @@ uint32_t BkfSuberSetSvcInstLocalUrl(BkfSuber *suber, uint64_t instId, BkfUrl *lo
     }
 
     uint8_t urlStr[BKF_URL_STR_LEN_MAX];
-    BKF_LOG_DEBUG(suber->log, "set inst locurl, name %s, inst id %llu, url %s\n", suber->env.name, instId,
+    BKF_LOG_DEBUG(suber->log, "set inst locurl, name %s, inst id %llu, url %s\n", suber->env.name, (unsigned long long)instId,
         BkfUrlGetStr(localUrl, urlStr, sizeof(urlStr)));
     BkfSuberInst *inst = BkfSuberDataFindInst(suber->dataMng, instId);
     if (inst == VOS_NULL) {
         BKF_LOG_ERROR(suber->log, "set inst locurl fail because no inst, name %s, inst id %llu, url %s\n",
-            suber->env.name, instId, BkfUrlGetStr(localUrl, urlStr, sizeof(urlStr)));
+            suber->env.name, (unsigned long long)instId, BkfUrlGetStr(localUrl, urlStr, sizeof(urlStr)));
         return BKF_ERR;
     }
     return BkfSuberDataInstAddLocalUrl(inst, localUrl);
@@ -297,11 +297,11 @@ uint32_t BkfSuberUnSetSvcInstUrl(BkfSuber *suber, uint32_t instId)
         return BKF_ERR;
     }
     uint64_t instIdVal = instId;
-    BKF_LOG_DEBUG(suber->log, "unset inst url, name %s, inst id %llu\n", suber->env.name, instIdVal);
+    BKF_LOG_DEBUG(suber->log, "unset inst url, name %s, inst id %llu\n", suber->env.name, (unsigned long long)instIdVal);
 
     BkfSuberInst *inst = BkfSuberDataFindInst(suber->dataMng, instIdVal);
     if (inst == VOS_NULL) {
-        BKF_LOG_ERROR(suber->log, "unset inst url fail, name %s, inst id %llu\n", suber->env.name, instIdVal);
+        BKF_LOG_ERROR(suber->log, "unset inst url fail, name %s, inst id %llu\n", suber->env.name, (unsigned long long)instIdVal);
         return BKF_ERR;
     }
 
@@ -314,11 +314,11 @@ uint32_t BkfSuberUnSetSvcInstUrlEx(BkfSuber *suber, uint64_t instId)
     if (suber == VOS_NULL) {
         return BKF_ERR;
     }
-    BKF_LOG_DEBUG(suber->log, "unset inst url, name %s, inst id %llu\n", suber->env.name, instId);
+    BKF_LOG_DEBUG(suber->log, "unset inst url, name %s, inst id %llu\n", suber->env.name, (unsigned long long)instId);
 
     BkfSuberInst *inst = BkfSuberDataFindInst(suber->dataMng, instId);
     if (inst == VOS_NULL) {
-        BKF_LOG_ERROR(suber->log, "unset inst url fail, name %s, inst id %llu\n", suber->env.name, instId);
+        BKF_LOG_ERROR(suber->log, "unset inst url fail, name %s, inst id %llu\n", suber->env.name, (unsigned long long)instId);
         return BKF_ERR;
     }
 
@@ -331,11 +331,11 @@ uint32_t BkfSuberUnSetSvcInstLocalUrl(BkfSuber *suber, uint64_t instId)
     if (suber == VOS_NULL) {
         return BKF_ERR;
     }
-    BKF_LOG_DEBUG(suber->log, "unset inst locurl, name %s, inst id %llu\n", suber->env.name, instId);
+    BKF_LOG_DEBUG(suber->log, "unset inst locurl, name %s, inst id %llu\n", suber->env.name, (unsigned long long)instId);
 
     BkfSuberInst *inst = BkfSuberDataFindInst(suber->dataMng, instId);
     if (inst == VOS_NULL) {
-        BKF_LOG_ERROR(suber->log, "unset inst locurl fail, name %s, inst id %llu\n", suber->env.name, instId);
+        BKF_LOG_ERROR(suber->log, "unset inst locurl fail, name %s, inst id %llu\n", suber->env.name, (unsigned long long)instId);
         return BKF_ERR;
     }
     BkfSuberDataInstDelLocalUrl(inst);
@@ -368,11 +368,11 @@ uint32_t BkfSuberSetSliceInstId(BkfSuber *suber, void *sliceKey, uint32_t instId
     uint8_t dispSliceStr[BKF_SUBER_DISP_SLICELEN] = {0};
     (void)BkfSuberGetSliceKeyStr(&suber->env, sliceKey, dispSliceStr, sizeof(dispSliceStr));
     BKF_LOG_DEBUG(suber->log, "set slice inst, name %s, slice %s, inst id %llu\n", suber->env.name, dispSliceStr,
-        instIdVal);
+        (unsigned long long)instIdVal);
     BkfSuberSlice *slice  = BkfSuberDataAddSlice(suber->dataMng, sliceKey);
     if (slice == VOS_NULL) {
         BKF_LOG_ERROR(suber->log, "set slice inst fail, slice is not exist, name %s, slice %s, inst id %llu\n",
-            suber->env.name, dispSliceStr, instIdVal);
+            suber->env.name, dispSliceStr, (unsigned long long)instIdVal);
         return BKF_ERR;
     }
     return BkfSuberDataSliceAddInst(slice, instIdVal);
@@ -386,11 +386,11 @@ uint32_t BkfSuberSetSliceInstIdEx(BkfSuber *suber, void *sliceKey, uint64_t inst
     uint8_t dispSliceStr[BKF_SUBER_DISP_SLICELEN] = {0};
     (void)BkfSuberGetSliceKeyStr(&suber->env, sliceKey, dispSliceStr, sizeof(dispSliceStr));
     BKF_LOG_DEBUG(suber->log, "set slice inst, name %s, slice %s, inst id %llu\n", suber->env.name, dispSliceStr,
-        instId);
+        (unsigned long long)instId);
     BkfSuberSlice *slice  = BkfSuberDataAddSlice(suber->dataMng, sliceKey);
     if (slice == VOS_NULL) {
         BKF_LOG_ERROR(suber->log, "set slice inst fail, slice is not exist, name %s, slice %s, inst id %llu\n",
-            suber->env.name, dispSliceStr, instId);
+            suber->env.name, dispSliceStr, (unsigned long long)instId);
         return BKF_ERR;
     }
     return BkfSuberDataSliceAddInst(slice, instId);
@@ -414,7 +414,7 @@ void BkfSuberUnsetSliceSpecInstId(BkfSuber *suber, void *sliceKey, uint64_t inst
     }
     uint8_t dispSliceStr[BKF_SUBER_DISP_SLICELEN];
     BKF_LOG_DEBUG(suber->log, "unset slice inst, name %s, slice %s, instId %llu\n", suber->env.name,
-        BkfSuberGetSliceKeyStr(&suber->env, sliceKey, dispSliceStr, BKF_SUBER_DISP_SLICELEN), instId);
+        BkfSuberGetSliceKeyStr(&suber->env, sliceKey, dispSliceStr, BKF_SUBER_DISP_SLICELEN), (unsigned long long)instId);
     BkfSuberSlice *slice = BkfSuberDataFindSlice(suber->dataMng, sliceKey);
     if (slice == VOS_NULL) {
         return;
@@ -431,7 +431,7 @@ uint32_t BkfSuberSubEx(BkfSuber *suber, BkfSuberSubArgEx *subArg)
     uint8_t dispSliceStr[BKF_SUBER_DISP_SLICELEN] = {0};
     (void)BkfSuberGetSliceKeyStr(&suber->env, subArg->sliceKey, dispSliceStr, sizeof(dispSliceStr));
     BKF_LOG_DEBUG(suber->log, "suber subEx, name %s, table id %u, slice %s instId %llu\n", suber->env.name,
-        subArg->tableTypeId, dispSliceStr, subArg->instId);
+        subArg->tableTypeId, dispSliceStr, (unsigned long long)subArg->instId);
 
     BkfSuberTableTypeVTbl *vtbl = BkfSuberDataTableTypeGetVtbl(suber->dataMng, subArg->tableTypeId);
     if (vtbl == VOS_NULL) {
@@ -446,7 +446,7 @@ uint32_t BkfSuberSubEx(BkfSuber *suber, BkfSuberSubArgEx *subArg)
         subArg->isVerify);
     if (ret != BKF_OK) {
         BKF_LOG_DEBUG(suber->log, "suber subEx fail, add app sub fail, name %s, table id %u, slice %s instId %llu\n",
-            suber->env.name, subArg->tableTypeId, dispSliceStr, subArg->instId);
+            suber->env.name, subArg->tableTypeId, dispSliceStr, (unsigned long long)subArg->instId);
         return BKF_ERR;
     }
     return BKF_OK;
@@ -501,7 +501,7 @@ void BkfSuberUnsubEx(BkfSuber *suber, BkfSuberSubArgEx *subArg)
     uint8_t dispSliceStr[BKF_SUBER_DISP_SLICELEN];
     BKF_LOG_DEBUG(suber->log, "suber unsubEx, name %s, table id %u, slice %s instId %llu\n", suber->env.name,
         subArg->tableTypeId, BkfSuberGetSliceKeyStr(&suber->env, subArg->sliceKey, dispSliceStr,
-        BKF_SUBER_DISP_SLICELEN), subArg->instId);
+        BKF_SUBER_DISP_SLICELEN), (unsigned long long)subArg->instId);
     /* 指定instId unsub */
     BkfSuberDataDelAppSubByKey(suber->dataMng, subArg->sliceKey, subArg->tableTypeId, subArg->instId,
         subArg->isVerify);

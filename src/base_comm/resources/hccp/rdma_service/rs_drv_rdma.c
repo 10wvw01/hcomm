@@ -109,14 +109,14 @@ int RsDrvGetCqeErrInfo(struct CqeErrInfo *info)
     hccp_run_info("status=[%u]", tempInfo->status);
     ret = memcpy_s(info, sizeof(struct CqeErrInfo), &errInfo->info, sizeof(struct CqeErrInfo));
     if (ret) {
-        hccp_err("memcpy_s  failed");
+        hccp_err("memcpy_s failed");
         RS_PTHREAD_MUTEX_ULOCK(&errInfo->mutex);
         return -ESAFEFUNC;
     }
 
     ret = memset_s(&errInfo->info, sizeof(struct CqeErrInfo), 0, sizeof(struct CqeErrInfo));
     RS_PTHREAD_MUTEX_ULOCK(&errInfo->mutex);
-    CHK_PRT_RETURN(ret, hccp_err("memset_s failed ret[%d], buf len:%u", ret, sizeof(struct CqeErrInfo)), -ESAFEFUNC);
+    CHK_PRT_RETURN(ret, hccp_err("memset_s failed ret[%d], buf len:%zu", ret, sizeof(struct CqeErrInfo)), -ESAFEFUNC);
     return 0;
 }
 
@@ -130,7 +130,7 @@ STATIC void RsRdmaRetryTimeoutExceptionCheck(struct SensorNode *sensorNode, stru
 
     ret = RsRetryTimeoutExceptionCheck(sensorNode);
 
-    hccp_warn("update sensor state logic_devid(%u), qpn(%u), sensorUpdateCnt(%d), ret(%d)\n",
+    hccp_warn("update sensor state logic_devid(%u), qpn(%u), sensorUpdateCnt(%d), ret(%d)",
         sensorNode->logicDevid, wc->qp_num, sensorNode->sensorUpdateCnt, ret);
 }
 
@@ -793,7 +793,7 @@ STATIC int RsDrvQpQueryInfo(struct RsQpCb *qpCb, struct RsRdevCb *rdevCb,
     int ret;
     /* modify qp state */
     ret = memset_s(qpAttr, sizeof(struct ibv_qp_attr), 0, sizeof(struct ibv_qp_attr));
-    CHK_PRT_RETURN(ret, hccp_err("memset_s failed ret[%d], buf len:%u", ret, sizeof(struct ibv_qp_attr)), -ESAFEFUNC);
+    CHK_PRT_RETURN(ret, hccp_err("memset_s failed ret[%d], buf len:%zu", ret, sizeof(struct ibv_qp_attr)), -ESAFEFUNC);
     qpAttr->qp_state = IBV_QPS_INIT;
     qpAttr->pkey_index = 0;
     qpAttr->port_num = rdevCb->ibPort;

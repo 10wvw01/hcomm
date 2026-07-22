@@ -130,7 +130,7 @@ void BaseTimerEventProc(BaseTimerInfo *tmrInfo, uint64_t readValue)
     }
 
     if (usrRet != 0) {
-        LOG_INNER_ERR("Timer usr hook proc course mistake. (ret = %#x)", usrRet);
+        LOG_INNER_ERR("Timer usr hook proc course mistake. (ret = %#x)\n", usrRet);
     }
 
     return;
@@ -147,7 +147,7 @@ void BaseTimerTriggerProc(struct epoll_event *event, void *schParam)
     }
 
     if (event->data.fd != tmrInfo->tmrFd) {
-        LOG_INNER_ERR("Timer fd event fd mismatch: input %d, expect %d.",  event->data.fd, tmrInfo->tmrFd);
+        LOG_INNER_ERR("Timer fd event fd mismatch: input %d, expect %d.\n",  event->data.fd, tmrInfo->tmrFd);
         return;
     }
 
@@ -242,7 +242,7 @@ uint32_t BaseTimerSetSch(BaseTimerInfo *tmrInfo)
     uint32_t ret = BaseTimerDeploy(tmrInfo);
     if (ret != 0) {
         (void)close(tmrFd);
-        LOG_INNER_ERR("Event deploy unsuccessfully. (ret = %#x)", ret);
+        LOG_INNER_ERR("Event deploy unsuccessfully. (ret = %#x)\n", ret);
         return ret;
     }
 
@@ -347,7 +347,7 @@ void BASE_TimerDestroyAttr(TimerAppInfo *appInfo, BaseTimerAttr attr)
     }
 
     if (attrParam->magic != BASE_TIMER_ATTR_MAGIC) {
-        LOG_INNER_ERR("Timer attr invalid. (magic = %#x)", attrParam->magic);
+        LOG_INNER_ERR("Timer attr invalid. (magic = %#x)\n", attrParam->magic);
         return;
     }
 
@@ -390,19 +390,19 @@ BaseTimerHandle BASE_TimerCreate(TimerAppInfo *appInfo,
     do {
         if ((appInfo == NULL) || (usrCb == NULL) || (usrCb->proc == NULL) || (timeoutMs == 0) ||
             ((attrParam != NULL) && (attrParam->magic != BASE_TIMER_ATTR_MAGIC))) {
-            LOG_INNER_ERR("Timer create param invalid.");
+            LOG_INNER_ERR("Timer create param invalid.\n");
             break;
         }
 
         tmrInfo = BaseTimerCreateInfo(appInfo, usrCb, timeoutMs, attrParam);
         if (tmrInfo == NULL) {
-            LOG_INNER_ERR("Timer create node course mistake.");
+            LOG_INNER_ERR("Timer create node course mistake.\n");
             break;
         }
 
         ret = BaseTimerSetSch(tmrInfo);
         if (ret != 0) {
-            LOG_INNER_ERR("Timer add to sch course mistake. (ret = %#x)", ret);
+            LOG_INNER_ERR("Timer add to sch course mistake. (ret = %#x)\n", ret);
             BaseTimerDestroyInfo(tmrInfo);
             tmrInfo = NULL;
             break;
@@ -421,7 +421,7 @@ void BASE_TimerDestroy(BaseTimerHandle handle)
     BaseTimerInfo *tmrInfo = handle;
 
     if (!BaseTimerHandleValid(tmrInfo)) {
-        LOG_INNER_ERR("Timer destroy handle invalid.");
+        LOG_INNER_ERR("Timer destroy handle invalid.\n");
         return;
     }
 

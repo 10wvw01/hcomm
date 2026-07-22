@@ -323,7 +323,7 @@ HcclResult HccpUbCreateJettyAsync(const CtxHandle ctxhandle, const HrtRaUbCreate
         &jettyHandle, &raReqHandle);
     if (ret != 0 || !raReqHandle) {
         HCCL_ERROR("[%s] failed, call interface error[%d], raReqHandle[%p], "
-            "ctxHanlde[%p].", __func__, ret, raReqHandle, ctxhandle);
+            "ctxHandle[%p].", __func__, ret, raReqHandle, ctxhandle);
         return HcclResult::HCCL_E_NETWORK;
     }
     attr.ub.tokenValue = 0; // 清理栈中的token信息
@@ -440,7 +440,7 @@ static HcclResult ImportJettyAsync(CtxHandle ctxHandle, const HccpUbJettyImporte
     info->in.ub.expImportCfg = cfg;
 
     if (protocol != TpProtocol::RTP && protocol != TpProtocol::CTP) {
-        HCCL_ERROR("[%s] failed, tp protocol[%s] is not expected, %s.",
+        HCCL_ERROR("[%s] failed, tp protocol[%s] is not expected.",
         __func__, protocol.Describe().c_str());
         return HcclResult::HCCL_E_PARA;
     }
@@ -521,7 +521,7 @@ HcclResult RaBatchQueryJettyStatus(const std::vector<JettyHandle> &jettyHandles,
         return HCCL_E_NETWORK;
     }
     if (num != jettyHandles.size()) {
-        HCCL_ERROR("jettyAttrs num[%zu] not equal to input jettyHandles size[%zu]", num, jettyHandles.size());
+        HCCL_ERROR("jettyAttrs num[%u] not equal to input jettyHandles size[%zu]", num, jettyHandles.size());
         return HCCL_E_PARA;
     }
 

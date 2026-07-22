@@ -113,7 +113,7 @@ STATIC void BkfPuberConnOnRcvData(BkfPuberConnMng *connMng, BkfChSerConnId *conn
 {
     BkfPuberConn *conn = BkfPuberConnFind(connMng, connId);
     if (conn == VOS_NULL) {
-        BKF_LOG_WARN(BKF_LOG_HND, "connId(%#x)/rcvData(%#x)/dataLen(%u), conn(%#x)\n", BKF_MASK_ADDR(connId),
+        BKF_LOG_WARN(BKF_LOG_HND, "connId(%#x)/rcvData(%#x)/dataLen(%d), conn(%#x)\n", BKF_MASK_ADDR(connId),
                      BKF_MASK_ADDR(rcvData), dataLen, BKF_MASK_ADDR(conn));
         return;
     }

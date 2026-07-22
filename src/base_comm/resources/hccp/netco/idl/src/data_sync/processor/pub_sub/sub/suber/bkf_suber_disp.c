@@ -76,7 +76,7 @@ void BkfSuberDispSlice(BkfSuber *suber)
         BKF_DISP_PRINTF(disp, "    instId                                        sliceKey\n");
     }
     while (slice != VOS_NULL) {
-        BKF_DISP_PRINTF(disp, "%llu%48s\n", slice->instId,
+        BKF_DISP_PRINTF(disp, "%llu%48s\n", (unsigned long long)slice->instId,
             BkfSuberGetSliceKeyStr(&suber->env, slice->sliceKey, dispSliceStr, BKF_SUBER_DISP_SLICELEN));
         slice = BkfSuberDataGetNextSlice(suber->dataMng, &itor);
     }
@@ -109,7 +109,7 @@ void BkfSuberDispAppSub(BkfSuber *suber)
         BKF_DISP_PRINTF(disp, "SliceKey: %s\n",
             BkfSuberGetSliceKeyStr(&suber->env, appSub->key.sliceKey, dispSliceStr, BKF_SUBER_DISP_SLICELEN));
         BKF_DISP_PRINTF(disp, "TableTypeId: %u\n", appSub->key.tableTypeId);
-        BKF_DISP_PRINTF(disp, "instId: %llu\n", appSub->key.instId);
+        BKF_DISP_PRINTF(disp, "instId: %llu\n", (unsigned long long)appSub->key.instId);
         BKF_DISP_PRINTF(disp, "IsVerify: %u\n", appSub->isVerify);
         BkfSuberTableTypeVTbl *vtbl = BkfSuberDataTableTypeGetVtbl(suber->dataMng, appSub->key.tableTypeId);
         if (vtbl == VOS_NULL) {
@@ -145,7 +145,7 @@ void BkfSuberDispInst(BkfSuber *suber)
     inst = BkfSuberDataGetFirstInst(suber->dataMng, &itor);
     while (inst != VOS_NULL) {
         cnt++;
-        BKF_DISP_PRINTF(disp, "%3u|%llu|%s\n", cnt, inst->instId, BkfUrlGetStr(&inst->puberUrl, buf,
+        BKF_DISP_PRINTF(disp, "%3u|%llu|%s\n", cnt, (unsigned long long)inst->instId, BkfUrlGetStr(&inst->puberUrl, buf,
             sizeof(buf)));
         inst = BkfSuberDataGetNextInst(suber->dataMng, &itor);
     }
@@ -161,7 +161,7 @@ void BkfSuberDispTestUnSetInstUrl(BkfSuber *suber, uint64_t instId)
     BkfSuberInst *inst;
     inst = BkfSuberDataFindInst(suber->dataMng, instId);
     if (inst == VOS_NULL) {
-        BKF_DISP_PRINTF(disp, "========inst %llu not exist =========\n", instId);
+        BKF_DISP_PRINTF(disp, "========inst %llu not exist =========\n", (unsigned long long)instId);
         return;
     }
 
@@ -177,7 +177,7 @@ void BkfSuberDispTestSetInstUrl(BkfSuber *suber, uint64_t instId, char *url)
     BkfSuberInst *inst = VOS_NULL;
     inst = BkfSuberDataFindInst(suber->dataMng, instId);
     if (inst == VOS_NULL) {
-        BKF_DISP_PRINTF(disp, "========inst %llu not exist =========\n", instId);
+        BKF_DISP_PRINTF(disp, "========inst %llu not exist =========\n", (unsigned long long)instId);
         return;
     }
 
@@ -204,17 +204,17 @@ void BkfSuberDispTestAddSvcInst(BkfSuber *suber, uint64_t instId)
     BkfSuberInst *inst = VOS_NULL;
     inst = BkfSuberDataFindInst(suber->dataMng, instId);
     if (inst != VOS_NULL) {
-        BKF_DISP_PRINTF(disp, "========inst %llu have exist! =========\n", instId);
+        BKF_DISP_PRINTF(disp, "========inst %llu have exist! =========\n", (unsigned long long)instId);
         return;
     }
     uint32_t ret;
     ret = BkfSuberCreateSvcInstEx(suber, instId);
     if (ret != BKF_OK) {
-        BKF_DISP_PRINTF(disp, "========add inst %llu fail! ret is %u =========\n", instId, ret);
+        BKF_DISP_PRINTF(disp, "========add inst %llu fail! ret is %u =========\n", (unsigned long long)instId, ret);
         return;
     }
 
-    BKF_DISP_PRINTF(disp, "==========add inst id %u OK!=================\n", instId);
+    BKF_DISP_PRINTF(disp, "==========add inst id %llu OK!=================\n", (unsigned long long)instId);
     return;
 }
 
@@ -225,12 +225,12 @@ void BkfSuberDispTestDelSvcInst(BkfSuber *suber, uint64_t instId)
     BkfSuberInst *inst = VOS_NULL;
     inst = BkfSuberDataFindInst(suber->dataMng, instId);
     if (inst == VOS_NULL) {
-        BKF_DISP_PRINTF(disp, "========inst %llu not exist! =========\n", instId);
+        BKF_DISP_PRINTF(disp, "========inst %llu not exist! =========\n", (unsigned long long)instId);
         return;
     }
 
     BkfSuberDeleteSvcInstEx(suber, instId);
-    BKF_DISP_PRINTF(disp, "==========del inst id %llu OK!=================\n", instId);
+    BKF_DISP_PRINTF(disp, "==========del inst id %llu OK!=================\n", (unsigned long long)instId);
     return;
 }
 #endif

@@ -75,11 +75,11 @@ STATIC int HccpChangeNumOfFile(void)
     int ret;
 
     ret = getrlimit(RLIMIT_NOFILE, &limit);
-    CHK_PRT_RETURN(ret, hccp_err("getrlimit failed, ret = %d, errno = %d\n", ret, errno), ret);
+    CHK_PRT_RETURN(ret, hccp_err("getrlimit failed, ret = %d, errno = %d", ret, errno), ret);
 
     limit.rlim_cur = limit.rlim_max;
     ret = setrlimit(RLIMIT_NOFILE, &limit);
-    CHK_PRT_RETURN(ret, hccp_err("setrlimit failed, ret = %d, errno = %d\n", ret, errno), ret);
+    CHK_PRT_RETURN(ret, hccp_err("setrlimit failed, ret = %d, errno = %d", ret, errno), ret);
 
     return 0;
 }
