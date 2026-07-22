@@ -67,7 +67,6 @@ struct GroupOpConfig {
 
 class CcuKernel : public CcuRep::CcuRepContext {
 public:
-    explicit CcuKernel(const CcuKernelArg &arg);
     CcuKernel() = default;
     ~CcuKernel() override;
 
