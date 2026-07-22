@@ -3370,31 +3370,17 @@ HcclResult HcclCommDestroy(HcclComm comm)
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
 static HcclConfigTypeOpExpansionMode OpExpansionModeValueToModeEnum(const uint32_t value)
 {
-    constexpr uint32_t defaultMode = 0;
-    constexpr uint32_t hostTsMode = 1;
-    constexpr uint32_t aicpuTsMode = 2;
-    constexpr uint32_t aivMode = 3;
-    constexpr uint32_t aivOnlyMode = 4;
-    constexpr uint32_t ccuMsMode = 5;
-    constexpr uint32_t ccuSchedMode = 6;
-    constexpr uint32_t aicpuMode = 7;
-
-    switch(value) {
-        case defaultMode:
-            return HcclOpExpansionMode::HCCL_OP_EXPANSION_MODE_CCU_SCHED;
-        case hostTsMode:
-            return HcclOpExpansionMode::HCCL_OP_EXPANSION_MODE_HOST_TS;
-        case aicpuTsMode:
-        case aicpuMode:
-            return HcclOpExpansionMode::HCCL_OP_EXPANSION_MODE_AI_CPU;
-        case ccuMsMode:
-            return HcclOpExpansionMode::HCCL_OP_EXPANSION_MODE_CCU_MS;
-        case ccuSchedMode:
-            return HcclOpExpansionMode::HCCL_OP_EXPANSION_MODE_CCU_SCHED;
-        case aivMode:
-            return HcclOpExpansionMode::HCCL_OP_EXPANSION_MODE_AIV;
-        case aivOnlyMode:
-            return HcclOpExpansionMode::HCCL_OP_EXPANSION_AIV_ONLY;
+    HCCL_DEBUG("OpExpansionModeValueToModeEnum input value[%u]", value);
+    // 输入值即对外枚举 HcclOpExpansionMode 的取值，落在合法范围内直接返回，否则视为无效
+    switch (static_cast<HcclOpExpansionMode>(value)) {
+        case HcclOpExpansionMode::HCCL_OP_EXPANSION_MODE_AI_CPU:
+        case HcclOpExpansionMode::HCCL_OP_EXPANSION_MODE_AIV:
+        case HcclOpExpansionMode::HCCL_OP_EXPANSION_MODE_HOST:
+        case HcclOpExpansionMode::HCCL_OP_EXPANSION_MODE_HOST_TS:
+        case HcclOpExpansionMode::HCCL_OP_EXPANSION_MODE_CCU_MS:
+        case HcclOpExpansionMode::HCCL_OP_EXPANSION_MODE_CCU_SCHED:
+        case HcclOpExpansionMode::HCCL_OP_EXPANSION_AIV_ONLY:
+            return static_cast<HcclConfigTypeOpExpansionMode>(value);
         default:
             break;
     }
