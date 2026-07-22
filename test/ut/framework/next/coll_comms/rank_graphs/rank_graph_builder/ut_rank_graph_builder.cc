@@ -61,9 +61,12 @@ TEST_F(RankGraphBuilderTest, Ut_Build_When_Normal_Expect_Success)
 {
     PhyTopo::GetInstance()->Clear();
     RankGraphBuilder rankGraphBuilder;
-    std::unique_ptr<RankGraph> rankGraph = rankGraphBuilder.RecoverBuild(test::MakeRankTable2p(),
-        test::MakeTwoPeerClosTopo(), 0);
+    TopoInfo topoInfo = test::MakeTwoPeerClosTopo();
+    std::unique_ptr<RankGraph> rankGraph = rankGraphBuilder.RecoverBuild(test::MakeRankTable2p(), topoInfo, 0);
     EXPECT_NE(nullptr, rankGraph);
+    std::shared_ptr<TopoInfo> recoveredTopoInfo = rankGraphBuilder.GetTopoInfo();
+    ASSERT_NE(nullptr, recoveredTopoInfo);
+    EXPECT_EQ(topoInfo.Describe(), recoveredTopoInfo->Describe());
     auto path1 = rankGraph->GetPaths(0, 0, 1);
     EXPECT_NE(1, path1.size());
     auto path2 = rankGraph->GetPaths(0, 1, 0);

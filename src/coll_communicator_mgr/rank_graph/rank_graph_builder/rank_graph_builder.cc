@@ -647,7 +647,8 @@ std::shared_ptr<TopoInfo> RankGraphBuilder::GetTopoInfo()
 
 unique_ptr<RankGraph> RankGraphBuilder::RecoverBuild(const RankTableInfo &rankTableInfo,const TopoInfo &topoInfo, RankId myRank)
 {
-    PhyTopoBuilder::GetInstance().RecoverBuild(topoInfo);
+    topoInfo_ = std::make_shared<TopoInfo>(topoInfo);
+    PhyTopoBuilder::GetInstance().RecoverBuild(*topoInfo_);
 
     rankTable_ = make_unique<RankTableInfo>(rankTableInfo);
     HCCL_INFO("[%s] RankTable[%s] RankTableInfo[%s]", __func__, rankTable_->Describe().c_str(),
