@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <map>
 #include <memory>
+#include <unordered_set>
 #include <vector>
 #include "exception_handler.h"
 #include "channel_param.h"
@@ -983,6 +984,44 @@ HcclResult ChannelProcess::ChannelUpdateKernelLaunch(ChannelHandle* deviceChanne
 
     HCCL_INFO("[%s] channel kernel launch success.", __func__);
     return HCCL_SUCCESS;
+}
+
+void ChannelProcess::DestroyAll(int32_t deviceLogicId)
+{
+    HCCL_INFO("[ChannelProcess][%s] deviceLogicId[%d]", __func__, deviceLogicId);
+
+    std::vector<std::shared_ptr<Channel>> channelsToRelease;
+    size_t channelCount = 0;
+    {
+        std::lock_guard<std::mutex> lock(g_ChannelMapMtx);
+        std::unordered_set<ChannelHandle> hostHandles;
+
+        for (auto it = g_ChannelD2HMap.begin(); it != g_ChannelD2HMap.end();) {
+            if (it->first.deviceId == deviceLogicId) {
+                hostHandles.insert(it->second);
+                it = g_ChannelD2HMap.erase(it);
+            } else {
+                ++it;
+            }
+        }
+
+        channelsToRelease.reserve(hostHandles.size());
+        for (ChannelHandle hostHandle : hostHandles) {
+            auto itC = g_ChannelMap.find(hostHandle);
+            if (itC == g_ChannelMap.end()) {
+                continue;
+            }
+            HCCL_INFO("[ChannelProcess][%s] erase channel: deviceLogicId[%d], hostHandle[0x%llx], ptr[%p]",
+                __func__, deviceLogicId, hostHandle, itC->second.get());
+            channelsToRelease.push_back(std::move(itC->second));
+            g_ChannelMap.erase(itC);
+        }
+        channelCount = channelsToRelease.size();
+    }
+
+    channelsToRelease.clear();
+    HCCL_INFO("[ChannelProcess][%s] SUCCESS. destroyed channel num[%zu], deviceLogicId[%d].",
+        __func__, channelCount, deviceLogicId);
 }
 
 }

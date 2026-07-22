@@ -77,6 +77,9 @@ public:
         uint32_t listNum, const std::string &commTag, aclrtBinHandle binHandle);
     static HcclResult RegisterChannelD2HMap(ChannelHandle *deviceChannelHandles, ChannelHandle *hostChannelHandles,
         uint32_t listNum);
+
+    static void DestroyAll(int32_t deviceLogicId);
+
     static HcclResult FillChannelD2HMap(ChannelHandle *deviceChannelHandles, ChannelHandle *hostChannelHandles, 
         uint32_t listNum);
     static HcclResult LaunchChannelKernel(ChannelHandle *channelHandles, ChannelHandle *hostChannelHandles,
