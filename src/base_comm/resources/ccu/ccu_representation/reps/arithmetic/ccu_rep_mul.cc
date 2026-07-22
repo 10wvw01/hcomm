@@ -89,8 +89,17 @@ CcuRepMul::CcuRepMul(CcuInsGeneraterBase* insGenPtr, const Variable &varC, const
     SetCommonInfo();
 }
 
+void CcuRepMul::ValidateInsGenPtrForMul()
+{
+    CcuInsGeneraterV1* tmpPtrV1 = dynamic_cast<CcuInsGeneraterV1 *>(insGenPtr);
+    CHK_PRT_THROW((tmpPtrV1 && !supportCcuV1),
+        HCCL_ERROR("[CcuRepMul][%s]Cannot translate CcuRepMul for A5 when supportCcuV1 is false", __func__),
+        Hccl::CcuApiException, "tmpPtrV1 does not match supportCcuV1");
+}
+
 bool CcuRepMul::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
 {
+    ValidateInsGenPtrForMul();
     Hccl::CHECK_NULLPTR(instr, "[CcuRepMul::Translate] instr is nullptr!");
     this->instrId = instrId;
     translated    = true;

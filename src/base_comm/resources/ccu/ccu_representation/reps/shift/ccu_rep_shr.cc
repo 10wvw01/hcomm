@@ -49,10 +49,14 @@ CcuRepShR::CcuRepShR(const Address &addrD, const Variable &varM, CcuInsGenerater
 
 bool CcuRepShR::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, const TransDep &dep)
 {
+    Hccl::CHECK_NULLPTR(instr, "[CcuRepShR::Translate] instr is nullptr!");
     this->instrId = curInstrId;
     translated    = true;
     instrCount = insGenPtr->GetInstrCount(type);
     insGenPtr->CcuRepShRTranslate(ccuKernel, instr, this, dep);
+    CHK_PRT_THROW((curInstrId > UINT16_MAX - instrCount),
+        HCCL_ERROR("[CcuRepShR::Translate]uint16 integer overflow occurs, curInstrId = [%hu], instrCount = [%hu]", curInstrId, instrCount),
+        Hccl::InternalException, "integer overflow");
     curInstrId += instrCount;
     return translated;
 }
@@ -68,7 +72,7 @@ std::string CcuRepShR::Describe()
                 return Hccl::StringFormat("Variable[%u] >>= Variable[%u]", varD.Id(), varM.Id());
             }
             case ShiftSubType::ADDR_EQUALS_VAR_SHIFT_VAR: {
-                return Hccl::StringFormat("Address[%u] = Variable[%u] >>= Variable[%u]", addrD.Id(), varN.Id(), varM.Id());
+                return Hccl::StringFormat("Address[%u] = Variable[%u] >> Variable[%u]", addrD.Id(), varN.Id(), varM.Id());
             }
             case ShiftSubType::ADDR_SHIFT_ASSIGN_VAR: {
                 return Hccl::StringFormat("Address[%u] >>= Variable[%u]", addrD.Id(), varM.Id());
@@ -78,7 +82,7 @@ std::string CcuRepShR::Describe()
             }
         }
     }
-    return nullptr;
+    return Hccl::StringFormat("Invalid Shift");
 }
 
 };  // namespace CcuRep
