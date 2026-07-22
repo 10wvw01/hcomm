@@ -260,6 +260,11 @@ HcclResult CcuResBatchAllocator::QueryRemainRes(uint8_t dieId, ResType resType, 
     return HcclResult::HCCL_E_NOT_SUPPORT;
 }
 
+HcclResult CcuResBatchAllocator::GetAllocatableMaxBlockResNum(ResType resType, uint8_t dieId, uint32_t &num) const
+{
+    return HcclResult::HCCL_E_NOT_SUPPORT;
+}
+
 void CtxMgrImp::Init()
 {
 }
