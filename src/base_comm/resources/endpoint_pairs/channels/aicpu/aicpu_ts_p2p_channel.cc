@@ -240,9 +240,9 @@ HcclResult AicpuTsP2pChannel::Clean()
 
 HcclResult AicpuTsP2pChannel::Resume()
 {
-    BuildSocket();
-    BuildConnection();
-    BuildP2pMemTransport();
+    CHK_RET(BuildSocket());
+    CHK_RET(BuildConnection());
+    CHK_RET(BuildP2pMemTransport());
     return HCCL_SUCCESS;
 }
 

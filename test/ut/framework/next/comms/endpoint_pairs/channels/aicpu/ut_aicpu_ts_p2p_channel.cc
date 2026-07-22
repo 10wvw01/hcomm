@@ -70,6 +70,58 @@ protected:
     void TearDown() override { GlobalMockObject::verify(); }
 };
 
+TEST_F(AicpuTsP2pChannelTest, UT_Resume_When_BuildSocketFails_Expect_ReturnErrorAndStop)
+{
+    HcommChannelDesc desc{};
+    AicpuTsP2pChannel channel(nullptr, desc);
+
+    MOCKER_CPP(&AicpuTsP2pChannel::BuildSocket).expects(once()).will(returnValue(HCCL_E_NETWORK));
+    MOCKER_CPP(&AicpuTsP2pChannel::BuildConnection).expects(never());
+    MOCKER_CPP(&AicpuTsP2pChannel::BuildP2pMemTransport).expects(never());
+
+    EXPECT_EQ(channel.Resume(), HCCL_E_NETWORK);
+}
+
+TEST_F(AicpuTsP2pChannelTest, UT_Resume_When_BuildConnectionFails_Expect_ReturnErrorAndStop)
+{
+    HcommChannelDesc desc{};
+    AicpuTsP2pChannel channel(nullptr, desc);
+
+    MOCKER_CPP(&AicpuTsP2pChannel::BuildSocket).expects(once()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&AicpuTsP2pChannel::BuildConnection).expects(once()).will(returnValue(HCCL_E_INTERNAL));
+    MOCKER_CPP(&AicpuTsP2pChannel::BuildP2pMemTransport).expects(never());
+
+    EXPECT_EQ(channel.Resume(), HCCL_E_INTERNAL);
+}
+
+TEST_F(AicpuTsP2pChannelTest, UT_Resume_When_BuildTransportFails_Expect_ReturnError)
+{
+    HcommChannelDesc desc{};
+    AicpuTsP2pChannel channel(nullptr, desc);
+
+    MOCKER_CPP(&AicpuTsP2pChannel::BuildSocket).expects(once()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&AicpuTsP2pChannel::BuildConnection).expects(once()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&AicpuTsP2pChannel::BuildP2pMemTransport)
+        .expects(once())
+        .will(returnValue(HCCL_E_PTR));
+
+    EXPECT_EQ(channel.Resume(), HCCL_E_PTR);
+}
+
+TEST_F(AicpuTsP2pChannelTest, UT_Resume_When_AllRebuildStepsSucceed_Expect_Success)
+{
+    HcommChannelDesc desc{};
+    AicpuTsP2pChannel channel(nullptr, desc);
+
+    MOCKER_CPP(&AicpuTsP2pChannel::BuildSocket).expects(once()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&AicpuTsP2pChannel::BuildConnection).expects(once()).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&AicpuTsP2pChannel::BuildP2pMemTransport)
+        .expects(once())
+        .will(returnValue(HCCL_SUCCESS));
+
+    EXPECT_EQ(channel.Resume(), HCCL_SUCCESS);
+}
+
 TEST_F(AicpuTsP2pChannelTest, UT_MakeRmaBufferVecFromMemHandles_When_NullHandle_Expect_ReturnHCCL_E_PTR)
 {
     HcommMemHandle memHandles[1] = { nullptr };
