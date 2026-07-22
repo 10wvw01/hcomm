@@ -33,10 +33,14 @@ CcuRepXor::CcuRepXor(CcuInsGeneraterBase* insGenPtr, const Variable &varC, const
 
 bool CcuRepXor::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, const TransDep &dep)
 {
+    Hccl::CHECK_NULLPTR(instr, "[CcuRepXor::Translate] instr is nullptr!");
     this->instrId = curInstrId;
     translated    = true;
     instrCount = insGenPtr->GetInstrCount(type);
     insGenPtr->CcuRepXorTranslate(ccuKernel, instr, this, dep);
+    CHK_PRT_THROW((curInstrId > UINT16_MAX - instrCount),
+        HCCL_ERROR("[CcuRepXor::Translate]uint16 integer overflow occurs, curInstrId = [%hu], instrCount = [%hu]", curInstrId, instrCount),
+        Hccl::InternalException, "integer overflow");
     curInstrId += instrCount;
     return translated;
 }

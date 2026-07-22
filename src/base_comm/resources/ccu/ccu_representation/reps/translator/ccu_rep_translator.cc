@@ -95,7 +95,6 @@ CcuRepTranslator::CcuRepTranslator(int32_t deviceLogicId, uint8_t dieId,
     // 获取hbm token信息
     transDep.memTokenInfo = hbmTokenInfo;
 
-    ccuVersion = CcuVersion::INVALID;
     ret = CcuDevMgrImp::GetCcuVersion(transDep.logicalId, ccuVersion);
     if (ret != HcclResult::HCCL_SUCCESS || ccuVersion == CcuVersion::CCU_INVALID) {
         Hccl::THROW<Hccl::CcuApiException>("[CcuRepTranslator] Constructor: Invalid CCU Type!");
@@ -132,7 +131,7 @@ CcuResReq CcuRepTranslator::GetResReq(uint8_t dieId)
     // xn 资源统一从 continuousXn 池子申请，离散 xn 帐户已废弃
     // 需要申请若干xn、gsa、cke设置为固定值用于通用操作
     CcuResReq resReq;
-    int varNum = ccuVersion == CcuVersion::CCU_V1 ? XN_NUM : XN_NUM + GSA_NUM;
+    int varNum = XN_NUM;
     int gsaNum = ccuVersion == CcuVersion::CCU_V1 ? GSA_NUM : 0;
     resReq.continuousXnReq[dieId] = varNum;
     resReq.gsaReq[dieId] = gsaNum;
@@ -142,7 +141,7 @@ CcuResReq CcuRepTranslator::GetResReq(uint8_t dieId)
 
 void CcuRepTranslator::GetRes(CcuRepResource &res)
 {
-    int varNum = ccuVersion == CcuVersion::CCU_V1 ? XN_NUM : XN_NUM + GSA_NUM;
+    int varNum = XN_NUM;
     int gsaNum = ccuVersion == CcuVersion::CCU_V1 ? GSA_NUM : 0;
     for (int i = 0; i < varNum; i++) {
         res.continuousVariable[transDep.dieId].push_back(var[i]);

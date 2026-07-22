@@ -49,10 +49,14 @@ CcuRepShL::CcuRepShL(CcuInsGeneraterBase* insGenPtr, const Address &addrD, const
 
 bool CcuRepShL::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, const TransDep &dep)
 {
+    Hccl::CHECK_NULLPTR(instr, "[CcuRepShL::Translate] instr is nullptr!");
     this->instrId = curInstrId;
     translated    = true;
     instrCount = insGenPtr->GetInstrCount(type);
     insGenPtr->CcuRepShLTranslate(ccuKernel, instr, this, dep);
+    CHK_PRT_THROW((curInstrId > UINT16_MAX - instrCount),
+        HCCL_ERROR("[CcuRepShL::Translate]uint16 integer overflow occurs, curInstrId = [%hu], instrCount = [%hu]", curInstrId, instrCount),
+        Hccl::InternalException, "integer overflow");
     curInstrId += instrCount;
     return translated;
 }
@@ -76,7 +80,7 @@ std::string CcuRepShL::Describe()
             return Hccl::StringFormat("Invalid Shift");
         }
     }
-    return nullptr;
+    return Hccl::StringFormat("Invalid Shift");
 }
 
 };  // namespace CcuRep

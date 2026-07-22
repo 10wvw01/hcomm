@@ -45,6 +45,7 @@ public:
     MulSubType  GetSubType();
 private:
     void SetCommonInfo();
+    void ValidateInsGenPtrForMul();
     CcuInsGeneraterBase* insGenPtr{nullptr};
     MulSubType  subType{MulSubType::INVALID};
     Variable varA;
@@ -54,6 +55,7 @@ private:
     Address addrB;
     Address addrC;
     uint16_t immedB{0};
+    bool supportCcuV1{false};
 };
 
 }; // namespace CcuRep
