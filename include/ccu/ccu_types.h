@@ -67,8 +67,51 @@ typedef struct {
     uint32_t addrOffset;
     uint32_t ccuBufferOffset;
     uint32_t eventOffset;
-    uint32_t varOffset;
 } CcuLoopGroupConfig;
+
+// magic 标识配置已初始化;version + size 决定尾部哪些字段有效,新字段仅可在尾部追加以保持 ABI 兼容。
+#define CCU_CFG_MAGIC_WORD 0xCC0CF000u
+#define CCU_LOOP_CFG_VERSION 1u
+#define CCU_LOOPGROUP_CFG_VERSION 1u
+
+typedef struct {
+    uint32_t magic;
+    uint32_t version;
+    uint32_t size;
+    uint32_t reserved;
+} CcuCfgHeader;
+
+typedef struct {
+    CcuCfgHeader header;
+    uint64_t addrOffset;
+    uint64_t iterNum;
+    uint64_t reserved[4];
+} CcuLoopCfg;
+
+typedef struct {
+    CcuCfgHeader header;
+    uint32_t cloneNum;
+    uint32_t cloneLoopOffset;
+    uint32_t addrOffset;
+    uint32_t ccuBufferOffset;
+    uint32_t eventOffset;
+    uint32_t varOffset;   // A6 专属,旧 CcuLoopGroupConfig 不含此字段
+    uint32_t reserved[8];
+} CcuLoopGroupCfg;
+
+#define CCU_LOOP_CFG_INIT(p) do {                       \
+        (p)->header.magic = CCU_CFG_MAGIC_WORD;         \
+        (p)->header.version = CCU_LOOP_CFG_VERSION;     \
+        (p)->header.size = (uint32_t)sizeof(CcuLoopCfg);\
+        (p)->header.reserved = 0u;                      \
+    } while (0)
+
+#define CCU_LOOPGROUP_CFG_INIT(p) do {                          \
+        (p)->header.magic = CCU_CFG_MAGIC_WORD;                 \
+        (p)->header.version = CCU_LOOPGROUP_CFG_VERSION;        \
+        (p)->header.size = (uint32_t)sizeof(CcuLoopGroupCfg);   \
+        (p)->header.reserved = 0u;                              \
+    } while (0)
 
 typedef uint64_t CcuInsHandle;
 

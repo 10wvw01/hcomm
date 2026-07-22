@@ -174,7 +174,7 @@ CcuResult CcuV2ConfigLoopGroupDemoKernel(CcuKernelArg arg)
 
     LoopGroupConfig grpCfg = {
         .cloneNum = 3, .cloneLoopOffset = 1,
-        .addrOffset = 4096, .ccuBufferOffset = 1, .eventOffset = 1, .varOffset = 7
+        .addrOffset = 4096, .ccuBufferOffset = 1, .eventOffset = 1
     };
     LoopGroup group(grpCfg, /*maxLoopNum=*/2, {loop1, loop2});
 
@@ -207,9 +207,55 @@ CcuResult CcuV2MixedLoopGroupDemoKernel(CcuKernelArg arg)
 
     LoopGroupConfig grpCfg = {
         .cloneNum = 3, .cloneLoopOffset = 1,
-        .addrOffset = 4096, .ccuBufferOffset = 1, .eventOffset = 1, .varOffset = 7
+        .addrOffset = 4096, .ccuBufferOffset = 1, .eventOffset = 1
     };
     LoopGroup group(grpCfg, /*maxLoopNum=*/3, {loop1, loop2, loop3});
+
+    return CcuResult::CCU_SUCCESS;
+}
+
+// 版本化 cfg 全路径 demo：Loop(CcuLoopCfg) + LoopGroup(CcuLoopGroupCfg)（含 varOffset）
+CcuResult CcuV2LoopGroupCfgDemoKernel(CcuKernelArg arg)
+{
+    using namespace ccu;
+    (void)arg;
+
+    Variable numA{}, numB{}, r1{}, r2{};
+    numA = 3;
+    numB = 4;
+
+    Func body1([&]() { r1 = numA + numB; });
+    Func body2([&]() { r2 = numA + numB; });
+
+    LoopCfg cfg1 = {.addrOffset = 0, .iterNum = 2};
+    LoopCfg cfg2 = {.addrOffset = 4096, .iterNum = 4};
+    Loop loop1(cfg1, body1);
+    Loop loop2(cfg2, body2);
+
+    LoopGroupCfg grpCfg = {
+        .cloneNum = 3, .cloneLoopOffset = 1,
+        .addrOffset = 4096, .ccuBufferOffset = 1, .eventOffset = 1, .varOffset = 7
+    };
+    LoopGroup group(grpCfg, /*maxLoopNum=*/2, {loop1, loop2});
+
+    return CcuResult::CCU_SUCCESS;
+}
+
+// strict 校验 demo：裸 C ABI 传入未初始化版本头(magic 非法),期望被拒绝、注册失败
+inline CcuResult CcuLoopGroupCreateCfgBadHeaderDemoKernel(CcuKernelArg arg)
+{
+    (void)arg;
+    CcuLoopGroup group = 0;
+    CcuLoopGroupCfg badCfg{};
+    return ::CcuLoopGroupCreateCfg(&group, 2, &badCfg);
+}
+
+inline CcuResult CcuLoopGroupAddLoopCfgBadHeaderDemoKernel(CcuKernelArg arg)
+{
+    (void)arg;
+    CcuLoopCfg badCfg{};
+    return ::CcuLoopGroupAddLoopCfg(1, 1, &badCfg);
+}
 
 inline CcuResult CcuIfInLoopInvalidDemoKernel(CcuKernelArg arg)
 {

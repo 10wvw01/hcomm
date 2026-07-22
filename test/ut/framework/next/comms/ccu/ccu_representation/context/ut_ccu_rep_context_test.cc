@@ -169,7 +169,7 @@ TEST_F(CcuRepContextTest, CollectProfilingReps_Assign_VarToVar)
 TEST_F(CcuRepContextTest, CollectProfilingReps_LoopGroup)
 {
     CcuRepContext context;
-    CcuLoopGroupConfig grpCfg{};
+    CcuLoopGroupCfg grpCfg{};
     Variable parallelParam(nullptr);
     Variable offsetParam(nullptr);
     auto loopGroupPtr = std::make_shared<CcuRepLoopGroupBundle>(&insGen, grpCfg, parallelParam, offsetParam);

@@ -32,11 +32,22 @@ public:
         loopParamVar_ = &loopCfg;
     }
 
+    // 旧 config 与版本化 cfg 都归一化为内部 CcuLoopCfg,统一走 cfg 路径
     Loop(const CcuLoopConfig &loopCfg, const Func &func)
     {
         ComposeLoopBody(func);
         mode_ = Mode::ConfigBased;
-        config_ = loopCfg;
+        CCU_LOOP_CFG_INIT(&cfg_);
+        cfg_.addrOffset = loopCfg.addrOffset;
+        cfg_.iterNum = loopCfg.iterNum;
+    }
+
+    Loop(const CcuLoopCfg &loopCfg, const Func &func)
+    {
+        ComposeLoopBody(func);
+        mode_ = Mode::ConfigBased;
+        cfg_ = loopCfg;
+        CCU_LOOP_CFG_INIT(&cfg_);   // 由封装统一盖版本头,用户无需关心
     }
 
     Loop(Variable &iterNum, Variable &addrOffset, const Func &func)
@@ -92,9 +103,9 @@ private:
         return ctxIdVar_.get();
     }
 
-    const CcuLoopConfig *Config() const
+    const CcuLoopCfg *Config() const
     {
-        return &config_;
+        return &cfg_;
     }
 
     void ComposeLoopBody(const Func &func)
@@ -120,7 +131,7 @@ private:
     Variable *iterNumVar_{nullptr};
     Variable *addrOffsetVar_{nullptr};
     std::shared_ptr<Variable> ctxIdVar_{nullptr};
-    CcuLoopConfig config_{};
+    CcuLoopCfg cfg_{};
 };
 
 class LoopGroup {
@@ -146,13 +157,32 @@ public:
         AddLoops(loops);
     }
 
+    // 旧 config 与版本化 cfg 都归一化为 CcuLoopGroupCfg,统一走 cfg 路径
     LoopGroup(const CcuLoopGroupConfig &loopGroupCfg, uint32_t maxLoopNum,
               const std::vector<Loop> &loops)
     {
-        CcuLoopGroupConfig localCfg = loopGroupCfg;
+        CcuLoopGroupCfg localCfg{};
+        CCU_LOOPGROUP_CFG_INIT(&localCfg);
+        localCfg.cloneNum = loopGroupCfg.cloneNum;
+        localCfg.cloneLoopOffset = loopGroupCfg.cloneLoopOffset;
+        localCfg.addrOffset = loopGroupCfg.addrOffset;
+        localCfg.ccuBufferOffset = loopGroupCfg.ccuBufferOffset;
+        localCfg.eventOffset = loopGroupCfg.eventOffset;
+        localCfg.varOffset = 0;   // 旧 config 无 varOffset,A6 按 0
         CCU_THROW_IF_FAILED(
-            ::CcuLoopGroupCreate(&handle_, maxLoopNum, &localCfg),
-            "CcuLoopGroupCreate failed");
+            ::CcuLoopGroupCreateCfg(&handle_, maxLoopNum, &localCfg),
+            "CcuLoopGroupCreateCfg failed");
+        AddLoops(loops);
+    }
+
+    LoopGroup(const CcuLoopGroupCfg &loopGroupCfg, uint32_t maxLoopNum,
+              const std::vector<Loop> &loops)
+    {
+        CcuLoopGroupCfg localCfg = loopGroupCfg;
+        CCU_LOOPGROUP_CFG_INIT(&localCfg);   // 由封装统一盖版本头,用户无需关心
+        CCU_THROW_IF_FAILED(
+            ::CcuLoopGroupCreateCfg(&handle_, maxLoopNum, &localCfg),
+            "CcuLoopGroupCreateCfg failed");
         AddLoops(loops);
     }
 
@@ -188,8 +218,8 @@ private:
                     "CcuLoopGroupAddLoopFromVar failed");
             } else {
                 CCU_THROW_IF_FAILED(
-                    ::CcuLoopGroupAddLoop(handle_, loop.Handle(), loop.Config()),
-                    "CcuLoopGroupAddLoop failed");
+                    ::CcuLoopGroupAddLoopCfg(handle_, loop.Handle(), loop.Config()),
+                    "CcuLoopGroupAddLoopCfg failed");
             }
         }
     }

@@ -488,7 +488,7 @@ protected:
     {
         CcuInsGeneraterV1 insGen;
         CcuRepLoopGroupBundle::LoopEntry entry;
-        entry.config = CcuLoopConfig{};
+        entry.config = CcuLoopCfg{};
         entry.executor = Executor(nullptr);
         entry.repLoopBlock = std::make_shared<CcuRepLoopBlock>(&insGen, "loop_block");
         entry.repLoopBlock->Append(std::make_shared<CcuRepNop>(&insGen));
@@ -506,7 +506,7 @@ protected:
 
 TEST_F(CcuRepLoopGroupBundleTest, Constructor)
 {
-    CcuLoopGroupConfig grpCfg{};
+    CcuLoopGroupCfg grpCfg{};
     Variable parallelParam(nullptr);
     Variable offsetParam(nullptr);
     CcuRepLoopGroupBundle bundle(&insGen, grpCfg, parallelParam, offsetParam);
@@ -516,7 +516,7 @@ TEST_F(CcuRepLoopGroupBundleTest, Constructor)
 
 TEST_F(CcuRepLoopGroupBundleTest, GetOffsetParam)
 {
-    CcuLoopGroupConfig grpCfg{};
+    CcuLoopGroupCfg grpCfg{};
     Variable parallelParam(nullptr);
     Variable offsetParam(nullptr);
     CcuRepLoopGroupBundle bundle(&insGen, grpCfg, parallelParam, offsetParam);
@@ -526,7 +526,7 @@ TEST_F(CcuRepLoopGroupBundleTest, GetOffsetParam)
 
 TEST_F(CcuRepLoopGroupBundleTest, Translate)
 {
-    CcuLoopGroupConfig grpCfg{};
+    CcuLoopGroupCfg grpCfg{};
     Variable parallelParam(nullptr);
     Variable offsetParam(nullptr);
     CcuRepLoopGroupBundle bundle(&insGen, grpCfg, parallelParam, offsetParam);
@@ -546,7 +546,7 @@ TEST_F(CcuRepLoopGroupBundleTest, Translate)
 
 TEST_F(CcuRepLoopGroupBundleTest, GetStartLoopInstrId)
 {
-    CcuLoopGroupConfig grpCfg{};
+    CcuLoopGroupCfg grpCfg{};
     Variable parallelParam(nullptr);
     Variable offsetParam(nullptr);
     CcuRepLoopGroupBundle bundle(&insGen, grpCfg, parallelParam, offsetParam);
@@ -565,7 +565,7 @@ TEST_F(CcuRepLoopGroupBundleTest, GetStartLoopInstrId)
 
 TEST_F(CcuRepLoopGroupBundleTest, Describe)
 {
-    CcuLoopGroupConfig grpCfg{};
+    CcuLoopGroupCfg grpCfg{};
     Variable parallelParam(nullptr);
     Variable offsetParam(nullptr);
     CcuRepLoopGroupBundle bundle(&insGen, grpCfg, parallelParam, offsetParam);

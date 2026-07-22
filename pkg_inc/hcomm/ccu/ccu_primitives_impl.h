@@ -147,6 +147,11 @@ extern CcuResult CcuLoopGroupCreateFromVarV2(CcuLoopGroup *group, uint32_t maxLo
     CcuVariableHandle parallelVarV2, CcuVariableHandle offsetVarV2, CcuVariableHandle varOffsetVar);
 extern CcuResult CcuLoopGroupAddLoop(CcuLoopGroup group,
     CcuLoop loop, const CcuLoopConfig *config);
+// 版本化 cfg 入口:携带版本头,读取侧做 strict 校验(旧接口不变,并存)
+extern CcuResult CcuLoopGroupCreateCfg(CcuLoopGroup *group, uint32_t maxLoopNum,
+    const CcuLoopGroupCfg *cfg);
+extern CcuResult CcuLoopGroupAddLoopCfg(CcuLoopGroup group,
+    CcuLoop loop, const CcuLoopCfg *cfg);
 extern CcuResult CcuLoopGroupAddLoopFromVar(CcuLoopGroup group,
     CcuLoop loop, CcuVariableHandle loopParamVar);
 extern CcuResult CcuLoopGroupAddLoopFromVarV2(CcuLoopGroup group,

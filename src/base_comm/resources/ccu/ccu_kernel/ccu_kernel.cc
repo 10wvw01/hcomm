@@ -2128,9 +2128,9 @@ CcuResult CcuKernel::EnsureLoopEnginePool(uint32_t maxLoopNum)
 }
 
 CcuResult CcuKernel::LoopGroupCreate(CcuLoopGroup *group, uint32_t maxLoopNum,
-    const CcuLoopGroupConfig *config)
+    const CcuLoopGroupCfg *cfg)
 {
-    if (group == nullptr || config == nullptr) {
+    if (group == nullptr || cfg == nullptr) {
         HCCL_ERROR("[CcuKernel::LoopGroupCreate] null pointer");
         return CcuResult::CCU_E_PTR;
     }
@@ -2149,13 +2149,13 @@ CcuResult CcuKernel::LoopGroupCreate(CcuLoopGroup *group, uint32_t maxLoopNum,
     CcuLoopGroup handle = ++loopGroupHandleCounter_;
 
     LoopGroupDescriptor desc;
-    desc.config = *config;
+    desc.config = *cfg;
     desc.parallelVar = CreateVariable();
     desc.offsetVar = CreateVariable();
     desc.isVarBased = false;
 
     auto bundle = std::make_shared<CcuRep::CcuRepLoopGroupBundle>(
-        insGenerator, *config, desc.parallelVar, desc.offsetVar);
+        insGenerator, *cfg, desc.parallelVar, desc.offsetVar);
     if (ccuVersion_ == CcuVersion::CCU_V2) {
         bundle->SetXnOffsetVar(CreateVariable());
     }
@@ -2295,14 +2295,12 @@ CcuResult CcuKernel::LookupLoopGroupAndLoop(CcuLoopGroup group, CcuLoop loop,
     return CcuResult::CCU_SUCCESS;
 }
 
-CcuResult CcuKernel::LoopGroupAddLoop(CcuLoopGroup group,
-    CcuLoop loop, const CcuLoopConfig *config)
+CcuResult CcuKernel::LoopGroupAddLoop(CcuLoopGroup group, CcuLoop loop, const CcuLoopCfg *cfg)
 {
-    if (config == nullptr) {
-        HCCL_ERROR("[CcuKernel::LoopGroupAddLoop] null pointer for config");
+    if (cfg == nullptr) {
+        HCCL_ERROR("[CcuKernel::LoopGroupAddLoop] null pointer for cfg");
         return CcuResult::CCU_E_PTR;
     }
-
     LoopGroupDescriptor *grpDesc = nullptr;
     LoopDescriptor *loopDesc = nullptr;
     uint32_t loopIdx = 0;
@@ -2314,7 +2312,7 @@ CcuResult CcuKernel::LoopGroupAddLoop(CcuLoopGroup group,
     grpDesc->totalLoopNum = grpDesc->loopCount;
 
     CcuRep::CcuRepLoopGroupBundle::LoopEntry entry;
-    entry.config = *config;
+    entry.config = *cfg;
     entry.executor = loopEnginePool[loopIdx];
     entry.repLoopBlock = loopDesc->repLoopBlock;
     entry.loopParamVar = CreateVariable();

@@ -15,6 +15,29 @@
 
 #include "ccu_kernel_mgr.h"
 
+namespace {
+// strict 校验:magic 不符 / version 越界 / size 不匹配当前版本一律拒绝。
+CcuResult ValidateCcuCfgHeader(const CcuCfgHeader *header, uint32_t expectSize, uint32_t maxVersion)
+{
+    if (header == nullptr) {
+        return CcuResult::CCU_E_PTR;
+    }
+    if (header->magic != CCU_CFG_MAGIC_WORD) {
+        HCCL_ERROR("[ValidateCcuCfgHeader] bad magic 0x%x", header->magic);
+        return CcuResult::CCU_E_PARA;
+    }
+    if (header->version == 0 || header->version > maxVersion) {
+        HCCL_ERROR("[ValidateCcuCfgHeader] bad version %u (max %u)", header->version, maxVersion);
+        return CcuResult::CCU_E_PARA;
+    }
+    if (header->size != expectSize) {
+        HCCL_ERROR("[ValidateCcuCfgHeader] bad size %u (expect %u)", header->size, expectSize);
+        return CcuResult::CCU_E_PARA;
+    }
+    return CcuResult::CCU_SUCCESS;
+}
+}  // namespace
+
 //Alloc 相关接口
 CcuResult CcuVariableAlloc(CcuVariableHandle *varHandle)
 {
@@ -730,10 +753,22 @@ CcuResult _CcuLoopBodyExit(CcuLoop loop)
 CcuResult CcuLoopGroupCreate(CcuLoopGroup *group, uint32_t maxLoopNum,
     const CcuLoopGroupConfig *config)
 {
+    if (config == nullptr) {
+        return CcuResult::CCU_E_PTR;
+    }
+    // 旧 config 无 varOffset,在边界归一化为 cfg(varOffset=0),kernel 只认 cfg。
+    CcuLoopGroupCfg cfg{};
+    CCU_LOOPGROUP_CFG_INIT(&cfg);
+    cfg.cloneNum = config->cloneNum;
+    cfg.cloneLoopOffset = config->cloneLoopOffset;
+    cfg.addrOffset = config->addrOffset;
+    cfg.ccuBufferOffset = config->ccuBufferOffset;
+    cfg.eventOffset = config->eventOffset;
+    cfg.varOffset = 0;
     const uint32_t devLogicId = HcclGetThreadDeviceId();
     auto kernel = hcomm::CcuKernelMgr::GetInstance(devLogicId).GetCurrentKernel();
     CCU_CHK_PTR_NULL(kernel);
-    CCU_CHK_RET(kernel->LoopGroupCreate(group, maxLoopNum, config));
+    CCU_CHK_RET(kernel->LoopGroupCreate(group, maxLoopNum, &cfg));
     return CcuResult::CCU_SUCCESS;
 }
 
@@ -760,10 +795,45 @@ CcuResult CcuLoopGroupCreateFromVarV2(CcuLoopGroup *group, uint32_t maxLoopNum,
 CcuResult CcuLoopGroupAddLoop(CcuLoopGroup group,
     CcuLoop loop, const CcuLoopConfig *config)
 {
+    if (config == nullptr) {
+        return CcuResult::CCU_E_PTR;
+    }
+    CcuLoopCfg cfg{};
+    CCU_LOOP_CFG_INIT(&cfg);
+    cfg.addrOffset = config->addrOffset;
+    cfg.iterNum = config->iterNum;
     const uint32_t devLogicId = HcclGetThreadDeviceId();
     auto kernel = hcomm::CcuKernelMgr::GetInstance(devLogicId).GetCurrentKernel();
     CCU_CHK_PTR_NULL(kernel);
-    CCU_CHK_RET(kernel->LoopGroupAddLoop(group, loop, config));
+    CCU_CHK_RET(kernel->LoopGroupAddLoop(group, loop, &cfg));
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuLoopGroupCreateCfg(CcuLoopGroup *group, uint32_t maxLoopNum,
+    const CcuLoopGroupCfg *cfg)
+{
+    if (cfg == nullptr) {
+        return CcuResult::CCU_E_PTR;
+    }
+    CCU_CHK_RET(ValidateCcuCfgHeader(&cfg->header, sizeof(CcuLoopGroupCfg), CCU_LOOPGROUP_CFG_VERSION));
+    const uint32_t devLogicId = HcclGetThreadDeviceId();
+    auto kernel = hcomm::CcuKernelMgr::GetInstance(devLogicId).GetCurrentKernel();
+    CCU_CHK_PTR_NULL(kernel);
+    CCU_CHK_RET(kernel->LoopGroupCreate(group, maxLoopNum, cfg));
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuLoopGroupAddLoopCfg(CcuLoopGroup group,
+    CcuLoop loop, const CcuLoopCfg *cfg)
+{
+    if (cfg == nullptr) {
+        return CcuResult::CCU_E_PTR;
+    }
+    CCU_CHK_RET(ValidateCcuCfgHeader(&cfg->header, sizeof(CcuLoopCfg), CCU_LOOP_CFG_VERSION));
+    const uint32_t devLogicId = HcclGetThreadDeviceId();
+    auto kernel = hcomm::CcuKernelMgr::GetInstance(devLogicId).GetCurrentKernel();
+    CCU_CHK_PTR_NULL(kernel);
+    CCU_CHK_RET(kernel->LoopGroupAddLoop(group, loop, cfg));
     return CcuResult::CCU_SUCCESS;
 }
 

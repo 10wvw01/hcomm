@@ -220,14 +220,15 @@ public:
     CcuResult LoopCreate(CcuLoop *loop);
     CcuResult LoopBodyEnter(CcuLoop loop);
     CcuResult LoopBodyExit(CcuLoop loop);
+    // 建组/加环统一以版本化 cfg 为准;旧 config 的转换在 C ABI 适配层完成。
     CcuResult LoopGroupCreate(CcuLoopGroup *group, uint32_t maxLoopNum,
-        const CcuLoopGroupConfig *config);
+        const CcuLoopGroupCfg *cfg);
     CcuResult LoopGroupCreateFromVar(CcuLoopGroup *group, uint32_t maxLoopNum,
         CcuVariableHandle parallelVarHandle, CcuVariableHandle offsetVarHandle);
     CcuResult LoopGroupCreateFromVarV2(CcuLoopGroup *group, uint32_t maxLoopNum,
         CcuVariableHandle parallelVarV2, CcuVariableHandle offsetVarV2, CcuVariableHandle varOffsetVar);
     CcuResult LoopGroupAddLoop(CcuLoopGroup group,
-        CcuLoop loop, const CcuLoopConfig *config);
+        CcuLoop loop, const CcuLoopCfg *cfg);
     CcuResult LoopGroupAddLoopFromVar(CcuLoopGroup group,
         CcuLoop loop, CcuVariableHandle loopParamVar);
     CcuResult LoopGroupAddLoopFromVarV2(CcuLoopGroup group,
@@ -447,7 +448,7 @@ private:
     };
 
     struct LoopGroupDescriptor {
-        CcuLoopGroupConfig config;
+        CcuLoopGroupCfg config;
         uint64_t totalLoopNum{0};
         uint32_t loopCount{0};
         CcuRep::Variable parallelVar;
