@@ -55,7 +55,6 @@ HcommTeamHandle g_fakeWorldTeam = reinterpret_cast<HcommTeamHandle>(0x10000);
 HcommTeamHandle g_fakeSubTeam = reinterpret_cast<HcommTeamHandle>(0x20000);
 HcommWindowHandle g_fakeWindow = reinterpret_cast<HcommWindowHandle>(0x30000);
 void *g_fakeWsPtr = reinterpret_cast<void *>(0x40000);
-HcclMemHandle g_fakeWsMemHandle = reinterpret_cast<HcclMemHandle>(0x50000);
 HcclMemHandle g_fakeUserMemHandle = reinterpret_cast<HcclMemHandle>(0x60000);
 ChannelHandle g_fakeChannel = static_cast<ChannelHandle>(0x70000);
 
@@ -190,26 +189,6 @@ HcclResult StubHrtMallocCountFail(void **devPtr, u64 size, bool level2Address)
     return HCCL_E_MEMORY;
 }
 
-// 计数器：用于 StubMemRegWsThenUserFail 区分 ws/user 两次 MemReg 调用。
-uint32_t g_hcclCommMemRegCallCnt = 0;
-
-// 区分 ws/user 两次 MemReg 调用：第 1 次（ws）成功，第 2 次（user）失败。
-// 通过 memTag 前缀区分（wsTag 含 "__hccl_team_workspace__"，userTag 含 "__hccl_team_usermem__"）。
-bool g_memRegFailOnUser = false;
-HcclResult StubMemRegWsThenUserFail(HcclComm comm, const char *memTag, const CommMem *mem, HcclMemHandle *memHandle)
-{
-    (void)comm;
-    (void)mem;
-    g_hcclCommMemRegCallCnt++;
-    if (g_memRegFailOnUser && memTag != nullptr &&
-        std::string(memTag).find("__hccl_team_usermem__") != std::string::npos) {
-        *memHandle = nullptr;
-        return HCCL_E_MEMORY; // user MemReg 失败
-    }
-    *memHandle = g_fakeWsMemHandle; // ws MemReg 成功
-    return HCCL_SUCCESS;
-}
-
 // HcclCommMemReg 出参桩：返回 user mem 句柄。
 HcclResult StubMemRegFillUser(HcclComm comm, const char *memTag, const CommMem *mem, HcclMemHandle *memHandle)
 {
@@ -217,16 +196,6 @@ HcclResult StubMemRegFillUser(HcclComm comm, const char *memTag, const CommMem *
     (void)memTag;
     (void)mem;
     *memHandle = g_fakeUserMemHandle;
-    return HCCL_SUCCESS;
-}
-// HcclCommMemReg 计数桩：填 user 句柄并累计调用次数，供同用例内多次注册/复用路径统计调用次数。
-HcclResult StubMemRegCount(HcclComm comm, const char *memTag, const CommMem *mem, HcclMemHandle *memHandle)
-{
-    (void)comm;
-    (void)memTag;
-    (void)mem;
-    *memHandle = g_fakeUserMemHandle;
-    g_hcclCommMemRegCallCnt++;
     return HCCL_SUCCESS;
 }
 
@@ -835,14 +804,11 @@ TEST_F(TestCollCommTeamCAdpt, Ut_HcclTeamWindowRegister_When_FirstRegister_Expec
     EXPECT_EQ(HcclTeamDestroy(worldTeam), HCCL_SUCCESS);
 }
 
-// 功能：首次注册 ws+user mem（HcclCommMemReg 2 次）；同 addr 同 size 再次注册复用 window（MemReg 0 次）。
-// 注：源码现要求 team wsSize>0，wsPtr 必非空，"无 ws 跳过 ws MemReg" 路径不可达；本用例验证 ws 记忆化
-// （第二次注册因复用 window 早返回，不再走 ws/user MemReg）。
-TEST_F(TestCollCommTeamCAdpt, Ut_HcclTeamWindowRegister_When_WsAlreadyRegistered_Expect_SkipMemRegOnReuse)
+// 功能：首次注册创建 window；同 addr 同 size 再次注册复用 window（FindReusableWindow 命中，早返回）。
+// 注：源码重构后 HcclTeamWindowRegister 通过 commMem->CommRegMem（非 HcclCommMemReg）注册内存，
+// CommRegMem 为非虚成员函数不可 mock；本用例仅验证 window 复用逻辑（与 MemReg 无关）。
+TEST_F(TestCollCommTeamCAdpt, Ut_HcclTeamWindowRegister_When_WsAlreadyRegistered_Expect_ReuseWindow)
 {
-    // 计数桩须在 SetupSuccessMocks() 前注册（FIFO），使计数桩先命中而非 SetupSuccessMocks 的 FillUser。
-    g_hcclCommMemRegCallCnt = 0;
-    MOCKER(HcclCommMemReg).stubs().will(invoke(StubMemRegCount));
     MOCKER(HcommTeamCreate).stubs().will(invoke(StubTeamCreateByWorldArg));
     SetupSuccessMocks();
 
@@ -852,22 +818,19 @@ TEST_F(TestCollCommTeamCAdpt, Ut_HcclTeamWindowRegister_When_WsAlreadyRegistered
     HcommTeamHandle worldTeam = nullptr;
     ASSERT_EQ(HcclWorldTeamCreate(comm, &worldDesc, &worldTeam), HCCL_SUCCESS);
 
-    // (1) 首次注册：wsMemHandle=nullptr + wsPtr 非空 → 注册 ws（1 次）；FindReusableWindow 未命中 → 新建 window + 注册 user mem（1 次）。共 2 次。
+    // (1) 首次注册：新建 window。
     CommMem localMem{};
     localMem.type = COMM_MEM_TYPE_DEVICE;
     localMem.addr = reinterpret_cast<void *>(0xBB00);
     localMem.size = 1024;
     HcommWindowHandle window = nullptr;
-    g_hcclCommMemRegCallCnt = 0;
     EXPECT_EQ(HcclTeamWindowRegister(comm, worldTeam, localMem, &window), HCCL_SUCCESS);
-    EXPECT_EQ(g_hcclCommMemRegCallCnt, 2U);
+    EXPECT_EQ(window, g_fakeWindow);
 
-    // (2) 同 addr 同 size 再次注册：FindReusableWindow 命中（子集/全等）→ 复用 window，早返回，不调 MemReg。
+    // (2) 同 addr 同 size 再次注册：FindReusableWindow 命中（子集/全等）→ 复用同一 window。
     HcommWindowHandle window2 = nullptr;
-    g_hcclCommMemRegCallCnt = 0;
     EXPECT_EQ(HcclTeamWindowRegister(comm, worldTeam, localMem, &window2), HCCL_SUCCESS);
     EXPECT_EQ(window2, g_fakeWindow);
-    EXPECT_EQ(g_hcclCommMemRegCallCnt, 0U);
 
     EXPECT_EQ(HcclTeamDestroy(worldTeam), HCCL_SUCCESS);
 }
@@ -966,32 +929,9 @@ TEST_F(TestCollCommTeamCAdpt, Ut_HcclTeamWindowRegister_When_OwnershipFail_Expec
     EXPECT_EQ(HcclTeamWindowRegister(nullptr, g_fakeWorldTeam, localMem, &window), HCCL_E_PTR);
 }
 
-// 异常：workspace MemReg 失败：返回 ret，window 未创建，不回滚。
-TEST_F(TestCollCommTeamCAdpt, Ut_HcclTeamWindowRegister_When_WsMemRegFail_Expect_ReturnRet)
-{
-    // ws MemReg 失败覆盖须在 SetupSuccessMocks() 前注册（FIFO）。
-    MOCKER(HcclCommMemReg).stubs().will(returnValue(HCCL_E_MEMORY));
-    MOCKER(HcommTeamCreate).stubs().will(invoke(StubTeamCreateFillWorld));
-    SetupSuccessMocks();
-
-    uint32_t worldRankIds[2] = {0, 1};
-    HcclTeamCreateDesc worldDesc;
-    BuildTeamCreateDesc(worldDesc, worldRankIds, 2, 1, 1);
-    HcommTeamHandle worldTeam = nullptr;
-    ASSERT_EQ(HcclWorldTeamCreate(comm, &worldDesc, &worldTeam), HCCL_SUCCESS);
-
-    CommMem localMem{};
-    localMem.type = COMM_MEM_TYPE_DEVICE;
-    localMem.addr = reinterpret_cast<void *>(0x11100);
-    localMem.size = 1024;
-    HcommWindowHandle window = nullptr;
-    HcclResult ret = HcclTeamWindowRegister(comm, worldTeam, localMem, &window);
-    EXPECT_EQ(ret, HCCL_E_MEMORY);
-    EXPECT_EQ(window, nullptr);
-    EXPECT_EQ(HcclTeamDestroy(worldTeam), HCCL_SUCCESS);
-}
-
-// 异常：Hcomm 层 WindowRegister 失败：ws MemReg 成功，window=nullptr，返回 ret。
+// 异常：Hcomm 层 WindowRegister 失败：window=nullptr，返回 ret。
+// 注：源码重构后 ws/user MemReg 走 commMem->CommRegMem（非虚成员函数，不可 mock），
+// 故 ws MemReg 失败 / user MemReg 失败两条路径无法通过 mock 触发，不再覆盖；仅保留 Hcomm 层 WindowRegister 失败路径。
 TEST_F(TestCollCommTeamCAdpt, Ut_HcclTeamWindowRegister_When_HcommWindowRegisterFail_Expect_ReturnRet)
 {
     // Hcomm 层 WindowRegister 失败覆盖须在 SetupSuccessMocks() 前注册。
@@ -1012,33 +952,6 @@ TEST_F(TestCollCommTeamCAdpt, Ut_HcclTeamWindowRegister_When_HcommWindowRegister
     HcommWindowHandle window = nullptr;
     HcclResult ret = HcclTeamWindowRegister(comm, worldTeam, localMem, &window);
     EXPECT_EQ(ret, static_cast<HcclResult>(HCCL_E_INTERNAL));
-    EXPECT_EQ(window, nullptr);
-    EXPECT_EQ(HcclTeamDestroy(worldTeam), HCCL_SUCCESS);
-}
-
-// 异常：user MemReg 失败：ws MemReg 成功、window 创建成功、user MemReg 失败 → HcommTeamWindowDestroy 回滚。
-TEST_F(TestCollCommTeamCAdpt, Ut_HcclTeamWindowRegister_When_UserMemRegFail_Expect_RollbackAndReturnRet)
-{
-    // user MemReg 失败：ws MemReg 成功（第1次）、user MemReg 失败（第2次）。计数桩须在 SetupSuccessMocks() 前注册。
-    g_hcclCommMemRegCallCnt = 0;
-    g_memRegFailOnUser = true;
-    MOCKER(HcclCommMemReg).stubs().will(invoke(StubMemRegWsThenUserFail));
-    MOCKER(HcommTeamCreate).stubs().will(invoke(StubTeamCreateFillWorld));
-    SetupSuccessMocks();
-
-    uint32_t worldRankIds[2] = {0, 1};
-    HcclTeamCreateDesc worldDesc;
-    BuildTeamCreateDesc(worldDesc, worldRankIds, 2, 1, 1);
-    HcommTeamHandle worldTeam = nullptr;
-    ASSERT_EQ(HcclWorldTeamCreate(comm, &worldDesc, &worldTeam), HCCL_SUCCESS);
-
-    CommMem localMem{};
-    localMem.type = COMM_MEM_TYPE_DEVICE;
-    localMem.addr = reinterpret_cast<void *>(0x13300);
-    localMem.size = 1024;
-    HcommWindowHandle window = nullptr;
-    HcclResult ret = HcclTeamWindowRegister(comm, worldTeam, localMem, &window);
-    EXPECT_EQ(ret, HCCL_E_MEMORY);
     EXPECT_EQ(window, nullptr);
     EXPECT_EQ(HcclTeamDestroy(worldTeam), HCCL_SUCCESS);
 }
@@ -1245,10 +1158,10 @@ TEST_F(TestCollCommTeamCAdpt, Ut_HcclTeamChannelsCreate_When_RemoteMemTagDispatc
     EXPECT_EQ(HcclTeamDestroy(worldTeam), HCCL_SUCCESS);
 }
 
-// 功能：无 window / 空 ws 远端边界。注：worldTeam 现必有 ws（wsSize>0），"无 ws" 仅指远端无 ws tag。
+// 功能：无 window / peer 无 ws tag 边界。注：worldTeam 现必有 ws（wsSize>0），self 槽填本地 ws，peer 无 ws tag 则其槽为零值。
 TEST_F(TestCollCommTeamCAdpt, Ut_HcclTeamChannelsCreate_When_NoWsNoWindowEmptyRemote_Expect_Success)
 {
-    // worldTeam 用 wsSize=4096（源码现要求 wsSize>0）；无 window → 跳过 BindWindow；远端仅 user tag → wsRemoteMems 空。
+    // worldTeam 用 wsSize=4096（源码现要求 wsSize>0）；无 window → 跳过 BindWindow；远端仅 user tag → peer 的 ws 槽为零值。
     MOCKER(HcommTeamCreate).stubs().will(invoke(StubTeamCreateByWorldArg));
     SetupSuccessMocks();
     uint32_t worldRankIds[2] = {0, 1};
