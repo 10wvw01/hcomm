@@ -11,6 +11,7 @@
 #include "hcomm_res_mgr.h"
 
 #include <mutex>
+#include <array>
 
 #include "hccl_common.h"
 
@@ -36,6 +37,7 @@
 #include "ccu_kernel_mgr.h"
 #include "ccu_instance_mgr.h"
 #include "../endpoint_pairs/sockets/socket_process.h"
+#include "../endpoint_pairs/channels/channel_process.h"
 #include "dpu_notify/dpu_notify_manager.h"
 #include "server_socket_mgr.h"
 #include "server_socket_manager.h"
@@ -45,6 +47,18 @@ namespace hcomm {
 
 static std::mutex g_deviceResetRegMutex;
 static bool g_deviceResetCallbackRegistered = false;
+static std::array<bool, MAX_MODULE_DEVICE_NUM + 1> g_resMgrSlotInitialized{false};
+
+static void TeardownDeviceResources(int32_t deviceLogicId, uint32_t devPhyId)
+{
+    ChannelProcess::DestroyAll(deviceLogicId);
+    SocketMgr::DeInit(devPhyId);
+    ServerSocketMgr::DeInit(devPhyId);
+    ServerSocketManager::GetInstance().DeInit(devPhyId);
+    Hccl::RdmaHandleManager::GetInstance().DeInit(devPhyId);
+    Hccl::SocketHandleManager::GetInstance().DeInit(devPhyId);
+    Hccl::HccpHdcManager::GetInstance().DeInit(deviceLogicId);
+}
 
 HcommResMgr& HcommResMgr::GetInstance(const uint32_t devicePhyId)
 {
@@ -89,6 +103,7 @@ HcommResMgr& HcommResMgr::GetInstance(const uint32_t devicePhyId)
     static HcommResMgr hcommResMgrs[MAX_MODULE_DEVICE_NUM + 1];
     hcommResMgrs[devPhyId].devPhyId_ = devPhyId;
     isInitialized[devPhyId] = true;
+    g_resMgrSlotInitialized[devPhyId] = true;
 
     return hcommResMgrs[devPhyId];
 }
@@ -101,8 +116,26 @@ HcommResMgr::HcommResMgr()
 
 HcommResMgr::~HcommResMgr()
 {
-    // 临时方案：最小化修改不做处理
-    // 未来需在析构函数中主动调用各种单例销毁流程，保证销毁时序
+    if (devPhyId_ >= MAX_MODULE_DEVICE_NUM || !g_resMgrSlotInitialized[devPhyId_]) {
+        return;
+    }
+
+    u32 deviceLogicId = 0;
+    HcclResult ret = hrtGetDeviceIndexByPhyId(devPhyId_, deviceLogicId);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_WARNING("[HcommResMgr][%s] hrtGetDeviceIndexByPhyId failed, devPhyId[%u] ret[%d]",
+            __func__, devPhyId_, ret);
+        return;
+    }
+
+    try {
+        TeardownDeviceResources(static_cast<int32_t>(deviceLogicId), devPhyId_);
+    } catch (const std::exception &e) {
+        HCCL_WARNING("[HcommResMgr][%s] exception caught:%s", __func__, e.what());
+    } catch (...) {
+        HCCL_WARNING("[HcommResMgr][%s] unknown exception caught", __func__);
+    }
+    g_resMgrSlotInitialized[devPhyId_] = false;
 }
 
 static void OnDeviceResetPre(int32_t deviceId, aclrtDeviceState state, void *args)
@@ -119,12 +152,7 @@ static void OnDeviceResetPre(int32_t deviceId, aclrtDeviceState state, void *arg
             HCCL_WARNING("[OnDeviceResetPre] hrtGetDevicePhyIdByIndex failed, deviceId[%d] ret[%d]", deviceId, ret);
             return;
         }
-        SocketMgr::DeInit(devPhyId);
-        ServerSocketMgr::DeInit(devPhyId);
-        ServerSocketManager::GetInstance().DeInit(devPhyId);
-        Hccl::RdmaHandleManager::GetInstance().DeInit(devPhyId);
-        Hccl::SocketHandleManager::GetInstance().DeInit(devPhyId);
-        Hccl::HccpHdcManager::GetInstance().DeInit(deviceId);
+        TeardownDeviceResources(deviceId, devPhyId);
     } catch (const std::exception &e) {
         HCCL_WARNING("[OnDeviceResetPre][%s] exception caught:%s", __func__, e.what());
     } catch (...) {
