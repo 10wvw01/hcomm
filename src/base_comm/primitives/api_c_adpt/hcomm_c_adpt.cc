@@ -507,7 +507,7 @@ HcommResult HcommMemImport(EndpointHandle endpointHandle, const void *memDesc, u
 {
     CHK_PTR_NULL(memDesc);
     CHK_PTR_NULL(outMem);
-    CHK_PRT_RET(descLen == 0, HCCL_ERROR("[%s] descLen[%zu] is invalid", __func__, descLen), HCCL_E_PARA);
+    CHK_PRT_RET(descLen == 0, HCCL_ERROR("[%s] descLen[%u] is invalid", __func__, static_cast<unsigned>(descLen)), HCCL_E_PARA);
     (void)HcommResMgrInit();
     HCCL_INFO("[%s] START. endpointHandle[%p].",__func__, endpointHandle);
 #ifdef ENABLE_EXPERIMENTAL
