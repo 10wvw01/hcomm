@@ -11,6 +11,7 @@
 #include "buffer.h"
 #include "network_api_exception.h"
 #include "endpoint.h"
+#include "hccp_peer_manager.h"
 
 class CpuRoceEndpointTest : public testing::Test {
 protected:
@@ -56,8 +57,10 @@ TEST_F(CpuRoceEndpointTest, Ut_When_Normal_EXPECT_Return_HCCL_SUCCESS)
     endpointDesc.loc.locType = ENDPOINT_LOC_TYPE_HOST;
     void* endpointHandle{nullptr};
     MOCKER(&Hccl::RdmaHandleManager::GetByAddr).stubs().will(returnValue(rdmaHandle));
+    MOCKER(&Hccl::HccpPeerManager::DeInit).expects(exactly(1)).with(0);
     HcommResult ret = HcommEndpointCreate(&endpointDesc, &endpointHandle);
     EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(HcommEndpointDestroy(endpointHandle), HCCL_SUCCESS);
 }
 
 // HcommEndpointCreate fail
@@ -87,8 +90,26 @@ TEST_F(CpuRoceEndpointTest, Ut_When_RdmaHandle_Init_Fail_Expect_Return_HCCL_E_PT
     void* endpointHandle{nullptr};
     RdmaHandle rdmaHandle2{nullptr};
     MOCKER(&Hccl::RdmaHandleManager::GetByAddr).stubs().will(returnValue(rdmaHandle2));
+    MOCKER(&Hccl::HccpPeerManager::DeInit).expects(exactly(1)).with(0);
     HcommResult ret = HcommEndpointCreate(&endpointDesc, &endpointHandle);
     EXPECT_EQ(ret, HCCL_E_PTR);
+}
+
+TEST_F(CpuRoceEndpointTest, Ut_When_HostRdmaInitThrowsNetworkException_Expect_Return_HCCL_E_NETWORK)
+{
+    Hccl::IpAddress localIp("1.0.0.0");
+    EndpointDesc endpointDesc{};
+    endpointDesc.protocol = COMM_PROTOCOL_ROCE;
+    endpointDesc.commAddr.type = COMM_ADDR_TYPE_IP_V4;
+    endpointDesc.commAddr.addr = localIp.GetBinaryAddress().addr;
+    endpointDesc.loc.locType = ENDPOINT_LOC_TYPE_HOST;
+    EndpointHandle endpointHandle = nullptr;
+    MOCKER(&Hccl::RdmaHandleManager::GetByAddr)
+        .stubs()
+        .will(throws(Hccl::NetworkApiException("host RoCE device is unavailable")));
+    MOCKER(&Hccl::HccpPeerManager::DeInit).expects(exactly(1)).with(0);
+
+    EXPECT_EQ(HcommEndpointCreate(&endpointDesc, &endpointHandle), HCCL_E_NETWORK);
 }
 
 // HcommEndpointStartListen

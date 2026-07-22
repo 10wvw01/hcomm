@@ -12,24 +12,148 @@
 #include <cstdlib>
 #include <fstream>
 #include <limits.h>
+#include <vector>
 #include "rank_info_detect_client.h"
 #include "root_handle_v2.h"
 #include "env_config/env_config.h"
 #include "host_buffer.h"
 #include "binary_stream.h"
 #include "hccp_peer_manager.h"
+#include "hcomm_res.h"
 #include "orion_adapter_hccp.h"
 #include "orion_adapter_rts.h"
 #include "host_socket_handle_manager.h"
 #include "socket_manager.h"
 #include "topo_addr_info.h"
 #include "adapter_error_manager_pub.h"
+#include "network_api_exception.h"
 #include "phy_topo_builder.h"
 #include "../../legacy/ascend950/framework/topo/rank_info_detect/preempt_port_manager.h"
 
 namespace Hccl {
 namespace {
 constexpr u32 HOST_CONTROL_PORT_COUNT = 15;
+// RootInfo 约定仅 netLayer3 的 HOST RoCE 地址支持主备切换，其他层始终使用主地址。
+constexpr u32 HOST_BACKUP_ADDR_NET_LAYER = 3;
+constexpr const char *BACKUP_ADDR_FIELD = "backup_addr";
+constexpr const char *ADDR_FIELD = "addr";
+constexpr const char *ADDR_TYPE_FIELD = "addr_type";
+
+IpAddress ParseHostAddrByType(const std::string &addrType, const std::string &addr)
+{
+    if (addrType == "IPV4") {
+        CHK_PRT_THROW(!IpAddress::IsIPv4(addr),
+            HCCL_ERROR("[ParseHostAddrByType] invalid IPV4 addr[%s].", addr.c_str()),
+            InvalidParamsException, "invalid IPV4 addr");
+        return IpAddress(addr, AF_INET);
+    }
+    if (addrType == "IPV6") {
+        CHK_PRT_THROW(!IpAddress::IsIPv6(addr),
+            HCCL_ERROR("[ParseHostAddrByType] invalid IPV6 addr[%s].", addr.c_str()),
+            InvalidParamsException, "invalid IPV6 addr");
+        return IpAddress(addr, AF_INET6);
+    }
+    THROW<InvalidParamsException>(StringFormat(
+        "[ParseHostAddrByType] backup_addr does not support addr_type[%s].", addrType.c_str()));
+    return IpAddress();
+}
+
+HcclResult FillCommAddr(CommAddr &commAddr, const IpAddress &ipAddr)
+{
+    const s32 family = ipAddr.GetFamily();
+    if (family == AF_INET) {
+        commAddr.type = COMM_ADDR_TYPE_IP_V4;
+        commAddr.addr = ipAddr.GetBinaryAddress().addr;
+        return HCCL_SUCCESS;
+    }
+    if (family == AF_INET6) {
+        commAddr.type = COMM_ADDR_TYPE_IP_V6;
+        commAddr.addr6 = ipAddr.GetBinaryAddress().addr6;
+        return HCCL_SUCCESS;
+    }
+    HCCL_ERROR("[FillCommAddr] invalid commAddrType, hostAddr[%s].", ipAddr.Describe().c_str());
+    return HCCL_E_PARA;
+}
+
+std::vector<IpAddress> BuildHostAddrCandidates(const nlohmann::json &addrJson)
+{
+    // 候选顺序固定为主地址在前、备地址按配置顺序在后，选择时取首个探测成功的地址。
+    // backup_addr 没有独立的类型字段，所有备地址与主地址共用 addr_type。
+    const std::string addrType = GetJsonProperty(addrJson, ADDR_TYPE_FIELD);
+    const std::string primaryAddr = GetJsonProperty(addrJson, ADDR_FIELD);
+    std::vector<IpAddress> candidates{ParseHostAddrByType(addrType, primaryAddr)};
+
+    if (!addrJson.contains(BACKUP_ADDR_FIELD)) {
+        return candidates;
+    }
+    const auto &backupAddrJson = addrJson.at(BACKUP_ADDR_FIELD);
+    if (!backupAddrJson.is_array()) {
+        THROW<InvalidParamsException>("[BuildHostAddrCandidates] backup_addr should be an array.");
+    }
+    for (const auto &backupAddr : backupAddrJson) {
+        if (!backupAddr.is_string()) {
+            THROW<InvalidParamsException>("[BuildHostAddrCandidates] backup_addr element should be string.");
+        }
+        candidates.emplace_back(ParseHostAddrByType(addrType, backupAddr.get<std::string>()));
+    }
+    return candidates;
+}
+
+std::vector<nlohmann::json *> CollectLayer3AddrJsons(nlohmann::json &localDevInfoJson)
+{
+    // 返回 netLayer3 的可写地址节点。主地址始终需要探测，backup_addr 只是主地址不可用时的可选候选，
+    // 不能以 backup_addr 是否存在或非空作为进入探测流程的条件。
+    std::vector<nlohmann::json *> addrJsons;
+    for (auto &levelJson : localDevInfoJson["level_list"]) {
+        if (!levelJson.contains("rank_addr_list") || !levelJson["rank_addr_list"].is_array()) {
+            continue;
+        }
+        const u32 netLayer = GetJsonPropertyUInt(levelJson, "net_layer");
+        // netLayer0~2 沿用主地址且不在此处主动探测；主备地址选择仅属于 netLayer3。
+        if (netLayer != HOST_BACKUP_ADDR_NET_LAYER) {
+            continue;
+        }
+        for (auto &addrJson : levelJson["rank_addr_list"]) {
+            addrJsons.push_back(&addrJson);
+        }
+    }
+    return addrJsons;
+}
+
+bool IsRocePeer2NetLink(const std::shared_ptr<PhyTopo::Link> &link)
+{
+    // 此处只确认通信类型；ports 是网口标记，不参与主备 IP 的选择与可用性判断。
+    if (link == nullptr || link->GetType() != LinkType::PEER2NET) {
+        return false;
+    }
+    const auto sourceIface = link->GetSourceIFace();
+    return sourceIface != nullptr && link->GetLinkProtocols().count(LinkProtocol::ROCE) > 0;
+}
+
+bool CanProbeLayer3HostAddr(LocalId localId)
+{
+    // addr/backup_addr 只描述 IP，不携带 HOST/DEVICE 属性，因此按 netLayer3 整层做开关：
+    // 至少存在一条本 rank 的 RoCE PEER2NET 出边，且这些出边都在 HOST 侧时，才允许探测主地址和可选备地址。
+    const auto graph = PhyTopo::GetInstance()->GetTopoGraph(HOST_BACKUP_ADDR_NET_LAYER);
+    if (graph == nullptr) {
+        return false;
+    }
+
+    bool hasHostRoceLink = false;
+    for (const auto &link : graph->GetEdges(localId)) {
+        if (!IsRocePeer2NetLink(link)) {
+            continue;
+        }
+        if (link->GetSourceIFace()->GetPos() != AddrPosition::HOST) {
+            // 任一 DEVICE RoCE 链路都会使该层不再是纯 HOST 场景，整层禁用 Host 地址探测以避免误用。
+            HCCL_WARNING("[%s] disable netLayer3 host addr probing because a DEVICE RoCE link exists, localId[%u].",
+                __func__, localId);
+            return false;
+        }
+        hasHostRoceLink = true;
+    }
+    return hasHostRoceLink;
+}
 
 std::string QueryTopoFilePathByDevice()
 {
@@ -268,13 +392,15 @@ void RankInfoDetectClient::ConstructRankTable(RankTableInfo &localRankTable)
     // 2. 获取当前devPhyId_对应的devInfo
     nlohmann::json localDevInfoJson{};
     GetLocalDevInfoJson(parseJson, localDevInfoJson);
+    // 3. 在反序列化和上报本地 RankTable 前改写 addr，确保后续全局 RankTable 和 RankGraph 使用选中地址
+    SelectLocalHostBackupAddr(localDevInfoJson);
 
-    // 3. 组rankTable的json格式
+    // 4. 组rankTable的json格式
     nlohmann::json localRankTableJson{};
     GetLocalRankTableJson(parseJson, localRankTableJson);
     localRankTableJson["rank_list"].push_back(localDevInfoJson); // 添加localDevInfoJson
 
-    // 4. 反序列化获得RankTableInfo
+    // 5. 反序列化获得RankTableInfo
     std::string msgDeserialize = "error occurs when localRankTable Deserialize";
     TRY_CATCH_THROW(InvalidParamsException, msgDeserialize, localRankTable.Deserialize(localRankTableJson, false););
 
@@ -284,6 +410,125 @@ void RankInfoDetectClient::ConstructRankTable(RankTableInfo &localRankTable)
     CHK_PRT_CONT(GetLocalTlsStatus(localRankTable.ranks[0].tlsStatus),
         HCCL_WARNING("[GetLocalTlsStatus] Can not get TlsStatus"));
     HCCL_INFO("[RankInfoDetectClient::%s] end.", __func__);
+}
+
+HcclResult RankInfoDetectClient::ProbeHostRoceAddr(const IpAddress &hostAddr) const
+{
+    // hostAddr 来自 netLayer3 的 rank_addr_list，是 RoCE 数据通信地址；它不同于 RootInfoDetect
+    // 使用的 rootHandle.ip，后者只负责控制面 socket 建链。
+    EndpointDesc endpointDesc{};
+    const HcommResult initRet = EndpointDescInit(&endpointDesc, 1);
+    CHK_PRT_RET(initRet != HCCL_SUCCESS,
+        HCCL_ERROR("[RankInfoDetectClient::%s] EndpointDescInit failed, ret[%d].", __func__, initRet),
+        static_cast<HcclResult>(initRet));
+    endpointDesc.protocol = COMM_PROTOCOL_ROCE;
+    endpointDesc.loc.locType = ENDPOINT_LOC_TYPE_HOST;
+    CHK_RET(FillCommAddr(endpointDesc.commAddr, hostAddr));
+
+    EndpointHandle endpointHandle = nullptr;
+    // 创建 Host RoCE Endpoint 会按该 IP 获取 RDMA context，用于判断此地址能否作为本地 RoCE 地址。
+    const HcclResult ret = static_cast<HcclResult>(HcommEndpointCreate(&endpointDesc, &endpointHandle));
+    if (ret != HCCL_SUCCESS) {
+        if (ret != HCCL_E_NETWORK) {
+            HCCL_ERROR("[RankInfoDetectClient::%s] HcommEndpointCreate failed, hostAddr[%s], ret[%d].",
+                __func__, hostAddr.Describe().c_str(), ret);
+        }
+        return ret;
+    }
+    if (endpointHandle != nullptr) {
+        // Endpoint 仅用于可用性探测，不参与后续通信，探测成功后立即释放。
+        const HcclResult destroyRet = static_cast<HcclResult>(HcommEndpointDestroy(endpointHandle));
+        CHK_PRT_RET(destroyRet != HCCL_SUCCESS,
+            HCCL_ERROR("[RankInfoDetectClient::%s] HcommEndpointDestroy failed, hostAddr[%s], ret[%d].",
+                __func__, hostAddr.Describe().c_str(), destroyRet),
+            destroyRet);
+    }
+    HCCL_INFO("[RankInfoDetectClient::%s] host addr probe success, devPhyId[%u], rankId[%u], hostAddr[%s].",
+        __func__, devPhyId_, rankId_, hostAddr.Describe().c_str());
+    return HCCL_SUCCESS;
+}
+
+void RankInfoDetectClient::SelectLocalHostBackupAddr(nlohmann::json &localDevInfoJson)
+{
+    HCCL_INFO("[RankInfoDetectClient::%s] start, devPhyId[%u], rankId[%u].", __func__, devPhyId_, rankId_);
+    if (localDevInfoJson.empty() || !localDevInfoJson.contains("level_list") ||
+        !localDevInfoJson["level_list"].is_array()) {
+        HCCL_INFO("[RankInfoDetectClient::%s] skip host addr selection because level_list is unavailable, "
+                  "devPhyId[%u], rankId[%u].",
+            __func__, devPhyId_, rankId_);
+        return;
+    }
+    const auto addrJsons = CollectLayer3AddrJsons(localDevInfoJson);
+    if (addrJsons.empty()) {
+        HCCL_INFO("[RankInfoDetectClient::%s] no netLayer3 addr needs probing.", __func__);
+        return;
+    }
+    // PhyTopo 仅用于判断 netLayer3 的通信位置是否为 HOST，不通过 ports 关联某个地址节点。
+    if (!PhyTopo::GetInstance()->IsInitFinished()) {
+        PhyTopoBuilder::GetInstance().Build(GetRootInfoTopoFilePath());
+    }
+
+    const LocalId localId = GetJsonPropertyUInt(localDevInfoJson, "local_id");
+    if (!CanProbeLayer3HostAddr(localId)) {
+        HCCL_INFO("[RankInfoDetectClient::%s] skip netLayer3 host addr probing because local RoCE communication "
+                  "is not exclusively on HOST, localId[%u].",
+            __func__, localId);
+        return;
+    }
+
+    // 对每个配置独立探测主 addr；主地址不可用且配置了 backup_addr 时，再按配置顺序逐个尝试。
+    for (auto *addrJson : addrJsons) {
+        SelectAvailableHostAddr(*addrJson);
+    }
+    HCCL_INFO("[RankInfoDetectClient::%s] end, devPhyId[%u], rankId[%u], addrConfigNum[%zu].",
+        __func__, devPhyId_, rankId_, addrJsons.size());
+}
+
+void RankInfoDetectClient::SelectAvailableHostAddr(nlohmann::json &addrJson)
+{
+    const std::vector<IpAddress> candidates = BuildHostAddrCandidates(addrJson);
+    HCCL_INFO("[RankInfoDetectClient::%s] devPhyId[%u], rankId[%u], primaryAddr[%s], backupAddrSize[%zu], "
+              "candidateSize[%zu].",
+        __func__, devPhyId_, rankId_, candidates.front().Describe().c_str(), candidates.size() - 1,
+        candidates.size());
+
+    // 依次探测主地址和各备地址，首个可创建 Host RoCE Endpoint 的候选成为有效 addr。
+    // 仅 HCCL_E_NETWORK 表示当前 IP 不可用且可通过切换候选地址恢复；其他错误立即终止探测。
+    for (std::size_t idx = 0; idx < candidates.size(); ++idx) {
+        const HcclResult ret = ProbeHostRoceAddr(candidates[idx]);
+        if (ret == HCCL_SUCCESS) {
+            UpdateSelectedHostAddr(addrJson, candidates, idx);
+            return;
+        }
+
+        // 不是HCCL_E_NETWORK不继续探测
+        CHK_PRT_THROW(ret != HCCL_E_NETWORK,
+            HCCL_ERROR("[RankInfoDetectClient::%s] unexpected host addr probe result, "
+                       "candidateAddr[%s], candidateIndex[%zu], ret[%d].",
+                __func__, candidates[idx].Describe().c_str(), idx, ret),
+            InternalException, StringFormat("host addr probe failed, ret[%d]", ret));
+
+        HCCL_WARNING("[RankInfoDetectClient::%s] host addr is unavailable, try next candidate, "
+                     "devPhyId[%u], rankId[%u], candidateAddr[%s], candidateIndex[%zu].",
+            __func__, devPhyId_, rankId_, candidates[idx].Describe().c_str(), idx);
+    }
+
+    // 能执行到此处说明所有候选均返回 HCCL_E_NETWORK，保留网络错误语义给 rootInfo 调用方。
+    THROW<NetworkApiException>(StringFormat(
+        "[RankInfoDetectClient::%s] all host addr candidates are unavailable, devPhyId[%u], rankId[%u], "
+        "candidateSize[%zu].", __func__, devPhyId_, rankId_, candidates.size()));
+}
+
+void RankInfoDetectClient::UpdateSelectedHostAddr(nlohmann::json &addrJson,
+    const std::vector<IpAddress> &candidates, std::size_t selectedIndex) const
+{
+    const std::string oldAddr = addrJson[ADDR_FIELD].get<std::string>();
+    // 只改写当前有效 addr，保留 backup_addr 原始配置，并随本地 RankTable 一并上报。
+    addrJson[ADDR_FIELD] = candidates[selectedIndex].GetIpStr();
+    HCCL_RUN_INFO("[RankInfoDetectClient::%s] select host addr success, devPhyId[%u], rankId[%u], "
+                  "selectedNicRole[%s], oldHostAddr[%s], selectedHostAddr[%s], candidateIndex[%zu], tryCount[%zu].",
+        __func__, devPhyId_, rankId_, selectedIndex == 0 ? "primary" : "backup",
+        oldAddr.c_str(), candidates[selectedIndex].Describe().c_str(), selectedIndex, selectedIndex + 1);
 }
 
 void RankInfoDetectClient::GetLocalDevInfoJson(const nlohmann::json &parseJson, nlohmann::json &localDevInfoJson)

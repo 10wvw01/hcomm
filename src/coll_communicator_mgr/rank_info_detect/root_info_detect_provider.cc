@@ -56,6 +56,22 @@ HcclResult GetRootInfoImpl(HcclRootInfo *rootInfo)
     return HCCL_SUCCESS;
 }
 
+// Provider 入口以 HcclResult 返回错误
+HcclResult SetupAgentWithErrorCode(const std::shared_ptr<RankInfoDetect> &rankInfoDetectAgent, u32 nRanks, u32 rank,
+    const HcclRootHandleV2 &rootHandle)
+{
+    TRY_CATCH_RETURN(rankInfoDetectAgent->SetupAgent(nRanks, rank, rootHandle));
+    return HCCL_SUCCESS;
+}
+
+HcclResult WaitCompleteWithErrorCode(const std::shared_ptr<RankInfoDetect> &rankInfoDetectAgent,
+    const HcclRootHandleV2 &rootHandle)
+{
+    TRY_CATCH_RETURN(
+        rankInfoDetectAgent->WaitComplete(rootHandle.listenPort, RANKINFO_DETECT_SERVER_STATUS_IDLE));
+    return HCCL_SUCCESS;
+}
+
 HcclResult DetectRankTableImpl(u32 nRanks, u32 rank, const HcclRootHandleV2 &rootHandle, RankTableInfo &rankTable,
     RootInfoDetectBridge::DetectContext &detectContext)
 {
@@ -69,13 +85,18 @@ HcclResult DetectRankTableImpl(u32 nRanks, u32 rank, const HcclRootHandleV2 &roo
     std::shared_ptr<RankInfoDetect> rankInfoDetectAgent;
     EXCEPTION_CATCH((rankInfoDetectAgent = std::make_shared<RankInfoDetect>()), return HCCL_E_MEMORY);
 
-    bool hasException = false;
-    EXCEPTION_CATCH(rankInfoDetectAgent->SetupAgent(nRanks, rank, rootHandle), hasException = true);
-    EXCEPTION_CATCH(rankInfoDetectAgent->WaitComplete(rootHandle.listenPort, RANKINFO_DETECT_SERVER_STATUS_IDLE),
-        hasException = true);
-    CHK_PRT_RET(hasException,
-        HCCL_ERROR("[%s] RankInfoDetect SetupAgent fail, identifier[%s].", __func__, rootHandle.identifier),
-        HCCL_E_INTERNAL);
+    // 即使 agent 建立失败也要等待 server 结束，避免 server 侧探测流程和资源未收敛；
+    // 返回时优先保留 SetupAgent 的原始错误码，WaitComplete 错误仅在 SetupAgent 成功时返回。
+    const HcclResult setupRet = SetupAgentWithErrorCode(rankInfoDetectAgent, nRanks, rank, rootHandle);
+    const HcclResult waitRet = WaitCompleteWithErrorCode(rankInfoDetectAgent, rootHandle);
+    CHK_PRT_RET(setupRet != HCCL_SUCCESS,
+        HCCL_ERROR("[%s] RankInfoDetect SetupAgent fail, identifier[%s], ret[%d].",
+            __func__, rootHandle.identifier, setupRet),
+        setupRet);
+    CHK_PRT_RET(waitRet != HCCL_SUCCESS,
+        HCCL_ERROR("[%s] RankInfoDetect WaitComplete fail, identifier[%s], ret[%d].",
+            __func__, rootHandle.identifier, waitRet),
+        waitRet);
 
     rankInfoDetectAgent->GetRankTable(rankTable);
     // bridge 不暴露 RankInfoDetect 类型；调用方持有类型擦除后的 shared_ptr，

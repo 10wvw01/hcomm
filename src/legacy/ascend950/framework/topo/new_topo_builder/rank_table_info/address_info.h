@@ -13,6 +13,7 @@
 
 #include <set>
 #include <string>
+#include <vector>
 #include "nlohmann/json.hpp"
 #include "ip_address.h"
 #include "topo_common_types.h"
@@ -33,7 +34,8 @@ public:
     AddressInfo() {};
     ~AddressInfo() {};
     
-    IpAddress                  addr;
+    IpAddress                  addr;         // 当前生效地址；主备选择后 RankGraph 只消费该字段
+    std::vector<IpAddress>     backupAddrs;  // 原始可选备地址列表，不直接参与 RankGraph 构建
     u32                        socketPort_{0};  // socket监听端口
     AddrType                   addrType;
     std::set<std::string>      ports;  // 网口标记
@@ -48,6 +50,8 @@ public:
     void EidToAddr(std::string str);
     void IPV4ToAddr(std::string str);
     void IPV6ToAddr(std::string str);
+    IpAddress ParseAddrByType(const std::string &address) const;
+    void DeserializeBackupAddrs(const nlohmann::json &addressInfoJson);
     static bool IsStringInAddrType(std::string str)
     {
         return strToAddrType.count(str) > 0;
