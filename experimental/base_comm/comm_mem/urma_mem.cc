@@ -261,7 +261,7 @@ HcclResult UbRegedMemMgr::GetAllMemHandles(void **memHandles, uint32_t *memHandl
     uint32_t bufferCount = static_cast<uint32_t>(allRegisteredBuffers_.size());
     *memHandleNum = bufferCount;
 
-    HCCL_INFO("[UbRegedMemMgr][[GetAllMemHandles] memHandleNum is [%d]", bufferCount);
+    HCCL_INFO("[UbRegedMemMgr][[GetAllMemHandles] memHandleNum is [%u]", bufferCount);
 
     *memHandles = (bufferCount == 0) ? nullptr : reinterpret_cast<void *>(allRegisteredBuffers_.data());
 
