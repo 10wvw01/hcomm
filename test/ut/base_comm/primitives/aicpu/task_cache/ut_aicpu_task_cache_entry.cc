@@ -644,7 +644,7 @@ TEST_F(AicpuTaskCacheEntryTest, RefreshSqeTasks_NotifyWait_Success)
 
     uint64_t newBaseAddrs[] = {0x50000, 0x60000};
     uint64_t newMemSizes[] = {TEST_MEM_SIZE_0, TEST_MEM_SIZE_1};
-    EXPECT_EQ(entry.RefreshSqeTasks_(entry.sqeArrayInfos_[0], newBaseAddrs, newMemSizes, 2), HCCL_SUCCESS);
+    EXPECT_EQ(entry.RefreshSqeTasks_(entry.sqeArrayInfos_[0], newBaseAddrs), HCCL_SUCCESS);
 
     Rt91095StarsSqeHeader *header =
         reinterpret_cast<Rt91095StarsSqeHeader *>(entry.sqeArrayInfos_[0].sqeArray);
@@ -661,7 +661,7 @@ TEST_F(AicpuTaskCacheEntryTest, RefreshSqeTasks_NotifyRecord_Success)
 
     uint64_t newBaseAddrs[] = {0x50000, 0x60000};
     uint64_t newMemSizes[] = {TEST_MEM_SIZE_0, TEST_MEM_SIZE_1};
-    EXPECT_EQ(entry.RefreshSqeTasks_(entry.sqeArrayInfos_[0], newBaseAddrs, newMemSizes, 2), HCCL_SUCCESS);
+    EXPECT_EQ(entry.RefreshSqeTasks_(entry.sqeArrayInfos_[0], newBaseAddrs), HCCL_SUCCESS);
 }
 
 TEST_F(AicpuTaskCacheEntryTest, RefreshSqeTasks_Ubdma_Success)
@@ -674,7 +674,7 @@ TEST_F(AicpuTaskCacheEntryTest, RefreshSqeTasks_Ubdma_Success)
 
     uint64_t newBaseAddrs[] = {0x50000, 0x60000};
     uint64_t newMemSizes[] = {TEST_MEM_SIZE_0, TEST_MEM_SIZE_1};
-    EXPECT_EQ(entry.RefreshSqeTasks_(entry.sqeArrayInfos_[0], newBaseAddrs, newMemSizes, 2), HCCL_SUCCESS);
+    EXPECT_EQ(entry.RefreshSqeTasks_(entry.sqeArrayInfos_[0], newBaseAddrs), HCCL_SUCCESS);
 }
 
 TEST_F(AicpuTaskCacheEntryTest, RefreshSqeTasks_Sdma_BothAddrsRefreshed)
@@ -689,7 +689,7 @@ TEST_F(AicpuTaskCacheEntryTest, RefreshSqeTasks_Sdma_BothAddrsRefreshed)
 
     uint64_t newBaseAddrs[] = {0x50000, 0x60000};
     uint64_t newMemSizes[] = {TEST_MEM_SIZE_0, TEST_MEM_SIZE_1};
-    EXPECT_EQ(entry.RefreshSqeTasks_(entry.sqeArrayInfos_[0], newBaseAddrs, newMemSizes, 2), HCCL_SUCCESS);
+    EXPECT_EQ(entry.RefreshSqeTasks_(entry.sqeArrayInfos_[0], newBaseAddrs), HCCL_SUCCESS);
 
     Rt91095StarsMemcpySqe *sdmaSqe =
         reinterpret_cast<Rt91095StarsMemcpySqe *>(entry.sqeArrayInfos_[0].sqeArray);
@@ -715,7 +715,7 @@ TEST_F(AicpuTaskCacheEntryTest, RefreshSqeTasks_Sdma_AddrNotInRange)
 
     uint64_t newBaseAddrs[] = {0x50000, 0x60000};
     uint64_t newMemSizes[] = {TEST_MEM_SIZE_0, TEST_MEM_SIZE_1};
-    EXPECT_EQ(entry.RefreshSqeTasks_(entry.sqeArrayInfos_[0], newBaseAddrs, newMemSizes, 2), HCCL_SUCCESS);
+    EXPECT_EQ(entry.RefreshSqeTasks_(entry.sqeArrayInfos_[0], newBaseAddrs), HCCL_SUCCESS);
 
     Rt91095StarsMemcpySqe *sdmaSqe =
         reinterpret_cast<Rt91095StarsMemcpySqe *>(entry.sqeArrayInfos_[0].sqeArray);
@@ -741,7 +741,7 @@ TEST_F(AicpuTaskCacheEntryTest, RefreshSqeTasks_WriteValue_DstAddrRefreshed)
 
     uint64_t newBaseAddrs[] = {0x50000, 0x60000};
     uint64_t newMemSizes[] = {TEST_MEM_SIZE_0, TEST_MEM_SIZE_1};
-    EXPECT_EQ(entry.RefreshSqeTasks_(entry.sqeArrayInfos_[0], newBaseAddrs, newMemSizes, 2), HCCL_SUCCESS);
+    EXPECT_EQ(entry.RefreshSqeTasks_(entry.sqeArrayInfos_[0], newBaseAddrs), HCCL_SUCCESS);
 
     Rt91095StarsWriteValueSqe *wvSqe =
         reinterpret_cast<Rt91095StarsWriteValueSqe *>(entry.sqeArrayInfos_[0].sqeArray);
@@ -771,7 +771,7 @@ TEST_F(AicpuTaskCacheEntryTest, RefreshSqeTasks_MultipleSqes)
 
     uint64_t newBaseAddrs[] = {0x50000, 0x60000};
     uint64_t newMemSizes[] = {TEST_MEM_SIZE_0, TEST_MEM_SIZE_1};
-    EXPECT_EQ(entry.RefreshSqeTasks_(entry.sqeArrayInfos_[0], newBaseAddrs, newMemSizes, 2), HCCL_SUCCESS);
+    EXPECT_EQ(entry.RefreshSqeTasks_(entry.sqeArrayInfos_[0], newBaseAddrs), HCCL_SUCCESS);
 
     uint8_t *base = entry.sqeArrayInfos_[0].sqeArray;
 
@@ -804,7 +804,7 @@ TEST_F(AicpuTaskCacheEntryTest, RefreshSqeTasks_InvalidSqeType)
 
     uint64_t newBaseAddrs[] = {0x50000, 0x60000};
     uint64_t newMemSizes[] = {TEST_MEM_SIZE_0, TEST_MEM_SIZE_1};
-    EXPECT_EQ(entry.RefreshSqeTasks_(entry.sqeArrayInfos_[0], newBaseAddrs, newMemSizes, 2), HCCL_E_INTERNAL);
+    EXPECT_EQ(entry.RefreshSqeTasks_(entry.sqeArrayInfos_[0], newBaseAddrs), HCCL_E_INTERNAL);
 }
 
 TEST_F(AicpuTaskCacheEntryTest, RefreshSqeTasks_TaskConfigDebug)
@@ -818,7 +818,7 @@ TEST_F(AicpuTaskCacheEntryTest, RefreshSqeTasks_TaskConfigDebug)
     entry.isTaskConfigDebug_ = true;
     uint64_t newBaseAddrs[] = {0x50000, 0x60000};
     uint64_t newMemSizes[] = {TEST_MEM_SIZE_0, TEST_MEM_SIZE_1};
-    EXPECT_EQ(entry.RefreshSqeTasks_(entry.sqeArrayInfos_[0], newBaseAddrs, newMemSizes, 2), HCCL_SUCCESS);
+    EXPECT_EQ(entry.RefreshSqeTasks_(entry.sqeArrayInfos_[0], newBaseAddrs), HCCL_SUCCESS);
     entry.isTaskConfigDebug_ = false;
 }
 
