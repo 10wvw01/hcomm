@@ -45,6 +45,10 @@ const std::vector<std::shared_ptr<hccl::Thread>>& AicpuThreadProcess::GetThreads
     return threads_;
 }
 
+std::mutex& AicpuThreadProcess::GetMutex() {
+    return mutex_;
+}
+
 HcclResult AicpuThreadProcess::AicpuThreadInit(ThreadMgrAicpuParam *param)
 {
     CHK_RET(hrtSetWorkModeAicpu(true));

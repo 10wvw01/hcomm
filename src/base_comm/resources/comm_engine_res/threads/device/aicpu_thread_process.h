@@ -25,6 +25,7 @@ public:
     static HcclResult AicpuThreadDestroy(ThreadMgrAicpuParam *param);
     static HcclResult AicpuThreadSupplementNotify(ThreadMgrAicpuParam *param);
     static const std::vector<std::shared_ptr<hccl::Thread>>& GetThreads();
+    static std::mutex& GetMutex();
 private:
     static HcclResult ResumeThread(ThreadMgrAicpuParam *param,
         std::vector<std::shared_ptr<hccl::Thread>> &outThreads, bool isSupplementNotify);
