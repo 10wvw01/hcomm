@@ -1793,7 +1793,7 @@ void PrintCcuGraph(TaskNodePtr dummyStart)
         for (auto& child : curCcuTask->ccuHeadTaskNode->children) {
             u32 queueIdx = child->queIdx;
             printf("-------------------------------------------------------\n");
-            printf("stream/queue id is %d\n", queueIdx);
+            printf("stream/queue id is %u\n", queueIdx);
             PrintCcuSingleQue(child, curNode->rankIdx, queueIdx);
         }
     }

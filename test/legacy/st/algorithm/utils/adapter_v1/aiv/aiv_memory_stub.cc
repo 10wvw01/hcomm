@@ -8,7 +8,7 @@ namespace AscendC {
 template <typename T>
 __inout_pipe__(S) T LocalTensor<T>::GetValue(const uint32_t offset) const
 {
-    HCCL_DEBUG("getvalue:offset %d, ptr %p", offset, ptr_);
+    HCCL_DEBUG("getvalue:offset %u, ptr %p", offset, ptr_);
     std::unique_ptr<T> ret = GetBufValue<T>(offset * sizeof(T) + (uint64_t)ptr_);
     if (ret) {
         HCCL_DEBUG("get value *ret:%d", *ret);
@@ -29,7 +29,7 @@ template <typename T>
 template <typename T1>
 __inout_pipe__(S) void LocalTensor<T>::SetValue(const uint32_t index, const T1 value) const
 {
-    HCCL_DEBUG("setvalue:offset %d, ptr %d", index, value);
+    HCCL_DEBUG("setvalue:offset %u, ptr %d", index, value);
     SetBufValue<T>(index * sizeof(T) + (uint64_t)ptr_, value);
     return;
 }

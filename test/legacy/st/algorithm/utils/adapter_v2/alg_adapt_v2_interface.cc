@@ -270,7 +270,7 @@ HcclResult TaskQuesGeneratorV2::Run(CheckerOpParam &checkerOpParam, TopoMeta &to
         for (auto& rankChannels : g_allRankChannelInfo[srcRank]) {
             u32 dieId = rankChannels.first;
             for (auto& iter : rankChannels.second)
-            HCCL_INFO("src rank is %d, local dieId is %u, channel is %u, dst rank is %u, dst dieId is %u",
+            HCCL_INFO("src rank is %u, local dieId is %u, channel is %u, dst rank is %u, dst dieId is %u",
                 srcRank, dieId, iter.first, iter.second.dstRank, iter.second.remoteDieId);
         }
     }

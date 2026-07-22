@@ -314,7 +314,7 @@ HcclResult MemLayout::SetBufferLen(BufferType bufferType, u64 len)
     u32 index = GetMemBlockIdx(bufferType);
 
     if (len >= CHECKER_MEM_BLOCK_SIZE) {
-        HCCL_ERROR("invalid len[%lld]", len);
+        HCCL_ERROR("invalid len[%llu]", len);
         return HcclResult::HCCL_E_PARA;
     }
 
@@ -327,7 +327,7 @@ HcclResult MemLayout::SetBlockBufferLen(u32 blockId, u64 len)
     RankId curRank = RankInfoRecorder::Global()->GetRankId();
 
     if (len >= AIV_MEM_SIZE) {
-        HCCL_ERROR("invalid len[%lld]", len);
+        HCCL_ERROR("invalid len[%llu]", len);
         return HcclResult::HCCL_E_PARA;
     }
 
@@ -353,7 +353,7 @@ HcclResult MemLayout::SetBufferAddrAndLen(BufferType bufferType, char_t* addr, u
     if(bufferType == BufferType::USERBUF_AIV){
         u64 tailAddr = (u64)addr - ((u64)addr & AIV_MASKER);
         if (tailAddr + len >= AIV_MEM_SIZE) {
-            HCCL_ERROR("invalid addr[%p] and  len[%lld]", addr, len);
+            HCCL_ERROR("invalid addr[%p] and  len[%llu]", addr, len);
             return HcclResult::HCCL_E_PARA;
         }
         u32 blockId = GetBlockIdByAddr(addr);
@@ -365,7 +365,7 @@ HcclResult MemLayout::SetBufferAddrAndLen(BufferType bufferType, char_t* addr, u
 
     u64 tailAddr = (u64)addr - ((u64)addr & CHECKER_MEM_MASKER);
     if (tailAddr + len >= CHECKER_MEM_BLOCK_SIZE) {
-        HCCL_ERROR("invalid addr[%p] and  len[%lld]", addr, len);
+        HCCL_ERROR("invalid addr[%p] and  len[%llu]", addr, len);
         return HcclResult::HCCL_E_PARA;
     }
 
@@ -377,10 +377,10 @@ HcclResult MemLayout::SetBufferAddrAndLen(BufferType bufferType, char_t* addr, u
 
 HcclResult MemLayout::SetGlobalBuffer(char_t* addr, u64 len)
 {
-    HCCL_DEBUG("SetGlobalBuffer input addr[%llx] and  len[%lld]", addr, len);
+    HCCL_DEBUG("SetGlobalBuffer input addr[%llx] and  len[%llu]", addr, len);
     u64 tailAddr = (u64)addr - ((u64)addr & CHECKER_MEM_MASKER);
     if (tailAddr + len >= CHECKER_MEM_BLOCK_SIZE) {
-        HCCL_ERROR("invalid addr[%p] and  len[%lld]", addr, len);
+        HCCL_ERROR("invalid addr[%p] and  len[%llu]", addr, len);
         return HcclResult::HCCL_E_PARA;
     }
 
@@ -441,7 +441,7 @@ void MemLayout::InitBlockMem(u32 blockNum)
 
 HcclResult MemLayout::TpipeInit(void *&startPtr, void *&endPtr, u32 blockId)
 {
-    HCCL_DEBUG("=====pipe blockId:%d=====", blockId);
+    HCCL_DEBUG("=====pipe blockId:%u=====", blockId);
     RankId curRank = RankInfoRecorder::Global()->GetRankId();
     u64 startAddr = GetBlockMemAddrbyId(curRank, blockId);
     if (startAddr == 0) {
@@ -507,7 +507,7 @@ BufferType MemLayout::GetBufferType(u64 addr)
 
 HcclResult MemLayout::GenInitUBLayout(RankId rankId, u64 baseAddr, u32 blockNum)
 {
-    HCCL_DEBUG("=====init ub layout rankID:%d, addr:%llx=====", rankId , baseAddr);
+    HCCL_DEBUG("=====init ub layout rankID:%u, addr:%llx=====", rankId , baseAddr);
     u64 startAddr = (u64)baseAddr & AIV_MASKER;
     allRanksUBMemLayout[rankId].clear();
     for(int i = 0; i < blockNum; ++i){
