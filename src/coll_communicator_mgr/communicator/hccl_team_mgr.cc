@@ -31,7 +31,12 @@ HcclResult HcclTeamMgr::RegisterWorldTeam(HcommTeamHandle worldTeam, CollComm *c
         HCCL_ERROR("[HcclTeamMgr][%s] invalid param, worldTeam[%p] collComm[%p]", __func__, worldTeam, collComm);
         return HCCL_E_PARA;
     }
-    std::lock_guard<std::mutex> lock(mutex_);
+    std::unique_lock<std::shared_mutex> lock(mutex_);
+    auto worldIt = teamMap_.find(worldTeam);
+    if (worldIt != teamMap_.end()) {
+        HCCL_ERROR("[HcclTeamMgr][%s] worldTeam[%p] already registered", __func__, worldTeam);
+        return HCCL_E_PARA;
+    }
     TeamEntry &entry = teamMap_[worldTeam];
     // 若重复注册，先释放旧 workspace 避免泄漏
     if (entry.workSpacePtr != nullptr) {
@@ -53,7 +58,7 @@ HcclResult HcclTeamMgr::RegisterSubTeam(HcommTeamHandle worldTeam, HcommTeamHand
         HCCL_ERROR("[HcclTeamMgr][%s] invalid param, worldTeam[%p] subTeam[%p]", __func__, worldTeam, subTeam);
         return HCCL_E_PTR;
     }
-    std::lock_guard<std::mutex> lock(mutex_);
+    std::unique_lock<std::shared_mutex> lock(mutex_);
     auto worldIt = teamMap_.find(worldTeam);
     if (worldIt == teamMap_.end()) {
         HCCL_ERROR("[HcclTeamMgr][%s] worldTeam[%p] not registered", __func__, worldTeam);
@@ -81,7 +86,7 @@ void HcclTeamMgr::UnregisterTeam(HcommTeamHandle team)
     }
     void *wsPtr = nullptr;
     {
-        std::lock_guard<std::mutex> lock(mutex_);
+        std::unique_lock<std::shared_mutex> lock(mutex_);
         auto it = teamMap_.find(team);
         if (it == teamMap_.end()) {
             return;
@@ -99,7 +104,7 @@ CollComm *HcclTeamMgr::FindCollComm(HcommTeamHandle team)
     if (team == nullptr) {
         return nullptr;
     }
-    std::lock_guard<std::mutex> lock(mutex_);
+    std::shared_lock<std::shared_mutex> lock(mutex_);
     auto it = teamMap_.find(team);
     if (it == teamMap_.end()) {
         return nullptr;
@@ -112,7 +117,7 @@ HcommTeamHandle HcclTeamMgr::FindWorldTeam(HcommTeamHandle team)
     if (team == nullptr) {
         return nullptr;
     }
-    std::lock_guard<std::mutex> lock(mutex_);
+    std::shared_lock<std::shared_mutex> lock(mutex_);
     auto it = teamMap_.find(team);
     if (it == teamMap_.end()) {
         return nullptr;
@@ -126,7 +131,7 @@ void *HcclTeamMgr::GetWorkSpacePtr(HcommTeamHandle team)
     if (team == nullptr) {
         return nullptr;
     }
-    std::lock_guard<std::mutex> lock(mutex_);
+    std::shared_lock<std::shared_mutex> lock(mutex_);
     auto it = teamMap_.find(team);
     if (it == teamMap_.end()) {
         return nullptr;
@@ -139,7 +144,7 @@ uint64_t HcclTeamMgr::GetWorkSpaceSize(HcommTeamHandle team)
     if (team == nullptr) {
         return 0;
     }
-    std::lock_guard<std::mutex> lock(mutex_);
+    std::shared_lock<std::shared_mutex> lock(mutex_);
     auto it = teamMap_.find(team);
     if (it == teamMap_.end()) {
         return 0;
@@ -152,7 +157,7 @@ void HcclTeamMgr::SetTeamWsMemHandle(HcommTeamHandle team, HcclMemHandle handle,
     if (team == nullptr) {
         return;
     }
-    std::lock_guard<std::mutex> lock(mutex_);
+    std::unique_lock<std::shared_mutex> lock(mutex_);
     auto it = teamMap_.find(team);
     if (it == teamMap_.end()) {
         HCCL_ERROR("[HcclTeamMgr][%s] team[%p] not registered", __func__, team);
@@ -167,7 +172,7 @@ HcclMemHandle HcclTeamMgr::GetTeamWsMemHandle(HcommTeamHandle team)
     if (team == nullptr) {
         return nullptr;
     }
-    std::lock_guard<std::mutex> lock(mutex_);
+    std::shared_lock<std::shared_mutex> lock(mutex_);
     auto it = teamMap_.find(team);
     if (it == teamMap_.end()) {
         return nullptr;
@@ -180,7 +185,7 @@ std::string HcclTeamMgr::GetTeamWsMemTag(HcommTeamHandle team)
     if (team == nullptr) {
         return std::string();
     }
-    std::lock_guard<std::mutex> lock(mutex_);
+    std::shared_lock<std::shared_mutex> lock(mutex_);
     auto it = teamMap_.find(team);
     if (it == teamMap_.end()) {
         return std::string();
@@ -193,22 +198,30 @@ bool HcclTeamMgr::FindReusableWindow(HcommTeamHandle worldTeam, const CommMem &l
     if (worldTeam == nullptr) {
         return false;
     }
-    std::lock_guard<std::mutex> lock(mutex_);
+    std::shared_lock<std::shared_mutex> lock(mutex_);
     auto it = teamMap_.find(worldTeam);
     if (it == teamMap_.end()) {
         return false;
     }
-    // 遍历 worldTeam 的所有 window，找 registeredLocalMem 是入参 localMem 超集的 window
-    uintptr_t memStart = reinterpret_cast<uintptr_t>(localMem.addr);
-    uintptr_t memEnd = memStart + localMem.size;
-    for (const auto &win : it->second.windows) {
-        if (win.handle == nullptr) {
+    // windows 按 registeredLocalMem.addr 升序
+    // upper_bound 找第一个 start > requestStart 的，反向遍历找包含请求区间的 window（请求是已注册 window 的子集）。
+    const uintptr_t requestStart = reinterpret_cast<uintptr_t>(localMem.addr);
+    const uintptr_t requestEnd = requestStart + localMem.size;
+    auto &windows = it->second.windows;
+    auto upper = std::upper_bound(windows.begin(), windows.end(), requestStart,
+        [](uintptr_t addr, const WindowInfo &win) {
+            return addr < reinterpret_cast<uintptr_t>(win.registeredLocalMem.addr);
+        });
+    for (auto wIt = upper; wIt != windows.begin();) {
+        --wIt;
+        if (wIt->handle == nullptr) {
             continue;
         }
-        uintptr_t regStart = reinterpret_cast<uintptr_t>(win.registeredLocalMem.addr);
-        uintptr_t regEnd = regStart + win.registeredLocalMem.size;
-        if (memStart >= regStart && memEnd <= regEnd) {
-            window = win.handle;
+        const uintptr_t winStart = reinterpret_cast<uintptr_t>(wIt->registeredLocalMem.addr);
+        const uintptr_t winEnd = winStart + wIt->registeredLocalMem.size;
+        // 请求区间是已注册 window 的子集（含精确匹配）→ 复用
+        if (requestStart >= winStart && requestEnd <= winEnd) {
+            window = wIt->handle;
             return true;
         }
     }
@@ -221,7 +234,7 @@ void HcclTeamMgr::AddWorldTeamWindow(HcommTeamHandle worldTeam, HcommWindowHandl
     if (worldTeam == nullptr || window == nullptr) {
         return;
     }
-    std::lock_guard<std::mutex> lock(mutex_);
+    std::unique_lock<std::shared_mutex> lock(mutex_);
     auto it = teamMap_.find(worldTeam);
     if (it == teamMap_.end()) {
         HCCL_ERROR("[HcclTeamMgr][%s] worldTeam[%p] not registered", __func__, worldTeam);
@@ -232,7 +245,13 @@ void HcclTeamMgr::AddWorldTeamWindow(HcommTeamHandle worldTeam, HcommWindowHandl
     info.registeredLocalMem = localMem;
     info.localMemHandle = localMemHandle;
     info.localMemTag = localMemTag;
-    it->second.windows.push_back(std::move(info));
+    // 按 registeredLocalMem.addr 升序插入，维护 windows 有序性，供 FindReusableWindow 二分查找
+    const uintptr_t newStart = reinterpret_cast<uintptr_t>(localMem.addr);
+    auto insertIt = std::upper_bound(it->second.windows.begin(), it->second.windows.end(), newStart,
+        [](uintptr_t addr, const WindowInfo &win) {
+            return addr < reinterpret_cast<uintptr_t>(win.registeredLocalMem.addr);
+        });
+    it->second.windows.insert(insertIt, std::move(info));
 }
 
 std::vector<WindowInfo> HcclTeamMgr::GetWorldTeamWindows(HcommTeamHandle worldTeam)
@@ -241,7 +260,7 @@ std::vector<WindowInfo> HcclTeamMgr::GetWorldTeamWindows(HcommTeamHandle worldTe
     if (worldTeam == nullptr) {
         return result;
     }
-    std::lock_guard<std::mutex> lock(mutex_);
+    std::shared_lock<std::shared_mutex> lock(mutex_);
     auto it = teamMap_.find(worldTeam);
     if (it == teamMap_.end()) {
         return result;
@@ -255,7 +274,7 @@ void HcclTeamMgr::RemoveWorldTeamWindow(HcommTeamHandle worldTeam, HcommWindowHa
     if (worldTeam == nullptr || window == nullptr) {
         return;
     }
-    std::lock_guard<std::mutex> lock(mutex_);
+    std::unique_lock<std::shared_mutex> lock(mutex_);
     auto it = teamMap_.find(worldTeam);
     if (it == teamMap_.end()) {
         return;
@@ -269,30 +288,69 @@ void HcclTeamMgr::RemoveWorldTeamWindow(HcommTeamHandle worldTeam, HcommWindowHa
     }
 }
 
+std::vector<HcommTeamHandle> HcclTeamMgr::GetSubTeams(HcommTeamHandle worldTeam)
+{
+    std::vector<HcommTeamHandle> result;
+    if (worldTeam == nullptr) {
+        return result;
+    }
+    std::shared_lock<std::shared_mutex> lock(mutex_);
+    // subTeam 的 worldTeam 字段指向其父 worldTeam；worldTeam 自身该字段为 nullptr。
+    for (const auto &pair : teamMap_) {
+        if (pair.second.worldTeam == worldTeam) {
+            result.push_back(pair.first);
+        }
+    }
+    return result;
+}
+
 void HcclTeamMgr::ClearByCollComm(CollComm *collComm)
 {
     if (collComm == nullptr) {
         return;
     }
-    // 先收集待释放的 workspace 指针与待删 key，避免持锁调 hrtFree
-    std::vector<void *> ptrsToFree;
-    std::vector<HcommTeamHandle> keysToErase;
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        for (auto it = teamMap_.begin(); it != teamMap_.end();) {
-            if (it->second.collComm == collComm) {
-                if (it->second.workSpacePtr != nullptr) {
-                    ptrsToFree.push_back(it->second.workSpacePtr);
+    // 锁内收集并 erase，锁外销毁，避免持 L2 锁调 L3 接口（锁嵌套/死锁风险）
+    std::vector<TeamCleanupInfo> cleanupInfos = CollectTeamCleanupInfo(collComm);
+    ExecuteTeamCleanup(cleanupInfos);
+}
+
+std::vector<HcclTeamMgr::TeamCleanupInfo> HcclTeamMgr::CollectTeamCleanupInfo(CollComm *collComm)
+{
+    std::vector<TeamCleanupInfo> cleanupInfos;
+    std::unique_lock<std::shared_mutex> lock(mutex_);
+    for (auto it = teamMap_.begin(); it != teamMap_.end();) {
+        if (it->second.collComm != collComm) {
+            ++it;
+            continue;
+        }
+        TeamCleanupInfo info;
+        info.handle = it->first;
+        info.workSpacePtr = it->second.workSpacePtr;
+        // window 归 worldTeam 所有（entry.worldTeam==nullptr 表示自身是 worldTeam）
+        if (it->second.worldTeam == nullptr) {
+            for (const auto &win : it->second.windows) {
+                if (win.handle != nullptr) {
+                    info.windows.push_back(win.handle);
                 }
-                keysToErase.push_back(it->first);
-                it = teamMap_.erase(it);
-            } else {
-                ++it;
             }
         }
+        cleanupInfos.push_back(std::move(info));
+        it = teamMap_.erase(it);
     }
-    for (void *ptr : ptrsToFree) {
-        (void)hrtFree(ptr);
+    return cleanupInfos;
+}
+
+void HcclTeamMgr::ExecuteTeamCleanup(const std::vector<TeamCleanupInfo> &cleanupInfos)
+{
+    // 锁外依次销毁：window（L3 devWindow/devMems）→ team（L3 device 资源）→ workspace（L2 本地内存）
+    for (const auto &info : cleanupInfos) {
+        for (HcommWindowHandle win : info.windows) {
+            (void)HcommTeamWindowDestroy(win);
+        }
+        (void)HcommTeamDestroy(info.handle);
+        if (info.workSpacePtr != nullptr) {
+            (void)hrtFree(info.workSpacePtr);
+        }
     }
 }
 

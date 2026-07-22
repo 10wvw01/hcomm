@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -9,6 +9,7 @@
  */
 
 #include "hcomm_team_mgr.h"
+#include "hcomm_team_c_adpt.h"
 
 #include "log.h"
 
@@ -50,9 +51,8 @@ HcommResult HcommTeamBindWorkSpace(HcommTeamHandle team, const HcommTeamBindWork
 {
     CHK_PTR_NULL(team);
     CHK_PTR_NULL(desc);
-    // remoteMemNum==0（无peer或远端未交换）时remoteMems允许为nullptr，不视为非法。
-    CHK_PRT_RET(desc->remoteMemNum > 0 && desc->remoteMems == nullptr,
-        HCCL_ERROR("[HcommTeamBindWorkSpace] remoteMemNum[%llu] > 0 but remoteMems is null",
+    CHK_PRT_RET(desc->remoteMems == nullptr,
+        HCCL_ERROR("[HcommTeamBindWorkSpace] remoteMems is nullptr, remoteMemNum[%llu]",
             static_cast<unsigned long long>(desc->remoteMemNum)), HCCL_E_PTR);
     return static_cast<HcommResult>(HcommTeamMgr::GetInstance().BindWorkSpace(team, desc));
 }
