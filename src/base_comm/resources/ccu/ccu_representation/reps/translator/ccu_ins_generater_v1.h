@@ -105,7 +105,6 @@ private:
         {CcuRepType::LOCAL_REDUCE, 1},
         {CcuRepType::BUF_WRITE, 1},
         {CcuRepType::BUF_REDUCE, 1},
-        {CcuRepType::BUF_READ, 1},
         {CcuRepType::BUF_LOC_READ, 1},
         {CcuRepType::BUF_LOC_WRITE, 1},
 

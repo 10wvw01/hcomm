@@ -59,6 +59,8 @@ private:
     uint16_t immedB{0};
 
     void SetCommonInfo();
+    void ValidateInsGenPtrForSub();
+    bool supportCcuV1{false};
 };
 
 }; // namespace CcuRep

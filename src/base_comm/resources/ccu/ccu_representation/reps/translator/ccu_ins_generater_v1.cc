@@ -161,13 +161,8 @@ HcclResult CcuInsGeneraterV1::CcuRepBufWriteTranslate(CcuKernel* ccuKernel, CcuI
     CHK_PRT_RET(static_cast<HcclResult>(HcommChannelGet(ccuRepBufWrite->GetChannel(), &channelPtr)) != HcclResult::HCCL_SUCCESS,
         HCCL_ERROR("failed to get ccu channel, type[%d]", ccuRepBufWrite->Type()), HCCL_E_INTERNAL);
 
-    uint64_t addr{0};
-    uint32_t size{0}, tokenId{0}, tokenValue{0};
     auto *channelImpl = dynamic_cast<CcuUrmaChannel *>(static_cast<Channel *>(channelPtr));
     CHK_PTR_NULL(channelImpl);
-    CHK_PRT_RET(channelImpl->GetRmtBuffer(addr, size, tokenId, tokenValue) != HcclResult::HCCL_SUCCESS,
-        HCCL_ERROR("[CcuRepRemMem][%s] failed to get remote buffer, channelHandle[0x%llx].",
-            __func__, ccuRepBufWrite->GetChannel()), HCCL_E_UNAVAIL);// 当前认为channel只持有一个buffer
     TransLocMSToRmtMemInstr(instr++, ccuRepBufWrite->GetDst().addr.Id(), ccuRepBufWrite->GetDst().token.Id(), ccuRepBufWrite->GetSrc().Id(), ccuRepBufWrite->GetLen().Id(), channelImpl->GetChannelId(),
                             ccuRepBufWrite->GetSem().Id(), ccuRepBufWrite->GetMask(), 0, 0, 1, 1);
 
@@ -264,7 +259,7 @@ HcclResult CcuInsGeneraterV1::CcuRepRemWaitSemTranslate(CcuKernel* ccuKernel, Cc
     CHK_PTR_NULL(cuRepRemWaitSem);
     void *channelPtr{nullptr};
     CHK_PRT_RET(static_cast<HcclResult>(HcommChannelGet(cuRepRemWaitSem->GetChannel(), &channelPtr)) != HcclResult::HCCL_SUCCESS,
-        HCCL_ERROR("failed to get ccu channel, type[%d]", cuRepRemWaitSem), HCCL_E_INTERNAL);
+        HCCL_ERROR("failed to get ccu channel, type[%d]", cuRepRemWaitSem->Type()), HCCL_E_INTERNAL);
 
     auto *channelImpl = dynamic_cast<CcuUrmaChannel *>(static_cast<Channel *>(channelPtr));
     CHK_PTR_NULL(channelImpl);
@@ -487,8 +482,6 @@ HcclResult CcuInsGeneraterV1::CcuRepFuncBlockTranslate(CcuKernel* ccuKernel, Ccu
 {
     UNUSED(ccuKernel);
     CHK_PTR_NULL(funcBlockPtr);
-    std::vector<CcuRepArg>& inArgs = funcBlockPtr->GetInArgs();
-    (void)inArgs;
     std::vector<CcuRepArg>& outArgs = funcBlockPtr->GetOutArgs();
     CcuRepReferenceManager* funcManager = funcBlockPtr->GetFuncManager();
     CHK_PTR_NULL(funcManager);
