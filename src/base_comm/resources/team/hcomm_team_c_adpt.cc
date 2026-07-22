@@ -9,6 +9,7 @@
  */
 
 #include "hcomm_team_mgr.h"
+#include "hcomm_team_c_adpt.h"
 
 #include "log.h"
 
