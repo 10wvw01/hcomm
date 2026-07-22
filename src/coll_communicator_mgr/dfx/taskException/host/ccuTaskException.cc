@@ -497,14 +497,6 @@ void CcuTaskException::ProcessCcuException(const rtExceptionInfo_t* exceptionInf
         PrintPanicLogWithOps(missionInfo.panicLog, ops);
     }
 
-    const char *sleepBeforeDestroy = getenv("HCCL_SLEEP_BEFORE_DESTORY");
-    if (sleepBeforeDestroy != nullptr && strcmp(sleepBeforeDestroy, "") != 0) {
-        int seconds = atoi(sleepBeforeDestroy);
-        if (seconds > 0) {
-            SalSleep(seconds);
-        }
-    }
-
     const int32_t devLogicId = static_cast<int32_t>(deviceId);
     if (CcuComponent::GetInstance(devLogicId).CleanTaskKillState() != HcclResult::HCCL_SUCCESS) {
         HCCL_ERROR("[CcuTaskException][%s] failed to clean ccu task kill state, devLogicId[%d].", __func__, devLogicId);
