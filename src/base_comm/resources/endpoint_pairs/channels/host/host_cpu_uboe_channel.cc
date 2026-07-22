@@ -423,7 +423,8 @@ HcclResult HostCpuUboeChannel::GetLocSeg(const void *addr, const size_t size, u6
 
     bool isAddrInRange = false;
     for (auto &it : localRmaBuffers_) {
-        Hccl::Buffer iterBuf(it->GetBufferInfo().first, it->GetBufferInfo().second);
+        auto info = it->GetBufferInfo();
+        Hccl::Buffer iterBuf(info.first, info.second);
         if (iterBuf.Contains(reinterpret_cast<uintptr_t>(addr), size)) {
             segs = it->GetTargetSeg();
             isAddrInRange = true;
@@ -432,7 +433,7 @@ HcclResult HostCpuUboeChannel::GetLocSeg(const void *addr, const size_t size, u6
     }
 
     if (!isAddrInRange) {
-        HCCL_ERROR("GetLocSeg addr[%p] size[%llu] is not in localRmaBuffers_", addr, size);
+        HCCL_ERROR("GetLocSeg addr[%p] size[%zu] is not in localRmaBuffers_", addr, size);
         return HCCL_E_INTERNAL;
     }
     return HCCL_SUCCESS;

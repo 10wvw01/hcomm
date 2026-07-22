@@ -372,6 +372,7 @@ void RdmaHandleManager::UboeIpv4ToEid(const IpAddress& ipV4Address, IpAddress& e
 HcclResult RdmaHandleManager::GetEidByHostIpAddr(const IpAddress& hostIpAddr, IpAddress& eidAddr)
 {
     HCCL_INFO("[GetEidByHostIpAddr] begin, hostIpAddr[%s]", hostIpAddr.Describe().c_str());
+    std::lock_guard<std::mutex> lock(managerMutex);
     auto it = uboeIpv4EidMap.find(hostIpAddr);
     if (it != uboeIpv4EidMap.end()) {
         eidAddr = it->second;

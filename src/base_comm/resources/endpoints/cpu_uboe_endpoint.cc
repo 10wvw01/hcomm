@@ -109,7 +109,7 @@ HcclResult CpuUboeEndpoint::QueryNetDevNameByCommAddr(std::string &name) const
     return HCCL_E_NOT_FOUND;
 }
 
-std::string GetUrmaAdminPath()
+static std::string GetUrmaAdminPath()
 {
     if (access(URMA_ADMIN_CMD_ABSOLUTE_PATH, F_OK) == 0) {
         return URMA_ADMIN_CMD_ABSOLUTE_PATH;
@@ -117,7 +117,7 @@ std::string GetUrmaAdminPath()
     return URMA_ADMIN_CMD_RELATIVE_PATH;
 }
 
-HcclResult QueryEidByNetDevName(const std::string &netdevName, std::string &eid)
+static HcclResult QueryEidByNetDevName(const std::string &netdevName, std::string &eid)
 {
     if (!IsValidNetDevName(netdevName)) {
         HCCL_ERROR("[QueryEidByNetDevName] invalid netdevName[%s].", netdevName.c_str());
@@ -155,7 +155,7 @@ HcclResult QueryEidByNetDevName(const std::string &netdevName, std::string &eid)
     return HCCL_SUCCESS;
 }
 
-HcclResult EidStringToIpAddress(const std::string &eid, Hccl::IpAddress &ipAddr)
+static HcclResult EidStringToIpAddress(const std::string &eid, Hccl::IpAddress &ipAddr)
 {
     if (!Hccl::IpAddress::IsEID(eid)) {
         HCCL_ERROR("[EidStringToIpAddress] invalid eid[%s].", eid.c_str());
