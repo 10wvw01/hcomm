@@ -279,9 +279,14 @@ void PrintTaskLog(u32 streamId, u32 taskId, const TaskParam &taskParam, u32 remo
     switch (taskParam.taskType) {
         case TaskParamType::TASK_SDMA:
         case TaskParamType::TASK_RDMA:
-        case TaskParamType::TASK_SEND_PAYLOAD:
-        case TaskParamType::TASK_UB_INLINE_WRITE:
         case TaskParamType::TASK_UB:
+            PLF_CONFIG_INFO(PLF_TASK, "[AddTaskInfo] streamId=%u, taskId=%u, taskType=%s, "
+                "remoteRank=%u, src=%p, dst=%p, size=%llu",
+                streamId, taskId, taskParam.taskType.Describe().c_str(), remoteRankId,
+                taskParam.taskPara.DMA.src, taskParam.taskPara.DMA.dst,
+                taskParam.taskPara.DMA.size);
+            break;
+        case TaskParamType::TASK_UB_INLINE_WRITE:
         case TaskParamType::TASK_WRITE_WITH_NOTIFY:
         case TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY:
         case TaskParamType::TASK_DPU_INLINE_WRITE:
@@ -313,11 +318,9 @@ void PrintTaskLog(u32 streamId, u32 taskId, const TaskParam &taskParam, u32 remo
                 streamId, taskId, taskParam.taskType.Describe().c_str(), remoteRankId,
                 taskParam.taskPara.Notify.notifyID);
             break;
-        case TaskParamType::TASK_AIV:
-        case TaskParamType::TASK_CCU:
         default:
-            PLF_CONFIG_INFO(PLF_TASK, "[AddTaskInfo] streamId=%u, taskId=%u, taskType=%s, remoteRank=%u",
-                streamId, taskId, taskParam.taskType.Describe().c_str(), remoteRankId);
+            PLF_CONFIG_INFO(PLF_TASK, "[AddTaskInfo] streamId=%u, taskId=%u, taskType=%s",
+                streamId, taskId, taskParam.taskType.Describe().c_str());
             break;
     }
 }
