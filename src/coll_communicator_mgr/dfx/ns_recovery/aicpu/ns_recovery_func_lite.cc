@@ -27,7 +27,7 @@ void NsRecoveryFuncLite::Call()
     std::vector<std::pair<std::string, CollCommAicpuMgr *>> aicpuCommInfo;
     auto ret = AicpuIndopProcess::AicpuGetCommAll(aicpuCommInfo);
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[NsRecovery][BackGround] AicpuGetCommAll failed, errNo[0x%016llx]", ret);
+        HCCL_ERROR("[NsRecovery][BackGround] AicpuGetCommAll failed, errNo[0x%016llx]", HCCL_ERROR_CODE(ret));
         return;
     }
     for (auto &commInfo : aicpuCommInfo) {

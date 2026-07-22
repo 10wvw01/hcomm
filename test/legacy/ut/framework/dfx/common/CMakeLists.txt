@@ -14,4 +14,5 @@ target_sources(hccl_v2_utest
     ut_task_info.cc
     ut_mc2_global_mirror_tasks.cc
     ut_vector_queue.cc
+    ut_cann_error_reporter.cc
 )
