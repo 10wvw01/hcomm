@@ -13,9 +13,13 @@
 #include "independent_op_context_manager.h"
 #include "log.h"
 #include "hccl_comm_pub.h"
+#include "coll_comm.h"
+#include "my_rank.h"
 #include "independent_op.h"
 #include "llt_hccl_stub_rank_graph.h"
 #include <string>
+#include <utility>
+#include <vector>
 #include "mockcpp/mockcpp.hpp"
 
 #define private public
@@ -93,4 +97,68 @@ TEST_F(HcclEngineCtxCopyV2Test, Ut_HcclEngineCtxCopyV2_When_Overflow_Expect_Retu
 
     HcclResult destroyResult = HcclEngineCtxDestroy(comm, ctxTag, COMM_ENGINE_CPU);
     EXPECT_EQ(destroyResult, HCCL_SUCCESS);
+}
+
+// 通过 HcclConfigGetInfo 端到端验证 OpExpansionModeValueToModeEnum 的映射：
+// 直接改 myRank->opExpansionMode_（#define private public 已开），断言返回值与对外枚举一致
+TEST_F(HcclEngineCtxCopyV2Test, Ut_HcclConfigGetInfo_When_OpExpansionModeValid_Expect_ReturnMatchedEnum)
+{
+    unsetenv("HCCL_DFS_CONFIG");
+    std::shared_ptr<hccl::hcclComm> hcclCommPtr;
+    std::shared_ptr<Hccl::RankGraph> rankGraphV2;
+    void *comm;
+    HcclResult ret;
+    SetUpCommAndGraph(hcclCommPtr, rankGraphV2, comm, ret);
+    ASSERT_EQ(ret, HCCL_SUCCESS);
+
+    auto *collComm = hcclCommPtr->GetCollComm();
+    ASSERT_NE(collComm, nullptr);
+    auto *myRank = collComm->GetMyRank();
+    ASSERT_NE(myRank, nullptr);
+
+    // 合法取值 0..6 原样返回对应对外枚举
+    const std::vector<std::pair<uint32_t, HcclOpExpansionMode>> validCases = {
+        {0, HcclOpExpansionMode::HCCL_OP_EXPANSION_MODE_AI_CPU},
+        {1, HcclOpExpansionMode::HCCL_OP_EXPANSION_MODE_AIV},
+        {2, HcclOpExpansionMode::HCCL_OP_EXPANSION_MODE_HOST},
+        {3, HcclOpExpansionMode::HCCL_OP_EXPANSION_MODE_HOST_TS},
+        {4, HcclOpExpansionMode::HCCL_OP_EXPANSION_MODE_CCU_MS},
+        {5, HcclOpExpansionMode::HCCL_OP_EXPANSION_MODE_CCU_SCHED},
+        {6, HcclOpExpansionMode::HCCL_OP_EXPANSION_AIV_ONLY},
+    };
+    for (const auto &c : validCases) {
+        myRank->opExpansionMode_ = c.first;
+        HcclOpExpansionMode mode = HcclOpExpansionMode::HCCL_OP_EXPANSION_MODE_INVALID;
+        HcclResult getInfoRet = HcclConfigGetInfo(comm, HcclConfigType::HCCL_CONFIG_TYPE_OP_EXPANSION_MODE,
+            sizeof(HcclOpExpansionMode), &mode);
+        EXPECT_EQ(getInfoRet, HCCL_SUCCESS) << "value=" << c.first;
+        EXPECT_EQ(mode, c.second) << "value=" << c.first;
+    }
+}
+
+TEST_F(HcclEngineCtxCopyV2Test, Ut_HcclConfigGetInfo_When_OpExpansionModeInvalid_Expect_ReturnIsHCCL_E_INTERNAL)
+{
+    unsetenv("HCCL_DFS_CONFIG");
+    std::shared_ptr<hccl::hcclComm> hcclCommPtr;
+    std::shared_ptr<Hccl::RankGraph> rankGraphV2;
+    void *comm;
+    HcclResult ret;
+    SetUpCommAndGraph(hcclCommPtr, rankGraphV2, comm, ret);
+    ASSERT_EQ(ret, HCCL_SUCCESS);
+
+    auto *collComm = hcclCommPtr->GetCollComm();
+    ASSERT_NE(collComm, nullptr);
+    auto *myRank = collComm->GetMyRank();
+    ASSERT_NE(myRank, nullptr);
+
+    // 非法取值（含原 HcclAccelerator::AICPU=7）函数返回 INVALID，HcclConfigGetInfo 报 HCCL_E_INTERNAL
+    // 注意：返回 E_INTERNAL 时不会写 info，故只断言返回码
+    const std::vector<uint32_t> invalidCases = {7, 8, 100};
+    for (uint32_t v : invalidCases) {
+        myRank->opExpansionMode_ = v;
+        HcclOpExpansionMode mode = HcclOpExpansionMode::HCCL_OP_EXPANSION_MODE_AI_CPU;
+        HcclResult getInfoRet = HcclConfigGetInfo(comm, HcclConfigType::HCCL_CONFIG_TYPE_OP_EXPANSION_MODE,
+            sizeof(HcclOpExpansionMode), &mode);
+        EXPECT_EQ(getInfoRet, HCCL_E_INTERNAL) << "value=" << v;
+    }
 }
