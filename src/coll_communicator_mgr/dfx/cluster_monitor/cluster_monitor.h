@@ -158,7 +158,7 @@ struct ClusterUIDCxt {
 class ClusterMonitor {
 public:
     HcclResult RegisterToClusterMonitor(HcclComm comm);
-    HcclResult UnRegisterToClusterMonitor(hccl::CollComm* collComm);
+    HcclResult UnRegisterToClusterMonitor(const hccl::CollComm* collComm);
     ClusterUIDType FormatUID(ClusterUIDCxt cxt);
     std::string GetUID(const ClusterUIDType &uid) const;
     std::string FormatConnTag(HcommSocketRole role, std::pair<ClusterUIDType, ClusterUIDType> uidPair);
@@ -187,7 +187,9 @@ public:
 private:
     HcclResult GetRemEndpointDescs(HcclComm comm, std::map<uint32_t, std::vector<UIDContext>> &uidCtxs,
         std::vector<uint32_t> &netLayersVector);
-    
+    void ClearClusterLinkContext(const std::string &commId, std::set<ClusterUIDType> &remInQueue);
+    bool UnregisterCommIdFromMaps(const std::string &commId, const std::set<ClusterUIDType> &remInQueue);
+
     HcclResult CreateTransportHandle(ClusterMonitorSocketCtx &info);
 
     void CreateLinkWithRemotePonit(std::string commId, ClusterUIDType rem, ClusterMonitorSocketCtx needConnectRank);
