@@ -159,7 +159,7 @@ TEST(AicpuTaskCacheTest, IncCacheBytes_IncrementsCorrectly)
 {
     AicpuTaskCache cache(TEST_MAX_CACHE_BYTES);
     std::string tag = "tag1";
-    EXPECT_EQ(cache.IncCacheBytes(tag, 100), HCCL_SUCCESS);
+    EXPECT_EQ(cache.IncCacheBytes(tag.c_str(), 100), HCCL_SUCCESS);
     uint64_t expected = 100 + tag.size() + sizeof(AicpuTaskCacheEntry *);
     EXPECT_EQ(cache.cacheBytes_, expected);
 }
@@ -168,8 +168,8 @@ TEST(AicpuTaskCacheTest, IncCacheBytes_MultipleCalls)
 {
     AicpuTaskCache cache(TEST_MAX_CACHE_BYTES);
     std::string tag = "tag";
-    ASSERT_EQ(cache.IncCacheBytes(tag, 50), HCCL_SUCCESS);
-    ASSERT_EQ(cache.IncCacheBytes(tag, 50), HCCL_SUCCESS);
+    ASSERT_EQ(cache.IncCacheBytes(tag.c_str(), 50), HCCL_SUCCESS);
+    ASSERT_EQ(cache.IncCacheBytes(tag.c_str(), 50), HCCL_SUCCESS);
     uint64_t expected = 2 * (50 + tag.size() + sizeof(AicpuTaskCacheEntry *));
     EXPECT_EQ(cache.cacheBytes_, expected);
 }
@@ -178,7 +178,7 @@ TEST(AicpuTaskCacheTest, IncCacheBytes_ZeroBytes)
 {
     AicpuTaskCache cache(TEST_MAX_CACHE_BYTES);
     std::string tag = "tag1";
-    EXPECT_EQ(cache.IncCacheBytes(tag, 0), HCCL_SUCCESS);
+    EXPECT_EQ(cache.IncCacheBytes(tag.c_str(), 0), HCCL_SUCCESS);
     uint64_t expected = tag.size() + sizeof(AicpuTaskCacheEntry *);
     EXPECT_EQ(cache.cacheBytes_, expected);
 }
@@ -212,16 +212,16 @@ TEST(AicpuTaskCacheTest, ClearEntry_UpdatesCacheBytes)
     AicpuTaskCache cache(TEST_MAX_CACHE_BYTES);
     std::string tag = "tag1";
     AicpuTaskCacheEntry *entryPtr = nullptr;
-    ASSERT_EQ(cache.AddEntry(tag, &entryPtr), HCCL_SUCCESS);
+    ASSERT_EQ(cache.AddEntry(tag.c_str(), &entryPtr), HCCL_SUCCESS);
 
-    ASSERT_EQ(cache.IncCacheBytes(tag, 200), HCCL_SUCCESS);
+    ASSERT_EQ(cache.IncCacheBytes(tag.c_str(), 200), HCCL_SUCCESS);
     uint64_t bytesBefore = cache.cacheBytes_;
     EXPECT_GT(bytesBefore, 0U);
 
     // Save entryBytes before ClearEntry deletes the entry
     uint64_t entryBytes = entryPtr->GetEntryBytes();
     // ClearEntry subtracts entryBytes + tag.size() + sizeof(ptr) from cacheBytes_
-    EXPECT_EQ(cache.ClearEntry(tag), HCCL_SUCCESS);
+    EXPECT_EQ(cache.ClearEntry(tag.c_str()), HCCL_SUCCESS);
     uint64_t expectedClearBytes = entryBytes + tag.size() + sizeof(AicpuTaskCacheEntry *);
     uint64_t expectedBytes = (bytesBefore > expectedClearBytes) ? (bytesBefore - expectedClearBytes) : 0;
     EXPECT_EQ(cache.cacheBytes_, expectedBytes);
@@ -252,22 +252,22 @@ TEST(AicpuTaskCacheTest, Workflow_AddFindIncClearFind)
 
     // Add
     AicpuTaskCacheEntry *addedEntry = nullptr;
-    EXPECT_EQ(cache.AddEntry(tag, &addedEntry), HCCL_SUCCESS);
+    EXPECT_EQ(cache.AddEntry(tag.c_str(), &addedEntry), HCCL_SUCCESS);
     ASSERT_NE(addedEntry, nullptr);
 
     // Find
     AicpuTaskCacheEntry *foundEntry = nullptr;
-    EXPECT_EQ(cache.FindEntry(tag, &foundEntry), HCCL_SUCCESS);
+    EXPECT_EQ(cache.FindEntry(tag.c_str(), &foundEntry), HCCL_SUCCESS);
     EXPECT_EQ(foundEntry, addedEntry);
 
     // IncCacheBytes
-    EXPECT_EQ(cache.IncCacheBytes(tag, 500), HCCL_SUCCESS);
+    EXPECT_EQ(cache.IncCacheBytes(tag.c_str(), 500), HCCL_SUCCESS);
     EXPECT_GT(cache.cacheBytes_, 0U);
     uint64_t bytesBeforeClear = cache.cacheBytes_;
 
     // Clear (cacheBytes_ reduced by entry's GetEntryBytes + tag.size + sizeof(ptr))
     uint64_t entryBytes = addedEntry->GetEntryBytes();
-    EXPECT_EQ(cache.ClearEntry(tag), HCCL_SUCCESS);
+    EXPECT_EQ(cache.ClearEntry(tag.c_str()), HCCL_SUCCESS);
     EXPECT_EQ(cache.cacheHashMap_.size(), 0U);
     uint64_t expectedClearBytes = entryBytes + tag.size() + sizeof(AicpuTaskCacheEntry *);
     uint64_t expectedBytes = (bytesBeforeClear > expectedClearBytes) ? (bytesBeforeClear - expectedClearBytes) : 0;
@@ -275,7 +275,7 @@ TEST(AicpuTaskCacheTest, Workflow_AddFindIncClearFind)
 
     // Find after clear
     AicpuTaskCacheEntry *notFoundEntry = nullptr;
-    EXPECT_EQ(cache.FindEntry(tag, &notFoundEntry), HCCL_SUCCESS);
+    EXPECT_EQ(cache.FindEntry(tag.c_str(), &notFoundEntry), HCCL_SUCCESS);
     EXPECT_EQ(notFoundEntry, nullptr);
 }
 
@@ -284,10 +284,10 @@ TEST(AicpuTaskCacheTest, Workflow_CacheFullAfterInc_PreventsNewAdd)
     AicpuTaskCache cache(TEST_MAX_CACHE_BYTES);
     std::string tag1 = "tag1";
     AicpuTaskCacheEntry *entry1 = nullptr;
-    ASSERT_EQ(cache.AddEntry(tag1, &entry1), HCCL_SUCCESS);
+    ASSERT_EQ(cache.AddEntry(tag1.c_str(), &entry1), HCCL_SUCCESS);
 
     // Fill cache to capacity
-    ASSERT_EQ(cache.IncCacheBytes(tag1, TEST_MAX_CACHE_BYTES), HCCL_SUCCESS);
+    ASSERT_EQ(cache.IncCacheBytes(tag1.c_str(), TEST_MAX_CACHE_BYTES), HCCL_SUCCESS);
     EXPECT_GE(cache.cacheBytes_, TEST_MAX_CACHE_BYTES);
 
     // Next AddEntry should return nullptr (cache full)
@@ -303,18 +303,18 @@ TEST(AicpuTaskCacheTest, Workflow_ClearThenAddAgain)
     std::string tag = "tag1";
 
     AicpuTaskCacheEntry *entry1 = nullptr;
-    ASSERT_EQ(cache.AddEntry(tag, &entry1), HCCL_SUCCESS);
+    ASSERT_EQ(cache.AddEntry(tag.c_str(), &entry1), HCCL_SUCCESS);
 
-    ASSERT_EQ(cache.ClearEntry(tag), HCCL_SUCCESS);
+    ASSERT_EQ(cache.ClearEntry(tag.c_str()), HCCL_SUCCESS);
 
     // Add same tag again after clear
     AicpuTaskCacheEntry *entry2 = nullptr;
-    EXPECT_EQ(cache.AddEntry(tag, &entry2), HCCL_SUCCESS);
+    EXPECT_EQ(cache.AddEntry(tag.c_str(), &entry2), HCCL_SUCCESS);
     EXPECT_NE(entry2, nullptr);
     EXPECT_EQ(cache.cacheHashMap_.size(), 1U);
 
     // Verify the new entry is usable
     AicpuTaskCacheEntry *foundEntry = nullptr;
-    EXPECT_EQ(cache.FindEntry(tag, &foundEntry), HCCL_SUCCESS);
+    EXPECT_EQ(cache.FindEntry(tag.c_str(), &foundEntry), HCCL_SUCCESS);
     EXPECT_EQ(foundEntry, entry2);
 }
