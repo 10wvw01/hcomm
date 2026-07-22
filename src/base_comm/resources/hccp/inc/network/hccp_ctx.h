@@ -617,7 +617,7 @@ HCCP_ATTRI_VISI_DEF int RaGetDevEidInfoList(struct RaInfo info, struct HccpDevEi
  * @brief ctx initialization will start lite thread by default
  * @param cfg [IN] ctx init cfg
  * @param attr [IN] ctx init attr
- * @param ctx_handle [OUT] ctx handle
+ * @param ctxHandle [OUT] ctx handle
  * @see ra_ctx_deinit
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -627,7 +627,7 @@ HCCP_ATTRI_VISI_DEF int RaCtxInit(struct CtxInitCfg *cfg, struct CtxInitAttr *at
 /**
  * @ingroup libudma
  * @brief get dev base attr
- * @param ctx_handle [IN] ctx handle
+ * @param ctxHandle [IN] ctx handle
  * @param attr [OUT] dev base attr
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -637,7 +637,7 @@ HCCP_ATTRI_VISI_DEF int RaGetDevBaseAttr(void *ctxHandle, struct DevBaseAttr *at
 /**
  * @ingroup libudma
  * @brief get async event
- * @param ctx_handle [IN] ctx handle
+ * @param ctxHandle [IN] ctx handle
  * @param events [IN/OUT] see struct async_event
  * @param num [IN/OUT] num of events, max num is ASYNC_EVENT_MAX_NUM
  * @retval #zero Success
@@ -662,7 +662,7 @@ HCCP_ATTRI_VISI_DEF int RaGetEidByIp(void *ctxHandle, struct IpInfo ip[], union 
 /**
  * @ingroup libudma
  * @brief ctx deinitialization
- * @param ctx_handle [IN] ctx handle
+ * @param ctxHandle [IN] ctx handle
  * @see ra_ctx_init
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -672,7 +672,7 @@ HCCP_ATTRI_VISI_DEF int RaCtxDeinit(void *ctxHandle);
 /**
  * @ingroup libudma
  * @brief alloc token id
- * @param ctx_handle [IN] ctx handle
+ * @param ctxHandle [IN] ctx handle
  * @param info [OUT] see struct hccp_token_id
  * @param token_id_handle [OUT] token id handle
  * @see ra_ctx_token_id_free
@@ -684,7 +684,7 @@ HCCP_ATTRI_VISI_DEF int RaCtxTokenIdAlloc(void *ctxHandle, struct HccpTokenId *i
 /**
  * @ingroup libudma
  * @brief free token id
- * @param ctx_handle [IN] ctx handle
+ * @param ctxHandle [IN] ctx handle
  * @param token_id_handle [IN] token id handle
  * @see ra_ctx_token_id_alloc
  * @retval #zero Success
@@ -695,9 +695,9 @@ HCCP_ATTRI_VISI_DEF int RaCtxTokenIdFree(void *ctxHandle, void *tokenIdHandle);
 /**
  * @ingroup libudma
  * @brief register local mem
- * @param ctx_handle [IN] ctx handle
- * @param lmem_info [IN/OUT] lmem reg info
- * @param lmem_handle [OUT] lmem handle
+ * @param ctxHandle [IN] ctx handle
+ * @param lmemInfo [IN/OUT] lmem reg info
+ * @param lmemHandle [OUT] lmem handle
  * @see ra_ctx_lmem_unregister
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -707,8 +707,8 @@ HCCP_ATTRI_VISI_DEF int RaCtxLmemRegister(void *ctxHandle, struct MrRegInfoT *lm
 /**
  * @ingroup libudma
  * @brief unregister local mem
- * @param ctx_handle [IN] ctx handle
- * @param lmem_handle [IN] lmem handle
+ * @param ctxHandle [IN] ctx handle
+ * @param lmemHandle [IN] lmem handle
  * @see ra_ctx_lmem_register
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -718,9 +718,9 @@ HCCP_ATTRI_VISI_DEF int RaCtxLmemUnregister(void *ctxHandle, void *lmemHandle);
 /**
  * @ingroup libudma
  * @brief import remote mem
- * @param ctx_handle [IN] ctx handle
- * @param rmem_info [IN/OUT] rmem info
- * @param rmem_handle [OUT] rmem handle, key as rkey for send wr
+ * @param ctxHandle [IN] ctx handle
+ * @param rmemInfo [IN/OUT] rmem info
+ * @param rmemHandle [OUT] rmem handle, key as rkey for send wr
  * @see ra_ctx_rmem_unimport
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -730,8 +730,8 @@ HCCP_ATTRI_VISI_DEF int RaCtxRmemImport(void *ctxHandle, struct MrImportInfoT *r
 /**
  * @ingroup libudma
  * @brief unimport remote mem
- * @param ctx_handle [IN] ctx handle
- * @param rmem_handle [IN] rmem handle
+ * @param ctxHandle [IN] ctx handle
+ * @param rmemHandle [IN] rmem handle
  * @see ra_ctx_rmem_import
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -741,9 +741,9 @@ HCCP_ATTRI_VISI_DEF int RaCtxRmemUnimport(void *ctxHandle, void *rmemHandle);
 /**
  * @ingroup libudma
  * @brief  create comp channel
- * @param ctx_handle [IN] ctx handle
- * @param chan_info [IN/OUT] see chan_info_t
- * @param chan_handle [OUT] comp chan handle
+ * @param ctxHandle [IN] ctx handle
+ * @param chanInfo [IN/OUT] see chan_info_t
+ * @param chanHandle [OUT] comp chan handle
  * @see ra_ctx_chan_destroy
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -753,8 +753,8 @@ HCCP_ATTRI_VISI_DEF int RaCtxChanCreate(void *ctxHandle, struct ChanInfoT *chanI
 /**
  * @ingroup libudma
  * @brief  destroy comp channel
- * @param ctx_handle [IN] ctx handle
- * @param chan_handle [IN] comp chan handle
+ * @param ctxHandle [IN] ctx handle
+ * @param chanHandle [IN] comp chan handle
  * @see ra_ctx_chan_create
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -764,9 +764,9 @@ HCCP_ATTRI_VISI_DEF int RaCtxChanDestroy(void *ctxHandle, void *chanHandle);
 /**
  * @ingroup libudma
  * @brief create jfc/cq
- * @param ctx_handle [IN] ctx handle
+ * @param ctxHandle [IN] ctx handle
  * @param info [IN/OUT] cq info
- * @param cq_handle [OUT] cq handle
+ * @param cqHandle [OUT] cq handle
  * @see ra_ctx_cq_destroy
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -776,8 +776,8 @@ HCCP_ATTRI_VISI_DEF int RaCtxCqCreate(void *ctxHandle, struct CqInfoT *info, voi
 /**
  * @ingroup libudma
  * @brief destroy jfc/cq
- * @param ctx_handle [IN] ctx handle
- * @param cq_handle [IN] cq handle
+ * @param ctxHandle [IN] ctx handle
+ * @param cqHandle [IN] cq handle
  * @see ra_ctx_cq_create
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -801,7 +801,7 @@ HCCP_ATTRI_VISI_DEF int RaCtxQpCreate(void *ctxHandle, struct QpCreateAttr *attr
 /**
  * @ingroup libudma
  * @brief batch query jetty attr
- * @param qp_handle [IN] qp handle
+ * @param qpHandle [IN] qp handle
  * @param attr [IN/OUT] see struct jetty_attr
  * @param num [IN/OUT] size of qp_handle and attr array, max num is HCCP_MAX_QP_QUERY_NUM
  * @see ra_ctx_qp_create
@@ -813,7 +813,7 @@ HCCP_ATTRI_VISI_DEF int RaCtxQpQueryBatch(void *qpHandle[], struct JettyAttr att
 /**
  * @ingroup libudma
  * @brief destroy jetty/qp
- * @param qp_handle [IN] qp handle
+ * @param qpHandle [IN] qp handle
  * @see ra_ctx_qp_create
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -863,8 +863,8 @@ HCCP_ATTRI_VISI_DEF int RaCtxSetTpAttr(void *ctxHandle, uint64_t tpHandle, uint3
 /**
  * @ingroup libudma
  * @brief import jetty/prepare rem_qp_handle for modify qp
- * @param ctx_handle [IN] ctx handle
- * @param qp_info [IN/OUT] qp import info
+ * @param ctxHandle [IN] ctx handle
+ * @param qpInfo [IN/OUT] qp import info
  * @param rem_qp_handle [OUT] remote qp handle
  * @see ra_ctx_qp_unimport
  * @retval #zero Success
@@ -875,7 +875,7 @@ HCCP_ATTRI_VISI_DEF int RaCtxQpImport(void *ctxHandle, struct QpImportInfoT *qpI
 /**
  * @ingroup libudma
  * @brief unimport jetty
- * @param ctx_handle [IN] ctx handle
+ * @param ctxHandle [IN] ctx handle
  * @param rem_qp_handle [IN] qp handle
  * @see ra_ctx_qp_import
  * @retval #zero Success
@@ -886,7 +886,7 @@ HCCP_ATTRI_VISI_DEF int RaCtxQpUnimport(void *ctxHandle, void *remQpHandle);
 /**
  * @ingroup libudma
  * @brief bind jetty/modify qp
- * @param qp_handle [IN] qp handle
+ * @param qpHandle [IN] qp handle
  * @param rem_qp_handle [IN] rem qp handle
  * @see ra_ctx_qp_unbind
  * @retval #zero Success
@@ -897,7 +897,7 @@ HCCP_ATTRI_VISI_DEF int RaCtxQpBind(void *qpHandle, void *remQpHandle);
 /**
  * @ingroup libudma
  * @brief unbind jetty
- * @param qp_handle [IN] qp handle
+ * @param qpHandle [IN] qp handle
  * @see ra_ctx_qp_bind
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -907,7 +907,7 @@ HCCP_ATTRI_VISI_DEF int RaCtxQpUnbind(void *qpHandle);
 /**
  * @ingroup libudma
  * @brief get aux info
- * @param ctx_handle [IN] ctx handle
+ * @param ctxHandle [IN] ctx handle
  * @param in [IN] see struct aux_info_in
  * @param out [OUT] see struct aux_info_out
  * @see ra_ctx_init

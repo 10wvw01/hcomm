@@ -136,7 +136,7 @@ HCCP_ATTRI_VISI_DEF int RaBatchSendWr(void *qpHandle, struct SendWrData wrList[]
 /**
  * @ingroup libudma
  * @brief update ci
- * @param qp_handle [IN] qp handle
+ * @param qpHandle [IN] qp handle
  * @param ci [IN] ci
  * @see ra_ctx_qp_create
  * @retval #zero Success

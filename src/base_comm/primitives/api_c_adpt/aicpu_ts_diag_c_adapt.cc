@@ -17,7 +17,7 @@ HcclResult HcommRegOpInfo(const char* commId, void* opInfo, size_t size)
     CHK_PTR_NULL(commId);
     CHK_PTR_NULL(opInfo);
     CHK_RET(AicpuHcclProcess::AicpuRegOpInfo(opInfo, size));
-    HCCL_INFO("%s success, commId[%s], opInfo[%p], size[%u]", __func__, commId, opInfo, size);
+    HCCL_INFO("%s success, commId[%s], opInfo[%p], size[%zu]", __func__, commId, opInfo, size);
     return HCCL_SUCCESS;
 }
 

@@ -55,7 +55,7 @@ HostCpuRoceChannel::~HostCpuRoceChannel() {
             mrInfo.addr = localMemMsg_[i].addr;
             ret = HrtRaMrDereg(qpInfo.qpHandle, &mrInfo);
             if (ret != HCCL_SUCCESS) {
-                HCCL_INFO("[~HostCpuRoceChannel] Dereg mem, ret=%d, type=%d, addr:%p, lkey:%d, size:%llu, access:%d",
+                HCCL_INFO("[~HostCpuRoceChannel] Dereg mem, ret=%d, type=%u, addr:%p, lkey:%d, size:%llu, access:%d",
                     ret, i, mrInfo.addr, mrInfo.lkey, mrInfo.size, mrInfo.access);
             }
 
@@ -64,7 +64,7 @@ HostCpuRoceChannel::~HostCpuRoceChannel() {
             }
             localMemMsg_[i].addr = nullptr;
 
-            HCCL_INFO("[~HostCpuRoceChannel] Dereg mem, type=%d, addr:%p, lkey:%d, size:%llu, access:%d",
+            HCCL_INFO("[~HostCpuRoceChannel] Dereg mem, type=%u, addr:%p, lkey:%d, size:%llu, access:%d",
                 i, mrInfo.addr, mrInfo.lkey, mrInfo.size, mrInfo.access);
         }
     }
@@ -1224,7 +1224,7 @@ HcclResult HostCpuRoceChannel::WaitForFenceCompletion()
             } else if (actualNum > 0) {
                 for (int j = 0; j < actualNum; j++) {
                     if (wc[j].status != IBV_WC_SUCCESS) {
-                        HCCL_ERROR("[HostCpuRoceChannel::%s] ibv_poll_cq error. wc[%d] status[%d], opcode[%d], vendorErr[%u], byteLen[%u], wcFlags[%u], sl[%u]. qpInfo[%d].qp->qp_num[%u]",
+                        HCCL_ERROR("[HostCpuRoceChannel::%s] ibv_poll_cq error. wc[%d] status[%d], opcode[%d], vendorErr[%u], byteLen[%u], wcFlags[%u], sl[%u]. qpInfo[%u].qp->qp_num[%u]",
                             __func__, j, wc[j].status, wc[j].opcode, wc[j].vendor_err, wc[j].byte_len, wc[j].wc_flags, wc[j].sl, i, qpInfo[i].qp->qp_num);
                         return HCCL_E_NETWORK;
                     }
@@ -1525,7 +1525,7 @@ HcclResult HostCpuRoceChannel::ParseRecvExchangeDataHybird()
     size -= sizeof(u8);
 
     if (size != 0) {
-        HCCL_ERROR("HostCpuRoceChannel::ParseRecvExchangeDataHybird: failed to parse exchange data, size=%lld", size);
+        HCCL_ERROR("HostCpuRoceChannel::ParseRecvExchangeDataHybird: failed to parse exchange data, size=%llu", size);
         return HCCL_E_INTERNAL;
     }
 
@@ -1703,7 +1703,7 @@ HcclResult HostCpuRoceChannel::NotifyWaitHybrid(uint32_t localNotifyIdx, uint32_
         
         // 检查超时
         if ((std::chrono::steady_clock::now() - startTime) >= waitTime) {
-            HCCL_ERROR("[Hybrid] NotifyWaitHybrid timeout, notify idx:%d", localNotifyIdx);
+            HCCL_ERROR("[Hybrid] NotifyWaitHybrid timeout, notify idx:%u", localNotifyIdx);
             return HCCL_E_TIMEOUT;
         }
 
