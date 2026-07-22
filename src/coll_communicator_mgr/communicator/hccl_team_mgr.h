@@ -11,6 +11,7 @@
 #define HCCL_TEAM_MGR_H
 
 #include <mutex>
+#include <shared_mutex>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -85,6 +86,9 @@ public:
     // 从 worldTeam 的 window 列表移除指定 window 的记录（HcclTeamWindowDeregister 用）。
     void RemoveWorldTeamWindow(HcommTeamHandle worldTeam, HcommWindowHandle window);
 
+    // 取 worldTeam 下所有 subTeam 的 handle（worldTeam 销毁时连带销毁用）。锁内收集，调用方锁外销毁。
+    std::vector<HcommTeamHandle> GetSubTeams(HcommTeamHandle worldTeam);
+
     // —— CollComm 析构兜底：清理属于该 comm 的所有 team 条目（hrtFree workspace + erase）——
     void ClearByCollComm(CollComm *collComm);
 
@@ -94,8 +98,19 @@ private:
     HcclTeamMgr(const HcclTeamMgr &) = delete;
     HcclTeamMgr &operator=(const HcclTeamMgr &) = delete;
 
+    // ClearByCollComm 的单 team 销毁信息（锁内收集，锁外销毁）
+    struct TeamCleanupInfo {
+        HcommTeamHandle handle{nullptr};
+        std::vector<HcommWindowHandle> windows; // 仅 worldTeam 非空
+        void *workSpacePtr{nullptr};
+    };
+    // 锁内收集该通信域下所有 team 的销毁信息并 erase teamMap 条目
+    std::vector<TeamCleanupInfo> CollectTeamCleanupInfo(CollComm *collComm);
+    // 锁外依次销毁：window（L3）→ team（L3）→ workspace（L2 本地内存）
+    void ExecuteTeamCleanup(const std::vector<TeamCleanupInfo> &cleanupInfos);
+
     std::unordered_map<HcommTeamHandle, TeamEntry> teamMap_;
-    std::mutex mutex_;
+    std::shared_mutex mutex_; // 读写锁：查询类接口多读，注册/销毁类接口独占写
 };
 }  // namespace hccl
 
