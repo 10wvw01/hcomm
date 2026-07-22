@@ -15,18 +15,28 @@
 namespace hcomm {
 namespace logger {
 
+static const char* EndpointLocTypeToString(EndpointLocType locType)
+{
+    switch (locType) {
+        case ENDPOINT_LOC_TYPE_RESERVED: return "RESERVED";
+        case ENDPOINT_LOC_TYPE_DEVICE: return "DEVICE";
+        case ENDPOINT_LOC_TYPE_HOST: return "HOST";
+        default: return "UNKNOWN";
+    }
+}
+
 void EndpointLogger::PrintDeviceLocation(uint32_t idx, const char* endpointName, const EndpointLoc& loc)
 {
-    HCCL_INFO("[%s] channelDescs[%u] %s loc: locType[%d], devPhyId[%u], superDevId[%u], serverIdx[%u], superPodIdx[%u]",
-        __func__, idx, endpointName, loc.locType,
+    HCCL_INFO("[%s] channelDescs[%u] %s loc: locType[%s], devPhyId[%u], superDevId[%u], serverIdx[%u], superPodIdx[%u]",
+        __func__, idx, endpointName, EndpointLocTypeToString(loc.locType),
         loc.device.devPhyId, loc.device.superDevId,
         loc.device.serverIdx, loc.device.superPodIdx);
 }
 
 void EndpointLogger::PrintHostLocation(uint32_t idx, const char* endpointName, const EndpointLoc& loc)
 {
-    HCCL_INFO("[%s] channelDescs[%u] %s loc: locType[%d], host.id[%u]",
-        __func__, idx, endpointName, loc.locType, loc.host.id);
+    HCCL_INFO("[%s] channelDescs[%u] %s loc: locType[%s], host.id[%u]",
+        __func__, idx, endpointName, EndpointLocTypeToString(loc.locType), loc.host.id);
 }
 
 void EndpointLogger::PrintLocation(uint32_t idx, const char* endpointName, const EndpointLoc& loc)
@@ -36,8 +46,8 @@ void EndpointLogger::PrintLocation(uint32_t idx, const char* endpointName, const
     } else if (loc.locType == ENDPOINT_LOC_TYPE_HOST) {
         PrintHostLocation(idx, endpointName, loc);
     } else {
-        HCCL_INFO("[%s] channelDescs[%u] %s loc: locType[%d]",
-            __func__, idx, endpointName, loc.locType);
+        HCCL_INFO("[%s] channelDescs[%u] %s loc: locType[%s]",
+            __func__, idx, endpointName, EndpointLocTypeToString(loc.locType));
     }
 }
 

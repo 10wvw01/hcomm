@@ -16,10 +16,28 @@
 namespace hcomm {
 namespace logger {
 
+static const char* CommProtocolToString(CommProtocol protocol)
+{
+    switch (protocol) {
+        case COMM_PROTOCOL_RESERVED: return "RESERVED";
+        case COMM_PROTOCOL_HCCS: return "HCCS";
+        case COMM_PROTOCOL_ROCE: return "ROCE";
+        case COMM_PROTOCOL_PCIE: return "PCIE";
+        case COMM_PROTOCOL_SIO: return "SIO";
+        case COMM_PROTOCOL_UBC_CTP: return "UBC_CTP";
+        case COMM_PROTOCOL_UBC_TP: return "UBC_TP";
+        case COMM_PROTOCOL_UB_MEM: return "UB_MEM";
+        case COMM_PROTOCOL_UBOE: return "UBOE";
+        case COMM_PROTOCOL_HCCS_ONLY: return "HCCS_ONLY";
+        case COMM_PROTOCOL_UBG: return "UBG";
+        default: return "UNKNOWN";
+    }
+}
+
 void ChannelLogger::PrintBasicFields(uint32_t idx, const HcclChannelDesc& channelDesc)
 {
-    HCCL_INFO("[%s] channelDescs[%u]: remoteRank[%u], channelProtocol[%d], notifyNum[%u], memHandleNum[%u]",
-        __func__, idx, channelDesc.remoteRank, channelDesc.channelProtocol,
+    HCCL_INFO("[%s] channelDescs[%u]: remoteRank[%u], channelProtocol[%s], notifyNum[%u], memHandleNum[%u]",
+        __func__, idx, channelDesc.remoteRank, CommProtocolToString(channelDesc.channelProtocol),
         channelDesc.notifyNum, channelDesc.memHandleNum);
 }
 
@@ -62,10 +80,10 @@ void ChannelLogger::PrintDescInfoRow(uint32_t idx, const HcclChannelDesc& channe
     std::string roceAttrStr = FormatRoceAttrCompact(channelDesc);
 
     // 输出表格行
-    HCCL_INFO("   | %5u | %10u | %5d | %11u | %12u | %35s | %35s | %30s |",
+    HCCL_INFO("   | %5u | %10u | %5s | %11u | %12u | %35s | %35s | %30s |",
         idx,
         channelDesc.remoteRank,
-        channelDesc.channelProtocol,
+        CommProtocolToString(channelDesc.channelProtocol),
         channelDesc.notifyNum,
         channelDesc.memHandleNum,
         localAddr.c_str(),
@@ -77,8 +95,8 @@ void ChannelLogger::PrintErrorTableHeader(uint32_t localRank)
 {
     HCCL_ERROR("   ________________________________________________CHANNEL_CONNECT_ERROR_INFO________________________________________________");
     HCCL_ERROR("   |  comm error, localRank[%u]", localRank);
-    HCCL_ERROR("   |  idx  | localRank |              localAddr               | remoteRank |             remoteAddr             | chHandle  |            Status            |    TlsStatus    | Proto | elapsed |");
-    HCCL_ERROR("   |-------|-----------|-------------------------------------|------------|-------------------------------------|-----------|----------------------------|-----------------|-------|---------|");
+    HCCL_ERROR("   |  idx  | localRank |              localAddr               | remoteRank |             remoteAddr             |     chHandle     |            Status            |    TlsStatus    | Proto |  elapsed  |");
+    HCCL_ERROR("   |-------|-----------|-------------------------------------|------------|-------------------------------------|------------------|----------------------------|-----------------|-------|-----------|");
 }
 
 std::string ChannelStatusUtils::ToString(int32_t status)
@@ -114,7 +132,7 @@ void ChannelLogger::PrintErrorInfo(
             break;
     }
 
-    HCCL_ERROR("   | %5u | %9u | %35s | %10u | %35s | 0x%08llx | %26s | %15s | %5d | %7llu |",
+    HCCL_ERROR("   | %5u | %9u | %35s | %10u | %35s | 0x%016llx | %26s | %15s | %5s | %7llu ms |",
         idx,
         localRank,
         localAddr.c_str(),
@@ -123,7 +141,7 @@ void ChannelLogger::PrintErrorInfo(
         static_cast<unsigned long long>(channelHandle),
         statusStr.c_str(),
         tlsStatusStr.c_str(),
-        channelDesc.channelProtocol,
+        CommProtocolToString(channelDesc.channelProtocol),
         static_cast<unsigned long long>(elapsedMs));
 }
 
@@ -133,7 +151,7 @@ void ChannelLogger::PrintChannelErrorDetails(
     const HcclChannelDesc* channelDescs,
     ChannelHandle* channelHandles,
     int32_t* statusList,
-    int64_t elapsedMs,
+    uint64_t elapsedMs,
     Hccl::TlsStatus tlsStatus)
 {
     // 打印错误详情表格（只打印异常状态的 Channel）
@@ -168,12 +186,12 @@ std::string ChannelLogger::FormatRoceAttrCompact(const HcclChannelDesc& channelD
 
     char roceAttrStr[128] = {0};
     snprintf_s(roceAttrStr, sizeof(roceAttrStr), sizeof(roceAttrStr) - 1,
-        "q:%u r:%u ri:%u tc:%u sl:%u",
+        "q:%u r:%u ri:%u ms tc:%u sl:%u",
         channelDesc.roceAttr.queueNum,
         channelDesc.roceAttr.retryCnt,
         channelDesc.roceAttr.retryInterval,
-        channelDesc.roceAttr.tc,
-        channelDesc.roceAttr.sl);
+        static_cast<unsigned>(channelDesc.roceAttr.tc),
+        static_cast<unsigned>(channelDesc.roceAttr.sl));
 
     return std::string(roceAttrStr);
 }
@@ -186,12 +204,12 @@ std::string ChannelLogger::FormatRoceAttrDetail(const HcclChannelDesc& channelDe
 
     char roceAttrStr[256] = {0};
     snprintf_s(roceAttrStr, sizeof(roceAttrStr), sizeof(roceAttrStr) - 1,
-        "queueNum[%u], retryCnt[%u], retryInterval[%u], tc[%u], sl[%u]",
+        "queueNum[%u], retryCnt[%u], retryInterval[%u ms], tc[%u], sl[%u]",
         channelDesc.roceAttr.queueNum,
         channelDesc.roceAttr.retryCnt,
         channelDesc.roceAttr.retryInterval,
-        channelDesc.roceAttr.tc,
-        channelDesc.roceAttr.sl);
+        static_cast<unsigned>(channelDesc.roceAttr.tc),
+        static_cast<unsigned>(channelDesc.roceAttr.sl));
 
     return std::string(roceAttrStr);
 }

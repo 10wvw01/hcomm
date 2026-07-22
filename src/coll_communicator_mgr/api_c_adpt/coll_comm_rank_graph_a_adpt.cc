@@ -23,6 +23,19 @@
 
 using namespace hccl;
 
+static const char *GetCommTopoStr(CommTopo topo)
+{
+    switch (topo) {
+        case COMM_TOPO_CLOS:       return "CLOS";
+        case COMM_TOPO_1DMESH:     return "1DMESH";
+        case COMM_TOPO_910_93:     return "910_93";
+        case COMM_TOPO_310P:       return "310P";
+        case COMM_TOPO_A2AXSERVER: return "A2AXSERVER";
+        case COMM_TOPO_CUSTOM:     return "CUSTOM";
+        default:                   return "UNKNOWN";
+    }
+}
+
 #ifndef CCL_KERNEL_AICPU
 HcclResult HcclGetRankGraph(HcclComm comm, GraphType type, void **graph, uint32_t *len)
 {
@@ -86,7 +99,7 @@ HcclResult HcclRankGraphGetLinks(HcclComm comm, uint32_t netLayer, uint32_t srcR
     hcclComm->GetIdentifier().c_str(), netLayer, srcRank, dstRank);
     ret = hcclComm->GetLinks(netLayer, srcRank, dstRank, links, linkNum);
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[%s] Failed to get links for netLayer[%d], srcRank[%u], dstRank[%u] ret[%d]",
+        HCCL_ERROR("[%s] Failed to get links for netLayer[%u], srcRank[%u], dstRank[%u] ret[%d]",
             __func__, netLayer, srcRank, dstRank, ret);
         return ret;
     }
@@ -127,7 +140,7 @@ HcclResult HcclRankGraphGetTopoTypeByLayer(HcclComm comm, uint32_t netLayer, Com
             RankGraph* rankGraph = nullptr;
             CHK_RET(GetRankGraphFromComm(comm, &rankGraph));
             CHK_RET(rankGraph->GetInstTopoTypeByNetLayer(netLayer, topoType));
-            HCCL_INFO("HcclRankGraphGetTopoTypeByLayer success, topoType [%d]", *topoType);
+            HCCL_INFO("HcclRankGraphGetTopoTypeByLayer success, topoType [%d](%s)", *topoType, GetCommTopoStr(*topoType));
             return HCCL_SUCCESS;
         }());
     hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);
@@ -243,7 +256,7 @@ HcclResult HcclRankGraphGetTopoType(HcclComm comm, uint32_t netLayer, uint32_t t
             CHK_RET(GetRankGraphFromComm(comm, &rankGraph));
             RankGraphV2* rankGraphV2 = static_cast<RankGraphV2*>(rankGraph);
             CHK_RET(rankGraphV2->GetTopoType(netLayer, topoInstId, topoType));
-            HCCL_INFO("HcclRankGraphGetTopoType success, topoType [%d]", *topoType);
+            HCCL_INFO("HcclRankGraphGetTopoType success, topoType [%d](%s)", *topoType, GetCommTopoStr(*topoType));
             return HCCL_SUCCESS;
         }());
     hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);

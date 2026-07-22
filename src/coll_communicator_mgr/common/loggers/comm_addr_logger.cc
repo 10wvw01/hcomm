@@ -57,7 +57,12 @@ std::string CommAddrLogger::ConvertIPv6(const struct in6_addr& addr6)
 
 std::string CommAddrLogger::ConvertID(uint32_t id)
 {
-    return "id:0x" + std::to_string(id);
+    char buffer[32];
+    int32_t ret = snprintf_s(buffer, sizeof(buffer), sizeof(buffer) - 1, "id:0x%x", id);
+    if (ret < 0) {
+        return "conversion failed";
+    }
+    return std::string(buffer);
 }
 
 std::string CommAddrLogger::ConvertEID(const uint8_t eid[16])
@@ -120,8 +125,9 @@ std::string CommAddrLogger::ToString(const CommAddr& commAddr)
 void CommAddrLogger::Print(uint32_t idx, const char* endpointName, const CommAddr& commAddr)
 {
     std::string addrStr = ToString(commAddr);
-    HCCL_INFO("[%s] channelDescs[%u] %s commAddr: type[%d], addr[%s]",
-        __func__, idx, endpointName, commAddr.type, addrStr.c_str());
+    std::string typeStr = GetTypeString(commAddr.type);
+    HCCL_INFO("[%s] channelDescs[%u] %s commAddr: type[%s], addr[%s]",
+        __func__, idx, endpointName, typeStr.c_str(), addrStr.c_str());
 }
 
 } // namespace logger

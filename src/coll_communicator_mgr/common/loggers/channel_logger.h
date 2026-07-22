@@ -115,7 +115,7 @@ public:
         const HcclChannelDesc* channelDescs,
         ChannelHandle* channelHandles,
         int32_t* statusList,
-        int64_t elapsedMs,
+        uint64_t elapsedMs,
         Hccl::TlsStatus tlsStatus);
 
 private:

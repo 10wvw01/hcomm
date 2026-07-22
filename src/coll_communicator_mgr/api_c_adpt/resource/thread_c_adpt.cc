@@ -21,6 +21,16 @@
 #include "coll_comm_profiling.h"
 #include "comm_engine_utils.h"
 using namespace hccl;
+
+static const char *GetThreadTypeStr(ThreadType type)
+{
+    switch (type) {
+        case THREAD_TYPE_TS:      return "TS";
+        case THREAD_TYPE_INVALID: return "INVALID";
+        default:                  return "UNKNOWN";
+    }
+}
+
 constexpr u32 MAX_EXPORT_THREAD_NUM = 40U;
 
 HcclResult HcclGetNotifyNumInThread(HcclComm comm, ThreadHandle thread,
@@ -92,10 +102,10 @@ HcclResult HcclThreadAcquireWithConfigDfx(hccl::CollComm* collComm, const std::s
 HcclResult ValidateThreadAcquireParams(CommEngine engine, ThreadType type, const ThreadConfig *config,
     uint32_t threadNum)
 {
-    CHK_PRT_RET(type == THREAD_TYPE_INVALID,  HCCL_ERROR("[%s] thread type[%d] is invalid",
-        __func__, static_cast<int32_t>(type)), HCCL_E_PARA);
+    CHK_PRT_RET(type == THREAD_TYPE_INVALID,  HCCL_ERROR("[%s] thread type[%d](%s) is invalid",
+        __func__, static_cast<int32_t>(type), GetThreadTypeStr(type)), HCCL_E_PARA);
     CHK_PRT_RET(!IsValidCommEngine(engine),
-        HCCL_ERROR("[%s] commEngine[%d] is invalid", __func__, static_cast<int32_t>(engine)), HCCL_E_PARA);
+        HCCL_ERROR("[%s] commEngine[%s] is invalid", __func__, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str()), HCCL_E_PARA);
     CHK_PRT_RET(threadNum == 0,
         HCCL_ERROR("[%s] threadNum[%u] is invalid", __func__, threadNum), HCCL_E_PARA);
     CHK_PRT_RET(config == nullptr,  HCCL_ERROR("[%s] config is null", __func__), HCCL_E_PTR);
@@ -105,11 +115,11 @@ HcclResult ValidateThreadAcquireParams(CommEngine engine, ThreadType type, const
             __func__, i, config[i].header.magicWord, HCOMM_THREAD_CONFIG_MAGIC_WORD), HCCL_E_PARA);
     }
     CHK_PRT_RET(engine == CommEngine::COMM_ENGINE_AICPU_TS || engine == CommEngine::COMM_ENGINE_CPU_TS,
-        HCCL_ERROR("[%s] commEngine[%d] CPU_TS/AICPU_TS not supported, use CPU/AICPU engine with THREAD_TYPE_TS instead",
-        __func__, static_cast<int32_t>(engine)), HCCL_E_PARA);
+        HCCL_ERROR("[%s] commEngine[%s] CPU_TS/AICPU_TS not supported, use CPU/AICPU engine with THREAD_TYPE_TS instead",
+        __func__, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str()), HCCL_E_PARA);
     CHK_PRT_RET(engine == CommEngine::COMM_ENGINE_AIV || engine == CommEngine::COMM_ENGINE_CCU,
-        HCCL_ERROR("[%s] commEngine[%d] AIV/CCU not supported, supported engines: CPU/AICPU",
-        __func__, static_cast<int32_t>(engine)), HCCL_E_PARA);
+        HCCL_ERROR("[%s] commEngine[%s] AIV/CCU not supported, supported engines: CPU/AICPU",
+        __func__, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str()), HCCL_E_PARA);
     return HCCL_SUCCESS;
 }
 
@@ -148,19 +158,20 @@ HcclResult HcclThreadAcquireWithConfig(HcclComm comm, CommEngine engine, uint32_
         if (engine == CommEngine::COMM_ENGINE_AICPU) {
             // 上报流
             if (threadNum != threadId.size()) {
-                HCCL_ERROR("[%s] threadNum [%u] != threadId.size[%u]", __func__, threadNum, threadId.size());
+                HCCL_ERROR("[%s] threadNum [%u] != threadId.size[%zu]", __func__, threadNum, threadId.size());
                 return HCCL_E_PARA;
             }
             CHK_RET(HcclStreamProfilingReport(comm, threadNum, threadId.data()));
         }
     }
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[%s] Failed to create threads for engine[%s], threadNum[%u], ret[%d].",
+        HCCL_ERROR("[%s] failed to create threads for engine[%s], threadsNum[%u], ret[%d].",
             __func__, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), threadNum, ret);
         return ret;
     }
 
-    HCCL_INFO("[%s] Allocated %u threads for engine[%d]", __func__, threadNum, engine);
+    HCCL_INFO("[%s] Allocated %u threads for engine[%s]", __func__, threadNum,
+        GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str());
     return HCCL_SUCCESS;
 }
 
@@ -182,14 +193,14 @@ HcclResult HcclThreadAcquire(HcclComm comm, CommEngine engine, uint32_t threadNu
     CHK_PRT_RET(comm == nullptr,  HCCL_ERROR("[%s] comm is null", __func__), HCCL_E_PTR);
     CHK_PRT_RET(threads == nullptr,  HCCL_ERROR("[%s] threads is null", __func__), HCCL_E_PTR);
     CHK_PRT_RET(!IsValidCommEngine(engine),
-        HCCL_ERROR("[%s] commEngine[%d] is invalid", __func__, static_cast<int32_t>(engine)), HCCL_E_PARA);
+        HCCL_ERROR("[%s] commEngine[%s] is invalid", __func__, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str()), HCCL_E_PARA);
     CHK_PRT_RET(threadNum == 0,
         HCCL_ERROR("[%s] threadNum[%u] is invalid", __func__, threadNum), HCCL_E_PARA);
 
     auto* hcclComm = static_cast<hccl::hcclComm*>(comm);
     std::string commId = hcclComm->GetIdentifier();
-    HCCL_RUN_INFO("Entry-%s:comm[%s] engine[%u] ThreadNum[%u] notifyNumPerThread[%u]",
-        __func__, commId.c_str(), engine, threadNum, notifyNumPerThread);
+    HCCL_RUN_INFO("Entry-%s:comm[%s] engine[%s] ThreadNum[%u] notifyNumPerThread[%u]",
+        __func__, commId.c_str(), GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), threadNum, notifyNumPerThread);
 
     CommEngine newEngine = ConvertEngineToTsType(engine);
     ThreadType type = THREAD_TYPE_TS;
@@ -212,8 +223,8 @@ HcclResult HcclThreadAcquire(HcclComm comm, CommEngine engine, uint32_t threadNu
         CHK_PTR_NULL(engineResMgr);
         ret = engineResMgr->HcclThreadAcquireV2(newEngine, threadNum, type, config.get(), threads, threadId);
         if (ret != HCCL_SUCCESS) {
-            HCCL_ERROR("[%s] failed to create threads for engine[%d], threadsNum[%u], ret[%d]",
-                __func__, newEngine, threadNum, ret);
+            HCCL_ERROR("[%s] failed to create threads for engine[%s], threadsNum[%u], ret[%d]",
+                __func__, GetEnumToString(GetCommEngineStatusStrMap(), newEngine).c_str(), threadNum, ret);
             return ret;
         }
         CHK_RET(HcclThreadAcquireWithConfigDfx(collComm, commId, newEngine, beginTime, threadNum, threads, threadId));
@@ -222,7 +233,7 @@ HcclResult HcclThreadAcquire(HcclComm comm, CommEngine engine, uint32_t threadNu
         ret = engineResMgr.HcclThreadAcquire(newEngine, threadNum, type, config.get(), threads, threadId);
         if (newEngine == CommEngine::COMM_ENGINE_AICPU) {
             if (threadNum != threadId.size()) {
-                HCCL_ERROR("[%s] threadNum [%u] != threadId.size[%u]",
+                HCCL_ERROR("[%s] threadNum [%u] != threadId.size[%zu]",
                     __func__, threadNum, threadId.size());
                 return HCCL_E_PARA;
             }
@@ -230,8 +241,8 @@ HcclResult HcclThreadAcquire(HcclComm comm, CommEngine engine, uint32_t threadNu
         }
     }
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[%s] Failed to create threads for engine[%d], threadNum[%u], ret[%d]",
-            __func__, newEngine, threadNum, ret);
+        HCCL_ERROR("[%s] Failed to create threads for engine[%s], threadNum[%u], ret[%d]",
+            __func__, GetEnumToString(GetCommEngineStatusStrMap(), newEngine).c_str(), threadNum, ret);
         return ret;
     }
 
@@ -336,7 +347,7 @@ HcclResult HcclAllocNotify(HcclComm comm, CommEngine commEngine, ::NotifyType no
  
     auto* hcclComm = static_cast<hccl::hcclComm*>(comm);
     std::string commId = hcclComm->GetIdentifier();
-    HCCL_RUN_INFO("Entry-%s:comm[%s] commEngine[%s] notifyType[%u] notifyNum[%p]",
+    HCCL_RUN_INFO("Entry-%s:comm[%s] commEngine[%s] notifyType[%u] notifyNum[%u]",
         __func__, commId.c_str(), GetEnumToString(GetCommEngineStatusStrMap(), commEngine).c_str(), notifyType, notifyNum);
     HcclResult ret = HCCL_SUCCESS;
     if (hcclComm->IsCommunicatorV2()) {
@@ -424,7 +435,7 @@ HcclResult HcclThreadExportToCommEngine(HcclComm comm, uint32_t threadNum, const
 
     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[%s] Thread export failed. Export threadNum[%u], commEngine[%s], threadsPtr[%p], exportedThreadsPtr[%p]",
          __func__, threadNum, GetEnumToString(GetCommEngineStatusStrMap(), dstCommEngine).c_str(), threads, exportedThreads), ret);
-    HCCL_INFO("[%s]:comm[%s] export success. ", __func__, commId.c_str());
+    HCCL_INFO("[%s]:comm[%s] export success.", __func__, commId.c_str());
     return HCCL_SUCCESS;
 }
 #ifdef __cplusplus
@@ -438,7 +449,7 @@ HcclResult HcclThreadResGetInfo(HcclComm comm, ThreadHandle thread, ThreadResTyp
     hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);
     std::string commId = hcclComm->GetIdentifier();
     HCCL_INFO("Entry-[%s]:comm[%s], thread[0x%llx], resType[%d], infoLen[%u], info[%p]",
-             __func__, commId.c_str(), thread, static_cast<int32_t>(resType), infoLen, info);
+             __func__, commId.c_str(), static_cast<unsigned long long>(thread), static_cast<int32_t>(resType), infoLen, info);
     HcclResult ret = HCCL_SUCCESS;
     if (hcclComm->IsCommunicatorV2()) {
         hccl::CollComm* collComm = hcclComm->GetCollComm();
@@ -455,7 +466,7 @@ HcclResult HcclThreadResGetInfo(HcclComm comm, ThreadHandle thread, ThreadResTyp
         return HCCL_E_NOT_SUPPORT;
     }
     CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[%s] thread resource get info failed. thread[0x%llx], resType[%d], infoLen[%u], info[%p]",
-         __func__, thread, static_cast<int32_t>(resType), infoLen, info), ret);
-    HCCL_INFO("[%s]:comm[%s] get thread resource success. ", __func__, commId.c_str());
+         __func__, static_cast<unsigned long long>(thread), static_cast<int32_t>(resType), infoLen, info), ret);
+    HCCL_INFO("[%s]:comm[%s] get thread resource success.", __func__, commId.c_str());
     return HCCL_SUCCESS;
 }

@@ -13,6 +13,16 @@
 
 using namespace hccl;
 
+static const char *GetDevTypeStr(DevType type)
+{
+    switch (type) {
+        case DevType::DEV_TYPE_950:  return "950";
+        case DevType::DEV_TYPE_960:  return "960";
+        case DevType::DEV_TYPE_910B: return "910B";
+        default:                     return "UNKNOWN";
+    }
+}
+
 HcclResult HcclCommGetStatus(const char * commId, HcclCommStatus *status)
 {
     CHK_PTR_NULL(commId);
@@ -30,7 +40,7 @@ HcclResult HcclCommGetStatus(const char * commId, HcclCommStatus *status)
         HCCL_INFO("[%s] deviceType[%d] comm status ready", __func__, deviceType);
         *status = HcclCommStatus::HCCL_COMM_STATUS_READY;
     } else {
-        HCCL_ERROR("[%s] deviceType[%d] is not support", __func__, deviceType);
+        HCCL_ERROR("[%s] deviceType[%d](%s) is not support", __func__, deviceType, GetDevTypeStr(deviceType));
         return HCCL_E_NOT_SUPPORT;
     }
     return HCCL_SUCCESS;
