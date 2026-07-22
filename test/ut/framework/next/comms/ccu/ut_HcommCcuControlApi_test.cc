@@ -994,7 +994,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuVariableAllocConsecutive_When_AllFine_
     resDesc.insType = MS_INS_TPYE;
     constexpr uint32_t descNum = 1;
     CcuInsHandle insHandle{0};
-    ccuRet = HcommCcuInsCreate(static_cast<void *>(&resDesc), descNum, &insHandle);
+    ccuRet = HcommCcuInsCreateLegacy(static_cast<void *>(&resDesc), descNum, &insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
     constexpr uint8_t fakeDieId = 0;
@@ -1082,7 +1082,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuVariableAllocConsecutive_When_AllFine_
     ccuRet = HcommCcuKernelRegisterEnd(insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
-    ccuRet = HcommCcuInsDestroy(insHandle, fakeDeviceLogicId);
+    ccuRet = HcommCcuInsDestroyLegacy(insHandle, fakeDeviceLogicId);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 }
 
@@ -1178,7 +1178,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuVariableAndEventAllocAddrGet_When_AllF
     resDesc.insType = MS_INS_TPYE;
     constexpr uint32_t descNum = 1;
     CcuInsHandle insHandle{0};
-    ccuRet = HcommCcuInsCreate(static_cast<void *>(&resDesc), descNum, &insHandle);
+    ccuRet = HcommCcuInsCreateLegacy(static_cast<void *>(&resDesc), descNum, &insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
     constexpr uint8_t fakeDieId = 0;
@@ -1239,7 +1239,7 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuVariableAndEventAllocAddrGet_When_AllF
     }
     EXPECT_EQ(eventTotal, eventNum);
 
-    ccuRet = HcommCcuInsDestroy(insHandle, fakeDeviceLogicId);
+    ccuRet = HcommCcuInsDestroyLegacy(insHandle, fakeDeviceLogicId);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 }
 
