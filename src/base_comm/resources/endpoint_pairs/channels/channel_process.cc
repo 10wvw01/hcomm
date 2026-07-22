@@ -38,12 +38,6 @@ std::unordered_map<DeviceChannelKey, ChannelHandle, DeviceChannelKeyHash> Channe
 std::mutex ChannelProcess::g_ChannelMapMtx;
 std::atomic<bool> ChannelProcess::g_destroyed{false};
 
-static bool g_channelCleanupRegistered = false;
-static void ChannelCleanupAtExit()
-{
-    ChannelProcess::DestroyAll();
-}
-
 template <typename Func>
 HcclResult ChannelProcess::WithChannelByHandleLocked(ChannelHandle inHandle, Func &&func)
 {
@@ -91,11 +85,6 @@ HcclResult ChannelProcess::CreateChannelsLoop(EndpointHandle endpointHandle, Com
     HcommChannelDesc *channelDescs, uint32_t channelNum, ChannelHandle *outHandles)
 {
     CHK_PTR_NULL(endpointHandle);
-
-    if (!g_channelCleanupRegistered) {
-        std::atexit(ChannelCleanupAtExit);
-        g_channelCleanupRegistered = true;
-    }
 
     int32_t deviceId = 0;
     CHK_RET(hrtGetDevice(&deviceId));
