@@ -192,6 +192,8 @@ private:
         const hccl::CollComm* collComm, std::map<uint32_t, std::vector<UIDContext>> &uidCtxs, std::set<uint32_t> &rankIdsSet);
 
     HcclResult ProcessConnectRanks(const std::string &commId, std::map<ClusterUIDType, ClusterMonitorSocketCtx> &needConnectRank);
+    void ClearClusterLinkContext(const std::string &commId, std::set<ClusterUIDType> &remInQueue);
+    bool UnregisterCommIdFromMaps(const std::string &commId, const std::set<ClusterUIDType> &remInQueue);
     HcclResult CreateTransportHandle(ClusterMonitorSocketCtx &info) const;
     HcclResult OnConnectionEstablished(const std::string &commId, const ClusterUIDType &rem, ClusterMonitorSocketCtx &needConnectRank);
     HcclResult SendFrameFromBuffer(ClusterUIDType &dst, ClusterMonitorFrame &cmFrame);
