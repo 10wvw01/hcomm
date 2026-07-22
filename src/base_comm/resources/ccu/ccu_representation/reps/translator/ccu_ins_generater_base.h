@@ -137,8 +137,6 @@ protected:
         }
         return HcclResult::HCCL_SUCCESS;
     }
-
-    std::unordered_map<CcuRepType, uint32_t> instrCountMap;  // 记录每个rep翻译成的指令个数，或翻译时所需的额外指令个数
 };
 }
 }
