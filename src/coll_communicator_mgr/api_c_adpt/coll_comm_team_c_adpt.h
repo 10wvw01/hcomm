@@ -31,8 +31,6 @@ extern "C" {
  * @note 职责：集合通信的通信域HcclTeam管理的C接口声明（暂未对外的接口）
  */
 
-extern HcclResult HcclTeamMemberIdToRankId(HcommTeamHandle team, uint32_t memberId, uint32_t *rankId);
-
 #ifdef __cplusplus
 }
 #endif // __cplusplus
