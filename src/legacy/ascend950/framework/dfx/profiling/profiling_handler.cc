@@ -834,7 +834,7 @@ void ProfilingHandler::ReportAclApi(uint32_t cmdType, uint64_t beginTime, uint64
 
     if(cachedReq) {
         std::lock_guard<std::mutex> lock(cachedTaskApiInfoMutex_);
-        HCCL_INFO("ReporttAclApi MSPROF_REPORT_ACL_LEVEL type[%] beginTime[%llu]", reporttData.type, reporterData.beginTime);
+        HCCL_INFO("ReporttAclApi MSPROF_REPORT_ACL_LEVEL type[%d] beginTime[%llu]", reportData.type, reporterData.beginTime);
         cachedTaskApiInfo_.push(reporterData);
     }
 
