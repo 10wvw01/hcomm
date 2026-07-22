@@ -20,30 +20,25 @@ ExceptionCallbackMgr &ExceptionCallbackMgr::GetInstance()
 
 int32_t ExceptionCallbackMgr::Register(ExceptionCallback cb, void *userData)
 {
-    if (cb == nullptr) {
-        HCCL_ERROR("[ExceptionCallbackMgr][Register] cb is nullptr");
-        return -1;
-    }
+    CHK_PTR_NULL(cb);
+    CHK_PTR_NULL(userData);
     std::lock_guard<std::mutex> lock(mutex_);
     callbacks_.push_back({cb, userData});
-    HCCL_INFO("[ExceptionCallbackMgr][Register] success, cb[%p], userData[%p], total[%zu]", cb, userData,
+    HCCL_INFO("[ExceptionCallbackMgr][%s] success, cb[%p], userData[%p], total[%zu]", __func__, cb, userData,
         callbacks_.size());
     return 0;
 }
 
 int32_t ExceptionCallbackMgr::Unregister(ExceptionCallback cb)
 {
-    if (cb == nullptr) {
-        HCCL_ERROR("[ExceptionCallbackMgr][Unregister] cb is nullptr");
-        return -1;
-    }
+    CHK_PTR_NULL(cb);
     std::lock_guard<std::mutex> lock(mutex_);
     size_t beforeSize = callbacks_.size();
     callbacks_.erase(
         std::remove_if(callbacks_.begin(), callbacks_.end(),
             [cb](const CallbackEntry &entry) { return entry.cb == cb; }),
         callbacks_.end());
-    HCCL_INFO("[ExceptionCallbackMgr][Unregister] cb[%p], removed[%zu], remaining[%zu]", cb,
+    HCCL_INFO("[ExceptionCallbackMgr][%s] cb[%p], removed[%zu], remaining[%zu]", __func__, cb,
         beforeSize - callbacks_.size(), callbacks_.size());
     return 0;
 }
@@ -56,7 +51,6 @@ void ExceptionCallbackMgr::NotifyAll(const HcommExceptionInfo &exceptionInfo)
         snapshot = callbacks_;
     }
     for (const auto &entry : snapshot) {
-
         entry.cb(&exceptionInfo, entry.userData);
     }
 }
