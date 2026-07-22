@@ -48,7 +48,7 @@ CcuResult HcommCcuInsResDescDestroy(HcommCcuResDescHandle handle)
 
 CcuResult HcommCcuInsResDescSetNum(HcommCcuResDescHandle handle, HcommCcuResType resType, uint32_t resNum)
 {
-    hcomm::ResType ccuResType;
+    hcomm::ResType ccuResType{hcomm::ResType::INVALID};
     CCU_CHK_RET(hcomm::ConvertHcommCcuResTypeToHcclResType(resType, ccuResType));
 
     const uint32_t devLogicId = HcclGetThreadDeviceId();
@@ -59,7 +59,7 @@ CcuResult HcommCcuInsResDescSetNum(HcommCcuResDescHandle handle, HcommCcuResType
 CcuResult HcommCcuInsResDescQueryNum(HcommCcuResDescHandle handle, HcommCcuResType resType, uint32_t *num)
 {
     CCU_CHK_PTR_NULL(num);
-    hcomm::ResType ccuResType;
+    hcomm::ResType ccuResType{hcomm::ResType::INVALID};
     CCU_CHK_RET(hcomm::ConvertHcommCcuResTypeToHcclResType(resType, ccuResType));
 
     const uint32_t devLogicId = HcclGetThreadDeviceId();
