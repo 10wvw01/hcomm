@@ -91,13 +91,9 @@ void ExceptionCallBackDeamon::FillExceptionInfo(HcommExceptionInfo &exceptionInf
 }
 
 int32_t ExceptionCallBackDeamon::HandleExceptionCqe() {
+    std::lock_guard<std::mutex> lock(AicpuThreadProcess::GetMutex());
     int32_t exceptionCount = 0;
-    std::vector<std::shared_ptr<hccl::Thread>> threads;
-    {
-        std::shared_lock<std::shared_mutex> rwlock(AicpuThreadProcess::GetRwLock());
-        threads = AicpuThreadProcess::GetThreads();
-    }
-    for (auto &thread : threads) {
+    for (auto &thread : AicpuThreadProcess::GetThreads()) {
         if (thread == nullptr) {
             continue;
         }
