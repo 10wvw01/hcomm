@@ -105,7 +105,7 @@ CcuResReq CcuRepTranslator::GetResReq(uint8_t dieId)
     CcuResReq resReq;
     resReq.continuousXnReq[dieId] = XN_NUM; // 4个Xn资源
     resReq.gsaReq[dieId]          = GSA_NUM; // 3个GSA资源
-    resReq.blockCkeReq[dieId]          = CKE_NUM; // 2个CKE资源
+    resReq.ckeReq[dieId]          = CKE_NUM; // 2个CKE资源
     return resReq;
 }
 

@@ -112,7 +112,7 @@ CcuResult CcuDeinitFeature(const int32_t devLogicId);
 CcuResult CcuGetDieEnableInfo(int32_t deviceLogicId, uint8_t dieId, bool &enableFlag);
 
 /**
- * @brief 查询指定 ioDie 上各类资源总量
+ * @brief 查询指定 ioDie 上各类资源总量，按block分的资源类型（LoopEngine、Ms、Cke）查询的是可以分配的总量（块大小*块总数）
  *
  * @param deviceLogicId 设备逻辑ID
  * @param dieId ioDie ID

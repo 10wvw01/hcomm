@@ -158,6 +158,29 @@ static CcuResBlockNum GetPreAllocatedMaxBlockNum(const uint32_t devLogicId, cons
     return blockNum;
 }
 
+HcclResult CcuResBatchAllocator::GetAllocatableMaxBlockResNum(ResType resType,
+    uint8_t dieId, uint32_t &num) const
+{
+    // 新单例: GetPreAllocatedMaxBlockNum 返回结构体, 取对应资源类型的块数量
+    CcuResBlockNum blockNums = GetPreAllocatedMaxBlockNum(devLogicId_, dieId, resStrategys_);
+    switch (resType) {
+        case ResType::LOOP:
+            num = blockNums.loopNum * resStrategys_[dieId].loopNum;
+            break;
+        case ResType::MS:
+            num = blockNums.msNum * resStrategys_[dieId].msNum;
+            break;
+        case ResType::CKE:
+            num = blockNums.ckeNum * resStrategys_[dieId].ckeNum;
+            break;
+        default:
+            HCCL_ERROR("[CcuResBatchAllocator][%s] unsupported block res type[%s], devLogicId[%d] dieId[%u].",
+                __func__, resType.Describe().c_str(), devLogicId_, dieId);
+            return HcclResult::HCCL_E_PARA;
+    }
+    return HcclResult::HCCL_SUCCESS;
+}
+
 HcclResult CcuResBatchAllocator::PreAllocBlockRes()
 {
     CcuComponent &ccuComponent = CcuComponent::GetInstance(devLogicId_);

@@ -43,6 +43,9 @@ public:
     HcclResult ReleaseResHandle(const CcuResHandle& handle);
     HcclResult GetResource(const CcuResHandle& handle, CcuResRepository &ccuResRepo);
     HcclResult QueryRemainRes(uint8_t dieId, ResType resType, uint32_t &remainNum) const;
+    // 获取指定 die 上可分配的块类型资源数量 = 预分配块数量 × CcuBlockResStrategy 对应块大小
+    // 仅支持 ResType::LOOP / MS / CKE
+    HcclResult GetAllocatableMaxBlockResNum(ResType resType, uint8_t dieId, uint32_t &num) const;
 private:
     class CcuMissionMgr {
     public:
