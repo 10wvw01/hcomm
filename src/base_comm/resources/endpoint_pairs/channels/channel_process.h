@@ -13,7 +13,6 @@
 #include "hcomm_c_adpt.h"
 #include "channel.h"
 #include "mem_host_pub.h"
-#include <atomic>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -80,7 +79,6 @@ public:
         uint32_t listNum);
 
     static void DestroyAll(int32_t deviceId);
-    static void DestroyAll();
     static HcclResult FillChannelD2HMap(ChannelHandle *deviceChannelHandles, ChannelHandle *hostChannelHandles, 
         uint32_t listNum);
     static HcclResult LaunchChannelKernel(ChannelHandle *channelHandles, ChannelHandle *hostChannelHandles,
@@ -106,7 +104,6 @@ private:
     static std::unordered_map<ChannelHandle, std::shared_ptr<Channel>> g_ChannelMap;
     static std::unordered_map<DeviceChannelKey, ChannelHandle, DeviceChannelKeyHash> g_ChannelD2HMap;
     static std::mutex g_ChannelMapMtx;
-    static std::atomic<bool> g_destroyed;
 };
 }
 #endif // CHANNEL_PROCESS_H
