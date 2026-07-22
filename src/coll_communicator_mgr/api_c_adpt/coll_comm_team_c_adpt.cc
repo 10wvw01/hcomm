@@ -211,6 +211,76 @@ HcclResult HcclTeamMemberIdToRankId(HcommTeamHandle team, uint32_t memberId, uin
     return HCCL_SUCCESS;
 }
 
+/* 注册 team 的 workspace 内存（team 粒度，仅首次注册一次）。
+ * wsMemHandle 已存在则跳过注册；wsHandle 出参返回当前句柄（首次或已存在），供调用方日志使用。 */
+static HcclResult RegisterTeamWorkspace(HcommTeamHandle team, const std::string &commId, CommMems *commMem,
+    HcclMemHandle &wsHandle)
+{
+    wsHandle = HcclTeamMgr::GetInstance().GetTeamWsMemHandle(team);
+    if (wsHandle != nullptr) {
+        return HCCL_SUCCESS;
+    }
+    void *wsPtr = HcclTeamMgr::GetInstance().GetWorkSpacePtr(team);
+    uint64_t wsSize = HcclTeamMgr::GetInstance().GetWorkSpaceSize(team);
+    if (wsPtr == nullptr || wsSize == 0) {
+        return HCCL_SUCCESS;
+    }
+    CommMem wsMem{};
+    wsMem.type = COMM_MEM_TYPE_DEVICE;
+    wsMem.addr = wsPtr;
+    wsMem.size = wsSize;
+    const std::string wsTag = HCCL_TEAM_WORKSPACE_TAG_PREFIX + commId + "_team_" +
+        std::to_string(reinterpret_cast<uintptr_t>(team)) + "_addr_" +
+        std::to_string(reinterpret_cast<uintptr_t>(wsPtr)) + "_size_" + std::to_string(wsSize);
+    HcclResult ret = commMem->CommRegMem(wsTag, wsMem, &wsHandle);
+    CHK_PRT_RET(ret != HCCL_SUCCESS,
+        HCCL_ERROR("[RegisterTeamWorkspace] register workspace failed, comm[%s] ret[%d] size[%llu]",
+            commId.c_str(), ret, wsSize),
+        ret);
+    HcclTeamMgr::GetInstance().SetTeamWsMemHandle(team, wsHandle, wsTag);
+    return HCCL_SUCCESS;
+}
+
+/* 重复注册检测：worldTeam 已注册过 window 且本次 localMem 是某 window 的 registeredLocalMem 的子集，则复用。
+ * 命中复用时设 *window 并返回 true；否则返回 false。 */
+static bool TryReuseWindow(HcommTeamHandle worldTeam, const CommMem &localMem, const std::string &commId,
+    HcommTeamHandle team, HcommWindowHandle *window)
+{
+    HcommWindowHandle reusableWindow = nullptr;
+    if (!HcclTeamMgr::GetInstance().FindReusableWindow(worldTeam, localMem, reusableWindow)) {
+        return false;
+    }
+    *window = reusableWindow;
+    HCCL_INFO("[TryReuseWindow] reuse registered window, comm[%s] team[%p] worldTeam[%p] window[%p]",
+        commId.c_str(), team, worldTeam, *window);
+    return true;
+}
+
+/* 非复用路径：在 worldTeam 上创建业务 window，注册 localMem（失败回滚 window），记录到 worldTeam 的 window 列表。 */
+static HcclResult CreateNewWindow(HcommTeamHandle worldTeam, const CommMem &localMem, const std::string &commId,
+    CommMems *commMem, HcommWindowHandle *window)
+{
+    HcommResult hRet = HcommTeamWindowRegister(worldTeam, window);
+    if (hRet != 0 || *window == nullptr) {
+        HCCL_ERROR("[CreateNewWindow] HcommTeamWindowRegister failed, comm[%s] worldTeam[%p] ret[%d]",
+            commId.c_str(), worldTeam, hRet);
+        *window = nullptr;
+        return (hRet != 0) ? static_cast<HcclResult>(hRet) : HCCL_E_INTERNAL;
+    }
+    const std::string userTag = HCCL_TEAM_USERMEM_TAG_PREFIX + commId + "_addr_" +
+        std::to_string(reinterpret_cast<uintptr_t>(localMem.addr)) + "_size_" + std::to_string(localMem.size);
+    HcclMemHandle userHandle = nullptr;
+    HcclResult ret = commMem->CommRegMem(userTag, localMem, &userHandle);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[CreateNewWindow] register localMem failed, comm[%s] ret[%d]", commId.c_str(), ret);
+        (void)HcommTeamWindowDestroy(*window);
+        *window = nullptr;
+        return ret;
+    }
+    HcclTeamMgr::GetInstance().AddWorldTeamWindow(worldTeam, *window, localMem, userHandle, userTag);
+    return HCCL_SUCCESS;
+}
+
 HcclResult HcclTeamWindowRegister(HcclComm comm, HcommTeamHandle team, const CommMem localMem,
     HcommWindowHandle *window)
 {
@@ -227,7 +297,7 @@ HcclResult HcclTeamWindowRegister(HcclComm comm, HcommTeamHandle team, const Com
     CHK_PTR_NULL(collComm);
     const std::string commId = collComm->GetCommId();
 
-    /* 1. 取入参 team 对应的 worldTeam，并校验 team 属于 comm 对应的 worldTeam。 */
+    /* 取入参 team 对应的 worldTeam，并校验 team 属于 comm 对应的 worldTeam。 */
     HcommTeamHandle worldTeam = HcclTeamMgr::GetInstance().FindWorldTeam(team);
     CHK_PRT_RET(worldTeam == nullptr,
         HCCL_ERROR("[%s] FindWorldTeam failed, team[%p] not registered", __func__, team), HCCL_E_PARA);
@@ -236,65 +306,18 @@ HcclResult HcclTeamWindowRegister(HcclComm comm, HcommTeamHandle team, const Com
         HCCL_ERROR("[%s] team[%p] not belong to comm[%s] worldTeam[%p]", __func__, team, commId.c_str(), worldTeam),
         HCCL_E_PARA);
 
-    /* 2. 注册 team 的 workspace 内存（team 粒度，仅首次注册一次）。
-     *    复用与非复用路径均执行；wsMemHandle 已存在则跳过。 */
     auto myRank = collComm->GetMyRank();
     CHK_PTR_NULL(myRank);
     CommMems *commMem = myRank->GetCommMems();
-    HcclMemHandle wsHandle = HcclTeamMgr::GetInstance().GetTeamWsMemHandle(team);
-    if (wsHandle == nullptr) {
-        void *wsPtr = HcclTeamMgr::GetInstance().GetWorkSpacePtr(team);
-        uint64_t wsSize = HcclTeamMgr::GetInstance().GetWorkSpaceSize(team);
-        if (wsPtr != nullptr && wsSize > 0) {
-            CommMem wsMem{};
-            wsMem.type = COMM_MEM_TYPE_DEVICE;
-            wsMem.addr = wsPtr;
-            wsMem.size = wsSize;
-            const std::string wsTag = HCCL_TEAM_WORKSPACE_TAG_PREFIX + commId + "_team_" +
-                std::to_string(reinterpret_cast<uintptr_t>(team)) + "_addr_" +
-                std::to_string(reinterpret_cast<uintptr_t>(wsPtr)) + "_size_" + std::to_string(wsSize);
-            HcclResult ret = commMem->CommRegMem(wsTag, wsMem, &wsHandle);
-            CHK_PRT_RET(ret != HCCL_SUCCESS,
-                HCCL_ERROR("[%s] register workspace failed, comm[%s] ret[%d] size[%llu]", __func__, commId.c_str(),
-                    ret, wsSize),
-                ret);
-            HcclTeamMgr::GetInstance().SetTeamWsMemHandle(team, wsHandle, wsTag);
-        }
-    }
 
-    /* 3. 重复注册检测：worldTeam 已注册过 window 且本次 localMem 是某 window 的 registeredLocalMem 的子集，则复用。
-     *    复用时跳过 window 创建与 localMem 的 MemReg。 */
-    HcommWindowHandle reusableWindow = nullptr;
-    if (HcclTeamMgr::GetInstance().FindReusableWindow(worldTeam, localMem, reusableWindow)) {
-        *window = reusableWindow;
-        HCCL_INFO("[%s] reuse registered window, comm[%s] team[%p] worldTeam[%p] window[%p]", __func__, commId.c_str(),
-            team, worldTeam, *window);
+    HcclMemHandle wsHandle = nullptr;
+    CHK_RET(RegisterTeamWorkspace(team, commId, commMem, wsHandle));
+
+    if (TryReuseWindow(worldTeam, localMem, commId, team, window)) {
         return HCCL_SUCCESS;
     }
 
-    /* 4. 非复用路径：在 worldTeam 上创建业务 window。 */
-    HcommResult hRet = HcommTeamWindowRegister(worldTeam, window);
-    if (hRet != 0 || *window == nullptr) {
-        HCCL_ERROR("[%s] HcommTeamWindowRegister failed, comm[%s] worldTeam[%p] ret[%d]", __func__, commId.c_str(),
-            worldTeam, hRet);
-        *window = nullptr;
-        return (hRet != 0) ? static_cast<HcclResult>(hRet) : HCCL_E_INTERNAL;
-    }
-
-    /* 5. 注册入参 localMem（内部 memTag，前缀 __hccl_team_usermem__）。失败回滚 window。 */
-    const std::string userTag = HCCL_TEAM_USERMEM_TAG_PREFIX + commId + "_addr_" +
-        std::to_string(reinterpret_cast<uintptr_t>(localMem.addr)) + "_size_" + std::to_string(localMem.size);
-    HcclMemHandle userHandle = nullptr;
-    HcclResult ret = commMem->CommRegMem(userTag, localMem, &userHandle);
-    if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[%s] register localMem failed, comm[%s] ret[%d]", __func__, commId.c_str(), ret);
-        (void)HcommTeamWindowDestroy(*window);
-        *window = nullptr;
-        return ret;
-    }
-
-    /* 6. 记录 window + localMem 到 worldTeam 的 window 列表（判重基准 + ChannelsCreate 取用）。 */
-    HcclTeamMgr::GetInstance().AddWorldTeamWindow(worldTeam, *window, localMem, userHandle, userTag);
+    CHK_RET(CreateNewWindow(worldTeam, localMem, commId, commMem, window));
 
     HCCL_INFO("[%s] success, comm[%s] team[%p] worldTeam[%p] wsHandle[%p] window[%p]", __func__, commId.c_str(),
         team, worldTeam, wsHandle, *window);
@@ -400,6 +423,38 @@ HcclResult HcclTeamChannelsCreate(HcclComm comm, HcommTeamHandle team, const Hcc
         }
     }
 
+    /* 2.1 取 worldTeam 维度信息：window.mems 维度为 worldTeam memberNum，需把当前 team 的 memberId
+     *     映射到 worldTeam 维 memberId（worldMemberId）。worldSelfMemberId 为本 rank 在 worldTeam 的下标。 */
+    uint32_t *worldWorldTeamIds = nullptr;
+    uint32_t worldMemberNum = 0;
+    HcommResult worldIdRet = HcommTeamGetWorldTeamIds(worldTeam, &worldWorldTeamIds, &worldMemberNum);
+    CHK_PRT_RET(worldIdRet != 0 || worldWorldTeamIds == nullptr,
+        HCCL_ERROR("[%s] HcommTeamGetWorldTeamIds failed for worldTeam[%p] ret[%d]", __func__, worldTeam, worldIdRet),
+        (worldIdRet != 0) ? static_cast<HcclResult>(worldIdRet) : HCCL_E_INTERNAL);
+    CHK_PRT_RET(worldMemberNum == 0, HCCL_ERROR("[%s] worldTeam[%p] memberNum is 0", __func__, worldTeam), HCCL_E_PARA);
+    uint32_t worldSelfMemberId = 0;
+    bool worldSelfFound = false;
+    for (uint32_t w = 0; w < worldMemberNum; w++) {
+        if (worldWorldTeamIds[w] == selfRank) {
+            worldSelfMemberId = w;
+            worldSelfFound = true;
+            break;
+        }
+    }
+    CHK_PRT_RET(!worldSelfFound,
+        HCCL_ERROR("[%s] selfRank[%u] not in worldTeam members", __func__, selfRank), HCCL_E_PARA);
+    // curToWorld[m] = 当前 team memberId m 对应的 worldMemberId（按 world rank 反查 worldTeam 列表）
+    std::vector<uint32_t> curToWorld(memberNum, 0);
+    for (uint32_t m = 0; m < memberNum; m++) {
+        uint32_t rank = worldTeamIds[m];
+        for (uint32_t w = 0; w < worldMemberNum; w++) {
+            if (worldWorldTeamIds[w] == rank) {
+                curToWorld[m] = w;
+                break;
+            }
+        }
+    }
+
     /* 3. 对每个 peer member 创建 channelCnt 个 channel。
      *    channelsByMember[memberId] 存该 member 的 channel 句柄数组（self 为空）。 */
     uint32_t channelCnt = desc->channelCnt;
@@ -463,11 +518,13 @@ HcclResult HcclTeamChannelsCreate(HcclComm comm, HcommTeamHandle team, const Hcc
      *    - 各 window 的 localMem 远端（tag 匹配该 window 的 localMemTag）→ 按 (memberId, window) 索引存放。
      *    remoteMemsByWindow[windowIndex][memberId] = 该 peer 的远端 CommMem。 */
     std::vector<CommMem> wsRemoteMems;
-    std::vector<std::vector<CommMem>> remoteMemsByWindow(windows.size(), std::vector<CommMem>(memberNum));
+    // window.mems 维度为 worldTeam memberNum，peer 槽按 worldMemberId 索引，供 HcommTeamBindWindow 累加合并。
+    std::vector<std::vector<CommMem>> remoteMemsByWindow(windows.size(), std::vector<CommMem>(worldMemberNum));
     for (uint32_t m = 0; m < memberNum; m++) {
         if (m == selfMemberId || channelsByMember[m].empty()) {
             continue;
         }
+        uint32_t peerWorldMemberId = curToWorld[m]; // 当前 team memberId → worldTeam 维 memberId
         for (ChannelHandle channel : channelsByMember[m]) {
             if (channel == 0) {
                 continue;
@@ -492,28 +549,30 @@ HcclResult HcclTeamChannelsCreate(HcclComm comm, HcommTeamHandle team, const Hcc
                 if (userMemFilled < windows.size() &&
                     tag.compare(0, strlen(HCCL_TEAM_USERMEM_TAG_PREFIX), HCCL_TEAM_USERMEM_TAG_PREFIX) == 0) {
                     // 按peer遍历到的usermem远端内存顺序填入各window（集合一致性保证各rank window数相同）
-                    remoteMemsByWindow[userMemFilled][m] = remoteMems[r];
+                    // 槽位为 worldMemberId 维，供 window.mems 累加合并
+                    remoteMemsByWindow[userMemFilled][peerWorldMemberId] = remoteMems[r];
                     userMemFilled++;
                 }
             }
         }
     }
 
-    /* 6. 对每个 window 调 HcommTeamBindWindow：peer 槽填该 window 的远端 user mem，self 槽填本地 localMemHandle。 */
+    /* 6. 对每个 window 调 HcommTeamBindWindow：peer 槽填该 window 的远端 user mem（worldMemberId 维），
+     *    self 槽填本地 localMemHandle（worldSelfMemberId）。window.mems 为 worldTeam memberNum 维，支持多 team 累加。 */
     for (size_t w = 0; w < windows.size(); w++) {
-        std::vector<CommMem> windowMems(memberNum);
-        // peer 槽
-        for (uint32_t m = 0; m < memberNum; m++) {
-            if (m == selfMemberId) {
+        std::vector<CommMem> windowMems(worldMemberNum);
+        // peer 槽：按 worldMemberId 填，非本 team peer 的槽为零值（由其他 team 的 ChannelsCreate 累加填充）
+        for (uint32_t m = 0; m < worldMemberNum; m++) {
+            if (m == worldSelfMemberId) {
                 continue;
             }
             windowMems[m] = remoteMemsByWindow[w][m];
         }
-        // self 槽填本地 localMemHandle
+        // self 槽填本地 localMemHandle（worldSelfMemberId 维）
         if (windows[w].localMemHandle != nullptr) {
-            windowMems[selfMemberId].type = COMM_MEM_TYPE_DEVICE;
-            windowMems[selfMemberId].addr = static_cast<void *>(windows[w].localMemHandle);
-            windowMems[selfMemberId].size = 0;
+            windowMems[worldSelfMemberId].type = COMM_MEM_TYPE_DEVICE;
+            windowMems[worldSelfMemberId].addr = static_cast<void *>(windows[w].localMemHandle);
+            windowMems[worldSelfMemberId].size = 0;
         }
 
         HcommTeamBindWindowDesc winDesc = {};
@@ -523,7 +582,7 @@ HcclResult HcclTeamChannelsCreate(HcclComm comm, HcommTeamHandle team, const Hcc
         winDesc.header.reserved = 0;
         winDesc.bindType = HCOMM_WINDOW_BIND_MEM_HANDLE;
         winDesc.mems = windowMems.data();
-        winDesc.memberNum = memberNum;
+        winDesc.memberNum = worldMemberNum;
         winDesc.flags = 0;
         HcommWindowHandle winHandle = windows[w].handle;
         HcommResult bindWinRet = HcommTeamBindWindow(team, winHandle, &winDesc);
