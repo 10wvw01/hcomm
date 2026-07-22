@@ -21,7 +21,6 @@ ExceptionCallbackMgr &ExceptionCallbackMgr::GetInstance()
 int32_t ExceptionCallbackMgr::Register(ExceptionCallback cb, void *userData)
 {
     CHK_PTR_NULL(cb);
-    CHK_PTR_NULL(userData);
     std::lock_guard<std::mutex> lock(mutex_);
     callbacks_.push_back({cb, userData});
     HCCL_INFO("[ExceptionCallbackMgr][%s] success, cb[%p], userData[%p], total[%zu]", __func__, cb, userData,
