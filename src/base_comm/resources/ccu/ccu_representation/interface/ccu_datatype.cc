@@ -436,12 +436,12 @@ void Address::operator=(CcuShiftOperator<Variable, Variable> op)
     }
 }
 
-void Address::operator<<=(const Variable &other)
+void Address::operator<<=(const Variable &other) const
 {
     AppendToContext(context, std::make_shared<CcuRepShL>(*this, other, context->GetInsGenerator()));
 }
 
-void Address::operator>>=(const Variable &other)
+void Address::operator>>=(const Variable &other) const
 {
     AppendToContext(context, std::make_shared<CcuRepShR>(*this, other, context->GetInsGenerator()));
 }

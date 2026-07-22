@@ -215,37 +215,27 @@ struct CcuMissionContextV2 {
 
     union {
         uint16_t value;
-        struct {
-            uint16_t cqeInfoPart2;
-        };
+        uint16_t cqeInfoPart2;
     } part8;
 
     union {
         uint16_t value;
-        struct {
-            uint16_t cqeInfoPart3;
-        };
+        uint16_t cqeInfoPart3;
     } part9;
 
     union {
         uint16_t value;
-        struct {
-            uint16_t cqeInfoPart4;
-        };
+        uint16_t cqeInfoPart4;
     } part10;
 
     union {
         uint16_t value;
-        struct {
-            uint16_t cqeInfoPart5;
-        };
+        uint16_t cqeInfoPart5;
     } part11;
 
     union {
         uint16_t value;
-        struct {
-            uint16_t cqeInfoPart6;
-        };
+        uint16_t cqeInfoPart6;
     } part12;
 
     union {

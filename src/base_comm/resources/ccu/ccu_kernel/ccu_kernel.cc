@@ -68,7 +68,7 @@ std::vector<T> CcuKernel::CreateBlockResAssist(
 {
     std::vector<T> block;
     block.reserve(count);
-    constexpr uint32_t dieId = 0; // 先填个预留的dieId，后续分配
+    const uint32_t dieId = GetDieId();
     for (size_t i = 0; i < count; i++) {
         block.emplace_back(this);
         block.back().Reset(resRecord[dieId].size() + i, dieId);
@@ -1095,10 +1095,10 @@ CcuResult CcuKernel::IfBegin(CcuVariableHandle varHandle, uint64_t immediate,
 CcuResult CcuKernel::IfBeginVar(CcuVariableHandle lhsHandle, CcuVariableHandle rhsHandle,
     CcuConditionType condType, const char *label)
 {
-    if (loopBodyDepth_ > 0) {
+    if (CurrentBlock()->Type() == CcuRep::CcuRepType::LOOP_BLOCK) {
         HCCL_ERROR("[%s] CCU_IF is not allowed inside a ccu::Loop body (label='%s')",
             __func__, label != nullptr ? label : "(null)");
-        return CcuResult::CCU_E_INTERNAL;
+        return LatchBodyError(CcuResult::CCU_E_INTERNAL);
     }
     CcuRep::Variable *lhsVar{nullptr};
     CcuRep::Variable *rhsVar{nullptr};
@@ -1243,10 +1243,10 @@ CcuResult CcuKernel::WhileBegin(CcuVariableHandle varHandle, uint64_t immediate,
 CcuResult CcuKernel::WhileBeginVar(CcuVariableHandle lhsHandle, CcuVariableHandle rhsHandle,
     CcuConditionType condType, const char *label)
 {
-    if (loopBodyDepth_ > 0) {
+    if (CurrentBlock()->Type() == CcuRep::CcuRepType::LOOP_BLOCK) {
         HCCL_ERROR("[%s] CCU_WHILE is not allowed inside a ccu::Loop body (label='%s')",
             __func__, label != nullptr ? label : "(null)");
-        return CcuResult::CCU_E_INTERNAL;
+        return LatchBodyError(CcuResult::CCU_E_INTERNAL);
     }
 
     CcuRep::Variable *lhsVar{nullptr};
