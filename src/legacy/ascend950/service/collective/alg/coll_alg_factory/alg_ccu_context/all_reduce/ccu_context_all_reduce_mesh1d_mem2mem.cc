@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include <cstdlib>
 #include "ccu_context_all_reduce_mesh1d_mem2mem.h"
 #include "ccu_instruction_all_reduce_mesh1d_mem2mem.h"
 #include "ccu_assist.h"
@@ -353,18 +354,35 @@ void CcuContextAllReduceMeshMem2Mem1D::ReduceRmtToLoc(const std::vector<CcuRep::
         reduceScatterDst_[rankIdx].token = token_[rankId_];
     }
 
-    uint32_t transportId = 0;
-    for (uint32_t rankIdx = 0; rankIdx < rankSize_; rankIdx++) {
-        if (rankIdx == rankId_) {
-            LocalPost(locMask_, 1 << rankIdx);
-        } else {
-            Read(*transports[transportId], reduceScatterDst_[rankIdx], reduceScatterSrc_[rankIdx], sliceSize_, locMask_,
-                 1 << rankIdx);
+    const char *mmarRR = getenv("MMAR_READREDUCE");
+    if (mmarRR != nullptr && mmarRR[0] == '1') {
+        // [MMAR ReadReduce] own 用 LocalCopy 预置进 output slice, 对端用 ReadReduce 内联累加
+        //  => 消 scratch 往返 + 全 barrier + 独立 ReduceLoopGroup(与 reduce_scatter mem2mem 同招)
+        LocalCopy(dstMem_, reduceScatterSrc_[rankId_], sliceSize_, locMask_, 1 << rankId_);
+        uint32_t transportId = 0;
+        for (uint32_t rankIdx = 0; rankIdx < rankSize_; rankIdx++) {
+            if (rankIdx == rankId_) {
+                continue;
+            }
+            ReadReduce(*transports[transportId], dstMem_, reduceScatterSrc_[rankIdx], sliceSize_,
+                       dataType_, reduceOp_, locMask_, 1 << rankIdx);
             transportId++;
         }
+        LocalWait(locMask_, (1 << rankSize_) - 1);
+    } else {
+        uint32_t transportId = 0;
+        for (uint32_t rankIdx = 0; rankIdx < rankSize_; rankIdx++) {
+            if (rankIdx == rankId_) {
+                LocalPost(locMask_, 1 << rankIdx);
+            } else {
+                Read(*transports[transportId], reduceScatterDst_[rankIdx], reduceScatterSrc_[rankIdx], sliceSize_, locMask_,
+                     1 << rankIdx);
+                transportId++;
+            }
+        }
+        LocalWait(locMask_, (1 << rankSize_) - 1);
+        ReduceLoopGroup(dstMem_, reduceScatterSrc_[rankId_], reduceScatterDst_,  localGoSize_, dataType_, outputDataType_, reduceOp_);
     }
-    LocalWait(locMask_, (1 << rankSize_) - 1);
-    ReduceLoopGroup(dstMem_, reduceScatterSrc_[rankId_], reduceScatterDst_,  localGoSize_, dataType_, outputDataType_, reduceOp_);
 }
 
 void CcuContextAllReduceMeshMem2Mem1D::DoRepeatAllReduce()
