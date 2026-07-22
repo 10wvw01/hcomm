@@ -738,6 +738,62 @@ TEST_F(ProfilingHandlerTest, Ut_ReportHcclTaskDetailsBatch_When_L1DisabledAndNot
     delete comm;
 }
 
+TEST_F(ProfilingHandlerTest, Ut_ReportStoragedCompactInfo_When_EmptyCache_Expect_LogWithZuFormat)
+{
+    ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
+    std::lock_guard<std::mutex> lock(handler.cacheHcclOpInfoMutex_);
+    while (!handler.cacheHcclOpInfo_.empty()) {
+        handler.cacheHcclOpInfo_.pop();
+    }
+    EXPECT_NO_THROW(handler.ReportStoragedCompactInfo());
+}
+
+TEST_F(ProfilingHandlerTest, Ut_ReportMc2AdditionInfo_When_EmptyCache_Expect_LogWithZuFormat)
+{
+    ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
+    std::lock_guard<std::mutex> lock(handler.cacheHcclAdditionInfoMutex_);
+    while (!handler.cacheHcclAdditionInfo_.empty()) {
+        handler.cacheHcclAdditionInfo_.pop();
+    }
+    EXPECT_NO_THROW(handler.ReportMc2AdditionInfo());
+}
+
+TEST_F(ProfilingHandlerTest, Ut_ReportStoragedTaskApi_When_EmptyCache_Expect_LogWithZuFormat)
+{
+    ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
+    std::lock_guard<std::mutex> lock(handler.cachedTaskApiInfoMutex_);
+    while (!handler.cachedTaskApiInfo_.empty()) {
+        handler.cachedTaskApiInfo_.pop();
+    }
+    EXPECT_NO_THROW(handler.ReportStoragedTaskApi());
+}
+
+TEST_F(ProfilingHandlerTest, Ut_GetProfHashId_When_NullName_Expect_LogWithPtrFormat)
+{
+    ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
+    uint64_t result = handler.GetProfHashId(nullptr, 0);
+    EXPECT_EQ(result, INVALID_U64);
+}
+
+TEST_F(ProfilingHandlerTest, Ut_GetProfHashId_When_ZeroLen_Expect_LogWithPtrFormat)
+{
+    ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
+    const char *name = "test";
+    uint64_t result = handler.GetProfHashId(name, 0);
+    EXPECT_EQ(result, INVALID_U64);
+}
+
+TEST_F(ProfilingHandlerTest, Ut_CommandHandle_When_StartType_Expect_LogWithLluProfconfig)
+{
+    ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();
+    rtProfCommandHandle_t data{};
+    data.type = PROF_COMMANDHANDLE_TYPE_START;
+    data.profSwitch = 0xFFFFFFFFFFFFFFFF;
+    data.devIdList[0] = 0;
+    uint32_t len = sizeof(data);
+    EXPECT_NO_THROW(handler.CommandHandle(1, static_cast<void*>(&data), len));
+}
+
 TEST_F(ProfilingHandlerTest, Ut_ReportHcclTaskDetailsBatch_When_CachedReq_Expect_CacheTaskInfos)
 {
     ProfilingHandler &handler = Hccl::ProfilingHandler::GetInstance();

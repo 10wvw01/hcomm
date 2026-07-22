@@ -208,3 +208,27 @@ TEST_F(NsRecoveryProcessorTest, Ut_Resume_When_NoAICPU_Expect_Success) {
     auto ret = processor_->Resume(binHandle);
     EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
 }
+
+TEST_F(NsRecoveryProcessorTest, Ut_StopLaunch_When_AICPU_StopLaunchDone_Expect_Suspending) {
+    ChannelHandle deviceHandles[1];
+    ChannelHandle hostHandles[1];
+    processor_->AddNsRecoveryData(COMM_ENGINE_AICPU, deviceHandles, hostHandles, 1, "test_tag");
+
+    StubKfcControlPut(HcclResult::HCCL_SUCCESS);
+    StubKfcStatusGet(HcclResult::HCCL_SUCCESS, Hccl::KfcStatus::STOP_LAUNCH_DONE);
+
+    auto ret = processor_->StopLaunch();
+    EXPECT_EQ(ret, HcclResult::HCCL_E_SUSPENDING);
+}
+
+TEST_F(NsRecoveryProcessorTest, Ut_Clean_When_AICPU_StopLaunchDoneThenClean_Expect_InternalError) {
+    ChannelHandle deviceHandles[1];
+    ChannelHandle hostHandles[1];
+    processor_->AddNsRecoveryData(COMM_ENGINE_AICPU, deviceHandles, hostHandles, 1, "test_tag");
+
+    StubKfcStatusGet(HcclResult::HCCL_SUCCESS, Hccl::KfcStatus::STOP_LAUNCH_DONE);
+    StubKfcControlPut(HcclResult::HCCL_SUCCESS);
+
+    auto ret = processor_->Clean();
+    EXPECT_EQ(ret, HcclResult::HCCL_E_INTERNAL);
+}
