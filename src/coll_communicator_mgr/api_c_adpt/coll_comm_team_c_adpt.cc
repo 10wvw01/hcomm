@@ -400,6 +400,38 @@ HcclResult HcclTeamChannelsCreate(HcclComm comm, HcommTeamHandle team, const Hcc
         }
     }
 
+    /* 2.1 取 worldTeam 维度信息：window.mems 维度为 worldTeam memberNum，需把当前 team 的 memberId
+     *     映射到 worldTeam 维 memberId（worldMemberId）。worldSelfMemberId 为本 rank 在 worldTeam 的下标。 */
+    uint32_t *worldWorldTeamIds = nullptr;
+    uint32_t worldMemberNum = 0;
+    HcommResult worldIdRet = HcommTeamGetWorldTeamIds(worldTeam, &worldWorldTeamIds, &worldMemberNum);
+    CHK_PRT_RET(worldIdRet != 0 || worldWorldTeamIds == nullptr,
+        HCCL_ERROR("[%s] HcommTeamGetWorldTeamIds failed for worldTeam[%p] ret[%d]", __func__, worldTeam, worldIdRet),
+        (worldIdRet != 0) ? static_cast<HcclResult>(worldIdRet) : HCCL_E_INTERNAL);
+    CHK_PRT_RET(worldMemberNum == 0, HCCL_ERROR("[%s] worldTeam[%p] memberNum is 0", __func__, worldTeam), HCCL_E_PARA);
+    uint32_t worldSelfMemberId = 0;
+    bool worldSelfFound = false;
+    for (uint32_t w = 0; w < worldMemberNum; w++) {
+        if (worldWorldTeamIds[w] == selfRank) {
+            worldSelfMemberId = w;
+            worldSelfFound = true;
+            break;
+        }
+    }
+    CHK_PRT_RET(!worldSelfFound,
+        HCCL_ERROR("[%s] selfRank[%u] not in worldTeam members", __func__, selfRank), HCCL_E_PARA);
+    // curToWorld[m] = 当前 team memberId m 对应的 worldMemberId（按 world rank 反查 worldTeam 列表）
+    std::vector<uint32_t> curToWorld(memberNum, 0);
+    for (uint32_t m = 0; m < memberNum; m++) {
+        uint32_t rank = worldTeamIds[m];
+        for (uint32_t w = 0; w < worldMemberNum; w++) {
+            if (worldWorldTeamIds[w] == rank) {
+                curToWorld[m] = w;
+                break;
+            }
+        }
+    }
+
     /* 3. 对每个 peer member 创建 channelCnt 个 channel。
      *    channelsByMember[memberId] 存该 member 的 channel 句柄数组（self 为空）。 */
     uint32_t channelCnt = desc->channelCnt;
@@ -463,11 +495,13 @@ HcclResult HcclTeamChannelsCreate(HcclComm comm, HcommTeamHandle team, const Hcc
      *    - 各 window 的 localMem 远端（tag 匹配该 window 的 localMemTag）→ 按 (memberId, window) 索引存放。
      *    remoteMemsByWindow[windowIndex][memberId] = 该 peer 的远端 CommMem。 */
     std::vector<CommMem> wsRemoteMems;
-    std::vector<std::vector<CommMem>> remoteMemsByWindow(windows.size(), std::vector<CommMem>(memberNum));
+    // window.mems 维度为 worldTeam memberNum，peer 槽按 worldMemberId 索引，供 HcommTeamBindWindow 累加合并。
+    std::vector<std::vector<CommMem>> remoteMemsByWindow(windows.size(), std::vector<CommMem>(worldMemberNum));
     for (uint32_t m = 0; m < memberNum; m++) {
         if (m == selfMemberId || channelsByMember[m].empty()) {
             continue;
         }
+        uint32_t peerWorldMemberId = curToWorld[m]; // 当前 team memberId → worldTeam 维 memberId
         for (ChannelHandle channel : channelsByMember[m]) {
             if (channel == 0) {
                 continue;
@@ -492,28 +526,30 @@ HcclResult HcclTeamChannelsCreate(HcclComm comm, HcommTeamHandle team, const Hcc
                 if (userMemFilled < windows.size() &&
                     tag.compare(0, strlen(HCCL_TEAM_USERMEM_TAG_PREFIX), HCCL_TEAM_USERMEM_TAG_PREFIX) == 0) {
                     // 按peer遍历到的usermem远端内存顺序填入各window（集合一致性保证各rank window数相同）
-                    remoteMemsByWindow[userMemFilled][m] = remoteMems[r];
+                    // 槽位为 worldMemberId 维，供 window.mems 累加合并
+                    remoteMemsByWindow[userMemFilled][peerWorldMemberId] = remoteMems[r];
                     userMemFilled++;
                 }
             }
         }
     }
 
-    /* 6. 对每个 window 调 HcommTeamBindWindow：peer 槽填该 window 的远端 user mem，self 槽填本地 localMemHandle。 */
+    /* 6. 对每个 window 调 HcommTeamBindWindow：peer 槽填该 window 的远端 user mem（worldMemberId 维），
+     *    self 槽填本地 localMemHandle（worldSelfMemberId）。window.mems 为 worldTeam memberNum 维，支持多 team 累加。 */
     for (size_t w = 0; w < windows.size(); w++) {
-        std::vector<CommMem> windowMems(memberNum);
-        // peer 槽
-        for (uint32_t m = 0; m < memberNum; m++) {
-            if (m == selfMemberId) {
+        std::vector<CommMem> windowMems(worldMemberNum);
+        // peer 槽：按 worldMemberId 填，非本 team peer 的槽为零值（由其他 team 的 ChannelsCreate 累加填充）
+        for (uint32_t m = 0; m < worldMemberNum; m++) {
+            if (m == worldSelfMemberId) {
                 continue;
             }
             windowMems[m] = remoteMemsByWindow[w][m];
         }
-        // self 槽填本地 localMemHandle
+        // self 槽填本地 localMemHandle（worldSelfMemberId 维）
         if (windows[w].localMemHandle != nullptr) {
-            windowMems[selfMemberId].type = COMM_MEM_TYPE_DEVICE;
-            windowMems[selfMemberId].addr = static_cast<void *>(windows[w].localMemHandle);
-            windowMems[selfMemberId].size = 0;
+            windowMems[worldSelfMemberId].type = COMM_MEM_TYPE_DEVICE;
+            windowMems[worldSelfMemberId].addr = static_cast<void *>(windows[w].localMemHandle);
+            windowMems[worldSelfMemberId].size = 0;
         }
 
         HcommTeamBindWindowDesc winDesc = {};
@@ -523,7 +559,7 @@ HcclResult HcclTeamChannelsCreate(HcclComm comm, HcommTeamHandle team, const Hcc
         winDesc.header.reserved = 0;
         winDesc.bindType = HCOMM_WINDOW_BIND_MEM_HANDLE;
         winDesc.mems = windowMems.data();
-        winDesc.memberNum = memberNum;
+        winDesc.memberNum = worldMemberNum;
         winDesc.flags = 0;
         HcommWindowHandle winHandle = windows[w].handle;
         HcommResult bindWinRet = HcommTeamBindWindow(team, winHandle, &winDesc);
