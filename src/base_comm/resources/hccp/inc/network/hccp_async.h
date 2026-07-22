@@ -21,8 +21,8 @@ extern "C" {
 /**
  * @ingroup libcommon
  * @brief check if async request is done, will free req_handle if it done
- * @param req_handle [IN] async request handle
- * @param req_result [OUT] async request return value
+ * @param reqHandle [IN] async request handle
+ * @param reqResult [OUT] async request return value
  * @retval #zero Success
  * @retval #OTHERS_EAGAIN try again
  * @retval #non-zero Failure(exclude OTHERS_EAGAIN)

@@ -148,7 +148,7 @@ HCCP_ATTRI_VISI_DEF int RaGetServerSocketErrInfo(struct SocketListenInfoT conn[]
 /**
  * @ingroup libsocket
  * @brief Add epoll listening event
- * @param fd_handle [IN] fd handle
+ * @param fdHandle [IN] fd handle
  * @param event [IN] epoll event
  * @see ra_epoll_ctl_del
  * @retval #zero Success
@@ -159,7 +159,7 @@ HCCP_ATTRI_VISI_DEF int RaEpollCtlAdd(const void *fdHandle, enum RaEpollEvent ev
 /**
  * @ingroup libsocket
  * @brief Modify epoll listening event
- * @param fd_handle [IN] fd handle
+ * @param fdHandle [IN] fd handle
  * @param event [IN] epoll event
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -169,8 +169,8 @@ HCCP_ATTRI_VISI_DEF int RaEpollCtlMod(const void *fdHandle, enum RaEpollEvent ev
 /**
  * @ingroup libsocket
  * @brief Delete epoll listening event
- * @param fd_handle [IN] fd handle
- * @param event [IN] epoll event
+ * @param fdHandle [IN] fd handle
+ * @param fdHandle [IN] epoll event
  * @see ra_epoll_ctl_add
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -180,7 +180,7 @@ HCCP_ATTRI_VISI_DEF int RaEpollCtlDel(const void *fdHandle);
 /**
  * @ingroup libsocket
  * @brief Set hook function for epoll listening events
- * @param socket_handle [IN] socket handle
+ * @param socketHandle [IN] socket handle
  * @param callback [IN] hook function
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -190,10 +190,10 @@ HCCP_ATTRI_VISI_DEF int RaSetTcpRecvCallback(const void *socketHandle, const voi
 /**
  * @ingroup librdma
  * @brief Create qp handle(only one qp handle)
- * @param rdev_handle [IN] rdev_handle
+ * @param rdevHandle [IN] rdev_handle
  * @param flag [IN] type of qp(reserved)
- * @param qp_mode [IN] mode to create qp
- * @param qp_handle [OUT] qp handle
+ * @param qpMode [IN] mode to create qp
+ * @param qpHandle [OUT] qp handle
  * @see ra_qp_destroy
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -203,9 +203,9 @@ HCCP_ATTRI_VISI_DEF int RaQpCreate(void *rdevHandle, int flag, int qpMode, void 
 /**
  * @ingroup librdma
  * @brief Create qp handle(only one qp handle)
- * @param rdev_handle [IN] rdev_handle
- * @param ext_attrs [IN] qp ext attrs
- * @param qp_handle [OUT] qp handle
+ * @param rdevHandle [IN] rdev_handle
+ * @param extAttrs [IN] qp ext attrs
+ * @param qpHandle [OUT] qp handle
  * @see ra_qp_destroy
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -244,9 +244,9 @@ HCCP_ATTRI_VISI_DEF int RaAiQpCreate(void *rdevHandle, struct QpExtAttrs *attrs,
 /**
  * @ingroup librdma
  * @brief Create loopback qp handle(only one qp handle)
- * @param rdev_handle [IN] rdev_handle
- * @param qp_pair [OUT] loopback qp pair
- * @param qp_handle [OUT] qp handle
+ * @param rdevHandle [IN] rdev_handle
+ * @param qpPair [OUT] loopback qp pair
+ * @param qpHandle [OUT] qp handle
  * @see ra_qp_destroy
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -256,7 +256,7 @@ HCCP_ATTRI_VISI_DEF int RaLoopbackQpCreate(void *rdevHandle, struct LoopbackQpPa
 /**
  * @ingroup librdma
  * @brief Destroy qp handle
- * @param qp_handle [IN] QP handle
+ * @param qpHandle [IN] QP handle
  * @see ra_qp_create
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -290,8 +290,8 @@ HCCP_ATTRI_VISI_DEF int RaGetQpLbValue(void *qpHandle, int *lbValue);
  * @ingroup librdma
  * @brief Build QP chain by socket(exchange qp and mr info by socket)
  * revoke ra_get_qp_status to get qp async status
- * @param qp_handle [IN] QP handle
- * @param fd_handle [IN] fd handle
+ * @param qpHandle [IN] QP handle
+ * @param fdHandle [IN] fd handle
  * @see ra_get_qp_status
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -329,7 +329,7 @@ HCCP_ATTRI_VISI_DEF int RaTypicalQpModify(void *qpHandle, struct TypicalQp *loca
 /**
  * @ingroup librdma
  * @brief Get qp async stats after revoking ra_qp_connect_async function
- * @param qp_handle [IN] qp handle
+ * @param qpHandle [IN] qp handle
  * @param status [IN/OUT] qp connection status
  * 0:not connected, 1:connected, 2:timeout, 3:connecting
  * @see ra_qp_connect_async
@@ -341,8 +341,8 @@ HCCP_ATTRI_VISI_DEF int RaGetQpStatus(void *qpHandle, int *status);
 /**
  * @ingroup librdma
  * @brief Create comp channel
- * @param rdma_handle [IN] rdma handle
- * @param comp_channel [OUT] comp channel
+ * @param rdmaHandle [IN] rdma handle
+ * @param compChannel [OUT] comp channel
  * @see ra_destroy_comp_channel
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -352,8 +352,8 @@ HCCP_ATTRI_VISI_DEF int RaCreateCompChannel(const void *rdmaHandle, void **compC
 /**
  * @ingroup librdma
  * @brief Destroy comp channel
- * @param rdma_handle [IN] rdma handle
- * @param comp_channel [IN] comp channel
+ * @param rdmaHandle [IN] rdma handle
+ * @param compChannel [IN] comp channel
  * @see ra_create_comp_channel
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -363,7 +363,7 @@ HCCP_ATTRI_VISI_DEF int RaDestroyCompChannel(const void *rdmaHandle, void *compC
 /**
  * @ingroup librdma
  * @brief Create cq
- * @param rdev_handle [IN] rdev handle
+ * @param rdevHandle [IN] rdev handle
  * @param attr [OUT] cq attr
  * @see ra_cq_destroy
  * @retval #zero Success
@@ -374,7 +374,7 @@ HCCP_ATTRI_VISI_DEF int RaCqCreate(void *rdevHandle, struct CqAttr *attr);
 /**
  * @ingroup librdma
  * @brief Destroy cq
- * @param rdev_handle [IN] rdev handle
+ * @param rdevHandle [IN] rdev handle
  * @param attr [IN] cq attr
  * @see ra_cq_create
  * @retval #zero Success
@@ -399,7 +399,7 @@ HCCP_ATTRI_VISI_DEF int RaNormalQpCreate(void *rdevHandle, struct ibv_qp_init_at
 /**
  * @ingroup librdma
  * @brief Destroy qp handle
- * @param qp_handle [IN] qp handle
+ * @param qpHandle [IN] qp handle
  * @see ra_normal_qp_create
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -409,7 +409,7 @@ HCCP_ATTRI_VISI_DEF int RaNormalQpDestroy(void *qpHandle);
 /**
  * @ingroup librdma
  * @brief Register mr
- * @param qp_handle [IN] qp handle
+ * @param qpHandle [IN] qp handle
  * @param info [IN/OUT] mr info
  * @see ra_mr_dereg
  * @retval #zero Success
@@ -420,7 +420,7 @@ HCCP_ATTRI_VISI_DEF int RaMrReg(void *qpHandle, struct MrInfoT *info);
 /**
  * @ingroup librdma
  * @brief Deregister mr
- * @param qp_handle [IN] qp handle
+ * @param qpHandle [IN] qp handle
  * @param info [IN] mr info
  * @see ra_mr_reg
  * @retval #zero Success
@@ -431,9 +431,9 @@ HCCP_ATTRI_VISI_DEF int RaMrDereg(void *qpHandle, struct MrInfoT *info);
 /**
  * @ingroup librdma
  * @brief Register mr
- * @param rdma_handle [IN] rdma handle
+ * @param rdmaHandle [IN] rdma handle
  * @param info [IN/OUT] mr info
- * @param mr_handle [OUT] mr handle
+ * @param mrHandle [OUT] mr handle
  * @see ra_deregister_mr
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -443,7 +443,7 @@ HCCP_ATTRI_VISI_DEF int RaRegisterMr(const void *rdmaHandle, struct MrInfoT *inf
 /**
  * @ingroup librdma
  * @brief Remap mr
- * @param rdma_handle [IN] rdma handle
+ * @param rdmaHandle [IN] rdma handle
  * @param info [IN] mem info list of mr
  * @param num [IN] num of info, max num of input is REMAP_MR_MAX_NUM
  * @see ra_register_mr
@@ -455,8 +455,8 @@ HCCP_ATTRI_VISI_DEF int RaRemapMr(const void *rdmaHandle, struct MemRemapInfo in
 /**
  * @ingroup librdma
  * @brief Deregister mr
- * @param rdma_handle [IN] rdma handle
- * @param mr_handle [IN] handle
+ * @param rdmaHandle [IN] rdma handle
+ * @param mrHandle [IN] handle
  * @see ra_register_mr
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -466,9 +466,9 @@ HCCP_ATTRI_VISI_DEF int RaDeregisterMr(const void *rdmaHandle, void *mrHandle);
 /**
  * @ingroup librdma
  * @brief Send RDMA packet async
- * @param qp_handle [IN] qp handle
+ * @param qpHandle [IN] qp handle
  * @param wr [IN] work request
- * @param op_rsp [IN/OUT] respond of sending work request
+ * @param opRsp [IN/OUT] respond of sending work request
  * @attention if return value is SOCK_ENOENT which means mr async not success right now,
  * you need to revoke the function again
  * @retval #zero Success
@@ -480,9 +480,9 @@ HCCP_ATTRI_VISI_DEF int RaSendWr(void *qpHandle, struct SendWr *wr, struct SendW
 /**
  * @ingroup librdma
  * @brief Send RDMA packet async v2
- * @param qp_handle [IN] qp handle
+ * @param qpHandle [IN] qp handle
  * @param wr [IN] work request
- * @param op_rsp [IN/OUT] respond of sending work request
+ * @param opRsp [IN/OUT] respond of sending work request
  * @attention if return value is SOCK_ENOENT which means mr async not success right now,
  * you need to revoke the function again
  * @retval #zero Success
@@ -496,9 +496,9 @@ HCCP_ATTRI_VISI_DEF int RaRecvWrVerbs(void *qpHandle, struct RecvWrVerbs *wr);
 /**
  * @ingroup librdma
  * @brief Send RDMA packet async with typical qp
- * @param qp_handle [IN] qp handle
+ * @param qpHandle [IN] qp handle
  * @param wr [IN] work request
- * @param op_rsp [IN/OUT] respond of sending work request
+ * @param opRsp [IN/OUT] respond of sending work request
  * @retval #zero Success
  * @retval #SOCK_ENOENT Success
  * @retval #non-zero Failure(exclude SOCK_ENOENT)
@@ -556,7 +556,7 @@ HCCP_ATTRI_VISI_DEF int RaSendNormalWrlist(void *qpHandle, struct WrInfo wr[], s
 /**
  * @ingroup librdma
  * @brief Get notify base address and size
- * @param rdev_handle [IN] rdev handle
+ * @param rdevHandle [IN] rdev handle
  * @param va [IN/OUT] address of notify
  * @param size [IN/OUT] size of notify
  * @retval #zero Success
@@ -567,7 +567,7 @@ HCCP_ATTRI_VISI_DEF int RaGetNotifyBaseAddr(void *rdevHandle, unsigned long long
 /**
  * @ingroup librdma
  * @brief Get notify mr info
- * @param rdev_handle [IN] rdev handle
+ * @param rdevHandle [IN] rdev handle
  * @param info [OUT] mr info
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -588,7 +588,7 @@ HCCP_ATTRI_VISI_DEF int RaInit(struct RaInitConfig *config);
  * @ingroup libcommon
  * @brief get tls enable info
  * @param info [IN] see ra_info
- * @param tls_enable [OUT] tls enable. true: enable, false: disable
+ * @param tlsEnable [OUT] tls enable. true: enable, false: disable
  * @see ra_init
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -623,8 +623,8 @@ HCCP_ATTRI_VISI_DEF int RaDeinit(struct RaInitConfig *config);
  * @ingroup libinit
  * @brief Rdma_agent socket initialization
  * @param mode [IN] network mode
- * @param rdev_info [IN] rdev_info including dev_id and ip info
- * @param socket_handle [OUT] socket handle info
+ * @param rdevInfo [IN] rdev_info including dev_id and ip info
+ * @param socketHandle [OUT] socket handle info
  * @see ra_socket_deinit
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -636,7 +636,7 @@ HCCP_ATTRI_VISI_DEF int RaSocketInit(int mode, struct rdev rdevInfo, void **sock
  * @brief Rdma_agent socket initialization
  * @param mode [IN] network mode
  * @param socket_init_info_t [IN] socket_init including dev_id and ip info
- * @param socket_handle [OUT] socket handle info
+ * @param socketHandle [OUT] socket handle info
  * @see ra_socket_deinit
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -646,7 +646,7 @@ HCCP_ATTRI_VISI_DEF int RaSocketInitV1(int mode, struct SocketInitInfoT socketIn
 /**
  * @ingroup libinit
  * @brief Rdma_agent socket deinitialization
- * @param socket_handle [IN] deinitialization handle of socket
+ * @param socketHandle [IN] deinitialization handle of socket
  * @see ra_socket_init
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -657,9 +657,9 @@ HCCP_ATTRI_VISI_DEF int RaSocketDeinit(void *socketHandle);
  * @ingroup libinit
  * @brief Rdma_agent rdev initialization will start lite thread by default
  * @param mode [IN] network mode
- * @param notify_type [IN] notify type
- * @param rdev_info [IN] rdev_info including dev_id and ip info
- * @param rdma_handle [OUT] rdma_handle rdma handle info
+ * @param notifyType [IN] notify type
+ * @param rdevInfo [IN] rdev_info including dev_id and ip info
+ * @param rdmaHandle [OUT] rdma_handle rdma handle info
  * @see ra_rdev_deinit
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -669,9 +669,9 @@ HCCP_ATTRI_VISI_DEF int RaRdevInit(int mode, unsigned int notifyType, struct rde
 /**
  * @ingroup libinit
  * @brief Rdma_agent rdev initialization
- * @param init_info [IN] init info, can customize to start lite thread or not
- * @param rdev_info [IN] rdev_info including dev_id and ip info
- * @param rdma_handle [OUT] rdma_handle rdma handle info
+ * @param initInfo [IN] init info, can customize to start lite thread or not
+ * @param rdevInfo [IN] rdev_info including dev_id and ip info
+ * @param rdmaHandle [OUT] rdma_handle rdma handle info
  * @see ra_rdev_deinit
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -706,8 +706,8 @@ HCCP_ATTRI_VISI_DEF int RaGetLbMax(void *rdevHandle, int *lbMax);
 /**
  * @ingroup libinit
  * @brief Rdma_agent rdev deinitialization
- * @param rdma_handle [IN] deinitialization handle of rdev
- * @param notify_type [IN] notify type
+ * @param rdmaHandle [IN] deinitialization handle of rdev
+ * @param notifyType [IN] notify type
  * @see ra_rdev_init
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -717,8 +717,8 @@ HCCP_ATTRI_VISI_DEF int RaRdevDeinit(void *rdmaHandle, unsigned int notifyType);
 /**
  * @ingroup libinit
  * @brief Rdma_agent get support lite
- * @param rdma_handle [IN] rdma handle
- * @param support_lite [OUT] rdma lite support(0: not support lite, 1: 4KB page align lite, 2: 2MB page align lite)
+ * @param rdmaHandle [IN] rdma handle
+ * @param supportLite [OUT] rdma lite support(0: not support lite, 1: 4KB page align lite, 2: 2MB page align lite)
  * @see ra_rdev_deinit
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -850,9 +850,9 @@ HCCP_ATTRI_VISI_DEF bool RaHasCapability(struct RaInfo *info, unsigned int capab
  * @brief This function only invoked in asynchronous GDR scenario for more flexible shared memory partition,
  * it will set template depth and obtain max supported qp numbers. The template is a mechanism designed for
  * implementing asynchronous GDR. RoCE produce packets to template, and TS consumer packets from template.
- * @param rdev_handle [IN] rdev_handle
- * @param temp_depth [IN] template depth which decided by service requirements
- * @param qp_num [OUT] max supported numbers of qp
+ * @param rdevHandle [IN] rdev_handle
+ * @param tempDepth [IN] template depth which decided by service requirements
+ * @param qpNum [OUT] max supported numbers of qp
  * @see ra_get_tsqp_depth
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -863,9 +863,9 @@ HCCP_ATTRI_VISI_DEF int RaSetTsqpDepth(void *rdevHandle, unsigned int tempDepth,
  * @ingroup librdma
  * @brief This function only invoked in asynchronous GDR scenario to get the template depth
  * and max supported qp numbers
- * @param rdev_handle [IN] rdev_handle
- * @param temp_depth [OUT] template depth
- * @param qp_num [OUT] max supported numbers of qp
+ * @param rdevHandle [IN] rdev_handle
+ * @param tempDepth [OUT] template depth
+ * @param qpNum [OUT] max supported numbers of qp
  * @see ra_set_tsqp_depth
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -875,7 +875,7 @@ HCCP_ATTRI_VISI_DEF int RaGetTsqpDepth(void *rdevHandle, unsigned int *tempDepth
 /**
  * @ingroup librdma
  * @brief Rdma_agent get port status
- * @param rdma_handle [IN] rdma_handle
+ * @param rdmaHandle [IN] rdma_handle
  * @param status [OUT] port status, see enum port_status
  * @see ra_rdev_deinit
  * @retval #zero Success
@@ -901,9 +901,9 @@ HCCP_ATTRI_VISI_DEF int RaRecvWrlist(void *qpHandle, struct RecvWrlistData *wr, 
 /**
  * @ingroup librdma
  * @brief poll cq
- * @param qp_handle [IN] qp handle
+ * @param qpHandle [IN] qp handle
  * @param is_send_cq [IN] true(send cq) or false(recv cq)
- * @param num_entries [IN] maximum number of completions to return
+ * @param numEntries [IN] maximum number of completions to return
  * @param wc [OUT] array of at least @num_entries of &struct wc where completions
  * will be returned
  * @retval #non-negative Success it is the number of completions returned.
@@ -941,8 +941,8 @@ HCCP_ATTRI_VISI_DEF int RaTypicalCqDestroy(void *rdevHandle, unsigned int cqn, v
  * @brief get rdma qp context
  * @param rdev_handle [IN] qp_handle
  * @param qp [OUT] rdma qp
- * @param send_cq [OUT] rdma send cq
- * @param recv_cq [OUT] rdma recv cq
+ * @param sendCq [OUT] rdma send cq
+ * @param recvCq [OUT] rdma recv cq
  * @retval #zero Success
  * @retval #non-zero Failure
 */
@@ -951,7 +951,7 @@ HCCP_ATTRI_VISI_DEF int RaGetQpContext(void* qpHandle, void** qp, void** sendCq,
 /**
  * @ingroup librdma
  * @brief set qos attr in qp
- * @param qp_handle [IN] qp handle
+ * @param qpHandle [IN] qp handle
  * @param attr [IN] qp qos attr
  * @see ra_mr_dereg
  * @retval #zero Success
@@ -962,7 +962,7 @@ HCCP_ATTRI_VISI_DEF int RaSetQpAttrQos(void *qpHandle, struct QosAttr *attr);
 /**
  * @ingroup librdma
  * @brief set timeout attr in qp
- * @param qp_handle [IN] qp handle
+ * @param qpHandle [IN] qp handle
  * @param attr [IN] qp timeout attr
  * @see ra_mr_dereg
  * @retval #zero Success
@@ -973,7 +973,7 @@ HCCP_ATTRI_VISI_DEF int RaSetQpAttrTimeout(void *qpHandle, unsigned int *timeout
 /**
  * @ingroup librdma
  * @brief set retry cnt attr in qp
- * @param qp_handle [IN] qp handle
+ * @param qpHandle [IN] qp handle
  * @param attr [IN] qp qretry cntos attr
  * @see ra_mr_dereg
  * @retval #zero Success
@@ -984,7 +984,7 @@ HCCP_ATTRI_VISI_DEF int RaSetQpAttrRetryCnt(void *qpHandle, unsigned int *retryC
 /**
  * @ingroup librdma
  * @brief get cqe err info
- * @param phy_id [IN] phy id
+ * @param phyId [IN] phy id
  * @param info [IN/OUT] cqe err info
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -1007,7 +1007,7 @@ HCCP_ATTRI_VISI_DEF int RaRdevGetCqeErrInfoList(void *rdmaHandle, struct CqeErrI
 /**
  * @ingroup librdma
  * @brief get qp attr from qp handle
- * @param qp_handle [IN] qp handle
+ * @param qpHandle [IN] qp handle
  * @param attr [IN/OUT] qp attr, see qp_attr
  * @see ra_qp_create
  * @retval #zero Success
@@ -1018,7 +1018,7 @@ HCCP_ATTRI_VISI_DEF int RaGetQpAttr(void *qpHandle, struct QpAttr *attr);
 /**
  * @ingroup librdma
  * @brief create srq by rdma handle
- * @param rdma_handle [IN] rdma handle,
+ * @param rdmaHandle [IN] rdma handle,
  * @param rx_depth [IN] srq depth
  * @param srq_handle [IN/OUT] srq handle
  * @retval #zero Success
@@ -1038,7 +1038,7 @@ HCCP_ATTRI_VISI_DEF int RaDestroySrq(const void *rdmaHandle, struct SrqAttr *att
 /**
  * @ingroup libsocket
  * @brief Create event handle
- * @param event_handle [OUT] event handle
+ * @param eventHandle [OUT] event handle
  * @retval #zero Success
  * @retval #non-zero Failure
 */
@@ -1074,7 +1074,7 @@ HCCP_ATTRI_VISI_DEF int RaWaitEventHandle(int eventHandle, struct SocketEventInf
 /**
  * @ingroup libsocket
  * @brief Destroy event handle
- * @param event_handle [OUT] event handle
+ * @param eventHandle [OUT] event handle
  * @retval #zero Success
  * @retval #non-zero Failure
 */
@@ -1083,10 +1083,10 @@ HCCP_ATTRI_VISI_DEF int RaDestroyEventHandle(int *eventHandle);
 /**
  * @ingroup librdma
  * @brief unimport remote mem
- * @param rdma_handle [IN] rdma handle
- * @param qp_handle [IN] qp handle
+ * @param rdmaHandle [IN] rdma handle
+ * @param qpHandle [IN] qp handle
  * @param num [IN] qp handle num
- * @param expect_status [IN] expect_status
+ * @param expectStatus [IN] expect_status
  * @see ra_get_qp_status
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -1096,8 +1096,8 @@ HCCP_ATTRI_VISI_DEF int RaQpBatchModify(void *rdmaHandle, void *qpHandle[], unsi
 /**
  * @ingroup librdma
  * @brief get rdma handle
- * @param phy_id [IN] phy id
- * @param rdma_handle [IN] rdma handle
+ * @param phyId [IN] phy id
+ * @param rdmaHandle [IN] rdma handle
  * @retval #zero Success
  * @retval #non-zero Failure
 */

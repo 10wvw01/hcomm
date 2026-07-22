@@ -472,7 +472,7 @@ HcclResult ChannelProcess::LaunchChannelKernelCommon(ChannelHandle *channelHandl
         totalListNum += hostPackBuffers[index].size();
         channelSizeVec.push_back(hostPackBuffers[index].size());
     }
-    HCCL_INFO("[%s] totalListNum[%llu]", __func__, totalListNum);
+    HCCL_INFO("[%s] totalListNum[%u]", __func__, totalListNum);
 
     // 分配连续的host内存，将序列化的地址放入其中
     hccl::HostMem hostPackBuf = hccl::HostMem::alloc(totalListNum);
@@ -934,7 +934,7 @@ HcclResult ChannelProcess::ChannelUpdateKernelLaunch(ChannelHandle* deviceChanne
         totalListNum += hostPackBuffers[index].size();
         channelSizeVec.push_back(hostPackBuffers[index].size());
     }
-    HCCL_INFO("[%s] totalListNum[%llu]", __func__, totalListNum);
+    HCCL_INFO("[%s] totalListNum[%u]", __func__, totalListNum);
 
     hccl::DeviceMem channelSizeAddr = hccl::DeviceMem::alloc(channelSizeVec.size() * sizeof(u32));
     CHK_PTR_NULL(channelSizeAddr.ptr());

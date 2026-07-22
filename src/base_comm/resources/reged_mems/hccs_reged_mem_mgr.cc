@@ -82,7 +82,7 @@ HcclResult HccsRegedMemMgr::UnregisterMemory(void* memHandle)
     hccl::LocalIpcRmaBuffer* buffer = static_cast<hccl::LocalIpcRmaBuffer*>(memHandle);
     void *addr = buffer->GetAddr();
     uint64_t size = buffer->GetSize();
-    HCCL_INFO("[%s] addr[%p] size[%u] memHandle[%p] start", __FUNCTION__, addr, size, memHandle);
+    HCCL_INFO("[%s] addr[%p] size[%llu] memHandle[%p] start", __FUNCTION__, addr, size, memHandle);
 
     // IsAlias() 直接区分父子buffer：
     //   - 父buffer (IsAlias()=false): 自己的key在tree中 → Del(ownKey)
@@ -108,7 +108,7 @@ HcclResult HccsRegedMemMgr::UnregisterMemory(void* memHandle)
     bool found = false;
     for (auto it = allRegisteredBuffers_.begin(); it != allRegisteredBuffers_.end(); it++) {
         if (it->first.get() == buffer) {
-            HCCL_INFO("[%s] addr[%p] size[%u] memHandle[%p]", __FUNCTION__, addr, size, memHandle);
+            HCCL_INFO("[%s] addr[%p] size[%llu] memHandle[%p]", __FUNCTION__, addr, size, memHandle);
             // IsInTree判断tree中是否还有该key的引用
             if (!localIpcRmaBufferMgr->IsInTree(ownKey)) {
                 it = allRegisteredBuffers_.erase(it);
@@ -202,7 +202,7 @@ HcclResult HccsRegedMemMgr::DeSerializeFromMemDesc(const void *memDesc, uint32_t
     ipcRmaBufferDesc.resize(ipcRmaBufferDescLen);
     if (memcpy_s(const_cast<char *>(ipcRmaBufferDesc.c_str()), ipcRmaBufferDescLen,
                 description, ipcRmaBufferDescLen) != EOK) {
-        HCCL_ERROR("[HccsRegedMemMgr][DeSerializeFromMemDesc] [%s] ipcRmaBufferDesc copy error. aim size:[%llu]",
+        HCCL_ERROR("[HccsRegedMemMgr][DeSerializeFromMemDesc] [%s] ipcRmaBufferDesc copy error. aim size:[%u]",
             __func__, ipcRmaBufferDescLen);
         return HCCL_E_INTERNAL;
     }

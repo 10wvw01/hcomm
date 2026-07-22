@@ -67,9 +67,9 @@ struct CcuMemReq {
 /**
  * @ingroup libinit
  * @brief Rdma_agent tlv initialization
- * @param init_info [IN] tlv init info
- * @param buffer_size [OUT] tlv buffer size
- * @param tlv_handle [OUT] tlv handle info
+ * @param initInfo [IN] tlv init info
+ * @param bufferSize [OUT] tlv buffer size
+ * @param tlvHandle [OUT] tlv handle info
  * @see ra_tlv_deinit
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -79,7 +79,7 @@ HCCP_ATTRI_VISI_DEF int RaTlvInit(struct TlvInitInfo *initInfo, unsigned int *bu
 /**
  * @ingroup libinit
  * @brief Rdma_agent tlv deinitialization
- * @param tlv_handle [IN] tlv handle info
+ * @param tlvHandle [IN] tlv handle info
  * @see ra_tlv_init
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -89,10 +89,10 @@ HCCP_ATTRI_VISI_DEF int RaTlvDeinit(void *tlvHandle);
 /**
  * @ingroup libcommon
  * @brief Rdma_agent tlv request process
- * @param tlv_handle [IN] tlv handle info
- * @param module_type [IN] tlv module type
- * @param send_msg [IN] tlv message to send
- * @param recv_msg [OUT] tlv message to receive
+ * @param tlvHandle [IN] tlv handle info
+ * @param moduleType [IN] tlv module type
+ * @param sendMsg [IN] tlv message to send
+ * @param recvMsg [OUT] tlv message to receive
  * @see ra_tlv_init
  * @retval #zero Success
  * @retval #non-zero Failure

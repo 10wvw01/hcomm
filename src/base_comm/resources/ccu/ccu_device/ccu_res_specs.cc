@@ -234,14 +234,14 @@ HcclResult CcuGetMainboardId(uint32_t deviceLogicId,
         return HcclResult::HCCL_E_RUNTIME;
     }
 
-    HCCL_INFO("[%s] deviceLogicId[%d] val[%ld].", __func__, deviceLogicId, val);
+    HCCL_INFO("[%s] deviceLogicId[%u] val[%ld].", __func__, deviceLogicId, val);
     uint64_t mainboardId = (static_cast<uint64_t>(val) >> BITS_5) & MASK_7; // 提取val的5-7位，判断整机形态
     hcclMainboardId = Hccl::HcclMainboardId::MAINBOARD_OTHERS;
     auto it = rtMainboardIdToHcclMainboardId.find(mainboardId);
     if (it != rtMainboardIdToHcclMainboardId.end()) {
         hcclMainboardId = it->second;
     }
-    HCCL_INFO("[%s] deviceLogicId[%d] mainboardId[%llu] hcclMainboardId[%s].",
+    HCCL_INFO("[%s] deviceLogicId[%u] mainboardId[%llu] hcclMainboardId[%s].",
               __func__, deviceLogicId, mainboardId, hcclMainboardId.Describe().c_str());
     return HcclResult::HCCL_SUCCESS;
 }
@@ -461,7 +461,7 @@ HcclResult CcuResSpecifications::GetXnOffsetCcumAddrById(const uint8_t dieId, ui
     CHK_RET(CheckResOffsetAddrIsValid(id, xnBaseAddr, CCU_RESOURCE_XN_PER_SIZE));
 
     xnAddr = xnBaseAddr + id * CCU_RESOURCE_XN_PER_SIZE;
-    HCCL_DEBUG("[CcuResSpecifications][%s] devLogicId[%d], dieId[%u], xnBaseAddr[0x%llx], xn[%d][0x%llx]", __func__,
+    HCCL_DEBUG("[CcuResSpecifications][%s] devLogicId[%d], dieId[%u], xnBaseAddr[0x%llx], xn[%u][0x%llx]", __func__,
         devLogicId_, dieId, xnBaseAddr, id, xnAddr);
     return HcclResult::HCCL_SUCCESS;
 }
@@ -493,7 +493,7 @@ HcclResult CcuResSpecifications::GetCkeOffsetCcumAddrById(const uint8_t dieId, u
     CHK_RET(CheckResOffsetAddrIsValid(id, ckeBaseAddr, CCU_RESOURCE_CKE_PER_SIZE));
 
     ckeAddr = ckeBaseAddr + id * CCU_RESOURCE_CKE_PER_SIZE;
-    HCCL_DEBUG("[CcuResSpecifications][%s] devLogicId[%d], dieId[%u], ckeBaseAddr[0x%llx], ckeAddr[%d][0x%llx]", __func__,
+    HCCL_DEBUG("[CcuResSpecifications][%s] devLogicId[%d], dieId[%u], ckeBaseAddr[0x%llx], ckeAddr[%u][0x%llx]", __func__,
         devLogicId_, dieId, ckeBaseAddr, id, ckeAddr);
     return HcclResult::HCCL_SUCCESS;
 }

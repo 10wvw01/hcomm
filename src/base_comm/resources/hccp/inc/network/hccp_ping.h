@@ -209,7 +209,7 @@ HCCP_ATTRI_VISI_DEF int RaPingInit(struct PingInitAttr *initAttr, struct PingIni
 /**
  * @ingroup librdma
  * @brief Rdma_agent add target to list
- * @param ping_handle [IN] ping handle info
+ * @param pingHandle [IN] ping handle info
  * @param target [IN] ping target info
  * @param num [IN] num of target
  * @see ra_ping_target_del
@@ -221,7 +221,7 @@ HCCP_ATTRI_VISI_DEF int RaPingTargetAdd(void *pingHandle, struct PingTargetInfo 
 /**
  * @ingroup librdma
  * @brief Rdma_agent trigger ping task start
- * @param ping_handle [IN] ping handle info
+ * @param pingHandle [IN] ping handle info
  * @param attr [IN] ping task attr
  * @see ra_ping_task_stop
  * @retval #zero Success
@@ -232,7 +232,7 @@ HCCP_ATTRI_VISI_DEF int RaPingTaskStart(void *pingHandle, struct PingTaskAttr *a
 /**
  * @ingroup librdma
  * @brief Rdma_agent ping get results
- * @param ping_handle [IN] ping handle info
+ * @param pingHandle [IN] ping handle info
  * @param target [IN/OUT] ping result info
  * @param num [IN/OUT] num of target & num of results got
  * @see ra_ping_target_del
@@ -244,7 +244,7 @@ HCCP_ATTRI_VISI_DEF int RaPingGetResults(void *pingHandle, struct PingTargetResu
 /**
  * @ingroup librdma
  * @brief Rdma_agent del target from list
- * @param ping_handle [IN] ping handle info
+ * @param pingHandle [IN] ping handle info
  * @param target [IN] ping target info
  * @param num [IN] num of target
  * @see ra_ping_target_add
@@ -256,7 +256,7 @@ HCCP_ATTRI_VISI_DEF int RaPingTargetDel(void *pingHandle, struct PingTargetCommI
 /**
  * @ingroup librdma
  * @brief Rdma_agent trigger ping task stop
- * @param ping_handle [IN] ping handle info
+ * @param pingHandle [IN] ping handle info
  * @see ra_ping_task_start
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -266,7 +266,7 @@ HCCP_ATTRI_VISI_DEF int RaPingTaskStop(void *pingHandle);
 /**
  * @ingroup libinit
  * @brief Rdma_agent ping deinitialization
- * @param ping_handle [IN] ping handle info
+ * @param pingHandle [IN] ping handle info
  * @see ra_ping_init
  * @retval #zero Success
  * @retval #non-zero Failure

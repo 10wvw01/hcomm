@@ -2330,7 +2330,7 @@ HcclResult CcuKernel::CollectLoopGroupProfilingInfo(const uint64_t *taskArgs, ui
         }
 
         if (parallelParam != 0) {
-            HCCL_INFO("[GetCcuProfilingInfo] collect lg, residual start i=%lu", i);
+            HCCL_INFO("[GetCcuProfilingInfo] collect lg, residual start i=%u", i);
             uint64_t residual {0};
             CHK_RET(GetArgIndex(varId2VarIdMap, varId2ArgIndexMap, taskArgs, argSize,
                 groupOpSizeInfo_[i].residualId, residual));

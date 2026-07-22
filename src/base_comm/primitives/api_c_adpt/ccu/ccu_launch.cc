@@ -283,7 +283,7 @@ static void ConstructProfilingInfoLog(
             if (profInfo.channelId[idx] == hcomm::INVALID_VALUE_CHANNELID) {
                 break;
             }
-            HCCL_INFO("[%s]idx[%u]: channelId[%u], channelHandle[0x%llx]",
+            HCCL_INFO("[%s]idx[%d]: channelId[%u], channelHandle[0x%llx]",
                 __func__, idx, profInfo.channelId[idx], profInfo.channelHandle[idx]);
         }
     }

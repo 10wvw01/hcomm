@@ -85,7 +85,7 @@ static int NdaMemcpy(void *dst, size_t dstSize, void *src, size_t srcSize, uint3
             break;
         }
         default: {
-            HCCL_ERROR("[MemcpyKindTranslate]Not support the memory copy type[%d].", direct);
+            HCCL_ERROR("[MemcpyKindTranslate]Not support the memory copy type[%u].", direct);
             return -1;
         }
     }

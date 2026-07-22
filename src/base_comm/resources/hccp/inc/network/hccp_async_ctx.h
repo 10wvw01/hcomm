@@ -38,9 +38,9 @@ HCCP_ATTRI_VISI_DEF int RaCtxLmemRegisterAsync(void *ctxHandle, struct MrRegInfo
  * @ingroup librdma
  * @ingroup libudma
  * @brief unregister local mem async
- * @param ctx_handle [IN] ctx handle
- * @param lmem_handle [IN] lmem handle
- * @param req_handle [OUT] async request handle
+ * @param ctxHandle [IN] ctx handle
+ * @param lmemHandle [IN] lmem handle
+ * @param reqHandle [OUT] async request handle
  * @see ra_get_async_req_result
  * @see ra_ctx_lmem_register_async
  * @retval #zero Success
@@ -69,8 +69,8 @@ HCCP_ATTRI_VISI_DEF int RaCtxQpCreateAsync(void *ctxHandle, struct QpCreateAttr 
  * @ingroup librdma
  * @ingroup libudma
  * @brief destroy jetty/qp async
- * @param qp_handle [IN] qp handle
- * @param req_handle [OUT] async request handle
+ * @param qpHandle [IN] qp handle
+ * @param reqHandle [OUT] async request handle
  * @see ra_get_async_req_result
  * @see ra_ctx_qp_create_async
  * @retval #zero Success
@@ -114,7 +114,7 @@ HCCP_ATTRI_VISI_DEF int RaCtxQpImportAsync(void *ctxHandle, struct QpImportInfoT
  * @ingroup libudma
  * @brief unimport jetty async
  * @param rem_qp_handle [IN] qp handle
- * @param req_handle [OUT] async request handle
+ * @param reqHandle [OUT] async request handle
  * @see ra_get_async_req_result
  * @see ra_ctx_qp_import_async
  * @retval #zero Success
