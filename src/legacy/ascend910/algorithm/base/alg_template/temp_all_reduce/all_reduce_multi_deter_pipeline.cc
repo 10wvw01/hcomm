@@ -419,7 +419,7 @@ HcclResult AllReduceMultiDeterPipeline::RunAllGatherInterServer(u32 step,
         step, txDMAMemSliceId, rxDMAMemSliceId, srcMemType, dstMemType);
     HCCL_DEBUG("[%s] txlocalMem: ptr[%p], size[%llu], rxLocalMem: ptr[%p], size[%llu]", __func__,
         txlocalMem.ptr(), txlocalMem.size(), rxLocalMem.ptr(), rxLocalMem.size());
-    HCCL_DEBUG("[%s] send txlocalMem to txSliceId[%llu], recv rxLocalMem from rxSliceId[%llu]",
+    HCCL_DEBUG("[%s] send txlocalMem to txSliceId[%u], recv rxLocalMem from rxSliceId[%u]",
         __func__, txSliceId, rxSliceId);
     HCCL_INFO("[%s] inter-server allgather success", __func__);
     return HCCL_SUCCESS;

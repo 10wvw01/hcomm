@@ -791,7 +791,7 @@ HcclResult hrtMemcpyAddrAsync(void *dst, uint64_t destMax, uint64_t destOffset, 
     CHK_PTR_NULL(stream);
 
     if (count == 0) {
-        HCCL_WARNING("Call hrtMemcpyAddrAsync, count [%d]", count);
+        HCCL_WARNING("Call hrtMemcpyAddrAsync, count [%llu]", count);
         return HCCL_SUCCESS;
     }
 
@@ -994,7 +994,7 @@ HcclResult hrtGetPairDeviceLinkType(u32 phyDevId, u32 otherPhyDevId, LinkTypeInS
     HCCL_ERROR("[hrtGetPairDeviceLinkTypeRaw]Does not support this interface.");
     return HCCL_E_NOT_SUPPORT;
 #endif
-    HCCL_INFO("[hrtGetPairDeviceLinkTypeRaw]phyDevId[%u] otherPhyDevId[%u] linkTypeRaw[%d]",
+    HCCL_INFO("[hrtGetPairDeviceLinkTypeRaw]phyDevId[%u] otherPhyDevId[%u] linkTypeRaw[%lld]",
         phyDevId, otherPhyDevId, linkTypeRaw);
 
     // 若当前为标卡/虚拟机device间通过HCCS直接互联：HCCS_TYPE，device间通过HCCS交换芯片互联：TOPOLOGY_HCCS_SW

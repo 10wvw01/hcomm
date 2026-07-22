@@ -758,7 +758,7 @@ HcclResult GetSocketTypeIn91093(const std::vector<RankInfo> &rankInfos, bool use
         CHK_PRT_RET(ret != RT_ERROR_NONE, HCCL_ERROR("[GetSocketTypeIn91093]rtGetServerIDBySDID failed sdid[0x%08x], serverID[%u], ret[%u]",
             rankInfo.superDeviceId, remoteRankServerId, ret), HCCL_E_RUNTIME);
         isInterServer = (userRankServerId != remoteRankServerId) || (locRank.superPodId != rankInfo.superPodId);
-        HCCL_INFO("[GetSocketTypeIn91093]localSDID[0x%08x], localdevicePhyId[%d], localServerId[%s], localServerIdBySDID[%d], localSuperPodId[%s], " \
+        HCCL_INFO("[GetSocketTypeIn91093]localSDID[0x%08x], localdevicePhyId[%d], localServerId[%s], localServerIdBySDID[%u], localSuperPodId[%s], " \
             "remoteSDID[0x%08x], remotedevicePhyId[%d], remoteServerId[%s], remoteServerIdBySDID[%d], remoteSuperPodId[%s], " \
             "isInterServer[%s]",
             locRank.superDeviceId, locRank.devicePhyId, locRank.serverId.c_str(), userRankServerId, locRank.superPodId.c_str(),
@@ -977,7 +977,7 @@ void Heartbeat::GetSendOpInfoList(OpInfoTagQueueFrame &opInfoTagQueueFrame)
                 opInfoTagQueue[index].opInfoList[opInfoTagQueue[index].opInfoNum] = iter->second;
                 opInfoTagQueue[index].opInfoNum++;
                 isAdd = true;
-                HCCL_DEBUG("[%s]opInfoTagQueue[%d] add success identifier[%s] ", __func__, index, opInfoTagQueue[index].identifier);
+                HCCL_DEBUG("[%s]opInfoTagQueue[%u] add success identifier[%s] ", __func__, index, opInfoTagQueue[index].identifier);
                 break;
             } 
             // 当前 index 对应的 opInfoTagQueue 已经被某个tag 的算子占用
@@ -986,7 +986,7 @@ void Heartbeat::GetSendOpInfoList(OpInfoTagQueueFrame &opInfoTagQueueFrame)
                     opInfoTagQueue[index].opInfoList[opInfoTagQueue[index].opInfoNum] = iter->second;
                     opInfoTagQueue[index].opInfoNum++;
                     isAdd = true;
-                    HCCL_DEBUG("[%s]opInfoTagQueue[%d] has exists and add success identifier[%s] ", __func__, index, opInfoTagQueue[index].identifier);
+                    HCCL_DEBUG("[%s]opInfoTagQueue[%u] has exists and add success identifier[%s] ", __func__, index, opInfoTagQueue[index].identifier);
                     break;
                 }
             }
@@ -1167,7 +1167,7 @@ HcclResult Heartbeat::SendFrame(UIDType &dst, UIDType &crimer, UIDType &informer
                 FormatUId(informer).c_str(),
                 status);
         } else {
-            HCCL_DEBUG("[Heartbeat][SendFrame] Send Not Complete, from [%s] to [%s] about [%s] by [%s] status[%d], expectSize[%u], compSize[%u]",
+            HCCL_DEBUG("[Heartbeat][SendFrame] Send Not Complete, from [%s] to [%s] about [%s] by [%s] status[%d], expectSize[%u], compSize[%llu]",
                 FormatUId(uid_).c_str(),
                 FormatUId(dst).c_str(),
                 FormatUId(crimer).c_str(),
@@ -1216,7 +1216,7 @@ HcclResult Heartbeat::SendFrameWithOpCheck(UIDType &dst, UIDType &crimer, UIDTyp
                 FormatUId(informer).c_str(),
                 status);
         } else {
-            HCCL_DEBUG("[Heartbeat][%s] Send Not Complete, from [%s] to [%s] about [%s] by [%s] status[%d], expectSize[%u], compSize[%u]",
+            HCCL_DEBUG("[Heartbeat][%s] Send Not Complete, from [%s] to [%s] about [%s] by [%s] status[%d], expectSize[%u], compSize[%llu]",
                 __func__,
                 FormatUId(uid_).c_str(),
                 FormatUId(dst).c_str(),
@@ -1628,7 +1628,7 @@ void Heartbeat::InitStuckDetection(CounterStat &counterStat)
 
 void Heartbeat::StuckDetection(uint64_t &cnt, CounterStat &counterStat)
 {
-    HCCL_DEBUG("cnt: %d, isNeedDetect: %d, issueCnt:%llu, interTimes:%d", cnt, counterStat.isNeedDetect,
+    HCCL_DEBUG("cnt: %llu, isNeedDetect: %d, issueCnt:%llu, interTimes:%d", cnt, counterStat.isNeedDetect,
         counterStat.issueCnt, counterStat.couterPrintInter);
     cnt++;
     HcclResult ret = HCCL_SUCCESS;

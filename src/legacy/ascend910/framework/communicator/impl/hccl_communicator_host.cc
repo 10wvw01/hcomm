@@ -2076,7 +2076,7 @@ namespace hccl
             }
             tmpRankInfoList[groupRanks[index]].userRank = index;
             ranksInfo.push_back(tmpRankInfoList[groupRanks[index]]);
-            HCCL_DEBUG("index: %d userRank: %dhost ip: %s host port: %u dev phy id: %d serverIdx:%d",
+            HCCL_DEBUG("index: %u userRank: %dhost ip: %s host port: %u dev phy id: %d serverIdx:%d",
                        index,
                        tmpRankInfoList[groupRanks[index]].userRank,
                        tmpRankInfoList[groupRanks[index]].hostIp.GetReadableAddress(),
@@ -5096,7 +5096,7 @@ namespace hccl
                 // aclgraph场景，首算子清理AIV buff
                 aivClearEnable_ = true;
                 captureModelIds_.insert(modelId);
-                HCCL_INFO("[HcclCommunicator][%s] modelId[%u] is inserted to captureModelIds_", __func__, modelId);
+                HCCL_INFO("[HcclCommunicator][%s] modelId[%llu] is inserted to captureModelIds_", __func__, modelId);
             }
         }
         return HCCL_SUCCESS;
@@ -5125,7 +5125,7 @@ namespace hccl
             CHK_RET(GetModelId(rtModel, modelId));
             for (auto slaveStream : slaveStreams) {
                 CHK_RET(AddStreamToModel(slaveStream.ptr(), rtModel));
-                HCCL_DEBUG("[HcclCommunicator][%s]Add stream[%d] to model[%u] success.", __func__, slaveStream.id(),
+                HCCL_DEBUG("[HcclCommunicator][%s]Add stream[%d] to model[%llu] success.", __func__, slaveStream.id(),
                            modelId);
             }
         }
@@ -6981,7 +6981,7 @@ namespace hccl
         if (opParam.opType != HcclCMDType::HCCL_CMD_ALLREDUCE) {
             count = (count + userRankSize_ - 1) / userRankSize_;
         }
-        HCCL_INFO("[%s] userRankSize=[%u], count=[%u]", __func__, userRankSize_, count);
+        HCCL_INFO("[%s] userRankSize=[%u], count=[%llu]", __func__, userRankSize_, count);
         vector<uint64_t> countList(userRankSize_ * userRankSize_, count);
         vector<uint64_t> displsList(userRankSize_, 0);
         void *pCount = reinterpret_cast<void *>(&countList[0]);
@@ -7435,7 +7435,7 @@ namespace hccl
             opTilingDataBuf_.free();
             opTilingDataBuf_ = HostMem::alloc(opTilingDataSize);
             CHK_PRT_RET(opTilingDataBuf_.ptr() == nullptr,
-                        HCCL_ERROR("[HcclCommunicator][AicpuInitOpTilingDataBuf] in create opTilingDataBuf len[%llu] failed!",
+                        HCCL_ERROR("[HcclCommunicator][AicpuInitOpTilingDataBuf] in create opTilingDataBuf len[%u] failed!",
                                    opTilingDataSize),
                         HCCL_E_INTERNAL);
         }
@@ -7782,7 +7782,7 @@ namespace hccl
             isPostSync_ = false;
         } else {
             u64 dynamicDataSize = CalcOpTilingDynamicDataSize(opParam, opType, GetRankSize(), opTilingInfo.algName);
-            HCCL_DEBUG("[AicpuKfcTilingDataLaunchExt]dynamicDataSize[%u]", dynamicDataSize);
+            HCCL_DEBUG("[AicpuKfcTilingDataLaunchExt]dynamicDataSize[%llu]", dynamicDataSize);
             CHK_RET(AicpuInitOpTilingDataBuf(opParam, opType, kernelName, opTilingInfo, dynamicDataSize));
             CHK_RET(AicpuKfcTilingDataLaunchIn(opParam, deviceContext, kernelName, opTilingInfo,
                                                sizeof(struct OpTilingData) + dynamicDataSize, isCustom));
@@ -8779,10 +8779,10 @@ namespace hccl
     {
         s32 ret = memcpy_s(distSwitchRankList, sizeof(u32) * AICPU_MAX_RANK_NUM, switchRankList_,
                            sizeof(u32) * switchRanksNum_);
-        CHK_PRT_RET(ret != EOK, HCCL_ERROR("[HcclCommunicator][GetSwitchRanks] mem copy switch rank list fail, ret[%u].", ret), HCCL_E_INTERNAL);
+        CHK_PRT_RET(ret != EOK, HCCL_ERROR("[HcclCommunicator][GetSwitchRanks] mem copy switch rank list fail, ret[%d].", ret), HCCL_E_INTERNAL);
         ret = memcpy_s(distSwitchUseBackup, sizeof(bool) * AICPU_MAX_RANK_NUM, switchUseBackup_,
                        sizeof(bool) * switchRanksNum_);
-        CHK_PRT_RET(ret != EOK, HCCL_ERROR("[HcclCommunicator][GetSwitchRanks] mem copy switch use backup fail, ret[%u].", ret), HCCL_E_INTERNAL);
+        CHK_PRT_RET(ret != EOK, HCCL_ERROR("[HcclCommunicator][GetSwitchRanks] mem copy switch use backup fail, ret[%d].", ret), HCCL_E_INTERNAL);
         distSwitchRankNum = switchRanksNum_;
         ret = memcpy_s(distRemoteRankNicStatus, sizeof(u8) * AICPU_MAX_RANK_NUM, remoteRankNicStatus_,
                        sizeof(u8) * userRankSize_);
@@ -8951,14 +8951,14 @@ namespace hccl
             cclbufSize = 0;
         }
         *size = cclbufSize;
-        HCCL_INFO("[%s] GetlocalCCLBuf success, addr[%p], size[%u]", identifier_.c_str(), cclBufferManager_.GetCommCCLBuffer().ptr(), cclbufSize);
+        HCCL_INFO("[%s] GetlocalCCLBuf success, addr[%p], size[%llu]", identifier_.c_str(), cclBufferManager_.GetCommCCLBuffer().ptr(), cclbufSize);
         return HCCL_SUCCESS;
     }
 
     HcclResult HcclCommunicator::GetRemoteCCLBuf(uint32_t remoteRank, void **addr, uint64_t *size)
     {
         CHK_PRT_RET((remoteRank >= AICPU_MAX_RANK_NUM),
-            HCCL_ERROR("[%s] invalid remoteRank[%d]", __func__, remoteRank), HCCL_E_PARA);
+            HCCL_ERROR("[%s] invalid remoteRank[%u]", __func__, remoteRank), HCCL_E_PARA);
         //仅sdma场景
         uint64_t cclbufSize = cclBufferManager_.GetInCCLbufferSize() + cclBufferManager_.GetOutCCLbufferSize() + cclBufferManager_.GetExpBufferSize();
         *addr = p2pCclBuf_[remoteRank];
@@ -8967,7 +8967,7 @@ namespace hccl
             cclbufSize = 0;
         }
         *size = cclbufSize;
-        HCCL_INFO("[%s] GetRemoteCCLBuf success, remoteRank[%u], addr[%p], size[%u]", identifier_.c_str(), remoteRank, p2pCclBuf_[remoteRank], cclbufSize);
+        HCCL_INFO("[%s] GetRemoteCCLBuf success, remoteRank[%u], addr[%p], size[%llu]", identifier_.c_str(), remoteRank, p2pCclBuf_[remoteRank], cclbufSize);
         return HCCL_SUCCESS;
     }
     HcclResult HcclCommunicator::GetKFCWorkSpace(void **addr, uint64_t *size)

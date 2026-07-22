@@ -304,7 +304,7 @@ HcclResult DispatcherAiCpu::SignalWait(HcclRtNotify signal, Stream &stream, u32 
                     (notifyId & notifyGetEventId), taskId, aicpuInfo_.devId, 0,
                     addr, sqeBuffer1, sqeTypeAddr1);
             } else {
-                HCCL_WARNING("%s SignalWait id is not event, please check %d", __func__, notifyId);
+                HCCL_WARNING("%s SignalWait id is not event, please check %u", __func__, notifyId);
             }
         }
     }
@@ -478,7 +478,7 @@ HcclResult DispatcherAiCpu::LaunchNewTask(OpUnfoldCacheEntry *entryPtr, const st
     // 下发多段SQE数组，SQE刷新与下发异步执行
     size_t sqeArrayCount = 0;
     CHK_RET(entryPtr->GetSqeArrayCount(sqeArrayCount));
-    HCCL_INFO("[DispatcherAiCpu][LaunchNewTask] launch new task for sqeArrayCount[%u] in the cache entry at 0x%016llx", sqeArrayCount, entryPtr);
+    HCCL_INFO("[DispatcherAiCpu][LaunchNewTask] launch new task for sqeArrayCount[%zu] in the cache entry at 0x%016llx", sqeArrayCount, entryPtr);
     for (size_t arrayIdx = 0; arrayIdx < sqeArrayCount; ++arrayIdx) {
         // 刷新并获得对应信息 (之前下发到RTSQ的SQE正在异步被消费)
         CHK_RET(entryPtr->UpdateAndGetSqeArray(arrayIdx, userInputMemRanges, userOutputMemRanges, mainStream, slaveStreams,
@@ -491,7 +491,7 @@ HcclResult DispatcherAiCpu::LaunchNewTask(OpUnfoldCacheEntry *entryPtr, const st
                 profL1Enable, profTimestamps.size()),
             HCCL_E_INTERNAL);
         CHK_PRT_RET(profL1Enable && (profTimestamps.size() != (sqeCount + flipInfos.size())),
-            HCCL_ERROR("[DispatcherAiCpu][LaunchNewTask] profL1Enable[%u] profTimestamps.size[%u] sqeCount[%u] flipInfos.size[%u]",
+            HCCL_ERROR("[DispatcherAiCpu][LaunchNewTask] profL1Enable[%u] profTimestamps.size[%u] sqeCount[%zu] flipInfos.size[%u]",
                 profL1Enable, profTimestamps.size(), sqeCount, flipInfos.size()),
             HCCL_E_INTERNAL);
 
@@ -514,7 +514,7 @@ HcclResult DispatcherAiCpu::LaunchNewTask(OpUnfoldCacheEntry *entryPtr, const st
             }
         }
 
-        HCCL_INFO("[DispatcherAiCpu][LaunchNewTask] arrayIdx[%u] flipInfos.size[%u]", arrayIdx, flipInfos.size());
+        HCCL_INFO("[DispatcherAiCpu][LaunchNewTask] arrayIdx[%zu] flipInfos.size[%u]", arrayIdx, flipInfos.size());
 
         // 分段下发
         size_t sqeStartIdx = 0; // 要拷贝的SQE在sqeArray中的起始索引
@@ -524,17 +524,17 @@ HcclResult DispatcherAiCpu::LaunchNewTask(OpUnfoldCacheEntry *entryPtr, const st
             const size_t curZeroTaskidSqeIdx = flipInfos[i].first;
             const size_t curSqeCount = curZeroTaskidSqeIdx - sqeStartIdx + 1;
             CHK_PRT_RET(curZeroTaskidSqeIdx < sqeStartIdx,
-                HCCL_ERROR("[DispatcherAiCpu][LaunchNewTask] curZeroTaskidSqeIdx[%u] < sqeStartIdx[%u]",
+                HCCL_ERROR("[DispatcherAiCpu][LaunchNewTask] curZeroTaskidSqeIdx[%zu] < sqeStartIdx[%zu]",
                     curZeroTaskidSqeIdx, sqeStartIdx),
                 HCCL_E_INTERNAL);
 
             // Wait RTSQ for curSqeCount SQE (including placeholder) space
-            HCCL_INFO("[DispatcherAiCpu][LaunchNewTask] wait rtsq for %u sqe space", curSqeCount);
+            HCCL_INFO("[DispatcherAiCpu][LaunchNewTask] wait rtsq for %zu sqe space", curSqeCount);
             CHK_RET(WaitRtsq(*streamPtr, curSqeCount, true));
 
             // 下发sqeArray[sqeStartIdx, curZeroTaskidSqeIdx)到RTSQ中 (excluding placeholder)
             if (curZeroTaskidSqeIdx > sqeStartIdx) { // 需要下发的cached SQE数量 > 0
-                HCCL_INFO("[DispatcherAiCpu][LaunchNewTask] launch %uth sqeArray[%u:%u)",
+                HCCL_INFO("[DispatcherAiCpu][LaunchNewTask] launch %zuth sqeArray[%zu:%zu)",
                     arrayIdx, sqeStartIdx, curZeroTaskidSqeIdx);
                 CHK_RET(MemcpyRtsq(*streamPtr, curSqeCount - 1,
                     sqeArray + sqeStartIdx * HCCL_SQE_SIZE,
@@ -551,16 +551,16 @@ HcclResult DispatcherAiCpu::LaunchNewTask(OpUnfoldCacheEntry *entryPtr, const st
             // 注意: 由于flipPlaceholder DfxInfo在当前算子下不变, 提前设置, 后续只需要刷新placeholder即可
             const uint16_t curFlipNum = flipInfos[i].second;
             CHK_PRT_RET(curFlipNum == 0,
-                HCCL_ERROR("[DispatcherAiCpu][LaunchNewTask] invalid flipNum[%u]: flipInfoIdx[%u] arrayIdx[%u] zeroTaskidSqeIdx[%u] streamId[%u]",
+                HCCL_ERROR("[DispatcherAiCpu][LaunchNewTask] invalid flipNum[%u]: flipInfoIdx[%zu] arrayIdx[%u] zeroTaskidSqeIdx[%zu] streamId[%d]",
                     curFlipNum, i, arrayIdx, curZeroTaskidSqeIdx, streamId),
                 HCCL_E_INTERNAL);
             CHK_PTR_NULL(addOneFlipPlaceHolderSqe_);
             addOneFlipPlaceHolderSqe_(streamId, curFlipNum, flipPlaceholderTaskId, placeholderSqe, &placeholderSqeType);
-            HCCL_INFO("[DispatcherAiCpu][LaunchNewTask] flip placeholder SQE with flipnum[%u] and streamid[%u]",
+            HCCL_INFO("[DispatcherAiCpu][LaunchNewTask] flip placeholder SQE with flipnum[%u] and streamid[%d]",
                 curFlipNum, streamId);
 
             // 下发placeholder SQE
-            HCCL_INFO("[DispatcherAiCpu][LaunchNewTask] launch placeholder SQE after %uth sqeArray[%u:%u)",
+            HCCL_INFO("[DispatcherAiCpu][LaunchNewTask] launch placeholder SQE after %uth sqeArray[%zu:%zu)",
                 arrayIdx, sqeStartIdx, curZeroTaskidSqeIdx);
             CHK_RET(MemcpyRtsq(*streamPtr, 1, placeholderSqe, &placeholderSqeType, &placeholderSqeDfxInfo,
                 profL1Enable, profTimestamps, profTimestampStartIdx));
@@ -577,11 +577,11 @@ HcclResult DispatcherAiCpu::LaunchNewTask(OpUnfoldCacheEntry *entryPtr, const st
             const size_t remainSqeCount = sqeCount - sqeStartIdx;
 
             // Wait RTSQ for remainSqeCount SQE space
-            HCCL_INFO("[DispatcherAiCpu][LaunchNewTask] wait rtsq for %u sqe space", remainSqeCount);
+            HCCL_INFO("[DispatcherAiCpu][LaunchNewTask] wait rtsq for %zu sqe space", remainSqeCount);
             CHK_RET(WaitRtsq(*streamPtr, remainSqeCount, true));
 
             // 下发sqeArray[sqeStartIdx, sqeCount - 1]到RTSQ中
-            HCCL_INFO("[DispatcherAiCpu][LaunchNewTask] launch %uth sqeArray[%u:%u]", arrayIdx, sqeStartIdx, sqeCount - 1);
+            HCCL_INFO("[DispatcherAiCpu][LaunchNewTask] launch %uth sqeArray[%zu:%u]", arrayIdx, sqeStartIdx, sqeCount - 1);
             CHK_RET(MemcpyRtsq(*streamPtr, remainSqeCount,
                 sqeArray + sqeStartIdx * HCCL_SQE_SIZE,
                 sqeTypeArray + sqeStartIdx,
@@ -788,7 +788,7 @@ HcclResult DispatcherAiCpu::LaunchTask(Stream &stream, bool isBlockLaunch)
         for (size_t i = 0; i < placeholderIdxes.size(); ++i) {
             // [bufferSqeStartIdx, curPlaceholderIdx) -> [cacheableSqeStartIdx, cacheableSqeStartIdx + curPlaceholderIdx - bufferSqeStartIdx)
             const size_t curPlaceholderIdx = placeholderIdxes[i];
-            HCCL_INFO("[DispatcherAicpu][LaunchTask] %uth placeholder copy dispatchedSqeArray[%u:%u) into cachedSqeArrays[%u][%u:%u)", i, bufferSqeStartIdx, curPlaceholderIdx, arrayIdx, cacheableSqeStartIdx, cacheableSqeStartIdx + curPlaceholderIdx - bufferSqeStartIdx);
+            HCCL_INFO("[DispatcherAicpu][LaunchTask] %zuth placeholder copy dispatchedSqeArray[%zu:%zu) into cachedSqeArrays[%zu][%zu:%u)", i, bufferSqeStartIdx, curPlaceholderIdx, arrayIdx, cacheableSqeStartIdx, cacheableSqeStartIdx + curPlaceholderIdx - bufferSqeStartIdx);
             if (curPlaceholderIdx <= bufferSqeStartIdx) { // NO non-placeholder dispatched SQE to admit
                 // NOTE: NO need to change cacheableSqeStartIdx
                 bufferSqeStartIdx = curPlaceholderIdx + 1;
@@ -1088,7 +1088,7 @@ HcclResult DispatcherAiCpu::MemcpyRtsq(Stream& stream, const size_t sqeCount, co
         HCCL_DEBUG("[DispatcherAiCpu][MemcpyRtsq] no sqe, streamId:%d, sqId:%u", streamInfo.actualStreamId, streamInfo.sqId);
         return HCCL_SUCCESS;
     } else if (sqeCount > streamInfo.sqDepth) {
-        HCCL_ERROR("[DispatcherAiCpu][MemcpyRtsq] sqeCount %u should be smaller than sqDepth %u]", sqeCount, streamInfo.sqDepth);
+        HCCL_ERROR("[DispatcherAiCpu][MemcpyRtsq] sqeCount %zu should be smaller than sqDepth %u]", sqeCount, streamInfo.sqDepth);
         return HCCL_E_PTR;
     }
     CHK_PTR_NULL(sqeArray);
@@ -1097,8 +1097,8 @@ HcclResult DispatcherAiCpu::MemcpyRtsq(Stream& stream, const size_t sqeCount, co
     if (profL1Enable) {
         // 会访问profTimestamps[profTimestampStartIdx, profTimestampStartIdx + sqeCount - 1]
         CHK_PRT_RET(profTimestamps.size() == 0, HCCL_ERROR("[DispatcherAiCpu][MemcpyRtsq] empty profTimestamps"), HCCL_E_INTERNAL);
-        CHK_PRT_RET(profTimestampStartIdx >= profTimestamps.size(), HCCL_ERROR("[DispatcherAiCpu][MemcpyRtsq] profTimestampStartIdx[%u] >= profTimestamps.size[%u]", profTimestampStartIdx, profTimestamps.size()), HCCL_E_INTERNAL);
-        CHK_PRT_RET((profTimestampStartIdx + sqeCount - 1) >= profTimestamps.size(), HCCL_ERROR("[DispatcherAiCpu][MemcpyRtsq] profTimestampStartIdx[%u] + sqeCount[%u] - 1 >= profTimestamps.size[%u]", profTimestampStartIdx, sqeCount, profTimestamps.size()), HCCL_E_INTERNAL);
+        CHK_PRT_RET(profTimestampStartIdx >= profTimestamps.size(), HCCL_ERROR("[DispatcherAiCpu][MemcpyRtsq] profTimestampStartIdx[%zu] >= profTimestamps.size[%u]", profTimestampStartIdx, profTimestamps.size()), HCCL_E_INTERNAL);
+        CHK_PRT_RET((profTimestampStartIdx + sqeCount - 1) >= profTimestamps.size(), HCCL_ERROR("[DispatcherAiCpu][MemcpyRtsq] profTimestampStartIdx[%zu] + sqeCount[%zu] - 1 >= profTimestamps.size[%u]", profTimestampStartIdx, sqeCount, profTimestamps.size()), HCCL_E_INTERNAL);
     }
 
     // 获得RTSQ的head和tail
@@ -1111,7 +1111,7 @@ HcclResult DispatcherAiCpu::MemcpyRtsq(Stream& stream, const size_t sqeCount, co
 
     // Dump debug information
     const uint32_t newTail = (tail + sqeCount) % streamInfo.sqDepth;
-    HCCL_INFO("[DispatcherAicpu][MemcpyRtsq] before memcpy, sqid:%d sqeCount:%u head:%u curtail:%u newTail:%u", streamInfo.sqId, sqeCount, head, tail, newTail);
+    HCCL_INFO("[DispatcherAicpu][MemcpyRtsq] before memcpy, sqid:%d sqeCount:%zu head:%u curtail:%u newTail:%u", streamInfo.sqId, sqeCount, head, tail, newTail);
 
     // 准备memcpy中目的末端基地址 (RTSQ从tail开始拷贝, [head, tail)为待执行SQE)
     uint8_t *rtsqSqeTailBaseAddr = reinterpret_cast<uint8_t *>(streamInfo.sqBaseAddr) + tail * HCCL_SQE_SIZE;
@@ -1202,7 +1202,7 @@ HcclResult DispatcherAiCpu::MemcpyRtsq(Stream& stream, const size_t sqeCount, co
 
                 // 向SQE ring buffer末端拷贝SQE信息[reportSqeCount, reportSqeCount + tmpSqeCount - 1] (只用于profiling上报, 不会下发)
                 const size_t tmpSqeCount = std::min(sqeCount - reportSqeCount, sqeTailLeft);
-                HCCL_INFO("[DispatcherAicpu][MemcpyRtsq] report sqe profiling, sqeCount[%u] reportSqeCount[%u] tailSqeIdx[%u] sqeTailLeft[%u] tmpSqeCount[%u]", sqeCount, reportSqeCount, sqeContextBuffer->tailSqeIdx, sqeTailLeft, tmpSqeCount);
+                HCCL_INFO("[DispatcherAicpu][MemcpyRtsq] report sqe profiling, sqeCount[%u] reportSqeCount[%zu] tailSqeIdx[%u] sqeTailLeft[%zu] tmpSqeCount[%zu]", sqeCount, reportSqeCount, sqeContextBuffer->tailSqeIdx, sqeTailLeft, tmpSqeCount);
 
                 // 拷贝SQE内容
                 CHK_SAFETY_FUNC_RET(memcpy_s(sqeLocalBuffTailBaseAddr, sqeTailLeft * HCCL_SQE_SIZE, sqeArray + reportSqeCount * HCCL_SQE_SIZE, tmpSqeCount * HCCL_SQE_SIZE));

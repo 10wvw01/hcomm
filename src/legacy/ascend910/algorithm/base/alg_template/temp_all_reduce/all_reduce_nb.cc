@@ -131,7 +131,7 @@ HcclResult AllReduceNB::PrepareRunAsync(const u32 rank, const u32 rankSize, cons
 
         if (HcclCheckLogLevel(HCCL_LOG_DEBUG)) {
             for (size_t j = 0; j < slices_.size(); j++) {
-                HCCL_DEBUG("rank[%u] slice[%u]: offset[%llu] size[%llu]", rank, j, slices_[j].offset, slices_[j].size);
+                HCCL_DEBUG("rank[%u] slice[%zu]: offset[%llu] size[%llu]", rank, j, slices_[j].offset, slices_[j].size);
             }
         }
     }

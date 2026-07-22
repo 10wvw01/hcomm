@@ -1033,7 +1033,7 @@ HcclResult TaskOrchestrator::ActiveRecordMain(u16 sqId)
 {
     auto ctx = AicpuGetComContext();
     HcclComStreamInfo *streamInfo = &ctx->streamInfo[sqId];
-    HCCL_DEBUG("ActiveStream rankId:%d, devId:%d, sqId:%lu, sqeCnt:%d",
+    HCCL_DEBUG("ActiveStream rankId:%u, devId:%d, sqId:%lu, sqeCnt:%d",
         sqId,
         ctx->devId,
         streamInfo->sqId,
@@ -1163,7 +1163,7 @@ void TaskOrchestrator::PrintTimeOutSqInfo(AicpuComContext *ctx, u64 timeThreshol
         SqeInfo sqeInfo;
         auto headRet = AicpuSqeContext::QuerySqeInfoByHead(i, sqHead, &sqeInfo);
         if (headRet != HCCL_SUCCESS) {
-            HCCL_ERROR("QuerySqeInfoByHead status failed. ret = %u sqHead:%d", headRet, sqHead);
+            HCCL_ERROR("QuerySqeInfoByHead status failed. ret = %u sqHead:%u", headRet, sqHead);
             continue;
         }
         HCCL_ERROR("KFC timeout..[%lu]s, commId %s, stream %u sqid %d head %u tail %u. SqeInfo:%s",

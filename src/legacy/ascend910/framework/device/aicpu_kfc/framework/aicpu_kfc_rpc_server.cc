@@ -24,7 +24,7 @@ void AicpuKfcRpcServer::Init(u64 workSpaceAddr, uint32_t notifyOff, uint16_t not
 
     // 为提升效率，workspace 必须512 对齐
     u64 addr = workSpaceAddr;
-    HCCL_DEBUG("AicpuKfcRpcServer::Init addr:%u", addr);
+    HCCL_DEBUG("AicpuKfcRpcServer::Init addr:%llu", addr);
 
     // 规划每个AIV的消息接收地址， 总计使用： MAX_AIV_NUM * HCCL_MSG_CNT
     if (static_cast<TASK_PREPARE_POSITION>(tilingData_->preparePosition) == TASK_PREPARE_HOST) {
@@ -121,7 +121,7 @@ bool AicpuKfcRpcServer::RcvMsg(AivAicpuOpParam *rMsg, uint32_t aivID, uint8_t ms
         GenMsgByTaskParam(rMsg);
         genTaskNum_++;
     } else {
-        HCCL_DEBUG("RcvMsg on msg:%p, aivId:%d, pos:%d", msg, aivID, pos);
+        HCCL_DEBUG("RcvMsg on msg:%p, aivId:%u, pos:%d", msg, aivID, pos);
 
 #ifdef __aarch64__
         __asm__ __volatile__("dsb ld" : : : "memory");

@@ -851,7 +851,7 @@ HcclResult TransportDeviceIbverbs::RdmaSendAsync(
         }
 
         u32 dbIndex = static_cast<u32>(opRspVec[i].db.dbIndex);
-        HCCL_DEBUG("dbIndex = [%d]", dbIndex);
+        HCCL_DEBUG("dbIndex = [%u]", dbIndex);
         u64 dbInfo = static_cast<u64>(opRspVec[i].db.dbInfo);
 
         ret = dispatcher_->RdmaSend(dbIndex, dbInfo, stream, taskInfo);
@@ -882,7 +882,7 @@ HcclResult TransportDeviceIbverbs::RdmaSendAsync(struct SendWr &wr, Stream &stre
     CHK_RET(SendWrList(1U, &wrInfoTmp, &opRsp));
     u32 dbIndex = static_cast<u32>(opRsp.db.dbIndex);
     u64 dbInfo = static_cast<u64>(opRsp.db.dbInfo);
-    HCCL_DEBUG("dbIndex = [%d]", dbIndex);
+    HCCL_DEBUG("dbIndex = [%u]", dbIndex);
     RdmaTaskInfo taskInfo = {};
     taskInfo.remoteRank = machinePara_.remoteWorldRank;
     taskInfo.rdmaType = (wqeType == WqeType::WQE_TYPE_DATA) ? RdmaType::RDMA_SEND_PAYLOAD : RdmaType::RDMA_SEND_NOTIFY;

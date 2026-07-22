@@ -93,7 +93,7 @@ HcclResult HcclRemoteNotifyRecord(StreamHandle streamHandle, HcclMemTransport me
 {
     CHK_PTR_NULL(streamHandle);
     CHK_PTR_NULL(memTransport);
-    HCCL_DEBUG("[HcclRemoteNotifyRecord]streamHandle[%p], memTransport[%p], notifyIndex[%d].",
+    HCCL_DEBUG("[HcclRemoteNotifyRecord]streamHandle[%p], memTransport[%p], notifyIndex[%u].",
         streamHandle, memTransport, notifyIndex);
     Stream *stream = reinterpret_cast<Stream*>(streamHandle);
     return reinterpret_cast<Transport*>(memTransport)->Post(notifyIndex, *stream);

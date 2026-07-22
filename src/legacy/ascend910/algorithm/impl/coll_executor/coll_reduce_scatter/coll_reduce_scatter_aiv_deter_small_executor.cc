@@ -119,7 +119,7 @@ HcclResult CollReduceScatterAivDeterSmallExecutor::GetAivExecParam(const OpParam
  
     u32 localRank = level0CommInfo.localRank;
     u32 localRankSize = level0CommInfo.localRankSize;
-    HCCL_DEBUG("[CollReduceScatterAivDeterSmallExecutor][GetAivExecParam] userRank [%d] localRank [%d]",
+    HCCL_DEBUG("[CollReduceScatterAivDeterSmallExecutor][GetAivExecParam] userRank [%d] localRank [%u]",
         topoAttr_.userRank, localRank);
  
     for (u32 i = 0; i < localRankSize; i++) {

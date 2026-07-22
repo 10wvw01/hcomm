@@ -112,23 +112,23 @@ HcclResult BroadcastHD::RunAsync(const u32 rank, const u32 rankSize, const std::
             if (step != 0) {
                 ret = RunReceive(rank, step, rankSize, links);
                 CHK_PRT_RET(ret != HCCL_SUCCESS,
-                    HCCL_ERROR("[BroadcastHD][RunAsync]rank[%u] count[%llu] step [%llu] failed in RunReceive step",
+                    HCCL_ERROR("[BroadcastHD][RunAsync]rank[%u] count[%llu] step [%u] failed in RunReceive step",
                         rank, count_, step), ret);
             } else if (rank != root_) {
                 ret = RunReceiveFirst(rank, rankSize, links);
                 CHK_PRT_RET(ret != HCCL_SUCCESS,
-                    HCCL_ERROR("[BroadcastHD][RunAsync]rank[%u] count[%llu] step [%llu] failed in RunReceiveFirst step",
+                    HCCL_ERROR("[BroadcastHD][RunAsync]rank[%u] count[%llu] step [%u] failed in RunReceiveFirst step",
                         rank, count_, step), ret);
             } else {
                 ret = RunSendFirst(rank, rankSize, links);
                 CHK_PRT_RET(ret != HCCL_SUCCESS,
-                    HCCL_ERROR("[BroadcastHD][RunAsync]rank[%u] count[%llu] step [%llu] failed in RunSendFirst step",
+                    HCCL_ERROR("[BroadcastHD][RunAsync]rank[%u] count[%llu] step [%u] failed in RunSendFirst step",
                         rank, count_, step), ret);
             }
         } else {
             ret = RunSend(rank, step, rankSize, links);
             CHK_PRT_RET(ret != HCCL_SUCCESS,
-                HCCL_ERROR("[BroadcastHD][RunAsync]rank[%u] count[%llu] step [%llu] failed in RunSend step",
+                HCCL_ERROR("[BroadcastHD][RunAsync]rank[%u] count[%llu] step [%u] failed in RunSend step",
                     rank, count_, step), ret);
         }
     }
@@ -161,7 +161,7 @@ HcclResult BroadcastHD::RunFinalStep(u32 rank, u32 rankSize, const std::vector<L
         DeviceMem userMemIn = DeviceMem::create(opInfo_->inputAddr, count_ * unitSize);
         DeviceMem commMemOut = DeviceMem::create(outputMem_.ptr(), count_ * unitSize);
         CHK_RET(HcclD2DMemcpyAsync(dispatcher_, userMemIn, commMemOut, stream_));
-        HCCL_INFO("final local cpy step %llu, rank %llu", nSteps_ - 1, rank);
+        HCCL_INFO("final local cpy step %llu, rank %u", nSteps_ - 1, rank);
     }
     return HCCL_SUCCESS;
 }

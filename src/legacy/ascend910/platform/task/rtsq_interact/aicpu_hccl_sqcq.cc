@@ -37,7 +37,7 @@ HcclResult QuerySqBaseAddr(uint32_t devId, uint32_t sqId, u64 &outVal)
     queryinfo.prop = DRV_SQCQ_PROP_SQ_BASE;
     uint32_t ret = halSqCqQuery(devId, &queryinfo);
     if (ret != 0) {
-        HCCL_ERROR("halSqCqQuery base addr failed. ret = %d sqid:%d\n", ret, queryinfo.sqId);
+        HCCL_ERROR("halSqCqQuery base addr failed. ret = %u sqid:%d\n", ret, queryinfo.sqId);
         return HCCL_E_DRV;
     }
 
@@ -61,7 +61,7 @@ HcclResult QuerySqStatusByType(uint32_t devId, uint32_t sqId, drvSqCqPropType_t 
     queryinfo.prop = type;
     uint32_t ret = halSqCqQuery(devId, &queryinfo);
     if (ret != 0) {
-        HCCL_ERROR("halSqCqQuery %d failed. ret = %d sqid:%d\n", type, ret, queryinfo.sqId);
+        HCCL_ERROR("halSqCqQuery %d failed. ret = %u sqid:%d\n", type, ret, queryinfo.sqId);
         return HCCL_E_DRV;
     }
     outVal = queryinfo.value[0];
@@ -73,13 +73,13 @@ HcclResult QuerySqStatus(uint32_t devId, uint32_t sqId, uint32_t &sqHead, uint32
 {
     HcclResult ret = QuerySqStatusByType(devId, sqId, DRV_SQCQ_PROP_SQ_TAIL, sqTail);
     if (ret != 0) {
-        HCCL_ERROR(" halSqCqQuery TAIL failed. ret = %d sqid:%d\n", ret, sqId);
+        HCCL_ERROR(" halSqCqQuery TAIL failed. ret = %u sqid:%u\n", ret, sqId);
         return ret;
     }
 
     ret = QuerySqStatusByType(devId, sqId, DRV_SQCQ_PROP_SQ_HEAD, sqHead);
     if (ret != 0) {
-        HCCL_ERROR(" halSqCqQuery HEAD failed. ret = %d sqid:%d\n", ret, sqId);
+        HCCL_ERROR(" halSqCqQuery HEAD failed. ret = %u sqid:%u\n", ret, sqId);
         return ret;
     }
 
@@ -100,7 +100,7 @@ HcclResult ConfigSqStatusByType(uint32_t devId, uint32_t sqId, drvSqCqPropType_t
     configInfo.value[0] = value;
     uint32_t ret = halSqCqConfig(devId, &configInfo);
     if (ret != 0) {
-        HCCL_ERROR("halSqCqConfig %d failed. ret = %d sqid:%d, type:%d, value:%d", type, ret, configInfo.sqId,
+        HCCL_ERROR("halSqCqConfig %d failed. ret = %u sqid:%d, type:%d, value:%u", type, ret, configInfo.sqId,
             type, value);
         return HCCL_E_DRV;
     }

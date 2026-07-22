@@ -118,7 +118,7 @@ HcclResult ProfilingManager::CallMsprofReportAdditionInfo(uint32_t type, uint64_
     reporterData.timeStamp = timeStamp;
     s32 sret = memcpy_s(reporterData.data, sizeof(reporterData.data), data, len);
     CHK_PRT_RET(sret != EOK, 
-            HCCL_ERROR("memcpy failed. errorno:[%d] level:[%hu] type:[%u] threadId:[%u] sizeof_data[%zu] len:[%u] timeStamp:[%llu]",
+            HCCL_ERROR("memcpy failed. errorno:[%d] level:[%hu] type:[%u] threadId:[%u] sizeof_data[%zu] len:[%d] timeStamp:[%llu]",
                 sret, reporterData.level, type, reporterData.threadId, sizeof(reporterData.data), len, timeStamp), 
             HCCL_E_MEMORY);
     HCCL_DEBUG("CallMsprofReportAdditionInfo, AdditionInfoType[%u]", type);
@@ -165,7 +165,7 @@ HcclResult ProfilingManager::ReportTaskInfo(s32 streamId, void* ctxPtr)
     hccl::SqeRingBuffer *sqeContextBuffer = &(sqeContext->buffer);
     CHK_PTR_NULL(sqeContextBuffer);
     u32 startSqeIdx = GetStartReportSqeIdx(streamId);
-    HCCL_INFO("[ReportTaskInfo] Rank:%u, stream:%u, sqeNum:%u, startSqeIdx:%u, curSqeTailIdx: %u", profInfo.rankId, streamId,
+    HCCL_INFO("[ReportTaskInfo] Rank:%u, stream:%d, sqeNum:%u, startSqeIdx:%u, curSqeTailIdx: %u", profInfo.rankId, streamId,
         sqeContextBuffer->tailSqeIdx - startSqeIdx, startSqeIdx, sqeContextBuffer->tailSqeIdx);
     MsprofAicpuHcclTaskInfo taskInfos[HCCLINFO_REPORT_BATCH_NUM] = {};
     auto endIdx = static_cast<uint32_t>(sqeContextBuffer->tailSqeIdx);
@@ -249,7 +249,7 @@ HcclResult ProfilingManager::ReportHcclOpInfo(MsprofAicpuHCCLOPInfo& hcclOpInfo,
         taskId = AicpuGetTaskId();
     }
 
-    HCCL_INFO("[ProfilingManager] ReportHcclOpInfo streamId = %u, taskId = %u", streamId, taskId);
+    HCCL_INFO("[ProfilingManager] ReportHcclOpInfo streamId = %u, taskId = %llu", streamId, taskId);
 
     hcclOpInfo.algType = GetProfHashId(algTypeStr.c_str(), algTypeStr.length());
     hcclOpInfo.taskId = taskId;
@@ -278,7 +278,7 @@ HcclResult ProfilingManager::ReportMainStreamTask(hccl::Stream& stream, uint16_t
         aicpuKernelTaskId = AicpuGetTaskId();
         aicpuKernelStreamId = AicpuGetStreamId();
     }
-    HCCL_INFO("[ReportMainStreamTask] aicpuKernelStreamId = %u, aicpuKernelTaskId = %u", aicpuKernelStreamId, aicpuKernelTaskId);
+    HCCL_INFO("[ReportMainStreamTask] aicpuKernelStreamId = %u, aicpuKernelTaskId = %llu", aicpuKernelStreamId, aicpuKernelTaskId);
     MsprofAicpuHcclMainStreamTask flagtask{};
     flagtask.streamId = stream.id();
     flagtask.taskId = taskId;

@@ -89,7 +89,7 @@ HcclResult HcomCheckRankTable(const char *rankTableM, u32 &rankTableSize)
             "EI0004",
             std::vector<std::string>({"ranktable_path", "error_reason"}),
             std::vector<std::string>({std::string(rankTableM), "rankTable path length is " + std::to_string(rankTableLen) + ", expect value is 0~" + std::to_string(STRING_MAX_LENGTH)}));
-        HCCL_ERROR("[%s][%s]errNo[0x%016llx] rankTable string is invalid, len is %u", LOG_KEYWORDS_INIT_GROUP.c_str(),
+        HCCL_ERROR("[%s][%s]errNo[0x%016llx] rankTable string is invalid, len is %zu", LOG_KEYWORDS_INIT_GROUP.c_str(),
             LOG_KEYWORDS_RANKTABLE_CONFIG.c_str(), HCOM_ERROR_CODE(HCCL_E_PARA), rankTableLen);
         return HCCL_E_PARA;
     }
@@ -293,7 +293,7 @@ HcclResult HcomCheckGroupName(const char *group)
     if (group != nullptr) {
         u32 groupLen = strnlen(group, GROUP_NAME_MAX_LEN + 1);
         if (groupLen == (GROUP_NAME_MAX_LEN + 1) || groupLen == 0) {
-            HCCL_ERROR("[Check][GroupName]errNo[0x%016llx] group name[%s] length[%lu] is invalid",
+            HCCL_ERROR("[Check][GroupName]errNo[0x%016llx] group name[%s] length[%u] is invalid",
                 HCOM_ERROR_CODE(HCCL_E_PARA), group, groupLen);
             return HCCL_E_PARA;
         }

@@ -161,7 +161,7 @@ HcclResult CollAlltoAllMeshAivExecutor::GetAivExecParam(const OpParam& param, Al
  
     u32 localRank = level0CommInfo.localRank;
     u32 localRankSize = level0CommInfo.localRankSize;
-    HCCL_DEBUG("[CollAlltoAllMeshAivExecutor][GetAivExecParam] userRank [%d] localRank [%d]",
+    HCCL_DEBUG("[CollAlltoAllMeshAivExecutor][GetAivExecParam] userRank [%d] localRank [%u]",
         topoAttr_.userRank, localRank);
  
     for (u32 i = 0; i < localRankSize; i++) {

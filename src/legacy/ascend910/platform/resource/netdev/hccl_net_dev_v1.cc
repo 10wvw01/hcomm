@@ -141,7 +141,7 @@ HcclResult HcclNetDevGetBusAddrV1(HcclDeviceId dstDevId, HcclAddress *busAddr)
     bool isHostUseDevNic;
     CHK_RET(IsHostUseDevNic(isHostUseDevNic));
     u32 tempDevicePhyId = hccl::DEFAULT_PHY_ID;
-    HCCL_DEBUG("[%s]HcclNetDevGetBusAddr, deviceLogicId[%u], devicePhyId[%u], nicDeploy[%d], hasBackup[%d],"
+    HCCL_DEBUG("[%s]HcclNetDevGetBusAddr, deviceLogicId[%d], devicePhyId[%u], nicDeploy[%d], hasBackup[%d],"
                " tempDevicePhyId[%u]",
         __func__,
         localDeviceLogicId,
@@ -182,7 +182,7 @@ HcclResult HcclNetDevGetNicAddrV1(int32_t devicePhyId, HcclAddress **addr, uint3
     bool isHostUseDevNic;
     CHK_RET(IsHostUseDevNic(isHostUseDevNic));
     u32 tempDevicePhyId = hccl::DEFAULT_PHY_ID;
-    HCCL_DEBUG("[%s]HcclNetDevGetBusAddr, deviceLogicId[%u], devicePhyId[%u], nicDeploy[%d], hasBackup[%d],"
+    HCCL_DEBUG("[%s]HcclNetDevGetBusAddr, deviceLogicId[%u], devicePhyId[%d], nicDeploy[%d], hasBackup[%d],"
                " tempDevicePhyId[%u]",
         __func__,
         deviceLogicId,

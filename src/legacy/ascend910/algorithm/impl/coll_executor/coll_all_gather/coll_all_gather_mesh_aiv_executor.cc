@@ -142,7 +142,7 @@ HcclResult CollAllGatherMeshAivExecutor::GetAivExecParam(const OpParam& param, A
  
     u32 localRank = level0CommInfo.localRank;
     u32 localRankSize = level0CommInfo.localRankSize;
-    HCCL_DEBUG("[CollAllGatherMeshAivExecutor][GetAivExecParam] userRank [%d] localRank [%d]",
+    HCCL_DEBUG("[CollAllGatherMeshAivExecutor][GetAivExecParam] userRank [%d] localRank [%u]",
         topoAttr_.userRank, localRank);
  
     for (u32 i = 0; i < localRankSize; i++) {
@@ -182,7 +182,7 @@ HcclResult CollAllGatherMeshAivExecutor::KernelRun(const OpParam &param, ExecMem
  
     u32 localRank = level0CommInfo.localRank;
     u32 localRankSize = level0CommInfo.localRankSize;
-    HCCL_DEBUG("[CollAllGatherMeshAivExecutor][KernelRun] userRank [%d] localRank [%d]",
+    HCCL_DEBUG("[CollAllGatherMeshAivExecutor][KernelRun] userRank [%d] localRank [%u]",
         topoAttr_.userRank, localRank);
  
     for (u32 i = 0; i < localRankSize; i++) {

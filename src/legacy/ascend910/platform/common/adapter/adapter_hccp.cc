@@ -517,7 +517,7 @@ s32 hrtRaPollCq(QpHandle handle, bool is_send_cq, unsigned int num, void *wc)
     CHK_PTR_NULL(wc);
 
     u32 ret = DlRaFunction::GetInstance().dlRaPollCq(handle, is_send_cq, num, wc);
-    CHK_PRT_RET(static_cast<u32>(ret) > num, HCCL_ERROR("[hrtRaPollCq] PollCq fail. return[%d]", ret), ret);
+    CHK_PRT_RET(static_cast<u32>(ret) > num, HCCL_ERROR("[hrtRaPollCq] PollCq fail. return[%u]", ret), ret);
     return ret;
 }
 
@@ -526,7 +526,7 @@ s32 HrtRaPollTypicalCq(void* cqHandle, u32 num, void *wc)
     CHK_PTR_NULL(cqHandle);
     CHK_PTR_NULL(wc);
     u32 ret = DlRaFunction::GetInstance().dlRaPollTypicalCq(cqHandle, num, wc);
-    CHK_PRT_RET(static_cast<u32>(ret) > num, HCCL_ERROR("[HrtRaPollTypicalCq] PollCq fail. return[%d]", ret), ret);
+    CHK_PRT_RET(static_cast<u32>(ret) > num, HCCL_ERROR("[HrtRaPollTypicalCq] PollCq fail. return[%u]", ret), ret);
     return ret;
 }
 
@@ -1112,7 +1112,7 @@ HcclResult hrtRaSocketAcceptCreditAdd(struct SocketListenInfoT conn[], u32 num, 
 {
     s32 ret = 0;
     ret = DlRaFunction::GetInstance().dlRaSocketAcceptCreditAdd(conn, num, creditLimit);
-    CHK_PRT_RET(ret != 0, HCCL_ERROR("socket accept credit add failed, ret[%d], port[%u], creditLimit[%d]",
+    CHK_PRT_RET(ret != 0, HCCL_ERROR("socket accept credit add failed, ret[%d], port[%u], creditLimit[%u]",
         ret, conn[0].port, creditLimit), HCCL_E_TCP_CONNECT);
     return HCCL_SUCCESS;
 }
@@ -1223,7 +1223,7 @@ HcclResult IsSupportRaSocketAbort(bool& isSupportRaSocketAbort)
     if (configVersion >= SOCKET_ABORT_VERSION) {
         isSupportRaSocketAbort = true;
     }
-    HCCL_INFO("isSupportRaSocketAbort support:%d, configVersion:%d", isSupportRaSocketAbort, configVersion);
+    HCCL_INFO("isSupportRaSocketAbort support:%d, configVersion:%u", isSupportRaSocketAbort, configVersion);
     return HCCL_SUCCESS;
 }
 
@@ -1345,7 +1345,7 @@ s32 hrtRaGetSockets(u32 role, struct SocketInfoT conn[], u32 num, u32 *connected
 HcclResult hrtRaNonBlockGetSockets(u32 role, struct SocketInfoT conn[], u32 num, u32 *connectedNum)
 {
     CHK_PTR_NULL(conn);
-    CHK_PRT_RET(num == 0, HCCL_ERROR("[hrtRaBlockGetSockets]ra get rasocket para error, num[%d]", num), HCCL_E_PARA);
+    CHK_PRT_RET(num == 0, HCCL_ERROR("[hrtRaBlockGetSockets]ra get rasocket para error, num[%u]", num), HCCL_E_PARA);
     s32 ret = DlRaFunction::GetInstance().dlRaGetSockets(role, conn, num, connectedNum);
     if (ret == 0) {
         return HCCL_SUCCESS;
@@ -1624,7 +1624,7 @@ HcclResult IsSupportHdcAsync(bool &isSupportHdcAsync)
         isSupportHdcAsync = true;
     }
 
-    HCCL_INFO("[IsSupportHdcAsync] isSupportHdcAsync[%d], version[%d]", isSupportHdcAsync, version);
+    HCCL_INFO("[IsSupportHdcAsync] isSupportHdcAsync[%d], version[%u]", isSupportHdcAsync, version);
     return HCCL_SUCCESS;
 }
 

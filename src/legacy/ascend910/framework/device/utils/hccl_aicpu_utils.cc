@@ -178,7 +178,7 @@ HcclResult HcclAicpuUtils::PostSend(const AicpuComContext &ctx, u32 remoteRankId
         u64 remBuffSize = remoteBuf[index].size;
         u64 locBuffSize = localBuf[index].size;
         CHK_PRT_RET(remBuffSize != locBuffSize,
-            HCCL_ERROR("[AicpuIbverbs][PostSend] remoteBuf size %u is not equal localBuffer size %u ",
+            HCCL_ERROR("[AicpuIbverbs][PostSend] remoteBuf size %llu is not equal localBuffer size %llu ",
             remBuffSize, locBuffSize), HCCL_E_PARA);
         // 获取WR的lkey和rkey
         CHK_RET(Getkey(ctx, remoteRankId, localBuf[index].addr, locBuffSize, lkey, LOCAL));
@@ -245,7 +245,7 @@ HcclResult HcclAicpuUtils::PostSend(const u32 lKey, const u32 rKey, const struct
     u32 memNum = 1;
     struct hccl::TransportDeviceNormalData ibversDataforRemoteRank;
     ibversDataforRemoteRank.qpInfo = qpInfo;
-    HCCL_INFO("remBuffSize is [%u], locBuffSize is [%u], localMems.addr is [%p], localMems.size is [%u],"
+    HCCL_INFO("remBuffSize is [%llu], locBuffSize is [%llu], localMems.addr is [%p], localMems.size is [%u],"
         "localMems.key is [%u], remoteMems.addr is [%p], remoteMems.size is [%u], remoteMems.key is [%u],"
         "ibversDataforRemoteRank.qpInfo.qpPtr is [%p]", remBuffSize, locBuffSize, localMems.addr, localMems.size,
         localMems.key, remoteMems.addr, remoteMems.size, remoteMems.key, ibversDataforRemoteRank.qpInfo.qpPtr);

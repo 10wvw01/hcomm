@@ -414,7 +414,7 @@ HcclResult SendRecvExecutor::ReceiveRunByPollCq(DeviceMem& receiveBuffer)
         if (ret == HCCL_SUCCESS && completeNum == 1) {
             HCCL_INFO("[SendRecvExecutor][ReceiveRunByPollCq] Exec hrtRaRecvWrlist success.");
         } else {
-            HCCL_ERROR("[SendRecvExecutor][ReceiveRunByPollCq] In RdmaDataTransport, hrtRaRecvWrlist failed. ret[%d], completeNum[%d].",
+            HCCL_ERROR("[SendRecvExecutor][ReceiveRunByPollCq] In RdmaDataTransport, hrtRaRecvWrlist failed. ret[%d], completeNum[%u].",
                 ret, completeNum);
             return HCCL_E_NETWORK;
         }
@@ -747,7 +747,7 @@ HcclResult SendRecvExecutor::ProcessRCQ(AscendMrInfo* lastMRInfo)
     if (ret == HCCL_SUCCESS && completeNum == 1) {
         HCCL_INFO("[SendRecvExecutor][TestBatchPutMR] Exec hrtRaRecvWrlist success.");
     } else {
-        HCCL_ERROR("[SendRecvExecutor][TestBatchPutMR] In RdmaDataTransport, hrtRaRecvWrlist failed. ret[%d], completeNum[%d].",
+        HCCL_ERROR("[SendRecvExecutor][TestBatchPutMR] In RdmaDataTransport, hrtRaRecvWrlist failed. ret[%d], completeNum[%u].",
             ret, completeNum);
         return HCCL_E_NETWORK;
     }

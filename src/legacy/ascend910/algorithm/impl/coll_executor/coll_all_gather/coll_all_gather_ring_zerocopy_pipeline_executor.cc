@@ -41,7 +41,7 @@ u64 CollAllGatherRingZerocopyPipelineExecutor::CalcLoopMaxCount(const u64 cclBuf
     u32 serverNumPerSuperPod = topoAttr_.serverNum / topoAttr_.superPodNum;
     u32 bufferSliceNum = std::max(2U, serverNumPerSuperPod);
     u64 maxCountPerLoop = cclBuffSize / bufferSliceNum / HCCL_MIN_SLICE_ALIGN * HCCL_MIN_SLICE_ALIGN / unitSize;
-    HCCL_INFO("[%s] tag[%s] maxCountPerLoop[%u]", __func__, tag_.c_str(), maxCountPerLoop);
+    HCCL_INFO("[%s] tag[%s] maxCountPerLoop[%llu]", __func__, tag_.c_str(), maxCountPerLoop);
     return maxCountPerLoop;
 }
 

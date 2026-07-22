@@ -162,7 +162,7 @@ void AddOneEventResetSqeV2(uint16_t streamId, int32_t eventId, uint16_t taskId, 
 
     sqe->reg_addr_low = static_cast<uint32_t>(addr & MASK_32_BIT);
     sqe->reg_addr_high = static_cast<uint32_t>((addr >> UINT32_BIT_NUM) & MASK_17_BIT);
-    HCCL_INFO("[SQE] event_reset: eventId=%u, streamId=%u, taskId=%u, addr:%p", eventId, streamId, taskId, addr);
+    HCCL_INFO("[SQE] event_reset: eventId=%d, streamId=%u, taskId=%u, addr:%p", eventId, streamId, taskId, addr);
 }
 
 void AddOneEventRecordSqeV2(uint16_t streamId, int32_t eventId, uint16_t taskId, const uint8_t *sqeIn, uint8_t *sqeType)

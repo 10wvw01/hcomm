@@ -1059,7 +1059,7 @@ HcclResult CommAHCAlignInfo::CalcIntraSlicesAndLinks(const u32 rank, const u32 d
         / globalTotalSliceSegment_ * dataUnitSize * (globalTotalSliceSegment_ / rankSize_ / totalSliceSegment_);
     u64 totalSize = totalSize_;
     u64 residueSize = totalSize;
-    HCCL_DEBUG("[CommAHCAlignInfo][AHCDEBUG] count[%u] ranksize[%u] sliceSizeCalculated[%u] totalSize[%u] globalTotalSliceSegment[%u] totalSliceSegment[%u] dataUnitSize[%u]",
+    HCCL_DEBUG("[CommAHCAlignInfo][AHCDEBUG] count[%llu] ranksize[%u] sliceSizeCalculated[%llu] totalSize[%llu] globalTotalSliceSegment[%u] totalSliceSegment[%u] dataUnitSize[%u]",
             count, rankSize_, sliceSizeCalculated, totalSize, globalTotalSliceSegment_, totalSliceSegment_, dataUnitSize);
  
     u32 curOffset = 0;
@@ -1172,7 +1172,7 @@ HcclResult CommAHCAlignInfo::PrepareIntraSlices(const u32 rank, const u32 dataUn
         / globalTotalSliceSegment_ * dataUnitSize * (globalTotalSliceSegment_ / rankSize_ / totalSliceSegment_);
     u64 totalSize = totalSize_;
     u64 residueSize = totalSize;
-    HCCL_DEBUG("[CommAHCAlignInfo][AHCDEBUG] count[%u] ranksize[%u] sliceSizeCalculated[%u] totalSize[%u]",
+    HCCL_DEBUG("[CommAHCAlignInfo][AHCDEBUG] count[%llu] ranksize[%u] sliceSizeCalculated[%llu] totalSize[%llu]",
             count, rankSize_, sliceSizeCalculated, totalSize);
  
     for (u32 i = 0; i < logicCardCommGroups_.size(); ++i) {
@@ -1367,7 +1367,7 @@ HcclResult CommAHCAlignInfo::CalcInterSlicesAndLinksForAR(const u32 rank, const 
 
     // 进行逻辑同号组对应的slice切分
     std::vector<Slice> logicGroupSlice; // 逻辑同号组对应的slice
-    HCCL_DEBUG("[CommAHCAlignInfo][CalcInterSlicesAndLinksForAR] check rank : [%u], intraSlices[%u].size : [%u], sliceSizeAligned : [%u]," \
+    HCCL_DEBUG("[CommAHCAlignInfo][CalcInterSlicesAndLinksForAR] check rank : [%u], intraSlices[%u].size : [%u], sliceSizeAligned : [%llu]," \
         "totalSliceSegment_ : [%u], subGroups_[rankGroupMap_[rank]].size : [%u]", rank, intraRank, intraSlices[intraRank].size, 
         sliceSizeAligned, totalSliceSegment_, subGroups_[rankGroupMap_[rank]].size());
 

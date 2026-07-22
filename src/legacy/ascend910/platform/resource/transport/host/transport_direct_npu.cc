@@ -587,7 +587,7 @@ s32 TransportDirectNpu::GetQpMode()
 HcclResult TransportDirectNpu::CreateQp()
 {
     s32 qpMode = GetQpMode();
-    HCCL_DEBUG("[TransportDirectNpu][CreateQp] QpMode[%u]", qpMode);
+    HCCL_DEBUG("[TransportDirectNpu][CreateQp] QpMode[%d]", qpMode);
     CHK_RET(CreateSingleQp(qpMode));
     HCCL_DEBUG("ra qp create %u qp success.", qpHandles_.size());
     return HCCL_SUCCESS;

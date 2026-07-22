@@ -320,7 +320,7 @@ void* SymmetricMemory::AllocSymmetricMem(size_t size)
     void *ptr = nullptr;
     HcclResult ret = HcclMemAlloc(&ptr, size);
     if (ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[SymmetricMemory][AllocSymmetricMem] HcclMemAlloc failed for size[%u].", size);
+        HCCL_ERROR("[SymmetricMemory][AllocSymmetricMem] HcclMemAlloc failed for size[%zu].", size);
         return nullptr;
     }
 

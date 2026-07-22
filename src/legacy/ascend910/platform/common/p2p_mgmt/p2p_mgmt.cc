@@ -180,13 +180,13 @@ HcclResult P2PMgmt::DisableP2P(uint32_t localDeviceLogicID, uint32_t remoteDevic
         bool isMarsterIdDiff = false;
         u32 localDevicePhysicID = 0;
         CHK_RET(hrtGetDevicePhyIdByIndex(localDeviceLogicID, localDevicePhysicID, true));
-        HCCL_INFO("local logic id:%d, local physic id:%u.", localDeviceLogicID, localDevicePhysicID);
+        HCCL_INFO("local logic id:%u, local physic id:%u.", localDeviceLogicID, localDevicePhysicID);
         HcclResult ret = CheckMarsterId(remoteDevicePhysicID, localDevicePhysicID, isMarsterIdDiff);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
-            HCCL_ERROR("[Disable][P2P]check pcie connection failed. device info: local logic id:%d, "\
+            HCCL_ERROR("[Disable][P2P]check pcie connection failed. device info: local logic id:%u, "\
                 "remote physic id:%u.", localDeviceLogicID, remoteDevicePhysicID), ret);
         if (isMarsterIdDiff) {
-            HCCL_INFO("disable p2p: local logic id:%d, remote physic id:%u.", localDeviceLogicID,
+            HCCL_INFO("disable p2p: local logic id:%u, remote physic id:%u.", localDeviceLogicID,
                 remoteDevicePhysicID);
             CHK_RET(hrtDisableP2P(localDeviceLogicID, remoteDevicePhysicID));
         }

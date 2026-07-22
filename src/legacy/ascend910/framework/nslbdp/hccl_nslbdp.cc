@@ -527,7 +527,7 @@ HcclResult hcclNslbDp::SetCommInfo_RankTableExit(RankTable_t rankTable)
 HcclResult hcclNslbDp::SetGlobalRank_RankTableExit(const hccl::RankTable_t  rankTable)
 {
     u64 taskId = GetGlobalCommTaskId();
-    HCCL_INFO("[NSLB-DP] set TBL_RANK for RankTableExit[%ull] success.", taskId);
+    HCCL_INFO("[NSLB-DP] set TBL_RANK for RankTableExit[%llull] success.", taskId);
 
     if (taskId == 0) {
         return HCCL_SUCCESS;
@@ -1236,7 +1236,7 @@ HcclResult hcclNslbDp::SendTableProc(u32 rank, u32 packetNum, NslbDpCommConfigVa
 HcclResult hcclNslbDp::SendTableFir(uint32_t rank)
 {
     size_t size = hcclNslbDpCommConfig_.size();
-    HCCL_INFO("[NSLB-DP] SendTableFir size:[%u] success.", size);
+    HCCL_INFO("[NSLB-DP] SendTableFir size:[%zu] success.", size);
     for (size_t i = 0; i < hcclNslbDpCommConfig_.size(); i++) {
         u32 rankTotalNum = hcclNslbDpCommConfig_[i].rankTotalNum;
         if (rankTotalNum > NSLBDP_RANKTOTALNUM_BLOCK_FOU) {
@@ -1388,7 +1388,7 @@ HcclResult hcclNslbDp::SendOpAndAdjTable()
 		tab_f.maskLen = hcclNslbDpOperatorVal_[i].maskLen;
         SendRankTableOpAndAdj(tab_f);
         hcclNslbDpOperatorVal_[i].sedFlag = 1;
-        HCCL_INFO("[NSLB-DP] try to sen RankTableOpAndAdj times:[%u].", i);
+        HCCL_INFO("[NSLB-DP] try to sen RankTableOpAndAdj times:[%zu].", i);
     }
     HCCL_INFO("[NSLB-DP] SendOpAndAdjTable end.");
     return HCCL_SUCCESS;
@@ -1513,7 +1513,7 @@ HcclResult hcclNslbDp::SendAlgorithmInfoTable()
 			tab_f.AdjInfo.push_back(adj); 
 		}
         SendRankTableAlgorithmInfo(tab_f);
-        HCCL_INFO("[NSLB-DP] try to sen AlgorithmInfoTable times:[%u].", i);
+        HCCL_INFO("[NSLB-DP] try to sen AlgorithmInfoTable times:[%zu].", i);
 
         hcclNslbDpAlgorithmInfo_[i].sedFlag = 1;
     }

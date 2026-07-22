@@ -197,7 +197,7 @@ void SymmetricMemoryAgent::DealWithRequest()
                     leftRecvBuf.data() + leftRecvLen, PACKET_TOTAL_LEN - leftRecvLen, received);
                 
                 CHK_PRT_CONT((ret != HCCL_SUCCESS) && (ret != HCCL_E_AGAIN),
-                    HCCL_ERROR("[SymmetricMemoryAgent][DealWithRequest] IRecv failed, ret[%d] remoteRank[%u] receivedSize[%llu]",
+                    HCCL_ERROR("[SymmetricMemoryAgent][DealWithRequest] IRecv failed, ret[%d] remoteRank[%u] receivedSize[%u]",
                     ret, leftRank_, leftRecvLen));
 
                 leftRecvLen += received;

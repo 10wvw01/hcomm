@@ -112,7 +112,7 @@ struct AlgResourceRequest {
     bool isInGraphCaptureZeroCopy = false;
     void Describe()
     {
-        HCCL_DEBUG("[AlgResourceRequest], scratchMemSize[%u], streamNum[%u], notifyNum[%u], aivBufferRequest[%llu], "
+        HCCL_DEBUG("[AlgResourceRequest], scratchMemSize[%llu], streamNum[%u], notifyNum[%u], aivBufferRequest[%llu], "
             "DeviceMode[%d].", scratchMemSize, streamNum, notifyNum, aivBufferRequest, mode);
     };
 };

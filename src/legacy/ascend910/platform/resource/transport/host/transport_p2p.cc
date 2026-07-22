@@ -723,7 +723,7 @@ HcclResult TransportP2p::ParseReceivedExchangeData()
                 remoteIpcMemOffsetValueVector_[i],
                 exchangeDataPtr,
                 exchangeDataBlankSize));
-            HCCL_INFO("[TransportP2p][ParseReceivedExchangeData]index[%d]: remoteIpcMemPtr:[%p], "\
+            HCCL_INFO("[TransportP2p][ParseReceivedExchangeData]index[%u]: remoteIpcMemPtr:[%p], "\
                       "remoteIpcMemSize:[%llu]", i, remoteIpcMemPtrVector_[i], remoteIpcMemSizeVector_[i]);
         }
         if (!isMemInclude_) {
@@ -747,7 +747,7 @@ HcclResult TransportP2p::ParseReceivedExchangeData()
                                         exchangeDataPtr,
                                         exchangeDataBlankSize));
             remoteIpcMemPtrVector_[i] = reinterpret_cast<void*>(memAddr);
-            HCCL_INFO("[TransportP2p][ParseReceivedExchangeData]index[%d]: remoteIpcMemPtr:[%p], "\
+            HCCL_INFO("[TransportP2p][ParseReceivedExchangeData]index[%u]: remoteIpcMemPtr:[%p], "\
                       "remoteIpcMemSize:[%llu]", i, remoteIpcMemPtrVector_[i], remoteIpcMemSizeVector_[i]);
         }
     }
@@ -775,7 +775,7 @@ HcclResult TransportP2p::ParseReceivedExchangeData()
                     remoteIndOpDeviceMemOffsetValueVector_[i],
                     exchangeDataPtr,
                     exchangeDataBlankSize));
-                HCCL_INFO("[TransportP2p][ParseReceivedExchangeData]independent operator device mem index[%d]: "
+                HCCL_INFO("[TransportP2p][ParseReceivedExchangeData]independent operator device mem index[%llu]: "
                           "remoteIndOpDeviceMemPtr:[%p], remoteIndOpDeviceMemSize:[%llu]",
                     i, remoteIndOpDeviceMemPtrVector_[i], remoteIndOpDeviceMemSizeVector_[i]);
             }
@@ -792,7 +792,7 @@ HcclResult TransportP2p::ParseReceivedExchangeData()
                     remoteIndOpHostMemOffsetValueVector_[i],
                     exchangeDataPtr,
                     exchangeDataBlankSize));
-                HCCL_INFO("[TransportP2p][ParseReceivedExchangeData]independent operator host mem index[%d]: "
+                HCCL_INFO("[TransportP2p][ParseReceivedExchangeData]independent operator host mem index[%llu]: "
                           "remoteIndOpHostMemPtr:[%p], remoteIndOpHostMemSize:[%llu]",
                     i, remoteIndOpHostMemPtrVector_[i], remoteIndOpHostMemSizeVector_[i]);
             }
@@ -808,7 +808,7 @@ HcclResult TransportP2p::ParseReceivedExchangeData()
                                             exchangeDataPtr,
                                             exchangeDataBlankSize));
                 remoteIndOpDeviceMemPtrVector_[i] = reinterpret_cast<void*>(memAddr);
-                HCCL_INFO("[TransportP2p][ParseReceivedExchangeData]independent operator device mem index[%d]: "
+                HCCL_INFO("[TransportP2p][ParseReceivedExchangeData]independent operator device mem index[%u]: "
                           "remoteIndOpDeviceMemPtr:[%p], remoteIndOpDeviceMemSize:[%llu]",
                     i, remoteIndOpDeviceMemPtrVector_[i], remoteIndOpDeviceMemSizeVector_[i]);
             }
@@ -822,7 +822,7 @@ HcclResult TransportP2p::ParseReceivedExchangeData()
                                             exchangeDataPtr,
                                             exchangeDataBlankSize));
                 remoteIndOpHostMemPtrVector_[i] = reinterpret_cast<void*>(memAddr);
-                HCCL_INFO("[TransportP2p][ParseReceivedExchangeData]independent operator host mem index[%d]: "
+                HCCL_INFO("[TransportP2p][ParseReceivedExchangeData]independent operator host mem index[%u]: "
                           "remoteIndOpHostMemPtr:[%p], remoteIndOpHostMemSize:[%llu]",
                     i, remoteIndOpHostMemPtrVector_[i], remoteIndOpHostMemSizeVector_[i]);
             }
@@ -1720,7 +1720,7 @@ void TransportP2p::SetMemIncludeFlag()
     u64 inputMemEndPtr = inputMemPtr + machinePara_.inputMem.size();
     u64 outputMemPtr = reinterpret_cast<u64>(machinePara_.outputMem.ptr());
     u64 outputMemEndPtr = outputMemPtr + machinePara_.outputMem.size();
-    HCCL_DEBUG("[SetMemIncludeFlag] memPtr[%u] memEndPtr[%u], inputMemPtr[%u] inputMemEndPtr[%u],",
+    HCCL_DEBUG("[SetMemIncludeFlag] memPtr[%u] memEndPtr[%llu], inputMemPtr[%llu] inputMemEndPtr[%llu],",
         "outputMemPtr[%u] outputMemEndPtr[%u]",
         memPtr, memEndPtr, inputMemPtr, inputMemEndPtr, outputMemPtr, outputMemEndPtr);
     if ((memPtr<=inputMemPtr && inputMemEndPtr<= memEndPtr) && (memPtr<=outputMemPtr && outputMemEndPtr<= memEndPtr)) {

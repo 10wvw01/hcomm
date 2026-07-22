@@ -380,7 +380,7 @@ HcclSocketStatus HcclSocket::GetStatus()
     socketInfo.socketHandle = nicSocketHandle_;
     s32 ret = strcpy_s(socketInfo.tag, SOCK_CONN_TAG_SIZE, tag_.c_str());
     CHK_PRT_RET(ret != 0,
-        HCCL_ERROR("[Get][Status]strcpy_s failed. ret[%u]", ret), HcclSocketStatus::SOCKET_ERROR);
+        HCCL_ERROR("[Get][Status]strcpy_s failed. ret[%d]", ret), HcclSocketStatus::SOCKET_ERROR);
 
     u32 connectedNum = 0;
     s32 sockRet = hrtRaGetSockets(static_cast<u32>(localRole_), &socketInfo, 1, &connectedNum);
@@ -529,7 +529,7 @@ HcclResult HcclSocket::IRecv(void *recvBuf, u32 recvBufLen, u64& compSize)
     CHK_PTR_NULL(recvBuf);
     if (recvStatus_) return HCCL_E_NETWORK;
     s32 ret = hrtRaSocketNonBlockRecv(fdHandle_, recvBuf, recvBufLen, &compSize);
-    HCCL_DEBUG("[IRecv]except size [%u Byte], actual size [%u Byte], ret[%u]", recvBufLen, compSize, ret);
+    HCCL_DEBUG("[IRecv]except size [%u Byte], actual size [%u Byte], ret[%d]", recvBufLen, compSize, ret);
 
     if (ret && ret != SOCK_EAGAIN) {
         recvStatus_ = ret;

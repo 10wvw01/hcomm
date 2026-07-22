@@ -310,7 +310,7 @@ HcclResult NotifyPoolImpl::AllocIpc(const std::string &tag, s64 remote, s64 recv
     if (iterIdx == iterTag->second.notifyPoolIPC.end()) {
         iterTag->second.notifyPoolIPC.insert({remote, 0});
         iterIdx = iterTag->second.notifyPoolIPC.find(remote);
-        CHK_PRT_RET(iterIdx == iterTag->second.notifyPoolIPC.end(), HCCL_ERROR("[NotifyPoolImpl][Alloc]remote[%d] "
+        CHK_PRT_RET(iterIdx == iterTag->second.notifyPoolIPC.end(), HCCL_ERROR("[NotifyPoolImpl][Alloc]remote[%lld] "
             "is not found.", remote), HCCL_E_PARA);
     }
 
@@ -331,13 +331,13 @@ HcclResult NotifyPoolImpl::AllocIpc(const std::string &tag, s64 remote, s64 recv
             CHK_RET(CreateNotify(localNotify, localDeviceId, remoteDeviceId, type, true, recvId, offsetAlignSize));
 
             iterRemoteDev->second.push_back(localNotify);
-            HCCL_INFO("create one notify in notify pool(ipc):tag[%s] remote[%d] total[%zu].", tag.c_str(), remote, \
+            HCCL_INFO("create one notify in notify pool(ipc):tag[%s] remote[%lld] total[%zu].", tag.c_str(), remote, \
                 iterRemoteDev->second.size());
         } else {
             localNotify = iterRemoteDev->second[iterIdx->second];
             CHK_SMART_PTR_NULL(localNotify);
             CHK_RET(localNotify->Grant(recvId));
-            HCCL_INFO("create one notify in notify pool(ipc):tag[%s] remote[%d] total[%zu].", tag.c_str(), remote, \
+            HCCL_INFO("create one notify in notify pool(ipc):tag[%s] remote[%lld] total[%zu].", tag.c_str(), remote, \
                 iterRemoteDev->second.size());
         }
     } else {
@@ -345,12 +345,12 @@ HcclResult NotifyPoolImpl::AllocIpc(const std::string &tag, s64 remote, s64 recv
 
         NotifyPoolIPCSub tmpVec{{localNotify}};
         notifyPoolIPCAsignedMap.insert(std::make_pair(remote, tmpVec));
-        HCCL_INFO("create one notify in notify pool(ipc):tag[%s] remote[%d] total[%zu].", tag.c_str(), remote, \
+        HCCL_INFO("create one notify in notify pool(ipc):tag[%s] remote[%lld] total[%zu].", tag.c_str(), remote, \
             tmpVec.size());
     }
     iterIdx->second++;
 
-    HCCL_INFO("notify pool ipc alloc: tag[%s] remote[%d] used[%u]", tag.c_str(), remote, \
+    HCCL_INFO("notify pool ipc alloc: tag[%s] remote[%lld] used[%u]", tag.c_str(), remote, \
         iterIdx->second);
     return HCCL_SUCCESS;
 }

@@ -64,7 +64,7 @@ HcclResult CollReduceScatterAivDeterExecutor::CalNumBlocks(u32& numBlocks, u32 r
         numBlocks = NUM_BLOCKS_FACTOR_THREE * rankSize;
     }
 
-    HCCL_INFO("[CollReduceScatterAivDeterExecutor][CalNumBlocks] datasize is [%u], numBlocks is set to [%u]", dataSize, numBlocks);
+    HCCL_INFO("[CollReduceScatterAivDeterExecutor][CalNumBlocks] datasize is [%llu], numBlocks is set to [%u]", dataSize, numBlocks);
     return HCCL_SUCCESS;
 }
  
@@ -112,7 +112,7 @@ HcclResult CollReduceScatterAivDeterExecutor::GetAivExecParam(const OpParam& par
  
     u32 localRank = level0CommInfo.localRank;
     u32 localRankSize = level0CommInfo.localRankSize;
-    HCCL_DEBUG("[CollReduceScatterAivDeterExecutor][GetAivExecParam] userRank [%d] localRank [%d]",
+    HCCL_DEBUG("[CollReduceScatterAivDeterExecutor][GetAivExecParam] userRank [%d] localRank [%u]",
         topoAttr_.userRank, localRank);
  
     for (u32 i = 0; i < localRankSize; i++) {

@@ -24,7 +24,7 @@ HcclResult MemMappingManager::MapMem(s32 deviceLogicID, void *addr, u64 size, vo
         if ((devType == DevType::DEV_TYPE_910B) || (devType == DevType::DEV_TYPE_910_93)) {
             // 910B环境传参要特殊处理
             registerTpye = HOST_MEM_MAP_DEV_PCIE_TH;
-            HCCL_INFO("[MemMappingManager][MapMem]hrtHalHostRegister addr[%p], size[%llu], flag[%u], devId[%u]",
+            HCCL_INFO("[MemMappingManager][MapMem]hrtHalHostRegister addr[%p], size[%llu], flag[%u], devId[%d]",
                 addr, size, HOST_MEM_MAP_DEV_PCIE_TH, deviceLogicID);
             CHK_RET(hrtHalHostRegister(addr, size, HOST_MEM_MAP_DEV_PCIE_TH, deviceLogicID, devVA));
         } else {

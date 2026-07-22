@@ -112,7 +112,7 @@ HcclResult CollReduceScatterMeshAivExecutor::GetAivExecParam(const OpParam& para
  
     u32 localRank = level0CommInfo.localRank;
     u32 localRankSize = level0CommInfo.localRankSize;
-    HCCL_DEBUG("[CollReduceScatterMeshAivExecutor][GetAivExecParam] userRank [%d] localRank [%d]",
+    HCCL_DEBUG("[CollReduceScatterMeshAivExecutor][GetAivExecParam] userRank [%d] localRank [%u]",
         topoAttr_.userRank, localRank);
  
     for (u32 i = 0; i < localRankSize; i++) {
@@ -188,7 +188,7 @@ HcclResult CollReduceScatterMeshAivExecutor::KernelRun(const OpParam &param, Exe
  
     u32 localRank = level0CommInfo.localRank;
     u32 localRankSize = level0CommInfo.localRankSize;
-    HCCL_DEBUG("[CollReduceScatterMeshAivExecutor][KernelRun] userRank [%d] localRank [%d]", topoAttr_.userRank, localRank);
+    HCCL_DEBUG("[CollReduceScatterMeshAivExecutor][KernelRun] userRank [%d] localRank [%u]", topoAttr_.userRank, localRank);
  
     for (u32 i = 0; i < localRankSize; i++) {
         if (i != localRank) {

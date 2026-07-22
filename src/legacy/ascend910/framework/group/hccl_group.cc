@@ -36,7 +36,7 @@ HcclResult initGroupPlanner(HcclComm comm) {
     u32 rankSize = INVALID_VALUE_RANKSIZE;
     hcclComm->GetRankSize(rankSize);
     planner->rankSize = rankSize;
-    HCCL_DEBUG("[initGroupPlanner] ranksize: %d", rankSize);
+    HCCL_DEBUG("[initGroupPlanner] ranksize: %u", rankSize);
     
     planner->nTasksP2p = 0;
     planner->nTasksColl = 0;

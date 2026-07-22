@@ -407,7 +407,7 @@ bool AlgConfigurator::IsHCCSSWNumEqualToTwiceSIONum()
     u32 hccsSWNum = topoAttr_.pairLinkCounter[static_cast<u32>(LinkTypeInServer::HCCS_SW_TYPE)];
     u32 sioNum = topoAttr_.pairLinkCounter[static_cast<u32>(LinkTypeInServer::SIO_TYPE)];
     HCCL_DEBUG(
-        "In pairLinkCounter_, the hccsSWNum is [%lu], the sioNum is [%lu], the deviceNumPerAggregation is [%lu]",
+        "In pairLinkCounter_, the hccsSWNum is [%u], the sioNum is [%u], the deviceNumPerAggregation is [%lu]",
         hccsSWNum, sioNum, topoAttr_.deviceNumPerAggregation);
     if (hccsSWNum == 0) {
         return false;

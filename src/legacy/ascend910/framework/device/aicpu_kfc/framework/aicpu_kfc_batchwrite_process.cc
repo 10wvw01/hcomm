@@ -143,7 +143,7 @@ HcclResult ConcurrentPostSendWqe(const CommonHcclMsg &commonHcclMsg, const Aicpu
                 remoteList[0].size = local[0].size =
                         item->count * DataUnitSize(static_cast<HcclDataType>(item->dataType));
                 HCCL_INFO(
-                        "Batch write item[%u]: context rankId [%u], remoteRankId[%u], sendThreadId[%ld], remoteBuf[%#llx],"
+                        "Batch write item[%llu]: context rankId [%u], remoteRankId[%u], sendThreadId[%u], remoteBuf[%#llx],"
                         " localBuf[%#llx], dataType[%u], count[%lu]",
                         i,
                         ctx->rankId,
@@ -173,19 +173,19 @@ bool CheckTimeOut(u64 startTimeStamp, u64 timeOutTime) {
 }
 
 HcclResult WaitForSlaveCompletion(u8 needSendTotalNum) {
-    HCCL_DEBUG("needsendTotalNum is %ld.", needSendTotalNum);
+    HCCL_DEBUG("needsendTotalNum is %u.", needSendTotalNum);
     u64 startTimeStamp = GetCurCpuTimestamp();
     while (true) {
         uint32_t sendNum = 0;
         for (uint32_t i = 0; i < g_sharedCtx.workedThreadNum; ++i) {
-            HCCL_DEBUG("wait thread %ld send %ld wqe success.", i, g_sharedCtx.sendWqeNum[i]);
+            HCCL_DEBUG("wait thread %u send %ld wqe success.", i, g_sharedCtx.sendWqeNum[i]);
             sendNum += g_sharedCtx.sendWqeNum[i];
         }
         if (needSendTotalNum <= sendNum) {
             for (uint32_t i = 0; i < g_sharedCtx.workedThreadNum; ++i) {
                 g_sharedCtx.sendWqeNum[i] = 0U;
             }
-            HCCL_INFO("needsendTotalNum is %ld, already send %ld", needSendTotalNum, sendNum);
+            HCCL_INFO("needsendTotalNum is %u, already send %u", needSendTotalNum, sendNum);
             return HCCL_SUCCESS;
         }
         if (CheckTimeOut(startTimeStamp, WQE_SEND_TIMEOUT)) {

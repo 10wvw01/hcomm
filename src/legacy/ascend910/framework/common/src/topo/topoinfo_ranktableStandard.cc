@@ -132,7 +132,7 @@ HcclResult TopoinfoRanktableStandard::ParserClusterInfo(hccl::HcclCommParams &pa
         CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<u32>(params.logicDevId), devicePhyId));
 
         CHK_PRT_RET(devicePhyId != static_cast<u32>(devId),
-            HCCL_ERROR("[Parse][ClusterInfo]ranktable config devId[%d],but local devId[%u]", devId,
+            HCCL_ERROR("[Parse][ClusterInfo]ranktable config devId[%u],but local devId[%u]", devId,
             devicePhyId), HCCL_E_UNAVAIL);
 
         params.rank = rankId;

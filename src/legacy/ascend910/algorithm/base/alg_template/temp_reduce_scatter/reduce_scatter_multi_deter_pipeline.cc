@@ -57,7 +57,7 @@ HcclResult ReduceScatterMultiDeterPipeline::GetLocalCclbufferDeviceMem(u32 rankI
             sdmaOffset + curSize_, cclBuffer_.size());
         return HCCL_E_MEMORY;
     }
-    HCCL_DEBUG("[%s] rank[%u], beginAddr[%p], offset[%llu](rdmaOffset[%u] or sdmaOffset[%llu]), "
+    HCCL_DEBUG("[%s] rank[%u], beginAddr[%p], offset[%llu](rdmaOffset[%llu] or sdmaOffset[%llu]), "
         "curSize[%llu], totalBufferSize[%llu]", __func__, rankIdInAllRanks, localMem.ptr(),
         sliceOffset, rdmaOffset, sdmaOffset, curSize_, cclBuffer_.size());
     return HCCL_SUCCESS;

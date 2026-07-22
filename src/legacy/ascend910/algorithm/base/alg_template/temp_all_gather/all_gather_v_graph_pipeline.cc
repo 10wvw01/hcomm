@@ -71,7 +71,7 @@ HcclResult AllGatherVGraphPipeline::ExecInterServer(u32 step)
         CHK_RET(prevInterLink->RxAsync(UserMemType::OUTPUT_MEM,
                                         readRemoteOffsetByte, static_cast<u8 *>(dmaMem_[1].ptr()) + readRemoteOffsetByte,
                                         userMemSlice_[readRemoteOffset].size, subStream_[0])) ; // wait
-        HCCL_DEBUG("[AllGatherVGraphPipeline][RunAsync]read local rank[%u] localOffset[%llu]tx with remoteRank[%u],"
+        HCCL_DEBUG("[AllGatherVGraphPipeline][RunAsync]read local rank[%u] localOffset[%llu]tx with remoteRank[%llu],"
                     "remoteOffset[%llu] with slice[%llu]",
                     userRank_, readRemoteOffsetByte, readRemoteOffset,
                     readRemoteOffsetByte, userMemSlice_[readRemoteOffset].size);

@@ -167,13 +167,13 @@ bool ZeroCopyAclGraph::IsScratchMemorySupportAclGraphZeroCopyMode(
     const OpParam &opParam, u64 bufferSize, u64 scratchMemSize)
 {
     if (scratchMemSize <= bufferSize) {
-        HCCL_INFO("[ZeroCopyAclGraph] OP %d support acl graph zero copy. scratchmemsize=%ul cclbuffer size=%ul",
+        HCCL_INFO("[ZeroCopyAclGraph] OP %d support acl graph zero copy. scratchmemsize=%llul cclbuffer size=%llul",
             opParam.opType,
             scratchMemSize,
             bufferSize);
         return true;
     }
-    HCCL_INFO("[ZeroCopyAclGraph] OP %d doesn't support acl graph zero copy. scratchmemsize=%ul cclbuffer size=%ul",
+    HCCL_INFO("[ZeroCopyAclGraph] OP %d doesn't support acl graph zero copy. scratchmemsize=%llul cclbuffer size=%llul",
         opParam.opType,
         scratchMemSize,
         bufferSize);

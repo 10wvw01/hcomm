@@ -174,7 +174,7 @@ HcclResult TopoinfoRanktableConcise::ParserClusterInfo(hccl::HcclCommParams &par
         std::vector<std::string>({std::to_string(phyId), "devicePhyId",
         std::to_string(static_cast<u32>(devId)) }));
     CHK_PRT_RET(phyId != static_cast<u32>(devId),
-        HCCL_ERROR("[%s][%s]ranktable config devId[%d],but local devId[%u]",
+        HCCL_ERROR("[%s][%s]ranktable config devId[%u],but local devId[%u]",
         LOG_KEYWORDS_INIT_GROUP.c_str(), LOG_KEYWORDS_RANKTABLE_CHECK.c_str(), devId, phyId), HCCL_E_UNAVAIL);
 
     params.rank = rankId;

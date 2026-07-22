@@ -68,7 +68,7 @@ HcclResult AicpuProfilingManager::ReportTaskExecTimeLine(AicpuComProf *acprof, u
         streamId = AicpuGetStreamId();
         taskId = AicpuGetTaskId();
     }
-    HCCL_INFO("[AicpuProfilingManager] [ReportTaskExecTimeLine] streamId = %u, taskId = %u", streamId, taskId);
+    HCCL_INFO("[AicpuProfilingManager] [ReportTaskExecTimeLine] streamId = %u, taskId = %llu", streamId, taskId);
 
     // 正常一个kfc算子的展开任务不会超过`AC_MAX_PROF_COMM_CNT`轮
     u32 workRcdCnt = acprof->workCnt;

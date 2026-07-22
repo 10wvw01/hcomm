@@ -101,7 +101,7 @@ HcclResult CollAlltoAllVPipelineFor91093::CalcA2ASendRecvInfo(const OpParam &par
     }
     if (UNLIKELY(HcclCheckLogLevel(DLOG_DEBUG))) {
         for(u32 i=0; i< userRankSize ;i++) {
-            HCCL_DEBUG("CalcA2ASendRecvInfo sendCounts[%d]=%ld, recvCounts[%d]=%ld, sdispls[%d]=%ld, rdispls[%d]=%ld",
+            HCCL_DEBUG("CalcA2ASendRecvInfo sendCounts[%u]=%ld, recvCounts[%u]=%ld, sdispls[%u]=%ld, rdispls[%u]=%ld",
                 i,  info.sendCounts[i], i,  info.recvCounts[i], i,  info.sendDispls[i], i,  info.recvDispls[i]);
         }
     }
@@ -133,7 +133,7 @@ HcclResult CollAlltoAllVPipelineFor91093::CalcA2AvSendRecvInfo(const OpParam &pa
 
     if (UNLIKELY(HcclCheckLogLevel(DLOG_INFO))) {
         for(u32 i=0; i< userRankSize ;i++) {
-            HCCL_DEBUG("CalcA2AvSendRecvInfo sendCounts[%d]=%ld, recvCounts[%d]=%ld, sdispls[%d]=%ld, rdispls[%d]=%ld",
+            HCCL_DEBUG("CalcA2AvSendRecvInfo sendCounts[%u]=%ld, recvCounts[%u]=%ld, sdispls[%u]=%ld, rdispls[%u]=%ld",
                 i,  info.sendCounts[i], i,  info.recvCounts[i], i,  info.sendDispls[i], i,  info.recvDispls[i]);
         }
     }
@@ -161,7 +161,7 @@ HcclResult CollAlltoAllVPipelineFor91093::CalcA2AvcSendRecvInfo(const OpParam& p
     }
     if (UNLIKELY(HcclCheckLogLevel(DLOG_INFO))) {
         for(u32 i=0; i< userRankSize ;i++) {
-            HCCL_DEBUG("CalcA2AvcSendRecvInfo sendCounts[%d]=%ld, recvCounts[%d]=%ld, sdispls[%d]=%ld, rdispls[%d]=%ld",
+            HCCL_DEBUG("CalcA2AvcSendRecvInfo sendCounts[%u]=%ld, recvCounts[%u]=%ld, sdispls[%u]=%ld, rdispls[%u]=%ld",
                 i,  info.sendCounts[i], i,  info.recvCounts[i], i,  info.sendDispls[i], i,  info.recvDispls[i]);
         }
     }
@@ -251,4 +251,4 @@ HcclResult CollAlltoAllVPipelineFor91093::KernelRun(const OpParam &param, ExecMe
 }
 
 REGISTER_EXEC("RunAlltoAllVPipelineFor91093", AlltoAllVPipelineFor91093, CollAlltoAllVPipelineFor91093);
-} // namespace hccl
+} // namespace hccl

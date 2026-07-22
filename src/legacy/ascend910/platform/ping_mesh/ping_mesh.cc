@@ -470,14 +470,14 @@ inline HcclResult RpingTargetAttrInitWithUb(PingTargetInfo &ubtarget, RpingInput
     ret = memcpy_s(ubtarget.remoteInfo.qpInfo.ub.key, sizeof(ubtarget.remoteInfo.qpInfo.ub.key), 
             ubinfo->ub.key, QPINFO_UB_KEY_LEN);
     if (ret != 0) {
-        HCCL_ERROR("[RpingTargetAttrInitWithUb]memcpy_s key failed, error code = %d.", ret);
+        HCCL_ERROR("[RpingTargetAttrInitWithUb]memcpy_s key failed, error code = %u.", ret);
         return HCCL_E_INTERNAL;
     }
     ubtarget.remoteInfo.qpInfo.ub.tokenValue = ubinfo->ub.tokenValue;
     ret = memcpy_s(ubtarget.remoteInfo.eid.raw, sizeof(ubtarget.remoteInfo.eid.raw), 
             ubinput.dip.GetEid().raw, URMA_EID_LEN);
     if (ret != 0) {
-        HCCL_ERROR("[RpingTargetAttrInitWithUb]memcpy_s eid failed, error code = %d.", ret);
+        HCCL_ERROR("[RpingTargetAttrInitWithUb]memcpy_s eid failed, error code = %u.", ret);
         return HCCL_E_INTERNAL;
     }
     ubtarget.localInfo.ub.qosAttr.tc = ubinput.tc;
@@ -565,7 +565,7 @@ HcclResult PingMesh::RpingResultInfoInit(PingTargetResult *resultInfo,
             ret = memcpy_s(resultInfo[i].remoteInfo.eid.raw, sizeof(resultInfo[i].remoteInfo.eid.raw), 
                     input[i].dip.GetEid().raw, URMA_EID_LEN);
             if (ret != 0) {
-                HCCL_ERROR("[RpingResultInfoInit]memcpy_s eid failed, error code = %d.", ret);
+                HCCL_ERROR("[RpingResultInfoInit]memcpy_s eid failed, error code = %u.", ret);
                 return HCCL_E_INTERNAL;
             }
             resultInfo[i].remoteInfo.qpInfo.version = 0;
@@ -573,7 +573,7 @@ HcclResult PingMesh::RpingResultInfoInit(PingTargetResult *resultInfo,
             ret = memcpy_s(resultInfo[i].remoteInfo.qpInfo.ub.key, sizeof(resultInfo[i].remoteInfo.qpInfo.ub.key), 
                     rdmainfo->ub.key, QPINFO_UB_KEY_LEN);
             if (ret != 0) {
-                HCCL_ERROR("[RpingResultInfoInit]memcpy_s key failed, error code = %d.", ret);
+                HCCL_ERROR("[RpingResultInfoInit]memcpy_s key failed, error code = %u.", ret);
                 return HCCL_E_INTERNAL;
             }
             resultInfo[i].remoteInfo.qpInfo.ub.tokenValue = rdmainfo->ub.tokenValue;
@@ -892,7 +892,7 @@ HcclResult PingMesh::HccnRpingInit(u32 deviceId, u32 mode, HcclIpAddress ipAddr,
         ret = StartSocketThread(deviceId, ipAddr, port);
         if (ret != HCCL_SUCCESS) {
             status = RpingInitState::HCCL_NET_NEED_CLOSE;
-            HCCL_ERROR("[HCCN][HccnRpingInit]StartSocketThread fail, deviceId[%u] port[%d].", deviceId, port);
+            HCCL_ERROR("[HCCN][HccnRpingInit]StartSocketThread fail, deviceId[%u] port[%u].", deviceId, port);
             break;
         }
     } while(0);

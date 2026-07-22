@@ -148,7 +148,7 @@ u32 RunKernelAicpuServerV1(void *args[], CommKfcParamDesc *desc)
     AicpuKfcUtils::PrintKFCTask(task);
     HCCL_INFO("Task Assembled. Start to launch RunAicpuRpcSrvLaunch");
     const uint32_t ret = RunAicpuRpcSrvLaunch(&task);
-    HCCL_INFO("RunAicpuKfcSrvLaunch ends with result %lu.", ret);
+    HCCL_INFO("RunAicpuKfcSrvLaunch ends with result %u.", ret);
     return ret;
 }
 

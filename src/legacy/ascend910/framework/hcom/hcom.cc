@@ -3018,7 +3018,7 @@ HcclResult GetModuleInfo(DevType devType, const std::vector<RankInfo_t> &rankLis
     u32 curDeviceNum = preDeviceNum;
     for (auto moduleInfo: moduleMap) {
         curDeviceNum = moduleInfo.second.size();
-        HCCL_DEBUG("[HcomOpUtils][GetModuleInfo] module[%d] contains [%d]devices", moduleInfo.first, curDeviceNum);
+        HCCL_DEBUG("[HcomOpUtils][GetModuleInfo] module[%d] contains [%u]devices", moduleInfo.first, curDeviceNum);
         for (auto rankInfo : moduleInfo.second) {
             HCCL_DEBUG("[HcomOpUtils][GetModuleInfo] moduleIdx[%d] Info: rankId[%d], serverId[%s], serverIdx[%d], "
                 "devicePhyId[%d]", moduleInfo.first, rankInfo.rankId, rankInfo.serverId.c_str(), rankInfo.serverIdx,
@@ -3225,7 +3225,7 @@ HcclResult GetStremNumOfflineByDev(const DevType &devType, HcclCMDType hcclOpTyp
     } else {
         streamNum = deviceNumPerServer > HCCL_DEVICE_NUM_ONE ? deviceNumPerServer - MINUS_MESH_STREAM_NUM : 0;
     }
-    HCCL_INFO("[GetStremNumOfflineByDev] get device num per server is [%u] streamNum [%u]",
+    HCCL_INFO("[GetStremNumOfflineByDev] get device num per server is [%d] streamNum [%u]",
         deviceNumPerServer, streamNum);
     return HCCL_SUCCESS;
 }
@@ -3604,7 +3604,7 @@ HcclResult GetAllReduceScratchMemSize(bool isOfflineCompilation, HcomOpParam *hc
     }
     u64 memSize = SIZE_TABLE[hcomOpParam->dataType] * hcomOpParam->count;
 
-    HCCL_DEBUG("[GetAllReduceScratchMemSize] serverNum=%u, memSize=%llu, rankSize=%u, scratchSize=%llu",
+    HCCL_DEBUG("[GetAllReduceScratchMemSize] serverNum=%d, memSize=%llu, rankSize=%d, scratchSize=%llu",
                serverNum, memSize, rankSize, scratchSize);
     getMemSize += scratchSize;
 

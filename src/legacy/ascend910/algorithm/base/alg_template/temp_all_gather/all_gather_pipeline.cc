@@ -178,7 +178,7 @@ HcclResult AllGatherPipeline::RunAsync()
             CHK_RET(prevInterLink->RxAsync((srcDMAMemSliceId == 0? UserMemType::INPUT_MEM: UserMemType::OUTPUT_MEM),
                 readRemoteOffsetByte, static_cast<u8 *>(dmaMem_[dstDMAMemSliceId].ptr()) + readRemoteOffsetByte,
                 memSliceSize, subStream_[0])); // wait
-            HCCL_DEBUG("[AllGatherPipeline][RunAsync]read local rank[%u] localOffset[%llu]tx with remoteRank[%u]," \
+            HCCL_DEBUG("[AllGatherPipeline][RunAsync]read local rank[%u] localOffset[%llu]tx with remoteRank[%llu]," \
                 "remoteOffset[%llu] with slice[%llu].", userRank_, readRemoteOffsetByte, readRemoteOffset,
                 readRemoteOffsetByte, memSliceSize);
             CHK_RET(prevInterLink->PostFinAck(subStream_[0]));

@@ -69,7 +69,7 @@ NetworkManager::~NetworkManager()
 
 NetworkManager &NetworkManager::GetInstance(s32 deviceLogicID)
 {
-    HCCL_INFO("NetworkManager::GetInstance deviceLogicID[%u].", deviceLogicID);
+    HCCL_INFO("NetworkManager::GetInstance deviceLogicID[%d].", deviceLogicID);
     if (deviceLogicID == HOST_DEVICE_ID) {
         nmInstance[DEFAULT_DEVICE_LOGIC_ID]->deviceLogicId_ = DEFAULT_DEVICE_LOGIC_ID;
         return *(nmInstance[DEFAULT_DEVICE_LOGIC_ID]);
@@ -251,7 +251,7 @@ HcclResult NetworkManager::Init(NICDeployment nicDeploy, bool enableWhitelistFla
         return HCCL_E_INTERNAL;
     }
     if (ref > 1) {
-        HCCL_INFO("NetworkManager: init nic, nicPosition[%u] ref[%u], skip.", static_cast<u32>(nicDeploy), ref);
+        HCCL_INFO("NetworkManager: init nic, nicPosition[%u] ref[%d], skip.", static_cast<u32>(nicDeploy), ref);
         return HCCL_SUCCESS;
     }
 
@@ -333,7 +333,7 @@ HcclResult NetworkManager::InitV2(NICDeployment nicDeploy, bool isBackup, u32 de
     s32 ref = 0;
     CHK_RET(PrepareInit(nicDeploy, devicePhyId, ref));
     if (ref > 1) {
-        HCCL_INFO("NetworkManager: initv2 nic, nicPosition[%u] ref[%u], skip.", static_cast<u32>(nicDeploy), ref);
+        HCCL_INFO("NetworkManager: initv2 nic, nicPosition[%u] ref[%d], skip.", static_cast<u32>(nicDeploy), ref);
         return HCCL_SUCCESS;
     }
     HCCL_INFO("NetworkManager InitV2: devicePhyId[%u], devicePhyId_[%u] deviceLogicId_[%u], isBackup[%d]", devicePhyId,
@@ -378,7 +378,7 @@ HcclResult NetworkManager::HeterogInit(u32 devId, const HcclIpAddress &ipAddr, u
 {
     s32 ref = hostNicInitRef_.Ref();
     if (ref > 1) {
-        HCCL_INFO("NetworkManager: heterog init nic, ref[%u], skip", ref);
+        HCCL_INFO("NetworkManager: heterog init nic, ref[%d], skip", ref);
         return HCCL_SUCCESS;
     }
 
@@ -470,7 +470,7 @@ HcclResult NetworkManager::HeterogDeinit(u32 devId, const HcclIpAddress &ipAddr,
 {
     s32 ref = hostNicInitRef_.Unref();
     if (ref > 0) {
-        HCCL_INFO("NetworkManager: heterog deinit nic success, ref[%u], skip.", ref);
+        HCCL_INFO("NetworkManager: heterog deinit nic success, ref[%d], skip.", ref);
         return HCCL_SUCCESS;
     } else if (ref < 0) {
         HCCL_ERROR("[NetworkManager][DeInit]NetworkManager: heterog deinit nic failed, nic has already deinit.");
@@ -528,7 +528,7 @@ HcclResult NetworkManager::PrepareDeInit(s32 &ref, NICDeployment nicDeploy)
     }
 
     if (ref > 0) {
-        HCCL_INFO("NetworkManager: PrepareDeInit nic success, nicPosition[%u] ref[%u], skip.", static_cast<u32>(nicDeploy),
+        HCCL_INFO("NetworkManager: PrepareDeInit nic success, nicPosition[%u] ref[%d], skip.", static_cast<u32>(nicDeploy),
             ref);
         return HCCL_SUCCESS;
     } else if (ref < 0) {
@@ -575,7 +575,7 @@ HcclResult NetworkManager::DeInit(NICDeployment nicDeploy, bool resetDeviceFlag,
     }
 
     if (ref > 0) {
-        HCCL_INFO("NetworkManager: deinit nic success, nicPosition[%u] ref[%u], skip.", static_cast<u32>(nicDeploy),
+        HCCL_INFO("NetworkManager: deinit nic success, nicPosition[%u] ref[%d], skip.", static_cast<u32>(nicDeploy),
             ref);
         return HCCL_SUCCESS;
     } else if (ref < 0) {
@@ -613,7 +613,7 @@ HcclResult NetworkManager::DeInit(NICDeployment nicDeploy, bool resetDeviceFlag,
             __func__, config.phyId, config.hdcType, nicDeploy, hasBackup);
     }
 
-    HCCL_INFO("NetworkManager: deinit nic success, nicPosition[%u] ref[%u].", static_cast<u32>(nicDeploy), ref);
+    HCCL_INFO("NetworkManager: deinit nic success, nicPosition[%u] ref[%d].", static_cast<u32>(nicDeploy), ref);
     return HCCL_SUCCESS;
 }
 
@@ -622,7 +622,7 @@ HcclResult NetworkManager::DeInitV2(NICDeployment nicDeploy,  bool isBackup, boo
     s32 ref = 0;
     CHK_RET(PrepareDeInit(ref, nicDeploy));
     if (ref > 0) {
-        HCCL_INFO("NetworkManager: DeInitV2 nic success, nicPosition[%u] ref[%u], skip.", static_cast<u32>(nicDeploy),
+        HCCL_INFO("NetworkManager: DeInitV2 nic success, nicPosition[%u] ref[%d], skip.", static_cast<u32>(nicDeploy),
             ref);
         return HCCL_SUCCESS;
     }
@@ -640,7 +640,7 @@ HcclResult NetworkManager::DeInitV2(NICDeployment nicDeploy,  bool isBackup, boo
             __func__, config.phyId, config.hdcType, nicDeploy, isBackup);
     }
 
-    HCCL_INFO("NetworkManager: DeInitV2 success, nicPosition[%u] ref[%u].", static_cast<u32>(nicDeploy), ref);
+    HCCL_INFO("NetworkManager: DeInitV2 success, nicPosition[%u] ref[%d].", static_cast<u32>(nicDeploy), ref);
     return HCCL_SUCCESS;
 }
 

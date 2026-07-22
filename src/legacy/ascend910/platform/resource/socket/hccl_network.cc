@@ -249,7 +249,7 @@ HcclResult HcclNetInit(NICDeployment nicDeploy, s32 devicePhyId, s32 deviceLogic
         bool isHostUseDevNic;
         CHK_RET(IsHostUseDevNic(isHostUseDevNic));
         u32 tempDevicePhyId = hasBackup ? static_cast<u32>(devicePhyId) : hccl::DEFAULT_PHY_ID;
-        HCCL_DEBUG("[%s]start NetworkManager Init, deviceLogicId[%u], devicePhyId[%u], nicDeploy[%d], hasBackup[%d],"
+        HCCL_DEBUG("[%s]start NetworkManager Init, deviceLogicId[%d], devicePhyId[%d], nicDeploy[%d], hasBackup[%d],"
             " tempDevicePhyId[%u]", __func__, deviceLogicId, devicePhyId, nicDeploy, hasBackup, tempDevicePhyId);
         CHK_RET(hccl::NetworkManager::GetInstance(deviceLogicId).Init(
             NICDeployment::NIC_DEPLOYMENT_DEVICE, enableWhitelistFlag, tempDevicePhyId, isHostUseDevNic, hasBackup));

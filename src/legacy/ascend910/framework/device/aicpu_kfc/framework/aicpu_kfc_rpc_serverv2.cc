@@ -264,11 +264,11 @@ HcclResult AicpuKfcRpcServerV2::ProcessExpectPrepareMsg(uint8_t seqNum, uint8_t 
         return HCCL_SUCCESS;
     }
     if (seqNum < expectId) {
-        HCCL_ERROR("curMsg seqNum %d is smaller than expect %d ignore.", seqNum, expectId);
+        HCCL_ERROR("curMsg seqNum %u is smaller than expect %u ignore.", seqNum, expectId);
         return HCCL_E_INTERNAL;
     }
     if (totalQueueNum_ == 0U && seqNum > expectId) {
-        HCCL_INFO("curMsg seqNum %d is bigger than expect %d ignore.", seqNum, expectId);
+        HCCL_INFO("curMsg seqNum %u is bigger than expect %u ignore.", seqNum, expectId);
         return HCCL_E_UNAVAIL;
     }
     return HCCL_SUCCESS;

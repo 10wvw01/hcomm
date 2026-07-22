@@ -140,7 +140,7 @@ HcclResult HcclCreateOpResCtxInner(HcclComm comm, uint8_t opType, HcclDataType s
     uint64_t streamMode = 0; //streamMode未使用，固定传0
     hccl::hcclComm* hcclComm = static_cast<hccl::hcclComm *>(comm);
     string commIdentifier = hcclComm->GetIdentifier();
-    HCCL_INFO("[%s]commIdentifier[%s], opType[%d]", __func__, commIdentifier.c_str(), opType);
+    HCCL_INFO("[%s]commIdentifier[%s], opType[%u]", __func__, commIdentifier.c_str(), opType);
     string cclBufferName = hcclComm->GetCCLbufferName();
     bool isShareComm = cclBufferName.empty() ? false : true;
     if (isShareComm) {

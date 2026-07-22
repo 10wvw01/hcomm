@@ -212,7 +212,7 @@ namespace hccl {
             }
         }
 
-        HCCL_INFO("[OpUnfoldCacheEntry][~OpUnfoldCacheEntry] release %u SQE arrays (%u SQEs in total) from the cache entry", sqeArrayCount, totalSqeCount);
+        HCCL_INFO("[OpUnfoldCacheEntry][~OpUnfoldCacheEntry] release %zu SQE arrays (%zu SQEs in total) from the cache entry", sqeArrayCount, totalSqeCount);
     }
 
     HcclResult OpUnfoldCacheEntry::GetSqeArrayCount(size_t& sqeArrayCount) const {
@@ -253,7 +253,7 @@ namespace hccl {
         // Set index of allocated array
         arrayIdx = sqeArrays_.size() - 1;
 
-        HCCL_INFO("[OpUnfoldCacheEntry][AllocSqeArray] allocate %uth sqe array with sqeCount of %u and streamId of %d", arrayIdx, sqeCount, streamId);
+        HCCL_INFO("[OpUnfoldCacheEntry][AllocSqeArray] allocate %zuth sqe array with sqeCount of %zu and streamId of %d", arrayIdx, sqeCount, streamId);
 
         return HCCL_SUCCESS;
     }
@@ -262,9 +262,9 @@ namespace hccl {
         // Copy sqeArray[0:sqeCount) -> sqeArrays_[arrayIdx][sqeStartIdx:sqeStartIdx+sqeCount)
 
         // 检验入参
-        CHK_PRT_RET(arrayIdx >= sqeArrays_.size(), HCCL_ERROR("[OpUnfoldCacheEntry][MemcpySqeArray] arrayIdx %u is out of range [0, %u)", arrayIdx, sqeArrays_.size()), HCCL_E_INTERNAL);
+        CHK_PRT_RET(arrayIdx >= sqeArrays_.size(), HCCL_ERROR("[OpUnfoldCacheEntry][MemcpySqeArray] arrayIdx %zu is out of range [0, %u)", arrayIdx, sqeArrays_.size()), HCCL_E_INTERNAL);
         const size_t totalSqeCount = srcRefreshAddrInfoArrays_[arrayIdx].size();
-        CHK_PRT_RET(sqeStartIdx + sqeCount - 1 >= totalSqeCount, HCCL_ERROR("[OpUnfoldCacheEntry][MemcpySqeArray] sqeStartIdx %u + sqeCount %u - 1 is out of range [0, %u)", sqeStartIdx, sqeCount, totalSqeCount), HCCL_E_INTERNAL);
+        CHK_PRT_RET(sqeStartIdx + sqeCount - 1 >= totalSqeCount, HCCL_ERROR("[OpUnfoldCacheEntry][MemcpySqeArray] sqeStartIdx %zu + sqeCount %zu - 1 is out of range [0, %zu)", sqeStartIdx, sqeCount, totalSqeCount), HCCL_E_INTERNAL);
         CHK_PTR_NULL(sqeArray);
         CHK_PTR_NULL(sqeTypeArray);
         CHK_PTR_NULL(sqeDfxInfoArray);
@@ -273,7 +273,7 @@ namespace hccl {
             CHK_RET(alltoallvMetadataPtr->Check(false));
         }
 
-        HCCL_INFO("[OpUnfoldCacheEntry][MemcpySqeArray] memcpy %uth sqe array[%u:%u]; isAlltoallv[%u]", arrayIdx, sqeStartIdx, sqeStartIdx + sqeCount - 1, isAlltoallv);
+        HCCL_INFO("[OpUnfoldCacheEntry][MemcpySqeArray] memcpy %zuth sqe array[%zu:%u]; isAlltoallv[%u]", arrayIdx, sqeStartIdx, sqeStartIdx + sqeCount - 1, isAlltoallv);
 
         // Copy SQE content
         const size_t sqeBytes = sqeCount * HCCL_SQE_SIZE;
@@ -358,7 +358,7 @@ namespace hccl {
                     return HCCL_E_NOT_SUPPORT;
                 }
                 case SqeType::FLIP_PLACEHOLDER_SQE: {
-                    HCCL_ERROR("[OpUnfoldCacheEntry][MemcpySqeArray] placeholder should not be cached, sqeType[%u] tmpSqeIdx[%u] cacheSqeIdx[%u]", sqeType, tmpSqeIdx, cacheSqeIdx);
+                    HCCL_ERROR("[OpUnfoldCacheEntry][MemcpySqeArray] placeholder should not be cached, sqeType[%u] tmpSqeIdx[%zu] cacheSqeIdx[%zu]", sqeType, tmpSqeIdx, cacheSqeIdx);
                     return HCCL_E_INTERNAL;
                 }
                 case SqeType::CACHE_MEMCPY_PLACEHOLDER_SQE: {
@@ -398,7 +398,7 @@ namespace hccl {
 
     HcclResult OpUnfoldCacheEntry::CalcStreamSeqIdxes(Stream& mainStream, std::vector<Stream>& slaveStreams) {
         const size_t streamIdCount = streamIds_.size();
-        HCCL_INFO("[OpUnfoldCacheEntry][CalcStreamSeqIdxes] calculate stream sequential indexes for %u stream ids", streamIdCount);
+        HCCL_INFO("[OpUnfoldCacheEntry][CalcStreamSeqIdxes] calculate stream sequential indexes for %zu stream ids", streamIdCount);
 
         // 对每个stream id找到对应的sequential stream index
         streamSeqIdxes_.resize(streamIdCount);
@@ -419,7 +419,7 @@ namespace hccl {
 
                 // No stream can match the stream id
                 if (!isFound) {
-                    HCCL_ERROR("[OpUnfoldCacheEntry][CalcStreamSeqIdxes] cannot find any stream to match streamId %u", curStreamId);
+                    HCCL_ERROR("[OpUnfoldCacheEntry][CalcStreamSeqIdxes] cannot find any stream to match streamId %d", curStreamId);
                     return HCCL_E_INTERNAL;
                 }
             }
@@ -453,7 +453,7 @@ namespace hccl {
 
             // 遍历数组中的每个SQE
             const size_t sqeCount = dstRefreshAddrInfoArray.size();
-            HCCL_INFO("[OpUnfoldCacheEntry][UpdateRefreshAddrInfoForAlltoallv] sqeArrayIdx[%u] sqeCount[%u]", arrayIdx, sqeCount);
+            HCCL_INFO("[OpUnfoldCacheEntry][UpdateRefreshAddrInfoForAlltoallv] sqeArrayIdx[%zu] sqeCount[%zu]", arrayIdx, sqeCount);
             for (size_t sqeIdx = 0; sqeIdx < sqeCount; ++sqeIdx) {
                 // 准备当前SQE的相关metadata
                 const uint8_t *sqePtr = sqeArray + sqeIdx * HCCL_SQE_SIZE;
@@ -599,7 +599,7 @@ namespace hccl {
                     // 根据hcclOffset-dstRanksInfo mapping获得对应的dst rank
                     std::unordered_map<uint64_t, RanksIdx>::iterator mapIter = alltoallvMetadata.hcclOffsetDstRanksIdxMap.find(hcclOffset);
                     if (mapIter == alltoallvMetadata.hcclOffsetDstRanksIdxMap.end()) {
-                        HCCL_ERROR("[OpUnfoldCacheEntry][UpdateRefreshAddrInfoForAlltoallv] hcclOffset[%u] is not found", hcclOffset);
+                        HCCL_ERROR("[OpUnfoldCacheEntry][UpdateRefreshAddrInfoForAlltoallv] hcclOffset[%llu] is not found", hcclOffset);
                         return HCCL_E_INTERNAL;
                     }
                     const std::vector<uint32_t>& dstRanks = mapIter->second.first;
@@ -638,11 +638,11 @@ namespace hccl {
         AicpuDfxInfo **sqeDfxInfoArrayPtr, Stream **streamPtrPtr, std::vector<FlipInfo>& flipInfos,
         const bool profL1Enable, std::vector<uint64_t>& profTimestamps, const bool isAlltoallv,
         const AlltoallvMetadata& alltoallvMetadata, const AlltoallvSendRecvInfo& alltoallvSendRecvInfo) {
-        HCCL_INFO("[OpUnfoldCacheEntry][UpdateAndGetSqeArray] update and get SQEs from %uth SQE array; isAlltoallv[%u]", arrayIdx, isAlltoallv);
+        HCCL_INFO("[OpUnfoldCacheEntry][UpdateAndGetSqeArray] update and get SQEs from %zuth SQE array; isAlltoallv[%u]", arrayIdx, isAlltoallv);
 
         // 检验入参
-        CHK_PRT_RET(arrayIdx >= sqeArrays_.size(), HCCL_ERROR("[OpUnfoldCacheEntry][MemcpySqeArray] arrayIdx %u is out of range [0, %u)", arrayIdx, sqeArrays_.size()), HCCL_E_INTERNAL);
-        CHK_PRT_RET(arrayIdx >= streamSeqIdxes_.size(), HCCL_ERROR("[OpUnfoldCacheEntry][MemcpySqeArray] arrayIdx %u is out of range [0, %u)", arrayIdx, streamSeqIdxes_.size()), HCCL_E_INTERNAL);
+        CHK_PRT_RET(arrayIdx >= sqeArrays_.size(), HCCL_ERROR("[OpUnfoldCacheEntry][MemcpySqeArray] arrayIdx %zu is out of range [0, %u)", arrayIdx, sqeArrays_.size()), HCCL_E_INTERNAL);
+        CHK_PRT_RET(arrayIdx >= streamSeqIdxes_.size(), HCCL_ERROR("[OpUnfoldCacheEntry][MemcpySqeArray] arrayIdx %zu is out of range [0, %u)", arrayIdx, streamSeqIdxes_.size()), HCCL_E_INTERNAL);
         // 检查指针, arrayPtr不应该是null, 但*arrayPtr应该是null
         CHK_PTRPTR_NULL(sqeArrayPtr);
         CHK_PTRPTR_NULL(sqeTypeArrayPtr);
@@ -696,7 +696,7 @@ namespace hccl {
             uint8_t& sqeType = (*sqeTypeArrayPtr)[sqeIdx];
             const RefreshAddrInfo& srcRefreshAddrInfo = srcRefreshAddrInfoArray[sqeIdx];
             const RefreshAddrInfo& dstRefreshAddrInfo = dstRefreshAddrInfoArray[sqeIdx];
-            HCCL_INFO("[OpUnfoldCacheEntry][UpdateAndGetSqeArray] update %uth cached SQE with sqeType[%u] srcRefreshAddrInfo[rankid[%u], memType[%u]] dstRefreshAddrInfo[rankid[%u], memType[%u]] curTaskId[%u]",
+            HCCL_INFO("[OpUnfoldCacheEntry][UpdateAndGetSqeArray] update %zuth cached SQE with sqeType[%u] srcRefreshAddrInfo[rankid[%u], memType[%u]] dstRefreshAddrInfo[rankid[%u], memType[%u]] curTaskId[%u]",
                 sqeIdx, sqeType, srcRefreshAddrInfo.rankId, srcRefreshAddrInfo.memType, dstRefreshAddrInfo.rankId, dstRefreshAddrInfo.memType, curTaskId);
 
             // 根据SQE type进行对应刷新 (task id始终要刷新; addr相关字段有条件刷新)
@@ -1140,7 +1140,7 @@ namespace hccl {
             HCCL_DEBUG("[OpUnfoldCacheEntry][UpdateMemcpySqeForAlltoallv] case 1: memcpy -> memcpy; curTaskId[%u]", curTaskId);
 
             // 校验length
-            CHK_PRT_RET(size == 0, HCCL_ERROR("[OpUnfoldCacheEntry][UpdateMemcpySqeForAlltoallv] size[%u] for positive count", size), HCCL_E_INTERNAL);
+            CHK_PRT_RET(size == 0, HCCL_ERROR("[OpUnfoldCacheEntry][UpdateMemcpySqeForAlltoallv] size[%llu] for positive count", size), HCCL_E_INTERNAL);
 
             // 更新task id
             memcpyAsyncSqePtr->header.taskId = curTaskId;
@@ -1192,7 +1192,7 @@ namespace hccl {
 
             // 校验length
             CHK_PRT_RET(size != 0,
-                HCCL_ERROR("[OpUnfoldCacheEntry][UpdateMemcpySqeForAlltoallv] size[%u] for zero count", size),
+                HCCL_ERROR("[OpUnfoldCacheEntry][UpdateMemcpySqeForAlltoallv] size[%llu] for zero count", size),
                 HCCL_E_INTERNAL);
 
             // 保留original SQE中的相关信息
@@ -1256,7 +1256,7 @@ namespace hccl {
             HCCL_DEBUG("[OpUnfoldCacheEntry][UpdateMemcpyPlaceholderSqeForAlltoallv] case 3: placeholder -> placeholder; curTaskId[%u]", curTaskId);
 
             // 校验length
-            CHK_PRT_RET(size != 0, HCCL_ERROR("[OpUnfoldCacheEntry][UpdateMemcpyPlaceholderSqeForAlltoallv] size[%u] for zero count", size), HCCL_E_INTERNAL);
+            CHK_PRT_RET(size != 0, HCCL_ERROR("[OpUnfoldCacheEntry][UpdateMemcpyPlaceholderSqeForAlltoallv] size[%llu] for zero count", size), HCCL_E_INTERNAL);
 
             // 更新task id
             placeholderSqePtr->header.taskId = curTaskId;
@@ -1266,7 +1266,7 @@ namespace hccl {
             HCCL_DEBUG("[OpUnfoldCacheEntry][UpdateMemcpyPlaceholderSqeForAlltoallv] case 4: placeholder -> memcpy; curTaskId[%u]", curTaskId);
 
             // 校验length
-            CHK_PRT_RET(size == 0, HCCL_ERROR("[OpUnfoldCacheEntry][UpdateMemcpyPlaceholderSqeForAlltoallv] size[%u] for positive count", size), HCCL_E_INTERNAL);
+            CHK_PRT_RET(size == 0, HCCL_ERROR("[OpUnfoldCacheEntry][UpdateMemcpyPlaceholderSqeForAlltoallv] size[%llu] for positive count", size), HCCL_E_INTERNAL);
 
             // 保留original SQE中的相关信息
             const uint16_t streamId = placeholderSqePtr->header.rtStreamId;

@@ -1199,7 +1199,7 @@ HcclResult RestartProcessConsulation(RestartParam &restartParam, bool &finalizeA
             }
         } else {
             // 重执行协商流程失败，直接返回错误
-            HCCL_ERROR("[MC2][AICPU]MC2 restart process groupIdx %u failed at state %u ret is %u tag is %s", i, restartParam.fsmState[i], ret, newTag.c_str());
+            HCCL_ERROR("[MC2][AICPU]MC2 restart process groupIdx %zu failed at state %u ret is %u tag is %s", i, restartParam.fsmState[i], ret, newTag.c_str());
             return ret;
         }
     }
@@ -1218,7 +1218,7 @@ HcclResult RestartProcessConsulation(RestartParam &restartParam, bool &finalizeA
             rpc->Reset();
             rpc->WriteRestartFlag();
             SetMsgStartTime(groupIds[i]);
-            HCCL_INFO("MC2 restart process reset rpc param end. groupIndex = %u", i);
+            HCCL_INFO("MC2 restart process reset rpc param end. groupIndex = %zu", i);
         }
         SetKernelStartTime();
     }
@@ -1244,7 +1244,7 @@ bool CheckMsgTimeOut(const std::vector<u32> &groupIds) {
     for (u32 idx: groupIds) {
         if (CheckMsgEnableFlag(idx) && (GetCurCpuTimestamp() - GetMsgStartTime(idx)) >
             static_cast<unsigned long long>(NSEC_PER_SEC * KERNEL_TIMEOUT)) {
-            HCCL_ERROR("comm group idx %d ReadValidMsg timeout %lus... ", idx, KERNEL_TIMEOUT);
+            HCCL_ERROR("comm group idx %u ReadValidMsg timeout %lus... ", idx, KERNEL_TIMEOUT);
             timeoutFlag++;
         }
     }
@@ -1357,7 +1357,7 @@ HcclResult RunRpcServerApiV2(void *tilingData, const std::vector<u32> &groupIds)
         Mc2HcommCfg *cfg = MC2TilingGetHcommCfg(tilingData, i);
         int32_t groupIdx = GetComGroupIdx(std::string(cfg->groupName));
         if (groupIdx < 0) {
-            HCCL_ERROR("%s idx %d cannot get group by hcomId %s", __func__, i, cfg->groupName);
+            HCCL_ERROR("%s idx %u cannot get group by hcomId %s", __func__, i, cfg->groupName);
             return HCCL_E_INTERNAL;
         }
         hccl::HcclCommAicpu *comm = GetCommAicpuCommInst(groupIdx);
@@ -1482,7 +1482,7 @@ HcclResult PrepareHcommInstance(HcclOpResParam *commParam, const Mc2InitTilingIn
 
     AicpuKfcRpcServerV2 *rpcServer = GetCommRpcServer(groupIdx);
     CHK_PRT_RET(rpcServer == nullptr,
-                HCCL_ERROR("RunAicpuRpcSrvLaunchV2 get rpc inst error idx %d group [%s]", groupIdx, group.c_str()),
+                HCCL_ERROR("RunAicpuRpcSrvLaunchV2 get rpc inst error idx %u group [%s]", groupIdx, group.c_str()),
                 HCCL_E_INTERNAL);
 
     ret = rpcServer->Init(commParam->mc2WorkSpace, tiling);

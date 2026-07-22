@@ -41,7 +41,7 @@ HcclResult CollAllGatherRingZerocopyExchangeExecutor::CalcExchangeCommInfo(std::
     u32 remoteRankRecv = 0;
 
     CHK_RET(CalExchangeRemoteRank(remoteRankSend, remoteRankRecv));
-    HCCL_DEBUG("[%s] remoteRankSend:%d, remoteRankRecv:%d", __func__, remoteRankSend, remoteRankRecv);
+    HCCL_DEBUG("[%s] remoteRankSend:%u, remoteRankRecv:%u", __func__, remoteRankSend, remoteRankRecv);
     commTargetUserRankSet.insert(remoteRankSend);
     commTargetUserRankSet.insert(remoteRankRecv);
     CommParaInfo commParaInfo(COMM_COMBINE_ORDER, CommType::COMM_TAG_PARTIAL_MESH_COMBINED, INVALID_VALUE_RANKID,
@@ -92,7 +92,7 @@ HcclResult CollAllGatherRingZerocopyExchangeExecutor::KernelRunInterServerPrePro
         u32 remoteLevel1Index = remoteRankSend % (level0RankSize_ * level1RankSize_) / level0RankSize_;
         u32 remoteLevel2Index = remoteRankSend / level0RankSize_ / level1RankSize_;   
         u64 txDstOffset = (remoteLevel1Index * level2RankSize_ + remoteLevel2Index) * inputMemSize;
-        HCCL_DEBUG("[%s] remoteLevel1Index:%d, remoteLevel2Index:%d, txDstOffset:%llu", __func__, remoteLevel1Index, remoteLevel2Index, txDstOffset);
+        HCCL_DEBUG("[%s] remoteLevel1Index:%u, remoteLevel2Index:%u, txDstOffset:%llu", __func__, remoteLevel1Index, remoteLevel2Index, txDstOffset);
         if (IsLevel0Neighbor(remoteRankSend, level0RankSize_)) {
             sendLink->TxAsync(UserMemType::OUTPUT_MEM, txDstOffset, execMem.inputPtr, inputMemSize, stream);
             HCCL_DEBUG("[%s] neighbor, send data to userMem", __func__);

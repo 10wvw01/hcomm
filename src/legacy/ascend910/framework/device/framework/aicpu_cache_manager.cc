@@ -61,7 +61,7 @@ namespace hccl {
             mainStream.GetHcclStreamInfo().actualStreamId, mainStream.id());
         for (size_t i = 0; i < slaveStreams.size(); ++i) {
             Stream &slaveStream = slaveStreams[i];
-            HCCL_INFO("[AicpuCacheManager][LookupOpUnfoldCache] %uth slaveStream with streamId[%u] and id[%u]",
+            HCCL_INFO("[AicpuCacheManager][LookupOpUnfoldCache] %zuth slaveStream with streamId[%u] and id[%u]",
                 i, slaveStream.GetHcclStreamInfo().actualStreamId, slaveStream.id());
         }
 
@@ -400,14 +400,14 @@ namespace hccl {
         // 参考aicpu_communicator.cc中的SetAlltoAllInputAndOutPutMem
         if (inputSize == 0 && outputSize == 0) {
             isInplace = true;
-            HCCL_INFO("[AicpuCacheManager][IsInplace] inputSize[%u] is overlapping with outputSize[%u]",
+            HCCL_INFO("[AicpuCacheManager][IsInplace] inputSize[%llu] is overlapping with outputSize[%llu]",
                 inputSize, outputSize);
             return HCCL_SUCCESS;
         }
 
         if (inputSize == 0 || outputSize == 0) {
             isInplace = false;
-            HCCL_INFO("[AicpuCacheManager][IsInplace] inputSize[%u] is not overlapping with outputSize[%u]",
+            HCCL_INFO("[AicpuCacheManager][IsInplace] inputSize[%llu] is not overlapping with outputSize[%u]",
                 inputSize, outputSize);
             return HCCL_SUCCESS;
         }
@@ -610,7 +610,7 @@ namespace hccl {
         // 打印debug信息
         if (UNLIKELY(HcclCheckLogLevel(HCCL_LOG_INFO))) {
             for (size_t rankId = 0; rankId < hcclInputMemRanges.size(); ++rankId) {
-                HCCL_INFO("[AicpuCacheManager][CalcMetadataForFirstAlltoallv] hcclInputMemRanges[%u] isValid: %d,"\
+                HCCL_INFO("[AicpuCacheManager][CalcMetadataForFirstAlltoallv] hcclInputMemRanges[%zu] isValid: %d,"\
                     "baseAddr: 0x%016llx, memSize: %llu",
                     rankId, hcclInputMemRanges[rankId].isValid, hcclInputMemRanges[rankId].baseAddr, hcclInputMemRanges[rankId].memSize);
             }
@@ -860,7 +860,7 @@ namespace hccl {
                     // 注意: 假设SingleSubCommTransport中的transportRequests和links是一一对应的
                     const std::vector<TransportRequest>& transportRequests = commTransport.transportRequests;
                     const std::vector<LINK>& links = commTransport.links;
-                    HCCL_INFO("[AicpuCacheManager][PrepareUserMemRanges] planeIdx[%u] commIdx[%u] links.size[%u]", planeIdx, commIdx, links.size());
+                    HCCL_INFO("[AicpuCacheManager][PrepareUserMemRanges] planeIdx[%zu] commIdx[%zu] links.size[%u]", planeIdx, commIdx, links.size());
                     CHK_PRT_RET(transportRequests.size() != links.size(),
                         HCCL_ERROR("[AicpuCacheManager][PrepareUserMemRanges] transportRequests.size[%u] != links.size[%u]",
                             transportRequests.size(), links.size()),
@@ -946,11 +946,11 @@ namespace hccl {
         if (UNLIKELY(HcclCheckLogLevel(HCCL_LOG_INFO))) {
             for (size_t rankId = 0; rankId < userInputMemRanges.size(); ++rankId) {
                 const OpUnfoldMemRange& userInputMemRange = userInputMemRanges[rankId];
-                HCCL_INFO("[AicpuCacheManager][PrepareUserMemRanges] userInputMemRanges[%u] isValid: %d, baseAddr: 0x%016llx, memSize: %llu, endAddr: 0x%016llx",
+                HCCL_INFO("[AicpuCacheManager][PrepareUserMemRanges] userInputMemRanges[%zu] isValid: %d, baseAddr: 0x%016llx, memSize: %llu, endAddr: 0x%016llx",
                     rankId, userInputMemRange.isValid, userInputMemRange.baseAddr, userInputMemRange.memSize, userInputMemRange.baseAddr + userInputMemRange.memSize);
 
                 const OpUnfoldMemRange& userOutputMemRange = userOutputMemRanges[rankId];
-                HCCL_INFO("[AicpuCacheManager][PrepareUserMemRanges] userOutputMemRanges[%u] isValid: %d, baseAddr: 0x%016llx, memSize: %llu, endAddr: 0x%016llx",
+                HCCL_INFO("[AicpuCacheManager][PrepareUserMemRanges] userOutputMemRanges[%zu] isValid: %d, baseAddr: 0x%016llx, memSize: %llu, endAddr: 0x%016llx",
                     rankId, userOutputMemRange.isValid, userOutputMemRange.baseAddr, userOutputMemRange.memSize, userOutputMemRange.baseAddr + userOutputMemRange.memSize);
             }
         }

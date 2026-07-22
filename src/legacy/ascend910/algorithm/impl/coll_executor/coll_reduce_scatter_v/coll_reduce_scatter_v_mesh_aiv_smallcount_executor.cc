@@ -97,7 +97,7 @@ HcclResult CollReduceScatterVMeshAivSmallCountExecutor::KernelRun(const OpParam 
 
     u32 localRank = outerCommInfo.localRank;
     u32 localRankSize = outerCommInfo.localRankSize;
-    HCCL_DEBUG("[CollReduceScatterVMeshAivSmallCountExecutor][KernelRun] userRank [%d] localRank [%d]",
+    HCCL_DEBUG("[CollReduceScatterVMeshAivSmallCountExecutor][KernelRun] userRank [%d] localRank [%u]",
         topoAttr_.userRank, localRank);
 
     ExtraArgs extraArgs;

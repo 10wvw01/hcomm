@@ -213,7 +213,7 @@ HcclResult AlignedReduceScatterDoubleRing::SetSlices(const u32 rank, const u32 r
             const auto &slice = multRingsSlices_[ringIndex][ringsOrders_[ringIndex][rank]];
             toUserMemOffset = slice.offset - prevRingSlice.offset;
         }
-        HCCL_DEBUG("[AlignedReduceScatterDoubleRing][SetSlices] rank[%u], ring[%u], toUserMemOffset[%u]", rank,
+        HCCL_DEBUG("[AlignedReduceScatterDoubleRing][SetSlices] rank[%u], ring[%u], toUserMemOffset[%llu]", rank,
             ringIndex, toUserMemOffset);
         lastStepOffsets_.emplace_back(toUserMemOffset);
     }

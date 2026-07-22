@@ -180,7 +180,7 @@ HcclResult AicpuReduceScatter::RunReduceScatterReadMode(HcclReduceOp opType, voi
     uint32_t dataSize = dataCount * unitSize_; // 输入大小
     u64 scatterSize = dataSize / rankNum_;     // 输出大小
 
-    HCCL_DEBUG("RunReduceScatterReadMode: sendBuffer[%p], recvBuffer[%p], dataCount[%llu], dataSize[%llu]", sendBuffer,
+    HCCL_DEBUG("RunReduceScatterReadMode: sendBuffer[%p], recvBuffer[%p], dataCount[%llu], dataSize[%u]", sendBuffer,
         recvBuffer, dataCount, dataSize);
 
     // 1. 片内数据 snd->win 一次性全拷贝
@@ -232,7 +232,7 @@ std::vector<Slice> AicpuReduceScatter::PrepareMeshSlice(u64 dataSize, uint32_t r
 HcclResult AicpuReduceScatter::RunDeterministicReduceScatter(HcclReduceOp opType, void *sendBuffer,
     void *recvBuffer, u64 dataCount, HcclDataType dataType, u64 strideCount)
 {
-    HCCL_INFO("RunDeterministicReduceScatter strideCount:%u", strideCount);
+    HCCL_INFO("RunDeterministicReduceScatter strideCount:%llu", strideCount);
     dataCount /= rankNum_;
 
     u64 maxCountPerLoop = ctx_->windowSize / (rankNum_ * unitSize_); // 中转内存单次最多能够接受的output count

@@ -339,7 +339,7 @@ HcclResult TopoInfoExchangeServer::Connect(std::map<std::string, std::shared_ptr
             expectSocketNum -= 1;
             isFirstAcceptTimeOut = false;
         } else if (ret == HCCL_E_TIMEOUT) {
-            HCCL_INFO("listenSocket_->Accept TimeOut[%lld s]", socketWaitTime);
+            HCCL_INFO("listenSocket_->Accept TimeOut[%u s]", socketWaitTime);
             if (isFirstAcceptTimeOut) {
                 continue;
             }
@@ -396,7 +396,7 @@ HcclResult TopoInfoExchangeServer::GroupLeaderConnect(std::map<std::string, std:
             groupMaxRankNum -= 1;
             isFirstAcceptTimeOut = false;
         } else if (ret == HCCL_E_TIMEOUT) {
-            HCCL_ERROR("listenSocket_->Accept TimeOut[%lld s]", socketWaitTime);
+            HCCL_ERROR("listenSocket_->Accept TimeOut[%u s]", socketWaitTime);
             if (isFirstAcceptTimeOut) {
                 continue;
             }

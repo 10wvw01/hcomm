@@ -2112,7 +2112,7 @@ HcclResult HcclBroadcastInner(void *buf, uint64_t count, HcclDataType dataType, 
         info.comm = comm;
         info.stream = stream;
         CHK_RET(taskAppend(comm, info));
-        HCCL_INFO("[HcclBroadcast] Finish taskAppend, count [%d] dataType [%s] root [%u]", count, GetDataTypeEnumStr(dataType).c_str(), root);
+        HCCL_INFO("[HcclBroadcast] Finish taskAppend, count [%llu] dataType [%s] root [%u]", count, GetDataTypeEnumStr(dataType).c_str(), root);
         return HCCL_SUCCESS;
     }
 
@@ -2245,7 +2245,7 @@ HcclResult HcclReduceScatterInner(void *sendBuf, void *recvBuf, uint64_t recvCou
         info.comm = comm;
         info.stream = stream;
         CHK_RET(taskAppend(comm, info));
-        HCCL_INFO("[HcclReduceScatter] Finish taskAppend, count [%d] dataType [%s]", recvCount, GetDataTypeEnumStr(dataType).c_str());
+        HCCL_INFO("[HcclReduceScatter] Finish taskAppend, count [%llu] dataType [%s]", recvCount, GetDataTypeEnumStr(dataType).c_str());
 	    return HCCL_SUCCESS;
     }
 
@@ -2373,7 +2373,7 @@ HcclResult HcclReduceScatterVInner(void *sendBuf, const void *sendCounts, const 
         info.comm = comm;
         info.stream = stream;
         CHK_RET(taskAppend(comm, info));
-        HCCL_INFO("[HcclReduceScatterV] Finish taskAppend, recvCount [%d] dataType [%s]", recvCount, GetDataTypeEnumStr(dataType).c_str());
+        HCCL_INFO("[HcclReduceScatterV] Finish taskAppend, recvCount [%llu] dataType [%s]", recvCount, GetDataTypeEnumStr(dataType).c_str());
 	    return HCCL_SUCCESS;
     }
 
@@ -2532,7 +2532,7 @@ HcclResult HcclScatterInner(void *sendBuf, void *recvBuf, uint64_t recvCount, Hc
         info.comm = comm;
         info.stream = stream;
         CHK_RET(taskAppend(comm, info));
-        HCCL_INFO("[HcclScatter] Finish taskAppend, recvCount [%d] dataType [%s]", recvCount, GetDataTypeEnumStr(dataType).c_str());
+        HCCL_INFO("[HcclScatter] Finish taskAppend, recvCount [%llu] dataType [%s]", recvCount, GetDataTypeEnumStr(dataType).c_str());
 	    return HCCL_SUCCESS;
     }
 
@@ -2674,7 +2674,7 @@ HcclResult HcclAllGatherInner(void *sendBuf, void *recvBuf, uint64_t sendCount, 
         info.comm = comm;
         info.stream = stream;
         CHK_RET(taskAppend(comm, info));
-        HCCL_INFO("[HcclAllGather] Finish taskAppend, sendCount [%d] dataType [%s]", sendCount, GetDataTypeEnumStr(dataType).c_str());
+        HCCL_INFO("[HcclAllGather] Finish taskAppend, sendCount [%llu] dataType [%s]", sendCount, GetDataTypeEnumStr(dataType).c_str());
 	    return HCCL_SUCCESS;
     }
 
@@ -2791,7 +2791,7 @@ HcclResult HcclAllGatherVInner(void *sendBuf, uint64_t sendCount, void *recvBuf,
         info.comm = comm;
         info.stream = stream;
         CHK_RET(taskAppend(comm, info));
-        HCCL_INFO("[HcclAllGatherV] Finish taskAppend, sendCount [%d] dataType [%s]", sendCount, GetDataTypeEnumStr(dataType).c_str());
+        HCCL_INFO("[HcclAllGatherV] Finish taskAppend, sendCount [%llu] dataType [%s]", sendCount, GetDataTypeEnumStr(dataType).c_str());
 	    return HCCL_SUCCESS;
     }
 
@@ -2929,7 +2929,7 @@ HcclResult HcclSendInner(void* sendBuf, uint64_t count, HcclDataType dataType, u
         info.comm = comm;
         info.stream = stream;
         CHK_RET(taskAppend(comm, info));
-        HCCL_INFO("[HcclSend] Finish taskAppend, count [%lld] dataType [%s] destRank [%u]", count, GetDataTypeEnumStr(dataType).c_str(), destRank);
+        HCCL_INFO("[HcclSend] Finish taskAppend, count [%llu] dataType [%s] destRank [%u]", count, GetDataTypeEnumStr(dataType).c_str(), destRank);
         return HCCL_SUCCESS;
     }
 
@@ -3030,7 +3030,7 @@ HcclResult HcclRecvInner(void* recvBuf, uint64_t count, HcclDataType dataType, u
         info.comm = comm;
         info.stream = stream;
         CHK_RET(taskAppend(comm, info));
-        HCCL_INFO("[HcclRecv] Finish taskAppend, count [%d] dataType [%s] srcRank [%u]", count, GetDataTypeEnumStr(dataType).c_str(), srcRank);
+        HCCL_INFO("[HcclRecv] Finish taskAppend, count [%llu] dataType [%s] srcRank [%u]", count, GetDataTypeEnumStr(dataType).c_str(), srcRank);
 	    return HCCL_SUCCESS;
     }
 
@@ -3615,7 +3615,7 @@ HcclResult HcclAlltoAllInner(const void *sendBuf, uint64_t sendCount, HcclDataTy
         info.comm = comm;
         info.stream = stream;
         CHK_RET(taskAppend(comm, info));
-        HCCL_INFO("[HcclAlltoAll] Finish taskAppend, sendCount [%d] sendType [%s] recvCount [%d] recvType [%s]", sendCount, GetDataTypeEnumStr(sendType).c_str(), recvCount, GetDataTypeEnumStr(recvType).c_str());
+        HCCL_INFO("[HcclAlltoAll] Finish taskAppend, sendCount [%llu] sendType [%s] recvCount [%d] recvType [%s]", sendCount, GetDataTypeEnumStr(sendType).c_str(), recvCount, GetDataTypeEnumStr(recvType).c_str());
 	    return HCCL_SUCCESS;
     }
     
@@ -3993,7 +3993,7 @@ HcclResult HcclReduceInner(void *sendBuf, void *recvBuf, uint64_t count, HcclDat
         info.comm = comm;
         info.stream = stream;
         CHK_RET(taskAppend(comm, info));
-        HCCL_INFO("[HcclReduce] Finish taskAppend, count [%d] dataType [%s]", count, GetDataTypeEnumStr(dataType).c_str());
+        HCCL_INFO("[HcclReduce] Finish taskAppend, count [%llu] dataType [%s]", count, GetDataTypeEnumStr(dataType).c_str());
 	    return HCCL_SUCCESS;
     }
 

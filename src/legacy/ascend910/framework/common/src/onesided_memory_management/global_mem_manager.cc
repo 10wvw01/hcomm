@@ -283,7 +283,7 @@ HcclResult GlobalMemRegMgr::GetNetDevCtx(NicType nicType, const HcclIpAddress &i
     }
     HcclNetDevCtx tempNetDevCtx;
     if (isOneSidedTaskAndBackupInitA3) {
-        HCCL_INFO("[GlobalMemRegMgr::GetNetDevCtx] OneSeidedService backupInit: backupDevPhyId[%d], backupDevLogicId[%d], localIp[%s], backupIp[%s]",
+        HCCL_INFO("[GlobalMemRegMgr::GetNetDevCtx] OneSeidedService backupInit: backupDevPhyId[%u], backupDevLogicId[%u], localIp[%s], backupIp[%s]",
                 backupDevPhyId, backupDevLogicId, localIpList[0].GetReadableAddress(), ipAddr.GetReadableAddress());
         CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, backupDevPhyId, backupDevLogicId, false, true));
         CHK_RET(HcclNetInit(NICDeployment::NIC_DEPLOYMENT_DEVICE, devicePhyId_, static_cast<u32>(deviceLogicId_), false));

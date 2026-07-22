@@ -70,7 +70,7 @@ HcclResult ShareCCLbufferMgr::CreateShareCCLbuffer(const std::string &bufferName
         shareBufferSize_ = bufferSize;
     }
     if (shareBufferSize_ != bufferSize) {
-        HCCL_WARNING("[ShareCCLbufferMgr][CreateShareCCLbuffer]: share ccLBuffer size [%d], expect buffsize [%d]", shareBufferSize_, bufferSize);
+        HCCL_WARNING("[ShareCCLbufferMgr][CreateShareCCLbuffer]: share ccLBuffer size [%d], expect buffsize [%llu]", shareBufferSize_, bufferSize);
     }
     
     auto memIter = memRecord_.find(bufferName);

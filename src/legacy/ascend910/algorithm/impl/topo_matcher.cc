@@ -535,7 +535,7 @@ HcclResult TopoMatcher::SetDeterministicConfig(const u8 deterministic)
         HCCL_ERROR("[SetDeterministicConfig] deterministic should be 0, 1 or 2.");
         return HCCL_E_PARA;
     }
-    HCCL_INFO("[SetDeterministicConfig]deterministic is set to [%d]", deterministic);
+    HCCL_INFO("[SetDeterministicConfig]deterministic is set to [%u]", deterministic);
     externalEnable_.deterministic = deterministic;
     return HCCL_SUCCESS;
 }

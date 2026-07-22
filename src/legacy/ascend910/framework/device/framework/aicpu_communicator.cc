@@ -1137,7 +1137,7 @@ HcclResult HcclCommAicpu::SetTransportPtpNotify(TransportDeviceP2pData &transDev
         actualNotifyNum++;
     }
 
-    HCCL_DEBUG("[%s]get p2pNotify success, actualNotifyNum[%u]", __func__, actualNotifyNum);
+    HCCL_DEBUG("[%s]get p2pNotify success, actualNotifyNum[%llu]", __func__, actualNotifyNum);
     p2pNotifyNum = actualNotifyNum;
 
     return HCCL_SUCCESS;
@@ -1496,7 +1496,7 @@ HcclResult HcclCommAicpu::GetRdmaLinksByRankAndTag(const HcclOpResParam *commPar
         return HCCL_E_NOT_FOUND;
     }
     link->SetSupportDataReceivedAck(receivedAcks_[rankId]);
-    HCCL_DEBUG("[HcclCommAicpu][GetLinksByRankAndTag]rankid[%d] supportDataReceivedAck is %d",
+    HCCL_DEBUG("[HcclCommAicpu][GetLinksByRankAndTag]rankid[%u] supportDataReceivedAck is %d",
         rankId, receivedAcks_[rankId]);
     HCCL_INFO("[%s] group[%s], newTag[%s], rankId[%u] type[%u] success!", __func__, identifier_.c_str(),
         newTag.c_str(), rankId, type);
@@ -1534,7 +1534,7 @@ HcclResult HcclCommAicpu::GetSdmaLinksByRankAndTag(const HcclOpResParam *commPar
         return HCCL_E_NOT_FOUND;
     }
     link->SetSupportDataReceivedAck(receivedAcks_[rankId]);
-    HCCL_DEBUG("[HcclCommAicpu][GetLinksByRankAndTag]rankid[%d] supportDataReceivedAck is %d",
+    HCCL_DEBUG("[HcclCommAicpu][GetLinksByRankAndTag]rankid[%u] supportDataReceivedAck is %d",
         rankId, receivedAcks_[rankId]);
     HCCL_INFO("[%s] group[%s], newTag[%s], rankId[%u] type[%u] success!", __func__, identifier_.c_str(),
         newTag.c_str(), rankId, type);
@@ -2007,9 +2007,9 @@ HcclResult HcclCommAicpu::PrepareSymmetricMemory(const OpParam &param, OpCommTra
                 CHK_RET(HcclSymWinGetPeerPointer(param.outputSymWindow, param.outputOffset, peerRank, &remoteOut));
 
                 CHK_PRT_RET(remoteIn == nullptr || remoteOut == nullptr,
-                    HCCL_ERROR("[HcclCommAicpu][PrepareSymmetricMemory] remoteRank[%d] in[%p] out[%p] is invalid", peerRank, remoteIn, remoteOut),
+                    HCCL_ERROR("[HcclCommAicpu][PrepareSymmetricMemory] remoteRank[%u] in[%p] out[%p] is invalid", peerRank, remoteIn, remoteOut),
                     HCCL_E_INTERNAL);
-                HCCL_INFO("[HcclCommAicpu][PrepareSymmetricMemory] remoteRank[%d] in[%p] out[%p]", peerRank, remoteIn, remoteOut);
+                HCCL_INFO("[HcclCommAicpu][PrepareSymmetricMemory] remoteRank[%u] in[%p] out[%p]", peerRank, remoteIn, remoteOut);
                 CHK_RET(link->UpdateRemoteAddr(remoteIn, remoteOut));
             }
         }
@@ -3635,7 +3635,7 @@ void HcclCommAicpu::SetAlgType(u64 algType)
     algType_.algoLevel1 = static_cast<AlgTypeLevel1>((static_cast<u32>(algType) >>
         HCCL_LEVEL_ALGO_WIDTH) & ((1 << HCCL_LEVEL_ALGO_WIDTH) - 1));
     algType_.algoLevel2 = static_cast<AlgTypeLevel2>(static_cast<u32>(algType) >> (HCCL_LEVEL_ALGO_WIDTH + HCCL_LEVEL_ALGO_WIDTH));
-    HCCL_INFO("[HcclCommAicpu][SetAlgType]algType:%u", algType);
+    HCCL_INFO("[HcclCommAicpu][SetAlgType]algType:%llu", algType);
 }
 
 void HcclCommAicpu::SetDebugMode(u8 debugMode)
@@ -4005,7 +4005,7 @@ HcclResult HcclCommAicpu::TasktypeTransferD2H(const uint8_t sqeType, TaskType &t
             taskType = TaskType::TASK_NOTIFY_WAIT;
             break;
         default:
-            HCCL_ERROR("TasktypeTransferD2H sqeType[%d] error.", sqeType);
+            HCCL_ERROR("TasktypeTransferD2H sqeType[%u] error.", sqeType);
             return HCCL_E_PARA;
     }
     return HCCL_SUCCESS;
@@ -4725,7 +4725,7 @@ HcclResult HcclCommAicpu::InitExecLoop(OpParam &param, std::unique_ptr<CollExecu
 
         for (size_t i = 0; i < bsrSendRecvPairs_.size(); i++) {
             CHK_PRT_RET((bsrSendRecvPairs_[i].size() > BSR_RETRY_SENDRECV_PAIR_NUM_MAX) || bsrSendRecvPairs_[i].empty(),
-                HCCL_ERROR("batchsendrecv pairs[%u] size[%u] is out of range [1,2]", i,
+                HCCL_ERROR("batchsendrecv pairs[%zu] size[%u] is out of range [1,2]", i,
                 bsrSendRecvPairs_.size()),
                 HCCL_E_INTERNAL);
 
@@ -4736,7 +4736,7 @@ HcclResult HcclCommAicpu::InitExecLoop(OpParam &param, std::unique_ptr<CollExecu
             CHK_PRT_RET(((bsrSendRecvPairs_[i].size() == BSR_RETRY_SENDRECV_PAIR_NUM_MAX) &&
                 (bsrSendRecvPairs_[i][BSR_RETRY_SENDRECV_PAIR_INDEX_0]->sendRecvType ==
                 bsrSendRecvPairs_[i][BSR_RETRY_SENDRECV_PAIR_INDEX_1]->sendRecvType)),
-                HCCL_ERROR("batchsendrecv pairs[%u] sendRecvType[%u] is same", i,
+                HCCL_ERROR("batchsendrecv pairs[%zu] sendRecvType[%u] is same", i,
                 bsrSendRecvPairs_[i][BSR_RETRY_SENDRECV_PAIR_INDEX_0]->sendRecvType),
                 HCCL_E_INTERNAL);
         }
@@ -4754,7 +4754,7 @@ HcclResult HcclCommAicpu::ParseHierarchicalAlgOption(u32 *ahcConfInfo)
 {
     u32  algOptionSize= ahcConfInfo[TOP_HIERARCHICAL_CONF_lENGTH_INDEX];
     if (algOptionSize >= (TOP_HIERARCHICAL_CONF_SIZE-1)) {
-        HCCL_ERROR("[HcclCommAicpu][ParseHierarchicalAlgOption] hierarchicalAlgOption size[%lu]  exceed maxsize[%lu]",
+        HCCL_ERROR("[HcclCommAicpu][ParseHierarchicalAlgOption] hierarchicalAlgOption size[%u]  exceed maxsize[%lu]",
             algOptionSize, (TOP_HIERARCHICAL_CONF_SIZE-1));
         return HCCL_E_INTERNAL;
     }
@@ -5365,7 +5365,7 @@ HcclResult HcclCommAicpu::InitThreads(ThreadMgrAicpuParam *param)
     CHK_PTR_NULL(threadArray);
     for (size_t i = 0; i < threadNum; ++i) {
         threadArray[i] = reinterpret_cast<ThreadHandle>(outThreads[i].get());  // 拷贝裸指针
-        HCCL_INFO("[HcclCommAicpu][%s] threadArray[%u] = [%lu]", __func__, i, threadArray[i]);
+        HCCL_INFO("[HcclCommAicpu][%s] threadArray[%zu] = [%lu]", __func__, i, threadArray[i]);
     }
     std::unique_lock<std::shared_mutex> rwLock(threadAicpuMutex_);
     threads_.insert(threads_.end(), std::make_move_iterator(outThreads.begin()),
@@ -5676,7 +5676,7 @@ HcclResult HcclCommAicpu::NotifyAlloc(NotifyMgrAicpuParam *param)
     std::string notifysStr = std::string(param->notifyParam, NOTIFY_UNIQUE_ID_MAX_SIZE);
     std::string hcomId(param->hcomId);
     size_t notifySize = notifys_.size();
-    HCCL_INFO("[HcclCommAicpu][%s] comm identifier[%s], alloc notifys num[%u] begin, before notifySize[%u]",
+    HCCL_INFO("[HcclCommAicpu][%s] comm identifier[%s], alloc notifys num[%u] begin, before notifySize[%zu]",
         __func__, hcomId.c_str(), notifyNum, notifySize);
     if (UNLIKELY(HcclCheckLogLevel(HCCL_LOG_INFO))) {
         std::ostringstream oss;
@@ -5717,7 +5717,7 @@ HcclResult HcclCommAicpu::NotifyFree(NotifyMgrAicpuParam *param)
     CHK_PTR_NULL(notifyArray);
     for (size_t i = 0; i < notifyNum; ++i) {
         LocalNotify* notify = reinterpret_cast<LocalNotify*>(notifyArray[i]);
-        HCCL_INFO("[HcclCommAicpu][%s] notifyArray[%u]=[%lu]", __func__, i, notifyArray[i]);
+        HCCL_INFO("[HcclCommAicpu][%s] notifyArray[%zu]=[%lu]", __func__, i, notifyArray[i]);
         auto it = std::find_if(notifys_.begin(), notifys_.end(),
             [notify](const std::unique_ptr<LocalNotify>& ptr) {
             return ptr.get() == notify;

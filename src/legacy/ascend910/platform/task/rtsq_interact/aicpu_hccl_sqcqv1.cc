@@ -284,7 +284,7 @@ void AddOneEventResetSqeV1(uint16_t streamId, int32_t eventId, uint16_t taskId, 
     const u64 addr = base + (eventTableId * STARS_EVENT_TABLE_OFFSET) + (eventNum * STARS_EVENT_OFFSET);
     sqe->write_addr_low = static_cast<uint32_t>(addr & MASK_32_BIT);
     sqe->write_addr_high = static_cast<uint32_t>((addr >> UINT32_BIT_NUM) & MASK_17_BIT);
-    HCCL_INFO("[SQE] event_reset: eventId=%u, streamId=%u, taskId=%u, addr:%p", eventId, streamId, taskId, addr);
+    HCCL_INFO("[SQE] event_reset: eventId=%d, streamId=%u, taskId=%u, addr:%p", eventId, streamId, taskId, addr);
 }
 
 void AddOneEventRecordSqeV1(uint16_t streamId, int32_t eventId, uint16_t taskId, const uint8_t *sqeIn, uint8_t *sqeType)
@@ -335,7 +335,7 @@ void AddOneFlipPlaceHolderSqeV1(uint16_t streamId, uint16_t flipNum, uint16_t ta
     sqe->kernel_credit = RT_STARS_DEFAULT_KERNEL_CREDIT;
     sqe->u.flip_task_info.flipNumReport = flipNum;
 
-    HCCL_INFO("[SQE] placeholder: flipNum=%d, streamId=%u, taskId=%u", flipNum, streamId, taskId);
+    HCCL_INFO("[SQE] placeholder: flipNum=%u, streamId=%u, taskId=%u", flipNum, streamId, taskId);
 }
 
 void AddOneCacheMemcpyPlaceHolderSqeV1(uint16_t streamId, uint16_t taskId, const void *src, const void *dst,

@@ -1055,7 +1055,7 @@ u32 CollAlgOperator::CalcOptimalIntraRingsize(u64 count, HcclDataType dataType, 
     // --- 2. 数据总量 (GB) ---
     float baseSizeGB = static_cast<double>(count) * perDataSize / GB2B;
     float totalSize  = baseSizeGB;
-    HCCL_INFO("CalcOptimalIntraRingsize: count[%u], totalSize:[%lf]GB, perDataSize[%u].", count, totalSize, perDataSize);
+    HCCL_INFO("CalcOptimalIntraRingsize: count[%llu], totalSize:[%lf]GB, perDataSize[%u].", count, totalSize, perDataSize);
     if (opType == HcclCMDType::HCCL_CMD_REDUCE_SCATTER || opType == HcclCMDType::HCCL_CMD_ALLGATHER) {
         totalSize *= rankSizeInSuperPod;
     }

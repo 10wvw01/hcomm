@@ -527,7 +527,7 @@ HcclResult TransportIbverbs::ParseReceivedExchangeData()
         HCCL_ERROR("[Get][RemoteMem]errNo[0x%016llx] memory copy failed. errorno[%d], params:dstMaxSize[%zu], cnt[%zu]",
             HCCL_ERROR_CODE(HCCL_E_MEMORY), sRet, sizeof(bool), sizeof(bool)), HCCL_E_MEMORY);
     useAtomicWrite_ = machinePara_.enableAtomicWrite && (remoteEnableAtomicWrite != 0);
-    HCCL_INFO("atomic write enable only when both the local and remote support, local[%d], remote[%d], result[%d]",
+    HCCL_INFO("atomic write enable only when both the local and remote support, local[%d], remote[%u], result[%d]",
         machinePara_.enableAtomicWrite, remoteEnableAtomicWrite, useAtomicWrite_);
     exchangeDataPtr += sizeof(u8);
     exchangeDataBlankSize -= sizeof(u8);
@@ -554,7 +554,7 @@ void TransportIbverbs::ModifyAtomicWriteAfterReduce(u32 &preWrOpcode, u64 wqeTyp
         opcode = RA_WR_RDMA_ATOMIC_WRITE;
         immData = machinePara_.isAicpuModeEn ? htobe32(0x1) : 0x1; // aicpu展开时，HCCL直调RoCE驱动，需进行字节序转换
     }
-    HCCL_DEBUG("%s preWrOpcode[%u] useAtomicWrite[%d] wqeType[%d] opcode[0x%x] immdata[%u]",
+    HCCL_DEBUG("%s preWrOpcode[%u] useAtomicWrite[%d] wqeType[%llu] opcode[0x%x] immdata[%u]",
         __func__, preWrOpcode, useAtomicWrite_, wqeType, opcode, immData);
     preWrOpcode = opcode;
 }
@@ -774,7 +774,7 @@ bool TransportIbverbs::UseMultiQp()
 HcclResult TransportIbverbs::CreateQp()
 {
     s32 qpMode = GetQpMode();
-    HCCL_DEBUG("[TransportIbverbs][CreateQp] QpMode[%u]", qpMode);
+    HCCL_DEBUG("[TransportIbverbs][CreateQp] QpMode[%d]", qpMode);
     CHK_RET(CreateSingleQp(qpMode));
     if (UseMultiQp()) {
         HCCL_DEBUG("[TransportIbverbs]Create MultiQP begin");

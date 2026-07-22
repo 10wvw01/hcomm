@@ -85,7 +85,7 @@ HcclResult AllGatherHccsSio::RunInterDie(const u32 dieRankId, const std::vector<
         srcDieMem = DeviceMem::create(static_cast<u8*>(remDMAMemPtr) + dataPartSize, dataBytes_ - dataPartSize);
     }
 
-    HCCL_INFO("RunInterDie: dieRankId[%d], locDieDst ptr[%p], locDieDst size[%ld], remDMAMemPtr[%p]",
+    HCCL_INFO("RunInterDie: dieRankId[%u], locDieDst ptr[%p], locDieDst size[%ld], remDMAMemPtr[%p]",
         dieRankId,
         locDieDst.ptr(),
         locDieDst.size(),
@@ -123,7 +123,7 @@ HcclResult AllGatherHccsSio::RunInterDieOpBase(
     }
     u32 linkType = static_cast<u32>(links[dieRankId]->GetLinkType());
     HCCL_DEBUG("[AllGatherHccsSio][RunInterDieOpbase] dstRankId[%u], linkType[%u]", dieRankId, linkType);
-    HCCL_INFO("RunInterDieOpbase: dieRankId[%d], locDieDst ptr[%p], locDieDst size[%ld], remCCLMemPtr[%p]",
+    HCCL_INFO("RunInterDieOpbase: dieRankId[%u], locDieDst ptr[%p], locDieDst size[%ld], remCCLMemPtr[%p]",
         dieRankId,
         locDieDst.ptr(),
         locDieDst.size(),

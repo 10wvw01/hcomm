@@ -215,7 +215,7 @@ HcclResult TopoInfoDetect::SetupServer(HcclRootHandle &rootInfo)
     u32 deviceNum = 0;
     CHK_RET(hrtGetDeviceCount(&deviceNum));
     CHK_PRT_RET((static_cast<u32>(deviceLogicID_) >= deviceNum),
-        HCCL_ERROR("[Setup][Server]deviceLogicID[%d] is invalid,deviceNum[%d].", deviceLogicID_, deviceNum),
+        HCCL_ERROR("[Setup][Server]deviceLogicID[%d] is invalid,deviceNum[%u].", deviceLogicID_, deviceNum),
         HCCL_E_PARA);
 
     u32 hostPort = HCCL_INVALID_PORT;
@@ -272,7 +272,7 @@ HcclResult TopoInfoDetect::GroupLeaderListen(HcclRankHandle &rankHandle, vector<
     u32 deviceNum = INVALID_INT;
     CHK_RET(hrtGetDeviceCount(&deviceNum));
     CHK_PRT_RET((static_cast<u32>(deviceLogicID_) >= deviceNum),
-        HCCL_ERROR("[Setup][GroupLeader]deviceLogicID[%d] is invalid,deviceNum[%d].", deviceLogicID_, deviceNum),
+        HCCL_ERROR("[Setup][GroupLeader]deviceLogicID[%d] is invalid,deviceNum[%u].", deviceLogicID_, deviceNum),
         HCCL_E_PARA);
     
     u32 hostPort = HCCL_INVALID_PORT ;
@@ -468,7 +468,7 @@ HcclResult TopoInfoDetect::PrepareHandle(HcclRankHandle &rankHandle, std::vector
     u32 deviceNum = 0;
     CHK_RET(hrtGetDeviceCount(&deviceNum));
     CHK_PRT_RET((static_cast<u32>(deviceLogicID_) >= deviceNum),
-        HCCL_ERROR("[Setup][GroupLeader]deviceLogicID[%d] is invalid,deviceNum[%d].", deviceLogicID_, deviceNum),
+        HCCL_ERROR("[Setup][GroupLeader]deviceLogicID[%d] is invalid,deviceNum[%u].", deviceLogicID_, deviceNum),
         HCCL_E_PARA);
     
     u32 hostPort = HCCL_INVALID_PORT ;
@@ -898,7 +898,7 @@ HcclResult TopoInfoDetect::PreemptDeviceNicPort(const u32 devPhyId, const s32 de
     HcclResult ret = PreemptPortManager::GetInstance(devLogicId).ListenPreempt(commPortConfig_.devNicListen.first,
         GetExternalInputNpuSocketPortRange(), usePort);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
-        HCCL_ERROR("[TopoInfoDetect][PreemptDeviceNicPort] devPhyId[%u], devLogicId[%u], device ip[%s], "
+        HCCL_ERROR("[TopoInfoDetect][PreemptDeviceNicPort] devPhyId[%u], devLogicId[%d], device ip[%s], "
         "try to preempt port on device nic fail.", devPhyId, devLogicId, devIp.GetReadableAddress()), ret);
 
     HCCL_INFO("[TopoInfoDetect][PreemptDeviceNicPort]devPhyId[%u], devLogicId[%d], "
@@ -938,7 +938,7 @@ HcclResult TopoInfoDetect::PreemptDeviceVnicPort(HcclBasicRankInfo &localRankInf
     HcclResult ret = PreemptPortManager::GetInstance(devLogicId).ListenPreempt(commPortConfig_.devVnicListen.first,
         GetExternalInputNpuSocketPortRange(), localRankInfo.deviceVnicPort);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
-        HCCL_ERROR("[TopoInfoDetect][PreemptDeviceVnicPort] devPhyId[%u], devLogicId[%u], vnicIp[%s], "
+        HCCL_ERROR("[TopoInfoDetect][PreemptDeviceVnicPort] devPhyId[%u], devLogicId[%d], vnicIp[%s], "
         "try to preempt port on vnic fail.", devPhyId, devLogicId, vnicIp.GetReadableAddress()), ret);
 
     HCCL_INFO("[TopoInfoDetect][PreemptDeviceVnicPort] devPhyId[%u], devLogicId[%d], "
@@ -965,7 +965,7 @@ HcclResult TopoInfoDetect::PreemptBackupDeviceNicPort(const u32 devPhyId, const 
     HcclResult ret = PreemptPortManager::GetInstance(devLogicId).ListenPreempt(commPortConfig_.backupDevNicListen.first,
         GetExternalInputNpuSocketPortRange(), usePort);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
-        HCCL_ERROR("[TopoInfoDetect][PreemptBackupDeviceNicPort] devPhyId[%u], devLogicId[%u], device ip[%s], "
+        HCCL_ERROR("[TopoInfoDetect][PreemptBackupDeviceNicPort] devPhyId[%u], devLogicId[%d], device ip[%s], "
         "backup device ip[%s], try to preempt port on device nic fail.",
         devPhyId, devLogicId, devIp.GetReadableAddress(), backupDevIp.GetReadableAddress()), ret);
 
