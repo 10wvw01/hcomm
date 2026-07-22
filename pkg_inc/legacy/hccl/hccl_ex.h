@@ -20,7 +20,7 @@ extern "C" {
 /**
  * @brief Initialize HCCL.
  *
- * @param rankTabelM A rankTableJson string in the memory.
+ * @param rankTableM A rankTableJson string in the memory.
  * @param rank A integer identifying the identify for the rank.
  * @param comm A pointer identifying the initialized communication resource.
  * @return HcclResult
