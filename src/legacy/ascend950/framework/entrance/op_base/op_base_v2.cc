@@ -520,7 +520,7 @@ HcclResult HcclGetRootInfoV2(HcclRootInfo *rootInfo)
     // 校验rootHandle大小是否超过rootInfo->internal大小
     u32 rootHandleLen = sizeof(HcclRootHandleV2);
     CHK_PRT_RET(rootHandleLen > HCCL_ROOT_INFO_BYTES, 
-        HCCL_ERROR("[%s] hccl root info overflow. max length: %u, actual:%zu, identifier[%s]",
+        HCCL_ERROR("[%s] hccl root info overflow. max length: %u, actual:%u, identifier[%s]",
         __func__, HCCL_ROOT_INFO_BYTES, rootHandleLen, rootHandle.identifier), HCCL_E_INTERNAL);
 
     // 将rootHandle拷贝到rootInfo出参
@@ -2523,7 +2523,7 @@ HcclResult HcclSnapshotSave(void *snapshotBuf, uint32_t size, uint32_t step)
     u64 savedStep = opbasedCommInfoV2.step;
     // 如果当前step不等于用户传入的step，直接返回报错
     if (savedStep != step) {
-        HCCL_ERROR("[%s] step is not match, savedStep[%u], userInputStep[%u]", __func__, savedStep, step);
+        HCCL_ERROR("[%s] step is not match, savedStep[%llu], userInputStep[%u]", __func__, savedStep, step);
         return HCCL_E_PARA;
     }
     // 获取保存的快照
@@ -2686,7 +2686,7 @@ static HcclResult GetAllSnapShotStaticBuf(const std::shared_ptr<Hccl::HcclCommun
     }
 
     size_t pSubCommSize = hcclGroupMap.size() - 1;
-    HCCL_INFO("[%s] pSubCommSize[%u]", __func__, pSubCommSize);
+    HCCL_INFO("[%s] pSubCommSize[%zu]", __func__, pSubCommSize);
     buf << pSubCommSize;  // 子通信域 静态buf 数量
 
     auto iter = hcclGroupMap.begin();

@@ -652,7 +652,7 @@ void Interpret(const InsStreamSync &insStreamSync, const StreamLite &stream, Res
     u64 lastUsec = startUsec;
     u32 sqId = stream.GetSqId();
     tail = stream.GetRtsq()->QuerySqTail();
-    HCCL_INFO("StreamSync aicpu stream sqid[%d] tail[%u]", sqId, tail);
+    HCCL_INFO("StreamSync aicpu stream sqid[%u] tail[%u]", sqId, tail);
     do {
         head = stream.GetRtsq()->QuerySqHead();
         u64 curUsec = GetCurAicpuTimestamp();
@@ -665,7 +665,7 @@ void Interpret(const InsStreamSync &insStreamSync, const StreamLite &stream, Res
         // 等待下发阶段，每隔30s打印一次状态
         if (curUsec - lastUsec > NANOSECOND_TO_SECOND * kPrintSqInterval) {
             lastUsec = curUsec;
-            HCCL_INFO("[StreamSync]Current state. sqid:%d, head:%u, tail:%u",
+            HCCL_INFO("[StreamSync]Current state. sqid:%u, head:%u, tail:%u",
                 sqId, head, tail);
         }
     } while (head != tail);  

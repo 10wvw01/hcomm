@@ -137,7 +137,7 @@ HcclResult SnapShotParser::DeAllSnapShotDynamicBuf(BinaryStream &buf, SnapShotBu
     HCCL_INFO("submittedOpCnt[%u] step[%u] subGroup num[%u]",
               localBuff.snapshot.snapShotComm.submittedOpCnt, localBuff.snapShotPub.step, groupNum);
     if (subSnapshotSize != groupNum) {
-        HCCL_ERROR("[%s], subSnapshot size is wrong ,subSnapshot size is %u, "
+        HCCL_ERROR("[%s], subSnapshot size is wrong ,subSnapshot size is %zu, "
                    "subCommDynamicInfo Size is %u", __func__,
                    subSnapshotSize, groupNum);
         return HcclResult::HCCL_E_INTERNAL;
@@ -204,7 +204,7 @@ HcclResult SnapShotParser::SerializeDynamicInfo(const std::vector<std::pair<u32,
 {
     size_t count = levelRankPairs.size();
     binStream << count;
-    HCCL_INFO("[%s], levelRankPairs Size[%u]", __func__, count);
+    HCCL_INFO("[%s], levelRankPairs Size[%zu]", __func__, count);
     for (auto &pair : levelRankPairs) {
         binStream << pair.first << pair.second;
     }
@@ -239,7 +239,7 @@ HcclResult SnapShotParser::DeSnapShotDynamicBuf(BinaryStream &buf, SnapShotDynam
 
         std::size_t count{0};
         buf >> count;
-        HCCL_INFO("levelRankPairs Size[%u]", count);
+        HCCL_INFO("levelRankPairs Size[%zu]", count);
         if (count == 0) {
             HCCL_ERROR("[%s], levelRankPairs is empty.", __func__);
             return HcclResult::HCCL_E_INTERNAL;
@@ -489,7 +489,7 @@ HcclResult SnapShotParser::DeserializeRankIds(BinaryStream& binaryStream, vector
     HCCL_INFO("[%s]Snapshot recovering: Start to deserialize rankIds.", __func__);
     size_t rankIdsSize;
     binaryStream >> rankIdsSize;
-    HCCL_INFO("rankIdsSize[%u]", rankIdsSize);
+    HCCL_INFO("rankIdsSize[%zu]", rankIdsSize);
     rankIds.resize(rankIdsSize);
     for (auto &id : rankIds) {
         binaryStream >> id;

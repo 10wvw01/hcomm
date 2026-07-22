@@ -225,7 +225,7 @@ HcclResult SetPathNumMapByRankGraphMultiLevel(const RankGraph *rankGraph, std::v
                 }
             }
             rank2PathNumMap[levelNumIdx][rankIdx] = pathNum;
-            HCCL_INFO("[%s]levelNumIdx[%u] rankIdx[%d] pathNum[%d]", __func__, levelNumIdx, rankIdx, pathNum);
+            HCCL_INFO("[%s]levelNumIdx[%llu] rankIdx[%d] pathNum[%d]", __func__, levelNumIdx, rankIdx, pathNum);
         }
     }
     if(rank2PathNumMap.size() == 0){
@@ -295,7 +295,7 @@ HcclResult SetPathNumMapByLinkMgrMultiLevel(ConnectedLinkMgr*linkMgr, std::vecto
             if (linkNum != 0){
                 rank2PathNumMap[levelNumIdx][rankIdx] = linkNum;
             }
-            HCCL_INFO("[%s]levelNumIdx[%u] rankIdx[%d] linkNum[%d]", __func__, levelNumIdx, rankIdx, linkNum);
+            HCCL_INFO("[%s]levelNumIdx[%llu] rankIdx[%d] linkNum[%d]", __func__, levelNumIdx, rankIdx, linkNum);
         }
     }
     if(rank2PathNumMap.size() == 0){

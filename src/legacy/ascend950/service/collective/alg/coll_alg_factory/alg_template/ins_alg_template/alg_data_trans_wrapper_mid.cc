@@ -762,7 +762,7 @@ HcclResult LocalReduceSlices(InsQuePtr queue, const std::vector<DataSlice> &srcS
     for (u32 sliceIdx = 0; sliceIdx < srcSlices.size(); sliceIdx++) {
         CHK_PRT_RET(
             srcSlices[sliceIdx].GetSize() != dstSlices[sliceIdx].GetSize(),
-            HCCL_ERROR("[InsCollAlgFactory] [AlgDataTrans] LocalReduceSlices: [%zu]-th slice, src slice size [%zu] "
+            HCCL_ERROR("[InsCollAlgFactory] [AlgDataTrans] LocalReduceSlices: [%u]-th slice, src slice size [%zu] "
                        "is not equal to dst slice size [%zu].",
                        sliceIdx, srcSlices[sliceIdx].GetSize(), dstSlices[sliceIdx].GetSize()),
             HcclResult::HCCL_E_INTERNAL);

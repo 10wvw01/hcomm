@@ -304,7 +304,7 @@ HcclResult InsScatterSoleExecutor<AlgTopoMatch, InsAlgTemplate>::GenInsQues4Opba
 
     // 计算CCL的循环次数，dataSize_为Scatter的outputSize（小的）,看CCLout与ScatterOut的倍数关系
     u64 sendRecvTimes = (dataSize_ / scratchOutputMemSize) + ((dataSize_ % scratchOutputMemSize) == 0 ? 0 : 1);
-    HCCL_INFO("[insScatterSoleExecutor] Rank [%d], sendRecvTimes [%u].", myRank_, sendRecvTimes);
+    HCCL_INFO("[insScatterSoleExecutor] Rank [%d], sendRecvTimes [%llu].", myRank_, sendRecvTimes);
 
     for (u32 idx = 0; idx < sendRecvTimes; idx++) {
         // 本轮的ScratchOut的大小（小的）

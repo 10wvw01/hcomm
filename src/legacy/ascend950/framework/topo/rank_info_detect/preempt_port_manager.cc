@@ -157,7 +157,7 @@ void PreemptPortManager::ReleasePreempt(IpPortRef& portRef, const std::shared_pt
     listenSocket->StopListen();
     int count = ref.Unref();
     CHK_PRT_RET_NULL(count > 0,
-        HCCL_INFO("[PreemptPortManager::%s] release a socket on ip[%s], port[%u], ref[%u].", __func__,
+        HCCL_INFO("[PreemptPortManager::%s] release a socket on ip[%s], port[%u], ref[%d].", __func__,
         ipAddr.c_str(), port, count));
         
     // 如果端口的计数归零，则不再抢占该端口

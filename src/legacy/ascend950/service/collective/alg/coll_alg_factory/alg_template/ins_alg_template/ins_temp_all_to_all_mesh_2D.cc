@@ -72,7 +72,7 @@ HcclResult InsTempAlltoAllMesh2D::RunMeshX(std::vector<u64> &xDataInAddr, std::v
     BufferType srcBufferType, BufferType dstBufferType, DmaMode dmaMode, std::vector<InsQuePtr> &xInsQues,
     const ResLinks &tempLinks) const
 {
-    HCCL_DEBUG("RunMeshX begin, xSize is [%u]", xSize);
+    HCCL_DEBUG("RunMeshX begin, xSize is [%llu]", xSize);
     if (xSize == 0) {
         HCCL_INFO("[InsTempAlltoAllMesh2D] RunMeshX, xSize is 0");
         return HcclResult::HCCL_SUCCESS;
@@ -140,7 +140,7 @@ HcclResult InsTempAlltoAllMesh2D::RunMeshY(std::vector<u64> &yDataInAddr, std::v
     BufferType srcBufferType, BufferType dstBufferType, DmaMode dmaMode, std::vector<InsQuePtr> &yInsQues,
     const ResLinks &tempLinks) const
 {
-    HCCL_DEBUG("RunMeshX begin, ySize is [%u]", ySize);
+    HCCL_DEBUG("RunMeshX begin, ySize is [%llu]", ySize);
     if (ySize == 0) {
         HCCL_INFO("[InsTempAlltoAllMesh2D] RunMeshY, ySize is 0");
         return HcclResult::HCCL_SUCCESS;

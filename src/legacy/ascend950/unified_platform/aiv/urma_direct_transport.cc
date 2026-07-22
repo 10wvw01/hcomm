@@ -118,7 +118,7 @@ void UrmaDirectTransport::SendExchangeData()
     bufferNum = commonLocRes.bufferVec.size(); // 需要交换的buffer数量
     connNum = commonLocRes.connVec.size();
 
-    HCCL_INFO("bufferNum=%u, connNum=%u", bufferNum, connNum);
+    HCCL_INFO("bufferNum=%u, connNum=%zu", bufferNum, connNum);
 
     BinaryStream binaryStream;
     HandshakeMsgPack(binaryStream);
@@ -187,7 +187,7 @@ bool UrmaDirectTransport::ConnVecUnpackProc(BinaryStream &binaryStream)
 {
     u32 rmtConnNum;
     binaryStream >> rmtConnNum;
-    HCCL_INFO("start unpack conn %s connNum=%u, rmtConnNum=%u", GetLinkDescInfo().c_str(), connNum, rmtConnNum);
+    HCCL_INFO("start unpack conn %s connNum=%zu, rmtConnNum=%u", GetLinkDescInfo().c_str(), connNum, rmtConnNum);
     if (connNum != rmtConnNum) {
         MACRO_THROW(InvalidParamsException,
                     StringFormat("connNum=%u is not equal to rmtConnNum=%u", connNum, rmtConnNum));

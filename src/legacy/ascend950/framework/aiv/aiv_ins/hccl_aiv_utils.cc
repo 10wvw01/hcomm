@@ -389,7 +389,7 @@ u32 GetAivTimeout() {
     timeout = (timeoutUsInt < minNpuSchedTimeout) ? minNpuSchedTimeout
                 : (timeoutUsInt > maxNpuSchedTimeout) ? maxNpuSchedTimeout
                 : timeoutUsInt;
-    HCCL_INFO("[GetAivTimeout]timeout[%u]us, execTimeOut[%.2f]s, minNpuSchedTimeout[%u]us, maxNpuSchedTimeout[%u]us.",
+    HCCL_INFO("[GetAivTimeout]timeout[%u]us, execTimeOut[%.2f]s, minNpuSchedTimeout[%llu]us, maxNpuSchedTimeout[%llu]us.",
         timeout, execTimeOut, minNpuSchedTimeout, maxNpuSchedTimeout);
 
     return timeout;

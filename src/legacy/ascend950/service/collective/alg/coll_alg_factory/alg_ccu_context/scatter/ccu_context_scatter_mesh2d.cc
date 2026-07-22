@@ -239,7 +239,7 @@ void CcuContextScatterMesh2D::RelaySendFor1D(std::vector<CcuRep::Memory> &relayS
             dst.token = token_[i];
             // i,j的顺序为先本轴(axisId), 再另外一个轴(anotherAxisId)
             globalId = CoordinateToGlobalId(i, j);
-            HCCL_INFO("[CcuContextScatterMesh2D][PrepareRootSendInfo] src globalId[%u], curRank[%u], j[%llu], i[%llu] ",
+            HCCL_INFO("[CcuContextScatterMesh2D][PrepareRootSendInfo] src globalId[%llu], curRank[%u], j[%llu], i[%llu] ",
                       globalId, rankId_, j, i);
             src.addr = input_;
             CcuMultiply(src, stride_, globalId);  // src偏移：src +=  stride_ * globalId
@@ -298,7 +298,7 @@ void CcuContextScatterMesh2D::PrepareAndTransferRootDirectInfo(std::vector<CcuRe
             src.token = token_[i];
             dst.token = token_[i];
             globalId = CoordinateToGlobalId(i, dimId_[1 - axisId_]);
-            HCCL_INFO("[CcuContextScatterMesh2D][PrepareRootSendInfo] src globalId[%u], curRank[%u]", globalId,
+            HCCL_INFO("[CcuContextScatterMesh2D][PrepareRootSendInfo] src globalId[%llu], curRank[%u]", globalId,
                       rankId_);
             src.addr = input_;
             CcuMultiply(src, stride_, globalId);
@@ -348,7 +348,7 @@ void CcuContextScatterMesh2D::RelaySend(std::vector<CcuRep::Memory> &relaySrc, s
             src.token = token_[i];
             dst.token = token_[i];
             globalId = CoordinateToGlobalId(i, dimId_[1 - axisId_]);
-            HCCL_INFO("[CcuContextScatterMesh2D][PrepareRelaySendInfo] src globalId[%u], curRank[%u], axisId[%u], "
+            HCCL_INFO("[CcuContextScatterMesh2D][PrepareRelaySendInfo] src globalId[%llu], curRank[%u], axisId[%u], "
                       "i:[%u], localId[%u]",
                       globalId, rankId_, axisId_, i, localId_);
             src.addr = scratch_[localId_];

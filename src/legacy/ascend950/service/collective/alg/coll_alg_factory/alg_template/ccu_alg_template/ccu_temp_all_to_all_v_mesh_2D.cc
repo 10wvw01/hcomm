@@ -106,7 +106,7 @@ uint64_t CcuTempAlltoAllVMesh2D::CalcSendRecvNumSubStep(uint64_t sliceSize)
         "currRankRecvSubStep[%llu]", myRank_, currRankSendSubStep, currRankRecvSubStep);
         numSubStep = std::max(numSubStep, std::max(currRankSendSubStep, currRankRecvSubStep));
     }
-    HCCL_INFO("[CcuTempAlltoAllVMesh1D][CalcNumSubStep] myRank [%d] max communication step[%u]",
+    HCCL_INFO("[CcuTempAlltoAllVMesh1D][CalcNumSubStep] myRank [%d] max communication step[%llu]",
         myRank_, numSubStep);
     return numSubStep;
 }
@@ -201,7 +201,7 @@ HcclResult CcuTempAlltoAllVMesh2D::Run(const TempFuncs &tempFuncs, const RankSli
     uint32_t blockSize = (tempVTopo_[0].size() - 1) * (tempVTopo_[1].size() - 1) * 2;
     uint64_t blockBufferSize = static_cast<uint64_t>((scratchBufferSize_ / blockSize) / typeSize) * typeSize * 2;
 
-    HCCL_INFO("[CcuTempAlltoAllVMesh2D] Rank[%d], input[%llu], output[%llu], scratch[%llu], blockSize[%llu]," \
+    HCCL_INFO("[CcuTempAlltoAllVMesh2D] Rank[%d], input[%llu], output[%llu], scratch[%llu], blockSize[%u]," \
         "blockBufferSize[%llu].", myRank_, inputAddr, outputAddr, scratchAddr, blockSize, blockBufferSize);
 
     if (tempRankSize_ == 1) {

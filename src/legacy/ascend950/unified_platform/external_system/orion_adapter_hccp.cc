@@ -706,7 +706,7 @@ SocketHandle HrtRaSocketInit(HrtNetworkMode  netMode, RaInterface &in)
     rdevInfo.family   = in.address.GetFamily();
     rdevInfo.localIp = IpAddressToHccpIpAddr(in.address);
 
-    HCCL_INFO("[HrtRaSocketInit] Input params: mode=%u, ip=%u, device id=%u, family=%u",
+    HCCL_INFO("[HrtRaSocketInit] Input params: mode=%d, ip=%u, device id=%u, family=%u",
         mode, rdevInfo.localIp.addr.s_addr, rdevInfo.phyId, rdevInfo.family);
 
     SocketHandle socketHandle = nullptr;
@@ -1926,7 +1926,7 @@ std::vector<HrtDevEidInfo> HrtRaGetDevEidInfoList(const HRaInfo &raInfo)
         hrtDevEidInfo[i].chipId = infoList[i].chipId;
         hrtDevEidInfo[i].funcId = infoList[i].funcId;
         hrtDevEidInfo[i].devFeature = infoList[i].devFeature;
-        HCCL_INFO("[%s] HrtDevEidInfo[%d]: name[%s], ipAddress[%s], type[%u], "
+        HCCL_INFO("[%s] HrtDevEidInfo[%u]: name[%s], ipAddress[%s], type[%u], "
                 "eidIndex[%u], dieId[%u], chipId[%u], funcId[%u], devFeature[%u]",
                 __func__, i, hrtDevEidInfo[i].name.c_str(),
                 hrtDevEidInfo[i].ipAddress.Describe().c_str(),
@@ -2815,7 +2815,7 @@ HcclResult HrtRaGetEidByIp(RdmaHandle handle, const vector<IpAddress>& ipV4AddrL
     IpInfo ipInfoList[num] = {};
     for (size_t i = 0; i < num; i++) {
         auto ipAddress = ipV4AddrList.at(i);
-        HCCL_INFO("[HrtRaGetEidByIp] ipV4AddrList[%d][%s]", i, ipAddress.Describe().c_str());
+        HCCL_INFO("[HrtRaGetEidByIp] ipV4AddrList[%zu][%s]", i, ipAddress.Describe().c_str());
         ipInfoList[i].family = ipAddress.GetFamily();
         ipInfoList[i].ip                 = IpAddressToHccpIpAddr(ipAddress);
     }

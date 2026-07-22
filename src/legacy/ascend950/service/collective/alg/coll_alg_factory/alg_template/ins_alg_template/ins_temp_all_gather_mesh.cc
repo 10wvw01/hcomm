@@ -213,7 +213,7 @@ HcclResult InsTempAllGatherMesh1D::SingleRunMesh(
         SendRecvInfo sendRecvInfo(sendRecvLinks, sendRecvSlicesList);
         InsQuePtr curInsQues = tempInsQues.at(++queIdx);
         CHK_PRT_RET(SendRecv(sendRecvInfo, curInsQues, 0, true, DmaMode::GET),
-            HCCL_ERROR("[InsTempAllGatherMesh1D] sendrecv failed (connectedRank=%d)", connectedRank),
+            HCCL_ERROR("[InsTempAllGatherMesh1D] sendrecv failed (connectedRank=%u)", connectedRank),
             HcclResult::HCCL_E_INTERNAL);
     }
     return HcclResult::HCCL_SUCCESS;
@@ -232,11 +232,11 @@ HcclResult InsTempAllGatherMesh1D::RunMesh(
         }
         CHK_PRT_RET(tempLinks_.at(connectedRank).empty(),
             HCCL_ERROR(
-                "[InsTempAllGatherMesh1D] connectedRank=%d, tempLinks_.size=%u", connectedRank, tempLinks_.size()),
+                "[InsTempAllGatherMesh1D] connectedRank=%u, tempLinks_.size=%u", connectedRank, tempLinks_.size()),
             HcclResult::HCCL_E_INTERNAL);
         // SingleRunMesh函数中会自动移动curInsQues队列下标
         CHK_PRT_RET(SingleRunMesh(myAlgRank, connectedRank, tempInsQues, queIdx),
-            HCCL_ERROR("[SingleRunMesh] myAlgRank=%u, connectedRank=%d", myAlgRank, connectedRank),
+            HCCL_ERROR("[SingleRunMesh] myAlgRank=%u, connectedRank=%u", myAlgRank, connectedRank),
             HcclResult::HCCL_E_INTERNAL);
     }
     return HcclResult::HCCL_SUCCESS;

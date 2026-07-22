@@ -50,7 +50,7 @@ void CcuContextAllGatherMesh1DMem2MemWithStride::InitResource()
             output_.push_back(CreateVariable());
             token_.push_back(CreateVariable());
         } else {
-            HCCL_DEBUG("[CcuContextAllGatherMesh1DMem2MemWithStride] MyRank[%u], PeerId[%u], TransportId[%u]", rankId_,
+            HCCL_DEBUG("[CcuContextAllGatherMesh1DMem2MemWithStride] MyRank[%u], PeerId[%llu], TransportId[%u]", rankId_,
                        peerId, transportIdx);
             CHK_PRT_THROW(
                 transports.at(transportIdx) == nullptr,

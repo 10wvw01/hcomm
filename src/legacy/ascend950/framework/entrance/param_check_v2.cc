@@ -129,7 +129,7 @@ HcclResult HcomCheckGroupNameV2(const char *group)
             string errReason = "please check groupLen that is out of range, range[1," + std::to_string(GROUP_NAME_MAX_LEN ) + "]";
             RPT_INPUT_ERR(true, "EI0003", vector<string>({"ccl_op", "value", "parameter", "expect"}),\
                 vector<string>({"HcomCheckGroupNameV2", std::to_string(groupLen), "group name", errReason}));
-            HCCL_ERROR("[Check][GroupName]errNo[0x%llx] group name[%s] length[%lu] is invalid",
+            HCCL_ERROR("[Check][GroupName]errNo[0x%llx] group name[%s] length[%u] is invalid",
                 HCCL_E_PARA, group, groupLen);
             return HCCL_E_PARA;
         }

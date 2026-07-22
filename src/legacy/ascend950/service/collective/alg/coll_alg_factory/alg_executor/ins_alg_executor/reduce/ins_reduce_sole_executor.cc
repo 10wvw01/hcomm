@@ -222,7 +222,7 @@ HcclResult InsReduceSoleExecutor<AlgTopoMatch, InsAlgTemplate>::OrchestrateOfflo
               "offset [%u], output buffer base offset [%u].", myRank_, buffInfo.inBuffType.Describe().c_str(),
                buffInfo.outBuffType.Describe().c_str(), buffInfo.inBuffBaseOff, buffInfo.outBuffBaseOff);
     u64 sendRecvTimes = (dataSize_ / transportBoundDataSize) + ((dataSize_ % transportBoundDataSize) == 0 ? 0 : 1);
-    HCCL_INFO("[CollAlgFactory] Rank [%d], sendRecvTimes [%u].", myRank_, sendRecvTimes);
+    HCCL_INFO("[CollAlgFactory] Rank [%d], sendRecvTimes [%llu].", myRank_, sendRecvTimes);
     for (u64 idx = 0; idx < sendRecvTimes; idx++) {
         u64 currDataSize = (idx == (sendRecvTimes - 1)) ? (dataSize_ - idx * transportBoundDataSize)
                                                         : transportBoundDataSize;  // 判断是否为最后一轮

@@ -201,7 +201,7 @@ RankTableInfo::RankTableInfo(BinaryStream& binaryStream){
     binaryStream >> version >> rankCount;
     size_t ranksSize = 0;
     binaryStream >> ranksSize;
-    HCCL_INFO("[%s] version[%s] rankCount[%u] ranks size[%u]", __func__, version.c_str(), rankCount, ranksSize);
+    HCCL_INFO("[%s] version[%s] rankCount[%u] ranks size[%zu]", __func__, version.c_str(), rankCount, ranksSize);
     for(u32 i = 0; i < ranksSize; i++){
         NewRankInfo rankInfo(binaryStream);
         ranks.emplace_back(rankInfo);

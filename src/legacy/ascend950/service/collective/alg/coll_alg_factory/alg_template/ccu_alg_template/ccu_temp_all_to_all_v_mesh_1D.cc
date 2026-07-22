@@ -102,7 +102,7 @@ uint64_t CcuTempAlltoAllVMesh1D::CalcSendRecvNumSubStep()
         "currRankRecvSubStep[%llu]", myRank_, currRankSendSubStep, currRankRecvSubStep);
         numSubStep = std::max(numSubStep, std::max(currRankSendSubStep, currRankRecvSubStep));
     }
-    HCCL_INFO("[CcuTempAlltoAllVMesh1D][CalcNumSubStep] myRank [%d] max communication step[%u]",
+    HCCL_INFO("[CcuTempAlltoAllVMesh1D][CalcNumSubStep] myRank [%d] max communication step[%llu]",
         myRank_, numSubStep);
     return numSubStep;
 }

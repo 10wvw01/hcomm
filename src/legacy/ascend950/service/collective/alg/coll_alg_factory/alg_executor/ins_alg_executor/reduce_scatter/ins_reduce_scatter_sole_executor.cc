@@ -231,7 +231,7 @@ HcclResult InsReduceScatterSoleExecutor<AlgTopoMatch, InsAlgTemplate>::Orchestra
     u64 maxLoopOutputCount = 0;
     u64 transportBoundDataSize = UB_MAX_DATA_SIZE;
     if (opMode_ == OpMode::OFFLOAD) {
-        HCCL_INFO("[InsV2ReduceScatterSoleExecutor]transportBoundDataSize [%u]", transportBoundDataSize);
+        HCCL_INFO("[InsV2ReduceScatterSoleExecutor]transportBoundDataSize [%llu]", transportBoundDataSize);
         maxLoopOutputCount = transportBoundDataSize / dataTypeSize_;
     } else {
         HCCL_INFO("[InsV2ReduceScatterSoleExecutor]maxTmpMemSize_ [%u]", maxTmpMemSize_);

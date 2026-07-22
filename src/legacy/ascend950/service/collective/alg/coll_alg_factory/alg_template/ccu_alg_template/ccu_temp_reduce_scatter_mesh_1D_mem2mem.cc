@@ -89,7 +89,7 @@ HcclResult CcuTempReduceScatterMeshMem2Mem1D::GenExtIns(const TempFuncs    &temp
     ccuIns.Init(tempVirtRankMap_[rankId], repeatNum, op, tempVTopo, inputAddr, outputAddr, token, scratchAddr, inputSliceStride, inputRepeatStride,
                 outputRepeatStride, normalSliceSize, lastSliceSize);
 
-    HCCL_DEBUG("[CcuTempReduceScatterMeshMem2Mem1D] Run Init: rankId[%u], repeatNum[%u], inputAddr[%llu], "
+    HCCL_DEBUG("[CcuTempReduceScatterMeshMem2Mem1D] Run Init: rankId[%u], repeatNum[%llu], inputAddr[%llu], "
                "outputAddr[%llu], scratchAddr[%llu], inputSliceStride[%llu], "
                "inputRepeatStride[%llu], outputRepeatStride[%llu], normalSliceSize[%llu], lastSliceSize[%llu]",
                rankId, repeatNum, inputAddr, outputAddr, scratchAddr, inputSliceStride, inputRepeatStride,

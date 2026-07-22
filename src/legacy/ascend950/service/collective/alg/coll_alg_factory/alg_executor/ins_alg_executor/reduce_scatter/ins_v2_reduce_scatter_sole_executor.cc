@@ -190,7 +190,7 @@ HcclResult InsV2ReduceScatterSoleExecutor<AlgTopoMatch, InsAlgTemplate>::Orchest
     }
 #endif
     u64 loopTimes = dataCount_ / allDataCountPerLoop + static_cast<u64>(dataCount_ % allDataCountPerLoop != 0);
-    HCCL_INFO("[InsV2ReduceScatterSoleExecutor]allDataCountPerLoop [%u],dataCount_ [%u],loopTimes [%u]", allDataCountPerLoop, dataCount_, loopTimes);
+    HCCL_INFO("[InsV2ReduceScatterSoleExecutor]allDataCountPerLoop [%llu],dataCount_ [%u],loopTimes [%llu]", allDataCountPerLoop, dataCount_, loopTimes);
     for (u64 loop = 0; loop < loopTimes; loop++) {
         u64 currDataCount = (loop == loopTimes - 1) ? dataCount_ - processedDataCount : allDataCountPerLoop;
         tempAlgParams.buffInfo.inBuffBaseOff = processedDataCount * dataTypeSize_;
@@ -202,9 +202,9 @@ HcclResult InsV2ReduceScatterSoleExecutor<AlgTopoMatch, InsAlgTemplate>::Orchest
         // 这里的stride当成传统意义上的sreide间隔
         tempAlgParams.inputSliceStride = dataSize_; // 如果是输入，偏移是算子的output datasize
         tempAlgParams.outputSliceStride = maxDataSizePerLoop; // 如果是scratchbuffer，偏移是单次循环所处理的最大数据量
-        HCCL_INFO("[InsV2ReduceScatterSoleExecutor] loop [%u] tempAlgParams.inputSliceStride [%u],tempAlgParams.outputSliceStride [%u] tempAlgParams.sliceSize [%u]",
+        HCCL_INFO("[InsV2ReduceScatterSoleExecutor] loop [%llu] tempAlgParams.inputSliceStride [%u],tempAlgParams.outputSliceStride [%u] tempAlgParams.sliceSize [%u]",
         loop, tempAlgParams.inputSliceStride, tempAlgParams.outputSliceStride, tempAlgParams.sliceSize);
-         HCCL_INFO("[InsV2ReduceScatterSoleExecutor] loop [%u] tempAlgParams.buffInfo.inBuffBaseOff [%u],tempAlgParams.buffInfo.outBuffBaseOff [%u]",
+         HCCL_INFO("[InsV2ReduceScatterSoleExecutor] loop [%llu] tempAlgParams.buffInfo.inBuffBaseOff [%u],tempAlgParams.buffInfo.outBuffBaseOff [%u]",
         loop, tempAlgParams.buffInfo.inBuffBaseOff, tempAlgParams.buffInfo.outBuffBaseOff);
         // 不需要重复
         tempAlgParams.repeatNum = 1;

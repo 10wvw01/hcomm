@@ -101,7 +101,7 @@ HcclResult FlushHandle::AllocateLocalMemory()
         HCCL_ERROR("[%s]Failed to Allocate Local Memory. Destroy Flush code=%d", __func__, eRet);
         return HCCL_E_MEMORY;
     }
-    HCCL_DEBUG("[%s]Local memory allocated at %p, size=%u", __func__, localMem, bufferSize);
+    HCCL_DEBUG("[%s]Local memory allocated at %p, size=%llu", __func__, localMem, bufferSize);
     return HCCL_SUCCESS;
 }
 
@@ -114,7 +114,7 @@ HcclResult FlushHandle::AllocateDeviceMemory()
         HCCL_ERROR("[AllocateDeviceMemory]Failed to Allocate Device Memory. Destroy Flush code=%d", eRet);
         return HCCL_E_MEMORY;
     }
-    HCCL_DEBUG("[AllocateDeviceMemory]Device memory allocated at %p, size=%u", deviceMem, bufferSize);
+    HCCL_DEBUG("[AllocateDeviceMemory]Device memory allocated at %p, size=%llu", deviceMem, bufferSize);
     return HCCL_SUCCESS;
 }
 

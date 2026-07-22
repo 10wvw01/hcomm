@@ -215,7 +215,7 @@ HcclResult InsAllGatherSoleExecutor<AlgTopoMatch, InsAlgTemplate>::GenInsQues4Of
                buffInfo.inBuffBaseOff, buffInfo.outBuffBaseOff);
 
     u64 sendRecvTimes = (dataSize_ / transportBoundDataSize) + ((dataSize_ % transportBoundDataSize) == 0 ? 0 : 1);
-    HCCL_DEBUG("[CollAlgFactory] Rank [%d], sendRecvTimes [%u].", myRank_, sendRecvTimes);
+    HCCL_DEBUG("[CollAlgFactory] Rank [%d], sendRecvTimes [%llu].", myRank_, sendRecvTimes);
     for (u64 idx = 0; idx < sendRecvTimes; idx++) {
         u64 currDataSize = (idx == (sendRecvTimes - 1)) ? (dataSize_ - idx * transportBoundDataSize) : transportBoundDataSize; // 判断是否为最后一轮
         RankSliceInfo sliceInfoVec;
@@ -277,7 +277,7 @@ HcclResult InsAllGatherSoleExecutor<AlgTopoMatch, InsAlgTemplate>::GenInsQues4Op
     buffInfo.outBuffBaseOff = 0;
 
     u64 sendRecvTimes = (dataSize_ / scratchInputMemSize) + ((dataSize_ % scratchInputMemSize) == 0 ? 0 : 1);
-    HCCL_DEBUG("[InsCollAlgFactory] [InsAllGatherSoleExecutor] Rank [%d], sendRecvTimes [%u].", myRank_, sendRecvTimes);
+    HCCL_DEBUG("[InsCollAlgFactory] [InsAllGatherSoleExecutor] Rank [%d], sendRecvTimes [%llu].", myRank_, sendRecvTimes);
 
     for (u64 idx = 0; idx < sendRecvTimes; idx++) {
         u64 currDataSize = (idx == (sendRecvTimes - 1)) ? (dataSize_ - idx * scratchInputMemSize) : scratchInputMemSize;

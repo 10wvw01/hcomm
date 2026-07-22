@@ -189,7 +189,7 @@ void CcuContextReduceMeshMem2Mem1D::DoRepeatReduce(const std::vector<CcuRep::Var
             }
             uint16_t transId = rmtId < rootId_ ? rmtId : rmtId - 1;
             HCCL_DEBUG(
-                "[ReadReduceRmtToLoc] debug rankId[%llu], root[%llu] chkId[%llu], rmtId[%llu] transId[%llu]",
+                "[ReadReduceRmtToLoc] debug rankId[%llu], root[%llu] chkId[%u], rmtId[%u] transId[%u]",
                 rankId_, rootId_, chkId, rmtId, transId);
 
             // 计算一下offset 0~(chikd-1)

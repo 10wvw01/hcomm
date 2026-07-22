@@ -214,7 +214,7 @@ HcclResult InsV2AlltoAllSoleExecutor<AlgTopoMatch, InsAlgTemplate>::OrchestrateL
 
     // 先将cclBuffer切块，看每一块大小
     u64 scratchDataCountPerLoopPerRank = maxDataSizePerLoop / dataTypeSize_ / rankSize_;
-    HCCL_DEBUG("[InsV2AlltoAllSoleExecutor][OrchestrateLoop] maxTmpMemSize_[%llu], templateScratchMultiplier[%llu], maxDataSizePerLoop[%llu], "
+    HCCL_DEBUG("[InsV2AlltoAllSoleExecutor][OrchestrateLoop] maxTmpMemSize_[%llu], templateScratchMultiplier[%u], maxDataSizePerLoop[%llu], "
               "transportBoundDataSize_[%llu], scratchDataCountPerLoopPerRank[%llu]",
         maxTmpMemSize_,
         templateScratchMultiplier,

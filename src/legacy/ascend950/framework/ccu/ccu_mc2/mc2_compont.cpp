@@ -608,7 +608,7 @@ uint64_t Mc2Compont::GetTemplateSignature(const Mc2CommConfig &config) const
                                  | ((reduceType & 0xff) << reduceTypeShift)
                                  | ((outputDataType & 0xff) << outputDataTypeShift)
                                  | ((algoType & 0xff) << algoTypeShift);
-    HCCL_INFO("[GetTemplateSignature]: opType[%s] dataType[%s] reduceType[%s] outputDataType[%s] algoType[%u] "
+    HCCL_INFO("[GetTemplateSignature]: opType[%s] dataType[%s] reduceType[%s] outputDataType[%s] algoType[%llu] "
               "templateSignature[%llu]",
               MC2OpType(static_cast<AicpuComType>(config.opType)).Describe().c_str(),
               MC2DataType(static_cast<HcclDataType>(config.dataType)).Describe().c_str(),
@@ -640,7 +640,7 @@ uint64_t Mc2Compont::GetTemplateSignatureV2(const Mc2CcTilingInner &config) cons
                                  | ((reduceType & 0xff) << reduceTypeShift)
                                  | ((outputDataType & 0xff) << outputDataTypeShift)
                                  | ((algoType & 0xff) << algoTypeShift);
-    HCCL_INFO("[GetTemplateSignature]: opType[%s] dataType[%s] reduceType[%s] outputDataType[%s] algoType[%u] "
+    HCCL_INFO("[GetTemplateSignature]: opType[%s] dataType[%s] reduceType[%s] outputDataType[%s] algoType[%llu] "
               "templateSignature[%llu]",
               MC2OpType(static_cast<AicpuComType>(config.opType)).Describe().c_str(),
               MC2DataType(static_cast<HcclDataType>(config.srcDataType)).Describe().c_str(),

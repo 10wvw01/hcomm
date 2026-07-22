@@ -63,7 +63,7 @@ void CcuContextReduceScatterMeshMem2Mem1D::InitResource()
             scratch_.push_back(CreateVariable());
             token_.push_back(CreateVariable());
         } else {
-            HCCL_DEBUG("[CcuContextReduceScatterMeshMem2Mem1D] MyRank[%u], PeerId[%u], TransportId[%u]",
+            HCCL_DEBUG("[CcuContextReduceScatterMeshMem2Mem1D] MyRank[%u], PeerId[%llu], TransportId[%u]",
                        rankId_, peerId, transportIdx);
             CHK_PRT_THROW(
                 transports[transportIdx] == nullptr,

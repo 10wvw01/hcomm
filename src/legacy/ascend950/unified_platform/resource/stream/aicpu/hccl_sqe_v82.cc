@@ -133,7 +133,7 @@ void HcclUBCntNotifyNto1RecordSqe::Config(u16 streamId, u16 taskId, u64 notifyId
     sqe->header.taskId = taskId;
     sqe->notifyId = notifyId;
     sqe->cntValue = cntValue;
-    HCCL_INFO("[SQE]HcclUBCntNotifyNto1RecordSqe streamId=%u, taskId=%u, notifyId=%u, cntValue=%u\n",
+    HCCL_INFO("[SQE]HcclUBCntNotifyNto1RecordSqe streamId=%u, taskId=%u, notifyId=%llu, cntValue=%u\n",
                 streamId, taskId, notifyId, cntValue);
 }
 
@@ -160,7 +160,7 @@ void HcclUBCntNotify1toNWaitSqe::Config(u16 streamId, u16 taskId, u64 notifyId, 
     sqe->header.taskId = taskId;
     sqe->notifyId = notifyId;
     sqe->cntValue = cntValue;
-    HCCL_INFO("[SQE]HcclUBCntNotify1toNWaitSqe streamId=%u, taskId=%u, notifyId=%u, cntValue=%u\n",
+    HCCL_INFO("[SQE]HcclUBCntNotify1toNWaitSqe streamId=%u, taskId=%u, notifyId=%llu, cntValue=%u\n",
                 streamId, taskId, notifyId, cntValue);
 }
 
@@ -187,7 +187,7 @@ void HcclUBCntNotifyNto1WaitSqe::Config(u16 streamId, u16 taskId, u64 notifyId, 
     sqe->header.taskId = taskId;
     sqe->notifyId = notifyId;
     sqe->cntValue = cntValue;
-    HCCL_INFO("[SQE]HcclUBCntNotifyNto1WaitSqe streamId=%u, taskId=%u, notifyId=%u, cntValue=%u\n",
+    HCCL_INFO("[SQE]HcclUBCntNotifyNto1WaitSqe streamId=%u, taskId=%u, notifyId=%llu, cntValue=%u\n",
                 streamId, taskId, notifyId, cntValue);
 }
 
@@ -214,7 +214,7 @@ void HcclUBCntNotify1toNRecordSqe::Config(u16 streamId, u16 taskId, u64 notifyId
     sqe->header.taskId = taskId;
     sqe->notifyId = notifyId;
     sqe->cntValue = cntValue;
-    HCCL_INFO("[SQE]HcclUBCntNotify1toNRecordSqe streamId=%u, taskId=%u, notifyId=%u, cntValue=%u\n",
+    HCCL_INFO("[SQE]HcclUBCntNotify1toNRecordSqe streamId=%u, taskId=%u, notifyId=%llu, cntValue=%u\n",
                 streamId, taskId, notifyId, cntValue);
 }
 

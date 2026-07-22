@@ -69,7 +69,7 @@ void UpdaterFor64Plus1::UpdateNetInstance(NetInstance* netInstance, LocalId loca
     if (phyTopoGraph == nullptr) {
         THROW<NullPtrException>(StringFormat("[UpdaterFor64Plus1][%s] phyTopoGraph is nullptr", __func__));
     }
-    HCCL_DEBUG("[UpdaterFor64Plus1][%s] Updating NetInstance[%s]: localId[%u]->replacedId[%u]",
+    HCCL_DEBUG("[UpdaterFor64Plus1][%s] Updating NetInstance[%s]: localId[%d]->replacedId[%d]",
         __func__, netInstance->GetNetInstId().c_str(), localId, replacedLocalId);
 
     // 找到与故障D直连的D

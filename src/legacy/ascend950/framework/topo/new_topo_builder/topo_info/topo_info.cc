@@ -185,14 +185,14 @@ TopoInfo::TopoInfo(BinaryStream &binaryStream)
     size_t edgesSize = 0;
     binaryStream >> edgesSize;
 
-    HCCL_INFO("[TopoInfo] version is [%s], peerCount is [%u], edgeCount is [%u], peers size is [%u], edges size is [%u]", 
+    HCCL_INFO("[TopoInfo] version is [%s], peerCount is [%u], edgeCount is [%u], peers size is [%u], edges size is [%zu]", 
     version.c_str(), peerCount, edgeCount, peers.size(), edgesSize);
     for (u32 i = 0; i < edgesSize; i++) {
         u32 edgeInfoIndex = 0;
         binaryStream >> edgeInfoIndex; // key
         size_t edgeSize = 0;
         binaryStream >> edgeSize;
-        HCCL_INFO("[TopoInfo] edges key is [%u], value size is [%u]", edgeInfoIndex, edgeSize);
+        HCCL_INFO("[TopoInfo] edges key is [%u], value size is [%zu]", edgeInfoIndex, edgeSize);
         for (u32 j = 0; j < edgeSize; j++) { // value
             EdgeInfo edge(binaryStream);
             edges[edgeInfoIndex].emplace_back(edge);

@@ -150,7 +150,7 @@ HcclResult CcuTempScatterNHRMem2Mem1D::GenExtIns(const TempFuncs &tempFuncs, Tem
                             outputRepeatStride, repeatNum, repeatNumVar, stepInfoVector, indexMap, token, op_,
                             tempVTopo_, isOutputScratch);
         HCCL_INFO(
-            "[CcuTempScatterNHRMem2Mem1D] Run Init: myVirtRankId[%u], myRank_[%d], repeatNum[%u], inputAddr[%llu], "
+            "[CcuTempScatterNHRMem2Mem1D] Run Init: myVirtRankId[%u], myRank_[%d], repeatNum[%llu], inputAddr[%llu], "
             "outputAddr[%llu], inputSliceStride[%llu], outputSliceStride[%llu], "
             "inputRepeatStride[%llu], outputRepeatStride[%llu], die0Size[%llu], die1Size[%llu], "
             "repeatNumVar[%llu]",
