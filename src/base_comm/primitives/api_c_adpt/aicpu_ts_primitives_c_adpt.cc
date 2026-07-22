@@ -16,6 +16,7 @@
 
 #include "ub_transport_lite_impl.h"
 #include "device/framework/aicpu_hccl_process.h"
+#include "coll_comm_aicpu_kernel_adpt.h"
 #include "coll_comm_aicpu_mgr.h"
 #include "aicpu_indop_env.h"
 #include "profiling_handler_lite.h"
@@ -89,7 +90,7 @@ HcclResult HcclDfxRegOpInfoByCommId(char* commId, void* hcclDfxOpInfo)
 
     HcclDfxOpInfo *aicpuDfxInfo = reinterpret_cast<HcclDfxOpInfo *>(hcclDfxOpInfo);
     CHK_RET(HcommThreadGetNotifyId(aicpuDfxInfo->cpuTsThread, aicpuDfxInfo->cpuWaitAicpuNotifyIdx, &aicpuDfxInfo->cpuWaitAicpuNotifyId));
-    CHK_RET(CollCommAicpuMgr::GetInstance().DfxOpInfoInit(aicpuDfxInfo, commId));
+    CHK_RET(CollCommAicpuDfxOpInfoInit(aicpuDfxInfo, commId));
 
     return HCCL_SUCCESS;
 }
