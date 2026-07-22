@@ -154,7 +154,13 @@ HcclResult OpRetryBase::WaitLinkPortCheckResult(std::shared_ptr<HcclSocket> sock
 {
     HcclResult ret = Recv(socket, &linkPortStatus, sizeof(LinkPortStatus));
     if (ret == HCCL_SUCCESS) {
-        HCCL_DEBUG("[OpRetry]WaitLinkPortCheckResult success, cmd[%u]", linkPortStatus.cmd);
+        if (linkPortStatus.cmd != LINK_PORT_STATUS_CMD) {
+            HCCL_RUN_INFO("[OpRetry]WaitLinkPortCheckResult misaligned, cmd[%u] != expected[%u], discard and retry recv",
+                linkPortStatus.cmd, LINK_PORT_STATUS_CMD);
+            return HCCL_E_AGAIN;
+        }
+        HCCL_DEBUG("[OpRetry]WaitLinkPortCheckResult success, cmd[%u], rankSize[%u]",
+            linkPortStatus.cmd, linkPortStatus.rankSize);
     }
     return ret;
 }
