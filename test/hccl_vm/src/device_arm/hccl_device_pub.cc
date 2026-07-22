@@ -237,7 +237,7 @@ static void DumpCallSites(int fd, void *const *stack_pointers, int nptrs)
         uint64_t call_offset = call_addr - base;
 
         len = snprintf(buf, sizeof(buf),
-                       "  #%02d  call_site=0x%016lx  file_offset=0x%lx  base=0x%016lx  %s\n",
+                       "  #%02d  call_site=0x%016lx  file_offset=0x%d  base=0x%016lx  %s\n",
                        i, call_addr, call_offset, base, module);
         if (len > 0) {
             write(fd, buf, len);
