@@ -554,7 +554,7 @@ STATIC void HdcAsyncHandleRecvBroken(struct HdcAsyncInfo *asyncInfo)
     for (; (&reqCurr->list) != &asyncInfo->reqList;
         reqCurr = reqNext, reqNext = list_entry(reqNext->list.next, struct RaRequestHandle, list)) {
         RaListDel(&reqCurr->list);
-        HdcAsyncSetReqDone(reqCurr, reqCurr->phyId, -asyncInfo->lastRecvStatus);
+        HdcAsyncSetReqDone(reqCurr, reqCurr->phyId, asyncInfo->lastRecvStatus);
     }
     RA_PTHREAD_MUTEX_UNLOCK(&asyncInfo->reqMutex);
 }
