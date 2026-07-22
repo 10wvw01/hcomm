@@ -106,6 +106,26 @@ TEST_F(CcuChannelCtxMgrV2Test, Ut_Alloc_When_Normal_Expect_ReturnSuccess)
     EXPECT_EQ(channelInfos[0].dieId, 0);
 }
 
+TEST_F(CcuChannelCtxMgrV2Test, Ut_Alloc_When_LastGroupEndsAtCapacity_Expect_ReturnSuccess)
+{
+    auto &specs = CcuResSpecifications::GetInstance(0);
+    specs.resSpecs_[0].channelNum = 8;
+
+    CcuChannelCtxMgrV2 mgr(0, 0, 0);
+    ASSERT_EQ(mgr.Init(), HcclResult::HCCL_SUCCESS);
+    InjectPfeStrategyForChannel(mgr, 2);
+
+    ChannelPara para{};
+    para.feId = 2;
+    para.jettyNum = 1;
+    para.sqSize = 32;
+    std::vector<ChannelInfo> channelInfos;
+    EXPECT_EQ(mgr.Alloc(para, channelInfos), HcclResult::HCCL_SUCCESS);
+    ASSERT_EQ(channelInfos.size(), 8U);
+    EXPECT_EQ(channelInfos.front().channelId, 0U);
+    EXPECT_EQ(channelInfos.back().channelId, 7U);
+}
+
 TEST_F(CcuChannelCtxMgrV2Test, Ut_Alloc_When_JettyNumMismatch_Expect_AdjustedToMapValue)
 {
     CcuChannelCtxMgrV2 mgr(0, 0, 0);

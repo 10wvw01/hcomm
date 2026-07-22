@@ -70,7 +70,7 @@ static HcclResult CheckChannelRangeAllocatable(
     const uint32_t startChannelId, const uint32_t channelNum, std::vector<ChannelResInfo> &channelResInfos)
 {
     const uint32_t endChannelId = startChannelId + channelNum;
-    CHK_PRT_RET(channelResInfos.size() <= endChannelId || startChannelId >= endChannelId,
+    CHK_PRT_RET(channelResInfos.size() < endChannelId || startChannelId >= endChannelId,
         HCCL_ERROR("[CcuChannelCtxMgrV2][%s] failed, channel id range[%u, %u) is not expected, "
             "should be less than channelResInfos size[%u].", __func__, startChannelId,
             endChannelId, channelResInfos.size()),
