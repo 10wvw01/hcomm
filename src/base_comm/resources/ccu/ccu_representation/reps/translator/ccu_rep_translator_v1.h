@@ -52,7 +52,7 @@ private:
     std::shared_ptr<CcuRepReferenceManager> refManager{nullptr};
     Variable                             var[XN_NUM];
     Address                              addr[GSA_NUM];
-    LocalNotify                           signal[CKE_NUM];
+    CompletedEvent                       signal[CKE_NUM];
     TransDep                             transDep{0};
 };
 }; // namespace CcuRep

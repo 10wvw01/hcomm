@@ -683,7 +683,7 @@ HcclResult CcuKernelMgr::InstantiationTranslator(const uint16_t dieId)
 
     DumpResReqInfo(totalResReq);
 
-    // 为refManager和translaotr申请物理资源
+    // 为refManager和translator申请物理资源
     CcuResHandle handle;
     CHK_RET(CcuDevMgrImp::AllocResHandle(devLogicId_, totalResReq, handle));
     translatorResPack.handles.push_back(handle);

@@ -105,7 +105,7 @@ CcuResReq CcuRepTranslator::GetResReq(uint8_t dieId)
     CcuResReq resReq;
     resReq.continuousXnReq[dieId] = XN_NUM; // 4个Xn资源
     resReq.gsaReq[dieId]          = GSA_NUM; // 3个GSA资源
-    resReq.blockCkeReq[dieId]          = CKE_NUM; // 2个CKE资源 TODOgzq: 这行改回ckeReq的话会在kernel mgr初始化的时候报错，得定位下
+    resReq.ckeReq[dieId]          = CKE_NUM; // 2个CKE资源
     return resReq;
 }
 
@@ -118,7 +118,7 @@ void CcuRepTranslator::GetRes(CcuRepResource &res)
         res.address[transDep.dieId].push_back(addr[i]);
     }
     for (int i = 0; i < CKE_NUM; i++) {
-        res.localNotify[transDep.dieId].push_back(signal[i]);
+        res.completedEvent[transDep.dieId].push_back(signal[i]);
     }
 }
 
