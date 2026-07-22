@@ -29,12 +29,6 @@ public:
     HcclResult GetCommAll(std::vector<std::pair<std::string, CollCommAicpu*>> &aicpuCommInfo);
     HcclResult DestroyCommByGroup(const std::string &group);
 
-    HcclResult ChannelInit(HcclChannelUrmaRes *commParam);
-    HcclResult ChannelUpdate(HcclChannelUrmaRes *commParam);
-    HcclResult ThreadInit(ThreadMgrAicpuParam *param);
-    HcclResult NotifyInit(NotifyMgrAicpuParam *param);
-
-    HcclResult DfxOpInfoInit(HcclDfxOpInfo *aicpuDfxInfo, const std::string& commTag);
     HcclResult ProfilingReportDeviceOp();
     HcclResult UpdateTask(const std::string &group);
 

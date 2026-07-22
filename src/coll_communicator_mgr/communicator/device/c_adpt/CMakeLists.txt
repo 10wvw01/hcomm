@@ -11,6 +11,7 @@
 if(TARGET ccl_kernel)
     target_sources(ccl_kernel PRIVATE
         independent_op_aicpu_interface.cc
+        coll_comm_aicpu_kernel_adpt.cc
     )
     target_include_directories(ccl_kernel PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
