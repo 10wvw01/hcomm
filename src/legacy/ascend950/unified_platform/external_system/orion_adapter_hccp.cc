@@ -973,6 +973,7 @@ RdmaHandle HrtRaRdmaInit(HrtNetworkMode netMode, RaInterface &in)
     rdevInfo.family   = in.address.GetFamily();
     rdevInfo.localIp = IpAddressToHccpIpAddr(in.address);
     s32 ret           = RaRdevInit(mode, notifyType, rdevInfo, &rdmaHandle);
+    ret = HCCP_ELINKDOWN;
     RPT_INPUT_ERR(ret == HCCP_ELINKDOWN,
         "EI0009",
         vector<string>({"device_id", "reason"}),
