@@ -481,7 +481,8 @@ TEST_F(TestHcommTeam, Ut_HcommTeamBindWindow_When_MemberNumMismatch_Expect_Retur
 }
 
 // ==================== ut_team_018 ====================
-TEST_F(TestHcommTeam, Ut_HcommTeamBindWindow_When_DuplicateBind_Expect_ReturnParaError)
+// 新语义：window.mems 支持 multi-team 累加合并，同 team 重复 bind 同 window 不再报错（按非空槽幂等合并）
+TEST_F(TestHcommTeam, Ut_HcommTeamBindWindow_When_DuplicateBind_Expect_ReturnSuccess)
 {
     HcommTeamHandle team = nullptr;
     uint64_t wsSize = 0;
@@ -501,7 +502,8 @@ TEST_F(TestHcommTeam, Ut_HcommTeamBindWindow_When_DuplicateBind_Expect_ReturnPar
     desc.mems = mems.data();
     desc.memberNum = 4;
     ASSERT_EQ(ToHcclResult(HcommTeamBindWindow(team, handle, &desc)), HCCL_SUCCESS);
-    EXPECT_EQ(ToHcclResult(HcommTeamBindWindow(team, handle, &desc)), HCCL_E_PARA);
+    // 重复 bind：按非空槽累加合并，幂等，应成功
+    EXPECT_EQ(ToHcclResult(HcommTeamBindWindow(team, handle, &desc)), HCCL_SUCCESS);
 
     for (uint32_t i = 0; i < 4; i++) {
         free(mems[i].addr);
@@ -1507,4 +1509,180 @@ TEST_F(TestHcommTeam, Ut_HcommTeamDestroy_When_ShadowMemBound_Expect_ShadowMemFr
     for (uint32_t i = 0; i < 4; i++) {
         free(mems[i].addr);
     }
+}
+
+// ==================== ut_team_048 ====================
+// 验证首次 BindWindow 按 worldMemberNum 维度分配 mems
+TEST_F(TestHcommTeam, Ut_HcommTeamBindWindow_When_FirstBind_Expect_MemsNumEqualsWorldMemberNum)
+{
+    HcommTeamHandle team = nullptr;
+    uint64_t wsSize = 0;
+    ASSERT_EQ(CreateWorldTeam(4, 0, team, wsSize), HCCL_SUCCESS);
+
+    HcommWindowHandle handle = nullptr;
+    ASSERT_EQ(ToHcclResult(HcommTeamWindowRegister(team, &handle)), HCCL_SUCCESS);
+
+    std::vector<CommMem> mems(4);
+    for (uint32_t i = 0; i < 4; i++) {
+        mems[i].addr = malloc(1024);
+        mems[i].size = 1024;
+        mems[i].type = COMM_MEM_TYPE_DEVICE;
+    }
+    HcommTeamBindWindowDesc desc{};
+    desc.bindType = HCOMM_WINDOW_BIND_SYM_WIN;
+    desc.mems = mems.data();
+    desc.memberNum = 4;
+    ASSERT_EQ(ToHcclResult(HcommTeamBindWindow(team, handle, &desc)), HCCL_SUCCESS);
+
+    auto &mgr = HcommTeamMgr::GetInstance();
+    std::lock_guard<std::mutex> lock(mgr.mutex_);
+    auto *winEntry = mgr.FindWindowByHandle(handle);
+    ASSERT_NE(winEntry, nullptr);
+    EXPECT_EQ(winEntry->hostWindow.memsNum, static_cast<uint64_t>(4));
+    EXPECT_NE(winEntry->hostMems, nullptr);
+    EXPECT_NE(winEntry->devMems, nullptr);
+
+    for (uint32_t i = 0; i < 4; i++) {
+        free(mems[i].addr);
+    }
+}
+
+// ==================== ut_team_049 ====================
+// 验证 BindWindow 累加合并：首次填部分槽，二次填其余槽，最终四槽都有值且未被覆盖
+TEST_F(TestHcommTeam, Ut_HcommTeamBindWindow_When_MergeAcrossBinds_Expect_AllSlotsPreserved)
+{
+    HcommTeamHandle team = nullptr;
+    uint64_t wsSize = 0;
+    ASSERT_EQ(CreateWorldTeam(4, 0, team, wsSize), HCCL_SUCCESS);
+
+    HcommWindowHandle handle = nullptr;
+    ASSERT_EQ(ToHcclResult(HcommTeamWindowRegister(team, &handle)), HCCL_SUCCESS);
+
+    // 首次 bind：填槽 0,1，槽 2,3 为空（addr=nullptr）
+    std::vector<CommMem> mems1(4);
+    void *addr0 = malloc(1024);
+    void *addr1 = malloc(1024);
+    mems1[0].addr = addr0;
+    mems1[0].size = 1024;
+    mems1[0].type = COMM_MEM_TYPE_DEVICE;
+    mems1[1].addr = addr1;
+    mems1[1].size = 1024;
+    mems1[1].type = COMM_MEM_TYPE_DEVICE;
+    HcommTeamBindWindowDesc desc1{};
+    desc1.bindType = HCOMM_WINDOW_BIND_SYM_WIN;
+    desc1.mems = mems1.data();
+    desc1.memberNum = 4;
+    ASSERT_EQ(ToHcclResult(HcommTeamBindWindow(team, handle, &desc1)), HCCL_SUCCESS);
+
+    void *devMemsAfterFirst = nullptr;
+    {
+        auto &mgr = HcommTeamMgr::GetInstance();
+        std::lock_guard<std::mutex> lock(mgr.mutex_);
+        auto *winEntry = mgr.FindWindowByHandle(handle);
+        ASSERT_NE(winEntry, nullptr);
+        EXPECT_EQ(winEntry->hostMems[0].addr, addr0);
+        EXPECT_EQ(winEntry->hostMems[1].addr, addr1);
+        EXPECT_EQ(winEntry->hostMems[2].addr, nullptr); // 未填
+        EXPECT_EQ(winEntry->hostMems[3].addr, nullptr); // 未填
+        devMemsAfterFirst = winEntry->devMems;
+    }
+
+    // 二次 bind：填槽 2,3，槽 0,1 为空（addr=nullptr），不应覆盖已填的 0,1
+    std::vector<CommMem> mems2(4);
+    void *addr2 = malloc(1024);
+    void *addr3 = malloc(1024);
+    mems2[2].addr = addr2;
+    mems2[2].size = 1024;
+    mems2[2].type = COMM_MEM_TYPE_DEVICE;
+    mems2[3].addr = addr3;
+    mems2[3].size = 1024;
+    mems2[3].type = COMM_MEM_TYPE_DEVICE;
+    HcommTeamBindWindowDesc desc2{};
+    desc2.bindType = HCOMM_WINDOW_BIND_SYM_WIN;
+    desc2.mems = mems2.data();
+    desc2.memberNum = 4;
+    ASSERT_EQ(ToHcclResult(HcommTeamBindWindow(team, handle, &desc2)), HCCL_SUCCESS);
+
+    {
+        auto &mgr = HcommTeamMgr::GetInstance();
+        std::lock_guard<std::mutex> lock(mgr.mutex_);
+        auto *winEntry = mgr.FindWindowByHandle(handle);
+        ASSERT_NE(winEntry, nullptr);
+        // 累加合并：四槽都有值，首次的 0,1 未被覆盖
+        EXPECT_EQ(winEntry->hostMems[0].addr, addr0);
+        EXPECT_EQ(winEntry->hostMems[1].addr, addr1);
+        EXPECT_EQ(winEntry->hostMems[2].addr, addr2);
+        EXPECT_EQ(winEntry->hostMems[3].addr, addr3);
+        EXPECT_EQ(winEntry->hostWindow.memsNum, static_cast<uint64_t>(4));
+        // devMems 复用首次分配的同一块（不重新分配）
+        EXPECT_EQ(winEntry->devMems, devMemsAfterFirst);
+    }
+
+    free(addr0);
+    free(addr1);
+    free(addr2);
+    free(addr3);
+}
+
+// ==================== ut_team_050 ====================
+// 验证跨 team bind 同一 window：worldTeam 与 subTeam 各自 bind 同一 window 均成功，memsNum 为 worldTeam 维度
+TEST_F(TestHcommTeam, Ut_HcommTeamBindWindow_When_CrossTeamBind_Expect_BothSucceed)
+{
+    HcommTeamHandle worldTeam = nullptr;
+    uint64_t wsSize = 0;
+    ASSERT_EQ(CreateWorldTeam(4, 0, worldTeam, wsSize), HCCL_SUCCESS);
+
+    // subTeam：成员 {0,2}，selfMemberId=0
+    std::vector<uint32_t> subIds = {0, 2};
+    HcommTeamCreateDesc subDesc{};
+    subDesc.memberNum = 2;
+    subDesc.selfMemberId = 0;
+    subDesc.worldMemberIds = subIds.data();
+    subDesc.netLayer = 0;
+    subDesc.requirement = {1, 1, 1, {}};
+    HcommTeamHandle subTeam = nullptr;
+    uint64_t subWsSize = 0;
+    ASSERT_EQ(ToHcclResult(HcommTeamCreate(worldTeam, &subDesc, &subTeam, &subWsSize)), HCCL_SUCCESS);
+
+    // window 注册到 worldTeam
+    HcommWindowHandle handle = nullptr;
+    ASSERT_EQ(ToHcclResult(HcommTeamWindowRegister(worldTeam, &handle)), HCCL_SUCCESS);
+
+    // worldTeam 首次 bind（worldMemberNum=4 维）
+    std::vector<CommMem> worldMems(4);
+    void *wAddr0 = malloc(1024);
+    worldMems[0].addr = wAddr0;
+    worldMems[0].size = 1024;
+    worldMems[0].type = COMM_MEM_TYPE_DEVICE;
+    HcommTeamBindWindowDesc worldDesc{};
+    worldDesc.bindType = HCOMM_WINDOW_BIND_SYM_WIN;
+    worldDesc.mems = worldMems.data();
+    worldDesc.memberNum = 4;
+    ASSERT_EQ(ToHcclResult(HcommTeamBindWindow(worldTeam, handle, &worldDesc)), HCCL_SUCCESS);
+
+    // subTeam 二次 bind 同一 window（worldMemberNum=4 维，只填自己 member 的槽）
+    std::vector<CommMem> subMems(4);
+    void *sAddr2 = malloc(1024);
+    subMems[2].addr = sAddr2; // subTeam 的 peer（world rank 2）对应 worldMemberId=2
+    subMems[2].size = 1024;
+    subMems[2].type = COMM_MEM_TYPE_DEVICE;
+    HcommTeamBindWindowDesc subBindDesc{};
+    subBindDesc.bindType = HCOMM_WINDOW_BIND_SYM_WIN;
+    subBindDesc.mems = subMems.data();
+    subBindDesc.memberNum = 4;
+    EXPECT_EQ(ToHcclResult(HcommTeamBindWindow(subTeam, handle, &subBindDesc)), HCCL_SUCCESS);
+
+    {
+        auto &mgr = HcommTeamMgr::GetInstance();
+        std::lock_guard<std::mutex> lock(mgr.mutex_);
+        auto *winEntry = mgr.FindWindowByHandle(handle);
+        ASSERT_NE(winEntry, nullptr);
+        EXPECT_EQ(winEntry->hostWindow.memsNum, static_cast<uint64_t>(4));
+        // worldTeam 填的槽 0 + subTeam 填的槽 2 都在，累加合并
+        EXPECT_EQ(winEntry->hostMems[0].addr, wAddr0);
+        EXPECT_EQ(winEntry->hostMems[2].addr, sAddr2);
+    }
+
+    free(wAddr0);
+    free(sAddr2);
 }

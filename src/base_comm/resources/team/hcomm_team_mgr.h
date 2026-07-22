@@ -119,6 +119,10 @@ private:
     void InitTeamEntry(TeamEntry *entry, const HcommTeamCreateDesc *desc, HcommTeamHandle worldTeam);
     HcclResult AllocAndSyncTeam(TeamEntry *entry, const HcommTeamCreateDesc *desc);
     HcclResult AllocAndCopyWindowMems(WindowEntry *winEntry, uint64_t memberNum, const CommMem *src);
+    // 按 worldMemberId 维度累加合并：首次分配 worldMemberNum 大小的 hostMems/devMems（calloc 保证未填槽为零值），
+    // 后续仅用 src 中非空槽（addr != nullptr）覆盖 hostMems 对应下标，跳过空槽避免覆盖他人已填槽。
+    // 两种情况最后都把 hostMems 重新 sync 到 devMems。window.mems 语义为 worldTeam memberNum 维，支持多 team 累加 bind。
+    HcclResult MergeWindowMems(WindowEntry *winEntry, uint64_t memberNum, const CommMem *src);
     void MergeChannelLists(TeamEntry *entry, const HcommTeamBindChannelsDesc *desc,
                            std::vector<std::vector<uint64_t>> &newChannels);
     void FreeTeamResources(TeamEntry *entry);
