@@ -64,7 +64,7 @@ static HcclResult MockReleaseResHandle(const int32_t deviceLogicId, const CcuRes
 }
 
 static HcclResult MockQueryRemainRes(const int32_t deviceLogicId,
-    const uint8_t dieId, const Hccl::ResType &internalType, uint32_t &remainNum)
+    const uint8_t dieId, const ResType &internalType, uint32_t &remainNum)
 {
     return CcuResBatchAllocator::GetInstance(deviceLogicId).QueryRemainRes(dieId, internalType, remainNum);
 }

@@ -79,7 +79,7 @@ TEST_F(CcuResBatchAllocatorTest, Ut_QueryRemainRes_When_NoAllocations_Expect_Max
     specs.resSpecs_[0].loopEngineNum = 1000;
 
     uint32_t remainNum = 0;
-    HcclResult ret = allocator.QueryRemainRes(0, Hccl::ResType::LOOP, remainNum);
+    HcclResult ret = allocator.QueryRemainRes(0, ResType::LOOP, remainNum);
 
     EXPECT_EQ(ret, HCCL_SUCCESS);
     EXPECT_EQ(remainNum, 1000u) << "no allocations -> max gap = total capacity 1000";
@@ -103,7 +103,7 @@ TEST_F(CcuResBatchAllocatorTest, Ut_QueryRemainRes_When_WithAllocations_Expect_M
     allocator.handleMap_.emplace(reinterpret_cast<uintptr_t>(repo.get()), std::move(repo));
 
     uint32_t remainNum = 0;
-    HcclResult ret = allocator.QueryRemainRes(0, Hccl::ResType::LOOP, remainNum);
+    HcclResult ret = allocator.QueryRemainRes(0, ResType::LOOP, remainNum);
 
     EXPECT_EQ(ret, HCCL_SUCCESS);
     EXPECT_EQ(remainNum, 400u) << "max contiguous gap should be 400 ([200,600))";
@@ -125,7 +125,7 @@ TEST_F(CcuResBatchAllocatorTest, Ut_QueryRemainRes_When_AllAllocated_Expect_Zero
     allocator.handleMap_.emplace(reinterpret_cast<uintptr_t>(repo.get()), std::move(repo));
 
     uint32_t remainNum = 0;
-    HcclResult ret = allocator.QueryRemainRes(0, Hccl::ResType::LOOP, remainNum);
+    HcclResult ret = allocator.QueryRemainRes(0, ResType::LOOP, remainNum);
 
     EXPECT_EQ(ret, HCCL_SUCCESS);
     EXPECT_EQ(remainNum, 0u) << "all allocated -> zero remaining";
@@ -148,7 +148,7 @@ TEST_F(CcuResBatchAllocatorTest, Ut_QueryRemainRes_When_HoleAtStart_Expect_Initi
     allocator.handleMap_.emplace(reinterpret_cast<uintptr_t>(repo.get()), std::move(repo));
 
     uint32_t remainNum = 0;
-    HcclResult ret = allocator.QueryRemainRes(0, Hccl::ResType::LOOP, remainNum);
+    HcclResult ret = allocator.QueryRemainRes(0, ResType::LOOP, remainNum);
 
     EXPECT_EQ(ret, HCCL_SUCCESS);
     EXPECT_EQ(remainNum, 200u) << "initial gap [0,200) should be max";
@@ -171,7 +171,7 @@ TEST_F(CcuResBatchAllocatorTest, Ut_QueryRemainRes_When_HoleAtEnd_Expect_TailGap
     allocator.handleMap_.emplace(reinterpret_cast<uintptr_t>(repo.get()), std::move(repo));
 
     uint32_t remainNum = 0;
-    HcclResult ret = allocator.QueryRemainRes(0, Hccl::ResType::LOOP, remainNum);
+    HcclResult ret = allocator.QueryRemainRes(0, ResType::LOOP, remainNum);
 
     EXPECT_EQ(ret, HCCL_SUCCESS);
     EXPECT_EQ(remainNum, 200u) << "tail gap [800,1000) should be max";
@@ -194,7 +194,7 @@ TEST_F(CcuResBatchAllocatorTest, Ut_QueryRemainRes_When_UnsortedRanges_Expect_Co
     allocator.handleMap_.emplace(reinterpret_cast<uintptr_t>(repo.get()), std::move(repo));
 
     uint32_t remainNum = 0;
-    HcclResult ret = allocator.QueryRemainRes(0, Hccl::ResType::LOOP, remainNum);
+    HcclResult ret = allocator.QueryRemainRes(0, ResType::LOOP, remainNum);
 
     EXPECT_EQ(ret, HCCL_SUCCESS);
     EXPECT_EQ(remainNum, 400u) << "unsorted input should still produce correct max gap 400";
@@ -267,7 +267,7 @@ TEST_F(CcuResBatchAllocatorTest, Ut_QueryRemainRes_When_PreReservedMSBlocks_Expe
     allocator.handleMap_.emplace(reinterpret_cast<uintptr_t>(repo.get()), std::move(repo));
 
     uint32_t remainNum = 0;
-    HcclResult ret = allocator.QueryRemainRes(0, Hccl::ResType::MS, remainNum);
+    HcclResult ret = allocator.QueryRemainRes(0, ResType::MS, remainNum);
 
     EXPECT_EQ(ret, HCCL_SUCCESS);
     // 已分配区间: pre-reserved {0,64}, handleMap {128,64}

@@ -32,34 +32,34 @@ constexpr uint32_t DISCRETE_RES_TYPE_NUM = 5;
 constexpr uint32_t NON_BLOCK_TYPE_NUM = CONS_RES_TYPE_NUM + DISCRETE_RES_TYPE_NUM;
 constexpr uint32_t CCUA_NUM = 4;
 
-// ── 将 Hccl::ResType 映射到 CcuResRepository 中的对应向量 ──
+// ── 将 ResType 映射到 CcuResRepository 中的对应向量 ──
 template <typename Func>
 static void ForEachResRepoVector(const CcuResRepository &repo, uint8_t dieId,
-                                  Hccl::ResType resType, Func &&func)
+                                  ResType resType, Func &&func)
 {
     switch (resType) {
-    case Hccl::ResType::LOOP:
+    case ResType::LOOP:
         for (const auto &r : repo.loopEngine[dieId]) func(r);
         for (const auto &r : repo.blockLoopEngine[dieId]) func(r);
         break;
-    case Hccl::ResType::MS:
+    case ResType::MS:
         for (const auto &r : repo.ms[dieId]) func(r);
         for (const auto &r : repo.blockMs[dieId]) func(r);
         break;
-    case Hccl::ResType::CKE:
+    case ResType::CKE:
         for (const auto &r : repo.cke[dieId]) func(r);
         for (const auto &r : repo.blockCke[dieId]) func(r);
         break;
-    case Hccl::ResType::XN:
+    case ResType::XN:
         for (const auto &r : repo.continuousXn[dieId]) func(r);
         for (const auto &r : repo.xn[dieId]) func(r);
         break;
-    case Hccl::ResType::GSA:
+    case ResType::GSA:
         for (const auto &r : repo.gsa[dieId]) func(r);
         break;
-    case Hccl::ResType::INS:
+    case ResType::INS:
         break;  // instruction 不存储在 CcuResRepository 中
-    case Hccl::ResType::MISSION:
+    case ResType::MISSION:
         for (const auto &r : repo.mission.mission[dieId]) func(r);
         break;
     default:
@@ -881,7 +881,7 @@ void CcuResBatchAllocator::CollectReservedBlockRanges(size_t idx,
 }
 
 HcclResult CcuResBatchAllocator::CollectAllocatedRanges(uint8_t dieId,
-    Hccl::ResType resType, std::vector<ResInfo> &ranges) const
+    ResType resType, std::vector<ResInfo> &ranges) const
 {
     if (static_cast<uint32_t>(dieId) >= MAX_CCU_IODIE_NUM) {
         HCCL_ERROR("[CcuResBatchAllocator][%s] failed, devLogicId[%d], "
@@ -909,11 +909,11 @@ HcclResult CcuResBatchAllocator::CollectAllocatedRanges(uint8_t dieId,
     if (static_cast<uint32_t>(dieId) < MAX_CCU_IODIE_NUM) {
         const auto &dieBlocks = resBlocks[dieId];
         switch (resType) {
-        case Hccl::ResType::LOOP:
+        case ResType::LOOP:
             CollectReservedBlockRanges(kBlockIdxLoop, dieBlocks, ranges); break;
-        case Hccl::ResType::MS:
+        case ResType::MS:
             CollectReservedBlockRanges(kBlockIdxMs, dieBlocks, ranges);   break;
-        case Hccl::ResType::CKE:
+        case ResType::CKE:
             CollectReservedBlockRanges(kBlockIdxCke, dieBlocks, ranges);  break;
         default: break;
         }
@@ -921,8 +921,8 @@ HcclResult CcuResBatchAllocator::CollectAllocatedRanges(uint8_t dieId,
 
     // CKE/XN/INS 存在绕过BatchAllocator直接从CcuComponent分配的路径:
     //   CKE/XN → CcuTransport 直接分配, INS → CcuKernelMgr 直接分配
-    if (resType == Hccl::ResType::CKE || resType == Hccl::ResType::XN ||
-        resType == Hccl::ResType::INS) {
+    if (resType == ResType::CKE || resType == ResType::XN ||
+        resType == ResType::INS) {
         std::vector<ResInfo> compRanges;
         auto ret = CcuComponent::GetInstance(devLogicId).GetAllocatedRanges(dieId, resType, compRanges);
         if (ret == HcclResult::HCCL_SUCCESS) {
@@ -939,7 +939,7 @@ HcclResult CcuResBatchAllocator::CollectAllocatedRanges(uint8_t dieId,
     return HCCL_SUCCESS;
 }
 
-HcclResult CcuResBatchAllocator::QueryRemainRes(uint8_t dieId, Hccl::ResType resType, uint32_t &remainNum) const
+HcclResult CcuResBatchAllocator::QueryRemainRes(uint8_t dieId, ResType resType, uint32_t &remainNum) const
 {
     auto &specs = CcuResSpecifications::GetInstance(devLogicId);
 
