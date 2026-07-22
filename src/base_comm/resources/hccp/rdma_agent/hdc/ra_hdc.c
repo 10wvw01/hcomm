@@ -417,7 +417,7 @@ STATIC int HdcSendRecvPkt(unsigned int phyId, void *sendRcvBuf, unsigned int inB
     ret = HdcSendRecvPktRecv(session, phyId, pMsgRcv, &recvBuf, &rcvBufLen);
     if (ret == -DRV_ERROR_WAIT_TIMEOUT) {
         hccp_err("[send_recv][pkt]HDC broken, pkt recv err ret(%d) phyId(%u)", ret, phyId);
-        gRaHdc[phyId].lastRecvStatus = -DRV_ERROR_WAIT_TIMEOUT;
+        gRaHdc[phyId].lastRecvStatus = ret;
         goto msg_err;
     }
     if (ret) {
