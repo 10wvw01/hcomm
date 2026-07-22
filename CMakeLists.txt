@@ -180,10 +180,12 @@ elseif(BUILD_OPEN_PROJECT)
         include/hccl/hccl_res.h
         include/hccl/hccl_sym_win.h
         include/hccl/hccl_launch.h
+        include/hccl/hccl_team.h
     )
 
     set(HCOMM_HEAD
         include/hcomm_primitives.h
+        include/hcomm_team.h
     )
 
     install(FILES
