@@ -66,13 +66,14 @@ int32_t ExceptionCallBackDeamon::CheckExceptionCqe(hccl::Thread *thread, uint32_
         "devId[%u], streamId[%u], taskId[%u], errorCode[0x%x], errorType[0x%x]",
         devId, cqeException.streamId, cqeException.taskId, cqeException.errorCode, cqeException.errorType);
 
-    FillExceptionInfo(exceptionInfo, thread, streamLite->GetSqId(), cqeException);
+    uint32_t taskId = streamLite->GetRtsq()->GetTaskId();
+    FillExceptionInfo(exceptionInfo, thread, UINT64_MAX, taskId, cqeException);
 
     return static_cast<int32_t>(cqeStatus);
 }
 
 void ExceptionCallBackDeamon::FillExceptionInfo(HcommExceptionInfo &exceptionInfo, hccl::Thread *thread,
-    uint32_t channel, const rtLogicCqReport_t &cqeException) {
+    uint64_t channel, uint32_t taskId, const rtLogicCqReport_t &cqeException) {
     if (thread == nullptr) {
         HCCL_ERROR("[ExceptionCallBackDeamon][FillExceptionInfo] thread is nullptr");
         return;
@@ -80,7 +81,7 @@ void ExceptionCallBackDeamon::FillExceptionInfo(HcommExceptionInfo &exceptionInf
 
     exceptionInfo.thread = reinterpret_cast<uint64_t>(thread);
     exceptionInfo.channel = channel;
-    exceptionInfo.taskId = cqeException.taskId;
+    exceptionInfo.taskId = taskId;
     exceptionInfo.retCode = cqeException.errorCode;
 
     exceptionInfo.expandInfo.type = HCOMM_EXCEPTION_STARS;
@@ -91,7 +92,11 @@ void ExceptionCallBackDeamon::FillExceptionInfo(HcommExceptionInfo &exceptionInf
 
 int32_t ExceptionCallBackDeamon::HandleExceptionCqe() {
     int32_t exceptionCount = 0;
-    const auto &threads = AicpuThreadProcess::GetThreads();
+    std::vector<std::shared_ptr<hccl::Thread>> threads;
+    {
+        std::shared_lock<std::shared_mutex> rwlock(AicpuThreadProcess::GetRwLock());
+        threads = AicpuThreadProcess::GetThreads();
+    }
     for (auto &thread : threads) {
         if (thread == nullptr) {
             continue;

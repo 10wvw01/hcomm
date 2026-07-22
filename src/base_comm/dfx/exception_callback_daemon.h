@@ -29,8 +29,8 @@ public:
 
 private:
     int32_t CheckExceptionCqe(hccl::Thread *thread, uint32_t devId, HcommExceptionInfo &exceptionInfo);
-    void FillExceptionInfo(HcommExceptionInfo &exceptionInfo, hccl::Thread *thread, uint32_t channel,
-        const rtLogicCqReport_t &cqeException);
+    void FillExceptionInfo(HcommExceptionInfo &exceptionInfo, hccl::Thread *thread,
+        uint64_t channel, uint32_t taskId, const rtLogicCqReport_t &cqeException);
 
     bool stopCall_{false};
 };
