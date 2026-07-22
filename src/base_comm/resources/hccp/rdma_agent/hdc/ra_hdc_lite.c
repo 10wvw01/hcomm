@@ -177,7 +177,7 @@ STATIC int RaHdcGetDrvLiteSupport(unsigned int phyId, bool enabled910aLite, unsi
             ret, phyId), ret);
         if (DlHalPlatGetChip((uint64_t)deviceInfo) == CHIP_TYPE_910A) { // Memory Limits
             *support = 0;
-            hccp_info("[init][ra_hdc_lite]device_info:0x%llx not support, phyId(%u)", deviceInfo, phyId);
+            hccp_info("[init][ra_hdc_lite]device_info:0x%llx not support, phyId(%u)", (unsigned long long)deviceInfo, phyId);
             return 0;
         }
     }
@@ -494,7 +494,7 @@ void RaHdcLiteDeinit(struct RaRdmaHandle *rdmaHandle)
         // thread not in finish running status(2), report timeout
         if (rdmaHandle->threadStatus != FINISH_RUNNING) {
             hccp_run_info("hdc wait thread tid:%lu finish running timeout, thread status:%d",
-                rdmaHandle->tid, rdmaHandle->threadStatus);
+                (unsigned long)rdmaHandle->tid, rdmaHandle->threadStatus);
         }
 
 disabled_thread_out:
@@ -1094,7 +1094,7 @@ STATIC void RaRetryTimeoutExceptionCheck(struct RaRdmaHandle *rdmaHandle, struct
         }
     }
 
-    hccp_warn("update sensor state logic_devid(%u), qpn(%u), sensorUpdateCnt(%d), ret(%d)\n",
+    hccp_warn("update sensor state logic_devid(%u), qpn(%u), sensorUpdateCnt(%d), ret(%d)",
         rdmaHandle->logicDevid, wc->qp_num, rdmaHandle->sensorUpdateCnt, ret);
 }
 
@@ -1154,9 +1154,9 @@ STATIC void *RaHdcLitePthread(void *arg)
     unsigned int phyId = rdmaHandle->rdevInfo.phyId;
 
     hccp_run_info("lite thread begin! thread_id:%lu, pid:%d, ppid:%d, phyId:%u",
-        pthread_self(), getpid(), getppid(), phyId);
+        (unsigned long)pthread_self(), getpid(), getppid(), phyId);
     CHK_PRT_RETURN(pthread_detach(pthread_self()), hccp_err("pthread_detach failed! thread_id:%lu, errno:%d, phyId:%u",
-        pthread_self(), errno, phyId), NULL);
+        (unsigned long)pthread_self(), errno, phyId), NULL);
 
     (void)prctl(PR_SET_NAME, (unsigned long)"hccp_hdc_lite");
 
@@ -1177,7 +1177,7 @@ STATIC void *RaHdcLitePthread(void *arg)
 
     // thread quit, change status to finish running status(2)
     rdmaHandle->threadStatus = LITE_THREAD_STATUS_FINISH_RUNNING;
-    hccp_run_info("lite QUIT thread_id:%lu, pid:%d, phyId:%u", pthread_self(), getpid(), phyId);
+    hccp_run_info("lite QUIT thread_id:%lu, pid:%d, phyId:%u", (unsigned long)pthread_self(), getpid(), phyId);
 
     return NULL;
 }

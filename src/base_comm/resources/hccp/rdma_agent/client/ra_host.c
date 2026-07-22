@@ -240,7 +240,7 @@ HCCP_ATTRI_VISI_DEF int RaSocketInit(int mode, struct rdev rdevInfo, void **sock
 
     socketHandleTmp = calloc(1, sizeof(struct RaSocketHandle));
     CHK_PRT_RETURN(socketHandleTmp == NULL,
-        hccp_err("[init][ra_socket]calloc socketHandleTmp failed, ret(%d)", ret),
+        hccp_err("[init][ra_socket]calloc socketHandleTmp failed"),
         ConverReturnCode(HCCP_INIT, -ENOMEM));
 
     if (mode == NETWORK_OFFLINE) {
@@ -702,7 +702,7 @@ HCCP_ATTRI_VISI_DEF int RaSocketBatchConnect(struct SocketConnectInfoT conn[], u
             RA_MAX_PHY_ID_NUM), ConverReturnCode(SOCKET_OP, -EINVAL));
 
         CHK_PRT_RETURN(strlen(conn[i].tag) >= SOCK_CONN_TAG_SIZE,
-            hccp_err("[batch_connect][ra_socket]conn tag len(%d) more than max len(%d)", strlen(conn[i].tag),
+            hccp_err("[batch_connect][ra_socket]conn tag len(%zu) more than max len(%d)", strlen(conn[i].tag),
             SOCK_CONN_TAG_SIZE), ConverReturnCode(SOCKET_OP, -EINVAL));
 
         ret = RaInetPton(socketHandle->rdevInfo.family, socketHandle->rdevInfo.localIp, localIp, MAX_IP_LEN);

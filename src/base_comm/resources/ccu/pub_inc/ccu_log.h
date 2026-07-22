@@ -27,7 +27,7 @@
             if (ccuRet == static_cast<int32_t>(HcclResult::HCCL_E_AGAIN) || ccuRet == CCU_E_DRV_BUSY) {                \
                 HCCL_WARNING("[%s]call trace: ccuRet -> %d", __func__, ccuRet); \
             } else if (ccuRet == CCU_E_UNAVAIL) { \
-                HCCL_WARNING("[%s]call trace: ccuRet resources are not unavailable -> %d", \
+                HCCL_WARNING("[%s]call trace: ccuRet resources are unavailable -> %d", \
                     __func__, ccuRet); \
             } else {                                  \
                 HCCL_ERROR("[%s]call trace: ccuRet -> %d", __func__, ccuRet); \
@@ -39,8 +39,8 @@
 #define CCU_CHK_PTR_NULL(ptr)                                                                               \
     do {                                                                                                           \
         if (UNLIKELY((ptr) == nullptr)) {                  \
-            HCCL_ERROR("[%s]errNo[0x%016llx]ptr [%s] is nullptr, return HCCL_E_PTR", \
-            __func__, HCCL_ERROR_CODE(HCCL_E_PTR), #ptr); \
+            HCCL_ERROR("[%s]errNo[0x%016llx]ptr [%s] is nullptr, return CCU_E_PTR", \
+            __func__, (unsigned long long)HCCL_ERROR_CODE(HCCL_E_PTR), #ptr); \
             return CCU_E_PTR;                                                                                     \
         }                                                                                                          \
     } while (0)

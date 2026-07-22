@@ -1180,7 +1180,7 @@ STATIC int RsUbQuerySegCb(struct RsUbDevCb *devCb, uint64_t addr, struct RsSegCb
     *segCb = NULL;
     RS_PTHREAD_MUTEX_ULOCK(&devCb->mutex);
 
-    hccp_info("cannot find seg_cb for addr@0x%lx", addr);
+    hccp_info("cannot find seg_cb for addr@0x%llx", (unsigned long long)addr);
     return -ENODEV;
 }
 
@@ -1542,7 +1542,7 @@ STATIC int RsUbJettyCbBuffAlloc(struct RsUbDevCb *devCb, struct RsCtxJettyCb *je
         (int)devCb->rscb->grpId, (void **)&jettyCb->qpShareInfoAddr);
     if (ret != 0) {
         hccp_err("dl_hal_buff_alloc_align_ex failed, length:0x%llx, dev_id:0x%x, flag:0x%lx, grp_id:%u, ret:%d",
-            sizeof(struct CtxQpShareInfo), logicDevid, flag, devCb->rscb->grpId, ret);
+            (unsigned long long)sizeof(struct CtxQpShareInfo), logicDevid, flag, devCb->rscb->grpId, ret);
     }
 
     return ret;

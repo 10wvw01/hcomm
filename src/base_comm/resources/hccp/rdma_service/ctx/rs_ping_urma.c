@@ -352,7 +352,7 @@ STATIC int RsPingCommonInitSegCb(struct rs_cb *rscb, struct RsPingCtxCb *pingCb,
     }
     segCb->sgeIdx = 0;
 
-    hccp_info("eid:%016llx:%016llx segment register success, addr:0x%llx len:%u",
+    hccp_info("eid:%016llx:%016llx segment register success, addr:0x%llx len:%llu",
         pingCb->udevCb.eidInfo.eid.in6.subnetPrefix, pingCb->udevCb.eidInfo.eid.in6.interfaceId,
         segCb->addr, segCb->len);
 

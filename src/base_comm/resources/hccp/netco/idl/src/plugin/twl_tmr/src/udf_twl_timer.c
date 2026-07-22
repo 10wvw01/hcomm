@@ -299,7 +299,7 @@ uint32_t UdfTwlTimerCorrectWheel(UdfTwlTimerWheelCtrl *wheelCtrl, uint32_t remai
     for (i = typeStart - 1; i >= typeEnd; i--) {
         timerWheel = UdfTwlTimerGetRunningWheel(wheelCtrl, wheelList[i].level);
         if (timerWheel == NULL) {
-            LOG_INNER_ERR("UDF init timer wheel correct remain time unsuccessfully.");
+            LOG_INNER_ERR("UDF init timer wheel correct remain time unsuccessfully.\n");
             return UDF_ERROR;
         }
 
@@ -351,7 +351,7 @@ uint32_t UdfTwlTimerCalcRemainTime(UdfTwlTimerWheelCtrl *wheelCtrl, UdfTwlTimerI
     for (i = typeBegin; i <= typeEnd; i++) {
         timerWheel = UdfTwlTimerGetRunningWheel(wheelCtrl, wheelList[i].level);
         if (timerWheel == NULL) {
-            LOG_INNER_ERR("UDF init timer wheel correct remain time unsuccessfully.");
+            LOG_INNER_ERR("UDF init timer wheel correct remain time unsuccessfully.\n");
             return UDF_ERROR;
         }
 
@@ -389,19 +389,19 @@ uint32_t UdfTwlTimerResizeBaseTimer(UdfTwlTimerWheelCtrl *wheelCtrl, uint32_t in
 
     ret = BASE_TimerGetRemainTime(wheelCtrl->timerHd, &remainTime);
     if (ret != UDF_OK) {
-        LOG_INNER_ERR("UDF init timer wheel get remain time unsuccessfully.");
+        LOG_INNER_ERR("UDF init timer wheel get remain time unsuccessfully.\n");
         return UDF_ERROR;
     }
 
     ret = UdfTwlTimerCorrectWheel(wheelCtrl, remainTime, level);
     if (ret != UDF_OK) {
-        LOG_INNER_ERR("UDF init timer wheel correct remain time unsuccessfully.");
+        LOG_INNER_ERR("UDF init timer wheel correct remain time unsuccessfully.\n");
         return UDF_ERROR;
     }
 
     ret = BASE_TimerResize(wheelCtrl->timerHd, interval);
     if (ret != UDF_OK) {
-        LOG_INNER_ERR("UDF init timer wheel reset timeout interval unsuccessfully.");
+        LOG_INNER_ERR("UDF init timer wheel reset timeout interval unsuccessfully.\n");
         return UDF_ERROR;
     }
 
@@ -493,7 +493,7 @@ UdfTwlTimerWheel *UdfTwlTimerInitWheelInst(UdfTwlTimerWheelCtrl *wheelCtrl, uint
     wheelCtrl->wheelList[level] = timerWheel;
     ret = UdfTwlTimerCheckWheelValid(wheelCtrl, level);
     if (ret != UDF_OK) {
-        LOG_INNER_ERR("UDF init timer wheel, wheel create invalid.");
+        LOG_INNER_ERR("UDF init timer wheel, wheel create invalid.\n");
         UdfTwlTimerDestoryWheelInst(wheelCtrl, timerWheel);
         wheelCtrl->wheelList[level] = NULL;
         return NULL;
@@ -533,13 +533,13 @@ uint32_t UdfTwlTimerInitWheel(UdfTwlTimerWheelCtrl *wheelCtrl, UdfTwlTimerWheelT
 
     timerWheel = UdfTwlTimerInitWheelInst(wheelCtrl, interval, slotNum, type);
     if (timerWheel == NULL) {
-        LOG_INNER_ERR("UDF init timer wheel inst unsuccessfully.");
+        LOG_INNER_ERR("UDF init timer wheel inst unsuccessfully.\n");
         return UDF_ERROR;
     }
 
     ret = UdfTwlTimerResizeBaseTimer(wheelCtrl, interval, type);
     if (ret != UDF_OK) {
-        LOG_INNER_ERR("UDF init timer wheel reset timeout interval unsuccessfully.");
+        LOG_INNER_ERR("UDF init timer wheel reset timeout interval unsuccessfully.\n");
         UdfTwlTimerDestoryWheelInst(wheelCtrl, timerWheel);
         wheelCtrl->wheelList[type] = NULL;
         return UDF_ERROR;
@@ -571,7 +571,7 @@ uint32_t UdfTimerInstAddNode(UdfTwlTimerWheelCtrl *wheelCtrl, UdfTwlTimerWheelTy
     if (timerWheel == NULL) {
         ret = UdfTwlTimerInitWheel(wheelCtrl, level);
         if (ret != UDF_OK) {
-            LOG_INNER_ERR("UDF init timer wheel unsuccessfully.");
+            LOG_INNER_ERR("UDF init timer wheel unsuccessfully.\n");
             return UDF_ERROR;
         }
 
@@ -582,7 +582,7 @@ uint32_t UdfTimerInstAddNode(UdfTwlTimerWheelCtrl *wheelCtrl, UdfTwlTimerWheelTy
     }
 
     if (timerWheel->slot_num == 0) {
-        LOG_INNER_ERR("slot_num:%u not correct.", timerWheel->slot_num);
+        LOG_INNER_ERR("slot_num:%u not correct.\n", timerWheel->slot_num);
         return UDF_ERROR;
     }
 
@@ -645,7 +645,7 @@ uint32_t UdfTimerInstCalcPrecision(UdfTwlTimerWheelCtrl *wheelCtrl, UdfTwlTimerI
     timerInst->resizeInterval = UDF_TWLTMR_INTERVAL_INVALID;
     ret = UdfTimerInstAddNode(wheelCtrl, level, timerInst, 0, UDF_TWL_TIMER_INST_LOAD);
     if (ret != UDF_OK) {
-        LOG_INNER_ERR("Twl timer inst add in twl timer list failed.");
+        LOG_INNER_ERR("Twl timer inst add in twl timer list failed.\n");
         return UDF_ERROR;
     }
 
@@ -665,7 +665,7 @@ void UdfTwlTimerReloadInst(UdfTwlTimerWheelCtrl *wheelCtrl, UdfTwlTimerInst *tim
             VOS_ListAdd(&(timerInst->nodeForMT), &(wheelCtrl->timerlist));
             ret = UdfTimerInstCalcPrecision(wheelCtrl, timerInst, timerInst->resizeInterval);
             if (ret != UDF_OK) {
-                LOG_INNER_ERR("Udf timer instance timout interval resize unsuccess. (0x%x).", ret);
+                LOG_INNER_ERR("Udf timer instance timout interval resize unsuccess. (0x%x).\n", ret);
             }
         }
         return;
@@ -907,7 +907,7 @@ uint32_t UdfTwlTimerEvtProcess(BaseTimerHandle handle, uint64_t val, void *param
 {
     UdfTwlTimerWheelCtrl *wheelCtrl = (UdfTwlTimerWheelCtrl *)param;
     if ((wheelCtrl == NULL) || (val == 0)) {
-        LOG_INNER_ERR("Twl timer proc: count:%"PRIu64" not correct", val);
+        LOG_INNER_ERR("Twl timer proc: count:%"PRIu64" not correct\n", val);
         return BASE_TIMER_ERRNO_INVAL;
     }
 
@@ -990,7 +990,7 @@ uint32_t UdfCreateTwlTimerWheel(UdfTwlTimerWheelCtrl *wheelCtrl, UdfTimerInitPar
     }
     uint32_t ret = UdfTwlTimerCreateRelTmr(wheelCtrl, UDF_TWL_TIMER_HOUR_INTERVAL);
     if (ret != UDF_OK) {
-        LOG_INNER_ERR("Udf create basic timer unsuccessfully.");
+        LOG_INNER_ERR("Udf create basic timer unsuccessfully.\n");
         return ret;
     }
 
@@ -1037,7 +1037,7 @@ uint32_t UdfTwlTimerCreate(UdfTimerInitParam *initParam, UdfTwlTimerHandle *hand
     uint32_t ret = UDF_OK;
     UdfTwlTimerWheelCtrl *wheelCtrl = NULL;
     if (initParam == NULL) {
-        LOG_INNER_ERR("Twl timer create, initParam is NULL!");
+        LOG_INNER_ERR("Twl timer create, initParam is NULL!\n");
         return UDF_ERROR;
     }
 
@@ -1072,7 +1072,7 @@ void UdfTwlTimerDestroy(UdfTwlTimerHandle handle)
 {
     UdfTwlTimerWheelCtrl *wheelCtrl = (UdfTwlTimerWheelCtrl *)handle;
     if ((wheelCtrl == NULL) || (wheelCtrl->magic != UDF_TWL_TIMER_MAGIC)) {
-        LOG_INNER_ERR("Twl timer destroy, parameter invalid.");
+        LOG_INNER_ERR("Twl timer destroy, parameter invalid.\n");
         return;
     }
 
@@ -1211,7 +1211,7 @@ void UdfTimerInstDelete(UdfTmrInstHandle tmrInst)
     UdfTwlTimerWheelCtrl *wheelCtrl = NULL;
     UdfTwlTimerInst *timerInst = (UdfTwlTimerInst *)tmrInst;
     if (!UdfTimerInstIsValid(timerInst)) {
-        LOG_INNER_ERR("Twl timer inst destroy, inst handle invalid.");
+        LOG_INNER_ERR("Twl timer inst destroy, inst handle invalid.\n");
         return;
     }
 
@@ -1231,7 +1231,7 @@ uint32_t UdfTimerInstResize(UdfTmrInstHandle tmrInst, uint32_t timeOutMs)
     UdfTwlTimerWheelCtrl *wheelCtrl = NULL;
     UdfTwlTimerInst *timerInst = (UdfTwlTimerInst *)tmrInst;
     if (!UdfTimerInstIsValid(timerInst)) {
-        LOG_INNER_ERR("Twl timer inst resize, inst handle invalid.");
+        LOG_INNER_ERR("Twl timer inst resize, inst handle invalid.\n");
         return BASE_TIMER_ERRNO_INVAL;
     }
 
@@ -1249,7 +1249,7 @@ uint32_t UdfTimerInstResize(UdfTmrInstHandle tmrInst, uint32_t timeOutMs)
     UdfTimerInstMoveNode(timerInst->tmrWheel, timerInst);
     uint32_t ret = UdfTimerInstCalcPrecision(wheelCtrl, timerInst, timerInst->resizeInterval);
     if (ret != UDF_OK) {
-        LOG_INNER_ERR("Udf timer instance timout interval resize unsuccess. (0x%x).", ret);
+        LOG_INNER_ERR("Udf timer instance timout interval resize unsuccess. (0x%x).\n", ret);
         return UDF_ERROR;
     }
 
@@ -1262,7 +1262,7 @@ uint32_t UdfTimerInstGetRemainTime(UdfTmrInstHandle tmrInst, uint32_t *remainMs)
     UdfTwlTimerWheelCtrl *wheelCtrl = NULL;
     UdfTwlTimerInst *timerInst = (UdfTwlTimerInst *)tmrInst;
     if (!UdfTimerInstIsValid(timerInst)) {
-        LOG_INNER_ERR("Twl timer inst get remain time, inst handle invalid.");
+        LOG_INNER_ERR("Twl timer inst get remain time, inst handle invalid.\n");
         return BASE_TIMER_ERRNO_INVAL;
     }
 
@@ -1283,7 +1283,7 @@ uint32_t UdfTwlTimerInstDbgDataScan(UdfTwlTimerWheelCtrl *wheelCtrl, UdfTwlTimer
         timerInst = VOS_LIST_ENTRY(item, UdfTwlTimerInst, nodeForMT);
         ret = trav(paraIn, timerInst);
         if (ret != UDF_OK) {
-            LOG_INNER_ERR("Scan twl timer inst dbg info, traverse data entry unsuccessfully with 0x%x.", ret);
+            LOG_INNER_ERR("Scan twl timer inst dbg info, traverse data entry unsuccessfully with 0x%x.\n", ret);
             return ret;
         }
     }

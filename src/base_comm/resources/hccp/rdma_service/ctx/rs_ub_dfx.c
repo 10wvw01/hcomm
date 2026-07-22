@@ -101,7 +101,7 @@ STATIC void RsUdmaRetryTimeoutExceptionCheck(struct SensorNode *sensorNode, urma
 
     ret = RsRetryTimeoutExceptionCheck(sensorNode);
 
-    hccp_warn("update sensor state logic_devid(%u), jettyId(%u), sensor_update_cnt(%d), ret(%d)\n",
+    hccp_warn("update sensor state logic_devid(%u), jettyId(%u), sensor_update_cnt(%d), ret(%d)",
         sensorNode->logicDevid, cr->local_id, sensorNode->sensorUpdateCnt, ret);
 }
 
@@ -229,7 +229,7 @@ STATIC int RsUbFillAsyncEventCb(urma_async_event_t *event, struct RsUbDevCb *dev
             asyncEventCb->resId = event->element.jfc->jfc_id.id;
             ret = RsUrmaGetJfcOpt(event->element.jfc, URMA_JFC_FULL_CTX, asyncEventCb->context,
                 JFC_CONTEXT_LEN);
-            CHK_PRT_RETURN(ret != 0, hccp_err("RsUrmaGetJfcOpt failed, ret:%d, jfcId:%u devIndex:0x%0x", ret,
+            CHK_PRT_RETURN(ret != 0, hccp_err("RsUrmaGetJfcOpt failed, ret:%d, jfcId:%u devIndex:0x%08x", ret,
                 event->element.jfc->jfc_id.id, devCb->index), -EOPENSRC);
             asyncEventCb->len = JFC_CONTEXT_LEN;
             break;
@@ -245,7 +245,7 @@ STATIC int RsUbFillAsyncEventCb(urma_async_event_t *event, struct RsUbDevCb *dev
             asyncEventCb->resId = event->element.jetty->jetty_id.id;
             ret = RsUrmaGetJettyOpt(event->element.jetty, URMA_JETTY_FULL_CTX, asyncEventCb->context,
                 JETTY_CONTEXT_LEN);
-            CHK_PRT_RETURN(ret != 0, hccp_err("RsUrmaGetJettyOpt failed, ret:%d, jettyId:%u devIndex:0x%0x", ret,
+            CHK_PRT_RETURN(ret != 0, hccp_err("RsUrmaGetJettyOpt failed, ret:%d, jettyId:%u devIndex:0x%08x", ret,
                 event->element.jetty->jetty_id.id, devCb->index), -EOPENSRC);
             asyncEventCb->len = JETTY_CONTEXT_LEN;
             break;

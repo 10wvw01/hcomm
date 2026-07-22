@@ -84,7 +84,7 @@ HcclResult HcclDfxRegOpInfoByCommId(char* commId, void* hcclDfxOpInfo)
     DevType deviceType;
     CHK_RET(hrtGetDeviceType(deviceType));
     if (deviceType == DevType::DEV_TYPE_910B) {
-        HCCL_INFO("[%s]not support, comId[%s], devType[%d]", __func__, commId, deviceType);
+        HCCL_INFO("[%s]not support, comId[%s], devType[%d]", __func__, commId, static_cast<int>(deviceType));
         return HCCL_SUCCESS;
     }
 
@@ -97,7 +97,7 @@ HcclResult HcclDfxRegOpInfoByCommId(char* commId, void* hcclDfxOpInfo)
 
 int32_t HcommLocalCopyOnThread(ThreadHandle thread, void *dst, const void *src, uint64_t len)
 {
-    HCCL_INFO("[%s] START. thread[0x%llx], dst[0x%llx], src[0x%llx], len[%llu].", __func__, thread, dst, src, len);
+    HCCL_INFO("[%s] START. thread[0x%llx], dst[0x%llx], src[0x%llx], len[%llu B].", __func__, thread, reinterpret_cast<uintptr_t>(dst), reinterpret_cast<uintptr_t>(src), len);
 
     CHK_PTR_NULL(dst);
     CHK_PTR_NULL(src);
@@ -116,15 +116,15 @@ int32_t HcommLocalCopyOnThread(ThreadHandle thread, void *dst, const void *src, 
         CHK_PTR_NULL(stream);
         ret = HcclLocalCopy(stream, &dstBuf, &srcBuf);
     }
-    CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[%s] FAIL. thread[0x%llx], dst[0x%llx], src[0x%llx], len[%llu].",
-            __func__, thread, dst, src, len), ret);
+    CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[%s] FAIL. thread[0x%llx], dst[0x%llx], src[0x%llx], len[%llu B].",
+            __func__, thread, reinterpret_cast<uintptr_t>(dst), reinterpret_cast<uintptr_t>(src), len), ret);
     return HCCL_SUCCESS;
 }
 
 int32_t HcommLocalReduceOnThread(ThreadHandle thread, void *dst, const void *src, uint64_t count,
     HcommDataType dataType, HcommReduceOp reduceOp)
 {
-    HCCL_INFO("[%s] START. thread[0x%llx], dst[0x%llx], src[0x%llx], count[%llu], dataType[%d], reduceOp[%d].", __func__, thread, dst, src, count, dataType, reduceOp);
+    HCCL_INFO("[%s] START. thread[0x%llx], dst[0x%llx], src[0x%llx], count[%llu], dataType[%d], reduceOp[%d].", __func__, thread, reinterpret_cast<uintptr_t>(dst), reinterpret_cast<uintptr_t>(src), count, dataType, reduceOp);
 
     CHK_PTR_NULL(dst);
     CHK_PTR_NULL(src);
@@ -140,7 +140,7 @@ int32_t HcommLocalReduceOnThread(ThreadHandle thread, void *dst, const void *src
         EXCEPTION_CATCH(ret = threadPtr->LocalReduce(dst, src, len, dataType, reduceOp), ret = HCCL_E_INTERNAL);
     } else {
         CHK_PRT_RET((IsSupportReduce(dataType, reduceOp) == false), HCCL_ERROR("[%s] Not support reduce, "
-            "dst[0x%llx], src[0x%llx], count[%llu], dataType[%d], reduceOp[%d]", __func__, dst, src, count, dataType, reduceOp), HCCL_E_PARA);
+            "dst[0x%llx], src[0x%llx], count[%llu], dataType[%d], reduceOp[%d]", __func__, reinterpret_cast<uintptr_t>(dst), reinterpret_cast<uintptr_t>(src), count, dataType, reduceOp), HCCL_E_PARA);
         HcclBuf srcBuf{const_cast<void *>(src), len, nullptr};
         HcclBuf dstBuf{dst, len, nullptr};
         HcclReduceInfo reduceInfo{static_cast<HcclDataType>(dataType), static_cast<HcclReduceOp>(reduceOp)};
@@ -148,7 +148,7 @@ int32_t HcommLocalReduceOnThread(ThreadHandle thread, void *dst, const void *src
         CHK_PTR_NULL(stream);
         ret = HcclLocalCopyReduce(stream, &dstBuf, &srcBuf, reduceInfo);
     }
-    CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[%s] FAIL. thread[0x%llx], dst[0x%llx], src[0x%llx], count[%llu], dataType[%d], reduceOp[%d].", __func__, thread, dst, src, count, dataType, reduceOp), ret);
+    CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[%s] FAIL. thread[0x%llx], dst[0x%llx], src[0x%llx], count[%llu], dataType[%d], reduceOp[%d].", __func__, thread, reinterpret_cast<uintptr_t>(dst), reinterpret_cast<uintptr_t>(src), count, dataType, reduceOp), ret);
     HCCL_INFO("[%s] SUCCESS.", __func__);
     return HCCL_SUCCESS;
 }
@@ -184,7 +184,7 @@ int32_t HcommThreadNotifyRecordOnThread(ThreadHandle thread, ThreadHandle dstThr
 
 int32_t HcommThreadNotifyWaitOnThread(ThreadHandle thread, uint32_t notifyIdx, uint32_t timeOut)
 {
-    HCCL_INFO("[%s] START. thread[0x%llx], notifyIdx[%u], timeOut[%u].", __func__, thread, notifyIdx, timeOut);
+    HCCL_INFO("[%s] START. thread[0x%llx], notifyIdx[%u], timeOut[%u s].", __func__, thread, notifyIdx, timeOut);
 
     AddThread(thread);
 
@@ -204,7 +204,7 @@ int32_t HcommThreadNotifyWaitOnThread(ThreadHandle thread, uint32_t notifyIdx, u
         CHK_PTR_NULL(notify);
         ret = HcclLocalNotifyWait(stream, notify, timeOut);
     }
-    CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[%s] FAIL. thread[0x%llx], notifyIdx[%u], timeOut[%u].", __func__, thread, notifyIdx, timeOut), ret);
+    CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[%s] FAIL. thread[0x%llx], notifyIdx[%u], timeOut[%u s].", __func__, thread, notifyIdx, timeOut), ret);
     HCCL_INFO("[%s] SUCCESS.", __func__);
     return HCCL_SUCCESS;
 }
@@ -233,7 +233,7 @@ int32_t HcommAclrtNotifyRecordOnThread(ThreadHandle thread, uint64_t dstNotifyId
 
 int32_t HcommAclrtNotifyWaitOnThread(ThreadHandle thread, uint64_t notifyId, uint32_t timeOut)
 {
-    HCCL_INFO("[%s] START. thread[0x%llx], notifyId[%llu], timeOut[%u].", __func__, thread, notifyId, timeOut);
+    HCCL_INFO("[%s] START. thread[0x%llx], notifyId[%llu], timeOut[%u s].", __func__, thread, notifyId, timeOut);
 
     AddThread(thread);
 
@@ -248,7 +248,7 @@ int32_t HcommAclrtNotifyWaitOnThread(ThreadHandle thread, uint64_t notifyId, uin
         CHK_PTR_NULL(stream);
         ret = HcclLocalBareNotifyWait(stream, notifyId, timeOut);
     }
-    CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[%s] FAIL. thread[0x%llx], notifyId[%llu], timeOut[%u].", __func__, thread, notifyId, timeOut), ret);
+    CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[%s] FAIL. thread[0x%llx], notifyId[%llu], timeOut[%u s].", __func__, thread, notifyId, timeOut), ret);
     HCCL_INFO("[%s] SUCCESS.", __func__);
     return HCCL_SUCCESS;
 }
@@ -260,7 +260,7 @@ HcclResult CommTaskPrepare(char *key, uint32_t keyLen) // host ffts+使用
         keyStr = std::string(key, keyLen);
         HCCL_DEBUG("[CommTaskPrepare]key[%s], keyLen[%u]", key, keyLen);
     } else {
-        HCCL_DEBUG("[CommTaskPrepare]disable cache, key[0x%llx], keyLen[%u]", key, keyLen);
+        HCCL_DEBUG("[CommTaskPrepare]disable cache, key[%p], keyLen[%u]", key, keyLen);
     }
 
     return HcclTaskPrepare(const_cast<char_t*>(keyStr.c_str()), keyStr.length());
@@ -350,12 +350,12 @@ std::unordered_map<HcommReduceOp, Hccl::ReduceOp> mapHcommReduceOpToA5 = {
 inline HcclResult CheckDataTypeAndReduceOp(HcommDataType dataType, HcommReduceOp reduceOp)
 {
     if (mapHcommDataTypeToA5.find(dataType) == mapHcommDataTypeToA5.end()) {
-        HCCL_ERROR("[%s] type[%u] is not supported.", __func__, dataType);
+        HCCL_ERROR("[%s] type[%d] is not supported.", __func__, static_cast<int32_t>(dataType));
         return HCCL_E_PARA;
     }
 
     if (mapHcommReduceOpToA5.find(reduceOp) == mapHcommReduceOpToA5.end()) {
-        HCCL_ERROR("[%s] op[%u] is not supported.", __func__, reduceOp);
+        HCCL_ERROR("[%s] op[%d] is not supported.", __func__, static_cast<int32_t>(reduceOp));
         return HCCL_E_PARA;
     }
 
@@ -368,22 +368,22 @@ inline HcclResult CheckDataTypeAndReduceOp(HcommDataType dataType, HcommReduceOp
 int32_t HcommSetNotifyWaitTimeOut(float timeOut)
 {
     if (std::isnan(timeOut) || timeOut < 0.0f || timeOut > static_cast<float>(UINT32_MAX)) {
-        HCCL_ERROR("[%s] in aicpu_ts timeOut[%f] is invalid.", __func__, timeOut);
+        HCCL_ERROR("[%s] in aicpu_ts timeOut[%f s] is invalid.", __func__, timeOut);
         return HCCL_E_PARA;
     }
     uint32_t timeOutInt = static_cast<uint32_t>(timeOut);
-    HCCL_INFO("[%s] START in aicpu_ts. timeOut[%u].", __func__, timeOutInt);
+    HCCL_INFO("[%s] START in aicpu_ts. timeOut[%u s].", __func__, timeOutInt);
     return g_threadLaunchCtx.SetNotifyWaitTimeOut(timeOutInt);
 }
 
 int32_t HcommThreadResAcquireTimeOut(float timeOut)
 {
     if (std::isnan(timeOut) || timeOut < 0.0f || timeOut > static_cast<float>(UINT32_MAX)) {
-        HCCL_ERROR("[%s] in aicpu_ts timeOut[%f] is invalid.", __func__, timeOut);
+        HCCL_ERROR("[%s] in aicpu_ts timeOut[%f s] is invalid.", __func__, timeOut);
         return HCCL_E_PARA;
     }
     uint32_t timeOutInt = static_cast<uint32_t>(timeOut);
-    HCCL_INFO("[%s] START in aicpu_ts. timeOut[%u].", __func__, timeOutInt);
+    HCCL_INFO("[%s] START in aicpu_ts. timeOut[%u s].", __func__, timeOutInt);
     return g_threadLaunchCtx.SetSqFullTimeOut(timeOutInt);
 }
 
@@ -395,7 +395,7 @@ int32_t HcommChannelNotifyWaitOnThreadWithDefaultTimeout(ThreadHandle thread, Ch
     uint32_t notifyWaitTimeOut;
     g_threadLaunchCtx.GetNotifyWaitTimeOut(notifyWaitTimeOut);
 
-    HCCL_DEBUG("[%s] Using default timeout: %u s", __func__, notifyWaitTimeOut);
+    HCCL_DEBUG("[%s] Using default timeout[%u s]", __func__, notifyWaitTimeOut);
 
     int32_t ret = HcommChannelNotifyWaitOnThread(thread, channel, localNotifyIdx, notifyWaitTimeOut);
     if (ret != HCCL_SUCCESS) {
@@ -415,7 +415,7 @@ int32_t HcommThreadNotifyWaitOnThreadWithDefaultTimeout(ThreadHandle thread, uin
     uint32_t notifyWaitTimeOut;
     g_threadLaunchCtx.GetNotifyWaitTimeOut(notifyWaitTimeOut);
 
-    HCCL_DEBUG("[%s] Using default timeout: %u s", __func__, notifyWaitTimeOut);
+    HCCL_DEBUG("[%s] Using default timeout[%u s]", __func__, notifyWaitTimeOut);
 
     int32_t ret = HcommThreadNotifyWaitOnThread(thread, notifyIdx, notifyWaitTimeOut);
     if (ret != HCCL_SUCCESS) {
@@ -430,8 +430,8 @@ int32_t HcommThreadNotifyWaitOnThreadWithDefaultTimeout(ThreadHandle thread, uin
 
 int32_t HcommWriteOnThread(ThreadHandle thread, ChannelHandle channel, void *dst, const void *src, uint64_t len)
 {
-    HCCL_INFO("[%s] START. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu].",
-        __func__, thread, channel, dst, src, len);
+    HCCL_INFO("[%s] START. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu B].",
+        __func__, thread, channel, reinterpret_cast<uintptr_t>(dst), reinterpret_cast<uintptr_t>(src), len);
 
     CHK_PTR_NULL(dst);
     CHK_PTR_NULL(src);
@@ -451,8 +451,8 @@ int32_t HcommWriteOnThread(ThreadHandle thread, ChannelHandle channel, void *dst
         Hccl::RmaBufferLite locRmaBuf;
         ret = transportLitePtr->BuildLocRmaBufferLite(reinterpret_cast<uintptr_t>(src), len, locRmaBuf);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
-            HCCL_ERROR("[%s] FAIL at BuildLocRmaBufferLite. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu].",
-            __func__, thread, channel, dst, src, len), ret);
+            HCCL_ERROR("[%s] FAIL at BuildLocRmaBufferLite. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu B].",
+            __func__, thread, channel, reinterpret_cast<uintptr_t>(dst), reinterpret_cast<uintptr_t>(src), len), ret);
         const Hccl::Buffer rmtBuf{reinterpret_cast<uintptr_t>(dst), len};
 
         EXCEPTION_CATCH(transportLitePtr->Write(locRmaBuf, rmtBuf, *streamLitePtr), ret = HCCL_E_INTERNAL);
@@ -466,8 +466,8 @@ int32_t HcommWriteOnThread(ThreadHandle thread, ChannelHandle channel, void *dst
         ret = HcclRemoteWrite(stream, reinterpret_cast<void *>(channel), &rmtBuf, &locBuf);
     }
     CHK_PRT_RET(ret != HCCL_SUCCESS,
-        HCCL_ERROR("[%s] FAIL. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu].",
-        __func__, thread, channel, dst, src, len), ret);
+        HCCL_ERROR("[%s] FAIL. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu B].",
+        __func__, thread, channel, reinterpret_cast<uintptr_t>(dst), reinterpret_cast<uintptr_t>(src), len), ret);
     HCCL_INFO("[%s] SUCCESS.", __func__);
     return HCCL_SUCCESS;
 }
@@ -476,7 +476,7 @@ int32_t HcommWriteReduceOnThread(ThreadHandle thread, ChannelHandle channel, voi
     uint64_t count, HcommDataType dataType, HcommReduceOp reduceOp)
 {
     HCCL_INFO("[%s] START. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], count[%llu], dataType[%d], reduceOp[%d].",
-        __func__, thread, channel, dst, src, count, dataType, reduceOp);
+        __func__, thread, channel, reinterpret_cast<uintptr_t>(dst), reinterpret_cast<uintptr_t>(src), count, dataType, reduceOp);
 
     CHK_PTR_NULL(dst);
     CHK_PTR_NULL(src);
@@ -499,19 +499,19 @@ int32_t HcommWriteReduceOnThread(ThreadHandle thread, ChannelHandle channel, voi
         ret = transportLitePtr->BuildLocRmaBufferLite(reinterpret_cast<uintptr_t>(src), len, locRmaBuf);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
             HCCL_ERROR("[%s] FAIL at BuildLocRmaBufferLite. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], count[%llu], dataType[%d], reduceOp[%d].",
-            __func__, thread, channel, dst, src, count, dataType, reduceOp), ret);
+            __func__, thread, channel, reinterpret_cast<uintptr_t>(dst), reinterpret_cast<uintptr_t>(src), count, dataType, reduceOp), ret);
         const Hccl::Buffer rmtBuf{reinterpret_cast<uintptr_t>(dst), len};
 
         ret = CheckDataTypeAndReduceOp(dataType, reduceOp);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
             HCCL_ERROR("[%s] FAIL at CheckDataTypeAndReduceOp. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], count[%llu], dataType[%d], reduceOp[%d].",
-            __func__, thread, channel, dst, src, count, dataType, reduceOp), ret);
+            __func__, thread, channel, reinterpret_cast<uintptr_t>(dst), reinterpret_cast<uintptr_t>(src), count, dataType, reduceOp), ret);
         Hccl::ReduceIn reduceIn{mapHcommDataTypeToA5.at(dataType), mapHcommReduceOpToA5.at(reduceOp)};
 
         EXCEPTION_CATCH(transportLitePtr->WriteReduce(locRmaBuf, rmtBuf, reduceIn, *streamLitePtr), ret = HCCL_E_INTERNAL);
     } else {
         CHK_PRT_RET((IsSupportReduce(dataType, reduceOp) == false), HCCL_ERROR("[%s] Not support reduce, "
-            "dst[0x%llx], src[0x%llx], count[%llu], dataType[%d], reduceOp[%d]", __func__, dst, src, count, dataType, reduceOp), HCCL_E_PARA);
+            "dst[0x%llx], src[0x%llx], count[%llu], dataType[%d], reduceOp[%d]", __func__, reinterpret_cast<uintptr_t>(dst), reinterpret_cast<uintptr_t>(src), count, dataType, reduceOp), HCCL_E_PARA);
         HcclBuf locBuf{const_cast<void *>(src), len, nullptr};
         HcclBuf rmtBuf{dst, len, nullptr};
         HcclReduceInfo reduceInfo{static_cast<HcclDataType>(dataType), static_cast<HcclReduceOp>(reduceOp)};
@@ -523,7 +523,7 @@ int32_t HcommWriteReduceOnThread(ThreadHandle thread, ChannelHandle channel, voi
     }
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_ERROR("[%s] FAIL. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], count[%llu], dataType[%d], reduceOp[%d].",
-        __func__, thread, channel, dst, src, count, dataType, reduceOp), ret);
+        __func__, thread, channel, reinterpret_cast<uintptr_t>(dst), reinterpret_cast<uintptr_t>(src), count, dataType, reduceOp), ret);
     HCCL_INFO("[%s] SUCCESS.", __func__);
     return HCCL_SUCCESS;
 }
@@ -536,7 +536,7 @@ HcclResult CommWriteReduceWithNotify(ThreadHandle thread, ChannelHandle channel,
     CHK_RET(UnwrapChannelHandle(channel));
     AddThread(thread);
     CHK_PRT_RET((IsSupportReduce(dataType, reduceOp) == false), HCCL_ERROR("[%s] Not support reduce, "
-        "dst[0x%llx], src[0x%llx], count[%llu], dataType[%d], reduceOp[%d]", __func__, dst, src, count, dataType, reduceOp), HCCL_E_PARA);
+        "dst[0x%llx], src[0x%llx], count[%llu], dataType[%d], reduceOp[%d]", __func__, reinterpret_cast<uintptr_t>(dst), reinterpret_cast<uintptr_t>(src), count, dataType, reduceOp), HCCL_E_PARA);
     HcclBuf locBuf{const_cast<void*>(src), count * SIZE_TABLE[dataType], nullptr};
     HcclBuf rmtBuf{dst, count * SIZE_TABLE[dataType], nullptr};
     HcclReduceInfo reduceInfo{static_cast<HcclDataType>(dataType), static_cast<HcclReduceOp>(reduceOp)};
@@ -551,8 +551,8 @@ HcclResult CommWriteReduceWithNotify(ThreadHandle thread, ChannelHandle channel,
 int32_t HcommWriteWithNotifyOnThread(ThreadHandle thread, ChannelHandle channel, void *dst, const void *src,
     uint64_t len, uint32_t remoteNotifyIdx)
 {
-    HCCL_INFO("[%s] START. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu], remoteNotifyIdx[%u].",
-        __func__, thread, channel, dst, src, len, remoteNotifyIdx);
+    HCCL_INFO("[%s] START. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu B], remoteNotifyIdx[%u].",
+        __func__, thread, channel, reinterpret_cast<uintptr_t>(dst), reinterpret_cast<uintptr_t>(src), len, remoteNotifyIdx);
 
     CHK_PTR_NULL(dst);
     CHK_PTR_NULL(src);
@@ -573,8 +573,8 @@ int32_t HcommWriteWithNotifyOnThread(ThreadHandle thread, ChannelHandle channel,
         Hccl::RmaBufferLite locRmaBuf;
         ret = transportLitePtr->BuildLocRmaBufferLite(reinterpret_cast<uintptr_t>(src), len, locRmaBuf);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
-            HCCL_ERROR("[%s] FAIL at BuildLocRmaBufferLite. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu], remoteNotifyIdx[%u].",
-            __func__, thread, channel, dst, src, len, remoteNotifyIdx), ret);
+            HCCL_ERROR("[%s] FAIL at BuildLocRmaBufferLite. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu B], remoteNotifyIdx[%u].",
+            __func__, thread, channel, reinterpret_cast<uintptr_t>(dst), reinterpret_cast<uintptr_t>(src), len, remoteNotifyIdx), ret);
         const Hccl::Buffer rmtBuf{reinterpret_cast<uintptr_t>(dst), len};
 
         Hccl::WithNotifyIn withNotify{Hccl::TransportNotifyType::NORMAL, remoteNotifyIdx};
@@ -590,8 +590,8 @@ int32_t HcommWriteWithNotifyOnThread(ThreadHandle thread, ChannelHandle channel,
         ret = HcclRemoteWriteWithNotify(stream, reinterpret_cast<void *>(channel), &rmtBuf, &locBuf, remoteNotifyIdx);
     }
     CHK_PRT_RET(ret != HCCL_SUCCESS,
-        HCCL_ERROR("[%s] FAIL. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu], remoteNotifyIdx[%u].",
-        __func__, thread, channel, dst, src, len, remoteNotifyIdx), ret);
+        HCCL_ERROR("[%s] FAIL. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu B], remoteNotifyIdx[%u].",
+        __func__, thread, channel, reinterpret_cast<uintptr_t>(dst), reinterpret_cast<uintptr_t>(src), len, remoteNotifyIdx), ret);
     HCCL_INFO("[%s] SUCCESS.", __func__);
     return HCCL_SUCCESS;
 }
@@ -604,7 +604,7 @@ int32_t HcommWriteReduceWithNotifyOnThread(ThreadHandle thread, ChannelHandle ch
     CHK_RET(UnwrapChannelHandle(channel));
 
     HCCL_INFO("[%s] START. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], count[%llu], dataType[%d], reduceOp[%d], remoteNotifyIdx[%u].", 
-        __func__, thread, channel, dst, src, count, dataType, reduceOp, remoteNotifyIdx);
+        __func__, thread, channel, reinterpret_cast<uintptr_t>(dst), reinterpret_cast<uintptr_t>(src), count, dataType, reduceOp, remoteNotifyIdx);
 
     AddThread(thread);
 
@@ -625,13 +625,13 @@ int32_t HcommWriteReduceWithNotifyOnThread(ThreadHandle thread, ChannelHandle ch
         ret = transportLitePtr->BuildLocRmaBufferLite(reinterpret_cast<uintptr_t>(src), len, locRmaBuf);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
             HCCL_ERROR("[%s] FAIL at BuildLocRmaBufferLite. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], count[%llu], dataType[%d], reduceOp[%d], remoteNotifyIdx[%u].",
-            __func__, thread, channel, dst, src, count, dataType, reduceOp, remoteNotifyIdx), ret);
+            __func__, thread, channel, reinterpret_cast<uintptr_t>(dst), reinterpret_cast<uintptr_t>(src), count, dataType, reduceOp, remoteNotifyIdx), ret);
         const Hccl::Buffer rmtBuf{reinterpret_cast<uintptr_t>(dst), len};
         
         ret = CheckDataTypeAndReduceOp(dataType, reduceOp);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
             HCCL_ERROR("[%s] FAIL at CheckDataTypeAndReduceOp. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], count[%llu], dataType[%d], reduceOp[%d], remoteNotifyIdx[%u].",
-            __func__, thread, channel, dst, src, count, dataType, reduceOp, remoteNotifyIdx), ret);
+            __func__, thread, channel, reinterpret_cast<uintptr_t>(dst), reinterpret_cast<uintptr_t>(src), count, dataType, reduceOp, remoteNotifyIdx), ret);
         Hccl::ReduceIn reduceIn{mapHcommDataTypeToA5.at(dataType), mapHcommReduceOpToA5.at(reduceOp)};
 
         Hccl::WithNotifyIn withNotify{Hccl::TransportNotifyType::NORMAL, remoteNotifyIdx};
@@ -642,7 +642,7 @@ int32_t HcommWriteReduceWithNotifyOnThread(ThreadHandle thread, ChannelHandle ch
     }
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_ERROR("[%s] FAIL. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], count[%llu], dataType[%d], reduceOp[%d], remoteNotifyIdx[%u].",
-        __func__, thread, channel, dst, src, count, dataType, reduceOp, remoteNotifyIdx), ret);
+        __func__, thread, channel, reinterpret_cast<uintptr_t>(dst), reinterpret_cast<uintptr_t>(src), count, dataType, reduceOp, remoteNotifyIdx), ret);
     HCCL_INFO("[%s] SUCCESS.", __func__);
     return HCCL_SUCCESS;
 }
@@ -653,8 +653,8 @@ int32_t HcommReadOnThread(ThreadHandle thread, ChannelHandle channel, void *dst,
     CHK_PTR_NULL(src);
     CHK_RET(UnwrapChannelHandle(channel));
 
-    HCCL_INFO("[%s] START. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu].",
-        __func__, thread, channel, dst, src, len);
+    HCCL_INFO("[%s] START. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu B].",
+        __func__, thread, channel, reinterpret_cast<uintptr_t>(dst), reinterpret_cast<uintptr_t>(src), len);
 
     AddThread(thread);
 
@@ -671,8 +671,8 @@ int32_t HcommReadOnThread(ThreadHandle thread, ChannelHandle channel, void *dst,
         Hccl::RmaBufferLite locRmaBuf;
         ret = transportLitePtr->BuildLocRmaBufferLite(reinterpret_cast<uintptr_t>(dst), len, locRmaBuf);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
-            HCCL_ERROR("[%s] FAIL at BuildLocRmaBufferLite. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu].",
-            __func__, thread, channel, dst, src, len), ret);
+            HCCL_ERROR("[%s] FAIL at BuildLocRmaBufferLite. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu B].",
+            __func__, thread, channel, reinterpret_cast<uintptr_t>(dst), reinterpret_cast<uintptr_t>(src), len), ret);
         const Hccl::Buffer rmtBuf{reinterpret_cast<uintptr_t>(src), len};
 
         EXCEPTION_CATCH(transportLitePtr->Read(locRmaBuf, rmtBuf, *streamLitePtr), ret = HCCL_E_INTERNAL);
@@ -686,8 +686,8 @@ int32_t HcommReadOnThread(ThreadHandle thread, ChannelHandle channel, void *dst,
         ret = HcclRemoteRead(stream, reinterpret_cast<void *>(channel), &locBuf, &rmtBuf);
     }
     CHK_PRT_RET(ret != HCCL_SUCCESS,
-        HCCL_ERROR("[%s] FAIL. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu].",
-        __func__, thread, channel, dst, src, len), ret);
+        HCCL_ERROR("[%s] FAIL. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu B].",
+        __func__, thread, channel, reinterpret_cast<uintptr_t>(dst), reinterpret_cast<uintptr_t>(src), len), ret);
     HCCL_INFO("[%s] SUCCESS.", __func__);
     return HCCL_SUCCESS;
 }
@@ -700,7 +700,7 @@ int32_t HcommReadReduceOnThread(ThreadHandle thread, ChannelHandle channel, void
     CHK_RET(UnwrapChannelHandle(channel));
 
     HCCL_INFO("[%s] START. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], count[%llu], dataType[%d], reduceOp[%d].",
-        __func__, thread, channel, dst, src, count, dataType, reduceOp);
+        __func__, thread, channel, reinterpret_cast<uintptr_t>(dst), reinterpret_cast<uintptr_t>(src), count, dataType, reduceOp);
 
     AddThread(thread);
 
@@ -720,19 +720,19 @@ int32_t HcommReadReduceOnThread(ThreadHandle thread, ChannelHandle channel, void
         ret = transportLitePtr->BuildLocRmaBufferLite(reinterpret_cast<uintptr_t>(dst), len, locRmaBuf);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
             HCCL_ERROR("[%s] FAIL at BuildLocRmaBufferLite. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], count[%llu], dataType[%d], reduceOp[%d].",
-            __func__, thread, channel, dst, src, count, dataType, reduceOp), ret);
+            __func__, thread, channel, reinterpret_cast<uintptr_t>(dst), reinterpret_cast<uintptr_t>(src), count, dataType, reduceOp), ret);
         const Hccl::Buffer rmtBuf{reinterpret_cast<uintptr_t>(src), len};
 
         ret = CheckDataTypeAndReduceOp(dataType, reduceOp);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
             HCCL_ERROR("[%s] FAIL at CheckDataTypeAndReduceOp. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], count[%llu], dataType[%d], reduceOp[%d].",
-            __func__, thread, channel, dst, src, count, dataType, reduceOp), ret);
+            __func__, thread, channel, reinterpret_cast<uintptr_t>(dst), reinterpret_cast<uintptr_t>(src), count, dataType, reduceOp), ret);
         Hccl::ReduceIn reduceIn{mapHcommDataTypeToA5.at(dataType), mapHcommReduceOpToA5.at(reduceOp)};
 
         EXCEPTION_CATCH(transportLitePtr->ReadReduce(locRmaBuf, rmtBuf, reduceIn, *streamLitePtr), ret = HCCL_E_INTERNAL);
     } else {
         CHK_PRT_RET((IsSupportReduce(dataType, reduceOp) == false), HCCL_ERROR("[%s] Not support reduce, "
-            "dst[0x%llx], src[0x%llx], count[%llu], dataType[%d], reduceOp[%d]", __func__, dst, src, count, dataType, reduceOp), HCCL_E_PARA);
+            "dst[0x%llx], src[0x%llx], count[%llu], dataType[%d], reduceOp[%d]", __func__, reinterpret_cast<uintptr_t>(dst), reinterpret_cast<uintptr_t>(src), count, dataType, reduceOp), HCCL_E_PARA);
         HcclBuf locBuf{dst, len, nullptr};
         HcclBuf rmtBuf{const_cast<void *>(src), len, nullptr};
         HcclReduceInfo reduceInfo{static_cast<HcclDataType>(dataType), static_cast<HcclReduceOp>(reduceOp)};
@@ -744,7 +744,7 @@ int32_t HcommReadReduceOnThread(ThreadHandle thread, ChannelHandle channel, void
     }
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_ERROR("[%s] FAIL. thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], count[%llu], dataType[%d], reduceOp[%d].",
-        __func__, thread, channel, dst, src, count, dataType, reduceOp), ret);
+        __func__, thread, channel, reinterpret_cast<uintptr_t>(dst), reinterpret_cast<uintptr_t>(src), count, dataType, reduceOp), ret);
     HCCL_INFO("[%s] SUCCESS.", __func__);
     return HCCL_SUCCESS;
 }
@@ -790,7 +790,7 @@ int32_t HcommBatchTransferOnThread(ThreadHandle thread, ChannelHandle channel,
 
 int32_t HcommWriteNbiOnThread(ThreadHandle thread, ChannelHandle channel, void *dst, const void *src, uint64_t len)
 {
-    HCCL_DEBUG("[%s] thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu].", __func__, thread, channel, dst, src, len);
+    HCCL_DEBUG("[%s] thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu B].", __func__, thread, channel, reinterpret_cast<uintptr_t>(dst), reinterpret_cast<uintptr_t>(src), len);
     CHK_PTR_NULL(src);
     CHK_PTR_NULL(dst);
     return HCCL_E_NOT_SUPPORT;
@@ -798,7 +798,7 @@ int32_t HcommWriteNbiOnThread(ThreadHandle thread, ChannelHandle channel, void *
 
 int32_t HcommWriteNbi(ChannelHandle channel, void *dst, const void *src, uint64_t len)
 {
-    HCCL_DEBUG("[%s] channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu].", __func__, channel, dst, src, len);
+    HCCL_DEBUG("[%s] channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu B].", __func__, channel, reinterpret_cast<uintptr_t>(dst), reinterpret_cast<uintptr_t>(src), len);
     CHK_PTR_NULL(src);
     CHK_PTR_NULL(dst);
     return HCCL_E_NOT_SUPPORT;
@@ -807,8 +807,8 @@ int32_t HcommWriteNbi(ChannelHandle channel, void *dst, const void *src, uint64_
 int32_t HcommWriteWithNotifyNbiOnThread(ThreadHandle thread, ChannelHandle channel, void *dst, const void *src,
     uint64_t len, uint32_t remoteNotifyIdx)
 {
-    HCCL_DEBUG("[%s] thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu], remoteNotifyIdx[%u].",
-        __func__, thread, channel, dst, src, len, remoteNotifyIdx);
+    HCCL_DEBUG("[%s] thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu B], remoteNotifyIdx[%u].",
+        __func__, thread, channel, reinterpret_cast<uintptr_t>(dst), reinterpret_cast<uintptr_t>(src), len, remoteNotifyIdx);
     CHK_PTR_NULL(src);
     CHK_PTR_NULL(dst);
     return HCCL_E_NOT_SUPPORT;
@@ -817,8 +817,8 @@ int32_t HcommWriteWithNotifyNbiOnThread(ThreadHandle thread, ChannelHandle chann
 int32_t HcommWriteWithNotifyNbi(ChannelHandle channel, void *dst, const void *src,
     uint64_t len, uint32_t remoteNotifyIdx)
 {
-    HCCL_DEBUG("[%s] channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu], remoteNotifyIdx[%u].",
-        __func__, channel, dst, src, len, remoteNotifyIdx);
+    HCCL_DEBUG("[%s] channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu B], remoteNotifyIdx[%u].",
+        __func__, channel, reinterpret_cast<uintptr_t>(dst), reinterpret_cast<uintptr_t>(src), len, remoteNotifyIdx);
     CHK_PTR_NULL(src);
     CHK_PTR_NULL(dst);
     return HCCL_E_NOT_SUPPORT;
@@ -826,7 +826,7 @@ int32_t HcommWriteWithNotifyNbi(ChannelHandle channel, void *dst, const void *sr
 
 int32_t HcommReadNbiOnThread(ThreadHandle thread, ChannelHandle channel, void *dst, const void *src, uint64_t len)
 {
-    HCCL_DEBUG("[%s] thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu].", __func__, thread, channel, dst, src, len);
+    HCCL_DEBUG("[%s] thread[0x%llx], channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu B].", __func__, thread, channel, reinterpret_cast<uintptr_t>(dst), reinterpret_cast<uintptr_t>(src), len);
     CHK_PTR_NULL(src);
     CHK_PTR_NULL(dst);
     return HCCL_E_NOT_SUPPORT;
@@ -834,7 +834,7 @@ int32_t HcommReadNbiOnThread(ThreadHandle thread, ChannelHandle channel, void *d
 
 int32_t HcommReadNbi(ChannelHandle channel, void *dst, const void *src, uint64_t len)
 {
-    HCCL_DEBUG("[%s] channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu].", __func__, channel, dst, src, len);
+    HCCL_DEBUG("[%s] channel[0x%llx], dst[0x%llx], src[0x%llx], len[%llu B].", __func__, channel, reinterpret_cast<uintptr_t>(dst), reinterpret_cast<uintptr_t>(src), len);
     CHK_PTR_NULL(src);
     CHK_PTR_NULL(dst);
     return HCCL_E_NOT_SUPPORT;
@@ -858,7 +858,7 @@ int32_t HcommChannelNotifyRecordOnThread(ThreadHandle thread, ChannelHandle chan
         CHK_PTR_NULL(transportLitePtr);
         auto *const streamLitePtr = static_cast<Hccl::StreamLite *>(threadPtr->GetStreamLitePtr());
         CHK_PTR_NULL(streamLitePtr);
-        HCCL_INFO("channel streamlite ptr %p.", streamLitePtr);
+        HCCL_INFO("[%s] channel streamlite ptr %p.", __func__, streamLitePtr);
 
         EXCEPTION_CATCH(transportLitePtr->Post(remoteNotifyIdx, *streamLitePtr), ret = HCCL_E_INTERNAL);
     } else {
@@ -882,7 +882,7 @@ int32_t HcommChannelNotifyWaitOnThread(ThreadHandle thread, ChannelHandle channe
 {
     CHK_RET(UnwrapChannelHandle(channel));
 
-    HCCL_INFO("[%s] START. thread[0x%llx], channel[0x%llx], localNotifyIdx[%u], timeOut[%u].", __func__, thread, channel, localNotifyIdx, timeOut);
+    HCCL_INFO("[%s] START. thread[0x%llx], channel[0x%llx], localNotifyIdx[%u], timeOut[%u s].", __func__, thread, channel, localNotifyIdx, timeOut);
 
     AddThread(thread);
 
@@ -904,14 +904,14 @@ int32_t HcommChannelNotifyWaitOnThread(ThreadHandle thread, ChannelHandle channe
 
         ret = HcclRemoteNotifyWait(stream, reinterpret_cast<void *>(channel), localNotifyIdx, timeOut);
     }
-    CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[%s] FAIL. thread[0x%llx], channel[0x%llx], localNotifyIdx[%u], timeOut[%u].", __func__, thread, channel, localNotifyIdx, timeOut), ret);
+    CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[%s] FAIL. thread[0x%llx], channel[0x%llx], localNotifyIdx[%u], timeOut[%u s].", __func__, thread, channel, localNotifyIdx, timeOut), ret);
     HCCL_INFO("[%s] SUCCESS.", __func__);
     return HCCL_SUCCESS;
 }
 
 int32_t HcommChannelNotifyWait(ChannelHandle channel, uint32_t localNotifyIdx, uint32_t timeOut)
 {
-    HCCL_DEBUG("[%s] channel[0x%llx], localNotifyIdx[%u], timeOut[%u].", __func__, channel, localNotifyIdx, timeOut);
+    HCCL_DEBUG("[%s] channel[0x%llx], localNotifyIdx[%u], timeOut[%u s].", __func__, channel, localNotifyIdx, timeOut);
     return HCCL_E_NOT_SUPPORT;
 }
 
@@ -928,7 +928,7 @@ HcclResult CommFence(ThreadHandle thread, ChannelHandle channel) // 控制前后
 
 int32_t HcommSetLaunchMode(const char *launchTag, HcommLaunchMode mode)
 {
-    HCCL_DEBUG("HcommSetLaunchMode launchTag[%s]", launchTag);
+    HCCL_DEBUG("HcommSetLaunchMode launchTag[%s]", launchTag != nullptr ? launchTag : "(null)");
     return g_threadLaunchCtx.SetLaunchMode(launchTag, mode);
 }
 
@@ -947,7 +947,7 @@ int32_t HcommAcquireComm(const char* commId)
     CHK_PTR_NULL(commId);
     DevType deviceType;
     CHK_RET(hrtGetDeviceType(deviceType));
-    HCCL_INFO("[%s]comId[%s], devType[%d]", __func__, commId, deviceType);
+    HCCL_INFO("[%s]comId[%s], devType[%d]", __func__, commId, static_cast<int>(deviceType));
     if (deviceType != DevType::DEV_TYPE_950 && deviceType != DevType::DEV_TYPE_960) {
         HcclCommAicpu *hcclComm = AicpuHcclProcess::AicpuGetCommbyGroup(commId);
         CHK_PRT_RET(!hcclComm, HCCL_ERROR("%s AicpuGetCommbyGroup is null, commId[%s]", __func__, commId), HCCL_E_PTR);
@@ -990,7 +990,7 @@ int32_t HcommReleaseComm(const char* commId)
     CHK_PTR_NULL(commId);
     DevType deviceType;
     CHK_RET(hrtGetDeviceType(deviceType));
-    HCCL_INFO("[%s]comId[%s], devType[%d]", __func__, commId, deviceType);
+    HCCL_INFO("[%s]comId[%s], devType[%d]", __func__, commId, static_cast<int>(deviceType));
     if (deviceType != DevType::DEV_TYPE_950 && deviceType != DevType::DEV_TYPE_960) {
         AicpuHcclProcess::AicpuReleaseCommbyGroup(commId);
     } else {
@@ -1063,7 +1063,7 @@ int32_t HcommThreadJoin(ThreadHandle thread, uint32_t timeout)
             EXCEPTION_CATCH(head = rtsqPtr->QuerySqHead(), return HCCL_E_INTERNAL);
             u64 curUsec = GetCurAicpuTimestamp();
             if (curUsec - startUsec > NANOSECOND_TO_SECOND * timeout) {
-                HCCL_ERROR("[%s] timeout %us. curhead:%u, curtail:%u, sqId:%u",
+                HCCL_ERROR("[%s] timeout[%u s]. curhead[%u], curtail[%u], sqId[%u]",
                     __func__, timeout, head, tail, sqId);
                 return HCCL_E_TIMEOUT;
             }
@@ -1071,7 +1071,7 @@ int32_t HcommThreadJoin(ThreadHandle thread, uint32_t timeout)
             // 等待下发阶段，每隔30s打印一次状态
             if (curUsec - lastUsec > NANOSECOND_TO_SECOND * kPrintSqInterval) {
                 lastUsec = curUsec;
-                HCCL_RUN_INFO("[%s]Current state. sqid:%d, head:%u, tail:%u",
+                HCCL_RUN_INFO("[%s] Current state. sqId[%u], head[%u], tail[%u]",
                     __func__, sqId, head, tail);
             }
         } while (head != tail);
@@ -1079,7 +1079,7 @@ int32_t HcommThreadJoin(ThreadHandle thread, uint32_t timeout)
         return HCCL_SUCCESS;
     }
 
-    HCCL_ERROR("[%s]Does not support this interface.", __func__);
+    HCCL_WARNING("[%s]Does not support this interface.", __func__);
     return HCCL_E_NOT_SUPPORT;
 }
 
@@ -1152,7 +1152,7 @@ HcclResult HcommProfilingReportKernelStartTask(uint64_t thread, const char* grou
     flagTaskInfo.taskId = streamLitePtr->GetRtsq()->GetTaskId();
     flagTaskInfo.type = Hccl::MainStreamTaskType::HEAD;
     Hccl::ProfilingHandlerLite::GetInstance().ReportMainStreamTask(flagTaskInfo);
-    HCCL_INFO("[%s] END, thread [%llu], groupname[%s], taskId[%u].", __func__, thread, groupname, flagTaskInfo.taskId);
+    HCCL_INFO("[%s] END, thread[0x%llx], groupname[%s], taskId[%u].", __func__, thread, groupname, flagTaskInfo.taskId);
     return HCCL_SUCCESS;
 }
 
@@ -1162,7 +1162,7 @@ HcclResult HcommProfilingReportKernelEndTask(uint64_t thread, const char* groupn
         return HCCL_SUCCESS;
     }
     CHK_PTR_NULL(groupname);
-    HCCL_INFO("[%s] START. thread [%llu], groupname[%s].", __func__, thread, groupname);
+    HCCL_INFO("[%s] START. thread[0x%llx], groupname[%s].", __func__, thread, groupname);
 
     DevType deviceType;
     CHK_RET(hrtGetDeviceType(deviceType));

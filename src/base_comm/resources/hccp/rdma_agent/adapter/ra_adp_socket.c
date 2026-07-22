@@ -458,12 +458,12 @@ int RaRsGetVnicIp(char *inBuf, char *outBuf, int *outLen, int *opResult, int rcv
 
     *opResult = gSocketOps.getVnicIp(vnicIpData->txData.phyId, &vnicIp);
     if (*opResult != 0) {
-        hccp_err("rs get vnic ip failed, phyId %d, ret %d", vnicIpData->txData.phyId, *opResult);
+        hccp_err("rs get vnic ip failed, phyId %u, ret %d", vnicIpData->txData.phyId, *opResult);
         return 0;
     }
 
     vnicIpDataRet = (union OpGetVnicIpData *)(outBuf + sizeof(struct MsgHead));
-    hccp_info("rs get vnic_ip, phyId %d, vnicIp 0x%x", vnicIpData->txData.phyId, vnicIp);
+    hccp_info("rs get vnic_ip, phyId %u, vnicIp 0x%x", vnicIpData->txData.phyId, vnicIp);
     vnicIpDataRet->rxData.vnicIp = vnicIp;
     return 0;
 }

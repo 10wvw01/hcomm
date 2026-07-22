@@ -83,9 +83,9 @@ STATIC void *RsPingHandle(void *arg)
 
     RS_CHECK_POINTER_NULL_RETURN_NULL(arg);
 
-    hccp_info("<PING> thread begin! thread_id:%lu, pid:%d, ppid:%d", pthread_self(), getpid(), getppid());
+    hccp_info("<PING> thread begin! thread_id:%lu, pid:%d, ppid:%d", (unsigned long)pthread_self(), getpid(), getppid());
     CHK_PRT_RETURN(pthread_detach(pthread_self()) != 0, hccp_err("pthread_detach failed! thread_id:%lu, errno:%d",
-        pthread_self(), errno), NULL);
+        (unsigned long)pthread_self(), errno), NULL);
 
     (void)prctl(PR_SET_NAME, (unsigned long)"hccp_ping");
 
@@ -152,7 +152,7 @@ STATIC void *RsPingHandle(void *arg)
     RS_PTHREAD_MUTEX_LOCK(&rsCb->pingCb.pingMutex);
     rsCb->pingCb.threadStatus = RS_PING_THREAD_FINISH;
     RS_PTHREAD_MUTEX_ULOCK(&rsCb->pingCb.pingMutex);
-    hccp_info("<PING> QUIT thread_id:%lu, pid:%d", pthread_self(), getpid());
+    hccp_info("<PING> QUIT thread_id:%lu, pid:%d", (unsigned long)pthread_self(), getpid());
     return NULL;
 }
 
@@ -249,7 +249,7 @@ RS_ATTRI_VISI_DEF int RsPingHandleDeinit(unsigned int chipId)
     // thread not in finish running status, report timeout
     if (rsCb->pingCb.threadStatus != RS_PING_THREAD_FINISH) {
         hccp_run_info("<PING> wait thread tid:%lu finish running timeout, thread status:%d",
-            rsCb->pingCb.tid, rsCb->pingCb.threadStatus);
+            (unsigned long)rsCb->pingCb.tid, rsCb->pingCb.threadStatus);
     }
 
     (void)pthread_mutex_destroy(&rsCb->pingCb.pingMutex);

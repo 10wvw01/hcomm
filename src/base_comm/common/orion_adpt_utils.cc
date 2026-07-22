@@ -36,6 +36,36 @@ const char *CommAddrTypeToStr(CommAddrType type)
     }
 }
 
+const char *CommProtocolToStr(CommProtocol protocol)
+{
+    switch (protocol) {
+        case COMM_PROTOCOL_HCCS:
+            return "COMM_PROTOCOL_HCCS";
+        case COMM_PROTOCOL_ROCE:
+            return "COMM_PROTOCOL_ROCE";
+        case COMM_PROTOCOL_PCIE:
+            return "COMM_PROTOCOL_PCIE";
+        case COMM_PROTOCOL_SIO:
+            return "COMM_PROTOCOL_SIO";
+        case COMM_PROTOCOL_UBC_CTP:
+            return "COMM_PROTOCOL_UBC_CTP";
+        case COMM_PROTOCOL_UBC_TP:
+            return "COMM_PROTOCOL_UBC_TP";
+        case COMM_PROTOCOL_UB_MEM:
+            return "COMM_PROTOCOL_UB_MEM";
+        case COMM_PROTOCOL_UBOE:
+            return "COMM_PROTOCOL_UBOE";
+        case COMM_PROTOCOL_HCCS_ONLY:
+            return "COMM_PROTOCOL_HCCS_ONLY";
+        case COMM_PROTOCOL_UBG:
+            return "COMM_PROTOCOL_UBG";
+        case COMM_PROTOCOL_RESERVED:
+            return "COMM_PROTOCOL_RESERVED";
+        default:
+            return "UNKNOWN_COMM_PROTOCOL";
+    }
+}
+
 HcclResult CommAddrToIpAddress(const CommAddr &commAddr, Hccl::IpAddress &ipAddr)
 {
     if (commAddr.type != COMM_ADDR_TYPE_IP_V4 && commAddr.type != COMM_ADDR_TYPE_IP_V6 && commAddr.type != COMM_ADDR_TYPE_EID) {
@@ -61,7 +91,7 @@ HcclResult CommAddrToIpAddress(const CommAddr &commAddr, Hccl::IpAddress &ipAddr
     if (commAddr.type == COMM_ADDR_TYPE_EID){
         Hccl::Eid inputEid;
         s32 sret = memcpy_s(inputEid.raw, Hccl::URMA_EID_LEN, commAddr.eid, Hccl::URMA_EID_LEN);
-        CHK_PRT_RET(sret != EOK, HCCL_ERROR("memcpy failed. errorno[%d]:", sret), HCCL_E_MEMORY);
+        CHK_PRT_RET(sret != EOK, HCCL_ERROR("memcpy failed, errno[%d]", sret), HCCL_E_MEMORY);
         ipAddr = Hccl::IpAddress(inputEid);
         return HCCL_SUCCESS;
     }
@@ -115,7 +145,8 @@ HcclResult CommProtocolToLinkProtocol(CommProtocol commProtocol, Hccl::LinkProto
             linkProtocol = Hccl::LinkProtocol::UBG;
             break;
         default:
-            HCCL_ERROR("[%s] Invalid CommProtocol[%u]", __func__, commProtocol);
+            HCCL_ERROR("[%s] Invalid CommProtocol[%d][%s]", __func__, commProtocol,
+                CommProtocolToStr(commProtocol));
             return HCCL_E_PARA;
     }
     return HCCL_SUCCESS;
@@ -131,7 +162,8 @@ HcclResult CommAddrTypeToHcclAddressType(CommAddrType commAddrType, HcclAddressT
             hcclAddressType = HCCL_ADDR_TYPE_IP_V6;
             break;
         default:
-            HCCL_ERROR("[%s] Invaild CommAddrType[%u]", __func__, commAddrType);
+            HCCL_ERROR("[%s] Invalid CommAddrType[%d][%s]", __func__, commAddrType,
+                CommAddrTypeToStr(commAddrType));
             return HCCL_E_NOT_FOUND;
     }
     return HCCL_SUCCESS;

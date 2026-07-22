@@ -440,8 +440,8 @@ STATIC int RaHdcGetAllVnic(unsigned int curPhyId, unsigned int *vnicIp, unsigned
         vnicIpData.txData.phyId = phyId;
         ret = RaHdcProcessMsg(RA_RS_GET_VNIC_IP, curPhyId,
             (char *)&vnicIpData, sizeof(union OpGetVnicIpData));
-        CHK_PRT_RETURN(ret, hccp_err("[get][ra_hdc_all_vnic]ra hdc message process failed ret(%d), phyId(%d),"
-            "logicId(%d)", ret, phyId, logicId), ret);
+        CHK_PRT_RETURN(ret, hccp_err("[get][ra_hdc_all_vnic]ra hdc message process failed ret(%d), phyId(%u),"
+            "logicId(%u)", ret, phyId, logicId), ret);
 
         vnicIp[phyId] = vnicIpData.rxData.vnicIp;
         hccp_info("vnic ipaddr:0x%x, get vnicIp:0x%x, phyId:%u, logicId:%u", vnicIpData.rxData.vnicIp,

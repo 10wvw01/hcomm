@@ -58,7 +58,7 @@ HcclResult UbRegedMemMgr::GetMemDesc(const EndpointDesc endpointDesc, Hccl::Loca
     dto->Serialize(localUbRmaBufferStream);
     std::vector<char> tempLocalMemDesc;
     localUbRmaBufferStream.Dump(tempLocalMemDesc);
-    HCCL_DEBUG("[UbRegedMemMgr][GetMemDesc] [%s] dump data size [%u]", __func__, tempLocalMemDesc.size());
+    HCCL_DEBUG("[UbRegedMemMgr][GetMemDesc] [%s] dump data size [%zu]", __func__, tempLocalMemDesc.size());
     // 判断内存描述符是否正确导出
     if (tempLocalMemDesc.empty()) {
         HCCL_ERROR("[UbRegedMemMgr][GetMemDesc] [%s] tempLocalMemDesc export failed.", __func__);
@@ -110,7 +110,7 @@ HcclResult UbRegedMemMgr::GetParamsFromMemDesc(const void *memDesc, uint32_t des
         __func__, descLen, sizeof(EndpointDesc)), HCCL_E_PARA);
     // 从memDesc末尾提取EndpointDesc
     if (memcpy_s(&endpointDesc, sizeof(EndpointDesc), description + descLen - sizeof(EndpointDesc), sizeof(EndpointDesc)) != EOK) {
-        HCCL_ERROR("[UbRegedMemMgr][GetParamsFromMemDesc] [%s] endpointDesc copy error. aim size:[%llu]", __func__, sizeof(EndpointDesc));
+        HCCL_ERROR("[UbRegedMemMgr][GetParamsFromMemDesc] [%s] endpointDesc copy error. aim size:[%zu]", __func__, (size_t)sizeof(EndpointDesc));
         return HCCL_E_INTERNAL;
     }
 
@@ -170,7 +170,7 @@ HcclResult UbRegedMemMgr::MemoryUnimport(const void *memDesc, uint32_t descLen)
     CHK_RET(GetParamsFromMemDesc(memDesc, descLen, endpointDesc, dto));
 
     if(remoteUbRmaBufferMgrs_.find(endpointDesc) == remoteUbRmaBufferMgrs_.end()) {
-        HCCL_ERROR("[UrmaRegedMemMgr][MemoryUnimport] Remote buffer manager Not Found.");
+        HCCL_ERROR("[UbRegedMemMgr][MemoryUnimport] Remote buffer manager Not Found.");
         return HCCL_E_NOT_FOUND;
     }
     
@@ -182,7 +182,7 @@ HcclResult UbRegedMemMgr::MemoryUnimport(const void *memDesc, uint32_t descLen)
     EXCEPTION_CATCH(resultPair = remoteUbRmaBufferMgrs_[endpointDesc]->Del(tempKey), return HCCL_E_NOT_FOUND);
     // 计数器大于1时，返回false，说明框架层有其它设备在使用这段内存，返回HCCL_E_AGAIN
     if (!resultPair) {
-        HCCL_INFO("[UrmaRegedMemMgr][[MemoryUnimport] Memory reference count is larger than 0"
+        HCCL_INFO("[UbRegedMemMgr][MemoryUnimport] Memory reference count is larger than 0"
                     "(used by other RemoteRank).");
         return HCCL_E_AGAIN;
     }

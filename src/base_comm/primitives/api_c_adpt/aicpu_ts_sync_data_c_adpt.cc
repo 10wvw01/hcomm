@@ -37,7 +37,7 @@ int32_t HcommSendRequest(MsgHandle handle, const char *msgTag, const void *src, 
     CHK_PTR_NULL(msgTag);
     CHK_PTR_NULL(src);
 
-    HCCL_INFO("[%s] START. msgHandle[0x%llx], msgTag[%s], src[0x%llx], sizeByte[%zu].", __func__, handle, msgTag, src, sizeByte);
+    HCCL_INFO("[%s] START. msgHandle[0x%llx], msgTag[%s], src[0x%llx], sizeByte[%zu B].", __func__, reinterpret_cast<uintptr_t>(handle), msgTag, reinterpret_cast<uintptr_t>(src), sizeByte);
 
     static uint32_t s_msgId{0};
     const uint8_t flagWriteValue{1};
@@ -87,7 +87,7 @@ int32_t HcommWaitResponse(MsgHandle handle, void *dst, size_t sizeByte, uint32_t
     }
     CHK_PTR_NULL(msgId);
 
-    HCCL_INFO("[%s] START. msgHandle[0x%llx], dst[0x%llx], sizeByte[%zu].", __func__, handle, dst, sizeByte);
+    HCCL_INFO("[%s] START. msgHandle[0x%llx], dst[0x%llx], sizeByte[%zu B].", __func__, reinterpret_cast<uintptr_t>(handle), reinterpret_cast<uintptr_t>(dst), sizeByte);
 
     constexpr size_t sizeByteMsgId = sizeof(uint32_t);
     uint8_t flagReadValue{0};
@@ -108,7 +108,7 @@ int32_t HcommWaitResponse(MsgHandle handle, void *dst, size_t sizeByte, uint32_t
         const auto elapsed =
             std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - timeStart);
         if (elapsed > timeoutSec) {
-            HCCL_ERROR("[%s] Polling flag TIMEOUT.", __func__);
+            HCCL_ERROR("[%s] Polling flag TIMEOUT, timeout[%d s].", __func__, SYNC_WAIT_TIMEOUT_SECONDS);
             return HCCL_E_TIMEOUT;
         }
     }
@@ -117,7 +117,7 @@ int32_t HcommWaitResponse(MsgHandle handle, void *dst, size_t sizeByte, uint32_t
     if (sizeByte > 0) {
         HCCL_INFO("[%s] Reading %zu bytes data from shared mem START.", __func__, sizeByte);
         ret = memcpy_s(dst, sizeByte, srcDataPtr, sizeByte);
-        CHK_PRT_RET(ret != EOK, HCCL_ERROR("[%s][memcpy_s] Reading data ERROR[%d]", __func__, ret), HCCL_E_INTERNAL);
+        CHK_PRT_RET(ret != EOK, HCCL_ERROR("[%s][memcpy_s] Reading data ERROR[%d].", __func__, ret), HCCL_E_INTERNAL);
         HCCL_INFO("[%s] Reading %zu bytes data from shared mem SUCCESS.", __func__, sizeByte);
     }
 
@@ -128,7 +128,7 @@ int32_t HcommWaitResponse(MsgHandle handle, void *dst, size_t sizeByte, uint32_t
 
     HCCL_INFO("[%s] Setting flag = 0 on shared mem START.", __func__);
     ret = memset_s(srcFlagPtr, sizeof(flagReadValue), 0, sizeof(flagReadValue));
-    CHK_PRT_RET(ret != EOK, HCCL_ERROR("[%s][memset_s] Resetting flag ERROR[%d]", __func__, ret), HCCL_E_INTERNAL);
+    CHK_PRT_RET(ret != EOK, HCCL_ERROR("[%s][memset_s] Resetting flag ERROR[%d].", __func__, ret), HCCL_E_INTERNAL);
     HCCL_INFO("[%s] Setting flag = 0 on shared mem SUCCESS.", __func__);
 
     HCCL_INFO("[%s] SUCCESS. msgId[%u].", __func__, *msgId);

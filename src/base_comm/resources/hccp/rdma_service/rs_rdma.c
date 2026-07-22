@@ -112,7 +112,7 @@ STATIC int RsGetMrcb(struct RsQpCb *qpCb, uint64_t addr, struct RsMrCb **mrCb,
     *mrCb = NULL;
     RS_PTHREAD_MUTEX_ULOCK(&qpCb->qpMutex);
 
-    hccp_info("cannot find mrcb for addr@0x%lx !", addr);
+    hccp_info("cannot find mrcb for addr@0x%llx !", (unsigned long long)addr);
 
     return -ENODEV;
 }
@@ -127,7 +127,7 @@ STATIC void *RsNotifyMrListAdd(struct RsQpCb *qpCb, const char *buf)
     ret = memcpy_s(&notifyMrCb->mrInfo, sizeof(struct RsMrInfo),
                    &((const struct RsQpInfo *)buf)->notifyMr, sizeof(struct RsMrInfo));
     if (ret) {
-        hccp_err("memcpy_s failed, ret:%d, src_len:%u, dst_len:%u",
+        hccp_err("memcpy_s failed, ret:%d, src_len:%zu, dst_len:%zu",
             ret, sizeof(struct RsMrInfo), sizeof(struct RsMrInfo));
         free(notifyMrCb);
         notifyMrCb = NULL;
@@ -208,7 +208,7 @@ STATIC int RsEpollRecvQpHandle(struct RsQpCb *qpCb, const char *bufTmp)
 
     ret = memcpy_s(&qpCb->qpInfoRem, sizeof(struct RsQpInfo),
                    bufTmp, sizeof(struct RsQpInfo));
-    CHK_PRT_RETURN(ret, hccp_err("memcpy_s failed[%d], dest size:%d, src size:%d", ret, sizeof(struct RsQpInfo),
+    CHK_PRT_RETURN(ret, hccp_err("memcpy_s failed[%d], dest size:%zu, src size:%zu", ret, sizeof(struct RsQpInfo),
         sizeof(struct RsQpInfo)), -ENOMEM);
 
     /* modify qp state to RTR/RTS */
@@ -240,7 +240,7 @@ STATIC void *RsEpollRecvMrHandle(struct RsQpCb *qpCb, const char *bufTmp)
     CHK_PRT_RETURN(mrCb == NULL, hccp_err("mr_cb calloc failed"), NULL);
     ret = memcpy_s(&mrCb->mrInfo, sizeof(struct RsMrInfo), bufTmp, sizeof(struct RsMrInfo));
     if (ret) {
-        hccp_err("memcpy_s failed[%d], dest size:%u, src size:%u", ret, sizeof(struct RsMrInfo),
+        hccp_err("memcpy_s failed[%d], dest size:%zu, src size:%zu", ret, sizeof(struct RsMrInfo),
             sizeof(struct RsMrInfo));
         free(mrCb);
         mrCb = NULL;
@@ -269,7 +269,7 @@ STATIC int RsCmdQpInfoHandle(struct RsQpCb *qpCb, unsigned int totalSize,
     hccp_info("rs_notify_mr_list_add");
 
     *flag = true;
-    hccp_info("qp_info cur_size(%u) len(%u) !", curSize, sizeof(struct RsQpInfo));
+    hccp_info("qp_info cur_size(%u) len(%zu) !", curSize, sizeof(struct RsQpInfo));
 
     return 0;
 }
@@ -284,7 +284,7 @@ STATIC int RsCmdMrInfoHandle(struct RsQpCb *qpCb, unsigned int totalSize, const 
 
     *flag = true;
 
-    hccp_info("mr_info cur_size(%u) len(%u) !", curSize, sizeof(struct RsMrInfo));
+    hccp_info("mr_info cur_size(%u) len(%zu) !", curSize, sizeof(struct RsMrInfo));
 
     return 0;
 }
@@ -456,7 +456,7 @@ STATIC int RsMrInfoSync(struct RsMrCb *mrCb)
 {
     int ret;
 
-    hccp_info("mr state:%d, addr:0x%lx", mrCb->state, mrCb->mrInfo.addr);
+    hccp_info("mr state:%d, addr:0x%llx", mrCb->state, (unsigned long long)mrCb->mrInfo.addr);
 
     CHK_PRT_RETURN(mrCb->state & RS_MR_STATE_SYNCED, hccp_warn("mr synced ! mr_cb->flag[%d] & [%d] != 0",
         mrCb->state, RS_MR_STATE_SYNCED), 0);
@@ -476,12 +476,12 @@ STATIC int RsMrInfoSync(struct RsMrCb *mrCb)
     mrCb->mrInfo.cmd = (unsigned int)RS_CMD_MR_INFO;
     ret = RsSocketSend(mrCb->qpCb->connInfo->connfd, &mrCb->mrInfo,
         sizeof(struct RsMrInfo));
-    CHK_PRT_RETURN(ret != sizeof(struct RsMrInfo), hccp_err("mr_info send %d/%ld incomplete",
+    CHK_PRT_RETURN(ret != sizeof(struct RsMrInfo), hccp_err("mr_info send %d/%zu incomplete",
         ret, sizeof(struct RsMrInfo)), -EAGAIN);
 
     mrCb->qpCb->sendLen += (uint32_t)ret;
     mrCb->state |= RS_MR_STATE_SYNCED;
-    hccp_info("after send mr state:%d, addr:0x%lx", mrCb->state, mrCb->mrInfo.addr);
+    hccp_info("after send mr state:%d, addr:0x%llx", mrCb->state, (unsigned long long)mrCb->mrInfo.addr);
 
     return 0;
 }
@@ -520,13 +520,13 @@ STATIC int RsMrPreReg(unsigned int phyId, struct RsQpCb *qpCb, struct RsMrCb *mr
     if (qpCb->rdevCb->rsCb->hccpMode == NETWORK_PEER_ONLINE || qpCb->rdevCb->rsCb->hccpMode == NETWORK_ONLINE ||
         qpCb->isExp == RS_NOT_EXP) {
         mrCb->ibMr = RsDrvMrReg(qpCb->ibPd, addr, len, access);
-        CHK_PRT_RETURN(mrCb->ibMr == NULL, hccp_err("rs_drv_mr_reg addr is NULL len[%lld] failed ",
+        CHK_PRT_RETURN(mrCb->ibMr == NULL, hccp_err("rs_drv_mr_reg addr is NULL len[%llu] failed ",
             len), -EACCES);
     } else {
         ret = RsMrPrepareRoceSign(phyId, qpCb->rdevCb, &roceSign);
         CHK_PRT_RETURN(ret != 0, hccp_err("RsMrPrepareRoceSign failed, ret(%d)", ret), ret);
         mrCb->ibMr = RsDrvExpMrReg(qpCb->ibPd, addr, len, access, roceSign);
-        CHK_PRT_RETURN(mrCb->ibMr == NULL, hccp_err("rs_drv_exp_mr_reg addr is NULL len[%lld] failed ",
+        CHK_PRT_RETURN(mrCb->ibMr == NULL, hccp_err("rs_drv_exp_mr_reg addr is NULL len[%llu] failed ",
             len), -EACCES);
     }
 
@@ -666,7 +666,7 @@ STATIC int RsRegisterUbSegment(int directFlag, uint64_t addr, uint64_t len)
     }
 
     ret = DlHalMemRegUbSegment(attr.devId, addr, len);
-    CHK_PRT_RETURN(ret != 0, hccp_err("DlHalMemRegUbSegment failed, ret:%d devId:%u len:%u",
+    CHK_PRT_RETURN(ret != 0, hccp_err("DlHalMemRegUbSegment failed, ret:%d devId:%u len:%llu",
         ret, attr.devId, len), ret);
 
     return ret;
@@ -760,12 +760,12 @@ STATIC int RsInitTypicalMrCb(unsigned int phyId, struct RdmaMrRegInfo *mrRegInfo
 
     if (devCb->rsCb->hccpMode == NETWORK_PEER_ONLINE || devCb->rsCb->hccpMode == NETWORK_ONLINE) {
         mrCb->ibMr = RsDrvMrReg(devCb->ibPd, addr, len, access);
-        CHK_PRT_RETURN(mrCb->ibMr == NULL, hccp_err("rs_drv_mr_reg addr is NULL len[%lld] failed", len), -EACCES);
+        CHK_PRT_RETURN(mrCb->ibMr == NULL, hccp_err("rs_drv_mr_reg addr is NULL len[%llu] failed", len), -EACCES);
     } else {
         ret = RsMrPrepareRoceSign(phyId, devCb, &roceSign);
         CHK_PRT_RETURN(ret != 0, hccp_err("RsMrPrepareRoceSign failed, ret(%d)", ret), ret);
         mrCb->ibMr = RsDrvExpMrReg(devCb->ibPd, addr, len, access, roceSign);
-        CHK_PRT_RETURN(mrCb->ibMr == NULL, hccp_err("rs_drv_exp_mr_reg addr is NULL len[%lld] failed", len), -EACCES);
+        CHK_PRT_RETURN(mrCb->ibMr == NULL, hccp_err("rs_drv_exp_mr_reg addr is NULL len[%llu] failed", len), -EACCES);
     }
 
     mrCb->mrInfo.addr = (uintptr_t)addr;
@@ -1227,11 +1227,11 @@ STATIC int RsSendExpWrlist(struct RsQpCb *qpCb, struct WrInfo *wrList, unsigned 
             ret = RsIbvExtPostSend(qpCb->ibQp, &ibWr, &badWr, &extAttr, &extRsp);
             expRsp.wqe_index = extRsp.wqe_index;
             expRsp.db_info = extRsp.db_info;
-            hccp_dbg("rs_ibv_ext_post_send, op = [%x], immData = [0x%lx], reduce_op = [%d],reduceType = [%d]",
+            hccp_dbg("rs_ibv_ext_post_send, op = [%x], immData = [0x%x], reduce_op = [%d],reduceType = [%d]",
                      ibWr.opcode, ibWr.imm_data, extAttr.reduce_op, extAttr.reduce_type);
         } else {
             ret = RsIbvExpPostSend(qpCb->ibQp, &ibWr, &badWr, &expRsp);
-            hccp_dbg("rs_ibv_exp_post_send, op = [%x], remoteAddr = [0x%llx], size = [%d]",
+            hccp_dbg("rs_ibv_exp_post_send, op = [%x], remoteAddr = [0x%llx], size = [%u]",
                      ibWr.opcode, ibWr.wr.rdma.remote_addr, ibWr.sg_list->length);
         }
 
@@ -2015,7 +2015,7 @@ STATIC void RsQpPrepareWqDataPlaneInfo(struct hns_roce_wq_data_plane_info *wqInf
     dataPlaneWq->tailAddr = wqInfo->tail_addr;
     dataPlaneWq->swdbAddr = wqInfo->swdb_addr;
     dataPlaneWq->dbReg = wqInfo->db_reg;
-    hccp_info("wqn:%u buf_addr:0x%llx wqebb_size:%u depth:%u head_addr:%u tail_addr:%u swdb_addr:0x%llx",
+    hccp_info("wqn:%u buf_addr:0x%llx wqebb_size:%u depth:%u head_addr:0x%llx tail_addr:0x%llx swdb_addr:0x%llx",
         dataPlaneWq->wqn, dataPlaneWq->bufAddr, dataPlaneWq->wqebbSize, dataPlaneWq->depth,
         dataPlaneWq->headAddr, dataPlaneWq->tailAddr, dataPlaneWq->swdbAddr);
 }

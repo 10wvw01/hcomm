@@ -421,9 +421,9 @@ STATIC int SetAffinity(unsigned int chipId, unsigned int cpuId)
     CHK_PRT_RETURN(ret, hccp_err("could not get CPU affinity"), ret);
 
     if (CPU_ISSET(cpuId, &get)) { // 检查cpuid是否在这个集合中
-        hccp_info("dev is %d thread %llu is running in processor %d.", chipId, pthread_self(), cpuId);
+        hccp_info("dev is %d thread %lu is running in processor %d.", chipId, (unsigned long)pthread_self(), cpuId);
     } else {
-        hccp_warn("dev is %d thread %llu is not running in processor %d.", chipId, pthread_self(), cpuId);
+        hccp_warn("dev is %d thread %lu is not running in processor %d.", chipId, (unsigned long)pthread_self(), cpuId);
     }
 
     return ret;
@@ -476,7 +476,7 @@ STATIC int BindDataCpu(unsigned int chipId)
 
     // 计算单个device上的核数
     cpuNum = ccpuNum + dcpuNum + acpuNum;
-    hccp_info("halGetDeviceInf chip = %u dev_num = %u, ccpu = %lld dcpu = %lld acpu = %lld cpuNum = %lld",
+    hccp_info("halGetDeviceInf chip = %u dev_num = %u, ccpu = %ld dcpu = %ld acpu = %ld cpuNum = %ld",
         chipId, devNum, ccpuNum, dcpuNum, acpuNum, cpuNum);
 
     cpuId = (unsigned int)((int64_t)(chipId % devNum) * cpuNum + ccpuNum);
@@ -516,12 +516,11 @@ STATIC void *RsEpollHandle(void *arg)
     RS_CHECK_POINTER_NULL_RETURN_NULL(arg);
 
     hccp_info("<EPOLL> thread begin! thread_id:%lu, pid:%d, ppid:%d",
-        pthread_self(), getpid(), getppid());
+        (unsigned long)pthread_self(), getpid(), getppid());
 
     struct epoll_event events[RS_EPOLL_EVENT];
 
-    CHK_PRT_RETURN(pthread_detach(pthread_self()), hccp_err("pthread_detach failed! thread_id:%lu, errno:%d",
-        pthread_self(), errno), NULL);
+    CHK_PRT_RETURN(pthread_detach(pthread_self()), hccp_err("pthread_detach failed! thread_id:%lu, errno:%d", (unsigned long)pthread_self(), errno), NULL);
 
     (void)prctl(PR_SET_NAME, (unsigned long)"hccp_epoll");
 
@@ -531,7 +530,7 @@ STATIC void *RsEpollHandle(void *arg)
 
     ret = BindDataCpu(rsCb->chipId);
     if (ret) {
-        hccp_warn("bind data cpu unsuccessful! thread_id:%lu, errno:%d", pthread_self(), errno);
+        hccp_warn("bind data cpu unsuccessful! thread_id:%lu, errno:%d", (unsigned long)pthread_self(), errno);
     }
 
     rsCb->state &= ~RS_STATE_HALT;
@@ -573,7 +572,7 @@ STATIC void *RsEpollHandle(void *arg)
         RS_PTHREAD_MUTEX_ULOCK(&rsCb->mutex);
     }
     RsDrvDeinitCqeErrInfo();
-    hccp_info("<EPOLL> QUIT thread_id:%lu, pid:%d, read num:%d", pthread_self(), getpid(), num);
+    hccp_info("<EPOLL> QUIT thread_id:%lu, pid:%d, read num:%d", (unsigned long)pthread_self(), getpid(), num);
 
     return NULL;
 }
@@ -652,9 +651,9 @@ STATIC void *RsConnectHandle(void *arg)
     int ret;
 
     hccp_info("<SOCKET> thread begin! thread_id:%lu, pid:%d, ppid:%d",
-        pthread_self(), getpid(), getppid());
+        (unsigned long)pthread_self(), getpid(), getppid());
     CHK_PRT_RETURN(pthread_detach(pthread_self()), hccp_err("pthread_detach failed! thread_id:%lu, errno:%d",
-        pthread_self(), errno), NULL);
+        (unsigned long)pthread_self(), errno), NULL);
 
     (void)prctl(PR_SET_NAME, (unsigned long)"hccp_connect");
 
@@ -708,7 +707,7 @@ STATIC void *RsConnectHandle(void *arg)
     }
     sem_destroy(&rsCb->connectTrigSem);
     rsCb->connFlag = RS_CONN_EXIT_FLAG;
-    hccp_info("<SOCKET> QUIT thread_id:%lu, pid:%d", pthread_self(), getpid());
+    hccp_info("<SOCKET> QUIT thread_id:%lu, pid:%d", (unsigned long)pthread_self(), getpid());
 
     return NULL;
 }

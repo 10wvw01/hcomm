@@ -858,12 +858,12 @@ STATIC uint32_t BkfMsgDecodeTLVCurTl(BkfMsgDecoder *decoder, BkfTL *tl)
     */
     if (BKF_BIT_TEST(vTbl->flag, BKF_TLV_PART1_LEN_FIXED) &&
         (BKF_GET_ALIGN4_LEN(tl->valLen) < BKF_GET_ALIGN4_LEN(vTbl->valRealLenFixed))) {
-        BKF_LOG_INFO(BKF_LOG_HND, "valLen(%d)/(%d), ng\n", tl->valLen, vTbl->valRealLenFixed);
+        BKF_LOG_INFO(BKF_LOG_HND, "valLen(%u)/(%u), ng\n", tl->valLen, vTbl->valRealLenFixed);
         return BKF_ERR;
     }
     if (BKF_BIT_TEST(vTbl->flag, BKF_TLV_PART1_LEN_RANGE) &&
         (((int32_t)tl->valLen < vTbl->valRealLenMin) || ((int32_t)tl->valLen > vTbl->valRealLenMax))) {
-        BKF_LOG_INFO(BKF_LOG_HND, "valLen(%d)/[%d, %d], ng\n", tl->valLen, vTbl->valRealLenMin, vTbl->valRealLenMax);
+        BKF_LOG_INFO(BKF_LOG_HND, "valLen(%u)/[%d, %d], ng\n", tl->valLen, vTbl->valRealLenMin, vTbl->valRealLenMax);
         return BKF_ERR;
     }
 
