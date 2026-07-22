@@ -61,6 +61,10 @@ void AicpuDaemonService::ServiceStop(void *info) const
 void AicpuDaemonService::Register(DaemonFunc *daemonFunc)
 {
     std::unique_lock<std::mutex> lock(mutexForFuncs_);
+    if (std::find(daemonFuncs.begin(), daemonFuncs.end(), daemonFunc) != daemonFuncs.end()) {
+        HCCL_INFO("Background thread daemonFunc already registered");
+        return;
+    }
     daemonFuncs.push_back(daemonFunc);
     HCCL_INFO("Background thread register daemonFunc");
 }
