@@ -102,6 +102,9 @@ HcclResult AicpuThreadProcess::AicpuThreadDestroy(ThreadMgrAicpuParam *param)
 
 void AicpuThreadProcess::InitBackGroundThread()
 {
+    // 注册守护进程函数
+    Hccl::AicpuDaemonService::GetInstance().Register(&Hcomm::ExceptionCallBackDeamon::GetInstance());
+
     static auto commandToBackGroud = Hccl::CommandToBackGroud::Default;
     static auto daemonServiceRun = [](void *info) {
         Hccl::AicpuDaemonService::GetInstance().ServiceRun(info);
@@ -109,9 +112,6 @@ void AicpuThreadProcess::InitBackGroundThread()
     static auto daemonServiceStop = [](void *info) {
         Hccl::AicpuDaemonService::GetInstance().ServiceStop(info);
     };
-
-    // 注册守护进程函数
-    Hccl::AicpuDaemonService::GetInstance().Register(&Hcomm::ExceptionCallBackDeamon::GetInstance());
 
     // 启动背景线程
     if (Hccl::StartMC2MaintenanceThread != nullptr) {
