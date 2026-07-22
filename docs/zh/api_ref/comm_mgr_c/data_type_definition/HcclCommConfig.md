@@ -117,6 +117,8 @@ typedef struct HcclCommConfigDef {
 
     针对单机通信场景的AllReduce、ReduceScatter、Reduce算子，当数据量超过一定值时，为防止性能下降，系统会自动切换为“2：AI_CPU模式”（该阈值并非固定，会根据算子运行模式及网络规模等因素有所调整）。
 
+    此模式下，ReduceScatterV、AllGatherV算子仅支持单Server场景。
+
     当CCU资源不足时，系统会自动切换为“2：AI CPU模式”。
   <!-- end id4 -->
 
