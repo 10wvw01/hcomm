@@ -526,6 +526,30 @@ TEST_F(RoceTransportLiteImplTest, Ut_RoceTransportLite_Write)
     std::cout << "End Ut_RoceTransportLite_Write" << std::endl;
 }
 
+TEST_F(RoceTransportLiteImplTest, Ut_RoceTransportLite_Write_When_PollCqFails_Expect_Throw)
+{
+    RoceTransportLiteImpl transport(uniqueId_);
+    RmaBufferLite locBuf(0x4000, 2048, 0x400, 0);
+    Hccl::Buffer rmtBuf{0x5000, 0x200};
+    std::vector<char> uniqueId{};
+    StreamLite stream(uniqueId);
+
+    MOCKER_CPP(&RtsqBase::QuerySqHead).stubs().with(mockcpp::any()).will(returnValue(1));
+    MOCKER_CPP(&RtsqBase::QuerySqTail).stubs().with(mockcpp::any()).will(returnValue(1));
+    MOCKER_CPP(static_cast<void(RdmaConnLiteV2::*)(
+        const RmaBufSliceLite&,
+        const RmtRmaBufSliceLite&,
+        const SqeConfigLite&,
+        unsigned long long&,
+        unsigned long long&)>(&RdmaConnLiteV2::Write)).expects(once());
+    MOCKER_CPP(&RdmaConnLiteV2::PollCq)
+        .expects(once())
+        .with(eq(1), eq(5), mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .will(returnValue(HCCL_E_TIMEOUT));
+
+    EXPECT_THROW(transport.Write(locBuf, rmtBuf, stream), InternalException);
+}
+
 TEST_F(RoceTransportLiteImplTest, Ut_RoceTransportLite_WriteWithNotify)
 {
     std::cout << "Start Ut_RoceTransportLite_WriteWithNotify" << std::endl;
@@ -613,6 +637,28 @@ TEST_F(RoceTransportLiteImplTest, Ut_RoceTransportLite_Post)
     EXPECT_EQ(reportCount, 1u);
     
     std::cout << "End Ut_RoceTransportLite_Post" << std::endl;
+}
+
+TEST_F(RoceTransportLiteImplTest, Ut_RoceTransportLite_Post_When_PollCqFails_Expect_Throw)
+{
+    RoceTransportLiteImpl transport(uniqueId_);
+    std::vector<char> uniqueId{};
+    StreamLite stream(uniqueId);
+
+    MOCKER_CPP(&RtsqBase::QuerySqHead).stubs().with(mockcpp::any()).will(returnValue(1));
+    MOCKER_CPP(&RtsqBase::QuerySqTail).stubs().with(mockcpp::any()).will(returnValue(1));
+    MOCKER_CPP(static_cast<void(RdmaConnLiteV2::*)(
+        const RmaBufSliceLite&,
+        const RmtRmaBufSliceLite&,
+        const SqeConfigLite&,
+        unsigned long long&,
+        unsigned long long&)>(&RdmaConnLiteV2::Write)).expects(once());
+    MOCKER_CPP(&RdmaConnLiteV2::PollCq)
+        .expects(once())
+        .with(eq(1), eq(5), mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .will(returnValue(HCCL_E_REMOTE));
+
+    EXPECT_THROW(transport.Post(0, stream), InternalException);
 }
 
 TEST_F(RoceTransportLiteImplTest, Ut_RoceTransportLite_Fence)

@@ -115,11 +115,13 @@ void RdmaConnLiteV2::Read(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &
     
     // 分片操作
     DoSlice(loc, rmt, [this, &cfg](const RmaBufSliceLite &locSlice, const RmtRmaBufSliceLite &rmtSlice) {
-        rdmaOps_->Read(locSlice, rmtSlice, cfg);
+        CHK_RET_THROW(InternalException, StringFormat("RdmaConnLiteV2::Read failed to build WQE."),
+            rdmaOps_->Read(locSlice, rmtSlice, cfg));
     });
 
     // 构造Doorbell并返回
-    rdmaOps_->BuildDoorbell(dbAddr, dbValue);
+    CHK_RET_THROW(InternalException, StringFormat("RdmaConnLiteV2::Read failed to build doorbell."),
+        rdmaOps_->BuildDoorbell(dbAddr, dbValue));
 
     HCCL_INFO("[RdmaConnLiteV2::%s] Read end, dbAddr = %llu, dbValue = %llu, conn[%s]", __func__, dbAddr, dbValue, Describe().c_str());
 }
@@ -131,11 +133,13 @@ void RdmaConnLiteV2::Write(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite 
     
     // 分片操作
     DoSlice(loc, rmt, [this, &cfg](const RmaBufSliceLite &locSlice, const RmtRmaBufSliceLite &rmtSlice) {
-        rdmaOps_->Write(locSlice, rmtSlice, cfg);
+        CHK_RET_THROW(InternalException, StringFormat("RdmaConnLiteV2::Write failed to build WQE."),
+            rdmaOps_->Write(locSlice, rmtSlice, cfg));
     });
 
     // 构造Doorbell并返回
-    rdmaOps_->BuildDoorbell(dbAddr, dbValue);
+    CHK_RET_THROW(InternalException, StringFormat("RdmaConnLiteV2::Write failed to build doorbell."),
+        rdmaOps_->BuildDoorbell(dbAddr, dbValue));
 
     HCCL_INFO("[RdmaConnLiteV2::%s] Write end, dbAddr = 0x%llx, dbValue = 0x%llx, conn[%s]", __func__, dbAddr, dbValue, Describe().c_str());
 }
@@ -148,11 +152,13 @@ void RdmaConnLiteV2::WriteReduce(
     
     // 分片操作
     DoSlice(loc, rmt, [this, &cfg, dataType, reduceOp](const RmaBufSliceLite &locSlice, const RmtRmaBufSliceLite &rmtSlice) {
-        rdmaOps_->WriteReduce(locSlice, rmtSlice, cfg, dataType, reduceOp);
+        CHK_RET_THROW(InternalException, StringFormat("RdmaConnLiteV2::WriteReduce failed to build WQE."),
+            rdmaOps_->WriteReduce(locSlice, rmtSlice, cfg, dataType, reduceOp));
     });
 
     // 构造Doorbell并返回
-    rdmaOps_->BuildDoorbell(dbAddr, dbValue);
+    CHK_RET_THROW(InternalException, StringFormat("RdmaConnLiteV2::WriteReduce failed to build doorbell."),
+        rdmaOps_->BuildDoorbell(dbAddr, dbValue));
 
     HCCL_INFO("[RdmaConnLiteV2::%s] WriteReduce end, dbAddr = %llu, dbValue = %llu, conn[%s]", __func__, dbAddr, dbValue, Describe().c_str());
 }
@@ -166,14 +172,17 @@ void RdmaConnLiteV2::WriteWithNotify(
 
     // 分片操作
     DoSlice(loc, rmt, [this, &cfg](const RmaBufSliceLite &locSlice, const RmtRmaBufSliceLite &rmtSlice) {
-        rdmaOps_->Write(locSlice, rmtSlice, cfg);
+        CHK_RET_THROW(InternalException, StringFormat("RdmaConnLiteV2::WriteWithNotify failed to build data WQE."),
+            rdmaOps_->Write(locSlice, rmtSlice, cfg));
     });
 
     // 补充一个notify操作
-    rdmaOps_->Write(locNotify, notify, cfg);
+    CHK_RET_THROW(InternalException, StringFormat("RdmaConnLiteV2::WriteWithNotify failed to build notify WQE."),
+        rdmaOps_->Write(locNotify, notify, cfg));
 
     // 构造Doorbell并返回
-    rdmaOps_->BuildDoorbell(dbAddr, dbValue);
+    CHK_RET_THROW(InternalException, StringFormat("RdmaConnLiteV2::WriteWithNotify failed to build doorbell."),
+        rdmaOps_->BuildDoorbell(dbAddr, dbValue));
 
     HCCL_INFO("[RdmaConnLiteV2::%s] WriteWithNotify end, dbAddr = %llu, dbValue = %llu, conn[%s]", __func__, dbAddr, dbValue, Describe().c_str());
 }
@@ -188,14 +197,20 @@ void RdmaConnLiteV2::WriteReduceWithNotify(
 
     // 分片操作
     DoSlice(loc, rmt, [this, &cfg, dataType, reduceOp](const RmaBufSliceLite &locSlice, const RmtRmaBufSliceLite &rmtSlice) {
-        rdmaOps_->WriteReduce(locSlice, rmtSlice, cfg, dataType, reduceOp);
+        CHK_RET_THROW(InternalException,
+            StringFormat("RdmaConnLiteV2::WriteReduceWithNotify failed to build data WQE."),
+            rdmaOps_->WriteReduce(locSlice, rmtSlice, cfg, dataType, reduceOp));
     });
 
     // 补充一个notify操作
-    rdmaOps_->Write(locNotify, notify, cfg);
+    CHK_RET_THROW(InternalException,
+        StringFormat("RdmaConnLiteV2::WriteReduceWithNotify failed to build notify WQE."),
+        rdmaOps_->Write(locNotify, notify, cfg));
 
     // 构造Doorbell并返回
-    rdmaOps_->BuildDoorbell(dbAddr, dbValue);
+    CHK_RET_THROW(InternalException,
+        StringFormat("RdmaConnLiteV2::WriteReduceWithNotify failed to build doorbell."),
+        rdmaOps_->BuildDoorbell(dbAddr, dbValue));
 
     HCCL_INFO("[RdmaConnLiteV2::%s] WriteReduceWithNotify end, dbAddr = %llu, dbValue = %llu, conn[%s]", __func__, dbAddr, dbValue, Describe().c_str());
 }
@@ -235,14 +250,14 @@ HcclResult RdmaConnLiteV2::PollCq(int32_t numEntries, int32_t timeOut, std::vect
     ret = rdmaOps_->PollCq(numEntries, timeOut, errList);
 
     // Build And Ring Cq Soft DB
-    rdmaOps_->BuildCqDoorbell(dbAddr, dbValue);
+    HcclResult doorbellRet = rdmaOps_->BuildCqDoorbell(dbAddr, dbValue);
 
     // 返回前构造cq DB
     if (ret != HCCL_SUCCESS) {
         HCCL_ERROR("[RdmaConnLiteV2::%s] PollCq error, error code: %u", __func__, ret);
         return ret;
     }
-    return HCCL_SUCCESS;
+    return doorbellRet;
 }
 
 

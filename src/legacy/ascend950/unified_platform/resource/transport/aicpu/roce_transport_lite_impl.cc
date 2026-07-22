@@ -324,7 +324,8 @@ void RoceTransportLiteImpl::Read(const RmaBufferLite &loc, const Buffer &rmt, co
     constexpr int32_t POLL_NUM = 1;         // poll cqe num
     constexpr int32_t POLL_TIMEOUT = 5;     // 5 ms
     std::vector<int32_t> errList = {};
-    connVec_[0]->PollCq(POLL_NUM, POLL_TIMEOUT, errList, dbAddr, dbValue);
+    CHK_RET_THROW(InternalException, StringFormat("RoceTransportLiteImpl::Read failed to poll CQ."),
+        connVec_[0]->PollCq(POLL_NUM, POLL_TIMEOUT, errList, dbAddr, dbValue));
 }
 
 void RoceTransportLiteImpl::Write(const RmaBufferLite &loc, const Buffer &rmt, const StreamLite &stream)
@@ -356,7 +357,8 @@ void RoceTransportLiteImpl::Write(const RmaBufferLite &loc, const Buffer &rmt, c
     constexpr int32_t POLL_NUM = 1;         // poll cqe num
     constexpr int32_t POLL_TIMEOUT = 5;     // 5 ms
     std::vector<int32_t> errList = {};
-    connVec_[0]->PollCq(POLL_NUM, POLL_TIMEOUT, errList, dbAddr, dbValue);
+    CHK_RET_THROW(InternalException, StringFormat("RoceTransportLiteImpl::Write failed to poll CQ."),
+        connVec_[0]->PollCq(POLL_NUM, POLL_TIMEOUT, errList, dbAddr, dbValue));
 }
 
 void RoceTransportLiteImpl::WriteReduce(const RmaBufferLite &loc, const Buffer &rmt, const ReduceIn &reduceIn,
@@ -388,7 +390,8 @@ void RoceTransportLiteImpl::WriteReduce(const RmaBufferLite &loc, const Buffer &
     constexpr int32_t POLL_NUM = 1;         // poll cqe num
     constexpr int32_t POLL_TIMEOUT = 5;     // 5 ms
     std::vector<int32_t> errList = {};
-    connVec_[0]->PollCq(POLL_NUM, POLL_TIMEOUT, errList, dbAddr, dbValue);
+    CHK_RET_THROW(InternalException, StringFormat("RoceTransportLiteImpl::WriteReduce failed to poll CQ."),
+        connVec_[0]->PollCq(POLL_NUM, POLL_TIMEOUT, errList, dbAddr, dbValue));
 }
 
 void RoceTransportLiteImpl::WriteWithNotify(const RmaBufferLite &loc, const Buffer &rmt,
@@ -422,7 +425,8 @@ void RoceTransportLiteImpl::WriteWithNotify(const RmaBufferLite &loc, const Buff
     constexpr int32_t POLL_NUM = 2;         // poll cqe num
     constexpr int32_t POLL_TIMEOUT = 5;     // 5 ms
     std::vector<int32_t> errList = {};
-    connVec_[0]->PollCq(POLL_NUM, POLL_TIMEOUT, errList, dbAddr, dbValue);
+    CHK_RET_THROW(InternalException, StringFormat("RoceTransportLiteImpl::WriteWithNotify failed to poll CQ."),
+        connVec_[0]->PollCq(POLL_NUM, POLL_TIMEOUT, errList, dbAddr, dbValue));
 }
 
 void RoceTransportLiteImpl::WriteReduceWithNotify(const RmaBufferLite &loc, const Buffer &rmt, const ReduceIn &reduceIn,
@@ -456,7 +460,8 @@ void RoceTransportLiteImpl::WriteReduceWithNotify(const RmaBufferLite &loc, cons
     constexpr int32_t POLL_NUM = 2;         // poll cqe num
     constexpr int32_t POLL_TIMEOUT = 5;     // 5 ms
     std::vector<int32_t> errList = {};
-    connVec_[0]->PollCq(POLL_NUM, POLL_TIMEOUT, errList, dbAddr, dbValue);
+    CHK_RET_THROW(InternalException, StringFormat("RoceTransportLiteImpl::WriteReduceWithNotify failed to poll CQ."),
+        connVec_[0]->PollCq(POLL_NUM, POLL_TIMEOUT, errList, dbAddr, dbValue));
 }
 
 HcclResult RoceTransportLiteImpl::Fence()
@@ -493,7 +498,8 @@ void RoceTransportLiteImpl::Post(u32 index, const StreamLite &stream)
     constexpr int32_t POLL_NUM = 1;         // poll cqe num
     constexpr int32_t POLL_TIMEOUT = 5;     // 5 ms
     std::vector<int32_t> errList = {};
-    connVec_[0]->PollCq(POLL_NUM, POLL_TIMEOUT, errList, dbAddr, dbValue);
+    CHK_RET_THROW(InternalException, StringFormat("RoceTransportLiteImpl::Post failed to poll CQ."),
+        connVec_[0]->PollCq(POLL_NUM, POLL_TIMEOUT, errList, dbAddr, dbValue));
 }
 
 HcclResult RoceTransportLiteImpl::PollCq(
