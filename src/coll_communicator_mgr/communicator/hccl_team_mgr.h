@@ -85,6 +85,9 @@ public:
     // 从 worldTeam 的 window 列表移除指定 window 的记录（HcclTeamWindowDeregister 用）。
     void RemoveWorldTeamWindow(HcommTeamHandle worldTeam, HcommWindowHandle window);
 
+    // 取 worldTeam 下所有 subTeam 的 handle（worldTeam 销毁时连带销毁用）。锁内收集，调用方锁外销毁。
+    std::vector<HcommTeamHandle> GetSubTeams(HcommTeamHandle worldTeam);
+
     // —— CollComm 析构兜底：清理属于该 comm 的所有 team 条目（hrtFree workspace + erase）——
     void ClearByCollComm(CollComm *collComm);
 

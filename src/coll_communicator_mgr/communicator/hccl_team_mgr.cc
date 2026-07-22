@@ -32,6 +32,11 @@ HcclResult HcclTeamMgr::RegisterWorldTeam(HcommTeamHandle worldTeam, CollComm *c
         return HCCL_E_PARA;
     }
     std::lock_guard<std::mutex> lock(mutex_);
+    auto worldIt = teamMap_.find(worldTeam);
+    if (worldIt != teamMap_.end()) {
+        HCCL_ERROR("[HcclTeamMgr][%s] worldTeam[%p] already registered", __func__, worldTeam);
+        return HCCL_E_PARA;
+    }
     TeamEntry &entry = teamMap_[worldTeam];
     // 若重复注册，先释放旧 workspace 避免泄漏
     if (entry.workSpacePtr != nullptr) {
@@ -269,30 +274,66 @@ void HcclTeamMgr::RemoveWorldTeamWindow(HcommTeamHandle worldTeam, HcommWindowHa
     }
 }
 
+std::vector<HcommTeamHandle> HcclTeamMgr::GetSubTeams(HcommTeamHandle worldTeam)
+{
+    std::vector<HcommTeamHandle> result;
+    if (worldTeam == nullptr) {
+        return result;
+    }
+    std::lock_guard<std::mutex> lock(mutex_);
+    // subTeam 的 worldTeam 字段指向其父 worldTeam；worldTeam 自身该字段为 nullptr。
+    for (const auto &pair : teamMap_) {
+        if (pair.second.worldTeam == worldTeam) {
+            result.push_back(pair.first);
+        }
+    }
+    return result;
+}
+
 void HcclTeamMgr::ClearByCollComm(CollComm *collComm)
 {
     if (collComm == nullptr) {
         return;
     }
-    // 先收集待释放的 workspace 指针与待删 key，避免持锁调 hrtFree
-    std::vector<void *> ptrsToFree;
-    std::vector<HcommTeamHandle> keysToErase;
+    // 锁内收集该通信域下所有 team 的销毁信息（windows 列表仅 worldTeam 有），并 erase teamMap 条目。
+    // 锁外再调 HcommTeamWindowDestroy/HcommTeamDestroy/hrtFree，避免持 L2 锁调 L3 接口（锁嵌套/死锁风险）。
+    struct TeamCleanupInfo {
+        HcommTeamHandle handle;
+        std::vector<HcommWindowHandle> windows; // 仅 worldTeam 非空
+        void *workSpacePtr;
+    };
+    std::vector<TeamCleanupInfo> cleanupInfos;
     {
         std::lock_guard<std::mutex> lock(mutex_);
         for (auto it = teamMap_.begin(); it != teamMap_.end();) {
             if (it->second.collComm == collComm) {
-                if (it->second.workSpacePtr != nullptr) {
-                    ptrsToFree.push_back(it->second.workSpacePtr);
+                TeamCleanupInfo info;
+                info.handle = it->first;
+                info.workSpacePtr = it->second.workSpacePtr;
+                // window 归 worldTeam 所有（entry.worldTeam==nullptr 表示自身是 worldTeam）
+                if (it->second.worldTeam == nullptr) {
+                    for (const auto &win : it->second.windows) {
+                        if (win.handle != nullptr) {
+                            info.windows.push_back(win.handle);
+                        }
+                    }
                 }
-                keysToErase.push_back(it->first);
+                cleanupInfos.push_back(std::move(info));
                 it = teamMap_.erase(it);
             } else {
                 ++it;
             }
         }
     }
-    for (void *ptr : ptrsToFree) {
-        (void)hrtFree(ptr);
+    // 锁外依次销毁：window（L3 devWindow/devMems）→ team（L3 device 资源）→ workspace（L2 本地内存）
+    for (const auto &info : cleanupInfos) {
+        for (HcommWindowHandle win : info.windows) {
+            (void)HcommTeamWindowDestroy(win);
+        }
+        (void)HcommTeamDestroy(info.handle);
+        if (info.workSpacePtr != nullptr) {
+            (void)hrtFree(info.workSpacePtr);
+        }
     }
 }
 
