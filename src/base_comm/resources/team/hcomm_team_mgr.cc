@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -9,6 +9,7 @@
  */
 
 #include "hcomm_team_mgr.h"
+#include "hcomm_team_c_adpt.h"
 
 #include <cstdlib>
 
@@ -255,7 +256,7 @@ HcclResult HcommTeamMgr::AllocAndCopyRemoteMems(TeamEntry *entry, const CommMem 
         entry->hostRemoteMems = nullptr;
     }
 
-    // 远端内存数为 0（无 peer 或远端未交换）时，仅清空 workspace 远端字段，不分配。
+    // 防御：memberNum == 0 时仅清空 workspace 远端字段，不分配（正常路径下 remoteMemNum == memberNum >= 1）。
     if (memberNum == 0) {
         entry->hostTeam.workspace.remoteMems = nullptr;
         entry->hostTeam.workspace.remoteMemNum = 0;
@@ -479,7 +480,7 @@ HcclResult HcommTeamMgr::TeamDestroy(HcommTeamHandle team)
     std::lock_guard<std::mutex> lock(mutex_);
     auto it = teams_.find(team);
     CHK_PRT_RET(it == teams_.end(),
-        HCCL_ERROR("[TeamDestroy] team handle[%p] not found", team), HCCL_E_PARA);
+        HCCL_WARNING("[TeamDestroy] team handle[%p] not found, maybe already destroyed", team), HCCL_SUCCESS);
 
     FreeTeamResources(it->second.get());
     teams_.erase(it);
@@ -558,6 +559,32 @@ HcclResult HcommTeamMgr::AllocAndCopyWindowMems(WindowEntry *winEntry, uint64_t 
     return HCCL_SUCCESS;
 }
 
+HcclResult HcommTeamMgr::MergeWindowMems(WindowEntry *winEntry, uint64_t memberNum, const CommMem *src)
+{
+    // 后续累加 bind：仅用 src 中非空槽（addr != nullptr）覆盖 hostMems 对应下标，跳过空槽避免覆盖他人已填槽。
+    // 维度必须与首次分配一致（均为 worldTeam memberNum）。
+    CHK_PRT_RET(winEntry->hostMems == nullptr || winEntry->devMems == nullptr,
+        HCCL_ERROR("[MergeWindowMems] hostMems or devMems is null, not allocated yet"), HCCL_E_INTERNAL);
+    CHK_PRT_RET(memberNum != winEntry->hostWindow.memsNum,
+        HCCL_ERROR("[MergeWindowMems] memberNum[%llu] != memsNum[%llu], dimension mismatch",
+            static_cast<unsigned long long>(memberNum),
+            static_cast<unsigned long long>(winEntry->hostWindow.memsNum)), HCCL_E_PARA);
+
+    for (uint64_t i = 0; i < memberNum; i++) {
+        if (src[i].addr != nullptr) {
+            winEntry->hostMems[i] = src[i];
+        }
+    }
+
+    // 重新把 hostMems 整块 sync 到 devMems
+    HcclResult ret = hrtMemSyncCopy(winEntry->devMems, static_cast<uint64_t>(memberNum * sizeof(CommMem)),
+        winEntry->hostMems, static_cast<uint64_t>(memberNum * sizeof(CommMem)),
+        HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE);
+    CHK_PRT_RET(ret != HCCL_SUCCESS,
+        HCCL_ERROR("[MergeWindowMems] hrtMemSyncCopy devMems failed, ret[%d]", ret), ret);
+    return HCCL_SUCCESS;
+}
+
 HcclResult HcommTeamMgr::BindWindow(HcommTeamHandle team, HcommWindowHandle handle,
                                       const HcommTeamBindWindowDesc *desc)
 {
@@ -573,25 +600,24 @@ HcclResult HcommTeamMgr::BindWindow(HcommTeamHandle team, HcommWindowHandle hand
             HCCL_ERROR("[BindWindow] team handle[%p] not found", team), HCCL_E_PARA);
     }
 
-    CHK_PRT_RET(desc->memberNum != teamEntry->hostTeam.memberNum,
-        HCCL_ERROR("[BindWindow] memberNum[%llu] != team memberNum[%u]",
-            static_cast<unsigned long long>(desc->memberNum), teamEntry->hostTeam.memberNum), HCCL_E_PARA);
-    CHK_PRT_RET(winEntry->hostMems != nullptr,
-        HCCL_ERROR("[BindWindow] window already bound"), HCCL_E_PARA);
-
-    HcclResult ret = AllocAndCopyWindowMems(winEntry, desc->memberNum, desc->mems);
-    CHK_PRT_RET(ret != HCCL_SUCCESS,
-        HCCL_ERROR("[BindWindow] AllocAndCopyWindowMems failed"), ret);
+    // window.mems 维度为 worldTeam memberNum，与发起 bind 的 team memberNum 无关，故不校验 desc->memberNum 与
+    // team memberNum 相等。team 参数仅用于存在性校验。
+    (void)teamEntry;
+    // 支持多 team 累加 bind：首次分配 worldMemberNum 大小的 mems，后续按非空槽合并。
+    HcclResult ret;
+    if (winEntry->hostMems == nullptr) {
+        ret = AllocAndCopyWindowMems(winEntry, desc->memberNum, desc->mems);
+        CHK_PRT_RET(ret != HCCL_SUCCESS,
+            HCCL_ERROR("[BindWindow] AllocAndCopyWindowMems failed"), ret);
+    } else {
+        ret = MergeWindowMems(winEntry, desc->memberNum, desc->mems);
+        CHK_PRT_RET(ret != HCCL_SUCCESS,
+            HCCL_ERROR("[BindWindow] MergeWindowMems failed"), ret);
+    }
 
     ret = SyncWindowToDevice(winEntry);
     if (ret != HCCL_SUCCESS) {
         HCCL_ERROR("[BindWindow] SyncWindowToDevice failed, ret[%d]", ret);
-        (void)hrtFree(winEntry->devMems);
-        winEntry->devMems = nullptr;
-        free(winEntry->hostMems);
-        winEntry->hostMems = nullptr;
-        winEntry->hostWindow.mems = nullptr;
-        winEntry->hostWindow.memsNum = 0;
         return ret;
     }
 
@@ -606,7 +632,7 @@ HcclResult HcommTeamMgr::WindowDestroy(HcommWindowHandle handle)
     std::lock_guard<std::mutex> lock(mutex_);
     auto it = windows_.find(handle);
     CHK_PRT_RET(it == windows_.end(),
-        HCCL_ERROR("[WindowDestroy] window handle[%p] not found", handle), HCCL_E_PARA);
+        HCCL_WARNING("[WindowDestroy] window handle[%p] not found, maybe already destroyed", handle), HCCL_SUCCESS);
 
     FreeWindowResources(it->second.get());
     windowToTeamMap_.erase(handle);
@@ -690,10 +716,10 @@ HcclResult HcommTeamMgr::BindWorkSpace(HcommTeamHandle team, const HcommTeamBind
             HCCL_ERROR("[BindWorkSpace] team handle[%p] not found", team), HCCL_E_PARA);
     }
 
-    // remoteMemNum是peer数（通常 = memberNum-1，self 无远端 workspace），不要求等于memberNum。
-    // 仅校验上限：远端内存数不得超过memberNum。
-    CHK_PRT_RET(desc->remoteMemNum > entry->hostTeam.memberNum,
-        HCCL_ERROR("[BindWorkSpace] remoteMemNum[%llu] > memberNum[%u]",
+    // remoteMems 数组下标为 team memberId，长度=memberNum：selfMemberId 槽为本地 workspace 内存，其余为 peer 远端。
+    // 因此 remoteMemNum 必须等于 memberNum。
+    CHK_PRT_RET(desc->remoteMemNum != entry->hostTeam.memberNum,
+        HCCL_ERROR("[BindWorkSpace] remoteMemNum[%llu] != memberNum[%u]",
             static_cast<unsigned long long>(desc->remoteMemNum), entry->hostTeam.memberNum),
         HCCL_E_PARA);
 
