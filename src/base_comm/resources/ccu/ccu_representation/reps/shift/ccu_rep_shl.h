@@ -19,10 +19,10 @@ namespace CcuRep {
 
 class CcuRepShL : public CcuRepBase {
 public:
-    explicit CcuRepShL(const Variable &varD, const Variable &varN, const Variable &varM, CcuInsGeneraterBase* insGenPtr);
-    explicit CcuRepShL(const Variable &varD, const Variable &varM, CcuInsGeneraterBase* insGenPtr);
-    explicit CcuRepShL(const Address &addrD, const Variable &varN, const Variable &varM, CcuInsGeneraterBase* insGenPtr);
-    explicit CcuRepShL(const Address &addrD, const Variable &varM, CcuInsGeneraterBase* insGenPtr);
+    CcuRepShL(CcuInsGeneraterBase* insGenPtr, const Variable &varD, const Variable &varN, const Variable &varM);
+    CcuRepShL(CcuInsGeneraterBase* insGenPtr, const Variable &varD, const Variable &varM);
+    CcuRepShL(CcuInsGeneraterBase* insGenPtr, const Address &addrD, const Variable &varN, const Variable &varM);
+    CcuRepShL(CcuInsGeneraterBase* insGenPtr, const Address &addrD, const Variable &varM);
     bool        Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, const TransDep &dep) override;
 
     std::string Describe() override;

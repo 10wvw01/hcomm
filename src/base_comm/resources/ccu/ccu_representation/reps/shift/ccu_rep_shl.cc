@@ -17,7 +17,7 @@
 namespace hcomm {
 namespace CcuRep {
 
-CcuRepShL::CcuRepShL(const Variable &varD, const Variable &varN, const Variable &varM, CcuInsGeneraterBase* insGenPtr)
+CcuRepShL::CcuRepShL(CcuInsGeneraterBase* insGenPtr, const Variable &varD, const Variable &varN, const Variable &varM)
     : subType(ShiftSubType::VAR_EQUALS_VAR_SHIFT_VAR), shiftType(ShiftType::LOGICAL_SHIFT), varN(varN), varM(varM),
       varD(varD), insGenPtr(insGenPtr)
 {
@@ -25,14 +25,14 @@ CcuRepShL::CcuRepShL(const Variable &varD, const Variable &varN, const Variable 
     instrCount = insGenPtr->GetInstrCount(type);
 }
 
-CcuRepShL::CcuRepShL(const Variable &varD, const Variable &varM, CcuInsGeneraterBase* insGenPtr)
+CcuRepShL::CcuRepShL(CcuInsGeneraterBase* insGenPtr, const Variable &varD, const Variable &varM)
     : subType(ShiftSubType::VAR_SHIFT_ASSIGN_VAR), shiftType(ShiftType::LOGICAL_SHIFT), varM(varM), varD(varD), insGenPtr(insGenPtr)
 {
     type       = CcuRepType::SHL;
     instrCount = insGenPtr->GetInstrCount(type);
 }
 
-CcuRepShL::CcuRepShL( const Address &addrD, const Variable &varN, const Variable &varM, CcuInsGeneraterBase *insGenPtr)
+CcuRepShL::CcuRepShL(CcuInsGeneraterBase* insGenPtr, const Address &addrD, const Variable &varN, const Variable &varM)
     : subType(ShiftSubType::ADDR_EQUALS_VAR_SHIFT_VAR), shiftType(ShiftType::LOGICAL_SHIFT), varN(varN), varM(varM),
       addrD(addrD), insGenPtr(insGenPtr)
 {
@@ -40,7 +40,7 @@ CcuRepShL::CcuRepShL( const Address &addrD, const Variable &varN, const Variable
     instrCount = insGenPtr->GetInstrCount(type);
 }
 
-CcuRepShL::CcuRepShL(const Address &addrD, const Variable &varM, CcuInsGeneraterBase *insGenPtr)
+CcuRepShL::CcuRepShL(CcuInsGeneraterBase* insGenPtr, const Address &addrD, const Variable &varM)
     : subType(ShiftSubType::ADDR_SHIFT_ASSIGN_VAR), shiftType(ShiftType::LOGICAL_SHIFT), varM(varM), addrD(addrD), insGenPtr(insGenPtr)
 {
     type       = CcuRepType::SHL;

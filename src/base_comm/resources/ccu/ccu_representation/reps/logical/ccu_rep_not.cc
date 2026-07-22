@@ -17,7 +17,7 @@
 namespace hcomm {
 namespace CcuRep {
 
-CcuRepNot::CcuRepNot(const Variable &varC, const Variable &varB, CcuInsGeneraterBase* insGenPtr)
+CcuRepNot::CcuRepNot(CcuInsGeneraterBase* insGenPtr, const Variable &varC, const Variable &varB)
     : subType(NotSubType::VAR_EQUALS_NOT_VAR), varB(varB), varC(varC), insGenPtr(insGenPtr)
 {
     type       = CcuRepType::NOT;

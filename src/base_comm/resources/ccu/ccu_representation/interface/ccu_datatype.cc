@@ -187,32 +187,32 @@ void Variable::operator-=(uint16_t immediate)
 
 void Variable::operator&=(const Variable &other)
 {
-    AppendToContext(context, std::make_shared<CcuRepAnd>(*this, other, context->GetInsGenerator()));
+    AppendToContext(context, std::make_shared<CcuRepAnd>(context->GetInsGenerator(), *this, other));
 }
 
 void Variable::operator|=(const Variable &other)
 {
-    AppendToContext(context, std::make_shared<CcuRepOr>(*this, other, context->GetInsGenerator()));
+    AppendToContext(context, std::make_shared<CcuRepOr>(context->GetInsGenerator(), *this, other));
 }
 
 void Variable::operator^=(const Variable &other)
 {
-    AppendToContext(context, std::make_shared<CcuRepXor>(*this, other, context->GetInsGenerator()));
+    AppendToContext(context, std::make_shared<CcuRepXor>(context->GetInsGenerator(), *this, other));
 }
 
 void Variable::VarVarLogicAppendToContext(CcuLogicOperator<Variable, Variable> op)
 {
     switch (op.type) {
         case CcuLogicOperatorType::AND: {
-            AppendToContext(context, std::make_shared<CcuRepAnd>(*this, op.lhs, op.rhs, context->GetInsGenerator()));
+            AppendToContext(context, std::make_shared<CcuRepAnd>(context->GetInsGenerator(), *this, op.lhs, op.rhs));
             break;
         }
         case CcuLogicOperatorType::OR: {
-            AppendToContext(context, std::make_shared<CcuRepOr>(*this, op.lhs, op.rhs, context->GetInsGenerator()));
+            AppendToContext(context, std::make_shared<CcuRepOr>(context->GetInsGenerator(), *this, op.lhs, op.rhs));
             break;
         }
         case CcuLogicOperatorType::XOR: {
-            AppendToContext(context, std::make_shared<CcuRepXor>(*this, op.lhs, op.rhs, context->GetInsGenerator()));
+            AppendToContext(context, std::make_shared<CcuRepXor>(context->GetInsGenerator(), *this, op.lhs, op.rhs));
             break;
         }
         default: {
@@ -225,7 +225,7 @@ void Variable::AddrLogicAppendToContext(CcuLogicOperator<Variable> op)
 {
     switch (op.type) {
         case CcuLogicOperatorType::NOT: {
-            AppendToContext(context, std::make_shared<CcuRepNot>(*this, op.lhs, context->GetInsGenerator()));
+            AppendToContext(context, std::make_shared<CcuRepNot>(context->GetInsGenerator(), *this, op.lhs));
             break;
         }
         default: {
@@ -248,11 +248,11 @@ void Variable::operator=(CcuShiftOperator<Variable, Variable> op)
 {
     switch (op.type) {
         case CcuShiftType::RIGHT: {
-            AppendToContext(context, std::make_shared<CcuRepShR>(*this, op.lhs, op.rhs, context->GetInsGenerator()));
+            AppendToContext(context, std::make_shared<CcuRepShR>(context->GetInsGenerator(), *this, op.lhs, op.rhs));
             break;
         }
         case CcuShiftType::LEFT: {
-            AppendToContext(context, std::make_shared<CcuRepShL>(*this, op.lhs, op.rhs, context->GetInsGenerator()));
+            AppendToContext(context, std::make_shared<CcuRepShL>(context->GetInsGenerator(), *this, op.lhs, op.rhs));
             break;
         }
         default: {
@@ -263,12 +263,12 @@ void Variable::operator=(CcuShiftOperator<Variable, Variable> op)
 
 void Variable::operator<<=(const Variable &other) const
 {
-    AppendToContext(context, std::make_shared<CcuRepShL>(*this, other, context->GetInsGenerator()));
+    AppendToContext(context, std::make_shared<CcuRepShL>(context->GetInsGenerator(), *this, other));
 }
 
 void Variable::operator>>=(const Variable &other) const
 {
-    AppendToContext(context, std::make_shared<CcuRepShR>(*this, other, context->GetInsGenerator()));
+    AppendToContext(context, std::make_shared<CcuRepShR>(context->GetInsGenerator(), *this, other));
 }
 
 Address::Address(CcuRepContext* context) : CcuVirRes(context)
@@ -423,11 +423,11 @@ void Address::operator=(CcuShiftOperator<Variable, Variable> op)
 {
     switch (op.type) {
         case CcuShiftType::LEFT: {
-            AppendToContext(context, std::make_shared<CcuRepShL>(*this, op.lhs, op.rhs, context->GetInsGenerator()));
+            AppendToContext(context, std::make_shared<CcuRepShL>(context->GetInsGenerator(), *this, op.lhs, op.rhs));
             break;
         }
         case CcuShiftType::RIGHT: {
-            AppendToContext(context, std::make_shared<CcuRepShR>(*this, op.lhs, op.rhs, context->GetInsGenerator()));
+            AppendToContext(context, std::make_shared<CcuRepShR>(context->GetInsGenerator(), *this, op.lhs, op.rhs));
             break;
         }
         default: {
@@ -438,12 +438,12 @@ void Address::operator=(CcuShiftOperator<Variable, Variable> op)
 
 void Address::operator<<=(const Variable &other) const
 {
-    AppendToContext(context, std::make_shared<CcuRepShL>(*this, other, context->GetInsGenerator()));
+    AppendToContext(context, std::make_shared<CcuRepShL>(context->GetInsGenerator(), *this, other));
 }
 
 void Address::operator>>=(const Variable &other) const
 {
-    AppendToContext(context, std::make_shared<CcuRepShR>(*this, other, context->GetInsGenerator()));
+    AppendToContext(context, std::make_shared<CcuRepShR>(context->GetInsGenerator(), *this, other));
 }
 
 LocalNotify::LocalNotify(CcuRepContext* context) : CcuVirRes(context)

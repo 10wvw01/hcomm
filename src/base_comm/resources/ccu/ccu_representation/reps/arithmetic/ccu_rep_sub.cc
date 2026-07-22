@@ -116,27 +116,21 @@ std::string CcuRepSub::Describe()
         }
         case MinusSubType::ADDR_MINUS_VAR_TO_ADDR: {
             return Hccl::StringFormat("address[%u] = address[%u] - Variable[%u]", addrC.Id(), addrA.Id(), varB.Id());
-            break;
         }
         case MinusSubType::ADDR_MINUS_IMMED_TO_ADDR: {
             return Hccl::StringFormat("address[%u] = address[%u] - Immed[%u]", addrC.Id(), addrA.Id(), immedB);
-            break;
         }
         case MinusSubType::SELF_SUB_VAR_ADDRESS: {
             return Hccl::StringFormat("address[%u] -= Variable[%u]", addrA.Id(), varB.Id());
-            break;
         }
         case MinusSubType::SELF_SUB_IMMED_ADDRESS: {
             return Hccl::StringFormat("address[%u] -= Immed[%u]", addrA.Id(), immedB);
-            break;
         }
         case MinusSubType::VAR_MINUS_IMMED_TO_ADDR: {
             return Hccl::StringFormat("address[%u] = Variable[%u] - Immed[%u]", addrC.Id(), varA.Id(), immedB);
-            break;
         }
         case MinusSubType::ADDR_MINUS_IMMED_TO_VAR: {
             return Hccl::StringFormat("Variable[%u] = address[%u] - Immed[%u]", varC.Id(), addrA.Id(), immedB);
-            break;
         }
         default: {
             return Hccl::StringFormat("Invalid Sub");

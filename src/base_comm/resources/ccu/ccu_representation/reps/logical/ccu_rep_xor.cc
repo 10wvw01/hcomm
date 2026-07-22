@@ -17,14 +17,14 @@
 namespace hcomm {
 namespace CcuRep {
 
-CcuRepXor::CcuRepXor(const Variable &varC, const Variable &varA, const Variable &varB, CcuInsGeneraterBase* insGenPtr)
+CcuRepXor::CcuRepXor(CcuInsGeneraterBase* insGenPtr, const Variable &varC, const Variable &varA, const Variable &varB)
     : subType(XorSubType::VAR_XOR_VAR_TO_VAR), varA(varA), varB(varB), varC(varC), insGenPtr(insGenPtr)
 {
     type       = CcuRepType::XOR;
     instrCount = insGenPtr->GetInstrCount(type);
 }
 
-CcuRepXor::CcuRepXor(const Variable &varC, const Variable &varB, CcuInsGeneraterBase* insGenPtr)
+CcuRepXor::CcuRepXor(CcuInsGeneraterBase* insGenPtr, const Variable &varC, const Variable &varB)
     : subType(XorSubType::SELF_XOR_VAR_VARIABLE), varB(varB), varC(varC), insGenPtr(insGenPtr)
 {
     type       = CcuRepType::XOR;

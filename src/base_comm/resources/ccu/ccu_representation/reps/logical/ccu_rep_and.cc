@@ -16,14 +16,14 @@
 namespace hcomm {
 namespace CcuRep {
 
-CcuRepAnd::CcuRepAnd(const Variable &varC, const Variable &varA, const Variable &varB, CcuInsGeneraterBase* insGenPtr)
+CcuRepAnd::CcuRepAnd(CcuInsGeneraterBase* insGenPtr, const Variable &varC, const Variable &varA, const Variable &varB)
     : subType(AndSubType::VAR_AND_VAR_TO_VAR), varA(varA), varB(varB), varC(varC), insGenPtr(insGenPtr)
 {
     type       = CcuRepType::AND;
     instrCount = insGenPtr->GetInstrCount(type);
 }
 
-CcuRepAnd::CcuRepAnd(const Variable &varC, const Variable &varB, CcuInsGeneraterBase* insGenPtr)
+CcuRepAnd::CcuRepAnd(CcuInsGeneraterBase* insGenPtr, const Variable &varC, const Variable &varB)
     : subType(AndSubType::SELF_AND_VAR_VARIABLE), varB(varB), varC(varC), insGenPtr(insGenPtr)
 {
     type       = CcuRepType::AND;

@@ -95,7 +95,6 @@ CcuRepTranslator::CcuRepTranslator(int32_t deviceLogicId, uint8_t dieId,
     // 获取hbm token信息
     transDep.memTokenInfo = hbmTokenInfo;
 
-    // todo: 换个名字，容易有歧义
     ccuVersion = CcuVersion::INVALID;
     ret = CcuDevMgrImp::GetCcuVersion(transDep.logicalId, ccuVersion);
     if (ret != HcclResult::HCCL_SUCCESS || ccuVersion == CcuVersion::CCU_INVALID) {

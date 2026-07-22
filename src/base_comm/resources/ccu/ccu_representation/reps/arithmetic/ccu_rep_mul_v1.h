@@ -8,8 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef HCOMM_CCU_REPRESENTATION_MULTI_H
-#define HCOMM_CCU_REPRESENTATION_MULTI_H
+#ifndef HCOMM_CCU_REPRESENTATION_MULT_H
+#define HCOMM_CCU_REPRESENTATION_MULT_H
 
 #include "ccu_rep_base_v1.h"
 #include "ccu_datatype_v1.h"
@@ -58,4 +58,4 @@ private:
 
 }; // namespace CcuRep
 }; // namespace hcomm
-#endif // HCOMM_CCU_REPRESENTATION_MULTI_H
+#endif // HCOMM_CCU_REPRESENTATION_MULT_H

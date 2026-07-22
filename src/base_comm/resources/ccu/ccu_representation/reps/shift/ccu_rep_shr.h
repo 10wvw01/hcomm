@@ -8,8 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef HCCL_CCU_REPRESENTATION_SHR_V121_H
-#define HCCL_CCU_REPRESENTATION_SHR_V121_H
+#ifndef HCCL_CCU_REPRESENTATION_SHR_H
+#define HCCL_CCU_REPRESENTATION_SHR_H
 
 #include "ccu_rep_base_v1.h"
 #include "ccu_datatype_v1.h"
@@ -19,10 +19,10 @@ namespace CcuRep {
 
 class CcuRepShR : public CcuRepBase {
 public:
-    explicit CcuRepShR(const Variable &varD, const Variable &varN, const Variable &varM, CcuInsGeneraterBase* insGenPtr);
-    explicit CcuRepShR(const Variable &varD, const Variable &varM, CcuInsGeneraterBase* insGenPtr);
-    explicit CcuRepShR(const Address &addrD, const Variable &varN, const Variable &varM, CcuInsGeneraterBase* insGenPtr);
-    explicit CcuRepShR(const Address &addrD, const Variable &varM, CcuInsGeneraterBase* insGenPtr);
+    CcuRepShR(CcuInsGeneraterBase* insGenPtr, const Variable &varD, const Variable &varN, const Variable &varM);
+    CcuRepShR(CcuInsGeneraterBase* insGenPtr, const Variable &varD, const Variable &varM);
+    CcuRepShR(CcuInsGeneraterBase* insGenPtr, const Address &addrD, const Variable &varN, const Variable &varM);
+    CcuRepShR(CcuInsGeneraterBase* insGenPtr, const Address &addrD, const Variable &varM);
     bool Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, const TransDep &dep) override;
     ShiftSubType GetShiftSubType()
     {
@@ -71,4 +71,4 @@ private:
 
 };     // namespace CcuRep
 };     // namespace hcomm
-#endif // HCCL_CCU_REPRESENTATION_SHR_V121_H
+#endif // HCCL_CCU_REPRESENTATION_SHR_H
