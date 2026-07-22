@@ -120,6 +120,15 @@ TEST_F(RankGraph64Plus1Test, test_RankGraph_Build_without_Backup)
         EXPECT_EQ(rankGraph->peers_[i]->GetNodeId(), i);
         EXPECT_EQ(rankGraph->peers_[i]->GetLevels().size(), 2);
     }
+    // topo 中 net_layer=99 的 0/9 噪声端口不能污染 rankTable 定义的 layer 0 接口
+    for (const auto &rankPeer : rankGraph->peers_) {
+        const auto layer0Ifaces = rankPeer.second->GetIfacesByLayer(0);
+        EXPECT_FALSE(layer0Ifaces.empty());
+        for (const auto &iface : layer0Ifaces) {
+            ASSERT_NE(nullptr, iface);
+            EXPECT_EQ(0, iface->GetPorts().count("0/9"));
+        }
+    }
     // check fabGroups
     // check level0 az0-rack0
     NetInstance* netInstL0 = rankGraph->GetNetInstanceByNetInstId(0, "az0-rack0");

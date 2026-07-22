@@ -50,6 +50,26 @@ void TopoInfo::Deserialize(const nlohmann::json &topoInfoJson)
 
     DeserializePeers(topoInfoJson);
     DeserializeEdges(topoInfoJson);
+
+    u32 peer2PeerEdgeCount = 0;
+    u32 peer2NetEdgeCount = 0;
+    for (const auto &edge : edges) {
+        if (edge.linkType == LinkType::PEER2PEER) {
+            ++peer2PeerEdgeCount;
+        } else if (edge.linkType == LinkType::PEER2NET) {
+            ++peer2NetEdgeCount;
+        }
+    }
+
+    u32 ignoredLegacyNetLayerCount = 0;
+    for (const auto &edgeJson : topoInfoJson.at("edge_list")) {
+        if (edgeJson.contains("net_layer")) {
+            ++ignoredLegacyNetLayerCount;
+        }
+    }
+    HCCL_DEBUG("[TopoInfo::%s] deserialize summary: peers[%zu], edges[%zu], PEER2PEER[%u], PEER2NET[%u], "
+               "ignored legacy net_layer[%u]",
+        __func__, peers.size(), edges.size(), peer2PeerEdgeCount, peer2NetEdgeCount, ignoredLegacyNetLayerCount);
 }
 
 void TopoInfo::DeserializePeers(const nlohmann::json &topoInfoJson)

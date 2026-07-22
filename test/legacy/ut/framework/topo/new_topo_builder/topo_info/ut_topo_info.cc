@@ -443,7 +443,7 @@ DevType devType = DevType::DEV_TYPE_910A;
 			    "position": "DEVICE"
 		    },
 		    {
-                "net_layer": 0,
+                "net_layer": 1,
                 "link_type": "PEER2PEER",
 			    "protocols": ["UB_CTP"],
                 "topo_type": "1DMESH",

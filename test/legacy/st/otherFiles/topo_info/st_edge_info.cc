@@ -189,13 +189,12 @@ TEST_F(EdgeParserTest, St_Deserialize_When_NeededFieldMissing_Expect_Exception) 
     EXPECT_THROW(edgeParser.ParseString(edgeString, edgeInfo), InvalidParamsException);
 }
 
-// 旧 topo.json 中的 net_layer 即使越界也应被忽略
-TEST_F(EdgeParserTest, St_Deserialize_When_LegacyNetLayerOutOfRange_Expect_Success) {
+// 旧 topo.json 中不同或越界的 net_layer 都应被忽略，解析结果与不带该字段时一致
+TEST_F(EdgeParserTest, St_Deserialize_When_LegacyNetLayerDifferentOrOutOfRange_Expect_SameEdge) {
     DevType devType = DevType::DEV_TYPE_910A;
     MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));
-    
-    std::string edgeString = R"({
-			"net_layer": 8,
+
+    std::string edgeStringWithoutNetLayer = R"({
 			"link_type": "PEER2PEER",
 			"protocols": ["UB_CTP"],
             "topo_type": "1DMESH",
@@ -206,10 +205,22 @@ TEST_F(EdgeParserTest, St_Deserialize_When_LegacyNetLayerOutOfRange_Expect_Succe
 			"local_b_ports": ["0/1"],
 			"position": "DEVICE"
 		})";
-    
+
+    nlohmann::json edgeJsonWithoutNetLayer = nlohmann::json::parse(edgeStringWithoutNetLayer);
+    nlohmann::json edgeJsonWithDifferentNetLayer = edgeJsonWithoutNetLayer;
+    nlohmann::json edgeJsonWithOutOfRangeNetLayer = edgeJsonWithoutNetLayer;
+    edgeJsonWithDifferentNetLayer["net_layer"] = 1;
+    edgeJsonWithOutOfRangeNetLayer["net_layer"] = 8;
+
     JsonParser  edgeParser;
-    EdgeInfo edgeInfo;
-    EXPECT_NO_THROW(edgeParser.ParseString(edgeString, edgeInfo));
+    EdgeInfo edgeWithoutNetLayer;
+    EdgeInfo edgeWithDifferentNetLayer;
+    EdgeInfo edgeWithOutOfRangeNetLayer;
+    EXPECT_NO_THROW(edgeParser.ParseString(edgeStringWithoutNetLayer, edgeWithoutNetLayer));
+    EXPECT_NO_THROW(edgeParser.ParseString(edgeJsonWithDifferentNetLayer.dump(), edgeWithDifferentNetLayer));
+    EXPECT_NO_THROW(edgeParser.ParseString(edgeJsonWithOutOfRangeNetLayer.dump(), edgeWithOutOfRangeNetLayer));
+    EXPECT_TRUE(edgeWithoutNetLayer == edgeWithDifferentNetLayer);
+    EXPECT_TRUE(edgeWithoutNetLayer == edgeWithOutOfRangeNetLayer);
 }
 
 // 无效的LinkProtocol

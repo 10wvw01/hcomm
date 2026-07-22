@@ -200,6 +200,30 @@ TEST_F(RankGraphBuilderTest, Ut_Build_When_TopoWithoutNetLayer_Expect_UseRankTab
     EXPECT_EQ(2, pathsLayer2[0].links.size());
 }
 
+TEST_F(RankGraphBuilderTest, Ut_ConstructConnI_When_PortMapEmpty_Expect_OnlyPcieCreatesD2hIface)
+{
+    const std::map<std::string, std::vector<IpAddress>> emptyPortAddrMap;
+    auto pcieIface = std::make_shared<PhyTopo::ConnInterface>(
+        std::set<std::string>{"0/0"}, AddrPosition::DEVICE, LinkType::PEER2PEER,
+        std::set<LinkProtocol>{LinkProtocol::PCIE});
+    MOCKER(HrtRaSocketGetVnicIpInfos).stubs();
+
+    auto pcieNetIfaces = ConstructConnIFromPhyTopoConnIAndPortMap(
+        pcieIface, emptyPortAddrMap, TopoType::CLOS, 0, 0);
+
+    ASSERT_EQ(1, pcieNetIfaces.size());
+    EXPECT_EQ(std::set<std::string>{"d2h"}, pcieNetIfaces[0]->GetPorts());
+    EXPECT_EQ(std::set<LinkProtocol>{LinkProtocol::PCIE}, pcieNetIfaces[0]->GetLinkProtocols());
+
+    auto unmatchedIface = std::make_shared<PhyTopo::ConnInterface>(
+        std::set<std::string>{"0/9"}, AddrPosition::DEVICE, LinkType::PEER2PEER,
+        std::set<LinkProtocol>{LinkProtocol::UB_CTP});
+    auto unmatchedNetIfaces = ConstructConnIFromPhyTopoConnIAndPortMap(
+        unmatchedIface, emptyPortAddrMap, TopoType::CLOS, 0, 0);
+
+    EXPECT_TRUE(unmatchedNetIfaces.empty());
+}
+
 TEST_F(RankGraphBuilderTest, Init_error)
 {
     CommunicatorImpl comm;
