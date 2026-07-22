@@ -10,6 +10,8 @@
 
 #include "aicpu_task_cache.h"
 
+#include <cstring>
+
 #include "aicpu_task_utils.h"
 #include "log.h"
 
@@ -40,7 +42,7 @@ AicpuTaskCache::~AicpuTaskCache()
         "entryCnt[%zu], cacheBytes_[%llu]", this, entryCnt, cacheBytes_);
 }
 
-HcclResult AicpuTaskCache::FindEntry(const std::string& cacheTag, AicpuTaskCacheEntry** entryPtrPtr) const
+HcclResult AicpuTaskCache::FindEntry(const char *cacheTag, AicpuTaskCacheEntry** entryPtrPtr) const
 {
     std::shared_lock<std::shared_timed_mutex> lock(cacheMtx_); // 读锁
 
@@ -50,16 +52,16 @@ HcclResult AicpuTaskCache::FindEntry(const std::string& cacheTag, AicpuTaskCache
     if (constIter != cacheHashMap_.cend()) {
         *entryPtrPtr = constIter->second;
         CHK_PTR_NULL(*entryPtrPtr);
-        HCCL_INFO("[AicpuTaskCache][FindEntry] find cache entry for cacheTag[%s]", cacheTag.c_str());
+        HCCL_INFO("[AicpuTaskCache][FindEntry] find cache entry for cacheTag[%s]", cacheTag);
     } else {
         *entryPtrPtr = nullptr;
-        HCCL_INFO("[AicpuTaskCache][FindEntry] not find cache entry for cacheTag[%s]", cacheTag.c_str());
+        HCCL_INFO("[AicpuTaskCache][FindEntry] not find cache entry for cacheTag[%s]", cacheTag);
     }
 
     return HCCL_SUCCESS;
 }
 
-HcclResult AicpuTaskCache::AddEntry(const std::string& cacheTag, AicpuTaskCacheEntry** entryPtrPtr)
+HcclResult AicpuTaskCache::AddEntry(const char *cacheTag, AicpuTaskCacheEntry** entryPtrPtr)
 {
     std::lock_guard<std::shared_timed_mutex> lock(cacheMtx_); // 写锁
 
@@ -68,7 +70,7 @@ HcclResult AicpuTaskCache::AddEntry(const std::string& cacheTag, AicpuTaskCacheE
     // 检查cache容量
     if (cacheBytes_ >= maxCacheBytes_) {
         HCCL_INFO("[AicpuTaskCache][AddEntry] cacheBytes[%llu] >= maxCacheBytes[%llu] -> aicpu task cache is full "
-            "not add cache entry for cacheTag[%s]", cacheBytes_, maxCacheBytes_, cacheTag.c_str());
+            "not add cache entry for cacheTag[%s]", cacheBytes_, maxCacheBytes_, cacheTag);
         *entryPtrPtr = nullptr;
         return HCCL_SUCCESS;
     }
@@ -79,7 +81,7 @@ HcclResult AicpuTaskCache::AddEntry(const std::string& cacheTag, AicpuTaskCacheE
 
     CacheHashMap::iterator iter = cacheHashMap_.find(cacheTag);
     CHK_PRT_RET(iter != cacheHashMap_.end(),
-        HCCL_ERROR("[AicpuTaskCache][AddEntry] cache entry for cacheTag[%s] exists", cacheTag.c_str()),
+        HCCL_ERROR("[AicpuTaskCache][AddEntry] cache entry for cacheTag[%s] exists", cacheTag),
         HCCL_E_INTERNAL);
 
     // 初始化new cache entry
@@ -90,7 +92,7 @@ HcclResult AicpuTaskCache::AddEntry(const std::string& cacheTag, AicpuTaskCacheE
     std::pair<CacheHashMap::iterator, bool> insertResult = cacheHashMap_.emplace(cacheTag, newCacheEntryPtr);
     if (UNLIKELY(!(insertResult.second))) {
         HCCL_ERROR("[AicpuTaskCache][AddEntry] fail to insert a new cache entry for cacheTag[%s]",
-            cacheTag.c_str());
+            cacheTag);
 
         delete newCacheEntryPtr;
         newCacheEntryPtr = nullptr;
@@ -98,7 +100,7 @@ HcclResult AicpuTaskCache::AddEntry(const std::string& cacheTag, AicpuTaskCacheE
         return HCCL_E_INTERNAL;
     } else {
         HCCL_INFO("[AicpuTaskCache][AddEntry] add a new cache entry for cacheTag[%s] cacheHashMap_.size[%zu]",
-            cacheTag.c_str(), cacheHashMap_.size());
+            cacheTag, cacheHashMap_.size());
 
         iter = insertResult.first;
         *entryPtrPtr = iter->second;
@@ -108,28 +110,28 @@ HcclResult AicpuTaskCache::AddEntry(const std::string& cacheTag, AicpuTaskCacheE
     return HCCL_SUCCESS;
 }
 
-HcclResult AicpuTaskCache::IncCacheBytes(const std::string& cacheTag, const uint64_t entryBytes)
+HcclResult AicpuTaskCache::IncCacheBytes(const char *cacheTag, const uint64_t entryBytes)
 {
     std::lock_guard<std::shared_timed_mutex> lock(cacheMtx_); // 写锁
 
     cacheBytes_ += entryBytes;
-    cacheBytes_ += cacheTag.size();
+    cacheBytes_ += strlen(cacheTag);
     cacheBytes_ += sizeof(AicpuTaskCacheEntry*);
 
     HCCL_INFO("[AicpuTaskCache][IncCacheBytes] add entryBytes[%llu] + cacheTag[%zu] + AicpuTaskCacheEntry*[%llu] -> "
         "cacheBytes[%llu] (maxCacheBytes[%llu])",
-        entryBytes, cacheTag.size(), sizeof(AicpuTaskCacheEntry*), cacheBytes_, maxCacheBytes_);
+        entryBytes, strlen(cacheTag), sizeof(AicpuTaskCacheEntry*), cacheBytes_, maxCacheBytes_);
 
     return HCCL_SUCCESS;
 }
 
-HcclResult AicpuTaskCache::ClearEntry(const std::string& cacheTag)
+HcclResult AicpuTaskCache::ClearEntry(const char *cacheTag)
 {
     std::lock_guard<std::shared_timed_mutex> lock(cacheMtx_); // 写锁
 
     CacheHashMap::iterator iter = cacheHashMap_.find(cacheTag);
     if (iter != cacheHashMap_.end()) {
-        HCCL_INFO("[AicpuTaskCache][ClearEntry] clear cache entry for cacheTag[%s]", cacheTag.c_str());
+        HCCL_INFO("[AicpuTaskCache][ClearEntry] clear cache entry for cacheTag[%s]", cacheTag);
 
         // 获取entry bytes
         AicpuTaskCacheEntry* entryPtr = iter->second;
@@ -137,7 +139,7 @@ HcclResult AicpuTaskCache::ClearEntry(const std::string& cacheTag)
         const uint64_t entryBytes = entryPtr->GetEntryBytes();
 
         // 计算clear bytes
-        const uint64_t clearBytes = entryBytes + cacheTag.size() + sizeof(AicpuTaskCacheEntry*);
+        const uint64_t clearBytes = entryBytes + strlen(cacheTag) + sizeof(AicpuTaskCacheEntry*);
 
         // 更新cache bytes
         if (cacheBytes_ > clearBytes) {
@@ -148,7 +150,7 @@ HcclResult AicpuTaskCache::ClearEntry(const std::string& cacheTag)
 
         HCCL_INFO("[AicpuTaskCache][ClearEntry] dec entryBytes[%llu] + cacheTag[%zu] + AicpuTaskCacheEntry*[%llu] -> "
             "cacheBytes[%llu] (maxCacheBytes[%llu])",
-            entryBytes, cacheTag.size(), sizeof(AicpuTaskCacheEntry*), cacheBytes_, maxCacheBytes_);
+            entryBytes, strlen(cacheTag), sizeof(AicpuTaskCacheEntry*), cacheBytes_, maxCacheBytes_);
 
         // 释放cache entry
         delete entryPtr;
@@ -158,7 +160,7 @@ HcclResult AicpuTaskCache::ClearEntry(const std::string& cacheTag)
         // 释放cacheTag-entryPtr mapping
         cacheHashMap_.erase(iter);
     } else {
-        HCCL_INFO("[AicpuTaskCache][ClearEntry] not find cache entry for cacheTag[%s]", cacheTag.c_str());
+        HCCL_INFO("[AicpuTaskCache][ClearEntry] not find cache entry for cacheTag[%s]", cacheTag);
     }
 
     return HCCL_SUCCESS;

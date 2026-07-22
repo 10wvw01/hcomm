@@ -240,9 +240,9 @@ private:
     HcclResult ReportSqeArrayProfiling_(size_t arrayIdx, const uint64_t *baseAddrs,
         const uint64_t *memSizes, const uint32_t count, u64 beginTime);
     HcclResult ReportSqeProfiling_(uint8_t *sqePtr, size_t arrayIdx, uint32_t sqeIdx, const uint64_t *baseAddrs,
-        const uint64_t *memSizes, const uint32_t count, u64 beginTime);
+        const uint64_t *memSizes, const uint32_t count, u64 beginTime, const u32 sqId);
     HcclResult ReportDbSqeProfiling_(uint8_t *dbSqePtr, size_t arrayIdx, uint32_t dbSqeIdx, const uint64_t *baseAddrs,
-        const uint64_t *memSizes, const uint32_t count, Hccl::TaskParam *taskParam);
+        const uint64_t *memSizes, const uint32_t count, Hccl::TaskParam *taskParam, const u32 sqId);
 
     // SubmitCacheEntry子方法
     inline HcclResult SubmitSqeAddrRefreshInfo_();

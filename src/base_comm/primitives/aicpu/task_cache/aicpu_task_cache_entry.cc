@@ -547,7 +547,7 @@ inline HcclResult AicpuTaskCacheEntry::AddSqeArray_(
             if (dbSqeTmpInfo.isReportTask) {
                 // dbSqeLocInfoMap_中一定不存在对应的DbSqeProfInfo
                 CHK_PRT_RET(dbSqeLocInfoMap_.find(dbSqeLocation) != dbSqeLocInfoMap_.end(),
-                    HCCL_ERROR("[AicpuTaskCacheEntry]AddSqeArray_] DbSqeLocation[%u, %u] already exists in "
+                    HCCL_ERROR("[AicpuTaskCacheEntry][AddSqeArray_] DbSqeLocation[%u, %u] already exists in "
                                "dbSqeLocInfoMap_ for streamId[%u]",
                         dbSqeLocation.sqeArrayIdx, dbSqeLocation.dbSqeIdx, streamId),
                     HCCL_E_INTERNAL);
@@ -1170,7 +1170,7 @@ inline HcclResult AicpuTaskCacheEntry::RefreshDbSqe_(WqeTaskArrayInfo &wqeTaskAr
 }
 
 HcclResult AicpuTaskCacheEntry::ReportDbSqeProfiling_(uint8_t *dbSqePtr, size_t arrayIdx, uint32_t dbSqeIdx, const uint64_t *baseAddrs,
-    const uint64_t *memSizes, const uint32_t count, Hccl::TaskParam *taskParam)
+    const uint64_t *memSizes, const uint32_t count, Hccl::TaskParam *taskParam, const u32 sqId)
 {
     // 注意: 参考ub_transport_lite_impl.cc构造并上报TaskParam
 
@@ -1197,13 +1197,6 @@ HcclResult AicpuTaskCacheEntry::ReportDbSqeProfiling_(uint8_t *dbSqePtr, size_t 
         HCCL_ERROR("[AicpuTaskCacheEntry][ReportDbSqeProfiling_] sqeHeaderPtr->type[%u] is not RT_91095_SQE_TYPE_UBDMA", sqeHeaderPtr->type),
         HCCL_E_INTERNAL);
     const u32 taskId = (sqeHeaderPtr->taskId << 16) | (sqeHeaderPtr->rtStreamId);
-
-    // 获取DbSqe对应的sqId
-    // 注意: aicpuTsThreadPtr已在AddSqeArray校验, 无需再校验
-    const SqeArrayInfo& sqeArrayInfo = sqeArrayInfos_[arrayIdx];
-    StreamLite *streamLite = reinterpret_cast<StreamLite *>(sqeArrayInfo.aicpuTsThreadPtr->GetStreamLitePtr());
-    CHK_PTR_NULL(streamLite);
-    const u32 sqId = streamLite->GetSqId();
 
     HCCL_INFO("[AicpuTaskCacheEntry][ReportDbSqeProfiling_] report %lluth DbSqe profiling in %lluth SQE array: dbSqeType[%u], taskId[%u], sqId[%u]",
         dbSqeIdx, arrayIdx, sqeHeaderPtr->type, taskId, sqId);
@@ -1313,7 +1306,7 @@ inline HcclResult AicpuTaskCacheEntry::FillTaskParamReduce_(Hccl::TaskParam *tas
 }
 
 HcclResult AicpuTaskCacheEntry::ReportSqeProfiling_(uint8_t *sqePtr, size_t arrayIdx, uint32_t sqeIdx, const uint64_t *baseAddrs,
-    const uint64_t *memSizes, const uint32_t count, u64 beginTime)
+    const uint64_t *memSizes, const uint32_t count, u64 beginTime, const u32 sqId)
 {
     // 注意: 参考aicpu_ts_thread.cc构造并上报TaskParam
 
@@ -1322,12 +1315,8 @@ HcclResult AicpuTaskCacheEntry::ReportSqeProfiling_(uint8_t *sqePtr, size_t arra
     const Rt91095StarsSqeType sqeType = static_cast<Rt91095StarsSqeType>(sqeHeaderPtr->type);
     const u32 taskId = (sqeHeaderPtr->taskId << 16) | (sqeHeaderPtr->rtStreamId);
 
-    // 获取SQE对应的sqId
-    // 注意: aicpuTsThreadPtr已在AddSqeArray校验, 无需再校验
+
     const SqeArrayInfo& sqeArrayInfo = sqeArrayInfos_[arrayIdx];
-    StreamLite *streamLite = reinterpret_cast<StreamLite *>(sqeArrayInfo.aicpuTsThreadPtr->GetStreamLitePtr());
-    CHK_PTR_NULL(streamLite);
-    const u32 sqId = streamLite->GetSqId();
 
     HCCL_INFO("[AicpuTaskCacheEntry][ReportSqeProfiling_] report %lluth SQE profiling in %lluth SQE array: sqeType[%d] sqId[%d] taskId[%u]",
         sqeIdx, arrayIdx, sqeType, sqId, taskId);
@@ -1336,7 +1325,7 @@ HcclResult AicpuTaskCacheEntry::ReportSqeProfiling_(uint8_t *sqePtr, size_t arra
     Hccl::TaskParam taskParam{};
     switch (sqeType) {
         case Rt91095StarsSqeType::RT_91095_SQE_TYPE_UBDMA:
-            CHK_RET(ReportDbSqeProfiling_(sqePtr, arrayIdx, sqeIdx, baseAddrs, memSizes, count, &taskParam));
+            CHK_RET(ReportDbSqeProfiling_(sqePtr, arrayIdx, sqeIdx, baseAddrs, memSizes, count, &taskParam, sqId));
             break;
         case Rt91095StarsSqeType::RT_91095_SQE_TYPE_NOTIFY_RECORD:
         case Rt91095StarsSqeType::RT_91095_SQE_TYPE_NOTIFY_WAIT:
@@ -1408,8 +1397,14 @@ HcclResult AicpuTaskCacheEntry::ReportSqeArrayProfiling_(size_t arrayIdx, const 
     // sqe数组
     uint8_t *sqePtr = sqeArrayInfo.sqeArray; // 注意: sqePtr已在AddSqeArray校验, 无需再校验
     uint64_t sqeCount = sqeArrayInfo.sqeCount;
+
+    // 获取SQE对应的sqId
+    // 注意: aicpuTsThreadPtr已在AddSqeArray校验, 无需再校验
+    StreamLite *streamLite = reinterpret_cast<StreamLite *>(sqeArrayInfo.aicpuTsThreadPtr->GetStreamLitePtr());
+    CHK_PTR_NULL(streamLite);
+    const u32 sqId = streamLite->GetSqId();
     for (size_t sqeIdx = 0; sqeIdx < sqeCount; ++sqeIdx) {
-        CHK_PRT(ReportSqeProfiling_(sqePtr, arrayIdx, sqeIdx, baseAddrs, memSizes, count, beginTime));
+        CHK_PRT(ReportSqeProfiling_(sqePtr, arrayIdx, sqeIdx, baseAddrs, memSizes, count, beginTime, sqId));
 
         // 切换到下一个SQE
         sqePtr += AC_SQE_SIZE;
