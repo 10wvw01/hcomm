@@ -23,7 +23,7 @@ extern "C" {
 * @ingroup driver
 * @brief Get series of information from the specified Mbuf
 * @attention null
-* @param [in] Mbuf *mbuf: Mbuf addr
+* @param [in] mbuf *mbuf: Mbuf addr
 * @param [out] MbufInfoConverge *mbufInfo: mbuf information
 * @return   0 for success, others for fail
 */
@@ -373,7 +373,7 @@ DLLEXPORT int uadk_crypto_init(void **ctx, uadk_crypto_param *param, int enc);
 /**
  * @ingroup driver
  * @brief alloc mem for ctx.
- * @param [in] ctx   crypto context
+ * @param [in] ctx_   crypto context
  * @param [inout] mem_info    alloc parameter
  * @return   0   success
  * @return   other  fail
@@ -383,7 +383,7 @@ DLLEXPORT int uadk_crypto_alloc (void *ctx_, uadk_mem_info *mem_info);
 /**
  * @ingroup driver
  * @brief update ctx information
- * @param [in] ctx   crypto context
+ * @param [in] ctx_   crypto context
  * @param [in] src_len    source length
  * @param [out] dst_len    destination length
  * @return   0   success
@@ -394,7 +394,7 @@ DLLEXPORT int uadk_crypto_update(void *ctx_, size_t src_len, size_t *dst_len);
 /**
  * @ingroup driver
  * @brief free ctx.
- * @param [in] ctx   crypto context
+ * @param [in] ctx_   crypto context
  * @return   0   success
  * @return   other  fail
  */

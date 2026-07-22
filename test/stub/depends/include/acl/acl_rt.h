@@ -836,7 +836,7 @@ ACL_FUNC_VISIBILITY aclError aclrtSubscribeReport(uint64_t threadId, aclrtStream
  * @brief Add a callback function to be executed on the host
  *        to the task queue of the Stream
  *
- * @param fn [IN]   Specify the callback function to be added
+ * @param userData [IN]   Specify the callback function to be added
  *                  The function prototype of the callback function is:
  *                  typedef void (*aclrtCallback)(void *userData);
  * @param userData [IN]   User data to be passed to the callback function
@@ -2407,7 +2407,7 @@ ACL_FUNC_VISIBILITY aclError aclrtGetOverflowStatus(void *outputAddr, size_t out
  * After calling the aclrtResetOverflowStatus interface,
  * you need to call the aclrtSynchronizeStream interface
  * to ensure that the tasks in the stream have been completed.
- * @param outputSize [IN]  stream
+ * @param stream [IN]  stream
  *
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
@@ -2483,7 +2483,7 @@ ACL_FUNC_VISIBILITY aclrtBinary aclrtCreateBinary(const void *data, size_t dataL
  * @ingroup AscendCL
  * @brief Destroy data of type aclrtBinary
  *
- * @param modelDesc [IN]   aclrtBinary to be destroyed
+ * @param binary [IN]   aclrtBinary to be destroyed
  *
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
@@ -4175,8 +4175,8 @@ ACL_FUNC_VISIBILITY aclError aclrtNpuClearFloatOverFlowStatus(uint32_t checkMode
 /**
  * @ingroup AscendCL
  * @brief Enqueues a host function call in s strea,
- * @param [in] stream  stream handle
- * @param [in] fn      Specify the callback function to be added
+ * @param [in] args  stream handle
+ * @param [in] args      Specify the callback function to be added
  *                     The function prototype of the callback function is:
  *                     typedef void (*aclrtHostFunc)(void *args);
  * @param [in] args    User data to be passed to the callback function

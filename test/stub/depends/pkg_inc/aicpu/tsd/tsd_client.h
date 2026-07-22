@@ -243,7 +243,7 @@ TDT_LIB_EXPORT uint32_t TsdInitFlowGw(const uint32_t logicDeviceId, const InitFl
 * @par Function
 * notify TSDClient close resource
 *
-* @param NA
+* @param logicDeviceId
 * @retval TDT_OK Success
 * @retval OtherValues Failure
 *

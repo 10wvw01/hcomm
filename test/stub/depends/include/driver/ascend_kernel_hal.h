@@ -348,7 +348,7 @@ struct sensorhub_msg_head_stru {
 /**
 * @ingroup driver-stub
 * @brief   This interface is used to configure sensorhub module..
-* @param [in]  hal_kernel_buff_notify_handle handle: notify handle
+* @param [in]  para_cfg handle: notify handle
 * @return   0 Success, others for fail
 */
 int hal_kernel_sensorhub_set_module(struct sensorhub_msg_head_stru *para_cfg);
@@ -480,14 +480,14 @@ struct qos_bw_result_t {
 
 /**
 * @brief register qos master node to ascend qos hal
-* @param [in] const struct qos_master_node *master: qos master node info
+* @param [in] master struct qos_master_node *master: qos master node info
 * @return 0: success, else: fail
 */
 int hal_kernel_qos_node_register(const struct qos_master_node *master);
 
 /**
 * @brief unregister qos master node from ascend qos hal
-* @param [in] const struct qos_master_node *master: qos master node info
+* @param [in] master struct qos_master_node *master: qos master node info
 * @return 0: success, else: fail
 */
 int hal_kernel_qos_node_unregister(const struct qos_master_node *master);

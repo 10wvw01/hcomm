@@ -551,7 +551,7 @@ RTS_API rtError_t rtMemGrpQuery(rtMemGrpQueryInput_t * const input, rtMemGrpQuer
 * @brief buff group query
 * @param [in] devId, cdevice id
 * @param [in] name, group name
-* @param [out] qid, queue id
+* @param [out] qId, queue id
 * @return   0 for success, others for fail
 */
 RTS_API rtError_t rtMemQueueGetQidByName(int32_t devId, const char_t *name, uint32_t *qId);
@@ -589,7 +589,7 @@ RTS_API rtError_t rtEschedWaitEvent(int32_t devId, uint32_t grpId, uint32_t thre
 * @ingroup rtQueueSubscribe
 * @brief queue subscribe
 * @param [in] devId, device id
-* @param [in] qid, queue id
+* @param [in] qId, queue id
 * @param [in] groupId, group id
 * @param [in] type
 
@@ -643,7 +643,7 @@ RTS_API rtError_t rtEschedAckEvent(int32_t devId, rtEventIdType_t evtId,
 * @ingroup rtQueueSubF2NFEvent
 * @brief full to not full event
 * @param [in] devId, device id
-* @param [in] qid, queue id
+* @param [in] qId, queue id
 * @param [in] groupId, group id
 * @return   0 for success, others for fail
 */
@@ -773,8 +773,8 @@ RTS_API rtError_t rtRDMASend(uint32_t sqIndex, uint32_t wqeIndex, rtStream_t stm
 /**
  * @ingroup dvrt_mem
  * @brief HCCL Async memory cpy
- * @param [in] dbindex single device 0
- * @param [in] dbinfo doorbell info
+ * @param [in] dbIndex single device 0
+ * @param [in] dbInfo doorbell info
  * @param [in] stm asynchronized task stream
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
@@ -1103,7 +1103,7 @@ RTS_API rtError_t rtMemQueueAttach(int32_t devId, uint32_t qid, int32_t timeOut)
  * @param [in|out] devPtr   memory pointer
  * @param [in] size   memory size
  * @param [in] flag   mem flag, can use mem attribute set read only.
- * @param [in] moduleid alloc memory module id
+ * @param [in] moduleId alloc memory module id
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  * @return others is error

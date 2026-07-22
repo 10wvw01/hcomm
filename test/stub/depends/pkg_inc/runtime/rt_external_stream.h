@@ -33,7 +33,7 @@ RTS_API rtError_t rtStreamGetSqid(const rtStream_t stm, uint32_t *sqId);
  * @ingroup dvrt_stream
  * @brief get stream cq info
  * @param [in] stm   stream handle
- * @param [out] sqId   stream op cqId
+ * @param [out] cqId   stream op cqId
  * @param [out] cqId   stream op logic cqId
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input

@@ -158,7 +158,7 @@ DLLEXPORT int halBuffCreatePool(struct mp_attr *attr, struct mempool_t **mp);
 * @ingroup driver
 * @brief delete mempool
 * @attention set the pointer mp to null after delete mempool
-* @param [in] struct mempool_t *mp: mempool to delete
+* @param [in] mp mempool_t *mp: mempool to delete
 * @return   0 for success, others for fail
 */
 DLLEXPORT int halBuffDeletePool(struct mempool_t *mp);
@@ -178,7 +178,7 @@ DLLEXPORT int halMbufAlloc(uint64_t size, Mbuf **mbuf) ASCEND_HAL_WEAK;
 * @brief Mbuf alloc from Pool interface
 * @attention null
 * @param [in] poolHandle pHandle: pool handle
-* @param [out] Mbuf **mbuf: Mbuf alloced
+* @param [out] mbuf **mbuf: Mbuf alloced
 * @return   0 for success, others for fail
 */
 DLLEXPORT int halMbufAllocByPool(poolHandle pHandle, Mbuf **mbuf);
@@ -228,7 +228,7 @@ DLLEXPORT int halMbufGetBuffSize(Mbuf *mbuf, uint64_t *totalSize) ASCEND_HAL_WEA
 * @ingroup driver
 * @brief set Data len of Mbuf
 * @attention null
-* @param [in] Mbuf *mbuf: Mbuf addr
+* @param [in] mbuf *mbuf: Mbuf addr
 * @param [in] unsigned int len: data len
 * @return   0 for success, others for fail
 */
@@ -237,7 +237,7 @@ DLLEXPORT int halMbufSetDataLen(Mbuf *mbuf, uint64_t len);
 * @ingroup driver
 * @brief get Data len of Mbuf
 * @attention null
-* @param [in] Mbuf *mbuf: Mbuf addr
+* @param [in] mbuf *mbuf: Mbuf addr
 * @param [out] unsigned int *len: len of the Mbuf data
 * @return   0 for success, others for fail
 */
@@ -247,8 +247,8 @@ DLLEXPORT int halMbufGetDataLen(Mbuf *mbuf, uint64_t *len);
 * @brief Apply for a Mbuf on the shared pool, and then assign the data area of
 *        the source Mbuf to the newly applied Mbuf data area
 * @attention null
-* @param [in] Mbuf *mbuf: Mbuf addr
-* @param [out] Mbuf **newMbuf: new Mbuf addr
+* @param [in] mbuf *mbuf: Mbuf addr
+* @param [out] mbuf **newMbuf: new Mbuf addr
 * @return   0 for success, others for fail
 */
 DLLEXPORT int halMbufCopyRef(Mbuf *mbuf, Mbuf **newMbuf);
@@ -378,7 +378,7 @@ DLLEXPORT int halBuffGetInfo(enum BuffGetCmdType cmd, void *inBuff, unsigned int
 * @ingroup driver
 * @brief free buff by pid
 * @attention null
-* @param [in] int pid: pid of the process
+* @param [in] pid pid: pid of the process
 * @return   0 for success, others for fail
 */
 DLLEXPORT int halBuffRecycleByPid(int pid);

@@ -20,7 +20,7 @@ extern "C" {
 /**
  * @ingroup rt_model
  * @brief add stream sq lock task
- * @param [in]  stream
+ * @param [in]  stm
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
@@ -29,7 +29,7 @@ RTS_API rtError_t rtSetStreamSqLock(rtStream_t stm);
 /**
  * @ingroup rt_model
  * @brief add stream sq unlock task
- * @param [in]  stream
+ * @param [in]  stm
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */

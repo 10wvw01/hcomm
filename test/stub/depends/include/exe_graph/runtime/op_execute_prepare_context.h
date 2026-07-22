@@ -163,7 +163,7 @@ class OpExecutePrepareContext : public ExtendedKernelContext {
 
   /**
    * 设置传递给Launch阶段的参数结构体
-   * @param param 指向数据的指针
+   * @param params 指向数据的指针
    * @param deleter 释放数据的接口，空指针的含义为不需要释放
    * @return 设置结果
    */

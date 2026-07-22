@@ -210,7 +210,7 @@ int32_t StartupResponse(const uint32_t deviceId, const TsdWaitType waitType,
 * @par Function
 * loop to keep process main thread running
 *
-* @param NA
+* @param deviceId
 * @param deviceId [IN] type #unsigned int. Physical device ID
 * @retval 0 Success
 * @retval OtherValues 0 Fail
@@ -254,7 +254,7 @@ int32_t ReportMsgToTsd(const uint32_t deviceId, const TsdWaitType waitType,
 /**
 * @ingroup tsd_event_client
 * @brief reg event call back func to tsdclient
-* @param [in] SubProcEventCallBackInfo : event id, callbackfunc
+* @param [in] regInfo : event id, callbackfunc
 * @return TSD_OK: success, other: error code
 */
 int32_t RegEventMsgCallBackFunc(const struct SubProcEventCallBackInfo *regInfo);

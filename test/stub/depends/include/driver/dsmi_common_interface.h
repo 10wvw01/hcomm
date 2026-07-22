@@ -2195,7 +2195,7 @@ struct dsmi_ub_status {
 * @attention NULL
 * @param [in] device_id  The device id
 * @param [in] item_type The elabel_data type
-* @param [out] elabel_data  data
+* @param [out] elable_data  data
 * @param [out] len  data length
 * @return  0 for success, others for fail
 * @note Support:Ascend310

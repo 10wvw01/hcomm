@@ -124,7 +124,7 @@ class Tensor {
 
   /**
    * 设置Tensor的内存大小
-   * @param Tensor的内存大小
+   * @param size
    */
   void SetSize(const size_t size) {
     tensor_data_.SetSize(size);
@@ -286,7 +286,7 @@ class Tensor {
   }
   /**
    * 设置tensor的placement
-   * @param tensor的placement
+   * @param placement
    */
   void SetPlacement(const TensorPlacement placement) {
     tensor_data_.SetPlacement(placement);

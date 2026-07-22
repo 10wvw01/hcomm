@@ -53,7 +53,7 @@ TRACE_EXPORT TraStatus AtraceSubmit(TraHandle handle, const void *buffer, uint32
 
 /**
  * @brief       Destroy trace handle
- * @param [in]  handle:    trace handle
+ * @param [in]  weak:    trace handle
  * @return      NA
  */
 TRACE_EXPORT void AtraceDestroy(TraHandle handle) __attribute((weak));
@@ -79,14 +79,14 @@ TRACE_EXPORT TraStatus AtraceSubmitByType(TraHandle handle, uint8_t bufferType,
 
 /**
  * @brief           create trace struct entry with name
- * @param [in]      name:       trace struct entry name
+ * @param [in]      weak:       trace struct entry name
  * @return          success:trace struct entry  fail:null
  */
 TRACE_EXPORT TraceStructEntry *AtraceStructEntryCreate(const char *name) __attribute((weak));
 
 /**
  * @brief           destroy trace struct entry
- * @param [in]      name:       trace struct entry name
+ * @param [in]      weak:       trace struct entry name
  * @return          NA
  */
 TRACE_EXPORT void AtraceStructEntryDestroy(TraceStructEntry *en) __attribute((weak));
@@ -126,21 +126,21 @@ TRACE_EXPORT void AtraceStructSetAttr(TraceStructEntry *en, uint8_t type, TraceA
 
 /**
  * @brief       Create trace event.
- * @param [in]  eventName:     event name
+ * @param [in]  weak:     event name
  * @return      event handle
  */
 TRACE_EXPORT TraEventHandle AtraceEventCreate(const char *eventName) __attribute((weak));
 
 /**
  * @brief       Get event handle
- * @param [in]  eventName:     event name
+ * @param [in]  weak:     event name
  * @return      event handle
  */
 TRACE_EXPORT TraEventHandle AtraceEventGetHandle(const char *eventName) __attribute((weak));
 
 /**
  * @brief       Destroy event handle
- * @param [in]  eventHandle:    event handle
+ * @param [in]  weak:    event handle
  * @return      NA
  */
 TRACE_EXPORT void AtraceEventDestroy(TraEventHandle eventHandle) __attribute((weak));
@@ -163,14 +163,14 @@ TRACE_EXPORT TraStatus AtraceEventSetAttr(TraEventHandle eventHandle, const Trac
 
 /**
  * @brief       Report event and save the bound trace log to disk
- * @param [in]  eventHandle:    event handle
+ * @param [in]  weak:    event handle
  * @return      TraStatus
  */
 TRACE_EXPORT TraStatus AtraceEventReportSync(TraEventHandle eventHandle) __attribute((weak));
 
 /**
  * @brief       set global attribute
- * @param [in]  attr:           global attribute
+ * @param [in]  weak:           global attribute
  * @return      TraStatus
  */
 TRACE_EXPORT TraStatus AtraceSetGlobalAttr(const TraceGlobalAttr *attr) __attribute((weak));

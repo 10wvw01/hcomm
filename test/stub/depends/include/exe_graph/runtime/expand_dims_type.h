@@ -58,7 +58,7 @@ class ExpandDimsType {
 
   /**
    * 通过字符串创建一个补维规则
-   * @param expand_dims_type 字符串描述的补维规则
+   * @param ExpandDimsType 字符串描述的补维规则
    */
   explicit ExpandDimsType(const ge::char_t *const expand_dims_type) : ExpandDimsType() {
     if (expand_dims_type == nullptr) {
@@ -86,7 +86,7 @@ class ExpandDimsType {
    * | 低56比特 | 位域    | 使用0、1描述的补维规则 |
    *
    * 为了实现简单，补维规则部分与字符串的顺序相反，例如字符串描述的补维规则为"1100"，那么对应的补维规则为"0011"转换为数字为3
-   * @param expand_dims_type 补维规则
+   * @param ExpandDimsType 补维规则
    */
   explicit ExpandDimsType(const int64_t reshape_type_mask) : ExpandDimsType() {
     if (reshape_type_mask == 0) {

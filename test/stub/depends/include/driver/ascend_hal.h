@@ -534,7 +534,7 @@ typedef enum {
 * @attention
 *   1) This interface cannot be invoked repeatedly.
 *   2) This interface cannot be used together with the open or close interface of an independent module.
-* @param [in]  devId device id
+* @param [in]  devid device id
 * @param [in]  in reserved parameter, user must set 0
 * @param [out]  out reserved parameter
 * @return 0 success, others for fail
@@ -547,7 +547,7 @@ DLLEXPORT drvError_t halDeviceOpen(uint32_t devid, halDevOpenIn *in, halDevOpenO
 *   1) This interface cannot be invoked repeatedly.
 *   2) This interface cannot be used together with the open or close interface of an independent module.
 *   3) The halDeviceOpen interface must be invoked before this interface is used.
-* @param [in]  devId device id
+* @param [in]  devid device id
 * @param [in]  in reserved parameter, user must set 0
 * @return 0 success, others for fail
 */
@@ -565,7 +565,7 @@ typedef struct hal_proc_res_restore_info {
 * @ingroup driver
 * @brief Back up the resources requested by the process
 * @attention  Support repeated calls
-* @param [in] halProcResBackupInfo info
+* @param [in] info info
 * @return 0 success, others for fail
 */
 DLLEXPORT drvError_t halProcessResBackup(halProcResBackupInfo *info);
@@ -574,7 +574,7 @@ DLLEXPORT drvError_t halProcessResBackup(halProcResBackupInfo *info);
 * @ingroup driver
 * @brief Restore the resources requested by the process
 * @attention null
-* @param [in] halProcResRestoreInfo info
+* @param [in] info info
 * @return 0 success, others for fail
 */
 DLLEXPORT drvError_t halProcessResRestore(halProcResRestoreInfo *info);
@@ -583,7 +583,7 @@ DLLEXPORT drvError_t halProcessResRestore(halProcResRestoreInfo *info);
 * @ingroup driver
 * @brief Black box status notification callback function registration Interface
 * @attention null
-* @param [in] drvDeviceStateNotify state_callback
+* @param [in] state_callback state_callback
 * @return 0 success, others for fail
 */
 DLLEXPORT drvError_t drvDeviceStateNotifierRegister(drvDeviceStateNotify state_callback);
@@ -632,7 +632,7 @@ DLLEXPORT drvError_t halGetAPIVersion(int *halAPIVersion);
 * @ingroup driver
 * @brief set runtime API Version
 * @attention null
-* @param [in] must just be __HAL_API_VERSION
+* @param [in] Version just be __HAL_API_VERSION
 * @return
 */
 DLLEXPORT void halSetRuntimeApiVer(int Version);
@@ -663,7 +663,7 @@ DLLEXPORT drvError_t drvDeviceOpen(void **devInfo, uint32_t devId);
  * @ingroup driver
  * @brief close device
  * @attention it will return error when reclose device
- * @param [in] devid:  device id
+ * @param [in] devId:  device id
  * @return   0 for success, others for fail
  */
 DLLEXPORT drvError_t drvDeviceClose(uint32_t devId);
@@ -2714,7 +2714,7 @@ DLLEXPORT hdcError_t halHdcSessionConnectEx(int peer_node, int peer_devid, int p
 * @attention null
 * @param [in]  devid : only support [0, 64)
 * @param [in]  serviceType : select server type
-* @param [out] server : Created HDC server
+* @param [out] pServer : Created HDC server
 * @return   DRV_ERROR_NONE, DRV_ERROR_INVALID_VALUE
 */
 DLLEXPORT drvError_t drvHdcServerCreate(int devid, int serviceType, HDC_SERVER *pServer);
@@ -2760,7 +2760,7 @@ DLLEXPORT drvError_t drvHdcAllocMsg(HDC_SESSION session, struct drvHdcMsg **ppMs
 * @brief Release MSG descriptor for sending and receiving
 * @attention The user applies for a message descriptor before sending and receiving data, and then releases
 * the message descriptor after using it.
-* @param [in]  pMsg   :  Pointer to message descriptor to be released
+* @param [in]  msg   :  Pointer to message descriptor to be released
 * @return   DRV_ERROR_NONE, DRV_ERROR_INVALID_VALUE
 */
 DLLEXPORT drvError_t drvHdcFreeMsg(struct drvHdcMsg *msg);
@@ -2770,7 +2770,7 @@ DLLEXPORT drvError_t drvHdcFreeMsg(struct drvHdcMsg *msg);
 * @attention This interface will clear the Buffer pointer in the message descriptor. For offline scenarios, Reuse
 * will release the original Buffer. For online scenarios, Reuse will not release the original Buffer (the upper
 * layer calls the device memory management interface on the Host to release it).
-* @param [in]  pMsg : The pointer of message need to Reuse
+* @param [in]  msg : The pointer of message need to Reuse
 * @return   DRV_ERROR_NONE, DRV_ERROR_INVALID_VALUE
 */
 DLLEXPORT drvError_t drvHdcReuseMsg(struct drvHdcMsg *msg);
@@ -2779,7 +2779,7 @@ DLLEXPORT drvError_t drvHdcReuseMsg(struct drvHdcMsg *msg);
 * @brief Add the receiving and sending buffer to the MSG descriptor
 * @attention User applies for a message descriptor before sending and receiving data, and then releases the
 * message descriptor after using it.
-* @param [in]  pMsg : The pointer of the message need to be operated
+* @param [in]  msg : The pointer of the message need to be operated
 * @param [in]  pBuf : Buffer pointer to be added
 * @param [in]  len : The length of the effective data to be added
 * @return   DRV_ERROR_NONE, DRV_ERROR_INVALID_VALUE
@@ -2789,10 +2789,10 @@ DLLEXPORT drvError_t drvHdcAddMsgBuffer(struct drvHdcMsg *msg, char *pBuf, int l
 * @ingroup driver
 * @brief Add MSG descriptor to send buffer
 * @attention null
-* @param [in]  pMsg : Pointer to the message descriptor to be manipulated
+* @param [in]  msg : Pointer to the message descriptor to be manipulated
 * @param [in]  index              : The first several buffers need to be obtained, but currently only supports one,
 * be fixed to 0
-* @param [out] ppBuf           : Obtained Buffer pointer
+* @param [out] pBuf           : Obtained Buffer pointer
 * @param [out] pLen              : Length of valid data that can be obtained from the Buffer
 * @return   DRV_ERROR_NONE, DRV_ERROR_INVALID_VALUE
 */
@@ -2975,7 +2975,7 @@ DLLEXPORT drvError_t halHdcGetSessionInfo(HDC_SESSION session, struct drvHdcSess
 * @brief Send data based on HDC Session
 * @attention This interface sends the message encapsulated with the buffer address and length to the peer end.
 * @param [in]  session    : Specify in which session to send data
-* @param [in]  msg : Descriptor pointer for sending messages. The maximum sending length
+* @param [in]  pMsg : Descriptor pointer for sending messages. The maximum sending length
 * must be obtained through the drvHdcGetCapacity function
 * @param [in]  flag               : Reserved parameter, currently fixed 0
 * @param [in]  timeout   : Allow time for send timeout determined by user mode
@@ -3069,7 +3069,7 @@ DLLEXPORT hdcError_t halHdcNotifyRegister(int service_type, struct HdcSessionNot
 * @ingroup driver
 * @brief Unregister all notify for service
 * @attention Only support in UB
-* @param [in]  int service_type : select server type
+* @param [in]  service_type service_type : select server type
 * @return null
 */
 DLLEXPORT void halHdcNotifyUnregister(int service_type);
@@ -3531,7 +3531,7 @@ DLLEXPORT void halBuffPut(Mbuf *mbuf, void *buf);
 * @ingroup driver
 * @brief buff memory pool get interface
 * @attention only take effect in the process which is not the memory alloced process
-* @param [in] void* poolStart : start addr of pool
+* @param [in] poolStart* poolStart : start addr of pool
 * @return   0 for success, others for fail
 */
 DLLEXPORT int halBuffPoolGet(void* poolStart);
@@ -3540,7 +3540,7 @@ DLLEXPORT int halBuffPoolGet(void* poolStart);
 * @ingroup driver
 * @brief buff memory pool put interface
 * @attention must call after buff memory pool get interface
-* @param [in] void* poolStart : start addr of pool
+* @param [in] poolStart* poolStart : start addr of pool
 * @return  0 for success, others for fail
 */
 DLLEXPORT int halBuffPoolPut(void* poolStart);
@@ -3549,7 +3549,7 @@ DLLEXPORT int halBuffPoolPut(void* poolStart);
  * @ingroup driver
  * @brief Mbuf alloc interface
  * @attention null
- * @param [out] Mbuf **mbuf: Mbuf alloced
+ * @param [out] mbuf **mbuf: Mbuf alloced
  * @param [in] unsigned int size: size of Mbuf to alloc
  * @param [in] unsigned int align: align of Mbuf to alloc(32~4096)
  * @param [in] unsigned long flag: huge page flag(bit0~31: mem type, bit32~bit39: devid, bit40~63: resv)
@@ -3563,7 +3563,7 @@ DLLEXPORT int halMbufAllocEx(uint64_t size, unsigned int align, unsigned long fl
 * @ingroup driver
 * @brief verify mbuf is valid
 * @attention null
-* @param [in]  Mbuf *mbuf: mbuf need to verify
+* @param [in]  mbuf *mbuf: mbuf need to verify
 * @param [in]  int type: value 0 check single mbuf, value 1 check mbuf chain
 * @return   0 for success, others for fail
 */
@@ -3574,7 +3574,7 @@ DLLEXPORT int halMbufVerify(Mbuf *mbuf, unsigned int type);
 * @attention null
 * @param [in] void *buff: buff addr
 * @param [in] unsigned int len: buff len
-* @param [out] Mbuf **mbuf: new Mbuf addr
+* @param [out] mbuf **mbuf: new Mbuf addr
 * @return   0 for success, others for fail
 */
 DLLEXPORT int halMbufBuild(void *buff, uint64_t len, Mbuf **mbuf);
@@ -3583,7 +3583,7 @@ DLLEXPORT int halMbufBuild(void *buff, uint64_t len, Mbuf **mbuf);
 * @ingroup driver
 * @brief release mbuf head and return the normal buff
 * @attention buff must be referenced only by this mbuf
-* @param [in] Mbuf *mbuf: mbuf handle
+* @param [in] mbuf *mbuf: mbuf handle
 * @param [out] void **buff: buff addr
 * @param [out] uint64_t *len: buff len that decided by halBuffAlloc
 * @return   0 for success, others for fail
@@ -3702,7 +3702,7 @@ DLLEXPORT drvError_t halBuffDestoryInterGrp(unsigned int grpId) ASCEND_HAL_WEAK;
 * @ingroup driver
 * @brief Get DQS mbuf handle by Mbuf addr
 * @attention null
-* @param [in] Mbuf *mbuf: Mbuf addr
+* @param [in] mbuf *mbuf: Mbuf addr
 * @param [out] uint64_t *handle: DQS mbuf handle
 * @return   0 for success, others for fail
 */
@@ -4672,7 +4672,7 @@ DLLEXPORT drvError_t halQueueQuery(unsigned int devId, QueueQueryCmdType cmd,
 * @attention null
 * @param [in] devId: logic devid
 * @param [in] cmd: set cmd type
-* @param [in] ipPut: cmd related parameters
+* @param [in] input: cmd related parameters
 * @return   0 for success, others for fail
 */
 DLLEXPORT drvError_t halQueueSet(unsigned int devId, QueueSetCmdType cmd, QueueSetInputPara *input);
@@ -4837,7 +4837,7 @@ DLLEXPORT drvError_t  halGetChipFromDevice(int device_id, int *chip_id) ASCEND_H
 * @ingroup driver
 * @brief Get the id of chip of one device
 * @attention NULL
-* @param [in] devID  the device id
+* @param [in] devId  the device id
 * @param [out] chipInfo chip name/type/version information
 * @return  0 for success, others for fail
 */

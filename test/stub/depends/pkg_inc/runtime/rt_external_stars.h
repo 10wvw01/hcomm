@@ -44,7 +44,7 @@ typedef enum tagGeneralCtrlType {
 /**
  * @ingroup rt_stars
  * @brief 5612(tiny) need translate addr
- * @param [out] needTranslate
+ * @param [out] need
  * @return RT_ERROR_NONE for ok, others failed
  */
 RTS_API rtError_t rtNeedDevVA2PA(bool *need);
@@ -218,7 +218,7 @@ RTS_API rtError_t rtLaunchDvppTask(const void *sqe, uint32_t sqeLen, rtStream_t 
 /**
  * @ingroup rt_stars
  * @brief general ctrl interface
- * @param [in] ctl              ctl input
+ * @param [in] ctrl              ctl input
  * @param [in] num              ctl input num
  * @param [in] type             ctl type
  * @return RT_ERROR_NONE for ok, others failed

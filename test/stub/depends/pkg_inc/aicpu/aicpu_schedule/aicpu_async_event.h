@@ -83,7 +83,7 @@ public:
 
     /**
      * Unregister Event callback function, async op call
-     * @param eventID EventId
+     * @param eventId EventId
      * @param subEventId queue id
      */
     void UnregEventCb(const uint32_t eventId, const uint32_t subEventId);

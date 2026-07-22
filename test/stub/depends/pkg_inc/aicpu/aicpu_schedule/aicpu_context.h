@@ -351,13 +351,13 @@ void __attribute__((weak)) SetUniqueVfId(const uint32_t uniqueVfId);
 
 /**
  * SetCustAicpuSdFlag
- * @param [in]  is Cust Aicpu Sd or  not
+ * @param [in]  isCustAicpuSdFlag Cust Aicpu Sd or  not
  * @return NA
  */
 void __attribute__((weak)) SetCustAicpuSdFlag(const bool isCustAicpuSdFlag);
 /**
  * IsCustAicpuSd
- * @param [in]  NA
+ * @param [in]  IsCustAicpuSd
  * @return bool  is cusAicpuSd or not
  */
 bool __attribute__((weak)) IsCustAicpuSd();
