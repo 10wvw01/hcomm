@@ -61,8 +61,8 @@ extern HcclResult HcclThreadExportToCommEngine(HcclComm comm, uint32_t threadNum
 /* 控制面host kfc server算子注册函数 */
 /**
  * @brief 定义一个回调函数类型，
- * @param uint64_t 从共享内存中拷贝到DDR上数据段的地址
- *  @param int32_t 数据段大小
+ * @param Callback 从共享内存中拷贝到DDR上数据段的地址
+ *  @param Callback 数据段大小
  * @return HcclResult
  */
 typedef int32_t(Callback)(uint64_t, int32_t);
