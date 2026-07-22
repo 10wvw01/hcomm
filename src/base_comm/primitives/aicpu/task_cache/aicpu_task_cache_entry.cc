@@ -1037,10 +1037,7 @@ inline HcclResult AicpuTaskCacheEntry::RefreshWqeWriteWithNotify_(WqeTask& wqeTa
 inline HcclResult AicpuTaskCacheEntry::RefreshWqeLocTokenId_(uint32_t& tokenId, const AddrRefreshInfo& addrRefreshInfo,
     UbTransportLiteImpl* ubTransportLitePtr) const
 {
-    CHK_PRT_RET(!addrRefreshInfo.needRefresh,
-        HCCL_ERROR("[AicpuTaskCacheEntry][RefreshWqeLocTokenId_] addrRefreshInfo.needRefresh[%u] should be true",
-            addrRefreshInfo.needRefresh),
-        HCCL_E_PARA);
+    // 调用方保证addrRefreshInfo.needRefresh为true
 
     // 当前UbTransportLiteImpl在对应内存上, 一定已经提前获取了locTokenId
     // 注意: ubTransportLitePtr已在AddWqeArray时校验非空, 这里无需再校验
@@ -1067,10 +1064,7 @@ inline HcclResult AicpuTaskCacheEntry::RefreshWqeLocTokenId_(uint32_t& tokenId, 
 inline HcclResult AicpuTaskCacheEntry::RefreshWqeRmtTokenIdAndValue_(uint32_t& tokenId, uint32_t& tokenValue,
     const AddrRefreshInfo& addrRefreshInfo, UbTransportLiteImpl* ubTransportLitePtr) const
 {
-    CHK_PRT_RET(!addrRefreshInfo.needRefresh,
-        HCCL_ERROR("[AicpuTaskCacheEntry][RefreshWqeRmtTokenIdAndValue_] addrRefreshInfo.needRefresh[%u] should be true",
-            addrRefreshInfo.needRefresh),
-        HCCL_E_PARA);
+    // 调用方保证addrRefreshInfo.needRefresh为true
 
     // 当前UbTransportLiteImpl在对应内存上, 一定已经提前获取了rmtTokenId/Value
     std::unordered_map<UbTransportLiteImplHandle, std::vector<TokenInfo>>::const_iterator constIter =
@@ -1392,7 +1386,7 @@ HcclResult AicpuTaskCacheEntry::ReportSqeArrayProfiling_(size_t arrayIdx, const 
     const uint64_t *memSizes, const uint32_t count, u64 beginTime)
 {
     // 注意: arrayIdx已在SubmitCacheEntry_校验, 这里无需重复校验
-    const SqeArrayInfo& sqeArrayInfo = sqeArrayInfos_[arrayIdx];;
+    const SqeArrayInfo &sqeArrayInfo = sqeArrayInfos_[arrayIdx];
 
     // sqe数组
     uint8_t *sqePtr = sqeArrayInfo.sqeArray; // 注意: sqePtr已在AddSqeArray校验, 无需再校验

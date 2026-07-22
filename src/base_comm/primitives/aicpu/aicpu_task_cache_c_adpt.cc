@@ -127,7 +127,7 @@ HcommResult HcommAicpuTsTaskCacheEnd(const char *tag)
     } while (0);
 
     // 重置cache上下文
-    AicpuTaskCacheManager::cacheTag = "";
+    AicpuTaskCacheManager::cacheTag.clear();
     AicpuTaskCacheManager::isHit = false;
     AicpuTaskCacheManager::cacheEntryPtr = nullptr;
 
@@ -169,7 +169,7 @@ HcommResult HcommAicpuTsTaskCacheExecute(const char *tag, void **addrs, uint64_t
     }
 
     // 重置cache上下文
-    AicpuTaskCacheManager::cacheTag = "";
+    AicpuTaskCacheManager::cacheTag.clear();
     AicpuTaskCacheManager::isHit = false;
     AicpuTaskCacheManager::cacheEntryPtr = nullptr;
 
@@ -189,6 +189,12 @@ HcommResult HcommAicpuTsTaskCacheClear(const char *tag)
 
     // 清除tag对应的cache entry (if any)
     CHK_RET(AicpuTaskCacheManager::aicpuTaskCache.ClearEntry(tag));
+    if (strcmp(AicpuTaskCacheManager::cacheTag.c_str(), tag) == 0) {
+        // 重置cache上下文
+        AicpuTaskCacheManager::cacheTag.clear();
+        AicpuTaskCacheManager::isHit = false;
+        AicpuTaskCacheManager::cacheEntryPtr = nullptr;
+    }
 
     return HCCL_SUCCESS;
 }
