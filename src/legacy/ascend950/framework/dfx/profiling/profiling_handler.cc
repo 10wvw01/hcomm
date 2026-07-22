@@ -580,12 +580,12 @@ void ProfilingHandler::DumpHCCLReportData(const TaskInfo &taskInfo, const Msprof
         HCCL_INFO(
             "MsprofAdditionalInfo dpuProfInfo: timeStamp[%llu], itemId[%llu], cclTag[%llu], groupName[%llu], "
             "localRank[%u], remoteRank[%u], rankSize[%u], workFlowMode[%u], planeID[%u], "
-            "stage[%u], role[%u], durationEstimated[%f], taskType[%d]",
+            "stage[%u], role[%u], durationEstimated[%f], taskType[%u]",
             reporterData.timeStamp, dpuProfInfo->itemId, dpuProfInfo->cclTag,
             dpuProfInfo->groupName, dpuProfInfo->localRank, dpuProfInfo->remoteRank,
             dpuProfInfo->rankSize, static_cast<u32>(dpuProfInfo->workFlowMode), static_cast<u32>(dpuProfInfo->planeID),
             dpuProfInfo->stage, static_cast<u32>(dpuProfInfo->role), dpuProfInfo->durationEstimated,
-            static_cast<int>(taskInfo.taskParam_.taskType));
+            static_cast<unsigned>(taskInfo.taskParam_.taskType));
         HCCL_INFO(
             "MsprofAdditionalInfo dpuProfInfo detail: srcAddr[%llu], dstAddr[%llu], dataSize[%llu], notifyID[%llu], "
             "linkType[%u], opType[%s], transportType[%u], dataType[%s], rdmaType[%u], "
@@ -1266,7 +1266,7 @@ bool ProfilingHandler::GetHcclL1State() const
 uint64_t ProfilingHandler::GetProfHashId(const char *name, uint32_t len) const
 {
     if (name == nullptr || len == 0) {
-        HCCL_WARNING("HashData is empty. name:%p, len:%u", name, len);
+        HCCL_WARNING("HashData is empty. name:%p, len:%u", static_cast<const void *>(name), len);
         return INVALID_U64;
     }
     if (DlProfFunction::GetInstance().dlMsprofStr2Id == nullptr) {

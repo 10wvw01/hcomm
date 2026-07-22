@@ -391,7 +391,7 @@ void ProfilingHandlerLite::SetProL0On(bool val)
 uint64_t ProfilingHandlerLite::GetProfHashId(const char *name, uint32_t len) const
 {
     if (name == nullptr || len == 0) {
-        HCCL_WARNING("HashData is empty. name:%p, len:%u", name, len);
+        HCCL_WARNING("HashData is empty. name:%p, len:%u", static_cast<const void *>(name), len);
         return INVALID_U64;
     }
     return getProfHashId_(name, len);
