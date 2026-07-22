@@ -169,7 +169,7 @@ private:
     explicit ProfilingHandler();
 
     void ReportAclApi(uint32_t cmdType, uint64_t beginTime, uint64_t endTime, uint64_t cmdItemId,
-                            uint32_t threadId, bool cachedReq) const;
+                            uint32_t threadId, bool cachedReq);
 
     void ReportHcclOpInfo(uint64_t timeStamp, const DfxOpInfo &opInfo, uint32_t threadId, bool cachedReq);
     void ReportAdditionInfo(MsprofAdditionalInfo& reporterData) const;
