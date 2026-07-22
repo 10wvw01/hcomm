@@ -8,8 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef CCU_RES_CONTAINER_H
-#define CCU_RES_CONTAINER_H
+#ifndef HCOMM_CCU_INSTANCE_H
+#define HCOMM_CCU_INSTANCE_H
 
 #include <memory>
 #include <vector>
@@ -55,4 +55,4 @@ private:
 };
 
 } // namespace hcomm
-#endif // CCU_RES_CONTAINER_H
+#endif // HCOMM_CCU_INSTANCE_H
