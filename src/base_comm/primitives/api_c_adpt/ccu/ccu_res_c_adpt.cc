@@ -8,37 +8,22 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "ccu_launch.h"
 #include "ccu_res.h"
 
 #include <array>
-#include <vector>
 
 #include "ccu_device_res.h"
-
-#include "ccu_log.h"
-#include "ccu_types.h"
-#include "ccu_res_defs.h"
-#include "ccu_kernel_func.h"
 #include "ccu_device_pub.h"
 
+#include "ccu_log.h"
+
 #include "hcom_common.h"
-#include "exception_handler.h"
 
 #include "ccu_kernel_mgr.h"
 #include "ccu_instance_mgr.h"
 #include "ccu_res_desc.h"
 #include "ccu_res_desc_mgr.h"
 #include "ccu_res_type_converter.h"
-
-#include "thread.h"
-#include "rt_external.h"
-
-#include "env_config/env_config.h" // 暂时引用orion的环境变量处理模块
-
-#include "ccu_device_pub.h"
-
-#include "hcomm_adapter_rts.h"
 
 CcuResult HcommCcuInsResDescCreate(uint32_t dieId, HcommCcuResDescHandle *handle)
 {

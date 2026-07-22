@@ -9,29 +9,26 @@
  */
 
 #include "ccu_launch.h"
+
+#include <algorithm>
+#include <iterator>
+#include <memory>
+#include <utility>
+#include <vector>
+
 #include "adapter_rts_common.h"
 #include "ccu_res.h"
 
-#include <array>
-#include <vector>
-
-#include "ccu_device_res.h"
-
 #include "ccu_log.h"
-#include "ccu_types.h"
 
 #include "hcom_common.h"
 
 #include "ccu_kernel_mgr.h"
 #include "ccu_instance_mgr.h"
-#include "ccu_res_desc.h"
-#include "ccu_res_desc_mgr.h"
-#include "ccu_dev_mgr_imp.h"
 
 #include "thread.h"
 
 #include "env_config/env_config.h" // 暂时引用orion的环境变量处理模块
-
 
 #include "hcomm_adapter_rts.h"
 
