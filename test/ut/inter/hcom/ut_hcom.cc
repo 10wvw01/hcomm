@@ -4486,7 +4486,7 @@ TEST_F(HcomTest, ut_hcom_allreduce)
     u32 rank_id = 0;
     u32* rank_id_t = &rank_id;
     ret = HcomGetRankSize(HCCL_WORLD_GROUP,rank_size_t);
-    //printf("rank_size is %d \n",rank_size);
+    //printf("rank_size is %u \n",rank_size);
     EXPECT_EQ(ret, HCCL_SUCCESS);
     ret = HcomGetRankId(HCCL_WORLD_GROUP,rank_id_t);
     EXPECT_EQ(ret, HCCL_SUCCESS);
@@ -4715,7 +4715,7 @@ TEST_F(HcomTest, ut_hcom_send_receive_same_server)
     u32 rank_id = 0;
     u32* rank_id_t = &rank_id;
     ret = HcomGetRankSize(HCCL_WORLD_GROUP,rank_size_t);
-    //printf("rank_size is %d \n",rank_size);
+    //printf("rank_size is %u \n",rank_size);
     EXPECT_EQ(ret, HCCL_SUCCESS);
     ret = HcomGetRankId(HCCL_WORLD_GROUP,rank_id_t);
     EXPECT_EQ(ret, HCCL_SUCCESS);
@@ -4795,7 +4795,7 @@ TEST_F(HcomTest, ut_hcom_send_receive)
     u32 rank_id = 0;
     u32* rank_id_t = &rank_id;
     ret = HcomGetRankSize(HCCL_WORLD_GROUP,rank_size_t);
-    //printf("rank_size is %d \n",rank_size);
+    //printf("rank_size is %u \n",rank_size);
     EXPECT_EQ(ret, HCCL_SUCCESS);
     ret = HcomGetRankId(HCCL_WORLD_GROUP,rank_id_t);
     EXPECT_EQ(ret, HCCL_SUCCESS);
@@ -4877,7 +4877,7 @@ TEST_F(HcomTest, ut_610_hcom_send_receive)
     u32 rank_id = 0;
     u32* rank_id_t = &rank_id;
     ret = HcomGetRankSize(HCCL_WORLD_GROUP,rank_size_t);
-    //printf("rank_size is %d \n",rank_size);
+    //printf("rank_size is %u \n",rank_size);
     EXPECT_EQ(ret, HCCL_SUCCESS);
     ret = HcomGetRankId(HCCL_WORLD_GROUP,rank_id_t);
     EXPECT_EQ(ret, HCCL_SUCCESS);
@@ -6109,11 +6109,11 @@ TEST_F(HcomTest, ut_hcom_creatgroup)
     EXPECT_EQ(ret, HCCL_SUCCESS);
     groupRank = 0;
     ret = HcomGetWorldRankFromGroupRank(strGroup1, groupRank ,&worldRank);
-    HCCL_INFO("groupRank:%d worldRank:%d",groupRank,worldRank);
+    HCCL_INFO("groupRank:%u worldRank:%u",groupRank,worldRank);
     EXPECT_EQ(ret, HCCL_SUCCESS);
     worldRank = 0;
     ret = HcomGetGroupRankFromWorldRank(worldRank,strGroup1, &groupRank);
-    HCCL_INFO("worldRank:%d groupRank:%d",worldRank,groupRank);
+    HCCL_INFO("worldRank:%u groupRank:%u",worldRank,groupRank);
     EXPECT_EQ(ret, HCCL_SUCCESS);
     ret = HcomGetRankSize(HCCL_WORLD_GROUP, &rankNum);
     EXPECT_EQ(ret, HCCL_SUCCESS);
@@ -6121,11 +6121,11 @@ TEST_F(HcomTest, ut_hcom_creatgroup)
     EXPECT_EQ(ret, HCCL_SUCCESS);
     groupRank = 0;
     ret = HcomGetWorldRankFromGroupRank(HCCL_WORLD_GROUP, groupRank ,&worldRank);
-    HCCL_INFO("groupRank:%d worldRank:%d",groupRank,worldRank);
+    HCCL_INFO("groupRank:%u worldRank:%u",groupRank,worldRank);
     EXPECT_EQ(ret, HCCL_SUCCESS);
     worldRank = 0;
     ret = HcomGetGroupRankFromWorldRank(worldRank,HCCL_WORLD_GROUP, &groupRank);
-    HCCL_INFO("worldRank:%d groupRank:%d",worldRank,groupRank);
+    HCCL_INFO("worldRank:%u groupRank:%u",worldRank,groupRank);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
     ret = HcomCreateGroup(strGroup1, groupRanksNum,(u32*)groupRanks);
@@ -10802,7 +10802,7 @@ TEST_F(HcomTest, ut_hcom_reducescatter_cloud)
 
     ret = HcomGetWorkspaceSubStreamNum(HCCL_WORLD_GROUP, stream_list_size);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-    HCCL_INFO("get stream_list_size[%d] success", stream_list_size);
+    HCCL_INFO("get stream_list_size[%llu] success", stream_list_size);
     vector<HcclRtStream> streamList(stream_list_size);
     //生成从stream
     for (s32 i = 0; i < stream_list_size; i++)

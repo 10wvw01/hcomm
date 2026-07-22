@@ -407,7 +407,7 @@ TEST_F(ExternalInputTest, ut_external_input_env_variables_trafficClass)
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
     rdmaTrafficClass = GetExternalInputRdmaTrafficClass();
-    HCCL_INFO("the rdmaTrafficClass is %d", rdmaTrafficClass);
+    HCCL_INFO("the rdmaTrafficClass is %u", rdmaTrafficClass);
     rdmaTrafficClass == HCCL_RDMA_TC_DEFAULT ? ret = HCCL_SUCCESS : ret = HCCL_E_PARA;
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
@@ -432,7 +432,7 @@ TEST_F(ExternalInputTest, ut_external_input_env_variables_trafficClass)
     EXPECT_EQ(ret, HCCL_E_PARA);
 
     rdmaTrafficClass = GetExternalInputRdmaTrafficClass();
-    HCCL_INFO("the rdmaTrafficClass is %d", rdmaTrafficClass);
+    HCCL_INFO("the rdmaTrafficClass is %u", rdmaTrafficClass);
     rdmaTrafficClass == HCCL_RDMA_TC_DEFAULT ? ret = HCCL_SUCCESS : ret = HCCL_E_PARA;
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
@@ -441,7 +441,7 @@ TEST_F(ExternalInputTest, ut_external_input_env_variables_trafficClass)
     EXPECT_EQ(ret, HCCL_E_PARA);
 
     rdmaTrafficClass = GetExternalInputRdmaTrafficClass();
-    HCCL_INFO("the rdmaTrafficClass is %d", rdmaTrafficClass);
+    HCCL_INFO("the rdmaTrafficClass is %u", rdmaTrafficClass);
     rdmaTrafficClass == 3 ? ret = HCCL_SUCCESS : ret = HCCL_E_PARA;
     EXPECT_EQ(ret, HCCL_E_PARA);
 
@@ -450,7 +450,7 @@ TEST_F(ExternalInputTest, ut_external_input_env_variables_trafficClass)
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
     rdmaTrafficClass = GetExternalInputRdmaTrafficClass();
-    HCCL_INFO("the rdmaTrafficClass is %d", rdmaTrafficClass);
+    HCCL_INFO("the rdmaTrafficClass is %u", rdmaTrafficClass);
     rdmaTrafficClass == 4 ? ret = HCCL_SUCCESS : ret = HCCL_E_PARA;
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
@@ -459,7 +459,7 @@ TEST_F(ExternalInputTest, ut_external_input_env_variables_trafficClass)
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
     rdmaTrafficClass = GetExternalInputRdmaTrafficClass();
-    HCCL_INFO("the rdmaTrafficClass is %d", rdmaTrafficClass);
+    HCCL_INFO("the rdmaTrafficClass is %u", rdmaTrafficClass);
     rdmaTrafficClass == 252 ? ret = HCCL_SUCCESS : ret = HCCL_E_PARA;
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
@@ -469,7 +469,7 @@ TEST_F(ExternalInputTest, ut_external_input_env_variables_trafficClass)
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
     rdmaTrafficClass = GetExternalInputRdmaTrafficClass();
-    HCCL_INFO("the rdmaTrafficClass is %d", rdmaTrafficClass);
+    HCCL_INFO("the rdmaTrafficClass is %u", rdmaTrafficClass);
     rdmaTrafficClass == HCCL_RDMA_TC_DEFAULT ? ret = HCCL_SUCCESS : ret = HCCL_E_PARA;
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
@@ -484,7 +484,7 @@ TEST_F(ExternalInputTest, ut_external_input_env_variables_serverLevel)
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
     rdmaServerLevel = GetExternalInputRdmaServerLevel();
-    HCCL_INFO("the rdmaServerLevel is %d", rdmaServerLevel);
+    HCCL_INFO("the rdmaServerLevel is %u", rdmaServerLevel);
     rdmaServerLevel == HCCL_RDMA_SL_DEFAULT ? ret = HCCL_SUCCESS : ret = HCCL_E_PARA;
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
@@ -509,7 +509,7 @@ TEST_F(ExternalInputTest, ut_external_input_env_variables_serverLevel)
     EXPECT_EQ(ret, HCCL_E_PARA);
 
     rdmaServerLevel = GetExternalInputRdmaServerLevel();
-    HCCL_INFO("the rdmaServerLevel is %d", rdmaServerLevel);
+    HCCL_INFO("the rdmaServerLevel is %u", rdmaServerLevel);
     rdmaServerLevel == HCCL_RDMA_SL_DEFAULT ? ret = HCCL_SUCCESS : ret = HCCL_E_PARA;
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
@@ -518,7 +518,7 @@ TEST_F(ExternalInputTest, ut_external_input_env_variables_serverLevel)
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
     rdmaServerLevel = GetExternalInputRdmaServerLevel();
-    HCCL_INFO("the rdmaServerLevel is %d", rdmaServerLevel);
+    HCCL_INFO("the rdmaServerLevel is %u", rdmaServerLevel);
     rdmaServerLevel == 0 ? ret = HCCL_SUCCESS : ret = HCCL_E_PARA;
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
@@ -527,7 +527,7 @@ TEST_F(ExternalInputTest, ut_external_input_env_variables_serverLevel)
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
     rdmaServerLevel = GetExternalInputRdmaServerLevel();
-    HCCL_INFO("the rdmaServerLevel is %d", rdmaServerLevel);
+    HCCL_INFO("the rdmaServerLevel is %u", rdmaServerLevel);
     rdmaServerLevel == 7 ? ret = HCCL_SUCCESS : ret = HCCL_E_PARA;
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
@@ -537,7 +537,7 @@ TEST_F(ExternalInputTest, ut_external_input_env_variables_serverLevel)
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
     rdmaServerLevel = GetExternalInputRdmaServerLevel();
-    HCCL_INFO("the rdmaServerLevel is %d", rdmaServerLevel);
+    HCCL_INFO("the rdmaServerLevel is %u", rdmaServerLevel);
     rdmaServerLevel == HCCL_RDMA_SL_DEFAULT ? ret = HCCL_SUCCESS : ret = HCCL_E_PARA;
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
@@ -552,7 +552,7 @@ TEST_F(ExternalInputTest, ut_external_input_env_variables_RdmaTimeOut)
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
     rdmaTimeOut = GetExternalInputRdmaTimeOut();
-    HCCL_INFO("the rdmaTimeOut is %d", rdmaTimeOut);
+    HCCL_INFO("the rdmaTimeOut is %u", rdmaTimeOut);
     rdmaTimeOut == HCCL_RDMA_TIMEOUT_DEFAULT ? ret = HCCL_SUCCESS : ret = HCCL_E_PARA;
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
@@ -577,7 +577,7 @@ TEST_F(ExternalInputTest, ut_external_input_env_variables_RdmaTimeOut)
     EXPECT_EQ(ret, HCCL_E_PARA);
 
     rdmaTimeOut = GetExternalInputRdmaTimeOut();
-    HCCL_INFO("the rdmaTimeOut is %d", rdmaTimeOut);
+    HCCL_INFO("the rdmaTimeOut is %u", rdmaTimeOut);
     rdmaTimeOut == HCCL_RDMA_TIMEOUT_DEFAULT ? ret = HCCL_SUCCESS : ret = HCCL_E_PARA;
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
@@ -586,7 +586,7 @@ TEST_F(ExternalInputTest, ut_external_input_env_variables_RdmaTimeOut)
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
     rdmaTimeOut = GetExternalInputRdmaTimeOut();
-    HCCL_INFO("the rdmaTimeOut is %d", rdmaTimeOut);
+    HCCL_INFO("the rdmaTimeOut is %u", rdmaTimeOut);
     rdmaTimeOut == 5 ? ret = HCCL_SUCCESS : ret = HCCL_E_PARA;
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
@@ -595,7 +595,7 @@ TEST_F(ExternalInputTest, ut_external_input_env_variables_RdmaTimeOut)
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
     rdmaTimeOut = GetExternalInputRdmaTimeOut();
-    HCCL_INFO("the rdmaTimeOut is %d", rdmaTimeOut);
+    HCCL_INFO("the rdmaTimeOut is %u", rdmaTimeOut);
     rdmaTimeOut == 14 ? ret = HCCL_SUCCESS : ret = HCCL_E_PARA;
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
@@ -610,7 +610,7 @@ TEST_F(ExternalInputTest, ut_external_input_env_variables_RdmaTimeOut)
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
     rdmaTimeOut = GetExternalInputRdmaTimeOut();
-    HCCL_INFO("the rdmaTimeOut is %d", rdmaTimeOut);
+    HCCL_INFO("the rdmaTimeOut is %u", rdmaTimeOut);
     rdmaTimeOut == 21 ? ret = HCCL_SUCCESS : ret = HCCL_E_PARA;
     EXPECT_EQ(ret, HCCL_SUCCESS); 
 
@@ -630,7 +630,7 @@ TEST_F(ExternalInputTest, ut_external_input_env_variables_RdmaTimeOut)
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
     rdmaTimeOut = GetExternalInputRdmaTimeOut();
-    HCCL_INFO("the rdmaTimeOut is %d", rdmaTimeOut);
+    HCCL_INFO("the rdmaTimeOut is %u", rdmaTimeOut);
     rdmaTimeOut == HCCL_RDMA_TIMEOUT_DEFAULT ? ret = HCCL_SUCCESS : ret = HCCL_E_PARA;
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
@@ -646,7 +646,7 @@ TEST_F(ExternalInputTest, ut_external_input_env_variables_RdmaRetryCnt)
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
     rdmaRetryCnt = GetExternalInputRdmaRetryCnt();
-    HCCL_INFO("the rdmaRetryCnt is %d", rdmaRetryCnt);
+    HCCL_INFO("the rdmaRetryCnt is %u", rdmaRetryCnt);
     rdmaRetryCnt == HCCL_RDMA_RETRY_CNT_DEFAULT ? ret = HCCL_SUCCESS : ret = HCCL_E_PARA;
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
@@ -671,7 +671,7 @@ TEST_F(ExternalInputTest, ut_external_input_env_variables_RdmaRetryCnt)
     EXPECT_EQ(ret, HCCL_E_PARA);
 
     rdmaRetryCnt = GetExternalInputRdmaRetryCnt();
-    HCCL_INFO("the rdmaRetryCnt is %d", rdmaRetryCnt);
+    HCCL_INFO("the rdmaRetryCnt is %u", rdmaRetryCnt);
     rdmaRetryCnt == HCCL_RDMA_RETRY_CNT_DEFAULT ? ret = HCCL_SUCCESS : ret = HCCL_E_PARA;
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
@@ -680,7 +680,7 @@ TEST_F(ExternalInputTest, ut_external_input_env_variables_RdmaRetryCnt)
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
     rdmaRetryCnt = GetExternalInputRdmaRetryCnt();
-    HCCL_INFO("the rdmaRetryCnt is %d", rdmaRetryCnt);
+    HCCL_INFO("the rdmaRetryCnt is %u", rdmaRetryCnt);
     rdmaRetryCnt == 1 ? ret = HCCL_SUCCESS : ret = HCCL_E_PARA;
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
@@ -689,7 +689,7 @@ TEST_F(ExternalInputTest, ut_external_input_env_variables_RdmaRetryCnt)
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
     rdmaRetryCnt = GetExternalInputRdmaRetryCnt();
-    HCCL_INFO("the rdmaRetryCnt is %d", rdmaRetryCnt);
+    HCCL_INFO("the rdmaRetryCnt is %u", rdmaRetryCnt);
     rdmaRetryCnt == 7 ? ret = HCCL_SUCCESS : ret = HCCL_E_PARA;
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
@@ -699,7 +699,7 @@ TEST_F(ExternalInputTest, ut_external_input_env_variables_RdmaRetryCnt)
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
     rdmaRetryCnt = GetExternalInputRdmaRetryCnt();
-    HCCL_INFO("the rdmaRetryCnt is %d", rdmaRetryCnt);
+    HCCL_INFO("the rdmaRetryCnt is %u", rdmaRetryCnt);
     rdmaRetryCnt == HCCL_RDMA_RETRY_CNT_DEFAULT ? ret = HCCL_SUCCESS : ret = HCCL_E_PARA;
     EXPECT_EQ(ret, HCCL_SUCCESS);
 

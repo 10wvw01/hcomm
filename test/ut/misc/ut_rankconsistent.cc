@@ -147,7 +147,7 @@ TEST_F(RankConSistentTest, ut_crc)
     ret = consistentSrc.AddCrc(srcCrc3);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
-    HCCL_INFO("srcCrc1[%d], srcCrc2[%d], srcCrc3[%d]", srcCrc1, srcCrc2, srcCrc3);
+    HCCL_INFO("srcCrc1[%u], srcCrc2[%u], srcCrc3[%u]", srcCrc1, srcCrc2, srcCrc3);
 
     u32 dstCrc1;
     u32 dstCrc2;
@@ -167,7 +167,7 @@ TEST_F(RankConSistentTest, ut_crc)
     ret = consistentDst.AddCrc(dstCrc3);
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
-    HCCL_INFO("dstCrc1[%d], dstCrc2[%d], dstCrc3[%d]", dstCrc1, dstCrc2, dstCrc3);
+    HCCL_INFO("dstCrc1[%u], dstCrc2[%u], dstCrc3[%u]", dstCrc1, dstCrc2, dstCrc3);
 
     u32 srcCrcValue[3];
     u32 srcErrorCrcValue[3] = {100, 200, 300};

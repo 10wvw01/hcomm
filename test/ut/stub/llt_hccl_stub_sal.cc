@@ -1085,7 +1085,7 @@ void *sal_share_memory_create(const char *uniqueId, u64 memSize)
         return NULL;
     }
 
-    HCCL_DEBUG("start create share mem[%s], data size[%d]", uniqueId, memSize);
+    HCCL_DEBUG("start create share mem[%s], data size[%llu]", uniqueId, memSize);
 
     /* 打开、创建共享内存对象，默认位于/dev/shm */
     fd = shm_open(uniqueId, O_CREAT | O_RDWR, S_IRUSR | S_IWUSR);
@@ -1360,7 +1360,7 @@ HcclResult sal_manage_class::sal_thread_info_pop(u32 pos, thread_info_t **ti)
     HcclResult ret = HCCL_SUCCESS;
 
     if (pos >= len_of_thread_res) {
-        HCCL_ERROR("wrong thread pos, thread pos :%d,sal thread list length:%d", pos, len_of_thread_res);
+        HCCL_ERROR("wrong thread pos, thread pos :%u,sal thread list length:%d", pos, len_of_thread_res);
         ret = HCCL_E_PARA;
     } else {
         for (auto it = sal_thread_list.begin(); it != sal_thread_list.end(); ++it) {

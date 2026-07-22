@@ -146,7 +146,7 @@ void *inter_reduce_scatter_task_deter_graph(void *parg)
     u64 stream_list_size = 0;
     ret = hcom_info.pComm->GetWorkspaceSubStreamNum(para_info->count, para_info->datatype, para_info->op, para_info->identify, stream_list_size);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-    HCCL_INFO("get stream_list_size[%d] success", stream_list_size);
+    HCCL_INFO("get stream_list_size[%llu] success", stream_list_size);
     vector<HcclRtStream> streamList(stream_list_size);
     void *memptr = nullptr;
 
@@ -269,7 +269,7 @@ void *inter_reduce_scatter_task_deter_opbase(void *parg)
     u64 stream_list_size = 0;
     ret = hcom_info.pComm->GetWorkspaceSubStreamNum(para_info->count, para_info->datatype, para_info->op, para_info->identify, stream_list_size);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-    HCCL_INFO("get stream_list_size[%d] success", stream_list_size);
+    HCCL_INFO("get stream_list_size[%llu] success", stream_list_size);
     vector<HcclRtStream> streamList(stream_list_size);
     void *memptr = nullptr;
 
@@ -391,7 +391,7 @@ void *inter_reduce_scatter_task_undeter_opbase(void *parg)
     u64 stream_list_size = 0;
     ret = hcom_info.pComm->GetWorkspaceSubStreamNum(para_info->count, para_info->datatype, para_info->op, para_info->identify, stream_list_size);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-    HCCL_INFO("get stream_list_size[%d] success", stream_list_size);
+    HCCL_INFO("get stream_list_size[%llu] success", stream_list_size);
     vector<HcclRtStream> streamList(stream_list_size);
     void *memptr = nullptr;
 

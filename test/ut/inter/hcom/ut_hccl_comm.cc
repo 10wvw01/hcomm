@@ -723,7 +723,7 @@ void* inter_all_reduce_task_0(void* parg)
     u64 stream_list_size = 0;
     ret = hcom_info.pComm->GetWorkspaceSubStreamNum(para_info->count, para_info->datatype, para_info->op, para_info->identify, stream_list_size);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-    HCCL_INFO("get stream_list_size[%d] success", stream_list_size);
+    HCCL_INFO("get stream_list_size[%llu] success", stream_list_size);
     vector<HcclRtStream> streamList(stream_list_size);
     void *memptr = nullptr;
 
@@ -1268,7 +1268,7 @@ TEST_F(HcclCommTest, hcclComm_reduce_scatter_ring)
     string identify = "allReduce";
     ret = comm.GetWorkspaceSubStreamNum(streamNum, datatype, opType, identify, stream_list_size);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-    HCCL_INFO("get stream_list_size[%d] success", stream_list_size);
+    HCCL_INFO("get stream_list_size[%llu] success", stream_list_size);
     vector<HcclRtStream> streamList(stream_list_size);
     //从流bind到model
     rtModel_t model = (void*)1;
@@ -1368,7 +1368,7 @@ TEST_F(HcclCommTest, hcclComm_reduce_scatter)
     string identify = "allReduce";
     ret = comm.GetWorkspaceSubStreamNum(streamNum, datatype, opType, identify, stream_list_size);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-    HCCL_INFO("get stream_list_size[%d] success", stream_list_size);
+    HCCL_INFO("get stream_list_size[%llu] success", stream_list_size);
     vector<HcclRtStream> streamList(stream_list_size);
     //从流bind到model
     rtModel_t model = (void*)1;
@@ -2115,7 +2115,7 @@ TEST_F(HcclCommTest, ut_hccl_create_comm_fail)
     string identify = "allReduce";
     ret = comm.GetWorkspaceSubStreamNum(streamNum, datatype, opType, identify, stream_list_size);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-    HCCL_INFO("get stream_list_size[%d] success", stream_list_size);
+    HCCL_INFO("get stream_list_size[%llu] success", stream_list_size);
     vector<HcclRtStream> streamList(stream_list_size);
 
     char* charModel = new char;
@@ -2606,7 +2606,7 @@ void* inter_reduce_task_0(void* parg)
     u32 rankSize = 0;
     ret = hcom_info.pComm->GetRankSize(rankSize);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-    HCCL_INFO("get stream_list_size[%d] and rank size[%d] success", stream_list_size, rankSize);
+    HCCL_INFO("get stream_list_size[%llu] and rank size[%u] success", stream_list_size, rankSize);
     vector<HcclRtStream> streamList(stream_list_size);
 
     rtError_t rt_ret;

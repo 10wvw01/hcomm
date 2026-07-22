@@ -421,7 +421,7 @@ int RaQpCreate(void *rdma_handle, int flag, int qp_mode, void **qpHandle)
 
     /** 创建访问redis的互斥锁 */
     u64 ref_cnt = __sync_fetch_and_add(&(qp_shm->ref_cnt), 1);
-    HCCL_INFO("ref_cnt[%d]", ref_cnt);
+    HCCL_INFO("ref_cnt[%llu]", ref_cnt);
 
     /*shm 只允许两端连接*/
     if (ref_cnt == 0 ) {
@@ -714,7 +714,7 @@ int RaSocketSend(const void* handle, const void* data, u64 size, u64 *sentSize)/
 
         ret = send(socketfd, data, size, 0);
         if (ret <= 0) {
-            HCCL_ERROR("send msg error: %s(errno: %d), ret[%d] socketfd[%u]\n", strerror(errno), errno, ret, socketfd);
+            HCCL_ERROR("send msg error: %s(errno: %d), ret[%d] socketfd[%d]\n", strerror(errno), errno, ret, socketfd);
             return 1;
         }
         *sentSize = ret;
@@ -849,7 +849,7 @@ int RaSocketRecv(const void* handle, void* data, u64 size, u64 *recvSize) /*非�
         /*为了避免冲突，使用互斥锁保护*/
         std::unique_lock<std::mutex> lock(g_qpMutex);
 
-        HCCL_INFO("start pos %d,size %d,p_cn->rev_buff.size:%d",p_cn->rev_buff.start_pos,size,p_cn->rev_buff.size);
+        HCCL_INFO("start pos %d,size %llu,p_cn->rev_buff.size:%d",p_cn->rev_buff.start_pos,size,p_cn->rev_buff.size);
 
         HcclResult ret = sal_memcpy(data, size, &p_cn->rev_buff.buff[p_cn->rev_buff.start_pos], size);
         if (ret != HCCL_SUCCESS) {
@@ -920,7 +920,7 @@ int RaSendWr(void* handle, struct SendWr* wr, struct SendWrRsp *op_rsp)
         if(wqn > 64) {
              //未发送完成任务较多，适当延时, 否则有溢出风险
              SaluSleep(100000);
-            HCCL_INFO("wqe_index[%d]", wqe_index);
+            HCCL_INFO("wqe_index[%u]", wqe_index);
         }
     };
 
@@ -1452,7 +1452,7 @@ int batch_connect_inner_nodes(struct SocketConnectInfoT conn, s32 device_id, u32
     // 将远端的device 转变成 IP地址
     u32 remote_ip = 0;
     ra_get_ip_by_dev(conn.remoteIp.addr.s_addr, &remote_ip);
-    HCCL_INFO("batch_connect_inner_nodes : device_id[%u], server_ip[0x%08x]", device_id, remote_ip);
+    HCCL_INFO("batch_connect_inner_nodes : device_id[%d], server_ip[0x%08x]", device_id, remote_ip);
     if (device_id >= DEV_MAX) {
         HCCL_ERROR("invalid device_id[%d]", device_id);
         return -1;
@@ -1542,7 +1542,7 @@ int batch_connect_inner_nodes(struct SocketConnectInfoT conn, s32 device_id, u32
 // 此处的device_id，实际是idx编号
 int batch_connect_between_nodes(struct SocketConnectInfoT conn, s32 device_id, u32 num)
 {
-    HCCL_INFO("batch_connect_between_nodes : device_id[%u], server_ip[0x%08x]", device_id, conn.remoteIp.addr.s_addr);
+    HCCL_INFO("batch_connect_between_nodes : device_id[%d], server_ip[0x%08x]", device_id, conn.remoteIp.addr.s_addr);
     if(device_id >=  DEV_MAX_NODES)  {
         HCCL_INFO("device_id beyond max, device_id[%d]", device_id);
         return -1;
@@ -1646,13 +1646,13 @@ int RaSocketBatchConnect(struct SocketConnectInfoT conn[], u32 num)
             // 节点间的batch Connect
             ret |= batch_connect_between_nodes(conn[connect_cnt], idx, num);
             if(ret > 0) {
-                HCCL_ERROR("batch connect between nodes  error, conn[%d], idx[%d], num [%d]", connect_cnt, idx, num);
+                HCCL_ERROR("batch connect between nodes  error, conn[%u], idx[%d], num [%u]", connect_cnt, idx, num);
             }
         } else {
             // 节点内的batch Connect
             ret |= batch_connect_inner_nodes(conn[connect_cnt], idx, num);
             if(ret > 0) {
-                HCCL_ERROR("batch connect inner nodes  error, conn[%d], idx[%d], num [%d]", connect_cnt, idx, num);
+                HCCL_ERROR("batch connect inner nodes  error, conn[%u], idx[%d], num [%u]", connect_cnt, idx, num);
             }
         }
     }
@@ -1680,23 +1680,23 @@ int RaSocketBatchClose(struct SocketCloseInfoT conn[], u32 num)
                 //节点间，需清除共享内存中的数据
                 if (connection->role == CONN_SERVER) {
                     //关闭此socket 连接
-                    HCCL_DEBUG("server batch close..., device_id[%d], num[%u], current[%d], tag[%s], key[%llu]",
+                    HCCL_DEBUG("server batch close..., device_id[%u], num[%u], current[%d], tag[%s], key[%llu]",
                         device_id, num, i+1, connection->tag, connection->key);
                     g_conn_server_nodes[device_id].del_conn(connection->tag, *connection);
                 } else {
                     //关闭此socket 连接
-                    HCCL_DEBUG("client batch close..., device_id[%d], num[%u], current[%d], tag[%s], key[%llu]",
+                    HCCL_DEBUG("client batch close..., device_id[%u], num[%u], current[%d], tag[%s], key[%llu]",
                         device_id, num, i+1, connection->tag, connection->key);
                     g_conn_client_nodes[device_id].del_conn(connection->tag, *connection);
                 }
             } else { // 节点内关闭连接
             if (connection->role == CONN_SERVER) {
-                HCCL_DEBUG("server batch close..., device_id[%d], num[%u], current[%d], tag[%s], key[%llu]",
+                HCCL_DEBUG("server batch close..., device_id[%u], num[%u], current[%d], tag[%s], key[%llu]",
                     device_id, num, i+1, connection->tag, connection->key);
 
                 g_conn_server[device_id].del_conn(connection->tag, *connection);
             } else {
-                HCCL_DEBUG("client batch close..., device_id[%d], num[%u], current[%d], tag[%s], key[%llu]",
+                HCCL_DEBUG("client batch close..., device_id[%u], num[%u], current[%d], tag[%s], key[%llu]",
                     device_id, num, i+1, connection->tag, connection->key);
 
                 g_conn_client[device_id].del_conn(connection->tag, *connection);
@@ -1732,7 +1732,7 @@ void* accept_process_inner_nodes(void* arg)
 	int nfds;
 #endif
 
-    HCCL_INFO("Enter accept_process_inner_nodes process.. device_id[%u], server_ip[0x%08x], listenfd[%u]",
+    HCCL_INFO("Enter accept_process_inner_nodes process.. device_id[%d], server_ip[0x%08x], listenfd[%d]",
         device_id, server_ip, listenfd);
 
     // 设置监听的socket为非阻塞
@@ -1852,7 +1852,7 @@ void* accept_process_between_nodes(void* arg)
     fd_set rfd;
 	int nfds;
 #endif
-    HCCL_INFO("Enter accept_process_between_nodes process.. device_id[%u], server_ip[0x%08x], listenfd[%u]",
+    HCCL_INFO("Enter accept_process_between_nodes process.. device_id[%d], server_ip[0x%08x], listenfd[%d]",
         device_id, server_ip, listenfd);
 #if SUPPORT_NON_BLOCK_SOCKET
     struct sockaddr client_sockaddr;
@@ -1946,7 +1946,7 @@ int ra_listen_start_inner_nodes(struct SocketListenInfoT conn)
     };
     ra_get_ip_by_dev(localIp, &localIp);
     if(device_id >= DEV_MAX || idx >= DEV_MAX) {
-        HCCL_ERROR("error device_id[%d], idx[%d]", device_id, idx);
+        HCCL_ERROR("error device_id[%u], idx[%d]", device_id, idx);
             // 节点间的监听IP地址, 目前桩函数限定最多两个节点, 暂时不做任何动作
         return -1;
     }
@@ -2021,7 +2021,7 @@ int ra_listen_start_inner_nodes(struct SocketListenInfoT conn)
 
         g_listen_fd[idx] = listenfd;
 
-        HCCL_INFO("listen start : device_id[%d], ipAddr[%08x], idx[%d], listenfd[%d], listen_thread[%p]",
+        HCCL_INFO("listen start : device_id[%u], ipAddr[%08x], idx[%d], listenfd[%d], listen_thread[%p]",
                   device_id,
                   localIp,
                   idx,
@@ -2047,7 +2047,7 @@ int ra_listen_start_between_nodes(struct SocketListenInfoT conn)
 
     if(device_id >= DEV_MAX_NODES || idx >= DEV_MAX_NODES) {
         //未初始化或错误的device_id，防止内存泄漏
-        HCCL_ERROR("error device_id[%d], idx[%d]", device_id, idx);
+        HCCL_ERROR("error device_id[%u], idx[%d]", device_id, idx);
         return -1;
     }
 
@@ -2151,7 +2151,7 @@ int RaSocketListenStart(struct SocketListenInfoT conn[], u32 num)
             return -1;
         }
 
-        HCCL_INFO("INTER NODE : listen_cnt=%u, device_id=%d, ipAddr=0x%08x", listen_cnt, deviceId, localIp);
+        HCCL_INFO("INTER NODE : listen_cnt=%u, device_id=%u, ipAddr=0x%08x", listen_cnt, deviceId, localIp);
         // 节点内的， 不修改原来的流程
         if (localIp < SERVER_IP_MAX_VALUE) {
             ra_get_ip_by_dev(localIp, &localIp);
@@ -2200,7 +2200,7 @@ int ra_listen_stop_inner_nodes(u32 device_id)
         if (g_listen_fd[device_id] > 0) {
             listen_done[device_id] = 1;
 
-            HCCL_DEBUG("listen stop, device_id[%d], listen_fd[%d]",
+            HCCL_DEBUG("listen stop, device_id[%u], listen_fd[%d]",
                 device_id, g_listen_fd[device_id]);
 
             close(g_listen_fd[device_id]);
@@ -2220,7 +2220,7 @@ int ra_listen_stop_inner_nodes(u32 device_id)
             }
             else
             {
-                HCCL_WARNING("listen stop device_id[%d], i[0], listenfd[%d] <= 0",
+                HCCL_WARNING("listen stop device_id[%u], i[0], listenfd[%d] <= 0",
                     device_id, g_listen_fd[device_id]);
             }
     }
@@ -2263,7 +2263,7 @@ int ra_listen_stop_between_nodes(u32 device_id)
             listen_flag_nodes[device_id] = 0;
         }
         else {
-            HCCL_WARNING("listen stop device_id[%d], i[0], listenfd[%d] <= 0",
+            HCCL_WARNING("listen stop device_id[%u], i[0], listenfd[%d] <= 0",
                 device_id, g_listen_fd_nodes[device_id]);
         }
     }
@@ -2281,7 +2281,7 @@ int RaSocketListenStop(struct SocketListenInfoT conn[], u32 num)
             HCCL_ERROR("GetInfoFromHandle, conn[listen_cnt].socketHandle is null");
             return -1;
         }
-        HCCL_INFO("listen stop : listen_cnt=%u, device_id=%d, ipAddr=0x%08x, idx=%u",
+        HCCL_INFO("listen stop : listen_cnt=%u, device_id=%u, ipAddr=0x%08x, idx=%u",
             listen_cnt, device_id, localIp, idx);
 
         if(device_id >= DEV_MAX || idx >= DEV_MAX) {
@@ -2314,7 +2314,7 @@ int RaSocketListenStop(struct SocketListenInfoT conn[], u32 num)
 //节点内获取sockets 信息
 int ra_get_sockets_inner_nodes(u32 role, struct SocketInfoT conn[], u32 num, int* count)
 {
-    HCCL_DEBUG("ra_get_sockets_inner_nodes, server_ip[0x%08x], role[%d]", conn[0].remoteIp.addr.s_addr, role);
+    HCCL_DEBUG("ra_get_sockets_inner_nodes, server_ip[0x%08x], role[%u]", conn[0].remoteIp.addr.s_addr, role);
     int valid_socket_num = 0;
     u32 server_ip;
     char tag[SOCK_CONN_TAG_SIZE + 1];
@@ -2346,7 +2346,7 @@ int ra_get_sockets_inner_nodes(u32 role, struct SocketInfoT conn[], u32 num, int
             ra_get_ip_by_dev(server_ip, &server_ip);
             memcpy(tag, conn[i].tag, sizeof(conn[0].tag));
             u32 idx = ((rdevInfo_t *)conn[i].socketHandle)->idx;
-            HCCL_DEBUG("ra_get_sockets_inner_nodes: role[%d], conn idx[%u], server ip[0x%x]", role, idx, server_ip);
+            HCCL_DEBUG("ra_get_sockets_inner_nodes: role[%u], conn idx[%u], server ip[0x%x]", role, idx, server_ip);
             struct connect_info_t* connection = g_conn_server[idx].get_conn(tag, server_ip);
             if (NULL != connection) {
                 // client在batch_connect阶段已完成ip发送
@@ -2377,7 +2377,7 @@ int ra_get_sockets_between_nodes(u32 role, struct SocketInfoT conn[], u32 num, i
     u32 server_ip;
     char tag[SOCK_CONN_TAG_SIZE + 1] = { 0 };
     u32 changeDevId;
-    HCCL_DEBUG("ra_get_sockets_between_nodes, server_ip[0x%08x], role[%d]", conn[0].remoteIp.addr.s_addr, role);
+    HCCL_DEBUG("ra_get_sockets_between_nodes, server_ip[0x%08x], role[%u]", conn[0].remoteIp.addr.s_addr, role);
     for (int i = 0; i < num; i++) {
         // 节点间的socket
         if (CONN_CLIENT == role) {
@@ -2447,7 +2447,7 @@ int RaGetSockets(u32 role, struct SocketInfoT conn[], u32 num, u32 *connectedNum
     }
     u32 localIp = ((rdevInfo_t *)conn[0].socketHandle)->local_ip;
 
-    HCCL_DEBUG("ra_get_sockets, localIp[0x%08x], role[%d], num", localIp, role, num);
+    HCCL_DEBUG("ra_get_sockets, localIp[0x%08x], role[%u], num", localIp, role, num);
     // 此接口固定使用conn[0]的localIp和tag作为查找参数
     for (s32 loop = 0; loop < num; ++loop) {
         if (localIp < SERVER_IP_MAX_VALUE) {
@@ -2584,7 +2584,7 @@ void* accept_process_link_check_nodes(void* arg)
     sal_sem_give(para->sem);
 
 
-    HCCL_INFO("Enter accept process.. device_id[%u], server_ip[0x%08x], listenfd[%u]",
+    HCCL_INFO("Enter accept process.. device_id[%d], server_ip[0x%08x], listenfd[%d]",
         device_id, server_ip, listenfd);
 
     // 设置监听的socket为非阻塞
@@ -2737,7 +2737,7 @@ int check_server_listen_start(int device_id, unsigned int ip)
 int batch_connect_check_link_nodes(u32 ipAddr, s32 deviceId)
 {
 
-    HCCL_INFO("batch_connect_inner_nodes : device_id[%u], server_ip[0x%08x]", deviceId, ipAddr);
+    HCCL_INFO("batch_connect_inner_nodes : device_id[%d], server_ip[0x%08x]", deviceId, ipAddr);
 
     if (deviceId >= DEV_MAX) {
         HCCL_ERROR("invalid device_id[%d]", deviceId);
@@ -3389,7 +3389,7 @@ drvError_t halSdmaCopy(DVdeviceptr dst, size_t dst_size, DVdeviceptr src, size_t
 drvError_t halSdmaBatchCopy(void *dst[], void *src[], size_t size[], int count)
 {
     for (int i = 0; i < count; i++) {
-        printf("dst[%llu], srv[%llu], len[%llu], i[%ld]", dst[i], src[i], size[i], i);
+        printf("dst[%llu], srv[%llu], len[%llu], i[%d]", dst[i], src[i], size[i], i);
         (void)memcpy_s(dst[i], size[i], src[i], size[i]);
     }
     return (drvError_t)(0);
@@ -3770,7 +3770,7 @@ int RaNormalQpCreate(void *rdev_handle, struct ibv_qp_init_attr *qp_init_attr, v
     }
     /** 创建访问redis的互斥锁 */
     u64 ref_cnt = __sync_fetch_and_add(&(qp_shm->ref_cnt), 1);
-    HCCL_INFO("ref_cnt[%d]", ref_cnt);
+    HCCL_INFO("ref_cnt[%llu]", ref_cnt);
 
     /*shm 只允许两端连接*/
     if (ref_cnt == 0 ) {
@@ -3987,7 +3987,7 @@ int RaQpCreateWithAttrs(void *rdma_handle, struct QpExtAttrs *qp_attrs, void **q
 
     /** 创建访问redis的互斥锁 */
     u64 ref_cnt = __sync_fetch_and_add(&(qp_shm->ref_cnt), 1);
-    HCCL_INFO("ref_cnt[%d]", ref_cnt);
+    HCCL_INFO("ref_cnt[%llu]", ref_cnt);
 
     /*shm 只允许两端连接*/
     if (ref_cnt == 0 ) {
@@ -4140,7 +4140,7 @@ int RaAiQpCreate(void *rdma_handle, struct QpExtAttrs *qp_attrs, struct AiQpInfo
 
     /** 创建访问redis的互斥锁 */
     u64 ref_cnt = __sync_fetch_and_add(&(qp_shm->ref_cnt), 1);
-    HCCL_INFO("ref_cnt[%d]", ref_cnt);
+    HCCL_INFO("ref_cnt[%llu]", ref_cnt);
 
     /*shm 只允许两端连接*/
     if (ref_cnt == 0 ) {

@@ -115,7 +115,7 @@ void* impl_common_reduce_scatter_task(void* parg)
     u64 stream_list_size = 0;
     ret = hcom_info.pComm->GetWorkspaceSubStreamNum(stream_list_size);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-    HCCL_INFO("get stream_list_size[%d] success", stream_list_size);
+    HCCL_INFO("get stream_list_size[%llu] success", stream_list_size);
     rtError_t rt_ret;
     vector<HcclRtStream> streamList(stream_list_size);
     u32 rankSize = 0;
@@ -233,7 +233,7 @@ void* impl_common_reduce_scatter_task_ffts(void* parg)
     u64 stream_list_size = 0;
     ret = hcom_info.pComm->GetWorkspaceSubStreamNum(stream_list_size);
     EXPECT_EQ(ret, HCCL_SUCCESS);
-    HCCL_INFO("get stream_list_size[%d] success", stream_list_size);
+    HCCL_INFO("get stream_list_size[%llu] success", stream_list_size);
     rtError_t rt_ret;
     vector<HcclRtStream> streamList(stream_list_size);
     u32 rankSize = 0;

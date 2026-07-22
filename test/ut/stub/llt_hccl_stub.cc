@@ -692,7 +692,7 @@ aclError aclrtUnSubscribeReport(uint64_t threadId, aclrtStream stream)
             return ACL_SUCCESS;
         }
     }
-    HCCL_INFO("llt rt UnSubscribe Report success thread[%llu] stream[%p] tmpVectorSize[%d]", threadId, stream, tmpVectorSize);
+    HCCL_INFO("llt rt UnSubscribe Report success thread[%llu] stream[%p] tmpVectorSize[%zu]", threadId, stream, tmpVectorSize);
     return ACL_SUCCESS;
 }
 
@@ -1656,7 +1656,7 @@ aclError aclrtIpcMemClose(const char *key)
 aclError aclrtIpcMemSetImportPid(const char *key, int32_t *pid, size_t num)
 {
     if (key == nullptr) {
-        HCCL_ERROR("parameter error : key[%p], pid[%p], num[%d]",
+        HCCL_ERROR("parameter error : key[%p], pid[%p], num[%zu]",
             key, pid, num);
         return ACL_ERROR_RT_PARAM_INVALID;
     }
@@ -2755,7 +2755,7 @@ aclError aclrtRecordNotify(aclrtNotify notify, aclrtStream stream)
 aclError aclrtWaitAndResetNotify(aclrtNotify notify, aclrtStream stream, uint32_t timeout)
 {
     if (nullptr == notify || nullptr == stream || !timeout) {
-        HCCL_ERROR("parameter error : notify[%p], stream[%p], timeOut[%d]", notify, stream, timeout);
+        HCCL_ERROR("parameter error : notify[%p], stream[%p], timeOut[%u]", notify, stream, timeout);
         return ACL_ERROR_RT_PARAM_INVALID;
     }
 
@@ -2861,7 +2861,7 @@ aclError aclrtNotifySetImportPid(aclrtNotify notify, int32_t *pid, size_t num)
     rt_notify_t *ipcNotify = static_cast<rt_notify_t*>(notify);
     const char *name = ipcNotify->ipc_notify_shm->ipc_notify_shm_name;
     if (name == NULL) {
-        HCCL_ERROR("parameter error : name[%p], pid[%p], num[%d]",
+        HCCL_ERROR("parameter error : name[%p], pid[%p], num[%zu]",
             name, pid, num);
         return ACL_ERROR_RT_PARAM_INVALID;
     }
@@ -3284,7 +3284,7 @@ s32 thread_class::stop_thread()
 
     if (threadfd)
     {
-        //HCCL_INFO("Stop Thread. Waiting handler's exit. Check Every [%d]us", uiInterval);
+        //HCCL_INFO("Stop Thread. Waiting handler's exit. Check Every [%u]us", uiInterval);
 
         iRet = pre_stop_handler();// 通知Handler主动退出.
 
@@ -3355,7 +3355,7 @@ s32 thread_class::update_thread_state(u32 uinewstate)
 {
     if (THREAD_STATE_MAX <= uinewstate)
     {
-        HCCL_ERROR("Thread update to State [%d] failed", uinewstate);
+        HCCL_ERROR("Thread update to State [%u] failed", uinewstate);
 
         return SAL_E_PARA;
     }
@@ -4241,7 +4241,7 @@ rtError_t stream_class::rdma_send(u32 wqe_index, void* cnn)
     con_info->qp.local_qp_msg_ptr->msg.write_info.dst_addr = (void*)wqe->dstAddr;
     con_info->qp.local_qp_msg_ptr->msg.write_info.len =wqe->bufList->len;
     con_info->qp.local_qp_msg_ptr->msg.write_info.op = wqe->op;
-    HCCL_INFO("wqe_index:%d qp.local_qp_msg_ptr.dstAddr[0x%0x] qp write_info.len[%d] wqe_op[%d] local[0x%0x] wqe_dstAddr[0x%0x]",
+    HCCL_INFO("wqe_index:%u qp.local_qp_msg_ptr.dstAddr[0x%0x] qp write_info.len[%d] wqe_op[%d] local[0x%0x] wqe_dstAddr[0x%0x]",
             wqe_index, (u64)(con_info->qp.local_qp_msg_ptr->msg.write_info.dst_addr), con_info->qp.local_qp_msg_ptr->msg.write_info.len, wqe->op, wqe->bufList->addr,
             wqe->dstAddr);
     HcclResult ret;

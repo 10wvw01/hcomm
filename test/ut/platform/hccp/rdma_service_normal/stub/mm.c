@@ -55,7 +55,7 @@ int strcpy_s(void * dest, size_t destMax, const void * src)
 		return -1;
 	}
 	if (strlen(src) > destMax) {
-		printf("error %d %d\n", strlen(src), destMax);
+		printf("error %d %zu\n", strlen(src), destMax);
 		return -1;
 	}
 	strcpy(dest, src);

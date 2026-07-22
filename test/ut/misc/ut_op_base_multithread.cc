@@ -532,7 +532,7 @@ void ExecReduce(int ndev, HcclComm comm, uint32_t deviceLogicID, uint32_t rankId
         {
             if (recvbuf[j] != 2)
             {
-                printf("rankId : %d, deviceLogicID: %d, j : %d, val : %d \n", rankId, deviceLogicID, j, recvbuf[j]);
+                printf("rankId : %u, deviceLogicID: %u, j : %d, val : %d \n", rankId, deviceLogicID, j, recvbuf[j]);
                 errors ++;
                 break;
             }
