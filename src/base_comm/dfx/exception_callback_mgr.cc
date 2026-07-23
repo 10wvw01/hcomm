@@ -22,10 +22,18 @@ int32_t ExceptionCallbackMgr::Register(ExceptionCallback cb, void *userData)
 {
     CHK_PTR_NULL(cb);
     std::lock_guard<std::mutex> lock(mutex_);
+    auto it = std::find_if(callbacks_.begin(), callbacks_.end(),
+        [cb](const CallbackEntry &entry) { return entry.cb == cb; });
+    if (it != callbacks_.end()) {
+        it->userData = userData;
+        HCCL_INFO("[ExceptionCallbackMgr][%s] update existing cb[%p], userData[%p], total[%zu]", __func__, cb, userData,
+            callbacks_.size());
+        return HCCL_SUCCESS;
+    }
     callbacks_.push_back({cb, userData});
     HCCL_INFO("[ExceptionCallbackMgr][%s] success, cb[%p], userData[%p], total[%zu]", __func__, cb, userData,
         callbacks_.size());
-    return 0;
+    return HCCL_SUCCESS;
 }
 
 int32_t ExceptionCallbackMgr::Unregister(ExceptionCallback cb)
@@ -39,7 +47,7 @@ int32_t ExceptionCallbackMgr::Unregister(ExceptionCallback cb)
         callbacks_.end());
     HCCL_INFO("[ExceptionCallbackMgr][%s] cb[%p], removed[%zu], remaining[%zu]", __func__, cb,
         beforeSize - callbacks_.size(), callbacks_.size());
-    return 0;
+    return HCCL_SUCCESS;
 }
 
 void ExceptionCallbackMgr::NotifyAll(const HcommExceptionInfo &exceptionInfo)
