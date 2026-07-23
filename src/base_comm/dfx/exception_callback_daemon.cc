@@ -18,6 +18,7 @@
 
 namespace Hcomm {
 
+    constexpr u32 URMA_STARTS_CQE_FAILEDERR = 0x5;
 ExceptionCallBackDeamon& ExceptionCallBackDeamon::GetInstance() {
     static ExceptionCallBackDeamon instance;
     return instance;
@@ -75,7 +76,7 @@ int32_t ExceptionCallBackDeamon::CheckExceptionCqe(hccl::Thread *thread, uint32_
 // 把UB类错误码转换成Ts对应的错误码
 uint32_t ExceptionCallBackDeamon::SwitchCqeErrCodeToHcclErrCode(uint32_t cqeErrCode) {
     switch (cqeErrCode) {
-        case 0x5:
+        case URMA_STARTS_CQE_FAILEDERR:
             return HCCL_E_INTERNAL;
         default:
             return HCCL_E_ROCE_TRANSFER;
@@ -101,9 +102,11 @@ void ExceptionCallBackDeamon::FillExceptionInfo(HcommExceptionInfo &exceptionInf
 }
 
 int32_t ExceptionCallBackDeamon::HandleExceptionCqe() {
-    //std::lock_guard<std::mutex> lock(AicpuThreadProcess::GetMutex());
+    std::shared_lock<std::shared_mutex> rwlock(AicpuThreadProcess::GetMutex());
+    std::vector<std::shared_ptr<hccl::Thread>> threads = AicpuThreadProcess::GetThreads();
     int32_t exceptionCount = 0;
-    for (auto &thread : AicpuThreadProcess::GetThreads()) {
+
+    for (auto &thread : threads) {
         if (thread == nullptr) {
             continue;
         }
