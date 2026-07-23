@@ -25,7 +25,7 @@
 当前一个通信域最多绑定一个CCU实例，因此查询成功时固定返回1个实例：insHandles[0]为已绑定的实例句柄，*insNum为1。
 
 > [!NOTE]注意
-> 查询结果仅供借用，不转移实例所有权，调用者严禁销毁返回的CCU实例。
+> 查询结果仅供借用，不转移实例所有权。返回的CCU实例所有权归通信域，由通信域负责释放；调用者不可销毁该实例，否则会造成对同一实例的重复释放，破坏通信域的资源管理。
 
 ## 函数原型
 
@@ -52,23 +52,23 @@ HcclResult HcclCommQueryCcuIns(HcclComm comm, CcuInsHandle *insHandles, uint32_t
 ## 约束说明
 
 1. CCU特性仅在Ascend 950PR/Ascend 950DT及以上代际支持，在更早代际的通信域上调用返回HCCL_E_NOT_SUPPORT。
-
 2. 需在通信域完成初始化并绑定CCU实例后调用，否则返回HCCL_E_UNAVAIL。
-
-3. 返回的CCU实例句柄仅供借用，所有权仍归通信域所有，调用者严禁销毁该实例。
+3. 返回的CCU实例句柄仅供借用，所有权仍归通信域所有，由通信域负责释放。调用者不可销毁该实例，否则会造成对同一实例的重复释放，破坏通信域的资源管理。
 
 ## 调用示例
 
 ```c
-// 查询通信域已绑定的CCU实例
-HcclComm comm;
+// comm 需通过 HcclCommInitClusterInfo 等接口完成初始化，此处仅为示例占位
+HcclComm comm = /* 已初始化的通信域句柄 */;
 CcuInsHandle insHandle = 0;
 uint32_t insNum = 0;
+
+// 查询通信域已绑定的CCU实例
 HcclResult ret = HcclCommQueryCcuIns(comm, &insHandle, &insNum);
 // 当前实现固定返回1个CCU实例，insNum != 1视为失败
 if (ret != HCCL_SUCCESS || insNum != 1) {
-    // 错误处理
-    return ret;
+    // 错误处理：接口失败返回原始错误码，接口成功但实例数异常返回内部错误码
+    return (ret != HCCL_SUCCESS) ? ret : HCCL_E_INTERNAL;
 }
 
 // 使用insHandle注册并下发CCU Kernel
