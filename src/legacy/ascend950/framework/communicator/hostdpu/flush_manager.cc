@@ -9,6 +9,8 @@
  */
 #include "flush_manager.h"
 
+#include "env_config/env_config.h"
+
 namespace Hccl {
 
 FlushManager::FlushManager() {}
@@ -92,7 +94,8 @@ HcclResult FlushManager::Flush()
         }
         HCCL_DEBUG("[FlushParamPrepare] Posting RDMA_READ operation... ");
         // 执行读和轮训操作
-        HcclResult loopQpRet = ExecuteRdmaRead(loopbackqp0, cq, swr);
+        HcclResult loopQpRet = ExecuteRdmaRead(loopbackqp0, cq, swr,
+            static_cast<int>(Hccl::EnvConfig::GetInstance().GetRtsConfig().GetExecTimeOut()) * 1000);
         if (loopQpRet != HCCL_SUCCESS) {
             HCCL_INFO("[Flush] RDMA_READ operation failed.");
             return loopQpRet;
