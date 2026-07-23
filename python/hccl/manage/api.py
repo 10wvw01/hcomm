@@ -12,6 +12,10 @@ import os
 
 ## group名称最大长度
 MAX_GROUP_NAME_LEN = 127
+## rank数量最大值
+MAX_RANK_NUM = 32768
+## The max value of uint32
+MAX_VALUE_UINT32 = 4294967295
 
 def check_group(group):
     """A function that check if a collection
@@ -33,11 +37,10 @@ def check_rank_num(rank_num):
     Returns:
         None
     """
-    if isinstance(rank_num, (int)):
-        if rank_num <= 0:
-            raise ValueError('rank_num[{}] is less than 0 or equal to 0'.format(rank_num))
-    else:
+    if not isinstance(rank_num, int) or isinstance(rank_num, bool):
         raise ValueError('rank_num must be a python int')
+    if rank_num <= 0 or rank_num > MAX_RANK_NUM:
+        raise ValueError('rank_num[{}] is out of range [1, {}]'.format(rank_num, MAX_RANK_NUM))
 
 def check_rank_id(rank_id):
     """A function that check if a collection
@@ -45,11 +48,10 @@ def check_rank_id(rank_id):
     Returns:
         None
     """
-    if isinstance(rank_id, (int)):
-        if rank_id < 0:
-            raise ValueError('rank_id[{}] is less than 0'.format(rank_id))
-    else:
+    if not isinstance(rank_id, int) or isinstance(rank_id, bool):
         raise ValueError('rank_id must be a python int')
+    if rank_id < 0 or rank_id > MAX_VALUE_UINT32:
+        raise ValueError('rank_id[{}] is out of range [0, {}]'.format(rank_id, MAX_VALUE_UINT32))
 
 
 def load_lib():
