@@ -143,6 +143,7 @@ void UpdaterFor64Plus1::AddPeer2BackupLinks(shared_ptr<NetInstance::Peer> peer,
     auto phyTopoGraph = PhyTopo::GetInstance()->GetTopoGraph();
 
     std::unordered_map<u64, u64> fabricIds;
+    // 备份节点仅使用 RankTable layer 0 中存在的 PEER2NET 边。
     auto peer2AllPlaneEdges =
         phyTopoGraph->GetEdges(PhyTopo::Peer::GetId(backupPeer->GetLocalId()), PhyTopo::Fabric::GetId());
     for (auto edge : peer2AllPlaneEdges) {

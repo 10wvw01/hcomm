@@ -271,7 +271,7 @@ void SocketManager::ServerInitAll(NewRankInfo &rankInfo)
                 LinkProtoType protoType = LinkProtocol2LinkProtoType(protocol);
                 const std::set<std::string>  &ports = link->GetSourceIFace()->GetPorts();
                 for (auto &rankAddr : rankLevelInfo.rankAddrs) {
-                    // topo查得网口使用则打开建链
+                    // 仅为当前 RankTable 层命中的物理端口创建监听。
                     std::set<std::string> intersectSet;
                     std::set_intersection(ports.begin(), ports.end(), rankAddr.ports.begin(), rankAddr.ports.end(), std::inserter(intersectSet, intersectSet.begin()));
                     if (intersectSet.empty()) {

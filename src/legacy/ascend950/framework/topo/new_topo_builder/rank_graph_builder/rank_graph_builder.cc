@@ -73,6 +73,7 @@ std::vector<shared_ptr<PhyTopo::Link>> GetPeer2NetPhyLinks(LocalId localId)
             StringFormat("[RankGraphBuilder][GetPhyLink] physical topo graph is null for localId[%d].", localId));
     }
     std::vector<shared_ptr<PhyTopo::Link>> links;
+    // 统一物理图包含多种边，此处仅收集 PEER2NET 边。
     phyGraph->TraverseEdge(PhyTopo::Peer::GetId(localId), [&](shared_ptr<PhyTopo::Link> link) {
         if (link != nullptr && link->GetType() == LinkType::PEER2NET) {
             links.push_back(link);
@@ -91,6 +92,7 @@ bool IsPeer2NetLinkMatched(const shared_ptr<PhyTopo::Link> &link, const AddressI
     if (link == nullptr || link->GetType() != LinkType::PEER2NET || link->GetSourceIFace() == nullptr) {
         return false;
     }
+    // 端口有交集时，该物理边才属于当前 RankTable 地址。
     const auto &phyPorts = link->GetSourceIFace()->GetPorts();
     return std::any_of(addrInfo.ports.begin(), addrInfo.ports.end(),
         [&phyPorts](const std::string &port) { return phyPorts.count(port) != 0; });
@@ -449,7 +451,7 @@ void RankGraphBuilder::BuildPeer2PeerLinks()
            }
 
            std::vector<shared_ptr<PhyTopo::Link>> phyLinks = GetPeer2PeerPhyLinks(phyTopoGraph, srcLocalId, dstLocalId);
-           // 根据ports在ranktable找对对应的地址，几个地址就有几条link。
+           // 按 RankTable layer 0 端口筛选物理 P2P 边并补齐地址。
 
            shared_ptr<NetInstance::Peer> srcPeer = peers_.at(srcRankId);
            shared_ptr<NetInstance::Peer> dstPeer = peers_.at(dstRankId);
