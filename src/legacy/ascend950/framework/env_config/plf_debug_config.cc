@@ -13,44 +13,94 @@
 
 namespace Hccl {
 
-void EnvPlfDebugConfig::Parse()
+u64 EnvPlfDebugConfig::ParseHcclDebugConfig()
 {
+    constexpr u64 HCCL_MASK = PLF_TASK | PLF_ALG | PLF_RES;
+
     char* env = getenv("HCCL_DEBUG_CONFIG");
     if (env == nullptr) {
-        return;
+        return 0;
     }
 
     bool invert = (env[0] == '^');
-    g_plfDebugConfig_ = invert ? ~0ULL : 0ULL;
+    // 第一个字符是'^', 使用取反模式，用户配置的项关闭，未配置的项打开
+    u64 result = invert ? HCCL_MASK : 0ULL;
 
-    char* configDup = strdup(env[0] == '^' ? env + 1 : env);
+    char* configDup = strdup(invert ? env + 1 : env); // 去掉'^'符号
     if (configDup == nullptr) {
-        HCCL_ERROR("[EnvPlfDebugConfig][Parse] strdup failed, env[%s]", env);
-        return;
+        HCCL_ERROR("[%s] strdup failed, env[%s]", __func__, env);
+        return result;
     }
     char* left = nullptr;
-    char* subConfig = strtok_r(configDup, ",", &left);
+    char* subConfig = strtok_r(configDup, ",", &left); // 按逗号分割
+    while (subConfig != nullptr) {
+        u64 mask = 0;
+        if (strcasecmp(subConfig, "TASK") == 0) {
+            mask = PLF_TASK;
+        } else if (strcasecmp(subConfig, "ALG") == 0) {
+            mask = PLF_ALG;
+        } else if (strcasecmp(subConfig, "RESOURCE") == 0) {
+            mask = PLF_RES;
+        } else {
+            HCCL_WARNING("HCCL_DEBUG_CONFIG:%s subConfig:%s is ignored", env, subConfig);
+        }
+        if (invert) {
+            result &= ~mask;
+        } else {
+            result |= mask;
+        }
+        subConfig = strtok_r(nullptr, ",", &left);
+    }
+    free(configDup);
+    HCCL_RUN_INFO("[HCCL_ENV] HCCL_DEBUG_CONFIG[%s], set config[0x%llx]", env, result);
+    return result;
+}
+
+u64 EnvPlfDebugConfig::ParseHcommDebugConfig()
+{
+    constexpr u64 HCOMM_MASK = PLF_TASK | PLF_DATA_OP;
+
+    char* env = getenv("HCOMM_DEBUG_CONFIG");
+    if (env == nullptr) {
+        return 0;
+    }
+
+    bool invert = (env[0] == '^');
+    // 第一个字符是'^', 使用取反模式，用户配置的项关闭，未配置的项打开
+    u64 result = invert ? HCOMM_MASK : 0ULL;
+
+    char* configDup = strdup(invert ? env + 1 : env); // 去掉'^'符号
+    if (configDup == nullptr) {
+        HCCL_ERROR("[%s] strdup failed, env[%s]", __func__, env);
+        return result;
+    }
+    char* left = nullptr;
+    char* subConfig = strtok_r(configDup, ",", &left); // 按逗号分割
     while (subConfig != nullptr) {
         u64 mask = 0;
         if (strcasecmp(subConfig, "TASK") == 0) {
             mask = PLF_TASK;
         } else if (strcasecmp(subConfig, "DATA_OP") == 0) {
             mask = PLF_DATA_OP;
-        } else if (strcasecmp(subConfig, "ALG") == 0) {
-            mask = PLF_ALG;
-        } else if (strcasecmp(subConfig, "RESOURCE") == 0) {
-            mask = PLF_RES;
         } else {
-            HCCL_ERROR("HCCL_DEBUG_CONFIG:%s is invalid, subConfig:%s is not supported", env, subConfig);
-            free(configDup);
-            return;
+            HCCL_WARNING("HCOMM_DEBUG_CONFIG:%s subConfig:%s is ignored", env, subConfig);
         }
-
-        g_plfDebugConfig_ = invert ? (g_plfDebugConfig_ & ~mask) : (g_plfDebugConfig_ | mask);
+        if (invert) {
+            result &= ~mask;
+        } else {
+            result |= mask;
+        }
         subConfig = strtok_r(nullptr, ",", &left);
     }
     free(configDup);
-    HCCL_RUN_INFO("[HCCL_ENV] HCCL_DEBUG_CONFIG[%s], set plfDebugConfig[0x%llx]", env, g_plfDebugConfig_);
+    HCCL_RUN_INFO("[HCCL_ENV] HCOMM_DEBUG_CONFIG[%s], set config[0x%llx]", env, result);
+    return result;
+}
+
+void EnvPlfDebugConfig::Parse()
+{
+    g_plfDebugConfig_ = ParseHcclDebugConfig() | ParseHcommDebugConfig();
+    HCCL_RUN_INFO("[HCCL_ENV] plfDebugConfig[0x%llx]", g_plfDebugConfig_);
 }
 
 u64 EnvPlfDebugConfig::GetConfigValue() const

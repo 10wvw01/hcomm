@@ -21,6 +21,8 @@ public:
 
 private:
     u64 g_plfDebugConfig_ = 0;
+    u64 ParseHcclDebugConfig();
+    u64 ParseHcommDebugConfig();
 };
 
 }  // namespace Hccl
