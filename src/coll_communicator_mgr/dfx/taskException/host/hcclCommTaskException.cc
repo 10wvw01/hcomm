@@ -151,7 +151,7 @@ HcclResult TaskExceptionHost::UnRegister(u64 commHandle)
     return HCCL_SUCCESS;
 }
 
-HcclResult TaskExceptionHost::PrintUbRegisters(s32 devLogicId, const RdmaHandle rdmaHandle) const
+HcclResult TaskExceptionHost::PrintUbRegisters(s32 devLogicId, const void *rdmaHandle) const
 {
     HCCL_INFO("[PrintUbRegister] start, devLogicId[%d], rdmaHandle[%p]", devLogicId, rdmaHandle);
     Hccl::AuxInfoIn in;
@@ -159,7 +159,8 @@ HcclResult TaskExceptionHost::PrintUbRegisters(s32 devLogicId, const RdmaHandle 
     in.auxInfoInType = Hccl::AuxInfoInType::AUX_INFO_IN_TYPE_CQE;
     in.cqe.sR = 0;
     Hccl::AuxInfoOut auxInfo;
-    auto ret = Hccl::RaGetAuxInfo(rdmaHandle, in, auxInfo);
+    // RaGetAuxInfo 仅查询寄存器，不修改 rdmaHandle 指向内容，const_cast 安全
+    auto ret = Hccl::RaGetAuxInfo(const_cast<RdmaHandle>(rdmaHandle), in, auxInfo);
     if (ret != HCCL_SUCCESS) {
         HCCL_ERROR("[PrintUbRegister]GetUbRegisterInfo failed, devLogicId[%d], rdmaHandle[%p]", devLogicId, rdmaHandle);
         return ret;
