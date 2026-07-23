@@ -1,9 +1,5 @@
 # HcommChannelNotifyRecord
 
-> [!CAUTION]注意
-> 该接口将在后续版本废弃，请使用
-> [HcommChannelNotifyRecordOnThread](HcommChannelNotifyRecordOnThread.md)接口，并将`thread`参数传入`0`。
-
 ## 产品支持情况
 
 <!-- npu="950" id1 -->
@@ -46,20 +42,39 @@ int32_t：接口成功返回0，其他失败。
 ## 约束说明
 
 <!-- npu="950" id6 -->
-- 针对Ascend 950PR/Ascend 950DT，本接口仅支持在Host CPU上调用，不支持在AICPU_TS侧调用。
+- 针对Ascend 950PR/Ascend 950DT，本接口仅支持在Host CPU上调用，不支持在AICPU侧调用。
 - 调用[HcommChannelCreate](../../../control_plane_api/basic_resource_mgmt/HcommChannelCreate.md)或[HcclChannelAcquire](../../../control_plane_api/comms_domain_resource_mgmt/HcclChannelAcquire.md)申请入参channel时，需传入`engine = COMM_ENGINE_CPU`，且`channelDesc.remoteEndpoint.protocol = COMM_PROTOCOL_ROCE`。URMA/UBC等协议通道当前不支持本接口。
 - `remoteNotifyIdx`必须小于通信通道另一端的Notify数量，且通信通道创建时的`notifyNum`需大于0。
 <!-- end id6 -->
-- 本接口需要配合[HcommChannelNotifyWaitOnThread](HcommChannelNotifyWaitOnThread.md)使用。
+- 本接口需要配合[HcommChannelNotifyWait](HcommChannelNotifyWait.md)使用。
 
-## 迁移说明
-
-```c
-// 迁移前（将在后续版本废弃）
-int32_t ret = HcommChannelNotifyRecord(channel, remoteNotifyIdx);
-```
+## 调用示例
 
 ```c
-// 迁移后
-int32_t ret = HcommChannelNotifyRecordOnThread(0, channel, remoteNotifyIdx);
+CommEngine engine = CommEngine::COMM_ENGINE_CPU;
+HcclComm comm;
+
+// 申请通信通道资源
+uint32_t channelNum = 1;
+HcclChannelDesc channelDesc;
+HcclChannelDescInit(&channelDesc, channelNum);
+channelDesc.channelProtocol = COMM_PROTOCOL_ROCE;
+channelDesc.localEndpoint.protocol = COMM_PROTOCOL_ROCE;
+channelDesc.remoteEndpoint.protocol = COMM_PROTOCOL_ROCE;
+channelDesc.notifyNum = 1;
+// 省略：channelDesc填充其他信息
+ChannelHandle channel;
+HcclChannelAcquire(comm, engine, &channelDesc, channelNum, &channel);
+
+// 以下接口在Host CPU侧调用
+
+// 通知对端
+HcommChannelNotifyRecord(channel, 0);
+
+// 数据面操作
+// ...
+
+// 等待对端通知本端
+uint32_t notifyTimeout = 1800;
+HcommChannelNotifyWait(channel, 0, notifyTimeout);
 ```
