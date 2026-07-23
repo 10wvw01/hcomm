@@ -128,6 +128,56 @@ bool RankConsistencyCheckerV2::CompareCrcArrayV2(const u32 *localArray,
     return isDiff;
 }
 
+std::vector<std::string_view> Split(const std::string &str, char delimiter)
+{
+    std::vector<std::string_view> parts;
+    std::string_view sv(str);
+    size_t start = 0;
+    for (size_t i = 0; i <= sv.size(); ++i) {
+        if (i == sv.size() || sv[i] == delimiter) {
+            parts.push_back(sv.substr(start, i - start));
+            start = i + 1;
+        }
+    }
+    return parts;
+}
+
+std::vector<std::string> GetVersionErrMessage(const std::string &localVersion, const std::string &remoteVersion)
+{
+    std::vector<std::string> versionErrMessage;
+    auto localVersionParts = Split(localVersion, '_');
+    auto remoteVersionParts = Split(remoteVersion, '_');
+    std::string_view localHcommVersion = localVersionParts.size() > 0 ? localVersionParts[0] : "empty";
+    std::string_view localHcclVersion = localVersionParts.size() > 1 ? localVersionParts[1] : "empty";
+    std::string_view remoteHcommVersion = remoteVersionParts.size() > 0 ? remoteVersionParts[0] : "empty";
+    std::string_view remoteHcclVersion = remoteVersionParts.size() > 1 ? remoteVersionParts[1] : "empty";
+
+    bool hcommDiff = (localHcommVersion != remoteHcommVersion);
+    bool hcclDiff = (localHcclVersion != remoteHcclVersion);
+    using namespace std::string_literals;
+    if (hcommDiff && !hcclDiff) {
+        // 将版本号拆分为hcomm版本号和hccl版本号, 构造ErrMessage
+        // The %s versions are inconsistent. The local %s, while the remote %s.
+        versionErrMessage =
+            {"toolkit(cann-hcomm)"s, "version is "s + localHcommVersion, "version is "s + remoteHcommVersion};
+    } else if (!hcommDiff && hcclDiff) {
+        versionErrMessage = {"ops(cann-hccl)"s, "version is "s + localHcclVersion, "version is "s + remoteHcclVersion};
+    } else if (hcommDiff && hcclDiff) {
+        versionErrMessage = {"toolkit(cann-hcomm) and ops(cann-hccl)"s,
+            "toolkit(cann-hcomm) version is "s + localHcommVersion +
+            ", and ops(cann-hccl) version is "s + localHcclVersion,
+            "toolkit(cann-hcomm) version is "s + remoteHcommVersion +
+            ", and ops(cann-hccl) version is "s + remoteHcclVersion
+        };
+    } else {
+        // 拆分版本号字符串失败, 构造为原版的ErrMessage
+        // The HCCL versions are inconsistent. The local version is %s, while the remote version is %s.
+        HCCL_ERROR("[RankConsistentcyChecker][GetVersionErrMessage]Failed to split the version string.");
+        versionErrMessage = {"HCCL"s, "version is "s + localVersion, "version is "s + remoteVersion};
+    }
+    return versionErrMessage;
+}
+
 HcclResult RankConsistencyCheckerV2::CompareVersionV2(const CheckFrameV2 &local, const CheckFrameV2 &remote, bool &isDiff) const
 {
     std::string localVer(local.version);
@@ -137,9 +187,11 @@ HcclResult RankConsistencyCheckerV2::CompareVersionV2(const CheckFrameV2 &local,
             localVer.c_str(), remoteVer.c_str());
         return HCCL_SUCCESS;
     } else if (localVer != remoteVer) {
+        auto versionErrMessage = GetVersionErrMessage(localVer, remoteVer);
+        // GetVersionErrMessage函数内部已保证versionErrMessage.size == 3
         RPT_INPUT_ERR(true, "EI0008",
-            std::vector<std::string>({"local_version", "remote_version"}),
-            std::vector<std::string>({localVer, remoteVer}));
+            std::vector<std::string>({"inconsistent_package", "local_version", "remote_version"}),
+            std::vector<std::string>({versionErrMessage[0], versionErrMessage[1], versionErrMessage[2]}));
         HCCL_ERROR("[RankConsistencyCheckerV2::CompareVersionV2] CANN version mismatch: local[%s], remote[%s].",
             localVer.c_str(), remoteVer.c_str());
         isDiff = true;
