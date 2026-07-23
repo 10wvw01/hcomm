@@ -15,4 +15,6 @@ target_sources(hccl_v2_utest
     ut_mc2_global_mirror_tasks.cc
     ut_vector_queue.cc
     ut_cann_error_reporter.cc
+
+    ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/device/debug/dfx/trace/cann_error_reporter.cc
 )

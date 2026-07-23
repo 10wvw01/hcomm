@@ -356,7 +356,7 @@ TEST_F(HcclCommDfxTest, Ut_GetChannelRemoteRankId_When_LargeHandleNotFound_Expec
 TEST_F(HcclCommDfxTest, Ut_AddDpuTaskInfoCallback_When_Normal_Expect_LogWithCorrectFormat)
 {
     Hccl::TaskParam taskParam{};
-    taskParam.taskType = Hccl::TaskParamType::TASK_NORMAL;
+    taskParam.taskType = Hccl::TaskParamType::TASK_SDMA;
     taskParam.isMaster = true;
 
     auto opInfo = std::make_shared<Hccl::DfxOpInfo>();
