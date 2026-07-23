@@ -111,13 +111,22 @@ int32_t ExceptionCallBackDeamon::HandleExceptionCqe() {
         if (streamLite == nullptr) {
             continue;
         }
-        uint32_t phyId = streamLite->GetDevPhyId();
 
+        uint32_t phyId = streamLite->GetDevPhyId();
         uint32_t localDevId = 0;
         drvError_t drvRet = drvGetLocalDevIDByHostDevID(phyId, &localDevId);
         if (drvRet != DRV_ERROR_NONE) {
             HCCL_ERROR("[ExceptionCallBackDeamon][HandleExceptionCqe] drvGetLocalDevIDByHostDevID failed, "
                        "phyId=%u, ret=%d", phyId, drvRet);
+            continue;
+        }
+        u32 sqHead = 0U;
+        u32 sqTail = 0U;
+        HcclResult ret = QuerySqStatus(localDevId, streamLite->GetSqId(), sqHead, sqTail);
+        if (ret != HCCL_SUCCESS || sqHead == sqTail) { // 此流为空时，不查询CQE
+            HCCL_INFO("[ExceptionCallBackDeamon][HandleExceptionCqe]HandleExceptionCqe skip, "
+                "QuerySqStatus ret[%d], sqId[%u], sqHead[%u], sqTail[%u]",
+                ret, streamLite->GetSqId(), sqHead, sqTail);
             continue;
         }
 
