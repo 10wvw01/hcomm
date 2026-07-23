@@ -1,0 +1,139 @@
+/**
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
+#include "shared_jetty_channel_pool.h"
+#include "my_rank.h"
+#include "log.h"
+#include <functional>
+
+namespace hccl {
+
+SharedJettyChannelPool &SharedJettyChannelPool::GetInstance()
+{
+    static SharedJettyChannelPool instance;
+    return instance;
+}
+
+HcclResult SharedJettyChannelPool::AcquireChannels(MyRank *myRank, const std::string &tag,
+    const EndpointDescPair &epPair, uint32_t requestedNum,
+    const std::function<HcclResult(uint32_t, ChannelHandle *)> &createFunc,
+    ChannelHandle *outChannels)
+{
+    if (myRank == nullptr || requestedNum == 0 || outChannels == nullptr) {
+        HCCL_ERROR("[%s] invalid params, myRank[%p], requestedNum[%u], outChannels[%p].",
+            __func__, myRank, requestedNum, outChannels);
+        return HCCL_E_PARA;
+    }
+
+    std::lock_guard<std::mutex> lock(mtx_);
+    auto &tagMap = rankPools_[myRank];
+    auto &epPairMap = tagMap[tag];
+    auto &epChannels = epPairMap[epPair];
+
+    uint32_t available = static_cast<uint32_t>(epChannels.channels.size());
+    uint32_t needCreate = 0;
+    uint32_t returnFromExisting = 0;
+
+    if (available >= requestedNum) {
+        returnFromExisting = requestedNum;
+    } else {
+        returnFromExisting = available;
+        needCreate = requestedNum - available;
+    }
+
+    HCCL_INFO("[%s] myRank[%p], tag[%s], available[%u], requested[%u], returnFromExisting[%u], needCreate[%u].",
+        __func__, myRank, tag.c_str(), available, requestedNum, returnFromExisting, needCreate);
+
+    for (uint32_t i = 0; i < returnFromExisting; ++i) {
+        uint32_t idx = epChannels.nextReturnIdx % epChannels.channels.size();
+        outChannels[i] = epChannels.channels[idx];
+        epChannels.nextReturnIdx++;
+        HCCL_INFO("[%s] return existing channel[%u]: handle[0x%llx].",
+            __func__, i, outChannels[i]);
+    }
+
+    if (needCreate > 0) {
+        ChannelHandle *newChannels = outChannels + returnFromExisting;
+        HcclResult ret = createFunc(needCreate, newChannels);
+        if (ret != HCCL_SUCCESS) {
+            HCCL_ERROR("[%s] createFunc failed, needCreate[%u], ret[%d].", __func__, needCreate, ret);
+            return ret;
+        }
+        for (uint32_t i = 0; i < needCreate; ++i) {
+            epChannels.channels.push_back(newChannels[i]);
+            HCCL_INFO("[%s] created new channel[%u]: handle[0x%llx], total channels[%zu].",
+                __func__, i, newChannels[i], epChannels.channels.size());
+        }
+    }
+
+    return HCCL_SUCCESS;
+}
+
+HcclResult SharedJettyChannelPool::DestroyAllByMyRank(MyRank *myRank)
+{
+    if (myRank == nullptr) {
+        return HCCL_SUCCESS;
+    }
+    std::lock_guard<std::mutex> lock(mtx_);
+    auto it = rankPools_.find(myRank);
+    if (it == rankPools_.end()) {
+        return HCCL_SUCCESS;
+    }
+
+    uint32_t totalChannels = 0;
+    for (auto &tagEntry : it->second) {
+        for (auto &epEntry : tagEntry.second) {
+            totalChannels += static_cast<uint32_t>(epEntry.second.channels.size());
+        }
+    }
+
+    if (totalChannels > 0) {
+        std::vector<ChannelHandle> allChannels;
+        allChannels.reserve(totalChannels);
+        for (auto &tagEntry : it->second) {
+            for (auto &epEntry : tagEntry.second) {
+                for (ChannelHandle ch : epEntry.second.channels) {
+                    allChannels.push_back(ch);
+                }
+            }
+        }
+        HcclResult ret = static_cast<HcclResult>(HcommChannelDestroy(allChannels.data(), allChannels.size()));
+        if (ret != HCCL_SUCCESS) {
+            HCCL_ERROR("[%s] HcommChannelDestroy failed, channelNum[%zu], ret[%d].",
+                __func__, allChannels.size(), ret);
+        }
+    }
+
+    rankPools_.erase(it);
+    HCCL_INFO("[%s] destroyed myRank[%p] shared jetty channels, total[%u].", __func__, myRank, totalChannels);
+    return HCCL_SUCCESS;
+}
+
+HcclResult SharedJettyChannelPool::CheckMyRankDestroy(MyRank *myRank)
+{
+    std::lock_guard<std::mutex> lock(mtx_);
+    auto it = rankPools_.find(myRank);
+    if (it == rankPools_.end()) {
+        return HCCL_SUCCESS;
+    }
+    uint32_t totalChannels = 0;
+    for (auto &tagEntry : it->second) {
+        for (auto &epEntry : tagEntry.second) {
+            totalChannels += static_cast<uint32_t>(epEntry.second.channels.size());
+        }
+    }
+    if (totalChannels > 0) {
+        HCCL_ERROR("[%s] cannot destroy myRank[%p], still has [%u] shared jetty channels.",
+            __func__, myRank, totalChannels);
+        return HCCL_E_UNAVAIL;
+    }
+    return HCCL_SUCCESS;
+}
+
+} // namespace hccl
