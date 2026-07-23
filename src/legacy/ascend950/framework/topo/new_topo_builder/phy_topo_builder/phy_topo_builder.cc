@@ -90,9 +90,11 @@ std::shared_ptr<TopoInfo> PhyTopoBuilder::LoadTopoInfo(const std::string &topoPa
     struct stat fileStat;
     if (stat(topoPath.c_str(), &fileStat) != 0) {
         HCCL_ERROR("[PhyTopoBuilder][LoadTopoInfo] Get file stat failed, file path:%s, errno:%d, error: %s",
-                    topoPath.c_str(), errno, strerror(errno));
+                    char errBuf[256];
+                    topoPath.c_str(), errno, strerror_r(errno, errBuf, sizeof(errBuf)));
         THROW<InvalidParamsException>("[PhyTopoBuilder][LoadTopoInfo]Get file stat failed, file path:%s, errno:%d, error: %s",
-                                            topoPath.c_str(), errno, strerror(errno));
+                                            char errBuf[256];
+                                            topoPath.c_str(), errno, strerror_r(errno, errBuf, sizeof(errBuf)));
     }
 
     u64 topoFileSize = static_cast<u64>(fileStat.st_size);

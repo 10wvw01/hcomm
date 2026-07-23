@@ -124,7 +124,8 @@ HcclResult FlushManager::ExecuteRdmaRead(ibv_qp *loopbackqp0, ibv_cq *cq, ibv_se
     ibv_send_wr *send_wr = nullptr;
     int ret = FlushPostSend(loopbackqp0, &swr, &send_wr);
     if (ret != 0) {
-        HCCL_ERROR("[ExecuteRdmaRead] ibv_post_send failed: %s", strerror(errno));
+        char errBuf[256];
+        HCCL_ERROR("[ExecuteRdmaRead] ibv_post_send failed: %s", strerror_r(errno, errBuf, sizeof(errBuf)));
         return HCCL_E_NETWORK;
     }
 
@@ -148,7 +149,8 @@ HcclResult FlushManager::ExecuteRdmaRead(ibv_qp *loopbackqp0, ibv_cq *cq, ibv_se
         // 轮询 CQ
         int numCqes = FlushPollCq(cq, 1, &wc);
         if (numCqes < 0) {
-            HCCL_ERROR("[ExecuteRdmaRead] ibv_poll_cq returned error: %s", strerror(errno));
+            char errBuf[256];
+            HCCL_ERROR("[ExecuteRdmaRead] ibv_poll_cq returned error: %s", strerror_r(errno, errBuf, sizeof(errBuf)));
             return HCCL_E_NETWORK;
         }
         // 成功收到完成事件

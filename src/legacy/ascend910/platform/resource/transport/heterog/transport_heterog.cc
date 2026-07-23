@@ -529,7 +529,8 @@ HcclResult TransportHeterog::TryTransition(HcclResult ret, bool completed, ConnS
         HCCL_DEBUG("link[%s]: state[%d] not complete, hold", initSM_.locInitInfo.socketInfo[0].tag, GetState());
     } else {
         HCCL_ERROR("link[%s]: State[%d] execute failed errno[%d][%s]", initSM_.locInitInfo.socketInfo[0].tag,
-            nextState, errno, strerror(errno));
+            char errBuf[256];
+            nextState, errno, strerror_r(errno, errBuf, sizeof(errBuf)));
         return HCCL_E_INTERNAL;
     }
 

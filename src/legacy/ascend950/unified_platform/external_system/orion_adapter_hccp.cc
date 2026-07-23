@@ -643,7 +643,8 @@ HcclResult HrtRaSocketNonBlockRecvHeart(const FdHandle fdHandle, void *data, u64
         return HCCL_E_INTERNAL; //暂时用这个错误码表示hccp进程异常退出
     } else {
         HCCL_WARNING("[HrtRaSocketNonBlockRecv]ra socket recv failed, data[%p], size[%llu], "\
-            "recv[%llu], ret[%d], errno[%d][%s]", data, size, recvSize, ret, errno, strerror(errno));
+            char errBuf[256];
+            "recv[%llu], ret[%d], errno[%d][%s]", data, size, recvSize, ret, errno, strerror_r(errno, errBuf, sizeof(errBuf)));
         return HCCL_E_TCP_TRANSFER;
     }
     return HCCL_SUCCESS;

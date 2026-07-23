@@ -1445,7 +1445,8 @@ HcclResult hrtRaSocketNonBlockSendHeart(const FdHandle fdHandle, const void *dat
         return HCCL_E_INTERNAL; // 暂时用这个错误表示hccp进程异常退出
     } else {
         HCCL_WARNING("[hrtRaSocketNonBlockSend]ra socket send failed, fdHandle[%p], data[%p], size[%llu], "\
-            "sent[%llu], ret[%d], errno[%d][%s]", fdHandle, data, size, *sentSize, ret, errno, strerror(errno));
+            char errBuf[256];
+            "sent[%llu], ret[%d], errno[%d][%s]", fdHandle, data, size, *sentSize, ret, errno, strerror_r(errno, errBuf, sizeof(errBuf)));
         return HCCL_E_NETWORK;
     }
 
@@ -1525,7 +1526,8 @@ HcclResult hrtRaSocketNonBlockRecvHeterog(const FdHandle fdHandle, void *data, u
         return HCCL_E_AGAIN;
     } else {
          HCCL_RUN_INFO("[hrtRaSocketNonBlockRecv]ra socket recv failed, data[%p], size[%llu Byte], "\
-             "recv[%llu Byte], ret[%d], errno[%d][%s]", data, size, recvSize, ret, errno, strerror(errno));
+             char errBuf[256];
+             "recv[%llu Byte], ret[%d], errno[%d][%s]", data, size, recvSize, ret, errno, strerror_r(errno, errBuf, sizeof(errBuf)));
         return HCCL_E_TCP_TRANSFER;
     }
  
@@ -1548,7 +1550,8 @@ HcclResult hrtRaSocketNonBlockRecvHeart(const FdHandle fdHandle, void *data, u64
         return HCCL_E_INTERNAL; //暂时用这个错误码表示hccp进程异常退出
     } else {
         HCCL_WARNING("[hrtRaSocketNonBlockRecvHeart]ra socket recv failed, data[%p], size[%llu], "\
-            "recv[%llu], ret[%d], errno[%d][%s]", data, size, recvSize, ret, errno, strerror(errno));
+            char errBuf[256];
+            "recv[%llu], ret[%d], errno[%d][%s]", data, size, recvSize, ret, errno, strerror_r(errno, errBuf, sizeof(errBuf)));
         return HCCL_E_TCP_TRANSFER;
     }
     return HCCL_SUCCESS;

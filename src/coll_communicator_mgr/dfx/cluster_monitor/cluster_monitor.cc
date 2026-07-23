@@ -174,7 +174,8 @@ HcclResult ClusterMonitor::GetSocketDescFromRankInfo(HcclComm comm, uint32_t rem
     std::string tag = FormatConnTag(socketDesc.role, std::make_pair(myRankUID_, remoteUID));
     errno_t ret = memcpy_s(socketDesc.tag, sizeof(socketDesc.tag), tag.c_str(), tag.size());
     CHK_PRT_RET((ret != EOK),
-        HCCL_ERROR("[%s] memcpy_s failed, errno:%d, error:%s", __func__, errno, strerror(errno)), HCCL_E_SYSCALL);
+        char errBuf[256];
+        HCCL_ERROR("[%s] memcpy_s failed, errno:%d, error:%s", __func__, errno, strerror_r(errno, errBuf, sizeof(errBuf))), HCCL_E_SYSCALL);
     socketDesc.localEndpoint = links[0].srcEndpointDesc;
     socketDesc.remoteEndpoint = links[0].dstEndpointDesc;
     return HCCL_SUCCESS;

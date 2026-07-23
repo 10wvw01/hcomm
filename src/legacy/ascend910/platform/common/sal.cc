@@ -68,7 +68,8 @@ void SaluSleep(u32 usec)
     /* usleep()可能会因为进程收到信号(比如alarm)而提前返回EINTR, 后续优化  */
     s32 iRet = usleep(usec);
     if (iRet != 0) {
-        HCCL_WARNING("Sleep: usleep failed[%d]: %s [%d]", iRet, strerror(errno), errno);
+        char errBuf[256];
+        HCCL_WARNING("Sleep: usleep failed[%d]: %s [%d]", iRet, strerror_r(errno, errBuf, sizeof(errBuf)), errno);
     }
 }
 
@@ -77,7 +78,8 @@ void SalSleep(u32 sec)
     /* sleep()可能会因为进程收到信号(比如alarm)而提前返回EINTR, 后续优化  */
     s32 iRet = sleep(sec);
     if (iRet != 0) {
-        HCCL_WARNING("Sleep: sleep failed[%d]: %s [%d]", iRet, strerror(errno), errno);
+        char errBuf[256];
+        HCCL_WARNING("Sleep: sleep failed[%d]: %s [%d]", iRet, strerror_r(errno, errBuf, sizeof(errBuf)), errno);
     }
 }
 
@@ -288,7 +290,8 @@ HcclResult SalIsDirExist(const std::string &dir, s32 &status)
             return HCCL_SUCCESS;
         } else {
             status = 1;
-            HCCL_ERROR("[Check][DirExist]path %s is invalid errno(%d):%s", dir.c_str(), errno, strerror(errno));
+            char errBuf[256];
+            HCCL_ERROR("[Check][DirExist]path %s is invalid errno(%d):%s", dir.c_str(), errno, strerror_r(errno, errBuf, sizeof(errBuf)));
             return HCCL_E_PARA;
         }
     } else {
