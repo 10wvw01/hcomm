@@ -65,6 +65,18 @@ const RankLevelInfo &RankGraphBuilder::GetRankLevelInfoByNetLayer(const NewRankI
     return *it;
 }
 
+u32 RankGraphBuilder::GetLocalDeviceId() const
+{
+    if (rankGraph_ == nullptr) {
+        THROW<NullPtrException>(StringFormat("[RankGraphBuilder][GetLocalDeviceId] rankGraph is nullptr"));
+    }
+    auto peer = rankGraph_->GetPeer(myRank_);
+    if (peer == nullptr) {
+        THROW<NullPtrException>(StringFormat("[RankGraphBuilder][GetLocalDeviceId] local peer is nullptr"));
+    }
+    return peer->GetDeviceId();
+}
+
 std::vector<shared_ptr<PhyTopo::Link>> GetPeer2NetPhyLinks(LocalId localId)
 {
     const shared_ptr<Graph<PhyTopo::Node, PhyTopo::Link>> phyGraph = PhyTopo::GetInstance()->GetTopoGraph();
@@ -235,12 +247,7 @@ void RankGraphBuilder::AddTopoDescFabricInfo()
     // 存储所有fabric节点，key为topoInstId
     std::map<u32, std::shared_ptr<NetInstance::Fabric>> fabNodes;
 
-    auto peer = rankGraph_->GetPeer(rankGraph_->GetMyRank());
-    if (peer == nullptr) {
-        THROW<NullPtrException>(
-            StringFormat("[RankGraphBuilder][AddTopoDescFabricInfo] local peer is nullptr"));
-    }
-    auto localDeviceId = peer->GetDeviceId();
+    auto localDeviceId = GetLocalDeviceId();
 
     // 3. 遍历所有rank节点，根据topoInstId创建fabric节点
     for (RankId rankId : rankIds) {
@@ -439,12 +446,7 @@ void RankGraphBuilder::BuildPeer2PeerLinks()
     }
     set<RankId> rankIds = innerNetInstance->GetRankIds();
 
-    auto peer = rankGraph_->GetPeer(rankGraph_->GetMyRank());
-    if (peer == nullptr) {
-        THROW<NullPtrException>(
-            StringFormat("[RankGraphBuilder][BuildPeer2PeerLinks] local peer is nullptr"));
-    }
-    auto localDeviceId = peer->GetDeviceId();
+    auto localDeviceId = GetLocalDeviceId();
     for (const auto srcRankId : rankIds) {
         for (const auto dstRankId : rankIds) {
            if (srcRankId == dstRankId) {
@@ -497,12 +499,7 @@ void RankGraphBuilder::UpdateTopoInstForMyRankOnly()
     auto netInstId = innerNetInstance->GetNetInstId();
     set<RankId> rankIds = innerNetInstance->GetRankIds();
 
-    auto peer = rankGraph_->GetPeer(rankGraph_->GetMyRank());
-    if (peer == nullptr) {
-        THROW<NullPtrException>(
-            StringFormat("[RankGraphBuilder][UpdateTopoInstForMyRankOnly] local peer is nullptr"));
-    }
-    auto localDeviceId = peer->GetDeviceId();
+    auto localDeviceId = GetLocalDeviceId();
     auto phyTopoGraph = PhyTopo::GetInstance()->GetTopoGraph();
     if (phyTopoGraph == nullptr) {
         THROW<NullPtrException>(StringFormat("[RankGraphBuilder][UpdateTopoInstForMyRankOnly] phyTopoGraph is nullptr"));
