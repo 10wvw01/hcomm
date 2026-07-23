@@ -143,6 +143,21 @@ TEST_F(CcuResSpecificationsTest, Ut_GetXnBaseAddr_When_ResourceAddrZero_Expect_R
     EXPECT_EQ(CcuResSpecifications::GetInstance(fakeDevLogicId).GetXnBaseAddr(0, addr), HcclResult::HCCL_E_INTERNAL);
 }
 
+TEST_F(CcuResSpecificationsTest, Ut_GetCkeBaseAddr_When_V2_Expect_ReturnSuccess)
+{
+    uint64_t addr = 0;
+    EXPECT_EQ(CcuResSpecifications::GetInstance(fakeDevLogicId).GetCkeBaseAddr(0, addr), HcclResult::HCCL_SUCCESS);
+    EXPECT_NE(addr, 0ULL);
+}
+
+TEST_F(CcuResSpecificationsTest, Ut_GetCkeBaseAddr_When_V1_Expect_ReturnSuccess)
+{
+    SetupSpecsV1(1);
+    uint64_t addr = 0;
+    EXPECT_EQ(CcuResSpecifications::GetInstance(1).GetCkeBaseAddr(0, addr), HcclResult::HCCL_SUCCESS);
+    EXPECT_NE(addr, 0ULL);
+}
+
 TEST_F(CcuResSpecificationsTest, Ut_GetXnOffsetCcumBaseAddr_When_V2_Expect_NonZero)
 {
     uint64_t addr = CcuResSpecifications::GetInstance(fakeDevLogicId).GetXnOffsetCcumBaseAddr(0);

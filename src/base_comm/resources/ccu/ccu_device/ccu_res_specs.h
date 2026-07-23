@@ -121,6 +121,7 @@ public:
 
     HcclResult GetResourceAddr(const uint8_t dieId, uint64_t &resourceAddr) const;
     HcclResult GetXnBaseAddr(const uint8_t dieId, uint64_t &xnBaseAddr) const;
+    HcclResult GetCkeBaseAddr(const uint8_t dieId, uint64_t &ckeBaseAddr) const;
     uint64_t GetXnOffsetCcumBaseAddr(const uint8_t dieId) const;
     uint64_t GetCkeOffsetCcumBaseAddr(const uint8_t dieId) const;
     HcclResult GetXnOffsetCcumAddrById(const uint8_t dieId, uint16_t id, uint64_t &xnAddr) const;
