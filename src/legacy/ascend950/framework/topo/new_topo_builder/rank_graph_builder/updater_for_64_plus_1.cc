@@ -21,13 +21,13 @@ using namespace std;
 
 namespace {
 
-bool IsLayer0PortSet(const shared_ptr<NetInstance::Peer> &peer, const set<string> &ports)
+bool HasLayer0Port(const shared_ptr<NetInstance::Peer> &peer, const set<string> &ports)
 {
     if (peer == nullptr || ports.empty()) {
         return false;
     }
     const auto &portAddrMap = peer->GetPortAddrMapLayer0();
-    return all_of(ports.begin(), ports.end(), [&portAddrMap](const string &port) {
+    return any_of(ports.begin(), ports.end(), [&portAddrMap](const string &port) {
         auto addrIt = portAddrMap.find(port);
         return addrIt != portAddrMap.end() && !addrIt->second.empty();
     });
@@ -36,7 +36,7 @@ bool IsLayer0PortSet(const shared_ptr<NetInstance::Peer> &peer, const set<string
 bool IsLayer0Peer2NetLink(const shared_ptr<NetInstance::Peer> &peer, const shared_ptr<PhyTopo::Link> &link)
 {
     return link != nullptr && link->GetType() == LinkType::PEER2NET && link->GetSourceIFace() != nullptr &&
-           IsLayer0PortSet(peer, link->GetSourceIFace()->GetPorts());
+           HasLayer0Port(peer, link->GetSourceIFace()->GetPorts());
 }
 
 bool HasLayer0Peer2PeerLink(const shared_ptr<Graph<PhyTopo::Node, PhyTopo::Link>> &phyTopoGraph,
@@ -260,7 +260,7 @@ std::shared_ptr<PhyTopo::Link> UpdaterFor64Plus1::GetPeer2PlaneEdges(u32 backupP
     std::set<u32> backupPlaneIds;
     for (const auto &edge : peer2AllPlaneEdges) {
         if (edge == nullptr || edge->GetType() != LinkType::PEER2NET || edge->GetSourceIFace() == nullptr ||
-            !IsLayer0PortSet(peer, edge->GetSourceIFace()->GetPorts()) ||
+            (expectedPortNum == 1 && !HasLayer0Port(peer, edge->GetSourceIFace()->GetPorts())) ||
             edge->GetSourceIFace()->GetPorts().size() != expectedPortNum ||
             (!expectedProtocols.empty() && edge->GetLinkProtocols() != expectedProtocols)) {
             continue;
