@@ -10,6 +10,8 @@
 
 #include "aicpu_ts_ubg_channel.h"
 #include "orion_adpt_utils.h"
+#include "shared_jetty_channel_helper.h"
+#include "endpoint.h"
 
 // Orion
 #include "topo_common_types.h"
@@ -72,6 +74,17 @@ HcclResult AicpuTsUbgChannel::BuildConnection()
     ubConn->SetMaxWriteSize(devBaseAttr_.maxWriteSize);
     HCCL_INFO("[AicpuTsUbgChannel][%s] maxReadSize[%u], maxWriteSize[%u]", __func__, devBaseAttr_.maxReadSize,
         devBaseAttr_.maxWriteSize);
+
+    // 共享 jetty 模式：复用同 Endpoint 下已创建的 jetty
+    if (IsSharedJetty()) {
+        Endpoint *endpoint = reinterpret_cast<Endpoint *>(endpointHandle_);
+        auto tempFactory = [rdmaHandle = rdmaHandle_, &locAddr = locAddr_, &rmtAddr = rmtAddr_]()
+            -> std::unique_ptr<Hccl::DevUbConnection> {
+            return std::make_unique<Hccl::DevUbUbgConnection>(rdmaHandle, locAddr, rmtAddr,
+                Hccl::OpMode::OPBASE, true, Hccl::HrtUbJfcMode::STARS_POLL, locAddr, rmtAddr);
+        };
+        CHK_RET(hcomm::AcquireSharedJettyForChannel(endpoint, ubConn.get(), tempFactory));
+    }
 
     commonRes_.connVec.clear();
     commonRes_.connVec.emplace_back(ubConn.get());
