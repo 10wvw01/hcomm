@@ -33,6 +33,7 @@
 #include "comm_engine_utils.h"
 #include "hccl/hccl_types.h"
 #include "tp_qos.h"
+#include "hcomm/hcomm_res_entity_defs.h"
 
 using namespace hccl;
 /**
@@ -488,6 +489,252 @@ HcclResult RegisterToClusterMonitor(HcclComm comm)
     return HCCL_SUCCESS;
 }
 
+static inline size_t AlignUpSize(size_t value, size_t align)
+{
+    if (align == 0) {
+        return value;
+    }
+    return (value + align - 1) & ~(align - 1);
+}
+ 
+ 
+static void *DecodeOffsetPtr(uint8_t *hostBuf, const void *offsetPtr)
+{
+    if (hostBuf == nullptr || offsetPtr == nullptr) {
+        return nullptr;
+    }
+ 
+    uintptr_t offset = reinterpret_cast<uintptr_t>(offsetPtr);
+    return static_cast<void *>(hostBuf + offset);
+}
+
+size_t CalcSingleChannelSize(const ChannelEntity &ch)
+{
+    size_t totalSize = sizeof(ChannelEntity);
+    totalSize = AlignUpSize(totalSize, 8);
+ 
+    if (ch.localNotifyNum > 0 && ch.localNotifyAddr != nullptr) {
+        totalSize += ch.localNotifyNum * sizeof(RegedNotifyEntity);
+        totalSize = AlignUpSize(totalSize, 8);
+    }
+    if (ch.remoteNotifyNum > 0 && ch.remoteNotifyAddr != nullptr) {
+        totalSize += ch.remoteNotifyNum * sizeof(RegedNotifyEntity);
+        totalSize = AlignUpSize(totalSize, 8);
+    }
+    if (ch.localBufferNum > 0 && ch.localBufferAddr != nullptr) {
+        totalSize += ch.localBufferNum * sizeof(RegedBufferEntity);
+        totalSize = AlignUpSize(totalSize, 8);
+    }
+    if (ch.remoteBufferNum > 0 && ch.remoteBufferAddr != nullptr) {
+        totalSize += ch.remoteBufferNum * sizeof(RegedBufferEntity);
+        totalSize = AlignUpSize(totalSize, 8);
+    }
+    if (ch.sqNum > 0 && ch.sqContextAddr != nullptr) {
+        totalSize += ch.sqNum * sizeof(SqContext);
+        totalSize = AlignUpSize(totalSize, 8);
+    }
+    if (ch.cqNum > 0 && ch.cqContextAddr != nullptr) {
+        totalSize += ch.cqNum * sizeof(CqContext);
+        totalSize = AlignUpSize(totalSize, 8);
+    }
+ 
+    return totalSize;
+}
+
+static HcclResult DumpChannelEntityFromDevice(ChannelPtr entityHandle)
+{
+    if (entityHandle == 0) {
+        HCCL_ERROR("[%s] entityHandle is 0", __func__);
+        return HCCL_E_PTR;
+    }
+
+    void *devPtr = reinterpret_cast<void *>(static_cast<uintptr_t>(entityHandle));
+
+    ChannelEntity header{};
+    aclError aclRet = aclrtMemcpy(
+        &header,
+        sizeof(ChannelEntity),
+        devPtr,
+        sizeof(ChannelEntity),
+        ACL_MEMCPY_DEVICE_TO_HOST);
+
+    if (aclRet != ACL_SUCCESS) {
+        HCCL_ERROR("[%s] copy ChannelEntity header D2H failed, aclRet=%d", __func__, aclRet);
+        return HCCL_E_MEMORY;
+    }
+
+    size_t totalSize = CalcSingleChannelSize(header);
+
+    HCCL_INFO("[%s] ChannelEntity header: engine=%u protocol=%u localNotifyNum=%u remoteNotifyNum=%u "
+        "localBufferNum=%u remoteBufferNum=%u sqNum=%u cqNum=%u totalSize=%zu",
+        __func__,
+        header.engine,
+        header.protocol,
+        header.localNotifyNum,
+        header.remoteNotifyNum,
+        header.localBufferNum,
+        header.remoteBufferNum,
+        header.sqNum,
+        header.cqNum,
+        totalSize);
+
+    uint8_t *hostBuf = static_cast<uint8_t *>(malloc(totalSize));
+    if (hostBuf == nullptr) {
+        HCCL_ERROR("[%s] malloc hostBuf failed, totalSize=%zu", __func__, totalSize);
+        return HCCL_E_MEMORY;
+    }
+
+    aclRet = aclrtMemcpy(
+        hostBuf,
+        totalSize,
+        devPtr,
+        totalSize,
+        ACL_MEMCPY_DEVICE_TO_HOST);
+
+    if (aclRet != ACL_SUCCESS) {
+        HCCL_ERROR("[%s] copy full ChannelEntity D2H failed, aclRet=%d", __func__, aclRet);
+        free(hostBuf);
+        return HCCL_E_MEMORY;
+    }
+
+    ChannelEntity *ch = reinterpret_cast<ChannelEntity *>(hostBuf);
+
+    RegedNotifyEntity *localNotify = nullptr;
+    RegedNotifyEntity *remoteNotify = nullptr;
+    RegedBufferEntity *localBuf = nullptr;
+    RegedBufferEntity *remoteBuf = nullptr;
+    SqContext *sqCtx = nullptr;
+    CqContext *cqCtx = nullptr;
+
+    if (ch->localNotifyNum > 0 && ch->localNotifyAddr != nullptr) {
+        localNotify = reinterpret_cast<RegedNotifyEntity *>(DecodeOffsetPtr(hostBuf, ch->localNotifyAddr));
+    }
+    if (ch->remoteNotifyNum > 0 && ch->remoteNotifyAddr != nullptr) {
+        remoteNotify = reinterpret_cast<RegedNotifyEntity *>(DecodeOffsetPtr(hostBuf, ch->remoteNotifyAddr));
+    }
+    if (ch->localBufferNum > 0 && ch->localBufferAddr != nullptr) {
+        localBuf = reinterpret_cast<RegedBufferEntity *>(DecodeOffsetPtr(hostBuf, ch->localBufferAddr));
+    }
+    if (ch->remoteBufferNum > 0 && ch->remoteBufferAddr != nullptr) {
+        remoteBuf = reinterpret_cast<RegedBufferEntity *>(DecodeOffsetPtr(hostBuf, ch->remoteBufferAddr));
+    }
+    if (ch->sqNum > 0 && ch->sqContextAddr != nullptr) {
+        sqCtx = reinterpret_cast<SqContext *>(DecodeOffsetPtr(hostBuf, ch->sqContextAddr));
+    }
+    if (ch->cqNum > 0 && ch->cqContextAddr != nullptr) {
+        cqCtx = reinterpret_cast<CqContext *>(DecodeOffsetPtr(hostBuf, ch->cqContextAddr));
+    }
+
+    HCCL_INFO("[%s] Decoded ChannelEntity: engine=%u protocol=%u localNotifyNum=%u remoteNotifyNum=%u "
+        "localBufferNum=%u remoteBufferNum=%u sqNum=%u cqNum=%u",
+        __func__,
+        ch->engine,
+        ch->protocol,
+        ch->localNotifyNum,
+        ch->remoteNotifyNum,
+        ch->localBufferNum,
+        ch->remoteBufferNum,
+        ch->sqNum,
+        ch->cqNum);
+
+    for (uint32_t i = 0; i < ch->localNotifyNum; ++i) {
+        if (localNotify == nullptr) {
+            HCCL_ERROR("[%s] localNotify is nullptr, localNotifyNum=%u", __func__, ch->localNotifyNum);
+            free(hostBuf);
+            return HCCL_E_PTR;
+        }
+
+        HCCL_INFO("[%s] localNotify[%u]: type=%d addr=%p",
+            __func__, i,
+            localNotify[i].type,
+            static_cast<void *>(&localNotify[i]));
+    }
+
+    for (uint32_t i = 0; i < ch->remoteNotifyNum; ++i) {
+        if (remoteNotify == nullptr) {
+            HCCL_ERROR("[%s] remoteNotify is nullptr, remoteNotifyNum=%u", __func__, ch->remoteNotifyNum);
+            free(hostBuf);
+            return HCCL_E_PTR;
+        }
+
+        HCCL_INFO("[%s] remoteNotify[%u]: type=%d addr=%p",
+            __func__, i,
+            remoteNotify[i].type,
+            static_cast<void *>(&remoteNotify[i]));
+    }
+
+    for (uint32_t i = 0; i < ch->localBufferNum; ++i) {
+        if (localBuf == nullptr) {
+            HCCL_ERROR("[%s] localBuf is nullptr, localBufferNum=%u", __func__, ch->localBufferNum);
+            free(hostBuf);
+            return HCCL_E_PTR;
+        }
+
+        HCCL_INFO("[%s] localBuffer[%u]: type=%d addr=0x%lx size=%lu protectionType=%d tokenId=%u tokenValue=%u",
+            __func__, i,
+            localBuf[i].type,
+            localBuf[i].bufferInfo.rma.addr,
+            localBuf[i].bufferInfo.rma.size,
+            localBuf[i].bufferInfo.rma.protectionInfo.type,
+            localBuf[i].bufferInfo.rma.protectionInfo.memInfo.ub.tokenId,
+            localBuf[i].bufferInfo.rma.protectionInfo.memInfo.ub.tokenValue);
+    }
+
+    for (uint32_t i = 0; i < ch->remoteBufferNum; ++i) {
+        if (remoteBuf == nullptr) {
+            HCCL_ERROR("[%s] remoteBuf is nullptr, remoteBufferNum=%u", __func__, ch->remoteBufferNum);
+            free(hostBuf);
+            return HCCL_E_PTR;
+        }
+
+        HCCL_INFO("[%s] remoteBuffer[%u]: type=%d addr=0x%lx size=%lu protectionType=%d tokenId=%u tokenValue=%u",
+            __func__, i,
+            remoteBuf[i].type,
+            remoteBuf[i].bufferInfo.rma.addr,
+            remoteBuf[i].bufferInfo.rma.size,
+            remoteBuf[i].bufferInfo.rma.protectionInfo.type,
+            remoteBuf[i].bufferInfo.rma.protectionInfo.memInfo.ub.tokenId,
+            remoteBuf[i].bufferInfo.rma.protectionInfo.memInfo.ub.tokenValue);
+    }
+
+    for (uint32_t i = 0; i < ch->sqNum; ++i) {
+        if (sqCtx == nullptr) {
+            HCCL_ERROR("[%s] sqCtx is nullptr, sqNum=%u", __func__, ch->sqNum);
+            free(hostBuf);
+            return HCCL_E_PTR;
+        }
+
+        HCCL_INFO("[%s] sqContext[%u]: type=%d jfsID=%u dbVa=0x%lx sqVa=0x%lx sqDepth=%u tpID=%u",
+            __func__, i,
+            sqCtx[i].type,
+            sqCtx[i].contextInfo.ubJfs.jfsID,
+            sqCtx[i].contextInfo.ubJfs.dbVa,
+            sqCtx[i].contextInfo.ubJfs.sqVa,
+            sqCtx[i].contextInfo.ubJfs.sqDepth,
+            sqCtx[i].contextInfo.ubJfs.tpID);
+    }
+
+    for (uint32_t i = 0; i < ch->cqNum; ++i) {
+        if (cqCtx == nullptr) {
+            HCCL_ERROR("[%s] cqCtx is nullptr, cqNum=%u", __func__, ch->cqNum);
+            free(hostBuf);
+            return HCCL_E_PTR;
+        }
+
+        HCCL_INFO("[%s] cqContext[%u]: type=%d jfcID=%u scqVa=0x%lx cqeSize=%u cqDepth=%u dbVa=0x%lx",
+            __func__, i,
+            cqCtx[i].type,
+            cqCtx[i].contextInfo.ubJfc.jfcID,
+            cqCtx[i].contextInfo.ubJfc.scqVa,
+            cqCtx[i].contextInfo.ubJfc.cqeSize,
+            cqCtx[i].contextInfo.ubJfc.cqDepth,
+            cqCtx[i].contextInfo.ubJfc.dbVa);
+    }
+
+    free(hostBuf);
+    return HCCL_SUCCESS;
+}
+
 HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine, 
     const HcclChannelDesc* channelDescs, uint32_t channelNum, ChannelHandle* channels)
 {
@@ -603,7 +850,10 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine,
         HCCL_ERROR("[%s] Failed to acquire channel, group[%s], engine[%s], channelNum[%llu], ret[%d]", __func__, hcclComm->GetIdentifier().c_str(), GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), channelNum, ret), ret);
 
     CHK_RET(ConvertAivChannelHandlesToDevicePtrs(engine, channelDescFinals.data(), channelNum, channels));
- 
+    HCCL_WARNING("[%s] print channelEntitiesHost start", __func__);
+    for (uint32_t idx = 0; idx < channelNum; idx++) {
+        DumpChannelEntityFromDevice(channels[idx]);
+    }
     HCCL_RUN_INFO("[%s] acquire channel success, group[%s], engine[%s], channelNum[%llu], take time [%lld]us.", __func__, hcclComm->GetIdentifier().c_str(), GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), channelNum, DURATION_US(TIME_NOW() - startut));
     EXCEPTION_HANDLE_END
     return HCCL_SUCCESS;
