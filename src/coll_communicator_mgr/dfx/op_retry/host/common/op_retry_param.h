@@ -14,8 +14,10 @@
 #include <cstdint>
 #include <map>
 #include <memory>
+#include <vector>
 
 #include "socket.h"
+#include "hcomm_res_defs.h"
 
 namespace hcomm {
 
@@ -24,6 +26,8 @@ struct CollCommConnections {
     std::shared_ptr<Socket> agentConnection{nullptr};
     std::map<uint32_t, std::shared_ptr<Socket>> serverConnections;
 };
+
+using OpRetryThreadRes = std::vector<ThreadHandle>;
 
 }
 

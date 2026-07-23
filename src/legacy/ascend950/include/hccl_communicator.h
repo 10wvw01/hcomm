@@ -139,6 +139,9 @@ public:
     HcclResult GetStreamId(u32 &streamId);
     HcclResult GetRankIpPortMap(RankIpPortMapPtr& rankIpPortMap);
 
+    // A5算子重执行相关
+    HcclResult GetCommConnections(hcomm::CollCommConnections &commConnections);
+
 private:
     CommParams                        commParams;
     HcclCommConfig                    config{};

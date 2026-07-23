@@ -17,8 +17,9 @@
 #include <string>
 #include <vector>
 
+#include "log.h"
 #include "socket.h"
-#include "opretry_base.h"
+#include "op_retry_base.h"
 
 namespace hcomm {
 struct RetryCtrl {
@@ -37,9 +38,9 @@ public:
         (void)DeInit();
     }
 
-    // TODOAR1: END HERE
+    // TODOAR1: const OpRetryServerInfo& serverInfo
     HcclResult RegisterOpRetryMachine(OpRetryAgentParam &agentParam, u32 rankSize, bool isRoot,
-        std::map<u32, std::shared_ptr<Socket>> &serverConnections, const OpRetryServerInfo& serverInfo);
+        std::map<u32, std::shared_ptr<Socket>> &serverConnections);
 private:
     HcclResult Init();
     HcclResult DeInit()

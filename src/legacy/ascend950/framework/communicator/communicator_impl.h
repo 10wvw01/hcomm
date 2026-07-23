@@ -52,7 +52,6 @@
 #include "hccp.h"
 #include "aicpu/launch_device.h"
 #include "communicator_dpu_types.h"
-#include "op_retry_manager.h"
 
 namespace Hccl {
 
@@ -60,7 +59,7 @@ using HcclUs = std::chrono::steady_clock::time_point;
 class CommunicatorImpl {
 public:
     CommunicatorImpl() = default;
-    ~CommunicatorImpl();
+    ~CommunicatorImpl() = default;
 
     HcclResult Init(const CommParams &commParams, const std::string &rankTablePath);
     HcclResult Init(const CommParams &commParams, const std::string &ranktableM, const HcclCommConfig &config);
@@ -407,6 +406,9 @@ public:
     HcclResult GetRankIpPortMap(RankIpPortMapPtr& rankIpPortMap);
     HcclResult SetRankIpPortMap(const RankIpPortMapPtr& rankIpPortMap);
 
+    // A5算子重执行相关
+    HcclResult GetCommConnections(hcomm::CollCommConnections &commConnections);
+
 private:
     std::string                                id;
     static std::atomic<u32>                    globalIndex; // 全局通信域唯一一个index, 对应锁保护
@@ -624,10 +626,7 @@ private:
     RankIpPortMapPtr rankIpPortMap_;
 
     // A5重执行相关
-    HcclResult SetRetryEnable(); // TODOAR6: 按通信域配置是否使用算子级重执行
-    HcclResult InitOpRetry(const CommParams &commParams);
-    std::unique_ptr<hcomm::OpRetryManager> opRetryManager_ = { nullptr };
-    bool retryEnable_{false};
+    hcomm::CollCommConnections commConnections_;
 };
 } // namespace Hccl
 

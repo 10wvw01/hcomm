@@ -29,6 +29,7 @@
 #include "error_message_v2.h"
 #include "include/hccl_communicator.h"
 #include "hccl/hccl_res.h"
+#include "op_retry_manager.h"
 
 namespace hccl {
 class SymmetricMemory;
@@ -174,6 +175,13 @@ private:
     std::unique_ptr<SymmetricMemory, SymmetricMemoryDeleter> symmetricMemory_{nullptr};
     aclrtBinHandle binHcclHandle_{nullptr};
     std::mutex binHcclmutex_;
+
+    // A5算子重执行相关
+    HcclResult InitOpRetry();
+    void SetRetryEnable(hcomm::CollCommConnections &commConnections); // TODOAR6: 按通信域配置是否使用算子级重执行
+    bool retryEnable_{false};
+    std::unique_ptr<hcomm::OpRetryManager> opRetryManager_{nullptr};
+    std::shared_ptr<hcomm::OpRetryThreadRes> opRetryThreadResPtr_{nullptr};
 };
 }  // namespace hccl
 

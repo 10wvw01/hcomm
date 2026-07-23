@@ -20,7 +20,7 @@
 #include "op_type.h"
 #include "reduce_op.h"
 #include "dev_type.h"
-#include "op_retry_params.h"
+#include "op_retry_param.h"
 
 namespace Hccl {
 

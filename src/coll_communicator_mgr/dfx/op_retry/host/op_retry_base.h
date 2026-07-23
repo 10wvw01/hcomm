@@ -12,6 +12,7 @@
 #define HCCL_COMM_OP_RETRY_BASE_H
 
 #include "socket.h"
+#include "op_retry_param.h"
 
 namespace hcomm {
 constexpr u32 OP_RETRY_MAX_CNT = 3;
@@ -28,18 +29,18 @@ constexpr u32 TIME_MS_TO_US = 1000;
 
 // 重执行初始化需要用到的参数
 struct OpRetryAgentParam {
-    std::string group;
-    std::shared_ptr<Socket> agentConnection;
-    std::shared_ptr<HDCommunicate> h2dPtr;
-    std::shared_ptr<HDCommunicate> d2hPtr;
-    std::shared_ptr<HcclOpStreamRes> opStreamPtr;
-    OpRetryResetNotifyCallback notifyResetCallback;
-    OpRetrySetTransportStatusCallback setTransportStatusCallback;
-    OpRetryGetSwitchRanksCallback getSwitchRanksCallback;
-    OpRetrySetTransportResumeStatusCallBack setTransportResumeStatusCallback;
-    bool isEnableBackupLink;
-    bool isEnableSdmaRetry;
-    OpRetryAgentInfo agentInfo;
+    std::string group = ""; // 通信域ID (默认为rootHandle.identifier, 或者使用commConfig中指定的commName if any)
+    std::shared_ptr<Socket> agentConnection = nullptr;
+    std::shared_ptr<HDCommunicate> h2dPtr = nullptr;
+    std::shared_ptr<HDCommunicate> d2hPtr = nullptr;
+    std::shared_ptr<OpRetryThreadRes> opRetryThreadResPtr = nullptr;
+    // OpRetryResetNotifyCallback notifyResetCallback;
+    // OpRetrySetTransportStatusCallback setTransportStatusCallback;
+    // OpRetryGetSwitchRanksCallback getSwitchRanksCallback;
+    // OpRetrySetTransportResumeStatusCallBack setTransportResumeStatusCallback;
+    // bool isEnableBackupLink;
+    // bool isEnableSdmaRetry;
+    // OpRetryAgentInfo agentInfo;
 };
 } // namespace hcomm
 

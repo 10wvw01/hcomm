@@ -19,18 +19,21 @@ HcclResult OpRetryManager::Init()
     return HCCL_SUCCESS;
 }
 
+// TODOAR1: const OpRetryServerInfo& serverInfo
 HcclResult OpRetryManager::RegisterOpRetryMachine(OpRetryAgentParam &agentParam, u32 rankSize, bool isRoot,
-    std::map<u32, std::shared_ptr<Socket>> &serverConnections, const OpRetryServerInfo& serverInfo)
+    std::map<u32, std::shared_ptr<Socket>> &serverConnections)
 {
-    std::unique_lock<std::mutex> lock(ProcessLock_);
+    // 校验入参
     CHK_SMART_PTR_NULL(agentParam.h2dPtr);
     CHK_SMART_PTR_NULL(agentParam.d2hPtr);
-    CHK_SMART_PTR_NULL(agentParam.opStreamPtr);
+    CHK_SMART_PTR_NULL(agentParam.opRetryThreadResPtr);
     CHK_PRT_RET(agentParam.group.empty(),
-        HCCL_ERROR("[OpRetryManager][RegisterOpRetryMachine]params invalid, group is empty"), HCCL_E_PARA);
+        HCCL_ERROR("[OpRetryManager][RegisterOpRetryMachine] params invalid, group is empty"), HCCL_E_PARA);
+
+    // TODOAR1: END HERE
     if (agentParam.agentConnection == nullptr && serverConnections.empty()) {
         // TODOAR1: 搭建OpRetryConnectionPub框架 (END HERE)
-        // TODOAR3/TODOAR4: rankTable场景下, 创建host-agent sockets用于重执行
+        // TODOAR2/TODOAR3: rankTable场景下, 创建host-agent sockets用于重执行
         CHK_RET(OpRetryConnectionPub::Init(agentParam.group, rankSize, serverInfo, agentParam.agentInfo));
         CHK_RET(OpRetryConnectionPub::GetConns(agentParam.group, isRoot, agentParam.agentConnection, serverConnections));
     }
