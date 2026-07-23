@@ -746,7 +746,10 @@ static HcclResult HandleCurrentRepErrorInfo(const ErrorInfoBase &baseInfo, CcuRe
         for (uint16_t i = 0; i < 16; ++i) { // CKE的bit数最多为16
             uint16_t mask = 1 << i;         // 创建一个用于检查第 i 位的掩码
             if ((expValue & mask) != 0 && (actValue & mask) == 0) {
-                HCCL_INFO("Do GenErrorInfoByRepType");
+                auto depRepVec = static_pointer_cast<CcuRep::CcuRepLocWaitEvent>(rep)->GetDependencyInfo(mask);
+                for (const auto& depRep : depRepVec) {
+                    genByRepType(baseInfo, depRep, errorInfo);
+                }
             }
         }
         return HCCL_SUCCESS;
