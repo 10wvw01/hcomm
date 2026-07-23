@@ -33,7 +33,7 @@ int32_t HcommLocalReduceOnThread(ThreadHandle thread, void *dst, const void *src
 | 参数名 | 输入/输出 | 描述 |
 | --- | --- | --- |
 | thread | 输入 | 通信线程句柄，为通过[HcclThreadAcquire](../../../control_plane_api/comms_domain_resource_mgmt/HcclThreadAcquire.md)接口获取到的threads。<br>ThreadHandle类型的定义请参见[ThreadHandle](../../../datatype_definition/ThreadHandle.md)。 |
-| dst | 输入 | 目的地址，Device内存。 |
+| dst | 输出 | 目的地址，Device内存。 |
 | src | 输入 | 源地址，Device内存。 |
 | count | 输入 | 元素个数。 |
 | dataType | 输入 | 数据类型，支持：int8、int16、int32、float16、float32、bfp16。<br>HcommDataType类型的定义请参见[HcommDataType](../../../datatype_definition/HcommDataType.md)。 |
