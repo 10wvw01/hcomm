@@ -132,6 +132,22 @@ rankId: 1, output: [ 0 1 ]
     CHK_RET(HcclChannelAcquire(comm, param.engine, &desc, 1, &kernelChannels[channelIndex])); // 获取channelhandle
     ```
 
+> [!WARNING]
+>
+> **必须批量获取所有Channel**：`HcclChannelAcquire` 应一次调用传入所有channel描述符，**逐个获取Channel会导致死锁**。这是因为Channel获取涉及资源锁的申请，逐个获取可能产生循环等待。
+>
+> 正确做法是先将所有channel描述符收集到数组中，再一次性调用 `HcclChannelAcquire`：
+>
+> ```c
+> // 正确：批量获取所有Channel
+> HcclChannelDesc descs[MAX_RANK_SIZE];
+> for (uint32_t i = 0; i < channelNum; i++) {
+>     CHK_RET(HcclChannelDescInit(&descs[i], 1));
+>     // 填充descs[i]的远端rank、协议、端点等信息...
+> }
+> CHK_RET(HcclChannelAcquire(comm, param.engine, descs, channelNum, kernelChannels.data()));
+> ```
+
 4. 注册CCU Kernel。
 
     ```c
