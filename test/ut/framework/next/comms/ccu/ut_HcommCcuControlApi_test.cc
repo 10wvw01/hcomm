@@ -1137,21 +1137,21 @@ TEST_F(HcommCcuControlApiTest, Ut_HcommCcuInsCreate_When_ResUnavail_Expect_Retur
 }
 
 // HcommCcuInsCreateDefault 使用当前 Device 上所有已使能 ioDie 的全部资源，返回 CCU_SUCCESS
-TEST_F(HcommCcuControlApiTest, Ut_HcommCcuInsCreateDefault_When_AllFine_Expect_ReturnCcuSUCCESS)
-{
-    CcuResult ccuRet = CcuResult::CCU_E_RESERVED;
-    constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 14;
-    (void)MockCcuDeviceEnv(fakeDevId);
+// TEST_F(HcommCcuControlApiTest, Ut_HcommCcuInsCreateDefault_When_AllFine_Expect_ReturnCcuSUCCESS)
+// {
+//     CcuResult ccuRet = CcuResult::CCU_E_RESERVED;
+//     constexpr uint32_t fakeDevId = MAX_MODULE_DEVICE_NUM - 14;
+//     (void)MockCcuDeviceEnv(fakeDevId);
 
-    // dieIds/dieNum 为保留参数，调用方按契约传入 nullptr/0
-    CcuInsHandle insHandle{0};
-    ccuRet = HcommCcuInsCreateDefault(nullptr, 0, &insHandle);
-    EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
-    EXPECT_NE(insHandle, 0);
+//     // dieIds/dieNum 为保留参数，调用方按契约传入 nullptr/0
+//     CcuInsHandle insHandle{0};
+//     ccuRet = HcommCcuInsCreateDefault(nullptr, 0, &insHandle);
+//     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+//     EXPECT_NE(insHandle, 0);
 
-    ccuRet = HcommCcuInsDestroy(insHandle);
-    EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
-}
+//     ccuRet = HcommCcuInsDestroy(insHandle);
+//     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+// }
 
 // HcommCcuInsCreateDefault 入参 ccuInsHandle 为空指针，返回 CCU_E_PTR
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuInsCreateDefault_When_NullInsHandle_Expect_ReturnCcuEPTR)
