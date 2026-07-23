@@ -40,7 +40,7 @@ public:
         const std::vector<u32> &remoteRanks,
         const std::vector<HcommSocketRole> &roles,
         const std::vector<std::pair<u32, u32>> &newChannels,
-        bool isAsync);
+        bool isAsync) const;
     HcclResult ExchangeUserInfo(
         const std::vector<Hccl::Socket*> &sockets,
         const std::vector<u32> &remoteRanks,
@@ -50,7 +50,7 @@ public:
         const std::vector<Hccl::Socket*> &sockets,
         const std::vector<u32> &remoteRanks,
         const std::vector<HcommSocketRole> &roles,
-        CollCommConfigConsistency &collCommConfigConsistency);
+        CollCommConfigConsistency &collCommConfigConsistency) const;
     HcclResult BatchExchangeFixedData(
         const std::vector<Hccl::Socket*> &sockets,
         const std::vector<u32> &remoteRanks,
@@ -66,6 +66,17 @@ public:
         const std::vector<u32> &remoteExchangeInfoLens,
         u32 localExchangeInfoLen,
         bool isFirstPass) const;
+
+private:
+    HcclResult ExchangeAsyncDataPhase(
+        const std::vector<Hccl::Socket*> &sockets,
+        const std::vector<HcommSocketRole> &roles,
+        const std::vector<u32> &remoteRanks,
+        std::vector<std::vector<u8>> &remoteUserDatas,
+        const std::vector<u32> &remoteExchangeInfoLens,
+        u32 localExchangeInfoLen,
+        CollCommConfigConsistency &collCommConfigConsistency,
+        bool isServerRecv) const;
 };
 } // namespace hccl
 
