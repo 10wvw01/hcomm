@@ -348,6 +348,18 @@ typedef enum {
     HCOMM_ENDPOINT_FEATURE_NDA = 0,  // NPU Direct RDMA Async 特性
 } HcommEndpointFeatureType;
 
+/**
+ * @brief Channel 配置属性类型枚举
+ *        通过 HcommChannelConfigSetInt / HcommChannelConfigSetStr 设置。
+ */
+typedef enum {
+    HCOMM_CHANNEL_CONFIG_INVALID = -1,
+    /** 0: IS_SHARED_QUEUE (bool/int, 默认 0=false)。
+     *    仅支持 UB 网络语义协议（不支持 UBMem）。
+     *    设为 true 时，使用 HcommChannelCreateWithConfig 创建的多个 Channel 共享一个 Jetty。 */
+    HCOMM_CHANNEL_CONFIG_IS_SHARED_QUEUE = 0,
+} HcommChannelConfigAttrType;
+
 #ifdef __cplusplus
 }
 #endif // __cplusplus

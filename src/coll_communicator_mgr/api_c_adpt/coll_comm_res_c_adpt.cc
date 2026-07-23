@@ -11,6 +11,7 @@
 #include "my_rank.h"
 #include <algorithm>
 #include <limits>
+#include <functional>
 #include "hccl_comm_pub.h"
 #include "exception_handler.h"
 #include "config_log.h"
@@ -30,6 +31,12 @@
 #include "rank_table_crc_bridge.h"
 #include "hccl/hccl_types.h"
 #include "tp_qos.h"
+#include "hccl_channel_config.h"
+#include "shared_jetty_channel_pool.h"
+#include "endpoint_mgr.h"
+#include "hcomm_res.h"
+#include "channel_config.h"
+#include "hcclCommDfx.h"
 
 using namespace hccl;
 /**
@@ -651,5 +658,378 @@ HcclResult HcclGroupStatusGet(bool *isGroupEnabled)
 {
     CHK_PTR_NULL(isGroupEnabled);
     *isGroupEnabled = (hcclGroupDepth > 0);
+    return HCCL_SUCCESS;
+}
+
+HcclResult HcclChannelConfigCreate(void **config)
+{
+    return hccl::HcclChannelConfigCreate(config);
+}
+
+HcclResult HcclChannelConfigDestroy(void *config)
+{
+    return hccl::HcclChannelConfigDestroy(config);
+}
+
+HcclResult HcclChannelConfigSetInt(void *config, uint32_t type, uint32_t value)
+{
+    return hccl::HcclChannelConfigSetInt(config, type, value);
+}
+
+HcclResult HcclChannelConfigSetStr(void *config, uint32_t type, const char *value)
+{
+    return hccl::HcclChannelConfigSetStr(config, type, value);
+}
+
+static bool IsSharedQueueUbProtocol(CommProtocol protocol)
+{
+    return protocol == COMM_PROTOCOL_UBC_CTP || protocol == COMM_PROTOCOL_UBC_TP ||
+           protocol == COMM_PROTOCOL_UBOE || protocol == COMM_PROTOCOL_UBG;
+}
+
+static bool IsSameLocalEndpoint(const EndpointDesc &a, const EndpointDesc &b)
+{
+    return a.protocol == b.protocol &&
+           a.commAddr.type == b.commAddr.type &&
+           std::memcmp(a.commAddr.raws, b.commAddr.raws, sizeof(a.commAddr.raws)) == 0 &&
+           a.loc.locType == b.loc.locType &&
+           std::memcmp(a.loc.raws, b.loc.raws, sizeof(a.loc.raws)) == 0;
+}
+
+static HcclResult ValidateSharedQueueDescs(const std::vector<HcclChannelDesc> &channelDescs)
+{
+    for (uint32_t i = 0; i < channelDescs.size(); ++i) {
+        if (!IsSharedQueueUbProtocol(channelDescs[i].channelProtocol)) {
+            HCCL_ERROR("[%s] IS_SHARED_QUEUE only supports UB protocols (UBC_CTP/UBC_TP/UBOE/UBG), "
+                "channelDesc[%u] protocol[%d].", __func__, i, channelDescs[i].channelProtocol);
+            return HCCL_E_NOT_SUPPORT;
+        }
+    }
+
+    if (channelDescs.size() > 1) {
+        const EndpointDesc &firstLocal = channelDescs[0].localEndpoint;
+        for (uint32_t i = 1; i < channelDescs.size(); ++i) {
+            if (!IsSameLocalEndpoint(firstLocal, channelDescs[i].localEndpoint)) {
+                HCCL_ERROR("[%s] all channelDescs must have the same localEndpoint for shared jetty, "
+                    "channelDesc[0] != channelDesc[%u].", __func__, i);
+                return HCCL_E_PARA;
+            }
+        }
+    }
+    return HCCL_SUCCESS;
+}
+
+static HcclResult AcquireSharedJettyChannels(HcclComm comm, CommEngine engine,
+    std::vector<HcclChannelDesc> &channelDescs,
+    const hccl::HcclChannelConfig *cfg, ChannelHandle *channels)
+{
+    hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);
+    hccl::CollComm *collComm = hcclComm->GetCollComm();
+    CHK_PTR_NULL(collComm);
+    hccl::MyRank *myRank = collComm->GetMyRank();
+    CHK_PTR_NULL(myRank);
+
+    const std::string &commTag = hcclComm->GetIdentifier();
+    const std::string &sharedTag = cfg->sharedQueueTag;
+    uint32_t channelNum = static_cast<uint32_t>(channelDescs.size());
+
+    const EndpointDesc &localEp = channelDescs[0].localEndpoint;
+    EndpointHandle epHandle = nullptr;
+    hcomm::EndpointMgr *endpointMgr = myRank->GetEndpointMgr();
+    CHK_PTR_NULL(endpointMgr);
+    CHK_RET(endpointMgr->Get(localEp, epHandle));
+
+    // 与非共享路径 MyRank::BatchCreateChannels 一致：将通信域的 tag 内存注册到 endpoint，
+    // 并填充 memHandles 到 channelDescs，使建链时能交换内存信息。
+    // memHandleStorage 持有 memHandleVec 的生命周期，确保 channelDescs[].memHandles 在本函数内有效。
+    // 无论 memVec 是否为空都执行 RegisterMemory 并覆盖 memHandles：
+    // 空时 memHandleStorage[i] 为空 → memHandles=nullptr/memHandleNum=0，避免残留用户传入的无效句柄。
+    std::vector<std::vector<MemHandle>> memHandleStorage(channelNum);
+    {
+        std::vector<HcclMem> memVec;
+        CommMems *commMems = myRank->GetCommMems();
+        CHK_PTR_NULL(commMems);
+        for (uint32_t i = 0; i < channelNum; ++i) {
+            std::vector<std::string> memTag;
+            memVec.clear();
+            CHK_RET(commMems->GetTagMemoryHandles(channelDescs[i].memHandles,
+                channelDescs[i].memHandleNum, memVec, memTag));
+            HcclResult regRet = endpointMgr->RegisterMemory(epHandle, memTag, memVec, memHandleStorage[i]);
+            CHK_PRT_RET(regRet != HCCL_SUCCESS,
+                HCCL_ERROR("[%s] RegisterMemory failed, channelIndex[%u], ret[%d].", __func__, i, regRet),
+                regRet);
+            channelDescs[i].memHandles = memHandleStorage[i].data();
+            channelDescs[i].memHandleNum = static_cast<uint32_t>(memHandleStorage[i].size());
+        }
+    }
+
+    // 按 remoteEp 分组：相同目的 endpoint 的 desc 归到一组，一次请求多个 channel。
+    // 顺序遍历 channelDescs，遇到新 remoteEp 加新组；同组保留原 desc 索引，便于回填 channels。
+    struct RemoteGroup {
+        EndpointDesc remoteEp;
+        std::vector<uint32_t> descIndices;   // 该 remoteEp 在 channelDescs 中的索引
+    };
+    std::vector<RemoteGroup> groups;
+    auto FindGroup = [&groups](const EndpointDesc &remoteEp) -> RemoteGroup * {
+        for (auto &g : groups) {
+            // 字段级比较，规避 padding 未初始化误判
+            if (g.remoteEp.protocol == remoteEp.protocol &&
+                g.remoteEp.commAddr.type == remoteEp.commAddr.type &&
+                std::memcmp(g.remoteEp.commAddr.raws, remoteEp.commAddr.raws,
+                    sizeof(remoteEp.commAddr.raws)) == 0) {
+                return &g;
+            }
+        }
+        return nullptr;
+    };
+    for (uint32_t i = 0; i < channelNum; ++i) {
+        const EndpointDesc &remoteEp = channelDescs[i].remoteEndpoint;
+        RemoteGroup *g = FindGroup(remoteEp);
+        if (g == nullptr) {
+            groups.push_back({remoteEp, {i}});
+        } else {
+            g->descIndices.push_back(i);
+        }
+    }
+
+    // 逐组调用复用池：requestedNum = 组内 desc 数量，池内不足则回调批量新建。
+    // 池返回的 requestedNum 个 handle 写到临时 buffer，再按组内 descIndices 回填 channels 原位置。
+    for (const auto &group : groups) {
+        uint32_t requestedNum = static_cast<uint32_t>(group.descIndices.size());
+        hccl::EndpointDescPair epPair = std::make_pair(localEp, group.remoteEp);
+
+        // createFunc 内部按 needCreate 循环调 HcommChannelCreateWithConfig（单次建 1 个）。
+        // 同组内 desc 的 remoteEp 相同，建出的 channel 等价，统一用组内首条 desc 作为建参。
+        uint32_t repIdx = group.descIndices[0];
+        auto createFunc = [comm, engine, &channelDescs, repIdx, epHandle, &commTag]
+            (uint32_t needCreate, ChannelHandle *outCh) -> HcclResult {
+            (void)comm;
+            HcommChannelDesc hcommDesc = MyRankUtils::ChannelDescHccl2Hcomm(channelDescs[repIdx], hccl::CommConfig{});
+            hcommDesc.channelName = commTag.c_str();
+
+            void *hcommConfig = nullptr;
+            HcclResult cfgRet = static_cast<HcclResult>(hcomm::ChannelConfigCreate(&hcommConfig));
+            CHK_PRT_RET(cfgRet != HCCL_SUCCESS,
+                HCCL_ERROR("[%s] ChannelConfigCreate failed, ret[%d].", __func__, cfgRet), cfgRet);
+            auto *hcommCfg = static_cast<hcomm::HcommChannelConfig *>(hcommConfig);
+            hcommCfg->isSharedQueue = true;
+
+            uint32_t created = 0;
+            for (uint32_t j = 0; j < needCreate; ++j) {
+                HcclResult ret = static_cast<HcclResult>(HcommChannelCreateWithConfig(
+                    epHandle, engine, &hcommDesc, 1, hcommConfig, &outCh[j]));
+                if (ret != HCCL_SUCCESS) {
+                    // 销毁本轮已成功创建的 channel，避免已注册到 SharedJettyMgr 的句柄泄漏。
+                    if (created > 0) {
+                        HcclResult destroyRet = static_cast<HcclResult>(
+                            HcommChannelDestroy(outCh, created));
+                        if (destroyRet != HCCL_SUCCESS) {
+                            HCCL_ERROR("[%s] rollback HcommChannelDestroy failed, created[%u], ret[%d].",
+                                __func__, created, destroyRet);
+                        }
+                    }
+                    HCCL_ERROR("[%s] HcommChannelCreateWithConfig failed, j[%u], ret[%d].", __func__, j, ret);
+                    (void)hcomm::ChannelConfigDestroy(hcommConfig);
+                    return ret;
+                }
+                created++;
+            }
+            (void)hcomm::ChannelConfigDestroy(hcommConfig);
+            return HCCL_SUCCESS;
+        };
+
+        std::vector<ChannelHandle> groupOut(requestedNum, 0);
+        CHK_RET(hccl::SharedJettyChannelPool::GetInstance().AcquireChannels(
+            myRank, sharedTag, epPair, requestedNum, createFunc, groupOut.data()));
+
+        // 池返回的 handle 按组内 descIndices 回填到 channels 的原位置
+        for (uint32_t k = 0; k < requestedNum; ++k) {
+            uint32_t descIdx = group.descIndices[k];
+            channels[descIdx] = groupOut[k];
+            // DFX 注册：记录 channel handle 与 remoteRank 的映射，使共享 jetty channel 在监控中可见
+            u32 remoteRank = channelDescs[descIdx].remoteRank;
+            HcclCommDfx::AddChannelRemoteRankId(commTag,
+                static_cast<u64>(groupOut[k]), remoteRank);
+        }
+    }
+
+    HCCL_INFO("[%s] shared jetty channels acquired, comm[%p], tag[%s], channelNum[%u], remoteGroups[%zu].",
+        __func__, comm, sharedTag.c_str(), channelNum, groups.size());
+    return HCCL_SUCCESS;
+}
+
+HcclResult HcclChannelAcquireWithConfig(HcclComm comm, CommEngine engine,
+    const HcclChannelDesc *channelDescs, uint32_t channelNum, void *config, ChannelHandle *channels)
+{
+    HcclUs startut = TIME_NOW();
+    EXCEPTION_HANDLE_BEGIN
+
+    // 入参校验
+    CHK_PTR_NULL(comm);
+    CHK_PTR_NULL(channelDescs);
+    CHK_PTR_NULL(channels);
+    CHK_PRT_RET(
+        (channelNum == 0 || channelNum > CHANNEL_NUM_MAX),
+        HCCL_ERROR("[%s]Invalid channelNum, channelNum[%u], max channel num[%u]",
+        __func__, channelNum, CHANNEL_NUM_MAX), HCCL_E_PARA);
+
+    bool isSharedQueue = false;
+    std::string sharedQueueTag;
+    if (config != nullptr) {
+        auto *cfg = static_cast<hccl::HcclChannelConfig *>(config);
+        isSharedQueue = cfg->isSharedQueue;
+        sharedQueueTag = cfg->sharedQueueTag;
+    }
+
+    if (!isSharedQueue) {
+        return HcclChannelAcquire(comm, engine, channelDescs, channelNum, channels);
+    }
+
+    if (sharedQueueTag.empty()) {
+        HCCL_ERROR("[%s] SHARED_QUEUE_TAG must be set when IS_SHARED_QUEUE is true.", __func__);
+        return HCCL_E_PARA;
+    }
+
+    hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);
+    if (!hcclComm->IsCommunicatorV2()) {
+        HCCL_ERROR("[%s] IS_SHARED_QUEUE only supports V2 communicator.", __func__);
+        return HCCL_E_NOT_SUPPORT;
+    }
+
+    // 与非共享路径 HcclChannelAcquire 一致：非 CPU 引擎需注册集群监控。
+    if (engine != CommEngine::COMM_ENGINE_CPU) {
+        HcclResult monRet = RegisterToClusterMonitor(comm);
+        CHK_PRT_RET(monRet != HCCL_SUCCESS,
+            HCCL_ERROR("[%s] RegisterToClusterMonitor failed, group[%s], ret[%d].",
+                __func__, hcclComm->GetIdentifier().c_str(), monRet), monRet);
+    }
+
+    // 复用 HcclChannelAcquire 的前置校验（ProcessHcclResPackReq），保证共享/非共享路径校验一致
+    std::vector<HcclChannelDesc> channelDescFinals;
+    for (uint32_t idx = 0; idx < channelNum; idx++) {
+        HcclChannelDesc channelDescFinal;
+        HcclChannelDescInit(&channelDescFinal, 1);
+        HcclResult ret = ProcessHcclResPackReq(channelDescs[idx], channelDescFinal, hcclComm);
+        CHK_PRT_RET(ret != HCCL_SUCCESS,
+            HCCL_ERROR("ProcessHcclResPackReq failed. channelDesc idx[%u], group[%s], engine[%s] "
+                "channelNum[%u], ret[%d]", idx, hcclComm->GetIdentifier().c_str(),
+                GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), channelNum, ret), ret);
+        channelDescFinals.push_back(channelDescFinal);
+    }
+
+    CHK_RET(ValidateSharedQueueDescs(channelDescFinals));
+
+    // 与非共享路径 HcclChannelAcquire 一致：AICPU 引擎需追加 symmetric memHandles 参与建链交换。
+    std::vector<std::vector<HcclMemHandle>> mergedMemHandles;
+    bool hasSymmetricMemHandles = false;
+    if (IsAicpuEngine(engine)) {
+        hccl::CollComm *collComm = hcclComm->GetCollComm();
+        CHK_PTR_NULL(collComm);
+        CHK_RET(AppendSymmetricMemHandles(collComm, channelDescFinals, mergedMemHandles, hasSymmetricMemHandles));
+        HCCL_INFO("[%s] AppendSymmetricMemHandles done, group[%s], engine[%d], hasSymmetricMemHandles[%d].",
+            __func__, hcclComm->GetIdentifier().c_str(), engine, hasSymmetricMemHandles);
+    }
+
+    auto *cfg = static_cast<hccl::HcclChannelConfig *>(config);
+    HcclResult ret = AcquireSharedJettyChannels(comm, engine, channelDescFinals, cfg, channels);
+    CHK_PRT_RET(ret != HCCL_SUCCESS,
+        HCCL_ERROR("[%s] AcquireSharedJettyChannels failed, group[%s], ret[%d].",
+            __func__, hcclComm->GetIdentifier().c_str(), ret);
+        // 部分组可能已成功写入 handle，清零避免调用方误用（channel 由池统一管理，无需单独销毁）
+        for (uint32_t i = 0; i < channelNum; ++i) { channels[i] = 0; },
+        ret);
+
+    // 共享路径下 HcommChannelCreateWithConfig 内部已通过 PrepareUserChannels 完成 AIV device entity
+    // 预分配及 D2HMap 注册，此处无需再调 ConvertAivChannelHandlesToDevicePtrs 做二次转换。
+    // 但 createFunc 仅创建 channel 对象并启动异步建链，不包含 MyRank::BatchConnectChannels 的建链
+    // 推进步骤。需在此循环调 HcommChannelGetStatus 推进状态机至 READY：
+    // 1. GetStatus() 推进 AivUrmaTransport 状态机（SendExchangeData/RecvExchangeData），填充 rmtBufferVec_，
+    //    使后续 GetRemoteMems 可用；
+    // 2. HandleStatusByEngine -> FillDevEntities 填充 device entity 数据（PreAlloc 只分配 slab 未填充）。
+    {
+        std::vector<int32_t> statusList(channelNum, 0);
+        auto linkTimeout = std::chrono::seconds(
+            Hccl::EnvConfig::GetInstance().GetSocketConfig().GetLinkTimeOut());
+        auto startTime = std::chrono::steady_clock::now();
+        while (true) {
+            HcclResult statusRet = static_cast<HcclResult>(
+                HcommChannelGetStatus(channels, channelNum, statusList.data()));
+            if (statusRet != HCCL_SUCCESS) {
+                HCCL_ERROR("[%s] HcommChannelGetStatus failed during shared jetty connect, ret[%d].",
+                    __func__, statusRet);
+                for (uint32_t i = 0; i < channelNum; ++i) { channels[i] = 0; }
+                return statusRet;
+            }
+            bool allReady = true;
+            for (uint32_t i = 0; i < channelNum; ++i) {
+                if (statusList[i] == hcomm::HCOMM_CHANNEL_STATUS_FAILED ||
+                    statusList[i] == hcomm::HCOMM_CHANNEL_STATUS_TIMEOUT) {
+                    HCCL_ERROR("[%s] shared jetty channel[%u] connect failed, status[%d].",
+                        __func__, i, statusList[i]);
+                    for (uint32_t j = 0; j < channelNum; ++j) { channels[j] = 0; }
+                    return HCCL_E_NETWORK;
+                }
+                if (statusList[i] != hcomm::HCOMM_CHANNEL_STATUS_READY) {
+                    allReady = false;
+                }
+            }
+            if (allReady) {
+                break;
+            }
+            if ((std::chrono::steady_clock::now() - startTime) >= linkTimeout) {
+                HCCL_ERROR("[%s] shared jetty channel connect timeout, group[%s].",
+                    __func__, hcclComm->GetIdentifier().c_str());
+                for (uint32_t i = 0; i < channelNum; ++i) { channels[i] = 0; }
+                return HCCL_E_TIMEOUT;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        }
+    }
+
+    // 与非共享路径一致：建链成功后回填 symmetric remoteMem 到通信域 window。
+    if (hasSymmetricMemHandles) {
+        hccl::CollComm *collComm = hcclComm->GetCollComm();
+        CHK_PTR_NULL(collComm);
+        hccl::MyRank *myRank = collComm->GetMyRank();
+        CHK_PTR_NULL(myRank);
+        CHK_RET(UpdateSymmetricRemoteMems(collComm, myRank, channelDescFinals, channels, channelNum));
+    }
+
+// 与非共享路径 HcclChannelAcquire 一致：CPU 引擎注册 DPU DFX callback。
+    if (engine == COMM_ENGINE_CPU) {
+        hccl::CollComm *collComm = hcclComm->GetCollComm();
+        CHK_PTR_NULL(collComm);
+        HcclCommDfx *hcclCommDfx = collComm->GetHcclCommDfx();
+        CHK_PTR_NULL(hcclCommDfx);
+        auto callback = hcclCommDfx->GetDpuCallback();
+        for (uint32_t idx = 0; idx < channelNum; idx++) {
+            int32_t dpuRet = HcommDpuChannelRegisterDfx(channels[idx], callback);
+            CHK_PRT_RET(dpuRet != HCCL_SUCCESS,
+                HCCL_ERROR("[%s] Failed to register DFX callback for channel[%u], ret[%d].",
+                    __func__, idx, dpuRet),
+                static_cast<HcclResult>(dpuRet));
+        }
+    }
+
+    // 与非共享路径 HcclChannelAcquire 一致：AICPU 引擎上报 kernel 事件供 prof 分析。
+    if (IsAicpuEngine(engine)) {
+        hccl::CollComm *collComm = hcclComm->GetCollComm();
+        CHK_PTR_NULL(collComm);
+        HcclCommDfx *hcclCommDfx = collComm->GetHcclCommDfx();
+        CHK_PTR_NULL(hcclCommDfx);
+        std::string kernelName = "RunAicpuIndOpChannelInitV2";
+        HcclResult reportRet = hcclCommDfx->ReportKernel(
+            Hccl::DlProfFunction::GetInstance().dlMsprofSysCycleTime(),
+            hcclComm->GetIdentifier(), kernelName, SalGetTid(), false);
+        CHK_PRT_RET(reportRet != HCCL_SUCCESS,
+            HCCL_ERROR("[%s] ReportKernel failed, kernelName[%s], ret[%d].",
+                __func__, kernelName.c_str(), reportRet), reportRet);
+    }
+
+    HCCL_RUN_INFO("[%s] acquire shared jetty channels success, group[%s], engine[%s], channelNum[%u], take time [%lld]us.",
+        __func__, hcclComm->GetIdentifier().c_str(),
+        GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), channelNum,
+        DURATION_US(TIME_NOW() - startut));
+    EXCEPTION_HANDLE_END
     return HCCL_SUCCESS;
 }

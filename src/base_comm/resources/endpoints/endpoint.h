@@ -11,6 +11,8 @@
 #define ENDPOINT_H
 
 #include <memory>
+#include <mutex>
+#include <functional>
 #include <vector>
 #include <string>
 #include "reged_mem_mgr.h"
@@ -23,12 +25,31 @@
 namespace hcomm {
 /**
  * @note 职责：通信设备Endpoint的C++抽象接口类，管理通信设备上下文，以及设备上的注册内存。
+ *       共享 Jetty 上下文也归属本类管理（"同一 EndpointHandle 共享一个 Jetty"），
+ *       IS_SHARED_QUEUE=true 时，本 endpoint 下创建的 channel 复用 sharedJettyCtx_ 中的 jetty 句柄。
  */
 class Endpoint {
 public:
+    /**
+     * @brief 共享 Jetty 上下文：缓存的本地 jetty 句柄及其衍生字段，供同 endpoint 下多 channel 复用。
+     */
+    struct SharedJettyCtx {
+        Hccl::JettyHandle handle{0};
+        void *handlePtr{nullptr};
+        uint32_t jettyId{0};
+        uint64_t sqBuffVa{0};
+        uint64_t dbAddr{0};
+        uint8_t localQpKey[Hccl::HRT_UB_QP_KEY_MAX_LEN]{0};
+        uint32_t keySize{0};
+        uint32_t sqDepth{0};
+        uint32_t refCount{0};
+        bool valid{false};      // 是否已填充有效 jetty
+        bool creating{false};   // 是否正在首次创建中（用于并发等待）
+    };
+
     explicit Endpoint(const EndpointDesc &endpointDesc);
     
-    virtual ~Endpoint() = default;
+    virtual ~Endpoint();
 
     static HcclResult CreateEndpoint(const EndpointDesc &endpointDesc, std::unique_ptr<Endpoint> &endpointPtr);
 
@@ -96,11 +117,28 @@ public:
         return HCCL_SUCCESS;
     }
 
+    // ---- 共享 Jetty 管理（仅 IS_SHARED_QUEUE=true 时使用）----
+    /**
+     * @brief 获取或创建共享 jetty。命中复用 refCount++；未命中调 provideCtx 创建并缓存。
+     * @param[in] provideCtx 创建回调（首次时调用，回调内创建 jetty 并填入 ctx）
+     * @param[out] outCtx 输出的 jetty 上下文
+     */
+    HcclResult AcquireSharedJetty(
+        const std::function<HcclResult(SharedJettyCtx &)> &provideCtx, SharedJettyCtx &outCtx);
+    /** 释放共享 jetty 引用，refCount-- 归 0 时销毁 jetty 并清空 ctx */
+    HcclResult ReleaseSharedJetty();
+    /** 查询共享 jetty 是否仍有 channel 未销毁（用于 endpoint 销毁前校验） */
+    bool HasSharedJettyInUse() const;
+
 protected:
     static HcclResult CreateEndpointBase(const EndpointDesc &endpointDesc, std::unique_ptr<Endpoint> &endpointPtr);
     void* ctxHandle_{nullptr};
     std::shared_ptr<RegedMemMgr> regedMemMgr_{};
     EndpointDesc endpointDesc_;
+
+    // 共享 jetty 上下文及保护锁，仅 IS_SHARED_QUEUE=true 时使用
+    mutable std::mutex sharedJettyMtx_;
+    SharedJettyCtx sharedJettyCtx_;
 };
 
 }
