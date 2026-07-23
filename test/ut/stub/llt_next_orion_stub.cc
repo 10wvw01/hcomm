@@ -519,8 +519,8 @@ DevUbUboeConnection::DevUbUboeConnection(const RdmaHandle rdmaHandle, const IpAd
 
 DevUbUbgConnection::DevUbUbgConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
     const OpMode opMode, const bool devUsed, const HrtUbJfcMode jfcMode, const IpAddress &locAddrEid,
-    const IpAddress &rmtAddrEid)
-    : DevUbConnection(rdmaHandle, locAddr, rmtAddr, opMode, devUsed, jfcMode, locAddrEid, rmtAddrEid)
+    const IpAddress &rmtAddrEid, const u8 qos)
+    : DevUbConnection(rdmaHandle, locAddr, rmtAddr, opMode, devUsed, jfcMode, locAddrEid, rmtAddrEid, qos)
 {
     tpProtocol = TpProtocol::UBG;
 }

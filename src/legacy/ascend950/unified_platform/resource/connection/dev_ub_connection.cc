@@ -92,8 +92,8 @@ DevUbUboeConnection::DevUbUboeConnection(const RdmaHandle rdmaHandle, const IpAd
 
 DevUbUbgConnection::DevUbUbgConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
                                         const OpMode opMode, const bool devUsed, const HrtUbJfcMode jfcMode,
-                                        const IpAddress &locAddrEid, const IpAddress &rmtAddrEid)
-    : DevUbConnection(rdmaHandle, locAddr, rmtAddr, opMode, devUsed, jfcMode, locAddrEid, rmtAddrEid)
+                                        const IpAddress &locAddrEid, const IpAddress &rmtAddrEid, u8 qos)
+    : DevUbConnection(rdmaHandle, locAddr, rmtAddr, opMode, devUsed, jfcMode, locAddrEid, rmtAddrEid, qos)
 {
     tpProtocol = TpProtocol::UBG;
     // UBG与UBOE同属UB传输，Jetty异步创建超时一致，均为16秒
@@ -234,97 +234,68 @@ void DevUbConnection::GetTimeOut() // 直接基于环境变量控制
     HCCL_INFO("%s final TA Timeout [%u] (%ums).", __func__, jettyTimeOut, envTimeOut);
 }
 
-void DevUbConnection::AdvanceUbConnAfterTpInfoReady()
-{
-    if (devUsed_) {
-        GetTimeOut();
-        CreateJetty(devUsed_);
-        ubConnStatus = UbConnStatus::JETTY_CREATING;
-        return;
-    }
-    GetTimeOut();
-    CreateJetty(isdevUsed);
-    if (!CheckRequestResult()) {
-        ubConnStatus = UbConnStatus::JETTY_CREATING;
-        return;
-    }
-    SetJettyInfo();
-    status       = RmaConnStatus::EXCHANGEABLE;
-    ubConnStatus = UbConnStatus::JETTY_CREATED;
-}
-
-void DevUbConnection::AdvanceUbConnFromInit()
-{
-    HCCL_INFO("[DevUbConnection][%s] start, status[%s], ubConnStatus[%s].", __func__, status.Describe().c_str(),
-              ubConnStatus.Describe().c_str());
-
-    if (!GetTpInfo()) {
-        ubConnStatus = UbConnStatus::TP_INFO_GETTING;
-        return;
-    }
-    AdvanceUbConnAfterTpInfoReady();
-}
-
-void DevUbConnection::AdvanceUbConnFromTpInfoGetting()
-{
-    if (!GetTpInfo()) {
-        return;
-    }
-    AdvanceUbConnAfterTpInfoReady();
-}
-
-void DevUbConnection::AdvanceUbConnFromJettyCreating()
-{
-    if (CheckRequestResult()) {
-        SetJettyInfo();
-        status       = RmaConnStatus::EXCHANGEABLE;
-        ubConnStatus = UbConnStatus::JETTY_CREATED;
-    }
-}
-
-void DevUbConnection::AdvanceUbConnFromJettyCreated()
-{
-    HCCL_INFO("[DevUbConnection][%s] status[%s] will not change, "
-              "should call ImportRmtDto to change status.",
-              __func__, status.Describe().c_str());
-}
-
-void DevUbConnection::AdvanceUbConnFromJettyImporting()
-{
-    SetImportInfo();
-
-    status       = RmaConnStatus::READY;
-    ubConnStatus = UbConnStatus::READY;
-}
-
+/*
+ * UB 建链状态机（每次 GetStatus 最多推进一步）:
+ *   INIT / TP_INFO_GETTING --GetTpInfo--> CreateJetty --> JETTY_CREATING | JETTY_CREATED
+ *   JETTY_CREATING         --create done--> JETTY_CREATED (EXCHANGEABLE)
+ *   JETTY_CREATED          --ImportRmtDto--> JETTY_IMPORTING（此处不推进）
+ *   JETTY_IMPORTING        --import done--> READY
+ */
 RmaConnStatus DevUbConnection::GetStatus()
 {
+    // 稳定态 / 等待外部 ImportRmtDto：无需推进
+    if (ubConnStatus == UbConnStatus::READY || ubConnStatus == UbConnStatus::JETTY_CREATED) {
+        return status;
+    }
+
     if (!CheckRequestResult()) {
         return status;
     }
 
-    switch (ubConnStatus) {
-        case UbConnStatus::INIT:
-            AdvanceUbConnFromInit();
-            break;
-        case UbConnStatus::TP_INFO_GETTING:
-            AdvanceUbConnFromTpInfoGetting();
-            break;
-        case UbConnStatus::JETTY_CREATING:
-            AdvanceUbConnFromJettyCreating();
-            break;
-        case UbConnStatus::JETTY_CREATED:
-            AdvanceUbConnFromJettyCreated();
-            break;
-        case UbConnStatus::JETTY_IMPORTING:
-            AdvanceUbConnFromJettyImporting();
-            break;
-        case UbConnStatus::READY:
-            break;
-        default:
-            ThrowAbnormalStatus(std::string(__func__));
+    if (ubConnStatus == UbConnStatus::INIT || ubConnStatus == UbConnStatus::TP_INFO_GETTING) {
+        if (ubConnStatus == UbConnStatus::INIT) {
+            HCCL_INFO("[DevUbConnection][%s] start, status[%s], ubConnStatus[%s].", __func__,
+                status.Describe().c_str(), ubConnStatus.Describe().c_str());
+        }
+        if (!GetTpInfo()) {
+            if (ubConnStatus == UbConnStatus::INIT) {
+                ubConnStatus = UbConnStatus::TP_INFO_GETTING;
+            }
+            return status;
+        }
+
+        GetTimeOut();
+        if (devUsed_) {
+            CreateJetty(devUsed_);
+            ubConnStatus = UbConnStatus::JETTY_CREATING;
+            return status;
+        }
+        CreateJetty(isdevUsed);
+        if (!CheckRequestResult()) {
+            ubConnStatus = UbConnStatus::JETTY_CREATING;
+            return status;
+        }
+        SetJettyInfo();
+        status       = RmaConnStatus::EXCHANGEABLE;
+        ubConnStatus = UbConnStatus::JETTY_CREATED;
+        return status;
     }
 
+    if (ubConnStatus == UbConnStatus::JETTY_CREATING) {
+        SetJettyInfo();
+        status       = RmaConnStatus::EXCHANGEABLE;
+        ubConnStatus = UbConnStatus::JETTY_CREATED;
+        return status;
+    }
+
+    if (ubConnStatus == UbConnStatus::JETTY_IMPORTING) {
+        SetImportInfo();
+        status       = RmaConnStatus::READY;
+        ubConnStatus = UbConnStatus::READY;
+        return status;
+    }
+
+    ThrowAbnormalStatus(std::string(__func__));
     return status;
 }
 

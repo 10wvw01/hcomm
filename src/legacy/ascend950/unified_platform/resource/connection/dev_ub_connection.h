@@ -162,12 +162,6 @@ private:
 
     bool CheckRequestResult();
     void ThrowAbnormalStatus(std::string funcName);
-    void AdvanceUbConnFromInit();
-    void AdvanceUbConnFromTpInfoGetting();
-    void AdvanceUbConnAfterTpInfoReady();
-    void AdvanceUbConnFromJettyCreating();
-    void AdvanceUbConnFromJettyCreated();
-    void AdvanceUbConnFromJettyImporting();
 
     void         GenerateLocalPsn();
     void         CreateJetty(const bool devUsed);
@@ -223,7 +217,8 @@ class DevUbUbgConnection : public DevUbConnection {
 public:
     DevUbUbgConnection(const RdmaHandle rdmaHandle, const IpAddress &locAddr, const IpAddress &rmtAddr,
                        const OpMode opMode, const bool devUsed = false, const HrtUbJfcMode jfcMode = HrtUbJfcMode::STARS_POLL,
-                       const IpAddress &locAddrEid = IpAddress(), const IpAddress &rmtAddrEid = IpAddress());
+                       const IpAddress &locAddrEid = IpAddress(), const IpAddress &rmtAddrEid = IpAddress(),
+                       u8 qos = static_cast<u8>(UB_QOS_DEFAULT));
 };
 
 std::vector<DevUbConnection *> GetStarsPollUbConns(const std::vector<RmaConnection *> &rmaConns);

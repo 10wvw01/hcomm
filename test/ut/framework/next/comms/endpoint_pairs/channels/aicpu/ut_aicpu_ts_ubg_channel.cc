@@ -11,7 +11,11 @@
 #include "gtest/gtest.h"
 #include <mockcpp/mockcpp.hpp>
 
+#define private public
+#define protected public
 #include "aicpu/aicpu_ts_ubg_channel.h"
+#undef protected
+#undef private
 #include "endpoint.h"
 
 #define private public
@@ -198,6 +202,7 @@ TEST_F(AicpuTsUbgChannelTest, Ut_BuildConnection_Creates_UbgConn) {
     EndpointHandle ep = reinterpret_cast<EndpointHandle>(&fe);
     auto fakeSock = std::make_unique<FakeSocket>();
     HcommChannelDesc desc = MakeFakeChannelDesc(fakeSock.get());
+    desc.qos = 3U;
 
     AicpuTsUbgChannel ch(ep, desc);
     ch.localEp_ = fe.GetEndpointDesc();
@@ -219,6 +224,7 @@ TEST_F(AicpuTsUbgChannelTest, Ut_BuildConnection_Creates_UbgConn) {
     ASSERT_EQ(ch.commonRes_.connVec.size(), 1u);
     auto* conn = dynamic_cast<Hccl::DevUbUbgConnection*>(ch.commonRes_.connVec[0]);
     ASSERT_NE(conn, nullptr);
+    EXPECT_EQ(conn->qos_, static_cast<u8>(3));
 }
 
 static void stub_Socket_SendAsync(Hccl::Socket *self, const void *sendBuf, u32 size)
