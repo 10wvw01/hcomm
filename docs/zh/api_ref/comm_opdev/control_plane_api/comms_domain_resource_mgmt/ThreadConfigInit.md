@@ -37,19 +37,19 @@ HcommResult ThreadConfigInit(ThreadConfig *config, uint32_t num)
 
 ## 返回值
 
-[HcclResult](../../../comm_mgr_c/data_type_definition/HcclResult.md)：接口返回值说明如下：
+HcommResult：接口返回值说明如下：
 
 | 返回值 | 描述 |
 | --- | --- |
 | 0 | 成功初始化线程配置结构体。 |
-| 2 | 传入的config为空指针。 |
-| 4 | 内部错误。 |
+| 2 | 传入的config为空指针，对齐HCCL_E_PTR。 |
+| 4 | 内部错误，对齐HCCL_E_INTERNAL。 |
 
 ## 约束说明
 
-1. ThreadConfig结构体必须调用该接口进行初始化，否则[HcclThreadAcquireWithConfig](HcclThreadAcquireWithConfig.md)接口将返回参数错误。
+- ThreadConfig结构体必须调用该接口进行初始化，否则[HcclThreadAcquireWithConfig](HcclThreadAcquireWithConfig.md)接口将返回参数错误。
 
-2. 初始化后，需根据业务需求设置notifyNumPerThread字段，指定每个通信线程的同步资源数量。
+- 初始化后，需根据业务需求设置notifyNumPerThread字段，指定每个通信线程的同步资源数量。
 
 ## 调用示例
 
