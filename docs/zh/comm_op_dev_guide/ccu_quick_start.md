@@ -66,6 +66,19 @@ make
 make test
 ```
 
+
+## 仿真环境限制说明
+
+> [!IMPORTANT]
+>
+> HCOMM提供了PUSH-based和PULL-based两类数据搬运API：
+> - **PUSH-based**：`HcommWriteWithNotifyOnThread`、`HcommWriteReduceWithNotifyOnThread` 等
+> - **PULL-based**：`HcommReadOnThread`、`HcommReadReduceOnThread` 等
+>
+> 在仿真环境（如CANNJudge）中，**PUSH-based API不被支持**，调用时会报 `not support opcode[0]` 错误。
+> 建议在仿真环境开发时使用PULL-based API（`ReadOnThread`/`ReadReduceOnThread`系列）。
+> PUSH-based API仅在真实硬件环境下可用。
+
 ## 结果解析
 
 所有节点的输入数据初始化为该节点的DeviceId。运行成功后，终端将输出类似以下的日志信息（以2卡运行为例）：
