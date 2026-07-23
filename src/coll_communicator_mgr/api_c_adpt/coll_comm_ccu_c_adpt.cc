@@ -17,8 +17,10 @@
 /**
  * @note 职责：集合通信的通信域CCU管理的C接口的C到C++适配
  */
-HcclResult HcclCommAssignCcuIns(HcclComm, CcuInsHandle)
+HcclResult HcclCommAssignCcuIns(HcclComm comm, CcuInsHandle insHandle)
 {
+    (void)comm;
+    (void)insHandle;
     return HcclResult::HCCL_E_NOT_SUPPORT;
 }
 
