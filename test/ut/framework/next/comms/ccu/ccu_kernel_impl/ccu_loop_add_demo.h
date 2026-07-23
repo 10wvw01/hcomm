@@ -241,6 +241,98 @@ CcuResult CcuV2LoopGroupCfgDemoKernel(CcuKernelArg arg)
     return CcuResult::CCU_SUCCESS;
 }
 
+// A5(CCU_V1) cfg/variable 混用 loop 计数 demo：
+//  - config group + [config loop, packed-var loop] -> loops=2, totalLoopNum=2
+//  - var group    + [config loop, packed-var loop] -> loops=2, totalLoopNum=0
+CcuResult CcuA5MixedLoopCountDemoKernel(CcuKernelArg arg)
+{
+    using namespace ccu;
+    (void)arg;
+
+    Variable numA{}, numB{}, r1{}, r2{}, r3{}, r4{};
+    numA = 3;
+    numB = 4;
+
+    Variable varLoopParam1{}, varLoopParam2{}, varParallel{}, varOffset{};
+    varLoopParam1 = 0x0001000200030000ULL;
+    varLoopParam2 = 0x0002000300040000ULL;
+    varParallel   = 0x0002000100020000ULL;
+    varOffset     = 0x1000000100010000ULL;
+
+    Func body1([&]() { r1 = numA + numB; });
+    Func body2([&]() { r2 = numA + numB; });
+    Func body3([&]() { r3 = numA + numB; });
+    Func body4([&]() { r4 = numA + numB; });
+
+    // config group 混入 1 个 config loop + 1 个 packed-var loop
+    LoopConfig cfg1 = {.addrOffset = 0, .iterNum = 2};
+    Loop cfgLoop1(cfg1, body1);
+    Loop varLoop1(varLoopParam1, body2);
+    LoopGroupConfig grpCfg = {
+        .cloneNum = 3, .cloneLoopOffset = 1,
+        .addrOffset = 4096, .ccuBufferOffset = 1, .eventOffset = 1
+    };
+    LoopGroup cfgGroup(grpCfg, /*maxLoopNum=*/2, {cfgLoop1, varLoop1});
+
+    // var group 混入 1 个 config loop + 1 个 packed-var loop（totalLoopNum 应保持 0）
+    LoopConfig cfg2 = {.addrOffset = 0, .iterNum = 2};
+    Loop cfgLoop2(cfg2, body3);
+    Loop varLoop2(varLoopParam2, body4);
+    LoopGroup varGroup(varParallel, varOffset, /*maxLoopNum=*/2, {cfgLoop2, varLoop2});
+
+    return CcuResult::CCU_SUCCESS;
+}
+
+// A6(CCU_V2) cfg/variable 混用 loop 计数 demo：
+//  - config group     + [config, packed-var, v2-var] -> loops=3, totalLoopNum=3
+//  - var group(V2)    + [v2-var, config]             -> loops=2, totalLoopNum=0
+CcuResult CcuA6MixedLoopCountDemoKernel(CcuKernelArg arg)
+{
+    using namespace ccu;
+    (void)arg;
+
+    Variable numA{}, numB{}, r1{}, r2{}, r3{}, r4{}, r5{};
+    numA = 3;
+    numB = 4;
+
+    Variable packedVar{}, iterA{}, gsaA{}, iterB{}, gsaB{};
+    packedVar = 0x0002000300040000ULL;
+    iterA = 2;
+    gsaA  = 0;
+    iterB = 4;
+    gsaB  = 4096;
+
+    Variable parallelV2{}, offsetV2{}, xnOffsetV2{};
+    parallelV2 = 0x0002000100020000ULL;
+    offsetV2   = 0x1000000100010000ULL;
+    xnOffsetV2 = 0x0000000300040000ULL;
+
+    Func body1([&]() { r1 = numA + numB; });
+    Func body2([&]() { r2 = numA + numB; });
+    Func body3([&]() { r3 = numA + numB; });
+    Func body4([&]() { r4 = numA + numB; });
+    Func body5([&]() { r5 = numA + numB; });
+
+    // config group 混入 config + packed-var + v2-var 三种 loop
+    LoopConfig cfg1 = {.addrOffset = 0, .iterNum = 2};
+    Loop cfgLoop1(cfg1, body1);
+    Loop packedLoop(packedVar, body2);
+    Loop v2Loop1(iterA, gsaA, body3);
+    LoopGroupConfig grpCfg = {
+        .cloneNum = 3, .cloneLoopOffset = 1,
+        .addrOffset = 4096, .ccuBufferOffset = 1, .eventOffset = 1
+    };
+    LoopGroup cfgGroup(grpCfg, /*maxLoopNum=*/3, {cfgLoop1, packedLoop, v2Loop1});
+
+    // V2 var group 混入 v2-var loop + config loop（totalLoopNum 应保持 0）
+    LoopConfig cfg2 = {.addrOffset = 0, .iterNum = 2};
+    Loop cfgLoop2(cfg2, body4);
+    Loop v2Loop2(iterB, gsaB, body5);
+    LoopGroup varGroupV2(parallelV2, offsetV2, xnOffsetV2, /*maxLoopNum=*/2, {v2Loop2, cfgLoop2});
+
+    return CcuResult::CCU_SUCCESS;
+}
+
 // strict 校验 demo：裸 C ABI 传入未初始化版本头(magic 非法),期望被拒绝、注册失败
 inline CcuResult CcuLoopGroupCreateCfgBadHeaderDemoKernel(CcuKernelArg arg)
 {
