@@ -49,7 +49,9 @@
 #include "endpoint_monitor.h"
 #include "hcomm_adapter_runtime.h"
 #include "adapter_rts_common.h"
-
+#include "channel_config.h"
+#include "shared_jetty_mgr.h"
+#include "endpoint.h"
 
 namespace hcomm {
 static std::unordered_map<ThreadHandle, std::shared_ptr<hccl::Thread>> g_ThreadMap;
@@ -381,6 +383,10 @@ HcommResult HcommEndpointDestroy(EndpointHandle endpointHandle)
     if (endpoint != nullptr) {
         CHK_RET(RefreshEndpointContext(endpoint->GetEndpointDesc()));
     }
+    HcclResult jettyRet = hcomm::SharedJettyMgr::GetInstance().CheckEndpointDestroy(endpointHandle);
+    CHK_PRT_RET(jettyRet != HCCL_SUCCESS,
+        HCCL_ERROR("[%s] cannot destroy endpointHandle[0x%llx], shared jetty channels still exist.",
+            __func__, endpointHandle), jettyRet);
     s32 devLogicIdSigned = HcclGetThreadDeviceId();
     CHK_PRT_RET(devLogicIdSigned < 0,
         HCCL_ERROR("[%s] HcclGetThreadDeviceId failed, ret[%d]", __func__, devLogicIdSigned), HCCL_E_INTERNAL);
@@ -735,7 +741,121 @@ HcommResult HcommChannelDestroy(const ChannelHandle *channels, uint32_t channelN
     if (builtinChannels.empty()) {
         return HCCL_SUCCESS;
     }
-    return ChannelProcess::ChannelDestroy(builtinChannels.data(), builtinChannels.size(), AicpuTsChannelHelper::GetBinHandle());
+    HcclResult ret = ChannelProcess::ChannelDestroy(builtinChannels.data(), builtinChannels.size(), AicpuTsChannelHelper::GetBinHandle());
+    if (ret == HCCL_SUCCESS) {
+        (void)hcomm::SharedJettyMgr::GetInstance().UnregisterChannels(builtinChannels.data(), builtinChannels.size());
+    }
+    return ret;
+}
+
+HcommResult HcommChannelConfigCreate(void **config)
+{
+    return static_cast<HcommResult>(hcomm::ChannelConfigCreate(config));
+}
+
+HcommResult HcommChannelConfigDestroy(void *config)
+{
+    return static_cast<HcommResult>(hcomm::ChannelConfigDestroy(config));
+}
+
+HcommResult HcommChannelConfigSetInt(void *config, uint32_t type, uint32_t value)
+{
+    return static_cast<HcommResult>(hcomm::ChannelConfigSetInt(config, type, value));
+}
+
+HcommResult HcommChannelConfigSetStr(void *config, uint32_t type, const char *value)
+{
+    return static_cast<HcommResult>(hcomm::ChannelConfigSetStr(config, type, value));
+}
+
+static bool IsUbProtocol(CommProtocol protocol)
+{
+    return protocol == COMM_PROTOCOL_UBC_CTP || protocol == COMM_PROTOCOL_UBC_TP ||
+           protocol == COMM_PROTOCOL_UBOE || protocol == COMM_PROTOCOL_UBG;
+}
+
+static HcclResult ValidateSharedQueueConfig(const std::vector<HcommChannelDesc> &channelDescs)
+{
+    for (uint32_t i = 0; i < channelDescs.size(); ++i) {
+        CommProtocol protocol = channelDescs[i].remoteEndpoint.protocol;
+        if (!IsUbProtocol(protocol)) {
+            HCCL_ERROR("[%s] IS_SHARED_QUEUE only supports UB protocols (UBC_CTP/UBC_TP/UBOE/UBG), "
+                "channelDesc[%u] protocol[%d].", __func__, i, protocol);
+            return HCCL_E_NOT_SUPPORT;
+        }
+    }
+    return HCCL_SUCCESS;
+}
+
+HcommResult HcommChannelCreateWithConfig(EndpointHandle endpointHandle, CommEngine engine,
+    HcommChannelDesc *channelDescs, uint32_t channelNum, void *config, ChannelHandle *channels)
+{
+    CHK_PTR_NULL(endpointHandle);
+    CHK_PTR_NULL(channelDescs);
+    CHK_PTR_NULL(channels);
+    CHK_PRT_RET((channelNum == 0), HCCL_ERROR("[%s]Invalid channelNum, channelNum[%u]",
+        __func__, channelNum), HCCL_E_PARA);
+    HCCL_INFO("[%s] START. endpointHandle[0x%llx], engine[%s], channelNum[%u], config[%p].",
+        __func__, endpointHandle, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(),
+        channelNum, config);
+
+    bool isSharedQueue = false;
+    if (config != nullptr) {
+        auto *cfg = static_cast<hcomm::HcommChannelConfig *>(config);
+        isSharedQueue = cfg->isSharedQueue;
+    }
+
+    // 非共享模式直接复用 HcommChannelCreate 流程，避免重复维护两套建链逻辑
+    if (!isSharedQueue) {
+        return HcommChannelCreate(endpointHandle, engine, channelDescs, channelNum, channels);
+    }
+
+    auto endpoint = g_EndpointMap.GetEndpoint(endpointHandle);
+    if (endpoint != nullptr) {
+        CHK_RET(RefreshEndpointContext(endpoint->GetEndpointDesc()));
+    }
+    (void)HcommResMgrInit();
+
+    std::vector<HcommChannelDesc> channelDescFinals;
+    CHK_RET(static_cast<HcclResult>(NormalizeHcommChannelDescs(channelDescs, channelNum, channelDescFinals)));
+    // NormalizeHcommChannelDescs 内部已调 CheckUbAttr，此处仅补共享模式专有校验
+    CHK_RET(ValidateSharedQueueConfig(channelDescFinals));
+
+#ifdef ENABLE_EXPERIMENTAL
+    bool pluginHandled = false;
+    CHK_RET(static_cast<HcclResult>(PluginChannelCreate(endpointHandle, engine,
+        channelDescFinals.data(), channelNum, channels, pluginHandled)));
+    if (pluginHandled) {
+        HcclResult regRet = hcomm::SharedJettyMgr::GetInstance().RegisterChannels(
+            endpointHandle, channels, channelNum);
+        if (regRet != HCCL_SUCCESS) {
+            HCCL_ERROR("[%s] failed to register shared jetty channels (plugin), ret[%d].", __func__, regRet);
+            return regRet;
+        }
+        return HCCL_SUCCESS;
+    }
+#endif
+
+    // 共享模式建链流程与 HcommChannelCreate 一致：CreateChannelsLoop 传 isSharedQueue=true，
+    // channel 的 BuildConnection 据此走共享 jetty 复用路径；PrepareUserChannels 完成 AICPU/AIV 预分配。
+    std::vector<ChannelHandle> hostChannelHandles(channelNum);
+    ChannelHandle* targetChannels = hostChannelHandles.data();
+
+    CHK_RET(ChannelProcess::CreateChannelsLoop(endpointHandle, engine, channelDescFinals.data(), channelNum,
+        targetChannels, true));
+    CHK_RET(ChannelProcess::PrepareUserChannels(targetChannels, channels, channelDescFinals.data(), channelNum,
+        engine));
+
+    HcclResult regRet = hcomm::SharedJettyMgr::GetInstance().RegisterChannels(
+        endpointHandle, channels, channelNum);
+    if (regRet != HCCL_SUCCESS) {
+        HCCL_ERROR("[%s] failed to register shared jetty channels, ret[%d].", __func__, regRet);
+        (void)ChannelProcess::ChannelDestroy(channels, channelNum, AicpuTsChannelHelper::GetBinHandle());
+        return regRet;
+    }
+
+    HCCL_INFO("[%s] SUCCESS. isSharedQueue[%d], channelNum[%u].", __func__, isSharedQueue, channelNum);
+    return HCCL_SUCCESS;
 }
 
 HcommResult HcommChannelGetRemoteMems(ChannelHandle channelHandle, uint32_t *memNum, CommMem **remoteMem, char ***memInfos)
