@@ -73,9 +73,9 @@ int32_t ExceptionCallBackDeamon::CheckExceptionCqe(hccl::Thread *thread, uint32_
 }
 
 // 把UB类错误码转换成Ts对应的错误码
-uint16_t ExceptionCallBackDeamon::SwitchCqeErrCodeToHcclErrCode(u32 cqeErrCode) {
+uint32_t ExceptionCallBackDeamon::SwitchCqeErrCodeToHcclErrCode(uint32_t cqeErrCode) {
     switch (cqeErrCode) {
-        case RT_UB_LINK_FAILEDERR:
+        case 0x5:
             return HCCL_E_INTERNAL;
         default:
             return HCCL_E_ROCE_TRANSFER;

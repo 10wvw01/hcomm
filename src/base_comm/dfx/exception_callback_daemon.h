@@ -31,7 +31,7 @@ private:
     int32_t CheckExceptionCqe(hccl::Thread *thread, uint32_t devId, HcommExceptionInfo &exceptionInfo);
     void FillExceptionInfo(HcommExceptionInfo &exceptionInfo, hccl::Thread *thread,
         uint64_t channel, uint32_t taskId, const rtLogicCqReport_t &cqeException);
-
+    uint32_t ExceptionCallBackDeamon::SwitchCqeErrCodeToHcclErrCode(uint32_t cqeErrCode);
     bool stopCall_{false};
 };
 
