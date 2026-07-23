@@ -153,7 +153,7 @@ NodeId GetNodeId(const PhyTopo::Node::NodeType nodeType, LocalId localId)
 std::shared_ptr<Graph<PhyTopo::Node, PhyTopo::Link>> PhyTopoBuilder::CreateGraph(
     const std::vector<EdgeInfo> &edges) const
 {
-    // Physical links share one graph; logical layers are resolved later from RankTable ports.
+    // 所有物理边构建到同一张图，逻辑分层由 RankTable 端口确定。
     auto graph = std::make_shared<Graph<PhyTopo::Node, PhyTopo::Link>>();
 
     for (const auto &edgeInfo : edges) {
@@ -241,6 +241,7 @@ std::shared_ptr<Graph<PhyTopo::Node, PhyTopo::Link>> PhyTopoBuilder::CreateGraph
 
 void PhyTopoBuilder::BuildPhyTopo(const TopoInfo &topoInfo) const
 {
+    // topo.json 只描述物理连接，不再划分逻辑层。
     auto graph = CreateGraph(topoInfo.edges);
     for (const auto &peerInfo : topoInfo.peers) {
         NodeId nodeId = PhyTopo::Peer::GetId(peerInfo.localId);

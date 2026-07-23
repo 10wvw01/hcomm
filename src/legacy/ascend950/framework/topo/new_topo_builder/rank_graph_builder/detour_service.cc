@@ -108,8 +108,7 @@ void AddDetourLink(NetInstance *innerNetInst, const DetourData &data,
                 continue;
             }
             
-            // 取出对应的端口，然后去ranktableInfo中查对应端口的地址信息
-            // todo 逻辑判断一下只取第一个端口是否正确？ 
+            // 绕路两端口均须属于 RankTable layer 0。
             IpAddress src2detAddr;
             IpAddress det2dstAddr;
             if (!data.srcNetInstPeer->TryGetLayer0Address(*src2detPorts.begin(), src2detAddr) ||

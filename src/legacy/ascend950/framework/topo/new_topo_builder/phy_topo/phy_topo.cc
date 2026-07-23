@@ -38,6 +38,7 @@ void PhyTopo::Clear()
 void PhyTopo::AddTopoGraph(std::shared_ptr<Graph<PhyTopo::Node, PhyTopo::Link>> topo)
 {
     if (!initFlag) {
+        // 物理拓扑只保存一张无逻辑层级的图。
         topo_ = topo;
         HCCL_DEBUG("[PhyTopo] add physical topo graph success.");
     } else {
