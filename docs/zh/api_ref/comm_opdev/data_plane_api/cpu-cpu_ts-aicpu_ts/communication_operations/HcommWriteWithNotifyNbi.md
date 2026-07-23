@@ -1,9 +1,5 @@
 # HcommWriteWithNotifyNbi
 
-> [!CAUTION]注意
-> 该接口将在后续版本废弃，请使用
-> [HcommWriteWithNotifyNbiOnThread](HcommWriteWithNotifyNbiOnThread.md)接口，并将`thread`参数传入`0`。
-
 ## 产品支持情况
 
 <!-- npu="950" id1 -->
@@ -50,22 +46,58 @@ int32_t：接口成功返回0，其他失败。
 ## 约束说明
 
 <!-- npu="950" id6 -->
-- 针对Ascend 950PR/Ascend 950DT，本接口仅支持在Host CPU上调用，不支持在AICPU_TS侧调用。
+- 针对Ascend 950PR/Ascend 950DT，本接口仅支持在Host CPU上调用，不支持在AICPU侧调用。
 - 调用[HcclChannelAcquire](../../../control_plane_api/comms_domain_resource_mgmt/HcclChannelAcquire.md)申请入参channel时，需传入`engine = COMM_ENGINE_CPU`，且`channelDesc.remoteEndpoint.protocol = COMM_PROTOCOL_ROCE`。URMA/UBC等协议通道当前不支持本接口。
 <!-- end id6 -->
 - `[src, src + len)`必须落在本端已注册或获取的内存范围内，`[dst, dst + len)`必须落在对端已导入或获取的内存范围内。
 - `remoteNotifyIdx`必须小于通信通道另一端的Notify数量，且通信通道创建时的`notifyNum`需大于0。
-- 写入目标端应调用[HcommChannelNotifyWaitOnThread](HcommChannelNotifyWaitOnThread.md)等待同步信号。
-- 该接口返回成功仅表示带通知写请求提交成功。如需确认本端通道上已提交的写操作完成，请调用[HcommChannelFenceOnThread](HcommChannelFenceOnThread.md)。
+- 写入目标端应调用[HcommChannelNotifyWait](HcommChannelNotifyWait.md)等待同步信号。
+- 该接口返回成功仅表示带通知写请求提交成功。如需确认本端通道上已提交的写操作完成，请调用[HcommChannelFence](HcommChannelFence.md)。
 
-## 迁移说明
+## 调用示例
 
 ```c
-// 迁移前（将在后续版本废弃）
-int32_t ret = HcommWriteWithNotifyNbi(channel, dst, src, len, remoteNotifyIdx);
+// 省略：创建通信域句柄comm
+
+// 申请通信通道资源
+CommEngine engine = CommEngine::COMM_ENGINE_CPU;
+uint32_t channelNum = 1;
+HcclChannelDesc channelDesc;
+HcclResult result = HcclChannelDescInit(&channelDesc, channelNum);
+channelDesc.channelProtocol = COMM_PROTOCOL_ROCE;
+channelDesc.localEndpoint.protocol = COMM_PROTOCOL_ROCE;
+channelDesc.remoteEndpoint.protocol = COMM_PROTOCOL_ROCE;
+channelDesc.notifyNum = 1;
+// 省略：channelDesc填充其他信息
+ChannelHandle channel;
+result = HcclChannelAcquire(comm, engine, &channelDesc, channelNum, &channel);
+
+// 获取本端通信内存信息
+void * localBuffer;
+uint64_t localBufferSize;
+result = HcclGetHcclBuffer(comm, &localBuffer, &localBufferSize);
+
+// 获取对端通信内存信息
+void * remoteBuffer;
+uint64_t remoteBufferSize;
+result = HcclChannelGetHcclBuffer(comm, channel, &remoteBuffer, &remoteBufferSize);
+uint64_t len = std::min(localBufferSize, remoteBufferSize);
+
+// 将本端内存的内容写到对端内存上并通知对端
+uint32_t rmtNotifyIdx = 0;
+int32_t ret = HcommWriteWithNotifyNbi(channel, remoteBuffer, localBuffer, len, rmtNotifyIdx);
+
+// 等待通信通道上已提交的写操作完成
+ret = HcommChannelFence(channel);
 ```
 
+以下代码在写入目标端调用，等待写发起端发送的同步信号。
+
 ```c
-// 迁移后
-int32_t ret = HcommWriteWithNotifyNbiOnThread(0, channel, dst, src, len, remoteNotifyIdx);
+// 省略：资源创建
+
+// 使用本地Notify索引等待写发起端发送的同步信号
+uint32_t lclNotifyIdx = 0;
+uint32_t notifyTimeout = 1800;
+int32_t ret = HcommChannelNotifyWait(channel, lclNotifyIdx, notifyTimeout);
 ```
