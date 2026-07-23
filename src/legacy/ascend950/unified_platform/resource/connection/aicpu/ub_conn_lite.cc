@@ -16,6 +16,7 @@
 #include "string_util.h"
 #include "binary_stream.h"
 #include "data_type.h"
+#include "hcomm_timer.h"
 
 constexpr u32 MAX_LOG_TIMEOUT_MS        = 500;
 namespace Hccl {
@@ -83,6 +84,8 @@ void UbConnLite::FillCommSqe(UdmaSqeCommon *sqe, const RmtRmaBufSliceLite &rmt, 
 
 void UbConnLite::FillCommSqeReduceInfo(UdmaSqeCommon &sqeComm, ReduceOp reduceOp, DataType dataType, u32 udfType) const
 {
+    HCOMM_TIMER("FillWqe");
+
     HCCL_INFO("[UbConnLite::%s] start", __func__);
 
     sqeComm.inlinedata.udfData.udfType    = udfType; // 0代表inline reduce
@@ -207,6 +210,8 @@ void UbConnLite::ProcessSlicesWithNotify(
 void UbConnLite::FillOneSqeWrite(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, const SqeConfigLite &cfg,
                                   UdmaSqeWrite *sqe, UdmaSqOpcode opCode, SlicePosition slicePos)
 {
+    HCOMM_TIMER("FillWqe");
+
     HCCL_INFO("[UbConnLite::%s] start, loc size[%llu]", __func__, loc.GetSize());
 
     sqe->comm.inlineEn = 0;
@@ -221,6 +226,8 @@ void UbConnLite::FillOneSqeWrite(const RmaBufSliceLite &loc, const RmtRmaBufSlic
 
 void UbConnLite::ProcessOneWqe(UdmaSqeWrite *sqe, UdmaSqOpcode opCode, const StreamLite &stream)
 {
+    HCOMM_TIMER("LaunchOneWqe");
+
     (void)stream;
     HCCL_INFO("[UbConnLite::%s] start, opCode[%s]", __func__, opCode.Describe().c_str());
 
@@ -259,26 +266,32 @@ void UbConnLite::ProcessOneWqeWithNotify(const RmaBufSliceLite &loc, const RmtRm
     }
     // pi维护用于传入DB Send用于Rtsq 敲door bell，要求u16数据结构并且自然增长
     pi = pi + PI_NUM_TWO; 
-    // 填充sqe
-    sqe->comm.inlineEn = 0;
-    FillCommSqe(&(sqe->comm), rmt, cfg, WRITE_WITH_NOTIFY_OPCODE, slicePos);
-    FillNotifySqe(&(sqe->notify), notify, notifyData);
-    FillLocalSgeSqe(&(sqe->localU.sge), loc);
-    if (sqe->localU.sge.length == 0) {
-        sqe->comm.sgeNum = 0;
+    {
+        HCOMM_TIMER("FillWqe");
+        // 填充sqe
+        sqe->comm.inlineEn = 0;
+        FillCommSqe(&(sqe->comm), rmt, cfg, WRITE_WITH_NOTIFY_OPCODE, slicePos);
+        FillNotifySqe(&(sqe->notify), notify, notifyData);
+        FillLocalSgeSqe(&(sqe->localU.sge), loc);
+        if (sqe->localU.sge.length == 0) {
+            sqe->comm.sgeNum = 0;
+        }
+        sqe->rsv1 = 0;
+        sqe->rsv2 = 0;
     }
-    sqe->rsv1 = 0;
-    sqe->rsv2 = 0;
 
-    u8 *va = reinterpret_cast<u8 *>((sqVa_) + sqOffset * SQE_SIZE_64);
-    if (!dwqeCacheLocked_) {
-        // 带notify的wqe是96字节, 需要占用两个wqebb, 实际占用128字节
-        if (sqOffset == sqDepth_ - 1) {
-            MemorySetAndCopy(va, SQE_SIZE_64, sqe);
-            va  = reinterpret_cast<u8 *>(sqVa_);
-            MemorySetAndCopy(va, SQE_SIZE_64, reinterpret_cast<u8 *>(sqe) + SQE_SIZE_64);
-        } else {
-            MemorySetAndCopy(va, SQE_SIZE_128, sqe);
+    {
+        HCOMM_TIMER("LaunchOneWqe");
+        u8 *va = reinterpret_cast<u8 *>((sqVa_) + sqOffset * SQE_SIZE_64);
+        if (!dwqeCacheLocked_) {
+            // 带notify的wqe是96字节, 需要占用两个wqebb, 实际占用128字节
+            if (sqOffset == sqDepth_ - 1) {
+                MemorySetAndCopy(va, SQE_SIZE_64, sqe);
+                va  = reinterpret_cast<u8 *>(sqVa_);
+                MemorySetAndCopy(va, SQE_SIZE_64, reinterpret_cast<u8 *>(sqe) + SQE_SIZE_64);
+            } else {
+                MemorySetAndCopy(va, SQE_SIZE_128, sqe);
+            }
         }
     }
 

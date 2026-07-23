@@ -29,3 +29,4 @@ if(TARGET hcomm)
 endif()
 
 add_subdirectory(device)
+add_subdirectory(debug)

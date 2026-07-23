@@ -437,6 +437,20 @@ extern int32_t HcommChannelNotifyWaitOnThread(ThreadHandle thread, ChannelHandle
  */
 extern int32_t HcommChannelNotifyWait(ChannelHandle channel, uint32_t localNotifyIdx, uint32_t timeOut);
 
+/**
+ * @brief 开启或关闭HCOMM计时打点
+ * @param[in] startTrack 是否开启计时打点
+ * @return int32_t 执行结果状态码
+ */
+extern int32_t HcommTimerStartTrack(bool startTrack);
+
+/**
+ * @brief 输出并清空HCOMM计时打点
+ * @param[in] dump 是否输出计时打点
+ * @return int32_t 执行结果状态码
+ */
+extern int32_t HcommTimerDump(bool dump);
+
 /** @} */  // 通知
 
 /**

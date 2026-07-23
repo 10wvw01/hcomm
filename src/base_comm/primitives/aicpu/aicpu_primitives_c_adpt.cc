@@ -8,6 +8,23 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "aicpu_primitives_c_adpt.h"
+#include "hcomm_timer.h"
+
+using namespace hcomm;
+
+int32_t HcommTimerStartTrack(bool startTrack)
+{
+    HcommTimer::SetEnabled(startTrack);
+    return HCCL_SUCCESS;
+}
+
+int32_t HcommTimerDump(bool dump)
+{
+    if (dump) {
+        HcommTimer::GetTimerEntries().DumpTimerEntries();
+    }
+    return HCCL_SUCCESS;
+}
 
 /**
  * @note 职责：aicpu通信引擎的数据面接口（通信原语）的C到C++适配
