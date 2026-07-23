@@ -132,6 +132,14 @@ rankId: 1, output: [ 0 1 ]
     CHK_RET(HcclChannelAcquire(comm, param.engine, &desc, 1, &kernelChannels[channelIndex])); // 获取channelhandle
     ```
 
+## Die约束说明
+
+> [!IMPORTANT]
+>
+> CCU算子开发中，所有通过 `HcclChannelAcquire` 获取的Channel**必须位于同一个Die上**。这是一个硬性约束，违反此约束会导致Channel获取失败或运行时错误。
+>
+> 开发者在获取Channel后，可通过HCCL提供的Die相关API验证所有Channel是否位于同一个Die上。如果Channel分布在不同的Die上，需要重新设置通信拓扑或分Die处理。
+
 4. 注册CCU Kernel。
 
     ```c
