@@ -26,10 +26,9 @@ bool HasLayer0Port(const shared_ptr<NetInstance::Peer> &peer, const set<string> 
     if (peer == nullptr || ports.empty()) {
         return false;
     }
-    const auto &portAddrMap = peer->GetPortAddrMapLayer0();
-    return any_of(ports.begin(), ports.end(), [&portAddrMap](const string &port) {
-        auto addrIt = portAddrMap.find(port);
-        return addrIt != portAddrMap.end() && !addrIt->second.empty();
+    IpAddress addr;
+    return any_of(ports.begin(), ports.end(), [&peer, &addr](const string &port) {
+        return peer->TryGetLayer0Address(port, addr);
     });
 }
 
@@ -51,28 +50,9 @@ bool HasLayer0Peer2PeerLink(const shared_ptr<Graph<PhyTopo::Node, PhyTopo::Link>
             if (link == nullptr || link->GetType() != LinkType::PEER2PEER || link->GetSourceIFace() == nullptr) {
                 return;
             }
-            const auto &ports = link->GetSourceIFace()->GetPorts();
-            const auto &portAddrMap = peer->GetPortAddrMapLayer0();
-            matched = matched || any_of(ports.begin(), ports.end(), [&portAddrMap](const string &port) {
-                auto addrIt = portAddrMap.find(port);
-                return addrIt != portAddrMap.end() && !addrIt->second.empty();
-            });
+            matched = matched || HasLayer0Port(peer, link->GetSourceIFace()->GetPorts());
         });
     return matched;
-}
-
-bool GetLayer0Address(const shared_ptr<NetInstance::Peer> &peer, const string &port, IpAddress &addr)
-{
-    if (peer == nullptr) {
-        return false;
-    }
-    const auto &portAddrMap = peer->GetPortAddrMapLayer0();
-    auto addrIt = portAddrMap.find(port);
-    if (addrIt == portAddrMap.end() || addrIt->second.empty()) {
-        return false;
-    }
-    addr = addrIt->second.front();
-    return true;
 }
 
 } // namespace
@@ -210,8 +190,9 @@ void UpdaterFor64Plus1::AddPeer2BackupLinks(shared_ptr<NetInstance::Peer> peer,
     // todo 加一下peer->GetPortAddrMapLayer0()是否能找到port对应的地址。
     IpAddress backD2PlaneAddr;
     IpAddress peer2PlaneAddr;
-    if (!GetLayer0Address(backupPeer, backD2PlanePort, backD2PlaneAddr) ||
-        !GetLayer0Address(peer, peer2PlanePort, peer2PlaneAddr)) {
+    if (backupPeer == nullptr || peer == nullptr ||
+        !backupPeer->TryGetLayer0Address(backD2PlanePort, backD2PlaneAddr) ||
+        !peer->TryGetLayer0Address(peer2PlanePort, peer2PlaneAddr)) {
         THROW<InvalidParamsException>(
             StringFormat("[UpdaterFor64Plus1][%s] selected port does not belong to layer0", __func__));
     }

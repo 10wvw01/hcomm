@@ -29,6 +29,28 @@
 namespace Hccl {
 constexpr u32 HOST_CONTROL_PORT_COUNT = 15;
 
+namespace {
+
+bool IsHostRdmaLink(const std::shared_ptr<PhyTopo::Link> &link)
+{
+    if (link == nullptr || link->GetSourceIFace() == nullptr ||
+        link->GetSourceIFace()->GetPos() != AddrPosition::HOST) {
+        return false;
+    }
+    const std::set<LinkProtocol> &protocols = link->GetLinkProtocols();
+    return std::any_of(protocols.begin(), protocols.end(), [](const LinkProtocol &protocol) {
+        return LinkProtocol2LinkProtoType(protocol) == LinkProtoType::RDMA;
+    });
+}
+
+bool HasMatchingPort(const AddressInfo &addrInfo, const std::set<std::string> &phyPorts)
+{
+    return std::any_of(addrInfo.ports.begin(), addrInfo.ports.end(),
+        [&phyPorts](const std::string &port) { return phyPorts.count(port) != 0; });
+}
+
+} // namespace
+
 void RankInfoDetectClient::Setup(RankTableInfo &rankTable)
 {
     // 1. 构造localRankTable
@@ -487,32 +509,21 @@ void RankInfoDetectClient::HostListenPortDetect(NewRankInfo &rankInfo)
         }
         std::vector<std::shared_ptr<PhyTopo::Link>> links = graph->GetEdges(rankInfo.localId);
         for (auto &link : links) {
-            auto sourceIface = link->GetSourceIFace();
-            if (sourceIface == nullptr || sourceIface->GetPos() != AddrPosition::HOST) {
+            if (!IsHostRdmaLink(link)) {
                 continue;
             }
-            const std::set<LinkProtocol> &protocols = link->GetLinkProtocols();
-            for (auto &protocol : protocols) {
-                LinkProtoType protoType = LinkProtocol2LinkProtoType(protocol);
-                if (protoType != LinkProtoType::RDMA) {
-                    continue;
-                }
-                const auto &phyPorts = sourceIface->GetPorts();
-                auto addrIt = std::find_if(rankLevelInfo.rankAddrs.begin(), rankLevelInfo.rankAddrs.end(),
-                    [&phyPorts](const AddressInfo &addrInfo) {
-                        return std::any_of(addrInfo.ports.begin(), addrInfo.ports.end(),
-                            [&phyPorts](const std::string &port) { return phyPorts.count(port) != 0; });
-                    });
-                if (addrIt == rankLevelInfo.rankAddrs.end()) {
-                    continue;
-                }
-                HCCL_DEBUG("[SocketManager::%s] find the host rdma link %s", __func__, link->Describe().c_str());
-                const IpAddress &hostIp = addrIt->addr;
-                uint32_t hostPort = 0;
-                SetupHostListenPort(devLogicId, devPhyId, hostIp, hostPort);
-                rankInfo.hostPort = hostPort;
-                return;
+            const auto &phyPorts = link->GetSourceIFace()->GetPorts();
+            auto addrIt = std::find_if(rankLevelInfo.rankAddrs.begin(), rankLevelInfo.rankAddrs.end(),
+                [&phyPorts](const AddressInfo &addrInfo) { return HasMatchingPort(addrInfo, phyPorts); });
+            if (addrIt == rankLevelInfo.rankAddrs.end()) {
+                continue;
             }
+            HCCL_DEBUG("[SocketManager::%s] find the host rdma link %s", __func__, link->Describe().c_str());
+            const IpAddress &hostIp = addrIt->addr;
+            uint32_t hostPort = 0;
+            SetupHostListenPort(devLogicId, devPhyId, hostIp, hostPort);
+            rankInfo.hostPort = hostPort;
+            return;
         }
     }
 }
