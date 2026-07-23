@@ -107,7 +107,7 @@ HcclResult CollReduceScatterMeshDmaEliminationExecutor::KernelRun(const OpParam 
     // 根据数据量算每个环上数据的偏移和大小，把做完hd的slice均分成RankSize份
     std::vector<Slice> dataSegsSlice;
 
-    HCCL_DEBUG("inputMem.size()=%llu, level0CommInfo.localRankSize=%u, commIndex=%u",
+    HCCL_DEBUG("inputMem.size()=%zu, level0CommInfo.localRankSize=%u, commIndex=%u",
         execMem.inputMem.size(), level0CommInfo.localRankSize, commIndex);
 
     HcomCollOpInfo *opInfoPtr = nullptr;

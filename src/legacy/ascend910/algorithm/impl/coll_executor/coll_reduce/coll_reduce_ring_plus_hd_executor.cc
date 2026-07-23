@@ -111,7 +111,7 @@ HcclResult CollReduceRingPlusHdExecutor::KernelRun(const OpParam &param, ExecMem
 
     u64 hdCount = hdSize / perDataSize;
 
-    HCCL_DEBUG("commIdx:%u TagCommInfo[%s].commLevel1.size():%u", commIndex, tag_.c_str(),
+    HCCL_DEBUG("commIdx:%zu TagCommInfo[%s].commLevel1.size():%u", commIndex, tag_.c_str(),
         level0CommInfo.localRankSize);
 
     CHK_RET(CheckCommSize(COMM_LEVEL1, commIndex + 1));

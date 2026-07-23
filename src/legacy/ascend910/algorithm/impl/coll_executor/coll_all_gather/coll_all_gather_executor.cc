@@ -481,7 +481,7 @@ HcclResult CollAllGatherExecutor::AllGatherLevel2(const std::string &tag, Device
     HCCL_INFO("AllGather double ring [superpod] level2 AllGather run success");
 
     // 第二步，各个AI Server 间 AllGather (ring/NHR)
-    HCCL_INFO("commIdx:%u Tag[%s].commLevel1.size():%u", commIndex, tag.c_str(),
+    HCCL_INFO("commIdx:%zu Tag[%s].commLevel1.size():%u", commIndex, tag.c_str(),
         level1RankSize);
 
     if (level1RankSize > 1) {

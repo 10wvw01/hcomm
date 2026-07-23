@@ -5663,7 +5663,7 @@ namespace hccl
             return HCCL_E_INTERNAL;
         }
 
-        HCCL_DEBUG("[HcclCommunicator][BuildHierarchicalAlgOption] host hierarchicalAlgOption.size() [%u]", hierarchicalAlgOption.size());
+        HCCL_DEBUG("[HcclCommunicator][BuildHierarchicalAlgOption] host hierarchicalAlgOption.size() [%zu]", hierarchicalAlgOption.size());
 
         //默认清空内存
         for (u32 i = TOP_HIERARCHICAL_CONF_INFO_INDEX ; i < TOP_HIERARCHICAL_CONF_SIZE; i++) {

@@ -152,7 +152,7 @@ HcclResult CollBroadCastRingFor91093::KernelRun(const OpParam &param, ExecMem &e
     // level 1 通信域获取
     CHK_RET(CheckCommSize(COMM_LEVEL1, commIndex + 1));
     SubCommInfo level1CommInfo = GetSubCommInfo(COMM_LEVEL1, commIndex);
-    HCCL_DEBUG("[CollBroadCastRingFor91093][KernelRun]commIdx:%u TagCommInfo[%s].commLevel1.size():%u",
+    HCCL_DEBUG("[CollBroadCastRingFor91093][KernelRun]commIdx:%zu TagCommInfo[%s].commLevel1.size():%u",
         commIndex, param.tag.c_str(), level1CommInfo.localRankSize);
     if (topoAttr_.superPodNum <= 1) {
         HCCL_INFO("Broadcast double ring No level2.");

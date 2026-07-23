@@ -225,7 +225,7 @@ HcclResult CollScatterRingFor91093Executor::KernelRunLevel0(const OpParam &param
 
     u64 serverSliceSize = execMem.inputMem.size() / (level1RankSize * level2RankSize);
     serverSliceOffset_ = serverSliceSize * level1Rank + level1SliceOffset_;
-    HCCL_DEBUG("inputMem.size()=%llu, commLevel0->RankSize()=%u, serverSliceSize=%llu, serverSliceOffset=%llu "\
+    HCCL_DEBUG("inputMem.size()=%zu, commLevel0->RankSize()=%u, serverSliceSize=%llu, serverSliceOffset=%llu "\
         "commIndex=%u commLevel1[commIndex]->rank=%u", execMem.inputMem.size(), level0RankSize, serverSliceSize,
         serverSliceOffset_, commIndex_, level1Rank);
 

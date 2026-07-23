@@ -161,7 +161,7 @@ HcclResult CollBroadCastMix::KernelRun(const OpParam &param, ExecMem &execMem)
     
     CHK_RET(CheckCommSize(COMM_LEVEL1, commIndex + 1));
     SubCommInfo level1CommInfo = GetSubCommInfo(COMM_LEVEL1, commIndex);
-    HCCL_DEBUG("[CollBroadCastMix][KernelRun]commIdx:%u TagCommInfo[%s].commLevel1.size():%u",
+    HCCL_DEBUG("[CollBroadCastMix][KernelRun]commIdx:%zu TagCommInfo[%s].commLevel1.size():%u",
         commIndex, param.tag.c_str(), level1CommInfo.localRankSize);
 
     std::unique_ptr<AlgTemplateBase> level1Executor;
