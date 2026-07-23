@@ -146,7 +146,7 @@ HcclResult CollAllReduceAivDeterExecutor::KernelRun(const OpParam &param, ExecMe
     algArgs.execTimeOutSet = true;
     struct AivProfilingInfo aivProfilingInfo;
     aivProfilingInfo.counter = opCounter_;
-    HCCL_INFO("[CollAllReduceAivDeterExecutor][KernelRun]AllReduce bufferin[%d] bufferout[%d]",execMem.inputMem.size(), execMem.outputMem.size());
+    HCCL_INFO("[CollAllReduceAivDeterExecutor][KernelRun]AllReduce bufferin[%zu] bufferout[%zu]",execMem.inputMem.size(), execMem.outputMem.size());
 
     HcclResult ret = ExecuteKernelLaunch(opArgs, topoArgs, resourceArgs, algArgs, aivProfilingInfo);
 

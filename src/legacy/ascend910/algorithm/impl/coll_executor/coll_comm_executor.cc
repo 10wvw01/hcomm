@@ -1814,7 +1814,7 @@ std::vector<std::vector<Slice> > CollCommExecutor::PrepareMultiRingSlice(const s
     } else {
         multiRingsOrder = GetRingsOrderByTopoType(ranksSize, topoType_, nicList);
     }
-    HCCL_INFO("[%s], multiRingsOrder.size() = %u", __func__, multiRingsOrder.size());
+    HCCL_INFO("[%s], multiRingsOrder.size() = %zu", __func__, multiRingsOrder.size());
     std::vector<std::vector<Slice> > mutliRingsSlices;
     std::vector<std::vector<Slice> > mutliSegsSlices;
     u32 ringCount = multiRingsOrder.size();
