@@ -59,7 +59,11 @@ HcclResult AicpuThreadProcess::AicpuThreadInit(ThreadMgrAicpuParam *param)
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_ERROR("[AicpuThreadProcess][AicpuThreadInit]errNo[0x%016llx] Failed to init threads",
         HCCL_ERROR_CODE(ret)), ret);
-    InitBackGroundThread();
+        
+    if (static_cast<DevType>(param->deviceType) == DevType::DEV_TYPE_950 ||
+        static_cast<DevType>(param->deviceType) == DevType::DEV_TYPE_960) {
+        InitBackGroundThread();
+    }
     return HCCL_SUCCESS;
 }
 
