@@ -61,6 +61,7 @@ CcuResult CcuInstance::InitByInsType(const CcuInstanceType insType)
         resPack_.reset(new (std::nothrow) CcuResPack());
         CCU_CHK_PTR_NULL(resPack_);
         CCU_CHK_RET(resPack_->InitByInsType(insType));
+        CCU_CHK_RET(FillTotalResDescs());
     }
 
     return CcuResult::CCU_SUCCESS;
@@ -84,6 +85,7 @@ CcuResult CcuInstance::InitByResDescs(const CcuResDesc *descs[], uint32_t descNu
         resPack_.reset(new (std::nothrow) CcuResPack());
         CCU_CHK_PTR_NULL(resPack_);
         CCU_CHK_RET(resPack_->InitByResDescs(descs, descNum));
+        CCU_CHK_RET(FillTotalResDescs());
     }
 
     return CcuResult::CCU_SUCCESS;
@@ -136,6 +138,7 @@ CcuResult CcuInstance::InitByAllRes()
         resPack_.reset(new (std::nothrow) CcuResPack());
         CCU_CHK_PTR_NULL(resPack_);
         CCU_CHK_RET(resPack_->InitByResDescs(descPtrs.data(), hcomm::CCU_MAX_IODIE_NUM));
+        CCU_CHK_RET(FillTotalResDescs());
     }
 
     return CcuResult::CCU_SUCCESS;
@@ -155,6 +158,49 @@ CcuResult CcuInstance::Reset()
 CcuResPack *CcuInstance::GetResPack()
 {
     return resPack_.get();
+}
+
+// 累加某 die 上某资源 vector 中各 ResInfo::num，得到该 die 该资源的占用数量
+static uint32_t SumResNum(const std::vector<ResInfo> &resInfos, std::string resName)
+{
+    uint32_t total = 0;
+    for (const auto &info : resInfos) {
+        total += info.num;
+    }
+    HCCL_INFO("[CcuInstance][FillTotalResDescs] resType: %s, resNum: %u", resName.c_str(), total);
+    return total;
+}
+
+CcuResult CcuInstance::FillTotalResDescs()
+{
+    if (resPack_ == nullptr) {
+        HCCL_ERROR("[CcuInstance][%s] failed, resPack_ is nullptr.", __func__);
+        return CcuResult::CCU_E_INTERNAL;
+    }
+    const auto &resRepo = resPack_->GetCcuResRepo();
+
+    for (uint8_t dieId = 0; dieId < CCU_MAX_IODIE_NUM; dieId++) {
+        totalResDescs_[dieId].dieId = dieId;
+        // 各资源类型占用数量 = block 路径 + 非 block 连续路径之和
+        CCU_CHK_RET(totalResDescs_[dieId].SetResNum(ResType::LOOP,
+            SumResNum(resRepo.blockLoopEngine[dieId], "blockLoopEngine") + SumResNum(resRepo.loopEngine[dieId], "loopEngine")));
+        CCU_CHK_RET(totalResDescs_[dieId].SetResNum(ResType::MS,
+            SumResNum(resRepo.blockMs[dieId], "blockMs") + SumResNum(resRepo.ms[dieId], "ms")));
+        CCU_CHK_RET(totalResDescs_[dieId].SetResNum(ResType::CKE,
+            SumResNum(resRepo.blockCke[dieId], "blockCke") + SumResNum(resRepo.cke[dieId], "cke")));
+        CCU_CHK_RET(totalResDescs_[dieId].SetResNum(ResType::XN,
+            SumResNum(resRepo.continuousXn[dieId], "continuousXn") + SumResNum(resRepo.xn[dieId], "xn")));
+        CCU_CHK_RET(totalResDescs_[dieId].SetResNum(ResType::GSA, SumResNum(resRepo.gsa[dieId], "gsa")));
+        CCU_CHK_RET(totalResDescs_[dieId].SetResNum(ResType::MISSION, SumResNum(resRepo.mission.mission[dieId], "mission")));
+        // INS 当前无对应占用资源项，写 0
+        CCU_CHK_RET(totalResDescs_[dieId].SetResNum(ResType::INS, 0));
+    }
+    return CcuResult::CCU_SUCCESS;
+}
+
+const CcuResDesc &CcuInstance::GetTotalResDescs(uint8_t dieId) const
+{
+    return totalResDescs_[dieId];
 }
 
 CcuResult CcuInstance::SaveKernel(const CcuKernelHandle kernelHandle)

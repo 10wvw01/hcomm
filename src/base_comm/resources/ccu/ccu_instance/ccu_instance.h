@@ -11,6 +11,7 @@
 #ifndef HCOMM_CCU_INSTANCE_H
 #define HCOMM_CCU_INSTANCE_H
 
+#include <array>
 #include <memory>
 #include <vector>
 
@@ -19,6 +20,7 @@
 #include "ccu_drv_handle.h"
 #include "ccu_device_res.h"
 #include "ccu_res_desc.h"
+#include "ccu_res_desc_mgr.h"
 
 namespace hcomm {
 
@@ -36,6 +38,8 @@ public:
     CcuResult InitByAllRes();
     CcuResult Reset();
     CcuResPack *GetResPack();
+    // 获取 ccuIns 在指定 die 上持有的资源描述符，用于查询接口
+    const CcuResDesc &GetTotalResDescs(uint8_t dieId) const;
     CcuResult SaveKernel(const CcuKernelHandle kernelHandle);
     const std::vector<CcuKernelHandle> &GetUntranslatedKernels();
 
@@ -45,6 +49,9 @@ public:
     void AbortRegister();
 
 private:
+    // 从 resPack_ 取 CcuResRepository，把各 die 各资源类型的占用数量写入 totalResDescs_
+    CcuResult FillTotalResDescs();
+
     enum class RegisterState { IDLE, REGISTERING, REGISTER_ABORTED };
     RegisterState registerState_{RegisterState::IDLE};
     int32_t devLogicId_{INT32_MAX};
@@ -52,6 +59,7 @@ private:
     std::unique_ptr<CcuResPack> resPack_{};
     std::vector<CcuKernelHandle> kernelHandles_{};
     std::vector<CcuKernelHandle> untranslatedKernelHandles_{};
+    std::array<CcuResDesc, CCU_MAX_IODIE_NUM> totalResDescs_{}; // ccuIns持有的全部资源描述符
 };
 
 } // namespace hcomm

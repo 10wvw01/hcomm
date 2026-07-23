@@ -145,18 +145,6 @@ CcuResult CcuInstanceMgr::CreateByAllRes(CcuInsHandle &insHandle)
     return CcuResult::CCU_SUCCESS;
 }
 
-// 累加某 die 上某资源 vector 中各 ResInfo::num，得到该 die 该资源的占用数量
-static uint32_t SumResNum(const std::vector<ResInfo> &resInfos, std::string resName)
-{
-    uint32_t total = 0;
-    for (const auto &info : resInfos) {
-        HCCL_INFO("[CcuInstanceMgr][QueryInsResDesc] resType[%s], resInfo[%s].",
-            resName.c_str(), info.Describe().c_str());
-        total += info.num;
-    }
-    return total;
-}
-
 CcuResult CcuInstanceMgr::QueryInsResDesc(CcuInsHandle &ccuInsHandle, uint8_t dieId, HcommCcuResDescHandle &resDesc)
 {
     std::shared_lock<std::shared_timed_mutex> lock(insMapMutex_);
@@ -168,23 +156,23 @@ CcuResult CcuInstanceMgr::QueryInsResDesc(CcuInsHandle &ccuInsHandle, uint8_t di
         return CcuResult::CCU_E_NOT_FOUND;
     }
 
-    auto *resPack = it->second->GetResPack();
-    CCU_CHK_PTR_NULL(resPack);
-    const auto &resRepo = resPack->GetCcuResRepo();
-
-    // 把每项对应写入 resDesc（用 ResType 作为 SetResNum 的索引）
-    CCU_CHK_RET(resDescMgr_.SetResNum(resDesc, ResType::LOOP,
-        SumResNum(resRepo.blockLoopEngine[dieId], "blockLoopEngine") + SumResNum(resRepo.loopEngine[dieId], "loopEngine")));
-    CCU_CHK_RET(resDescMgr_.SetResNum(resDesc, ResType::MS,
-        SumResNum(resRepo.blockMs[dieId], "blockMs") + SumResNum(resRepo.ms[dieId], "ms")));
-    CCU_CHK_RET(resDescMgr_.SetResNum(resDesc, ResType::CKE,
-        SumResNum(resRepo.blockCke[dieId], "blockCke") + SumResNum(resRepo.cke[dieId], "cke")));
-    CCU_CHK_RET(resDescMgr_.SetResNum(resDesc, ResType::XN,
-        SumResNum(resRepo.continuousXn[dieId], "continuousXn") + SumResNum(resRepo.xn[dieId], "xn")));
-    CCU_CHK_RET(resDescMgr_.SetResNum(resDesc, ResType::GSA, SumResNum(resRepo.gsa[dieId], "gsa")));
-    CCU_CHK_RET(resDescMgr_.SetResNum(resDesc, ResType::MISSION, SumResNum(resRepo.mission.mission[dieId], "missionId")));
-    // INS 当前无对应占用资源项，写 0
-    CCU_CHK_RET(resDescMgr_.SetResNum(resDesc, ResType::INS, 0));
+    // 从 ccuIns 持有的 totalResDescs_ 取该 die 的资源描述符，逐项写入入参 resDesc
+    const auto &totalDesc = it->second->GetTotalResDescs(dieId);
+    uint32_t num = 0;
+    CCU_CHK_RET(totalDesc.QueryResNum(ResType::LOOP, num));
+    CCU_CHK_RET(resDescMgr_.SetResNum(resDesc, ResType::LOOP, num));
+    CCU_CHK_RET(totalDesc.QueryResNum(ResType::MS, num));
+    CCU_CHK_RET(resDescMgr_.SetResNum(resDesc, ResType::MS, num));
+    CCU_CHK_RET(totalDesc.QueryResNum(ResType::CKE, num));
+    CCU_CHK_RET(resDescMgr_.SetResNum(resDesc, ResType::CKE, num));
+    CCU_CHK_RET(totalDesc.QueryResNum(ResType::XN, num));
+    CCU_CHK_RET(resDescMgr_.SetResNum(resDesc, ResType::XN, num));
+    CCU_CHK_RET(totalDesc.QueryResNum(ResType::GSA, num));
+    CCU_CHK_RET(resDescMgr_.SetResNum(resDesc, ResType::GSA, num));
+    CCU_CHK_RET(totalDesc.QueryResNum(ResType::MISSION, num));
+    CCU_CHK_RET(resDescMgr_.SetResNum(resDesc, ResType::MISSION, num));
+    CCU_CHK_RET(totalDesc.QueryResNum(ResType::INS, num));
+    CCU_CHK_RET(resDescMgr_.SetResNum(resDesc, ResType::INS, num));
 
     return CcuResult::CCU_SUCCESS;
 }

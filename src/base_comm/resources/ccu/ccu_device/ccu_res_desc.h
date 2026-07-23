@@ -16,13 +16,11 @@
 
 #include "ccu_res_defs.h"
 #include "ccu_types.h"
-// 通过 ccu_dev_mgr_imp.h 引入完整 Hccl::ResType 定义及其别名 using ResType = Hccl::ResType;
-// ccu_dev_mgr_imp.h 不会反向依赖本头文件，故不构成循环包含。
 #include "ccu_dev_mgr_imp.h"
 
 namespace hcomm {
 
-// CCU 资源类型数量，需与 Hccl::ResType::__COUNT__ 保持一致
+// CCU 资源类型数量，需与 ResType::__COUNT__ 保持一致
 constexpr size_t CCU_RES_TYPE_COUNT = 8;
 
 /**
