@@ -1706,6 +1706,7 @@ s32 GetMsTimeFromExecTimeout(s32 execTimeOut)
 HcclResult hcclStreamSynchronize(HcclRtStream stream, s32 execTimeOut)
 {
 #ifndef HCCD
+    HCCL_INFO("[hcclStreamSynchronize]stream[%p] execTimeOut[%d]", stream, execTimeOut);
     CHK_PTR_NULL(stream);
     aclError ret = aclrtSynchronizeStreamWithTimeout(stream, GetMsTimeFromExecTimeout(execTimeOut));
     CHK_PRT_RET(ret != ACL_SUCCESS, HCCL_ERROR("[Synchronize][Stream]errNo[0x%016llx] rt "\
