@@ -57,20 +57,6 @@ vector<shared_ptr<PhyTopo::Link>> GetLinks(NodeId srcId, NodeId dstId,
     return links;
 }
 
-bool GetLayer0Address(const shared_ptr<NetInstance::Peer> &peer, const string &port, IpAddress &addr)
-{
-    if (peer == nullptr) {
-        return false;
-    }
-    const auto &portAddrMap = peer->GetPortAddrMapLayer0();
-    auto addrIt = portAddrMap.find(port);
-    if (addrIt == portAddrMap.end() || addrIt->second.empty()) {
-        return false;
-    }
-    addr = addrIt->second.front();
-    return true;
-}
-
 void AddDetourLink(NetInstance *innerNetInst, const DetourData &data,
                    const shared_ptr<Graph<PhyTopo::Node, PhyTopo::Link>> &phyTopoGraph,
                    const RankTableInfo *rankTable)
@@ -126,8 +112,8 @@ void AddDetourLink(NetInstance *innerNetInst, const DetourData &data,
             // todo 逻辑判断一下只取第一个端口是否正确？ 
             IpAddress src2detAddr;
             IpAddress det2dstAddr;
-            if (!GetLayer0Address(data.srcNetInstPeer, *src2detPorts.begin(), src2detAddr) ||
-                !GetLayer0Address(data.dstNetInstPeer, *det2dstPorts.begin(), det2dstAddr)) {
+            if (!data.srcNetInstPeer->TryGetLayer0Address(*src2detPorts.begin(), src2detAddr) ||
+                !data.dstNetInstPeer->TryGetLayer0Address(*det2dstPorts.begin(), det2dstAddr)) {
                 HCCL_WARNING("[DetourService][InsertDetourLinks][AddDetourLink] Ignore P2P candidate not in layer0");
                 continue;
             }
