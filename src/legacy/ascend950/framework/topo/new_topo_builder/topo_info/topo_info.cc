@@ -61,16 +61,8 @@ void TopoInfo::Deserialize(const nlohmann::json &topoInfoJson)
         }
     }
 
-    // 兼容旧 topo.json：接收 net_layer，但不参与拓扑构建。
-    u32 ignoredLegacyNetLayerCount = 0;
-    for (const auto &edgeJson : topoInfoJson.at("edge_list")) {
-        if (edgeJson.contains("net_layer")) {
-            ++ignoredLegacyNetLayerCount;
-        }
-    }
-    HCCL_DEBUG("[TopoInfo::%s] deserialize summary: peers[%zu], edges[%zu], PEER2PEER[%u], PEER2NET[%u], "
-               "ignored legacy net_layer[%u]",
-        __func__, peers.size(), edges.size(), peer2PeerEdgeCount, peer2NetEdgeCount, ignoredLegacyNetLayerCount);
+    HCCL_DEBUG("[TopoInfo::%s] deserialize summary: peers[%zu], edges[%zu], PEER2PEER[%u], PEER2NET[%u]",
+        __func__, peers.size(), edges.size(), peer2PeerEdgeCount, peer2NetEdgeCount);
 }
 
 void TopoInfo::DeserializePeers(const nlohmann::json &topoInfoJson)
@@ -109,6 +101,7 @@ void TopoInfo::VerifyEdges(EdgeInfo &edge)
                 edge.localB,
                 idSet.size()));
     }
+    // 所有物理边在统一列表中去重。
     if (find(edges.begin(), edges.end(), edge) != edges.end()) {
         THROW<InvalidParamsException>(StringFormat(
             "[TopoInfo::%s] exist duplicate edges. Location information:{edge.linkType=%s, edge.topoType=%s, "

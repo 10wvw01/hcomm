@@ -47,6 +47,7 @@ vector<shared_ptr<PhyTopo::Link>> GetLinks(NodeId srcId, NodeId dstId,
     if (phyTopoGraph == nullptr) {
         THROW<NullPtrException>(StringFormat("[GetLinks] phyTopoGraphis nullptr"));
     }
+    // 统一物理图中仅 P2P 边可作为绕路候选。
     phyTopoGraph->TraverseEdge(srcId, dstId, [&](shared_ptr<PhyTopo::Link> link) {
         if (link != nullptr && link->GetType() == LinkType::PEER2PEER) {
             links.emplace_back(link);

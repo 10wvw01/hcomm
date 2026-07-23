@@ -243,6 +243,7 @@ void PhyTopoBuilder::BuildPhyTopo(const TopoInfo &topoInfo) const
 {
     // topo.json 只描述物理连接，不再划分逻辑层。
     auto graph = CreateGraph(topoInfo.edges);
+    // 补齐未出现在 edge_list 中的 Peer 节点。
     for (const auto &peerInfo : topoInfo.peers) {
         NodeId nodeId = PhyTopo::Peer::GetId(peerInfo.localId);
         if (!graph->HasNode(nodeId)) {
