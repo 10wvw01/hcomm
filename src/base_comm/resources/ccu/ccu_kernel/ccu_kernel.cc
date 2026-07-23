@@ -356,7 +356,7 @@ CcuResult CcuKernel::GetVariableByHandle(CcuVariableHandle varHandle, CcuRep::Va
 //Alloc 相关接口
 CcuResult CcuKernel::VariableAlloc(CcuVariableHandle *varHandle)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "VariableAlloc");
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[VariableAlloc]");
     const auto &var = CreateResAssist(res_.continuousVariable);
     CcuVariableHandle handle = ccuVarMap_.size();
     ccuVarMap_.emplace(handle, var);
@@ -366,7 +366,7 @@ CcuResult CcuKernel::VariableAlloc(CcuVariableHandle *varHandle)
 }
 CcuResult CcuKernel::AddressAlloc(CcuAddressHandle *addrHandle)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "AddressAlloc");
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[AddressAlloc]");
     const auto &addr = CreateResAssist(res_.address);
     CcuAddressHandle handle = ccuAddrMap_.size();
     ccuAddrMap_.emplace(handle, addr);
@@ -375,7 +375,7 @@ CcuResult CcuKernel::AddressAlloc(CcuAddressHandle *addrHandle)
 }
 CcuResult CcuKernel::EventAlloc(CcuEventHandle *eventHandle)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "EventAlloc");
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[EventAlloc]");
     const auto &event = CreateResAssist(res_.completedEvent);
     CcuEventHandle handle = ccuEventMap_.size();
     ccuEventMap_.emplace(handle, event);
@@ -384,7 +384,7 @@ CcuResult CcuKernel::EventAlloc(CcuEventHandle *eventHandle)
 }
 CcuResult CcuKernel::BufferAlloc(CcuBufferHandle *bufHandle)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "BufferAlloc");
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[BufferAlloc]");
     const auto &buf = CreateResAssist(res_.ccubufs);
     CcuBufferHandle handle = ccuBufferMap_.size();
     ccuBufferMap_.emplace(handle, buf);
@@ -393,7 +393,7 @@ CcuResult CcuKernel::BufferAlloc(CcuBufferHandle *bufHandle)
 }
 CcuResult CcuKernel::LocalAddrAlloc(CcuLocalAddrHandle *localAddrHandle, CcuAddressHandle *addrHandle, CcuVariableHandle *tokenHandle)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "LocalAddrAlloc");
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[LocalAddrAlloc]");
     auto localAddr = CreateLocalAddr();
     
     CcuAddressHandle aHandle = ccuAddrMap_.size();
@@ -413,7 +413,7 @@ CcuResult CcuKernel::LocalAddrAlloc(CcuLocalAddrHandle *localAddrHandle, CcuAddr
 }
 CcuResult CcuKernel::RemoteAddrAlloc(CcuRemoteAddrHandle *remoteAddrHandle, CcuAddressHandle *addrHandle, CcuVariableHandle *tokenHandle)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "RemoteAddrAlloc");
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[RemoteAddrAlloc]");
     auto remoteAddr = CreateRemoteAddr();
 
     CcuAddressHandle aHandle = ccuAddrMap_.size();
@@ -433,7 +433,7 @@ CcuResult CcuKernel::RemoteAddrAlloc(CcuRemoteAddrHandle *remoteAddrHandle, CcuA
 
 CcuResult CcuKernel::BlockVariableAlloc(CcuVariableHandle *varHandles, uint32_t count)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "BlockVariableAlloc count=%u", count);
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[BlockVariableAlloc] count=%u", count);
     const auto& var = CreateBlockResAssist(count, res_.continuousVariable);
     for (uint32_t i = 0; i < count; i++) {  
         CcuVariableHandle handle = ccuVarMap_.size();   
@@ -445,7 +445,7 @@ CcuResult CcuKernel::BlockVariableAlloc(CcuVariableHandle *varHandles, uint32_t 
 
 CcuResult CcuKernel::BlockEventAlloc(CcuEventHandle *eventHandles, uint32_t count)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "BlockEventAlloc count=%u", count);
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[BlockEventAlloc] count=%u", count);
     const auto& event = CreateBlockResAssist(count, res_.blockCompletedEvent);
     for (uint32_t i = 0; i < count; i++) {  
         CcuEventHandle handle = ccuEventMap_.size();
@@ -457,7 +457,7 @@ CcuResult CcuKernel::BlockEventAlloc(CcuEventHandle *eventHandles, uint32_t coun
 
 CcuResult CcuKernel::BlockBufferAlloc(CcuBufferHandle *bufHandles, uint32_t count)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "BlockBufferAlloc count=%u", count);
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[BlockBufferAlloc] count=%u", count);
     const auto& buffer = CreateBlockResAssist(count, res_.blockCcubufs);
     for (uint32_t i = 0; i < count; i++) {  
         CcuBufferHandle handle = ccuBufferMap_.size();
@@ -469,7 +469,7 @@ CcuResult CcuKernel::BlockBufferAlloc(CcuBufferHandle *bufHandles, uint32_t coun
 
 CcuResult CcuKernel::VariableCreateByChannel(ChannelHandle channel, uint32_t varIndex, CcuVariableHandle *varHandle)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "VariableCreateByChannel channel=%llu, varIndex=%u", channel, varIndex);
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[VariableCreateByChannel] channel=%llu, varIndex=%u", channel, varIndex);
     channels_.insert(channel);
     CcuRep::Variable var(this);
     CCU_CHK_RET(CreateVariable(channel, varIndex, &var));
@@ -481,7 +481,7 @@ CcuResult CcuKernel::VariableCreateByChannel(ChannelHandle channel, uint32_t var
 
 CcuResult CcuKernel::VariableAssignImm(CcuVariableHandle varHandle, uint64_t immediate)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "VariableAssignImm var=%llu, imm=%llu", varHandle, immediate);
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[VariableAssignImm] var=%llu, imm=%llu", varHandle, immediate);
     CcuRep::Variable *variable{nullptr};
     CCU_CHK_RET(GetVariableByHandle(varHandle, &variable));
     // 通过符号重载实现，内部记录rep；异常由入口 HcommCcuKernelRegister 的
@@ -492,7 +492,7 @@ CcuResult CcuKernel::VariableAssignImm(CcuVariableHandle varHandle, uint64_t imm
 
 CcuResult CcuKernel::VariableAssignVar(CcuVariableHandle varHandle, CcuVariableHandle varA)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "VariableAssignVar dst=%llu, src=%llu", varHandle, varA);
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[VariableAssignVar] dst=%llu, src=%llu", varHandle, varA);
     CcuRep::Variable *variable{nullptr};
     CCU_CHK_RET(GetVariableByHandle(varHandle, &variable));
     CcuRep::Variable *variableA{nullptr};
@@ -504,7 +504,7 @@ CcuResult CcuKernel::VariableAssignVar(CcuVariableHandle varHandle, CcuVariableH
 
 CcuResult CcuKernel::VariableAddVarToVar(CcuVariableHandle varHandle, CcuVariableHandle varAHandle, CcuVariableHandle varBHandle)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "VariableAddVarToVar res=%llu, varA=%llu, varB=%llu", varHandle, varAHandle, varBHandle);
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[VariableAddVarToVar] res=%llu, varA=%llu, varB=%llu", varHandle, varAHandle, varBHandle);
     CcuRep::Variable *resVar{nullptr}, *leftVar{nullptr}, *rightVar{nullptr};
     CCU_CHK_RET(GetVariableByHandle(varHandle, &resVar));
     CCU_CHK_RET(GetVariableByHandle(varAHandle, &leftVar));
@@ -518,7 +518,7 @@ CcuResult CcuKernel::VariableAddVarToVar(CcuVariableHandle varHandle, CcuVariabl
 /*========== Event信号同步类 相关接口 ==========*/
 CcuResult CcuKernel::EventRecord(CcuEventHandle eventHandle, uint32_t mask)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "EventRecord event=%llu, mask=%u", eventHandle, mask);
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[EventRecord] event=%llu, mask=%u", eventHandle, mask);
     CcuRep::CompletedEvent *event{nullptr};
     CCU_CHK_RET(GetEventByHandle(eventHandle, &event));
     // 复用已有的 RecordEvent 实现（内部 Append CcuRepLocRecordEvent）
@@ -528,7 +528,7 @@ CcuResult CcuKernel::EventRecord(CcuEventHandle eventHandle, uint32_t mask)
 
 CcuResult CcuKernel::EventWait(CcuEventHandle eventHandle, uint32_t mask)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "EventWait event=%llu, mask=%u", eventHandle, mask);
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[EventWait] event=%llu, mask=%u", eventHandle, mask);
     CcuRep::CompletedEvent *event{nullptr};
     CCU_CHK_RET(GetEventByHandle(eventHandle, &event));
     // 复用已有的 WaitEvent 实现（内部 Append CcuRepLocWaitEvent）
@@ -538,7 +538,7 @@ CcuResult CcuKernel::EventWait(CcuEventHandle eventHandle, uint32_t mask)
 
 CcuResult CcuKernel::LocalNotifyRecord(const char *notifyTag, const uint32_t mask)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "LocalNotifyRecord tag=%s, mask=%u", (notifyTag ? notifyTag : "null"), mask);
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[LocalNotifyRecord] tag=%s, mask=%u", (notifyTag ? notifyTag : "null"), mask);
     if (notifyTag == nullptr) {
         HCCL_ERROR("[CcuKernel][%s] notifyTag is nullptr, please check.", __func__);
         return CcuResult::CCU_E_PTR;
@@ -563,7 +563,7 @@ CcuResult CcuKernel::LocalNotifyRecord(const char *notifyTag, const uint32_t mas
 
 CcuResult CcuKernel::LocalNotifyWait(const char *notifyTag, const uint32_t mask)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "LocalNotifyWait tag=%s, mask=%u", (notifyTag ? notifyTag : "null"), mask);
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[LocalNotifyWait] tag=%s, mask=%u", (notifyTag ? notifyTag : "null"), mask);
     if (notifyTag == nullptr) {
         HCCL_ERROR("[CcuKernel][%s] notifyTag is nullptr, please check.", __func__);
         return CcuResult::CCU_E_PTR;
@@ -586,7 +586,7 @@ CcuResult CcuKernel::LocalNotifyWait(const char *notifyTag, const uint32_t mask)
 CcuResult CcuKernel::NotifyRecord(const ChannelHandle channel,
     uint32_t remoteNotifyIdx, uint32_t mask)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "NotifyRecord channel=%llu, remoteNotifyIdx=%u, mask=%u", channel, remoteNotifyIdx, mask);
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[NotifyRecord] channel=%llu, remoteNotifyIdx=%u, mask=%u", channel, remoteNotifyIdx, mask);
     if (CurrentBlock()->Type() == CcuRep::CcuRepType::LOOP_BLOCK) {
         HCCL_ERROR("[%s] NotifyRecord is not allowed inside a ccu::Loop body", __func__);
         return LatchBodyError(CcuResult::CCU_E_NOT_SUPPORT);
@@ -598,7 +598,7 @@ CcuResult CcuKernel::NotifyRecord(const ChannelHandle channel,
 
 CcuResult CcuKernel::NotifyWait(const ChannelHandle channel, uint32_t localNotifyIdx, uint32_t mask)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "NotifyWait channel=%llu, localNotifyIdx=%u, mask=%u", channel, localNotifyIdx, mask);
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[NotifyWait] channel=%llu, localNotifyIdx=%u, mask=%u", channel, localNotifyIdx, mask);
     channels_.insert(channel);
     bool isProfiling = CurrentBlock()->Type() != CcuRep::CcuRepType::LOOP_BLOCK;
     if (isProfiling) {
@@ -611,7 +611,7 @@ CcuResult CcuKernel::NotifyWait(const ChannelHandle channel, uint32_t localNotif
 CcuResult CcuKernel::WriteVariableWithNotify(const ChannelHandle channel, CcuVariableHandle varHandle,
     uint32_t remoteVarIdx, uint32_t remoteNotifyIdx, uint32_t mask)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "WriteVariableWithNotify channel=%llu, var=%llu, remoteVarIdx=%u,"
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[WriteVariableWithNotify] channel=%llu, var=%llu, remoteVarIdx=%u,"
         " remoteNotifyIdx=%u, mask=%u", channel, varHandle, remoteVarIdx, remoteNotifyIdx, mask);
     if (CurrentBlock()->Type() == CcuRep::CcuRepType::LOOP_BLOCK) {
         HCCL_ERROR("[%s] WriteVariableWithNotify is not allowed inside a ccu::Loop body", __func__);
@@ -628,7 +628,7 @@ CcuResult CcuKernel::WriteVariableWithNotify(const ChannelHandle channel, CcuVar
 //加载类 相关接口
 CcuResult  CcuKernel::LoadArg(CcuVariableHandle varHandle, uint32_t argId)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "LoadArg var=%llu, argId=%u", varHandle, argId);
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[LoadArg] var=%llu, argId=%u", varHandle, argId);
     loadArgUsedSet_.insert(argId);
     CcuRep::Variable *var{nullptr};
     CCU_CHK_RET(GetVariableByHandle(varHandle,&var));
@@ -658,7 +658,7 @@ CcuResult CcuKernel::CheckContinuousVariables(CcuVariableHandle varHandle, uint3
 
 CcuResult CcuKernel::LoadVar(uint64_t addr, CcuVariableHandle varHandle, uint32_t num)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "LoadVar addr=0x%llx, var=%llu, num=%u", addr, varHandle, num);
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[LoadVar] addr=0x%llx, var=%llu, num=%u", addr, varHandle, num);
     CcuRep::Variable *var{nullptr};
     CCU_CHK_RET(GetVariableByHandle(varHandle, &var));
     CCU_CHK_RET(CheckContinuousVariables(varHandle, num, *var, "LoadVariable"));
@@ -668,7 +668,7 @@ CcuResult CcuKernel::LoadVar(uint64_t addr, CcuVariableHandle varHandle, uint32_
 
 CcuResult CcuKernel::CcuLoadVarFromVarAddr(CcuVariableHandle addrHandle, CcuVariableHandle varHandle, uint32_t num)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "CcuLoadVarFromVarAddr addrVar=%llu, var=%llu, num=%u", addrHandle, varHandle, num);
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[CcuLoadVarFromVarAddr] addrVar=%llu, var=%llu, num=%u", addrHandle, varHandle, num);
     CcuRep::Variable *addrVar{nullptr};
     CCU_CHK_RET(GetVariableByHandle(addrHandle, &addrVar));
     CcuRep::Variable *var{nullptr};
@@ -680,7 +680,7 @@ CcuResult CcuKernel::CcuLoadVarFromVarAddr(CcuVariableHandle addrHandle, CcuVari
 
 CcuResult CcuKernel::StoreVar(uint64_t addr, CcuVariableHandle varHandle, uint32_t num)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "StoreVar addr=0x%llx, var=%llu, num=%u", addr, varHandle, num);
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[StoreVar] addr=0x%llx, var=%llu, num=%u", addr, varHandle, num);
     CcuRep::Variable *var{nullptr};
     CCU_CHK_RET(GetVariableByHandle(varHandle, &var));
     CCU_CHK_RET(CheckContinuousVariables(varHandle, num, *var, "StoreVariable"));
@@ -690,7 +690,7 @@ CcuResult CcuKernel::StoreVar(uint64_t addr, CcuVariableHandle varHandle, uint32
 
 CcuResult CcuKernel::CcuStoreVarToVarAddr(CcuVariableHandle addrHandle, CcuVariableHandle varHandle, uint32_t num)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "CcuStoreVarToVarAddr addrVar=%llu, var=%llu, num=%u", addrHandle, varHandle, num);
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[CcuStoreVarToVarAddr] addrVar=%llu, var=%llu, num=%u", addrHandle, varHandle, num);
     CcuRep::Variable *addrVar{nullptr};
     CCU_CHK_RET(GetVariableByHandle(addrHandle, &addrVar));
     CcuRep::Variable *var{nullptr};
@@ -704,7 +704,7 @@ CcuResult CcuKernel::CcuStoreVarToVarAddr(CcuVariableHandle addrHandle, CcuVaria
 CcuResult CcuKernel::LocalCopyMemToBuffer(CcuBufferHandle dstHandle, CcuLocalAddrHandle srcHandle,
     CcuVariableHandle lenHandle, CcuEventHandle eventHandle, uint32_t mask)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "LocalCopyMemToBuffer dstBuf=%llu, src=%llu, len=%llu, event=%llu,"
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[LocalCopyMemToBuffer] dstBuf=%llu, src=%llu, len=%llu, event=%llu,"
         " mask=%u", dstHandle, srcHandle, lenHandle, eventHandle, mask);
     CcuRep::CcuBuf *dst{nullptr};
     CCU_CHK_RET(GetBufferByHandle(dstHandle, &dst));
@@ -721,7 +721,7 @@ CcuResult CcuKernel::LocalCopyMemToBuffer(CcuBufferHandle dstHandle, CcuLocalAdd
 CcuResult CcuKernel::LocalCopyBufferToMem(CcuLocalAddrHandle dstHandle, CcuBufferHandle srcHandle,
     CcuVariableHandle lenHandle, CcuEventHandle eventHandle, uint32_t mask)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "LocalCopyBufferToMem dst=%llu, srcBuf=%llu, len=%llu, event=%llu,"
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[LocalCopyBufferToMem] dst=%llu, srcBuf=%llu, len=%llu, event=%llu,"
         " mask=%u", dstHandle, srcHandle, lenHandle, eventHandle, mask);
     CcuRep::LocalAddr *dst{nullptr};
     CCU_CHK_RET(GetLocalAddrByHandle(dstHandle, &dst));
@@ -738,7 +738,7 @@ CcuResult CcuKernel::LocalCopyBufferToMem(CcuLocalAddrHandle dstHandle, CcuBuffe
 CcuResult CcuKernel::LocalCopyMemToMem(CcuLocalAddrHandle dstHandle, CcuLocalAddrHandle srcHandle,
     CcuVariableHandle lenHandle, CcuEventHandle eventHandle, uint32_t mask)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "LocalCopyMemToMem dst=%llu, src=%llu, len=%llu, event=%llu,"
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[LocalCopyMemToMem] dst=%llu, src=%llu, len=%llu, event=%llu,"
         " mask=%u", dstHandle, srcHandle, lenHandle, eventHandle, mask);
     CcuRep::LocalAddr *dst{nullptr};
     CCU_CHK_RET(GetLocalAddrByHandle(dstHandle, &dst));
@@ -757,7 +757,7 @@ CcuResult CcuKernel::LocalMemReduce(CcuLocalAddrHandle dstHandle, CcuLocalAddrHa
     CcuVariableHandle lenHandle, HcclDataType dataType,
     HcclReduceOp opType, CcuEventHandle eventHandle, uint32_t mask)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "LocalMemReduce dst=%llu, src=%llu, len=%llu, dataType=%d,"
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[LocalMemReduce] dst=%llu, src=%llu, len=%llu, dataType=%d,"
         " op=%d, event=%llu, mask=%u", dstHandle, srcHandle, lenHandle, dataType, opType, eventHandle, mask);
     CcuRep::LocalAddr *dst{nullptr};
     CCU_CHK_RET(GetLocalAddrByHandle(dstHandle, &dst));
@@ -775,7 +775,7 @@ CcuResult CcuKernel::LocalBufferReduce(CcuBufferHandle* bufHandles, uint32_t cou
     HcclDataType dataType, HcclDataType outputDataType,
     HcclReduceOp opType, CcuVariableHandle lenHandle, CcuEventHandle eventHandle, uint32_t mask)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "LocalBufferReduce count=%u, dataType=%d, outDataType=%d,"
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[LocalBufferReduce] count=%u, dataType=%d, outDataType=%d,"
         " op=%d, len=%llu, event=%llu, mask=%u", count, dataType, outputDataType, opType, lenHandle, eventHandle, mask);
     CcuRep::Variable *len{nullptr};
     CCU_CHK_RET(GetVariableByHandle(lenHandle, &len));
@@ -832,7 +832,7 @@ CcuResult CcuKernel::ResolveRemoteLocalLenEvent(CcuRemoteAddrHandle remoteHandle
 CcuResult CcuKernel::ReadMemToMem(ChannelHandle channel, CcuLocalAddrHandle localHandle, CcuRemoteAddrHandle remoteHandle,
     CcuVariableHandle lenHandle, CcuEventHandle eventHandle, uint32_t mask)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "ReadMemToMem channel=%llu, local=%llu, remote=%llu,"
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[ReadMemToMem] channel=%llu, local=%llu, remote=%llu,"
         " len=%llu, event=%llu, mask=%u", channel, localHandle, remoteHandle, lenHandle, eventHandle, mask);
     channels_.insert(channel);
     CcuRep::LocalAddr *local{nullptr};
@@ -848,7 +848,7 @@ CcuResult CcuKernel::ReadMemToMem(ChannelHandle channel, CcuLocalAddrHandle loca
 CcuResult CcuKernel::ReadMemToBuffer(ChannelHandle channel, CcuBufferHandle localHandle, CcuRemoteAddrHandle remoteHandle,
     CcuVariableHandle lenHandle, CcuEventHandle eventHandle, uint32_t mask)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "ReadMemToBuffer channel=%llu, buf=%llu, remote=%llu,"
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[ReadMemToBuffer] channel=%llu, buf=%llu, remote=%llu,"
         " len=%llu, event=%llu, mask=%u", channel, localHandle, remoteHandle, lenHandle, eventHandle, mask);
     channels_.insert(channel);
     CcuRep::CcuBuf *local{nullptr};
@@ -865,7 +865,7 @@ CcuResult CcuKernel::ReadMemToMemReduce(ChannelHandle channel, CcuLocalAddrHandl
     CcuVariableHandle lenHandle, HcclDataType dataType,
     HcclReduceOp opType, CcuEventHandle eventHandle, uint32_t mask)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "ReadMemToMemReduce channel=%llu, len=%llu, dataType=%d,"
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[ReadMemToMemReduce] channel=%llu, len=%llu, dataType=%d,"
         " op=%d, event=%llu, mask=%u", channel, lenHandle, dataType, opType, eventHandle, mask);
     channels_.insert(channel);
     CcuRep::LocalAddr *local{nullptr};
@@ -881,7 +881,7 @@ CcuResult CcuKernel::ReadMemToMemReduce(ChannelHandle channel, CcuLocalAddrHandl
 CcuResult CcuKernel::WriteMemToMem(ChannelHandle channel, CcuRemoteAddrHandle remoteHandle, CcuLocalAddrHandle localHandle,
     CcuVariableHandle lenHandle, CcuEventHandle eventHandle, uint32_t mask)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "WriteMemToMem channel=%llu, remote=%llu, local=%llu,"
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[WriteMemToMem] channel=%llu, remote=%llu, local=%llu,"
         " len=%llu, event=%llu, mask=%u", channel, remoteHandle, localHandle, lenHandle, eventHandle, mask);
     channels_.insert(channel);
     CcuRep::RemoteAddr *remote{nullptr};
@@ -897,7 +897,7 @@ CcuResult CcuKernel::WriteMemToMem(ChannelHandle channel, CcuRemoteAddrHandle re
 CcuResult CcuKernel::WriteBufferToMem(ChannelHandle channel, CcuRemoteAddrHandle remoteHandle, CcuBufferHandle localHandle,
     CcuVariableHandle lenHandle, CcuEventHandle eventHandle, uint32_t mask)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "WriteBufferToMem channel=%llu, remote=%llu, buf=%llu,"
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[WriteBufferToMem] channel=%llu, remote=%llu, buf=%llu,"
         " len=%llu, event=%llu, mask=%u", channel, remoteHandle, localHandle, lenHandle, eventHandle, mask);
     channels_.insert(channel);
     CcuRep::CcuBuf *local{nullptr};
@@ -914,7 +914,7 @@ CcuResult CcuKernel::WriteMemToMemReduce(ChannelHandle channel, CcuRemoteAddrHan
     CcuVariableHandle lenHandle, HcclDataType dataType,
     HcclReduceOp opType, CcuEventHandle eventHandle, uint32_t mask)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "WriteMemToMemReduce channel=%llu, len=%llu, dataType=%d,"
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[WriteMemToMemReduce] channel=%llu, len=%llu, dataType=%d,"
         " op=%d, event=%llu, mask=%u", channel, lenHandle, dataType, opType, eventHandle, mask);
     channels_.insert(channel);
     CcuRep::RemoteAddr *remote{nullptr};
@@ -951,7 +951,7 @@ void CcuKernel::Append(std::shared_ptr<CcuRep::CcuRepBase> rep)
 CcuResult CcuKernel::IfBegin(CcuVariableHandle varHandle, uint64_t immediate,
     CcuConditionType condType, const char *label)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "IfBegin var=%llu, imm=%llu, cond=%d, label=%s", varHandle, immediate, condType, (label ? label : "null"));
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[IfBegin] var=%llu, imm=%llu, cond=%d, label=%s", varHandle, immediate, condType, (label ? label : "null"));
     if (CurrentBlock()->Type() == CcuRep::CcuRepType::LOOP_BLOCK) {
         HCCL_ERROR("[%s] CCU_IF is not allowed inside a ccu::Loop body (label='%s')",
             __func__, label != nullptr ? label : "(null)");
@@ -1002,7 +1002,7 @@ CcuResult CcuKernel::IfBegin(CcuVariableHandle varHandle, uint64_t immediate,
 
 CcuResult CcuKernel::IfElse(const char *label)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "IfElse label=%s", (label ? label : "null"));
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[IfElse] label=%s", (label ? label : "null"));
     if (CurrentBlock()->Type() == CcuRep::CcuRepType::LOOP_BLOCK) {
         HCCL_ERROR("[%s] CCU_ELSE is not allowed inside a ccu::Loop body (label='%s')",
             __func__, label != nullptr ? label : "(null)");
@@ -1039,7 +1039,7 @@ CcuResult CcuKernel::IfElse(const char *label)
 
 CcuResult CcuKernel::IfEnd(const char *label)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "IfEnd label=%s", (label ? label : "null"));
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[IfEnd] label=%s", (label ? label : "null"));
     std::string labelStr(label);
     auto iter = pendingIfCtx_.find(labelStr);
     if (iter == pendingIfCtx_.end()) {
@@ -1063,7 +1063,7 @@ CcuResult CcuKernel::IfEnd(const char *label)
 CcuResult CcuKernel::WhileBegin(CcuVariableHandle varHandle, uint64_t immediate,
     CcuConditionType condType, const char *label)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "WhileBegin var=%llu, imm=%llu, cond=%d, label=%s", varHandle, immediate, condType, (label ? label : "null"));
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[WhileBegin] var=%llu, imm=%llu, cond=%d, label=%s", varHandle, immediate, condType, (label ? label : "null"));
     if (CurrentBlock()->Type() == CcuRep::CcuRepType::LOOP_BLOCK) {
         HCCL_ERROR("[%s] CCU_WHILE is not allowed inside a ccu::Loop body (label='%s')",
             __func__, label != nullptr ? label : "(null)");
@@ -1116,7 +1116,7 @@ CcuResult CcuKernel::WhileBegin(CcuVariableHandle varHandle, uint64_t immediate,
 
 CcuResult CcuKernel::WhileEnd(const char *label)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "WhileEnd label=%s", (label ? label : "null"));
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[WhileEnd] label=%s", (label ? label : "null"));
     std::string labelStr(label);
     auto iter = pendingWhileCtx_.find(labelStr);
     if (iter == pendingWhileCtx_.end()) {
@@ -1140,7 +1140,7 @@ CcuResult CcuKernel::WhileEnd(const char *label)
 
 CcuResult CcuKernel::DoWhileBegin(const char *label)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "DoWhileBegin label=%s", (label ? label : "null"));
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[DoWhileBegin] label=%s", (label ? label : "null"));
     if (CurrentBlock()->Type() == CcuRep::CcuRepType::LOOP_BLOCK) {
         HCCL_ERROR("[%s] CCU_DO is not allowed inside a ccu::Loop body (label='%s')",
             __func__, label != nullptr ? label : "(null)");
@@ -1167,7 +1167,7 @@ CcuResult CcuKernel::DoWhileBegin(const char *label)
 CcuResult CcuKernel::DoWhileEnd(CcuVariableHandle varHandle, uint64_t immediate,
     CcuConditionType condType, const char *label)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "DoWhileEnd var=%llu, imm=%llu, cond=%d, label=%s", varHandle, immediate, condType, (label ? label : "null"));
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[DoWhileEnd] var=%llu, imm=%llu, cond=%d, label=%s", varHandle, immediate, condType, (label ? label : "null"));
     CcuRep::Variable *variable{nullptr};
     CCU_CHK_RET(GetVariableByHandle(varHandle, &variable));
 
@@ -1291,7 +1291,7 @@ CcuResult CcuKernel::GetAddressByHandle(CcuAddressHandle addrHandle, CcuRep::Add
 // addr = 立即数 → CcuRepAssign(Address, uint64_t)
 CcuResult CcuKernel::AddressAssignImm(CcuAddressHandle addrHandle, uint64_t immediate)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "AddressAssignImm addr=%llu, imm=%llu", addrHandle, immediate);
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[AddressAssignImm] addr=%llu, imm=%llu", addrHandle, immediate);
     CcuRep::Address *address{nullptr};
     CCU_CHK_RET(GetAddressByHandle(addrHandle, &address));
     (*address) = immediate;
@@ -1301,7 +1301,7 @@ CcuResult CcuKernel::AddressAssignImm(CcuAddressHandle addrHandle, uint64_t imme
 // addr = variable → CcuRepAssign(Address, Variable)
 CcuResult CcuKernel::AddressAssignVar(CcuAddressHandle addrHandle, CcuVariableHandle varHandle)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "AddressAssignVar addr=%llu, var=%llu", addrHandle, varHandle);
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[AddressAssignVar] addr=%llu, var=%llu", addrHandle, varHandle);
     CcuRep::Address *address{nullptr};
     CCU_CHK_RET(GetAddressByHandle(addrHandle, &address));
 
@@ -1314,7 +1314,7 @@ CcuResult CcuKernel::AddressAssignVar(CcuAddressHandle addrHandle, CcuVariableHa
 // addr = addr → CcuRepAssign(Address, Address)
 CcuResult CcuKernel::AddressAssignAddr(CcuAddressHandle dstAddrHandle, CcuAddressHandle srcAddrHandle)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "AddressAssignAddr dst=%llu, src=%llu", dstAddrHandle, srcAddrHandle);
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[AddressAssignAddr] dst=%llu, src=%llu", dstAddrHandle, srcAddrHandle);
     CcuRep::Address *dstAddress{nullptr};
     CCU_CHK_RET(GetAddressByHandle(dstAddrHandle, &dstAddress));
 
@@ -1329,7 +1329,7 @@ CcuResult CcuKernel::AddressAssignAddr(CcuAddressHandle dstAddrHandle, CcuAddres
 CcuResult CcuKernel::AddressAddVarToAddr(
     CcuAddressHandle resAddrHandle, CcuAddressHandle lhsAddrHandle, CcuVariableHandle rhsVarHandle)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "AddressAddVarToAddr res=%llu, addr=%llu, var=%llu", resAddrHandle, lhsAddrHandle, rhsVarHandle);
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[AddressAddVarToAddr] res=%llu, addr=%llu, var=%llu", resAddrHandle, lhsAddrHandle, rhsVarHandle);
     CcuRep::Address *resAddr{nullptr}, *lhsAddr{nullptr};
     CCU_CHK_RET(GetAddressByHandle(resAddrHandle, &resAddr));
     CCU_CHK_RET(GetAddressByHandle(lhsAddrHandle, &lhsAddr));
@@ -1345,7 +1345,7 @@ CcuResult CcuKernel::AddressAddVarToAddr(
 CcuResult CcuKernel::AddressAddAddrToAddr(
     CcuAddressHandle resAddrHandle, CcuAddressHandle addrAHandle, CcuAddressHandle addrBHandle)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "AddressAddAddrToAddr res=%llu, addrA=%llu, addrB=%llu", resAddrHandle, addrAHandle, addrBHandle);
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[AddressAddAddrToAddr] res=%llu, addrA=%llu, addrB=%llu", resAddrHandle, addrAHandle, addrBHandle);
     CcuRep::Address *resAddr{nullptr}, *addrA{nullptr}, *addrB{nullptr};
     CCU_CHK_RET(GetAddressByHandle(resAddrHandle, &resAddr));
     CCU_CHK_RET(GetAddressByHandle(addrAHandle, &addrA));
@@ -1358,7 +1358,7 @@ CcuResult CcuKernel::AddressAddAddrToAddr(
 // addr += variable → CcuRepAdd(Address, Variable) 就地加
 CcuResult CcuKernel::AddressAddAssignVar(CcuAddressHandle addrHandle, CcuVariableHandle varHandle)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "AddressAddAssignVar addr=%llu, var=%llu", addrHandle, varHandle);
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[AddressAddAssignVar] addr=%llu, var=%llu", addrHandle, varHandle);
     CcuRep::Address *address{nullptr};
     CCU_CHK_RET(GetAddressByHandle(addrHandle, &address));
 
@@ -1372,7 +1372,7 @@ CcuResult CcuKernel::AddressAddAssignVar(CcuAddressHandle addrHandle, CcuVariabl
 // addr += addr → 等价于 addr = addr + otherAddr
 CcuResult CcuKernel::AddressAddAssignAddr(CcuAddressHandle addrHandle, CcuAddressHandle otherHandle)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "AddressAddAssignAddr addr=%llu, other=%llu", addrHandle, otherHandle);
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[AddressAddAssignAddr] addr=%llu, other=%llu", addrHandle, otherHandle);
     CcuRep::Address *address{nullptr};
     CCU_CHK_RET(GetAddressByHandle(addrHandle, &address));
 
@@ -1649,7 +1649,7 @@ CcuRep::LoopCall CcuKernel::Loop(const std::string &label)
 
 CcuResult CcuKernel::LoopCreate(CcuLoop *loop)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "LoopCreate");
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[LoopCreate]");
     if (loop == nullptr) {
         HCCL_ERROR("[CcuKernel::LoopCreate] null pointer");
         return CcuResult::CCU_E_PTR;
@@ -1686,7 +1686,7 @@ CcuResult CcuKernel::LatchBodyError(CcuResult err)
 
 CcuResult CcuKernel::LoopBodyEnter(CcuLoop loop)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "LoopBodyEnter loop=%llu", loop);
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[LoopBodyEnter] loop=%llu", loop);
     auto it = loopMap_.find(loop);
     if (it == loopMap_.end()) {
         HCCL_ERROR("[CcuKernel::LoopBodyEnter] invalid loop handle %lu", loop);
@@ -1709,7 +1709,7 @@ CcuResult CcuKernel::LoopBodyEnter(CcuLoop loop)
 
 CcuResult CcuKernel::LoopBodyExit(CcuLoop loop)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "LoopBodyExit loop=%llu", loop);
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[LoopBodyExit] loop=%llu", loop);
     auto it = loopMap_.find(loop);
     if (it == loopMap_.end()) {
         HCCL_ERROR("[CcuKernel::LoopBodyExit] invalid loop handle %lu", loop);
@@ -1733,7 +1733,7 @@ CcuResult CcuKernel::LoopBodyExit(CcuLoop loop)
 
 CcuResult CcuKernel::FuncBlockLookup(const void *funcPtr, uint64_t *outHandle)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "FuncBlockLookup funcPtr=%p", funcPtr);
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[FuncBlockLookup] funcPtr=%p", funcPtr);
     if (funcPtr == nullptr || outHandle == nullptr) {
         HCCL_ERROR("[CcuKernel::FuncBlockLookup] null pointer");
         return CcuResult::CCU_E_PTR;
@@ -1750,7 +1750,7 @@ CcuResult CcuKernel::FuncBlockLookup(const void *funcPtr, uint64_t *outHandle)
 
 CcuResult CcuKernel::FuncBlockBegin(const void *funcPtr, uint64_t *outHandle)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "FuncBlockBegin funcPtr=%p", funcPtr);
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[FuncBlockBegin] funcPtr=%p", funcPtr);
     if (funcPtr == nullptr || outHandle == nullptr) {
         HCCL_ERROR("[CcuKernel::FuncBlockBegin] null pointer");
         return CcuResult::CCU_E_PTR;
@@ -1785,7 +1785,7 @@ CcuResult CcuKernel::FuncBlockBegin(const void *funcPtr, uint64_t *outHandle)
 
 CcuResult CcuKernel::FuncBlockEnd(uint64_t handle)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "FuncBlockEnd handle=%llu", handle);
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[FuncBlockEnd] handle=%llu", handle);
     auto it = funcMap_.find(handle);
     if (it == funcMap_.end()) {
         HCCL_ERROR("[CcuKernel::FuncBlockEnd] invalid func handle %lu", handle);
@@ -1812,7 +1812,7 @@ CcuResult CcuKernel::FuncBlockEnd(uint64_t handle)
 
 CcuResult CcuKernel::FuncDefineInArg(uint64_t handle, CcuVariableHandle formal)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "FuncDefineInArg handle=%llu, formal=%llu", handle, formal);
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[FuncDefineInArg] handle=%llu, formal=%llu", handle, formal);
     auto it = funcMap_.find(handle);
     if (it == funcMap_.end()) {
         HCCL_ERROR("[CcuKernel::FuncDefineInArg] invalid func handle %lu", handle);
@@ -1827,7 +1827,7 @@ CcuResult CcuKernel::FuncDefineInArg(uint64_t handle, CcuVariableHandle formal)
 
 CcuResult CcuKernel::FuncCall(uint64_t handle, const CcuVariableHandle *inArgs, uint32_t numIn)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "FuncCall handle=%llu, numIn=%u", handle, numIn);
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[FuncCall] handle=%llu, numIn=%u", handle, numIn);
     if (CurrentBlock()->Type() == CcuRep::CcuRepType::LOOP_BLOCK || inFuncBody_) {
         HCCL_ERROR("[CcuKernel::FuncCall] ccu::CallFunc only allowed at top level");
         return LatchBodyError(CcuResult::CCU_E_INTERNAL);
@@ -1878,7 +1878,7 @@ CcuResult CcuKernel::EnsureLoopEnginePool(uint32_t maxLoopNum)
 CcuResult CcuKernel::LoopGroupCreate(CcuLoopGroup *group, uint32_t maxLoopNum,
     const CcuLoopGroupConfig *config)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "LoopGroupCreate maxLoopNum=%u", maxLoopNum);
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[LoopGroupCreate] maxLoopNum=%u", maxLoopNum);
     if (group == nullptr || config == nullptr) {
         HCCL_ERROR("[CcuKernel::LoopGroupCreate] null pointer");
         return CcuResult::CCU_E_PTR;
@@ -1916,7 +1916,7 @@ CcuResult CcuKernel::LoopGroupCreate(CcuLoopGroup *group, uint32_t maxLoopNum,
 CcuResult CcuKernel::LoopGroupCreateFromVar(CcuLoopGroup *group, uint32_t maxLoopNum,
     CcuVariableHandle parallelVarHandle, CcuVariableHandle offsetVarHandle)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "LoopGroupCreateFromVar maxLoopNum=%u, parallel=%llu, offset=%llu",
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[LoopGroupCreateFromVar] maxLoopNum=%u, parallel=%llu, offset=%llu",
         maxLoopNum, parallelVarHandle, offsetVarHandle);
     if (group == nullptr) {
         HCCL_ERROR("[CcuKernel::LoopGroupCreateFromVar] null pointer for group");
@@ -1958,7 +1958,7 @@ CcuResult CcuKernel::LoopGroupCreateFromVar(CcuLoopGroup *group, uint32_t maxLoo
 CcuResult CcuKernel::LoopGroupAddLoop(CcuLoopGroup group,
     CcuLoop loop, const CcuLoopConfig *config)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "LoopGroupAddLoop group=%llu, loop=%llu", group, loop);
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[LoopGroupAddLoop] group=%llu, loop=%llu", group, loop);
     if (config == nullptr) {
         HCCL_ERROR("[CcuKernel::LoopGroupAddLoop] null pointer for config");
         return CcuResult::CCU_E_PTR;
@@ -2019,7 +2019,7 @@ CcuResult CcuKernel::LoopGroupAddLoop(CcuLoopGroup group,
 CcuResult CcuKernel::LoopGroupAddLoopFromVar(CcuLoopGroup group,
     CcuLoop loop, CcuVariableHandle loopParamVarHandle)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "LoopGroupAddLoopFromVar group=%llu, loop=%llu, loopParam=%llu",
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[LoopGroupAddLoopFromVar] group=%llu, loop=%llu, loopParam=%llu",
         group, loop, loopParamVarHandle);
     auto grpIt = loopGroupMap_.find(group);
     if (grpIt == loopGroupMap_.end()) {
