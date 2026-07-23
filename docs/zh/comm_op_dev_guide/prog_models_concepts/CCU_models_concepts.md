@@ -281,6 +281,40 @@ ccu::NotifyWait(channelHandle, 0, 0x12);
 
 ## 约束与限制
 
+
+## mask参数与Event交互语义
+
+`ccu::WriteReduce` / `ccu::ReadReduce` API的 `mask` 参数用于在操作完成时设置event的对应位。
+
+### mask参数说明
+
+- `mask` 是一个32位无符号整数，每一位对应event的一个通道
+- 当 `WriteReduce` 操作完成时，会将 `mask` 指定的位设置为1
+- `EventWait(evt, waitMask)` 等待 `evt` 中 `waitMask` 指定的所有位被设置
+
+### 并行模式 vs 串行模式
+
+**并行模式**（每个channel使用独立的bit）：
+```c
+// 每个channel使用不同的bit
+ccu::ReadReduce(evt, 1u << 0, ...);  // channel 0 使用 bit 0
+ccu::ReadReduce(evt, 1u << 1, ...);  // channel 1 使用 bit 1
+ccu::EventWait(evt, 0x3);            // 等待 bit 0 和 bit 1
+```
+
+**串行模式**（所有channel共用同一个bit）：
+```c
+// 所有channel共用 bit 0，串行执行
+ccu::ReadReduce(evt, 1u, ...);       // channel 0
+ccu::EventWait(evt, 1u);             // 等待完成
+ccu::ReadReduce(evt, 1u, ...);       // channel 1
+ccu::EventWait(evt, 1u);             // 等待完成
+```
+
+> [!NOTE]
+>
+> 并行模式可以减少同步开销，但需要确保 `EventWait` 的 `waitMask` 覆盖所有并行操作设置的位。
+
 ### 参数加载
 
 - CCU任务描述符最多只支持13个64bit的参数。
