@@ -32,7 +32,7 @@ private:
     void FillExceptionInfo(HcommExceptionInfo &exceptionInfo, hccl::Thread *thread,
         uint64_t channel, uint32_t taskId, const rtLogicCqReport_t &cqeException);
     uint32_t SwitchCqeErrCodeToHcclErrCode(uint32_t cqeErrCode);
-    bool stopCall_{false};
+    // bool stopCall_{false};
 };
 
 }  // namespace Hcomm

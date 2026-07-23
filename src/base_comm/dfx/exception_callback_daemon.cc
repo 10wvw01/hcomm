@@ -132,13 +132,13 @@ int32_t ExceptionCallBackDeamon::HandleExceptionCqe() {
 }
 
 void ExceptionCallBackDeamon::Call() {
-    if (stopCall_) {
-        return;
-    }
+    // if (stopCall_) {
+    //     return;
+    // }
 
     int32_t ret = HandleExceptionCqe();
     if (ret > 0) {
-        stopCall_ = true;
+        // stopCall_ = true;
         HCCL_ERROR("[ExceptionCallBackDeamon][Call] HandleExceptionCqe found %d exceptions, stop polling", ret);
     }
 }
