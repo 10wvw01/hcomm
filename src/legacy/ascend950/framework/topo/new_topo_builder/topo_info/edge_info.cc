@@ -42,6 +42,7 @@ const unordered_map<string, AddrPosition> EdgeInfo::strToAddrPosition =
 
 void EdgeInfo::Deserialize(const nlohmann::json &edgeInfoJson)
 {
+    // net_layer 不再解析，物理边只保留连接属性。
     DeserializeProtocol(edgeInfoJson);
 
     if (edgeInfoJson.contains("topo_type")) {

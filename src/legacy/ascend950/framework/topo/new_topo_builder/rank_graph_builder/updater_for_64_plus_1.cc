@@ -186,8 +186,7 @@ void UpdaterFor64Plus1::AddPeer2BackupLinks(shared_ptr<NetInstance::Peer> peer,
     std::string backD2PlanePort = GetPortFromSet(backD2PlanePorts, backupLinkIdx);
     std::string peer2PlanePort = GetPortFromSet(peer2PlanePorts, 0);
 
-    // 匹配了对应的端口后，去ranktableinfo中查对应端口的地址信息
-    // todo 加一下peer->GetPortAddrMapLayer0()是否能找到port对应的地址。
+    // 最终选中的端口必须能在 RankTable layer 0 中找到地址。
     IpAddress backD2PlaneAddr;
     IpAddress peer2PlaneAddr;
     if (backupPeer == nullptr || peer == nullptr ||
@@ -240,7 +239,7 @@ std::shared_ptr<PhyTopo::Link> UpdaterFor64Plus1::GetPeer2PlaneEdges(u32 backupP
         PhyTopo::Peer::GetId(peer->GetLocalId()), PhyTopo::Fabric::GetId());
     std::set<u32> backupPlaneIds;
     for (const auto &edge : peer2AllPlaneEdges) {
-        // Single-port layer 0 links must match RankTable; multi-port backup links are selected structurally.
+        // 单端口链路须属于 RankTable layer 0，多端口备份边按结构匹配。
         if (edge == nullptr || edge->GetType() != LinkType::PEER2NET || edge->GetSourceIFace() == nullptr ||
             (expectedPortNum == 1 && !HasLayer0Port(peer, edge->GetSourceIFace()->GetPorts())) ||
             edge->GetSourceIFace()->GetPorts().size() != expectedPortNum ||

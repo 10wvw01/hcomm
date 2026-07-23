@@ -61,7 +61,7 @@ void TopoInfo::Deserialize(const nlohmann::json &topoInfoJson)
         }
     }
 
-    // Legacy net_layer is accepted for compatibility but never participates in topology construction.
+    // 兼容旧 topo.json：接收 net_layer，但不参与拓扑构建。
     u32 ignoredLegacyNetLayerCount = 0;
     for (const auto &edgeJson : topoInfoJson.at("edge_list")) {
         if (edgeJson.contains("net_layer")) {

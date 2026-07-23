@@ -253,7 +253,7 @@ void RankGraphBuilder::AddTopoDescFabricInfo()
             auto topoType = link->GetTopoType();
 
             auto peerNode = peers_.at(rankId);
-            // Only physical ports present in RankTable layer 0 contribute to logical layer 0.
+            // 仅将 RankTable layer 0 中存在的物理端口加入逻辑 layer 0。
             auto peerIfaces = ConstructConnIFromPhyTopoConnIAndPortMap(
                 link->GetSourceIFace(), peerNode->GetPortAddrMapLayer0(), topoType, topoInstId, localDeviceId);
             if (peerIfaces.empty()) {
@@ -515,7 +515,7 @@ void RankGraphBuilder::UpdateTopoInstForMyRankOnly()
 
             std::vector<shared_ptr<PhyTopo::Link>> phyLinks =
                 GetPeer2PeerPhyLinks(phyTopoGraph, srcLocalId, dstLocalId);
-            // Map physical P2P ports to logical layer 0 through the RankTable port maps.
+            // 通过 RankTable layer 0 端口映射物理 P2P 链路。
             const auto &srcLevelInfo = GetRankLevelInfoByNetLayer(rankTable_->ranks[srcRankId], 0);
             const auto &dstLevelInfo = GetRankLevelInfoByNetLayer(rankTable_->ranks[dstRankId], 0);
 
@@ -542,6 +542,7 @@ std::vector<std::shared_ptr<NetInstance::ConnInterface>> ConstructConnIFromPhyTo
     std::vector<std::shared_ptr<NetInstance::ConnInterface>> netConnIFaces;
     std::set<string> phyPorts = phyConnIFace->GetPorts();
     std::map<IpAddress, std::set<string>> addr2Ports;
+    // 非 PCIe 端口仅保留 RankTable 中存在的物理端口。
     for (auto port: phyPorts) {
         if (*(phyConnIFace->GetLinkProtocols().begin()) == LinkProtocol::PCIE) {
             IpAddress tempIp;
