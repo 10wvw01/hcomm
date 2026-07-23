@@ -157,7 +157,7 @@ HcclResult HcclCommTaskExceptionLite::HandleExceptionCqe()
 
             ret = ProcessCqe(aicpuComm, cqeException, cqeStatus, aicpuCommInfo);
             CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[%s]ProcessCqe fail, aicpuComm[%s], streamId[%u], "
-                "cqeStatus[%lld]", __func__, aicpuComm->GetIdentifier().c_str(), streamLite->GetId(), static_cast<int64_t>(cqeStatus)), ret);
+                "cqeStatus[%lld]", __func__, aicpuComm->GetIdentifier().c_str(), streamLite->GetId(), static_cast<long long>(cqeStatus)), ret);
         }
     }
     return HCCL_SUCCESS;
