@@ -7,6 +7,7 @@
 - [ChannelHandle](ChannelHandle.md)  
 - [ThreadHandle](ThreadHandle.md)  
 - [ThreadResType](ThreadResType.md)  
+- [ThreadResTypeStream](ThreadResTypeStream.md)
 - [CommEngine](CommEngine.md)  
 - [CommAbiHeader](CommAbiHeader.md)  
 - [CommProtocol](CommProtocol.md)  
