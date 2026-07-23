@@ -439,6 +439,20 @@ extern int32_t HcommChannelNotifyWaitOnThread(ThreadHandle thread, ChannelHandle
 extern int32_t HcommChannelNotifyWait(ChannelHandle channel, uint32_t localNotifyIdx, uint32_t timeOut);
 
 /**
+ * @brief 开启或关闭HCOMM计时打点
+ * @param[in] startTrack 是否开启计时打点
+ * @return HcommResult 执行结果状态码
+ */
+extern HcommResult HcommTimerStartTrack(bool startTrack);
+
+/**
+ * @brief 输出并清空HCOMM计时打点
+ * @param[in] dump 是否输出计时打点
+ * @return HcommResult 执行结果状态码
+ */
+extern HcommResult HcommTimerDump(bool dump);
+
+/**
  * @brief 查找aicpu task cache, 判断tag是否已经缓存
  * @param[in] tag 缓存标识符
  * @param[out] isHit 是否cache hit

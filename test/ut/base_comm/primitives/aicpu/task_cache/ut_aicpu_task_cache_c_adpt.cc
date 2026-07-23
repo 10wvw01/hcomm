@@ -21,6 +21,7 @@
 
 #include "dtype_common.h"
 #include "hcomm_primitives.h"
+#include "hcomm_timer.h"
 #include "aicpu_task_cache_manager.h"
 #include "aicpu_task_cache_entry.h"
 #include "ub_conn_lite.h"
@@ -36,6 +37,29 @@
 #undef protected
 
 using namespace hcomm;
+
+TEST(HcommTimerTest, StartTrackRecordsAndDumpClearsEntry)
+{
+    HcommTimer::SetEnabled(false);
+    HcommTimer::GetTimerEntries().DumpTimerEntries();
+
+    EXPECT_EQ(HcommTimerStartTrack(true), HCCL_SUCCESS);
+    EXPECT_TRUE(HcommTimer::IsEnabled());
+    {
+        HCOMM_TIMER("ut_hcomm_timer");
+    }
+
+    const auto &timerEntries = HcommTimer::GetTimerEntries().GetTimerEntries();
+    ASSERT_EQ(timerEntries.size(), 1U);
+    EXPECT_EQ(timerEntries[0].name, "ut_hcomm_timer");
+    EXPECT_EQ(timerEntries[0].timerLevel, 1U);
+    EXPECT_GE(timerEntries[0].endTime, timerEntries[0].startTime);
+
+    EXPECT_EQ(HcommTimerDump(true), HCCL_SUCCESS);
+    EXPECT_TRUE(HcommTimer::GetTimerEntries().GetTimerEntries().empty());
+    EXPECT_EQ(HcommTimerStartTrack(false), HCCL_SUCCESS);
+    EXPECT_FALSE(HcommTimer::IsEnabled());
+}
 
 namespace {
 DevType g_testDeviceType = DevType::DEV_TYPE_950;

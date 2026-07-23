@@ -10,6 +10,7 @@
 
 set(src_list
     aicpu_task_utils.cc
+    hcomm_timer.cc
 )
 
 if(TARGET ccl_kernel)

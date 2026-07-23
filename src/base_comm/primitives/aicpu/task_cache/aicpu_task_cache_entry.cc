@@ -16,6 +16,7 @@
 #include "aicpu_task_utils.h"
 
 #include "aicpu_indop_env.h"
+#include "hcomm_timer.h"
 #include "log.h"
 #include "rma_buffer_lite.h"
 #include "buffer.h"
@@ -213,6 +214,8 @@ HcclResult AicpuTaskCacheEntry::AddWqeArray(UbConnLite* ubConnLitePtr, UbTranspo
 
 HcclResult AicpuTaskCacheEntry::SubmitCacheEntry()
 {
+    HCOMM_FUNCTION_TRACE;
+
     // 校验streamIdToDbSqeTmpInfoMap_
     // 注意: SubmitCacheEntry时, 算子展开一定完成且task全部launch, 因此所有DbSqe的临时信息一定均已消耗
     if (UNLIKELY(streamIdToDbSqeTmpInfoMap_.size() != 0)) {
@@ -366,6 +369,8 @@ inline HcclResult AicpuTaskCacheEntry::ValidateLaunchOrder_()
 
 HcclResult AicpuTaskCacheEntry::RefreshAndLaunch(const uint64_t* baseAddrs, const uint64_t* memSizes, const uint32_t count)
 {
+    HCOMM_FUNCTION_TRACE;
+
     // 校验count
     CHK_PRT_RET(cachedBaseAddrs_.size() != count || cachedMemSizes_.size() != count,
         HCCL_ERROR("[AicpuTaskCacheEntry][RefreshAndLaunch] cachedBaseAddrs_.size[%u] / cachedMemSizes_.size[%u] != count[%u]",
@@ -725,6 +730,8 @@ HcclResult AicpuTaskCacheEntry::UpdateAddrRefreshInfo_(const uint64_t addr, Addr
 inline HcclResult AicpuTaskCacheEntry::InRange(const uint64_t baseAddr, const uint64_t memSize,
     const uint64_t addr, bool& isInRange)
 {
+    HCOMM_FUNCTION_TRACE;
+
     // 获得endAddr
     uint64_t endAddr = 0;
     CHK_PRT_RET(baseAddr + memSize < baseAddr,
@@ -827,6 +834,8 @@ inline HcclResult AicpuTaskCacheEntry::RefreshOneSqe_(uint8_t *sqeArrayPtr, cons
 
 inline HcclResult AicpuTaskCacheEntry::LaunchSqeTasks_(const SqeArrayInfo &sqeArrayInfo)
 {
+    HCOMM_FUNCTION_TRACE;
+
     // 注意: rtsqPtr和sqeArray在AddSqeArray时已校验, 这里无需再校验
     RtsqA5 *rtsqA5Ptr = sqeArrayInfo.rtsqPtr;
     rtsqA5Ptr->LaunchNewTask(sqeArrayInfo.sqeArray, (u32)sqeArrayInfo.sqeCount);
@@ -838,6 +847,8 @@ inline void AicpuTaskCacheEntry::RefreshTaskAddr_(uint32_t &addrLow, uint32_t &a
     const AddrRefreshInfo &addrRefreshInfo, const uint64_t *baseAddrs, const uint64_t *memSizes,
     const uint32_t count) const
 {
+    HCOMM_FUNCTION_TRACE;
+
     // 注意: 调用RefreshTaskAddr_时已判断addrRefreshInfo.needRefresh, 无需再次校验
 
     // 注意: memIdx已经在SubmitCacheEntry的UpdateAddrRefreshInfo_中校验, 确保在cachedMemSizes_范围内
@@ -868,6 +879,8 @@ inline void AicpuTaskCacheEntry::RefreshTaskAddr_(uint32_t &addrLow, uint32_t &a
 inline void AicpuTaskCacheEntry::RefreshTaskAddr_(uint64_t &addr, const AddrRefreshInfo &addrRefreshInfo,
     const uint64_t *baseAddrs, const uint64_t *memSizes, const uint32_t count) const
 {
+    HCOMM_FUNCTION_TRACE;
+
     // 注意: 调用RefreshTaskAddr_时已判断addrRefreshInfo.needRefresh, 无需再次校验
 
     // 注意: memIdx已经在SubmitCacheEntry的UpdateAddrRefreshInfo_中校验, 确保在cachedMemSizes_范围内
@@ -893,6 +906,8 @@ inline void AicpuTaskCacheEntry::RefreshTaskAddr_(uint64_t &addr, const AddrRefr
 inline HcclResult AicpuTaskCacheEntry::RefreshWqeTasks_(WqeTaskArrayInfo &wqeTaskArrayInfo, const uint64_t* baseAddrs,
     const uint64_t* memSizes, const uint32_t count)
 {
+    HCOMM_FUNCTION_TRACE;
+
     // 逐个刷新地址
     std::vector<WqeTask>& wqeTasks = wqeTaskArrayInfo.wqeTaskArray;
     const std::vector<AddrRefreshInfo>& wqeLocAddrRefreshInfoArray = wqeTaskArrayInfo.locAddrRefreshInfoArray;
@@ -1067,6 +1082,8 @@ inline HcclResult AicpuTaskCacheEntry::RefreshWqeLocTokenId_(uint32_t& tokenId, 
 inline HcclResult AicpuTaskCacheEntry::RefreshWqeRmtTokenIdAndValue_(uint32_t& tokenId, uint32_t& tokenValue,
     const AddrRefreshInfo& addrRefreshInfo, UbTransportLiteImpl* ubTransportLitePtr) const
 {
+    HCOMM_FUNCTION_TRACE;
+
     CHK_PRT_RET(!addrRefreshInfo.needRefresh,
         HCCL_ERROR("[AicpuTaskCacheEntry][RefreshWqeRmtTokenIdAndValue_] addrRefreshInfo.needRefresh[%u] should be true",
             addrRefreshInfo.needRefresh),
@@ -1096,6 +1113,8 @@ inline HcclResult AicpuTaskCacheEntry::RefreshWqeRmtTokenIdAndValue_(uint32_t& t
 
 inline HcclResult AicpuTaskCacheEntry::LaunchWqeTasks_(WqeTaskArrayInfo &wqeTaskArrayInfo)
 {
+    HCOMM_TIMER("LaunchWqeTasks_step2");
+
     // 逐个下发WQE
     std::vector<WqeTask>& wqeTasks = wqeTaskArrayInfo.wqeTaskArray;
     UbConnLite* ubConnLitePtr = wqeTaskArrayInfo.ubConnLitePtr; // 注意: AddWqeArray时已校验非空
@@ -1131,6 +1150,8 @@ inline HcclResult AicpuTaskCacheEntry::LaunchWqeTasks_(WqeTaskArrayInfo &wqeTask
 
 inline HcclResult AicpuTaskCacheEntry::RefreshDbSqe_(WqeTaskArrayInfo &wqeTaskArrayInfo)
 {
+    HCOMM_FUNCTION_TRACE;
+
     // 获取pi
     UbConnLite* ubConnLitePtr = wqeTaskArrayInfo.ubConnLitePtr; // 注意: AddWqeArray时已校验非空
     const uint16_t pi = ubConnLitePtr->GetPi();
@@ -1172,6 +1193,8 @@ inline HcclResult AicpuTaskCacheEntry::RefreshDbSqe_(WqeTaskArrayInfo &wqeTaskAr
 HcclResult AicpuTaskCacheEntry::ReportDbSqeProfiling_(uint8_t *dbSqePtr, size_t arrayIdx, uint32_t dbSqeIdx, const uint64_t *baseAddrs,
     const uint64_t *memSizes, const uint32_t count, Hccl::TaskParam *taskParam)
 {
+    HCOMM_FUNCTION_TRACE;
+
     // 注意: 参考ub_transport_lite_impl.cc构造并上报TaskParam
 
     DbSqeLocation dbSqeLocation;
@@ -1315,6 +1338,8 @@ inline HcclResult AicpuTaskCacheEntry::FillTaskParamReduce_(Hccl::TaskParam *tas
 HcclResult AicpuTaskCacheEntry::ReportSqeProfiling_(uint8_t *sqePtr, size_t arrayIdx, uint32_t sqeIdx, const uint64_t *baseAddrs,
     const uint64_t *memSizes, const uint32_t count, u64 beginTime)
 {
+    HCOMM_FUNCTION_TRACE;
+
     // 注意: 参考aicpu_ts_thread.cc构造并上报TaskParam
 
     // 获取SQE对应的sqeType和taskId

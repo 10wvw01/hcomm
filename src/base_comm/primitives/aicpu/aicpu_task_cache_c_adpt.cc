@@ -12,9 +12,24 @@
 
 #include "dtype_common.h"
 #include "aicpu_task_cache_manager.h"
+#include "hcomm_timer.h"
 #include "log.h"
 
 using namespace hcomm;
+
+HcommResult HcommTimerStartTrack(bool startTrack)
+{
+    HcommTimer::SetEnabled(startTrack);
+    return HCCL_SUCCESS;
+}
+
+HcommResult HcommTimerDump(bool dump)
+{
+    if (dump) {
+        HcommTimer::GetTimerEntries().DumpTimerEntries();
+    }
+    return HCCL_SUCCESS;
+}
 
 HcommResult HcommAicpuTsTaskCacheLookup(const char *tag, bool *isHit)
 {
