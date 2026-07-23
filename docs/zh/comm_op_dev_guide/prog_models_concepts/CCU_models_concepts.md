@@ -220,6 +220,12 @@ ccu::EventRecord(evt, 0x01);
 ccu::EventWait(evt, 0x01); 
 ```
 
+> [!WARNING]
+>
+> Event变量为**LOCAL变量**，仅在本rank kernel内有效，**不能用于跬rank同步**。跬rank同步请使用Notify（`NotifyRecord`/`NotifyWait`）。误用Event进行跬rank同步会导致死锁（ErrorCode 102）。
+
+
+
 ### 远端通知
 
 两个通信实体建立Channel后，1）可以基于Channel中Notify序号写对端同步寄存器；2）可以基于Channel中Notify序号等待来自对端的通知信号。
