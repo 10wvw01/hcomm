@@ -286,14 +286,14 @@ TEST_F(SymmetricMemoryAgentTest, ut_ExchangeInfo_When_SendIsFailed_Expect_Return
     MOCKER_CPP(&HcclSocket::IRecv)
         .stubs()
         .with(outBoundP(reinterpret_cast<void*>(&dataPkt), sizeof(Packet)), mockcpp::any(), outBound(len))
-        .will(returnValue(HCCL_E_TCP_TRANSFER));
+        .will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&HcclSocket::Send, HcclResult(HcclSocket::*)(const void *, u64))
         .stubs()
         .will(returnValue(HCCL_E_TCP_TRANSFER));
     MOCKER_CPP(GetExternalInputHcclLinkTimeOut)
         .stubs()
         .will(returnValue(1));
-        
+    
     int input_temp = 0;
     std::vector<int> output_temp(3, -1);
     ret = symmetricMemoryAgent.ExchangeInfo((void*)&input_temp, (void*)output_temp.data(), sizeof(int));

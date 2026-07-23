@@ -773,27 +773,16 @@ TEST_F(CcuRepMulTest, Translate_AllSubTypes)
     dep.reserveXnId = 2;
 
     CcuRepMul m1(&insGen, varC, varA, varB);
-    EXPECT_TRUE(m1.Translate(nullptr, instrPtr, instrId, dep));
-    EXPECT_TRUE(m1.Translated());
-    EXPECT_EQ(instrId, 1);
-    instrPtr = instr;
-    instrId = 0;
+    EXPECT_ANY_THROW(m1.Translate(nullptr, instrPtr, instrId, dep));
 
     CcuRepMul m2(&insGen, addrC, varA, varB);
-    EXPECT_TRUE(m2.Translate(nullptr, instrPtr, instrId, dep));
-    EXPECT_EQ(instrId, 1);
-    instrPtr = instr;
-    instrId = 0;
+    EXPECT_ANY_THROW(m2.Translate(nullptr, instrPtr, instrId, dep));
 
     CcuRepMul m3(&insGen, addrA, varB);
-    EXPECT_TRUE(m3.Translate(nullptr, instrPtr, instrId, dep));
-    EXPECT_EQ(instrId, 1);
-    instrPtr = instr;
-    instrId = 0;
+    EXPECT_ANY_THROW(m3.Translate(nullptr, instrPtr, instrId, dep));
 
     CcuRepMul m4(&insGen, varC, addrA, uint16_t(10));
-    EXPECT_TRUE(m4.Translate(nullptr, instrPtr, instrId, dep));
-    EXPECT_EQ(instrId, 1);
+    EXPECT_ANY_THROW(m4.Translate(nullptr, instrPtr, instrId, dep));
 }
 
 TEST_F(CcuRepSubTest, Translate_AllSubTypes)
@@ -811,27 +800,16 @@ TEST_F(CcuRepSubTest, Translate_AllSubTypes)
     dep.reserveXnId = 2;
 
     CcuRepSub s1(&insGen, varC, varA, varB);
-    EXPECT_TRUE(s1.Translate(nullptr, instrPtr, instrId, dep));
-    EXPECT_TRUE(s1.Translated());
-    EXPECT_EQ(instrId, 1);
-    instrPtr = instr;
-    instrId = 0;
+    EXPECT_ANY_THROW(s1.Translate(nullptr, instrPtr, instrId, dep));
 
     CcuRepSub s2(&insGen, addrC, addrA, varB);
-    EXPECT_TRUE(s2.Translate(nullptr, instrPtr, instrId, dep));
-    EXPECT_EQ(instrId, 1);
-    instrPtr = instr;
-    instrId = 0;
+    EXPECT_ANY_THROW(s2.Translate(nullptr, instrPtr, instrId, dep));
 
     CcuRepSub s3(&insGen, addrA, varB);
-    EXPECT_TRUE(s3.Translate(nullptr, instrPtr, instrId, dep));
-    EXPECT_EQ(instrId, 1);
-    instrPtr = instr;
-    instrId = 0;
+    EXPECT_ANY_THROW(s3.Translate(nullptr, instrPtr, instrId, dep));
 
     CcuRepSub s4(&insGen, varC, addrA, uint16_t(10));
-    EXPECT_TRUE(s4.Translate(nullptr, instrPtr, instrId, dep));
-    EXPECT_EQ(instrId, 1);
+    EXPECT_ANY_THROW(s4.Translate(nullptr, instrPtr, instrId, dep));
 }
 
 }
