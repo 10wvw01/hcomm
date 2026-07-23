@@ -13,14 +13,16 @@
 
 #include <vector>
 #include <mutex>
+#include <cstdint>
+#include "hccl_types.h"
 #include "hcomm/hcomm_exception_notify.h"
 
 class ExceptionCallbackMgr {
 public:
     static ExceptionCallbackMgr &GetInstance();
 
-    int32_t Register(ExceptionCallback cb, void *userData);
-    int32_t Unregister(ExceptionCallback cb);
+    HcclResult Register(ExceptionCallback cb, void *userData);
+    HcclResult Unregister(ExceptionCallback cb);
     void NotifyAll(const HcommExceptionInfo &exceptionInfo);
 
 private:
@@ -30,8 +32,8 @@ private:
     ExceptionCallbackMgr &operator=(const ExceptionCallbackMgr &) = delete;
 
     struct CallbackEntry {
-        ExceptionCallback cb;
-        void *userData;
+        ExceptionCallback cb{nullptr};
+        void *userData{nullptr};
     };
 
     std::mutex mutex_;
