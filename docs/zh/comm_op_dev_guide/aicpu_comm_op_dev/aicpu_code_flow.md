@@ -345,6 +345,39 @@ int32_t HcommBatchModeEnd(const char *batchTag)   { return HcommSetLaunchMode(ba
 - 单例 `DevAicpuTsChannelMgr`（`dev_aicpu_ts_channel_mgr.h:20`）按 `HcommChannelKind` 缓存工厂：ROCE→`DevAicpuTsRoceChannel`、HCCS→`DevAicpuTsHccsChannel`、ROCE_V2→`DevAicpuTsRoceChannelV2`。
 - `AicpuChannelProcess`（`device/aicpu_channel_process.h:23`）是 Device 侧初始化分发器：URMA/UB 走 `InitUrmaChannel`→`UbTransportLiteImpl`；HCOMM 资源通道走 `InitHcommChannelRes`→ 按 kind 取工厂 `Create(blob, ...)` 反序列化重建 Device 侧 transport。
 
+### 7.4 `endpoints` 与 `endpoint_pairs` 的职责边界
+
+`src/base_comm/resources/endpoints` 和 `src/base_comm/resources/endpoint_pairs` 都属于通信资源层，但抽象粒度不同：
+
+| 目录 | 核心抽象 | 粒度 | 主要职责 | 是否进入 AICPU 数据面 |
+| --- | --- | --- | --- | --- |
+| `endpoints` | `Endpoint` | 单端、本 rank 设备或 Host 网卡 | 管理本地通信端点上下文、RDMA/UB 等设备句柄、注册内存、server listen、内存 export/import/grant | 不直接进入 |
+| `endpoint_pairs` | `EndpointPair` / `Channel` | 本端到远端的一条连接关系 | 管理一对 endpoint 的 socket 建链、Channel 创建、通知资源、远端内存信息交换、Channel 序列化和 Device 侧 handle 回填 | Channel/transport 进入 |
+
+`Endpoint` 的职责定义在 `endpoints/endpoint.h:25`：它是通信设备端点的抽象，保存 `EndpointDesc`、`ctxHandle_` 和 `regedMemMgr_`，并提供 `RegisterMemory`、`MemoryExport`、`MemoryImport`、`ServerSocketListen` 等单端资源接口。具体实现由 `Endpoint::CreateEndpointBase` 按协议和位置选择，例如 ROCE + DEVICE 创建 `AicpuTsRoceEndpoint`，HCCS + DEVICE 创建 `AicpuTsHccsEndpoint`。
+
+`EndpointPair` 的职责定义在 `endpoint_pairs/endpoint_pair.h:66`：它持有 `localEndpointDesc_` 和 `remoteEndpointDesc_`，管理这对端点之间的 socket 和 Channel。`EndpointPair::CreateChannel` 会调用 `HcommCollectiveChannelCreate`，最终进入 `ChannelProcess::CreateChannelsLoop`，再由 `Channel::CreateChannel(endpointHandle, engine, channelDesc, ...)` 根据 `CommEngine + remoteEndpoint.protocol + 设备类型` 创建具体 Channel。
+
+资源流转可以概括为：
+
+```text
+Endpoint
+  -> 提供本地端点描述、RDMA/设备句柄、注册内存管理、listen 能力
+EndpointPair
+  -> 组合 local/remote EndpointDesc，完成 socket 建链和 Channel 复用
+Channel(host)
+  -> 使用 EndpointHandle 读取本地 Endpoint 能力，建立 QP/notify/buffer 等连接资源
+  -> Serialize/H2DResPack，把数据面所需连接信息打包到 Device
+AicpuChannelProcess(device)
+  -> 解析 blob，创建 Device 侧 transport，回填 ChannelHandle
+Hcomm*OnThread(device data plane)
+  -> 只拿 ChannelHandle 调 BaseTransportLiteImpl/UbTransportLiteImpl 等 transport
+```
+
+因此，当前 AICPU 数据面没有把 `endpoints` 目录下的 endpoint 对象或 endpoint 代码拷贝到 Device 侧执行。Endpoint 主要停留在 Host 控制面，用于资源准备、内存注册、监听和建链辅助。真正被拷贝到 Device 的是 Channel 侧序列化后的连接数据，例如 `ChannelProcess::LaunchChannelKernelCommon` 中 `H2DResPack` 生成的 buffer，或者 `LaunchCommonChannelKernel` 中 `Channel::Serialize` 生成的 device blob。
+
+Device 侧 AICPU 数据面接口也印证了这一点：`HcommWriteOnThread`、`HcommReadOnThread`、`HcommChannelNotifyRecordOnThread`、`HcommChannelNotifyWaitOnThread` 等在 A5 路径中把 `ChannelHandle` 直接解释为 `Hccl::BaseTransportLiteImpl *` 或 `Hccl::UbTransportLiteImpl *`，随后调用 `Write`、`Read`、`Post`、`WaitWithTimeout` 等 transport 方法；这里不会再回到 `Endpoint`。`Endpoint` 的信息如果数据面需要，已经在 Channel 初始化阶段被提取并序列化进 Device 侧 transport 所需的结构里。
+
 ---
 
 ## 8. AICPU DFX（维测）
@@ -390,3 +423,185 @@ AICPU 通信流程可归纳为三阶段：
 3. **Device 任务编排**：Kernel 反序列化上下文，`HcommBatchModeStart` 进入批模式，调用 `Hcomm*OnThread` 数据面原语编排本地拷贝、跨 rank Read/Write 与同步，`HcommBatchModeEnd` 一次性刷新下发。
 
 核心特性：多协议 Channel（HCCS/ROCE/PCIE/URMA/UBOE）统一抽象、Thread + 双类 Notify 的并发同步模型、Batch 延迟下发与 FFTS+ 子图复用、A5 与旧设备双路径兼容，以及 Daemon 驱动的任务异常/Profiling/NS 恢复维测能力。
+
+## 11. 关键代码解析
+
+### 11.1 `RtsqA5::CopyLocBufToSq`
+
+源码位置：`src/legacy/ascend950/unified_platform/resource/stream/aicpu/rtsq_a5.cc:123`。
+
+`CopyLocBufToSq()` 的作用是：把 `RtsqA5` 临时缓存在 `locBuf` 里的 pending SQE 拷贝到硬件 RTSQ 的 SQ 队列内存中。它只负责“把 SQE 写入 SQ 内存”，不负责更新 tail，也不直接触发硬件执行。真正触发硬件消费发生在调用方后续执行 `ConfigSqTail(newTail)`。
+
+典型调用链如下：
+
+```text
+构造某个 SQE
+  -> GetCurrSqeBuffer() 返回 locBuf 当前写入位置
+  -> RefreshInfo() 增加 pendingSqeCnt
+  -> LaunchTask()/TryLaunchTask()
+       -> CopyLocBufToSq()
+       -> ConfigSqTail(newTail)   // 更新 tail 后，硬件开始消费 SQE
+       -> 清空 pendingSqeCnt 和 locBuf
+```
+
+关键变量：
+
+| 变量 | 含义 |
+| --- | --- |
+| `sqBaseAddr_` | 硬件 RTSQ 队列起始地址 |
+| `sqDepth_` | SQ 环形队列深度，单位是 SQE 个数 |
+| `sqHead_` | 硬件消费位置 |
+| `sqTail_` | 软件生产位置 |
+| `pendingSqeCnt` | `locBuf` 中待提交的 SQE 个数 |
+| `locBuf` | 本地 SQE 缓冲区，大小为 `RTSQ_SQE_SIZE * PER_LAUNCH_SQE_CNT` |
+
+`locBuf` 定义在 `rtsq_a5.h:87`：
+
+```cpp
+u8 locBuf[RTSQ_SQE_SIZE * PER_LAUNCH_SQE_CNT]{0};
+```
+
+其中 `RTSQ_SQE_SIZE = 64`，`PER_LAUNCH_SQE_CNT = 128`，因此 `locBuf` 最多缓存 128 个 SQE。
+
+#### 11.1.1 计算本次写入地址
+
+```cpp
+u8 *sqCurrAddr = reinterpret_cast<u8 *>(sqBaseAddr_) + sqTail_ * RTSQ_SQE_SIZE;
+```
+
+`sqTail_` 是当前软件写入位置，所以本次拷贝的目的地址是：
+
+```text
+SQ base + tail index * 每个 SQE 大小
+```
+
+也就是从环形 SQ 队列的 tail 位置开始写入 pending SQE。
+
+#### 11.1.2 `sqTail_ >= sqHead_` 场景
+
+```cpp
+if (sqTail_ >= sqHead_) {
+    u32 depthLeft = sqDepth_ - sqTail_;
+    ...
+}
+```
+
+这是环形队列中 tail 在 head 后方或相等的状态。此时可写空间可能分成两段：
+
+```text
+[tail, sqDepth_) + [0, head)
+```
+
+示意：
+
+```text
+0                    head         tail              depth
+|--------------------|XXXXXXXXXXXX|------------------|
+ 可写第二段             已占用        可写第一段
+```
+
+`depthLeft = sqDepth_ - sqTail_` 表示从当前 tail 到队列末尾还剩多少个 SQE 槽位。
+
+如果待提交数量不超过队尾剩余空间：
+
+```cpp
+if (pendingSqeCnt <= depthLeft) {
+    int ret = memcpy_sp(sqCurrAddr,
+                        pendingSqeCnt * AC_SQE_SIZE,
+                        locBuf,
+                        pendingSqeCnt * RTSQ_SQE_SIZE);
+}
+```
+
+说明不发生回绕，只需要一次拷贝：
+
+```text
+locBuf[0 ... pendingSqeCnt)
+    -> SQ[tail ... tail + pendingSqeCnt)
+```
+
+如果 `pendingSqeCnt > depthLeft`，说明 tail 到队列末尾放不下全部 SQE，需要分两段拷贝：
+
+```cpp
+// 先填满队尾
+int ret = memcpy_sp(sqCurrAddr,
+                    depthLeft * AC_SQE_SIZE,
+                    locBuf,
+                    depthLeft * RTSQ_SQE_SIZE);
+
+// 再从队列开头写剩余 SQE
+ret = memcpy_sp(reinterpret_cast<u8 *>(sqBaseAddr_),
+                sqHead_ * RTSQ_SQE_SIZE,
+                locBuf + depthLeft * RTSQ_SQE_SIZE,
+                (pendingSqeCnt - depthLeft) * AC_SQE_SIZE);
+```
+
+对应逻辑：
+
+```text
+locBuf[0 ... depthLeft)
+    -> SQ[tail ... sqDepth_)
+
+locBuf[depthLeft ... pendingSqeCnt)
+    -> SQ[0 ... pendingSqeCnt - depthLeft)
+```
+
+第二次拷贝的目的 buffer 长度使用 `sqHead_ * RTSQ_SQE_SIZE`，因为在 `tail >= head` 场景下，队列开头 `[0, head)` 是可写空间。调用 `CopyLocBufToSq()` 前，`MakeSureAvailableSpace()` 已经确认整体空间足够。
+
+#### 11.1.3 `sqTail_ < sqHead_` 场景
+
+```cpp
+} else {
+    int ret = memcpy_sp(sqCurrAddr,
+                        pendingSqeCnt * AC_SQE_SIZE,
+                        locBuf,
+                        pendingSqeCnt * RTSQ_SQE_SIZE);
+}
+```
+
+此时可写空间是连续的一段：
+
+```text
+[tail, head)
+```
+
+示意：
+
+```text
+0          tail                  head             depth
+|XXXXXXXXXX|---------------------|XXXXXXXXXXXXXXXX|
+ 已占用       可写连续空间          已占用
+```
+
+因此只需要一次拷贝：
+
+```text
+locBuf[0 ... pendingSqeCnt)
+    -> SQ[tail ... tail + pendingSqeCnt)
+```
+
+#### 11.1.4 与 `LaunchTask` / `TryLaunchTask` 的关系
+
+`CopyLocBufToSq()` 不更新硬件 tail。`LaunchTask()` 中的完整提交顺序是：
+
+```cpp
+MakeSureAvailableSpace();
+CopyLocBufToSq();
+
+u32 newTail = (sqTail_ + pendingSqeCnt) % sqDepth_;
+ConfigSqTail(newTail);
+sqTail_ = newTail;
+
+pendingSqeCnt = 0;
+memset_s(locBuf, RTSQ_SQE_SIZE * PER_LAUNCH_SQE_CNT, 0,
+         RTSQ_SQE_SIZE * PER_LAUNCH_SQE_CNT);
+```
+
+顺序含义：
+
+1. `MakeSureAvailableSpace()` 确认硬件 SQ 有足够空间容纳 pending SQE。
+2. `CopyLocBufToSq()` 把 SQE 内容写入硬件 SQ 内存。
+3. `ConfigSqTail(newTail)` 更新 tail，硬件看到 tail 前进后才开始消费这些 SQE。
+4. 清空 `pendingSqeCnt` 和 `locBuf`，准备缓存下一批 SQE。
+
+因此，`CopyLocBufToSq()` 是 A5 RTSQ 提交流程中“把本地批量 SQE 缓冲区刷到硬件环形 SQ 队列”的关键函数，并且专门处理了环形队列尾部回绕时的一次拷贝或两次拷贝。

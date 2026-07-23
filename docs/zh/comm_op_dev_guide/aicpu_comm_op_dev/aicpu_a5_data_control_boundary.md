@@ -1,264 +1,521 @@
-# A5 AICPU 数据面与控制面边界梳理
+# A5 AICPU 数据面接口与控制面边界梳理
 
-## 1. 目标方案
+## 1. 结论口径
 
-A5 AICPU 通信链路拆成两个独立开发面：
+本文按 **任务职责** 划分控制面和数据面，不按 host/device 运行位置划分。
 
-- **控制面**：仍归属 hcomm 仓，负责 host 侧通信域、资源、算法选择、AICPU kernel 加载与下发。
-- **数据面**：迁移到 asc-comm 仓，独立编译 AICPU 执行态 so，当前产物保持为 `libccl_kernel.so` 和 `ccl_kernel.json`，以兼容 hcomm 侧现有加载逻辑。
+- **数据面接口**：仅指 `docs/zh/api_ref/comm_opdev/data_plane_api/cpu-cpu_ts-aicpu_ts/README.md` 中列出的 Hcomm primitive/API。
+- **控制面 / 资源面接口**：通信域、thread、channel、notify、buffer、HDC、rank graph、kernel launch、resource init/destroy、DFX、NS recovery、task exception 等资源管理和生命周期相关逻辑。
+- **AICPU 执行态 so**：`libccl_kernel.so` 只是运行位置和打包产物，不等于其中所有导出符号都是数据面接口。
 
-开发者使用时：
+因此：
 
-- 控制面开发依赖 hcomm 仓。
-- 数据面开发依赖 asc-comm 仓。
-- hcomm 不再通过 submodule/include 方式反向依赖 asc-comm 源码；运行时仅通过 AICPU kernel so/json 产物发生耦合。
+- `RunAicpu*`、`HcclKernelEntrance`、`RunAicpuNotifyWait`、`RunAicpuChannelInit*` 等注册到 `ccl_kernel.json` 的入口，属于 **runtime 可 launch 的 AICPU kernel 入口**；需要按具体职责再判断，不能直接归为数据面。
+- `RunAicpuThreadInit`、`RunAicpuChannelInit*`、`RunAicpuIndOpCommInit`、`RunAicpuIndOpChannelInit*` 等负责资源初始化/恢复，归入 **控制面 / 资源面**，即使它们在 AICPU/device 上执行。
+- 导出的 C ABI、kernel 参数结构、共同头文件和 `ccl_kernel.json` 注册项是 **运行时兼容边界**，不是数据面接口本身，也不应描述成“数据面耦合点”。
 
-## 2. 当前实现
+## 2. 数据面接口清单
 
-asc-comm 新增独立 AICPU 数据面构建入口：
 
-- `CMakeLists.txt`：定义 `ccl_kernel` 和 `ccl_kernel_json`。
-- `cmake/aicpu_data_plane_sources.cmake`：A5 AICPU data plane 的显式 source list，不包含非 A5/KFC 源码实现和独立 CCU/AIV 实现。
-- `build.sh`：默认构建 AICPU 数据面 so；`--test` 仍可构建原 UT；`--no-aicpu-data-plane` 可跳过数据面。
-- `include/aicpu`：AICPU 数据面所需头文件根目录，只保留当前编译闭包实际 include 的 `hccl`、`tsch` 和 `hcomm_*` ABI 头；不再保留 `pkg_inc`、`externel_depends` 目录形态。
-- `src/aicpu`：AICPU 数据面实现根目录，包含 `base_comm`、`coll_communicator_mgr`、`legacy/ascend950`，以及当前 A5 编译闭包仍直接 include 的历史 HCCL 兼容头 `common/hccl_compat`。
+数据面接口以 API 参考文档为准：
 
-hcomm 侧新增控制面/数据面构建解耦开关：
+```text
+docs/zh/api_ref/comm_opdev/data_plane_api/cpu-cpu_ts-aicpu_ts/README.md
+```
 
-- `ENABLE_HCOMM_AICPU_DATA_PLANE`：默认 `OFF`，hcomm device 构建不再构建 `ccl_kernel`、`ccl_kernel_plf`、`aicpu_custom` 和 `aicpu_hcomm.tar.gz`。
-- 兼容旧流程时可显式配置 `-DENABLE_HCOMM_AICPU_DATA_PLANE=ON`，临时恢复 hcomm 内原数据面目标构建。
+当前清单如下。
 
-asc-comm 独立构建产物：
+本地操作：
 
-- `build/aicpu-data-plane/libccl_kernel.so`
-- `build/aicpu-data-plane/ccl_kernel.json`
+```text
+HcommLocalCopyOnThread
+HcommLocalReduceOnThread
+HcommThreadNotifyRecordOnThread
+HcommThreadNotifyWaitOnThread
+HcommAclrtNotifyRecordOnThread
+HcommAclrtNotifyWaitOnThread
+```
 
-## 3. 迁移范围核查
+通信操作：
 
-本次 asc-comm 只保留 A5 AICPU data plane 独立构建需要的最小闭包。核查原则：
+```text
+HcommWriteOnThread
+HcommWriteNbiOnThread
+HcommWriteReduceOnThread
+HcommReadOnThread
+HcommReadNbiOnThread
+HcommReadReduceOnThread
+HcommChannelNotifyRecordOnThread
+HcommChannelNotifyWaitOnThread
+HcommWriteWithNotifyOnThread
+HcommWriteWithNotifyNbiOnThread
+HcommWriteReduceWithNotifyOnThread
+HcommChannelFenceOnThread
+HcommFenceOnThread
+HcommBatchTransferOnThread
+HcommChannelDrainOnThread
+```
 
-- 实现源码以 `cmake/aicpu_data_plane_sources.cmake` 为准，必须参与 `ccl_kernel` 编译。
-- `include/aicpu` 下头文件必须至少被 AICPU 编译闭包 include 命中，或作为共同 ABI 被控制面和数据面消费。
-- 仅按目录名无法判断是否应删除，例如当前已经删除独立 CCU/AIV 实现目录，但仍保留 A5 算法模板头直接依赖的 7 个 CCU 数据结构头。
+其他：
 
-实现源码核查结果：
+```text
+HcommBatchModeStart
+HcommBatchModeEnd
+HcommAcquireComm
+HcommReleaseComm
+```
 
-| 项目 | 数量 | 结论 |
-| --- | ---: | --- |
-| `src/aicpu` 下 `.cc/.cpp/.c` 文件 | 209 | 全部出现在 `cmake/aicpu_data_plane_sources.cmake` |
-| CMake 显式 source list | 209 | 与当前源码树中的编译源完全一致，差集为 0 |
-| `src/aicpu` 与 `include/aicpu` 总文件数 | 697 | 当前 A5 AICPU data plane 编译闭包和必要 ABI 头 |
-| 非源码配置文件 | 1 | 仅保留 `src/aicpu/legacy/ascend950/framework/communicator/aicpu/ccl_kernel.ini`，用于生成 `ccl_kernel.json` |
+说明：
 
-已删除的无引用迁移内容：
+- `HcommAcquireComm` / `HcommReleaseComm` 更像数据面执行上下文切换接口，但因为已归入 `data_plane_api`，本文按数据面接口处理。
+- 资源创建、资源销毁、AICPU kernel 入口注册、kernel 参数结构、thread/channel 初始化入口不在上述清单内，均不按数据面接口处理。
 
-| 文件 | 删除原因 |
-| --- | --- |
-| `include/aicpu/hccl/hccl_ctrl_plane.h` | AICPU 编译闭包无 include 命中 |
-| `include/aicpu/hccl/hccl_ex.h` | AICPU 编译闭包无 include 命中 |
-| `include/aicpu/hccl/hccl_res_expt.h` | AICPU 编译闭包无 include 命中 |
-| `include/aicpu/hccl/hccl_ccu_res.h` | AICPU 编译闭包无 include 命中；独立公开 CCU 入口不属于本次迁移范围 |
-| `include/aicpu/hcomm_primitives_expt.h` | AICPU 编译闭包无 include 命中 |
-| `include/aicpu/pkg_inc` | 目录形态来自 hcomm 包路径，命中文件已收敛到 `include/aicpu/hccl`，无引用内容删除 |
-| `include/aicpu/externel_depends` | 目录形态来自外部依赖路径，命中文件已收敛到 `include/aicpu/tsch`，无引用内容删除 |
-| `src/aicpu/legacy/ascend910` | 原路径命名误导，142 个被 A5 数据面命中的历史公共头已收敛到 `src/aicpu/common/hccl_compat`，目录删除 |
-| `src/aicpu/legacy/ascend950/framework/communicator/hostdpu/ccl_dpu.ini` | DPU/hostdpu 配置不属于 A5 AICPU data plane 当前构建闭包 |
-| `src/aicpu/legacy/ascend950/framework/aiv` | AIV 控制/执行实现不属于 A5 AICPU data plane 当前构建闭包 |
-| `src/aicpu/legacy/ascend950/unified_platform/aiv` | AIV unified platform 实现不属于 A5 AICPU data plane 当前构建闭包 |
-| `src/aicpu/base_comm/primitives/aiv` | AIV primitive 目录未被当前 A5 AICPU 编译闭包引用 |
-| `src/aicpu/base_comm/resources/ccu` | 独立 CCU resource 实现未被当前 A5 AICPU 编译闭包引用 |
-| `src/aicpu/base_comm/resources/endpoint_pairs/channels/aiv` | AIV channel 实现未被当前 A5 AICPU 编译闭包引用 |
-| `src/aicpu/base_comm/resources/endpoint_pairs/channels/ccu` | CCU channel 实现未被当前 A5 AICPU 编译闭包引用 |
-| `src/aicpu/legacy/ascend950/unified_platform/ccu` | 独立 CCU unified platform 实现未被当前 A5 AICPU 编译闭包引用 |
-| `src/aicpu/legacy/ascend950/unified_platform/resource/ccu_transport` | 独立 CCU transport 实现未被当前 A5 AICPU 编译闭包引用 |
-| `.arts`、`.claude` | 工具缓存/技能目录，不属于 A5 AICPU 数据面源码 |
+## 3. 控制面 / 资源面边界
 
-`include/aicpu` 保留头文件清单：
+控制面负责“准备、描述、下发、等待、管理生命周期”。它可以运行在 host，也可以有一部分运行在 AICPU/device 上。
 
-| 文件 | 保留原因 |
-| --- | --- |
-| `include/aicpu/hcomm_primitives.h` | AICPU primitive C ABI，数据面 batch transfer、notify、thread/channel 操作依赖 |
-| `include/aicpu/hcomm_res_defs.h` | Thread/Channel/CommMem/Endpoint 等共同 ABI，控制面序列化、数据面解析都依赖 |
-| `include/aicpu/hccl/hccl_types.h` | HcclResult、HcclComm、datatype/reduce op 等 HCCL 基础类型，引用最广 |
-| `include/aicpu/hccl/hccl_comm.h` | AICPU comm 适配代码通过 `hccl/hccl_comm.h` include |
-| `include/aicpu/hccl/hccl_launch.h` | `group_schedule_mgr` 等 AICPU 调度路径引用 launch 参数定义 |
-| `include/aicpu/hccl/hccl_rank_graph.h` | rank graph/topo 查询 ABI，AICPU rank graph 和 HCOM 头依赖 |
-| `include/aicpu/hccl/hccl_res.h` | HcclThread/Channel/EngineCtx/CommMem 资源 ABI，AICPU channel/resource 代码依赖 |
-| `include/aicpu/hccl/base.h` | `u32/u64`、`HcclResult` 等基础定义入口，大量历史公共代码以 `hccl/base.h` include |
-| `include/aicpu/hccl/dtype_common.h` | dtype/size 映射，`hccl_common.h`、adapter、AICPU process 代码直接 include |
-| `include/aicpu/hccl/hccl_diag.h` | AICPU diag/DFX 适配代码直接 include |
-| `include/aicpu/hccl/hccl_inner.h` | `global_net_dev_manager`、op base、one-sided memory 管理等路径依赖 |
-| `include/aicpu/hccl/hcom.h` | `hccl_common.h`、`workflow_pub.h` 和 HCOM 入口兼容头依赖 |
-| `include/aicpu/hccl/hcomm_diag.h` | AICPU diag/task exception 适配代码直接 include |
-| `include/aicpu/hccl/workflow.h` | `hcom.h`、`workflow_pub.h`、AICPU cache 管理路径依赖 |
-| `include/aicpu/tsch/hcomm_task_scheduler_error.h` | TSCH error code，AICPU SQE/RTSQ 任务描述依赖 |
-
-`src/aicpu` 保留实现范围：
-
-| 目录 | 保留原因 |
-| --- | --- |
-| `src/aicpu/base_comm/common` | AICPU data plane 依赖的公共类型、动态库适配、TP/EID/adapter 工具 |
-| `src/aicpu/base_comm/common/device` | AICPU independent op 执行态环境 |
-| `src/aicpu/base_comm/primitives` | 数据面 primitive launch context 和 AICPU C API 适配；`aiv` 子目录已删除 |
-| `src/aicpu/base_comm/resources/comm_engine_res` | AICPU thread/device thread 执行态资源 |
-| `src/aicpu/base_comm/resources/endpoint_pairs/channels/aicpu` | AICPU TS channel device 侧实现 |
-| `src/aicpu/base_comm/resources/hccp/inc/network` | 当前 AICPU channel 头直接 include 的网络基础头 |
-| `src/aicpu/coll_communicator_mgr/api_c_adpt` | AICPU comm/rank graph/device C 适配入口 |
-| `src/aicpu/coll_communicator_mgr/communicator/device` | AICPU comm lite 管理、destroy、HDC handler |
-| `src/aicpu/coll_communicator_mgr/dfx/*/aicpu` | AICPU profiling、task exception、NS recovery |
-| `src/aicpu/coll_communicator_mgr/rank_graphs` | 数据面 rank graph/topo 查询 |
-| `src/aicpu/legacy/ascend950/framework/communicator/aicpu` | A5 AICPU kernel 入口、communicator lite、daemon、HDC/MC2 handler |
-| `src/aicpu/legacy/ascend950/framework/service/aicpu` | AICPU instruction 执行和 SQE 生成规则 |
-| `src/aicpu/legacy/ascend950/framework/resource_manager/*/aicpu` | A5 lite buffer/notify/stream/transport manager |
-| `src/aicpu/legacy/ascend950/framework/dfx/aicpu` | AICPU profiling/task exception 执行态 |
-| `src/aicpu/legacy/ascend950/interface` | AICPU thread/rank graph 设备侧接口 |
-| `src/aicpu/legacy/ascend950/service/collective` | A5 collective instruction、primitive、算法模板和 topo match |
-| `src/aicpu/legacy/ascend950/unified_platform/resource/*/aicpu` | A5 lite buffer/connection/notify/stream/transport 执行资源 |
-| `src/aicpu/legacy/ascend950/framework/ccu` | 仅保留 `ccu_ins.h`、`ccu_ins_group.h`、`ccu_rank_group.h` 三个被 A5 算法 executor 头直接 include 的数据结构头 |
-| `src/aicpu/legacy/ascend950/unified_platform/pub_inc/ccu` | 仅保留 `ccu_ctx_arg.h`、`ccu_ctx_signature.h`、`ccu_task_arg.h`、`ccu_task_param.h` 四个 CCU 数据结构头 |
-| `src/aicpu/common/hccl_compat` | 仅保留 142 个被当前 A5 AICPU 代码直接 include 的历史 HCCL 公共头；无 `.cc/.cpp/.c` 进入 `libccl_kernel.so` |
-
-### 3.1 数据面头文件是否 A5 AICPU 专用
-
-asc-comm 当前保留的 487 个头文件是 `libccl_kernel.so` 的 A5 AICPU 数据面编译闭包，不等价于“全部仅 A5 AICPU 使用”。其中一部分来自 hcomm 原有公共头、历史 HCCL 兼容头和网络基础头，hcomm 当前控制面/网络运行时构建仍会使用对应原始文件。
-
-统计口径：
-
-- asc-comm 侧统计 `include/aicpu` 和 `src/aicpu` 下全部 `.h/.hpp/.hh`。
-- hcomm 侧使用 `build/device_build_control` 中 `ENABLE_HCOMM_AICPU_DATA_PLANE=OFF` 的 `.d` 依赖文件反查，避免把旧 `ccl_kernel/aicpu_custom` 数据面构建残留计入控制面使用。
-- “当前仅数据面独立 so 需要”表示在上述 hcomm 控制面 OFF 构建依赖中未命中；不代表头文件语义上不能被其他目标复用。
-
-分类结果：
-
-| asc-comm 头文件来源 | 头文件数 | 当前 hcomm 控制面/网络构建仍命中 | 当前仅 asc-comm A5 AICPU 数据面独立 so 命中 | 说明 |
-| --- | ---: | ---: | ---: | --- |
-| `include/aicpu` | 15 | 9 | 6 | HCCL/HCOMM ABI 和兼容 include；`hccl_comm.h`、`hccl_diag.h`、`hccl_inner.h`、`hccl_launch.h`、`hcomm_diag.h`、`tsch/hcomm_task_scheduler_error.h` 当前只在数据面闭包命中 |
-| `src/aicpu/common/hccl_compat` | 142 | 92 | 50 | 历史 HCCL 公共/算法/资源头；hcomm `hccd` 和 legacy 910 控制逻辑仍直接或间接依赖其中较大一部分 |
-| `src/aicpu/legacy/ascend950` | 289 | 34 | 255 | A5 相关公共类型、异常、binary stream、少量 control/common 头仍被 hcomm 控制面命中；大多数 framework/service/unified_platform AICPU lite 头当前仅数据面 so 使用 |
-| `src/aicpu/base_comm` | 26 | 11 | 15 | AICPU thread/channel 头主要为数据面使用；`hccp/inc/network` 下部分网络基础头仍被 hcomm `ra/rs/hccp_service.bin` 等网络运行时使用 |
-| `src/aicpu/coll_communicator_mgr` | 15 | 3 | 12 | rank graph 基础头仍被 hcomm `hccd` 使用；comm lite/DFX AICPU 头当前主要为数据面使用 |
-| **合计** | **487** | **149** | **338** | 当前数据面迁移保留的是 A5 AICPU 编译闭包，其中 149 个不是数据面专用头 |
-
-按模块看，其他 hcomm 模块仍使用的典型头文件如下：
-
-| hcomm 使用方 | 代表头文件 | 说明 |
-| --- | --- | --- |
-| `hccd` 控制面 / legacy 910 控制逻辑 | `hccl/base.h`、`hccl/hccl_types.h`、`hccl/hccl_res.h`、`hcomm_primitives.h`、`hcomm_res_defs.h` | 控制面资源描述、rank graph、HCOMM handle/primitive ABI 仍使用 |
-| `hccd` 控制面 / legacy 910 控制逻辑 | `common/hccl_compat/algorithm/...`、`common/hccl_compat/framework/...` | 历史 HCCL 算法、参数检查、resource manager、independent op 兼容头仍被原仓控制逻辑复用 |
-| hcomm 网络运行时 `ra/rs/ra_hdc/ra_adp/hccp_service.bin` | `base_comm/resources/hccp/inc/network/hccp*.h` | HCCP/RA/RS 网络基础协议头，不是 AICPU 专用语义；asc-comm 保留是因为 AICPU channel 数据面也 include |
-| hcomm `hccd` rank graph 路径 | `coll_communicator_mgr/rank_graphs/*.h` | rank graph/topo 查询既服务控制面，也被 AICPU 数据面恢复通信上下文时使用 |
-| A5 common/control 路径 | `legacy/ascend950/common/*`、`legacy/ascend950/common/exception/*` | 异常、基础类型、binary stream 等 A5 公共头，数据面和部分控制面都会间接 include |
-
-因此，迁移后的 asc-comm 保留这些头的原因是“数据面独立编译必须自带完整头文件闭包”。其中：
-
-- **数据面专用或近似专用**：AICPU lite communicator、kernel entrance、AICPU notify/stream/transport/resource、instruction/primitive/algorithm template 的大部分头，当前不被 hcomm 控制面 OFF 构建命中。
-- **跨控制面/数据面共同依赖**：HCOMM handle/primitive ABI、kernel 参数、rank graph、HCCL 基础类型等。
-- **非 AICPU 专用公共依赖**：HCCP 网络基础头、历史 HCCL 算法/资源/公共类型头。它们因为数据面源码 include 而被复制到 asc-comm，但语义上并不是 A5 AICPU 独占。
-
-## 4. 控制面边界
-
-控制面负责“准备、描述、下发、等待”，不直接执行 AICPU 数据搬运。
-
-主要职责：
+典型职责：
 
 - 创建通信域、rank/topo、算法选择和 op 参数。
-- 创建 Thread、Channel、Notify、Buffer、HDC 等资源。
-- 生成 `HcclKernelParamLite`，填入通信域、算法、buffer、HDC、环境配置等信息。
-- 加载 `ccl_kernel.json` 和 `libccl_kernel.so`，解析 `HcclKernelEntrance` / `HcclUpdateCommKernelEntrance`。
+- 创建或恢复 Thread、Channel、Notify、Buffer、HDC 等资源。
+- 序列化资源描述，传给 AICPU 执行态。
+- 生成 `HcclKernelParamLite`、`ThreadMgrAicpuParam`、`HcclChannelUrmaRes`、`HcommChannelRes` 等参数。
+- 加载 `ccl_kernel.json` / `libccl_kernel.so`，解析 AICPU kernel 入口。
 - 通过 `aclrtLaunchKernelWithHostArgs` / `aclrtLaunchKernelWithConfig` 下发 AICPU kernel。
-- 使用 host/device notify 做启动和完成同步。
+- 处理资源销毁、DFX/profiling、NS recovery、task exception 等管理任务。
 
-典型控制面文件仍保留在 hcomm：
+典型控制面 / 资源面接口和入口：
 
-| 模块 | 代表文件 | 说明 |
+```text
+HcclCommInit*
+HcclThreadAcquire
+HcclThreadExportToCommEngine
+HcclChannelAcquire
+HcclEngineCtxCreate / HcclEngineCtxGet / HcclEngineCtxCopy
+RunAicpuThreadInit
+RunAicpuThreadDestroy
+RunAicpuThreadSupplementNotify
+RunAicpuChannelInitV2
+RunAicpuChannelInitV3
+RunAicpuChannelDestroyV2
+RunAicpuIndOpCommInit
+RunAicpuIndOpThreadInit
+RunAicpuIndOpChannelInitV2
+RunAicpuIndOpChannelUpdateV2
+RunAicpuIndOpNotify
+RunAicpuDfxOpInfoInitV2
+RunAicpuKfcClearOpRes
+```
+
+这些入口即使位于 `libccl_kernel.so`，甚至由 AICPU 执行，也因为职责是资源初始化、资源恢复、管理或辅助控制，归入控制面 / 资源面。
+
+## 4. hcomm 当前 AICPU 代码与数据面 so
+
+hcomm 当前仍保留 AICPU 数据面代码。后续即使把数据面单独打包成新的 so，也不能用 so 名称、json/ini 注册项或导出符号来反推“数据面接口”范围。
+
+按本文口径：
+
+```text
+单独数据面 so 编译闭包 != 数据面接口集合
+```
+
+原因是一个可加载 so 为了让数据面 primitive 真正执行，通常还需要带上执行所依赖的 thread、channel、stream、transport、notify、comm 查找、DFX 或异常处理等内部实现。它们可以位于同一个数据面 so 中，但只要职责是资源创建、资源恢复、kernel launch、生命周期管理或执行态内部辅助，就不按数据面接口处理。
+
+因此：
+
+- 数据面接口只看第 2 节 API 清单。
+- `ccl_kernel.json`、`HcclKernelEntrance`、`RunAicpu*` 是 runtime/kernel launch 或资源管理入口，不是数据面接口。
+- 数据面 so 中除第 2 节清单外的源码，应按控制面 / 资源面、执行态内部实现或运行时兼容 ABI 分类。
+
+## 5. hcomm AICPU 相关代码重新归类
+
+本节只按 hcomm 当前代码职责归类，不做跨仓对比。目录名和构建目标名不能决定控制面/数据面属性，必须看接口是否属于第 2 节清单，以及代码承担的是“执行数据传输 primitive”还是“准备/恢复/管理资源”。
+
+主要内容归类如下：
+
+| 范围 | 归类 | 说明 |
 | --- | --- | --- |
-| kernel 加载 | `src/legacy/ascend950/framework/communicator/aicpu/launch_device.cc` | 解析 json，加载 so，获取入口符号 |
-| kernel 下发 | `src/legacy/ascend950/framework/device_mode/aicpu_kernel_launcher.cpp` | 组装 `HcclKernelLaunchParam` 并下发 |
-| 资源申请 | `src/base_comm/primitives/api_c_adpt/hcomm_c_adpt.cc` | Thread/Channel/EngineCtx host 侧资源 API |
-| A5 独立 op 资源管理 | `src/legacy/ascend910/framework/communicator/impl/independent_op/*` | AICPU thread/channel/resource 初始化 |
-| host 侧同步 | `src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_engine_reses/kernel_launch/hccl_kernel_launch_aicpu.cc` | H2D/D2H notify 包装 |
+| `src/base_comm/primitives/api_c_adpt/aicpu_ts_primitives_c_adpt.cc` | 数据面 API 实现 | 实现 `HcommLocal*`、`HcommWrite*`、`HcommRead*`、`Hcomm*Notify*`、`HcommBatchTransferOnThread`、`HcommAcquireComm`、`HcommReleaseComm` 等第 2 节清单内接口 |
+| `src/base_comm/primitives/api_c_adpt/aicpu_ts_sync_data_c_adpt.*` | 执行态同步辅助 | `HcommThreadSynchronize` 等未列入第 2 节，不按数据面接口处理 |
+| `src/base_comm/resources/comm_engine_res` | 控制面 / 资源面 | thread 初始化、恢复、notify 补充、销毁、thread 对象管理 |
+| `src/base_comm/resources/endpoints` | 控制面 / 资源面 | endpoint 资源抽象、通信端点创建和管理，不直接执行第 2 节 primitive |
+| `src/base_comm/resources/endpoint_pairs` | 控制面 / 资源面 + 数据面依赖的 channel/transport 对象 | 创建 channel、维护 endpoint pair、生成 `ChannelHandle`；其中 transport 对象会被数据面 API 通过 `ChannelHandle` 使用，但创建和生命周期仍是资源面 |
+| `src/coll_communicator_mgr/api_c_adpt/resource/*` | 控制面 / 资源面 C API 适配 | `HcclThreadAcquire*`、`HcclChannelGetRemoteMems` 等资源接口 |
+| `src/coll_communicator_mgr/api_c_adpt/coll_comm_res_c_adpt.cc` | 控制面 / 资源面 C API 适配 | `HcclChannelAcquire` 解析 channel 描述、创建 channel、返回 `ChannelHandle` |
+| `src/coll_communicator_mgr/communicator/device` | 控制面 / 资源面执行态 | AICPU 侧通信域管理、thread/channel/notify 资源挂接 |
+| `src/legacy/ascend950/framework/communicator/aicpu` | runtime 入口 + 控制/管理执行态 | `HcclKernelEntrance` 等是 AICPU kernel 入口，不是数据面接口 |
+| `src/legacy/ascend950/unified_platform/resource/*/aicpu` | 执行态资源实现 | lite stream、transport、notify、connection 等被数据面 API 间接使用，但本身不是第 2 节 API |
 
-## 5. 数据面边界
+## 6. 数据面 / 控制面边界重新分层
 
-数据面负责“在 AICPU 执行态消费控制面下发的上下文并编排任务队列”。
+为单独提出 AICPU 数据面代码，不能只看公开 API 清单。公开 API 只能回答“外部怎么调用数据面 primitive”，不能回答“数据面 primitive 编译和运行还依赖哪些内部对象”。本文按三层重新分层：
 
-主要职责：
+1. **公开数据面 API 层**：仅第 2 节清单内的 `Hcomm*OnThread`、batch、comm acquire/release 等接口。
+2. **公开 API / ABI 值层**：第 2 节接口签名中直接出现的句柄、枚举、描述符、地址、长度、notify 索引、`commId`。这一层是调用契约。
+3. **实现共同依赖层**：资源初始化代码创建或恢复，数据面 primitive 运行时通过 handle 转换后继续调用的内部 C++ 对象、方法和辅助类型。这个层面是单独提出 AICPU 数据面代码时真正需要闭包分析的重点。
 
-- 导出 AICPU kernel 入口：`HcclKernelEntrance`、`HcclUpdateCommKernelEntrance`。
-- 在 device 侧读取 `HcclKernelParamLite`。
-- 根据 `commIdIndex` 找到 `CommunicatorImplLite`。
-- 在 AICPU 侧恢复/访问 communicator lite、thread/channel/entity 等执行资源。
-- 将 collective op 转换为 instruction/primitive 队列。
-- 使用 Hcomm 数据面原语和 A5 lite resource 构造 SQE/RTSQ 任务。
-- 驱动本地 copy/reduce、RDMA read/write、notify、fence、batch transfer 等数据面动作。
-- 处理 profiling、task exception、NS recovery 等 AICPU 执行态逻辑。
+`ccl_kernel.json`、`HcclKernelEntrance`、`RunAicpu*`、kernel launch 参数结构本身不是数据面 API，也不是公开数据面 API/ABI 值。但其中部分 `RunAicpu*` 资源初始化入口会创建后续数据面 primitive 直接消费的 AICPU 执行态对象，例如：
 
-迁入 asc-comm 的数据面源码闭包包括：
+```text
+RunAicpuThreadInit / RunAicpuIndOpThreadInit
+  -> 创建 AicpuTsThread
+  -> 回填 ThreadHandle
+  -> HcommLocal* / HcommWrite* 通过 ThreadHandle 转回 Thread * 后调用
 
-| 模块 | 说明 |
-| --- | --- |
-| `src/aicpu/legacy/ascend950/framework/communicator/aicpu` | A5 AICPU kernel 入口、lite communicator、HDC lite、NS recovery、daemon |
-| `src/aicpu/legacy/ascend950/framework/service/aicpu` | AICPU instruction 执行与 SQE 规则 |
-| `src/aicpu/legacy/ascend950/unified_platform/resource/*/aicpu` | A5 lite buffer/connection/notify/stream/transport |
-| `src/aicpu/base_comm/primitives/api_c_adpt/aicpu_ts_*` | AICPU TS 数据面 Hcomm primitive 实现 |
-| `src/aicpu/base_comm/resources/comm_engine_res/threads/*aicpu*` | AICPU thread/device thread 执行态 |
-| `src/aicpu/base_comm/resources/endpoint_pairs/channels/aicpu` | AICPU channel device 侧实现 |
-| `src/aicpu/coll_communicator_mgr/communicator/device` | AICPU comm/device 管理 |
-| `src/aicpu/coll_communicator_mgr/dfx/*/aicpu` | AICPU profiling、task exception、NS recovery |
-| `src/aicpu/legacy/ascend950/service/collective` | A5 AICPU collective instruction、primitive、算法模板和 topo match |
-| `src/aicpu/common/hccl_compat` | 仅作为历史 HCCL 公共头兼容闭包保留，不迁入任何非 A5 数据面实现源码 |
+RunAicpuChannelInitV2 / RunAicpuIndOpChannelInitV2
+  -> 创建 UbTransportLiteImpl / P2PTransportLiteImpl / RoceTransportLiteImpl
+  -> 回填 ChannelHandle
+  -> HcommWrite* / HcommRead* / HcommBatchTransfer* 通过 ChannelHandle 转回 transport 后调用
+```
 
-CCU 相关目录的处理原则：
+所以这些入口仍按控制面 / 资源面职责归类，但它们的 **AICPU 侧对象创建实现** 是数据面实现闭包的一部分。这里的结论不是“`RunAicpu*` 是数据面接口”，而是“部分 `RunAicpu*` 创建了数据面 primitive 后续必须解释和调用的对象”。
 
-- 不迁移独立公开 CCU 入口，asc-comm 根目录不保留 `include/ccu`、`pkg_inc/hcomm/ccu`、根级 `pkg_inc` 或根级 `externel_depends`；`include/aicpu` 下也不保留 `pkg_inc`、`externel_depends` 目录形态。
-- 已删除独立 CCU/AIV 实现目录，包括 `base_comm/resources/ccu`、`endpoint_pairs/channels/ccu`、`legacy/ascend950/unified_platform/ccu`、`legacy/ascend950/unified_platform/resource/ccu_transport`、`legacy/ascend950/framework/aiv`、`legacy/ascend950/unified_platform/aiv`。
-- 当前仅保留 7 个被 A5 算法 executor 头直接 include 的 CCU 数据结构头：`ccu_ins.h`、`ccu_ins_group.h`、`ccu_rank_group.h`、`ccu_ctx_arg.h`、`ccu_ctx_signature.h`、`ccu_task_arg.h`、`ccu_task_param.h`。
-- 后续若要彻底剥离这些 CCU 头，需要先在 A5 AICPU 算法侧拆分 `CcuInstruction`、`RankGroup`、`CcuTaskParam` 等直接 include 的接口，不能只按目录名删除。
+### 6.1 公开 API / ABI 值层
 
-## 6. 运行时耦合点
+公开层交界项如下。这一层只描述接口调用契约，不等价于实现闭包。
 
-| 耦合点 | 控制面 | 数据面 | 约束 |
+| 交界项 | 为什么算公开交界 | 典型生产方 | 典型消费方 |
 | --- | --- | --- | --- |
-| so/json 名称 | `HcclKernelLaunchParam::soName` 默认 `libccl_kernel.so` | asc-comm 产出同名 so/json | 名称变更必须同步 hcomm 加载逻辑 |
-| 入口符号 | 加载 `HcclKernelEntrance` / `HcclUpdateCommKernelEntrance` | 导出这两个 C ABI 符号 | 函数签名必须保持 `uint32_t(void *)` |
-| kernel 参数 | 填充 `HcclKernelParamLite` | reinterpret 并消费该结构 | 结构体布局、字段含义、对齐必须保持一致 |
-| 通信域索引 | 写入 `comm.idIndex`、`comm.commId` | 通过 `CommunicatorImplLiteMgr` 查找执行态 comm | id 分配与生命周期必须一致 |
-| Thread/Channel 句柄 | 控制面创建并序列化资源 | 数据面把句柄映射为 AICPU thread/channel 对象 | 句柄类型和资源实体布局必须稳定 |
-| HDC | 控制面填 `HDCommunicateParams` | 数据面 `HDCommunicateLite` 使用 | H2D/D2H cache/flag 地址语义必须一致 |
-| Host/device notify | 控制面 record/wait | 数据面 wait/record | notify ID、timeout、顺序必须一致 |
-| op 描述 | 控制面从 `CollOperator` 填 op 字段 | 数据面按 `CollAlgOperator` 编排 | opType/dataType/reduceOp/count/root 等枚举值必须一致 |
-| batch/变长参数 | 控制面准备 alltoallv、batchSendRecv 等描述 | 数据面解析变长描述 | 指针所指 device buffer 布局必须一致 |
+| `ThreadHandle` 句柄值 | 数据面多数 API 的第一个参数；类型只是 `uint64_t`，公开契约是“该值代表当前执行态内有效的 thread 句柄” | `HcclThreadAcquire`、`HcclThreadAcquireWithConfig`、`HcclThreadAcquireWithStream` | `HcommLocalCopyOnThread`、`HcommLocalReduceOnThread`、`HcommThreadNotify*OnThread`、`HcommWrite*OnThread`、`HcommRead*OnThread`、`HcommBatchTransferOnThread`、`HcommChannelFenceOnThread` 等 |
+| `ChannelHandle` 句柄值 | 通信类数据面 API 的 channel 参数；类型只是 `uint64_t`，公开契约是“该值代表当前执行态内有效的 channel/transport 句柄” | `HcclChannelAcquire`、`MyRank::CreateChannels`、`HcommCollectiveChannelCreate` / `ChannelProcess::CreateChannelsLoop` | `HcommWrite*OnThread`、`HcommRead*OnThread`、`HcommChannelNotify*OnThread`、`HcommBatchTransferOnThread`、`HcommChannelFenceOnThread`、`HcommChannelDrainOnThread` |
+| `HcommDataType` / `HcommReduceOp` | 直接出现在 reduce 类数据面 API 签名中，决定规约语义 | 数据面 API 调用方按算子语义填入；可能来自上层 op/算法参数 | `HcommLocalReduceOnThread`、`HcommWriteReduceOnThread`、`HcommReadReduceOnThread`、`HcommWriteReduceWithNotifyOnThread` |
+| `HcommBatchTransferDesc` / `HcommTransferType` | `HcommBatchTransferOnThread` 的数据面参数，描述一批 write/read/reduce/notify 任务 | 数据面 API 调用方构造描述符数组 | `HcommBatchTransferOnThread`，进一步由 A5 UB transport 或 CPU transport 解析 |
+| `void *dst/src`、`count/len` | 数据面 API 直接操作的本地/远端地址和长度 | 上层调用方；地址可能来自 buffer 管理、对称内存或 channel 远端内存查询 | local copy/reduce、write/read、batch transfer |
+| `notifyIdx` / `remoteNotifyIdx` / `localNotifyIdx` | 数据面 notify API 使用的通知索引；notify 数量和资源由资源面准备 | thread/channel 创建时配置 notify 数量，调用方选择索引 | `HcommThreadNotify*OnThread`、`HcommChannelNotify*OnThread`、`HcommWrite*WithNotifyOnThread`、batch notify 描述 |
+| `commId` | 第 2 节把 `HcommAcquireComm` / `HcommReleaseComm` 纳入数据面接口，因此 `commId` 是数据面执行上下文查找键 | 通信域初始化后形成的 comm 标识 | `HcommAcquireComm`、`HcommReleaseComm` |
 
-## 7. 共同依赖的数据结构
+### 6.2 实现共同依赖层
 
-这些结构是控制面和数据面共同 ABI，后续修改需要同时评审 hcomm 与 asc-comm。
+实现层共同依赖不是看“接口是否公开”，而是看下面条件是否成立：
 
-| 数据结构 | 所在文件 | 作用 |
-| --- | --- | --- |
-| `HcclKernelLaunchParam` | hcomm: `src/legacy/ascend950/framework/communicator/aicpu/kernel_param_lite.h`；asc-comm: `src/aicpu/legacy/ascend950/framework/communicator/aicpu/kernel_param_lite.h` | 控制面下发 kernel 时的外层参数，包含 so/kernel/op 名称 |
-| `HcclKernelParamLite` | 同上 | A5 AICPU kernel 主 ABI，承载 binary resource、comm、op、HDC、env |
-| `HcclAicpuCommunicatorLite` | 同上 | 通信域 lite 描述，含 idIndex、rank、device、opBaseScratch、opCounter |
-| `HcclAicpuOpLite` | 同上 | 单次 collective op 描述，含 `CollAlgOperator`、input/output/scratch、batch 地址 |
-| `HcclAicpuLocBufLite` | 同上 | AICPU 可访问 buffer 描述，含 addr/size/token |
-| `HcclDeviceEnvConfigLite` | 同上 | AICPU 执行超时和 task exception 开关 |
-| `HDCommunicateParams` | hcomm: `src/legacy/ascend950/framework/communicator/hdc_param.h`；asc-comm: `src/aicpu/legacy/ascend950/framework/communicator/hdc_param.h` | host/device HDC 通信 buffer 和 flag 地址 |
-| `CollAlgOperator` / `BaseCollOperator` | hcomm: `src/legacy/ascend950/service/collective/coll_operator.h`；asc-comm: `src/aicpu/legacy/ascend950/service/collective/coll_operator.h` | 数据面算法编排使用的 collective op 统一描述 |
-| `ThreadHandle` / `ChannelHandle` | hcomm: `include/hcomm_res_defs.h`、`include/hcomm_primitives.h`；asc-comm: `include/aicpu/hcomm_res_defs.h`、`include/aicpu/hcomm_primitives.h` | 控制面分配、数据面消费的线程/通道句柄 |
-| `ThreadConfig` | hcomm: `include/hcomm_res_defs.h`；asc-comm: `include/aicpu/hcomm_res_defs.h` | Thread 资源 ABI，含 notify 数 |
-| `HcommChannelDesc` | hcomm: `include/hcomm_res_defs.h`；asc-comm: `include/aicpu/hcomm_res_defs.h` | Channel 建链控制面输入，影响数据面 channel entity |
-| `CommEngine` / `CommProtocol` / `EndpointDesc` / `CommMem` | hcomm: `include/hcomm_res_defs.h`；asc-comm: `include/aicpu/hcomm_res_defs.h` | 通信引擎、协议、端点、内存元数据 |
-| `HcommBatchTransferDesc` | hcomm: `include/hcomm_primitives.h`；asc-comm: `include/aicpu/hcomm_primitives.h` | 数据面 batch transfer ABI |
-| `RdmaSqContextLite` / `RdmaCqContextLite` | hcomm: 控制面打包到资源二进制；asc-comm: `src/aicpu/legacy/ascend950/unified_platform/resource/connection/aicpu/rdma_conn_lite_v2.h` | 数据面解析 RDMA SQ/CQ lite 上下文 |
+```text
+AICPU 资源初始化代码创建/恢复某对象
+  -> 该对象地址被编码为 ThreadHandle / ChannelHandle 等 uint64_t
+  -> 数据面 primitive 把该 uint64_t 转回 C++ 对象指针
+  -> 数据面 primitive 调用该对象的方法完成 copy/reduce/write/read/notify/fence/batch
+```
 
-## 8. 边界原则
+满足这条链路的代码，就是单独提出 AICPU 数据面代码时必须评审的实现闭包。当前 hcomm 中主要包括：
 
-- 控制面可以持有资源管理和下发逻辑，hcomm 默认构建不再产出数据面 so。
-- 数据面可以复制/维护执行态所需的 ABI 头和算法/资源闭包，但不能反向依赖 hcomm 路径。
-- 运行时接口优先保持 C ABI 和显式 POD 结构，避免跨仓 C++ 对象生命周期耦合。
-- 共同 ABI 修改需要版本化或兼容处理，例如 `CommAbiHeader`、`HCOMM_CHANNEL_VERSION` 这种模式。
-- `libccl_kernel.so` 名称和入口符号是当前兼容 hcomm 控制面的关键，不建议在本次迁移中改名。
+| 共同依赖项 | 资源初始化侧使用方式 | 数据面 primitive 侧使用方式 | 拆分含义 |
+| --- | --- | --- | --- |
+| `Thread` / `AicpuTsThread` | `RunAicpuThreadInit` / `RunAicpuIndOpThreadInit` 进入后，根据 uniqueId 创建 `AicpuTsThread`，并把对象地址回填为 `ThreadHandle` | `HcommLocal*`、`HcommThreadNotify*`、`HcommWrite*` 等把 `ThreadHandle` 转为 `Thread *`，调用 `LocalCopy`、`LocalReduce`、`LocalNotifyWait`、`GetStreamLitePtr` | 必须随数据面闭包处理，或抽出稳定内部 ABI；否则 primitive 只有 `uint64_t`，没有可调用对象 |
+| `StreamLite` / RTSQ 执行能力 | `AicpuTsThread::Init` / `DeviceInit` 初始化 A5 stream lite、SQ/CQ/RTSQ 相关上下文 | primitive 通过 `Thread::GetStreamLitePtr` 取得 `StreamLite *`，传入 transport 的 `Write`、`Read`、`Post`、`WaitWithTimeout`、`ExecuteBatchTransfer` | `RdmaSqContextLite` 等资源描述不一定是 primitive 直接结构，但恢复出的 `StreamLite` 执行能力是闭包依赖 |
+| `LocalNotify` / notify 对象 | thread/channel 初始化创建或恢复 notify，决定 notify id、数量和索引含义 | thread notify primitive 通过 `Thread::GetNotify` 取 notify id；channel notify primitive 通过 transport `Post` / `WaitWithTimeout` 使用 notify index | notify 对象实现和索引语义需要保持一致 |
+| `BaseTransportLiteImpl` / `UbTransportLiteImpl` / `P2PTransportLiteImpl` / `RoceTransportLiteImpl` | `RunAicpuChannelInit*` / `RunAicpuIndOpChannelInit*` 解析 host 打包资源，创建 AICPU 侧 transport 对象，并把地址回填为 `ChannelHandle` | `HcommWrite*`、`HcommRead*`、`HcommChannelNotify*`、`HcommBatchTransferOnThread`、`HcommChannelFenceOnThread` 把 `ChannelHandle` 转为 transport 后调用方法 | channel/transport 类定义、实现、对象生命周期和方法语义是数据面闭包核心 |
+| `RmaBufferLite` / `Buffer` / `ReduceIn` / `WithNotifyIn` | transport lite 方法定义这些内部入参并解释其中字段 | primitive 构造这些入参后调用 `Write`、`Read`、`WriteReduce`、`WriteWithNotify` 等 | 不是公开 API，但 primitive 与 transport 之间是强编译依赖 |
+| dtype/reduce 映射表和 A5 内部枚举 | transport 使用 `Hccl::DataType` / `Hccl::ReduceOp` 执行 reduce | primitive 把 `HcommDataType` / `HcommReduceOp` 映射到 A5 内部枚举 | reduce primitive 闭包需要包含映射和内部枚举定义 |
+| batch transfer 解析逻辑 | `UbTransportLiteImpl::ExecuteBatchTransfer` 解析 `HcommBatchTransferDesc` 并生成 transport 操作 | `HcommBatchTransferOnThread` 直接把 desc 数组交给 `ExecuteBatchTransfer` | batch 描述符是公开参数，具体解析和下发是实现共同依赖 |
+| `LaunchContext` / batch launch 线程记录 | primitive 调用 `AddThread` 记录当前线程使用过的 `ThreadHandle`，batch/fence/launch 路径再统一处理 | `HcommLocal*`、`HcommWrite*`、`HcommBatchModeStart/End`、`HcommFenceOnThread` 等使用 | 如果数据面 so 独立，launch context 的 thread 记录、dispatch、timeout 策略也要随闭包处理 |
 
-## 9. 本次构建验证
+### 6.3 不按实现共同依赖处理的项
 
-- asc-comm：`bash build.sh`，生成 `libccl_kernel.so` 和 `ccl_kernel.json`。
-- hcomm：`cmake -S cmake/device -B build/device_build ... -DENABLE_HCOMM_AICPU_DATA_PLANE=OFF` 后执行 `cmake --build build/device_build -j8`，默认只构建控制面/兼容包目标，生成 `libhccd.so`。
+以下项不应列为第 2 节数据面 API，也不应直接列为“数据面 primitive 与资源初始化共同持有的实现对象”。它们可能仍是控制面与 AICPU 执行态 ABI，或会间接影响对象创建，但分析口径要分清：
+
+- `ccl_kernel.json`、`framework/device/framework/ccl_kernel.ini`、`HcclKernelEntrance`、`RunAicpu*`：runtime/kernel launch 或资源管理入口，不是数据面 API。只有其中创建 `Thread` / transport 等对象的 AICPU 侧实现，才进入数据面闭包评审。
+- `HcclKernelLaunchParam`、`HcclKernelParamLite`、`HcclAicpuCommunicatorLite`、`HcclAicpuOpLite`、`HDCommunicateParams`、`CollAlgOperator`：属于 AICPU kernel/collective 执行 ABI 或内部执行描述，不是第 2 节 Hcomm 数据面 API 的直接参数。
+- `ThreadConfig`、`HcclChannelDesc`、`HcommChannelDesc`、`EndpointDesc`、`CommMem`：属于资源创建、建链或查询结构；它们间接决定 `ThreadHandle`、`ChannelHandle`、地址或 notify 数量，但自身不是数据面 primitive 直接消费的实现对象。
+- `RdmaSqContextLite` / `RdmaCqContextLite` 这类 RTSQ 资源描述：不是公开数据面参数，也不是 primitive 直接转换的对象；但如果修改会改变 `StreamLite` 初始化和 SQE/RTSQ 下发能力，需要按 `StreamLite` 闭包影响继续评估。
+
+## 7. 共同 ABI 值、实现对象与调用链核对
+
+本节不只统计公开接口，还核对“谁创建对象、谁保存生命周期、谁把 handle 转回对象、谁调用方法”。这才是单独提出 AICPU 数据面代码的依据。
+
+`ThreadHandle` / `ChannelHandle` 都只是 `uint64_t` typedef，不是复杂数据结构；`uint64_t` 本身不能构成真正的实现共同依赖。真正共同依赖的是句柄背后的 AICPU 执行态对象，以及双方对“这个整数就是某类对象地址”的约定：
+
+```text
+公开 ABI 值：ThreadHandle / ChannelHandle = uint64_t
+实现共同对象：AicpuTsThread / transport lite 对象
+关键约定：资源初始化回填对象地址，primitive 原样 reinterpret_cast 回对象指针
+```
+
+### 7.1 `ThreadHandle` 与 `Thread` / `AicpuTsThread`
+
+`ThreadHandle` 是公开 ABI 值，不是结构体。`Thread` / `AicpuTsThread` 才是实现层共同依赖对象：AICPU 资源初始化阶段创建 `AicpuTsThread`，把对象地址回填成 `ThreadHandle`；AICPU 数据面 primitive 再把 `ThreadHandle` 转回 `Thread *` 并调用其方法。
+
+这里不能理解为 host 控制面和 AICPU 数据面共同持有同一个 `Thread` 对象。AICPU 场景下，控制面通过 AICPU init kernel 让 AICPU 侧创建 `AicpuTsThread`，再把 AICPU 侧对象地址回填成 `uint64_t`。数据面后续使用的是这个 AICPU 执行态内有效的句柄值。
+
+调用链：
+
+```text
+HcclThreadAcquire / HcclThreadAcquireWithConfig / HcclThreadAcquireWithStream
+  -> src/coll_communicator_mgr/api_c_adpt/resource/thread_c_adpt.cc
+  -> CollComm::GetCommEngineResMgr / hcclComm::GetIndependentOp().GetCommEngineResMgr
+  -> HcclThreadAcquireV2 / HcclThreadAcquire / HcclThreadAcquireWithStream
+  -> src/base_comm/resources/comm_engine_res/threads/thread.cc
+  -> StoreThreadHandles
+  -> AicpuLaunchMgr::ThreadKernelLaunchForBase
+  -> RunAicpuThreadInit / RunAicpuIndOpThreadInit
+  -> AicpuThreadProcess::AicpuThreadInit / AicpuIndopProcess::AicpuIndOpThreadInit
+  -> AicpuThreadProcess::InitThreads / CollCommAicpu::InitThreads
+  -> std::make_shared<AicpuTsThread>(threadUniqueId)
+  -> AicpuTsThread::Init
+  -> threadArray[i] = reinterpret_cast<ThreadHandle>(outThreads[i].get())
+  -> StoreThreadHandles 将 AICPU 回填的 ThreadHandle 返回给调用方
+
+ThreadHandle
+  -> HcommLocalCopyOnThread / HcommLocalReduceOnThread / HcommThreadNotifyWaitOnThread / ...
+  -> src/base_comm/primitives/api_c_adpt/aicpu_ts_primitives_c_adpt.cc
+  -> AddThread(thread)
+  -> reinterpret_cast<Thread *>(thread)
+  -> Thread::LocalCopy / Thread::LocalReduce / Thread::LocalNotifyWait / transport 操作
+```
+
+典型代码点：
+
+- `HcclThreadAcquire` 用 `ThreadConfig` 构造 thread 资源参数，并通过 `threads` 输出最终 handle。
+- `StoreThreadHandles` 在 AICPU engine 下不是直接返回 host `Thread *`，而是启动 AICPU thread init 并接收 AICPU 侧回填的 handle。
+- `AicpuThreadProcess::InitThreads` / `CollCommAicpu::InitThreads` 创建 `AicpuTsThread`，把 `outThreads[i].get()` 回填到 `threadArray[i]`。
+- `HcommLocalCopyOnThread`、`HcommLocalReduceOnThread`、`HcommThreadNotifyWaitOnThread` 中都先 `AddThread(thread)`，再 `reinterpret_cast<Thread *>(thread)`。
+
+结论：
+
+- 公开边界共同依赖：`ThreadHandle` 的 `uint64_t` 句柄 ABI 和生命周期语义。
+- 实现层共同依赖：`Thread` 基类接口、`AicpuTsThread` 具体实现、`Thread::LocalCopy` / `Thread::LocalReduce` / `Thread::LocalNotifyWait` / `GetStreamLitePtr` 等数据面会调用的方法。
+- `ThreadConfig` 只影响资源面创建 thread，数据面 API 不接收它，因此它是资源创建输入，不是数据面 API 参数结构。
+
+### 7.2 `ChannelHandle` 与 transport/channel 实现对象
+
+`ChannelHandle` 是公开 ABI 值，不是结构体。`BaseTransportLiteImpl`、`UbTransportLiteImpl`、`P2PTransportLiteImpl`、`RoceTransportLiteImpl` 等才是实现层共同依赖对象：AICPU channel 初始化阶段创建这些对象并把地址回填成 `ChannelHandle`；AICPU 数据面 primitive 再把 `ChannelHandle` 转回对应 transport 对象并调用其方法。
+
+AICPU 场景下，控制面不是把 host `Channel *` 直接交给数据面使用，而是把 channel 资源描述传给 AICPU channel init 入口。AICPU 侧解析资源描述，创建 `UbTransportLiteImpl` / `P2PTransportLiteImpl` / `RoceTransportLiteImpl` 等对象，再把 AICPU 侧对象地址回填成 `ChannelHandle`。
+
+调用链：
+
+```text
+HcclChannelAcquire
+  -> src/coll_communicator_mgr/api_c_adpt/coll_comm_res_c_adpt.cc
+  -> ProcessHcclResPackReq
+  -> MyRank::CreateChannels
+  -> MyRank::BatchCreateChannels
+  -> EndpointPair::CreateChannel
+  -> HcommCollectiveChannelCreate
+  -> ChannelProcess::CreateChannelsLoop
+  -> Channel::CreateChannel
+  -> hostChannelHandles[i] = reinterpret_cast<ChannelHandle>(channelPtr.get())
+  -> MyRank::CreateChannels 检测 AICPU engine
+  -> ChannelProcess::ChannelKernelLaunchForComm
+  -> host channel H2DResPack
+  -> devicePackBuf / deviceChannelList
+  -> RunAicpuIndOpChannelInitV2 / RunAicpuChannelInitV2
+  -> AicpuChannelProcess::AicpuChannelInit / CollCommAicpu::AllocChannelResource
+  -> AicpuChannelProcess::ParsePackData / CollCommAicpu::ParsePackData
+  -> std::make_unique<UbTransportLiteImpl/P2PTransportLiteImpl/RoceTransportLiteImpl>(transpUniqueId)
+  -> channelList[index] = reinterpret_cast<ChannelHandle>(transport.get())
+  -> deviceChannelList 拷回 host channelHandles
+  -> FillChannelD2HMap 记录 device handle -> host handle 映射
+
+ChannelHandle
+  -> HcommWriteOnThread / HcommReadOnThread / HcommChannelNotifyWaitOnThread / HcommBatchTransferOnThread / ...
+  -> src/base_comm/primitives/api_c_adpt/aicpu_ts_primitives_c_adpt.cc
+  -> A5: reinterpret_cast<BaseTransportLiteImpl *>(channel) 或 reinterpret_cast<UbTransportLiteImpl *>(channel)
+  -> CPU/非 A5: reinterpret_cast<Transport *>(channel)
+  -> Write / Read / Post / WaitWithTimeout / ExecuteBatchTransfer / Fence
+```
+
+典型代码点：
+
+- `ChannelProcess::CreateChannelsLoop` 先创建 host channel，并将 host `Channel *` 转成 host handle。
+- `ChannelProcess::ChannelKernelLaunchForComm` 将 host channel 的资源描述打包到 device，启动 AICPU channel init。
+- `AicpuChannelProcess::ParsePackData` / `CollCommAicpu::ParsePackData` 在 AICPU 侧创建 transport lite 对象，把对象地址回填成 `ChannelHandle`。
+- `ChannelKernelLaunchForComm` 将 AICPU 回填的 `deviceChannelList` 拷回给 host 侧 `channelHandles`。
+- `HcommWriteOnThread` 在 A5 路径将 `channel` 转为 `BaseTransportLiteImpl *` 后执行 `Write`。
+- `HcommBatchTransferOnThread` 在 A5 路径将 `channel` 转为 `UbTransportLiteImpl *` 后执行 `ExecuteBatchTransfer`。
+
+结论：
+
+- 公开边界共同依赖：`ChannelHandle` 的 `uint64_t` 句柄 ABI 和生命周期语义。
+- 实现层共同依赖：AICPU transport/channel 对象接口和布局，尤其是 `BaseTransportLiteImpl`、`UbTransportLiteImpl` 及其 `Write` / `Read` / `Post` / `WaitWithTimeout` / `ExecuteBatchTransfer` / `Fence` 等数据面调用的方法。
+- `HcclChannelDesc`、`HcommChannelDesc`、`EndpointDesc`、`CommProtocol`、`CommEngine` 是建链输入和资源属性；它们由资源面消费并间接决定 transport 对象如何创建，但不是数据面 API 直接参数结构。
+
+### 7.3 `HcommDataType` / `HcommReduceOp`
+
+这两个枚举直接出现在 reduce 类数据面 API 签名中，因此属于数据面 API 契约。它们不是资源管理结构，但会把上层算子语义传入数据面 primitive。
+
+调用链：
+
+```text
+调用方确定 reduce 的 dataType/reduceOp
+  -> HcommLocalReduceOnThread(thread, dst, src, count, dataType, reduceOp)
+     或 HcommWriteReduceOnThread(thread, channel, dst, src, count, dataType, reduceOp)
+     或 HcommReadReduceOnThread(thread, channel, dst, src, count, dataType, reduceOp)
+     或 HcommWriteReduceWithNotifyOnThread(...)
+  -> src/base_comm/primitives/api_c_adpt/aicpu_ts_primitives_c_adpt.cc
+  -> IsSupportReduce / CheckDataTypeAndReduceOp
+  -> A5: mapHcommDataTypeToA5 / mapHcommReduceOpToA5
+  -> transportLitePtr->WriteReduce / ReadReduce / WriteReduceWithNotify
+```
+
+结论：`HcommDataType` / `HcommReduceOp` 是数据面 API 枚举契约。只有当控制/算法层把自身 op 参数映射成这两个枚举再调用 `Hcomm*Reduce*` 时，才形成控制/算法语义到数据面 API 的参数传递。
+
+### 7.4 `HcommBatchTransferDesc` / `HcommTransferType`
+
+`HcommBatchTransferDesc` 是 `HcommBatchTransferOnThread` 的直接入参，因此属于数据面 API 参数结构。它描述的是一次数据面批量传输任务，不是资源创建结构。
+
+调用链：
+
+```text
+调用方构造 HcommBatchTransferDesc[]
+  -> 每个 desc 通过 HcommTransferType 指定 write/read/reduce/notify 等动作
+  -> HcommBatchTransferOnThread(thread, channel, transferDescs, transferDescNum)
+  -> src/base_comm/primitives/api_c_adpt/aicpu_ts_primitives_c_adpt.cc
+  -> A5: reinterpret_cast<UbTransportLiteImpl *>(channel)
+  -> UbTransportLiteImpl::ExecuteBatchTransfer(streamLitePtr, transferDescs, transferDescNum)
+  -> ParseData / ParasReduceData
+  -> Write / Read / WriteReduce / ReadReduce / Post 等 transport 操作
+```
+
+结论：`HcommBatchTransferDesc` / `HcommTransferType` 是数据面 API 内部任务描述。它和 `HcclKernelParamLite`、`CollAlgOperator` 这类 kernel/collective 参数不是同一类边界。
+
+### 7.5 内存地址与 `CommMem`
+
+`CommMem` 本身不是数据面 API 参数。它属于资源查询或对称内存回填结构；数据面 API 最终只接收 `void *dst/src`、`len/count`。
+
+典型资源链：
+
+```text
+HcclChannelAcquire
+  -> MyRank::CreateChannels
+  -> channel 建链并交换远端内存
+  -> HcclChannelGetRemoteMems / MyRank::ChannelGetRemoteMems / HcommChannelGetRemoteMems
+  -> 返回 CommMem 列表
+  -> 上层选择 remoteMems[i].addr / size
+  -> HcommWriteOnThread(thread, channel, remoteAddr, localAddr, len)
+     或 HcommReadOnThread(thread, channel, localAddr, remoteAddr, len)
+```
+
+结论：`CommMem` 是资源查询结构，不是共同数据面结构；真正进入数据面 API 的是从 `CommMem` 中取出的地址和长度。
+
+### 7.6 notify 索引
+
+notify 索引不是结构体，但它是资源面和数据面之间的重要值。资源面在 thread/channel 创建时决定 notify 数量，数据面 API 使用具体索引执行 wait/record。
+
+调用链：
+
+```text
+HcclThreadAcquire(... notifyNumPerThread ...)
+  -> ThreadConfig.notifyNumPerThread
+  -> 创建带 notify 的 ThreadHandle
+  -> HcommThreadNotifyRecordOnThread(thread, dstThread, dstNotifyIdx)
+     或 HcommThreadNotifyWaitOnThread(thread, notifyIdx, timeout)
+  -> Thread::GetNotify(notifyIdx)
+  -> Thread::LocalNotifyRecord / Thread::LocalNotifyWait
+
+HcclChannelAcquire(... HcclChannelDesc.notifyNum ...)
+  -> 创建带 notify 的 ChannelHandle
+  -> HcommChannelNotifyRecordOnThread(thread, channel, remoteNotifyIdx)
+     或 HcommChannelNotifyWaitOnThread(thread, channel, localNotifyIdx, timeout)
+  -> BaseTransportLiteImpl::Post / WaitWithTimeout
+```
+
+结论：`notifyIdx` 是共同契约值；`ThreadConfig`、`HcclChannelDesc` 仍是资源创建输入，不是数据面 API 结构。
+
+### 7.7 共同依赖分类汇总
+
+| 类别 | 项目 | 公开数据面 API/ABI | 实现共同依赖 | 说明 |
+| --- | --- | --- | --- | --- |
+| 句柄值 | `ThreadHandle` | 是 | 否，句柄值本身不是对象 | API 直接传递的 `uint64_t`；真正的共同依赖是它在 AICPU 执行态内指向 `Thread` / `AicpuTsThread` 的语义 |
+| 句柄值 | `ChannelHandle` | 是 | 否，句柄值本身不是对象 | API 直接传递的 `uint64_t`；真正的共同依赖是它在 AICPU 执行态内指向 transport lite 对象的语义 |
+| 句柄转换约定 | `reinterpret_cast<Thread *>(thread)` / `reinterpret_cast<BaseTransportLiteImpl *>(channel)` | 否 | 是 | 资源初始化回填对象地址，primitive 原样转回对象指针；这是实现共同依赖的关键约定 |
+| Thread 实现对象 | `Thread` / `AicpuTsThread` | 否 | 是 | AICPU 资源初始化创建，数据面 primitive 转回 `Thread *` 后调用 |
+| Channel/transport 实现对象 | `BaseTransportLiteImpl` / `UbTransportLiteImpl` / `P2PTransportLiteImpl` / `RoceTransportLiteImpl` | 否 | 是 | AICPU channel 初始化创建，数据面 write/read/notify/batch/fence 调用 |
+| 数据面执行上下文 | `StreamLite` / RTSQ 执行能力 | 否 | 是 | `AicpuTsThread` 持有并通过 `GetStreamLitePtr` 暴露给 primitive 和 transport |
+| notify 实现对象 | `LocalNotify` / `NotifyLite` 等 notify 实现 | 否 | 是 | thread/channel 初始化创建，数据面 wait/record 使用 notify id/index |
+| transport 内部入参 | `RmaBufferLite` / `Buffer` / `ReduceIn` / `WithNotifyIn` | 否 | 是 | primitive 构造后传给 transport lite 方法 |
+| 数据面 API 参数结构 | `HcommBatchTransferDesc` / `HcommTransferType` | 是 | 是，作为 primitive 到 transport 的共同输入 | `HcommBatchTransferOnThread` 直接入参，`UbTransportLiteImpl::ExecuteBatchTransfer` 继续解析 |
+| 数据面 API 枚举 | `HcommDataType` / `HcommReduceOp` | 是 | 是，作为 primitive 到 transport 的语义输入 | reduce 类 API 入参，数据面映射到 A5 内部 dtype/reduce |
+| 数据面辅助状态 | `LaunchContext` / `g_threadLaunchCtx` | 否 | 是 | `AddThread`、batch mode、dispatch、timeout 等 primitive 执行路径依赖 |
+| 资源创建输入 | `ThreadConfig` | 否 | 否 | 只影响 thread 创建；数据面 API 不接收，primitive 也不转回该结构 |
+| 资源创建输入 | `HcclChannelDesc` / `HcommChannelDesc` / `EndpointDesc` / `CommEngine` / `CommProtocol` | 否 | 间接 | 只用于建链和资源恢复；间接决定 transport 对象，但数据面 API 不直接接收 |
+| 资源查询结构 | `CommMem` | 否 | 间接 | 资源接口返回内存描述；数据面 API 最终只使用其中地址和长度 |
+
+### 7.8 对单独提出 AICPU 数据面代码的拆分结论
+
+按实现共同依赖口径，单独提出 AICPU 数据面代码时不能只迁移 `src/base_comm/primitives/api_c_adpt/aicpu_ts_primitives_c_adpt.cc`。至少还要处理下列闭包：
+
+| 闭包 | 为什么必须处理 |
+| --- | --- |
+| `Thread` / `AicpuTsThread` / `StreamLite` / `LocalNotify` | primitive 会把 `ThreadHandle` 转成 `Thread *`，并继续调用 thread、stream、notify 能力 |
+| AICPU channel/transport lite 实现 | primitive 会把 `ChannelHandle` 转成 transport 对象，并调用 write/read/notify/batch/fence 方法 |
+| AICPU thread/channel 资源初始化中的对象创建代码 | 这些代码职责仍是控制面 / 资源面，但它们创建数据面后续使用的 AICPU 侧对象并回填 handle；如果不随闭包处理，数据面 primitive 拿不到可解释的对象地址 |
+| `LaunchContext` / batch / fence / dispatch 辅助逻辑 | primitive 调用 `AddThread` 记录 thread，batch/fence/launch 路径依赖这些状态和调度函数 |
+| transport 内部类型和 batch 解析逻辑 | primitive 与 transport 之间通过 `RmaBufferLite`、`ReduceIn`、`WithNotifyIn`、`ExecuteBatchTransfer` 等内部接口耦合 |
+| dtype/reduce 映射和 A5 内部枚举 | reduce primitive 和 transport 方法共同依赖这些类型转换 |
+
+因此，代码拆分时建议按下面规则处理：
+
+```text
+公开数据面 API 文件
+  + AICPU 执行态对象实现
+  + 创建这些执行态对象的 AICPU 资源初始化实现
+  + primitive 调用 transport/thread 所需的内部类型、状态和工具
+= AICPU 数据面可独立编译闭包
+```
+
+保留在 host 控制面的部分应是通信域创建、资源描述准备、host 侧建链调度、kernel launch 调用、DFX/恢复等管理逻辑；但只要某个 AICPU 资源初始化实现会直接构造数据面运行时对象，它就需要随数据面闭包一起评审。
+
+换句话说，拆分边界不应该画在 `RunAicpu*` 函数名上，而应该画在职责和对象流上：
+
+```text
+host 资源准备 / launch 调度
+  -> 可以留在控制面
+
+AICPU 侧对象创建、保存、恢复、回填 handle
+  -> 因为数据面 primitive 后续直接转换和调用，必须纳入数据面闭包评审
+
+Hcomm primitive 对象调用、SQE/RTSQ 生成、transport 执行
+  -> 数据面实现闭包核心
+```
+
+### 7.9 不直接属于 primitive 共同对象的结构
+
+以下结构可能是 host 与 AICPU 执行态的 ABI，或 collective/kernel 执行内部结构，但按本文严格口径，不是第 2 节 Hcomm 数据面 primitive 直接 `reinterpret_cast` 和调用的共同对象：
+
+```text
+HcclKernelLaunchParam
+HcclKernelParamLite
+HcclAicpuCommunicatorLite
+HcclAicpuOpLite
+HcclAicpuLocBufLite
+HcclDeviceEnvConfigLite
+HDCommunicateParams
+CollAlgOperator / BaseCollOperator
+ThreadConfig
+HcclChannelDesc
+HcommChannelDesc
+EndpointDesc
+CommMem
+CommEngine / CommProtocol
+```
+
+这些结构的修改仍可能影响 AICPU 执行态或资源面兼容性，但不要描述为“数据面接口耦合”。是否影响第 2 节数据面 primitive，需要看它们是否改变了数据面 API 的直接入参、句柄语义、地址语义、notify 索引语义，或是否改变了第 7.7 节列出的实现层共同对象接口。
+
+`RdmaSqContextLite` / `RdmaCqContextLite` 这类 RTSQ 上下文要单独看：它们不是公开数据面 API 参数，也不是 primitive 直接转换的对象；但如果它们的结构或初始化语义改变会影响 `StreamLite` 下发 SQE/RTSQ 的能力，那么影响会通过 `StreamLite` 这个实现共同对象传导到数据面闭包。
+
+## 8. 判断规则
+
+判断一个接口或文件归属时，按以下顺序：
+
+1. 是否出现在 `docs/zh/api_ref/comm_opdev/data_plane_api/cpu-cpu_ts-aicpu_ts/README.md` 中。若是，按数据面接口处理。
+2. 是否负责通信域、thread、channel、notify、buffer、HDC、rank graph、kernel launch、资源恢复或销毁。若是，按控制面 / 资源面处理，即使它在 AICPU/device 上执行。
+3. 是否是第 2 节数据面 API 的直接参数，或由资源 API 产出后直接传给第 2 节数据面 API。若是，按公开 API / ABI 交界值处理。
+4. 是否由 AICPU 资源初始化创建或恢复，并被第 2 节 primitive 通过 handle 转换后继续调用。若是，按实现共同依赖处理，拆分数据面闭包时必须纳入评审。
+5. 是否只是 POD 参数、C ABI、头文件、json/ini 注册项或 kernel launch 结构体布局。若是，按运行时兼容边界或执行态 ABI 处理，不称为数据面接口；但如果它创建第 4 点的对象，需要继续按实现共同依赖分析。
+6. 是否是 collective 执行态内部算法、instruction、SQE/RTSQ 生成、lite resource 实现。若是，按 AICPU 执行态内部实现处理；只有其调用的 Hcomm primitive API 属于数据面接口。
+
+## 9. 边界原则
+
+- hcomm 当前 AICPU 数据面代码未删除；判断范围时以 hcomm 当前代码为准。
+- 数据面会单独打包新的 so，但“单独 so”不等于“so 内所有导出符号都是数据面接口”。
+- 数据面接口变更只按第 2 节 API 清单管理；新增数据面 API 应同步更新 API 参考文档。
+- 资源管理、导出 ABI、kernel 入口、POD 参数结构变更按控制面/执行态 ABI 兼容问题管理，不描述成数据面耦合。
+- 公开 API 交界统计第 6、7 节列出的直接句柄、API 参数、地址、notify 索引和 `commId`。
+- 实现共同依赖还需要统计 AICPU 资源初始化会创建、数据面 primitive 会解释和调用的内部对象，例如 `Thread` / `AicpuTsThread`、AICPU transport/channel 实现对象。
+
+## 10. 本次文档校正
+
+- 删除把 `ccl_kernel.json`、`HcclKernelEntrance`、`RunAicpu*` 描述为数据面 / 控制面耦合点的口径。
+- 删除跨仓对比表述，仅按 hcomm 当前代码重新梳理。
+- 重新核对三层边界：公开数据面 API 只以 API 文档清单为准；公开 API/ABI 值包括 `ThreadHandle`、`ChannelHandle`、`HcommDataType`、`HcommReduceOp`、`HcommBatchTransferDesc` / `HcommTransferType` 以及地址、notify 索引、`commId`；实现共同依赖包括句柄转换约定、`Thread` / `AicpuTsThread`、`StreamLite`、notify 实现、AICPU transport/channel 对象、transport 内部入参、`LaunchContext` 等。
+- 明确 `ThreadHandle` / `ChannelHandle` 的 `uint64_t` 本身不是实现共同依赖对象；真正的共同依赖是资源初始化回填对象地址、primitive 再 `reinterpret_cast` 回 `Thread *` / transport 指针的约定，以及这些对象的类定义、方法和生命周期。
+- `ThreadConfig`、`HcclChannelDesc`、`HcommChannelDesc`、`EndpointDesc`、`CommMem` 等保留为资源面结构；它们可能间接影响数据面使用的句柄或地址，但自身不是数据面 API 参数结构。

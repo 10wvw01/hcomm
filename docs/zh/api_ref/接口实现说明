@@ -5,3 +5,36 @@
   - [HcommThreadNotifyWaitOnThread](./local_operations/HcommThreadNotifyWaitOnThread.md)
   - [HcommAclrtNotifyRecordOnThread](./local_operations/HcommAclrtNotifyRecordOnThread.md)
   - [HcommAclrtNotifyWaitOnThread](./local_operations/HcommAclrtNotifyWaitOnThread.md)                
+
+
+  host初始化HcclCommInitRootInfo
+  src/legacy/ascend910/framework/op_base/src/op_base.cc
+
+  将host cpu thread导出到aicpu引擎，供device侧通知host使用(每次调用刷新)
+  src/coll_communicator_mgr/api_c_adpt/resource/thread_c_adpt.cc
+  src/legacy/ascend910/framework/communicator/impl/independent_op/resource/engine/thread_manager.cc
+
+  初始化申请资源
+  HcclGetHcclBuffer
+  CHK_RET(HcclGetThreadAICPU(comm, param, resCtxHost));
+  CHK_RET(HcclGetChannelAICPU(comm, param, resCtxHost));
+  HcclThreadExportToCommEngine
+  HcclMemcpyCtxHostToDevice
+
+  LaunchKernel
+
+  Host stream通知Device主thread，使用maxNotifyNum作为host/device同步的notify索引
+  HcommThreadNotifyRecordOnThread  =》 这是host？在<<<之前
+
+  HcclLaunchCustomAllGatherAicpuKernelAsc<<<blockDim, nullptr, stream>>>(&param, sizeof(OpParam));
+
+// 主thread等待Host stream的通知
+    if (HcommThreadNotifyWaitOnThread(resCtxDevice.threads[0], param->aicpuRecordCpuIdx, CUSTOM_TIMEOUT) != HCCL_SUCCESS) {
+        HCCL_ERROR("failed to wait notify from host main stream");
+        return 1;
+    }
+
+if (param.rankSize == 1) {
+        CHK_RET(static_cast<HcclResult>(HcommLocalCopyOnThread(resCtx.threads[0], param.outputPtr, param.inputPtr, dataSize)));
+        return HCCL_SUCCESS;
+    }
