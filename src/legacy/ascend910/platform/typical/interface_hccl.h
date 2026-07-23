@@ -182,9 +182,8 @@ struct HcclErrCqeInfo {
 
 /**
 * @brief 异构场景QP状态迁移接口，并支持按照QP粒度设置RDMA qos，包括sl、tc。
-* @param localQPInfo (in): 本地QP信息。
-* @param remoteQPInfo (in):对端QP信息。
-* @param remoteQPInfo (in):对本端QP配置Qos，包含tc，sl值。tc值有效范围[0，255]，且必须是4的倍数。sl值有效范围[0，7]。
+* @param infoList (in): 本地QP信息。
+* @param num (in):对端QP信息。
 */
 HcclResult HcclGetCqeErrInfoList(struct HcclErrCqeInfo *infoList, uint32_t *num);
 

@@ -80,7 +80,6 @@ extern int32_t HcclTaskRegister(HcclComm comm, const char *msgTag, Callback cb);
  * @brief 从指定的通信域中注销一个已注册的任务。
  * @param comm 通信域对象，用于标识任务注销的目标通信域。
  * @param msgTag 操作标签，用于标识要注销的任务。
- * @param cb 回调函数，任务完成时将被调用。
  * @return HcclResult。
  * 
  * WARNING: experimental API, No compatibility is currently guaranteed for this API

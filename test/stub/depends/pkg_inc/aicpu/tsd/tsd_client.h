@@ -280,7 +280,7 @@ TDT_LIB_EXPORT uint32_t TsdCloseEx(const uint32_t logicDeviceId, const uint32_t 
 * @par Function
 * notify TSDClient update profiling mode
 *
-* @param NA
+* @param flag
 * @retval TDT_OK Success
 * @retval OtherValues Failure
 *

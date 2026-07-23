@@ -332,7 +332,7 @@ uint32_t BkfSuberEnable(BkfSuber *suber);
  * @brief 描述：设置本地地址
  *
  * @param suber指针
- * @param url本端地址
+ * @param selfUrl
  * @return 成功失败
  */
 uint32_t BkfSuberSetSelfUrl(BkfSuber *suber, BkfUrl *selfUrl);
@@ -341,7 +341,7 @@ uint32_t BkfSuberSetSelfUrl(BkfSuber *suber, BkfUrl *selfUrl);
  * @brief 描述：去设置本地地址
  *
  * @param suber指针
- * @param selfUrl对应地址
+ * @param selfUrl
  * @return 成功失败
  */
 void BkfSuberUnSetSelfUrl(BkfSuber *suber, BkfUrl *selfUrl);

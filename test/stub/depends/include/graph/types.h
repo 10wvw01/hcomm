@@ -273,7 +273,6 @@ enum Format {
 /// ---------------------------------------------
 /// @param primary_format
 /// @param sub_format
-/// @param c0_format
 /// @return
 inline int32_t GetFormatFromSub(int32_t primary_format, int32_t sub_format) {
   return static_cast<int32_t>((static_cast<uint32_t>(primary_format) & 0xffU) |

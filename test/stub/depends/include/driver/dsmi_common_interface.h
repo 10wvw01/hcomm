@@ -2324,7 +2324,6 @@ DLLEXPORT int dsmi_list_device(int device_id_list[], int count);
 * @ingroup driver
 * @brief Get the id of all devices
 * @attention the devices can obtain from lspci command or mami management,not just the devices can obtain from device manager.
-* @param [out] all_devices  The device ID list of all devices is displayed.
 * @param [in] count number of equipment
 * @return  0 for success, others for fail
 * @note Support:Ascend310B,Ascend310P,Ascend910,Ascend910B,Ascend910_93,Ascend950
@@ -2890,7 +2889,7 @@ DLLEXPORT int dsmi_set_power_state(int device_id, DSMI_POWER_STATE type);
  * @ingroup driver
  * @brief: control systems sleep state
  * @param [in] device_id device id, not userd  default 0
- * @param [in] type determine the system to different sleep type
+ * @param [in] power_info determine the system to different sleep type
  * @return  0 for success, others for fail
  */
 DLLEXPORT int dsmi_set_power_state_v2(int device_id, struct dsmi_power_state_info_stru power_info);
@@ -2965,7 +2964,7 @@ DLLEXPORT int dsmi_register_fault_event_handler(int device_id, fault_event_handl
  * @ingroup driver
  * @brief: get device cgroup info, including limit_in_bytes/max_usage_in_bytes/usage_in_bytes.
  * @param [in] device_id device id
- * @param [out] cgroup info limit_in_bytes/max_usage_in_bytes/usage_in_bytes.
+ * @param [out] cg_info info limit_in_bytes/max_usage_in_bytes/usage_in_bytes.
  * @return  0 for success, others for fail
  * @note Support:Ascend310,Ascend310B,Ascend310P,Ascend910,Ascend910B,Ascend910_93,Ascend950,Ascend910_55
  */

@@ -86,7 +86,7 @@ public:
     /**
      * 获取任务参数
      * @param executorId 任务ID
-     * @param args CCU参数
+     * @param ccuTaskArg CCU参数
      * @return 返回任务参数:对外层vector对应多个ctx(mission), 内存vector对应一个ctx下的多个任务参数
      */
     std::vector<std::vector<CcuTaskParam>> GetTaskParam(CcuTaskArg &ccuTaskArg, const uint64_t executorId);

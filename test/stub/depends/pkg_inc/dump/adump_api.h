@@ -71,7 +71,7 @@ ADX_API bool AdumpIsDumpEnable(DumpType dumpType, uint64_t &dumpSwitch);
  *
  * @attention 无
  * @param  dumpType [IN] dump 类型（operator, exception）
- * @param  flag [IN] dump开关状态, 0: off, !0 on
+ * @param  dumpConfig [IN] dump开关状态, 0: off, !0 on
  * @retval #0 dump 开关设置成功
  * @retval #!0 dump 开关设置失败
  * @see 无
@@ -84,8 +84,8 @@ ADX_API int32_t AdumpSetDumpConfig(DumpType dumpType, const DumpConfig &dumpConf
  * @par 描述: 获取异常算子需要Dump的信息空间, 接口即将废弃, 不建议使用
  *
  * @attention 无
- * @param  uint32_t space [IN] 待获取space大小
- * @param  uint64_t &atomicIndex [OUT] 返回获取space地址的index参数
+ * @param  space space [IN] 待获取space大小
+ * @param  atomicIndex &atomicIndex [OUT] 返回获取space地址的index参数
  * @retval # nullptr 地址信息获取失败
  * @retval # !nullptr 地址信息获取成功
  * @see 无

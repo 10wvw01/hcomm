@@ -196,8 +196,8 @@ typedef enum tagGetDevMsgType {
 /**
  * @ingroup dvrt_dev
  * @brief get device message
- * @param [in] rtGetDevMsgType_t getMsgType:msg type
- * @param [in] GetMsgCallback callback:acl callback function
+ * @param [in] getMsgType getMsgType:msg type
+ * @param [in] callback callback:acl callback function
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */

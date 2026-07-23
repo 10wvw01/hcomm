@@ -110,8 +110,8 @@ int hal_kernel_send_ipc_to_lp_async(unsigned int devid, unsigned char cmd_type0,
 /**
 * @ingroup driver-stub
 * @brief  interface for reporting the in-position information of the optical module
-* @param [in]  unsigned int qsfp_index Optical port index
-* @param [out] unsigned int *val presence information
+* @param [in]  qsfp_index int qsfp_index Optical port index
+* @param [out] val int *val presence information
 * @return   0 for success, others for fail
 */
 int drv_cpld_qsfp_present_query(unsigned int qsfp_index, unsigned int *val);
@@ -132,10 +132,10 @@ int devdrv_config_get_mac_info(unsigned int dev_id,
 /**
 * @ingroup driver-stub
 * @brief   interface for obtaining the information about the user configuration area
-* @param [in]  unsigned int dev_id Device ID
-* @param [in]  const char *name: configuration item name
-* @param [in]  unsigned char *buf Buffer for storing information
-* @param [out] unsigned int *buf_size Obtain the information length
+* @param [in]  dev_id int dev_id Device ID
+* @param [in]  name char *name: configuration item name
+* @param [in]  buf char *buf Buffer for storing information
+* @param [out] buf_size int *buf_size Obtain the information length
 * @return   0 for success, others for fail
 */
 
@@ -144,10 +144,10 @@ int devdrv_get_user_config(unsigned int dev_id, const char *name, unsigned char 
 * @ingroup driver-stub
 * @brief   This interface is used to set the information about the user configuration area.
 *          Currently, this interface can be invoked only by the DMP process. In other cases, the permission fails to be returned
-* @param [in]  unsigned int dev_id Device ID
-* @param [in]  const char *name: configuration item name
-* @param [in]  unsigned char *buf Buffer for storing information
-* @param [out] unsigned int *buf_size Obtain the information length
+* @param [in]  dev_id int dev_id Device ID
+* @param [in]  name char *name: configuration item name
+* @param [in]  buf char *buf Buffer for storing information
+* @param [out] buf_size int *buf_size Obtain the information length
 *              Due to the storage space limit, when the configuration area information is set,
 *              The length of the setting information needs to be limited.
 *              The current length range is as follows: For cloud-related forms,
@@ -163,9 +163,8 @@ int devdrv_set_user_config(unsigned int dev_id, const char *name, unsigned char 
 * @brief   This interface is used to clear the configuration items in the user configuration area.
 *          Currently, this interface can be invoked only by the DMP process.
 *          In other cases, a permission failure is returned.
-* @param [in]  unsigned int dev_id Device ID
-* @param [in]  const char *name: configuration item name
-* @param [in]  unsigned char *buf Buffer for storing information
+* @param [in]  devid int dev_id Device ID
+* @param [in]  name char *name: configuration item name
 * @return   0 Success, others for fail
 */
 int devdrv_clear_user_config(unsigned int devid, const char *name);
@@ -187,10 +186,10 @@ int hal_kernel_get_user_config(unsigned int dev_id, const char *name, unsigned c
 /**
 * @ingroup driver-stub
 * @brief   This interface is used to set flash item in the user configuration area.
-* @param [in]  unsigned int: dev_id Device ID
-* @param [in]  const char *: configuration name
-* @param [in]  unsigned char *:data buffer for storing information
-* @param [in]  unsigned int: data buffer length
+* @param [in]  dev_id int: dev_id Device ID
+* @param [in]  name char *: configuration name
+* @param [in]  data char *:data buffer for storing information
+* @param [in]  in_len int: data buffer length
 * @return   0 Success, others for fail
 * @        -2 item not set
 */
@@ -239,8 +238,8 @@ int hal_kernel_dms_get_pg_info(unsigned int dev_id, HAL_DMS_PG_INFO_TYPE info_ty
 /**
 * @ingroup driver-stub
 * @brief   This interface is used to switch chip id to numa id.
-* @param [in]  unsigned int device_id: device id
-* @param [in]  unsigned int type: memory type
+* @param [in]  device_id int device_id: device id
+* @param [in]  type int type: memory type
 * @return   success return numa id, fail return fail code
 */
 int hal_kernel_numa_get_nid(unsigned int device_id, unsigned int type);
@@ -519,8 +518,8 @@ int32_t hal_kernel_qos_get_all_bandwidth(uint32_t devid, struct qos_bw_result_t 
 
 /**
 * @brief get master name of specific mpamid
-* @param [in] uint32_t devid: device id
-* @param [out] struct QosProfileInfo *res: names of masters which use specific mpamid
+* @param [in] devid devid: device id
+* @param [out] res QosProfileInfo *res: names of masters which use specific mpamid
 * @return 0: success, else: fail
 */
 int32_t hal_kernel_qos_get_master_name(uint32_t devid, struct QosProfileInfo *res);

@@ -80,7 +80,7 @@ using CcuChannelInfo = Hccl::CcuChannelInfo;
 /**
  * @brief 启用CCU特性，初始化CCU平台层
  *
- * @param deviceLogicId 设备逻辑ID
+ * @param devLogicId 设备逻辑ID
  * @param ccuDrvHandle CCU驱动句柄
  * @return HcclResult 返回HcclResult类型的结果
  * @note 资源不足时返回HCCL_E_UNAVIL，其余非HCCL_SUCCESS结果属于错误
@@ -135,7 +135,7 @@ CcuResult CcuCheckResource(const int32_t deviceLogicId,
  * @brief 根据资源句柄释放对应资源信息
  *
  * @param deviceLogicId 设备逻辑ID
- * @param resHandle 查询的CCU批量资源句柄
+ * @param handle 查询的CCU批量资源句柄
  * @note 资源句柄无法查找到时返回HCCL_E_NOT_FOUND，其余非HCCL_SUCCESS结果属于错误
  * @note 返回批量的channel资源总数可能超过申请数量，jettyNum为0时由平台层决定分配数量
  */

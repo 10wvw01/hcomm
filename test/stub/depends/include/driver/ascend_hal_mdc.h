@@ -24,7 +24,7 @@ extern "C" {
 * @brief Get series of information from the specified Mbuf
 * @attention null
 * @param [in] Mbuf *mbuf: Mbuf addr
-* @param [out] MbufInfoConverge *mbufInfo: mbuf information
+* @param [out] mbuf *mbufInfo: mbuf information
 * @return   0 for success, others for fail
 */
 DLLEXPORT int halMbufGetMbufInfo(Mbuf *mbuf, MbufInfoConverge *mbufInfo);

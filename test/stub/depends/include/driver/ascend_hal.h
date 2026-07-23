@@ -2669,7 +2669,7 @@ DLLEXPORT drvError_t drvHdcGetCapacity(struct drvHdcCapacity *capacity);
 * @param [in]  maxSessionNum : The maximum number of sessions currently required by Client
 * @param [in]  serviceType : select service type
 * @param [in]  flag : Reserved parameters, [bit0 - bit7] session connect timeout, other fixed to 0
-* @param [out] HDC_CLIENT *client : Created a good HDC Client pointer
+* @param [out] client *client : Created a good HDC Client pointer
 * @return   DRV_ERROR_NONE, DRV_ERROR_INVALID_VALUE
 */
 DLLEXPORT drvError_t drvHdcClientCreate(HDC_CLIENT *client, int maxSessionNum, int serviceType, int flag);
@@ -2987,10 +2987,10 @@ DLLEXPORT hdcError_t halHdcSend(HDC_SESSION session, struct drvHdcMsg *pMsg, UIN
 * @brief Session zero-copy fast sending interface, applications need to apply for memory through "drvHdcMallocEx"
 * in advance
 * @attention After send function returns,src address cannot be reused directly. It must wait for peer to receive it.
-* @param [in]  HDC_SESSION session    : Specify in which session
+* @param [in]  session session    : Specify in which session
 * @param [in]  msg : Send and receive information
-* @param [in]  int flag : Fill in 0 default blocking, HDC_FLAG_NOWAIT set non-blocking
-* @param [in]  unsigned int timeout   : Allow time for sending timeout determined by user mode
+* @param [in]  flag flag : Fill in 0 default blocking, HDC_FLAG_NOWAIT set non-blocking
+* @param [in]  timeout int timeout   : Allow time for sending timeout determined by user mode
 * @return   DRV_ERROR_NONE, DRV_ERROR_INVALID_VALUE
 */
 DLLEXPORT hdcError_t halHdcFastSend(HDC_SESSION session, struct drvHdcFastSendMsg msg, UINT64 flag, UINT32 timeout);
@@ -3060,8 +3060,8 @@ DLLEXPORT hdcError_t halHdcGetServerAttr(HDC_SERVER server, int attr, int *value
 * @ingroup driver
 * @brief Register connect/data_in/close notify for service
 * @attention Only support in UB
-* @param [in]  int service_type : select server type
-* @param [in]  struct HdcSessionNotify :
+* @param [in]  service_type service_type : select server type
+* @param [in]  notify HdcSessionNotify :
 * @return   DRV_ERROR_NONE, DRV_ERROR_INVALID_VALUE
 */
 DLLEXPORT hdcError_t halHdcNotifyRegister(int service_type, struct HdcSessionNotify *notify);
@@ -3078,8 +3078,8 @@ DLLEXPORT void halHdcNotifyUnregister(int service_type);
 * @ingroup driver
 * @brief Closes the HDC session. Distinguish the disabling mode based on the flag.
 * @attention null
-* @param [in]  HDC_SESSION session : Specify in which session to close
-* @param [in]  int type : hdc session close type set by the user
+* @param [in]  session session : Specify in which session to close
+* @param [in]  type type : hdc session close type set by the user
 * @return   DRV_ERROR_NONE, DRV_ERROR_INVALID_VALUE, DRV_ERROR_NOT_SUPPORT
 */
 DLLEXPORT hdcError_t halHdcSessionCloseEx(HDC_SESSION session, int type);
@@ -3200,7 +3200,7 @@ int log_get_dfx_param(uint32_t devid, uint32_t chan_type, uint32_t cmd_type, voi
 * @ingroup driver
 * @brief alloc mem from kernel and map to user for slogd by type
 * @attention null
-* @param [in] devid   device ID
+* @param [in] device_id   device ID
 * @param [in] type   the type of mem
 * @param [in/out] size   the size of mem firstly allocated
 * @return void *buff  buff mapped for user space
@@ -3407,11 +3407,8 @@ typedef struct prof_start_para {
 * @attention null
 * @param [in] device_id : Device ID
 * @param [in] channel_id : Channel ID(1--(CHANNEL_NUM - 1))
-* @param [in] channel_type : Sampling channel type
-* @param [in] sample_period : Sampling period
-* @param [in] real_time : Real-time mode or non-real-time mode
+* @param [in] start_para : Sampling channel type
 * @param [in] *user_data : Sampling private configuration
-* @param [in] user_data_size : Sampling private configuration length
 * @return  0 for success, others for fail
 */
 DLLEXPORT int prof_drv_start(unsigned int device_id, unsigned int channel_id, struct prof_start_para *start_para);
@@ -3467,8 +3464,8 @@ DLLEXPORT int halProfDataFlush(unsigned int device_id, unsigned int channel_id, 
 * @ingroup driver
 * @brief alloc buff
 * @attention null
-* @param [in] unsigned int size: The amount of memory space requested
-* @param [out] void **buff: buff addr alloced
+* @param [in] size int size: The amount of memory space requested
+* @param [out] buff **buff: buff addr alloced
 * @return   0 for success, others for fail
 */
 DLLEXPORT int halBuffAlloc(uint64_t size, void **buff);
@@ -3476,8 +3473,8 @@ DLLEXPORT int halBuffAlloc(uint64_t size, void **buff);
 * @ingroup driver
 * @brief alloc buff from pool
 * @attention null
-* @param [in] poolHandle pHandle: pool handle
-* @param [out] void **buff: buff addr alloced
+* @param [in] pHandle pHandle: pool handle
+* @param [out] buff **buff: buff addr alloced
 * @return   0 for success, others for fail
 */
 DLLEXPORT int halBuffAllocByPool(poolHandle pHandle, void **buff);
@@ -3485,9 +3482,9 @@ DLLEXPORT int halBuffAllocByPool(poolHandle pHandle, void **buff);
 * @ingroup driver
 * @brief buff alloc interface
 * @attention null
-* @param [in] unsigned int size: size of buff to alloc
-* @param [in] unsigned long flag: flag of buff to alloc(bit0~31: mem type, bit32~bit39: devid, bit40~63: resv)
-* @param [in] int grp_id: group id num
+* @param [in] size int size: size of buff to alloc
+* @param [in] flag long flag: flag of buff to alloc(bit0~31: mem type, bit32~bit39: devid, bit40~63: resv)
+* @param [in] grp_id grp_id: group id num
 * @param [out] buff **buff: buff alloced
 * @return   0 for success, others for fail
 */
@@ -3497,10 +3494,10 @@ DLLEXPORT int halBuffAllocEx(uint64_t size, unsigned long flag, int grp_id, void
 * @ingroup driver
 * @brief buff alloc interface
 * @attention null
-* @param [in] unsigned int size: size of buff to alloc
-* @param [in] unsigned int align: align of buff to alloc
-* @param [in] unsigned long flag: flag of buff to alloc(bit0~31: mem type, bit32~bit39: devid, bit40~63: resv)
-* @param [in] int grp_id: group id
+* @param [in] size int size: size of buff to alloc
+* @param [in] align int align: align of buff to alloc
+* @param [in] flag long flag: flag of buff to alloc(bit0~31: mem type, bit32~bit39: devid, bit40~63: resv)
+* @param [in] grp_id grp_id: group id
 * @param [out] buff **buff: buff alloced
 * @return   0 for success, others for fail
 */
@@ -3510,9 +3507,9 @@ DLLEXPORT int halBuffAllocAlignEx(uint64_t size, unsigned int align, unsigned lo
 * @ingroup driver
 * @brief buff memory get interface
 * @attention only take effect in the process which is not the memory alloced process
-* @param [in] Mbuf *mbuf : the mbuf addr that data is buf
-* @param [in] void *buf: start addr of buff that need to check
-* @param [in] unsigned int size: size of buff that need to check
+* @param [in] buf *mbuf : the mbuf addr that data is buf
+* @param [in] mbuf *buf: start addr of buff that need to check
+* @param [in] size int size: size of buff that need to check
 * @return   0 for success, others for fail
 */
 DLLEXPORT drvError_t halBuffGet(Mbuf *mbuf, void *buf, unsigned long size);
@@ -3521,8 +3518,8 @@ DLLEXPORT drvError_t halBuffGet(Mbuf *mbuf, void *buf, unsigned long size);
 * @ingroup driver
 * @brief buff memory put interface
 * @attention null
-* @param [in] Mbuf *mbuf: the mbuf addr that data is buf
-* @param [in] void *buf: start addr of buff that has been get
+* @param [in] buf *mbuf: the mbuf addr that data is buf
+* @param [in] mbuf *buf: start addr of buff that has been get
 * @return null
 */
 DLLEXPORT void halBuffPut(Mbuf *mbuf, void *buf);
@@ -3550,10 +3547,10 @@ DLLEXPORT int halBuffPoolPut(void* poolStart);
  * @brief Mbuf alloc interface
  * @attention null
  * @param [out] Mbuf **mbuf: Mbuf alloced
- * @param [in] unsigned int size: size of Mbuf to alloc
- * @param [in] unsigned int align: align of Mbuf to alloc(32~4096)
- * @param [in] unsigned long flag: huge page flag(bit0~31: mem type, bit32~bit39: devid, bit40~63: resv)
- * @param [in] int grp_id: group id
+ * @param [in] mbuf int size: size of Mbuf to alloc
+ * @param [in] align int align: align of Mbuf to alloc(32~4096)
+ * @param [in] flag long flag: huge page flag(bit0~31: mem type, bit32~bit39: devid, bit40~63: resv)
+ * @param [in] grp_id grp_id: group id
  * @return   0   success
  * @return   other  fail
  */
@@ -3564,7 +3561,7 @@ DLLEXPORT int halMbufAllocEx(uint64_t size, unsigned int align, unsigned long fl
 * @brief verify mbuf is valid
 * @attention null
 * @param [in]  Mbuf *mbuf: mbuf need to verify
-* @param [in]  int type: value 0 check single mbuf, value 1 check mbuf chain
+* @param [in]  mbuf type: value 0 check single mbuf, value 1 check mbuf chain
 * @return   0 for success, others for fail
 */
 DLLEXPORT int halMbufVerify(Mbuf *mbuf, unsigned int type);
@@ -3572,8 +3569,8 @@ DLLEXPORT int halMbufVerify(Mbuf *mbuf, unsigned int type);
 * @ingroup driver
 * @brief create a Mbuf using a normal buff
 * @attention null
-* @param [in] void *buff: buff addr
-* @param [in] unsigned int len: buff len
+* @param [in] buff *buff: buff addr
+* @param [in] len int len: buff len
 * @param [out] Mbuf **mbuf: new Mbuf addr
 * @return   0 for success, others for fail
 */
@@ -3584,8 +3581,8 @@ DLLEXPORT int halMbufBuild(void *buff, uint64_t len, Mbuf **mbuf);
 * @brief release mbuf head and return the normal buff
 * @attention buff must be referenced only by this mbuf
 * @param [in] Mbuf *mbuf: mbuf handle
-* @param [out] void **buff: buff addr
-* @param [out] uint64_t *len: buff len that decided by halBuffAlloc
+* @param [out] buff **buff: buff addr
+* @param [out] len *len: buff len that decided by halBuffAlloc
 * @return   0 for success, others for fail
 */
 DLLEXPORT int halMbufUnBuild(Mbuf *mbuf, void **buff, uint64_t *len);
@@ -3661,8 +3658,8 @@ DLLEXPORT drvError_t halBuffProcCacheFree(unsigned long flag);
 * @brief Get dqs mbuf pool operation(alloc/free/copyref) addr and mbuf pool memory info by mempool handle.
 * @attention This function is only can be called on platform supporting dqs mbuf.Furthermore, this function
 *  can only be called if the mempool type is dqs mbuf pool, and must called by owner process.
-* @param [in] struct mempool_t **mp: mempool handle
-* @param [out] DqsPoolInfo *poolInfo: dqs mbuf pool info
+* @param [in] mp mempool_t **mp: mempool handle
+* @param [out] poolInfo *poolInfo: dqs mbuf pool info
 * @return   0 for success, others for fail
 */
 DLLEXPORT drvError_t halBuffGetDQSPooInfo(struct mempool_t *mp, DqsPoolInfo *poolInfo);
@@ -3673,7 +3670,7 @@ DLLEXPORT drvError_t halBuffGetDQSPooInfo(struct mempool_t *mp, DqsPoolInfo *poo
 * @attention This function is only can be called on platform supporting dqs mbuf.Furthermore, this function
 *  can only be called if the mempool type is dqs mbuf pool, and should be called by non-owner process.
 * @param [in] poolId: dqs mempool id
-* @param [out] DqsPoolInfo *poolInfo: dqs mbuf pool info
+* @param [out] poolInfo *poolInfo: dqs mbuf pool info
 * @return   0 for success, others for fail
 */
 DLLEXPORT drvError_t halBuffGetDQSPooInfoById(unsigned int poolId, DqsPoolInfo *poolInfo);
@@ -3703,7 +3700,7 @@ DLLEXPORT drvError_t halBuffDestoryInterGrp(unsigned int grpId) ASCEND_HAL_WEAK;
 * @brief Get DQS mbuf handle by Mbuf addr
 * @attention null
 * @param [in] Mbuf *mbuf: Mbuf addr
-* @param [out] uint64_t *handle: DQS mbuf handle
+* @param [out] handle *handle: DQS mbuf handle
 * @return   0 for success, others for fail
 */
 DLLEXPORT drvError_t halMbufGetDqsHandle(Mbuf *mbuf,  uint64_t *handle);
@@ -4186,7 +4183,7 @@ DLLEXPORT drvError_t halAsyncDmaDestory(uint32_t devId, struct halAsyncDmaDestor
 * @param [in]  param_value   param_value addr
 * @param [in]  param_value_size   param_value size
 * @param [out]  out_value   out_value addr
-* @param [out]  out_value_size   out_value size
+* @param [out]  out_size_ret   out_value size
 * @return   0 for success, others for fail
 */
 DLLEXPORT drvError_t halCtl(int cmd, void *param_value, size_t param_value_size, void *out_value, size_t *out_size_ret);

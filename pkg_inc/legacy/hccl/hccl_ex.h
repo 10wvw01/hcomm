@@ -41,7 +41,7 @@ extern HcclResult HcclFinalizeComm(HcclComm comm);
  * @ingroup mem_manangement
  * @brief MR registered for the whole process
  * @param [in]  addr memory address of the MR
- * @param [in]  byte number of the MR
+ * @param [in]  size number of the MR
  * @return HCCL_SUCCESS for ok
  * @return HCCL_E_PARA for error input
  */
@@ -116,7 +116,7 @@ extern HcclResult HcclRawBind(HcclConn conn, HcclAddr* bindAddr);
  * @ingroup raw communication
  * @brief try to connect to remote as client role
  * @param [in] conn    handle that try to connect
- * @param [in] connectionAddr    remote hccl address.
+ * @param [in] connectAddr    remote hccl address.
  * @return HCCL_SUCCESS for connect success
  * @return HCCL_E_AGAIN for need retry
  * @return HCCL_E_PARA for error input
@@ -228,7 +228,7 @@ extern HcclResult HcclCommDeregister(HcclComm comm, void* handle);
 /**
 * @brief Exchange user memory with peer ranks
 * @param comm A pointer identifying the communication resource
-* @param handle The handle of memory registered by @ref HcclCommRegister()
+* @param windowHandle The handle of memory registered by @ref HcclCommRegister()
 * @param peerRanks Array of destination ranks to exchange with
 * @param peerRankNum Number of destination ranks in the peerRanks array
 */

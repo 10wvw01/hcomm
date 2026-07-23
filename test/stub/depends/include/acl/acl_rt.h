@@ -1341,8 +1341,8 @@ ACL_FUNC_VISIBILITY aclError aclrtSynchronizeEventWithTimeout(aclrtEvent event, 
  * @brief computes the elapsed time between events.
  *
  * @param ms [OUT]     time between start and end in ms
- * @param start [IN]   starting event
- * @param end [IN]     ending event
+ * @param endEvent [IN]   starting event
+ * @param startEvent [IN]     ending event
  *
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
@@ -4221,7 +4221,7 @@ ACL_FUNC_VISIBILITY aclError aclrtRegStreamStateCallback(const char *regName, ac
  * @brief register callback func for device id by position
  * @param [in] regName  register name
  * @param [in] callback  callback func
- * @param [in] notifyPos  callback notify position
+ * @param [in] args  callback notify position
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
  */
@@ -4372,7 +4372,7 @@ ACL_FUNC_VISIBILITY aclError aclrtCntNotifyReset(aclrtCntNotify cntNotify, aclrt
  * @ingroup AscendCL
  * @brief get count notify id
  * @param cntNotify [in]    count notify object
- * @param stream [in]       stream
+ * @param notifyId [in]       stream
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
  */
@@ -4544,7 +4544,7 @@ ACL_FUNC_VISIBILITY aclError aclrtMemP2PMap(void *devPtr, size_t size, int32_t d
  * @brief register callback func for model destroy
  * @param [in] modelRI  model to execute
  * @param [in] func     callback func
- * @param [in] ptr      User data to be passed to the callback function
+ * @param [in] userData      User data to be passed to the callback function
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
  */

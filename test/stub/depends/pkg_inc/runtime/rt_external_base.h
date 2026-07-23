@@ -479,8 +479,8 @@ typedef void *rtCntNotify_t;
 /**
  * @ingroup dvrt_base
  * @brief get current thread last stream id and task id
- * @param [out] stm id and task id
- * @param [in] null
+ * @param [out] streamId id and task id
+ * @param [in] taskId
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for input null ptr
  */
@@ -546,9 +546,8 @@ RTS_API rtError_t rtQueryProcessHostPid(int32_t pid, uint32_t *chipId, uint32_t 
 /**
  * @ingroup dvrt_base
  * @brief register callback for fail task
- * @param [in] uniName unique register name, can't be null
+ * @param [in] moduleName unique register name, can't be null
  * @param [in] callback fail task callback function
- * @param [out] NA
  * @return RT_ERROR_NONE for ok
  */
 RTS_API rtError_t rtRegTaskFailCallbackByModule(const char_t *moduleName, rtTaskFailCallback callback);

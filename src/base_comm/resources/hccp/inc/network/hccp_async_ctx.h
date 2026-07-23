@@ -113,7 +113,7 @@ HCCP_ATTRI_VISI_DEF int RaCtxQpImportAsync(void *ctxHandle, struct QpImportInfoT
  * @ingroup librdma
  * @ingroup libudma
  * @brief unimport jetty async
- * @param rem_qp_handle [IN] qp handle
+ * @param remQpHandle [IN] qp handle
  * @param req_handle [OUT] async request handle
  * @see ra_get_async_req_result
  * @see ra_ctx_qp_import_async

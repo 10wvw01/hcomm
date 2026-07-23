@@ -59,8 +59,8 @@ typedef int pid_t;
 * @ingroup driver
 * @brief set the state of progress
 * @attention null
-* @param [in]  int index : which index you want to set(0-1022)
-* @param [in]  int value : the valve you want to set
+* @param [in]  index index : which index you want to set(0-1022)
+* @param [in]  value value : the valve you want to set
 * @return DRV_ERROR_NONE, DRV_ERROR_INVALID_VALUE
 */
 DLLEXPORT drvError_t halCentreNotifySet(int index, int value);
@@ -68,8 +68,8 @@ DLLEXPORT drvError_t halCentreNotifySet(int index, int value);
 * @ingroup driver
 * @brief get the state of progress
 * @attention null
-* @param [in]  int index : which index you want to get(0-1023)
-* @param [out] int *value  : the valve you want to get
+* @param [in]  index index : which index you want to get(0-1023)
+* @param [out] value *value  : the valve you want to get
 * @return DRV_ERROR_NONE, DRV_ERROR_INVALID_VALUE
 */
 DLLEXPORT drvError_t halCentreNotifyGet(int index, int *value);
@@ -148,8 +148,8 @@ DLLEXPORT int halBuffFree(void *buff);
 * @ingroup driver
 * @brief create mempool
 * @attention null
-* @param [in] struct mp_attr *attr: mempool config info
-* @param [out] struct mempool_t **mp: mempool alloced
+* @param [in] attr mp_attr *attr: mempool config info
+* @param [out] mp mempool_t **mp: mempool alloced
 * @return   0 for success, others for fail
 */
 
@@ -177,7 +177,7 @@ DLLEXPORT int halMbufAlloc(uint64_t size, Mbuf **mbuf) ASCEND_HAL_WEAK;
 * @ingroup driver
 * @brief Mbuf alloc from Pool interface
 * @attention null
-* @param [in] poolHandle pHandle: pool handle
+* @param [in] pHandle pHandle: pool handle
 * @param [out] Mbuf **mbuf: Mbuf alloced
 * @return   0 for success, others for fail
 */
@@ -196,9 +196,9 @@ DLLEXPORT int halMbufFree(Mbuf *mbuf) ASCEND_HAL_WEAK;
 * @ingroup driver
 * @brief get Data addr of Mbuf
 * @attention null
-* @param [in] Mbuf *mbuf: Mbuf addr
-* @param [out] void **buf: Mbuf data addr
-* @param [out] unsigned int *size: size of the Mbuf data
+* @param [in] buf *mbuf: Mbuf addr
+* @param [out] mbuf **buf: Mbuf data addr
+* @param [out] size int *size: size of the Mbuf data
 * @return   0 for success, others for fail
 */
 // Deprecated by 2021-09-17
@@ -229,7 +229,7 @@ DLLEXPORT int halMbufGetBuffSize(Mbuf *mbuf, uint64_t *totalSize) ASCEND_HAL_WEA
 * @brief set Data len of Mbuf
 * @attention null
 * @param [in] Mbuf *mbuf: Mbuf addr
-* @param [in] unsigned int len: data len
+* @param [in] len int len: data len
 * @return   0 for success, others for fail
 */
 DLLEXPORT int halMbufSetDataLen(Mbuf *mbuf, uint64_t len);
@@ -238,7 +238,7 @@ DLLEXPORT int halMbufSetDataLen(Mbuf *mbuf, uint64_t len);
 * @brief get Data len of Mbuf
 * @attention null
 * @param [in] Mbuf *mbuf: Mbuf addr
-* @param [out] unsigned int *len: len of the Mbuf data
+* @param [out] len int *len: len of the Mbuf data
 * @return   0 for success, others for fail
 */
 DLLEXPORT int halMbufGetDataLen(Mbuf *mbuf, uint64_t *len);
@@ -258,7 +258,6 @@ DLLEXPORT int halMbufCopyRef(Mbuf *mbuf, Mbuf **newMbuf);
 * @brief Get the address and length of its user_data from the specified Mbuf
 * @attention null
 * @param [in] Mbuf *mbuf: Mbuf addr
-* @param [out] void **priv: address of its user_data
 * @param [out]  unsigned int *size: length of its user_data
 * @return   0 for success, others for fail
 */
@@ -339,9 +338,9 @@ DLLEXPORT int halBuffInit(BuffCfg *cfg) ASCEND_HAL_WEAK;
  * @ingroup driver
  * @brief buffer config
  * @attention null
- * @param [in] enum BuffSetCmdType cmd, set cmd
+ * @param [in] cmd BuffSetCmdType cmd, set cmd
  * @param [in] void*  data, data to set
- * @param [in] uint32 len, len of data
+ * @param [in] data len, len of data
  * @return   0   success
  * @return   other  fail
  */

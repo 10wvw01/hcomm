@@ -58,7 +58,7 @@ int UrmaEidIsUBG(const dcmi_urma_eid_t *eid);
  * 从EID中解析出CNA地址, 
  * @param eid URMA eid结构体指针
  * @param ip CNA以IP地址的方式表达
- * @param ip_len CNA地址字符串长度
+ * @param cna CNA地址字符串长度
  * @return int 0成功，-1失败
  */
 int UrmaEid2CNA(const dcmi_urma_eid_t *eid, char *cna, size_t cnaSize);

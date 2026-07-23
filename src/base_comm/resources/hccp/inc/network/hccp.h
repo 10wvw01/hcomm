@@ -635,7 +635,7 @@ HCCP_ATTRI_VISI_DEF int RaSocketInit(int mode, struct rdev rdevInfo, void **sock
  * @ingroup libinit
  * @brief Rdma_agent socket initialization
  * @param mode [IN] network mode
- * @param socket_init_info_t [IN] socket_init including dev_id and ip info
+ * @param socketHandle [IN] socket_init including dev_id and ip info
  * @param socket_handle [OUT] socket handle info
  * @see ra_socket_deinit
  * @retval #zero Success
@@ -902,7 +902,7 @@ HCCP_ATTRI_VISI_DEF int RaRecvWrlist(void *qpHandle, struct RecvWrlistData *wr, 
  * @ingroup librdma
  * @brief poll cq
  * @param qp_handle [IN] qp handle
- * @param is_send_cq [IN] true(send cq) or false(recv cq)
+ * @param isSendCq [IN] true(send cq) or false(recv cq)
  * @param num_entries [IN] maximum number of completions to return
  * @param wc [OUT] array of at least @num_entries of &struct wc where completions
  * will be returned
@@ -939,7 +939,7 @@ HCCP_ATTRI_VISI_DEF int RaTypicalCqDestroy(void *rdevHandle, unsigned int cqn, v
 /**
  * @ingroup librdma
  * @brief get rdma qp context
- * @param rdev_handle [IN] qp_handle
+ * @param qpHandle [IN] qp_handle
  * @param qp [OUT] rdma qp
  * @param send_cq [OUT] rdma send cq
  * @param recv_cq [OUT] rdma recv cq
@@ -963,7 +963,7 @@ HCCP_ATTRI_VISI_DEF int RaSetQpAttrQos(void *qpHandle, struct QosAttr *attr);
  * @ingroup librdma
  * @brief set timeout attr in qp
  * @param qp_handle [IN] qp handle
- * @param attr [IN] qp timeout attr
+ * @param timeout [IN] qp timeout attr
  * @see ra_mr_dereg
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -974,7 +974,7 @@ HCCP_ATTRI_VISI_DEF int RaSetQpAttrTimeout(void *qpHandle, unsigned int *timeout
  * @ingroup librdma
  * @brief set retry cnt attr in qp
  * @param qp_handle [IN] qp handle
- * @param attr [IN] qp qretry cntos attr
+ * @param qpHandle [IN] qp qretry cntos attr
  * @see ra_mr_dereg
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -1019,8 +1019,8 @@ HCCP_ATTRI_VISI_DEF int RaGetQpAttr(void *qpHandle, struct QpAttr *attr);
  * @ingroup librdma
  * @brief create srq by rdma handle
  * @param rdma_handle [IN] rdma handle,
- * @param rx_depth [IN] srq depth
- * @param srq_handle [IN/OUT] srq handle
+ * @param attr [IN] srq depth
+ * @param rdmaHandle [IN/OUT] srq handle
  * @retval #zero Success
  * @retval #non-zero Failure
 */
@@ -1029,7 +1029,7 @@ HCCP_ATTRI_VISI_DEF int RaCreateSrq(const void *rdmaHandle, struct SrqAttr *attr
 /**
  * @ingroup librdma
  * @brief create destroy by srq handle
- * @param srq_handle [IN] srq handle
+ * @param attr [IN] srq handle
  * @retval #zero Success
  * @retval #non-zero Failure
 */

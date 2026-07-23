@@ -606,7 +606,7 @@ HCCP_ATTRI_VISI_DEF int RaCtxTokenIdAlloc(void *ctxHandle, struct HccpTokenId *i
  * @ingroup libudma
  * @brief free token id
  * @param ctx_handle [IN] ctx handle
- * @param token_id_handle [IN] token id handle
+ * @param tokenIdHandle [IN] token id handle
  * @see ra_ctx_token_id_alloc
  * @retval #zero Success
  * @retval #non-zero Failure
@@ -808,7 +808,6 @@ HCCP_ATTRI_VISI_DEF int RaCtxQpUnimport(void *ctxHandle, void *remQpHandle);
  * @ingroup libudma
  * @brief bind jetty/modify qp
  * @param qp_handle [IN] qp handle
- * @param rem_qp_handle [IN] rem qp handle
  * @see ra_ctx_qp_unbind
  * @retval #zero Success
  * @retval #non-zero Failure

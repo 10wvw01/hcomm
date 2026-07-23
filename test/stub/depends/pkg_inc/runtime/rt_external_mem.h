@@ -810,7 +810,7 @@ typedef struct tagUbWqeInfo {
 /**
  * @ingroup rt_stars
  * @brief ub doorbell send
- * @param [in] dbSendInfo       dbSendInfo input
+ * @param [in] dbInfo       dbSendInfo input
  * @param [in] stm              stm: stream handle
  * @return RT_ERROR_NONE for ok, others failed
  */
