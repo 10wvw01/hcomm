@@ -65,6 +65,7 @@ target_include_directories(hccl_v2_utest PRIVATE
 
         ${HCCL_CODE_ROOT}/src/legacy/ascend910/common/
         ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/device/inc/
+        ${HCCL_CODE_ROOT}/src/legacy/ascend910/framework/device/
         ${HCCL_CODE_ROOT}/src/legacy/ascend910/pub_inc/
         ${HCCL_CODE_ROOT}/src/base_comm/resources/hccp/inc/network/
         ${HCCL_CODE_ROOT}/src/base_comm/resources/hccp/inc/
