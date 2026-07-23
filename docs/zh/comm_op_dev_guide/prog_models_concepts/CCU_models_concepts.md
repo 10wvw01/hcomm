@@ -281,6 +281,14 @@ ccu::NotifyWait(channelHandle, 0, 0x12);
 
 ## 约束与限制
 
+### Variable类型限制
+
+`ccu::Variable` 为不透明句柄类型，对应CCU的通用寄存器。以下限制需要注意：
+
+- `ccu::Variable` **不支持 `static_cast<uint64_t>` 转换**，尝试转换会导致编译错误。
+- 开发者无法从Variable中直接提取数值（如dataType、reduceOp等参数）。
+- 如需使用这些参数，请通过 `LoadArg` 从任务参数中加载，或直接使用对应的枚举常量（如 `HCCL_DATA_TYPE_FP32`、`HCCL_REDUCE_SUM`）。
+
 ### 参数加载
 
 - CCU任务描述符最多只支持13个64bit的参数。
