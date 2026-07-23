@@ -397,7 +397,10 @@ void HcommTeamMgr::InitTeamEntry(TeamEntry *entry, const HcommTeamCreateDesc *de
     entry->workspaceSize = static_cast<uint64_t>(desc->requirement.signalCount
         + desc->requirement.counterCount + desc->requirement.barrierCount)
         * sizeof(uint64_t) * desc->memberNum;
-    entry->hostTeam.workspace.workSpaceRequirement = desc->requirement;
+    // entry->hostTeam.workspace.workSpaceRequirement = desc->requirement;
+    entry->hostTeam.workspace.signalCount = desc->requirement.signalCount;
+    entry->hostTeam.workspace.counterCount = desc->requirement.counterCount;
+    entry->hostTeam.workspace.barrierCount = desc->requirement.barrierCount;
     entry->hostTeam.workspace.workspaceSize = entry->workspaceSize;
 
     if (worldTeam != nullptr) {
