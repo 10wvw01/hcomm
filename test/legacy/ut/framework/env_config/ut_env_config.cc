@@ -600,20 +600,22 @@ TEST_F(EnvConfigTest, Ut_EnvPlfDebugConfig_When_SetTask_Expect_PlfTaskBitSet)
 
 TEST_F(EnvConfigTest, Ut_EnvPlfDebugConfig_When_SetDataOp_Expect_PlfDataOpBitSet)
 {
-    setenv("HCCL_DEBUG_CONFIG", "data_op", 1);
+    setenv("HCOMM_DEBUG_CONFIG", "data_op", 1);
     EnvPlfDebugConfig plfCfg;
     plfCfg.Parse();
     EXPECT_EQ(plfCfg.GetConfigValue(), PLF_DATA_OP);
-    unsetenv("HCCL_DEBUG_CONFIG");
+    unsetenv("HCOMM_DEBUG_CONFIG");
 }
 
 TEST_F(EnvConfigTest, Ut_EnvPlfDebugConfig_When_SetMultiTokens_Expect_MultiBitsSet)
 {
-    setenv("HCCL_DEBUG_CONFIG", "task,data_op", 1);
+    setenv("HCCL_DEBUG_CONFIG", "task", 1);
+    setenv("HCOMM_DEBUG_CONFIG", "data_op", 1);
     EnvPlfDebugConfig plfCfg;
     plfCfg.Parse();
     EXPECT_EQ(plfCfg.GetConfigValue(), PLF_TASK | PLF_DATA_OP);
     unsetenv("HCCL_DEBUG_CONFIG");
+    unsetenv("HCOMM_DEBUG_CONFIG");
 }
 
 TEST_F(EnvConfigTest, Ut_EnvPlfDebugConfig_When_InvertTask_Expect_AllBitExceptTaskSet)
@@ -621,7 +623,7 @@ TEST_F(EnvConfigTest, Ut_EnvPlfDebugConfig_When_InvertTask_Expect_AllBitExceptTa
     setenv("HCCL_DEBUG_CONFIG", "^task", 1);
     EnvPlfDebugConfig plfCfg;
     plfCfg.Parse();
-    EXPECT_EQ(plfCfg.GetConfigValue(), (~0ULL) & (~PLF_TASK));
+    EXPECT_EQ(plfCfg.GetConfigValue(), PLF_ALG | PLF_RES);
     unsetenv("HCCL_DEBUG_CONFIG");
 }
 
