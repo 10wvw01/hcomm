@@ -110,4 +110,4 @@ inline CcuResult WriteReduce(ChannelHandle ch, RemoteAddr remote, LocalAddr loca
 } // namespace ccu
 } // namespace AscendC
 
-#endif // CCU_API_HPP
+#endif // CCU_PRIMITIVES_HPP
