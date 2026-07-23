@@ -46,7 +46,7 @@ HcclResult HcclCommQueryCcuIns(HcclComm comm, CcuInsHandle *insHandles, uint32_t
 [HcclResult](../../../comm_mgr_c/data_type_definition/HcclResult.md)：接口成功返回HCCL_SUCCESS，其他失败。
 
 - 当comm、insHandles或insNum为nullptr时，返回HCCL_E_PTR。
-- 当通信域代际不支持CCU（早于Ascend 950）时，返回HCCL_E_NOT_SUPPORT。
+- 当通信域代际不支持CCU（早于Ascend 950PR/Ascend 950DT）时，返回HCCL_E_NOT_SUPPORT。
 - 当通信域未绑定CCU实例时，返回HCCL_E_UNAVAIL。
 
 ## 约束说明
