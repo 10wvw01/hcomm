@@ -153,6 +153,7 @@ NodeId GetNodeId(const PhyTopo::Node::NodeType nodeType, LocalId localId)
 std::shared_ptr<Graph<PhyTopo::Node, PhyTopo::Link>> PhyTopoBuilder::CreateGraph(
     const std::vector<EdgeInfo> &edges) const
 {
+    // Physical links share one graph; logical layers are resolved later from RankTable ports.
     auto graph = std::make_shared<Graph<PhyTopo::Node, PhyTopo::Link>>();
 
     for (const auto &edgeInfo : edges) {

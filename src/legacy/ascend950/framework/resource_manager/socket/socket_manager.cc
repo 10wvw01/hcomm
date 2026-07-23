@@ -253,6 +253,7 @@ void SocketManager::ServerInitAll(NewRankInfo &rankInfo)
     u32 localId = rankInfo.localId;
     u32 devicePhyId = rankInfo.deviceId;
     for (auto &rankLevelInfo : rankInfo.rankLevelInfos) {
+        // The physical graph is layer-agnostic; RankTable ports below select links for this logical level.
         auto graph = PhyTopo::GetInstance()->GetTopoGraph();
         if (graph == nullptr) {
             HCCL_DEBUG("[SocketManager::%s] Physical topo graph is nullptr.", __func__);
