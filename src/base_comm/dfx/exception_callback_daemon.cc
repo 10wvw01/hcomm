@@ -101,7 +101,7 @@ void ExceptionCallBackDeamon::FillExceptionInfo(HcommExceptionInfo &exceptionInf
 }
 
 int32_t ExceptionCallBackDeamon::HandleExceptionCqe() {
-    std::lock_guard<std::mutex> lock(AicpuThreadProcess::GetMutex());
+    //std::lock_guard<std::mutex> lock(AicpuThreadProcess::GetMutex());
     int32_t exceptionCount = 0;
     for (auto &thread : AicpuThreadProcess::GetThreads()) {
         if (thread == nullptr) {
