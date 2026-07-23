@@ -1,8 +1,8 @@
 # HcommChannelFence
 
-> [!WARNING]警告
-> 本接口已废弃，未来版本将会移除，请勿在新开发中使用。存量代码请迁移至
-> [HcommChannelFenceOnThread](HcommChannelFenceOnThread.md)，并将`thread`参数传入`0`。
+> [!CAUTION]注意
+> 该接口将在后续版本废弃，请使用
+> [HcommChannelFenceOnThread](HcommChannelFenceOnThread.md)接口，并将`thread`参数传入`0`。
 
 ## 产品支持情况
 
@@ -52,7 +52,7 @@ int32_t：接口成功返回0，其他失败。
 ## 迁移说明
 
 ```c
-// 迁移前（已废弃）
+// 迁移前（将在后续版本废弃）
 int32_t ret = HcommChannelFence(channel);
 ```
 
