@@ -281,6 +281,7 @@ ccu::NotifyWait(channelHandle, 0, 0x12);
 
 ## 约束与限制
 
+
 ### 参数加载
 
 - CCU任务描述符最多只支持13个64bit的参数。
@@ -311,3 +312,44 @@ LoopGroup可以将一组Group复制多份并发执行，每个Loop使用的资�
 CCU位于一个设备的IO Die上。一个设备可能包含多个IO Die，不同IO Die包含不同的网络设备。实际组网中，不同的网络设备可能与不同的其他设备互联。一个CCU不能跨Die使用另一个IO Die的网络设备进行通信。
 
 因此，在开发运行于某个CCU上的程序时，需要保证它使用的网络设备都在一个Die上，CCU翻译器会根据它使用的网络设备推导出翻译后的指令序列应该部署到哪个CCU设备上。
+
+## mask参数与Event交互语义
+
+`ccu::WriteReduce` / `ccu::ReadReduce` API的 `mask` 参数用于在操作完成时设置event的对应位。
+
+### mask参数说明
+
+- `mask` 是一个16位无符号整数（`uint16_t`），每一位对应event的一个通道（可用位范围：bit 0-15）
+- 当 `WriteReduce` 或 `ReadReduce` 操作完成时，会将 `mask` 指定的位设置为1
+- `EventWait(evt, waitMask)` 等待 `evt` 中 `waitMask` 指定的所有位被设置
+
+### 并行模式 vs 串行模式
+
+`ReadReduce` 和 `WriteReduce` 的完整签名为：
+```c
+// ReadReduce: Event是第7个参数，mask是第8个参数
+ccu::ReadReduce(ChannelHandle ch, LocalAddr local, RemoteAddr remote,
+                Variable len, HcclDataType dataType, HcclReduceOp opType,
+                Event event, uint16_t mask = 1);
+```
+
+**并行模式**（每个channel使用独立的bit）：
+```c
+// 每个channel使用不同的bit，event和mask位于参数列表末尾
+ccu::ReadReduce(ch0, localDst, remoteSrc0, len, dataType, reduceOp, evt, 1u << 0);  /* channel 0 使用 bit 0 */
+ccu::ReadReduce(ch1, localDst, remoteSrc1, len, dataType, reduceOp, evt, 1u << 1);  /* channel 1 使用 bit 1 */
+ccu::EventWait(evt, 0x3);            /* 等待 bit 0 和 bit 1 */
+```
+
+**串行模式**（所有channel共用同一个bit）：
+```c
+/* 所有channel共用 bit 0，串行执行 */
+ccu::ReadReduce(ch0, localDst, remoteSrc0, len, dataType, reduceOp, evt, 1u);  /* channel 0 */
+ccu::EventWait(evt, 1u);             /* 等待完成 */
+ccu::ReadReduce(ch1, localDst, remoteSrc1, len, dataType, reduceOp, evt, 1u);  /* channel 1 */
+ccu::EventWait(evt, 1u);             /* 等待完成 */
+```
+
+> [!NOTE]
+>
+> 并行模式可以减少同步开销，但需要确保 `EventWait` 的 `waitMask` 覆盖所有并行操作设置的位。
