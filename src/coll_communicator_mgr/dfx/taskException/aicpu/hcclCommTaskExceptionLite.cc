@@ -151,7 +151,7 @@ HcclResult HcclCommTaskExceptionLite::HandleExceptionCqe()
             CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[%s]GetThreadCqe fail, aicpuComm[%s], streamId[%u]",
                 __func__, aicpuComm->GetIdentifier().c_str(), streamLite->GetId()), ret);
 
-            ret = ProcessCqe(aicpuComm, cqeException, cqeStatus, aicpuCommInfo, streamLite);
+            ret = ProcessCqe(aicpuComm, cqeException, cqeStatus, aicpuCommInfo);
             CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[%s]ProcessCqe fail, aicpuComm[%s], streamId[%u], "
                 "cqeStatus[%d]", __func__, aicpuComm->GetIdentifier().c_str(), streamLite->GetId(), cqeStatus), ret);
         }
@@ -247,8 +247,7 @@ HcclResult HcclCommTaskExceptionLite::GetThreadCqe(hccl::Thread* thread, rtLogic
 }
 
 HcclResult HcclCommTaskExceptionLite::ProcessCqe(CollCommAicpu *aicpuComm, const rtLogicCqReport_t &exceptionInfo,
-    const CqeStatus &cqeStatus, const std::vector<std::pair<std::string, CollCommAicpuMgr *>> &aicpuCommInfo,
-    Hccl::StreamLite *streamLite)
+    const CqeStatus &cqeStatus, const std::vector<std::pair<std::string, CollCommAicpuMgr *>> &aicpuCommInfo)
 {
     if (cqeStatus == dfx::CqeStatus::kDefault) {
         return HCCL_SUCCESS;
@@ -275,7 +274,8 @@ HcclResult HcclCommTaskExceptionLite::ProcessCqe(CollCommAicpu *aicpuComm, const
     LogControl retryLog(false, canRetry);
 
     if (canRetry) {
-        streamLite->setOpRetryStopFlag();
+        aicpuComm->setRetryFlag();
+        aicpuComm->SetCommmStatus(HCCL_COMM_STATUS_SUSPENDING);
     }
 
     HcclResult ret = HCCL_SUCCESS;
@@ -287,10 +287,6 @@ HcclResult HcclCommTaskExceptionLite::ProcessCqe(CollCommAicpu *aicpuComm, const
     ret = ReportErrMsg(aicpuComm, exceptionInfo, canRetry);
     CHK_PRT_CONT(ret != HCCL_SUCCESS, HCCL_ERROR("[ReportErrMsg]fail, ret[%d], group[%s], sqId[%u], taskId[%u]",
         ret, aicpuComm->GetIdentifier().c_str(), exceptionInfo.sqId, exceptionInfo.taskId)); // 如果上报失败，继续打印taskException
-
-    aicpuComm->UpdateCqeDfxExtendInfo(exceptionInfo, cqeStatus);
-    CHK_PRT_CONT(hcomm::GetTaskExceptionEnable() == false,
-                 HCCL_ERROR("[UpdateCqeDfxExtendInfo] get DfxExtendInfo failed"));
 
     // notify超时场景：step1 打印当前流信息；step2 打印当前通信域信息；step3 打印其他通信域信息
     if (cqeStatus == dfx::CqeStatus::kCqeException && exceptionInfo.sqeType == RT_STARS_SQE_TYPE_PLACE_HOLDER) {

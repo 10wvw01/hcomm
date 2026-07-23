@@ -74,11 +74,40 @@ public:
     HcclResult CheckIndOpExecStatus(bool timeout);
 
     // 重执行相关
-    HcclResult GetDfxExtendInfo(DfxExtendInfo &dfxExtendInfo) const;
-    void UpdateCqeDfxExtendInfo(
-        const rtLogicCqReport_t &exceptionInfo,
-        dfx::CqeStatus cqeStatus);
-    void ResetCqeDfxExtendInfo();
+    void setRetryFlag() noexcept
+    {
+        retryFlag_.store(true);
+    }
+
+    void clearRetryFlag() noexcept
+    {
+        retryFlag_.store(false);
+    }
+
+    [[nodiscard]] bool needRetry() const noexcept
+    {
+        return retryFlag_.load();
+    }
+
+    void setKfcCommand(Hccl::KfcCommand cmd) noexcept
+    {
+        kfcCommand_.store(cmd);
+    }
+
+    [[nodiscard]] Hccl::KfcCommand getKfcCommand() const noexcept
+    {
+        return kfcCommand_.load();
+    }
+
+    void setOpRetrystate(Hccl::HcclOpExecFSM state) noexcept
+    {
+        opRetrystate_.store(state);
+    }
+
+    [[nodiscard]] Hccl::HcclOpExecFSM getOpRetrystate() const noexcept
+    {
+        return opRetrystate_.load();
+    }
 
 private:
     // 初始化
@@ -118,12 +147,9 @@ private:
     u32 index_{0};
 
     // 重执行相关
-    bool retryEnable_;
-    mutable ReadWriteLockBase dfxExtendInfoMutex_;
-    DfxExtendInfo dfxExtendInfo_ {};
-    bool hasDfxExtendInfo_ {false};
-    bool IsTaskExceptionForHccs();
-    HcclResult CheckOpExecStatus();
+    std::atomic<bool> retryFlag_{false};
+    std::atomic<Hccl::KfcCommand> kfcCommand_{Hccl::KfcCommand::NONE};
+    std::atomic<Hccl::HcclOpExecFSM> opRetrystate_{Hccl::HcclOpExecFSM::HCCL_OP_EXEC_FSM_INIT};
 };
 
 #endif // __COLL_COMM_AICPU_H__

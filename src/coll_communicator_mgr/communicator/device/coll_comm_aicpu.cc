@@ -23,6 +23,7 @@
 #include "hcclCommTaskExceptionLite.h"
 #include "coll_comm_aicpu_destroy_func.h"
 #include "aicpu_indop_env.h"
+#include "op_retry/aicpu/op_retry_func_lite.h"
 
 constexpr u32 NOTIFY_SIZE_EIGHT = 8;
 
@@ -424,6 +425,7 @@ void CollCommAicpu::InitBackGroundThread()
     // 注册守护进程函数
     hcomm::HcclCommTaskExceptionLite::GetInstance().Init(devId_);
     Hccl::AicpuDaemonService::GetInstance().Register(&hcomm::HcclCommTaskExceptionLite::GetInstance());
+    Hccl::AicpuDaemonService::GetInstance().Register(&OpRetryFuncLite::GetInstance());
     Hccl::AicpuDaemonService::GetInstance().Register(&hccl::CollCommAicpuDestroyFunc::GetInstance());
     Hccl::AicpuDaemonService::GetInstance().Register(&NsRecoveryFuncLite::GetInstance());
 
@@ -477,107 +479,4 @@ HcclResult CollCommAicpu::RegisterProfCallBack()
 u32 CollCommAicpu::UpdateIndex()
 {
     return index_+=1;
-}
-
-void CollCommAicpu::UpdateCqeDfxExtendInfo(const rtLogicCqReport_t &exceptionInfo, dfx::CqeStatus cqeStatus)
-{
-    TaskExceptionCqe cqeException {};
-    cqeException.sqeType = exceptionInfo.sqeType;
-    cqeException.errorCode = exceptionInfo.errorCode;
-
-    ReadWriteLock rwLock(dfxExtendInfoMutex_);
-    rwLock.writeLock();
-
-    dfxExtendInfo_.cqeStatus = cqeStatus;
-    dfxExtendInfo_.cqeException = cqeException;
-    dfxExtendInfo_.pollStatus = PollStatus::kStopAsException;
-    hasDfxExtendInfo_ = true;
-
-    rwLock.writeUnlock();
-}
-
-HcclResult CollCommAicpu::GetDfxExtendInfo(DfxExtendInfo &dfxExtendInfo) const
-{
-    ReadWriteLock rwLock(dfxExtendInfoMutex_);
-    rwLock.readLock();
-
-    if (!hasDfxExtendInfo_) {
-        rwLock.readUnlock();
-        return HCCL_E_INTERNAL;
-    }
-    dfxExtendInfo = dfxExtendInfo_;
-
-    rwLock.readUnlock();
-    return HCCL_SUCCESS;
-}
-
-void CollCommAicpu::ResetCqeDfxExtendInfo()
-{
-    ReadWriteLock rwLock(dfxExtendInfoMutex_);
-    rwLock.writeLock();
-
-    dfxExtendInfo_ = DfxExtendInfo {};
-    hasDfxExtendInfo_ = false;
-
-    rwLock.writeUnlock();
-}
-
-bool CollCommAicpu::IsTaskExceptionForHccs()
-{
-    if (dfxExtendInfo_.cqeStatus != dfx::CqeStatus::kCqeException) {
-        return false;
-    }
-
-    // NOTE: 需要task exception补全dfx能力，定位故障task的remote rank; 目前暂不具备识别是否跨片的能力，默认失败的task均为跨片操作。
-    if (dfxExtendInfo_.cqeException.sqeType == hcomm::sdmaSqeType &&
-        (dfxExtendInfo_.cqeException.errorCode == hcomm::RT_SDMA_COMPDATAERR ||
-        dfxExtendInfo_.cqeException.errorCode == hcomm::RT_SDMA_COMPERR)) {
-        return true;
-    }
-
-    if (dfxExtendInfo_.cqeException.sqeType == hcomm::ubSqeType &&
-        (dfxExtendInfo_.cqeException.errorCode == hcomm::RT_UB_LOCAL_OPERATIOINERR ||
-        dfxExtendInfo_.cqeException.errorCode == hcomm::RT_UB_REMOTE_OPERATIOINERR ||
-        dfxExtendInfo_.cqeException.errorCode == hcomm::RT_UB_LINK_FAILEDERR)) {
-        return true;
-    }
-    return false;
-}
-
-HcclResult CollCommAicpu::CheckOpExecStatus()
-{
-    bool retryEnable = hcomm::GetOpRetryEnable();
-    // 检测是否有ERROR CQE
-    if (dfxExtendInfo_.pollStatus == PollStatus::kStopAsException) {
-        if (IsTaskExceptionForHccs() && retryEnable) {
-            HCCL_RUN_INFO("[OpRetry][AICPU]hccl aicpu stop wait task exec finish, for task exception, identify[%s]",
-                identifier_.c_str());
-            return HCCL_E_SUSPENDING;
-        } else {
-            // TODO: 需要打印task execption信息
-            return HCCL_E_INTERNAL;
-        }
-    }
-
-    // 需要device状态机配合
-    // 检测是否有停止/退出命令
-    // KfcCommand cmd = KfcCommand::kNone;
-    // CHK_RET(aicpuHdc_.GetOpExecCtrlCmd(kfcControlTransferH2D_, cmd));
-    // if (cmd == KfcCommand::kStopLaunch && retryEnable) {
-    //     HCCL_RUN_INFO("[OpRetry][AICPU]hccl aicpu stop wait finish, for recv stop launch cmd, identify[%s]",
-    //         identifier_.c_str());
-    //     return HCCL_E_SUSPENDING;
-    // } else if ((cmd == KfcCommand::NsStopLaunch) && (endStopLaunch == false)) {
-    //     needsResponseStopLaunch_ = true;
-    //     endStopLaunch = true;
-    //     HCCL_RUN_INFO("hccl aicpu stop wait finish, for recv stop launch cmd");
-    //     return HCCL_E_SUSPENDING;
-    // } else if (cmd == KfcCommand::kDestroyComm) {
-    //     HCCL_ERROR("hccl aicpu stop wait finish, for recv destroy comm cmd");
-    //     return HCCL_E_INTERNAL;
-    // } else if (cmd == KfcCommand::kExit) {
-    //     HCCL_ERROR("hccl aicpu stop wait finish, for recv exit cmd, identify[%s]", identifier_.c_str());
-    //     return HCCL_E_INTERNAL;
-    // }
-    return HCCL_SUCCESS;
 }

@@ -76,6 +76,7 @@ void NsRecoveryFuncLite::HandleClean(CollCommAicpu *deviceComm)
     deviceComm->Clean();
     deviceComm->GetNsRecoveryLitePtr()->SetNeedClean(false);
     deviceComm->GetNsRecoveryLitePtr()->BackGroundSetStatus(Hccl::KfcStatus::CLEAN_DONE);
+    deviceComm->clearRetryFlag();
     HCCL_INFO("[NsRecovery][BackGround] commId[%s] send KfcStatus[CLEAN_DONE]", deviceComm->GetIdentifier().c_str());
 }
 
