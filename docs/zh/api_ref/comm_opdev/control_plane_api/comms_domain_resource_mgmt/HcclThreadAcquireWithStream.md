@@ -49,7 +49,7 @@ HcclResult HcclThreadAcquireWithStream(HcclComm comm, CommEngine engine, aclrtSt
 ## 调用示例
 
 ```c
-// 初始化通信域
+// 通信域句柄
 HcclComm comm;
 // 创建runtime stream
 aclrtStream stream;

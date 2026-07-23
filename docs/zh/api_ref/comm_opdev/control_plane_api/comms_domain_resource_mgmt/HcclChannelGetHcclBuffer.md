@@ -61,7 +61,7 @@ channelDesc[0].remoteRank = 1;
 channelDesc[0].channelProtocol = CommProtocol::COMM_PROTOCOL_HCCS;
 channelDesc[0].notifyNum = 3;
 
-// 初始化通信域
+// 通信域句柄
 HcclComm comm;
 // 创建Channel资源
 CommEngine engine = CommEngine::COMM_ENGINE_CPU_TS;
