@@ -404,6 +404,8 @@ HcclResult AicpuTaskCacheEntry::RefreshAndLaunch(const uint64_t* baseAddrs, cons
 
 inline HcclResult AicpuTaskCacheEntry::RefreshTokenInfos_(const uint64_t* baseAddrs, const uint64_t* memSizes, const uint32_t count)
 {
+    HCOMM_FUNCTION_TRACE;
+
     // 按需统一获取新传入内存地址的token信息用于WQE刷新, 避免重复构造Buffer
     for (std::unordered_map<UbTransportLiteImplHandle, std::vector<TokenInfo>>::iterator iter = tokenInfosMap_.begin();
         iter != tokenInfosMap_.end(); iter++) {
@@ -746,6 +748,8 @@ inline HcclResult AicpuTaskCacheEntry::InRange(const uint64_t baseAddr, const ui
 inline HcclResult AicpuTaskCacheEntry::RefreshSqeTasks_(
     const SqeArrayInfo &sqeArrayInfo, const uint64_t *baseAddrs, const uint64_t *memSizes, const uint32_t count)
 {
+    HCOMM_FUNCTION_TRACE;
+
     // sqe数组
     uint8_t *sqeArrayPtr = sqeArrayInfo.sqeArray; // 注意: sqeArrayPtr已在AddSqeArray校验, 无需再校验
     uint64_t sqeCount = sqeArrayInfo.sqeCount;
@@ -964,6 +968,8 @@ inline HcclResult AicpuTaskCacheEntry::RefreshWqeRead_(WqeTask& wqeTask, const A
     const AddrRefreshInfo& rmtAddrRefreshInfo, const uint64_t* baseAddrs, const uint64_t* memSizes,
     const uint32_t count, UbTransportLiteImpl* ubTransportLitePtr)
 {
+    HCOMM_FUNCTION_TRACE;
+
     // 如果需要刷新loc地址信息
     if (locAddrRefreshInfo.needRefresh) {
         // 刷新loc addr
@@ -1052,6 +1058,8 @@ inline HcclResult AicpuTaskCacheEntry::RefreshWqeWriteWithNotify_(WqeTask& wqeTa
 inline HcclResult AicpuTaskCacheEntry::RefreshWqeLocTokenId_(uint32_t& tokenId, const AddrRefreshInfo& addrRefreshInfo,
     UbTransportLiteImpl* ubTransportLitePtr) const
 {
+    HCOMM_FUNCTION_TRACE;
+
     CHK_PRT_RET(!addrRefreshInfo.needRefresh,
         HCCL_ERROR("[AicpuTaskCacheEntry][RefreshWqeLocTokenId_] addrRefreshInfo.needRefresh[%u] should be true",
             addrRefreshInfo.needRefresh),
@@ -1427,6 +1435,8 @@ inline HcclResult AicpuTaskCacheEntry::FillTaskParamSdma_(Hccl::TaskParam &taskP
 HcclResult AicpuTaskCacheEntry::ReportSqeArrayProfiling_(size_t arrayIdx, const uint64_t *baseAddrs,
     const uint64_t *memSizes, const uint32_t count, u64 beginTime)
 {
+    HCOMM_FUNCTION_TRACE;
+
     // 注意: arrayIdx已在SubmitCacheEntry_校验, 这里无需重复校验
     const SqeArrayInfo& sqeArrayInfo = sqeArrayInfos_[arrayIdx];;
 

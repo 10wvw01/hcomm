@@ -15,6 +15,7 @@
 #include "internal_exception.h"
 #include "communicator_impl_lite_manager.h"
 #include "profiling_handler_lite.h"
+#include "hcomm_timer.h"
 
 namespace Hccl {
 constexpr u32 UB_WQE_MAX_SIZE      = 128; // 针对WriteWithNotify类型WQE，最大是128Byte
@@ -285,6 +286,8 @@ RmtRmaBufSliceLite UbTransportLiteImpl::GetRmtNotifySliceLite(u32 index)
 
 RmtRmaBufSliceLite UbTransportLiteImpl::GetRmtRmaBufSliceLite(const Buffer &rmtBuf)
 {
+    HCOMM_FUNCTION_TRACE;
+
     auto it  = rmtBufferMap.upper_bound(rmtBuf.GetAddr());
 
     while(it != rmtBufferMap.begin()) {
@@ -300,11 +303,15 @@ RmtRmaBufSliceLite UbTransportLiteImpl::GetRmtRmaBufSliceLite(const Buffer &rmtB
 
 RmtRmaBufSliceLite UbTransportLiteImpl::GetRmtRmaBufSliceLite(const RmaBufferLite &lite) const
 {
+    HCOMM_FUNCTION_TRACE;
+
     return RmtRmaBufSliceLite(lite.GetAddr(), lite.GetSize(), 0, lite.GetTokenId() , lite.GetTokenValue(), UINT32_MAX);
 }
 
 HcclResult UbTransportLiteImpl::BuildLocRmaBufferLite(const uintptr_t addr, const size_t size, RmaBufferLite &rmaBufferLite)
 {
+    HCOMM_FUNCTION_TRACE;
+
     HCCL_INFO("[UbTransportLiteImpl::%s] start to find addr[0x%llx], size[0x%llx] in locBufferMap, whose size is %zu. ",
         __func__, addr, size, locBufferMap.size());
     if (locBufferMap.empty()) {

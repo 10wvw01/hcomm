@@ -16,6 +16,7 @@
 #include "string_util.h"
 #include "binary_stream.h"
 #include "data_type.h"
+#include "hcomm_timer.h"
 
 constexpr u32 MAX_LOG_TIMEOUT_MS        = 500;
 namespace Hccl {
@@ -83,6 +84,8 @@ void UbConnLite::FillCommSqe(UdmaSqeCommon *sqe, const RmtRmaBufSliceLite &rmt, 
 
 void UbConnLite::FillCommSqeReduceInfo(UdmaSqeCommon &sqeComm, ReduceOp reduceOp, DataType dataType, u32 udfType) const
 {
+    HCOMM_TIMER("FillWqe");
+
     HCCL_INFO("[UbConnLite::%s] start", __func__);
 
     sqeComm.inlinedata.udfData.udfType    = udfType; // 0代表inline reduce
@@ -207,6 +210,8 @@ void UbConnLite::ProcessSlicesWithNotify(
 void UbConnLite::FillOneSqeWrite(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt, const SqeConfigLite &cfg,
                                   UdmaSqeWrite *sqe, UdmaSqOpcode opCode, SlicePosition slicePos)
 {
+    HCOMM_TIMER("FillWqe");
+
     HCCL_INFO("[UbConnLite::%s] start, loc size[%llu]", __func__, loc.GetSize());
 
     sqe->comm.inlineEn = 0;
@@ -221,6 +226,8 @@ void UbConnLite::FillOneSqeWrite(const RmaBufSliceLite &loc, const RmtRmaBufSlic
 
 void UbConnLite::LaunchOneWqe(UdmaSqeWrite *sqe, UdmaSqOpcode opCode)
 {
+    HCOMM_TIMER("LaunchOneWqe");
+
     HCCL_INFO("[UbConnLite::%s] start, opCode[%s]", __func__, opCode.Describe().c_str());
 
     // sqOffset是用于计算Ubjetty中下wqe位置的偏移，小于sqDepth
@@ -248,6 +255,8 @@ void UbConnLite::FillOneWqeWithNotify(const RmaBufSliceLite &loc, const RmtRmaBu
     const SqeConfigLite &cfg, UdmaSqeWriteWithNotify *sqe, const RmtRmaBufSliceLite &notify, u64 notifyData, u32 opCode,
     SlicePosition slicePos)
 {
+    HCOMM_TIMER("FillWqe");
+
     HCCL_INFO("[UbConnLite::%s] start, locSize[%u], opCode[%u]", __func__, loc.GetSize(), opCode);
 
     // 填充sqe
@@ -266,6 +275,8 @@ void UbConnLite::FillOneWqeWithNotify(const RmaBufSliceLite &loc, const RmtRmaBu
 
 void UbConnLite::LaunchOneWqeWithNotify(UdmaSqeWriteWithNotify *sqe, u32 opCode)
 {
+    HCOMM_TIMER("LaunchOneWqe");
+
     HCCL_INFO("[UbConnLite::%s] start, opCode[%u]", __func__, opCode);
 
     // sqOffset是用于计算Ubjetty中下wqe位置的偏移，小于sqDepth

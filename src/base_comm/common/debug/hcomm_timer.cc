@@ -12,7 +12,11 @@
 
 #include <ctime>
 
+namespace Hccl {}
+
 namespace hcomm {
+
+using namespace Hccl;
 
 namespace {
     constexpr size_t TIMER_ENTRY_RESERVE_SIZE = 20000;
