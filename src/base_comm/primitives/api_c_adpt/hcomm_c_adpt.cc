@@ -53,6 +53,8 @@
 
 namespace hcomm {
 static std::unordered_map<ThreadHandle, std::shared_ptr<hccl::Thread>> g_ThreadMap;
+static std::unordered_map<ChannelHandle, HcclUs> g_ChannelCreateTimeMap;
+static std::mutex g_ChannelCreateTimeMtx;
 }  // namespace hcomm
 
 using namespace hcomm;
@@ -646,7 +648,16 @@ HcommResult HcommChannelCreate(EndpointHandle endpointHandle, CommEngine engine,
     CHK_RET(ChannelProcess::CreateChannelsLoop(endpointHandle, engine, channelDescFinals.data(), channelNum,
         targetChannels));
     CHK_RET(ChannelProcess::PrepareUserChannels(targetChannels, channels, channelDescFinals.data(), channelNum, engine));
-   
+
+    for (uint32_t i = 0; i < channelNum; ++i) {
+        HcclUs createT = TIME_NOW();
+        {
+            std::lock_guard<std::mutex> lock(g_ChannelCreateTimeMtx);
+            g_ChannelCreateTimeMap[channels[i]] = createT;
+        }
+        HCCL_ERROR("[%s] channel[%u] handle[0x%llx] created, time[%lld]us.",
+            __func__, i, channels[i], DURATION_US(createT));
+    }
     return HCCL_SUCCESS;
 }
 
@@ -697,6 +708,26 @@ HcommResult HcommChannelGetStatus(const ChannelHandle *channelList, uint32_t lis
     if (ret != HCCL_SUCCESS) {
         HCCL_ERROR("[%s] HandleStatusByEngine failed, ret[%d]", __func__, ret);
         return HCCL_E_INTERNAL;
+    }
+    if (statusList[0] == 0) {
+        HcclUs nowT = TIME_NOW();
+        HcclUs createT;
+        bool hasCreateT = false;
+        {
+            std::lock_guard<std::mutex> lock(g_ChannelCreateTimeMtx);
+            auto it = g_ChannelCreateTimeMap.find(channelList[0]);
+            if (it != g_ChannelCreateTimeMap.end()) {
+                createT = it->second;
+                hasCreateT = true;
+            }
+        }
+        if (hasCreateT) {
+            HCCL_ERROR("[%s] handle[0x%llx] status[%d] after query, time[%lld]us, since create [%lld]us.",
+                __func__, channelList[0], statusList[0], DURATION_US(nowT), DURATION_US(nowT - createT));
+        } else {
+            HCCL_ERROR("[%s] handle[0x%llx] status[%d] after query, time[%lld]us, create time not found.",
+                __func__, channelList[0], statusList[0], DURATION_US(nowT));
+        }
     }
     return HCCL_SUCCESS;
 }
