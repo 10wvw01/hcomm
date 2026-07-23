@@ -176,7 +176,7 @@ TEST_F(SymmetricMemoryAgentTest, ut_ExchangeInfo_When_Link_Is_Failed_Expect_Retu
     int input_temp = 0;
     std::vector<int> output_temp(3, -1);
     ret = symmetricMemoryAgent.ExchangeInfo((void*)&input_temp, (void*)output_temp.data(), sizeof(int));
-    EXPECT_EQ(ret,HCCL_E_INTERNAL);
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
 }
 
 TEST_F(SymmetricMemoryAgentTest, ut_ExchangeInfo_When_TimeOut_Expect_ReturnHCCL_E_TCP_TRANSFER)
@@ -286,7 +286,7 @@ TEST_F(SymmetricMemoryAgentTest, ut_ExchangeInfo_When_SendIsFailed_Expect_Return
     MOCKER_CPP(&HcclSocket::IRecv)
         .stubs()
         .with(outBoundP(reinterpret_cast<void*>(&dataPkt), sizeof(Packet)), mockcpp::any(), outBound(len))
-        .will(returnValue(HCCL_SUCCESS));
+        .will(returnValue(HCCL_E_TCP_TRANSFER));
     MOCKER_CPP(&HcclSocket::Send, HcclResult(HcclSocket::*)(const void *, u64))
         .stubs()
         .will(returnValue(HCCL_E_TCP_TRANSFER));
