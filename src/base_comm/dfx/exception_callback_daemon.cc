@@ -127,9 +127,6 @@ int32_t ExceptionCallBackDeamon::HandleExceptionCqe() {
         u32 sqTail = 0U;
         HcclResult ret = QuerySqStatus(localDevId, streamLite->GetSqId(), sqHead, sqTail);
         if (ret != HCCL_SUCCESS || sqHead == sqTail) { // 此流为空时，不查询CQE
-            HCCL_INFO("[ExceptionCallBackDeamon][HandleExceptionCqe]HandleExceptionCqe skip, "
-                "QuerySqStatus ret[%d], sqId[%u], sqHead[%u], sqTail[%u]",
-                ret, streamLite->GetSqId(), sqHead, sqTail);
             continue;
         }
 
