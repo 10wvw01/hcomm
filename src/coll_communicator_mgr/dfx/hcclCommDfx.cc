@@ -104,7 +104,7 @@ HcclResult HcclCommDfx::AddTaskInfoCallback(u32 streamId, u32 taskId, const Hccl
                 }
                 auto handleIt = handleMap.find(profInfo.channelHandle[idx]);
                 if (handleIt == handleMap.end()) {
-                    HCCL_ERROR("[%s] Failed to get remote rank for channelHandle[0x%llu]",
+                    HCCL_ERROR("[%s] Failed to get remote rank for channelHandle[0x%llx]",
                         __func__, profInfo.channelHandle[idx]);
                     return HCCL_E_PARA;
                 }

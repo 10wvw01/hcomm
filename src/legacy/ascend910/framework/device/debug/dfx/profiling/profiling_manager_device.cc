@@ -254,7 +254,7 @@ HcclResult ProfilingManager::ReportHcclOpInfo(MsprofAicpuHCCLOPInfo& hcclOpInfo,
     hcclOpInfo.algType = GetProfHashId(algTypeStr.c_str(), algTypeStr.length());
     hcclOpInfo.taskId = taskId;
     hcclOpInfo.streamId = streamId;
-    HCCL_INFO("[ReportHcclOpInfo] relay:%d, retry:%d, dataType:%d, algType:%llu, count:%llu, groupHashId:%llu",
+    HCCL_INFO("[ReportHcclOpInfo] relay:%u, retry:%u, dataType:%u, algType:%llu, count:%llu, groupHashId:%llu",
         hcclOpInfo.relay, hcclOpInfo.retry, hcclOpInfo.dataType, hcclOpInfo.algType, hcclOpInfo.count,
         hcclOpInfo.groupName);
     CHK_PRT(dfx::ProfilingManager::CallMsprofReportAdditionInfo(MSPROF_REPORT_AICPU_HCCL_OP_INFO,
