@@ -1,8 +1,8 @@
 # HcommWriteWithNotifyNbi
 
-> [!WARNING]警告
-> 本接口已废弃，未来版本将会移除，请勿在新开发中使用。存量代码请迁移至
-> [HcommWriteWithNotifyNbiOnThread](HcommWriteWithNotifyNbiOnThread.md)，并将`thread`参数传入`0`。
+> [!CAUTION]注意
+> 该接口将在后续版本废弃，请使用
+> [HcommWriteWithNotifyNbiOnThread](HcommWriteWithNotifyNbiOnThread.md)接口，并将`thread`参数传入`0`。
 
 ## 产品支持情况
 
@@ -38,7 +38,7 @@ int32_t HcommWriteWithNotifyNbi(ChannelHandle channel, void *dst, const void *sr
 | 参数名 | 输入/输出 | 描述 |
 | --- | --- | --- |
 | channel | 输入 | 通信通道句柄，为通过[HcclChannelAcquire](../../../control_plane_api/comms_domain_resource_mgmt/HcclChannelAcquire.md)接口获取到的channels。关于channel的约束参见约束说明。<br>ChannelHandle类型的定义可参见[ChannelHandle](../../../datatype_definition/ChannelHandle.md)。 |
-| dst | 输出 | 目的内存地址，使用[HcclGetHcclBuffer](../../../control_plane_api/comms_domain_resource_mgmt/HcclGetHcclBuffer.md)、[HcclChannelGetHcclBuffer](../../../control_plane_api/comms_domain_resource_mgmt/HcclChannelGetHcclBuffer.md)获取到的对端内存地址。 |
+| dst | 输入 | 目的内存地址，使用[HcclGetHcclBuffer](../../../control_plane_api/comms_domain_resource_mgmt/HcclGetHcclBuffer.md)、[HcclChannelGetHcclBuffer](../../../control_plane_api/comms_domain_resource_mgmt/HcclChannelGetHcclBuffer.md)获取到的对端内存地址。 |
 | src | 输入 | 源内存地址，使用[HcclGetHcclBuffer](../../../control_plane_api/comms_domain_resource_mgmt/HcclGetHcclBuffer.md)、[HcclChannelGetHcclBuffer](../../../control_plane_api/comms_domain_resource_mgmt/HcclChannelGetHcclBuffer.md)获取到的本端内存地址。 |
 | len | 输入 | 数据长度（字节），需大于0。 |
 | remoteNotifyIdx | 输入 | 通信通道另一端的Notify索引。<br>取值范围：[0, notifyNum)。<br>notifyNum为[HcommChannelCreate](../../../control_plane_api/basic_resource_mgmt/HcommChannelCreate.md)或[HcclChannelAcquire](../../../control_plane_api/comms_domain_resource_mgmt/HcclChannelAcquire.md)接口传入的channelDesc参数中的notifyNum。 |
@@ -61,7 +61,7 @@ int32_t：接口成功返回0，其他失败。
 ## 迁移说明
 
 ```c
-// 迁移前（已废弃）
+// 迁移前（将在后续版本废弃）
 int32_t ret = HcommWriteWithNotifyNbi(channel, dst, src, len, remoteNotifyIdx);
 ```
 

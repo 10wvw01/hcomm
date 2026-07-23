@@ -21,7 +21,7 @@ int32_t HcommLocalCopyOnThread(ThreadHandle thread, void *dst, const void *src, 
 | 参数名 | 输入/输出 | 描述 |
 | --- | --- | --- |
 | thread | 输入 | 通信线程句柄，为通过[HcclThreadAcquire](../../../control_plane_api/comms_domain_resource_mgmt/HcclThreadAcquire.md)接口获取到的threads。<br>ThreadHandle的类型的定义请参见[ThreadHandle](../../../datatype_definition/ThreadHandle.md)。 |
-| dst | 输出 | 目的内存地址，Device内存。 |
+| dst | 输入 | 目的内存地址，Device内存。 |
 | src | 输入 | 源内存地址，Device内存。 |
 | len | 输入 | 数据长度（字节）。 |
 
