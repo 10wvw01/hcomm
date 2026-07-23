@@ -201,7 +201,7 @@ HcclResult CollAllReduceExecutor::RunLoop(OpParam &param, AlgResourceResponse &a
             param.tag.c_str(), topoAttr_.userRankSize, maxCountPerLoop);
         return HCCL_E_PARA;
     }
-    HCCL_DEBUG("[CollAllReduceExecutor][RunLoop]tag[%s], maxCountPerLoop is [%lu], userRankSize is [%lu].",
+    HCCL_DEBUG("[CollAllReduceExecutor][RunLoop]tag[%s], maxCountPerLoop is [%lu], userRankSize is [%u].",
         param.tag.c_str(), maxCountPerLoop, topoAttr_.userRankSize);
 
     u64 totalCount;

@@ -545,7 +545,7 @@ HcclResult TopoInfoExtractor::SetTopoInfoForLevel0()
 
     multiLevel0Order_ = GetRingsOrderByTopoType(ranksSize, topoType_, mockNicList);
 
-    HCCL_DEBUG("[TopoInfoExtractor] The ring number is %zu, the rank size is %lu.", multiLevel0Order_.size(), ranksSize);
+    HCCL_DEBUG("[TopoInfoExtractor] The ring number is %zu, the rank size is %u.", multiLevel0Order_.size(), ranksSize);
     if (multiLevel0Order_.size() == 1) {
         CHK_RET(SetSingleLevel0());
     } else {    // 8p-ring/np ring 环场景

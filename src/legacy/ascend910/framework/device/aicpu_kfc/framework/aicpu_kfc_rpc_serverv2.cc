@@ -44,7 +44,7 @@ HcclResult AicpuKfcRpcServerV2::Init(const HcclMC2WorkSpace &workspaceInfo, cons
     turnNumAddr_ = addr + sizeof(HcclMsgArea);
     if (turnNumAddr_ + sizeof(u32) * TILING_TURN_MAX * HCCL_MAX_RANK_NUM_V2 >
         workspaceInfo.workSpace + workspaceInfo.workSpaceSize) {
-        HCCL_ERROR("Turn number addr %#llx, space for turn number is %lu, the space after workspace %#llx will "
+        HCCL_ERROR("Turn number addr %#llx, space for turn number is %zu, the space after workspace %#llx will "
             "be overwritten.", turnNumAddr_, sizeof(u32) * TILING_TURN_MAX * HCCL_MAX_RANK_NUM_V2,
             workspaceInfo.workSpace + workspaceInfo.workSpaceSize);
         return HCCL_E_INTERNAL;
@@ -319,7 +319,7 @@ bool AicpuKfcRpcServerV2::ReadValidMsgExtArea(int32_t idx, u32 rankSize)
 #ifdef __aarch64__
     __asm__ __volatile__("dsb st" : : : "memory");
 #endif
-    HCCL_INFO("reset paramExtMsgList valid value %lu", extMsgList.valid);
+    HCCL_INFO("reset paramExtMsgList valid value %llu", extMsgList.valid);
     return true;
 }
 
@@ -430,7 +430,7 @@ void AicpuKfcRpcServerV2::WriteFinishWhenAllFinalize()
     }
     uint32_t msgPos = GetMsgPos();
     hcclMsgArea_->commMsg.singleMsg.finishedTurnCnt[msgPos].cnt = FINALIZE_FINISH_CNT;  // 用于校验的非法值
-    HCCL_INFO("Post finishedTurnCnt[%u].cnt = %lu.",
+    HCCL_INFO("Post finishedTurnCnt[%u].cnt = %llu.",
               msgPos, hcclMsgArea_->commMsg.singleMsg.finishedTurnCnt[msgPos].cnt);
     #ifdef __aarch64__
     __asm__ __volatile__("dsb st" : : : "memory");

@@ -138,7 +138,7 @@ HcclResult ProfilerBase::AddOpData(const std::string &tag, u64 count, const void
     CHK_RET(GetMaxDevNum(maxDeviceNum));
     CHK_PRT_RET(static_cast<u32>(deviceLogicId) >= maxDeviceNum, HCCL_ERROR("deviceLogicId_[%d] is bigger than"
         " maxDeviceNum[%u]", deviceLogicId, maxDeviceNum), HCCL_E_INTERNAL);
-    HCCL_DEBUG("AddOpData: tag[%s] count[%u] src[%p] dst[%p] dataType[%s] deviceLogicId[%d] group[%s]",
+    HCCL_DEBUG("AddOpData: tag[%s] count[%llu] src[%p] dst[%p] dataType[%s] deviceLogicId[%d] group[%s]",
         tag.c_str(), count, src, dst, GetDataTypeEnumStr(dataType).c_str(), deviceLogicId, group.c_str());
     {
         std::unique_lock<std::mutex> lock(streamMutex_[deviceLogicId]);
@@ -300,7 +300,7 @@ HcclResult ProfilerBase::GetOpDataInfoByTag(const std::string &tag, OpDataInfo &
 
     std::unique_lock<std::mutex> lock(streamMutex_[deviceLogicId]);
     CHK_PRT_RET(tagOpDataMap_[deviceLogicId].find(tag) == tagOpDataMap_[deviceLogicId].end(),
-        HCCL_DEBUG("[GetOpDataInfoByTag] tag[%u] not found in profiler.", tag.c_str()), HCCL_SUCCESS);
+        HCCL_DEBUG("[GetOpDataInfoByTag] tag[%s] not found in profiler.", tag.c_str()), HCCL_SUCCESS);
     opDataInfo = tagOpDataMap_[deviceLogicId][tag];
     return HCCL_SUCCESS;
 }

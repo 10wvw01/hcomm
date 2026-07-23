@@ -91,7 +91,7 @@ HcclResult SymmetricMemoryAgent::EstablishSockets()
             CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[Create][DestSockets]Create single link sockets failed, "
                 "local rank[%u], remote rank[%u]", userRank_, rankInfoList_[i].userRank), ret);
             if (tmpSockets.size() != 1) {
-                HCCL_ERROR("[SymmetricMemoryAgent][CreateVnic] socket number[%llu] is not 1 as expected!", tmpSockets.size());
+                HCCL_ERROR("[SymmetricMemoryAgent][CreateVnic] socket number[%zu] is not 1 as expected!", tmpSockets.size());
                 return HCCL_E_INTERNAL;
             }
             // 设置强制断链为关闭，避免进程退出时recv失败
@@ -132,7 +132,7 @@ HcclResult SymmetricMemoryAgent::ExchangeInfo(void *inputPtr, void *outputPtr, u
     CHK_PRT_RET(inputSize == 0, HCCL_ERROR("Input size is 0"), HCCL_E_PARA);
     // 校验 inputSize 是否超过协议载荷上限
     CHK_PRT_RET(inputSize > PACKET_DATA_MAX_LEN, 
-        HCCL_ERROR("Input size %lu exceeds max payload %u", inputSize, PACKET_DATA_MAX_LEN), HCCL_E_PARA);
+        HCCL_ERROR("Input size %llu exceeds max payload %u", inputSize, PACKET_DATA_MAX_LEN), HCCL_E_PARA);
     // 校验是否建链成功
     CHK_PRT_RET(mapRankIdconnectedSockets_.find(rightRank_) == mapRankIdconnectedSockets_.end(),
         HCCL_ERROR("[ExchangeInfo] rightRank_%u socket not found in map", rightRank_), HCCL_E_INTERNAL);

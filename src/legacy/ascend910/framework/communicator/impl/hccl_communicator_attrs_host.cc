@@ -387,7 +387,7 @@ namespace hccl
 
             moduleDeviceNumVec.push_back(curDeviceNum);
 
-            HCCL_INFO("module[%d] contains [%d]devices", moduleInfo.first, moduleInfo.second.size());
+            HCCL_INFO("module[%d] contains [%zu]devices", moduleInfo.first, moduleInfo.second.size());
             devicePhyIdInfoList.clear();
             for (auto &rankInfo : moduleInfo.second)
             {
@@ -398,7 +398,7 @@ namespace hccl
             }
             if (!CheckDoubleRingWithRohTopo(devicePhyIdInfoList)) {
                 isARSDoubleRing_ = false;
-                HCCL_DEBUG("SetModuleInfo isARSDoubleRing[%llu]", isARSDoubleRing_);
+                HCCL_DEBUG("SetModuleInfo isARSDoubleRing[%d]", isARSDoubleRing_);
             }            
         }
 
@@ -456,7 +456,7 @@ namespace hccl
                 multiSuperPodDiffServerNumMode_ = true;
             }
             superPodServerNumVec.push_back(curServerNum);
-            HCCL_INFO("[Set][SuperPodInfo]SuperPod[%s] contains [%d]servers", superPodItem.first.c_str(), superPodItem.second.size());
+            HCCL_INFO("[Set][SuperPodInfo]SuperPod[%s] contains [%zu]servers", superPodItem.first.c_str(), superPodItem.second.size());
         }
         HCCL_RUN_INFO("[Set][SuperPodInfo]different surperPod contains different numbers of servers:[%d]",
                       multiSuperPodDiffServerNumMode_);
@@ -482,7 +482,7 @@ namespace hccl
             if (curDeviceNum != superPodToDeviceNum.begin()->second.size()) {
                 multiSuperPodDiffDeviceNumMode_ = true;
             }
-            HCCL_INFO("[Set][SuperPodInfo]SuperPod[%s] contains [%d] devices", item.first.c_str(), item.second.size());
+            HCCL_INFO("[Set][SuperPodInfo]SuperPod[%s] contains [%zu] devices", item.first.c_str(), item.second.size());
         }
         return HCCL_SUCCESS;
     }
@@ -509,7 +509,7 @@ namespace hccl
             moduleIdx = serverIdx;
         }
         CHK_PRT_RET(moduleIdx == INVALID_UINT,
-                    HCCL_ERROR("GetModuleIdx failed. moduleIdx:[%d], rankId:[%u]", moduleIdx, rankInfo.rankId), HCCL_E_PARA);
+                    HCCL_ERROR("GetModuleIdx failed. moduleIdx:[%u], rankId:[%u]", moduleIdx, rankInfo.rankId), HCCL_E_PARA);
         return HCCL_SUCCESS;
     }
 
@@ -668,7 +668,7 @@ namespace hccl
         // 非多server不同卡模式下，判断实际设备数目和userRank_table中的记录一致
         if (multiServerDiffDeviceNumMode == false && rankTable.deviceNum != devNum * servRankInfo.size())
         {
-            HCCL_WARNING("[Check][RankTable]errNo[0x%016llx] devnum  isn't same, number in rankTable:[%u], actual:[%llu]",
+            HCCL_WARNING("[Check][RankTable]errNo[0x%016llx] devnum  isn't same, number in rankTable:[%u], actual:[%zu]",
                          HCCL_ERROR_CODE(HCCL_E_PARA), rankTable.deviceNum, devNum * servRankInfo.size());
             return HCCL_E_PARA;
         }
@@ -782,7 +782,7 @@ namespace hccl
             }
         }
         // 在确定 servRankInfo_ 和 serverId_ 信息后，就完成初始判断
-        HCCL_DEBUG("[HcclCommunicatorAttrs][Init]deviceType[%u].", deviceType_);
+        HCCL_DEBUG("[HcclCommunicatorAttrs][Init]deviceType[%d].", deviceType_);
         if (static_cast<s32>(devicePhyId_) == HOST_DEVICE_ID)
         {
             HCCL_ERROR("[HcclCommunicatorAttrs][Init]not support cpu rank");

@@ -81,7 +81,7 @@ HcclResult CalcNBTransportReq::CalcDstRanks(const u32 rank, const std::vector<u3
     std::set<u32> &dstRanks)
 {
     CHK_PRT_RET(rank >= commGroups.size(),
-        HCCL_ERROR("[CalcNBTransportReq][CalcDstRanks] rank [%u] exceed commGroups Size [%u]  error", 
+        HCCL_ERROR("[CalcNBTransportReq][CalcDstRanks] rank [%u] exceed commGroups Size [%llu] error", 
         rank, commGroups.size() ), HCCL_E_INTERNAL);
 
     for (auto i = 0; static_cast<u32>(1 << i) < commGroups.size(); ++i) {

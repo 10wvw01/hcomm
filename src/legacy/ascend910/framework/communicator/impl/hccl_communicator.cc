@@ -176,7 +176,7 @@ namespace hccl
                              ? true
                              : isUseRankPort_;
         HCCL_INFO("[HcclCommunicator][SetRanksPort] devicePortSwitchOn[%u], isHaveCpuRank[%u], isUseRankPort[%u], "
-                  "nicRanksPort size[%u], vnicRanksPort size[%u].",
+                  "nicRanksPort size[%zu], vnicRanksPort size[%zu].",
                   devicePortSwitchOn, isHaveCpuRank_, isUseRankPort_, nicRanksPort_.size(), vnicRanksPort_.size());
         return HCCL_SUCCESS;
     }
@@ -747,7 +747,7 @@ bool HcclCommunicator::IsEnableRoce()
                                              sizeof(errorMessage), reinterpret_cast<uint8_t *>(&errorMessage));
             if (ret != HCCL_SUCCESS)
             {
-                HCCL_ERROR("GetAicpuTaskException get aicpu task exception failed.ret[%u]", ret);
+                HCCL_ERROR("GetAicpuTaskException get aicpu task exception failed.ret[%d]", ret);
             }
         }
         return errorMessage;

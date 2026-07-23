@@ -85,7 +85,7 @@ HcclResult HcclOneSidedConn::Connect(const std::string &commIdentifier, s32 time
             localRankInfo_.devicePhyId, remoteRankInfo_.devicePhyId);
         HcclResult ret = P2PMgmtPub::EnableP2P(enableP2PDevices);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
-            HCCL_ERROR("[HcclOneSidedConn][Connect]Enable P2P Failed, localPhyId[%u], remotephyId[%u], ret[%u]",
+            HCCL_ERROR("[HcclOneSidedConn][Connect]Enable P2P Failed, localPhyId[%u], remotephyId[%u], ret[%d]",
             localRankInfo_.devicePhyId, remoteRankInfo_.devicePhyId, ret), ret);
         enableP2PDevices_.push_back(remoteRankInfo_.devicePhyId);
     }
@@ -98,7 +98,7 @@ HcclResult HcclOneSidedConn::Connect(const std::string &commIdentifier, s32 time
             localRankInfo_.devicePhyId, remoteRankInfo_.devicePhyId);
         HcclResult ret = P2PMgmtPub::WaitP2PEnabled(waitP2PEnabledDevices, [this]() -> bool { return socketManager_->GetStopFlag(); });
         CHK_PRT_RET(ret != HCCL_SUCCESS,
-            HCCL_ERROR("[HcclOneSidedConn][Connect]Wait Enable P2P Failed, src devicePhyId[%u], dst devicePhyId[%u], ret[%u]",
+            HCCL_ERROR("[HcclOneSidedConn][Connect]Wait Enable P2P Failed, src devicePhyId[%u], dst devicePhyId[%u], ret[%d]",
             localRankInfo_.devicePhyId, remoteRankInfo_.devicePhyId, ret), ret);
     }
 
@@ -249,12 +249,12 @@ void HcclOneSidedConn::EnableMemAccess(const HcclMemDesc &remoteMemDesc, HcclMem
     EXCEPTION_THROW_IF_COND_ERR(resultPair.first == remoteRmaBufferMgr_.End(),
     "[HcclOneSidedConn][EnableMemAccess]The memory that is expected to enable"\
             " overlaps with the memory that has been enabled, please check params");
-    HCCL_INFO("[HcclOneSidedConn][EnableMemAccess] after insert remoteRmaBufferMgr_ size[%d]", remoteRmaBufferMgr_.size());
+    HCCL_INFO("[HcclOneSidedConn][EnableMemAccess] after insert remoteRmaBufferMgr_ size[%zu]", remoteRmaBufferMgr_.size());
     
-    HCCL_INFO("[HcclOneSidedConn][EnableMemAccess] before insert memDescMap_ size[%d]", memDescMap_.size());
+    HCCL_INFO("[HcclOneSidedConn][EnableMemAccess] before insert memDescMap_ size[%zu]", memDescMap_.size());
     
     memDescMap_.emplace(tempStr, outBuf);
-    HCCL_INFO("[HcclOneSidedConn][EnableMemAccess] after insert memDescMap_ size[%d]", memDescMap_.size());
+    HCCL_INFO("[HcclOneSidedConn][EnableMemAccess] after insert memDescMap_ size[%zu]", memDescMap_.size());
     HCCL_INFO("[HcclOneSidedConn][EnableMemAccess] Enable memory access success.");
 }
 
@@ -272,9 +272,9 @@ void HcclOneSidedConn::DisableMemAccess(const HcclMemDesc &remoteMemDesc)
     try {
         if (remoteRmaBufferMgr_.Del(tempKey)) {
             EXCEPTION_THROW_IF_COND_ERR(HcclMemClose(&buf) != HCCL_SUCCESS, "Close remote memory failed.");
-            HCCL_INFO("[HcclOneSidedConn][DisableMemAccess] before erase memDescMap_ size[%d]", memDescMap_.size());
+            HCCL_INFO("[HcclOneSidedConn][DisableMemAccess] before erase memDescMap_ size[%zu]", memDescMap_.size());
             memDescMap_.erase(remoteRmaMemDesc->memDesc);
-            HCCL_INFO("[HcclOneSidedConn][DisableMemAccess] after erase memDescMap_ size[%d]", memDescMap_.size());
+            HCCL_INFO("[HcclOneSidedConn][DisableMemAccess] after erase memDescMap_ size[%zu]", memDescMap_.size());
             // 删除成功：输入key是表中某一最相近key的全集，计数-1后为0，返回true
             HCCL_INFO("[TransportIpcMem][DisableMemAccess]Memory reference count is 0, disable memory access.");
         } else {

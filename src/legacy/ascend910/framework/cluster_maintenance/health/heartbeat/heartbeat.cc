@@ -34,7 +34,7 @@ Heartbeat &Heartbeat::GetInstance(s32 deviceLogicID)
 Heartbeat::~Heartbeat()
 {
     if (!groupMap_.empty()) {
-        HCCL_RUN_INFO("[Heartbeat]groupMap_ size[%llu].", groupMap_.size());
+        HCCL_RUN_INFO("[Heartbeat]groupMap_ size[%zu].", groupMap_.size());
         for (auto iter = groupMap_.begin(); iter != groupMap_.end(); iter++) {
             HCCL_RUN_WARNING("[Heartbeat]UnRegister group[%s].", iter->first.c_str());
         }
@@ -341,7 +341,7 @@ HcclResult Heartbeat::RegisterRanks(DevType devType, const RankInfo &locRank, st
     }
     lock.unlock();
 
-    HCCL_INFO("[%s]group[%s] isUsedRdma[%d], netDevCtxMap size[%llu], RegisterRanks Completed", __func__, group.c_str(),
+    HCCL_INFO("[%s]group[%s] isUsedRdma[%d], netDevCtxMap size[%zu], RegisterRanks Completed", __func__, group.c_str(),
         isUsedRdma, netDevCtxMap_.size());
     return HCCL_SUCCESS;
 }
@@ -372,7 +372,7 @@ void Heartbeat::CreateLinkWithRemote(std::string group, UIDType rem, ConnInfo ne
         if ((std::chrono::steady_clock::now() - startTime) >= HEART_CREATE_LINK_TIMEOUT) {
             HCCL_RUN_WARNING("establish rank[%s] to rank[%s] heartbeat connection failed. Reason: get rasocket timeout,"
                 "timeout[%llds], the HCCL_CONNECT_TIMEOUT may be insufficient. Group[%s].",
-                FormatUId(uid_).c_str(), FormatUId(rem).c_str(), HEART_CREATE_LINK_TIMEOUT, group.c_str());
+                FormatUId(uid_).c_str(), FormatUId(rem).c_str(), HEART_CREATE_LINK_TIMEOUT.count(), group.c_str());
             break;
         }
 
@@ -460,7 +460,7 @@ HcclResult Heartbeat::RegisterToHeartBeat(u32 userRank, DevType devType, std::ve
     }
 
     CHK_PRT_RET(rankInfoList.size() == 1,
-        HCCL_WARNING("[RegisterToHeartBeat]Identifier[%s] rankSize[%llu] needn't to register.", commIdentifier.c_str(),
+        HCCL_WARNING("[RegisterToHeartBeat]Identifier[%s] rankSize[%zu] needn't to register.", commIdentifier.c_str(),
         rankInfoList.size()),
         HCCL_SUCCESS);
 
@@ -490,7 +490,7 @@ HcclResult Heartbeat::RegisterToHeartBeat(u32 userRank, DevType devType, std::ve
     }
 
     CHK_PRT_RET(rankInfoList.size() == 1,
-        HCCL_WARNING("[RegisterToHeartBeat]Identifier[%s] rankSize[%llu] needn't to register.", commIdentifier.c_str(),
+        HCCL_WARNING("[RegisterToHeartBeat]Identifier[%s] rankSize[%zu] needn't to register.", commIdentifier.c_str(),
         rankInfoList.size()),
         HCCL_SUCCESS);
 
@@ -966,7 +966,7 @@ void Heartbeat::GetSendOpInfoList(OpInfoTagQueueFrame &opInfoTagQueueFrame)
         }
     }
     
-    HCCL_DEBUG("[%s] opInfoQueueForSend_.size[%d] begin", __func__, opInfoQueueForSend_.size());
+    HCCL_DEBUG("[%s] opInfoQueueForSend_.size[%zu] begin", __func__, opInfoQueueForSend_.size());
     auto &opInfoTagQueue = opInfoTagQueueFrame.opInfoTagQueue;
     for (auto iter = opInfoQueueForSend_.begin(); iter != opInfoQueueForSend_.end(); ) {
         bool isAdd = false;
@@ -1010,7 +1010,7 @@ void Heartbeat::SaveOpInfo(const OpInfoTagQueueFrame &opInfoTagQueueFrame, UIDTy
             // 保存接收到的opInfo到接收队列中
             auto &opInfo = opInfoTagQueue[index].opInfoList[num];
             recvOpInfoList_.push_back(std::make_tuple(opInfo, tag, src));
-            HCCL_DEBUG("[Heartbeat][%s]tag[%s], opType[%d], dataType[%d], reduce[%d], count[%u], root[%d], index[%llu] get success", 
+            HCCL_DEBUG("[Heartbeat][%s]tag[%s], opType[%d], dataType[%d], reduce[%d], count[%llu], root[%d], index[%llu] get success", 
                 __func__, tag.c_str(), opInfo.opType, opInfo.dataType, opInfo.reduceOp, opInfo.count, opInfo.root, opInfo.index);
         }
     }
@@ -1094,7 +1094,7 @@ void Heartbeat::CheckRecvOpInfoList()
                 // 当算子不匹配时，记录并打印ERROR日志并广播下发不一致错误给其他节点
                 char localInfo[LOG_TMPBUF_SIZE];
                 s32 ret = snprintf_s(localInfo, LOG_TMPBUF_SIZE, LOG_TMPBUF_SIZE - 1U,
-                    "node[%s] optype[%s] dataType[%s] reduceOp[%s] count[%d] root[%d]", FormatUId(uid_).c_str(),
+                    "node[%s] optype[%s] dataType[%s] reduceOp[%s] count[%llu] root[%u]", FormatUId(uid_).c_str(),
                     GetCMDTypeEnumStr(opInfo.opType).c_str(), GetDataTypeEnumStr(opInfo.dataType).c_str(),
                     GetReduceOpEnumStr(opInfo.reduceOp).c_str(), opInfo.count, opInfo.root);
                 CHK_PRT_CONT(ret == -1, HCCL_ERROR("Failed to build log info"));
@@ -1628,7 +1628,7 @@ void Heartbeat::InitStuckDetection(CounterStat &counterStat)
 
 void Heartbeat::StuckDetection(uint64_t &cnt, CounterStat &counterStat)
 {
-    HCCL_DEBUG("cnt: %d, isNeedDetect: %d, issueCnt:%llu, interTimes:%d", cnt, counterStat.isNeedDetect,
+    HCCL_DEBUG("cnt: %llu, isNeedDetect: %d, issueCnt:%llu, interTimes:%d", cnt, counterStat.isNeedDetect,
         counterStat.issueCnt, counterStat.couterPrintInter);
     cnt++;
     HcclResult ret = HCCL_SUCCESS;
@@ -1680,7 +1680,7 @@ void Heartbeat::PrintAndBroadCastErrorCqe(const ErrCqeInfo &info)
             LOG_KEYWORDS_HEARTBEAT_EVETN.c_str(), LOG_KEYWORDS_CQE_ERROR.c_str(), info.cqeInfo.status,
             errorLinkLogBuffer);
     } else {
-        HCCL_ERROR("[%s][%s][%s]cqe error status[%u], time:[%04u-%02d-%02d %02d:%0d:%02d.%06u], %s",
+        HCCL_ERROR("[%s][%s][%s]cqe error status[%u], time:[%04u-%02d-%02d %02d:%02d:%02d.%06u], %s",
             LOG_KEYWORDS_TASK_EXEC.c_str(), LOG_KEYWORDS_HEARTBEAT_EVETN.c_str(), LOG_KEYWORDS_CQE_ERROR.c_str(),
             info.cqeInfo.status, now->tm_year + TIME_FROM_1900, now->tm_mon + 1, now->tm_mday, now->tm_hour,
             now->tm_min, now->tm_sec, static_cast<u32>(info.cqeInfo.time.tv_usec), errorLinkLogBuffer);
@@ -1934,7 +1934,7 @@ HcclResult Heartbeat::CheckErrorCqe(const std::string &identifier, HcclResult &r
     auto search = remoteIpMap.find(identifier);
     if (search == remoteIpMap.end()) {
         if (qpnDissociativeSet.size() != 0) { // 如果没有发生error cqe异常的通信域，则确认是否存在游离(Destroy)qpn
-            HCCL_ERROR("[Heartbeat]find cqe error [%d] num[%llu] dissociative. maybe its qp has already been destroyed",
+            HCCL_ERROR("[Heartbeat]find cqe error [%d] num[%zu] dissociative. maybe its qp has already been destroyed",
                 result, qpnDissociativeSet.size());
             qpnDissociativeSet.clear();
             return HCCL_E_REMOTE;
@@ -1985,13 +1985,13 @@ void Heartbeat::AddInconsistentOpRecord(const std::string &identifier, const OpI
         auto search = inconsistentOpMap_.find(iter->second);//SR tag
         if (search == inconsistentOpMap_.end()) {
             inconsistentOpMap_.insert(std::make_pair(iter->second, OpInconsistentInfo(status, localInfo, remoteInfo, localOpInfo)));
-            HCCL_INFO("[%s] save record SR[%s] identifier[%s] index[%d]", __func__, identifier.c_str() , iter->second.c_str(), localOpInfo.index);
+            HCCL_INFO("[%s] save record SR[%s] identifier[%s] index[%llu]", __func__, identifier.c_str() , iter->second.c_str(), localOpInfo.index);
         }
     } else {
         auto search = inconsistentOpMap_.find(identifier);//AR identifier
         if (search == inconsistentOpMap_.end()) {
             inconsistentOpMap_.insert(std::make_pair(identifier, OpInconsistentInfo(status, localInfo, remoteInfo, localOpInfo)));
-            HCCL_INFO("[%s] save record identifier[%s] index[%d]", __func__, identifier.c_str(), localOpInfo.index);
+            HCCL_INFO("[%s] save record identifier[%s] index[%llu]", __func__, identifier.c_str(), localOpInfo.index);
         }
     }
 }

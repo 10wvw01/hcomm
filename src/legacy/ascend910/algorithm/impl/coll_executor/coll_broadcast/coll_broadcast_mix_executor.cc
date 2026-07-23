@@ -77,8 +77,8 @@ HcclResult CollBroadCastMix::KernelRun(const OpParam &param, ExecMem &execMem)
     u32 perDataSize = 0;
     CHK_RET(SalGetDataTypeSize(param.DataDes.dataType, perDataSize));
     CHK_PRT_RET(perDataSize == 0, 
-        HCCL_ERROR("[CollBroadCastMix][KernelRun]errNo[0x%01611x] datatype[%d] is invalid", 
-            HCCL_ERROR_CODE(HCCL_E_PARA), param.DataDes.dataType), HCCL_E_PARA);
+        HCCL_ERROR("[CollBroadCastMix][KernelRun]errNo[0x%016llx] datatype[%s] is invalid",
+            HCCL_ERROR_CODE(HCCL_E_PARA), GetDataTypeEnumStr(param.DataDes.dataType).c_str()), HCCL_E_PARA);
 
     CHK_RET(CheckCommSize(COMM_LEVEL0, COMM_INDEX_0 + 1));
     SubCommInfo level0CommInfo = GetSubCommInfo(COMM_LEVEL0, COMM_INDEX_0);

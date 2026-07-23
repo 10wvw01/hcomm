@@ -93,7 +93,7 @@ void DetectConnectionAnomalies::AddIpQueue(RankInfo &localRankInfo, RankInfo &re
     }
     lock.unlock();
     WaitForDectect();
-    HCCL_INFO("[Add][IpQueue]ipNictypeQueue size[%d]", ipNictypeQueue_.size());
+    HCCL_INFO("[Add][IpQueue]ipNictypeQueue size[%zu]", ipNictypeQueue_.size());
     return;
 }
 HcclResult DetectConnectionAnomalies::WaitForDectect()
@@ -227,7 +227,7 @@ HcclResult DetectConnectionAnomalies::GetIpQueue()
         }
         ipNictypeQueue_.pop();
     }
-    HCCL_INFO("[GetIpQueue] completed[%d]", ipNictypeQueue_.size());
+    HCCL_INFO("[GetIpQueue] completed[%zu]", ipNictypeQueue_.size());
     lock.unlock();
     return HCCL_SUCCESS;
 }
@@ -246,7 +246,7 @@ HcclResult DetectConnectionAnomalies::CreateDetectVnicLinks(struct ErrInfo  errI
 
     // 创建vnic socket服务端
     EXCEPTION_CATCH((vnicSocket_ = std::make_shared<HcclSocket>(vnicCtx_, port)), return HCCL_E_PTR);
-    HCCL_RUN_INFO("[CreateDetectVnicLinks]tag[%s], localIpAddr[%s], remoteIpAddr[%u], port[%u]", tag.c_str(),
+    HCCL_RUN_INFO("[CreateDetectVnicLinks]tag[%s], localIpAddr[%s], remoteIpAddr[%s], port[%u]", tag.c_str(),
         errInfo.localRankInfo.deviceVnicIp.GetReadableIP(),  errInfo.remoteRankInfo.deviceVnicIp.GetReadableIP(), port);
 
     CHK_RET(vnicSocket_->Init());
@@ -309,7 +309,7 @@ HcclResult DetectConnectionAnomalies::CreateDetectNicLinks(struct ErrInfo errInf
     u32 port = (errInfo.localRankInfo.deviceNicPort == HCCL_INVALID_PORT) ? HETEROG_CCL_PORT : port;
     EXCEPTION_CATCH((nicSocket_ = std::make_shared<HcclSocket>(nicCtx_, port)), return HCCL_E_PTR);
 
-    HCCL_RUN_INFO("[CreateDetectNicLinks]tag[%s], localIp[%s], remoteIp[%u], port[%u]", tag.c_str(),
+    HCCL_RUN_INFO("[CreateDetectNicLinks]tag[%s], localIp[%s], remoteIp[%s], port[%u]", tag.c_str(),
         errInfo.localRankInfo.nicIp[0].GetReadableIP(), errInfo.remoteRankInfo.nicIp[0].GetReadableIP(), port);
     CHK_RET(nicSocket_->Init());
     CHK_RET(nicSocket_->Listen());

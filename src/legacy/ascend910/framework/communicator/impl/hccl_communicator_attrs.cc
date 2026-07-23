@@ -75,7 +75,7 @@ HcclResult HcclCommunicatorAttrs::GetMixInnerLinkInfo(std::unordered_map<u32, u3
             HCCL_DEBUG("pair link information linkType[%u], size[%llu]", it.first, it.second.size());
         }
         for (auto it : pairLinkCounter) {
-            HCCL_DEBUG("pair link counter information linkType[%u], size[%llu]", it.first, it.second);
+            HCCL_DEBUG("pair link counter information linkType[%u], size[%u]", it.first, it.second);
         }
     }
 
@@ -114,7 +114,7 @@ HcclResult HcclCommunicatorAttrs::SetNiclistInfo(){
         }
     }
     std::sort(nicList_.begin(), nicList_.end());
-    HCCL_DEBUG("nic isDiffDeviceType[%u] userRank[%u] nicList size[%d]", isDiffDeviceType_, userRank_, nicList_.size());
+    HCCL_DEBUG("nic isDiffDeviceType[%u] userRank[%u] nicList size[%zu]", isDiffDeviceType_, userRank_, nicList_.size());
     return HCCL_SUCCESS;
 }
 

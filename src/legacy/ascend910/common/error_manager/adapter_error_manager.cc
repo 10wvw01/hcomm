@@ -22,7 +22,7 @@ ErrContext hrtErrMGetErrorContext(void)
     errno_t ret = memcpy_s(local_ctx.reserved, sizeof(local_ctx.reserved), 
         sdk_ctx.reserved, sizeof(sdk_ctx.reserved));
 
-    CHK_PRT_RET(ret != EOK, HCCL_ERROR("[%s]memcpy failed. errorno[%d]:", __func__, ret), local_ctx);
+    CHK_PRT_RET(ret != EOK, HCCL_ERROR("[%s]memcpy failed. errorno[%d]", __func__, ret), local_ctx);
     
     return local_ctx;
 }
@@ -36,7 +36,7 @@ void hrtErrMSetErrorContext(ErrContext error_context)
         error_context.reserved, sizeof(error_context.reserved) );
 
     if( ret != EOK) {
-        HCCL_ERROR("[%s]memcpy failed. errorno[%d]:", __func__, ret);
+        HCCL_ERROR("[%s]memcpy failed. errorno[%d]", __func__, ret);
         return;
     }
 

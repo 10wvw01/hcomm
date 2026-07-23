@@ -822,7 +822,7 @@ HcclResult ParseLibraryPath(std::string &cannPath)
         HCCL_ERROR("[ParseLibraryPath]ENV:LD_LIBRARY_PATH is not set");
         return HCCL_E_PARA;
     } else {
-        HCCL_INFO("ParseLibraryPath]getPath[%s]", getPath.c_str());
+        HCCL_INFO("[ParseLibraryPath]getPath[%s]", getPath.c_str());
         cannPath = getPath;
     }
     return HCCL_SUCCESS;

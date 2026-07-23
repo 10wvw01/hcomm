@@ -469,7 +469,7 @@ HcclResult ReadBinFile(const string& fileName, string& buffer)
     filestr.seekg(0, std::ios::beg);
 
     if (fileSize == 0 || fileSize >= MAX_BIN_FILE_SIZE) {
-        HCCL_ERROR("[AIV][ReadBinFile] file [%s] size is invalid, is [%d]!", fileName.c_str(), fileSize);
+        HCCL_ERROR("[AIV][ReadBinFile] file [%s] size is invalid, is [%lld]!", fileName.c_str(), static_cast<s64>(fileSize));
         filestr.close();
         return HCCL_E_OPEN_FILE_FAILURE;
     }
@@ -495,7 +495,7 @@ HcclResult RegisterBinaryKernel(const char* funcName, const aclrtBinHandle binHa
 
     aclrtFuncHandle funcHandle;
     aclError aclRet = aclrtBinaryGetFunction(binHandle, funcName, &funcHandle);
-        CHK_PRT_RET(aclRet != ACL_SUCCESS, HCCL_ERROR("[RegisterBinaryKernel]errNo[0x%016llx] get function from binary error.", aclRet),
+        CHK_PRT_RET(aclRet != ACL_SUCCESS, HCCL_ERROR("[RegisterBinaryKernel]errNo[0x%016llx] get function from binary error.", HCCL_ERROR_CODE(HcclResult(aclRet))),
         HCCL_E_NOT_FOUND);
 
     g_aivFuncMap[stubFunc] = funcHandle;
@@ -663,9 +663,9 @@ HcclResult ExecuteKernelLaunchInner(const AivOpArgs &opArgs, const AivTopoArgs &
     const AivResourceArgs &resourceArgs, const AivAlgArgs &algArgs, void* args, u32 argsSize, 
     AivProfilingInfo& aivProfilingInfo)
 {
-    HCCL_INFO("[AIV][ExecuteKernelLaunchInner] sendbuff [%p] recvbuff [%p] rank [%d] rankSize [%d] count [%llu] "
-        "dataType [%s] reduceOp [%s] root [%d] tag [%d] isOpBase [%d] bufferSize [%llu] step [%d] "
-        "isSmallCount [%d] serverNum [%d] devType[%d] extraArgsPtr [%p] argsSize [%d], deterministic [%d].", opArgs.input,
+    HCCL_INFO("[AIV][ExecuteKernelLaunchInner] sendbuff [%p] recvbuff [%p] rank [%u] rankSize [%u] count [%llu] "
+        "dataType [%s] reduceOp [%s] root [%u] tag [%d] isOpBase [%d] bufferSize [%llu] step [%d] "
+        "isSmallCount [%d] serverNum [%u] devType[%d] extraArgsPtr [%p] argsSize [%u], deterministic [%d].", opArgs.input,
         opArgs.output, topoArgs.rank, topoArgs.rankSize, opArgs.count,
         GetDataTypeEnumStr(opArgs.dataType).c_str(), GetReduceOpEnumStr(opArgs.op).c_str(), opArgs.root,
         resourceArgs.aivTag, opArgs.isOpBase, resourceArgs.bufferSize, algArgs.step, algArgs.isSmallCount,
@@ -704,7 +704,7 @@ HcclResult ExecuteKernelLaunchInner(const AivOpArgs &opArgs, const AivTopoArgs &
         &cfg, args, argsSize, nullptr, 0);
     if (aclRet == ACL_ERROR_RT_INVALID_HANDLE) {
         aclError aclGetRet = aclrtBinaryGetFunction(g_binHandleMap[opArgs.cmdType], g_aivNameMap[stubFunc].c_str(), &funcHandle);
-        CHK_PRT_RET(aclGetRet != ACL_SUCCESS, HCCL_ERROR("[RegisterBinaryKernel]errNo[0x%016llx] get function from binary error.", aclRet),
+        CHK_PRT_RET(aclGetRet != ACL_SUCCESS, HCCL_ERROR("[RegisterBinaryKernel]errNo[0x%016llx] get function from binary error.", HCCL_ERROR_CODE(HcclResult(aclRet))),
             HCCL_E_NOT_FOUND);
         aclRet = aclrtLaunchKernelWithHostArgs(funcHandle, resourceArgs.numBlocks, resourceArgs.stream,
             &cfg, args, argsSize, nullptr, 0);

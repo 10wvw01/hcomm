@@ -40,7 +40,7 @@ HcclResult LoadBinaryFromFile(const char *binPath, aclrtBinaryLoadOptionType opt
     option.value.cpuKernelMode = cpuKernelMode;
     aclError aclRet = aclrtBinaryLoadFromFile(realPath, &loadOptions, &binHandle); // ACL_RT_BINARY_LOAD_OPT_CPU_KERNEL_MODE
     CHK_PRT_RET(aclRet != ACL_SUCCESS,
-        HCCL_ERROR("[LoadBinaryFromFile]errNo[0x%016llx] load binary from file error.", aclRet),
+        HCCL_ERROR("[LoadBinaryFromFile]errNo[0x%08x] load binary from file error.", aclRet),
         HCCL_E_OPEN_FILE_FAILURE);
 
     return HCCL_SUCCESS;

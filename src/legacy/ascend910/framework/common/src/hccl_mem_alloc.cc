@@ -37,26 +37,26 @@ HcclResult HcclMemAlloc(void **ptr, size_t size)
     size_t granularity = 0;
     ret = aclrtMemGetAllocationGranularity(&prop, ACL_RT_MEM_ALLOC_GRANULARITY_RECOMMENDED, &granularity);
     CHK_PRT_RET(ret != ACL_SUCCESS || granularity == 0,
-        HCCL_ERROR("[HcclMemAlloc] GetAllocationGranularity failed, granularity[%llu], ret[%d]", granularity, ret), HCCL_E_RUNTIME);
+        HCCL_ERROR("[HcclMemAlloc] GetAllocationGranularity failed, granularity[%zu], ret[%d]", granularity, ret), HCCL_E_RUNTIME);
     ALIGN_SIZE(allocSize, granularity);
-    HCCL_INFO("[HcclMemAlloc] deviceId[%d], granularity[%llu], size[%llu], allocSize[%llu].", deviceId, granularity, size, allocSize);
+    HCCL_INFO("[HcclMemAlloc] deviceId[%d], granularity[%zu], size[%zu], allocSize[%zu].", deviceId, granularity, size, allocSize);
 
     ret = aclrtReserveMemAddress(ptr, allocSize, 0, nullptr, 1);
     CHK_PRT_RET(ret != ACL_SUCCESS, HCCL_ERROR("[HcclMemAlloc] ReserveMemAddress failed, "
-        "virPtr[%p] size[%llu], ret[%d]", ptr, allocSize, ret), HCCL_E_RUNTIME);
+        "virPtr[%p] size[%zu], ret[%d]", ptr, allocSize, ret), HCCL_E_RUNTIME);
 
     void *virPtr = *ptr;
     aclrtDrvMemHandle handle;
     ret = aclrtMallocPhysical(&handle, allocSize, &prop, 0);
     if(ret != ACL_SUCCESS) {
-        HCCL_ERROR("[HcclMemAlloc] MallocPhysical failed, size[%llu], ret[%d]", allocSize, ret);
+        HCCL_ERROR("[HcclMemAlloc] MallocPhysical failed, size[%zu], ret[%d]", allocSize, ret);
         aclrtReleaseMemAddress(virPtr);
         return HCCL_E_RUNTIME;
     }
     HCCL_INFO("[HcclMemAlloc]Start to MapMem virPtr[%p], handle[%p]", virPtr, handle);
     ret = aclrtMapMem(virPtr, allocSize, 0, handle, 0);
     if(ret != ACL_SUCCESS) {
-        HCCL_ERROR("[HcclMemAlloc] MapMem virPtr[%p] size[%llu] handle[%p] failed, ret[%d]", virPtr, allocSize, handle, ret);
+        HCCL_ERROR("[HcclMemAlloc] MapMem virPtr[%p] size[%zu] handle[%p] failed, ret[%d]", virPtr, allocSize, handle, ret);
         aclrtFreePhysical(handle);
         aclrtReleaseMemAddress(virPtr);
         return HCCL_E_RUNTIME;

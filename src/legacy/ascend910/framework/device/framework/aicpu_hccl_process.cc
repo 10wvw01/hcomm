@@ -105,7 +105,7 @@ HcclResult AicpuHcclProcess::CalcDataSize(HcclCMDType op, HcclDataType type, u64
             break;
     }
 
-    HCCL_DEBUG("[AicpuHcclProcess][CalcDataSize] perDataSize %u count %lu rankSize %u input %lu output %lu",
+    HCCL_DEBUG("[AicpuHcclProcess][CalcDataSize] perDataSize %u count %llu rankSize %u input %llu output %llu",
         perDataSize, count, rankSize, inputSize, outputSize);
     return HCCL_SUCCESS;
 }
@@ -273,7 +273,7 @@ hccl::HcclCommAicpu *AicpuHcclProcess::AicpuGetCommbyGroup(const std::string &gr
         bool expectedStatus = false;
         auto iter = g_commAicpuInfo.commMap.find(group);
         if (iter == g_commAicpuInfo.commMap.end()) {
-            HCCL_ERROR("[AicpuHcclProcess] exist group size is [%u]", g_commAicpuInfo.commMap.size());
+            HCCL_ERROR("[AicpuHcclProcess] exist group size is [%zu]", g_commAicpuInfo.commMap.size());
             auto curIter = g_commAicpuInfo.commMap.begin();
             int i = 0;
             while (curIter != g_commAicpuInfo.commMap.end()) {
@@ -499,7 +499,7 @@ HcclResult AicpuHcclProcess::AicpuRunRpcServerV2(
             HCCL_DEBUG("[AicpuHcclProcess][AicpuRunRpcServerV2] sendCounts[%llu], recvCounts[%llu].",
                 *(static_cast<const u64 *>(opParam.All2AllDataDes.sendCounts) + i), *(static_cast<const u64 *>(opParam.All2AllDataDes.recvCounts) + i));
         }
-        s32 ret = snprintf_s(stackLogBuffer, LOG_TMPBUF_SIZE, LOG_TMPBUF_SIZE - 1U, "tag:%s,ct:%llu,dt:%u",
+        s32 ret = snprintf_s(stackLogBuffer, LOG_TMPBUF_SIZE, LOG_TMPBUF_SIZE - 1U, "tag:%s,ct:%p,dt:%u",
             opParam.tag.c_str(), opParam.All2AllDataDes.sendCounts, opParam.All2AllDataDes.sendType);
         CHK_PRT_CONT(ret == -1, HCCL_WARNING("Failed to build log info, tag[%s].", opParam.tag.c_str()));
     } else if (opParam.opType == HcclCMDType::HCCL_CMD_ALLTOALLVC) {
@@ -508,7 +508,7 @@ HcclResult AicpuHcclProcess::AicpuRunRpcServerV2(
         opParam.All2AllDataDes.sendType =  static_cast<HcclDataType>(alltoallvcDataPtr->sendType);
         opParam.All2AllDataDes.recvType =  static_cast<HcclDataType>(alltoallvcDataPtr->recvType);
         opParam.All2AllDataDes.sendCountMatrix = static_cast<void *>(alltoallvcDataPtr->sendCountMatrix);
-        s32 ret = snprintf_s(stackLogBuffer, LOG_TMPBUF_SIZE, LOG_TMPBUF_SIZE - 1U, "tag:%s,ct:%llu,dt:%u",
+        s32 ret = snprintf_s(stackLogBuffer, LOG_TMPBUF_SIZE, LOG_TMPBUF_SIZE - 1U, "tag:%s,ct:%p,dt:%u",
             opParam.tag.c_str(), opParam.All2AllDataDes.sendCountMatrix, opParam.All2AllDataDes.sendType);
         CHK_PRT_CONT(ret == -1, HCCL_WARNING("Failed to build log info, tag[%s].", opParam.tag.c_str()));
     } else if (opParam.opType == HcclCMDType::HCCL_CMD_ALLGATHER_V ||
@@ -525,7 +525,7 @@ HcclResult AicpuHcclProcess::AicpuRunRpcServerV2(
         opParam.VDataDes.counts = static_cast<void *>(static_cast<u64 *>(vDataPtr->vData));
         opParam.VDataDes.displs = static_cast<void *>(static_cast<u64 *>(vDataPtr->vData) + rankSize);
         CHK_RET(CalcDataSizeV(opParam, rankSize));
-        s32 ret = snprintf_s(stackLogBuffer, LOG_TMPBUF_SIZE, LOG_TMPBUF_SIZE - 1U, "tag:%s,ct:%llu,ds:%llu,dt:%u",
+        s32 ret = snprintf_s(stackLogBuffer, LOG_TMPBUF_SIZE, LOG_TMPBUF_SIZE - 1U, "tag:%s,ct:%p,ds:%p,dt:%u",
             opParam.tag.c_str(), opParam.VDataDes.counts, opParam.VDataDes.displs, opParam.VDataDes.dataType);
         CHK_PRT_CONT(ret == -1, HCCL_WARNING("Failed to build log info, tag[%s].", opParam.tag.c_str()));
     } else {
@@ -535,7 +535,7 @@ HcclResult AicpuHcclProcess::AicpuRunRpcServerV2(
         CHK_RET(CalcDataSize(opParam.opType, static_cast<HcclDataType>(opDataDesPtr->dataType), opDataDesPtr->count,
             hcclCommAicpu->GetRankSize(), opParam.inputSize, opParam.outputSize));
         HCCL_DEBUG("[AicpuHcclProcess][AicpuRunRpcServerV2] Entry AicpuRunRpcServerV2, "
-            "count[%llu], dataType[%u] inputSize[%lu] outputSize[%lu].",
+            "count[%llu], dataType[%u] inputSize[%llu] outputSize[%llu].",
             opDataDesPtr->count, opDataDesPtr->dataType, opParam.inputSize, opParam.outputSize);
         s32 ret = snprintf_s(stackLogBuffer, LOG_TMPBUF_SIZE, LOG_TMPBUF_SIZE - 1U, "tag:%s,ct:%llu,dt:%u",
             opParam.tag.c_str(), opParam.DataDes.count, opParam.DataDes.dataType);
@@ -608,7 +608,7 @@ HcclResult AicpuHcclProcess::WaitAsyncFlag(hccl::Transport::Buffer *localFlagBuf
             break; // 当前位置的值等于flag时，说明对端写过来了，可以退出
         }
     }
-    CHK_PRT_RET(isTimeout, HCCL_ERROR("[AicpuHcclProcess][WaitAsyncFlag]Kernel Run TimeOut %llus, now Opetation is CheckFlag, "
+    CHK_PRT_RET(isTimeout, HCCL_ERROR("[AicpuHcclProcess][WaitAsyncFlag]Kernel Run TimeOut %llus, now Operation is CheckFlag, "
                 "localFlagBufforCheck0.addr is [%p], localFlagBufforCheck0.value is [%u],"
                 "localFlagBufforCheck1.addr is [%p], localFlagBufforCheck1.value is [%u],"
                 "localFlagBufforCheck2.addr is [%p], localFlagBufforCheck2.value is [%u]", timeOut,

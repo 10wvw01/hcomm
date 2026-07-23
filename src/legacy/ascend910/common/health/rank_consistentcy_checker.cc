@@ -265,7 +265,7 @@ HcclResult RankConsistentcyChecker::RecordOpPara(HcclCMDType opCMD, const std::s
 
     cmdInfo.cmdType = opCMD;
     s32 sRet = strncpy_s(cmdInfo.tag, TAG_MAX_LEN + 1, tag.c_str(), tag.length());
-    CHK_PRT_RET(sRet != EOK, HCCL_ERROR("[RankConsistentcyChecker][RecordOpPara]errNo[0x%016llx] strlen[%u] of tag is "
+    CHK_PRT_RET(sRet != EOK, HCCL_ERROR("[RankConsistentcyChecker][RecordOpPara]errNo[0x%016llx] strlen[%zu] of tag is "
         "longer than buffer[%u].", HCCL_ERROR_CODE(HCCL_E_PARA), tag.length(), TAG_MAX_LEN), HCCL_E_PARA);
 
     cmdInfo.count = count;
@@ -273,7 +273,7 @@ HcclResult RankConsistentcyChecker::RecordOpPara(HcclCMDType opCMD, const std::s
 
     std::string strGroup = (group == nullptr) ? HCCL_WORLD_GROUP : group;
     sRet = strncpy_s(cmdInfo.group, GROUP_NAME_MAX_LEN + 1, strGroup.c_str(), strGroup.length());
-    CHK_PRT_RET(sRet != EOK, HCCL_ERROR("[RankConsistentcyChecker][RecordOpPara]errNo[0x%016llx] strlen[%u] group is "
+    CHK_PRT_RET(sRet != EOK, HCCL_ERROR("[RankConsistentcyChecker][RecordOpPara]errNo[0x%016llx] strlen[%zu] group is "
         "longer than buffer[%u].", HCCL_ERROR_CODE(HCCL_E_PARA), strGroup.length(), GROUP_NAME_MAX_LEN), HCCL_E_PARA);
 
     cmdInfo.op = op;
@@ -526,7 +526,7 @@ bool RankConsistentcyChecker::CompareFrame(HcclCheckInfo &checkInfo, HcclCheckIn
         bIsDiff = true;
     }
     HCCL_INFO("loc protocolType is [%d], rem protocolType is [%d].",
-        checkInfo.protocolType, checkInfoRecv.protocolType);
+        static_cast<s32>(checkInfo.protocolType), static_cast<s32>(checkInfoRecv.protocolType));
     if (checkInfo.protocolType != checkInfoRecv.protocolType) {
         HCCL_ERROR("[RankConsistentcyChecker][CompareFrame]errNo[0x%016llx] ProtocolType check fail",
             HCCL_ERROR_CODE(HCCL_E_INTERNAL));
@@ -563,7 +563,7 @@ HcclResult RankConsistentcyChecker::AddCrc(const u32 crcValue)
 {
     HCCL_DEBUG("crcValue[%u].", crcValue);
     crcTable_.push_back(crcValue);
-    HCCL_DEBUG("num[%llu].", crcTable_.size());
+    HCCL_DEBUG("num[%zu].", crcTable_.size());
     return HCCL_SUCCESS;
 }
 
@@ -588,7 +588,7 @@ HcclResult RankConsistentcyChecker::GetCrc(u32 num, u32 *crcAddr)
     }
 
     if (num != crcTable_.size()) {
-        HCCL_ERROR("[Get][Crc]errNo[0x%016llx] num error inputNum[%u], localNum[%llu]",
+        HCCL_ERROR("[Get][Crc]errNo[0x%016llx] num error inputNum[%u], localNum[%zu]",
             HCCL_ERROR_CODE(HCCL_E_INTERNAL), num, crcTable_.size());
         return HCCL_E_INTERNAL;
     }

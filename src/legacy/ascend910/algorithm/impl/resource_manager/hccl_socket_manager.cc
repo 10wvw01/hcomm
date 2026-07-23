@@ -794,7 +794,7 @@ HcclResult HcclSocketManager::WaitLinkEstablish(std::shared_ptr<HcclSocket> sock
 
         if ((std::chrono::steady_clock::now() - startTime) >= timeoutSec) {
             HCCL_ERROR("[Wait][LinkEstablish]wait socket establish timeout, role[%u] rank[%u] timeout[%lld s]",
-                static_cast<u32>(socket->GetLocalRole()), userRank_, timeoutSec);
+                static_cast<u32>(socket->GetLocalRole()), userRank_, timeoutSec.count());
             socket->SetStatus(HcclSocketStatus::SOCKET_TIMEOUT);
             return HCCL_E_TIMEOUT;
         }

@@ -32,7 +32,7 @@ void ProfilerManagerImpl::RegisterCallBack(ProfilerType name, hccl::PluginRunner
     std::unique_lock<std::mutex> lock(mutex_);
 
     if (callbacks_.find(name) != callbacks_.end()) {
-        HCCL_WARNING("callback[%d] already registered", name);
+        HCCL_WARNING("callback[%d] already registered", static_cast<s32>(name));
         return;
     }
 
@@ -314,7 +314,7 @@ void ProfilerManagerImpl::HandleGraphLaunchTask(struct TaskPara *taskPara)
         bool isCapture = false;
         HcclResult retCapture = GetStreamCaptureInfo(taskPara->stream, rtModel, isCapture);
         CHK_PRT_CONT(retCapture != HCCL_SUCCESS,
-            HCCL_ERROR("Get capture status error. return[%d], capture model", retCapture));
+            HCCL_ERROR("Get capture status error. return[%d], capture mode", retCapture));
         if (profilingManager.GetFftsLaunchApiState() || isCapture) {
             // 上报批量下发的ContextId信息
             (void)profilingManager.CallMsprofReportContextIdInfo((taskPara->graphLaunch.ctxNum - 1));
