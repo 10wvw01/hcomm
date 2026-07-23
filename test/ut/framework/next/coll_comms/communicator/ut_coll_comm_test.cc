@@ -15,6 +15,7 @@
 #undef private
 #include "coll_comm_config.h"
 #include "hcom_common.h"
+#include "llt_hccl_stub_rank_graph.h"
 
 class TestCollComm : public TestHcommCAdptBase {
 public:
@@ -41,6 +42,22 @@ TEST_F(TestCollComm, Ut_TestCollCommInit_When_RankGraphNullptr_Return_HCCL_E_PTR
     hccl::CollComm collComm(nullptr, 0, "test_comm", hccl::ManagerCallbacks{});
     HcclMem cclBuffer = {};
     HcclResult ret = collComm.Init(nullptr, nullptr, cclBuffer, 0);
+    EXPECT_EQ(ret, HCCL_E_PTR);
+}
+
+TEST_F(TestCollComm, Ut_InitFullMode_When_CommEngineInitFails_Expect_ReturnErrorAndStop)
+{
+    void *commV2 = reinterpret_cast<void *>(0x2000);
+    RankGraphStub rankGraphStub;
+    std::shared_ptr<Hccl::RankGraph> rankGraph = rankGraphStub.Create2PGraph();
+    hccl::CollComm collComm(commV2, 1, "test_comm", hccl::ManagerCallbacks{});
+    HcclMem cclBuffer{};
+
+    MOCKER_CPP(&CommEngineResMgr::Init).stubs().will(returnValue(HCCL_E_PTR));
+    MOCKER_CPP(&MyRank::Init).expects(never());
+
+    HcclResult ret = collComm.Init(rankGraph.get(), nullptr, cclBuffer, 0);
+
     EXPECT_EQ(ret, HCCL_E_PTR);
 }
 

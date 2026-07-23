@@ -37,7 +37,7 @@ HcclResult IndependentOp::SetIndependentOpConfig(const CommConfig &commConfig, c
     callbacks.setAicpuCommState = [this](bool state) { this->SetAicpuCommState(state); };
     callbacks.kernelLaunchAicpuCommInit = [this]() { return this->KernelLaunchAicpuCommInit(); };
 
-    CHK_PRT(engineResMgr_.Init(threadNum_, notifyNumPerThread_, commId_, binHandle, callbacks));
+    CHK_RET(engineResMgr_.Init(threadNum_, notifyNumPerThread_, commId_, binHandle, callbacks));
     CHK_PRT(channelMgr_.Init(binHandle, topoAttr.userRank, callbacks));
 
     // Aicpu通信域初始化参数

@@ -121,7 +121,7 @@ HcclResult CollComm::InitFullMode(void* rankGraph, aclrtBinHandle binHandle, Hcc
     if (!commEngineResMgr_) {
         EXCEPTION_CATCH(commEngineResMgr_ = std::make_unique<CommEngineResMgr>(),
             return HCCL_E_PTR);
-        CHK_PRT(commEngineResMgr_->Init(threadNum, notifyNumPerThread, commId_, binHandle, callbacks_));
+        CHK_RET(commEngineResMgr_->Init(threadNum, notifyNumPerThread, commId_, binHandle, callbacks_));
     }
 
     if (!contextMgr_) {

@@ -20,9 +20,37 @@
 #include "hccl_rank_graph.h"
 #include "aicpu_launch_manager.h"
 #include "llt_hccl_stub_rank_graph.h"
+#include "independent_op.h"
 
 using namespace hccl;
 static const char* RANKTABLE_FILE_NAME = nullptr;
+
+class IndependentOpInitTest : public testing::Test {
+public:
+    void TearDown() override
+    {
+        GlobalMockObject::verify();
+    }
+};
+
+TEST_F(IndependentOpInitTest, Ut_SetIndependentOpConfig_When_CommEngineInitFails_Expect_ReturnErrorAndStop)
+{
+    IndependentOp independentOp;
+    CommConfig commConfig;
+    RankTable_t rankTable;
+    HcclTopoAttr topoAttr;
+    HDCommunicateParams controlParams;
+    HDCommunicateParams statusParams;
+    CCLBufferManager bufferManager;
+
+    MOCKER_CPP(&CommEngineResMgr::Init).stubs().will(returnValue(HCCL_E_PTR));
+    MOCKER_CPP(&ChannelManager::Init).expects(never());
+
+    HcclResult ret = independentOp.SetIndependentOpConfig(
+        commConfig, rankTable, topoAttr, nullptr, controlParams, statusParams, bufferManager);
+
+    EXPECT_EQ(ret, HCCL_E_PTR);
+}
 
 class HcclIndependentOpEngineTest : public BaseInit {
 public:
