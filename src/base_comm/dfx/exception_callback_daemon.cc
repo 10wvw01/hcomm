@@ -72,6 +72,16 @@ int32_t ExceptionCallBackDeamon::CheckExceptionCqe(hccl::Thread *thread, uint32_
     return static_cast<int32_t>(cqeStatus);
 }
 
+// 把UB类错误码转换成Ts对应的错误码
+uint16_t ExceptionCallBackDeamon::SwitchCqeErrCodeToHcclErrCode(u32 cqeErrCode) {
+    switch (cqeErrCode) {
+        case RT_UB_LINK_FAILEDERR:
+            return HCCL_E_INTERNAL;
+        default:
+            return HCCL_E_ROCE_TRANSFER;
+    }
+}
+
 void ExceptionCallBackDeamon::FillExceptionInfo(HcommExceptionInfo &exceptionInfo, hccl::Thread *thread,
     uint64_t channel, uint32_t taskId, const rtLogicCqReport_t &cqeException) {
     if (thread == nullptr) {
@@ -82,7 +92,7 @@ void ExceptionCallBackDeamon::FillExceptionInfo(HcommExceptionInfo &exceptionInf
     exceptionInfo.thread = reinterpret_cast<uint64_t>(thread);
     exceptionInfo.channel = channel;
     exceptionInfo.taskId = taskId;
-    exceptionInfo.retCode = cqeException.errorCode;
+    exceptionInfo.retCode = SwitchCqeErrCodeToHcclErrCode(cqeException.errorCode & 0xFF);
 
     exceptionInfo.expandInfo.type = HCOMM_EXCEPTION_STARS;
     exceptionInfo.expandInfo.detail.starsInfo.starsErrcode = cqeException.errorType;
