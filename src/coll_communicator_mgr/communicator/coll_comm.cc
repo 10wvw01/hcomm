@@ -323,7 +323,7 @@ HcclResult CollComm::DestroyAicpuComm()
 
         Hccl::KfcCommand opCmd = Hccl::KfcCommand::DESTROY_AICPU_COMM;
         CHK_RET(kfcControlTransferH2D_->Put(0, sizeof(Hccl::KfcCommand), reinterpret_cast<uint8_t *>(&opCmd)));
-        HCCL_RUN_INFO("[%s]group[%s] send Hccl::KfcCommand[%d] success", __func__, commId_.c_str(), opCmd);
+        HCCL_RUN_INFO("[%s]group[%s] send Hccl::KfcCommand[%u] success", __func__, commId_.c_str(), static_cast<unsigned>(opCmd));
 
         Hccl::KfcExecStatus opInfo;
         constexpr u32 WAIT_CMD_TIMEOUT = 10 * 1000; // 最大等待10秒
@@ -333,11 +333,11 @@ HcclResult CollComm::DestroyAicpuComm()
         while (true) {
             CHK_RET(kfcStatusTransferD2H_->Get(0, sizeof(Hccl::KfcExecStatus), reinterpret_cast<uint8_t *>(&opInfo)));
             if (opInfo.kfcStatus == Hccl::KfcStatus::DESTROY_AICPU_COMM_DONE) {
-                HCCL_RUN_INFO("[%s]get Hccl::KfcStatus[%d] success", __func__, opInfo.kfcStatus);
+                HCCL_RUN_INFO("[%s]get Hccl::KfcStatus[%u] success", __func__, static_cast<unsigned>(opInfo.kfcStatus));
                 return HCCL_SUCCESS;
             } else if ((std::chrono::steady_clock::now() - startTime) >= timeout) {
-                HCCL_ERROR("[%s]timeout, maxTime[%u ms] and get the opExecStatus is [%u].",
-                    __func__, WAIT_CMD_TIMEOUT, opInfo.kfcStatus);
+                HCCL_ERROR("[%s]timeout, maxTime[%u ms] and get the opExecStatus is [%s].",
+                    __func__, WAIT_CMD_TIMEOUT, opInfo.kfcStatus.Describe().c_str());
                 return HCCL_E_TIMEOUT;
             }
             usleep(TEN_MILLISECOND_OF_USLEEP);
