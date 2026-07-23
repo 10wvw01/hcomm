@@ -656,7 +656,7 @@ HcommResult HcommChannelCreate(EndpointHandle endpointHandle, CommEngine engine,
             g_ChannelCreateTimeMap[channels[i]] = createT;
         }
         HCCL_ERROR("[%s] channel[%u] handle[0x%llx] created, time[%lld]us.",
-            __func__, i, channels[i], DURATION_US(createT));
+            __func__, i, channels[i], DURATION_US(createT.time_since_epoch()));
     }
     return HCCL_SUCCESS;
 }
@@ -723,10 +723,11 @@ HcommResult HcommChannelGetStatus(const ChannelHandle *channelList, uint32_t lis
         }
         if (hasCreateT) {
             HCCL_ERROR("[%s] handle[0x%llx] status[%d] after query, time[%lld]us, since create [%lld]us.",
-                __func__, channelList[0], statusList[0], DURATION_US(nowT), DURATION_US(nowT - createT));
+                __func__, channelList[0], statusList[0],
+                DURATION_US(nowT.time_since_epoch()), DURATION_US(nowT - createT));
         } else {
             HCCL_ERROR("[%s] handle[0x%llx] status[%d] after query, time[%lld]us, create time not found.",
-                __func__, channelList[0], statusList[0], DURATION_US(nowT));
+                __func__, channelList[0], statusList[0], DURATION_US(nowT.time_since_epoch()));
         }
     }
     return HCCL_SUCCESS;
