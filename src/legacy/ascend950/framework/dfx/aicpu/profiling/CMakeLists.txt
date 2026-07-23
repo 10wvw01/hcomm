@@ -9,6 +9,7 @@
 # -----------------------------------------------------------------------------------------------------------
 if(TARGET hccl_v2)
     target_sources(hccl_v2 PRIVATE
+        dlprof_function_lite.cc
         profiling_handler_lite.cc
         profiling_reporter_lite.cc
     )
@@ -16,6 +17,7 @@ endif()
 
 if(TARGET ccl_kernel)
     target_sources(ccl_kernel PRIVATE
+        dlprof_function_lite.cc
         profiling_handler_lite.cc
         profiling_reporter_lite.cc
         profiling_command_handle_lite.cc

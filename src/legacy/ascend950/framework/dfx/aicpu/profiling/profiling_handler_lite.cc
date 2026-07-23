@@ -14,7 +14,7 @@
 #include "task_info.h"
 #include "task_param.h"
 #include "communicator_impl_lite.h"
-#include "dlprof_function.h"
+#include "dlprof_function_lite.h"
 namespace Hccl {
 
 static constexpr u32 aging = 1;
@@ -57,27 +57,24 @@ HcclResult ProfilingHandlerLite::Init()
         return HCCL_SUCCESS;
     }
     cachedTid_ = SalGetTid();
-    if (MsprofReportBatchAdditionalInfo == nullptr) {
-        if (AdprofReportAdditionalInfo != nullptr) {
-            reportAdditionalInfo_ = AdprofReportAdditionalInfo;
-        }
-        if (AdprofGetHashId != nullptr) {
-            getProfHashId_ = AdprofGetHashId;
-        }
-        if (AdprofReportBatchAdditionalInfo != nullptr) {
-            reportBatchAdditionalInfo_ = AdprofReportBatchAdditionalInfo;
-        }
-    } else {
-        if (MsprofReportAdditionalInfo != nullptr) {
-            reportAdditionalInfo_ = [](uint32_t flag, const void* data, uint32_t len) -> int32_t {
-                return MsprofReportAdditionalInfo(flag, const_cast<void*>(data), len);
-            };
-        }
-        if (MsprofStr2Id != nullptr) {
-            getProfHashId_ = MsprofStr2Id;
-        }
+    if (DlProfFunctionLite::GetInstance().DlProfFunctionInit() != HCCL_SUCCESS) {
+        HCCL_ERROR("[ProfilingHandlerLite][Init] DlProfFunctionInit failed");
+        return HCCL_E_PROFILING;
+    }
+    auto &dlProfFunc = DlProfFunctionLite::GetInstance();
+    if (dlProfFunc.dlReportAdditionalInfo) {
+        reportAdditionalInfo_ = [](uint32_t flag, const void* data, uint32_t len) -> int32_t {
+            return DlProfFunctionLite::GetInstance().dlReportAdditionalInfo(flag, data, len);
+        };
+    }
+    if (dlProfFunc.dlStr2Id) {
+        getProfHashId_ = [](const char* name, size_t len) -> uint64_t {
+            return DlProfFunctionLite::GetInstance().dlStr2Id(name, len);
+        };
+    }
+    if (dlProfFunc.dlReportBatchAdditionalInfo) {
         reportBatchAdditionalInfo_ = [](uint32_t flag, const void* data, uint32_t len) -> int32_t {
-            return MsprofReportBatchAdditionalInfo(flag, const_cast<void*>(data), len);
+            return DlProfFunctionLite::GetInstance().dlReportBatchAdditionalInfo(flag, data, len);
         };
     }
     if (reportAdditionalInfo_ == nullptr) {
@@ -171,7 +168,7 @@ bool ProfilingHandlerLite::ReportBatchAddInfo(uint32_t batchId, const MsprofAicp
     if (!FillBatchReporterData(batchId, taskInfos, addInfoVec[addInfoIndx])) { return false; }
     addInfoIndx++;
     if (addInfoIndx == maxBatchNum || isLastBatch) {
-        if (reportBatchAdditionalInfo_(aging, addInfoVec, addInfoIndx * sizeof(MsprofAdditionalInfo)) != 0) {
+        if (DlProfFunctionLite::GetInstance().dlReportBatchAdditionalInfo(aging, addInfoVec, addInfoIndx * sizeof(MsprofAdditionalInfo)) != 0) {
             HCCL_WARNING("[ProfilingHandlerLite][ReportHcclTaskDetails] reportBatchAdditionalInfo failed");
             return false;
         }
@@ -184,7 +181,7 @@ void ProfilingHandlerLite::ReportHcclTaskDetails(const std::vector<TaskInfo *> &
 {
     ReportHcclTaskDetailsLog(taskInfo);
     MsprofAicpuHcclTaskInfo taskInfos[HCCLINFO_REPORT_BATCH_NUM] = {};
-    bool isSupportBatchReport = (reportBatchAdditionalInfo_ != nullptr);
+    bool isSupportBatchReport = static_cast<bool>(DlProfFunctionLite::GetInstance().dlReportBatchAdditionalInfo);
     HCCL_INFO("[ProfilingHandlerLite][ReportHcclTaskDetails] isSupportBatchReport: %s, taskInfo.size: %zu",
               isSupportBatchReport ? "true" : "false", taskInfo.size());
     constexpr int32_t MAX_BATCH_REPORT_NUM = 512;
@@ -325,7 +322,7 @@ void ProfilingHandlerLite::ReportMainStreamTask(const FlagTaskInfo &flagTaskInfo
 
 void ProfilingHandlerLite::ReportAdditionInfo(const MsprofAdditionalInfo& reporterData) const
 {
-    if (reportAdditionalInfo_(aging, &reporterData, sizeof(MsprofAdditionalInfo)) != 0) {
+    if (DlProfFunctionLite::GetInstance().dlReportAdditionalInfo(aging, &reporterData, sizeof(MsprofAdditionalInfo)) != 0) {
         THROW<InternalException>("[ProfilingHandler] ReportAdditionalInfo failed.");
     }
 }
@@ -339,19 +336,15 @@ void ProfilingHandlerLite::UpdateProfSwitch()
 
 bool ProfilingHandlerLite::IsProfOn(uint64_t feature) const
 {
-    if (MsprofReportBatchAdditionalInfo == nullptr) {
-        if (AdprofCheckFeatureIsOn == nullptr) {
-            return false;
-        }
-        return AdprofCheckFeatureIsOn(feature) > 0;
-    } else {
-        if (feature == ADPROF_TASK_TIME_L1) {
-            return enableHcclL1_;
-        } else if (feature == ADPROF_TASK_TIME_L0) {
-            return enableHcclL0_;
-        }
+    auto &dlProfFunc = DlProfFunctionLite::GetInstance();
+    if (dlProfFunc.dlCheckFeatureIsOn) {
+        return dlProfFunc.dlCheckFeatureIsOn(feature) > 0;
     }
- 
+    if (feature == ADPROF_TASK_TIME_L1) {
+        return enableHcclL1_;
+    } else if (feature == ADPROF_TASK_TIME_L0) {
+        return enableHcclL0_;
+    }
     return false;
 }
 
@@ -395,7 +388,7 @@ uint64_t ProfilingHandlerLite::GetProfHashId(const char *name, uint32_t len) con
         HCCL_WARNING("HashData is empty.  name:%s, len:%u", name, len);
         return INVALID_U64;
     }
-    return getProfHashId_(name, len);
+    return DlProfFunctionLite::GetInstance().dlStr2Id(name, len);
 }
 
 } // namespace Hccl
