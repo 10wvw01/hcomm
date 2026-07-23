@@ -41,11 +41,11 @@ void AicpuDaemonService::ServiceRun(void *info)
             }
         }
         lock.unlock();
-
         if (needBreak) {
             HCCL_RUN_INFO("Background thread needBreak");
             break;
         }
+        
         SaluSleep(TEN_MILLISECOND_OF_USLEEP);
     }
     HCCL_RUN_INFO("Exit background thread");
