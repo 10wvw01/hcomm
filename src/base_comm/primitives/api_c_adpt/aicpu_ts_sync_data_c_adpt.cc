@@ -15,6 +15,7 @@
 #include "log.h"
 #include "thread.h"
 #include "aicpu_ts_thread.h"
+#include "env_config/env_config.h"
 
 constexpr uint32_t SYNC_WAIT_TIMEOUT_SECONDS = 205;
 constexpr size_t MSG_TAG_SIZE_BYTE = 256;
@@ -99,6 +100,8 @@ int32_t HcommWaitResponse(MsgHandle handle, void *dst, size_t sizeByte, uint32_t
     HCCL_INFO("[%s] Polling flag START.", __func__);
     const auto timeStart = std::chrono::steady_clock::now();
     const auto timeoutSec = std::chrono::seconds(SYNC_WAIT_TIMEOUT_SECONDS);
+    // const auto timeoutSec = std::chrono::seconds(
+    //     Hccl::EnvConfig::GetInstance().GetRtsConfig().GetExecTimeOut() - 1);
     while (true) {
         ret = memcpy_s(&flagReadValue, sizeof(flagReadValue), srcFlagPtr, sizeof(flagReadValue));
         CHK_PRT_RET(ret != EOK, HCCL_ERROR("[%s][memcpy_s] Polling flag ERROR[%d].", __func__, ret), HCCL_E_INTERNAL);
