@@ -1,9 +1,5 @@
 # HcommReadNbi
 
-> [!CAUTION]注意
-> 该接口将在后续版本废弃，请使用
-> [HcommReadNbiOnThread](HcommReadNbiOnThread.md)接口，并将`thread`参数传入`0`。
-
 ## 产品支持情况
 
 <!-- npu="950" id1 -->
@@ -48,20 +44,151 @@ int32_t：接口成功返回0，其他失败。
 ## 约束说明
 
 <!-- npu="950" id6 -->
-- 针对Ascend 950PR/Ascend 950DT，本接口仅支持在Host CPU上调用，不支持在AICPU_TS侧调用。
+- 针对Ascend 950PR/Ascend 950DT，本接口仅支持在Host CPU上调用，不支持在AICPU侧调用。
 - 调用[HcommChannelCreate](../../../control_plane_api/basic_resource_mgmt/HcommChannelCreate.md)或[HcclChannelAcquire](../../../control_plane_api/comms_domain_resource_mgmt/HcclChannelAcquire.md)申请入参channel时，需传入`engine = COMM_ENGINE_CPU`，且`channelDesc.remoteEndpoint.protocol = COMM_PROTOCOL_ROCE`，并配置DPU/1825网卡。
 <!-- end id6 -->
 - `[dst, dst + len)`必须落在本端已注册或获取的内存范围内，`[src, src + len)`必须落在对端已导入或获取的内存范围内。
-- 该接口返回成功仅表示读请求提交成功。如需确认读操作完成，请调用[HcommChannelFenceOnThread](HcommChannelFenceOnThread.md)等待通道上已提交的读操作完成。
+- 该接口返回成功仅表示读请求提交成功。如需确认读操作完成，请调用[HcommChannelFence](HcommChannelFence.md)等待通道上已提交的读操作完成。
 
-## 迁移说明
+## 调用示例
+
+### 集合通信示例
 
 ```c
-// 迁移前（将在后续版本废弃）
-int32_t ret = HcommReadNbi(channel, dst, src, len);
+// 省略：创建通信域句柄comm
+
+// 申请通信通道资源
+CommEngine engine = CommEngine::COMM_ENGINE_CPU;
+uint32_t channelNum = 1;
+HcclChannelDesc channelDesc;
+HcclResult result = HcclChannelDescInit(&channelDesc, channelNum);
+channelDesc.channelProtocol = COMM_PROTOCOL_ROCE;
+channelDesc.localEndpoint.protocol = COMM_PROTOCOL_ROCE;
+channelDesc.remoteEndpoint.protocol = COMM_PROTOCOL_ROCE;
+// 省略：channelDesc填充其他信息
+ChannelHandle channel;
+result = HcclChannelAcquire(comm, engine, &channelDesc, channelNum, &channel);
+
+// 获取本端通信内存信息
+void * localBuffer;
+uint64_t localBufferSize;
+result = HcclGetHcclBuffer(comm, &localBuffer, &localBufferSize);
+
+// 获取对端通信内存信息
+void * remoteBuffer;
+uint64_t remoteBufferSize;
+result = HcclChannelGetHcclBuffer(comm, channel, &remoteBuffer, &remoteBufferSize);
+uint64_t len = std::min(localBufferSize, remoteBufferSize);
+
+// 将对端内存的内容读到本端内存上
+int32_t ret = HcommReadNbi(channel, localBuffer, remoteBuffer, len);
+
+// 等待通信通道上已提交的读操作完成
+ret = HcommChannelFence(channel);
 ```
 
+### 基础通信示例
+
+以Host RoCE D2H场景为例。
+Client端为读发起端，提供Host目的内存；Server端为读取源端，提供Device源内存。
+
+#### Server端
+
 ```c
-// 迁移后
-int32_t ret = HcommReadNbiOnThread(0, channel, dst, src, len);
+// 申请Server端Endpoint资源
+const EndpointDesc serverEndpointDesc = {
+    .protocol = COMM_PROTOCOL_ROCE,
+    .commAddr = {
+        .type = COMM_ADDR_TYPE_IP_V4,
+        .addr = {{192, 168, 1, 101}}
+    },
+    .loc = {
+        .locType = ENDPOINT_LOC_TYPE_HOST
+    },
+    .raws = {0}
+};
+EndpointHandle serverEndpointHandle = nullptr;
+HcommResult result = HcommEndpointCreate(&serverEndpointDesc, &serverEndpointHandle);
+
+// 注册Server端内存
+CommMem serverDeviceMem = {
+    .type = COMM_MEM_TYPE_DEVICE,
+    .addr = serverDeviceAddr,
+    .size = dataLen
+};
+HcommMemHandle serverMemHandle = nullptr;
+result = HcommMemReg(serverEndpointHandle, "server_device_mem", &serverDeviceMem, &serverMemHandle);
+
+// 导出Server端内存描述
+void *serverMemDesc = nullptr;
+uint32_t serverMemDescLen = 0;
+result = HcommMemExport(serverEndpointHandle, serverMemHandle, &serverMemDesc, &serverMemDescLen);
+
+// 省略：
+// Server端将serverEndpointDesc、serverMemDesc、serverMemDescLen发送给Client端
+// Server端获取clientEndpointDesc
+
+// 申请Server端通信通道资源
+HcommChannelDesc serverChannelDesc = {};
+result = HcommChannelDescInit(&serverChannelDesc, 1);
+serverChannelDesc.remoteEndpoint = clientEndpointDesc;
+serverChannelDesc.notifyNum = 1;
+serverChannelDesc.exchangeAllMems = true; // 让Channel创建时自动关联本端memHandle。
+serverChannelDesc.role = HCOMM_SOCKET_ROLE_SERVER;
+serverChannelDesc.roceAttr.queueNum = 1;
+ChannelHandle serverChannel = 0;
+result = HcommChannelCreate(serverEndpointHandle, COMM_ENGINE_CPU, &serverChannelDesc, 1, &serverChannel);
+```
+
+#### Client端
+
+```c
+// 申请Client端Endpoint资源
+const EndpointDesc clientEndpointDesc = {
+    .protocol = COMM_PROTOCOL_ROCE,
+    .commAddr = {
+        .type = COMM_ADDR_TYPE_IP_V4,
+        .addr = {{192, 168, 1, 100}}
+    },
+    .loc = {
+        .locType = ENDPOINT_LOC_TYPE_HOST
+    },
+    .raws = {0}
+};
+EndpointHandle clientEndpointHandle = nullptr;
+result = HcommEndpointCreate(&clientEndpointDesc, &clientEndpointHandle);
+
+// 注册Client端内存
+CommMem clientHostMem = {
+    .type = COMM_MEM_TYPE_HOST,
+    .addr = clientHostAddr,
+    .size = dataLen
+};
+HcommMemHandle clientMemHandle = nullptr;
+result = HcommMemReg(clientEndpointHandle, "client_host_mem", &clientHostMem, &clientMemHandle);
+
+// 省略：
+// Client端将clientEndpointDesc发送给Server端
+// Client端获取serverEndpointDesc、serverMemDesc、serverMemDescLen
+
+// 导入Server端内存描述
+CommMem importedServerDeviceMem = {};
+result = HcommMemImport(clientEndpointHandle, serverMemDesc, serverMemDescLen, &importedServerDeviceMem);
+
+// 申请Client端通信通道资源
+HcommChannelDesc clientChannelDesc = {};
+result = HcommChannelDescInit(&clientChannelDesc, 1);
+clientChannelDesc.remoteEndpoint = serverEndpointDesc;
+clientChannelDesc.notifyNum = 1;
+clientChannelDesc.exchangeAllMems = true; // 让Channel创建时自动关联本端memHandle。
+clientChannelDesc.role = HCOMM_SOCKET_ROLE_CLIENT;
+clientChannelDesc.roceAttr.queueNum = 1;
+ChannelHandle clientChannel = 0;
+result = HcommChannelCreate(clientEndpointHandle, COMM_ENGINE_CPU, &clientChannelDesc, 1, &clientChannel);
+
+// 将Server端内存的内容读到Client端内存上
+int32_t ret = HcommReadNbi(clientChannel, clientHostMem.addr, importedServerDeviceMem.addr, dataLen);
+
+// 等待通信通道上已提交的读操作完成
+ret = HcommChannelFence(clientChannel);
 ```
