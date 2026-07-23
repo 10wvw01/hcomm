@@ -53,8 +53,8 @@ HcclResult AicpuUtils::WaitCommFree(CommunicatorImplLite *communicatorImplLite, 
 {
     auto                    startTime         = std::chrono::steady_clock::now();
     constexpr uint32_t      pollIntervalUs    = 10; // 轮询间隔10us
-    constexpr uint32_t      pollTimeoutMs     = 10; // 轮询超时时间10ms
-    auto                    waitPollTimeOutMs = std::chrono::milliseconds(pollTimeoutMs);
+    auto                    waitPollTimeOutMs = std::chrono::milliseconds(
+        static_cast<uint64_t>(Hccl::EnvConfig::GetInstance().GetRtsConfig().GetExecTimeOut()) * 1000ULL);
     unique_lock<std::mutex> aicpuLock(communicatorImplLite->GetAicpuMc2Mutex());
     while (true) {
         if (communicatorImplLite->IsUsed()) {
