@@ -22,7 +22,6 @@
 #include "aicpu_res_package_helper.h"
 
 namespace hcomm_experimental {
-constexpr u32 FENCE_TIMEOUT_MS = 30 * 1000; // 定义最大等待30秒
 constexpr u32 MEMORY_BLOCK_SIZE = 128;
 constexpr uint16_t DEFAULT_LISTENING_PORT = 60001;
 constexpr uint32_t kHostResourceId = 0U;
@@ -400,7 +399,7 @@ HcclResult HostCpuUrmaChannel::ChannelFence()
     CHK_PRT_RET(wqeNum_ == 0, HCCL_INFO("[HostCpuUrmaChannel::%s] no need to fence since no wqeNum[%u].", __func__), HCCL_SUCCESS);
     std::vector<urma_cr_t> wc(wqeNum_);
 
-    auto timeout = std::chrono::milliseconds(FENCE_TIMEOUT_MS);
+    auto timeout = std::chrono::milliseconds(static_cast<s32>(GetExternalInputHcclExecTimeOut()));
     auto startTime = std::chrono::steady_clock::now();
     while (true) {
         auto actualNum = hcomm::HrtUrmaPollJfc(reinterpret_cast<urma_jfc_t*>(connections_[0]->GetCqVa()), wqeNum_, wc.data());
@@ -427,7 +426,8 @@ HcclResult HostCpuUrmaChannel::ChannelFence()
             }
         }
 
-        if ((std::chrono::steady_clock::now() - startTime) >= timeout) {
+        const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - startTime);
+        if (elapsed >= timeout) {
             HCCL_ERROR("[HostCpuUrmaChannel::%s] call urma_poll_jfc timeout.", __func__);
             return HCCL_E_TIMEOUT;
         }

@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "flush_manager.h"
+#include "externalinput_pub.h"
 
 namespace Hccl {
 
@@ -72,6 +73,7 @@ HcclResult FlushManager::Flush()
         return HCCL_SUCCESS;
     }
 
+    auto timeout = static_cast<int>(GetExternalInputHcclExecTimeOut() * 1000); // 将超时时间转换为毫秒
     for (auto item : flushHandleMap_) {
         auto flushHandlePtr = item.second;
 
@@ -92,7 +94,7 @@ HcclResult FlushManager::Flush()
         }
         HCCL_DEBUG("[FlushParamPrepare] Posting RDMA_READ operation... ");
         // 执行读和轮训操作
-        HcclResult loopQpRet = ExecuteRdmaRead(loopbackqp0, cq, swr);
+        HcclResult loopQpRet = ExecuteRdmaRead(loopbackqp0, cq, swr, timeout);
         if (loopQpRet != HCCL_SUCCESS) {
             HCCL_INFO("[Flush] RDMA_READ operation failed.");
             return loopQpRet;

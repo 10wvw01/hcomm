@@ -32,7 +32,6 @@
 #include "user_remote_mem_getter.h"
 
 namespace hcomm {
-constexpr u32 FENCE_TIMEOUT_MS = 30 * 1000; // 定义最大等待30秒
 constexpr u32 MEM_BLOCK_SIZE = 128;
 constexpr uint16_t DEFAULT_LISTENING_PORT = 60001;
 constexpr u32 SEND_RQE_COUNT = 16;
@@ -1202,7 +1201,7 @@ HcclResult HostCpuRoceChannel::WaitForFenceCompletion()
         return HCCL_SUCCESS;
     }
     
-    auto timeout = std::chrono::milliseconds(FENCE_TIMEOUT_MS);
+    auto timeout = std::chrono::milliseconds(static_cast<s32>(GetExternalInputHcclExecTimeOut()));
     for (uint32_t i = 0; i < qpInfo.size(); i++) {
         std::vector<struct ibv_wc> wc(wqeNums_[i]);
         CHK_PRT_RET(qpInfo[i].sendCq == nullptr, HCCL_ERROR("[HostCpuRoceChannel::%s] qp[%u] sendCq is null", __func__, i), HCCL_E_INTERNAL);
@@ -1236,7 +1235,8 @@ HcclResult HostCpuRoceChannel::WaitForFenceCompletion()
                 startTime = std::chrono::steady_clock::now(); // 有进展，重置超时计时
             }
 
-            if ((std::chrono::steady_clock::now() - startTime) >= timeout) {
+            const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - startTime);
+            if (elapsed >= timeout) {
                 HCCL_ERROR("[HostCpuRoceChannel][%s] qp[%u] call ibv_poll_cq timeout, remaining wqeNum[%u].", __func__, i, wqeNums_[i]);
                 return HCCL_E_TIMEOUT;
             }
