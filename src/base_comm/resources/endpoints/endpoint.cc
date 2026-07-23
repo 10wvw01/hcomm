@@ -56,6 +56,70 @@ Endpoint::Endpoint(const EndpointDesc &endpointDesc)
     endpointDesc_ = endpointDesc;
 }
 
+Endpoint::~Endpoint()
+{
+    // 防御性清理：若仍有共享 jetty 未释放（理论上 CheckEndpointDestroy 应已拦截），
+    // 析构时强制销毁 jetty 句柄，避免泄漏。正常流程下 refCount 已归 0，此处为空操作。
+    if (sharedJettyCtx_.valid && sharedJettyCtx_.handle != 0) {
+        HCCL_WARNING("[Endpoint][~Endpoint] shared jetty still valid on destroy, handle[%llu], force destroy.",
+            static_cast<unsigned long long>(sharedJettyCtx_.handle));
+        Hccl::HrtRaUbDestroyJetty(sharedJettyCtx_.handle);
+        sharedJettyCtx_ = SharedJettyCtx{};
+    }
+}
+
+HcclResult Endpoint::AcquireSharedJetty(
+    const std::function<HcclResult(SharedJettyCtx &)> &provideCtx, SharedJettyCtx &outCtx)
+{
+    std::lock_guard<std::mutex> lk(sharedJettyMtx_);
+    if (sharedJettyCtx_.valid) {
+        sharedJettyCtx_.refCount++;
+        outCtx = sharedJettyCtx_;
+        HCCL_INFO("[Endpoint][AcquireSharedJetty] reuse shared jetty, handle[%llu], refCount[%u]",
+            static_cast<unsigned long long>(outCtx.handle), sharedJettyCtx_.refCount);
+        return HCCL_SUCCESS;
+    }
+    // 首次创建：调用回调填充 ctx
+    CHK_RET(provideCtx(sharedJettyCtx_));
+    sharedJettyCtx_.valid = true;
+    sharedJettyCtx_.refCount = 1;
+    outCtx = sharedJettyCtx_;
+    HCCL_INFO("[Endpoint][AcquireSharedJetty] created shared jetty, handle[%llu]",
+        static_cast<unsigned long long>(outCtx.handle));
+    return HCCL_SUCCESS;
+}
+
+HcclResult Endpoint::ReleaseSharedJetty()
+{
+    std::lock_guard<std::mutex> lk(sharedJettyMtx_);
+    if (!sharedJettyCtx_.valid) {
+        HCCL_WARNING("[Endpoint][ReleaseSharedJetty] shared jetty already invalid, skip release.");
+        return HCCL_SUCCESS;
+    }
+    if (sharedJettyCtx_.refCount == 0) {
+        HCCL_WARNING("[Endpoint][ReleaseSharedJetty] refCount already 0, skip release.");
+        return HCCL_SUCCESS;
+    }
+    sharedJettyCtx_.refCount--;
+    HCCL_INFO("[Endpoint][ReleaseSharedJetty] release shared jetty, handle[%llu], refCount[%u]",
+        static_cast<unsigned long long>(sharedJettyCtx_.handle), sharedJettyCtx_.refCount);
+    if (sharedJettyCtx_.refCount == 0) {
+        if (sharedJettyCtx_.handle != 0) {
+            Hccl::HrtRaUbDestroyJetty(sharedJettyCtx_.handle);
+            HCCL_INFO("[Endpoint][ReleaseSharedJetty] destroyed shared jetty, handle[%llu]",
+                static_cast<unsigned long long>(sharedJettyCtx_.handle));
+        }
+        sharedJettyCtx_ = SharedJettyCtx{};
+    }
+    return HCCL_SUCCESS;
+}
+
+bool Endpoint::HasSharedJettyInUse() const
+{
+    std::lock_guard<std::mutex> lk(sharedJettyMtx_);
+    return sharedJettyCtx_.valid && sharedJettyCtx_.refCount > 0;
+}
+
 HcclResult Endpoint::CreateEndpoint(const EndpointDesc &endpointDesc, std::unique_ptr<Endpoint> &endpointPtr)
 {
     if (!IsSupported(endpointDesc)) {
