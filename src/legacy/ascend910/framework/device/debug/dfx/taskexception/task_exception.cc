@@ -176,11 +176,11 @@ void TaskException::PrintTaskExceptionTaskQue(u32 sqIdx, SqeRingBuffer *sqeConte
 void TaskException::PrintTaskExceptionOpInfo(IndOpInfo& indOp)
 {
     if (indOp.callback == nullptr) {
-        HCCL_ERROR("[TaskException]%s fail, indOp callback is nullptr, group:%s, opIndex:%u",
+        HCCL_ERROR("[TaskException][%s] fail, indOp callback is nullptr, group:%s, opIndex:%u",
             __func__, identifier_.c_str(), indOp.opIndex);
         return;
     }
-    char opInfoTmp[OPINFO_RING_BUFFER_MAX] = {};
+    char opInfoTmp[OPINFO_RING_BUFFER_MAX];
     indOp.callback(reinterpret_cast<void *>(indOp.opInfo), opInfoTmp, OPINFO_RING_BUFFER_MAX);
     HCCL_ERROR("[TaskException]opData information is group:%s, opIndex:%u, %s",
         identifier_.c_str(), indOp.opIndex, opInfoTmp);

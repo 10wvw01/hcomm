@@ -1085,7 +1085,7 @@ void CcuTaskException::PrintCcuErrorLog(const std::vector<CcuErrorInfo>& errorIn
     if (errorInfos.empty()) {
         return;
     }
-    HCCL_ERROR("[CcuTaskException][%s]Task run failed, ccu runtime information is:", __func__);
+    HCCL_ERROR("[CcuTaskException]Task run failed, ccu runtime information is: %s", __func__);
     for (const auto& errorInfo : errorInfos) {
         HCCL_ERROR("[CcuTaskException][%s]", GetCcuErrorMsgByType(errorInfo, taskInfo, deviceId).c_str());
     }
