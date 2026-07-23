@@ -38,6 +38,9 @@ public:
     void GetRankTable(RankTableInfo &ranktable) const;
     void WaitComplete(u32 listenPort, u32 listenStatus) const;
 
+    HcclResult GetServerConnections(std::map<u32, std::shared_ptr<Socket>> &connectSockets);
+    HcclResult GetAgentConnection(std::shared_ptr<Socket> &connectSocket);
+
 private:
     s32                       devLogicId_{0};
     u32                       devPhyId_{0};
@@ -46,7 +49,8 @@ private:
     u32                       hostPort_{HCCL_INVALID_PORT};
     vector<RaSocketWhitelist> wlistInfo_{};
     std::string               identifier_{};
-    std::shared_ptr<RankInfoDetectClient> rankInfoDetectClient;
+    std::shared_ptr<RankInfoDetectClient> rankInfoDetectClient{nullptr};
+    std::shared_ptr<RankInfoDetectService> rankInfoDetectService{nullptr};
 
     void                    SetupRankInfoDetectService(shared_ptr<Socket> serverSocket, s32 devLogicId, u32 devPhyId,
                                                        std::string identifier, vector<RaSocketWhitelist> wlistInfo);

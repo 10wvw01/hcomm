@@ -39,6 +39,8 @@ public:
 
     void Setup(RankTableInfo &rankTable);
 
+    HcclResult GetConnection(std::shared_ptr<Socket> &socket);
+
 private:
     u32                             devPhyId_{0};
     u32                             rankSize_{0};

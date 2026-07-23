@@ -66,6 +66,10 @@ using HcclCommInfoV2 = struct HcclCommInfoCtxV2 {
     u64 step{0};                       // 新增
     CcuStatus ccuStatus;           // 管理ccu资源使用情况
 
+    // For A5 opretry
+    std::map<std::string, std::shared_ptr<Hccl::RankInfoDetect>> hcclCommRankInfoDetectServer; // rootIdentifier -> rankInfoDetectServer
+    std::map<std::string, std::shared_ptr<Hccl::RankInfoDetect>> hcclCommRankInfoDetectAgent;
+
     ~HcclCommInfoCtxV2() {
         hcclGroupMap.clear();
         pComm = nullptr;

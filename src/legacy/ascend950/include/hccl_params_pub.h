@@ -20,6 +20,7 @@
 #include "op_type.h"
 #include "reduce_op.h"
 #include "dev_type.h"
+#include "op_retry_params.h"
 
 namespace Hccl {
 
@@ -35,6 +36,9 @@ public:
     DevType     devType{DevType::DEV_TYPE_950};
     bool        devUsed{false};
     bool        isWorldGroup{false};
+
+    // 用于A5重执行
+    hcomm::CollCommConnections commConnections;
 
     CommParams(std::string commId, RankId myRank, u32 rankSize, RankId rankInParentComm, const DevType &devType, bool devUsed = false, bool isWorldGroup = false)
         : commId(std::move(commId)), myRank(myRank), rankSize(rankSize), rankInParentComm(rankInParentComm), devType(devType), devUsed(devUsed), isWorldGroup(isWorldGroup)

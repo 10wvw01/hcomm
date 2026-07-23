@@ -52,6 +52,12 @@ void RankInfoDetectClient::Setup(RankTableInfo &rankTable)
     rankTable = rankTable_;
 }
 
+HcclResult RankInfoDetectClient::GetConnection(std::shared_ptr<Socket> &socket)
+{
+    socket = clientSocket_;
+    return HCCL_SUCCESS;
+}
+
 void RankInfoDetectClient::Connect()
 {
     clientSocket_->Connect(); 

@@ -8,7 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "opretry_manager.h"
+#include "op_retry_manager.h"
 
 namespace hcomm {
 HcclResult OpRetryManager::Init()
@@ -29,6 +29,8 @@ HcclResult OpRetryManager::RegisterOpRetryMachine(OpRetryAgentParam &agentParam,
     CHK_PRT_RET(agentParam.group.empty(),
         HCCL_ERROR("[OpRetryManager][RegisterOpRetryMachine]params invalid, group is empty"), HCCL_E_PARA);
     if (agentParam.agentConnection == nullptr && serverConnections.empty()) {
+        // TODOAR1: 搭建OpRetryConnectionPub框架 (END HERE)
+        // TODOAR3/TODOAR4: rankTable场景下, 创建host-agent sockets用于重执行
         CHK_RET(OpRetryConnectionPub::Init(agentParam.group, rankSize, serverInfo, agentParam.agentInfo));
         CHK_RET(OpRetryConnectionPub::GetConns(agentParam.group, isRoot, agentParam.agentConnection, serverConnections));
     }
