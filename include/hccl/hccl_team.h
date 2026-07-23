@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -31,6 +31,7 @@ typedef struct {
     uint32_t  rankNum;
     uint32_t  selfRankId;
     uint32_t  netLayer;     /* 用户希望使用的网络层，0表示默认选择 */
+    CommProtocol protocol;  /* 用户希望使用的通信协议，0表示默认选择, 1个team仅支持一个协议 */
     HcommTeamWorkSpaceRequirement requirement;
 
     uint64_t flags;
@@ -90,10 +91,10 @@ extern HcclResult HcclTeamDestroy(HcommTeamHandle team) HCOMM_WEAK_SYMBOL;
  * @return HcclResult
  * @see HcclTeamWindowDeregister()
  */
-// 要保证所有team上的rank都调用, 只能给put接口用
+// 要保证所有team上的rank都调用, 只能给put接口用,加个flag指示是否为对称内存
 // HcclTeamWindowRegister生成的windows必须要调用HcclTeamChannelsCreate之后才能生效，如果只创建不调用无法使用该windows
 extern HcclResult HcclTeamWindowRegister(HcclComm comm, HcommTeamHandle team,
-                                        const CommMem localMem, HcommWindowHandle *window) HCOMM_WEAK_SYMBOL;
+                                         const CommMem localMem, HcommWindowHandle *window, uint32_t flag) HCOMM_WEAK_SYMBOL;
 
 /**
  * @brief Deregister a memory window for HCCL communication.

@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
@@ -31,6 +31,11 @@ typedef void *HcommTeamHandle;
 typedef void *HcommWindowHandle;
 // 内部实际是ComMem[memberNum], 如果memberId是selfMemberId，则是本地内存，否则是远端内存
 
+enum HcommTeamWindowFlag {
+    HCOMM_TEAM_WINDOW_FLAG_DEFAULT = 0,
+    HCOMM_TEAM_WINDOW_FLAG_SYMMETRIC = 1
+};
+
 typedef struct {
     uint32_t signalCount;   // 在创建team的时候，申请一块(signalCount + counterCount + barrierCount) * sizeof(uint64_t) * memberNum的device侧内存
     uint32_t counterCount;
@@ -45,8 +50,9 @@ typedef struct {
     const uint32_t *worldMemberIds; // 长度是memberNum
     HcommTeamWorkSpaceRequirement requirement;
     uint32_t netLayer;     /* 用户希望使用的网络层，0表示默认选择 */
+    CommProtocol protocol;  /* 用户希望使用的通信协议，0表示默认选择, 1个team仅支持一个协议 */
     uint64_t flags;
-    uint64_t reserved[6];
+    uint64_t reserved[128];
 } HcommTeamCreateDesc;
 
 typedef struct {
@@ -60,7 +66,7 @@ typedef struct {
 
 typedef enum {
     HCOMM_WINDOW_BIND_SYM_WIN = 0,
-    HCOMM_WINDOW_BIND_MEM_HANDLE = 1,
+    HCOMM_WINDOW_BIND_TEAM_WIN = 1,
 } HcommWindowBindType;
 
 typedef struct {
@@ -74,23 +80,26 @@ typedef struct {
 
 typedef struct {
     CommAbiHeader header;
-    HcommWindowHandle windowHandle;
+    CommMem *remoteMems;
+    uint64_t remoteMemNum;
     uint64_t flags;
     uint64_t reserved[6];
 } HcommTeamBindWorkSpaceDesc;
 
 /* ===== team 生命周期 ===== */
 HcommResult HcommTeamCreate(HcommTeamHandle worldTeam, const HcommTeamCreateDesc *desc, HcommTeamHandle *team,
-    uint64_t *outWorkSpaceSize); // 有部分内存是需要基于channel通道交换的，不能直接在HcommTeam里创建
-    // HcommTeamWorkSpaceSize的大小是(signalCount + counterCount + barrierCount) * sizeof(uint64_t) * memberNum
+    uint64_t *workSpaceSize);
 HcommResult HcommTeamDestroy(HcommTeamHandle team);
+
+// 加一个flag指示是否为对称内存
+HcommResult HcommTeamWindowRegister(HcommTeamHandle team, const HcommTeamBindWindowDesc *desc,
+                                    HcommWindowHandle *handle, uint32_t flag);
+HcommResult HcommTeamWindowDeregister(HcommTeamHandle team, HcommWindowHandle handle);
 
 /* ===== team 资源绑定 ===== */
 HcommResult HcommTeamBindChannels(HcommTeamHandle team, const HcommTeamBindChannelsDesc *desc);
 HcommResult HcommTeamBindWorkSpace(HcommTeamHandle team, const HcommTeamBindWorkSpaceDesc *desc);
-HcommResult HcommTeamWindowRegister(HcommTeamHandle team, const HcommTeamBindWindowDesc *desc,
-                                    HcommWindowHandle *handle);
-HcommResult HcommTeamWindowDestroy(HcommWindowHandle handle);
+HcommResult HcommTeamBindWindow(HcommTeamHandle team, const HcommTeamBindWindowDesc *desc);
 
 #ifdef __cplusplus
 }
