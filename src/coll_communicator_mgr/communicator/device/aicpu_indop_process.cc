@@ -13,6 +13,7 @@
 #include "hcclCommOp.h"
 #include "hcclCommDfxLite.h"
 #include <shared_mutex>
+#include "env_config/env_config.h"
 
 using namespace hccl;
 
@@ -93,8 +94,9 @@ CollCommAicpuMgr *AicpuIndopProcess::AicpuGetCommMgrbyGroup(const std::string &g
     HCCL_INFO("[AicpuIndopProcess][%s]start, group[%s]", __func__, group.c_str());
     auto startTime = std::chrono::steady_clock::now();
     constexpr u32 pollIntervalUs = 10; // 轮询间隔10us
-    constexpr u32 pollTimeoutMs = 10000; //临时规避host侧在临时流下发kernel获取锁超时的问题
-    auto waitPollTimeOutMs = std::chrono::milliseconds(pollTimeoutMs);
+    // 临时规避host侧在临时流下发kernel获取锁超时的问题
+    auto waitPollTimeOutMs = std::chrono::milliseconds(
+        static_cast<uint64_t>(Hccl::EnvConfig::GetInstance().GetRtsConfig().GetExecTimeOut()) * 1000ULL);
 
     while (true) {
         std::shared_lock<std::shared_mutex> rwlock(g_commAicpuInfo.commAicpuMgrMapMutex);
