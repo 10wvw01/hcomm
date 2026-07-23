@@ -15,7 +15,7 @@
 
 using namespace hccl;
 
-std::mutex AicpuThreadProcess::mutex_;
+std::shared_mutex AicpuThreadProcess::mutex_;
 std::vector<std::shared_ptr<hccl::Thread>> AicpuThreadProcess::threads_;
 
 HcclResult AicpuThreadProcess::InitThreads(ThreadMgrAicpuParam *param)
@@ -45,7 +45,7 @@ const std::vector<std::shared_ptr<hccl::Thread>>& AicpuThreadProcess::GetThreads
     return threads_;
 }
 
-std::mutex& AicpuThreadProcess::GetMutex() {
+std::shared_mutex& AicpuThreadProcess::GetMutex() {
     return mutex_;
 }
 
@@ -54,7 +54,7 @@ HcclResult AicpuThreadProcess::AicpuThreadInit(ThreadMgrAicpuParam *param)
     CHK_RET(hrtSetWorkModeAicpu(true));
     CHK_RET(hrtSetlocalDevice(param->deviceLogicId));
     CHK_RET(hrtSetlocalDeviceType(static_cast<DevType>(param->deviceType)));
-    std::lock_guard<std::mutex> addLock(mutex_);
+    std::unique_lock<std::shared_mutex> rwlock(mutex_);
     HcclResult ret = InitThreads(param);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
         HCCL_ERROR("[AicpuThreadProcess][AicpuThreadInit]errNo[0x%016llx] Failed to init threads",
@@ -73,7 +73,7 @@ HcclResult AicpuThreadProcess::AicpuThreadDestroy(ThreadMgrAicpuParam *param)
 
     bool needStopBg = false;
     {
-        std::lock_guard<std::mutex> addLock(mutex_);
+        std::unique_lock<std::shared_mutex> rwlock(mutex_);
         ThreadHandle *threadArray = static_cast<ThreadHandle*>(param->deviceHandle);
         CHK_PTR_NULL(threadArray);
 
