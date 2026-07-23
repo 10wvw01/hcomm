@@ -154,7 +154,7 @@ HcclResult AicpuTaskCacheEntry::AddSqeArray(RtsqA5* rtsqPtr, AicpuTsThread* aicp
 }
 
 HcclResult AicpuTaskCacheEntry::AddWqeArray(UbConnLite* ubConnLitePtr, UbTransportLiteImpl* ubTransportLiteImplPtr, 
-    const std::vector<WqeTask>& wqeTasks, const uint32_t streamId, const uint32_t dbSqeIdx, const bool isReportTask,
+    const vector<WqeTask>& wqeTasks, const uint32_t streamId, const uint32_t dbSqeIdx, const bool isReportTask,
     const DbSqeProfInfo& dbSqeProfInfo)
 {
     CHK_PRT_RET(isReportTask != dbSqeProfInfo.isValid,
@@ -177,9 +177,9 @@ HcclResult AicpuTaskCacheEntry::AddWqeArray(UbConnLite* ubConnLitePtr, UbTranspo
     if (isReportTask) {
         dbSqeTmpInfo.dbSqeProfInfo = dbSqeProfInfo;
     }
-    std::unordered_map<uint32_t, std::vector<DbSqeTmpInfo>>::iterator mapIter = streamIdToDbSqeTmpInfoMap_.find(streamId);
+    std::unordered_map<uint32_t, vector<DbSqeTmpInfo>>::iterator mapIter = streamIdToDbSqeTmpInfoMap_.find(streamId);
     if (mapIter == streamIdToDbSqeTmpInfoMap_.end()) {
-        mapIter = streamIdToDbSqeTmpInfoMap_.emplace(streamId, std::vector<DbSqeTmpInfo>()).first;
+        mapIter = streamIdToDbSqeTmpInfoMap_.emplace(streamId, vector<DbSqeTmpInfo>()).first;
     }
     mapIter->second.push_back(dbSqeTmpInfo);
 
@@ -201,7 +201,7 @@ HcclResult AicpuTaskCacheEntry::AddWqeArray(UbConnLite* ubConnLitePtr, UbTranspo
     // 初始化token info
     if (tokenInfosMap_.find(ubTransportLiteImplPtr) == tokenInfosMap_.end()) {
         const uint64_t addrCnt = cachedBaseAddrs_.size();
-        tokenInfosMap_.emplace(ubTransportLiteImplPtr, std::vector<TokenInfo>(addrCnt));
+        tokenInfosMap_.emplace(ubTransportLiteImplPtr, vector<TokenInfo>(addrCnt));
         entryBytes_ += (sizeof(UbTransportLiteImplHandle) + addrCnt * sizeof(TokenInfo));
     }
 
@@ -279,17 +279,18 @@ inline HcclResult AicpuTaskCacheEntry::SubmitWqeAddrRefreshInfoAndTokenInfo_()
         // 获取token info
         WqeTaskArrayInfo &wqeTaskArrayInfo = wqeTaskArrayInfos_[arrayIdx];
         UbTransportLiteImpl* ubTransportLiteImplPtr = wqeTaskArrayInfo.ubTransportLiteImplPtr; // 注意: AddWqeArray时已校验非空
-        std::unordered_map<UbTransportLiteImplHandle, std::vector<TokenInfo>>::iterator iter =
-            tokenInfosMap_.find(ubTransportLiteImplPtr);
+        std::unordered_map<UbTransportLiteImplHandle, vector<TokenInfo>>::iterator iter
+            = tokenInfosMap_.find(ubTransportLiteImplPtr);
+
         CHK_PRT_RET(iter == tokenInfosMap_.end(),
             HCCL_ERROR("[AicpuTaskCacheEntry][SubmitCacheEntry] ubTransportLiteImplPtr[%p] not found in tokenInfosMap_",
                 ubTransportLiteImplPtr),
             HCCL_E_INTERNAL);
-        std::vector<TokenInfo>& tokenInfos = iter->second;
+        vector<TokenInfo>& tokenInfos = iter->second;
 
         // 更新AddrRefreshInfo和token info
         const uint32_t wqeCount = wqeTaskArrayInfo.wqeTaskArray.size();
-        std::vector<WqeTask>& wqeTasks = wqeTaskArrayInfo.wqeTaskArray;
+        vector<WqeTask>& wqeTasks = wqeTaskArrayInfo.wqeTaskArray;
         for (size_t wqeIdx = 0; wqeIdx < wqeCount; wqeIdx++) {
             CHK_RET(UpdateWqeAddrRefreshInfoAndTokenInfo_(wqeTasks[wqeIdx], wqeTaskArrayInfo.locAddrRefreshInfoArray[wqeIdx],
                 wqeTaskArrayInfo.rmtAddrRefreshInfoArray[wqeIdx], tokenInfos));
@@ -400,9 +401,9 @@ HcclResult AicpuTaskCacheEntry::RefreshAndLaunch(const uint64_t* baseAddrs, cons
 inline HcclResult AicpuTaskCacheEntry::RefreshTokenInfos_(const uint64_t* baseAddrs, const uint64_t* memSizes, const uint32_t count)
 {
     // 按需统一获取新传入内存地址的token信息用于WQE刷新, 避免重复构造Buffer
-    for (std::unordered_map<UbTransportLiteImplHandle, std::vector<TokenInfo>>::iterator iter = tokenInfosMap_.begin();
+    for (std::unordered_map<UbTransportLiteImplHandle, vector<TokenInfo>>::iterator iter = tokenInfosMap_.begin();
         iter != tokenInfosMap_.end(); iter++) {
-        std::vector<TokenInfo>& tokenInfos = iter->second;
+        vector<TokenInfo>& tokenInfos = iter->second;
         CHK_PRT_RET(tokenInfos.size() != count,
             HCCL_ERROR("[AicpuTaskCacheEntry][RefreshAndLaunch] tokenInfos.size[%u] != count[%u]",
                 tokenInfos.size(), count),
@@ -491,10 +492,10 @@ inline HcclResult AicpuTaskCacheEntry::LaunchTasksByOrder_(const uint64_t* baseA
 inline HcclResult AicpuTaskCacheEntry::PrintRefreshResult_(const uint64_t* baseAddrs, const uint64_t* memSizes, const uint32_t count)
 {
     // 打印更新后的token信息
-    for (std::unordered_map<UbTransportLiteImplHandle, std::vector<TokenInfo>>::iterator iter = tokenInfosMap_.begin();
+    for (std::unordered_map<UbTransportLiteImplHandle, vector<TokenInfo>>::iterator iter = tokenInfosMap_.begin();
         iter != tokenInfosMap_.end(); iter++) {
         UbTransportLiteImpl* ubTransportLitePtr = reinterpret_cast<UbTransportLiteImpl*>(iter->first);
-        std::vector<TokenInfo>& tokenInfos = iter->second;
+        vector<TokenInfo>& tokenInfos = iter->second;
         for (uint32_t memIdx = 0; memIdx < count; memIdx++) {
             TokenInfo& tokenInfo = tokenInfos[memIdx];
             HCCL_INFO("[AicpuTaskCacheEntry][RefreshAndLaunch] tokenInfosMap_[0x%016llx][%u]: "
@@ -528,8 +529,7 @@ inline HcclResult AicpuTaskCacheEntry::AddSqeArray_(
     CHK_SAFETY_FUNC_RET(memcpy_s(newSqeArray, sqeBytes, sqeArray, sqeBytes));
 
     // 按需更新DbSqe相关信息
-    std::unordered_map<uint32_t, std::vector<DbSqeTmpInfo>>::iterator mapIter
-        = streamIdToDbSqeTmpInfoMap_.find(streamId);
+    std::unordered_map<uint32_t, vector<DbSqeTmpInfo>>::iterator mapIter = streamIdToDbSqeTmpInfoMap_.find(streamId);
     if (mapIter != streamIdToDbSqeTmpInfoMap_.end()) {
         // 当前SQE数组可能存在多个DbSqe, 需要逐一更新
         for (size_t i = 0; i < mapIter->second.size(); ++i) {
@@ -610,7 +610,7 @@ HcclResult AicpuTaskCacheEntry::UpdateSqeAddrRefreshInfo_(const uint8_t *sqePtr,
 }
 
 HcclResult AicpuTaskCacheEntry::UpdateWqeAddrRefreshInfoAndTokenInfo_(const WqeTask& wqeTask, AddrRefreshInfo& locAddrRefreshInfo,
-    AddrRefreshInfo& rmtAddrRefreshInfo, std::vector<TokenInfo>& tokenInfos)
+    AddrRefreshInfo& rmtAddrRefreshInfo, vector<TokenInfo>& tokenInfos)
 {
     // 参考ub_conn_lite.cc, 提取给定WQE的AddrRefreshInfo
 
@@ -659,7 +659,7 @@ HcclResult AicpuTaskCacheEntry::UpdateWqeAddrRefreshInfoAndTokenInfo_(const WqeT
 }
 
 inline HcclResult AicpuTaskCacheEntry::UpdateTokenFlagsByAddrRefreshInfo_(const AddrRefreshInfo& addrRefreshInfo,
-    std::vector<TokenInfo>& tokenInfos, bool isLoc)
+    vector<TokenInfo>& tokenInfos, bool isLoc)
 {
     if (!addrRefreshInfo.needRefresh) {
         return HCCL_SUCCESS;
@@ -743,8 +743,8 @@ inline HcclResult AicpuTaskCacheEntry::RefreshSqeTasks_(
     uint8_t *sqeArrayPtr = sqeArrayInfo.sqeArray; // 注意: sqeArrayPtr已在AddSqeArray校验, 无需再校验
     uint64_t sqeCount = sqeArrayInfo.sqeCount;
     RtsqA5 *rtsqA5Ptr = sqeArrayInfo.rtsqPtr; // 注意: rtsqPtr已在AddSqeArray校验, 无需再校验
-    const std::vector<AddrRefreshInfo>& sqeSrcAddrRefreshInfoArray = sqeArrayInfo.srcAddrRefreshInfoArray;
-    const std::vector<AddrRefreshInfo>& sqeDstAddrRefreshInfoArray = sqeArrayInfo.dstAddrRefreshInfoArray;
+    const vector<AddrRefreshInfo>& sqeSrcAddrRefreshInfoArray = sqeArrayInfo.srcAddrRefreshInfoArray;
+    const vector<AddrRefreshInfo>& sqeDstAddrRefreshInfoArray = sqeArrayInfo.dstAddrRefreshInfoArray;
     if (UNLIKELY(isTaskConfigDebug_)) {
         HCCL_CONFIG_DEBUG(HCCL_TASK, "[AicpuTaskCacheEntry][RefreshSqeTasks_] dump %llu cached SQEs in stream[%u]",
             sqeCount, rtsqA5Ptr->GetStreamId());
@@ -858,30 +858,46 @@ inline void AicpuTaskCacheEntry::RefreshTaskAddr_(uint64_t &addr, const AddrRefr
     addr = baseAddrs[addrRefreshInfo.memIdx] + addrRefreshInfo.offset;
 }
 
+inline void AicpuTaskCacheEntry::DumpWqeTasksHeader_(uint64_t wqeCount, const UbConnLite *ubConnLitePtr) const
+{
+    HCCL_CONFIG_DEBUG(HCCL_TASK, "[AicpuTaskCacheEntry][RefreshWqeTasks_] dump %llu cached WQEs in jetty[%u, %u, %u]",
+        wqeCount, ubConnLitePtr->GetUbJettyLiteId().GetDieId(),
+        ubConnLitePtr->GetUbJettyLiteId().GetFuncId(),
+        ubConnLitePtr->GetUbJettyLiteId().GetJettyId());
+}
+
+inline HcclResult AicpuTaskCacheEntry::DumpWqeTasksPerWqe_(
+    size_t wqeIdx, const WqeTask &wqeTask, const UbConnLite *ubConnLitePtr) const
+{
+    HCCL_CONFIG_DEBUG(HCCL_TASK, "[AicpuTaskCacheEntry][%s] %uth cached WQE in jetty[%u, %u, %u]", __func__,
+        wqeIdx, ubConnLitePtr->GetUbJettyLiteId().GetDieId(),
+        ubConnLitePtr->GetUbJettyLiteId().GetFuncId(),
+        ubConnLitePtr->GetUbJettyLiteId().GetJettyId());
+    CHK_RET(AicpuTaskUtils::DumpWqeContent(reinterpret_cast<const uint8_t*>(&wqeTask)));
+    return HCCL_SUCCESS;
+}
+
 inline HcclResult AicpuTaskCacheEntry::RefreshWqeTasks_(WqeTaskArrayInfo &wqeTaskArrayInfo, const uint64_t* baseAddrs,
     const uint64_t* memSizes, const uint32_t count)
 {
     // 逐个刷新地址
-    std::vector<WqeTask>& wqeTasks = wqeTaskArrayInfo.wqeTaskArray;
-    const std::vector<AddrRefreshInfo>& wqeLocAddrRefreshInfoArray = wqeTaskArrayInfo.locAddrRefreshInfoArray;
-    const std::vector<AddrRefreshInfo>& wqeRmtAddrRefreshInfoArray = wqeTaskArrayInfo.rmtAddrRefreshInfoArray;
+    vector<WqeTask>& wqeTasks = wqeTaskArrayInfo.wqeTaskArray;
+    const vector<AddrRefreshInfo>& wqeLocAddrRefreshInfoArray = wqeTaskArrayInfo.locAddrRefreshInfoArray;
+    const vector<AddrRefreshInfo>& wqeRmtAddrRefreshInfoArray = wqeTaskArrayInfo.rmtAddrRefreshInfoArray;
     UbTransportLiteImpl* ubTransportLitePtr = wqeTaskArrayInfo.ubTransportLiteImplPtr; // 注意: 已在AddWqeArray时校验非空
     const uint64_t wqeCount = wqeTasks.size();
     if (UNLIKELY(isTaskConfigDebug_)) {
-        HCCL_CONFIG_DEBUG(HCCL_TASK, "[AicpuTaskCacheEntry][RefreshWqeTasks_] dump %llu cached WQEs in jetty[%u, %u, %u]",
-            wqeCount, wqeTaskArrayInfo.ubConnLitePtr->GetUbJettyLiteId().GetDieId(),
-            wqeTaskArrayInfo.ubConnLitePtr->GetUbJettyLiteId().GetFuncId(),
-            wqeTaskArrayInfo.ubConnLitePtr->GetUbJettyLiteId().GetJettyId());
+        DumpWqeTasksHeader_(wqeCount, wqeTaskArrayInfo.ubConnLitePtr);
     }
     // 当前UbTransportLiteImpl在对应内存上, 一定已经提前获取了rmtTokenId/Value
-    std::unordered_map<UbTransportLiteImplHandle, std::vector<TokenInfo>>::const_iterator constIter
+    std::unordered_map<UbTransportLiteImplHandle, vector<TokenInfo>>::const_iterator constIter
         = tokenInfosMap_.find(ubTransportLitePtr);
     CHK_PRT_RET(constIter == tokenInfosMap_.end(),
         HCCL_ERROR(
             "[AicpuTaskCacheEntry][RefreshWqeTasks_] ubTransportLitePtr[%p] not found in tokenInfosMap_",
             ubTransportLitePtr),
         HCCL_E_INTERNAL);
-    const std::vector<TokenInfo> &tokenInfos = constIter->second;
+    const vector<TokenInfo> &tokenInfos = constIter->second;
     for (size_t wqeIdx = 0; wqeIdx < wqeCount; wqeIdx++) {
         WqeTask& wqeTask = wqeTasks[wqeIdx];
         const AddrRefreshInfo& locAddrRefreshInfo = wqeLocAddrRefreshInfoArray[wqeIdx];
@@ -910,18 +926,14 @@ inline HcclResult AicpuTaskCacheEntry::RefreshWqeTasks_(WqeTaskArrayInfo &wqeTas
                 return HCCL_E_INTERNAL;
         }
         if (UNLIKELY(isTaskConfigDebug_)) {
-            HCCL_CONFIG_DEBUG(HCCL_TASK, "[AicpuTaskCacheEntry][%s] %uth cached WQE in jetty[%u, %u, %u]", __func__,
-                wqeIdx, wqeTaskArrayInfo.ubConnLitePtr->GetUbJettyLiteId().GetDieId(),
-                wqeTaskArrayInfo.ubConnLitePtr->GetUbJettyLiteId().GetFuncId(),
-                wqeTaskArrayInfo.ubConnLitePtr->GetUbJettyLiteId().GetJettyId());
-            CHK_RET(AicpuTaskUtils::DumpWqeContent(reinterpret_cast<const uint8_t*>(&wqeTask)));
+            CHK_RET(DumpWqeTasksPerWqe_(wqeIdx, wqeTask, wqeTaskArrayInfo.ubConnLitePtr));
         }
     }
     return HCCL_SUCCESS;
 }
 
 inline HcclResult AicpuTaskCacheEntry::RefreshWqeRead_(WqeTask &wqeTask, const AddrRefreshInfo &locAddrRefreshInfo,
-    const AddrRefreshInfo &rmtAddrRefreshInfo, const uint64_t *baseAddrs, const std::vector<TokenInfo> &tokenInfos)
+    const AddrRefreshInfo &rmtAddrRefreshInfo, const uint64_t *baseAddrs, const vector<TokenInfo> &tokenInfos)
 {
     // 如果需要刷新loc地址信息
     if (locAddrRefreshInfo.needRefresh) {
@@ -946,7 +958,7 @@ inline HcclResult AicpuTaskCacheEntry::RefreshWqeRead_(WqeTask &wqeTask, const A
 }
 
 inline HcclResult AicpuTaskCacheEntry::RefreshWqeWrite_(WqeTask &wqeTask, const AddrRefreshInfo &locAddrRefreshInfo,
-    const AddrRefreshInfo &rmtAddrRefreshInfo, const uint64_t *baseAddrs, const std::vector<TokenInfo> &tokenInfos)
+    const AddrRefreshInfo &rmtAddrRefreshInfo, const uint64_t *baseAddrs, const vector<TokenInfo> &tokenInfos)
 {
     const uint32_t inlineEn = wqeTask.wqeWrite.comm.inlineEn;
     if (inlineEn) { // inline write
@@ -978,7 +990,7 @@ inline HcclResult AicpuTaskCacheEntry::RefreshWqeWrite_(WqeTask &wqeTask, const 
 }
 
 inline HcclResult AicpuTaskCacheEntry::RefreshWqeWriteWithNotify_(WqeTask& wqeTask, const AddrRefreshInfo& locAddrRefreshInfo,
-    const AddrRefreshInfo& rmtAddrRefreshInfo, const uint64_t* baseAddrs, const std::vector<TokenInfo> &tokenInfos)
+    const AddrRefreshInfo& rmtAddrRefreshInfo, const uint64_t* baseAddrs, const vector<TokenInfo> &tokenInfos)
 {
     // 如果需要刷新loc地址信息
     if (locAddrRefreshInfo.needRefresh) {
@@ -1007,7 +1019,7 @@ inline HcclResult AicpuTaskCacheEntry::RefreshWqeWriteWithNotify_(WqeTask& wqeTa
 }
 
 inline HcclResult AicpuTaskCacheEntry::RefreshWqeLocTokenId_(uint32_t& tokenId, const AddrRefreshInfo& addrRefreshInfo,
-    const std::vector<TokenInfo> &tokenInfos) const
+    const vector<TokenInfo> &tokenInfos) const
 {
     // 调用方保证addrRefreshInfo.needRefresh为true
 
@@ -1026,7 +1038,7 @@ inline HcclResult AicpuTaskCacheEntry::RefreshWqeLocTokenId_(uint32_t& tokenId, 
 }
 
 inline HcclResult AicpuTaskCacheEntry::RefreshWqeRmtTokenIdAndValue_(uint32_t& tokenId, uint32_t& tokenValue,
-    const AddrRefreshInfo& addrRefreshInfo, const std::vector<TokenInfo> &tokenInfos) const
+    const AddrRefreshInfo& addrRefreshInfo, const vector<TokenInfo> &tokenInfos) const
 {
     // 调用方保证addrRefreshInfo.needRefresh为true
 
@@ -1047,7 +1059,7 @@ inline HcclResult AicpuTaskCacheEntry::RefreshWqeRmtTokenIdAndValue_(uint32_t& t
 inline HcclResult AicpuTaskCacheEntry::LaunchWqeTasks_(WqeTaskArrayInfo &wqeTaskArrayInfo)
 {
     // 逐个下发WQE
-    std::vector<WqeTask>& wqeTasks = wqeTaskArrayInfo.wqeTaskArray;
+    vector<WqeTask>& wqeTasks = wqeTaskArrayInfo.wqeTaskArray;
     UbConnLite* ubConnLitePtr = wqeTaskArrayInfo.ubConnLitePtr; // 注意: AddWqeArray时已校验非空
     const size_t wqeCount = wqeTasks.size();
     for (size_t wqeIdx = 0; wqeIdx < wqeCount; wqeIdx++) {
