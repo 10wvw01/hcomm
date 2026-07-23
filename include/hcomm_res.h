@@ -21,6 +21,26 @@ extern HcommResult HcommEndpointCreate(const EndpointDesc *endpoint, EndpointHan
 
 extern HcommResult HcommEndpointDestroy(EndpointHandle endpointHandle);
 
+/**
+ * @brief 查询指定A5 NPU Device上的网络语义Endpoint数量
+ * @param[in] deviceLogicId NPU设备逻辑ID
+ * @param[out] descNum Endpoint数量
+ * @return HcommResult 执行结果状态码
+ * @note 当前仅支持Ascend 950设备以及UBC_CTP、UBG、UBoE协议
+ */
+extern HcommResult HcommEndpointGetDescNum(int32_t deviceLogicId, uint32_t *descNum);
+
+/**
+ * @brief 查询指定A5 NPU Device上的网络语义Endpoint描述
+ * @param[in] deviceLogicId NPU设备逻辑ID
+ * @param[inout] descNum 入口为endpointDescs数组容量，出口为实际返回数量
+ * @param[out] endpointDescs Endpoint描述数组，内存由调用者申请和管理
+ * @return HcommResult 执行结果状态码
+ * @note 当前仅支持Ascend 950设备以及UBC_CTP、UBG、UBoE协议
+ */
+extern HcommResult HcommEndpointGetDescs(
+    int32_t deviceLogicId, uint32_t *descNum, EndpointDesc *endpointDescs);
+
 extern HcommResult HcommMemReg(EndpointHandle endpointHandle, const char *memTag, const CommMem *mem, HcommMemHandle *memHandle);
 
 extern HcommResult HcommMemUnreg(EndpointHandle endpointHandle, HcommMemHandle memHandle);
