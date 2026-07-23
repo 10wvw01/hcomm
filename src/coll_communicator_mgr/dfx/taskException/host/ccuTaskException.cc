@@ -449,34 +449,6 @@ static HcclResult ResolveRepContextAndCurrentRep(int32_t deviceId, const Hccl::P
     return HCCL_SUCCESS;
 }
 
-static HcclResult HandleCurrentRepErrorInfo(const ErrorInfoBase &baseInfo, CcuRep::CcuRepContext &ctx,
-    const std::shared_ptr<CcuRep::CcuRepBase> &rep, const std::shared_ptr<CcuRep::CcuRepBase> &prevRep,
-    GenErrorInfoLoopGroupFunc genLoopGroup, GenErrorInfoByRepTypeFunc genByRepType,
-    std::vector<CcuErrorInfo> &errorInfo)
-{
-    if ((prevRep != nullptr && prevRep->Type() == CcuRep::CcuRepType::LOOPGROUP)
-        || (rep->Type() == CcuRep::CcuRepType::LOOPGROUP)) {
-        CHK_RET(genLoopGroup(baseInfo, prevRep, ctx, errorInfo));
-        return HCCL_SUCCESS;
-    }
-
-    if (rep->Type() == CcuRep::CcuRepType::LOC_WAIT_EVENT || rep->Type() == CcuRep::CcuRepType::LOC_WAIT_NOTIFY) {
-        genByRepType(baseInfo, rep, errorInfo);
-        uint16_t actValue = errorInfo.back().msg.waitSignal.signalValue;
-        uint16_t expValue = errorInfo.back().msg.waitSignal.signalMask;
-        for (uint16_t i = 0; i < 16; ++i) { // CKE的bit数最多为16
-            uint16_t mask = 1 << i;         // 创建一个用于检查第 i 位的掩码
-            if ((expValue & mask) != 0 && (actValue & mask) == 0) {
-                HCCL_INFO("Do GenErrorInfoByRepType");
-            }
-        }
-        return HCCL_SUCCESS;
-    }
-
-    genByRepType(baseInfo, rep, errorInfo);
-    return HCCL_SUCCESS;
-}
-
 static void HandleSurroundingRepErrorInfo(int32_t deviceId, uint32_t execMissionId, const ErrorInfoBase &baseInfo,
     CcuRep::CcuRepContext &ctx, uint16_t startIns, uint16_t endIns, uint16_t currIns,
     GenErrorInfoByRepTypeFunc genByRepType, std::vector<CcuErrorInfo> &errorInfo)
@@ -1050,6 +1022,37 @@ HcclResult CcuTaskException::GenErrorInfoLoopGroup(const ErrorInfoBase &baseInfo
                                       baseInfo.status};
         CHK_RET(GenErrorInfoLoop(loopErrInfoBase, ctx, errorInfo));
     }
+    return HCCL_SUCCESS;
+}
+
+static HcclResult HandleCurrentRepErrorInfo(const ErrorInfoBase &baseInfo, CcuRep::CcuRepContext &ctx,
+    const std::shared_ptr<CcuRep::CcuRepBase> &rep, const std::shared_ptr<CcuRep::CcuRepBase> &prevRep,
+    GenErrorInfoLoopGroupFunc genLoopGroup, GenErrorInfoByRepTypeFunc genByRepType,
+    std::vector<CcuErrorInfo> &errorInfo)
+{
+    if ((prevRep != nullptr && prevRep->Type() == CcuRep::CcuRepType::LOOPGROUP)
+        || (rep->Type() == CcuRep::CcuRepType::LOOPGROUP)) {
+        CHK_RET(genLoopGroup(baseInfo, prevRep, ctx, errorInfo));
+        return HCCL_SUCCESS;
+    }
+
+    if (rep->Type() == CcuRep::CcuRepType::LOC_WAIT_EVENT || rep->Type() == CcuRep::CcuRepType::LOC_WAIT_NOTIFY) {
+        genByRepType(baseInfo, rep, errorInfo);
+        uint16_t actValue = errorInfo.back().msg.waitSignal.signalValue;
+        uint16_t expValue = errorInfo.back().msg.waitSignal.signalMask;
+        for (uint16_t i = 0; i < 16; ++i) { // CKE的bit数最多为16
+            uint16_t mask = 1 << i;         // 创建一个用于检查第 i 位的掩码
+            if ((expValue & mask) != 0 && (actValue & mask) == 0) {
+                auto depRepVec = static_pointer_cast<CcuRep::CcuRepLocWaitEvent>(rep)->GetDependencyInfo(mask);
+                for (const auto& depRep : depRepVec) {
+                    genByRepType(baseInfo, depRep, errorInfo);
+                }
+            }
+        }
+        return HCCL_SUCCESS;
+    }
+
+    genByRepType(baseInfo, rep, errorInfo);
     return HCCL_SUCCESS;
 }
 
