@@ -29,6 +29,7 @@
 #include "aiv_urma_channel.h"
 #include "mem_device_pub.h"
 #include "comm_engine_utils.h"
+#include "sal_pub.h"
 
 namespace hcomm {
 
@@ -82,6 +83,7 @@ HcclResult ChannelProcess::WithChannelByHandleLocked(ChannelHandle inHandle, Fun
 HcclResult ChannelProcess::CreateChannelsLoop(EndpointHandle endpointHandle, CommEngine engine,
     HcommChannelDesc *channelDescs, uint32_t channelNum, ChannelHandle *outHandles)
 {
+    HcclUs startut = TIME_NOW();
     CHK_PTR_NULL(endpointHandle);
 
     int32_t deviceId = 0;
@@ -89,7 +91,10 @@ HcclResult ChannelProcess::CreateChannelsLoop(EndpointHandle endpointHandle, Com
 
     for (uint32_t i = 0; i < channelNum; ++i) {
         std::shared_ptr<Channel> tmpPtr = nullptr;
+        HcclUs iterStart = TIME_NOW();
         CHK_RET_UNAVAIL(Channel::CreateChannel(endpointHandle, engine, channelDescs[i], tmpPtr));
+        HCCL_ERROR("[%s] CreateChannel idx[%u] take time [%lld]us.",
+            __func__, i, DURATION_US(TIME_NOW() - iterStart));
         CHK_SMART_PTR_NULL(tmpPtr);
 
         ChannelHandle handle = reinterpret_cast<ChannelHandle>(tmpPtr.get());
@@ -114,6 +119,8 @@ HcclResult ChannelProcess::CreateChannelsLoop(EndpointHandle endpointHandle, Com
             g_ChannelD2HMap.emplace(key, handle);
         }
     }
+    HCCL_ERROR("[%s] success, channelNum[%u], take time [%lld]us.",
+        __func__, channelNum, DURATION_US(TIME_NOW() - startut));
     return HCCL_SUCCESS;
 }
 

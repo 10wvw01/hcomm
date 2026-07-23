@@ -507,6 +507,7 @@ HcommResult HcommChannelUpdateMemInfo(HcommMemHandle *memHandles, uint32_t memHa
 HcommResult HcommChannelCreate(EndpointHandle endpointHandle, CommEngine engine,
     HcommChannelDesc *channelDescs, uint32_t channelNum, ChannelHandle *channels)
 {
+    HcclUs startut = TIME_NOW();
     CHK_PTR_NULL(endpointHandle);
     CHK_PTR_NULL(channelDescs);
     CHK_PTR_NULL(channels);
@@ -521,14 +522,22 @@ HcommResult HcommChannelCreate(EndpointHandle endpointHandle, CommEngine engine,
     (void)HcommResMgrInit();
     std::vector<HcommChannelDesc> channelDescFinals;
     CHK_RET(static_cast<HcclResult>(NormalizeHcommChannelDescs(channelDescs, channelNum, channelDescFinals)));
+    HCCL_ERROR("[%s] NormalizeHcommChannelDescs take time [%lld]us.",
+        __func__, DURATION_US(TIME_NOW() - startut));
 
     std::vector<ChannelHandle> hostChannelHandles(channelNum);
     ChannelHandle* targetChannels = hostChannelHandles.data();
 
+    startut = TIME_NOW();
     CHK_RET(ChannelProcess::CreateChannelsLoop(endpointHandle, engine, channelDescFinals.data(), channelNum,
         targetChannels));
+    HCCL_ERROR("[%s] CreateChannelsLoop take time [%lld]us.",
+        __func__, DURATION_US(TIME_NOW() - startut));
+    startut = TIME_NOW();
     CHK_RET(ChannelProcess::PrepareUserChannels(targetChannels, channels, channelDescFinals.data(), channelNum, engine));
-   
+    HCCL_ERROR("[%s] PrepareUserChannels take time [%lld]us.",
+        __func__, DURATION_US(TIME_NOW() - startut));
+
     return HCCL_SUCCESS;
 }
 
