@@ -10,7 +10,7 @@
 
 #include "mock_acl_rt.h"
 
-MockAclRt *g_mockAclRt = nullptr;
+thread_local MockAclRt *g_mockAclRt = nullptr;
 
 #define ACL_MOCK_CALL(func, ...) (g_mockAclRt ? g_mockAclRt->func(__VA_ARGS__) : ACL_SUCCESS)
 

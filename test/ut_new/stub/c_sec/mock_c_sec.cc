@@ -14,7 +14,7 @@
 #include <stdio.h>
 #include <stdarg.h>
 
-MockCSec *g_mockCSec = nullptr;
+thread_local MockCSec *g_mockCSec = nullptr;
 
 extern "C" {
 

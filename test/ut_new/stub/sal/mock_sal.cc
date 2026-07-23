@@ -4,7 +4,7 @@
 #include <cstdlib>
 #include <cstring>
 
-MockSal *g_mockSal = nullptr;
+thread_local MockSal *g_mockSal = nullptr;
 
 std::string SalGetEnv(const char *name)
 {

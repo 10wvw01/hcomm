@@ -1,7 +1,7 @@
 #include "mock_dlog.h"
 #include "mock_stub_macro.h"
 
-MockDlog *g_mockDlog = nullptr;
+thread_local MockDlog *g_mockDlog = nullptr;
 
 extern "C" {
 

@@ -15,14 +15,11 @@
 #include "gmock/gmock.h"
 
 #include "acl_rt/mock_acl_rt.h"
-// #include "mock_c_sec.h"
-// #include "mock_metadef.h"
-// #include "mock_runtime.h"
-// #include "mock_hal.h"
-// #include "mock_dlog.h"
-// #include "mock_sal.h"
-// #include "mock_msprof.h"
-// #include "mock_mmpa.h"
+// #include "c_sec/mock_c_sec.h"
+// #include "dlog/mock_dlog.h"
+// #include "sal/mock_sal.h"
+// #include "msprof/mock_msprof.h"
+// #include "mmpa/mock_mmpa.h"
 
 using ::testing::_;
 using ::testing::Return;
@@ -31,9 +28,6 @@ class HcommTestBase : public ::testing::Test {
 protected:
     MockAclRt mockAclRt;
     // MockCSec mockCSec;
-    // MockMetadef mockMetadef;
-    // MockRuntime mockRuntime;
-    // MockHal mockHal;
     // MockDlog mockDlog;
     // MockSal mockSal;
     // MockMsprof mockMsprof;
@@ -42,29 +36,18 @@ protected:
     void SetUp() override {
         g_mockAclRt = &mockAclRt;
         // g_mockCSec = &mockCSec;
-        // g_mockMetadef = &mockMetadef;
-        // g_mockRuntime = &mockRuntime;
-        // g_mockHal = &mockHal;
         // g_mockDlog = &mockDlog;
         // g_mockSal = &mockSal;
         // g_mockMsprof = &mockMsprof;
         // g_mockMmpa = &mockMmpa;
 
         ON_CALL(mockAclRt, aclrtSetDevice(_)).WillByDefault(Return(ACL_SUCCESS));
-        // ON_CALL(mockRuntime, hrtGetDevice(_)).WillByDefault(Return(HCCL_SUCCESS));
-        // ON_CALL(mockRuntime, hrtGetDeviceType(_)).WillByDefault(Return(HCCL_SUCCESS));
-        // ON_CALL(mockRuntime, hrtGetDevicePhyIdByIndex(_, _)).WillByDefault(Return(HCCL_SUCCESS));
-        // ON_CALL(mockRuntime, hrtGetTaskIdAndStreamID(_, _)).WillByDefault(Return(HCCL_SUCCESS));
-        // ON_CALL(mockHal, GetRunSideIsDevice(_)).WillByDefault(Return(HCCL_SUCCESS));
         // ON_CALL(mockDlog, CheckLogLevel(_, _)).WillByDefault(Return(0));
     }
 
     void TearDown() override {
         g_mockAclRt = nullptr;
         // g_mockCSec = nullptr;
-        // g_mockMetadef = nullptr;
-        // g_mockRuntime = nullptr;
-        // g_mockHal = nullptr;
         // g_mockDlog = nullptr;
         // g_mockSal = nullptr;
         // g_mockMsprof = nullptr;

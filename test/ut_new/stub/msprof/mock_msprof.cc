@@ -1,7 +1,7 @@
 #include "mock_msprof.h"
 #include "mock_stub_macro.h"
 
-MockMsprof *g_mockMsprof = nullptr;
+thread_local MockMsprof *g_mockMsprof = nullptr;
 
 extern "C" {
 

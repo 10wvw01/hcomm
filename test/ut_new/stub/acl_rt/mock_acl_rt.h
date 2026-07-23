@@ -142,6 +142,6 @@ public:
     MOCK_METHOD(aclError, aclmdlRIDestroyRegisterCallback, (aclmdlRI modelRI, aclrtCallback func, void *ptr));
 };
 
-extern MockAclRt *g_mockAclRt;
+extern thread_local MockAclRt *g_mockAclRt;
 
 #endif

@@ -26,6 +26,6 @@ public:
     MOCK_METHOD(errno_t, memcpy_sOptTc, (void *dest, size_t destMax, const void *src, size_t count));
 };
 
-extern MockCSec *g_mockCSec;
+extern thread_local MockCSec *g_mockCSec;
 
 #endif  // UT_STUB_C_SEC_H

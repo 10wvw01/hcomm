@@ -12,4 +12,4 @@ public:
     MOCK_METHOD(uint64_t, MsprofGetHashId, (const char *hashInfo, size_t length));
 };
 
-extern MockMsprof *g_mockMsprof;
+extern thread_local MockMsprof *g_mockMsprof;

@@ -15,4 +15,4 @@ public:
     MOCK_METHOD(HcclResult, SalGetCurrentTimestamp, (u64 *timestamp));
 };
 
-extern MockSal *g_mockSal;
+extern thread_local MockSal *g_mockSal;

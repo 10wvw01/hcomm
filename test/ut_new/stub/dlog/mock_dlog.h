@@ -11,4 +11,4 @@ public:
     MOCK_METHOD(int32_t, dlog_setlevel, (int32_t moduleId, int32_t level, int32_t enableEvent));
 };
 
-extern MockDlog *g_mockDlog;
+extern thread_local MockDlog *g_mockDlog;

@@ -37,3 +37,7 @@ target_link_libraries(intf_pub_stub INTERFACE
 # 添加子目录
 add_subdirectory(acl_rt)
 add_subdirectory(c_sec)
+add_subdirectory(dlog)
+add_subdirectory(mmpa)
+add_subdirectory(msprof)
+add_subdirectory(sal)
