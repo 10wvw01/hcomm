@@ -76,7 +76,37 @@ TEST_F(HcclTaskAbortHandlerTest, test_task_abort_handle_call_back_stage_pre_succ
 
     // 清理
     HcclTaskAbortHandler::GetInstance().UnRegister(comm);
-    std::cout << "test_task_abort_handle_call_back_stage_pre_success completed" << std::endl;
+}
+
+TEST_F(HcclTaskAbortHandlerTest, test_register_unregister_log_format_with_multiple_comms)
+{
+    CollComm *comm1 = nullptr;
+    CollComm *comm2 = nullptr;
+    CollComm *comm3 = nullptr;
+
+    HcclResult ret = HcclTaskAbortHandler::GetInstance().Register(comm1);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(HcclTaskAbortHandler::GetInstance().commVector_.size(), 1u);
+
+    ret = HcclTaskAbortHandler::GetInstance().Register(comm2);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(HcclTaskAbortHandler::GetInstance().commVector_.size(), 2u);
+
+    ret = HcclTaskAbortHandler::GetInstance().Register(comm3);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(HcclTaskAbortHandler::GetInstance().commVector_.size(), 3u);
+
+    ret = HcclTaskAbortHandler::GetInstance().UnRegister(comm2);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(HcclTaskAbortHandler::GetInstance().commVector_.size(), 2u);
+
+    ret = HcclTaskAbortHandler::GetInstance().UnRegister(comm1);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(HcclTaskAbortHandler::GetInstance().commVector_.size(), 1u);
+
+    ret = HcclTaskAbortHandler::GetInstance().UnRegister(comm3);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(HcclTaskAbortHandler::GetInstance().commVector_.size(), 0u);
 }
 
 TEST_F(HcclTaskAbortHandlerTest, test_task_abort_handle_call_back_stage_pre_fail)

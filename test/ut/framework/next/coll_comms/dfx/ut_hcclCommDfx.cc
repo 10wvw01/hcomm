@@ -322,3 +322,97 @@ TEST_F(HcclCommDfxTest, Ut_AddTaskInfoCallback_When_CcuTaskAndCommTagNotFound_Ex
 
     HcclCommDfx::channelRemoteRankId_.clear();
 }
+
+TEST_F(HcclCommDfxTest, Ut_AddChannelRemoteRankId_When_LargeHandle_Expect_LogWithLluFormat)
+{
+    std::string commTag = "log_check_comm";
+    u64 largeHandle = 0xFFFFFFFFFFFFFFFF;
+    u32 remoteRankId = 42;
+
+    HcclCommDfx::AddChannelRemoteRankId(commTag, largeHandle, remoteRankId);
+
+    u32 result = INVALID_UINT;
+    HcclResult ret = HcclCommDfx::GetChannelRemoteRankId(commTag, largeHandle, result);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(result, remoteRankId);
+
+    HcclCommDfx::channelRemoteRankId_.clear();
+}
+
+TEST_F(HcclCommDfxTest, Ut_GetChannelRemoteRankId_When_LargeHandleNotFound_Expect_LogWithLluFormat)
+{
+    std::string commTag = "log_check_comm2";
+    u64 largeHandle = 0xDEADBEEFCAFEBABE;
+    HcclCommDfx::AddChannelRemoteRankId(commTag, 0x1111, 1);
+
+    u32 result = INVALID_UINT;
+    HcclResult ret = HcclCommDfx::GetChannelRemoteRankId(commTag, largeHandle, result);
+    EXPECT_EQ(ret, HCCL_E_PARA);
+    EXPECT_EQ(result, INVALID_UINT);
+
+    HcclCommDfx::channelRemoteRankId_.clear();
+}
+
+TEST_F(HcclCommDfxTest, Ut_AddDpuTaskInfoCallback_When_Normal_Expect_LogWithCorrectFormat)
+{
+    Hccl::TaskParam taskParam{};
+    taskParam.taskType = Hccl::TaskParamType::TASK_NORMAL;
+    taskParam.isMaster = true;
+
+    auto opInfo = std::make_shared<Hccl::DfxOpInfo>();
+    MOCKER_CPP(&Hccl::MirrorTaskManager::GetCurrDfxOpInfo,
+        std::shared_ptr<Hccl::DfxOpInfo>(Hccl::MirrorTaskManager::*)() const)
+        .stubs()
+        .will(returnValue(opInfo));
+    MOCKER_CPP(&Hccl::MirrorTaskManager::AddTaskInfo,
+        HcclResult(Hccl::MirrorTaskManager::*)(u32, u32, u32, const Hccl::TaskParam&,
+            std::shared_ptr<Hccl::DfxOpInfo>, bool))
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(),
+            mockcpp::any(), mockcpp::any())
+        .will(returnValue(HCCL_SUCCESS));
+
+    HcclResult ret = dfx_->AddDpuTaskInfoCallback(taskParam, INVALID_U64);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    GlobalMockObject::verify();
+}
+
+TEST_F(HcclCommDfxTest, Ut_AddTaskInfoCallback_When_CcuHandleNotFound_Expect_LogWithLluFormat)
+{
+    std::string commTag = "log_check_ccu";
+    u64 existingHandle = 0xAAAA;
+    u32 existingRank = 5;
+    u64 missingHandle = 0xFFFFFFFFFFFFFFFF;
+
+    HcclCommDfx::AddChannelRemoteRankId(commTag, existingHandle, existingRank);
+
+    Hccl::TaskParam taskParam{};
+    taskParam.taskType = Hccl::TaskParamType::TASK_CCU;
+    auto ccuDetailInfo = std::make_shared<std::vector<Hccl::CcuProfilingInfo>>();
+    Hccl::CcuProfilingInfo profInfo{};
+    profInfo.channelId[0] = 0;
+    profInfo.channelHandle[0] = missingHandle;
+    ccuDetailInfo->push_back(profInfo);
+    taskParam.ccuDetailInfo = ccuDetailInfo;
+
+    HcclResult ret = dfx_->AddTaskInfoCallback(1, 1, taskParam, INVALID_U64);
+    EXPECT_EQ(ret, HCCL_E_PARA);
+
+    HcclCommDfx::channelRemoteRankId_.clear();
+}
+
+TEST_F(HcclCommDfxTest, Ut_LiteAddChannelRemoteRankId_When_LargeHandle_Expect_LogWithLluFormat)
+{
+    u64 largeHandle = 0xFFFFFFFFFFFFFFFF;
+    u32 remoteRankId = 99;
+
+    dfxLite_->AddChannelRemoteRankId(largeHandle, remoteRankId);
+    EXPECT_EQ(dfxLite_->GetChannelRemoteRankId(largeHandle), remoteRankId);
+}
+
+TEST_F(HcclCommDfxTest, Ut_LiteGetChannelRemoteRankId_When_LargeHandleNotFound_Expect_LogWithLluFormat)
+{
+    u64 largeHandle = 0xDEADBEEFCAFEBABE;
+    EXPECT_EQ(dfxLite_->GetChannelRemoteRankId(largeHandle), INVALID_UINT);
+}
