@@ -172,7 +172,13 @@ HcclResult HcomInitByString(const char *rankTableM, const char *identify, WorkMo
     HCCLV2_FUNC_RUN(
         [&]() -> HcclResult {
             CHK_RET(HcomInitByStringV2(rankTableM, identify));
-            s32 myRank = std::atoi(identify);
+            s32 myRank = 0;
+            try {
+                myRank = std::stoi(std::string(identify));
+            } catch (const std::exception &e) {
+                HCCL_ERROR("parse rank failed: %s", e.what());
+                return HCCL_E_PARA;
+            }
             Hccl::RankId rank = static_cast<Hccl::RankId>(myRank);
             void *commV2 = nullptr;
             CHK_RET(HcomGetCommV2(&commV2));

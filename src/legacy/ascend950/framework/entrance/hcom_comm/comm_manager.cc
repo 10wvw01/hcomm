@@ -566,7 +566,7 @@ HcclResult HcomInitByFileV2(const char *rankTablePath, const char *identify)
     // 解析myRank
     s32 myRank;
     try {
-        myRank = std::atoi(identify);
+        myRank = std::stoi(std::string(identify));
     } catch (...) {
         HCCL_ERROR("atoi(identify) failed!");
         return HCCL_E_INTERNAL;
@@ -629,7 +629,7 @@ HcclResult HcomInitByStringV2(const char *rankTableM, const char *identify)
     // 解析myRank
     s32 myRank;
     try {
-        myRank = std::atoi(identify);
+        myRank = std::stoi(std::string(identify));
     } catch (...) {
         HCCL_ERROR("atoi(identify) failed!");
         return HCCL_E_INTERNAL;

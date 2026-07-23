@@ -1480,7 +1480,13 @@ HcclResult HcomInitByFile(const char *rankTablePath, const char *identify)
             CHK_RET(HcomInitByFileV2(rankTablePath, identify));
             u32 rankNum = 0;
             CHK_RET(HcomGetRankSize(HCCL_WORLD_GROUP, &rankNum));
-            s32 myRank = std::atoi(identify);
+            s32 myRank = 0;
+            try {
+                myRank = std::stoi(std::string(identify));
+            } catch (const std::exception &e) {
+                HCCL_ERROR("parse rank failed: %s", e.what());
+                return HCCL_E_PARA;
+            }
             Hccl::RankId rank = static_cast<Hccl::RankId>(myRank);
             void *commV2 = nullptr;
             CHK_RET(HcomGetCommV2(&commV2));

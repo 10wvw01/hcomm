@@ -437,8 +437,8 @@ HcclResult CcuConnection::CheckRequestResults()
     }
 
     // 删除已完成的reqHandles，避免重复查询
-    for (int i = completedReqs.size() - 1; i >= 0; --i) {
-        reqHandles_.erase(reqHandles_.begin() + completedReqs[i]);
+    for (size_t i = completedReqs.size(); i > 0; --i) {
+        reqHandles_.erase(reqHandles_.begin() + completedReqs[i - 1]);
     }
 
     // 检查是否有剩余reqHandles
