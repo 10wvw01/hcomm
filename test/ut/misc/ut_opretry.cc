@@ -2176,6 +2176,63 @@ TEST_F(RetryTest, ut_retry_Agent_Inplace_Err)
     GlobalMockObject::verify();
 }
 
+// 覆盖 opretry_agent.cc 576-578 与 586-588 行: POLL_AICPU_STOPED 与 POLL_STREAM_STOPED 两个状态
+// 命中 kRetryError + kExecConstraint 约束错误分支, 校验 isNeedReportOpRetryErr 置位与状态返回
+TEST_F(RetryTest, ut_retry_Agent_Poll_Inplace_Err)
+{
+    u32 rankId = 0;
+    HcclIpAddress localIp = HcclIpAddress("192.168.100.110");
+
+    // retryAgentPollAicpuStop Agent状态机初始化
+    OpRetryAgentParam agentParam;
+    agentParam.h2dPtr.reset(new (std::nothrow) hccl::HDCommunicate(0, HCCL_HDC_TYPE_H2D, sizeof(KfcExecControl)));
+    agentParam.d2hPtr.reset(new (std::nothrow) hccl::HDCommunicate(0, HCCL_HDC_TYPE_D2H, sizeof(KfcExecStatus)));
+    HcclOpStreamRes myMap;
+    std::string key = "example_key";
+    std::vector<Stream> slaves;
+    for (int i = 0; i < TEST_RANK_NUM; i++) {
+        slaves.push_back(Stream(StreamType::STREAM_TYPE_ONLINE));
+    }
+    myMap[key] = slaves;
+    agentParam.opStreamPtr =  std::make_shared<HcclOpStreamRes>(myMap);
+    s32 deviceLogicId = 0;
+    HcclIpAddress deviceIP = HcclIpAddress("10.21.78.208");
+    agentParam.agentInfo = {rankId, deviceLogicId, localIp, deviceIP};
+    agentParam.group = "group";
+    agentParam.agentConnection = std::make_shared<HcclSocket>("st_retry_Agent_Poll_Inplace_Err",
+        nullptr, localIp, 16666, HcclSocketRole::SOCKET_ROLE_SERVER);
+    agentParam.isEnableBackupLink = false;
+    agentParam.notifyResetCallback = notifyResetCallback;
+    agentParam.setTransportStatusCallback = setTransportStatusCallback;
+    agentParam.getSwitchRanksCallback = getSwitchRanksCallback;
+
+    std::shared_ptr<OpRetryAgentPollAicpuStop> retryAgentPollAicpuStop = std::make_shared<OpRetryAgentPollAicpuStop>();
+    RetryContext context1(agentParam, retryAgentPollAicpuStop);
+    KfcExecStatus opInfo;
+    opInfo.execStatus.kfcError = KfcError::kExecConstraint;
+    opInfo.execStatus.kfcStatus = KfcStatus::kRetryError;
+
+    // 覆盖 576-578 行: POLL_AICPU_STOPED 状态命中 kRetryError + kExecConstraint 约束错误
+    context1.state_ = RETRY_STATE_POLL_AICPU_STOPED;
+    context1.SetRetryState(RETRY_STATE_POLL_AICPU_STOPED, retryAgentPollAicpuStop);
+    context1.localRetryInfo_.isNeedReportOpRetryErr = false;
+    MOCKER_CPP(&OpRetryBase::GetOpExecInfo).stubs().with(mockcpp::any(), outBound(opInfo)).will(returnValue(0));
+    HcclResult ret = retryAgentPollAicpuStop->ProcessEvent(&context1);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(context1.localRetryInfo_.isNeedReportOpRetryErr, true);
+    GlobalMockObject::verify();
+
+    // 覆盖 586-588 行: POLL_STREAM_STOPED 状态命中 kRetryError + kExecConstraint 约束错误
+    context1.state_ = RETRY_STATE_POLL_STREAM_STOPED;
+    context1.SetRetryState(RETRY_STATE_POLL_STREAM_STOPED, retryAgentPollAicpuStop);
+    context1.localRetryInfo_.isNeedReportOpRetryErr = false;
+    MOCKER_CPP(&OpRetryBase::GetOpExecInfo).stubs().with(mockcpp::any(), outBound(opInfo)).will(returnValue(0));
+    ret = retryAgentPollAicpuStop->ProcessEvent(&context1);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(context1.localRetryInfo_.isNeedReportOpRetryErr, true);
+    GlobalMockObject::verify();
+}
+
 TEST_F(RetryTest, ut_retry_Server_Inplace_Err)
 {
     MOCKER_CPP(&OpRetryBase::Send).stubs().with(mockcpp::any()).will(returnValue(0));
