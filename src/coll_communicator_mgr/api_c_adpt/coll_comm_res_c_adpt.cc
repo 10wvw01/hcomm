@@ -33,6 +33,7 @@
 #include "comm_engine_utils.h"
 #include "hccl/hccl_types.h"
 #include "tp_qos.h"
+#include "hcomm/hcomm_res_entity_defs.h"
 
 using namespace hccl;
 /**
@@ -603,7 +604,33 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine,
         HCCL_ERROR("[%s] Failed to acquire channel, group[%s], engine[%s], channelNum[%llu], ret[%d]", __func__, hcclComm->GetIdentifier().c_str(), GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), channelNum, ret), ret);
 
     CHK_RET(ConvertAivChannelHandlesToDevicePtrs(engine, channelDescFinals.data(), channelNum, channels));
- 
+    for (uint32_t idx = 0; idx < channelNum; idx++) {
+        ChannelEntity *channelEntitiesHost = (ChannelEntity *)channels[idx];
+        HCCL_INFO("[%s] idx[%u] scqVa[%llu] dbVa[%llu] jfcID[%u] cqeSize[%u] cqDepth[%u] head[%llu] tail[%llu]",
+            __func__, idx, channelEntitiesHost->cqContextAddr[0].contextInfo.ubJfc.scqVa,
+            channelEntitiesHost->cqContextAddr[0].contextInfo.ubJfc.dbVa,
+            channelEntitiesHost->cqContextAddr[0].contextInfo.ubJfc.jfcID,
+            channelEntitiesHost->cqContextAddr[0].contextInfo.ubJfc.cqeSize,
+            channelEntitiesHost->cqContextAddr[0].contextInfo.ubJfc.cqDepth,
+            channelEntitiesHost->cqContextAddr[0].contextInfo.ubJfc.headAddr,
+            channelEntitiesHost->cqContextAddr[0].contextInfo.ubJfc.tailAddr);
+
+        HCCL_INFO("[%s] idx[%u] sqVa[%llu] dbVa[%llu] jfsID[%u] wqeSize[%u] sqDepth[%u] head[%llu] tail[%llu] tpID[%u]",
+            __func__, idx, channelEntitiesHost->sqContextAddr[0].contextInfo.ubJfs.sqVa,
+            channelEntitiesHost->sqContextAddr[0].contextInfo.ubJfs.dbVa,
+            channelEntitiesHost->sqContextAddr[0].contextInfo.ubJfs.jfsID,
+            channelEntitiesHost->sqContextAddr[0].contextInfo.ubJfs.wqeSize,
+            channelEntitiesHost->sqContextAddr[0].contextInfo.ubJfs.sqDepth,
+            channelEntitiesHost->sqContextAddr[0].contextInfo.ubJfs.headAddr,
+            channelEntitiesHost->sqContextAddr[0].contextInfo.ubJfs.tailAddr,
+            channelEntitiesHost->sqContextAddr[0].contextInfo.ubJfs.tpID);
+
+        for (uint32_t i = 0; i < channelEntitiesHost->remoteBufferNum; ++i) {
+            HCCL_INFO("[%s] remoteBuffer[%u] tokenId[%u] tokenValue[%u]", __func__, i,
+                channelEntitiesHost->remoteBufferAddr[i].bufferInfo.rma.protectionInfo.memInfo.ub.tokenId,
+                channelEntitiesHost->remoteBufferAddr[i].bufferInfo.rma.protectionInfo.memInfo.ub.tokenValue);
+        }
+    }
     HCCL_RUN_INFO("[%s] acquire channel success, group[%s], engine[%s], channelNum[%llu], take time [%lld]us.", __func__, hcclComm->GetIdentifier().c_str(), GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), channelNum, DURATION_US(TIME_NOW() - startut));
     EXCEPTION_HANDLE_END
     return HCCL_SUCCESS;
