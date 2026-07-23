@@ -17,6 +17,10 @@ namespace Hccl {
 
 using namespace std;
 
+namespace {
+constexpr u32 LEGACY_BINARY_LAYER = 0;
+} // namespace
+
 void TopoInfo::Deserialize(const nlohmann::json &topoInfoJson)
 {
     std::string msgVersion = "[TopoInfo::Deserialize] error occurs when parser object of propName \"version\"";
@@ -183,14 +187,21 @@ TopoInfo::TopoInfo(BinaryStream &binaryStream)
         PeerInfo peer(binaryStream);
         peers.emplace_back(peer);
     }
-    size_t edgesSize = 0;
-    binaryStream >> edgesSize;
+    size_t edgeGroupCount = 0;
+    binaryStream >> edgeGroupCount;
 
-    HCCL_INFO("[TopoInfo] version is [%s], peerCount is [%u], edgeCount is [%u], peers size is [%u], edges size is [%u]", 
-    version.c_str(), peerCount, edgeCount, peers.size(), edgesSize);
-    for (u32 i = 0; i < edgesSize; i++) {
-        EdgeInfo edge(binaryStream);
-        edges.emplace_back(edge);
+    HCCL_INFO("[TopoInfo] version is [%s], peerCount is [%u], edgeCount is [%u], peers size is [%zu], "
+              "edge group count is [%zu]",
+        version.c_str(), peerCount, edgeCount, peers.size(), edgeGroupCount);
+    // 保留旧快照分组外壳，读取后统一展开物理边。
+    for (size_t i = 0; i < edgeGroupCount; i++) {
+        u32 ignoredBinaryLayer = 0;
+        size_t groupEdgeCount = 0;
+        binaryStream >> ignoredBinaryLayer >> groupEdgeCount;
+        for (size_t j = 0; j < groupEdgeCount; j++) {
+            EdgeInfo edge(binaryStream);
+            edges.emplace_back(edge);
+        }
     }
 }
 
@@ -201,11 +212,17 @@ void TopoInfo::GetBinStream(BinaryStream &binaryStream) const
     for (auto &it : peers) {
         it.GetBinStream(binaryStream);
     }
-    binaryStream << edges.size();
-    HCCL_INFO("[TopoInfo::GetBinStream] version is [%s], peerCount is [%u], edgeCount is [%u], peers size is [%u], edges size is [%u]", 
-    version.c_str(), peerCount, edgeCount, peers.size(), edges.size());
-    for (const auto &edge : edges) {
-        edge.GetBinStream(binaryStream);
+    const size_t edgeGroupCount = edges.empty() ? 0 : 1;
+    binaryStream << edgeGroupCount;
+    HCCL_INFO("[TopoInfo::GetBinStream] version is [%s], peerCount is [%u], edgeCount is [%u], peers size is [%zu], "
+              "edges size is [%zu]",
+        version.c_str(), peerCount, edgeCount, peers.size(), edges.size());
+    // 新快照统一写入一个兼容分组，不恢复逻辑分层。
+    if (!edges.empty()) {
+        binaryStream << LEGACY_BINARY_LAYER << edges.size();
+        for (const auto &edge : edges) {
+            edge.GetBinStream(binaryStream);
+        }
     }
 }
 

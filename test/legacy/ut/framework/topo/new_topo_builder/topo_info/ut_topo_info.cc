@@ -18,6 +18,28 @@
 #include "exception_util.h"
 using namespace Hccl;
 
+namespace {
+void WriteLegacyEdge(BinaryStream &binaryStream, u32 binaryLayer, const EdgeInfo &edge)
+{
+    binaryStream << binaryLayer << static_cast<u32>(edge.linkType) << static_cast<u32>(edge.topoType)
+                 << edge.topoInstId;
+    binaryStream << edge.protocols.size();
+    for (const auto &protocol : edge.protocols) {
+        binaryStream << static_cast<u32>(protocol);
+    }
+    binaryStream << edge.localA << edge.localB;
+    binaryStream << edge.localAPorts.size();
+    for (const auto &port : edge.localAPorts) {
+        binaryStream << port;
+    }
+    binaryStream << edge.localBPorts.size();
+    for (const auto &port : edge.localBPorts) {
+        binaryStream << port;
+    }
+    binaryStream << static_cast<u32>(edge.position);
+}
+} // namespace
+
 class TopoParserTest : public testing::Test {
 protected:
     static void SetUpTestCase() {
@@ -694,6 +716,29 @@ TEST_F(TopoParserTest, Ut_BinaryStream_When_GetBinStreamToReBuild_Expect_Success
     expectTopoInfo.GetBinStream(binStream);
     TopoInfo reBuildTopo(binStream);
 
+    BinaryStream layoutStream;
+    expectTopoInfo.GetBinStream(layoutStream);
+    std::string binaryVersion;
+    u32 binaryPeerCount = 0;
+    u32 binaryEdgeCount = 0;
+    size_t binaryPeerSize = 0;
+    layoutStream >> binaryVersion >> binaryPeerCount >> binaryEdgeCount >> binaryPeerSize;
+    EXPECT_EQ(binaryVersion, expectTopoInfo.version);
+    EXPECT_EQ(binaryPeerCount, expectTopoInfo.peerCount);
+    EXPECT_EQ(binaryEdgeCount, expectTopoInfo.edgeCount);
+    EXPECT_EQ(binaryPeerSize, expectTopoInfo.peers.size());
+    for (size_t i = 0; i < binaryPeerSize; i++) {
+        PeerInfo binaryPeer(layoutStream);
+        EXPECT_EQ(binaryPeer.localId, expectTopoInfo.peers[i].localId);
+    }
+    size_t edgeGroupCount = 0;
+    u32 binaryLayer = 0;
+    size_t groupEdgeCount = 0;
+    layoutStream >> edgeGroupCount >> binaryLayer >> groupEdgeCount;
+    EXPECT_EQ(edgeGroupCount, 1);
+    EXPECT_EQ(binaryLayer, 0);
+    EXPECT_EQ(groupEdgeCount, expectTopoInfo.edges.size());
+
     EXPECT_EQ(expectTopoInfo.version, reBuildTopo.version);
     EXPECT_EQ(expectTopoInfo.peerCount, reBuildTopo.peerCount);
     EXPECT_EQ(expectTopoInfo.peers.size(), reBuildTopo.peers.size());
@@ -705,6 +750,60 @@ TEST_F(TopoParserTest, Ut_BinaryStream_When_GetBinStreamToReBuild_Expect_Success
 
     EXPECT_EQ(expectTopoInfo.edges, reBuildTopo.edges);
     EXPECT_EQ(expectTopoInfo.Describe(), reBuildTopo.Describe());
+}
+
+TEST_F(TopoParserTest, Ut_BinaryStream_When_ReadLegacyGroups_Expect_FlattenedEdges) {
+    TopoInfo expectTopoInfo;
+    expectTopoInfo.version = "2.0";
+    expectTopoInfo.peerCount = 2;
+    expectTopoInfo.edgeCount = 2;
+
+    PeerInfo peer0;
+    peer0.localId = 0;
+    PeerInfo peer1;
+    peer1.localId = 1;
+    expectTopoInfo.peers = {peer0, peer1};
+
+    EdgeInfo edge0;
+    edge0.linkType = LinkType::PEER2PEER;
+    edge0.protocols.emplace(LinkProtocol::UB_CTP);
+    edge0.topoType = TopoType::MESH_1D;
+    edge0.localA = 0;
+    edge0.localAPorts.emplace("0/0");
+    edge0.localB = 1;
+    edge0.localBPorts.emplace("0/1");
+    edge0.position = AddrPosition::DEVICE;
+
+    EdgeInfo edge1;
+    edge1.linkType = LinkType::PEER2NET;
+    edge1.protocols.emplace(LinkProtocol::ROCE);
+    edge1.topoType = TopoType::CLOS;
+    edge1.topoInstId = 1;
+    edge1.localA = 1;
+    edge1.localAPorts.emplace("1/0");
+    edge1.position = AddrPosition::HOST;
+    expectTopoInfo.edges = {edge0, edge1};
+
+    BinaryStream legacyStream;
+    legacyStream << expectTopoInfo.version << expectTopoInfo.peerCount << expectTopoInfo.edgeCount;
+    legacyStream << expectTopoInfo.peers.size();
+    for (const auto &peer : expectTopoInfo.peers) {
+        peer.GetBinStream(legacyStream);
+    }
+    const size_t edgeGroupCount = 2;
+    const size_t groupEdgeCount = 1;
+    legacyStream << edgeGroupCount;
+    legacyStream << static_cast<u32>(1) << groupEdgeCount;
+    WriteLegacyEdge(legacyStream, 1, edge0);
+    legacyStream << static_cast<u32>(7) << groupEdgeCount;
+    WriteLegacyEdge(legacyStream, 7, edge1);
+
+    TopoInfo reBuildTopo(legacyStream);
+    EXPECT_EQ(reBuildTopo.version, expectTopoInfo.version);
+    EXPECT_EQ(reBuildTopo.peerCount, expectTopoInfo.peerCount);
+    EXPECT_EQ(reBuildTopo.edgeCount, expectTopoInfo.edgeCount);
+    EXPECT_EQ(reBuildTopo.peers.size(), expectTopoInfo.peers.size());
+    EXPECT_EQ(reBuildTopo.edges, expectTopoInfo.edges);
 }
 
 TEST_F(TopoParserTest, Ut_DeserializeBinaryStream_When_Normal_Expect_Success) {

@@ -15,6 +15,10 @@
 
 namespace Hccl {
 
+namespace {
+constexpr u32 LEGACY_BINARY_LAYER = 0;
+} // namespace
+
 const unordered_map<string, LinkProtocol> EdgeInfo::strToLinkProtocol =
     (unordered_map<string, LinkProtocol>{{"UB_CTP", LinkProtocol::UB_CTP},
         {"UB_TP", LinkProtocol::UB_TP},
@@ -284,7 +288,8 @@ std::string EdgeInfo::DescribePorts(std::set<std::string> ports) const
 
 void EdgeInfo::GetBinStream(BinaryStream &binaryStream) const
 {
-    binaryStream << static_cast<u32>(linkType) << static_cast<u32>(topoType) << topoInstId;
+    // 保留旧快照占位字段，不参与拓扑语义。
+    binaryStream << LEGACY_BINARY_LAYER << static_cast<u32>(linkType) << static_cast<u32>(topoType) << topoInstId;
     binaryStream << protocols.size();
     for (LinkProtocol protocol : protocols) {
         binaryStream << static_cast<u32>(protocol);
@@ -307,6 +312,8 @@ void EdgeInfo::GetBinStream(BinaryStream &binaryStream) const
 
 EdgeInfo::EdgeInfo(BinaryStream &binaryStream)
 {
+    u32 ignoredBinaryLayer;
+    binaryStream >> ignoredBinaryLayer;
     u32 linkTypeTmp;
     binaryStream >> linkTypeTmp;
     linkType = static_cast<LinkType::Value>(linkTypeTmp);

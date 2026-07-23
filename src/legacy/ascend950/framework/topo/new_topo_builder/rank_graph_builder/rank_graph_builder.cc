@@ -236,6 +236,10 @@ void RankGraphBuilder::AddTopoDescFabricInfo()
     std::map<u32, std::shared_ptr<NetInstance::Fabric>> fabNodes;
 
     auto peer = rankGraph_->GetPeer(rankGraph_->GetMyRank());
+    if (peer == nullptr) {
+        THROW<NullPtrException>(
+            StringFormat("[RankGraphBuilder][AddTopoDescFabricInfo] local peer is nullptr"));
+    }
     auto localDeviceId = peer->GetDeviceId();
 
     // 3. 遍历所有rank节点，根据topoInstId创建fabric节点
@@ -436,6 +440,10 @@ void RankGraphBuilder::BuildPeer2PeerLinks()
     set<RankId> rankIds = innerNetInstance->GetRankIds();
 
     auto peer = rankGraph_->GetPeer(rankGraph_->GetMyRank());
+    if (peer == nullptr) {
+        THROW<NullPtrException>(
+            StringFormat("[RankGraphBuilder][BuildPeer2PeerLinks] local peer is nullptr"));
+    }
     auto localDeviceId = peer->GetDeviceId();
     for (const auto srcRankId : rankIds) {
         for (const auto dstRankId : rankIds) {
@@ -490,6 +498,10 @@ void RankGraphBuilder::UpdateTopoInstForMyRankOnly()
     set<RankId> rankIds = innerNetInstance->GetRankIds();
 
     auto peer = rankGraph_->GetPeer(rankGraph_->GetMyRank());
+    if (peer == nullptr) {
+        THROW<NullPtrException>(
+            StringFormat("[RankGraphBuilder][UpdateTopoInstForMyRankOnly] local peer is nullptr"));
+    }
     auto localDeviceId = peer->GetDeviceId();
     auto phyTopoGraph = PhyTopo::GetInstance()->GetTopoGraph();
     if (phyTopoGraph == nullptr) {

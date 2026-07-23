@@ -451,4 +451,12 @@ TEST_F(EdgeParserTest, Ut_BinaryStream_When_GetBinStreamToReBuild_Expect_Success
 
     EdgeInfo edgeInfoRebuild(binStream);
     EXPECT_EQ(edgeInfoRebuild.Describe(), edge0.Describe());
+
+    BinaryStream layoutStream;
+    edge0.GetBinStream(layoutStream);
+    u32 binaryLayer = 0;
+    u32 linkType = 0;
+    layoutStream >> binaryLayer >> linkType;
+    EXPECT_EQ(binaryLayer, 0);
+    EXPECT_EQ(linkType, static_cast<u32>(edge0.linkType));
 }
