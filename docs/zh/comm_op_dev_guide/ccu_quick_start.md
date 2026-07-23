@@ -76,6 +76,32 @@ rankId: 0, output: [ 0 1 ]
 rankId: 1, output: [ 0 1 ]
 ```
 
+
+## Channel与Rank的映射关系
+
+在CCU算子开发中，通过 `HcclChannelAcquire` 获取的Channel数组与Rank之间存在固定的映射关系。理解此映射对于正确编写kernel中的数据传输逻辑至关重要。
+
+### 映射规则
+
+Channel数组排除了自身Rank，按Rank ID从小到大顺序排列。具体规则：
+
+- `channels[k]` 连接到 rank k（如果 k < rankId）
+- `channels[k]` 连接到 rank k+1（如果 k >= rankId）
+
+### 示例
+
+以4个rank场景（rankId=1）：
+
+| Channel索引 | 目标Rank | 说明 |
+| --- | --- | --- |
+| channels[0] | rank 0 | k=0 < rankId=1, 所以目标为 rank 0 |
+| channels[1] | rank 2 | k=1 >= rankId=1, 所以目标为 rank 2 |
+| channels[2] | rank 3 | k=2 >= rankId=1, 所以目标为 rank 3 |
+
+> [!NOTE]
+>
+> 开发者在kernel中遍历channels时，需要注意跳过自身Rank。例如，对于rankId=1，遍历rank 0、2、3时，应使用channels[0]、channels[1]、channels[2]。
+
 ## 关键代码解析
 
 下面以自定义AllGather算子为例，讲解其实现细节。
