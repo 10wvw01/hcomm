@@ -250,50 +250,44 @@ RmaConnStatus DevUbConnection::GetStatus()
         return status;
     }
 
-    if (ubConnStatus == UbConnStatus::INIT || ubConnStatus == UbConnStatus::TP_INFO_GETTING) {
-        if (ubConnStatus == UbConnStatus::INIT) {
-            HCCL_INFO("[DevUbConnection][%s] start, status[%s], ubConnStatus[%s].", __func__,
-                status.Describe().c_str(), ubConnStatus.Describe().c_str());
-        }
-        if (!GetTpInfo()) {
+    switch (ubConnStatus) {
+        case UbConnStatus::INIT:
+        case UbConnStatus::TP_INFO_GETTING:
             if (ubConnStatus == UbConnStatus::INIT) {
-                ubConnStatus = UbConnStatus::TP_INFO_GETTING;
+                HCCL_INFO("[DevUbConnection][%s] start, status[%s], ubConnStatus[%s].", __func__,
+                    status.Describe().c_str(), ubConnStatus.Describe().c_str());
             }
-            return status;
-        }
-
-        GetTimeOut();
-        if (devUsed_) {
+            if (!GetTpInfo()) {
+                if (ubConnStatus == UbConnStatus::INIT) {
+                    ubConnStatus = UbConnStatus::TP_INFO_GETTING;
+                }
+                break;
+            }
+            GetTimeOut();
             CreateJetty(devUsed_);
-            ubConnStatus = UbConnStatus::JETTY_CREATING;
-            return status;
-        }
-        CreateJetty(devUsed_);
-        if (!CheckRequestResult()) {
-            ubConnStatus = UbConnStatus::JETTY_CREATING;
-            return status;
-        }
-        SetJettyInfo();
-        status       = RmaConnStatus::EXCHANGEABLE;
-        ubConnStatus = UbConnStatus::JETTY_CREATED;
-        return status;
+            if (devUsed_ || !CheckRequestResult()) {
+                ubConnStatus = UbConnStatus::JETTY_CREATING;
+                break;
+            }
+            SetJettyInfo();
+            status       = RmaConnStatus::EXCHANGEABLE;
+            ubConnStatus = UbConnStatus::JETTY_CREATED;
+            break;
+        case UbConnStatus::JETTY_CREATING:
+            SetJettyInfo();
+            status       = RmaConnStatus::EXCHANGEABLE;
+            ubConnStatus = UbConnStatus::JETTY_CREATED;
+            break;
+        case UbConnStatus::JETTY_IMPORTING:
+            SetImportInfo();
+            status       = RmaConnStatus::READY;
+            ubConnStatus = UbConnStatus::READY;
+            break;
+        default:
+            ThrowAbnormalStatus(std::string(__func__));
+            break;
     }
 
-    if (ubConnStatus == UbConnStatus::JETTY_CREATING) {
-        SetJettyInfo();
-        status       = RmaConnStatus::EXCHANGEABLE;
-        ubConnStatus = UbConnStatus::JETTY_CREATED;
-        return status;
-    }
-
-    if (ubConnStatus == UbConnStatus::JETTY_IMPORTING) {
-        SetImportInfo();
-        status       = RmaConnStatus::READY;
-        ubConnStatus = UbConnStatus::READY;
-        return status;
-    }
-
-    ThrowAbnormalStatus(std::string(__func__));
     return status;
 }
 
