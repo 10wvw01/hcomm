@@ -502,6 +502,7 @@ void RankInfoDetectClient::HostListenPortDetect(NewRankInfo &rankInfo)
     auto devLogicId = HrtGetDevice();
     u32 devPhyId = rankInfo.deviceId;
     for (auto &rankLevelInfo : rankInfo.rankLevelInfos) {
+        // The physical graph is layer-agnostic; RankTable ports select the matching logical level.
         auto graph = PhyTopo::GetInstance()->GetTopoGraph();
         if (graph == nullptr) {
             HCCL_DEBUG("[RankInfoDetectClient::%s] Physical topo graph is nullptr.", __func__);
@@ -513,6 +514,7 @@ void RankInfoDetectClient::HostListenPortDetect(NewRankInfo &rankInfo)
                 continue;
             }
             const auto &phyPorts = link->GetSourceIFace()->GetPorts();
+            // Use the address bound to the physical Host RDMA port instead of the first address in the level.
             auto addrIt = std::find_if(rankLevelInfo.rankAddrs.begin(), rankLevelInfo.rankAddrs.end(),
                 [&phyPorts](const AddressInfo &addrInfo) { return HasMatchingPort(addrInfo, phyPorts); });
             if (addrIt == rankLevelInfo.rankAddrs.end()) {

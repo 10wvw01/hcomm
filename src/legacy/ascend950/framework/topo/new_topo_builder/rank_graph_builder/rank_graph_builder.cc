@@ -253,6 +253,7 @@ void RankGraphBuilder::AddTopoDescFabricInfo()
             auto topoType = link->GetTopoType();
 
             auto peerNode = peers_.at(rankId);
+            // Only physical ports present in RankTable layer 0 contribute to logical layer 0.
             auto peerIfaces = ConstructConnIFromPhyTopoConnIAndPortMap(
                 link->GetSourceIFace(), peerNode->GetPortAddrMapLayer0(), topoType, topoInstId, localDeviceId);
             if (peerIfaces.empty()) {
@@ -514,6 +515,7 @@ void RankGraphBuilder::UpdateTopoInstForMyRankOnly()
 
             std::vector<shared_ptr<PhyTopo::Link>> phyLinks =
                 GetPeer2PeerPhyLinks(phyTopoGraph, srcLocalId, dstLocalId);
+            // Map physical P2P ports to logical layer 0 through the RankTable port maps.
             const auto &srcLevelInfo = GetRankLevelInfoByNetLayer(rankTable_->ranks[srcRankId], 0);
             const auto &dstLevelInfo = GetRankLevelInfoByNetLayer(rankTable_->ranks[dstRankId], 0);
 

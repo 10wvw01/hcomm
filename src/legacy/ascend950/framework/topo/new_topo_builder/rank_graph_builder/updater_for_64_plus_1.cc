@@ -240,6 +240,7 @@ std::shared_ptr<PhyTopo::Link> UpdaterFor64Plus1::GetPeer2PlaneEdges(u32 backupP
         PhyTopo::Peer::GetId(peer->GetLocalId()), PhyTopo::Fabric::GetId());
     std::set<u32> backupPlaneIds;
     for (const auto &edge : peer2AllPlaneEdges) {
+        // Single-port layer 0 links must match RankTable; multi-port backup links are selected structurally.
         if (edge == nullptr || edge->GetType() != LinkType::PEER2NET || edge->GetSourceIFace() == nullptr ||
             (expectedPortNum == 1 && !HasLayer0Port(peer, edge->GetSourceIFace()->GetPorts())) ||
             edge->GetSourceIFace()->GetPorts().size() != expectedPortNum ||
