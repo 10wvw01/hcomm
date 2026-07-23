@@ -4942,11 +4942,6 @@ HcclResult HcclCommStateNotify(HcclComm comm, HcclCommStatePhase state)
     }
     return HCCL_SUCCESS;
 }
-
-inline HcclResult HcclCommResumePostCallback(HcclComm comm)
-{
-    return HcclCommStateNotify(comm, HcclCommStatePhase::HCCL_COMM_STATE_PHASE_RESUME_POST);
-}
 #endif
 
 HcclResult HcclCommResume(HcclComm comm)
