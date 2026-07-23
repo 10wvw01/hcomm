@@ -154,8 +154,6 @@ private:
 
     CqCreateInfo cqInfo_{0};
 
-    bool isdevUsed{false};
-
     // 最大传输size，切片使用
     u32 maxReadSize{0};
     u32 maxWriteSize{0};
