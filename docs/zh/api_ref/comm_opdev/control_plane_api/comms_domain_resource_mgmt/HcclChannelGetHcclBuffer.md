@@ -37,7 +37,7 @@ HcclResult HcclChannelGetHcclBuffer(HcclComm comm, ChannelHandle channel, void *
 
 ```c
 // 设置当前线程操作的Device
-aclrtSetDeivce(0);
+aclrtSetDevice(0);
 
 // 初始化Channel描述符
 uint32_t channelNum = 1;
