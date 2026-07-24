@@ -147,7 +147,7 @@ static HcclResult MockGetMissionNum(int32_t deviceLogicId, uint8_t dieId, uint32
     return CcuResSpecifications::GetInstance(deviceLogicId).GetMissionNum(dieId, num);
 }
 
-static HcclResult MockGetXnBaseAddr(const uint32_t devLogicId, const uint8_t dieId,
+static HcclResult MockGetXnBaseAddr(const int32_t devLogicId, const uint8_t dieId,
     uint64_t &xnBaseAddr)
 {
     return CcuResSpecifications::GetInstance(devLogicId).GetXnBaseAddr(dieId, xnBaseAddr);
