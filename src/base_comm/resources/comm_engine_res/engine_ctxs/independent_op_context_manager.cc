@@ -93,13 +93,27 @@ HcclResult ContextManager::CopyCommEngineCtx(const std::string &tag, CommEngine 
     if (engine == COMM_ENGINE_AICPU_TS || engine == COMM_ENGINE_AICPU
         || engine == COMM_ENGINE_AIV) {
         CHK_RET(GetCommEngineCtx(tag, engine, &dstCtx, &dstSize));
+        CHK_PRT_RET(dstCtxOffset + size > dstSize,
+            HCCL_ERROR("[%s]Copy engine ctx failed: buffer overflow detected. tag[%s], engine[%s], "
+                        "dstSize[%llu], dstCtxOffset[%llu], copySize[%llu]",
+                        __func__, tag.c_str(), GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(),
+                        dstSize, dstCtxOffset, size), HCCL_E_PARA);
         // 从Host内存拷贝到Device Context内存上
         CHK_RET(hrtMemSyncCopy(reinterpret_cast<uint8_t*>(dstCtx) + dstCtxOffset, size, srcCtx, size,
             HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE));
     } else if (engine == COMM_ENGINE_CPU || engine == COMM_ENGINE_CPU_TS
         || engine == COMM_ENGINE_CCU) {
         CHK_RET(GetCommEngineCtx(tag, engine, &dstCtx, &dstSize));
-        (void)memcpy_s(reinterpret_cast<uint8_t*>(dstCtx) + dstCtxOffset, size, srcCtx, size);
+        CHK_PRT_RET(dstCtxOffset + size > dstSize,
+            HCCL_ERROR("[%s]Copy engine ctx failed: buffer overflow detected. tag[%s], engine[%s], "
+                        "dstSize[%llu], dstCtxOffset[%llu], copySize[%llu]",
+                        __func__, tag.c_str(), GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(),
+                        dstSize, dstCtxOffset, size), HCCL_E_PARA);
+        s32 sRet = memcpy_s(reinterpret_cast<uint8_t*>(dstCtx) + dstCtxOffset, dstSize - dstCtxOffset, srcCtx, size);
+        CHK_PRT_RET(sRet != EOK,
+            HCCL_ERROR("[%s]memcpy_s failed, ret[%d], tag[%s], engine[%s]",
+                        __func__, sRet, tag.c_str(), GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str()),
+            HCCL_E_INTERNAL);
     } else {
         HCCL_ERROR("[%s]copy engine ctx failed, Unsupported engine[%s], tag[%s]", __func__, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), tag.c_str());
         return HCCL_E_PARA;
