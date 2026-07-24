@@ -38,7 +38,11 @@ UniversalConcurrentMap<u32, volatile u32> RankInfoDetect::g_detectServerStatus_;
 
 RankInfoDetect::RankInfoDetect()
 {
-    devLogicId_ = HrtGetDevice();
+    userDevId_ = HrtGetDevice();
+    aclError aclRet = aclrtGetLogicDevIdByUserDevId(userDevId_, &devLogicId_);  // userDevId 转 logicDevId
+    if (aclRet != ACL_SUCCESS) {
+        HCCL_ERROR("[RankInfoDetect::%s] aclrtGetLogicDevIdByUserDevId failed, userDevId: %u, ret: %d", __func__, userDevId_, aclRet);
+    }
     s32 deviceNum = HrtGetDeviceCount();
     CHK_PRT_THROW(devLogicId_ >= deviceNum,
         HCCL_ERROR("[RankInfoDetect::%s] deviceLogicId[%d] is invalid, deviceNum[%d].", __func__, devLogicId_, deviceNum),
