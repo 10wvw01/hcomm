@@ -58,7 +58,7 @@ HcclResult InsRecvExecutor::Orchestrate(const RankGraph  *rankGraph,
         && recvLinkData.GetLinkProtocol() == LinkProtocol::PCIE) {
         dmaMode_ = DmaMode::GET;
     }
-    HCCL_DEBUG("[InsCollAlgFactory][InsRecvExecutor][Orchestrate] Total transfer data size [%llu], Max scratch buffer size [%u].", totalDataSize, params.maxTmpMemSize);
+    HCCL_DEBUG("[InsCollAlgFactory][InsRecvExecutor][Orchestrate] Total transfer data size [%llu B], Max scratch buffer size [%u B].", totalDataSize, params.maxTmpMemSize);
 
     // 初始化循环参数
     u64 resDataSize = totalDataSize;
@@ -170,7 +170,7 @@ HcclResult InsRecvExecutor::Orchestrate(const AlgTopoInfo     &topoInfo,
         && recvLinkData.GetLinkProtocol() == LinkProtocol::PCIE) {
         dmaMode_ = DmaMode::GET;
     }
-    HCCL_DEBUG("[InsCollAlgFactory][InsRecvExecutor][Orchestrate] Total transfer data size [%llu], Max scratch buffer size [%u].", totalDataSize, params.maxTmpMemSize);
+    HCCL_DEBUG("[InsCollAlgFactory][InsRecvExecutor][Orchestrate] Total transfer data size [%llu B], Max scratch buffer size [%u B].", totalDataSize, params.maxTmpMemSize);
  
     // 初始化循环参数
     u64 resDataSize = totalDataSize;

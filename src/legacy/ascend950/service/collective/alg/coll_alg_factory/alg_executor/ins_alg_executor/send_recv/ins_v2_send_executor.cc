@@ -104,7 +104,7 @@ HcclResult InsV2SendExecutor::Orchestrate(const RankGraph  *rankGraph,
                 HCCL_ERROR("[InsCollAlgFactory] Unable to obtain valid link, srcRank [%d], dstRank [%d].", myRank_,
                 remoteRank), HcclResult::HCCL_E_INTERNAL);
     LinkData sendLinkData(sendPath[0]);
-    HCCL_DEBUG("[InsCollAlgFactory][InsV2SendExecutor][Orchestrate] Total transfer data size [%llu], Max scratch buffer size [%u].", totalDataSize, params.maxTmpMemSize);
+    HCCL_DEBUG("[InsCollAlgFactory][InsV2SendExecutor][Orchestrate] Total transfer data size [%llu B], Max scratch buffer size [%u B].", totalDataSize, params.maxTmpMemSize);
 
     // 模式判断
     HCCL_DEBUG("[InsCollAlgFactory] opmode_ is [%d], ", opMode_);
@@ -146,7 +146,7 @@ HcclResult InsV2SendExecutor::Orchestrate(const AlgTopoInfo     &topoInfo,
                 HCCL_ERROR("[InsCollAlgFactory] Unable to obtain valid link, srcRank [%d], dstRank [%d].", myRank_,
                 remoteRank), HcclResult::HCCL_E_INTERNAL);
     LinkData sendLinkData(sendPath[0]);
-    HCCL_DEBUG("[InsCollAlgFactory][InsV2SendExecutor][Orchestrate] Total transfer data size [%llu], Max scratch buffer size [%u].", totalDataSize, params.maxTmpMemSize);
+    HCCL_DEBUG("[InsCollAlgFactory][InsV2SendExecutor][Orchestrate] Total transfer data size [%llu B], Max scratch buffer size [%u B].", totalDataSize, params.maxTmpMemSize);
  
     // 模式判断
     if (opMode_ == OpMode::OFFLOAD) {
