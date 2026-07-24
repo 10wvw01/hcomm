@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include "acl/acl_rt.h"
 #include "rank_info_detect.h"
 #include <thread>
 #include <stdio.h>
@@ -38,12 +39,18 @@ UniversalConcurrentMap<u32, volatile u32> RankInfoDetect::g_detectServerStatus_;
 
 RankInfoDetect::RankInfoDetect()
 {
-    devLogicId_ = HrtGetDevice();
+    userDevId_ = HrtGetDevice();
+    aclError aclRet = aclrtGetLogicDevIdByUserDevId(userDevId_, &devLogicId_);  // userDevId 转 logicDevId
+    CHK_PRT_THROW(aclRet != ACL_SUCCESS, HCCL_ERROR("[RankInfoDetect::%s] aclrtGetLogicDevIdByUserDevId failed, userDevId[%u], ret[%d]",
+        __func__, userDevId_, aclRet), InternalException, "get logicDevId fail");
+
     s32 deviceNum = HrtGetDeviceCount();
     CHK_PRT_THROW(devLogicId_ >= deviceNum,
         HCCL_ERROR("[RankInfoDetect::%s] deviceLogicId[%d] is invalid, deviceNum[%d].", __func__, devLogicId_, deviceNum),
         InternalException, "get hostIp fail");
-    devPhyId_ = HrtGetDevicePhyIdByIndex(devLogicId_);
+    aclRet = aclrtGetPhyDevIdByLogicDevId(devLogicId_, &devPhyId_);  // logicDevId 转 phyDevId
+    CHK_PRT_THROW(aclRet != ACL_SUCCESS, HCCL_ERROR("[RankInfoDetect::%s] aclrtGetPhyDevIdByLogicDevId failed, devLogicId[%d], ret[%d]",
+        __func__, devLogicId_, aclRet), InternalException, "get phyDevId fail");
 
     HCCL_INFO("[RankInfoDetect::%s] end, deviceNum[%d], devLogicId_[%d], devPhyId_[%u].",
         __func__, deviceNum, devLogicId_, devPhyId_);
