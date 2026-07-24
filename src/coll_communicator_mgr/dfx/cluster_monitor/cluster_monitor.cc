@@ -42,13 +42,13 @@ std::string ClusterMonitor::GetUID(const ClusterUIDType &uid) const
     return uid.id;
 }
 
-void ClusterMonitor::GetRemEndpointDescsPerLayer(uint32_t netLayer, HcclComm comm, const Hccl::RankGraph *rankGraph,
+HcclResult ClusterMonitor::GetRemEndpointDescsPerLayer(uint32_t netLayer, HcclComm comm, const Hccl::RankGraph *rankGraph,
     const hccl::CollComm* collComm, std::map<uint32_t, std::vector<UIDContext>> &uidCtxs, std::set<uint32_t> &rankIdsSet)
 {
     uint32_t *ranksPerLayer = nullptr;
     uint32_t rankNum = 0;
+    CHK_RET(HcclRankGraphGetRanksByLayer(comm, netLayer, &ranksPerLayer, &rankNum)); // 获取每层netLayer的所有rank
     auto myRankId = collComm->GetMyRankId();
-    HcclRankGraphGetRanksByLayer(comm, netLayer, &ranksPerLayer, &rankNum); // 获取每层netLayer的所有rank
     for (uint32_t rankIdx = 0; rankIdx < rankNum; rankIdx++) {
         uint32_t rankId = ranksPerLayer[rankIdx];
         if (rankIdsSet.find(rankId) != rankIdsSet.end()) {
@@ -77,6 +77,7 @@ void ClusterMonitor::GetRemEndpointDescsPerLayer(uint32_t netLayer, HcclComm com
         uidCtxs[netLayer].emplace_back(uidCtx);
         HCCL_INFO("commId[%s] insert remoteUID[%s]", collComm->GetCommId().c_str(), GetUID(uid).c_str());
     }
+    return HCCL_SUCCESS;
 }
 
 HcclResult ClusterMonitor::GetRemEndpointDescs(HcclComm comm, std::map<uint32_t, std::vector<UIDContext>> &uidCtxs,
@@ -106,7 +107,7 @@ HcclResult ClusterMonitor::GetRemEndpointDescs(HcclComm comm, std::map<uint32_t,
     std::sort(netLayersVector.begin(), netLayersVector.end());
     std::set<uint32_t> rankIdsSet; // 存放通信域的唯一标识ranks，防止在netLayer>=1的时候，查到了netLayer=0已经存放的ranks
     for (auto netLayer : netLayersVector) {
-        GetRemEndpointDescsPerLayer(netLayer, comm, rankGraph, collComm, uidCtxs, rankIdsSet);
+        CHK_RET(GetRemEndpointDescsPerLayer(netLayer, comm, rankGraph, collComm, uidCtxs, rankIdsSet));
     }
 
     return HCCL_SUCCESS;

@@ -668,6 +668,22 @@ TEST_F(ClusterMonitorTest, Ut_GetRemEndpointDescs_When_Normal_Expect_Success)
     EXPECT_EQ(netLayersVector[0], 0);
 }
 
+TEST_F(ClusterMonitorTest, Ut_GetRemEndpointDescsPerLayer_When_RankQueryFails_Expect_ReturnError)
+{
+    MOCKER(HcclRankGraphGetRanksByLayer)
+        .stubs()
+        .will(returnValue(HCCL_E_INTERNAL));
+
+    std::map<uint32_t, std::vector<UIDContext>> uidCtxs;
+    std::set<uint32_t> rankIdsSet;
+    HcclResult ret = g_monitor.GetRemEndpointDescsPerLayer(
+        0, nullptr, nullptr, nullptr, uidCtxs, rankIdsSet);
+
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
+    EXPECT_TRUE(uidCtxs.empty());
+    EXPECT_TRUE(rankIdsSet.empty());
+}
+
 TEST_F(ClusterMonitorTest, Ut_GetSamePlaneRank_When_Size2_Expect_InsertClusterMonitorCtx)
 {
     std::map<ClusterUIDType, ClusterMonitorSocketCtx> needConnectRank;
