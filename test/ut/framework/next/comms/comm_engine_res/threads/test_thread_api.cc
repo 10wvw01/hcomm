@@ -246,6 +246,14 @@ TEST_F(TestHcclThread, UT_TestHcommThreadAllocWithStream_When_ThreadNullptr_expe
     EXPECT_EQ(ret, HCCL_E_PTR);
 }
 
+TEST_F(TestHcclThread, UT_TestHcommThreadAllocWithStream_When_NotifyNumOverLimit_expect_return_HCCL_E_PARA)
+{
+    ThreadHandle thread;
+    HcommResult ret = HcommThreadAllocWithStream(
+        COMM_ENGINE_CPU_TS, nullptr, hccl::HCOMM_NOTIFY_MAX_NUM + 1, &thread);
+    EXPECT_EQ(ret, HCCL_E_PARA);
+}
+
 TEST_F(TestHcclThread, UT_TestHcommThreadAllocWithStream_When_WithInvalidEngine_expect_return_HCCL_E_PARA)
 {
     std::shared_ptr<Thread> Handle;
