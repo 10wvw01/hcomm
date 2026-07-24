@@ -334,6 +334,22 @@ TEST_F(TestHcclThread, Ut_HcclThreadAcquire_When_Acquire_AicpuTsThread_Return_HC
     ret = HcclThreadAcquire(comm, COMM_ENGINE_AICPU_TS, 1, 2, &thread);
     EXPECT_EQ(ret, 0);
 }
+
+TEST_F(TestHcclThread, Ut_HcclThreadAcquire_When_V1_AicpuAcquireFail_ReturnOriginalError)
+{
+    MOCKER_CPP(&hcclComm::IsCommunicatorV2).stubs().will(returnValue(false));
+    MOCKER_CPP(&CommEngineResMgr::HcclThreadAcquire).stubs().will(returnValue(HCCL_E_UNAVAIL));
+    MOCKER(HcclStreamProfilingReport).expects(never());
+
+    char commName[ROOTINFO_INDENTIFIER_MAX_LENGTH] = {};
+    auto hcclCommPtr = make_shared<hccl::hcclComm>(1, 1, commName);
+    ThreadHandle thread{};
+    void *comm = static_cast<HcclComm>(hcclCommPtr.get());
+
+    HcclResult ret = HcclThreadAcquire(comm, COMM_ENGINE_AICPU_TS, 1, 2, &thread);
+    EXPECT_EQ(ret, HCCL_E_UNAVAIL);
+}
+
 TEST_F(TestHcclThread, Ut_HcclThreadAcquire_When_Acquire_AicpuTsThread_Reuse_Return_HCCL_Success)
 {
     MOCKER(hrtGetDeviceType).stubs().with(outBound(DevType::DEV_TYPE_950)).will(returnValue(HCCL_SUCCESS));
@@ -852,6 +868,43 @@ TEST_F(TestHcclThread, Ut_HcclThreadAcquireWithStream_When_A3_Acquire_CpuTsThrea
     void *comm = static_cast<HcclComm>(hcclCommPtr.get());
     HcclResult ret = HcclThreadAcquireWithStream(comm, COMM_ENGINE_CPU_TS, rtStream, 2, &thread);
     EXPECT_EQ(ret, 0);
+}
+
+TEST_F(TestHcclThread, Ut_HcclThreadAcquireWithStream_When_AcquireFail_ReturnOriginalError)
+{
+    MOCKER(hrtGetDeviceType).stubs().with(outBound(DevType::DEV_TYPE_950)).will(returnValue(HCCL_SUCCESS));
+    bool isDeviceSide{false};
+    MOCKER(GetRunSideIsDevice).stubs().with(outBound(isDeviceSide)).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&CommEngineResMgr::HcclThreadAcquireWithStream).stubs().will(returnValue(HCCL_E_UNAVAIL));
+    MOCKER(HcommThreadRegisterDfx).expects(never());
+
+    Stream *stream = new (std::nothrow) Stream(hccl::StreamType::STREAM_TYPE_ONLINE);
+    void *rtStream = stream->ptr();
+
+    void *commV2 = reinterpret_cast<void *>(0x2000);
+    RankGraphStub rankGraphStub;
+    std::shared_ptr<Hccl::RankGraph> rankGraphV2 = rankGraphStub.Create2PGraph();
+    u32 rank = 1;
+    HcclMem cclBuffer;
+    cclBuffer.size = 1;
+    cclBuffer.type = HcclMemType::HCCL_MEM_TYPE_HOST;
+    cclBuffer.addr = reinterpret_cast<void *>(0x1000);
+    char commName[ROOTINFO_INDENTIFIER_MAX_LENGTH] = {};
+    std::shared_ptr<hccl::hcclComm> hcclCommPtr = make_shared<hccl::hcclComm>(1, 1, commName);
+    HcclCommConfig config;
+    UtInitHcclCommConfig(config);
+    config.hcclOpExpansionMode = 1;
+    config.hcclRdmaTrafficClass = 0xFFFFFFFF;
+    config.hcclRdmaServiceLevel = 0xFFFFFFFF;
+    HcclResult ret = hcclCommPtr->InitCollComm(
+        commV2, rankGraphV2.get(), rank, cclBuffer, commName, &config);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    ThreadHandle thread{};
+    void *comm = static_cast<HcclComm>(hcclCommPtr.get());
+
+    ret = HcclThreadAcquireWithStream(comm, COMM_ENGINE_CPU_TS, rtStream, 2, &thread);
+    EXPECT_EQ(ret, HCCL_E_UNAVAIL);
 }
 
 TEST_F(TestHcclThread, Ut_HcclThreadAcquire_When_Acquire_MAX_Thread_AicpuTsThread_Return_HCCL_E_UNAVAIL)
