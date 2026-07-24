@@ -20,28 +20,12 @@
 #include "inc/aicpu_utils.h"
 #ifdef CCL_KERNEL_AICPU
 #include "profiling_command_handle_lite.h"
-#include "coll_comm_aicpu_mgr.h"
 #endif
 
 std::unordered_map<std::string, void*> g_taskExpDevMemMap;
 std::mutex g_taskExpDevMemMapMutex;
 extern "C" {
 using namespace Hccl;
-
-uint32_t SetOldA5CommToCommMgr(std::string group, Hccl::CommunicatorImplLite *communicatorImplLite) {
-#ifdef CCL_KERNEL_AICPU
-    CollCommAicpu *collCommAicpu = nullptr;
-    HcclResult ret = CollCommAicpuMgr::GetInstance().AcquireComm(group, &collCommAicpu);
-    if (ret != HcclResult::HCCL_SUCCESS) {
-        HCCL_ERROR("%s Acquire aicpu commMgr failed, group[%s].", __func__, group.c_str());
-        return 1;
-    }
-    CHK_PRT_RET(collCommAicpu == nullptr, HCCL_ERROR("%s collCommAicpu is null, group[%s]", __func__, group.c_str()), 1);
-    CollCommAicpuMgr::GetInstance().SetOldA5Comm(group, communicatorImplLite);
-    HCCL_INFO("Acquire AicpuCommMgr success");
-#endif
-    return 0;
-}
 
 uint32_t HcclKernelEntrance(void *args)
 {
@@ -68,11 +52,6 @@ uint32_t HcclKernelEntrance(void *args)
     Hccl::CommunicatorImplLite *communicatorImplLite = CommunicatorImplLiteMgr::GetInstance().Get(commIdIndex);
     if (communicatorImplLite == nullptr) {
         HCCL_ERROR("HcclKernelEntrance communicatorImplLite is null.");
-        return 1;
-    }
-
-    if (SetOldA5CommToCommMgr(kernelParam->comm.commId, communicatorImplLite) != 0) {
-        HCCL_ERROR("SetOldA5CommToCommMgr failed.");
         return 1;
     }
 
@@ -103,11 +82,6 @@ uint32_t HcclUpdateCommKernelEntrance(void *args)
     Hccl::CommunicatorImplLite *communicatorImplLite = CommunicatorImplLiteMgr::GetInstance().Get(commIdIndex);
     if (communicatorImplLite == nullptr) {
         HCCL_ERROR("HcclUpdateCommKernelEntrance communicatorImplLite is null.");
-        return 1;
-    }
-
-    if (SetOldA5CommToCommMgr(kernelParam->comm.commId, communicatorImplLite) != 0) {
-        HCCL_ERROR("SetOldA5CommToCommMgr failed.");
         return 1;
     }
     CHK_RET(AicpuUtils::GetInstance().WaitCommFree(communicatorImplLite, __func__));
