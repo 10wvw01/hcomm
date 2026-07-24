@@ -10,6 +10,7 @@
 #include "profiling_command_handle_lite.h"
 #include "log.h"
 #include "profiling_handler_lite.h"
+#include "dlprof_function_lite.h"
 
  
 namespace Hccl {
@@ -17,9 +18,10 @@ namespace Hccl {
 
 void RegisterProfCallBack()
 {
-    if (MsprofRegisterCallback != nullptr) {
+    auto &dlProfFunc = DlProfFunctionLite::GetInstance();
+    if (dlProfFunc.dlRegisterCallback) {
         HCCL_INFO("RegisterProfCallBack not null");
-        int32_t ret = MsprofRegisterCallback(AICPU, &DeviceCommandHandle);
+        int32_t ret = dlProfFunc.dlRegisterCallback(AICPU, &DeviceCommandHandle);
         if (ret != 0) {
             THROW<InternalException>(StringFormat("CommunicatorImplLite::MsprofRegisterCallback failed, ret = %d", ret));
         }
