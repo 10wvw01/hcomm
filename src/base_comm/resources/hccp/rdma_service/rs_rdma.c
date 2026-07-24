@@ -29,6 +29,7 @@
 #include "rs_epoll.h"
 #include "dl_hal_function.h"
 #include "dl_ibverbs_function.h"
+#include "dl_ibv_extend_function.h"
 #include "rs_drv_socket.h"
 #include "rs_drv_rdma.h"
 #include "rs_rdma.h"
@@ -2417,6 +2418,10 @@ STATIC int RsTypicalQueryQpAttr(struct RsQpCb *qpCb, struct TypicalQpAttr *qpAtt
 
     ret = RsIbvQueryQp(qpCb->ibQp, &ibvQpAttr, IBV_QP_PATH_MTU, &initAttr);
     CHK_PRT_RETURN(ret, hccp_err("RsIbvQueryQp failed, ret:%d errno:%d", ret, errno), -EOPENSRC);
+
+    if (qpCb->ibQpEx != NULL) {
+        qpAttr->vendorPrivInfo = qpCb->ibQpEx->vendor_priv_info.value;
+    }
 
     qpAttr->udpSport = qpCb->udpSport;
     qpAttr->pathMtu = (int)ibvQpAttr.path_mtu;
