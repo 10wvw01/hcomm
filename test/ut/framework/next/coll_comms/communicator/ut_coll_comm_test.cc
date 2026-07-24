@@ -37,6 +37,17 @@ HcclResult StubCollCommUrmaHrtMalloc(void **devPtr, u64 size, bool Level2Address
     return HCCL_SUCCESS;
 }
 
+HcclResult StubGetForDestroyAicpuComm(u32 offset, u32 length, u8* value)
+{
+    Hccl::KfcExecStatus opInfo;
+    opInfo.kfcStatus = Hccl::KfcStatus::DESTROY_AICPU_COMM_DONE;
+    opInfo.kfcError = Hccl::KfcErrType::NONE;
+    if (length >= sizeof(Hccl::KfcExecStatus)) {
+        memcpy(value, &opInfo, sizeof(Hccl::KfcExecStatus));
+    }
+    return HcclResult::HCCL_SUCCESS;
+}
+
 TEST_F(TestCollComm, Ut_TestCollCommInit_When_RankGraphNullptr_Return_HCCL_E_PTR)
 {
     hccl::CollComm collComm(nullptr, 0, "test_comm", hccl::ManagerCallbacks{});
@@ -323,19 +334,10 @@ TEST_F(TestCollComm, Ut_DestroyAicpuComm_When_AicpuCommActive_Expect_Success)
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HcclResult::HCCL_SUCCESS));
 
-    auto invokeGet = [](hccl::HDCommunicate& self, u32 offset, u32 length, u8* value) -> HcclResult {
-        Hccl::KfcExecStatus opInfo;
-        opInfo.kfcStatus = Hccl::KfcStatus::DESTROY_AICPU_COMM_DONE;
-        opInfo.kfcError = Hccl::KfcErrType::NONE;
-        if (length >= sizeof(Hccl::KfcExecStatus)) {
-            memcpy(value, &opInfo, sizeof(Hccl::KfcExecStatus));
-        }
-        return HcclResult::HCCL_SUCCESS;
-    };
     MOCKER_CPP(&hccl::HDCommunicate::Get)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
-        .will(invoke(invokeGet));
+        .will(invoke(StubGetForDestroyAicpuComm));
 
     HcclResult ret = coll.DestroyAicpuComm();
     EXPECT_EQ(ret, HCCL_SUCCESS);
