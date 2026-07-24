@@ -27,6 +27,7 @@ HcommResult HcommTimerDump(bool dump)
 {
     if (dump) {
         HcommTimer::GetTimerEntries().DumpTimerEntries();
+        HcommTimer::ReleaseTimerEntries();
     }
     return HCCL_SUCCESS;
 }

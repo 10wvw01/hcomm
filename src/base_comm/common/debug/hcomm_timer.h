@@ -55,13 +55,14 @@ public:
     static void SetEnabled(bool enabled);
     static bool IsEnabled();
     static HcommTimerEntries &GetTimerEntries();
+    static void ReleaseTimerEntries();
 
 private:
     static uint64_t GetCurTimestamp();
 
     static bool startTrack_;
     static uint32_t timerCounter_;
-    static HcommTimerEntries timerEntries_;
+    static HcommTimerEntries *timerEntries_;
 
     size_t timerIdx_ = 0;
     bool active_ = false;

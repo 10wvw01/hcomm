@@ -25,7 +25,7 @@ namespace {
 
 bool HcommTimer::startTrack_ = false;
 uint32_t HcommTimer::timerCounter_ = 0;
-HcommTimerEntries HcommTimer::timerEntries_;
+HcommTimerEntries *HcommTimer::timerEntries_ = nullptr;
 
 void HcommTimerEntry::PrintLog() const
 {
@@ -61,18 +61,18 @@ HcommTimer::HcommTimer(const std::string &name)
     }
 
     ++timerCounter_;
-    timerIdx_ = timerEntries_.GetTimerEntries().size();
-    timerEntries_.GetTimerEntries().emplace_back(GetCurTimestamp(), timerCounter_, name);
+    timerIdx_ = GetTimerEntries().GetTimerEntries().size();
+    GetTimerEntries().GetTimerEntries().emplace_back(GetCurTimestamp(), timerCounter_, name);
     active_ = true;
 }
 
 HcommTimer::~HcommTimer()
 {
-    if (!active_ || timerIdx_ >= timerEntries_.GetTimerEntries().size()) {
+    if (!active_ || timerIdx_ >= GetTimerEntries().GetTimerEntries().size()) {
         return;
     }
 
-    timerEntries_.GetTimerEntries()[timerIdx_].endTime = GetCurTimestamp();
+    GetTimerEntries().GetTimerEntries()[timerIdx_].endTime = GetCurTimestamp();
     --timerCounter_;
 }
 
@@ -88,7 +88,16 @@ bool HcommTimer::IsEnabled()
 
 HcommTimerEntries &HcommTimer::GetTimerEntries()
 {
-    return timerEntries_;
+    if (timerEntries_ == nullptr) {
+        timerEntries_ = new HcommTimerEntries();
+    }
+    return *timerEntries_;
+}
+
+void HcommTimer::ReleaseTimerEntries()
+{
+    delete timerEntries_;
+    timerEntries_ = nullptr;
 }
 
 uint64_t HcommTimer::GetCurTimestamp()
