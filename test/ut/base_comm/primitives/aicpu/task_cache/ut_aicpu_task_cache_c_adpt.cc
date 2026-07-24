@@ -261,7 +261,7 @@ TEST_F(HcommAicpuTsTaskCacheCAdptTest, Start_CacheMissWithEntry_InvalidCount)
     SetCacheMissState(&entry);
     void *addrs[] = {(void *)TEST_BASE_ADDR_0};
     uint64_t sizes[] = {TEST_MEM_SIZE_0};
-    EXPECT_EQ(HcommAicpuTsTaskCacheStart("tag1", addrs, sizes, 1), HCCL_E_INTERNAL);
+    EXPECT_EQ(HcommAicpuTsTaskCacheStart("tag1", addrs, sizes, 1), HCCL_E_PARA);
 }
 
 // ===================== HcommAicpuTsTaskCacheEnd Tests =====================

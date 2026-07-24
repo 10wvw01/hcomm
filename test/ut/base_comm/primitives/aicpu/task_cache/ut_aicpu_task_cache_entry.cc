@@ -262,8 +262,8 @@ TEST_F(AicpuTaskCacheEntryTest, InitCacheEntry_InvalidCount)
     uint64_t baseAddrs[] = {TEST_BASE_ADDR_0};
     uint64_t memSizes[] = {TEST_MEM_SIZE_0};
 
-    EXPECT_EQ(entry.InitCacheEntry(baseAddrs, memSizes, 1), HCCL_E_INTERNAL);
-    EXPECT_EQ(entry.InitCacheEntry(baseAddrs, memSizes, 3), HCCL_E_INTERNAL);
+    EXPECT_EQ(entry.InitCacheEntry(baseAddrs, memSizes, 1), HCCL_E_PARA);
+    EXPECT_EQ(entry.InitCacheEntry(baseAddrs, memSizes, 3), HCCL_E_PARA);
 }
 
 TEST_F(AicpuTaskCacheEntryTest, InitCacheEntry_DoubleInit)
