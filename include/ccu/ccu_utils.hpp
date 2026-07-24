@@ -46,7 +46,7 @@ private:
 };
 enum class CcuArithmeticOperatorType { ADDITION, INVALID };
 
-template <typename lhsT, typename rhsT> class CcuOperator {
+template <typename lhsT, typename rhsT> class CcuOperator {              
 public:
     CcuOperator(lhsT lhs, rhsT rhs) : lhs(lhs), rhs(rhs){}
     lhsT lhs;
@@ -68,6 +68,22 @@ public:
 
     CcuArithmeticOperatorType type{CcuArithmeticOperatorType::INVALID};
 };
+
+inline int CcuCtrlThrowIfFailed(int rc, const char *what)
+{
+    if (rc != static_cast<int>(CcuResult::CCU_SUCCESS)) {
+        throw CcuException(static_cast<CcuResult>(rc), what);
+    }
+    return rc;
+}
+
+inline const char *CcuCtrlThrowIfNull(const char *p, const char *what)
+{
+    if (p == nullptr) {
+        throw CcuException(CcuResult::CCU_E_INTERNAL, what);
+    }
+    return p;
+}
 
 }  // namespace detail
 }  // namespace ccu
