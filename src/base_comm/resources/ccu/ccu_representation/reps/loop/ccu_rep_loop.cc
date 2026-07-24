@@ -44,11 +44,11 @@ void CcuRepLoop::ValidateInsGeneratorForLoop()
     CcuInsGeneraterV2* tmpPtrV2 = dynamic_cast<CcuInsGeneraterV2*>(insGeneratorPtr_);
     if (tmpPtrV1 && !supportCcuV1) {
         // 在A5场景下没有使用A5的loop调用方式
-        Hccl::THROW<Hccl::CcuApiException>("Cannot translate CcuRepLoop for A5 when supportCcuV1 is false!");
+        Hccl::THROW<Hccl::CcuApiException>("Cannot translate CcuRepLoop when supportCcuV1 is false!");
     }
     if (tmpPtrV2 && !supportCcuV2) {
-        // 在A6场景下没有使用A6的loop调用方式
-        Hccl::THROW<Hccl::CcuApiException>("Cannot translate CcuRepLoop for A6 when supportCcuV2 is false!");
+        // 在A5场景下没有使用A6的loop调用方式
+        Hccl::THROW<Hccl::CcuApiException>("Cannot translate CcuRepLoop when supportCcuV2 is false!");
     }
 }
 

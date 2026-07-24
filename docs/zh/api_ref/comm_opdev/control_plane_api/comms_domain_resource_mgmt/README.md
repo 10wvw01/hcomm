@@ -1,9 +1,11 @@
 # 通信域资源管理
 
 - [HcclGetHcclBuffer](HcclGetHcclBuffer.md)  
+- [HcclGetHcclBufferCleared](HcclGetHcclBufferCleared.md)  
 - [HcclThreadAcquire](HcclThreadAcquire.md)  
 - [HcclThreadAcquireWithStream](HcclThreadAcquireWithStream.md)  
 - [HcclThreadAcquireWithConfig](HcclThreadAcquireWithConfig.md)  
+- [ThreadConfigInit](ThreadConfigInit.md)  
 - [HcclThreadResGetInfo](HcclThreadResGetInfo.md)  
 - [HcclChannelDescInit](HcclChannelDescInit.md)  
 - [HcclChannelAcquire](HcclChannelAcquire.md)  
@@ -14,3 +16,4 @@
 - [HcclEngineCtxCopy](HcclEngineCtxCopy.md)  
 - [HcclEngineCtxDestroy](HcclEngineCtxDestroy.md)  
 - [HcclCommMemReg](HcclCommMemReg.md)  
+- [HcclCommQueryCcuIns](HcclCommQueryCcuIns.md)  

@@ -19,8 +19,8 @@ namespace CcuRep {
 
 class CcuRepAnd : public CcuRepBase {
 public:
-    explicit CcuRepAnd(const Variable &varC, const Variable &varA, const Variable &varB, CcuInsGeneraterBase* insGenPtr);
-    explicit CcuRepAnd(const Variable &varC, const Variable &varB, CcuInsGeneraterBase* insGenPtr);
+    explicit CcuRepAnd(CcuInsGeneraterBase* insGenPtr, const Variable &varC, const Variable &varA, const Variable &varB);
+    explicit CcuRepAnd(CcuInsGeneraterBase* insGenPtr, const Variable &varC, const Variable &varB);
     bool Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, const TransDep &dep) override;
     Variable GetVarA()
     {

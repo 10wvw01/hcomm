@@ -8,8 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#ifndef HCOMM_CCU_REPRESENTATION_MULTI_H
-#define HCOMM_CCU_REPRESENTATION_MULTI_H
+#ifndef HCOMM_CCU_REPRESENTATION_MUL_H
+#define HCOMM_CCU_REPRESENTATION_MUL_H
 
 #include "ccu_rep_base_v1.h"
 #include "ccu_datatype_v1.h"
@@ -45,6 +45,7 @@ public:
     MulSubType  GetSubType();
 private:
     void SetCommonInfo();
+    void ValidateInsGenPtrForMul();
     CcuInsGeneraterBase* insGenPtr{nullptr};
     MulSubType  subType{MulSubType::INVALID};
     Variable varA;
@@ -54,8 +55,9 @@ private:
     Address addrB;
     Address addrC;
     uint16_t immedB{0};
+    bool supportCcuV1{false};
 };
 
 }; // namespace CcuRep
 }; // namespace hcomm
-#endif // HCOMM_CCU_REPRESENTATION_MULTI_H
+#endif // HCOMM_CCU_REPRESENTATION_MUL_H

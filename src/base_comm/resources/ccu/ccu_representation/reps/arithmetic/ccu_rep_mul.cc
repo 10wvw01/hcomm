@@ -10,7 +10,6 @@
 
 #include "ccu_rep_v1.h"
 #include "ccu_ins_generater_v1.h"
-#include "ccu_ins_generater_v2.h"
 #include "string_util.h"
 #include "exception_util.h"
 #include "ccu_api_exception.h"
@@ -90,8 +89,17 @@ CcuRepMul::CcuRepMul(CcuInsGeneraterBase* insGenPtr, const Variable &varC, const
     SetCommonInfo();
 }
 
+void CcuRepMul::ValidateInsGenPtrForMul()
+{
+    CcuInsGeneraterV1* tmpPtrV1 = dynamic_cast<CcuInsGeneraterV1 *>(insGenPtr);
+    CHK_PRT_THROW((tmpPtrV1 && !supportCcuV1),
+        HCCL_ERROR("[CcuRepMul][%s]Cannot translate CcuRepMul for A5 when supportCcuV1 is false", __func__),
+        Hccl::CcuApiException, "tmpPtrV1 does not match supportCcuV1");
+}
+
 bool CcuRepMul::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
 {
+    ValidateInsGenPtrForMul();
     Hccl::CHECK_NULLPTR(instr, "[CcuRepMul::Translate] instr is nullptr!");
     this->instrId = instrId;
     translated    = true;
@@ -123,31 +131,24 @@ std::string CcuRepMul::Describe()
         }
         case MulSubType::VAR_MUL_VAR_TO_ADDR: {
             return Hccl::StringFormat("Address[%u] = Variable[%u] * Variable[%u]", addrC.Id(), varA.Id(), varB.Id());
-            break;
         }
         case MulSubType::VAR_MUL_ADDR_TO_ADDR: {
             return Hccl::StringFormat("Address[%u] = Variable[%u] * Address[%u]", addrC.Id(), varA.Id(), addrB.Id());
-            break;
         }
         case MulSubType::VAR_MUL_IMMED_TO_ADDR: {
             return Hccl::StringFormat("address[%u] = Variable[%u] * Immed[%u]", addrC.Id(), varA.Id(), immedB);
-            break;
         }
         case MulSubType::ADDR_MUL_IMMED_TO_ADDR: {
             return Hccl::StringFormat("address[%u] = address[%u] * Immed[%u]", addrC.Id(), addrA.Id(), immedB);
-            break;
         }
         case MulSubType::SELF_MUL_VAR_ADDRESS: {
             return Hccl::StringFormat("address[%u] *= Variable[%u]", addrA.Id(), varB.Id());
-            break;
         }
         case MulSubType::SELF_MUL_IMMED_ADDRESS: {
             return Hccl::StringFormat("address[%u] *= Immed[%u]", addrA.Id(), immedB);
-            break;
         }
         case MulSubType::ADDR_MUL_IMMED_TO_VAR: {
             return Hccl::StringFormat("Variable[%u] = address[%u] * Immed[%u]", varC.Id(), addrA.Id(), immedB);
-            break;
         }
         default: {
             return Hccl::StringFormat("Invalid Mul");

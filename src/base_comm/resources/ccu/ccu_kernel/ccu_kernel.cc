@@ -69,7 +69,7 @@ std::vector<T> CcuKernel::CreateBlockResAssist(
     constexpr uint16_t CCU_BLOCK_RES_ID_BASE = 0x1000; // block 批量分配资源 id 基址，与单资源 id 区间隔离便于 DFX 定位
     std::vector<T> block;
     block.reserve(count);
-    constexpr uint32_t dieId = 0; // 先填个预留的dieId，后续分配
+    const uint32_t dieId = GetDieId();
     for (size_t i = 0; i < count; i++) {
         block.emplace_back(this);
         block.back().Reset(static_cast<uint16_t>(CCU_BLOCK_RES_ID_BASE + resRecord[dieId].size() + i), dieId);
@@ -1866,8 +1866,8 @@ HcclResult CcuKernel::WriteReduceNb(const ChannelHandle channel, const CcuRep::R
     auto opType_ = HcommReduceOpToHcclReduceOp(opType);
     auto dataType_ = HcommDataTypeToHcclDataType(dataType);
 
-    auto rep = std::make_shared<CcuRep::CcuRepWrite>(
-        insGenerator, channel, rem, loc, len, CcuRep::GetUBDataType(dataType_), CcuRep::GetUBReduceType(opType_), event, mask);
+    auto rep = std::make_shared<CcuRep::CcuRepWrite>(insGenerator,
+        channel, rem, loc, len, CcuRep::GetUBDataType(dataType_), CcuRep::GetUBReduceType(opType_), event, mask);
     Append(rep);
     SetDependencyInfo(event.Id(), mask, rep);
     return HCCL_SUCCESS;
@@ -1911,8 +1911,8 @@ HcclResult CcuKernel::LocalReduceNb(const CcuRep::LocalAddr &dst, const CcuRep::
     auto opType_ = HcommReduceOpToHcclReduceOp(opType);
     auto dataType_ = HcommDataTypeToHcclDataType(dataType);
 
-    auto rep = std::make_shared<CcuRep::CcuRepLocCpy>(insGenerator, dst, src, len, CcuRep::GetUBDataType(dataType_), CcuRep::GetUBReduceType(opType_),
-                                                  event, mask);
+    auto rep = std::make_shared<CcuRep::CcuRepLocCpy>(insGenerator, dst, src, len, CcuRep::GetUBDataType(dataType_),
+                                                    CcuRep::GetUBReduceType(opType_), event, mask);
     Append(rep);
     SetDependencyInfo(event.Id(), mask, rep);
     return HCCL_SUCCESS;

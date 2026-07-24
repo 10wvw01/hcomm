@@ -144,9 +144,9 @@ TEST_F(CcuRepLocWaitEventTest, Describe)
 TEST_F(CcuRepLocWaitEventTest, SetAndGetDependencyInfo_SingleBit)
 {
     CompletedEvent event;
-    CcuRepLocWaitEvent rep(event, 0x3, true);
+    CcuRepLocWaitEvent rep(&insGen, event, 0x3, true);
     std::unordered_map<uint32_t, std::vector<std::shared_ptr<CcuRepBase>>> depInfo;
-    auto depRep = std::make_shared<CcuRepNop>();
+    auto depRep = std::make_shared<CcuRepNop>(&insGen);
     depInfo[0x1].push_back(depRep);
     rep.SetDependencyInfo(depInfo);
     auto result = rep.GetDependencyInfo(0x1);
@@ -157,20 +157,21 @@ TEST_F(CcuRepLocWaitEventTest, SetAndGetDependencyInfo_SingleBit)
 TEST_F(CcuRepLocWaitEventTest, GetDependencyInfo_NotFound_ReturnsEmpty)
 {
     CompletedEvent event;
-    CcuRepLocWaitEvent rep(event, 0x3, true);
+    CcuRepLocWaitEvent rep(&insGen, event, 0x3, true);
     auto result = rep.GetDependencyInfo(0x2);
     EXPECT_TRUE(result.empty());
 }
 
 class CcuRepContextDepTest : public ::testing::Test {
 protected:
+    CcuInsGeneraterV1 insGen {};
     void SetUp() override {}
 };
 
 TEST_F(CcuRepContextDepTest, SetDependencyInfo_SingleBitMask)
 {
     CcuRepContext context;
-    auto rep = std::make_shared<CcuRepNop>();
+    auto rep = std::make_shared<CcuRepNop>(&insGen);
     context.SetDependencyInfo(1, 0x1, rep);
     auto dep = context.GetDependencyInfo(1);
     EXPECT_EQ(dep.size(), 1U);
@@ -182,7 +183,7 @@ TEST_F(CcuRepContextDepTest, SetDependencyInfo_SingleBitMask)
 TEST_F(CcuRepContextDepTest, SetDependencyInfo_MultiBitMask_SplitToSingleBitKeys)
 {
     CcuRepContext context;
-    auto rep = std::make_shared<CcuRepNop>();
+    auto rep = std::make_shared<CcuRepNop>(&insGen);
     // mask=0x3 (bit0+bit1) 应拆解到 0x1 和 0x2 两个单 bit key，与异常侧按 1<<i 查询对齐
     context.SetDependencyInfo(1, 0x3, rep);
     auto dep = context.GetDependencyInfo(1);
@@ -198,7 +199,7 @@ TEST_F(CcuRepContextDepTest, SetDependencyInfo_MultiBitMask_SplitToSingleBitKeys
 TEST_F(CcuRepContextDepTest, SetDependencyInfo_HighBitMask_AllBitsRegistered)
 {
     CcuRepContext context;
-    auto rep = std::make_shared<CcuRepNop>();
+    auto rep = std::make_shared<CcuRepNop>(&insGen);
     context.SetDependencyInfo(7, 0xABCD, rep);
     auto dep = context.GetDependencyInfo(7);
     // 0xABCD = 1010 1011 1100 1101，置位 bit: 0,2,3,6,7,8,9,11,13,15 共 10 个
@@ -208,7 +209,7 @@ TEST_F(CcuRepContextDepTest, SetDependencyInfo_HighBitMask_AllBitsRegistered)
 TEST_F(CcuRepContextDepTest, SetDependencyInfo_ZeroMask_ReturnsError)
 {
     CcuRepContext context;
-    auto rep = std::make_shared<CcuRepNop>();
+    auto rep = std::make_shared<CcuRepNop>(&insGen);
     context.SetDependencyInfo(1, 0, rep);
 }
 
@@ -222,8 +223,8 @@ TEST_F(CcuRepContextDepTest, GetDependencyInfo_NotFound_ReturnsEmpty)
 TEST_F(CcuRepContextDepTest, SetDependencyInfo_MultipleRepsSameBit_AppendedInOrder)
 {
     CcuRepContext context;
-    auto rep1 = std::make_shared<CcuRepNop>();
-    auto rep2 = std::make_shared<CcuRepNop>();
+    auto rep1 = std::make_shared<CcuRepNop>(&insGen);
+    auto rep2 = std::make_shared<CcuRepNop>(&insGen);
     context.SetDependencyInfo(1, 0x1, rep1);
     context.SetDependencyInfo(1, 0x1, rep2);
     auto dep = context.GetDependencyInfo(1);
@@ -235,8 +236,8 @@ TEST_F(CcuRepContextDepTest, SetDependencyInfo_MultipleRepsSameBit_AppendedInOrd
 TEST_F(CcuRepContextDepTest, EraseDependencyInfo_OnlyErasesSpecifiedId)
 {
     CcuRepContext context;
-    auto repA = std::make_shared<CcuRepNop>();
-    auto repB = std::make_shared<CcuRepNop>();
+    auto repA = std::make_shared<CcuRepNop>(&insGen);
+    auto repB = std::make_shared<CcuRepNop>(&insGen);
     // 模拟多 event 交错：A 注册后 B 注册，清 A 不应影响 B
     context.SetDependencyInfo(1, 0x1, repA);
     context.SetDependencyInfo(2, 0x2, repB);
@@ -254,8 +255,8 @@ TEST_F(CcuRepContextDepTest, EraseDependencyInfo_OnlyErasesSpecifiedId)
 TEST_F(CcuRepContextDepTest, ClearDependencyInfo_RemovesAll)
 {
     CcuRepContext context;
-    context.SetDependencyInfo(1, 0x1, std::make_shared<CcuRepNop>());
-    context.SetDependencyInfo(2, 0x2, std::make_shared<CcuRepNop>());
+    context.SetDependencyInfo(1, 0x1, std::make_shared<CcuRepNop>(&insGen));
+    context.SetDependencyInfo(2, 0x2, std::make_shared<CcuRepNop>(&insGen));
     context.ClearDependencyInfo();
     EXPECT_TRUE(context.GetDependencyInfo(1).empty());
     EXPECT_TRUE(context.GetDependencyInfo(2).empty());

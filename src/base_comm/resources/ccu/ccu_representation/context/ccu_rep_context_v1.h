@@ -100,7 +100,7 @@ private:
     std::shared_ptr<CcuRep::CcuRepBlock> activeBlock{nullptr};
     std::shared_ptr<CcuRep::CcuRepBlock> mainBlock{nullptr};
 
-    uint32_t             dieId{0};
+    uint32_t             dieId{UINT32_MAX};
     uint32_t             missionId{UINT32_MAX};
     uint32_t             missionKey{0};
 };

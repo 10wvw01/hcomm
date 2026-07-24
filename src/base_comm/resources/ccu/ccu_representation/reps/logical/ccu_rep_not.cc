@@ -13,12 +13,11 @@
 #include "exception_util.h"
 #include "ccu_api_exception.h"
 #include "ccu_ins_generater_v1.h"
-#include "ccu_ins_generater_v2.h"
 #include "ccu_kernel.h"
 namespace hcomm {
 namespace CcuRep {
 
-CcuRepNot::CcuRepNot(const Variable &varC, const Variable &varB, CcuInsGeneraterBase* insGenPtr)
+CcuRepNot::CcuRepNot(CcuInsGeneraterBase* insGenPtr, const Variable &varC, const Variable &varB)
     : subType(NotSubType::VAR_EQUALS_NOT_VAR), varB(varB), varC(varC), insGenPtr(insGenPtr)
 {
     type       = CcuRepType::NOT;
@@ -27,10 +26,14 @@ CcuRepNot::CcuRepNot(const Variable &varC, const Variable &varB, CcuInsGenerater
 
 bool CcuRepNot::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, const TransDep &dep)
 {
+    Hccl::CHECK_NULLPTR(instr, "[CcuRepNot::Translate] instr is nullptr!");
     this->instrId = curInstrId;
     translated    = true;
     instrCount = insGenPtr->GetInstrCount(type);
     insGenPtr->CcuRepNotTranslate(ccuKernel, instr, this, dep);
+    CHK_PRT_THROW((curInstrId > UINT16_MAX - instrCount),
+        HCCL_ERROR("[CcuRepNot::Translate]uint16 integer overflow occurs, curInstrId = [%hu], instrCount = [%hu]", curInstrId, instrCount),
+        Hccl::InternalException, "integer overflow");
     curInstrId += instrCount;
     return translated;
 }

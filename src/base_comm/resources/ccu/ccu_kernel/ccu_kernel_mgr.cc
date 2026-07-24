@@ -82,16 +82,17 @@ HcclResult CcuKernelMgr::Init()
     kernelMap_.clear();
 
     CHK_RET(CcuDevMgrImp::GetCcuVersion(devLogicId_, ccuVersion_));
+    HCCL_INFO("[CcuKernelMgr] Get CcuVersion[%d](0: CcuV1, 1: CcuV2, 2: Invalid)", ccuVersion_);
+    if (ccuVersion_ == CcuVersion::INVALID) {
+        HCCL_RUN_WARNING("[CcuKernelMgr][%s] Invalid chip type.", __func__);
+    }
+
     if (ccuVersion_ == CcuVersion::CCU_V2) {
         HCCL_INFO("[CcuKernelMgr] Init CcuInsGeneraterV2");
         insGenePtr = std::make_shared<CcuRep::CcuInsGeneraterV2>();
         return HcclResult::HCCL_SUCCESS;
     }
 
-    if (ccuVersion_ == CcuVersion::INVALID) {
-        HCCL_RUN_WARNING("[CcuKernelMgr][%s] Invalid chip type.", __func__);
-    }
-    
     HCCL_INFO("[CcuKernelMgr] Init CcuInsGeneraterV1");
     insGenePtr = std::make_shared<CcuRep::CcuInsGeneraterV1>();
     return HcclResult::HCCL_SUCCESS;
@@ -128,6 +129,7 @@ CcuResult CcuKernelMgr::Register(
     // 注意处理时序，需要先重置后处理rep
     std::unique_lock<std::mutex> lock(kernelMapMutex_);
     currKernel_ = std::make_unique<CcuKernel>(); // 重置待注册kernel
+    currKernel_->SetDieId(0);  // 默认填0值，后续SelectDie选择真实id
     CCU_CHK_RET(currKernel_->SetupProfilingInfo(kernelFuncName));
 
     // 初始化翻译器（需在执行kernel func前设置，因为func执行时会创建rep对象）
@@ -336,7 +338,7 @@ CcuResult CcuKernelMgr::PrepareConstValueResources()
         const auto &curRepType = repVec[index]->Type();
         CcuRep::CcuRepBase* curRepPtr = repVec[index].get();
         CCU_CHK_PTR_NULL(curRepPtr);
-        HCCL_INFO("Current rep[%d] ptr[%p] repType[%d]", index, curRepPtr, curRepType);
+        HCCL_DEBUG("Current rep[%d] ptr[%p] repType[%d]", index, curRepPtr, curRepType);
  
         // 遍历每个rep，包括repBlock中的每个rep，将常量资源需求记录在currkernel中
         insGenePtr->PrepareConstValue(curRepPtr, transDep, currKernel_.get());
@@ -344,6 +346,7 @@ CcuResult CcuKernelMgr::PrepareConstValueResources()
             curRepType == CcuRep::CcuRepType::LOOP_BLOCK)
         {
             CcuRep::CcuRepBlock* curRepBlockPtr = static_cast<CcuRep::CcuRepBlock*>(curRepPtr);
+            CCU_CHK_PTR_NULL(curRepBlockPtr);
             for (const auto &repInBlock : curRepBlockPtr->GetReps())
             {
                 insGenePtr->PrepareConstValue(repInBlock.get(), transDep, currKernel_.get());

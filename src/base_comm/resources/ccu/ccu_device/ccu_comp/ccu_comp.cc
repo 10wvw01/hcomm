@@ -769,11 +769,6 @@ HcclResult CcuComponent::GetLoopChannelId(const uint8_t srcDieId, const uint8_t 
 {
     channelId = INVAILD_LOOP_CHANNEL_ID; // 允许die未启用时查询环回channelId
 
-    const char *skipLoopChannel = getenv("HCCL_SKIP_LOOP_CHANNEL");
-    if ((skipLoopChannel != nullptr && strcmp(skipLoopChannel, "") != 0)) {
-        return HcclResult::HCCL_SUCCESS;
-    }
-
     CHK_RET(CheckDieValid(__func__, devLogicId_, srcDieId, {true, true}));
     CHK_RET(CheckDieValid(__func__, devLogicId_, dstDieId, {true, true}));
 

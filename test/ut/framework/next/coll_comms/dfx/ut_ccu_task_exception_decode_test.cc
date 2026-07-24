@@ -160,9 +160,9 @@ TEST_F(CcuTaskExceptionDecodeTest, Ut_GetCcuOps_WhenDeviceTypeIs950_ExpectV1Ops)
     EXPECT_STREQ(ops->name, "CCU_V1");
 }
 
-TEST_F(CcuTaskExceptionDecodeTest, Ut_GetCcuOps_WhenDeviceTypeIs910B_ExpectV2Ops)
+TEST_F(CcuTaskExceptionDecodeTest, Ut_GetCcuOps_WhenDeviceTypeIs960_ExpectV2Ops)
 {
-    DevType deviceType = DevType::DEV_TYPE_910B;
+    DevType deviceType = DevType::DEV_TYPE_960;
     MOCKER(hrtGetDeviceType).stubs().with(outBound(deviceType)).will(returnValue(HCCL_SUCCESS));
 
     const CcuVersionOps *ops = nullptr;
@@ -183,7 +183,7 @@ TEST_F(CcuTaskExceptionDecodeTest, Ut_GetCcuOps_WhenDeviceTypeQueryFails_ExpectE
 TEST_F(CcuTaskExceptionDecodeTest, Ut_GetCcuOps_WhenSwitchDeviceTypeInProcess_ExpectNoCrossCasePollution)
 {
     DevType deviceTypeV1 = DevType::DEV_TYPE_950;
-    DevType deviceTypeV2 = DevType::DEV_TYPE_910B;
+    DevType deviceTypeV2 = DevType::DEV_TYPE_960;
     MOCKER(hrtGetDeviceType).expects(once()).with(outBound(deviceTypeV1)).will(returnValue(HCCL_SUCCESS));
     const CcuVersionOps *opsV1 = nullptr;
     const CcuVersionOps *opsV2 = nullptr;
@@ -245,7 +245,7 @@ TEST_F(CcuTaskExceptionDecodeTest, Ut_PrintCcumDfxInfoV1_WhenQueryResultNonZero_
     EXPECT_NE(output.find("ccumIsEnable[1]"), std::string::npos);
 }
 
-TEST_F(CcuTaskExceptionDecodeTest, Ut_PrintCcumDfxInfoV2_WhenDeviceTypeIs910B_ExpectReadableString)
+TEST_F(CcuTaskExceptionDecodeTest, Ut_PrintCcumDfxInfoV2_WhenDeviceTypeIs960_ExpectReadableString)
 {
     // panicLog 严格按 RTS ABI 大小分配，不要用 sizeof(TestCcumDfxInfoV2) 掩盖生产越界读。
     static_assert(sizeof(TestCcumDfxInfoV2) <= MAX_CCU_EXCEPTION_INFO_SIZE,
@@ -266,7 +266,7 @@ TEST_F(CcuTaskExceptionDecodeTest, Ut_PrintCcumDfxInfoV2_WhenDeviceTypeIs910B_Ex
     info->dfxInfo.lqcCcuSecReg0 = 1;
     info->dfxInfo.ccumMcmDfx = 30;
 
-    const std::string output = FormatPanicLogWithOps(DevType::DEV_TYPE_910B, panicLog);
+    const std::string output = FormatPanicLogWithOps(DevType::DEV_TYPE_960, panicLog);
     const std::string expected = " SQE_RECV_CNT[21] SQE_SEND_CNT[22] MISSION_DFX[23] "
                                  "TIF_SQE_CNT[24] TIF_CQE_CNT[25] CIF_SQE_CNT[26] CIF_CQE_CNT[27] SQE_DROP_CNT[28] "
                                  "SQE_ADDR_LEN_ERR_DROP_CNT[29] ccumIsEnable[1] MCM_DFX[30]";
@@ -293,7 +293,7 @@ TEST_F(CcuTaskExceptionDecodeTest, Ut_PrintCcumDfxInfoV2_WhenQueryResultNonZero_
     info->dfxInfo.ccumCifCqeCnt = 59;
     info->dfxInfo.ccumMcmDfx = 60;
 
-    const std::string output = FormatPanicLogWithOps(DevType::DEV_TYPE_910B, panicLog);
+    const std::string output = FormatPanicLogWithOps(DevType::DEV_TYPE_960, panicLog);
     EXPECT_NE(output.find("SQE_RECV_CNT[51]"), std::string::npos);
     EXPECT_NE(output.find("MCM_DFX[60]"), std::string::npos);
 }
@@ -340,7 +340,7 @@ TEST_F(CcuTaskExceptionDecodeTest, Ut_GetCcuMissionAndLoopInfoV1_WhenRawIsValid_
 
 TEST_F(CcuTaskExceptionDecodeTest, Ut_GetCcuMissionAndLoopInfoV2_WhenRawIsValid_ExpectDecodedFields)
 {
-    DevType deviceType = DevType::DEV_TYPE_910B;
+    DevType deviceType = DevType::DEV_TYPE_960;
     MOCKER(hrtGetDeviceType).stubs().with(outBound(deviceType)).will(returnValue(HCCL_SUCCESS));
 
     const CcuVersionOps *ops = nullptr;
@@ -404,7 +404,7 @@ TEST_F(CcuTaskExceptionDecodeTest, Ut_PrintCcumDfxInfoV2_WhenFieldInvalid_Expect
     info->dfxInfo.lqcCcuSecReg0 = 1;
     info->dfxInfo.ccumMcmDfx = 40;
 
-    const std::string output = FormatPanicLogWithOps(DevType::DEV_TYPE_910B, panicLog);
+    const std::string output = FormatPanicLogWithOps(DevType::DEV_TYPE_960, panicLog);
     EXPECT_NE(output.find("SQE_RECV_CNT[31]"), std::string::npos);
     EXPECT_NE(output.find("SQE_SEND_CNT[INVALID(hardware)]"), std::string::npos);
     EXPECT_EQ(output.find("SQE_SEND_CNT[222]"), std::string::npos);
@@ -419,7 +419,7 @@ TEST_F(CcuTaskExceptionDecodeTest, Ut_PrintCcumDfxInfoV1_WhenRawDataNull_ExpectR
 
 TEST_F(CcuTaskExceptionDecodeTest, Ut_PrintCcumDfxInfoV2_WhenRawDataNull_ExpectReadableNullMarker)
 {
-    const std::string output = FormatPanicLogWithOps(DevType::DEV_TYPE_910B, nullptr);
+    const std::string output = FormatPanicLogWithOps(DevType::DEV_TYPE_960, nullptr);
     EXPECT_EQ(output, " [rawData is null]");
 }
 
@@ -441,7 +441,7 @@ TEST_F(CcuTaskExceptionDecodeTest, Ut_PrintCcumDfxInfoV2_WhenPanicLogAtPageBound
     uint8_t *panicLog = static_cast<uint8_t *>(base) + pageSize - MAX_CCU_EXCEPTION_INFO_SIZE;
     std::memset(panicLog, 0, MAX_CCU_EXCEPTION_INFO_SIZE);
 
-    MOCKER(hrtGetDeviceType).stubs().with(outBound(DevType::DEV_TYPE_910B)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtGetDeviceType).stubs().with(outBound(DevType::DEV_TYPE_960)).will(returnValue(HCCL_SUCCESS));
     const CcuVersionOps *ops = nullptr;
     ASSERT_EQ(GetCcuOps(ops), HCCL_SUCCESS);
     ASSERT_NE(ops, nullptr);
@@ -463,7 +463,10 @@ TEST_F(CcuTaskExceptionDecodeTest, Ut_PrintPanicLogInfo_WhenDeviceTypeQueryFails
 
 TEST_F(CcuTaskExceptionDecodeTest, Ut_GetCcuMissionContext_WhenGetDevicePhyIdFail_ExpectZeroInitializedContext)
 {
-    MOCKER(HccpRaTlvRequestForCustomChannel).stubs().with(any(), any(), any(), any()).will(returnValue(HCCL_E_INTERNAL));
+    MOCKER(HccpRaTlvRequestForCustomChannel)
+        .stubs()
+        .with(any(), any(), any(), any())
+        .will(returnValue(HCCL_E_INTERNAL));
 
     uint8_t raw[CCU_CTX_RAW_CAPACITY] = {0xAB};
     size_t copiedLen = 123;
@@ -474,7 +477,10 @@ TEST_F(CcuTaskExceptionDecodeTest, Ut_GetCcuMissionContext_WhenGetDevicePhyIdFai
 
 TEST_F(CcuTaskExceptionDecodeTest, Ut_GetCcuLoopContext_WhenGetDevicePhyIdFail_ExpectZeroInitializedContext)
 {
-    MOCKER(HccpRaTlvRequestForCustomChannel).stubs().with(any(), any(), any(), any()).will(returnValue(HCCL_E_INTERNAL));
+    MOCKER(HccpRaTlvRequestForCustomChannel)
+        .stubs()
+        .with(any(), any(), any(), any())
+        .will(returnValue(HCCL_E_INTERNAL));
 
     uint8_t raw[CCU_CTX_RAW_CAPACITY] = {0xCD};
     size_t copiedLen = 123;
@@ -505,7 +511,10 @@ TEST_F(CcuTaskExceptionDecodeTest, Ut_GetCcuMissionContextRaw_WhenBufTooSmall_Ex
 
 TEST_F(CcuTaskExceptionDecodeTest, Ut_GetCcuMissionContextRaw_WhenGetDevicePhyIdFail_ExpectErrorAndZeroBuf)
 {
-    MOCKER(HccpRaTlvRequestForCustomChannel).stubs().with(any(), any(), any(), any()).will(returnValue(HCCL_E_INTERNAL));
+    MOCKER(HccpRaTlvRequestForCustomChannel)
+        .stubs()
+        .with(any(), any(), any(), any())
+        .will(returnValue(HCCL_E_INTERNAL));
 
     uint8_t buf[CCU_CTX_RAW_CAPACITY];
     std::memset(buf, 0xAB, sizeof(buf));
@@ -527,7 +536,10 @@ TEST_F(CcuTaskExceptionDecodeTest, Ut_GetCcuLoopContextRaw_WhenBufTooSmall_Expec
 
 TEST_F(CcuTaskExceptionDecodeTest, Ut_GetCcuLoopContextRaw_WhenGetDevicePhyIdFail_ExpectErrorAndZeroBuf)
 {
-    MOCKER(HccpRaTlvRequestForCustomChannel).stubs().with(any(), any(), any(), any()).will(returnValue(HCCL_E_INTERNAL));
+    MOCKER(HccpRaTlvRequestForCustomChannel)
+        .stubs()
+        .with(any(), any(), any(), any())
+        .will(returnValue(HCCL_E_INTERNAL));
 
     uint8_t buf[CCU_CTX_RAW_CAPACITY];
     std::memset(buf, 0xCD, sizeof(buf));
@@ -543,7 +555,10 @@ TEST_F(CcuTaskExceptionDecodeTest, Ut_GetCcuLoopContextRaw_WhenGetDevicePhyIdFai
 // 且 buffer 已在请求前被清零（不会保留调用方传入的旧数据）。
 TEST_F(CcuTaskExceptionDecodeTest, Ut_GetCcuMissionContextRaw_WhenChannelFail_ExpectErrorAndZeroBuf)
 {
-    MOCKER(HccpRaTlvRequestForCustomChannel).stubs().with(any(), any(), any(), any()).will(returnValue(HCCL_E_INTERNAL));
+    MOCKER(HccpRaTlvRequestForCustomChannel)
+        .stubs()
+        .with(any(), any(), any(), any())
+        .will(returnValue(HCCL_E_INTERNAL));
 
     uint8_t buf[CCU_CTX_RAW_CAPACITY];
     std::memset(buf, 0xEF, sizeof(buf));
@@ -557,7 +572,10 @@ TEST_F(CcuTaskExceptionDecodeTest, Ut_GetCcuMissionContextRaw_WhenChannelFail_Ex
 
 TEST_F(CcuTaskExceptionDecodeTest, Ut_GetCcuLoopContextRaw_WhenChannelFail_ExpectErrorAndZeroBuf)
 {
-    MOCKER(HccpRaTlvRequestForCustomChannel).stubs().with(any(), any(), any(), any()).will(returnValue(HCCL_E_INTERNAL));
+    MOCKER(HccpRaTlvRequestForCustomChannel)
+        .stubs()
+        .with(any(), any(), any(), any())
+        .will(returnValue(HCCL_E_INTERNAL));
 
     uint8_t buf[CCU_CTX_RAW_CAPACITY];
     std::memset(buf, 0x12, sizeof(buf));
@@ -779,7 +797,7 @@ TEST_F(CcuTaskExceptionDecodeTest, Ut_GetCcuLoopInfoV1_WhenOutIsNull_ExpectError
 
 TEST_F(CcuTaskExceptionDecodeTest, Ut_GetCcuMissionInfoV2_WhenRawDataIsNull_ExpectErrorReturned)
 {
-    MOCKER(hrtGetDeviceType).stubs().with(outBound(DevType::DEV_TYPE_910B)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtGetDeviceType).stubs().with(outBound(DevType::DEV_TYPE_960)).will(returnValue(HCCL_SUCCESS));
 
     const CcuVersionOps *ops = nullptr;
     EXPECT_EQ(GetCcuOps(ops), HCCL_SUCCESS);
@@ -792,7 +810,7 @@ TEST_F(CcuTaskExceptionDecodeTest, Ut_GetCcuMissionInfoV2_WhenRawDataIsNull_Expe
 
 TEST_F(CcuTaskExceptionDecodeTest, Ut_GetCcuMissionInfoV2_WhenOutIsNull_ExpectErrorReturned)
 {
-    MOCKER(hrtGetDeviceType).stubs().with(outBound(DevType::DEV_TYPE_910B)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtGetDeviceType).stubs().with(outBound(DevType::DEV_TYPE_960)).will(returnValue(HCCL_SUCCESS));
 
     const CcuVersionOps *ops = nullptr;
     EXPECT_EQ(GetCcuOps(ops), HCCL_SUCCESS);
@@ -805,7 +823,7 @@ TEST_F(CcuTaskExceptionDecodeTest, Ut_GetCcuMissionInfoV2_WhenOutIsNull_ExpectEr
 
 TEST_F(CcuTaskExceptionDecodeTest, Ut_GetCcuLoopInfoV2_WhenRawDataIsNull_ExpectErrorReturned)
 {
-    MOCKER(hrtGetDeviceType).stubs().with(outBound(DevType::DEV_TYPE_910B)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtGetDeviceType).stubs().with(outBound(DevType::DEV_TYPE_960)).will(returnValue(HCCL_SUCCESS));
 
     const CcuVersionOps *ops = nullptr;
     EXPECT_EQ(GetCcuOps(ops), HCCL_SUCCESS);
@@ -818,7 +836,7 @@ TEST_F(CcuTaskExceptionDecodeTest, Ut_GetCcuLoopInfoV2_WhenRawDataIsNull_ExpectE
 
 TEST_F(CcuTaskExceptionDecodeTest, Ut_GetCcuLoopInfoV2_WhenOutIsNull_ExpectErrorReturned)
 {
-    MOCKER(hrtGetDeviceType).stubs().with(outBound(DevType::DEV_TYPE_910B)).will(returnValue(HCCL_SUCCESS));
+    MOCKER(hrtGetDeviceType).stubs().with(outBound(DevType::DEV_TYPE_960)).will(returnValue(HCCL_SUCCESS));
 
     const CcuVersionOps *ops = nullptr;
     EXPECT_EQ(GetCcuOps(ops), HCCL_SUCCESS);

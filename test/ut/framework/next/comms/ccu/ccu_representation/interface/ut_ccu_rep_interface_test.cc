@@ -323,6 +323,66 @@ TEST_F(CcuRepInterfaceTest, Repeat_NE_RelationalOperator)
     EXPECT_EQ(rel.type, CcuRelationalOperatorType::NOT_EQUAL);
 }
 
+TEST_F(CcuRepInterfaceTest, Variable_ArithmeticAssignment)
+{
+    CcuRepContext context;
+    Variable varA(&context);
+    varA.Reset(1);
+    Variable varB(&context);
+    varB.Reset(2);
+
+    varA = varA + varB;
+    varA = varA - varB;
+    varA = varA * varB;
+    varA += varB;
+    varA += uint16_t(10);
+    varA -= varB;
+    varA -= uint16_t(10);
+    varA *= varB;
+    varA *= uint16_t(10);
+}
+
+TEST_F(CcuRepInterfaceTest, Address_ArithmeticAssignment)
+{
+    CcuRepContext context;
+    Address addrA(&context);
+    addrA.Reset(1);
+    Address addrB(&context);
+    addrB.Reset(2);
+    Variable varB(&context);
+    varB.Reset(3);
+
+    addrA = addrA + varB;
+    addrA = addrA + addrB;
+    addrA = addrA + uint16_t(10);
+    addrA += varB;
+}
+
+TEST_F(CcuRepInterfaceTest, Variable_VariableAssignment)
+{
+    CcuRepContext context;
+    Variable varA(&context);
+    varA.Reset(1);
+    Variable varB(&context);
+    varB.Reset(2);
+
+    varA = varB;
+}
+
+TEST_F(CcuRepInterfaceTest, Address_AddressAndVariableAssignment)
+{
+    CcuRepContext context;
+    Address addrA(&context);
+    addrA.Reset(1);
+    Address addrB(&context);
+    addrB.Reset(2);
+    Variable varB(&context);
+    varB.Reset(3);
+
+    addrA = addrB;
+    addrA = varB;
+}
+
 }
 }
 }

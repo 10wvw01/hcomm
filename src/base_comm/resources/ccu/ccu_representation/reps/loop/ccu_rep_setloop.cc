@@ -14,7 +14,6 @@
 #include "ccu_api_exception.h"
 #include "ccu_ins_generater_base.h"
 #include "ccu_ins_generater_v1.h"
-#include "ccu_ins_generater_v2.h"
 #include "ccu_kernel.h"
 
 namespace hcomm {

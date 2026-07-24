@@ -19,20 +19,13 @@ namespace CcuRep {
 
 class CcuRepShL : public CcuRepBase {
 public:
-    explicit CcuRepShL(const Variable &varD, const Variable &varN, const Variable &varM, CcuInsGeneraterBase* insGenPtr);
-    explicit CcuRepShL(const Variable &varD, const Variable &varM, CcuInsGeneraterBase* insGenPtr);
-    explicit CcuRepShL(const Address &addrD, const Variable &varN, const Variable &varM, CcuInsGeneraterBase* insGenPtr);
-    explicit CcuRepShL(const Address &addrD, const Variable &varM, CcuInsGeneraterBase* insGenPtr);
+    explicit CcuRepShL(CcuInsGeneraterBase* insGenPtr, const Variable &varD, const Variable &varN, const Variable &varM);
+    explicit CcuRepShL(CcuInsGeneraterBase* insGenPtr, const Variable &varD, const Variable &varM);
+    explicit CcuRepShL(CcuInsGeneraterBase* insGenPtr, const Address &addrD, const Variable &varN, const Variable &varM);
+    explicit CcuRepShL(CcuInsGeneraterBase* insGenPtr, const Address &addrD, const Variable &varM);
     bool        Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, const TransDep &dep) override;
 
     std::string Describe() override;
-
-    ShiftSubType GetShiftSubType() { return subType; }
-    ShiftType GetShiftType() { return shiftType; }
-    Variable GetVarN() { return varN; }
-    Variable GetVarM() { return varM; }
-    Variable GetVarD() { return varD; }
-    Address GetAddressD() { return addrD; }
 
 private:
     ShiftSubType subType{ShiftSubType::INVALID};
@@ -43,6 +36,14 @@ private:
     Address      addrD;
 
     CcuInsGeneraterBase* insGenPtr{nullptr};
+
+public:
+    ShiftSubType GetShiftSubType() { return subType; }
+    ShiftType GetShiftType() { return shiftType; }
+    Variable GetVarN() { return varN; }
+    Variable GetVarM() { return varM; }
+    Variable GetVarD() { return varD; }
+    Address GetAddressD() { return addrD; }
 };
 
 };  // namespace CcuRep
