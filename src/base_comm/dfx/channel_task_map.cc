@@ -43,6 +43,12 @@ uint64_t ChannelTaskMap::Lookup(uint32_t sqId, uint32_t taskId)
     return taskIt->second;
 }
 
+void ChannelTaskMap::EraseSqId(uint32_t sqId)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    sqMap_.erase(sqId);
+}
+
 void ChannelTaskMap::Clear()
 {
     std::lock_guard<std::mutex> lock(mutex_);

@@ -22,6 +22,7 @@ public:
 
     void Record(uint32_t sqId, uint32_t taskId, uint64_t channel);
     uint64_t Lookup(uint32_t sqId, uint32_t taskId);
+    void EraseSqId(uint32_t sqId);
     void Clear();
 
 private:
