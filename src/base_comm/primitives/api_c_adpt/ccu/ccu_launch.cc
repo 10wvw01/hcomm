@@ -379,8 +379,8 @@ CcuResult HcommCcuKernelLaunch(ThreadHandle threadHandle,
     }
     bool isProfilingEnabledL1 = Hccl::ProfilingHandler::GetInstance().GetHcclL1State();
     bool isProfilingEnabledL0 = Hccl::ProfilingHandler::GetInstance().GetHcclL0State();
-    bool isOpbase = Hccl::ProfilingHandler::GetInstance().GetIsOpbase();
-    bool isSaveProfilingData = !(!isProfilingEnabledL1 && !isProfilingEnabledL0 && isOpbase);
+    bool isOpBase = Hccl::ProfilingHandler::GetInstance().GetIsOpBase();
+    bool isSaveProfilingData = !(!isProfilingEnabledL1 && !isProfilingEnabledL0 && isOpBase);
 
     std::vector<hcomm::CcuProfilingInfo> allCcuProfilingInfo;
     CCU_CHK_RET(ConstructProfilingInfo(kernel, static_cast<const uint64_t *>(taskArgs), argNum, allCcuProfilingInfo, isSaveProfilingData));
