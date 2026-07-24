@@ -110,11 +110,11 @@ public:
     CcuLogicOperator<Variable>           operator~() const;
 
     void operator&=(const Variable &other);
-    void operator&=(const Address addrB);
+    void operator&=(const Address &addrB);
     void operator|=(const Variable &other);
-    void operator|=(const Address addrB);
+    void operator|=(const Address &addrB);
     void operator^=(const Variable &other);
-    void operator^=(const Address addrB);
+    void operator^=(const Address &addrB);
 
     CcuShiftOperator<Variable, Variable> operator<<(const Variable &other) const;
     void                                 operator<<=(const Variable &other) const;
@@ -179,9 +179,9 @@ public:
     CcuLogicOperator<Address, Address>  operator^(const Address &addrB) const;
 
     CcuShiftOperator<Variable, Variable> operator<<(const Variable &other) const;
-    void operator<<=(const Variable &other);
+    void                                 operator<<=(const Variable &other) const;
     CcuShiftOperator<Variable, Variable> operator>>(const Variable &other) const;
-    void operator>>=(const Variable &other);
+    void                                 operator>>=(const Variable &other) const;
 
     void VarAddrAppendToContext(CcuArithmeticOperator<Variable, Address> op);
     void AddrAddrAppendToContext(CcuArithmeticOperator<Address, Address> op);

@@ -10,7 +10,6 @@
 
 #include "ccu_rep_v1.h"
 #include "ccu_ins_generater_v1.h"
-#include "ccu_ins_generater_v2.h"
 #include "string_util.h"
 #include "exception_util.h"
 #include "ccu_api_exception.h"
@@ -84,8 +83,17 @@ CcuRepSub::CcuRepSub(CcuInsGeneraterBase* insGenPtr, const Variable &varC, const
     SetCommonInfo();
 }
 
+void CcuRepSub::ValidateInsGenPtrForSub()
+{
+    CcuInsGeneraterV1* tmpPtrV1 = dynamic_cast<CcuInsGeneraterV1 *>(insGenPtr);
+    CHK_PRT_THROW((tmpPtrV1 && !supportCcuV1),
+        HCCL_ERROR("[CcuRepSub][%s]Cannot translate CcuRepSub for A5 when supportCcuV1 is false", __func__),
+        Hccl::CcuApiException, "tmpPtrV1 does not match supportCcuV1");
+}
+
 bool CcuRepSub::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
 {
+    ValidateInsGenPtrForSub();
     Hccl::CHECK_NULLPTR(instr, "[CcuRepSub::Translate] instr is nullptr!");
     this->instrId = instrId;
     translated    = true;
@@ -117,27 +125,21 @@ std::string CcuRepSub::Describe()
         }
         case MinusSubType::ADDR_MINUS_VAR_TO_ADDR: {
             return Hccl::StringFormat("address[%u] = address[%u] - Variable[%u]", addrC.Id(), addrA.Id(), varB.Id());
-            break;
         }
         case MinusSubType::ADDR_MINUS_IMMED_TO_ADDR: {
             return Hccl::StringFormat("address[%u] = address[%u] - Immed[%u]", addrC.Id(), addrA.Id(), immedB);
-            break;
         }
         case MinusSubType::SELF_SUB_VAR_ADDRESS: {
             return Hccl::StringFormat("address[%u] -= Variable[%u]", addrA.Id(), varB.Id());
-            break;
         }
         case MinusSubType::SELF_SUB_IMMED_ADDRESS: {
             return Hccl::StringFormat("address[%u] -= Immed[%u]", addrA.Id(), immedB);
-            break;
         }
         case MinusSubType::VAR_MINUS_IMMED_TO_ADDR: {
             return Hccl::StringFormat("address[%u] = Variable[%u] - Immed[%u]", addrC.Id(), varA.Id(), immedB);
-            break;
         }
         case MinusSubType::ADDR_MINUS_IMMED_TO_VAR: {
             return Hccl::StringFormat("Variable[%u] = address[%u] - Immed[%u]", varC.Id(), addrA.Id(), immedB);
-            break;
         }
         default: {
             return Hccl::StringFormat("Invalid Sub");

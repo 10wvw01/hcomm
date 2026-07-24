@@ -12,19 +12,18 @@
 #include "exception_util.h"
 #include "ccu_api_exception.h"
 #include "ccu_ins_generater_v1.h"
-#include "ccu_ins_generater_v2.h"
 #include "ccu_kernel.h"
 namespace hcomm {
 namespace CcuRep {
 
-CcuRepAnd::CcuRepAnd(const Variable &varC, const Variable &varA, const Variable &varB, CcuInsGeneraterBase* insGenPtr)
+CcuRepAnd::CcuRepAnd(CcuInsGeneraterBase* insGenPtr, const Variable &varC, const Variable &varA, const Variable &varB)
     : subType(AndSubType::VAR_AND_VAR_TO_VAR), varA(varA), varB(varB), varC(varC), insGenPtr(insGenPtr)
 {
     type       = CcuRepType::AND;
     instrCount = insGenPtr->GetInstrCount(type);
 }
 
-CcuRepAnd::CcuRepAnd(const Variable &varC, const Variable &varB, CcuInsGeneraterBase* insGenPtr)
+CcuRepAnd::CcuRepAnd(CcuInsGeneraterBase* insGenPtr, const Variable &varC, const Variable &varB)
     : subType(AndSubType::SELF_AND_VAR_VARIABLE), varB(varB), varC(varC), insGenPtr(insGenPtr)
 {
     type       = CcuRepType::AND;
@@ -33,10 +32,14 @@ CcuRepAnd::CcuRepAnd(const Variable &varC, const Variable &varB, CcuInsGenerater
 
 bool CcuRepAnd::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, const TransDep &dep)
 {
+    Hccl::CHECK_NULLPTR(instr, "[CcuRepAnd::Translate] instr is nullptr!");
     this->instrId = curInstrId;
     translated    = true;
     instrCount = insGenPtr->GetInstrCount(type);
     insGenPtr->CcuRepAndTranslate(ccuKernel, instr, this, dep);
+    CHK_PRT_THROW((curInstrId > UINT16_MAX - instrCount),
+        HCCL_ERROR("[CcuRepAnd::Translate]uint16 integer overflow occurs, curInstrId = [%hu], instrCount = [%hu]", curInstrId, instrCount),
+        Hccl::InternalException, "integer overflow");
     curInstrId += instrCount;
     return translated;
 }

@@ -51,8 +51,8 @@ private:
 
 private:
     static const int XN_NUM = 4; // 4: Xn资源个数
-    static const int GSA_NUM = 3; // 3: Xn资源个数
-    static const int CKE_NUM = 2; // 2: Xn资源个数
+    static const int GSA_NUM = 3; // 3: GSA资源个数
+    static const int CKE_NUM = 2; // 2: CKE资源个数
     std::shared_ptr<CcuRepReferenceManager> refManager{nullptr};
     Variable                             var[XN_NUM];
     Address                              addr[GSA_NUM];

@@ -12,6 +12,8 @@
 #include "ccu_datatype_v1.h"
 #include "ccu_rep_base_v1.h"
 #include "ccu_rep_jumplabel_v1.h"
+#include "ccu_types.h"
+
 namespace hcomm {
 namespace CcuRep {
 
@@ -54,7 +56,7 @@ public:
     }
 
 protected:
-    void InitInstr(CcuInstr *&instr, uint16_t &instrId);
+    CcuResult InitInstr(CcuInstr *&instr, uint16_t &instrId);
 
     CcuInsGeneraterBase*             insGeneratorPtr_;
     std::string                      label;

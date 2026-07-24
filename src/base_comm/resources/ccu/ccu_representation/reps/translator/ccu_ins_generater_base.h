@@ -87,8 +87,6 @@ public:
     virtual HcclResult CcuRepLoopTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepLoop* loopPtr) = 0;
     virtual HcclResult CcuRepLoopCallTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepLoopCall* loopCallPtr,
         const TransDep &dep) = 0;
-    // virtual HcclResult CcuRepLoopGroupTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepLoopGroup* loopGroupPtr,
-    //     const TransDep &dep, uint32_t loopInsInterv) = 0;
     virtual HcclResult CcuRepSetLoopTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepSetLoop* setLoopPtr) = 0;
     virtual HcclResult CcuRepLoopGroupBundleTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId,
         CcuRepLoopGroupBundle* bundlePtr, const TransDep &dep) = 0;
@@ -139,8 +137,6 @@ protected:
         }
         return HcclResult::HCCL_SUCCESS;
     }
-
-    std::unordered_map<CcuRepType, uint32_t> instrCountMap;  // 记录每个rep翻译成的指令个数，或翻译时所需的额外指令个数
 };
 }
 }

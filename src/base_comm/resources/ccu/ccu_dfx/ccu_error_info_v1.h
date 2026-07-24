@@ -11,6 +11,7 @@
 #ifndef CCU_ERROR_INFO_V1_H
 #define CCU_ERROR_INFO_V1_H
 #include <cstdint>
+#include "enum_factory.h"
 #include "ccu_rep_type_v1.h"
 #include "ccu_error_info_v2.h"
 

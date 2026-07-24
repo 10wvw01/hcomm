@@ -38,18 +38,21 @@ void CcuRepJumpBase::ValidateInsGeneratorForJump()
     CcuInsGeneraterV1* tmpPtrV1 = dynamic_cast<CcuInsGeneraterV1*>(insGeneratorPtr_);
     if (tmpPtrV1 && !supportCcuV1) {
         // 当右值只传入var没有立即数时，无法在A5上翻译
-        Hccl::THROW<Hccl::CcuApiException>("Cannot translate CcuRepJumpNE for A5 when supportCcuV1 is false!");
+        Hccl::THROW<Hccl::CcuApiException>("Cannot translate %s for A5 when supportCcuV1 is false!",
+            this->Describe().c_str());
     }
 }
 
-void CcuRepJumpBase::InitInstr(CcuInstr *&instr, uint16_t &instrId)
+CcuResult CcuRepJumpBase::InitInstr(CcuInstr *&instr, uint16_t &instrId)
 {
+    CCU_CHK_PTR_NULL(instr);
     if (this->instr == nullptr) {
         this->instrId = instrId;
         this->instr   = instr;
         instr += instrCount;
         instrId += instrCount;
     }
+    return CcuResult::CCU_SUCCESS;
 }
 
 // direct jump
@@ -62,7 +65,9 @@ CcuRepJump::CcuRepJump(CcuInsGeneraterBase* insGenPtr, const std::string &label,
 
 bool CcuRepJump::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
 {
-    InitInstr(instr, instrId);
+    if (InitInstr(instr, instrId) != CcuResult::CCU_SUCCESS) {
+        Hccl::THROW<Hccl::CcuApiException>("instr is empty!");
+    }
 
     if (jumpLabel->Translated()) {
         CHK_RET_THROW(Hccl::CcuApiException,
@@ -104,10 +109,11 @@ CcuRepJumpNE::CcuRepJumpNE(CcuInsGeneraterBase* insGenPtr, const std::string &la
 
 bool CcuRepJumpNE::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
 {
-    (void)dep;
     ValidateInsGeneratorForJump();
 
-    InitInstr(instr, instrId);
+    if (InitInstr(instr, instrId) != CcuResult::CCU_SUCCESS) {
+        Hccl::THROW<Hccl::CcuApiException>("instr is empty!");
+    }
 
     if (jumpLabel->Translated()) {
         CHK_RET_THROW(Hccl::CcuApiException,
@@ -149,12 +155,10 @@ CcuRepJumpEQ::CcuRepJumpEQ(CcuInsGeneraterBase* insGenPtr, const std::string &la
 
 bool CcuRepJumpEQ::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
 {
-    if (instr == nullptr) {
-        return false;
-    }
-    (void)dep;
     ValidateInsGeneratorForJump();
-    InitInstr(instr, instrId);
+    if (InitInstr(instr, instrId) != CcuResult::CCU_SUCCESS) {
+        Hccl::THROW<Hccl::CcuApiException>("instr is empty!");
+    }
 
     if (jumpLabel->Translated()) {
         CHK_RET_THROW(Hccl::CcuApiException,
@@ -196,10 +200,11 @@ CcuRepJumpLE::CcuRepJumpLE(CcuInsGeneraterBase* insGenPtr, const std::string &la
  
 bool CcuRepJumpLE::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
 {
-    (void)dep;
     ValidateInsGeneratorForJump();
  
-    InitInstr(instr, instrId);
+    if (InitInstr(instr, instrId) != CcuResult::CCU_SUCCESS) {
+        Hccl::THROW<Hccl::CcuApiException>("instr is empty!");
+    }
  
     if (jumpLabel->Translated()) {
         CHK_RET_THROW(Hccl::CcuApiException,
@@ -241,10 +246,11 @@ CcuRepJumpGE::CcuRepJumpGE(CcuInsGeneraterBase* insGenPtr, const std::string &la
  
 bool CcuRepJumpGE::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
 {
-    (void)dep;
     ValidateInsGeneratorForJump();
  
-    InitInstr(instr, instrId);
+    if (InitInstr(instr, instrId) != CcuResult::CCU_SUCCESS) {
+        Hccl::THROW<Hccl::CcuApiException>("instr is empty!");
+    }
  
     if (jumpLabel->Translated()) {
         CHK_RET_THROW(Hccl::CcuApiException,
@@ -287,9 +293,10 @@ CcuRepJumpGT::CcuRepJumpGT(CcuInsGeneraterBase* insGenPtr, const std::string &la
  
 bool CcuRepJumpGT::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
 {
-    (void)dep;
     ValidateInsGeneratorForJump();
-    InitInstr(instr, instrId);
+    if (InitInstr(instr, instrId) != CcuResult::CCU_SUCCESS) {
+        Hccl::THROW<Hccl::CcuApiException>("instr is empty!");
+    }
     if (jumpLabel->Translated()) {
         CHK_RET_THROW(Hccl::CcuApiException,
             Hccl::StringFormat("[CcuRepJumpGT][%s] failed to translate repJumpGT for instrId[%u] ", __func__, instrId),
@@ -331,10 +338,10 @@ CcuRepJumpLT::CcuRepJumpLT(CcuInsGeneraterBase* insGenPtr, const std::string &la
  
 bool CcuRepJumpLT::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)
 {
-    (void)dep;
     ValidateInsGeneratorForJump();
- 
-    InitInstr(instr, instrId);
+    if (InitInstr(instr, instrId) != CcuResult::CCU_SUCCESS) {
+        Hccl::THROW<Hccl::CcuApiException>("instr is empty!");
+    }
  
     if (jumpLabel->Translated()) {
         CHK_RET_THROW(Hccl::CcuApiException,

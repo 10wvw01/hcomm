@@ -7,7 +7,6 @@
 
 #include "ccu_rep_v1.h"
 #include "ccu_ins_generater_v1.h"
-#include "ccu_ins_generater_v2.h"
 #include "string_util.h"
 #include "exception_util.h"
 #include "ccu_api_exception.h"
@@ -27,7 +26,6 @@ CcuRepAdd::CcuRepAdd(CcuInsGeneraterBase* insGenPtr, const Address &addrC, const
 {
     SetCommonInfo();
     supportCcuV1 = true;
-    supportCcuV2 = true;
 }
 
 CcuRepAdd::CcuRepAdd(CcuInsGeneraterBase* insGenPtr, const Address &addrC, const Address &addrA, const Address &addrB)
@@ -35,7 +33,6 @@ CcuRepAdd::CcuRepAdd(CcuInsGeneraterBase* insGenPtr, const Address &addrC, const
 {
     SetCommonInfo();
     supportCcuV1 = true;
-    supportCcuV2 = true;
 }
 
 CcuRepAdd::CcuRepAdd(CcuInsGeneraterBase* insGenPtr, const Variable &varC, const Variable &varA, const Variable &varB)
@@ -43,7 +40,6 @@ CcuRepAdd::CcuRepAdd(CcuInsGeneraterBase* insGenPtr, const Variable &varC, const
 {
     SetCommonInfo();
     supportCcuV1 = true;
-    supportCcuV2 = true;
 }
 
 CcuRepAdd::CcuRepAdd(CcuInsGeneraterBase* insGenPtr, const Address &addrA, const Variable &offset)
@@ -51,7 +47,6 @@ CcuRepAdd::CcuRepAdd(CcuInsGeneraterBase* insGenPtr, const Address &addrA, const
 {
     SetCommonInfo();
     supportCcuV1 = true;
-    supportCcuV2 = true;
 }
 
 CcuRepAdd::CcuRepAdd(CcuInsGeneraterBase* insGenPtr, const Variable &varA, const Variable &offset)
@@ -59,7 +54,6 @@ CcuRepAdd::CcuRepAdd(CcuInsGeneraterBase* insGenPtr, const Variable &varA, const
 {
     SetCommonInfo();
     supportCcuV1 = true;
-    supportCcuV2 = true;
 }
 
 CcuRepAdd::CcuRepAdd(CcuInsGeneraterBase* insGenPtr, const Variable &varA, const uint16_t immedB)
@@ -67,7 +61,6 @@ CcuRepAdd::CcuRepAdd(CcuInsGeneraterBase* insGenPtr, const Variable &varA, const
 {
     SetCommonInfo();
     supportCcuV1 = false;
-    supportCcuV2 = true;
 }
 
 CcuRepAdd::CcuRepAdd(CcuInsGeneraterBase* insGenPtr, const Variable &varC, const Variable &varA, const uint16_t immedB)
@@ -75,7 +68,6 @@ CcuRepAdd::CcuRepAdd(CcuInsGeneraterBase* insGenPtr, const Variable &varC, const
 {
     SetCommonInfo();
     supportCcuV1 = false;
-    supportCcuV2 = true;
 }
 
 CcuRepAdd::CcuRepAdd(CcuInsGeneraterBase* insGenPtr, const Address &addrC, const Address &addrA, const uint16_t immedB)
@@ -83,7 +75,6 @@ CcuRepAdd::CcuRepAdd(CcuInsGeneraterBase* insGenPtr, const Address &addrC, const
 {
     SetCommonInfo();
     supportCcuV1 = false;
-    supportCcuV2 = true;
 }
 
 CcuRepAdd::CcuRepAdd(CcuInsGeneraterBase* insGenPtr, const Address &addrA, const uint16_t immedB)
@@ -91,7 +82,6 @@ CcuRepAdd::CcuRepAdd(CcuInsGeneraterBase* insGenPtr, const Address &addrA, const
 {
     SetCommonInfo();
     supportCcuV1 = false;
-    supportCcuV2 = true;
 }
 
 CcuRepAdd::CcuRepAdd(CcuInsGeneraterBase* insGenPtr, const Address &addrC, const Variable &varA, const Variable &varB)
@@ -99,7 +89,6 @@ CcuRepAdd::CcuRepAdd(CcuInsGeneraterBase* insGenPtr, const Address &addrC, const
 {   
     SetCommonInfo();
     supportCcuV1 = false;
-    supportCcuV2 = true;
 }
 
 CcuRepAdd::CcuRepAdd(CcuInsGeneraterBase* insGenPtr, const Address &addrC, const Variable &varA, const uint16_t immedB)
@@ -107,7 +96,6 @@ CcuRepAdd::CcuRepAdd(CcuInsGeneraterBase* insGenPtr, const Address &addrC, const
 {
     SetCommonInfo();
     supportCcuV1 = false;
-    supportCcuV2 = true;
 }
 
 CcuRepAdd::CcuRepAdd(CcuInsGeneraterBase* insGenPtr, const Variable &varC, const Address &addrA, const Address &addrB)
@@ -115,7 +103,6 @@ CcuRepAdd::CcuRepAdd(CcuInsGeneraterBase* insGenPtr, const Variable &varC, const
 {
     SetCommonInfo();
     supportCcuV1 = false;
-    supportCcuV2 = true;
 }
 
 CcuRepAdd::CcuRepAdd(CcuInsGeneraterBase* insGenPtr, const Variable &varC, const Address &addrA, const uint16_t immedB)
@@ -123,19 +110,14 @@ CcuRepAdd::CcuRepAdd(CcuInsGeneraterBase* insGenPtr, const Variable &varC, const
 {
     SetCommonInfo();
     supportCcuV1 = false;
-    supportCcuV2 = true;
 }
 
 void CcuRepAdd::ValidateInsGenPtrForAdd()
 {
     CcuInsGeneraterV1* tmpPtrV1 = dynamic_cast<CcuInsGeneraterV1 *>(insGenPtr);
-    CcuInsGeneraterV2* tmpPtrV2 = dynamic_cast<CcuInsGeneraterV2 *>(insGenPtr);
     CHK_PRT_THROW((tmpPtrV1 && !supportCcuV1),
         HCCL_ERROR("[CcuRepAdd][%s]Cannot translate CcuRepAdd for A5 when supportCcuV1 is false", __func__),
         Hccl::CcuApiException, "tmpPtrV1 does not match supportCcuV1");
-    CHK_PRT_THROW((tmpPtrV2 && !supportCcuV2),
-        HCCL_ERROR("[CcuRepAdd][%s]Cannot translate CcuRepAdd for A6 when supportCcuV2 is false", __func__),
-        Hccl::CcuApiException, "tmpPtrV2 does not match supportCcuV2");
 }
 
 bool CcuRepAdd::Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &instrId, const TransDep &dep)

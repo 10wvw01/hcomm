@@ -98,8 +98,6 @@ CcuRepTranslator::CcuRepTranslator(int32_t deviceLogicId, uint8_t dieId,
     // 获取hbm token信息
     transDep.memTokenInfo = hbmTokenInfo;
 
-    // todo: 换个名字，容易有歧义
-    ccuVersion = CcuVersion::INVALID;
     ret = CcuDevMgrImp::GetCcuVersion(transDep.logicalId, ccuVersion);
     if (ret != HcclResult::HCCL_SUCCESS || ccuVersion == CcuVersion::CCU_INVALID) {
         Hccl::THROW<Hccl::CcuApiException>("[CcuRepTranslator] Constructor: Invalid CCU Type!");
@@ -121,6 +119,10 @@ CcuRepTranslator::CcuRepTranslator(int32_t deviceLogicId, uint8_t dieId,
 CcuRepTranslator::CcuRepTranslator(std::shared_ptr<CcuRepReferenceManager> refManager, const TransDep &transDep)
     : refManager(refManager), transDep(transDep)
 {
+    HcclResult ret = CcuDevMgrImp::GetCcuVersion(transDep.logicalId, ccuVersion);
+    if (ret != HcclResult::HCCL_SUCCESS || ccuVersion == CcuVersion::CCU_INVALID) {
+        Hccl::THROW<Hccl::CcuApiException>("[CcuRepTranslator] Constructor: Invalid CCU Type!");
+    }
 }
 
 uint32_t CcuRepTranslator::GetInstrNum()
@@ -136,7 +138,7 @@ CcuResReq CcuRepTranslator::GetResReq(uint8_t dieId)
     // xn 资源统一从 continuousXn 池子申请，离散 xn 帐户已废弃
     // 需要申请若干xn、gsa、cke设置为固定值用于通用操作
     CcuResReq resReq;
-    int varNum = ccuVersion == CcuVersion::CCU_V1 ? XN_NUM : XN_NUM + GSA_NUM;
+    int varNum = XN_NUM;
     int gsaNum = ccuVersion == CcuVersion::CCU_V1 ? GSA_NUM : 0;
     resReq.continuousXnReq[dieId] = varNum;
     resReq.gsaReq[dieId] = gsaNum;
@@ -146,7 +148,7 @@ CcuResReq CcuRepTranslator::GetResReq(uint8_t dieId)
 
 void CcuRepTranslator::GetRes(CcuRepResource &res)
 {
-    int varNum = ccuVersion == CcuVersion::CCU_V1 ? XN_NUM : XN_NUM + GSA_NUM;
+    int varNum = XN_NUM;
     int gsaNum = ccuVersion == CcuVersion::CCU_V1 ? GSA_NUM : 0;
     for (int i = 0; i < varNum; i++) {
         res.continuousVariable[transDep.dieId].push_back(var[i]);
@@ -297,6 +299,9 @@ CcuInstrInfo CcuRepTranslator::Translate(CcuKernel* ccuKernel, const std::vector
 
 void CcuRepTranslator::CommonProcess(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &instrId)
 {
+    if (ccuVersion == CcuVersion::INVALID) {
+        Hccl::THROW<Hccl::InternalException>("[CcuRepTranslator] Unexpected ccuVersion[Invalid]");
+    }
     if (ccuVersion == CcuVersion::CCU_V1) {
         LoadImdToXnInstr(instr++, var[0].Id(), 0);
         LoadImdToGSAInstr(instr++, addr[0].Id(), 0);

@@ -19,7 +19,7 @@ namespace CcuRep {
 
 class CcuRepNot : public CcuRepBase {
 public:
-    explicit CcuRepNot(const Variable &varC, const Variable &varB, CcuInsGeneraterBase* insGenPtr);
+    CcuRepNot(CcuInsGeneraterBase* insGenPtr, const Variable &varC, const Variable &varB);
     bool Translate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, const TransDep &dep) override;
     Variable GetVarB()
     {
