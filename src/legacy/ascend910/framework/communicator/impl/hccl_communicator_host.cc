@@ -6951,6 +6951,11 @@ namespace hccl
     HcclResult HcclCommunicator::AllocComResourceByTiling(const string &algConfig, void *param)
     {
         CHK_PTR_NULL(combinOparaMem_);
+        // tiling路径需要RDMA建链时，确保netDevCtxMap_已初始化（与非tiling路径CreateCommResource保持一致）
+        if (IsNeedNicInit()) {
+            HCCL_INFO("AllocComResourceByTiling: InitNic for RDMA link.");
+            CHK_RET(InitNic(true));
+        }
         HcclCombinOpParam *combinOparaPtr = reinterpret_cast<HcclCombinOpParam*>(combinOparaMem_->ptr());
         CHK_PTR_NULL(combinOparaPtr);
 
