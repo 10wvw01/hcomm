@@ -20,6 +20,16 @@
 #include "comm_addr_logger.h"
 
 constexpr u32 ONE_SECOND_OF_SLEEP = 1; // 1s
+template <typename T>
+static inline void *ByteOffset(T *ptr, size_t offset)
+{
+    union {
+        T *typed;
+        std::byte *bytes;
+    } u = {ptr};
+    return u.bytes + offset;
+}
+
 namespace hcomm {
 
 ClusterMonitor::~ClusterMonitor()
@@ -437,7 +447,7 @@ HcclResult ClusterMonitor::SendFrameFromBuffer(ClusterUIDType &dst, ClusterMonit
         u64 sendDis = sizeof(ClusterMonitorFrame) - uid2SocketRefMap_[dst].restSize;
         uint64_t compSize = 0;
         HcclResult ret = SocketSendNb(uid2SocketRefMap_[dst].socketHandler,
-            (reinterpret_cast<std::byte *>(&hbf) + sendDis), uid2SocketRefMap_[dst].restSize, &compSize);
+            ByteOffset(&hbf, sendDis), uid2SocketRefMap_[dst].restSize, &compSize);
         if (ret != HCCL_SUCCESS) {
             HCCL_WARNING("[CreateTransportHandle] SocketSendNb failed, ret[%d]", ret);
             return ret;

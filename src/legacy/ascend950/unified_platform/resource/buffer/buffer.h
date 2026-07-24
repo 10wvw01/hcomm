@@ -33,6 +33,8 @@ public:
 
     uintptr_t GetAddr() const;
 
+    void *GetAddrVoid() const;
+
     size_t GetSize() const;
 
     HcclMemType GetMemType() const;
@@ -50,23 +52,26 @@ public:
     // "bool"运算符(可执行if(object){...}的操作判断该buffer是否为空)
     operator bool() const
     {
-        return addr_ != 0;
+        return asUint != 0;
     }
 
     // "=="运算符
     bool operator==(const Buffer &that) const
     {
-        return (addr_ == that.GetAddr()) && (size_ == that.GetSize());
+        return (asUint == that.GetAddr()) && (size_ == that.GetSize());
     }
 
     // "!="运算符
     bool operator!=(const Buffer &that) const
     {
-        return (addr_ != that.GetAddr()) || (size_ != that.GetSize());
+        return (asUint != that.GetAddr()) || (size_ != that.GetSize());
     }
 
 protected:
-    uintptr_t   addr_{0};
+    union {
+        uintptr_t asUint = 0;
+        void *asVoid;
+    };
     std::size_t size_{0};
     HcclMemType memType_{HcclMemType::HCCL_MEM_TYPE_DEVICE};
     char memInfo_[256]{};
