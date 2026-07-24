@@ -305,12 +305,11 @@ TEST_F(HcommCcuControlApiTest, Ut_LoopCompatGroupApi_When_V2_Expect_Success)
     MockCcuChannelGetRes();
     MOCKER(hrtMemcpy).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
 
-    CcuResDesc resDesc{};
-    resDesc.dieId = hcomm::CCU_MAX_IODIE_NUM;
-    resDesc.insType = CcuInstanceType::CCU_MS;
-    constexpr uint32_t descNum = 1;
+    HcommCcuResDescHandle resDescs[hcomm::CCU_MAX_IODIE_NUM] = {0, 0};
+    CreateCcuResDescsPair(resDescs);
+    constexpr uint32_t descNum = 2;
     CcuInsHandle insHandle{0};
-    ccuRet = HcommCcuInsCreateLegacy(static_cast<void *>(&resDesc), descNum, &insHandle);
+    ccuRet = HcommCcuInsCreate(resDescs, descNum, &insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
     ccuRet = HcommCcuKernelRegisterStart(insHandle);
@@ -331,8 +330,9 @@ TEST_F(HcommCcuControlApiTest, Ut_LoopCompatGroupApi_When_V2_Expect_Success)
     ccuRet = HcommCcuKernelRegisterEnd(insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
-    ccuRet = HcommCcuInsDestroyLegacy(insHandle, fakeDeviceLogicId);
+    ccuRet = HcommCcuInsDestroy(insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+    DestroyCcuResDescs(resDescs);
 }
 
 TEST_F(HcommCcuControlApiTest, Ut_LoopConfigGroupApi_When_V2_Expect_Success)
@@ -353,12 +353,11 @@ TEST_F(HcommCcuControlApiTest, Ut_LoopConfigGroupApi_When_V2_Expect_Success)
     MockCcuChannelGetRes();
     MOCKER(hrtMemcpy).stubs().will(returnValue(HcclResult::HCCL_SUCCESS));
 
-    CcuResDesc resDesc{};
-    resDesc.dieId = hcomm::CCU_MAX_IODIE_NUM;
-    resDesc.insType = CcuInstanceType::CCU_MS;
-    constexpr uint32_t descNum = 1;
+    HcommCcuResDescHandle resDescs[hcomm::CCU_MAX_IODIE_NUM] = {0, 0};
+    CreateCcuResDescsPair(resDescs);
+    constexpr uint32_t descNum = 2;
     CcuInsHandle insHandle{0};
-    ccuRet = HcommCcuInsCreateLegacy(static_cast<void *>(&resDesc), descNum, &insHandle);
+    ccuRet = HcommCcuInsCreate(resDescs, descNum, &insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
     ccuRet = HcommCcuKernelRegisterStart(insHandle);
@@ -379,8 +378,9 @@ TEST_F(HcommCcuControlApiTest, Ut_LoopConfigGroupApi_When_V2_Expect_Success)
     ccuRet = HcommCcuKernelRegisterEnd(insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
 
-    ccuRet = HcommCcuInsDestroyLegacy(insHandle, fakeDeviceLogicId);
+    ccuRet = HcommCcuInsDestroy(insHandle);
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);
+    DestroyCcuResDescs(resDescs);
 }
 
 TEST_F(HcommCcuControlApiTest, Ut_HcommCcuKernelRegister_When_AllFine_Expect_ReturnCcuSUCCESS)
