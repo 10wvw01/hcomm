@@ -14,6 +14,7 @@
 #include "daemon_func.h"
 #include "hcomm/hcomm_exception_notify.h"
 #include "aicpu_hccl_sqcq.h"
+#include <unordered_map>
 
 namespace hccl {
 class Thread;
@@ -32,6 +33,10 @@ private:
     void FillExceptionInfo(HcommExceptionInfo &exceptionInfo, hccl::Thread *thread,
         uint64_t channel, uint32_t taskId, const rtLogicCqReport_t &cqeException);
     uint32_t SwitchCqeErrCodeToHcclErrCode(uint32_t cqeErrCode);
+    int32_t CheckRepeatBySqeId(hccl::Thread *thread, uint32_t devId, const rtLogicCqReport_t &cqeException);
+    static uint32_t GetSqeId(uint16_t taskId, uint16_t streamId);
+
+    std::unordered_map<uint32_t, uint32_t> threadsPrinted_; // sqId -> sqeId
     // bool stopCall_{false};
 };
 
