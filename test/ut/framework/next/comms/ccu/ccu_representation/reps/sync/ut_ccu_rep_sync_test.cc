@@ -13,6 +13,7 @@
 #include <string>
 #include <climits>
 
+#include "hcomm_res_defs.h"
 #include "ccu_rep_loc_wait_event.h"
 #include "ccu_rep_loc_wait_notify.h"
 #include "ccu_rep_loc_record_event.h"
@@ -44,21 +45,6 @@ protected:
 };
 
 class CcuRepRecordSharedNotifyTest : public ::testing::Test {
-protected:
-    void SetUp() override {}
-};
-
-class CcuRepRemPostSemTest : public ::testing::Test {
-protected:
-    void SetUp() override {}
-};
-
-class CcuRepRemPostVarTest : public ::testing::Test {
-protected:
-    void SetUp() override {}
-};
-
-class CcuRepRemWaitSemTest : public ::testing::Test {
 protected:
     void SetUp() override {}
 };
@@ -433,7 +419,7 @@ TEST_F(CcuRepRecordSharedNotifyTest, Describe)
     EXPECT_NE(desc.find("mask"), std::string::npos);
 }
 
-class CcuRepRemPostSemTest : public testing::Test {
+class CcuRepRemPostSemTest : public ::testing::Test {
 protected:
     void SetUp() override {}
     void TearDown() override {}
@@ -441,24 +427,20 @@ protected:
 
 TEST_F(CcuRepRemPostSemTest, Type)
 {
-    Address addr;
-    Semaphore sem;
-    RemoteAddr rem{addr, Variable(nullptr)};
-    CcuRepRemPostSem rep(0, rem, sem);
+    ChannelHandle channel = 1;
+    CcuRepRemPostSem rep(channel, 0, 0xF);
     EXPECT_EQ(rep.Type(), CcuRepType::REM_POST_SEM);
 }
 
 TEST_F(CcuRepRemPostSemTest, Describe)
 {
-    Address addr;
-    Semaphore sem;
-    RemoteAddr rem{addr, Variable(nullptr)};
-    CcuRepRemPostSem rep(0, rem, sem);
+    ChannelHandle channel = 1;
+    CcuRepRemPostSem rep(channel, 0, 0xF);
     std::string desc = rep.Describe();
     EXPECT_FALSE(desc.empty());
 }
 
-class CcuRepRemPostVarTest : public testing::Test {
+class CcuRepRemPostVarTest : public ::testing::Test {
 protected:
     void SetUp() override {}
     void TearDown() override {}
@@ -466,24 +448,22 @@ protected:
 
 TEST_F(CcuRepRemPostVarTest, Type)
 {
-    Address addr;
     Variable var;
-    RemoteAddr rem{addr, Variable(nullptr)};
-    CcuRepRemPostVar rep(0, rem, var);
+    ChannelHandle channel = 1;
+    CcuRepRemPostVar rep(var, channel, 0, 0, 0xF);
     EXPECT_EQ(rep.Type(), CcuRepType::REM_POST_VAR);
 }
 
 TEST_F(CcuRepRemPostVarTest, Describe)
 {
-    Address addr;
     Variable var;
-    RemoteAddr rem{addr, Variable(nullptr)};
-    CcuRepRemPostVar rep(0, rem, var);
+    ChannelHandle channel = 1;
+    CcuRepRemPostVar rep(var, channel, 0, 0, 0xF);
     std::string desc = rep.Describe();
     EXPECT_FALSE(desc.empty());
 }
 
-class CcuRepRemWaitSemTest : public testing::Test {
+class CcuRepRemWaitSemTest : public ::testing::Test {
 protected:
     void SetUp() override {}
     void TearDown() override {}
@@ -491,19 +471,15 @@ protected:
 
 TEST_F(CcuRepRemWaitSemTest, Type)
 {
-    Address addr;
-    Semaphore sem;
-    RemoteAddr rem{addr, Variable(nullptr)};
-    CcuRepRemWaitSem rep(0, rem, sem);
+    ChannelHandle channel = 1;
+    CcuRepRemWaitSem rep(channel, 0, 0xF);
     EXPECT_EQ(rep.Type(), CcuRepType::REM_WAIT_SEM);
 }
 
 TEST_F(CcuRepRemWaitSemTest, Describe)
 {
-    Address addr;
-    Semaphore sem;
-    RemoteAddr rem{addr, Variable(nullptr)};
-    CcuRepRemWaitSem rep(0, rem, sem);
+    ChannelHandle channel = 1;
+    CcuRepRemWaitSem rep(channel, 0, 0xF);
     std::string desc = rep.Describe();
     EXPECT_FALSE(desc.empty());
 }

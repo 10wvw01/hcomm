@@ -816,7 +816,7 @@ TEST_F(TpMgrTest, GetTpInfo_InvalidProtocol_Expect_NotSupport)
 {
     TpMgr &mgr = TpMgr::GetInstance(0);
     GetTpInfoParam param = MakeParam("10.10.31.1", "10.10.31.2", TpProtocol::CTP, 0U);
-    param.tpProtocol = static_cast<TpProtocol>(99);
+    param.tpProtocol = TpProtocol(static_cast<TpProtocol::Value>(99));
     TpInfo tpInfo{};
     EXPECT_EQ(mgr.GetTpInfo(param, tpInfo), HCCL_E_NOT_SUPPORT);
 }
