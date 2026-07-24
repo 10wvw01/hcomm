@@ -292,3 +292,163 @@ TEST_F(TestCollComm, Ut_UpdateSymmetricRemoteMem_When_ChannelReturnsRemoteMem_Ex
     EXPECT_EQ(remoteMemIt->second[1].addr, remoteMem.addr);
     EXPECT_EQ(remoteMemIt->second[1].size, remoteMem.size);
 }
+
+TEST_F(TestCollComm, test_resume_when_not_suspending_expect_success)
+{
+    std::unique_ptr<CollComm> coll_ = std::make_unique<CollComm>(nullptr, 0u, std::string("ut_test"),
+        hccl::ManagerCallbacks{});
+    coll_->commStatus_ = HcclCommStatus::HCCL_COMM_STATUS_READY;
+    coll_->isCleaned_ = false;
+    auto ret = coll_->Resume();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(coll_->commStatus_, HcclCommStatus::HCCL_COMM_STATUS_READY);
+}
+
+TEST_F(TestCollComm, test_suspend_when_null_myRank_expect_ptr_error)
+{
+    std::unique_ptr<CollComm> coll_ = std::make_unique<CollComm>(nullptr, 0u, std::string("ut_test"),
+        hccl::ManagerCallbacks{});
+    coll_->commStatus_ = HcclCommStatus::HCCL_COMM_STATUS_READY;
+    coll_->myRank_ = nullptr;
+    auto ret = coll_->Suspend();
+    EXPECT_EQ(ret, HCCL_E_PTR);
+}
+
+TEST_F(TestCollComm, test_clean_when_null_myRank_expect_ptr_error)
+{
+    std::unique_ptr<CollComm> coll_ = std::make_unique<CollComm>(nullptr, 0u, std::string("ut_test"),
+        hccl::ManagerCallbacks{});
+    coll_->commStatus_ = HcclCommStatus::HCCL_COMM_STATUS_SUSPENDING;
+    coll_->isCleaned_ = false;
+    coll_->myRank_ = nullptr;
+    auto ret = coll_->Clean();
+    EXPECT_EQ(ret, HCCL_E_PTR);
+}
+
+TEST_F(TestCollComm, test_resume_when_null_myRank_expect_ptr_error)
+{
+    std::unique_ptr<CollComm> coll_ = std::make_unique<CollComm>(nullptr, 0u, std::string("ut_test"),
+        hccl::ManagerCallbacks{});
+    coll_->commStatus_ = HcclCommStatus::HCCL_COMM_STATUS_SUSPENDING;
+    coll_->isCleaned_ = true;
+    coll_->myRank_ = nullptr;
+    auto ret = coll_->Resume();
+    EXPECT_EQ(ret, HCCL_E_PTR);
+}
+
+TEST_F(TestCollComm, test_clean_when_already_cleaned_expect_idempotent)
+{
+    std::unique_ptr<CollComm> coll_ = std::make_unique<CollComm>(nullptr, 0u, std::string("ut_test"),
+        hccl::ManagerCallbacks{});
+    coll_->commStatus_ = HcclCommStatus::HCCL_COMM_STATUS_SUSPENDING;
+    coll_->isCleaned_ = true;
+    auto ret = coll_->Clean();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(TestCollComm, test_register_window_when_null_symmetric_memory_expect_ptr_error)
+{
+    hccl::CollComm coll(nullptr, 0, "ut_win", hccl::ManagerCallbacks{});
+    void* win = nullptr;
+    auto ret = coll.RegisterWindow(reinterpret_cast<void*>(0x1000), 0x2000, &win);
+    EXPECT_EQ(ret, HCCL_E_PTR);
+}
+
+TEST_F(TestCollComm, test_deregister_window_when_null_symmetric_memory_expect_ptr_error)
+{
+    hccl::CollComm coll(nullptr, 0, "ut_dewin", hccl::ManagerCallbacks{});
+    auto ret = coll.DeregisterWindow(reinterpret_cast<void*>(0x1000));
+    EXPECT_EQ(ret, HCCL_E_PTR);
+}
+
+TEST_F(TestCollComm, test_update_symmetric_remote_mem_when_null_symmetric_memory_expect_success)
+{
+    hccl::CollComm coll(nullptr, 0, "ut_updrem", hccl::ManagerCallbacks{});
+    CommMem remoteMem{};
+    std::vector<std::string> memTags;
+    auto ret = coll.UpdateSymmetricRemoteMem(1, &remoteMem, memTags);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(TestCollComm, test_register_pending_symmetric_mem_handles_when_null_symmetric_memory_expect_success)
+{
+    hccl::CollComm coll(nullptr, 0, "ut_pend", hccl::ManagerCallbacks{});
+    std::vector<HcclMemHandle> memHandles;
+    auto ret = coll.RegisterPendingSymmetricMemHandles(memHandles);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_TRUE(memHandles.empty());
+}
+
+TEST_F(TestCollComm, test_register_symmetric_memory_resource_when_null_ptr_expect_ptr_error)
+{
+    hccl::CollComm coll(nullptr, 0, "ut_regmem", hccl::ManagerCallbacks{});
+    SymmetricMemoryResource resource;
+    auto ret = coll.RegisterSymmetricMemoryResource(nullptr, 0x1000, resource);
+    EXPECT_EQ(ret, HCCL_E_PTR);
+}
+
+TEST_F(TestCollComm, test_register_symmetric_memory_resource_when_zero_size_expect_para_error)
+{
+    hccl::CollComm coll(nullptr, 0, "ut_regmem2", hccl::ManagerCallbacks{});
+    SymmetricMemoryResource resource;
+    auto ret = coll.RegisterSymmetricMemoryResource(reinterpret_cast<void*>(0x1000), 0, resource);
+    EXPECT_EQ(ret, HCCL_E_PARA);
+}
+
+TEST_F(TestCollComm, test_unregister_symmetric_memory_resource_when_null_handle_expect_return)
+{
+    hccl::CollComm coll(nullptr, 0, "ut_unreg", hccl::ManagerCallbacks{});
+    SymmetricMemoryResource resource;
+    resource.memHandle = nullptr;
+    resource.memTag = "";
+    coll.UnregisterSymmetricMemoryResource(resource);
+}
+
+TEST_F(TestCollComm, test_unregister_symmetric_memory_resource_when_empty_tag_expect_return)
+{
+    hccl::CollComm coll(nullptr, 0, "ut_unreg2", hccl::ManagerCallbacks{});
+    SymmetricMemoryResource resource;
+    resource.memHandle = reinterpret_cast<void*>(0x1000);
+    resource.memTag = "";
+    coll.UnregisterSymmetricMemoryResource(resource);
+}
+
+TEST_F(TestCollComm, test_get_comm_sym_win_when_null_symmetric_memory_expect_ptr_error)
+{
+    hccl::CollComm coll(nullptr, 0, "ut_getwin", hccl::ManagerCallbacks{});
+    HcclCommSymWindow win = nullptr;
+    size_t offset = 0;
+    auto ret = coll.GetCommSymWin(reinterpret_cast<void*>(0x1000), 0x2000, &win, &offset);
+    EXPECT_EQ(ret, HCCL_E_PTR);
+}
+
+TEST_F(TestCollComm, test_hccl_binary_unload_when_null_handle_expect_success)
+{
+    hccl::CollComm coll(nullptr, 0, "ut_binunload", hccl::ManagerCallbacks{});
+    coll.binHcclHandle_ = nullptr;
+    auto ret = coll.HcclBinaryUnLoad();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(TestCollComm, test_get_rank_size_when_null_rankgraph_expect_zero)
+{
+    hccl::CollComm coll(nullptr, 0, "ut_ranksize", hccl::ManagerCallbacks{});
+    coll.rankgraph_ = nullptr;
+    EXPECT_EQ(coll.GetRankSize(), 0u);
+}
+
+TEST_F(TestCollComm, test_get_dfx_callback_when_null_dfx_expect_nullptr)
+{
+    hccl::CollComm coll(nullptr, 0, "ut_dfxcb", hccl::ManagerCallbacks{});
+    coll.hcclCommDfx_ = nullptr;
+    auto cb = coll.GetDfxCallback();
+    EXPECT_EQ(cb, nullptr);
+}
+
+TEST_F(TestCollComm, test_update_index_expect_increment)
+{
+    hccl::CollComm coll(nullptr, 0, "ut_idx", hccl::ManagerCallbacks{});
+    uint32_t idx1 = coll.UpdateIndex();
+    uint32_t idx2 = coll.UpdateIndex();
+    EXPECT_EQ(idx2, idx1 + 1u);
+}

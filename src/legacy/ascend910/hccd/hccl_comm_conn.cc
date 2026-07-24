@@ -487,11 +487,11 @@ HcclResult HcclCommConn::Connect(HcclAddr &connectAddr)
                 HcclIpAddress(localAddr_.info.tcp.ipv4Addr).GetReadableIP());
             break;
         default:
-            HCCL_ERROR("Connect: op Invalid connectState[%u].", connectState_);
+            HCCL_ERROR("Connect: op Invalid connectState[%d].", static_cast<int>(connectState_));
             return HCCL_E_INTERNAL;
     }
 
-    HCCL_DEBUG("Connect: op connectState[%u] ret[%d].", connectState_, ret);
+    HCCL_DEBUG("Connect: op connectState[%d] ret[%d].", static_cast<int>(connectState_), ret);
     return ret;
 }
 

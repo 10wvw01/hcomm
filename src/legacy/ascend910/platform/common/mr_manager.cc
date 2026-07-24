@@ -283,7 +283,7 @@ HcclResult MrManager::DelayedReg(void *addr, u64 size)
     globalAddrSizeMap_[addr] = size;
     lock.unlock();
 
-    HCCL_INFO("[MrManager][RecordMr]record mr info success, size[%llu Byte], unRegMrMap size[%u].",
+    HCCL_INFO("[MrManager][RecordMr]record mr info success, size[%llu Byte], unRegMrMap size[%zu].",
         size, unRegMrMap_.size());
     return HCCL_SUCCESS;
 }
@@ -351,7 +351,7 @@ HcclResult MrManager::RegMr(void *addr, u64 size)
     globalAddrSizeMap_[addr] = size;
     lock.unlock();
 
-    HCCL_INFO("[MrManager][RegGlobalMr]global mr register success, size[%llu Byte], regMrMap size[%u].", size,
+    HCCL_INFO("[MrManager][RegGlobalMr]global mr register success, size[%llu Byte], regMrMap size[%zu].", size,
         regedMrMap_.size());
     return HCCL_SUCCESS;
 }
@@ -374,7 +374,7 @@ HcclResult MrManager::RegTmpMr(void *addr, u64 size, u32 &lkey) // 注册临时M
     if (iter != regedMrMap_.end()) {
         iter->second.tmpMemRef++;
         lkey = iter->second.lkey;
-        HCCL_INFO("[MrManager][RegTmpMr]temp mr find success, size[%llu Byte], temp mr map size[%u], "
+        HCCL_INFO("[MrManager][RegTmpMr]temp mr find success, size[%llu Byte], temp mr map size[%zu], "
             "glo count[%d].", size, regedMrMap_.size(), iter->second.gloMemRef);
         return HCCL_SUCCESS;
     }
@@ -403,7 +403,7 @@ HcclResult MrManager::RegTmpMr(void *addr, u64 size, u32 &lkey) // 注册临时M
     lockMrMap.unlock();
 
     lkey = mrInfo.lkey;
-    HCCL_INFO("[MrManager][RegTmpMr]temp mr register success, size[%llu Byte], temp mr map size[%u]",
+    HCCL_INFO("[MrManager][RegTmpMr]temp mr register success, size[%llu Byte], temp mr map size[%zu]",
         size, regedMrMap_.size());
     return HCCL_SUCCESS;
 }
@@ -429,7 +429,7 @@ HcclResult MrManager::DeRegGlobalMr(void *addr)
             unRegMrMap_.erase(key);
         }
 
-        HCCL_INFO("[MrManager][DeRecordMr]derecord global mr info success, unRegMrMap size[%u]", unRegMrMap_.size());
+        HCCL_INFO("[MrManager][DeRecordMr]derecord global mr info success, unRegMrMap size[%zu]", unRegMrMap_.size());
         return HCCL_SUCCESS;
     }
 
@@ -439,7 +439,7 @@ HcclResult MrManager::DeRegGlobalMr(void *addr)
     if (iter != regedMrMap_.end()) {
         iter->second.gloMemRef--;
         if (iter->second.gloMemRef > 0 || iter->second.tmpMemRef > 0) {
-            HCCL_INFO("[MrManager][DeRegGlobalMr] minus count[%d] tmp count[%d] success, regMrMap size[%u].",
+            HCCL_INFO("[MrManager][DeRegGlobalMr] minus count[%d] tmp count[%d] success, regMrMap size[%zu].",
                 iter->second.gloMemRef, iter->second.tmpMemRef, regedMrMap_.size());
             return HCCL_SUCCESS;
         }
@@ -450,10 +450,10 @@ HcclResult MrManager::DeRegGlobalMr(void *addr)
 
         regedMrMap_.erase(key);
         lockMrMap.unlock();
-        HCCL_INFO("[MrManager][DeRegGlobalMr]addr deregister success, regMrMap size[%u].",
+        HCCL_INFO("[MrManager][DeRegGlobalMr]addr deregister success, regMrMap size[%zu].",
             regedMrMap_.size());
     } else {
-        HCCL_ERROR("[MrManager][DeRegGlobalMr]addr was not found, unRegMrMap size[%u], regMrMap size[%u].",
+        HCCL_ERROR("[MrManager][DeRegGlobalMr]addr was not found, unRegMrMap size[%zu], regMrMap size[%zu].",
             unRegMrMap_.size(), regedMrMap_.size());
         return HCCL_E_MEMORY;
     }
@@ -507,8 +507,8 @@ HcclResult MrManager::GetKey(void *addr, u64 size, u32 &lkey) // 获取内存的
             auto iter = regedMrMap_.find(key);
             iter->second.tmpMemRef++;
             lkey = mrInfo.lkey;
-            HCCL_INFO("[MrManager][GetKey]get memory lkey success, size[%llu Byte], regMrMap size[%u], "
-                "temp mr map size[%u].", size, regedMrMap_.size(), regedMrMap_.size());
+            HCCL_INFO("[MrManager][GetKey]get memory lkey success, size[%llu Byte], regMrMap size[%zu], "
+                "temp mr map size[%zu].", size, regedMrMap_.size(), regedMrMap_.size());
         }
     }
     return HCCL_SUCCESS;
@@ -539,11 +539,11 @@ HcclResult MrManager::ReleaseKey(void *addr, u64 size) // 释放临时MR
     auto iter = regedMrMap_.find(tmpMrMapKey);
     CHK_PRT_RET((iter == regedMrMap_.end()),
         HCCL_ERROR("[MrManager][ReleaseKey] release key failed, size[%llu Byte]"
-        "size[%llu], regMrMap size[%u].", size, mrInfo.size, regedMrMap_.size()), HCCL_E_INTERNAL);
+        "size[%llu], regMrMap size[%zu].", size, mrInfo.size, regedMrMap_.size()), HCCL_E_INTERNAL);
 
     --iter->second.tmpMemRef;
     if (iter->second.tmpMemRef > 0 || iter->second.gloMemRef > 0) {
-        HCCL_INFO("[MrManager][ReleaseKey]release key success, size[%llu Byte], tmpMrMap size[%u], count[%d] "
+        HCCL_INFO("[MrManager][ReleaseKey]release key success, size[%llu Byte], tmpMrMap size[%zu], count[%d] "
             "tmp count[%d].", size, regedMrMap_.size(), iter->second.gloMemRef, iter->second.tmpMemRef);
         return HCCL_SUCCESS;
     } else if (iter->second.tmpMemRef < 0) {
@@ -554,7 +554,7 @@ HcclResult MrManager::ReleaseKey(void *addr, u64 size) // 释放临时MR
 
     CHK_RET(DeRegMrImpl(iter->second));
     HCCL_INFO("[MrManager][ReleaseKey] deregister success, size[%llu Byte], "
-        "temp mr map size[%u].", size, regedMrMap_.size());
+        "temp mr map size[%zu].", size, regedMrMap_.size());
     regedMrMap_.erase(iter);
     lockMrMap.unlock();
     return HCCL_SUCCESS;

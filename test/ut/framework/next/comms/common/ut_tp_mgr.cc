@@ -737,3 +737,165 @@ TEST_F(TpMgrTest, Ut_TpMgr_GetTpInfo_Uboe_ThreeTp_Qos2_Expect_GroupedFirstQos)
     EXPECT_TRUE(tpInfo.hasMappedJettyPriority);
     EXPECT_NE(tpInfo.tpHandle, 0U);
 }
+
+TEST_F(TpMgrTest, GetTpTotalTimeout_Gear1_Returns128)
+{
+    TpAttrInfo tpAttrInfo{};
+    tpAttrInfo.tpAttr.at = 1;
+    tpAttrInfo.tpAttr.retryTimesInit = 0;
+    uint32_t tpTimeOutMs = 0;
+    EXPECT_EQ(TpMgr::GetTpTotalTimeout(tpAttrInfo, tpTimeOutMs), HCCL_SUCCESS);
+    EXPECT_EQ(tpTimeOutMs, 128U);
+}
+
+TEST_F(TpMgrTest, GetTpTotalTimeout_Gear2_Returns1000)
+{
+    TpAttrInfo tpAttrInfo{};
+    tpAttrInfo.tpAttr.at = 2;
+    tpAttrInfo.tpAttr.retryTimesInit = 0;
+    uint32_t tpTimeOutMs = 0;
+    EXPECT_EQ(TpMgr::GetTpTotalTimeout(tpAttrInfo, tpTimeOutMs), HCCL_SUCCESS);
+    EXPECT_EQ(tpTimeOutMs, 1000U);
+}
+
+TEST_F(TpMgrTest, GetTpTotalTimeout_WithRetryTimes_ReturnsMultiplied)
+{
+    TpAttrInfo tpAttrInfo{};
+    tpAttrInfo.tpAttr.at = 0;
+    tpAttrInfo.tpAttr.retryTimesInit = 3;
+    uint32_t tpTimeOutMs = 0;
+    EXPECT_EQ(TpMgr::GetTpTotalTimeout(tpAttrInfo, tpTimeOutMs), HCCL_SUCCESS);
+    EXPECT_EQ(tpTimeOutMs, 16U * 4U);
+}
+
+TEST_F(TpMgrTest, CalcTaTimeout_When_EnvEqualToTp_Expect_EnvValue)
+{
+    UbTimeoutEnvGuard envGuard("8");
+
+    TpAttrInfo tpAttrInfo{};
+    tpAttrInfo.tpAttr.at = 2U;
+    tpAttrInfo.tpAttr.retryTimesInit = 0U;
+    EXPECT_EQ(TpMgr::CalcTaTimeout(tpAttrInfo), 8U);
+}
+
+TEST_F(TpMgrTest, CalcTaTimeout_When_EnvMuchLarger_Expect_EnvValue)
+{
+    UbTimeoutEnvGuard envGuard("24");
+
+    TpAttrInfo tpAttrInfo{};
+    tpAttrInfo.tpAttr.at = 3U;
+    tpAttrInfo.tpAttr.retryTimesInit = 0U;
+    EXPECT_EQ(TpMgr::CalcTaTimeout(tpAttrInfo), 24U);
+}
+
+TEST_F(TpMgrTest, ReleaseTpAttr_NotFound_Expect_NotFound)
+{
+    TpMgr &mgr = TpMgr::GetInstance(0);
+    TpAttrInfo tpAttrInfo{};
+    EXPECT_EQ(mgr.ReleaseTpAttr(0xDEADULL, tpAttrInfo), HCCL_E_NOT_FOUND);
+}
+
+TEST_F(TpMgrTest, ReleaseTpInfo_LocNotFound_Expect_NotFound)
+{
+    TpMgr &mgr = TpMgr::GetInstance(0);
+    const GetTpInfoParam param = MakeParam("10.10.99.1", "10.10.99.2", TpProtocol::RTP, 0U);
+    TpInfo tpInfo{};
+    EXPECT_EQ(mgr.ReleaseTpInfo(param, tpInfo), HCCL_E_NOT_FOUND);
+}
+
+TEST_F(TpMgrTest, GetTpInfo_PcieCtp_Expect_Success)
+{
+    TpMgr &mgr = TpMgr::GetInstance(0);
+    const GetTpInfoParam param = MakeParam("10.10.30.1", "10.10.30.2", TpProtocol::CTP, 1U);
+    TpInfo tpInfo{};
+    EXPECT_EQ(PollGetTpInfo(mgr, param, tpInfo), HCCL_SUCCESS);
+    EXPECT_NE(tpInfo.tpHandle, 0U);
+}
+
+TEST_F(TpMgrTest, GetTpInfo_InvalidProtocol_Expect_NotSupport)
+{
+    TpMgr &mgr = TpMgr::GetInstance(0);
+    GetTpInfoParam param = MakeParam("10.10.31.1", "10.10.31.2", TpProtocol::CTP, 0U);
+    param.tpProtocol = static_cast<TpProtocol>(99);
+    TpInfo tpInfo{};
+    EXPECT_EQ(mgr.GetTpInfo(param, tpInfo), HCCL_E_NOT_SUPPORT);
+}
+
+TEST_F(TpMgrTest, GetTpTotalTimeout_MaxGear_Returns4000)
+{
+    TpAttrInfo tpAttrInfo{};
+    tpAttrInfo.tpAttr.at = 3;
+    tpAttrInfo.tpAttr.retryTimesInit = 0;
+    uint32_t tpTimeOutMs = 0;
+    EXPECT_EQ(TpMgr::GetTpTotalTimeout(tpAttrInfo, tpTimeOutMs), HCCL_SUCCESS);
+    EXPECT_EQ(tpTimeOutMs, 4000U);
+}
+
+TEST_F(TpMgrTest, GetTpTotalTimeout_LargeAtGear_UsesDefault)
+{
+    TpAttrInfo tpAttrInfo{};
+    tpAttrInfo.tpAttr.at = 200;
+    tpAttrInfo.tpAttr.retryTimesInit = 0;
+    uint32_t tpTimeOutMs = 0;
+    EXPECT_EQ(TpMgr::GetTpTotalTimeout(tpAttrInfo, tpTimeOutMs), HCCL_SUCCESS);
+    EXPECT_EQ(tpTimeOutMs, 1000U);
+}
+
+TEST_F(TpMgrTest, ReleaseTpInfo_RmtNotFound_Expect_NotFound)
+{
+    TpMgr &mgr = TpMgr::GetInstance(0);
+    const GetTpInfoParam paramGet = MakeParam("10.10.32.1", "10.10.32.2", TpProtocol::RTP, 0U);
+    TpInfo tpInfo{};
+    ASSERT_EQ(PollGetTpInfo(mgr, paramGet, tpInfo), HCCL_SUCCESS);
+    const GetTpInfoParam paramRelease = MakeParam("10.10.32.1", "10.10.32.9", TpProtocol::RTP, 0U);
+    EXPECT_EQ(mgr.ReleaseTpInfo(paramRelease, tpInfo), HCCL_E_NOT_FOUND);
+    EXPECT_EQ(mgr.ReleaseTpInfo(paramGet, tpInfo), HCCL_SUCCESS);
+}
+
+TEST_F(TpMgrTest, GetTpInfo_Rtp_Qos7_Expect_Success)
+{
+    TpMgr &mgr = TpMgr::GetInstance(0);
+    const GetTpInfoParam param = MakeParam("10.10.33.1", "10.10.33.2", TpProtocol::RTP, 7U);
+    TpInfo tpInfo{};
+    EXPECT_EQ(PollGetTpInfo(mgr, param, tpInfo), HCCL_SUCCESS);
+    EXPECT_NE(tpInfo.tpHandle, 0U);
+}
+
+TEST_F(TpMgrTest, GetTpInfo_Ctp_Qos0_Expect_Success)
+{
+    TpMgr &mgr = TpMgr::GetInstance(0);
+    const GetTpInfoParam param = MakeParam("10.10.34.1", "10.10.34.2", TpProtocol::CTP, 0U);
+    TpInfo tpInfo{};
+    EXPECT_EQ(PollGetTpInfo(mgr, param, tpInfo), HCCL_SUCCESS);
+    EXPECT_NE(tpInfo.tpHandle, 0U);
+}
+
+TEST_F(TpMgrTest, CalcTaTimeout_When_EnvZero_Expect_Upgraded)
+{
+    UbTimeoutEnvGuard envGuard("0");
+
+    TpAttrInfo tpAttrInfo{};
+    tpAttrInfo.tpAttr.at = 0U;
+    tpAttrInfo.tpAttr.retryTimesInit = 0U;
+    uint8_t result = TpMgr::CalcTaTimeout(tpAttrInfo);
+    EXPECT_GT(result, 0U);
+}
+
+TEST_F(TpMgrTest, GetTpInfo_CtpCacheHit_Expect_Success)
+{
+    TpMgr &mgr = TpMgr::GetInstance(0);
+    const GetTpInfoParam param = MakeParam("10.10.35.1", "10.10.35.2", TpProtocol::CTP, 3U);
+    TpInfo tpInfo{};
+    ASSERT_EQ(PollGetTpInfo(mgr, param, tpInfo), HCCL_SUCCESS);
+    EXPECT_EQ(mgr.GetTpInfo(param, tpInfo), HCCL_SUCCESS);
+}
+
+TEST_F(TpMgrTest, GetTpTotalTimeout_ZeroAtGear_Returns16)
+{
+    TpAttrInfo tpAttrInfo{};
+    tpAttrInfo.tpAttr.at = 0;
+    tpAttrInfo.tpAttr.retryTimesInit = 0;
+    uint32_t tpTimeOutMs = 0;
+    EXPECT_EQ(TpMgr::GetTpTotalTimeout(tpAttrInfo, tpTimeOutMs), HCCL_SUCCESS);
+    EXPECT_EQ(tpTimeOutMs, 16U);
+}

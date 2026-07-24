@@ -590,7 +590,7 @@ HcclResult TransportIbverbs::GetNicHandle()
     // 获取 nicRdmaHandle
     auto itSocket = tmpSocketMap.find(localIpAddr);
     if (itSocket == tmpSocketMap.end()) {
-        HCCL_ERROR("[Get][NicHandle]In get nic handle, can not find socket handle, handle size[%u], "\
+        HCCL_ERROR("[Get][NicHandle]In get nic handle, can not find socket handle, handle size[%zu], "\
             "local ip[%s]", tmpSocketMap.size(), localIpAddr.GetReadableAddress());
         return HCCL_E_PARA;
     }
@@ -1746,7 +1746,7 @@ HcclResult TransportIbverbs::RxAsync(UserMemType srcMemType, u64 srcOffset, void
 
 HcclResult TransportIbverbs::RxAsync(std::vector<RxMemoryInfo>& rxMems, Stream &stream)
 {
-    CHK_PRT_RET(rxMems.size() == 0, HCCL_ERROR("Invalid rxMem size[%u]", rxMems.size()), HCCL_E_PARA);
+    CHK_PRT_RET(rxMems.size() == 0, HCCL_ERROR("Invalid rxMem size[%zu]", rxMems.size()), HCCL_E_PARA);
     for (auto& mem : rxMems) {
         HCCL_DEBUG("RX dst[%p] len[%llu] dstOffset[%llu]", mem.dst, mem.len, mem.srcOffset);
     }

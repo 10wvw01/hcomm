@@ -82,7 +82,7 @@ using HcclUs = std::chrono::steady_clock::time_point;
 #define TIME_NOW() ({ std::chrono::steady_clock::now(); })
 #define CHECK_WARNTIME(x, warntime) do { \
     if ((x) > (warntime))                    \
-        HCCL_WARNING("over warning Time\n"); \
+        HCCL_WARNING("over warning Time"); \
 } while (0)
 
 #ifdef TIME_PROFILING
@@ -91,7 +91,7 @@ using HcclUs = std::chrono::steady_clock::time_point;
         auto startTime = TIME_NOW(); \
         auto timeGap = TIME_NOW() - startTime; \
         x; \
-        HCCL_ERROR("Time Cost: cost time %llu us %s", TAKE_TIME_US((TIME_NOW() - startTime), (3 * timeGap)), #x); \
+        HCCL_ERROR("Time Cost: cost time %lld us %s", TAKE_TIME_US((TIME_NOW() - startTime), (3 * timeGap)).count(), #x); \
     } while (0)
 #else
 #define TIME_PRINT(x) \

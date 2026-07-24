@@ -445,3 +445,129 @@ TEST_F(HcclChannelDescTest, Ut_ProcessRoceChannelDesc_When_HcclQos6_MapsSlAndTcF
     MOCKER(RaGetHccnCfg).stubs().will(invoke(StubRaGetHccnCfgRoceQosDscp));
     ExpectRoceSlTcInHcommChannelDesc(6U, 6U, static_cast<uint8_t>(70U << 2U));
 }
+
+TEST_F(HcclChannelDescTest, Ut_ProcessUbChannelDesc_When_UbcTp_QosUnset_UsesUbQosDefault)
+{
+    hccl::hcclComm hcclComm;
+    HcclChannelDesc channelDesc{};
+    HcclChannelDesc channelDescFinal{};
+    channelDesc.channelProtocol = COMM_PROTOCOL_UBC_TP;
+    HcclResult ret = ProcessUbChannelDesc(channelDesc, channelDescFinal, &hcclComm);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(HcclChannelDescTest, Ut_ProcessUbChannelDesc_When_Ubg_Expect_Success)
+{
+    hccl::hcclComm hcclComm;
+    HcclChannelDesc channelDesc{};
+    HcclChannelDesc channelDescFinal{};
+    channelDesc.channelProtocol = COMM_PROTOCOL_UBG;
+    HcclResult ret = ProcessUbChannelDesc(channelDesc, channelDescFinal, &hcclComm);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(HcclChannelDescTest, Ut_ProcessRoceChannelDesc_When_RetryIntervalValid_Expect_Success)
+{
+    hccl::hcclComm hcclComm;
+    HcclChannelDesc channelDesc{};
+    HcclChannelDesc channelDescFinal{};
+    channelDesc.channelProtocol = COMM_PROTOCOL_ROCE;
+    channelDesc.roceAttr.retryInterval = 10;
+    channelDesc.roceAttr.retryCnt = 3;
+    HcclResult ret = ProcessRoceChannelDesc(channelDesc, channelDescFinal, &hcclComm);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(HcclChannelDescTest, Ut_ProcessRoceChannelDesc_When_RetryCntValid_Expect_Success)
+{
+    hccl::hcclComm hcclComm;
+    HcclChannelDesc channelDesc{};
+    HcclChannelDesc channelDescFinal{};
+    channelDesc.channelProtocol = COMM_PROTOCOL_ROCE;
+    channelDesc.roceAttr.retryInterval = 8;
+    channelDesc.roceAttr.retryCnt = 5;
+    HcclResult ret = ProcessRoceChannelDesc(channelDesc, channelDescFinal, &hcclComm);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(HcclChannelDescTest, Ut_ProcessUbChannelDesc_When_Uboe_Expect_Success)
+{
+    hccl::hcclComm hcclComm;
+    HcclChannelDesc channelDesc{};
+    HcclChannelDesc channelDescFinal{};
+    channelDesc.channelProtocol = COMM_PROTOCOL_UBOE;
+    HcclResult ret = ProcessUbChannelDesc(channelDesc, channelDescFinal, &hcclComm);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(HcclChannelDescTest, Ut_ProcessRoceChannelDesc_When_RetryIntervalBoundary5_Expect_Success)
+{
+    hccl::hcclComm hcclComm;
+    HcclChannelDesc channelDesc{};
+    HcclChannelDesc channelDescFinal{};
+    channelDesc.channelProtocol = COMM_PROTOCOL_ROCE;
+    channelDesc.roceAttr.retryInterval = 5;
+    channelDesc.roceAttr.retryCnt = 1;
+    HcclResult ret = ProcessRoceChannelDesc(channelDesc, channelDescFinal, &hcclComm);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(HcclChannelDescTest, Ut_ProcessRoceChannelDesc_When_RetryIntervalBoundary24_Expect_Success)
+{
+    hccl::hcclComm hcclComm;
+    HcclChannelDesc channelDesc{};
+    HcclChannelDesc channelDescFinal{};
+    channelDesc.channelProtocol = COMM_PROTOCOL_ROCE;
+    channelDesc.roceAttr.retryInterval = 24;
+    channelDesc.roceAttr.retryCnt = 7;
+    HcclResult ret = ProcessRoceChannelDesc(channelDesc, channelDescFinal, &hcclComm);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(HcclChannelDescTest, Ut_ProcessRoceChannelDesc_When_InvalidRetryIntervalBelow5_Expect_EPara)
+{
+    hccl::hcclComm hcclComm;
+    HcclChannelDesc channelDesc{};
+    HcclChannelDesc channelDescFinal{};
+    channelDesc.channelProtocol = COMM_PROTOCOL_ROCE;
+    channelDesc.roceAttr.retryInterval = 4;
+    channelDesc.roceAttr.retryCnt = 1;
+    HcclResult ret = ProcessRoceChannelDesc(channelDesc, channelDescFinal, &hcclComm);
+    EXPECT_EQ(ret, HCCL_E_PARA);
+}
+
+TEST_F(HcclChannelDescTest, Ut_ProcessRoceChannelDesc_When_InvalidRetryIntervalAbove24_Expect_EPara)
+{
+    hccl::hcclComm hcclComm;
+    HcclChannelDesc channelDesc{};
+    HcclChannelDesc channelDescFinal{};
+    channelDesc.channelProtocol = COMM_PROTOCOL_ROCE;
+    channelDesc.roceAttr.retryInterval = 25;
+    channelDesc.roceAttr.retryCnt = 1;
+    HcclResult ret = ProcessRoceChannelDesc(channelDesc, channelDescFinal, &hcclComm);
+    EXPECT_EQ(ret, HCCL_E_PARA);
+}
+
+TEST_F(HcclChannelDescTest, Ut_ProcessRoceChannelDesc_When_InvalidRetryCnt0_Expect_EPara)
+{
+    hccl::hcclComm hcclComm;
+    HcclChannelDesc channelDesc{};
+    HcclChannelDesc channelDescFinal{};
+    channelDesc.channelProtocol = COMM_PROTOCOL_ROCE;
+    channelDesc.roceAttr.retryInterval = 10;
+    channelDesc.roceAttr.retryCnt = 0;
+    HcclResult ret = ProcessRoceChannelDesc(channelDesc, channelDescFinal, &hcclComm);
+    EXPECT_EQ(ret, HCCL_E_PARA);
+}
+
+TEST_F(HcclChannelDescTest, Ut_ProcessRoceChannelDesc_When_InvalidRetryCnt8_Expect_EPara)
+{
+    hccl::hcclComm hcclComm;
+    HcclChannelDesc channelDesc{};
+    HcclChannelDesc channelDescFinal{};
+    channelDesc.channelProtocol = COMM_PROTOCOL_ROCE;
+    channelDesc.roceAttr.retryInterval = 10;
+    channelDesc.roceAttr.retryCnt = 8;
+    HcclResult ret = ProcessRoceChannelDesc(channelDesc, channelDescFinal, &hcclComm);
+    EXPECT_EQ(ret, HCCL_E_PARA);
+}

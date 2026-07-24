@@ -82,7 +82,7 @@ HcclResult HccdImplPml::Init(HcclCommParams &params, const RankTable_t &rankTabl
     CHK_RET(GetRankInfoList(rankTable));
 
     for (u32 i = 0; i < rankInfoList_.size(); i++) {
-        HCCL_DEBUG(" host ip: %s host port: %u dev phy id: %d", rankInfoList_[i].hostIp.GetReadableAddress(),
+        HCCL_DEBUG(" host ip: %s host port: %u dev phy id: %u", rankInfoList_[i].hostIp.GetReadableAddress(),
             rankInfoList_[i].hostPort, rankInfoList_[i].devicePhyId);
         if (rankInfoList_[i].userRank == userRank_) {
             devIpAddr_ = rankInfoList_[i].nicIp;
@@ -108,7 +108,7 @@ HcclResult HccdImplPml::Init(HcclCommParams &params, const RankTable_t &rankTabl
         HCCL_ERROR("[HcclImplBase][Init]errNo[0x%016llx] collectiveid[%s] parameter initialization failed",
         HCCL_ERROR_CODE(ret), rankTable.collectiveId.c_str()), ret);
 
-    CHK_PRT_RET(devIpAddr_.empty(), HCCL_ERROR("[HcclImplBase][Init]devIpAddr_ size[%llu] "
+    CHK_PRT_RET(devIpAddr_.empty(), HCCL_ERROR("[HcclImplBase][Init]devIpAddr_ size[%zu] "
         "should be greater than 0.", devIpAddr_.size()), HCCL_E_UNAVAIL);
 
     if (params.attr.mode != WorkMode::HCCL_MODE_AI_CPU && params.attr.mode != WorkMode::HCCL_MODE_PS) {
@@ -185,14 +185,14 @@ bool HccdImplPml::CompareWithDevicePhyId(const RankInfo_t &left, const RankInfo_
 HcclResult HccdImplPml::InitTcpMode(const RankTable_t &rankTable) const
 {
     bool isTcpMode = false;
-    HCCL_INFO("[TcpMode][%u] [1:TCP, 2:RDMA, 3:RESERVED]", GetExternalInputProtocolType());
+    HCCL_INFO("[TcpMode][%d] [1:TCP, 2:RDMA, 3:RESERVED]", static_cast<int>(GetExternalInputProtocolType()));
     if (GetExternalInputProtocolType() == ProtocolType::TCP) {
         isTcpMode = true;
     } else if (GetExternalInputProtocolType() == ProtocolType::RDMA) {
     // 通信协议选择RDMA
     } else {
         isTcpMode = (rankTable.nicDeploy == NICDeployment::NIC_DEPLOYMENT_HOST);
-        HCCL_INFO("[Init][TcpMode]isTcpMode[%d] nicDeploy[%d]", isTcpMode, rankTable.nicDeploy);
+        HCCL_INFO("[Init][TcpMode]isTcpMode[%d] nicDeploy[%d]", isTcpMode, static_cast<int>(rankTable.nicDeploy));
     }
     SetTcpMode(isTcpMode);
     return HCCL_SUCCESS;
@@ -293,7 +293,7 @@ HcclResult HccdImplPml::InitPara(const std::string &colectiveId)
 
 HcclResult HccdImplPml::InitHeterogRaResource(const RankTable_t &rankTable)
 {
-    CHK_PRT_RET(rankTable.rankList.size() != userRankSize_, HCCL_ERROR("[Init][HeterogRaResourc] rank list size[%u]" \
+    CHK_PRT_RET(rankTable.rankList.size() != userRankSize_, HCCL_ERROR("[Init][HeterogRaResourc] rank list size[%zu]" \
         " is different from user rank size[%u]", rankTable.rankList.size(), userRankSize_), HCCL_E_PARA);
     ranksPort_.resize(userRankSize_, 0);
     for (auto rankInfo : rankTable.rankList) {

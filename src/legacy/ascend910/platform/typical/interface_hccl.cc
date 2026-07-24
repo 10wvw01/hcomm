@@ -623,7 +623,7 @@ HcclResult HcclGetCqeErrInfoList(struct HcclErrCqeInfo *infoList, uint32_t *num)
         time_t tmpt = static_cast<time_t>(errCqeList[i].time.tv_sec);
         struct tm errTime;
         localtime_r(&tmpt, &errTime);
-        HCCL_INFO("[HcclGetCqeErrInfoList] Err Cqe status[%d], qpn[%d], time[%04u-%02d-%02d %02d:%0d:%02d.%06u]", 
+        HCCL_INFO("[HcclGetCqeErrInfoList] Err Cqe status[%u], qpn[%u], time[%04u-%02d-%02d %02d:%02d:%02d.%06u]", 
             errCqeList[i].status, errCqeList[i].qpn, errTime.tm_year + TIME_FROM_1900,
             errTime.tm_mon + 1,
             errTime.tm_mday,
