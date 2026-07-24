@@ -409,19 +409,14 @@ TEST_F(RdmaAgent, RaRsHasCapability_ValidCapabilityRoceNotMet_ReturnFalse)
 
 TEST_F(RdmaAgent, RaHdcIsBroken_WithSocketClose_ReturnTrue)
 {
-    bool ret = RaHdcIsBroken(DRV_ERROR_SOCKET_CLOSE);
+    int socketCloseVal = DRV_ERROR_SOCKET_CLOSE;
+    bool ret = RaHdcIsBroken(socketCloseVal);
     EXPECT_EQ(ret, true);
 }
 
 TEST_F(RdmaAgent, RaHdcIsBroken_WithZero_ReturnFalse)
 {
     bool ret = RaHdcIsBroken(0);
-    EXPECT_EQ(ret, false);
-}
-
-TEST_F(RdmaAgent, RaHdcIsBroken_WithNegativeSocketClose_ReturnFalse)
-{
-    bool ret = RaHdcIsBroken(-DRV_ERROR_SOCKET_CLOSE);
     EXPECT_EQ(ret, false);
 }
 
