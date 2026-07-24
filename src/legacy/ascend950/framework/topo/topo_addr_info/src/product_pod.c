@@ -71,7 +71,7 @@ static int ProcessLayerMesh(int npu_id, NetLayer *layer, UEList *ueList, struct 
 {
     char net_instance_id[MAX_INSTANCE_ID_LEN] = {0};
     sprintf_s(
-        net_instance_id, sizeof(net_instance_id), "sp%ld_srv%ld", spod_info->super_pod_id, spod_info->server_index);
+        net_instance_id, sizeof(net_instance_id), "sp%u_srv%u", spod_info->super_pod_id, spod_info->server_index);
     NetLayerInit(layer, PRODUCT_MESH_LEVEL, net_instance_id);
     NetLayerSetNetType(layer, NET_TYPE_MESH);
 
@@ -141,7 +141,7 @@ static int ProcessLayerClos(
     int npu_id, unsigned int mainBoardId, NetLayer *layer, UEList *ueList, struct dcmi_spod_info *spod_info)
 {
     char net_instance_id[MAX_INSTANCE_ID_LEN] = {0};
-    sprintf_s(net_instance_id, sizeof(net_instance_id), "superpod_%ld", spod_info->super_pod_id);
+    sprintf_s(net_instance_id, sizeof(net_instance_id), "superpod_%u", spod_info->super_pod_id);
     NetLayerInit(layer, PRODUCT_CLOS_LEVEL, net_instance_id);
     NetLayerSetNetType(layer, NET_TYPE_CLOS);
 

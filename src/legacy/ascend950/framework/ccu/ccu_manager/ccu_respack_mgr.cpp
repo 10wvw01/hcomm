@@ -36,7 +36,7 @@ void CcuResPackMgr::Fallback()
 {
     for (u32 idx = 0; idx < unConfirmedNum; ++idx) {
         if (resPacks[idx].handles.size() != 0) {
-            HCCL_WARNING("[CcuResPackMgr][Fallback]resPacks idx[%u] has handles size[%u], not empty", idx,
+            HCCL_WARNING("[CcuResPackMgr][Fallback]resPacks idx[%u] has handles size[%zu], not empty", idx,
                          resPacks[idx].handles.size());
         }
         resPacks.pop_back();

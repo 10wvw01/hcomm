@@ -72,7 +72,7 @@ HcclResult CcuTransportMgr::PrepareCreate(const LinkData &link, CcuTransport *&t
     auto ret = CreateTransportByLink(link, transport);
     if (ret == HcclResult::HCCL_E_UNAVAIL) {
         HCCL_WARNING("[CcuTransportMgr::%s]Fail to create CcuTransport. "
-            "The above error log can be ignores.",  __func__);
+            "The above error log can be ignored.",  __func__);
         comm->PrintChannelInfoCallback();
     }
 
@@ -184,7 +184,7 @@ void CcuTransportMgr::WaitTransportsReady(vector<std::pair<CcuTransport*, LinkDa
 
         if ((std::chrono::steady_clock::now() - startTime) >= timeout) {
             string timeoutMsg = StringFormat("CcuTransportMgr::WaitTransportReady timeout, commId[%s]", comm->GetId().c_str());
-            HCCL_ERROR(timeoutMsg.c_str());
+            HCCL_ERROR("%s", timeoutMsg.c_str());
             DumpNotReadyTransports(transports);
             // 上报EI0006
             RPT_INPUT_ERR(true, "EI0006", std::vector<std::string>({"reason"}),
@@ -196,7 +196,7 @@ void CcuTransportMgr::WaitTransportsReady(vector<std::pair<CcuTransport*, LinkDa
 
 void CcuTransportMgr::DumpNotReadyTransports(vector<std::pair<CcuTransport*, LinkData>> &transports) const
 {
-    HCCL_ERROR("Dump ccu timeout transport info, transport size[%u]", transports.size());
+    HCCL_ERROR("Dump ccu timeout transport info, transport size[%zu]", transports.size());
     for (auto transIter = transports.begin(); transIter != transports.end(); ++transIter) {
         string allStr = (*transIter).first->Describe();
  	    size_t pos = allStr.find("Socket");
@@ -296,11 +296,11 @@ void CcuTransportMgr::Clean()
             HCCL_ERROR("[%s]delete jetty[%llu] fail", __func__, failJetty);
         }
         if (ret == HCCL_E_INTERNAL || ret == HCCL_E_TIMEOUT) {
-            HCCL_ERROR("[%s]HrtRaCtxQpDestoryBatch finish, ret[%u], rdmaHandle[%p], originalJettyCount[%u], undeleteJettyCount[%u]",
+            HCCL_ERROR("[%s]HrtRaCtxQpDestoryBatch finish, ret[%d], rdmaHandle[%p], originalJettyCount[%zu], undeleteJettyCount[%zu]",
                 __func__, ret, rdmaHandle, delJettys.size(), failJettyHandles.size());
             continue;
         } else {
-            HCCL_INFO("[%s]HrtRaCtxQpDestoryBatch finish, ret[%u], rdmaHandle[%p], originalJettyCount[%u], undeleteJettyCount[%u]",
+            HCCL_INFO("[%s]HrtRaCtxQpDestoryBatch finish, ret[%d], rdmaHandle[%p], originalJettyCount[%zu], undeleteJettyCount[%zu]",
                 __func__, ret, rdmaHandle, delJettys.size(), failJettyHandles.size());
         }
         failJettyHandles.clear();

@@ -190,7 +190,7 @@ static void SaveDfxTaskInfo(const CommunicatorImpl &comm, const TaskParam &taskP
     std::unique_ptr<TaskInfo> taskInfo = std::make_unique<TaskInfo>(streamId, taskId, remoteRankId, taskParam, 
         comm.GetMirrorTaskManager().GetCurrDfxOpInfo(), isMaster);
  
-    HCCL_INFO("Begin to AddTaskInfo: streamId[%lu], taskId[%lu], remoteRankId[%u].", streamId, taskId, remoteRankId);
+    HCCL_INFO("Begin to AddTaskInfo: streamId[%u], taskId[%u], remoteRankId[%u].", streamId, taskId, remoteRankId);
     comm.GetMirrorTaskManager().AddTaskInfo(std::move(taskInfo));
 }
 
@@ -567,7 +567,7 @@ static void LaunchCcuTasks(vector<CcuTaskParam> params, const Stream *stream, Ta
 
         for (std::size_t i = 0; i < taskInfo.argSize; i++) { // args 大小为 13
             if (i == TOKEN_VALUE_INDEX) { continue; }
-            HCCL_INFO("arg[%lu] = %lu", i, taskInfo.args[i]);
+            HCCL_INFO("arg[%zu] = %llu", i, taskInfo.args[i]);
         }
         HrtCcuLaunch(taskInfo, stream->GetPtr());
     }

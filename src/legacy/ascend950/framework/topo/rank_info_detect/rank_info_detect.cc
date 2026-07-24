@@ -268,7 +268,7 @@ void RankInfoDetect::GetRootHandle(HcclRootHandleV2 &rootHandle)
     identifier_.append("_");
     identifier_.append(to_string(timestamp));
     CHK_PRT_THROW((identifier_.length() >= ROOTINFO_INDENTIFIER_MAX_LENGTH),
-        HCCL_ERROR("[RankInfoDetect::%s] rootInfo identifier len[%u] is invalid.", __func__, identifier_.length()),
+        HCCL_ERROR("[RankInfoDetect::%s] rootInfo identifier len[%zu] is invalid.", __func__, identifier_.length()),
         InternalException, "identifier error");
 
     s32 sRet = memcpy_s(
@@ -323,7 +323,7 @@ void RankInfoDetect::WaitComplete(u32 listenPort, u32 listenStatus) const
                 RPT_INPUT_ERR(true, "EI0015", std::vector<std::string>({"error_reason"}),
                     std::vector<std::string>({StringFormat("Receiving message from the root node timed out "
                         "after %lld seconds. Timeout was set to %lld seconds. Check whether node %s reports an error.",
-                        static_cast<long long>(elapsed.count()), static_cast<long long>(timeout.count()),
+                        elapsed, timeout,
                         identifier_.c_str())}));
                 THROW<TimeoutException>(StringFormat("[RankInfoDetect::%s] wait port[%u] complete timeout[%lld s]",
                     __func__, listenPort, elapsed));

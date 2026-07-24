@@ -268,7 +268,7 @@ const u64 HCCL_MODULE_ID       = 5;
             HCCL_ERROR("[%s]Failed, exception caught:%s", __func__, e.what());     \
             auto backTraces = e.GetBackTraceStrings();                             \
             std::for_each(backTraces.begin(), backTraces.end(), [](string item) {  \
-                HCCL_ERROR(item.c_str());                                          \
+                HCCL_ERROR("%s", item.c_str());                                          \
             });                                                                    \
             retExp;                                                                \
         } catch (std::exception & e) {                                             \

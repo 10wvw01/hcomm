@@ -229,7 +229,7 @@ void InitAicpuLocBufLite(HcclAicpuLocBufLite &lite, u64 addr, u64 size, const st
     lite.size       = size;
     lite.tokenId    = tokenPair.first;
     lite.tokenValue = tokenPair.second;
-    HCCL_INFO("InitAicpuLocBufLite %s, addr=0x%llx, size=0x%llx", desc.c_str(), addr, size);
+    HCCL_INFO("InitAicpuLocBufLite %s, addr=0x%llu, size=0x%llu", desc.c_str(), addr, size);
 }
 
 void CollServiceAiCpuImpl::SetOpbaseBufferParam(HcclKernelLaunchParam &param, CommunicatorImpl *comm, CollOperator &op) const
@@ -732,7 +732,7 @@ void CollServiceAiCpuImpl::Resume()
     HCCL_INFO("[NsRecovery][Resume] CollServiceAiCpuImpl::Resume, PackAllTransportData end.");
     
     shared_ptr<DevBuffer> devMem = make_shared<DevBuffer>(buffer.size()); // 申请device内存
-    HCCL_INFO("[NsRecovery][Resume] devMem->GetAddr(): 0x%llx, devMem->GetSize(): %llu", devMem->GetAddr(), devMem->GetSize());
+    HCCL_INFO("[NsRecovery][Resume] devMem->GetAddr(): 0x%llx, devMem->GetSize(): %zu", devMem->GetAddr(), devMem->GetSize());
     HrtMemcpy(reinterpret_cast<void *>(devMem->GetAddr()), devMem->GetSize(), buffer.data(), buffer.size(),
               RT_MEMCPY_HOST_TO_DEVICE); // H2D拷贝，将资源拷贝到device内存
 

@@ -86,7 +86,7 @@ public:
             }
             fullmesh = false;  // 多链路场景，非fullmesh
         } else {
-            HCCL_ERROR("[LinkData][Constructor]path.links.size()[%u] is invalid", path.links.size());
+            HCCL_ERROR("[LinkData][Constructor]path.links.size()[%zu] is invalid", path.links.size());
             fullmesh = false;  // 无效场景，默认为false
         }
         UpdateIpAddrWithPCIE();
