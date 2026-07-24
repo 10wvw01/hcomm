@@ -182,3 +182,32 @@ TEST_F(EndpointMonitorTest, Ut_ProcessUbAsyncEvents_RemoveEpHandleToEndpointMoni
     EXPECT_EQ(g_monitor.epHandleSet_.size(), 0);
     g_monitor.epHandleSet_.clear();
 }
+
+TEST_F(EndpointMonitorTest, Ut_RemoveEpHandleFromEndpointMonitor_When_NotInSet_Expect_NoChange)
+{
+    EndpointDesc desc;
+    UtStubEndpoint myUtEndpoint(desc);
+    g_monitor.epHandleSet_.clear();
+    g_monitor.RemoveEpHandleFromEndpointMonitor(reinterpret_cast<EndpointHandle>(&myUtEndpoint));
+    EXPECT_EQ(g_monitor.epHandleSet_.size(), 0u);
+}
+
+TEST_F(EndpointMonitorTest, Ut_EpHandleSet_When_InsertDuplicate_Expect_SizeOne)
+{
+    u64 handleVal = 0xABCD;
+    g_monitor.epHandleSet_.clear();
+    g_monitor.epHandleSet_.emplace(handleVal);
+    g_monitor.epHandleSet_.emplace(handleVal);
+    EXPECT_EQ(g_monitor.epHandleSet_.size(), 1u);
+    g_monitor.epHandleSet_.clear();
+}
+
+TEST_F(EndpointMonitorTest, Ut_RemoveEpHandleFromEndpointMonitor_When_NullHandle_Expect_NoChange)
+{
+    u64 handleVal = 0x1234;
+    g_monitor.epHandleSet_.clear();
+    g_monitor.epHandleSet_.emplace(handleVal);
+    g_monitor.RemoveEpHandleFromEndpointMonitor(nullptr);
+    EXPECT_EQ(g_monitor.epHandleSet_.size(), 1u);
+    g_monitor.epHandleSet_.clear();
+}

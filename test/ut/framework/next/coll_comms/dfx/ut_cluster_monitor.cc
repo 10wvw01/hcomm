@@ -945,3 +945,92 @@ TEST_F(ClusterMonitorTest, Ut_InsertClusterMonitorCtx_When_GetLinksSuccess_ZeroL
 
     GlobalMockObject::verify();
 }
+
+TEST_F(ClusterMonitorTest, Ut_FormatUID_When_NormalInput_Expect_CorrectFormat)
+{
+    ClusterUIDCxt cxt("netInst_123", 5);
+    ClusterUIDType uid = g_monitor.FormatUID(cxt);
+    std::string uidStr = g_monitor.GetUID(uid);
+    EXPECT_NE(uidStr.find("netInst_123"), std::string::npos);
+    EXPECT_NE(uidStr.find("5"), std::string::npos);
+}
+
+TEST_F(ClusterMonitorTest, Ut_FormatUID_When_EmptyNetInstId_Expect_StillFormatted)
+{
+    ClusterUIDCxt cxt("", 0);
+    ClusterUIDType uid = g_monitor.FormatUID(cxt);
+    std::string uidStr = g_monitor.GetUID(uid);
+    EXPECT_FALSE(uidStr.empty());
+}
+
+TEST_F(ClusterMonitorTest, Ut_SetStatus_When_StatusUnchanged_Expect_NoBroadcast)
+{
+    ClusterUIDType uid{};
+    int ret = memcpy_s(uid.id, sizeof(uid.id), "test/0", sizeof("test/0"));
+    ASSERT_EQ(ret, EOK);
+    g_monitor.uid2FrameStatusMap_.insert(uid, FrameStatus());
+    g_monitor.uid2FrameStatusMap_[uid].status = ClusterMonitorStatus::MONITOR_STATUS_OK;
+    g_monitor.SetStatus(uid, ClusterMonitorStatus::MONITOR_STATUS_OK, false);
+    EXPECT_EQ(g_monitor.uid2FrameStatusMap_[uid].status, ClusterMonitorStatus::MONITOR_STATUS_OK);
+    g_monitor.uid2FrameStatusMap_.erase(uid);
+}
+
+TEST_F(ClusterMonitorTest, Ut_SetStatus_When_StatusChanged_Expect_Updated)
+{
+    ClusterUIDType uid{};
+    int ret = memcpy_s(uid.id, sizeof(uid.id), "test2/0", sizeof("test2/0"));
+    ASSERT_EQ(ret, EOK);
+    g_monitor.uid2FrameStatusMap_.insert(uid, FrameStatus());
+    g_monitor.uid2FrameStatusMap_[uid].status = ClusterMonitorStatus::MONITOR_STATUS_OK;
+    g_monitor.SetStatus(uid, ClusterMonitorStatus::MONITOR_STATUS_LOST, false);
+    EXPECT_EQ(g_monitor.uid2FrameStatusMap_[uid].status, ClusterMonitorStatus::MONITOR_STATUS_LOST);
+    g_monitor.uid2FrameStatusMap_.erase(uid);
+}
+
+TEST_F(ClusterMonitorTest, Ut_ParseFrame_When_CorrectSrcDst_Expect_Success)
+{
+    ClusterMonitorFrame frame{};
+    int ret = memcpy_s(frame.src, sizeof(frame.src), "src/0", sizeof("src/0"));
+    ASSERT_EQ(ret, EOK);
+    ret = memcpy_s(frame.dst, sizeof(frame.dst), "dst/0", sizeof("dst/0"));
+    ASSERT_EQ(ret, EOK);
+    frame.msgType = ClusterMonitorMsgType::MONITOR_MSG_OK;
+    HcclResult result = g_monitor.ParseFrame(frame);
+    EXPECT_EQ(result, HCCL_SUCCESS);
+}
+
+TEST_F(ClusterMonitorTest, Ut_GetSamePlaneRank_When_Size1_Expect_NoConnection)
+{
+    std::vector<uint32_t> ranks = {0};
+    std::vector<std::pair<uint32_t, uint32_t>> connections;
+    g_monitor.GetSamePlaneRank(ranks, connections);
+    EXPECT_EQ(connections.size(), 0u);
+}
+
+TEST_F(ClusterMonitorTest, Ut_GetSamePlaneRank_When_Size2_Expect_SingleEdge)
+{
+    std::vector<uint32_t> ranks = {0, 1};
+    std::vector<std::pair<uint32_t, uint32_t>> connections;
+    g_monitor.GetSamePlaneRank(ranks, connections);
+    EXPECT_EQ(connections.size(), 1u);
+}
+
+TEST_F(ClusterMonitorTest, Ut_RegisterToClusterMonitor_When_RankSize1_Expect_Skip)
+{
+    HcclResult result = ClusterMonitor::RegisterToClusterMonitor(nullptr, 0, 1, "ut_comm");
+    EXPECT_EQ(result, HCCL_SUCCESS);
+}
+
+TEST_F(ClusterMonitorTest, Ut_MakeErrMsg_When_EmptyStatus_Expect_EmptyVec)
+{
+    std::map<ClusterUIDType, FrameStatus> emptyMap;
+    auto vec = g_monitor.MakeErrMsg(emptyMap);
+    EXPECT_TRUE(vec.empty());
+}
+
+TEST_F(ClusterMonitorTest, Ut_PrintEvents_When_EmptyMap_Expect_EmptyVec)
+{
+    std::map<ClusterUIDType, FrameStatus> emptyMap;
+    auto vec = g_monitor.PrintEvents(emptyMap);
+    EXPECT_TRUE(vec.empty());
+}

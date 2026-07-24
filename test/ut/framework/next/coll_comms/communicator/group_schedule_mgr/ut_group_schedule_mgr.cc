@@ -214,3 +214,148 @@ TEST_F(GroupScheduleMgrTest, Ut_pow2Up_When_InputPowerOfTwo_Expect_ReturnSameVal
     }
     EXPECT_EQ(power, expected);
 }
+
+TEST_F(GroupScheduleMgrTest, Ut_CalculateGroupSize_When_ZeroServerNum_Expect_InternalError)
+{
+    GroupScheduleMgr mgr;
+    mgr.serverNum_ = 0;
+    HcclResult ret = mgr.CalculateGroupSize();
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
+}
+
+TEST_F(GroupScheduleMgrTest, Ut_CalculateGroupSize_When_SingleServer_Expect_GroupSizeEqualsRankSize)
+{
+    GroupScheduleMgr mgr;
+    mgr.serverNum_ = 1;
+    mgr.rankSize_ = 8;
+    mgr.serverToRankSize_[0] = 8;
+    HcclResult ret = mgr.CalculateGroupSize();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(mgr.groupSize_, 8U);
+}
+
+TEST_F(GroupScheduleMgrTest, Ut_CalculateGroupSize_When_MultipleServers_Expect_GCDGroupSize)
+{
+    GroupScheduleMgr mgr;
+    mgr.serverNum_ = 2;
+    mgr.rankSize_ = 8;
+    mgr.serverToRankSize_[0] = 4;
+    mgr.serverToRankSize_[1] = 4;
+    HcclResult ret = mgr.CalculateGroupSize();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(mgr.groupSize_, 4U);
+}
+
+TEST_F(GroupScheduleMgrTest, Ut_CalculateGroupSize_When_UnevenServers_Expect_GCDGroupSize)
+{
+    GroupScheduleMgr mgr;
+    mgr.serverNum_ = 2;
+    mgr.rankSize_ = 6;
+    mgr.serverToRankSize_[0] = 4;
+    mgr.serverToRankSize_[1] = 2;
+    HcclResult ret = mgr.CalculateGroupSize();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(mgr.groupSize_, 2U);
+}
+
+TEST_F(GroupScheduleMgrTest, Ut_GetCurLocalRank_When_RankInFirstServer_Expect_CorrectLocalRank)
+{
+    GroupScheduleMgr mgr;
+    mgr.serverNum_ = 2;
+    mgr.userRank_ = 0;
+    mgr.serverToRankSize_[0] = 4;
+    mgr.serverToRankSize_[1] = 4;
+    mgr.serverToRankList_[0] = {0, 1, 2, 3};
+    mgr.serverToRankList_[1] = {4, 5, 6, 7};
+    uint32_t localRank = 0;
+    HcclResult ret = mgr.GetCurLocalRank(localRank);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(localRank, 0U);
+}
+
+TEST_F(GroupScheduleMgrTest, Ut_GetCurLocalRank_When_RankInSecondServer_Expect_CorrectLocalRank)
+{
+    GroupScheduleMgr mgr;
+    mgr.serverNum_ = 2;
+    mgr.userRank_ = 5;
+    mgr.serverToRankSize_[0] = 4;
+    mgr.serverToRankSize_[1] = 4;
+    mgr.serverToRankList_[0] = {0, 1, 2, 3};
+    mgr.serverToRankList_[1] = {4, 5, 6, 7};
+    uint32_t localRank = 0;
+    HcclResult ret = mgr.GetCurLocalRank(localRank);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(localRank, 1U);
+}
+
+TEST_F(GroupScheduleMgrTest, Ut_AppendGroupP2pTask_When_RecvTask_Expect_AddedToRecvQueue)
+{
+    GroupScheduleMgr mgr;
+    hccl::hcclComm mockHcclComm;
+    HcclComm comm = static_cast<HcclComm>(&mockHcclComm);
+    HcclP2pTask task;
+    HcclOpP2pDesc p2pDesc;
+    p2pDesc.cmdType = HcclCMDType::HCCL_CMD_RECV;
+    p2pDesc.remoteRank = 1;
+
+    SetupCollCommMocks();
+    MOCKER(HcclRankGraphGetInstSizeListByLayer)
+        .stubs()
+        .will(invoke(MockHcclRankGraphGetInstSizeListByLayer));
+
+    HcclResult ret = mgr.AppendGroupP2pTask(comm, task, p2pDesc);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    GlobalMockObject::verify();
+}
+
+TEST_F(GroupScheduleMgrTest, Ut_InitGroupPlanner_When_NullComm_Expect_PtrError)
+{
+    GroupScheduleMgr mgr;
+    HcclResult ret = mgr.InitGroupPlanner(nullptr);
+    EXPECT_EQ(ret, HCCL_E_PTR);
+}
+
+TEST_F(GroupScheduleMgrTest, Ut_ClearHcclGroupCommList_Expect_Empty)
+{
+    GetHcclGroupCommList().push_back(reinterpret_cast<HcclComm>(0x1000));
+    EXPECT_EQ(GetHcclGroupCommList().size(), 1u);
+    ClearHcclGroupCommList();
+    EXPECT_EQ(GetHcclGroupCommList().size(), 0u);
+}
+
+TEST_F(GroupScheduleMgrTest, Ut_AppendGroupP2pTask_When_MultipleTasks_Expect_IncrementCount)
+{
+    GroupScheduleMgr mgr;
+    hccl::hcclComm mockHcclComm;
+    HcclComm comm = static_cast<HcclComm>(&mockHcclComm);
+
+    SetupCollCommMocks();
+    MOCKER(HcclRankGraphGetInstSizeListByLayer)
+        .stubs()
+        .will(invoke(MockHcclRankGraphGetInstSizeListByLayer));
+
+    HcclP2pTask task;
+    HcclOpP2pDesc p2pDesc;
+    p2pDesc.cmdType = HcclCMDType::HCCL_CMD_SEND;
+    p2pDesc.remoteRank = 1;
+
+    ASSERT_EQ(mgr.AppendGroupP2pTask(comm, task, p2pDesc), HCCL_SUCCESS);
+
+    HcclOpP2pDesc p2pDesc2;
+    p2pDesc2.cmdType = HcclCMDType::HCCL_CMD_RECV;
+    p2pDesc2.remoteRank = 2;
+    EXPECT_EQ(mgr.AppendGroupP2pTask(comm, task, p2pDesc2), HCCL_SUCCESS);
+
+    EXPECT_EQ(GetHcclP2pTaskNums(), 2);
+    GlobalMockObject::verify();
+}
+
+TEST_F(GroupScheduleMgrTest, Ut_HcclP2pSchedulerGenerate_When_GroupSizeZero_Expect_InternalError)
+{
+    GroupScheduleMgr mgr;
+    mgr.serverNum_ = 0;
+    mgr.userRank_ = 0;
+    mgr.rankSize_ = 4;
+    HcclResult ret = mgr.HcclP2pSchedulerGenerate();
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
+}

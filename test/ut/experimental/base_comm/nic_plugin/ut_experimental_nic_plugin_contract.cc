@@ -117,4 +117,42 @@ TEST(ExperimentalNicPluginContract, ExportMacroKeepsExpectedSymbolNames)
     ExpectContains(ops, "extern \"C\" int32_t HcommNicPluginCreateChannel(void *epCtx,");
 }
 
+TEST(ExperimentalNicPluginContract, IsPluginHandleMacro_DistinguishesPluginFromNonPlugin)
+{
+    uintptr_t nonPluginHandle = 0x12345678U;
+    EXPECT_FALSE(IS_PLUGIN_HANDLE(nonPluginHandle));
+
+    uintptr_t pluginHandle = nonPluginHandle | PLUGIN_HANDLE_FLAG;
+    EXPECT_TRUE(IS_PLUGIN_HANDLE(pluginHandle));
+}
+
+TEST(ExperimentalNicPluginContract, PluginHandleFlag_IsHighBit)
+{
+    EXPECT_EQ(PLUGIN_HANDLE_FLAG, (static_cast<uintptr_t>(1U) << (sizeof(uintptr_t) * 8U - 1U)));
+}
+
+TEST(ExperimentalNicPluginContract, HcommNicPluginInfoStruct_HasExpectedFields)
+{
+    HcommNicPluginInfo info{};
+    EXPECT_STREQ(info.pluginName, "");
+    EXPECT_EQ(info.protocolCount, 0U);
+    EXPECT_EQ(info.magicWord, 0U);
+    EXPECT_EQ(info.version, 0U);
+    EXPECT_EQ(info.size, 0U);
+}
+
+TEST(ExperimentalNicPluginContract, EndpointCtxDefault_ExpectNullpointers)
+{
+    PluginEndpointCtx ctx{};
+    EXPECT_EQ(ctx.pluginEntry, nullptr);
+    EXPECT_EQ(ctx.epCtx, nullptr);
+}
+
+TEST(ExperimentalNicPluginContract, ChannelCtxDefault_ExpectNullpointers)
+{
+    PluginChannelCtx ctx{};
+    EXPECT_EQ(ctx.pluginEntry, nullptr);
+    EXPECT_EQ(ctx.chCtx, nullptr);
+}
+
 } // namespace

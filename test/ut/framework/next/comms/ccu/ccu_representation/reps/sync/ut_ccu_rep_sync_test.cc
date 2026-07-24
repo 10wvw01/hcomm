@@ -433,6 +433,81 @@ TEST_F(CcuRepRecordSharedNotifyTest, Describe)
     EXPECT_NE(desc.find("mask"), std::string::npos);
 }
 
+class CcuRepRemPostSemTest : public testing::Test {
+protected:
+    void SetUp() override {}
+    void TearDown() override {}
+};
+
+TEST_F(CcuRepRemPostSemTest, Type)
+{
+    Address addr;
+    Semaphore sem;
+    RemoteAddr rem{addr, Variable(nullptr)};
+    CcuRepRemPostSem rep(0, rem, sem);
+    EXPECT_EQ(rep.Type(), CcuRepType::REM_POST_SEM);
+}
+
+TEST_F(CcuRepRemPostSemTest, Describe)
+{
+    Address addr;
+    Semaphore sem;
+    RemoteAddr rem{addr, Variable(nullptr)};
+    CcuRepRemPostSem rep(0, rem, sem);
+    std::string desc = rep.Describe();
+    EXPECT_FALSE(desc.empty());
+}
+
+class CcuRepRemPostVarTest : public testing::Test {
+protected:
+    void SetUp() override {}
+    void TearDown() override {}
+};
+
+TEST_F(CcuRepRemPostVarTest, Type)
+{
+    Address addr;
+    Variable var;
+    RemoteAddr rem{addr, Variable(nullptr)};
+    CcuRepRemPostVar rep(0, rem, var);
+    EXPECT_EQ(rep.Type(), CcuRepType::REM_POST_VAR);
+}
+
+TEST_F(CcuRepRemPostVarTest, Describe)
+{
+    Address addr;
+    Variable var;
+    RemoteAddr rem{addr, Variable(nullptr)};
+    CcuRepRemPostVar rep(0, rem, var);
+    std::string desc = rep.Describe();
+    EXPECT_FALSE(desc.empty());
+}
+
+class CcuRepRemWaitSemTest : public testing::Test {
+protected:
+    void SetUp() override {}
+    void TearDown() override {}
+};
+
+TEST_F(CcuRepRemWaitSemTest, Type)
+{
+    Address addr;
+    Semaphore sem;
+    RemoteAddr rem{addr, Variable(nullptr)};
+    CcuRepRemWaitSem rep(0, rem, sem);
+    EXPECT_EQ(rep.Type(), CcuRepType::REM_WAIT_SEM);
+}
+
+TEST_F(CcuRepRemWaitSemTest, Describe)
+{
+    Address addr;
+    Semaphore sem;
+    RemoteAddr rem{addr, Variable(nullptr)};
+    CcuRepRemWaitSem rep(0, rem, sem);
+    std::string desc = rep.Describe();
+    EXPECT_FALSE(desc.empty());
+}
+
 }
 }
 }
