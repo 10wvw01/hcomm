@@ -2519,6 +2519,31 @@ TEST_F(CcuRepContextTest, AddProfilingchannelNumMuch_Normal) {
     EXPECT_EQ(HCCL_SUCCESS,ret);
 }
 
+TEST_F(CcuRepContextTest, AddProfilingReduceWithoutLoopGroupRep_ReturnSuccess) {
+    CcuRep::CcuRepContext context;
+    context.SetDieId(1);
+    uint32_t num = 1;
+    EndpointHandle locEndpointHandle;
+    HcommChannelDesc channelDesc;
+    Channel* channel = new (std::nothrow) CcuUrmaChannel(locEndpointHandle, channelDesc);
+    ChannelHandle channelHandle = reinterpret_cast<ChannelHandle>(channel);
+    void *voidHandle = reinterpret_cast<void *>(channelHandle);
+    void **handle = &voidHandle;
+    MOCKER_CPP(&ChannelProcess::ChannelGet)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(handle, sizeof(handle)))
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&CcuUrmaChannel::GetChannelId)
+        .stubs()
+        .will(returnValue(2));
+
+    int ret = context.AddProfiling(&channelHandle, num, HcommDataType::HCOMM_DATA_TYPE_INT8,
+        HcommDataType::HCOMM_DATA_TYPE_INT8, HcommReduceOp::HCOMM_REDUCE_SUM);
+
+    EXPECT_EQ(HCCL_SUCCESS, ret);
+    EXPECT_TRUE(context.lgProfilingInfo.lgProfilingReps.empty());
+}
+
 namespace {
 
     class MockHccpRaCustomChannel {
