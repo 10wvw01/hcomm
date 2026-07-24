@@ -50,7 +50,7 @@ HcclOneSidedService::~HcclOneSidedService()
             ret = HcclMemDereg(&buf);  // 需循环调用DeregMem来去注册内存(因为存在一块内存多次Reg的情况)
             // 失败场景记录log即可，接着处理后面的mem
             CHK_PRT_CONT(((ret != HCCL_SUCCESS) && (ret != HCCL_E_AGAIN)),
-                HCCL_ERROR("[~HcclOneSidedService] DeregMem IPC localRankId[%u] addr[%p] size[%lu] failed",
+                HCCL_ERROR("[~HcclOneSidedService] DeregMem IPC localRankId[%u] addr[%p] size[%llu] failed",
                     localRankInfo_.userRank, buf.addr, buf.len));
         } while (ret == HCCL_E_AGAIN);
     }
@@ -61,7 +61,7 @@ HcclOneSidedService::~HcclOneSidedService()
             ret = HcclMemDereg(&buf);  // 需循环调用DeregMem来去注册内存(因为存在一块内存多次Reg的情况)
             // 失败场景记录log即可，接着处理后面的mem
             CHK_PRT_CONT(((ret != HCCL_SUCCESS) && (ret != HCCL_E_AGAIN)),
-                HCCL_ERROR("[~HcclOneSidedService] DeregMem ROCE localRankId[%u] addr[%p] size[%lu] failed",
+                HCCL_ERROR("[~HcclOneSidedService] DeregMem ROCE localRankId[%u] addr[%p] size[%llu] failed",
                     localRankInfo_.userRank, buf.addr, buf.len));
         } while (ret == HCCL_E_AGAIN);
     }
@@ -189,8 +189,8 @@ HcclResult HcclOneSidedService::RegMem(void* addr, u64 size, HcclMemType type, R
             desc2HcclBufMapIpc_.emplace(descStr, buf);
         }
     }
-    HCCL_DEBUG("[HcclOneSidedService][RegMem] localRankId[%u] remoteRankId[%u] size[%lu] useRdma[%d] "
-        "desc2HcclBufMap[%u] registedMemCnt[%u]",
+    HCCL_DEBUG("[HcclOneSidedService][RegMem] localRankId[%u] remoteRankId[%u] size[%llu] useRdma[%d] "
+        "desc2HcclBufMap[%zu] registedMemCnt[%u]",
         ptr->localRankId, ptr->remoteRankId, size, useRdma,
         useRdma ? desc2HcclBufMapRoce_.size() : desc2HcclBufMapIpc_.size(), registedMemCnt_);
     return HCCL_SUCCESS;
@@ -326,7 +326,7 @@ HcclResult HcclOneSidedService::InitAicpuUnfoldMode()
     CHK_RET(hrtGetDeviceType(deviceType));
     aicpuUnfoldMode_ = (deviceType == DevType::DEV_TYPE_910_93 || deviceType == DevType::DEV_TYPE_910B) &&
         commConfig_.GetConfigAicpuUnfold();  // keep env flag for perf test
-    HCCL_INFO("[InitAicpuUnfoldMode] deviceType[%u] rdma[%u] aicpu[%u]", deviceType,
+    HCCL_INFO("[InitAicpuUnfoldMode] deviceType[%d] rdma[%u] aicpu[%u]", deviceType,
         (netDevRdmaCtx_ != nullptr), aicpuUnfoldMode_);
     if (aicpuUnfoldMode_) {
         CHK_PRT(LoadAICPUKernel());
@@ -386,7 +386,7 @@ HcclResult HcclOneSidedService::Grant(const HcclMemDesc &localMemDesc, const Pro
 {
     const HcclMemDescData *ptr = static_cast<const HcclMemDescData *>(static_cast<const void *>(localMemDesc.desc));
     std::string descStr(ptr->memDesc, HCCL_MEM_DESC_STR_LEN);
-    HCCL_DEBUG("[HcclOneSidedService][Grant] desc[%s] length[%u]", descStr.c_str(), descStr.length());
+    HCCL_DEBUG("[HcclOneSidedService][Grant] desc[%s] length[%zu]", descStr.c_str(), descStr.length());
     HcclBuf *buf = GetHcclBufByDesc(descStr, false);
     if (buf == nullptr) {
         return HCCL_E_INTERNAL;

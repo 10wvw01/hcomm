@@ -88,15 +88,15 @@ HcclResult CommConfig::Load(const HcclCommConfig *userConfig)
     
     // 读取结构体的size
     size_t configSize = *(reinterpret_cast<const size_t *>(userConfig));
-    HCCL_INFO("[Load] config size[%llu]", configSize);
+    HCCL_INFO("[Load] config size[%zu]", configSize);
 
     const size_t maxConfigSize = sizeof(CommConfigHandle);
     if (configSize > maxConfigSize) {
-        HCCL_WARNING("[Load] configSize[%llu] is larger than sizeof(CommConfigHandle)[%llu]",
+        HCCL_WARNING("[Load] configSize[%zu] is larger than sizeof(CommConfigHandle)[%zu]",
             configSize, maxConfigSize);
         configSize = maxConfigSize;
     } else if (configSize < maxConfigSize) {
-        HCCL_WARNING("[Load] configSize[%llu] is less than sizeof(CommConfigHandle)[%llu]",
+        HCCL_WARNING("[Load] configSize[%zu] is less than sizeof(CommConfigHandle)[%zu]",
             configSize, maxConfigSize);
     }
 
@@ -105,7 +105,7 @@ HcclResult CommConfig::Load(const HcclCommConfig *userConfig)
     s32 sRet = memcpy_s(&configHandle, maxConfigSize, userConfig, configSize);
     CHK_PRT_RET(sRet != EOK,
         HCCL_ERROR("[Load] memcpy comm config fail. errorno[%d] "
-        "params:destMaxSize[%u], count[%u]",
+        "params:destMaxSize[%zu], count[%zu]",
         sRet, maxConfigSize, configSize),
         HCCL_E_MEMORY);
 

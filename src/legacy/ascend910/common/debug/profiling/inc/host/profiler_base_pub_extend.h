@@ -22,7 +22,7 @@
     do {                                                                             \
         HcclResult __ret = ProfilerBase::AddStream(streamId, tag, planeID, algType); \
         if (UNLIKELY(__ret != 0)) {                                                  \
-            HCCL_ERROR("[Add][ProfilerStream]profiler add plane error[%d]", __ret);  \
+            HCCL_ERROR("[Add][ProfilerStream]profiler add stream error[%d]", __ret);  \
             return HCCL_E_INTERNAL;                                                  \
         }                                                                            \
     } while (0)
@@ -31,7 +31,7 @@
     do {                                                                               \
         HcclResult __ret = ProfilerBase::DelStream(streamId);                          \
         if (UNLIKELY(__ret != 0)) {                                                    \
-            HCCL_ERROR("[Del][ProfilerStream]profiler delete plane error[%d]", __ret); \
+            HCCL_ERROR("[Del][ProfilerStream]profiler delete stream error[%d]", __ret); \
             return HCCL_E_INTERNAL;                                                    \
         }                                                                              \
     } while (0)
@@ -42,7 +42,7 @@
         CHK_RET(hrtGetStreamId(stream, streamId));                                  \
         HcclResult __ret = ProfilerBase::AddStream(streamId, tag, planeID, algType);\
         if (UNLIKELY(__ret != 0)) {                                                 \
-            HCCL_ERROR("[Add][ProfilerStream]profiler add plane error[%d]", __ret); \
+            HCCL_ERROR("[Add][ProfilerStream]profiler add stream error[%d]", __ret); \
             return HCCL_E_INTERNAL;                                                 \
         }                                                                           \
     } while (0)
@@ -53,7 +53,7 @@
         CHK_RET(hrtGetStreamId(stream, streamId));                                          \
         HcclResult __ret = ProfilerBase::DelStream(streamId);                               \
         if (UNLIKELY(__ret != 0)) {                                                         \
-            HCCL_ERROR("[Del][ProfilerStream]profiler delete plane error[%d]", __ret);      \
+            HCCL_ERROR("[Del][ProfilerStream]profiler delete stream error[%d]", __ret);      \
             return HCCL_E_INTERNAL;                                                         \
         }                                                                                   \
     } while (0)

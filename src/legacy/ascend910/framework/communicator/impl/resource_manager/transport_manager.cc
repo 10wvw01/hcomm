@@ -188,7 +188,7 @@ HcclResult TransportManager::createSubCommLinkThreads(const std::string &tag, co
         IndOpMem indOpMem;
         if (isIndOp) {
             indOpMem = transMem.indOpMem;
-            HCCL_DEBUG("transportRequest indOpMem, userHostMem size[%llu], userDeviceMem size[%llu]", indOpMem.userHostMem.size(), indOpMem.userDeviceMem.size());
+            HCCL_DEBUG("transportRequest indOpMem, userHostMem size[%zu], userDeviceMem size[%zu]", indOpMem.userHostMem.size(), indOpMem.userDeviceMem.size());
         }
 
         std::vector<std::shared_ptr<HcclSocket>> connectSockets;
@@ -264,7 +264,7 @@ HcclResult TransportManager::checkSubCommLinkThreadsStatus(const std::string &ta
         }
 
         if (link == nullptr) {
-            HCCL_ERROR("[Create]errNo[0x%016llx] transport create fail in thread, local rank[%d] remote rank[%d], inputMemType[%d], outputMemType[%d]",
+            HCCL_ERROR("[Create]errNo[0x%016llx] transport create fail in thread, local rank[%u] remote rank[%u], inputMemType[%d], outputMemType[%d]",
                 HCCL_ERROR_CODE(HCCL_E_NOT_FOUND), userRank_, transportRequest.remoteUserRank, transportRequest.inputMemType, transportRequest.outputMemType);
             SaluSleep(EXCEPTION_DELAY_US_COUNT);
             (void)notifyPool_->UnregisterOp(tag);
@@ -297,7 +297,7 @@ HcclResult TransportManager::AllocSubCommLinks(const std::string &tag, const Tra
                     rankInfoList_[TemptransportRequest.remoteUserRank].devicePhyId);
                 HcclResult ret = P2PMgmtPub::EnableP2P(enableP2PDevices);
                 CHK_PRT_RET(ret != HCCL_SUCCESS, 
-                    HCCL_ERROR("[Create][DestSockets]Enable P2P Failed, src devicePhyId[%d], dst devicePhyId[%d], ret[%u]",
+                    HCCL_ERROR("[Create][DestSockets]Enable P2P Failed, src devicePhyId[%d], dst devicePhyId[%d], ret[%d]",
                     rankInfoList_[TemptransportRequest.localUserRank].devicePhyId,
                     rankInfoList_[TemptransportRequest.remoteUserRank].devicePhyId, ret), ret);
                 enableP2PDevices_.push_back(rankInfoList_[TemptransportRequest.remoteUserRank].devicePhyId);
@@ -406,7 +406,7 @@ HcclResult TransportManager::CreateBatchSendRecvLinks(const std::string &tag, co
         IndOpMem indOpMem;
         if (isIndOp) {
             indOpMem = transMem.indOpMem;
-            HCCL_DEBUG("[CreateBatchSendRecvLinks]transportRequest indOpMem, userHostMem size[%llu], userDeviceMem size[%llu]",
+            HCCL_DEBUG("[CreateBatchSendRecvLinks]transportRequest indOpMem, userHostMem size[%zu], userDeviceMem size[%zu]",
                 indOpMem.userHostMem.size(), indOpMem.userDeviceMem.size());
         }
 
@@ -681,7 +681,7 @@ HcclResult TransportManager::Alloc(const std::string &tag, const TransportIOMem 
                             rankInfoList_[transportRequest.remoteUserRank].devicePhyId);
                         HcclResult ret = P2PMgmtPub::EnableP2P(enableP2PDevices);
                         CHK_PRT_RET(ret != HCCL_SUCCESS, 
-                            HCCL_ERROR("[Alloc]Enable P2P Failed, src devicePhyId[%d], dst devicePhyId[%d], ret[%u]", 
+                            HCCL_ERROR("[Alloc]Enable P2P Failed, src devicePhyId[%d], dst devicePhyId[%d], ret[%d]", 
                             rankInfoList_[transportRequest.localUserRank].devicePhyId, rankInfoList_[transportRequest.remoteUserRank].devicePhyId,
                             ret), ret); 
                         enableP2PDevices_.push_back(rankInfoList_[transportRequest.remoteUserRank].devicePhyId); 
@@ -697,7 +697,7 @@ HcclResult TransportManager::Alloc(const std::string &tag, const TransportIOMem 
                     IndOpMem indOpMem;
                     if (isIndOp) {
                         indOpMem = transMem.indOpMem;
-                        HCCL_DEBUG("transportRequest indOpMem, userHostMem size[%llu], userDeviceMem size[%llu]", indOpMem.userHostMem.size(), indOpMem.userDeviceMem.size());
+                        HCCL_DEBUG("transportRequest indOpMem, userHostMem size[%zu], userDeviceMem size[%zu]", indOpMem.userHostMem.size(), indOpMem.userDeviceMem.size());
                     }
 
                     std::vector<std::shared_ptr<HcclSocket> > connectSockets;
@@ -850,7 +850,7 @@ HcclResult TransportManager::IncreAlloc(const std::string &tag, const TransportI
                             rankInfoList_[transportRequest.remoteUserRank].devicePhyId);
                         HcclResult ret = P2PMgmtPub::EnableP2P(enableP2PDevices);
                         CHK_PRT_RET(ret != HCCL_SUCCESS, 
-                            HCCL_ERROR("[IncreAlloc]Enable P2P Failed, src devicePhyId[%d], dst devicePhyId[%d], ret[%u]", 
+                            HCCL_ERROR("[IncreAlloc]Enable P2P Failed, src devicePhyId[%d], dst devicePhyId[%d], ret[%d]", 
                             rankInfoList_[transportRequest.localUserRank].devicePhyId, rankInfoList_[transportRequest.remoteUserRank].devicePhyId,
                             ret), ret); 
                         enableP2PDevices_.push_back(rankInfoList_[transportRequest.remoteUserRank].devicePhyId); 
@@ -1132,7 +1132,7 @@ HcclResult TransportManager::CreateDestSockets(const std::string &tag, RankId re
                         NicType::VNIC_TYPE, deviceLogicId_);
                 }
                 CHK_PRT_RET(true,
-                    HCCL_ERROR("[Create][DestSockets]Wait Enable P2P Failed, src devicePhyId[%d], dst devicePhyId[%d], ret[%u]",
+                    HCCL_ERROR("[Create][DestSockets]Wait Enable P2P Failed, src devicePhyId[%d], dst devicePhyId[%d], ret[%d]",
                     rankInfoList_[userRank_].devicePhyId, rankInfoList_[remoteRank].devicePhyId, ret), ret);
             }
         }

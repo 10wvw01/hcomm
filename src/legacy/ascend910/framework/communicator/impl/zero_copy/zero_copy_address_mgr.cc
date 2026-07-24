@@ -15,7 +15,7 @@ namespace hccl {
 HcclResult ZeroCopyAddressMgr::SetMemoryRange(u32 devicePhyId, void *baseAddr, u64 length)
 {
     if (baseAddr == nullptr || length == 0) {
-        HCCL_ERROR("[ZeroCopyAddressMgr][SetMemoryRange] invalid input params addr[%p] len[%lu]", baseAddr, length);
+        HCCL_ERROR("[ZeroCopyAddressMgr][SetMemoryRange] invalid input params addr[%p] len[%llu]", baseAddr, length);
         return HCCL_E_PARA;
     }
 
@@ -82,7 +82,7 @@ HcclResult ZeroCopyAddressMgr::AddLocalIpc2RemoteAddr(u32 devicePhyId, void *loc
         addrRange.insert(range);
     }
     CHK_RET(PushOne(item));
-    HCCL_INFO("[ZeroCopyAddressMgr][AddLocalIpc2RemoteAddr] dev[%u] add set localIpc[%p] remote[%p] length[%lu]",
+    HCCL_INFO("[ZeroCopyAddressMgr][AddLocalIpc2RemoteAddr] dev[%u] add set localIpc[%p] remote[%p] length[%llu]",
         devicePhyId, localIpcBase, remoteAddrBase, length);
     return HCCL_SUCCESS;
 }

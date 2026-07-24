@@ -61,7 +61,7 @@ HcclResult CfgGetClusterInfo(const std::string &rankTableM, const std::string &i
     CHK_RET(pTopoRanktable->Init());
     // 将解析到的内容保存到入参hcomInfo中
     HcclResult ret = pTopoRanktable->GetClusterInfo(params, rankTable);
-    CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[Get][ClusterInfo]identify[%s],get cluterInfo info error",
+    CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[Get][ClusterInfo]identify[%s],get clusterInfo info error",
         identify.c_str()), ret);
 
     CHK_PRT_RET((rankTable.serverNum == 0), HCCL_ERROR("[Get][ClusterInfo]serverNum is zero."), HCCL_E_PARA);
@@ -107,7 +107,7 @@ HcclResult CfgGetClusterInfoWithoutDev(const std::string &rankTableM, const std:
     CHK_RET(pTopoRanktable->Init());
     // 将解析到的内容保存到入参params、rankTable中
     HcclResult ret = pTopoRanktable->GetClusterInfo(params, rankTable);
-    CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[Get][ClusterInfo]identify[%s],get cluterInfo info error",
+    CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[Get][ClusterInfo]identify[%s],get clusterInfo info error",
         identify.c_str()), ret);
 
     CHK_RET(CheckRankListInfo(rankTable.rankList));

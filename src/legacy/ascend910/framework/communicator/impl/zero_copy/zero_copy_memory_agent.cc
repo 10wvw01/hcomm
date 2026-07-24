@@ -49,7 +49,7 @@ template <typename T>
 HcclResult ParseData(u8* &exchangeDataPtr, u32 &exchangeDataBlankSize, T& value)
 {
     CHK_PRT_RET(exchangeDataBlankSize < sizeof(T),
-        HCCL_ERROR("[ParseData] blankSize is [%u] less than [%lu]", exchangeDataBlankSize, sizeof(T)), HCCL_E_INTERNAL);
+        HCCL_ERROR("[ParseData] blankSize is [%u] less than [%zu]", exchangeDataBlankSize, sizeof(T)), HCCL_E_INTERNAL);
 
     CHK_SAFETY_FUNC_RET(memcpy_s(&value, sizeof(T), exchangeDataPtr, sizeof(T)));
     exchangeDataPtr += sizeof(T);
@@ -139,7 +139,7 @@ HcclResult ZeroCopyMemoryAgent::EstablishSockets()
         CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[Create][DestSockets]Create single link sockets failed, "
             "local rank[%u], remote rank[%u]", userRank_, i), ret);
         if (tmpSockets.size() != 1) {
-            HCCL_ERROR("[ZeroCopyMemoryAgent][CreateVnic] socket number[%llu] is not 1 as expected!", tmpSockets.size());
+            HCCL_ERROR("[ZeroCopyMemoryAgent][CreateVnic] socket number[%zu] is not 1 as expected!", tmpSockets.size());
             return HCCL_E_INTERNAL;
         }
         // 设置强制断链为关闭，避免进程退出时recv失败
@@ -518,7 +518,7 @@ HcclResult ZeroCopyMemoryAgent::SetRemoteTgid()
 
     CHK_RET(WaitForAllRemoteComplete(RequestType::SET_REMOTE_BARE_TGID_ACK));
     if (remotePids_.size() != mapDevPhyIdconnectedSockets_.size()) {
-        HCCL_ERROR("[ZeroCopyMemoryAgent][SetRemoteTgid] tgid exchange failed recv pids count[%lu]", remotePids_.size());
+        HCCL_ERROR("[ZeroCopyMemoryAgent][SetRemoteTgid] tgid exchange failed recv pids count[%zu]", remotePids_.size());
         return HCCL_E_INTERNAL;
     }
     return HCCL_SUCCESS;
@@ -529,7 +529,7 @@ HcclResult ZeroCopyMemoryAgent::DeInit()
     CHK_PRT_RET(isSingleRank_, HCCL_INFO("[ZeroCopyMemoryAgent][DeInit] single rank communicator"), HCCL_SUCCESS);
     std::unique_lock<std::mutex> lock(commRefCntLock_);
     if (!ZeroCopyMemoryAgent::IsAddressMgrInited()) {
-        HCCL_ERROR("[ZeroCopyMemoryAgent][%s]addressMgr_ is nullptr, no need to deinit. local rank[u32]", __func__,
+        HCCL_ERROR("[ZeroCopyMemoryAgent][%s]addressMgr_ is nullptr, no need to deinit. local rank[%u]", __func__,
             userRank_);
         return HCCL_E_INTERNAL;
     }
@@ -559,10 +559,10 @@ HcclResult ZeroCopyMemoryAgent::SetMemoryRange(void *virPtr, size_t size, size_t
     CHK_PRT_RET(!ZeroCopyMemoryAgent::IsAddressMgrInited(), HCCL_ERROR("[ZeroCopyMemoryAgent][%s]ZeroCopyMemoryAgent "
         "is not init.", __func__), HCCL_E_INTERNAL);
     CHK_PRT_RET(addressMgr_->SetMemoryRange(devicePhyId_, virPtr, size) != HCCL_SUCCESS,
-        HCCL_ERROR("[ZeroCopyMemoryAgent][SetMemoryRange] invalid set ptr[%p] size[%lu] alignment[%lu] flags[%lu]",
+        HCCL_ERROR("[ZeroCopyMemoryAgent][SetMemoryRange] invalid set ptr[%p] size[%zu] alignment[%zu] flags[%lu]",
         virPtr, size, alignment, flags), HCCL_E_PARA);
 
-    HCCL_INFO("[ZeroCopyMemoryAgent][SetMemoryRange] basePtr[%p] size[%lu] alignment[%lu] flag[%lu]",
+    HCCL_INFO("[ZeroCopyMemoryAgent][SetMemoryRange] basePtr[%p] size[%zu] alignment[%zu] flag[%lu]",
         virPtr, size, alignment, flags);
     u8 *exchangeDataPtr = exchangeDataForSend_.data();
     u32 exchangeDataBlankSize = IPC_MEMORY_EXCHANGE_LENGTH;
@@ -621,11 +621,11 @@ HcclResult ZeroCopyMemoryAgent::ActivateCommMemory(void *virPtr, size_t size, si
     CHK_PRT_RET(!ZeroCopyMemoryAgent::IsAddressMgrInited(), HCCL_ERROR("[ZeroCopyMemoryAgent][%s]ZeroCopyMemoryAgent "
         "is not init.", __func__), HCCL_E_INTERNAL);
     CHK_PRT_RET(!addressMgr_->IsInSetAddressRange(devicePhyId_, virPtr, size),
-        HCCL_ERROR("[ZeroCopyMemoryAgent][ActivateCommMemory] input ptr[%p] size[%lu] is not in set address range", virPtr, size), HCCL_E_PARA);
+        HCCL_ERROR("[ZeroCopyMemoryAgent][ActivateCommMemory] input ptr[%p] size[%zu] is not in set address range", virPtr, size), HCCL_E_PARA);
     CHK_PRT_RET(addressMgr_->IsOverlapWithActivateAddr(virPtr, size),
-        HCCL_ERROR("[ZeroCopyMemoryAgent][ActivateCommMemory] input ptr[%p] size[%lu] overlap with activate memory", virPtr, size), HCCL_E_PARA);
+        HCCL_ERROR("[ZeroCopyMemoryAgent][ActivateCommMemory] input ptr[%p] size[%zu] overlap with activate memory", virPtr, size), HCCL_E_PARA);
 
-    HCCL_INFO("[ZeroCopyMemoryAgent][ActivateCommMemory] virPtr[%p] size[%lu] offset[%lu] memHandle[%p], flags[%lu]",
+    HCCL_INFO("[ZeroCopyMemoryAgent][ActivateCommMemory] virPtr[%p] size[%zu] offset[%zu] memHandle[%p], flags[%lu]",
         virPtr, size, offset, memHandle, flags);
     CHK_RET(SetRemoteTgid());
 
@@ -636,10 +636,10 @@ HcclResult ZeroCopyMemoryAgent::ActivateCommMemory(void *virPtr, size_t size, si
     CHK_PRT_RET(ret != ACL_SUCCESS, HCCL_ERROR("[ZeroCopyMemoryAgent][ActivateCommMemory] aclrtMemExportToShareableHandle handle[%p] type[%d] flags[%llu] failed, ret[%d]",
         memHandle, handleType, 0, ret), HCCL_E_RUNTIME);
     ret = aclrtMemSetPidToShareableHandle(shareableHandle, remotePids_.data(), remotePids_.size());
-    CHK_PRT_RET(ret != ACL_SUCCESS, HCCL_ERROR("[ZeroCopyMemoryAgent][ActivateCommMemory] aclrtMemSetPidToShareableHandle shareableHandl[%llu]",
-        " failed, ret[%d]", shareableHandle, ret), HCCL_E_RUNTIME);
+    CHK_PRT_RET(ret != ACL_SUCCESS, HCCL_ERROR("[ZeroCopyMemoryAgent][ActivateCommMemory] aclrtMemSetPidToShareableHandle shareableHandl[%llu] failed, ret[%d]",
+        shareableHandle, ret), HCCL_E_RUNTIME);
 
-    HCCL_INFO("[ZeroCopyMemoryAgent][ActivateCommMemory] dev[%u] export shareableHandle[%lu]", devicePhyId_, shareableHandle);
+    HCCL_INFO("[ZeroCopyMemoryAgent][ActivateCommMemory] dev[%u] export shareableHandle[%llu]", devicePhyId_, shareableHandle);
     u8 *exchangeDataPtr = exchangeDataForSend_.data();
     u32 exchangeDataBlankSize = IPC_MEMORY_EXCHANGE_LENGTH;
 
@@ -972,8 +972,8 @@ HcclResult ZeroCopyMemoryAgent::ParseActivateCommMemory(u8* &exchangeDataPtr, u3
         shareableHandle, deviceLogicId_, ret), HCCL_E_RUNTIME);
 
     ret = aclrtMapMem(devPtr, size, offset, pHandle, flags);
-    CHK_PRT_RET(ret != ACL_SUCCESS, HCCL_ERROR("[ZeroCopyMemoryAgent][ParseActivateCommMemory] map dev[%p] size[%llu] offset[%llu] handle[%p]",
-        " flag[%llu] failed, ret[%d]", devPtr, size, offset, pHandle, flags, ret), HCCL_E_RUNTIME);
+    CHK_PRT_RET(ret != ACL_SUCCESS, HCCL_ERROR("[ZeroCopyMemoryAgent][ParseActivateCommMemory] map dev[%p] size[%llu] offset[%llu] handle[%p] flag[%llu] failed, ret[%d]",
+        devPtr, size, offset, pHandle, flags, ret), HCCL_E_RUNTIME);
 
     CHK_RET(addressMgr_->AddRemoteImportAddr(devPtr, pHandle));
 

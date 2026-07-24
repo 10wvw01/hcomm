@@ -154,11 +154,11 @@ HcclResult CollSendExecutor::RunLoop(OpParam &param, AlgResourceResponse &algRes
         DeviceMem inCommMem(algRes.cclInputMem.ptr(), curSize);
         DeviceMem inMem(curInputPtr, curSize);
         CHK_RET(HcclD2DMemcpyAsync(dispatcher_, inCommMem, inMem, const_cast<Stream&>(param.stream)));
-        HCCL_INFO("[CollSendExecutor] inCommMem[%p]size[%lld], inMem[%p]size[%lld]", inCommMem.ptr(), inCommMem.size(), inMem.ptr(), inMem.size());
+        HCCL_INFO("[CollSendExecutor] inCommMem[%p]size[%llu], inMem[%p]size[%llu]", inCommMem.ptr(), inCommMem.size(), inMem.ptr(), inMem.size());
         ret = RunTemplate(param, inCommMem);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
-            HCCL_ERROR("errNo[0x%016llx] SendOutPlace: send error, tag[%s], ptr[%p], count[%llu], dataType[%d]",
-            HCCL_ERROR_CODE(ret), param.tag.c_str(), curInputPtr, curCount, param.DataDes.dataType),
+            HCCL_ERROR("errNo[0x%016llx] SendOutPlace: send error, tag[%s], ptr[%p], count[%llu], dataType[%s]",
+            HCCL_ERROR_CODE(ret), param.tag.c_str(), curInputPtr, curCount, GetDataTypeEnumStr(param.DataDes.dataType).c_str()),
             ret);
         HCCL_DEBUG("[CollSendExecutor][RunLoop]copy from user input to ccl input.");
 

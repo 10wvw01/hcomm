@@ -527,7 +527,7 @@ HcclResult hcclNslbDp::SetCommInfo_RankTableExit(RankTable_t rankTable)
 HcclResult hcclNslbDp::SetGlobalRank_RankTableExit(const hccl::RankTable_t  rankTable)
 {
     u64 taskId = GetGlobalCommTaskId();
-    HCCL_INFO("[NSLB-DP] set TBL_RANK for RankTableExit[%ull] success.", taskId);
+    HCCL_INFO("[NSLB-DP] set TBL_RANK for RankTableExit[%llu] success.", taskId);
 
     if (taskId == 0) {
         return HCCL_SUCCESS;
@@ -1285,7 +1285,7 @@ HcclResult hcclNslbDp::SendRankTable(NslbDpCommConfigInfo tab_f)
     s32 ret = H2DTlvRequest(nslbdp_handle_, MODULE_TYPE_NSLB,
         reinterpret_cast<TlvMsg*>(&sendMsg), reinterpret_cast<TlvMsg*>(&recvMsg));
 
-	HCCL_INFO("[NSLBDP-SENDTABLE] hccl send table NSLBDP_TYPE_TBL_COMM_INFO(1001) to hccp. ret(%d)\n", ret);
+	HCCL_INFO("[NSLBDP-SENDTABLE] hccl send table NSLBDP_TYPE_TBL_COMM_INFO(1001) to hccp. ret(%d)", ret);
     return HCCL_SUCCESS;
 }
 
@@ -1359,7 +1359,7 @@ HcclResult hcclNslbDp::SendRankTableOpAndAdj(NslbDpOperatorInfo &tab_f)
     s32 ret = H2DTlvRequest(nslbdp_handle_, MODULE_TYPE_NSLB,
         reinterpret_cast<TlvMsg*>(&sendMsg), reinterpret_cast<TlvMsg*>(&recvMsg));
 
-	HCCL_INFO("[NSLBDP-SENDTABLE] hccl send table NSLBDP_TYPE_TBL_OPER(1002) to hccp. ret(%d)\n", ret);
+	HCCL_INFO("[NSLBDP-SENDTABLE] hccl send table NSLBDP_TYPE_TBL_OPER(1002) to hccp. ret(%d)", ret);
 
     return HCCL_SUCCESS;
 }
@@ -1477,7 +1477,7 @@ HcclResult hcclNslbDp::SendRankTableAlgorithmInfo(NslbDpAlgorithmTlv &tab_f)
     s32 ret = H2DTlvRequest(nslbdp_handle_, MODULE_TYPE_NSLB,
         reinterpret_cast<TlvMsg*>(&sendMsg), reinterpret_cast<TlvMsg*>(&recvMsg));
 
-    HCCL_INFO("[NSLBDP-SENDTABLE] hccl send table NSLBDP_TYPE_TBL_ADJ(1003) to hccp. ret(%d)\n", ret);
+    HCCL_INFO("[NSLBDP-SENDTABLE] hccl send table NSLBDP_TYPE_TBL_ADJ(1003) to hccp. ret(%d)", ret);
     return HCCL_SUCCESS;
 }
 
@@ -1616,7 +1616,7 @@ HcclResult hcclNslbDp::SendRankTableGlobalRank(NslbDpGlobalRankInfo &tab_f)
     s32 ret = H2DTlvRequest(nslbdp_handle_, MODULE_TYPE_NSLB,
         reinterpret_cast<TlvMsg*>(&sendMsg), reinterpret_cast<TlvMsg*>(&recvMsg));
 
-    HCCL_INFO("[NSLBDP-SENDTABLE] hccl send table NSLBDP_TYPE_TBL_RANK(1004) to hccp. ret(%d)\n", ret);
+    HCCL_INFO("[NSLBDP-SENDTABLE] hccl send table NSLBDP_TYPE_TBL_RANK(1004) to hccp. ret(%d)", ret);
 
     return HCCL_SUCCESS;
 }
@@ -1772,7 +1772,7 @@ HcclResult hcclNslbDp::SendRankTableGlobalDisRankVal(NslbDpGlobalDisRankVal &tab
     s32 ret = H2DTlvRequest(nslbdp_handle_, MODULE_TYPE_NSLB,
         reinterpret_cast<TlvMsg*>(&sendMsg), reinterpret_cast<TlvMsg*>(&recvMsg));
 
-    HCCL_INFO("[NSLBDP-SENDTABLE] hccl send table NSLBDP_TYPE_TBL_RANK_DIST(1005) to hccp. ret(%d)\n", ret);
+    HCCL_INFO("[NSLBDP-SENDTABLE] hccl send table NSLBDP_TYPE_TBL_RANK_DIST(1005) to hccp. ret(%d)", ret);
     return HCCL_SUCCESS;
 }
 
@@ -1865,7 +1865,7 @@ HcclResult hcclNslbDp::SendRankTableRootRank(NslbDpRootRank &tab_f)
     s32 ret = H2DTlvRequest(nslbdp_handle_, MODULE_TYPE_NSLB,
         reinterpret_cast<TlvMsg*>(&sendMsg), reinterpret_cast<TlvMsg*>(&recvMsg));
 
-    HCCL_INFO("[NSLBDP-SENDTABLE] hccl send table NSLBDP_TYPE_TBL_ROOT_RANK(1006) to hccp. ret(%d)\n", ret);
+    HCCL_INFO("[NSLBDP-SENDTABLE] hccl send table NSLBDP_TYPE_TBL_ROOT_RANK(1006) to hccp. ret(%d)", ret);
     return HCCL_SUCCESS;
 }
 

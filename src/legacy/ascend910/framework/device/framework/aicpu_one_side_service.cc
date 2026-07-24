@@ -53,7 +53,7 @@ HcclResult HcclOneSideServiceAicpu::Process(const OpTilingData *tilingData)
     if (vDataPtr->finalize) {
         std::unique_lock<std::shared_mutex> rwlock(serviceMapMutex_);
         services_.erase(tag);
-        HCCL_INFO("[Finalize] tag[%s], services[%u]", tag.c_str(), services_.size());
+        HCCL_INFO("[Finalize] tag[%s], services[%zu]", tag.c_str(), services_.size());
         return HCCL_SUCCESS;
     }
 

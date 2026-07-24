@@ -104,13 +104,13 @@ public:
     {
         isFftsLaunchSubscribe_ = true;
         CallMsprofRegFftsLaunch();
-        HCCL_RUN_INFO("StartFftsLaunchSubscribe:[%d]", isFftsLaunchSubscribe_);
+        HCCL_RUN_INFO("StartFftsLaunchSubscribe:[%s]", isFftsLaunchSubscribe_ ? "true" : "false");
     }
 
     void StartHostHcclOpSubscribe()
     {
         isHostHcclOpSubscribe_ = true;
-        HCCL_RUN_INFO("StartHostHcclOpSubscribe:[%d]", isHostHcclOpSubscribe_);
+        HCCL_RUN_INFO("StartHostHcclOpSubscribe:[%s]", isHostHcclOpSubscribe_ ? "true" : "false");
     }
 
     void StartHostApiSubscribe()
@@ -118,21 +118,21 @@ public:
         isHostApiSubscribe_ = true;
         CallMsprofRegHostApi();
         ReportStoragedCompactInfo();
-        HCCL_RUN_INFO("SetHostApiSubscribe:[%d]", isHostApiSubscribe_);
+        HCCL_RUN_INFO("SetHostApiSubscribe:[%s]", isHostApiSubscribe_ ? "true" : "false");
     }
 
     void StartTaskApiSubscribe()
     {
         isTaskApiSubscribe_ = true;
         CallMsprofRegTaskTypeApi();
-        HCCL_RUN_INFO("SetTaskApiSubscribe:[%d]", isTaskApiSubscribe_);
+        HCCL_RUN_INFO("SetTaskApiSubscribe:[%s]", isTaskApiSubscribe_ ? "true" : "false");
     }
 
     void StartAdditionInfoSubscribe()
     {
         isAdditionInfoSubscribe_ = true;
         ReportStoragedAdditionInfo();
-        HCCL_RUN_INFO("StartAdditionInfoSubscribe:[%d]", isAdditionInfoSubscribe_);
+        HCCL_RUN_INFO("StartAdditionInfoSubscribe:[%s]", isAdditionInfoSubscribe_ ? "true" : "false");
     }
 
     void StartSubscribe(uint64_t profconfig)
@@ -165,7 +165,7 @@ public:
         if (((profconfig & PROF_TASK_TIME_L1_MASK) != 0) || ((profconfig & PROF_HCCL_TRACE_MASK) != 0)) {
             StartAdditionInfoSubscribe();
         } else {
-            HCCL_RUN_INFO("[Profiling][CommandHandle] profSwitch is[%u]", profconfig);
+            HCCL_RUN_INFO("[Profiling][CommandHandle] profSwitch is[%llu]", profconfig);
         }
     }
 
@@ -173,7 +173,7 @@ public:
     {
         isTaskApiSubscribe_ = true;
         CallMsprofRegEsTaskTypeApi();
-        HCCL_INFO("EsStartTaskApiSubscribe:[%d]", isTaskApiSubscribe_);
+        HCCL_INFO("EsStartTaskApiSubscribe:[%s]", isTaskApiSubscribe_ ? "true" : "false");
     }
 
     void EsStartAdditionInfoSubscribe()
@@ -184,7 +184,7 @@ public:
 
     void EsStartSubscribe(uint64_t profconfig)
     {
-        HCCL_INFO("[Profiling][CommandHandle] EsStartSubscribe profSwitch is[%u]", profconfig);
+        HCCL_INFO("[Profiling][CommandHandle] EsStartSubscribe profSwitch is[%llu]", profconfig);
         // profconfig同步到platform
         SetProfConfig(profconfig);
         if (((profconfig & PROF_TASK_TIME_MASK) != 0) || ((profconfig & PROF_HCCL_TRACE_MASK) != 0)) {

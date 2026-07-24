@@ -427,7 +427,7 @@ HcclResult OpRetryServerWaitResp::ProcessEvent(RetryContext* retryCtx)
             // 接收agent信息
             HcclResult ret = WaitResponse(agentRetryInfo.socket, agentRetryInfo.retryInfo);
             CHK_PRT_RET(ret != HCCL_SUCCESS && ret != HCCL_E_AGAIN,
-                HCCL_ERROR("[OpRetry][Server]OpRetryServerWaitResp WaitResponse fail, ret[%u]", ret), ret);
+                HCCL_ERROR("[OpRetry][Server]OpRetryServerWaitResp WaitResponse fail, ret[%d]", ret), ret);
 
             RetryState dstState = agentRetryInfo.retryInfo.retryState;
             if (ret == HCCL_SUCCESS && dstState == expectagentState) { // 接收到对端信息且状态有效
@@ -712,7 +712,7 @@ HcclResult SwitchNicServerCheckAllSwitchRanks::CollectSingleAgentActiveSwitchInf
             CHK_RET(IssueCommand(agentInfo.socket, command));
             HCCL_DEBUG("[SwitchNic][Server] send keeping active info to dst[%u]", rankId);
         } else {
-            HCCL_ERROR("[SwitchNic][Server] get active switch info failed, ret[%u], dst[%u]", ret, rankId);
+            HCCL_ERROR("[SwitchNic][Server] get active switch info failed, ret[%d], dst[%u]", ret, rankId);
             break;
         }
         SaluSleep(OP_RETRY_POLL_AICPU_STATE_INTERVAL);
