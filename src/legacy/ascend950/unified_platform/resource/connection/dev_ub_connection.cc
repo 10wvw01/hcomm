@@ -59,6 +59,10 @@ DevUbConnection::DevUbConnection(const RdmaHandle rdmaHandle, const IpAddress &l
     }
 
     if (!devUsed_) {
+        // 注意：devUsed_=false 时 CreateJetty 在构造里同步执行，早于 InjectSharedJetty 调用，
+        // 因此 isSharedJetty_ 此时还是 false，会走自建路径。当前共享 jetty 仅支持 AICPU
+        // (devUsed_=true) 场景，构造里不会 CreateJetty，无影响。
+        // TODO: 若将来支持 devUsed_=false 共享，需改为构造接受 sharedJetty 标志或延迟创建。
         CreateJetty(devUsed_);
     } else {
         HCCL_INFO("[DevUbConnection][Constructor] devUsed: defer CreateJetty until GetTpInfo maps qos.");
@@ -236,6 +240,16 @@ void DevUbConnection::GetTimeOut() // 直接基于环境变量控制
 
 void DevUbConnection::AdvanceUbConnAfterTpInfoReady()
 {
+    if (isSharedJetty_) {
+        // 共享 jetty 模式：jetty 句柄已由 InjectSharedJetty 注入，跳过 CreateJetty，直接进入 JETTY_CREATED
+        GetTimeOut();
+        status       = RmaConnStatus::EXCHANGEABLE;
+        ubConnStatus = UbConnStatus::JETTY_CREATED;
+        HCCL_INFO("[DevUbConnection][%s] shared jetty mode, skip CreateJetty, direct to JETTY_CREATED.",
+            __func__);
+        return;
+    }
+
     if (devUsed_) {
         GetTimeOut();
         CreateJetty(devUsed_);
@@ -444,6 +458,56 @@ void DevUbConnection::CreateJetty(const bool devUsed)
     reqHandle = RaUbCreateJettyAsync(rdmaHandle, req, reqDataBuffer, jettyHandlePtr);
 }
 
+void DevUbConnection::InjectSharedJetty(Hccl::JettyHandle jettyHdl, void *jettyHdlPtr, uint32_t jId,
+    uint64_t sqVa, uint64_t db, const uint8_t *qpKey, uint32_t kSize, uint32_t sDepth,
+    void *epTag, std::function<void(void*)> releaseCb)
+{
+    isSharedJetty_  = true;
+    endpointTag_    = epTag;
+    releaseCb_      = std::move(releaseCb);
+    jettyHandle     = jettyHdl;
+    jettyHandlePtr  = jettyHdlPtr;
+    jettyId         = jId;
+    sqBuffVa        = sqVa;
+    dbAddr          = db;
+    keySize         = kSize;
+    sqDepth         = sDepth;
+    if (qpKey != nullptr && kSize > 0 && kSize <= HRT_UB_QP_KEY_MAX_LEN) {
+        s32 ret = memcpy_s(localQpKey, HRT_UB_QP_KEY_MAX_LEN, qpKey, kSize);
+        if (ret != 0) {
+            HCCL_ERROR("[DevUbConnection][%s] memcpy_s localQpKey failed, ret=%d.", __func__, ret);
+        }
+    }
+    // 注入后不直接跳状态机：仍需走 GetTpInfo 获取 TP 信息，由 AdvanceUbConnAfterTpInfoReady
+    // 共享分支跳过 CreateJetty 直接进入 JETTY_CREATED
+    HCCL_INFO("[DevUbConnection][%s] shared jetty injected, handle[0x%llx], jettyId[%u], sqDepth[%u].",
+        __func__, static_cast<unsigned long long>(jettyHandle), jettyId, sqDepth);
+}
+
+void DevUbConnection::TransferJettyOwnership()
+{
+    isSharedJetty_ = true;
+    HCCL_INFO("[DevUbConnection][%s] jetty ownership transferred to Endpoint, handle[0x%llx].",
+        __func__, static_cast<unsigned long long>(jettyHandle));
+}
+
+DevUbConnection::JettyInfo DevUbConnection::GetJettyInfo() const
+{
+    JettyInfo info;
+    info.handle    = jettyHandle;
+    info.handlePtr = jettyHandlePtr;
+    info.jettyId   = jettyId;
+    info.sqBuffVa  = sqBuffVa;
+    info.dbAddr    = dbAddr;
+    info.keySize   = keySize;
+    info.sqDepth   = sqDepth;
+    auto sRet = memcpy_s(info.localQpKey, HRT_UB_QP_KEY_MAX_LEN, localQpKey, HRT_UB_QP_KEY_MAX_LEN);
+    if (sRet != EOK) {
+        HCCL_ERROR("[DevUbConnection] GetJettyInfo memcpy_s failed, ret[%d].", sRet);
+    }
+    return info;
+}
+
 void DevUbConnection::SetJettyInfo()
 {
     struct QpCreateInfo *info = reinterpret_cast<QpCreateInfo *>(reqDataBuffer.data());
@@ -541,6 +605,18 @@ void DevUbConnection::ReleaseResource()
     }
 
     ReleaseTp();
+
+    if (isSharedJetty_) {
+        // 共享 jetty 模式：jetty 由 Endpoint::sharedJettyCtx_ 统一管理，connection 不销毁 jetty，
+        // 但需通过 releaseCb_ 通知 Endpoint 减引用计数（引用归 0 时由 Endpoint 销毁 jetty）
+        jettyHandle = 0;
+        if (releaseCb_) {
+            releaseCb_(endpointTag_);
+            releaseCb_ = nullptr;
+        }
+        HCCL_INFO("[DevUbConnection][%s] shared jetty mode, skip DestroyJetty, releaseCb invoked.", __func__);
+        return;
+    }
 
     if (jettyHandle != 0) {
         HrtRaUbDestroyJetty(jettyHandle);
