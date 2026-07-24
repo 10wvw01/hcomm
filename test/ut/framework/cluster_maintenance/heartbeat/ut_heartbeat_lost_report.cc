@@ -284,7 +284,7 @@ TEST_F(HeartbeatLostReportTest, AddInconsistentOpRecord_When_Called_Expect_Recor
 
     std::string identifier = "testGroup";
     size_t originalSize = hb_->inconsistentOpMap_.size();
-    hb_->AddInconsistentOpRecord(identifier, opInfo, InconsistentType::COUNT_INCONSISTENT, uidSelf_, uidRem_);
+    hb_->AddInconsistentOpRecord(identifier, opInfo, InconsistentType::COUNT_INCONSISTENT, "local", "remote");
     EXPECT_EQ(hb_->inconsistentOpMap_.size(), originalSize + 1);
 
     hb_->inconsistentOpMap_.clear();
@@ -294,9 +294,9 @@ TEST_F(HeartbeatLostReportTest, StuckDetection_When_CntExceedsThreshold_Expect_S
 {
     uint64_t cnt = 1000;
     CounterStat counterStat = {};
-    counterStat.lastOpCnt = 0;
-    counterStat.currentOpCnt = 0;
-    counterStat.isStuck = false;
+    counterStat.oldCounter = {0, 0};
+    counterStat.newCounter = {0, 0};
+    counterStat.isNeedDetect = false;
 
     hb_->StuckDetection(cnt, counterStat);
 }

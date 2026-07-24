@@ -222,7 +222,7 @@ TEST_F(RankConSistentTest, ut_RecordOpPara_TagTooLong_Expect_HCCL_E_PARA)
     RankConsistentcyChecker consistent;
     std::string longTag(TAG_MAX_LEN + 2, 'a');
     HcclResult ret = consistent.RecordOpPara(HcclCMDType::HCCL_CMD_ALLREDUCE, longTag, 1024,
-        HCCL_DATA_TYPE_INT8, 0, HcclReduceOp::HCCL_REDUCE_SUM, HCCL_WORLD_GROUP);
+        HCCL_DATA_TYPE_INT8, HcclReduceOp::HCCL_REDUCE_SUM, 0, 4096, 4096, HCCL_WORLD_GROUP);
     EXPECT_EQ(ret, HCCL_E_PARA);
 }
 
@@ -231,7 +231,7 @@ TEST_F(RankConSistentTest, ut_RecordOpPara_GroupTooLong_Expect_HCCL_E_PARA)
     RankConsistentcyChecker consistent;
     std::string longGroup(GROUP_NAME_MAX_LEN + 2, 'b');
     HcclResult ret = consistent.RecordOpPara(HcclCMDType::HCCL_CMD_ALLREDUCE, "test", 1024,
-        HCCL_DATA_TYPE_INT8, 0, HcclReduceOp::HCCL_REDUCE_SUM, longGroup);
+        HCCL_DATA_TYPE_INT8, HcclReduceOp::HCCL_REDUCE_SUM, 0, 4096, 4096, longGroup.c_str());
     EXPECT_EQ(ret, HCCL_E_PARA);
 }
 

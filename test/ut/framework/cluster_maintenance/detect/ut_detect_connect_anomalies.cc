@@ -326,7 +326,7 @@ TEST_F(DetectConnectAnomaliesTest, AddIpQueue_UnsupportedDeviceType_Expect_NoQue
 
     RankInfo localRankInfo;
     RankInfo remoteRankInfo;
-    localRankInfo.deviceType = DevType::DEV_TYPE_910A;
+    localRankInfo.deviceType = DevType::DEV_TYPE_910;
 
     size_t originalSize = dca_->ipNictypeQueue_.size();
     dca_->AddIpQueue(localRankInfo, remoteRankInfo, NicType::VNIC_TYPE, 0);

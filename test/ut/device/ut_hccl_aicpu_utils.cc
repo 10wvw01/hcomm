@@ -65,7 +65,7 @@ TEST_F(UT_Hccl_Aicpu_Utils, ut_Getkey_When_userAddrNull_Expect_HCCL_E_PTR)
 TEST_F(UT_Hccl_Aicpu_Utils, ut_PrintHcclCombinOpParam_When_NullWorkSpace_Expect_NoCore)
 {
     HccCommResParamTask commParam = {};
-    commParam.mc2WorkSpace.workSpace = nullptr;
+    commParam.mc2WorkSpace.workSpace = 0;
     commParam.mc2WorkSpace.workSpaceSize = 0;
     commParam.rankId = 0;
     commParam.rankNum = 1;
@@ -96,6 +96,6 @@ TEST_F(UT_Hccl_Aicpu_Utils, ut_PostSend_When_RemoteBufSizeMismatch_Expect_HCCL_E
     localItem2.size = 2048;
     localBuf.push_back(localItem2);
 
-    HcclResult ret = HcclAicpuUtils::PostSend(ctx, remoteRankId, remoteBuf, localBuf);
+    HcclResult ret = HcclAicpuUtils::PostSend(ctx, remoteRankId, remoteBuf, localBuf, true);
     EXPECT_EQ(ret, HCCL_E_PARA);
 }
