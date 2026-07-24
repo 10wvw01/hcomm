@@ -100,7 +100,7 @@ void ProfilingHandler::ReportHostApi(OpType opType, uint64_t beginTime, uint64_t
     }
     uint64_t          cmdItemId  = DlProfFunction::GetInstance().dlMsprofStr2Id(profName.c_str(), profName.length());
     if (enableHostApi_) {
-        ReportAclApi(opType, beginTime, endTime, cmdItemId, threadId);
+        ReportAclApi(opType, beginTime, endTime, cmdItemId, threadId, cachedReq);
     }
     ReportNodeApi(beginTime, endTime, cmdItemId, threadId, cachedReq);
     ReportNodeBasicInfo(endTime, cmdItemId, threadId, cachedReq);
@@ -822,7 +822,7 @@ void ProfilingHandler::GetCcuWaitSignalInfo(const TaskInfo &taskInfo, const CcuP
     ReportAdditionInfo(reporterData);
 }
 
-void ProfilingHandler::ReportAclApi(uint32_t cmdType, uint64_t beginTime, uint64_t endTime, uint64_t cmdItemId, uint32_t threadId) const
+void ProfilingHandler::ReportAclApi(uint32_t cmdType, uint64_t beginTime, uint64_t endTime, uint64_t cmdItemId, uint32_t threadId, bool cachedReq)
 {
     MsprofApi reporterData{};
     reporterData.level = MSPROF_REPORT_ACL_LEVEL;
@@ -831,6 +831,12 @@ void ProfilingHandler::ReportAclApi(uint32_t cmdType, uint64_t beginTime, uint64
     reporterData.beginTime = beginTime;
     reporterData.endTime = endTime;
     reporterData.itemId = cmdItemId;
+
+    if(cachedReq) {
+        std::lock_guard<std::mutex> lock(cachedTaskApiInfoMutex_);
+        HCCL_INFO("ReportAclApi MSPROF_REPORT_ACL_LEVEL type[%d] beginTime[%llu]", reporterData.type, reporterData.beginTime);
+        cachedTaskApiInfo_.push(reporterData);
+    }
 
     s32 ret = DlProfFunction::GetInstance().dlMsprofReportApi(1, &reporterData);
     HCCL_INFO("[ProfilingHandler][ReportAclApi], reporterData data is: level[%u], type[%u], threadId[%u], "
@@ -995,6 +1001,7 @@ void ProfilingHandler::StartSubscribe(uint64_t profconfig)
     HCCL_RUN_INFO("[Profiling][CommandHandle] profSwitch is[%llu]", profconfig);
     if ((profconfig & PROF_ACL_API_MASK) != 0) {
         StartHostApiSubscribe();
+        StartTaskApiSubscribe();
     }
     if ((profconfig & PROF_TASK_TIME_MASK) != 0 && (profconfig & PROF_TASK_TIME_L1_MASK) == 0) {
         StartHostHcclOpSubscribe();

@@ -149,8 +149,12 @@ public:
     bool GetHcclNodeState() const;
     bool GetHcclL0State() const;
     bool GetHcclL1State() const;
-    inline void SetIsOpbase(bool val) { isOpbase_ = val; }
-    inline bool GetIsOpbase() const { return isOpbase_; }
+    inline void SetCheckMode(bool isOpBase, bool isCached) {
+        isOpbase_ = isOpBase;
+        isCached_ = isCached;
+    }
+    inline bool GetIsOpBase() const { return isOpbase_; }
+    inline bool GetIsCached() const { return isCached_; }
     int32_t CommandHandle(uint32_t rtType, void *data, uint32_t len) const;
     HcclResult Init();
     void ReportHcclMC2CommInfo(const Stream &kfcStream, const Stream &stream, const std::vector<Stream *> &aicpuStreams,
@@ -165,7 +169,7 @@ private:
     explicit ProfilingHandler();
 
     void ReportAclApi(uint32_t cmdType, uint64_t beginTime, uint64_t endTime, uint64_t cmdItemId,
-                            uint32_t threadId) const;
+                            uint32_t threadId, bool cachedReq);
 
     void ReportHcclOpInfo(uint64_t timeStamp, const DfxOpInfo &opInfo, uint32_t threadId, bool cachedReq);
     void ReportAdditionInfo(MsprofAdditionalInfo& reporterData) const;
@@ -233,6 +237,7 @@ private:
     bool                    enableHcclL0_{false};
     bool                    enableHcclL1_{false};
     bool                    isOpbase_{false};
+    bool                    isCached_{false};
 
     std::vector<TaskInfo>           cacheTaskInfos_{};
     std::queue<MsprofApi>           cachedTaskApiInfo_{};
