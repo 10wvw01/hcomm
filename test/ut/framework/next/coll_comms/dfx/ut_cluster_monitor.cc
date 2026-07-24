@@ -857,6 +857,32 @@ TEST_F(ClusterMonitorTest, Ut_InsertClusterMonitorCtx_When_GetLinksFailed_Expect
     GlobalMockObject::verify();
 }
 
+TEST_F(ClusterMonitorTest, Ut_FormatConnTag_When_ClientRole_Expect_CorrectTag)
+{
+    ClusterUIDType uid1;
+    ClusterUIDType uid2;
+    int ret = memcpy_s(uid1.id, sizeof(uid1.id), "uid_client_1", sizeof("uid_client_1"));
+    EXPECT_EQ(ret, EOK);
+    ret = memcpy_s(uid2.id, sizeof(uid2.id), "uid_client_2", sizeof("uid_client_2"));
+    EXPECT_EQ(ret, EOK);
+
+    std::string tag = g_monitor.FormatConnTag(HCOMM_SOCKET_ROLE_CLIENT, std::make_pair(uid1, uid2));
+    EXPECT_TRUE(tag.find("HeartBeat_") != std::string::npos);
+}
+
+TEST_F(ClusterMonitorTest, Ut_FormatConnTag_When_ServerRole_Expect_CorrectTag)
+{
+    ClusterUIDType uid1;
+    ClusterUIDType uid2;
+    int ret = memcpy_s(uid1.id, sizeof(uid1.id), "uid_server_1", sizeof("uid_server_1"));
+    EXPECT_EQ(ret, EOK);
+    ret = memcpy_s(uid2.id, sizeof(uid2.id), "uid_server_2", sizeof("uid_server_2"));
+    EXPECT_EQ(ret, EOK);
+
+    std::string tag = g_monitor.FormatConnTag(HCOMM_SOCKET_ROLE_SERVER, std::make_pair(uid1, uid2));
+    EXPECT_TRUE(tag.find("HeartBeat_") != std::string::npos);
+}
+
 static int g_salSleepCallCount = 0;
 static int g_socketGetStatusCallCount = 0;
 

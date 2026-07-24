@@ -322,3 +322,117 @@ TEST_F(HcclCommDfxTest, Ut_AddTaskInfoCallback_When_CcuTaskAndCommTagNotFound_Ex
 
     HcclCommDfx::channelRemoteRankId_.clear();
 }
+
+TEST_F(HcclCommDfxTest, Ut_SetCurrDfxOpInfo_When_Normal_Expect_ReturnSuccess)
+{
+    auto dfxOpInfo = std::make_shared<Hccl::DfxOpInfo>();
+    MOCKER_CPP(&HcclCommProfiling::SetCurrDfxOpInfo,
+        void(HcclCommProfiling::*)(std::shared_ptr<Hccl::DfxOpInfo>))
+        .stubs()
+        .with(mockcpp::any())
+        .will(returnValue<void>());
+
+    HcclResult ret = dfx_->SetCurrDfxOpInfo(dfxOpInfo);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    GlobalMockObject::verify();
+}
+
+TEST_F(HcclCommDfxTest, Ut_ReportAllTasks_When_Normal_Expect_ReturnSuccess)
+{
+    MOCKER_CPP(&HcclCommProfiling::ReportAllTasks,
+        void(HcclCommProfiling::*)(bool) const)
+        .stubs()
+        .with(mockcpp::any())
+        .will(returnValue<void>());
+
+    HcclResult ret = dfx_->ReportAllTasks(false);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    GlobalMockObject::verify();
+}
+
+TEST_F(HcclCommDfxTest, Ut_UpdateProfStat_When_Normal_Expect_ReturnSuccess)
+{
+    MOCKER_CPP(&HcclCommProfiling::UpdateProfStat,
+        void(HcclCommProfiling::*)())
+        .stubs()
+        .will(returnValue<void>());
+
+    HcclResult ret = dfx_->UpdateProfStat();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    GlobalMockObject::verify();
+}
+
+TEST_F(HcclCommDfxTest, Ut_GetMirrorTaskManager_When_AfterInit_Expect_ReturnNonNull)
+{
+    Hccl::MirrorTaskManager* mgr = dfx_->GetMirrorTaskManager();
+    EXPECT_TRUE(mgr != nullptr);
+}
+
+TEST_F(HcclCommDfxTest, Ut_ReportKernel_When_Normal_Expect_ReturnSuccess)
+{
+    MOCKER_CPP(&HcclCommProfiling::ReportKernel,
+        HcclResult(HcclCommProfiling::*)(uint64_t, const std::string&, const std::string&, uint32_t, bool) const)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .will(returnValue(HCCL_SUCCESS));
+
+    HcclResult ret = dfx_->ReportKernel(0, "comm", "kernel", 0, false);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    GlobalMockObject::verify();
+}
+
+TEST_F(HcclCommDfxTest, Ut_ReportOp_When_Normal_Expect_ReturnSuccess)
+{
+    MOCKER_CPP(&HcclCommProfiling::ReportOp,
+        void(HcclCommProfiling::*)(uint64_t, bool, bool))
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .will(returnValue<void>());
+
+    HcclResult ret = dfx_->ReportOp(0, false, false);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    GlobalMockObject::verify();
+}
+
+TEST_F(HcclCommDfxTest, Ut_HcclCommDfxLite_GetMirrorTaskManagerLite_When_AfterInit_Expect_ReturnNonNull)
+{
+    Hccl::MirrorTaskManagerLite* mgr = dfxLite_->GetMirrorTaskManagerLite();
+    EXPECT_TRUE(mgr != nullptr);
+}
+
+TEST_F(HcclCommDfxTest, Ut_HcclCommDfxLite_UpdateProfStat_When_Normal_Expect_ReturnSuccess)
+{
+    MOCKER_CPP(&HcclCommProfilingLite::UpdateProfStat,
+        void(HcclCommProfilingLite::*)())
+        .stubs()
+        .will(returnValue<void>());
+
+    HcclResult ret = dfxLite_->UpdateProfStat();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    GlobalMockObject::verify();
+}
+
+TEST_F(HcclCommDfxTest, Ut_HcclCommDfxLite_ReportAllTasks_When_Normal_Expect_ReturnSuccess)
+{
+    MOCKER_CPP(&HcclCommProfilingLite::ReportAllTasks,
+        void(HcclCommProfilingLite::*)())
+        .stubs()
+        .will(returnValue<void>());
+
+    HcclResult ret = dfxLite_->ReportAllTasks();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    GlobalMockObject::verify();
+}
+
+TEST_F(HcclCommDfxTest, Ut_HcclCommDfxLite_GetChannelRemoteRankId_When_InvalidHandle_Expect_ReturnInvalidUint)
+{
+    u32 result = dfxLite_->GetChannelRemoteRankId(INVALID_U64);
+    EXPECT_EQ(result, INVALID_UINT);
+}
