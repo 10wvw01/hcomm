@@ -346,7 +346,7 @@ void CcuRepTranslator::DumpRep(const std::vector<std::shared_ptr<CcuRepBase>> &r
             continue;
         }
         uint16_t endInstrId = static_cast<uint16_t>(sum);
-        HCCL_INFO("rep[%u]: %s Instr[%u--%u]", index, repVec[index]->Describe().c_str(), startInstrId, endInstrId);
+        PLF_CONFIG_INFO(PLF_TASK, "rep[%u]: %s Instr[%u--%u]", index, repVec[index]->Describe().c_str(), startInstrId, endInstrId);
         for (uint16_t instrId = startInstrId; instrId < endInstrId; instrId++) {
             if (instrId < instrInfo.startInstrId) {
                 HCCL_ERROR("instrId[%u] less than startInstrId[%u]", instrId, instrInfo.startInstrId);
