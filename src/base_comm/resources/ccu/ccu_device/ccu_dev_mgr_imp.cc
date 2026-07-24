@@ -138,7 +138,7 @@ CcuResult CcuGetDieEnableInfo(int32_t deviceLogicId, uint8_t dieId, bool &enable
     return CcuResult::CCU_SUCCESS;
 }
 
-// 查询指定 die 上各资源类型可分配的的总量
+// 查询指定 die 上各资源类型可分配的总量
 CcuResult CcuGetLoopEngineNum(int32_t deviceLogicId, uint8_t dieId, uint32_t &num)
 {
     CCU_CHK_RET(CcuDevMgrImp::GetAllocatableMaxLoopEngineNum(deviceLogicId, dieId, num));
