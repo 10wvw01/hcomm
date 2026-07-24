@@ -15,6 +15,7 @@
 #include "internal_exception.h"
 #include "communicator_impl_lite_manager.h"
 #include "profiling_handler_lite.h"
+#include "channel_task_map.h"
 
 namespace Hccl {
 constexpr u32 UB_WQE_MAX_SIZE      = 128; // 针对WriteWithNotify类型WQE，最大是128Byte
@@ -366,6 +367,7 @@ RmaBufSliceLite UbTransportLiteImpl::GetRmaBufSlicelite(const RmaBufferLite &lit
 
 void UbTransportLiteImpl::Post(u32 index, const StreamLite &stream)
 {
+    TaskChannelRecorder recorder(stream, reinterpret_cast<u64>(this));
     SqeConfigLite cfg;
     if (index == 1) { // PostFin场景
         cfg.cqeEn     = true;
@@ -412,6 +414,7 @@ void UbTransportLiteImpl::Wait(u32 index, const StreamLite &stream)
 
 void UbTransportLiteImpl::WaitWithTimeout(u32 index, const StreamLite &stream, u32 timeout)
 {
+    TaskChannelRecorder recorder(stream, reinterpret_cast<u64>(this));
     auto taskId   = stream.GetRtsq()->GetTaskId();
     auto notifyId = locNotifyVec[index]->GetId();
     stream.GetRtsq()->NotifyWait(notifyId, timeout);
@@ -530,6 +533,7 @@ void UbTransportLiteImpl::NotifyRecordProfilingProcess(void *dst, u64 size,
 
 void UbTransportLiteImpl::Read(const RmaBufferLite &loc, const Buffer &rmt, const StreamLite &stream)
 {
+    TaskChannelRecorder recorder(stream, reinterpret_cast<u64>(this));
     SqeConfigLite cfg;
     SetFenceConfig(cfg);
     auto taskId = stream.GetRtsq()->GetTaskId();
@@ -547,6 +551,7 @@ void UbTransportLiteImpl::Read(const RmaBufferLite &loc, const Buffer &rmt, cons
 
 void UbTransportLiteImpl::Write(const RmaBufferLite &loc, const Buffer &rmt, const StreamLite &stream)
 {
+    TaskChannelRecorder recorder(stream, reinterpret_cast<u64>(this));
     SqeConfigLite cfg;
     SetFenceConfig(cfg);
     auto taskId = stream.GetRtsq()->GetTaskId();
@@ -565,6 +570,7 @@ void UbTransportLiteImpl::Write(const RmaBufferLite &loc, const Buffer &rmt, con
 void UbTransportLiteImpl::ReadReduce(const RmaBufferLite &loc, const Buffer &rmt, const ReduceIn &reduceIn,
                                      const StreamLite &stream)
 {
+    TaskChannelRecorder recorder(stream, reinterpret_cast<u64>(this));
     SqeConfigLite cfg;
     SetFenceConfig(cfg);
     auto taskId = stream.GetRtsq()->GetTaskId();
@@ -583,6 +589,7 @@ void UbTransportLiteImpl::ReadReduce(const RmaBufferLite &loc, const Buffer &rmt
 void UbTransportLiteImpl::WriteReduce(const RmaBufferLite &loc, const Buffer &rmt, const ReduceIn &reduceIn,
                                       const StreamLite &stream)
 {
+    TaskChannelRecorder recorder(stream, reinterpret_cast<u64>(this));
     SqeConfigLite cfg;
     SetFenceConfig(cfg);
     auto taskId = stream.GetRtsq()->GetTaskId();
@@ -668,6 +675,7 @@ void UbTransportLiteImpl::BatchTransfer(const std::vector<RmaBufferLite> &loc, c
     if (UNLIKELY(loc.empty())) {
         return;
     }
+    TaskChannelRecorder recorder(stream, reinterpret_cast<u64>(this));
     SqeConfigLite cfg;
     SetFenceConfig(cfg);
     auto taskId = stream.GetRtsq()->GetTaskId();
@@ -927,6 +935,7 @@ void UbTransportLiteImpl::Drain(const StreamLite &stream)
     SqeConfigLite cfg;
     Fence();
     SetFenceConfig(cfg);
+    TaskChannelRecorder recorder(stream, reinterpret_cast<u64>(this));
 
     // 当前使用1个connection,下标为0
     auto drainNotifyBufSlice = RmaBufSliceLite(drainNotify_.addr, drainNotify_.size, 0,
@@ -942,6 +951,7 @@ void UbTransportLiteImpl::Drain(const StreamLite &stream)
 void UbTransportLiteImpl::WriteWithNotify(const RmaBufferLite &loc, const Buffer &rmt, const WithNotifyIn &withNotify,
                                           const StreamLite &stream)
 {
+    TaskChannelRecorder recorder(stream, reinterpret_cast<u64>(this));
     SqeConfigLite cfg;
     SetFenceConfig(cfg);
     u64           notifyData = 1; // 普通notify，固定1
@@ -978,6 +988,7 @@ void UbTransportLiteImpl::WriteWithNotify(const RmaBufferLite &loc, const Buffer
 void UbTransportLiteImpl::WriteReduceWithNotify(const RmaBufferLite &loc, const Buffer &rmt, const ReduceIn &reduceIn,
                                                 const WithNotifyIn &withNotify, const StreamLite &stream)
 {
+    TaskChannelRecorder recorder(stream, reinterpret_cast<u64>(this));
     SqeConfigLite cfg;
     SetFenceConfig(cfg);
     u64           notifyData = 1;                               // 普通notify，固定1
@@ -1015,6 +1026,7 @@ void UbTransportLiteImpl::WriteReduceWithNotify(const RmaBufferLite &loc, const 
 void UbTransportLiteImpl::BatchOneSidedRead(const vector<RmaBufSliceLite> &loc, const vector<RmtRmaBufSliceLite> &rmt,
         const StreamLite &stream)
 {
+    TaskChannelRecorder recorder(stream, reinterpret_cast<u64>(this));
     SqeConfigLite cfg;
     SetFenceConfig(cfg);
 
@@ -1026,6 +1038,7 @@ void UbTransportLiteImpl::BatchOneSidedRead(const vector<RmaBufSliceLite> &loc, 
 void UbTransportLiteImpl::BatchOneSidedWrite(const vector<RmaBufSliceLite> &loc, const vector<RmtRmaBufSliceLite> &rmt,
         const StreamLite &stream)
 {
+    TaskChannelRecorder recorder(stream, reinterpret_cast<u64>(this));
     SqeConfigLite cfg;
     SetFenceConfig(cfg);
 
