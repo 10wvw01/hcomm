@@ -308,4 +308,19 @@ HcclDetourType EnvDetourConfig::GetDetourType() const
     return detourType.Get();
 }
 
+// EnvOpRetryConfig
+
+void EnvOpRetryConfig::Parse()
+{
+    retryEnable.Parse();
+    HCCL_RUN_INFO("[HCCL_ENV] HCCL_OP_RETRY_ENABLE set by %s to [%s]", retryEnable.GetSource(),
+        GetRetryEnable().c_str());
+}
+
+const std::string &EnvOpRetryConfig::GetRetryEnable() const
+{
+    return retryEnable.Get();
+}
+
+
 } // namespace Hccl

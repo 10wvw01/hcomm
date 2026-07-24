@@ -32,6 +32,12 @@
 #include "op_retry_manager.h"
 
 namespace hccl {
+
+constexpr u32 HCCL_RETRY_ENABLE_LEVEL_0 = 0;        // HCCL 重执行层级0
+constexpr u32 HCCL_RETRY_ENABLE_LEVEL_1 = 1;        // HCCL 重执行层级1
+constexpr u32 HCCL_RETRY_ENABLE_LEVEL_2 = 2;        // HCCL 重执行层级2
+constexpr u32 HCCL_RETRY_ENABLE_LEVEL_NUM = 3;     // HCCL 重执行层级最多3级
+
 class SymmetricMemory;
 struct SymmetricMemoryResource;
 struct SymmetricMemoryDeleter {
@@ -181,8 +187,10 @@ private:
 
     // A5算子重执行相关
     HcclResult InitOpRetry();
-    void SetRetryEnable(hcomm::CollCommConnections &commConnections); // TODOAR6: 按通信域配置是否使用算子级重执行
-    bool retryEnable_{false};
+    HcclResult SetRetryEnable(hcomm::CollCommConnections &commConnections, const std::string& retryEnable);
+    HcclResult ParseRetryEnable(const std::string& retryEnable);
+    bool retryEnable_{false}; // 最终重执行使能情况, 根据retryEnables_及其他约束条件判断
+    bool retryEnables_[HCCL_RETRY_ENABLE_LEVEL_NUM]{false}; // 来自HcclCommConfig或者EnvOpRetryConfig
     std::unique_ptr<hcomm::OpRetryManager> opRetryManager_{nullptr};
     std::shared_ptr<hcomm::OpRetryThreadRes> opRetryThreadResPtr_{nullptr};
 };

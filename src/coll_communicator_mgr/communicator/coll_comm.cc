@@ -618,6 +618,9 @@ HcclResult CollComm::InitOpRetry()
     hcomm::CollCommConnections commConnections;
     CHK_RET(commV2->GetCommConnections(commConnections));
 
+    // 从commV2中加载retryEnable字符串
+    const std::string& retryEnable = commV2->GetRetryEnable();
+
     // TODOAR6: 按通信域配置是否使用算子级重执行
     // HcclIpAddress serverIp = !rankInfoList_.empty() ? rankInfoList_[0].hostIp : HcclIpAddress();
     // HcclIpAddress localIp = rankInfoList_.size() > userRank_ ? rankInfoList_[userRank_].hostIp : HcclIpAddress();
@@ -625,7 +628,7 @@ HcclResult CollComm::InitOpRetry()
     // SetRetryEnable(deviceType_, superPodNum_, serverNum_, deviceNumPerAggregation_,
     //     isDiffDeviceType_, isAivMode, serverIp, localIp, retryEnable_,
     //     commConfig_.GetConfigInterServerRetryEnable(), commConfig_.GetConfigInterSuperPodRetryEnable());
-    SetRetryEnable(commConnections);
+    CHK_RET(SetRetryEnable(commConnections, retryEnable));
 
     // 注意: 由于A5算子下发时algTag相关的resCtx由hccl管理, hcomm不感知, 因此无法在下发算子时设置CollComm::opRetryThreadResPtr_,
     //     让OpRetryManager清流时只清理当前algTag对应的slaveStreams -> 将通信域所有的aicpu device streams传入OpRetryManager
@@ -633,7 +636,7 @@ HcclResult CollComm::InitOpRetry()
     //     -> A3只在通信域初始化时设置了默认algTag对应的streams, 但算子下发时未更新opRetryStreamPtr_?
 
     // 初始化OpRetryThreadRes
-    // TODOAR2: 注意: hccl第一次下发aicpu kernel时, 调用HcclThreadAcquire/WithConfig创建threads, 并更新opRetryThreadResPtr_
+    // 注意: hccl第一次下发aicpu kernel时, 调用HcclThreadAcquire/WithConfig创建threads, 并更新opRetryThreadResPtr_
     EXCEPTION_CATCH((opRetryThreadResPtr_ = std::make_shared<hcomm::OpRetryThreadRes>()), return HCCL_E_PTR);
 
     // 如果使能重执行, 初始化OpRetryManager
@@ -706,11 +709,16 @@ HcclResult CollComm::InitOpRetry()
     return HCCL_SUCCESS;
 }
 
-void CollComm::SetRetryEnable(hcomm::CollCommConnections &commConnections)
+HcclResult CollComm::SetRetryEnable(hcomm::CollCommConnections &commConnections, const std::string& retryEnable)
 {
     // TODOAR6: A5算子重执行约束校验
 
     retryEnable_ = false;
+
+    // 校验环境变量或者commConfig配置
+    CHK_RET(ParseRetryEnable(retryEnable));
+    const bool isInterServerRetry = retryEnables_[HCCL_RETRY_ENABLE_LEVEL_1];
+    const bool isInterSuperPodRetry = retryEnables_[HCCL_RETRY_ENABLE_LEVEL_2];
     // if (deviceType != DevType::DEV_TYPE_910_93 || isDiffDeviceType) {
     //     retryEnable_ = false;
     // } else if (superPodNum > 1) { // L2重执行
@@ -744,6 +752,15 @@ void CollComm::SetRetryEnable(hcomm::CollCommConnections &commConnections)
     //     deviceType, superPodNum, serverNum, deviceNumPerAggregation, isDiffDeviceType, isAivMode, retryEnable_);
 
     return;
+}
+
+HcclResult CollComm::ParseRetryEnable(const std::string& retryEnable)
+{
+    // 参考externalinput.cc中的ParseRetryEnable
+
+    // TODOAR3: 解析retryEnable字符串, 设置retryEnables_
+
+    return HCCL_SUCCESS;
 }
 
 }  // namespace hccl

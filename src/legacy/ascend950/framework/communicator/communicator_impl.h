@@ -408,6 +408,7 @@ public:
 
     // A5算子重执行相关
     HcclResult GetCommConnections(hcomm::CollCommConnections &commConnections);
+    const std::string& GetRetryEnable() const;
 
 private:
     std::string                                id;
@@ -627,6 +628,7 @@ private:
 
     // A5重执行相关
     hcomm::CollCommConnections commConnections_;
+    std::string retryEnable_ = ""; // 来自HcclCommConfig或者EnvOpRetryConfig
 };
 } // namespace Hccl
 

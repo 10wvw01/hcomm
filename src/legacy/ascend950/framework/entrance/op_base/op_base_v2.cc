@@ -256,6 +256,10 @@ HcclResult CreateCommConfigRootInfo(uint32_t rank, const HcclCommConfig *config,
     CHK_SAFETY_FUNC_RET(memcpy_s(hcclConf->hcclCommName, sizeof(hcclConf->hcclCommName), config->hcclCommName, sizeof(config->hcclCommName)));
     CHK_SAFETY_FUNC_RET(memcpy_s(hcclConf->hcclUdi, sizeof(hcclConf->hcclUdi), config->hcclUdi, sizeof(config->hcclUdi)));
 
+    // A5算子重执行开关
+    CHK_SAFETY_FUNC_RET(memcpy_s(hcclConf->hcclRetryEnable, sizeof(hcclConf->hcclRetryEnable),
+        config->hcclRetryEnable, sizeof(config->hcclRetryEnable)));
+
     opbasedCommInfoV2.pComm.reset(new (std::nothrow) Hccl::HcclCommunicator(commParams, hcclConf.get()));
     CHK_SMART_PTR_NULL(opbasedCommInfoV2.pComm);
     HcclResult ret = HCCL_SUCCESS;

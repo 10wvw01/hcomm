@@ -1194,6 +1194,10 @@ void CommunicatorImpl::InitCommonDataNotInitDevType(const CommParams &commParams
     InitCommonData(commParams);
     config                 = commConfig;
     cclBufferSize          = config.hcclBufferSize;
+
+    // 使用HcclCommConfig中的retryEnable，优先级高
+    size_t actualLen = strnlen(config.hcclRetryEnable, sizeof(config.hcclRetryEnable));
+    retryEnable_ = std::string(config.hcclRetryEnable, actualLen);
 }
 
 void CommunicatorImpl::InitCommonData(const CommParams &commParams)
@@ -1209,6 +1213,7 @@ void CommunicatorImpl::InitCommonData(const CommParams &commParams)
     devLogicId             = HrtGetDevice();
     devPhyId               = HrtGetDevicePhyIdByIndex(devLogicId);
     commConnections_ = commParams.commConnections;
+    retryEnable_ = EnvConfig::GetInstance().GetOpRetryConfig().GetRetryEnable();
 }
 
 void CommunicatorImpl::CheckRankGraph() const
@@ -4214,6 +4219,9 @@ HcclResult CommunicatorImpl::GetCommConnections(hcomm::CollCommConnections &comm
     return HCCL_SUCCESS;
 }
 
-
+const std::string& CommunicatorImpl::GetRetryEnable() const
+{
+    return retryEnable_;
+}
 
 } // namespace Hccl

@@ -215,13 +215,14 @@ private:
     CfgField<HcclDetourType> detourType{"HCCL_DETOUR", HcclDetourType::HCCL_DETOUR_DISABLE, CastDetourType};
 };
 
-// A5算子重执行
+// A5算子重执行环境变量
 class EnvOpRetryConfig : public BaseConfig {
 public:
-    // TODOAR3: 加载A5算子重执行环境变量
+    void               Parse() override;
+    const std::string &GetRetryEnable() const;
 
 private:
-    // TODOAR3: 加载A5算子重执行环境变量
+    CfgField<std::string> retryEnable{"HCCL_OP_RETRY_ENABLE", "", {}}; // cast function放到CollComm中做
 };
 
 } // namespace Hccl

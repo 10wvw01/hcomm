@@ -30,13 +30,17 @@ HcclResult OpRetryManager::RegisterOpRetryMachine(OpRetryAgentParam &agentParam,
     CHK_PRT_RET(agentParam.group.empty(),
         HCCL_ERROR("[OpRetryManager][RegisterOpRetryMachine] params invalid, group is empty"), HCCL_E_PARA);
 
-    // TODOAR1: END HERE
-    if (agentParam.agentConnection == nullptr && serverConnections.empty()) {
-        // TODOAR1: 搭建OpRetryConnectionPub框架 (END HERE)
-        // TODOAR2/TODOAR3: rankTable场景下, 创建host-agent sockets用于重执行
-        CHK_RET(OpRetryConnectionPub::Init(agentParam.group, rankSize, serverInfo, agentParam.agentInfo));
-        CHK_RET(OpRetryConnectionPub::GetConns(agentParam.group, isRoot, agentParam.agentConnection, serverConnections));
+    // 注意: rankTable场景下缺少rootInfo, 无法创建host-agent sockets, 因此暂不支持A5算子重执行
+    // 后续如需适配，参考A3 opretry_manager.cc中的OpRetryManager::RegisterOpRetryMachine + OpRetryConnectionPub
+    if (UNLIKELY(agentParam.agentConnection == nullptr || serverConnections.empty())) {
+        HCCL_ERROR("[OpRetryManager][RegisterOpRetryMachine] agentParam.agentConnection=null[%d] or "
+            "serverConnections.empty[%d] -> fail to register op retry machine",
+            agentParam.agentConnection == nullptr, serverConnections.empty());
+        return HCCL_E_PARA;
     }
+
+    // TODOAR1: END HERE
+
     // 初始化
     if (initialized_ == false) {
         CHK_RET(Init());
