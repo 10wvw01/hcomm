@@ -36,9 +36,6 @@ public:
 
     void InitBackGroundThread(u32 devId);
     void InitIndopEnv(CommAicpuParam *commAicpuParam);
-
-    void SetOldA5Comm(const std::string &group, void *oldA5Comm);
-
 private:
     class DestroyFunc : public Hccl::DaemonFunc {
     public:
@@ -55,7 +52,6 @@ private:
 
     ReadWriteLockBase commMapMutex_;
     std::unordered_map<std::string, std::unique_ptr<CollCommAicpu>> commMap_;
-    std::unordered_map<std::string, void*> oldA5CommMap_;
     DestroyFunc destroyFunc_;
 };
 

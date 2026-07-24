@@ -267,13 +267,6 @@ void CollCommAicpuMgr::DestroyFunc::Call()
     }
 }
 
-void CollCommAicpuMgr::SetOldA5Comm(const std::string &group, void *oldA5Comm)
-{
-    if (oldA5CommMap_.find(group) == oldA5CommMap_.end()) {
-        oldA5CommMap_[group] = oldA5Comm;
-    }
-}
-
 void CollCommAicpuMgr::InitBackGroundThread(u32 devId)
 {
     static auto commandToBackGroud = Hccl::CommandToBackGroud::Default;
