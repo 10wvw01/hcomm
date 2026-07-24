@@ -20,6 +20,7 @@
   - [HcclGetCommConfigCapability](HcclGetCommConfigCapability.md)
   - [HcclCommSuspend](HcclCommSuspend.md)
   - [HcclCommResume](HcclCommResume.md)
+  - [HcclCommRegCommStateCallback](HcclCommRegCommStateCallback.md)
   - [HcclCommGetStatus](HcclCommGetStatus.md)
   - [HcclCreateSubCommConfig](HcclCreateSubCommConfig.md)
   - [HcclCommWorkingDevNicSet](HcclCommWorkingDevNicSet.md)
@@ -45,3 +46,5 @@
   - [HcclGroupEnd](HcclGroupEnd.md)
   - [HcclGroupStatusGet](HcclGroupStatusGet.md)
   - [HcclAicpuKernelLaunch](HcclAicpuKernelLaunch.md)
+  - [HcclOpDescInit](HcclOpDescInit.md)
+  - [HcclKernelLaunchCfgInit](HcclKernelLaunchCfgInit.md)
