@@ -61,3 +61,41 @@ TEST_F(UT_Hccl_Aicpu_Utils, ut_Getkey_When_userAddrNull_Expect_HCCL_E_PTR)
     HcclResult ret = HcclAicpuUtils::Getkey(ctx, remoteRankId, userAddr, length, outKey, keyType);
     EXPECT_EQ(ret, HCCL_E_PTR);
 }
+
+TEST_F(UT_Hccl_Aicpu_Utils, ut_PrintHcclCombinOpParam_When_NullWorkSpace_Expect_NoCore)
+{
+    HccCommResParamTask commParam = {};
+    commParam.mc2WorkSpace.workSpace = nullptr;
+    commParam.mc2WorkSpace.workSpaceSize = 0;
+    commParam.rankId = 0;
+    commParam.rankNum = 1;
+    commParam.winSize = 0;
+
+    HcclAicpuUtils::PrintHcclCombinOpParam(commParam);
+}
+
+TEST_F(UT_Hccl_Aicpu_Utils, ut_PostSend_When_RemoteBufSizeMismatch_Expect_HCCL_E_PARA)
+{
+    AicpuComContext ctx;
+    u32 remoteRankId = 0;
+    std::vector<hccl::Transport::Buffer> remoteBuf;
+    std::vector<hccl::Transport::Buffer> localBuf;
+
+    hccl::Transport::Buffer remoteItem = {};
+    remoteItem.addr = reinterpret_cast<void *>(0x1000);
+    remoteItem.size = 1024;
+    remoteBuf.push_back(remoteItem);
+
+    hccl::Transport::Buffer localItem1 = {};
+    localItem1.addr = reinterpret_cast<void *>(0x2000);
+    localItem1.size = 1024;
+    localBuf.push_back(localItem1);
+
+    hccl::Transport::Buffer localItem2 = {};
+    localItem2.addr = reinterpret_cast<void *>(0x3000);
+    localItem2.size = 2048;
+    localBuf.push_back(localItem2);
+
+    HcclResult ret = HcclAicpuUtils::PostSend(ctx, remoteRankId, remoteBuf, localBuf);
+    EXPECT_EQ(ret, HCCL_E_PARA);
+}

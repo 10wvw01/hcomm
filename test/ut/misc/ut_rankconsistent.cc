@@ -187,3 +187,70 @@ TEST_F(RankConSistentTest, ut_crc)
     ret = consistentSrc.ClearCrcInfo();
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
+
+TEST_F(RankConSistentTest, ut_GetCrc_NumMismatch_Expect_HCCL_E_INTERNAL)
+{
+    RankConsistentcyChecker consistent;
+    u32 crcValue;
+    HcclResult ret = CalcCrc::HcclCalcCrc("test", 4, crcValue);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    consistent.AddCrc(crcValue);
+
+    u32 crcOut = 0;
+    ret = consistent.GetCrc(2, &crcOut);
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
+
+    consistent.ClearCrcInfo();
+}
+
+TEST_F(RankConSistentTest, ut_GetCrc_NullCrcAddr_Expect_HCCL_E_PTR)
+{
+    RankConsistentcyChecker consistent;
+    u32 crcValue;
+    HcclResult ret = CalcCrc::HcclCalcCrc("test", 4, crcValue);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    consistent.AddCrc(crcValue);
+
+    ret = consistent.GetCrc(1, nullptr);
+    EXPECT_EQ(ret, HCCL_E_PTR);
+
+    consistent.ClearCrcInfo();
+}
+
+TEST_F(RankConSistentTest, ut_RecordOpPara_TagTooLong_Expect_HCCL_E_PARA)
+{
+    RankConsistentcyChecker consistent;
+    std::string longTag(TAG_MAX_LEN + 2, 'a');
+    HcclResult ret = consistent.RecordOpPara(HcclCMDType::HCCL_CMD_ALLREDUCE, longTag, 1024,
+        HCCL_DATA_TYPE_INT8, 0, HcclReduceOp::HCCL_REDUCE_SUM, HCCL_WORLD_GROUP);
+    EXPECT_EQ(ret, HCCL_E_PARA);
+}
+
+TEST_F(RankConSistentTest, ut_RecordOpPara_GroupTooLong_Expect_HCCL_E_PARA)
+{
+    RankConsistentcyChecker consistent;
+    std::string longGroup(GROUP_NAME_MAX_LEN + 2, 'b');
+    HcclResult ret = consistent.RecordOpPara(HcclCMDType::HCCL_CMD_ALLREDUCE, "test", 1024,
+        HCCL_DATA_TYPE_INT8, 0, HcclReduceOp::HCCL_REDUCE_SUM, longGroup);
+    EXPECT_EQ(ret, HCCL_E_PARA);
+}
+
+TEST_F(RankConSistentTest, ut_CompareFrame_ProtocolTypeDiff_Expect_True)
+{
+    RankConsistentcyChecker consistent;
+    HcclCheckInfo checkInfo = {};
+    HcclCheckInfo checkInfoRecv = {};
+
+    HcclCRCInfo crcInfo = {};
+    crcInfo.configFileExist_ = false;
+    checkInfo.crcInfoGlobal = crcInfo;
+    checkInfo.crcInfoOp = crcInfo;
+    checkInfoRecv.crcInfoGlobal = crcInfo;
+    checkInfoRecv.crcInfoOp = crcInfo;
+
+    checkInfo.protocolType = ProtocolType::RDMA;
+    checkInfoRecv.protocolType = ProtocolType::TCP;
+
+    bool ret = consistent.CompareFrame(checkInfo, checkInfoRecv);
+    EXPECT_EQ(ret, true);
+}

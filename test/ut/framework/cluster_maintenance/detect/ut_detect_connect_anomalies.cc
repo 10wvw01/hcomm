@@ -298,3 +298,69 @@ TEST_F(DetectConnectAnomaliesTest, CreateClient_Success_ClientSocketSaved)
 
     GlobalMockObject::verify();
 }
+
+TEST_F(DetectConnectAnomaliesTest, AddIpQueue_DetectionDisabled_Expect_NoQueueAdded)
+{
+    dca_->threadExit_ = true;
+
+    MOCKER(GetExternalInputDfsConnectionFaultDetectionTime)
+        .stubs()
+        .will(returnValue(0));
+
+    RankInfo localRankInfo;
+    RankInfo remoteRankInfo;
+    localRankInfo.deviceType = DevType::DEV_TYPE_910_93;
+
+    size_t originalSize = dca_->ipNictypeQueue_.size();
+    dca_->AddIpQueue(localRankInfo, remoteRankInfo, NicType::VNIC_TYPE, 0);
+    EXPECT_EQ(dca_->ipNictypeQueue_.size(), originalSize);
+
+    GlobalMockObject::verify();
+}
+
+TEST_F(DetectConnectAnomaliesTest, AddIpQueue_UnsupportedDeviceType_Expect_NoQueueAdded)
+{
+    MOCKER(GetExternalInputDfsConnectionFaultDetectionTime)
+        .stubs()
+        .will(returnValue(1));
+
+    RankInfo localRankInfo;
+    RankInfo remoteRankInfo;
+    localRankInfo.deviceType = DevType::DEV_TYPE_910A;
+
+    size_t originalSize = dca_->ipNictypeQueue_.size();
+    dca_->AddIpQueue(localRankInfo, remoteRankInfo, NicType::VNIC_TYPE, 0);
+    EXPECT_EQ(dca_->ipNictypeQueue_.size(), originalSize);
+
+    GlobalMockObject::verify();
+}
+
+TEST_F(DetectConnectAnomaliesTest, AddIpQueue_InvalidIp_Expect_NoQueueAdded)
+{
+    MOCKER(GetExternalInputDfsConnectionFaultDetectionTime)
+        .stubs()
+        .will(returnValue(1));
+
+    RankInfo localRankInfo;
+    RankInfo remoteRankInfo;
+    localRankInfo.deviceType = DevType::DEV_TYPE_910_93;
+    localRankInfo.deviceVnicIp = HcclIpAddress("0.0.0.0");
+    remoteRankInfo.deviceVnicIp = HcclIpAddress("0.0.0.0");
+
+    size_t originalSize = dca_->ipNictypeQueue_.size();
+    dca_->AddIpQueue(localRankInfo, remoteRankInfo, NicType::VNIC_TYPE, 0);
+    EXPECT_EQ(dca_->ipNictypeQueue_.size(), originalSize);
+
+    GlobalMockObject::verify();
+}
+
+TEST_F(DetectConnectAnomaliesTest, GetIpQueue_EmptyQueue_Expect_Success)
+{
+    while (!dca_->ipNictypeQueue_.empty()) {
+        dca_->ipNictypeQueue_.pop();
+    }
+    dca_->threadExit_ = false;
+
+    HcclResult ret = dca_->GetIpQueue();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}

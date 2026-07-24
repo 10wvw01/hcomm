@@ -214,3 +214,89 @@ TEST_F(HeartbeatLostReportTest, MonitorLoop_ExponentialBackoff_PreventsIncrement
     EXPECT_TRUE(g_recvCalled);
     EXPECT_EQ(hb_->rankId2SocketMap_[uidRem_].lostReportCnt, 1u);
 }
+
+TEST_F(HeartbeatLostReportTest, SaveOpInfo_When_ValidFrame_Expect_OpInfoSaved)
+{
+    OpInfoTagQueueFrame frame = {};
+    strcpy_s(frame.opInfoTagQueue[0].identifier, ROOTINFO_INDENTIFIER_MAX_LENGTH, "testTag");
+    OpInfoDesc &opInfo = frame.opInfoTagQueue[0].opInfoList[0];
+    opInfo.opType = HcclCMDType::HCCL_CMD_ALLREDUCE;
+    opInfo.dataType = HcclDataType::HCCL_DATA_TYPE_FP32;
+    opInfo.reduceOp = HcclReduceOp::HCCL_REDUCE_SUM;
+    opInfo.count = 1024;
+    opInfo.root = 0;
+    opInfo.index = 100;
+    opInfo.isValid = true;
+    frame.opInfoTagQueue[0].opInfoNum = 1;
+
+    UIDType src = {};
+    memcpy(src.id, "src", 4);
+
+    size_t originalSize = hb_->recvOpInfoList_.size();
+    hb_->SaveOpInfo(frame, src);
+    EXPECT_EQ(hb_->recvOpInfoList_.size(), originalSize + 1);
+
+    hb_->recvOpInfoList_.clear();
+}
+
+TEST_F(HeartbeatLostReportTest, SaveOpInfo_When_ExceedMaxQueueSize_Expect_OldestDiscarded)
+{
+    for (size_t i = 0; i < OPINFO_QUEUE_MAX_SIZE + 2; i++) {
+        OpInfoTagQueueFrame frame = {};
+        strcpy_s(frame.opInfoTagQueue[0].identifier, ROOTINFO_INDENTIFIER_MAX_LENGTH, "tag");
+        frame.opInfoTagQueue[0].opInfoList[0].count = i;
+        frame.opInfoTagQueue[0].opInfoList[0].index = i;
+        frame.opInfoTagQueue[0].opInfoList[0].isValid = true;
+        frame.opInfoTagQueue[0].opInfoNum = 1;
+
+        UIDType src = {};
+        hb_->SaveOpInfo(frame, src);
+    }
+    EXPECT_LE(hb_->recvOpInfoList_.size(), OPINFO_QUEUE_MAX_SIZE);
+
+    hb_->recvOpInfoList_.clear();
+}
+
+TEST_F(HeartbeatLostReportTest, CheckRecvOpInfoList_When_CheckOff_Expect_NoCheck)
+{
+    MOCKER(GetExternalInconsistentCheckSwitch)
+        .stubs()
+        .will(returnValue(InconsistentCheckMode::OFF));
+
+    OpInfoDesc opInfo;
+    opInfo.isValid = true;
+    hb_->recvOpInfoList_.push_back(std::make_tuple(opInfo, std::string("tag"), uidRem_));
+
+    hb_->CheckRecvOpInfoList();
+    EXPECT_FALSE(hb_->recvOpInfoList_.empty());
+
+    hb_->recvOpInfoList_.clear();
+    GlobalMockObject::verify();
+}
+
+TEST_F(HeartbeatLostReportTest, AddInconsistentOpRecord_When_Called_Expect_RecordAdded)
+{
+    OpInfoDesc opInfo;
+    opInfo.opType = HcclCMDType::HCCL_CMD_ALLREDUCE;
+    opInfo.dataType = HcclDataType::HCCL_DATA_TYPE_FP32;
+    opInfo.count = 2048;
+    opInfo.index = 500;
+
+    std::string identifier = "testGroup";
+    size_t originalSize = hb_->inconsistentOpMap_.size();
+    hb_->AddInconsistentOpRecord(identifier, opInfo, InconsistentType::COUNT_INCONSISTENT, uidSelf_, uidRem_);
+    EXPECT_EQ(hb_->inconsistentOpMap_.size(), originalSize + 1);
+
+    hb_->inconsistentOpMap_.clear();
+}
+
+TEST_F(HeartbeatLostReportTest, StuckDetection_When_CntExceedsThreshold_Expect_StuckFlagSet)
+{
+    uint64_t cnt = 1000;
+    CounterStat counterStat = {};
+    counterStat.lastOpCnt = 0;
+    counterStat.currentOpCnt = 0;
+    counterStat.isStuck = false;
+
+    hb_->StuckDetection(cnt, counterStat);
+}

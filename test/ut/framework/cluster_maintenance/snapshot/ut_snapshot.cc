@@ -119,3 +119,48 @@ TEST_F(SnapshotTest, ut_Register_and_Restore_success)
     EXPECT_EQ(ret, HCCL_SUCCESS);
     GlobalMockObject::verify();
 }
+
+TEST_F(SnapshotTest, ut_SetStatus_SameStatus_Expect_Success)
+{
+    SnapshotControl &sc = SnapshotControl::GetInstance(0);
+    sc.status_ = SnapshotStatus::DEFAULT;
+
+    HcclResult ret = sc.SetStatus(SnapshotStatus::DEFAULT);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(SnapshotTest, ut_SetStatus_DifferentStatus_Expect_StatusChanged)
+{
+    SnapshotControl &sc = SnapshotControl::GetInstance(0);
+    sc.status_ = SnapshotStatus::DEFAULT;
+
+    HcclResult ret = sc.SetStatus(SnapshotStatus::PRE_SNAPSHOT);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(sc.status_, SnapshotStatus::PRE_SNAPSHOT);
+
+    sc.status_ = SnapshotStatus::DEFAULT;
+}
+
+TEST_F(SnapshotTest, ut_SnapshotControl_Constructor_GetDeviceTypeFail)
+{
+    SnapshotControl::registered = false;
+    MOCKER(hrtGetDeviceType)
+        .stubs()
+        .with(mockcpp::any())
+        .will(returnValue(HCCL_E_INTERNAL));
+
+    SnapshotControl sc;
+    EXPECT_FALSE(SnapshotControl::registered);
+
+    GlobalMockObject::verify();
+    SnapshotControl::registered = false;
+}
+
+TEST_F(SnapshotTest, ut_GetStatus_Expect_DefaultAfterReset)
+{
+    SnapshotControl &sc = SnapshotControl::GetInstance(0);
+    sc.status_ = SnapshotStatus::DEFAULT;
+
+    SnapshotStatus status = sc.GetStatus();
+    EXPECT_EQ(status, SnapshotStatus::DEFAULT);
+}
