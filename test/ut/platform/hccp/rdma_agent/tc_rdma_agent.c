@@ -376,7 +376,7 @@ void TcRaPeerRdevGetPortStatusParamCheck()
     ret = RaPeerRdevGetPortStatus(NULL, &status);
 	EXPECT_INT_EQ(-EINVAL, ret);
 
-    ret = RaPeerRdevGetPortStatus(NULL, NULL);
+    ret = RaPeerRdevGetPortStatus(rdmaHandle, NULL);
 	EXPECT_INT_EQ(-EINVAL, ret);
 
 	rdmaHandle->rdevInfo.phyId = RA_MAX_PHY_ID_NUM;
