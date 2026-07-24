@@ -100,7 +100,7 @@ CollCommAicpuMgr *AicpuIndopProcess::AicpuGetCommMgrbyGroup(const std::string &g
         std::shared_lock<std::shared_mutex> rwlock(g_commAicpuInfo.commAicpuMgrMapMutex);
         auto iter = g_commAicpuInfo.commMgrMap.find(group);
         if (iter == g_commAicpuInfo.commMgrMap.end()) {
-            HCCL_ERROR("[AicpuIndopProcess] exist group size is [%u]", g_commAicpuInfo.commMgrMap.size());
+            HCCL_ERROR("[AicpuIndopProcess] exist group size is [%zu]", g_commAicpuInfo.commMgrMap.size());
             auto curIter = g_commAicpuInfo.commMgrMap.begin();
             int i = 0;
             while (curIter != g_commAicpuInfo.commMgrMap.end()) {
