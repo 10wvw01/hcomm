@@ -2037,7 +2037,8 @@ HcclResult HcclSetConfig(HcclConfig config, HcclConfigValue configValue)
             } else {
                 DevType devType;
                 CHK_RET(hrtGetDeviceType(devType));
-                if (configValue.value == DETERMINISTIC_STRICT && devType != DevType::DEV_TYPE_910B) {
+                if (configValue.value == DETERMINISTIC_STRICT && devType != DevType::DEV_TYPE_910B &&
+                    devType != DevType::DEV_TYPE_910_93) {
                     HCCL_ERROR("[HcclSetConfig] configValue[%d], reduce order preservation is not supported for"
                         " devType[%d]", configValue.value, devType);
                     return HCCL_E_NOT_SUPPORT;
