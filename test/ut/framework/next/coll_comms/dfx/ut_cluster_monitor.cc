@@ -634,7 +634,7 @@ TEST_F(ClusterMonitorTest, Ut_GetRemEndpointDescs_When_Normal_Expect_Success)
         .stubs()
         .will(invoke(HcclRankGraphGetRanksByLayerStub));
 
-    MOCKER_CPP((&Hccl::RankGraph::GetLocalId))
+    MOCKER_CPP((Hccl::LocalId (Hccl::RankGraph::*)(Hccl::RankId) const)(&Hccl::RankGraph::GetLocalId))
         .stubs()
         .will(invoke(GetLocalIdStub));
 

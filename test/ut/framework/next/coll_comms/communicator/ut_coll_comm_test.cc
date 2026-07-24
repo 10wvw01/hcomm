@@ -333,12 +333,12 @@ TEST_F(TestCollComm, Ut_DestroyAicpuComm_When_AicpuCommActive_Expect_Success)
 
     MOCKER_CPP(&hccl::HDCommunicate::Put)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HcclResult::HCCL_SUCCESS));
 
     MOCKER_CPP(&hccl::HDCommunicate::Get)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(invoke(StubGetForDestroyAicpuComm));
 
     HcclResult ret = coll.DestroyAicpuComm();
