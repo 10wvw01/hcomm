@@ -234,13 +234,13 @@ std::size_t HashCombine(std::initializer_list<std::size_t> hashItem)
 
 DevBuffer::DevBuffer(uintptr_t devAddr, std::size_t devSize) : Buffer(devSize), selfOwned(false)
 {
-    addr_ = devAddr;
+    asUint = devAddr;
     size_ = devSize;
 }
 
 DevBuffer::DevBuffer(std::size_t allocSize) : Buffer(allocSize), selfOwned(true)
 {
-    addr_ = (uintptr_t)(0x12345678);
+    asUint = (uintptr_t)(0x12345678);
 }
 
 std::shared_ptr<DevBuffer> DevBuffer::Create(uintptr_t devAddr, std::size_t devSize)
@@ -255,7 +255,7 @@ DevBuffer::DevBuffer(std::size_t allocSize, std::uint32_t policy, PolicyTag /*ta
     : Buffer(allocSize),
       selfOwned(true)
 {
-    addr_ = 0x12345678;
+    asUint = 0x12345678;
 }
 
 DevBuffer::~DevBuffer()
