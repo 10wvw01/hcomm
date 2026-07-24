@@ -257,7 +257,9 @@ int32_t CcuRepContext::AddProfiling(const ChannelHandle *channels, uint32_t chan
     }
 
     lgProfilingInfo.ccuProfilingInfos.push_back(ccuProfilingInfoCache);
-    lgProfilingInfo.lgProfilingReps.push_back(allLgProfilingReps.back());
+    if (!allLgProfilingReps.empty()) {
+        lgProfilingInfo.lgProfilingReps.push_back(allLgProfilingReps.back());
+    }
     return HCCL_SUCCESS;
 }
 
