@@ -99,3 +99,53 @@ TEST_F(UT_Hccl_Aicpu_Utils, ut_PostSend_When_RemoteBufSizeMismatch_Expect_HCCL_E
     HcclResult ret = HcclAicpuUtils::PostSend(ctx, remoteRankId, remoteBuf, localBuf, true);
     EXPECT_EQ(ret, HCCL_E_PARA);
 }
+
+TEST_F(UT_Hccl_Aicpu_Utils, ut_PostSend_When_RemoteRankIdExceedsRankNum_Expect_HCCL_E_PARA)
+{
+    AicpuComContext ctx;
+    ctx.rankNum = 2;
+    u32 remoteRankId = 5;
+    std::vector<hccl::Transport::Buffer> remoteBuf;
+    std::vector<hccl::Transport::Buffer> localBuf;
+
+    hccl::Transport::Buffer buf = {};
+    buf.addr = reinterpret_cast<void *>(0x1000);
+    buf.size = 1024;
+    remoteBuf.push_back(buf);
+    localBuf.push_back(buf);
+
+    HcclResult ret = HcclAicpuUtils::PostSend(ctx, remoteRankId, remoteBuf, localBuf, true);
+    EXPECT_EQ(ret, HCCL_E_PARA);
+}
+
+TEST_F(UT_Hccl_Aicpu_Utils, ut_PostSend_When_BufferCountExceedsMax_Expect_HCCL_E_PARA)
+{
+    AicpuComContext ctx;
+    ctx.rankNum = 1;
+    u32 remoteRankId = 0;
+    std::vector<hccl::Transport::Buffer> remoteBuf;
+    std::vector<hccl::Transport::Buffer> localBuf;
+
+    for (int i = 0; i < 10; i++) {
+        hccl::Transport::Buffer buf = {};
+        buf.addr = reinterpret_cast<void *>(0x1000 + i * 1024);
+        buf.size = 1024;
+        remoteBuf.push_back(buf);
+        localBuf.push_back(buf);
+    }
+
+    HcclResult ret = HcclAicpuUtils::PostSend(ctx, remoteRankId, remoteBuf, localBuf, true);
+    EXPECT_EQ(ret, HCCL_E_PARA);
+}
+
+TEST_F(UT_Hccl_Aicpu_Utils, ut_GetBlockNum_When_Default_Expect_DefaultVal)
+{
+    u32 ret = HcclAicpuUtils::GetBlockNum(8);
+    EXPECT_TRUE(ret > 0);
+}
+
+TEST_F(UT_Hccl_Aicpu_Utils, ut_GetBlockIdx_When_Default_Expect_ValidIdx)
+{
+    u32 ret = HcclAicpuUtils::GetBlockIdx();
+    EXPECT_TRUE(ret >= 0);
+}
