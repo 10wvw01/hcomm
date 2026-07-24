@@ -200,6 +200,19 @@ TEST_F(HostRdmaConnectionTest, Ut_When_Call_GetStatus_Expect_Return_Ready)
     // construct HostRdmaConnection
     std::cout << "construct" << std::endl;
     hcomm::HostRdmaConnection hostRdmaConnection(fakeSocket, rdmaHandle);
+    void *sendCompChannel = reinterpret_cast<void *>(0x3000000);
+    void *recvCompChannel = reinterpret_cast<void *>(0x4000000);
+    hostRdmaConnection.sendCompChannel_ = sendCompChannel;
+    hostRdmaConnection.recvCompChannel_ = recvCompChannel;
+    hostRdmaConnection.qpInfo_.context = reinterpret_cast<void *>(0x5000000);
+    hostRdmaConnection.qpInfo_.sendCq = reinterpret_cast<void *>(0x6000000);
+    hostRdmaConnection.qpInfo_.recvCq = reinterpret_cast<void *>(0x7000000);
+    MOCKER(Hccl::HrtRaDestroyCq).expects(once())
+        .with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
+    MOCKER(RaDestroyCompChannel).expects(once())
+        .with(mockcpp::any(), sendCompChannel).will(returnValue(0));
+    MOCKER(RaDestroyCompChannel).expects(once())
+        .with(mockcpp::any(), recvCompChannel).will(returnValue(0));
     std::cout << hostRdmaConnection.rdmaConnStatus_.Describe() << std::endl;
     EXPECT_EQ(hcomm::HostRdmaConnection::RdmaConnStatus::CLOSED, hostRdmaConnection.rdmaConnStatus_);
     // init
@@ -214,6 +227,11 @@ TEST_F(HostRdmaConnectionTest, Ut_When_Call_GetStatus_Expect_Return_Ready)
     EXPECT_EQ(ret, HCCL_E_INTERNAL);
     std::cout << hostRdmaConnection.rdmaConnStatus_.Describe() << std::endl;
     EXPECT_EQ(hcomm::HostRdmaConnection::RdmaConnStatus::INIT, hostRdmaConnection.rdmaConnStatus_);
+    EXPECT_EQ(hostRdmaConnection.qpInfo_.context, nullptr);
+    EXPECT_EQ(hostRdmaConnection.qpInfo_.sendCq, nullptr);
+    EXPECT_EQ(hostRdmaConnection.qpInfo_.recvCq, nullptr);
+    EXPECT_EQ(hostRdmaConnection.sendCompChannel_, nullptr);
+    EXPECT_EQ(hostRdmaConnection.recvCompChannel_, nullptr);
 }
 
 TEST_F(HostRdmaConnectionTest, Ut_RaSetQpAttr_Qos_TimeOut_RetryCnt_Success)
@@ -260,12 +278,20 @@ TEST_F(HostRdmaConnectionTest, Ut_RaSetQpAttrQos_Fail)
     RdmaHandle rdmaHandle = (void *)0x1000000;
     hcomm::HostRdmaConnection conn(fakeSocket, rdmaHandle);
     conn.Init();
+    conn.qpInfo_.qpHandle = reinterpret_cast<void *>(0x2000000);
+    conn.sendCompChannel_ = reinterpret_cast<void *>(0x3000000);
+    conn.recvCompChannel_ = reinterpret_cast<void *>(0x4000000);
+    MOCKER(Hccl::HrtRaDestroyQpWithCq).expects(once())
+        .with(mockcpp::any(), mockcpp::any()).will(returnValue(HCCL_SUCCESS));
     conn.qpInfo_.trafficClass = 1;
     conn.qpInfo_.serviceLevel = 2;
     conn.qpInfo_.retryInterval = 10;
     conn.qpInfo_.retryCnt = 3;
     HcclResult ret = conn.CreateQp();
     EXPECT_EQ(ret, HCCL_E_NETWORK);
+    EXPECT_EQ(conn.qpInfo_.qpHandle, nullptr);
+    EXPECT_EQ(conn.sendCompChannel_, nullptr);
+    EXPECT_EQ(conn.recvCompChannel_, nullptr);
 }
 
 TEST_F(HostRdmaConnectionTest, Ut_RaSetQpAttrTimeout_Fail)

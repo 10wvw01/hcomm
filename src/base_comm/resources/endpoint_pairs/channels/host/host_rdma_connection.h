@@ -66,6 +66,8 @@ public:
 
 private:
     HcclResult DestroyQp();
+    HcclResult ReleaseQpResources();
+    HcclResult RollbackCreateQp(HcclResult createRet);
     bool isValidQpAttr();
 
     Hccl::Socket        *socket_{nullptr};
