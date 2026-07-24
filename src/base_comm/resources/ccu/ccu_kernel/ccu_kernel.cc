@@ -2747,6 +2747,10 @@ HcclResult CcuKernel::AddProfilingInfo(const ChannelHandle *channels, uint32_t c
                                 HcclDataType outputDataType, HcclReduceOp opType, const std::string& opName)
 {
     CHK_PTR_NULL(channels);
+    CHK_PRT_RET(channelNum > CCU_MAX_CHANNEL_NUM,
+        HCCL_ERROR("[%s] channelNum[%u] exceeds profiling capacity[%u]",
+            __func__, channelNum, CCU_MAX_CHANNEL_NUM),
+        HCCL_E_PARA);
     ccuProfilingInfoCache.type           = (uint8_t)CcuProfilinType::CCU_LOOPGROUP_PROFILING;
     ccuProfilingInfoCache.name           = opName;
     ccuProfilingInfoCache.reduceOpType   = opType;
