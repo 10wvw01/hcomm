@@ -44,7 +44,7 @@ static u64 ParseDebugConfig(const char* envName, u64 domainMask)
         } else {
             HCCL_ERROR("%s:%s subConfig:%s is not supported", envName, env, subConfig);
             free(configDup);
-            return result;
+            return 0;
         }
         if (invert) {
             result &= ~mask;
@@ -54,7 +54,7 @@ static u64 ParseDebugConfig(const char* envName, u64 domainMask)
         subConfig = strtok_r(nullptr, ",", &left);
     }
     free(configDup);
-    HCCL_RUN_INFO("[HCCL_ENV] %s[%s], set config[0x%llx]", envName, env, result);
+    HCCL_RUN_INFO("[HCCL_ENV] %s set by [%s] to [0x%llx]", envName, env, result);
     return result;
 }
 
@@ -62,7 +62,7 @@ void EnvPlfDebugConfig::Parse()
 {
     g_plfDebugConfig_  = ParseDebugConfig("HCCL_DEBUG_CONFIG", PLF_TASK | PLF_ALG | PLF_RES);
     g_plfDebugConfig_ |= ParseDebugConfig("HCOMM_DEBUG_CONFIG", PLF_TASK | PLF_DATA_OP);
-    HCCL_RUN_INFO("[HCCL_ENV] plfDebugConfig[0x%llx]", g_plfDebugConfig_);
+    HCCL_RUN_INFO("[HCCL_ENV] plfDebugConfig set to [0x%llx]", g_plfDebugConfig_);
 }
 
 u64 EnvPlfDebugConfig::GetConfigValue() const

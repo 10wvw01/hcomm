@@ -130,11 +130,6 @@ const u64 HCCL_MODULE_ID       = 5;
 /* 运行日志 */
 #define HCCL_RUN_INFO(...) MODULE_RUN_INFO(__VA_ARGS__)
 
-#define HCCL_LOG_PRINT(moduleId, logType, format, ...) do { \
-    LOG_FUNC(moduleId, logType, "[%s:%d] [%u]" format,     \
-        __FILE__, __LINE__, syscall(SYS_gettid), ##__VA_ARGS__); \
-} while(0)
-
 #define HCCL_ERROR_CODE(error)                                                                                         \
     ((SYSTEM_RESERVE_ERROR << 32) + (HCCL_MODULE_ID << 24)                                                             \
      + ((static_cast<u64>(HcclSubModuleID::LOG_SUB_MODULE_ID_HCCL)) << 16) + static_cast<u64>(error))
