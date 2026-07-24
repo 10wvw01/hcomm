@@ -69,6 +69,13 @@ public:
     CcuArithmeticOperatorType type{CcuArithmeticOperatorType::INVALID};
 };
 
+inline void CcuCtrlThrowIfFailed(CcuResult rc, const char *what)
+{
+    if (rc != CcuResult::CCU_SUCCESS) {
+        throw CcuException(rc, what);
+    }
+}
+
 }  // namespace detail
 }  // namespace ccu
 }  // namespace AscendC
