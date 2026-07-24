@@ -15,6 +15,7 @@
 #undef private
 #include "coll_comm_config.h"
 #include "hcom_common.h"
+#include "kfc.h"
 
 class TestCollComm : public TestHcommCAdptBase {
 public:
@@ -291,4 +292,53 @@ TEST_F(TestCollComm, Ut_UpdateSymmetricRemoteMem_When_ChannelReturnsRemoteMem_Ex
     ASSERT_EQ(remoteMemIt->second.size(), 2U);
     EXPECT_EQ(remoteMemIt->second[1].addr, remoteMem.addr);
     EXPECT_EQ(remoteMemIt->second[1].size, remoteMem.size);
+}
+
+TEST_F(TestCollComm, Ut_GetMyRankId_When_RankIdSet_Expect_ReturnCorrectRankId)
+{
+    hccl::CollComm coll(nullptr, 5, "ut_rank", hccl::ManagerCallbacks{});
+    EXPECT_EQ(coll.GetMyRankId(), 5u);
+}
+
+TEST_F(TestCollComm, Ut_DestroyAicpuComm_When_NoAicpuComm_Expect_Success)
+{
+    hccl::CollComm coll(nullptr, 0, "ut_destroy", hccl::ManagerCallbacks{});
+    HcclResult ret = coll.DestroyAicpuComm();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(TestCollComm, Ut_DestroyAicpuComm_When_AicpuCommActive_Expect_Success)
+{
+    hccl::ManagerCallbacks callbacks;
+    callbacks.getAicpuCommState = []() { return true; };
+    hccl::CollComm coll(nullptr, 0, "ut_destroy_active", callbacks);
+
+    auto kfcControl = std::make_shared<HDCommunicate>();
+    auto kfcStatus = std::make_shared<HDCommunicate>();
+    coll.kfcControlTransferH2D_ = kfcControl;
+    coll.kfcStatusTransferD2H_ = kfcStatus;
+
+    MOCKER_CPP(&hccl::HDCommunicate::Put)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .will(returnValue(HcclResult::HCCL_SUCCESS));
+
+    auto invokeGet = [](hccl::HDCommunicate& self, u32 offset, u32 length, u8* value) -> HcclResult {
+        Hccl::KfcExecStatus opInfo;
+        opInfo.kfcStatus = Hccl::KfcStatus::DESTROY_AICPU_COMM_DONE;
+        opInfo.kfcError = Hccl::KfcErrType::NONE;
+        if (length >= sizeof(Hccl::KfcExecStatus)) {
+            memcpy(value, &opInfo, sizeof(Hccl::KfcExecStatus));
+        }
+        return HcclResult::HCCL_SUCCESS;
+    };
+    MOCKER_CPP(&hccl::HDCommunicate::Get)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .will(invoke(invokeGet));
+
+    HcclResult ret = coll.DestroyAicpuComm();
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    GlobalMockObject::verify();
 }

@@ -76,7 +76,49 @@ TEST_F(HcclTaskAbortHandlerTest, test_task_abort_handle_call_back_stage_pre_succ
 
     // 清理
     HcclTaskAbortHandler::GetInstance().UnRegister(comm);
-    std::cout << "test_task_abort_handle_call_back_stage_pre_success completed" << std::endl;
+}
+
+TEST_F(HcclTaskAbortHandlerTest, Ut_Register_When_AddComm_Expect_SizeIncrement)
+{
+    CollComm *comm1 = reinterpret_cast<CollComm*>(0x1);
+    CollComm *comm2 = reinterpret_cast<CollComm*>(0x2);
+
+    EXPECT_EQ(HcclTaskAbortHandler::GetInstance().Register(comm1), HCCL_SUCCESS);
+    EXPECT_EQ(HcclTaskAbortHandler::GetInstance().commVector_.size(), 1u);
+
+    EXPECT_EQ(HcclTaskAbortHandler::GetInstance().Register(comm2), HCCL_SUCCESS);
+    EXPECT_EQ(HcclTaskAbortHandler::GetInstance().commVector_.size(), 2u);
+
+    HcclTaskAbortHandler::GetInstance().commVector_.clear();
+}
+
+TEST_F(HcclTaskAbortHandlerTest, Ut_UnRegister_When_CommExist_Expect_SizeDecrement)
+{
+    CollComm *comm1 = reinterpret_cast<CollComm*>(0x1);
+    CollComm *comm2 = reinterpret_cast<CollComm*>(0x2);
+
+    HcclTaskAbortHandler::GetInstance().Register(comm1);
+    HcclTaskAbortHandler::GetInstance().Register(comm2);
+    EXPECT_EQ(HcclTaskAbortHandler::GetInstance().commVector_.size(), 2u);
+
+    EXPECT_EQ(HcclTaskAbortHandler::GetInstance().UnRegister(comm1), HCCL_SUCCESS);
+    EXPECT_EQ(HcclTaskAbortHandler::GetInstance().commVector_.size(), 1u);
+
+    HcclTaskAbortHandler::GetInstance().commVector_.clear();
+}
+
+TEST_F(HcclTaskAbortHandlerTest, Ut_UnRegister_When_CommNotFound_Expect_NoChange)
+{
+    CollComm *comm1 = reinterpret_cast<CollComm*>(0x1);
+    CollComm *unknownComm = reinterpret_cast<CollComm*>(0x99);
+
+    HcclTaskAbortHandler::GetInstance().Register(comm1);
+    EXPECT_EQ(HcclTaskAbortHandler::GetInstance().commVector_.size(), 1u);
+
+    EXPECT_EQ(HcclTaskAbortHandler::GetInstance().UnRegister(unknownComm), HCCL_SUCCESS);
+    EXPECT_EQ(HcclTaskAbortHandler::GetInstance().commVector_.size(), 1u);
+
+    HcclTaskAbortHandler::GetInstance().commVector_.clear();
 }
 
 TEST_F(HcclTaskAbortHandlerTest, test_task_abort_handle_call_back_stage_pre_fail)
