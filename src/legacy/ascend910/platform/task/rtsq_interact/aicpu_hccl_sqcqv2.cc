@@ -55,7 +55,7 @@ void AddOneNotifyWaitSqeV2(uint16_t streamId, uint16_t taskId, u64 notifyId, con
     sqe->header.rt_stream_id = streamId;
     sqe->notify_id = notifyId;
     sqe->header.task_id = taskId;
-    HCCL_INFO("[SQE] notify wait: notifyId=%lu, streamId=%u, taskId=%u.", notifyId, streamId, taskId);
+    HCCL_INFO("[SQE] notify wait: notifyId=%llu, streamId=%u, taskId=%u.", notifyId, streamId, taskId);
 }
 
 void AddOneRecordSqeV2(uint16_t streamId, uint16_t taskId, u64 notifyId, const uint8_t *sqeIn, uint8_t *sqeType)
@@ -67,7 +67,7 @@ void AddOneRecordSqeV2(uint16_t streamId, uint16_t taskId, u64 notifyId, const u
     sqe->header.rt_stream_id = streamId;
     sqe->notify_id = notifyId;
     sqe->header.task_id = taskId;
-    HCCL_INFO("[SQE] notify record: notifyId=%lu, streamId=%u, taskId=%u.", notifyId, streamId, taskId);
+    HCCL_INFO("[SQE] notify record: notifyId=%llu, streamId=%u, taskId=%u.", notifyId, streamId, taskId);
 }
 
 void AddOneWriteValueRecordSqeV2(uint16_t streamId, uint16_t taskId, u64 notifyWRAddr, const uint8_t *sqeIn,

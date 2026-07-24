@@ -329,7 +329,7 @@ void HcclSocket::Close()
 void HcclSocket::SetStatus(HcclSocketStatus status)
 {
     if (status != HcclSocketStatus::SOCKET_TIMEOUT && status != HcclSocketStatus::SOCKET_ERROR) {
-        HCCL_WARNING("[Set]]Status] Only support set SOCKET_TIMEOUT or SOCKET_ERROR, status[%d]", status);
+        HCCL_WARNING("[Set][Status] Only support set SOCKET_TIMEOUT or SOCKET_ERROR, status[%d]", status);
         return;
     }
     status_ = status;
@@ -654,17 +654,17 @@ HcclResult HcclSocket::GetNicSocketHandle()
 
     if (socketType_ == NicType::DEVICE_NIC_TYPE) {
         tempSocketMap = raResourceInfo.nicSocketMap;
-        HCCL_INFO("[Get][NicHandleInfo]phyId[%u], nicSocketMap[%u] localIp[[%s]",
+        HCCL_INFO("[Get][NicHandleInfo]phyId[%u], nicSocketMap[%zu] localIp[[%s]",
             localDeviceLogicId_, tempSocketMap.size(), localIp_.GetReadableAddress());
         CHK_RET(GetNicSocketHandle(tempSocketMap, localIp_, nicSocketHandle_));
     } else if (socketType_ == NicType::HOST_NIC_TYPE) {
         tempSocketMap = raResourceInfo.hostNetSocketMap;
-        HCCL_INFO("[Get][NicHandleInfo]phyId[%u], nicSocketMap[%u] localIp[[%s]",
+        HCCL_INFO("[Get][NicHandleInfo]phyId[%u], nicSocketMap[%zu] localIp[[%s]",
             localDeviceLogicId_, tempSocketMap.size(), localIp_.GetReadableAddress());
         CHK_RET(GetNicSocketHandle(tempSocketMap, localIp_, nicSocketHandle_));
     } else if (socketType_ == NicType::VNIC_TYPE) {
         tempSocketMap = raResourceInfo.vnicSocketMap;
-        HCCL_INFO("[Get][NicHandleInfo]phyId[%u], vnicSocketMap size[%u] localIp[[%s]",
+        HCCL_INFO("[Get][NicHandleInfo]phyId[%u], vnicSocketMap size[%zu] localIp[[%s]",
             localDeviceLogicId_, tempSocketMap.size(), localIp_.GetReadableAddress());
         CHK_RET(GetNicSocketHandle(tempSocketMap, localIp_, nicSocketHandle_));
     } else {

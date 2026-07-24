@@ -166,7 +166,7 @@ HcclResult SendRecvExecutor::Send(void* inputPtr, u64 count, HcclDataType dataTy
         CHK_PRT_RET(countLeft > count, HCCL_ERROR("[SendRecvExecutor][Send] countLeft is underflow."),
             HCCL_E_PARA);
         curInputPtr += inputOffset;
-        HCCL_DEBUG("[SendRecvExecutor]][Send] InputOffset[%llu]", inputOffset);
+        HCCL_DEBUG("[SendRecvExecutor][Send] InputOffset[%llu]", inputOffset);
         u64 curCount = (countLeft > maxCountPerLoop) ? maxCountPerLoop : countLeft;
         u64 curSize = curCount * unitSize;
         HCCL_DEBUG("[SendRecvExecutor][Send] curInputPtr[%p], curCount[%llu], curSize[%llu]", curInputPtr,
@@ -183,7 +183,7 @@ HcclResult SendRecvExecutor::Send(void* inputPtr, u64 count, HcclDataType dataTy
         CHK_PRT_RET(ret != HCCL_SUCCESS,
             HCCL_ERROR("[SendRecvExecutor][Send] errNo[0x%016llx] send error, ptr[%p], count[%llu], dataType[%d]",
             HCCL_ERROR_CODE(ret), windowsMemPtr, curCount, dataType), ret);
-        CHK_PRT_RET((curCount == 0), HCCL_ERROR("[SendRecvExecutor]][Send]In OP_BASE curCount is zero"), HCCL_E_PARA);
+        CHK_PRT_RET((curCount == 0), HCCL_ERROR("[SendRecvExecutor][Send]In OP_BASE curCount is zero"), HCCL_E_PARA);
         countLeft -= curCount;
         inputOffset = curSize;
     }
@@ -268,7 +268,7 @@ HcclResult SendRecvExecutor::Put(void* inputPtr, u64 count, HcclDataType dataTyp
         CHK_PRT_RET(ret != HCCL_SUCCESS,
             HCCL_ERROR("[SendRecvExecutor][Put] errNo[0x%016llx] send error, ptr[%p], count[%llu], dataType[%d]",
             HCCL_ERROR_CODE(ret), windowsMemPtr, curCount, dataType), ret);
-        CHK_PRT_RET((curCount == 0), HCCL_ERROR("[SendRecvExecutor]][Put]In OP_BASE curCount is zero"), HCCL_E_PARA);
+        CHK_PRT_RET((curCount == 0), HCCL_ERROR("[SendRecvExecutor][Put]In OP_BASE curCount is zero"), HCCL_E_PARA);
         countLeft -= curCount;
         inputOffset = curSize;
     }
@@ -296,11 +296,11 @@ HcclResult SendRecvExecutor::SendRun(DeviceMem& sendBuffer)
         offset += sizePerRound;
         sizePerRound = (sizeResidue > sizePerSlice) ? sizePerSlice : sizeResidue;
         void* localAddr = static_cast<u8 *>(localWindowMem_.addr) + offset;
-        HCCL_INFO("rx async inputmem's offset[%llu] size[%llu]", offset, sizePerRound);
+        HCCL_INFO("rx async inputmem's offset[%llu] size[%llu B]", offset, sizePerRound);
 
         ret = PayLoad(localAddr, offset, sizePerRound);
         CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[SendRecvExecutor][SendRun] Send data fail with offset[%llu] "\
-            "size[%llu] failed", offset, sizePerRound), ret);
+            "size[%llu B] failed", offset, sizePerRound), ret);
 
         if(immData_ == 0) {
             ret = RecordNotify(remoteSyncMemDone_.addr, remoteSyncMemDone_.lkey,
@@ -333,11 +333,11 @@ HcclResult SendRecvExecutor::PutRun(DeviceMem& putBuffer)
         offset += sizePerRound;
         sizePerRound = (sizeResidue > sizePerSlice) ? sizePerSlice : sizeResidue;
         void* localAddr = static_cast<u8 *>(localWindowMem_.addr) + offset;
-        HCCL_INFO("rx async inputmem's offset[%llu] size[%llu]", offset, sizePerRound);
+        HCCL_INFO("rx async inputmem's offset[%llu] size[%llu B]", offset, sizePerRound);
  
         ret = PayLoad(localAddr, offset, sizePerRound);
         CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[SendRecvExecutor][PutRun] Send data fail with offset[%llu] "\
-            "size[%llu] failed", offset, sizePerRound), ret);
+            "size[%llu B] failed", offset, sizePerRound), ret);
  
         if(immData_ == 0) {
             ret = RecordNotify(remoteSyncMemDone_.addr, remoteSyncMemDone_.lkey,
@@ -398,7 +398,7 @@ HcclResult SendRecvExecutor::ReceiveRunByPollCq(DeviceMem& receiveBuffer)
             HCCL_E_PARA);
         offset += sizePerRound;
         sizePerRound = (sizeResidue > sizePerSlice) ? sizePerSlice : sizeResidue;
-        HCCL_INFO("rx async inputmem's offset[%llu] size[%llu]", offset, sizePerRound);
+        HCCL_INFO("rx async inputmem's offset[%llu] size[%llu B]", offset, sizePerRound);
  
         void* localAddr = static_cast<u8 *>(localWindowMem_.addr) + offset;
         
@@ -454,7 +454,7 @@ HcclResult SendRecvExecutor::ReceiveRun(DeviceMem& receiveBuffer)
         offset += sizePerRound;
         sizePerRound = (sizeResidue > sizePerSlice) ? sizePerSlice : sizeResidue;
 
-        HCCL_INFO("[SendRecvExecutor][ReceiveRun]rx async inputmem's offset[%llu] size[%llu]", offset, sizePerRound);
+        HCCL_INFO("[SendRecvExecutor][ReceiveRun]rx async inputmem's offset[%llu] size[%llu B]", offset, sizePerRound);
 
         ret = WaitSignal(doneNotify_);
         CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[SendRecvExecutor][ReceiveRun] Wait done failed"), ret);
@@ -507,7 +507,7 @@ HcclResult SendRecvExecutor::WaitSignal(HcclRtSignal signal)
 HcclResult SendRecvExecutor::PayLoad(const void *src, u64 dstOffset, u64 len)
 {
     HcclResult ret;
-    HCCL_DEBUG("[SendRecvExecutor][PayLoad] Local window memory srcPtr[%p] len[%llu] dstOffset[%llu]",
+    HCCL_DEBUG("[SendRecvExecutor][PayLoad] Local window memory srcPtr[%p] len[%llu B] dstOffset[%llu]",
         src, len, dstOffset);
 
     u32 txSendDataTimes = (len == 0) ? 1 : (len + RDMA_SEND_MAX_SIZE - 1) / RDMA_SEND_MAX_SIZE;
@@ -551,7 +551,7 @@ HcclResult SendRecvExecutor::RdmaSendAsync(struct SendWrV2 &wr)
 {
     HcclResult ret = HCCL_SUCCESS;
     struct SendWrRsp opRsp = {0};
-    HCCL_DEBUG("[SendRecvExecutor][RdmaSendAsync] dst_addr[%p], src_addr[%p], len[%u]",
+    HCCL_DEBUG("[SendRecvExecutor][RdmaSendAsync] dst_addr[%p], src_addr[%p], len[%u B]",
         wr.dstAddr, wr.bufList->addr, wr.bufList->len);
 
     CHK_RET(HrtRaSendWrV2(qpHandle_, &wr, &opRsp, HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE));
@@ -638,7 +638,7 @@ HcclResult SendRecvExecutor::PayLoadMR(AscendMrInfo* putMRInfo, AscendMrInfo* re
     bool isLastMRtoPut)
 {
     CHK_PRT_RET(putMRInfo->size != remoteMRInfo->size, HCCL_ERROR("[SendRecvExecutor][PayLoadMR] The size of localMR" \
-        "is different from remoteMR. LocalMR size is [%u], remoteMR size is[%u].", putMRInfo->size, remoteMRInfo->size),
+        "is different from remoteMR. LocalMR size is [%llu], remoteMR size is[%llu].", putMRInfo->size, remoteMRInfo->size),
         HCCL_E_PARA);
     u64 remainingSize = putMRInfo->size;
     u64 offSet = 0;

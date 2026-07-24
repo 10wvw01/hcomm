@@ -458,7 +458,7 @@ HcclResult TransportDirectNpu::GetNicHandle()
     // 获取 nicRdmaHandle
     auto itSocket = tmpSocketMap.find(localIpAddr);
     if (itSocket == tmpSocketMap.end()) {
-        HCCL_ERROR("[Get][NicHandle]In get nic handle, can not find socket handle, handle size[%u], "\
+        HCCL_ERROR("[Get][NicHandle]In get nic handle, can not find socket handle, handle size[%zu], "\
             "local ip[%s]", tmpSocketMap.size(), localIpAddr.GetReadableAddress());
         return HCCL_E_PARA;
     }

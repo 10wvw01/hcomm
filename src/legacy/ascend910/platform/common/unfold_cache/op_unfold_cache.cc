@@ -45,7 +45,7 @@ namespace hccl {
     bool OpUnfoldCache::IsCacheFull() const {
         const size_t curSize = cacheHashMap_.size();
         if (curSize >= OP_UNFOLD_CACHE_CAPACITY) {
-            HCCL_INFO("[OpUnfoldCache][IsCacheFull] cacheHashMap_.size[%u] >= capacity[%u]", cacheHashMap_.size(), OP_UNFOLD_CACHE_CAPACITY);
+            HCCL_INFO("[OpUnfoldCache][IsCacheFull] cacheHashMap_.size[%zu] >= capacity[%u]", cacheHashMap_.size(), OP_UNFOLD_CACHE_CAPACITY);
             return true;
         }
         return false;
@@ -94,7 +94,7 @@ namespace hccl {
 
             return HCCL_E_INTERNAL;
         } else {
-            HCCL_INFO("[OpUnfoldCache][AddEntry] add a new cache entry for key[%s] cacheHashMap_.size[%u]", key.GetKeyString().c_str(), cacheHashMap_.size());
+            HCCL_INFO("[OpUnfoldCache][AddEntry] add a new cache entry for key[%s] cacheHashMap_.size[%zu]", key.GetKeyString().c_str(), cacheHashMap_.size());
 
             iter = insertResult.first;
             *entryPtrPtr = iter->second;

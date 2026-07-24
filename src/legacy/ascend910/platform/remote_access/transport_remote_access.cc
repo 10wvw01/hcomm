@@ -173,7 +173,7 @@ HcclResult TransportRemoteAccess::GetRemoteNotifyInfo()
         "[Get][NotifyInfo]errNo[0x%016llx] In TransportRemoteAccess get remote addr, memcpy failed. "\
         "errorno[%d], params:destMaxSize[%zu],count[%zu]", HCCL_ERROR_CODE(HCCL_E_MEMORY),
         sRet, sizeof(NotifyMsg), sizeof(NotifyMsg)), HCCL_E_MEMORY);
-    HCCL_INFO("recv success:len=%llu", mrMsg.len);
+    HCCL_INFO("recv success:len=%llu B", mrMsg.len);
 
     return HCCL_SUCCESS;
 }
@@ -184,7 +184,7 @@ HcclResult TransportRemoteAccess::CreateNotifyValueBuffer()
     if (notifyValueMem_[deviceLogicId_].ptr() == nullptr) {
         u64 notifyVaule = 1; // notify值写1表示record
         CHK_RET(DeviceMem::alloc(notifyValueMem_[deviceLogicId_], notifyValueSize_));
-        HCCL_DEBUG("create notify value size[%u]", notifySize_);
+        HCCL_DEBUG("create notify value size[%u B]", notifySize_);
 
         CHK_RET(hrtMemSyncCopy(notifyValueMem_[deviceLogicId_].ptr(), notifyValueMem_[deviceLogicId_].size(),
             &notifyVaule, notifySize_, HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE));
@@ -231,7 +231,7 @@ HcclResult TransportRemoteAccess::RemoteRead(const std::vector<HcomRemoteAccessA
 HcclResult TransportRemoteAccess::RemoteWrite(const std::vector<HcomRemoteAccessAddrInfo>& addrInfos, Stream &stream)
 {
     CHK_SMART_PTR_NULL(stream);
-    HCCL_RUN_INFO("TransportRemoteAccess RemoteWrite begin, addressNum[%u]", addrInfos.size());
+    HCCL_RUN_INFO("TransportRemoteAccess RemoteWrite begin, addressNum[%zu]", addrInfos.size());
     CHK_RET(RdmaDataTransport(addrInfos, RDMA_OP_WRITE));
     // 读取远端notify buffer，用于notify同步
     CHK_RET(ReadRemoteNotifyBuffer());
