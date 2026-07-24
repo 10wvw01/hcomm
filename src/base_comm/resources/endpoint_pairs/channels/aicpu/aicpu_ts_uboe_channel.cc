@@ -78,21 +78,23 @@ HcclResult AicpuTsUboeChannel::BuildConnection()
     return HCCL_SUCCESS;
 }
 
-void AicpuTsUboeChannel::EidPack()
+HcclResult AicpuTsUboeChannel::EidPack()
 {
     Hccl::IpAddress locIpv4Addr;
-    CommAddrToIpAddress(localEp_.commAddr, locIpv4Addr);
-    Hccl::RdmaHandleManager::GetInstance().GetEidByIpv4Addr(locIpv4Addr, locAddr_);
+    CHK_RET(CommAddrToIpAddress(localEp_.commAddr, locIpv4Addr));
+    CHK_RET(Hccl::RdmaHandleManager::GetInstance().GetEidByIpv4Addr(locIpv4Addr, locAddr_));
     sendEidData_ = locAddr_.GetUniqueId();
     HCCL_INFO("[AicpuTsUboeChannel::%s] locIpv4Addr[%s], locAddr_[%s], sendEidData_ size[%u]",
         __func__, locIpv4Addr.Describe().c_str(), locAddr_.Describe().c_str(), sendEidData_.size());
+    return HCCL_SUCCESS;
 }
 
-void AicpuTsUboeChannel::SendEidData()
+HcclResult AicpuTsUboeChannel::SendEidData()
 {
-    EidPack();
+    CHK_RET(EidPack());
     socket_->SendAsync(sendEidData_.data(), sendEidData_.size());
     HCCL_INFO("[AicpuTsUboeChannel::%s] send eid data, size=%llu", __func__, sendEidData_.size());
+    return HCCL_SUCCESS;
 }
 
 void AicpuTsUboeChannel::RecvEidData()
@@ -140,7 +142,7 @@ void AicpuTsUboeChannel::HandleProcessData()
     }
 }
 
-void AicpuTsUboeChannel::ProcessUboeState()
+HcclResult AicpuTsUboeChannel::ProcessUboeState()
 {
     auto SetState = [this](UboeStatus next, ChannelStatus ch) { this->uboeStatus = next; this->channelStatus = ch; };
 
@@ -149,7 +151,7 @@ void AicpuTsUboeChannel::ProcessUboeState()
             SetState(UboeStatus::SEND_EID, ChannelStatus::SOCKET_OK);
             break;
         case UboeStatus::SEND_EID:
-            SendEidData(); SetState(UboeStatus::RECV_EID, channelStatus);
+            CHK_RET(SendEidData()); SetState(UboeStatus::RECV_EID, channelStatus);
             break;
         case UboeStatus::RECV_EID:
             RecvEidData(); SetState(UboeStatus::PROCESS_EID_DATA, channelStatus);
@@ -187,6 +189,7 @@ void AicpuTsUboeChannel::ProcessUboeState()
         default:
             break;
     }
+    return HCCL_SUCCESS;
 }
 
 HcclResult AicpuTsUboeChannel::CheckSocketStatus(const std::string &socketOperator)
@@ -273,7 +276,11 @@ ChannelStatus AicpuTsUboeChannel::GetStatus()
 
     if (!IsSocketReady()) return channelStatus;
 
-    ProcessUboeState();
+    HcclResult ret = ProcessUboeState();
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[AicpuTsUboeChannel][%s] process state failed, ret[%d]", __func__, ret);
+        channelStatus = ChannelStatus::FAILED;
+    }
 
     return channelStatus;
 }
