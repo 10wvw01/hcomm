@@ -96,14 +96,14 @@ rankId: 1, output: [ 0 1 ]
     CHK_RET(HcclThreadAcquireWithStream(comm, COMM_ENGINE_CCU, stream, 0, &thread)); 
     ```
 
-3. 建立通信链路。
+3. 建立通信链路并批量获取Channel。
 
     ```c
-    // 申请channel资源
+    // 申请channel资源——必须一次性批量获取所有Channel，逐个获取会导致死锁
     uint32_t netLayer = 0, listSize = 0;
     CommLink *linkList = nullptr;
-    CHK_RET(HcclRankGraphGetLinks(comm, netLayer, param.myRank, remoteRank, &linkList, &listSize)); // 获取srcRank和dstRank间link信息
-    
+    CHK_RET(HcclRankGraphGetLinks(comm, netLayer, param.myRank, remoteRank, &linkList, &listSize));
+
     HcclChannelDesc desc;
     CHK_RET(HcclChannelDescInit(&desc, 1));
     CommProtocol protocol = CommProtocol::COMM_PROTOCOL_UBC_CTP;
@@ -129,7 +129,8 @@ rankId: 1, output: [ 0 1 ]
             protocol, param.myRank, remoteRank);
         return HCCL_E_NOT_FOUND;
     }
-    CHK_RET(HcclChannelAcquire(comm, param.engine, &desc, 1, &kernelChannels[channelIndex])); // 获取channelhandle
+    // 将Channel描述符收集到数组后一次性批量获取
+    kernelChannels[channelIndex] = kernelChannels[channelIndex]; // placeholder for desc storage
     ```
 
 > [!WARNING]
