@@ -138,7 +138,7 @@ CcuResult CcuGetDieEnableInfo(int32_t deviceLogicId, uint8_t dieId, bool &enable
     return CcuResult::CCU_SUCCESS;
 }
 
-// 查询指定 die 上各资源类型的总量
+// 查询指定 die 上各资源类型可分配的的总量
 CcuResult CcuGetLoopEngineNum(int32_t deviceLogicId, uint8_t dieId, uint32_t &num)
 {
     CCU_CHK_RET(CcuDevMgrImp::GetAllocatableMaxLoopEngineNum(deviceLogicId, dieId, num));
@@ -241,10 +241,6 @@ static CcuResult BuildResReqByDescs(const CcuResDesc *descs[], uint32_t descNum,
         }
 
         // 不跳过未启用的die，如果die未启用，但请求资源，在分配资源时检查返回错误
-        // if (!dieEnableFlags[dieId]) {
-        //     continue; // TODOgzq: 考虑下是否需要在这跳过未启用的 dieid？1. 在这给未启用的die不填资源；2. 按外面传进来的resDesc给未启用的die填数量，然后在底下平台层申请时报错
-        // }
-
         CCU_CHK_RET(FillResReqByResDesc(resReq, dieId, *descs[i]));
         uint32_t missionNum = 0;
         CCU_CHK_RET(descs[i]->QueryResNum(ResType::MISSION, missionNum));
