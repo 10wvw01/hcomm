@@ -14,7 +14,7 @@
 #include "string_util.h"
 namespace Hccl {
 
-Buffer::Buffer(uintptr_t addr, std::size_t size) : addr_(addr), size_(size)
+Buffer::Buffer(uintptr_t addr, std::size_t size) : asUint(addr), size_(size)
 {
 }
 
@@ -22,11 +22,11 @@ Buffer::Buffer(std::size_t size) : size_(size)
 {
 }
 
-Buffer::Buffer(uintptr_t addr, std::size_t size, HcclMemType memType) : addr_(addr), size_(size), memType_(memType)
+Buffer::Buffer(uintptr_t addr, std::size_t size, HcclMemType memType) : asUint(addr), size_(size), memType_(memType)
 {
 }
 
-Buffer::Buffer(uintptr_t addr, std::size_t size, HcclMemType memType, const char *memInfo) : addr_(addr), size_(size), memType_(memType)
+Buffer::Buffer(uintptr_t addr, std::size_t size, HcclMemType memType, const char *memInfo) : asUint(addr), size_(size), memType_(memType)
 {
     if (memInfo != nullptr) {
         snprintf_s(memInfo_, sizeof(memInfo_), strlen(memInfo), "%s", memInfo);
@@ -35,7 +35,7 @@ Buffer::Buffer(uintptr_t addr, std::size_t size, HcclMemType memType, const char
     }
 }
 
-Buffer::Buffer(uintptr_t addr, std::size_t size, const char *memInfo) : addr_(addr), size_(size)
+Buffer::Buffer(uintptr_t addr, std::size_t size, const char *memInfo) : asUint(addr), size_(size)
 {
     if (memInfo != nullptr) {
         snprintf_s(memInfo_, sizeof(memInfo_), strlen(memInfo), "%s", memInfo);
@@ -45,7 +45,12 @@ Buffer::Buffer(uintptr_t addr, std::size_t size, const char *memInfo) : addr_(ad
 }
 uintptr_t Buffer::GetAddr() const
 {
-    return addr_;
+    return asUint;
+}
+
+void *Buffer::GetAddrVoid() const
+{
+    return asVoid;
 }
 
 size_t Buffer::GetSize() const
@@ -65,26 +70,26 @@ const std::string Buffer::GetMemInfo() const
 
 std::string Buffer::Describe() const
 {
-    return StringFormat("Buffer[addr=0x%llx, size=0x%llx, memInfo=%s]", addr_, size_, memInfo_);
+    return StringFormat("Buffer[addr=0x%llx, size=0x%llx, memInfo=%s]", asUint, size_, memInfo_);
 }
 
 bool Buffer::Contains(Buffer *buf) const
 {
-    return IsRangeInclude(addr_, size_, buf->addr_, buf->size_);
+    return IsRangeInclude(asUint, size_, buf->asUint, buf->size_);
 }
 
 bool Buffer::Contains(uintptr_t bufAddr, size_t bufSize) const
 {
-    return IsRangeInclude(addr_, size_, bufAddr, bufSize);
+    return IsRangeInclude(asUint, size_, bufAddr, bufSize);
 }
 
 Buffer Buffer::Range(std::size_t offset, std::size_t givenSize) const
 {
     HCCL_INFO("[Buffer::Range] offset[%llu] givenSize[%llu] size[%llu]", offset, givenSize, size_);
-    if (addr_ != 0 && (offset + givenSize) <= size_) {
-        return Buffer(addr_ + offset, givenSize);
+    if (asUint != 0 && (offset + givenSize) <= size_) {
+        return Buffer(asUint + offset, givenSize);
     } else {
-        HCCL_WARNING("Buffer range[%llu] size[%llu Byte] error or addr[0x%llx] null", offset + givenSize, size_, addr_);
+        HCCL_WARNING("Buffer range[%llu] size[%llu Byte] error or addr[0x%llx] null", offset + givenSize, size_, asUint);
         return Buffer(0, 0);
     }
 }
