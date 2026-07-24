@@ -12,6 +12,7 @@
 #define CCU_CONTROL_FLOW_MACRO_H
 
 #include "ccu_variable.hpp"
+#include "ccu_utils.hpp"
 #include "ccu_primitives_impl.h"
 
 #define CCU_CONCAT_INNER(a, b) a##b
@@ -39,17 +40,23 @@
              *uid##_sen = (const char *)1;                                  \
          uid##_sen != nullptr;                                              \
          uid##_sen = nullptr)                                               \
-    for (int uid##_rc = (uid##_dwLbl != nullptr)                            \
-                 ? (int)CCU_SUCCESS                                         \
-                 : (int)CcuWhileBegin(uid##_ce.var->handle,                 \
-                       uid##_ce.imm, uid##_ce.cond, CCU_LABEL(uid)),        \
-             uid##_done = 0;                                                \
-         uid##_rc == (int)CCU_SUCCESS && !uid##_done;                       \
-         uid##_done = 1,                                                    \
-             uid##_rc = (uid##_dwLbl != nullptr)                            \
+    for (int uid##_rc = ::AscendC::ccu::detail::CcuCtrlThrowIfFailed(       \
+             (uid##_dwLbl != nullptr)                                       \
                  ? (int)CcuDoWhileEnd(uid##_ce.var->handle,                 \
                        uid##_ce.imm, uid##_ce.cond, uid##_dwLbl)            \
-                 : (int)CcuWhileEnd(CCU_LABEL(uid)))
+                 : (int)CcuWhileBegin(uid##_ce.var->handle,                 \
+                       uid##_ce.imm, uid##_ce.cond, CCU_LABEL(uid)),        \
+             (uid##_dwLbl != nullptr)                                       \
+                 ? "CCU_WHILE: CcuDoWhileEnd failed"                        \
+                 : "CCU_WHILE: CcuWhileBegin failed"),                      \
+             uid##_done = 0;                                                \
+         !uid##_done;                                                       \
+         uid##_done = 1,                                                    \
+             (void)((uid##_dwLbl != nullptr)                                \
+                 ? (int)CCU_SUCCESS                                         \
+                 : ::AscendC::ccu::detail::CcuCtrlThrowIfFailed(            \
+                       (int)CcuWhileEnd(CCU_LABEL(uid)),                    \
+                       "CCU_WHILE: CcuWhileEnd failed")))
 
 #define CCU_IF(expr)                                                        \
     CCU_IF_EXPAND(expr, CCU_CONCAT(__ccu_if_, __COUNTER__))
@@ -62,15 +69,16 @@
              *uid##_p = &uid##_ce;                                          \
          uid##_p != nullptr;                                                \
          uid##_p = nullptr)                                                 \
-    for (int uid##_rc =                                                     \
+    for (int uid##_rc = ::AscendC::ccu::detail::CcuCtrlThrowIfFailed(       \
              (int)CcuIfBegin(uid##_ce.var->handle, uid##_ce.imm,            \
                  uid##_ce.cond, CCU_LABEL(uid)),                            \
-             uid##_done = (uid##_rc == (int)CCU_SUCCESS                     \
-                 ? (_CcuIfStackPush(CCU_LABEL(uid)), 0)                     \
-                 : 1);                                                      \
-         uid##_rc == (int)CCU_SUCCESS && uid##_done == 0;                   \
+             "CCU_IF: CcuIfBegin failed"),                                  \
+             uid##_done = (_CcuIfStackPush(CCU_LABEL(uid)), 0);             \
+         uid##_done == 0;                                                   \
          uid##_done = 1,                                                    \
-             ((void)CcuFlushPendingIfs(),                                   \
+             (::AscendC::ccu::detail::CcuCtrlThrowIfFailed(                 \
+                  (int)CcuFlushPendingIfs(),                                \
+                  "CCU_IF: CcuFlushPendingIfs failed"),                     \
               _CcuIfStackMarkBodyDone(), (void)0))
 
 #define CCU_ELSE                                                            \
@@ -80,15 +88,21 @@
     CCU_ELSE_IMPL(uid)
 
 #define CCU_ELSE_IMPL(uid)                                                  \
-    for (const char *uid##_lbl = _CcuIfStackPopForElse(),                   \
+    for (const char *uid##_lbl = ::AscendC::ccu::detail::CcuCtrlThrowIfNull(\
+             _CcuIfStackPopForElse(),                                       \
+             "CCU_ELSE: no matching CCU_IF on stack"),                      \
              *uid##_sen = uid##_lbl;                                        \
          uid##_sen != nullptr;                                              \
          uid##_sen = nullptr)                                               \
-    for (int uid##_rc = (int)CcuIfElse(uid##_lbl),                          \
+    for (int uid##_rc = ::AscendC::ccu::detail::CcuCtrlThrowIfFailed(       \
+             (int)CcuIfElse(uid##_lbl),                                     \
+             "CCU_ELSE: CcuIfElse failed"),                                 \
              uid##_done = 0;                                                \
-         uid##_rc == (int)CCU_SUCCESS && !uid##_done;                       \
+         !uid##_done;                                                       \
          uid##_done = 1,                                                    \
-             uid##_rc = (int)CcuIfEnd(uid##_lbl))
+             (void)::AscendC::ccu::detail::CcuCtrlThrowIfFailed(            \
+                 (int)CcuIfEnd(uid##_lbl),                                  \
+                 "CCU_ELSE: CcuIfEnd failed"))
 
 #define CCU_DO                                                              \
     CCU_DO_EXPAND(CCU_CONCAT(__ccu_dw_, __COUNTER__))
@@ -97,9 +111,11 @@
     CCU_DO_IMPL(uid)
 
 #define CCU_DO_IMPL(uid)                                                    \
-    for (int uid##_rc = (int)CcuDoWhileBegin(CCU_LABEL(uid)),               \
+    for (int uid##_rc = ::AscendC::ccu::detail::CcuCtrlThrowIfFailed(       \
+             (int)CcuDoWhileBegin(CCU_LABEL(uid)),                          \
+             "CCU_DO: CcuDoWhileBegin failed"),                             \
              uid##_done = 0;                                                \
-         uid##_rc == (int)CCU_SUCCESS && !uid##_done;                       \
+         !uid##_done;                                                       \
          uid##_done = 1,                                                    \
              _CcuDoWhileStackPush(CCU_LABEL(uid)))
 
