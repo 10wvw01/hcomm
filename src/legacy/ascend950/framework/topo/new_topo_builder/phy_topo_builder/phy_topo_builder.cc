@@ -284,6 +284,7 @@ void PhyTopoBuilder::RecoverBuild(const TopoInfo &topoInfo)
 
 std::shared_ptr<TopoInfo> PhyTopoBuilder::GetTopoInfo() const
 {
+    std::lock_guard<std::mutex> lock(phyTopoMutex);
     return topoInfo_;
 }
 
