@@ -189,7 +189,7 @@ HcclResult TransportDeviceIbverbs::Init()
     qpsPerConnection_ = transDevIbverbsData_.qpsPerConnection;
     if (transDevIbverbsData_.userLocalNotify.size() != qpsPerConnection_ ||
         transDevIbverbsData_.userRemoteNotifyDetails.size() != qpsPerConnection_) {
-        HCCL_ERROR("[TransportDeviceIbverbs][Init]userLocalNotify size[%u] is not equal to qpsPerConnection[%u]",
+        HCCL_ERROR("[TransportDeviceIbverbs][Init]userLocalNotify size[%zu] is not equal to qpsPerConnection[%u]",
             transDevIbverbsData_.userLocalNotify.size(),
             qpsPerConnection_);
         return HCCL_E_INTERNAL;
@@ -996,7 +996,7 @@ HcclResult TransportDeviceIbverbs::RxAsync(UserMemType srcMemType, u64 srcOffset
 
 HcclResult TransportDeviceIbverbs::RxAsync(std::vector<RxMemoryInfo>& rxMems, Stream &stream)
 {
-    CHK_PRT_RET(rxMems.size() == 0, HCCL_ERROR("Invalid rxMem size[%u]", rxMems.size()), HCCL_E_PARA);
+    CHK_PRT_RET(rxMems.size() == 0, HCCL_ERROR("Invalid rxMem size[%zu]", rxMems.size()), HCCL_E_PARA);
     CHK_SMART_PTR_NULL(stream);
     for (auto& mem : rxMems) {
         HCCL_DEBUG("RX dst[%p] len[%llu] dstOffset[%llu]", mem.dst, mem.len, mem.srcOffset);

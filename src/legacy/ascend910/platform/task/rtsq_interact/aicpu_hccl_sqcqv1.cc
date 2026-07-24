@@ -133,7 +133,7 @@ void AddOneNotifyWaitSqeV1(uint16_t streamId, uint16_t taskId, u64 notifyId, con
     sqe->header.rtStreamId = streamId;
     sqe->notify_id = notifyId;
     sqe->header.taskId = taskId;
-    HCCL_INFO("[SQE] notify wait: notifyId=%lu, streamId=%u, taskId=%u, "
+    HCCL_INFO("[SQE] notify wait: notifyId=%llu, streamId=%u, taskId=%u, "
                "kernel_credit %u, timeout %u s.", notifyId, streamId, taskId, sqe->kernel_credit,
                sqe->timeout);
 }
@@ -147,7 +147,7 @@ void AddOneRecordSqeV1(uint16_t streamId, uint16_t taskId, u64 notifyId, const u
     sqe->header.rtStreamId = streamId;
     sqe->notify_id = notifyId;
     sqe->header.taskId = taskId;
-    HCCL_INFO("[SQE] notify record: notifyId=%lu, streamId=%u, taskId=%u, "
+    HCCL_INFO("[SQE] notify record: notifyId=%llu, streamId=%u, taskId=%u, "
                "kernel_credit %u, timeout %u s.", notifyId, streamId, taskId, sqe->kernel_credit,
                sqe->timeout);
 }
@@ -380,7 +380,7 @@ void AddOneCacheNotifyWaitPlaceholderSqeV1(uint16_t streamId, uint16_t taskId, u
     sqe->u.cache_notify_task_info.timeout = credit_and_time_out.second;
     sqe->u.cache_notify_task_info.notify_id = notifyId;
 
-    HCCL_INFO("[SQE] cache-notify placeholder (wait): notifyId=%lu, streamId=%u, taskId=%u, u.kernel_credit %u, timeout %u s.",
+    HCCL_INFO("[SQE] cache-notify placeholder (wait): notifyId=%llu, streamId=%u, taskId=%u, u.kernel_credit %u, timeout %u s.",
         notifyId, streamId, taskId, sqe->u.cache_notify_task_info.kernel_credit, sqe->u.cache_notify_task_info.timeout);
 }
 
@@ -393,7 +393,7 @@ void AddOneCacheNotifyRecordPlaceholderSqeV1(uint16_t streamId, uint16_t taskId,
     sqe->u.cache_notify_task_info.is_wait = 0; // NotifyRecord
     sqe->u.cache_notify_task_info.notify_id = notifyId;
 
-    HCCL_INFO("[SQE] cache-notify placeholder (record): notifyId=%lu, streamId=%u, taskId=%u, "
+    HCCL_INFO("[SQE] cache-notify placeholder (record): notifyId=%llu, streamId=%u, taskId=%u, "
                "kernel_credit %u.", notifyId, streamId, taskId, sqe->kernel_credit);
 }
 
@@ -484,9 +484,9 @@ void SetCachePlaceholderHeaderV1(uint16_t streamId, uint16_t taskId, const uint8
 std::pair<uint64_t, uint64_t> GetTimeOutValue(const dfx::DfxTimeOutConfig &dfxTimeOutConfig)
 {
     if (dfxTimeOutConfig.useCredit) {
-        HCCL_DEBUG("Use hard sync with %lu", dfxTimeOutConfig.sqeCreditTimeOut);
+        HCCL_DEBUG("Use hard sync with %llu", dfxTimeOutConfig.sqeCreditTimeOut);
         return {dfxTimeOutConfig.sqeCreditTimeOut, dfx::kTimeOutTimeInvalid};
     }
-    HCCL_DEBUG("Use soft sync with %lu", dfxTimeOutConfig.sqeTimeOutTimeOut);
+    HCCL_DEBUG("Use soft sync with %llu", dfxTimeOutConfig.sqeTimeOutTimeOut);
     return {dfx::kCreditTimeInvalid, dfxTimeOutConfig.sqeTimeOutTimeOut};
 }

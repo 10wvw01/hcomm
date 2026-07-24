@@ -20,10 +20,10 @@ HcclResult HcclRawOpen(HcclConn* conn)
 {
     CHK_PTR_NULL(conn);
 
-    HCCL_RUN_INFO("Entry %s start conn[%llu]", __func__, hash<HcclConn *>{}(conn));
+    HCCL_RUN_INFO("Entry %s start conn[%zu]", __func__, hash<HcclConn *>{}(conn));
     HcclCommConn **comm = reinterpret_cast<HcclCommConn **>(conn);
     CHK_RET(HcclCommConnMgr::GetInstance().AddAndGetCommConn(*comm));
-    HCCL_RUN_INFO("%s success conn[%llu]", __func__, hash<void *>{}(*comm));
+    HCCL_RUN_INFO("%s success conn[%zu]", __func__, hash<void *>{}(*comm));
 
     return HCCL_SUCCESS;
 }
@@ -32,10 +32,10 @@ HcclResult HcclRawClose(HcclConn conn)
 {
     CHK_PTR_NULL(conn);
 
-    HCCL_RUN_INFO("Entry %s start conn[%llu]", __func__, hash<void *>{}(conn));
+    HCCL_RUN_INFO("Entry %s start conn[%zu]", __func__, hash<void *>{}(conn));
     HcclCommConn *comm = static_cast<HcclCommConn *>(conn);
     CHK_RET(HcclCommConnMgr::GetInstance().DelCommConn(comm));
-    HCCL_RUN_INFO("%s success conn[%llu]", __func__, hash<void *>{}(conn));
+    HCCL_RUN_INFO("%s success conn[%zu]", __func__, hash<void *>{}(conn));
 
     return HCCL_SUCCESS;
 }
@@ -44,11 +44,11 @@ HcclResult HcclRawForceClose(HcclConn conn)
 {
     CHK_PTR_NULL(conn);
 
-    HCCL_RUN_INFO("Entry %s start conn[%llu]", __func__, hash<void *>{}(conn));
+    HCCL_RUN_INFO("Entry %s start conn[%zu]", __func__, hash<void *>{}(conn));
     HcclCommConn *comm = static_cast<HcclCommConn *>(conn);
     comm->SetForceClose();
     CHK_RET(HcclCommConnMgr::GetInstance().DelCommConn(comm));
-    HCCL_RUN_INFO("%s success conn[%llu]", __func__, hash<void *>{}(conn));
+    HCCL_RUN_INFO("%s success conn[%zu]", __func__, hash<void *>{}(conn));
 
     return HCCL_SUCCESS;
 }
@@ -73,7 +73,7 @@ HcclResult HcclRawConnect(HcclConn conn, HcclAddr* connectAddr)
     HcclCommConn *comm = static_cast<HcclCommConn *>(conn);
     CHK_RET(comm->Connect(*connectAddr));
     HcclCommConnMgr::GetInstance().InsertConnectCommMap(*connectAddr, conn);
-    HCCL_RUN_INFO("%s success conn[%llu] connectAddr[%llu]",
+    HCCL_RUN_INFO("%s success conn[%zu] connectAddr[%zu]",
         __func__, hash<void *>{}(conn), hash<HcclAddr *>{}(connectAddr));
 
     return HCCL_SUCCESS;
@@ -87,7 +87,7 @@ HcclResult HcclRawBind(HcclConn conn, HcclAddr* bindAddr)
     HCCL_RUN_INFO("Entry %s start", __func__);
     HcclCommConn *comm = static_cast<HcclCommConn *>(conn);
     CHK_RET(comm->Bind(*bindAddr));
-    HCCL_RUN_INFO("%s success conn[%llu] bindAddr[%llu]",
+    HCCL_RUN_INFO("%s success conn[%zu] bindAddr[%zu]",
         __func__, hash<void *>{}(conn), hash<HcclAddr *>{}(bindAddr));
 
     return HCCL_SUCCESS;
@@ -97,7 +97,7 @@ HcclResult HcclRawListen(HcclConn conn, int backLog)
 {
     CHK_PTR_NULL(conn);
 
-    HCCL_RUN_INFO("Entry %s start conn[%llu]", __func__, hash<void *>{}(conn));
+    HCCL_RUN_INFO("Entry %s start conn[%zu]", __func__, hash<void *>{}(conn));
     HcclCommConn *comm = static_cast<HcclCommConn *>(conn);
     CHK_RET(comm->Listen(backLog));
     HCCL_RUN_INFO("%s success", __func__);
@@ -117,7 +117,7 @@ HcclResult HcclRawAccept(HcclConn conn, HcclAddr* acceptAddr, HcclConn* acceptCo
 
     CHK_RET(comm->Accept(*acceptAddr, *newConn));
     CHK_RET(HcclCommConnMgr::GetInstance().AddCommConn(*newConn));
-    HCCL_RUN_INFO("%s success conn[%llu] acceptAddr[%llu] acceptConn[%llu]",
+    HCCL_RUN_INFO("%s success conn[%zu] acceptAddr[%zu] acceptConn[%zu]",
         __func__, hash<void *>{}(conn), hash<HcclAddr *>{}(acceptAddr), hash<void *>{}(*newConn));
 
     return HCCL_SUCCESS;

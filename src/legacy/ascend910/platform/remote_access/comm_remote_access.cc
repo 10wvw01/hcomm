@@ -105,7 +105,7 @@ std::shared_ptr<TransportRemoteAccess> &CommRemoteAccess::GetTransportByRank(con
 {
     if (remoteTransportMap_.find(dstRank) == remoteTransportMap_.end()) {
         HCCL_ERROR("[Get][TransportByRank]can not find dstRank[%u] in remoteTransportMap_,"
-            "remoteTransportMap_ size is [%llu]",
+            "remoteTransportMap_ size is [%zu]",
                    dstRank, remoteTransportMap_.size());
         return transportDummy_;
     }
@@ -132,7 +132,7 @@ HcclResult CommRemoteAccess::CommRemoteInitRa()
     auto iter = rankInfo_.find(rank_);
     bool check = (iter == rankInfo_.end());
     CHK_PRT_RET(check, HCCL_ERROR("[Get][Instance]can not find rank[%u] info in rankInfo_", rank_), HCCL_E_PARA);
-    HCCL_INFO("in CommRemoteInitRa, rank_[%u], iter->second.size[%d]", rank_, iter->second.size());
+    HCCL_INFO("in CommRemoteInitRa, rank_[%u], iter->second.size[%zu]", rank_, iter->second.size());
     for (size_t ipIdex = 0; ipIdex < iter->second.size(); ipIdex++) {
         if (iter->second[ipIdex].IsInvalid()) {
             continue;
@@ -226,12 +226,12 @@ HcclResult CommRemoteAccess::PrepareSocket()
                 }
                 nicSocketHandle_.push_back(it->second.nicSocketHandle);
             }
-            HCCL_INFO("rank[%u], nicSocketMap[%u] nicIp.size[%u]", rank_, raResourceInfo_.nicSocketMap.size(),
+            HCCL_INFO("rank[%u], nicSocketMap[%u] nicIp.size[%zu]", rank_, raResourceInfo_.nicSocketMap.size(),
                 rankInfo_[rank_].size());
         }
     }
 
-    HCCL_INFO("In PrepareSocket raResourceInfo_Size[%u]", nicSocketHandle_.size());
+    HCCL_INFO("In PrepareSocket raResourceInfo_Size[%zu]", nicSocketHandle_.size());
     CHK_RET(AddSocketWhiteList());
 
     // 当前rank作为client端batch connect动作
@@ -268,7 +268,7 @@ HcclResult CommRemoteAccess::PrepareSocket()
         HcclResult ret = hrtRaSocketBatchConnect(conn, dstInterServerNum);
         CHK_PRT_RET(ret != HCCL_SUCCESS,
             HCCL_ERROR("[Prepare][Socket]socket batch failed, batch size[%u], loop[%u], "\
-            "dst_inter_server_map_size[%u], handle size[%u]",
+            "dst_inter_server_map_size[%zu], handle size[%zu]",
             dstInterServerNum, loop, dstInterServerMap_.size(), nicSocketHandle_.size()), ret);
     }
 
@@ -317,8 +317,8 @@ HcclResult CommRemoteAccess::CreateLinks()
     linkThreads_.resize(threadsNum);
     threadsStatus_.resize(threadsNum);
     HCCL_INFO(
-        "comm base threads info:link threads size[%llu], dst inter client map size[%llu], " \
-        "dst inter server map size[%llu]", linkThreads_.size(), dstInterClientMap_.size() * nicNum,
+        "comm base threads info:link threads size[%zu], dst inter client map size[%zu], " \
+        "dst inter server map size[%zu]", linkThreads_.size(), dstInterClientMap_.size() * nicNum,
         dstInterServerMap_.size() * nicNum);
     HcclUs startut = TIME_NOW();
     // 获取当前rank作为client端时，获取所有server端的socket
@@ -710,7 +710,7 @@ HcclResult CommRemoteAccess::SetAccessPara(u32 role, const HcclIpAddress &nicIp,
     // 获取 nicSocketHandle
     auto itSocket = raResourceInfo_.nicSocketMap.find(nicIp);
     if (itSocket == raResourceInfo_.nicSocketMap.end()) {
-        HCCL_ERROR("[Set][AccessPara]In get nic handle, can not find socket handle, handle size[%u], local ip[%s]",
+        HCCL_ERROR("[Set][AccessPara]In get nic handle, can not find socket handle, handle size[%zu], local ip[%s]",
             raResourceInfo_.nicSocketMap.size(), nicIp.GetReadableAddress());
         return HCCL_E_PARA;
     }

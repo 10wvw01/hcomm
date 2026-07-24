@@ -37,7 +37,7 @@ HcclResult QuerySqBaseAddr(uint32_t devId, uint32_t sqId, u64 &outVal)
     queryinfo.prop = DRV_SQCQ_PROP_SQ_BASE;
     uint32_t ret = halSqCqQuery(devId, &queryinfo);
     if (ret != 0) {
-        HCCL_ERROR("halSqCqQuery base addr failed. ret = %d sqid:%d\n", ret, queryinfo.sqId);
+        HCCL_ERROR("halSqCqQuery base addr failed. ret = %d sqid:%d", ret, queryinfo.sqId);
         return HCCL_E_DRV;
     }
 
@@ -61,7 +61,7 @@ HcclResult QuerySqStatusByType(uint32_t devId, uint32_t sqId, drvSqCqPropType_t 
     queryinfo.prop = type;
     uint32_t ret = halSqCqQuery(devId, &queryinfo);
     if (ret != 0) {
-        HCCL_ERROR("halSqCqQuery %d failed. ret = %d sqid:%d\n", type, ret, queryinfo.sqId);
+        HCCL_ERROR("halSqCqQuery %d failed. ret = %d sqid:%d", type, ret, queryinfo.sqId);
         return HCCL_E_DRV;
     }
     outVal = queryinfo.value[0];
@@ -73,13 +73,13 @@ HcclResult QuerySqStatus(uint32_t devId, uint32_t sqId, uint32_t &sqHead, uint32
 {
     HcclResult ret = QuerySqStatusByType(devId, sqId, DRV_SQCQ_PROP_SQ_TAIL, sqTail);
     if (ret != 0) {
-        HCCL_ERROR(" halSqCqQuery TAIL failed. ret = %d sqid:%d\n", ret, sqId);
+        HCCL_ERROR(" halSqCqQuery TAIL failed. ret = %d sqid:%d", ret, sqId);
         return ret;
     }
 
     ret = QuerySqStatusByType(devId, sqId, DRV_SQCQ_PROP_SQ_HEAD, sqHead);
     if (ret != 0) {
-        HCCL_ERROR(" halSqCqQuery HEAD failed. ret = %d sqid:%d\n", ret, sqId);
+        HCCL_ERROR(" halSqCqQuery HEAD failed. ret = %d sqid:%d", ret, sqId);
         return ret;
     }
 
@@ -333,7 +333,7 @@ HcclResult StreamsKill(const uint32_t devId)
     const drvError_t ret = halTsdrvCtl(devId, TSDRV_CTL_CMD_CTRL_MSG,
         static_cast<void*>(&para), sizeof(tsdrv_ctrl_msg), static_cast<void*>(&killAck), &ackCount);
     if (ret != DRV_ERROR_NONE) {
-        HCCL_ERROR("halTsdrvCtl failed. ret = %d\n", ret);
+        HCCL_ERROR("halTsdrvCtl failed. ret = %d", ret);
         return HCCL_E_DRV;
     }
     return HCCL_SUCCESS;
@@ -368,7 +368,7 @@ HcclResult DeviceQuery(const uint32_t devId, const uint32_t step, const uint32_t
         const drvError_t ret = halTsdrvCtl(devId, TSDRV_CTL_CMD_CTRL_MSG,
             static_cast<void*>(&para), sizeof(tsdrv_ctrl_msg), static_cast<void*>(&queryAck), &ackCount);
         if ((ret != DRV_ERROR_NONE) || (ackCount != sizeof(ts_ctrl_msg_body_t))) {
-            HCCL_ERROR("halTsdrvCtl failed. ret = %d\n", ret);
+            HCCL_ERROR("halTsdrvCtl failed. ret = %d", ret);
             return HCCL_E_DRV;
         }
 
@@ -379,7 +379,7 @@ HcclResult DeviceQuery(const uint32_t devId, const uint32_t step, const uint32_t
         }
         endTime = GetCurCpuTimestamp();
         if ((timeout != 0U) && ((endTime - startTime) > timeout)) {
-            HCCL_ERROR("kill query timeout.\n");
+            HCCL_ERROR("kill query timeout.");
             return HCCL_E_TIMEOUT;
         }
         SaluSleep(5000U);

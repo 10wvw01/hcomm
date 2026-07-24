@@ -121,11 +121,11 @@ namespace hccl {
         CHK_PRT_RET(rankSize == 0, HCCL_ERROR("[AlltoallvMetadata][Check] empty hcclInputMemRanges"), HCCL_E_INTERNAL);
         // 注意: 每个remote rank各有两个NotifyId/SignalAddr分别用于send/recv count对应的Wait/Record同步
         CHK_PRT_RET(notifyIdRankRflagMap.size() != 2*(rankSize - 1),
-            HCCL_ERROR("[AlltoallvMetadata][Check] notifyIdRankRflagMap.size[%u] != rankSize-1[%u]",
+            HCCL_ERROR("[AlltoallvMetadata][Check] notifyIdRankRflagMap.size[%zu] != rankSize-1[%u]",
                 notifyIdRankRflagMap.size(), 2*(rankSize - 1)),
             HCCL_E_INTERNAL);
         CHK_PRT_RET(signalAddrRankRflagMap.size() != 2*(rankSize - 1),
-            HCCL_ERROR("[AlltoallvMetadata][Check] signalAddrRankRflagMap.size[%u] != rankSize-1[%u]",
+            HCCL_ERROR("[AlltoallvMetadata][Check] signalAddrRankRflagMap.size[%zu] != rankSize-1[%u]",
                 signalAddrRankRflagMap.size(), 2*(rankSize - 1)),
             HCCL_E_INTERNAL);
 
@@ -158,9 +158,9 @@ namespace hccl {
         
         const uint32_t rankSize = sendCounts.size();
         CHK_PRT_RET(rankSize == 0, HCCL_ERROR("[AlltoallvSendRecvInfo][Check] empty sendCounts"), HCCL_E_INTERNAL);
-        CHK_PRT_RET(recvCounts.size() != rankSize, HCCL_ERROR("[AlltoallvSendRecvInfo][Check] recvCounts.size[%u] != rankSize[%u]", recvCounts.size(), rankSize), HCCL_E_INTERNAL);
-        CHK_PRT_RET(sendOffsets.size() != rankSize, HCCL_ERROR("[AlltoallvSendRecvInfo][Check] sendOffsets.size[%u] != rankSize[%u]", sendOffsets.size(), rankSize), HCCL_E_INTERNAL);
-        CHK_PRT_RET(recvOffsets.size() != rankSize, HCCL_ERROR("[AlltoallvSendRecvInfo][Check] recvOffsets.size[%u] != rankSize[%u]", recvOffsets.size(), rankSize), HCCL_E_INTERNAL);
+        CHK_PRT_RET(recvCounts.size() != rankSize, HCCL_ERROR("[AlltoallvSendRecvInfo][Check] recvCounts.size[%zu] != rankSize[%u]", recvCounts.size(), rankSize), HCCL_E_INTERNAL);
+        CHK_PRT_RET(sendOffsets.size() != rankSize, HCCL_ERROR("[AlltoallvSendRecvInfo][Check] sendOffsets.size[%zu] != rankSize[%u]", sendOffsets.size(), rankSize), HCCL_E_INTERNAL);
+        CHK_PRT_RET(recvOffsets.size() != rankSize, HCCL_ERROR("[AlltoallvSendRecvInfo][Check] recvOffsets.size[%zu] != rankSize[%u]", recvOffsets.size(), rankSize), HCCL_E_INTERNAL);
         
         return HCCL_SUCCESS;
     }
@@ -262,9 +262,9 @@ namespace hccl {
         // Copy sqeArray[0:sqeCount) -> sqeArrays_[arrayIdx][sqeStartIdx:sqeStartIdx+sqeCount)
 
         // 检验入参
-        CHK_PRT_RET(arrayIdx >= sqeArrays_.size(), HCCL_ERROR("[OpUnfoldCacheEntry][MemcpySqeArray] arrayIdx %u is out of range [0, %u)", arrayIdx, sqeArrays_.size()), HCCL_E_INTERNAL);
+        CHK_PRT_RET(arrayIdx >= sqeArrays_.size(), HCCL_ERROR("[OpUnfoldCacheEntry][MemcpySqeArray] arrayIdx %u is out of range [0, %zu)", arrayIdx, sqeArrays_.size()), HCCL_E_INTERNAL);
         const size_t totalSqeCount = srcRefreshAddrInfoArrays_[arrayIdx].size();
-        CHK_PRT_RET(sqeStartIdx + sqeCount - 1 >= totalSqeCount, HCCL_ERROR("[OpUnfoldCacheEntry][MemcpySqeArray] sqeStartIdx %u + sqeCount %u - 1 is out of range [0, %u)", sqeStartIdx, sqeCount, totalSqeCount), HCCL_E_INTERNAL);
+        CHK_PRT_RET(sqeStartIdx + sqeCount - 1 >= totalSqeCount, HCCL_ERROR("[OpUnfoldCacheEntry][MemcpySqeArray] sqeStartIdx %u + sqeCount %u - 1 is out of range [0, %zu)", sqeStartIdx, sqeCount, totalSqeCount), HCCL_E_INTERNAL);
         CHK_PTR_NULL(sqeArray);
         CHK_PTR_NULL(sqeTypeArray);
         CHK_PTR_NULL(sqeDfxInfoArray);
@@ -605,7 +605,7 @@ namespace hccl {
                     const std::vector<uint32_t>& dstRanks = mapIter->second.first;
                     uint32_t& curIdx = mapIter->second.second;
                     const uint32_t dstRank = dstRanks[curIdx % dstRanks.size()];
-                    HCCL_INFO("[OpUnfoldCacheEntry][UpdateRefreshAddrInfoForAlltoallv] hcclOffset[%llu] dstRanks.size[%u] "\
+                    HCCL_INFO("[OpUnfoldCacheEntry][UpdateRefreshAddrInfoForAlltoallv] hcclOffset[%llu] dstRanks.size[%zu] "\
                         "curIdx[%u] dstRank[%u]", hcclOffset, dstRanks.size(), curIdx, dstRank);
 
                     // 新的dstRank一定是某个remoteRank, 即不等于curRank
@@ -641,8 +641,8 @@ namespace hccl {
         HCCL_INFO("[OpUnfoldCacheEntry][UpdateAndGetSqeArray] update and get SQEs from %uth SQE array; isAlltoallv[%u]", arrayIdx, isAlltoallv);
 
         // 检验入参
-        CHK_PRT_RET(arrayIdx >= sqeArrays_.size(), HCCL_ERROR("[OpUnfoldCacheEntry][MemcpySqeArray] arrayIdx %u is out of range [0, %u)", arrayIdx, sqeArrays_.size()), HCCL_E_INTERNAL);
-        CHK_PRT_RET(arrayIdx >= streamSeqIdxes_.size(), HCCL_ERROR("[OpUnfoldCacheEntry][MemcpySqeArray] arrayIdx %u is out of range [0, %u)", arrayIdx, streamSeqIdxes_.size()), HCCL_E_INTERNAL);
+        CHK_PRT_RET(arrayIdx >= sqeArrays_.size(), HCCL_ERROR("[OpUnfoldCacheEntry][MemcpySqeArray] arrayIdx %u is out of range [0, %zu)", arrayIdx, sqeArrays_.size()), HCCL_E_INTERNAL);
+        CHK_PRT_RET(arrayIdx >= streamSeqIdxes_.size(), HCCL_ERROR("[OpUnfoldCacheEntry][MemcpySqeArray] arrayIdx %u is out of range [0, %zu)", arrayIdx, streamSeqIdxes_.size()), HCCL_E_INTERNAL);
         // 检查指针, arrayPtr不应该是null, 但*arrayPtr应该是null
         CHK_PTRPTR_NULL(sqeArrayPtr);
         CHK_PTRPTR_NULL(sqeTypeArrayPtr);
@@ -670,7 +670,7 @@ namespace hccl {
         if (streamSeqIdx == 0) {
             *streamPtrPtr = &mainStream;
         } else {
-            CHK_PRT_RET(streamSeqIdx > slaveStreams.size(), HCCL_ERROR("[OpUnfoldCacheEntry][UpdateAndGetSqeArray] invalid streamSeqIdx %u > slaveStreams.size() %u", streamSeqIdx, slaveStreams.size()), HCCL_E_MEMORY);
+            CHK_PRT_RET(streamSeqIdx > slaveStreams.size(), HCCL_ERROR("[OpUnfoldCacheEntry][UpdateAndGetSqeArray] invalid streamSeqIdx %u > slaveStreams.size() %zu", streamSeqIdx, slaveStreams.size()), HCCL_E_MEMORY);
             *streamPtrPtr = &(slaveStreams[streamSeqIdx - 1]); // 0 < streamSeqIdx <= slaveStreams.size())
         }
 
@@ -894,7 +894,7 @@ namespace hccl {
     }
 
     HcclResult OpUnfoldCacheEntry::SetInputOutputMemRanges(const std::vector<OpUnfoldMemRange>& curUserInputMemRanges, const std::vector<OpUnfoldMemRange>& curUserOutputMemRanges) {
-        CHK_PRT_RET(userInputMemRanges_.size() != curUserInputMemRanges.size(), HCCL_ERROR("[OpUnfoldCacheEntry][SetInputOutputMemRanges] original rankSize %u != new rankSize %u", userInputMemRanges_.size(), curUserInputMemRanges.size()), HCCL_E_INTERNAL);
+        CHK_PRT_RET(userInputMemRanges_.size() != curUserInputMemRanges.size(), HCCL_ERROR("[OpUnfoldCacheEntry][SetInputOutputMemRanges] original rankSize %zu != new rankSize %zu", userInputMemRanges_.size(), curUserInputMemRanges.size()), HCCL_E_INTERNAL);
 
         userInputMemRanges_ = curUserInputMemRanges;
         userOutputMemRanges_ = curUserOutputMemRanges;
@@ -1051,7 +1051,7 @@ namespace hccl {
         CHK_RET(alltoallvSendRecvInfo.Check());
         const uint32_t rankSize = alltoallvSendRecvInfo.sendOffsets.size();
         CHK_PRT_RET(rankSize != alltoallvMetadata.hcclInputMemRanges.size(),
-            HCCL_ERROR("[OpUnfoldCacheEntry][UpdateTransferSqeForAlltoallv] hcclInputMemRanges.size[%u] != rankSize[%u]",
+            HCCL_ERROR("[OpUnfoldCacheEntry][UpdateTransferSqeForAlltoallv] hcclInputMemRanges.size[%zu] != rankSize[%u]",
                 alltoallvMetadata.hcclInputMemRanges.size(), rankSize),
             HCCL_E_INTERNAL);
 
@@ -1363,7 +1363,7 @@ namespace hccl {
 
     HcclResult OpUnfoldCacheEntry::RefreshSqeAddr(uint64_t &sqeAddr, const uint32_t rankId, const std::vector<OpUnfoldMemRange>& cachedMemRanges, const std::vector<OpUnfoldMemRange>& curMemRanges, const bool isAlltoallv, const uint64_t offset) const {
         CHK_PRT_RET(rankId == INVALID_VALUE_RANKID, HCCL_ERROR("[OpUnfoldCacheEntry][RefreshSqeAddr] invalid rankId"), HCCL_E_INTERNAL);
-        CHK_PRT_RET(rankId >= cachedMemRanges.size(), HCCL_ERROR("[OpUnfoldCacheEntry][RefreshSqeAddr] rankId %u exceeds rankSize %u", rankId, cachedMemRanges.size()), HCCL_E_INTERNAL);
+        CHK_PRT_RET(rankId >= cachedMemRanges.size(), HCCL_ERROR("[OpUnfoldCacheEntry][RefreshSqeAddr] rankId %u exceeds rankSize %zu", rankId, cachedMemRanges.size()), HCCL_E_INTERNAL);
 
         // 获取缓存的和当前的memory ranges
         const OpUnfoldMemRange& cachedMemRange = cachedMemRanges[rankId];
@@ -1411,7 +1411,7 @@ namespace hccl {
         CHK_RET(alltoallvSendRecvInfo.Check());
         const uint32_t rankSize = alltoallvSendRecvInfo.sendOffsets.size();
         CHK_PRT_RET(rankSize != alltoallvMetadata.hcclInputMemRanges.size(),
-            HCCL_ERROR("[OpUnfoldCacheEntry][UpdateSyncSqeForAlltoallv] hcclInputMemRanges.size[%u] != rankSize[%u]",
+            HCCL_ERROR("[OpUnfoldCacheEntry][UpdateSyncSqeForAlltoallv] hcclInputMemRanges.size[%zu] != rankSize[%u]",
                 alltoallvMetadata.hcclInputMemRanges.size(), rankSize),
             HCCL_E_INTERNAL);
 

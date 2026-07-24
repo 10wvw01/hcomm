@@ -296,7 +296,7 @@ inline void TsdProcessOpenInit(rtNetServiceOpenArgs &openArgs, rtProcExtParam *e
     }
     openArgs.extParamList = extParam;
     openArgs.extParamCnt = TSD_EXT_PARA_NUM;
-    HCCL_INFO("[HCCN]TsdProcessOpenInit extPar0[%s] size[%llu], extPar1[%s] size[%llu]",
+    HCCL_INFO("[HCCN]TsdProcessOpenInit extPar0[%s] size[%zu], extPar1[%s] size[%zu]",
                extParam[0].paramInfo, extParam[0].paramLen, extParam[1].paramInfo, extParam[1].paramLen);
 }
 

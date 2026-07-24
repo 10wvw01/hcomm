@@ -289,3 +289,59 @@ TEST_F(ExchangeInfoMgrTest, Ut_ExchangeAsyncDataPhase_When_LenExceedsMax_Expect_
         remoteExchangeInfoLens, localExchangeInfoLen, collCommConfigConsistency, true);
     EXPECT_EQ(ret, HCCL_E_PARA);
 }
+
+TEST_F(ExchangeInfoMgrTest, Ut_ExchangeAsyncDataPhase_When_EmptySockets_Expect_Success)
+{
+    CollCommConfigConsistency collCommConfigConsistency;
+    std::vector<u8> localData = {0x01};
+    ASSERT_EQ(collCommConfigConsistency.AddExchangeInfo(localData.data(), localData.size()), HCCL_SUCCESS);
+
+    std::vector<Hccl::Socket*> sockets;
+    std::vector<HcommSocketRole> roles;
+    std::vector<u32> remoteRanks;
+    std::vector<u32> remoteExchangeInfoLens;
+    u32 localExchangeInfoLen = 1;
+    std::vector<std::vector<u8>> remoteUserDatas;
+
+    ExchangeInfoMgr exchangeInfoMgr;
+    HcclResult ret = exchangeInfoMgr.ExchangeAsyncDataPhase(sockets, roles, remoteRanks, remoteUserDatas,
+        remoteExchangeInfoLens, localExchangeInfoLen, collCommConfigConsistency, true);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(ExchangeInfoMgrTest, Ut_WaitAllAsyncComplete_When_NoActive_Expect_Success)
+{
+    CollCommConfigConsistency collCommConfigConsistency;
+    std::vector<u8> localData = {0x01};
+    ASSERT_EQ(collCommConfigConsistency.AddExchangeInfo(localData.data(), localData.size()), HCCL_SUCCESS);
+
+    ExchangeInfoMgr exchangeInfoMgr;
+    std::vector<Hccl::Socket*> sockets;
+    std::vector<HcommSocketRole> roles;
+    std::vector<u32> remoteRanks;
+    std::vector<u32> remoteExchangeInfoLens;
+    u32 localExchangeInfoLen = 1;
+    std::vector<std::vector<u8>> remoteUserDatas;
+
+    HcclResult ret = exchangeInfoMgr.ExchangeAsyncDataPhase(sockets, roles, remoteRanks, remoteUserDatas,
+        remoteExchangeInfoLens, localExchangeInfoLen, collCommConfigConsistency, false);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(ExchangeInfoMgrTest, Ut_BatchExchange_When_EmptyData_Expect_Success)
+{
+    ExchangeInfoMgr exchangeInfoMgr;
+    CollCommConfigConsistency collCommConfigConsistency;
+    std::vector<u8> emptyData;
+
+    std::vector<Hccl::Socket*> sockets;
+    std::vector<HcommSocketRole> roles;
+    std::vector<u32> remoteRanks;
+    std::vector<u32> remoteExchangeInfoLens;
+    std::vector<std::vector<u8>> remoteUserDatas(sockets.size());
+    u32 localExchangeInfoLen = 0;
+
+    HcclResult ret = exchangeInfoMgr.ExchangeAsyncDataPhase(sockets, roles, remoteRanks, remoteUserDatas,
+        remoteExchangeInfoLens, localExchangeInfoLen, collCommConfigConsistency, false);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}

@@ -46,7 +46,7 @@ HcclResult TypicalSyncMem::InitNotifySrcMem()
     CHK_RET(hrtGetNotifySize(notifySize));
 
     CHK_RET(DeviceMem::alloc(srcDevMem_, notifySize));
-    HCCL_DEBUG("[TypicalSyncMem][InitNotifySrcMem]Create notify src buffer[%p], size[%u].",
+    HCCL_DEBUG("[TypicalSyncMem][InitNotifySrcMem]Create notify src buffer[%p], size[%u B].",
         srcDevMem_.ptr(), notifySize);
 
     CHK_RET(hrtMemSyncCopy(srcDevMem_.ptr(), notifySize, &notifyVaule, notifySize, HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE));
@@ -115,7 +115,7 @@ HcclResult TypicalSyncMem::AllocSyncMem(int32_t **ptr)
     u64 notifyVa = notifyBaseVa + offset;
 
     HCCL_INFO("[TypicalSyncMem][AllocSyncMem]notifyBaseVa=0x%llx," \
-        "notifyTotalSize=0x%x, offset=0x%llx, notifyVa=0x%llx notify=%p.",
+        "notifyTotalSize=0x%llx, offset=0x%llx, notifyVa=0x%llx notify=%p.",
         notifyBaseVa, notifyTotalSize, offset, notifyVa, notify);
     // Store the notifyVa to set
     syncMemMap_[notifyVa] = notify;

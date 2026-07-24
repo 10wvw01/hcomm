@@ -283,7 +283,7 @@ HcclResult Stream::GetMode(uint64_t *const stmMode)
 void Stream::PushTaskLogicInfo(TaskLogicInfo &taskLogicInfo)
 {
     taskLogicInfo_.push(taskLogicInfo);
-    HCCL_INFO("[PushTaskLogicInfo] stream[%p], taskLogicType[%d], taskLogicFuncType[%d], taskLogicInfo size[%d]",
+    HCCL_INFO("[PushTaskLogicInfo] stream[%p], taskLogicType[%d], taskLogicFuncType[%d], taskLogicInfo size[%zu]",
         stream_, taskLogicInfo.taskLogicCmd.taskLogicType, taskLogicInfo.taskFuncType, taskLogicInfo_.size());
 }
 
@@ -291,7 +291,7 @@ HcclResult Stream::PopTaskLogicInfo(TaskLogicInfo &taskLogicInfo)
 {
     if (taskLogicInfo_.size() > 0) {
         taskLogicInfo = taskLogicInfo_.front();
-        HCCL_INFO("[PopTaskLogicInfo] stream[%p], taskLogicType[%d], taskLogicFuncType[%d], taskLogicInfo size[%d]",
+        HCCL_INFO("[PopTaskLogicInfo] stream[%p], taskLogicType[%d], taskLogicFuncType[%d], taskLogicInfo size[%zu]",
             stream_, taskLogicInfo.taskLogicCmd.taskLogicType, taskLogicInfo.taskFuncType, taskLogicInfo_.size());
         taskLogicInfo_.pop();
         return HCCL_SUCCESS;

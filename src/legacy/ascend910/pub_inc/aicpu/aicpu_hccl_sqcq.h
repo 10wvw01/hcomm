@@ -667,7 +667,7 @@ inline void AddOneWriteValueRecordSqe(uint16_t streamId, uint16_t taskId, u64 no
     sqe->sub_type = RT_STARS_WRITE_VALUE_SUB_TYPE_NOTIFY_RECORD_IPC_NO_PCIE;
     sqe->write_addr_low = static_cast<uint32_t>(notifyWRAddr & MASK_32_BIT);
     sqe->write_addr_high = static_cast<uint32_t>((notifyWRAddr >> UINT32_BIT_NUM) & MASK_17_BIT);
-    HCCL_DEBUG("[SQE] write value: writePtr=0x%lx, streamId=%u, taskId=%u.", notifyWRAddr, streamId, taskId);
+    HCCL_DEBUG("[SQE] write value: writePtr=0x%llx, streamId=%hu, taskId=%hu.", notifyWRAddr, streamId, taskId);
 }
 
 inline void AddOneEventRecordSqe(uint16_t streamId, int32_t eventId, uint16_t taskId, rtStarsEventSqe_t *const ev_sqe)
@@ -684,7 +684,7 @@ inline void AddOneEventRecordSqe(uint16_t streamId, int32_t eventId, uint16_t ta
     ev_sqe->header.rtStreamId = streamId;
     ev_sqe->eventId = static_cast<uint16_t>(eventId);
     ev_sqe->header.taskId = taskId;
-    HCCL_DEBUG("[SQE] event record: eventId=%d, streamId=%u, taskId=%u.", eventId, streamId, taskId);
+    HCCL_DEBUG("[SQE] event record: eventId=%d, streamId=%hu, taskId=%hu.", eventId, streamId, taskId);
 }
 
 inline void AddOneEventWaitSqe(uint16_t streamId, int32_t eventId, uint16_t taskId, rtStarsEventSqe_t *const ev_sqe)
@@ -695,7 +695,7 @@ inline void AddOneEventWaitSqe(uint16_t streamId, int32_t eventId, uint16_t task
     ev_sqe->header.rtStreamId = streamId;
     ev_sqe->eventId = eventId;
     ev_sqe->header.taskId = taskId;
-    HCCL_DEBUG("[SQE] event wait: eventId=%d, streamId=%u, taskId=%u", eventId, streamId, taskId);
+    HCCL_DEBUG("[SQE] event wait: eventId=%d, streamId=%hu, taskId=%hu", eventId, streamId, taskId);
 }
 
 extern void AddOneWaitStartSqe(uint16_t streamId, uint16_t taskId, u64 waitAddr, u64 curTurnCntAddr,

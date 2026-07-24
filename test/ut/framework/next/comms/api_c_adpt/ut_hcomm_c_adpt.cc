@@ -1218,3 +1218,40 @@ TEST_F(HcommCAdptTest, ut_HcommEndpointCheckFeature_When_SupportedFeature_Expect
     EXPECT_EQ(ret, HCCL_SUCCESS);
     EXPECT_EQ(value, true);
 }
+
+TEST_F(HcommCAdptTest, ut_PluginEndpointCreate_When_NonPluginLocType_Expect_NotHandled)
+{
+    EndpointDesc endpointDesc{};
+    (void)memset_s(&endpointDesc, sizeof(endpointDesc), 0, sizeof(endpointDesc));
+    endpointDesc.loc.locType = ENDPOINT_LOC_TYPE_DEVICE;
+
+    EndpointHandle epHandle = nullptr;
+    bool handled = false;
+    HcommResult ret = hcomm::PluginEndpointCreate(&endpointDesc, &epHandle, handled);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_FALSE(handled);
+}
+
+TEST_F(HcommCAdptTest, ut_IsPluginEndpoint_When_NonPluginHandle_Expect_False)
+{
+    EndpointHandle nonPluginHandle = reinterpret_cast<EndpointHandle>(0x1234);
+    EXPECT_FALSE(hcomm::IsPluginEndpoint(nonPluginHandle));
+}
+
+TEST_F(HcommCAdptTest, ut_IsPluginChannel_When_NonPluginHandle_Expect_False)
+{
+    ChannelHandle nonPluginHandle = static_cast<ChannelHandle>(0x5678);
+    EXPECT_FALSE(hcomm::IsPluginChannel(nonPluginHandle));
+}
+
+TEST_F(HcommCAdptTest, ut_UnsupportedPluginOp_Expect_NotSupport)
+{
+    HcommResult ret = hcomm::UnsupportedPluginOp("TestOp");
+    EXPECT_EQ(ret, HCCL_E_NOT_SUPPORT);
+}
+
+TEST_F(HcommCAdptTest, ut_ValidatePluginInfo_When_NullInfo_Expect_False)
+{
+    bool result = hcomm::ValidatePluginInfo("test.so", nullptr, nullptr, nullptr);
+    EXPECT_FALSE(result);
+}
