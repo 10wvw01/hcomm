@@ -194,7 +194,103 @@ TEST_F(NsRecoveryProcessorTest, Ut_Resume_When_AICPU_ChannelUpdateFails_Expect_F
 
     aclrtBinHandle binHandle = nullptr;
     auto ret = processor_->Resume(binHandle);
+    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
+}
+
+TEST_F(NsRecoveryProcessorTest, Ut_StopLaunch_When_AICPUAndStopLaunchDone_Expect_Success) {
+    ChannelHandle deviceHandles[1];
+    ChannelHandle hostHandles[1];
+    processor_->AddNsRecoveryData(COMM_ENGINE_AICPU, deviceHandles, hostHandles, 1, "test_tag");
+
+    MOCKER_CPP(&hccl::HDCommunicate::Put)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .will(returnValue(HcclResult::HCCL_SUCCESS));
+
+    auto invokeGet = [](hccl::HDCommunicate& self, u32 offset, u32 length, u8* value) -> HcclResult {
+        Hccl::KfcExecStatus opInfo;
+        opInfo.kfcStatus = Hccl::KfcStatus::STOP_LAUNCH_DONE;
+        opInfo.kfcError = Hccl::KfcErrType::NONE;
+        if (length >= sizeof(Hccl::KfcExecStatus)) {
+            memcpy(value, &opInfo, sizeof(Hccl::KfcExecStatus));
+        }
+        return HcclResult::HCCL_SUCCESS;
+    };
+    MOCKER_CPP(&hccl::HDCommunicate::Get)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .will(invoke(invokeGet));
+
+    auto ret = processor_->StopLaunch();
+    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
+
+    GlobalMockObject::verify();
+}
+
+TEST_F(NsRecoveryProcessorTest, Ut_StopLaunch_When_AICPUAndErrorStatus_Expect_InternalError) {
+    ChannelHandle deviceHandles[1];
+    ChannelHandle hostHandles[1];
+    processor_->AddNsRecoveryData(COMM_ENGINE_AICPU, deviceHandles, hostHandles, 1, "test_tag");
+
+    MOCKER_CPP(&hccl::HDCommunicate::Put)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .will(returnValue(HcclResult::HCCL_SUCCESS));
+
+    auto invokeGet = [](hccl::HDCommunicate& self, u32 offset, u32 length, u8* value) -> HcclResult {
+        Hccl::KfcExecStatus opInfo;
+        opInfo.kfcStatus = Hccl::KfcStatus::ERROR;
+        opInfo.kfcError = Hccl::KfcErrType::NONE;
+        if (length >= sizeof(Hccl::KfcExecStatus)) {
+            memcpy(value, &opInfo, sizeof(Hccl::KfcExecStatus));
+        }
+        return HcclResult::HCCL_SUCCESS;
+    };
+    MOCKER_CPP(&hccl::HDCommunicate::Get)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .will(invoke(invokeGet));
+
+    auto ret = processor_->StopLaunch();
     EXPECT_EQ(ret, HcclResult::HCCL_E_INTERNAL);
+
+    GlobalMockObject::verify();
+}
+
+TEST_F(NsRecoveryProcessorTest, Ut_Clean_When_AICPUAndStopLaunchDoneThenCleanDone_Expect_Success) {
+    ChannelHandle deviceHandles[1];
+    ChannelHandle hostHandles[1];
+    processor_->AddNsRecoveryData(COMM_ENGINE_AICPU, deviceHandles, hostHandles, 1, "test_tag");
+
+    int getCallCount = 0;
+    auto invokeGet = [&getCallCount](hccl::HDCommunicate& self, u32 offset, u32 length, u8* value) -> HcclResult {
+        Hccl::KfcExecStatus opInfo;
+        getCallCount++;
+        if (getCallCount == 1) {
+            opInfo.kfcStatus = Hccl::KfcStatus::STOP_LAUNCH_DONE;
+        } else {
+            opInfo.kfcStatus = Hccl::KfcStatus::CLEAN_DONE;
+        }
+        opInfo.kfcError = Hccl::KfcErrType::NONE;
+        if (length >= sizeof(Hccl::KfcExecStatus)) {
+            memcpy(value, &opInfo, sizeof(Hccl::KfcExecStatus));
+        }
+        return HcclResult::HCCL_SUCCESS;
+    };
+    MOCKER_CPP(&hccl::HDCommunicate::Get)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .will(invoke(invokeGet));
+
+    MOCKER_CPP(&hccl::HDCommunicate::Put)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .will(returnValue(HcclResult::HCCL_SUCCESS));
+
+    auto ret = processor_->Clean();
+    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
+
+    GlobalMockObject::verify();
 }
 
 // Test Resume with no AICPU engine

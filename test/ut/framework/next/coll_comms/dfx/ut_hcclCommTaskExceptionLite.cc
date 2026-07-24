@@ -321,3 +321,29 @@ TEST_F(hcclCommTaskExceptionLiteTest, Ut_Call_ReturnHCCL_SUCCESS_When_CommStatus
     hcomm::HcclCommTaskExceptionLite::GetInstance().Call();
 }
 
+TEST_F(hcclCommTaskExceptionLiteTest, Ut_GetSqeId_When_NormalInput_Expect_CorrectResult)
+{
+    uint16_t taskId = 5;
+    uint16_t streamId = 3;
+    u32 sqeId = HcclCommTaskExceptionLite::GetInstance().GetSqeId(taskId, streamId);
+    EXPECT_EQ(sqeId, (static_cast<u32>(taskId) << 16) | static_cast<u32>(streamId));
+}
+
+TEST_F(hcclCommTaskExceptionLiteTest, Ut_GetSqeId_When_ZeroInput_Expect_ZeroResult)
+{
+    u32 sqeId = HcclCommTaskExceptionLite::GetInstance().GetSqeId(0, 0);
+    EXPECT_EQ(sqeId, 0u);
+}
+
+TEST_F(hcclCommTaskExceptionLiteTest, Ut_GetGroupInfo_When_AicpuCommValid_Expect_ReturnGroupInfo)
+{
+    CollCommAicpu aicpuComm;
+    aicpuComm.topoInfo_.userRankSize = 8;
+    aicpuComm.topoInfo_.userRank = 3;
+    aicpuComm.identifier_ = "test_group_info";
+
+    std::string result = HcclCommTaskExceptionLite::GetInstance().GetGroupInfo(&aicpuComm);
+    EXPECT_TRUE(result.find("test_group_info") != std::string::npos);
+    EXPECT_TRUE(result.find("rankSize:[8]") != std::string::npos);
+}
+

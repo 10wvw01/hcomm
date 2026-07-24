@@ -1437,3 +1437,63 @@ TEST_F(CcuTaskExceptionTest, Ut_GetChannleIdByCcuErrorInfo)
     bufRead.repType = CcuRep::CcuRepType::LOOP;
     EXPECT_EQ(CcuTaskException::GetChannleIdByCcuErrorInfo(loop), 65535);
 }
+
+TEST_F(CcuTaskExceptionTest, TaskExceptionHost_Register_When_EmptyMap_Expect_Success)
+{
+    hcomm::TaskExceptionHost::GetInstance(0)->CommRegisterMap_.clear();
+
+    MOCKER(aclrtSetExceptionInfoCallback)
+        .stubs()
+        .will(returnValue(ACL_SUCCESS));
+
+    HcclResult ret = hcomm::TaskExceptionHost::GetInstance(0)->Register(0x1234);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_TRUE(hcomm::TaskExceptionHost::GetInstance(0)->CommRegisterMap_.count(0x1234) > 0);
+
+    hcomm::TaskExceptionHost::GetInstance(0)->CommRegisterMap_.clear();
+    GlobalMockObject::verify();
+}
+
+TEST_F(CcuTaskExceptionTest, TaskExceptionHost_Register_When_AclrtSetCallbackFail_Expect_RuntimeError)
+{
+    hcomm::TaskExceptionHost::GetInstance(0)->CommRegisterMap_.clear();
+
+    MOCKER(aclrtSetExceptionInfoCallback)
+        .stubs()
+        .will(returnValue(ACL_ERROR_INVALID_PARAM));
+
+    HcclResult ret = hcomm::TaskExceptionHost::GetInstance(0)->Register(0x5678);
+    EXPECT_EQ(ret, HCCL_E_RUNTIME);
+
+    hcomm::TaskExceptionHost::GetInstance(0)->CommRegisterMap_.clear();
+    GlobalMockObject::verify();
+}
+
+TEST_F(CcuTaskExceptionTest, TaskExceptionHost_UnRegister_When_HandleExist_Expect_Success)
+{
+    hcomm::TaskExceptionHost::GetInstance(0)->CommRegisterMap_.clear();
+    hcomm::TaskExceptionHost::GetInstance(0)->CommRegisterMap_.insert(0xABCD);
+
+    MOCKER(aclrtSetExceptionInfoCallback)
+        .stubs()
+        .will(returnValue(ACL_SUCCESS));
+
+    HcclResult ret = hcomm::TaskExceptionHost::GetInstance(0)->UnRegister(0xABCD);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_TRUE(hcomm::TaskExceptionHost::GetInstance(0)->CommRegisterMap_.empty());
+
+    hcomm::TaskExceptionHost::GetInstance(0)->CommRegisterMap_.clear();
+    GlobalMockObject::verify();
+}
+
+TEST_F(CcuTaskExceptionTest, TaskExceptionHost_UnRegister_When_HandleNotFound_Expect_Success)
+{
+    hcomm::TaskExceptionHost::GetInstance(0)->CommRegisterMap_.clear();
+    hcomm::TaskExceptionHost::GetInstance(0)->CommRegisterMap_.insert(0x1111);
+
+    HcclResult ret = hcomm::TaskExceptionHost::GetInstance(0)->UnRegister(0x2222);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(hcomm::TaskExceptionHost::GetInstance(0)->CommRegisterMap_.size(), 1u);
+
+    hcomm::TaskExceptionHost::GetInstance(0)->CommRegisterMap_.clear();
+}
