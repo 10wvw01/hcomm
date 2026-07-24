@@ -113,6 +113,7 @@ elseif(BUILD_OPEN_PROJECT)
     # 三方件
     include(cmake/hcomm_utils.cmake)
     include(cmake/third_party/ubengine.cmake)
+    include(cmake/third_party/ibv_extend.cmake)
     add_cann_third_party(json)
     add_cann_third_party(openssl)
     add_cann_third_party(rdma-core)
@@ -241,6 +242,7 @@ elseif(BUILD_OPEN_PROJECT)
         include/ccu/ccu_primitives.hpp
         include/ccu/ccu_remote_addr.hpp
         include/ccu/ccu_res.h
+        include/ccu/ccu_res_defs.h
         include/ccu/ccu_types.h
         include/ccu/ccu_utils.hpp
         include/ccu/ccu_variable.hpp

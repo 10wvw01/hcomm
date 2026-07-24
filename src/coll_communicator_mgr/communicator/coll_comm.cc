@@ -22,12 +22,6 @@
 #include "launch_aicpu.h"
 #include "launch_device.h"
 
-constexpr uint32_t MULTIPLE = 4;               // 用于A5判断TC是否为4的倍数
-constexpr uint32_t TC_MAX = 255;               // TC的最大值（不区分芯片类型）
-constexpr uint32_t SL_MAX = 7u;                // sl范围的最大值，sl即serviceLevel（不区分芯片类型）
-constexpr uint32_t TC_DEFAULT = 0xFFFFFFFFu;   // TC的默认值（不区分芯片类型）
-constexpr uint32_t SL_DEFAULT = 0xFFFFFFFFu;   // SL的默认值（不区分芯片类型）
-
 namespace hccl {
 void SymmetricMemoryDeleter::operator()(SymmetricMemory *ptr) const
 {
@@ -63,70 +57,20 @@ CollComm::~CollComm()
         DECTOR_TRY_CATCH("CollComm", hcclCommDfx_->ReportAllTasks(false));
     }
     (void)DestroyAicpuComm();
+    HCCL_RUN_INFO("[CollComm][~CollComm] cclBuffer free, commId[%s].", commId_.c_str());
 }
 
-HcclResult CollComm::ValidateConfig(const HcclCommConfig *config)
-{
-    if (config == nullptr) {
-        return HCCL_SUCCESS;
-    }
-    u32 tc = config->hcclRdmaTrafficClass;
-    CHK_PRT_RET((tc != TC_DEFAULT) && (tc > TC_MAX || (tc % MULTIPLE != 0)),
-        HCCL_ERROR("[InitCollComm]errNo[0x%016llx] invalid hcclRdmaTrafficClass[%u], must be 0xFFFFFFFF or in [0,255] "
-            "and a multiple of 4",
-            HCCL_ERROR_CODE(HCCL_E_PARA), tc),
-        HCCL_E_PARA);
-    CHK_RET(config_.SetConfigTrafficClass(tc));
-
-    u32 sl = config->hcclRdmaServiceLevel;
-    CHK_PRT_RET((sl != SL_DEFAULT) && (sl > SL_MAX),
-        HCCL_ERROR("[InitCollComm]errNo[0x%016llx] invalid hcclRdmaServiceLevel[%u], must be 0xFFFFFFFF or in [0,7]",
-            HCCL_ERROR_CODE(HCCL_E_PARA), sl),
-        HCCL_E_PARA);
-    CHK_RET(config_.SetConfigServiceLevel(sl));
-    return HCCL_SUCCESS;
-}
-
-HcclResult CollComm::ApplyUserCommConfig(HcclCommConfig *config, uint32_t &opExpansionMode)
-{
-    if (!config) {
-        return HCCL_SUCCESS;
-    }
-
-    opExpansionMode = config->hcclOpExpansionMode;
-    u32 tc = config->hcclRdmaTrafficClass;
-    CHK_PRT_RET((tc != TC_DEFAULT) && (tc > TC_MAX || (tc % MULTIPLE != 0)),
-        HCCL_ERROR("[InitCollComm]errNo[0x%016llx] invalid hcclRdmaTrafficClass[%u], must be 0xFFFFFFFF or in [0,255] and a multiple of 4",
-            HCCL_ERROR_CODE(HCCL_E_PARA), tc),
-        HCCL_E_PARA);
-    CHK_RET(config_.SetConfigTrafficClass(tc));
-
-    u32 sl = config->hcclRdmaServiceLevel;
-    CHK_PRT_RET((sl != SL_DEFAULT) && (sl > SL_MAX),
-        HCCL_ERROR("[InitCollComm]errNo[0x%016llx] invalid hcclRdmaServiceLevel[%u], must be 0xFFFFFFFF or in [0,7]",
-            HCCL_ERROR_CODE(HCCL_E_PARA), sl),
-        HCCL_E_PARA);
-    CHK_RET(config_.SetConfigServiceLevel(sl));
-
-    u32 qos = config->hcclQos;
-    CHK_PRT_RET((qos != 0xFFFFFFFFu) && (qos > 7u),
-        HCCL_ERROR("[InitCollComm]errNo[0x%016llx] invalid hcclQos[%u], must be 0xFFFFFFFF or in [0,7]",
-            HCCL_ERROR_CODE(HCCL_E_PARA), qos),
-        HCCL_E_PARA);
-    CHK_RET(config_.SetConfigHcclQos(qos));
-    return HCCL_SUCCESS;
-}
-
-HcclResult CollComm::Init(void * rankGraph, aclrtBinHandle binHandle, HcclMem cclBuffer, HcclCommConfig *config)
+HcclResult CollComm::Init(void *rankGraph, aclrtBinHandle binHandle, HcclMem cclBuffer, uint32_t opExpansionMode)
 {
     if (IsFullMode()) { // A5和下一代
-        return InitFullMode(rankGraph, binHandle, cclBuffer, config);
+        return InitFullMode(rankGraph, binHandle, cclBuffer, opExpansionMode);
     } else { // A2/A3使用简化版CollComm
-        return InitSimpleMode(rankGraph, binHandle, cclBuffer, config);
+        return InitSimpleMode(rankGraph, binHandle, cclBuffer, opExpansionMode);
     }
 }
 
-HcclResult CollComm::InitSimpleMode(void* rankGraph, aclrtBinHandle binHandle, HcclMem cclBuffer, HcclCommConfig* config)
+HcclResult CollComm::InitSimpleMode(void* rankGraph, aclrtBinHandle binHandle, HcclMem cclBuffer,
+    uint32_t opExpansionMode)
 {
     CHK_PTR_NULL(rankGraph);
 
@@ -145,8 +89,6 @@ HcclResult CollComm::InitSimpleMode(void* rankGraph, aclrtBinHandle binHandle, H
         myRank_ = std::make_shared<MyRank>(binHandle, rankId_, config_, callbacks_, rankgraph_, rankIpPortMap_),
         return HCCL_E_PTR);
 
-    uint32_t opExpansionMode = (config != nullptr) ? config->hcclOpExpansionMode : 0;
-    CHK_RET(ValidateConfig(config));
     CHK_RET(myRank_->Init(cclBuffer, opExpansionMode, rankNum));
 
     commStatus_ = HcclCommStatus::HCCL_COMM_STATUS_READY;
@@ -155,7 +97,8 @@ HcclResult CollComm::InitSimpleMode(void* rankGraph, aclrtBinHandle binHandle, H
     return HCCL_SUCCESS;
 }
 
-HcclResult CollComm::InitFullMode(void* rankGraph, aclrtBinHandle binHandle, HcclMem cclBuffer, HcclCommConfig* config)
+HcclResult CollComm::InitFullMode(void* rankGraph, aclrtBinHandle binHandle, HcclMem cclBuffer,
+    uint32_t opExpansionMode)
 {
     CHK_PTR_NULL(rankGraph);
 
@@ -181,15 +124,12 @@ HcclResult CollComm::InitFullMode(void* rankGraph, aclrtBinHandle binHandle, Hcc
         EXCEPTION_CATCH(contextMgr_ = std::make_unique<ContextManager>(), return HCCL_E_PTR);
     }
 
-    uint32_t opExpansionMode = 0;
-    CHK_RET(ApplyUserCommConfig(config, opExpansionMode));
-
     EXCEPTION_CATCH(
         myRank_ = std::make_shared<MyRank>(binHandle, rankId_, config_, callbacks_, rankgraph_, rankIpPortMap_),
         return HCCL_E_PTR);
     CHK_RET(myRank_->Init(cclBuffer, opExpansionMode, rankNum));
     CHK_RET(hrtGetDevice(&deviceLogicId_));
-    CHK_RET(InitSymmetricMemory(config));
+    CHK_RET(InitSymmetricMemory());
 
     CHK_RET(InitHDCommunicate());
 
@@ -201,13 +141,16 @@ HcclResult CollComm::InitFullMode(void* rankGraph, aclrtBinHandle binHandle, Hcc
 
     CHK_RET(InitKfcAndRegisterCollComm());
 
+    Hccl::HcclCommunicator* comV2 = static_cast<Hccl::HcclCommunicator*>(comm_);
+    CHK_PTR_NULL(comV2);
+    CHK_RET(comV2->GetCclBufferSharedPtr(cclBuffer_));
+
     EXCEPTION_HANDLE_END
     return HCCL_SUCCESS;
 }
 
-HcclResult CollComm::InitSymmetricMemory(const HcclCommConfig *config)
+HcclResult CollComm::InitSymmetricMemory()
 {
-    (void)config;
     uint32_t rankSize = GetRankSize();
     HCCL_RUN_INFO("[CollComm][InitSymmetricMemory] commId[%s], rank[%u], rankSize[%u].",
         commId_.c_str(), rankId_, rankSize);
@@ -298,7 +241,7 @@ HcclResult CollComm::DeregisterWindow(HcclCommSymWindow winHandle)
 HcclResult CollComm::GetCommSymWin(void* ptr, size_t size, HcclCommSymWindow *winHandle, size_t *offset)
 {
     CHK_SMART_PTR_NULL(symmetricMemory_);
-    return symmetricMemory_->FindUrmaSymmetricWindow(ptr, size, winHandle, reinterpret_cast<u64*>(offset));
+    return symmetricMemory_->FindUrmaSymmetricWindow(ptr, size, winHandle, offset);
 }
 
 HcclResult CollComm::RegisterPendingSymmetricMemHandles(std::vector<HcclMemHandle> &memHandles)
@@ -389,8 +332,8 @@ HcclResult CollComm::DestroyAicpuComm()
                 HCCL_RUN_INFO("[%s]get Hccl::KfcStatus[%d] success", __func__, opInfo.kfcStatus);
                 return HCCL_SUCCESS;
             } else if ((std::chrono::steady_clock::now() - startTime) >= timeout) {
-                HCCL_ERROR("[%s]timeout, maxTime[%u ms] and get the opExecStatus is [%u].",
-                    __func__, WAIT_CMD_TIMEOUT, opInfo.kfcStatus);
+                HCCL_ERROR("[%s]timeout, maxTime[%u ms] and get the opExecStatus is [%s].",
+                    __func__, WAIT_CMD_TIMEOUT, opInfo.kfcStatus.Describe().c_str());
                 return HCCL_E_TIMEOUT;
             }
             usleep(TEN_MILLISECOND_OF_USLEEP);

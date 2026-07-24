@@ -2454,6 +2454,9 @@ HcclResult HcclCommAicpu::Orchestrate(const std::string &newTag, const std::stri
                     isOpLaunch = false;
                 }
                 HCCL_INFO("hccl aicpu set kfcStatus[%d]", dfxExtendInfo_.kfcStatus);
+                if (errorCode == KfcError::kExecConstraint) {
+                    return HCCL_E_OPRETRY_FAIL;
+                }
                 return (ret == HCCL_SUCCESS) ? HCCL_E_INTERNAL : ret;
             }
         }
@@ -2619,7 +2622,7 @@ HcclResult HcclCommAicpu::HcclOpExecFsmStoppingProcess(const OpParam &param, Hcc
         HCCL_DEBUG("hccl aicpu wait for stop exec cmd.");
         // do nothing
     } else if (cmd == KfcCommand::kReportRetryErr) {
-        HCCL_ERROR("[OpRetry][AICPU][HcclOpExecFsmStoppingProcess]hccl aicpu get report retry err cmd[%d]", cmd);
+        HCCL_ERROR("[OpRetry][AICPU][HcclOpExecFsmStoppingProcess]hccl aicpu can not retry err cmd[%d]", cmd);
         uint16_t rsErrorCode = TS_ERROR_RETRY_CONSTRAINT;
         CHK_PRT(SendTaskExceptionByMBox(rsErrorCode));
         errorCode = KfcError::kExit;
@@ -2763,7 +2766,7 @@ HcclResult HcclCommAicpu::HcclOpExecFsmStoppedProcess(HcclOpExecFSM &fsmState, K
     }
 
     if (cmd == KfcCommand::kReportRetryErr) {
-        HCCL_ERROR("[OpRetry][AICPU][HcclOpExecFsmStoppedProcess]hccl aicpu get report retry err cmd[%d]", cmd);
+        HCCL_ERROR("[OpRetry][AICPU][HcclOpExecFsmStoppedProcess]hccl aicpu can not retry err cmd[%d]", cmd);
         rsErrorCode = TS_ERROR_RETRY_CONSTRAINT;
         CHK_PRT(SendTaskExceptionByMBox(rsErrorCode));
         errorCode = KfcError::kExit;
@@ -2777,17 +2780,16 @@ HcclResult HcclCommAicpu::HcclOpExecFsmStoppedProcess(HcclOpExecFSM &fsmState, K
             errorCode = KfcError::kExecConstraint;
             rsErrorCode = TS_ERROR_RETRY_CONSTRAINT;
             CHK_PRT(SendTaskExceptionByMBox(rsErrorCode));
-            HCCL_ERROR("[OpRetry][AICPU][HcclOpExecFsmStoppedProcess]hccl aicpu exec fsm stop by inplace error.");
-            CHK_PRT_RET(param.isInplaceError,
-                    HCCL_RUN_INFO("[OpRetry][AICPU][HcclOpExecFsmStoppedProcess]return HCCL_E_OPRETRY_FAIL"),
-                    HCCL_E_OPRETRY_FAIL);
+            HCCL_RETRY_CHK_RET_AND_TRANS_FSM(HCCL_E_OPRETRY_FAIL,
+                HCCL_ERROR("[Opretry][AICPU][HcclOpExecFsmStoppedProcess]can not retry for inpace error."),
+                KfcError::kExecConstraint, HcclOpExecFSM::HCCL_OP_EXEC_FSM_ERROR);
         } else if (isPollutedZeroCopyOp(param)) {
             errorCode = KfcError::kExecConstraint;
             rsErrorCode = TS_ERROR_RETRY_CONSTRAINT;
             CHK_PRT(SendTaskExceptionByMBox(rsErrorCode));
-            HCCL_ERROR("[OpRetry][AICPU][HcclOpExecFsmStoppedProcess]hccl aicpu exec fsm stop by zero copy op, "
-                "isZeroCopy[%d], opType[%s].",
-                param.isZeroCopy, GetCMDTypeEnumStr(param.opType).c_str());
+            HCCL_RETRY_CHK_RET_AND_TRANS_FSM(HCCL_E_OPRETRY_FAIL,
+                HCCL_ERROR("[Opretry][AICPU][HcclOpExecFsmStoppedProcess]can not retry for zero copy op."),
+                KfcError::kExecConstraint, HcclOpExecFSM::HCCL_OP_EXEC_FSM_ERROR);
             return HCCL_E_OPRETRY_FAIL;
         } else {
             errorCode = KfcError::kExec;
@@ -2798,19 +2800,19 @@ HcclResult HcclCommAicpu::HcclOpExecFsmStoppedProcess(HcclOpExecFSM &fsmState, K
     uint32_t sqHead = 0xFFFFFFFF;
     CHK_RET(QuerySqStatusByType(devId_, mainStream_.sqId(), DRV_SQCQ_PROP_SQ_HEAD, sqHead));
     if (sqHead == endSqePos) {
-        HCCL_ERROR("[OpRetry][AICPU]hccl aicpu record complete task is complete, can not retry. params: "
-            "sqHead %u, beginSqePos %u endSqePos %u", sqHead, beginSqePos, endSqePos);
-        errorCode = KfcError::kExecConstraint;
-        fsmState = HcclOpExecFSM::HCCL_OP_EXEC_FSM_ERROR;
-        return HCCL_E_OPRETRY_FAIL;
+        rsErrorCode = TS_ERROR_RETRY_CONSTRAINT;
+        CHK_PRT(SendTaskExceptionByMBox(rsErrorCode));
+        HCCL_RETRY_CHK_RET_AND_TRANS_FSM(HCCL_E_OPRETRY_FAIL,
+            HCCL_ERROR("[OpRetry][AICPU]hccl aicpu record complete task is complete, can not retry. params: "
+            "sqHead %u, beginSqePos %u endSqePos %u", sqHead, beginSqePos, endSqePos),
+            KfcError::kExecConstraint, HcclOpExecFSM::HCCL_OP_EXEC_FSM_ERROR);
     } else if (sqHead == beginSqePos) {
         rsErrorCode = TS_ERROR_RETRY_CONSTRAINT;
         CHK_PRT(SendTaskExceptionByMBox(rsErrorCode));
-        HCCL_ERROR("[OpRetry][AICPU]hccl aicpu wait start task is not complete, can not retry. "\
-            "params: sqHead %u, beginSqePos %u endSqePos %u", sqHead, beginSqePos, endSqePos);
-        errorCode = KfcError::kExecConstraint;
-        fsmState = HcclOpExecFSM::HCCL_OP_EXEC_FSM_ERROR;
-        return HCCL_E_OPRETRY_FAIL;
+        HCCL_RETRY_CHK_RET_AND_TRANS_FSM(HCCL_E_OPRETRY_FAIL,
+            HCCL_ERROR("[OpRetry][AICPU]hccl aicpu wait start task is not complete, can not retry. "\
+            "params: sqHead %u, beginSqePos %u endSqePos %u", sqHead, beginSqePos, endSqePos),
+            KfcError::kExecConstraint, HcclOpExecFSM::HCCL_OP_EXEC_FSM_ERROR);
     } else if ((param.opType == HcclCMDType::HCCL_CMD_BATCH_SEND_RECV) && retryEnable_) {
         CHK_RET(BSRStopedProcess(fsmState, errorCode));
     } else {
@@ -3334,9 +3336,7 @@ HcclResult HcclCommAicpu::PrintTaskExceptionAllThreads()
 
 void HcclCommAicpu::PrintTaskExceptionAllComm()
 {
-    ReadWriteLockBase &commAicpuMapMutex = AicpuHcclProcess::AicpuGetCommMutex();
-    ReadWriteLock rwlock(commAicpuMapMutex);
-    rwlock.readLock();
+    std::shared_lock<std::shared_mutex> rwlock(AicpuHcclProcess::AicpuGetCommMutex());
 
     // 先打印本通信域的taskException
     (void)PrintTaskExceptionAllStreams();
@@ -3353,14 +3353,11 @@ void HcclCommAicpu::PrintTaskExceptionAllComm()
         (void)hcclAicpu->PrintTaskExceptionAllThreads();
         (void)hcclAicpu->PrintTaskExceptionAllStreams();
     }
-    rwlock.readUnlock();
 }
 
 void HcclCommAicpu::PrintAicpuCommExecStatus()
 {
-    ReadWriteLockBase &commAicpuMapMutex = AicpuHcclProcess::AicpuGetCommMutex();
-    ReadWriteLock rwlock(commAicpuMapMutex);
-    rwlock.readLock();
+    std::shared_lock<std::shared_mutex> rwlock(AicpuHcclProcess::AicpuGetCommMutex());
 
     // 记录通信域占核情况
     int64_t inExecGroupNum = 0;
@@ -3389,7 +3386,6 @@ void HcclCommAicpu::PrintAicpuCommExecStatus()
             "Aicpu core being fully utilized may cause tasks to get stuck, and it is necessary to reduce the num of comm.",
             inExecGroupNum, aicpuCommInfo.size(), aicpuCoreNum);
     }
-    rwlock.readUnlock();
 }
 
 HcclResult HcclCommAicpu::PrintTaskExceptionAllStreams()
@@ -4924,6 +4920,9 @@ void HcclCommAicpu::ReportErrCqe(hccl::Stream &stream, ErrCqeContext &cqeCtx)
     CHK_PRT_CONT(!retryEnable_ && isSdmaCompDataErr,
         HCCL_RUN_INFO("[OpRetry][AICPU]group[%s] hccl aicpu can not retry, retryEnable is false.", identifier_.c_str()));
 
+    CHK_PRT_CONT(retryEnable_ && isSdmaTypeErr && !isCompDataErr,
+        HCCL_RUN_INFO("[OpRetry][AICPU]group[%s] hccl aicpu can not retry, errCode is [%u].", identifier_.c_str(), cqeCtx.errorCode));
+
     HCCL_ERROR("Exception happened, group %s, sqid %d, cqeStatus %d, sqetype %u, errorCode %u, head %u, tail %u",
         identifier_.c_str(), streamInfo.sqId, cqeStatus, cqeCtx.sqeType, cqeCtx.errorCode, head, tail);
 }
@@ -4944,8 +4943,7 @@ HcclResult HcclCommAicpu::SendTaskExceptionByMBox(const uint16_t &rsErrorCode)
 void HcclCommAicpu::HandleIndOpCqe()
 {
     std::unique_lock<std::mutex> lock(queryCqeMutex_);
-    ReadWriteLock rwLock(threadAicpuMutex_);
-    rwLock.readLock();
+    std::shared_lock<std::shared_mutex> rwLock(threadAicpuMutex_);
     for (auto &thread : threads_) {
         if (thread == nullptr) {
             continue;
@@ -4970,7 +4968,6 @@ void HcclCommAicpu::HandleIndOpCqe()
         }
         ReportIndOpCqe(stream, cqeException, cqeStatus);
     }
-    rwLock.readUnlock();
 }
 
 void HcclCommAicpu::ReportIndOpCqe(hccl::Stream &stream, const rtLogicCqReport_t &cqeException, CqeStatus cqeStatus)
@@ -5375,11 +5372,9 @@ HcclResult HcclCommAicpu::InitThreads(ThreadMgrAicpuParam *param)
         threadArray[i] = reinterpret_cast<ThreadHandle>(outThreads[i].get());  // 拷贝裸指针
         HCCL_INFO("[HcclCommAicpu][%s] threadArray[%u] = [%lu]", __func__, i, threadArray[i]);
     }
-    ReadWriteLock rwLock(threadAicpuMutex_);
-    rwLock.writeLock();
+    std::unique_lock<std::shared_mutex> rwLock(threadAicpuMutex_);
     threads_.insert(threads_.end(), std::make_move_iterator(outThreads.begin()),
         std::make_move_iterator(outThreads.end()));
-    rwLock.writeUnlock();
     HCCL_INFO("[HcclCommAicpu][%s] comm identifier[%s], init threads num[%u] success",
         __func__, hcomId.c_str(), threadNum);
     // 为上报翻转初始化资源
