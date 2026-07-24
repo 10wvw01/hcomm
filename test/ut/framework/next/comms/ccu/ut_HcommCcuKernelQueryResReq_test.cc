@@ -25,6 +25,7 @@
 #include "ccu_urma_channel.h"
 #include "hcom_common.h"
 #include "hcomm_c_adpt.h"
+#include "mocks/ccu_device_mock_utils.h"
 
 namespace {
 constexpr int32_t TEST_DEVICE_LOGIC_ID = 0;
@@ -279,6 +280,17 @@ public:
         MOCKER(hcomm::CcuGetDieEnableInfo).stubs().will(invoke(MockCcuGetDieEnableInfo));
         ASSERT_EQ(ResDescMgr().Create(VALID_DIE_ID, resDesc_), CcuResult::CCU_SUCCESS);
         ASSERT_NE(resDesc_, 0U);
+        int32_t fakeDeviceLogicId = static_cast<int32_t>(TEST_DEVICE_LOGIC_ID);
+        MOCKER(hrtGetDevice).stubs()
+            .with(outBoundP(&fakeDeviceLogicId))
+            .will(returnValue(HcclResult::HCCL_SUCCESS));
+        MOCKER(hrtGetDevicePhyIdByIndex).stubs()
+            .with(mockcpp::any(), outBound(static_cast<uint32_t>(fakeDeviceLogicId)), mockcpp::any())
+            .will(returnValue(HcclResult::HCCL_SUCCESS));
+        constexpr hcomm::CcuVersion fakeCcuVersion = hcomm::CcuVersion::CCU_V1;
+        MockCcuNetworkDeviceDefault(fakeDeviceLogicId);
+        EXPECT_EQ(MockCcuResourcesDefault(fakeDeviceLogicId, fakeCcuVersion), HcclResult::HCCL_SUCCESS);
+        EXPECT_EQ(hcomm::CcuKernelMgr::GetInstance(TEST_DEVICE_LOGIC_ID).Init(), HcclResult::HCCL_SUCCESS);
     }
 
     void TearDown() override
@@ -286,6 +298,7 @@ public:
         mockcpp::GlobalMockObject::verify();
         mockcpp::GlobalMockObject::reset();
         ResDescMgr().Deinit();
+        hcomm::CcuKernelMgr::GetInstance(TEST_DEVICE_LOGIC_ID).Deinit();
     }
 
 protected:
