@@ -193,8 +193,7 @@ private:
         return;
     }
 
-    inline static HcclResult InRange(const uint64_t baseAddr, const uint64_t memSize,
-        const uint64_t addr, bool& isInRange);
+    inline static bool InRange(const uint64_t baseAddr, const uint64_t memSize, const uint64_t addr);
 
     inline HcclResult AddSqeArray_(
         uint8_t *newSqeArray, const size_t sqeBytes, const uint8_t *sqeArray, const uint32_t streamId);
