@@ -39,6 +39,7 @@
 #include "hcom_pub.h"
 #include "hccl_comm_pub.h"
 #include "hccl_communicator.h"
+#include "hcom_private_v2.h"
 
 using namespace std;
 using namespace hccl;
@@ -71,6 +72,24 @@ TEST_F(HcomCommonTest, ut_hcom_common_HcomGetSecAddrCopyFlag)
 
     ret = HcomGetSecAddrCopyFlag("Ascend910B");
     EXPECT_EQ(ret, true);
+}
+
+TEST_F(HcomCommonTest, ut_hcom_common_HcomGetDeviceType_ignores_failed_runtime_output)
+{
+    HcomInfo &hcomInfo = HcomGetCtxHomInfo();
+    const DevType originalDeviceType = hcomInfo.params.deviceType;
+    hcomInfo.params.deviceType = DevType::DEV_TYPE_910B;
+
+    MOCKER(hrtGetDeviceType)
+        .stubs()
+        .with(outBound(DevType::DEV_TYPE_950))
+        .will(returnValue(HCCL_E_RUNTIME));
+    MOCKER(HcomGetDevTypeV2).expects(never());
+
+    EXPECT_EQ(HcomGetDeviceType(), DevType::DEV_TYPE_910B);
+
+    hcomInfo.params.deviceType = originalDeviceType;
+    GlobalMockObject::verify();
 }
 
 TEST_F(HcomCommonTest, ut_hcom_HcomCreateCommCCLbuffer)
