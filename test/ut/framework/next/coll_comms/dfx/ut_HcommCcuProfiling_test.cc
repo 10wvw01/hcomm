@@ -10,6 +10,7 @@
 
 #include <gtest/gtest.h>
 #include <mockcpp/mockcpp.hpp>
+#include <array>
 #include <memory>
 #include <vector>
 #include <unordered_map>
@@ -220,6 +221,15 @@ TEST_F(CcuKernelTest, AddProfilingInfo_Normal) {
     HcclResult ret = kernel_->AddCcuProfiling(&testChannelsArr, 1, testDataType, 
         testOutputDataType, testReduceOp, "GroupReduce");
     EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(CcuKernelTest, AddProfilingInfo_ChannelNumExceedsCapacity) {
+    std::array<ChannelHandle, CCU_MAX_CHANNEL_NUM + 1> channels{};
+
+    HcclResult ret = kernel_->AddCcuProfiling(channels.data(), static_cast<uint32_t>(channels.size()),
+        testDataType, testOutputDataType, testReduceOp, "GroupReduce");
+
+    EXPECT_EQ(ret, HCCL_E_PARA);
 }
 
 TEST_F(Ccukernel_ReportProfilingTest, Ut_HcclReportAivKernel_Normal)
