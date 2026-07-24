@@ -24,6 +24,38 @@ ExceptionCallBackDeamon& ExceptionCallBackDeamon::GetInstance() {
     return instance;
 }
 
+uint32_t ExceptionCallBackDeamon::GetSqeId(uint16_t taskId, uint16_t streamId)
+{
+    constexpr uint32_t TASK_ID_SHIFT_BITS = 16;
+    return (static_cast<uint32_t>(taskId) << TASK_ID_SHIFT_BITS) | static_cast<uint32_t>(streamId);
+}
+
+int32_t ExceptionCallBackDeamon::CheckRepeatBySqeId(hccl::Thread *thread, uint32_t devId,
+    const rtLogicCqReport_t &cqeException)
+{
+    if (thread == nullptr) {
+        HCCL_ERROR("[ExceptionCallBackDeamon][CheckRepeatBySqeId] thread is nullptr");
+        return -1;
+    }
+
+    Hccl::StreamLite *streamLite = static_cast<Hccl::StreamLite *>(thread->GetStreamLitePtr());
+    if (streamLite == nullptr) {
+        HCCL_ERROR("[ExceptionCallBackDeamon][CheckRepeatBySqeId] StreamLite is nullptr");
+        return -1;
+    }
+
+    const uint32_t sqId = streamLite->GetSqId();
+    const uint32_t sqeId = GetSqeId(cqeException.taskId, cqeException.streamId);
+
+    auto it = threadsPrinted_.find(sqId);
+    if (it != threadsPrinted_.end() && it->second == sqeId) {
+        HCCL_RUN_INFO("[TaskException][AICPU]sqId:%u, sqeId:%u has been printed, skip", sqId, sqeId);
+        return -1;
+    }
+    threadsPrinted_[sqId] = sqeId;
+    return 0;
+}
+
 int32_t ExceptionCallBackDeamon::CheckExceptionCqe(hccl::Thread *thread, uint32_t devId, HcommExceptionInfo &exceptionInfo) {
     if (thread == nullptr) {
         HCCL_ERROR("[ExceptionCallBackDeamon][CheckExceptionCqe] thread is nullptr");
@@ -66,6 +98,10 @@ int32_t ExceptionCallBackDeamon::CheckExceptionCqe(hccl::Thread *thread, uint32_
     HCCL_ERROR("[ExceptionCallBackDeamon][CheckExceptionCqe] CQE exception detected, "
         "devId[%u], streamId[%u], taskId[%u], errorCode[0x%x], errorType[0x%x]",
         devId, cqeException.streamId, cqeException.taskId, cqeException.errorCode, cqeException.errorType);
+
+    if(CheckRepeatBySqeId(thread, devId, cqeException) != 0) {
+        return 0;
+    }
 
     uint32_t taskId = streamLite->GetRtsq()->GetTaskId();
     FillExceptionInfo(exceptionInfo, thread, UINT64_MAX, taskId, cqeException);
