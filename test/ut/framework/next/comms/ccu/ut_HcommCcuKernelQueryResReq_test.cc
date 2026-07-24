@@ -15,6 +15,9 @@
 
 #include <mockcpp/mockcpp.hpp>
 
+#define private public
+#define protected public
+
 #include "gtest/gtest.h"
 #include "ccu_device_pub.h"
 #include "ccu_instance_mgr.h"
@@ -25,7 +28,14 @@
 #include "ccu_urma_channel.h"
 #include "hcom_common.h"
 #include "hcomm_c_adpt.h"
+#include "src/base_comm/resources/ccu/ccu_device/ccu_res_batch_allocator.h"
+#include "ccu_pfe_cfg_mgr.h"
+#include "src/base_comm/resources/ccu/ccu_device/ccu_res_specs.h"
+#include "ccu_comp.h"
 #include "mocks/ccu_device_mock_utils.h"
+
+#undef protected
+#undef private
 
 namespace {
 constexpr int32_t TEST_DEVICE_LOGIC_ID = 0;
@@ -289,8 +299,40 @@ public:
             .will(returnValue(HcclResult::HCCL_SUCCESS));
         constexpr hcomm::CcuVersion fakeCcuVersion = hcomm::CcuVersion::CCU_V1;
         MockCcuNetworkDeviceDefault(fakeDeviceLogicId);
-        EXPECT_EQ(MockCcuResourcesDefault(fakeDeviceLogicId, fakeCcuVersion), HcclResult::HCCL_SUCCESS);
-        EXPECT_EQ(hcomm::CcuKernelMgr::GetInstance(TEST_DEVICE_LOGIC_ID).Init(), HcclResult::HCCL_SUCCESS);
+
+        auto &ccuResSpecs = hcomm::CcuResSpecifications::GetInstance(fakeDeviceLogicId);
+        ccuResSpecs.initFlag_ = true;
+        ccuResSpecs.ccuVersion_ = fakeCcuVersion;
+        ccuResSpecs.serveMode_ = hcomm::ServeMode::NORMAL;
+        for (uint8_t dieId = 0; dieId < hcomm::CCU_MAX_IODIE_NUM; dieId++) {
+            ccuResSpecs.dieEnableFlags_[dieId] = true;
+
+            ccuResSpecs.resSpecs_[dieId].loopEngineNum = 200;
+            
+            ccuResSpecs.resSpecs_[dieId].msNum = 1536;
+            ccuResSpecs.resSpecs_[dieId].ckeNum = 1024;
+
+            ccuResSpecs.resSpecs_[dieId].xnNum = 3072;
+
+            ccuResSpecs.resSpecs_[dieId].gsaNum = 3072;
+
+            ccuResSpecs.resSpecs_[dieId].instructionNum = 32768;
+            ccuResSpecs.resSpecs_[dieId].missionNum = 16;
+
+            ccuResSpecs.resSpecs_[dieId].channelNum = 128;
+
+            ccuResSpecs.resSpecs_[dieId].jettyNum = 128;
+            ccuResSpecs.resSpecs_[dieId].wqeBBNum = 4096;
+
+            ccuResSpecs.resSpecs_[dieId].pfeNum = 10;
+
+            ccuResSpecs.resSpecs_[dieId].resourceAddr = 0xE7FFBF800000;
+        }
+
+        EXPECT_EQ(hcomm::CcuPfeCfgMgr::GetInstance(fakeDeviceLogicId).Init(), HcclResult::HCCL_SUCCESS);
+        EXPECT_EQ(hcomm::CcuComponent::GetInstance(fakeDeviceLogicId).Init(), HcclResult::HCCL_SUCCESS);
+        EXPECT_EQ(hcomm::CcuResBatchAllocator::GetInstance(fakeDeviceLogicId).Init(), HcclResult::HCCL_SUCCESS);
+        EXPECT_EQ(hcomm::CcuKernelMgr::GetInstance(fakeDeviceLogicId).Init(), HcclResult::HCCL_SUCCESS);
     }
 
     void TearDown() override
