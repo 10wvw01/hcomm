@@ -11,6 +11,7 @@
 add_subdirectory(dev)
 
 set(src_list
+    aiv_channel_entity_dump.cc
     coll_comm_res_c_adpt.cc
     coll_comm_c_adpt.cc
     coll_comm_ccu_c_adpt.cc

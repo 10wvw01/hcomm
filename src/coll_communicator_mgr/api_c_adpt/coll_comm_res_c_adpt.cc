@@ -30,6 +30,7 @@
 #include "rank_table_crc_bridge.h"
 #include "hccl/hccl_types.h"
 #include "tp_qos.h"
+#include "aiv_channel_entity_dump.h"
 
 using namespace hccl;
 /**
@@ -610,6 +611,22 @@ HcclResult HcclChannelAcquire(HcclComm comm, CommEngine engine,
         HCCL_ERROR("[%s] Failed to acquire channel, group[%s], engine[%s], channelNum[%llu], ret[%d]", __func__, hcclComm->GetIdentifier().c_str(), GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), channelNum, ret), ret);
 
     CHK_RET(ConvertAivChannelHandlesToDevicePtrs(engine, channelDescFinals.data(), channelNum, channels));
+
+    if (engine == COMM_ENGINE_AIV) {
+        for (uint32_t idx = 0; idx < channelNum; ++idx) {
+            if (channelDescFinals[idx].channelProtocol != COMM_PROTOCOL_ROCE &&
+                channelDescFinals[idx].channelProtocol != COMM_PROTOCOL_UBC_CTP &&
+                channelDescFinals[idx].channelProtocol != COMM_PROTOCOL_UBC_TP) {
+                continue;
+            }
+            HcclResult dumpRet = hccl::DumpAivChannelEntityFromDevice(channels[idx], idx);
+            if (dumpRet != HCCL_SUCCESS) {
+                HCCL_WARNING("[%s] dump AIV device ChannelEntity failed, channel[%u], protocol[%d], "
+                    "deviceHandle[0x%llx], ret[%d]", __func__, idx, channelDescFinals[idx].channelProtocol,
+                    static_cast<unsigned long long>(channels[idx]), dumpRet);
+            }
+        }
+    }
  
     HCCL_RUN_INFO("[%s] acquire channel success, group[%s], engine[%s], channelNum[%llu], take time [%lld]us.", __func__, hcclComm->GetIdentifier().c_str(), GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), channelNum, DURATION_US(TIME_NOW() - startut));
     EXCEPTION_HANDLE_END
