@@ -18,6 +18,8 @@
 #include "user_remote_mem_getter.h"
 #include "exception_util.h"
 #include "env_config/env_config.h"
+#include "data_type.h"
+#include "reduce_op.h"
 
 namespace Hccl {
 constexpr u32    FINISH_MSG_SIZE             = 128;
@@ -246,12 +248,13 @@ void UbMemTransport::ReadReduce(const RmaBufferSlice &locSlice, const RmtRmaBuff
 
     taskParam.taskType = TaskParamType::TASK_UB_REDUCE_INLINE;
     taskParam.endTime = DlProfFunc::GetInstance().dlMsprofSysCycleTime();
-    taskParam.taskPara.DMA.src = reinterpret_cast<const void*>(locSlice.addr);
-    taskParam.taskPara.DMA.dst = reinterpret_cast<const void*>(rmtSlice.addr);
-    taskParam.taskPara.DMA.size = rmtSlice.size;
-    taskParam.taskPara.DMA.notifyID = INVALID_VALUE_NOTIFYID;
-    taskParam.taskPara.DMA.linkType = DfxLinkType::UB;
-    taskParam.taskPara.DMA.dmaOp = DmaOp::HCCL_DMA_READ;
+    taskParam.taskPara.Reduce.src = reinterpret_cast<const void*>(locSlice.addr);
+    taskParam.taskPara.Reduce.dst = reinterpret_cast<const void*>(rmtSlice.addr);
+    taskParam.taskPara.Reduce.size = rmtSlice.size;
+    taskParam.taskPara.Reduce.notifyID = INVALID_VALUE_NOTIFYID;
+    taskParam.taskPara.Reduce.linkType = DfxLinkType::UB;
+    taskParam.taskPara.Reduce.reduceOp = ReduceOpToHcclReduceOp(reduceIn.reduceOp);
+    taskParam.taskPara.Reduce.dataType = DataTypeToHcclDataType(reduceIn.dataType);
  
     SaveDfxTaskInfo(taskParam);
 }
@@ -291,12 +294,13 @@ void UbMemTransport::WriteReduce(const RmaBufferSlice &locSlice, const RmtRmaBuf
 
     taskParam.taskType = TaskParamType::TASK_UB_REDUCE_INLINE;
     taskParam.endTime = DlProfFunc::GetInstance().dlMsprofSysCycleTime();
-    taskParam.taskPara.DMA.src = reinterpret_cast<const void*>(locSlice.addr);
-    taskParam.taskPara.DMA.dst = reinterpret_cast<const void*>(rmtSlice.addr);
-    taskParam.taskPara.DMA.size = locSlice.size;
-    taskParam.taskPara.DMA.notifyID = INVALID_VALUE_NOTIFYID;
-    taskParam.taskPara.DMA.linkType = DfxLinkType::UB;
-    taskParam.taskPara.DMA.dmaOp = DmaOp::HCCL_DMA_WRITE;
+    taskParam.taskPara.Reduce.src = reinterpret_cast<const void*>(locSlice.addr);
+    taskParam.taskPara.Reduce.dst = reinterpret_cast<const void*>(rmtSlice.addr);
+    taskParam.taskPara.Reduce.size = locSlice.size;
+    taskParam.taskPara.Reduce.notifyID = INVALID_VALUE_NOTIFYID;
+    taskParam.taskPara.Reduce.linkType = DfxLinkType::UB;
+    taskParam.taskPara.Reduce.reduceOp = ReduceOpToHcclReduceOp(reduceIn.reduceOp);
+    taskParam.taskPara.Reduce.dataType = DataTypeToHcclDataType(reduceIn.dataType);
  
     SaveDfxTaskInfo(taskParam);
 }
@@ -401,12 +405,14 @@ void UbMemTransport::SubmitWriteReduceWithNotify(const MemoryBuffer &rmt, const 
 
     taskParam.taskType = TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY;
     taskParam.endTime = DlProfFunc::GetInstance().dlMsprofSysCycleTime();
-    taskParam.taskPara.DMA.src = reinterpret_cast<const void*>(loc.addr);
-    taskParam.taskPara.DMA.dst = reinterpret_cast<const void*>(rmt.addr);
-    taskParam.taskPara.DMA.size = loc.size;
-    taskParam.taskPara.DMA.notifyID = INVALID_VALUE_NOTIFYID;
-    taskParam.taskPara.DMA.linkType = DfxLinkType::UB;
-    taskParam.taskPara.DMA.dmaOp = DmaOp::HCCL_DMA_WRITE;
+    taskParam.taskPara.Reduce.src = reinterpret_cast<const void*>(loc.addr);
+    taskParam.taskPara.Reduce.dst = reinterpret_cast<const void*>(rmt.addr);
+    taskParam.taskPara.Reduce.size = loc.size;
+    taskParam.taskPara.Reduce.notifyID = INVALID_VALUE_NOTIFYID;
+    taskParam.taskPara.Reduce.notifyValue = static_cast<u32>(data);
+    taskParam.taskPara.Reduce.linkType = DfxLinkType::UB;
+    taskParam.taskPara.Reduce.reduceOp = ReduceOpToHcclReduceOp(reduceIn.reduceOp);
+    taskParam.taskPara.Reduce.dataType = DataTypeToHcclDataType(reduceIn.dataType);
  
     SaveDfxTaskInfo(taskParam);
 }

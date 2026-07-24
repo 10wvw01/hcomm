@@ -62,12 +62,12 @@ string TaskInfo::GetParaInfo() const
         case TaskParamType::TASK_UB_INLINE_WRITE:
         case TaskParamType::TASK_UB:
         case TaskParamType::TASK_WRITE_WITH_NOTIFY:
-        case TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY:
         case TaskParamType::TASK_DPU_INLINE_WRITE:
         case TaskParamType::TASK_DPU_WRITE_WITH_NOTIFY:
             return GetParaDMA();
         case TaskParamType::TASK_REDUCE_INLINE:
         case TaskParamType::TASK_UB_REDUCE_INLINE:
+        case TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY:
         case TaskParamType::TASK_REDUCE_TBE:
             return GetParaReduce();
         case TaskParamType::TASK_NOTIFY_RECORD:
@@ -183,8 +183,10 @@ string TaskInfo::GetNotifyInfo() const
         case TaskParamType::TASK_NOTIFY_WAIT:
         case TaskParamType::TASK_SEND_NOTIFY:
         case TaskParamType::TASK_WRITE_WITH_NOTIFY:
-        case TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY:
             notifyInfo = taskPara.Notify.notifyID;
+            break;
+        case TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY:
+            notifyInfo = taskPara.Reduce.notifyID;
             break;
         default:
             return "/";

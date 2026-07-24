@@ -56,15 +56,10 @@ public:
         return make_unique<TaskUbDbSend>(jettyId, funcId, piVal, dieId);
     }
 
-    unique_ptr<BaseTask> PrepareReadReduce(const MemoryBuffer &remoteMemBuf, const MemoryBuffer &localMemBuf,
-                                           DataType datatype, ReduceOp reduceOp, const SqeConfig &config) override
+    unique_ptr<BaseTask> PrepareReadReduce(const MemoryBuffer &, const MemoryBuffer &,
+                                           DataType, ReduceOp, const SqeConfig &) override
     {
-        u8 dwqe[64]{0};
-        u32 jettyId = 100;
-        u64 funcId  = 100;
-        u32 dwqeSize = 64;
-        u64 dieId   = 100;
-        return make_unique<TaskUbDirectSend>(funcId, dieId, jettyId, dwqeSize, dwqe);
+        return nullptr;
     }
 
     unique_ptr<BaseTask> PrepareWrite(const MemoryBuffer &remoteMemBuf, const MemoryBuffer &localMemBuf,
@@ -88,14 +83,10 @@ public:
         return make_unique<TaskUbDbSend>(jettyId, funcId, piVal, dieId);
     }
 
-    unique_ptr<BaseTask> PrepareWriteReduce(const MemoryBuffer &remoteMemBuf, const MemoryBuffer &localMemBuf,
-                                            DataType datatype, ReduceOp reduceOp, const SqeConfig &config) override
+    unique_ptr<BaseTask> PrepareWriteReduce(const MemoryBuffer &, const MemoryBuffer &,
+                                            DataType, ReduceOp, const SqeConfig &) override
     {
-        u32 jettyId = 100;
-        u64 funcId  = 100;
-        u32 piVal   = 100;
-        u64 dieId   = 100;
-        return make_unique<TaskUbDbSend>(jettyId, funcId, piVal, dieId);
+        return nullptr;
     }
 
     unique_ptr<BaseTask> PrepareInlineWriteReduce(const MemoryBuffer &remoteMemBuf, const MemoryBuffer &localMemBuf,
@@ -505,21 +496,48 @@ TEST_F(UbMemTransportTest, UbMemTransport_read_write_read_reduce_write_reduce)
     void *rdmaHandle = (void *)0x100;
     LocalUbRmaBuffer  localRmaBuffer(devBuf, rdmaHandle);
     RemoteUbRmaBuffer remoteRmaBuffer(rdmaHandle);;
-    locSlice.buf = &localRmaBuffer;
-    rmtSlice.buf = &remoteRmaBuffer;
+    locSlice.addr = 0xaaaa;
+    locSlice.size = devBuf->GetSize();
+    locSlice.buf  = &localRmaBuffer;
+    rmtSlice.addr = 0xbbbb;
+    rmtSlice.size = devBuf->GetSize();
+    rmtSlice.buf  = &remoteRmaBuffer;
 
-    StubCommunicatorImplTransMgr comm;
-    MemTransportCallback callback(link, comm.GetMirrorTaskManager());
+    std::vector<TaskParam> profileTaskParams;
+    auto callback = [&profileTaskParams](u32, u32, const TaskParam &taskParam) {
+        profileTaskParams.emplace_back(taskParam);
+    };
     MOCKER_CPP(&DlProfFunc::isStubMode).stubs().will(returnValue(true));
  
     UbMemTransport transport(locRes, attr, link, fakeSocket, rdmaHandle, locCntRes, callback);
 
-	EXPECT_THROW(transport.Read(locSlice, rmtSlice, stream), NotSupportException);
-	EXPECT_THROW(transport.Write(locSlice, rmtSlice, stream), NotSupportException);
+    EXPECT_THROW(transport.Read(locSlice, rmtSlice, stream), NotSupportException);
+    EXPECT_THROW(transport.Write(locSlice, rmtSlice, stream), NotSupportException);
 
     ReduceIn reduceIn(DataType::INT8, ReduceOp::MAX);
-	EXPECT_THROW(transport.ReadReduce(locSlice, rmtSlice, reduceIn, stream), NotSupportException);
-	EXPECT_THROW(transport.WriteReduce(locSlice, rmtSlice, reduceIn, stream), NotSupportException);
+    EXPECT_NO_THROW(transport.ReadReduce(locSlice, rmtSlice, reduceIn, stream));
+    EXPECT_NO_THROW(transport.WriteReduce(locSlice, rmtSlice, reduceIn, stream));
+
+    ASSERT_EQ(profileTaskParams.size(), 2);
+    const auto &readTaskParam = profileTaskParams[0];
+    EXPECT_EQ(readTaskParam.taskType, TaskParamType::TASK_UB_REDUCE_INLINE);
+    EXPECT_EQ(readTaskParam.taskPara.Reduce.src, reinterpret_cast<const void *>(locSlice.addr));
+    EXPECT_EQ(readTaskParam.taskPara.Reduce.dst, reinterpret_cast<const void *>(rmtSlice.addr));
+    EXPECT_EQ(readTaskParam.taskPara.Reduce.size, rmtSlice.size);
+    EXPECT_EQ(readTaskParam.taskPara.Reduce.notifyID, INVALID_VALUE_NOTIFYID);
+    EXPECT_EQ(readTaskParam.taskPara.Reduce.linkType, DfxLinkType::UB);
+    EXPECT_EQ(readTaskParam.taskPara.Reduce.reduceOp, HcclReduceOp::HCCL_REDUCE_MAX);
+    EXPECT_EQ(readTaskParam.taskPara.Reduce.dataType, HcclDataType::HCCL_DATA_TYPE_INT8);
+
+    const auto &writeTaskParam = profileTaskParams[1];
+    EXPECT_EQ(writeTaskParam.taskType, TaskParamType::TASK_UB_REDUCE_INLINE);
+    EXPECT_EQ(writeTaskParam.taskPara.Reduce.src, reinterpret_cast<const void *>(locSlice.addr));
+    EXPECT_EQ(writeTaskParam.taskPara.Reduce.dst, reinterpret_cast<const void *>(rmtSlice.addr));
+    EXPECT_EQ(writeTaskParam.taskPara.Reduce.size, locSlice.size);
+    EXPECT_EQ(writeTaskParam.taskPara.Reduce.notifyID, INVALID_VALUE_NOTIFYID);
+    EXPECT_EQ(writeTaskParam.taskPara.Reduce.linkType, DfxLinkType::UB);
+    EXPECT_EQ(writeTaskParam.taskPara.Reduce.reduceOp, HcclReduceOp::HCCL_REDUCE_MAX);
+    EXPECT_EQ(writeTaskParam.taskPara.Reduce.dataType, HcclDataType::HCCL_DATA_TYPE_INT8);
 }
 
 TEST_F(UbMemTransportTest, UbMemTransport_post_wait)

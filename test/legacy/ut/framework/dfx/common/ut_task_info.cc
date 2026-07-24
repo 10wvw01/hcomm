@@ -140,6 +140,10 @@ TEST_F(TaskInfoTest, test_get_notify_info)
     taskInfo.taskParam_.taskType = TaskParamType::TASK_NOTIFY_RECORD;
     taskInfo.taskParam_.taskPara.Notify.notifyID = 333;
     EXPECT_EQ(taskInfo.GetNotifyInfo(), "333");
+
+    taskInfo.taskParam_.taskType = TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY;
+    taskInfo.taskParam_.taskPara.Reduce.notifyID = 444;
+    EXPECT_EQ(taskInfo.GetNotifyInfo(), "444");
 }
 
 TEST_F(TaskInfoTest, test_get_base_info)
@@ -194,6 +198,13 @@ TEST_F(TaskInfoTest, test_get_para_reduce)
     ParaReduce paraReduce {(void*)0xaaaa, (void*)0xbbbb, 0xa, 0xaaaabbbbcccc, 1, DfxLinkType::HCCS, HcclReduceOp::HCCL_REDUCE_SUM, HcclDataType::HCCL_DATA_TYPE_INT32};
     taskInfo.taskParam_.taskPara.Reduce = paraReduce;
     EXPECT_EQ(taskInfo.GetParaInfo(), "src:[0xaaaa], dst:[0xbbbb], size:[0xa], notify id:[0x0000aaaabbbbcccc], op:[0], data type:[2], link type:[DfxLinkType::HCCS], remote rank:[local]");
+
+    taskInfo.taskParam_.taskType = TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY;
+    EXPECT_EQ(taskInfo.GetParaInfo(), "src:[0xaaaa], dst:[0xbbbb], size:[0xa], notify id:[0x0000aaaabbbbcccc], op:[0], data type:[2], link type:[DfxLinkType::HCCS], remote rank:[local]");
+
+    const std::string taskParamDesc = taskInfo.taskParam_.Describe();
+    EXPECT_NE(taskParamDesc.find("reduceOp["), std::string::npos);
+    EXPECT_EQ(taskParamDesc.find("dmaOp["), std::string::npos);
 }
 
 TEST_F(TaskInfoTest, test_get_para_notify)

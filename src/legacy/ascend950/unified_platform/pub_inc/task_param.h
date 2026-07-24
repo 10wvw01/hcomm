@@ -146,7 +146,7 @@ private:
             case TaskParamType::TASK_SDMA: case TaskParamType::TASK_RDMA:
             case TaskParamType::TASK_SEND_PAYLOAD: case TaskParamType::TASK_UB_INLINE_WRITE:
             case TaskParamType::TASK_UB: case TaskParamType::TASK_WRITE_WITH_NOTIFY:
-            case TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY: case TaskParamType::TASK_DPU_INLINE_WRITE:
+            case TaskParamType::TASK_DPU_INLINE_WRITE:
             case TaskParamType::TASK_DPU_WRITE_WITH_NOTIFY:
                 result += StringFormat(" src[%p] dst[%p] size[%zu] notifyID[%llu] dmaOp[%s] linkType[%s]",
                                        param.taskPara.DMA.src, param.taskPara.DMA.dst,
@@ -155,6 +155,7 @@ private:
                                        param.taskPara.DMA.linkType.Describe().c_str());
                 break;
             case TaskParamType::TASK_REDUCE_INLINE: case TaskParamType::TASK_UB_REDUCE_INLINE:
+            case TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY:
             case TaskParamType::TASK_REDUCE_TBE:
                 result += StringFormat(" src[%p] dst[%p] size[%zu] notifyID[%llu] reduceOp[%d] dataType[%d] linkType[%s]",
                                        param.taskPara.Reduce.src, param.taskPara.Reduce.dst,
