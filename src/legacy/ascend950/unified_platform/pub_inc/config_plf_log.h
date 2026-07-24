@@ -29,8 +29,8 @@ void SetPlfDebugConfigValue(u64 value);
         LOG_FUNC(static_cast<u32>(HCCL) | RUN_LOG_MASK, HCCL_LOG_INFO,                           \
             "[%s:%d] [%u] [%s]: " format,                                                         \
             __FILE__, __LINE__, syscall(SYS_gettid), configName, ##__VA_ARGS__);                  \
-    } else if (UNLIKELY(HcclCheckLogLevel(HCCL_LOG_INFO))) {                                    \
-        HCCL_LOG_PRINT(HCCL, HCCL_LOG_INFO, format, ##__VA_ARGS__);                             \
+    } else {                                                                                     \
+        HCCL_INFO(format, ##__VA_ARGS__);                                                        \
     }                                                                                           \
 } while(0)
 
@@ -40,8 +40,8 @@ void SetPlfDebugConfigValue(u64 value);
         LOG_FUNC(static_cast<u32>(HCCL) | RUN_LOG_MASK, HCCL_LOG_INFO,                           \
             "[%s:%d] [%u] [%s]: " format,                                                         \
             __FILE__, __LINE__, syscall(SYS_gettid), configName, ##__VA_ARGS__);                  \
-    } else if (UNLIKELY(HcclCheckLogLevel(HCCL_LOG_DEBUG))) {                                   \
-        HCCL_LOG_PRINT(HCCL, HCCL_LOG_DEBUG, format, ##__VA_ARGS__);                            \
+    } else {                                                                                     \
+        HCCL_DEBUG(format, ##__VA_ARGS__);                                                       \
     }                                                                                           \
 } while(0)
 
