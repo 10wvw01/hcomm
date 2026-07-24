@@ -76,24 +76,30 @@ HcclResult HostRdmaConnection::CreateQp()
     // 创建receive & send channel，用于poll cq，避免软件一直轮询cq
     HCCL_INFO("HostRdmaConnection CreateCompChannel");
     s32 ret = RaCreateCompChannel(qpInfo_.rdmaHandle, &sendCompChannel_);
-    CHK_PRT_RET(ret != 0,
-        HCCL_ERROR("[HostRdmaConnection::CreateQp][CreateSendCompChannel]errNo[0x%016llx] RaCreateCompChannel fail. "
-        "return[%d], params: rdmaHandle[%p], sendCompChannel[%p]",
-        HCCL_ERROR_CODE(HCCL_E_NETWORK), ret, qpInfo_.rdmaHandle, &sendCompChannel_),
-        HCCL_E_NETWORK);
+    if (ret != 0) {
+        HCCL_ERROR("[HostRdmaConnection::CreateQp][CreateSendCompChannel]errNo[0x%016llx] "
+            "RaCreateCompChannel fail. return[%d], params: rdmaHandle[%p], sendCompChannel[%p]",
+            HCCL_ERROR_CODE(HCCL_E_NETWORK), ret, qpInfo_.rdmaHandle, &sendCompChannel_);
+        return RollbackCreateQp(HCCL_E_NETWORK);
+    }
     ret = RaCreateCompChannel(qpInfo_.rdmaHandle, &recvCompChannel_);
-    CHK_PRT_RET(ret != 0,
-        HCCL_ERROR("[HostRdmaConnection::CreateQp][CreateReceiveCompChannel]errNo[0x%016llx] RaCreateCompChannel fail. "
-        "return[%d], params: rdmaHandle[%p], rcvCompChannel[%p]",
-        HCCL_ERROR_CODE(HCCL_E_NETWORK), ret, qpInfo_.rdmaHandle, &recvCompChannel_),
-        HCCL_E_NETWORK);
+    if (ret != 0) {
+        HCCL_ERROR("[HostRdmaConnection::CreateQp][CreateReceiveCompChannel]errNo[0x%016llx] "
+            "RaCreateCompChannel fail. return[%d], params: rdmaHandle[%p], rcvCompChannel[%p]",
+            HCCL_ERROR_CODE(HCCL_E_NETWORK), ret, qpInfo_.rdmaHandle, &recvCompChannel_);
+        return RollbackCreateQp(HCCL_E_NETWORK);
+    }
 
     // 创建CQ和QP
     // qp创建时不指定srq/srq cq/srq context，由qp创建时创建独立的sq和rq，并创建对应的cq
     // cq for sq句柄保存在qpInfo_.sendCq中; cq for rq句柄保存在qpInfo_.receiveCq变量中
     HCCL_INFO("HostRdmaConnection CreateCqAndQp");
-    CHK_RET(Hccl::HrtRaCreateQpWithCq(qpInfo_.rdmaHandle, -1, -1, sendCompChannel_,
-        recvCompChannel_, qpInfo_, isHdcMode_));
+    HcclResult createRet = Hccl::HrtRaCreateQpWithCq(qpInfo_.rdmaHandle, -1, -1, sendCompChannel_,
+        recvCompChannel_, qpInfo_, isHdcMode_);
+    if (createRet != HCCL_SUCCESS) {
+        HCCL_ERROR("[HostRdmaConnection::CreateQp] HrtRaCreateQpWithCq failed, ret[%d]", createRet);
+        return RollbackCreateQp(createRet);
+    }
 
     struct QosAttr qosAttr = {0};
     qosAttr.tc = qpInfo_.trafficClass;
@@ -105,25 +111,93 @@ HcclResult HostRdmaConnection::CreateQp()
     roceAttr_.retryInterval = qpInfo_.retryInterval;
 
     ret = RaSetQpAttrQos(qpInfo_.qpHandle, &qosAttr);
-    CHK_PRT_RET(ret != 0,
+    if (ret != 0) {
         HCCL_ERROR("[HostRdmaConnection::CreateQp][SetQpAttrQos]errNo[0x%016llx] RaSetQpAttrQos fail. "
-        "return[%d], params: qpHandle[%p], trafficClass[%u], serviceLevel[%u]",
-        HCCL_ERROR_CODE(HCCL_E_NETWORK), ret, qpInfo_.qpHandle, qosAttr.tc, qosAttr.sl),
-        HCCL_E_NETWORK);
+            "return[%d], params: qpHandle[%p], trafficClass[%u], serviceLevel[%u]",
+            HCCL_ERROR_CODE(HCCL_E_NETWORK), ret, qpInfo_.qpHandle, qosAttr.tc, qosAttr.sl);
+        return RollbackCreateQp(HCCL_E_NETWORK);
+    }
     ret = RaSetQpAttrTimeout(qpInfo_.qpHandle, &(qpInfo_.retryInterval));
-    CHK_PRT_RET(ret != 0,
+    if (ret != 0) {
         HCCL_ERROR("[HostRdmaConnection::CreateQp][SetQpAttrTimeout]errNo[0x%016llx] RaSetQpAttrTimeout fail. "
-        "return[%d], params: qpHandle[%p], retryInterval[%u]",
-        HCCL_ERROR_CODE(HCCL_E_NETWORK), ret, qpInfo_.qpHandle, qpInfo_.retryInterval),
-        HCCL_E_NETWORK);
+            "return[%d], params: qpHandle[%p], retryInterval[%u]",
+            HCCL_ERROR_CODE(HCCL_E_NETWORK), ret, qpInfo_.qpHandle, qpInfo_.retryInterval);
+        return RollbackCreateQp(HCCL_E_NETWORK);
+    }
     ret = RaSetQpAttrRetryCnt(qpInfo_.qpHandle, &(qpInfo_.retryCnt));
-    CHK_PRT_RET(ret != 0,
+    if (ret != 0) {
         HCCL_ERROR("[HostRdmaConnection::CreateQp][SetQpAttrRetryCnt]errNo[0x%016llx] RaSetQpAttrRetryCnt fail. "
-        "return[%d], params: qpHandle[%p], retryCnt[%u]",
-        HCCL_ERROR_CODE(HCCL_E_NETWORK), ret, qpInfo_.qpHandle, qpInfo_.retryCnt),
-        HCCL_E_NETWORK);
+            "return[%d], params: qpHandle[%p], retryCnt[%u]",
+            HCCL_ERROR_CODE(HCCL_E_NETWORK), ret, qpInfo_.qpHandle, qpInfo_.retryCnt);
+        return RollbackCreateQp(HCCL_E_NETWORK);
+    }
     rdmaConnStatus_ = RdmaConnStatus::QP_CREATED;
     return HCCL_SUCCESS;
+}
+
+HcclResult HostRdmaConnection::ReleaseQpResources()
+{
+    if (qpInfo_.qpHandle != nullptr) {
+        HcclResult ret = Hccl::HrtRaDestroyQpWithCq(qpInfo_, isHdcMode_);
+        if (ret != HCCL_SUCCESS) {
+            HCCL_ERROR("[HostRdmaConnection::%s] HrtRaDestroyQpWithCq failed, ret[%d]", __func__, ret);
+            return ret;
+        }
+    } else if (!isHdcMode_ &&
+        (qpInfo_.context != nullptr || qpInfo_.sendCq != nullptr || qpInfo_.recvCq != nullptr)) {
+        Hccl::CqInfo cq;
+        cq.context = qpInfo_.context;
+        cq.sq = qpInfo_.sendCq;
+        cq.rq = qpInfo_.recvCq;
+        HcclResult ret = Hccl::HrtRaDestroyCq(qpInfo_.rdmaHandle, cq);
+        if (ret != HCCL_SUCCESS) {
+            HCCL_ERROR("[HostRdmaConnection::%s] HrtRaDestroyCq failed, ret[%d]", __func__, ret);
+            return ret;
+        }
+    }
+    qpInfo_.qpHandle = nullptr;
+    qpInfo_.qp = nullptr;
+    qpInfo_.context = nullptr;
+    qpInfo_.sendCq = nullptr;
+    qpInfo_.recvCq = nullptr;
+
+    HcclResult result = HCCL_SUCCESS;
+    if (sendCompChannel_ != nullptr) {
+        s32 ret = RaDestroyCompChannel(qpInfo_.rdmaHandle, sendCompChannel_);
+        if (ret != 0) {
+            HCCL_ERROR("[HostRdmaConnection::%s]errNo[0x%016llx] ra_destroy_comp_channel fail. "
+                "return[%d], params: rdmaHandle[%p], sendCompChannel[%p]",
+                __func__, HCCL_ERROR_CODE(HCCL_E_NETWORK), ret, qpInfo_.rdmaHandle, &sendCompChannel_);
+            result = HCCL_E_NETWORK;
+        } else {
+            sendCompChannel_ = nullptr;
+        }
+    }
+    if (recvCompChannel_ != nullptr) {
+        s32 ret = RaDestroyCompChannel(qpInfo_.rdmaHandle, recvCompChannel_);
+        if (ret != 0) {
+            HCCL_ERROR("[HostRdmaConnection::%s]errNo[0x%016llx] ra_destroy_comp_channel fail. "
+                "return[%d], params: rdmaHandle[%p], rcvCompChannel[%p]",
+                __func__, HCCL_ERROR_CODE(HCCL_E_NETWORK), ret, qpInfo_.rdmaHandle, &recvCompChannel_);
+            result = HCCL_E_NETWORK;
+        } else {
+            recvCompChannel_ = nullptr;
+        }
+    }
+    return result;
+}
+
+HcclResult HostRdmaConnection::RollbackCreateQp(HcclResult createRet)
+{
+    HcclResult cleanupRet = ReleaseQpResources();
+    if (cleanupRet != HCCL_SUCCESS) {
+        HCCL_ERROR("[HostRdmaConnection::%s] rollback failed, createRet[%d], cleanupRet[%d]",
+            __func__, createRet, cleanupRet);
+        rdmaConnStatus_ = RdmaConnStatus::QP_CREATED;
+    } else {
+        rdmaConnStatus_ = RdmaConnStatus::INIT;
+    }
+    return createRet;
 }
 
 HcclResult HostRdmaConnection::DestroyQp()
@@ -132,21 +206,7 @@ HcclResult HostRdmaConnection::DestroyQp()
         return HCCL_SUCCESS;
     }
 
-    CHK_RET(Hccl::HrtRaDestroyQpWithCq(qpInfo_, isHdcMode_));
-
-    s32 ret = RaDestroyCompChannel(qpInfo_.rdmaHandle, sendCompChannel_);
-    CHK_PRT_RET(ret != 0,
-                HCCL_ERROR("[HostRdmaConnection::DestroyQp]errNo[0x%016llx] ra_destroy_comp_channel fail. "
-                           "return[%d], params: rdmaHandle[%p], sendCompChannel[%p]",
-                           HCCL_ERROR_CODE(HCCL_E_NETWORK), ret, qpInfo_.rdmaHandle, &sendCompChannel_),
-                HCCL_E_NETWORK);
-    ret = RaDestroyCompChannel(qpInfo_.rdmaHandle, recvCompChannel_);
-    CHK_PRT_RET(ret != 0,
-                HCCL_ERROR("[HostRdmaConnection::DestroyQp]errNo[0x%016llx] ra_destroy_comp_channel fail. "
-                           "return[%d], params: rdmaHandle[%p], rcvCompChannel[%p]",
-                           HCCL_ERROR_CODE(HCCL_E_NETWORK), ret, qpInfo_.rdmaHandle, &recvCompChannel_),
-                HCCL_E_NETWORK);
-
+    CHK_RET(ReleaseQpResources());
     qpInfo_ = Hccl::QpInfo();
     rdmaConnStatus_ = RdmaConnStatus::CLOSED;
     return HCCL_SUCCESS;
