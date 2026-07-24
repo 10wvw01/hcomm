@@ -295,7 +295,7 @@ TEST_F(GroupScheduleMgrTest, Ut_AppendGroupP2pTask_When_RecvTask_Expect_AddedToR
     HcclComm comm = static_cast<HcclComm>(&mockHcclComm);
     HcclP2pTask task;
     HcclOpP2pDesc p2pDesc;
-    p2pDesc.cmdType = HcclCMDType::HCCL_CMD_RECV;
+    p2pDesc.cmdType = HcclCMDType::HCCL_CMD_RECEIVE;
     p2pDesc.remoteRank = 1;
 
     SetupCollCommMocks();
@@ -342,7 +342,7 @@ TEST_F(GroupScheduleMgrTest, Ut_AppendGroupP2pTask_When_MultipleTasks_Expect_Inc
     ASSERT_EQ(mgr.AppendGroupP2pTask(comm, task, p2pDesc), HCCL_SUCCESS);
 
     HcclOpP2pDesc p2pDesc2;
-    p2pDesc2.cmdType = HcclCMDType::HCCL_CMD_RECV;
+    p2pDesc2.cmdType = HcclCMDType::HCCL_CMD_RECEIVE;
     p2pDesc2.remoteRank = 2;
     EXPECT_EQ(mgr.AppendGroupP2pTask(comm, task, p2pDesc2), HCCL_SUCCESS);
 

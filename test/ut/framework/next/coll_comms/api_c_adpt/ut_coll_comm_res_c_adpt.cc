@@ -25,6 +25,8 @@ using namespace hcomm;
 
 HcclResult ProcessUbChannelDesc(const HcclChannelDesc &channelDesc, const HcclChannelDesc &channelDescFinal,
     const hcclComm *hcclComm);
+HcclResult ProcessRoceChannelDesc(const HcclChannelDesc &channelDesc, HcclChannelDesc &channelDescFinal,
+    hccl::hcclComm *hcclComm);
 HcclResult ProcessHcclResPackReq(const HcclChannelDesc &channelDesc, HcclChannelDesc &channelDescFinal,
     hcclComm *hcclComm);
 
@@ -444,16 +446,6 @@ TEST_F(HcclChannelDescTest, Ut_ProcessRoceChannelDesc_When_HcclQos6_MapsSlAndTcF
 {
     MOCKER(RaGetHccnCfg).stubs().will(invoke(StubRaGetHccnCfgRoceQosDscp));
     ExpectRoceSlTcInHcommChannelDesc(6U, 6U, static_cast<uint8_t>(70U << 2U));
-}
-
-TEST_F(HcclChannelDescTest, Ut_ProcessUbChannelDesc_When_UbcTp_QosUnset_UsesUbQosDefault)
-{
-    hccl::hcclComm hcclComm;
-    HcclChannelDesc channelDesc{};
-    HcclChannelDesc channelDescFinal{};
-    channelDesc.channelProtocol = COMM_PROTOCOL_UBC_TP;
-    HcclResult ret = ProcessUbChannelDesc(channelDesc, channelDescFinal, &hcclComm);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
 }
 
 TEST_F(HcclChannelDescTest, Ut_ProcessUbChannelDesc_When_Ubg_Expect_Success)

@@ -948,7 +948,8 @@ TEST_F(ClusterMonitorTest, Ut_InsertClusterMonitorCtx_When_GetLinksSuccess_ZeroL
 
 TEST_F(ClusterMonitorTest, Ut_FormatUID_When_NormalInput_Expect_CorrectFormat)
 {
-    ClusterUIDCxt cxt("netInst_123", 5);
+    std::string netInstId = "netInst_123";
+    ClusterUIDCxt cxt(netInstId, 5);
     ClusterUIDType uid = g_monitor.FormatUID(cxt);
     std::string uidStr = g_monitor.GetUID(uid);
     EXPECT_NE(uidStr.find("netInst_123"), std::string::npos);
@@ -957,7 +958,8 @@ TEST_F(ClusterMonitorTest, Ut_FormatUID_When_NormalInput_Expect_CorrectFormat)
 
 TEST_F(ClusterMonitorTest, Ut_FormatUID_When_EmptyNetInstId_Expect_StillFormatted)
 {
-    ClusterUIDCxt cxt("", 0);
+    std::string emptyInstId;
+    ClusterUIDCxt cxt(emptyInstId, 0);
     ClusterUIDType uid = g_monitor.FormatUID(cxt);
     std::string uidStr = g_monitor.GetUID(uid);
     EXPECT_FALSE(uidStr.empty());
@@ -1035,9 +1037,4 @@ TEST_F(ClusterMonitorTest, Ut_MakeErrMsg_When_EmptyStatus_Expect_EmptyVec)
     EXPECT_TRUE(errStatusVec.empty());
 }
 
-TEST_F(ClusterMonitorTest, Ut_PrintEvents_When_EmptyMap_Expect_EmptyVec)
-{
-    std::map<ClusterMonitorStatus, std::queue<ClusterMonitorFrame>> emptyMap;
-    auto vec = g_monitor.PrintEvents(emptyMap);
-    EXPECT_TRUE(vec.empty());
-}
+

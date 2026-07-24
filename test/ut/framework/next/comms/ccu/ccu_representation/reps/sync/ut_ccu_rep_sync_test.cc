@@ -444,38 +444,26 @@ TEST_F(CcuRepRecordSharedNotifyTest, Describe)
     EXPECT_NE(desc.find("mask"), std::string::npos);
 }
 
-class CcuRepRemPostSemTest : public ::testing::Test {
-protected:
-    void SetUp() override {}
-    void TearDown() override {}
-};
-
 TEST_F(CcuRepRemPostSemTest, Type)
 {
     ChannelHandle channel = 1;
-    CcuRepRemPostSem rep(channel, 0, 0xF);
+    CcuRepRemPostSem rep(&insGen, channel, 0, 0xF);
     EXPECT_EQ(rep.Type(), CcuRepType::REM_POST_SEM);
 }
 
 TEST_F(CcuRepRemPostSemTest, Describe)
 {
     ChannelHandle channel = 1;
-    CcuRepRemPostSem rep(channel, 0, 0xF);
+    CcuRepRemPostSem rep(&insGen, channel, 0, 0xF);
     std::string desc = rep.Describe();
     EXPECT_FALSE(desc.empty());
 }
-
-class CcuRepRemPostVarTest : public ::testing::Test {
-protected:
-    void SetUp() override {}
-    void TearDown() override {}
-};
 
 TEST_F(CcuRepRemPostVarTest, Type)
 {
     Variable var;
     ChannelHandle channel = 1;
-    CcuRepRemPostVar rep(var, channel, 0, 0, 0xF);
+    CcuRepRemPostVar rep(&insGen, var, channel, 0, 0, 0xF);
     EXPECT_EQ(rep.Type(), CcuRepType::REM_POST_VAR);
 }
 
@@ -483,28 +471,22 @@ TEST_F(CcuRepRemPostVarTest, Describe)
 {
     Variable var;
     ChannelHandle channel = 1;
-    CcuRepRemPostVar rep(var, channel, 0, 0, 0xF);
+    CcuRepRemPostVar rep(&insGen, var, channel, 0, 0, 0xF);
     std::string desc = rep.Describe();
     EXPECT_FALSE(desc.empty());
 }
 
-class CcuRepRemWaitSemTest : public ::testing::Test {
-protected:
-    void SetUp() override {}
-    void TearDown() override {}
-};
-
 TEST_F(CcuRepRemWaitSemTest, Type)
 {
     ChannelHandle channel = 1;
-    CcuRepRemWaitSem rep(channel, 0, 0xF);
+    CcuRepRemWaitSem rep(&insGen, channel, 0, 0xF);
     EXPECT_EQ(rep.Type(), CcuRepType::REM_WAIT_SEM);
 }
 
 TEST_F(CcuRepRemWaitSemTest, Describe)
 {
     ChannelHandle channel = 1;
-    CcuRepRemWaitSem rep(channel, 0, 0xF);
+    CcuRepRemWaitSem rep(&insGen, channel, 0, 0xF);
     std::string desc = rep.Describe();
     EXPECT_FALSE(desc.empty());
 }
