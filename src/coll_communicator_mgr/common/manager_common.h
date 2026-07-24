@@ -27,6 +27,8 @@ struct ManagerCallbacks {
     std::function<HcclResult()> kernelLaunchAicpuCommInit;
     // report kernel
     std::function<HcclResult(uint64_t, std::string)> reportProfilingKernel;
+    // A5算子重执行
+    // TODOAR2: updateOpRetryThreadRes
 };
 
 struct ChannelManagerCallbacks {

@@ -35,6 +35,8 @@ public:
 
     const EnvDetourConfig &GetDetourConfig();
 
+    const EnvOpRetryConfig &GetOpRetryConfig();
+
     EnvConfig(const EnvConfig &envConfig) = delete;
 
     EnvConfig &operator=(const EnvConfig &envConfig) = delete;
@@ -49,6 +51,7 @@ private:
     EnvAlgoConfig          algoCfg;
     EnvLogConfig           logCfg;
     EnvDetourConfig        detourCfg;
+    EnvOpRetryConfig       opRetryCfg;
     EnvConfig();
 };
 

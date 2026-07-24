@@ -151,6 +151,9 @@ HcclResult ThreadMgr::SupplementThread(CommEngine engine, std::vector<std::share
             callbacks_.setAicpuCommState(true);
         }
 
+        // TODOAR2: 将创建的new threads append到CollComm::opRetryThreadResPtr_中, 用于A5算子重执行
+        // CHK_RET(callbacks_.updateOpRetryThreadRes(newThreads));
+
         EXCEPTION_CATCH(hostHandle = std::make_unique<ThreadHandle[]>(newThreads.size()),
             return HCCL_E_PTR);
         HCCL_INFO("ThreadMgr::HcclAllocThreadRes ThreadKernelLaunchForComm start");

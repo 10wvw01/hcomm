@@ -215,6 +215,15 @@ private:
     CfgField<HcclDetourType> detourType{"HCCL_DETOUR", HcclDetourType::HCCL_DETOUR_DISABLE, CastDetourType};
 };
 
+// A5算子重执行
+class EnvOpRetryConfig : public BaseConfig {
+public:
+    // TODOAR3: 加载A5算子重执行环境变量
+
+private:
+    // TODOAR3: 加载A5算子重执行环境变量
+};
+
 } // namespace Hccl
 
 #endif // HCCLV2_BASE_CONFIG_H

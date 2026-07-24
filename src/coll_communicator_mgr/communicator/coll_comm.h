@@ -117,6 +117,9 @@ public:
     HcclResult GetHcclBinHandle(aclrtBinHandle &binHcclHandle);
     std::shared_ptr<class GroupScheduleMgr> groupScheduleMgr {nullptr}; //for group
 
+    // A5算子重执行相关
+    HcclResult UpdateOpRetryThreadRes(std::vector<std::shared_ptr<Thread>> &newThreads);
+
 private:
     HcclResult ValidateConfig(const HcclCommConfig *config);
     HcclResult DestroyAicpuComm();

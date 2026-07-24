@@ -1764,7 +1764,6 @@ HcclResult CommInitRootInfo(u32 nRanks, u32 rank, const HcclRootHandleV2 &rootHa
  	bool errorFlag = false;
  	s32 logicDevId = HrtGetDevice();
  	do {
-        // TODOAR1: END HERE
  	    ret = opbasedCommInfoV2.pComm->Init(rankTable);
  	    CHK_PRT_BREAK(ret != HcclResult::HCCL_SUCCESS,
  	        HCCL_ERROR("[%s]opbasedCommInfoV2.pComm->Init failed, errNo[0x%016llx]", __func__, HCCL_ERROR_CODE(ret)),

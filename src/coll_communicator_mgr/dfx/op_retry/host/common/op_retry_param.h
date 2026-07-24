@@ -17,7 +17,7 @@
 #include <vector>
 
 #include "socket.h"
-#include "hcomm_res_defs.h"
+#include "thread.h"
 
 namespace hcomm {
 
@@ -27,7 +27,7 @@ struct CollCommConnections {
     std::map<uint32_t, std::shared_ptr<Socket>> serverConnections;
 };
 
-using OpRetryThreadRes = std::vector<ThreadHandle>;
+using OpRetryThreadRes = std::vector<std::shared_ptr<Thread>>;
 
 }
 

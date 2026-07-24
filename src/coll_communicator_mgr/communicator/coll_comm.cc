@@ -580,6 +580,18 @@ HcclResult CollComm::GetHcclBinHandle(aclrtBinHandle &binHcclHandle)
     return HCCL_SUCCESS;
 }
 
+HcclResult CollComm::UpdateOpRetryThreadRes(std::vector<std::shared_ptr<Thread>> &newThreads)
+{
+    if (retryEnable_) {
+        CHK_PTR_NULL(opRetryThreadResPtr_);
+        const uint32_t oldSize = opRetryThreadResPtr_->size();
+        opRetryThreadResPtr_->insert(newThreads.begin(), newThreads.end());
+        HCCL_INFO("[CollComm][UpdateOpRetryThreadRes] oldSize[%u], newSize[%u]", oldSize, opRetryThreadResPtr_->size());
+    }
+
+    return HCCL_SUCCESS;
+}
+
 HcclResult CollComm::HcclBinaryUnLoad()
 {
     std::lock_guard<std::mutex> lock(binHcclmutex_);
