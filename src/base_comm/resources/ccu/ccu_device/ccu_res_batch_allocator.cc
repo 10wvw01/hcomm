@@ -246,7 +246,10 @@ HcclResult CcuResBatchAllocator::AllocResHandle(const CcuResReq &resReq,
             __func__, devLogicId_);
 
         // 释放申请的临时资源，由CcuResRepo对象对应的智能指针管理
+        // 需要加锁保护，因为ReleaseResource会修改resBlocks_等共享状态
+        std::unique_lock<std::mutex> allocLock(innerMutex_);
         HcclResult releaseRet = ReleaseResource(resRepoPtr);
+        allocLock.unlock();
         if (releaseRet != HcclResult::HCCL_SUCCESS) {
             HCCL_ERROR("[CcuResBatchAllocator][%s] failed, devLogicId[%d], "
                 "failed to release temporary resources of this request.",
