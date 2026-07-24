@@ -76,6 +76,9 @@ HcclResult CcuResAllocAndCtxMgrInit(s32 deviceLogicId)
     return HcclResult::HCCL_SUCCESS;
 }
 
+// 规避默认析构顺序导致单例调用接口时序错误，架构优化后必须删除
+// 析构含时序要求接口的单例应在此声明
+// 声明顺序与期望析构顺序相反
 HcclResult CallSingletons()
 {
     s32 deviceLogicId = 0;
