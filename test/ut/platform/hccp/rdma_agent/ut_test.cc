@@ -15,10 +15,10 @@ extern "C" {
 #include "tc_ra_peer.h"
 #include "tc_ra_adp_tlv.h"
 #include "tc_ra_tlv.h"
-#include "ra_rs_comm.h"
-#include "ra_hdc.h"
 }
 
+#include "ra_rs_comm.h"
+#include "ra_hdc.h"
 #include <stdio.h>
 #include "gtest/gtest.h"
 #include "tc_adp.h"
