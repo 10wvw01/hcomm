@@ -171,7 +171,12 @@ CcuResult CcuKernelMgr::GetKernelResourceRequest(const uint32_t dieId, const cha
 
     CCU_CHK_RET(BuildKernel(dieId, kernelFuncName, kernelFunc, kernelArgs, argNum));
     resReq = currKernel_->GetResourceRequest();
-    instrCount = currKernel_->GetInstrCount() + CcuRepTranslator::GetInstrNum();
+    const uint32_t kernelInstrCount = currKernel_->GetInstrCount();
+    const uint32_t translatorInstrCount = CcuRepTranslator::GetInstrNum();
+    instrCount = kernelInstrCount + translatorInstrCount;
+    HCCL_INFO("[HcommCcuKernelQueryResReq][%s] resource request instruction count, kernelInstrCount[%u], "
+        "translatorInstrCount[%u], totalInstrCount[%u].",
+        __func__, kernelInstrCount, translatorInstrCount, instrCount);
     return CcuResult::CCU_SUCCESS;
 }
 

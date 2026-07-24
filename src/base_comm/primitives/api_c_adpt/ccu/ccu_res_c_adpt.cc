@@ -106,26 +106,37 @@ CcuResult HcommCcuQueryRemainResDesc(HcommCcuResDescHandle handle)
 static CcuResult ConvertCcuResReqToResDesc(hcomm::CcuResDescMgr &resDescMgr,
     HcommCcuResDescHandle resDesc, const hcomm::CcuResReq &resReq, uint32_t instrCount, uint32_t selectedDie)
 {
-    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::LOOP,
-        resReq.loopEngineReq[selectedDie] + resReq.blockLoopEngineReq[selectedDie]));
-    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::MS,
-        resReq.msReq[selectedDie] + resReq.blockMsReq[selectedDie]));
-    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::XN,
-        resReq.xnReq[selectedDie] + resReq.continuousXnReq[selectedDie]));
-    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::GSA, resReq.gsaReq[selectedDie]));
-    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::CKE,
-        resReq.ckeReq[selectedDie] + resReq.blockCkeReq[selectedDie]));
-    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::MISSION, resReq.missionReq.req[selectedDie]));
+    const uint32_t loopNum = resReq.loopEngineReq[selectedDie] + resReq.blockLoopEngineReq[selectedDie];
+    const uint32_t msNum = resReq.msReq[selectedDie] + resReq.blockMsReq[selectedDie];
+    const uint32_t xnNum = resReq.xnReq[selectedDie] + resReq.continuousXnReq[selectedDie];
+    const uint32_t gsaNum = resReq.gsaReq[selectedDie];
+    const uint32_t ckeNum = resReq.ckeReq[selectedDie] + resReq.blockCkeReq[selectedDie];
+    const uint32_t missionNum = resReq.missionReq.req[selectedDie];
+
+    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::LOOP, loopNum));
+    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::MS, msNum));
+    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::XN, xnNum));
+    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::GSA, gsaNum));
+    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::CKE, ckeNum));
+    CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::MISSION, missionNum));
     CCU_CHK_RET(resDescMgr.SetResNum(resDesc, hcomm::ResType::INS, instrCount));
+
+    HCCL_INFO("[HcommCcuKernelQueryResReq] success, aggregated resource request, not allocated resource, "
+        "resDesc[0x%llx], dieId[%u], loop[%u], ms[%u], xn[%u], gsa[%u], cke[%u], mission[%u], ins[%u].",
+        static_cast<unsigned long long>(resDesc), selectedDie, loopNum, msNum, xnNum, gsaNum, ckeNum, missionNum,
+        instrCount);
     return CcuResult::CCU_SUCCESS;
 }
 
 CcuResult HcommCcuKernelQueryResReq(const void *kernelFunc, const void **kernelArgs,
     uint32_t argNum, HcommCcuResDescHandle resDesc)
 {
+    HCCL_INFO("[%s] begin, argNum[%u], resDesc[0x%llx], kernelFunc[%p].",
+        __func__, argNum, static_cast<unsigned long long>(resDesc), kernelFunc);
     CCU_CHK_PTR_NULL(kernelFunc);
     if (resDesc == 0 || argNum > 1) {
-        HCCL_ERROR("[%s] failed, resDesc[0x%llx], argNum[%u].", __func__, resDesc, argNum);
+        HCCL_ERROR("[%s] failed, resDesc[0x%llx], argNum[%u].",
+            __func__, static_cast<unsigned long long>(resDesc), argNum);
         return CcuResult::CCU_E_PARA;
     }
     if (argNum == 1) {
@@ -141,6 +152,8 @@ CcuResult HcommCcuKernelQueryResReq(const void *kernelFunc, const void **kernelA
     auto &resDescMgr = hcomm::CcuInstanceMgr::GetInstance(devLogicId).GetResDescMgr();
     uint32_t descriptorDieId = hcomm::CCU_MAX_IODIE_NUM;
     CCU_CHK_RET(resDescMgr.QueryDieId(resDesc, descriptorDieId));
+    HCCL_INFO("[%s] descriptor queried, resDesc[0x%llx], descriptorDieId[%u].",
+        __func__, static_cast<unsigned long long>(resDesc), descriptorDieId);
     if (descriptorDieId >= hcomm::CCU_MAX_IODIE_NUM) {
         HCCL_ERROR("[%s] failed, descriptor dieId[%u] is invalid.", __func__, descriptorDieId);
         return CcuResult::CCU_E_PARA;

@@ -73,11 +73,12 @@ HcclResult HcclCommAssignCcuIns(HcclComm comm, CcuInsHandle insHandle)
     CHK_PTR_NULL(comm);
     auto *hcclComm = static_cast<hccl::hcclComm *>(comm);
     const auto &commId = hcclComm->GetIdentifier();
-    HCCL_INFO("[%s] CommId[%s] assign ccu instance[%llu].", __func__, commId.c_str(), insHandle);
+    HCCL_INFO("[%s] CommId[%s] assign ccu instance[%llu].",
+        __func__, commId.c_str(), static_cast<unsigned long long>(insHandle));
 
     if (insHandle == 0) {
         HCCL_ERROR("[%s] failed, commId[%s] insHandle[%llu] is invalid.",
-            __func__, commId.c_str(), insHandle);
+            __func__, commId.c_str(), static_cast<unsigned long long>(insHandle));
         return HcclResult::HCCL_E_PARA;
     }
 
@@ -100,7 +101,8 @@ HcclResult HcclCommAssignCcuIns(HcclComm comm, CcuInsHandle insHandle)
         if (oldInsHandle != 0) {
             HCCL_ERROR("[%s] failed, commId[%s] already has ccu instance[%llu], "
                 "new instance[%llu] will not be assigned.",
-                __func__, commId.c_str(), oldInsHandle, insHandle);
+                __func__, commId.c_str(), static_cast<unsigned long long>(oldInsHandle),
+                static_cast<unsigned long long>(insHandle));
             return HcclResult::HCCL_E_PARA;
         }
 
@@ -108,7 +110,7 @@ HcclResult HcclCommAssignCcuIns(HcclComm comm, CcuInsHandle insHandle)
         auto *ccuIns = hcomm::CcuInstanceMgr::GetInstance(devLogicId).Get(insHandle);
         if (ccuIns == nullptr) {
             HCCL_ERROR("[%s] failed, commId[%s] ccu instance[%llu] is not found.",
-                __func__, commId.c_str(), insHandle);
+                __func__, commId.c_str(), static_cast<unsigned long long>(insHandle));
             return HcclResult::HCCL_E_NOT_FOUND;
         }
 
@@ -116,7 +118,8 @@ HcclResult HcclCommAssignCcuIns(HcclComm comm, CcuInsHandle insHandle)
     }
 
     HCCL_INFO("[%s] success, commId[%s] ccu instance[%llu], take time [%lld]us.",
-        __func__, commId.c_str(), insHandle, DURATION_US(TIME_NOW() - startut));
+        __func__, commId.c_str(), static_cast<unsigned long long>(insHandle),
+        DURATION_US(TIME_NOW() - startut));
 
     EXCEPTION_HANDLE_END
     return HcclResult::HCCL_SUCCESS;
