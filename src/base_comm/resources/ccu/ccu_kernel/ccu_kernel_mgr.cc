@@ -139,7 +139,7 @@ CcuResult CcuKernelMgr::BuildKernel(const uint32_t dieId, const char *kernelFunc
     const void *kernelFunc, const void **kernelArgs, const uint32_t argNum)
 {
     currKernel_ = std::make_unique<CcuKernel>(); // 重置待构建kernel
-    currKernel_->SetDieId(0);
+    currKernel_->SetDieId(0);  // 默认填0值，后续SelectDie选择真实id
     CCU_CHK_RET(currKernel_->SetupProfilingInfo(kernelFuncName));
 
     // 初始化翻译器（需在执行kernel func前设置，因为func执行时会创建rep对象）
