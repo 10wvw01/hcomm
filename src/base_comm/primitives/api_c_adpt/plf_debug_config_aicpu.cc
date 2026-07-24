@@ -12,16 +12,16 @@
 
 namespace Hccl {
 
-static u64 s_plfDebugConfig = 0;
+static u64 g_plfDebugConfig = 0;
 
 void SetPlfDebugConfigValue(u64 value)
 {
-    s_plfDebugConfig = value;
+    g_plfDebugConfig = value;
 }
 
 u64 GetPlfDebugConfigValue()
 {
-    return s_plfDebugConfig;
+    return g_plfDebugConfig;
 }
 
 }  // namespace Hccl
