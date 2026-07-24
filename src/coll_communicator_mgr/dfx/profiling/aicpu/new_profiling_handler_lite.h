@@ -17,17 +17,7 @@
 #include "aprof_pub.h"
 #include "new_circular_queue.h"
 #include "res_pub.h"
-
-extern "C" {
-__attribute__((weak)) int32_t MsprofReportBatchAdditionalInfo(uint32_t nonPersistantFlag, const VOID_PTR data, uint32_t length);
-__attribute__((weak)) int32_t AdprofReportBatchAdditionalInfo(uint32_t nonPersistantFlag, const void *data, uint32_t length);
-__attribute__((weak)) int32_t AdprofReportAdditionalInfo(uint32_t agingFlag, const void *data, uint32_t length);
-__attribute__((weak)) int32_t MsprofReportAdditionalInfo(uint32_t nonPersistantFlag, const VOID_PTR data, uint32_t length);
-__attribute__((weak)) int32_t AdprofCheckFeatureIsOn(uint64_t feature);
-__attribute__((weak)) int32_t MsprofRegisterCallback(uint32_t moduleId, ProfCommandHandle handle);
-__attribute__((weak)) uint64_t AdprofGetHashId(const char *hashInfo, size_t length);
-__attribute__((weak)) uint64_t MsprofStr2Id(const char *hashInfo, size_t length);
-};
+#include "dl_new_prof_function_lite.h"
 
 namespace aicpu {
 #ifndef AICPU_STATUS_T_DEFINED
@@ -110,12 +100,6 @@ private:
     uint64_t                    cachedAlgTypeHashId_{0};
     const std::unordered_map<u64, u32> *cachedChannelRemoteRankIdMap_{nullptr};
     const NewDfxOpInfo         *currDfxOpInfo_{nullptr};
-    using ReportAdditionalInfoHandle = int32_t (*)(uint32_t, const void*, uint32_t);
-    ReportAdditionalInfoHandle reportAdditionalInfo_{nullptr};
-    using ReportBatchAdditionalInfoHandle = int32_t (*)(uint32_t, const void*, uint32_t);
-    ReportBatchAdditionalInfoHandle reportBatchAdditionalInfo_{nullptr};
-    using GetProfHashIdHandle = uint64_t (*)(const char *, size_t);
-    GetProfHashIdHandle getProfHashId_{nullptr};
 };
 } // namespace Hccl
 

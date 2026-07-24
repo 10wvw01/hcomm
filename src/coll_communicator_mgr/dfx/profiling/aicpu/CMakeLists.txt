@@ -13,6 +13,7 @@ set(device_src_list
     ${CMAKE_CURRENT_SOURCE_DIR}/new_profiling_handler_lite.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/new_profiling_reporter_lite.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/new_profiling_command_handle_lite.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/dl_new_prof_function_lite.cc
 )
 
 if(TARGET ccl_kernel)
@@ -30,5 +31,6 @@ endif()
 if(TARGET hccl_v2)
     target_sources(hccl_v2 PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/new_profiling_handler_lite.cc
+        ${CMAKE_CURRENT_SOURCE_DIR}/dl_new_prof_function_lite.cc
     )
 endif()

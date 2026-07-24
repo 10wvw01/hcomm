@@ -120,35 +120,17 @@ HcclResult NewProfilingHandlerLite::Init()
         return HCCL_SUCCESS;
     }
     cachedTid_ = SalGetTidLite();
-    if (MsprofReportBatchAdditionalInfo == nullptr) {
-        if (AdprofReportAdditionalInfo != nullptr) {
-            reportAdditionalInfo_ = AdprofReportAdditionalInfo;
-        }
-        if (AdprofGetHashId != nullptr) {
-            getProfHashId_ = AdprofGetHashId;
-        }
-        if (AdprofReportBatchAdditionalInfo != nullptr) {
-            reportBatchAdditionalInfo_ = AdprofReportBatchAdditionalInfo;
-        }
-    } else {
-        if (MsprofReportAdditionalInfo != nullptr) {
-            reportAdditionalInfo_ = [](uint32_t flag, const void* data, uint32_t len) -> int32_t {
-                return MsprofReportAdditionalInfo(flag, const_cast<void*>(data), len);
-            };
-        }
-        if (MsprofStr2Id != nullptr) {
-            getProfHashId_ = MsprofStr2Id;
-        }
-        reportBatchAdditionalInfo_ = [](uint32_t flag, const void* data, uint32_t len) -> int32_t {
-            return MsprofReportBatchAdditionalInfo(flag, const_cast<void*>(data), len);
-        };
-    }
-    if (reportAdditionalInfo_ == nullptr) {
-        HCCL_ERROR("[NewProfilingHandlerLite][Init] reportAdditionalInfo_ is nullptr, profiling report will be skipped");
+    if (DlNewProfFunctionLite::GetInstance().DlProfFunctionInit() != HCCL_SUCCESS) {
+        HCCL_ERROR("[NewProfilingHandlerLite][Init] DlProfFunctionInit failed");
         return HCCL_E_PROFILING;
     }
-    if (getProfHashId_ == nullptr) {
-        HCCL_ERROR("[NewProfilingHandlerLite][Init] getProfHashId_ is nullptr, profiling hash will be invalid");
+    auto &dlProfFunc = DlNewProfFunctionLite::GetInstance();
+    if (!dlProfFunc.dlReportAdditionalInfo) {
+        HCCL_ERROR("[NewProfilingHandlerLite][Init] dlReportAdditionalInfo is nullptr, profiling report will be skipped");
+        return HCCL_E_PROFILING;
+    }
+    if (!dlProfFunc.dlStr2Id) {
+        HCCL_ERROR("[NewProfilingHandlerLite][Init] dlStr2Id is nullptr, profiling hash will be invalid");
         return HCCL_E_PROFILING;
     }
     for (const auto &item : TASK_PARAM_TYPE_NAME_MAP) {
@@ -257,7 +239,7 @@ void NewProfilingHandlerLite::ReportMainStreamTask(const FlagTaskInfo &flagTaskI
 
 void NewProfilingHandlerLite::ReportAdditionInfo(const MsprofAdditionalInfo& reporterData) const
 {
-    if (reportAdditionalInfo_(aging, &reporterData, sizeof(MsprofAdditionalInfo)) != 0) {
+    if (DlNewProfFunctionLite::GetInstance().dlReportAdditionalInfo(aging, &reporterData, sizeof(MsprofAdditionalInfo)) != 0) {
         HCCL_ERROR("[NewProfilingHandlerLite] ReportAdditionalInfo failed.");
     }
 }
@@ -284,7 +266,7 @@ bool NewProfilingHandlerLite::ReportBatchAddInfo(uint32_t batchId, const MsprofA
     if (!FillBatchReporterData(batchId, taskInfos, addInfoVec[addInfoIndx])) { return false; }
     addInfoIndx++;
     if (addInfoIndx == maxBatchNum || isLastBatch) {
-        if (reportBatchAdditionalInfo_(aging, addInfoVec, addInfoIndx * sizeof(MsprofAdditionalInfo)) != 0) {
+        if (DlNewProfFunctionLite::GetInstance().dlReportBatchAdditionalInfo(aging, addInfoVec, addInfoIndx * sizeof(MsprofAdditionalInfo)) != 0) {
             HCCL_WARNING("[NewProfilingHandlerLite][ReportStreamTaskDetails] reportBatchAdditionalInfo failed");
             return false;
         }
@@ -302,19 +284,15 @@ void NewProfilingHandlerLite::UpdateProfSwitch()
 
 bool NewProfilingHandlerLite::IsProfOn(uint64_t feature) const
 {
-    if (MsprofReportBatchAdditionalInfo == nullptr) {
-        if (AdprofCheckFeatureIsOn == nullptr) {
-            return false;
-        }
-        return AdprofCheckFeatureIsOn(feature) > 0;
-    } else {
-        if (feature == ADPROF_TASK_TIME_L1) {
-            return enableHcclL1_;
-        } else if (feature == ADPROF_TASK_TIME_L0) {
-            return enableHcclL0_;
-        }
+    auto &dlProfFunc = DlNewProfFunctionLite::GetInstance();
+    if (dlProfFunc.dlCheckFeatureIsOn) {
+        return dlProfFunc.dlCheckFeatureIsOn(feature) > 0;
     }
- 
+    if (feature == ADPROF_TASK_TIME_L1) {
+        return enableHcclL1_;
+    } else if (feature == ADPROF_TASK_TIME_L0) {
+        return enableHcclL0_;
+    }
     return false;
 }
 
@@ -358,7 +336,7 @@ uint64_t NewProfilingHandlerLite::GetProfHashId(const char *name, uint32_t len) 
         HCCL_WARNING("HashData is empty.  name:%s, len:%u", name, len);
         return INVALID_U64;
     }
-    return getProfHashId_(name, len);
+    return DlNewProfFunctionLite::GetInstance().dlStr2Id(name, len);
 }
 
 uint64_t NewProfilingHandlerLite::GetCachedAlgTypeHashId() const
@@ -513,7 +491,7 @@ void NewProfilingHandlerLite::ReportStreamTaskDetails(TaskInfoCircularQueue &tas
     ReportStreamTaskDetailsLog(taskQueue);
 
     MsprofAicpuHcclTaskInfo taskInfos[HCCLINFO_REPORT_BATCH_NUM] = {};
-    bool isSupportBatchReport = (reportBatchAdditionalInfo_ != nullptr);
+    bool isSupportBatchReport = static_cast<bool>(DlNewProfFunctionLite::GetInstance().dlReportBatchAdditionalInfo);
     constexpr int32_t MAX_BATCH_REPORT_NUM = 512;
     MsprofAdditionalInfo addInfoVec[MAX_BATCH_REPORT_NUM] = {};
     uint32_t addInfoIndx = 0;

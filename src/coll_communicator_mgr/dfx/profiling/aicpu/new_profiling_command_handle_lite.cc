@@ -11,25 +11,29 @@
 #include "log.h"
 #include "prof_common.h"
 #include "new_profiling_handler_lite.h"
+#include "dl_new_prof_function_lite.h"
 
  
 namespace Hccl {
 #ifdef CCL_KERNEL_AICPU
 
-void __attribute__((weak)) NewRegisterProfCallBack()
+HcclResult NewRegisterProfCallBack()
 {
-    if (MsprofRegisterCallback != nullptr) {
+    auto &dlProfFunc = DlNewProfFunctionLite::GetInstance();
+    if (dlProfFunc.dlRegisterCallback) {
         HCCL_INFO("RegisterProfCallBack not null");
-        int32_t ret = MsprofRegisterCallback(AICPU, &NewDeviceCommandHandle);
+        int32_t ret = dlProfFunc.dlRegisterCallback(AICPU, &NewDeviceCommandHandle);
         if (ret != 0) {
-            HCCL_ERROR("CommunicatorImplLite::MsprofRegisterCallback failed, ret = %d", ret);
+            HCCL_ERROR("CommunicatorImplLite::dlRegisterCallback failed, ret = %d", ret);
+            return HCCL_E_PARA;
         }
     } else {
         HCCL_INFO("RegisterProfCallBack is null");
     }
+    return HCCL_SUCCESS;
 }
 
-int32_t __attribute__((weak)) NewDeviceCommandHandle(uint32_t profType, void *data, uint32_t len) {
+int32_t NewDeviceCommandHandle(uint32_t profType, void *data, uint32_t len) {
     HCCL_INFO("[%s] start", __func__);
     (void)len;
     if (data == nullptr) {
