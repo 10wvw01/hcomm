@@ -13,13 +13,12 @@
 #include "env_config/env_config.h"
 #include "log.h"
 
-#include <cstddef> // std::byte
-
 #include "hcclCommTaskException.h"
 #include "ccuTaskException.h"
 #include "coll_comm_mgr.h"
 #include "heartbeat.h"
 #include "comm_addr_logger.h"
+#include <cstddef>
 
 constexpr u32 ONE_SECOND_OF_SLEEP = 1; // 1s
 namespace hcomm {
