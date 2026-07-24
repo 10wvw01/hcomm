@@ -330,7 +330,7 @@ TEST_F(HcclCommDfxTest, Ut_SetCurrDfxOpInfo_When_Normal_Expect_ReturnSuccess)
         void(HcclCommProfiling::*)(std::shared_ptr<Hccl::DfxOpInfo>))
         .stubs()
         .with(mockcpp::any())
-        .will(returnValue<void>());
+        .will(ignoreResult());
 
     HcclResult ret = dfx_->SetCurrDfxOpInfo(dfxOpInfo);
     EXPECT_EQ(ret, HCCL_SUCCESS);
@@ -344,7 +344,7 @@ TEST_F(HcclCommDfxTest, Ut_ReportAllTasks_When_Normal_Expect_ReturnSuccess)
         void(HcclCommProfiling::*)(bool) const)
         .stubs()
         .with(mockcpp::any())
-        .will(returnValue<void>());
+        .will(ignoreResult());
 
     HcclResult ret = dfx_->ReportAllTasks(false);
     EXPECT_EQ(ret, HCCL_SUCCESS);
@@ -357,7 +357,7 @@ TEST_F(HcclCommDfxTest, Ut_UpdateProfStat_When_Normal_Expect_ReturnSuccess)
     MOCKER_CPP(&HcclCommProfiling::UpdateProfStat,
         void(HcclCommProfiling::*)())
         .stubs()
-        .will(returnValue<void>());
+        .will(ignoreResult());
 
     HcclResult ret = dfx_->UpdateProfStat();
     EXPECT_EQ(ret, HCCL_SUCCESS);
@@ -391,7 +391,7 @@ TEST_F(HcclCommDfxTest, Ut_ReportOp_When_Normal_Expect_ReturnSuccess)
         void(HcclCommProfiling::*)(uint64_t, bool, bool))
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
-        .will(returnValue<void>());
+        .will(ignoreResult());
 
     HcclResult ret = dfx_->ReportOp(0, false, false);
     EXPECT_EQ(ret, HCCL_SUCCESS);
@@ -410,7 +410,7 @@ TEST_F(HcclCommDfxTest, Ut_HcclCommDfxLite_UpdateProfStat_When_Normal_Expect_Ret
     MOCKER_CPP(&HcclCommProfilingLite::UpdateProfStat,
         void(HcclCommProfilingLite::*)())
         .stubs()
-        .will(returnValue<void>());
+        .will(ignoreResult());
 
     HcclResult ret = dfxLite_->UpdateProfStat();
     EXPECT_EQ(ret, HCCL_SUCCESS);
@@ -423,7 +423,7 @@ TEST_F(HcclCommDfxTest, Ut_HcclCommDfxLite_ReportAllTasks_When_Normal_Expect_Ret
     MOCKER_CPP(&HcclCommProfilingLite::ReportAllTasks,
         void(HcclCommProfilingLite::*)())
         .stubs()
-        .will(returnValue<void>());
+        .will(ignoreResult());
 
     HcclResult ret = dfxLite_->ReportAllTasks();
     EXPECT_EQ(ret, HCCL_SUCCESS);
