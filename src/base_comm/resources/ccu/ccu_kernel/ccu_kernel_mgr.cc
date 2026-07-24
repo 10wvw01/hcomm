@@ -159,7 +159,7 @@ CcuResult CcuKernelMgr::BuildKernel(const uint32_t dieId, const char *kernelFunc
     }
 
     currKernel_->FlushClosablePendingIfs(); // 处理未闭合的if
-    CCU_CHK_RET(currKernel_->SelectDie(dieId)); // 先处理rep，后选择die
+    CCU_CHK_RET(currKernel_->ValidateAndApplyDie(dieId)); // 先处理rep，后选择die
     CCU_CHK_RET(PrepareConstValueResources());  // 记录翻译过程所需常量并申请对应资源
     return CcuResult::CCU_SUCCESS;
 }

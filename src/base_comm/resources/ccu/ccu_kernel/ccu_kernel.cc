@@ -180,7 +180,7 @@ static HcclResult UpdateProfilingInfo(
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuKernel::SelectDie(const uint32_t targetDieId)
+HcclResult CcuKernel::ValidateAndApplyDie(const uint32_t targetDieId)
 {
     CHK_PRT_RET(targetDieId >= CCU_MAX_IODIE_NUM,
         HCCL_ERROR("[CcuKernel][%s] failed, dieId[%u] should be less than [%u].",
@@ -2075,7 +2075,7 @@ CcuResult CcuKernel::FuncCall(uint64_t handle, const CcuVariableHandle *inArgs, 
 
 // 按 maxLoopNum 把 res_.blockExecutor[0] 扩容到至少 maxLoopNum 个 LoopEngine。
 // 与 CreateBlockResAssist 对齐：所有 LoopEngine 资源先落在 die0 池，待
-// SelectDie 完成后再由 MoveResourcesToDie 迁移到目标 die。
+// ValidateAndApplyDie 完成后再由 MoveResourcesToDie 迁移到目标 die。
 // 不同 LoopGroup 通过 local loopIdx 复用同一池低位 executorId，所以这里只
 // "补足"而不是"累加"。
 CcuResult CcuKernel::EnsureLoopEnginePool(uint32_t maxLoopNum)

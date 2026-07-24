@@ -71,7 +71,7 @@ public:
     ~CcuKernel() override;
 
     HcclResult SetupProfilingInfo(const char *kernelFuncName);
-    HcclResult SelectDie(uint32_t targetDieId);
+    HcclResult ValidateAndApplyDie(uint32_t targetDieId);
 
     CcuResReq          GetResourceRequest();
     CcuResRepository  &GetResRepository();

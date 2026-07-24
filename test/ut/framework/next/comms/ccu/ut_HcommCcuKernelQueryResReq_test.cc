@@ -565,7 +565,7 @@ TEST_F(HcommCcuKernelQueryResReqTest,
 
 // 验证 Kernel 使用不同 die 的 Channel 时返回 CCU_E_PARA，且不修改描述符。
 TEST_F(HcommCcuKernelQueryResReqTest,
-    Ut_HcommCcuKernelQueryResReq_When_KernelUsesChannelsFromDifferentDies_Expect_ReturnSelectDieErrorAndNotWriteDesc)
+    Ut_HcommCcuKernelQueryResReq_When_ChannelsUseDifferentDies_Expect_ReturnParaAndNotWriteDesc)
 {
     PrefillAll(100);
     HcommChannelDesc channelDesc{};
