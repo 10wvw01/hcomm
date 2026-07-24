@@ -11,11 +11,13 @@
 set(src_list
     exception_callback_daemon.cc
     exception_callback_mgr.cc
+    channel_task_map.cc
 )
 
 if(TARGET hcomm)
     target_sources(hcomm PRIVATE
         exception_callback_mgr.cc
+        channel_task_map.cc
     )
     target_include_directories(hcomm PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}

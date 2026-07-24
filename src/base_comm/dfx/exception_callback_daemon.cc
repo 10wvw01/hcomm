@@ -14,6 +14,7 @@
 #include "stream_lite.h"
 #include "aicpu_thread_process.h"
 #include "exception_callback_mgr.h"
+#include "channel_task_map.h"
 #include "ascend_hal.h"
 
 namespace Hcomm {
@@ -67,8 +68,11 @@ int32_t ExceptionCallBackDeamon::CheckExceptionCqe(hccl::Thread *thread, uint32_
         "devId[%u], streamId[%u], taskId[%u], errorCode[0x%x], errorType[0x%x]",
         devId, cqeException.streamId, cqeException.taskId, cqeException.errorCode, cqeException.errorType);
 
-    uint32_t taskId = streamLite->GetRtsq()->GetTaskId();
-    FillExceptionInfo(exceptionInfo, thread, UINT64_MAX, taskId, cqeException);
+    constexpr uint32_t TASK_ID_SHIFT_BITS = 16;
+    uint32_t sqeId = (static_cast<uint32_t>(cqeException.taskId) << TASK_ID_SHIFT_BITS)
+        | static_cast<uint32_t>(cqeException.streamId);
+    uint64_t channel = ChannelTaskMap::GetInstance().Lookup(streamLite->GetSqId(), sqeId);
+    FillExceptionInfo(exceptionInfo, thread, channel, cqeException.taskId, cqeException);
 
     return static_cast<int32_t>(cqeStatus);
 }
