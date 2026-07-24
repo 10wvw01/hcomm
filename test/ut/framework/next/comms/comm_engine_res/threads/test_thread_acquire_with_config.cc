@@ -339,6 +339,28 @@ TEST_F(TestHcclThreadAcquireWithConfig, Ut_When_V1_HcclThreadAcquireFail_Expect_
     EXPECT_EQ(ret, HCCL_E_UNAVAIL);
 }
 
+TEST_F(TestHcclThreadAcquireWithConfig, Ut_When_V1_AicpuAcquireFail_Expect_NoProfiling)
+{
+    MOCKER(hrtGetDeviceType).stubs().with(outBound(DevType::DEV_TYPE_910B)).will(returnValue(HCCL_SUCCESS));
+    bool isDeviceSide{false};
+    MOCKER(GetRunSideIsDevice).stubs().with(outBound(isDeviceSide)).will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&hcclComm::GetAicpuCommState).stubs().will(returnValue(true));
+    MOCKER_CPP(&AicpuLaunchMgr::ThreadKernelLaunchForComm).stubs().will(returnValue(0));
+    MOCKER_CPP(&hcclComm::IsCommunicatorV2).stubs().will(returnValue(false));
+    MOCKER_CPP(&CommEngineResMgr::HcclThreadAcquire).stubs().will(returnValue(HCCL_E_UNAVAIL));
+    MOCKER(HcclStreamProfilingReport).expects(never());
+
+    char commName[ROOTINFO_INDENTIFIER_MAX_LENGTH] = {};
+    auto hcclCommPtr = make_shared<hccl::hcclComm>(1, 1, commName);
+    ThreadConfig config;
+    InitValidConfig(&config, 1);
+    ThreadHandle thread{};
+    void *comm = static_cast<HcclComm>(hcclCommPtr.get());
+    HcclResult ret = HcclThreadAcquireWithConfig(
+        comm, COMM_ENGINE_AICPU, 1, THREAD_TYPE_TS, &config, &thread);
+    EXPECT_EQ(ret, HCCL_E_UNAVAIL);
+}
+
 TEST_F(TestHcclThreadAcquireWithConfig, Ut_When_V2_DfxFail_Expect_Error)
 {
     MOCKER(hrtGetDeviceType).stubs().with(outBound(DevType::DEV_TYPE_950)).will(returnValue(HCCL_SUCCESS));

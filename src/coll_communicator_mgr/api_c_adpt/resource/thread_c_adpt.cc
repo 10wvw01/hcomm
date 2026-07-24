@@ -145,6 +145,11 @@ HcclResult HcclThreadAcquireWithConfig(HcclComm comm, CommEngine engine, uint32_
     else {
         auto& engineResMgr = hcclComm->GetIndependentOp().GetCommEngineResMgr();
         ret = engineResMgr.HcclThreadAcquire(engine, threadNum, type, config, threads, threadId);
+        if (ret != HCCL_SUCCESS) {
+            HCCL_ERROR("[%s] Failed to create threads for engine[%s], threadNum[%u], ret[%d].",
+                __func__, GetEnumToString(GetCommEngineStatusStrMap(), engine).c_str(), threadNum, ret);
+            return ret;
+        }
         if (engine == CommEngine::COMM_ENGINE_AICPU) {
             // 上报流
             if (threadNum != threadId.size()) {
@@ -220,6 +225,11 @@ HcclResult HcclThreadAcquire(HcclComm comm, CommEngine engine, uint32_t threadNu
     } else {
         auto& engineResMgr = hcclComm->GetIndependentOp().GetCommEngineResMgr();
         ret = engineResMgr.HcclThreadAcquire(newEngine, threadNum, type, config.get(), threads, threadId);
+        if (ret != HCCL_SUCCESS) {
+            HCCL_ERROR("[%s] Failed to create threads for engine[%d], threadNum[%u], ret[%d]",
+                __func__, newEngine, threadNum, ret);
+            return ret;
+        }
         if (newEngine == CommEngine::COMM_ENGINE_AICPU) {
             if (threadNum != threadId.size()) {
                 HCCL_ERROR("[%s] threadNum [%u] != threadId.size[%u]",
@@ -290,6 +300,11 @@ HcclResult HcclThreadAcquireWithStream(HcclComm comm, CommEngine engine,
         CommEngineResMgr* engineResMgr = collComm->GetCommEngineResMgr();
         CHK_PTR_NULL(engineResMgr);
         ret = engineResMgr->HcclThreadAcquireWithStream(newEngine, stream, notifyNum, thread);
+        if (ret != HCCL_SUCCESS) {
+            HCCL_ERROR("[HcclThreadAcquireWithStream] Failed to create thread for engine[%s], ret[%d]",
+                GetEnumToString(GetCommEngineStatusStrMap(), newEngine).c_str(), ret);
+            return ret;
+        }
         CHK_RET(HcclThreadAcquireWithStreamDfx(collComm, commId, newEngine, *thread));
     }
     else {
