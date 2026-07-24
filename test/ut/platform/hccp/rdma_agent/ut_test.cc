@@ -409,9 +409,9 @@ TEST_F(RdmaAgent, RaRsHasCapability_ValidCapabilityRoceNotMet_ReturnFalse)
 
 TEST_F(RdmaAgent, RaHdcIsBroken_WithSocketClose_ReturnTrue)
 {
-    int val = DRV_ERROR_SOCKET_CLOSE;
-    printf("DRV_ERROR_SOCKET_CLOSE = %d\n", val);
-    bool ret = RaHdcIsBroken(DRV_ERROR_SOCKET_CLOSE);
+    int val = -DRV_ERROR_SOCKET_CLOSE;
+    printf("-DRV_ERROR_SOCKET_CLOSE = %d\n", val);
+    bool ret = RaHdcIsBroken(-DRV_ERROR_SOCKET_CLOSE);
     EXPECT_EQ(ret, true);
 }
 
