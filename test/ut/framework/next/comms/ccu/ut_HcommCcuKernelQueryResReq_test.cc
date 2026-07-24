@@ -25,6 +25,10 @@
 #include "ccu_urma_channel.h"
 #include "hcom_common.h"
 #include "hcomm_c_adpt.h"
+#include "src/base_comm/resources/ccu/ccu_device/ccu_res_batch_allocator.h"
+#include "ccu_pfe_cfg_mgr.h"
+#include "src/base_comm/resources/ccu/ccu_device/ccu_res_specs.h"
+#include "ccu_comp.h"
 #include "mocks/ccu_device_mock_utils.h"
 
 namespace {
@@ -299,6 +303,9 @@ public:
         mockcpp::GlobalMockObject::reset();
         ResDescMgr().Deinit();
         hcomm::CcuKernelMgr::GetInstance(TEST_DEVICE_LOGIC_ID).Deinit();
+        hcomm::CcuResBatchAllocator::GetInstance(TEST_DEVICE_LOGIC_ID).Deinit();
+        hcomm::CcuComponent::GetInstance(TEST_DEVICE_LOGIC_ID).Deinit();
+        hcomm::CcuPfeCfgMgr::GetInstance(TEST_DEVICE_LOGIC_ID).Deinit();
     }
 
 protected:
