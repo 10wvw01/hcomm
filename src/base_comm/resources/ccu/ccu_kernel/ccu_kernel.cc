@@ -381,7 +381,7 @@ CcuResult CcuKernel::VariableAlloc(CcuVariableHandle *varHandle)
 }
 CcuResult CcuKernel::AddressAlloc(CcuAddressHandle *addrHandle)
 {
-    PLF_CONFIG_INFO(PLF_DATA_OP, "AddressAlloc");
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[AddressAlloc]");
     const auto addr = CreateAddress();
     CcuAddressHandle handle = ccuAddrMap_.size();
     ccuAddrMap_.emplace(handle, addr);
@@ -2351,6 +2351,7 @@ CcuResult CcuKernel::LookupLoopGroupAndLoop(CcuLoopGroup group, CcuLoop loop,
 CcuResult CcuKernel::LoopGroupAddLoop(CcuLoopGroup group,
     CcuLoop loop, const CcuLoopConfig *config)
 {
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[LoopGroupAddLoop] group=%llu, loop=%llu", group, loop);
     if (config == nullptr) {
         HCCL_ERROR("[CcuKernel::LoopGroupAddLoop] null pointer for config");
         return CcuResult::CCU_E_PTR;
@@ -2392,6 +2393,8 @@ CcuResult CcuKernel::LoopGroupAddLoop(CcuLoopGroup group,
 CcuResult CcuKernel::LoopGroupAddLoopFromVar(CcuLoopGroup group,
     CcuLoop loop, CcuVariableHandle loopParamVarHandle)
 {
+    PLF_CONFIG_INFO(PLF_DATA_OP, "[LoopGroupAddLoopFromVar] group=%llu, loop=%llu, loopParam=%llu",
+        group, loop, loopParamVarHandle);
     LoopGroupDescriptor *grpDesc = nullptr;
     LoopDescriptor *loopDesc = nullptr;
     uint32_t loopIdx = 0;
