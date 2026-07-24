@@ -29,21 +29,23 @@ CcuResult HcommCcuInsResDescCreate(uint32_t dieId, HcommCcuResDescHandle *handle
 {
     if (dieId >= hcomm::CCU_MAX_IODIE_NUM) {
         HCCL_ERROR("[%s] dieId[%u] is invalid, dieId should in [0, %u).", __func__, dieId, hcomm::CCU_MAX_IODIE_NUM);
-        return CCU_E_PARA;
+        return CcuResult::CCU_E_PARA;
     }
 
     CCU_CHK_PTR_NULL(handle);
 
     const uint32_t devLogicId = HcclGetThreadDeviceId();
-    CcuResult ret = hcomm::CcuInstanceMgr::GetInstance(devLogicId).GetResDescMgr().Create(dieId, *handle);
-    return ret;
+    CCU_CHK_RET(hcomm::CcuInstanceMgr::GetInstance(devLogicId).GetResDescMgr().Create(dieId, *handle));
+    HCCL_INFO("[%s] success, handle[0x%llx] dieId[%u]", __func__, *handle, dieId);
+    return CcuResult::CCU_SUCCESS;
 }
 
 CcuResult HcommCcuInsResDescDestroy(HcommCcuResDescHandle handle)
 {
     const uint32_t devLogicId = HcclGetThreadDeviceId();
-    CcuResult ret = hcomm::CcuInstanceMgr::GetInstance(devLogicId).GetResDescMgr().Destroy(handle);
-    return ret;
+    CCU_CHK_RET(hcomm::CcuInstanceMgr::GetInstance(devLogicId).GetResDescMgr().Destroy(handle));
+    HCCL_INFO("[%s] success, handle[0x%llx]", __func__, handle);
+    return CcuResult::CCU_SUCCESS;
 }
 
 CcuResult HcommCcuInsResDescSetNum(HcommCcuResDescHandle handle, HcommCcuResType resType, uint32_t resNum)
@@ -52,8 +54,9 @@ CcuResult HcommCcuInsResDescSetNum(HcommCcuResDescHandle handle, HcommCcuResType
     CCU_CHK_RET(hcomm::ConvertHcommCcuResTypeToHcclResType(resType, ccuResType));
 
     const uint32_t devLogicId = HcclGetThreadDeviceId();
-    CcuResult ret = hcomm::CcuInstanceMgr::GetInstance(devLogicId).GetResDescMgr().SetResNum(handle, ccuResType, resNum);
-    return ret;
+    CCU_CHK_RET(hcomm::CcuInstanceMgr::GetInstance(devLogicId).GetResDescMgr().SetResNum(handle, ccuResType, resNum));
+    HCCL_INFO("[%s] success, handle[0x%llx] resType[%d] resNum[%u]", __func__, handle, resType, resNum);
+    return CcuResult::CCU_SUCCESS;
 }
 
 CcuResult HcommCcuInsResDescQueryNum(HcommCcuResDescHandle handle, HcommCcuResType resType, uint32_t *num)
@@ -63,16 +66,18 @@ CcuResult HcommCcuInsResDescQueryNum(HcommCcuResDescHandle handle, HcommCcuResTy
     CCU_CHK_RET(hcomm::ConvertHcommCcuResTypeToHcclResType(resType, ccuResType));
 
     const uint32_t devLogicId = HcclGetThreadDeviceId();
-    CcuResult ret = hcomm::CcuInstanceMgr::GetInstance(devLogicId).GetResDescMgr().QueryResNum(handle, ccuResType, *num);
-    return ret;
+    CCU_CHK_RET(hcomm::CcuInstanceMgr::GetInstance(devLogicId).GetResDescMgr().QueryResNum(handle, ccuResType, *num));
+    HCCL_INFO("[%s] success, handle[0x%llx] resType[%d] resNum[%u]", __func__, handle, resType, *num);
+    return CcuResult::CCU_SUCCESS;
 }
 
 CcuResult HcommCcuInsResDescQueryDieId(HcommCcuResDescHandle handle, uint32_t *dieId)
 {
     CCU_CHK_PTR_NULL(dieId);
     const uint32_t devLogicId = HcclGetThreadDeviceId();
-    CcuResult ret = hcomm::CcuInstanceMgr::GetInstance(devLogicId).GetResDescMgr().QueryDieId(handle, *dieId);
-    return ret;
+    CCU_CHK_RET(hcomm::CcuInstanceMgr::GetInstance(devLogicId).GetResDescMgr().QueryDieId(handle, *dieId));
+    HCCL_INFO("[%s] success, handle[0x%llx] dieId[%u]", __func__, handle, *dieId);
+    return CcuResult::CCU_SUCCESS;
 }
 
 CcuResult HcommCcuQueryRemainResDesc(HcommCcuResDescHandle handle)
@@ -82,14 +87,12 @@ CcuResult HcommCcuQueryRemainResDesc(HcommCcuResDescHandle handle)
     // die 合法性前置校验
     uint32_t dieId = 0;
     CCU_CHK_RET(HcommCcuInsResDescQueryDieId(handle, &dieId));
-    if (dieId >= hcomm::CCU_MAX_IODIE_NUM) {
-        return CCU_E_PARA;
-    }
     bool enableFlag = false;
+    // CcuGetDieEnableInfo 中会做dieId合法性校验以及查询是否使能
     CCU_CHK_RET(hcomm::CcuGetDieEnableInfo(devLogicId, static_cast<uint8_t>(dieId), enableFlag));
     if (!enableFlag) {
         HCCL_ERROR("[%s] failed, dieId[%u] is not enabled.", __func__, dieId);
-        return CCU_E_UNAVAIL;
+        return CcuResult::CCU_E_UNAVAIL;
     }
 
     // 委托 CcuResDescMgr 在锁内查询剩余资源，防止 Get→Destroy 的 use-after-free
@@ -97,7 +100,7 @@ CcuResult HcommCcuQueryRemainResDesc(HcommCcuResDescHandle handle)
     CCU_CHK_RET(resDescMgr.QueryRemainRes(handle, devLogicId));
 
     HCCL_INFO("[%s] success, handle[0x%llx] dieId[%u]", __func__, handle, dieId);
-    return CCU_SUCCESS;
+    return CcuResult::CCU_SUCCESS;
 }
 
 static CcuResult ConvertCcuResReqToResDesc(hcomm::CcuResDescMgr &resDescMgr,
