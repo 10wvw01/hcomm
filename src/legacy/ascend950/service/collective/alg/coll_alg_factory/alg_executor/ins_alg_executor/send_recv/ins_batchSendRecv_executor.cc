@@ -322,7 +322,7 @@ HcclResult InsBatchSendRecvExecutor<AlgTopoMatch>::CalcSendSlices(u64 maxRoundTr
 {
     while (!sendDeque_.empty()) {
         HcclSendRecvItem* sendRecvItem = sendDeque_.front();
-        HCCL_INFO("[InsBatchSendRecvExecutor][CalcSendSlices] remoteRank[%u], buf[%p], count[%llu],"\
+        HCCL_INFO("[InsBatchSendRecvExecutor][CalcSendSlices] remoteRank[%u], buf[%p], count[%llu elem],"\
             "dataType[%u], sendRecvType[%d].", sendRecvItem->remoteRank, sendRecvItem->buf,
             sendRecvItem->count, sendRecvItem->dataType, sendRecvItem->sendRecvType);
         u8 *curInputPtr = static_cast<u8 *>(sendRecvItem->buf);
@@ -369,7 +369,7 @@ HcclResult InsBatchSendRecvExecutor<AlgTopoMatch>::CalcRecvSlices(u64 maxRoundTr
 {
     while (!recvDeque_.empty()) {
         HcclSendRecvItem* sendRecvItem = recvDeque_.front();
-        HCCL_INFO("[InsBatchSendRecvExecutor][CalcSendSlices] remoteRank[%u], buf[%p], count[%llu],"\
+        HCCL_INFO("[InsBatchSendRecvExecutor][CalcSendSlices] remoteRank[%u], buf[%p], count[%llu elem],"\
             "dataType[%u], sendRecvType[%d].", sendRecvItem ->remoteRank, sendRecvItem ->buf,
             sendRecvItem->count, sendRecvItem->dataType, sendRecvItem->sendRecvType);
         u8 *curInputPtr = static_cast<u8 *>(sendRecvItem->buf);
@@ -568,7 +568,7 @@ HcclResult InsBatchSendRecvExecutor<AlgTopoMatch>::Orchestrate(const AlgTopoInfo
     // 当需要多轮搬运时，需保证一次数据的搬运量需为单个数据size的整数倍
     u64 maxRoundTransferSize = params.maxTmpMemSize / MULTIPLY_TWO / rankSize_; // scratch分成2*ranksize份
     maxRoundTransferSize_    = maxRoundTransferSize;
-    HCCL_DEBUG("[InsBatchSendRecvExecutor][Orchestrate] Max scratch buffer size [%u].",
+    HCCL_DEBUG("[InsBatchSendRecvExecutor][Orchestrate] Max scratch buffer size [%u B].",
         params.maxTmpMemSize);
 
     CHK_RET(CalcSendSlices(maxRoundTransferSize));
@@ -680,8 +680,8 @@ HcclResult InsBatchSendRecvExecutor<AlgTopoMatch>::CalcRes(const RankGraph *rank
                 i, j, vTopo_[i][j]);
         }
     }
-    HCCL_DEBUG("[InsBatchSendRecvExecutor][CalcRes]topoInfo.virtRanks[%u], topoInfo.virtRankMap[%u],"\
-        "topoInfo.vTopo[%u]", algResReq.topoInfo.virtRanks.size(),
+    HCCL_DEBUG("[InsBatchSendRecvExecutor][CalcRes]topoInfo.virtRanks[%zu], topoInfo.virtRankMap[%zu],"\
+        "topoInfo.vTopo[%zu]", algResReq.topoInfo.virtRanks.size(),
         algResReq.topoInfo.virtRankMap.size(), algResReq.topoInfo.vTopo.size());
 
     // calculate required insQues and prepare queue

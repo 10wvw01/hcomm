@@ -212,7 +212,7 @@ HcclResult AllGatherSoleExecutor<AlgTopoMatch, AlgTemplate>::GenPrimQues4Opbase(
                                : floor(maxTmpMemSize_ / (rankSize_ * dataSizePerVolume)) * dataSizePerVolume);
 
     CHK_PRT_RET(scratchInputMemSize == 0,
-                HCCL_ERROR("[CollAlgFactory] Rank [%d], Invalid input maxTmpMemSize [%u].", myRank_, maxTmpMemSize_),
+                HCCL_ERROR("[CollAlgFactory] Rank [%d], Invalid input maxTmpMemSize [%u B].", myRank_, maxTmpMemSize_),
                 HcclResult::HCCL_E_PARA);
 
     BuffInfo buffInfo;

@@ -530,10 +530,10 @@ void HrtMemsetV2(void *dst, size_t destMax, int32_t value, size_t count) {
     HCCL_INFO("Call aclrtMemset, return value[%d]", ret);
     if (ret != ACL_SUCCESS) {
         HCCL_ERROR("[HrtMemsetV2]errNo[0x%016llx] aclrtMemset failed, "
-                   "return[%d], para: dstAddr[%p], value[%d], count[%llu].",
+                    "return[%d], para: dstAddr[%p], value[%d], count[%zu].",
                    HCCL_ERROR_CODE(HcclResult::HCCL_E_RUNTIME), ret, dst, value, count);
         throw RuntimeApiException(StringFormat(
-            "call aclrtMemset failed, dst=%p, value=0x%llx, count=0x%llx", dst, value, count));
+            "call aclrtMemset failed, dst=%p, value=0x%x, count=0x%zx", dst, value, count));
     }
     hcclRet = HrtThreadExchangeCaptureMode(&mode);
     CHK_PRT_CONT(hcclRet != HCCL_SUCCESS && hcclRet != HCCL_E_NOT_SUPPORT,

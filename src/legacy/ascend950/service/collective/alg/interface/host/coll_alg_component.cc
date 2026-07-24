@@ -98,14 +98,14 @@ HcclResult TmpStubCalcResOffload(CollOffloadOpResReq &resReq)
     HCCL_INFO("[TmpStubCalcResOffload] original requiredSubQueNum is [%llu], stubRequiredSubQueNum[%llu]",
         resReq.requiredSubQueNum,
         stubRequiredSubQueNum);
-    HCCL_INFO("[TmpStubCalcResOffload] original requiredScratchMemSize is [%llu], stubRequiredScratchMemSize[%llu]",
+    HCCL_INFO("[TmpStubCalcResOffload] original requiredScratchMemSize is [%llu], stubRequiredScratchMemSize[%llu B]",
         resReq.requiredScratchMemSize,
         stubRequiredScratchMemSize);
 
     resReq.requiredSubQueNum = max(stubRequiredSubQueNum, resReq.requiredSubQueNum);
     resReq.requiredScratchMemSize = max(stubRequiredScratchMemSize, resReq.requiredScratchMemSize);
 
-    HCCL_INFO("[TmpStubCalcResOffload] updated requiredSubQueNum[%llu], requiredScratchMemSize[%llu]",
+    HCCL_INFO("[TmpStubCalcResOffload] updated requiredSubQueNum[%llu], requiredScratchMemSize[%llu B]",
         resReq.requiredSubQueNum,
         resReq.requiredScratchMemSize);
     return HcclResult::HCCL_SUCCESS;
@@ -147,7 +147,7 @@ HcclResult CollAlgComponent::CalcResOffload(const OpType &opType, const u64 &dat
         CHK_RET(TmpStubCalcResOffload(resReq));
     }
 
-    HCCL_INFO("[CollAlgComponent][CalcResOffload] requiredSubQueNum[%llu], requiredScratchMemSize[%llu]",
+    HCCL_INFO("[CollAlgComponent][CalcResOffload] requiredSubQueNum[%llu], requiredScratchMemSize[%llu B]",
                resReq.requiredSubQueNum, resReq.requiredScratchMemSize);
     return HcclResult::HCCL_SUCCESS;
 }
@@ -332,7 +332,7 @@ HcclResult CollAlgComponent::Orchestrate(const CollAlgOperator &op, const CollAl
     bool isAlltoAll =
         (op.opType == OpType::ALLTOALL) || (op.opType == OpType::ALLTOALLV) || (op.opType == OpType::ALLTOALLVC);
     if ((rankSize_ == 1) && (op.inputMem == nullptr || op.outputMem == nullptr)) {
-        HCCL_INFO("CollAlgComponent] rankSize = 1 and inputMem or outputMem is nullptr. Do nothing.");
+        HCCL_INFO("[CollAlgComponent] rankSize = 1 and inputMem or outputMem is nullptr. Do nothing.");
         return HcclResult::HCCL_SUCCESS;
     } else if ((rankSize_ == 1) && (!isAlltoAll)) {
         HCCL_INFO("[CollAlgComponent] rankSize = 1, copy from input to output.");
@@ -479,7 +479,7 @@ HcclResult CollAlgComponent::CalcTaskNum(OpType opType, DataType dataType, u32 c
     u32 dataSizePerVolume = DataTypeSizeGet(dataType);
     u64 dataSize = dataSizePerVolume * count;
     u64 scratchBufSize = EnvConfig::GetInstance().GetAlgoConfig().GetBuffSize();
-    HCCL_DEBUG("[CollAlgComponent][CalcTaskNum] dataSize[%llu], scratchBufSize[%llu]", dataSize, scratchBufSize);
+    HCCL_DEBUG("[CollAlgComponent][CalcTaskNum] dataSize[%llu B], scratchBufSize[%llu B]", dataSize, scratchBufSize);
     if (algos[0] == HcclAlgoType::HCCL_ALGO_TYPE_FULLMESH) {
         CalcTaskNumMesh(opType, dataSize, scratchBufSize, taskNum);
     } else {

@@ -265,7 +265,7 @@ HcclResult InsAllGatherSoleExecutor<AlgTopoMatch, InsAlgTemplate>::GenInsQues4Op
         static_cast<u64>(floor(maxTmpMemSize_ / (rankSize_ * dataSizePerVolume)) * dataSizePerVolume);
     u64 transportBoundDataSize = UB_MAX_DATA_SIZE;
     scratchInputMemSize = min(scratchInputMemSize, transportBoundDataSize);
-    HCCL_INFO("[InsCollAlgFactory] [InsAllGatherSoleExecutor] maxTmpMemSize_ [%u]", maxTmpMemSize_);
+    HCCL_INFO("[InsCollAlgFactory] [InsAllGatherSoleExecutor] maxTmpMemSize_ [%u B]", maxTmpMemSize_);
     CHK_PRT_RET(scratchInputMemSize == 0,
                 HCCL_ERROR("[CollAlgFactory] Rank [%d], Invalid input maxTmpMemSize [%u].", myRank_, maxTmpMemSize_),
                 HcclResult::HCCL_E_PARA);

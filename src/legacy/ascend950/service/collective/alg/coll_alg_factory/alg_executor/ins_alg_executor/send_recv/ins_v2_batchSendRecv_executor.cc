@@ -157,7 +157,7 @@ HcclResult InsV2BatchSendRecvExecutor<AlgTopoMatch>::GetPairWiseList()
     for (u32 i = 0; i < itemNum; i++) {
         CHK_PTR_NULL(sendRecvInfo->buf);
         HCCL_INFO("[InsV2BatchSendRecvExecutor][GetPairWiseList] index is %u, itemNum is %u,"\
-            "localRankID is %d, sendRecvType is %u, buf is %p, count is %u, dataType is %u, remoteRank is %u, rankSize is %u.",
+            "localRankID is %d, sendRecvType is %u, buf is %p, count is %u elem, dataType is %u, remoteRank is %u, rankSize is %u.",
             i, itemNum, myRank_, static_cast<u32>(sendRecvInfo->sendRecvType), sendRecvInfo->buf, sendRecvInfo->count,
             static_cast<u32>(sendRecvInfo->dataType), sendRecvInfo->remoteRank, rankSize_);
 
@@ -438,8 +438,8 @@ HcclResult InsV2BatchSendRecvExecutor<AlgTopoMatch>::CalcRes(const RankGraph *ra
                 i, j, vTopo_[i][j]);
         }
     }
-    HCCL_DEBUG("[InsV2BatchSendRecvExecutor][CalcRes]topoInfo.virtRanks[%u], topoInfo.virtRankMap[%u],"\
-        "topoInfo.vTopo[%u]", algResReq.topoInfo.virtRanks.size(),
+    HCCL_DEBUG("[InsV2BatchSendRecvExecutor][CalcRes]topoInfo.virtRanks[%zu], topoInfo.virtRankMap[%zu],"\
+        "topoInfo.vTopo[%zu]", algResReq.topoInfo.virtRanks.size(),
         algResReq.topoInfo.virtRankMap.size(), algResReq.topoInfo.vTopo.size());
 
     // calculate required insQues and prepare queue

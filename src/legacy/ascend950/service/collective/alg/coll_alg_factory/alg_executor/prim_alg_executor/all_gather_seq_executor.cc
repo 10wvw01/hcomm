@@ -275,7 +275,7 @@ HcclResult AllGatherSeqExecutor<AlgTopoMatch, AlgTemp0, AlgTemp1>::GenPrimQues4O
                                : floor(maxTmpMemSize_ / (rankSize_ * dataSizePerVolume)) * dataSizePerVolume);
 
     CHK_PRT_RET(scratchInputSize == 0,
-                HCCL_ERROR("[CollAlgFactory] Rank [%d], Invalid input maxTmpMemSize [%u].", myRank_, maxTmpMemSize_),
+                HCCL_ERROR("[CollAlgFactory] Rank [%d], Invalid input maxTmpMemSize [%u B].", myRank_, maxTmpMemSize_),
                 HcclResult::HCCL_E_PARA);
 
     BuffInfo buffInfo;
