@@ -10,6 +10,46 @@
 using namespace hccl;
 using namespace hcomm;
 
+static HcclResult InvokeGetStopLaunchDone(hccl::HDCommunicate& self, u32 offset, u32 length, u8* value)
+{
+    Hccl::KfcExecStatus opInfo;
+    opInfo.kfcStatus = Hccl::KfcStatus::STOP_LAUNCH_DONE;
+    opInfo.kfcError = Hccl::KfcErrType::NONE;
+    if (length >= sizeof(Hccl::KfcExecStatus)) {
+        memcpy(value, &opInfo, sizeof(Hccl::KfcExecStatus));
+    }
+    return HcclResult::HCCL_SUCCESS;
+}
+
+static HcclResult InvokeGetErrorStatus(hccl::HDCommunicate& self, u32 offset, u32 length, u8* value)
+{
+    Hccl::KfcExecStatus opInfo;
+    opInfo.kfcStatus = Hccl::KfcStatus::ERROR;
+    opInfo.kfcError = Hccl::KfcErrType::NONE;
+    if (length >= sizeof(Hccl::KfcExecStatus)) {
+        memcpy(value, &opInfo, sizeof(Hccl::KfcExecStatus));
+    }
+    return HcclResult::HCCL_SUCCESS;
+}
+
+static u32 g_getCallCount = 0;
+
+static HcclResult InvokeGetStopLaunchThenCleanDone(hccl::HDCommunicate& self, u32 offset, u32 length, u8* value)
+{
+    Hccl::KfcExecStatus opInfo;
+    g_getCallCount++;
+    if (g_getCallCount == 1) {
+        opInfo.kfcStatus = Hccl::KfcStatus::STOP_LAUNCH_DONE;
+    } else {
+        opInfo.kfcStatus = Hccl::KfcStatus::CLEAN_DONE;
+    }
+    opInfo.kfcError = Hccl::KfcErrType::NONE;
+    if (length >= sizeof(Hccl::KfcExecStatus)) {
+        memcpy(value, &opInfo, sizeof(Hccl::KfcExecStatus));
+    }
+    return HcclResult::HCCL_SUCCESS;
+}
+
 class NsRecoveryProcessorTest : public testing::Test {
 protected:
     static void SetUpTestCase() {
@@ -207,19 +247,10 @@ TEST_F(NsRecoveryProcessorTest, Ut_StopLaunch_When_AICPUAndStopLaunchDone_Expect
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HcclResult::HCCL_SUCCESS));
 
-    auto invokeGet = [](hccl::HDCommunicate& self, u32 offset, u32 length, u8* value) -> HcclResult {
-        Hccl::KfcExecStatus opInfo;
-        opInfo.kfcStatus = Hccl::KfcStatus::STOP_LAUNCH_DONE;
-        opInfo.kfcError = Hccl::KfcErrType::NONE;
-        if (length >= sizeof(Hccl::KfcExecStatus)) {
-            memcpy(value, &opInfo, sizeof(Hccl::KfcExecStatus));
-        }
-        return HcclResult::HCCL_SUCCESS;
-    };
     MOCKER_CPP(&hccl::HDCommunicate::Get)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
-        .will(invoke(invokeGet));
+        .will(invoke(InvokeGetStopLaunchDone));
 
     auto ret = processor_->StopLaunch();
     EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
@@ -237,19 +268,10 @@ TEST_F(NsRecoveryProcessorTest, Ut_StopLaunch_When_AICPUAndErrorStatus_Expect_In
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HcclResult::HCCL_SUCCESS));
 
-    auto invokeGet = [](hccl::HDCommunicate& self, u32 offset, u32 length, u8* value) -> HcclResult {
-        Hccl::KfcExecStatus opInfo;
-        opInfo.kfcStatus = Hccl::KfcStatus::ERROR;
-        opInfo.kfcError = Hccl::KfcErrType::NONE;
-        if (length >= sizeof(Hccl::KfcExecStatus)) {
-            memcpy(value, &opInfo, sizeof(Hccl::KfcExecStatus));
-        }
-        return HcclResult::HCCL_SUCCESS;
-    };
     MOCKER_CPP(&hccl::HDCommunicate::Get)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
-        .will(invoke(invokeGet));
+        .will(invoke(InvokeGetErrorStatus));
 
     auto ret = processor_->StopLaunch();
     EXPECT_EQ(ret, HcclResult::HCCL_E_INTERNAL);
@@ -262,25 +284,11 @@ TEST_F(NsRecoveryProcessorTest, Ut_Clean_When_AICPUAndStopLaunchDoneThenCleanDon
     ChannelHandle hostHandles[1];
     processor_->AddNsRecoveryData(COMM_ENGINE_AICPU, deviceHandles, hostHandles, 1, "test_tag");
 
-    int getCallCount = 0;
-    auto invokeGet = [&getCallCount](hccl::HDCommunicate& self, u32 offset, u32 length, u8* value) -> HcclResult {
-        Hccl::KfcExecStatus opInfo;
-        getCallCount++;
-        if (getCallCount == 1) {
-            opInfo.kfcStatus = Hccl::KfcStatus::STOP_LAUNCH_DONE;
-        } else {
-            opInfo.kfcStatus = Hccl::KfcStatus::CLEAN_DONE;
-        }
-        opInfo.kfcError = Hccl::KfcErrType::NONE;
-        if (length >= sizeof(Hccl::KfcExecStatus)) {
-            memcpy(value, &opInfo, sizeof(Hccl::KfcExecStatus));
-        }
-        return HcclResult::HCCL_SUCCESS;
-    };
+    g_getCallCount = 0;
     MOCKER_CPP(&hccl::HDCommunicate::Get)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
-        .will(invoke(invokeGet));
+        .will(invoke(InvokeGetStopLaunchThenCleanDone));
 
     MOCKER_CPP(&hccl::HDCommunicate::Put)
         .stubs()
