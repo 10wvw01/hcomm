@@ -12,6 +12,8 @@
 #include <iomanip>
 #include "aicpu_daemon_service.h"
 #include "exception_callback_daemon.h"
+#include "channel_task_map.h"
+#include "stream_lite.h"
 
 using namespace hccl;
 
@@ -86,6 +88,10 @@ HcclResult AicpuThreadProcess::AicpuThreadDestroy(ThreadMgrAicpuParam *param)
             if (it == threads_.end()) {
                 HCCL_WARNING("[AicpuThreadProcess][%s] thread handle[0x%llx] not found in threads_", __func__, handle);
                 continue;
+            }
+            Hccl::StreamLite *streamLite = static_cast<Hccl::StreamLite *>((*it)->GetStreamLitePtr());
+            if (streamLite != nullptr) {
+                ChannelTaskMap::GetInstance().EraseSqId(streamLite->GetSqId());
             }
             threads_.erase(it);
             HCCL_DEBUG("[AicpuThreadProcess][%s] destroyed thread handle[0x%llx]", __func__, handle);
