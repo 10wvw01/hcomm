@@ -1774,6 +1774,12 @@ HcclResult HcclCommInitRootInfoV2(
     rootHandle.identifier[ROOTINFO_INDENTIFIER_MAX_LENGTH - 1] = '\0';
     identifier = rootHandle.identifier;
 
+    CHK_RET(CallSingletons());
+    HcclCommInfoV2 &opbasedCommInfoV2 = GetCommInfoV2();
+    CHK_PRT_RET(opbasedCommInfoV2.hcclGroupMap.find(identifier) != opbasedCommInfoV2.hcclGroupMap.end(),
+        HCCL_ERROR("[HcclCommInitRootInfoV2]errNo[0x%016llx] The comm name[%s] already exists in Group2Comm map.",
+                HCCL_ERROR_CODE(HCCL_E_PARA), identifier.c_str()), HCCL_E_PARA);
+
     /* 接口交互信息日志 */
     s32 deviceLogicId = HcclGetThreadDeviceId();
     s32 devPhyId = HrtGetDevicePhyIdByIndex(deviceLogicId);
