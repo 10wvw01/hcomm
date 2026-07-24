@@ -84,7 +84,7 @@ HcclResult CcuKernelMgr::Init()
     if (ccuVersion_ == CcuVersion::INVALID) {
         HCCL_RUN_WARNING("[CcuKernelMgr][%s] Invalid chip type.", __func__);
     }
-    
+
     HCCL_INFO("[CcuKernelMgr] Init CcuInsGeneraterV1");
     insGenePtr = std::make_shared<CcuRep::CcuInsGeneraterV1>();
     return HcclResult::HCCL_SUCCESS;
@@ -139,7 +139,7 @@ CcuResult CcuKernelMgr::BuildKernel(const uint32_t dieId, const char *kernelFunc
     const void *kernelFunc, const void **kernelArgs, const uint32_t argNum)
 {
     currKernel_ = std::make_unique<CcuKernel>(); // 重置待构建kernel
-    currKernel_->SetDieId(dieId);
+    currKernel_->SetDieId(0);
     CCU_CHK_RET(currKernel_->SetupProfilingInfo(kernelFuncName));
 
     // 初始化翻译器（需在执行kernel func前设置，因为func执行时会创建rep对象）
@@ -373,7 +373,7 @@ CcuResult CcuKernelMgr::PrepareConstValueResources()
         const auto &curRepType = repVec[index]->Type();
         CcuRep::CcuRepBase* curRepPtr = repVec[index].get();
         CCU_CHK_PTR_NULL(curRepPtr);
- 
+
         // 遍历每个rep，包括repBlock中的每个rep，将常量资源需求记录在currkernel中
         insGenePtr->PrepareConstValue(curRepPtr, transDep, currKernel_.get());
         if (curRepType == CcuRep::CcuRepType::BLOCK || curRepType == CcuRep::CcuRepType::FUNC_BLOCK ||

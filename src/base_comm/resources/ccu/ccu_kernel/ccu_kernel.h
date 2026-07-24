@@ -104,7 +104,7 @@ public:
         std::vector<CcuProfilingInfo> &allCcuProfilingInfo);
 
     const std::vector<CcuProfilingInfo> &GetAllCcuProfilingInfo() { return allCcuProfilingInfos_; };
-	
+
     // process const values
     std::unordered_map<uint64_t, CcuRep::Variable>& GetConstValue2VarMap() { return constValue2VarMap; }
     HcclResult Add2ConstValue2VarMap(std::vector<uint64_t> &values);
