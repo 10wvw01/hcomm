@@ -7,8 +7,6 @@
 ## 定义原型
 
 ```c
-static const uint32_t HCOMM_CHANNEL_NAME_MAX_LEN = 191U;
-
 typedef struct {
     CommAbiHeader header;             /* ABI头部，包含版本等信息 */
     EndpointDesc remoteEndpoint;      /* 远端网络设备端侧描述 */
