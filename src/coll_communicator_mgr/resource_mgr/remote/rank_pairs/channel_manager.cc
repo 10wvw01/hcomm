@@ -602,16 +602,35 @@ HcclResult ChannelManager::AicpuChannelInit(const std::string &commId, const std
     // 创建局部流
     Stream localStream(StreamType::STREAM_TYPE_ONLINE);
     constexpr u32 aicpuStreamMode = 1;
-    CHK_RET(hrtStreamSetMode(localStream.ptr(), aicpuStreamMode));
+    ret = hrtStreamSetMode(localStream.ptr(), aicpuStreamMode);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[%s] hrtStreamSetMode failed, return [%d].", __func__, ret);
+        ReleaseChannelParam(channelParam);
+        return ret;
+    }
 
     // 将channelParam内部的host内存拷贝成device内存
     HcclIndOpChannelRemoteResV3 deviceChannelParam = channelParam;
-    CHK_RET(DeepCopyH2DchannelParam(channelParam, deviceChannelParam));
+    ret = DeepCopyH2DchannelParam(channelParam, deviceChannelParam);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[%s] DeepCopyH2DchannelParam failed, return [%d].", __func__, ret);
+        ReleaseChannelParam(channelParam);
+        return ret;
+    }
 
     DeviceMem addr = DeviceMem::alloc(sizeof(deviceChannelParam));
-    CHK_PTR_NULL(addr.ptr());
-    CHK_RET(hrtMemSyncCopy(addr.ptr(), sizeof(deviceChannelParam), &deviceChannelParam, sizeof(deviceChannelParam),
-        HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE));
+    if (addr.ptr() == nullptr) {
+        HCCL_ERROR("[%s] alloc device memory for addr failed.", __func__);
+        ReleaseChannelParam(channelParam);
+        return HCCL_E_PTR;
+    }
+    ret = hrtMemSyncCopy(addr.ptr(), sizeof(deviceChannelParam), &deviceChannelParam, sizeof(deviceChannelParam),
+        HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_HOST_TO_DEVICE);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[%s] hrtMemSyncCopy host to device failed, return [%d].", __func__, ret);
+        ReleaseChannelParam(channelParam);
+        return ret;
+    }
 
     // 下kernel
     std::string kernelName = "RunAicpuIndOpChannelInit";
@@ -623,16 +642,31 @@ HcclResult ChannelManager::AicpuChannelInit(const std::string &commId, const std
     customInitTask.context = reinterpret_cast<u64>(addr.ptr());
     customInitTask.isCustom = false;
 
-    u16 timeOut = NOTIFY_DEFAULT_WAIT_TIME > std::numeric_limits<uint16_t>::max() ? 
+    u16 timeOut = NOTIFY_DEFAULT_WAIT_TIME > std::numeric_limits<uint16_t>::max() ?
                     std::numeric_limits<uint16_t>::max() : NOTIFY_DEFAULT_WAIT_TIME;
-    CHK_RET(AicpuAclKernelLaunch(localStream.ptr(), reinterpret_cast<void *>(&customInitTask),
-        sizeof(customInitTask), binHandle_, kernelName, true, timeOut));
-    CHK_RET(hcclStreamSynchronize(localStream.ptr(), CommConfiger::GetInstance().GetCommConfigExecTimeOut(tag)));
+    ret = AicpuAclKernelLaunch(localStream.ptr(), reinterpret_cast<void *>(&customInitTask),
+        sizeof(customInitTask), binHandle_, kernelName, true, timeOut);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[%s] AicpuAclKernelLaunch failed, return [%d].", __func__, ret);
+        ReleaseChannelParam(channelParam);
+        return ret;
+    }
+    ret = hcclStreamSynchronize(localStream.ptr(), CommConfiger::GetInstance().GetCommConfigExecTimeOut(tag));
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[%s] hcclStreamSynchronize failed, return [%d].", __func__, ret);
+        ReleaseChannelParam(channelParam);
+        return ret;
+    }
 
     // 将device侧的channelList拷贝回host侧的channelList
-    CHK_RET(hrtMemSyncCopy(channelList, listNum * sizeof(ChannelHandle),
+    ret = hrtMemSyncCopy(channelList, listNum * sizeof(ChannelHandle),
                     deviceChannelList.ptr(), listNum * sizeof(ChannelHandle),
-                    HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_DEVICE_TO_HOST));
+                    HcclRtMemcpyKind::HCCL_RT_MEMCPY_KIND_DEVICE_TO_HOST);
+    if (ret != HCCL_SUCCESS) {
+        HCCL_ERROR("[%s] hrtMemSyncCopy device to host failed, return [%d].", __func__, ret);
+        ReleaseChannelParam(channelParam);
+        return ret;
+    }
 
     // 手动释放channelParam中申请的内存
     CHK_RET(ReleaseChannelParam(channelParam));
