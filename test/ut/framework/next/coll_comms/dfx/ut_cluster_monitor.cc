@@ -570,7 +570,7 @@ TEST_F(ClusterMonitorTest, Ut_GetConnectRank_When_Normal_Expect_Success)
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
 
-static Hccl::LocalId GetLocalIdStub(Hccl::RankGraph* self, Hccl::RankId rankId)
+static Hccl::LocalId GetLocalIdStub(const Hccl::RankGraph& self, Hccl::RankId rankId)
 {
     if (rankId == 0) {
         return 0;
@@ -578,7 +578,7 @@ static Hccl::LocalId GetLocalIdStub(Hccl::RankGraph* self, Hccl::RankId rankId)
     return 1;
 }
 
-static Hccl::NetInstance* GetNetInstanceByRankIdStub(Hccl::RankGraph* self, u32 netLayer, Hccl::RankId rankId)
+static Hccl::NetInstance* GetNetInstanceByRankIdStub(Hccl::RankGraph& self, u32 netLayer, Hccl::RankId rankId)
 {
     static Hccl::InnerNetInstance netInstance0(0, "netInstance0");
     static Hccl::InnerNetInstance netInstance1(0, "netInstance1");

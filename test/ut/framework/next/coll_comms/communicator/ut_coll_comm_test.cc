@@ -37,7 +37,7 @@ HcclResult StubCollCommUrmaHrtMalloc(void **devPtr, u64 size, bool Level2Address
     return HCCL_SUCCESS;
 }
 
-HcclResult StubGetForDestroyAicpuComm(u32 offset, u32 length, u8* value)
+HcclResult StubGetForDestroyAicpuComm(hccl::HDCommunicate& self, u32 offset, u32 length, u8* value)
 {
     Hccl::KfcExecStatus opInfo;
     opInfo.kfcStatus = Hccl::KfcStatus::DESTROY_AICPU_COMM_DONE;
@@ -313,7 +313,9 @@ TEST_F(TestCollComm, Ut_GetMyRankId_When_RankIdSet_Expect_ReturnCorrectRankId)
 
 TEST_F(TestCollComm, Ut_DestroyAicpuComm_When_NoAicpuComm_Expect_Success)
 {
-    hccl::CollComm coll(nullptr, 0, "ut_destroy", hccl::ManagerCallbacks{});
+    hccl::ManagerCallbacks callbacks;
+    callbacks.getAicpuCommState = []() { return false; };
+    hccl::CollComm coll(nullptr, 0, "ut_destroy", callbacks);
     HcclResult ret = coll.DestroyAicpuComm();
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
