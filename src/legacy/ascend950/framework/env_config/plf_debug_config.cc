@@ -42,7 +42,9 @@ static u64 ParseDebugConfig(const char* envName, u64 domainMask)
         } else if ((domainMask & PLF_DATA_OP) && strcasecmp(subConfig, "DATA_OP") == 0) {
             mask = PLF_DATA_OP;
         } else {
-            HCCL_WARNING("%s:%s subConfig:%s is ignored", envName, env, subConfig);
+            HCCL_ERROR("%s:%s subConfig:%s is not supported", envName, env, subConfig);
+            free(configDup);
+            return result;
         }
         if (invert) {
             result &= ~mask;
