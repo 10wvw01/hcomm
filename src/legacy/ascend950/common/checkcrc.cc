@@ -31,7 +31,7 @@ HcclResult CheckCrc::AddCrc(u32 crcValue)
 {
     HCCL_INFO("crcValue[%u]", crcValue);
     crcTable_.push_back(crcValue);
-    HCCL_INFO("num[%llu]", crcTable_.size());
+    HCCL_INFO("num[%zu]", crcTable_.size());
     return HCCL_SUCCESS;
 }
 
@@ -54,7 +54,7 @@ HcclResult CheckCrc::GetCrc(u32 num, u32 *crcAddr)
     }
 
     if (num != crcTable_.size()) {
-        HCCL_ERROR("[Get][Crc]errNo[0x%016llx] num error inputNum[%u], localNum[%llu]",
+        HCCL_ERROR("[Get][Crc]errNo[0x%016llx] num error inputNum[%u], localNum[%zu]",
             HCCL_ERROR_CODE(HCCL_E_INTERNAL), num, crcTable_.size());
         return HCCL_E_INTERNAL;
     }
@@ -125,7 +125,7 @@ HcclResult CheckCrc::CalcStringCrc(const char *str, u32 *crcValue)
     CHK_PRT_RET(strLength <= 0, \
         HCCL_ERROR("[Calc][StringCrc]String is empty, String length[%d].", strLength), HCCL_E_PARA);
     CHK_PRT_RET(strLength > FILE_MAX_LENGTH, \
-        HCCL_ERROR("[Calc][StringCrc]String length is over than %d bytes.", FILE_MAX_LENGTH), HCCL_E_PARA);
+        HCCL_ERROR("[Calc][StringCrc]String length is over %d bytes.", FILE_MAX_LENGTH), HCCL_E_PARA);
 
     // 计算并设置CRC值
     CHK_RET(this->Calc32Crc(str, static_cast<u64>(strLength), crcValue));

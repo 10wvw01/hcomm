@@ -227,7 +227,7 @@ vector<NetInstance::Path> RankGraph::GetPaths(u32 netLayer, RankId sRankId, Rank
         return paths;
     }
 
-    HCCL_DEBUG("[RankGraph][GetPaths] netLayer[%u] sRankId[%d] dRankId[%d] pathsize[%u].", netLayer, sRankId, dRankId,
+    HCCL_DEBUG("[RankGraph][GetPaths] netLayer[%u] sRankId[%d] dRankId[%d] pathsize[%zu].", netLayer, sRankId, dRankId,
                paths.size());
     return paths;
 }
@@ -819,7 +819,7 @@ std::vector<char> RankGraph::GetPackedData(const std::vector<std::pair<u32, Rank
     for (const auto &it : netLayerRankPairs) {
         auto paths = GetPaths(it.first, myRank_, it.second);
         numVec.push_back(paths.size());
-        HCCL_DEBUG("RankGraph::GetPackedData: netLayer=%u, srcRank=%u, dstRank=%u", it.first, myRank_, it.second);
+        HCCL_DEBUG("RankGraph::GetPackedData: netLayer=%u, srcRank=%d, dstRank=%d", it.first, myRank_, it.second);
         for (const auto &path : paths) {
             links.emplace_back(path);
             HCCL_DEBUG("RankGraph::GetPackedData: %s", links.back().Describe().c_str());
@@ -840,7 +840,7 @@ std::vector<char> RankGraph::GetPackedData(const std::vector<std::pair<u32, Rank
         binaryStream << it.first;
         binaryStream << it.second;
         binaryStream << numVec[idx];
-        HCCL_DEBUG("netLayer=%u, RankId=%u, num=%u", it.first, it.second, numVec[idx]);
+        HCCL_DEBUG("netLayer=%u, RankId=%d, num=%u", it.first, it.second, numVec[idx]);
         idx++;
     }
 

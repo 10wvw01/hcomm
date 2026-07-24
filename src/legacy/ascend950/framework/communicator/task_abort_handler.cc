@@ -94,7 +94,7 @@ int32_t ProcessTaskAbortHandleCallback(int32_t deviceLogicId, aclrtDeviceTaskAbo
     CHK_PTR_NULL(args);
     auto &commVector = *(static_cast<std::vector<HcclCommunicator *> *>(args));
     HCCL_INFO("[NsRecovery][Callback] ProcessTaskAbortHandleCallback begin, deviceLogicId [%d], stage [%d], commVector "
-              "size [%lu]",
+              "size [%zu]",
               deviceLogicId, stage, commVector.size());
     const std::chrono::seconds localtimeout = std::chrono::seconds(timeout);
 
@@ -138,7 +138,7 @@ HcclResult TaskAbortHandler::Register(HcclCommunicator *communicator)
 {
     std::lock_guard<std::mutex> lock(vecMutex);
     commVector.push_back(communicator);
-    HCCL_INFO("TaskAbortHandler::Register success, commVector size is [%lu]", commVector.size());
+    HCCL_INFO("TaskAbortHandler::Register success, commVector size is [%zu]", commVector.size());
 
     return HCCL_SUCCESS;
 }
@@ -146,14 +146,14 @@ HcclResult TaskAbortHandler::Register(HcclCommunicator *communicator)
 HcclResult TaskAbortHandler::UnRegister(HcclCommunicator *communicator)
 {
     std::lock_guard<std::mutex> lock(vecMutex);
-    HCCL_INFO("TaskAbortHandler::UnRegister Begin, commVector size is [%lu]", commVector.size());
+    HCCL_INFO("TaskAbortHandler::UnRegister Begin, commVector size is [%zu]", commVector.size());
     auto it = std::find(commVector.begin(), commVector.end(), communicator);
     if (it != commVector.end()) {
         commVector.erase(it);
     } else {
         HCCL_WARNING("TaskAbortHandler::UnRegister, comm not found.");
     }
-    HCCL_INFO("TaskAbortHandler::UnRegister finish, commVector size is [%lu]", commVector.size());
+    HCCL_INFO("TaskAbortHandler::UnRegister finish, commVector size is [%zu]", commVector.size());
     return HCCL_SUCCESS;
 }
 }

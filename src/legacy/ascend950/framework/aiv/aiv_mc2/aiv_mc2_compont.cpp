@@ -55,7 +55,7 @@ void AddCclBuffer(HcclCombinOpParam &combinOpParam, uint64_t bufferSize, uint64_
     combinOpParam.windowsIn[rankId]  = bufferAddr;
     combinOpParam.windowsOut[rankId] = bufferAddr + winInSize;
 
-    HCCL_RUN_INFO("hcclCombinOpParam info: bufferSize = [%llu], windowsIn[%d] = [%llu], windowsOut[%d] = [%llu]",
+    HCCL_RUN_INFO("hcclCombinOpParam info: bufferSize = [%llu], windowsIn[%u] = [%llu], windowsOut[%u] = [%llu]",
                   combinOpParam.winSize, rankId, combinOpParam.windowsIn[rankId], rankId,
                   combinOpParam.windowsOut[rankId]);
 }
@@ -149,7 +149,7 @@ void AivMc2Compont::GenerateAivUrmaCommContext(HcclCombinOpParam &combinOpParam)
                   "headAddr[%llx], tailAddr[%llx], dbAddr[%llx], tp_id[%u]", wq.jettyId, wq.sqVA, wq.wqeSize, 
                   wq.sqDepth, wq.headAddr, wq.tailAddr, wq.dbAddr, wq.tp_id);
         for (size_t i = 0; i < 16; i++) { // 遍历rmtEid
-            HCCL_INFO("[AivMc2Compont][GenerateAivUrmaCommContext]rmtEid[%llu][%u]", i, wq.rmtEid[i]);
+            HCCL_INFO("[AivMc2Compont][GenerateAivUrmaCommContext]rmtEid[%zu][%u]", i, wq.rmtEid[i]);
         }
         HCCL_INFO("[AivMc2Compont][GenerateAivUrmaCommContext]rmtObjId[%u]", wq.rmtObjId);
     }
@@ -168,7 +168,7 @@ void AivMc2Compont::GenerateAivUrmaCommContext(HcclCombinOpParam &combinOpParam)
 
 void AivMc2Compont::AivMC2AllocCommRes(Mc2Tiling *mc2TilingPtr) const
 {
-    HCCL_INFO("AivMC2AllocCommRes start");
+        HCCL_INFO("AivMC2AllocCommRes start");
     auto insQueue = make_shared<InsQueue>();
 
     auto                            collService = dynamic_cast<CollServiceDeviceMode *>(comm->GetCollService());
@@ -198,7 +198,7 @@ void AivMc2Compont::AivMC2AllocCommRes(Mc2Tiling *mc2TilingPtr) const
 
 void AivMc2Compont::AivMC2AllocCommResV2(Mc2InitTilingInner *mc2TilingPtr) const
 {
-        HCCL_INFO("AivMC2AllocCommRes start");
+    HCCL_INFO("AivMC2AllocCommResV2 start");
     auto insQueue = make_shared<InsQueue>();
 
     auto                            collService = dynamic_cast<CollServiceDeviceMode *>(comm->GetCollService());

@@ -31,7 +31,7 @@ void ConnectionsBuilder::BatchBuild(const std::string &opTag, const vector<LinkD
         }
         pendingLinks.emplace_back(link);
     }
-    HCCL_INFO("[%s]opTag[%s] links size[%u], pendingLinks size[%u]", __func__, opTag.c_str(), links.size(), pendingLinks.size());
+    HCCL_INFO("[%s]opTag[%s] links size[%zu], pendingLinks size[%zu]", __func__, opTag.c_str(), links.size(), pendingLinks.size());
 
     if (pendingLinks.empty()) {
         return;

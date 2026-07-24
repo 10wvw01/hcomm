@@ -570,7 +570,7 @@ void CollServiceDeviceMode::GeneratorAivSuperKernelArgs(const AivOpArgs &aivOpAr
 HcclResult CollServiceDeviceMode::GetAlgExecParam(bool clearEnable, u32 numBlocks, void *&commContext, u64 &len)
 {
     auto op = comm->GetCurrentCollOperator();
-    HCCL_INFO("[CollServiceDeviceMode][%s] op[%p] sendCount[%u], recvCount[%u]",
+    HCCL_INFO("[CollServiceDeviceMode][%s] op[%p] sendCount[%llu], recvCount[%llu]",
             __func__, op,
             op->all2AllDataDes.sendCount,
             op->all2AllDataDes.recvCount);

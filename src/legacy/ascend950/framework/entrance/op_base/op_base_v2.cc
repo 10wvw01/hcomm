@@ -2449,10 +2449,10 @@ HcclResult WaitAllCommReady(s32 deviceLogicId)
         }
         HrtResetDevice(deviceLogicId);
     } catch (HcclException &e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return e.GetErrorCode();
     } catch (std::exception &e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return HCCL_E_INTERNAL;
     } catch (...) {
         HCCL_ERROR("Unknown error occurs!");

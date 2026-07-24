@@ -86,7 +86,7 @@ static void PrintBackTrace(HcclException &e)
 {
     auto backTraces = e.GetBackTraceStrings();
     std::for_each(backTraces.begin(), backTraces.end(), [](string item) {
-        HCCL_INFO(item.c_str());
+        HCCL_INFO("%s", item.c_str());
     });
 }
 
@@ -101,11 +101,11 @@ HcclResult CommunicatorImpl::Init(const CommParams &commParams, const std::strin
             InitRankGraph(ranktableM);
             CHK_RET(InitCommResource(commParams));
         } catch (HcclException &e) {
-            HCCL_ERROR(e.what());
+            HCCL_ERROR("%s", e.what());
             PrintBackTrace(e);
             return e.GetErrorCode();
         } catch (exception &e) {
-            HCCL_ERROR(e.what());
+            HCCL_ERROR("%s", e.what());
             return HcclResult::HCCL_E_INTERNAL;
         } catch (...) {
             HCCL_ERROR("Unknown error occurs!");
@@ -198,11 +198,11 @@ HcclResult CommunicatorImpl::Init(const CommParams &commParams, const RankTableI
             InitRankGraph(ranktable);
             CHK_RET(InitCommResource(commParams));
         } catch (HcclException &e) {
-            HCCL_ERROR(e.what());
+            HCCL_ERROR("%s", e.what());
             PrintBackTrace(e);
             return e.GetErrorCode();
         } catch (exception &e) {
-            HCCL_ERROR(e.what());
+            HCCL_ERROR("%s", e.what());
             return HcclResult::HCCL_E_INTERNAL;
         } catch (...) {
             HCCL_ERROR("Unknown error occurs!");
@@ -250,11 +250,11 @@ HcclResult CommunicatorImpl::Init(const CommParams &commParams, std::unique_ptr<
             InitDpuKernel();
             SetCommStatus(CommStatus::COMM_READY);
         } catch (HcclException &e) {
-            HCCL_ERROR(e.what());
+            HCCL_ERROR("%s", e.what());
             PrintBackTrace(e);
             return e.GetErrorCode();
         } catch (exception &e) {
-            HCCL_ERROR(e.what());
+            HCCL_ERROR("%s", e.what());
             return HcclResult::HCCL_E_INTERNAL;
         } catch (...) {
             HCCL_ERROR("Unknown error occurs!");
@@ -343,7 +343,7 @@ HcclResult CommunicatorImpl::CreateSubComm(const CommParams &subCommParams, cons
             // 创建子虚拟拓扑
             std::unique_ptr<RankGraph> subRankGraph = rankGraph->CreateSubRankGraph(rankIds);
             subCommImpl->rankIdsVec = rankIds;
-            HCCL_INFO("[%s]rankIds size[%u], rankIdsVec size[%u]", __func__, rankIds.size(), subCommImpl->rankIdsVec.size());
+            HCCL_INFO("[%s]rankIds size[%zu], rankIdsVec size[%zu]", __func__, rankIds.size(), subCommImpl->rankIdsVec.size());
             // 初始化子通信域
             CHK_RET(subCommImpl->Init(subCommParams, subRankGraph, subConfig, devLogicId));
             auto rankIpPortMap = GetSocketManager().GetSubCommDeviceServerListenPortMap(rankIds);
@@ -463,7 +463,7 @@ static void FastCcuLaunchSaveDfxTaskInfo(const CommunicatorImpl &comm, const Tas
     std::unique_ptr<TaskInfo> taskInfo = std::make_unique<TaskInfo>(streamId, taskId, remoteRankId, taskParam,
         comm.GetMirrorTaskManager().GetCurrDfxOpInfo(), isMaster);
  
-    HCCL_INFO("Begin to AddTaskInfo: streamId[%lu], taskId[%lu], remoteRankId[%u].", streamId, taskId, remoteRankId);
+    HCCL_INFO("Begin to AddTaskInfo: streamId[%u], taskId[%u], remoteRankId[%u].", streamId, taskId, remoteRankId);
     comm.GetMirrorTaskManager().AddTaskInfo(std::move(taskInfo));
 }
 
@@ -709,14 +709,14 @@ HcclResult CommunicatorImpl::LoadOpbasedCollOp(const CollOpParams &opParams, voi
         SetCommStatus(CommStatus::COMM_READY);
     } catch (HcclException &e) {
         SetCommStatus(CommStatus::COMM_READY);
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         PrintBackTrace(e);
         u32 idxHcclException = GetSubmittedOpCnt();
         HCCL_ERROR("SubmittedOpCnt: %u, OperatorParams: %s", idxHcclException, opParams.Describe().c_str());
         return e.GetErrorCode();
     } catch (exception &e) {
         SetCommStatus(CommStatus::COMM_READY);
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         u32 idxException = GetSubmittedOpCnt();
         HCCL_ERROR("SubmittedOpCnt: %u, OperatorParams: %s", idxException, opParams.Describe().c_str());
         return HcclResult::HCCL_E_INTERNAL;
@@ -772,19 +772,19 @@ HcclResult CommunicatorImpl::AllocCollOpResource(const CollOpParams &opParams, v
         SetCommStatus(CommStatus::COMM_READY);
     } catch (HcclException &e) {
         SetCommStatus(CommStatus::COMM_READY);
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         PrintBackTrace(e);
         HCCL_ERROR("AllocCollOpResource OperatorParams: %s", opParams.Describe().c_str());
         return e.GetErrorCode();
     } catch (exception &e) {
         SetCommStatus(CommStatus::COMM_READY);
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         HCCL_ERROR("AllocCollOpResource OperatorParams: %s", opParams.Describe().c_str());
         return HcclResult::HCCL_E_INTERNAL;
     } catch (...) {
         SetCommStatus(CommStatus::COMM_READY);
         HCCL_ERROR("AllocCollOpResource OperatorParams: %s", opParams.Describe().c_str());
-        HCCL_ERROR("Unkown error occurs!");
+        HCCL_ERROR("Unknown error occurs!");
         return HcclResult::HCCL_E_INTERNAL;
     }
     return HcclResult::HCCL_SUCCESS;
@@ -803,14 +803,14 @@ HcclResult CommunicatorImpl::CalcCollOffloadOpRes(const OpType opType, u64 dataS
                 = StringFormat("[CommunicatorImpl][%s] Error occurs when call collAlgComponent.CalcResOffload, "
                                "error code: %d",
                                __func__, errCode);
-            HCCL_ERROR(msg.c_str());
+            HCCL_ERROR("%s", msg.c_str());
             return errCode;
         }
     } catch (HcclException &e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return e.GetErrorCode();
     } catch (exception &e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return HcclResult::HCCL_E_INTERNAL;
     } catch (...) {
         HCCL_ERROR("Unknown error occurs!");
@@ -829,10 +829,10 @@ HcclResult CommunicatorImpl::SetCollOffloadSlaveStreams(const std::string &opTag
         RegisterOffloadSlaveStreams(opTag, slaveStreams);
         HCCL_INFO("[CommunicatorImpl][%s] end.", __func__);
     } catch (HcclException &e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return e.GetErrorCode();
     } catch (exception &e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return HcclResult::HCCL_E_INTERNAL;
     } catch (...) {
         HCCL_ERROR("Unknown error occurs!");
@@ -851,10 +851,10 @@ HcclResult CommunicatorImpl::SetCollOffloadScratchBuf(const std::string &opTag,
         RegisterOffloadScratchBuffer(opTag, scratchMemPtr, requiredScratchMemSize);
         HCCL_INFO("[CommunicatorImpl][%s] end.", __func__);
     } catch (HcclException &e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return e.GetErrorCode();
     } catch (exception &e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return HcclResult::HCCL_E_INTERNAL;
     } catch (...) {
         HCCL_ERROR("Unknown error occurs!");
@@ -947,11 +947,11 @@ HcclResult CommunicatorImpl::LoadOffloadCollOp(std::string &opTag, const CollOpP
         opIndex++;
     } catch (HcclException &e) {
         SetCommStatus(CommStatus::COMM_READY);
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return e.GetErrorCode();
     } catch (exception &e) {
         SetCommStatus(CommStatus::COMM_READY);
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return HcclResult::HCCL_E_INTERNAL;
     } catch (...) {
         SetCommStatus(CommStatus::COMM_READY);
@@ -1773,11 +1773,11 @@ HcclResult CommunicatorImpl::AllocCommResource(void *mc2Tiling, void **commConte
         WaitReady();
         collService->AllocCommResource(mc2Tiling, commContext, acceleratorState);
     } catch (HcclException &e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         PrintBackTrace(e);
         return e.GetErrorCode();
     } catch (exception &e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return HcclResult::HCCL_E_INTERNAL;
     } catch (...) {
         HCCL_ERROR("Unknown error occurs!");
@@ -1796,11 +1796,11 @@ HcclResult CommunicatorImpl::GetCcuTaskInfo(void *tilingData, void *ccuTaskGroup
         WaitReady();
         collService->GetCcuTaskInfo(tilingData, ccuTaskGroup);
     } catch (HcclException &e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         PrintBackTrace(e);
         return e.GetErrorCode();
     } catch (exception &e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return HcclResult::HCCL_E_INTERNAL;
     } catch (...) {
         HCCL_ERROR("Unknown error occurs!");
@@ -2173,13 +2173,13 @@ HcclResult CommunicatorImpl::RecoverComm(SnapShotComm &snapShotComm, u32 stepPar
         } catch (HcclException &e) {
             // 异常时状态返回IDLE
             SetCommStatus(CommStatus::COMM_IDLE);
-            HCCL_ERROR(e.what());
+            HCCL_ERROR("%s", e.what());
             PrintBackTrace(e);
             return e.GetErrorCode();
         } catch (exception &e) {
             // 异常时状态返回IDLE
             SetCommStatus(CommStatus::COMM_IDLE);
-            HCCL_ERROR(e.what());
+            HCCL_ERROR("%s", e.what());
             return HcclResult::HCCL_E_INTERNAL;
         } catch (...) {
             // 异常时状态返回IDLE
@@ -2236,13 +2236,13 @@ HcclResult CommunicatorImpl::RecoverComm(const SnapShotSubComm &snapShotSubComm,
         } catch (HcclException &e) {
             // 异常时状态返回IDLE
             SetCommStatus(CommStatus::COMM_IDLE);
-            HCCL_ERROR(e.what());
+            HCCL_ERROR("%s", e.what());
             PrintBackTrace(e);
             return e.GetErrorCode();
         } catch (exception &e) {
             // 异常时状态返回IDLE
             SetCommStatus(CommStatus::COMM_IDLE);
-            HCCL_ERROR(e.what());
+            HCCL_ERROR("%s", e.what());
             return HcclResult::HCCL_E_INTERNAL;
         } catch (...) {
             // 异常时状态返回IDLE
@@ -2286,13 +2286,13 @@ HcclResult CommunicatorImpl::RecoverSubComm(const SnapShotSubComm &snapShotSubCo
     } catch (HcclException &e) {
         // 异常时状态返回IDLE
         SetCommStatus(CommStatus::COMM_IDLE);
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         PrintBackTrace(e);
         return e.GetErrorCode();
     } catch (exception &e) {
         // 异常时状态返回IDLE
         SetCommStatus(CommStatus::COMM_IDLE);
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return HcclResult::HCCL_E_INTERNAL;
     } catch (...) {
         // 异常时状态返回IDLE
@@ -2703,7 +2703,7 @@ void CommunicatorImpl::ExecAlgSelect(const CollOpParams &opParams, const OpMode 
         auto dataSize = opParams.count * DataTypeSizeGet(opParams.dataType);
         THROW<NotSupportException>(
             "[CommunicatorImpl][ExecAlgSelect] failed. Error code :%u, opType[%s], opMode[%s], accState[%s], "
-            "dataType[%s], reduceOp[%s]. Current algName[%s],algos[0]:[%u],algos[1]:[%u],algos[2]:[%u],algos[3]:[%u], dataSize[%u Bytes] .",
+            "dataType[%s], reduceOp[%s]. Current algName[%s],algos[0]:[%u],algos[1]:[%u],algos[2]:[%u],algos[3]:[%u], dataSize[%llu Bytes] .",
             ret, opParams.opType.Describe().c_str(), opMode.Describe().c_str(),
             opExecuteConfig.accState.Describe().c_str(), opParams.dataType.Describe().c_str(),
             opParams.reduceOp.Describe().c_str(), curAlgName.c_str(), algos[0], algos[1], algos[2], algos[3], dataSize);
@@ -3266,7 +3266,7 @@ HcclResult CommunicatorImpl::LaunchDpuKernel(aclrtFuncHandle &funcHandle)
     hostArgs.shareHBM = tagDpuShmemArgsMap_[DPUTAG].connectType_ == HOST_DEVICE_CONNECT_TYPE_UB ? tagDpuShmemArgsMap_[DPUTAG].va_ : tagDpuShmemArgsMap_[DPUTAG].accessVA_;
     hostArgs.deviceId = devLogicId;
     hostArgs.taskexceptionVa = tagDpuShmemArgsMap_[DPUTASKEXCEPTION].connectType_ == HOST_DEVICE_CONNECT_TYPE_UB ? tagDpuShmemArgsMap_[DPUTASKEXCEPTION].va_ : tagDpuShmemArgsMap_[DPUTASKEXCEPTION].accessVA_;
-    HCCL_INFO("[CommunicatorImpl::%s] DpuKernelLaunchParam{commId:%s; memorySize:%u; shareHBM:%p; taskexceptionVa:%p}",
+    HCCL_INFO("[CommunicatorImpl::%s] DpuKernelLaunchParam{commId:%s; memorySize:%llu; shareHBM:%p; taskexceptionVa:%p}",
               __func__, hostArgs.commId.c_str(), hostArgs.memorySize, hostArgs.shareHBM, hostArgs.taskexceptionVa);
     CHK_RET(SaveDpuStreamId());
     size_t               argsSize = sizeof(hostArgs);
@@ -3619,13 +3619,13 @@ HcclResult CommunicatorImpl::GetNetLayers(uint32_t **netLayers, uint32_t *netLay
         *netLayerNum = num;
         return HCCL_SUCCESS;
     } catch (const InvalidParamsException& e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return HCCL_E_PARA;
     } catch (const NullPtrException& e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return HCCL_E_PTR;
     } catch (const std::exception& e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return HCCL_E_INTERNAL;
     }
 }
@@ -3677,13 +3677,13 @@ HcclResult CommunicatorImpl::GetInstSizeListByNetLayer(uint32_t netLayer, uint32
         *listSize = size;
         return HCCL_SUCCESS;
     } catch (const InvalidParamsException& e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return HCCL_E_PARA;
     } catch (const NullPtrException& e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return HCCL_E_PTR;
     } catch (const std::exception& e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return HCCL_E_INTERNAL;
     }
 }
@@ -3798,13 +3798,13 @@ HcclResult CommunicatorImpl::GetLinks(uint32_t netLayer, uint32_t srcRank, uint3
         *listSize = linkListVec.size();
         return HCCL_SUCCESS;
     } catch (const InvalidParamsException& e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return HCCL_E_PARA;
     } catch (const NullPtrException& e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return HCCL_E_PTR;
     } catch (const std::exception& e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return HCCL_E_INTERNAL;
     }
 }
@@ -3829,13 +3829,13 @@ HcclResult CommunicatorImpl::GetTopoInstsByLayer(uint32_t netLayer, uint32_t **t
 
         return HCCL_SUCCESS;
     } catch (const InvalidParamsException &e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return HCCL_E_PARA;
     } catch (const NullPtrException &e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return HCCL_E_PTR;
     } catch (const std::exception &e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return HCCL_E_INTERNAL;
     }
 }
@@ -3869,13 +3869,13 @@ HcclResult CommunicatorImpl::GetTopoType(uint32_t netLayer, uint32_t topoInstId,
         }
         return HCCL_E_PARA;
     } catch (const InvalidParamsException& e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return HCCL_E_PARA;
     } catch (const NullPtrException& e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return HCCL_E_PTR;
     } catch (const std::exception& e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return HCCL_E_INTERNAL;
     }
 }
@@ -3902,13 +3902,13 @@ HcclResult CommunicatorImpl::GetRanksByTopoInst(uint32_t netLayer, uint32_t topo
         *rankNum = ranksVec.size();
         return HCCL_SUCCESS;
     } catch (const InvalidParamsException &e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return HCCL_E_PARA;
     } catch (const NullPtrException &e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return HCCL_E_PTR;
     } catch (const std::exception &e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return HCCL_E_INTERNAL;
     }
 }
@@ -3921,13 +3921,13 @@ HcclResult CommunicatorImpl::GetInstSizeByNetLayer(uint32_t netLayer, uint32_t* 
         *rankNum = static_cast<uint32_t>(num);
         return HCCL_SUCCESS;
     } catch (const InvalidParamsException& e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return HCCL_E_PARA;
     } catch (const NullPtrException& e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return HCCL_E_PTR;
     } catch (const std::exception& e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return HCCL_E_INTERNAL;
     }
 }
@@ -4144,7 +4144,7 @@ ErrorMessageReport CommunicatorImpl::GetAicpuTaskException()
             sizeof(errorMessage), reinterpret_cast<uint8_t *>(&errorMessage));
         if (ret != HCCL_SUCCESS)
         {
-            HCCL_ERROR("GetAicpuTaskException get aicpu task exception failed.ret[%u]", ret);
+            HCCL_ERROR("GetAicpuTaskException get aicpu task exception failed.ret[%d]", ret);
         }
     } else {
         HCCL_ERROR("GetAicpuTaskException kfcStatusTransferD2H is nullptr");

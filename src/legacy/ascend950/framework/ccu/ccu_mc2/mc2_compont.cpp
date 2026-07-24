@@ -24,9 +24,9 @@ Mc2Compont::~Mc2Compont()
     auto deviceLogicId = comm->GetDeviceLogicId();
     for (const auto &server : ccuServerMap) {
         auto ret = InsExeQue::DeregisterExtendInstruction(deviceLogicId, server.first);
-        HCCL_INFO("[Mc2Compont:%s]Destroy ccuServer execId[%u]", __func__, server.first);
+        HCCL_INFO("[Mc2Compont:%s]Destroy ccuServer execId[%llu]", __func__, server.first);
         if (ret != HcclResult::HCCL_SUCCESS) {
-            HCCL_ERROR("DeregisterExtendInstruction execId[%u] failed, ret[%d]", server.first, ret);
+            HCCL_ERROR("DeregisterExtendInstruction execId[%llu] failed, ret[%d]", server.first, ret);
         }
     }
     ccuServerMap.clear();
@@ -109,7 +109,7 @@ static bool GetArgSizeFlag(std::vector<std::vector<CcuTaskParam>> &taskParams)
 std::vector<CcuTaskParam> Mc2Compont::GetCcuTaskInfo(void *tilingData)
 {
     HCCL_INFO("%s start.", __func__);
-    HCCL_INFO("tilingData=%llu", tilingData);
+    HCCL_INFO("tilingData=%p", tilingData);
     std::vector<std::vector<CcuTaskParam>> taskParams;
     std::vector<CcuTaskParam> ccuTaskParam;
     if(tilingData == nullptr) {
@@ -126,7 +126,7 @@ std::vector<CcuTaskParam> Mc2Compont::GetCcuTaskInfo(void *tilingData)
     // 校验curExecId是否有效
     if (ccuServerMap.find(curExecId) == ccuServerMap.end()) {
         THROW<Hccl::InternalException>(
-            StringFormat("CcuServer not find, curExecId[%llu], ccuServerSize[%d]", curExecId, ccuServerMap.size()));
+            StringFormat("CcuServer not find, curExecId[%llu], ccuServerSize[%zu]", curExecId, ccuServerMap.size()));
     }
 
     CcuTaskArgMc2 ccuTaskArg(tokenInfo);
@@ -138,7 +138,7 @@ std::vector<CcuTaskParam> Mc2Compont::GetCcuTaskInfo(void *tilingData)
     for (auto &task : taskParams) {
         if (task.size() != 1) {
             THROW<Hccl::InternalException>(
-                StringFormat("Task Num In TaskParams Should Be 1, While It Is %d", task.size()));
+                StringFormat("Task Num In TaskParams Should Be 1, While It Is %zu", task.size()));
         }
         if (argSizeFlag) {
             task[0].argSize = 1;
@@ -159,7 +159,7 @@ void Mc2Compont::Alloc()
 {
     // inputMem给算法编排使用，只需要申请一次，按照最大数据类型申请
     inputMem = std::make_shared<DevBuffer>(dataCount * DataTypeSizeGet(DataType::INT64) * comm->GetRankSize());
-    HCCL_INFO("[Mc2Compont][Alloc]inputMem addr[%p] size = [%llu]", inputMem->GetAddr(), inputMem->GetSize());
+    HCCL_INFO("[Mc2Compont][Alloc]inputMem addr[%p] size = [%zu]", inputMem->GetAddr(), inputMem->GetSize());
     for(uint32_t i = 0; i < MAX_OP_NUM; i++) {
         combinOpParam.opType[i] = 0;
         combinOpParam.algorithmType[i] = 0;
@@ -196,7 +196,7 @@ void Mc2Compont::Alloc()
 void Mc2Compont::AllocV2()
 {
     inputMem = std::make_shared<DevBuffer>(dataCount * DataTypeSizeGet(DataType::INT64) * comm->GetRankSize());
-    HCCL_INFO("[Mc2Compont][AllocV2]inputMem addr[%p] size = [%llu]", inputMem->GetAddr(), inputMem->GetSize());
+    HCCL_INFO("[Mc2Compont][AllocV2]inputMem addr[%p] size = [%zu]", inputMem->GetAddr(), inputMem->GetSize());
     for(uint32_t i = 0; i < MAX_OP_NUM; i++) {
         combinOpParam.opType[i] = 0;
         combinOpParam.algorithmType[i] = 0;

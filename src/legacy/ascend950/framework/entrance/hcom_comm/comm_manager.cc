@@ -64,10 +64,10 @@ HcclResult CcuResAllocAndCtxMgrInit(s32 deviceLogicId)
         CcuResBatchAllocator::GetInstance(deviceLogicId);
         CtxMgrImp::GetInstance(deviceLogicId);
     } catch (HcclException &e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return e.GetErrorCode();
     } catch (exception &e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return HcclResult::HCCL_E_INTERNAL;
     } catch (...) {
         HCCL_ERROR("Unknown error occurs!");
@@ -76,9 +76,6 @@ HcclResult CcuResAllocAndCtxMgrInit(s32 deviceLogicId)
     return HcclResult::HCCL_SUCCESS;
 }
 
-// 规避默认析构顺序导致单例调用接口时序错误，架构优化后必须删除
-// 析构含时序要求接口的单例应在此声明
-// 声明顺序与期望析构顺序相反
 HcclResult CallSingletons()
 {
     s32 deviceLogicId = 0;
@@ -100,10 +97,10 @@ HcclResult CallSingletons()
         HostSocketHandleManager::GetInstance(); // host网卡需要
         TpManager::GetInstance(deviceLogicId);
     } catch (HcclException &e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return e.GetErrorCode();
     } catch (exception &e) {
-        HCCL_ERROR(e.what());
+        HCCL_ERROR("%s", e.what());
         return HcclResult::HCCL_E_INTERNAL;
     } catch (...) {
         HCCL_ERROR("Unknown error occurs!");
@@ -540,7 +537,7 @@ static HcclResult GetRankTableInfo(const char *rankTablePath, std::string &rankt
     HCCL_INFO("waiting for json file load complete");
     u64 ranktableFileSize = GetFileSize(resolvedPath);
     if (ranktableFileSize > RANKTABLE_FILE_MAX_SIZE || ranktableFileSize <= 0) {
-        HCCL_ERROR("[GetRankTableInfo] ranktablefile size: %u, ranktable must be greater than 0 and less than %u", ranktableFileSize, RANKTABLE_FILE_MAX_SIZE);
+        HCCL_ERROR("[GetRankTableInfo] ranktablefile size: %llu, ranktable must be greater than 0 and less than %llu", ranktableFileSize, RANKTABLE_FILE_MAX_SIZE);
         return HCCL_E_OPEN_FILE_FAILURE;
     }
 

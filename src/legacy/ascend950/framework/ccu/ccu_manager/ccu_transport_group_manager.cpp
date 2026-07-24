@@ -37,7 +37,7 @@ CcuTransportGroup *CcuTransportGroupMgr::Get(const LinkGroup &linkGrp)
         return linkGrpIter->second.get();
     }
     HCCL_WARNING("[CcuTransportGroupMgr::%s] CcuTransportGroup does not existed, "
-                 "errNo[0x%016llx], RankGroup size:%u",  __func__,
+                 "errNo[0x%016llx], RankGroup size:%zu",  __func__,
                  HCCL_ERROR_CODE(HcclResult::HCCL_E_PTR), linkGrp.GetLinks().size());
     return nullptr;
 }
@@ -76,7 +76,7 @@ CcuTransportGroup *CcuTransportGroupMgr::CreateTransportGroupByLinkGrp(const Lin
     // TransportGroup如果创建失败，则返回nullptr，不抛异
     if (newTransportGroup->GetGrpStatus() != TransportGrpStatus::INIT) {
         auto msg = StringFormat("[CcuTransportGroupMgr::%s] Fail to create transportGroup", __func__);
-        HCCL_WARNING(msg.c_str());
+        HCCL_WARNING("%s", msg.c_str());
         return nullptr;
     }
     linkGrp2TransportGrpMap[linkGrp] = std::move(newTransportGroup);

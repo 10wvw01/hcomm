@@ -302,7 +302,7 @@ HcclResult RegisterBinaryKernel(const char* funcName, const aclrtBinHandle binHa
     aclrtFuncHandle funcHandle;
     aclError aclRet = aclrtBinaryGetFunction(binHandle, funcName, &funcHandle);
     CHK_PRT_RET(aclRet != ACL_SUCCESS,
-        HCCL_ERROR("[RegisterBinaryKernel]errNo[0x%016llx] get function from binary error.", aclRet),
+        HCCL_ERROR("[RegisterBinaryKernel]errNo[%d] get function from binary error.", aclRet),
         HCCL_E_NOT_FOUND);
     
     g_aivFuncMap[stubFunc] = funcHandle;
@@ -362,7 +362,7 @@ HcclResult GetMinAndMaxNpuSchedTimeOut(u64 &minNpuSchedTimeout, u64 &maxNpuSched
     // NPU超时范围(1, 254) * interval
     minNpuSchedTimeout = MIN_NPU_TIMEOUT * interval;
     maxNpuSchedTimeout = MAX_NPU_TIMEOUT * interval;
-    HCCL_INFO("GetMinAndMaxNpuSchedTimeOut minNpuSchedTimeout[%u]us, maxNpuSchedTimeout[%u]us.",
+    HCCL_INFO("GetMinAndMaxNpuSchedTimeOut minNpuSchedTimeout[%llu]us, maxNpuSchedTimeout[%llu]us.",
         minNpuSchedTimeout, maxNpuSchedTimeout);
     return HCCL_SUCCESS;
 }
@@ -389,7 +389,7 @@ u32 GetAivTimeout() {
     timeout = (timeoutUsInt < minNpuSchedTimeout) ? minNpuSchedTimeout
                 : (timeoutUsInt > maxNpuSchedTimeout) ? maxNpuSchedTimeout
                 : timeoutUsInt;
-    HCCL_INFO("[GetAivTimeout]timeout[%u]us, execTimeOut[%.2f]s, minNpuSchedTimeout[%u]us, maxNpuSchedTimeout[%u]us.",
+    HCCL_INFO("[GetAivTimeout]timeout[%u]us, execTimeOut[%.2f]s, minNpuSchedTimeout[%llu]us, maxNpuSchedTimeout[%llu]us.",
         timeout, execTimeOut, minNpuSchedTimeout, maxNpuSchedTimeout);
 
     return timeout;
@@ -445,7 +445,7 @@ HcclResult ExecuteKernelLaunchInner(const AivOpArgs &opArgs, void* args, u32 arg
         &cfg, args, argsSize, nullptr, 0);
     if (aclRet == ACL_ERROR_RT_INVALID_HANDLE) {
         aclError aclGetRet = aclrtBinaryGetFunction(g_binHandle, g_aivNameMap[stubFunc].c_str(), &funcHandle);
-        CHK_PRT_RET(aclGetRet != ACL_SUCCESS, HCCL_ERROR("[RegisterBinaryKernel]errNo[0x%016llx] get function from binary error.", aclRet),
+        CHK_PRT_RET(aclGetRet != ACL_SUCCESS, HCCL_ERROR("[RegisterBinaryKernel]errNo[%d] get function from binary error.", aclRet),
             HCCL_E_NOT_FOUND);
         aclRet = aclrtLaunchKernelWithHostArgs(funcHandle, opArgs.numBlocks, opArgs.stream,
             &cfg, args, argsSize, nullptr, 0);

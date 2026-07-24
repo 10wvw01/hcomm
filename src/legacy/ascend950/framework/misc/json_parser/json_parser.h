@@ -97,9 +97,9 @@ template <typename T> void JsonParser::ParseInformation(nlohmann::json &parseInf
     try {
         parseInformation = nlohmann::json::parse(information);
     } catch (const nlohmann::json::parse_error &e) {
-        HCCL_ERROR("JSON parse error: %s at byte %d", e.what(), e.byte);
+        HCCL_ERROR("JSON parse error: %s at byte %zu", e.what(), e.byte);
         THROW<InvalidParamsException>(StringFormat("[Parse][Information] errNo[0x%016llx] load allocated resource to "
-                                                   "json fail. JSON parse error: %s at byte %d"
+                                                   "json fail. JSON parse error: %s at byte %zu"
                                                    "please check json input!",
                                                    HCOM_ERROR_CODE(HcclResult::HCCL_E_PARA), e.what(), e.byte));
     } catch (const nlohmann::json::exception &e) {
