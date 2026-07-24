@@ -57,7 +57,7 @@ RegisteredCcuCtxMgr::~RegisteredCcuCtxMgr()
         for (auto &execIdInfo : registeredId.second) {
             InsExeQue::ExtInsExeEntityId entityId = static_cast<InsExeQue::ExtInsExeEntityId>(execIdInfo.second);
             InsExeQue::DeregisterExtendInstruction(devLogicId, entityId);
-            HCCL_INFO("[RegisteredCcuCtxMgr:%s]Destroy execId[%u]", __func__, entityId);
+            HCCL_INFO("[RegisteredCcuCtxMgr:%s]Destroy execId[%llu]", __func__, entityId);
         }
     }
 

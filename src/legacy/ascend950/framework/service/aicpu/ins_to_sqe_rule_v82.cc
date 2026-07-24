@@ -180,7 +180,7 @@ void Interpret(const InsLocalCopy &ins, const StreamLite &stream, ResMgrFetcher 
         
         auto taskId = stream.GetRtsq()->GetTaskId();
         stream.GetRtsq()->SdmaCopy(src, dst, blockSize, 0); // 待确认， PART_ID是否固定设置为 0
-        HCCL_INFO("InsLocalCopy srcA:0x%llx dstA:0x%llx,size=0x%llx", src, dst, blockSize);
+        HCCL_INFO("InsLocalCopy srcA:0x%llu dstA:0x%llu,size=0x%llu", src, dst, blockSize);
         TaskParam taskParam{};
         taskParam.taskType              = TaskParamType::TASK_SDMA;
         taskParam.beginTime             = ProfGetCurCpuTimestamp();
@@ -221,7 +221,7 @@ void Interpret(const InsLocalCopyExtend &ins, const StreamLite &stream, ResMgrFe
     
         auto taskId = stream.GetRtsq()->GetTaskId();
         stream.GetRtsq()->SdmaCopy(src, dst, blockSize, 0); // 待确认， PART_ID是否固定设置为 0
-        HCCL_INFO("InsLocalCopyExtend srcA:0x%llx dstA:0x%llx,size=0x%llx", src, dst, blockSize);
+        HCCL_INFO("InsLocalCopyExtend srcA:0x%llu dstA:0x%llu,size=0x%llu", src, dst, blockSize);
         TaskParam taskParam{};
         taskParam.taskType              = TaskParamType::TASK_SDMA;
         taskParam.beginTime             = ProfGetCurCpuTimestamp();
@@ -278,7 +278,7 @@ void Interpret(const InsLocalReduce &ins, const StreamLite &stream, ResMgrFetche
     auto taskId = stream.GetRtsq()->GetTaskId();
     stream.GetRtsq()->SdmaReduce(src, dst, ins.GetSrcSlice().GetSize(), 0, reduceIn); // 待确认， PART_ID是否固定设置为 0
 
-    HCCL_INFO("InsLocalReduce srcA:0x%llx dstA:0x%llx,size=0x%llx", src, dst, ins.GetSrcSlice().GetSize());
+    HCCL_INFO("InsLocalReduce srcA:0x%llu dstA:0x%llu,size=0x%llu", src, dst, ins.GetSrcSlice().GetSize());
     TaskParam taskParam{};
     taskParam.taskType              = TaskParamType::TASK_REDUCE_INLINE;
     taskParam.beginTime             = ProfGetCurCpuTimestamp();
@@ -707,7 +707,7 @@ void Interpret(const InsAicpuReduce &insAicpuReduce, const StreamLite &stream, R
     void *src = reinterpret_cast<void *>(srcPtr->GetAddr() + insAicpuReduce.GetSrcSlice().GetOffset());
     insAicpuReduce.RunAicpuReduce(dst, insAicpuReduce.GetDstSlice().GetSize(), src, insAicpuReduce.GetSrcSlice().GetSize(),
                    insAicpuReduce.GetDataType(), insAicpuReduce.GetReduceOp());
-    HCCL_INFO("InsAicpuReduce srcA:0x%p dstA:0x%p, size=0x%llx", src, dst, insAicpuReduce.GetSrcSlice().GetSize());
+    HCCL_INFO("InsAicpuReduce srcA:0x%p dstA:0x%p, size=0x%llu", src, dst, insAicpuReduce.GetSrcSlice().GetSize());
     auto taskId = stream.GetRtsq()->GetTaskId();
     TaskParam taskParam{};
     taskParam.taskType              = TaskParamType::TASK_REDUCE_INLINE;

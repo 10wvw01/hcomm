@@ -209,7 +209,7 @@ BaseMemTransport *MemTransportManager::CreateOffloadMemTransport(const std::stri
 
 void MemTransportManager::DumpNotReadyTransportsOpbased()
 {
-    HCCL_ERROR("Dump opbased timeout transport info, transport size[%u]", newOpbasedTransports.size());
+    HCCL_ERROR("Dump opbased timeout transport info, transport size[%zu]", newOpbasedTransports.size());
     for (auto linkIt = newOpbasedTransports.begin(); linkIt != newOpbasedTransports.end(); ++linkIt) {
         auto transportPtr = opTagOpbasedMap[linkIt->first].get();
         HCCL_ERROR("Transport info[%s]", transportPtr->Describe().c_str());
@@ -220,7 +220,7 @@ void MemTransportManager::DumpNotReadyTransportsOpbased()
 
 void MemTransportManager::DumpNotReadyTransportsOffload(const std::string &opTag)
 {
-    HCCL_ERROR("Dump offload timeout transport info, transport size[%u]", newOffloadTransports[opTag].size());
+    HCCL_ERROR("Dump offload timeout transport info, transport size[%zu]", newOffloadTransports[opTag].size());
     for (auto linkIt = newOffloadTransports[opTag].begin(); linkIt != newOffloadTransports[opTag].end(); ++linkIt) {
         auto transportPtr = opTagOffloadMap[opTag][linkIt->first].get();
         HCCL_ERROR("Transport info[%s]", transportPtr->Describe().c_str());
@@ -348,7 +348,7 @@ bool MemTransportManager::IsAllTransportReady()
 
 void MemTransportManager::BatchBuildOpbasedTransports(const vector<LinkData> &links)
 {
-    HCCL_INFO("Batch build opbased transports start, link num is [%u]", links.size());
+    HCCL_INFO("Batch build opbased transports start, link num is [%zu]", links.size());
     for (auto &link : links) {
         if (opTagOpbasedMap.find(link) != opTagOpbasedMap.end()) {
             HCCL_WARNING("linkData=%s already exists, do not need to create transport", link.Describe().c_str());
@@ -360,7 +360,7 @@ void MemTransportManager::BatchBuildOpbasedTransports(const vector<LinkData> &li
 
 void MemTransportManager::BatchBuildOffloadTransports(const std::string &opTag, const vector<LinkData> &links)
 {
-    HCCL_INFO("Batch build offload transports start, link num is [%u]", links.size());
+    HCCL_INFO("Batch build offload transports start, link num is [%zu]", links.size());
     for (auto &link : links) {
         if (opTagOffloadMap.find(opTag) != opTagOffloadMap.end()
             && opTagOffloadMap[opTag].find(link) != opTagOffloadMap[opTag].end()) {
@@ -729,7 +729,7 @@ BaseMemTransport *MemTransportManager::RecoverOffloadMemTransport(const std::str
 // 输入说明：vector<LinkData> &links：linkData数据
 void MemTransportManager::BatchRecoverOpbasedTransports(const vector<LinkData> &links)
 {
-    HCCL_INFO("BatchRecoverOpbasedTransports start, link num is [%u]", links.size());
+    HCCL_INFO("BatchRecoverOpbasedTransports start, link num is [%zu]", links.size());
     for (auto &link : links) {
         // 校验transport是否已经构建
         if (opTagOpbasedMap.find(link) != opTagOpbasedMap.end()) {
@@ -746,7 +746,7 @@ void MemTransportManager::BatchRecoverOpbasedTransports(const vector<LinkData> &
 //          std::string &opTag：commId，通信域标记
 void MemTransportManager::BatchRecoverOffloadTransports(const std::string &opTag, const vector<LinkData> &links)
 {
-    HCCL_INFO("BatchRecoverOffloadTransports start, link num is [%u]", links.size());
+    HCCL_INFO("BatchRecoverOffloadTransports start, link num is [%zu]", links.size());
     for (auto &link : links) {
         // 校验transport是否已经构建
         if (opTagOffloadMap.find(opTag) != opTagOffloadMap.end() 
@@ -827,7 +827,7 @@ void MemTransportManager::Clear()
 
 void MemTransportManager::UpdateOffloadTransports()
 {
-    HCCL_INFO("[UpdateOffloadTransports] start, opTagOffloadMap size is [%u]", opTagOffloadMap.size());
+    HCCL_INFO("[UpdateOffloadTransports] start, opTagOffloadMap size is [%zu]", opTagOffloadMap.size());
     for (auto &it : opTagOffloadMap){
         std::string opTag = it.first;
         HCCL_INFO("[UpdateOffloadTransports] start, opTag[%s]", opTag.c_str());
@@ -922,7 +922,7 @@ BaseMemTransport *MemTransportManager::CreateOneSidedTransport(const LinkData &l
 
 void MemTransportManager::BatchBuildOneSidedTransports(const vector<LinkData> &links)
 {
-    HCCL_INFO("Batch build opbased transports start, link num is [%u]", links.size());
+    HCCL_INFO("Batch build opbased transports start, link num is [%zu]", links.size());
     for (auto &link : links) {
         if (opTagOpbasedMap.find(link) != opTagOpbasedMap.end()) {
             HCCL_WARNING("linkData=%s already exists, do not need to create transport", link.Describe().c_str());
@@ -985,7 +985,7 @@ BaseMemTransport *MemTransportManager::CreateUrmaDirectTransport(const LinkData 
 
 void MemTransportManager::BatchBuildUrmaDirectTransports(const vector<LinkData> &links) 
 {
-    HCCL_INFO("Batch build urma direct transports start, link num is [%u]", links.size());
+    HCCL_INFO("Batch build urma direct transports start, link num is [%zu]", links.size());
     for (auto &link : links) {
         if (urmaDirectMap_.find(link) != urmaDirectMap_.end()) {
             HCCL_WARNING("linkData=%s already exists, do not need to create transport", link.Describe().c_str());

@@ -387,7 +387,7 @@ void RmaConnManager::WaitUboeSocketReady(Socket *socket, const LinkData &linkDat
         }
         if ((std::chrono::steady_clock::now() - startTime) >= timeout) {
             string timeoutMsg = StringFormat("WaitUboeSocketReady timeout, commId[%s].", comm->GetId().c_str());
-            HCCL_ERROR(timeoutMsg.c_str());
+            HCCL_ERROR("%s", timeoutMsg.c_str());
             THROW<InternalException>(timeoutMsg);
         }
     }
@@ -416,7 +416,7 @@ void RmaConnManager::SendExchangeData(Socket *socket, const LinkData &linkData)
     socket->SendAsync(sendData.data(), sendData.size());
     exchangeDataSize = sendData.size();
  
-    HCCL_INFO("send data %s, size=%llu", linkData.Describe().c_str(), exchangeDataSize);
+    HCCL_INFO("send data %s, size=%u", linkData.Describe().c_str(), exchangeDataSize);
 }
 
 void RmaConnManager::RecvExchangeData(Socket *socket, const LinkData &linkData)
@@ -424,12 +424,12 @@ void RmaConnManager::RecvExchangeData(Socket *socket, const LinkData &linkData)
     recvData.resize(exchangeDataSize);
     socket->RecvAsync(reinterpret_cast<u8 *>(recvData.data()), recvData.size());
 
-    HCCL_INFO("recv data %s, size=%llu", linkData.Describe().c_str(), recvData.size());
+    HCCL_INFO("recv data %s, size=%zu", linkData.Describe().c_str(), recvData.size());
 }
 
 void RmaConnManager::RecvDataProcess(const LinkData &linkData)
 {
-    HCCL_INFO("RecvDataProcess: link=%s, size=%llu, exchangeDataSize=%u", linkData.Describe().c_str(), recvData.size(),
+    HCCL_INFO("RecvDataProcess: link=%s, size=%zu, exchangeDataSize=%u", linkData.Describe().c_str(), recvData.size(),
                exchangeDataSize);
     BinaryStream binaryStream(recvData);
     Ipv4UnPack(binaryStream);

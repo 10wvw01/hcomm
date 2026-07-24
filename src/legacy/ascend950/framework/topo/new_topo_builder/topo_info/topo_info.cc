@@ -150,8 +150,8 @@ string TopoInfo::Describe() const
     description += StringFormat("version=%s", version.c_str());
     description += StringFormat(", peer_count=%u", peerCount);
     description += StringFormat(", edge_count=%u", edgeCount);
-    description += StringFormat(", Peers.size=%u", peers.size());
-    description += StringFormat(", Edges.size=%u", edges.size());
+    description += StringFormat(", Peers.size=%zu", peers.size());
+    description += StringFormat(", Edges.size=%zu", edges.size());
     description += "}";
     return description;
 }
@@ -185,14 +185,14 @@ TopoInfo::TopoInfo(BinaryStream &binaryStream)
     size_t edgesSize = 0;
     binaryStream >> edgesSize;
 
-    HCCL_INFO("[TopoInfo] version is [%s], peerCount is [%u], edgeCount is [%u], peers size is [%u], edges size is [%u]", 
+    HCCL_INFO("[TopoInfo] version is [%s], peerCount is [%u], edgeCount is [%u], peers size is [%zu], edges size is [%zu]", 
     version.c_str(), peerCount, edgeCount, peers.size(), edgesSize);
     for (u32 i = 0; i < edgesSize; i++) {
         u32 edgeInfoIndex = 0;
         binaryStream >> edgeInfoIndex; // key
         size_t edgeSize = 0;
         binaryStream >> edgeSize;
-        HCCL_INFO("[TopoInfo] edges key is [%u], value size is [%u]", edgeInfoIndex, edgeSize);
+        HCCL_INFO("[TopoInfo] edges key is [%u], value size is [%zu]", edgeInfoIndex, edgeSize);
         for (u32 j = 0; j < edgeSize; j++) { // value
             EdgeInfo edge(binaryStream);
             edges[edgeInfoIndex].emplace_back(edge);
@@ -208,12 +208,12 @@ void TopoInfo::GetBinStream(BinaryStream &binaryStream) const
         it.GetBinStream(binaryStream);
     }
     binaryStream << edges.size();
-    HCCL_INFO("[TopoInfo::GetBinStream] version is [%s], peerCount is [%u], edgeCount is [%u], peers size is [%u], edges size is [%u]", 
+    HCCL_INFO("[TopoInfo::GetBinStream] version is [%s], peerCount is [%u], edgeCount is [%u], peers size is [%zu], edges size is [%zu]", 
     version.c_str(), peerCount, edgeCount, peers.size(), edges.size());
     for (auto &it : edges) {
         binaryStream << it.first;
         binaryStream << it.second.size();
-        HCCL_INFO("[TopoInfo::GetBinStream] edges key is [%u], value size is [%u]", it.first, it.second.size());
+        HCCL_INFO("[TopoInfo::GetBinStream] edges key is [%u], value size is [%zu]", it.first, it.second.size());
         for (auto &edge : it.second) {
             edge.GetBinStream(binaryStream);
         }

@@ -69,7 +69,7 @@ void CollServiceDefaultImpl::UpdateUbCiIfNeed(const std::string &opTag)
     if (updatingUbCiEvent == nullptr) {
         HCCL_INFO("updatingUbCiEvent is null");
         std::vector<DevUbConnection *> devUbConns = GetStarsPollUbConns(comm->GetRmaConnManager().GetOpTagConns(opTag));
-        HCCL_INFO("starsPoll devUbConns size: %lu", devUbConns.size());
+        HCCL_INFO("starsPoll devUbConns size: %zu", devUbConns.size());
         if (IfNeedUpdatingUbCi(devUbConns)) {
             HCCL_INFO("need update ub ci");
             ubCiUpdaterMgr->SaveConnsCi(opTag);

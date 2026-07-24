@@ -129,7 +129,7 @@ HcclResult HcomCheckGroupNameV2(const char *group)
             string errReason = "please check groupLen that is out of range, range[1," + std::to_string(GROUP_NAME_MAX_LEN ) + "]";
             RPT_INPUT_ERR(true, "EI0003", vector<string>({"ccl_op", "value", "parameter", "expect"}),\
                 vector<string>({"HcomCheckGroupNameV2", std::to_string(groupLen), "group name", errReason}));
-            HCCL_ERROR("[Check][GroupName]errNo[0x%llx] group name[%s] length[%lu] is invalid",
+            HCCL_ERROR("[Check][GroupName]errNo[0x%llx] group name[%s] length[%u] is invalid",
                 HCCL_E_PARA, group, groupLen);
             return HCCL_E_PARA;
         }
@@ -212,7 +212,7 @@ HcclResult HcomCheckOpParamV2(const char *tag, const u64 count, const HcclDataTy
     CHK_RET(HcomCheckOpParamV2(tag, count, dataType));
 
     if (stream == nullptr) {
-        HCCL_ERROR("[Check][Stream]errNo[0x%016llx] stream is NULL.", HCCL_E_PTR);
+        HCCL_ERROR("[Check][Stream]errNo[0x%llx] stream is NULL.", HCCL_E_PTR);
         RPT_INPUT_ERR(true, "EI0003", vector<string>({"ccl_op", "value", "parameter", "expect"}),\
             vector<string>({"HcomCheckOpParamV2", "NULL", "stream", 
             "please check stream that should not be nullptr"}));
@@ -267,7 +267,7 @@ HcclResult HcomCheckReductionOpV2(const HcclReduceOp op)
         RPT_INPUT_ERR(true, "EI0003", vector<string>({"ccl_op", "value", "parameter", "expect"}),\
             vector<string>({"HcomCheckReductionOpV2",  GetReduceOpEnumStrV2(op), "op",
             "one of " + supportedList}));
-        HCCL_ERROR("[Check][ReductionOp]errNo[0x%016llx] Op:[%s] not supported", HCCL_E_PARA,
+        HCCL_ERROR("[Check][ReductionOp]errNo[0x%llx] Op:[%s] not supported", HCCL_E_PARA,
             GetReduceOpEnumStrV2(op).c_str());
         return HCCL_E_NOT_SUPPORT;
     }
@@ -289,7 +289,7 @@ HcclResult HcomCheckProdDataTypeV2(const HcclDataType dataType)
         RPT_INPUT_ERR(true, "EI0003", vector<string>({"ccl_op", "value", "parameter", "expect"}),\
             vector<string>({"HcomCheckProdDataTypeV2", GetDataTypeEnumStrV2(dataType), "dataType", 
             "one of " + supportedList}));
-        HCCL_ERROR("[Check][ProdDataType]errNo[0x%016llx] DataType:[%s] not supported PROD", HCCL_E_PARA,
+        HCCL_ERROR("[Check][ProdDataType]errNo[0x%llx] DataType:[%s] not supported PROD", HCCL_E_PARA,
             GetDataTypeEnumStrV2(dataType).c_str());
         return HCCL_E_NOT_SUPPORT;
     }
@@ -436,8 +436,8 @@ HcclResult HcomCheckAlltoAllVCEmptyV2(const void *sendBuf, const void *sendCount
 HcclResult HcomCheckUserRankV2(const u32 totalRanks, const u32 userRank)
 {
     if (userRank >= totalRanks) {
-        HCCL_ERROR("[Check][UserRank]errNo[0x%016llx] userRank:[%u] is out of range[0 ~ %u]",
-            HCOM_ERROR_CODE(HCCL_E_PARA), userRank, totalRanks - 1);
+        HCCL_ERROR("[Check][UserRank]errNo[0x%llx] userRank:[%u] is out of range[0 ~ %u]",
+            HCCL_E_PARA, userRank, totalRanks - 1);
         return HCCL_E_PARA;
     }
     return HCCL_SUCCESS;

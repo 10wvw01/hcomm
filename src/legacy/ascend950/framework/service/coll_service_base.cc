@@ -63,7 +63,7 @@ void CollServiceBase::RegisterCclLocRmaBuffer() const // 注册CCL buffer
 
 void CollServiceBase::RegisterCclBuffer(const std::vector<LinkData> &links) const
 {
-    HCCL_INFO("RegisterCclBuffer reg links.size(%u)", links.size());
+    HCCL_INFO("RegisterCclBuffer reg links.size(%zu)", links.size());
     CHECK_NULLPTR(comm, "[CollServiceBase::RegisterCclBuffer] comm is nullptr!");
     for (auto &link : links) {
         PortData portData = link.GetLocalPort();
@@ -223,7 +223,7 @@ void CollServiceBase::WaitOpbasedTransportReady() const
         if ((std::chrono::steady_clock::now() - startTime) >= timeout) {  
             string timeoutMsg = StringFormat("WaitOpbasedTransportReady timeout, commId[%s].", comm->GetId().c_str());
             RPT_INPUT_ERR(true, "EI0006", std::vector<std::string>({"reason"}), std::vector<std::string>({timeoutMsg}));
-            HCCL_ERROR(timeoutMsg.c_str());
+            HCCL_ERROR("%s", timeoutMsg.c_str());
             comm->GetMemTransportManager()->DumpNotReadyTransportsOpbased();
             THROW<InternalException>(timeoutMsg);
         }
@@ -246,7 +246,7 @@ void CollServiceBase::WaitOffloadTransportReady(const std::string &opTag) const
             string timeoutMsg = StringFormat("WaitOffloadTransportReady timeout, opTag[%s] commId[%s].", opTag.c_str(),
                                              comm->GetId().c_str());
             RPT_INPUT_ERR(true, "EI0006", std::vector<std::string>({"reason"}), std::vector<std::string>({timeoutMsg}));
-            HCCL_ERROR(timeoutMsg.c_str());
+            HCCL_ERROR("%s", timeoutMsg.c_str());
             comm->GetMemTransportManager()->DumpNotReadyTransportsOffload(opTag);
             THROW<InternalException>(timeoutMsg);
         }

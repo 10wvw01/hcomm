@@ -51,7 +51,7 @@ static HcclResult CheckPodReplace(vector<NewRankInfo> &changeRanks, const vector
     for (u32 i = 0; i < snapshotRankIndex.size(); ++i) {
         u32 snapshotRankId = snapshotRanks[snapshotRankIndex[i]].rankId;
         if (changeRankMap.find(snapshotRankId) == changeRankMap.end()) {
-            HCCL_ERROR("[%s] full frame replacement check failed, rankId[%d] not found.", __func__, snapshotRanks[snapshotRankIndex[i]].rankId);
+            HCCL_ERROR("[%s] full frame replacement check failed, rankId[%u] not found.", __func__, snapshotRanks[snapshotRankIndex[i]].rankId);
             return HCCL_E_PARA;
         } else {
             rankPair.push_back({snapshotRankIndex[i], changeRankMap[snapshotRankId]});
@@ -78,7 +78,7 @@ static HcclResult CheckPodReplace(vector<NewRankInfo> &changeRanks, const vector
             isSnapshotReplace = true;
             continue;
         } else {
-            HCCL_ERROR("[%s] full frame replacement check failed, localId[%d] not match, rankId[%d].", __func__, snapshotRank.localId, snapshotRank.rankId);
+            HCCL_ERROR("[%s] full frame replacement check failed, localId[%u] not match, rankId[%u].", __func__, snapshotRank.localId, snapshotRank.rankId);
             return HCCL_E_PARA;
         }
     }

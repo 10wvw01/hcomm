@@ -271,7 +271,7 @@ HcclResult HcclOneSidedConn::BatchBufferSlice(const HcclOneSideOpDesc *oneSideDe
             = static_cast<LocalUbRmaBuffer *>(localRmaBufferSlice[i].buf)->GetTokenId();
         hostBatchPutGetLocalBufferSliceBufs[i].tokenValue
             = static_cast<LocalUbRmaBuffer *>(localRmaBufferSlice[i].buf)->GetTokenValue();
-        HCCL_INFO("hostBatchPutGetLocalBufferSliceBufs, addr=0x%llx, size=0x%llx",
+        HCCL_INFO("hostBatchPutGetLocalBufferSliceBufs, addr=0x%llu, size=0x%llu",
                   hostBatchPutGetLocalBufferSliceBufs[i].addr, hostBatchPutGetLocalBufferSliceBufs[i].size);
 
         hostBatchPutGetRemoteBufferSliceBufs[i].addr = remoteRmaBufferSlice[i].addr;
@@ -280,7 +280,7 @@ HcclResult HcclOneSidedConn::BatchBufferSlice(const HcclOneSideOpDesc *oneSideDe
             = static_cast<RemoteUbRmaBuffer *>(remoteRmaBufferSlice[i].buf)->GetTokenId();
         hostBatchPutGetRemoteBufferSliceBufs[i].tokenValue
             = static_cast<RemoteUbRmaBuffer *>(remoteRmaBufferSlice[i].buf)->GetTokenValue();
-        HCCL_INFO("hostBatchPutGetRemoteBufferSliceBufs, addr=0x%llx, size=0x%llx",
+        HCCL_INFO("hostBatchPutGetRemoteBufferSliceBufs, addr=0x%llu, size=0x%llu",
                   hostBatchPutGetRemoteBufferSliceBufs[i].addr, hostBatchPutGetRemoteBufferSliceBufs[i].size);
     }
     return HCCL_SUCCESS;

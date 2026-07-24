@@ -379,7 +379,7 @@ CcuInsPreprocessor::~CcuInsPreprocessor()
 HcclResult CcuInsPreprocessor::RecoverCcuTransportCtx(const std::vector<LinkData> &links,
     vector<std::pair<LinkGroup, u32>> linkGroupPair)
 {
-    HCCL_INFO("[CcuInsPreprocessor::%s] start, links size[%u], linkGroupPair size[%u]", __func__, links.size(),
+    HCCL_INFO("[CcuInsPreprocessor::%s] start, links size[%zu], linkGroupPair size[%zu]", __func__, links.size(),
               linkGroupPair.size());
 
     CHK_RET(ccuComm.GetCcuJettyMgr()->PrepareCreate(links));
@@ -417,7 +417,7 @@ HcclResult CcuInsPreprocessor::RecoverCcuTransportConfirm()
     ccuComm.GetCcuTransportGrpMgr()->Confirm();
     ccuComm.GetCcuJettyMgr()->Confirm();
 
-    HCCL_INFO("[CcuInsPreprocessor::%s] confirm  resource end.", __func__);
+    HCCL_INFO("[CcuInsPreprocessor::%s] confirm resource end.", __func__);
     return HCCL_SUCCESS;
 }
 
