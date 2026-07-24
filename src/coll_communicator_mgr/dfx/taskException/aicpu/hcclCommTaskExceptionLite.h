@@ -45,7 +45,7 @@ private:
     HcclResult HandleExceptionCqe();
     HcclResult GetThreadCqe(hccl::Thread* thread, rtLogicCqReport_t &cqeException, CqeStatus &cqeStatus);
     HcclResult ProcessCqe(CollCommAicpu *aicpuComm, const rtLogicCqReport_t &exceptionInfo, const CqeStatus &cqeStatus,
-        const std::vector<std::pair<std::string, CollCommAicpuMgr *>> &aicpuCommInfo, Hccl::StreamLite *streamLite);
+        const std::vector<std::pair<std::string, CollCommAicpuMgr *>> &aicpuCommInfo);
 
     // errMsg上报到host
     HcclResult ReportErrMsg(CollCommAicpu *aicpuComm, const rtLogicCqReport_t &exceptionInfo, const bool canRetry);
