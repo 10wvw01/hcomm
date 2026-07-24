@@ -1870,6 +1870,13 @@ HcclResult HcclCommInitRootInfoInner(uint32_t nRanks, const HcclRootInfo *rootIn
         sizeof(HcclRootHandle)), HCCL_E_MEMORY);
     rootHandle.identifier[ROOTINFO_INDENTIFIER_MAX_LENGTH - 1] = '\0';
 
+    HcclOpInfoCtx &opBaseHcom = GetHcclOpInfoCtx();
+    const std::string commIdentifier = rootHandle.identifier;
+    CHK_PRT_RET(opBaseHcom.opGroup2CommMap.find(commIdentifier) != opBaseHcom.opGroup2CommMap.end(),
+        HCCL_ERROR("[HcclCommInitRootInfoInner]errNo[0x%016llx] The comm name[%s] already exists in Group2Comm map.",
+                HCCL_ERROR_CODE(HCCL_E_PARA), commIdentifier.c_str()),
+        HCCL_E_PARA);
+
     /* 接口交互信息日志 */
     HCCL_RUN_INFO("Entry-HcclCommInitRootInfoInner:ranks[%u], rank[%u], rootinfo: host ip[%s] port[%u] "\
         "nicDeploy[%d] identifier[%s], deviceLogicId[%d]", nRanks, rank, rootHandle.ip, rootHandle.port,
