@@ -234,7 +234,7 @@ TEST_F(NsRecoveryProcessorTest, Ut_Resume_When_AICPU_ChannelUpdateFails_Expect_F
 
     aclrtBinHandle binHandle = nullptr;
     auto ret = processor_->Resume(binHandle);
-    EXPECT_EQ(ret, HcclResult::HCCL_SUCCESS);
+    EXPECT_EQ(ret, HcclResult::HCCL_E_INTERNAL);
 }
 
 TEST_F(NsRecoveryProcessorTest, Ut_StopLaunch_When_AICPUAndStopLaunchDone_Expect_Success) {
