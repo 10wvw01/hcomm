@@ -186,7 +186,7 @@ private:
 
     void SetFenceConfig(SqeConfigLite &cfg);
 
-    bool IsReportTask();
+    bool IsReportTask(const StreamLite &stream);
 
     void ExecProfiling(const std::vector<RmaBufferLite> &loc, const std::vector<Buffer> &rmt, 
                  const std::vector<BaseTransportLiteImpl::TransferOp> &transferOp, const StreamLite &stream, u32 taskId);
@@ -195,10 +195,6 @@ private:
     {
         if (callback_ != nullptr) {
             callback_(stream.GetSqId(), taskId, taskParam);
-        }
-
-        if (newCallback_ != nullptr) {
-            newCallback_(stream.GetSqId(), taskId, taskParam, reinterpret_cast<u64>(this));
         }
     }
 

@@ -9,25 +9,25 @@
  */
 #ifndef HCCL_COMM_PROFILING_LITE_H
 #define HCCL_COMM_PROFILING_LITE_H
-#include "mirror_task_manager_lite.h"
-#include "profiling_reporter_lite.h"
-#include "types.h"
+#include "new_profiling_reporter_lite.h"
+#include "hccl/hccl_types.h"
+#include <vector>
 
 namespace hccl {
 
 class HcclCommProfilingLite {
 public:
-    HcclCommProfilingLite(Hccl::DevId deviceId, Hccl::MirrorTaskManagerLite* mirrorTaskManagerLite);
+    HcclCommProfilingLite(u32 deviceId);
+    ~HcclCommProfilingLite();
     HcclResult Init();
-    void ReportAllTasks();
+    void ReportAllTasks(const std::vector<hccl::Thread*> &threads);
     void UpdateProfStat();
-    Hccl::MirrorTaskManagerLite* GetMirrorTaskManagerLite() const;
+    void ReportStreamTask(Hccl::TaskInfoCircularQueue *taskQueue);
     
 private:
-    Hccl::MirrorTaskManagerLite* mirrorTaskManagerLite_;
-    std::unique_ptr<Hccl::ProfilingReporterLite> profilingReporterLite_{nullptr};
+    Hccl::NewProfilingReporterLite* profilingReporterLite_{nullptr};
     bool initializedFlag_{false};
 };
 }
 
-#endif 
+#endif

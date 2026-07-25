@@ -10,10 +10,27 @@
 set(device_src_list
     ${CMAKE_CURRENT_SOURCE_DIR}/hcclCommProfilingLite.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/aicpu_ts_urma_dfx_kernel.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/new_profiling_handler_lite.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/new_profiling_reporter_lite.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/new_profiling_command_handle_lite.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/dl_new_prof_function_lite.cc
 )
 
 if(TARGET ccl_kernel)
     target_sources(ccl_kernel PRIVATE
         ${device_src_list}
+    )
+    target_include_directories(ccl_kernel PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+        ${HCOMM_DIR}/src/base_comm/resources/comm_engine_res/threads
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../..
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../../communicator/device
+    )
+endif()
+
+if(TARGET hccl_v2)
+    target_sources(hccl_v2 PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/new_profiling_handler_lite.cc
+        ${CMAKE_CURRENT_SOURCE_DIR}/dl_new_prof_function_lite.cc
     )
 endif()
