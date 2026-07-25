@@ -115,6 +115,10 @@ int32_t ExceptionCallBackDeamon::CheckExceptionCqe(hccl::Thread *thread, uint32_
 
     rtLogicCqReport_t cqeException{};
     dfx::CqeStatus cqeStatus = CqReportRecv(cqeQueryInput, cqeException);
+    if(CheckRepeatBySqeId(thread, devId, cqeException) != 0) {
+        return 0;
+    }
+    
     if (cqeStatus == dfx::CqeStatus::kCqeInnerError) {
         HCCL_ERROR("[ExceptionCallBackDeamon][CheckExceptionCqe] CqReportRecv internal error, "
             "devId[%u], streamId[%u], sqId[%u]", devId, streamLite->GetId(), streamLite->GetSqId());
@@ -132,10 +136,6 @@ int32_t ExceptionCallBackDeamon::CheckExceptionCqe(hccl::Thread *thread, uint32_
     HCCL_ERROR("[ExceptionCallBackDeamon][CheckExceptionCqe] CQE exception detected, "
         "devId[%u], streamId[%u], taskId[%u], errorCode[0x%x], errorType[0x%x]",
         devId, cqeException.streamId, cqeException.taskId, cqeException.errorCode, cqeException.errorType);
-
-    if(CheckRepeatBySqeId(thread, devId, cqeException) != 0) {
-        return 0;
-    }
 
     constexpr uint32_t TASK_ID_SHIFT_BITS = 16;
     uint32_t sqeId = (static_cast<uint32_t>(cqeException.taskId) << TASK_ID_SHIFT_BITS)
@@ -197,9 +197,9 @@ int32_t ExceptionCallBackDeamon::HandleExceptionCqe() {
             continue;
         }
         uint32_t sqId = streamLite->GetSqId();
-        if (!IsSqValid(localDevId, sqId)) {
-            continue;
-        }
+        // if (!IsSqValid(localDevId, sqId)) {
+        //     continue;
+        // }
 
         // u32 sqHead = 0U;
         // u32 sqTail = 0U;
