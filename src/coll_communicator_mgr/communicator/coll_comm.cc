@@ -439,16 +439,32 @@ HcclResult CollComm::InitHDCommunicate()
         return HCCL_E_PTR);
     CHK_RET(kfcStatusTransferD2H_->InitHost());
 
+    // 初始化aicpu进程重执行专用 host-device 共享内存
+    EXCEPTION_CATCH((opRetryControlTransferH2D_ =
+        std::make_shared<hccl::HDCommunicate>(deviceLogicId_, HCCL_HDC_TYPE_H2D, sizeof(Hccl::KfcCommand))),
+        return HCCL_E_PTR);
+    CHK_RET(opRetryControlTransferH2D_->InitHost());
+
+    EXCEPTION_CATCH((opRetryStatusTransferD2H_ =
+        std::make_shared<hccl::HDCommunicate>(deviceLogicId_, HCCL_HDC_TYPE_D2H, sizeof(Hccl::KfcExecStatus))),
+        return HCCL_E_PTR);
+    CHK_RET(opRetryStatusTransferD2H_->InitHost());
+
     return HCCL_SUCCESS;
 }
 
 HcclResult CollComm::GetHDCommunicate(
-    HDCommunicateParams &kfcControlTransferH2DParams, HDCommunicateParams &kfcStatusTransferD2HParams)
+    HDCommunicateParams &kfcControlTransferH2DParams, HDCommunicateParams &kfcStatusTransferD2HParams,
+    HDCommunicateParams &opRetryControlTransferH2DParams, HDCommunicateParams &opRetryStatusTransferD2HParams)
 {
     CHK_SMART_PTR_NULL(kfcControlTransferH2D_);
     CHK_SMART_PTR_NULL(kfcStatusTransferD2H_);
+    CHK_SMART_PTR_NULL(opRetryControlTransferH2D_);
+    CHK_SMART_PTR_NULL(opRetryStatusTransferD2H_);
     kfcControlTransferH2DParams = kfcControlTransferH2D_->GetCommunicateParams();
     kfcStatusTransferD2HParams = kfcStatusTransferD2H_->GetCommunicateParams();
+    opRetryControlTransferH2DParams = opRetryControlTransferH2D_->GetCommunicateParams();
+    opRetryStatusTransferD2HParams = opRetryStatusTransferD2H_->GetCommunicateParams();
     HCCL_INFO("%s success, group[%s]", __func__, commId_.c_str());
     return HCCL_SUCCESS;
 }

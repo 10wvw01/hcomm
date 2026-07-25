@@ -33,7 +33,7 @@
 #include "aicpu_hdc.h"
 #include "roce_transport_lite_impl.h"
 #include "hccl/hccl_types.h"
-#include "aicpu_hccl_def.h"
+#include "op_retry/aicpu/op_retry_lite.h"
 
 using namespace hccl;
 
@@ -74,40 +74,7 @@ public:
     HcclResult CheckIndOpExecStatus(bool timeout);
 
     // 重执行相关
-    void setRetryFlag() noexcept
-    {
-        retryFlag_.store(true);
-    }
-
-    void clearRetryFlag() noexcept
-    {
-        retryFlag_.store(false);
-    }
-
-    [[nodiscard]] bool needRetry() const noexcept
-    {
-        return retryFlag_.load();
-    }
-
-    void setKfcCommand(Hccl::KfcCommand cmd) noexcept
-    {
-        kfcCommand_.store(cmd);
-    }
-
-    [[nodiscard]] Hccl::KfcCommand getKfcCommand() const noexcept
-    {
-        return kfcCommand_.load();
-    }
-
-    void setOpRetrystate(Hccl::HcclOpExecFSM state) noexcept
-    {
-        opRetrystate_.store(state);
-    }
-
-    [[nodiscard]] Hccl::HcclOpExecFSM getOpRetrystate() const noexcept
-    {
-        return opRetrystate_.load();
-    }
+    hccl::OpRetryLitePtr GetOpRetryLitePtr();
 
 private:
     // 初始化
@@ -147,9 +114,9 @@ private:
     u32 index_{0};
 
     // 重执行相关
-    std::atomic<bool> retryFlag_{false};
-    std::atomic<Hccl::KfcCommand> kfcCommand_{Hccl::KfcCommand::NONE};
-    std::atomic<Hccl::HcclOpExecFSM> opRetrystate_{Hccl::HcclOpExecFSM::HCCL_OP_EXEC_FSM_INIT};
+    hccl::OpRetryLitePtr opRetryLitePtr_{nullptr};
+    std::shared_ptr<hccl::HDCommunicate> opRetryControlTransferH2D_{nullptr};
+    std::shared_ptr<hccl::HDCommunicate> opRetryStatusTransferD2H_{nullptr};
 };
 
 #endif // __COLL_COMM_AICPU_H__

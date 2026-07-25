@@ -356,7 +356,9 @@ namespace hccl
             return HCCL_SUCCESS;
         }
 
-        CHK_RET(collComm_->GetHDCommunicate(commAicpuParam_.kfcControlTransferH2DParams, commAicpuParam_.kfcStatusTransferD2HParams));
+        CHK_RET(collComm_->GetHDCommunicate(
+            commAicpuParam_.kfcControlTransferH2DParams, commAicpuParam_.kfcStatusTransferD2HParams,
+            commAicpuParam_.opRetryControlTransferH2DParams, commAicpuParam_.opRetryStatusTransferD2HParams));
         commAicpuParam_.userRank = collComm_->GetMyRankId();
         commAicpuParam_.userRankSize = collComm_->GetRankSize();
         commAicpuParam_.commConfig.taskExceptionEnable = Hccl::EnvConfig::GetInstance().GetLogConfig().GetDfsConfig().taskExceptionEnable;

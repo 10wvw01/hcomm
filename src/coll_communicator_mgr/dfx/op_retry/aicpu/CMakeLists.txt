@@ -9,7 +9,7 @@
 # -----------------------------------------------------------------------------------------------------------
 
 set(device_src_list
-    op_retry_func_lite.cc
+    op_retry_lite.cc
 )
 
 if(TARGET ccl_kernel)
