@@ -587,3 +587,122 @@ TEST_F(EnvConfigTest, Ut_GetRdmaMultiQpThreshold_OutOfRange_ReturnsException)
     EXPECT_THROW(rdmaConfig.Parse(), InvalidParamsException);
     unsetenv("HCCL_MULTI_QP_THRESHOLD");
 }
+
+// ==================== E1-E7: HCCL_RDMA_QP_PORT_CONFIG_PATH ====================
+// These cases use real filesystem (mkdtemp, write cfg file) so realpath is NOT mocked.
+// They follow the same setenv/unsetenv pattern as other EnvRdmaConfig tests above.
+
+static std::string CreateTempDirForQpPort()
+{
+    char tpl[] = "/tmp/hcomm_ut_qpport_XXXXXX";
+    char *dir = mkdtemp(tpl);
+    return (dir != nullptr) ? std::string(dir) : "";
+}
+
+static void RemoveDirRecursive(const std::string &dir)
+{
+    std::string cmd = "rm -rf " + dir;
+    (void)system(cmd.c_str());
+}
+
+static void WriteCfgFile(const std::string &dir, const std::string &content)
+{
+    std::string filePath = dir + "/MultiQpSrcPort.cfg";
+    std::ofstream out(filePath.c_str(), std::ofstream::out);
+    out << content;
+    out.close();
+}
+
+// E1: 环境变量未设置 → GetMultiQpSrcPortConfig().IsAvailable()==false
+TEST_F(EnvConfigTest, Ut_EnvRdmaConfigGetMultiQpSrcPortConfig_When_EnvNotSet_Expect_NotAvailable)
+{
+    unsetenv("HCCL_RDMA_QP_PORT_CONFIG_PATH");
+    EnvRdmaConfig rdmaConfig;
+    rdmaConfig.Parse();
+    EXPECT_FALSE(rdmaConfig.GetMultiQpSrcPortConfig().IsAvailable());
+    EXPECT_TRUE(rdmaConfig.GetMultiQpSrcPortConfig().configDirPath.empty());
+}
+
+// E2: 环境变量设为空字符串 → 同 E1
+TEST_F(EnvConfigTest, Ut_EnvRdmaConfigGetMultiQpSrcPortConfig_When_EnvSetEmpty_Expect_NotAvailable)
+{
+    setenv("HCCL_RDMA_QP_PORT_CONFIG_PATH", "", 1);
+    EnvRdmaConfig rdmaConfig;
+    rdmaConfig.Parse();
+    EXPECT_FALSE(rdmaConfig.GetMultiQpSrcPortConfig().IsAvailable());
+    EXPECT_TRUE(rdmaConfig.GetMultiQpSrcPortConfig().configDirPath.empty());
+    unsetenv("HCCL_RDMA_QP_PORT_CONFIG_PATH");
+}
+
+// E3: 环境变量指向有效目录+合法 cfg 文件 → IsAvailable()==true, ipPairToPorts 非空
+TEST_F(EnvConfigTest, Ut_EnvRdmaConfigGetMultiQpSrcPortConfig_When_ValidDirWithCfgFile_Expect_Available)
+{
+    std::string tmpDir = CreateTempDirForQpPort();
+    ASSERT_FALSE(tmpDir.empty());
+    WriteCfgFile(tmpDir, "192.168.1.1,192.168.1.2=10001,10002\n");
+
+    setenv("HCCL_RDMA_QP_PORT_CONFIG_PATH", tmpDir.c_str(), 1);
+    EnvRdmaConfig rdmaConfig;
+    rdmaConfig.Parse();
+    EXPECT_TRUE(rdmaConfig.GetMultiQpSrcPortConfig().IsAvailable());
+    EXPECT_EQ(rdmaConfig.GetMultiQpSrcPortConfig().ipPairToPorts.size(), 1u);
+    EXPECT_NE(rdmaConfig.GetMultiQpSrcPortConfig().ipPairToPorts.find("192.168.1.1,192.168.1.2"),
+              rdmaConfig.GetMultiQpSrcPortConfig().ipPairToPorts.end());
+
+    unsetenv("HCCL_RDMA_QP_PORT_CONFIG_PATH");
+    RemoveDirRecursive(tmpDir);
+}
+
+// E4: 环境变量指向有效目录+空 cfg 文件 → IsAvailable()==false
+TEST_F(EnvConfigTest, Ut_EnvRdmaConfigGetMultiQpSrcPortConfig_When_ValidDirButEmptyCfg_Expect_NotAvailable)
+{
+    std::string tmpDir = CreateTempDirForQpPort();
+    ASSERT_FALSE(tmpDir.empty());
+    WriteCfgFile(tmpDir, "");
+
+    setenv("HCCL_RDMA_QP_PORT_CONFIG_PATH", tmpDir.c_str(), 1);
+    EnvRdmaConfig rdmaConfig;
+    rdmaConfig.Parse();
+    EXPECT_FALSE(rdmaConfig.GetMultiQpSrcPortConfig().IsAvailable());
+
+    unsetenv("HCCL_RDMA_QP_PORT_CONFIG_PATH");
+    RemoveDirRecursive(tmpDir);
+}
+
+// E5: 环境变量指向不存在的路径 → CfgField SetRealPath postProc 抛 InvalidParamsException
+// Note: ParseMultiQpSrcPortConfig catches exceptions internally, so Parse() won't throw.
+// Instead, the CfgField's SetRealPath postProc runs before ParseMultiQpSrcPortConfig.
+TEST_F(EnvConfigTest, Ut_EnvRdmaConfigParse_When_InvalidPath_Expect_Throw)
+{
+    setenv("HCCL_RDMA_QP_PORT_CONFIG_PATH", "/nonexistent/path/for/ut/test", 1);
+    EnvRdmaConfig rdmaConfig;
+    EXPECT_THROW(rdmaConfig.Parse(), InvalidParamsException);
+    unsetenv("HCCL_RDMA_QP_PORT_CONFIG_PATH");
+}
+
+// E6: 环境变量长度 >= PATH_MAX → CfgField CheckFilePath validate 抛 InvalidParamsException
+TEST_F(EnvConfigTest, Ut_EnvRdmaConfigParse_When_PathTooLong_Expect_Throw)
+{
+    std::string longPath(PATH_MAX, 'a');
+    setenv("HCCL_RDMA_QP_PORT_CONFIG_PATH", longPath.c_str(), 1);
+    EnvRdmaConfig rdmaConfig;
+    EXPECT_THROW(rdmaConfig.Parse(), InvalidParamsException);
+    unsetenv("HCCL_RDMA_QP_PORT_CONFIG_PATH");
+}
+
+// E7: 环境变量指向有效目录，但 cfg 文件内容格式错误 → Parse() 不抛异常（内部 catch），
+// 但 IsAvailable()==false（解析失败后 multiQpSrcPortConfig_ 保持默认空值）
+TEST_F(EnvConfigTest, Ut_EnvRdmaConfigParse_When_ValidDirButCfgFileMalformed_Expect_NotAvailable)
+{
+    std::string tmpDir = CreateTempDirForQpPort();
+    ASSERT_FALSE(tmpDir.empty());
+    WriteCfgFile(tmpDir, "this_is_not_a_valid_config_line\n");
+
+    setenv("HCCL_RDMA_QP_PORT_CONFIG_PATH", tmpDir.c_str(), 1);
+    EnvRdmaConfig rdmaConfig;
+    EXPECT_NO_THROW(rdmaConfig.Parse());
+    EXPECT_FALSE(rdmaConfig.GetMultiQpSrcPortConfig().IsAvailable());
+
+    unsetenv("HCCL_RDMA_QP_PORT_CONFIG_PATH");
+    RemoveDirRecursive(tmpDir);
+}
