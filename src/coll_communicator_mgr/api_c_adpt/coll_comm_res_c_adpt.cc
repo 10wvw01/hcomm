@@ -150,6 +150,17 @@ HcclResult ProcessRoceChannelDesc(const HcclChannelDesc &channelDesc, HcclChanne
         CHK_PTR_NULL(collComm);
         commConfig = collComm->GetCommConfig();
         CHK_RET(CheckA5Config(commConfig, channelDesc));
+    } else {
+        u32 retryInterval = channelDesc.roceAttr.retryInterval;
+        CHK_PRT_RET((retryInterval != INVALID_UINT) && (retryInterval < RETRY_INTERVAL_MIN || retryInterval > A5_RETRY_INTERVAL_MAX),
+            HCCL_ERROR("[ProcessRoceChannelDesc]errNo[0x%016llx] invalid hcclRdmaRetryInterval[%u], must be 0xFFFFFFFF or in [5,24]",
+            HCCL_ERROR_CODE(HCCL_E_PARA), retryInterval),
+            HCCL_E_PARA);
+        u32 retryCnt = channelDesc.roceAttr.retryCnt;
+        CHK_PRT_RET((retryCnt != INVALID_UINT) && (retryCnt < RETRY_CNT_MIN || retryCnt > RETRY_CNT_MAX),
+            HCCL_ERROR("[ProcessRoceChannelDesc]errNo[0x%016llx] invalid hcclRdmaRetryCnt[%u], must be 0xFFFFFFFF or in [1,7]",
+            HCCL_ERROR_CODE(HCCL_E_PARA), retryCnt),
+            HCCL_E_PARA);
     }
     FillChannelDescFinal(commConfig, channelDesc, channelDescFinal, isCommunicatorV2);
     HCCL_INFO("[%s]queueNum[%u], retryCnt[%u], retryInterval[%u], tc[%u], sl[%u]", __func__,

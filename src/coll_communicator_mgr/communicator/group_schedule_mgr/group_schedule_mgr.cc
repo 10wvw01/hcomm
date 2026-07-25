@@ -187,6 +187,10 @@ uint32_t GroupScheduleMgr::GenerateP2pSchedule(const std::vector<uint32_t> &grou
 
 HcclResult GroupScheduleMgr::HcclP2pSchedulerGenerate()
 {
+    if (this->serverNum_ == 0) {
+        HCCL_ERROR("[HcclP2pSchedulerGenerate] serverNum is zero");
+        return HCCL_E_INTERNAL;
+    }
     uint32_t curLocalRank = 0; // 当前rank所在server的局部排序号
     CHK_RET(GetCurLocalRank(curLocalRank));
     CHK_RET(CalculateGroupSize());

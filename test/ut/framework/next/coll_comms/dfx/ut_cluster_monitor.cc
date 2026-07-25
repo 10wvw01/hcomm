@@ -997,6 +997,8 @@ TEST_F(ClusterMonitorTest, Ut_ParseFrame_When_CorrectSrcDst_Expect_Success)
     ClusterUIDType src{};
     int ret = memcpy_s(src.id, sizeof(src.id), "src/0", sizeof("src/0"));
     ASSERT_EQ(ret, EOK);
+    frame.src = src;
+    frame.dst = g_monitor.myRankUID_;
     HcclResult result = g_monitor.ParseFrame(frame, src);
     EXPECT_EQ(result, HCCL_SUCCESS);
 }

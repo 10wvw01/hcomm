@@ -672,7 +672,10 @@ uint8_t TpMgr::CalcTaTimeout(const TpAttrInfo &tpAttrInfo)
     (void)GetTpTotalTimeout(tpAttrInfo, tpTimeOutMs);
     
     uint8_t errTimeout = UB_TIMEOUT_DEFAULT;
-    if (envTimeoutMs < tpTimeOutMs) {
+    if (envValue == 0) {
+        HCCL_WARNING("[TpMgr][%s] Env timeout is 0 (unconfigured). Use default hw_val[%u] (%ums).",
+            __func__, errTimeout, TaHwValueToMs(errTimeout));
+    } else if (envTimeoutMs < tpTimeOutMs) {
         errTimeout = FindMinTaHwValue(tpTimeOutMs);
         HCCL_WARNING("[TpMgr][%s] Env timeout [%ums] < TP timeout [%ums]. Auto upgrade TA to hw_val[%u] (%ums).",
             __func__, envTimeoutMs, tpTimeOutMs, errTimeout, TaHwValueToMs(errTimeout));
