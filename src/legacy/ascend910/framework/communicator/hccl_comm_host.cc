@@ -467,30 +467,38 @@ namespace hccl
 
     HcclResult hcclComm::KernelLaunchAicpuCommInit()
     {
+        HCCL_INFO("[KernelLaunchAicpuCommInit] begin, comm[%s], binHandle[%p], commAicpuParam[%p], size[%zu]",
+            identifier_.c_str(), binHandle_, static_cast<void *>(&commAicpuParam_), sizeof(commAicpuParam_));
         // 创建局部流
         u64 beginTime = Hccl::DlProfFunction::GetInstance().dlMsprofSysCycleTime();
         Stream localStream(StreamType::STREAM_TYPE_ONLINE);
         constexpr u32 aicpuStreamMode = 1;
+        HCCL_INFO("[KernelLaunchAicpuCommInit] comm[%s] hrtStreamSetMode start, stream[%p]",
+            identifier_.c_str(), localStream.ptr());
         CHK_RET(hrtStreamSetMode(localStream.ptr(), aicpuStreamMode));
+        HCCL_INFO("[KernelLaunchAicpuCommInit] comm[%s] hrtStreamSetMode success", identifier_.c_str());
 
         // 下kernel进行自定义算子aicpu侧通信域的公共初始化
         std::string kernelName = "RunAicpuIndOpCommInit";
-        HCCL_INFO("AicpuAclKernelLaunch start");
-        u16 timeOut = NOTIFY_DEFAULT_WAIT_TIME > std::numeric_limits<uint16_t>::max() ? 
+        u16 timeOut = NOTIFY_DEFAULT_WAIT_TIME > std::numeric_limits<uint16_t>::max() ?
                         std::numeric_limits<uint16_t>::max() : NOTIFY_DEFAULT_WAIT_TIME;
+        HCCL_INFO("[KernelLaunchAicpuCommInit] comm[%s] AicpuAclKernelLaunch start, kernelName[%s], timeOut[%u]",
+            identifier_.c_str(), kernelName.c_str(), timeOut);
         CHK_RET(AicpuAclKernelLaunch(localStream.ptr(), reinterpret_cast<void *>(&commAicpuParam_),
             sizeof(commAicpuParam_), binHandle_, kernelName, true, timeOut));
-        HCCL_INFO("AicpuAclKernelLaunch end, hcclStreamSynchronize start");
+        HCCL_INFO("[KernelLaunchAicpuCommInit] comm[%s] AicpuAclKernelLaunch success, hcclStreamSynchronize start",
+            identifier_.c_str());
         CHK_RET(hcclStreamSynchronize(localStream.ptr(), CommConfiger::GetInstance().GetCommConfigExecTimeOut("")));
-        HCCL_INFO("[KernelLaunchAicpuCommInit] ReportAicpuCommKernel begin");
+        HCCL_INFO("[KernelLaunchAicpuCommInit] comm[%s] hcclStreamSynchronize success", identifier_.c_str());
+        HCCL_INFO("[KernelLaunchAicpuCommInit] comm[%s] ReportAicpuCommKernel begin", identifier_.c_str());
         CHK_PTR_NULL(collComm_);
         HcclCommDfx* hcclComDfx = collComm_->GetHcclCommDfx();
         CHK_PTR_NULL(hcclComDfx);
         // 通信域初始化在op注册之前，这个地方一定是false，因为还不知道是不是图模式
         CHK_RET(hcclComDfx->ReportKernel(beginTime, identifier_, kernelName, SalGetTid(), false));
-        HCCL_INFO("[KernelLaunchAicpuCommInit] ReportAicpuCommKernel end");
+        HCCL_INFO("[KernelLaunchAicpuCommInit] comm[%s] ReportAicpuCommKernel end", identifier_.c_str());
         // 打印增加初始化对应的参数
-        HCCL_RUN_INFO("[%s] KernelLaunchAicpuCommInit Success", __func__);
+        HCCL_RUN_INFO("[%s] KernelLaunchAicpuCommInit Success, comm[%s]", __func__, identifier_.c_str());
         return HCCL_SUCCESS;
     }
 
