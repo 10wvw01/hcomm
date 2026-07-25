@@ -9,6 +9,7 @@
  */
 
 #include "topo_ascend_cluster_parser.h"
+#include "rank_addr_utils.h"
 
 #include <cstdint>
 #include <cstdlib>
@@ -312,7 +313,7 @@ HcclVmResult AscendClusterTopoParser::BuildLevelList(const Server &server, int s
 
                 AddLinkInfo(srcPort, dstPort, netLayer, link->protocols);
 
-                rankAddrList.push_back(addrEntry);
+                AppendOrMergeRankAddr(rankAddrList, addrEntry);
             }
 
             levelEntry["rank_addr_list"] = rankAddrList;
