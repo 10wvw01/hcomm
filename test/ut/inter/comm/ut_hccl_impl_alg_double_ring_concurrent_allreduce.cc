@@ -23,6 +23,7 @@
 #include "all_gather_operator.h"
 #include "dispatcher_pub.h"
 #include "coll_comm_executor.h"
+#include "coll_all_reduce_ars_for_910_93_executor.h"
 #include "externalinput.h"
 #include "comm_factory.h"
 #include "profiler_manager.h"
@@ -701,4 +702,97 @@ TEST_F(HcclImplAlgTestDoubleRingConcurrentallreduce, ut_CollAllReduceDoubleRingC
     SetFftsSwitch(false);
     InitEnvVarParam();
     GlobalMockObject::verify();
+}
+
+class TestableCollAllReduceARSFor91093Executor : public CollAllReduceARSFor91093Executor {
+public:
+    TestableCollAllReduceARSFor91093Executor(const HcclDispatcher dispatcher, std::unique_ptr<TopoMatcher> &topoMatcher)
+        : CollAllReduceARSFor91093Executor(dispatcher, topoMatcher)
+    {
+    }
+
+    using CollAllReduceRingFor91093Executor::KernelRun;
+
+private:
+    HcclResult GetLevelCommInfo() override
+    {
+        logicalLevel0plane_ = COMM_LEVEL0_LOGICAL;
+        logicalLevel0CommInfo_ = {0, 4, {}, {}};
+        logicalLevel1plane_ = COMM_LEVEL1_LOGICAL;
+        logicalLevel1CommInfo_ = {0, 1, {}, {}};
+        return HCCL_SUCCESS;
+    }
+
+    HcclResult RunIntraSeverReduceScatter(const std::string &, DeviceMem &, DeviceMem &, const u64,
+        const HcclDataType &, const HcclReduceOp &, const std::vector<std::vector<Slice>> &, const Stream &, s32,
+        const u64, const HcomCollOpInfo *, const std::vector<std::vector<Slice>> &, const bool) override
+    {
+        return HCCL_SUCCESS;
+    }
+
+    HcclResult RunIntraSeverAllGather(const std::string &, DeviceMem &, DeviceMem &, const u64, const HcclDataType &,
+        const std::vector<std::vector<Slice>> &, const Stream &, s32, const u64, const HcomCollOpInfo *,
+        const std::vector<std::vector<Slice>> &) override
+    {
+        return HCCL_SUCCESS;
+    }
+};
+
+TEST_F(HcclImplAlgTestDoubleRingConcurrentallreduce,
+    ut_CollAllReduceARSFor91093Executor_propagates_double_ring_copy_failure)
+{
+    HcclTopoInfo topoInfo;
+    topoInfo.userRank = 0;
+    topoInfo.userRankSize = 4;
+    topoInfo.deviceType = DevType::DEV_TYPE_910_93;
+    topoInfo.multiModuleDiffDeviceNumMode = 1;
+    topoInfo.multiSuperPodDiffDeviceNumMode = 0;
+    topoInfo.isARSDoubleRing = true;
+
+    HcclAlgoInfo algoInfo;
+    HcclExternalEnable externalEnable;
+    std::vector<std::vector<std::vector<u32>>> commPlaneRanks(COMM_LEVEL_RESERVED);
+    std::vector<bool> isBridgeVector;
+    std::vector<std::vector<std::vector<u32>>> serverAndSuperPodToRank;
+    std::unique_ptr<TopoMatcher> topoMatcher = std::make_unique<TopoMatcher>(
+        commPlaneRanks, isBridgeVector, topoInfo, algoInfo, externalEnable, serverAndSuperPodToRank);
+
+    TestableCollAllReduceARSFor91093Executor executor(nullptr, topoMatcher);
+    executor.workflowMode_ = HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE;
+    executor.topoType_ = TopoType::TOPO_TYPE_COMMON;
+    executor.algType_.algoLevel1 = AlgTypeLevel1::ALG_LEVEL1_RESERVED;
+
+    AlgResourceResponse resourceResponse;
+    resourceResponse.opTransportResponse.resize(COMM_LEVEL_RESERVED);
+    resourceResponse.opTransportResponse[COMM_LEVEL0_LOGICAL].resize(1);
+    SingleSubCommTransport &level0Transport = resourceResponse.opTransportResponse[COMM_LEVEL0_LOGICAL][0];
+    level0Transport.transportRequests.resize(4);
+    level0Transport.userRank2subCommRank[0] = 0;
+    executor.algResResp_ = &resourceResponse;
+
+    DeviceMem inputMem = DeviceMem::alloc(4096);
+    DeviceMem outputMem = DeviceMem::alloc(4096);
+    ExecMem execMem;
+    execMem.count = 1024;
+    execMem.inputMem = inputMem;
+    execMem.outputMem = outputMem;
+    execMem.inputPtr = inputMem.ptr();
+    execMem.outputPtr = outputMem.ptr();
+
+    OpParam param;
+    param.tag = "ars-copy-error";
+    param.stream = Stream(StreamType::STREAM_TYPE_ONLINE);
+    param.DataDes.count = execMem.count;
+    param.DataDes.dataType = HCCL_DATA_TYPE_FP32;
+    param.reduceType = HCCL_REDUCE_SUM;
+
+    const std::vector<std::vector<Slice>> preparedSlices = {
+        {{0, 512}, {1024, 512}, {2048, 512}, {3072, 512}},
+        {{0, 512}, {3072, 512}, {2048, 512}, {1024, 512}}
+    };
+    executor.nicSendSizeList_[param.tag] = {1024, 1024, 1024, 1024};
+    MOCKER_CPP(&CollCommExecutor::PrepareMultiRingSlice).stubs().will(returnValue(preparedSlices));
+    MOCKER(HcclD2DMemcpyAsync).expects(once()).will(returnValue(HCCL_E_INTERNAL));
+
+    EXPECT_EQ(executor.KernelRun(param, execMem), HCCL_E_INTERNAL);
 }
