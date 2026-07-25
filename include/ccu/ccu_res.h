@@ -18,6 +18,16 @@
 extern "C" {
 #endif // __cplusplus
 
+extern CcuResult HcommCcuVariableAlloc(CcuInsHandle insHandle, uint8_t dieId, uint32_t num,
+    CcuVariableHandle *varHandle);
+
+extern CcuResult HcommCcuEventAlloc(CcuInsHandle insHandle, uint8_t dieId, uint32_t num,
+    CcuEventHandle *eventHandle);
+
+extern CcuResult HcommCcuVariableAddrGet(CcuVariableHandle varHandle, uint32_t index, uint64_t *va);
+
+extern CcuResult HcommCcuEventAddrGet(CcuEventHandle eventHandle, uint32_t index, uint64_t *va);
+
 /**
  * @brief 创建空白 CCU 资源描述符。
  * @param[in] dieId CCU 资源描述符归属的 ioDie ID。
