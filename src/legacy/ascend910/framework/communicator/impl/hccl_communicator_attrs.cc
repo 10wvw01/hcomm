@@ -131,7 +131,6 @@ HcclResult HcclCommunicatorAttrs::InitTopoInfo(const RankTable_t &rankTable)
     // 初始化阶段判断组网状态
     CHK_RET(topoInfoParse_->IsSingleMeshAggregation(isSingleMeshAggregation_));         // 确认集群中只有一个MeshAggregation
     CHK_RET(topoInfoParse_->IsAllRankSamePlane(isAllRankSamePlane_));                   // 确认集群所有卡在一个平面上
-    isStandardCard_ = IsStandardCard();
     is310PDuoCard_ = Is310PDuoCard();
     if (is310PDuoCard_) {
         isCommon310P3DUO_ = IsCommon310P3DUO(rankTable.rankList);
