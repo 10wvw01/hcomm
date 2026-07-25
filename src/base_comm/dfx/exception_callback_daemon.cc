@@ -131,6 +131,10 @@ int32_t ExceptionCallBackDeamon::CheckExceptionCqe(hccl::Thread *thread, uint32_
         return 0;
     }
 
+    if(CheckRepeatBySqeId(thread, devId, cqeException) != 0) {
+        return 0;
+    }
+
     HCCL_ERROR("[ExceptionCallBackDeamon][CheckExceptionCqe] CQE exception detected, "
         "devId[%u], streamId[%u], taskId[%u], errorCode[0x%x], errorType[0x%x]",
         devId, cqeException.streamId, cqeException.taskId, cqeException.errorCode, cqeException.errorType);
@@ -199,12 +203,12 @@ int32_t ExceptionCallBackDeamon::HandleExceptionCqe() {
         //     continue;
         // }
 
-        // u32 sqHead = 0U;
-        // u32 sqTail = 0U;
-        // HcclResult ret = QuerySqStatus(localDevId, sqId, sqHead, sqTail);
-        // if (ret != HCCL_SUCCESS || sqHead == sqTail) { // 此流为空时，不查询CQE
-        //     continue;
-        // }
+        u32 sqHead = 0U;
+        u32 sqTail = 0U;
+        HcclResult ret = QuerySqStatus(localDevId, sqId, sqHead, sqTail);
+        if (ret != HCCL_SUCCESS || sqHead == sqTail) { // 此流为空时，不查询CQE
+            continue;
+        }
 
         HcommExceptionInfo exceptionInfo{};
         int32_t pollRet = CheckExceptionCqe(thread.get(), localDevId, exceptionInfo);
