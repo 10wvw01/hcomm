@@ -35,13 +35,13 @@ protected:
     void RecvFinish() override;
 
 private:
-    void EidPack();
-    void SendEidData();
+    HcclResult EidPack();
+    HcclResult SendEidData();
     void RecvEidData();
     void RecvEidDataProcess();
     void RmtEidUnpackProc(Hccl::IpAddress& rmtAddr);
     void HandleProcessData();
-    void ProcessUboeState();
+    HcclResult ProcessUboeState();
 
     HcclResult CheckSocketStatus(const std::string &socketOperator);
 
