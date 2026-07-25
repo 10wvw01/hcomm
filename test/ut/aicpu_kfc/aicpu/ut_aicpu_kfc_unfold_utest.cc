@@ -2980,3 +2980,56 @@ TEST_F(AicpuUnfold_UT, Ut_AicpuRpcClearOpRes_GroupNotFound)
     // group 不存在时 AicpuGetCommbyGroup 返回 nullptr，函数返回 SUCCESS
     EXPECT_EQ(ret, static_cast<u32>(HCCL_SUCCESS));
 }
+
+TEST_F(AicpuUnfold_UT, AicpuRunRpcServerForMC2_InitWorkspaceTooSmall)
+{
+    AicpuKfcRpcServerV2 server;
+    u8 smallBuf[128];
+    memset_s(smallBuf, sizeof(smallBuf), 0, sizeof(smallBuf));
+    HcclResult ret = server.Init({reinterpret_cast<u64>(smallBuf), sizeof(smallBuf)});
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
+}
+
+TEST_F(AicpuUnfold_UT, AicpuRunRpcServerForMC2_WriteFinishWhenAllFinalize)
+{
+    AicpuKfcRpcServerV2 server;
+    memset_s(g_msgArea, sizeof(g_msgArea), 0, sizeof(g_msgArea));
+    server.Init({reinterpret_cast<u64>(g_msgArea), sizeof(g_msgArea)});
+    server.WriteFinishWhenAllFinalize();
+    HcclMsgAreaForTest *area = (HcclMsgAreaForTest *)g_msgArea;
+    EXPECT_NE(area->finishedTurnCnt[0].cnt, 0U);
+}
+
+TEST_F(AicpuUnfold_UT, AicpuRunRpcServerForMC2_WriteFinishWhenAllFinalize_NullMsgArea)
+{
+    AicpuKfcRpcServerV2 server;
+    server.hcclMsgArea_ = nullptr;
+    server.WriteFinishWhenAllFinalize();
+}
+
+TEST_F(AicpuUnfold_UT, AicpuRunRpcServerForMC2_WriteFinishWhenAllFinalize_MultiQueue)
+{
+    AicpuKfcRpcServerV2 server;
+    memset_s(g_msgArea, sizeof(g_msgArea), 0, sizeof(g_msgArea));
+    server.Init({reinterpret_cast<u64>(g_msgArea), sizeof(g_msgArea)});
+    server.totalQueueNum_ = 1U;
+    server.WriteFinishWhenAllFinalize();
+}
+
+TEST_F(AicpuUnfold_UT, AicpuRunRpcServerForMC2_ReadValidMsgExtArea_Success)
+{
+    const uint32_t AC_MSG_VALID_MASK_TAG = 0x5CDF123A;
+    AicpuKfcRpcServerV2 server;
+    memset_s(g_msgArea, sizeof(g_msgArea), 0, sizeof(g_msgArea));
+    server.Init({reinterpret_cast<u64>(g_msgArea), sizeof(g_msgArea)});
+    HcclMsgAreaForTest *area = (HcclMsgAreaForTest *)g_msgArea;
+    area->paramExtMsgList[0].valid = (u64)AC_MSG_VALID_MASK_TAG;
+    area->paramExtMsgList[0].sendCounts[0] = 1;
+    area->paramExtMsgList[0].recvCounts[0] = 1;
+    area->paramExtMsgList[0].sendOffset[0] = 1;
+    area->paramExtMsgList[0].recvOffset[0] = 1;
+    area->paramExtMsgList[0].xorCheck = GenXorStub(&area->paramExtMsgList[0], 1);
+    bool ret = server.ReadValidMsgExtArea(0, 1);
+    EXPECT_EQ(ret, true);
+    EXPECT_EQ(area->paramExtMsgList[0].valid, (u64)(~AC_MSG_VALID_MASK_TAG));
+}
