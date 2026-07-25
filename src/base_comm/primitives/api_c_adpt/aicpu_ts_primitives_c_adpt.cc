@@ -95,6 +95,7 @@ HcclResult HcclDfxRegOpInfoByCommId(char* commId, void* hcclDfxOpInfo)
     return HCCL_SUCCESS;
 }
 
+#ifndef HCOMM_AICPU_DATA_PLANE_EXTERNAL
 int32_t HcommLocalCopyOnThread(ThreadHandle thread, void *dst, const void *src, uint64_t len)
 {
     HCCL_INFO("[%s] START. thread[0x%llx], dst[0x%llx], src[0x%llx], len[%llu].", __func__, thread, dst, src, len);
@@ -252,6 +253,7 @@ int32_t HcommAclrtNotifyWaitOnThread(ThreadHandle thread, uint64_t notifyId, uin
     HCCL_INFO("[%s] SUCCESS.", __func__);
     return HCCL_SUCCESS;
 }
+#endif
 
 HcclResult CommTaskPrepare(char *key, uint32_t keyLen) // host ffts+使用
 {
@@ -316,6 +318,7 @@ HcclResult DispatchAllStreams(ThreadHandle *threads, uint32_t threadNum)
     return HCCL_SUCCESS;
 }
 
+#ifndef HCOMM_AICPU_DATA_PLANE_EXTERNAL
 namespace {
 // Convert hccl::HcommDataType => Hccl::DataType, hccl::HcommReduceOp => Hccl::ReduceOp
 
@@ -925,6 +928,7 @@ HcclResult CommFence(ThreadHandle thread, ChannelHandle channel) // 控制前后
 
     return HcclRemoteFence(stream, reinterpret_cast<void *>(channel), false);
 }
+#endif
 
 int32_t HcommSetLaunchMode(const char *launchTag, HcommLaunchMode mode)
 {
@@ -932,6 +936,7 @@ int32_t HcommSetLaunchMode(const char *launchTag, HcommLaunchMode mode)
     return g_threadLaunchCtx.SetLaunchMode(launchTag, mode);
 }
 
+#ifndef HCOMM_AICPU_DATA_PLANE_EXTERNAL
 int32_t HcommBatchModeStart(const char *batchTag)
 {
     return HcommSetLaunchMode(batchTag, HCOMM_LAUNCH_MODE_BATCH);
@@ -958,6 +963,7 @@ int32_t HcommAcquireComm(const char* commId)
     }
     return HCCL_SUCCESS;
 }
+#endif
 
 int32_t HcommChannelRegisterDfx(ChannelHandle channel, std::function<HcclResult(u32, u32, const Hccl::TaskParam&, u64)> callback) {
     CHK_RET(UnwrapChannelHandle(channel));
@@ -985,6 +991,7 @@ int32_t HcommThreadRegisterCheckExecStatus(ThreadHandle thread, std::function<Hc
     return HCCL_SUCCESS;
 }
 
+#ifndef HCOMM_AICPU_DATA_PLANE_EXTERNAL
 int32_t HcommReleaseComm(const char* commId)
 {
     CHK_PTR_NULL(commId);
@@ -998,16 +1005,18 @@ int32_t HcommReleaseComm(const char* commId)
     }
     return HCCL_SUCCESS;
 }
+#endif
 
+#ifdef __cplusplus
+extern "C" {
+#endif  // __cplusplus
+#ifndef HCOMM_AICPU_DATA_PLANE_EXTERNAL
 int32_t HcommFenceOnThread(ThreadHandle thread)
 {
     HCCL_DEBUG("[%s] thread[0x%llx].", __func__, thread);
     return HCCL_E_NOT_SUPPORT;
 }
 
-#ifdef __cplusplus
-extern "C" {
-#endif  // __cplusplus
 int32_t HcommFlush()
 {
     return HCCL_E_NOT_SUPPORT;
@@ -1111,6 +1120,7 @@ int32_t HcommChannelDrainOnThread(ThreadHandle thread, ChannelHandle channel)
 
     return HCCL_SUCCESS;
 }
+#endif
 #ifdef __cplusplus
 }
 #endif  // __cplusplus
