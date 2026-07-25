@@ -17,10 +17,6 @@
 #include "hcomm_team.h"
 #include "hccl_types.h"
 
-#ifndef HCOMM_WEAK_SYMBOL
-#define HCOMM_WEAK_SYMBOL __attribute__((weak))
-#endif
-
 #ifdef __cplusplus
 extern "C" {
 #endif  // __cplusplus
@@ -58,7 +54,7 @@ typedef struct {
  * @see HcclTeamDestroy()
  */
 extern HcclResult HcclWorldTeamCreate(HcclComm comm, const HcclTeamCreateDesc *desc,
-    HcommTeamHandle *worldTeam) HCOMM_WEAK_SYMBOL;
+    HcommTeamHandle *worldTeam);
 
 /**
  * @brief Create a sub team for HCCL communication.
@@ -70,7 +66,7 @@ extern HcclResult HcclWorldTeamCreate(HcclComm comm, const HcclTeamCreateDesc *d
  * @see HcclTeamDestroy()
  */
 extern HcclResult HcclSubTeamCreate(HcommTeamHandle worldTeam, const HcclTeamCreateDesc *desc,
-                            HcommTeamHandle *team) HCOMM_WEAK_SYMBOL;
+                            HcommTeamHandle *team);
 
 /**
  * @brief Destroy a team for HCCL communication.
@@ -79,7 +75,7 @@ extern HcclResult HcclSubTeamCreate(HcommTeamHandle worldTeam, const HcclTeamCre
  * @return HcclResult
  * @see HcclCommDestroy()
  */
-extern HcclResult HcclTeamDestroy(HcommTeamHandle team) HCOMM_WEAK_SYMBOL;
+extern HcclResult HcclTeamDestroy(HcommTeamHandle team);
 
 /**
  * @brief Register a memory window for HCCL communication.
@@ -94,7 +90,7 @@ extern HcclResult HcclTeamDestroy(HcommTeamHandle team) HCOMM_WEAK_SYMBOL;
 // 要保证所有team上的rank都调用, 只能给put接口用,加个flag指示是否为对称内存
 // HcclTeamWindowRegister生成的windows必须要调用HcclTeamChannelsCreate之后才能生效，如果只创建不调用无法使用该windows
 extern HcclResult HcclTeamWindowRegister(HcclComm comm, HcommTeamHandle team,
-                                         const CommMem localMem, HcommWindowHandle *window, uint32_t flag) HCOMM_WEAK_SYMBOL;
+                                         const CommMem localMem, HcommWindowHandle *window, uint32_t flag);
 
 /**
  * @brief Deregister a memory window for HCCL communication.
@@ -104,7 +100,7 @@ extern HcclResult HcclTeamWindowRegister(HcclComm comm, HcommTeamHandle team,
  * @return HcclResult
  * @see HcclTeamWindowRegister()
  */
-extern HcclResult HcclTeamWindowDeregister(HcommTeamHandle team, HcommWindowHandle window) HCOMM_WEAK_SYMBOL;
+extern HcclResult HcclTeamWindowDeregister(HcommTeamHandle team, HcommWindowHandle window);
 
 /**
  * @brief Create channels for a team for HCCL communication.
@@ -117,7 +113,7 @@ extern HcclResult HcclTeamWindowDeregister(HcommTeamHandle team, HcommWindowHand
 /* 按 team中的member顺序建立到每个 peer 的 channel，mem 走 HCOMM MemReg/Exchange */
 // HcclTeamCreateChannels里处理symm, 需要注意channel的销毁与该接口间的时序关系
 extern HcclResult HcclTeamChannelsCreate(HcclComm comm, HcommTeamHandle team,
-                                         const HcclTeamCreateChannelDesc *desc) HCOMM_WEAK_SYMBOL;
+                                         const HcclTeamCreateChannelDesc *desc);
 
 /**
  * @brief Destroy channels for a team for HCCL communication.
@@ -126,7 +122,7 @@ extern HcclResult HcclTeamChannelsCreate(HcclComm comm, HcommTeamHandle team,
  * @return  HcclResult
  * @see HcclTeamChannelsCreate()
  */
-extern HcclResult HcclTeamChannelsDestroy(HcommTeamHandle team) HCOMM_WEAK_SYMBOL;
+extern HcclResult HcclTeamChannelsDestroy(HcommTeamHandle team);
 #ifdef __cplusplus
 }
 #endif // __cplusplus

@@ -37,6 +37,7 @@ enum HcommTeamWindowFlag {
 };
 
 typedef struct {
+    CommAbiHeader header;
     uint32_t signalCount;   // 在创建team的时候，申请一块(signalCount + counterCount + barrierCount) * sizeof(uint64_t) * memberNum的device侧内存
     uint32_t counterCount;
     uint32_t barrierCount;
