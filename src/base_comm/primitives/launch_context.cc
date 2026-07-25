@@ -60,7 +60,7 @@ HcclResult LaunchContext::HandleDispatchAllStreams()
     return HCCL_SUCCESS;
 }
 
-HcclResult LaunchContext::HandleClear()
+HcclResult LaunchContext::HandleClear(DevType devType)
 {
     threadVec_.clear();
     if (!launchModeMap_.empty()) {
@@ -69,8 +69,6 @@ HcclResult LaunchContext::HandleClear()
     HCCL_INFO("[%s] begin clear, launchTag[%s], launchMode[%d].",
         __func__, launchTag_.c_str(), static_cast<int32_t>(mode_));
 
-    DevType devType = DevType::DEV_TYPE_COUNT;
-    hrtGetDeviceType(devType);
     if (devType == DevType::DEV_TYPE_950 || devType == DevType::DEV_TYPE_960) {
         HCCL_INFO("[%s] Running on A5/A6, HcclTaskClear skipped.", __func__);
         return HCCL_SUCCESS;
@@ -138,20 +136,26 @@ uint32_t LaunchContext::GetSqFullTimeOut()
  */
 HcclResult LaunchContext::SetLaunchMode(const char* launchTag, HcommLaunchMode mode)
 {
+    bool defaultTag = (launchTag == nullptr);
+    DevType devType = DevType::DEV_TYPE_COUNT;
+    bool needGetDevType = (mode == HCOMM_LAUNCH_MODE_EAGER) ||
+        (mode == HCOMM_LAUNCH_MODE_RESERVED && !defaultTag);
+#ifndef CCL_KERNEL_AICPU
+    needGetDevType = needGetDevType || (mode == HCOMM_LAUNCH_MODE_BATCH);
+#endif
+    if (needGetDevType) {
+        CHK_RET(hrtGetDeviceType(devType));
+    }
+
     mode_ = mode;
     // 统一处理 launchTag
-    bool defaultTag = (launchTag == nullptr);
     launchTag_ = defaultTag ? "" : std::string(launchTag);
     HCCL_INFO("[%s] SetLaunchMode begin, launchTag[%s], launchMode[%d].",
         __func__, launchTag_.c_str(), static_cast<int32_t>(mode));
 
-#ifndef CCL_KERNEL_AICPU
-    DevType devType = DevType::DEV_TYPE_COUNT;
-#endif
     switch (mode_) {
         case HCOMM_LAUNCH_MODE_BATCH:
 #ifndef CCL_KERNEL_AICPU
-            hrtGetDeviceType(devType);
             if (devType == DevType::DEV_TYPE_950 || devType == DevType::DEV_TYPE_960) {
                 HCCL_INFO("[%s] Running on A5, CommTaskPrepare skipped.", __func__);
                 return HCCL_SUCCESS;
@@ -166,14 +170,13 @@ HcclResult LaunchContext::SetLaunchMode(const char* launchTag, HcommLaunchMode m
         case HCOMM_LAUNCH_MODE_EAGER:
             CHK_RET(HandleEagerMode());
             // 缺省 tag 模式下清理缓存
-            return HandleClear();
+            return HandleClear(devType);
         case HCOMM_LAUNCH_MODE_RESERVED:
             if (!defaultTag) {
-                return HandleClear();
+                return HandleClear(devType);
             }
             return HCCL_SUCCESS;
         default:
             return HCCL_SUCCESS;
     }
 }
-

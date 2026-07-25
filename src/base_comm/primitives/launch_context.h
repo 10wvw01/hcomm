@@ -17,6 +17,7 @@
 #include <mutex>
 #include <algorithm>
 #include "hccl_api_data.h"
+#include "dtype_common.h"
 #include "log.h"
 #include "rtsq_base.h"
 
@@ -59,7 +60,7 @@ public:
 private:
     HcclResult HandleBatchMode();
     HcclResult HandleEagerMode();
-    HcclResult HandleClear();
+    HcclResult HandleClear(DevType devType);
 
     std::string launchTag_; // 当前tag
     std::unordered_map<std::string, std::unordered_set<ThreadHandle>> launchModeMap_; // 按tag粒度记录当前线程使用的thread
