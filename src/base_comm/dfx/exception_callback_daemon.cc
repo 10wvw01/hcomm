@@ -118,7 +118,7 @@ int32_t ExceptionCallBackDeamon::CheckExceptionCqe(hccl::Thread *thread, uint32_
     if(CheckRepeatBySqeId(thread, devId, cqeException) != 0) {
         return 0;
     }
-    
+
     if (cqeStatus == dfx::CqeStatus::kCqeInnerError) {
         HCCL_ERROR("[ExceptionCallBackDeamon][CheckExceptionCqe] CqReportRecv internal error, "
             "devId[%u], streamId[%u], sqId[%u]", devId, streamLite->GetId(), streamLite->GetSqId());
@@ -196,7 +196,7 @@ int32_t ExceptionCallBackDeamon::HandleExceptionCqe() {
                        "phyId=%u, ret=%d", phyId, drvRet);
             continue;
         }
-        uint32_t sqId = streamLite->GetSqId();
+        //nt32_t sqId = streamLite->GetSqId();
         // if (!IsSqValid(localDevId, sqId)) {
         //     continue;
         // }
