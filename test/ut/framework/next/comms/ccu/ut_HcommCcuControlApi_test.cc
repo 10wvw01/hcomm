@@ -38,6 +38,7 @@
 #include "ccu_kernel_impl/ccu_jump_demo.h"
 #include "ccu_kernel_impl/ccu_reduce_scatter_mesh1d_demo.h"
 #include "ccu_kernel_impl/ccu_groupcopy_demo.h"
+#include "ccu_kernel_impl/ccu_ctrl_flow_throw_demo.h"
 
 #undef protected
 #undef private
@@ -138,7 +139,9 @@ static ThreadHandle MockThreadAllocWithStream(CommEngine commEngine)
     return fakeThreadHandle;
 }
 
-#define CCU_FUNC_KERNEL_TEST(testName, demoFunc, expectRegisterSuccess)                                      \
+#define CCU_FUNC_KERNEL_TEST(testName, demoFunc, expectRegisterSuccess) \
+    CCU_FUNC_KERNEL_TEST_WITH_EXTRA(testName, demoFunc, expectRegisterSuccess, ((void)0))
+#define CCU_FUNC_KERNEL_TEST_WITH_EXTRA(testName, demoFunc, expectRegisterSuccess, extraCheck)              \
 TEST_F(HcommCcuControlApiTest, testName)                                                                    \
 {                                                                                                           \
     CcuResult ccuRet = CcuResult::CCU_E_RESERVED;                                                           \
@@ -185,6 +188,8 @@ TEST_F(HcommCcuControlApiTest, testName)                                        
         EXPECT_NE(ccuRet, CcuResult::CCU_SUCCESS);                                                          \
     }                                                                                                       \
                                                                                                             \
+    extraCheck;                                                                                             \
+                                                                                                            \
     ccuRet = HcommCcuInsDestroyLegacy(insHandle, fakeDeviceLogicId);                                                                 \
     EXPECT_EQ(ccuRet, CcuResult::CCU_SUCCESS);                                                              \
 }
@@ -199,6 +204,32 @@ CCU_FUNC_KERNEL_TEST(Ut_NotifyRecordInLoop_Expect_Fail, CcuNotifyRecordInLoopInv
 CCU_FUNC_KERNEL_TEST(Ut_WriteVarWithNotifyInLoop_Expect_Fail, CcuWriteVarWithNotifyInLoopInvalidDemoKernel, false)
 CCU_FUNC_KERNEL_TEST(Ut_EventRecordTagInLoop_Expect_Fail, CcuEventRecordTagInLoopInvalidDemoKernel, false)
 CCU_FUNC_KERNEL_TEST(Ut_EventRecordInLoop_Expect_Fail, CcuEventRecordInLoopInvalidDemoKernel, false)
+
+// -------- 控制流宏"抛异常即中断"新增用例 --------
+// 场景 A：CCU_IF 在 ccu::Loop body 内抛异常后，body 内后续用户 C++ 代码不再执行
+CCU_FUNC_KERNEL_TEST_WITH_EXTRA(Ut_IfInLoop_ThrowsAndSkipsSubsequent_Expect_CounterZero,
+    CcuIfInLoopSkipsSubsequentDemoKernel, false,
+    EXPECT_EQ(ccu_ctrl_flow_throw_demo::GetSideEffectCounter(), 0))
+
+// 场景 B：CCU_WHILE 同理
+CCU_FUNC_KERNEL_TEST_WITH_EXTRA(Ut_WhileInLoop_ThrowsAndSkipsSubsequent_Expect_CounterZero,
+    CcuWhileInLoopSkipsSubsequentDemoKernel, false,
+    EXPECT_EQ(ccu_ctrl_flow_throw_demo::GetSideEffectCounter(), 0))
+
+// 场景 C：CCU_DO ... CCU_WHILE 同理
+CCU_FUNC_KERNEL_TEST_WITH_EXTRA(Ut_DoWhileInLoop_ThrowsAndSkipsSubsequent_Expect_CounterZero,
+    CcuDoWhileInLoopSkipsSubsequentDemoKernel, false,
+    EXPECT_EQ(ccu_ctrl_flow_throw_demo::GetSideEffectCounter(), 0))
+
+// 场景 D：顶层孤立 CCU_ELSE 应立即抛异常，body 不得执行
+CCU_FUNC_KERNEL_TEST_WITH_EXTRA(Ut_OrphanElse_ThrowsAtTopLevel_Expect_Fail,
+    CcuOrphanElseInvalidDemoKernel, false,
+    EXPECT_EQ(ccu_ctrl_flow_throw_demo::GetSideEffectCounter(), 0))
+
+// 场景 E：ccu::Loop body 内 CCU_IF+CCU_ELSE 组合，第一处 CCU_IF 抛异常后 else 分支也不得执行
+CCU_FUNC_KERNEL_TEST_WITH_EXTRA(Ut_IfElseInLoop_ThrowsAndSkipsElse_Expect_CounterZero,
+    CcuIfElseInLoopInvalidDemoKernel, false,
+    EXPECT_EQ(ccu_ctrl_flow_throw_demo::GetSideEffectCounter(), 0))
 
 TEST_F(HcommCcuControlApiTest, Ut_LoopObjectApi_Expect_Success)
 {
