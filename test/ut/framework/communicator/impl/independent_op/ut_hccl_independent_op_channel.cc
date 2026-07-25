@@ -68,3 +68,24 @@ TEST_F(HcclIndependentOpChannelTest, Ut_BuildChannelRequests_Expect_Success)
     OpCommTransport  transport = channelManager_.BuildChannelRequests(channelDesc);
     EXPECT_EQ(1, transport.size());
 }
+
+TEST_F(HcclIndependentOpChannelTest, Ut_ParseChannelRemoteDataToMem_When_Allocated_Expect_ZeroInitialized)
+{
+    ChannelManager channelManager;
+    OpCommTransport opTransportResponse(1);
+    opTransportResponse[0].resize(1);
+    opTransportResponse[0][0].links.resize(1);
+    HcclIndOpChannelRemoteResV3 channelParam{};
+    channelParam.listNum = 1;
+
+    HcclResult ret = channelManager.ParseChannelRemoteDataToMem(opTransportResponse, channelParam);
+
+    ASSERT_EQ(ret, HCCL_SUCCESS);
+    ASSERT_NE(channelParam.remoteResV2, nullptr);
+    EXPECT_FALSE(channelParam.remoteResV2[0].isUsedRdma);
+    EXPECT_EQ(channelParam.remoteResV2[0].channelP2p.remoteUserMem, nullptr);
+    EXPECT_EQ(channelParam.remoteResV2[0].channelRoce.remoteUserHostMem, nullptr);
+    EXPECT_EQ(channelParam.remoteResV2[0].channelRoce.remoteUserDeviceMem, nullptr);
+    EXPECT_EQ(channelManager.ReleaseChannelParam(channelParam), HCCL_SUCCESS);
+    EXPECT_EQ(channelParam.remoteResV2, nullptr);
+}
