@@ -605,6 +605,26 @@ static HcclResult HcclRankGraphGetLayersStub(HcclComm comm, uint32_t** netLayers
     return HCCL_SUCCESS;
 }
 
+static bool g_rankQueryFailsOnSecondLayer = false;
+
+static HcclResult HcclRankGraphGetRanksByLayerWithSecondLayerFailureStub(
+    HcclComm comm, uint32_t netLayer, uint32_t** ranks, uint32_t* rankNum)
+{
+    if (g_rankQueryFailsOnSecondLayer && netLayer == 1) {
+        return HCCL_E_INTERNAL;
+    }
+    return HcclRankGraphGetRanksByLayerStub(comm, netLayer, ranks, rankNum);
+}
+
+static HcclResult HcclRankGraphGetTwoLayersStub(HcclComm comm, uint32_t** netLayers, uint32_t* netLayerNum)
+{
+    *netLayers = (uint32_t*)malloc(sizeof(uint32_t) * 2);
+    (*netLayers)[0] = 0;
+    (*netLayers)[1] = 1;
+    *netLayerNum = 2;
+    return HCCL_SUCCESS;
+}
+
 TEST_F(ClusterMonitorTest, Ut_GetRemEndpointDescs_When_Normal_Expect_Success)
 {
     MOCKER(hrtGetDeviceType).stubs().with(outBound(DevType::DEV_TYPE_950)).will(returnValue(HCCL_SUCCESS));
@@ -682,6 +702,70 @@ TEST_F(ClusterMonitorTest, Ut_GetRemEndpointDescsPerLayer_When_RankQueryFails_Ex
     EXPECT_EQ(ret, HCCL_E_INTERNAL);
     EXPECT_TRUE(uidCtxs.empty());
     EXPECT_TRUE(rankIdsSet.empty());
+}
+
+TEST_F(ClusterMonitorTest, Ut_GetRemEndpointDescs_When_LaterLayerRankQueryFails_Expect_RollbackAndRetry)
+{
+    MOCKER(hrtGetDeviceType).stubs().with(outBound(DevType::DEV_TYPE_950)).will(returnValue(HCCL_SUCCESS));
+
+    bool isDeviceSide = false;
+    MOCKER(GetRunSideIsDevice).stubs().with(outBound(isDeviceSide)).will(returnValue(HCCL_SUCCESS));
+    setenv("HCCL_INDEPENDENT_OP", "1", 1);
+    setenv("HCCL_RDMA_RETRY_CNT", "7", 1);
+    setenv("HCCL_RDMA_TIMEOUT", "20", 1);
+    setenv("HCCL_RDMA_TC", "120", 1);
+    setenv("HCCL_RDMA_SL", "2", 1);
+
+    hccl::RankGraphStub rankGraphStub;
+    std::shared_ptr<Hccl::RankGraph> rankGraphV2 = rankGraphStub.Create2PGraph();
+    void* stubPtr = rankGraphV2.get();
+    MOCKER_CPP(&Hccl::HcclCommunicator::GetRankGraphV2)
+        .stubs()
+        .with(outBound(stubPtr))
+        .will(returnValue(HCCL_SUCCESS));
+    MOCKER(HcclRankGraphGetLayers).stubs().will(invoke(HcclRankGraphGetTwoLayersStub));
+    MOCKER(HcclRankGraphGetRanksByLayer)
+        .stubs()
+        .will(invoke(HcclRankGraphGetRanksByLayerWithSecondLayerFailureStub));
+    MOCKER_CPP((&Hccl::RankGraph::GetLocalId)).stubs().will(invoke(GetLocalIdStub));
+    MOCKER_CPP((Hccl::NetInstance* (Hccl::RankGraph::*)(u32, Hccl::RankId))(&Hccl::RankGraph::GetNetInstanceByRankId))
+        .stubs()
+        .will(invoke(GetNetInstanceByRankIdStub));
+
+    char commName[] = "commRollback";
+    std::shared_ptr<hccl::hcclComm> hcclCommPtr = std::make_shared<hccl::hcclComm>(1, 1, commName);
+    void* commV2 = reinterpret_cast<void*>(0x2000);
+    uint32_t rank = 1;
+    HcclMem cclBuffer;
+    cclBuffer.size = 1;
+    cclBuffer.type = HcclMemType::HCCL_MEM_TYPE_HOST;
+    cclBuffer.addr = reinterpret_cast<void*>(0x1000);
+    HcclCommConfig config;
+    config.hcclOpExpansionMode = 1;
+    config.hcclRdmaTrafficClass = 0xFFFFFFFF;
+    config.hcclRdmaServiceLevel = 0xFFFFFFFF;
+    config.hcclQos = 0xFFFFFFFF;
+    hcclCommPtr->InitCollComm(commV2, rankGraphV2.get(), rank, cclBuffer, commName, &config);
+
+    ClusterMonitor monitor;
+    HcclComm comm = static_cast<HcclComm>(hcclCommPtr.get());
+    std::map<uint32_t, std::vector<UIDContext>> uidCtxs;
+    std::vector<uint32_t> netLayersVector;
+    const std::string commId = hcclCommPtr->GetCollComm()->GetCommId();
+
+    g_rankQueryFailsOnSecondLayer = true;
+    HcclResult ret = monitor.GetRemEndpointDescs(comm, uidCtxs, netLayersVector);
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
+    EXPECT_TRUE(uidCtxs.empty());
+    EXPECT_TRUE(netLayersVector.empty());
+    EXPECT_EQ(monitor.commIdMap_.count(commId), 0);
+    EXPECT_EQ(monitor.uid2FrameStatusMap_.Size(), 0);
+
+    g_rankQueryFailsOnSecondLayer = false;
+    ret = monitor.GetRemEndpointDescs(comm, uidCtxs, netLayersVector);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(monitor.commIdMap_.count(commId), 1);
+    EXPECT_EQ(monitor.uid2FrameStatusMap_.Size(), 2);
 }
 
 TEST_F(ClusterMonitorTest, Ut_GetSamePlaneRank_When_Size2_Expect_InsertClusterMonitorCtx)
