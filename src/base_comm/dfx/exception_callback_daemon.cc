@@ -194,17 +194,17 @@ int32_t ExceptionCallBackDeamon::HandleExceptionCqe() {
                        "phyId=%u, ret=%d", phyId, drvRet);
             continue;
         }
-        //nt32_t sqId = streamLite->GetSqId();
+        uint32_t sqId = streamLite->GetSqId();
         // if (!IsSqValid(localDevId, sqId)) {
         //     continue;
         // }
 
-        // u32 sqHead = 0U;
-        // u32 sqTail = 0U;
-        // HcclResult ret = QuerySqStatus(localDevId, sqId, sqHead, sqTail);
-        // if (ret != HCCL_SUCCESS || sqHead == sqTail) { // 此流为空时，不查询CQE
-        //     continue;
-        // }
+        u32 sqHead = 0U;
+        u32 sqTail = 0U;
+        HcclResult ret = QuerySqStatus(localDevId, sqId, sqHead, sqTail);
+        if (ret != HCCL_SUCCESS || sqHead == sqTail) { // 此流为空时，不查询CQE
+            continue;
+        }
 
         HcommExceptionInfo exceptionInfo{};
         int32_t pollRet = CheckExceptionCqe(thread.get(), localDevId, exceptionInfo);
