@@ -111,7 +111,7 @@ else()
         TLS_VERIFY OFF
         DOWNLOAD_DIR ${CANN_3RD_LIB_PATH}
         DOWNLOAD_NO_PROGRESS TRUE
-        PATCH_COMMAND patch -p1 < ${MOCKCPP_PATCH_PATH}     # 应用 patch
+        PATCH_COMMAND patch -p1 --fuzz=3 --ignore-whitespace < ${MOCKCPP_PATCH_PATH} && cp ${CMAKE_SOURCE_DIR}/cmake/third_party/JmpCodeAARCH64_fixed.h src/JmpCodeAARCH64.h
         CONFIGURE_COMMAND ${CMAKE_COMMAND} ${MOCKCPP_OPTS} <SOURCE_DIR>
         BUILD_COMMAND $(MAKE)
         INSTALL_COMMAND $(MAKE) install
