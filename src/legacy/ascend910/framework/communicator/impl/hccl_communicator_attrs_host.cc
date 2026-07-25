@@ -339,9 +339,11 @@ namespace hccl
 
     HcclResult HcclCommunicatorAttrs::SetModuleInfo(const std::vector<RankInfo_t> &rankList)
     {
+        isStandardCard_ = IsStandardCard();
         isDiffDeviceType_ = IsDiffDeviceType(rankList);
         isDiffDeviceModule_ = IsDiffDeviceModule(rankList);
-        HCCL_DEBUG("[SetModuleInfo]isDiffDeviceModule_[%u] isDiffDeviceType_[%u]", isDiffDeviceModule_, isDiffDeviceType_);
+        HCCL_DEBUG("[SetModuleInfo]isDiffDeviceModule_[%u] isDiffDeviceType_[%u] isStandardCard_[%u]",
+            isDiffDeviceModule_, isDiffDeviceType_, isStandardCard_);
         multiModuleDiffDeviceNumMode_ = false;
         moduleNum_ = serverNum_;
 
