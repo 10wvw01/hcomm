@@ -570,24 +570,6 @@ TEST_F(ClusterMonitorTest, Ut_GetConnectRank_When_Normal_Expect_Success)
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
 
-static Hccl::LocalId GetLocalIdStub(const Hccl::RankGraph& self, Hccl::RankId rankId)
-{
-    if (rankId == 0) {
-        return 0;
-    }
-    return 1;
-}
-
-static Hccl::NetInstance* GetNetInstanceByRankIdStub(Hccl::RankGraph& self, u32 netLayer, Hccl::RankId rankId)
-{
-    static Hccl::InnerNetInstance netInstance0(0, "netInstance0");
-    static Hccl::InnerNetInstance netInstance1(0, "netInstance1");
-    if (rankId == 0) {
-        return &netInstance0;
-    }
-    return &netInstance1;
-}
-
 static HcclResult HcclRankGraphGetRanksByLayerStub(HcclComm comm, uint32_t netLayer, uint32_t** ranks, uint32_t* rankNum)
 {
     *ranks = (uint32_t*)malloc(sizeof(uint32_t) * 2);
@@ -633,14 +615,6 @@ TEST_F(ClusterMonitorTest, Ut_GetRemEndpointDescs_When_Normal_Expect_Success)
     MOCKER(HcclRankGraphGetRanksByLayer)
         .stubs()
         .will(invoke(HcclRankGraphGetRanksByLayerStub));
-
-    MOCKER_CPP((Hccl::LocalId (Hccl::RankGraph::*)(Hccl::RankId) const)(&Hccl::RankGraph::GetLocalId))
-        .stubs()
-        .will(invoke(GetLocalIdStub));
-
-    MOCKER_CPP((Hccl::NetInstance* (Hccl::RankGraph::*)(u32, Hccl::RankId))(&Hccl::RankGraph::GetNetInstanceByRankId))
-        .stubs()
-        .will(invoke(GetNetInstanceByRankIdStub));
 
     std::shared_ptr<hccl::hcclComm> hcclCommPtr = std::make_shared<hccl::hcclComm>(1, 1, const_cast<char*>("commTest"));
     void* commV2 = (void*)0x2000;

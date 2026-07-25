@@ -37,7 +37,7 @@ HcclResult StubCollCommUrmaHrtMalloc(void **devPtr, u64 size, bool Level2Address
     return HCCL_SUCCESS;
 }
 
-HcclResult StubGetForDestroyAicpuComm(hccl::HDCommunicate& self, u32 offset, u32 length, u8* value)
+HcclResult StubGetForDestroyAicpuComm(u32 offset, u32 length, u8* value)
 {
     Hccl::KfcExecStatus opInfo;
     opInfo.kfcStatus = Hccl::KfcStatus::DESTROY_AICPU_COMM_DONE;
@@ -333,12 +333,10 @@ TEST_F(TestCollComm, Ut_DestroyAicpuComm_When_AicpuCommActive_Expect_Success)
 
     MOCKER_CPP(&hccl::HDCommunicate::Put)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HcclResult::HCCL_SUCCESS));
 
     MOCKER_CPP(&hccl::HDCommunicate::Get)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(invoke(StubGetForDestroyAicpuComm));
 
     HcclResult ret = coll.DestroyAicpuComm();
