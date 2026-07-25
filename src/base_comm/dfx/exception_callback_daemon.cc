@@ -115,9 +115,6 @@ int32_t ExceptionCallBackDeamon::CheckExceptionCqe(hccl::Thread *thread, uint32_
 
     rtLogicCqReport_t cqeException{};
     dfx::CqeStatus cqeStatus = CqReportRecv(cqeQueryInput, cqeException);
-    if(CheckRepeatBySqeId(thread, devId, cqeException) != 0) {
-        return 0;
-    }
 
     if (cqeStatus == dfx::CqeStatus::kCqeInnerError) {
         HCCL_ERROR("[ExceptionCallBackDeamon][CheckExceptionCqe] CqReportRecv internal error, "
@@ -130,6 +127,10 @@ int32_t ExceptionCallBackDeamon::CheckExceptionCqe(hccl::Thread *thread, uint32_
     }
 
     if ((cqeException.errorType & RT_STARS_EXIST_ERROR) == 0U) {
+        return 0;
+    }
+
+    if(CheckRepeatBySqeId(thread, devId, cqeException) != 0) {
         return 0;
     }
 
@@ -201,12 +202,12 @@ int32_t ExceptionCallBackDeamon::HandleExceptionCqe() {
         //     continue;
         // }
 
-        // u32 sqHead = 0U;
-        // u32 sqTail = 0U;
-        // HcclResult ret = QuerySqStatus(localDevId, sqId, sqHead, sqTail);
-        // if (ret != HCCL_SUCCESS || sqHead == sqTail) { // 此流为空时，不查询CQE
-        //     continue;
-        // }
+        u32 sqHead = 0U;
+        u32 sqTail = 0U;
+        HcclResult ret = QuerySqStatus(localDevId, sqId, sqHead, sqTail);
+        if (ret != HCCL_SUCCESS || sqHead == sqTail) { // 此流为空时，不查询CQE
+            continue;
+        }
 
         HcommExceptionInfo exceptionInfo{};
         int32_t pollRet = CheckExceptionCqe(thread.get(), localDevId, exceptionInfo);
