@@ -545,8 +545,20 @@ HcclResult TpMgr::GetTpAttr(const GetTpAttrParam &param, TpAttrInfo &tpAttrInfo,
         HCCL_INFO("[TpMgr][%s] get new tpAttr, param[%s].", __func__,
             param.Describe().c_str());
 
-        TpAttrRequestCtx &reqCtx = tpAttrReqCtxMap_[tpHandle];
-        CHK_RET(StartGetTpAttrRequest(param, reqCtx, ctxHandle));
+        reqCtxIter = tpAttrReqCtxMap_.emplace(tpHandle, TpAttrRequestCtx{}).first;
+        HcclResult submitRet;
+        try {
+            submitRet = StartGetTpAttrRequest(param, reqCtxIter->second, ctxHandle);
+        } catch (...) {
+            tpAttrReqCtxMap_.erase(reqCtxIter);
+            throw;
+        }
+        if (submitRet != HcclResult::HCCL_SUCCESS) {
+            tpAttrReqCtxMap_.erase(reqCtxIter);
+            return submitRet;
+        }
+        HCCL_INFO("[TpMgr][%s] success, tpHandle[0x%llx] reqHandle[%llu].",
+            __func__, param.tpHandle, reqCtxIter->second.handle);
         return HcclResult::HCCL_E_AGAIN;
     }
 
@@ -578,8 +590,6 @@ HcclResult TpMgr::StartGetTpAttrRequest(const GetTpAttrParam &param,
     }
 
     reqCtx.handle = reinterpret_cast<RequestHandle>(raReqHandle);
-    HCCL_INFO("[TpMgr][%s] success, tpHandle[0x%llx] reqHandle[%llu].",
-        __func__, param.tpHandle, reqCtx.handle);
     return HcclResult::HCCL_SUCCESS;
 }
 
