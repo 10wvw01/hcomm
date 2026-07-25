@@ -35,8 +35,8 @@ bool ExceptionCallBackDeamon::IsSqValid(uint32_t devId, uint32_t sqId)
 {
     u32 head = 0;
     u32 tail = 0;
-
     halSqCqQueryInfo queryInfo{};
+
     queryInfo.tsId = 0;
     queryInfo.sqId = sqId;
     queryInfo.cqId = 0;
@@ -46,18 +46,18 @@ bool ExceptionCallBackDeamon::IsSqValid(uint32_t devId, uint32_t sqId)
     if (ret != 0) {
         return false;
     }
-    tail = queryinfo.value[0];
+    tail = queryInfo.value[0];
 
     queryInfo.tsId = 0;
     queryInfo.sqId = sqId;
     queryInfo.cqId = 0;
     queryInfo.type = DRV_NORMAL_TYPE;
     queryInfo.prop = DRV_SQCQ_PROP_SQ_HEAD;
-    drvError_t ret = halSqCqQuery(devId, &queryInfo);
+    ret = halSqCqQuery(devId, &queryInfo);
     if (ret != 0) {
         return false;
     }
-    head = queryinfo.value[0];
+    head = queryInfo.value[0];
     if (head == tail) {
         return false;
     }
