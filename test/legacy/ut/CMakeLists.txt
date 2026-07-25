@@ -93,6 +93,11 @@ target_link_libraries(hccl_v2_utest PRIVATE
 
 
 # 编译选项
+# aarch64: 链接器自动插 veneer stub 解决大二进制 R_AARCH64_CALL26 溢出(stub-group-size 实测 1MB,默认 4MB 仍溢出)
+target_link_options(hccl_v2_utest PRIVATE
+    $<$<STREQUAL:${CMAKE_SYSTEM_PROCESSOR},aarch64>:-Wl,--pic-veneer,--stub-group-size=1000000>
+)
+
 target_compile_options(hccl_v2_utest PRIVATE
         -std=c++17
         -Werror
