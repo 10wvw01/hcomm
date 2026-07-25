@@ -183,6 +183,13 @@ private:
     using ReqRmtMap = std::unordered_map<Hccl::IpAddress, ReqQosMap>;
     using ReqCtxMap = std::unordered_map<Hccl::IpAddress, ReqRmtMap>;
 
+    struct ReqCtxPath {
+        ReqCtxMap::iterator locIt;
+        ReqRmtMap::iterator rmtIt;
+        ReqQosMap::iterator qosIt;
+        bool requestInserted{false};
+    };
+
 private:
     TpMgr() = default;
     ~TpMgr() = default;
@@ -195,6 +202,9 @@ private:
         const QosKey qosKey, InfoCtxMap::iterator &lit, InfoRmtMap::iterator &rit, InfoQosMap::iterator &qosIt) const;
     HcclResult PollGetTpInfoReqCtx(std::unique_lock<std::mutex> &reqCtxLock, const GetTpInfoParam &param, TpInfo &tpInfo);
     HcclResult BeginGetTpInfoListRequest(const GetTpInfoParam &param, RequestCtx &reqCtx);
+    ReqCtxPath FindOrCreateGetTpInfoReqCtx(ReqCtxMap &reqCtxMap, const Hccl::IpAddress &locAddr,
+        const Hccl::IpAddress &rmtAddr, const QosKey qosKey);
+    void EraseGetTpInfoReqCtx(ReqCtxMap &reqCtxMap, const ReqCtxPath &path);
     HcclResult AdvanceGetTpInfoWaitList(const GetTpInfoParam &param, RequestCtx &reqCtx, ReqQosMap &qosMap,
         const ReqQosMap::iterator it, std::unique_lock<std::mutex> &reqCtxLock, TpInfo &tpInfo);
 
