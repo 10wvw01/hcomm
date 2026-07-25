@@ -17,7 +17,7 @@ namespace Hccl {
 
 HostBuffer::HostBuffer(uintptr_t devAddr, std::size_t devSize) : Buffer(devSize), selfOwned(false)
 {
-    addr_ = devAddr;
+    addrUint_ = devAddr;
     size_ = devSize;
 }
 
@@ -27,19 +27,19 @@ HostBuffer::HostBuffer(std::size_t allocSize) : Buffer(allocSize), selfOwned(tru
         std::string msg = "allocaSize should not be 0!";
         THROW<InternalException>(msg);
     }
-    addr_ = reinterpret_cast<uintptr_t>(HrtMallocHost(allocSize));
+    addrUint_ = reinterpret_cast<uintptr_t>(HrtMallocHost(allocSize));
 }
 
 HostBuffer::~HostBuffer()
 {
     if (selfOwned) {
-        DECTOR_TRY_CATCH("Buffer", HrtFreeHost(reinterpret_cast<void *>(addr_)))
+        DECTOR_TRY_CATCH("Buffer", HrtFreeHost(addrVoid_))
     }
 }
 
 std::string HostBuffer::Describe() const
 {
-    return StringFormat("HostBuffer[addr=0x%llx, size=0x%llx, selfOwned=%d]", addr_, size_, selfOwned);
+    return StringFormat("HostBuffer[addr=0x%llx, size=0x%llx, selfOwned=%d]", addrUint_, size_, selfOwned);
 }
 
 bool HostBuffer::GetSelfOwned() const
