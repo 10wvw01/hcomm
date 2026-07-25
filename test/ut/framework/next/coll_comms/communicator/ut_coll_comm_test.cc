@@ -37,7 +37,7 @@ HcclResult StubCollCommUrmaHrtMalloc(void **devPtr, u64 size, bool Level2Address
     return HCCL_SUCCESS;
 }
 
-HcclResult StubGetForDestroyAicpuComm(u32 offset, u32 length, u8* value)
+HcclResult StubGetForDestroyAicpuComm(hccl::HDCommunicate* self, u32 offset, u32 length, u8* value)
 {
     Hccl::KfcExecStatus opInfo;
     opInfo.kfcStatus = Hccl::KfcStatus::DESTROY_AICPU_COMM_DONE;
