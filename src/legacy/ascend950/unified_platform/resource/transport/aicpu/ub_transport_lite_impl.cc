@@ -397,7 +397,7 @@ void UbTransportLiteImpl::Post(u32 index, const StreamLite &stream)
     //     会导致AicpuTaskCache找不到当前WQE数组, 无法正确更新对应的DbSqeLocation
     const bool isReportTask = IsReportTask();
     DbSqeProfInfo dbSqeProfInfo;
-    if (isReportTask) {
+    if (needCacheTask && isReportTask) {
         // 构造DbSqeProfInfo
         dbSqeProfInfo.isValid = true;
         dbSqeProfInfo.taskParamType = TaskParamType::TASK_UB_INLINE_WRITE;
@@ -585,7 +585,7 @@ void UbTransportLiteImpl::Read(const RmaBufferLite &loc, const Buffer &rmt, cons
     //     会导致AicpuTaskCache找不到当前WQE数组, 无法正确更新对应的DbSqeLocation
     const bool isReportTask = IsReportTask();
     DbSqeProfInfo dbSqeProfInfo;
-    if (isReportTask) {
+    if (needCacheTask && isReportTask) {
         BuildDbSqeProfInfoForProfilingProcess(reinterpret_cast<void *>(locRmaBufSlicelite.GetAddr()),
             reinterpret_cast<void *>(rmtRmaBufSlicelite.GetAddr()),
             locRmaBufSlicelite.GetSize(), DmaOp::HCCL_DMA_READ, dbSqeProfInfo);
@@ -627,7 +627,7 @@ void UbTransportLiteImpl::Write(const RmaBufferLite &loc, const Buffer &rmt, con
     //     会导致AicpuTaskCache找不到当前WQE数组, 无法正确更新对应的DbSqeLocation
     const bool isReportTask = IsReportTask();
     DbSqeProfInfo dbSqeProfInfo;
-    if (isReportTask) {
+    if (needCacheTask && isReportTask) {
         BuildDbSqeProfInfoForProfilingProcess(reinterpret_cast<void *>(locRmaBufSlicelite.GetAddr()),
             reinterpret_cast<void *>(rmtRmaBufSlicelite.GetAddr()),
             locRmaBufSlicelite.GetSize(), DmaOp::HCCL_DMA_WRITE, dbSqeProfInfo);
@@ -670,7 +670,7 @@ void UbTransportLiteImpl::ReadReduce(const RmaBufferLite &loc, const Buffer &rmt
     //     会导致AicpuTaskCache找不到当前WQE数组, 无法正确更新对应的DbSqeLocation
     const bool isReportTask = IsReportTask();
     DbSqeProfInfo dbSqeProfInfo;
-    if (isReportTask) {
+    if (needCacheTask && isReportTask) {
         BuildDbSqeProfInfoForReduceProfilingProcess(reinterpret_cast<void *>(locRmaBufSlicelite.GetAddr()),
             reinterpret_cast<void *>(rmtRmaBufSlicelite.GetAddr()),
             locRmaBufSlicelite.GetSize(), reduceIn, dbSqeProfInfo);
@@ -714,7 +714,7 @@ void UbTransportLiteImpl::WriteReduce(const RmaBufferLite &loc, const Buffer &rm
     //     会导致AicpuTaskCache找不到当前WQE数组, 无法正确更新对应的DbSqeLocation
     const bool isReportTask = IsReportTask();
     DbSqeProfInfo dbSqeProfInfo;
-    if (isReportTask) {
+    if (needCacheTask && isReportTask) {
         BuildDbSqeProfInfoForReduceProfilingProcess(reinterpret_cast<void *>(locRmaBufSlicelite.GetAddr()),
             reinterpret_cast<void *>(rmtRmaBufSlicelite.GetAddr()),
             locRmaBufSlicelite.GetSize(), reduceIn, dbSqeProfInfo);
@@ -835,7 +835,7 @@ void UbTransportLiteImpl::BatchTransfer(const std::vector<RmaBufferLite> &loc, c
     // 注意: 一定要在展开下发DbSqe前调用PostLaunchWqe, 否则如果下发DbSqe触发LaunchTask, 而尚未调用PostLaunchWqe插入当前WQE数组，
     //     会导致AicpuTaskCache找不到当前WQE数组, 无法正确更新对应的DbSqeLocation
     DbSqeProfInfo dbSqeProfInfo;
-    if (isReportTask) {
+    if (needCacheTask && isReportTask) {
         BuildDbSqeProfInfoForExecProfiling(loc[insNum - 1], rmt[insNum - 1], totalSize, transferOp[insNum - 1], dbSqeProfInfo);
     }
     PostLaunchWqe(stream, ubConnLitePtr, needCacheTask, pendingSqeCnt, isReportTask, dbSqeProfInfo);
@@ -1045,7 +1045,7 @@ void UbTransportLiteImpl::BatchTransferAll(const std::vector<RmaBufferLite> &loc
     // 注意: 一定要在展开下发DbSqe前调用PostLaunchWqe, 否则如果下发DbSqe触发LaunchTask, 而尚未调用PostLaunchWqe插入当前WQE数组，
     //     会导致AicpuTaskCache找不到当前WQE数组, 无法正确更新对应的DbSqeLocation
     DbSqeProfInfo dbSqeProfInfo;
-    if (isReportTask) {
+    if (needCacheTask && isReportTask) {
         BuildDbSqeProfInfoForExecProfilingAll(loc[insNum - 1], rmt[insNum - 1], totalSize, transferOp[insNum - 1],
             notifyIdxs[insNum - 1], dbSqeProfInfo);
     }
@@ -1180,7 +1180,7 @@ void UbTransportLiteImpl::WriteWithNotify(const RmaBufferLite &loc, const Buffer
     //     会导致AicpuTaskCache找不到当前WQE数组, 无法正确更新对应的DbSqeLocation
     const bool isReportTask = IsReportTask();
     DbSqeProfInfo dbSqeProfInfo;
-    if (isReportTask) {
+    if (needCacheTask && isReportTask) {
         // 构造DbSqeProfInfo
         dbSqeProfInfo.isValid = true;
         dbSqeProfInfo.taskParamType = TaskParamType::TASK_WRITE_WITH_NOTIFY;
@@ -1245,7 +1245,7 @@ void UbTransportLiteImpl::WriteReduceWithNotify(const RmaBufferLite &loc, const 
     //     会导致AicpuTaskCache找不到当前WQE数组, 无法正确更新对应的DbSqeLocation
     const bool isReportTask = IsReportTask();
     DbSqeProfInfo dbSqeProfInfo;
-    if (isReportTask) {
+    if (needCacheTask && isReportTask) {
         // 构造DbSqeProfInfo
         dbSqeProfInfo.isValid = true;
         dbSqeProfInfo.taskParamType = TaskParamType::TASK_WRITE_REDUCE_WITH_NOTIFY;
