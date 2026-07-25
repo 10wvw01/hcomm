@@ -458,3 +458,215 @@ TEST_F(CcuResBatchAllocatorTest, Ut_TryAllocResHandle_When_AllocContinuousRes_su
     // 后置验证
     EXPECT_EQ(ret, HCCL_SUCCESS);
 }
+
+TEST_F(CcuResBatchAllocatorTest, Ut_QueryRemainRes_When_NoAllocations_Expect_MaxGapEqualsTotalCapacity)
+{
+    CcuResBatchAllocator allocator;
+    allocator.dieEnableFlags[0] = true;
+    allocator.devLogicId = 0;
+
+    // 初始化 CcuResSpecifications (LOOP容量=1000)
+    auto &specs = CcuResSpecifications::GetInstance(0);
+    specs.Init();
+    specs.dieEnableFlags[0] = true;
+    specs.resSpecs[0].loopEngineNum = 1000;
+
+    uint32_t remainNum = 0;
+    HcclResult ret = allocator.QueryRemainRes(0, ResType::LOOP, remainNum);
+
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(remainNum, 1000u) << "no allocations -> max gap = total capacity 1000";
+}
+
+TEST_F(CcuResBatchAllocatorTest, Ut_QueryRemainRes_When_WithAllocations_Expect_MaxContiguousGap400)
+{
+    CcuResBatchAllocator allocator;
+    allocator.dieEnableFlags[0] = true;
+    allocator.devLogicId = 0;
+
+    auto &specs = CcuResSpecifications::GetInstance(0);
+    specs.Init();
+    specs.dieEnableFlags[0] = true;
+    specs.resSpecs[0].loopEngineNum = 1000;
+
+    // 注入已分配区间: [0,50) [100,200) [600,700)
+    // 空闲段: [50,100)=50 [200,600)=400 [700,1000)=300
+    auto repo = std::make_unique<CcuResRepository>();
+    repo->loopEngine[0] = {{0, 50}, {100, 100}, {600, 100}};
+    allocator.handleMap.emplace(reinterpret_cast<uintptr_t>(repo.get()), std::move(repo));
+
+    uint32_t remainNum = 0;
+    HcclResult ret = allocator.QueryRemainRes(0, ResType::LOOP, remainNum);
+
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(remainNum, 400u) << "max contiguous gap should be 400 ([200,600))";
+}
+
+TEST_F(CcuResBatchAllocatorTest, Ut_QueryRemainRes_When_AllAllocated_Expect_Zero)
+{
+    CcuResBatchAllocator allocator;
+    allocator.dieEnableFlags[0] = true;
+    allocator.devLogicId = 0;
+
+    auto &specs = CcuResSpecifications::GetInstance(0);
+    specs.Init();
+    specs.dieEnableFlags[0] = true;
+    specs.resSpecs[0].loopEngineNum = 1000;
+
+    auto repo = std::make_unique<CcuResRepository>();
+    repo->loopEngine[0] = {{0, 1000}};
+    allocator.handleMap.emplace(reinterpret_cast<uintptr_t>(repo.get()), std::move(repo));
+
+    uint32_t remainNum = 0;
+    HcclResult ret = allocator.QueryRemainRes(0, ResType::LOOP, remainNum);
+
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(remainNum, 0u) << "all allocated -> zero remaining";
+}
+
+TEST_F(CcuResBatchAllocatorTest, Ut_QueryRemainRes_When_HoleAtStart_Expect_InitialGap)
+{
+    CcuResBatchAllocator allocator;
+    allocator.dieEnableFlags[0] = true;
+    allocator.devLogicId = 0;
+
+    auto &specs = CcuResSpecifications::GetInstance(0);
+    specs.Init();
+    specs.dieEnableFlags[0] = true;
+    specs.resSpecs[0].loopEngineNum = 1000;
+
+    // 已分配: [200,1000) -> 空闲: [0,200) = 200
+    auto repo = std::make_unique<CcuResRepository>();
+    repo->loopEngine[0] = {{200, 800}};
+    allocator.handleMap.emplace(reinterpret_cast<uintptr_t>(repo.get()), std::move(repo));
+
+    uint32_t remainNum = 0;
+    HcclResult ret = allocator.QueryRemainRes(0, ResType::LOOP, remainNum);
+
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(remainNum, 200u) << "initial gap [0,200) should be max";
+}
+
+TEST_F(CcuResBatchAllocatorTest, Ut_QueryRemainRes_When_HoleAtEnd_Expect_TailGap)
+{
+    CcuResBatchAllocator allocator;
+    allocator.dieEnableFlags[0] = true;
+    allocator.devLogicId = 0;
+
+    auto &specs = CcuResSpecifications::GetInstance(0);
+    specs.Init();
+    specs.dieEnableFlags[0] = true;
+    specs.resSpecs[0].loopEngineNum = 1000;
+
+    // 已分配: [0,800) -> 空闲: [800,1000) = 200
+    auto repo = std::make_unique<CcuResRepository>();
+    repo->loopEngine[0] = {{0, 800}};
+    allocator.handleMap.emplace(reinterpret_cast<uintptr_t>(repo.get()), std::move(repo));
+
+    uint32_t remainNum = 0;
+    HcclResult ret = allocator.QueryRemainRes(0, ResType::LOOP, remainNum);
+
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(remainNum, 200u) << "tail gap [800,1000) should be max";
+}
+
+TEST_F(CcuResBatchAllocatorTest, Ut_QueryRemainRes_When_UnsortedRanges_Expect_CorrectMaxGap)
+{
+    CcuResBatchAllocator allocator;
+    allocator.dieEnableFlags[0] = true;
+    allocator.devLogicId = 0;
+
+    auto &specs = CcuResSpecifications::GetInstance(0);
+    specs.Init();
+    specs.dieEnableFlags[0] = true;
+    specs.resSpecs[0].loopEngineNum = 1000;
+
+    // 注入未排序的区间，验证内部 std::sort 正确
+    auto repo = std::make_unique<CcuResRepository>();
+    repo->loopEngine[0] = {{600, 100}, {0, 50}, {100, 100}};
+    allocator.handleMap.emplace(reinterpret_cast<uintptr_t>(repo.get()), std::move(repo));
+
+    uint32_t remainNum = 0;
+    HcclResult ret = allocator.QueryRemainRes(0, ResType::LOOP, remainNum);
+
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_EQ(remainNum, 400u) << "unsorted input should still produce correct max gap 400";
+}
+
+// 预预留Block (A+X CCUA0 MS blocks, allocated=true, handle=0) ──
+TEST_F(CcuResBatchAllocatorTest, Ut_CollectAllocatedRanges_When_PreReservedMSBlocks_Expect_RangesIncludeReserved)
+{
+    CcuResBatchAllocator allocator;
+    allocator.devLogicId = 0;
+    allocator.resBlocks[0].resize(3); // LOOP, MS, CKE 各一个空 vector
+    // MS (index=1): Block0 预预留(allocated/handle=0), Block1/2 空闲
+    allocator.resBlocks[0][1] = {
+        {0, 0,   64, 0, true},   // pre-reserved (allocated=true, handle=0)
+        {1, 64,  64, 0, false},
+        {2, 128, 64, 0, false},
+    };
+
+    std::vector<ResInfo> ranges;
+    HcclResult ret = allocator.CollectAllocatedRanges(0, ResType::MS, ranges);
+
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    // handleMap 为空，预预留 Block0 应该被收集
+    ASSERT_EQ(ranges.size(), 1u);
+    EXPECT_EQ(ranges[0].startId, 0u);
+    EXPECT_EQ(ranges[0].num, 64u);
+}
+
+TEST_F(CcuResBatchAllocatorTest, Ut_QueryRemainRes_When_PreReservedMSBlocks_Expect_MaxGapReducedByReserved)
+{
+    CcuResBatchAllocator allocator;
+    allocator.dieEnableFlags[0] = true;
+    allocator.devLogicId = 0;
+
+    auto &specs = CcuResSpecifications::GetInstance(0);
+    specs.Init();
+    specs.dieEnableFlags[0] = true;
+    specs.resSpecs[0].msNum = 256; // MS 总量 256
+
+    // 预分配 4 个 Block，每个 64
+    // Block0(startId=0): pre-reserved (CCUA0), Block1(startId=64): 空闲, Block2/3 空闲
+    allocator.resBlocks[0].resize(3);
+    allocator.resBlocks[0][1] = {
+        {0, 0,   64, 0, true},
+        {1, 64,  64, 0, false},
+        {2, 128, 64, 0, false},
+        {3, 192, 64, 0, false},
+    };
+
+    // handleMap 中有 Block2 已分配给某 handle
+    auto repo = std::make_unique<CcuResRepository>();
+    repo->blockMs[0] = {{128, 64}};
+    allocator.handleMap.emplace(reinterpret_cast<uintptr_t>(repo.get()), std::move(repo));
+
+    uint32_t remainNum = 0;
+    HcclResult ret = allocator.QueryRemainRes(0, ResType::MS, remainNum);
+
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    // 已分配区间: pre-reserved {0,64}, handleMap {128,64}
+    // 空闲段: [64,128)=64, [192,256)=64 → maxGap = 64
+    EXPECT_EQ(remainNum, 64u) << "pre-reserved block + handleMap allocation should leave max gap 64";
+}
+
+TEST_F(CcuResBatchAllocatorTest, Ut_CollectAllocatedRanges_When_NoPreReservedBlock_Expect_OnlyHandleMapRanges)
+{
+    CcuResBatchAllocator allocator;
+    allocator.devLogicId = 0;
+
+    // resBlocks 为空 (没有预分配)
+    auto repo = std::make_unique<CcuResRepository>();
+    repo->blockMs[0] = {{100, 64}};
+    allocator.handleMap.emplace(reinterpret_cast<uintptr_t>(repo.get()), std::move(repo));
+
+    std::vector<ResInfo> ranges;
+    HcclResult ret = allocator.CollectAllocatedRanges(0, ResType::MS, ranges);
+
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    // 仅 handleMap 的数据
+    ASSERT_EQ(ranges.size(), 1u);
+    EXPECT_EQ(ranges[0].startId, 100u);
+    EXPECT_EQ(ranges[0].num, 64u);
+}

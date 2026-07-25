@@ -84,7 +84,7 @@ HcclResult CcuKernelMgr::Init()
     if (ccuVersion_ == CcuVersion::INVALID) {
         HCCL_RUN_WARNING("[CcuKernelMgr][%s] Invalid chip type.", __func__);
     }
-    
+
     HCCL_INFO("[CcuKernelMgr] Init CcuInsGeneraterV1");
     insGenePtr = std::make_shared<CcuRep::CcuInsGeneraterV1>();
     return HcclResult::HCCL_SUCCESS;
@@ -103,12 +103,11 @@ HcclResult CcuKernelMgr::Deinit()
 }
 
 CcuResult CcuKernelMgr::Register(
-    CcuResPack &resPack, const char *kernelFuncName,
+    CcuResPack &resPack, const uint32_t dieId, const char *kernelFuncName,
     const void *kernelFunc, const void **kernelArgs, const uint32_t argNum,
     CcuKernelHandle &kernelHandle)
 {
-    // 允许kernelFuncName未空，此时传递默认名称
-    (void)kernelFuncName;
+    // 允许kernelFuncName为空，此时传递默认名称
     CCU_CHK_PTR_NULL(kernelFunc);
 
     // 当前argNum仅允许 0 或 1
@@ -120,7 +119,26 @@ CcuResult CcuKernelMgr::Register(
 
     // 注意处理时序，需要先重置后处理rep
     std::unique_lock<std::mutex> lock(kernelMapMutex_);
-    currKernel_ = std::make_unique<CcuKernel>(); // 重置待注册kernel
+    CCU_CHK_RET(BuildKernel(dieId, kernelFuncName, kernelFunc, kernelArgs, argNum));
+
+    CcuResult ret = AllocRes(resPack);
+    if (ret != CcuResult::CCU_SUCCESS) {
+        HCCL_WARNING("[%s] AllocRes failed, maybe resource not enough, please check ret[%d]",
+            __func__, ret);
+        return ret;
+    }
+
+    kernelId_++;
+    kernelMap_[kernelId_] = std::move(currKernel_);
+
+    kernelHandle = kernelId_;
+    return CcuResult::CCU_SUCCESS;
+}
+
+CcuResult CcuKernelMgr::BuildKernel(const uint32_t dieId, const char *kernelFuncName,
+    const void *kernelFunc, const void **kernelArgs, const uint32_t argNum)
+{
+    currKernel_ = std::make_unique<CcuKernel>(); // 重置待构建kernel
     currKernel_->SetDieId(0);  // 默认填0值，后续SelectDie选择真实id
     CCU_CHK_RET(currKernel_->SetupProfilingInfo(kernelFuncName));
 
@@ -141,20 +159,45 @@ CcuResult CcuKernelMgr::Register(
     }
 
     currKernel_->FlushClosablePendingIfs(); // 处理未闭合的if
-    CCU_CHK_RET(currKernel_->SelectDie()); // 先处理rep，后选择die
+    CCU_CHK_RET(currKernel_->ValidateAndApplyDie(dieId)); // 先处理rep，后选择die
     CCU_CHK_RET(PrepareConstValueResources());  // 记录翻译过程所需常量并申请对应资源
+    return CcuResult::CCU_SUCCESS;
+}
 
-    CcuResult ret = AllocRes(resPack);
-    if (ret != CcuResult::CCU_SUCCESS) {
-        HCCL_WARNING("[%s] AllocRes failed, maybe resource not enough, please check ret[%d]",
-            __func__, ret);
-        return ret;
+CcuResult CcuKernelMgr::GetKernelResourceRequest(const uint32_t dieId, const char *kernelFuncName,
+    const void *kernelFunc, const void **kernelArgs, const uint32_t argNum,
+    CcuResReq &resReq, uint32_t &instrCount)
+{
+    CCU_CHK_PTR_NULL(kernelFunc);
+    if (argNum > 1) {
+        HCCL_ERROR("[%s] failed, argNum[%u] now only support 0 or 1.", __func__, argNum);
+        return CcuResult::CCU_E_PARA;
+    }
+    if (argNum == 1) {
+        CCU_CHK_PTR_NULL(kernelArgs);
+        CCU_CHK_PTR_NULL(kernelArgs[0]);
     }
 
-    kernelId_++;
-    kernelMap_[kernelId_] = std::move(currKernel_);
+    std::unique_lock<std::mutex> lock(kernelMapMutex_);
+    currKernel_.reset();
+    struct CurrentKernelGuard {
+        explicit CurrentKernelGuard(std::unique_ptr<CcuKernel> &kernel) : kernel_(kernel) {}
+        ~CurrentKernelGuard()
+        {
+            kernel_.reset();
+        }
+        std::unique_ptr<CcuKernel> &kernel_;
+    } guard(currKernel_);
 
-    kernelHandle = kernelId_;
+    CCU_CHK_RET(BuildKernel(dieId, kernelFuncName, kernelFunc, kernelArgs, argNum));
+    resReq = currKernel_->GetResourceRequest();
+    const uint32_t kernelInstrCount = currKernel_->GetInstrCount();
+    const uint32_t translatorInstrCount = CcuRepTranslator::GetInstrNum();
+    const uint32_t constInstrCount = currKernel_->GetConstValue2VarMap().size();
+    instrCount = kernelInstrCount + translatorInstrCount + constInstrCount;
+    HCCL_INFO("[HcommCcuKernelQueryResReq][%s] resource request instruction count, kernelInstrCount[%u], "
+        "translatorInstrCount[%u], constInstrCount[%u], totalInstrCount[%u].",
+        __func__, kernelInstrCount, translatorInstrCount, constInstrCount, instrCount);
     return CcuResult::CCU_SUCCESS;
 }
 
@@ -330,7 +373,7 @@ CcuResult CcuKernelMgr::PrepareConstValueResources()
         const auto &curRepType = repVec[index]->Type();
         CcuRep::CcuRepBase* curRepPtr = repVec[index].get();
         CCU_CHK_PTR_NULL(curRepPtr);
- 
+
         // 遍历每个rep，包括repBlock中的每个rep，将常量资源需求记录在currkernel中
         insGenePtr->PrepareConstValue(curRepPtr, transDep, currKernel_.get());
         if (curRepType == CcuRep::CcuRepType::BLOCK || curRepType == CcuRep::CcuRepType::FUNC_BLOCK ||
@@ -397,8 +440,8 @@ static HcclResult ResetRepResourceToResRepository(CcuRepResource &totalRepRes,
         CHK_RET(ResetRepResourceTemplate(totalRepRes.blockExecutor[i], totalResRepository.blockLoopEngine[i]));
         CHK_RET(ResetRepResourceTemplate(totalRepRes.completedEvent[i], totalResRepository.cke[i]));
         CHK_RET(ResetRepResourceTemplate(totalRepRes.blockCompletedEvent[i], totalResRepository.blockCke[i]));
-        CHK_RET(ResetRepResourceTemplate(totalRepRes.localNotify[i], totalResRepository.cke[i],
-            totalRepRes.completedEvent[i].size())); // 两类资源都使用cke，需要调整起始分配位置
+        CHK_RET(ResetRepResourceTemplate(totalRepRes.localNotify[i], totalResRepository.blockCke[i],
+            totalRepRes.blockCompletedEvent[i].size())); // 两类资源都使用cke，需要调整起始分配位置
         CHK_RET(ResetRepResourceTemplate(totalRepRes.address[i], totalResRepository.gsa[i]));
         CHK_RET(ResetRepResourceTemplate(totalRepRes.variable[i], totalResRepository.xn[i]));
         CHK_RET(ResetRepResourceTemplate(totalRepRes.continuousVariable[i], totalResRepository.continuousXn[i]));
@@ -696,7 +739,7 @@ HcclResult CcuKernelMgr::InstantiationTranslator(const uint16_t dieId)
     }
     DumpResReqInfo(totalResReq);
 
-    // 为refManager和translaotr申请物理资源
+    // 为refManager和translator申请物理资源
     CcuResHandle handle;
     CHK_RET(CcuDevMgrImp::AllocResHandle(devLogicId_, totalResReq, handle));
     translatorResPack.handles.push_back(handle);
@@ -720,7 +763,7 @@ HcclResult CcuKernelMgr::LoadInstruction(const CcuRep::CcuInstrInfo &instrInfo, 
 
     if (!instructionLoadDevMem_) {
         uint32_t instrNum = 0;
-        CHK_RET(CcuDevMgrImp::GetInstructionNum(devLogicId_, 0, instrNum));
+        CHK_RET(CcuDevMgrImp::GetResSpecsInstructionNum(devLogicId_, 0, instrNum));
         HCCL_INFO("[CcuKernelMgr]LoadInstruction: deviceLogicId[%d], instrNum[%u]",
             devLogicId_, instrNum);
         CHK_RET(hrtMalloc(&instructionLoadDevMem_, instrNum * sizeof(hcomm::CcuRep::CcuInstr)));

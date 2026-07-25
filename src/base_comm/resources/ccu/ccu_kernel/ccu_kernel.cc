@@ -96,36 +96,18 @@ static HcclResult GetDieIdByChannel(const ChannelHandle channel, uint32_t &dieId
     return HcclResult::HCCL_SUCCESS;
 }
 
-static HcclResult GetDieIdByChannels(const std::unordered_set<ChannelHandle> &channels, uint32_t &dieId)
+static HcclResult CheckChannelsDie(
+    const std::unordered_set<ChannelHandle> &channels, const uint32_t targetDieId)
 {
-    if (channels.empty()) {
-        int32_t devLogicId = HcclGetThreadDeviceId();
-        for (uint32_t die = 0; die < CCU_MAX_IODIE_NUM; die++) {
-            bool enableFlag = false;
-            CHK_RET(static_cast<HcclResult>(CcuGetDieEnableInfo(devLogicId, die, enableFlag)));
-            if (enableFlag) {
-                dieId = die;
-                return HcclResult::HCCL_SUCCESS;
-            }
-        }
-
-        HCCL_ERROR("[CcuKernel][%s] failed, all dies are disable, devLogicId[%d].",
-            __func__, devLogicId);
-        return HcclResult::HCCL_E_INTERNAL;
-    }
-
-    uint32_t firstDieId = 0;
-    CHK_RET(GetDieIdByChannel(*channels.begin(), firstDieId));
     for (const auto channel : channels) {
-        uint32_t nextDieId = 0;
-        CHK_RET(GetDieIdByChannel(channel, nextDieId));
-        if (firstDieId != nextDieId) {
-            HCCL_ERROR("[%s] failed, the dies of channels are not same.", __func__);
+        uint32_t channelDieId = 0;
+        CHK_RET(GetDieIdByChannel(channel, channelDieId));
+        if (channelDieId != targetDieId) {
+            HCCL_ERROR("[%s] failed, channel[0x%llx] dieId[%u] differs from target dieId[%u].",
+                __func__, channel, channelDieId, targetDieId);
             return HcclResult::HCCL_E_PARA;
         }
     }
-
-    dieId = firstDieId;
     return HcclResult::HCCL_SUCCESS;
 }
 
@@ -198,17 +180,26 @@ static HcclResult UpdateProfilingInfo(
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuKernel::SelectDie()
+HcclResult CcuKernel::ValidateAndApplyDie(const uint32_t targetDieId)
 {
-    uint32_t dieId{0};
-    CHK_RET(GetDieIdByChannels(channels_, dieId));
-    CHK_PRT_RET(dieId >= CCU_MAX_IODIE_NUM,
+    CHK_PRT_RET(targetDieId >= CCU_MAX_IODIE_NUM,
         HCCL_ERROR("[CcuKernel][%s] failed, dieId[%u] should be less than [%u].",
-            __func__, dieId, CCU_MAX_IODIE_NUM),
+            __func__, targetDieId, CCU_MAX_IODIE_NUM),
         HcclResult::HCCL_E_PARA);
-    SetDieId(dieId);
-    MoveResourcesToDie(res_, dieId);
-    (void)UpdateProfilingInfo(profilingInfo, dieId, name_);
+
+    const int32_t devLogicId = HcclGetThreadDeviceId();
+    bool enableFlag = false;
+    CHK_RET(static_cast<HcclResult>(
+        CcuGetDieEnableInfo(devLogicId, static_cast<uint8_t>(targetDieId), enableFlag)));
+    CHK_PRT_RET(!enableFlag,
+        HCCL_ERROR("[CcuKernel][%s] failed, target dieId[%u] is disabled, devLogicId[%d].",
+            __func__, targetDieId, devLogicId),
+        HcclResult::HCCL_E_PARA);
+    CHK_RET(CheckChannelsDie(channels_, targetDieId));
+
+    SetDieId(targetDieId);
+    MoveResourcesToDie(res_, targetDieId);
+    (void)UpdateProfilingInfo(profilingInfo, targetDieId, name_);
 
     return HcclResult::HCCL_SUCCESS;
 }
@@ -322,9 +313,8 @@ CcuResReq CcuKernel::GetResourceRequest()
     uint32_t dieId = GetDieId();
     req.msReq[dieId]              = res_.ccubufs[dieId].size();
     req.blockMsReq[dieId]         = res_.blockCcubufs[dieId].size();
-    req.ckeReq[dieId]             = res_.completedEvent[dieId].size()
-                                    + res_.localNotify[dieId].size();
-    req.blockCkeReq[dieId]        = res_.blockCompletedEvent[dieId].size();
+    req.ckeReq[dieId]             = res_.completedEvent[dieId].size();
+    req.blockCkeReq[dieId]        = res_.blockCompletedEvent[dieId].size() + res_.localNotify[dieId].size();
     req.loopEngineReq[dieId]      = res_.executor[dieId].size();
     req.blockLoopEngineReq[dieId] = res_.blockExecutor[dieId].size();
     req.gsaReq[dieId]             = res_.address[dieId].size();
@@ -386,7 +376,7 @@ CcuResult CcuKernel::AddressAlloc(CcuAddressHandle *addrHandle)
 }
 CcuResult CcuKernel::EventAlloc(CcuEventHandle *eventHandle)
 {
-    const auto &event = CreateResAssist(res_.completedEvent);
+    const auto &event = CreateResAssist(res_.blockCompletedEvent);
     CcuEventHandle handle = ccuEventMap_.size();
     ccuEventMap_.emplace(handle, event);
     *eventHandle = handle;
@@ -394,7 +384,7 @@ CcuResult CcuKernel::EventAlloc(CcuEventHandle *eventHandle)
 }
 CcuResult CcuKernel::BufferAlloc(CcuBufferHandle *bufHandle)
 {
-    const auto &buf = CreateResAssist(res_.ccubufs);
+    const auto &buf = CreateResAssist(res_.blockCcubufs);
     CcuBufferHandle handle = ccuBufferMap_.size();
     ccuBufferMap_.emplace(handle, buf);
     *bufHandle = handle;
@@ -2085,7 +2075,7 @@ CcuResult CcuKernel::FuncCall(uint64_t handle, const CcuVariableHandle *inArgs, 
 
 // 按 maxLoopNum 把 res_.blockExecutor[0] 扩容到至少 maxLoopNum 个 LoopEngine。
 // 与 CreateBlockResAssist 对齐：所有 LoopEngine 资源先落在 die0 池，待
-// SelectDie 完成后再由 MoveResourcesToDie 迁移到目标 die。
+// ValidateAndApplyDie 完成后再由 MoveResourcesToDie 迁移到目标 die。
 // 不同 LoopGroup 通过 local loopIdx 复用同一池低位 executorId，所以这里只
 // "补足"而不是"累加"。
 CcuResult CcuKernel::EnsureLoopEnginePool(uint32_t maxLoopNum)
@@ -2440,17 +2430,17 @@ CcuRep::LocalNotify CcuKernel::CreateLocalNotify()
 
 CcuRep::CompletedEvent CcuKernel::CreateCompletedEvent()
 {
-    return CreateResAssist(res_.completedEvent);
+    return CreateResAssist(res_.blockCompletedEvent);
 }
 
 CcuRep::CcuBuf CcuKernel::CreateCcuBuf()
 {
-    return CreateResAssist(res_.ccubufs);
+    return CreateResAssist(res_.blockCcubufs);
 }
 
 CcuRep::Executor CcuKernel::CreateExecutor()
 {
-    return CreateResAssist(res_.executor);
+    return CreateResAssist(res_.blockExecutor);
 }
 
 CcuRep::LocalAddr CcuKernel::CreateLocalAddr()
