@@ -447,6 +447,8 @@ target_include_directories(hccl_llt  PRIVATE
     ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_dfx
     ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_representation
     ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_microcode
+    ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_microcode_opt
+    ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_microcode_opt/config
     ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_representation/interface
     ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_representation/context
     ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/ccu_representation/reps

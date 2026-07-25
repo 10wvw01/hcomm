@@ -15,13 +15,13 @@
 #include "hcomm_c_adpt.h"
 
 #include "../../../../endpoint_pairs/channels/ccu/ccu_urma_channel.h"
-#include "ccu_ins_generater_base.h"
+#include "ccu_ins_generator_base.h"
 #include "ccu_kernel.h"
 
 namespace hcomm {
 namespace CcuRep {
 
-CcuRepRemMem::CcuRepRemMem(CcuInsGeneraterBase* insGenPtr, const ChannelHandle channel, RemoteAddr rem)
+CcuRepRemMem::CcuRepRemMem(CcuInsGeneratorBase* insGenPtr, const ChannelHandle channel, RemoteAddr rem)
     : insGenPtr(insGenPtr), channel(channel), rem(rem) 
 {
     type = CcuRepType::REM_MEM;
