@@ -401,9 +401,9 @@ struct TransportDeviceNormalData {
             remoteInputMem.addr, remoteInputMem.size, remoteInputMem.key);
         HCCL_DEBUG("remoteOutputMem: addr[%llu], size[%llu], key[%u]",
             remoteOutputMem.addr, remoteOutputMem.size, remoteOutputMem.key);
-        HCCL_DEBUG("remoteInputMem: addr[%llu], size[%llu], key[%u]",
+        HCCL_DEBUG("localInputMem: addr[%llu], size[%llu], key[%u]",
             localInputMem.addr, localInputMem.size, localInputMem.key);
-        HCCL_DEBUG("remoteOutputMem: addr[%llu], size[%llu], key[%u]",
+        HCCL_DEBUG("localOutputMem: addr[%llu], size[%llu], key[%u]",
             localOutputMem.addr, localOutputMem.size, localOutputMem.key);
         HCCL_DEBUG("qpInfo: qpPtr[%llu], sqIndex[%u], dbIndex[%u]",
             qpInfo.qpPtr, qpInfo.sqIndex, qpInfo.dbIndex);

@@ -40,7 +40,7 @@ TypicalMrManager::~TypicalMrManager()
 
 HcclResult TypicalMrManager::RegisterMem(struct MrInfoT &mrInfo)
 {
-    HCCL_DEBUG("[TypicalMrManager][RegisterMem]MR register start, addr[%llu], MR size[%llu].",
+    HCCL_DEBUG("[TypicalMrManager][RegisterMem]MR register start, addr[%p], MR size[%llu B].",
         mrInfo.addr, mrInfo.size);
     CHK_RET(RdmaResourceManager::GetInstance().GetRdmaHandle(rdmaHandle_));
     CHK_PTR_NULL(rdmaHandle_);
@@ -49,12 +49,12 @@ HcclResult TypicalMrManager::RegisterMem(struct MrInfoT &mrInfo)
     if (mrInfo.lkey != DEFAULT_MR_KEY) {
         auto mrIter = regedMrMap_.find(mrInfo.lkey);
         if (mrIter != regedMrMap_.end()) {
-            HCCL_WARNING("[TypicalMrManager][RegisterMem]MR key[%lu] already registered, " \
-                "MR size[%llu], regedMrMap size[%u].",
+            HCCL_WARNING("[TypicalMrManager][RegisterMem]MR key[%u] already registered, " \
+                "MR size[%llu], regedMrMap size[%zu].",
                 mrInfo.lkey, mrIter->second.first.size, regedMrMap_.size());
             return HCCL_E_PARA;
         }
-        HCCL_ERROR("[TypicalMrManager][RegisterMem]invalid MR info for register, addr[%llu], key[%lu].",
+        HCCL_ERROR("[TypicalMrManager][RegisterMem]invalid MR info for register, addr[%p], key[%u].",
             mrInfo.addr, mrInfo.lkey);
         return HCCL_E_PARA;
     }
@@ -62,21 +62,21 @@ HcclResult TypicalMrManager::RegisterMem(struct MrInfoT &mrInfo)
     // Register MR
     CHK_RET(hrtRaRegGlobalMr(rdmaHandle_, mrInfo, mrHandle));
     if (mrHandle == nullptr) {
-        HCCL_WARNING("[TypicalMrManager][RegisterMem]MR register not success, addr[%llu], MR size[%llu].",
+        HCCL_WARNING("[TypicalMrManager][RegisterMem]MR register not success, addr[%p], MR size[%llu B].",
             mrInfo.addr, mrInfo.size);
         return HCCL_E_INTERNAL;
     }
     regedMrMap_[mrInfo.lkey].first = mrInfo;
     regedMrMap_[mrInfo.lkey].second = mrHandle;
     HCCL_INFO("[TypicalMrManager][RegisterMem]MR register success, " \
-        "MR key[%llu], addr[%llu], size[%llu], mrHandle[%p], regedMrMap size[%u].",
+        "MR key[%u], addr[%p], size[%llu B], mrHandle[%p], regedMrMap size[%zu].",
         mrInfo.lkey, mrInfo.addr, mrInfo.size, mrHandle, regedMrMap_.size());
     return HCCL_SUCCESS;
 }
 
 HcclResult TypicalMrManager::DeRegisterMem(struct MrInfoT &mrInfo)
 {
-    HCCL_DEBUG("[TypicalMrManager][DeRegisterMem]MR deregister start, addr[%llu], size[%llu], key[%lu].",
+    HCCL_DEBUG("[TypicalMrManager][DeRegisterMem]MR deregister start, addr[%p], size[%llu B], key[%u].",
         mrInfo.addr, mrInfo.size, mrInfo.lkey);
     CHK_RET(RdmaResourceManager::GetInstance().GetRdmaHandle(rdmaHandle_));
     CHK_PTR_NULL(rdmaHandle_);
@@ -85,7 +85,7 @@ HcclResult TypicalMrManager::DeRegisterMem(struct MrInfoT &mrInfo)
     auto mrIter = regedMrMap_.find(mrInfo.lkey);
     if (mrIter == regedMrMap_.end()) {
         HCCL_ERROR("[TypicalMrManager][DeRegisterMem]no match MR info in MR map, " \
-            "MR key[%llu], addr[%llu], size[%llu], regedMrMap size[%u].",
+            "MR key[%u], addr[%p], size[%llu B], regedMrMap size[%zu].",
             mrInfo.lkey, mrInfo.addr, mrInfo.size, regedMrMap_.size());
         return HCCL_E_PARA;
     }
@@ -94,7 +94,7 @@ HcclResult TypicalMrManager::DeRegisterMem(struct MrInfoT &mrInfo)
     HCCL_DEBUG("[TypicalMrManager][DeRegisterMem]rdma handle[%p], mr handle [%p].", rdmaHandle_, mrHandle);
     CHK_RET(hrtRaDeRegGlobalMr(rdmaHandle_, mrHandle));
     regedMrMap_.erase(mrIter);
-    HCCL_INFO("[TypicalMrManager][DeRegisterMem]MR unregister success, regedMrMap size[%u].", regedMrMap_.size());
+    HCCL_INFO("[TypicalMrManager][DeRegisterMem]MR unregister success, regedMrMap size[%zu].", regedMrMap_.size());
     mrInfo.lkey = DEFAULT_MR_KEY;
     return HCCL_SUCCESS;
 }

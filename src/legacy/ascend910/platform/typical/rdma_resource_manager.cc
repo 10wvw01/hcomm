@@ -87,7 +87,7 @@ HcclResult RdmaResourceManager::Init()
         devicePhyId_, this->ipAddr_.GetReadableAddress(), this->port_);
 
     CHK_RET(HrtRaGetNotifyBaseAddr(rdmaHandle_, &notifyBaseVa_, &notifyTotalSize_));
-    HCCL_INFO("[RdmaResourceManager][Init] NotifyBaseAddr addr[%llu] size[%llu].", notifyBaseVa_,
+    HCCL_INFO("[RdmaResourceManager][Init] NotifyBaseAddr addr[%llu] size[%llu B].", notifyBaseVa_,
         notifyTotalSize_);
  
     notifyMrInfo_.addr = reinterpret_cast<void*>(notifyBaseVa_);
@@ -164,7 +164,7 @@ HcclResult RdmaResourceManager::GetCqeErrInfoByQpn(u32 qpn, struct HcclErrCqeInf
             time_t tmpt = static_cast<time_t>(errCqeList[i].time.tv_sec);
             struct tm errTime;
             localtime_r(&tmpt, &errTime);
-            HCCL_INFO("[GetCqeErrInfoByQpn] Err Cqe status[%d], qpn[%d], time[%04u-%02d-%02d %02d:%0d:%02d.%06u]", 
+            HCCL_INFO("[GetCqeErrInfoByQpn] Err Cqe status[%u], qpn[%u], time[%04u-%02d-%02d %02d:%02d:%02d.%06u]", 
                 errCqeList[i].status, errCqeList[i].qpn, errTime.tm_year + TIME_FROM_1900,
                 errTime.tm_mon + 1,
                 errTime.tm_mday,
@@ -208,7 +208,7 @@ HcclResult RdmaResourceManager::InitResvMemInfo() {
             tokens.push_back(token);
         }
         if (tokens.size() != HCCN_RSCV_MEM_COUNT) {
-            HCCL_ERROR("[InitResvMemInfo] resvMemInfo count[%u] is not equal [%u].",
+            HCCL_ERROR("[InitResvMemInfo] resvMemInfo count[%zu] is not equal [%u].",
                 tokens.size(), HCCN_RSCV_MEM_COUNT);
             return HCCL_E_PARA;
         }

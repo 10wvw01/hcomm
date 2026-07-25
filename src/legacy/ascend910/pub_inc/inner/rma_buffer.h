@@ -95,7 +95,7 @@ inline HcclResult CheckHcclBuffer(const void* addr, const RmaBuffer *rmaBuffer)
     if (UNLIKELY(reinterpret_cast<u64>(addr) < reinterpret_cast<u64>(rmaBuffer->GetAddr()) ||
         reinterpret_cast<u64>(addr) > (reinterpret_cast<u64>(rmaBuffer->GetAddr()) + rmaBuffer->GetSize()))) {
         HCCL_ERROR("[CheckHcclBuffer]check buffer failed, hccl buffer addr[%p], "
-            "ramBuffer addr[%p], rmaBuffer size[%u]", addr, rmaBuffer->GetAddr(), rmaBuffer->GetSize());
+            "rmaBuffer addr[%p], rmaBuffer size[%llu]", addr, rmaBuffer->GetAddr(), rmaBuffer->GetSize());
         return HCCL_E_PARA;
     }
     return HCCL_SUCCESS;

@@ -73,7 +73,7 @@ HcclResult HcclCommConnMgr::AddAndGetCommConn(HcclCommConn *&commConn)
         CHK_RET(InitRa());
         CHK_RET(InitExternalInput());
     }
-    HCCL_INFO("AddAndGetCommConn commConnSet_ size[%u]", commConnSet_.size());
+    HCCL_INFO("AddAndGetCommConn commConnSet_ size[%zu]", commConnSet_.size());
 
     return HCCL_SUCCESS;
 }
@@ -125,7 +125,7 @@ HcclResult HcclCommConnMgr::DelCommConn(HcclCommConn *commConn)
             HCCL_ERROR("commConn is not found in commConnSet");
             return HCCL_E_NOT_FOUND;
         }
-        HCCL_INFO("DelCommConn commConnSet_ size[%u]", commConnSet_.size());
+        HCCL_INFO("DelCommConn commConnSet_ size[%zu]", commConnSet_.size());
     }
 
     // 对外接口已经统一校验过commConn
