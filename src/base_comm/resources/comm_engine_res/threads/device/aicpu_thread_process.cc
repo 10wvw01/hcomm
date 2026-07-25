@@ -19,6 +19,8 @@ using namespace hccl;
 
 std::shared_mutex AicpuThreadProcess::mutex_;
 std::vector<std::shared_ptr<hccl::Thread>> AicpuThreadProcess::threads_;
+std::mutex AicpuThreadProcess::bgThreadMutex_;
+bool AicpuThreadProcess::bgThreadStarted_ = false;
 
 HcclResult AicpuThreadProcess::InitThreads(ThreadMgrAicpuParam *param)
 {
@@ -112,6 +114,11 @@ HcclResult AicpuThreadProcess::AicpuThreadDestroy(ThreadMgrAicpuParam *param)
 
 void AicpuThreadProcess::InitBackGroundThread()
 {
+    std::lock_guard<std::mutex> lock(bgThreadMutex_);
+    if (bgThreadStarted_) {
+        HCCL_INFO("[AicpuThreadProcess][%s] background thread already started, skip.", __func__);
+        return;
+    }
     // 注册守护进程函数
     Hccl::AicpuDaemonService::GetInstance().Register(&Hcomm::ExceptionCallBackDeamon::GetInstance());
 
@@ -126,6 +133,7 @@ void AicpuThreadProcess::InitBackGroundThread()
     // 启动背景线程
     if (Hccl::StartMC2MaintenanceThread != nullptr) {
         Hccl::StartMC2MaintenanceThread(daemonServiceRun, &commandToBackGroud, daemonServiceStop, &commandToBackGroud);
+        bgThreadStarted_ = true;
         HCCL_RUN_INFO("[%s]start BackGround thread success.", __func__);
     } else {
         HCCL_WARNING("[%s]StartMC2MaintenanceThread func is nullptr", __func__);
@@ -134,7 +142,9 @@ void AicpuThreadProcess::InitBackGroundThread()
 
 void AicpuThreadProcess::StopBackGroundThread()
 {
+    std::lock_guard<std::mutex> lock(bgThreadMutex_);
     Hccl::AicpuDaemonService::GetInstance().Unregister(&Hcomm::ExceptionCallBackDeamon::GetInstance());
+    bgThreadStarted_ = false;
 }
 
 HcclResult AicpuThreadProcess::ResumeThread(ThreadMgrAicpuParam *param,
