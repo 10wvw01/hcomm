@@ -41,9 +41,9 @@ public:
         Layout layout{Layout::Config};
     };
 
-    CcuRepLoopGroupBundle(CcuInsGeneraterBase* insGenPtr, const CcuLoopGroupCfg &config,
+    CcuRepLoopGroupBundle(CcuInsGeneratorBase* insGenPtr, const CcuLoopGroupCfg &config,
                           const Variable &parallelVar, const Variable &offsetVar);
-    CcuRepLoopGroupBundle(CcuInsGeneraterBase* insGenPtr, const Variable &parallelVar, const Variable &offsetVar);
+    CcuRepLoopGroupBundle(CcuInsGeneratorBase* insGenPtr, const Variable &parallelVar, const Variable &offsetVar);
 
     void AddLoop(const LoopEntry &entry);
     void SetRepeatLoopIdx(uint64_t idx) { repeatLoopIdx_ = idx; }
@@ -77,7 +77,7 @@ public:
 private:
     uint16_t LoopGroupInstrOffsetInBundle() const;
 
-    CcuInsGeneraterBase* insGenPtr_{nullptr};
+    CcuInsGeneratorBase* insGenPtr_{nullptr};
     CcuLoopGroupCfg config_;
     Variable parallelVar_;
     Variable offsetVar_;

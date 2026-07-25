@@ -14,8 +14,8 @@
 #include "ccu_microcode_v1.h"
 #include "ccu_rep_base_v1.h"
 #include "ccu_rep_type_v1.h"
-#include "ccu_ins_generater_v1.h"
-#include "ccu_ins_generater_v2.h"
+#include "ccu_ins_generator_v1.h"
+#include "ccu_ins_generator_v2.h"
 #include "ccu_api_exception.h"
 #include <gtest/gtest.h>
 #include <string>
@@ -29,7 +29,7 @@ protected:
     CcuInstr instr {};
     uint16_t instrId {0};
     TransDep dep {};
-    CcuInsGeneraterV2 insGen {};
+    CcuInsGeneratorV2 insGen {};
 
     void SetUp() override
     {
@@ -242,7 +242,7 @@ protected:
     CcuInstr instr {};
     uint16_t instrId {0};
     TransDep dep {};
-    CcuInsGeneraterV1 insGen {};
+    CcuInsGeneratorV1 insGen {};
 
     void SetUp() override
     {
@@ -268,7 +268,7 @@ protected:
     CcuInstr instr {};
     uint16_t instrId {0};
     TransDep dep {};
-    CcuInsGeneraterV2 insGen {};
+    CcuInsGeneratorV2 insGen {};
 
     void SetUp() override
     {
@@ -481,7 +481,7 @@ protected:
     CcuInstr instr {};
     uint16_t instrId {0};
     TransDep dep {};
-    CcuInsGeneraterV1 insGen {};
+    CcuInsGeneratorV1 insGen {};
 
     void SetUp() override
     {

@@ -37,16 +37,16 @@
 #include "task_info.h"
 #include "task_param.h"
 
-#include "ccu_ins_generater_base.h"
-#include "ccu_ins_generater_v1.h"
+#include "ccu_ins_generator_base.h"
+#include "ccu_ins_generator_v1.h"
 
 namespace hcomm {
 
 constexpr uint32_t TOKEN_VALUE_INDEX = 2;
 constexpr uint16_t INVALID_U16 = 65535;
 
-using CcuRep::CcuInsGeneraterBase;
-using CcuRep::CcuInsGeneraterV1;
+using CcuRep::CcuInsGeneratorBase;
+using CcuRep::CcuInsGeneratorV1;
 
 template <typename T>
 T CcuKernel::CreateResAssist(
@@ -213,9 +213,9 @@ HcclResult CcuKernel::SelectDie()
     return HcclResult::HCCL_SUCCESS;
 }
 
-void CcuKernel::SetInsGenerater(CcuInsGeneraterBase* insGeneraterBase)
+void CcuKernel::SetInsGenerater(CcuInsGeneratorBase* insGeneratorBase)
 {
-    insGenerator = insGeneraterBase;
+    insGenerator = insGeneratorBase;
 }
 
 CcuResult CcuKernel::ValidateTaskArgs(const uint64_t *taskArgs, uint32_t argsNum) const
@@ -1010,7 +1010,7 @@ void CcuKernel::Append(std::shared_ptr<CcuRep::CcuRepBase> rep)
 
 namespace {
 std::shared_ptr<CcuRep::CcuRepJumpBase> MakeInvertedCondJumpImm(
-    CcuInsGeneraterBase *insGenerator, const std::string &destLabelStr,
+    CcuInsGeneratorBase *insGenerator, const std::string &destLabelStr,
     const CcuRep::Variable &targetVar, const CcuRep::Variable &expectVar,
     const CcuRep::Variable &variable, uint64_t immediate,
     CcuConditionType condType, const char *funcName)
@@ -1042,7 +1042,7 @@ std::shared_ptr<CcuRep::CcuRepJumpBase> MakeInvertedCondJumpImm(
 
 // 双变量版本：当 (lhsVar OP rhsVar) 为假时跳转到 destLabelStr。
 std::shared_ptr<CcuRep::CcuRepJumpBase> MakeInvertedCondJumpVar(
-    CcuInsGeneraterBase *insGenerator, const std::string &destLabelStr,
+    CcuInsGeneratorBase *insGenerator, const std::string &destLabelStr,
     const CcuRep::Variable &targetVar,
     const CcuRep::Variable &lhsVar, const CcuRep::Variable &rhsVar,
     CcuConditionType condType, const char *funcName)
@@ -2482,7 +2482,7 @@ CcuRep::Variable CcuKernel::CreateVariable()
 
 CcuRep::Address CcuKernel::CreateAddress()
 {
-    CcuInsGeneraterV1* tmpPtrV1 = dynamic_cast<CcuInsGeneraterV1*>(insGenerator);
+    CcuInsGeneratorV1* tmpPtrV1 = dynamic_cast<CcuInsGeneratorV1*>(insGenerator);
     if (tmpPtrV1) {
         return CreateResAssist(res_.address);
     } else {

@@ -11,7 +11,7 @@
 #include "ccu_rep_v1.h"
 
 #include "string_util.h"
-#include "ccu_ins_generater_base.h"
+#include "ccu_ins_generator_base.h"
 
 namespace hcomm {
 namespace CcuRep {

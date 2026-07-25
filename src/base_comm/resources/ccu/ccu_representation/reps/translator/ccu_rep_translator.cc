@@ -20,9 +20,9 @@
 #include "ccu_dev_mgr_imp.h"
 #include "dtype_common.h"
 
-#include "ccu_ins_generater_base.h"
-#include "ccu_ins_generater_v1.h"
-#include "ccu_ins_generater_v2.h"
+#include "ccu_ins_generator_base.h"
+#include "ccu_ins_generator_v1.h"
+#include "ccu_ins_generator_v2.h"
 #include "../../../ccu_device/ccu_res_specs.h"
 
 namespace hcomm {

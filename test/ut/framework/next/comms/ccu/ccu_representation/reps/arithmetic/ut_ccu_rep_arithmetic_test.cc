@@ -15,8 +15,8 @@
 #include "ccu_rep_base_v1.h"
 #include "ccu_rep_type_v1.h"
 #include "ccu_operator_v1.h"
-#include "ccu_ins_generater_v1.h"
-#include "ccu_ins_generater_v2.h"
+#include "ccu_ins_generator_v1.h"
+#include "ccu_ins_generator_v2.h"
 #include "ccu_rep_mul_v1.h"
 #include "ccu_rep_sub_v1.h"
 #include <gtest/gtest.h>
@@ -28,11 +28,11 @@ namespace {
 
 class CcuRepAddTest : public ::testing::Test {
 protected:
-    CcuInsGeneraterV1 insGen {};
+    CcuInsGeneratorV1 insGen {};
     CcuInstr instr {};
     uint16_t instrId {0};
     TransDep dep {};
-    CcuInsGeneraterV1 insGen {};
+    CcuInsGeneratorV1 insGen {};
 
     void SetUp() override
     {
@@ -282,11 +282,11 @@ TEST_F(CcuRepAddTest, Describe_SelfAddVariable)
 
 class CcuRepAssignTest : public ::testing::Test {
 protected:
-    CcuInsGeneraterV1 insGen {};
+    CcuInsGeneratorV1 insGen {};
     CcuInstr instr {};
     uint16_t instrId {0};
     TransDep dep {};
-    CcuInsGeneraterV1 insGen {};
+    CcuInsGeneratorV1 insGen {};
 
     void SetUp() override
     {
@@ -585,7 +585,7 @@ protected:
     CcuInstr instr {};
     uint16_t instrId {0};
     TransDep dep {};
-    CcuInsGeneraterV2 insGen {};
+    CcuInsGeneratorV2 insGen {};
 
     void SetUp() override
     {
@@ -682,7 +682,7 @@ TEST_F(CcuRepAddV2Test, Translate_AddrPlusAddrToVar)
     EXPECT_EQ(instr.v2.operate.xmId, addrB.Id());
 class CcuRepMulTest : public ::testing::Test {
 protected:
-    CcuInsGeneraterV1 insGen {};
+    CcuInsGeneratorV1 insGen {};
     void SetUp() override {}
 };
 
@@ -775,7 +775,7 @@ TEST_F(CcuRepMulTest, Getters)
 
 class CcuRepSubTest : public ::testing::Test {
 protected:
-    CcuInsGeneraterV1 insGen {};
+    CcuInsGeneratorV1 insGen {};
     void SetUp() override {}
 };
 

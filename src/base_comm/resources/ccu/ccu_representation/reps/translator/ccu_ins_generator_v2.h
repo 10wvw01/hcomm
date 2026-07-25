@@ -12,18 +12,18 @@
 
 #include <iostream>
 #include <string>
-#include "ccu_ins_generater_base.h"
+#include "ccu_ins_generator_base.h"
 
 namespace hcomm {
 
 namespace CcuRep {
 
-class CcuInsGeneraterV2 : public CcuInsGeneraterBase {
+class CcuInsGeneratorV2 : public CcuInsGeneratorBase {
 public:
-    CcuInsGeneraterV2() {}
+    CcuInsGeneratorV2() {}
 
     // 虚析构函数，确保派生类对象正确析构
-    virtual ~CcuInsGeneraterV2() = default;
+    virtual ~CcuInsGeneratorV2() = default;
 
     // data
     HcclResult CcuRepBufLocReadTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepBufLocRead* repBufLocRead, const TransDep &dep) override;

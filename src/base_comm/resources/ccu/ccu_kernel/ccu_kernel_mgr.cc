@@ -15,8 +15,8 @@
 #include "adapter_rts.h"
 #include "ccu_assist_v1.h"
 #include "dev_buffer.h"
-#include "ccu_ins_generater_v1.h"
-#include "ccu_ins_generater_v2.h"
+#include "ccu_ins_generator_v1.h"
+#include "ccu_ins_generator_v2.h"
 #include "ccu_dev_mgr_imp.h"
 
 #include "ccu_rep_base_v1.h"
@@ -88,13 +88,13 @@ HcclResult CcuKernelMgr::Init()
     }
 
     if (ccuVersion_ == CcuVersion::CCU_V2) {
-        HCCL_INFO("[CcuKernelMgr] Init CcuInsGeneraterV2");
-        insGenePtr = std::make_shared<CcuRep::CcuInsGeneraterV2>();
+        HCCL_INFO("[CcuKernelMgr] Init CcuInsGeneratorV2");
+        insGenePtr = std::make_shared<CcuRep::CcuInsGeneratorV2>();
         return HcclResult::HCCL_SUCCESS;
     }
 
-    HCCL_INFO("[CcuKernelMgr] Init CcuInsGeneraterV1");
-    insGenePtr = std::make_shared<CcuRep::CcuInsGeneraterV1>();
+    HCCL_INFO("[CcuKernelMgr] Init CcuInsGeneratorV1");
+    insGenePtr = std::make_shared<CcuRep::CcuInsGeneratorV1>();
     return HcclResult::HCCL_SUCCESS;
 }
 

@@ -8,8 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
-#include "ccu_ins_generater_v1.h"
-#include "ccu_ins_generater_v2.h"
+#include "ccu_ins_generator_v1.h"
+#include "ccu_ins_generator_v2.h"
 #include "ccu_rep_reference_manager_v1.h"
 #include "ccu_rep_type_v1.h"
 #include "ccu_api_exception.h"
@@ -51,67 +51,67 @@ TEST_F(GetRelativeInstrIdTest, WrapAround)
     EXPECT_EQ(GetRelativeInstrId(1, 0xFFFF), 0x10000u - 2u);
 }
 
-class CcuInsGeneraterV2GetInstrCountTest : public ::testing::Test {
+class CcuInsGeneratorV2GetInstrCountTest : public ::testing::Test {
 protected:
-    CcuInsGeneraterV2 insGen;
+    CcuInsGeneratorV2 insGen;
 };
 
-TEST_F(CcuInsGeneraterV2GetInstrCountTest, Nop)
+TEST_F(CcuInsGeneratorV2GetInstrCountTest, Nop)
 {
     EXPECT_EQ(insGen.GetInstrCount(CcuRepType::NOP), 0u);
 }
 
-TEST_F(CcuInsGeneraterV2GetInstrCountTest, Add)
+TEST_F(CcuInsGeneratorV2GetInstrCountTest, Add)
 {
     EXPECT_GT(insGen.GetInstrCount(CcuRepType::ADD), 0u);
 }
 
-TEST_F(CcuInsGeneraterV2GetInstrCountTest, Assign)
+TEST_F(CcuInsGeneratorV2GetInstrCountTest, Assign)
 {
     EXPECT_GT(insGen.GetInstrCount(CcuRepType::ASSIGN), 0u);
 }
 
-TEST_F(CcuInsGeneraterV2GetInstrCountTest, Jump)
+TEST_F(CcuInsGeneratorV2GetInstrCountTest, Jump)
 {
     EXPECT_GT(insGen.GetInstrCount(CcuRepType::JUMP), 0u);
 }
 
-TEST_F(CcuInsGeneraterV2GetInstrCountTest, Load)
+TEST_F(CcuInsGeneratorV2GetInstrCountTest, Load)
 {
     EXPECT_GT(insGen.GetInstrCount(CcuRepType::LOAD), 0u);
 }
 
-TEST_F(CcuInsGeneraterV2GetInstrCountTest, Shr)
+TEST_F(CcuInsGeneratorV2GetInstrCountTest, Shr)
 {
     EXPECT_EQ(insGen.GetInstrCount(CcuRepType::SHR), 0u);
 }
 
-TEST_F(CcuInsGeneraterV2GetInstrCountTest, Shl)
+TEST_F(CcuInsGeneratorV2GetInstrCountTest, Shl)
 {
     EXPECT_EQ(insGen.GetInstrCount(CcuRepType::SHL), 0u);
 }
 
-class CcuInsGeneraterV1GetInstrCountTest : public ::testing::Test {
+class CcuInsGeneratorV1GetInstrCountTest : public ::testing::Test {
 protected:
-    CcuInsGeneraterV1 insGen;
+    CcuInsGeneratorV1 insGen;
 };
 
-TEST_F(CcuInsGeneraterV1GetInstrCountTest, Nop)
+TEST_F(CcuInsGeneratorV1GetInstrCountTest, Nop)
 {
     EXPECT_EQ(insGen.GetInstrCount(CcuRepType::NOP), 0u);
 }
 
-TEST_F(CcuInsGeneraterV1GetInstrCountTest, Add)
+TEST_F(CcuInsGeneratorV1GetInstrCountTest, Add)
 {
     EXPECT_GT(insGen.GetInstrCount(CcuRepType::ADD), 0u);
 }
 
-TEST_F(CcuInsGeneraterV1GetInstrCountTest, Mul_ReturnsZero_WhenNotInTable)
+TEST_F(CcuInsGeneratorV1GetInstrCountTest, Mul_ReturnsZero_WhenNotInTable)
 {
     EXPECT_EQ(insGen.GetInstrCount(CcuRepType::MUL), 0u);
 }
 
-TEST_F(CcuInsGeneraterV1GetInstrCountTest, Shr_ReturnsZero_WhenNotInTable)
+TEST_F(CcuInsGeneratorV1GetInstrCountTest, Shr_ReturnsZero_WhenNotInTable)
 {
     EXPECT_EQ(insGen.GetInstrCount(CcuRepType::SHR), 0u);
 }
@@ -185,7 +185,7 @@ TEST_F(CcuRepReferenceManagerTest, GetRefBlock_NotExist_ThrowsException)
 
 TEST_F(CcuRepReferenceManagerTest, SetRefBlock_ThenGetRefBlock_Success)
 {
-    CcuInsGeneraterV2 insGen;
+    CcuInsGeneratorV2 insGen;
     auto block = std::make_shared<CcuRepBlock>(&insGen, "testLabel");
     mgr->SetRefBlock("testLabel", block);
     auto result = mgr->GetRefBlock("testLabel");
@@ -194,7 +194,7 @@ TEST_F(CcuRepReferenceManagerTest, SetRefBlock_ThenGetRefBlock_Success)
 
 TEST_F(CcuRepReferenceManagerTest, SetRefBlock_Duplicate_ThrowsException)
 {
-    CcuInsGeneraterV2 insGen;
+    CcuInsGeneratorV2 insGen;
     auto block1 = std::make_shared<CcuRepBlock>(&insGen, "label1");
     auto block2 = std::make_shared<CcuRepBlock>(&insGen, "label1");
     mgr->SetRefBlock("label1", block1);
@@ -203,7 +203,7 @@ TEST_F(CcuRepReferenceManagerTest, SetRefBlock_Duplicate_ThrowsException)
 
 TEST_F(CcuRepReferenceManagerTest, SetRefBlock_DifferentLabels_Success)
 {
-    CcuInsGeneraterV2 insGen;
+    CcuInsGeneratorV2 insGen;
     auto block1 = std::make_shared<CcuRepBlock>(&insGen, "label1");
     auto block2 = std::make_shared<CcuRepBlock>(&insGen, "label2");
     mgr->SetRefBlock("label1", block1);
@@ -219,7 +219,7 @@ TEST_F(CcuRepReferenceManagerTest, GetFuncAddr_NotExist_ThrowsException)
 
 TEST_F(CcuRepReferenceManagerTest, GetFuncAddr_WrongType_ThrowsException)
 {
-    CcuInsGeneraterV2 insGen;
+    CcuInsGeneratorV2 insGen;
     auto block = std::make_shared<CcuRepBlock>(&insGen, "notFunc");
     mgr->SetRefBlock("notFunc", block);
     EXPECT_THROW(mgr->GetFuncAddr("notFunc"), Hccl::CcuApiException);
@@ -227,7 +227,7 @@ TEST_F(CcuRepReferenceManagerTest, GetFuncAddr_WrongType_ThrowsException)
 
 TEST_F(CcuRepReferenceManagerTest, ClearRepReference_AfterClear_GetThrows)
 {
-    CcuInsGeneraterV2 insGen;
+    CcuInsGeneratorV2 insGen;
     auto block = std::make_shared<CcuRepBlock>(&insGen, "label");
     mgr->SetRefBlock("label", block);
     mgr->ClearRepReference();
@@ -236,7 +236,7 @@ TEST_F(CcuRepReferenceManagerTest, ClearRepReference_AfterClear_GetThrows)
 
 TEST_F(CcuRepReferenceManagerTest, ClearRepReference_ThenSetAgain_Success)
 {
-    CcuInsGeneraterV2 insGen;
+    CcuInsGeneratorV2 insGen;
     auto block1 = std::make_shared<CcuRepBlock>(&insGen, "label");
     mgr->SetRefBlock("label", block1);
     mgr->ClearRepReference();
@@ -247,7 +247,7 @@ TEST_F(CcuRepReferenceManagerTest, ClearRepReference_ThenSetAgain_Success)
 
 TEST_F(CcuRepReferenceManagerTest, Dump_DoesNotCrash)
 {
-    CcuInsGeneraterV2 insGen;
+    CcuInsGeneratorV2 insGen;
     auto block = std::make_shared<CcuRepBlock>(&insGen, "dumpLabel");
     mgr->SetRefBlock("dumpLabel", block);
     mgr->Dump();

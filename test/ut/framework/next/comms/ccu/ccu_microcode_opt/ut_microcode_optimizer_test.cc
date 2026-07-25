@@ -64,7 +64,7 @@ protected:
     }
     // Loop(startInstrId, endInstrIdInclusive, iterNum, offset, contextId).
     // 注意: endInstrId 是闭区间, 指向 body 的最后一条指令的全局 id (与发射器
-    // ccu_ins_generater_v2.cc: `start + count - 1` 一致).
+    // ccu_ins_generator_v2.cc: `start + count - 1` 一致).
     static CcuInstr MakeLoop(uint16_t start, uint16_t endInclusive, uint16_t iterXn)
     {
         CcuInstr ins{};

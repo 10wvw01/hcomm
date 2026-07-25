@@ -64,7 +64,7 @@ struct GroupOpConfig {
     uint32_t loopCount;
     uint64_t memSlice;
 };
-using CcuRep::CcuInsGeneraterBase;
+using CcuRep::CcuInsGeneratorBase;
 
 class CcuKernel : public CcuRep::CcuRepContext {
 public:
@@ -90,7 +90,7 @@ public:
     CcuResult GeneTaskParams(const uint64_t *taskArgs, uint32_t argsNum,
         std::vector<CcuTaskParam> &taskParams);
 
-    void SetInsGenerater(CcuRep::CcuInsGeneraterBase* insGeneraterBase);
+    void SetInsGenerater(CcuRep::CcuInsGeneratorBase* insGeneratorBase);
     void SetCcuVersion(CcuVersion version) { ccuVersion_ = version; }
     // 该友元函数用于在context类外创建Variable并被context内的资源管理器管理
     friend CcuRep::Variable CcuRep::CreateVariable(CcuRep::CcuRepContext *context);

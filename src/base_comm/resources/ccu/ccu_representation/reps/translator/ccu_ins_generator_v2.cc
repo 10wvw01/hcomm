@@ -7,7 +7,7 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-#include "ccu_ins_generater_v2.h"
+#include "ccu_ins_generator_v2.h"
 #include "hcomm_c_adpt.h"
 #include "ccu_rep_base_v1.h"
 #include "../../../../endpoint_pairs/channels/ccu/ccu_urma_channel.h"
@@ -63,7 +63,7 @@ HcclResult GetRmtToken(CcuUrmaChannel* channelImpl, uint64_t& rmtToken)
 }
 } // namespace
 
-uint32_t CcuInsGeneraterV2::GetInstrCount(CcuRepType repType)
+uint32_t CcuInsGeneratorV2::GetInstrCount(CcuRepType repType)
 {
     if (repTypeInstrCount.find(repType) == repTypeInstrCount.end()) {
         Hccl::THROW<Hccl::CcuApiException>("[%s] Unsupported repType[%d]", __func__, repType);
@@ -71,7 +71,7 @@ uint32_t CcuInsGeneraterV2::GetInstrCount(CcuRepType repType)
     return repTypeInstrCount[repType];
 }
 
-HcclResult CcuInsGeneraterV2::CcuRepBufLocReadTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepBufLocRead* repBufLocRead, const TransDep &dep)
+HcclResult CcuInsGeneratorV2::CcuRepBufLocReadTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepBufLocRead* repBufLocRead, const TransDep &dep)
 {
     CHK_PTR_NULL(repBufLocRead);
     CcuV2::CacheConfig config = {0};
@@ -82,7 +82,7 @@ HcclResult CcuInsGeneraterV2::CcuRepBufLocReadTranslate(CcuKernel* ccuKernel, Cc
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuInsGeneraterV2::CcuRepBufLocWriteTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepBufLocWrite* repBufLocWrite, const TransDep &dep)
+HcclResult CcuInsGeneratorV2::CcuRepBufLocWriteTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepBufLocWrite* repBufLocWrite, const TransDep &dep)
 {
     CHK_PTR_NULL(repBufLocWrite);
     CcuV2::CacheConfig config = {0};
@@ -93,7 +93,7 @@ HcclResult CcuInsGeneraterV2::CcuRepBufLocWriteTranslate(CcuKernel* ccuKernel, C
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuInsGeneraterV2::CcuRepBufReadTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepBufRead* repBufRead, const TransDep &dep)
+HcclResult CcuInsGeneratorV2::CcuRepBufReadTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepBufRead* repBufRead, const TransDep &dep)
 {
     CHK_PTR_NULL(repBufRead);
     CHK_PTR_NULL(ccuKernel);
@@ -121,7 +121,7 @@ HcclResult CcuInsGeneraterV2::CcuRepBufReadTranslate(CcuKernel* ccuKernel, CcuIn
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuInsGeneraterV2::CcuRepWriteTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepWrite* repWrite)
+HcclResult CcuInsGeneratorV2::CcuRepWriteTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepWrite* repWrite)
 {
     CHK_PTR_NULL(repWrite);
     CHK_PTR_NULL(ccuKernel);
@@ -158,7 +158,7 @@ HcclResult CcuInsGeneraterV2::CcuRepWriteTranslate(CcuKernel* ccuKernel, CcuInst
 }
 
 
-HcclResult CcuInsGeneraterV2::CcuRepReadTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepRead* repRead)
+HcclResult CcuInsGeneratorV2::CcuRepReadTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepRead* repRead)
 {
     CHK_PTR_NULL(repRead);
     CHK_PTR_NULL(ccuKernel);
@@ -188,7 +188,7 @@ HcclResult CcuInsGeneraterV2::CcuRepReadTranslate(CcuKernel* ccuKernel, CcuInstr
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuInsGeneraterV2::CcuRepRemMemTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepRemMem* repRemMem)
+HcclResult CcuInsGeneratorV2::CcuRepRemMemTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepRemMem* repRemMem)
 {
     CHK_PTR_NULL(repRemMem);
     void *channelPtr{nullptr};
@@ -211,7 +211,7 @@ HcclResult CcuInsGeneraterV2::CcuRepRemMemTranslate(CcuKernel* ccuKernel, CcuIns
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuInsGeneraterV2::CcuRepLocCpyTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepLocCpy* repLocCpy, const TransDep &dep)
+HcclResult CcuInsGeneratorV2::CcuRepLocCpyTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepLocCpy* repLocCpy, const TransDep &dep)
 {
     CHK_PTR_NULL(repLocCpy);
     if (repLocCpy->GetReduceFlag() == 0 && repLocCpy->GetUseCcuBuffer() == true) {
@@ -239,7 +239,7 @@ HcclResult CcuInsGeneraterV2::CcuRepLocCpyTranslate(CcuKernel* ccuKernel, CcuIns
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuInsGeneraterV2::CcuRepBufWriteTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepBufWrite* ccuRepBufWrite, const TransDep &dep)
+HcclResult CcuInsGeneratorV2::CcuRepBufWriteTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepBufWrite* ccuRepBufWrite, const TransDep &dep)
 {
     CHK_PTR_NULL(ccuRepBufWrite);
     CHK_PTR_NULL(ccuKernel);
@@ -273,7 +273,7 @@ HcclResult CcuInsGeneraterV2::CcuRepBufWriteTranslate(CcuKernel* ccuKernel, CcuI
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuInsGeneraterV2::CcuRepBufReduceTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepBufReduce* ccuRepBufReduce)
+HcclResult CcuInsGeneratorV2::CcuRepBufReduceTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepBufReduce* ccuRepBufReduce)
 {
     UNUSED(ccuKernel);
     CHK_PTR_NULL(ccuRepBufReduce);
@@ -316,7 +316,7 @@ HcclResult CcuInsGeneraterV2::CcuRepBufReduceTranslate(CcuKernel* ccuKernel, Ccu
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuInsGeneraterV2::CcuRepLocRecordEventTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepLocRecordEvent* ccuRepLocRecordEvent)
+HcclResult CcuInsGeneratorV2::CcuRepLocRecordEventTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepLocRecordEvent* ccuRepLocRecordEvent)
 {
     CHK_PTR_NULL(ccuRepLocRecordEvent);
     CcuV2::SetCKE(instr++, ccuRepLocRecordEvent->GetEvent().Id(), ccuRepLocRecordEvent->GetMask(), 0, 0, 1);
@@ -324,7 +324,7 @@ HcclResult CcuInsGeneraterV2::CcuRepLocRecordEventTranslate(CcuKernel* ccuKernel
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuInsGeneraterV2::CcuRepLocWaitEventTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepLocWaitEvent* ccuRepLocWaitEvent)
+HcclResult CcuInsGeneratorV2::CcuRepLocWaitEventTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepLocWaitEvent* ccuRepLocWaitEvent)
 {
     CHK_PTR_NULL(ccuRepLocWaitEvent);
     // 需要profiling的使用SetCKEInstr, 否则使用ClearCKEInstr
@@ -337,7 +337,7 @@ HcclResult CcuInsGeneraterV2::CcuRepLocWaitEventTranslate(CcuKernel* ccuKernel, 
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuInsGeneraterV2::CcuRepLocWaitNotifyTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepLocWaitNotify* ccuRepLocWaitNotify)
+HcclResult CcuInsGeneratorV2::CcuRepLocWaitNotifyTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepLocWaitNotify* ccuRepLocWaitNotify)
 {
     CHK_PTR_NULL(ccuRepLocWaitNotify);
     if (ccuRepLocWaitNotify->GetIsProfiling()) {
@@ -349,7 +349,7 @@ HcclResult CcuInsGeneraterV2::CcuRepLocWaitNotifyTranslate(CcuKernel* ccuKernel,
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuInsGeneraterV2::CcuRepRemWaitSemTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepRemWaitSem* ccuRepRemWaitSem)
+HcclResult CcuInsGeneratorV2::CcuRepRemWaitSemTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepRemWaitSem* ccuRepRemWaitSem)
 {
     CHK_PTR_NULL(ccuRepRemWaitSem);
     void *channelPtr{nullptr};
@@ -372,7 +372,7 @@ HcclResult CcuInsGeneraterV2::CcuRepRemWaitSemTranslate(CcuKernel* ccuKernel, Cc
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuInsGeneraterV2::CcuRepRemPostVarTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepRemPostVar* ccuRepRemPostVar)
+HcclResult CcuInsGeneratorV2::CcuRepRemPostVarTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepRemPostVar* ccuRepRemPostVar)
 {
     CHK_PTR_NULL(ccuRepRemPostVar);
     CHK_PTR_NULL(ccuKernel);
@@ -389,10 +389,10 @@ HcclResult CcuInsGeneraterV2::CcuRepRemPostVarTranslate(CcuKernel* ccuKernel, Cc
     uint32_t rmtTokenValue{0};
     uint64_t rmtVarAddr{0};
     CHK_PRT_RET(channelImpl->GetRmtSignalAddrByIndex(ccuRepRemPostVar->GetSemIndex(), rmtSignalAddr) != HcclResult::HCCL_SUCCESS,
-        HCCL_ERROR("[CcuInsGeneraterV2][%s] failed to get remote signal addr, channelHandle[0x%llx].",
+        HCCL_ERROR("[CcuInsGeneratorV2][%s] failed to get remote signal addr, channelHandle[0x%llx].",
             __func__, ccuRepRemPostVar->GetChannel()), HCCL_E_UNAVAIL);
     CHK_PRT_RET(channelImpl->GetRmtVarAddrByIndex(ccuRepRemPostVar->GetParamIndex(), rmtVarAddr) != HcclResult::HCCL_SUCCESS,
-        HCCL_ERROR("[CcuInsGeneraterV2][%s] failed to get remote var addr, channelHandle[0x%llx].",
+        HCCL_ERROR("[CcuInsGeneratorV2][%s] failed to get remote var addr, channelHandle[0x%llx].",
             __func__, ccuRepRemPostVar->GetChannel()), HCCL_E_UNAVAIL);
     channelImpl->GetRmtCcuBufferTokenInfo(rmtTokenId, rmtTokenValue);
     uint64_t rmtToken = CcuRep::GetToken(rmtTokenId, rmtTokenValue, 1);
@@ -409,7 +409,7 @@ HcclResult CcuInsGeneraterV2::CcuRepRemPostVarTranslate(CcuKernel* ccuKernel, Cc
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuInsGeneraterV2::CcuRepRemPostSemTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepRemPostSem* ccuRepRemPostSem, const TransDep &dep)
+HcclResult CcuInsGeneratorV2::CcuRepRemPostSemTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepRemPostSem* ccuRepRemPostSem, const TransDep &dep)
 {
     CHK_PTR_NULL(ccuRepRemPostSem);
     CHK_PTR_NULL(ccuKernel);
@@ -425,7 +425,7 @@ HcclResult CcuInsGeneraterV2::CcuRepRemPostSemTranslate(CcuKernel* ccuKernel, Cc
     uint32_t rmtTokenValue{0};
     uint32_t channelId = channelImpl->GetChannelId();
     CHK_PRT_RET(channelImpl->GetRmtSignalAddrByIndex(ccuRepRemPostSem->GetSemIndex(), rmtSignalAddr) != HcclResult::HCCL_SUCCESS,
-        HCCL_ERROR("[CcuInsGeneraterV2][%s] failed to get remote signal addr, channelHandle[0x%llx].",
+        HCCL_ERROR("[CcuInsGeneratorV2][%s] failed to get remote signal addr, channelHandle[0x%llx].",
             __func__, ccuRepRemPostSem->GetChannel()), HCCL_E_UNAVAIL);
     channelImpl->GetRmtCcuBufferTokenInfo(rmtTokenId, rmtTokenValue);
     uint64_t rmtToken = CcuRep::GetToken(rmtTokenId, rmtTokenValue, 1);
@@ -442,7 +442,7 @@ HcclResult CcuInsGeneraterV2::CcuRepRemPostSemTranslate(CcuKernel* ccuKernel, Cc
 }
 
 constexpr uint16_t CCU_RESOURCE_CKE_MASK_LENGTH = 2;
-HcclResult CcuInsGeneraterV2::CcuRepRecordSharedNotifyTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepRecordSharedNotify* ccuRepRecordSharedNotify, const TransDep &dep)
+HcclResult CcuInsGeneratorV2::CcuRepRecordSharedNotifyTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepRecordSharedNotify* ccuRepRecordSharedNotify, const TransDep &dep)
 {
     CHK_PTR_NULL(ccuRepRecordSharedNotify);
     CHK_PTR_NULL(ccuKernel);
@@ -469,7 +469,7 @@ HcclResult CcuInsGeneraterV2::CcuRepRecordSharedNotifyTranslate(CcuKernel* ccuKe
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuInsGeneraterV2::CcuRepAddTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepAdd* ccuRepAdd, const TransDep &dep)
+HcclResult CcuInsGeneratorV2::CcuRepAddTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepAdd* ccuRepAdd, const TransDep &dep)
 {
     HCCL_INFO("Use table-driven translate for add");
     UNUSED(dep);
@@ -514,7 +514,7 @@ HcclResult CcuInsGeneraterV2::CcuRepAddTranslate(CcuKernel* ccuKernel, CcuInstr 
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuInsGeneraterV2::CcuRepAssignTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepAssign* ccuRepAssign, const TransDep &dep)
+HcclResult CcuInsGeneratorV2::CcuRepAssignTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepAssign* ccuRepAssign, const TransDep &dep)
 {
     UNUSED(dep);
     CHK_PTR_NULL(ccuRepAssign);
@@ -548,7 +548,7 @@ HcclResult CcuInsGeneraterV2::CcuRepAssignTranslate(CcuKernel* ccuKernel, CcuIns
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuInsGeneraterV2::CcuRepMulTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepMul* ccuRepMul)
+HcclResult CcuInsGeneratorV2::CcuRepMulTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepMul* ccuRepMul)
 {
     CHK_PTR_NULL(ccuRepMul);
 
@@ -589,7 +589,7 @@ HcclResult CcuInsGeneraterV2::CcuRepMulTranslate(CcuKernel* ccuKernel, CcuInstr 
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuInsGeneraterV2::CcuRepSubTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepSub* ccuRepSub)
+HcclResult CcuInsGeneratorV2::CcuRepSubTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepSub* ccuRepSub)
 {
     CHK_PTR_NULL(ccuRepSub);
 
@@ -629,7 +629,7 @@ HcclResult CcuInsGeneraterV2::CcuRepSubTranslate(CcuKernel* ccuKernel, CcuInstr 
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuInsGeneraterV2::CcuRepAndTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepAnd* ccuRepAnd, const TransDep &dep)
+HcclResult CcuInsGeneratorV2::CcuRepAndTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepAnd* ccuRepAnd, const TransDep &dep)
 {
    CHK_PTR_NULL(ccuRepAnd);
    switch (ccuRepAnd->GetSubType()) {
@@ -649,7 +649,7 @@ HcclResult CcuInsGeneraterV2::CcuRepAndTranslate(CcuKernel* ccuKernel, CcuInstr 
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuInsGeneraterV2::CcuRepNotTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepNot* ccuRepNot, const TransDep &dep)
+HcclResult CcuInsGeneratorV2::CcuRepNotTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepNot* ccuRepNot, const TransDep &dep)
 {
     CHK_PTR_NULL(ccuRepNot);
     switch (ccuRepNot->GetSubType()) {
@@ -665,7 +665,7 @@ HcclResult CcuInsGeneraterV2::CcuRepNotTranslate(CcuKernel* ccuKernel, CcuInstr 
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuInsGeneraterV2::CcuRepOrTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepOr* ccuRepOr, const TransDep &dep)
+HcclResult CcuInsGeneratorV2::CcuRepOrTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepOr* ccuRepOr, const TransDep &dep)
 {
    CHK_PTR_NULL(ccuRepOr);
    switch (ccuRepOr->GetSubType()) {
@@ -685,7 +685,7 @@ HcclResult CcuInsGeneraterV2::CcuRepOrTranslate(CcuKernel* ccuKernel, CcuInstr *
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuInsGeneraterV2::CcuRepXorTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepXor* ccuRepXor, const TransDep &dep)
+HcclResult CcuInsGeneratorV2::CcuRepXorTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepXor* ccuRepXor, const TransDep &dep)
 {
     CHK_PTR_NULL(ccuRepXor);
     switch (ccuRepXor->GetSubType()) {
@@ -705,7 +705,7 @@ HcclResult CcuInsGeneraterV2::CcuRepXorTranslate(CcuKernel* ccuKernel, CcuInstr 
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuInsGeneraterV2::CcuRepShLTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepShL* ccuRepShL, const TransDep &dep)
+HcclResult CcuInsGeneratorV2::CcuRepShLTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepShL* ccuRepShL, const TransDep &dep)
 {
     CHK_PTR_NULL(ccuRepShL);
     if (ccuRepShL->GetShiftType() == ShiftType::LOGICAL_SHIFT) {
@@ -738,7 +738,7 @@ HcclResult CcuInsGeneraterV2::CcuRepShLTranslate(CcuKernel* ccuKernel, CcuInstr 
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuInsGeneraterV2::CcuRepShRTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepShR* ccuRepShR, const TransDep &dep)
+HcclResult CcuInsGeneratorV2::CcuRepShRTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepShR* ccuRepShR, const TransDep &dep)
 {
     CHK_PTR_NULL(ccuRepShR);
     if (ccuRepShR->GetShiftType() == ShiftType::LOGICAL_SHIFT) {
@@ -771,7 +771,7 @@ HcclResult CcuInsGeneraterV2::CcuRepShRTranslate(CcuKernel* ccuKernel, CcuInstr 
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuInsGeneraterV2::CcuRepFuncBlockTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId,
+HcclResult CcuInsGeneratorV2::CcuRepFuncBlockTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId,
     CcuRepFuncBlock* funcBlockPtr, const TransDep &dep, uint32_t step)
 {
     CHK_PTR_NULL(funcBlockPtr);
@@ -816,7 +816,7 @@ HcclResult CcuInsGeneraterV2::CcuRepFuncBlockTranslate(CcuKernel* ccuKernel, Ccu
     return HcclResult::HCCL_SUCCESS;
 }
  
-void CcuInsGeneraterV2::LoadFuncCallInArgs(CcuInstr* instr, std::vector<CcuRepArg>& inArgs,
+void CcuInsGeneratorV2::LoadFuncCallInArgs(CcuInstr* instr, std::vector<CcuRepArg>& inArgs,
                                            std::vector<Variable>& formalIns, uint16_t reserveXnId)
 {
     uint32_t idx = 0;
@@ -833,7 +833,7 @@ void CcuInsGeneraterV2::LoadFuncCallInArgs(CcuInstr* instr, std::vector<CcuRepAr
     }
 }
 
-void CcuInsGeneraterV2::LoadFuncCallOutArgs(CcuInstr* instr, uint32_t offset, std::vector<CcuRepArg>& outArgs,
+void CcuInsGeneratorV2::LoadFuncCallOutArgs(CcuInstr* instr, uint32_t offset, std::vector<CcuRepArg>& outArgs,
                                             CcuRepReferenceManager* funcManager, uint16_t reserveXnId)
 {
     uint32_t idx = 0;
@@ -851,7 +851,7 @@ void CcuInsGeneraterV2::LoadFuncCallOutArgs(CcuInstr* instr, uint32_t offset, st
     }
 }
 
-HcclResult CcuInsGeneraterV2::CcuRepFuncCallTranslate(CcuKernel* ccuKernel, CcuInstr *&curInstr, uint16_t &curInstrId,
+HcclResult CcuInsGeneratorV2::CcuRepFuncCallTranslate(CcuKernel* ccuKernel, CcuInstr *&curInstr, uint16_t &curInstrId,
     CcuRepFuncCall* funcCallPtr, const TransDep &dep)
 {
     (void)curInstr;
@@ -902,7 +902,7 @@ uint32_t GetRelativeInstrId(uint32_t currentInstrId, uint32_t targetInstrId)
     }
 }
  
-HcclResult CcuInsGeneraterV2::CcuRepJumpTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepJump* jumpPtr, const TransDep &dep)
+HcclResult CcuInsGeneratorV2::CcuRepJumpTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepJump* jumpPtr, const TransDep &dep)
 {
     (void)instr;
     (void)curInstrId;
@@ -919,7 +919,7 @@ HcclResult CcuInsGeneraterV2::CcuRepJumpTranslate(CcuKernel* ccuKernel, CcuInstr
     return HcclResult::HCCL_SUCCESS;
 }
  
-HcclResult CcuInsGeneraterV2::CcuRepJumpTranslateV2Base(CcuInstr *&curInstr, uint16_t &curInstrId, CcuRepJumpBase* jumpBasePtr,
+HcclResult CcuInsGeneratorV2::CcuRepJumpTranslateV2Base(CcuInstr *&curInstr, uint16_t &curInstrId, CcuRepJumpBase* jumpBasePtr,
                                                     uint64_t expected, const Variable &condition, const Variable &expectedVar,
                                                     ConditionType condType)
 {
@@ -947,7 +947,7 @@ HcclResult CcuInsGeneraterV2::CcuRepJumpTranslateV2Base(CcuInstr *&curInstr, uin
     return HcclResult::HCCL_SUCCESS;
 }
  
-HcclResult CcuInsGeneraterV2::CcuRepJumpNETranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepJumpNE* jumpNEPtr, const TransDep &dep)
+HcclResult CcuInsGeneratorV2::CcuRepJumpNETranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepJumpNE* jumpNEPtr, const TransDep &dep)
 {
     (void)dep;
     CHK_PTR_NULL(jumpNEPtr);
@@ -955,7 +955,7 @@ HcclResult CcuInsGeneraterV2::CcuRepJumpNETranslate(CcuKernel* ccuKernel, CcuIns
                                     jumpNEPtr->GetExpectedVar(), ConditionType::NOT_EQUAL);
 }
  
-HcclResult CcuInsGeneraterV2::CcuRepJumpEQTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepJumpEQ* jumpEQPtr, const TransDep &dep)
+HcclResult CcuInsGeneratorV2::CcuRepJumpEQTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepJumpEQ* jumpEQPtr, const TransDep &dep)
 {
     (void)dep;
     CHK_PTR_NULL(jumpEQPtr);
@@ -963,7 +963,7 @@ HcclResult CcuInsGeneraterV2::CcuRepJumpEQTranslate(CcuKernel* ccuKernel, CcuIns
                                     jumpEQPtr->GetExpectedVar(), ConditionType::EQUAL);
 }
  
-HcclResult CcuInsGeneraterV2::CcuRepJumpLETranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepJumpLE* jumpLEPtr, const TransDep &dep)
+HcclResult CcuInsGeneratorV2::CcuRepJumpLETranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepJumpLE* jumpLEPtr, const TransDep &dep)
 {
     (void)dep;
     CHK_PTR_NULL(jumpLEPtr);
@@ -971,7 +971,7 @@ HcclResult CcuInsGeneraterV2::CcuRepJumpLETranslate(CcuKernel* ccuKernel, CcuIns
                                     jumpLEPtr->GetExpectedVar(), ConditionType::LESS_EQUAL);
 }
  
-HcclResult CcuInsGeneraterV2::CcuRepJumpGETranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepJumpGE* jumpGEPtr, const TransDep &dep)
+HcclResult CcuInsGeneratorV2::CcuRepJumpGETranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepJumpGE* jumpGEPtr, const TransDep &dep)
 {
     (void)dep;
     CHK_PTR_NULL(jumpGEPtr);
@@ -979,7 +979,7 @@ HcclResult CcuInsGeneraterV2::CcuRepJumpGETranslate(CcuKernel* ccuKernel, CcuIns
                                     jumpGEPtr->GetExpectedVar(), ConditionType::GREATER_EQUAL);
 }
  
-HcclResult CcuInsGeneraterV2::CcuRepJumpGTTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepJumpGT* jumpGTPtr, const TransDep &dep)
+HcclResult CcuInsGeneratorV2::CcuRepJumpGTTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepJumpGT* jumpGTPtr, const TransDep &dep)
 {
     (void)dep;
     CHK_PTR_NULL(jumpGTPtr);
@@ -987,7 +987,7 @@ HcclResult CcuInsGeneraterV2::CcuRepJumpGTTranslate(CcuKernel* ccuKernel, CcuIns
                                     jumpGTPtr->GetExpectedVar(), ConditionType::GREATER_THAN);
 }
  
-HcclResult CcuInsGeneraterV2::CcuRepJumpLTTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepJumpLT* jumpLTPtr, const TransDep &dep)
+HcclResult CcuInsGeneratorV2::CcuRepJumpLTTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepJumpLT* jumpLTPtr, const TransDep &dep)
 {
     (void)dep;
     CHK_PTR_NULL(jumpLTPtr);
@@ -996,7 +996,7 @@ HcclResult CcuInsGeneraterV2::CcuRepJumpLTTranslate(CcuKernel* ccuKernel, CcuIns
 }
 
 
-HcclResult CcuInsGeneraterV2::CcuRepLoopTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepLoop* loopPtr)
+HcclResult CcuInsGeneratorV2::CcuRepLoopTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepLoop* loopPtr)
 {
     (void)curInstrId;
     CHK_PTR_NULL(loopPtr);
@@ -1007,7 +1007,7 @@ HcclResult CcuInsGeneraterV2::CcuRepLoopTranslate(CcuKernel* ccuKernel, CcuInstr
     return HcclResult::HCCL_SUCCESS;
 }
  
-HcclResult CcuInsGeneraterV2::LoadLoopCallArg(CcuInstr*& instr, const CcuRepArg& inArg, const CcuRepArg& blkArg)
+HcclResult CcuInsGeneratorV2::LoadLoopCallArg(CcuInstr*& instr, const CcuRepArg& inArg, const CcuRepArg& blkArg)
 {
     switch (inArg.type) {
         case CcuArgType::VARIABLE:
@@ -1047,7 +1047,7 @@ HcclResult CcuInsGeneraterV2::LoadLoopCallArg(CcuInstr*& instr, const CcuRepArg&
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuInsGeneraterV2::CcuRepLoopCallTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepLoopCall* loopCallPtr, const TransDep &dep)
+HcclResult CcuInsGeneratorV2::CcuRepLoopCallTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepLoopCall* loopCallPtr, const TransDep &dep)
 {
     (void)curInstrId;
     (void)dep;
@@ -1069,7 +1069,7 @@ HcclResult CcuInsGeneraterV2::CcuRepLoopCallTranslate(CcuKernel* ccuKernel, CcuI
     return HcclResult::HCCL_SUCCESS;
 }
  
-HcclResult CcuInsGeneraterV2::CcuRepSetLoopTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepSetLoop* setLoopPtr)
+HcclResult CcuInsGeneratorV2::CcuRepSetLoopTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepSetLoop* setLoopPtr)
 {
     (void)curInstrId;
     CHK_PTR_NULL(setLoopPtr);
@@ -1079,7 +1079,7 @@ HcclResult CcuInsGeneraterV2::CcuRepSetLoopTranslate(CcuKernel* ccuKernel, CcuIn
 }
 
  
-HcclResult CcuInsGeneraterV2::CcuRepLoadTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId,     CcuRepLoad* loadPtr, const TransDep &dep)
+HcclResult CcuInsGeneratorV2::CcuRepLoadTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId,     CcuRepLoad* loadPtr, const TransDep &dep)
 {
     (void)curInstrId;
     CHK_PTR_NULL(loadPtr);
@@ -1100,7 +1100,7 @@ HcclResult CcuInsGeneraterV2::CcuRepLoadTranslate(CcuKernel* ccuKernel, CcuInstr
     return HcclResult::HCCL_SUCCESS;
 }
  
-HcclResult CcuInsGeneraterV2::CcuRepLoadVarTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId,     CcuRepLoadVar* loadVarPtr, const TransDep &dep)
+HcclResult CcuInsGeneratorV2::CcuRepLoadVarTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId,     CcuRepLoadVar* loadVarPtr, const TransDep &dep)
 {
     (void)curInstrId;
     CHK_PTR_NULL(loadVarPtr);
@@ -1120,7 +1120,7 @@ HcclResult CcuInsGeneraterV2::CcuRepLoadVarTranslate(CcuKernel* ccuKernel, CcuIn
     return HcclResult::HCCL_SUCCESS;
 }
  
-HcclResult CcuInsGeneraterV2::CcuRepLoadArgTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId,     CcuRepLoadArg* loadArgPtr, const TransDep &dep)
+HcclResult CcuInsGeneratorV2::CcuRepLoadArgTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId,     CcuRepLoadArg* loadArgPtr, const TransDep &dep)
 {
     (void)curInstrId;
     CHK_PTR_NULL(loadArgPtr);
@@ -1134,7 +1134,7 @@ HcclResult CcuInsGeneraterV2::CcuRepLoadArgTranslate(CcuKernel* ccuKernel, CcuIn
     return HcclResult::HCCL_SUCCESS;
 }
  
-HcclResult CcuInsGeneraterV2::CcuRepNopTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepNop* nopPtr, const TransDep &dep)
+HcclResult CcuInsGeneratorV2::CcuRepNopTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepNop* nopPtr, const TransDep &dep)
 {
     (void)curInstrId;
     (void)nopPtr;
@@ -1144,7 +1144,7 @@ HcclResult CcuInsGeneraterV2::CcuRepNopTranslate(CcuKernel* ccuKernel, CcuInstr 
     return HcclResult::HCCL_SUCCESS;
 }
  
-HcclResult CcuInsGeneraterV2::CcuRepStoreTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId,     CcuRepStore* storePtr, const TransDep &dep)
+HcclResult CcuInsGeneratorV2::CcuRepStoreTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId,     CcuRepStore* storePtr, const TransDep &dep)
 {
     (void)curInstrId;
     CHK_PTR_NULL(storePtr);
@@ -1165,7 +1165,7 @@ HcclResult CcuInsGeneraterV2::CcuRepStoreTranslate(CcuKernel* ccuKernel, CcuInst
     return HcclResult::HCCL_SUCCESS;
 }
  
-HcclResult CcuInsGeneraterV2::CcuRepStoreVarTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepStoreVar* storeVarPtr, const TransDep &dep)
+HcclResult CcuInsGeneratorV2::CcuRepStoreVarTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId, CcuRepStoreVar* storeVarPtr, const TransDep &dep)
 {
     CHK_PTR_NULL(storeVarPtr);
     CHK_PTR_NULL(ccuKernel);
@@ -1195,11 +1195,11 @@ HcclResult CcuInsGeneraterV2::CcuRepStoreVarTranslate(CcuKernel* ccuKernel, CcuI
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuInsGeneraterV2::PrepareConstValue(const CcuRepBase* repPtr, const TransDep &dep, CcuKernel *ccuKernel)
+HcclResult CcuInsGeneratorV2::PrepareConstValue(const CcuRepBase* repPtr, const TransDep &dep, CcuKernel *ccuKernel)
 {
     CHK_PTR_NULL(repPtr);
     CHK_PTR_NULL(ccuKernel);
-    HCCL_INFO("CcuInsGeneraterV2::PrepareConstValue Current RepType[%d]", repPtr->Type());
+    HCCL_INFO("CcuInsGeneratorV2::PrepareConstValue Current RepType[%d]", repPtr->Type());
     switch (repPtr->Type()) {
         case CcuRepType::LOAD:                 return PrepareLoadConstValue(repPtr, dep, ccuKernel);
         case CcuRepType::LOAD_VAR:             return PrepareLoadVarConstValue(repPtr, dep, ccuKernel);
@@ -1217,7 +1217,7 @@ HcclResult CcuInsGeneraterV2::PrepareConstValue(const CcuRepBase* repPtr, const 
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuInsGeneraterV2::PrepareLoadConstValue(const CcuRepBase* repPtr, const TransDep& dep, CcuKernel* ccuKernel)
+HcclResult CcuInsGeneratorV2::PrepareLoadConstValue(const CcuRepBase* repPtr, const TransDep& dep, CcuKernel* ccuKernel)
 {
     CcuRepLoad* loadPtr = const_cast<CcuRepLoad*>(dynamic_cast<const CcuRepLoad*>(repPtr));
     CHK_PTR_NULL(loadPtr);
@@ -1226,7 +1226,7 @@ HcclResult CcuInsGeneraterV2::PrepareLoadConstValue(const CcuRepBase* repPtr, co
     return ccuKernel->Add2ConstValue2VarMap(values);
 }
 
-HcclResult CcuInsGeneraterV2::PrepareLoadVarConstValue(const CcuRepBase* repPtr, const TransDep& dep, CcuKernel* ccuKernel)
+HcclResult CcuInsGeneratorV2::PrepareLoadVarConstValue(const CcuRepBase* repPtr, const TransDep& dep, CcuKernel* ccuKernel)
 {
     CcuRepLoadVar* loadVarPtr = const_cast<CcuRepLoadVar*>(dynamic_cast<const CcuRepLoadVar*>(repPtr));
     CHK_PTR_NULL(loadVarPtr);
@@ -1234,7 +1234,7 @@ HcclResult CcuInsGeneraterV2::PrepareLoadVarConstValue(const CcuRepBase* repPtr,
     return ccuKernel->Add2ConstValue2VarMap(values);
 }
 
-HcclResult CcuInsGeneraterV2::PrepareStoreConstValue(const CcuRepBase* repPtr, const TransDep& dep, CcuKernel* ccuKernel)
+HcclResult CcuInsGeneratorV2::PrepareStoreConstValue(const CcuRepBase* repPtr, const TransDep& dep, CcuKernel* ccuKernel)
 {
     CcuRepStore* storePtr = const_cast<CcuRepStore*>(dynamic_cast<const CcuRepStore*>(repPtr));
     CHK_PTR_NULL(storePtr);
@@ -1243,7 +1243,7 @@ HcclResult CcuInsGeneraterV2::PrepareStoreConstValue(const CcuRepBase* repPtr, c
     return ccuKernel->Add2ConstValue2VarMap(values);
 }
 
-HcclResult CcuInsGeneraterV2::PrepareStoreVarConstValue(const CcuRepBase* repPtr, const TransDep& dep, CcuKernel* ccuKernel)
+HcclResult CcuInsGeneratorV2::PrepareStoreVarConstValue(const CcuRepBase* repPtr, const TransDep& dep, CcuKernel* ccuKernel)
 {
     CcuRepStoreVar* storeVarPtr = const_cast<CcuRepStoreVar*>(dynamic_cast<const CcuRepStoreVar*>(repPtr));
     CHK_PTR_NULL(storeVarPtr);
@@ -1252,7 +1252,7 @@ HcclResult CcuInsGeneraterV2::PrepareStoreVarConstValue(const CcuRepBase* repPtr
     return ccuKernel->Add2ConstValue2VarMap(values);
 }
 
-HcclResult CcuInsGeneraterV2::PrepareRemPostSemConstValue(const CcuRepBase* repPtr, const TransDep& dep, CcuKernel* ccuKernel)
+HcclResult CcuInsGeneratorV2::PrepareRemPostSemConstValue(const CcuRepBase* repPtr, const TransDep& dep, CcuKernel* ccuKernel)
 {
     CcuRepRemPostSem* repRemPostSemPtr = const_cast<CcuRepRemPostSem*>(dynamic_cast<const CcuRepRemPostSem*>(repPtr));
     CHK_PTR_NULL(repRemPostSemPtr);
@@ -1260,7 +1260,7 @@ HcclResult CcuInsGeneraterV2::PrepareRemPostSemConstValue(const CcuRepBase* repP
     CHK_RET(GetUrmaChannel(repRemPostSemPtr->GetChannel(), channelImpl));
     uint64_t rmtSignalAddr{0};
     CHK_PRT_RET(channelImpl->GetRmtSignalAddrByIndex(repRemPostSemPtr->GetSemIndex(), rmtSignalAddr) != HcclResult::HCCL_SUCCESS,
-        HCCL_ERROR("[CcuInsGeneraterV2][%s] failed to get remote signal addr, channelHandle[0x%llx].",
+        HCCL_ERROR("[CcuInsGeneratorV2][%s] failed to get remote signal addr, channelHandle[0x%llx].",
             __func__, repRemPostSemPtr->GetChannel()), HCCL_E_UNAVAIL);
     uint64_t rmtToken{};
     CHK_RET(GetRmtToken(channelImpl, rmtToken));
@@ -1268,7 +1268,7 @@ HcclResult CcuInsGeneraterV2::PrepareRemPostSemConstValue(const CcuRepBase* repP
     return ccuKernel->Add2ConstValue2VarMap(values);
 }
 
-HcclResult CcuInsGeneraterV2::PrepareRemPostVarConstValue(const CcuRepBase* repPtr, const TransDep& dep, CcuKernel* ccuKernel)
+HcclResult CcuInsGeneratorV2::PrepareRemPostVarConstValue(const CcuRepBase* repPtr, const TransDep& dep, CcuKernel* ccuKernel)
 {
     CcuRepRemPostVar* repRemPostVarPtr = const_cast<CcuRepRemPostVar*>(dynamic_cast<const CcuRepRemPostVar*>(repPtr));
     CHK_PTR_NULL(repRemPostVarPtr);
@@ -1277,10 +1277,10 @@ HcclResult CcuInsGeneraterV2::PrepareRemPostVarConstValue(const CcuRepBase* repP
     uint64_t rmtSignalAddr{0};
     uint64_t rmtVarAddr{0};
     CHK_PRT_RET(channelImpl->GetRmtSignalAddrByIndex(repRemPostVarPtr->GetSemIndex(), rmtSignalAddr) != HcclResult::HCCL_SUCCESS,
-        HCCL_ERROR("[CcuInsGeneraterV2][%s] failed to get remote signal addr, channelHandle[0x%llx].",
+        HCCL_ERROR("[CcuInsGeneratorV2][%s] failed to get remote signal addr, channelHandle[0x%llx].",
             __func__, repRemPostVarPtr->GetChannel()), HCCL_E_UNAVAIL);
     CHK_PRT_RET(channelImpl->GetRmtVarAddrByIndex(repRemPostVarPtr->GetParamIndex(), rmtVarAddr) != HcclResult::HCCL_SUCCESS,
-        HCCL_ERROR("[CcuInsGeneraterV2][%s] failed to get remote var addr, channelHandle[0x%llx].",
+        HCCL_ERROR("[CcuInsGeneratorV2][%s] failed to get remote var addr, channelHandle[0x%llx].",
             __func__, repRemPostVarPtr->GetChannel()), HCCL_E_UNAVAIL);
     uint64_t rmtToken{};
     CHK_RET(GetRmtToken(channelImpl, rmtToken));
@@ -1288,7 +1288,7 @@ HcclResult CcuInsGeneraterV2::PrepareRemPostVarConstValue(const CcuRepBase* repP
     return ccuKernel->Add2ConstValue2VarMap(values);
 }
 
-HcclResult CcuInsGeneraterV2::PrepareWriteConstValue(const CcuRepBase* repPtr, const TransDep& dep, CcuKernel* ccuKernel)
+HcclResult CcuInsGeneratorV2::PrepareWriteConstValue(const CcuRepBase* repPtr, const TransDep& dep, CcuKernel* ccuKernel)
 {
     CcuRepWrite* repWritePtr = const_cast<CcuRepWrite*>(dynamic_cast<const CcuRepWrite*>(repPtr));
     CHK_PTR_NULL(repWritePtr);
@@ -1300,7 +1300,7 @@ HcclResult CcuInsGeneraterV2::PrepareWriteConstValue(const CcuRepBase* repPtr, c
     return ccuKernel->Add2ConstValue2VarMap(values);
 }
 
-HcclResult CcuInsGeneraterV2::PrepareReadConstValue(const CcuRepBase* repPtr, const TransDep& dep, CcuKernel* ccuKernel)
+HcclResult CcuInsGeneratorV2::PrepareReadConstValue(const CcuRepBase* repPtr, const TransDep& dep, CcuKernel* ccuKernel)
 {
     CcuRepRead* repReadPtr = const_cast<CcuRepRead*>(dynamic_cast<const CcuRepRead*>(repPtr));
     CHK_PTR_NULL(repReadPtr);
@@ -1310,7 +1310,7 @@ HcclResult CcuInsGeneraterV2::PrepareReadConstValue(const CcuRepBase* repPtr, co
     return ccuKernel->Add2ConstValue2VarMap(values);
 }
 
-HcclResult CcuInsGeneraterV2::PrepareBufWriteConstValue(const CcuRepBase* repPtr, const TransDep& dep, CcuKernel* ccuKernel)
+HcclResult CcuInsGeneratorV2::PrepareBufWriteConstValue(const CcuRepBase* repPtr, const TransDep& dep, CcuKernel* ccuKernel)
 {
     CcuRepBufWrite* repBufWritePtr = const_cast<CcuRepBufWrite*>(dynamic_cast<const CcuRepBufWrite*>(repPtr));
     CHK_PTR_NULL(repBufWritePtr);
@@ -1322,7 +1322,7 @@ HcclResult CcuInsGeneraterV2::PrepareBufWriteConstValue(const CcuRepBase* repPtr
     return ccuKernel->Add2ConstValue2VarMap(values);
 }
 
-HcclResult CcuInsGeneraterV2::PrepareBufReadConstValue(const CcuRepBase* repPtr, const TransDep& dep, CcuKernel* ccuKernel)
+HcclResult CcuInsGeneratorV2::PrepareBufReadConstValue(const CcuRepBase* repPtr, const TransDep& dep, CcuKernel* ccuKernel)
 {
     CcuRepBufRead* repBufReadPtr = const_cast<CcuRepBufRead*>(dynamic_cast<const CcuRepBufRead*>(repPtr));
     CHK_PTR_NULL(repBufReadPtr);
@@ -1332,7 +1332,7 @@ HcclResult CcuInsGeneraterV2::PrepareBufReadConstValue(const CcuRepBase* repPtr,
     return ccuKernel->Add2ConstValue2VarMap(values);
 }
 
-HcclResult CcuInsGeneraterV2::PrepareRecordSharedNotifyConstValue(const CcuRepBase* repPtr, const TransDep& dep, CcuKernel* ccuKernel)
+HcclResult CcuInsGeneratorV2::PrepareRecordSharedNotifyConstValue(const CcuRepBase* repPtr, const TransDep& dep, CcuKernel* ccuKernel)
 {
     CcuRepRecordSharedNotify* sharedNotifyPtr =
         const_cast<CcuRepRecordSharedNotify*>(dynamic_cast<const CcuRepRecordSharedNotify*>(repPtr));
@@ -1343,7 +1343,7 @@ HcclResult CcuInsGeneraterV2::PrepareRecordSharedNotifyConstValue(const CcuRepBa
     return ccuKernel->Add2ConstValue2VarMap(values);
 }
 
-HcclResult CcuInsGeneraterV2::LoopConfigTranslate(CcuInstr*& instr, uint16_t& curInstrId,
+HcclResult CcuInsGeneratorV2::LoopConfigTranslate(CcuInstr*& instr, uint16_t& curInstrId,
                                                   CcuRepLoopGroupBundle* bundlePtr, const TransDep& dep)
 {
     for (const auto &loop : bundlePtr->GetLoops()) {
@@ -1373,7 +1373,7 @@ HcclResult CcuInsGeneraterV2::LoopConfigTranslate(CcuInstr*& instr, uint16_t& cu
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuInsGeneraterV2::LoopGroupConfigTranslate(CcuInstr*& instr, uint16_t& curInstrId,
+HcclResult CcuInsGeneratorV2::LoopGroupConfigTranslate(CcuInstr*& instr, uint16_t& curInstrId,
                                                        CcuRepLoopGroupBundle* bundlePtr, const TransDep& dep,
                                                        bool isConfig, bool isCompat, uint16_t& loopGroupConfigId)
 {
@@ -1421,7 +1421,7 @@ HcclResult CcuInsGeneraterV2::LoopGroupConfigTranslate(CcuInstr*& instr, uint16_
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult CcuInsGeneraterV2::CcuRepLoopGroupBundleTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId,
+HcclResult CcuInsGeneratorV2::CcuRepLoopGroupBundleTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, uint16_t &curInstrId,
     CcuRepLoopGroupBundle* bundlePtr, const TransDep &dep)
 {
     UNUSED(ccuKernel);
@@ -1470,7 +1470,7 @@ HcclResult CcuInsGeneraterV2::CcuRepLoopGroupBundleTranslate(CcuKernel* ccuKerne
     return HcclResult::HCCL_SUCCESS;
 }
 
-uint16_t CcuInsGeneraterV2::CcuRepLoopGroupBundleInstrCount(CcuRepLoopGroupBundle* bundlePtr)
+uint16_t CcuInsGeneratorV2::CcuRepLoopGroupBundleInstrCount(CcuRepLoopGroupBundle* bundlePtr)
 {
     if (bundlePtr == nullptr) {
         Hccl::THROW<Hccl::CcuApiException>("[%s] bundlePtr is nullptr", __func__);

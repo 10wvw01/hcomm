@@ -17,7 +17,7 @@
 #include "ccu_condition_v1.h"
 #include "ccu_repeat_v1.h"
 #include "ccu_interface_assist_v1.h"
-#include "ccu_ins_generater_v1.h"
+#include "ccu_ins_generator_v1.h"
 
 #include "ccu_api_exception.h"
 
@@ -170,7 +170,7 @@ TEST_F(CcuRepInterfaceTest, FuncBlock_ConstructorAndDestructor)
 TEST_F(CcuRepInterfaceTest, FuncCall_ConstructorWithLabel)
 {
     CcuRepContext context;
-    CcuInsGeneraterV1 insGen;
+    CcuInsGeneratorV1 insGen;
     context.SetInsGenerater(&insGen);
     FuncCall funcCall(&context, "testCall");
     funcCall.AppendToContext();
@@ -182,7 +182,7 @@ TEST_F(CcuRepInterfaceTest, FuncCall_ConstructorWithLabel)
 TEST_F(CcuRepInterfaceTest, FuncCall_ConstructorWithVariable)
 {
     CcuRepContext context;
-    CcuInsGeneraterV1 insGen;
+    CcuInsGeneratorV1 insGen;
     context.SetInsGenerater(&insGen);
     Variable funcAddr(&context);
     FuncCall funcCall(&context, funcAddr);
@@ -291,7 +291,7 @@ TEST_F(CcuRepInterfaceTest, LoopBlock_OperatorParentheses)
 TEST_F(CcuRepInterfaceTest, FuncCall_OperatorParentheses)
 {
     CcuRepContext context;
-    CcuInsGeneraterV1 insGen;
+    CcuInsGeneratorV1 insGen;
     context.SetInsGenerater(&insGen);
     FuncCall funcCall(&context, "testCall");
     funcCall();

@@ -22,12 +22,12 @@
 namespace hcomm {
 namespace CcuRep {
 
-class CcuInsGeneraterBase {
+class CcuInsGeneratorBase {
 public:
-    CcuInsGeneraterBase() {}
+    CcuInsGeneratorBase() {}
 
     // 虚析构函数，确保派生类对象正确析构
-    virtual ~CcuInsGeneraterBase() = default;
+    virtual ~CcuInsGeneratorBase() = default;
     // data
     virtual HcclResult CcuRepBufLocReadTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepBufLocRead* repBufLocRead, const TransDep &dep) = 0;
     virtual HcclResult CcuRepBufLocWriteTranslate(CcuKernel* ccuKernel, CcuInstr *&instr, CcuRepBufLocWrite* repBufLocWrite, const TransDep &dep) = 0;
