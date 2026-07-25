@@ -35,11 +35,11 @@ TypicalWindowMem::~TypicalWindowMem()
 
 HcclResult TypicalWindowMem::AllocWindowMem(void **ptr, uint64_t size)
 {
-    HCCL_DEBUG("[TypicalWindowMem][AllocWindowMem]start alloc window mem to [%p] of size[%llu].", ptr, size);
+    HCCL_DEBUG("[TypicalWindowMem][AllocWindowMem]start alloc window mem to [%p] of size[%llu B].", ptr, size);
     // Check ptr and size validation.
     CHK_PTR_NULL(ptr);
     CHK_PRT_RET(size < 1,
-        HCCL_ERROR("[TypicalWindowMem][AllocWindowMem]size[%lu], cannot alloc window mem less than 1.", size),
+        HCCL_ERROR("[TypicalWindowMem][AllocWindowMem]size[%llu B], cannot alloc window mem less than 1.", size),
         HCCL_E_PARA);
 
     // Check whether the addr already exist in window mem map.
@@ -62,7 +62,7 @@ HcclResult TypicalWindowMem::AllocWindowMem(void **ptr, uint64_t size)
     // Add allocated mem into window mem map。
     uint64_t allocatedAddr = reinterpret_cast<uintptr_t>(*ptr);
     windowMemMap_[allocatedAddr] = size;
-    HCCL_INFO("[TypicalWindowMem][AllocWindowMem]alloc window memory success, addr[%p], size[%llu]. " \
+    HCCL_INFO("[TypicalWindowMem][AllocWindowMem]alloc window memory success, addr[%p], size[%llu B]. " \
         "please register mr before use", *ptr, size);
     return HCCL_SUCCESS;
 }

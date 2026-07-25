@@ -146,7 +146,7 @@ HcclResult HcclInitComm(const char* rankTableM, uint32_t rank, const CommAttr* a
     }
 
     HCCL_RUN_INFO("HcclInitComm success,take time [%lld]us, collectiveId[%s], rankSize[%u], rank[%u]",
-        TAKE_TIME_US((TIME_NOW() - startut), (TIME_THREE_TIMEGAP * timeGap)), pComm->GetIdentifier().c_str(),
+        TAKE_TIME_US((TIME_NOW() - startut), (TIME_THREE_TIMEGAP * timeGap)).count(), pComm->GetIdentifier().c_str(),
         rankInfo.rankTable.rankNum, rank);
     return HCCL_SUCCESS;
 }
@@ -198,7 +198,7 @@ HcclResult HcclFinalizeComm(HcclComm comm)
     HcclUs endut = TIME_NOW();
     /* 关键状态记录 */
     HCCL_RUN_INFO("HcclFinalizeComm success, take time [%lld]us, collectiveId[%s], rankSize[%u], rank[%u].",
-        TAKE_TIME_US((endut - startut), (TIME_THREE_TIMEGAP * timeGap)), collectiveId.c_str(), rankSize, rank);
+        TAKE_TIME_US((endut - startut), (TIME_THREE_TIMEGAP * timeGap)).count(), collectiveId.c_str(), rankSize, rank);
     return HCCL_SUCCESS;
 }
 
@@ -212,13 +212,13 @@ HcclResult HcclRegisterMemory(HcclComm comm, void* buffer, uint64_t size)
     hccl::HccdComm* hccdComm = static_cast<hccl::HccdComm *>(comm);
     u32 localRank = INVALID_VALUE_RANKID;
     CHK_RET(hccdComm->GetUserRank(localRank));
-    HCCL_RUN_INFO("Entry-HcclRegisterMemory: comm[%s], addr[%p], size[%llu] localRank[%u].",
+    HCCL_RUN_INFO("Entry-HcclRegisterMemory: comm[%s], addr[%p], size[%llu B] localRank[%u].",
         hccdComm->GetIdentifier().c_str(), buffer, size, localRank);
 
     CHK_RET(hccdComm->RegisterMemory(buffer, size));
 
-    HCCL_RUN_INFO("Hccl Register Memory success, take time [%lld]us, addr[%p], size[%llu].",
-        DURATION_US(TIME_NOW() - startut), buffer, size);
+    HCCL_RUN_INFO("Hccl Register Memory success, take time [%lld]us, addr[%p], size[%llu B].",
+        DURATION_US(TIME_NOW() - startut).count(), buffer, size);
     return HCCL_SUCCESS;
 }
 
@@ -238,7 +238,7 @@ HcclResult HcclUnregisterMemory(HcclComm comm, void* buffer)
     CHK_RET(hccdComm->UnregisterMemory(buffer));
 
     HCCL_RUN_INFO("Hccl Unregister Memory success, take time [%lld]us, addr[%p].",
-        DURATION_US(TIME_NOW() - startut), buffer);
+        DURATION_US(TIME_NOW() - startut).count(), buffer);
     return HCCL_SUCCESS;
 }
 
@@ -249,10 +249,10 @@ HcclResult HcclRegisterGlobalMemory(void* addr, u64 size)
     HcclUs startut = TIME_NOW();
     HcclResult ret = MrManager::GetInstance().RegGlobalMr(addr, size);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
-        HCCL_ERROR("[HcclRegisterGlobalMemory]errNo[0x%016llx] Hccl Register Global Memory failed, size[%llu].",
+        HCCL_ERROR("[HcclRegisterGlobalMemory]errNo[0x%016llx] Hccl Register Global Memory failed, size[%llu B].",
         HCCL_ERROR_CODE(ret), size), ret);
     HCCL_INFO("Hccl Register Global success, take time [%lld]us.",
-        DURATION_US(TIME_NOW() - startut));
+        DURATION_US(TIME_NOW() - startut).count());
     return HCCL_SUCCESS;
 }
 
@@ -266,7 +266,7 @@ HcclResult HcclUnregisterGlobalMemory(void* addr)
         HCCL_ERROR("[HcclUnregisterGlobalMemory]errNo[0x%016llx] Hccl Unregister Global Memory failed.",
         HCCL_ERROR_CODE(ret)), ret);
     HCCL_INFO("Hccl Unregister Global success, take time [%lld]us.",
-        DURATION_US(TIME_NOW() - startut));
+        DURATION_US(TIME_NOW() - startut).count());
     return HCCL_SUCCESS;
 }
 

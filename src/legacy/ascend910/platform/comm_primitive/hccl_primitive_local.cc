@@ -36,7 +36,7 @@ HcclResult HcclLocalCopy(StreamHandle streamHandle, HcclBuf *dst, HcclBuf *src)
     CHK_PTR_NULL(streamHandle);
     hccl::DeviceMem srcDevMem(src->addr, src->len);
     hccl::DeviceMem dstDevMem(dst->addr, dst->len);
-    HCCL_INFO("[hcclLocalCopy] dst addr[%p], size[%llu], src addr[%p], size[%llu]", dst->addr, dst->len, src->addr, src->len);
+    HCCL_INFO("[hcclLocalCopy] dst addr[%p], size[%llu B], src addr[%p], size[%llu B]", dst->addr, dst->len, src->addr, src->len);
 
     hccl::Stream *stream = reinterpret_cast<hccl::Stream*>(streamHandle);
 

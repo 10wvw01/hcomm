@@ -495,7 +495,7 @@ HcclResult DispatcherPub::MemcpyAsyncWithoutCheckKind(void *dst, uint64_t destMa
     }
 
     if (count == 0 || src == dst) {
-        HCCL_DEBUG("count[%llu]] is 0 or src is equal to dst, return success.", count);
+        HCCL_DEBUG("count[%llu] is 0 or src is equal to dst, return success.", count);
         return HCCL_SUCCESS;
     }
 

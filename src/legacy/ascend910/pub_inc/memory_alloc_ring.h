@@ -85,14 +85,14 @@ public:
                 recordQueue_[i] = ringQueue_[i];
             }
         } else {
-            HCCL_ERROR("[LocklessRingMemoryAllocate]Capacity incorrect setting [%u]", capacity_);
+            HCCL_ERROR("[LocklessRingMemoryAllocate]Capacity incorrect setting [%zu]", capacity_);
             return HCCL_E_PARA;
         }
 
         auto allocRet = sem_init(&allocAvailable_, 0, capacity_);
         auto freerRet = sem_init(&freeAvailable_, 0, 0);
         if ((allocRet != 0) || (freerRet != 0)) {
-            HCCL_ERROR("[LocklessRingMemoryAllocate] sem_init fail! allocRet[%u] freerRet[%u] ", allocRet, freerRet);
+            HCCL_ERROR("[LocklessRingMemoryAllocate] sem_init fail! allocRet[%d] freeRet[%d] ", allocRet, freerRet);
             ResourseClear();
             return HCCL_E_PARA;
         }
@@ -107,7 +107,7 @@ public:
         }
         HCCL_DEBUG("LocklessRingMemoryAllocate::Alloc Start");
         while (sem_trywait(&allocAvailable_) != 0) {
-            HCCL_INFO("Alloc limited! head_[%u] tail_[%u]", head_ - 0, tail_ - 0);
+            HCCL_INFO("Alloc limited! head_[%zu] tail_[%zu]", head_ - 0, tail_ - 0);
             std::unique_lock<std::mutex> lock(expansionMutex_);
             int value;
             sem_getvalue(&freeAvailable_, &value);
