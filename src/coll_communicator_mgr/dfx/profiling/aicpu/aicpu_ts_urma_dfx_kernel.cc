@@ -9,7 +9,7 @@
  */
 
 #include <vector>
-#include "aicpu_indop_process.h"
+#include "coll_comm_aicpu_kernel_adpt.h"
 
 extern "C" {
 __attribute__((visibility("default"))) uint32_t RunAicpuDfxOpInfoInitV2(void *args)
@@ -23,6 +23,6 @@ __attribute__((visibility("default"))) uint32_t RunAicpuDfxOpInfoInitV2(void *ar
     InitTask *ctxArgs = reinterpret_cast<InitTask *>(args);
     CHK_PRT_RET(ctxArgs == nullptr, HCCL_ERROR("[%s]ctxArgs is null.", __func__), HCCL_E_PARA);
     HcclDfxOpInfo *dfxOpInfo = reinterpret_cast<HcclDfxOpInfo *>(ctxArgs->context);
-    return AicpuIndopProcess::AicpuDfxOpInfoInit(dfxOpInfo, ctxArgs->commTag);
+    return CollCommAicpuDfxOpInfoInit(dfxOpInfo, ctxArgs->commTag);
 }
 }

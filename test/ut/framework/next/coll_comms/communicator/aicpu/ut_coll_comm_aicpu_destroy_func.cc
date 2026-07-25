@@ -17,7 +17,6 @@
 #define private public
 #define protected public
 #include "coll_comm_aicpu_destroy_func.h"
-#include "aicpu_indop_process.h"
 #include "coll_comm_aicpu_mgr.h"
 #undef private
 #undef protected
@@ -68,12 +67,12 @@ TEST_F(CollCommAicpuDestroyFuncTest, Ut_Call_When_NoComm_Expect_Success)
 // 测试 Process() - 有通信域但状态为 INVALID（continue 分支），覆盖 shared_lock 读路径(L39)
 TEST_F(CollCommAicpuDestroyFuncTest, Ut_Process_When_CommStatusInvalid_Expect_SkipAndSuccess)
 {
-    MOCKER_CPP(&CollCommAicpuMgr::InitAicpuIndOp).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&CollCommAicpu::InitAicpuIndOp).stubs().will(returnValue(HCCL_SUCCESS));
 
     CommAicpuParam commAicpuParam;
     std::string commName = "destroy_func_test_group";
     strncpy(commAicpuParam.hcomId, commName.c_str(), HCOMID_MAX_SIZE - 1);
-    ASSERT_EQ(AicpuIndopProcess::AicpuIndOpCommInit(&commAicpuParam), HCCL_SUCCESS);
+    ASSERT_EQ(CollCommAicpuMgr::GetInstance().InitComm(&commAicpuParam), HCCL_SUCCESS);
 
     // 直接调用 Process()，通信域状态为 INVALID，会 continue 跳过
     auto &func = CollCommAicpuDestroyFunc::GetInstance();
@@ -81,19 +80,19 @@ TEST_F(CollCommAicpuDestroyFuncTest, Ut_Process_When_CommStatusInvalid_Expect_Sk
     EXPECT_EQ(ret, HCCL_SUCCESS);
 
     // 清理
-    EXPECT_EQ(AicpuIndopProcess::AicpuDestroyCommbyGroup(commAicpuParam.hcomId), HCCL_SUCCESS);
+    EXPECT_EQ(CollCommAicpuMgr::GetInstance().DestroyCommByGroup(commAicpuParam.hcomId), HCCL_SUCCESS);
     GlobalMockObject::verify();
 }
 
 // 测试 Call() - 有通信域且状态正常但无 DESTROY_AICPU_COMM 命令，覆盖完整遍历路径
 TEST_F(CollCommAicpuDestroyFuncTest, Ut_Call_When_CommReadyButNoDestroyCmd_Expect_Success)
 {
-    MOCKER_CPP(&CollCommAicpuMgr::InitAicpuIndOp).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&CollCommAicpu::InitAicpuIndOp).stubs().will(returnValue(HCCL_SUCCESS));
 
     CommAicpuParam commAicpuParam;
     std::string commName = "destroy_func_no_cmd_group";
     strncpy(commAicpuParam.hcomId, commName.c_str(), HCOMID_MAX_SIZE - 1);
-    ASSERT_EQ(AicpuIndopProcess::AicpuIndOpCommInit(&commAicpuParam), HCCL_SUCCESS);
+    ASSERT_EQ(CollCommAicpuMgr::GetInstance().InitComm(&commAicpuParam), HCCL_SUCCESS);
 
     // 设置通信域状态为 READY，但 BackGroundGetCmd 返回非 DESTROY 命令
     auto &func = CollCommAicpuDestroyFunc::GetInstance();
@@ -102,6 +101,6 @@ TEST_F(CollCommAicpuDestroyFuncTest, Ut_Call_When_CommReadyButNoDestroyCmd_Expec
     EXPECT_FALSE(func.stopCall_);
 
     // 清理
-    EXPECT_EQ(AicpuIndopProcess::AicpuDestroyCommbyGroup(commAicpuParam.hcomId), HCCL_SUCCESS);
+    EXPECT_EQ(CollCommAicpuMgr::GetInstance().DestroyCommByGroup(commAicpuParam.hcomId), HCCL_SUCCESS);
     GlobalMockObject::verify();
 }

@@ -1,77 +1,283 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #include "coll_comm_aicpu_mgr.h"
+#include "hcclCommOp.h"
+#include "hcclCommDfxLite.h"
+#include "profiling_handler_lite.h"
+#include "aicpu_daemon_service.h"
+#include "hcclCommTaskExceptionLite.h"
+#include "aicpu_indop_env.h"
+#include "ns_recovery/aicpu/ns_recovery_func_lite.h"
+#include "kernel_entrance.h"
 
-HcclResult CollCommAicpuMgr::AcquireCollCommAicpu()
+thread_local CollCommAicpu *g_aicpuComm = nullptr;
+
+CollCommAicpuMgr& CollCommAicpuMgr::GetInstance()
 {
-    if (collCommAicpu_ != nullptr) {
-        HCCL_DEBUG("collCommAicpu_ is not nullptr, no need acquire.");
-        return HCCL_SUCCESS;
+    static CollCommAicpuMgr instance;
+    return instance;
+}
+
+HcclResult CollCommAicpuMgr::InitComm(CommAicpuParam *commAicpuParam)
+{
+    CHK_PTR_NULL(commAicpuParam);
+
+    CollCommAicpu *aicpuComm = nullptr;
+    std::string group = commAicpuParam->hcomId;
+    CHK_RET(AcquireComm(group, &aicpuComm));
+    if (aicpuComm == nullptr) {
+        HCCL_ERROR("[CollCommAicpuMgr][%s]aicpuComm is null group[%s]", __func__, group.c_str());
+        return HCCL_E_PTR;
     }
 
-    EXCEPTION_CATCH(collCommAicpu_ = std::make_unique<CollCommAicpu>(), return HCCL_E_INTERNAL);
+    HcclResult ret = aicpuComm->InitAicpuIndOp(commAicpuParam);
+    CHK_PRT_RET(ret != HCCL_SUCCESS,
+        HCCL_ERROR("[CollCommAicpuMgr][%s]errNo[0x%016llx] Failed to init independent op comm group[%s]", __func__,
+        HCCL_ERROR_CODE(ret), group.c_str()), ret);
+
     return HCCL_SUCCESS;
 }
 
-HcclResult CollCommAicpuMgr::InitAicpuIndOp(CommAicpuParam *commAicpuParam) 
+HcclResult CollCommAicpuMgr::AcquireComm(const std::string &group, CollCommAicpu **aicpuComm)
 {
-    CHK_PTR_NULL(collCommAicpu_);
-    return collCommAicpu_->InitAicpuIndOp(commAicpuParam);
-}
+    std::unique_lock<std::shared_mutex> lock(commMapMutex_);
 
-HcclResult CollCommAicpuMgr::InitThreads(ThreadMgrAicpuParam *param)
-{
-    CHK_PTR_NULL(collCommAicpu_);
-    return collCommAicpu_->InitThreads(param);
-}
-
-HcclResult CollCommAicpuMgr::AllocChannelResource(HcclChannelUrmaRes *commParam)
-{
-    CHK_PTR_NULL(collCommAicpu_);
-    return collCommAicpu_->AllocChannelResource(commParam);
-}
-
-HcclResult CollCommAicpuMgr::UpdateChannelResource(HcclChannelUrmaRes *commParam)
-{
-    CHK_PTR_NULL(collCommAicpu_);
-    return collCommAicpu_->Resume(commParam);
-}
-
-HcclResult CollCommAicpuMgr::NotifyFree(NotifyMgrAicpuParam *param)
-{
-    CHK_PTR_NULL(collCommAicpu_);
-    return collCommAicpu_->NotifyFree(param);
-}
-
-HcclResult CollCommAicpuMgr::NotifyAlloc(NotifyMgrAicpuParam *param)
-{
-    CHK_PTR_NULL(collCommAicpu_);
-    return collCommAicpu_->NotifyAlloc(param);
-}
-
-bool CollCommAicpuMgr::IsUsed()
-{
-    std::shared_lock<std::shared_mutex> rwlock(isUsedMutex_);
-    return isUsed_;
-}
-
-void CollCommAicpuMgr::SetUsed(bool used)
-{
-    std::unique_lock<std::shared_mutex> rwlock(isUsedMutex_);
-    isUsed_ = used;
-}
-
-void CollCommAicpuMgr::SetOldA5Comm(void *oldA5Comm)
-{
-    if (oldA5Comm_ == nullptr) {
-        oldA5Comm_ = oldA5Comm;
+    auto iter = commMap_.find(group);
+    if (iter != commMap_.end()) {
+        *aicpuComm = iter->second.get();
+        HCCL_INFO("[%s]Reuse existing comm group [%s]", __func__, group.c_str());
+        return HCCL_SUCCESS;
     }
+
+    std::unique_ptr<CollCommAicpu> aicpuCommPtr;
+    EXCEPTION_CATCH(aicpuCommPtr = std::make_unique<CollCommAicpu>(), return HCCL_E_PTR);
+
+    *aicpuComm = aicpuCommPtr.get();
+    commMap_.insert({group, std::move(aicpuCommPtr)});
+    HCCL_RUN_INFO("[%s]Created new comm group [%s]", __func__, group.c_str());
+    return HCCL_SUCCESS;
+}
+
+CollCommAicpu* CollCommAicpuMgr::GetCommByGroup(const std::string &group)
+{
+    HCCL_INFO("[CollCommAicpuMgr][%s]start, group[%s]", __func__, group.c_str());
+    auto startTime = std::chrono::steady_clock::now();
+    constexpr u32 pollIntervalUs = 10;
+    constexpr u32 pollTimeoutMs = 10000;
+    auto waitPollTimeOutMs = std::chrono::milliseconds(pollTimeoutMs);
+
+    while (true) {
+        std::shared_lock<std::shared_mutex> lock(commMapMutex_);
+        auto iter = commMap_.find(group);
+        if (iter == commMap_.end()) {
+            HCCL_ERROR("[CollCommAicpuMgr] exist group size is [%u]", commMap_.size());
+            auto curIter = commMap_.begin();
+            int i = 0;
+            while (curIter != commMap_.end()) {
+                HCCL_ERROR("[CollCommAicpuMgr] exist group idx is [%d] key[%s]", i, curIter->first.c_str());
+                curIter++;
+            }
+            return nullptr;
+        }
+        if (iter->second->IsUsed()) {
+            if ((std::chrono::steady_clock::now() - startTime) >= waitPollTimeOutMs) {
+                HCCL_ERROR("[CollCommAicpuMgr][%s]poll timeout, comm group [%s] has been used", __func__, group.c_str());
+                return nullptr;
+            }
+            lock.unlock();
+            usleep(pollIntervalUs);
+            continue;
+        }
+        g_aicpuComm = iter->second.get();
+        iter->second->SetUsed(true);
+        HCCL_INFO("[CollCommAicpuMgr][%s]success, group[%s]", __func__, group.c_str());
+        return iter->second.get();
+    }
+    return nullptr;
+}
+
+void CollCommAicpuMgr::ReleaseCommByGroup(const std::string &group)
+{
+    std::shared_lock<std::shared_mutex> lock(commMapMutex_);
+    auto iter = commMap_.find(group);
+    if (iter == commMap_.end()) {
+        return;
+    }
+    g_aicpuComm = nullptr;
+    iter->second->SetUsed(false);
+}
+
+CollCommAicpu* CollCommAicpuMgr::GetComm(const std::string &group)
+{
+    if (group.empty()) {
+        HCCL_ERROR("[CollCommAicpuMgr][%s] comm group is empty", __func__);
+        return nullptr;
+    }
+    if (g_aicpuComm == nullptr) {
+        HCCL_ERROR("[CollCommAicpuMgr][%s] g_aicpuComm is nullptr", __func__);
+        return nullptr;
+    }
+
+    if (g_aicpuComm->GetIdentifier() != group) {
+        HCCL_ERROR("[CollCommAicpuMgr][%s] comm group[%s] is not current comm group", __func__, group.c_str());
+        return nullptr;
+    }
+    return g_aicpuComm;
+}
+
+std::shared_mutex& CollCommAicpuMgr::GetCommMutex()
+{
+    return commMapMutex_;
+}
+
+HcclResult CollCommAicpuMgr::GetCommAll(std::vector<std::pair<std::string, CollCommAicpu*>> &aicpuCommInfo)
+{
+    for (auto &kv : commMap_) {
+        aicpuCommInfo.push_back({kv.first, kv.second.get()});
+    }
+    return HCCL_SUCCESS;
+}
+
+HcclResult CollCommAicpuMgr::DestroyCommByGroup(const std::string &group)
+{
+    std::unique_lock<std::shared_mutex> lock(commMapMutex_);
+    auto iter = commMap_.find(group);
+    if (iter == commMap_.end()) {
+        HCCL_ERROR("[CollCommAicpuMgr][%s]group[%s] is not exist", __func__, group.c_str());
+        return HCCL_E_PARA;
+    }
+
+    CollCommAicpu* aicpuComm = iter->second.get();
+    CHK_PTR_NULL(aicpuComm);
+    aicpuComm->SetCommmStatus(HcclCommStatus::HCCL_COMM_STATUS_INVALID);
+
+    if (iter->second->IsUsed()) {
+        HCCL_RUN_WARNING("[CollCommAicpuMgr][%s]comm group [%s] has been used, skip erase", __func__, group.c_str());
+        return HCCL_SUCCESS;
+    }
+
+    commMap_.erase(group);
+    HCCL_RUN_INFO("[CollCommAicpuMgr][%s]Destroy comm group [%s] success.", __func__, group.c_str());
+    return HCCL_SUCCESS;
+}
+
+HcclResult CollCommAicpuMgr::ProfilingReportDeviceOp()
+{
+    CHK_PTR_NULL(g_aicpuComm);
+    CollCommAicpu* collCommAicpu = g_aicpuComm;
+    HcclCommDfxLite* hcclCommDfxLite = collCommAicpu->GetHcclCommDfxLite();
+    Hccl::MirrorTaskManagerLite* mirrorTaskMgrLite = hcclCommDfxLite->GetMirrorTaskManagerLite();
+    auto currDfxOpInfo = mirrorTaskMgrLite->GetCurrDfxOpInfo();
+    if (currDfxOpInfo == nullptr) {
+        HCCL_WARNING("[%s] no op info registered , skip ProfilingReportDeviceOp.", __func__);
+        return HCCL_SUCCESS;
+    }
+
+    CHK_RET(hcclCommDfxLite->ReportAllTasks());
+    EXCEPTION_CATCH(Hccl::ProfilingHandlerLite::GetInstance().ReportHcclOpInfo(*currDfxOpInfo),
+        return HCCL_E_INTERNAL);
+    return HCCL_SUCCESS;
+}
+
+HcclResult CollCommAicpuMgr::UpdateTask(const std::string &group)
+{
+    CHK_PTR_NULL(g_aicpuComm);
+    CollCommAicpu* collCommAicpu = g_aicpuComm;
+    HcclCommDfxLite* hcclCommDfxLite = collCommAicpu->GetHcclCommDfxLite();
+    CHK_RET(hcclCommDfxLite->UpdateProfStat());
+    return HCCL_SUCCESS;
+}
+
+HcclResult CollCommAicpuMgr::ProcessPendingDestroys()
+{
+    std::shared_lock<std::shared_mutex> lock(commMapMutex_);
+
+    std::vector<std::pair<std::string, CollCommAicpu*>> aicpuCommInfo;
+    CHK_RET(GetCommAll(aicpuCommInfo));
+    std::vector<std::string> destroyComm;
+
+    for (auto &commInfo : aicpuCommInfo) {
+        CollCommAicpu *aicpuComm = commInfo.second;
+        CHK_PTR_NULL(aicpuComm);
+
+        if (aicpuComm->GetCommmStatus() == HcclCommStatus::HCCL_COMM_STATUS_INVALID) {
+            continue;
+        }
+
+        Hccl::KfcCommand cmd = Hccl::KfcCommand::NONE;
+        CHK_RET(aicpuComm->BackGroundGetCmd(cmd));
+        if (cmd != Hccl::KfcCommand::DESTROY_AICPU_COMM) {
+            continue;
+        }
+        destroyComm.push_back(aicpuComm->GetIdentifier());
+        CHK_RET(aicpuComm->BackGroundSetStatus(Hccl::KfcStatus::DESTROY_AICPU_COMM_DONE));
+
+        {
+            std::lock_guard<std::mutex> lock(g_taskExpDevMemMapMutex);
+            auto it = g_taskExpDevMemMap.find(aicpuComm->GetIdentifier());
+            if (it != g_taskExpDevMemMap.end()) {
+                g_taskExpDevMemMap.erase(aicpuComm->GetIdentifier());
+            }
+        }
+
+        HCCL_RUN_INFO("[%s]group[%s] Recv DESTROY_AICPU_COMM cmd and set DESTROY_AICPU_COMM_DONE",
+            __func__, aicpuComm->GetIdentifier().c_str());
+    }
+    lock.unlock();
+
+    for (std::string& groupName : destroyComm) {
+        (void)(DestroyCommByGroup(groupName));
+    }
+    return HCCL_SUCCESS;
+}
+
+void CollCommAicpuMgr::DestroyFunc::Call()
+{
+    if (stopCall_ == true) {
+        return;
+    }
+
+    HcclResult ret = CollCommAicpuMgr::GetInstance().ProcessPendingDestroys();
+    if (ret != HCCL_SUCCESS) {
+        stopCall_ = true;
+        HCCL_ERROR("[%s]ProcessPendingDestroys fail, set stopCall_[%d] ret[%d]", __func__, stopCall_, ret);
+    }
+}
+
+void CollCommAicpuMgr::InitBackGroundThread(u32 devId)
+{
+    static auto commandToBackGroud = Hccl::CommandToBackGroud::Default;
+    static auto daemonServiceRun = [](void *info) {
+        Hccl::AicpuDaemonService::GetInstance().ServiceRun(info);
+    };
+    static auto daemonServiceStop = [](void *info) {
+        Hccl::AicpuDaemonService::GetInstance().ServiceStop(info);
+    };
+
+    hcomm::HcclCommTaskExceptionLite::GetInstance().Init(devId);
+    Hccl::AicpuDaemonService::GetInstance().Register(&hcomm::HcclCommTaskExceptionLite::GetInstance());
+    Hccl::AicpuDaemonService::GetInstance().Register(&destroyFunc_);
+    Hccl::AicpuDaemonService::GetInstance().Register(&NsRecoveryFuncLite::GetInstance());
+
+    if (Hccl::StartMC2MaintenanceThread != nullptr) {
+        Hccl::StartMC2MaintenanceThread(daemonServiceRun, &commandToBackGroud, daemonServiceStop, &commandToBackGroud);
+        HCCL_RUN_INFO("[%s]start BackGround thread success.", __func__);
+    } else {
+        HCCL_WARNING("[%s]StartMC2MaintenanceThread func is nullptr", __func__);
+    }
+}
+
+void CollCommAicpuMgr::InitIndopEnv(CommAicpuParam *commAicpuParam)
+{
+    hcomm::SetTaskExceptionEnable(commAicpuParam->commConfig.taskExceptionEnable);
+    HCCL_RUN_INFO("[%s]Env: taskExceptionEnable[%d], notifyWaitTimeout[%u]",
+        __func__, commAicpuParam->commConfig.taskExceptionEnable, commAicpuParam->commConfig.notifyWaitTimeout);
 }

@@ -1,12 +1,12 @@
 /**
- * Copyright (c) 2025 Huawei Technologies Co., Ltd.
- * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
- * CANN Open Software License Agreement Version 2.0 (the "License").
- * Please refer to the License for details. You may not use this file except in compliance with the License.
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
- * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
- * See LICENSE in the root of the software repository for the full text of the License.
- */
+ * Copyright (c) 2025 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
+ */
 
 #include <gtest/gtest.h>
 #include <mockcpp/mockcpp.hpp>
@@ -24,7 +24,7 @@
 #include "coll_comm_aicpu_mgr.h"
 #include "coll_comm_aicpu.h"
 #include "independent_op_aicpu_interface.h"
-#include "aicpu_indop_process.h"
+#include "coll_comm_aicpu_kernel_adpt.h"
 #include "aicpu_thread_process.h"
 #undef private
 #undef protected
@@ -94,15 +94,20 @@ TEST_F(Test_Engine_Aicpu_Interface, test_RunAicpuThreadSupplementNotify) {
     aicpuPara.deviceLogicId = 0;
     aicpuPara.devicePhyId = 0;
     aicpuPara.deviceType = (u32)DevType::DEV_TYPE_950;
-    MOCKER_CPP(&CollCommAicpuMgr::InitAicpuIndOp)
-        .stubs()
-        .will(returnValue(HCCL_SUCCESS));
-    MOCKER_CPP(&CollCommAicpu::RegisterThreadAddDfxTaskInfo)
+    MOCKER_CPP(&CollCommAicpuMgr::InitComm)
         .stubs()
         .will(returnValue(HCCL_SUCCESS));
 
+    CollCommAicpu *aicpuCommPtr = nullptr;
+    CollCommAicpuMgr::GetInstance().AcquireComm(hcomId, &aicpuCommPtr);
+    aicpuCommPtr->commEngineResAicpuMgr_ = std::make_unique<CommEngineResAicpuMgr>();
+
     void *args = (void*)(&aicpuPara);
     EXPECT_EQ(RunAicpuIndOpCommInit(args), 0);
+
+    MOCKER_CPP(&CommEngineResAicpuMgr::InitThreads)
+        .stubs()
+        .will(returnValue(HCCL_SUCCESS));
 
     ThreadMgrAicpuParam para{};
     para.threadNum = 1;
@@ -116,9 +121,10 @@ TEST_F(Test_Engine_Aicpu_Interface, test_RunAicpuThreadSupplementNotify) {
     EXPECT_EQ(RunAicpuIndOpThreadInit(args), 0);
     copyLen = std::min(supplementStr.size(), static_cast<size_t>(THREAD_UNIQUE_ID_MAX_SIZE));
     EXPECT_EQ(memcpy_s(para.threadParam[0], THREAD_UNIQUE_ID_MAX_SIZE, supplementStr.c_str(), copyLen), 0);
+    MOCKER_CPP(&AicpuThreadProcess::AicpuThreadSupplementNotify).stubs().will(returnValue(HCCL_SUCCESS));
     EXPECT_EQ(RunAicpuThreadSupplementNotify(args), 0);
 
-    MOCKER_CPP(&AicpuIndopProcess::AicpuIndOpNotifyInit)
+    MOCKER(CollCommAicpuNotifyInit)
         .stubs()
         .will(returnValue(HCCL_SUCCESS));
     MOCKER_CPP(&AicpuThreadProcess::AicpuThreadInit)
