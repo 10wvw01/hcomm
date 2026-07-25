@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "aicpu_daemon_service.h"
+#include <algorithm>
 #include "sal.h"
 #include "log.h"
 
@@ -40,12 +41,11 @@ void AicpuDaemonService::ServiceRun(void *info)
             }
         }
         lock.unlock();
-        
         if (needBreak) {
             HCCL_RUN_INFO("Background thread needBreak");
             break;
         }
-
+        
         SaluSleep(TEN_MILLISECOND_OF_USLEEP);
     }
     HCCL_RUN_INFO("Exit background thread");
@@ -61,8 +61,22 @@ void AicpuDaemonService::ServiceStop(void *info) const
 void AicpuDaemonService::Register(DaemonFunc *daemonFunc)
 {
     std::unique_lock<std::mutex> lock(mutexForFuncs_);
+    if (std::find(daemonFuncs.begin(), daemonFuncs.end(), daemonFunc) != daemonFuncs.end()) {
+        HCCL_INFO("Background thread daemonFunc already registered");
+        return;
+    }
     daemonFuncs.push_back(daemonFunc);
     HCCL_INFO("Background thread register daemonFunc");
+}
+
+void AicpuDaemonService::Unregister(DaemonFunc *daemonFunc)
+{
+    std::unique_lock<std::mutex> lock(mutexForFuncs_);
+    auto it = std::remove(daemonFuncs.begin(), daemonFuncs.end(), daemonFunc);
+    if (it != daemonFuncs.end()) {
+        daemonFuncs.erase(it, daemonFuncs.end());
+        HCCL_INFO("Background thread unregister daemonFunc");
+    }
 }
 
 void AicpuDaemonService::Break()
