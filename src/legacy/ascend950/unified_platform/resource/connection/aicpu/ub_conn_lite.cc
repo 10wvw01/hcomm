@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include <chrono>
+#include <utility>
 #include "ub_conn_lite.h"
 #include "log.h"
 #include "exception_util.h"
@@ -16,6 +17,7 @@
 #include "string_util.h"
 #include "binary_stream.h"
 #include "data_type.h"
+#include "aicpu_desc_cache.h"
 
 constexpr u32 MAX_LOG_TIMEOUT_MS        = 500;
 namespace Hccl {
@@ -31,6 +33,225 @@ constexpr u32 ADDR_BIT_LOW               = 0xffffffff;
 constexpr u32 UB_DMA_MAX_READ_WEITE_SIZE = 256 * 1024 * 1024; // Byte, UB协议一次传输的最大size
 constexpr u32 UB_RELAX_ORDER             = 0x1; // Relax Order表示当前SQE与后续Strong Order SQE有保序要求
 constexpr u32 UB_STRONG_ORDER            = 0x2; // Strong Order表示当前SQE有保序要求，该SQE不能超越前面的Relax Order SQE
+
+namespace {
+    static_assert(sizeof(UdmaSqeWrite) == SQE_SIZE_64, "Unexpected 64 B UDMA WQE layout");
+    static_assert(sizeof(UdmaSqeWriteWithNotify) <= SQE_SIZE_128, "Unexpected 128 B UDMA WQE layout");
+
+    u32 PackSqeConfig(const SqeConfigLite &cfg)
+    {
+        return static_cast<u32>(cfg.cqeEn) | (static_cast<u32>(cfg.placeOdr) << 1U)
+               | (static_cast<u32>(cfg.compOrder) << 3U) | (static_cast<u32>(cfg.fence) << 4U);
+    }
+
+    hcomm::AicpuDescCacheSignature MakeUdmaCacheSignature(hcomm::AicpuDescCacheEntryKind kind, const UbConnLite *conn,
+        const RmaBufSliceLite &loc, const SqeConfigLite &cfg, u32 maxSliceSize, DataType dataType, ReduceOp reduceOp)
+    {
+        hcomm::AicpuDescCacheSignature signature{};
+        signature.kind = kind;
+        signature.resource = reinterpret_cast<uintptr_t>(conn);
+        signature.dataSize = loc.GetSize();
+        signature.attr0 = PackSqeConfig(cfg);
+        signature.attr1 = static_cast<u32>(dataType);
+        signature.attr2 = static_cast<u32>(reduceOp);
+        signature.attr3 = maxSliceSize;
+        return signature;
+    }
+
+    u64 GetUdmaRemoteAddr(const UdmaSqeCommon &comm)
+    {
+        return (static_cast<u64>(comm.rmtAddrHigh) << ADDR_BIT_OFFSET) | comm.rmtAddrLow;
+    }
+
+    u64 GetUdmaLocalAddr(const UdmaNormalSge &sge)
+    {
+        return (static_cast<u64>(sge.dataAddrHigh) << ADDR_BIT_OFFSET) | sge.dataAddrLow;
+    }
+
+    bool CopyUdmaWqeFromRing(u64 sqVa, u32 sqDepth, u16 startPi, u32 consumedBb, hcomm::AicpuUdmaWqeTemplate &cachedWqe)
+    {
+        const u32 sqOffset = (static_cast<u32>(startPi) + consumedBb) % sqDepth;
+        const u8 *first = reinterpret_cast<const u8 *>(sqVa + static_cast<u64>(sqOffset) * SQE_SIZE_64);
+        int ret = memcpy_sp(cachedWqe.data.data(), cachedWqe.data.size(), first, SQE_SIZE_64);
+        if (UNLIKELY(ret != 0)) {
+            return false;
+        }
+
+        const auto *comm = reinterpret_cast<const UdmaSqeCommon *>(cachedWqe.data.data());
+        cachedWqe.size = (comm->opcode == WRITE_WITH_NOTIFY_OPCODE) ? SQE_SIZE_128 : SQE_SIZE_64;
+        if (cachedWqe.size == SQE_SIZE_128) {
+            const u32 nextOffset = (sqOffset + 1U) % sqDepth;
+            const u8 *second = reinterpret_cast<const u8 *>(sqVa + static_cast<u64>(nextOffset) * SQE_SIZE_64);
+            ret = memcpy_sp(cachedWqe.data.data() + SQE_SIZE_64, SQE_SIZE_64, second, SQE_SIZE_64);
+            if (UNLIKELY(ret != 0)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    void CaptureUdmaOperation(const hcomm::AicpuDescCacheSignature &signature, const RmaBufSliceLite &loc,
+        const RmtRmaBufSliceLite &rmt, u16 startPi, u16 endPi, u64 sqVa, u32 sqDepth, bool dwqeCacheLocked)
+    {
+        auto &cache = hcomm::AicpuDescCache::GetInstance();
+        if (!cache.IsCaptureRound()) {
+            return;
+        }
+        if (dwqeCacheLocked || sqDepth == 0) {
+            cache.Disable();
+            return;
+        }
+
+        const u32 totalBb = static_cast<u16>(endPi - startPi);
+        if (totalBb == 0 || totalBb > sqDepth) {
+            cache.Disable();
+            return;
+        }
+        std::vector<hcomm::AicpuUdmaWqeTemplate> cachedWqes;
+        cachedWqes.reserve(totalBb);
+        for (u32 consumedBb = 0; consumedBb < totalBb;) {
+            hcomm::AicpuUdmaWqeTemplate cachedWqe{};
+            if (!CopyUdmaWqeFromRing(sqVa, sqDepth, startPi, consumedBb, cachedWqe)) {
+                cache.Disable();
+                return;
+            }
+
+            const u32 wqeBb = cachedWqe.size / SQE_SIZE_64;
+            if (wqeBb == 0 || consumedBb + wqeBb > totalBb) {
+                cache.Disable();
+                return;
+            }
+            const auto *comm = reinterpret_cast<const UdmaSqeCommon *>(cachedWqe.data.data());
+            const UdmaNormalSge *sge = nullptr;
+            if (cachedWqe.size == SQE_SIZE_128) {
+                sge = &reinterpret_cast<const UdmaSqeWriteWithNotify *>(cachedWqe.data.data())->localU.sge;
+            } else {
+                sge = &reinterpret_cast<const UdmaSqeWrite *>(cachedWqe.data.data())->u.sge;
+            }
+            const u64 localAddr = GetUdmaLocalAddr(*sge);
+            const u64 remoteAddr = GetUdmaRemoteAddr(*comm);
+            if (comm->inlineEn != 0 || localAddr < loc.GetAddr() || remoteAddr < rmt.GetAddr()) {
+                cache.Disable();
+                return;
+            }
+            cachedWqe.localOffset = localAddr - loc.GetAddr();
+            cachedWqe.remoteOffset = remoteAddr - rmt.GetAddr();
+            cachedWqes.push_back(std::move(cachedWqe));
+            consumedBb += wqeBb;
+        }
+        cache.CaptureUdmaWqes(signature, std::move(cachedWqes));
+    }
+
+    bool StoreReplayedUdmaWqe(u64 sqVa, u32 sqDepth, u32 sqOffset, const hcomm::AicpuUdmaWqeTemplate &cachedWqe)
+    {
+        u8 *first = reinterpret_cast<u8 *>(sqVa + static_cast<u64>(sqOffset) * SQE_SIZE_64);
+        if (cachedWqe.size == SQE_SIZE_64) {
+            return memcpy_sp(first, SQE_SIZE_64, cachedWqe.data.data(), SQE_SIZE_64) == 0;
+        }
+        if (cachedWqe.size != SQE_SIZE_128) {
+            return false;
+        }
+
+        if (sqOffset == sqDepth - 1U) {
+            int ret = memcpy_sp(first, SQE_SIZE_64, cachedWqe.data.data(), SQE_SIZE_64);
+            u8 *second = reinterpret_cast<u8 *>(sqVa);
+            if (ret == 0) {
+                ret = memcpy_sp(second, SQE_SIZE_64, cachedWqe.data.data() + SQE_SIZE_64, SQE_SIZE_64);
+            }
+            return ret == 0;
+        }
+
+        return memcpy_sp(first, SQE_SIZE_128, cachedWqe.data.data(), SQE_SIZE_128) == 0;
+    }
+
+    bool ValidateCachedUdmaOperation(const hcomm::AicpuDescCacheEntry &entry, const RmaBufSliceLite &loc,
+        const RmtRmaBufSliceLite &rmt, const RmtRmaBufSliceLite *notify, u32 sqDepth)
+    {
+        if (entry.udmaWqes.empty()) {
+            return false;
+        }
+
+        u32 totalBb = 0;
+        for (const auto &cached : entry.udmaWqes) {
+            if ((cached.size != SQE_SIZE_64 && cached.size != SQE_SIZE_128)
+                || (cached.size == SQE_SIZE_128 && notify == nullptr) || cached.localOffset > UINT64_MAX - loc.GetAddr()
+                || cached.remoteOffset > UINT64_MAX - rmt.GetAddr()) {
+                return false;
+            }
+            totalBb += cached.size / SQE_SIZE_64;
+            if (totalBb > sqDepth) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    bool ReplayUdmaOperation(const hcomm::AicpuDescCacheSignature &signature, const RmaBufSliceLite &loc,
+        const RmtRmaBufSliceLite &rmt, const RmtRmaBufSliceLite *notify, u64 notifyData, u64 sqVa, u32 sqDepth,
+        bool dwqeCacheLocked, u16 &pi, u32 &piDetourCount)
+    {
+        auto &cache = hcomm::AicpuDescCache::GetInstance();
+        if (!cache.IsReplayRound()) {
+            return false;
+        }
+        if (dwqeCacheLocked || sqDepth == 0) {
+            cache.Disable();
+            return false;
+        }
+
+        hcomm::AicpuDescCacheEntry *entry = cache.TryReplay(signature);
+        if (entry == nullptr) {
+            return false;
+        }
+        if (!ValidateCachedUdmaOperation(*entry, loc, rmt, notify, sqDepth)) {
+            cache.Disable();
+            return false;
+        }
+
+        for (auto &cached : entry->udmaWqes) {
+            auto *comm = reinterpret_cast<UdmaSqeCommon *>(cached.data.data());
+            comm->rmtObjId = rmt.GetTokenId();
+            comm->rmtTokenValue = rmt.GetTokenValue();
+            const u64 remoteAddr = rmt.GetAddr() + cached.remoteOffset;
+            comm->rmtAddrLow = remoteAddr & ADDR_BIT_LOW;
+            comm->rmtAddrHigh = remoteAddr >> ADDR_BIT_OFFSET;
+
+            UdmaNormalSge *sge = nullptr;
+            if (cached.size == SQE_SIZE_128) {
+                auto *withNotify = reinterpret_cast<UdmaSqeWriteWithNotify *>(cached.data.data());
+                withNotify->notify.notifyTokenId = notify->GetTokenId();
+                withNotify->notify.notifyTokenValue = notify->GetTokenValue();
+                withNotify->notify.notifyAddrLow = notify->GetAddr() & ADDR_BIT_LOW;
+                withNotify->notify.notifyAddrHigh = notify->GetAddr() >> ADDR_BIT_OFFSET;
+                withNotify->notify.notifyDataLow = notifyData & ADDR_BIT_LOW;
+                withNotify->notify.notifyDataHigh = notifyData >> ADDR_BIT_OFFSET;
+                sge = &withNotify->localU.sge;
+            } else {
+                sge = &reinterpret_cast<UdmaSqeWrite *>(cached.data.data())->u.sge;
+            }
+
+            const u64 localAddr = loc.GetAddr() + cached.localOffset;
+            sge->tokenId = loc.GetTokenId();
+            sge->dataAddrLow = localAddr & ADDR_BIT_LOW;
+            sge->dataAddrHigh = localAddr >> ADDR_BIT_OFFSET;
+
+            const u32 wqeBb = cached.size / SQE_SIZE_64;
+            const u32 sqOffset = pi % sqDepth;
+            const u16 nextPi = static_cast<u16>(pi + wqeBb);
+            // Match the existing 64 B/128 B builder timing: 128 B fills common fields after advancing PI.
+            comm->owner = ((cached.size == SQE_SIZE_128 ? nextPi : pi) == sqDepth - 1U) ? 1U : 0U;
+            if (sqOffset + wqeBb >= sqDepth) {
+                ++piDetourCount;
+            }
+            if (!StoreReplayedUdmaWqe(sqVa, sqDepth, sqOffset, cached)) {
+                cache.Disable();
+                THROW<InternalException>("UbConnLite replay cached WQE failed");
+            }
+            pi = nextPi;
+        }
+        return true;
+    }
+} // namespace
 
 static std::map<DataType, u32> g_ubmaDataTypeMap
     = {{DataType::INT8, 0x0},   {DataType::INT16, 0x1},   {DataType::INT32, 0x2}, {DataType::UINT8, 0x3},
@@ -302,12 +523,23 @@ void UbConnLite::Read(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt,
 {
     HCCL_INFO("[UbConnLite::%s] start", __func__);
 
+    const auto signature = MakeUdmaCacheSignature(
+        hcomm::AicpuDescCacheEntryKind::UDMA_READ, this, loc, cfg, maxReadSize, DataType::INVALID, ReduceOp::INVALID);
+    if (ReplayUdmaOperation(signature, loc, rmt, nullptr, 0, sqVa_, sqDepth_, dwqeCacheLocked_, pi, piDetourCount)) {
+        out.pi = pi;
+        HCCL_INFO("[UbConnLite::%s] replay end, pi[%u]", __func__, out.pi);
+        return;
+    }
+    const u16 startPi = pi;
+
     ProcessSlices(loc, rmt, maxReadSize,
         [&](const RmaBufSliceLite &locSlice, const RmtRmaBufSliceLite &rmtSlice, SlicePosition slicePos) {
         UdmaSqeWrite sqe{};
         FillOneSqeWrite(locSlice, rmtSlice, cfg, &sqe, UdmaSqOpcode::UDMA_OPC_READ, slicePos);
         ProcessOneWqe(&sqe, UdmaSqOpcode::UDMA_OPC_READ, stream);
     });
+
+    CaptureUdmaOperation(signature, loc, rmt, startPi, pi, sqVa_, sqDepth_, dwqeCacheLocked_);
 
     out.pi = pi;
     HCCL_INFO("[UbConnLite::%s] end, ConnLiteOperationOut.pi = %u, conn[%s]", __func__, out.pi, Describe().c_str());
@@ -318,6 +550,15 @@ void UbConnLite::ReadReduce(ReduceIn reduceIn, const RmaBufSliceLite &loc, const
 {
     HCCL_INFO("[UbConnLite::%s] start", __func__);
 
+    const auto signature = MakeUdmaCacheSignature(hcomm::AicpuDescCacheEntryKind::UDMA_READ_REDUCE, this, loc, cfg,
+        maxReadSize, reduceIn.dataType, reduceIn.reduceOp);
+    if (ReplayUdmaOperation(signature, loc, rmt, nullptr, 0, sqVa_, sqDepth_, dwqeCacheLocked_, pi, piDetourCount)) {
+        out.pi = pi;
+        HCCL_INFO("[UbConnLite::%s] replay end, pi[%u]", __func__, out.pi);
+        return;
+    }
+    const u16 startPi = pi;
+
     ProcessSlices(loc, rmt, maxReadSize,
         [&](const RmaBufSliceLite &locSlice, const RmtRmaBufSliceLite &rmtSlice, SlicePosition slicePos) {
             UdmaSqeWrite sqe{};
@@ -326,6 +567,8 @@ void UbConnLite::ReadReduce(ReduceIn reduceIn, const RmaBufSliceLite &loc, const
             ProcessOneWqe(&sqe, UdmaSqOpcode::UDMA_OPC_READ, stream);
         },
         reduceIn.dataType);
+
+    CaptureUdmaOperation(signature, loc, rmt, startPi, pi, sqVa_, sqDepth_, dwqeCacheLocked_);
 
     out.pi = pi;
     HCCL_INFO("[UbConnLite::%s] end, ConnLiteOperationOut.pi = %u, conn[%s]", __func__, out.pi, Describe().c_str());
@@ -336,12 +579,23 @@ void UbConnLite::Write(const RmaBufSliceLite &loc, const RmtRmaBufSliceLite &rmt
 {
     HCCL_INFO("[UbConnLite::%s] start, loc size = %llu", __func__, loc.GetSize());
 
+    const auto signature = MakeUdmaCacheSignature(
+        hcomm::AicpuDescCacheEntryKind::UDMA_WRITE, this, loc, cfg, maxWriteSize, DataType::INVALID, ReduceOp::INVALID);
+    if (ReplayUdmaOperation(signature, loc, rmt, nullptr, 0, sqVa_, sqDepth_, dwqeCacheLocked_, pi, piDetourCount)) {
+        out.pi = pi;
+        HCCL_INFO("[UbConnLite::%s] replay end, pi[%u]", __func__, out.pi);
+        return;
+    }
+    const u16 startPi = pi;
+
     ProcessSlices(loc, rmt, maxWriteSize,
         [&](const RmaBufSliceLite &locSlice, const RmtRmaBufSliceLite &rmtSlice, SlicePosition slicePos) {
         UdmaSqeWrite sqe{};
         FillOneSqeWrite(locSlice, rmtSlice, cfg, &sqe, UdmaSqOpcode::UDMA_OPC_WRITE, slicePos);
         ProcessOneWqe(&sqe, UdmaSqOpcode::UDMA_OPC_WRITE, stream);
     });
+
+    CaptureUdmaOperation(signature, loc, rmt, startPi, pi, sqVa_, sqDepth_, dwqeCacheLocked_);
 
     out.pi = pi;
     HCCL_INFO("[UbConnLite::%s] end, ConnLiteOperationOut.pi = %u, conn[%s]", __func__, out.pi, Describe().c_str());
@@ -351,6 +605,7 @@ void UbConnLite::InlineWrite(const u8 *data, u16 size, const RmtRmaBufSliceLite 
                              const StreamLite &stream, ConnLiteOperationOut &out)
 {
     HCCL_INFO("[UbConnLite::%s] start", __func__);
+    hcomm::AicpuDescCache::GetInstance().SuppressUdmaDoorbell();
 
     // 构造sqe
     UdmaSqeWrite sqe{};
@@ -402,6 +657,15 @@ void UbConnLite::WriteReduce(DataType dataType, ReduceOp reduceOp, const RmaBufS
               "rmt.addr = %llu, cfg.cqeEn = %u, out.pi = %u",
               __func__, dataType, reduceOp, loc.GetAddr(), rmt.GetAddr(), cfg.cqeEn, out.pi);
 
+    const auto signature = MakeUdmaCacheSignature(
+        hcomm::AicpuDescCacheEntryKind::UDMA_WRITE_REDUCE, this, loc, cfg, maxWriteSize, dataType, reduceOp);
+    if (ReplayUdmaOperation(signature, loc, rmt, nullptr, 0, sqVa_, sqDepth_, dwqeCacheLocked_, pi, piDetourCount)) {
+        out.pi = pi;
+        HCCL_INFO("[UbConnLite::%s] replay end, pi[%u]", __func__, out.pi);
+        return;
+    }
+    const u16 startPi = pi;
+
     ProcessSlices(loc, rmt, maxWriteSize,
         [&](const RmaBufSliceLite &locSlice, const RmtRmaBufSliceLite &rmtSlice, SlicePosition slicePos) {
             UdmaSqeWrite sqe{};
@@ -410,6 +674,8 @@ void UbConnLite::WriteReduce(DataType dataType, ReduceOp reduceOp, const RmaBufS
             ProcessOneWqe(&sqe, UdmaSqOpcode::UDMA_OPC_WRITE, stream);
         },
         dataType);
+
+    CaptureUdmaOperation(signature, loc, rmt, startPi, pi, sqVa_, sqDepth_, dwqeCacheLocked_);
 
     out.pi = pi;
     HCCL_INFO("[UbConnLite::%s] end, ConnLiteOperationOut.pi = %u, conn[%s]", __func__, out.pi, Describe().c_str());
@@ -420,6 +686,16 @@ void UbConnLite::WriteWithNotify(const RmaBufSliceLite &loc, const RmtRmaBufSlic
                                  u64 notifyData)
 {
     HCCL_INFO("[UbConnLite::%s] start", __func__);
+
+    const auto signature = MakeUdmaCacheSignature(hcomm::AicpuDescCacheEntryKind::UDMA_WRITE_WITH_NOTIFY, this, loc,
+        cfg, maxWriteSize, DataType::INVALID, ReduceOp::INVALID);
+    if (ReplayUdmaOperation(
+            signature, loc, rmt, &notify, notifyData, sqVa_, sqDepth_, dwqeCacheLocked_, pi, piDetourCount)) {
+        out.pi = pi;
+        HCCL_INFO("[UbConnLite::%s] replay end, pi[%u]", __func__, out.pi);
+        return;
+    }
+    const u16 startPi = pi;
 
     ProcessSlicesWithNotify(
         loc, rmt, maxWriteSize,
@@ -434,6 +710,8 @@ void UbConnLite::WriteWithNotify(const RmaBufSliceLite &loc, const RmtRmaBufSlic
                                     WRITE_WITH_NOTIFY_OPCODE, slicePos, stream);
         });
 
+    CaptureUdmaOperation(signature, loc, rmt, startPi, pi, sqVa_, sqDepth_, dwqeCacheLocked_);
+
     out.pi = pi;
     HCCL_INFO("[UbConnLite::%s] end, ConnLiteOperationOut.pi = %u, conn[%s]", __func__, out.pi, Describe().c_str());
 }
@@ -443,6 +721,16 @@ void UbConnLite::WriteReduceWithNotify(DataType dataType, ReduceOp reduceOp, con
                                        ConnLiteOperationOut &out, const RmtRmaBufSliceLite &notify, u64 notifyData)
 {
     HCCL_INFO("[UbConnLite::%s] start", __func__);
+
+    const auto signature = MakeUdmaCacheSignature(hcomm::AicpuDescCacheEntryKind::UDMA_WRITE_REDUCE_WITH_NOTIFY, this,
+        loc, cfg, maxWriteSize, dataType, reduceOp);
+    if (ReplayUdmaOperation(
+            signature, loc, rmt, &notify, notifyData, sqVa_, sqDepth_, dwqeCacheLocked_, pi, piDetourCount)) {
+        out.pi = pi;
+        HCCL_INFO("[UbConnLite::%s] replay end, pi[%u]", __func__, out.pi);
+        return;
+    }
+    const u16 startPi = pi;
 
     ProcessSlicesWithNotify(
         loc, rmt, maxWriteSize,
@@ -459,6 +747,8 @@ void UbConnLite::WriteReduceWithNotify(DataType dataType, ReduceOp reduceOp, con
                                     WRITE_WITH_NOTIFY_OPCODE, slicePos, stream);
         },
         dataType);
+
+    CaptureUdmaOperation(signature, loc, rmt, startPi, pi, sqVa_, sqDepth_, dwqeCacheLocked_);
 
     out.pi = pi;
     HCCL_INFO("[UbConnLite::%s] end, ConnLiteOperationOut.pi = %u, conn[%s]", __func__, out.pi, Describe().c_str());
@@ -672,7 +962,7 @@ UbConnLiteParam::UbConnLiteParam(std::vector<char> &uniqueId)
     static auto lastPrintTime = std::chrono::steady_clock::now();
     const auto now = std::chrono::steady_clock::now();
     const auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(now - lastPrintTime).count();
-    if (UNLIKELY(duration >= MAX_LOG_TIMEOUT_MS)) { 
+    if (UNLIKELY(duration >= MAX_LOG_TIMEOUT_MS)) {
         HCCL_INFO("%s", Describe().c_str());
         lastPrintTime = now;
     }

@@ -8,6 +8,9 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include <array>
+#include <cstring>
+
 #include "gtest/gtest.h"
 #include <mockcpp/mokc.h>
 #include <mockcpp/mockcpp.hpp>
@@ -19,6 +22,7 @@
 #include "rtsq_base.h"
 #include "sqe.h"
 #include "internal_exception.h"
+#include "aicpu_desc_cache.h"
 #undef private
 
 using namespace Hccl;
@@ -46,6 +50,7 @@ protected:
 
     virtual void TearDown()
     {
+        hcomm::AicpuDescCache::GetInstance().Abort();
         GlobalMockObject::verify();
         std::cout << "A Test case in UbConnLite TearDown" << std::endl;
     }
@@ -419,6 +424,166 @@ TEST_F(AicpuUbConnLiteTest, test_UBConnLite_WriteWithNotify)
     MOCKER_CPP(&RtsqBase::QuerySqHead).stubs().with(mockcpp::any()).will(returnValue(1));
     MOCKER_CPP(&RtsqBase::QuerySqTail).stubs().with(mockcpp::any()).will(returnValue(1));
     EXPECT_NO_THROW(ubConn.WriteWithNotify(loc, rmt, cfg, out, notify, stream, notifyData));
+}
+
+TEST_F(AicpuUbConnLiteTest, test_UBConnLite_WriteWithNotify_CacheReplayRefreshesDynamicFields)
+{
+    auto &cache = hcomm::AicpuDescCache::GetInstance();
+    cache.Abort();
+    UbJettyLiteId id(1U, 1U, 1U);
+    alignas(8) u8 sqVa[8U * 64U]{};
+    UbJettyLiteAttr attr(1U, reinterpret_cast<u64>(sqVa), 8U, 1U, false);
+    Eid rmtEid{};
+    UbConnLite ubConn(id, attr, rmtEid);
+    StreamLite stream;
+    SqeConfigLite cfg;
+    ConnLiteOperationOut out;
+
+    ASSERT_TRUE(cache.Begin(2U));
+    ASSERT_TRUE(cache.BeginRound(0U));
+    RmaBufSliceLite loc0(0x1000U, 64U, 0U, 1U);
+    RmtRmaBufSliceLite rmt0(0x2000U, 64U, 0U, 2U, 3U, UINT32_MAX);
+    RmtRmaBufSliceLite notify0(0x3000U, 64U, 0U, 4U, 5U, UINT32_MAX);
+    ubConn.WriteWithNotify(loc0, rmt0, cfg, out, notify0, stream, 6U);
+    cache.FinishUdmaDoorbell();
+    ASSERT_TRUE(cache.EndRound());
+
+    ubConn.pi = 7U;
+    ASSERT_TRUE(cache.BeginRound(1U));
+    RmaBufSliceLite loc1(0x100000000ULL, 64U, 0U, 7U);
+    RmtRmaBufSliceLite rmt1(0x200000000ULL, 64U, 0U, 8U, 9U, UINT32_MAX);
+    RmtRmaBufSliceLite notify1(0x300000000ULL, 64U, 0U, 10U, 11U, UINT32_MAX);
+    const u64 notifyData = 0x400000005ULL;
+    ubConn.WriteWithNotify(loc1, rmt1, cfg, out, notify1, stream, notifyData);
+    ASSERT_TRUE(cache.IsEnabled());
+    ASSERT_EQ(cache.GetReplayCursor(), 1U);
+
+    alignas(8) std::array<u8, 128U> replayedBytes{};
+    std::memcpy(replayedBytes.data(), sqVa + 7U * 64U, 64U);
+    std::memcpy(replayedBytes.data() + 64U, sqVa, 64U);
+    const auto *replayed = reinterpret_cast<const UdmaSqeWriteWithNotify *>(replayedBytes.data());
+    // The 128 B builder advances PI before filling owner. Replay must preserve that behavior.
+    EXPECT_EQ(replayed->comm.owner, 0U);
+    EXPECT_EQ(replayed->comm.rmtObjId, 8U);
+    EXPECT_EQ(replayed->comm.rmtTokenValue, 9U);
+    EXPECT_EQ(replayed->comm.rmtAddrLow, 0U);
+    EXPECT_EQ(replayed->comm.rmtAddrHigh, 2U);
+    EXPECT_EQ(replayed->localU.sge.tokenId, 7U);
+    EXPECT_EQ(replayed->localU.sge.dataAddrLow, 0U);
+    EXPECT_EQ(replayed->localU.sge.dataAddrHigh, 1U);
+    EXPECT_EQ(replayed->notify.notifyTokenId, 10U);
+    EXPECT_EQ(replayed->notify.notifyTokenValue, 11U);
+    EXPECT_EQ(replayed->notify.notifyAddrLow, 0U);
+    EXPECT_EQ(replayed->notify.notifyAddrHigh, 3U);
+    EXPECT_EQ(replayed->notify.notifyDataLow, 5U);
+    EXPECT_EQ(replayed->notify.notifyDataHigh, 4U);
+    EXPECT_EQ(out.pi, 9U);
+    EXPECT_EQ(ubConn.piDetourCount, 1U);
+
+    cache.FinishUdmaDoorbell();
+    EXPECT_TRUE(cache.EndRound());
+    cache.End();
+}
+
+TEST_F(AicpuUbConnLiteTest, test_UBConnLite_Write_CacheReplayRefreshes64ByteWqeEachRound)
+{
+    auto &cache = hcomm::AicpuDescCache::GetInstance();
+    cache.Abort();
+    UbJettyLiteId id(1U, 1U, 1U);
+    alignas(8) u8 sqVa[8U * 64U]{};
+    UbJettyLiteAttr attr(1U, reinterpret_cast<u64>(sqVa), 8U, 1U, false);
+    Eid rmtEid{};
+    UbConnLite ubConn(id, attr, rmtEid);
+    StreamLite stream;
+    SqeConfigLite cfg;
+    ConnLiteOperationOut out;
+
+    ASSERT_TRUE(cache.Begin(3U));
+    ASSERT_TRUE(cache.BeginRound(0U));
+    RmaBufSliceLite loc0(0x1000U, 64U, 0U, 1U);
+    RmtRmaBufSliceLite rmt0(0x2000U, 64U, 0U, 2U, 3U, UINT32_MAX);
+    ubConn.Write(loc0, rmt0, cfg, stream, out);
+    cache.FinishUdmaDoorbell();
+    ASSERT_TRUE(cache.EndRound());
+
+    ubConn.pi = 7U;
+    ASSERT_TRUE(cache.BeginRound(1U));
+    RmaBufSliceLite loc1(0x100000000ULL, 64U, 0U, 7U);
+    RmtRmaBufSliceLite rmt1(0x200000000ULL, 64U, 0U, 8U, 9U, UINT32_MAX);
+    ubConn.Write(loc1, rmt1, cfg, stream, out);
+
+    const auto *round1 = reinterpret_cast<const UdmaSqeWrite *>(sqVa + 7U * 64U);
+    EXPECT_EQ(round1->comm.owner, 1U);
+    EXPECT_EQ(round1->comm.rmtObjId, 8U);
+    EXPECT_EQ(round1->comm.rmtTokenValue, 9U);
+    EXPECT_EQ(round1->comm.rmtAddrLow, 0U);
+    EXPECT_EQ(round1->comm.rmtAddrHigh, 2U);
+    EXPECT_EQ(round1->u.sge.tokenId, 7U);
+    EXPECT_EQ(round1->u.sge.dataAddrLow, 0U);
+    EXPECT_EQ(round1->u.sge.dataAddrHigh, 1U);
+    EXPECT_EQ(out.pi, 8U);
+    EXPECT_EQ(ubConn.piDetourCount, 1U);
+    cache.FinishUdmaDoorbell();
+    ASSERT_TRUE(cache.EndRound());
+
+    ASSERT_TRUE(cache.BeginRound(2U));
+    RmaBufSliceLite loc2(0x500000000ULL, 64U, 0U, 10U);
+    RmtRmaBufSliceLite rmt2(0x600000000ULL, 64U, 0U, 11U, 12U, UINT32_MAX);
+    ubConn.Write(loc2, rmt2, cfg, stream, out);
+
+    const auto *round2 = reinterpret_cast<const UdmaSqeWrite *>(sqVa);
+    EXPECT_EQ(round2->comm.owner, 0U);
+    EXPECT_EQ(round2->comm.rmtObjId, 11U);
+    EXPECT_EQ(round2->comm.rmtTokenValue, 12U);
+    EXPECT_EQ(round2->comm.rmtAddrLow, 0U);
+    EXPECT_EQ(round2->comm.rmtAddrHigh, 6U);
+    EXPECT_EQ(round2->u.sge.tokenId, 10U);
+    EXPECT_EQ(round2->u.sge.dataAddrLow, 0U);
+    EXPECT_EQ(round2->u.sge.dataAddrHigh, 5U);
+    EXPECT_EQ(out.pi, 9U);
+    EXPECT_EQ(ubConn.piDetourCount, 1U);
+    cache.FinishUdmaDoorbell();
+    EXPECT_TRUE(cache.EndRound());
+    cache.End();
+}
+
+TEST_F(AicpuUbConnLiteTest, test_UBConnLite_Write_CacheReplayRejectsChangedSliceStructure)
+{
+    auto &cache = hcomm::AicpuDescCache::GetInstance();
+    cache.Abort();
+    UbJettyLiteId id(1U, 1U, 1U);
+    alignas(8) u8 sqVa[8U * 64U]{};
+    UbJettyLiteAttr attr(1U, reinterpret_cast<u64>(sqVa), 8U, 1U, false);
+    Eid rmtEid{};
+    UbConnLite ubConn(id, attr, rmtEid);
+    StreamLite stream;
+    SqeConfigLite cfg;
+    ConnLiteOperationOut out;
+
+    ubConn.maxWriteSize = 64U;
+    ASSERT_TRUE(cache.Begin(2U));
+    ASSERT_TRUE(cache.BeginRound(0U));
+    RmaBufSliceLite loc0(0x1000U, 128U, 0U, 1U);
+    RmtRmaBufSliceLite rmt0(0x2000U, 128U, 0U, 2U, 3U, UINT32_MAX);
+    ubConn.Write(loc0, rmt0, cfg, stream, out);
+    cache.FinishUdmaDoorbell();
+    ASSERT_TRUE(cache.EndRound());
+    ASSERT_EQ(out.pi, 2U);
+
+    ubConn.maxWriteSize = 128U;
+    ASSERT_TRUE(cache.BeginRound(1U));
+    RmaBufSliceLite loc1(0x3000U, 128U, 0U, 4U);
+    RmtRmaBufSliceLite rmt1(0x4000U, 128U, 0U, 5U, 6U, UINT32_MAX);
+    ubConn.Write(loc1, rmt1, cfg, stream, out);
+
+    EXPECT_FALSE(cache.IsEnabled());
+    EXPECT_EQ(cache.GetReplayCursor(), 0U);
+    EXPECT_EQ(out.pi, 3U);
+    const auto *rebuilt = reinterpret_cast<const UdmaSqeWrite *>(sqVa + 2U * 64U);
+    EXPECT_EQ(rebuilt->u.sge.length, 128U);
+    EXPECT_EQ(rebuilt->u.sge.tokenId, 4U);
+    cache.FinishUdmaDoorbell();
+    EXPECT_FALSE(cache.EndRound());
 }
 
 TEST_F(AicpuUbConnLiteTest, test_UBConnLite_WriteWithNotify_Detour)

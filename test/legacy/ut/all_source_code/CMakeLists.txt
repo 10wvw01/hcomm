@@ -1,6 +1,7 @@
 ## 源代码路径加入到该文件中
 target_sources(hccl_v2_utest
         PUBLIC
+        ${HCCL_CODE_ROOT}/src/base_comm/common/device/aicpu_desc_cache.cc
         ${HCCL_V2_CODE_ROOT}/unified_platform/external_system/orion_adapter_rts.cc
 
         ${HCCL_V2_CODE_ROOT}/framework/communicator/communicator_impl.cc

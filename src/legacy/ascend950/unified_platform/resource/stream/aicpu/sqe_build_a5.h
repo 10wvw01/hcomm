@@ -172,6 +172,16 @@ inline void BuildA5SqeSdmaCopy(u32 streamId, u32 taskId, u64 dstAddr, u64 srcAdd
     sqe->u.strideMode0.dstAddrHigh = static_cast<uint32_t>((dstAddr & 0xffffffff00000000U) >> 32);
 }
 
+inline void PatchA5SqeSdmaCopy(u32 taskId, u64 dstAddr, u64 srcAddr, uint8_t *const sqeIn)
+{
+    Rt91095StarsMemcpySqe *sqe = reinterpret_cast<Rt91095StarsMemcpySqe *>(sqeIn);
+    SetSqeHeaderTaskFields(sqe, taskId);
+    sqe->u.strideMode0.srcAddrLow = static_cast<uint32_t>(srcAddr & MASK_32_BIT);
+    sqe->u.strideMode0.srcAddrHigh = static_cast<uint32_t>(srcAddr >> UINT32_BIT_NUM);
+    sqe->u.strideMode0.dstAddrLow = static_cast<uint32_t>(dstAddr & MASK_32_BIT);
+    sqe->u.strideMode0.dstAddrHigh = static_cast<uint32_t>(dstAddr >> UINT32_BIT_NUM);
+}
+
 inline void BuildA5SqeUbDbSend(u32 streamId, u32 taskId, const UbJettyLiteId &jettyLiteId, u16 piValue, uint8_t * const sqeIn)
 {
     (void)streamId;
@@ -189,12 +199,19 @@ inline void BuildA5SqeUbDbSend(u32 streamId, u32 taskId, const UbJettyLiteId &je
     sqe->dieId1      = jettyLiteId.GetDieId();
 }
 
+inline void PatchA5SqeUbDbSend(u32 taskId, u16 piValue, uint8_t *const sqeIn)
+{
+    Rt91095StarsUbdmaDBmodeSqe *sqe = reinterpret_cast<Rt91095StarsUbdmaDBmodeSqe *>(sqeIn);
+    SetSqeHeaderTaskFields(sqe, taskId);
+    sqe->piValue1 = piValue;
+}
+
 inline void BuildA5SqeP2pWriteValue(u32 streamId, u32 taskId, u64 remoteAddr, u32 writeValue, uint8_t * const sqeIn)
 {
     (void) streamId;
     Rt91095StarsWriteValueSqe *sqe  = reinterpret_cast<Rt91095StarsWriteValueSqe *>(sqeIn);
     SetSqeHeaderTaskFields(sqe, taskId);
-    
+
     sqe->header.type                = static_cast<uint8_t>(Rt91095StarsSqeType::RT_91095_SQE_TYPE_WRITE_VALUE);
 
     sqe->kernelCredit               = RT_STARS_DEFAULT_KERNEL_CREDIT;
