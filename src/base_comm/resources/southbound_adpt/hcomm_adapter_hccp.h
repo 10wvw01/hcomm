@@ -183,6 +183,12 @@ constexpr u32 UBOE_DEV_FLAG_RIGHT_SHIFT = 19;
 
 HcclResult HccpGetUboeFlagEnable(const u32 devPhyId);
 
+/**
+ * @brief 将Device上的UBoE EID转换为IPv4地址
+ * @note 当前HCCP南向能力尚未就绪，适配层暂返回HCCL_E_NOT_SUPPORT
+ */
+HcclResult HccpGetIpByEid(uint32_t devPhyId, const CommAddr &eidAddr, CommAddr &ipAddr);
+
 inline bool HccpCheckUboeSupported(const u32 devFeature)
 {
     // 设备特性位掩码, 右移取UBOE标志位, 值为1表示支持
