@@ -61,6 +61,7 @@ struct CcuResRepository {
     std::array<std::vector<ResInfo>, CCU_MAX_IODIE_NUM> blockCke{};
     std::array<std::vector<ResInfo>, CCU_MAX_IODIE_NUM> continuousXn{};
     std::array<std::vector<ResInfo>, CCU_MAX_IODIE_NUM> xn{};
+    std::array<std::vector<ResInfo>, CCU_MAX_IODIE_NUM> blockGsa{};
     std::array<std::vector<ResInfo>, CCU_MAX_IODIE_NUM> gsa{};
     MissionResInfo mission{};
 };
@@ -79,6 +80,7 @@ struct CcuResReq {
     std::array<uint32_t, CCU_MAX_IODIE_NUM> blockCkeReq{};
     std::array<uint32_t, CCU_MAX_IODIE_NUM> continuousXnReq{};
     std::array<uint32_t, CCU_MAX_IODIE_NUM> xnReq{};
+    std::array<uint32_t, CCU_MAX_IODIE_NUM> blockGsaReq{};
     std::array<uint32_t, CCU_MAX_IODIE_NUM> gsaReq{};
     MissionReq missionReq{};
 };

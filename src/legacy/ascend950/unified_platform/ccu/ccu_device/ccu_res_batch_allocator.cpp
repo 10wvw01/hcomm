@@ -25,12 +25,14 @@
 
 namespace Hccl {
 
-constexpr uint32_t REQ_RES_TYPE_NUM = 10;
-constexpr uint32_t BLOCK_RES_TYPE_NUM = 3;
+constexpr uint32_t REQ_RES_TYPE_NUM = 11;
+constexpr uint32_t BLOCK_RES_TYPE_NUM = 5;
 constexpr uint32_t CONS_RES_TYPE_NUM = 1;
 constexpr uint32_t DISCRETE_RES_TYPE_NUM = 5;
-constexpr uint32_t NON_BLOCK_TYPE_NUM = CONS_RES_TYPE_NUM + DISCRETE_RES_TYPE_NUM;
+constexpr uint32_t NON_BLOCK_TYPE_NUM = DISCRETE_RES_TYPE_NUM;
 constexpr uint32_t CCUA_NUM = 4;
+constexpr uint32_t DISCRETE_XN_NUM = 0; // TODOgzq: 找算法对要预留多少xn
+constexpr uint32_t DISCRETE_GSA_NUM = 3 * 16;
 
 // ── 将 ResType 映射到 CcuResRepository 中的对应向量 ──
 template <typename Func>
@@ -55,6 +57,7 @@ static void ForEachResRepoVector(const CcuResRepository &repo, uint8_t dieId,
         for (const auto &r : repo.xn[dieId]) func(r);
         break;
     case ResType::GSA:
+        for (const auto &r : repo.blockGsa[dieId]) func(r);
         for (const auto &r : repo.gsa[dieId]) func(r);
         break;
     case ResType::INS:
@@ -122,43 +125,56 @@ void CcuResBatchAllocator::Deinit()
     preAllocated = false;
 }
 
-uint32_t CcuResBatchAllocator::GetPreAllocatedMaxBlockNum(const uint8_t dieId) const
+CcuResBlockNum CcuResBatchAllocator::GetPreAllocatedMaxBlockNum(const uint8_t dieId) const
 {
+    CcuResBlockNum blockNum{};
     CcuResSpecifications &ccuResSepcs = CcuResSpecifications::GetInstance(devLogicId);
 
     uint32_t loopNum = 0;
     (void)ccuResSepcs.GetLoopEngineNum(dieId, loopNum);
-    uint32_t maxLoopBlockNum = loopNum / resStrategys[dieId].loopNum;
+    blockNum.loopNum = loopNum / resStrategys[dieId].loopNum;
 
     uint32_t msNum = 0;
     (void)ccuResSepcs.GetMsNum(dieId, msNum);
-    uint32_t maxMsBlockNum = msNum / resStrategys[dieId].msNum;
+    blockNum.msNum = msNum / resStrategys[dieId].msNum;
 
     uint32_t ckeNum = 0;
     (void)ccuResSepcs.GetCkeNum(dieId, ckeNum);
     uint32_t maxCkeBlockNum = ckeNum / resStrategys[dieId].ckeNum;
+    blockNum.ckeNum = std::min({std::max({blockNum.loopNum, blockNum.msNum}), maxCkeBlockNum}); // TODOgzq: 找算法对要预留多少cke
 
-    const uint32_t minBlockNum = std::min({maxLoopBlockNum, maxMsBlockNum, maxCkeBlockNum});
-    HCCL_INFO("[CcuResBatchAllocator][%s] batch allocator will alloc [%u] "
-        "blocks ccu resoures, devLogicId[%d] dieId[%u].", __func__,
-        minBlockNum, devLogicId, dieId);
-    return minBlockNum;
+    uint32_t xnNum = 0;
+    (void)ccuResSepcs.GetXnNum(dieId, xnNum);
+    blockNum.xnNum = (xnNum - DISCRETE_XN_NUM) / resStrategys[dieId].xnNum;
+
+    uint32_t gsaNum = 0;
+    (void)ccuResSepcs.GetGsaNum(dieId, gsaNum);
+    blockNum.gsaNum = (gsaNum - DISCRETE_GSA_NUM) / resStrategys[dieId].gsaNum;
+
+    HCCL_INFO("[CcuResBatchAllocator][%s] batch allocator will alloc blocks resources: loop blocks[%u] "
+        "ms blocks[%u] cke blocks[%u] xn blocks[%u] gsa blocks[%u], devLogicId[%d] dieId[%u].", __func__, blockNum.loopNum,
+        blockNum.msNum, blockNum.ckeNum, blockNum.xnNum, blockNum.gsaNum, devLogicId, dieId);
+    return blockNum;
 }
 
 HcclResult CcuResBatchAllocator::GetAllocatableMaxBlockResNum(ResType resType,
     uint8_t dieId, uint32_t &num) const
 {
-    // 老单例: GetPreAllocatedMaxBlockNum 返回 loop/ms/cke 三者取 min 的 uint32_t, 三类共用同一块数量
-    const uint32_t blockNum = GetPreAllocatedMaxBlockNum(dieId);
     switch (resType) {
         case ResType::LOOP:
-            num = blockNum * resStrategys[dieId].loopNum;
+            num = resBlockNum.loopNum * resStrategys[dieId].loopNum;
             break;
         case ResType::MS:
-            num = blockNum * resStrategys[dieId].msNum;
+            num = resBlockNum.msNum * resStrategys[dieId].msNum;
             break;
         case ResType::CKE:
-            num = blockNum * resStrategys[dieId].ckeNum;
+            num = resBlockNum.ckeNum * resStrategys[dieId].ckeNum;
+            break;
+        case ResType::XN:
+            num = resBlockNum.xnNum * resStrategys[dieId].xnNum;
+            break;
+        case ResType::GSA:
+            num = resBlockNum.gsaNum * resStrategys[dieId].gsaNum;
             break;
         default:
             HCCL_ERROR("[CcuResBatchAllocator][%s] unsupported block res type[%s], devLogicId[%d] dieId[%u].",
@@ -179,32 +195,37 @@ HcclResult CcuResBatchAllocator::PreAllocBlockRes()
             continue;
         }
 
-        uint32_t blockNum = GetPreAllocatedMaxBlockNum(i);
-        const std::array<std::pair<ResType, uint32_t>, BLOCK_RES_TYPE_NUM> blockResReqs = {
-            std::make_pair(ResType::LOOP, blockNum * resStrategys[i].loopNum),
-            std::make_pair(ResType::MS, blockNum * resStrategys[i].msNum),
-            std::make_pair(ResType::CKE, blockNum * resStrategys[i].ckeNum),
+        resBlockNum = GetPreAllocatedMaxBlockNum(i);
+        const std::array<std::tuple<ResType, uint32_t, uint32_t>, BLOCK_RES_TYPE_NUM> blockResReqs = {
+            std::make_tuple(ResType::LOOP, blockNum.loopNum, resStrategys[i].loopNum),
+            std::make_tuple(ResType::MS, blockNum.msNum, resStrategys[i].msNum),
+            std::make_tuple(ResType::CKE, blockNum.ckeNum, resStrategys[i].ckeNum),
+            std::make_tuple(ResType::XN, blockNum.xnNum, resStrategys[i].xnNum),
+            std::make_tuple(ResType::GSA, blockNum.gsaNum, resStrategys[i].gsaNum),
         };
 
         for (auto &resReq : blockResReqs) {
-            const uint32_t reqNum = resReq.second;
+            const ResType resType = std::get<0>(resReq);
+            const uint32_t blockNum = std::get<1>(resReq);
+            const uint32_t blockSize = std::get<2>(resReq);
+            const uint32_t reqNum = blockNum * blockSize; // 生成时已保证不会溢出
             if (reqNum == 0) {
                 HCCL_WARNING("[CcuResBatchAllocator][%s] devLogicId[%d] dieId[%u], "
                     "resType[%s], request num is 0, passed.", __func__,
-                    devLogicId, i, resReq.first.Describe().c_str());
+                    devLogicId, i, resType.Describe().c_str());
                 continue;
             }
 
             vector<ResInfo> tempResInfos;
-            auto ret = ccuComponent.AllocRes(i, resReq.first, reqNum, true, tempResInfos);
+            auto ret = ccuComponent.AllocRes(i, resType, reqNum, true, tempResInfos);
             if (ret != HcclResult::HCCL_SUCCESS) {
                 HCCL_WARNING("[CcuResBatchAllocator][%s] failed, devLogicId[%d] dieId[%u], "
                     "failed to pre allocate block type resource, resType[%s], num[%u].",
-                    __func__, devLogicId, i, resReq.first.Describe().c_str(), reqNum);
+                    __func__, devLogicId, i, resType.Describe().c_str(), reqNum);
                 return ret;
             }
 
-            const bool AxDie0MsFlag = (isAX && i == 0 && resReq.first == ResType::MS);
+            const bool AxDie0MsFlag = (isAX && i == 0 && resType == ResType::MS);
 
             vector<BlockInfo> tempBlocks;
             const uint32_t startId = tempResInfos[0].startId;
@@ -216,15 +237,15 @@ HcclResult CcuResBatchAllocator::PreAllocBlockRes()
             for (uint32_t k = 0; k < blockNum; k++) {
                 BlockInfo blockInfo;
                 blockInfo.id        = k;
-                blockInfo.startId   = startId + k * resReq.second / blockNum;
-                blockInfo.num       = resReq.second / blockNum;
+                blockInfo.startId   = startId + k * blockSize;
+                blockInfo.num       = blockSize;
                 // A+X形态，PCIE连接到IOdie0，导致IOdie0上连接PCIE的CCUA0无法使用，分配MS资源时需要跳过CCUA0
                 // 给要分给CCUA0的块，设置成已分配过，防止后续分给算法使用
                 blockInfo.allocated = AxDie0MsFlag ? (k % CCUA_NUM == 0) : false;
                 blockInfo.handle    = 0;
                 tempBlocks.emplace_back(blockInfo);
             }
-            resBlocks[i].emplace_back(tempBlocks);
+            resBlocks[i][resType].emplace_back(tempBlocks);
         }
     }
 
@@ -245,6 +266,7 @@ static bool CheckReqValid(const CcuResReq &req, int32_t devLogicId,
             req.blockCkeReq[i],
             req.continuousXnReq[i],
             req.xnReq[i],
+            req.blockGsaReq[i],
             req.gsaReq[i],
             req.missionReq.req[i]
         };
@@ -385,7 +407,11 @@ HcclResult CcuResBatchAllocator::AllocBlockRes(const uintptr_t handleKey,
             std::make_tuple(ResType::MS, resReq.blockMsReq[i],
                 resStrategys[i].msNum, std::ref(resRepoPtr->blockMs[i])),
             std::make_tuple(ResType::CKE, resReq.blockCkeReq[i],
-                resStrategys[i].ckeNum, std::ref(resRepoPtr->blockCke[i]))
+                resStrategys[i].ckeNum, std::ref(resRepoPtr->blockCke[i])),
+            std::make_tuple(ResType::XN, resReq.continuousXnReq[i],
+                resStrategys[i].xnNum, std::ref(resRepoPtr->continuousXn[i])),
+            std::make_tuple(ResType::GSA, resReq.blockGsaReq[i],
+                resStrategys[i].gsaNum, std::ref(resRepoPtr->blockGsa[i]))
         };
         
         for (uint32_t j = 0; j < BLOCK_RES_TYPE_NUM; j++) {
@@ -397,7 +423,7 @@ HcclResult CcuResBatchAllocator::AllocBlockRes(const uintptr_t handleKey,
 
             const ResType resType = std::get<0>(req);
             const uint32_t blockSize = std::get<2>(req);
-            auto &blocks = resBlocks[i][j];
+            auto &blocks = resBlocks[i][resType];
             auto &resInfos = std::get<3>(req);
             auto ret = HandleBlockRes(handleKey, num, blockSize, blocks, resInfos);
             if (ret != HcclResult::HCCL_SUCCESS) {
@@ -405,7 +431,7 @@ HcclResult CcuResBatchAllocator::AllocBlockRes(const uintptr_t handleKey,
                     "failed to allocate [%s] block resource, remaining block resources are "
                     "not enough, request num[%u].", __func__, devLogicId, i,
                     resType.Describe().c_str(), num);
-                DumpBlockResInfo(std::get<0>(req), resBlocks[i][j]);
+                DumpBlockResInfo(resType, resBlocks[i][resType]);
                 return ret;
             }
         }
@@ -427,8 +453,8 @@ HcclResult CcuResBatchAllocator::AllocConsecutiveRes(const CcuResReq &resReq,
         }
 
         std::array<ResTypeReqNumResInfoTuple, CONS_RES_TYPE_NUM> reqParas = {
-            std::make_tuple(ResType::XN, resReq.continuousXnReq[i],
-                std::ref(resRepoPtr->continuousXn[i]))
+            std::make_tuple(ResType::XN, resReq.xnReq[i],
+                std::ref(resRepoPtr->xn[i]))
         };
 
         for (const auto &req : reqParas) {
@@ -515,12 +541,12 @@ HcclResult CcuResBatchAllocator::TryAllocResHandle(const uintptr_t handleKey,
         return ret;
     }
 
-    ret = AllocConsecutiveRes(resReq, resRepoPtr);
-    if (ret != HcclResult::HCCL_SUCCESS) {
-        HCCL_WARNING("[CcuResBatchAllocator][%s] devLogicId[%d], failed to allocate "
-            "consecutive resource.", __func__, devLogicId);
-        return ret;
-    }
+    // ret = AllocConsecutiveRes(resReq, resRepoPtr);
+    // if (ret != HcclResult::HCCL_SUCCESS) {
+    //     HCCL_WARNING("[CcuResBatchAllocator][%s] devLogicId[%d], failed to allocate "
+    //         "consecutive resource.", __func__, devLogicId);
+    //     return ret;
+    // }
 
     ret = AllocDiscreteRes(resReq, resRepoPtr);
     if (ret != HcclResult::HCCL_SUCCESS) {
@@ -591,7 +617,7 @@ HcclResult CcuResBatchAllocator::ReleaseResource(std::unique_ptr<CcuResRepositor
 
 void CcuResBatchAllocator::ReleaseBlockResource(std::unique_ptr<CcuResRepository> &resRepoPtr)
 {
-    using BlockSizeResNum = std::pair<uint32_t, std::vector<ResInfo>&>;
+    using BlockSizeResNum = std::tuple<ResType, uint32_t, std::vector<ResInfo>&>;
 
     for (uint8_t i = 0; i < MAX_CCU_IODIE_NUM; i++) {
         if (!dieEnableFlags[i]) {
@@ -599,19 +625,22 @@ void CcuResBatchAllocator::ReleaseBlockResource(std::unique_ptr<CcuResRepository
         }
 
         const std::array<BlockSizeResNum, BLOCK_RES_TYPE_NUM> blockReqParas = {
-            std::make_pair(resStrategys[i].loopNum, std::ref(resRepoPtr->blockLoopEngine[i])),
-            std::make_pair(resStrategys[i].msNum, std::ref(resRepoPtr->blockMs[i])),
-            std::make_pair(resStrategys[i].ckeNum, std::ref(resRepoPtr->blockCke[i]))
+            std::make_tuple(ResType::LOOP, resStrategys[i].loopNum, std::ref(resRepoPtr->blockLoopEngine[i])),
+            std::make_tuple(ResType::MS, resStrategys[i].msNum, std::ref(resRepoPtr->blockMs[i])),
+            std::make_tuple(ResType::CKE, resStrategys[i].ckeNum, std::ref(resRepoPtr->blockCke[i])),
+            std::make_tuple(ResType::XN, resStrategys[i].xnNum, std::ref(resRepoPtr->continuousXn[i])),
+            std::make_tuple(ResType::GSA, resStrategys[i].gsaNum, std::ref(resRepoPtr->blockGsa[i]))
         };
 
         for (uint32_t j = 0; j < BLOCK_RES_TYPE_NUM; j++) {
             auto req = blockReqParas[j];
-            std::vector<ResInfo> &resInfos = req.second;
-            if (resInfos.size() == 0) {
+            std::vector<ResInfo> &resInfos = std::get<2>(req);
+            auto resType = std::get<0>(req);
+            std::vector<BlockInfo> &blocks = resBlocks[i][resType];
+            if (resInfos.size() == 0 || blocks.size() == 0) {
                 continue;
             }
-
-            ReleaseBlockRes(req.first, resBlocks[i][j], resInfos);
+            ReleaseBlockRes(std::get<1>(req), blocks, resInfos);
         }
     }
 }
@@ -674,7 +703,6 @@ HcclResult CcuResBatchAllocator::ReleaseNonBlockTypeRes(
             {ResType::LOOP, &resRepoPtr->loopEngine[i]},
             {ResType::MS, &resRepoPtr->ms[i]},
             {ResType::CKE, &resRepoPtr->cke[i]},
-            {ResType::XN, &resRepoPtr->continuousXn[i]},
             {ResType::XN, &resRepoPtr->xn[i]},
             {ResType::GSA, &resRepoPtr->gsa[i]}
         }};

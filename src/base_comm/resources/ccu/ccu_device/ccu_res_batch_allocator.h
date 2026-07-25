@@ -33,6 +33,14 @@ struct BlockInfo {
     bool allocated{false};
 };
 
+struct CcuResBlockNum {
+    uint32_t loopNum{0};
+    uint32_t msNum{0};
+    uint32_t ckeNum{0};
+    uint32_t xnNum{0};
+    uint32_t gsaNum{0};
+};
+
 class CcuResBatchAllocator {
 public:
     static CcuResBatchAllocator& GetInstance(const int32_t deviceLogicId);
@@ -44,7 +52,7 @@ public:
     HcclResult GetResource(const CcuResHandle& handle, CcuResRepository &ccuResRepo);
     HcclResult QueryRemainRes(uint8_t dieId, ResType resType, uint32_t &remainNum) const;
     // 获取指定 die 上可分配的块类型资源数量 = 预分配块数量 × CcuBlockResStrategy 对应块大小
-    // 仅支持 ResType::LOOP / MS / CKE
+    // 仅支持 ResType::LOOP / MS / CKE / XN / GSA
     HcclResult GetAllocatableMaxBlockResNum(ResType resType, uint8_t dieId, uint32_t &num) const;
 private:
     class CcuMissionMgr {
@@ -94,10 +102,11 @@ private:
     bool initFlag_{false};
     std::array<bool, CCU_MAX_IODIE_NUM> dieEnableFlags_{};
     std::array<CcuBlockResStrategy, CCU_MAX_IODIE_NUM> resStrategys_{};
-    std::array<std::vector<std::vector<BlockInfo>>, CCU_MAX_IODIE_NUM> resBlocks_{};
+    std::array<std::unordered_map<ResType, std::vector<BlockInfo>, std::EnumClassHash>, CCU_MAX_IODIE_NUM> resBlocks_{};
     // 键值为CcuResRepository裸指针转换的uintptr_t
     std::unordered_map<uintptr_t, std::unique_ptr<CcuResRepository>> handleMap_{};
     CcuMissionMgr missionMgr_{};
+    CcuResBlockNum blockNum_{};
 };
 
 }; // namespace hcomm
