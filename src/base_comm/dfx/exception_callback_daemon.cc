@@ -131,10 +131,6 @@ int32_t ExceptionCallBackDeamon::CheckExceptionCqe(hccl::Thread *thread, uint32_
         return 0;
     }
 
-    if(CheckRepeatBySqeId(thread, devId, cqeException) != 0) {
-        return 0;
-    }
-
     HCCL_ERROR("[ExceptionCallBackDeamon][CheckExceptionCqe] CQE exception detected, "
         "devId[%u], streamId[%u], taskId[%u], errorCode[0x%x], errorType[0x%x]",
         devId, cqeException.streamId, cqeException.taskId, cqeException.errorCode, cqeException.errorType);
