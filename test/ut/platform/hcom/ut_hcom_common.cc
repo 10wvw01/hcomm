@@ -73,6 +73,40 @@ TEST_F(HcomCommonTest, ut_hcom_common_HcomGetSecAddrCopyFlag)
     EXPECT_EQ(ret, true);
 }
 
+TEST_F(HcomCommonTest, ut_hcom_common_HcomGetDeviceType_ignores_failed_runtime_output)
+{
+    HcomInfo &hcomInfo = HcomGetCtxHomInfo();
+    const DevType originalDeviceType = hcomInfo.params.deviceType;
+    hcomInfo.params.deviceType = DevType::DEV_TYPE_910B;
+
+    MOCKER(hrtGetDeviceType)
+        .stubs()
+        .with(outBound(DevType::DEV_TYPE_950))
+        .will(returnValue(HCCL_E_RUNTIME));
+
+    EXPECT_EQ(HcomGetDeviceType(), DevType::DEV_TYPE_910B);
+
+    hcomInfo.params.deviceType = originalDeviceType;
+    GlobalMockObject::verify();
+}
+
+TEST_F(HcomCommonTest, ut_hcom_common_HcomGetDeviceType_preserves_legacy_context_for_non_v2_device)
+{
+    HcomInfo &hcomInfo = HcomGetCtxHomInfo();
+    const DevType originalDeviceType = hcomInfo.params.deviceType;
+    hcomInfo.params.deviceType = DevType::DEV_TYPE_910B;
+
+    MOCKER(hrtGetDeviceType)
+        .stubs()
+        .with(outBound(DevType::DEV_TYPE_910_93))
+        .will(returnValue(HCCL_SUCCESS));
+
+    EXPECT_EQ(HcomGetDeviceType(), DevType::DEV_TYPE_910B);
+
+    hcomInfo.params.deviceType = originalDeviceType;
+    GlobalMockObject::verify();
+}
+
 TEST_F(HcomCommonTest, ut_hcom_HcomCreateCommCCLbuffer)
 {
     MOCKER(HcomCheckGroupName)
