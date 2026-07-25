@@ -247,7 +247,9 @@ HcclResult CollReduceScatterPipelineFor91093Executor::GetLevel2CommInfo(
 u32 CollReduceScatterPipelineFor91093Executor::GetLevel0RingNum() const
 {
     // 排除尾部 Pipeline 专用资源后，与基类 ring 数语义一致。
-    return algResResp_->slaveStreams.size() + 1 - PIPELINE_EXTRA_STREAM_NUM;
+    const u32 totalStreamNum = algResResp_->slaveStreams.size() + 1;
+    const u32 streamNumWithoutPipeline = totalStreamNum - PIPELINE_EXTRA_STREAM_NUM;
+    return streamNumWithoutPipeline;
 }
 
 HcclResult CollReduceScatterPipelineFor91093Executor::RunIntraSeverReduceScatter(
