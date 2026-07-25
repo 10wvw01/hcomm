@@ -13,6 +13,7 @@ target_sources(topo PRIVATE
     topo_cluster_parser.cc
     topo_cluster_dumper.cc
     topo_ascend_cluster_parser.cc
+    rank_addr_utils.cc
 )
 
 target_include_directories(topo PRIVATE
