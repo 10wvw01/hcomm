@@ -15,6 +15,9 @@
 #include "hccl_api_base_test.h"
 #include "ccu_comp.h"
 #include "hcomm_c_adpt.h"
+#include "ccu_rep_read_v1.h"
+#include "ccu_rep_write_v1.h"
+#include "ccu_ins_generater_v1.h"
 
 #define private public
 #define protected public
@@ -268,4 +271,93 @@ TEST_F(GetChannelByHandleTest, Ut_GetVariableIdByHandle_When_ChannelPtrNull_Expe
     uint32_t varId = 0;
     HcclResult ret = CcuTaskException::GetVariableIdByHandle(handle, 0, varId);
     EXPECT_EQ(ret, HcclResult::HCCL_E_PTR);
+}
+
+TEST_F(GetChannelByHandleTest, Ut_GenErrorInfoRead_When_Normal_Expect_ChannelIdFromHandle)
+{
+    CcuRep::Address locAddr;
+    CcuRep::Variable locToken;
+    CcuRep::Address remAddr;
+    CcuRep::Variable remToken;
+    CcuRep::Variable len;
+    CcuRep::CompletedEvent sem;
+    locAddr.Reset(11);
+    locToken.Reset(12);
+    remAddr.Reset(13);
+    remToken.Reset(14);
+    len.Reset(15);
+    sem.Reset(16);
+
+    auto rep = std::make_shared<CcuRep::CcuRepRead>(nullptr, static_cast<ChannelHandle>(101),
+        CcuRep::LocalAddr(locAddr, locToken), CcuRep::RemoteAddr(remAddr, remToken), len, sem, 0x5A);
+
+    HcommChannelDesc desc{};
+    CcuUrmaChannel channel(nullptr, desc);
+    void *channelPtr = static_cast<Channel *>(&channel);
+
+    MOCKER(HcommChannelGet)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(&channelPtr))
+        .will(returnValue(static_cast<HcommResult>(0)));
+    const uint32_t expectedId = 7U;
+    MOCKER_CPP(&CcuUrmaChannel::GetChannelId)
+        .stubs()
+        .will(returnValue(expectedId));
+
+    ErrorInfoBase baseInfo = {};
+    baseInfo.dieId = 0;
+    baseInfo.deviceId = 0;
+    baseInfo.missionId = 1;
+    std::vector<CcuErrorInfo> errorInfo;
+
+    CcuTaskException::GenErrorInfoRead(baseInfo, rep, errorInfo);
+
+    EXPECT_EQ(errorInfo.size(), 1u);
+    EXPECT_EQ(errorInfo[0].type, CcuErrorType::TRANS_MEM);
+    EXPECT_EQ(errorInfo[0].msg.transMem.channelId, expectedId);
+}
+
+TEST_F(GetChannelByHandleTest, Ut_GenErrorInfoWrite_When_Normal_Expect_ChannelIdFromHandle)
+{
+    CcuRep::Address locAddr;
+    CcuRep::Variable locToken;
+    CcuRep::Address remAddr;
+    CcuRep::Variable remToken;
+    CcuRep::Variable len;
+    CcuRep::CompletedEvent sem;
+    locAddr.Reset(21);
+    locToken.Reset(22);
+    remAddr.Reset(23);
+    remToken.Reset(24);
+    len.Reset(25);
+    sem.Reset(26);
+
+    CcuRep::CcuInsGeneraterV1 insGen{};
+    auto rep = std::make_shared<CcuRep::CcuRepWrite>(&insGen, static_cast<ChannelHandle>(102),
+        CcuRep::RemoteAddr(remAddr, remToken), CcuRep::LocalAddr(locAddr, locToken), len, sem, 0xA5);
+
+    HcommChannelDesc desc{};
+    CcuUrmaChannel channel(nullptr, desc);
+    void *channelPtr = static_cast<Channel *>(&channel);
+
+    MOCKER(HcommChannelGet)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(&channelPtr))
+        .will(returnValue(static_cast<HcommResult>(0)));
+    const uint32_t expectedId = 8U;
+    MOCKER_CPP(&CcuUrmaChannel::GetChannelId)
+        .stubs()
+        .will(returnValue(expectedId));
+
+    ErrorInfoBase baseInfo = {};
+    baseInfo.dieId = 0;
+    baseInfo.deviceId = 0;
+    baseInfo.missionId = 1;
+    std::vector<CcuErrorInfo> errorInfo;
+
+    CcuTaskException::GenErrorInfoWrite(baseInfo, rep, errorInfo);
+
+    EXPECT_EQ(errorInfo.size(), 1u);
+    EXPECT_EQ(errorInfo[0].type, CcuErrorType::TRANS_MEM);
+    EXPECT_EQ(errorInfo[0].msg.transMem.channelId, expectedId);
 }
