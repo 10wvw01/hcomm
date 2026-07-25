@@ -15,6 +15,7 @@
 #include "hcomm/hcomm_exception_notify.h"
 #include "aicpu_hccl_sqcq.h"
 #include <unordered_map>
+#include <unordered_set>
 
 namespace hccl {
 class Thread;
@@ -31,6 +32,7 @@ public:
     static ExceptionCallBackDeamon& GetInstance();
     int32_t HandleExceptionCqe();
     void Call() override;
+    void ClearStreamState(uint32_t sqId);
 
 private:
     int32_t CheckExceptionCqe(hccl::Thread *thread, uint32_t devId, HcommExceptionInfo &exceptionInfo);
@@ -44,6 +46,7 @@ private:
     static bool IsSqValid(uint32_t devId, uint32_t sqId);
 
     std::unordered_map<uint32_t, uint32_t> threadsPrinted_; // sqId -> sqeId
+    std::unordered_set<uint32_t> sqCqeErrorSet_; // 记录CqReportRecv返回kCqeInnerError的sqId
     // bool stopCall_{false};
 };
 

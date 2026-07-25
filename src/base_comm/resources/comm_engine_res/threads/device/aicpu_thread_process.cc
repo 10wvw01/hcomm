@@ -94,6 +94,7 @@ HcclResult AicpuThreadProcess::AicpuThreadDestroy(ThreadMgrAicpuParam *param)
             Hccl::StreamLite *streamLite = static_cast<Hccl::StreamLite *>((*it)->GetStreamLitePtr());
             if (streamLite != nullptr) {
                 ChannelTaskMap::GetInstance().EraseSqId(streamLite->GetSqId());
+                Hcomm::ExceptionCallBackDeamon::GetInstance().ClearStreamState(streamLite->GetSqId());
             }
             threads_.erase(it);
             HCCL_DEBUG("[AicpuThreadProcess][%s] destroyed thread handle[0x%llx]", __func__, handle);

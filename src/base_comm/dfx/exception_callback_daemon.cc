@@ -96,6 +96,12 @@ int32_t ExceptionCallBackDeamon::CheckExceptionCqe(hccl::Thread *thread, uint32_
         return -1;
     }
 
+    uint32_t sqId = streamLite->GetSqId();
+    if (sqCqeErrorSet_.count(sqId) > 0) {
+        return 0;
+    }
+
+
     constexpr uint32_t REPORT_SIZE = 1;
     rtLogicCqReport_t streamReport[REPORT_SIZE] = {};
 
@@ -119,7 +125,8 @@ int32_t ExceptionCallBackDeamon::CheckExceptionCqe(hccl::Thread *thread, uint32_
 
     if (cqeStatus == dfx::CqeStatus::kCqeInnerError) {
         HCCL_ERROR("[ExceptionCallBackDeamon][CheckExceptionCqe] CqReportRecv internal error, "
-            "devId[%u], streamId[%u], sqId[%u]", devId, streamLite->GetId(), streamLite->GetSqId());
+            "devId[%u], streamId[%u], sqId[%u], skip this sq in future polls", devId, streamLite->GetId(), sqId);
+        sqCqeErrorSet_.insert(sqId);
         return -1;
     }
 
@@ -195,9 +202,9 @@ int32_t ExceptionCallBackDeamon::HandleExceptionCqe() {
             continue;
         }
 
-        if (!IsStreamActive(streamLite)) {
-            continue;
-        }
+        // if (!IsStreamActive(streamLite)) {
+        //     continue;
+        // }
 
         HcommExceptionInfo exceptionInfo{};
         int32_t pollRet = CheckExceptionCqe(thread.get(), localDevId, exceptionInfo);
@@ -244,6 +251,13 @@ void ExceptionCallBackDeamon::Call() {
         // stopCall_ = true;
         HCCL_ERROR("[ExceptionCallBackDeamon][Call] HandleExceptionCqe found %d exceptions, stop polling", ret);
     }
+}
+
+void ExceptionCallBackDeamon::ClearStreamState(uint32_t sqId)
+{
+    threadsPrinted_.erase(sqId);
+    sqCqeErrorSet_.erase(sqId);
+    HCCL_INFO("[ExceptionCallBackDeamon][%s] sqId[%u] state cleared", __func__, sqId);
 }
 
 }  // namespace Hcomm
