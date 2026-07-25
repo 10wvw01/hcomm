@@ -19,6 +19,8 @@
 #undef private
 #include "endpoint.h"
 #include "exchange_ub_buffer_dto.h"
+#include "orion_adpt_utils.h"
+#include "rdma_handle_manager.h"
 
 #define private public
 #define protected public
@@ -265,6 +267,44 @@ TEST_F(AicpuTsUboeChannelTest, Ut_GetStatus_WhenSocketNotReady_Returns_INIT) {
     EXPECT_EQ(status, ChannelStatus::SOCKET_OK);
 
     delete fakeSock;
+}
+
+TEST_F(AicpuTsUboeChannelTest, Ut_EidPack_When_CommAddrConversionFails_Expect_ReturnError)
+{
+    HcommChannelDesc desc{};
+    EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
+    AicpuTsUboeChannel ch(ep, desc);
+    MOCKER(CommAddrToIpAddress).stubs().will(returnValue(HCCL_E_INTERNAL));
+
+    EXPECT_EQ(ch.EidPack(), HCCL_E_INTERNAL);
+    EXPECT_TRUE(ch.sendEidData_.empty());
+}
+
+TEST_F(AicpuTsUboeChannelTest, Ut_EidPack_When_EidQueryFails_Expect_ReturnError)
+{
+    HcommChannelDesc desc{};
+    EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
+    AicpuTsUboeChannel ch(ep, desc);
+    MOCKER(CommAddrToIpAddress).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&Hccl::RdmaHandleManager::GetEidByIpv4Addr)
+        .stubs()
+        .will(returnValue(HCCL_E_INTERNAL));
+
+    EXPECT_EQ(ch.EidPack(), HCCL_E_INTERNAL);
+    EXPECT_TRUE(ch.sendEidData_.empty());
+}
+
+TEST_F(AicpuTsUboeChannelTest, Ut_GetStatus_When_EidPackFails_Expect_Failed)
+{
+    HcommChannelDesc desc{};
+    EndpointHandle ep = reinterpret_cast<EndpointHandle>(0x1);
+    AicpuTsUboeChannel ch(ep, desc);
+    ch.channelStatus = ChannelStatus::SOCKET_OK;
+    ch.uboeStatus = AicpuTsUboeChannel::UboeStatus::SEND_EID;
+    MOCKER_CPP(&AicpuTsUboeChannel::IsSocketReady).stubs().will(returnValue(true));
+    MOCKER_CPP(&AicpuTsUboeChannel::EidPack).stubs().will(returnValue(HCCL_E_INTERNAL));
+
+    EXPECT_EQ(ch.GetStatus(), ChannelStatus::FAILED);
 }
 
 TEST_F(AicpuTsUboeChannelTest, Ut_GetNotifyNum_Returns_Value) {
