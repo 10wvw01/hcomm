@@ -33,14 +33,35 @@ uint32_t ExceptionCallBackDeamon::GetSqeId(uint16_t taskId, uint16_t streamId)
 
 bool ExceptionCallBackDeamon::IsSqValid(uint32_t devId, uint32_t sqId)
 {
+    u32 head = 0;
+    u32 tail = 0;
+
     halSqCqQueryInfo queryInfo{};
     queryInfo.tsId = 0;
     queryInfo.sqId = sqId;
     queryInfo.cqId = 0;
     queryInfo.type = DRV_NORMAL_TYPE;
-    queryInfo.prop = DRV_SQCQ_PROP_SQ_STATUS;
+    queryInfo.prop = DRV_SQCQ_PROP_SQ_TAIL;
     drvError_t ret = halSqCqQuery(devId, &queryInfo);
-    return (ret == DRV_ERROR_NONE) && (queryInfo.value[0] == 0);
+    if (ret != 0) {
+        return false;
+    }
+    tail = queryinfo.value[0];
+
+    queryInfo.tsId = 0;
+    queryInfo.sqId = sqId;
+    queryInfo.cqId = 0;
+    queryInfo.type = DRV_NORMAL_TYPE;
+    queryInfo.prop = DRV_SQCQ_PROP_SQ_HEAD;
+    drvError_t ret = halSqCqQuery(devId, &queryInfo);
+    if (ret != 0) {
+        return false;
+    }
+    head = queryinfo.value[0];
+    if (head == tail) {
+        return false;
+    }
+    return true;
 }
 
 int32_t ExceptionCallBackDeamon::CheckRepeatBySqeId(hccl::Thread *thread, uint32_t devId,
