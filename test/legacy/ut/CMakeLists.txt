@@ -84,7 +84,7 @@ target_link_libraries(hccl_v2_utest PRIVATE
     -pthread
     # hccl_llt
     -Wl,--whole-archive
-    -Wl,--no-whole-archi
+    -Wl,--no-whole-archive
     -lgcov
     -lrt
     -ldl
@@ -93,6 +93,12 @@ target_link_libraries(hccl_v2_utest PRIVATE
 
 
 # 编译选项
+# aarch64 大二进制 R_AARCH64_CALL26 溢出:让链接器自动插 veneer stub 中转超距 BL 调用
+# (不碰 -fPIC/-mcmodel,绕开两者冲突;链接器在代码段插跳板,目标超 26 位时自动中转)
+target_link_options(hccl_v2_utest PRIVATE
+    $<$<STREQUAL:${CMAKE_SYSTEM_PROCESSOR},aarch64>:-Wl,--pic-veneer,--stub-group-size=1000000>
+)
+
 target_compile_options(hccl_v2_utest PRIVATE
         -std=c++17
         -Werror
