@@ -77,3 +77,18 @@ TEST(RankAddrUtilsTest, GivenSameEidOnDifferentPlanes_WhenAppending_ThenKeepSepa
     EXPECT_EQ(rankAddrList[0]["plane_id"], "planeA");
     EXPECT_EQ(rankAddrList[1]["plane_id"], "planeB");
 }
+
+TEST(RankAddrUtilsTest, GivenSameEidWithDifferentAddrTypes_WhenAppending_ThenKeepSeparateEntries)
+{
+    json rankAddrList = json::array();
+    json eidAddr = CreateRankAddr(EID_A, "planeA", {"0/1"});
+    json ipAddr = CreateRankAddr(EID_A, "planeA", {"1/0"});
+    ipAddr["addr_type"] = "IP";
+
+    AppendOrMergeRankAddr(rankAddrList, eidAddr);
+    AppendOrMergeRankAddr(rankAddrList, ipAddr);
+
+    ASSERT_EQ(rankAddrList.size(), 2);
+    EXPECT_EQ(rankAddrList[0]["addr_type"], "EID");
+    EXPECT_EQ(rankAddrList[1]["addr_type"], "IP");
+}
