@@ -279,6 +279,7 @@ set(UT_COMMON_INCLUDE_LIST
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/comm_mems
     ${HCCL_CODE_ROOT}/src/coll_communicator_mgr/resource_mgr/local/my_rank/endpoints
     ${HCCL_CODE_ROOT}/src/base_comm/common/
+    ${HCCL_CODE_ROOT}/src/base_comm/common/debug
     ${HCCL_CODE_ROOT}/src/base_comm/common/device
     ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoints/
     ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoints/dfx    
@@ -341,6 +342,7 @@ set(UT_COMMON_INCLUDE_LIST
 
     ${HCCL_CODE_ROOT}/src/base_comm/resources/southbound_adpt/
     ${HCCL_CODE_ROOT}/src/base_comm/common/
+    ${HCCL_CODE_ROOT}/src/base_comm/common/debug
     ${HCCL_CODE_ROOT}/src/base_comm/common/device
 
     ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/pub_inc/
@@ -405,3 +407,4 @@ add_subdirectory(aicpu_kfc/misc)
 add_subdirectory(inter/comm)
 add_subdirectory(inter/hcom)
 add_subdirectory(platform/hccp)
+add_subdirectory(base_comm/primitives/aicpu/task_cache)

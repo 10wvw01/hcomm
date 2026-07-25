@@ -133,6 +133,14 @@ set(orion_list
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/common/tp_qos.cc
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/framework/communicator/rank_consistency_checker_v2.cc
     ${HCCL_CODE_ROOT}/src/legacy/ascend950/common/checkcrc.cc
+    ${HCCL_CODE_ROOT}/src/legacy/ascend950/common/config_log.cc
+    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/resource/stream/aicpu/rtsq_a5.cc
+    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/resource/stream/aicpu/rtsq_base.cc
+    ${HCCL_CODE_ROOT}/src/legacy/ascend950/unified_platform/resource/stream/aicpu/sqe_build_a5.cc
+    ${HCCL_CODE_ROOT}/src/base_comm/primitives/aicpu/task_cache/aicpu_task_cache_manager.cc
+    ${HCCL_CODE_ROOT}/src/base_comm/primitives/aicpu/task_cache/aicpu_task_cache_entry.cc
+    ${HCCL_CODE_ROOT}/src/base_comm/primitives/aicpu/task_cache/aicpu_task_cache.cc
+    ${HCCL_CODE_ROOT}/src/base_comm/primitives/aicpu/aicpu_task_cache_c_adpt.cc
 )
 
 set(hccl_list
@@ -146,6 +154,10 @@ set(hccl_list
     ${BASE_COMM}
     ${COLL_COMMUNICATOR_MGR}
 )
+
+# 950 config_log.cc 需要 #ifndef CCL_KERNEL 保护生效，单独取消 CCL_KERNEL 宏
+set_source_files_properties(${HCCL_CODE_ROOT}/src/legacy/ascend950/common/config_log.cc
+    PROPERTIES COMPILE_OPTIONS "-UCCL_KERNEL")
 
 add_library(hccl_llt SHARED  ${hccl_list})
 
@@ -355,6 +367,7 @@ target_include_directories(hccl_llt  PRIVATE
 
     ${HCCL_CODE_ROOT}/src/base_comm
     ${HCCL_CODE_ROOT}/src/base_comm/common/
+    ${HCCL_CODE_ROOT}/src/base_comm/common/debug
     ${HCCL_CODE_ROOT}/src/base_comm/common/device
     ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels
     ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoint_pairs/channels/aicpu
@@ -431,6 +444,7 @@ target_include_directories(hccl_llt  PRIVATE
     ${HCCL_CODE_ROOT}/src/base_comm/primitives
     ${HCCL_CODE_ROOT}/src/base_comm/primitives/api_c_adpt
     ${HCCL_CODE_ROOT}/src/base_comm/primitives/api_c_adpt/nic_plugin
+    ${HCCL_CODE_ROOT}/src/base_comm/primitives/aicpu/task_cache
     ${HCCL_CODE_ROOT}/src/base_comm/resources/endpoints/server_socket/
     ${HCCL_CODE_ROOT}/src/base_comm/resources/southbound_adpt/
     ${HCCL_CODE_ROOT}/src/base_comm/resources/ccu/pub_inc/

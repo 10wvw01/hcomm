@@ -51,6 +51,8 @@ struct HDCommunicateParams {
 
 struct DevAicpuCommConfig {
     bool taskExceptionEnable{true};
+    uint32_t notifyWaitTimeout{1836};
+    uint64_t debugConfig{0};
     // 如要新增配置类字段，在此处添加
 };
 struct CommAicpuParam {

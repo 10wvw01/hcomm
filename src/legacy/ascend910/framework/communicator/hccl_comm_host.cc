@@ -27,6 +27,16 @@
 
 namespace hccl
 {
+namespace {
+    u64 GetA5DebugConfig(DevType devType)
+    {
+        if (devType != DevType::DEV_TYPE_950) {
+            return 0;
+        }
+        return Hccl::EnvConfig::GetInstance().GetLogConfig().GetDebugConfig();
+    }
+} // namespace
+
     HcclResult hcclComm::AllReduce(const std::string &tag, void *inputPtr, void *outputPtr, u64 count,
                                    HcclDataType dataType, HcclReduceOp op, HcclRtStream stream, SyncMode syncMode)
     {
@@ -364,6 +374,7 @@ namespace hccl
         commAicpuParam_.userRankSize = collComm_->GetRankSize();
         commAicpuParam_.commConfig.taskExceptionEnable = Hccl::EnvConfig::GetInstance().GetLogConfig().GetDfsConfig().taskExceptionEnable;
         commAicpuParam_.commConfig.notifyWaitTimeout = Hccl::EnvConfig::GetInstance().GetRtsConfig().GetExecTimeOut();
+        commAicpuParam_.commConfig.debugConfig = GetA5DebugConfig(devType_);
         const auto opExpansionMode = GetCollCommOpExpansionMode(collComm_.get());
         HCCL_RUN_INFO("[%s]success, commId[%s], deviceLogicId[%u], devicePhyId[%u], devType[%u], "
             "userRank[%u], userRankSize[%u], opExpansionMode[%u], taskExceptionEnable[%d], notifyWaitTimeout[%u].",

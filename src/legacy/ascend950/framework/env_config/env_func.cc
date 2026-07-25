@@ -25,6 +25,12 @@
 
 namespace Hccl {
 
+namespace {
+    constexpr u64 DEBUG_CONFIG_ALG_MASK = 0x1ULL << 0;
+    constexpr u64 DEBUG_CONFIG_TASK_MASK = 0x1ULL << 1;
+    constexpr u64 DEBUG_CONFIG_RES_MASK = 0x1ULL << 2;
+} // namespace
+
 /*----------------------------- cast functions -------------------------*/
 
 bool CastBin2Bool(const std::string &s)
@@ -50,6 +56,41 @@ u32 CastBin2UInt(const std::string &s)
     return b;
 }
 
+u64 CastDebugConfig(const std::string &debugConfigEnv)
+{
+    const bool invert = !debugConfigEnv.empty() && debugConfigEnv.front() == '^';
+    u64 debugConfig = invert ? ~0ULL : 0ULL;
+    std::string configValue = invert ? debugConfigEnv.substr(1) : debugConfigEnv;
+    std::stringstream configStream(configValue);
+    std::string subConfig;
+
+    while (std::getline(configStream, subConfig, ',')) {
+        if (subConfig.empty()) {
+            continue;
+        }
+        std::transform(subConfig.begin(), subConfig.end(), subConfig.begin(), [](unsigned char c) {
+            return static_cast<char>(std::toupper(c));
+        });
+
+        u64 mask = 0ULL;
+        if (subConfig == "ALG") {
+            mask = DEBUG_CONFIG_ALG_MASK;
+        } else if (subConfig == "TASK") {
+            mask = DEBUG_CONFIG_TASK_MASK;
+        } else if (subConfig == "RESOURCE") {
+            mask = DEBUG_CONFIG_RES_MASK;
+        } else if (subConfig == "AIV_OPS_EXC") {
+            HCCL_WARNING("HCCL_DEBUG_CONFIG:%s subConfig:%s is deprecated and ignored", debugConfigEnv.c_str(),
+                subConfig.c_str());
+        } else {
+            THROW<InvalidParamsException>(StringFormat("HCCL_DEBUG_CONFIG:%s is invalid, subConfig:%s is not "
+                                                       "supported",
+                debugConfigEnv.c_str(), subConfig.c_str()));
+        }
+        debugConfig = invert ? (debugConfig & (~mask)) : (debugConfig | mask);
+    }
+    return debugConfig;
+}
 
 static HcclResult SplitHcclSocketIfName(const std::string &socketIfName, std::vector<std::string> &configIfNames)
 {
@@ -623,7 +664,7 @@ std::map<OpType, std::vector<HcclAlgoType>> SetHcclAlgoConfig(const std::string 
 HcclAccelerator CastHcclAccelerator(const std::string &s)
 {
     HcclAccelerator mode;
-    if (s == "AI_CPU" || s == "AICPU_TS") {
+    if (s == "AI_CPU" || s == "AICPU_TS" || s == "AICPU_CacheDisable") {
         mode = HcclAccelerator::AICPU_TS;
     } else if (s == "AIV") {
         mode = HcclAccelerator::AIV;
@@ -632,10 +673,11 @@ HcclAccelerator CastHcclAccelerator(const std::string &s)
     } else if (s == "CCU_SCHED") {
         mode = HcclAccelerator::CCU_SCHED;
     } else {
-        HCCL_ERROR("Env HCCL_OP_EXPANSION_MODE config do not support %s, it should be one of [AI_CPU, AICPU_TS, AIV, CCU_MS, CCU_SCHED].", s.c_str());
+        HCCL_ERROR("Env HCCL_OP_EXPANSION_MODE config do not support %s, it should be one of [AI_CPU, AICPU_TS, "
+            "AICPU_CacheDisable, AIV, CCU_MS, CCU_SCHED].", s.c_str());
         THROW<InvalidParamsException>(
             StringFormat("Env HCCL_OP_EXPANSION_MODE config \"%s\" is invalid."
-                "it should be one of [AI_CPU, AICPU_TS, AIV, CCU_MS, CCU_SCHED].", s.c_str()));
+                "it should be one of [AI_CPU, AICPU_TS, AICPU_CacheDisable, AIV, CCU_MS, CCU_SCHED].", s.c_str()));
     }
     return mode;
 }

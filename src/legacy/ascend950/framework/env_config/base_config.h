@@ -199,10 +199,13 @@ public:
     bool               GetEntryLogEnable() const;
     const std::string &GetCannVersion() const;
     const DfsConfig     &GetDfsConfig() const;
+    u64 GetDebugConfig() const;
+
 private:
     CfgField<bool>        entryLogEnable{"HCCL_ENTRY_LOG_ENABLE", false, CastBin2Bool};
     CfgField<std::string> cannVersion{"LD_LIBRARY_PATH", "", CastCannVersion};
     CfgField<DfsConfig> dfsConfig{"HCCL_DFS_CONFIG", DfsConfig(true, true, 0), CastDfsConfig};
+    CfgField<u64> debugConfig{"HCCL_DEBUG_CONFIG", 0ULL, CastDebugConfig};
 };
 
 // 绕路使能环境变量
