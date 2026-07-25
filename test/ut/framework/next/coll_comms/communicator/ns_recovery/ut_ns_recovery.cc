@@ -63,6 +63,7 @@ protected:
     void SetUp() override {
         mockcpp::GlobalMockObject::verify();
         mockcpp::GlobalMockObject::reset();
+        g_getCallCount = 0;
         processor_ = std::make_unique<NsRecoveryProcessor>();
         mockKfcControl_ = std::make_shared<HDCommunicate>();
         mockKfcStatus_ = std::make_shared<HDCommunicate>();
@@ -78,7 +79,19 @@ protected:
         MOCKER_CPP(&hccl::HDCommunicate::Put).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(ret));
     }
     void StubKfcStatusGet(const HcclResult ret, const Hccl::KfcStatus status) {
-        MOCKER_CPP(&hccl::HDCommunicate::Get).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(ret));
+        MOCKER_CPP(&hccl::HDCommunicate::Get).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
+            .will(invoke([ret, status](hccl::HDCommunicate*, u32, u32 length, u8* value) -> HcclResult {
+                if (ret != HcclResult::HCCL_SUCCESS) {
+                    return ret;
+                }
+                Hccl::KfcExecStatus opInfo;
+                opInfo.kfcStatus = status;
+                opInfo.kfcError = Hccl::KfcErrType::NONE;
+                if (length >= sizeof(Hccl::KfcExecStatus)) {
+                    memcpy(value, &opInfo, sizeof(Hccl::KfcExecStatus));
+                }
+                return HcclResult::HCCL_SUCCESS;
+            }));
     }
     void StubChannelUpdateKernelLaunch(const HcclResult ret) {
         MOCKER_CPP(&ChannelProcess::ChannelUpdateKernelLaunch).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(ret));

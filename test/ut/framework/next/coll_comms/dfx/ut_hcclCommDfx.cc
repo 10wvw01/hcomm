@@ -19,6 +19,7 @@
 #include "task_param.h"
 #include "mirror_task_manager.h"
 #include "hcclCommDfxLite.h"
+#undef private
 using namespace hccl;
 
 class HcclCommDfxTest : public testing::Test {
@@ -329,7 +330,7 @@ TEST_F(HcclCommDfxTest, Ut_SetCurrDfxOpInfo_When_Normal_Expect_ReturnSuccess)
     MOCKER_CPP(&HcclCommProfiling::SetCurrDfxOpInfo,
         void(HcclCommProfiling::*)(std::shared_ptr<Hccl::DfxOpInfo>))
         .stubs()
-        .with(mockcpp::any())
+        .with(mockcpp::any(), mockcpp::any())
         .will(ignoreReturnValue());
 
     HcclResult ret = dfx_->SetCurrDfxOpInfo(dfxOpInfo);
@@ -343,7 +344,7 @@ TEST_F(HcclCommDfxTest, Ut_ReportAllTasks_When_Normal_Expect_ReturnSuccess)
     MOCKER_CPP(&HcclCommProfiling::ReportAllTasks,
         void(HcclCommProfiling::*)(bool) const)
         .stubs()
-        .with(mockcpp::any())
+        .with(mockcpp::any(), mockcpp::any())
         .will(ignoreReturnValue());
 
     HcclResult ret = dfx_->ReportAllTasks(false);
@@ -376,7 +377,7 @@ TEST_F(HcclCommDfxTest, Ut_ReportKernel_When_Normal_Expect_ReturnSuccess)
     MOCKER_CPP(&HcclCommProfiling::ReportKernel,
         HcclResult(HcclCommProfiling::*)(uint64_t, const std::string&, const std::string&, uint32_t, bool) const)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HCCL_SUCCESS));
 
     HcclResult ret = dfx_->ReportKernel(0, "comm", "kernel", 0, false);
@@ -390,7 +391,7 @@ TEST_F(HcclCommDfxTest, Ut_ReportOp_When_Normal_Expect_ReturnSuccess)
     MOCKER_CPP(&HcclCommProfiling::ReportOp,
         void(HcclCommProfiling::*)(uint64_t, bool, bool))
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(ignoreReturnValue());
 
     HcclResult ret = dfx_->ReportOp(0, false, false);
