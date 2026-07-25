@@ -945,9 +945,10 @@ HcclResult CcuResBatchAllocator::CollectAllocatedRanges(uint8_t dieId,
                 ranges.emplace_back(r);
             }
         } else {
-            HCCL_WARNING("[CcuResBatchAllocator][%s] failed to get allocated ranges "
+            HCCL_ERROR("[CcuResBatchAllocator][%s] failed to get allocated ranges "
                 "from CcuComponent, resType[%s], dieId[%u], ret[%u].",
                 __func__, resType.Describe().c_str(), dieId, ret);
+            return ret;
         }
     }
 
