@@ -1529,9 +1529,10 @@ DevType HcomGetDeviceType()
     DevType devType = DevType::DEV_TYPE_COUNT;
     if (hrtGetDeviceType(devType) == HCCL_SUCCESS &&
         (devType == DevType::DEV_TYPE_950 || devType == DevType::DEV_TYPE_960)) {
-        HcomGetDevTypeV2(devType);
-        HCCL_INFO("LaunchHcomKernel: devType is DEV_TYPE_950 or DEV_TYPE_960");
-        return MakeEnumToDevType(static_cast<int>(devType));
+        if (HcomGetDevTypeV2(devType) == HCCL_SUCCESS) {
+            HCCL_INFO("LaunchHcomKernel: devType is DEV_TYPE_950 or DEV_TYPE_960");
+            return MakeEnumToDevType(static_cast<int>(devType));
+        }
     }
 
     HcomInfo &hcomInfo = HcomGetCtxHomInfo();
