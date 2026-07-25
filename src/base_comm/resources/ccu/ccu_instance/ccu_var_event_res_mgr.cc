@@ -148,14 +148,14 @@ CcuResult CcuVarEventResMgr::GetVariableXnId(uint64_t handle, uint32_t index, ui
         return CCU_E_PARA;
     }
     if (res.resInfos.size() != 1) {
-        HCCL_ERROR("[CcuVarEventResMgr][%s] failed, variable resource is fragmented into %zu blocks.",
+        HCCL_ERROR("[CcuVarEventResMgr][%s] get variable resource id failed, variable resource is fragmented into %zu blocks.",
             __func__, res.resInfos.size());
         return CCU_E_NOT_SUPPORT;
     }
 
     const ResInfo &info = res.resInfos[0];
     if (index >= info.num) {
-        HCCL_ERROR("[CcuVarEventResMgr][%s] failed, index[%u] out of range, block num[%u].",
+        HCCL_ERROR("[CcuVarEventResMgr][%s] get variable resource id failed, index[%u] out of range, block num[%u].",
             __func__, index, info.num);
         return CCU_E_PARA;
     }
@@ -177,12 +177,12 @@ CcuResult CcuVarEventResMgr::GetEventCkeId(uint64_t handle, uint32_t index, uint
 
     const auto &res = it->second;
     if (res.type != CcuVarEventType::EVENT) {
-        HCCL_ERROR("[CcuVarEventResMgr][%s] failed, handle[0x%llx] is not an event(cke) resource.",
+        HCCL_ERROR("[CcuVarEventResMgr][%s] get event resource id failed, handle[0x%llx] is not an event(cke) resource.",
             __func__, handle);
         return CCU_E_PARA;
     }
     if (res.resInfos.size() != 1) {
-        HCCL_ERROR("[CcuVarEventResMgr][%s] failed, event resource is fragmented into %zu blocks.",
+        HCCL_ERROR("[CcuVarEventResMgr][%s] get event resource id failed, event resource is fragmented into %zu blocks.",
             __func__, res.resInfos.size());
         return CCU_E_NOT_SUPPORT;
     }
