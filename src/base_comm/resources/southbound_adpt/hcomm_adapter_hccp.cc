@@ -82,6 +82,8 @@ HcclResult RaGetDevEidInfos(const RaInfo &raInfo, std::vector<DevEidInfo> &devEi
 {
     uint32_t num = 0;
     int32_t ret = RaGetDevEidInfoNum(raInfo, &num);
+    HCCL_INFO("[ytstest][ENDPOINT_DESC_DEBUG][%s] RaGetDevEidInfoNum: ret[%d], num[%u].",
+        __func__, ret, num);
     if (ret != 0) {
         HCCL_ERROR("call RaGetDevEidInfoNum failed, error code =%d.", ret);
         return HcclResult::HCCL_E_NETWORK;
@@ -89,6 +91,8 @@ HcclResult RaGetDevEidInfos(const RaInfo &raInfo, std::vector<DevEidInfo> &devEi
 
     struct HccpDevEidInfo infoList[num] = {};
     ret = RaGetDevEidInfoList(raInfo, infoList, &num);
+    HCCL_INFO("[ytstest][ENDPOINT_DESC_DEBUG][%s] RaGetDevEidInfoList: ret[%d], num[%u].",
+        __func__, ret, num);
     if (ret != 0) {
         HCCL_ERROR("call RaGetDevEidInfoList failed, error code =%d.", ret);
         return HcclResult::HCCL_E_NETWORK;
@@ -96,6 +100,10 @@ HcclResult RaGetDevEidInfos(const RaInfo &raInfo, std::vector<DevEidInfo> &devEi
 
     devEidInfos.resize(num);
     for (uint32_t i = 0; i < num; i++) {
+        HCCL_INFO("[ytstest][ENDPOINT_DESC_DEBUG][%s] raw infoList[%u]: type[%u], eidIndex[%u], "
+            "dieId[%u], chipId[%u], funcId[%u], devFeature[0x%x].",
+            __func__, i, infoList[i].type, infoList[i].eidIndex, infoList[i].dieId,
+            infoList[i].chipId, infoList[i].funcId, infoList[i].devFeature);
         devEidInfos[i].name = (infoList[i].name);
         Hccl::IpAddress ipAddr = HccpEidToIpAddress(infoList[i].eid);
         CHK_RET(IpAddressToCommAddr(ipAddr, devEidInfos[i].commAddr));
@@ -105,6 +113,10 @@ HcclResult RaGetDevEidInfos(const RaInfo &raInfo, std::vector<DevEidInfo> &devEi
         devEidInfos[i].chipId = infoList[i].chipId;
         devEidInfos[i].funcId = infoList[i].funcId;
         devEidInfos[i].devFeature = infoList[i].devFeature;
+        HCCL_INFO("[ytstest][ENDPOINT_DESC_DEBUG][%s] converted devEidInfos[%u]: eid[%s], "
+            "commAddr.type[%d], devFeature[0x%x].",
+            __func__, i, ipAddr.Describe().c_str(),
+            static_cast<int32_t>(devEidInfos[i].commAddr.type), devEidInfos[i].devFeature);
     }
 
     return HcclResult::HCCL_SUCCESS;

@@ -93,16 +93,21 @@ HcclResult RefreshCommEngineContext(CommEngine engine)
 
 HcclResult ResolveA5EndpointQueryDevice(int32_t deviceLogicId, uint32_t &devicePhyId)
 {
+    HCCL_INFO("[ytstest][ENDPOINT_DESC_DEBUG][%s] enter, deviceLogicId[%d].", __func__, deviceLogicId);
     CHK_PRT_RET(deviceLogicId < 0,
         HCCL_ERROR("[%s] deviceLogicId[%d] is invalid.", __func__, deviceLogicId), HCCL_E_PARA);
 
     DevType deviceType = DevType::DEV_TYPE_COUNT;
     CHK_RET(hrtGetDeviceType(deviceType));
+    HCCL_INFO("[ytstest][ENDPOINT_DESC_DEBUG][%s] deviceLogicId[%d], deviceType[%d], expectedDeviceType[%d].",
+        __func__, deviceLogicId, static_cast<int32_t>(deviceType), static_cast<int32_t>(DevType::DEV_TYPE_950));
     CHK_PRT_RET(deviceType != DevType::DEV_TYPE_950,
         HCCL_ERROR("[%s] endpoint query only supports A5 DEV_TYPE_950, current deviceType[%d].",
             __func__, static_cast<int32_t>(deviceType)), HCCL_E_NOT_SUPPORT);
 
     CHK_RET(hrtGetDevicePhyIdByIndex(static_cast<uint32_t>(deviceLogicId), devicePhyId));
+    HCCL_INFO("[ytstest][ENDPOINT_DESC_DEBUG][%s] resolved deviceLogicId[%d] to devicePhyId[%u].",
+        __func__, deviceLogicId, devicePhyId);
     return HCCL_SUCCESS;
 }
 
@@ -110,8 +115,22 @@ HcclResult GetA5DeviceEidInfos(int32_t deviceLogicId, uint32_t &devicePhyId,
     std::vector<DevEidInfo> &eidInfos)
 {
     CHK_RET(ResolveA5EndpointQueryDevice(deviceLogicId, devicePhyId));
+    HCCL_INFO("[ytstest][ENDPOINT_DESC_DEBUG][%s] init HCCP HDC, deviceLogicId[%d], devicePhyId[%u].",
+        __func__, deviceLogicId, devicePhyId);
     Hccl::HccpHdcManager::GetInstance().Init(static_cast<uint32_t>(deviceLogicId));
     CHK_RET(EidInfoMgr::GetInstance(devicePhyId).GetEidInfos(eidInfos));
+    HCCL_INFO("[ytstest][ENDPOINT_DESC_DEBUG][%s] GetEidInfos returned count[%zu], deviceLogicId[%d], "
+        "devicePhyId[%u].", __func__, eidInfos.size(), deviceLogicId, devicePhyId);
+    for (uint32_t i = 0; i < eidInfos.size(); ++i) {
+        const DevEidInfo &eidInfo = eidInfos[i];
+        const bool uboeSupported = HccpCheckUboeSupported(eidInfo.devFeature);
+        HCCL_INFO("[ytstest][ENDPOINT_DESC_DEBUG][%s] eidInfo[%u]: name[%s], addrType[%d], eidIndex[%u], "
+            "type[%u], dieId[%u], chipId[%u], funcId[%u], devFeature[0x%x], "
+            "uboeShift[%u], uboeSupported[%d].",
+            __func__, i, eidInfo.name.c_str(), static_cast<int32_t>(eidInfo.commAddr.type),
+            eidInfo.eidIndex, eidInfo.type, eidInfo.dieId, eidInfo.chipId, eidInfo.funcId,
+            eidInfo.devFeature, UBOE_DEV_FLAG_RIGHT_SHIFT, uboeSupported);
+    }
     CHK_PRT_RET(eidInfos.empty(),
         HCCL_ERROR("[%s] no endpoint EID found, deviceLogicId[%d], devicePhyId[%u].",
             __func__, deviceLogicId, devicePhyId), HCCL_E_NOT_FOUND);
@@ -120,7 +139,11 @@ HcclResult GetA5DeviceEidInfos(int32_t deviceLogicId, uint32_t &devicePhyId,
 
 HcclResult GetEidAddress(const DevEidInfo &eidInfo, Hccl::IpAddress &eidAddress)
 {
+    HCCL_INFO("[ytstest][ENDPOINT_DESC_DEBUG][%s] before conversion: eidIndex[%u], commAddr.type[%d].",
+        __func__, eidInfo.eidIndex, static_cast<int32_t>(eidInfo.commAddr.type));
     CHK_RET(CommAddrToIpAddress(eidInfo.commAddr, eidAddress));
+    HCCL_INFO("[ytstest][ENDPOINT_DESC_DEBUG][%s] after conversion: eidIndex[%u], eid[%s], isInvalid[%d].",
+        __func__, eidInfo.eidIndex, eidAddress.Describe().c_str(), eidAddress.IsInvalid());
     CHK_PRT_RET(eidAddress.IsInvalid(),
         HCCL_ERROR("[%s] EID address is invalid, eidIndex[%u].", __func__, eidInfo.eidIndex), HCCL_E_PARA);
     return HCCL_SUCCESS;
@@ -131,11 +154,15 @@ HcclResult FillEidCommAddr(const Hccl::IpAddress &eidAddress, CommAddr &commAddr
     commAddr.type = COMM_ADDR_TYPE_EID;
     const Hccl::Eid &eid = eidAddress.GetEid();
     CHK_SAFETY_FUNC_RET(memcpy_s(commAddr.eid, sizeof(commAddr.eid), eid.raw, sizeof(eid.raw)));
+    HCCL_INFO("[ytstest][ENDPOINT_DESC_DEBUG][%s] filled EID CommAddr, eid[%s], commAddr.type[%d].",
+        __func__, eidAddress.Describe().c_str(), static_cast<int32_t>(commAddr.type));
     return HCCL_SUCCESS;
 }
 
 HcclResult FillA5EndpointDesc(uint32_t devicePhyId, const DevEidInfo &eidInfo, EndpointDesc &endpointDesc)
 {
+    HCCL_INFO("[ytstest][ENDPOINT_DESC_DEBUG][%s] enter: devicePhyId[%u], eidIndex[%u], devFeature[0x%x].",
+        __func__, devicePhyId, eidInfo.eidIndex, eidInfo.devFeature);
     Hccl::IpAddress eidAddress {};
     CHK_RET(GetEidAddress(eidInfo, eidAddress));
 
@@ -144,9 +171,19 @@ HcclResult FillA5EndpointDesc(uint32_t devicePhyId, const DevEidInfo &eidInfo, E
 
     CommAddr eidCommAddr {};
     CHK_RET(FillEidCommAddr(eidAddress, eidCommAddr));
-    if (HccpCheckUboeSupported(eidInfo.devFeature)) {
+    const bool uboeSupported = HccpCheckUboeSupported(eidInfo.devFeature);
+    HCCL_INFO("[ytstest][ENDPOINT_DESC_DEBUG][%s] UBoE decision: devFeature[0x%x], shift[%u], "
+        "shiftedValue[0x%x], uboeSupported[%d].",
+        __func__, eidInfo.devFeature, UBOE_DEV_FLAG_RIGHT_SHIFT,
+        eidInfo.devFeature >> UBOE_DEV_FLAG_RIGHT_SHIFT, uboeSupported);
+    if (uboeSupported) {
         endpointDesc.protocol = COMM_PROTOCOL_UBOE;
-        return HccpGetIpByEid(devicePhyId, eidCommAddr, endpointDesc.commAddr);
+        const HcclResult ret = HccpGetIpByEid(devicePhyId, eidCommAddr, endpointDesc.commAddr);
+        HCCL_INFO("[ytstest][ENDPOINT_DESC_DEBUG][%s] UBoE branch result: ret[%d], protocol[%d], "
+            "commAddr.type[%d], ipv4Raw[0x%x].",
+            __func__, ret, static_cast<int32_t>(endpointDesc.protocol),
+            static_cast<int32_t>(endpointDesc.commAddr.type), endpointDesc.commAddr.addr.s_addr);
+        return ret;
     }
 
     endpointDesc.commAddr = eidCommAddr;
@@ -154,10 +191,18 @@ HcclResult FillA5EndpointDesc(uint32_t devicePhyId, const DevEidInfo &eidInfo, E
     auto &rdmaHandleMgr = Hccl::RdmaHandleManager::GetInstance();
     Hccl::RdmaHandle rdmaHandle = rdmaHandleMgr.GetByAddr(devicePhyId, Hccl::LinkProtoType::UB, eidAddress,
         Hccl::PortDeploymentType::DEV_NET);
+    HCCL_INFO("[ytstest][ENDPOINT_DESC_DEBUG][%s] non-UBoE branch: devicePhyId[%u], eidIndex[%u], "
+        "eid[%s], rdmaHandle[%p].",
+        __func__, devicePhyId, eidInfo.eidIndex, eidAddress.Describe().c_str(), rdmaHandle);
     CHK_PTR_NULL(rdmaHandle);
 
-    bool rtpEnable = rdmaHandleMgr.GetRtpEnable(rdmaHandle);
+    const bool rtpEnable = rdmaHandleMgr.GetRtpEnable(rdmaHandle);
     endpointDesc.protocol = rtpEnable ? COMM_PROTOCOL_UBG : COMM_PROTOCOL_UBC_CTP;
+    HCCL_INFO("[ytstest][ENDPOINT_DESC_DEBUG][%s] RTP decision: rdmaHandle[%p], rtpEnable[%d], "
+        "selectedProtocol[%d] (UBG[%d], UBC_CTP[%d]), commAddr.type[%d].",
+        __func__, rdmaHandle, rtpEnable, static_cast<int32_t>(endpointDesc.protocol),
+        static_cast<int32_t>(COMM_PROTOCOL_UBG), static_cast<int32_t>(COMM_PROTOCOL_UBC_CTP),
+        static_cast<int32_t>(endpointDesc.commAddr.type));
     return HCCL_SUCCESS;
 }
 }
@@ -423,6 +468,8 @@ HcommResult HcommEndpointGet(EndpointHandle endpointHandle, void **endpoint)  //
 HcommResult HcommEndpointGetDescNum(int32_t deviceLogicId, uint32_t *descNum)
 {
     EXCEPTION_HANDLE_BEGIN
+    HCCL_INFO("[ytstest][ENDPOINT_DESC_DEBUG][%s] enter: deviceLogicId[%d], descNumPtr[%p].",
+        __func__, deviceLogicId, descNum);
     CHK_PTR_NULL(descNum);
     *descNum = 0;
 
@@ -440,6 +487,8 @@ HcommResult HcommEndpointGetDescNum(int32_t deviceLogicId, uint32_t *descNum)
 HcommResult HcommEndpointGetDescs(int32_t deviceLogicId, uint32_t *descNum, EndpointDesc *endpointDescs)
 {
     EXCEPTION_HANDLE_BEGIN
+    HCCL_INFO("[ytstest][ENDPOINT_DESC_DEBUG][%s] enter: deviceLogicId[%d], descNumPtr[%p], "
+        "endpointDescs[%p].", __func__, deviceLogicId, descNum, endpointDescs);
     CHK_PTR_NULL(descNum);
     CHK_PTR_NULL(endpointDescs);
 
@@ -447,6 +496,8 @@ HcommResult HcommEndpointGetDescs(int32_t deviceLogicId, uint32_t *descNum, Endp
     uint32_t devicePhyId = 0;
     std::vector<DevEidInfo> eidInfos;
     CHK_RET(GetA5DeviceEidInfos(deviceLogicId, devicePhyId, eidInfos));
+    HCCL_INFO("[ytstest][ENDPOINT_DESC_DEBUG][%s] capacity decision: capacity[%u], required[%zu], "
+        "isEnough[%d].", __func__, capacity, eidInfos.size(), eidInfos.size() <= capacity);
     CHK_PRT_RET(eidInfos.size() > capacity,
         HCCL_ERROR("[%s] endpointDescs capacity[%u] is smaller than required count[%zu].",
             __func__, capacity, eidInfos.size()), HCCL_E_PARA);
@@ -454,7 +505,15 @@ HcommResult HcommEndpointGetDescs(int32_t deviceLogicId, uint32_t *descNum, Endp
     const uint32_t actualNum = static_cast<uint32_t>(eidInfos.size());
     CHK_RET(static_cast<HcclResult>(EndpointDescInit(endpointDescs, actualNum)));
     for (uint32_t i = 0; i < actualNum; ++i) {
+        HCCL_INFO("[ytstest][ENDPOINT_DESC_DEBUG][%s] fill endpoint[%u/%u], eidIndex[%u].",
+            __func__, i, actualNum, eidInfos[i].eidIndex);
         CHK_RET(FillA5EndpointDesc(devicePhyId, eidInfos[i], endpointDescs[i]));
+        HCCL_INFO("[ytstest][ENDPOINT_DESC_DEBUG][%s] endpoint[%u] result: protocol[%d], "
+            "commAddr.type[%d], locType[%d], devPhyId[%u].",
+            __func__, i, static_cast<int32_t>(endpointDescs[i].protocol),
+            static_cast<int32_t>(endpointDescs[i].commAddr.type),
+            static_cast<int32_t>(endpointDescs[i].loc.locType),
+            endpointDescs[i].loc.device.devPhyId);
     }
 
     *descNum = actualNum;
