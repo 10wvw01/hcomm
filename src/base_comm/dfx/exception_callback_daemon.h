@@ -35,6 +35,7 @@ private:
     uint32_t SwitchCqeErrCodeToHcclErrCode(uint32_t cqeErrCode);
     int32_t CheckRepeatBySqeId(hccl::Thread *thread, uint32_t devId, const rtLogicCqReport_t &cqeException);
     static uint32_t GetSqeId(uint16_t taskId, uint16_t streamId);
+    static bool IsSqValid(uint32_t devId, uint32_t sqId);
 
     std::unordered_map<uint32_t, uint32_t> threadsPrinted_; // sqId -> sqeId
     // bool stopCall_{false};
