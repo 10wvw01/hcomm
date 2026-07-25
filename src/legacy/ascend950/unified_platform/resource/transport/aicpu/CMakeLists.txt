@@ -14,6 +14,9 @@ if(TARGET hccl_v2)
             p2p_transport_lite_impl.cc
             roce_transport_lite_impl.cc
     )
+    target_include_directories(hccl_v2 PRIVATE
+            ${HCOMM_DIR}/src/base_comm/dfx
+    )
 endif()
 
 if(TARGET ccl_kernel)
@@ -22,5 +25,8 @@ if(TARGET ccl_kernel)
             ub_transport_lite_impl.cc
             p2p_transport_lite_impl.cc
             roce_transport_lite_impl.cc
+    )
+    target_include_directories(ccl_kernel PRIVATE
+            ${HCOMM_DIR}/src/base_comm/dfx
     )
 endif()
