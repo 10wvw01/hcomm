@@ -252,3 +252,169 @@ TEST_F(RankConSistentTest, ut_CompareFrame_ProtocolTypeDiff_Expect_True)
     bool ret = consistent.CompareFrame(checkInfo, checkInfoRecv);
     EXPECT_EQ(ret, true);
 }
+
+TEST_F(RankConSistentTest, ut_CompareFrame_SameProtocolType_Expect_False)
+{
+    RankConsistentcyChecker consistent;
+    HcclCheckInfo checkInfo = {};
+    HcclCheckInfo checkInfoRecv = {};
+
+    HcclCRCInfo crcInfo = {};
+    crcInfo.configFileExist_ = false;
+    checkInfo.crcInfoGlobal = crcInfo;
+    checkInfo.crcInfoOp = crcInfo;
+    checkInfoRecv.crcInfoGlobal = crcInfo;
+    checkInfoRecv.crcInfoOp = crcInfo;
+
+    checkInfo.protocolType = ProtocolType::RDMA;
+    checkInfoRecv.protocolType = ProtocolType::RDMA;
+
+    bool ret = consistent.CompareFrame(checkInfo, checkInfoRecv);
+    EXPECT_EQ(ret, false);
+}
+
+TEST_F(RankConSistentTest, ut_DelOpPara_ExistingTag_Expect_Success)
+{
+    RankConsistentcyChecker consistent;
+    HcclResult ret = consistent.RecordOpPara(HcclCMDType::HCCL_CMD_ALLREDUCE, "delTestTag", 1024,
+        HCCL_DATA_TYPE_INT8, HcclReduceOp::HCCL_REDUCE_SUM, 0, 4096, 4096, HCCL_WORLD_GROUP);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+
+    ret = consistent.DelOpPara("delTestTag");
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(RankConSistentTest, ut_DelOpPara_NonExistingTag_Expect_Error)
+{
+    RankConsistentcyChecker consistent;
+    HcclResult ret = consistent.DelOpPara("nonexistent_tag");
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
+}
+
+TEST_F(RankConSistentTest, ut_GetRankConsistentDataLength_Expect_SizeOfCheckInfo)
+{
+    u64 len = RankConsistentcyChecker::GetRankConsistentDataLength();
+    EXPECT_EQ(len, sizeof(HcclCheckInfo));
+}
+
+TEST_F(RankConSistentTest, ut_RecordProtocolType_SetsProtocol)
+{
+    RankConsistentcyChecker consistent;
+    consistent.RecordProtocolType(ProtocolType::RDMA);
+    EXPECT_EQ(consistent.protocolType_, ProtocolType::RDMA);
+}
+
+TEST_F(RankConSistentTest, ut_ClearCheckInfo_ResetsState)
+{
+    RankConsistentcyChecker consistent;
+    consistent.RecordProtocolType(ProtocolType::RDMA);
+    u32 crcValue;
+    CalcCrc::HcclCalcCrc("test", 4, crcValue);
+    consistent.AddCrc(crcValue);
+    consistent.RecordOpPara(HcclCMDType::HCCL_CMD_ALLREDUCE, "clearTestTag", 1024,
+        HCCL_DATA_TYPE_INT8, HcclReduceOp::HCCL_REDUCE_SUM, 0, 4096, 4096, HCCL_WORLD_GROUP);
+
+    consistent.ClearCheckInfo();
+
+    EXPECT_EQ(consistent.protocolType_, ProtocolType::RESERVED);
+    EXPECT_FALSE(consistent.configFileExist_);
+    EXPECT_FALSE(consistent.cannVerInfoRecordFlag_);
+    EXPECT_TRUE(consistent.crcTable_.empty());
+    EXPECT_TRUE(consistent.cmdInfoMap_.empty());
+}
+
+TEST_F(RankConSistentTest, ut_RecordVerInfo_ValidVersion_Expect_Success)
+{
+    RankConsistentcyChecker consistent;
+    HcclResult ret = consistent.RecordVerInfo("9.2.0");
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_TRUE(consistent.cannVerInfoRecordFlag_);
+}
+
+TEST_F(RankConSistentTest, ut_RecordVerInfo_EmptyVersion_Expect_Success)
+{
+    RankConsistentcyChecker consistent;
+    HcclResult ret = consistent.RecordVerInfo("");
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(RankConSistentTest, ut_RecordVerInfo_TooLongVersion_Expect_Success)
+{
+    RankConsistentcyChecker consistent;
+    std::string longVersion(MAX_CANN_VERSION_LEN + 10, 'a');
+    HcclResult ret = consistent.RecordVerInfo(longVersion);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(RankConSistentTest, ut_RecordVerInfo_RecordTwice_OnlyFirstRecorded)
+{
+    RankConsistentcyChecker consistent;
+    HcclResult ret = consistent.RecordVerInfo("9.2.0");
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    ret = consistent.RecordVerInfo("9.3.0");
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_STREQ(consistent.cannVersion_, "9.2.0");
+}
+
+TEST_F(RankConSistentTest, ut_RecordOpPara_SendOverload_Expect_Success)
+{
+    RankConsistentcyChecker consistent;
+    HcclResult ret = consistent.RecordOpPara(HcclCMDType::HCCL_CMD_SEND, "sendTag", 1024,
+        HCCL_DATA_TYPE_INT8, 1, 0, 2, 4096, 4096, HCCL_WORLD_GROUP);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(RankConSistentTest, ut_RecordOpPara_BatchSendRecvOverload_Expect_Success)
+{
+    RankConsistentcyChecker consistent;
+    HcclResult ret = consistent.RecordOpPara(HcclCMDType::HCCL_CMD_BATCHSENDRECV, "bsrTag",
+        4096, 4096, HCCL_WORLD_GROUP);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(RankConSistentTest, ut_RecordOpPara_ReduceScatterVOverload_Expect_Success)
+{
+    RankConsistentcyChecker consistent;
+    u64 counts[4] = {256, 256, 256, 256};
+    u64 displs[4] = {0, 256, 512, 768};
+    HcclResult ret = consistent.RecordOpPara(HcclCMDType::HCCL_CMD_REDUCE_SCATTER, "rsvTag",
+        counts, displs, 4, HCCL_DATA_TYPE_FP32, HCCL_REDUCE_SUM, 4096, 4096, HCCL_WORLD_GROUP);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(RankConSistentTest, ut_GetCheckFrame_ValidTag_Expect_Success)
+{
+    RankConsistentcyChecker consistent;
+    consistent.RecordOpPara(HcclCMDType::HCCL_CMD_ALLREDUCE, "getFrameTag", 1024,
+        HCCL_DATA_TYPE_INT8, HcclReduceOp::HCCL_REDUCE_SUM, 0, 4096, 4096, HCCL_WORLD_GROUP);
+    u8 buf[sizeof(HcclCheckInfo)] = {0};
+    HcclResult ret = consistent.GetCheckFrame(buf, sizeof(buf), "getFrameTag");
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(RankConSistentTest, Ut_CalcStringCrc_ValidString_Expect_Success)
+{
+    RankConsistentcyChecker consistent;
+    u32 crc = 0;
+    HcclResult ret = consistent.CalcStringCrc("test_string", crc);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+    EXPECT_NE(crc, 0u);
+}
+
+TEST_F(RankConSistentTest, Ut_CompareSection_SameData_Expect_True)
+{
+    RankConsistentcyChecker consistent;
+    const char data1[] = "hello";
+    const char data2[] = "hello";
+    bool ret = consistent.CompareSection(data1, data2, 5);
+    EXPECT_TRUE(ret);
+}
+
+TEST_F(RankConSistentTest, Ut_CompareSection_DifferentData_Expect_False)
+{
+    RankConsistentcyChecker consistent;
+    const char data1[] = "hello";
+    const char data2[] = "world";
+    bool ret = consistent.CompareSection(data1, data2, 5);
+    EXPECT_FALSE(ret);
+}
