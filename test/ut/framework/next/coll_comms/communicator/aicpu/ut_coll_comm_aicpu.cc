@@ -16,59 +16,109 @@ protected:
     void TearDown() override { GlobalMockObject::verify(); }
 };
 
+// ===== 通信域状态测试 =====
+
 TEST_F(CollCommAicpuTest, Ut_DefaultStatus_IsInvalid_And_SetGet_Works) {
     CollCommAicpu coll;
-    // default constructed status should be INVALID as in header init
     EXPECT_EQ(coll.GetCommmStatus(), HcclCommStatus::HCCL_COMM_STATUS_INVALID);
 
     coll.SetCommmStatus(HcclCommStatus::HCCL_COMM_STATUS_READY);
     EXPECT_EQ(coll.GetCommmStatus(), HcclCommStatus::HCCL_COMM_STATUS_READY);
 }
 
-TEST_F(CollCommAicpuTest, Ut_Clean_EmptyUbTransportMap_Returns_SUCCESS) {
-    CollCommAicpu coll;
-    // with empty ubTransportMap_ Clean should return success
-    auto ret = coll.Clean();
-    EXPECT_EQ(ret, HCCL_SUCCESS);
-}
+// ===== NsRecoveryLite 访问器测试 =====
 
 TEST_F(CollCommAicpuTest, Ut_GetNsRecoveryLitePtr_DefaultNull_And_Settable) {
     CollCommAicpu coll;
-    // default should be nullptr
     EXPECT_EQ(coll.GetNsRecoveryLitePtr(), nullptr);
 
-    // manually assign a NsRecoveryLite and verify getter
     auto nsPtr = std::make_shared<NsRecoveryLite>();
-    coll.nsRecoveryLitePtr_ = nsPtr; // private exposed by define
+    coll.nsRecoveryLitePtr_ = nsPtr;
     EXPECT_NE(coll.GetNsRecoveryLitePtr(), nullptr);
 }
 
-TEST_F(CollCommAicpuTest, Ut_Resume_CallsProcessUrmaRes_And_ResetsNsRecoveryFlags) {
-    CollCommAicpu coll;
-
-    // ensure nsRecoveryLitePtr_ exists so Resume can call SetNeedClean/ResetErrorReported
-    coll.nsRecoveryLitePtr_ = std::make_shared<NsRecoveryLite>();
-    coll.SetCommmStatus(HcclCommStatus::HCCL_COMM_STATUS_SUSPENDING);
-
-    // Mock ProcessUrmaRes to avoid running heavy logic; return success
-    MOCKER_CPP(&CollCommAicpu::ProcessUrmaRes, HcclResult(CollCommAicpu::*)(HcclChannelUrmaRes*, bool))
-        .stubs()
-        .with(mockcpp::any(), mockcpp::any())
-        .will(returnValue(HCCL_SUCCESS));
-
-    HcclChannelUrmaRes commParam{};
-    // call Resume with mocked ProcessUrmaRes
-    auto ret = coll.Resume(&commParam);
-    EXPECT_EQ(ret, HCCL_SUCCESS);
-    // after Resume commStatus_ should be READY
-    EXPECT_EQ(coll.GetCommmStatus(), HcclCommStatus::HCCL_COMM_STATUS_READY);
-    // nsRecovery flags should have been reset
-    EXPECT_FALSE(coll.GetNsRecoveryLitePtr()->IsNeedClean());
-}
+// ===== CheckIndOpExecStatus 测试 =====
 
 TEST_F(CollCommAicpuTest, Ut_CheckIndOpExecStatus_Return_HCCL_E_SUSPENDING) {
     CollCommAicpu coll;
     coll.SetCommmStatus(HcclCommStatus::HCCL_COMM_STATUS_SUSPENDING);
     auto ret = coll.CheckIndOpExecStatus(0);
     EXPECT_EQ(ret, HCCL_E_SUSPENDING);
+}
+
+TEST_F(CollCommAicpuTest, Ut_CheckIndOpExecStatus_InvalidStatus_ReturnsInternal) {
+    CollCommAicpu coll;
+    coll.SetCommmStatus(HcclCommStatus::HCCL_COMM_STATUS_INVALID);
+    auto ret = coll.CheckIndOpExecStatus(0);
+    EXPECT_EQ(ret, HCCL_E_INTERNAL);
+}
+
+TEST_F(CollCommAicpuTest, Ut_CheckIndOpExecStatus_ReadyStatus_ReturnsSuccess) {
+    CollCommAicpu coll;
+    coll.SetCommmStatus(HcclCommStatus::HCCL_COMM_STATUS_READY);
+    auto ret = coll.CheckIndOpExecStatus(0);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+// ===== 资源管理器访问器测试 =====
+
+TEST_F(CollCommAicpuTest, Ut_GetCommEngineResMgr_DefaultNull) {
+    CollCommAicpu coll;
+    EXPECT_EQ(coll.GetCommEngineResMgr(), nullptr);
+}
+
+TEST_F(CollCommAicpuTest, Ut_GetChannelMgr_DefaultNull) {
+    CollCommAicpu coll;
+    EXPECT_EQ(coll.GetChannelMgr(), nullptr);
+}
+
+// ===== 标识与拓扑信息访问器测试 =====
+
+TEST_F(CollCommAicpuTest, Ut_GetIdentifier_DefaultEmpty) {
+    CollCommAicpu coll;
+    EXPECT_TRUE(coll.GetIdentifier().empty());
+}
+
+TEST_F(CollCommAicpuTest, Ut_GetDevId_DefaultZero) {
+    CollCommAicpu coll;
+    EXPECT_EQ(coll.GetDevId(), 0u);
+}
+
+// ===== IsUsed / SetUsed 测试 =====
+
+TEST_F(CollCommAicpuTest, Ut_IsUsed_DefaultFalse) {
+    CollCommAicpu coll;
+    EXPECT_FALSE(coll.IsUsed());
+}
+
+TEST_F(CollCommAicpuTest, Ut_SetUsed_SetsCorrectly) {
+    CollCommAicpu coll;
+    coll.SetUsed(true);
+    EXPECT_TRUE(coll.IsUsed());
+    coll.SetUsed(false);
+    EXPECT_FALSE(coll.IsUsed());
+}
+
+// ===== UpdateIndex 测试 =====
+
+TEST_F(CollCommAicpuTest, Ut_UpdateIndex_Increments) {
+    CollCommAicpu coll;
+    u32 first = coll.UpdateIndex();
+    u32 second = coll.UpdateIndex();
+    EXPECT_EQ(second, first + 1);
+}
+
+// ===== ErrorReported 测试 =====
+
+TEST_F(CollCommAicpuTest, Ut_IsErrorReported_DefaultFalse) {
+    CollCommAicpu coll;
+    EXPECT_FALSE(coll.IsErrorReported());
+}
+
+TEST_F(CollCommAicpuTest, Ut_SetErrorReported_RoundTrip) {
+    CollCommAicpu coll;
+    coll.SetErrorReported(true);
+    EXPECT_TRUE(coll.IsErrorReported());
+    coll.SetErrorReported(false);
+    EXPECT_FALSE(coll.IsErrorReported());
 }

@@ -18,9 +18,7 @@
 #include "ns_recovery/aicpu/ns_recovery_func_lite.h"
 #include "kernel_entrance.h"
 
-namespace {
-thread_local CollCommAicpu *g_hcclComm = nullptr;
-}
+thread_local CollCommAicpu *g_aicpuComm = nullptr;
 
 CollCommAicpuMgr& CollCommAicpuMgr::GetInstance()
 {
@@ -104,7 +102,7 @@ CollCommAicpu* CollCommAicpuMgr::GetCommByGroup(const std::string &group)
             usleep(pollIntervalUs);
             continue;
         }
-        g_hcclComm = iter->second.get();
+        g_aicpuComm = iter->second.get();
         iter->second->SetUsed(true);
         HCCL_INFO("[CollCommAicpuMgr][%s]success, group[%s]", __func__, group.c_str());
         rwlock.readUnlock();
@@ -122,7 +120,7 @@ void CollCommAicpuMgr::ReleaseCommByGroup(const std::string &group)
         rwlock.readUnlock();
         return;
     }
-    g_hcclComm = nullptr;
+    g_aicpuComm = nullptr;
     iter->second->SetUsed(false);
     rwlock.readUnlock();
 }
@@ -133,16 +131,16 @@ CollCommAicpu* CollCommAicpuMgr::GetComm(const std::string &group)
         HCCL_ERROR("[CollCommAicpuMgr][%s] comm group is empty", __func__);
         return nullptr;
     }
-    if (g_hcclComm == nullptr) {
-        HCCL_ERROR("[CollCommAicpuMgr][%s] g_hcclComm is nullptr", __func__);
+    if (g_aicpuComm == nullptr) {
+        HCCL_ERROR("[CollCommAicpuMgr][%s] g_aicpuComm is nullptr", __func__);
         return nullptr;
     }
 
-    if (g_hcclComm->GetIdentifier() != group) {
+    if (g_aicpuComm->GetIdentifier() != group) {
         HCCL_ERROR("[CollCommAicpuMgr][%s] comm group[%s] is not current comm group", __func__, group.c_str());
         return nullptr;
     }
-    return g_hcclComm;
+    return g_aicpuComm;
 }
 
 ReadWriteLockBase& CollCommAicpuMgr::GetCommMutex()
@@ -185,8 +183,8 @@ HcclResult CollCommAicpuMgr::DestroyCommByGroup(const std::string &group)
 
 HcclResult CollCommAicpuMgr::ProfilingReportDeviceOp()
 {
-    CHK_PTR_NULL(g_hcclComm);
-    CollCommAicpu* collCommAicpu = g_hcclComm;
+    CHK_PTR_NULL(g_aicpuComm);
+    CollCommAicpu* collCommAicpu = g_aicpuComm;
     HcclCommDfxLite* hcclCommDfxLite = collCommAicpu->GetHcclCommDfxLite();
     Hccl::MirrorTaskManagerLite* mirrorTaskMgrLite = hcclCommDfxLite->GetMirrorTaskManagerLite();
     auto currDfxOpInfo = mirrorTaskMgrLite->GetCurrDfxOpInfo();
@@ -203,8 +201,8 @@ HcclResult CollCommAicpuMgr::ProfilingReportDeviceOp()
 
 HcclResult CollCommAicpuMgr::UpdateTask(const std::string &group)
 {
-    CHK_PTR_NULL(g_hcclComm);
-    CollCommAicpu* collCommAicpu = g_hcclComm;
+    CHK_PTR_NULL(g_aicpuComm);
+    CollCommAicpu* collCommAicpu = g_aicpuComm;
     HcclCommDfxLite* hcclCommDfxLite = collCommAicpu->GetHcclCommDfxLite();
     CHK_RET(hcclCommDfxLite->UpdateProfStat());
     return HCCL_SUCCESS;

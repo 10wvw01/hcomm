@@ -124,9 +124,9 @@ HcclResult CollCommAicpuDfxOpInfoInit(HcclDfxOpInfo *aicpuDfxInfo, const std::st
         Hccl::ProfilingHandlerLite::GetInstance().GetProfL0State(),
         Hccl::ProfilingHandlerLite::GetInstance().GetProfL1State());
 
-    CHK_PRT_RET(g_hcclComm == nullptr,
-        HCCL_ERROR("%s g_hcclComm is null, commTag[%s]", __func__, commTag.c_str()), HCCL_E_PTR);
-    CollCommAicpu* collComm = g_hcclComm;
+    CHK_PRT_RET(g_aicpuComm == nullptr,
+        HCCL_ERROR("%s g_aicpuComm is null, commTag[%s]", __func__, commTag.c_str()), HCCL_E_PTR);
+    CollCommAicpu* collComm = g_aicpuComm;
 
     std::shared_ptr<Hccl::DfxOpInfo> dfxOpInfoOnce = ConvertToDfxOpInfo(*aicpuDfxInfo);
     dfxOpInfoOnce->opIndex_ = collComm->UpdateIndex();
