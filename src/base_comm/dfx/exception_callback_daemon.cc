@@ -18,8 +18,8 @@
 #include "ascend_hal.h"
 
 namespace Hcomm {
+constexpr u32 URMA_STARTS_CQE_FAILEDERR = 0x5;
 
-    constexpr u32 URMA_STARTS_CQE_FAILEDERR = 0x5;
 ExceptionCallBackDeamon& ExceptionCallBackDeamon::GetInstance() {
     static ExceptionCallBackDeamon instance;
     return instance;
