@@ -553,7 +553,7 @@ uint16_t CcuTaskException::GetCcuCKEValue(int32_t deviceId, uint32_t dieId, uint
     return static_cast<uint16_t>(ckeVal);
 }
 
-HcclResult GetChannelIdByHandle(const ChannelHandle channel, uint32_t &channelId)
+HcclResult CcuTaskException::GetChannelIdByHandle(const ChannelHandle &channel, uint32_t &channelId)
 {
     void *channelPtr = nullptr;
     CHK_RET(static_cast<HcclResult>(HcommChannelGet(channel, &channelPtr)));
@@ -564,7 +564,7 @@ HcclResult GetChannelIdByHandle(const ChannelHandle channel, uint32_t &channelId
     return HCCL_SUCCESS;
 }
 
-HcclResult GetSignalIdByHandle(const ChannelHandle &channel, uint16_t semIdx, bool isRmtSig, uint32_t &signalId)
+HcclResult CcuTaskException::GetSignalIdByHandle(const ChannelHandle &channel, uint16_t semIdx, bool isRmtSig, uint32_t &signalId)
 {
     void *channelPtr = nullptr;
     CHK_RET(static_cast<HcclResult>(HcommChannelGet(channel, &channelPtr)));
@@ -583,7 +583,7 @@ HcclResult GetSignalIdByHandle(const ChannelHandle &channel, uint16_t semIdx, bo
     return HCCL_SUCCESS;
 }
 
-HcclResult GetVariableIdByHandle(const ChannelHandle &channel, uint16_t varIdx, uint32_t &varId)
+HcclResult CcuTaskException::GetVariableIdByHandle(const ChannelHandle &channel, uint16_t varIdx, uint32_t &varId)
 {
     void *channelPtr = nullptr;
     CHK_RET(static_cast<HcclResult>(HcommChannelGet(channel, &channelPtr)));
