@@ -18,6 +18,9 @@
 
 namespace hccl {
 class Thread;
+}
+
+namespace Hccl {
 class StreamLite;
 }
 
@@ -31,6 +34,7 @@ public:
 
 private:
     int32_t CheckExceptionCqe(hccl::Thread *thread, uint32_t devId, HcommExceptionInfo &exceptionInfo);
+    bool IsStreamActive(Hccl::StreamLite *streamLite);
     void FillExceptionInfo(HcommExceptionInfo &exceptionInfo, hccl::Thread *thread,
         uint64_t channel, uint32_t taskId, const rtLogicCqReport_t &cqeException);
     uint32_t SwitchCqeErrCodeToHcclErrCode(uint32_t cqeErrCode);

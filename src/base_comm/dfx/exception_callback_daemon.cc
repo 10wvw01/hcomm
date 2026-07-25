@@ -194,15 +194,8 @@ int32_t ExceptionCallBackDeamon::HandleExceptionCqe() {
                        "phyId=%u, ret=%d", phyId, drvRet);
             continue;
         }
-        uint32_t sqId = streamLite->GetSqId();
-        // if (!IsSqValid(localDevId, sqId)) {
-        //     continue;
-        // }
 
-        u32 sqHead = 0U;
-        u32 sqTail = 0U;
-        HcclResult ret = QuerySqStatus(localDevId, sqId, sqHead, sqTail);
-        if (ret != HCCL_SUCCESS || sqHead == sqTail) { // 此流为空时，不查询CQE
+        if (!IsStreamActive(streamLite)) {
             continue;
         }
 
@@ -214,6 +207,31 @@ int32_t ExceptionCallBackDeamon::HandleExceptionCqe() {
         }
     }
     return exceptionCount;
+}
+
+bool ExceptionCallBackDeamon::IsStreamActive(Hccl::StreamLite *streamLite)
+{
+    if (streamLite == nullptr) {
+        return false;
+    }
+    auto *rtsq = streamLite->GetRtsq();
+    if (rtsq == nullptr) {
+        HCCL_WARNING("[%s]Stream[%u] rtsq is nullptr.", __func__, streamLite->GetId());
+        return false;
+    }
+    u32 sqHead = 0;
+    u32 sqTail = 0;
+    try {
+        sqHead = rtsq->QuerySqHead();
+        sqTail = rtsq->QuerySqTail();
+    } catch (const std::exception &e) {
+        HCCL_WARNING("[%s]QuerySqHead/Tail failed, streamId[%u], err[%s]", __func__, streamLite->GetId(), e.what());
+        return false;
+    }
+    if (sqHead == sqTail) {
+        return false;
+    }
+    return true;
 }
 
 void ExceptionCallBackDeamon::Call() {
