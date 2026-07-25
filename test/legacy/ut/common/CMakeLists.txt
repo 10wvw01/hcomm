@@ -17,6 +17,7 @@ target_sources(hccl_v2_utest
     ut_log.cc
     driver_stub.cc
     ut_binary_stream.cc
+    ut_aicpu_desc_cache.cc
     ut_checkcrc.cc
     ut_stream_utils.cc
     ut_ip_address.cc
@@ -26,4 +27,3 @@ target_sources(hccl_v2_utest
     ${HCCL_LLT_ROOT}/../ut/stub/llt_stub_mm.c
     ${HCCL_LLT_ROOT}/../ut/stub/llt_stub_sec.c
 )
-

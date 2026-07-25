@@ -18,6 +18,9 @@ namespace Hccl {
 
 class StreamLite {
 public:
+#ifdef OPEN_HCCL_TEST
+    StreamLite() : id(0), sqId(0) {}
+#endif
     explicit StreamLite(std::vector<char> &uniqueId);
     StreamLite(u32 id, u32 sqIds, u32 phyId, u32 cqIds);
     StreamLite(u32 id, u32 sqIds, u32 phyId, u32 cqIds, bool launchFlag);

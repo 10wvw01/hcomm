@@ -8,6 +8,8 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
+#include <array>
+
 #include "gtest/gtest.h"
 #include <mockcpp/mockcpp.hpp>
 #define private public
@@ -15,10 +17,13 @@
 #include "rtsq_a5.h"
 #include "binary_stream.h"
 #include "sqe.h"
+#include "sqe_build_a5.h"
+#include "sqe_v82.h"
 #include "ascend_hal.h"
 #include "drv_api_exception.h"
 #include "rtsq_base.h"
 #include "internal_exception.h"
+#include "aicpu_desc_cache.h"
 #undef protected
 #undef private
 
@@ -47,6 +52,7 @@ protected:
 
     virtual void TearDown()
     {
+        hcomm::AicpuDescCache::GetInstance().Abort();
         GlobalMockObject::verify();
         std::cout << "A Test case in RtsqA5 TearDown" << std::endl;
     }
@@ -214,6 +220,38 @@ TEST_F(RtsqA5Test, sdma_copy)
     u32 size    = 0x300;
     u32 partId  = 0x400;
     rtsq.SdmaCopy(srcAddr, dstAddr, size, partId);
+}
+
+TEST_F(RtsqA5Test, sdma_cache_replay_updates_address_and_full_task_id)
+{
+    alignas(8) std::array<u8, RTSQ_SQE_SIZE> sqe{};
+    constexpr u32 size = 0x300U;
+
+    BuildA5SqeSdmaCopy(0U, 0x0000FFFFU, 0x200U, 0x100U, size, 0U, 0U, sqe.data());
+    PatchA5SqeSdmaCopy(0x00010000U, 0x200000000ULL, 0x100000000ULL, sqe.data());
+
+    const auto *replayed = reinterpret_cast<const Rt91095StarsMemcpySqe *>(sqe.data());
+    EXPECT_EQ(replayed->header.rtStreamId, 0U);
+    EXPECT_EQ(replayed->header.taskId, 1U);
+    EXPECT_EQ(replayed->u.strideMode0.srcAddrLow, 0U);
+    EXPECT_EQ(replayed->u.strideMode0.srcAddrHigh, 1U);
+    EXPECT_EQ(replayed->u.strideMode0.dstAddrLow, 0U);
+    EXPECT_EQ(replayed->u.strideMode0.dstAddrHigh, 2U);
+    EXPECT_EQ(replayed->u.strideMode0.lengthMove, size);
+}
+
+TEST_F(RtsqA5Test, udma_doorbell_cache_replay_updates_pi_and_task_id)
+{
+    alignas(8) std::array<u8, RTSQ_SQE_SIZE> sqe{};
+    const UbJettyLiteId jettyId(1U, 2U, 3U);
+
+    BuildA5SqeUbDbSend(0U, 0x0000FFFFU, jettyId, 7U, sqe.data());
+    PatchA5SqeUbDbSend(0x00010000U, 11U, sqe.data());
+
+    const auto *replayed = reinterpret_cast<const Rt91095StarsUbdmaDBmodeSqe *>(sqe.data());
+    EXPECT_EQ(replayed->header.rtStreamId, 0U);
+    EXPECT_EQ(replayed->header.taskId, 1U);
+    EXPECT_EQ(replayed->piValue1, 11U);
 }
 
 TEST_F(RtsqA5Test, sdma_reduce)

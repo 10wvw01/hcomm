@@ -15,6 +15,7 @@
 #include "internal_exception.h"
 #include "sqe_build_a5.h"
 #include "sqe.h"
+#include "aicpu_desc_cache.h"
 #ifdef CCL_KERNEL_AICPU
 #include "aicpu_ts_primitives_c_adpt.h"
 #endif
@@ -23,6 +24,38 @@ namespace Hccl {
 using namespace std;
 constexpr u32 RTSQ_A5_PART_ID   = 0;
 constexpr u32 PRINT_INTERVAL  = 30;
+
+namespace {
+    hcomm::AicpuDescCacheSignature MakeSdmaCacheSignature(
+        hcomm::AicpuDescCacheEntryKind kind, const RtsqA5 *rtsq, u32 size, u32 opcode)
+    {
+        hcomm::AicpuDescCacheSignature signature{};
+        signature.kind = kind;
+        signature.resource = reinterpret_cast<uintptr_t>(rtsq);
+        signature.dataSize = size;
+        signature.attr0 = opcode;
+        return signature;
+    }
+
+    hcomm::AicpuDescCacheSignature MakeUdmaDoorbellCacheSignature(const RtsqA5 *rtsq, const UbJettyLiteId &jettyLiteId)
+    {
+        hcomm::AicpuDescCacheSignature signature{};
+        signature.kind = hcomm::AicpuDescCacheEntryKind::UDMA_DOORBELL;
+        signature.resource = reinterpret_cast<uintptr_t>(rtsq);
+        signature.attr0 = jettyLiteId.GetJettyId();
+        signature.attr1 = jettyLiteId.GetFuncId();
+        signature.attr2 = jettyLiteId.GetDieId();
+        return signature;
+    }
+
+    void CopyCachedRtsqSqe(const hcomm::AicpuDescCacheEntry &entry, u8 *dst)
+    {
+        const int ret = memcpy_sp(dst, RTSQ_SQE_SIZE, entry.rtsqSqe.data(), entry.rtsqSqe.size());
+        if (UNLIKELY(ret != 0)) {
+            THROW<InternalException>(StringFormat("RtsqA5::CopyCachedRtsqSqe memcpy_sp failed, ret = %d", ret));
+        }
+    }
+} // namespace
 
 RtsqA5::RtsqA5(u32 devPhyId, u32 streamId, u32 sqId) : RtsqBase(devPhyId, streamId, sqId)
 {
@@ -286,7 +319,18 @@ void RtsqA5::SdmaCopy(u64 srcAddr, u64 dstAddr, u32 size, u32 partId)
 {
     // 不带reduce的拷贝，opcode填0
     (void)partId;
-    BuildA5SqeSdmaCopy(streamId_, taskId_, dstAddr, srcAddr, size, RTSQ_A5_PART_ID, 0, GetCurrSqeBuffer());
+    constexpr u32 opcode = 0;
+    u8 *sqe = GetCurrSqeBuffer();
+    auto &cache = hcomm::AicpuDescCache::GetInstance();
+    const auto signature = MakeSdmaCacheSignature(hcomm::AicpuDescCacheEntryKind::SDMA_COPY, this, size, opcode);
+    const hcomm::AicpuDescCacheEntry *entry = cache.TryReplay(signature);
+    if (entry != nullptr) {
+        CopyCachedRtsqSqe(*entry, sqe);
+        PatchA5SqeSdmaCopy(taskId_, dstAddr, srcAddr, sqe);
+    } else {
+        BuildA5SqeSdmaCopy(streamId_, taskId_, dstAddr, srcAddr, size, RTSQ_A5_PART_ID, opcode, sqe);
+        cache.CaptureRtsqSqe(signature, sqe);
+    }
     HCCL_INFO("RtsqA5::SdmaCopy: streamId %u, taskId %u, srcAddr 0x%llx, dstAddr 0x%llx, size %u", streamId_, taskId_,
         srcAddr, dstAddr, size);
     RefreshInfo();
@@ -319,7 +363,18 @@ void RtsqA5::SdmaReduce(u64 srcAddr, u64 dstAddr, u32 size, u32 partId, const Re
     u8 op   = static_cast<u8>(ReduceOpToStarsOpKindMap.at(reduceIn.reduceOp));
     u8 type = static_cast<u8>(DataTypeToStarsDataTypeMap.at(reduceIn.dataType));
 
-    BuildA5SqeSdmaCopy(streamId_, taskId_, dstAddr, srcAddr, size, RTSQ_A5_PART_ID, (op | type), GetCurrSqeBuffer());
+    const u32 opcode = op | type;
+    u8 *sqe = GetCurrSqeBuffer();
+    auto &cache = hcomm::AicpuDescCache::GetInstance();
+    const auto signature = MakeSdmaCacheSignature(hcomm::AicpuDescCacheEntryKind::SDMA_REDUCE, this, size, opcode);
+    const hcomm::AicpuDescCacheEntry *entry = cache.TryReplay(signature);
+    if (entry != nullptr) {
+        CopyCachedRtsqSqe(*entry, sqe);
+        PatchA5SqeSdmaCopy(taskId_, dstAddr, srcAddr, sqe);
+    } else {
+        BuildA5SqeSdmaCopy(streamId_, taskId_, dstAddr, srcAddr, size, RTSQ_A5_PART_ID, opcode, sqe);
+        cache.CaptureRtsqSqe(signature, sqe);
+    }
     HCCL_INFO("RtsqA5::SdmaReduce: streamId %u, taskId %u, srcAddr 0x%llx, dstAddr 0x%llx, size %u", streamId_, taskId_,
         srcAddr, dstAddr, size);
     RefreshInfo();
@@ -340,13 +395,13 @@ bool RtsqA5::IsRtsqQueueSpaceSufficient()
     return (availableSpace > pendingSqeCnt + 1);
 }
 
-HcclResult RtsqA5::SetPreStreamSyncReady() 
+HcclResult RtsqA5::SetPreStreamSyncReady()
 {
     isPreStreamSync = true;
     return HCCL_SUCCESS;
 }
 
-HcclResult RtsqA5::SetPreStreamSyncFin() 
+HcclResult RtsqA5::SetPreStreamSyncFin()
 {
     isPreStreamSync = false;
     return HCCL_SUCCESS;
@@ -360,7 +415,24 @@ bool RtsqA5::GetPreStreamSyncStatus()
 void RtsqA5::UbDbSend(const UbJettyLiteId &jettyLiteId, u16 piValue)
 {
     // piValue需要使用u16数据类型，保证自然增长，用于判断是否翻转
-    BuildA5SqeUbDbSend(streamId_, taskId_, jettyLiteId, piValue, GetCurrSqeBuffer());
+    u8 *sqe = GetCurrSqeBuffer();
+    auto &cache = hcomm::AicpuDescCache::GetInstance();
+    const bool cacheDoorbell = cache.ShouldCacheUdmaDoorbell();
+    if (cacheDoorbell) {
+        const auto signature = MakeUdmaDoorbellCacheSignature(this, jettyLiteId);
+        const hcomm::AicpuDescCacheEntry *entry = cache.TryReplay(signature);
+        if (entry != nullptr) {
+            CopyCachedRtsqSqe(*entry, sqe);
+            PatchA5SqeUbDbSend(taskId_, piValue, sqe);
+        } else {
+            BuildA5SqeUbDbSend(streamId_, taskId_, jettyLiteId, piValue, sqe);
+            cache.CaptureRtsqSqe(signature, sqe);
+        }
+        cache.FinishUdmaDoorbell();
+    } else {
+        BuildA5SqeUbDbSend(streamId_, taskId_, jettyLiteId, piValue, sqe);
+        cache.FinishUdmaDoorbell();
+    }
     HCCL_INFO("RtsqA5::UbDbSend: piValue(UbPi):%u, SqTail(Rtsq Pi):%u", piValue, sqTail_);
     RefreshInfo();
 }
