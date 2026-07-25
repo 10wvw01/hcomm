@@ -110,7 +110,7 @@ HcclResult HcclGetDeviceId(void)
     CHK_PRT_RET(static_cast<u32>(g_hcclDeviceId) >= maxDeviceNum,
         HCCL_WARNING("[HcclGetDeviceId]deviceLogicId[%d] is bigger than maxDeviceNum:[%u]",
         g_hcclDeviceId, maxDeviceNum), HCCL_E_INTERNAL);
-    HCCL_INFO("[HcclGetDeviceId] deviceLogicId[%d] ", g_hcclDeviceId);
+    HCCL_INFO("[HcclGetDeviceId] deviceLogicId[%d]", g_hcclDeviceId);
     return HCCL_SUCCESS;
 }
 
@@ -127,7 +127,7 @@ HcclOpInfoCtx &GetHcclExistDeviceOpInfoCtx(void)
     std::lock_guard<std::mutex> lock(g_opHcomInfosMutex);
     auto &opHcomInfo = GetOpHcomInfo(g_hcclDeviceId);
     if (!opHcomInfo.isUsed) {
-        HCCL_INFO("[GetHcclOpInfoCtx] Set device, use g_hcclDeviceId[%d] ", g_hcclDeviceId);
+        HCCL_INFO("[GetHcclOpInfoCtx] Set device, use g_hcclDeviceId[%d]", g_hcclDeviceId);
         auto &backUpOpHcomInfo = GetOpHcomInfo(MAX_MODULE_DEVICE_NUM);
         if (backUpOpHcomInfo.isUsed) {
             g_hcclDeviceId = MAX_MODULE_DEVICE_NUM;
@@ -152,7 +152,7 @@ HcclOpInfoCtx &GetHcclOpInfoCtx(void)
         auto &opHcomInfo = GetOpHcomInfo(i);
         if (opHcomInfo.isUsed) {
             g_hcclDeviceId = i;
-            HCCL_INFO("[GetHcclOpInfoCtx] Not set device, Used g_hcclDeviceId[%u] ", i);
+            HCCL_INFO("[GetHcclOpInfoCtx] Not set device, Used g_hcclDeviceId[%u]", i);
             return opHcomInfo;
         }
     }
@@ -210,7 +210,7 @@ HcclResult HcclGetCommAll(uint32_t ndev, int32_t *devices, HcclComm *comms)
     for (uint32_t rankId = 0; rankId < ndev; rankId++) {
         threads[rankId].reset(new (std::nothrow) std::thread(&GetDeviceComm, ndev, std::ref(rootHandle), rankId,
             devices[rankId], std::ref(comms[rankId])));
-        CHK_PRT_RET(!threads[rankId], HCCL_ERROR("[HcclGetCommAll]threads[%u] reset failed ", rankId), HCCL_E_INTERNAL);
+        CHK_PRT_RET(!threads[rankId], HCCL_ERROR("[HcclGetCommAll]threads[%u] reset failed", rankId), HCCL_E_INTERNAL);
     }
     for (uint32_t i = 0; i < ndev; i++) {
         threads[i]->join();
@@ -284,7 +284,7 @@ HcclResult HcclGetCollCommAll(uint32_t ndev, int32_t *devices, HcclComm *comms)
     for (uint32_t rankId = 0; rankId < ndev; rankId++) {
         threads[rankId].reset(new (std::nothrow) std::thread(&GetDeviceCollComm, rankId, config,
             devices[rankId], std::ref(comms[rankId])));
-        CHK_PRT_RET(!threads[rankId], HCCL_ERROR("[HcclGetCollCommAll]threads[%u] reset failed ", rankId), HCCL_E_INTERNAL);
+        CHK_PRT_RET(!threads[rankId], HCCL_ERROR("[HcclGetCollCommAll]threads[%u] reset failed", rankId), HCCL_E_INTERNAL);
     }
     for (uint32_t i = 0; i < ndev; i++) {
         threads[i]->join();
@@ -332,7 +332,7 @@ HcclResult HcclCollCommInitAll(uint32_t ndev, int32_t *devices, HcclComm *comms)
     std::unique_ptr<std::thread> getCommThread;
     getCommThread.reset(new (std::nothrow) std::thread(
         [=, &threadResult]() { threadResult = std::async(std::launch::async, HcclGetCollCommAll, ndev, devices, comms); }));
-    CHK_PRT_RET(!getCommThread, HCCL_ERROR("[HcclCollCommInitAll]thread reset failed "), HCCL_E_INTERNAL);
+    CHK_PRT_RET(!getCommThread, HCCL_ERROR("[HcclCollCommInitAll]thread reset failed"), HCCL_E_INTERNAL);
     getCommThread->join();
 
     HcclResult ret = threadResult.get();
@@ -383,7 +383,7 @@ HcclResult HcclCommInitAll(uint32_t ndev, int32_t *devices, HcclComm *comms)
     std::unique_ptr<std::thread> getCommThread;
     getCommThread.reset(new (std::nothrow) std::thread(
         [=, &threadResult]() { threadResult = std::async(std::launch::async, HcclGetCommAll, ndev, devices, comms); }));
-    CHK_PRT_RET(!getCommThread, HCCL_ERROR("[HcclCommInitAll]thread reset failed "), HCCL_E_INTERNAL);
+    CHK_PRT_RET(!getCommThread, HCCL_ERROR("[HcclCommInitAll]thread reset failed"), HCCL_E_INTERNAL);
     getCommThread->join();
 
     HcclResult ret = threadResult.get();
@@ -642,9 +642,9 @@ HcclResult InitCommClusterInfo(std::string &rankTableM, const uint32_t rank, con
         CHK_PRT_BREAK(ret != HCCL_SUCCESS,
             HCCL_ERROR("[Init][CommClusterInfo]errNo[0x%016llx] set group topo info error.",
                 HCCL_ERROR_CODE(ret)), errorFlag = true);
-        ret = opBaseHcom.pComm->InitHccpChannel(); 
-        if (ret != HCCL_SUCCESS) { 
-            HCCL_WARNING("InitHccp channel unsuccessful ret:[%u].", ret); 
+        ret = opBaseHcom.pComm->InitHccpChannel();
+        if (ret != HCCL_SUCCESS) {
+            HCCL_WARNING("InitHccp channel unsuccessful ret:[%d].", ret);
         }				
     } while (0);
 
@@ -1072,7 +1072,7 @@ HcclResult HcclCreateSubCommConfigInner(hccl::hcclComm *globalComm, uint32_t ran
     const std::string commIdentifier = commConfig.GetConfigCommName();
     auto iter = opBaseHcom.opGroup2CommMap.find(commIdentifier);
     CHK_PRT_RET(iter != opBaseHcom.opGroup2CommMap.end(),
-        HCCL_ERROR("[%s]errNo[0x%016llx]The comm name[%s] already exists in Group2Comm map.",
+        HCCL_ERROR("[%s]errNo[0x%016llx] The comm name[%s] already exists in Group2Comm map.",
             __func__, HCCL_ERROR_CODE(HCCL_E_PARA), commIdentifier.c_str()),
         HCCL_E_PARA);
 
@@ -1315,7 +1315,7 @@ HcclResult HcclGetRootInfo(HcclRootInfo *rootInfo)
     EXCEPTION_CATCH((topoDetectServer = std::make_shared<TopoInfoDetect>()),
         return HCCL_E_MEMORY);
     HcclResult ret = topoDetectServer->SetupServer(rootHandle);
-        CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[%s][%s]%s failed, ret[%u]",
+        CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("[%s][%s]%s failed, ret[%d]",
             LOG_KEYWORDS_INIT_GROUP.c_str(), LOG_KEYWORDS_RANKTABLE_DETECT.c_str(), __func__, ret), ret);
 
     if (sizeof(HcclRootHandle) > HCCL_ROOT_INFO_BYTES) {
@@ -1835,7 +1835,7 @@ HcclResult HcclCommInitRootInfoInner(uint32_t nRanks, const HcclRootInfo *rootIn
     HCCL_INFO("HCCL nslbdp entry InitCommRootInfo.");
     ret = InitCommRootInfo(nRanks, rank, rootHandle, commConfig, comm);
     CHK_PRT_RET(ret != HCCL_SUCCESS,
-        HCCL_ERROR("[Init][CommRootInfoConfig]errNo[0x%016llx]HcclCommInitRootInfo failed.",
+        HCCL_ERROR("[Init][CommRootInfoConfig]errNo[0x%016llx] HcclCommInitRootInfo failed.",
         HCCL_ERROR_CODE(ret)),
         ret);
 
@@ -2112,7 +2112,7 @@ HcclResult HcclBroadcastInner(void *buf, uint64_t count, HcclDataType dataType, 
         info.comm = comm;
         info.stream = stream;
         CHK_RET(taskAppend(comm, info));
-        HCCL_INFO("[HcclBroadcast] Finish taskAppend, count [%d] dataType [%s] root [%u]", count, GetDataTypeEnumStr(dataType).c_str(), root);
+        HCCL_INFO("[HcclBroadcast] Finish taskAppend, count [%llu] dataType [%s] root [%u]", count, GetDataTypeEnumStr(dataType).c_str(), root);
         return HCCL_SUCCESS;
     }
 
@@ -2245,7 +2245,7 @@ HcclResult HcclReduceScatterInner(void *sendBuf, void *recvBuf, uint64_t recvCou
         info.comm = comm;
         info.stream = stream;
         CHK_RET(taskAppend(comm, info));
-        HCCL_INFO("[HcclReduceScatter] Finish taskAppend, count [%d] dataType [%s]", recvCount, GetDataTypeEnumStr(dataType).c_str());
+        HCCL_INFO("[HcclReduceScatter] Finish taskAppend, count [%llu] dataType [%s]", recvCount, GetDataTypeEnumStr(dataType).c_str());
 	    return HCCL_SUCCESS;
     }
 
@@ -2373,7 +2373,7 @@ HcclResult HcclReduceScatterVInner(void *sendBuf, const void *sendCounts, const 
         info.comm = comm;
         info.stream = stream;
         CHK_RET(taskAppend(comm, info));
-        HCCL_INFO("[HcclReduceScatterV] Finish taskAppend, recvCount [%d] dataType [%s]", recvCount, GetDataTypeEnumStr(dataType).c_str());
+        HCCL_INFO("[HcclReduceScatterV] Finish taskAppend, recvCount [%llu] dataType [%s]", recvCount, GetDataTypeEnumStr(dataType).c_str());
 	    return HCCL_SUCCESS;
     }
 
@@ -2532,7 +2532,7 @@ HcclResult HcclScatterInner(void *sendBuf, void *recvBuf, uint64_t recvCount, Hc
         info.comm = comm;
         info.stream = stream;
         CHK_RET(taskAppend(comm, info));
-        HCCL_INFO("[HcclScatter] Finish taskAppend, recvCount [%d] dataType [%s]", recvCount, GetDataTypeEnumStr(dataType).c_str());
+        HCCL_INFO("[HcclScatter] Finish taskAppend, recvCount [%llu] dataType [%s]", recvCount, GetDataTypeEnumStr(dataType).c_str());
 	    return HCCL_SUCCESS;
     }
 
@@ -2674,7 +2674,7 @@ HcclResult HcclAllGatherInner(void *sendBuf, void *recvBuf, uint64_t sendCount, 
         info.comm = comm;
         info.stream = stream;
         CHK_RET(taskAppend(comm, info));
-        HCCL_INFO("[HcclAllGather] Finish taskAppend, sendCount [%d] dataType [%s]", sendCount, GetDataTypeEnumStr(dataType).c_str());
+        HCCL_INFO("[HcclAllGather] Finish taskAppend, sendCount [%llu] dataType [%s]", sendCount, GetDataTypeEnumStr(dataType).c_str());
 	    return HCCL_SUCCESS;
     }
 
@@ -2791,7 +2791,7 @@ HcclResult HcclAllGatherVInner(void *sendBuf, uint64_t sendCount, void *recvBuf,
         info.comm = comm;
         info.stream = stream;
         CHK_RET(taskAppend(comm, info));
-        HCCL_INFO("[HcclAllGatherV] Finish taskAppend, sendCount [%d] dataType [%s]", sendCount, GetDataTypeEnumStr(dataType).c_str());
+        HCCL_INFO("[HcclAllGatherV] Finish taskAppend, sendCount [%llu] dataType [%s]", sendCount, GetDataTypeEnumStr(dataType).c_str());
 	    return HCCL_SUCCESS;
     }
 
@@ -2929,7 +2929,7 @@ HcclResult HcclSendInner(void* sendBuf, uint64_t count, HcclDataType dataType, u
         info.comm = comm;
         info.stream = stream;
         CHK_RET(taskAppend(comm, info));
-        HCCL_INFO("[HcclSend] Finish taskAppend, count [%lld] dataType [%s] destRank [%u]", count, GetDataTypeEnumStr(dataType).c_str(), destRank);
+        HCCL_INFO("[HcclSend] Finish taskAppend, count [%llu] dataType [%s] destRank [%u]", count, GetDataTypeEnumStr(dataType).c_str(), destRank);
         return HCCL_SUCCESS;
     }
 
@@ -3030,7 +3030,7 @@ HcclResult HcclRecvInner(void* recvBuf, uint64_t count, HcclDataType dataType, u
         info.comm = comm;
         info.stream = stream;
         CHK_RET(taskAppend(comm, info));
-        HCCL_INFO("[HcclRecv] Finish taskAppend, count [%d] dataType [%s] srcRank [%u]", count, GetDataTypeEnumStr(dataType).c_str(), srcRank);
+        HCCL_INFO("[HcclRecv] Finish taskAppend, count [%llu] dataType [%s] srcRank [%u]", count, GetDataTypeEnumStr(dataType).c_str(), srcRank);
 	    return HCCL_SUCCESS;
     }
 
@@ -3589,7 +3589,7 @@ HcclResult HcclAlltoAllInner(const void *sendBuf, uint64_t sendCount, HcclDataTy
         std::vector<std::string>({"HcclAlltoAllInner", "nullptr", "recvBuf", "non-null pointer"}));
     CHK_PTR_NULL(recvBuf);
     CHK_PRT_RET(sendCount != recvCount,
-        HCCL_ERROR("sendCount[%lu] and recvCount[%lu] are not equal, please check params",
+        HCCL_ERROR("sendCount[%llu] and recvCount[%llu] are not equal, please check params",
             sendCount, recvCount), HCCL_E_PARA);
     CHK_PRT_RET(sendType != recvType,
         HCCL_ERROR("sendType[%s] and recvType[%s] are not equal, please check params",
@@ -3615,7 +3615,7 @@ HcclResult HcclAlltoAllInner(const void *sendBuf, uint64_t sendCount, HcclDataTy
         info.comm = comm;
         info.stream = stream;
         CHK_RET(taskAppend(comm, info));
-        HCCL_INFO("[HcclAlltoAll] Finish taskAppend, sendCount [%d] sendType [%s] recvCount [%d] recvType [%s]", sendCount, GetDataTypeEnumStr(sendType).c_str(), recvCount, GetDataTypeEnumStr(recvType).c_str());
+        HCCL_INFO("[HcclAlltoAll] Finish taskAppend, sendCount [%llu] sendType [%s] recvCount [%llu] recvType [%s]", sendCount, GetDataTypeEnumStr(sendType).c_str(), recvCount, GetDataTypeEnumStr(recvType).c_str());
 	    return HCCL_SUCCESS;
     }
     
@@ -3993,7 +3993,7 @@ HcclResult HcclReduceInner(void *sendBuf, void *recvBuf, uint64_t count, HcclDat
         info.comm = comm;
         info.stream = stream;
         CHK_RET(taskAppend(comm, info));
-        HCCL_INFO("[HcclReduce] Finish taskAppend, count [%d] dataType [%s]", count, GetDataTypeEnumStr(dataType).c_str());
+        HCCL_INFO("[HcclReduce] Finish taskAppend, count [%llu] dataType [%s]", count, GetDataTypeEnumStr(dataType).c_str());
 	    return HCCL_SUCCESS;
     }
 
@@ -4284,7 +4284,7 @@ HcclResult RunGather(u64 *sendCounts, u64 *sdispls, void *sendDevBuf, GatherPara
 
     // 构造入参
     auto ret = memset_s(sendCounts, gatherPara.rankSize * sizeof(u64), 0, gatherPara.rankSize * sizeof(u64));
-    CHK_PRT_RET(ret != EOK, HCCL_ERROR("[Exec][EnqueueGatherAlltoAllV] mem set failed, count[%lld]",
+    CHK_PRT_RET(ret != EOK, HCCL_ERROR("[Exec][EnqueueGatherAlltoAllV] mem set failed, count[%zu]",
         gatherPara.rankSize * sizeof(u64)), HCCL_E_SYSCALL);
     u64 prevNum = 0;
     u64 nextNum = 0;
@@ -4297,7 +4297,7 @@ HcclResult RunGather(u64 *sendCounts, u64 *sdispls, void *sendDevBuf, GatherPara
     }
 
     ret = memset_s(sdispls, gatherPara.rankSize * sizeof(u64), 0, gatherPara.rankSize * sizeof(u64));
-    CHK_PRT_RET(ret != EOK, HCCL_ERROR("[Exec][EnqueueGatherAlltoAllV] mem set failed, count[%lld]",
+    CHK_PRT_RET(ret != EOK, HCCL_ERROR("[Exec][EnqueueGatherAlltoAllV] mem set failed, count[%zu]",
         gatherPara.rankSize * sizeof(u64)), HCCL_E_SYSCALL);
     u64 displ = 0;
     for (u32 i = 0; i < gatherPara.rankSize; i++) {
@@ -4989,7 +4989,7 @@ HcclResult HcclCommSetMemoryRange(HcclComm comm, void *baseVirPtr, size_t size, 
     hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);
     CHK_RET(hcclComm->SetMemoryRange(baseVirPtr, size, alignment, flags));
     HcclUs endut = TIME_NOW();
-    HCCL_RUN_INFO("HcclCommSetMemoryRange:success, take time:[%lld]us, comm[%s] basePtr[%p] size[%lu] alignment[%lu] flags[%lu]",
+    HCCL_RUN_INFO("HcclCommSetMemoryRange:success, take time:[%lld]us, comm[%s] basePtr[%p] size[%zu] alignment[%zu] flags[%llu]",
         DURATION_US(endut - startut).count(), hcclComm->GetIdentifier().c_str(), baseVirPtr, size, alignment, flags);
     return HCCL_SUCCESS;
 }
@@ -5040,8 +5040,8 @@ HcclResult HcclCommActivateCommMemory(HcclComm comm, void *virPtr, size_t size, 
     hccl::hcclComm *hcclComm = static_cast<hccl::hcclComm *>(comm);
     CHK_RET(hcclComm->ActivateCommMemory(virPtr, size, offset, handle, flags));
     HcclUs endut = TIME_NOW();
-    HCCL_RUN_INFO("HcclCommActivateCommMemory:success, take time:[%lld]us, comm[%s] virPtr[%p] size[%lu] offset[%lu] "
-        "handle[%p] flags[%lu]", DURATION_US(endut - startut).count(), hcclComm->GetIdentifier().c_str(), virPtr, size,
+    HCCL_RUN_INFO("HcclCommActivateCommMemory:success, take time:[%lld]us, comm[%s] virPtr[%p] size[%zu] offset[%zu] "
+        "handle[%p] flags[%llu]", DURATION_US(endut - startut).count(), hcclComm->GetIdentifier().c_str(), virPtr, size,
         offset, handle, flags);
     return HCCL_SUCCESS;
 }
@@ -5098,7 +5098,7 @@ HcclResult HcclCommWorkingDevNicSet(HcclComm comm, uint32_t *ranks, bool *useBac
         std::vector<std::string>({"HcclCommWorkingDevNicSet", "nullptr", "useBackup", "non-null pointer"}));
     CHK_PTR_NULL(useBackup);
     HcclResult ret = hcclComm->SwitchNic(nRanks, ranks, useBackup);
-    CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("HcclCommWorkingDevNicSet fail, comm[%s], rank[%u], ret[%u]",
+    CHK_PRT_RET(ret != HCCL_SUCCESS, HCCL_ERROR("HcclCommWorkingDevNicSet fail, comm[%s], rank[%u], ret[%d]",
         hcclComm->GetIdentifier().c_str(), localRank, ret), ret);
 
     HCCL_RUN_INFO("HcclCommWorkingDevNicSet success, comm[%s], rank[%u], nRanks[%u] switch nic success.",
@@ -5245,7 +5245,7 @@ HcclResult CommGetCCLBufSizeCfg(HcclComm comm, uint64_t *cclBufSize)
         buffSize = hcclComm->GetConfigInCCLbufferSize();
     }
     *cclBufSize = buffSize;
-    HCCL_RUN_INFO("CommGetCCLBufSizeCfg success, comm[%s], size[%u]", hcclComm->GetIdentifier().c_str(), buffSize);
+    HCCL_RUN_INFO("CommGetCCLBufSizeCfg success, comm[%s], size[%llu B]", hcclComm->GetIdentifier().c_str(), buffSize);
     return HCCL_SUCCESS;
 }
 

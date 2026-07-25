@@ -179,3 +179,16 @@ TEST_F(HcclAlltoAllTest, Ut_HcclAlltoAll_When_GroupModeSuccess_Expect_ReturnIsHC
     hcclGroupDepth = 0;
     UT_UNSET_SENDBUF_RECVBUF_COMM_STREAM_WITHSTREAMSYNCHRONIZEFIRST(comm, stream);
 }
+
+TEST_F(HcclAlltoAllTest, Ut_HcclAlltoAll_When_LargeCountTypeNotEqual_Expect_ReturnIsHCCL_E_PARA)
+{
+    u64 largeCount = 0x100000000ULL;
+    UT_SET_SENDBUF_COUNT_RECVBUF_COUNT(HCCL_COM_DATA_SIZE, largeCount, HCCL_COM_DATA_SIZE, largeCount);
+    UT_COMM_CREATE_DEFAULT(comm);
+    UT_STREAM_CREATE_DEFAULT(stream);
+
+    HcclResult ret = HcclAlltoAllInner(sendBuf, sendCount, HCCL_DATA_TYPE_INT32, recvBuf, recvCount, HCCL_DATA_TYPE_INT8, comm, stream);
+    EXPECT_EQ(ret, HCCL_E_PARA);
+
+    UT_UNSET_SENDBUF_RECVBUF_COMM_STREAM_WITHSTREAMSYNCHRONIZEFIRST(comm, stream);
+}

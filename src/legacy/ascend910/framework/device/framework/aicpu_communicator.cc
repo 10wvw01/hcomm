@@ -4312,7 +4312,7 @@ void HcclCommAicpu::RecordReportStatus(dfx::ReportStatus status)
         reportStatusQueue_.pop();
     }
     reportStatusQueue_.push(status);
-    HCCL_INFO("[HcclCommAicpu][RecordReportStatus]push[%u], retry queue size()[%u]", status, reportStatusQueue_.size());
+    HCCL_INFO("[HcclCommAicpu][RecordReportStatus]push[%u], retry queue size()[%zu]", status, reportStatusQueue_.size());
 }
 
 void HcclCommAicpu::GetReportStatusQueue(std::queue<dfx::ReportStatus> &reportStatusQue)
@@ -4583,7 +4583,7 @@ HcclResult HcclCommAicpu::InitBatchSendRecvOpId(const OpParam &param, AlgResourc
     u32 iter = param.BatchSendRecvDataDes.curIterNum;
     std::vector<std::vector<HcclSendRecvItem *>> &pairs = bsrSendRecvPairs_;
     CHK_PRT_RET((pairs.size() <= iter),
-        HCCL_ERROR("batchsendrecv sendrecv pairs size[%u] less than or equal to curiter[%u]", pairs.size(), iter),
+        HCCL_ERROR("batchsendrecv sendrecv pairs size[%zu] less than or equal to curiter[%u]", pairs.size(), iter),
         HCCL_E_INTERNAL);
 
     for (auto &pair : pairs[iter]) {

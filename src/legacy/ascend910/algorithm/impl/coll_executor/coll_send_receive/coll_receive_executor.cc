@@ -136,8 +136,8 @@ HcclResult CollReceiveExecutor::RunLoop(OpParam &param, AlgResourceResponse &alg
             DeviceMem outMem(curOutputPtr, curSize);
             ret = RunTemplate(param, outCommMem);
             CHK_PRT_RET(ret != HCCL_SUCCESS,
-                HCCL_ERROR("errNo[0x%016llx] RecvOutPlace: recv error, tag[%s], ptr[%p], count[%llu], dataType[%d]",
-                HCCL_ERROR_CODE(ret), param.tag.c_str(), curOutputPtr, curCount, param.DataDes.dataType),
+                HCCL_ERROR("errNo[0x%016llx] RecvOutPlace: recv error, tag[%s], ptr[%p], count[%llu], dataType[%s]",
+                HCCL_ERROR_CODE(ret), param.tag.c_str(), curOutputPtr, curCount, GetDataTypeEnumStr(param.DataDes.dataType).c_str()),
                 ret);
             CHK_RET(HcclD2DMemcpyAsync(dispatcher_, outMem, outCommMem, param.stream));
             HCCL_DEBUG("[CollReceiveExecutor][RunLoop]copy from ccl output to user output.");
@@ -146,8 +146,8 @@ HcclResult CollReceiveExecutor::RunLoop(OpParam &param, AlgResourceResponse &alg
             DeviceMem outMem(curOutputPtr, curSize);
             ret = RunTemplate(param, outMem);
             CHK_PRT_RET(ret != HCCL_SUCCESS,
-                HCCL_ERROR("errNo[0x%016llx] RecvOutPlace: recv error, tag[%s], ptr[%p], count[%llu], dataType[%d]",
-                HCCL_ERROR_CODE(ret), param.tag.c_str(), curOutputPtr, curCount, param.DataDes.dataType),
+                HCCL_ERROR("errNo[0x%016llx] RecvOutPlace: recv error, tag[%s], ptr[%p], count[%llu], dataType[%s]",
+                HCCL_ERROR_CODE(ret), param.tag.c_str(), curOutputPtr, curCount, GetDataTypeEnumStr(param.DataDes.dataType).c_str()),
                 ret);
             HCCL_DEBUG("[CollReceiveExecutor][RunLoop]copy from ccl input to user output.");
         }

@@ -825,8 +825,8 @@ HcclResult HcomGetWorldRankFromGroupRank(const char *group, u32 groupRank, u32 *
     }
     std::string strGroup = (group == nullptr) ? HCCL_WORLD_GROUP : group;
     CHK_RET(GetGroupRankInfo(strGroup.c_str(), RankInfoType::WORLD_RANK_ID_BY_GROUP, groupRank, worldRank));
-    HCCL_INFO("hcom get world rank success, group[%s], groupRank[%u], worldRank[%p]", strGroup.c_str(), groupRank,
-        worldRank);
+    HCCL_INFO("hcom get world rank success, group[%s], groupRank[%u], worldRank[%u]", strGroup.c_str(), groupRank,
+        *worldRank);
     return HCCL_SUCCESS;
 }
 
@@ -865,8 +865,8 @@ HcclResult HcomGetGroupRankFromWorldRank(u32 worldRank, const char *group, u32 *
         return HCCL_E_PARA;
     }
     CHK_RET(GetGroupRankInfo(strGroup.c_str(), RankInfoType::GROUP_RANK_ID_BY_WORLD, worldRank, groupRank));
-    HCCL_INFO("hcom get group rank success, group[%s], worldRank[%u], groupRank[%p]", strGroup.c_str(), worldRank,
-        groupRank);
+    HCCL_INFO("hcom get group rank success, group[%s], worldRank[%u], groupRank[%u]", strGroup.c_str(), worldRank,
+        *groupRank);
     return HCCL_SUCCESS;
 }
 
@@ -1227,8 +1227,8 @@ HcclResult HcomSetGradFusionBySize(const char *group, u32 segmentNum, const floa
 
     for (u32 sizeIdx = 0; sizeIdx < segmentNum; sizeIdx++) {
         bRet = sizeList[sizeIdx] < 0;
-        CHK_PRT_RET(bRet, HCCL_ERROR("[Set][GradFusionBySize]errNo[0x%016llx] sizeList[%u] less than zero",
-            HCOM_ERROR_CODE(HCCL_E_PARA), sizeIdx), HCCL_E_PARA);
+        CHK_PRT_RET(bRet, HCCL_ERROR("[Set][GradFusionBySize]errNo[0x%016llx] sizeList[%u] less than zero, value[%f]",
+            HCOM_ERROR_CODE(HCCL_E_PARA), sizeIdx, sizeList[sizeIdx]), HCCL_E_PARA);
         tempList.push_back(sizeList[sizeIdx]);
         sizeTotal += sizeList[sizeIdx];
     }

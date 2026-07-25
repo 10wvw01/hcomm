@@ -32,7 +32,7 @@ bool GetDebugConfigInited();
     if (UNLIKELY((hccl::GetDebugConfig() & config) != 0)) {                        \
         const char* configName = #config;                                                     \
         LOG_FUNC((static_cast<u32>(HCCL)) | RUN_LOG_MASK, HCCL_LOG_INFO, "[%s:%d] [%u] [%s]: " format,            \
-            __FILE__, __LINE__, syscall(SYS_gettid), configName, ##__VA_ARGS__);              \
+            __FILE__, __LINE__, static_cast<u32>(syscall(SYS_gettid)), configName, ##__VA_ARGS__);              \
     } else if (UNLIKELY(HcclCheckLogLevel(HCCL_LOG_INFO))) {                                  \
         HCCL_LOG_PRINT(HCCL, HCCL_LOG_INFO, format, ##__VA_ARGS__);                           \
     }                                                                                         \
@@ -42,7 +42,7 @@ bool GetDebugConfigInited();
     if (UNLIKELY((hccl::GetDebugConfig() & config) != 0)) {                        \
         const char* configName = #config;                                                     \
         LOG_FUNC((static_cast<u32>(HCCL)) | RUN_LOG_MASK, HCCL_LOG_INFO, "[%s:%d] [%u] [%s]: " format,            \
-            __FILE__, __LINE__, syscall(SYS_gettid), configName, ##__VA_ARGS__);              \
+            __FILE__, __LINE__, static_cast<u32>(syscall(SYS_gettid)), configName, ##__VA_ARGS__);              \
     } else if (UNLIKELY(HcclCheckLogLevel(HCCL_LOG_DEBUG))) {                                 \
         HCCL_LOG_PRINT(HCCL, HCCL_LOG_DEBUG, format, ##__VA_ARGS__);                          \
     }                                                                                         \
@@ -52,7 +52,7 @@ bool GetDebugConfigInited();
 #define HCCL_ENTRY_INFO(opEntry, format,...) do {                                             \
     if (UNLIKELY(opEntry)) {                                                                  \
         LOG_FUNC((static_cast<u32>(HCCL)) | RUN_LOG_MASK, HCCL_LOG_INFO, "[%s:%d] [%u]: " format,            \
-            __FILE__, __LINE__, syscall(SYS_gettid), ##__VA_ARGS__);              \
+            __FILE__, __LINE__, static_cast<u32>(syscall(SYS_gettid)), ##__VA_ARGS__);              \
     } else if (UNLIKELY(HcclCheckLogLevel(HCCL_LOG_INFO))) {                                  \
         HCCL_LOG_PRINT(HCCL, HCCL_LOG_INFO, format, ##__VA_ARGS__);                           \
     }                                                                                         \

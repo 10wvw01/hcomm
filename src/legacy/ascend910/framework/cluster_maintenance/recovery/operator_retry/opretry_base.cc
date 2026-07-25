@@ -253,8 +253,8 @@ HcclResult OpRetryBase::CheckMaxRetryCnt(const RetryInfo &retryInfo, const std::
 HcclResult OpRetryBase::CheckLinkStates(const RetryInfo &retryInfo)
 {
     if (retryInfo.linkState == false) {
-        HCCL_ERROR("[OpRetry][CheckLinkStates]hccl aicpu can not retry, the linkState[%u] of rank[%u] with IpInfo[%s] "
-            "should be %u", retryInfo.linkState, retryInfo.rankId, retryInfo.dfxIpInfo, true);
+        HCCL_ERROR("[OpRetry][CheckLinkStates]hccl aicpu can not retry, the linkState[%d] of rank[%u] with IpInfo[%s] "
+            "should be %d", retryInfo.linkState, retryInfo.rankId, retryInfo.dfxIpInfo, true);
         return HCCL_E_PARA;
     }
     return HCCL_SUCCESS;
@@ -340,7 +340,7 @@ HcclResult OpRetryBase::ClearStream(std::shared_ptr<HcclOpStreamRes> opStreamPtr
     for (auto it = opStreamPtr_->begin(); it != opStreamPtr_->end(); it++) {
         const std::string &tag = it->first;
         std::vector<Stream> &streams = it->second;
-        HCCL_RUN_INFO("[OpRetry][Agent]ClearStream clearStep:%u, tag:%u", clearStep, tag.c_str());
+        HCCL_RUN_INFO("[OpRetry][Agent]ClearStream clearStep:%u, tag:%s", clearStep, tag.c_str());
         for (auto &stream : streams) {
             HCCL_RUN_INFO("[OpRetry][Agent]ClearStream streamId:%u", stream.id());
             HcclResult ret = StreamClear(stream.ptr(), clearStep);
@@ -383,7 +383,7 @@ HcclResult OpRetryBase::ClearStreamWithOpId(std::shared_ptr<HcclOpStreamRes> opS
         for (auto it = opStreamPtr_->begin(); it != opStreamPtr_->end(); it++) {
             const std::string &tag = it->first;
             std::vector<Stream> &streams = it->second;
-            HCCL_RUN_INFO("[OpRetry][Agent]ClearStream clearStep:%u, tag:%u", clearStep, tag.c_str());
+            HCCL_RUN_INFO("[OpRetry][Agent]ClearStream clearStep:%u, tag:%s", clearStep, tag.c_str());
             for (auto &stream : streams) {
                 HCCL_RUN_INFO("[OpRetry][Agent]ClearStream streamId:%u", stream.id());
                 HcclResult ret = StreamClear(stream.ptr(), clearStep);

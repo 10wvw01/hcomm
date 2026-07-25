@@ -76,6 +76,19 @@ public:
     HcclResult TestWaitCommandWithOpId(std::shared_ptr<HcclSocket> socket, RetryCommandInfo &commandInfo) {
         return WaitCommandWithOpId(socket, commandInfo);
     }
+
+    HcclResult TestCheckLinkStates(const RetryInfo &retryInfo) {
+        return CheckLinkStates(retryInfo);
+    }
+
+    HcclResult TestClearStream(std::shared_ptr<HcclOpStreamRes> opStreamPtr_, HcclRtStreamClearStep clearStep) {
+        return ClearStream(opStreamPtr_, clearStep);
+    }
+
+    HcclResult TestClearStreamWithOpId(std::shared_ptr<HcclOpStreamRes> opStreamPtr_,
+        HcclRtStreamClearStep clearStep, HcclOpIdentifier &opId, HcclOpIdentifier &curOpId) {
+        return ClearStreamWithOpId(opStreamPtr_, clearStep, opId, curOpId);
+    }
 };
 
 TEST_F(RetryBaseTest, WaitResponse_Success_Expect_HcclSuccess)
@@ -124,4 +137,69 @@ TEST_F(RetryBaseTest, WaitCommandWithOpId_Success_Expect_HcclSuccess)
     RetryCommandInfo commandInfo;
     HcclResult ret = retryBase.TestWaitCommandWithOpId(socket, commandInfo);
     EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(RetryBaseTest, CheckLinkStates_LinkStateTrue_Expect_Success)
+{
+    RetryBaseSon retryBase;
+    RetryInfo retryInfo;
+    retryInfo.linkState = true;
+    retryInfo.rankId = 0;
+
+    HcclResult ret = retryBase.TestCheckLinkStates(retryInfo);
+    EXPECT_EQ(ret, HCCL_SUCCESS);
+}
+
+TEST_F(RetryBaseTest, CheckLinkStates_LinkStateFalse_Expect_HCCL_E_PARA)
+{
+    RetryBaseSon retryBase;
+    RetryInfo retryInfo;
+    retryInfo.linkState = false;
+    retryInfo.rankId = 1;
+    strcpy_s(retryInfo.dfxIpInfo, OPRETRY_DFX_IPINFO_LENGTH, "10.0.0.1");
+
+    HcclResult ret = retryBase.TestCheckLinkStates(retryInfo);
+    EXPECT_EQ(ret, HCCL_E_PARA);
+}
+
+TEST_F(RetryBaseTest, ClearStream_NullStreamPtr_Expect_HCCL_E_PTR)
+{
+    RetryBaseSon retryBase;
+    std::shared_ptr<HcclOpStreamRes> opStreamPtr = nullptr;
+
+    HcclResult ret = retryBase.TestClearStream(opStreamPtr, HcclRtStreamClearStep::HCCL_STREAM_STOP);
+    EXPECT_EQ(ret, HCCL_E_PTR);
+}
+
+TEST_F(RetryBaseTest, ClearStream_EmptyStreamMap_Expect_HCCL_E_PARA)
+{
+    RetryBaseSon retryBase;
+    auto opStreamPtr = std::make_shared<HcclOpStreamRes>();
+
+    HcclResult ret = retryBase.TestClearStream(opStreamPtr, HcclRtStreamClearStep::HCCL_STREAM_STOP);
+    EXPECT_EQ(ret, HCCL_E_PARA);
+}
+
+TEST_F(RetryBaseTest, ClearStreamWithOpId_EmptyStreamMap_Expect_HCCL_E_PARA)
+{
+    RetryBaseSon retryBase;
+    auto opStreamPtr = std::make_shared<HcclOpStreamRes>();
+    HcclOpIdentifier opId = {};
+    HcclOpIdentifier curOpId = {};
+
+    HcclResult ret = retryBase.TestClearStreamWithOpId(opStreamPtr,
+        HcclRtStreamClearStep::HCCL_STREAM_STOP, opId, curOpId);
+    EXPECT_EQ(ret, HCCL_E_PARA);
+}
+
+TEST_F(RetryBaseTest, ClearStreamWithOpId_NullStreamPtr_Expect_HCCL_E_PTR)
+{
+    RetryBaseSon retryBase;
+    std::shared_ptr<HcclOpStreamRes> opStreamPtr = nullptr;
+    HcclOpIdentifier opId = {};
+    HcclOpIdentifier curOpId = {};
+
+    HcclResult ret = retryBase.TestClearStreamWithOpId(opStreamPtr,
+        HcclRtStreamClearStep::HCCL_STREAM_CLEAR, opId, curOpId);
+    EXPECT_EQ(ret, HCCL_E_PTR);
 }

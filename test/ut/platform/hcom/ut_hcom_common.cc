@@ -158,3 +158,41 @@ TEST_F(HcomCommonTest, ut_hcom_common_HcomMc2AiCpuStreamAllocAndGet)
 
     GlobalMockObject::verify();
 }
+
+TEST_F(HcomCommonTest, ut_hcom_common_HcomGetSecAddrCopyFlag_Non910B_ReturnsFalse)
+{
+    bool ret = HcomGetSecAddrCopyFlag("Ascend910A");
+    EXPECT_EQ(ret, false);
+}
+
+TEST_F(HcomCommonTest, ut_hcom_common_HcomGetSecAddrCopyFlag_910B2_ReturnsTrue)
+{
+    bool ret = HcomGetSecAddrCopyFlag("Ascend910B2");
+    EXPECT_EQ(ret, true);
+}
+
+TEST_F(HcomCommonTest, ut_hcom_common_HcomGetSecAddrCopyFlag_910B_ReturnsTrue)
+{
+    bool ret = HcomGetSecAddrCopyFlag("Ascend910B");
+    EXPECT_EQ(ret, true);
+}
+
+TEST_F(HcomCommonTest, ut_hcom_common_HcomDestroyGroup_NullGroup_Expect_Error)
+{
+    HcclResult ret = HcomDestroyGroup(nullptr);
+    EXPECT_NE(ret, HCCL_SUCCESS);
+}
+
+TEST_F(HcomCommonTest, ut_hcom_common_HcomGetRankSize_NullGroup_Expect_Error)
+{
+    u32 rankSize = 0;
+    HcclResult ret = HcomGetRankSize(nullptr, &rankSize);
+    EXPECT_NE(ret, HCCL_SUCCESS);
+}
+
+TEST_F(HcomCommonTest, ut_hcom_common_HcomGetRankId_NullGroup_Expect_Error)
+{
+    u32 rankId = 0;
+    HcclResult ret = HcomGetRankId(nullptr, &rankId);
+    EXPECT_NE(ret, HCCL_SUCCESS);
+}

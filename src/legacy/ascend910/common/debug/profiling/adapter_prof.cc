@@ -71,7 +71,7 @@ uint64_t hrtMsprofSysCycleTime(void)
         return 0;
     }
     u64 ret = DlProfFunction::GetInstance().dlMsprofSysCycleTime();
-    HCCL_DEBUG("Call MsprofSysCycleTime, return value[%u]", ret);
+    HCCL_DEBUG("Call MsprofSysCycleTime, return value[%llu]", ret);
     return ret;
 }
 

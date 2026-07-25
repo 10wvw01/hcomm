@@ -41,17 +41,17 @@ void HcclAicpuUtils::PrintHcclCombinOpParam(const HccCommResParamTask &commParam
         return;
     }
     HCCL_INFO("HccCommResParamTask.workSpace %p", commParam.mc2WorkSpace.workSpace);
-    HCCL_INFO("HccCommResParamTask.workSpaceSize %lu", commParam.mc2WorkSpace.workSpaceSize);
+    HCCL_INFO("HccCommResParamTask.workSpaceSize %llu", commParam.mc2WorkSpace.workSpaceSize);
     HCCL_INFO("HccCommResParamTask.rankId %u", commParam.rankId);
     HCCL_INFO("HccCommResParamTask.rankNum %u", commParam.rankNum);
-    HCCL_INFO("HccCommResParamTask.winSize %lu", commParam.winSize);
+    HCCL_INFO("HccCommResParamTask.winSize %llu", commParam.winSize);
     for (uint32_t i = 0; i < AC_MAX_RANK_NUM; i++) {
         HCCL_INFO("HccCommResParamTask.windowsIn[%u] %p, windowsOut[%u] %p",
             i, commParam.windowsIn[i], i, commParam.windowsOut[i]);
     }
     for (uint32_t i = 0; i < AC_MAX_RANK_NUM; i++) {
         const HcclStreamInfo &sinfo = commParam.streamInfo[i];
-        HCCL_INFO("HccCommResParamTask.streamInfo[%u] streamId %d, sqId %u, cqId %lu logicCqid %u",
+        HCCL_INFO("HccCommResParamTask.streamInfo[%u] streamId %d, sqId %u, cqId %u logicCqid %u",
             i,
             sinfo.streamIds,
             sinfo.sqIds,
@@ -60,27 +60,27 @@ void HcclAicpuUtils::PrintHcclCombinOpParam(const HccCommResParamTask &commParam
     }
     for (uint32_t i = 0; i < AC_MAX_RANK_NUM * 2; i++) { // 2 is number of noIpcNotify
         const HcclSignalInfo &sinfo = commParam.signalInfo.noIpcNotifys[i];
-        HCCL_INFO("HccCommResParamTask.noIpcNotifys[%u] resId %lu, addr %p, devId %u, tsId %u, rankId %u", i,
+        HCCL_INFO("HccCommResParamTask.noIpcNotifys[%u] resId %llu, addr %p, devId %u, tsId %u, rankId %u", i,
             sinfo.resId, sinfo.addr, sinfo.devId, sinfo.tsId, sinfo.rankId);
     }
     for (uint32_t i = 0; i < AC_MAX_RANK_NUM * 4; i++) { // 4 is number of ipcNotifys
         const HcclSignalInfo &sinfo = commParam.signalInfo.ipcNotifys[i];
-        HCCL_INFO("HccCommResParamTask.ipcNotifys[%u] resId %lu, addr %p, devId %u, tsId %u, rankId %u", i,
+        HCCL_INFO("HccCommResParamTask.ipcNotifys[%u] resId %llu, addr %p, devId %u, tsId %u, rankId %u", i,
             sinfo.resId, sinfo.addr, sinfo.devId, sinfo.tsId, sinfo.rankId);
     }
     for (uint32_t i = 0; i < AC_MAX_RANK_NUM; i++) {
         const HcclSignalInfo &sinfo = commParam.signalInfo.noIpcEvents[i];
-        HCCL_INFO("HccCommResParamTask.noIpcEvents[%u] resId %lu, addr %p, devId %u, tsId %u, rankId %u", i,
+        HCCL_INFO("HccCommResParamTask.noIpcEvents[%u] resId %llu, addr %p, devId %u, tsId %u, rankId %u", i,
             sinfo.resId, sinfo.addr, sinfo.devId, sinfo.tsId, sinfo.rankId);
     }
 
     for (uint32_t i = 0; i < AICPU_OP_NOTIFY_NUM; i++) {
         const HcclSignalInfo &sinfo = commParam.signalInfo.aicpuOpNotify[i];
-        HCCL_INFO("HccCommResParamTask.aicpuOpNotify[%u] resId %lu, addr %p, devId %u, tsId %u, rankId %u", i,
+        HCCL_INFO("HccCommResParamTask.aicpuOpNotify[%u] resId %llu, addr %p, devId %u, tsId %u, rankId %u", i,
             sinfo.resId, sinfo.addr, sinfo.devId, sinfo.tsId, sinfo.rankId);
     }
     const auto &sigInfo = commParam.signalInfo.aicpuNotify;
-    HCCL_INFO("HccCommResParamTask.aicpuNotify resId %lu, addr %p, devId %u, tsId %u, rankId %u", sigInfo.resId,
+    HCCL_INFO("HccCommResParamTask.aicpuNotify resId %llu, addr %p, devId %u, tsId %u, rankId %u", sigInfo.resId,
         sigInfo.addr, sigInfo.devId, sigInfo.tsId, sigInfo.rankId);
     HCCL_INFO("HccCommResParamTask.determinism %u", commParam.config.deterministic);
     HCCL_INFO("HccCommResParamTask.overflowAddr %p", commParam.overFlowAddr);
@@ -96,9 +96,9 @@ void HcclAicpuUtils::PrintHcclOpResParam(const HcclOpResParam *resParam)
     HCCL_INFO("HcclOpResParam.rankId %u", resParam->localUsrRankId);
     HCCL_INFO("HcclOpResParam.rankNum %u", resParam->rankSize);
 
-    HCCL_INFO("HcclOpResParam.windowSize %lu", resParam->winSize);
+    HCCL_INFO("HcclOpResParam.windowSize %llu", resParam->winSize);
     HCCL_INFO("HcclOpResParam.workSpaceAddr %p", resParam->mc2WorkSpace.workSpace);
-    HCCL_INFO("HcclOpResParam.workSpaceSize %lu", resParam->mc2WorkSpace.workSpaceSize);
+    HCCL_INFO("HcclOpResParam.workSpaceSize %llu", resParam->mc2WorkSpace.workSpaceSize);
     for (uint32_t i = 0; i < resParam->localRes.streamNum; i++) {
         const auto streamInfo = resParam->localRes.streamParam[i].streamInfo;
         HCCL_INFO("HcclOpResParam.streamInfo[%u] streamId %d sqId %u cqId %u logicCqid %u", i, streamInfo.streamIds,
@@ -109,13 +109,13 @@ void HcclAicpuUtils::PrintHcclOpResParam(const HcclOpResParam *resParam)
               mainStreamInfo.sqIds, mainStreamInfo.cqIds, mainStreamInfo.logicCqids);
     for (uint32_t i = 0; i < resParam->localRes.signalNum; i++) {
         const auto &signals = resParam->localRes.localSignals[i];
-        HCCL_INFO("HcclOpResParam.localSignals[%u] resId %p addr %p devId %u tsId %u rankId %u", i, signals.resId,
+        HCCL_INFO("HcclOpResParam.localSignals[%u] resId %llu addr %p devId %u tsId %u rankId %u", i, signals.resId,
                   signals.addr, signals.devId, signals.tsId, signals.rankId);
     }
 
     for (uint32_t i = 0; i < AICPU_OP_NOTIFY_MAX_NUM; i++) {
         const auto &aicpuOpNotify = resParam->localRes.aicpuOpNotify[i];
-        HCCL_INFO("HcclOpResParam.aicpuOpNotify[%u] resId %p addr %p devId %u tsId %u rankId %u", i, aicpuOpNotify.resId,
+        HCCL_INFO("HcclOpResParam.aicpuOpNotify[%u] resId %llu addr %p devId %u tsId %u rankId %u", i, aicpuOpNotify.resId,
                   aicpuOpNotify.addr, aicpuOpNotify.devId, aicpuOpNotify.tsId, aicpuOpNotify.rankId);
     }
     HCCL_INFO("HcclOpResParam.determinism %u", resParam->config.deterministic);
@@ -162,7 +162,7 @@ HcclResult HcclAicpuUtils::PostSend(const AicpuComContext &ctx, u32 remoteRankId
         return HCCL_E_PARA;
     }
     CHK_PRT_RET(remoteBuf.size() != localBuf.size(),
-        HCCL_ERROR("[AicpuIbverbs][PostSend] remoteBuf list size %u is not equal localBuffer list size %u ",
+        HCCL_ERROR("[AicpuIbverbs][PostSend] remoteBuf list size %zu is not equal localBuffer list size %zu ",
         remoteBuf.size(), localBuf.size()), HCCL_E_PARA);
 
     uint32_t len = remoteBuf.size();
@@ -178,7 +178,7 @@ HcclResult HcclAicpuUtils::PostSend(const AicpuComContext &ctx, u32 remoteRankId
         u64 remBuffSize = remoteBuf[index].size;
         u64 locBuffSize = localBuf[index].size;
         CHK_PRT_RET(remBuffSize != locBuffSize,
-            HCCL_ERROR("[AicpuIbverbs][PostSend] remoteBuf size %u is not equal localBuffer size %u ",
+            HCCL_ERROR("[AicpuIbverbs][PostSend] remoteBuf size %llu is not equal localBuffer size %llu ",
             remBuffSize, locBuffSize), HCCL_E_PARA);
         // 获取WR的lkey和rkey
         CHK_RET(Getkey(ctx, remoteRankId, localBuf[index].addr, locBuffSize, lkey, LOCAL));
@@ -215,7 +215,7 @@ HcclResult HcclAicpuUtils::PostSend(const AicpuComContext &ctx, u32 remoteRankId
         u64 dbDieIdShift = 16; // 16 is dbDieIdShift
         u64 dbAddr = roceBaseAddr + roceVfDbCfg0Reg + chipAddrOffset * ctx.chipId +
             dieAddrOffset * ((ctx.ibversData[remoteRankId].qpInfo.dbIndex & dbDieIdMask) >> dbDieIdShift);
-        HCCL_DEBUG("chipId : %llu", ctx.chipId);
+        HCCL_DEBUG("chipId : %lld", ctx.chipId);
         std::lock_guard<std::mutex> lock(g_mtxForDoorbell);
         CHK_RET(AicpuDispatcher::RdmaSend(0, db_info, dbAddr, remoteRankId));
         CHK_RET(AicpuDispatcher::LaunchTask(0));
@@ -245,9 +245,9 @@ HcclResult HcclAicpuUtils::PostSend(const u32 lKey, const u32 rKey, const struct
     u32 memNum = 1;
     struct hccl::TransportDeviceNormalData ibversDataforRemoteRank;
     ibversDataforRemoteRank.qpInfo = qpInfo;
-    HCCL_INFO("remBuffSize is [%u], locBuffSize is [%u], localMems.addr is [%p], localMems.size is [%u],"
-        "localMems.key is [%u], remoteMems.addr is [%p], remoteMems.size is [%u], remoteMems.key is [%u],"
-        "ibversDataforRemoteRank.qpInfo.qpPtr is [%p]", remBuffSize, locBuffSize, localMems.addr, localMems.size,
+    HCCL_INFO("remBuffSize is [%llu], locBuffSize is [%llu], localMems.addr is [%llu], localMems.size is [%llu],"
+        "localMems.key is [%u], remoteMems.addr is [%llu], remoteMems.size is [%llu], remoteMems.key is [%u],"
+        "ibversDataforRemoteRank.qpInfo.qpPtr is [%llu]", remBuffSize, locBuffSize, localMems.addr, localMems.size,
         localMems.key, remoteMems.addr, remoteMems.size, remoteMems.key, ibversDataforRemoteRank.qpInfo.qpPtr);
     while (remainDataSize > 0) {
         u64 chunkBytes = (remainDataSize > MAX_RDMA_WQE_SIZE) ? MAX_RDMA_WQE_SIZE : remainDataSize;

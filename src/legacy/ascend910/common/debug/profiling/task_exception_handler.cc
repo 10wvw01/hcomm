@@ -876,7 +876,7 @@ void TaskExceptionHandler::PrintFftsCtxInfo(FFTSOpInfo &fftsOpInfo)
 {
     // 按照每个task占用128字节打印ffts的子图信息
     if (fftsOpInfo.descBuf != nullptr && fftsOpInfo.descBufLen > 0) {
-        HCCL_ERROR("==========FftsPlusTask-begin-context, ctx_addr=%p, descBuflen=%u, ctx_num=%lu==========",
+        HCCL_ERROR("==========FftsPlusTask-begin-context, ctx_addr=%p, descBuflen=%zu, ctx_num=%zu==========",
             fftsOpInfo.descBuf.get(), fftsOpInfo.descBufLen, fftsOpInfo.descBufLen / 128UL);
         for (uint32_t i = 0U; i < (fftsOpInfo.descBufLen / 128UL); i++) {
             HCCL_ERROR("stream_id=%u, task_id=%u, FftsPlusTask context_id=%u:",

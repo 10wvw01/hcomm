@@ -39,15 +39,15 @@ __attribute__((visibility("default"))) uint32_t RunTransportRoceTx(void *args)
     if(ret != HCCL_SUCCESS) {
         HCCL_ERROR("[AiCpuKernel][RunTransportRoceTx]InitAsyncFlag Failed, lFlagAddr is [%p], rFlagAddr is [%p], "
         "localFlagBufforCheck is [%p], localFlagBufforWrite is [%p], remoteFlagBuf is [%p]"
-            "remoteFlagBuf.size is [%u]", lFlagAddr, rFlagAddr, localFlagBufforCheck, localFlagBufforWrite, remoteFlagBuf);
+            "remoteFlagBuf.size is [%llu]", lFlagAddr, rFlagAddr, localFlagBufforCheck, localFlagBufforWrite, remoteFlagBuf);
         return ret;
     }
     // start write flag 1
     ret = HcclAicpuUtils::PostSend(lfKey, rfKey, qpInfo, remoteFlagBuf[0], localFlagBufforWrite[0], true); // RDMA WriteFlag
     if(ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[AiCpuKernel][RunTransportRoceTx]PostSendFlag Failed, lfKey is [%u], rfKey is [%u], qpInfo.qpPtr is [%p]"
-            "localFlagBufforWrite.addr is [%llx], localFlagBufforWrite.size is [%u],remoteFlagBuf.addr is [%llx],"
-            "remoteFlagBuf.size is [%u]", lfKey, rfKey, qpInfo.qpPtr, localFlagBufforWrite[0].addr,
+        HCCL_ERROR("[AiCpuKernel][RunTransportRoceTx]PostSendFlag Failed, lfKey is [%u], rfKey is [%u], qpInfo.qpPtr is [%llu]"
+            "localFlagBufforWrite.addr is [%p], localFlagBufforWrite.size is [%llu],remoteFlagBuf.addr is [%p],"
+            "remoteFlagBuf.size is [%llu]", lfKey, rfKey, qpInfo.qpPtr, localFlagBufforWrite[0].addr,
             localFlagBufforWrite[0].size, remoteFlagBuf[0].addr, remoteFlagBuf[0].size);
         return ret;
     }
@@ -69,8 +69,8 @@ __attribute__((visibility("default"))) uint32_t RunTransportRoceTx(void *args)
     ret = HcclAicpuUtils::PostSend(lKey, rKey, qpInfo, remoteBuf, localBuf, true); // RDMA WriteData
     if(ret != HCCL_SUCCESS) {
         HCCL_ERROR("[AiCpuKernel][RunTransportRoceTx]PostSendData Failed, lKey is [%u], rKey is [%u],"
-        "qpInfo.qpPtr is [%llx],remoteBuf.addr is [%llx], remoteBuf.size is [%u], localBuf.addr is [%llx],"
-        "localBuf.size is [%u]",lKey, rKey,qpInfo.qpPtr, remoteBuf.addr, remoteBuf.size,localBuf.addr, localBuf.size);
+        "qpInfo.qpPtr is [%llu],remoteBuf.addr is [%p], remoteBuf.size is [%llu], localBuf.addr is [%p],"
+        "localBuf.size is [%llu]",lKey, rKey,qpInfo.qpPtr, remoteBuf.addr, remoteBuf.size,localBuf.addr, localBuf.size);
         return ret;
     }
 
@@ -78,8 +78,8 @@ __attribute__((visibility("default"))) uint32_t RunTransportRoceTx(void *args)
     ret = HcclAicpuUtils::PostSend(lfKey, rfKey, qpInfo, remoteFlagBuf[1], localFlagBufforWrite[1], true); // RDMA WriteFlag
     if(ret != HCCL_SUCCESS) {
         HCCL_ERROR("[AiCpuKernel][RunTransportRoceTx]PostSendFlag Failed, now Operation is WriteFlag, lfKey is [%u], rfKey is [%u],"
-            "localFlagBufforWrite.addr is [%llx], localFlagBufforWrite.size is [%u],remoteFlagBuf.addr is [%llx],"
-            "remoteFlagBuf.size is [%u]", lfKey, rfKey, localFlagBufforWrite[1].addr, localFlagBufforWrite[1].size,
+            "localFlagBufforWrite.addr is [%p], localFlagBufforWrite.size is [%llu],remoteFlagBuf.addr is [%p],"
+            "remoteFlagBuf.size is [%llu]", lfKey, rfKey, localFlagBufforWrite[1].addr, localFlagBufforWrite[1].size,
             remoteFlagBuf[1].addr, remoteFlagBuf[1].size);
         return ret;
     }
@@ -93,8 +93,8 @@ __attribute__((visibility("default"))) uint32_t RunTransportRoceTx(void *args)
     ret = HcclAicpuUtils::PostSend(lfKey, rfKey, qpInfo, remoteFlagBuf[2], localFlagBufforWrite[2], true); // RDMA WriteFlag
     if(ret != HCCL_SUCCESS) {
         HCCL_ERROR("[AiCpuKernel][RunTransportRoceTx]PostSendFlag Failed, now Operation is WriteFlag, lfKey is [%u], rfKey is [%u],"
-            "localFlagBufforWrite.addr is [%llx], localFlagBufforWrite.size is [%u],remoteFlagBuf.addr is [%llx],"
-            "remoteFlagBuf.size is [%u]", lfKey, rfKey, localFlagBufforWrite[2].addr, localFlagBufforWrite[2].size,
+            "localFlagBufforWrite.addr is [%p], localFlagBufforWrite.size is [%llu],remoteFlagBuf.addr is [%p],"
+            "remoteFlagBuf.size is [%llu]", lfKey, rfKey, localFlagBufforWrite[2].addr, localFlagBufforWrite[2].size,
             remoteFlagBuf[2].addr, remoteFlagBuf[2].size);
         return ret;
     }
@@ -128,15 +128,15 @@ __attribute__((visibility("default"))) uint32_t RunTransportRoceRx(void *args)
     if(ret != HCCL_SUCCESS) {
         HCCL_ERROR("[AiCpuKernel][RunTransportRoceTx]InitAsyncFlag Failed, lFlagAddr is [%p], rFlagAddr is [%p], "
         "localFlagBufforCheck is [%p], localFlagBufforWrite is [%p], remoteFlagBuf is [%p]"
-            "remoteFlagBuf.size is [%u]", lFlagAddr, rFlagAddr, localFlagBufforCheck, localFlagBufforWrite, remoteFlagBuf);
+            "remoteFlagBuf.size is [%llu]", lFlagAddr, rFlagAddr, localFlagBufforCheck, localFlagBufforWrite, remoteFlagBuf);
         return ret;
     }
     // start write flag 1
     ret = HcclAicpuUtils::PostSend(lfKey, rfKey, qpInfo, remoteFlagBuf[0], localFlagBufforWrite[0], true); // RDMA WriteFlag
     if(ret != HCCL_SUCCESS) {
-        HCCL_ERROR("[AiCpuKernel][RunTransportRoceRx]PostSendFlag Failed, lfKey is [%u], rfKey is [%u], qpInfo.qpPtr is [%p]"
-            "localFlagBufforWrite.addr is [%llx], localFlagBufforWrite.size is [%u],remoteFlagBuf.addr is [%llx],"
-            "remoteFlagBuf.size is [%u]", lfKey, rfKey, qpInfo.qpPtr, localFlagBufforWrite[0].addr,
+        HCCL_ERROR("[AiCpuKernel][RunTransportRoceRx]PostSendFlag Failed, lfKey is [%u], rfKey is [%u], qpInfo.qpPtr is [%llu]"
+            "localFlagBufforWrite.addr is [%p], localFlagBufforWrite.size is [%llu],remoteFlagBuf.addr is [%p],"
+            "remoteFlagBuf.size is [%llu]", lfKey, rfKey, qpInfo.qpPtr, localFlagBufforWrite[0].addr,
             localFlagBufforWrite[0].size, remoteFlagBuf[0].addr, remoteFlagBuf[0].size);
         return ret;
     }
@@ -150,8 +150,8 @@ __attribute__((visibility("default"))) uint32_t RunTransportRoceRx(void *args)
     ret = HcclAicpuUtils::PostSend(lfKey, rfKey, qpInfo, remoteFlagBuf[1], localFlagBufforWrite[1], true); // RDMA WriteFlag
     if(ret != HCCL_SUCCESS) {
         HCCL_ERROR("[AiCpuKernel][RunTransportRoceRx]PostSendFlag Failed, now Operation is WriteFlag, lfKey is [%u], rfKey is [%u],"
-            "localFlagBufforWrite.addr is [%llx], localFlagBufforWrite.size is [%u],remoteFlagBuf.addr is [%llx],"
-            "remoteFlagBuf.size is [%u]", lfKey, rfKey, localFlagBufforWrite[1].addr, localFlagBufforWrite[1].size,
+            "localFlagBufforWrite.addr is [%p], localFlagBufforWrite.size is [%llu],remoteFlagBuf.addr is [%p],"
+            "remoteFlagBuf.size is [%llu]", lfKey, rfKey, localFlagBufforWrite[1].addr, localFlagBufforWrite[1].size,
             remoteFlagBuf[1].addr, remoteFlagBuf[1].size);
         return ret;
     }
@@ -165,8 +165,8 @@ __attribute__((visibility("default"))) uint32_t RunTransportRoceRx(void *args)
     ret = HcclAicpuUtils::PostSend(lfKey, rfKey, qpInfo, remoteFlagBuf[2], localFlagBufforWrite[2], true); // RDMA WriteFlag
     if(ret != HCCL_SUCCESS) {
         HCCL_ERROR("[AiCpuKernel][RunTransportRoceRx]PostSendFlag Failed, now Operation is WriteFlag, lfKey is [%u], rfKey is [%u],"
-            "localFlagBufforWrite.addr is [%llx], localFlagBufforWrite.size is [%u],remoteFlagBuf.addr is [%llx],"
-            "remoteFlagBuf.size is [%u]", lfKey, rfKey, localFlagBufforWrite[2].addr, localFlagBufforWrite[2].size,
+            "localFlagBufforWrite.addr is [%p], localFlagBufforWrite.size is [%llu],remoteFlagBuf.addr is [%p],"
+            "remoteFlagBuf.size is [%llu]", lfKey, rfKey, localFlagBufforWrite[2].addr, localFlagBufforWrite[2].size,
             remoteFlagBuf[2].addr, remoteFlagBuf[2].size);
         return ret;
     }

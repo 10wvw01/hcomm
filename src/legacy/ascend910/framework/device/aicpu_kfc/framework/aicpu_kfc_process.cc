@@ -1859,7 +1859,7 @@ HcclResult AicpuKfcProcess::AicpuCcOpExe(AivAicpuOpParam *commParam, AivAicpuOpP
 
     HcclResult result = TaskOrchestrator::RunConcreteAlgorithm(commParam, commParamNext, ctx);
     if (result != HCCL_SUCCESS) {
-        HCCL_ERROR("Run comm alg failed, rankId:%d, result:%u.", ctx->rankId, result);
+        HCCL_ERROR("Run comm alg failed, rankId:%u, result:%u.", ctx->rankId, result);
         return result;
     }
     profInst.workCnt = ctx->curTurnCnt;

@@ -57,11 +57,11 @@ namespace hccl {
         CHK_PTR_NULL(opUnfoldCachePtr_);
 
         // Dump main stream and slave streams addr and id for debug
-        HCCL_INFO("[AicpuCacheManager][LookupOpUnfoldCache] mainStream with streamId[%u] and id[%u]",
+        HCCL_INFO("[AicpuCacheManager][LookupOpUnfoldCache] mainStream with streamId[%d] and id[%u]",
             mainStream.GetHcclStreamInfo().actualStreamId, mainStream.id());
         for (size_t i = 0; i < slaveStreams.size(); ++i) {
             Stream &slaveStream = slaveStreams[i];
-            HCCL_INFO("[AicpuCacheManager][LookupOpUnfoldCache] %uth slaveStream with streamId[%u] and id[%u]",
+            HCCL_INFO("[AicpuCacheManager][LookupOpUnfoldCache] %zuth slaveStream with streamId[%d] and id[%u]",
                 i, slaveStream.GetHcclStreamInfo().actualStreamId, slaveStream.id());
         }
 
@@ -400,14 +400,14 @@ namespace hccl {
         // 参考aicpu_communicator.cc中的SetAlltoAllInputAndOutPutMem
         if (inputSize == 0 && outputSize == 0) {
             isInplace = true;
-            HCCL_INFO("[AicpuCacheManager][IsInplace] inputSize[%u] is overlapping with outputSize[%u]",
+            HCCL_INFO("[AicpuCacheManager][IsInplace] inputSize[%llu] is overlapping with outputSize[%llu]",
                 inputSize, outputSize);
             return HCCL_SUCCESS;
         }
 
         if (inputSize == 0 || outputSize == 0) {
             isInplace = false;
-            HCCL_INFO("[AicpuCacheManager][IsInplace] inputSize[%u] is not overlapping with outputSize[%u]",
+            HCCL_INFO("[AicpuCacheManager][IsInplace] inputSize[%llu] is not overlapping with outputSize[%llu]",
                 inputSize, outputSize);
             return HCCL_SUCCESS;
         }
@@ -452,7 +452,7 @@ namespace hccl {
                 // 如果curSendLength超过SDMA data block size (即alltoallv需要切step), 或者超过HCCL_SDMA_MAX_COUNT_4GB (即MemcpyAsync需要切split), 不做cache
                 if (curSendLength > alltoallvMetadata_.sdmaDataBlockSize || curSendLength > HCCL_SDMA_MAX_COUNT_4GB) {
                     HCCL_INFO("[AicpuCacheManager][IsSmallDataAlltoallv] large-sdata alltoallv[%u]: userRank[%u] tmpRank[%u]"\
-                        "curSendLength[%u] sdmaDataBlockSize[%u] 4GB[%u]",
+                        "curSendLength[%llu] sdmaDataBlockSize[%llu] 4GB[%llu]",
                         param.opType, topoinfo.userRank, tmpRank, curSendLength, alltoallvMetadata_.sdmaDataBlockSize, HCCL_SDMA_MAX_COUNT_4GB);
                     isSmallData = false;
                     return HCCL_SUCCESS;
@@ -463,7 +463,7 @@ namespace hccl {
                 // 如果curRecvLength超过SDMA data block size (即alltoallv需要切step), 或者超过HCCL_SDMA_MAX_COUNT_4GB (即MemcpyAsync需要切split), 不做cache
                 if (curRecvLength > alltoallvMetadata_.sdmaDataBlockSize || curRecvLength > HCCL_SDMA_MAX_COUNT_4GB) {
                     HCCL_INFO("[AicpuCacheManager][IsSmallDataAlltoallv] large-rdata alltoallv[%u]: userRank[%u] tmpRank[%u]"\
-                        "curRecvLength[%u] sdmaDataBlockSize[%u] 4GB[%u]",
+                        "curRecvLength[%llu] sdmaDataBlockSize[%llu] 4GB[%llu]",
                         param.opType, topoinfo.userRank, tmpRank, curRecvLength, alltoallvMetadata_.sdmaDataBlockSize, HCCL_SDMA_MAX_COUNT_4GB);
                     isSmallData = false;
                     return HCCL_SUCCESS;
@@ -478,7 +478,7 @@ namespace hccl {
                 // 如果curSendLength超过SDMA data block size (即alltoallv需要切step), 或者超过HCCL_SDMA_MAX_COUNT_4GB (即MemcpyAsync需要切split), 不做cache
                 if (curSendLength > alltoallvMetadata_.sdmaDataBlockSize || curSendLength > HCCL_SDMA_MAX_COUNT_4GB) {
                     HCCL_INFO("[AicpuCacheManager][IsSmallDataAlltoallv] large-sdata alltoallvc[%u]: userRank[%u] tmpRank[%u]"\
-                        "curSendLength[%u] sdmaDataBlockSize[%u] 4GB[%u]",
+                        "curSendLength[%llu] sdmaDataBlockSize[%llu] 4GB[%llu]",
                         param.opType, curRank, tmpRank, curSendLength, alltoallvMetadata_.sdmaDataBlockSize, HCCL_SDMA_MAX_COUNT_4GB);
                     isSmallData = false;
                     return HCCL_SUCCESS;
@@ -489,7 +489,7 @@ namespace hccl {
                 // 如果curRecvLength超过SDMA data block size (即alltoallv需要切step), 或者超过HCCL_SDMA_MAX_COUNT_4GB (即MemcpyAsync需要切split), 不做cache
                 if (curRecvLength > alltoallvMetadata_.sdmaDataBlockSize || curRecvLength > HCCL_SDMA_MAX_COUNT_4GB) {
                     HCCL_INFO("[AicpuCacheManager][IsSmallDataAlltoallv] large-rdata alltoallvc[%u]: userRank[%u] tmpRank[%u]"\
-                        "curRecvLength[%u] sdmaDataBlockSize[%u] 4GB[%u]",
+                        "curRecvLength[%llu] sdmaDataBlockSize[%llu] 4GB[%llu]",
                         param.opType, topoinfo.userRank, tmpRank, curRecvLength, alltoallvMetadata_.sdmaDataBlockSize, HCCL_SDMA_MAX_COUNT_4GB);
                     isSmallData = false;
                     return HCCL_SUCCESS;
@@ -554,7 +554,7 @@ namespace hccl {
             HCCL_E_INTERNAL);
 
         HCCL_INFO("[AicpuCacheManager][CalcMetadataForFirstAlltoallv] first alltoallv, devNumInlocalPod[%u],"\
-            "sdmaConcurrentNum[%u] cclInputSize[%u] sdmaDataBlockSize[%u]",
+            "sdmaConcurrentNum[%u] cclInputSize[%zu] sdmaDataBlockSize[%llu]",
             devNumInlocalPod, sdmaConcurrentNum, algResource.cclInputMem.size(), alltoallvMetadata_.sdmaDataBlockSize);
 
         // Part 2: 计算每个rank的HCCL input buffer memory range
@@ -584,7 +584,7 @@ namespace hccl {
         // 设置其他rank的hccl input memory range
         const std::vector<LINK>& links = algResource.opTransportResponse[COMM_COMBINE_ORDER][COMM_INDEX_0].links;
         CHK_PRT_RET(links.size() != rankSize,
-            HCCL_ERROR("[AicpuCacheManager][CalcMetadataForFirstAlltoallv] links.size[%u] != rankSize[%u]", links.size(), rankSize),
+            HCCL_ERROR("[AicpuCacheManager][CalcMetadataForFirstAlltoallv] links.size[%zu] != rankSize[%u]", links.size(), rankSize),
             HCCL_E_INTERNAL);
         for (uint32_t tmpRank = 0; tmpRank < rankSize; ++tmpRank) {
             if (tmpRank == curRank) {
@@ -610,7 +610,7 @@ namespace hccl {
         // 打印debug信息
         if (UNLIKELY(HcclCheckLogLevel(HCCL_LOG_INFO))) {
             for (size_t rankId = 0; rankId < hcclInputMemRanges.size(); ++rankId) {
-                HCCL_INFO("[AicpuCacheManager][CalcMetadataForFirstAlltoallv] hcclInputMemRanges[%u] isValid: %d,"\
+                HCCL_INFO("[AicpuCacheManager][CalcMetadataForFirstAlltoallv] hcclInputMemRanges[%zu] isValid: %d,"\
                     "baseAddr: 0x%016llx, memSize: %llu",
                     rankId, hcclInputMemRanges[rankId].isValid, hcclInputMemRanges[rankId].baseAddr, hcclInputMemRanges[rankId].memSize);
             }
@@ -860,9 +860,9 @@ namespace hccl {
                     // 注意: 假设SingleSubCommTransport中的transportRequests和links是一一对应的
                     const std::vector<TransportRequest>& transportRequests = commTransport.transportRequests;
                     const std::vector<LINK>& links = commTransport.links;
-                    HCCL_INFO("[AicpuCacheManager][PrepareUserMemRanges] planeIdx[%u] commIdx[%u] links.size[%u]", planeIdx, commIdx, links.size());
+                    HCCL_INFO("[AicpuCacheManager][PrepareUserMemRanges] planeIdx[%u] commIdx[%u] links.size[%zu]", planeIdx, commIdx, links.size());
                     CHK_PRT_RET(transportRequests.size() != links.size(),
-                        HCCL_ERROR("[AicpuCacheManager][PrepareUserMemRanges] transportRequests.size[%u] != links.size[%u]",
+                        HCCL_ERROR("[AicpuCacheManager][PrepareUserMemRanges] transportRequests.size[%zu] != links.size[%zu]",
                             transportRequests.size(), links.size()),
                         HCCL_E_INTERNAL);
 

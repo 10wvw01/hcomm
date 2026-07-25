@@ -37,7 +37,7 @@ HcclResult AllReduceNB::RunAsync(const u32 rank, const u32 rankSize, const std::
 
     CHK_PRT_RET(rankSize == 1, HCCL_INFO("[AllReduceNB][RunAsync] rankSize[%u], do nothing.", rankSize), HCCL_SUCCESS);
 
-    CHK_PRT_RET(count_ == 0, HCCL_INFO("[AllReduceNB][RunAsync] count_[%u], do nothing.", count_), HCCL_SUCCESS);
+    CHK_PRT_RET(count_ == 0, HCCL_INFO("[AllReduceNB][RunAsync] count_[%llu], do nothing.", count_), HCCL_SUCCESS);
 
     // 先执行reducescater
     ret = RunReduceScatter(rank, rankSize, links);

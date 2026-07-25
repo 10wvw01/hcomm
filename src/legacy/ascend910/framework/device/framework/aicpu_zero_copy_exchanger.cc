@@ -140,7 +140,7 @@ HcclResult AicpuZeroCopyExchanger::TryToRead(FlagData &data, u64 &in, u64 &out)
 {
     u64 flag = data.flag;
     CHK_PRT_RET(flag != INVALID_DATA && flag != VALID_DATA,
-        HCCL_ERROR("[AicpuZeroCopyExchanger][TryToRead] flag is [%lu] corruption", flag), HCCL_E_INTERNAL);
+        HCCL_ERROR("[AicpuZeroCopyExchanger][TryToRead] flag is [%llu] corruption", flag), HCCL_E_INTERNAL);
 
     // 必须是有效的才能读
     if (data.flag != VALID_DATA) {
@@ -192,7 +192,7 @@ HcclResult AicpuZeroCopyExchanger::GetRemoteRanks(TagRes &tagRes, OpCommTranspor
     CHK_RET(GetMaxDevNum(maxDeviceNum));
     u64 actualUseLen = maxDeviceNum * sizeof(FlagData);
     CHK_PRT_RET(actualUseLen > ZERO_COPY_IPC_BUFFER_LENGTH,
-        HCCL_ERROR("[AicpuZeroCopyExchanger][GetRemoteRanks] invalid ipc buffer length [%lu] max [%lu]", actualUseLen, ZERO_COPY_IPC_BUFFER_LENGTH),
+        HCCL_ERROR("[AicpuZeroCopyExchanger][GetRemoteRanks] invalid ipc buffer length [%llu] max [%llu]", actualUseLen, ZERO_COPY_IPC_BUFFER_LENGTH),
         HCCL_E_PARA);
 
     return HCCL_SUCCESS;
@@ -250,8 +250,8 @@ HcclResult AicpuZeroCopyExchanger::GetRemoteAddr()
         CHK_PRT_RET(needStop_(), HCCL_ERROR("AicpuZeroCopyExchanger][GetRemoteAddr] we need stop now"), HCCL_E_SUSPENDING);
         for (auto remoteRank : current_->remoteRanks) {
             CHK_PRT_RET(((std::chrono::steady_clock::now() - startTime) > timeout && timeoutSec_ != 0),
-                HCCL_ERROR("[AicpuZeroCopyExchanger][GetRemoteAddr] get remote addr timeout [%ld s], %s",
-                timeout, DumpLinkInfo(doneRanks).c_str()), HCCL_E_TIMEOUT);
+                HCCL_ERROR("[AicpuZeroCopyExchanger][GetRemoteAddr] get remote addr timeout [%lld s], %s",
+                timeout.count(), DumpLinkInfo(doneRanks).c_str()), HCCL_E_TIMEOUT);
 
             if (doneRanks.find(remoteRank) != doneRanks.end()) {
                 continue;
@@ -262,7 +262,7 @@ HcclResult AicpuZeroCopyExchanger::GetRemoteAddr()
             if (ret == HCCL_E_AGAIN) {
                 continue;
             } else if (ret == HCCL_SUCCESS) {
-                HCCL_INFO("[AicpuZeroCopyExchanger][GetRemoteAddr] success read from rank[%u], remoteInput[0x%lx] remoteOutput[0x%lx]",
+                HCCL_INFO("[AicpuZeroCopyExchanger][GetRemoteAddr] success read from rank[%u], remoteInput[0x%llx] remoteOutput[0x%llx]",
                     remoteRank, inAddrs_[remoteRank % deviceNumPerAggregation_], outAddrs_[remoteRank % deviceNumPerAggregation_]);
                 doneRanks.insert(remoteRank);
             } else {
@@ -290,7 +290,7 @@ HcclResult AicpuZeroCopyExchanger::BatchSetLocalAddrToRemote(void *in, void *out
         CHK_PRT_RET(needStop_(), HCCL_ERROR("AicpuZeroCopyExchanger][BatchSetLocalAddrToRemote] we need stop now"), HCCL_E_SUSPENDING);
 
         CHK_PRT_RET(((std::chrono::steady_clock::now() - startTime) > timeout && timeoutSec_ != 0),
-            HCCL_ERROR("[AicpuZeroCopyExchanger][BatchSetLocalAddrToRemote] Set to remote addr timeout [%ld s], %s", timeout,
+            HCCL_ERROR("[AicpuZeroCopyExchanger][BatchSetLocalAddrToRemote] Set to remote addr timeout [%lld s], %s", timeout.count(),
             DumpLinkInfo(doneRanks).c_str()), HCCL_E_TIMEOUT);
 
         DVresult ret = halSdmaBatchCopy(current_->selfPtrs.data(), current_->remotePtrs.data(), current_->sizes.data(), peerCount);
@@ -302,7 +302,7 @@ HcclResult AicpuZeroCopyExchanger::BatchSetLocalAddrToRemote(void *in, void *out
             FlagData *data = reinterpret_cast<FlagData *>(current_->selfPtrs[i]);
             u64 flag = data->flag;
             CHK_PRT_RET(flag != INVALID_DATA && flag != VALID_DATA,
-                HCCL_ERROR("[AicpuZeroCopyExchanger][BatchSetLocalAddrToRemote] rank[%lu]'s flag is [%lu] corruption", current_->rankIds[i],
+                HCCL_ERROR("[AicpuZeroCopyExchanger][BatchSetLocalAddrToRemote] rank[%u]'s flag is [%llu] corruption", current_->rankIds[i],
                 flag), HCCL_E_INTERNAL);
 
             if (flag != INVALID_DATA) {
@@ -352,7 +352,7 @@ HcclResult AicpuZeroCopyExchanger::UpdateTransportAddress()
         CHK_RET(globalAddrMgr_.GetLocalIpc2RemoteAddr(devicePhyId, reinterpret_cast<void *>(inAddrs_[remoteRank % deviceNumPerAggregation_]), inMapAddr));
         remoteIns[remoteRank % deviceNumPerAggregation_] = inMapAddr.localIpcAddr + (inAddrs_[remoteRank % deviceNumPerAggregation_] - inMapAddr.remoteAddr);
         CHK_PRT_RET(!globalAddrMgr_.IsActivateCommMemoryAddr(reinterpret_cast<void *>(remoteIns[remoteRank % deviceNumPerAggregation_]), 1),
-            HCCL_ERROR("[AicpuZeroCopyExchanger][UpdateTransportAddress] rank[%u] ptr[0x%lx] is not activate", remoteRank, remoteIns[remoteRank % deviceNumPerAggregation_]),
+            HCCL_ERROR("[AicpuZeroCopyExchanger][UpdateTransportAddress] rank[%u] ptr[0x%llx] is not activate", remoteRank, remoteIns[remoteRank % deviceNumPerAggregation_]),
             HCCL_E_PARA);
 
         // remote out addr
@@ -360,11 +360,11 @@ HcclResult AicpuZeroCopyExchanger::UpdateTransportAddress()
         CHK_RET(globalAddrMgr_.GetLocalIpc2RemoteAddr(devicePhyId, reinterpret_cast<void *>(outAddrs_[remoteRank % deviceNumPerAggregation_]), outMapAddr));
         remoteOuts[remoteRank % deviceNumPerAggregation_] = outMapAddr.localIpcAddr + (outAddrs_[remoteRank % deviceNumPerAggregation_] - outMapAddr.remoteAddr);
         CHK_PRT_RET(!globalAddrMgr_.IsActivateCommMemoryAddr(reinterpret_cast<void *>(remoteOuts[remoteRank % deviceNumPerAggregation_]), 1),
-            HCCL_ERROR("[AicpuZeroCopyExchanger][UpdateTransportAddress] rank[%u] ptr[0x%lx] is not activate", remoteRank, remoteOuts[remoteRank % deviceNumPerAggregation_]),
+            HCCL_ERROR("[AicpuZeroCopyExchanger][UpdateTransportAddress] rank[%u] ptr[0x%llx] is not activate", remoteRank, remoteOuts[remoteRank % deviceNumPerAggregation_]),
             HCCL_E_PARA);
 
-        HCCL_INFO("[AicpuZeroCopyExchanger][UpdateTransportAddress] remoteRank[%u] localInBase[0x%lx] remoteInBase[0x%lx] "
-            "remoteIn [0x%lx] localOutBase [0x%lx] remoteOutBase [0x%lx] remoteOut [0x%lx]", remoteRank, inMapAddr.localIpcAddr,
+        HCCL_INFO("[AicpuZeroCopyExchanger][UpdateTransportAddress] remoteRank[%u] localInBase[0x%llx] remoteInBase[0x%llx] "
+            "remoteIn [0x%llx] localOutBase [0x%llx] remoteOutBase [0x%llx] remoteOut [0x%llx]", remoteRank, inMapAddr.localIpcAddr,
             inMapAddr.remoteAddr, remoteIns[remoteRank % deviceNumPerAggregation_], outMapAddr.localIpcAddr, outMapAddr.remoteAddr, remoteOuts[remoteRank % deviceNumPerAggregation_]);
     }
 

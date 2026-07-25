@@ -88,7 +88,7 @@ HcclResult HcclAllReduceInner(void *sendBuf, void *recvBuf, uint64_t count, Hccl
         info.comm = comm;
         info.stream = stream;
         CHK_RET(taskAppend(comm, info));
-        HCCL_INFO("[HcclAllReduce] Finish taskAppend, count [%d] dataType [%s]", count, GetDataTypeEnumStr(dataType).c_str());
+        HCCL_INFO("[HcclAllReduce] Finish taskAppend, count [%llu] dataType [%s]", count, GetDataTypeEnumStr(dataType).c_str());
 	    return HCCL_SUCCESS;
     }
     HcclUs startut = TIME_NOW();

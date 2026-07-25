@@ -95,7 +95,7 @@ SnapshotControl::SnapshotControl()
     if (!registered){
         DevType devType = DevType::DEV_TYPE_COUNT;
         HcclResult ret = hrtGetDeviceType(devType);
-        CHK_PRT_CONT(ret != HCCL_SUCCESS, HCCL_ERROR("[SnapshotControl] Get device type fail, ret[%u]", ret));
+        CHK_PRT_CONT(ret != HCCL_SUCCESS, HCCL_ERROR("[SnapshotControl] Get device type fail, ret[%d]", ret));
         if (devType == DevType::DEV_TYPE_910B || devType == DevType::DEV_TYPE_910_93) {
             (void) ResgisterSnapshotCallback();
             registered = true;
@@ -118,10 +118,10 @@ HcclResult SnapshotControl::SetStatus(SnapshotStatus status)
 {
     std::lock_guard<std::mutex> lock(statusMutex_);
     CHK_PRT_RET(status_ == status,
-        HCCL_DEBUG("[SnapshotControl][SetStatus]status has already been set to [%u], deviceLogicId[%d]",
+        HCCL_DEBUG("[SnapshotControl][SetStatus]status has already been set to [%d], deviceLogicId[%d]",
             status_, deviceLogicId_), HCCL_SUCCESS);
     status_ = status;
-    HCCL_RUN_INFO("[SnapshotControl][SetStatus]set status to [%u], deviceLogicId[%d]", status_, deviceLogicId_);
+    HCCL_RUN_INFO("[SnapshotControl][SetStatus]set status to [%d], deviceLogicId[%d]", status_, deviceLogicId_);
     return HCCL_SUCCESS;
 }
 
