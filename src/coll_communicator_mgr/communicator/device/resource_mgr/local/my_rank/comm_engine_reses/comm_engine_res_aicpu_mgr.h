@@ -27,7 +27,7 @@ public:
     HcclResult NotifyAlloc(NotifyMgrAicpuParam *param);
     HcclResult NotifyFree(NotifyMgrAicpuParam *param);
     const std::vector<std::shared_ptr<Thread>>& GetAllThread();
-    ReadWriteLockBase& GetThreadMutex();
+    std::shared_mutex& GetThreadMutex();
 
 private:
     std::unique_ptr<ThreadAicpuMgr> threadAicpuMgr_;

@@ -46,7 +46,7 @@ const std::vector<std::shared_ptr<Thread>>& CommEngineResAicpuMgr::GetAllThread(
     return threadAicpuMgr_->GetAllThread();
 }
 
-ReadWriteLockBase& CommEngineResAicpuMgr::GetThreadMutex()
+std::shared_mutex& CommEngineResAicpuMgr::GetThreadMutex()
 {
     return threadAicpuMgr_->GetThreadMutex();
 }

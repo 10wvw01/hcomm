@@ -129,9 +129,7 @@ HcclResult HcclCommTaskExceptionLite::HandleDpuTaskexception(CollCommAicpu *aicp
 
 HcclResult HcclCommTaskExceptionLite::HandleExceptionCqe()
 {
-    ReadWriteLockBase &commAicpuMapMutex = CollCommAicpuMgr::GetInstance().GetCommMutex();
-    ReadWriteLock rwlock(commAicpuMapMutex);
-    rwlock.readLock();
+    std::shared_lock<std::shared_mutex> lock(CollCommAicpuMgr::GetInstance().GetCommMutex());
 
     std::vector<std::pair<std::string, CollCommAicpu *>> aicpuCommInfo;
     CHK_RET(CollCommAicpuMgr::GetInstance().GetCommAll(aicpuCommInfo));
@@ -171,9 +169,7 @@ HcclResult HcclCommTaskExceptionLite::HandleExceptionCqe()
 
 HcclResult HcclCommTaskExceptionLite::PrintAllCommTaskException()
 {
-    ReadWriteLockBase &commAicpuMapMutex = CollCommAicpuMgr::GetInstance().GetCommMutex();
-    ReadWriteLock rwlock(commAicpuMapMutex);
-    rwlock.readLock();
+    std::shared_lock<std::shared_mutex> lock(CollCommAicpuMgr::GetInstance().GetCommMutex());
 
     std::vector<std::pair<std::string, CollCommAicpu *>> aicpuCommInfo;
     CHK_RET(CollCommAicpuMgr::GetInstance().GetCommAll(aicpuCommInfo));

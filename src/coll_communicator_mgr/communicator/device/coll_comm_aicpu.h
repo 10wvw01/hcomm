@@ -91,7 +91,7 @@ private:
     HcclCommDfxLite dfx_;
     u32 index_{0};
 
-    ReadWriteLockBase isUsedMutex_;
+    mutable std::shared_mutex isUsedMutex_;
     bool isUsed_{false};
 };
 

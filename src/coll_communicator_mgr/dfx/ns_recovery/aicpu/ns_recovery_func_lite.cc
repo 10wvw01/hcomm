@@ -22,9 +22,7 @@ NsRecoveryFuncLite &NsRecoveryFuncLite::GetInstance()
 
 void NsRecoveryFuncLite::Call()
 {
-    ReadWriteLockBase &commAicpuMapMutex = CollCommAicpuMgr::GetInstance().GetCommMutex();
-    ReadWriteLock rwlock(commAicpuMapMutex);
-    rwlock.readLock();
+    std::shared_lock<std::shared_mutex> lock(CollCommAicpuMgr::GetInstance().GetCommMutex());
 
     std::vector<std::pair<std::string, CollCommAicpu *>> aicpuCommInfo;
     auto ret = CollCommAicpuMgr::GetInstance().GetCommAll(aicpuCommInfo);

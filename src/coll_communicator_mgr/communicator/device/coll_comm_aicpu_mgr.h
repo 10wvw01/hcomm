@@ -25,7 +25,7 @@ public:
     CollCommAicpu* GetCommByGroup(const std::string &group);
     void ReleaseCommByGroup(const std::string &group);
     CollCommAicpu* GetComm(const std::string &group);
-    ReadWriteLockBase& GetCommMutex();
+    std::shared_mutex& GetCommMutex();
     HcclResult GetCommAll(std::vector<std::pair<std::string, CollCommAicpu*>> &aicpuCommInfo);
     HcclResult DestroyCommByGroup(const std::string &group);
 
@@ -50,7 +50,7 @@ private:
     CollCommAicpuMgr(const CollCommAicpuMgr&) = delete;
     CollCommAicpuMgr& operator=(const CollCommAicpuMgr&) = delete;
 
-    ReadWriteLockBase commMapMutex_;
+    mutable std::shared_mutex commMapMutex_;
     std::unordered_map<std::string, std::unique_ptr<CollCommAicpu>> commMap_;
     DestroyFunc destroyFunc_;
 };

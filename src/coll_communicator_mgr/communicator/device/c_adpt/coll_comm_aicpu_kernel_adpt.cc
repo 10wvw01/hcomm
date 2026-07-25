@@ -31,14 +31,14 @@ HcclResult CollCommAicpuChannelInit(HcclChannelUrmaRes *commParam)
     ChannelAicpuMgr* channelMgr = aicpuComm->GetChannelMgr();
     CHK_PTR_NULL(channelMgr);
     HcclResult ret = channelMgr->AllocChannelResource(commParam);
-    CHK_PRT_RET(ret != HCCL_SUCCESS,
+    CHK_PRT_CONT(ret != HCCL_SUCCESS,
         HCCL_ERROR("[CollCommAicpuChannelInit]errNo[0x%016llx] Failed to init channels group[%s]",
-        HCCL_ERROR_CODE(ret), group.c_str()), ret);
+        HCCL_ERROR_CODE(ret), group.c_str()));
 
     CollCommAicpuMgr::GetInstance().ReleaseCommByGroup(group);
     HCCL_INFO("[CollCommAicpuChannelInit] aicpuTask End.");
 
-    return HCCL_SUCCESS;
+    return ret;
 }
 
 HcclResult CollCommAicpuChannelUpdate(HcclChannelUrmaRes *commParam)
@@ -55,9 +55,9 @@ HcclResult CollCommAicpuChannelUpdate(HcclChannelUrmaRes *commParam)
     ChannelAicpuMgr* channelMgr = aicpuComm->GetChannelMgr();
     CHK_PTR_NULL(channelMgr);
     HcclResult ret = channelMgr->Resume(commParam);
-    CHK_PRT_RET(ret != HCCL_SUCCESS,
+    CHK_PRT_CONT(ret != HCCL_SUCCESS,
         HCCL_ERROR("[CollCommAicpuChannelUpdate]errNo[0x%016llx] Failed to update channels group[%s]",
-        HCCL_ERROR_CODE(ret), group.c_str()), ret);
+        HCCL_ERROR_CODE(ret), group.c_str()));
 
     aicpuComm->GetNsRecoveryLitePtr()->SetNeedClean(false);
     aicpuComm->SetErrorReported(false);
@@ -66,7 +66,7 @@ HcclResult CollCommAicpuChannelUpdate(HcclChannelUrmaRes *commParam)
     CollCommAicpuMgr::GetInstance().ReleaseCommByGroup(group);
     HCCL_INFO("[CollCommAicpuChannelUpdate] aicpuTask End.");
 
-    return HCCL_SUCCESS;
+    return ret;
 }
 
 HcclResult CollCommAicpuThreadInit(ThreadMgrAicpuParam *param)
@@ -80,11 +80,11 @@ HcclResult CollCommAicpuThreadInit(ThreadMgrAicpuParam *param)
     CommEngineResAicpuMgr* engineResMgr = aicpuComm->GetCommEngineResMgr();
     CHK_PTR_NULL(engineResMgr);
     HcclResult ret = engineResMgr->InitThreads(param);
-    CHK_PRT_RET(ret != HCCL_SUCCESS,
+    CHK_PRT_CONT(ret != HCCL_SUCCESS,
         HCCL_ERROR("[CollCommAicpuThreadInit]errNo[0x%016llx] Failed to init threads group[%s]",
-        HCCL_ERROR_CODE(ret), group.c_str()), ret);
+        HCCL_ERROR_CODE(ret), group.c_str()));
     CollCommAicpuMgr::GetInstance().ReleaseCommByGroup(group);
-    return HCCL_SUCCESS;
+    return ret;
 }
 
 HcclResult CollCommAicpuNotifyInit(NotifyMgrAicpuParam *param)
@@ -101,20 +101,20 @@ HcclResult CollCommAicpuNotifyInit(NotifyMgrAicpuParam *param)
     HcclResult ret = HCCL_E_INTERNAL;
     if (param->freeFlag) {
         ret = engineResMgr->NotifyFree(param);
-        CHK_PRT_RET(ret != HCCL_SUCCESS,
+        CHK_PRT_CONT(ret != HCCL_SUCCESS,
             HCCL_ERROR("[CollCommAicpuNotifyInit]errNo[0x%016llx] Failed to free notifys group[%s]",
-            __func__, HCCL_ERROR_CODE(ret), group.c_str()), ret);
+            __func__, HCCL_ERROR_CODE(ret), group.c_str()));
     } else {
         ret = engineResMgr->NotifyAlloc(param);
-        CHK_PRT_RET(ret != HCCL_SUCCESS,
+        CHK_PRT_CONT(ret != HCCL_SUCCESS,
             HCCL_ERROR("[CollCommAicpuNotifyInit]errNo[0x%016llx] Failed to alloc notifys group[%s]",
-            __func__, HCCL_ERROR_CODE(ret), group.c_str()), ret);
+            __func__, HCCL_ERROR_CODE(ret), group.c_str()));
     }
 
     HCCL_INFO("[CollCommAicpuNotifyInit] comm identifier[%s], notify op[%u] success, num[%u]",
         __func__, group.c_str(), param->freeFlag, param->notifyNum);
     CollCommAicpuMgr::GetInstance().ReleaseCommByGroup(group);
-    return HCCL_SUCCESS;
+    return ret;
 }
 
 HcclResult CollCommAicpuDfxOpInfoInit(HcclDfxOpInfo *aicpuDfxInfo, const std::string& commTag)

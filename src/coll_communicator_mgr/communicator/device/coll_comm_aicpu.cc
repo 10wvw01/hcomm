@@ -169,14 +169,12 @@ u32 CollCommAicpu::UpdateIndex()
 
 bool CollCommAicpu::IsUsed()
 {
-    ReadWriteLock rwlock(isUsedMutex_);
-    rwlock.readLock();
+    std::shared_lock<std::shared_mutex> lock(isUsedMutex_);
     return isUsed_;
 }
 
 void CollCommAicpu::SetUsed(bool used)
 {
-    ReadWriteLock rwlock(isUsedMutex_);
-    rwlock.writeLock();
+    std::unique_lock<std::shared_mutex> lock(isUsedMutex_);
     isUsed_ = used;
 }

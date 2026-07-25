@@ -48,14 +48,12 @@ HcclResult CollCommAicpuMgr::InitComm(CommAicpuParam *commAicpuParam)
 
 HcclResult CollCommAicpuMgr::AcquireComm(const std::string &group, CollCommAicpu **aicpuComm)
 {
-    ReadWriteLock rwlock(commMapMutex_);
-    rwlock.writeLock();
+    std::unique_lock<std::shared_mutex> lock(commMapMutex_);
 
     auto iter = commMap_.find(group);
     if (iter != commMap_.end()) {
         *aicpuComm = iter->second.get();
         HCCL_INFO("[%s]Reuse existing comm group [%s]", __func__, group.c_str());
-        rwlock.writeUnlock();
         return HCCL_SUCCESS;
     }
 
@@ -65,7 +63,6 @@ HcclResult CollCommAicpuMgr::AcquireComm(const std::string &group, CollCommAicpu
     *aicpuComm = aicpuCommPtr.get();
     commMap_.insert({group, std::move(aicpuCommPtr)});
     HCCL_RUN_INFO("[%s]Created new comm group [%s]", __func__, group.c_str());
-    rwlock.writeUnlock();
     return HCCL_SUCCESS;
 }
 
@@ -76,10 +73,9 @@ CollCommAicpu* CollCommAicpuMgr::GetCommByGroup(const std::string &group)
     constexpr u32 pollIntervalUs = 10;
     constexpr u32 pollTimeoutMs = 10000;
     auto waitPollTimeOutMs = std::chrono::milliseconds(pollTimeoutMs);
-    ReadWriteLock rwlock(commMapMutex_);
 
     while (true) {
-        rwlock.readLock();
+        std::shared_lock<std::shared_mutex> lock(commMapMutex_);
         auto iter = commMap_.find(group);
         if (iter == commMap_.end()) {
             HCCL_ERROR("[CollCommAicpuMgr] exist group size is [%u]", commMap_.size());
@@ -89,23 +85,20 @@ CollCommAicpu* CollCommAicpuMgr::GetCommByGroup(const std::string &group)
                 HCCL_ERROR("[CollCommAicpuMgr] exist group idx is [%d] key[%s]", i, curIter->first.c_str());
                 curIter++;
             }
-            rwlock.readUnlock();
             return nullptr;
         }
         if (iter->second->IsUsed()) {
             if ((std::chrono::steady_clock::now() - startTime) >= waitPollTimeOutMs) {
                 HCCL_ERROR("[CollCommAicpuMgr][%s]poll timeout, comm group [%s] has been used", __func__, group.c_str());
-                rwlock.readUnlock();
                 return nullptr;
             }
-            rwlock.readUnlock();
+            lock.unlock();
             usleep(pollIntervalUs);
             continue;
         }
         g_aicpuComm = iter->second.get();
         iter->second->SetUsed(true);
         HCCL_INFO("[CollCommAicpuMgr][%s]success, group[%s]", __func__, group.c_str());
-        rwlock.readUnlock();
         return iter->second.get();
     }
     return nullptr;
@@ -113,16 +106,13 @@ CollCommAicpu* CollCommAicpuMgr::GetCommByGroup(const std::string &group)
 
 void CollCommAicpuMgr::ReleaseCommByGroup(const std::string &group)
 {
-    ReadWriteLock rwlock(commMapMutex_);
-    rwlock.readLock();
+    std::shared_lock<std::shared_mutex> lock(commMapMutex_);
     auto iter = commMap_.find(group);
     if (iter == commMap_.end()) {
-        rwlock.readUnlock();
         return;
     }
     g_aicpuComm = nullptr;
     iter->second->SetUsed(false);
-    rwlock.readUnlock();
 }
 
 CollCommAicpu* CollCommAicpuMgr::GetComm(const std::string &group)
@@ -143,7 +133,7 @@ CollCommAicpu* CollCommAicpuMgr::GetComm(const std::string &group)
     return g_aicpuComm;
 }
 
-ReadWriteLockBase& CollCommAicpuMgr::GetCommMutex()
+std::shared_mutex& CollCommAicpuMgr::GetCommMutex()
 {
     return commMapMutex_;
 }
@@ -158,8 +148,7 @@ HcclResult CollCommAicpuMgr::GetCommAll(std::vector<std::pair<std::string, CollC
 
 HcclResult CollCommAicpuMgr::DestroyCommByGroup(const std::string &group)
 {
-    ReadWriteLock rwlock(commMapMutex_);
-    rwlock.writeLock();
+    std::unique_lock<std::shared_mutex> lock(commMapMutex_);
     auto iter = commMap_.find(group);
     if (iter == commMap_.end()) {
         HCCL_ERROR("[CollCommAicpuMgr][%s]group[%s] is not exist", __func__, group.c_str());
@@ -177,7 +166,6 @@ HcclResult CollCommAicpuMgr::DestroyCommByGroup(const std::string &group)
 
     commMap_.erase(group);
     HCCL_RUN_INFO("[CollCommAicpuMgr][%s]Destroy comm group [%s] success.", __func__, group.c_str());
-    rwlock.writeUnlock();
     return HCCL_SUCCESS;
 }
 
@@ -210,8 +198,7 @@ HcclResult CollCommAicpuMgr::UpdateTask(const std::string &group)
 
 HcclResult CollCommAicpuMgr::ProcessPendingDestroys()
 {
-    ReadWriteLock rwlock(commMapMutex_);
-    rwlock.readLock();
+    std::shared_lock<std::shared_mutex> lock(commMapMutex_);
 
     std::vector<std::pair<std::string, CollCommAicpu*>> aicpuCommInfo;
     CHK_RET(GetCommAll(aicpuCommInfo));
@@ -244,7 +231,7 @@ HcclResult CollCommAicpuMgr::ProcessPendingDestroys()
         HCCL_RUN_INFO("[%s]group[%s] Recv DESTROY_AICPU_COMM cmd and set DESTROY_AICPU_COMM_DONE",
             __func__, aicpuComm->GetIdentifier().c_str());
     }
-    rwlock.readUnlock();
+    lock.unlock();
 
     for (std::string& groupName : destroyComm) {
         (void)(DestroyCommByGroup(groupName));
