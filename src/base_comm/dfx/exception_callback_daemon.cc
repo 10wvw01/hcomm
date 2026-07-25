@@ -64,22 +64,16 @@ bool ExceptionCallBackDeamon::IsSqValid(uint32_t devId, uint32_t sqId)
     return true;
 }
 
-int32_t ExceptionCallBackDeamon::CheckRepeatBySqeId(hccl::Thread *thread, uint32_t devId,
-    const rtLogicCqReport_t &cqeException)
+int32_t ExceptionCallBackDeamon::CheckRepeatBySqeId(Hccl::StreamLite *streamLite, uint32_t devId,
+    uint16_t taskId, uint16_t streamId)
 {
-    if (thread == nullptr) {
-        HCCL_ERROR("[ExceptionCallBackDeamon][CheckRepeatBySqeId] thread is nullptr");
-        return -1;
-    }
-
-    Hccl::StreamLite *streamLite = static_cast<Hccl::StreamLite *>(thread->GetStreamLitePtr());
     if (streamLite == nullptr) {
         HCCL_ERROR("[ExceptionCallBackDeamon][CheckRepeatBySqeId] StreamLite is nullptr");
         return -1;
     }
 
     const uint32_t sqId = streamLite->GetSqId();
-    const uint32_t sqeId = GetSqeId(cqeException.taskId, cqeException.streamId);
+    const uint32_t sqeId = GetSqeId(taskId, streamId);
 
     auto it = threadsPrinted_.find(sqId);
     if (it != threadsPrinted_.end() && it->second == sqeId) {
@@ -115,7 +109,11 @@ int32_t ExceptionCallBackDeamon::CheckExceptionCqe(hccl::Thread *thread, uint32_
 
     rtLogicCqReport_t cqeException{};
     dfx::CqeStatus cqeStatus = CqReportRecv(cqeQueryInput, cqeException);
-    if(CheckRepeatBySqeId(thread, devId, cqeException) != 0) {
+    if (cqeStatus == dfx::CqeStatus::kCqeTimeOut) {
+        cqeException.taskId = 0xFFFF;
+    }
+    
+    if(CheckRepeatBySqeId(streamLite, devId, cqeException.taskId, cqeException.streamId) != 0) {
         return 0;
     }
 
