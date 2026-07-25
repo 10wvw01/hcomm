@@ -105,7 +105,8 @@ public:
     }
     const std::string& GetCommId() const {return commId_;}
     HcclResult GetHDCommunicate(
-        HDCommunicateParams &kfcControlTransferH2DParams, HDCommunicateParams &kfcStatusTransferD2HParams);
+        HDCommunicateParams &kfcControlTransferH2DParams, HDCommunicateParams &kfcStatusTransferD2HParams,
+        HDCommunicateParams &opRetryControlTransferH2DParams, HDCommunicateParams &opRetryStatusTransferD2HParams);
     Hccl::ErrorMessageReport GetAicpuTaskException();
     HcclResult GetParentRankId(u32& parentRankId) const;
     uint32_t UpdateIndex();
@@ -194,6 +195,8 @@ private:
     bool retryEnables_[HCCL_RETRY_ENABLE_LEVEL_NUM]{false}; // 来自HcclCommConfig或者EnvOpRetryConfig
     std::unique_ptr<hcomm::OpRetryManager> opRetryManager_{nullptr};
     std::shared_ptr<hcomm::OpRetryThreadRes> opRetryThreadResPtr_{nullptr};
+    std::shared_ptr<HDCommunicate> opRetryControlTransferH2D_{nullptr};
+    std::shared_ptr<HDCommunicate> opRetryStatusTransferD2H_{nullptr};
 };
 }  // namespace hccl
 

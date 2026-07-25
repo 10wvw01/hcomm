@@ -274,7 +274,7 @@ HcclResult HcclCommTaskExceptionLite::ProcessCqe(CollCommAicpu *aicpuComm, const
     LogControl retryLog(false, canRetry);
 
     if (canRetry) {
-        aicpuComm->setRetryFlag();
+        aicpuComm->GetOpRetryLitePtr()->setRetryFlag();
         aicpuComm->SetCommmStatus(HCCL_COMM_STATUS_SUSPENDING);
     }
 

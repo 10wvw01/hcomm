@@ -23,7 +23,6 @@
 #include "hcclCommTaskExceptionLite.h"
 #include "coll_comm_aicpu_destroy_func.h"
 #include "aicpu_indop_env.h"
-#include "op_retry/aicpu/op_retry_func_lite.h"
 
 constexpr u32 NOTIFY_SIZE_EIGHT = 8;
 
@@ -66,6 +65,9 @@ HcclResult CollCommAicpu::InitAicpuIndOp(CommAicpuParam *commAicpuParam)
     EXCEPTION_CATCH(nsRecoveryLitePtr_ = std::make_shared<NsRecoveryLite>(), return HCCL_E_PTR);
     nsRecoveryLitePtr_->Init(kfcControlTransferH2D_, kfcStatusTransferD2H_);
 
+    EXCEPTION_CATCH(opRetryLitePtr_ = std::make_shared<OpRetryLite>(), return HCCL_E_PTR);
+    opRetryLitePtr_->Init(opRetryControlTransferH2D_, opRetryStatusTransferD2H_);
+
     CHK_RET(Hccl::DlHalFunctionV2::GetInstance().DlHalFunctionInit());
 
     commStatus_ = HcclCommStatus::HCCL_COMM_STATUS_READY;
@@ -92,6 +94,16 @@ HcclResult CollCommAicpu::InitHDCommunicate(CommAicpuParam *commAicpuParam)
         EXCEPTION_CATCH((kfcStatusTransferD2H_ = std::make_shared<hccl::HDCommunicate>()), return HCCL_E_PTR);
         CHK_SMART_PTR_NULL(kfcStatusTransferD2H_);
         CHK_RET(kfcStatusTransferD2H_->InitDevice(commAicpuParam->kfcStatusTransferD2HParams));
+    }
+    if (commAicpuParam->opRetryControlTransferH2DParams.buffLen != 0 && opRetryControlTransferH2D_ == nullptr) {
+        EXCEPTION_CATCH((opRetryControlTransferH2D_ = std::make_shared<hccl::HDCommunicate>()), return HCCL_E_PTR);
+        CHK_SMART_PTR_NULL(opRetryControlTransferH2D_);
+        CHK_RET(opRetryControlTransferH2D_->InitDevice(commAicpuParam->opRetryControlTransferH2DParams));
+    }
+    if (commAicpuParam->opRetryStatusTransferD2HParams.buffLen != 0 && opRetryStatusTransferD2H_ == nullptr) {
+        EXCEPTION_CATCH((opRetryStatusTransferD2H_ = std::make_shared<hccl::HDCommunicate>()), return HCCL_E_PTR);
+        CHK_SMART_PTR_NULL(opRetryStatusTransferD2H_);
+        CHK_RET(opRetryStatusTransferD2H_->InitDevice(commAicpuParam->opRetryStatusTransferD2HParams));
     }
     return HCCL_SUCCESS;
 }
@@ -364,6 +376,11 @@ hccl::NsRecoveryLitePtr CollCommAicpu::GetNsRecoveryLitePtr()
     return nsRecoveryLitePtr_;
 }
 
+hccl::OpRetryLitePtr CollCommAicpu::GetOpRetryLitePtr()
+{
+    return opRetryLitePtr_;
+}
+
 HcclResult CollCommAicpu::Clean()
 {
     for (auto& transPort : ubTransportMap_) {
@@ -425,7 +442,6 @@ void CollCommAicpu::InitBackGroundThread()
     // 注册守护进程函数
     hcomm::HcclCommTaskExceptionLite::GetInstance().Init(devId_);
     Hccl::AicpuDaemonService::GetInstance().Register(&hcomm::HcclCommTaskExceptionLite::GetInstance());
-    Hccl::AicpuDaemonService::GetInstance().Register(&OpRetryFuncLite::GetInstance());
     Hccl::AicpuDaemonService::GetInstance().Register(&hccl::CollCommAicpuDestroyFunc::GetInstance());
     Hccl::AicpuDaemonService::GetInstance().Register(&NsRecoveryFuncLite::GetInstance());
 
