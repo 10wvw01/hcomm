@@ -46,6 +46,7 @@ find_cann_package(unified_dlog MODULE REQUIRED)
 include(${HCOMM_DIR}/cmake/hcomm_utils.cmake)
 include(${HCOMM_DIR}/cmake/third_party/ubengine.cmake)
 include(${HCOMM_DIR}/cmake/third_party/ibv_extend.cmake)
+include(${HCOMM_DIR}/cmake/third_party/asc-comm.cmake)
 add_cann_third_party(json)
 add_cann_third_party(openssl)
 add_cann_third_party(rdma-core)
@@ -89,10 +90,14 @@ add_cann_sign_file(
 )
 
 # 打包并签名：aicpu_hcomm.tar.gz
+set(_aicpu_targets ccl_kernel ccl_kernel_plf)
+if(ENABLE_ASC_COMM)
+    list(APPEND _aicpu_targets aicpu_data_plane)
+endif()
 cann_pack_targets_and_files(
     OUTPUT_TARGET "pack_aicpu_hcomm"
     OUTPUT "aicpu_hcomm.tar.gz"
-    TARGETS ccl_kernel ccl_kernel_plf
+    TARGETS ${_aicpu_targets}
     MANIFEST "bin_hash.cfg"
     TAR_ROOT_DIR "aicpu_kernels_device"
 )
@@ -127,6 +132,13 @@ install(FILES ${aicpu_hcomm_signed_file}
     DESTINATION ${INSTALL_CCL_KERNEL_JSON_DIR}/kernel ${INSTALL_OPTIONAL}
     COMPONENT hcomm
 )
+
+if(ENABLE_ASC_COMM)
+    install(TARGETS aicpu_data_plane
+        LIBRARY DESTINATION ${INSTALL_DEVICE_LIBRARY_DIR} ${INSTALL_OPTIONAL}
+        COMPONENT hcomm
+    )
+endif()
 
 # 设置子工程打包
 set_cann_subprj_package()
