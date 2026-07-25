@@ -137,7 +137,7 @@ CcuResReq CcuRepTranslator::GetResReq(uint8_t dieId)
     CcuResReq resReq;
     int varNum = XN_NUM;
     int gsaNum = ccuVersion == CcuVersion::CCU_V1 ? GSA_NUM : 0;
-    resReq.continuousXnReq[dieId] = varNum; // TODOgzq: 要改成用离散xn
+    resReq.xnReq[dieId] = varNum; // TODOgzq: 要改成用离散xn
     resReq.gsaReq[dieId] = gsaNum;
     resReq.ckeReq[dieId] = CKE_NUM;
     return resReq;
@@ -148,7 +148,7 @@ void CcuRepTranslator::GetRes(CcuRepResource &res)
     int varNum = XN_NUM;
     int gsaNum = ccuVersion == CcuVersion::CCU_V1 ? GSA_NUM : 0;
     for (int i = 0; i < varNum; i++) {
-        res.continuousVariable[transDep.dieId].push_back(var[i]);
+        res.variable[transDep.dieId].push_back(var[i]);
     }
     for (int i = 0; i < gsaNum; i++) {
         res.address[transDep.dieId].push_back(addr[i]);

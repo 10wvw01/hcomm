@@ -194,7 +194,7 @@ static CcuResult FillResReqByResDesc(CcuResReq &resReq, uint8_t dieId, const Ccu
     CCU_CHK_RET(desc.QueryResNum(ResType::XN, num));
     resReq.continuousXnReq[dieId] = num;
     CCU_CHK_RET(desc.QueryResNum(ResType::GSA, num));
-    resReq.gsaReq[dieId] = num;
+    resReq.blockGsaReq[dieId] = num;
 
     resReq.loopEngineReq[dieId] = 0;
     resReq.msReq[dieId] = 0;
@@ -301,10 +301,10 @@ inline void ConfigCcuResReqCcuMs(CcuResReq &resReq, uint8_t dieId, CcuVersion ve
     resReq.xnReq[dieId] = 0;
     if (version == CcuVersion::CCU_V2) {
         resReq.continuousXnReq[dieId] = CCU_MS_DEFAULT_CONTINUOUS_XN_REQ * 2;  // V2场景下申请2倍的Xn数量
-        resReq.gsaReq[dieId] = 0;
+        resReq.blockGsaReq[dieId] = 0;
     } else {
         resReq.continuousXnReq[dieId] = CCU_MS_DEFAULT_CONTINUOUS_XN_REQ;
-        resReq.gsaReq[dieId] = CCU_MS_DEFAULT_GSA_REQ;
+        resReq.blockGsaReq[dieId] = CCU_MS_DEFAULT_GSA_REQ;
     }
     resReq.missionReq.reqType = MissionReqType::FUSION_MULTIPLE_DIE;
     resReq.missionReq.req[dieId] = CCU_MS_DEFAULT_MISSIONREQ_REQ;
@@ -327,10 +327,10 @@ inline void ConfigCcuResReqCcuSched(CcuResReq &resReq, uint8_t dieId, CcuVersion
     resReq.xnReq[dieId] = 0;
     if (version == CcuVersion::CCU_V2) {
         resReq.continuousXnReq[dieId] = CCU_SCHED_DEFAULT_CONTINUOUS_XN_REQ * 2;  // V2场景下申请2倍的Xn数量
-        resReq.gsaReq[dieId] = 0;
+        resReq.blockGsaReq[dieId] = 0;
     } else {
         resReq.continuousXnReq[dieId] = CCU_SCHED_DEFAULT_CONTINUOUS_XN_REQ;
-        resReq.gsaReq[dieId] = CCU_SCHED_DEFAULT_GSA_REQ;
+        resReq.blockGsaReq[dieId] = CCU_SCHED_DEFAULT_GSA_REQ;
     }
 
     resReq.missionReq.reqType = MissionReqType::FUSION_MULTIPLE_DIE;

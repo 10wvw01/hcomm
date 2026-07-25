@@ -127,6 +127,7 @@ static void MoveResourcesToDie(CcuRepResource &res, uint32_t targetDieId)
     moveAndSet(res.completedEvent);
     moveAndSet(res.blockCompletedEvent);
     moveAndSet(res.address);
+    moveAndSet(res.blockAddress);
     moveAndSet(res.continuousVariable);
     moveAndSet(res.variable);
     moveAndSet(res.localNotify);
@@ -318,6 +319,7 @@ CcuResReq CcuKernel::GetResourceRequest()
     req.loopEngineReq[dieId]      = res_.executor[dieId].size();
     req.blockLoopEngineReq[dieId] = res_.blockExecutor[dieId].size();
     req.gsaReq[dieId]             = res_.address[dieId].size();
+    req.blockGsaReq[dieId]        = res_.blockAddress[dieId].size();
     req.xnReq[dieId]              = res_.variable[dieId].size();
     req.continuousXnReq[dieId]    = res_.continuousVariable[dieId].size();
 
@@ -326,10 +328,11 @@ CcuResReq CcuKernel::GetResourceRequest()
 
     auto info
         = Hccl::StringFormat("resource request: dieId[%u], ms[%u], blockMs[%u], cke[%u], blockCke[%u], "
-                       "loopEngine[%u], blockLoopEngine[%u], gsa[%u], xn[%u], continuous xn[%u], missionId[%u]",
+                       "loopEngine[%u], blockLoopEngine[%u], gsa[%u], blockGsa[%u], xn[%u], continuousXn[%u], "
+                       "missionId[%u]",
                        dieId, req.msReq[dieId], req.blockMsReq[dieId], req.ckeReq[dieId], req.blockCkeReq[dieId],
-                       req.loopEngineReq[dieId], req.blockLoopEngineReq[dieId], req.gsaReq[dieId], req.xnReq[dieId],
-                       req.continuousXnReq[dieId], req.missionReq.req[dieId]);
+                       req.loopEngineReq[dieId], req.blockLoopEngineReq[dieId], req.gsaReq[dieId], req.blockGsaReq[dieId],
+                       req.xnReq[dieId], req.continuousXnReq[dieId], req.missionReq.req[dieId]);
 
     HCCL_INFO("%s", info.c_str());
 
@@ -2416,7 +2419,7 @@ CcuRep::Address CcuKernel::CreateAddress()
 {
     CcuInsGeneraterV1* tmpPtrV1 = dynamic_cast<CcuInsGeneraterV1*>(insGenerator);
     if (tmpPtrV1) {
-        return CreateResAssist(res_.address);
+        return CreateResAssist(res_.blockAddress);
     } else {
         // A6创建Address时，需要添加到Variable的列表中，但是仍以Address返回
         return CcuRep::Address(CreateResAssist(res_.continuousVariable));

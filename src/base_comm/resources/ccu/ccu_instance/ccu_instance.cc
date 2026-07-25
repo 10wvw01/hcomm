@@ -190,7 +190,8 @@ CcuResult CcuInstance::FillTotalResDescs()
             SumResNum(resRepo.blockCke[dieId], "blockCke") + SumResNum(resRepo.cke[dieId], "cke")));
         CCU_CHK_RET(totalResDescs_[dieId].SetResNum(ResType::XN,
             SumResNum(resRepo.continuousXn[dieId], "continuousXn") + SumResNum(resRepo.xn[dieId], "xn")));
-        CCU_CHK_RET(totalResDescs_[dieId].SetResNum(ResType::GSA, SumResNum(resRepo.gsa[dieId], "gsa")));
+        CCU_CHK_RET(totalResDescs_[dieId].SetResNum(ResType::GSA,
+            SumResNum(resRepo.blockGsa[dieId], "blockGsa") + SumResNum(resRepo.gsa[dieId], "gsa")));
         CCU_CHK_RET(totalResDescs_[dieId].SetResNum(ResType::MISSION, SumResNum(resRepo.mission.mission[dieId], "mission")));
         // INS 当前无对应占用资源项，写 0
         CCU_CHK_RET(totalResDescs_[dieId].SetResNum(ResType::INS, 0));

@@ -205,14 +205,14 @@ static void DumpResReqInfo(const CcuResReq &totalRes)
 {
     for (uint32_t i = 0; i < CCU_MAX_IODIE_NUM; i++) {
         if (totalRes.msReq[i] != 0 || totalRes.blockMsReq[i] != 0 || totalRes.ckeReq[i] != 0 || totalRes.blockCkeReq[i] != 0
-                || totalRes.loopEngineReq[i] != 0 || totalRes.blockLoopEngineReq[i] != 0 || totalRes.gsaReq[i] != 0
+                || totalRes.loopEngineReq[i] != 0 || totalRes.blockLoopEngineReq[i] != 0 || totalRes.gsaReq[i] != 0 || totalRes.blockGsaReq[i] != 0
                 || totalRes.xnReq[i] != 0 || totalRes.continuousXnReq[i] != 0
                 ||totalRes.missionReq.req[i] != 0) {
             HCCL_INFO("DumpResReqInfo: dieId[%u], msReq[%u], blockMsReq[%u], ckeReq[%u], blockCkeReq[%u], "
-                       "loopEngineReq[%u], blockLoopEngineReq[%u], gsaReq[%u], xnReq[%u], continuousXnReq[%u], "
+                       "loopEngineReq[%u], blockLoopEngineReq[%u], gsaReq[%u], blockGsaReq[%u], xnReq[%u], continuousXnReq[%u], "
                        "missionReq[%u]",
                        i, totalRes.msReq[i], totalRes.blockMsReq[i], totalRes.ckeReq[i], totalRes.blockCkeReq[i],
-                       totalRes.loopEngineReq[i], totalRes.blockLoopEngineReq[i], totalRes.gsaReq[i],
+                       totalRes.loopEngineReq[i], totalRes.blockLoopEngineReq[i], totalRes.gsaReq[i], totalRes.blockGsaReq[i],
                        totalRes.xnReq[i], totalRes.continuousXnReq[i], totalRes.missionReq.req[i]);
         }
     }
@@ -241,6 +241,7 @@ static void GetResNumFromResPack(CcuResPack &resPack, CcuResReq &totalRes)
         totalRes.loopEngineReq[i] += GetResTotalNum(tmpResRepository.loopEngine[i]);
         totalRes.blockLoopEngineReq[i] += GetResTotalNum(tmpResRepository.blockLoopEngine[i]);
         totalRes.gsaReq[i] += GetResTotalNum(tmpResRepository.gsa[i]);
+        totalRes.blockGsaReq[i] += GetResTotalNum(tmpResRepository.blockGsa[i]);
         totalRes.xnReq[i] += GetResTotalNum(tmpResRepository.xn[i]);
         totalRes.continuousXnReq[i] += GetResTotalNum(tmpResRepository.continuousXn[i]);
         totalRes.missionReq.req[i] += GetResTotalNum(tmpResRepository.mission.mission[i]);
@@ -269,6 +270,7 @@ static bool CheckResIfAvailable(const CcuResReq &totalRes, const CcuResReq &resR
         needResReq.loopEngineReq[i]      = GetReqResNum(resReq.loopEngineReq[i], totalRes.loopEngineReq[i]);
         needResReq.blockLoopEngineReq[i] = GetReqResNum(resReq.blockLoopEngineReq[i], totalRes.blockLoopEngineReq[i]);
         needResReq.gsaReq[i]             = GetReqResNum(resReq.gsaReq[i], totalRes.gsaReq[i]);
+        needResReq.blockGsaReq[i]        = GetReqResNum(resReq.blockGsaReq[i], totalRes.blockGsaReq[i]);
         needResReq.xnReq[i]              = GetReqResNum(resReq.xnReq[i], totalRes.xnReq[i]);
         needResReq.continuousXnReq[i]    = GetReqResNum(resReq.continuousXnReq[i], totalRes.continuousXnReq[i]);
         needResReq.missionReq.req[i]
@@ -279,15 +281,16 @@ static bool CheckResIfAvailable(const CcuResReq &totalRes, const CcuResReq &resR
         }
 
         if (needResReq.msReq[i] != 0 || needResReq.blockMsReq[i] != 0 || needResReq.ckeReq[i] != 0 || needResReq.blockCkeReq[i] != 0
-                || needResReq.loopEngineReq[i] != 0 || needResReq.blockLoopEngineReq[i] != 0 || needResReq.gsaReq[i] != 0
-                || needResReq.xnReq[i] != 0 || needResReq.continuousXnReq[i] != 0
+                || needResReq.loopEngineReq[i] != 0 || needResReq.blockLoopEngineReq[i] != 0 || needResReq.gsaReq[i] != 0 
+                || needResReq.blockGsaReq[i] != 0 || needResReq.xnReq[i] != 0 || needResReq.continuousXnReq[i] != 0
                 || needResReq.missionReq.req[i] != 0) {
             HCCL_WARNING("[CcuKernelMgr][%s] dieId[%u] not enough, msReq[%u] blockMsReq[%u] ckeReq[%u]"
-                "blockCkeReq[%u] loopEngineReq[%u] blockLoopEngineReq[%u] gsaReq[%u] xnReq[%u]"
+                "blockCkeReq[%u] loopEngineReq[%u] blockLoopEngineReq[%u] gsaReq[%u] blockGsaReq[%u] xnReq[%u]"
                 "continuousXnReq[%u] missionReq[%u].", __func__, i, needResReq.msReq[i],
                 needResReq.blockMsReq[i], needResReq.ckeReq[i], needResReq.blockCkeReq[i],
                 needResReq.loopEngineReq[i], needResReq.blockLoopEngineReq[i], needResReq.gsaReq[i],
-                needResReq.xnReq[i], needResReq.continuousXnReq[i], needResReq.missionReq.req[i]);
+                needResReq.blockGsaReq[i], needResReq.xnReq[i], needResReq.continuousXnReq[i],
+                needResReq.missionReq.req[i]);
             return false;
         }
     }
@@ -340,6 +343,7 @@ static void LoadRes(std::unique_ptr<CcuKernel> &kernel, CcuResPack &resPack)
         MoveResInfo(kernelResRepo.continuousXn[i], totalResRepo.continuousXn[i], resReq.continuousXnReq[i]);
         MoveResInfo(kernelResRepo.xn[i], totalResRepo.xn[i], resReq.xnReq[i]);
         MoveResInfo(kernelResRepo.gsa[i], totalResRepo.gsa[i], resReq.gsaReq[i]);
+        MoveResInfo(kernelResRepo.blockGsa[i], totalResRepo.blockGsa[i], resReq.blockGsaReq[i]);
         MoveResInfo(kernelResRepo.mission.mission[i], totalResRepo.mission.mission[i], resReq.missionReq.req[i]);
     }
 
@@ -443,6 +447,7 @@ static HcclResult ResetRepResourceToResRepository(CcuRepResource &totalRepRes,
         CHK_RET(ResetRepResourceTemplate(totalRepRes.localNotify[i], totalResRepository.blockCke[i],
             totalRepRes.blockCompletedEvent[i].size())); // 两类资源都使用cke，需要调整起始分配位置
         CHK_RET(ResetRepResourceTemplate(totalRepRes.address[i], totalResRepository.gsa[i]));
+        CHK_RET(ResetRepResourceTemplate(totalRepRes.blockAddress[i], totalResRepository.blockGsa[i]));
         CHK_RET(ResetRepResourceTemplate(totalRepRes.variable[i], totalResRepository.xn[i]));
         CHK_RET(ResetRepResourceTemplate(totalRepRes.continuousVariable[i], totalResRepository.continuousXn[i]));
     }
@@ -477,15 +482,15 @@ static void DumpResRepositoryInfo(const CcuResRepository &resRepo)
     for (uint32_t i = 0; i < CCU_MAX_IODIE_NUM; i++) {
         if (resRepo.ms[i].size() != 0 || resRepo.blockMs[i].size() != 0 || resRepo.cke[i].size() != 0 || resRepo.blockCke[i].size() != 0
                 || resRepo.loopEngine[i].size() != 0 || resRepo.blockLoopEngine[i].size() != 0 || resRepo.gsa[i].size() != 0
-                || resRepo.xn[i].size() != 0 || resRepo.continuousXn[i].size() != 0
+                || resRepo.blockGsa[i].size() != 0 || resRepo.xn[i].size() != 0 || resRepo.continuousXn[i].size() != 0
                 || resRepo.mission.mission[i].size() != 0) {
             HCCL_INFO("DumpResRepository: dieId[%u], ms size[%u], blockMs size[%u], cke size[%u], blockCke size[%u], "
-                       "loopEngine size[%u], blockLoopEngine size[%u], gsa size[%u], xn size[%u], "
+                       "loopEngine size[%u], blockLoopEngine size[%u], gsa size[%u], blockGsa size[%u], xn size[%u], "
                        "continuous xn size[%u], mission size[%u]",
                        i, resRepo.ms[i].size(), resRepo.blockMs[i].size(), resRepo.cke[i].size(),
                        resRepo.blockCke[i].size(), resRepo.loopEngine[i].size(), resRepo.blockLoopEngine[i].size(),
-                       resRepo.gsa[i].size(), resRepo.xn[i].size(), resRepo.continuousXn[i].size(),
-                       resRepo.mission.mission[i].size());
+                       resRepo.gsa[i].size(), resRepo.blockGsa[i].size(), resRepo.xn[i].size(),
+                       resRepo.continuousXn[i].size(), resRepo.mission.mission[i].size());
         }
     }
 }
@@ -511,6 +516,7 @@ static CcuResult ExpandResRepo(CcuResRepository &totalRes, const CcuResRepositor
         ExpandResInfo(totalRes.cke[i], tmpResRepository.cke[i]);
         ExpandResInfo(totalRes.blockCke[i], tmpResRepository.blockCke[i]);
         ExpandResInfo(totalRes.gsa[i], tmpResRepository.gsa[i]);
+        ExpandResInfo(totalRes.blockGsa[i], tmpResRepository.blockGsa[i]);
         ExpandResInfo(totalRes.xn[i], tmpResRepository.xn[i]);
         ExpandResInfo(totalRes.continuousXn[i], tmpResRepository.continuousXn[i]);
         ExpandResInfo(totalRes.mission.mission[i], tmpResRepository.mission.mission[i]);
@@ -686,6 +692,7 @@ static void MergeCcuResReq(CcuResReq &resReqA, const CcuResReq &resReqB)
         resReqA.loopEngineReq[i] += resReqB.loopEngineReq[i];
         resReqA.blockLoopEngineReq[i] += resReqB.blockLoopEngineReq[i];
         resReqA.gsaReq[i] += resReqB.gsaReq[i];
+        resReqA.blockGsaReq[i] += resReqB.blockGsaReq[i];
         resReqA.xnReq[i] += resReqB.xnReq[i];
         resReqA.continuousXnReq[i] += resReqB.continuousXnReq[i];
         resReqA.missionReq.req[i] += resReqB.missionReq.req[i];
