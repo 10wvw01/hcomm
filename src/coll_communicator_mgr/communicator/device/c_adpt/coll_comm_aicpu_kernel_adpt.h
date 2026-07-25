@@ -17,7 +17,7 @@
 
 class CollCommAicpu;
 
-extern thread_local CollCommAicpu *g_hcclComm;
+extern thread_local CollCommAicpu *g_aicpuComm;
 
 struct HcclChannelUrmaRes;
 struct ThreadMgrAicpuParam;

@@ -3,13 +3,14 @@
  * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
  * CANN Open Software License Agreement Version 2.0 (the "License").
  * Please refer to the License for details. You may not use this file except in compliance with the License.
- * This SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 
 #include "../../../ut_hcomm_base.h"
-#include "aicpu_indop_process.h"
+#include "coll_comm_aicpu_kernel_adpt.h"
+#include "coll_comm_aicpu_mgr.h"
 
 class TestAicpuIndopProcess : public TestHcommCAdptBase {
 public:
@@ -21,37 +22,37 @@ public:
     }
 };
 
-// AicpuIndOpCommInit 空指针测试
+// CollCommAicpuMgr::InitComm 空指针测试
 TEST_F(TestAicpuIndopProcess, Ut_TestAicpuIndOpCommInit_When_CommAicpuParamNullptr_Return_HCCL_E_PTR)
 {
-    HcclResult ret = AicpuIndopProcess::AicpuIndOpCommInit(nullptr);
+    HcclResult ret = CollCommAicpuMgr::GetInstance().InitComm(nullptr);
     EXPECT_EQ(ret, HCCL_E_PTR);
 }
 
-// AicpuIndOpThreadInit 空指针测试
+// CollCommAicpuThreadInit 空指针测试
 TEST_F(TestAicpuIndopProcess, Ut_TestAicpuIndOpThreadInit_When_ParamNullptr_Return_HCCL_E_PTR)
 {
-    HcclResult ret = AicpuIndopProcess::AicpuIndOpThreadInit(nullptr);
+    HcclResult ret = CollCommAicpuThreadInit(nullptr);
     EXPECT_EQ(ret, HCCL_E_PTR);
 }
 
-// AicpuIndOpChannelInit 空指针测试
+// CollCommAicpuChannelInit 空指针测试
 TEST_F(TestAicpuIndopProcess, Ut_TestAicpuIndOpChannelInit_When_CommParamNullptr_Return_HCCL_E_PTR)
 {
-    HcclResult ret = AicpuIndopProcess::AicpuIndOpChannelInit(nullptr);
+    HcclResult ret = CollCommAicpuChannelInit(nullptr);
     EXPECT_EQ(ret, HCCL_E_PTR);
 }
 
-// AicpuIndOpNotifyInit 空指针测试
+// CollCommAicpuNotifyInit 空指针测试
 TEST_F(TestAicpuIndopProcess, Ut_TestAicpuIndOpNotifyInit_When_ParamNullptr_Return_HCCL_E_PTR)
 {
-    HcclResult ret = AicpuIndopProcess::AicpuIndOpNotifyInit(nullptr);
+    HcclResult ret = CollCommAicpuNotifyInit(nullptr);
     EXPECT_EQ(ret, HCCL_E_PTR);
 }
 
-// AicpuIndOpChannelUpdate 空指针测试
+// CollCommAicpuChannelUpdate 空指针测试
 TEST_F(TestAicpuIndopProcess, Ut_TestAicpuIndOpChannelUpdate_When_ParamNullptr_Return_HCCL_E_PTR)
 {
-    HcclResult ret = AicpuIndopProcess::AicpuIndOpChannelUpdate(nullptr);
+    HcclResult ret = CollCommAicpuChannelUpdate(nullptr);
     EXPECT_EQ(ret, HCCL_E_PTR);
 }

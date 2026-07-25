@@ -23,6 +23,7 @@
 #include "hcclCommTaskException.h"
 #include "rtsq_base.h"
 #include "kernel_entrance.h"
+#include "coll_comm_aicpu_mgr.h"
 
 using namespace hccl;
 using namespace hcomm;
@@ -94,7 +95,7 @@ TEST_F(hcclCommTaskExceptionLiteTest, Ut_SwitchSdmaCqeErrCodeToTsErrCode_taskexc
     hcomm::SetTaskExceptionEnable(false);
     rtLogicCqReport_t exceptionInfo;
     dfx::CqeStatus cqeStatus = dfx::CqeStatus::kDefault;
-    std::vector<std::pair<std::string, CollCommAicpuMgr *>> aicpuCommInfo;
+    std::vector<std::pair<std::string, CollCommAicpu *>> aicpuCommInfo;
     HcclResult ret = HcclCommTaskExceptionLite::GetInstance().ProcessCqe(nullptr, exceptionInfo, cqeStatus, aicpuCommInfo);
     EXPECT_EQ(ret, HCCL_SUCCESS);
     hcomm::SetTaskExceptionEnable(true);
@@ -132,14 +133,25 @@ TEST_F(hcclCommTaskExceptionLiteTest, Ut_SendTaskExceptionByMBox_When_OtherSqeTy
 
 TEST_F(hcclCommTaskExceptionLiteTest, Ut_PrintAllCommTaskException)
 {
-    MOCKER_CPP(&CollCommAicpuMgr::InitAicpuIndOp).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&CollCommAicpu::InitAicpuIndOp).stubs().will(returnValue(HCCL_SUCCESS));
 
     CommAicpuParam commAicpuParam;
     std::string commName = "taskException_test_group";
     strncpy(commAicpuParam.hcomId, commName.c_str(), HCOMID_MAX_SIZE - 1);
-    EXPECT_EQ(AicpuIndopProcess::AicpuIndOpCommInit(&commAicpuParam), HCCL_SUCCESS);
+
+    CollCommAicpu *aicpuComm = nullptr;
+    CollCommAicpuMgr::GetInstance().AcquireComm(commName, &aicpuComm);
+    EXPECT_NE(aicpuComm, nullptr);
+
+    EXPECT_EQ(CollCommAicpuMgr::GetInstance().InitComm(&commAicpuParam), HCCL_SUCCESS);
+
+    aicpuComm->commEngineResAicpuMgr_ = std::make_unique<CommEngineResAicpuMgr>();
+    aicpuComm->commEngineResAicpuMgr_->threadAicpuMgr_ = std::make_unique<ThreadAicpuMgr>();
+
     EXPECT_EQ(hcomm::HcclCommTaskExceptionLite::GetInstance().PrintAllCommTaskException(), HCCL_SUCCESS);
-    EXPECT_EQ(AicpuIndopProcess::AicpuDestroyCommbyGroup(commAicpuParam.hcomId), HCCL_SUCCESS);
+
+    CollCommAicpuMgr::GetInstance().ReleaseCommByGroup(commAicpuParam.hcomId);
+    EXPECT_EQ(CollCommAicpuMgr::GetInstance().DestroyCommByGroup(commAicpuParam.hcomId), HCCL_SUCCESS);
 }
 
 TEST_F(hcclCommTaskExceptionLiteTest, Ut_PrintCommTaskException)
@@ -161,7 +173,9 @@ TEST_F(hcclCommTaskExceptionLiteTest, Ut_PrintCommTaskException)
     streamParam.logicCqids = 4;
     EXPECT_EQ(thread->InitStreamLite(streamParam, 0), HCCL_SUCCESS);
 
-    aicpuComm.threads_.push_back(thread);
+    aicpuComm.commEngineResAicpuMgr_ = std::make_unique<CommEngineResAicpuMgr>();
+    aicpuComm.commEngineResAicpuMgr_->threadAicpuMgr_ = std::make_unique<ThreadAicpuMgr>();
+    aicpuComm.commEngineResAicpuMgr_->threadAicpuMgr_->threads_.push_back(thread);
     EXPECT_EQ(aicpuComm.dfx_.Init(aicpuComm.devId_, aicpuComm.identifier_, 0), HCCL_SUCCESS);
     auto dfxOpInfoOnce = std::make_shared<Hccl::DfxOpInfo>();
     aicpuComm.dfx_.mirrorTaskManagerLite_->SetCurrDfxOpInfo(dfxOpInfoOnce);
@@ -311,13 +325,18 @@ TEST_F(hcclCommTaskExceptionLiteTest, Ut_HandleDpuTaskexception_When_ErrorFlagNo
 
 TEST_F(hcclCommTaskExceptionLiteTest, Ut_Call_ReturnHCCL_SUCCESS_When_CommStatusSuSpending)
 {
-    MOCKER_CPP(&CollCommAicpuMgr::InitAicpuIndOp).stubs().will(returnValue(HCCL_SUCCESS));
+    MOCKER_CPP(&CollCommAicpuMgr::InitComm).stubs().will(returnValue(HCCL_SUCCESS));
 
     CommAicpuParam commAicpuParam;
     std::string commName = "taskException_test_group";
     strncpy(commAicpuParam.hcomId, commName.c_str(), HCOMID_MAX_SIZE - 1);
-    EXPECT_EQ(AicpuIndopProcess::AicpuIndOpCommInit(&commAicpuParam), HCCL_SUCCESS);
+    CollCommAicpu *aicpuComm = nullptr;
+    CollCommAicpuMgr::GetInstance().AcquireComm(commName, &aicpuComm);
+    EXPECT_NE(aicpuComm, nullptr);
+    EXPECT_EQ(CollCommAicpuMgr::GetInstance().InitComm(&commAicpuParam), HCCL_SUCCESS);
     MOCKER_CPP(&CollCommAicpu::GetCommmStatus).stubs().will(returnValue(HcclCommStatus::HCCL_COMM_STATUS_SUSPENDING));
     hcomm::HcclCommTaskExceptionLite::GetInstance().Call();
+    CollCommAicpuMgr::GetInstance().ReleaseCommByGroup(commAicpuParam.hcomId);
+    CollCommAicpuMgr::GetInstance().DestroyCommByGroup(commAicpuParam.hcomId);
 }
 
