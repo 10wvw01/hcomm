@@ -72,6 +72,7 @@ target_include_directories(ccl_dpu PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/base/inc
     ${CMAKE_CURRENT_SOURCE_DIR}/unified_platform/pub_inc
     ${CMAKE_CURRENT_SOURCE_DIR}/unified_platform/external_system
+    ${CMAKE_CURRENT_SOURCE_DIR}/framework/env_config
     ${CMAKE_CURRENT_SOURCE_DIR}/framework/dfx
     ${CMAKE_CURRENT_SOURCE_DIR}/framework/dfx/profiling
 )
