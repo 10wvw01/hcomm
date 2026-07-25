@@ -198,7 +198,7 @@ int32_t ExceptionCallBackDeamon::HandleExceptionCqe() {
                        "phyId=%u, ret=%d", phyId, drvRet);
             continue;
         }
-        //nt32_t sqId = streamLite->GetSqId();
+        uint32_t sqId = streamLite->GetSqId();
         // if (!IsSqValid(localDevId, sqId)) {
         //     continue;
         // }
