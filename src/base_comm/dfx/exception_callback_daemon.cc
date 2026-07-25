@@ -31,6 +31,18 @@ uint32_t ExceptionCallBackDeamon::GetSqeId(uint16_t taskId, uint16_t streamId)
     return (static_cast<uint32_t>(taskId) << TASK_ID_SHIFT_BITS) | static_cast<uint32_t>(streamId);
 }
 
+bool ExceptionCallBackDeamon::IsSqValid(uint32_t devId, uint32_t sqId)
+{
+    halSqCqQueryInfo queryInfo{};
+    queryInfo.tsId = 0;
+    queryInfo.sqId = sqId;
+    queryInfo.cqId = 0;
+    queryInfo.type = DRV_NORMAL_TYPE;
+    queryInfo.prop = DRV_SQCQ_PROP_SQ_STATUS;
+    drvError_t ret = halSqCqQuery(devId, &queryInfo);
+    return (ret == DRV_ERROR_NONE) && (queryInfo.value[0] == 0);
+}
+
 int32_t ExceptionCallBackDeamon::CheckRepeatBySqeId(hccl::Thread *thread, uint32_t devId,
     const rtLogicCqReport_t &cqeException)
 {
@@ -163,12 +175,17 @@ int32_t ExceptionCallBackDeamon::HandleExceptionCqe() {
                        "phyId=%u, ret=%d", phyId, drvRet);
             continue;
         }
-        u32 sqHead = 0U;
-        u32 sqTail = 0U;
-        HcclResult ret = QuerySqStatus(localDevId, streamLite->GetSqId(), sqHead, sqTail);
-        if (ret != HCCL_SUCCESS || sqHead == sqTail) { // 此流为空时，不查询CQE
+        uint32_t sqId = streamLite->GetSqId();
+        if (!IsSqValid(localDevId, sqId)) {
             continue;
         }
+
+        // u32 sqHead = 0U;
+        // u32 sqTail = 0U;
+        // HcclResult ret = QuerySqStatus(localDevId, sqId, sqHead, sqTail);
+        // if (ret != HCCL_SUCCESS || sqHead == sqTail) { // 此流为空时，不查询CQE
+        //     continue;
+        // }
 
         HcommExceptionInfo exceptionInfo{};
         int32_t pollRet = CheckExceptionCqe(thread.get(), localDevId, exceptionInfo);
