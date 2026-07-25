@@ -142,6 +142,22 @@ int StubRaGetTpAttrAsyncUboe(void *ctxHandle, uint64_t tpHandle, uint32_t *attrB
     return 0;
 }
 
+int gFailedGetTpAttrSubmitCalls = 0;
+
+int StubRaGetTpAttrAsyncSubmitFailure(void *ctxHandle, uint64_t tpHandle, uint32_t *attrBitmap,
+    struct TpAttr *attr, void **reqHandle)
+{
+    (void)ctxHandle;
+    (void)tpHandle;
+    (void)attrBitmap;
+    (void)attr;
+    ++gFailedGetTpAttrSubmitCalls;
+    if (reqHandle != nullptr) {
+        *reqHandle = nullptr;
+    }
+    return -1;
+}
+
 int StubRaGetTpInfoListAsyncUboeEight(void *ctxHandle, struct GetTpCfg *cfg, struct HccpTpInfo infoList[],
     unsigned int *num, void **reqHandle)
 {
@@ -643,6 +659,26 @@ TEST_F(TpMgrTest, Ut_TpMgr_GetTpAttr_And_ReleaseTpAttr_Expect_Success)
     ASSERT_EQ(PollGetTpAttr(mgr, attrParam, tpAttrInfo, ctxHandle), HCCL_SUCCESS);
     EXPECT_EQ(mgr.GetTpAttr(attrParam, tpAttrInfo, ctxHandle), HCCL_SUCCESS);
     EXPECT_EQ(mgr.ReleaseTpAttr(tpInfo.tpHandle, tpAttrInfo), HCCL_SUCCESS);
+}
+
+TEST_F(TpMgrTest, Ut_TpMgr_GetTpAttr_SubmitFailure_SecondCallRetriesInsteadOfCachingZeroAttr)
+{
+    MOCKER(RaGetTpAttrAsync).stubs().will(invoke(StubRaGetTpAttrAsyncSubmitFailure));
+    gFailedGetTpAttrSubmitCalls = 0;
+
+    TpMgr &mgr = TpMgr::GetInstance(0);
+    const GetTpAttrParam attrParam(0xC001ULL, (1U << 10U));
+    TpAttrInfo tpAttrInfo{};
+    const CtxHandle ctxHandle = reinterpret_cast<CtxHandle>(static_cast<uintptr_t>(0x12345678U));
+
+    EXPECT_EQ(mgr.GetTpAttr(attrParam, tpAttrInfo, ctxHandle), HCCL_E_NETWORK);
+    const HcclResult secondRet = mgr.GetTpAttr(attrParam, tpAttrInfo, ctxHandle);
+    EXPECT_EQ(secondRet, HCCL_E_NETWORK);
+    EXPECT_EQ(gFailedGetTpAttrSubmitCalls, 2);
+
+    if (secondRet == HCCL_SUCCESS) {
+        EXPECT_EQ(mgr.ReleaseTpAttr(attrParam.tpHandle, tpAttrInfo), HCCL_SUCCESS);
+    }
 }
 
 TEST_F(TpMgrTest, Ut_TpMgr_ReleaseTpInfo_UseCntDecrement_Expect_Success)
