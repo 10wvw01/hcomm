@@ -786,6 +786,12 @@ TEST_F(HcclImplAlgTestDoubleRingConcurrentallreduce,
     param.DataDes.dataType = HCCL_DATA_TYPE_FP32;
     param.reduceType = HCCL_REDUCE_SUM;
 
+    const std::vector<std::vector<Slice>> preparedSlices = {
+        {{0, 512}, {1024, 512}, {2048, 512}, {3072, 512}},
+        {{0, 512}, {3072, 512}, {2048, 512}, {1024, 512}}
+    };
+    executor.nicSendSizeList_[param.tag] = {1024, 1024, 1024, 1024};
+    MOCKER_CPP(&CollCommExecutor::PrepareMultiRingSlice).stubs().will(returnValue(preparedSlices));
     MOCKER(HcclD2DMemcpyAsync).expects(once()).will(returnValue(HCCL_E_INTERNAL));
 
     EXPECT_EQ(executor.KernelRun(param, execMem), HCCL_E_INTERNAL);
