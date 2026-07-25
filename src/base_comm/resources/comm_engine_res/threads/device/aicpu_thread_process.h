@@ -13,6 +13,7 @@
 #define __AICPU_THREAD_PROCESS_H__
 
 #include <shared_mutex>
+#include <mutex>
 #include "common.h"
 #include "aicpu_launch_manager.h"
 #include "aicpu_ts_thread.h"
@@ -33,5 +34,7 @@ private:
     static void StopBackGroundThread();
     static std::shared_mutex mutex_;
     static std::vector<std::shared_ptr<hccl::Thread>> threads_;
+    static std::mutex bgThreadMutex_;
+    static bool bgThreadStarted_;
 };
 #endif // __AICPU_THREAD_PROCESS_H__
