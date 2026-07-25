@@ -10,7 +10,7 @@
 using namespace hccl;
 using namespace hcomm;
 
-static HcclResult InvokeGetStopLaunchDone(hccl::HDCommunicate& self, u32 offset, u32 length, u8* value)
+static HcclResult InvokeGetStopLaunchDone(hccl::HDCommunicate* self, u32 offset, u32 length, u8* value)
 {
     Hccl::KfcExecStatus opInfo;
     opInfo.kfcStatus = Hccl::KfcStatus::STOP_LAUNCH_DONE;
@@ -21,7 +21,7 @@ static HcclResult InvokeGetStopLaunchDone(hccl::HDCommunicate& self, u32 offset,
     return HcclResult::HCCL_SUCCESS;
 }
 
-static HcclResult InvokeGetErrorStatus(hccl::HDCommunicate& self, u32 offset, u32 length, u8* value)
+static HcclResult InvokeGetErrorStatus(hccl::HDCommunicate* self, u32 offset, u32 length, u8* value)
 {
     Hccl::KfcExecStatus opInfo;
     opInfo.kfcStatus = Hccl::KfcStatus::ERROR;
@@ -34,7 +34,7 @@ static HcclResult InvokeGetErrorStatus(hccl::HDCommunicate& self, u32 offset, u3
 
 static u32 g_getCallCount = 0;
 
-static HcclResult InvokeGetStopLaunchThenCleanDone(hccl::HDCommunicate& self, u32 offset, u32 length, u8* value)
+static HcclResult InvokeGetStopLaunchThenCleanDone(hccl::HDCommunicate* self, u32 offset, u32 length, u8* value)
 {
     Hccl::KfcExecStatus opInfo;
     g_getCallCount++;
@@ -75,10 +75,10 @@ protected:
 
     // Helpers to stub HDCommunicate member functions
     void StubKfcControlPut(const HcclResult ret) {
-        MOCKER_CPP(&hccl::HDCommunicate::Put).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(ret));
+        MOCKER_CPP(&hccl::HDCommunicate::Put).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(ret));
     }
     void StubKfcStatusGet(const HcclResult ret, const Hccl::KfcStatus status) {
-        MOCKER_CPP(&hccl::HDCommunicate::Get).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(ret));
+        MOCKER_CPP(&hccl::HDCommunicate::Get).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(ret));
     }
     void StubChannelUpdateKernelLaunch(const HcclResult ret) {
         MOCKER_CPP(&ChannelProcess::ChannelUpdateKernelLaunch).stubs().with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any()).will(returnValue(ret));
@@ -244,12 +244,12 @@ TEST_F(NsRecoveryProcessorTest, Ut_StopLaunch_When_AICPUAndStopLaunchDone_Expect
 
     MOCKER_CPP(&hccl::HDCommunicate::Put)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HcclResult::HCCL_SUCCESS));
 
     MOCKER_CPP(&hccl::HDCommunicate::Get)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(invoke(InvokeGetStopLaunchDone));
 
     auto ret = processor_->StopLaunch();
@@ -265,12 +265,12 @@ TEST_F(NsRecoveryProcessorTest, Ut_StopLaunch_When_AICPUAndErrorStatus_Expect_In
 
     MOCKER_CPP(&hccl::HDCommunicate::Put)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HcclResult::HCCL_SUCCESS));
 
     MOCKER_CPP(&hccl::HDCommunicate::Get)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(invoke(InvokeGetErrorStatus));
 
     auto ret = processor_->StopLaunch();
@@ -287,12 +287,12 @@ TEST_F(NsRecoveryProcessorTest, Ut_Clean_When_AICPUAndStopLaunchDoneThenCleanDon
     g_getCallCount = 0;
     MOCKER_CPP(&hccl::HDCommunicate::Get)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(invoke(InvokeGetStopLaunchThenCleanDone));
 
     MOCKER_CPP(&hccl::HDCommunicate::Put)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
+        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(HcclResult::HCCL_SUCCESS));
 
     auto ret = processor_->Clean();
