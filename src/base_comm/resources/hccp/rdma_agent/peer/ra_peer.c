@@ -1265,6 +1265,29 @@ notify_base_addr_uninit:
     return ret;
 }
 
+int RaPeerRdevGetPortStatus(struct RaRdmaHandle *rdmaHandle, enum PortStatus *status)
+{
+    unsigned int phyId;
+    int ret;
+
+    CHK_PRT_RETURN(rdmaHandle == NULL || status == NULL,
+        hccp_err("[get][ra_peer_port_status]rdma_handle or status is NULL, invalid"), -EINVAL);
+
+    phyId = rdmaHandle->rdevInfo.phyId;
+    CHK_PRT_RETURN(phyId >= RA_MAX_PHY_ID_NUM,
+        hccp_err("[get][ra_peer_port_status]phyId(%u) must smaller than %u", phyId, RA_MAX_PHY_ID_NUM),
+        -EINVAL);
+
+    PEER_PTHREAD_MUTEX_LOCK(&gRaPeerMutex[phyId]);
+    RsSetCtx(phyId);
+    ret = RsRdevGetPortStatus(phyId, rdmaHandle->rdevIndex, status);
+    PEER_PTHREAD_MUTEX_UNLOCK(&gRaPeerMutex[phyId]);
+    if (ret != 0) {
+        hccp_err("[get][ra_peer_port_status]RsRdevGetPortStatus failed ret:%d", ret);
+    }
+    return ret;
+}
+
 int RaPeerGetLbMax(struct RaRdmaHandle *rdmaHandle, int *lbMax)
 {
     unsigned int phyId = rdmaHandle->rdevInfo.phyId;
