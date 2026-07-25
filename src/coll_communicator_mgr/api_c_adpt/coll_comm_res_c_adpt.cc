@@ -194,6 +194,8 @@ HcclResult ProcessHcclChannelDesc(const HcclChannelDesc &channelDesc, HcclChanne
         case COMM_PROTOCOL_PCIE:
         case COMM_PROTOCOL_SIO:
         case COMM_PROTOCOL_UB_MEM:
+            channelDescFinal.ubMemAttr.pathMode = channelDesc.ubMemAttr.pathMode;
+            HCCL_INFO("[%s]ubMemAttr.pathMode[%u]", __func__, channelDesc.ubMemAttr.pathMode);
             break;
         case COMM_PROTOCOL_UBC_CTP:
         case COMM_PROTOCOL_UBC_TP:

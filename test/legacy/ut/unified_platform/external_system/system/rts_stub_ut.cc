@@ -242,6 +242,11 @@ aclError aclrtIpcMemSetImportPid(const char *key, int32_t *pid, size_t num)
     return ACL_SUCCESS;
 }
 
+aclError aclrtIpcMemSetAttr(const char *key, aclrtIpcMemAttrType type, uint64_t attr)
+{
+    return ACL_SUCCESS;
+}
+
 aclError aclrtMallocHostWithCfg(void **ptr, uint64_t size, aclrtMallocConfig *cfg)
 {
     return ACL_SUCCESS;

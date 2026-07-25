@@ -55,6 +55,8 @@ HcommChannelDesc ChannelDescHccl2Hcomm(const HcclChannelDesc &hcclDesc, const hc
         hcclDesc.channelProtocol == COMM_PROTOCOL_UBOE ||
         hcclDesc.channelProtocol == COMM_PROTOCOL_UBG) {
         hcommDesc.qos = ResolveUbCommDomainQos(commConfig);
+    } else if (hcclDesc.channelProtocol == COMM_PROTOCOL_UB_MEM) {
+        hcommDesc.ubMemAttr.pathMode = hcclDesc.ubMemAttr.pathMode;
     }
     return hcommDesc;
 }
