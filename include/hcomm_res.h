@@ -21,6 +21,11 @@ extern HcommResult HcommEndpointCreate(const EndpointDesc *endpoint, EndpointHan
 
 extern HcommResult HcommEndpointDestroy(EndpointHandle endpointHandle);
 
+extern HcommResult HcommEndpointGetDescNum(int32_t deviceLogicId, uint32_t *descNum);
+
+extern HcommResult HcommEndpointGetDescs(
+    int32_t deviceLogicId, uint32_t *descNum, EndpointDesc *endpointDescs);
+
 extern HcommResult HcommMemReg(EndpointHandle endpointHandle, const char *memTag, const CommMem *mem, HcommMemHandle *memHandle);
 
 extern HcommResult HcommMemUnreg(EndpointHandle endpointHandle, HcommMemHandle memHandle);

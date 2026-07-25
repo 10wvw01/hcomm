@@ -3,6 +3,8 @@
 - [HcommEndpointCreate](HcommEndpointCreate.md)  
 - [HcommEndpointDestroy](HcommEndpointDestroy.md)  
 - [HcommEndpointCheckFeature](HcommEndpointCheckFeature.md)  
+- [HcommEndpointGetDescNum](HcommEndpointGetDescNum.md)
+- [HcommEndpointGetDescs](HcommEndpointGetDescs.md)
 - [HcommEndpointGetListenPort](HcommEndpointGetListenPort.md)  
 - [HcommMemReg](HcommMemReg.md)  
 - [HcommMemUnreg](HcommMemUnreg.md)  
