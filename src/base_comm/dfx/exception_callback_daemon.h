@@ -18,6 +18,7 @@
 
 namespace hccl {
 class Thread;
+class StreamLite;
 }
 
 namespace Hcomm {
@@ -33,7 +34,8 @@ private:
     void FillExceptionInfo(HcommExceptionInfo &exceptionInfo, hccl::Thread *thread,
         uint64_t channel, uint32_t taskId, const rtLogicCqReport_t &cqeException);
     uint32_t SwitchCqeErrCodeToHcclErrCode(uint32_t cqeErrCode);
-    int32_t CheckRepeatBySqeId(hccl::Thread *thread, uint32_t devId, const rtLogicCqReport_t &cqeException);
+    int32_t CheckRepeatBySqeId(Hccl::StreamLite *streamLite, uint32_t devId,
+        uint16_t taskId, uint16_t streamId);
     static uint32_t GetSqeId(uint16_t taskId, uint16_t streamId);
     static bool IsSqValid(uint32_t devId, uint32_t sqId);
 
