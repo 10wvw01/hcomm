@@ -1,6 +1,5 @@
 # 通信域资源管理
 
-- [HcclCommAssignCcuIns](HcclCommAssignCcuIns.md)
 - [HcclGetHcclBuffer](HcclGetHcclBuffer.md)  
 - [HcclGetHcclBufferCleared](HcclGetHcclBufferCleared.md)  
 - [HcclThreadAcquire](HcclThreadAcquire.md)  
@@ -17,4 +16,5 @@
 - [HcclEngineCtxCopy](HcclEngineCtxCopy.md)  
 - [HcclEngineCtxDestroy](HcclEngineCtxDestroy.md)  
 - [HcclCommMemReg](HcclCommMemReg.md)  
+- [HcclCommAssignCcuIns](HcclCommAssignCcuIns.md)  
 - [HcclCommQueryCcuIns](HcclCommQueryCcuIns.md)  
