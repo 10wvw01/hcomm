@@ -160,6 +160,24 @@ int StubRaGetTpInfoListAsyncUboeEight(void *ctxHandle, struct GetTpCfg *cfg, str
     return 0;
 }
 
+int gFailedGetTpInfoListSubmitCalls = 0;
+
+int StubRaGetTpInfoListAsyncSubmitFailure(void *ctxHandle, struct GetTpCfg *cfg, struct HccpTpInfo infoList[],
+    unsigned int *num, void **reqHandle)
+{
+    (void)ctxHandle;
+    (void)cfg;
+    (void)infoList;
+    ++gFailedGetTpInfoListSubmitCalls;
+    if (num != nullptr) {
+        *num = 0U;
+    }
+    if (reqHandle != nullptr) {
+        *reqHandle = nullptr;
+    }
+    return -1;
+}
+
 int StubRaGetTpAttrAsyncUboeSl789(void *ctxHandle, uint64_t tpHandle, uint32_t *attrBitmap, struct TpAttr *attr,
     void **reqHandle)
 {
@@ -407,6 +425,20 @@ TEST_F(TpMgrTest, Ut_TpMgr_GetTpInfo_Uboe_WithQos_Expect_Success)
     const GetTpInfoParam param = MakeParam("10.10.5.1", "10.10.5.2", TpProtocol::UBOE, 4U);
     TpInfo tpInfo{};
     EXPECT_EQ(PollGetTpInfo(mgr, param, tpInfo), HCCL_SUCCESS);
+}
+
+TEST_F(TpMgrTest, Ut_TpMgr_GetTpInfo_SubmitFailure_SecondCallRetriesInsteadOfUsingResidualRequest)
+{
+    MOCKER(RaGetTpInfoListAsync).stubs().will(invoke(StubRaGetTpInfoListAsyncSubmitFailure));
+    gFailedGetTpInfoListSubmitCalls = 0;
+
+    TpMgr &mgr = TpMgr::GetInstance(0);
+    const GetTpInfoParam param = MakeParam("10.10.50.1", "10.10.50.2", TpProtocol::RTP, 7U);
+    TpInfo tpInfo{};
+
+    EXPECT_EQ(mgr.GetTpInfo(param, tpInfo), HCCL_E_NETWORK);
+    EXPECT_EQ(mgr.GetTpInfo(param, tpInfo), HCCL_E_NETWORK);
+    EXPECT_EQ(gFailedGetTpInfoListSubmitCalls, 2);
 }
 
 TEST_F(TpMgrTest, Ut_TpMgr_GetTpInfo_Uboe_EightTp_DynamicSl012_Qos0_Expect_LastTp_Sl2)
