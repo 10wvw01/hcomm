@@ -210,13 +210,14 @@ void RtsqA5::LaunchTask()
     CopySqeBufToSq(locBuf);
 
     // 正常展开按需打印SQE
-    HCCL_CONFIG_DEBUG(HCCL_TASK, "[RtsqA5][LaunchTask] dump %llu generated SQEs in stream[%u]",
-        pendingSqeCnt, streamId_);
     if ((UNLIKELY(GetDebugConfig() & HCCL_TASK)) || UNLIKELY(HcclCheckLogLevel(HCCL_LOG_DEBUG))) {
+        HCCL_CONFIG_DEBUG(HCCL_TASK, "[RtsqA5][LaunchTask] dump %llu generated SQEs in stream[%u]",
+            pendingSqeCnt, streamId_);
+        
         int ret = HCCL_SUCCESS;
         uint8_t* sqePtr = locBuf;
         for (size_t sqeIdx = 0; sqeIdx < pendingSqeCnt; sqeIdx++) {
-            HCCL_CONFIG_DEBUG(HCCL_TASK, "[RtsqA5][LaunchTask] %uth cached SQE in stream[%u]",
+            HCCL_CONFIG_DEBUG(HCCL_TASK, "[RtsqA5][LaunchTask] %uth generated SQE in stream[%u]",
                 sqeIdx, streamId_);
             ret = hcomm::AicpuTaskUtils::DumpSqeContent(sqePtr);
             if (UNLIKELY(ret != HCCL_SUCCESS)) {

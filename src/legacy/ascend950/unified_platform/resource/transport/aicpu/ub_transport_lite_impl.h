@@ -479,7 +479,7 @@ private:
                     ubConnLitePtr->GetUbJettyLiteId().GetFuncId(),
                     ubConnLitePtr->GetUbJettyLiteId().GetJettyId());
                 for (size_t wqeIdx = 0; wqeIdx < wqeCount; wqeIdx++) {
-                    HCCL_CONFIG_DEBUG(HCCL_TASK, "[UbTransportLiteImpl][PostLaunchWqe] %uth cached WQE "
+                    HCCL_CONFIG_DEBUG(HCCL_TASK, "[UbTransportLiteImpl][PostLaunchWqe] %uth generated WQE "
                         "in jetty[%u, %u, %u]",
                         wqeIdx, ubConnLitePtr->GetUbJettyLiteId().GetDieId(),
                         ubConnLitePtr->GetUbJettyLiteId().GetFuncId(),
