@@ -125,6 +125,7 @@ public:
 
     // A5算子重执行相关
     HcclResult UpdateOpRetryThreadRes(std::vector<std::shared_ptr<Thread>> &newThreads);
+    inline bool GetRetryEnable() const { return retryEnable_; }
 
 private:
     HcclResult ValidateConfig(const HcclCommConfig *config);

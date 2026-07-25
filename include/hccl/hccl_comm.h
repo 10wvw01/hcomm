@@ -369,6 +369,16 @@ extern HcclResult HcclCommSymWinDeregister(HcclCommSymWindow winHandle);
  */
 extern HcclResult HcclCommSymWinGet(HcclComm comm, void *ptr, size_t size, HcclCommSymWindow *winHandle, size_t *offset);
 
+/**
+ * @brief Launch a kernel on AICPU.
+ *
+ * @param comm A pointer identifying the communication resource based on.
+ * @param funcHandle A pointer identifying the orchestration function provided by HCCL.
+ * @param opParamPtr A pointer identifying the operation parameters used by HCCL orchestration function.
+ * @return HcclResult
+ */
+extern HcclResult HcclCommLaunchAicpuKernel(HcclComm comm, void *funcHandle, void* opParamPtr);
+
 typedef enum {
     HCCL_OP_EXPANSION_MODE_INVALID = -1,
     HCCL_OP_EXPANSION_MODE_AI_CPU = 0,

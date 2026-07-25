@@ -622,11 +622,10 @@ HcclResult CollComm::InitOpRetry()
     const std::string& retryEnable = commV2->GetRetryEnable();
 
     // TODOAR6: 按通信域配置是否使用算子级重执行
-    // HcclIpAddress serverIp = !rankInfoList_.empty() ? rankInfoList_[0].hostIp : HcclIpAddress();
     // HcclIpAddress localIp = rankInfoList_.size() > userRank_ ? rankInfoList_[userRank_].hostIp : HcclIpAddress();
     // bool isAivMode = GetAivModeConfig() || GetConfigIsOnlyAivMode();
     // SetRetryEnable(deviceType_, superPodNum_, serverNum_, deviceNumPerAggregation_,
-    //     isDiffDeviceType_, isAivMode, serverIp, localIp, retryEnable_,
+    //     isDiffDeviceType_, isAivMode, localIp, retryEnable_,
     //     commConfig_.GetConfigInterServerRetryEnable(), commConfig_.GetConfigInterSuperPodRetryEnable());
     CHK_RET(SetRetryEnable(commConnections, retryEnable));
 
@@ -646,7 +645,6 @@ HcclResult CollComm::InitOpRetry()
 
         // TODOARX: 待识别相关callback, isEnableBackupLink, isEnableSdmaRetry作用
 
-        // HcclIpAddress hostIp = !rankInfoList_.empty() ? rankInfoList_[0].hostIp : HcclIpAddress();
         // u32 hostPort = !rankInfoList_.empty() ? rankInfoList_[0].hostPort : HCCL_INVALID_PORT;
         // s32 hostDevId = !rankInfoList_.empty() ? rankInfoList_[0].devicePhyId : 0;
         // HcclIpAddress localIp = rankInfoList_.size() > userRank_ ? rankInfoList_[userRank_].hostIp : HcclIpAddress();
@@ -676,11 +674,10 @@ HcclResult CollComm::InitOpRetry()
         //     backUpNetDevCtx = netDevCtxMap_[devBackupIpAddr_[0]];
         // }
 
-        // 注意: A5 rank table暂不提供root info, 不考虑额外创建host agent-server sockets
-        // 后续如需适配, 参考A3 hccl_communicator_host.cc中的HcclCommunicator::InitOpRetry
+        // 注意: A5 rank table暂不提供root info, 不考虑额外创建host agent-server sockets, 因此无需serverIp以及serverInfo
+        // 后续如需适配, 参考A3 config.cc的SetRetryEnable + hccl_communicator_host.cc的HcclCommunicator::InitOpRetry
 
-        // TODOARX: 待识别serverInfo, agentInfo作用
-        // OpRetryServerInfo serverInfo = {hostIp, hostPort, hostDevId};
+        // TODOARX: 待识别agentInfo作用
         // OpRetryAgentInfo agentInfo = {userRank_, deviceLogicId_, localIp, devIpAddr_[0], netDevCtx, backUpNetDevCtx};
 
         hcomm::OpRetryAgentParam agentParam;
