@@ -298,14 +298,9 @@ HcclResult TpMgr::FindAndGetTpInfo(const GetTpInfoParam &param, TpInfo &tpInfo)
     return HcclResult::HCCL_SUCCESS;
 }
 
-HcclResult TpMgr::BeginGetTpInfoListRequest(const GetTpInfoParam &param, ReqQosMap &qosMap, const QosKey qosKey)
+HcclResult TpMgr::BeginGetTpInfoListRequest(const GetTpInfoParam &param, RequestCtx &reqCtx)
 {
-    RequestCtx &reqCtx = qosMap[qosKey];
-    CHK_RET(StartGetTpInfoListRequest(param, reqCtx));
-    HCCL_INFO("[TpMgr][GetTpInfo] RaGetTpInfoListAsync submitted, devPhyId[%u] reqHandle[%llu] phase[WAIT_LIST] "
-              "param[%s].",
-        devPhyId_, static_cast<unsigned long long>(reqCtx.handle), param.Describe().c_str());
-    return HcclResult::HCCL_E_AGAIN;
+    return StartGetTpInfoListRequest(param, reqCtx);
 }
 
 HcclResult TpMgr::AdvanceGetTpInfoWaitList(const GetTpInfoParam &param, RequestCtx &reqCtx, ReqQosMap &qosMap,
@@ -352,10 +347,58 @@ HcclResult TpMgr::PollGetTpInfoReqCtx(std::unique_lock<std::mutex> &reqCtxLock, 
     auto &reqCtxMap = GetReqCtxMap(param.tpProtocol);
     TpInfoAddrKey key{};
     CHK_RET(ResolveTpInfoAddrKey(param, key));
-    auto &qosMap = reqCtxMap[key.locAddr][key.rmtAddr];
-    auto it = qosMap.find(key.qosKey);
-    if (it == qosMap.end()) {
-        return BeginGetTpInfoListRequest(param, qosMap, key.qosKey);
+    auto locResult = reqCtxMap.emplace(key.locAddr, ReqRmtMap{});
+    auto locIt = locResult.first;
+    ReqRmtMap::iterator rmtIt;
+    try {
+        rmtIt = locIt->second.emplace(key.rmtAddr, ReqQosMap{}).first;
+    } catch (...) {
+        if (locIt->second.empty()) {
+            reqCtxMap.erase(locIt);
+        }
+        throw;
+    }
+    ReqQosMap &qosMap = rmtIt->second;
+    ReqQosMap::iterator it;
+    bool requestInserted = false;
+    try {
+        auto qosResult = qosMap.emplace(key.qosKey, RequestCtx{});
+        it = qosResult.first;
+        requestInserted = qosResult.second;
+    } catch (...) {
+        if (qosMap.empty()) {
+            locIt->second.erase(rmtIt);
+        }
+        if (locIt->second.empty()) {
+            reqCtxMap.erase(locIt);
+        }
+        throw;
+    }
+    if (requestInserted) {
+        const auto rollbackRequest = [&]() {
+            qosMap.erase(it);
+            if (qosMap.empty()) {
+                locIt->second.erase(rmtIt);
+            }
+            if (locIt->second.empty()) {
+                reqCtxMap.erase(locIt);
+            }
+        };
+        HcclResult submitRet;
+        try {
+            submitRet = BeginGetTpInfoListRequest(param, it->second);
+        } catch (...) {
+            rollbackRequest();
+            throw;
+        }
+        if (submitRet != HcclResult::HCCL_SUCCESS) {
+            rollbackRequest();
+            return submitRet;
+        }
+        HCCL_INFO("[TpMgr][GetTpInfo] RaGetTpInfoListAsync submitted, devPhyId[%u] reqHandle[%llu] phase[WAIT_LIST] "
+                  "param[%s].",
+            devPhyId_, static_cast<unsigned long long>(it->second.handle), param.Describe().c_str());
+        return HcclResult::HCCL_E_AGAIN;
     }
 
     RequestCtx &reqCtx = it->second;
@@ -465,7 +508,6 @@ static HcclResult GetTpInfoListAsync(const CtxHandle ctxHandle, const GetTpInfoP
     }
 
     reqHandle = reinterpret_cast<RequestHandle>(raReqHandle);
-    HCCL_INFO("[%s] get request handle[%llu].", __func__, reqHandle);
     return HcclResult::HCCL_SUCCESS;
 }
 
