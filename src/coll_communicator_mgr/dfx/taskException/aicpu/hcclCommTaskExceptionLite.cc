@@ -350,6 +350,7 @@ HcclResult HcclCommTaskExceptionLite::GenerateErrorMessageReport(CollCommAicpu *
 {
     const Hccl::NewDfxOpInfo *opInfo = (taskInfo.dfxOpInfo != INVALID_U64)
         ? reinterpret_cast<const Hccl::NewDfxOpInfo*>(taskInfo.dfxOpInfo) : nullptr;
+    CHK_PTR_NULL(opInfo);
 
     errMsgInfo.remoteUserRank = GetRemoteRankId(taskInfo);
     errMsgInfo.streamId = taskInfo.sqId;
@@ -357,16 +358,14 @@ HcclResult HcclCommTaskExceptionLite::GenerateErrorMessageReport(CollCommAicpu *
     errMsgInfo.rankId = aicpuComm->GetTopoInfo().userRank;
     errMsgInfo.rankSize = aicpuComm->GetTopoInfo().userRankSize;
 
-    if (opInfo != nullptr) {
-        errMsgInfo.opIndex = opInfo->opIndex;
-        errMsgInfo.opType = opInfo->opType;
-        errMsgInfo.count = opInfo->count;
-        errMsgInfo.dataType = opInfo->dataType;
-        errMsgInfo.srcAddr = opInfo->srcAddr;
-        errMsgInfo.dstAddr = opInfo->dstAddr;
-        CHK_SAFETY_FUNC_RET(memcpy_s(errMsgInfo.tag, sizeof(errMsgInfo.tag),
-            opInfo->algTag, strnlen(opInfo->algTag, sizeof(opInfo->algTag))));
-    }
+    errMsgInfo.opIndex = opInfo->opIndex;
+    errMsgInfo.opType = opInfo->opType;
+    errMsgInfo.count = opInfo->count;
+    errMsgInfo.dataType = opInfo->dataType;
+    errMsgInfo.srcAddr = opInfo->srcAddr;
+    errMsgInfo.dstAddr = opInfo->dstAddr;
+    CHK_SAFETY_FUNC_RET(memcpy_s(errMsgInfo.tag, sizeof(errMsgInfo.tag),
+        opInfo->algTag, strnlen(opInfo->algTag, sizeof(opInfo->algTag))));
 
     errMsgInfo.taskType = Hccl::TaskParamType(static_cast<Hccl::TaskParamType::Value>(taskInfo.taskType));
     errMsgInfo.rtCqErrorType = exceptionInfo.errorType;
