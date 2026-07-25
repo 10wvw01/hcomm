@@ -632,6 +632,72 @@ TEST_F(AicpuTaskCacheEntryTest, RefreshAndLaunch_CountMismatch)
     EXPECT_EQ(entry.RefreshAndLaunch(baseAddrs, memSizes, 1), HCCL_E_INTERNAL);
 }
 
+TEST_F(AicpuTaskCacheEntryTest, RefreshAndLaunch_Success_SqeAndWqe)
+{
+    hcomm::AicpuTaskCacheEntry entry;
+    ASSERT_EQ(InitEntryWithTwoAddrs(entry), HCCL_SUCCESS);
+
+    // 添加WQE数组 (Read类型, loc/rmt地址均在cached range内)
+    uint64_t locAddr = TEST_BASE_ADDR_0 + 0x10;
+    uint64_t rmtAddr = TEST_BASE_ADDR_1 + 0x20;
+    std::vector<Hccl::WqeTask> wqeTasks = {MakeWqeTaskRead(locAddr, rmtAddr)};
+    ASSERT_EQ(entry.AddWqeArray(ubConnLite_.get(), ubTransport_.get(), wqeTasks, 0, 0, false, MakeDbSqeProfInfo(false)),
+        HCCL_SUCCESS);
+
+    // 添加SQE数组 (SDMA类型, src/dst地址均在cached range内)
+    uint64_t srcAddr = TEST_BASE_ADDR_0 + 0x100;
+    uint64_t dstAddr = TEST_BASE_ADDR_1 + 0x200;
+    auto sqeArray = MakeSqeArray(Rt91095StarsSqeType::RT_91095_SQE_TYPE_SDMA, srcAddr, dstAddr);
+    ASSERT_EQ(entry.AddSqeArray(rtsqPtr_, aicpuTsThread_.get(), 1, sqeArray.data(), 0), HCCL_SUCCESS);
+
+    ASSERT_EQ(entry.SubmitCacheEntry(), HCCL_SUCCESS);
+
+    // 验证SubmitCacheEntry后AddrRefreshInfo已正确设置
+    EXPECT_TRUE(entry.wqeTaskArrayInfos_[0].locAddrRefreshInfoArray[0].needRefresh);
+    EXPECT_EQ(entry.wqeTaskArrayInfos_[0].locAddrRefreshInfoArray[0].memIdx, 0U);
+    EXPECT_TRUE(entry.wqeTaskArrayInfos_[0].rmtAddrRefreshInfoArray[0].needRefresh);
+    EXPECT_EQ(entry.wqeTaskArrayInfos_[0].rmtAddrRefreshInfoArray[0].memIdx, 1U);
+    EXPECT_TRUE(entry.sqeArrayInfos_[0].srcAddrRefreshInfoArray[0].needRefresh);
+    EXPECT_TRUE(entry.sqeArrayInfos_[0].dstAddrRefreshInfoArray[0].needRefresh);
+
+    // 手动刷新SQE, 验证地址刷新结果
+    uint64_t newBaseAddrs[] = {0x50000, 0x60000};
+    uint64_t newMemSizes[] = {TEST_MEM_SIZE_0, TEST_MEM_SIZE_1};
+    ASSERT_EQ(entry.RefreshSqeTasks_(entry.sqeArrayInfos_[0], newBaseAddrs), HCCL_SUCCESS);
+    Rt91095StarsMemcpySqe *sdmaSqe =
+        reinterpret_cast<Rt91095StarsMemcpySqe *>(entry.sqeArrayInfos_[0].sqeArray);
+    uint64_t newSrcAddr = 0;
+    hcomm::AicpuTaskCacheEntry::CombineUint32ToUint64(
+        newSrcAddr, sdmaSqe->u.strideMode0.srcAddrHigh, sdmaSqe->u.strideMode0.srcAddrLow);
+    EXPECT_EQ(newSrcAddr, 0x50000ULL + 0x100);
+    uint64_t newDstAddr = 0;
+    hcomm::AicpuTaskCacheEntry::CombineUint32ToUint64(
+        newDstAddr, sdmaSqe->u.strideMode0.dstAddrHigh, sdmaSqe->u.strideMode0.dstAddrLow);
+    EXPECT_EQ(newDstAddr, 0x60000ULL + 0x200);
+
+    // 手动刷新WQE, 验证地址刷新结果
+    ASSERT_EQ(entry.RefreshWqeTasks_(entry.wqeTaskArrayInfos_[0], newBaseAddrs, newMemSizes, 2), HCCL_SUCCESS);
+    uint64_t newLocAddr = 0;
+    hcomm::AicpuTaskCacheEntry::CombineUint32ToUint64(
+        newLocAddr, entry.wqeTaskArrayInfos_[0].wqeTaskArray[0].wqeWrite.u.sge.dataAddrHigh,
+        entry.wqeTaskArrayInfos_[0].wqeTaskArray[0].wqeWrite.u.sge.dataAddrLow);
+    EXPECT_EQ(newLocAddr, 0x50000ULL + 0x10);
+    uint64_t newRmtAddr = 0;
+    hcomm::AicpuTaskCacheEntry::CombineUint32ToUint64(
+        newRmtAddr, entry.wqeTaskArrayInfos_[0].wqeTaskArray[0].wqeWrite.comm.rmtAddrHigh,
+        entry.wqeTaskArrayInfos_[0].wqeTaskArray[0].wqeWrite.comm.rmtAddrLow);
+    EXPECT_EQ(newRmtAddr, 0x60000ULL + 0x20);
+
+    // 清空launchOrder_避免调用硬件接口, 验证RefreshAndLaunch的校验和RefreshTokenInfos_逻辑
+    entry.launchOrder_.clear();
+    EXPECT_EQ(entry.RefreshAndLaunch(newBaseAddrs, newMemSizes, 2), HCCL_SUCCESS);
+
+    // 验证tokenInfos已刷新 (needLocTokenIdFlag/needRmtTokenIdAndValueFlag在SubmitCacheEntry时已设置)
+    auto &tokenInfos = entry.tokenInfosMap_.begin()->second;
+    EXPECT_TRUE(tokenInfos[0].needLocTokenIdFlag);
+    EXPECT_TRUE(tokenInfos[1].needRmtTokenIdAndValueFlag);
+}
+
 // ===================== RefreshSqeTasks_ Tests =====================
 
 TEST_F(AicpuTaskCacheEntryTest, RefreshSqeTasks_NotifyWait_Success)
