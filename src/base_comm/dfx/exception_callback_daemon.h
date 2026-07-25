@@ -47,7 +47,6 @@ private:
 
     std::unordered_map<uint32_t, uint32_t> threadsPrinted_; // sqId -> sqeId
     std::unordered_set<uint32_t> sqCqeErrorSet_; // 记录CqReportRecv返回kCqeInnerError的sqId
-    // bool stopCall_{false};
 };
 
 }  // namespace Hcomm

@@ -202,10 +202,6 @@ int32_t ExceptionCallBackDeamon::HandleExceptionCqe() {
             continue;
         }
 
-        // if (!IsStreamActive(streamLite)) {
-        //     continue;
-        // }
-
         HcommExceptionInfo exceptionInfo{};
         int32_t pollRet = CheckExceptionCqe(thread.get(), localDevId, exceptionInfo);
         if (pollRet > 0) {
@@ -242,13 +238,8 @@ bool ExceptionCallBackDeamon::IsStreamActive(Hccl::StreamLite *streamLite)
 }
 
 void ExceptionCallBackDeamon::Call() {
-    // if (stopCall_) {
-    //     return;
-    // }
-
     int32_t ret = HandleExceptionCqe();
     if (ret > 0) {
-        // stopCall_ = true;
         HCCL_ERROR("[ExceptionCallBackDeamon][Call] HandleExceptionCqe found %d exceptions, stop polling", ret);
     }
 }
