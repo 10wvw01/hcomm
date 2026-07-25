@@ -253,16 +253,24 @@ std::pair<uint32_t, uint32_t> RdmaHandleManager::GetDieAndFuncId(RdmaHandle rdma
 bool RdmaHandleManager::GetRtpEnable(RdmaHandle rdmaHandle)
 {
     std::lock_guard<std::mutex> lock(managerMutex);
+    HCCL_INFO("[ytstest][ENDPOINT_DESC_DEBUG][%s] enter, rdmaHandle[%p].", __func__, rdmaHandle);
 
     if (rdmaHandle == nullptr) {
         THROW<InvalidParamsException>("[RdmaHandleManager][GetRtpEnable]rdmaHandle is nullptr, please check input.");
     }
 
-    if (RtpEnableMap.find(rdmaHandle) != RtpEnableMap.end()) {
-        return RtpEnableMap[rdmaHandle];
+    const auto rtpEnableIter = RtpEnableMap.find(rdmaHandle);
+    if (rtpEnableIter != RtpEnableMap.end()) {
+        HCCL_INFO("[ytstest][ENDPOINT_DESC_DEBUG][%s] cache hit, rdmaHandle[%p], rtpEnable[%d].",
+            __func__, rdmaHandle, rtpEnableIter->second);
+        return rtpEnableIter->second;
     }
 
+    HCCL_INFO("[ytstest][ENDPOINT_DESC_DEBUG][%s] cache miss, querying HraGetRtpEnable, rdmaHandle[%p].",
+        __func__, rdmaHandle);
     RtpEnableMap[rdmaHandle] = HraGetRtpEnable(rdmaHandle);
+    HCCL_INFO("[ytstest][ENDPOINT_DESC_DEBUG][%s] HraGetRtpEnable result, rdmaHandle[%p], rtpEnable[%d].",
+        __func__, rdmaHandle, RtpEnableMap[rdmaHandle]);
     HCCL_RUN_INFO("[%s] GetRtpEnable return[%d]", __func__, RtpEnableMap[rdmaHandle]);
     return RtpEnableMap[rdmaHandle];
 }
