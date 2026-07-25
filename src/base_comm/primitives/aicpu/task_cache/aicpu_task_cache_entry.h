@@ -23,6 +23,8 @@
 #include "aicpu_ts_thread.h"
 #include "sqe.h"
 
+using std::vector;
+
 using Hccl::RtsqA5;
 using hccl::AicpuTsThread;
 using Hccl::UbConnLite;
@@ -97,8 +99,8 @@ struct SqeArrayInfo {
     RtsqA5* rtsqPtr = nullptr;
     AicpuTsThread* aicpuTsThreadPtr = nullptr;
     uint64_t sqeCount = 0;
-    std::vector<AddrRefreshInfo> srcAddrRefreshInfoArray;
-    std::vector<AddrRefreshInfo> dstAddrRefreshInfoArray;
+    vector<AddrRefreshInfo> srcAddrRefreshInfoArray;
+    vector<AddrRefreshInfo> dstAddrRefreshInfoArray;
 
     uint64_t GetSize() const {
         return sqeCount * AC_SQE_SIZE + sizeof(RtsqA5*) + sizeof(AicpuTsThread*) + sizeof(uint64_t) +
@@ -107,12 +109,12 @@ struct SqeArrayInfo {
 };
 
 struct WqeTaskArrayInfo {
-    std::vector<WqeTask> wqeTaskArray;
+    vector<WqeTask> wqeTaskArray;
     UbConnLite* ubConnLitePtr = nullptr;
     UbTransportLiteImpl* ubTransportLiteImplPtr = nullptr;
     DbSqeLocation dbSqeLocation; // 根据DbSqeLocation定位对应的SQE数组和其中的DbSqe
-    std::vector<AddrRefreshInfo> locAddrRefreshInfoArray;
-    std::vector<AddrRefreshInfo> rmtAddrRefreshInfoArray;
+    vector<AddrRefreshInfo> locAddrRefreshInfoArray;
+    vector<AddrRefreshInfo> rmtAddrRefreshInfoArray;
 
     uint64_t GetSize() const {
         return wqeTaskArray.size() * sizeof(WqeTask) + sizeof(UbConnLite*) + sizeof(UbTransportLiteImpl*) +
@@ -163,7 +165,7 @@ public:
     HcclResult AddSqeArray(RtsqA5* rtsqPtr, AicpuTsThread* aicpuTsThreadPtr, const uint64_t sqeCount,
         const uint8_t* sqeArray, const uint32_t streamId);
     HcclResult AddWqeArray(UbConnLite* ubConnLitePtr, UbTransportLiteImpl* ubTransportLiteImplPtr,
-        const std::vector<WqeTask>& wqeTasks, const uint32_t streamId, const uint32_t dbSqeIdx, const bool isReportTask,
+        const vector<WqeTask>& wqeTasks, const uint32_t streamId, const uint32_t dbSqeIdx, const bool isReportTask,
         const DbSqeProfInfo& dbSqeProfInfo);
     HcclResult SubmitCacheEntry(); // 算子展开后, 更新AddrRefreshInfo和token信息
     inline uint64_t GetEntryBytes() const { return entryBytes_; }
@@ -191,8 +193,7 @@ private:
         return;
     }
 
-    inline static HcclResult InRange(const uint64_t baseAddr, const uint64_t memSize,
-        const uint64_t addr, bool& isInRange);
+    inline static bool InRange(const uint64_t baseAddr, const uint64_t memSize, const uint64_t addr);
 
     inline HcclResult AddSqeArray_(
         uint8_t *newSqeArray, const size_t sqeBytes, const uint8_t *sqeArray, const uint32_t streamId);
@@ -201,9 +202,9 @@ private:
     HcclResult UpdateSqeAddrRefreshInfo_(const uint8_t *sqePtr, AddrRefreshInfo &srcAddrRefreshInfo,
         AddrRefreshInfo &dstAddrRefreshInfo) const;
     HcclResult UpdateWqeAddrRefreshInfoAndTokenInfo_(const WqeTask& wqeTask, AddrRefreshInfo& locAddrRefreshInfo,
-        AddrRefreshInfo& rmtAddrRefreshInfo, std::vector<TokenInfo>& tokenInfos);
+        AddrRefreshInfo& rmtAddrRefreshInfo, vector<TokenInfo>& tokenInfos);
     inline HcclResult UpdateTokenFlagsByAddrRefreshInfo_(const AddrRefreshInfo& addrRefreshInfo,
-        std::vector<TokenInfo>& tokenInfos, bool isLoc);
+        vector<TokenInfo>& tokenInfos, bool isLoc);
     inline HcclResult UpdateAddrRefreshInfo_(const uint32_t addrLow, const uint32_t addrHigh,
         AddrRefreshInfo& addrRefreshInfo) const {
         // 拼接地址
@@ -214,8 +215,7 @@ private:
     HcclResult UpdateAddrRefreshInfo_(const uint64_t addr, AddrRefreshInfo& addrRefreshInfo) const;
 
     // 刷新下发SQE
-    inline HcclResult RefreshSqeTasks_(const SqeArrayInfo &sqeArrayInfo, const uint64_t *baseAddrs, const uint64_t *memSizes,
-        const uint32_t count);
+    inline HcclResult RefreshSqeTasks_(const SqeArrayInfo &sqeArrayInfo, const uint64_t *baseAddrs);
     inline HcclResult LaunchSqeTasks_(const SqeArrayInfo &sqeArrayInfo);
 
     // 刷新下发WQE, 并刷新对应的DbSqe
@@ -225,24 +225,24 @@ private:
     inline HcclResult RefreshDbSqe_(WqeTaskArrayInfo &wqeTaskArrayInfo);
 
     // 根据AddrRefreshInfo刷新WQE/SQE/DbSqeProfInfo地址字段
-    inline void RefreshTaskAddr_(uint32_t& addrLow, uint32_t& addrHigh, const AddrRefreshInfo& addrRefreshInfo,
-        const uint64_t* baseAddrs, const uint64_t* memSizes, const uint32_t count) const;
-    inline void RefreshTaskAddr_(uint64_t& addr, const AddrRefreshInfo& addrRefreshInfo,
-        const uint64_t* baseAddrs, const uint64_t* memSizes, const uint32_t count) const;
+    inline void RefreshTaskAddr_(
+        uint32_t &addrLow, uint32_t &addrHigh, const AddrRefreshInfo &addrRefreshInfo, const uint64_t *baseAddrs) const;
+    inline void RefreshTaskAddr_(
+        uint64_t &addr, const AddrRefreshInfo &addrRefreshInfo, const uint64_t *baseAddrs) const;
 
     // 根据刷新后的新地址, 按需刷新WQE的token id/value
-    inline HcclResult RefreshWqeLocTokenId_(uint32_t& tokenId, const AddrRefreshInfo& addrRefreshInfo,
-        UbTransportLiteImpl* ubTransportLitePtr) const;
-    inline HcclResult RefreshWqeRmtTokenIdAndValue_(uint32_t& tokenId, uint32_t& tokenValue,
-        const AddrRefreshInfo& addrRefreshInfo, UbTransportLiteImpl* ubTransportLitePtr) const;
+    inline HcclResult RefreshWqeLocTokenId_(
+        uint32_t &tokenId, const AddrRefreshInfo &addrRefreshInfo, const vector<TokenInfo> &tokenInfos) const;
+    inline HcclResult RefreshWqeRmtTokenIdAndValue_(uint32_t &tokenId, uint32_t &tokenValue,
+        const AddrRefreshInfo &addrRefreshInfo, const vector<TokenInfo> &tokenInfos) const;
 
     // 使能profiling时, 对每个刷新的SQE构造profiling TaskParam并上报
     HcclResult ReportSqeArrayProfiling_(size_t arrayIdx, const uint64_t *baseAddrs,
         const uint64_t *memSizes, const uint32_t count, u64 beginTime);
     HcclResult ReportSqeProfiling_(uint8_t *sqePtr, size_t arrayIdx, uint32_t sqeIdx, const uint64_t *baseAddrs,
-        const uint64_t *memSizes, const uint32_t count, u64 beginTime);
+        const uint64_t *memSizes, const uint32_t count, u64 beginTime, const u32 sqId);
     HcclResult ReportDbSqeProfiling_(uint8_t *dbSqePtr, size_t arrayIdx, uint32_t dbSqeIdx, const uint64_t *baseAddrs,
-        const uint64_t *memSizes, const uint32_t count, Hccl::TaskParam *taskParam);
+        const uint64_t *memSizes, const uint32_t count, Hccl::TaskParam *taskParam, const u32 sqId);
 
     // SubmitCacheEntry子方法
     inline HcclResult SubmitSqeAddrRefreshInfo_();
@@ -258,19 +258,21 @@ private:
 
     // RefreshSqeTasks_子方法
     inline HcclResult RefreshOneSqe_(uint8_t *sqeArrayPtr, const AddrRefreshInfo &srcAddrRefreshInfo,
-        const AddrRefreshInfo &dstAddrRefreshInfo, const uint64_t* baseAddrs, const uint64_t* memSizes,
-        const uint32_t count);
+        const AddrRefreshInfo &dstAddrRefreshInfo, const uint64_t *baseAddrs);
 
     // RefreshWqeTasks_子方法
+    inline void DumpWqeTasksHeader_(uint64_t wqeCount, const UbConnLite* ubConnLitePtr) const;
+    inline HcclResult DumpWqeTasksPerWqe_(size_t wqeIdx, const WqeTask& wqeTask,
+        const UbConnLite* ubConnLitePtr) const;
     inline HcclResult RefreshWqeRead_(WqeTask& wqeTask, const AddrRefreshInfo& locAddrRefreshInfo,
-        const AddrRefreshInfo& rmtAddrRefreshInfo, const uint64_t* baseAddrs, const uint64_t* memSizes,
-        const uint32_t count, UbTransportLiteImpl* ubTransportLitePtr);
+        const AddrRefreshInfo& rmtAddrRefreshInfo, const uint64_t* baseAddrs,
+        const vector<TokenInfo> &tokenInfos);
     inline HcclResult RefreshWqeWrite_(WqeTask& wqeTask, const AddrRefreshInfo& locAddrRefreshInfo,
-        const AddrRefreshInfo& rmtAddrRefreshInfo, const uint64_t* baseAddrs, const uint64_t* memSizes,
-        const uint32_t count, UbTransportLiteImpl* ubTransportLitePtr);
+        const AddrRefreshInfo& rmtAddrRefreshInfo, const uint64_t* baseAddrs,
+        const vector<TokenInfo> &tokenInfos);
     inline HcclResult RefreshWqeWriteWithNotify_(WqeTask& wqeTask, const AddrRefreshInfo& locAddrRefreshInfo,
-        const AddrRefreshInfo& rmtAddrRefreshInfo, const uint64_t* baseAddrs, const uint64_t* memSizes,
-        const uint32_t count, UbTransportLiteImpl* ubTransportLitePtr);
+        const AddrRefreshInfo& rmtAddrRefreshInfo, const uint64_t* baseAddrs,
+        const vector<TokenInfo> &tokenInfos);
 
     // ReportDbSqeProfiling_子方法
     inline HcclResult FillTaskParamDma_(Hccl::TaskParam *taskParam,
@@ -293,28 +295,28 @@ private:
     // 后续AddSqeArray时, 根据streamId才能确定对应的DbSqe在sqeArrayInfos_中的arrayIdx,
     //     从而确定DbSqeLocation并更新dbSqeLocInfoMap_;
     // 注意: 只有第一次cache miss时, 才会使用该map; 第一次算子展开完成后, 该map一定为空, 因此无需更新entryBytes_
-    std::unordered_map<uint32_t, std::vector<DbSqeTmpInfo>> streamIdToDbSqeTmpInfoMap_;
+    std::unordered_map<uint32_t, vector<DbSqeTmpInfo>> streamIdToDbSqeTmpInfoMap_;
 
     // 多段SQE数组: 每段SQE数组对应一次LaunchTask, 以及相应的RtsqA5指针
-    std::vector<SqeArrayInfo> sqeArrayInfos_;
+    vector<SqeArrayInfo> sqeArrayInfos_;
 
     // 多段WQE数组: 每段WQE数组对应多次ProcessOneWqe/ProcessOneWqeWithNotify (按256MiB切分, 但始终只对应**一个**DbSqe),
     //     以及相应的ubConnLite指针和DbSqeLocation
-    std::vector<WqeTaskArrayInfo> wqeTaskArrayInfos_;
+    vector<WqeTaskArrayInfo> wqeTaskArrayInfos_;
 
     // 维护DbSqeLocation-DbSqeProfAndRefreshInfo的映射 (只有profiling使能时, 才需要维护)
     // 注意: dbSqeLocInfoMap_不计入entryBytes_, 避免开启profiling与关闭profiling时aicpu task cache行为不一致
     std::unordered_map<DbSqeLocation, DbSqeProfAndRefreshInfo> dbSqeLocInfoMap_; // AddSqeArray时更新
 
     // 下发顺序
-    std::vector<TaskArrayType> launchOrder_; // 大小一定为SQE+WQE数组之和
+    vector<TaskArrayType> launchOrder_; // 大小一定为SQE+WQE数组之和
 
     // Cached memory ranges: InitCacheEntry时初始化, SubmitCacheEntry时用于计算AddrRefreshInfo, RefreshAndLaunch时无需更新
-    std::vector<uint64_t> cachedBaseAddrs_;
-    std::vector<uint64_t> cachedMemSizes_;
+    vector<uint64_t> cachedBaseAddrs_;
+    vector<uint64_t> cachedMemSizes_;
 
     // 每个UbTransportLiteImplHandle 每段动态内存 对应的token信息
-    std::unordered_map<UbTransportLiteImplHandle, std::vector<TokenInfo>> tokenInfosMap_;
+    std::unordered_map<UbTransportLiteImplHandle, vector<TokenInfo>> tokenInfosMap_;
 
     // 合并task-level config debug日志打印判断 (构造cache entry时设置)
     bool isTaskConfigDebug_ = false;

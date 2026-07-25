@@ -10,6 +10,8 @@
 
 #include "hcomm_primitives.h"
 
+#include <cstring>
+
 #include "dtype_common.h"
 #include "aicpu_task_cache_manager.h"
 #include "log.h"
@@ -66,7 +68,7 @@ HcommResult HcommAicpuTsTaskCacheStart(const char *tag, void **addrs, uint64_t *
     CHK_PTR_NULL(sizes);
 
     // 校验tag一致性 (即Submit对应的tag一定与Lookup对应的tag一致)
-    CHK_PRT_RET(AicpuTaskCacheManager::cacheTag != tag,
+    CHK_PRT_RET(strcmp(AicpuTaskCacheManager::cacheTag.c_str(), tag) != 0,
         HCCL_ERROR("[HcommAicpuTsTaskCacheStart] submit's tag[%s] != lookup's tag[%s]",
             tag, AicpuTaskCacheManager::cacheTag.c_str()),
         HCCL_E_PARA);
@@ -97,7 +99,7 @@ HcommResult HcommAicpuTsTaskCacheEnd(const char *tag)
     CHK_PTR_NULL(tag);
 
     // 校验tag一致性 (即Submit对应的tag一定与Lookup对应的tag一致)
-    CHK_PRT_RET(AicpuTaskCacheManager::cacheTag != tag,
+    CHK_PRT_RET(strcmp(AicpuTaskCacheManager::cacheTag.c_str(), tag) != 0,
         HCCL_ERROR("[HcommAicpuTsTaskCacheEnd] submit's tag[%s] != lookup's tag[%s]",
             tag, AicpuTaskCacheManager::cacheTag.c_str()),
         HCCL_E_PARA);
@@ -118,14 +120,14 @@ HcommResult HcommAicpuTsTaskCacheEnd(const char *tag)
 
             // 更新cache空间消耗
             const uint64_t entryBytes = AicpuTaskCacheManager::cacheEntryPtr->GetEntryBytes();
-            ret = AicpuTaskCacheManager::aicpuTaskCache.IncCacheBytes(AicpuTaskCacheManager::cacheTag, entryBytes);
+            ret = AicpuTaskCacheManager::aicpuTaskCache.IncCacheBytes(AicpuTaskCacheManager::cacheTag.c_str(), entryBytes);
             CHK_PRT_BREAK(ret != HCCL_SUCCESS,
                 HCCL_ERROR("[HcommAicpuTsTaskCacheEnd] IncCacheBytes error, ret[%d]", ret), (void)0);
         }
     } while (0);
 
     // 重置cache上下文
-    AicpuTaskCacheManager::cacheTag = "";
+    AicpuTaskCacheManager::cacheTag.clear();
     AicpuTaskCacheManager::isHit = false;
     AicpuTaskCacheManager::cacheEntryPtr = nullptr;
 
@@ -146,7 +148,7 @@ HcommResult HcommAicpuTsTaskCacheExecute(const char *tag, void **addrs, uint64_t
     CHK_PTR_NULL(sizes);
 
     // 校验tag一致性 (即Submit对应的tag一定与Lookup对应的tag一致)
-    CHK_PRT_RET(AicpuTaskCacheManager::cacheTag != tag,
+    CHK_PRT_RET(strcmp(AicpuTaskCacheManager::cacheTag.c_str(), tag) != 0,
         HCCL_ERROR("[HcommAicpuTsTaskCacheExecute] submit's tag[%s] != lookup's tag[%s]",
             tag, AicpuTaskCacheManager::cacheTag.c_str()),
         HCCL_E_PARA);
@@ -167,7 +169,7 @@ HcommResult HcommAicpuTsTaskCacheExecute(const char *tag, void **addrs, uint64_t
     }
 
     // 重置cache上下文
-    AicpuTaskCacheManager::cacheTag = "";
+    AicpuTaskCacheManager::cacheTag.clear();
     AicpuTaskCacheManager::isHit = false;
     AicpuTaskCacheManager::cacheEntryPtr = nullptr;
 
@@ -187,6 +189,12 @@ HcommResult HcommAicpuTsTaskCacheClear(const char *tag)
 
     // 清除tag对应的cache entry (if any)
     CHK_RET(AicpuTaskCacheManager::aicpuTaskCache.ClearEntry(tag));
+    if (strcmp(AicpuTaskCacheManager::cacheTag.c_str(), tag) == 0) {
+        // 重置cache上下文
+        AicpuTaskCacheManager::cacheTag.clear();
+        AicpuTaskCacheManager::isHit = false;
+        AicpuTaskCacheManager::cacheEntryPtr = nullptr;
+    }
 
     return HCCL_SUCCESS;
 }

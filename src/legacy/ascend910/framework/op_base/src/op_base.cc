@@ -4909,11 +4909,13 @@ HcclResult HcclCommSuspend(HcclComm comm)
 
 static std::unordered_map<std::string, pair<HcclCommStateCallback, void*>> g_commStateCallback;
 static std::mutex g_callBackMtx; // 保护 g_commStateCallback
+
+// args参数为调用者注册的函数使用，hcomm只负责透传，由注册的回调函数自行校验，
+// 回调函数不需要额外参数时, args可传nullptr
 HcclResult HcclCommRegCommStateCallback(const char *regName, HcclCommStateCallback cb, void *args)
 {
     CHK_PTR_NULL(regName);
     CHK_PTR_NULL(cb);
-    CHK_PTR_NULL(args);
 
     constexpr uint32_t MAX_REG_NAME_LEN = 160;
     const uint32_t nameLen = strlen(regName);
@@ -4941,11 +4943,6 @@ HcclResult HcclCommStateNotify(HcclComm comm, HcclCommStatePhase state)
             "[%s]comm[%p], state[%d], regName[%s], args[%p] callback success.", __func__, comm, state, regName, args);
     }
     return HCCL_SUCCESS;
-}
-
-inline HcclResult HcclCommResumePostCallback(HcclComm comm)
-{
-    return HcclCommStateNotify(comm, HcclCommStatePhase::HCCL_COMM_STATE_PHASE_RESUME_POST);
 }
 #endif
 
