@@ -745,6 +745,7 @@ TEST_F(ClusterMonitorTest, Ut_GetRemEndpointDescs_When_LaterLayerRankQueryFails_
     config.hcclRdmaTrafficClass = 0xFFFFFFFF;
     config.hcclRdmaServiceLevel = 0xFFFFFFFF;
     config.hcclQos = 0xFFFFFFFF;
+    unsetenv("HCCL_DFS_CONFIG");
     hcclCommPtr->InitCollComm(commV2, rankGraphV2.get(), rank, cclBuffer, commName, &config);
 
     ClusterMonitor monitor;
