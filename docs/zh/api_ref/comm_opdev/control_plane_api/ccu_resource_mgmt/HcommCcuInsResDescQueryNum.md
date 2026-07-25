@@ -27,17 +27,17 @@
 // ccu_res.h
 
 ```c
-CcuResult HcommCcuInsResDescQueryNum(HcommCcuResDescHandle handle,
-    HcommCcuResType resType, uint32_t *num);
+CcuResult HcommCcuInsResDescQueryNum(HcommCcuResDescHandle resDesc,
+    HcommCcuResType resType, uint32_t *resNum);
 ```
 
 ## 参数说明
 
 | 参数名 | 输入/输出 | 描述 |
 | --- | --- | --- |
-| handle | 输入 | 资源描述符句柄，由 `HcommCcuInsResDescCreate` 创建。 |
+| resDesc | 输入 | 资源描述符句柄，由 `HcommCcuInsResDescCreate` 创建。 |
 | resType | 输入 | 资源类型，取 `HcommCcuResType` 枚举值。 |
-| num | 输出 | 查询成功后返回该资源类型已设置的数量，不能为空指针。 |
+| resNum | 输出 | 查询成功后返回该资源类型已设置的数量，不能为空指针。 |
 
 ## 返回值
 
@@ -45,10 +45,10 @@ CcuResult HcommCcuInsResDescQueryNum(HcommCcuResDescHandle handle,
 
 | 返回值 | 说明 |
 | --- | --- |
-| `CCU_SUCCESS` | 查询成功，`*num` 为已设置的资源数量。 |
+| `CCU_SUCCESS` | 查询成功，`*resNum` 为已设置的资源数量。 |
 | `CCU_E_PARA` | `resType` 超出合法范围。 |
-| `CCU_E_PTR` | `num` 为空指针。 |
-| `CCU_E_NOT_FOUND` | `handle` 未注册。 |
+| `CCU_E_PTR` | `resNum` 为空指针。 |
+| `CCU_E_NOT_FOUND` | `resDesc` 未注册。 |
 
 ## 约束说明
 

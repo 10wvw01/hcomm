@@ -27,14 +27,14 @@
 // ccu_res.h
 
 ```c
-CcuResult HcommCcuInsResDescQueryDieId(HcommCcuResDescHandle handle, uint32_t *dieId);
+CcuResult HcommCcuInsResDescQueryDieId(HcommCcuResDescHandle resDesc, uint32_t *dieId);
 ```
 
 ## 参数说明
 
 | 参数名 | 输入/输出 | 描述 |
 | --- | --- | --- |
-| handle | 输入 | 资源描述符句柄，由 `HcommCcuInsResDescCreate` 创建。 |
+| resDesc | 输入 | 资源描述符句柄，由 `HcommCcuInsResDescCreate` 创建。 |
 | dieId | 输出 | 查询成功后返回创建描述符时指定的 IO Die 编号，不能为空指针。 |
 
 ## 返回值
@@ -45,7 +45,7 @@ CcuResult HcommCcuInsResDescQueryDieId(HcommCcuResDescHandle handle, uint32_t *d
 | --- | --- |
 | `CCU_SUCCESS` | 查询成功，`*dieId` 为描述符归属的 IO Die 编号。 |
 | `CCU_E_PTR` | `dieId` 为空指针。 |
-| `CCU_E_NOT_FOUND` | `handle` 未注册。 |
+| `CCU_E_NOT_FOUND` | `resDesc` 未注册。 |
 
 ## 约束说明
 

@@ -29,7 +29,7 @@
 // ccu_res.h
 
 ```c
-CcuResult HcommCcuInsResDescCreate(uint32_t dieId, HcommCcuResDescHandle *handle);
+CcuResult HcommCcuInsResDescCreate(uint32_t dieId, HcommCcuResDescHandle *resDesc);
 ```
 
 ## 参数说明
@@ -37,7 +37,7 @@ CcuResult HcommCcuInsResDescCreate(uint32_t dieId, HcommCcuResDescHandle *handle
 | 参数名 | 输入/输出 | 描述 |
 | --- | --- | --- |
 | dieId | 输入 | 资源描述符归属的 IO Die 编号，取值范围 `[0, CCU_MAX_IODIE_NUM)`。 |
-| handle | 输出 | 创建成功后返回的资源描述符句柄，不能为空指针。调用方负责通过 `HcommCcuInsResDescDestroy` 销毁。 |
+| resDesc | 输出 | 创建成功后返回的资源描述符句柄，不能为空指针。调用方负责通过 `HcommCcuInsResDescDestroy` 销毁。 |
 
 ## 返回值
 
@@ -45,9 +45,9 @@ CcuResult HcommCcuInsResDescCreate(uint32_t dieId, HcommCcuResDescHandle *handle
 
 | 返回值 | 说明 |
 | --- | --- |
-| `CCU_SUCCESS` | 创建成功，`*handle` 为有效的资源描述符句柄。 |
+| `CCU_SUCCESS` | 创建成功，`*resDesc` 为有效的资源描述符句柄。 |
 | `CCU_E_PARA` | `dieId` 超出合法范围（`>= CCU_MAX_IODIE_NUM`）。 |
-| `CCU_E_PTR` | `handle` 为空指针。 |
+| `CCU_E_PTR` | `resDesc` 为空指针。 |
 | `CCU_E_INTERNAL` | 内存分配或内部注册失败。 |
 
 ## 约束说明

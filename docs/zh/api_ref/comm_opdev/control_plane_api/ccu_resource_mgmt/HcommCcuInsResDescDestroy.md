@@ -27,14 +27,14 @@
 // ccu_res.h
 
 ```c
-CcuResult HcommCcuInsResDescDestroy(HcommCcuResDescHandle handle);
+CcuResult HcommCcuInsResDescDestroy(HcommCcuResDescHandle resDesc);
 ```
 
 ## 参数说明
 
 | 参数名 | 输入/输出 | 描述 |
 | --- | --- | --- |
-| handle | 输入 | 资源描述符句柄，由 `HcommCcuInsResDescCreate` 创建。 |
+| resDesc | 输入 | 资源描述符句柄，由 `HcommCcuInsResDescCreate` 创建。 |
 
 ## 返回值
 
@@ -43,7 +43,7 @@ CcuResult HcommCcuInsResDescDestroy(HcommCcuResDescHandle handle);
 | 返回值 | 说明 |
 | --- | --- |
 | `CCU_SUCCESS` | 销毁成功。 |
-| `CCU_E_NOT_FOUND` | `handle` 未注册，或已被销毁。 |
+| `CCU_E_NOT_FOUND` | `resDesc` 未注册，或已被销毁。 |
 
 ## 约束说明
 
