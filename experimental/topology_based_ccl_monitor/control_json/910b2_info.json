@@ -1,0 +1,62 @@
+{
+    "deploy": {
+        "default_ssh_port": 22,
+        "host_to_user_pair": {
+            "192.168.0.79": {
+                "User": "root",
+                "Password": "",
+                "key_filename": "/root/.ssh/id_ed25519"
+            },
+            "192.168.0.36": {
+                "User": "root",
+                "Password": "",
+                "key_filename": "/root/KeyPair-f717.pem"
+            }
+        },
+        "controller": {
+            "192.168.0.79": ""
+        },
+        "to_path": "/root/disp_probe",
+        "from_path": "."
+    },
+    "probe_scope": {
+        "192.168.0.79": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7"
+        ],
+        "192.168.0.36": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7"
+        ]
+    },
+    "probe_topo": {
+        "tracert": {
+            "sport_begin": 49152,
+            "sport_count": 32,
+            "tree_probe_sport_count": 1,
+            "topology_optimized": true,
+            "l2_path_aware": true,
+            "output_subdir": ""
+        }
+    },
+    "probe_controller": {
+        "pingpong": {
+            "times": 50,
+            "turns": 1000,
+            "payload_len": 12,
+            "interval_ms": 1
+        }
+    }
+}
