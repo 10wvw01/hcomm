@@ -362,8 +362,21 @@ aclError aclrtKernelArgsGetHandleMemSize(aclrtFuncHandle funcHandle, size_t *mem
 aclError aclrtKernelArgsAppend(aclrtArgsHandle argsHandle, void *param, size_t paramSize,
     aclrtParamHandle *paramHandle)
 {
+    if (argsHandle == nullptr || param == nullptr || paramHandle == nullptr) {
+        HCCL_VM_ERROR("invalid input argsHandle:{:p}, param:{:p}, paramHandle:{:p}", argsHandle, param,
+            static_cast<void *>(paramHandle));
+        return ACL_ERROR_INVALID_PARAM;
+    }
+
     sim::FuncArgs* args = (sim::FuncArgs*)(uintptr_t)argsHandle;
     HCCL_VM_INFO(" argsHandle:{:p} paramSize:{:d}", argsHandle, paramSize);
+    if (args->argsBuff == nullptr || args->useOffset > args->argsBufferSize
+        || paramSize > args->argsBufferSize - args->useOffset) {
+        HCCL_VM_ERROR("kernel args buffer overflow, bufferSize:{:d}, useOffset:{:d}, paramSize:{:d}",
+            args->argsBufferSize, args->useOffset, paramSize);
+        return ACL_ERROR_INVALID_PARAM;
+    }
+
     sim::FuncArgsDetail* argsDetail = new sim::FuncArgsDetail;
     argsDetail->argsData = args->argsBuff + args->useOffset;
     argsDetail->argsDataSize = paramSize;
@@ -378,6 +391,11 @@ aclError aclrtKernelArgsAppend(aclrtArgsHandle argsHandle, void *param, size_t p
 
 aclError aclrtKernelArgsAppendPlaceHolder(aclrtArgsHandle argsHandle, aclrtParamHandle *paramHandle)
 {
+    if (argsHandle == nullptr || paramHandle == nullptr) {
+        HCCL_VM_ERROR("invalid input argsHandle:{:p}, paramHandle:{:p}", argsHandle, static_cast<void *>(paramHandle));
+        return ACL_ERROR_INVALID_PARAM;
+    }
+
     sim::FuncArgs* args = (sim::FuncArgs*)(uintptr_t)argsHandle;
 
     sim::FuncArgsDetail* argsDetail = new sim::FuncArgsDetail;
@@ -391,12 +409,26 @@ aclError aclrtKernelArgsAppendPlaceHolder(aclrtArgsHandle argsHandle, aclrtParam
 
 aclError aclrtKernelArgsGetPlaceHolderBuffer(aclrtArgsHandle argsHandle, aclrtParamHandle paramHandle, size_t dataSize, void **bufferAddr)
 {
+    if (argsHandle == nullptr || paramHandle == nullptr || bufferAddr == nullptr) {
+        HCCL_VM_ERROR("invalid input argsHandle:{:p}, paramHandle:{:p}, bufferAddr:{:p}", argsHandle, paramHandle,
+            static_cast<void *>(bufferAddr));
+        return ACL_ERROR_INVALID_PARAM;
+    }
+
     HCCL_VM_INFO("argsHandle:{:p} ParamHandle:{:p} dataSize:{:d}", argsHandle, paramHandle, dataSize);
     sim::FuncArgs* args = (sim::FuncArgs*)(uintptr_t)argsHandle;
 
     sim::FuncArgsDetail* detail = (sim::FuncArgsDetail*)(uintptr_t)paramHandle;
+    if (!detail->isHold || detail->argsData != nullptr || args->argsBuff == nullptr
+        || args->useOffset > args->argsBufferSize || dataSize > args->argsBufferSize - args->useOffset) {
+        HCCL_VM_ERROR("invalid placeholder buffer, bufferSize:{:d}, useOffset:{:d}, dataSize:{:d}",
+            args->argsBufferSize, args->useOffset, dataSize);
+        return ACL_ERROR_INVALID_PARAM;
+    }
+
     detail->argsData = args->argsBuff + args->useOffset;
     detail->argsDataSize = dataSize;
+    args->useOffset += dataSize;
     *bufferAddr = reinterpret_cast<void *>(detail->argsData);
     HCCL_VM_INFO("paramHandle:{:p} ", *bufferAddr);
     return ACL_SUCCESS;
