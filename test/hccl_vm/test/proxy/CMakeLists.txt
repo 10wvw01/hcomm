@@ -159,6 +159,17 @@ set_target_properties(test_aclrt_memory_stub PROPERTIES
 )
 target_link_libraries(test_aclrt_memory_stub gtest_main)
 
+add_executable(test_aclrt_kernel_stub aclrt_kernel_stub_test.cc)
+target_sources(test_aclrt_kernel_stub PRIVATE
+    ${CMAKE_SOURCE_DIR}/src/proxy/aclrt_kernel_stub.cc
+    ${CMAKE_SOURCE_DIR}/src/proxy/aclrt_memory_stub.cc
+    ${CMAKE_SOURCE_DIR}/src/proxy/hccl_proxy_common.cc
+)
+set_target_properties(test_aclrt_kernel_stub PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/output/bin"
+)
+target_link_libraries(test_aclrt_kernel_stub gtest_main)
+
 add_executable(test_hccl_comm_stub hccl_comm_stub_test.cc)
 target_sources(test_hccl_comm_stub PRIVATE
     ${CMAKE_SOURCE_DIR}/src/proxy/hccl_comm_stub.cc
