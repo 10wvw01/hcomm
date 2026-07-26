@@ -126,6 +126,54 @@ TEST_F(AllGatherVSemanticsCheckerTest, ValidSemantics_AllZeroCounts) {
     EXPECT_EQ(result, HcclResult::HCCL_SUCCESS);
 }
 
+// Test abnormal case: unexpected output when every rank contributes zero elements
+TEST_F(AllGatherVSemanticsCheckerTest, Abnormal_UnexpectedOutputWithAllZeroCounts) {
+    std::map<RankId, RankMemorySemantics> allRankMemSemantics;
+    VDataDesTagInner vDataDes;
+    u32 rankSize = 2;
+    vDataDes.dataType = HcclDataType::HCCL_DATA_TYPE_INT32;
+    vDataDes.counts = {0, 0};
+
+    RankMemorySemantics rankMemSemantics;
+    std::set<BufferSemantic> outputSemantics;
+    BufferSemantic unexpectedOutput(0, CHECK_SIZE_TABLE[vDataDes.dataType]);
+    unexpectedOutput.srcBufs.insert(SrcBufDes(0, BufferType::INPUT, 0));
+    outputSemantics.insert(unexpectedOutput);
+    rankMemSemantics[BufferType::OUTPUT] = outputSemantics;
+    for (RankId rankId = 0; rankId < rankSize; rankId++) {
+        allRankMemSemantics[rankId] = rankMemSemantics;
+    }
+
+    HcclResult result = TaskCheckAllGatherVSemantics(allRankMemSemantics, vDataDes);
+    EXPECT_EQ(result, HcclResult::HCCL_E_PARA);
+}
+
+// Test abnormal case: unexpected output after the last non-zero contribution
+TEST_F(AllGatherVSemanticsCheckerTest, Abnormal_UnexpectedOutputAfterTrailingZeroCount) {
+    std::map<RankId, RankMemorySemantics> allRankMemSemantics;
+    VDataDesTagInner vDataDes;
+    u32 rankSize = 2;
+    vDataDes.dataType = HcclDataType::HCCL_DATA_TYPE_INT32;
+    vDataDes.counts = {1, 0};
+
+    RankMemorySemantics rankMemSemantics;
+    std::set<BufferSemantic> outputSemantics;
+    u64 dataSize = CHECK_SIZE_TABLE[vDataDes.dataType];
+    BufferSemantic validOutput(0, dataSize);
+    validOutput.srcBufs.insert(SrcBufDes(0, BufferType::INPUT, 0));
+    outputSemantics.insert(validOutput);
+    BufferSemantic unexpectedOutput(dataSize, dataSize);
+    unexpectedOutput.srcBufs.insert(SrcBufDes(1, BufferType::INPUT, 0));
+    outputSemantics.insert(unexpectedOutput);
+    rankMemSemantics[BufferType::OUTPUT] = outputSemantics;
+    for (RankId rankId = 0; rankId < rankSize; rankId++) {
+        allRankMemSemantics[rankId] = rankMemSemantics;
+    }
+
+    HcclResult result = TaskCheckAllGatherVSemantics(allRankMemSemantics, vDataDes);
+    EXPECT_EQ(result, HcclResult::HCCL_E_PARA);
+}
+
 // Test abnormal case: missing rank
 TEST_F(AllGatherVSemanticsCheckerTest, Abnormal_MissingRank) {
     std::map<RankId, RankMemorySemantics> allRankMemSemantics;
