@@ -41,6 +41,7 @@ log "start run test case, please wait ..."
 export ASCEND_GLOBAL_LOG_LEVEL=2
 export ASCEND_SLOG_PRINT_TO_STDOUT=0
 
+test_exit_code=0
 for op in "${ops[@]}"; do
   echo "Processing: $op"
   mode="eager"
@@ -60,6 +61,10 @@ for op in "${ops[@]}"; do
   yes "y" | bash "${RUN_PACKAGE_NAME}" --full --install-path=/usr/local/Ascend --quiet
   source /usr/local/Ascend/cann/set_env.sh
   bash build.sh --cb_test_verify 2>&1 | tee -a ./run_test.log
+  current_test_exit_code=${PIPESTATUS[0]}
+  if (( current_test_exit_code != 0 )); then
+    test_exit_code=${current_test_exit_code}
+  fi
 done
 
 # ==============================
@@ -87,7 +92,10 @@ npu-smi info  2>&1 | tee ./npu_log/npu_info.log
 log "checking test results ..."
 
 date_time=`date +%Y%m%d`"."`date +%H%M%S`
-if grep -E '\b(FAIL|errors|fail|failed|error|ERROR:|Error|error:)\b' "./run_test.log" | grep -v "error)"; then
+if (( test_exit_code != 0 )); then
+    echo "$date_time : run test case failed with exit code ${test_exit_code}"
+    exit "${test_exit_code}"
+elif grep -E '\b(FAIL|errors|fail|failed|error|ERROR:|Error|error:)\b' "./run_test.log" | grep -v "error)"; then
     echo "$date_time : run test case failed"
     exit 1
 else
