@@ -35,7 +35,7 @@ NotifyFixedValue::~NotifyFixedValue()
         if (pair.first != nullptr && pair.second != 0) {
             DECTOR_TRY_CATCH("NotifyFixedValue mem unreg",
                              HrtRaUbLocalMemUnreg(pair.first, pair.second));
-            RdmaHandleManager::GetInstance().PutTokenIdInfo(pair.first, bufKeyMap_[pair.first]);
+            RdmaHandleManager::GetInstance().PutTokenIdInfo(pair.first, bufKeyMap_.at(pair.first));
         }
     }
     memHandles.clear();
@@ -63,12 +63,13 @@ void NotifyFixedValue::RegisterMem(RdmaHandle rdmaHandle)
     if (memHandles.find(rdmaHandle) != memHandles.end()) {
         return;
     }
-    TokenIdHandle tokenIdHandle = RdmaHandleManager::GetInstance().GetTokenIdInfo(rdmaHandle).first;
     std::pair<u64, u64> alignBuf = BufAlign(addr, size);
+    BufferKey<uintptr_t, u64> bufKey{alignBuf.first, alignBuf.second};
+    TokenIdHandle tokenIdHandle = RdmaHandleManager::GetInstance().GetTokenIdInfo(rdmaHandle, bufKey).first;
     HrtRaUbLocMemRegParam      memRegParam(alignBuf.first, alignBuf.second, GetUbToken(), tokenIdHandle, 0);
     HrtRaUbLocalMemRegOutParam memRegOutParam = HrtRaUbLocalMemReg(rdmaHandle, memRegParam);
     memHandles[rdmaHandle]                    = memRegOutParam.handle;
-    bufKeyMap_[rdmaHandle]                    = BufferKey<uintptr_t, u64>{alignBuf.first, alignBuf.second};
+    bufKeyMap_.emplace(rdmaHandle, bufKey);
 }
 LocMemHandle NotifyFixedValue::GetMemHandle(RdmaHandle rdmaHandle)
 {
