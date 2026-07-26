@@ -54,19 +54,6 @@ public:
         return count(key);
     }
 
-    u32 eraseAndGet(const keyType key, valueType &erasedValue)
-    {
-        u32 refCount = count(key);
-        if (refCount > 1) {
-            ref_[key]--;
-        } else if (refCount == 1) {
-            erasedValue = std::move(data_[key]);
-            data_.erase(key);
-            ref_.erase(key);
-        }
-        return count(key);
-    }
-
     void clear()
     {
         data_.clear();
