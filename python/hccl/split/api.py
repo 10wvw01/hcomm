@@ -62,7 +62,7 @@ def set_split_strategy_by_idx(idxList, group="hccl_world_group"):
 
     # 判断入参idxList中的数据类型和数据范围是否正确
     for idx in idxList:
-        if not isinstance(idx, (int)):
+        if isinstance(idx, bool) or not isinstance(idx, int):
             raise ValueError('idx val[{}] in idxList is not python int type.'.format(idx))
         if idx < 0 or idx > MAX_VALUE_UINT32:
             raise ValueError('idx val[{}] in idxList is an out-of-range value,'
@@ -105,7 +105,7 @@ def set_split_strategy_by_size(dataSizeList, group="hccl_world_group"):
 
     # 判断入参dataSizeList中的数据类型和数据范围是否正确
     for dataSize in dataSizeList:
-        if not isinstance(dataSize, (int, float)):
+        if isinstance(dataSize, bool) or not isinstance(dataSize, (int, float)):
             raise ValueError('dataSize val[{}] in dataSizeList is not python int or float type.'.format(dataSize))
         if dataSize < 0:
             raise ValueError('dataSize val[{}] in dataSizeList cannot be a negative number.'.format(dataSize))
@@ -120,6 +120,5 @@ def set_split_strategy_by_size(dataSizeList, group="hccl_world_group"):
     ret = HCCL_LIB_CTYPES.HcomSetGradFusionBySize(c_group, c_size_num, c_array_sizeList)
     if ret != 0:
         raise ValueError('split error, ret[{}]'.format(ret))
-
 
 
