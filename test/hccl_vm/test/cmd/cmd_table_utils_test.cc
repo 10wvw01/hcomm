@@ -155,7 +155,8 @@ TEST_F(CmdTableUtilsTest, CmdTableShow_Task) {
 TEST_F(CmdTableUtilsTest, CmdTableShow_EventSyncTask) {
     std::string tableName = "EventSyncTask";
     CmdTableShow(tableName);
-    EXPECT_NE(ssCout_.str().find("id"), std::string::npos);
+    EXPECT_NE(ssCout_.str().find("execute_time_ms"), std::string::npos);
+    EXPECT_EQ(ssCout_.str().find("excute_time_ms"), std::string::npos);
 }
 
 TEST_F(CmdTableUtilsTest, CmdTableShow_Notify) {

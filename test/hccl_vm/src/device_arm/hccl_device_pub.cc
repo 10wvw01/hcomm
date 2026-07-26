@@ -163,7 +163,7 @@ uint32_t GetRankIdByIpAddr(std::string ipAddr)
     return rank.first.rank_id;
 }
 
-void UpdataKfcStatus(uint64_t d2hAddr)
+void UpdateKfcStatus(uint64_t d2hAddr)
 {
     if (d2hAddr == 0) {
         HCCL_VM_ERROR("d2hAddr is 0, cannot update kfc status.");

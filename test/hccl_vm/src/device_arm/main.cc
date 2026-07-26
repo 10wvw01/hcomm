@@ -55,9 +55,9 @@ int main(int argc, char *argv[])
         if (kernelName == "HcclLaunchAicpuKernel" || kernelName == "RunAicpuNotifyWait" ||
             kernelName == "HcclLaunchP2pAicpuKernel" || kernelName == "RunAicpuNotifyRecord") {
             uint32_t opDetailId = 0;
-            int ret = sim::QueryNewestOpDeatailIdByPid(getppid(), opDetailId);
+            int ret = sim::QueryNewestOpDetailIdByPid(getppid(), opDetailId);
             if (ret != 0) {
-                HCCL_VM_ERROR("rankId[{}] kernel[{}] QueryNewestOpDeatailIdByPid failed.", rankId, kernelName);
+                HCCL_VM_ERROR("rankId[{}] kernel[{}] QueryNewestOpDetailIdByPid failed.", rankId, kernelName);
             }
             sim::g_currOpDetailId = opDetailId;
         }

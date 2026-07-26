@@ -41,7 +41,7 @@ HcclAicpuData *GetHcclAicpuDataShmPtr();
 
 uint32_t GetRankIdByIpAddr(std::string ipAddr);
 
-void UpdataKfcStatus(uint64_t d2hAddr);
+void UpdateKfcStatus(uint64_t d2hAddr);
 
 void RegisterSignalHandler();
 

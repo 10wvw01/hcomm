@@ -43,7 +43,7 @@ int QueryCcuChannelAll(std::vector<CcuChannelTab>& out);
 int QueryJettyMapAll(std::vector<JettyMapTab>& out);
 int QuerySyncRecordAll(std::vector<SyncRecordTab>& out);
 int QueryCcuInstrResAll(std::vector<CcuInstrResTab>& out);
-int QueryNewestOpDeatailIdByPid(uint64_t pid, uint32_t& OpDetailId);
+int QueryNewestOpDetailIdByPid(uint64_t pid, uint32_t &opDetailId);
 int QueryCurrentOpMemInfoByRank(uint32_t rankId, OpMemInfoTab& out);
 int QuerySyncRecordByStatus(uint8_t status, std::vector<SyncRecordTab>& out);
 int QueryCompositeOpDetailBySyncIter(uint32_t syncIter, std::map<uint32_t, std::vector<CompositeOpDetail>>& detail);

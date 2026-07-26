@@ -223,7 +223,7 @@ void RunVirtualRuntime(HcclSim::StorageManager& storage) {
 
     // 获取所有rank的任务队列
     HcclSim::AllRankTaskQueues& allRankTaskQueues = storage.GetAllRankTaskQueues();
-    VirtualRunTime::SqeuentialExecutor executor(allRankTaskQueues);
+    VirtualRunTime::SequentialExecutor executor(allRankTaskQueues);
     auto allTaskSize = allRankTaskQueues.size();
     executor.Execute();
     // 查看input/output的buffer数据

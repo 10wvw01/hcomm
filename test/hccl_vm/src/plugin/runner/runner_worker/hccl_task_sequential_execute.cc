@@ -19,20 +19,17 @@
 using namespace HcclSim;
 
 namespace VirtualRunTime {
-SqeuentialExecutor::SqeuentialExecutor(AllRankTaskQueues &allRankTaskQueues)
+SequentialExecutor::SequentialExecutor(AllRankTaskQueues &allRankTaskQueues)
 {
     allRankTaskQueues_ = allRankTaskQueues;
 }
 
-const std::map<HccLTaskMetaType, const std::string> SqeuentialExecutor::taskNames_ = {
-    {HccLTaskMetaType::REDUCE, "reduce"},
-    {HccLTaskMetaType::MEM_CPY, "mem_cpy"},
-    {HccLTaskMetaType::NOTIFY_RECORD, "record"},
-    {HccLTaskMetaType::CCU_GRAPH, "ccu_graph"},
-    {HccLTaskMetaType::AIV_GRAPH, "aiv_graph"},
-    {HccLTaskMetaType::NOTIFY_WAIT, "wait"}};
+const std::map<HccLTaskMetaType, const std::string> SequentialExecutor::taskNames_
+    = {{HccLTaskMetaType::REDUCE, "reduce"}, {HccLTaskMetaType::MEM_CPY, "mem_cpy"},
+        {HccLTaskMetaType::NOTIFY_RECORD, "record"}, {HccLTaskMetaType::CCU_GRAPH, "ccu_graph"},
+        {HccLTaskMetaType::AIV_GRAPH, "aiv_graph"}, {HccLTaskMetaType::NOTIFY_WAIT, "wait"}};
 
-HcclVmResult SqeuentialExecutor::Execute()
+HcclVmResult SequentialExecutor::Execute()
 {
     auto rankSize = allRankTaskQueues_.size();
     auto &devResMgr = DeviceResourceManager::GetInstance();
@@ -61,7 +58,7 @@ HcclVmResult SqeuentialExecutor::Execute()
     return HcclVmResult::HCCL_SIM_SUCCESS;
 }
 
-HcclVmResult SqeuentialExecutor::ExecuteOneTask(HcclTaskMetaData& task)
+HcclVmResult SequentialExecutor::ExecuteOneTask(HcclTaskMetaData &task)
 {
     switch (task.taskType) {
         case HccLTaskMetaType::REDUCE:
@@ -82,7 +79,7 @@ HcclVmResult SqeuentialExecutor::ExecuteOneTask(HcclTaskMetaData& task)
     return HcclVmResult::HCCL_SIM_SUCCESS;
 }
 
-bool SqeuentialExecutor::HasTask()
+bool SequentialExecutor::HasTask()
 {
     for (auto& rankTasks : allRankTaskQueues_) {
         for (auto& streamTasks : rankTasks) {

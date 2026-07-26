@@ -34,10 +34,10 @@ using namespace HcclSim;
 namespace VirtualRunTime {
 using workerFunc = std::function<HcclSim::HcclVmResult(const HcclTaskMetaData&)>;
 
-class SqeuentialExecutor {
+class SequentialExecutor {
 public:
-    SqeuentialExecutor(AllRankTaskQueues &allRankTaskQueues);
-    ~SqeuentialExecutor() = default;
+    SequentialExecutor(AllRankTaskQueues &allRankTaskQueues);
+    ~SequentialExecutor() = default;
 
     HcclVmResult Execute();
 

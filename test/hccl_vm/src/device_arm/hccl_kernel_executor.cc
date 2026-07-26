@@ -99,8 +99,9 @@ void ExecuteAicpuKernel(uint32_t rankId, const std::string &kernelName, uint64_t
                             COMMON_DATA_SIZE + header->notifyNum * NOTIFY_BUFFER_SIZE +
                             COMMON_DATA_SIZE + header->bufferNum * LOCAL_BUFFER_SIZE +
                             COMMON_DATA_SIZE + header->rmtBufferNum * REMOTE_BUFFER_SIZE;
-            uint64_t *drainUnqueIdSize = reinterpret_cast<uint64_t *>(startAddr + startOffset + UNIQUEID_HEADER_OFFSET + UNIQUEID_HEADER_SIZE + offset);
-            offset += sizeof(uint64_t) + *drainUnqueIdSize;
+            uint64_t *drainUniqueIdSize = reinterpret_cast<uint64_t *>(
+                startAddr + startOffset + UNIQUEID_HEADER_OFFSET + UNIQUEID_HEADER_SIZE + offset);
+            offset += sizeof(uint64_t) + *drainUniqueIdSize;
             ConnUniqueBlock *block = reinterpret_cast<ConnUniqueBlock *>(startAddr + startOffset + UNIQUEID_HEADER_OFFSET + UNIQUEID_HEADER_SIZE + offset);
             for (auto j = 0; j < header->connNum; ++j) {
                 block->conn[j].sqBuffVa = reinterpret_cast<uint64_t>(GetRealPtrByDevPtr(reinterpret_cast<void *>(block->conn[j].sqBuffVa)));
@@ -112,7 +113,7 @@ void ExecuteAicpuKernel(uint32_t rankId, const std::string &kernelName, uint64_t
         OpParam *opParam = reinterpret_cast<OpParam *>(realPtr);
         opParam->resCtx = GetRealPtrByDevPtr(opParam->resCtx);
         hcclLaunchAicpuKernelPtr(opParam);
-        UpdataKfcStatus(d2hAddr);
+        UpdateKfcStatus(d2hAddr);
     } else if (kernelName == "RunAicpuNotifyWait") {
         runAicpuNotifyWaitPtr(realPtr);
     } else if (kernelName == "HcclLaunchP2pAicpuKernel") {
@@ -120,7 +121,7 @@ void ExecuteAicpuKernel(uint32_t rankId, const std::string &kernelName, uint64_t
         OpParam *opParam = reinterpret_cast<OpParam *>(p2pParam->opParams);
         opParam->resCtx = GetRealPtrByDevPtr(opParam->resCtx);
         hcclLaunchP2pAicpuKernelPtr(p2pParam);
-        UpdataKfcStatus(d2hAddr);
+        UpdateKfcStatus(d2hAddr);
     } else if (kernelName == "RunAicpuNotifyRecord") {
         runAicpuNotifyRecordPtr(realPtr);
     } else {

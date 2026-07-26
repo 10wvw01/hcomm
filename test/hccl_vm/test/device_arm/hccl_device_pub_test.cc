@@ -143,15 +143,17 @@ TEST_F(HcclDevicePubTest, GetPiValByJettyId_NotExist) {
     EXPECT_EQ(result, HcclVmResult::HCCL_SIM_SUCCESS);
 }
 
-TEST_F(HcclDevicePubTest, UpdataKfcStatus_ZeroAddr) {
-    EXPECT_NO_THROW(UpdataKfcStatus(0));
+TEST_F(HcclDevicePubTest, UpdateKfcStatus_ZeroAddr)
+{
+    EXPECT_NO_THROW(UpdateKfcStatus(0));
 }
 
-TEST_F(HcclDevicePubTest, UpdataKfcStatus_ValidAddr) {
+TEST_F(HcclDevicePubTest, UpdateKfcStatus_ValidAddr)
+{
     constexpr uint32_t kfcBufSize = 4096;
     std::vector<uint8_t> kfcBuf(kfcBufSize, 0);
     uint64_t d2hAddr = reinterpret_cast<uint64_t>(kfcBuf.data());
-    EXPECT_NO_THROW(UpdataKfcStatus(d2hAddr));
+    EXPECT_NO_THROW(UpdateKfcStatus(d2hAddr));
 }
 
 TEST_F(HcclDevicePubTest, RegisterSignalHandler_NoThrow) {
