@@ -472,6 +472,7 @@ void RdmaHandleManager::CleanupSingleHandle(const HandleInfo &info)
 
 void RdmaHandleManager::DeInit(u32 devPhyId)
 {
+    HCOMM_LIFETIME_EVENT_EXTRA("DEINIT", "RdmaHandleManager::DeInit", static_cast<int>(devPhyId));
     if(destroyed.load()) {
         return;
     }

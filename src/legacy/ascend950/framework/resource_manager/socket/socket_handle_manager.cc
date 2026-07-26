@@ -9,12 +9,14 @@
  */
 
 #include "socket_handle_manager.h"
+#include "hcomm_lifetime_trace.h"
 #include "internal_exception.h"
 
 namespace Hccl {
 
 SocketHandleManager::SocketHandleManager()
 {
+    HCOMM_LIFETIME_CTOR("SocketHandleManager", this);
     hccpSocketHandleMap.resize(MAX_DEVICE_NUM);
     for (u32 i = 0; i < hccpSocketHandleMap.size(); ++i) {
         hccpSocketHandleMap[i].resize(LINK_PROTO_TYPE_NUM);
@@ -23,6 +25,7 @@ SocketHandleManager::SocketHandleManager()
 
 SocketHandleManager::~SocketHandleManager()
 {
+    HCOMM_LIFETIME_DTOR("SocketHandleManager", this);
     DECTOR_TRY_CATCH("SocketHandleManager", DestroyAll());
 }
 
@@ -82,6 +85,7 @@ SocketHandle SocketHandleManager::Get(u32 devicePhyId, const PortData &localPort
 
 void SocketHandleManager::DestroyAll()
 {
+    HCOMM_LIFETIME_EVENT("DESTROY_ALL", "SocketHandleManager::DestroyAll");
     if (destroyed.load()) {
         return;
     }
@@ -103,6 +107,7 @@ void SocketHandleManager::DestroyAll()
 
 void SocketHandleManager::DeInit(u32 devPhyId)
 {
+    HCOMM_LIFETIME_EVENT_EXTRA("DEINIT", "SocketHandleManager::DeInit", static_cast<int>(devPhyId));
     if (destroyed.load()) {
         return;
     }

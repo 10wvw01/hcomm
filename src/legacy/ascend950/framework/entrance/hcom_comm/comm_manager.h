@@ -67,6 +67,11 @@ using HcclCommInfoV2 = struct HcclCommInfoCtxV2 {
     u64 step{0};                       // 新增
     CcuStatus ccuStatus;           // 管理ccu资源使用情况
 
+    HcclCommInfoCtxV2()
+    {
+        HCOMM_LIFETIME_CTOR("HcclCommInfoCtxV2", this);
+    }
+
     ~HcclCommInfoCtxV2() {
         HCOMM_LIFETIME_DTOR_EXTRA("HcclCommInfoCtxV2", this, static_cast<int>(hcclGroupMap.size()));
         hcclGroupMap.clear();

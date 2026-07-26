@@ -9,6 +9,7 @@
  */
 
 #include "communicator_impl.h"
+#include "hcomm_lifetime_trace.h"
 #include <memory>
 #include <op_type.h>
 #include <adapter_error_manager_pub.h>
@@ -2396,6 +2397,7 @@ MirrorTaskManager &CommunicatorImpl::GetMirrorTaskManager() const
 
 CommunicatorImpl::~CommunicatorImpl()
 {
+    HCOMM_LIFETIME_DTOR("CommunicatorImpl", this);
     HCCL_INFO("[~CommunicatorImpl] start CommunicatorImpl destroy, commId[%s]", id.c_str());
     (void)DestroyDpuKernelResource();
     (void)DestroyDpuTaskexpShmemInDevice();

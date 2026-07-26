@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "endpoint_mgr.h"
+#include "hcomm_lifetime_trace.h"
 #include <algorithm>
 #include "hcomm_c_adpt.h"
 
@@ -15,6 +16,7 @@ namespace hcomm {
 
 EndpointMgr::~EndpointMgr()
 {
+    HCOMM_LIFETIME_DTOR_EXTRA("EndpointMgr", this, static_cast<int>(endpointMap_.size()));
     for (const auto &kv : endpointMemMap_) {
         const EndpointHandle &endpointHandle = kv.first;
         const std::vector<MemHandle> &memHandleVec = kv.second;

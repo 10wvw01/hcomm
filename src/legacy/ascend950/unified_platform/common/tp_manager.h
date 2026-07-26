@@ -185,7 +185,7 @@ private:
     std::mutex tpAttrReqMutex;
 
     TpManager() = default;
-    ~TpManager() = default;
+    ~TpManager();
     TpManager(const TpManager &that) = delete;
     TpManager &operator=(const TpManager &that) = delete;
 

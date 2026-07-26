@@ -9,6 +9,7 @@
  */
 
 #include "hccp_tlv_hdc_manager.h"
+#include "hcomm_lifetime_trace.h"
 #include "orion_adapter_rts.h"
 #include "socket_handle_manager.h"
 
@@ -16,6 +17,7 @@ namespace Hccl {
 
 HccpTlvHdcManager::HccpTlvHdcManager()
 {
+    HCOMM_LIFETIME_CTOR("HccpTlvHdcManager", this);
     tlvHandleMap.resize(MAX_DEVICE_NUM);
 }                                                                                                                                   
 
@@ -51,6 +53,7 @@ void HccpTlvHdcManager::Init(s32 deviceLogicId)
 
 void HccpTlvHdcManager::DestroyAll()
 {
+    HCOMM_LIFETIME_EVENT("DESTROY_ALL", "HccpTlvHdcManager::DestroyAll");
     std::unique_lock<std::mutex> lock(managerMutex);
     for (auto deviceLogicId : instances) {
         HCCL_INFO("HccpTlvHdcManager deinit");
@@ -68,6 +71,7 @@ void HccpTlvHdcManager::DestroyAll()
 
 HccpTlvHdcManager::~HccpTlvHdcManager()
 {
+    HCOMM_LIFETIME_DTOR("HccpTlvHdcManager", this);
     DECTOR_TRY_CATCH("HccpTlvHdcManager", DestroyAll());
 }
 

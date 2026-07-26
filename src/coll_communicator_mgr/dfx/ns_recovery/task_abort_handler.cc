@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "task_abort_handler.h"
+#include "hcomm_lifetime_trace.h"
 #include <algorithm>
 #include "log.h"
 #include "coll_comm.h"
@@ -108,12 +109,14 @@ int32_t ProcessTaskAbortHandleCallback(int32_t deviceLogicId, aclrtDeviceTaskAbo
 
 HcclTaskAbortHandler::HcclTaskAbortHandler()
 {
+    HCOMM_LIFETIME_CTOR("HcclTaskAbortHandler", this);
     std::string name = "HCOMM";
     Hccl::HrtDeviceAbortRegCallBack(ProcessTaskAbortHandleCallback, static_cast<void *>(&commVector_), name);
 }
 
 HcclTaskAbortHandler::~HcclTaskAbortHandler()
 {
+    HCOMM_LIFETIME_DTOR("HcclTaskAbortHandler", this);
     std::string name = "HCOMM";
     Hccl::HrtDeviceAbortRegCallBack(nullptr, nullptr, name);
 }

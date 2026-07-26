@@ -10,6 +10,7 @@
 
 #include "tp_manager.h"
 
+#include "hcomm_lifetime_trace.h"
 #include <algorithm>
 #include <arpa/inet.h>
 #include <string>
@@ -335,6 +336,7 @@ static HcclResult CommitTpAttrsAfterSlMapping(const uint32_t devLogicId, const u
 
 TpManager& TpManager::GetInstance(const int32_t deviceLogicId)
 {
+    HCOMM_LIFETIME_STATIC_ANCHOR(g_tpManagerStaticAnchor, "TpManager[]");
     static TpManager tpManager[MAX_MODULE_DEVICE_NUM + 1];
 
     if (deviceLogicId < 0 ||
@@ -347,6 +349,11 @@ TpManager& TpManager::GetInstance(const int32_t deviceLogicId)
     tpManager[deviceLogicId].devLogicId = deviceLogicId;
 
     return tpManager[deviceLogicId];
+}
+
+TpManager::~TpManager()
+{
+    HCOMM_LIFETIME_DTOR_EXTRA("TpManager", this, devLogicId);
 }
 
 void TpManager::Init()

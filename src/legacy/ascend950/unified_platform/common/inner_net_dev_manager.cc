@@ -8,9 +8,21 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "inner_net_dev_manager.h"
+#include "hcomm_lifetime_trace.h"
 #include "log.h"
 
 namespace Hccl {
+
+InnerNetDevManager::InnerNetDevManager()
+{
+    HCOMM_LIFETIME_CTOR("InnerNetDevManager", this);
+}
+
+InnerNetDevManager::~InnerNetDevManager()
+{
+    HCOMM_LIFETIME_DTOR("InnerNetDevManager", this);
+}
+
 InnerNetDevManager &InnerNetDevManager::GetInstance()
 {
     static InnerNetDevManager instance;

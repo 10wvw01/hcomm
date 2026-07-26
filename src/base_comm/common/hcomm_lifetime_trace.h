@@ -7,6 +7,18 @@
  *
  * Optional filter (comma-separated substring match on tag):
  *   export HCCL_LIFETIME_TRACE_FILTER=RdmaHandleManager,CollComm,HcclInfoTag
+ *
+ * Common tags (substring-filterable):
+ *   Infra: RdmaHandleManager, SocketHandleManager, HostSocketHandleManager,
+ *          HccpHdcManager, HccpPeerManager, HccpTlvHdcManager, InnerNetDevManager,
+ *          TpManager, DpuNotifyManager, SocketMgr, ServerSocketMgr, ServerSocketManager,
+ *          EndpointMonitor, GlobalNetDevMgr, HcommResMgr
+ *   Comm:  CollComm, CollCommMgr, hcclComm, HcclCommunicator, CommunicatorImpl,
+ *          MyRank, EndpointMgr, HcclCommInfoCtxV2, CommManager, HcclInfoTag,
+ *          GetOpHcomInfo, UbLocalNotify, AicpuTsUrmaChannel
+ *   DFX:   ClusterMonitor, HcclTaskAbortHandler, TaskAbortHandler, TaskExceptionHost
+ *   Static:g_ChannelMap, ChannelProcess, SocketProcess
+ *   Events: OnDeviceResetPre, ::DestroyAll, ::DeInit
  */
 #ifndef HCOMM_LIFETIME_TRACE_H
 #define HCOMM_LIFETIME_TRACE_H
@@ -56,8 +68,14 @@ inline bool TagMatchesFilter(const char *tag)
     while (*cursor != '\0') {
         const char *comma = std::strchr(cursor, ',');
         const size_t len = (comma == nullptr) ? std::strlen(cursor) : static_cast<size_t>(comma - cursor);
-        if (len > 0 && std::strncmp(cursor, tag, len) == 0 && tag[len] == '\0') {
-            return true;
+        if (len > 0) {
+            char token[256];
+            const size_t copyLen = (len < sizeof(token) - 1) ? len : sizeof(token) - 1;
+            (void)std::memcpy(token, cursor, copyLen);
+            token[copyLen] = '\0';
+            if (std::strstr(tag, token) != nullptr) {
+                return true;
+            }
         }
         if (comma == nullptr) {
             break;
@@ -119,6 +137,9 @@ struct StaticAnchor {
 
 #define HCOMM_LIFETIME_EVENT(phase, tag) \
     ::hcomm::lifetime_trace::Log((phase), (tag), nullptr)
+
+#define HCOMM_LIFETIME_EVENT_EXTRA(phase, tag, extra) \
+    ::hcomm::lifetime_trace::Log((phase), (tag), nullptr, (extra))
 
 #define HCOMM_LIFETIME_STATIC_ANCHOR(varName, label) \
     static ::hcomm::lifetime_trace::StaticAnchor varName(label)

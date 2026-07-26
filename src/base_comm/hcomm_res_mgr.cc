@@ -115,6 +115,7 @@ static void OnDeviceResetPre(int32_t deviceId, aclrtDeviceState state, void *arg
         if (state != ACL_RT_DEVICE_STATE_RESET_PRE) {
             return;
         }
+        HCOMM_LIFETIME_EVENT_EXTRA("RESET_PRE", "OnDeviceResetPre", deviceId);
         HCCL_INFO("[OnDeviceResetPre] deviceId[%d] state[%d] ", deviceId, static_cast<int>(state));
 
         u32 devPhyId = 0;

@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "dfx/endpoint_monitor.h"
+#include "hcomm_lifetime_trace.h"
 #include "hcom_common.h"
 
 namespace hcomm {
@@ -16,11 +17,13 @@ constexpr u32 EndpointMonitor::MONITOR_INTERVAL;
 
 EndpointMonitor::~EndpointMonitor()
 {
+    HCOMM_LIFETIME_DTOR_EXTRA("EndpointMonitor", this, deviceLogicId_);
     DeInit(deviceLogicId_);
 }
 
 EndpointMonitor &EndpointMonitor::GetInstance(s32 deviceLogicId)
 {
+    HCOMM_LIFETIME_STATIC_ANCHOR(g_endpointMonitorStaticAnchor, "EndpointMonitor[]");
     static std::array<EndpointMonitor, MAX_MODULE_DEVICE_NUM + 1> instances;
     uint32_t deviceId;
     if ((deviceLogicId < 0) || (static_cast<u32>(deviceLogicId) > MAX_MODULE_DEVICE_NUM)) {
@@ -138,6 +141,7 @@ void EndpointMonitor::RemoveEpHandleFromEndpointMonitor(EndpointHandle epHandle)
 
 HcclResult EndpointMonitor::DeInit(s32 deviceLogicId)
 {
+    HCOMM_LIFETIME_EVENT_EXTRA("DEINIT", "EndpointMonitor::DeInit", deviceLogicId);
     endpointMonitorThreadFlag_ = false;
     if (endpointMonitorThread_) {
         if (endpointMonitorThread_->joinable()) {
