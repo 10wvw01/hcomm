@@ -184,6 +184,33 @@ TEST_F(ControlPlaneParserTest, Ut_Deserialize_When_InvalidListenPort_Expect_Exce
     EXPECT_THROW(controlPlaneParser.ParseString(controlPlaneString, controlPlane), InvalidParamsException);
 }
 
+TEST_F(ControlPlaneParserTest, Ut_Deserialize_When_ListenPortAtUpperBoundary_Expect_Success)
+{
+    MOCKER(HrtGetDeviceType).stubs().will(returnValue(DevType::DEV_TYPE_910A));
+    nlohmann::json controlPlaneJson = {
+        {"addr_type", "IPV4"},
+        {"addr", "192.168.100.100"},
+        {"listen_port", 65535},
+    };
+    ControlPlane controlPlane;
+
+    EXPECT_NO_THROW(controlPlane.Deserialize(controlPlaneJson));
+    EXPECT_EQ(controlPlane.listenPort, 65535U);
+}
+
+TEST_F(ControlPlaneParserTest, Ut_Deserialize_When_ListenPortExceedsUpperBoundary_Expect_Exception)
+{
+    MOCKER(HrtGetDeviceType).stubs().will(returnValue(DevType::DEV_TYPE_910A));
+    nlohmann::json controlPlaneJson = {
+        {"addr_type", "IPV4"},
+        {"addr", "192.168.100.100"},
+        {"listen_port", 65536},
+    };
+    ControlPlane controlPlane;
+
+    EXPECT_THROW(controlPlane.Deserialize(controlPlaneJson), InvalidParamsException);
+}
+
 TEST_F(ControlPlaneParserTest, Ut_Deserialize_EidToAddr_Length_Expect_Exception) {
     DevType devType = DevType::DEV_TYPE_910A;
     MOCKER(HrtGetDeviceType).stubs().will(returnValue(devType));

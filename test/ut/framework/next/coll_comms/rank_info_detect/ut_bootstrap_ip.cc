@@ -156,7 +156,7 @@ TEST_F(GetBootstrapIpTest, Ut_FindLocalHostIp_When_ifInfos_normal_Expect_Right)
 }
 
 
-TEST_F(GetBootstrapIpTest, Ut_FindLocalHostIp_When_ifInfos_error_Expect_Right)
+TEST_F(GetBootstrapIpTest, Ut_FindLocalHostIp_When_ifInfos_error_Expect_THROW)
 {
     // when
     std::vector<std::pair<std::string, IpAddress>> hostIfInfos;

@@ -11,8 +11,9 @@
 #include <thread>
 #include <cstdlib>
 #include <fstream>
-#include <limits.h>
+#include <climits>
 #include "rank_info_detect_client.h"
+#include "rank_info_detect_constants.h"
 #include "root_handle_v2.h"
 #include "env_config/env_config.h"
 #include "host_buffer.h"
@@ -29,7 +30,6 @@
 
 namespace Hccl {
 namespace {
-constexpr u32 HOST_CONTROL_PORT_COUNT = 15;
 
 std::string QueryTopoFilePathByDevice()
 {
@@ -565,10 +565,10 @@ void RankInfoDetectClient::SetupHostListenPort(u32 devLogicId, u32 devPhyId, con
     }
 
     if (portRange.empty()) {
-        constexpr u32 HOST_CONTROL_BASE_PORT = 60000;    // 控制面起始port
         HCCL_INFO("[RankInfoDetectClient::%s] No port configuration, using default port range[%u, %u]", __func__,
-            HOST_CONTROL_BASE_PORT, HOST_CONTROL_BASE_PORT + HOST_CONTROL_PORT_COUNT);
-        SocketPortRange defaultRange = {HOST_CONTROL_BASE_PORT, HOST_CONTROL_BASE_PORT + HOST_CONTROL_PORT_COUNT};
+            HOST_CONTROL_BASE_PORT, HOST_CONTROL_BASE_PORT + HOST_CONTROL_PORT_MAX_OFFSET);
+        SocketPortRange defaultRange = {
+            HOST_CONTROL_BASE_PORT, HOST_CONTROL_BASE_PORT + HOST_CONTROL_PORT_MAX_OFFSET};
         portRange.push_back(defaultRange);
     }
 

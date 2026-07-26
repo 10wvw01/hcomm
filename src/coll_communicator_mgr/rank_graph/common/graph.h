@@ -15,7 +15,6 @@
 #include <functional>
 #include <memory>
 #include <vector>
-#include <algorithm>
 #include "topo_common_types.h"
 #include "log.h"
 

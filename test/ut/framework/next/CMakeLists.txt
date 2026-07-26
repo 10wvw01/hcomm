@@ -90,10 +90,12 @@ set(src_to_test_list
     coll_comms/rank/comm_mems/test_hcclCommMemReg_api.cc
     coll_comms/rank_graphs/common/ut_conn_interface.cc
     coll_comms/rank_graphs/common/ut_graph.cc
+    coll_comms/rank_graphs/common/ut_topo_common_types.cc
     coll_comms/rank_graphs/phy_topo/ut_phy_topo.cc
     coll_comms/rank_graphs/phy_topo_builder/ut_phy_topo_builder.cc
     coll_comms/rank_graphs/rank_graph/ut_net_instance.cc
     coll_comms/rank_graphs/rank_graph/ut_rank_graph.cc
+    coll_comms/rank_graphs/rank_graph_64_plus_1/ut_rank_graph_64_plus_1.cc
     coll_comms/rank_graphs/rank_graph_builder/ut_detour_service.cc
     coll_comms/rank_graphs/rank_graph_builder/ut_rank_graph_builder.cc
     coll_comms/rank_graphs/rank_graph_builder/ut_updater_for_64_plus_1.cc

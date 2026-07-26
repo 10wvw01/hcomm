@@ -154,6 +154,7 @@ TEST_F(PhyTopoBuilderTest, Ut_PhyTopoBuilder_When_ValidTopoPath_Expect_ReturnEdg
     MOCKER_CPP(&PhyTopoBuilder::LoadTopoInfo).stubs().will(invoke(LoadTopoInfoStub));
     std::unique_ptr<PhyTopo> phyTopo = PhyTopoBuilderBuildStub(topoPath);
     auto graph = phyTopo->GetTopoGraph(0);
+    ASSERT_NE(graph, nullptr);
     size_t totalEdgeNum = 0;
 
     // 遍历所有源节点
@@ -193,6 +194,7 @@ TEST_F(PhyTopoBuilderTest, Ut_PhyTopoBuilder_When_DiffProtocols_Expect_ReturnEdg
     MOCKER_CPP(&PhyTopoBuilder::LoadTopoInfo).stubs().will(invoke(LoadTopoInfoWithDiffProtocols));
     std::unique_ptr<PhyTopo> phyTopo = PhyTopoBuilderBuildStub(topoPath);
     auto graph = phyTopo->GetTopoGraph(0);
+    ASSERT_NE(graph, nullptr);
     size_t totalEdgeNum = 0;
 
     // 遍历所有源节点

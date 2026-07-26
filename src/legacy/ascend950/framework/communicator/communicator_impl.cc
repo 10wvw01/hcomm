@@ -1424,7 +1424,7 @@ void CommunicatorImpl::InitRankGraph(std::shared_ptr<RankGraph> inputRankGraph,
     CheckRankGraph();
     SaveTopoDesc(id);
     std::vector<LinkData> fullLinks = GetFullMeshLinks();
-    for (auto link : fullLinks) {
+    for (const auto &link : fullLinks) {
         HCCL_RUN_INFO("[CommunicatorImpl][%s] link[%s]", __func__, link.Describe().c_str());
     }
 }

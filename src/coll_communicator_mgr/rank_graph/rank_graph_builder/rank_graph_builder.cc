@@ -132,7 +132,7 @@ void RankGraphBuilder::AddPeer2NetLink(const u32 netLayer,  const string &netIns
         // 只打印当前卡的rank_id和eid对应关系
         if (rankId == myRank_) {
             HCCL_RUN_INFO("[RankGraphBuilder][AddPeer2NetLink] Add Peer2NetLink Net2PeerLink success. level[%u] "
-                       "netInstId[%s] rankId[%u] planeId[%s] AddrStr[%s],topoInstId[%u],topoType[%u]",
+                       "netInstId[%s] rankId[%d] planeId[%s] AddrStr[%s],topoInstId[%u],topoType[%u]",
                 netLayer,  netInstId.c_str(), rankId, fabNode->GetPlaneId().c_str(), addrInfo.addr.Describe().c_str(),
                 topoInstId, topoType);
         }
@@ -268,7 +268,7 @@ void RankGraphBuilder::AddTopoDescFabricInfo()
                 tempNetInsts_[0][netInstId]->AddLink(peer2netLink);
                 tempNetInsts_[0][netInstId]->AddLink(net2peerLink);
                 tempNetInsts_[0][netInstId]->UpdateTopoInst(topoInstId, topoType, rankId);
-                HCCL_RUN_INFO("[RankGraphBuilder][AddTopoDescFabricInfo] netLayer0 rankId[%u] netInstId[%s] Add Fabric "
+                HCCL_RUN_INFO("[RankGraphBuilder][AddTopoDescFabricInfo] netLayer0 rankId[%d] netInstId[%s] Add Fabric "
                               "Info success!",
                               rankId, netInstId.c_str());
             }
@@ -339,7 +339,7 @@ void RankGraphBuilder::BuildFromRankTable()
 
     // 对 myrank 所在每个level的NetInstance 添加 Fabrics 和 links(peer2net)
     set<u32> myLevels = rankGraph_->GetLevels(myRank_);
-    HCCL_DEBUG("myRank netType: level size %u", myLevels.size());
+    HCCL_DEBUG("myRank netType: level size %zu", myLevels.size());
     for (u32 level : myLevels) {
         if (level == 0) {
             AddTopoDescFabricInfo();
@@ -453,7 +453,7 @@ void RankGraphBuilder::BuildPeer2PeerLinks()
                 if (sourceIfaces.empty() || targetIfaces.empty()) {
                     // 没有可用的接口。
                     HCCL_WARNING("[RankGraphBuilder][BuildPeer2PeerLinks] no available interface, "
-                        "srcRankId[%u] dstRankId[%u].", srcRankId, dstRankId);
+                        "srcRankId[%d] dstRankId[%d].", srcRankId, dstRankId);
                     continue;
                 }
                 srcPeer->AddConnInterfaces(0, sourceIfaces);

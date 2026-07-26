@@ -12,15 +12,15 @@
 #define CONTROL_PLANE_H
 
 #include <string>
+
 #include "nlohmann/json.hpp"
 #include "ip_address.h"
-#include "nlohmann/json.hpp"
 #include "topo_common_types.h"
 
 
 namespace Hccl {
 constexpr unsigned int MIN_VALUE_LISTENPORT = 1;
-constexpr unsigned int MAX_VALUE_LISTENPORT = 65536;
+constexpr unsigned int MAX_VALUE_LISTENPORT = 65535;
 constexpr unsigned int MIN_VALUE_ADDR = 1;
 constexpr unsigned int MAX_VALUE_ADDR = 256;
 class ControlPlane{

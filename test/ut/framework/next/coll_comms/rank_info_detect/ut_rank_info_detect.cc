@@ -30,8 +30,7 @@
 #include "env_config/env_config.h"
 #include "env_func.h"
 #include "bootstrap_ip.h"
-#include "../../../../../../src/legacy/ascend950/framework/topo/rank_info_detect/preempt_port_manager.h"
-#include "rank_info_detect.h"
+#include "preempt_port_manager.h"
 #undef private
 #include "env_config_stub.h"
 #include "env_config/env_config.h"

@@ -11,11 +11,12 @@
 #ifndef HCCLV2_JSON_PARSER_H
 #define HCCLV2_JSON_PARSER_H
 
-#include <vector>
-#include <string>
-#include <linux/limits.h>
-#include <iostream>
+#include <climits>
 #include <fstream>
+#include <iostream>
+#include <string>
+#include <vector>
+
 #include "nlohmann/json.hpp"
 #include "exception_util.h"
 #include "internal_exception.h"
@@ -97,23 +98,18 @@ template <typename T> void JsonParser::ParseInformation(nlohmann::json &parseInf
     try {
         parseInformation = nlohmann::json::parse(information);
     } catch (const nlohmann::json::parse_error &e) {
-        HCCL_ERROR("JSON parse error: %s at byte %d", e.what(), e.byte);
+        HCCL_ERROR("JSON parse error: %s at byte %zu", e.what(), e.byte);
         THROW<InvalidParamsException>(StringFormat("[Parse][Information] errNo[0x%016llx] load allocated resource to "
-                                                   "json fail. JSON parse error: %s at byte %d"
+                                                   "json fail. JSON parse error: %s at byte %zu, "
                                                    "please check json input!",
                                                    HCOM_ERROR_CODE(HcclResult::HCCL_E_PARA), e.what(), e.byte));
     } catch (const nlohmann::json::exception &e) {
         HCCL_ERROR("JSON parse error: %s", e.what());
         THROW<InvalidParamsException>(StringFormat(
-            "[Parse][Information] errNo[0x%016llx] load allocated resource to json fail. JSON parse error: %s"
+            "[Parse][Information] errNo[0x%016llx] load allocated resource to json fail. JSON parse error: %s, "
             "please check json input!",
             HCOM_ERROR_CODE(HcclResult::HCCL_E_PARA), e.what()));
-    } catch (...) {
-        THROW<InvalidParamsException>(
-            StringFormat("[Parse][Information] errNo[0x%016llx] load allocated resource to json fail. "
-                         "please check json input!",
-                         HCOM_ERROR_CODE(HcclResult::HCCL_E_PARA)));
-    };
+    }
 }
 
 } // namespace Hccl

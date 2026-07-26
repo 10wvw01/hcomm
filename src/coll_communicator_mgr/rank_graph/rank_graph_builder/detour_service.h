@@ -11,7 +11,10 @@
 #ifndef DETOUR_SERVICE_H
 #define DETOUR_SERVICE_H
 
+#include <set>
 #include <unordered_map>
+#include <vector>
+
 #include "phy_topo.h"
 #include "rank_gph.h"
 
@@ -34,7 +37,9 @@ private:
 };
 
 void SetDetourTable4P(const std::set<u32>                                             &tableIdSet,
-                      unordered_map<LocalId, unordered_map<LocalId, vector<LocalId>>> &detourTable);
+                      std::unordered_map<LocalId, std::unordered_map<LocalId, std::vector<LocalId>>> &detourTable);
+void SetDetourTable2P(const std::set<u32>                                             &tableIdSet,
+                      std::unordered_map<LocalId, std::unordered_map<LocalId, std::vector<LocalId>>> &detourTable);
 } // namespace Hccl
 
 #endif // DETOUR_SERVICE_H

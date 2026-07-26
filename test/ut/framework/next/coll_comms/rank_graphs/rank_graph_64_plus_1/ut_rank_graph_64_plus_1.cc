@@ -191,7 +191,7 @@ TEST_F(RankGraph64Plus1Test, test_RankGraph_Build_with_Backup)
     }
 }
 
-TEST_F(RankGraph64Plus1Test, test_checkpoint_normal_to_backup)
+TEST_F(RankGraph64Plus1Test, Ut_RecoverBuild_When_BackupRankTable_Expect_UseBackupLocalId)
 {
     RankTableInfo rankTableInfo = test::MakeRankTable2x2(true);
     TopoInfo topoInfo = test::MakeTwoByTwoPlusBackupTopo();
@@ -236,7 +236,7 @@ TEST_F(RankGraph64Plus1Test, test_checkpoint_normal_to_backup)
     }
 }
 
-TEST_F(RankGraph64Plus1Test, test_checkpoint_normal_switch_pod_without_backup)
+TEST_F(RankGraph64Plus1Test, Ut_RecoverBuild_When_NormalRankTable_Expect_UseOriginalLocalIds)
 {
     RankTableInfo rankTableInfo = test::MakeRankTable2x2(false);
     TopoInfo topoInfo = test::MakeTwoByTwoPlusBackupTopo();

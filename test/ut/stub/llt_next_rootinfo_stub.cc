@@ -17,6 +17,7 @@
 #include "host_socket_handle_manager.h"
 #include "orion_adapter_hccp.h"
 #include "orion_adapter_rts.h"
+#include "securec.h"
 #include "../../../src/legacy/ascend950/framework/env_config/env_func.h"
 #include "../../../src/legacy/ascend950/framework/topo/rank_info_detect/preempt_port_manager.h"
 #include "socket.h"
@@ -49,7 +50,10 @@ int TopoAddrInfoGetTopoFilePath(int phyId, char *filePath, size_t bufSize)
     if (filePath == nullptr || bufSize < requiredSize) {
         return -1;
     }
-    std::memcpy(filePath, stubTopoFilePath, requiredSize);
+    errno_t ret = memcpy_s(filePath, bufSize, stubTopoFilePath, requiredSize);
+    if (ret != EOK) {
+        return -1;
+    }
     return 0;
 }
 
@@ -68,7 +72,10 @@ int TopoAddrInfoGet(int phyId, char *rankInfo, size_t *bufSize)
         return -1;
     }
 
-    std::memcpy(rankInfo, stubRootInfo, requiredSize);
+    errno_t ret = memcpy_s(rankInfo, *bufSize, stubRootInfo, requiredSize);
+    if (ret != EOK) {
+        return -1;
+    }
     *bufSize = jsonSize;
     return 0;
 }

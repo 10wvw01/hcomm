@@ -32,14 +32,14 @@ public:
     void                                 Deserialize(const nlohmann::json &topoInfoJson);
     std::string                          Describe() const;
     void                                 Dump() const;
-    TopoInfo(BinaryStream& binaryStream);
+    explicit TopoInfo(BinaryStream& binaryStream);
     void GetBinStream(BinaryStream& binaryStream) const;
 
 private:
     void DeserializePeers(const nlohmann::json &topoInfoJson);
     void DeserializeEdges(const nlohmann::json &topoInfoJson);
     void VerifyEdges(EdgeInfo &edge);
-    unordered_set<u32> idSet;
+    std::unordered_set<u32> idSet;
 };
 } // namespace Hccl
 #endif // NEW_TOPO_INFO_H

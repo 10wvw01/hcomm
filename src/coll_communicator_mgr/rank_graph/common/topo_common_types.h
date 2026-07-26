@@ -61,8 +61,9 @@ inline bool operator==(const CommAddr& lhs, const CommAddr& rhs) {
             return memcmp(lhs.eid, rhs.eid, COMM_ADDR_EID_LEN) == 0;
 
         case COMM_ADDR_TYPE_RESERVED:
+            return true;
         default:
-            return true; 
+            return false;
     }
 }
 
@@ -101,13 +102,10 @@ template <>
 struct hash<CommAddr> {
     size_t operator()(const CommAddr& commAddr) const noexcept
     {
-        size_t h = 0;
-        h = h ^ static_cast<size_t>(commAddr.type);
+        size_t h = static_cast<size_t>(commAddr.type);
         switch (commAddr.type) {
             case COMM_ADDR_TYPE_EID: {
-                for (u32 i = 0; i < COMM_ADDR_EID_LEN && i < sizeof(commAddr.eid); ++i) {
-                    h = h ^ (static_cast<size_t>(commAddr.eid[i]) << ((i % sizeof(size_t)) * 8));
-                }
+                h = HashBytes(h, commAddr.eid, COMM_ADDR_EID_LEN);
                 break;
             }
             case COMM_ADDR_TYPE_IP_V4: {
@@ -115,10 +113,8 @@ struct hash<CommAddr> {
                 h = h ^ static_cast<size_t>(commAddr.addr.s_addr);
                 break;
             }
-             case COMM_ADDR_TYPE_IP_V6: {
-                for (u32 i = 0; i < sizeof(commAddr.addr6); ++i) {
-                    h = h ^ static_cast<size_t>(commAddr.addr6.s6_addr[i]) << (i % 8);
-                }
+            case COMM_ADDR_TYPE_IP_V6: {
+                h = HashBytes(h, commAddr.addr6.s6_addr, sizeof(commAddr.addr6.s6_addr));
                 break;
             }
             case COMM_ADDR_TYPE_ID: {
@@ -131,6 +127,16 @@ struct hash<CommAddr> {
             }
         }
         return h;
+    }
+
+private:
+    static size_t HashBytes(size_t seed, const u8 *data, size_t length) noexcept
+    {
+        constexpr size_t HASH_MAGIC = 0x9e3779b9U;
+        for (size_t i = 0; i < length; ++i) {
+            seed ^= static_cast<size_t>(data[i]) + HASH_MAGIC + (seed << 6U) + (seed >> 2U);
+        }
+        return seed;
     }
 };
 

@@ -24,7 +24,7 @@ constexpr unsigned int MAX_VALUE_DEVICEID = 64;
 constexpr unsigned int DEFAULT_VALUE_TCPPORT = 16666;
 constexpr unsigned int MAX_VALUE_TCPPORT = 65535;
 constexpr unsigned int MIN_VALUE_TCPPORT = 1;
-constexpr unsigned int MAX_LEVEL_lIST  = 8; 
+constexpr unsigned int MAX_LEVEL_LIST = 8;
 const IpAddress DEVICE_PORT_KEY_IPADDRESS = IpAddress();  // 用于socketmanager的端口占用，vnic情况下使用
 class NewRankInfo{
 public:

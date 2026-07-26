@@ -50,26 +50,26 @@ void RankTableInfo::Check()
         RPT_INPUT_ERR(true, "EI0014", std::vector<std::string>({"value", "variable", "expect"}),
                             std::vector<std::string>({std::to_string(rankCount), "rankCount","rankCount is equal to rankSize[" + std::to_string(ranks.size()) + "]"}));
         THROW<InvalidParamsException>(StringFormat("[RankTableInfo::%s] failed with rankCount is not equal "
-                                                   "to rank_list size. version[%s], rankCount[%u], ranks.size[%u]",
+                                                   "to rank_list size. version[%s], rankCount[%u], ranks.size[%zu]",
                                                    __func__, version.c_str(), rankCount, ranks.size()));
     }
 
     std::unordered_set<u32> rankIdSet;
     std::unordered_set<u32> localIdSet;
-    u32 recordedReplaceLocalId{UNDEFIEND_LOCAL_ID};
+    u32 recordedReplaceLocalId{UNDEFINED_LOCAL_ID};
     for (auto &rank : ranks) {
         if (static_cast<u32>(rank.rankId) >= rankCount) {
             RPT_INPUT_ERR(true, "EI0014", std::vector<std::string>({"value", "variable", "expect"}),
                             std::vector<std::string>({std::to_string(rank.rankId), "rankId", "[0," + std::to_string(rankCount) + ")"}));
             THROW<InvalidParamsException>(StringFormat("[Parse][ClusterInfo][RankTableInfo::%s] failed with rank_id is "
-                                                       "out of range. version[%s], rankCount[%u], rank_id[%d]",
+                                                       "out of range. version[%s], rankCount[%u], rank_id[%u]",
                                                        __func__, version.c_str(), rankCount, rank.rankId));
         }
         if (rankIdSet.count(rank.rankId) > 0) {
             RPT_INPUT_ERR(true, "EI0014", std::vector<std::string>({"value", "variable", "expect"}),
                             std::vector<std::string>({std::to_string(rank.rankId), "rankId", "rank_id is not repeat."}));
             THROW<InvalidParamsException>(StringFormat("[Parse][ClusterInfo][RankTableInfo::%s] failed with rank_id is "
-                                                       "repeat. version[%s], rankCount[%u], rank_id[%d]",
+                                                       "repeat. version[%s], rankCount[%u], rank_id[%u]",
                                                        __func__, version.c_str(), rankCount, rank.rankId));
         }
         rankIdSet.insert(rank.rankId);
@@ -81,7 +81,7 @@ void RankTableInfo::Check()
             THROW<InvalidParamsException>(StringFormat("[Parse][ClusterInfo][RankTableInfo::Check] "
             "failed with replacedLocalId[%u] not equal to localId[%u].", rank.replacedLocalId, rank.localId));
         } else if (rank.localId == BACKUP_LOCAL_ID) {
-            if (recordedReplaceLocalId == UNDEFIEND_LOCAL_ID) {
+            if (recordedReplaceLocalId == UNDEFINED_LOCAL_ID) {
                 recordedReplaceLocalId = rank.replacedLocalId;
             } else {
                 RPT_INPUT_ERR(true, "EI0014", std::vector<std::string>({"value", "variable", "expect"}),
@@ -99,7 +99,7 @@ void RankTableInfo::Check()
             RPT_INPUT_ERR(true, "EI0014", std::vector<std::string>({"value", "variable", "expect"}),
                             std::vector<std::string>({std::to_string(rankRange),"rankId", "rank_id is continuous."}));
             THROW<InvalidParamsException>(StringFormat("[Parse][ClusterInfo][RankTableInfo::%s] failed with rank_id is "
-                                                       "not continuous. version[%s], rankCount[%u], rankRange[%d]",
+                                                       "not continuous. version[%s], rankCount[%u], rankRange[%u]",
                                                            __func__, version.c_str(), rankCount, rankRange));
         }
     }
@@ -180,7 +180,7 @@ void RankTableInfo::InsertToRank(const std::string &levelId, u32 rankAddrSize,
 
 std::string RankTableInfo::Describe() const
 {
-    return StringFormat("RankTableInfo[version=%s, rankCount=%u, ranks size=%d]", version.c_str(), rankCount,
+    return StringFormat("RankTableInfo[version=%s, rankCount=%u, ranks size=%zu]", version.c_str(), rankCount,
                         ranks.size());
 }
 
@@ -201,7 +201,7 @@ RankTableInfo::RankTableInfo(BinaryStream& binaryStream){
     binaryStream >> version >> rankCount;
     size_t ranksSize = 0;
     binaryStream >> ranksSize;
-    HCCL_INFO("[%s] version[%s] rankCount[%u] ranks size[%u]", __func__, version.c_str(), rankCount, ranksSize);
+    HCCL_INFO("[%s] version[%s] rankCount[%u] ranks size[%zu]", __func__, version.c_str(), rankCount, ranksSize);
     for(u32 i = 0; i < ranksSize; i++){
         NewRankInfo rankInfo(binaryStream);
         ranks.emplace_back(rankInfo);
@@ -214,7 +214,7 @@ void RankTableInfo::GetBinStream(bool isContainLocId, BinaryStream& binaryStream
         std::string msg = StringFormat("ranks size is zero.");
         THROW<InvalidParamsException>(msg);
     }
-    HCCL_INFO("[%s] version[%s] rankCount[%u] ranks size[%u]", __func__, version.c_str(), rankCount, ranks.size());
+    HCCL_INFO("[%s] version[%s] rankCount[%u] ranks size[%zu]", __func__, version.c_str(), rankCount, ranks.size());
 
     binaryStream << version  << rankCount;
     binaryStream << ranks.size();

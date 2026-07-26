@@ -28,7 +28,7 @@ constexpr u32 MAX_PORTS_SIZE = 64;
 class EdgeInfo {
 public:
     EdgeInfo() {};
-    EdgeInfo(BinaryStream& binaryStream);
+    explicit EdgeInfo(BinaryStream& binaryStream);
     ~EdgeInfo() {};
     
     u32          netLayer{0};
@@ -45,23 +45,25 @@ public:
 
     bool         operator==(const EdgeInfo &other) const;
     void         Deserialize(const nlohmann::json &edgeInfoJson);
-    LinkProtocol GetLinkProtocol(std::string str) const;
-    TopoType     GetTopoType(std::string topoTypeStr) const;
-    LinkType     GetLinkType(std::string linkTypeStr) const;
-    AddrPosition GetAddrPosition(std::string str) const;
+    LinkProtocol GetLinkProtocol(const std::string &str) const;
+    TopoType     GetTopoType(const std::string &topoTypeStr) const;
+    LinkType     GetLinkType(const std::string &linkTypeStr) const;
+    AddrPosition GetAddrPosition(const std::string &str) const;
     std::string  Describe() const;
     void GetBinStream(BinaryStream& binaryStream) const;
 
 private:
-    const static std::unordered_map<std::string, LinkProtocol> strToLinkProtocol;
-    const static std::unordered_map<std::string, TopoType>     strToTopoType;
-    const static std::unordered_map<std::string, LinkType>     strToLinkType;
-    const static std::unordered_map<std::string, AddrPosition> strToAddrPosition;
+    static const std::unordered_map<std::string, LinkProtocol> strToLinkProtocol;
+    static const std::unordered_map<std::string, TopoType>     strToTopoType;
+    static const std::unordered_map<std::string, LinkType>     strToLinkType;
+    static const std::unordered_map<std::string, AddrPosition> strToAddrPosition;
     bool                                             CompareEndpoints(const EdgeInfo &other) const;
     void                                             DeserializeProtocol(const nlohmann::json &edgeInfoJson);
     void                                             DeserializeEndpoint(const nlohmann::json &edgeInfoJson);
-    void                                             DeserializePort(const nlohmann::json &edgeInfoJson, std::string propName, std::set<std::string> &ports);
-    std::string                                      DescribePorts(std::set<std::string> ports) const;
+    void                                             DeserializePort(const nlohmann::json &edgeInfoJson,
+                                                                     const std::string &propName,
+                                                                     std::set<std::string> &ports);
+    std::string                                      DescribePorts(const std::set<std::string> &ports) const;
 };
 } // namespace Hccl
  

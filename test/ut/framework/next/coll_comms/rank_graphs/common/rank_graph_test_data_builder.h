@@ -293,9 +293,6 @@ inline std::vector<AddressInfo> MakeTwoByTwoLevel0Addrs(u32 ipThirdOctet, bool b
     const u32 maxPort = backupPorts ? 8U : 2U;
     for (u32 plane = 0; plane < 2; ++plane) {
         for (u32 port = 0; port <= maxPort; ++port) {
-            if (!backupPorts && port > 2U) {
-                continue;
-            }
             addrs.emplace_back(MakeAddress("192.168." + std::to_string(ipThirdOctet) + "." +
                 std::to_string((plane == 0U ? 100U : 110U) + port), {std::to_string(plane) + "/" +
                 std::to_string(port)}));

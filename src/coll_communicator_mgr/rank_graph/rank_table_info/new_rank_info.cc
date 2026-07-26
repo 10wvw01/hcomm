@@ -29,8 +29,10 @@ void  CheakDeviceIdAndDevicePort(u32 deviceId, u32& devicePort){
 }
 
 void CheakLevelJsonsSize(u64 levelJsonsSize){
-    if(levelJsonsSize > MAX_LEVEL_lIST) {
-        THROW<InvalidParamsException>(StringFormat("level_list size [%u], exceeds the maximum limit [%u]", levelJsonsSize, MAX_LEVEL_lIST));
+    if(levelJsonsSize > MAX_LEVEL_LIST) {
+        THROW<InvalidParamsException>(
+            StringFormat("level_list size [%llu], exceeds the maximum limit [%u]",
+                         static_cast<unsigned long long>(levelJsonsSize), MAX_LEVEL_LIST));
     }
 }
 
@@ -83,7 +85,7 @@ void NewRankInfo::Deserialize(const nlohmann::json &newRankInfoJson)
     for (u32 i = 1; i < levelSequence.size(); i++) {
         if (levelSequence[i] <= levelSequence[i - 1]) {
             THROW<InvalidParamsException>(StringFormat("[NewRankInfo::%s] failed with level is not increased "
-                                                       "in sequence. rankId[%d], localId[%d], levelSequence[%u]",
+                                                       "in sequence. rankId[%u], localId[%u], levelSequence[%zu]",
                                                        __func__, rankId, localId, levelSequence.size()));
         }
     }
@@ -98,15 +100,16 @@ void NewRankInfo::Deserialize(const nlohmann::json &newRankInfoJson)
 
 std::string NewRankInfo::Describe() const
 {
-    return StringFormat("NewRankInfo[rankId=%d, localId=%d, replacedLocalId=%d, ranklevelInfos size=%d, device_port=%d, "
-        "host_port=%d, tlsStatus=%d]", rankId, localId, replacedLocalId, rankLevelInfos.size(), devicePort, hostPort,
+    return StringFormat("NewRankInfo[rankId=%u, localId=%u, replacedLocalId=%u, ranklevelInfos size=%zu, "
+        "device_port=%u, host_port=%u, tlsStatus=%d]", rankId, localId, replacedLocalId, rankLevelInfos.size(),
+        devicePort, hostPort,
         static_cast<int>(tlsStatus));
 }
 
 NewRankInfo::NewRankInfo(BinaryStream &binStream)
 {
     binStream >> rankId >> localId >> replacedLocalId >> deviceId >> devicePort >> hostPort;
-    HCCL_DEBUG("[NewRankInfo] localId[%d]", localId);
+    HCCL_DEBUG("[NewRankInfo] localId[%u]", localId);
     size_t rankLevelNum;
     binStream >> rankLevelNum;
     for (u32 i = 0; i < rankLevelNum; i++) {
@@ -130,7 +133,7 @@ void NewRankInfo::GetBinStream(bool isContainLoaId, BinaryStream &binStream) con
         binStream << rankId << INVALID_RANKID << INVALID_RANKID<< deviceId << devicePort<<hostPort;
     }
     binStream << rankLevelInfos.size();
-    HCCL_INFO("[NewRankInfo] rankLevelInfos size[%u], rankId[%d]", rankLevelInfos.size(), rankId);
+    HCCL_INFO("[NewRankInfo] rankLevelInfos size[%zu], rankId[%u]", rankLevelInfos.size(), rankId);
     for (auto &it : rankLevelInfos) {
         it.GetBinStream(binStream);
     }

@@ -36,7 +36,7 @@ HcclResult GetRootInfoImpl(HcclRootInfo *rootInfo)
 
     u32 rootHandleLen = sizeof(HcclRootHandleV2);
     CHK_PRT_RET(rootHandleLen > HCCL_ROOT_INFO_BYTES,
-        HCCL_ERROR("[%s] hccl root info overflow. max length: %u, actual:%zu, identifier[%s]",
+        HCCL_ERROR("[%s] hccl root info overflow. max length: %u, actual:%u, identifier[%s]",
             __func__, HCCL_ROOT_INFO_BYTES, rootHandleLen, rootHandle.identifier),
         HCCL_E_INTERNAL);
 
@@ -69,12 +69,17 @@ HcclResult DetectRankTableImpl(u32 nRanks, u32 rank, const HcclRootHandleV2 &roo
     std::shared_ptr<RankInfoDetect> rankInfoDetectAgent;
     EXCEPTION_CATCH((rankInfoDetectAgent = std::make_shared<RankInfoDetect>()), return HCCL_E_MEMORY);
 
-    bool hasException = false;
-    EXCEPTION_CATCH(rankInfoDetectAgent->SetupAgent(nRanks, rank, rootHandle), hasException = true);
+    bool setupAgentFailed = false;
+    EXCEPTION_CATCH(rankInfoDetectAgent->SetupAgent(nRanks, rank, rootHandle), setupAgentFailed = true);
+    CHK_PRT_RET(setupAgentFailed,
+        HCCL_ERROR("[%s] RankInfoDetect SetupAgent failed, identifier[%s].", __func__, rootHandle.identifier),
+        HCCL_E_INTERNAL);
+
+    bool waitCompleteFailed = false;
     EXCEPTION_CATCH(rankInfoDetectAgent->WaitComplete(rootHandle.listenPort, RANKINFO_DETECT_SERVER_STATUS_IDLE),
-        hasException = true);
-    CHK_PRT_RET(hasException,
-        HCCL_ERROR("[%s] RankInfoDetect SetupAgent fail, identifier[%s].", __func__, rootHandle.identifier),
+        waitCompleteFailed = true);
+    CHK_PRT_RET(waitCompleteFailed,
+        HCCL_ERROR("[%s] RankInfoDetect WaitComplete failed, identifier[%s].", __func__, rootHandle.identifier),
         HCCL_E_INTERNAL);
 
     rankInfoDetectAgent->GetRankTable(rankTable);

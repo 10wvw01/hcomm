@@ -81,8 +81,8 @@ void PhyTopo::Dump() const
     }
 }
 
-PhyTopo::ConnInterface::ConnInterface(const std::set<std::string> inputPorts, const AddrPosition inputPos,
-                                      const LinkType inputLinkType, const std::set<LinkProtocol> inputLinkProtocols)
+PhyTopo::ConnInterface::ConnInterface(const std::set<std::string> &inputPorts, AddrPosition inputPos,
+                                      LinkType inputLinkType, const std::set<LinkProtocol> &inputLinkProtocols)
     : ports(inputPorts),
       pos(inputPos),
       linkType(inputLinkType),
@@ -258,22 +258,22 @@ u32 PhyTopo::Link::GetHop() const
     return hop;
 }
 
-std::shared_ptr<PhyTopo::ConnInterface> PhyTopo::Link::GetSourceIFace()
+std::shared_ptr<PhyTopo::ConnInterface> PhyTopo::Link::GetSourceIFace() const
 {
     return sourceIface;
 }
 
-std::shared_ptr<PhyTopo::ConnInterface> PhyTopo::Link::GetTargetIFace()
+std::shared_ptr<PhyTopo::ConnInterface> PhyTopo::Link::GetTargetIFace() const
 {
     return targetIface;
 }
 
-std::shared_ptr<PhyTopo::Node> PhyTopo::Link::GetSourceNode()
+std::shared_ptr<PhyTopo::Node> PhyTopo::Link::GetSourceNode() const
 {
     return source;
 }
 
-std::shared_ptr<PhyTopo::Node> PhyTopo::Link::GetTargetNode()
+std::shared_ptr<PhyTopo::Node> PhyTopo::Link::GetTargetNode() const
 {
     return target;
 }

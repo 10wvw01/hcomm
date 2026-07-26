@@ -19,7 +19,10 @@
 #include "internal_exception.h"
 
 using namespace Hccl;
- 
+
+extern s32 log_level_get_stub();
+extern void log_level_set_stub(s32 logLevel);
+
 class RankGraphTest : public testing::Test {
 protected:
     static void SetUpTestCase() {
@@ -147,8 +150,6 @@ TEST_F(RankGraphTest, ut_Dump_When_LinkHasLongDescription_Expect_LogComplete) {
     netInstance->AddLink(std::make_shared<NetInstance::Link>(
         fabric, peer, nullptr, targetIface, LinkType::PEER2NET, protocols));
 
-    extern s32 log_level_get_stub();
-    extern void log_level_set_stub(s32 logLevel);
     const s32 originalLogLevel = log_level_get_stub();
     log_level_set_stub(DLOG_DEBUG);
     testing::internal::CaptureStdout();
@@ -177,6 +178,14 @@ TEST_F(RankGraphTest, ut_InitInnerRanks_When_Normal_Expect_SUCCESS) {
     rankGraph.AddNetInstance(netInstance);
     rankGraph.AddPeer(peer);
     EXPECT_NO_THROW(rankGraph.InitInnerRanks());
+}
+
+TEST_F(RankGraphTest, Ut_NeedUpdateTopoInstForSubGraph_When_TopoInstIsNull_Expect_ReturnFalse)
+{
+    auto netInstance = std::make_shared<InnerNetInstance>(0, "test");
+    netInstance->topoInsts_.emplace(0, nullptr);
+
+    EXPECT_FALSE(NeedUpdateTopoInstForSubGraph(netInstance.get(), 0, myRank));
 }
 
 std::shared_ptr<RankGraph> create4pRankGraph(RankId myRank) {

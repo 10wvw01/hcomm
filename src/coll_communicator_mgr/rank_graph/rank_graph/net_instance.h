@@ -32,12 +32,16 @@ public:
     class ConnInterface {
     public:
         // 使用地址信息、位置信息、链路类型、链路协议构造接口
-        explicit ConnInterface(const IpAddress inputAddr, const std::set<string> inputPorts, const AddrPosition inputPos, const LinkType inputLinkType,
-                             const std::set<LinkProtocol> inputLinkProtocol, TopoType inputTopoType = TopoType::CLOS, u32 intputTopoInstId = 0)
-        :addr(inputAddr), ports(inputPorts), pos(inputPos), linkType(inputLinkType), linkProtocols(inputLinkProtocol), topoType(inputTopoType), topoInstId(intputTopoInstId){}
+        explicit ConnInterface(IpAddress inputAddr, std::set<std::string> inputPorts, AddrPosition inputPos,
+                               LinkType inputLinkType, std::set<LinkProtocol> inputLinkProtocols,
+                               TopoType inputTopoType = TopoType::CLOS, u32 inputTopoInstId = 0)
+            : addr(std::move(inputAddr)), ports(std::move(inputPorts)), pos(inputPos), linkType(inputLinkType),
+              linkProtocols(std::move(inputLinkProtocols)), topoType(inputTopoType), topoInstId(inputTopoInstId)
+        {
+        }
         IpAddress     GetAddr() const;
         AddrPosition  GetPos() const;
-        std::set<string> GetPorts() const;
+        std::set<std::string> GetPorts() const;
         LinkType      GetLinkType() const;
         std::set<LinkProtocol> GetLinkProtocols() const;
         void          SetLocalDieId(u32 dieId);
@@ -50,7 +54,7 @@ public:
 
     private:
         IpAddress              addr{};
-        std::set<string>       ports{};
+        std::set<std::string>  ports{};
         AddrPosition           pos{};
         LinkType               linkType{};
         std::set<LinkProtocol> linkProtocols{};
@@ -67,16 +71,19 @@ public:
         }
         virtual ~Node() = default;
 
-        void                AddConnInterface(u32 layer, const shared_ptr<NetInstance::ConnInterface> &interface);
+        void                AddConnInterface(u32 layer,
+                                             const std::shared_ptr<NetInstance::ConnInterface> &interface);
         void                AddConnInterfaces(u32 layer, const std::vector<std::shared_ptr<NetInstance::ConnInterface>> &interfaces);
         NodeType            GetType() const;
         std::vector<std::shared_ptr<NetInstance::ConnInterface>> GetIfacesByLayer(u32 layer) const;
         std::vector<std::shared_ptr<NetInstance::ConnInterface>> GetIfaces() const;
         void SetEndpointToIface(const CommAddr& commAddr, CommProtocol protocol, const std::shared_ptr<NetInstance::ConnInterface>& iface);
-        const std::unordered_map<std::pair<CommAddr, CommProtocol>, std::shared_ptr<NetInstance::ConnInterface>> GetEndpointToIfaceMap() const;
+        const std::unordered_map<std::pair<CommAddr, CommProtocol>,
+            std::shared_ptr<NetInstance::ConnInterface>> &GetEndpointToIfaceMap() const;
         NodeId              GetNodeId() const;
-        string              GetNodeIdStr() const;
-        const std::unordered_map<u32, std::vector<std::shared_ptr<NetInstance::ConnInterface>>> GetInterfacesMap() const;
+        std::string         GetNodeIdStr() const;
+        const std::unordered_map<u32, std::vector<std::shared_ptr<NetInstance::ConnInterface>>> &GetInterfacesMap()
+            const;
         virtual std::string Describe() const = 0;
 
     protected:
@@ -99,7 +106,7 @@ public:
             nodeId_ = GenerateNodeId(rankId);
         }
         static NodeId GenerateNodeId(RankId rankId);
-        void          AddNetInstance(const std::shared_ptr<NetInstance> &NetInstance);
+        void          AddNetInstance(const std::shared_ptr<NetInstance> &netInstance);
         LocalId       GetLocalId() const;
         LocalId       GetReplacedLocalId() const;
         RankId        GetRankId() const;
@@ -176,7 +183,7 @@ public:
         std::shared_ptr<NetInstance::ConnInterface>  sourceIface_{nullptr};
         std::shared_ptr<NetInstance::ConnInterface>  targetIface_{nullptr}; // 如果target为Fabric节点，则为空
         LinkType                        type_{};
-        set<LinkProtocol>               linkProtocols_{};
+        std::set<LinkProtocol>          linkProtocols_{};
         LinkDirection                   direction_{LinkDirection::BOTH};
         u32                             hop_{1};
     };
@@ -192,7 +199,7 @@ public:
         std::set<RankId> ranks;
         TopoInstance() = default;
 
-        TopoInstance(u32 instId) : topoInstId(instId)
+        explicit TopoInstance(u32 instId) : topoInstId(instId)
         {}
     };
 
@@ -202,7 +209,7 @@ public:
     MAKE_ENUM(FabType, INNER, CLOS);
     std::unordered_map<u32,std::shared_ptr<TopoInstance>> topoInsts_;
 
-    NetInstance(const u32 netLayer, const std::string &netInstId, const NetType netType);
+    NetInstance(u32 netLayer, const std::string &netInstId, NetType netType);
     virtual ~NetInstance() = default;
 
     u32              GetNetLayer() const;

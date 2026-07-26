@@ -147,7 +147,8 @@ void EdgeInfo::DeserializeEndpoint(const nlohmann::json &edgeInfoJson)
     }
 }
 
-void EdgeInfo::DeserializePort(const nlohmann::json &edgeInfoJson, std::string propName, std::set<std::string> &ports)
+void EdgeInfo::DeserializePort(const nlohmann::json &edgeInfoJson, const std::string &propName,
+                               std::set<std::string> &ports)
 {
     nlohmann::json jsonPorts;
     std::string msgPort =
@@ -209,7 +210,7 @@ bool EdgeInfo::CompareEndpoints(const EdgeInfo &other) const
     return false;
 }
 
-LinkProtocol EdgeInfo::GetLinkProtocol(string str) const
+LinkProtocol EdgeInfo::GetLinkProtocol(const string &str) const
 {
     if (strToLinkProtocol.count(str) == 0) {
         THROW<InvalidParamsException>("[EdgeInfo::%s] string['%s'] is not type of LinkProtocol.", __func__, str.c_str());
@@ -217,7 +218,7 @@ LinkProtocol EdgeInfo::GetLinkProtocol(string str) const
     return strToLinkProtocol.at(str);
 }
 
-TopoType EdgeInfo::GetTopoType(std::string topoTypeStr) const
+TopoType EdgeInfo::GetTopoType(const std::string &topoTypeStr) const
 {
     if (topoTypeStr.empty()) {
         return TopoType::CLOS; // 不填写时，取默认值
@@ -228,7 +229,7 @@ TopoType EdgeInfo::GetTopoType(std::string topoTypeStr) const
     return strToTopoType.at(topoTypeStr);
 }
 
-LinkType EdgeInfo::GetLinkType(std::string linkTypeStr) const
+LinkType EdgeInfo::GetLinkType(const std::string &linkTypeStr) const
 {
     if (strToLinkType.count(linkTypeStr) == 0) {
         THROW<InvalidParamsException>("[EdgeInfo::%s] string['%s'] is not type of LinkType.", __func__, linkTypeStr.c_str());
@@ -236,7 +237,7 @@ LinkType EdgeInfo::GetLinkType(std::string linkTypeStr) const
     return strToLinkType.at(linkTypeStr);
 }
 
-AddrPosition EdgeInfo::GetAddrPosition(string str) const
+AddrPosition EdgeInfo::GetAddrPosition(const string &str) const
 {
     if (str.empty()) {
         HCCL_WARNING("[EdgeInfo::%s] position is null, [default]position=DEVICE", __func__);
@@ -278,7 +279,7 @@ std::string EdgeInfo::Describe() const
     return description;
 }
 
-std::string EdgeInfo::DescribePorts(std::set<std::string> ports) const
+std::string EdgeInfo::DescribePorts(const std::set<std::string> &ports) const
 {
     stringstream portsStr;
     portsStr << "[";

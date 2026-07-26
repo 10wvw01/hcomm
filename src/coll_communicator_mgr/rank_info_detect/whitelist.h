@@ -24,7 +24,7 @@ public:
     static Whitelist &GetInstance();
     void              LoadConfigFile(const std::string &realName);
     void              GetHostWhiteList(std::vector<IpAddress> &whiteList);
-    nlohmann::json    GetHostIp(nlohmann::json fileContent) const;
+    nlohmann::json    GetHostIp(const nlohmann::json &fileContent) const;
 
 private:
     ~Whitelist();

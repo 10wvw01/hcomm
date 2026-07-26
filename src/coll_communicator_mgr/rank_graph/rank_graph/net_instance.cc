@@ -17,12 +17,9 @@ namespace Hccl {
 
 using namespace std;
 
-NetInstance::NetInstance(const u32 netLayer, const string &netInstId, const NetType netType)
-{
-    this->netLayer = netLayer;
-    this->netInstId = netInstId;
-    this->netType = netType;
-}
+NetInstance::NetInstance(u32 netLayer, const string &netInstId, NetType netType)
+    : netLayer(netLayer), netInstId(netInstId), netType(netType)
+{}
 
 u32 NetInstance::GetNetLayer() const
 {
@@ -93,7 +90,7 @@ void NetInstance::AddPeer(const shared_ptr<Peer> &peer)
 {
     if (netLayer == 0 && localIdsMap.find(peer->GetLocalId()) != localIdsMap.end()) {
         THROW<InvalidParamsException>(StringFormat("[NetInstance][%s] when netLayer is 0, local id[%u] is repeat. "
-            "rank id [%u], netInstId[%s]", __func__, peer->GetLocalId(), peer->GetRankId(), netInstId.c_str()));
+            "rank id [%d], netInstId[%s]", __func__, peer->GetLocalId(), peer->GetRankId(), netInstId.c_str()));
     }
     localIdsMap.insert({peer->GetLocalId(), peer->GetRankId()});
 
@@ -221,7 +218,7 @@ bool CheckPortGroupSize(u32 netLayer, NetInstance::Link& srcLink, NetInstance::L
         auto localRankId = std::dynamic_pointer_cast<NetInstance::Peer>(srcPeer)->GetRankId();
         auto remoteRankId = std::dynamic_pointer_cast<NetInstance::Peer>(targetPeer)->GetRankId();
         HCCL_WARNING("[GetPaths][CheckPortGroupSize] portGroupSize is not equal => src[%u], target[%u]."
-                "LocatedInfo: NetLayer[%u], localRank[%u], rmtRank[%u], localAddr[%s], rmtAddr[%s]", srcPortGroupSize, tgtPortGroupSize,
+                "LocatedInfo: NetLayer[%u], localRank[%d], rmtRank[%d], localAddr[%s], rmtAddr[%s]", srcPortGroupSize, tgtPortGroupSize,
                 netLayer, localRankId, remoteRankId, localAddr.Describe().c_str(), remoteAddr.Describe().c_str());
         return false;
     }
@@ -246,7 +243,7 @@ vector<NetInstance::Path> InnerNetInstance::GetPaths(const RankId srcRankId, con
         paths.emplace_back(path);
         HCCL_DEBUG("[InnerNetInstance::GetPaths] netLayer[%u], from src[%s] to dst[%s] get path.",
                    netLayer, peers.at(srcRankId)->Describe().c_str(), peers.at(dstRankId)->Describe().c_str());
-        HCCL_DEBUG("[InnerNetInstance::GetPaths] netLayer[%u], srcRankId[%u], dstRankId[%u], path[%s]", netLayer,
+        HCCL_DEBUG("[InnerNetInstance::GetPaths] netLayer[%u], srcRankId[%d], dstRankId[%d], path[%s]", netLayer,
                    srcRankId, dstRankId, path.links[0].Describe().c_str());
     });
 
@@ -290,7 +287,8 @@ vector<NetInstance::Path> InnerNetInstance::GetPaths(const RankId srcRankId, con
     return paths;
 }
 
-const std::unordered_map<u32, std::vector<std::shared_ptr<NetInstance::ConnInterface>>> NetInstance::Node::GetInterfacesMap() const
+const std::unordered_map<u32, std::vector<std::shared_ptr<NetInstance::ConnInterface>>> &
+NetInstance::Node::GetInterfacesMap() const
 {
     return interfacesMap_;
 }
@@ -299,7 +297,7 @@ vector<NetInstance::Path> ClosNetInstance::GetPaths(const RankId srcRankId, cons
 {
     vector<NetInstance::Path> paths;
     if (peers.count(srcRankId) == 0 || peers.count(dstRankId) == 0) {
-        HCCL_WARNING("[ClosNetInstance::GetPaths] srcRankId[%u] or dstRankId[%u] not exist in netInstance, "
+        HCCL_WARNING("[ClosNetInstance::GetPaths] srcRankId[%d] or dstRankId[%d] not exist in netInstance, "
                      "netLayer[%u], netInstId[%s].", srcRankId, dstRankId, netLayer, netInstId.c_str());
         return paths;
     }
@@ -395,7 +393,8 @@ void NetInstance::Node::SetEndpointToIface(const CommAddr& commAddr, CommProtoco
     endpointToIfaceMap_[std::make_pair(commAddr, protocol)] = iface;
 }
 
-const std::unordered_map<std::pair<CommAddr, CommProtocol>, std::shared_ptr<NetInstance::ConnInterface>>  NetInstance::Node::GetEndpointToIfaceMap() const
+const std::unordered_map<std::pair<CommAddr, CommProtocol>, std::shared_ptr<NetInstance::ConnInterface>> &
+NetInstance::Node::GetEndpointToIfaceMap() const
 {
     return endpointToIfaceMap_;
 }
@@ -460,9 +459,9 @@ string NetInstance::Peer::Describe() const
                         netLayers_.size());
 }
 
-void NetInstance::Peer::AddNetInstance(const std::shared_ptr<NetInstance> &netInst)
+void NetInstance::Peer::AddNetInstance(const std::shared_ptr<NetInstance> &netInstance)
 {
-    u32 netLayer = netInst->GetNetLayer();
+    u32 netLayer = netInstance->GetNetLayer();
     if (netLayer >= netInsts_.size()) {
         netInsts_.resize(netLayer + 1);
     }
@@ -471,8 +470,8 @@ void NetInstance::Peer::AddNetInstance(const std::shared_ptr<NetInstance> &netIn
         THROW<InvalidParamsException>(
             StringFormat("[NetInstance][Peer][AddNetInstance]rankId[%d] netLayer[%u] NetInstance has existed", rankId_, netLayer));
     }
-    netInsts_[netLayer] = netInst.get();
-    netLayers_.insert(netInst->GetNetLayer());
+    netInsts_[netLayer] = netInstance.get();
+    netLayers_.insert(netInstance->GetNetLayer());
 }
 
 void NetInstance::Peer::SetPortPortAddrMapLayer0(std::map<std::string, std::vector<IpAddress>> portAddrMap)

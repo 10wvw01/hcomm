@@ -27,6 +27,7 @@
 #include <string>
 #include <thread>
 #include <unordered_map>
+#include "securec.h"
 #include "new_rank_info.h"
 #include "rank_table_info.h"
 #include "json_parser.h"
@@ -146,7 +147,10 @@ int FillTmpTopoPath(int phyId, char *path, size_t bufSize)
     if (path == nullptr || bufSize < pathSize) {
         return -1;
     }
-    std::memcpy(path, tmpPath, pathSize);
+    errno_t ret = memcpy_s(path, bufSize, tmpPath, pathSize);
+    if (ret != EOK) {
+        return -1;
+    }
     return 0;
 }
 

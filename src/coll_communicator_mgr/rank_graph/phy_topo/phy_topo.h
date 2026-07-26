@@ -27,8 +27,8 @@ public:
     class ConnInterface {
     public:
         // 使用地址信息、位置信息、链路类型、链路协议构造接口
-        ConnInterface(const std::set<std::string> inputPorts, const AddrPosition inputPos,
-                      const LinkType inputLinkType, std::set<LinkProtocol> inputLinkProtocols);
+        ConnInterface(const std::set<std::string> &inputPorts, AddrPosition inputPos, LinkType inputLinkType,
+                      const std::set<LinkProtocol> &inputLinkProtocols);
         std::set<std::string>               GetPorts() const;
         AddrPosition                        GetPos() const;
         LinkType                            GetLinkType() const;
@@ -96,10 +96,10 @@ public:
         TopoType                                GetTopoType() const;
         u32                                     GetTopoInstId() const;
         u32                                     GetHop() const;
-        std::shared_ptr<PhyTopo::ConnInterface> GetSourceIFace();
-        std::shared_ptr<PhyTopo::ConnInterface> GetTargetIFace();
-        std::shared_ptr<PhyTopo::Node>          GetSourceNode();
-        std::shared_ptr<PhyTopo::Node>          GetTargetNode();
+        std::shared_ptr<PhyTopo::ConnInterface> GetSourceIFace() const;
+        std::shared_ptr<PhyTopo::ConnInterface> GetTargetIFace() const;
+        std::shared_ptr<PhyTopo::Node>          GetSourceNode() const;
+        std::shared_ptr<PhyTopo::Node>          GetTargetNode() const;
         std::string                             Describe() const;
 
     private:

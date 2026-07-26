@@ -133,7 +133,7 @@ TEST_F(RankInfoDispatherTest, Ut_SendHeader_When_ISend_Ok_Expect_Return_True)
 
     // check
     RankInfoDispather::SendState txS;
-    char *buf;
+    char buf[100] = {};
     size_t dataLen = 100;
     size_t sendedLen = 80;
     EXPECT_EQ(txS.SendHelper(socket, buf, dataLen, sendedLen), true);
@@ -154,7 +154,7 @@ TEST_F(RankInfoDispatherTest, Ut_SendHeader_When_ISend_False_Expect_Return_False
 
     // check
     RankInfoDispather::SendState txS;
-    char *buf;
+    char buf[100] = {};
     size_t dataLen = 100;
     size_t sendedLen = 80;
     EXPECT_EQ(txS.SendHelper(socket, buf, dataLen, sendedLen), false);

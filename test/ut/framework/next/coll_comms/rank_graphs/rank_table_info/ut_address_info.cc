@@ -63,19 +63,17 @@ TEST_F(AddressInfoParserTest, Ut_Deserialize_When_Normal_Expect_Success) {
     addressInfoParser.ParseString(addressInfoString, addressInfo);
 
     AddressInfo addressInfo0;
-    addressInfo0.addrType=AddrType::IPV4;
+    addressInfo0.addrType = AddrType::IPV4;
     IpAddress ipAddress0("192.168.100.100", AF_INET);
-    addressInfo0.addr=ipAddress0;
-    addressInfo0.planeId="planeB";
-    addressInfo0.ports={"1/1", "1/2"};
+    addressInfo0.addr = ipAddress0;
+    addressInfo0.planeId = "planeB";
+    addressInfo0.ports = {"1/1", "1/2"};
     addressInfo.Describe();
 
     EXPECT_EQ(addressInfo0.addrType, addressInfo.addrType);
-    EXPECT_EQ(addressInfo0.addr , addressInfo.addr);
+    EXPECT_EQ(addressInfo0.addr, addressInfo.addr);
     EXPECT_EQ(addressInfo0.planeId, addressInfo.planeId);
     EXPECT_EQ(addressInfo0.ports, addressInfo.ports);
-
-
 }
 
 TEST_F(AddressInfoParserTest, Ut_Deserialize_When_EID_Expect_Success) {
@@ -95,12 +93,12 @@ TEST_F(AddressInfoParserTest, Ut_Deserialize_When_EID_Expect_Success) {
     addressInfoParser.ParseString(addressInfoString, addressInfo);
 
     AddressInfo addressInfo0;
-    addressInfo0.addrType=AddrType::EID;
-    addressInfo0.planeId="plane0";
-    addressInfo0.ports={"0/6"};
-    Eid eid0=IpAddress::StrToEID("000000000000002000100000df001007");
+    addressInfo0.addrType = AddrType::EID;
+    addressInfo0.planeId = "plane0";
+    addressInfo0.ports = {"0/6"};
+    Eid eid0 = IpAddress::StrToEID("000000000000002000100000df001007");
     IpAddress ipAddress0(eid0);
-    addressInfo0.addr=ipAddress0;
+    addressInfo0.addr = ipAddress0;
 
     EXPECT_EQ(addressInfo0.addr, addressInfo.addr);
     EXPECT_EQ(addressInfo0.addrType, addressInfo.addrType);
@@ -133,11 +131,11 @@ TEST_F(AddressInfoParserTest, Ut_Deserialize_When_IPV6_Expect_Success) {
     addressInfoParser.ParseString(addressInfoString, addressInfo);
 
     AddressInfo addressInfo0;
-    addressInfo0.addrType=AddrType::IPV6;
-    addressInfo0.planeId="plane0";
-    addressInfo0.ports={"0/6"};
+    addressInfo0.addrType = AddrType::IPV6;
+    addressInfo0.planeId = "plane0";
+    addressInfo0.ports = {"0/6"};
     IpAddress ipAddress0("fe80:0000:0001:0000:0440:44ff:1233:5678", AF_INET6);
-    addressInfo0.addr=ipAddress0;
+    addressInfo0.addr = ipAddress0;
 
     EXPECT_EQ(addressInfo0.addr, addressInfo.addr);
     EXPECT_EQ(addressInfo0.addrType, addressInfo.addrType);
