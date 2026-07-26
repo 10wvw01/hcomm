@@ -415,6 +415,8 @@ HcclResult DispatcherAiCpu::ClearLaunchContext()
 {
     HCCL_INFO("[DispatcherAiCpu][ClearLaunchContext] clear launch context");
 
+    streamMap_.clear();
+
     key_ = OpUnfoldKey();
     cachePtr_ = nullptr;
     userInputMemRanges_.clear();
@@ -1293,11 +1295,15 @@ HcclResult DispatcherAiCpu::AddRetryPreamble(Stream &stream)
 void DispatcherAiCpu::SaveStreamInfo(hccl::Stream &stream)
 {
     const HcclComStreamInfo &streamInfo = stream.GetHcclStreamInfo();
-    if (streamMap_.find(streamInfo.actualStreamId) == streamMap_.end()) {
-        streamMap_.insert({streamInfo.actualStreamId, stream});
+    auto it = streamMap_.find(streamInfo.actualStreamId);
+    if (it == streamMap_.end()) {
+        streamMap_.emplace(streamInfo.actualStreamId, stream);
         HCCL_INFO("[DispatcherAiCpu][SaveStreamInfo] stream id[%d]", streamInfo.actualStreamId);
+        return;
     }
-    return;
+
+    it->second = stream;
+    HCCL_DEBUG("[DispatcherAiCpu][SaveStreamInfo] update stream id[%d]", streamInfo.actualStreamId);
 }
 
 HcclResult DispatcherAiCpu::StreamSync(Stream &stream)
