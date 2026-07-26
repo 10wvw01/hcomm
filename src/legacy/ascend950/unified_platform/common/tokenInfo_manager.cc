@@ -70,6 +70,7 @@ BufKeyVecIndex TokenInfoManager::FindBufferVecIndex(const BufferKey<uintptr_t, u
 
 bool HasIntersect(const vector<BufferKey<uintptr_t, u64>> &bufKeys, const BufferKey<uintptr_t, u64> &inputBufKey)
 {
+    // 遍历bufKeys, 若bufKeys中存在和inputBufKey相交的bufKey则返回true, 否则fasle
     auto it = std::find_if(bufKeys.begin(), bufKeys.end(),
                            [inputBufKey](const auto &curBufKeyInVec) {
                                 return inputBufKey.IsIntersect(curBufKeyInVec);
@@ -85,11 +86,12 @@ BufKeyVecIndex TokenInfoManager::GetBufferVecIndex(const BufferKey<uintptr_t, u6
                            [inputBufKey](const auto &unOverlapBufVec) {
                                 return !HasIntersect(unOverlapBufVec, inputBufKey);
                             });
-
+    // 若不存在一组bufferKey与inputBufKey不相交, 需要申请新的token, 返回新的索引
     u32 idx = std::distance(bufferKeys.begin(), it);
     if (idx == size) {
         bufferKeys.push_back(vector<BufferKey<uintptr_t, u64>>{inputBufKey});
     } else {
+        // 若不存在一组bufferKey与inputBufKey不相交, 需要申请新的token, 返回新的索引
         it->push_back(inputBufKey);
     }
 
