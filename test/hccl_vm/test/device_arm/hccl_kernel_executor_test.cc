@@ -49,10 +49,12 @@ const std::string kTestDbPath = "/tmp/test_hccl_kernel_executor.db";
 static uint32_t g_mockCommInitCalled = 0;
 static uint32_t g_mockThreadInitCalled = 0;
 static uint32_t g_mockChannelInitV2Called = 0;
+static uint32_t g_mockDfxOpInfoInitV2Called = 0;
 static uint32_t g_mockLaunchAicpuKernelCalled = 0;
 static uint32_t g_mockNotifyWaitCalled = 0;
 static uint32_t g_mockNotifyRecordCalled = 0;
 static uint32_t g_mockLaunchP2pKernelCalled = 0;
+static void *g_mockDfxContext = nullptr;
 static void *g_mockP2pResCtx = nullptr;
 
 uint32_t MockRunAicpuIndOpCommInit(void *args)
@@ -75,6 +77,9 @@ uint32_t MockRunAicpuIndOpChannelInitV2(void *args)
 
 uint32_t MockRunAicpuDfxOpInfoInitV2(void *args)
 {
+    g_mockDfxOpInfoInitV2Called++;
+    auto *task = reinterpret_cast<DfxOpInfoInitTask *>(args);
+    g_mockDfxContext = reinterpret_cast<void *>(task->context);
     return 0;
 }
 
@@ -188,10 +193,12 @@ void ResetGlobalState()
     g_mockCommInitCalled = 0;
     g_mockThreadInitCalled = 0;
     g_mockChannelInitV2Called = 0;
+    g_mockDfxOpInfoInitV2Called = 0;
     g_mockLaunchAicpuKernelCalled = 0;
     g_mockNotifyWaitCalled = 0;
     g_mockNotifyRecordCalled = 0;
     g_mockLaunchP2pKernelCalled = 0;
+    g_mockDfxContext = nullptr;
     g_mockP2pResCtx = nullptr;
 }
 
@@ -440,11 +447,24 @@ TEST_F(HcclKernelExecutorTest, ExecuteAicpuKernel_RunAicpuDfxOpInfoInitV2) {
     SetMockFuncHandles();
 
     const uint64_t devBase = 0x40000000;
-    const size_t bufSize = 4096;
+    const size_t bufSize = sizeof(DfxOpInfoInitTask);
     auto region = SetupMemRegion(UniqueMemName("dfx_init"), bufSize, devBase);
     ASSERT_NE(region.hostPtr, nullptr);
 
+    const uint64_t contextDevBase = 0x40010000;
+    const size_t contextBufSize = 4096;
+    auto contextRegion = SetupMemRegion(UniqueMemName("dfx_context"), contextBufSize, contextDevBase);
+    ASSERT_NE(contextRegion.hostPtr, nullptr);
+
+    auto *task = reinterpret_cast<DfxOpInfoInitTask *>(region.hostPtr);
+    memset(task, 0, sizeof(DfxOpInfoInitTask));
+    task->context = contextDevBase;
+    snprintf(task->commTag, sizeof(task->commTag), "%s", "test_comm");
+
     EXPECT_NO_THROW(ExecuteAicpuKernel(0, "RunAicpuDfxOpInfoInitV2", devBase));
+    EXPECT_EQ(g_mockDfxOpInfoInitV2Called, 1u);
+    EXPECT_EQ(g_mockDfxContext, contextRegion.hostPtr);
+    EXPECT_STREQ(task->commTag, "test_comm");
 }
 
 TEST_F(HcclKernelExecutorTest, ExecuteAicpuKernel_HcclLaunchAicpuKernel) {

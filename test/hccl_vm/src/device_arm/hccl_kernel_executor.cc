@@ -108,6 +108,12 @@ void ExecuteAicpuKernel(uint32_t rankId, const std::string &kernelName, uint64_t
         }
         runAicpuIndOpChannelInitV2Ptr(realPtr);
     } else if (kernelName == "RunAicpuDfxOpInfoInitV2") {
+        DfxOpInfoInitTask *task = reinterpret_cast<DfxOpInfoInitTask *>(realPtr);
+        task->context = reinterpret_cast<uint64_t>(GetRealPtrByDevPtr(reinterpret_cast<void *>(task->context)));
+        uint32_t ret = runAicpuDfxOpInfoInitV2Ptr(realPtr);
+        if (ret != 0) {
+            HCCL_VM_ERROR("rankId[{}] kernel[{}] execute failed, ret[{}].", rankId, kernelName, ret);
+        }
     } else if (kernelName == "HcclLaunchAicpuKernel") {
         OpParam *opParam = reinterpret_cast<OpParam *>(realPtr);
         opParam->resCtx = GetRealPtrByDevPtr(opParam->resCtx);
