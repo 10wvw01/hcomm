@@ -73,7 +73,7 @@ bool HasIntersect(const vector<BufferKey<uintptr_t, u64>> &bufKeys, const Buffer
 {
     auto it = std::find_if(bufKeys.begin(), bufKeys.end(),
                            [inputBufKey](const auto &curBufKeyInVec) {
-                                return inputBufKey.IsPartialIntersect(curBufKeyInVec);
+                                return inputBufKey.IsIntersect(curBufKeyInVec);
                            });
     return it != bufKeys.end();
 }
