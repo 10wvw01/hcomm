@@ -19,11 +19,12 @@
 constexpr uint32_t SYNC_WAIT_TIMEOUT_SECONDS = 205;
 constexpr size_t MSG_TAG_SIZE_BYTE = 256;
 constexpr uint32_t CTRL_HDR_DATA_SIZE_LEN  = 8; // size_t 在不同平台上长度不同，取最大值
+constexpr uint32_t TIMEOUT_SIZE_BYTE = 4; // timeout字段长度为4字节，表示超时时间，单位为秒
 
 // Msg 数据格式如下（单位：字节）：
-// +----------+--------------+-----------+---------------+-----------------+
-// | flag [1] | msgTag [256] | msgId [4] | data size [8] | data [sizeByte] |
-// +----------+--------------+-----------+---------------+-----------------+
+// +----------+--------------+-----------+------------+---------------+-----------------+
+// | flag [1] | msgTag [256] | msgId [4] | timeout[4] | data size [8] | data [sizeByte] |
+// +----------+--------------+-----------+------------+---------------+-----------------+
 // ^
 // handle
 
@@ -44,7 +45,7 @@ int32_t HcommSendRequest(MsgHandle handle, const char *msgTag, const void *src, 
     uint8_t *const dstFlagPtr = dstOnDevShmem;
     uint8_t *const dstMsgTagPtr = dstFlagPtr + sizeof(flagWriteValue);
     uint8_t *const dstMsgIdPtr = dstMsgTagPtr + MSG_TAG_SIZE_BYTE;
-    uint8_t *const dstDataPtr = dstMsgIdPtr + sizeof(s_msgId);
+    uint8_t *const dstDataPtr = dstMsgIdPtr + sizeof(s_msgId) + TIMEOUT_SIZE_BYTE;
     errno_t ret = EOK;
 
     HCCL_INFO("[%s] Writing %zu bytes data from src to shared mem START.", __func__, sizeByte);
@@ -93,12 +94,23 @@ int32_t HcommWaitResponse(MsgHandle handle, void *dst, size_t sizeByte, uint32_t
     uint8_t flagReadValue{0};
     uint8_t *const srcFlagPtr = srcOnDevShmem;
     uint8_t *const srcMsgIdPtr = srcFlagPtr + sizeof(flagReadValue) + MSG_TAG_SIZE_BYTE;
-    uint8_t *const srcDataPtr = srcMsgIdPtr + sizeByteMsgId;
+    uint8_t *const srcTimeoutPtr = srcMsgIdPtr + sizeByteMsgId;
+    uint8_t *const srcDataPtr = srcTimeoutPtr + TIMEOUT_SIZE_BYTE;
     errno_t ret = EOK;
 
     HCCL_INFO("[%s] Polling flag START.", __func__);
     const auto timeStart = std::chrono::steady_clock::now();
-    const auto timeoutSec = std::chrono::seconds(SYNC_WAIT_TIMEOUT_SECONDS);
+    auto timeoutSec = std::chrono::seconds(SYNC_WAIT_TIMEOUT_SECONDS);
+    uint32_t timeoutValue{SYNC_WAIT_TIMEOUT_SECONDS};
+    ret = memcpy_s(&timeoutValue, sizeof(timeoutValue), srcTimeoutPtr, sizeof(timeoutValue));
+    CHK_PRT_RET(ret != EOK, HCCL_ERROR("[%s][memcpy_s] Reading timeout ERROR[%d].", __func__, ret), HCCL_E_INTERNAL);
+    HCCL_INFO("[%s] Reading timeout from shared mem SUCCESS. timeout = %u seconds.", __func__, timeoutValue);
+    if (timeoutValue > 0) {
+        HCCL_INFO("[%s] Using timeout from shared mem. timeout = %u seconds.", __func__, timeoutValue);
+        timeoutSec = std::chrono::seconds(timeoutValue);
+    } else {
+        HCCL_INFO("[%s] Using default timeout. timeout = %u seconds.", __func__, SYNC_WAIT_TIMEOUT_SECONDS);
+    }
     while (true) {
         ret = memcpy_s(&flagReadValue, sizeof(flagReadValue), srcFlagPtr, sizeof(flagReadValue));
         CHK_PRT_RET(ret != EOK, HCCL_ERROR("[%s][memcpy_s] Polling flag ERROR[%d].", __func__, ret), HCCL_E_INTERNAL);
