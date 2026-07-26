@@ -33,7 +33,7 @@ private:
     std::mutex                          managerMutex_;
     bool isDestroy{false};
 
-    HccpPeerManager() = default;
+    HccpPeerManager();
     ~HccpPeerManager();
     void DeInitAll();
 };

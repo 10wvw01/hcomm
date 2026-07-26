@@ -9,10 +9,16 @@
  */
 
 #include "hccp_hdc_manager.h"
+#include "hcomm_lifetime_trace.h"
 #include "orion_adapter_tsd.h"
 #include "orion_adapter_rts.h"
 
 namespace Hccl {
+
+HccpHdcManager::HccpHdcManager()
+{
+    HCOMM_LIFETIME_CTOR("HccpHdcManager", this);
+}
 
 HccpHdcManager &HccpHdcManager::GetInstance()
 {
@@ -39,6 +45,7 @@ void HccpHdcManager::Init(u32 deviceLogicId)
 
 void HccpHdcManager::DeInit(u32 deviceLogicId)
 {
+    HCOMM_LIFETIME_EVENT_EXTRA("DEINIT", "HccpHdcManager::DeInit", static_cast<int>(deviceLogicId));
     if (destroyed.load()) {
         return;
     }
@@ -60,6 +67,7 @@ void HccpHdcManager::DeInit(u32 deviceLogicId)
 
 void HccpHdcManager::DestroyAll()
 {
+    HCOMM_LIFETIME_EVENT("DESTROY_ALL", "HccpHdcManager::DestroyAll");
     if (destroyed.load()) {
         return;
     }
@@ -93,6 +101,7 @@ void HccpHdcManager::UnregisterDeviceResetCallback() const
 
 HccpHdcManager::~HccpHdcManager()
 {
+    HCOMM_LIFETIME_DTOR("HccpHdcManager", this);
     DECTOR_TRY_CATCH("HccpHdcManager", DestroyAll());
 }
 

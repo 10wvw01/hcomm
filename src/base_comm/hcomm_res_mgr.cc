@@ -13,6 +13,7 @@
 #include <mutex>
 
 #include "hccl_common.h"
+#include "hcomm_lifetime_trace.h"
 
 // orion 通用平台层单例
 #include "hccp_hdc_manager.h"
@@ -86,6 +87,7 @@ HcommResMgr& HcommResMgr::GetInstance(const uint32_t devicePhyId)
         SocketProcess::GetInstance(devicePhyId);
     }
 
+    HCOMM_LIFETIME_STATIC_ANCHOR(g_hcommResMgrStaticAnchor, "HcommResMgr[]");
     static HcommResMgr hcommResMgrs[MAX_MODULE_DEVICE_NUM + 1];
     hcommResMgrs[devPhyId].devPhyId_ = devPhyId;
     isInitialized[devPhyId] = true;
@@ -95,12 +97,14 @@ HcommResMgr& HcommResMgr::GetInstance(const uint32_t devicePhyId)
 
 HcommResMgr::HcommResMgr()
 {
+    HCOMM_LIFETIME_CTOR("HcommResMgr", this);
     // 临时方案：最小化修改不做处理
     // 未来需在构造函数中触发各类成员变量声明
 }
 
 HcommResMgr::~HcommResMgr()
 {
+    HCOMM_LIFETIME_DTOR_EXTRA("HcommResMgr", this, static_cast<int>(devPhyId_));
     // 临时方案：最小化修改不做处理
     // 未来需在析构函数中主动调用各种单例销毁流程，保证销毁时序
 }
@@ -111,6 +115,7 @@ static void OnDeviceResetPre(int32_t deviceId, aclrtDeviceState state, void *arg
         if (state != ACL_RT_DEVICE_STATE_RESET_PRE) {
             return;
         }
+        HCOMM_LIFETIME_EVENT_EXTRA("RESET_PRE", "OnDeviceResetPre", deviceId);
         HCCL_INFO("[OnDeviceResetPre] deviceId[%d] state[%d] ", deviceId, static_cast<int>(state));
 
         u32 devPhyId = 0;

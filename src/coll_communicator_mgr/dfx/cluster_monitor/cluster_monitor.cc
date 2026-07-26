@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "cluster_monitor.h"
+#include "hcomm_lifetime_trace.h"
 #include "hccl_types.h"
 #include "hccl_comm_pub.h"
 #include "env_config/env_config.h"
@@ -24,6 +25,7 @@ namespace hcomm {
 
 ClusterMonitor::~ClusterMonitor()
 {
+    HCOMM_LIFETIME_DTOR("ClusterMonitor", this);
     DeInit();
 }
 
@@ -735,6 +737,7 @@ HcclResult ClusterMonitor::RegisterToClusterMonitor(HcclComm comm)
 
 HcclResult ClusterMonitor::DeInit()
 {
+    HCOMM_LIFETIME_EVENT("DEINIT", "ClusterMonitor::DeInit");
     if (isDeInit_) {
         HCCL_INFO("[%s] already deinit, skip.", __func__);
         return HCCL_SUCCESS;

@@ -33,7 +33,7 @@ private:
     std::set<u32> instances; // key: deviceLogicId
     std::recursive_mutex    managerMutex;
     std::atomic<bool>          destroyed{false};
-    HccpHdcManager() = default;
+    HccpHdcManager();
     void DestroyAll();
     void UnregisterDeviceResetCallback() const;
 };

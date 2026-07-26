@@ -9,6 +9,7 @@
  */
 
 #include "socket_process.h"
+#include "hcomm_lifetime_trace.h"
 #include "socket_config.h"
 #include "socket.h"
 #include "ip_address.h"
@@ -22,6 +23,7 @@ namespace hcomm {
 
 SocketProcess &SocketProcess::GetInstance(s32 deviceLogicId)
 {
+    HCOMM_LIFETIME_STATIC_ANCHOR(g_socketProcessStaticAnchor, "SocketProcess[]");
     static SocketProcess socketProcess[MAX_MODULE_DEVICE_NUM];
     if (static_cast<u32>(deviceLogicId) >= MAX_MODULE_DEVICE_NUM) {
         HCCL_WARNING("[SocketProcess][%s] invalid deviceLogicId: %d", __func__, deviceLogicId);
@@ -32,6 +34,7 @@ SocketProcess &SocketProcess::GetInstance(s32 deviceLogicId)
 
 SocketProcess::~SocketProcess()
 {
+    HCOMM_LIFETIME_DTOR_EXTRA("SocketProcess", this, devicePhyId_);
     unique_lock<std::mutex> lock(mutex_);
     isInit_ = false;
     for (auto &socketItem : serverSocketMap_) {

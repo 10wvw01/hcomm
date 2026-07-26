@@ -9,6 +9,7 @@
  */
 
 #include "local_ub_rma_buffer_manager.h"
+#include "hcomm_lifetime_trace.h"
 
 namespace Hccl {
 
@@ -16,6 +17,7 @@ using namespace std;
 
 LocalUbRmaBufferMgr *LocalUbRmaBufferManager::GetInstance()
 {
+    HCOMM_LIFETIME_STATIC_ANCHOR(g_localUbRmaBufferMgrStaticAnchor, "LocalUbRmaBufferMgr");
     static LocalUbRmaBufferMgr instance;
     return &instance;
 }

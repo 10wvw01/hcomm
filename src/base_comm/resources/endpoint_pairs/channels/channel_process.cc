@@ -9,6 +9,7 @@
  */
 
 #include "channel_process.h"
+#include "hcomm_lifetime_trace.h"
 #include <cstdint>
 #include <map>
 #include <memory>
@@ -32,6 +33,8 @@
 #include "comm_engine_utils.h"
 
 namespace hcomm {
+
+HCOMM_LIFETIME_STATIC_ANCHOR(g_channelMapStaticAnchor, "ChannelProcess.g_ChannelMap");
 
 std::unordered_map<ChannelHandle, std::shared_ptr<Channel>> ChannelProcess::g_ChannelMap;
 std::unordered_map<DeviceChannelKey, ChannelHandle, DeviceChannelKeyHash> ChannelProcess::g_ChannelD2HMap;

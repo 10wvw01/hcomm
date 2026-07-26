@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "hcclCommTaskException.h"
+#include "hcomm_lifetime_trace.h"
 #include <memory>
 #include "log.h"
 #include "coll_comm.h"
@@ -29,6 +30,7 @@ constexpr uint32_t TASK_CONTEXT_SIZE = 50;
 constexpr uint32_t TASK_CONTEXT_INFO_SIZE = LOG_TMPBUF_SIZE - 50; // task 执行失败时打印前序task信息的长度限制
 
 static TaskExceptionHost handlers_[MAX_MODULE_DEVICE_NUM_V2];
+HCOMM_LIFETIME_STATIC_ANCHOR(g_taskExceptionHostStaticAnchor, "TaskExceptionHost[]");
 GetAicpuCqeErrInfoCallBackHcomm g_getAicpuCqeErrInfoCallBack = nullptr;
 AicpuGetErrStatusVecCallBack g_AicpuGetErrStatusVecCallBack = nullptr;
 
@@ -99,6 +101,7 @@ TaskExceptionHost *TaskExceptionHost::GetInstance(s32 deviceLogicID)
 
 TaskExceptionHost::~TaskExceptionHost()
 {
+    HCOMM_LIFETIME_DTOR("TaskExceptionHost", this);
     std::unique_lock<std::mutex> lock(taskExceptionMutex_);
     if (!CommRegisterMap_.empty()) {
         CommRegisterMap_.clear();

@@ -12,6 +12,7 @@
 #include <algorithm>
 
 #include "socket_mgr.h"
+#include "hcomm_lifetime_trace.h"
 #include "hcomm_adapter_runtime.h"
 #include "../channels/channel.h"
 #include "orion_adpt_utils.h"
@@ -34,6 +35,7 @@ inline s32 EnvLinkTimeoutGet()
 
 SocketMgr& SocketMgr::GetInstance(s32 phyId)
 {
+    HCOMM_LIFETIME_STATIC_ANCHOR(g_socketMgrStaticAnchor, "SocketMgr[]");
     static SocketMgr instances[MAX_MODULE_DEVICE_NUM];  // C++11 保证线程安全
     if (static_cast<u32>(phyId) >= MAX_MODULE_DEVICE_NUM) {
         HCCL_WARNING("[SocketMgr] devicePhyId >= MAX_MODULE_DEVICE_NUM, devicePhyId=%d, MAX_MODULE_DEVICE_NUM=%d",
@@ -363,6 +365,7 @@ HcclResult SocketMgr::DestroySocket(Hccl::Socket* socket)
 
 void SocketMgr::DeInit(u32 devPhyId)
 {
+    HCOMM_LIFETIME_EVENT_EXTRA("DEINIT", "SocketMgr::DeInit", static_cast<int>(devPhyId));
     HCCL_INFO("[SocketMgr][%s] DeInit devPhyId[%u]", __func__, devPhyId);
     auto &inst = GetInstance(static_cast<s32>(devPhyId));
     std::lock_guard<std::mutex> lock(inst.mutex_);

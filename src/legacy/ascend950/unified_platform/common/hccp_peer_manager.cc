@@ -9,10 +9,16 @@
  */
 
 #include "hccp_peer_manager.h"
+#include "hcomm_lifetime_trace.h"
 #include "orion_adapter_rts.h"
 #include "orion_adapter_hccp.h"
 
 namespace Hccl {
+
+HccpPeerManager::HccpPeerManager()
+{
+    HCOMM_LIFETIME_CTOR("HccpPeerManager", this);
+}
 
 HccpPeerManager &HccpPeerManager::GetInstance()
 {
@@ -72,6 +78,7 @@ void HccpPeerManager::DeInit(s32 deviceLogicId)
 
 void HccpPeerManager::DeInitAll()
 {
+    HCOMM_LIFETIME_EVENT("DESTROY_ALL", "HccpPeerManager::DeInitAll");
     std::lock_guard<std::mutex> lock(managerMutex_);
     isDestroy = true;
 
@@ -91,6 +98,7 @@ void HccpPeerManager::DeInitAll()
 
 HccpPeerManager::~HccpPeerManager()
 {
+    HCOMM_LIFETIME_DTOR("HccpPeerManager", this);
     DECTOR_TRY_CATCH("HccpPeerManager", DeInitAll());
 }
 } // namespace Hccl

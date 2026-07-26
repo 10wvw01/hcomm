@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "my_rank.h"
+#include "hcomm_lifetime_trace.h"
 #include "hcomm_c_adpt.h"
 #include "endpoint_pair.h"
 #include "hccl_res.h"
@@ -99,10 +100,12 @@ MyRank::MyRank(aclrtBinHandle binHandle, uint32_t rankId, const CommConfig &conf
       rankGraph_(rankGraph),
       rankIpPortMap_(rankIpPortMap)
 {
+    HCOMM_LIFETIME_CTOR("MyRank", this);
 }
 
 MyRank::~MyRank()
 {
+    HCOMM_LIFETIME_DTOR_EXTRA("MyRank", this, static_cast<int>(rankId_));
     HCCL_INFO("[MyRank][~MyRank] MyRank deinit, rankId_[%u], devLogicId_[%d]", rankId_, devLogicId_);
     // 析构有时序要求
     rankPairMgr_ = nullptr; // 内部会销毁channel，可能需要返还endpoint与ccu资源

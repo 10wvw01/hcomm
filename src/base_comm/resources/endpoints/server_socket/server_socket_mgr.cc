@@ -10,6 +10,7 @@
 
 
 #include "server_socket_mgr.h"
+#include "hcomm_lifetime_trace.h"
 #include "hccl_common.h"
 #include "exception_handler.h"
 #include "orion_adpt_utils.h"
@@ -34,6 +35,7 @@ HcclResult ServerSocketMgr::ListenStart(const uint32_t devPhyId, const CommAddr 
 
 ServerSocketMgr &ServerSocketMgr::GetInstance(const uint32_t devicePhyId)
 {
+    HCOMM_LIFETIME_STATIC_ANCHOR(g_serverSocketMgrStaticAnchor, "ServerSocketMgr[]");
     static ServerSocketMgr socketMgr[MAX_MODULE_DEVICE_NUM + 1];
 
     uint32_t devPhyId = devicePhyId;
@@ -103,6 +105,7 @@ HcclResult ServerSocketMgr::ListenStart_(const CommAddr &commAddr, const Hccl::N
 
 void ServerSocketMgr::DeInit(u32 devPhyId)
 {
+    HCOMM_LIFETIME_EVENT_EXTRA("DEINIT", "ServerSocketMgr::DeInit", static_cast<int>(devPhyId));
     HCCL_INFO("[ServerSocketMgr][%s] DeInit[%u]", __func__, devPhyId);
     auto &inst = GetInstance(devPhyId);
     std::lock_guard<std::mutex> lock(inst.innerMutex_);

@@ -9,6 +9,7 @@
  */
  
 #include "global_net_dev_manager.h"
+#include "hcomm_lifetime_trace.h"
 #include <string>
 #include "hccl_mem.h"
 // for hccl_network.h
@@ -31,8 +32,11 @@ std::mutex GlobalNetDevMgr::serverMapMutex_;
 
 // reserve 1 instance for invalid deviceid and host
 static GlobalNetDevMgr netDevMgrInstance[MAX_MODULE_DEVICE_NUM + 1];
+HCOMM_LIFETIME_STATIC_ANCHOR(g_globalNetDevMgrStaticAnchor, "GlobalNetDevMgr[]");
+
 GlobalNetDevMgr::~GlobalNetDevMgr()
 {
+    HCOMM_LIFETIME_DTOR("GlobalNetDevMgr", this);
     HCCL_INFO("[GlobalNetDevMgr][%s] start.", __func__);
     if (isInited_) {
         UnInit();

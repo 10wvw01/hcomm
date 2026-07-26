@@ -9,6 +9,7 @@
  */
 
 #include "dpu_notify_manager.h"
+#include "hcomm_lifetime_trace.h"
 #include "log.h"
 namespace hcomm {
 
@@ -23,6 +24,7 @@ DpuNotifyManager &DpuNotifyManager::GetInstance()
 
 DpuNotifyManager::DpuNotifyManager(int numEntries)
 {
+    HCOMM_LIFETIME_CTOR("DpuNotifyManager", this);
     if (numEntries <= 0) {
         numEntries = 1;
     }
@@ -31,7 +33,10 @@ DpuNotifyManager::DpuNotifyManager(int numEntries)
     freeBit = std::vector<uint32_t>(byteSize, 0);
 }
 
-DpuNotifyManager::~DpuNotifyManager() = default;
+DpuNotifyManager::~DpuNotifyManager()
+{
+    HCOMM_LIFETIME_DTOR("DpuNotifyManager", this);
+}
 
 void DpuNotifyManager::UpdateFreeBit(uint32_t index)
 {

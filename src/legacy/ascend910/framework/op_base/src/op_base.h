@@ -22,6 +22,7 @@
 #include "common/src/config.h"
 #include "../common/src/topo/topoinfo_detect.h"
 #include "op_base_v2.h"
+#include "hcomm_lifetime_trace.h"
 
 using HcclOpInfoCtx = struct HcclInfoTag {
     HcclCommPtr pComm;
@@ -33,9 +34,12 @@ using HcclOpInfoCtx = struct HcclInfoTag {
     std::unordered_map<std::string, std::shared_ptr<hccl::hcclComm>> opGroup2CommMap;
     std::map<std::string, std::shared_ptr<hccl::TopoInfoDetect>> hcclCommTopoInfoDetectServer;
     std::map<std::string, std::shared_ptr<hccl::TopoInfoDetect>> hcclCommTopoInfoDetectAgent;
-    HcclInfoTag() :isUsed(false) {}
+    HcclInfoTag() :isUsed(false) {
+        HCOMM_LIFETIME_CTOR("HcclInfoTag", this);
+    }
 
     ~HcclInfoTag() {
+        HCOMM_LIFETIME_DTOR_EXTRA("HcclInfoTag", this, static_cast<int>(opGroup2CommMap.size()));
         pComm = nullptr;
         opGroup2CommMap.clear();
         hcclCommTopoInfoDetectServer.clear();
