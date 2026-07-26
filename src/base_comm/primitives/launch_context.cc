@@ -164,9 +164,11 @@ HcclResult LaunchContext::SetLaunchMode(const char* launchTag, HcommLaunchMode m
 #endif
             return HCCL_SUCCESS;
         case HCOMM_LAUNCH_MODE_EAGER:
-            CHK_RET(HandleEagerMode());
-            // 缺省 tag 模式下清理缓存
-            return HandleClear();
+        {
+            HcclResult launchRet = HandleEagerMode();
+            HcclResult clearRet = HandleClear();
+            return (launchRet != HCCL_SUCCESS) ? launchRet : clearRet;
+        }
         case HCOMM_LAUNCH_MODE_RESERVED:
             if (!defaultTag) {
                 return HandleClear();
@@ -176,4 +178,3 @@ HcclResult LaunchContext::SetLaunchMode(const char* launchTag, HcommLaunchMode m
             return HCCL_SUCCESS;
     }
 }
-
