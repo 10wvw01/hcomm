@@ -315,11 +315,12 @@ set -e
 
 if [ "$_OAT_RC" -ne 0 ] && [ "$_OAT_RC" -ne 1 ]; then
     echo ""
-    echo "[OAT] [WARNING] oat exited with unexpected code $_OAT_RC."
+    echo "[OAT] [ERROR] oat exited with unexpected code $_OAT_RC."
     echo "[OAT] Try re-running manually:"
     echo "  $_OAT_CMD"
-    echo "[OAT] Skipping OAT check, continuing commit..."
-    exit 0
+    echo "[OAT] Blocking commit because the compliance scan did not complete."
+    rm -rf "$OAT_REPORT_DIR"
+    exit "$_OAT_RC"
 fi
 
 # ---------------------------------------------------------------------------
