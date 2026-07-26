@@ -31,7 +31,15 @@ NotifyFixedValue::NotifyFixedValue() : size(DevCapability::GetInstance().GetNoti
 
 NotifyFixedValue::~NotifyFixedValue()
 {
+    for (auto &pair : memHandles) {
+        if (pair.first != nullptr && pair.second != 0) {
+            DECTOR_TRY_CATCH("NotifyFixedValue mem unreg",
+                             HrtRaUbLocalMemUnreg(pair.first, pair.second));
+            RdmaHandleManager::GetInstance().PutTokenIdInfo(pair.first, bufKeyMap_[pair.first]);
+        }
+    }
     memHandles.clear();
+    bufKeyMap_.clear();
     DECTOR_TRY_CATCH("NotifyFixedValue", Free());
 }
 
@@ -60,6 +68,7 @@ void NotifyFixedValue::RegisterMem(RdmaHandle rdmaHandle)
     HrtRaUbLocMemRegParam      memRegParam(alignBuf.first, alignBuf.second, GetUbToken(), tokenIdHandle, 0);
     HrtRaUbLocalMemRegOutParam memRegOutParam = HrtRaUbLocalMemReg(rdmaHandle, memRegParam);
     memHandles[rdmaHandle]                    = memRegOutParam.handle;
+    bufKeyMap_[rdmaHandle]                    = BufferKey<uintptr_t, u64>{alignBuf.first, alignBuf.second};
 }
 LocMemHandle NotifyFixedValue::GetMemHandle(RdmaHandle rdmaHandle)
 {

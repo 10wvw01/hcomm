@@ -17,6 +17,7 @@
 #include <hccl/hccl_types.h>
 #include "buffer_key.h"
 #include "orion_adapter_hccp.h"
+#include "reference_map.h"
 
 namespace Hccl {
 
@@ -31,6 +32,7 @@ public:
     }
     
     TokenInfo GetTokenInfo(const BufferKey<uintptr_t, u64> &bufKey);
+    void PutTokenInfo(const BufferKey<uintptr_t, u64> &bufKey);
 
     void Destroy();
 
@@ -39,10 +41,11 @@ private:
     RdmaHandle rdmahandle_;
     std::mutex tokenInfoMgrMutex_;
 
-    std::unordered_map<BufKeyVecIndex, TokenInfo> tokenInfoMap_;
+    hccl::ReferenceMap<BufKeyVecIndex, TokenInfo> tokenRefMap_;
     std::unordered_map<u32, vector<vector<BufferKey<uintptr_t, u64>>>> bufferKeysMap_; // <devId, BufKeyVecIndex, vector<BufferKey>>
 
     BufKeyVecIndex GetBufferVecIndex(const BufferKey<uintptr_t, u64> &inputBufKey);
+    BufKeyVecIndex FindBufferVecIndex(const BufferKey<uintptr_t, u64> &inputBufKey);
 };
 
 bool HasIntersect(const vector<BufferKey<uintptr_t, u64>> &bufKeys, const BufferKey<uintptr_t, u64> &inputBufKey);

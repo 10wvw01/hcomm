@@ -1256,6 +1256,18 @@ HcclResult CcuComponent::ReleaseAllTpInfos()
 HcclResult CcuComponent::DestroyAllJettys()
 {
     for (auto &createdVec : createdOutParamMap_) {
+        const auto dieId = createdVec.first;
+        auto loopIt = loopFeCommAddrMap_.find(dieId);
+        if (loopIt == loopFeCommAddrMap_.end()) {
+            continue;
+        }
+        Hccl::IpAddress ipAddr{};
+        if (CommAddrToIpAddress(loopIt->second.second, ipAddr) != HcclResult::HCCL_SUCCESS) {
+            HCCL_WARNING("[CcuComponent][%s] CommAddrToIpAddress failed for dieId[%u], skip PutTokenIdInfo",
+                __func__, dieId);
+            continue;
+        }
+        const auto ctxHandle = static_cast<CtxHandle>(Hccl::RdmaHandleManager::GetInstance().GetByIp(devPhyId_, ipAddr));
         for (auto &param : createdVec.second) {
             const auto jettyHandle = param.handle;
             if (!jettyHandle) {
@@ -1267,6 +1279,7 @@ HcclResult CcuComponent::DestroyAllJettys()
                     "devLogicId[%d].", __func__, jettyHandle, devLogicId_);
             }
             param.handle = 0; // 清理handle，避免重复释放
+            Hccl::RdmaHandleManager::GetInstance().PutTokenIdInfo(ctxHandle);
         }
     }
     createdOutParamMap_.clear();

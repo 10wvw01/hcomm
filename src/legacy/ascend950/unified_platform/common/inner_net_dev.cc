@@ -69,6 +69,15 @@ std::pair<TokenIdHandle, uint32_t> InnerNetDev::getTokenIdInfo(const BufferKey<u
     return tokenInfoManager_->GetTokenInfo(bufKey);
 }
 
+void InnerNetDev::putTokenIdInfo(const BufferKey<uintptr_t, u64> &bufKey)
+{
+    if (tokenInfoManager_ == nullptr) {
+        HCCL_WARNING("[InnerNetDev::%s] tokenInfoManager_ is nullptr", __func__);
+        return;
+    }
+    tokenInfoManager_->PutTokenInfo(bufKey);
+}
+
 InnerNetDev::~InnerNetDev()
 {
     if (ubJfcHandle_ != 0) {

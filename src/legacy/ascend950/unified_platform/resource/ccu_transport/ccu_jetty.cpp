@@ -49,6 +49,7 @@ CcuJetty::~CcuJetty()
     DECTOR_TRY_CATCH("CcuJetty", {
         if (isCreated_ && outParam_.handle != 0) {
             HrtRaUbDestroyJetty(outParam_.handle);
+            RdmaHandleManager::GetInstance().PutTokenIdInfo(rdmaHandle_);
         }
     });
 }

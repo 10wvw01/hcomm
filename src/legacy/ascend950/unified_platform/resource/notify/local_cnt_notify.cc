@@ -49,6 +49,7 @@ LocalCntNotify::~LocalCntNotify()
 {
     if (rdmaHandle && memHandle != 0) {
         DECTOR_TRY_CATCH("LocalCntNotify", HrtRaUbLocalMemUnreg(rdmaHandle, memHandle));
+        RdmaHandleManager::GetInstance().PutTokenIdInfo(rdmaHandle);
     }
 }
 } // namespace Hccl

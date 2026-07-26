@@ -219,6 +219,7 @@ HcclResult CcuJetty::Clean()
                 __func__, jettyHandle);
             return HcclResult::HCCL_E_NETWORK;
         }
+        Hccl::RdmaHandleManager::GetInstance().PutTokenIdInfo(ctxHandle_);
     }
     isError_ = false;
     return HcclResult::HCCL_SUCCESS;

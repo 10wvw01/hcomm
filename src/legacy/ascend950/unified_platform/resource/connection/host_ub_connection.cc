@@ -376,6 +376,7 @@ void HostUbConnection::ReleaseResource()
     if (jettyHandle_ != 0) {
         HrtRaUbDestroyJetty(jettyHandle_);
         jettyHandle_ = 0;
+        RdmaHandleManager::GetInstance().PutTokenIdInfo(rdmaHandle);
     }
 }
 

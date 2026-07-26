@@ -79,6 +79,7 @@ void UbLocalNotify::ReleaseResource() const
 {
     if (rdmaHandle && memHandle != 0) {
         HrtRaUbLocalMemUnreg(rdmaHandle, memHandle);
+        RdmaHandleManager::GetInstance().PutTokenIdInfo(rdmaHandle);
     }
 
     HrtDevResInfo devResInfo;
