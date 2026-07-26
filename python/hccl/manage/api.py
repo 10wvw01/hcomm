@@ -33,7 +33,7 @@ def check_rank_num(rank_num):
     Returns:
         None
     """
-    if isinstance(rank_num, (int)):
+    if isinstance(rank_num, int) and not isinstance(rank_num, bool):
         if rank_num <= 0:
             raise ValueError('rank_num[{}] is less than 0 or equal to 0'.format(rank_num))
     else:
@@ -45,7 +45,7 @@ def check_rank_id(rank_id):
     Returns:
         None
     """
-    if isinstance(rank_id, (int)):
+    if isinstance(rank_id, int) and not isinstance(rank_id, bool):
         if rank_id < 0:
             raise ValueError('rank_id[{}] is less than 0'.format(rank_id))
     else:

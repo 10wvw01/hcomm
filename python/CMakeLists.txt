@@ -39,3 +39,15 @@ install(FILES ${CMAKE_CURRENT_BINARY_DIR}/dist/hccl-0.1.0-py3-none-any.whl
     DESTINATION ${INSTALL_LIBRARY_DIR} ${INSTALL_OPTIONAL}
     COMPONENT hcomm
 )
+
+if(BUILD_TESTING)
+    add_test(
+        NAME hcomm_python_api_validation
+        COMMAND ${HI_PYTHON} -m unittest discover
+            -s ${CMAKE_CURRENT_SOURCE_DIR}/tests
+            -p "test_*.py"
+    )
+    set_tests_properties(hcomm_python_api_validation PROPERTIES
+        ENVIRONMENT "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}"
+    )
+endif()
