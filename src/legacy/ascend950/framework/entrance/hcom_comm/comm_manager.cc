@@ -20,6 +20,7 @@
 #include <linux/limits.h>
 #include <sstream>
 
+#include "hcomm_lifetime_trace.h"
 #include "log.h"
 #include "hccl/base.h"
 #include "hccl_common_v2.h"
@@ -120,6 +121,7 @@ HcclResult CallSingletons()
 
 CommManager &CommManager::GetInstance(s32 deviceLogicId)
 {
+    HCOMM_LIFETIME_STATIC_ANCHOR(g_commManagerStaticAnchor, "CommManager[]");
     // 预留额外一个作为兜底通信域
     static CommManager commManager[::MAX_MODULE_DEVICE_NUM + 1]; // 使用全局命名空间变量
 

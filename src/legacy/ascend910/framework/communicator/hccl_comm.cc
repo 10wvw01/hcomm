@@ -18,6 +18,7 @@
 #include "hccl_communicator.h"
 #include "hccl_comm_pub.h"
 #include "coll_alg_utils.h"
+#include "hcomm_lifetime_trace.h"
 #include "env_config.h"
 #include "comm_configer.h"
 #include "hccl_group_utils.h"
@@ -37,10 +38,12 @@ hcclComm::hcclComm(u64 inCCLbufferSize, u64 outCCLbufferSize, std::string identi
     barrierInMemory_ = DeviceMem();
     barrierOutMemory_ = DeviceMem();
     planner = std::make_shared<hcclKernelPlanner>();
+    HCOMM_LIFETIME_CTOR("hcclComm", this);
 }
 
 hcclComm::~hcclComm()
 {
+    HCOMM_LIFETIME_DTOR("hcclComm", this);
     RealeaseBarrierMemory();
     (void)UnRegistTaskAbortHandler();
     BinaryUnLoad();
