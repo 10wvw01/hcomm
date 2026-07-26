@@ -73,6 +73,8 @@ target_include_directories(hccl_v2_utest PRIVATE
         ${HCCL_LLT_ROOT}/ut/framework/topo/ranktable/
         ${HCCL_CODE_ROOT}/externel_depends/tsch
 
+        ${HCOMM_DIR}/src/legacy/ascend950/framework/env_config
+        ${HCOMM_DIR}/src/legacy/ascend950/service/collective/primitive
         ${HCOMM_DIR}/src/legacy/ascend910/pub_inc/new
         ${HCOMM_DIR}/src/legacy/ascend910/common/error_manager
         ${HCOMM_DIR}/src/legacy/ascend910/framework/common/src/exception
