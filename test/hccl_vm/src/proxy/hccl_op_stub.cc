@@ -219,6 +219,11 @@ HcclResult HcclAlltoAllV(const void *sendBuf, const void *sendCounts, const void
                          const void *recvBuf, const void *recvCounts, const void *rdispls, HcclDataType recvType,
                          HcclComm comm, aclrtStream stream)
 {
+    if (sendCounts == nullptr || recvCounts == nullptr) {
+        HCCL_VM_ERROR("invalid input sendCounts:{:p}, recvCounts:{:p}", sendCounts, recvCounts);
+        return HcclResult::HCCL_E_PTR;
+    }
+
     HCCL_VM_INFO("HcclAlltoAllV called with parameters:");
     HCCL_VM_INFO("sendBuf = {:p}", sendBuf);
     HCCL_VM_INFO("recvBuf = {:p}", recvBuf);
