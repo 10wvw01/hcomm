@@ -36,6 +36,8 @@ private:
     std::array<hcomm::ClusterMonitor, MAX_MODULE_DEVICE_NUM> clusterMonitor_;
 
     std::mutex mutex_;
+    CollCommMgr();
+    ~CollCommMgr();
 };
 }
 #endif // COLL_COMM_MGR_H

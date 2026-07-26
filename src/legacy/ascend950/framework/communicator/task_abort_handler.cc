@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <mutex>
 #include "task_abort_handler.h"
+#include "hcomm_lifetime_trace.h"
 #include "ccu_dev_mgr.h"
 #include "log.h"
 
@@ -118,12 +119,14 @@ int32_t ProcessTaskAbortHandleCallback(int32_t deviceLogicId, aclrtDeviceTaskAbo
 
 TaskAbortHandler::TaskAbortHandler()
 {
+    HCOMM_LIFETIME_CTOR("TaskAbortHandler", this);
     std::string name = "HCCL";
     HrtDeviceAbortRegCallBack(ProcessTaskAbortHandleCallback, static_cast<void *>(&commVector), name);
 }
 
 TaskAbortHandler::~TaskAbortHandler()
 {
+    HCOMM_LIFETIME_DTOR("TaskAbortHandler", this);
     std::string name = "HCCL";
     DECTOR_TRY_CATCH("TaskAbortHandler", HrtDeviceAbortRegCallBack(nullptr, nullptr, name));
 }

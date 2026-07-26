@@ -9,8 +9,12 @@
  */
 
 #include "server_socket_manager.h"
+#include "hcomm_lifetime_trace.h"
 
 namespace hcomm {
+
+HCOMM_LIFETIME_STATIC_ANCHOR(g_serverSocketManagerStaticAnchor, "ServerSocketManager");
+
 HcclResult ServerSocketManager::ServerSocketStartListen(const Hccl::PortData& localPort, const Hccl::NicType nicType, const uint32_t devPhyId, uint32_t *port)
 {
     if (nicType == Hccl::NicType::HOST_NIC_TYPE) {
@@ -216,6 +220,7 @@ void ServerSocketManager::DeInitHostSockets(u32 devPhyId)
 
 void ServerSocketManager::DeInit(u32 devPhyId)
 {
+    HCOMM_LIFETIME_EVENT_EXTRA("DEINIT", "ServerSocketManager::DeInit", static_cast<int>(devPhyId));
     HCCL_INFO("[ServerSocketManager][%s] DeInit[%u]", __func__, devPhyId);
     DeInitDeviceSockets(devPhyId);
     DeInitHostSockets(devPhyId);

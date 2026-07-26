@@ -9,17 +9,20 @@
  */
 
 #include "host_socket_handle_manager.h"
+#include "hcomm_lifetime_trace.h"
 #include "exception_util.h"
 
 namespace Hccl {
 
 HostSocketHandleManager::HostSocketHandleManager()
 {
+    HCOMM_LIFETIME_CTOR("HostSocketHandleManager", this);
     hostSocketHandleMap.resize(MAX_DEVICE_NUM);
 }
 
 HostSocketHandleManager::~HostSocketHandleManager()
 {
+    HCOMM_LIFETIME_DTOR("HostSocketHandleManager", this);
     DECTOR_TRY_CATCH("HostSocketHandleManager", DestroyAll());
 }
 
@@ -95,6 +98,7 @@ SocketHandle HostSocketHandleManager::Get(DevId devicePhyId, const IpAddress &ho
 
 void HostSocketHandleManager::DestroyAll()
 {
+    HCOMM_LIFETIME_EVENT("DESTROY_ALL", "HostSocketHandleManager::DestroyAll");
     std::lock_guard<std::mutex> lock(socketHandleLock);
 
     isDestroy = true;

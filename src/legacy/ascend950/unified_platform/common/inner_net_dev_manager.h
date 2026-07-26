@@ -39,8 +39,8 @@ public:
 
 private:
     // 私有构造函数和析构函数
-    InnerNetDevManager() = default;
-    ~InnerNetDevManager() = default;
+    InnerNetDevManager();
+    ~InnerNetDevManager();
 
     std::unordered_map<NetDevInfo, unique_ptr<InnerNetDev>> netDevMap_;
     std::unordered_map<NetDevInfo, uint32_t>                netDevCnt_;    

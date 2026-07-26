@@ -8,6 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "coll_comm_mgr.h"
+#include "hcomm_lifetime_trace.h"
 #include "ns_recovery/task_abort_handler.h"
 #include "cluster_monitor.h"
 
@@ -15,6 +16,17 @@ namespace hccl {
 
 CollCommMgr* CollCommMgr::instance_ = nullptr;
 static std::once_flag instanceFlag;
+HCOMM_LIFETIME_STATIC_ANCHOR(g_collCommMgrStaticAnchor, "CollCommMgr");
+
+CollCommMgr::CollCommMgr()
+{
+    HCOMM_LIFETIME_CTOR("CollCommMgr", this);
+}
+
+CollCommMgr::~CollCommMgr()
+{
+    HCOMM_LIFETIME_DTOR_EXTRA("CollCommMgr", this, static_cast<int>(allCollComms_.size()));
+}
 
 CollCommMgr* CollCommMgr::GetInstance() 
 {
