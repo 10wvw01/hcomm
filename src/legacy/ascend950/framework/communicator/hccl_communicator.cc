@@ -12,6 +12,7 @@
 #include <memory>
 #include <utility>
 #include "communicator_impl.h"
+#include "hcomm_lifetime_trace.h"
 #include "snap_shot_parse.h"
 #include "task_abort_handler.h"
 #include "ccu_dev_mgr.h"
@@ -27,6 +28,7 @@ HcclCommunicator::HcclCommunicator(const CommParams &commParams) : commParams(st
     config.hcclBufferSize    = 0;
     config.hcclDeterministic = 0;
     RegistTaskAbortHandler();
+    HCOMM_LIFETIME_CTOR("HcclCommunicator", this);
 }
 
 HcclCommunicator::HcclCommunicator(const CommParams &commParams, const HcclCommConfig *config)
@@ -34,10 +36,12 @@ HcclCommunicator::HcclCommunicator(const CommParams &commParams, const HcclCommC
 {
     pimpl = std::make_unique<CommunicatorImpl>();
     RegistTaskAbortHandler();
+    HCOMM_LIFETIME_CTOR("HcclCommunicator", this);
 }
 
 HcclCommunicator::~HcclCommunicator()
 {
+    HCOMM_LIFETIME_DTOR("HcclCommunicator", this);
     DECTOR_TRY_CATCH("HcclCommunicator", {
         UnRegistTaskAbortHandler();
         u32 devLogicId = GetDeviceLogicId();

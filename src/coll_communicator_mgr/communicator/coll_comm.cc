@@ -9,6 +9,7 @@
  */
 #include "coll_comm.h"
 #include "exception_handler.h"
+#include "hcomm_lifetime_trace.h"
 #include "rank_graph_v2.h"
 #include "coll_comm_mgr.h"
 #include "kfc.h"
@@ -33,10 +34,12 @@ CollComm::CollComm(void * comm, uint32_t rankId, const std::string &commName, co
     : comm_(comm), rankId_(rankId), commId_ (commName), callbacks_(callbacks), initMode_(initMode)
 {
     groupScheduleMgr = std::make_shared<GroupScheduleMgr>();
+    HCOMM_LIFETIME_CTOR("CollComm", this);
 }
 
 CollComm::~CollComm()
 {
+    HCOMM_LIFETIME_DTOR("CollComm", this);
     if (!IsFullMode()) { // SimpleMode是简化版collComm，只初始化了myrank、rankgraph未初始化以下资源，不需要析构处理
         return;
     }

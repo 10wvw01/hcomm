@@ -11,6 +11,7 @@
 #include "ub_local_notify.h"
 
 #include "dev_capability.h"
+#include "hcomm_lifetime_trace.h"
 #include "not_support_exception.h"
 #include "exchange_ub_buffer_dto.h"
 #include "rdma_handle_manager.h"
@@ -21,6 +22,7 @@ namespace Hccl {
 UbLocalNotify::UbLocalNotify(RdmaHandle rdmaHandle, bool devUsed)
     : BaseLocalNotify(RmaType::UB, devUsed), rdmaHandle(rdmaHandle)
 {
+    HCOMM_LIFETIME_CTOR("UbLocalNotify", this);
     auto devType = HrtGetDeviceType(); // 先查询，避免后续失败资源泄露
     HrtDevResInfo devResInfo;
     devResInfo.dieId            = 0;
@@ -77,6 +79,7 @@ std::unique_ptr<Serializable> UbLocalNotify::GetExchangeDto()
 
 void UbLocalNotify::ReleaseResource() const
 {
+    HCOMM_LIFETIME_EVENT("RELEASE", "UbLocalNotify::ReleaseResource");
     if (rdmaHandle && memHandle != 0) {
         HrtRaUbLocalMemUnreg(rdmaHandle, memHandle);
     }
@@ -92,6 +95,7 @@ void UbLocalNotify::ReleaseResource() const
 
 UbLocalNotify::~UbLocalNotify()
 {
+    HCOMM_LIFETIME_DTOR("UbLocalNotify", this);
     DECTOR_TRY_CATCH("UbLocalNotify", ReleaseResource());
 }
 } // namespace Hccl

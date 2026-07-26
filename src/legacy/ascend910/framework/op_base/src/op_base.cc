@@ -37,6 +37,7 @@
 #include "../nslbdp/hccl_nslbdp.h"
 #include "hccl_group.h"
 #include "hostdpu/dpu_kernel_entrance.h"
+#include "hcomm_lifetime_trace.h"
 #if (!defined (HCCD)) && (!defined (CCL_KERNEL_AICPU))
 #include "hcomm_c_adpt.h"
 #endif
@@ -94,6 +95,7 @@ HcclOpInfoCtx &GetOpHcomInfo(uint32_t devId)
     (void)HcommResMgrInit(devId);
 #endif
 
+    HCOMM_LIFETIME_STATIC_ANCHOR(g_opHcomInfosStaticAnchor, "GetOpHcomInfo.g_opHcomInfos[]");
     static HcclOpInfoCtx g_opHcomInfos[MAX_MODULE_DEVICE_NUM + 1];
     return g_opHcomInfos[devId];
 }
