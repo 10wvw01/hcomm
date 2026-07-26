@@ -142,7 +142,7 @@ class IniParser(object):
                         print("## %s: %s should has format type or name as the key, but getting %s" %
                               (op_name, op_sec, sec_info))
                         raise KeyError("bad op_sets key")
-                    op_io_flag = False
+                    op_io_flag = True
 
                 else:
                     print("Only opInfo, input[0-9], output[0-9] can be used as a key, "
