@@ -476,6 +476,12 @@ HcclResult HcclScatter(void *sendBuf, void *recvBuf, uint64_t recvCount, HcclDat
  
 HcclResult HcclGetHcclBuffer(HcclComm comm, void **buffer, uint64_t *size)
 {
+    if (comm == nullptr || buffer == nullptr || size == nullptr) {
+        HCCL_VM_ERROR("invalid input comm:{:p}, buffer:{:p}, size:{:p}", comm, static_cast<void *>(buffer),
+            static_cast<void *>(size));
+        return HcclResult::HCCL_E_PTR;
+    }
+
     HCCL_VM_INFO("HcclGetHcclBufferNew called with parameters: buffer= {:p}, {}", *buffer, *size);
     uint32_t curRank = (uint32_t)sim::GetCurrRankId();
  
@@ -483,6 +489,10 @@ HcclResult HcclGetHcclBuffer(HcclComm comm, void **buffer, uint64_t *size)
     auto hcclGetHcclBufferFunc = reinterpret_cast<HcclGetHcclBufferFunc>(dlsym(RTLD_NEXT, __func__));
     if (hcclGetHcclBufferFunc != nullptr) {
         auto ret = hcclGetHcclBufferFunc(comm, buffer, size);
+        if (ret != HcclResult::HCCL_SUCCESS) {
+            HCCL_VM_ERROR("get rank{} ccl buffer failed, ret={}", curRank, static_cast<int32_t>(ret));
+            return ret;
+        }
         sim::UpdateOpMemCclBuffer(reinterpret_cast<uint64_t>(*buffer), *size);
         HCCL_VM_INFO("get rank{} ccl buffer= {:p}, {}", curRank, *buffer, *size);
         return ret;

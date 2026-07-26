@@ -168,6 +168,16 @@ set_target_properties(test_hccl_comm_stub PROPERTIES
 )
 target_link_libraries(test_hccl_comm_stub gtest_main)
 
+add_executable(test_hccl_get_buffer_stub hccl_get_buffer_stub_test.cc)
+target_sources(test_hccl_get_buffer_stub PRIVATE
+    ${CMAKE_SOURCE_DIR}/src/proxy/hccl_op_stub.cc
+    ${CMAKE_SOURCE_DIR}/src/proxy/hccl_proxy_common.cc
+)
+set_target_properties(test_hccl_get_buffer_stub PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/output/bin"
+)
+target_link_libraries(test_hccl_get_buffer_stub gtest_main)
+
 add_executable(test_ai_core_stub ai_core_stub_test.cc)
 target_sources(test_ai_core_stub PRIVATE
     ${CMAKE_SOURCE_DIR}/src/proxy/aiv_kernel/aiv_mode_stub/ai_core_stub.cc
