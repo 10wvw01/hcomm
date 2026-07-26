@@ -22,6 +22,7 @@ namespace Hccl {
 
 using TokenInfo = std::pair<TokenIdHandle, uint32_t>;
 using BufKeyVecIndex = u32;
+constexpr BufKeyVecIndex INVALID_BUF_KEY_VEC_INDEX = UINT32_MAX;
 
 class TokenRefMap
 {

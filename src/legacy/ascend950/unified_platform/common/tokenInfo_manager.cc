@@ -33,7 +33,7 @@ void TokenInfoManager::PutTokenInfo(const BufferKey<uintptr_t, u64> &bufKey)
     std::lock_guard<std::mutex> lock(tokenInfoMgrMutex_);
 
     BufKeyVecIndex index = FindBufferVecIndex(bufKey);
-    if (!tokenRefMap_.has(index)) {
+    if (index == INVALID_BUF_KEY_VEC_INDEX || !tokenRefMap_.has(index)) {
         HCCL_WARNING("[TokenInfoManager::%s] index[%u] not found, skip", __func__, index);
         return;
     }
@@ -65,7 +65,7 @@ BufKeyVecIndex TokenInfoManager::FindBufferVecIndex(const BufferKey<uintptr_t, u
         }
     }
     HCCL_WARNING("[TokenInfoManager::%s] no intersect found", __func__);
-    return 0;
+    return INVALID_BUF_KEY_VEC_INDEX;
 }
 
 bool HasIntersect(const vector<BufferKey<uintptr_t, u64>> &bufKeys, const BufferKey<uintptr_t, u64> &inputBufKey)
