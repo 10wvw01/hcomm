@@ -17,12 +17,76 @@
 #include <hccl/hccl_types.h>
 #include "buffer_key.h"
 #include "orion_adapter_hccp.h"
-#include "reference_map.h"
 
 namespace Hccl {
 
 using TokenInfo = std::pair<TokenIdHandle, uint32_t>;
 using BufKeyVecIndex = u32;
+
+class TokenRefMap
+{
+public:
+    using Iterator = std::unordered_map<BufKeyVecIndex, TokenInfo>::iterator;
+
+    Iterator begin()
+    {
+        return data_.begin();
+    }
+
+    Iterator end()
+    {
+        return data_.end();
+    }
+
+    u32 insert(BufKeyVecIndex key, const TokenInfo &value)
+    {
+        if (has(key)) {
+            ref_[key]++;
+        } else {
+            data_.insert(std::make_pair(key, value));
+            ref_[key] = 1;
+        }
+        return count(key);
+    }
+
+    u32 eraseAndGet(BufKeyVecIndex key, TokenInfo &erasedValue)
+    {
+        u32 refCount = count(key);
+        if (refCount > 1) {
+            ref_[key]--;
+        } else if (refCount == 1) {
+            erasedValue = std::move(data_[key]);
+            data_.erase(key);
+            ref_.erase(key);
+        }
+        return count(key);
+    }
+
+    void clear()
+    {
+        data_.clear();
+        ref_.clear();
+    }
+
+    bool has(BufKeyVecIndex key)
+    {
+        return data_.find(key) != data_.end();
+    }
+
+    u32 count(BufKeyVecIndex key)
+    {
+        return has(key) ? ref_[key] : 0;
+    }
+
+    TokenInfo &operator[](BufKeyVecIndex key)
+    {
+        return data_[key];
+    }
+
+private:
+    std::unordered_map<BufKeyVecIndex, TokenInfo> data_;
+    std::unordered_map<BufKeyVecIndex, u32> ref_;
+};
 
 class TokenInfoManager
 {
@@ -41,7 +105,7 @@ private:
     RdmaHandle rdmahandle_;
     std::mutex tokenInfoMgrMutex_;
 
-    hccl::ReferenceMap<BufKeyVecIndex, TokenInfo> tokenRefMap_;
+    TokenRefMap tokenRefMap_;
     std::unordered_map<u32, vector<vector<BufferKey<uintptr_t, u64>>>> bufferKeysMap_; // <devId, BufKeyVecIndex, vector<BufferKey>>
 
     BufKeyVecIndex GetBufferVecIndex(const BufferKey<uintptr_t, u64> &inputBufKey);
