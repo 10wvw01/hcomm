@@ -46,11 +46,16 @@ HcclResult TaskCheckAllGatherVSemantics(std::map<RankId, RankMemorySemantics> &a
         RankId curRankId   = 0;
         u64    curDataSize = 0;
         for (auto &ele : allRankMemSemantics[rankId][BufferType::OUTPUT]) {
-            u64 inputSize = vDataDes.counts[curRankId] * CHECK_SIZE_TABLE[vDataDes.dataType];
-            while (!inputSize) {
+            while (curRankId < rankSize && vDataDes.counts[curRankId] == 0) {
                 curRankId++;
-                inputSize = vDataDes.counts[curRankId] * CHECK_SIZE_TABLE[vDataDes.dataType];
             }
+            CHK_PRT_RET(curRankId >= rankSize,
+                HCCL_VM_ERROR(
+                    "{} AllGatherV output for rank {} contains an unexpected range after all "
+                    "expected source-rank contributions have been consumed.\nCurrent result range detail:\n{}",
+                    MakeErrorCodeText(ErrorCode::SEMANTIC_FINAL_SIZE_ERROR), rankId, ele.Describe()),
+                HcclResult::HCCL_E_PARA);
+            u64 inputSize = vDataDes.counts[curRankId] * CHECK_SIZE_TABLE[vDataDes.dataType];
             const u64 rangeEnd = ele.startAddr + ele.size;
 
             if (ele.startAddr != totalSize) {
