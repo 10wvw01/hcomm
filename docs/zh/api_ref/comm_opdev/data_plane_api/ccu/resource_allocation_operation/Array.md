@@ -20,9 +20,9 @@
 
 ## 功能说明
 
-`ccu::Array<T>`是CCU kernel内批量申请物理连续资源的C++模板类。
+`ccu::Array<T>`是CCU kernel内批量声明物理连续资源需求的C++模板类。
 
-- 构造即批量分配：构造时一次性申请`count`个物理连续的虚拟句柄。
+- 构造即批量登记：构造时一次性生成`count`个虚拟句柄并记录连续资源需求，物理资源在kernel注册阶段映射。
 - 析构不释放：析构函数不释放硬件资源；虚拟句柄在翻译完成后失效，物理资源随CCU实例生命周期统一管理、回收。
 - 仅可移动：禁止拷贝，允许移动。
 
@@ -46,7 +46,7 @@ namespace ccu {
 template <typename T>  // T 仅支持Variable / Event / CcuBuffer
 class Array final {
 public:
-    explicit Array(uint32_t count);       // 构造即批量虚拟分配，count可为0
+    explicit Array(uint32_t count);       // 构造即批量登记虚拟句柄，count可为0
     T& operator[](uint32_t i);            // 下标访问（无边界检查）
     const T& operator[](uint32_t i) const;
     T* data();                             // 获取首元素指针（用于传给需要指针参数的批量接口）
@@ -66,11 +66,11 @@ public:
 
 | 构造形式 | 说明 |
 | --- | --- |
-| `Array<Variable> vars(n);` | 申请`n`个物理连续XN句柄。 |
-| `Array<Event> evts(n);` | 申请`n`个物理连续CKE句柄。 |
-| `Array<CcuBuffer> bufs(n);` | 申请`n`个物理连续MS句柄。 |
+| `Array<Variable> vars(n);` | 生成`n`个虚拟XN句柄，并登记物理连续需求。 |
+| `Array<Event> evts(n);` | 生成`n`个虚拟CKE句柄，并登记物理连续需求。 |
+| `Array<CcuBuffer> bufs(n);` | 生成`n`个虚拟MS句柄，并登记物理连续需求。 |
 
-`count`可以为0（`size() == 0`），此时不分配硬件资源。构造失败时抛出异常（携带[CcuResult](../../../datatype_definition/CcuResult.md)错误码）。
+`count`可以为0（`size() == 0`），此时不生成虚拟句柄，也不登记资源需求。构造阶段接口失败时抛出异常（携带[CcuResult](../../../datatype_definition/CcuResult.md)错误码）。
 
 ## 成员函数说明
 
@@ -90,7 +90,7 @@ public:
 > [!NOTE]说明
 > `Load`/`Store`会对Variable数组做连续性校验（不连续返回`CCU_E_PARA`）；而`LocalReduce`的多Buffer重载不校验CcuBuffer是否物理连续，须由调用方自行保证。用非`Array`申请的多个Buffer时不会立即报错，但运行期行为未定义。
 
-- C++ 构造只申请虚拟句柄，恒成功；资源池无法凑出N个连续物理资源时，在`HcommCcuKernelRegister`阶段返回`CCU_E_UNAVAIL`，不是在构造时抛出。
+- C++ 构造阶段调用`CcuBlockVariableAlloc`/`CcuBlockEventAlloc`/`CcuBlockBufferAlloc`申请虚拟句柄；接口返回非`CCU_SUCCESS`时，构造函数清理已创建的占位元素并抛出携带对应错误码的异常。物理连续资源是否充足仍在`HcommCcuKernelRegister`阶段校验，资源不足时返回`CCU_E_UNAVAIL`。
 
 ## 调用示例
 
