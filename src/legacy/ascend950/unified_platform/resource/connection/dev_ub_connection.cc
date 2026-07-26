@@ -545,6 +545,7 @@ void DevUbConnection::ReleaseResource()
     if (jettyHandle != 0) {
         HrtRaUbDestroyJetty(jettyHandle);
         jettyHandle = 0;
+        RdmaHandleManager::GetInstance().PutTokenIdInfo(rdmaHandle);
     }
 }
 

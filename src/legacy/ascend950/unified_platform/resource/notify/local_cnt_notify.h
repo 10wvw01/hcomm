@@ -18,6 +18,7 @@
 
 #include "enum_factory.h"
 #include "orion_adapter_hccp.h"
+#include "buffer_key.h"
 
 namespace Hccl {
 
@@ -50,6 +51,7 @@ private:
 
     HrtRaUbLocalMemRegOutParam    reqReg;
     void*                         lmemHandle{nullptr};
+    BufferKey<uintptr_t, u64>     bufKey_{0, 0};
 };
 } // namespace Hccl
 #endif // HCCLV2_LOCAL_CNT_NOTIFY_H

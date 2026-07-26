@@ -154,6 +154,8 @@ public:
 
     std::pair<TokenIdHandle, uint32_t> getTokenIdInfo(const BufferKey<uintptr_t, u64> &bufKey = BufferKey<uintptr_t, u64>{0,0});
 
+    void putTokenIdInfo(const BufferKey<uintptr_t, u64> &bufKey = BufferKey<uintptr_t, u64>{0,0});
+
 private:
     RdmaHandle    rdmaHandle_{nullptr};
     HrtUbJfcMode  ubMode_;

@@ -61,6 +61,8 @@ public:
 
     std::pair<TokenIdHandle, uint32_t> GetTokenIdInfo(const BufferKey<uintptr_t, u64> &bufKey
                                                       = BufferKey<uintptr_t, u64>{0, 0}) const;
+    void PutTokenIdInfo(const BufferKey<uintptr_t, u64> &bufKey
+                        = BufferKey<uintptr_t, u64>{0, 0}) const;
     bool IsUB();
 
 private:

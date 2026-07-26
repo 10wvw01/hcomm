@@ -10,6 +10,7 @@
 #ifndef HCCLV2_NOTIFY_FIXED_VALUE_H
 #define HCCLV2_NOTIFY_FIXED_VALUE_H
 #include "orion_adapter_hccp.h"
+#include "buffer_key.h"
 namespace Hccl {
 
 class NotifyFixedValue {
@@ -31,6 +32,7 @@ private:
     static constexpr u64 LARGE_PAGE_MEMORY_MIN_SIZE
         = 2 * 1024 * 1024; // 申请内存用于MR注册时需要申请大页内存（最小2*1024*1024）规避DRV BUG
     std::map<RdmaHandle, LocMemHandle> memHandles;
+    std::map<RdmaHandle, BufferKey<uintptr_t, u64>> bufKeyMap_;
 };
 } // namespace Hccl
 

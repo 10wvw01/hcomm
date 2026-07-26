@@ -1104,11 +1104,18 @@ void CcuComponent::UnimportAllJetty()
 void CcuComponent::DestroyAllJetty()
 {
     for (auto &createdVec : createdOutParamMap) {
+        const auto dieId = createdVec.first;
+        auto loopIt = loopFeIpAddrMap.find(dieId);
+        if (loopIt == loopFeIpAddrMap.end()) {
+            continue;
+        }
+        const auto rdmaHandle = RdmaHandleManager::GetInstance().GetByIp(devPhyId, loopIt->second.second);
         for (auto &param : createdVec.second) {
             const auto jettyHandle = param.handle;
             if (jettyHandle != 0) {
                 param.handle = 0; 
                 HrtRaUbDestroyJetty(jettyHandle);
+                RdmaHandleManager::GetInstance().PutTokenIdInfo(rdmaHandle);
             }
         }
     }
