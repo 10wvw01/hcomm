@@ -91,7 +91,7 @@ BufKeyVecIndex TokenInfoManager::GetBufferVecIndex(const BufferKey<uintptr_t, u6
     if (idx == size) {
         bufferKeys.push_back(vector<BufferKey<uintptr_t, u64>>{inputBufKey});
     } else {
-        // 若不存在一组bufferKey与inputBufKey不相交, 需要申请新的token, 返回新的索引
+        // 若存在一组bufferKey与inputBufKey不相交则返回该组索引, 然后将inputBufKey插入
         it->push_back(inputBufKey);
     }
 
