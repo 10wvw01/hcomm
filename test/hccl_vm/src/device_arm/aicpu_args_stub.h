@@ -85,6 +85,11 @@ struct InitTask {
     bool isCustom;
 };
 
+struct DfxOpInfoInitTask {
+    uint64_t context;
+    char commTag[256];
+};
+
 struct DevAicpuChannelConfig {
     // 如要新增配置类字段，在此处添加
 };
