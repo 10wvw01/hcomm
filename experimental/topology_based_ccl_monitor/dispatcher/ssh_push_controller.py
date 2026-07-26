@@ -11,10 +11,16 @@
 import paramiko
 import paramiko.ssh_exception
 import os
+import posixpath
+import re
+import shlex
+import subprocess
 import tarfile
 from datetime import datetime
 import time
 import shutil
+
+import json_info as cfg
 
 
 class GitSync:
@@ -29,8 +35,9 @@ class GitSync:
 
     def connect(self):
         """建立SSH和SFTP连接"""
+        cfg.ensure_config_loaded()
         self.ssh = paramiko.SSHClient()
-        self.ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+        cfg.setup_ssh_host_key_policy(self.ssh)
 
         if self.key_filename:
             self.ssh.connect(
@@ -38,7 +45,7 @@ class GitSync:
                 port=self.port,
                 username=self.username,
                 key_filename=self.key_filename,
-                timeout=default_timeout,
+                timeout=cfg.default_timeout,
             )
         else:
             self.ssh.connect(
@@ -46,7 +53,7 @@ class GitSync:
                 port=self.port,
                 username=self.username,
                 password=self.password,
-                timeout=default_timeout,
+                timeout=cfg.default_timeout,
             )
 
         self.sftp = self.ssh.open_sftp()
@@ -77,9 +84,27 @@ class GitSync:
         path = path.replace("//", "/")
         return path
 
+    def quote_remote_path(self, path):
+        return shlex.quote(path)
+
+    def safe_git_path(self, path):
+        if not path or path.startswith("/"):
+            return False
+        if any(part == ".." for part in path.split("/")):
+            return False
+        normalized = posixpath.normpath(path)
+        if normalized == "." or normalized.startswith("../") or normalized == "..":
+            return False
+        return True
+
+    def validate_commit(self, commit):
+        if not re.fullmatch(r"[0-9a-fA-F]{40}", commit):
+            raise ValueError(f"invalid remote commit: {commit!r}")
+        return commit
+
     def ensure_remote_dir(self, remote_dir):
         """确保远程目录存在"""
-        self.execute_command(f"mkdir -p {remote_dir}")
+        self.execute_command(f"mkdir -p {self.quote_remote_path(remote_dir)}")
 
     def full_sync(self, local_repo, remote_repo):
         """
@@ -94,7 +119,7 @@ class GitSync:
         os.makedirs(local_temp_dir, exist_ok=True, mode=0o777)
 
         # 远程临时目录
-        self.execute_command(f"rm -rf {remote_repo}/*")  # 清空远程目录（保留.git目录）)
+        self.execute_command(f"find {self.quote_remote_path(remote_repo)} -mindepth 1 ! -name .git -exec rm -rf {{}} +")  # 清空远程目录（保留.git目录）
         remote_temp_dir = self.remote_path_join(remote_repo, "temp")
         self.ensure_remote_dir(remote_temp_dir)
 
@@ -118,8 +143,8 @@ class GitSync:
 
         # 在远程解压到目标目录
         commands = [
-            f"tar xzf {remote_tar_path} -C {remote_repo}",
-            f"rm {remote_tar_path}",
+            f"tar --no-same-owner -xzf {self.quote_remote_path(remote_tar_path)} -C {self.quote_remote_path(remote_repo)}",
+            f"rm {self.quote_remote_path(remote_tar_path)}",
         ]
         for cmd in commands:
             self.execute_command(cmd)
@@ -145,7 +170,7 @@ class GitSync:
         self.ensure_remote_dir(remote_temp_dir)
 
         # 获取远程仓库当前commit
-        cmd = f"cd {remote_repo} && git rev-parse HEAD 2>/dev/null || echo ''"
+        cmd = f"cd {self.quote_remote_path(remote_repo)} && git rev-parse HEAD 2>/dev/null || echo ''"
         remote_commit, _ = self.execute_command(cmd)
         remote_commit = remote_commit.strip()
 
@@ -153,17 +178,26 @@ class GitSync:
             print("[warning] remote repo is empty, doing full sync")
             self.full_sync(local_repo, remote_repo)
             return
+        remote_commit = self.validate_commit(remote_commit)
 
         # 获取本地变更文件列表（包括新增、修改、删除）
-        os.chdir(local_repo)
         changed_files = (
-            os.popen(f"git diff --name-only {remote_commit} HEAD").read().splitlines()
+            subprocess.check_output(
+                ["git", "diff", "--name-only", remote_commit, "HEAD"],
+                cwd=local_repo,
+                text=True,
+            ).splitlines()
         )
         deleted_files = (
-            os.popen(f"git diff --name-only --diff-filter=D {remote_commit} HEAD")
-            .read()
-            .splitlines()
+            subprocess.check_output(
+                ["git", "diff", "--name-only", "--diff-filter=D", remote_commit, "HEAD"],
+                cwd=local_repo,
+                text=True,
+            ).splitlines()
         )
+        unsafe_files = [file for file in changed_files + deleted_files if not self.safe_git_path(file)]
+        if unsafe_files:
+            raise ValueError(f"unsafe git path in diff: {unsafe_files[0]}")
 
         if not changed_files and not deleted_files:
             print("[warning] no change detected, doing nothing")
@@ -185,7 +219,6 @@ class GitSync:
         with tarfile.open(local_tar_path, "w:gz") as tar:
             for file in changed_files:
                 try:
-                    # 确保文件路径正确
                     file_path = os.path.join(local_repo, file)
                     if os.path.exists(file_path):
                         tar.add(file_path, arcname=file)
@@ -198,14 +231,14 @@ class GitSync:
 
         # 在远程应用变更
         commands = [
-            f"cd {remote_repo} && tar xzf {remote_tar_path}",  # 解压新增/修改的文件
-            f"rm {remote_tar_path}",
+            f"cd {self.quote_remote_path(remote_repo)} && tar --no-same-owner -xzf {self.quote_remote_path(remote_tar_path)}",  # 解压新增/修改的文件
+            f"rm {self.quote_remote_path(remote_tar_path)}",
         ]
 
         # 添加删除文件的命令
         for file in deleted_files:
             remote_file = self.remote_path_join(remote_repo, file)
-            commands.append(f"rm -f {remote_file}")
+            commands.append(f"rm -f {self.quote_remote_path(remote_file)}")
 
         for cmd in commands:
             self.execute_command(cmd)
@@ -231,7 +264,7 @@ class GitSync:
         self.ensure_remote_dir(remote_temp_dir)
 
         # 获取远程仓库当前commit
-        cmd = f"cd {remote_repo} && git rev-parse HEAD 2>/dev/null || echo ''"
+        cmd = f"cd {self.quote_remote_path(remote_repo)} && git rev-parse HEAD 2>/dev/null || echo ''"
         remote_commit, _ = self.execute_command(cmd)
         remote_commit = remote_commit.strip()
 
@@ -239,8 +272,13 @@ class GitSync:
             print("remote repo is empty, doing full sync")
             self.full_sync(local_repo, remote_repo)
             return
+        remote_commit = self.validate_commit(remote_commit)
 
-        self_commit = os.popen("git rev-parse HEAD").read().strip()
+        self_commit = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"],
+            cwd=local_repo,
+            text=True,
+        ).strip()
         if self_commit == remote_commit:
             print(
                 f"local version [{self_commit[:5]}] same as remote [{remote_commit[:5]}], no need to sync"
@@ -248,18 +286,25 @@ class GitSync:
             return
 
         # 创建bundle文件
-        os.chdir(local_repo)
         bundle_name = f"update_{datetime.now().strftime('%Y%m%d%H%M%S')}.bundle"
         local_bundle_path = os.path.join(local_temp_dir, bundle_name)
 
         # 确保远程仓库有.git目录
-        self.execute_command(f"mkdir -p {remote_repo}/.git")
+        self.execute_command(f"mkdir -p {self.quote_remote_path(self.remote_path_join(remote_repo, '.git'))}")
 
         # 创建包含所有新提交的bundle
-        os.system(f"git bundle create {local_bundle_path} {remote_commit}..HEAD")
+        subprocess.run(
+            ["git", "bundle", "create", local_bundle_path, f"{remote_commit}..HEAD"],
+            cwd=local_repo,
+            check=True,
+        )
 
         # 检查bundle是否包含数据
-        bundle_info = os.popen(f"git bundle list-heads {local_bundle_path}").read()
+        bundle_info = subprocess.check_output(
+            ["git", "bundle", "list-heads", local_bundle_path],
+            cwd=local_repo,
+            text=True,
+        )
         if not bundle_info:
             print("[warning] bundle is empty, doing nothing")
             os.remove(local_bundle_path)
@@ -271,9 +316,9 @@ class GitSync:
 
         # 在远程应用bundle
         commands = [
-            f"cd {remote_repo} && git fetch {remote_bundle_path} HEAD",  # 获取变更
-            f"cd {remote_repo} && git reset --hard FETCH_HEAD",  # 更新工作目录
-            f"rm {remote_bundle_path}",
+            f"cd {self.quote_remote_path(remote_repo)} && git fetch {self.quote_remote_path(remote_bundle_path)} HEAD",  # 获取变更
+            f"cd {self.quote_remote_path(remote_repo)} && git reset --hard FETCH_HEAD",  # 更新工作目录
+            f"rm {self.quote_remote_path(remote_bundle_path)}",
         ]
         for cmd in commands:
             self.execute_command(cmd)
@@ -286,7 +331,6 @@ class GitSync:
 # 使用示例
 if __name__ == "__main__":
     import argparse
-    from json_info import *
 
     parser = argparse.ArgumentParser("python ssh_controller.py")
     parser.add_argument(
@@ -297,27 +341,31 @@ if __name__ == "__main__":
         nargs="?",
     )
     parser.add_argument(
-        "--controller", "-c", type=str, default=controller_ip, help="controller ip"
+        "--controller", "-c", type=str, default=None, help="controller ip"
     )
     parser.add_argument(
-        "--local_repo", "-l", type=str, default=abs_from_path, help="local repo path"
+        "--local_repo", "-l", type=str, default=None, help="local repo path"
     )
     parser.add_argument(
-        "--remote_repo", "-r", type=str, default=abs_to_path, help="remote repo path"
+        "--remote_repo", "-r", type=str, default=None, help="remote repo path"
+    )
+    parser.add_argument(
+        "--file", "-f", default=None, help="control json file"
     )
 
     args = parser.parse_args()
+    cfg.load_config(args.file)
 
     mode = args.mode
-    host = args.controller
-    user = next(iter(host_to_user_pair[host]))
+    host = args.controller if args.controller is not None else cfg.controller_ip
+    user = next(iter(cfg.host_to_user_pair[host]))
     # 使用密码或密钥认证（二选一）
-    pswd = host_to_user_pair[host][user]
-    key_filename = None
+    pswd = cfg.host_to_user_pair[host][user]
+    key_filename = cfg.get_key_filename(host, user)
 
     # 仓库路径
-    local_repo = args.local_repo
-    remote_repo = args.remote_repo
+    local_repo = args.local_repo if args.local_repo is not None else cfg.abs_from_path
+    remote_repo = args.remote_repo if args.remote_repo is not None else cfg.abs_to_path
 
     # 创建同步器实例
     sync = GitSync(host, user, password=pswd, key_filename=key_filename)
@@ -328,7 +376,7 @@ if __name__ == "__main__":
 
         if mode == "full":
             # 尝试删除远程仓库
-            sync.execute_command(f"rm -rf {remote_repo}")
+            sync.execute_command(f"rm -rf {sync.quote_remote_path(remote_repo)}")
 
         # 确保远程仓库目录存在
         sync.ensure_remote_dir(remote_repo)

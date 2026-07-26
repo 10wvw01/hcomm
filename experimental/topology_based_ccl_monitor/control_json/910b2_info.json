@@ -3,27 +3,18 @@
         "default_ssh_port": 22,
         "host_to_user_pair": {
             "192.168.0.79": {
-                "root": ""
+                "User": "root",
+                "Password": "",
+                "key_filename": "/root/.ssh/id_ed25519"
             },
             "192.168.0.36": {
-                "root": ""
+                "User": "root",
+                "Password": "",
+                "key_filename": "/root/KeyPair-f717.pem"
             }
         },
-        "control_topo": [
-            "192.168.0.79",
-            "192.168.0.36"
-        ],
         "controller": {
             "192.168.0.79": ""
-        },
-        "host_to_su_pswd": {},
-        "host_to_key_filename": {
-            "192.168.0.79": {
-                "root": "/root/.ssh/id_ed25519"
-            },
-            "192.168.0.36": {
-                "root": "/root/KeyPair-f717.pem"
-            }
         },
         "to_path": "/root/disp_probe",
         "from_path": "."

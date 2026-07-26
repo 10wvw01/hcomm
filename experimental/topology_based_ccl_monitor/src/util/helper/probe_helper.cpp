@@ -174,10 +174,10 @@ void ProbeHelper::gen_topo()
     auto trace_res_list = tracert_ports_multi_parallel(device_control_list, device_ip_list, trace_target_list,
         std::vector<std::vector<int>>(n, std::vector<int>(1, tree_probe_sport_count)));
     if (level_ip_index.empty() && level_trace_len.empty()) {
+        int last_index = -1;
+        int last_len = 0;
         for (auto &trace_ports_multi_res : trace_res_list) {
             auto &trace_res = trace_ports_multi_res[0][0];
-            static int last_index = -1;
-            static int last_len = 0;
             int len = trace_res.size() + trace_res.size() % 2;
             if (len > last_len) {
                 for (int i = last_index + 1; i < len / 2; i++) {
@@ -336,7 +336,7 @@ static void mesh_pinglist_insert(std::vector<std::tuple<std::string, std::string
     // int port_sum = port_num * min_len;
     int port_sum = port_num;
     int each_kid_port_num = (port_sum + min_len - 1) / min_len;
-    each_kid_port_num = 1; // todo !!!
+    each_kid_port_num = 1;
     for (int i = 0; i < min_len; i++) {
         if (port_sum > each_kid_port_num) {
             port_sum -= each_kid_port_num;
@@ -365,8 +365,7 @@ void ProbeHelper::gen_pinglist()
             mesh_pinglist_insert(pinglist[mesh_name], meshTopo.get_leaf_kids(kids[0]), meshTopo.get_leaf_kids(kids[1]),
                 get_level_trace_port_num(mesh.level));
         }
-        for (auto &[kid0, kid_to_links] : mesh.kid_to_kid_link) // todo !!!
-        {
+        for (auto &[kid0, kid_to_links] : mesh.kid_to_kid_link) {
             for (auto &[kid1, unused] : kid_to_links) {
                 mesh_pinglist_insert(pinglist[mesh_name], meshTopo.get_leaf_kids(kid0), meshTopo.get_leaf_kids(kid1),
                     get_level_trace_port_num(mesh.level));

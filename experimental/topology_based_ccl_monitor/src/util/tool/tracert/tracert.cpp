@@ -26,6 +26,8 @@ static const int HCCN_MAX_HOPS = 8;
 static const int HCCN_CMD_TIMEOUT_SECONDS = 8;
 static const int HCCN_TRACE_ATTEMPTS = 2;
 
+std::string control_device_to_local_device_id(const std::string &device_id);
+
 std::string run_hccn_tool_command(const std::string &cmd)
 {
     std::array<char, 4096> buffer{};
@@ -89,6 +91,22 @@ bool looks_like_ipv4(const std::string &ip)
     return dots == 3 && parts == 4;
 }
 
+bool looks_like_unsigned_int(const std::string &value)
+{
+    return !value.empty() && std::all_of(value.begin(), value.end(), [](unsigned char c) {
+        return std::isdigit(c);
+    });
+}
+
+std::string require_local_device_id(const std::string &device_id)
+{
+    const std::string local_device_id = control_device_to_local_device_id(device_id);
+    if (!looks_like_unsigned_int(local_device_id)) {
+        throw std::invalid_argument("[tracert] invalid device_id: " + device_id);
+    }
+    return local_device_id;
+}
+
 std::vector<std::string> parse_traceroute_path(const std::string &output, const std::string &dst_ip)
 {
     std::vector<std::string> path;
@@ -103,8 +121,13 @@ std::vector<std::string> parse_traceroute_path(const std::string &output, const 
             }))
             continue;
 
-        int hop = std::stoi(hop_token);
-        if (hop <= 0)
+        long hop = 0;
+        try {
+            hop = std::stol(hop_token);
+        } catch (const std::exception &) {
+            continue;
+        }
+        if (hop <= 0 || hop > HCCN_MAX_HOPS * 2)
             continue;
 
         std::string found_ip;
@@ -121,8 +144,8 @@ std::vector<std::string> parse_traceroute_path(const std::string &output, const 
             continue;
 
         if (path.size() < static_cast<size_t>(hop))
-            path.resize(hop);
-        path[hop - 1] = found_ip;
+            path.resize(static_cast<size_t>(hop));
+        path[static_cast<size_t>(hop - 1)] = found_ip;
 
         if (found_ip == dst_ip)
             break;
@@ -132,6 +155,12 @@ std::vector<std::string> parse_traceroute_path(const std::string &output, const 
 
 std::string build_traceroute_cmd(int src_device_id, const std::string &target, int sport)
 {
+    if (!looks_like_ipv4(target)) {
+        throw std::invalid_argument("[tracert] invalid target ip: " + target);
+    }
+    if (src_device_id < 0) {
+        throw std::invalid_argument("[tracert] invalid src_device_id: " + std::to_string(src_device_id));
+    }
     std::ostringstream cmd;
     cmd << "hccn_tool -i " << src_device_id << " -traceroute -g"
         << " -w " << HCCN_WAIT_SECONDS << " -m " << HCCN_MAX_HOPS << " -sport " << sport << " -d " << target;
@@ -237,7 +266,7 @@ std::vector<std::vector<std::vector<std::string>>> tracert_ports_multi_by_src_ip
 std::string hccn_lldp_mgmt_ip(std::string device_id)
 {
     std::ostringstream cmd;
-    cmd << "hccn_tool -i " << control_device_to_local_device_id(device_id) << " -lldp -g";
+    cmd << "hccn_tool -i " << require_local_device_id(device_id) << " -lldp -g";
     std::istringstream lines(run_hccn_tool_command(cmd.str()));
     std::string line;
     while (std::getline(lines, line)) {

@@ -24,9 +24,11 @@
 #include <iostream>
 #include <array>
 #include <atomic>
+#include <cstdlib>
 #include <map>
 #include <random>
 #include <stdexcept>
+#include <thread>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
@@ -42,8 +44,10 @@ struct LocalPingpongLogConfig {
 std::mutex g_localPingpongLogMutex;
 LocalPingpongLogConfig g_localPingpongLogConfig;
 std::mutex g_rpingCtxMutex;
+std::once_flag g_cleanupRegistered;
 std::atomic<u32> g_payloadLen{12};
 std::atomic<u32> g_intervalMs{1};
+std::atomic<bool> g_running{true};
 
 struct RpingTargetCache {
     std::string srcDevIp;
@@ -55,6 +59,11 @@ struct RpingTargetCache {
 };
 
 std::map<u32, RpingTargetCache> g_rpingTargetCache;
+
+static_assert(sizeof(HccnRpingTargetInfo::payload) >= HCCN_RPING_PAYLOAD_LEN_MAX,
+    "HccnRpingTargetInfo::payload is smaller than HCCN_RPING_PAYLOAD_LEN_MAX");
+
+void cleanup_rping_contexts();
 
 bool mkdir_p(const std::string &path)
 {
@@ -68,8 +77,11 @@ bool mkdir_p(const std::string &path)
         if ((path[i] != '/' && i + 1 != path.size()) || current == "/") {
             continue;
         }
-        if (mkdir(current.c_str(), 0755) != 0 && errno != EEXIST) {
-            return false;
+        if (mkdir(current.c_str(), 0700) != 0) {
+            if (errno != EEXIST) {
+                return false;
+            }
+            chmod(current.c_str(), 0700);
         }
     }
     return true;
@@ -153,7 +165,8 @@ void fill_rping_targets(const std::string &srcDevIp, const std::vector<std::stri
         target.tc = _tc;
         target.port = socketPort;
         target.payloadLen = payloadLen;
-        for (u32 byteIndex = 0; byteIndex < payloadLen; byteIndex++) {
+        const u32 payloadCapacity = static_cast<u32>(sizeof(target.payload));
+        for (u32 byteIndex = 0; byteIndex < std::min(payloadLen, payloadCapacity); byteIndex++) {
             target.payload[byteIndex] = static_cast<char>(randomByte(randomEngine));
         }
         target.srcIp = srcIpBuffers[i].data();
@@ -205,8 +218,26 @@ u32 _tc = 132;
 
 std::vector<HccnRpingCtx> rpingCtx(_npuNum, nullptr);
 
+namespace {
+void cleanup_rping_contexts()
+{
+    g_running.store(false);
+    std::lock_guard<std::mutex> lock(g_rpingCtxMutex);
+    for (auto &ctx : rpingCtx) {
+        if (ctx != nullptr) {
+            HccnRpingDeinit(ctx);
+            ctx = nullptr;
+        }
+    }
+    g_rpingTargetCache.clear();
+}
+} // namespace
+
 int hccn_pingpong_init(u32 devId, const std::string &devIp, bool keepAlive)
 {
+    std::call_once(g_cleanupRegistered, []() {
+        std::atexit(cleanup_rping_contexts);
+    });
     if (devId >= rpingCtx.size()) {
         return -1;
     }
@@ -248,8 +279,8 @@ int hccn_pingpong_init(u32 devId, const std::string &devIp, bool keepAlive)
 
     if (keepAlive) {
         std::cout << "[hccn_pingpong] keepalive start, dev=" << devId << ", ip=" << devIp << std::endl;
-        while (true) {
-            sleep(1);
+        while (g_running.load()) {
+            std::this_thread::sleep_for(std::chrono::seconds(1));
         }
     }
 
@@ -365,7 +396,7 @@ std::vector<std::vector<HccnRpingResultInfo>> hccn_pingpong_batch_ping(u32 devId
         std::vector<HccnRpingResultInfo> resultInfo(targetNum);
         HccnResult getRet = HCCN_E_AGAIN;
         while (getRet == HCCN_E_AGAIN) {
-            sleep(0.1);
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
             getRet = HccnRpingGetResult(rpingCtx[devId], targetNum, targetCache.targetInfo.data(), resultInfo.data());
         }
 

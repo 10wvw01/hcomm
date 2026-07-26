@@ -18,7 +18,7 @@ import signal
 import sys
 from datetime import datetime
 
-from json_info import *
+import json_info as cfg
 
 log_dir = f"./logs/{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
 enable_logger = False
@@ -137,11 +137,18 @@ class ParallelSSHExecutor:
                 if logger:
                     logger.info(f"command: {original_cmd}")
                 
-                # 打印后替换sudo为密码,保证安全
-                cmd = sudo_cmd(cmd, pswd)
-                cmd = su_cmd(cmd, su_pswd)
+                needs_sudo_password = "sudo " in cmd or cmd.strip().startswith("sudo")
+                needs_su_password = "su " in cmd or cmd.strip().startswith("su")
+                cmd = cfg.sudo_cmd(cmd, pswd)
+                cmd = cfg.su_cmd(cmd, su_pswd)
 
                 stdin, stdout, stderr = client.exec_command(cmd)
+                if needs_sudo_password and pswd:
+                    stdin.write(pswd + "\n")
+                    stdin.flush()
+                if needs_su_password and su_pswd:
+                    stdin.write(su_pswd + "\n")
+                    stdin.flush()
                 
                 # 使用非阻塞方式输出
                 output_buffer = ""
@@ -200,10 +207,15 @@ class ParallelSSHExecutor:
     def re_realtime_exec(
         self,
         target_cmd=None,
-        child_dict=control_topo,
+        child_dict=None,
         transport: paramiko.Transport = None,
-        path: list = [],
+        path: list = None,
     ):
+        cfg.ensure_config_loaded()
+        if path is None:
+            path = []
+        if child_dict is None:
+            child_dict = cfg.control_topo
         if child_dict is None:
             return
         if isinstance(child_dict, str):
@@ -221,10 +233,10 @@ class ParallelSSHExecutor:
             # 检查是否正在强制关闭
             if self.force_closing:
                 return
-            if this_host_name not in host_to_user_pair:
+            if this_host_name not in cfg.host_to_user_pair:
                 continue
                 
-            this_host_ip = clean_ip(this_host_name)
+            this_host_ip = cfg.clean_ip(this_host_name)
             first_user = True
             
             # 创建主机路径字符串用于日志
@@ -232,24 +244,24 @@ class ParallelSSHExecutor:
             logger = setup_logger(host_path, this_host_name)
             self.loggers[host_path] = logger
             
-            for user, pswd in host_to_user_pair[this_host_name].items():
+            for user, pswd in cfg.host_to_user_pair[this_host_name].items():
                 # 检查是否正在强制关闭
                 if self.force_closing:
                     return
                     
                 client = paramiko.SSHClient()
-                client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+                cfg.setup_ssh_host_key_policy(client)
                 try:
                     if transport is None:
-                        connect_ssh_client(client, this_host_ip, this_host_name, user, pswd)
+                        cfg.connect_ssh_client(client, this_host_ip, this_host_name, user, pswd)
                     else:
                         channel = transport.open_channel(
                             "direct-tcpip",
-                            (this_host_ip, default_ssh_port),
+                            (this_host_ip, cfg.default_ssh_port),
                             ("", 0),
-                            timeout=default_timeout,
+                            timeout=cfg.default_timeout,
                         )
-                        connect_ssh_client(client, this_host_ip, this_host_name, user, pswd, sock=channel)
+                        cfg.connect_ssh_client(client, this_host_ip, this_host_name, user, pswd, sock=channel)
 
                     # 将客户端添加到全局列表
                     with self.lock:
@@ -258,7 +270,7 @@ class ParallelSSHExecutor:
                     print(f"\033[33m{host_path}\033[0m")
                     # 如果有命令要执行，创建新线程
                     if target_cmd:
-                        abs_target_cmd = [make_cmd_abs(cmd, user) for cmd in target_cmd]
+                        abs_target_cmd = [cfg.make_cmd_abs(cmd, user) for cmd in target_cmd]
                         thread = threading.Thread(
                             target=self.exec_realtime_commands,
                             args=(abs_target_cmd, client),
@@ -267,7 +279,7 @@ class ParallelSSHExecutor:
                                 "host": this_host_name,
                                 "user": user,
                                 "pswd": pswd,
-                                "su_pswd": host_to_su_pswd[this_host_name],
+                                "su_pswd": cfg.host_to_su_pswd[this_host_name],
                             },
                         )
                         thread.start()
@@ -280,13 +292,15 @@ class ParallelSSHExecutor:
                             first_user = False
                             next_transport = client.get_transport()
                             path.append(this_host_name)
-                            self.re_realtime_exec(
-                                target_cmd,
-                                this_child_dict,
-                                next_transport,
-                                path=path,
-                            )
-                            path.pop()
+                            try:
+                                self.re_realtime_exec(
+                                    target_cmd,
+                                    this_child_dict,
+                                    next_transport,
+                                    path=path,
+                                )
+                            finally:
+                                path.pop()
                             
                 except Exception as e:
                     if not self.force_closing:  # 只有在非强制关闭时才打印错误
@@ -333,8 +347,15 @@ if __name__ == "__main__":
         action="store_true",
         help="enable logger",
     )
+    parser.add_argument(
+        "--file",
+        "-f",
+        default=None,
+        help="control json file",
+    )
 
     args = parser.parse_args()
+    cfg.load_config(args.file)
 
     commands = args.commands
     enable_logger = args.enable_logger

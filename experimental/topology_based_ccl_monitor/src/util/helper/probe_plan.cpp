@@ -11,6 +11,7 @@
 #include "probe_plan.h"
 
 #include <algorithm>
+#include <functional>
 #include <limits>
 
 namespace probe_plan {
@@ -113,9 +114,22 @@ PingList build_l0_pinglist_from_lldp_topo(MeshTopo mesh_topo)
             continue;
         }
         const auto ring = mesh.get_ring();
-        for (size_t i = 0; i + 1 < ring.size(); ++i) {
+        const size_t node_count = ring.empty() ? 0 : ring.size() - 1;
+        if (node_count % 2 == 1) {
+            for (size_t i = 0; i + 1 < ring.size(); ++i) {
+                tasks.emplace_back(ring[i], ring[i + 1], 1);
+            }
+            continue;
+        }
+
+        const size_t core_count = node_count - 1;
+        for (size_t i = 0; i + 1 < core_count; ++i) {
             tasks.emplace_back(ring[i], ring[i + 1], 1);
         }
+        tasks.emplace_back(ring[core_count - 1], ring[0], 1);
+
+        const size_t attach_index = std::hash<std::string>{}(mesh_name) % core_count;
+        tasks.emplace_back(ring[node_count - 1], ring[attach_index], 1);
     }
     return pinglist;
 }

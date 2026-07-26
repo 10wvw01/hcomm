@@ -478,7 +478,11 @@ int main(int argc, char **argv)
     }
     newProbeHelper.set_mesh_topo(json_path);
     std::map<std::string, std::vector<std::tuple<std::string, std::string, int>>> pinglist;
-    pinglist = newProbeHelper.get_pinglist();
+    if (probe_config.enabled) {
+        pinglist = probe_plan::build_l0_pinglist_from_lldp_topo(newProbeHelper.meshTopo);
+    } else {
+        pinglist = newProbeHelper.get_pinglist();
+    }
     auto device_label_by_ip = make_device_label_by_ip(ct_p->LeafList(), newProbeHelper.device_ip_list);
     std::vector<ProbeHelper::ExplicitPingTask> l2_ping_tasks;
     if (enable_l2_pingpong) {
@@ -737,7 +741,7 @@ int main(int argc, char **argv)
             const auto &second_ip = std::get<1>(l1_baseline_links[i]);
             const float latency = std::get<3>(l1_baseline_links[i]);
             const float pass_rate = std::get<4>(l1_baseline_links[i]);
-            if (latency > mean_mean_lat + 2 * mean_std_lat) {
+            if (latency > mean_mean_lat + 3 * mean_std_lat) {
                 std::string warning_msg = "[Warning] abnormal link: ";
                 warning_msg += "[" + first_ip + "-" + second_ip + "] ";
                 warning_msg += "latency: " + std::to_string(latency) + "; ";

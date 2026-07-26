@@ -12,6 +12,10 @@
 
 #include <vector>
 #include <string>
+#include <algorithm>
+#include <cctype>
+#include <memory>
+#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <typeinfo>
@@ -24,6 +28,49 @@
 #include "rpc_info.h"
 
 #include <iostream>
+
+inline bool rpc_host_is_port(const std::string &host)
+{
+    return !host.empty() && std::all_of(host.begin(), host.end(), [](unsigned char c) {
+        return std::isdigit(c);
+    });
+}
+
+inline int parse_rpc_port(const std::string &host)
+{
+    try {
+        size_t parsed = 0;
+        int port = std::stoi(host, &parsed);
+        if (parsed != host.size() || port <= 0 || port > 65535) {
+            throw std::out_of_range("port");
+        }
+        return port;
+    } catch (const std::exception &) {
+        throw std::invalid_argument("[RPC_PROXY] invalid localhost port: " + host);
+    }
+}
+
+inline rpc::client make_rpc_client(const std::string &host)
+{
+    if (host.empty()) {
+        throw std::invalid_argument("[RPC_PROXY] empty host");
+    }
+    if (rpc_host_is_port(host)) {
+        return rpc::client("localhost", parse_rpc_port(host));
+    }
+    return rpc::client(host, RPC_DEFAULT_PORT);
+}
+
+inline std::shared_ptr<rpc::client> make_rpc_client_shared(const std::string &host)
+{
+    if (rpc_host_is_port(host)) {
+        return std::make_shared<rpc::client>("localhost", parse_rpc_port(host));
+    }
+    if (host.empty()) {
+        throw std::invalid_argument("[RPC_PROXY] empty host");
+    }
+    return std::make_shared<rpc::client>(host, RPC_DEFAULT_PORT);
+}
 /*
     get_proxy_func_name: 通过R,Args...获取代理函数名
 */
@@ -75,9 +122,7 @@ R proxy_call_internal(std::vector<std::string> hosts, const std::string &func_na
         host = hosts.back();
         hosts.pop_back();
 
-        rpc::client c = host == "localhost" || host.find('.') != std::string::npos
-                            ? rpc::client(host, RPC_DEFAULT_PORT)
-                            : rpc::client("localhost", std::stoi(host));
+        rpc::client c = make_rpc_client(host);
         c.set_timeout(RPC_DEFAULT_TIMEOUT);
         // 构造代理函数名 "proxy_call<R>"
         std::string proxy_func_name = get_proxy_func_name<R, Args...>();

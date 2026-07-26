@@ -141,8 +141,8 @@ int main(int argc, char *argv[])
 {
     std::string net_dev_name = get_first_ethernet_interface_name();
     std::cout << "net_dev_name: " << net_dev_name << std::endl;
-    auto net_dev_ip_list = get_ethernet_IPv4_addresses([](std::string dev) {
-        return dev.find("eth") != std::string::npos;
+    auto net_dev_ip_list = get_ethernet_IPv4_addresses([&net_dev_name](std::string dev) {
+        return dev == net_dev_name;
     });
 
     std::string net_dev_ip;
@@ -165,6 +165,9 @@ int main(int argc, char *argv[])
     app.add_flag("--pingpong-local-log", pingpongLocalLog, "write local HCCN pingpong result logs on each rpc_host");
     app.add_option("--pingpong-log-dir", pingpongLogDir, "local HCCN pingpong result log root directory");
     CLI11_PARSE(app, argc, argv);
+    if (port <= 0 || port > 65535) {
+        throw std::runtime_error("[rpc_host] port must be in [1, 65535]");
+    }
 
     set_hccn_pingpong_local_log(pingpongLocalLog, pingpongLogDir);
     std::cout << "[hccn_pingpong] local_log=" << (pingpongLocalLog ? "on" : "off") << ", log_dir=" << pingpongLogDir
@@ -207,7 +210,9 @@ int main(int argc, char *argv[])
         }
     }
 
-    rpc::server srv(port);
+    const std::string bind_ip = net_dev_ip.empty() ? "127.0.0.1" : net_dev_ip;
+    std::cout << "[rpc_host] listen=" << bind_ip << ":" << port << std::endl;
+    rpc::server srv(bind_ip, static_cast<uint16_t>(port));
 
     proxy_bind(srv, tracert_ports_multi_by_src_ip);
     proxy_bind(srv, tracert_ports_multi_by_src_ip_with_sport_begin);
@@ -220,9 +225,7 @@ int main(int argc, char *argv[])
     proxy_bind(srv, get_metrics_counter_name);
     proxy_bind(srv, get_metrics_counter_value);
 
-    if (!is_host) {
-        srv.async_run(RPC_DEFAULT_MAX_CONNECTIONS);
-    }
+    srv.async_run(RPC_DEFAULT_MAX_CONNECTIONS);
     srv.run();
 
     for (auto &th : rpc_threads) {

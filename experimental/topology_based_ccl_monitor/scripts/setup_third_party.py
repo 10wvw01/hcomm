@@ -40,6 +40,13 @@ def run(cmd: List[str], dry_run: bool) -> None:
         subprocess.run(cmd, check=True)
 
 
+def check_output(cmd: List[str], dry_run: bool, cwd: Path | None = None) -> str:
+    log("run: " + " ".join(cmd))
+    if dry_run:
+        return ""
+    return subprocess.check_output(cmd, cwd=cwd, text=True).strip()
+
+
 def load_manifest(path: Path) -> Dict[str, Any]:
     with path.open("r", encoding="utf-8") as fh:
         return json.load(fh)
@@ -83,6 +90,15 @@ def fetch_and_install_component(component: Dict[str, Any], prefix: Path, jobs: i
             fetch["url"],
             str(source_dir),
         ], dry_run)
+    expected_commit = fetch.get("commit")
+    if expected_commit:
+        actual_commit = check_output(["git", "rev-parse", "HEAD"], dry_run, cwd=source_dir)
+        if not dry_run and actual_commit.lower() != expected_commit.lower():
+            raise SetupError(
+                f"{component['name']} commit mismatch: expected {expected_commit}, got {actual_commit}"
+            )
+    else:
+        log(f"warning: {component['name']} has no fetch.commit lock; trusting tag {fetch['tag']}")
 
     if fetch.get("build") != "cmake":
         raise SetupError(f"unsupported build recipe for {component['name']}: {fetch.get('build')}")
@@ -182,6 +198,8 @@ def install_python(requirements: Path, prefix: Path, args: argparse.Namespace) -
 
     pip = venv_dir / "bin" / "pip"
     pip_cmd = [str(pip), "install", "-r", str(requirements)]
+    if args.require_python_hashes:
+        pip_cmd.append("--require-hashes")
     if args.offline:
         if not args.wheelhouse:
             raise SetupError("--offline requires --wheelhouse")
@@ -247,6 +265,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 4, help="parallel build jobs")
     parser.add_argument("--skip-python", action="store_true", help="do not create the python virtualenv")
     parser.add_argument("--python-system-site-packages", action="store_true", help="let the venv see system packages")
+    parser.add_argument("--require-python-hashes", action="store_true", help="install python requirements with pip --require-hashes")
     parser.add_argument("--offline", action="store_true", help="install python wheels from --wheelhouse only")
     parser.add_argument("--wheelhouse", type=Path, default=None, help="directory containing offline python wheels")
     parser.add_argument("--check-only", action="store_true", help="only check detected prerequisites")

@@ -156,15 +156,18 @@ cmake --build build -j"$(nproc)"
     "default_ssh_port": 22,
     "default_timeout": 5,
     "host_to_user_pair": {
-      "10.90.15.67": {"root": "<password>"},
-      "10.90.15.69": {"root": "<password>"}
+      "10.90.15.67": {
+        "User": "root",
+        "Password": "<password>",
+        "key_filename": "/root/.ssh/id_ed25519"
+      },
+      "10.90.15.69": {
+        "User": "root",
+        "Password": "",
+        "key_filename": "/root/.ssh/id_ed25519"
+      }
     },
-    "control_topo": ["10.90.15.67", "10.90.15.69"],
     "controller": {"10.90.15.67": "root"},
-    "host_to_su_pswd": {},
-    "host_to_key_filename": {
-      "10.90.15.67": {"root": "/root/.ssh/id_ed25519"}
-    },
     "to_path": "~/disp_probe",
     "from_path": "."
   },
@@ -199,26 +202,24 @@ cmake --build build -j"$(nproc)"
 | --- | --- | --- |
 | `deploy.default_ssh_port` | int / `22` | SSH 端口 |
 | `deploy.default_timeout` | int / `5` | Dispatcher SSH 连接超时，单位秒 |
-| `deploy.host_to_user_pair` | object / 必填 | Host 到用户名、密码映射；一个 Host 可配置多个用户 |
-| `deploy.control_topo` | array/object / 必填 | 分发和远程执行的主机树。空数组或空对象时回退为 `host_to_user_pair` 的平铺主机列表 |
-| `deploy.controller` | object / 可空 | 控制节点 IP 到用户名映射。为空时取 `host_to_user_pair` 第一台 Host；用户名为空时取该 Host 配置中的第一个用户名 |
-| `deploy.host_to_su_pswd` | object / `{}` | 可选的 `su` 密码；缺失时取对应 Host 第一个用户的密码 |
-| `deploy.host_to_key_filename` | object / `{}` | 可选的 SSH 私钥映射 |
+| `deploy.host_to_user_pair` | object / 必填 | Host 到 SSH 登录配置映射；每个 Host 使用 `User`、`Password`、`key_filename` 描述登录用户、密码和可选私钥 |
+| `deploy.control_topo` | array/object / 可空 | 分发和远程执行的主机树。缺失、空数组或空对象时回退为 `host_to_user_pair` 的平铺主机列表 |
+| `deploy.controller` | object / 可空 | 控制节点 IP 到用户名映射。为空时取 `host_to_user_pair` 第一台 Host；用户名为空时取该 Host 的 `User` |
 | `deploy.to_path` | string / 必填 | 远端部署根目录；`~` 按控制用户展开 |
-| `deploy.from_path` | string / 必填 | 本地源路径。当前 Dispatcher 的 `abs_from_path` 处理存在待修正实现问题，见开放问题 O4 |
+| `deploy.from_path` | string / 必填 | 本地源路径，用于 Dispatcher 默认本地同步源目录 |
 | `probe_scope` | object / 必填 | 唯一探测范围，Key 为 Host 管理 IP，Value 为非空 Device ID 数组；元素可为字符串或整数，不支持 `"0-7"` 范围写法，不允许重复 |
-| `sport_begin` | positive int / `49152` | Tracert 源端口起始值 |
-| `sport_count` | positive int / `1` | 跨域多路径覆盖时每个有向 Pair 的源端口数 |
-| `tree_probe_sport_count` | positive int / `1` | 环形拓扑骨架发现时每个 Pair 的源端口数 |
-| `topology_optimized` | bool / `true` | `true` 使用相邻域同槽位环形覆盖；`false` 使用跨域全互联 Tracert |
-| `l2_path_aware` | bool / `true` | 是否额外生成相邻 L1 域之间的 L2 路径发现产物 |
-| `output_subdir` | string / `""` | `output/` 下的相对目录；不得为绝对路径，且不得包含 `.`、`..` 或空路径段 |
-| `allpath_output` | filename / `allpath.json` | 跨域路径 JSON 文件名，不得包含父目录 |
-| `l2_path_output` | filename / `l2_fullmesh_path.json` | L2 路径 JSON 文件名，不得包含父目录 |
-| `times` | positive int / `50` | 每轮每个 PingPong 任务的采样次数 |
-| `turns` | positive int / `1000` | PingPong 轮次数；实际周期还包含执行、RPC 和求解耗时 |
-| `payload_len` | int / `12` | HCCN Rping Payload 字节数，范围 `1～1500`。每个目标在 AddTarget 时独立生成指定长度的随机字节，不按字符串处理 |
-| `interval_ms` | int / `12` | HCCN Rping 的探测周期。 |
+| `probe_topo.tracert.sport_begin` | positive int / `49152` | Tracert 源端口起始值 |
+| `probe_topo.tracert.sport_count` | positive int / `1` | 跨域多路径覆盖时每个有向 Pair 的源端口数 |
+| `probe_topo.tracert.tree_probe_sport_count` | positive int / `1` | 环形拓扑骨架发现时每个 Pair 的源端口数 |
+| `probe_topo.tracert.topology_optimized` | bool / `true` | `true` 使用相邻域同槽位环形覆盖；`false` 使用跨域全互联 Tracert |
+| `probe_topo.tracert.l2_path_aware` | bool / `true` | 是否额外生成相邻 L1 域之间的 L2 路径发现产物 |
+| `probe_topo.tracert.output_subdir` | string / `""` | `output/` 下的相对目录；不得为绝对路径，且不得包含 `.`、`..` 或空路径段 |
+| `probe_topo.tracert.allpath_output` | filename / `allpath.json` | 跨域路径 JSON 文件名，不得包含父目录 |
+| `probe_topo.tracert.l2_path_output` | filename / `l2_fullmesh_path.json` | L2 路径 JSON 文件名，不得包含父目录 |
+| `probe_controller.pingpong.times` | positive int / `50` | 每轮每个 PingPong 任务的采样次数 |
+| `probe_controller.pingpong.turns` | positive int / `1000` | PingPong 轮次数；实际周期还包含执行、RPC 和求解耗时 |
+| `probe_controller.pingpong.payload_len` | int / `12` | HCCN Rping Payload 字节数，范围 `1～1500`。每个目标在 AddTarget 时独立生成指定长度的随机字节，不按字符串处理 |
+| `probe_controller.pingpong.interval_ms` | positive int / `1` | HCCN Rping 的探测周期，单位毫秒 |
 
 `probe_topo.tracert` 与 `probe_controller.pingpong` 必须同时出现；只配置其中之一会被拒绝。
 

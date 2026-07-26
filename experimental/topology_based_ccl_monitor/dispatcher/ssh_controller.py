@@ -11,21 +11,20 @@
 import paramiko
 
 from exec_cmd import exec_commands
+import json_info as cfg
 
 
 def ssh_controller(commands, host, user, pswd, default_timeout=5):
     client = paramiko.SSHClient()
-    client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-    client.connect(host, username=user, password=pswd, timeout=default_timeout)
+    cfg.connect_ssh_client(client, host, host, user, pswd)
 
-    exec_commands(commands, client, pswd=pswd, su_pswd=host_to_su_pswd[host])
+    exec_commands(commands, client, pswd=pswd, su_pswd=cfg.host_to_su_pswd[host])
 
     client.close()
 
 
 if __name__ == "__main__":
     import argparse
-    from json_info import *
 
     parser = argparse.ArgumentParser("python ssh_controller.py")
     parser.add_argument(
@@ -38,21 +37,25 @@ if __name__ == "__main__":
         "--exec_dir",
         "-d",
         type=str,
-        default=to_path,
+        default=None,
         help="directory to execute commands",
     )
     parser.add_argument(
-        "--controller", "-c", type=str, default=controller_ip, help="controller ip"
+        "--controller", "-c", type=str, default=None, help="controller ip"
+    )
+    parser.add_argument(
+        "--file", "-f", default=None, help="control json file"
     )
 
     args = parser.parse_args()
+    cfg.load_config(args.file)
     commands = args.commands
-    exec_dir = args.exec_dir
-    host = args.controller
-    user = next(iter(host_to_user_pair[host]))
-    pswd = host_to_user_pair[host][user]
+    exec_dir = args.exec_dir if args.exec_dir is not None else cfg.to_path
+    host = args.controller if args.controller is not None else cfg.controller_ip
+    user = next(iter(cfg.host_to_user_pair[host]))
+    pswd = cfg.host_to_user_pair[host][user]
 
     if exec_dir and len(exec_dir) > 0:
         commands = [f"cd {exec_dir} && {cmd}" for cmd in commands]
 
-    ssh_controller(commands, host, user, pswd, default_timeout=default_timeout)
+    ssh_controller(commands, host, user, pswd, default_timeout=cfg.default_timeout)

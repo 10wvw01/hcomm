@@ -11,85 +11,190 @@
 import json
 import sys, os
 import re
+import shlex
+import paramiko
+from types import SimpleNamespace
 
-info_json = "./control_json/910b2_info.json"
-try:
-    with open(info_json, "r") as f:
-        all_info = json.load(f)
-    # deploye 兼容入口已关闭；部署配置只从 deploy 读取。
-    # deploy_info = all_info.get("deploy", all_info.get("deploye", {}))
-    deploy_info = all_info.get("deploy", {})
+DEFAULT_INFO_JSON = "./control_json/910b2_info.json"
+CONFIG_ENV = "DISP_PROBE_CONFIG"
 
-    def config_get(key, default=None, required=False):
-        if key in deploy_info:
-            return deploy_info[key]
-        if required:
-            raise KeyError(f"deploy.{key}")
-        return default
+info_json = None
+all_info = {}
+deploy_info = {}
+default_ssh_port = 22
+default_timeout = 5
+host_to_user_pair = {}
+host_to_su_pswd = {}
+host_to_key_filename = {}
+control_topo = []
+controller_ip = None
+controller_user = None
+controller_pswd = ""
+controller = {}
+to_path = ""
+from_path = ""
+abs_to_path = ""
+abs_from_path = ""
+_loaded_config_path = None
 
-    default_ssh_port = config_get("default_ssh_port", 22)
-    default_timeout = config_get("default_timeout", 5)
-    if sys.version_info >= (3, 9):  # python3.9以上
-        host_to_user_pair: dict[str, dict[str, str]] = config_get("host_to_user_pair", required=True)
-    else:  # python3.8及以下,类型注解只能导入Dict
-        from typing import Dict
 
-        host_to_user_pair: Dict[str, Dict[str, str]] = config_get("host_to_user_pair", required=True)
+def normalize_host_entries(raw_hosts):
+    normalized_user_pair = {}
+    normalized_su_pswd = {}
+    normalized_key_filename = {}
+    for host, entry in raw_hosts.items():
+        if not isinstance(entry, dict):
+            raise ValueError(f"deploy.host_to_user_pair.{host} must be object")
 
-    if "hosts_to_user_pair" in deploy_info:
-        hosts_to_user_pair = config_get("hosts_to_user_pair")
-        for item in hosts_to_user_pair:
-            keys = item["hosts"]
-            value = item["user_pair"]
-            for key in keys:
-                host_to_user_pair[key] = value
+        if "User" in entry or "Password" in entry or "key_filename" in entry:
+            user = entry.get("User", "root")
+            password = entry.get("Password", "")
+            normalized_user_pair[host] = {user: password}
+            normalized_su_pswd[host] = entry.get("su_password", password)
+            key_filename = entry.get("key_filename", "")
+            if key_filename:
+                normalized_key_filename[host] = {user: key_filename}
+        else:
+            normalized_user_pair[host] = entry
+    return normalized_user_pair, normalized_su_pswd, normalized_key_filename
 
-    # 如果不填control_topo,则从host_to_user_pair获得平铺的topo
-    control_topo = config_get("control_topo", required=True)
-    control_topo = (
-        list(host_to_user_pair.keys())
-        if control_topo is None or len(control_topo) == 0
-        else control_topo
+
+def load_config(path=None):
+    global info_json, all_info, deploy_info
+    global default_ssh_port, default_timeout
+    global host_to_user_pair, host_to_su_pswd, host_to_key_filename, control_topo
+    global controller_ip, controller_user, controller_pswd, controller
+    global to_path, from_path, abs_to_path, abs_from_path, _loaded_config_path
+
+    path = path or os.environ.get(CONFIG_ENV, DEFAULT_INFO_JSON)
+    try:
+        info_stat = os.stat(path)
+        if info_stat.st_mode & 0o077:
+            print(
+                f"[security][warning] {path} is readable or writable by group/others; "
+                f"run: chmod 600 {path}",
+                file=sys.stderr,
+            )
+        with open(path, "r") as f:
+            loaded_all_info = json.load(f)
+        loaded_deploy_info = loaded_all_info.get("deploy", {})
+
+        def config_get(key, default=None, required=False):
+            if key in loaded_deploy_info:
+                return loaded_deploy_info[key]
+            if required:
+                raise KeyError(f"deploy.{key}")
+            return default
+
+        loaded_default_ssh_port = config_get("default_ssh_port", 22)
+        loaded_default_timeout = config_get("default_timeout", 5)
+        raw_host_to_user_pair = config_get("host_to_user_pair", required=True)
+        (
+            loaded_host_to_user_pair,
+            loaded_host_to_su_pswd,
+            loaded_host_to_key_filename,
+        ) = normalize_host_entries(raw_host_to_user_pair)
+
+        if "hosts_to_user_pair" in loaded_deploy_info:
+            hosts_to_user_pair = config_get("hosts_to_user_pair")
+            for item in hosts_to_user_pair:
+                keys = item["hosts"]
+                value = item["user_pair"]
+                for key in keys:
+                    extra_user_pair, extra_su_pswd, extra_key_filename = normalize_host_entries({key: value})
+                    loaded_host_to_user_pair.update(extra_user_pair)
+                    loaded_host_to_su_pswd.update(extra_su_pswd)
+                    loaded_host_to_key_filename.update(extra_key_filename)
+
+        loaded_control_topo = config_get("control_topo", [])
+        loaded_control_topo = (
+            list(loaded_host_to_user_pair.keys())
+            if loaded_control_topo is None or len(loaded_control_topo) == 0
+            else loaded_control_topo
+        )
+
+        loaded_controller = config_get("controller", {})
+        loaded_controller_ip = None if not loaded_controller else next(iter(loaded_controller))
+        loaded_controller_ip = (
+            next(iter(loaded_host_to_user_pair))
+            if loaded_controller_ip is None or len(loaded_controller_ip) == 0
+            else loaded_controller_ip
+        )
+        loaded_controller_user = (
+            next(iter(loaded_host_to_user_pair[loaded_controller_ip]))
+            if loaded_controller_ip not in loaded_controller or len(loaded_controller[loaded_controller_ip]) == 0
+            else loaded_controller[loaded_controller_ip]
+        )
+        loaded_controller_pswd = loaded_host_to_user_pair[loaded_controller_ip][loaded_controller_user]
+        loaded_controller = {loaded_controller_ip: loaded_controller_user}
+
+        loaded_host_to_su_pswd.update(config_get("host_to_su_pswd", {}))
+        loaded_host_to_key_filename.update(config_get("host_to_key_filename", {}))
+        for _host, _pairs in loaded_host_to_user_pair.items():
+            if _host not in loaded_host_to_su_pswd or len(loaded_host_to_su_pswd[_host]) == 0:
+                loaded_host_to_su_pswd[_host] = next(iter(_pairs.values()))
+
+        loaded_to_path = config_get("to_path", required=True)
+        loaded_from_path = config_get("from_path", required=True)
+        loaded_abs_to_path = loaded_to_path.replace(
+            "~", f"/home/{loaded_controller_user}" if loaded_controller_user != "root" else "/root"
+        )
+        local_user = os.popen("whoami").read().strip()
+        loaded_abs_from_path = loaded_from_path.replace(
+            "~", f"/home/{local_user}" if local_user != "root" else "/root"
+        )
+    except Exception as e:
+        raise RuntimeError(f"解析json文件错误: {e}") from e
+
+    info_json = path
+    all_info = loaded_all_info
+    deploy_info = loaded_deploy_info
+    default_ssh_port = loaded_default_ssh_port
+    default_timeout = loaded_default_timeout
+    host_to_user_pair = loaded_host_to_user_pair
+    host_to_su_pswd = loaded_host_to_su_pswd
+    host_to_key_filename = loaded_host_to_key_filename
+    control_topo = loaded_control_topo
+    controller_ip = loaded_controller_ip
+    controller_user = loaded_controller_user
+    controller_pswd = loaded_controller_pswd
+    controller = loaded_controller
+    to_path = loaded_to_path
+    from_path = loaded_from_path
+    abs_to_path = loaded_abs_to_path
+    abs_from_path = loaded_abs_from_path
+    _loaded_config_path = path
+    return SimpleNamespace(
+        info_json=info_json,
+        all_info=all_info,
+        deploy_info=deploy_info,
+        default_ssh_port=default_ssh_port,
+        default_timeout=default_timeout,
+        host_to_user_pair=host_to_user_pair,
+        host_to_su_pswd=host_to_su_pswd,
+        host_to_key_filename=host_to_key_filename,
+        control_topo=control_topo,
+        controller_ip=controller_ip,
+        controller_user=controller_user,
+        controller_pswd=controller_pswd,
+        controller=controller,
+        to_path=to_path,
+        from_path=from_path,
+        abs_to_path=abs_to_path,
+        abs_from_path=abs_from_path,
     )
-    # 当controller默认为host_to_user_pair中第一个ip的第一个用户
-    if sys.version_info > (3, 9):
-        controller: dict[str, str] = config_get("controller", {})
-    else:
-        controller: Dict[str, str] = config_get("controller", {})
-    controller_ip = None if not controller else next(iter(controller))
-    controller_ip = (
-        next(iter(host_to_user_pair))
-        if controller_ip is None or len(controller_ip) == 0
-        else controller_ip
-    )
-    controller_user = (
-        next(iter(host_to_user_pair[controller_ip]))
-        if controller_ip not in controller or len(controller[controller_ip]) == 0
-        else controller[controller_ip]
-    )
-    controller_pswd = host_to_user_pair[controller_ip][controller_user]
-    controller = {controller_ip: controller_user}
-    # su_pswd默认使用host_to_user_pair第一个user的pswd
-    host_to_su_pswd = config_get("host_to_su_pswd", {})
-    host_to_key_filename = (
-        config_get("host_to_key_filename", {})
-    )
-    for _host, _pairs in host_to_user_pair.items():
-        if _host not in host_to_su_pswd or len(host_to_su_pswd[_host]) == 0:
-            host_to_su_pswd[_host] = next(iter(_pairs.values()))
 
-    to_path: str = config_get("to_path", required=True)
-    from_path: str = config_get("from_path", required=True)
-    abs_to_path: str = to_path.replace(
-        "~", f"/home/{controller_user}" if controller_user != "root" else "/root"
-    )
-    local_user = os.popen("whoami").read().strip()
-    abs_from_path: str = to_path.replace(
-        "~", f"/home/{local_user}" if local_user != "root" else "/root"
-    )
-except Exception as e:
-    print("解析json文件错误")
-    print(e)
+
+def ensure_config_loaded(path=None):
+    expected_path = path or os.environ.get(CONFIG_ENV, DEFAULT_INFO_JSON)
+    if _loaded_config_path != expected_path:
+        return load_config(expected_path)
+    return SimpleNamespace(**{name: globals()[name] for name in (
+        "info_json", "all_info", "deploy_info", "default_ssh_port", "default_timeout",
+        "host_to_user_pair", "host_to_su_pswd", "host_to_key_filename", "control_topo",
+        "controller_ip", "controller_user", "controller_pswd", "controller",
+        "to_path", "from_path", "abs_to_path", "abs_from_path"
+    )})
 
 
 def ssh_cmd(user, host, cmd, pswd=None):
@@ -202,8 +307,7 @@ def sudo_cmd(cmd, pswd):
             if current_part:
                 parts.append("".join(current_part))
             if parts and parts[0] == "sudo" and len(parts) > 1:
-                # 拼接 sudo -S cmd <<< {pswd}
-                new_cmd = f"sudo -S {' '.join(parts[1:])} <<< {pswd}"
+                new_cmd = f"sudo -S -p '' {' '.join(parts[1:])}"
                 processed_tokens.append(new_cmd)
             else:
                 processed_tokens.append(token)
@@ -244,8 +348,7 @@ def su_cmd(cmd, pswd):
             if parts and parts[0] == "su" and len(parts) > 1:
                 # 获取su后面的命令部分
                 su_command = " ".join(parts[1:])
-                # 拼接 su - root -c 'cmd' <<< pswd
-                new_cmd = f"su - root -c {su_command} <<< {pswd}"
+                new_cmd = f"su - root -c {shlex.quote(su_command)}"
                 processed_tokens.append(new_cmd)
             else:
                 processed_tokens.append(token)
@@ -265,6 +368,7 @@ def clean_ip(ip):
     return ""
 
 def get_key_filename(host, user):
+    ensure_config_loaded()
     key_filename = ""
     if host in host_to_key_filename:
         key_config = host_to_key_filename[host]
@@ -283,7 +387,19 @@ def get_key_filename(host, user):
         "~", f"/home/{user}" if user != "root" else "/root"
     )
 
+def setup_ssh_host_key_policy(client):
+    client.load_system_host_keys()
+    known_hosts = os.path.expanduser("~/.ssh/known_hosts")
+    if os.path.exists(known_hosts):
+        client.load_host_keys(known_hosts)
+    if os.environ.get("DISP_PROBE_SSH_AUTO_ADD_HOST_KEY") == "1":
+        client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+    else:
+        client.set_missing_host_key_policy(paramiko.RejectPolicy())
+
 def connect_ssh_client(client, host_ip, host_name, user, pswd, sock=None):
+    ensure_config_loaded()
+    setup_ssh_host_key_policy(client)
     key_filename = get_key_filename(host_name, user)
     kwargs = {
         "hostname": host_ip,
@@ -301,10 +417,12 @@ def connect_ssh_client(client, host_ip, host_name, user, pswd, sock=None):
     client.connect(**kwargs)
 
 def make_cmd_abs(cmd, user):
+    ensure_config_loaded()
     project_abs_path = to_path.replace('~/', ('/root' if user == "root" else '/home/' + user) + '/') + '/'
     return cmd.replace('./', project_abs_path)
 
 
 if __name__ == "__main__":
+    load_config()
     print(sudo_cmd("whoami && sudo whoami && whoami", controller_pswd))
     print(su_cmd("whoami && su 'whoami && whoami' && su whoami", controller_pswd))

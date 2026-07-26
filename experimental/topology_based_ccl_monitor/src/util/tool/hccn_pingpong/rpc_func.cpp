@@ -115,7 +115,7 @@ void hccn_pingpong_init_local_devices_for_rpc(const std::vector<int> &dev_ids)
             continue;
         }
         {
-            // std::lock_guard<std::mutex> lock(hccn_ping_mutex);
+            std::lock_guard<std::mutex> lock(hccn_ping_mutex);
             hccn_dev_ids[dev_ip] = dev_id;
         }
         rpc_threads.emplace_back([dev_id, dev_ip]() {
@@ -123,6 +123,7 @@ void hccn_pingpong_init_local_devices_for_rpc(const std::vector<int> &dev_ids)
             std::cout << "[hccn_pingpong] keepalive exit unexpectedly, dev=" << dev_id << ", ip=" << dev_ip
                       << ", ret=" << ret << std::endl;
         });
+        rpc_threads.back().detach();
         started_dev_ids.emplace_back(dev_id);
     }
 
@@ -152,11 +153,12 @@ int pinglist_insert_muti(std::string src_devIp, std::vector<std::string> target_
         HccnPingTask task;
         task.src_devIp = src_devIp;
         task.rx_num = rx_num;
+        std::lock_guard<std::mutex> lock(hccn_ping_mutex);
         hccn_ping_tasks[src_devIp] = task;
         return 0;
     }
 
-    // std::lock_guard<std::mutex> lock(hccn_ping_mutex);
+    std::lock_guard<std::mutex> lock(hccn_ping_mutex);
 
     int dev_id = find_hccn_dev_id(src_devIp);
     if (hccn_pingpong_set_targets(static_cast<u32>(dev_id), src_devIp, target_devIp_list, src_hccn_ports) != 0) {

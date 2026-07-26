@@ -40,6 +40,18 @@ std::string make_device_label(const std::string &control_dev)
     return "dev" + control_dev;
 }
 
+std::string format_path(const std::vector<std::string> &path)
+{
+    std::string result;
+    for (size_t i = 0; i < path.size(); i++) {
+        if (i != 0) {
+            result += " -> ";
+        }
+        result += path[i];
+    }
+    return result;
+}
+
 json build_allpath_json(const std::vector<std::string> &device_control_list,
     const std::vector<std::string> &device_ip_list, const std::vector<std::vector<int>> &dst_indexes,
     const std::vector<std::vector<std::vector<std::vector<std::string>>>> &allpath_res,
@@ -333,12 +345,33 @@ int main(int argc, char **argv)
 
               int result_path_count = 0;
               int empty_path_count = 0;
-              for (auto &v1 : res) {
-                  for (auto &v2 : v1) {
-                      for (auto &v3 : v2) {
+              int success_pair_count = 0;
+              for (size_t src_index = 0; src_index < res.size(); src_index++) {
+                  auto &v1 = res[src_index];
+                  for (size_t target_index = 0; target_index < v1.size(); target_index++) {
+                      auto &v2 = v1[target_index];
+                      bool pair_success_printed = false;
+                      for (size_t port_index = 0; port_index < v2.size(); port_index++) {
+                          auto &v3 = v2[port_index];
                           result_path_count++;
                           if (v3.empty()) {
                               empty_path_count++;
+                          } else if (!pair_success_printed) {
+                              const std::string src_control_dev
+                                  = src_index < device_list.size() ? device_list[src_index] : "";
+                              const std::string src_dev_ip
+                                  = src_index < src_devIp_list.size() ? src_devIp_list[src_index] : "";
+                              const std::string target_ip
+                                  = src_index < dst_list.size() && target_index < dst_list[src_index].size()
+                                        ? dst_list[src_index][target_index]
+                                        : "";
+                              std::cout << "[tracert][batch " << batch_id << "][success] "
+                                        << "control_dev=" << src_control_dev << ", src_ip=" << src_dev_ip
+                                        << ", target=" << target_ip
+                                        << ", sport=" << (tracert_sport_begin + static_cast<int>(port_index))
+                                        << ", path=" << format_path(v3) << std::endl;
+                              pair_success_printed = true;
+                              success_pair_count++;
                           }
                           if (v3.size() == 1) {
                               v3 = {"", v3[0]};
@@ -350,7 +383,7 @@ int main(int argc, char **argv)
                   = std::chrono::duration_cast<std::chrono::milliseconds>(rpc_end_time - rpc_start_time).count();
               std::cout << "[tracert][batch " << batch_id << "] rpc done, elapsed_ms=" << elapsed_ms
                         << ", result_path_count=" << result_path_count << ", empty_path_count=" << empty_path_count
-                        << std::endl;
+                        << ", success_pair_count=" << success_pair_count << std::endl;
               return res;
           };
     auto pinglist_insert_muti_parallel

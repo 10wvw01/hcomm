@@ -66,5 +66,18 @@ int main()
     EXPECT_EQ(ring.at("TOPO[0,0]").size(), 3U);
     EXPECT_TRUE(probe_plan::build_l2_fullmesh_ping_tasks(one_domain, {}, 49152).empty());
 
+    MeshTopo even_domain;
+    even_domain.add_mesh(make_domain(0, {"10.2.0.1", "10.2.0.2", "10.2.0.3", "10.2.0.4"}));
+    const auto odd_core = probe_plan::build_l0_pinglist_from_lldp_topo(even_domain);
+    const auto &odd_core_tasks = odd_core.at("TOPO[0,0]");
+    EXPECT_EQ(odd_core_tasks.size(), 4U);
+    EXPECT_EQ(std::get<0>(odd_core_tasks[0]), "10.2.0.1");
+    EXPECT_EQ(std::get<1>(odd_core_tasks[0]), "10.2.0.2");
+    EXPECT_EQ(std::get<0>(odd_core_tasks[1]), "10.2.0.2");
+    EXPECT_EQ(std::get<1>(odd_core_tasks[1]), "10.2.0.3");
+    EXPECT_EQ(std::get<0>(odd_core_tasks[2]), "10.2.0.3");
+    EXPECT_EQ(std::get<1>(odd_core_tasks[2]), "10.2.0.1");
+    EXPECT_EQ(std::get<0>(odd_core_tasks[3]), "10.2.0.4");
+
     return test::finish("T3 probe plan sizing");
 }

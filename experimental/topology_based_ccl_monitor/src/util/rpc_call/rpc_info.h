@@ -14,5 +14,5 @@ const int RPC_DEFAULT_PORT = 8081;
 const int RPC_DEFAULT_TIMEOUT = 5000;
 const int RPC_DEFAULT_MAX_CONNECTIONS = 8;
 
-#define RPC_CALL_DEBUG
+// #define RPC_CALL_DEBUG
 // #define RPC_PROXY_DEBUG

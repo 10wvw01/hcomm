@@ -14,7 +14,7 @@ import os
 import logging
 from datetime import datetime
 
-from json_info import *
+import json_info as cfg
 
 log_dir = f"./logs/{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
 enable_logger = False
@@ -68,11 +68,18 @@ def exec_commands(
             
             print(f"\033[34m{cmd_display}\033[0m")
         
-        # 打印后替换sudo为密码,保证安全
-        cmd = sudo_cmd(cmd, pswd)
-        cmd = su_cmd(cmd, su_pswd) 
+        needs_sudo_password = "sudo " in cmd or cmd.strip().startswith("sudo")
+        needs_su_password = "su " in cmd or cmd.strip().startswith("su")
+        cmd = cfg.sudo_cmd(cmd, pswd)
+        cmd = cfg.su_cmd(cmd, su_pswd) 
 
         stdin, stdout, stderr = client.exec_command(cmd)
+        if needs_sudo_password and pswd:
+            stdin.write(pswd + "\n")
+            stdin.flush()
+        if needs_su_password and su_pswd:
+            stdin.write(su_pswd + "\n")
+            stdin.flush()
         output_lines = []
         
         # 使用非阻塞方式输出
@@ -107,10 +114,15 @@ def re_exec(
     before_cmd=None,
     after_cmd=None,
     host_cmd=None,
-    child_dict=control_topo,
+    child_dict=None,
     transport: paramiko.Transport = None,
-    path: list = [],
+    path: list = None,
 ):
+    cfg.ensure_config_loaded()
+    if path is None:
+        path = []
+    if child_dict is None:
+        child_dict = cfg.control_topo
     if child_dict is None:
         return
     if isinstance(child_dict, str):
@@ -123,81 +135,83 @@ def re_exec(
         child_dict = {host: None for host in child_dict}  # child_dict should be a dict
     
     for this_host_name, this_child_dict in child_dict.items():
-        this_host_ip = clean_ip(this_host_name)
+        this_host_ip = cfg.clean_ip(this_host_name)
         first_user = True
         
         # 创建主机路径字符串用于日志
         host_path = ('[' + ','.join(path) + ']->' if path else '') + this_host_name
         logger = setup_logger(host_path, this_host_name)
         
-        for user, pswd in host_to_user_pair[this_host_name].items():
+        for user, pswd in cfg.host_to_user_pair[this_host_name].items():
             client = paramiko.SSHClient()
-            client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+            cfg.setup_ssh_host_key_policy(client)
             
             try:
                 if transport is None:
                     client.connect(
-                        this_host_ip, username=user, password=pswd, timeout=default_timeout
+                        this_host_ip, username=user, password=pswd, timeout=cfg.default_timeout
                     )
                 else:
                     channel = transport.open_channel(
                         "direct-tcpip",
-                        (this_host_ip, default_ssh_port),
+                        (this_host_ip, cfg.default_ssh_port),
                         ("", 0),
-                        timeout=default_timeout,
+                        timeout=cfg.default_timeout,
                     )
                     client.connect(
                         this_host_ip,
                         username=user,
                         password=pswd,
                         sock=channel,
-                        timeout=default_timeout,
+                        timeout=cfg.default_timeout,
                     )
                 print(f"\033[33m{host_path}\033[0m")
                 
                 if before_cmd:
-                    abs_before_cmd = [make_cmd_abs(cmd, user) for cmd in before_cmd]
+                    abs_before_cmd = [cfg.make_cmd_abs(cmd, user) for cmd in before_cmd]
                     exec_commands(
                         abs_before_cmd,
                         client,
                         logger=logger,
                         pswd=pswd,
-                        su_pswd=host_to_su_pswd[this_host_name],
+                        su_pswd=cfg.host_to_su_pswd[this_host_name],
                     )
                 
                 if this_child_dict:
                     if host_cmd:
-                        abs_host_cmd = [make_cmd_abs(cmd, user) for cmd in host_cmd]
+                        abs_host_cmd = [cfg.make_cmd_abs(cmd, user) for cmd in host_cmd]
                         exec_commands(
                             abs_host_cmd,
                             client,
                             logger=logger,
                             pswd=pswd,
-                            su_pswd=host_to_su_pswd[this_host_name],
+                            su_pswd=cfg.host_to_su_pswd[this_host_name],
                         )
                     if first_user:
                         first_user = False
                         next_transport = client.get_transport()
                         path.append(this_host_name)
-                        re_exec(
-                            before_cmd,
-                            after_cmd,
-                            host_cmd,
-                            this_child_dict,
-                            next_transport,
-                            path=path,
-                        )
-                        path.pop()
-                        next_transport.close()
+                        try:
+                            re_exec(
+                                before_cmd,
+                                after_cmd,
+                                host_cmd,
+                                this_child_dict,
+                                next_transport,
+                                path=path,
+                            )
+                        finally:
+                            path.pop()
+                            next_transport.close()
                 
                 if after_cmd:
-                    abs_after_cmd = [make_cmd_abs(cmd, user) for cmd in after_cmd]
+                    abs_after_cmd = [cfg.make_cmd_abs(cmd, user) for cmd in after_cmd]
                     exec_commands(
                         abs_after_cmd,
                         client,
                         logger=logger,
                         pswd=pswd,
-                        su_pswd=host_to_su_pswd[this_host_name],
+                        su_pswd=cfg.host_to_su_pswd[this_host_name],
                     )
                 
                     
@@ -233,8 +247,15 @@ if __name__ == "__main__":
         action="store_true",
         help="enable logger",
     )
+    parser.add_argument(
+        "--file",
+        "-f",
+        default=None,
+        help="control json file",
+    )
 
     args = parser.parse_args()
+    cfg.load_config(args.file)
 
     commands = args.commands
     enable_logger = args.enable_logger

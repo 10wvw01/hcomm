@@ -30,7 +30,7 @@ std::vector<std::string> get_ethernet_IPv4_addresses(std::function<bool(std::str
         if (ifa->ifa_addr->sa_family == AF_INET) {
             // 检查是否为以太网接口 (eth* 或 en*)
             std::string ifaceName(ifa->ifa_name);
-            if (filter == nullptr && (ifaceName.find("eth") == 0 || ifaceName.find("en") == 0)
+            if ((filter == nullptr && (ifaceName.find("eth") == 0 || ifaceName.find("en") == 0))
                 || (filter != nullptr && filter(ifaceName))) {
                 // 获取 IPv4 地址
                 struct sockaddr_in *sa = reinterpret_cast<struct sockaddr_in *>(ifa->ifa_addr);

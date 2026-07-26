@@ -43,9 +43,7 @@ std::enable_if_t<!std::is_void_v<R>, std::vector<R>> proxy_call_paralled_interna
             hosts.pop_back();
             if (dst_to_index.find(dst) == dst_to_index.end()) {
                 dst_to_index[dst] = client_list.size();
-                client_list.emplace_back(host == "localhost" || host.find('.') != std::string::npos
-                                             ? std::make_shared<rpc::client>(host, RPC_DEFAULT_PORT)
-                                             : std::make_shared<rpc::client>("localhost", std::stoi(host)));
+                client_list.emplace_back(make_rpc_client_shared(host));
                 client_list.back()->set_timeout(RPC_DEFAULT_TIMEOUT);
             }
 
@@ -96,9 +94,7 @@ std::enable_if_t<std::is_void_v<R>, void> proxy_call_paralled_internal(const std
             hosts.pop_back();
             if (dst_to_index.find(dst) == dst_to_index.end()) {
                 dst_to_index[dst] = client_list.size();
-                client_list.emplace_back(host == "localhost" || host.find('.') != std::string::npos
-                                             ? std::make_shared<rpc::client>(host, RPC_DEFAULT_PORT)
-                                             : std::make_shared<rpc::client>("localhost", std::stoi(host)));
+                client_list.emplace_back(make_rpc_client_shared(host));
                 client_list.back()->set_timeout(RPC_DEFAULT_TIMEOUT);
             }
 

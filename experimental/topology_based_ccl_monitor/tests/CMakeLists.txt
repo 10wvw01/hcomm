@@ -4,7 +4,7 @@ set(DISP_PROBE_UTS
     t3_probe_plan_test
     t4_metric_reduction_test
     t5_link_solver_test
-    t8_metrics_collector_test)
+    t6_metrics_collector_test)
 
 foreach(test_name IN LISTS DISP_PROBE_UTS)
     add_executable(${test_name} ${test_name}.cpp)

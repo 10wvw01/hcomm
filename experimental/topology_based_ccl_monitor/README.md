@@ -52,39 +52,39 @@ cmake --build build -j"$(nproc)"
 
 运行前编辑 `control_json/910b2_info.json`，重点配置：
 
-- `deploy`：SSH 用户、认证信息、控制节点、部署目标和远端路径。
+- `deploy`：Host 的 `User`、`Password`、`key_filename` 登录信息，控制节点、部署目标和远端路径。
 - `probe_scope`：Host 管理 IP 与该 Host 参与探测的 Device ID 列表。
 - `probe_topo.tracert`：源端口范围、拓扑优化和 L2 路径发现选项。
 - `probe_controller.pingpong`：采样次数、轮次、Payload 长度和发送间隔。
 
-同一份配置文件需要分发到所有目标 Host。配置格式和字段约束见 [RFC 配置说明](docs/rfc.md#42-配置文件)。
+同一份配置文件需要分发到所有目标 Host。配置文件可能包含密码和私钥路径，应设置为仅属主可读写：
+
+```bash
+chmod 600 ./control_json/910b2_info.json
+```
+
+配置格式和字段约束见 [RFC 配置说明](docs/rfc.md#42-配置文件)。
 
 ## 快速运行
 
 以下命令在项目根目录执行。Terminal 0 用于远程部署和启动 Host 服务，Terminal 1 用于拓扑发现与持续监测。
 
 ```bash
-# Terminal 0：清理远端残留进程
-python3 ./dispatcher/exec_realtime_cmd.py "ps aux | grep 'rpc_host' | grep -v grep | tr ' ' '\n' | grep -E '^[0-9]+$' | tr '\n' ' ' | xargs -r kill"
-
-# 分发程序和配置
-python3 ./dispatcher/disp_file_scp.py './build/rpc_host' './bin/rpc_host'
-python3 ./dispatcher/disp_file_scp.py \
-  './control_json/910b2_info.json' './control_json/910b2_info.json'
-
-# 在目标 Host 启动服务
-python3 ./dispatcher/exec_realtime_cmd.py -l \
-  './bin/rpc_host -f ./control_json/910b2_info.json'
+# Terminal 0：清理残留、分发程序和配置、启动 rpc_host
+./run.sh deploy
 ```
 
 新开终端后，重新设置“环境与构建”中的变量并加载 `env.sh`，再执行：
 
 ```bash
-# Terminal 1：发现并保存网络拓扑
-./build/probe_topo -f ./control_json/910b2_info.json
+# Terminal 1：获取拓扑
+./run.sh topo
 
-# 持续执行 PingPong、指标求解和异常分析
-./build/probe_controller -f ./control_json/910b2_info.json
+# 可选：获取拓扑后立即绘图
+./run.sh topo --plot
+
+# 开启 HCCN PingPong、指标求解和异常分析
+./run.sh probe
 ```
 
 `probe_controller` 常用选项：

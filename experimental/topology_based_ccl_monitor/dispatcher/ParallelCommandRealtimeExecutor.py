@@ -20,15 +20,19 @@ class ParallelCommandRealtimeExecutor:
         self.threads = []
         self.lock = threading.Lock()
         self.return_codes = []
+        self.results = self.return_codes
 
     def add_command(self, command):
         """添加要执行的命令"""
         self.commands.append(command)
+        self.return_codes.append(0)
+        self.results = self.return_codes
 
     def set_commands(self, commands):
         """设置要执行的命令列表"""
         self.commands = commands
         self.return_codes = [0] * len(commands)
+        self.results = self.return_codes
 
     def _execute_single_command(self, command):
         """执行单个命令并实时输出"""
@@ -83,7 +87,9 @@ class ParallelCommandRealtimeExecutor:
         # 单个任务直接执行
         if len(self.commands) == 1:
             return_code = self._execute_single_command(self.commands[0])
-            return [return_code]
+            self.return_codes = [return_code]
+            self.results = self.return_codes
+            return self.return_codes
 
         # 多个任务并行执行
         for idx, cmd in enumerate(self.commands):
@@ -101,7 +107,7 @@ class ParallelCommandRealtimeExecutor:
 
     def get_results(self):
         """获取所有任务的执行结果"""
-        return self.results
+        return self.return_codes
 
 
 if __name__ == "__main__":

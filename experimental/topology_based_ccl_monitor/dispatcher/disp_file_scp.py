@@ -10,16 +10,21 @@
 
 import paramiko
 from scp import SCPClient  # 需要额外安装 scp 模块
-from json_info import *
+import json_info as cfg
 
 
 def disp_file_scp(
     from_path,
     to_path,
-    child_dict=control_topo,
+    child_dict=None,
     transport: paramiko.Transport = None,  # 这行以及之后的参数仅用于递归
-    path: list = [],
+    path: list = None,
 ):
+    cfg.ensure_config_loaded()
+    if path is None:
+        path = []
+    if child_dict is None:
+        child_dict = cfg.control_topo
     if child_dict is None:
         return
     if isinstance(child_dict, str):
@@ -31,23 +36,23 @@ def disp_file_scp(
             return
         child_dict = {host: None for host in child_dict}  # child_dict should be a dict
     for this_host_name, this_child_dict in child_dict.items():
-        if this_host_name not in host_to_user_pair:
+        if this_host_name not in cfg.host_to_user_pair:
             continue
-        this_host_ip = clean_ip(this_host_name)
+        this_host_ip = cfg.clean_ip(this_host_name)
         first_user = True
-        for user, pswd in host_to_user_pair[this_host_name].items():
+        for user, pswd in cfg.host_to_user_pair[this_host_name].items():
             client = paramiko.SSHClient()
-            client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+            cfg.setup_ssh_host_key_policy(client)
             if transport is None:
-                connect_ssh_client(client, this_host_ip, this_host_name, user, pswd)
+                cfg.connect_ssh_client(client, this_host_ip, this_host_name, user, pswd)
             else:
                 channel = transport.open_channel(
                     "direct-tcpip",
-                    (this_host_ip, default_ssh_port),
+                    (this_host_ip, cfg.default_ssh_port),
                     ("", 0),
-                    timeout=default_timeout,
+                    timeout=cfg.default_timeout,
                 )
-                connect_ssh_client(client, this_host_ip, this_host_name, user, pswd, sock=channel)
+                cfg.connect_ssh_client(client, this_host_ip, this_host_name, user, pswd, sock=channel)
             print(f"\033[33m[{','.join(path)}]->{this_host_name}\033[0m")
 
             print(f"{from_path} -> {to_path}")
@@ -61,14 +66,16 @@ def disp_file_scp(
                     with client.get_transport() as next_transport:
                         first_user = False
                         path.append(this_host_name)
-                        disp_file_scp(
-                            from_path,
-                            to_path,
-                            this_child_dict,
-                            next_transport,
-                            path=path,
-                        )
-                        path.pop()
+                        try:
+                            disp_file_scp(
+                                from_path,
+                                to_path,
+                                this_child_dict,
+                                next_transport,
+                                path=path,
+                            )
+                        finally:
+                            path.pop()
             client.close()
 
 
@@ -90,8 +97,15 @@ if __name__ == "__main__":
         default="./bin/",
         help="from_path",
     )
+    parser.add_argument(
+        "--file",
+        "-f",
+        default=None,
+        help="control json file",
+    )
 
     args = parser.parse_args()
+    cfg.load_config(args.file)
 
     from_fpath = args.from_path
     to_fpath = args.to_path
@@ -102,6 +116,7 @@ if __name__ == "__main__":
     # if from_fpath.startswith('.'):
     #     from_fpath = os.path.join(os.getcwd(), from_fpath[1:])
     if to_fpath.startswith("."):
-        to_fpath = to_path + to_fpath[1:]
+        cfg.ensure_config_loaded()
+        to_fpath = cfg.to_path + to_fpath[1:]
 
     disp_file_scp(from_fpath, to_fpath)
