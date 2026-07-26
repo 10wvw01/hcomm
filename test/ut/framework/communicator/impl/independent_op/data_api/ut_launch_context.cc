@@ -28,9 +28,11 @@
 #include "launch_context.h"
 #undef private
 #include "adapter_rts_common.h"
+#include "new/hccl_primitive_local.h"
 
 extern HcclResult CommTaskLaunch(ThreadHandle *threads, uint32_t threadNum); // host ffts+或aicpu stars使用
 extern HcclResult DispatchAllStreams(ThreadHandle *threads, uint32_t threadNum);
+extern HcclResult CommTaskPrepare(char *key, uint32_t keyLen);
 
 /**
  * @class UtAicpuTsHcommBatchModeStart
@@ -68,7 +70,7 @@ TEST_F(UtLaunchContext, Ut_HandleEagerMode_When_Normal_Expect_ReturnHCCL_SUCCESS
     ctx.AddThreadWithTag(thread);
     ctx.AddThread(thread);
     EXPECT_EQ(ctx.HandleEagerMode(), HCCL_SUCCESS);
-    EXPECT_EQ(ctx.HandleClear(), HCCL_SUCCESS);
+    EXPECT_EQ(ctx.HandleClear(DevType::DEV_TYPE_950), HCCL_SUCCESS);
 }
 
 TEST_F(UtLaunchContext, Ut_HandleDispatchAllStreams_When_Normal_Expect_ReturnHCCL_SUCCESS)
@@ -84,5 +86,57 @@ TEST_F(UtLaunchContext, Ut_HandleDispatchAllStreams_When_Normal_Expect_ReturnHCC
     ctx.AddThreadWithTag(thread);
     ctx.AddThread(thread);
     EXPECT_EQ(ctx.HandleDispatchAllStreams(), HCCL_SUCCESS);
-    EXPECT_EQ(ctx.HandleClear(), HCCL_SUCCESS);
+    EXPECT_EQ(ctx.HandleClear(DevType::DEV_TYPE_950), HCCL_SUCCESS);
+}
+
+TEST_F(UtLaunchContext, Ut_SetLaunchModeEager_When_GetDeviceTypeFails_Expect_NoLaunchOrStateChange)
+{
+    MOCKER(hrtGetDeviceType).stubs().will(returnValue(HCCL_E_RUNTIME));
+    MOCKER(HcclTaskClear).expects(never());
+    MOCKER(CommTaskLaunch).expects(never());
+
+    LaunchContext ctx;
+    ctx.launchTag_ = "old";
+    ctx.mode_ = HCOMM_LAUNCH_MODE_BATCH;
+    ctx.threadVec_.push_back(0x11);
+    ctx.launchModeMap_["old"].insert(0x22);
+    EXPECT_EQ(ctx.SetLaunchMode("next", HCOMM_LAUNCH_MODE_EAGER), HCCL_E_RUNTIME);
+    EXPECT_EQ(ctx.launchTag_, "old");
+    EXPECT_EQ(ctx.mode_, HCOMM_LAUNCH_MODE_BATCH);
+    ASSERT_EQ(ctx.threadVec_.size(), 1);
+    EXPECT_EQ(ctx.threadVec_[0], 0x11);
+    ASSERT_EQ(ctx.launchModeMap_["old"].size(), 1);
+    EXPECT_EQ(ctx.launchModeMap_["old"].count(0x22), 1);
+}
+
+TEST_F(UtLaunchContext, Ut_SetLaunchModeBatch_When_GetDeviceTypeFails_Expect_ReturnFailureWithoutPrepare)
+{
+    MOCKER(hrtGetDeviceType).stubs().will(returnValue(HCCL_E_RUNTIME));
+    MOCKER(CommTaskPrepare).expects(never());
+
+    LaunchContext ctx;
+    ctx.launchTag_ = "old";
+    ctx.mode_ = HCOMM_LAUNCH_MODE_EAGER;
+    EXPECT_EQ(ctx.SetLaunchMode("test_batch", HCOMM_LAUNCH_MODE_BATCH), HCCL_E_RUNTIME);
+    EXPECT_EQ(ctx.launchTag_, "old");
+    EXPECT_EQ(ctx.mode_, HCOMM_LAUNCH_MODE_EAGER);
+}
+
+TEST_F(UtLaunchContext, Ut_SetLaunchModeReserved_When_GetDeviceTypeFails_Expect_NoClearOrStateChange)
+{
+    MOCKER(hrtGetDeviceType).stubs().will(returnValue(HCCL_E_RUNTIME));
+    MOCKER(HcclTaskClear).expects(never());
+
+    LaunchContext ctx;
+    ctx.launchTag_ = "old";
+    ctx.mode_ = HCOMM_LAUNCH_MODE_EAGER;
+    ctx.threadVec_.push_back(0x11);
+    ctx.launchModeMap_["old"].insert(0x22);
+    EXPECT_EQ(ctx.SetLaunchMode("next", HCOMM_LAUNCH_MODE_RESERVED), HCCL_E_RUNTIME);
+    EXPECT_EQ(ctx.launchTag_, "old");
+    EXPECT_EQ(ctx.mode_, HCOMM_LAUNCH_MODE_EAGER);
+    ASSERT_EQ(ctx.threadVec_.size(), 1);
+    EXPECT_EQ(ctx.threadVec_[0], 0x11);
+    ASSERT_EQ(ctx.launchModeMap_["old"].size(), 1);
+    EXPECT_EQ(ctx.launchModeMap_["old"].count(0x22), 1);
 }
