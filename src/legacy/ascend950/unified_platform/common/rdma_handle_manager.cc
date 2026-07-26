@@ -11,6 +11,7 @@
 #include "rdma_handle_manager.h"
 #include <mutex>
 
+#include "hcomm_lifetime_trace.h"
 #include "socket_handle_manager.h"
 #include "orion_adapter_rts.h"
 #include "orion_adapter_hccp.h"
@@ -21,6 +22,7 @@ namespace Hccl {
 
 RdmaHandleManager::RdmaHandleManager()
 {
+    HCOMM_LIFETIME_CTOR("RdmaHandleManager", this);
     rdmaHandleMap.resize(MAX_DEVICE_NUM);
     for (u32 i = 0; i < rdmaHandleMap.size(); ++i) {
         rdmaHandleMap[i].resize(LINK_PROTO_TYPE_NUM);
@@ -29,6 +31,7 @@ RdmaHandleManager::RdmaHandleManager()
 
 RdmaHandleManager::~RdmaHandleManager()
 {
+    HCOMM_LIFETIME_DTOR("RdmaHandleManager", this);
     DECTOR_TRY_CATCH("RdmaHandleManager", DestroyAll());
 }
 
@@ -290,6 +293,7 @@ constexpr u32 RDMA_HANDLE_INDEX = 2;
 
 void RdmaHandleManager::DestroyAll()
 {
+    HCOMM_LIFETIME_EVENT("DESTROY_ALL", "RdmaHandleManager::DestroyAll");
     if(destroyed.load()) {
         return;
     }

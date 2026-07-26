@@ -21,6 +21,7 @@
 #include "hccl/hccl_types.h"
 #include "hccl_communicator.h"
 #include "log.h"
+#include "hcomm_lifetime_trace.h"
 #include <hccl/hccl_types.h>
 #include "ccu_driver_handle.h"
 
@@ -67,6 +68,7 @@ using HcclCommInfoV2 = struct HcclCommInfoCtxV2 {
     CcuStatus ccuStatus;           // 管理ccu资源使用情况
 
     ~HcclCommInfoCtxV2() {
+        HCOMM_LIFETIME_DTOR_EXTRA("HcclCommInfoCtxV2", this, static_cast<int>(hcclGroupMap.size()));
         hcclGroupMap.clear();
         pComm = nullptr;
     }

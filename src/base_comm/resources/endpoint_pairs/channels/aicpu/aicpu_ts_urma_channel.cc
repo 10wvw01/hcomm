@@ -10,6 +10,7 @@
 
 #include "aicpu_ts_urma_channel.h"
 #include "endpoint.h"
+#include "hcomm_lifetime_trace.h"
 #include "orion_adpt_utils.h"
 #include "hcomm_c_adpt.h"
 #include "config_log.h"
@@ -25,10 +26,13 @@ namespace hcomm {
 constexpr uint16_t DEFAULT_LISTENING_PORT = 60001;
 
 AicpuTsUrmaChannel::AicpuTsUrmaChannel(EndpointHandle endpointHandle, const HcommChannelDesc &channelDesc):
-    endpointHandle_(endpointHandle), channelDesc_(channelDesc) {}
+    endpointHandle_(endpointHandle), channelDesc_(channelDesc) {
+    HCOMM_LIFETIME_CTOR("AicpuTsUrmaChannel", this);
+}
 
 AicpuTsUrmaChannel::~AicpuTsUrmaChannel()
 {
+    HCOMM_LIFETIME_DTOR("AicpuTsUrmaChannel", this);
     if (channelDesc_.socket == nullptr && socket_ != nullptr) {
         SocketMgr::GetInstance(devicePhyId_).PutSocket(socketConfig_, socket_);
         socket_ = nullptr;
