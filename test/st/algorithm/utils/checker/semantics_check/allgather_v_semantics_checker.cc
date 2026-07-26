@@ -42,11 +42,18 @@ HcclResult TaskCheckAllGatherVSemantics(std::map<RankId, RankMemorySemantics> &a
         RankId curRankId   = 0;
         u64    curDataSize = 0;
         for (auto &ele : allRankMemSemantics[rankId][BufferType::OUTPUT]) {
-            u64 inputSize = opParam.VDataDes.counts[curRankId] * CHECK_SIZE_TABLE[opParam.VDataDes.dataType];
-            while (!inputSize) {
+            while (curRankId < rankSize && opParam.VDataDes.counts[curRankId] == 0) {
                 curRankId++;
-                inputSize = opParam.VDataDes.counts[curRankId] * CHECK_SIZE_TABLE[opParam.VDataDes.dataType];
             }
+            if (curRankId >= rankSize) {
+                DataDumper::Global()->MarkInvalidSemantic(rankId, BufferType::OUTPUT, ele);
+                DataDumper::Global()->SetResultStatus(gui::ResultStatus::CHECK_FAILED_UNEXPECTED_SEMANTIC);
+                DUMP_AND_ERROR("[rankId:%u]Unexpected buffer semantic after all expected source-rank "
+                               "contributions have been consumed, cur buffer semantic is %s",
+                    rankId, ele.Describe().c_str());
+                return HcclResult::HCCL_E_PARA;
+            }
+            u64 inputSize = opParam.VDataDes.counts[curRankId] * CHECK_SIZE_TABLE[opParam.VDataDes.dataType];
 
             if (ele.startAddr != totalSize) {
                 DataDumper::Global()->SetResultStatus(gui::ResultStatus::CHECK_FAILED_MISSING_SEMANTIC);

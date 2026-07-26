@@ -1,5 +1,11 @@
-/*
- * Copyright (c) Huawei Technologies Co., Ltd. 2024-2024. All rights reserved.
+/**
+ * Copyright (c) 2026 Huawei Technologies Co., Ltd.
+ * This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+ * CANN Open Software License Agreement Version 2.0 (the "License").
+ * Please refer to the License for details. You may not use this file except in compliance with the License.
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+ * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+ * See LICENSE in the root of the software repository for the full text of the License.
  * Description: AllGatherV语义校验实现类
  */
 #include "allgather_v_semantics_checker.h"
@@ -38,11 +44,18 @@ HcclResult TaskCheckAllGatherVSemantics(std::map<RankId, RankMemorySemantics> &a
         RankId curRankId   = 0;
         u64    curDataSize = 0;
         for (auto &ele : allRankMemSemantics[rankId][BufferType::OUTPUT]) {
-            u64 inputSize = opParam.VDataDes.counts[curRankId] * CHECK_SIZE_TABLE[opParam.VDataDes.dataType];
-            while (!inputSize) {
+            while (curRankId < rankSize && opParam.VDataDes.counts[curRankId] == 0) {
                 curRankId++;
-                inputSize = opParam.VDataDes.counts[curRankId] * CHECK_SIZE_TABLE[opParam.VDataDes.dataType];
             }
+            if (curRankId >= rankSize) {
+                DataDumper::Global()->MarkInvalidSemantic(rankId, BufferType::OUTPUT, ele);
+                DataDumper::Global()->SetResultStatus(gui::ResultStatus::CHECK_FAILED_UNEXPECTED_SEMANTIC);
+                DUMP_AND_ERROR("[rankId:%u]Unexpected buffer semantic after all expected source-rank "
+                               "contributions have been consumed, cur buffer semantic is %s",
+                    rankId, ele.Describe().c_str());
+                return HcclResult::HCCL_E_PARA;
+            }
+            u64 inputSize = opParam.VDataDes.counts[curRankId] * CHECK_SIZE_TABLE[opParam.VDataDes.dataType];
 
             if (ele.startAddr != totalSize) {
                 DataDumper::Global()->SetResultStatus(gui::ResultStatus::CHECK_FAILED_MISSING_SEMANTIC);
