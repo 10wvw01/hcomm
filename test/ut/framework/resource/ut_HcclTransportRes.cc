@@ -24,6 +24,8 @@
 #include "coll_alg_param.h"
 #include "device_capacity.h"
 #include "transport_pub.h"
+#include "transport_base_pub.h"
+#include "channel_manager.h"
 #include "rank_consistentcy_checker.h"
 #include "aicpu_operator_pub.h"
 #undef private
@@ -49,6 +51,82 @@ static HcclResult MockGetAlgInfo_OtherAlg(HcclCommunicator *, const std::string 
     algName = "RunAllReduceRing";
     newTag = "test_tag_RunAllReduceRing_device";
     return HCCL_SUCCESS;
+}
+
+class FakeTransportBaseForChannelManagerTest : public TransportBase {
+public:
+    FakeTransportBaseForChannelManagerTest(
+        const std::unique_ptr<NotifyPool> &notifyPool, MachinePara &machinePara)
+        : TransportBase(nullptr, notifyPool, machinePara, std::chrono::milliseconds(0))
+    {}
+
+    HcclResult GetLocalMemDetails(UserMemType memType, MemDetails &memDetails) override
+    {
+        static_cast<void>(memType);
+        memDetails = {};
+        return HCCL_SUCCESS;
+    }
+
+    HcclResult GetRemoteMem(UserMemType memType, void **remotePtr) override
+    {
+        static_cast<void>(memType);
+        *remotePtr = nullptr;
+        return HCCL_SUCCESS;
+    }
+
+    HcclResult GetRemoteMemKey(UserMemType memType, uint32_t *remoteMemKey) override
+    {
+        static_cast<void>(memType);
+        *remoteMemKey = 0;
+        return HCCL_SUCCESS;
+    }
+
+    HcclResult GetRemoteMemSize(UserMemType memType, u64 &size) override
+    {
+        static_cast<void>(memType);
+        size = 0;
+        return HCCL_SUCCESS;
+    }
+
+    HcclResult GetIndOpRemoteMemDetails(
+        MemDetails **remoteMem, uint32_t *memNum, HcclMemType memType) override
+    {
+        if (memType == HcclMemType::HCCL_MEM_TYPE_HOST) {
+            *remoteMem = hostMem_;
+            *memNum = 2;
+            return HCCL_SUCCESS;
+        }
+        if (memType == HcclMemType::HCCL_MEM_TYPE_DEVICE) {
+            *remoteMem = deviceMem_;
+            *memNum = 5;
+            return HCCL_SUCCESS;
+        }
+        return HCCL_E_PARA;
+    }
+
+    HcclResult GetLocalNotifyValueAddrKey(std::vector<AddrKey> &notifyValue) override
+    {
+        static_cast<void>(notifyValue);
+        return HCCL_E_INTERNAL;
+    }
+
+private:
+    MemDetails hostMem_[2]{};
+    MemDetails deviceMem_[5]{};
+};
+
+TEST(ChannelManagerTest, ut_BuildOpRemoteChannelRoceResParam_When_HostAndDeviceMemCountsDiffer_Expect_SeparateCounts)
+{
+    ChannelManager channelManager;
+    std::unique_ptr<NotifyPool> notifyPool;
+    MachinePara machinePara{};
+    LINK link = std::make_shared<Transport>(
+        new FakeTransportBaseForChannelManagerTest(notifyPool, machinePara));
+    HcclIndOpChannelRemoteResV2 remoteRes{};
+
+    EXPECT_EQ(channelManager.BuildOpRemoteChannelRoceResParam(link, remoteRes), HCCL_E_INTERNAL);
+    EXPECT_EQ(remoteRes.channelRoce.remoteUserHostMemCount, 2);
+    EXPECT_EQ(remoteRes.channelRoce.remoteUserDeviceMemCount, 5);
 }
 
 class HcclTransportResTest : public testing::Test {
