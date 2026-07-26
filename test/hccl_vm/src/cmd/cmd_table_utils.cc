@@ -200,9 +200,9 @@ void CmdTableShow(std::string &tableName)
     } else if (tableName == "EventSyncTask") {
         auto tables = RunnerDB::GetByPred<sim::EventSyncTask>([](const sim::EventSyncTask &) { return true; });
         PrintTable<sim::EventSyncTask>(
-            "| id | excute_time_ms | finish_time_ms | op_timeout_s |", tables, [](const sim::EventSyncTask &tmp) {
-                return "| " + std::to_string(tmp.id) + " | " + std::to_string(tmp.excute_time_ms) + " | " +
-                       std::to_string(tmp.finish_time_ms) + " | " + std::to_string(tmp.op_timeout_s) + " |";
+            "| id | execute_time_ms | finish_time_ms | op_timeout_s |", tables, [](const sim::EventSyncTask &tmp) {
+                return "| " + std::to_string(tmp.id) + " | " + std::to_string(tmp.execute_time_ms) + " | "
+                       + std::to_string(tmp.finish_time_ms) + " | " + std::to_string(tmp.op_timeout_s) + " |";
             });
     } else if (tableName == "Notify") {
         auto tables = RunnerDB::GetByPred<sim::Notify>([](const sim::Notify &) { return true; });

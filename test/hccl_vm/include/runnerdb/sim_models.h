@@ -210,7 +210,7 @@ typedef struct {
 
 typedef struct {
     uint64_t id;  // PK
-    uint64_t excute_time_ms;
+    uint64_t execute_time_ms;
     uint64_t finish_time_ms;
     uint32_t op_timeout_s;
 } EventSyncTask;

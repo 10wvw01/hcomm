@@ -476,7 +476,8 @@ int QueryCompositeOpDetailBySyncIter(uint32_t syncIter, std::map<uint32_t, std::
 // Query Single APIs
 // ============================================================
 
-int QueryNewestOpDeatailIdByPid(uint64_t pid, uint32_t& OpDetailId) {
+int QueryNewestOpDetailIdByPid(uint64_t pid, uint32_t &opDetailId)
+{
     const std::string sql = "SELECT id FROM opDetails WHERE pid = ? ORDER BY id DESC LIMIT 1";
     std::vector<Value> params = {(int64_t)pid};
     std::vector<std::vector<std::string>> rows;
@@ -489,7 +490,7 @@ int QueryNewestOpDeatailIdByPid(uint64_t pid, uint32_t& OpDetailId) {
         return -1;
     }
 
-    OpDetailId = std::stoull(rows[0][0]);
+    opDetailId = std::stoull(rows[0][0]);
     return 0;
 }
 
