@@ -212,12 +212,15 @@ endif()
 # 将 ccl_kernel.ini 转换为 json 格式
 add_custom_command(
     OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/ccl_kernel.json
-    COMMAND ${HI_PYTHON} ${HCOMM_DIR}/cmake/scripts/parser_ini.py
-                         ${CMAKE_CURRENT_LIST_DIR}/device/framework/ccl_kernel.ini
-                         ${CMAKE_CURRENT_BINARY_DIR}/ccl_kernel.json
-    WORKING_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}
-    COMMENT "Generating ccl_kernel.json"
- 	VERBATIM
+  COMMAND ${HI_PYTHON} ${HCOMM_DIR}/cmake/scripts/parser_ini.py
+                       ${CMAKE_CURRENT_LIST_DIR}/device/framework/ccl_kernel.ini
+                       ${CMAKE_CURRENT_BINARY_DIR}/ccl_kernel.json
+  DEPENDS
+    ${HCOMM_DIR}/cmake/scripts/parser_ini.py
+    ${CMAKE_CURRENT_LIST_DIR}/device/framework/ccl_kernel.ini
+  WORKING_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}
+  COMMENT "Generating ccl_kernel.json"
+  VERBATIM
 )
 add_custom_target(ccl_kernel_json ALL
     DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/ccl_kernel.json

@@ -89,12 +89,15 @@ install(TARGETS ccl_dpu
 # 将 ccl_dpu.ini 转换为 json 格式
 add_custom_command(
     OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/libccl_dpu.json
-    COMMAND ${HI_PYTHON} ${HCOMM_DIR}/cmake/scripts/parser_ini.py
-                         ${CMAKE_CURRENT_LIST_DIR}/framework/communicator/hostdpu/ccl_dpu.ini
-                         ${CMAKE_CURRENT_BINARY_DIR}/libccl_dpu.json
-    WORKING_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}
-    COMMENT "Generating libccl_dpu.json"
-    VERBATIM
+  COMMAND ${HI_PYTHON} ${HCOMM_DIR}/cmake/scripts/parser_ini.py
+                       ${CMAKE_CURRENT_LIST_DIR}/framework/communicator/hostdpu/ccl_dpu.ini
+                       ${CMAKE_CURRENT_BINARY_DIR}/libccl_dpu.json
+  DEPENDS
+    ${HCOMM_DIR}/cmake/scripts/parser_ini.py
+    ${CMAKE_CURRENT_LIST_DIR}/framework/communicator/hostdpu/ccl_dpu.ini
+  WORKING_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}
+  COMMENT "Generating libccl_dpu.json"
+  VERBATIM
 )
 add_custom_target(ccl_dpu_json ALL
     DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/libccl_dpu.json

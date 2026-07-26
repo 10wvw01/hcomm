@@ -47,12 +47,15 @@ target_link_libraries(aicpu_custom PRIVATE
 # 将 aicpu_custom.ini 转换为 json 格式
 add_custom_command(
     OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/libaicpu_custom.json
-    COMMAND ${HI_PYTHON} ${HCOMM_DIR}/cmake/scripts/parser_ini.py
-                         ${CMAKE_CURRENT_LIST_DIR}/device/framework/aicpu_custom.ini
-                         ${CMAKE_CURRENT_BINARY_DIR}/libaicpu_custom.json
-    WORKING_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}
-    COMMENT "Generating libaicpu_custom.json"
- 	VERBATIM
+  COMMAND ${HI_PYTHON} ${HCOMM_DIR}/cmake/scripts/parser_ini.py
+                       ${CMAKE_CURRENT_LIST_DIR}/device/framework/aicpu_custom.ini
+                       ${CMAKE_CURRENT_BINARY_DIR}/libaicpu_custom.json
+  DEPENDS
+    ${HCOMM_DIR}/cmake/scripts/parser_ini.py
+    ${CMAKE_CURRENT_LIST_DIR}/device/framework/aicpu_custom.ini
+  WORKING_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}
+  COMMENT "Generating libaicpu_custom.json"
+  VERBATIM
 )
 add_custom_target(aicpu_custom_json ALL
     DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/libaicpu_custom.json
