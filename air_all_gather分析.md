@@ -40,6 +40,8 @@
 | 层次 | 关键文件 | 关键职责 |
 |---|---|---|
 | 算法选择 | `src/algorithm/impl/operator/all_gather_operator.cc` | 910B 下根据 AIV 配置、拓扑、数据量、工作流模式选择 AIV executor；OP_BASE 小数据阈值与核内 700 KiB 阈值一致 |
+| 小包 block 配置 | `src/algorithm/impl/coll_executor/coll_all_gather/coll_all_gather_mesh_aiv_smallcount_executor.cc` | `CalNumBlocks` 在 910B OP_BASE 下设置 `numBlocks = rankSize` |
+| 大包 block 配置 | `src/algorithm/impl/coll_executor/coll_all_gather/coll_all_gather_mesh_aiv_executor.cc` | `CalNumBlocks` 在 910B OP_BASE 下设置 `numBlocks = rankSize + 1` |
 | Kernel 注册/下发 | `src/algorithm/impl/hccl_aiv.cc` | 将 AllGather 数据类型映射到 `aiv_all_gather_*`，组装 `AivKernelArgs`，用 `aclrtLaunchKernelWithHostArgs` 下发 `numBlocks` |
 | Kernel 入口 | `src/algorithm/base/alg_aiv_template/aiv_communication.h` | 宏展开出各数据类型入口，并按模式、RDMA、数据量、设备类型分发 |
 | 公共搬运与同步 | `src/algorithm/base/alg_aiv_template/aiv_communication_base.h` | 地址数组、UB queue、GM↔UB↔GM 拷贝、flag 地址计算、1→N/N→1 同步、计数器 |
@@ -157,7 +159,7 @@ flowchart TD
 | `rank / rankSize` | 当前 rank 和通信域 rank 数 |
 | `len` | 每个 rank 输入元素个数 |
 | `tag` | 本次调用代际号，也是绝大多数 flag 的期望值 |
-| `numBlocks` | 实际启动的 AIV block 数 |
+| `numBlocks` | **当前一张 NPU 上**实际启动的 AIV block 数，不是整个通信域所有卡的 block 总数 |
 | `isOpBase` | 单算子模式或图模式 |
 | `bufferSize` | 大数据 OP_BASE 每轮可用 CCL 缓冲容量 |
 | `aivRdmaStep` | RDMA 编排步骤；非负表示走 RDMA 分支 |
@@ -356,6 +358,29 @@ sequenceDiagram
 - 一旦可见，每个消费者直接拉取，不需要发布者逐个发送。
 - 该路径没有显式尾部 N→1 ACK；它依靠调用代际和双数据区 ping-pong 避免紧邻调用覆盖同一数据区。是否能够安全复用还依赖上层对 kernel 完成和下一次调用的顺序约束。
 
+### 8.3 小包启动多少个 block
+
+执行器 `CollAllGatherMeshAivSmallCountExecutor::CalNumBlocks` 在 910B OP_BASE 下设置：
+
+```cpp
+numBlocks = rankSize;
+```
+
+因此，设通信域大小为 `N = rankSize`：
+
+- **每张 NPU 启动 N 个 block**；
+- 单机 8 rank 时，**每张卡启动 8 个 block**；
+- 8 张卡各自启动一次 kernel，所以全机同时存在 8 × 8 = 64 个 block 实例，但核参数中的 `numBlocks` 仍然是每卡的 8，而不是 64。
+
+每个 block 的含义是“负责一个 source rank 的完整数据片”：
+
+| 当前卡上的 block | `target/source rank` | 职责 |
+|---|---:|---|
+| `blockIdx = i, i != rank` | rank i | 等待 rank i 发布数据，然后把 `GM_IN[i]` 整片拉到本卡 `output[i]` |
+| `blockIdx = rank` | 本 rank | 把本卡 input 发布到 `GM_IN[rank]`，通知其他卡，同时完成本地 `output[rank]` |
+
+这里的 block 没有继续把一个 source rank 的消息拆成多个空间分片；单个 block 内部会按 UB 容量循环多次 `DataCopy`，但逻辑归属仍然是同一个 source rank。
+
 ---
 
 ## 9. OP_BASE 大数据路径
@@ -444,17 +469,87 @@ sequenceDiagram
 - 双向 `DataSignal` 保证一对 rank 对彼此的数据读取都已结束。
 - N→1 原子完成计数保证本 rank 的共享 CCL 数据不会在本地所有远端任务未完成时结束生命周期。
 
-### 9.6 block 映射
+### 9.6 大包启动多少个 block
 
-- `numBlocks == rankSize`：
-  - 每个 block 对应一个目标 rank；
-  - 本 rank 发布 block还负责本地 output 槽位。
-- `numBlocks > rankSize`：
-  - `blockIdx < rankSize` 的第一组负责发布和远端拉取；
-  - `blockIdx >= rankSize` 的额外 block 进入本地 `input → output[rank]` 分支；
-  - 其设计目的显然是让本地槽位拷贝与通信拷贝重叠。
-  
-需要注意：该模板没有在此处分配或校验“额外 block 的精确数量”，且所有额外 block 执行相同本地拷贝；实际启动维度必须由上层 executor 保证合理。本文不依据未读取到的测试代码推断其固定值。
+执行器 `CollAllGatherMeshAivExecutor::CalNumBlocks` 在 910B OP_BASE 下明确执行：
+
+```cpp
+numBlocks = rankSize;
+numBlocks += 1;
+```
+
+因此，设 `N = rankSize`：
+
+- **每张 NPU 启动 N + 1 个 block**；
+- 单机 8 rank 时，**每张卡启动 9 个 block**；
+- 全机 8 张卡合计是 8 × 9 = 72 个 block 实例。
+
+大包中的 block 分工如下：
+
+| block 范围 | 数量 | 职责 |
+|---|---:|---|
+| `blockIdx = 0 ... N-1` | N 个 | 每个 block 与一个 `targetRank = blockIdx` 对应 |
+| 其中 `blockIdx == rank` | 1 个 | 本 rank 的发布/生产 block：把 input 分批写到本地 CCL，发布进度，并等待本卡其余远端拉取 block 全部完成 |
+| 其中 `blockIdx != rank` | N-1 个 | 远端拉取 block：持续读取目标 rank 的进度，把新增批次拉到 `output[targetRank]`，最后做握手和完成计数 |
+| `blockIdx = N` | 1 个 | 额外的本地拷贝 block：专门执行 `input → output[rank]` |
+
+这一个额外 block 是大包和小包 block 设计的关键差异：
+
+- 小包中，`blockIdx == rank` 同时承担“发布本地数据”和“写本地 output 槽位”；
+- 大包中，发布 block 要持续执行分批发布、进度更新和结束等待；
+- 因此 executor 多启动一个 block，把本地 `input → output[rank]` 独立出来，使本地拷贝可以与远端通信及本地 CCL 发布并行。
+
+`ProcessProxy` 也与此配置对应：
+
+```cpp
+if (numBlocks_ == rankSize_) {
+    ProcessSingleRanksizeCore(...);
+} else {
+    Process(...);
+}
+```
+
+910B OP_BASE 大包实际传入 `rankSize + 1`，所以进入 `Process`。在 `Process` 中只有 `blockIdx >= rankSize` 才执行本地拷贝；由于 executor 精确只增加 1，因此实际只有 `blockIdx == rankSize` 这一个额外 block，不存在多个额外 block 重复写本地槽位的问题。
+
+### 9.7 8 rank 下的直观映射
+
+以当前卡为 rank 3 为例。
+
+#### 小包：8 个 block
+
+```text
+block 0  拉 rank 0 → output[0]
+block 1  拉 rank 1 → output[1]
+block 2  拉 rank 2 → output[2]
+block 3  发布本卡 input 到 CCL，并写 output[3]
+block 4  拉 rank 4 → output[4]
+block 5  拉 rank 5 → output[5]
+block 6  拉 rank 6 → output[6]
+block 7  拉 rank 7 → output[7]
+```
+
+#### 大包：9 个 block
+
+```text
+block 0  流式拉 rank 0 → output[0]
+block 1  流式拉 rank 1 → output[1]
+block 2  流式拉 rank 2 → output[2]
+block 3  分批发布本卡 input 到 CCL，并等待完成聚合
+block 4  流式拉 rank 4 → output[4]
+block 5  流式拉 rank 5 → output[5]
+block 6  流式拉 rank 6 → output[6]
+block 7  流式拉 rank 7 → output[7]
+block 8  本卡 input → output[3]
+```
+
+### 9.8 block 与“数据批次”的区别
+
+不要把 block 数和 95 KiB/190 KiB 的搬运批次混为一谈：
+
+- **block** 是 kernel 启动时分配的并行执行实例，主要按 source/target rank 分工；
+- **批次** 是一个 block 内部因为 UB 容量有限而进行的循环搬运粒度；
+- 小包每个 source rank 仍由一个 block 负责，但 `CpGM2GM` 可能按最多 190 KiB 多轮搬运；
+- 大包每个 source rank 仍主要由一个 block 负责，但使用 95 KiB 双缓冲批次，并每 8 批约 760 KiB 发布一次进度。
 
 ---
 
@@ -473,6 +568,8 @@ sequenceDiagram
   3. 拉取 `GM_IN[targetRank]` → `output[targetRank]`；
   4. `Record(DataSignal)`；
   5. `Wait(DataSignal)`。
+
+910B 非 OP_BASE 图模式的 executor 不增加额外 block，通常使用 `rankSize` 个 block：本 rank 对应 block 直接完成本地 output，其他 block 分别负责一个远端 source rank。
 
 ```mermaid
 sequenceDiagram
@@ -521,6 +618,20 @@ dstRank          = blockIdx / blockNumPerGroup;
 1. 按 32B 对齐计算 `avgLengthPerSlice`；
 2. 得到自己的 `blockOffset` 和实际 `count`；
 3. 只处理该分片。
+
+在 910_93 非 OP_BASE 模式下，executor 优先选择：
+
+```text
+numBlocks = rankSize × 4
+```
+
+若该值超过 `MAX_NUM_BLOCKS = 48`，则改为：
+
+```text
+numBlocks = rankSize × 3
+```
+
+如果可用 AIV 核数量更少，还会向下调整为不超过可用核数的最大 `rankSize` 整数倍。以 8 rank 为例，优先启动 32 个 block，即每个目标 rank 对应 4 个分片 block。
 
 ### 11.2 不超过 760 KiB
 
@@ -631,7 +742,7 @@ flowchart TD
 output[targetRank * len + 本 block 分片范围]
 ```
 
-不同 target rank 或不同 slice 的写区间不重叠，因此数据写入不需要原子操作。
+不同 target rank 或不同 slice 的写区间不重叠，因此数据写入不需要原子操作。大包额外 block 仅写 `output[rank]`，而第一组 N 个 block 中的本 rank 发布 block不再写本地 output，因此也不存在写冲突。
 
 ### 14.2 数据先于就绪 flag
 
@@ -674,7 +785,15 @@ output[targetRank * len + 本 block 分片范围]
 
 rankSize 个 block 即可让所有来源并行；A3 进一步通过 `numBlocks/rankSize` 把单来源拆成多个数据分片，提高大消息并行度。
 
-### 15.3 大数据的流式可见性
+### 15.3 大数据额外本地拷贝 block
+
+910B OP_BASE 大包使用 `rankSize + 1` 个 block。额外 block 将本地 output 拷贝从发布 block 中拆出，使以下三类工作具备并行条件：
+
+1. 本地 input 分批发布到 CCL；
+2. N-1 个远端 source rank 的流式拉取；
+3. 本地 input 写入 `output[rank]`。
+
+### 15.4 大数据的流式可见性
 
 进度 flag 每 8 个 95 KiB 批次发布一次：
 
@@ -682,7 +801,7 @@ rankSize 个 block 即可让所有来源并行；A3 进一步通过 `numBlocks/r
 - 发布太稀疏会降低生产/消费重叠；
 - 当前选择相当于约每 760 KiB 发布一次进度，尾批强制发布。
 
-### 15.4 双缓冲
+### 15.5 双缓冲
 
 双缓冲允许：
 
@@ -690,7 +809,7 @@ rankSize 个 block 即可让所有来源并行；A3 进一步通过 `numBlocks/r
 - 另一个 UB buffer 为后续 MTE2 读入准备；
 - 减少同一 buffer 的严格串行依赖。
 
-### 15.5 控制 flag 与数据分离
+### 15.6 控制 flag 与数据分离
 
 同步 flag 放在固定偏移的控制区，数据放在 CCL 数据区：
 
@@ -698,7 +817,7 @@ rankSize 个 block 即可让所有来源并行；A3 进一步通过 `numBlocks/r
 - 32B/512B 粒度降低相邻 flag 干扰；
 - 多种同步语义通过独立 offset 区分。
 
-### 15.6 可能的性能瓶颈
+### 15.7 可能的性能瓶颈
 
 1. 所有 rank 同时 pull 同一发布者时，发布者侧 HCCS/内存读带宽可能形成热点。
 2. flag 轮询是忙等，数据未就绪时间过长会占用 MTE2/Scalar 调度。
@@ -733,6 +852,7 @@ if (isOpBase) {
 ### 16.2 小数据
 
 ```cpp
+// numBlocks = rankSize
 target = blockIdx;
 
 if (target == rank) {
@@ -750,6 +870,7 @@ if (target == rank) {
 ### 16.3 大数据
 
 ```cpp
+// numBlocks = rankSize + 1
 if (blockIdx == rank) {
     for each 95KiB batch:
         copy(input_batch, local_CCL_batch);
@@ -758,7 +879,8 @@ if (blockIdx == rank) {
             publish(tag + preparedBatchCount);
 
     wait(sum_of_local_consumer_completion == (rankSize - 1) * tag);
-} else {
+} else if (blockIdx < rankSize) {
+    target = blockIdx;
     while (processed < totalBatches) {
         prepared = poll(target_progress) - tag;
         if (prepared > processed)
@@ -767,6 +889,9 @@ if (blockIdx == rank) {
 
     pairwise_done_handshake(target, tag);
     atomic_add(local_completion, tag);
+} else {
+    // 唯一的额外 block：blockIdx == rankSize
+    copy(input, output[rank]);
 }
 ```
 
@@ -778,20 +903,23 @@ if (blockIdx == rank) {
 
 1. **入口选择层**：按工作流、RDMA、数据量、设备类型选择专用模板。
 2. **地址/并发层**：Host 传入所有 rank 的 CCL 窗口；block 按目标 rank 或分片并行。
-3. **数据层**：以 `DataCopy` 完成 `GM→UB→GM`，小数据单次搬运，大数据双缓冲分批流水。
+3. **数据层**：以 `DataCopy` 完成 `GM→UB→GM`，小数据单次发布，大数据双缓冲分批流水。
 4. **控制层**：以 GM flag、精确 tag、MTE/Scalar 硬事件、点对点握手和原子聚合保证可见性及缓冲生命周期。
 
-对单机 8 卡 910B 全 HCCS 场景，最典型的理解是：
+对单机 8 卡 910B 全 HCCS 场景：
 
 ```text
-每个 rank：
-  把自己的输入发布到本地可被其他卡访问的 CCL_IN
-  + 用一个 block 负责一个 source rank
-  + 等 source rank 数据就绪
-  + 从 source CCL_IN 拉取到本地 output[source]
+小包：每卡 8 个 block
+  - 1 个 block 对应 1 个 source rank
+  - 本 rank 对应 block兼做发布和本地 output 拷贝
+
+大包：每卡 9 个 block
+  - 前 8 个 block仍然按 source rank 分工
+  - 本 rank 对应 block专门做流式发布和完成等待
+  - 额外第 9 个 block专门写本地 output 槽位
 ```
 
-小消息追求低控制开销；大消息通过进度发布和双缓冲实现生产—消费重叠；图模式用双边 rendezvous 明确数据生命周期；RDMA 分支则把本核定位为跨 server 数据完成后的本地汇聚阶段。
+小消息追求低控制开销；大消息通过进度发布、双缓冲和额外本地拷贝 block 实现生产—消费—本地写出的重叠；图模式用双边 rendezvous 明确数据生命周期；RDMA 分支则把本核定位为跨 server 数据完成后的本地汇聚阶段。
 
 ---
 
@@ -799,6 +927,8 @@ if (blockIdx == rank) {
 
 以下均为 `9.0.0` 分支生产代码，分析未以测试代码为依据：
 
+- [`src/algorithm/impl/coll_executor/coll_all_gather/coll_all_gather_mesh_aiv_smallcount_executor.cc`](src/algorithm/impl/coll_executor/coll_all_gather/coll_all_gather_mesh_aiv_smallcount_executor.cc)
+- [`src/algorithm/impl/coll_executor/coll_all_gather/coll_all_gather_mesh_aiv_executor.cc`](src/algorithm/impl/coll_executor/coll_all_gather/coll_all_gather_mesh_aiv_executor.cc)
 - [`src/algorithm/base/alg_aiv_template/aiv_communication.h`](src/algorithm/base/alg_aiv_template/aiv_communication.h)
 - [`src/algorithm/base/alg_aiv_template/aiv_communication_base.h`](src/algorithm/base/alg_aiv_template/aiv_communication_base.h)
 - [`src/algorithm/base/alg_aiv_template/aiv_interface/sync_interface.h`](src/algorithm/base/alg_aiv_template/aiv_interface/sync_interface.h)
