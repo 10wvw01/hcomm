@@ -940,3 +940,874 @@ if (blockIdx == rank) {
 - [`src/algorithm/base/alg_aiv_template/aiv_all_gather_910B_rdma_graph.h`](src/algorithm/base/alg_aiv_template/aiv_all_gather_910B_rdma_graph.h)
 - [`src/algorithm/impl/hccl_aiv.cc`](src/algorithm/impl/hccl_aiv.cc)
 - [`src/algorithm/impl/operator/all_gather_operator.cc`](src/algorithm/impl/operator/all_gather_operator.cc)
+
+---
+
+## 19. 910B 单机 8 卡全 HCCS：单 rank 256 MiB 大包逐层流转
+
+本章只分析如下确定场景：
+
+- 硬件：Ascend 910B，单机 8 卡，卡间全 HCCS 互联；
+- 通信域：`rankSize = 8`；
+- 工作流：`HCCL_WORKFLOW_MODE_OP_BASE`；
+- 单 rank 输入数据量：`256 MiB = 268,435,456 bytes`；
+- AIV 模式已启用，数据类型属于 `IsSupportAIVCopy` 支持范围；
+- 单机路径，`aivRdmaStep = -1`，因此不进入 AIV-RDMA 分支。
+
+这里的 256 MiB 指 **每个 rank 的输入大小**，不是 8 个 rank 的总输入大小。因而：
+
+```text
+每卡 input  = 256 MiB
+每卡 output = 8 × 256 MiB = 2048 MiB = 2 GiB
+全机 input  = 8 × 256 MiB = 2 GiB
+全机 output = 8 × 2 GiB   = 16 GiB
+```
+
+数据类型只改变 `len` 的元素个数，不改变本章按字节描述的切片过程。例如：
+
+| 类型 | `sizeof(T)` | 256 MiB 对应 `len` |
+|---|---:|---:|
+| `int8_t / uint8_t` | 1 | 268,435,456 |
+| `half / bfloat16_t / int16_t` | 2 | 134,217,728 |
+| `float / int32_t / uint32_t` | 4 | 67,108,864 |
+
+### 19.1 第一步：算法选择为何进入 `AllGatherMeshAivExecutor`
+
+#### 证据 1：AIV 的入口上限和小包阈值
+
+文件：`src/algorithm/pub_inc/hccl_aiv.h`
+
+```cpp
+constexpr u64 AIV_ALL_GATHER_SMALL_SIZE = 700 * 1024;
+constexpr u64 AIV_BIG_SIZE = 256 * 1024 * 1024;
+```
+
+#### 证据 2：910B AllGather 的 AIV executor 选择
+
+文件：`src/algorithm/impl/operator/all_gather_operator.cc`
+
+```cpp
+bool isAivMode = topoMatcher_->GetAivModeConfig()
+    && isSingleMeshAggregation_
+    && IsSupportAIVCopy(param.DataDes.dataType)
+    && (dataSize <= AIV_BIG_SIZE || isOnlyAiv);
+
+if (isAivMode) {
+    if (workflowMode_ == HCCL_WORKFLOW_MODE_OP_BASE &&
+        dataSize <= AIV_ALL_GATHER_SMALL_SIZE) {
+        algName = "AllGatherMeshAivSmallCountExecutor";
+    } else {
+        algName = "AllGatherMeshAivExecutor";
+    }
+    return HCCL_SUCCESS;
+}
+```
+
+对 256 MiB 代入：
+
+```text
+dataSize = 256 MiB
+256 MiB <= AIV_BIG_SIZE          成立，注意源码是 <=
+256 MiB <= 700 KiB               不成立
+```
+
+所以，在前述 AIV 配置条件成立时，算法选择结果是：
+
+```text
+AllGatherMeshAivExecutor
+```
+
+必须强调：**“8 卡全 HCCS”本身不自动保证进入 AIV**。还需要 `GetAivModeConfig()`、单 mesh 聚合和支持的数据类型等条件成立。本章分析的是这些条件已经成立、最终确实流转到 `aiv_all_gather_910b_bigdata` 的路径。
+
+### 19.2 第二步：executor 建立什么内存地址表
+
+#### 证据 3：OP_BASE 使用 CCL input 和 AIV output 资源
+
+文件：`src/algorithm/impl/coll_executor/coll_all_gather/coll_all_gather_mesh_aiv_executor.cc`
+
+```cpp
+if (workflowMode_ == HCCL_WORKFLOW_MODE_OP_BASE) {
+    inputType = TransportMemType::CCL_INPUT;
+    outputType = TransportMemType::AIV_OUTPUT;
+}
+```
+
+同一文件的 `Orchestrate`：
+
+```cpp
+execMem.inputPtr = param.inputPtr;
+execMem.outputPtr = param.outputPtr;
+execMem.inputMem = algRes.cclInputMem;
+execMem.outputMem = algRes.aivOutputMem;
+```
+
+这四个地址不要混淆：
+
+| 地址 | 256 MiB 场景中的含义 |
+|---|---|
+| `inputPtr` | 当前 rank 的用户输入，大小 256 MiB |
+| `outputPtr` | 当前 rank 的用户最终输出，大小 2 GiB |
+| `cclInputMem` | 当前 rank 用于向其他卡发布数据的可跨卡访问窗口，核内成为 `GM_IN[rank]` |
+| `aivOutputMem` | 当前 rank 的 AIV 控制/flag 窗口，核内成为 `GM_OUT[rank]` |
+
+#### 证据 4：收集 8 个 rank 的远端窗口地址
+
+```cpp
+for (u32 i = 0; i < localRankSize; i++) {
+    if (i != localRank) {
+        level0CommInfo.links[i]->GetRemoteMem(
+            UserMemType::INPUT_MEM, &(buffersIn[i]));
+        level0CommInfo.links[i]->GetRemoteMem(
+            UserMemType::OUTPUT_MEM, &(buffersOut[i]));
+    } else {
+        buffersIn[i] = execMem.inputMem.ptr();
+        buffersOut[i] = execMem.outputMem.ptr();
+    }
+}
+```
+
+因此每张卡启动 kernel 时，都拿到两张长度至少为 8 的地址表：
+
+```text
+buffersIn[0..7]  -> 各 rank 的 CCL input 数据窗口
+buffersOut[0..7] -> 各 rank 的 AIV 控制窗口
+```
+
+AIV kernel 初始化后对应：
+
+```text
+GM_IN[0..7]  = buffersIn[0..7]
+GM_OUT[0..7] = buffersOut[0..7]
+```
+
+这就是全 HCCS pull 模型的地址基础：当前卡上的 block 可以按 source rank 直接索引远端 `GM_IN[sourceRank]`。
+
+### 19.3 256 MiB 时每张卡的实际内存布局
+
+设当前卡是 rank `r`，用户输入基址为 `I_r`，输出基址为 `O_r`，本卡 CCL input 基址为 `C_r`，AIV 控制窗口基址为 `F_r`。
+
+```text
+用户输入：
+I_r + 0 MiB  -------------------------------------
+            本 rank 原始数据，256 MiB
+I_r + 256 MiB ------------------------------------
+
+用户输出：总计 2 GiB
+O_r +   0 MiB : rank 0 的 256 MiB
+O_r + 256 MiB : rank 1 的 256 MiB
+O_r + 512 MiB : rank 2 的 256 MiB
+O_r + 768 MiB : rank 3 的 256 MiB
+O_r +1024 MiB : rank 4 的 256 MiB
+O_r +1280 MiB : rank 5 的 256 MiB
+O_r +1536 MiB : rank 6 的 256 MiB
+O_r +1792 MiB : rank 7 的 256 MiB
+O_r +2048 MiB : 结束
+
+CCL 数据窗口：
+C_r + 0 ------------------------------------------
+        当前外层轮次的数据，大小不超过 bufferSize
+C_r + bufferSize ---------------------------------
+
+AIV 控制窗口：
+F_r + 固定偏移：DataSignal、批次进度、N→1 完成计数等
+```
+
+关键点是：
+
+1. 最终 2 GiB 输出直接写用户 `outputPtr`；
+2. `CCL_INPUT` 只是可复用的通信中转窗口，不是最终输出；
+3. 如果 CCL 窗口小于 256 MiB，同一段 `C_r[0, bufferSize)` 会被多轮复用；
+4. 每轮通过 `curOutput` 偏移，把数据写入最终 output 中正确的 256 MiB rank 槽位。
+
+### 19.4 第三步：每张卡启动 9 个 block
+
+#### 证据 5：大包 executor 的 block 数计算
+
+文件：`coll_all_gather_mesh_aiv_executor.cc`
+
+```cpp
+numBlocks = rankSize;
+
+bool isOpBase =
+    (GetWorkflowMode() == HCCL_WORKFLOW_MODE_OP_BASE);
+if (isOpBase) {
+    numBlocks += 1;
+}
+```
+
+代入 `rankSize = 8`：
+
+```text
+numBlocks = 8 + 1 = 9
+```
+
+#### 证据 6：该数值作为 kernel block 维度下发
+
+文件：`src/algorithm/impl/hccl_aiv.cc`
+
+```cpp
+aclrtLaunchKernelWithHostArgs(
+    funcHandle,
+    resourceArgs.numBlocks,
+    resourceArgs.stream,
+    &cfg, args, argsSize, nullptr, 0);
+```
+
+因此：
+
+```text
+每张卡：一次 kernel launch，启动 9 个 AIV block
+8 张卡：各自 launch，合计 72 个 block 实例
+```
+
+这里不是某一张卡一次启动 72 个 block。`resourceArgs.numBlocks = 9` 是每张卡本地 kernel 的 block 数。
+
+### 19.5 九个 block 的精确含义
+
+#### 证据 7：block 到 target rank 的映射和分支
+
+文件：`aiv_all_gather_910b_bigdata.h`
+
+```cpp
+uint32_t blockNumPerGroup = rankSize_;
+uint32_t targetRank =
+    blockIdx_ >= rankSize_ ? blockIdx_ - rankSize_ : blockIdx_;
+
+if (blockIdx_ < blockNumPerGroup) {
+    if (blockIdx_ == rank_) {
+        // 发布本 rank 数据
+    } else {
+        // 拉取 targetRank 数据
+    }
+} else {
+    // 本地 input -> output[rank]
+}
+```
+
+在 8 rank 下，每张卡上的分工是：
+
+| block | 含义 |
+|---:|---|
+| `0..7` | 每个 block 逻辑上负责一个 source rank，`targetRank = blockIdx` |
+| `blockIdx == localRank` | 本卡的生产/发布 block，不负责写本地 output |
+| 其余 7 个 `blockIdx < 8` | 分别从一个远端 source rank 的 CCL 窗口拉取数据 |
+| `blockIdx == 8` | 额外本地拷贝 block，专门执行 `input -> output[localRank]` |
+
+以当前卡为 rank 3：
+
+```text
+block 0：拉 rank 0 -> output slot 0
+block 1：拉 rank 1 -> output slot 1
+block 2：拉 rank 2 -> output slot 2
+block 3：把 rank 3 input 发布到 rank 3 的 CCL window
+block 4：拉 rank 4 -> output slot 4
+block 5：拉 rank 5 -> output slot 5
+block 6：拉 rank 6 -> output slot 6
+block 7：拉 rank 7 -> output slot 7
+block 8：rank 3 input -> output slot 3
+```
+
+`block 8` 虽然代码先计算出 `targetRank = 0`，但它进入的是 `blockIdx_ >= rankSize_` 的本地拷贝分支，后续并不使用 `cclGmOther`，因此不能把 block 8 解释成“第二个负责 rank 0 的通信 block”。
+
+### 19.6 第四步：kernel 入口确认进入 bigdata 实现
+
+#### 证据 8：设备核入口分流
+
+文件：`src/algorithm/base/alg_aiv_template/aiv_communication.h`
+
+```cpp
+if (isOpBase) {
+    if (aivRdmaStep >= 0) {
+        return aiv_all_gather_910b_rdma<type>(...);
+    } else if (len * sizeof(type) >
+               AIV_ALL_GATHER_SMALL_SIZE) {
+        return aiv_all_gather_910b_bigdata<type>(...);
+    } else {
+        return aiv_all_gather_910b_smalldata<type>(...);
+    }
+}
+```
+
+本场景：
+
+```text
+isOpBase = true
+aivRdmaStep = -1
+len * sizeof(T) = 256 MiB > 700 KiB
+```
+
+最终进入：
+
+```cpp
+aiv_all_gather_910b_bigdata<T>(KERNEL_ARGS_CALL)
+```
+
+### 19.7 第五步：256 MiB 首先按 CCL `bufferSize` 做外层切片
+
+#### 证据 9：外层轮次代码
+
+文件：`aiv_all_gather_910b_bigdata.h`
+
+```cpp
+uint64_t maxCountPerLoop =
+    bufferSize / UB_ALIGN_SIZE * UB_ALIGN_SIZE / sizeof(T);
+uint64_t countLeft = len;
+GM_ADDR curInput = input;
+GM_ADDR curOutput = output;
+
+while (countLeft > 0) {
+    uint64_t curCount =
+        countLeft > maxCountPerLoop ? maxCountPerLoop : countLeft;
+    uint64_t curSize = curCount * sizeof(T);
+
+    op.ProcessProxy<T>(curInput, curOutput, curCount, curTag, len);
+
+    countLeft -= curCount;
+    curInput += curSize;
+    curOutput += curSize;
+}
+```
+
+因此外层切片大小不是固定写死的 200 MiB，也不是把 256 MiB 平均切给 8 个 block。它由运行时参数决定：
+
+```text
+B = floor(bufferSize / 32) × 32
+外层轮数 = ceil(256 MiB / B)
+```
+
+executor 实际传入的是：
+
+```cpp
+AivResourceArgs resourceArgs {
+    ...,
+    execMem.inputMem.size(),  // bufferSize
+    numBlocks_,
+    ...
+};
+```
+
+所以真实运行必须以 `cclInputMem.size()` 为准。
+
+`AivKernelArgs` 构造函数在没有显式参数时提供了 200 MiB 默认值：
+
+```cpp
+u64 bufferSize = 200 * 1024 * 1024
+```
+
+但本 executor 已显式传入 `execMem.inputMem.size()`，所以 **不能仅凭这个默认值断言所有环境一定是 200 MiB**。下面分别给出两种情况。
+
+#### 情况 A：实际 `bufferSize >= 256 MiB`
+
+只执行一轮：
+
+```text
+round 0：input[0, 256 MiB)
+         CCL[0, 256 MiB)
+         output[source][0, 256 MiB)
+```
+
+#### 情况 B：实际 `bufferSize = 200 MiB`
+
+执行两轮：
+
+```text
+round 0：200 MiB
+round 1： 56 MiB
+```
+
+每个 source rank 的最终输出地址是：
+
+```text
+round 0：O_r + sourceRank × 256 MiB + 0
+round 1：O_r + sourceRank × 256 MiB + 200 MiB
+```
+
+而 CCL 数据窗口复用同一基址：
+
+```text
+round 0：GM_IN[sourceRank] + [0, 200 MiB)
+round 1：GM_IN[sourceRank] + [0,  56 MiB)
+```
+
+也就是说，第二轮不是写到 `CCL + 200 MiB`，而是在第一轮确认所有对端已经读取完成后，从 CCL 基址重新覆盖前 56 MiB。
+
+### 19.8 第六步：每个外层轮次再按 95 KiB 做 UB 内层批次
+
+#### 证据 10：UB 大小和双缓冲
+
+文件：`aiv_communication_base.h`
+
+```cpp
+constexpr uint64_t UB_MAX_DATA_SIZE = 190 * 1024;
+constexpr uint64_t UB_DB_DATA_BATCH_SIZE =
+    UB_MAX_DATA_SIZE / 2;
+```
+
+大包初始化：
+
+```cpp
+op.Init(KERNEL_CLASS_INIT, true);
+```
+
+公共初始化代码：
+
+```cpp
+if (useDoubleBuffer) {
+    pipe.InitBuffer(
+        inOutQue, 2, UB_DB_DATA_BATCH_SIZE);
+}
+```
+
+因此每个 block 的数据 queue 是：
+
+```text
+2 个 UB buffer × 95 KiB
+单个搬运批次最大 95 KiB
+每个 block 的数据 UB 总容量 190 KiB
+```
+
+#### 证据 11：每批 GM -> UB -> GM
+
+```cpp
+LocalTensor<T> localIn = inOutQue.AllocTensor<T>();
+DataCopyGM2UB(localIn, inputGT[curOffset], curCount);
+inOutQue.EnQue(localIn);
+LocalTensor<T> localOut = inOutQue.DeQue<T>();
+DataCopyUB2GM(outputGT[curOffset], localOut, curCount);
+inOutQue.FreeTensor(localOut);
+```
+
+所以无论是：
+
+```text
+用户 input -> 本地 CCL
+远端 CCL -> 本地用户 output
+用户 input -> 本地 output
+```
+
+底层都统一拆成：
+
+```text
+源 GM --MTE2--> UB --MTE3--> 目标 GM
+```
+
+### 19.9 以 `bufferSize = 200 MiB` 展开精确批次数
+
+单批：
+
+```text
+95 KiB = 97,280 bytes
+```
+
+#### round 0：200 MiB
+
+```text
+200 MiB = 209,715,200 bytes
+完整 95 KiB 批次 = 2,155 个
+尾批 = 76,800 bytes
+总批次数 = 2,156
+```
+
+#### round 1：56 MiB
+
+```text
+56 MiB = 58,720,256 bytes
+完整 95 KiB 批次 = 603 个
+尾批 = 60,416 bytes
+总批次数 = 604
+```
+
+两轮总计：
+
+```text
+2,156 + 604 = 2,760 个 UB 搬运批次
+```
+
+如果 `bufferSize >= 256 MiB`，则一轮也是 2,760 个批次：
+
+```text
+完整批次 = 2,759 个
+尾批 = 39,936 bytes
+```
+
+区别主要在外层轮次边界、CCL 复用和进度 tag 的切换，而不是总 payload。
+
+### 19.10 第七步：生产 block 每 8 个批次发布一次进度
+
+#### 证据 12：生产者调用和进度发布频率
+
+`Process` 中：
+
+```cpp
+CpGM2GMWithFlagWrap(
+    cclGmSelf, inputGm,
+    avgLengthPerSlice,
+    rank_, 8, tag);
+```
+
+公共实现中：
+
+```cpp
+curBatchCount += 1;
+if (curBatchCount % flushFrequency == 0 || count == 0) {
+    SyncFunc<HardEvent::MTE3_S>();
+    CountRecord(tag, curBatchCount, index);
+}
+```
+
+因此正常进度粒度为：
+
+```text
+8 × 95 KiB = 760 KiB
+```
+
+`MTE3_S` 确保这 8 批数据已经写入 CCL 后，才把进度值更新为：
+
+```text
+progressFlag = roundTag + preparedBatchCount
+```
+
+若 `bufferSize = 200 MiB`：
+
+| 外层轮次 | UB 批次 | 进度 flag 写次数 |
+|---|---:|---:|
+| 200 MiB | 2,156 | 270 次 |
+| 56 MiB | 604 | 76 次 |
+| 合计 | 2,760 | 346 次 |
+
+两轮比单轮 256 MiB 的 345 次多一次进度发布，是因为两个外层轮次都需要在自己的尾批强制发布进度。
+
+### 19.11 进度 flag 的实际内存位置
+
+#### 证据 13：进度 flag 地址
+
+```cpp
+void AivCommBase::CountRecord(
+    uint32_t tag, int64_t count, int32_t index)
+{
+    __gm__ int32_t *ctrlFlagGM =
+        (__gm__ int32_t *)(GM_OUT[rank_] +
+        countOffset + index * FLAG_SIZE);
+    SetSignalValue(ctrlFlagGM, localSetTensor, tag + count);
+}
+```
+
+消费者读取：
+
+```cpp
+__gm__ int32_t *ctrlFlagGM =
+    (__gm__ int32_t *)(GM_OUT[recordRank] +
+    countOffset + index * FLAG_SIZE);
+```
+
+在 `rankSize = 8` 时，各偏移计算为：
+
+```text
+localOffset    = 8 × 4 × 3 × 32 = 3,072
+multiOffset    = 48 × 2 × 32 + 3,072 = 6,144
+pingpongOffset = 6,144 + 2 × 2 × 4 × 512 × 2 = 22,528
+countOffset    = 2 × 22,528 = 45,056
+```
+
+rank `i` 的生产进度槽位为：
+
+```text
+GM_OUT[i] + 45,056 + i × 32
+```
+
+例如 rank 3：
+
+```text
+GM_OUT[3] + 45,152
+```
+
+所有其他卡上负责 source rank 3 的 block 都轮询这个远端 flag，然后从 `GM_IN[3]` 拉取新发布的数据。
+
+### 19.12 第八步：远端拉取 block 如何只搬“新增批次”
+
+#### 证据 14：消费者进度计算
+
+文件：`aiv_all_gather_910b_bigdata.h`
+
+```cpp
+uint64_t localFlagValueX = CountWait(dstRank, dstRank);
+
+if (localFlagValueX <= tag) {
+    continue;
+}
+
+uint64_t preparedBatchCount = localFlagValueX - tag;
+if (processedBatchCount >= preparedBatchCount) {
+    continue;
+}
+
+uint64_t curSize =
+    (preparedBatchCount - processedBatchCount) *
+    UB_DB_DATA_BATCH_SIZE;
+```
+
+然后只拷贝新增范围：
+
+```cpp
+uint64_t curProcessedOffset =
+    processedBatchCount * UB_DB_DATA_BATCH_SIZE / sizeof(T);
+
+CpGM2GM(
+    outputForTarget + curProcessedOffset,
+    remoteCcl + curProcessedOffset,
+    curSize / sizeof(T));
+```
+
+典型情况下生产者每次进度增加 8，消费者一次看到 760 KiB 新数据；`CpGM2GM` 内部仍会把这 760 KiB 拆成 8 个 95 KiB 双缓冲批次。如果消费者一段时间没有被调度，也可能一次看到超过 8 个新批次，并连续追赶到最新进度。
+
+### 19.13 第九步：每轮九个 block 的完整动作
+
+设当前卡是 rank `r`，当前外层轮次大小为 `S`，当前轮次在 256 MiB 原始数据中的字节偏移为 `R`。
+
+#### block `r`：本地发布者
+
+```text
+源：I_r + R
+目的：GM_IN[r] + 0
+大小：S
+```
+
+执行：
+
+1. 按 95 KiB 把 `input` 当前轮次发布到本地 CCL；
+2. 每 8 批或尾批写进度 flag；
+3. 发布完成后等待本卡 7 个远端拉取 block 的完成聚合；
+4. 聚合满足后才允许进入下一外层轮次并覆盖 CCL 基址。
+
+源码证据：
+
+```cpp
+if (blockIdx_ == rank_) {
+    CpGM2GMWithFlagWrap(cclGmSelf, inputGm,
+        avgLengthPerSlice, rank_, 8, tag);
+    PipeBarrier<PIPE_ALL>();
+    Wait1vN((rankSize_ - 1) * tag,
+        CommPattern::intraRank, true);
+}
+```
+
+#### block `i`，其中 `i != r` 且 `i < 8`：远端 source 拉取者
+
+```text
+源：GM_IN[i] + 0
+目的：O_r + i × 256 MiB + R
+大小：S
+```
+
+执行：
+
+1. 轮询 rank `i` 的进度 flag；
+2. 从 rank `i` CCL 窗口拉取新增批次；
+3. 全部拉取完成后，与 rank `i` 上负责 rank `r` 的 block 做双向 `DataSignal`；
+4. 向本卡 N→1 完成槽原子累加一个 `tag`。
+
+源码证据：
+
+```cpp
+MemcpyWithFlagWrap(
+    outputGm + targetRank * totalLen,
+    cclGmOther, len, targetRank, tag);
+Record(tag, targetRank, AivNotifyType::DataSignal);
+Wait(tag, targetRank, AivNotifyType::DataSignal);
+RecordNv1(tag, rank_);
+```
+
+#### block 8：本地 output 拷贝者
+
+```text
+源：I_r + R
+目的：O_r + r × 256 MiB + R
+大小：S
+```
+
+源码证据：
+
+```cpp
+} else {
+    CpGM2GM(
+        outputGm + rank_ * totalLen,
+        inputGm,
+        avgLengthPerSlice);
+}
+```
+
+它不访问远端 CCL，不走 HCCS，只负责本 rank 的最终输出槽位。
+
+### 19.14 为什么发布者可以安全复用 CCL 窗口
+
+远端 block 拉完 target rank 数据后，先与对端做成对完成握手：
+
+```cpp
+Record(tag, targetRank, AivNotifyType::DataSignal);
+Wait(tag, targetRank, AivNotifyType::DataSignal);
+```
+
+随后本卡 7 个远端 block 都执行：
+
+```cpp
+RecordNv1(tag, rank_);
+```
+
+它们向同一个本地完成槽做原子加。发布 block 等待：
+
+```cpp
+Wait1vN((rankSize_ - 1) * tag,
+        CommPattern::intraRank, true);
+```
+
+对于 8 rank，目标值是：
+
+```text
+7 × roundTag
+```
+
+逻辑链条是：
+
+```text
+本卡 block i 已拉完 rank i
+    -> 与 rank i 的反向 block 完成双向握手
+    -> 说明 rank i 也已拉完本卡数据
+    -> 本卡完成槽累加 tag
+
+7 个远端 block 都完成
+    -> 本卡所有 7 个对端都已经读取完本卡 CCL 数据
+    -> 发布 block 才能进入下一轮并覆盖 CCL 基址
+```
+
+因此即使 256 MiB 被切成“200 MiB + 56 MiB”，第二轮覆盖 CCL 前 56 MiB 时，第一轮的所有远端读取已经结束。
+
+额外 block 8 不参与这个 N→1 计数，因为它不读取、也不决定 CCL 生命周期。它只写不重叠的本地 output 槽。整个 kernel 返回仍需等待所有 9 个 block 结束。
+
+### 19.15 两轮示例的实际地址流转
+
+仍以当前卡 rank 3、`bufferSize = 200 MiB` 为例。
+
+#### round 0：`R = 0`，`S = 200 MiB`
+
+```text
+block 3：input3[0,200M) -> CCL3[0,200M)
+block 0：CCL0[0,200M) -> output3[0×256M + 0, +200M)
+block 1：CCL1[0,200M) -> output3[1×256M + 0, +200M)
+block 2：CCL2[0,200M) -> output3[2×256M + 0, +200M)
+block 4：CCL4[0,200M) -> output3[4×256M + 0, +200M)
+block 5：CCL5[0,200M) -> output3[5×256M + 0, +200M)
+block 6：CCL6[0,200M) -> output3[6×256M + 0, +200M)
+block 7：CCL7[0,200M) -> output3[7×256M + 0, +200M)
+block 8：input3[0,200M) -> output3[3×256M + 0, +200M)
+```
+
+#### round 1：`R = 200 MiB`，`S = 56 MiB`
+
+```text
+block 3：input3[200M,256M) -> CCL3[0,56M)
+block 0：CCL0[0,56M) -> output3[0×256M + 200M, +56M)
+block 1：CCL1[0,56M) -> output3[1×256M + 200M, +56M)
+block 2：CCL2[0,56M) -> output3[2×256M + 200M, +56M)
+block 4：CCL4[0,56M) -> output3[4×256M + 200M, +56M)
+block 5：CCL5[0,56M) -> output3[5×256M + 200M, +56M)
+block 6：CCL6[0,56M) -> output3[6×256M + 200M, +56M)
+block 7：CCL7[0,56M) -> output3[7×256M + 200M, +56M)
+block 8：input3[200M,256M) -> output3[3×256M + 200M, +56M)
+```
+
+最终 rank 3 的 2 GiB output 中，8 个 256 MiB 槽位全部连续完整。
+
+### 19.16 全 HCCS 上实际形成多少条数据流
+
+每张卡有 7 个远端拉取 block，因此每个外层轮次逻辑上形成：
+
+```text
+8 张卡 × 7 个远端 source = 56 条有方向的 pull 数据流
+```
+
+每个 source rank 的数据被另外 7 张卡各读取一次。对单 rank 256 MiB：
+
+```text
+每卡远端接收量 = 7 × 256 MiB = 1,792 MiB = 1.75 GiB
+全机 HCCS payload = 8 × 7 × 256 MiB = 14 GiB
+```
+
+此外每张卡还执行：
+
+```text
+本地 input -> CCL：256 MiB
+本地 input -> output[rank]：256 MiB
+```
+
+按逻辑 GM-to-GM payload 统计，每张卡由这些 block 处理：
+
+```text
+256 MiB 发布 + 1,792 MiB 远端拉取 + 256 MiB 本地槽
+= 2,304 MiB = 2.25 GiB
+```
+
+`CpGM2GM` 又会把每一份逻辑 payload 拆成 GM→UB 和 UB→GM 两段 MTE 搬运。这里的 14 GiB 是 HCCS 上的远端有效数据量，不包含本地 UB 中转产生的设备内读写流量。
+
+### 19.17 256 MiB 完整时序图
+
+```mermaid
+sequenceDiagram
+    participant H as Host / Executor
+    participant P as 本卡发布 block r
+    participant C as 本卡 CCL_IN[r]
+    participant F as 本卡进度 flag
+    participant R as 对端负责 r 的拉取 block
+    participant O as 对端 output[r]
+    participant D as 本卡完成聚合 flag
+    participant L as 本卡 block 8
+
+    H->>H: 选择 AllGatherMeshAivExecutor
+    H->>H: numBlocks = 8 + 1
+    H->>P: launch aiv_all_gather_<type>, 9 blocks
+    H->>L: 同一次 launch
+
+    loop 每个外层 CCL 轮次
+        par 本地槽拷贝
+            L->>L: input round -> output[rank] round
+        and 发布与远端拉取
+            loop 每个 95 KiB 批次
+                P->>C: input -> UB -> CCL
+                alt 每 8 批或本轮尾批
+                    P->>F: 写 roundTag + preparedBatchCount
+                end
+                R->>F: 轮询进度
+                R->>C: pull 已准备范围
+                C-->>O: 远端 GM -> UB -> 本地 output
+            end
+            R->>R: 双向 DataSignal 完成握手
+            R->>D: 原子累加 roundTag
+            P->>D: 等待 7 × roundTag
+        end
+        Note over P,C: 所有对端读完后才能复用 CCL 基址
+    end
+```
+
+### 19.18 结论汇总
+
+| 问题 | 256 MiB、8 rank、910B OP_BASE AIV 大包结论 |
+|---|---|
+| 选择哪个 executor | `AllGatherMeshAivExecutor`，前提是 AIV 配置条件成立 |
+| 进入哪个 kernel 实现 | `aiv_all_gather_910b_bigdata<T>` |
+| 每张卡启动多少 block | 9 个 |
+| 全机 block 实例 | 72 个 |
+| 前 8 个 block 的含义 | 一个 block 对应一个 source rank |
+| 本 rank 对应 block | 发布本地 input 到 CCL，发布进度并等待 CCL 可复用 |
+| 其余 7 个通信 block | 各自 pull 一个远端 rank 到最终 output 槽 |
+| 第 9 个 block | 本地 `input -> output[rank]` |
+| block 是否把 256 MiB 平均分成 8 份 | 否。block 按 source rank 分工，不按消息空间均分 |
+| 外层切片 | 按实际 `bufferSize = cclInputMem.size()` |
+| 内层切片 | 每批 95 KiB，双缓冲 2 × 95 KiB |
+| 进度发布 | 每 8 批，即通常每 760 KiB，尾批强制发布 |
+| `bufferSize = 200 MiB` 时 | 两轮：200 MiB + 56 MiB |
+| CCL 内存是否每轮换地址 | 否，复用同一 CCL 基址；最终 output 使用轮次偏移 |
+| 数据通信模式 | 8 卡全互联 pull，每轮 56 条有方向远端流 |
+| 全机 HCCS 有效 payload | 14 GiB |
+
+最容易误解的一点是：
+
+> **9 个 block 不是把 256 MiB 切成 9 份。前 8 个 block 是按 source rank 分工；第 9 个 block 是本地 output 专用。真正的数据空间切片发生在两个嵌套层次：先按 CCL `bufferSize` 做外层轮次，再由每个 block 按 95 KiB UB 批次循环搬运。**
