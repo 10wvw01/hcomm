@@ -975,32 +975,38 @@ if (blockIdx == rank) {
 
 #### 证据 1：AIV 的入口上限和小包阈值
 
-文件：`src/algorithm/pub_inc/hccl_aiv.h`
+源码定位：[`src/algorithm/pub_inc/hccl_aiv.h:L40-L45`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/pub_inc/hccl_aiv.h#L40-L45)
 
 ```cpp
 constexpr u64 AIV_ALL_GATHER_SMALL_SIZE = 700 * 1024;
+// ...
 constexpr u64 AIV_BIG_SIZE = 256 * 1024 * 1024;
 ```
 
 #### 证据 2：910B AllGather 的 AIV executor 选择
 
-文件：`src/algorithm/impl/operator/all_gather_operator.cc`
+源码定位：[`src/algorithm/impl/operator/all_gather_operator.cc:L129-L150`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/impl/operator/all_gather_operator.cc#L129-L150)
 
 ```cpp
-bool isAivMode = topoMatcher_->GetAivModeConfig()
-    && isSingleMeshAggregation_
-    && IsSupportAIVCopy(param.DataDes.dataType)
-    && (dataSize <= AIV_BIG_SIZE || isOnlyAiv);
-
-if (isAivMode) {
-    if (workflowMode_ == HCCL_WORKFLOW_MODE_OP_BASE &&
-        dataSize <= AIV_ALL_GATHER_SMALL_SIZE) {
-        algName = "AllGatherMeshAivSmallCountExecutor";
-    } else {
-        algName = "AllGatherMeshAivExecutor";
+HcclResult AllGatherOperator::SelectAlgfor910B(
+    const OpParam& param, std::string& algName)
+{
+    u32 unitSize = SIZE_TABLE[param.DataDes.dataType];
+    u64 dataSize = param.DataDes.count * unitSize;
+    // ...
+    bool isAivMode = topoMatcher_->GetAivModeConfig()
+        && isSingleMeshAggregation_
+        && IsSupportAIVCopy(param.DataDes.dataType)
+        && (dataSize <= AIV_BIG_SIZE || isOnlyAiv);
+    if (isAivMode) {
+        if (workflowMode_ == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE &&
+            dataSize <= AIV_ALL_GATHER_SMALL_SIZE) {
+            algName = "AllGatherMeshAivSmallCountExecutor";
+        } else {
+            algName = "AllGatherMeshAivExecutor";
+        }
+        return HCCL_SUCCESS;
     }
-    return HCCL_SUCCESS;
-}
 ```
 
 对 256 MiB 代入：
@@ -1023,22 +1029,38 @@ AllGatherMeshAivExecutor
 
 #### 证据 3：OP_BASE 使用 CCL input 和 AIV output 资源
 
-文件：`src/algorithm/impl/coll_executor/coll_all_gather/coll_all_gather_mesh_aiv_executor.cc`
+源码定位：[`src/algorithm/impl/coll_executor/coll_all_gather/coll_all_gather_mesh_aiv_executor.cc:L39-L52`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/impl/coll_executor/coll_all_gather/coll_all_gather_mesh_aiv_executor.cc#L39-L52)
 
 ```cpp
-if (workflowMode_ == HCCL_WORKFLOW_MODE_OP_BASE) {
-    inputType = TransportMemType::CCL_INPUT;
-    outputType = TransportMemType::AIV_OUTPUT;
+HcclResult CollAllGatherMeshAivExecutor::CalcTransportMemType(
+    TransportMemType &inputType, TransportMemType &outputType)
+{
+    if (workflowMode_ == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE) {
+        inputType = TransportMemType::CCL_INPUT;
+        outputType = TransportMemType::AIV_OUTPUT;
+    } else {
+        inputType = TransportMemType::PARAM_INPUT;
+        outputType = TransportMemType::AIV_OUTPUT;
+    }
+    return HCCL_SUCCESS;
 }
 ```
 
-同一文件的 `Orchestrate`：
+同一 executor 对用户地址和资源地址的绑定位于：[`coll_all_gather_mesh_aiv_executor.cc:L93-L114`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/impl/coll_executor/coll_all_gather/coll_all_gather_mesh_aiv_executor.cc#L93-L114)
 
 ```cpp
+ExecMem execMem;
+execMem.count = param.DataDes.count;
 execMem.inputPtr = param.inputPtr;
 execMem.outputPtr = param.outputPtr;
-execMem.inputMem = algRes.cclInputMem;
-execMem.outputMem = algRes.aivOutputMem;
+
+if (workflowMode_ != HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE) {
+    execMem.inputMem = algRes.paramInputMem;
+    execMem.outputMem = algRes.aivOutputMem;
+} else {
+    execMem.inputMem = algRes.cclInputMem;
+    execMem.outputMem = algRes.aivOutputMem;
+}
 ```
 
 这四个地址不要混淆：
@@ -1050,20 +1072,27 @@ execMem.outputMem = algRes.aivOutputMem;
 | `cclInputMem` | 当前 rank 用于向其他卡发布数据的可跨卡访问窗口，核内成为 `GM_IN[rank]` |
 | `aivOutputMem` | 当前 rank 的 AIV 控制/flag 窗口，核内成为 `GM_OUT[rank]` |
 
-#### 证据 4：收集 8 个 rank 的远端窗口地址
+#### 证据 4：收集 8 个 rank 的远端窗口地址，并传递真实 CCL 大小
+
+源码定位：[`coll_all_gather_mesh_aiv_executor.cc:L173-L211`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/impl/coll_executor/coll_all_gather/coll_all_gather_mesh_aiv_executor.cc#L173-L211)
 
 ```cpp
 for (u32 i = 0; i < localRankSize; i++) {
     if (i != localRank) {
-        level0CommInfo.links[i]->GetRemoteMem(
-            UserMemType::INPUT_MEM, &(buffersIn[i]));
-        level0CommInfo.links[i]->GetRemoteMem(
-            UserMemType::OUTPUT_MEM, &(buffersOut[i]));
+        CHK_RET(level0CommInfo.links[i]->GetRemoteMem(
+            UserMemType::INPUT_MEM, &(buffersIn[i])));
+        CHK_RET(level0CommInfo.links[i]->GetRemoteMem(
+            UserMemType::OUTPUT_MEM, &(buffersOut[i])));
     } else {
         buffersIn[i] = execMem.inputMem.ptr();
         buffersOut[i] = execMem.outputMem.ptr();
     }
 }
+// ...
+AivResourceArgs resourceArgs {
+    param.tag, param.stream.ptr(), buffersIn, buffersOut,
+    execMem.inputMem.size(), numBlocks_, param.aivTag
+};
 ```
 
 因此每张卡启动 kernel 时，都拿到两张长度至少为 8 的地址表：
@@ -1123,16 +1152,21 @@ F_r + 固定偏移：DataSignal、批次进度、N→1 完成计数等
 
 #### 证据 5：大包 executor 的 block 数计算
 
-文件：`coll_all_gather_mesh_aiv_executor.cc`
+源码定位：[`src/algorithm/impl/coll_executor/coll_all_gather/coll_all_gather_mesh_aiv_executor.cc:L64-L74`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/impl/coll_executor/coll_all_gather/coll_all_gather_mesh_aiv_executor.cc#L64-L74)
 
 ```cpp
-numBlocks = rankSize;
+HcclResult CollAllGatherMeshAivExecutor::CalNumBlocks(
+    u32& numBlocks, u32 rankSize, u64 dataSize, HcclCMDType cmdType)
+{
+    numBlocks = rankSize;
 
-bool isOpBase =
-    (GetWorkflowMode() == HCCL_WORKFLOW_MODE_OP_BASE);
-if (isOpBase) {
-    numBlocks += 1;
-}
+    bool isOpBase =
+        (GetWorkflowMode() == HcclWorkflowMode::HCCL_WORKFLOW_MODE_OP_BASE);
+    if (topoAttr_.deviceType == DevType::DEV_TYPE_910_93 && !isOpBase) {
+        // A3 分支
+    } else if (isOpBase) {
+        numBlocks += 1;
+    }
 ```
 
 代入 `rankSize = 8`：
@@ -1143,10 +1177,10 @@ numBlocks = 8 + 1 = 9
 
 #### 证据 6：该数值作为 kernel block 维度下发
 
-文件：`src/algorithm/impl/hccl_aiv.cc`
+源码定位：[`src/algorithm/impl/hccl_aiv.cc:L615-L622`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/impl/hccl_aiv.cc#L615-L622)
 
 ```cpp
-aclrtLaunchKernelWithHostArgs(
+aclError aclRet = aclrtLaunchKernelWithHostArgs(
     funcHandle,
     resourceArgs.numBlocks,
     resourceArgs.stream,
@@ -1166,21 +1200,36 @@ aclrtLaunchKernelWithHostArgs(
 
 #### 证据 7：block 到 target rank 的映射和分支
 
-文件：`aiv_all_gather_910b_bigdata.h`
+源码定位：[`src/algorithm/base/alg_aiv_template/aiv_all_gather_910b_bigdata.h:L98-L127`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/base/alg_aiv_template/aiv_all_gather_910b_bigdata.h#L98-L127)
 
 ```cpp
 uint32_t blockNumPerGroup = rankSize_;
 uint32_t targetRank =
     blockIdx_ >= rankSize_ ? blockIdx_ - rankSize_ : blockIdx_;
 
+__gm__ T *inputGm = (__gm__ T *)input;
+__gm__ T *outputGm = (__gm__ T *)output;
+__gm__ T *cclGmSelf = (__gm__ T *)(GM_IN[rank_]);
+__gm__ T *cclGmOther = (__gm__ T *)(GM_IN[targetRank]);
+
 if (blockIdx_ < blockNumPerGroup) {
+    int32_t outputOffset = targetRank * totalLen;
     if (blockIdx_ == rank_) {
-        // 发布本 rank 数据
+        CpGM2GMWithFlagWrap(cclGmSelf, inputGm,
+            avgLengthPerSlice, rank_, 8, tag);
+        PipeBarrier<PIPE_ALL>();
+        Wait1vN((rankSize_ - 1) * tag,
+            CommPattern::intraRank, true);
     } else {
-        // 拉取 targetRank 数据
+        MemcpyWithFlagWrap(outputGm + outputOffset,
+            cclGmOther, len, targetRank, tag);
+        Record(tag, targetRank, AivNotifyType::DataSignal);
+        Wait(tag, targetRank, AivNotifyType::DataSignal);
+        RecordNv1(tag, rank_);
     }
 } else {
-    // 本地 input -> output[rank]
+    CpGM2GM(outputGm + rank_ * totalLen,
+        inputGm, avgLengthPerSlice);
 }
 ```
 
@@ -1213,18 +1262,23 @@ block 8：rank 3 input -> output slot 3
 
 #### 证据 8：设备核入口分流
 
-文件：`src/algorithm/base/alg_aiv_template/aiv_communication.h`
+源码定位：[`src/algorithm/base/alg_aiv_template/aiv_communication.h:L193-L213`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/base/alg_aiv_template/aiv_communication.h#L193-L213)
 
 ```cpp
-if (isOpBase) {
-    if (aivRdmaStep >= 0) {
-        return aiv_all_gather_910b_rdma<type>(...);
-    } else if (len * sizeof(type) >
-               AIV_ALL_GATHER_SMALL_SIZE) {
-        return aiv_all_gather_910b_bigdata<type>(...);
-    } else {
-        return aiv_all_gather_910b_smalldata<type>(...);
-    }
+// aiv allgather
+#define AIV_ALL_GATHER_KERNEL_BATCH_DEF(type) \
+extern "C" __global__ __aicore__ void aiv_all_gather_##type(KERNEL_ARGS_DEF) { \
+    if (isOpBase) { \
+        if (aivRdmaStep >= 0) { \
+            return aiv_all_gather_910b_rdma<type>(KERNEL_ARGS_CALL); \
+        } else if (len * sizeof(type) > AIV_ALL_GATHER_SMALL_SIZE) { \
+            return aiv_all_gather_910b_bigdata<type>(KERNEL_ARGS_CALL); \
+        } else { \
+            return aiv_all_gather_910b_smalldata<type>(KERNEL_ARGS_CALL); \
+        } \
+    } else { \
+        /* graph path */ \
+    } \
 }
 ```
 
@@ -1246,25 +1300,45 @@ aiv_all_gather_910b_bigdata<T>(KERNEL_ARGS_CALL)
 
 #### 证据 9：外层轮次代码
 
-文件：`aiv_all_gather_910b_bigdata.h`
+源码定位：[`src/algorithm/base/alg_aiv_template/aiv_all_gather_910b_bigdata.h:L178-L203`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/base/alg_aiv_template/aiv_all_gather_910b_bigdata.h#L178-L203)
 
 ```cpp
-uint64_t maxCountPerLoop =
-    bufferSize / UB_ALIGN_SIZE * UB_ALIGN_SIZE / sizeof(T);
-uint64_t countLeft = len;
-GM_ADDR curInput = input;
-GM_ADDR curOutput = output;
+template<typename T>
+__aicore__ inline void aiv_all_gather_910b_bigdata(KERNEL_ARGS_DEF)
+{
+    AivAllGatherBig910B op;
+    op.Init(KERNEL_CLASS_INIT, true);
+    op.HeadCounter();
+    uint64_t maxCountPerLoop =
+        bufferSize / UB_ALIGN_SIZE * UB_ALIGN_SIZE / sizeof(T);
+    uint64_t countLeft = len;
 
-while (countLeft > 0) {
-    uint64_t curCount =
-        countLeft > maxCountPerLoop ? maxCountPerLoop : countLeft;
-    uint64_t curSize = curCount * sizeof(T);
+    GM_ADDR curInput = input;
+    GM_ADDR curOutput = output;
+    int32_t curTag = (tag << TAG_MOVE_LEFT_BITS);
+    while (countLeft > 0) {
+        uint64_t curCount =
+            (countLeft > maxCountPerLoop) ? maxCountPerLoop : countLeft;
+        uint64_t curSize = curCount * sizeof(T);
 
-    op.ProcessProxy<T>(curInput, curOutput, curCount, curTag, len);
+        op.ProcessProxy<T>(curInput, curOutput, curCount, curTag, len);
 
-    countLeft -= curCount;
-    curInput += curSize;
-    curOutput += curSize;
+        countLeft -= curCount;
+        curInput += curSize;
+        curOutput += curSize;
+        curTag += curSize / UB_DB_DATA_BATCH_SIZE + 1;
+    }
+    op.TailCounter();
+}
+```
+
+`ProcessProxy` 根据 block 数选择实际实现，定位：[`aiv_all_gather_910b_bigdata.h:L167-L176`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/base/alg_aiv_template/aiv_all_gather_910b_bigdata.h#L167-L176)
+
+```cpp
+if (numBlocks_ == rankSize_) {
+    ProcessSingleRanksizeCore<T>(input, output, len, tag, totalLen);
+} else {
+    Process<T>(input, output, len, tag, totalLen);
 }
 ```
 
@@ -1275,26 +1349,18 @@ B = floor(bufferSize / 32) × 32
 外层轮数 = ceil(256 MiB / B)
 ```
 
-executor 实际传入的是：
+executor 传入 `execMem.inputMem.size()` 的证据已见 `coll_all_gather_mesh_aiv_executor.cc:L209-L211`。
+
+`AivKernelArgs` 构造函数的 200 MiB 默认值位于：[`src/algorithm/impl/hccl_aiv.cc:L219-L225`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/impl/hccl_aiv.cc#L219-L225)
 
 ```cpp
-AivResourceArgs resourceArgs {
-    ...,
-    execMem.inputMem.size(),  // bufferSize
-    numBlocks_,
-    ...
-};
+AivKernelArgsDef(...,
+    u32 numBlocks, bool isOpBase = true,
+    u64 bufferSize = 200 * 1024 * 1024,
+    s32 aivRdmaStep = -1, ...)
 ```
 
-所以真实运行必须以 `cclInputMem.size()` 为准。
-
-`AivKernelArgs` 构造函数在没有显式参数时提供了 200 MiB 默认值：
-
-```cpp
-u64 bufferSize = 200 * 1024 * 1024
-```
-
-但本 executor 已显式传入 `execMem.inputMem.size()`，所以 **不能仅凭这个默认值断言所有环境一定是 200 MiB**。下面分别给出两种情况。
+但本 executor 已显式传入 `execMem.inputMem.size()`，所以 **不能仅凭这个默认值断言所有环境一定是 200 MiB**。
 
 #### 情况 A：实际 `bufferSize >= 256 MiB`
 
@@ -1335,30 +1401,28 @@ round 1：GM_IN[sourceRank] + [0,  56 MiB)
 
 #### 证据 10：UB 大小和双缓冲
 
-文件：`aiv_communication_base.h`
+常量定位：[`src/algorithm/base/alg_aiv_template/aiv_communication_base.h:L184-L191`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/base/alg_aiv_template/aiv_communication_base.h#L184-L191)
 
 ```cpp
+constexpr uint64_t UB_ALIGN_SIZE = 32;
+// ...
 constexpr uint64_t UB_MAX_DATA_SIZE = 190 * 1024;
-constexpr uint64_t UB_DB_DATA_BATCH_SIZE =
-    UB_MAX_DATA_SIZE / 2;
+constexpr uint64_t UB_DB_DATA_BATCH_SIZE = UB_MAX_DATA_SIZE / 2;
+constexpr uint32_t MaxBufferSize = 200 * 1024 * 1024;
 ```
 
-大包初始化：
-
-```cpp
-op.Init(KERNEL_CLASS_INIT, true);
-```
-
-公共初始化代码：
+双缓冲初始化定位：[`aiv_communication_base.h:L302-L306`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/base/alg_aiv_template/aiv_communication_base.h#L302-L306)
 
 ```cpp
 if (useDoubleBuffer) {
-    pipe.InitBuffer(
-        inOutQue, 2, UB_DB_DATA_BATCH_SIZE);
+    pipe.InitBuffer(inOutQue, DOUBLE,
+        UB_DB_DATA_BATCH_SIZE);
+} else {
+    pipe.InitBuffer(inOutQue, 1, UB_MAX_DATA_SIZE);
 }
 ```
 
-因此每个 block 的数据 queue 是：
+大包调用 `op.Init(..., true)`，因此每个 block 的数据 queue 是：
 
 ```text
 2 个 UB buffer × 95 KiB
@@ -1368,13 +1432,33 @@ if (useDoubleBuffer) {
 
 #### 证据 11：每批 GM -> UB -> GM
 
+源码定位：[`aiv_communication_base.h:L756-L793`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/base/alg_aiv_template/aiv_communication_base.h#L756-L793)
+
 ```cpp
-LocalTensor<T> localIn = inOutQue.AllocTensor<T>();
-DataCopyGM2UB(localIn, inputGT[curOffset], curCount);
-inOutQue.EnQue(localIn);
-LocalTensor<T> localOut = inOutQue.DeQue<T>();
-DataCopyUB2GM(outputGT[curOffset], localOut, curCount);
-inOutQue.FreeTensor(localOut);
+template<typename T>
+__aicore__ inline void AivCommBase::CpGM2GM(
+    __gm__ T *outputGM, __gm__ T *inputGM, uint64_t count,
+    bool atomic, uint32_t atomicOp)
+{
+    // ...
+    uint64_t maxCountPerLoop = UB_MAX_DATA_SIZE / sizeof(T);
+    if (useDoubleBuffer_) {
+        maxCountPerLoop = UB_DB_DATA_BATCH_SIZE / sizeof(T);
+    }
+
+    while (count > 0) {
+        uint64_t curCount =
+            count > maxCountPerLoop ? maxCountPerLoop : count;
+
+        LocalTensor<T> localIn = inOutQue.AllocTensor<T>();
+        DataCopyGM2UB(localIn, inputGT[curOffset], curCount);
+        inOutQue.EnQue(localIn);
+        LocalTensor<T> localOut = inOutQue.DeQue<T>();
+        DataCopyUB2GM(outputGT[curOffset], localOut, curCount);
+        inOutQue.FreeTensor(localOut);
+        // ...
+    }
+}
 ```
 
 所以无论是：
@@ -1436,18 +1520,27 @@ inOutQue.FreeTensor(localOut);
 
 #### 证据 12：生产者调用和进度发布频率
 
-`Process` 中：
+生产 block 传入 `flushFrequency = 8` 的位置：[`aiv_all_gather_910b_bigdata.h:L107-L113`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/base/alg_aiv_template/aiv_all_gather_910b_bigdata.h#L107-L113)
 
 ```cpp
-CpGM2GMWithFlagWrap(
-    cclGmSelf, inputGm,
-    avgLengthPerSlice,
-    rank_, 8, tag);
+if (blockIdx_ == rank_) {
+    CpGM2GMWithFlagWrap(
+        cclGmSelf, inputGm, avgLengthPerSlice,
+        rank_, 8, tag);
+    PipeBarrier<PIPE_ALL>();
+    Wait1vN((rankSize_ - 1) * tag,
+        CommPattern::intraRank, true);
+}
 ```
 
-公共实现中：
+公共进度发布实现：[`aiv_communication_base.h:L796-L840`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/base/alg_aiv_template/aiv_communication_base.h#L796-L840)
 
 ```cpp
+uint64_t maxCountPerLoop = UB_MAX_DATA_SIZE / sizeof(T);
+if (useDoubleBuffer_) {
+    maxCountPerLoop = UB_DB_DATA_BATCH_SIZE / sizeof(T);
+}
+// ...
 curBatchCount += 1;
 if (curBatchCount % flushFrequency == 0 || count == 0) {
     SyncFunc<HardEvent::MTE3_S>();
@@ -1481,23 +1574,43 @@ progressFlag = roundTag + preparedBatchCount
 
 #### 证据 13：进度 flag 地址
 
+flag 偏移初始化：[`aiv_communication_base.h:L283-L287`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/base/alg_aiv_template/aiv_communication_base.h#L283-L287)
+
 ```cpp
-void AivCommBase::CountRecord(
+localOffset =
+    (rankSize_ * NUM_BLOCKS_FOUR_PER_RANK_A3 * FLAG_BUF_NUM) * FLAG_SIZE;
+multiOffset = MAX_NUM_BLOCKS * DOUBLE * FLAG_SIZE + localOffset;
+pingpongOffset = multiOffset +
+    DOUBLE * DOUBLE * NUM_BLOCKS_FOUR_PER_RANK_A3 * ATOMIC_FLAG_SIZE * DOUBLE;
+countOffset = DOUBLE * pingpongOffset;
+seperateOffset = countOffset +
+    NUM_BLOCKS_FOUR_PER_RANK_A3 * rankSize_ * FLAG_SIZE;
+```
+
+生产者写进度：[`aiv_communication_base.h:L918-L923`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/base/alg_aiv_template/aiv_communication_base.h#L918-L923)
+
+```cpp
+__aicore__ inline void AivCommBase::CountRecord(
     uint32_t tag, int64_t count, int32_t index)
 {
+    int32_t OffSet = countOffset;
     __gm__ int32_t *ctrlFlagGM =
-        (__gm__ int32_t *)(GM_OUT[rank_] +
-        countOffset + index * FLAG_SIZE);
+        (__gm__ int32_t *)(GM_OUT[rank_] + OffSet + index * FLAG_SIZE);
     SetSignalValue(ctrlFlagGM, localSetTensor, tag + count);
 }
 ```
 
-消费者读取：
+消费者读进度：[`aiv_communication_base.h:L961-L970`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/base/alg_aiv_template/aiv_communication_base.h#L961-L970)
 
 ```cpp
-__gm__ int32_t *ctrlFlagGM =
-    (__gm__ int32_t *)(GM_OUT[recordRank] +
-    countOffset + index * FLAG_SIZE);
+__aicore__ inline int32_t AivCommBase::CountWait(
+    int32_t recordRank, int32_t index)
+{
+    __gm__ int32_t *ctrlFlagGM =
+        (__gm__ int32_t *)(GM_OUT[recordRank] +
+        countOffset + index * FLAG_SIZE);
+    // GM -> UB 后返回 flagValue
+}
 ```
 
 在 `rankSize = 8` 时，各偏移计算为：
@@ -1527,35 +1640,42 @@ GM_OUT[3] + 45,152
 
 #### 证据 14：消费者进度计算
 
-文件：`aiv_all_gather_910b_bigdata.h`
+源码定位：[`src/algorithm/base/alg_aiv_template/aiv_all_gather_910b_bigdata.h:L48-L89`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/base/alg_aiv_template/aiv_all_gather_910b_bigdata.h#L48-L89)
 
 ```cpp
-uint64_t localFlagValueX = CountWait(dstRank, dstRank);
+uint64_t processedBatchCount = 0;
+uint64_t avgSizePerSlice = count * sizeof(T);
 
-if (localFlagValueX <= tag) {
-    continue;
+while (true) {
+    if (processedBatchCount >=
+        CeilDiv(avgSizePerSlice, UB_DB_DATA_BATCH_SIZE)) {
+        break;
+    }
+    uint64_t localFlagValueX = CountWait(dstRank, dstRank);
+
+    if (localFlagValueX <= tag) {
+        continue;
+    }
+
+    uint64_t preparedBatchCount = localFlagValueX - tag;
+    if (processedBatchCount >= preparedBatchCount) {
+        continue;
+    }
+
+    uint64_t curSize =
+        (preparedBatchCount - processedBatchCount) *
+        UB_DB_DATA_BATCH_SIZE;
+    if (preparedBatchCount * UB_DB_DATA_BATCH_SIZE > avgSizePerSlice) {
+        curSize = avgSizePerSlice -
+            processedBatchCount * UB_DB_DATA_BATCH_SIZE;
+    }
+
+    uint64_t curProcessedOffset =
+        processedBatchCount * UB_DB_DATA_BATCH_SIZE / sizeof(T);
+    CpGM2GM(cclGmSelf + curProcessedOffset,
+        cclGmOther + curProcessedOffset, curSize / sizeof(T));
+    processedBatchCount = preparedBatchCount;
 }
-
-uint64_t preparedBatchCount = localFlagValueX - tag;
-if (processedBatchCount >= preparedBatchCount) {
-    continue;
-}
-
-uint64_t curSize =
-    (preparedBatchCount - processedBatchCount) *
-    UB_DB_DATA_BATCH_SIZE;
-```
-
-然后只拷贝新增范围：
-
-```cpp
-uint64_t curProcessedOffset =
-    processedBatchCount * UB_DB_DATA_BATCH_SIZE / sizeof(T);
-
-CpGM2GM(
-    outputForTarget + curProcessedOffset,
-    remoteCcl + curProcessedOffset,
-    curSize / sizeof(T));
 ```
 
 典型情况下生产者每次进度增加 8，消费者一次看到 760 KiB 新数据；`CpGM2GM` 内部仍会把这 760 KiB 拆成 8 个 95 KiB 双缓冲批次。如果消费者一段时间没有被调度，也可能一次看到超过 8 个新批次，并连续追赶到最新进度。
@@ -1579,7 +1699,7 @@ CpGM2GM(
 3. 发布完成后等待本卡 7 个远端拉取 block 的完成聚合；
 4. 聚合满足后才允许进入下一外层轮次并覆盖 CCL 基址。
 
-源码证据：
+源码证据仍为：[`aiv_all_gather_910b_bigdata.h:L107-L113`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/base/alg_aiv_template/aiv_all_gather_910b_bigdata.h#L107-L113)
 
 ```cpp
 if (blockIdx_ == rank_) {
@@ -1599,22 +1719,19 @@ if (blockIdx_ == rank_) {
 大小：S
 ```
 
-执行：
-
-1. 轮询 rank `i` 的进度 flag；
-2. 从 rank `i` CCL 窗口拉取新增批次；
-3. 全部拉取完成后，与 rank `i` 上负责 rank `r` 的 block 做双向 `DataSignal`；
-4. 向本卡 N→1 完成槽原子累加一个 `tag`。
-
-源码证据：
+源码定位：[`aiv_all_gather_910b_bigdata.h:L114-L123`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/base/alg_aiv_template/aiv_all_gather_910b_bigdata.h#L114-L123)
 
 ```cpp
-MemcpyWithFlagWrap(
-    outputGm + targetRank * totalLen,
-    cclGmOther, len, targetRank, tag);
-Record(tag, targetRank, AivNotifyType::DataSignal);
-Wait(tag, targetRank, AivNotifyType::DataSignal);
-RecordNv1(tag, rank_);
+} else {
+    MemcpyWithFlagWrap(outputGm + outputOffset,
+        cclGmOther, len, targetRank, tag);
+    PipeBarrier<PIPE_ALL>();
+    Record(tag, targetRank, AivNotifyType::DataSignal);
+    PipeBarrier<PIPE_ALL>();
+    Wait(tag, targetRank, AivNotifyType::DataSignal);
+    PipeBarrier<PIPE_ALL>();
+    RecordNv1(tag, rank_);
+}
 ```
 
 #### block 8：本地 output 拷贝者
@@ -1625,14 +1742,12 @@ RecordNv1(tag, rank_);
 大小：S
 ```
 
-源码证据：
+源码定位：[`aiv_all_gather_910b_bigdata.h:L125-L127`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/base/alg_aiv_template/aiv_all_gather_910b_bigdata.h#L125-L127)
 
 ```cpp
 } else {
-    CpGM2GM(
-        outputGm + rank_ * totalLen,
-        inputGm,
-        avgLengthPerSlice);
+    CpGM2GM(outputGm + rank_ * totalLen,
+        inputGm, avgLengthPerSlice);
 }
 ```
 
@@ -1640,30 +1755,45 @@ RecordNv1(tag, rank_);
 
 ### 19.14 为什么发布者可以安全复用 CCL 窗口
 
-远端 block 拉完 target rank 数据后，先与对端做成对完成握手：
+远端 block 的双向握手和完成累加位于：[`aiv_all_gather_910b_bigdata.h:L114-L123`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/base/alg_aiv_template/aiv_all_gather_910b_bigdata.h#L114-L123)
 
 ```cpp
 Record(tag, targetRank, AivNotifyType::DataSignal);
 Wait(tag, targetRank, AivNotifyType::DataSignal);
-```
-
-随后本卡 7 个远端 block 都执行：
-
-```cpp
 RecordNv1(tag, rank_);
 ```
 
-它们向同一个本地完成槽做原子加。发布 block 等待：
+原子 N→1 写入位置：[`aiv_communication_base.h:L905-L913`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/base/alg_aiv_template/aiv_communication_base.h#L905-L913)
 
 ```cpp
-Wait1vN((rankSize_ - 1) * tag,
-        CommPattern::intraRank, true);
+__aicore__ inline void AivCommBase::RecordNv1(...)
+{
+    // 计算本地/远端聚合槽地址
+    __gm__ int32_t *ctrlFlagGM =
+        (__gm__ int32_t *)(GM_OUT[waitRank] + OffSet + recordOffset);
+    AddSignalValue(ctrlFlagGM, localSetTensor, tag);
+}
 ```
 
-对于 8 rank，目标值是：
+发布者等待并清零聚合槽：[`aiv_communication_base.h:L947-L959`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/base/alg_aiv_template/aiv_communication_base.h#L947-L959)
+
+```cpp
+__aicore__ inline void AivCommBase::Wait1vN(
+    uint32_t tag, CommPattern pattern, bool ifClear, ...)
+{
+    // 计算聚合槽地址
+    WaitSignalValue(ctrlFlagGM, localCheckTensor, tag);
+    PipeBarrier<PIPE_ALL>();
+    if (ifClear) {
+        SetSignalValue(ctrlFlagGM, localSetTensor, 0);
+    }
+}
+```
+
+对于 8 rank，发布 block 的等待目标是：
 
 ```text
-7 × roundTag
+(rankSize - 1) × roundTag = 7 × roundTag
 ```
 
 逻辑链条是：
@@ -1672,7 +1802,7 @@ Wait1vN((rankSize_ - 1) * tag,
 本卡 block i 已拉完 rank i
     -> 与 rank i 的反向 block 完成双向握手
     -> 说明 rank i 也已拉完本卡数据
-    -> 本卡完成槽累加 tag
+    -> 本卡完成槽累加 roundTag
 
 7 个远端 block 都完成
     -> 本卡所有 7 个对端都已经读取完本卡 CCL 数据
@@ -1811,3 +1941,32 @@ sequenceDiagram
 最容易误解的一点是：
 
 > **9 个 block 不是把 256 MiB 切成 9 份。前 8 个 block 是按 source rank 分工；第 9 个 block 是本地 output 专用。真正的数据空间切片发生在两个嵌套层次：先按 CCL `bufferSize` 做外层轮次，再由每个 block 按 95 KiB UB 批次循环搬运。**
+
+### 19.19 第 19 章源码定位速查
+
+以下行号全部固定到源码快照 `489a83f72b8abfb4beecf63c0ffb77ffd7f2d632`，即文档分析时使用的 `9.0.0` 生产源码版本。点击“源码定位”可以直接跳转到对应行。
+
+| 证据 | 结论 | 源码定位 |
+|---:|---|---|
+| 1 | 700 KiB 小包阈值、256 MiB AIV 上限 | [`hccl_aiv.h:L40-L45`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/pub_inc/hccl_aiv.h#L40-L45) |
+| 2 | 910B AIV executor 选择 | [`all_gather_operator.cc:L129-L150`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/impl/operator/all_gather_operator.cc#L129-L150) |
+| 3 | OP_BASE 使用 CCL_INPUT/AIV_OUTPUT | [`coll_all_gather_mesh_aiv_executor.cc:L39-L52`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/impl/coll_executor/coll_all_gather/coll_all_gather_mesh_aiv_executor.cc#L39-L52) |
+| 4 | 用户地址与 CCL/AIV 资源绑定 | [`coll_all_gather_mesh_aiv_executor.cc:L93-L114`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/impl/coll_executor/coll_all_gather/coll_all_gather_mesh_aiv_executor.cc#L93-L114) |
+| 5 | 远端窗口表与真实 `bufferSize` | [`coll_all_gather_mesh_aiv_executor.cc:L173-L211`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/impl/coll_executor/coll_all_gather/coll_all_gather_mesh_aiv_executor.cc#L173-L211) |
+| 6 | 8 rank 大包启动 9 block | [`coll_all_gather_mesh_aiv_executor.cc:L64-L74`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/impl/coll_executor/coll_all_gather/coll_all_gather_mesh_aiv_executor.cc#L64-L74) |
+| 7 | `numBlocks` 是 kernel block 维度 | [`hccl_aiv.cc:L615-L622`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/impl/hccl_aiv.cc#L615-L622) |
+| 8 | 入口分发到 `910b_bigdata` | [`aiv_communication.h:L193-L213`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/base/alg_aiv_template/aiv_communication.h#L193-L213) |
+| 9 | block 与 source rank 映射 | [`aiv_all_gather_910b_bigdata.h:L98-L127`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/base/alg_aiv_template/aiv_all_gather_910b_bigdata.h#L98-L127) |
+| 10 | `rankSize+1` 时选择 `Process` | [`aiv_all_gather_910b_bigdata.h:L167-L176`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/base/alg_aiv_template/aiv_all_gather_910b_bigdata.h#L167-L176) |
+| 11 | 按 CCL `bufferSize` 做外层轮次 | [`aiv_all_gather_910b_bigdata.h:L178-L203`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/base/alg_aiv_template/aiv_all_gather_910b_bigdata.h#L178-L203) |
+| 12 | 95 KiB 批次常量 | [`aiv_communication_base.h:L184-L191`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/base/alg_aiv_template/aiv_communication_base.h#L184-L191) |
+| 13 | 双缓冲 queue 初始化 | [`aiv_communication_base.h:L302-L306`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/base/alg_aiv_template/aiv_communication_base.h#L302-L306) |
+| 14 | 每批 GM→UB→GM | [`aiv_communication_base.h:L756-L793`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/base/alg_aiv_template/aiv_communication_base.h#L756-L793) |
+| 15 | 每 8 批发布一次进度 | [`aiv_communication_base.h:L796-L840`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/base/alg_aiv_template/aiv_communication_base.h#L796-L840) |
+| 16 | 消费者只拉取新增批次 | [`aiv_all_gather_910b_bigdata.h:L48-L89`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/base/alg_aiv_template/aiv_all_gather_910b_bigdata.h#L48-L89) |
+| 17 | flag 区域偏移计算 | [`aiv_communication_base.h:L283-L287`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/base/alg_aiv_template/aiv_communication_base.h#L283-L287) |
+| 18 | 进度 flag 写入 | [`aiv_communication_base.h:L918-L923`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/base/alg_aiv_template/aiv_communication_base.h#L918-L923) |
+| 19 | 进度 flag 读取 | [`aiv_communication_base.h:L961-L970`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/base/alg_aiv_template/aiv_communication_base.h#L961-L970) |
+| 20 | N→1 原子完成累加 | [`aiv_communication_base.h:L905-L913`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/base/alg_aiv_template/aiv_communication_base.h#L905-L913) |
+| 21 | 发布者等待并清零完成槽 | [`aiv_communication_base.h:L947-L959`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/base/alg_aiv_template/aiv_communication_base.h#L947-L959) |
+| 22 | 200 MiB 是构造参数默认值 | [`hccl_aiv.cc:L219-L225`](https://github.com/10wvw01/hcomm/blob/489a83f72b8abfb4beecf63c0ffb77ffd7f2d632/src/algorithm/impl/hccl_aiv.cc#L219-L225) |
